@@ -2257,7 +2257,7 @@ export type Command = {
 // The mark of a command a pawn's own plan fed (sim/controller nextOf): what fed it, its kind and job key, and a task at a tile's goal
 // kind and tile.
 export type PlanMark = {
-  from: 'routine' | 'vital' | 'task' | 'sleep';
+  from: 'routine' | 'vital' | 'task' | 'sleep' | 'day';
   kind: string | null;
   key: string | null;
   goal?: string;

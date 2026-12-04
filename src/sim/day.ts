@@ -39,6 +39,7 @@ import { planOf, heads, planOp, planFacade } from './plans.ts';
 import * as Estimate from './estimate.ts';
 import * as Levies from './levies.ts';
 import type { OpCmd } from './controller.ts';
+import { onDayCmd } from './controller.ts';
 import { score, bid, matchBar, joined, allotted, workCommand, jobsFor } from './fit.ts';
 import { windowEnd, doyOf } from './windows.ts';
 import * as Byre from './byre.ts';
@@ -1176,6 +1177,8 @@ const CALLED = 'called'; // dayCmd's answer for a pawn the allotment has called 
 // and reach, by its verb's check: while a levied member's levy has room, its head's tasks, at the start of a levied leg weighing its
 // hours instead (sim/levies takes: a breach); past it, the first task past its levy if it gives that leg (sim/levies gives). Allots the
 // household's day first where the member has no list yet (as takeDay always did).
+// a member on its own plan is fed the same decision by its controller (sim/controller feed)
+onDayCmd((st: State, id: number) => (st.agents[id] ? dayCmd(st, st.agents[id], cal(st.t)) : null));
 const ok = (st: State, cmd: Command) => VERBS[cmd.verb].check(st, cmd) === null;
 function dayCmd(st: State, a: Agent, c: Cal): Command | typeof CALLED | null {
   const p = st.pawns[a.id],

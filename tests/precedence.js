@@ -43,6 +43,32 @@ assert.ok(
   next && next.plan && next.plan.site === mine,
   `the household's task named for her goes before her own: ${JSON.stringify(next && next.plan)}`,
 );
-
 assert.deepStrictEqual(checkState(st), [], 'invariants');
-console.log("precedence ok: a member takes the household's task named for it before its own");
+
+// a member on its own plan in a household its head runs automatically is given its list of the household's day, and its controller
+// feeds it that list's work first (Kim, 4 Dec: the head lays out its day; sim/day dayCmd through sim/controller feed)
+{
+  const s2 = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 });
+  Sim.advance(s2, 3);
+  const h2 = s2.households[2],
+    w2 = h2.members.find((id) => id !== h2.holder && s2.pawns[id].sex === 'f' && s2.pawns[id].role !== 'child');
+  const had = s2.plans.pawns.has(w2);
+  Sim.setAuto(s2, w2, false);
+  clearKept(s2, w2, had);
+  assert.strictEqual(Sim.plan(s2, w2, 'sleep', { from: 22, until: 6 }), true, 'she plans: her sleeping hours');
+  const froms = new Set();
+  let listed = false;
+  for (let n = 0; n < 240; n++) {
+    Sim.advance(s2, 0.1);
+    const day = s2.plans.households.get(h2.id).day;
+    if (day && day.lists[w2] && day.lists[w2].length) listed = true;
+    const q = Sim.controlOf(s2, w2).queue[0];
+    if (q && q.plan) froms.add(q.plan.from);
+  }
+  assert.ok(listed, 'her household allots her a list of its day');
+  assert.ok(froms.has('day'), `her controller feeds her the day's work: ${[...froms]}`);
+  assert.deepStrictEqual(checkState(s2), [], 'invariants, a member fed its day');
+}
+console.log(
+  "precedence ok: a member takes the household's task named for it before its own; on its own plan, its day's list first",
+);

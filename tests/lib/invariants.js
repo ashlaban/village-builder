@@ -3466,7 +3466,7 @@ function checkState(st) {
             q.ref === undefined ? q.begun === null : q.ref !== null && (q.begun === null || typeof q.ref !== 'object')
           )
             bad.push(`pawn ${id}.control.queue[${n}]: ref ${JSON.stringify(q.ref)}, begun ${q.begun}`);
-          if (q.plan !== undefined && !(q.plan && ['routine', 'vital', 'task', 'sleep'].includes(q.plan.from)))
+          if (q.plan !== undefined && !(q.plan && ['routine', 'vital', 'task', 'sleep', 'day'].includes(q.plan.from)))
             bad.push(`pawn ${id}.control.queue[${n}].plan: ${JSON.stringify(q.plan)}`);
         });
       const r = c.refused;
