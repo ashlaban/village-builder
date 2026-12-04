@@ -159,11 +159,9 @@ function laneLaid(id, who) {
   return segs.some((g) => g.what === 'day' || g.what === 'task') ? segs : null;
 }
 // The household's tasks in the played member's own lane (Kim, 4 Dec: the plan view shows the pawn's concrete plan; a task set by another
-// has a gold border): its 'day' pieces, over its own tasks' bars (laid round them: no overlap).
-function laneDayBars(S, pins) {
-  const id = played(),
-    segs = laneLaid(id, id),
-    bar = laneBarOf({ id }, S, pins, null, 'other ext');
+// has a gold border): its 'day' pieces (segs: laneLaid's), over its own tasks' bars, their hours in the lane's overlaps (iv).
+function laneDayBars(S, pins, iv, segs) {
+  const bar = laneBarOf({ id: played() }, S, pins, iv, 'other ext');
   return segs
     ? segs
         .filter((g) => g.what === 'day')
@@ -278,7 +276,8 @@ function laneHTML(A, P) {
       return by.length ? by : ['u'];
     };
   let rows = '';
-  const lanes = new Map(); // a lane's bars of the plan's tasks, by pawn: the played pawn's tasks one after another, as it follows them
+  const laidMe = VB['sim/steps'].headOf(st, played()) === null ? laneLaid(played(), played()) : null, // its concrete plan
+    lanes = new Map(); // a lane's bars of the plan's tasks, by pawn: the played pawn's tasks one after another, as it follows them
   P.tasks.forEach((t, i) => {
     const e = taskEntry(A, t),
       s = steps[i],
@@ -327,7 +326,12 @@ function laneHTML(A, P) {
         doneWord = pin.frac >= 0.01 ? `, ${Math.round(pin.frac * 100)}% done` : '';
       pin.side = laneSide(t.kind);
       pin.lanes = laneFor(t, s);
-      if (!pin.side) for (const m of pin.lanes) if (m !== 'u') ivOf(m).push({ a: pin.t0, b: pin.t1 });
+      // a member's own task laid round its household's (laneLaid): the hours it is laid in, piece by piece, count to the overlaps
+      const parts = laidMe && e ? laidMe.filter((g) => g.what === 'task' && g.key === e.key) : [];
+      if (!pin.side)
+        for (const m of pin.lanes)
+          if (m === played() && parts.length) for (const g of parts) ivOf(m).push({ a: g.from, b: g.to });
+          else if (m !== 'u') ivOf(m).push({ a: pin.t0, b: pin.t1 });
       r +=
         `<button type="button" class="u2-lbar mine v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}` +
         `${pin.side ? ' side' : ''}%SEL%" data-lp="%LP%" data-i="${i}" ` +
@@ -362,7 +366,10 @@ function laneHTML(A, P) {
           `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" title="Done"></i>`;
       for (const m of p.lanes || ['u']) lanes.set(m, g + (lanes.get(m) || '')); // on the lanes it was drawn on
     }
-  rows += laneOf(played(), (lanes.get(played()) || '') + laneDayBars(S, pins) + laneOverHTML(S, ivOf(played())));
+  rows += laneOf(
+    played(),
+    (lanes.get(played()) || '') + laneDayBars(S, pins, ivOf(played()), laidMe) + laneOverHTML(S, ivOf(played())),
+  );
   rows += others
     .map((L) => laneOf(L.id, L.bars + (lanes.get(L.id) || '') + laneOverHTML(S, ivOf(L.id)), L.name))
     .join('');
