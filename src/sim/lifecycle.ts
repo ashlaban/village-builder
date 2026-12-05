@@ -32,7 +32,6 @@ import { stillAtDeath, dropJob } from './agents.ts';
 import { playerDied, clearMatchWish } from './player.ts';
 import { funeral } from './occasions.ts';
 import { heirRanking, successorOf } from './heirranking.ts';
-import type { successorOf as SuccessorOf } from './heirranking.ts';
 import { transfer, succession, comeOfAge, refreshRoles, setGuardian } from './heirs.ts';
 import { closeTrust, wardsOfAge, inheritedHeld } from './trust.ts';
 import { careForOrphans } from './service.ts';
@@ -45,19 +44,15 @@ M_sim_eventkinds.eventKinds('sim/lifecycle', {
   died: { group: 'life', notice: 'family', skip: 'family', word: 'deaths' },
 });
 
-// VB-1476: a dead pawn's grain stake is title, and passes at once (design.md, Title moves at once): to the household it lived in, where the
-// grain lies, else to its heir's household (the line's successor by its village's customs), else to the first village's store.
-function leaveStake(st: State, p: Pawn, hh: Household | null, successorOf: typeof SuccessorOf) {
-  const n = p.stake || 0;
-  if (!(n > 0)) return;
-  let to: Household | Village | null = hh;
-  if (!to) {
-    const q = successorOf(st, p.id),
-      h = q === null ? null : st.pawns[q].household;
-    to = h !== null && h !== undefined ? st.households[h] : null;
+// VB-1476: a dead pawn's grain stake is title, and passes at once (design.md, Title moves at once) where it lies (VB-1696): each part
+// to the household of the house it lies at, the pawn's own or another's, else, with no household there, to that village's store.
+function leaveStake(st: State, p: Pawn) {
+  for (const [f, n] of Stores.stakeParts(p)) {
+    const h = st.farmsteads[f].household,
+      to = h !== null && !st.households[h].dissolved ? st.households[h] : st.villages[st.farmsteads[f].village];
+    Stores.takeStakeAt(st, p, f, { kind: 'handingOn', estate: true, pawn: p.id });
+    Stores.put(st, to, 'grain', n, { kind: 'handingOn', estate: true, pawn: p.id }, { [Stores.STAKE_CROP]: n });
   }
-  if (!to || to.dissolved) to = st.villages[0];
-  Stores.move(st, p, to, 'grain', n, { kind: 'handingOn', estate: true, pawn: p.id });
 }
 // The death hands its farm on and refreshes the roles of the pawns the handover touched only (VB-1369; sim/records trackRoles).
 function killPawn(st: State, id: number, cause = 'killed') {
@@ -121,7 +116,7 @@ function killNow(st: State, id: number, cause: string) {
   );
   funeral(st, id); // the next day's funeral ale, at the farm it leaves (sim/occasions, VB-126)
   const hh = p.household !== null ? st.households[p.household] : null;
-  leaveStake(st, p, hh, successorOf);
+  leaveStake(st, p);
   if (hh) {
     leaveHousehold(st, id, true);
     if (hh.holder === id) succession(st, hh, 'death');

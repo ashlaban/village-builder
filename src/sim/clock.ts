@@ -1,6 +1,7 @@
 // @sys sim/clock: the calendar (one ordered table of what runs each step, hour, day, season and year) and Sim.advance
-import type { State } from '../types.ts';
+import type { State, Agent } from '../types.ts';
 import type { Cal } from './rules.ts';
+import * as M_sim_gifts from './gifts.ts';
 import * as M_sim_keepown from './keepown.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, TICKS, cal, WORK, dark, HERD, FISH, ASK } from './rules.ts';
@@ -44,6 +45,8 @@ import { houseStructure } from './house.ts';
 import { boatsRot } from './drying.ts';
 import { cartsFrost } from './carts.ts';
 import * as Workdays from './workdays.ts';
+import * as Days from './days.ts';
+import { onDuty } from './controller.ts';
 import * as M_sim_sites from './sites.ts';
 import { carriedOn } from './kinds.ts';
 import * as M_sim_hands from './hands.ts';
@@ -266,6 +269,12 @@ const CALENDAR: Entry[] = [
     owner: 'sim/keepown',
     note: "after the meal, the keep's own set aside for each retired pawn, and an unplayed one's gift from it to kin short (VB-2097)",
     run: (st: State) => M_sim_keepown.keepDay(st),
+  },
+  {
+    every: 'day',
+    owner: 'sim/gifts',
+    note: "a pawn's stake lying at another house than its home is fetched home (VB-1696)",
+    run: (st: State) => M_sim_gifts.fetchStakes(st),
   },
   {
     every: 'day',
@@ -798,30 +807,50 @@ function step(st: State) {
     own = st.controlled && st.controlled.length ? all.filter((a) => !unplanned(st, a.id)) : all, // any controller's pawn (VB-1745)
     mine = st.sites.length ? siteLodgers(st, own, c) : own, // a site's workers set out to lodge there (VB-787)
     idle = abed(st, st.away.length ? dayAway(st, mine) : mine); // a lodger works only what its stay names (VB-783); the ill keep to bed
+  // each free pawn decides in turn, by the one decision the feeder makes for a pawn on its own plan (step 5c-2): a day owed or lent
+  // (VB-462, VB-470), the next task of its household's day (VB-466), the household's opportunities looked at and its day allotted anew
+  // (VB-249); an automatic pawn with none of these goes to its own time (a pawn on its own plan stays idle, Kim 3 Dec)
   if (idle.length) {
-    // each takes the next task of its day (VB-466); those it gave none look at the household's opportunities, whose day is then allotted
-    // anew (VB-249), and take again; a hand lent to a neighbour works its tasks first (VB-470)
-    const onDuty = !!st.daysToday || !!st.handsToday,
-      got = onDuty ? dutyRound(st, idle, new Set(), c) : new Set();
-    for (const a of takeDay(
-      st,
-      idle.filter((a) => !got.has(a)),
-      c,
-    ))
-      got.add(a);
-    const looked =
-      got.size < idle.length
-        ? lookForWork(
-            st,
-            idle.filter((a) => !got.has(a)),
-            c,
-          )
-        : [];
-    if (looked.length) for (const a of takeDay(st, looked, c)) got.add(a);
-    for (const a of idle) if (!got.has(a)) ownTime(st, a);
+    const onDuty = !!st.daysToday || !!st.handsToday;
+    const left = idle.filter((a) => !freeAct(st, a, c, onDuty)); // its own time after all have decided (a pastime may call another)
+    for (const a of left) ownTime(st, a);
   }
   rest(st, all); // one left free with nothing in hand looks again at the next step (VB-473)
   obligedStep(st); // the windows of the tasks a household gave its members (sim/obliged)
+}
+// A pawn on a plan of its own goes where the automatic step sends a free pawn (Kim, 5 Dec; step 5c-1, sim/controller feed): in the working
+// hours to a day it owes or is lent for (dutyRound); to the work of the stay it is away on (dayAway: a stay's course, a journey's, is its
+// own, so it is left to it); and to a far site's lodging (siteLodgers). True when that is where it is, or now goes. A member of a household
+// whose head plans by itself (its head automatic) whose list ran out looks for work as the automatic one does (lookForWork); a hand-planned
+// household's members stay idle (Kim, 3 Dec).
+onDuty(
+  (st: State, id: number) => {
+    const a = st.agents[id];
+    if (!a) return false;
+    const c = cal(st.t),
+      working = c.hour >= WORK[0] && c.hour < WORK[1],
+      owes = working && (Days.on(st, id) !== null || M_sim_hands.on(st, id) !== null);
+    if (a.away !== undefined) {
+      if (!a.job && !a.path) dayAway(st, [a]);
+      return true;
+    }
+    if (a.job || a.path) return owes;
+    if (st.sites.length && !siteLodgers(st, [a], c).length) return true;
+    return owes && dutyRound(st, [a], new Set(), c).size > 0;
+  },
+  (st: State, id: number) => {
+    const a = st.agents[id],
+      p = st.pawns[id],
+      hh = p && p.household !== null ? st.households[p.household] : null;
+    if (!a || !hh || hh.holder === null || unplanned(st, hh.holder)) return false;
+    return lookForWork(st, [a], cal(st.t)).length > 0;
+  },
+);
+// Free pawn a's next act, as the automatic step and the feeder decide it alike: true when it went to work or was called.
+function freeAct(st: State, a: Agent, c: Cal, onDuty: boolean) {
+  if (onDuty && dutyRound(st, [a], new Set(), c).size) return true;
+  if (takeDay(st, [a], c).size) return true;
+  return lookForWork(st, [a], c).length > 0 && takeDay(st, [a], c).size > 0;
 }
 const advance = (st: State, hours: number) => ticking(st, hours, step);
 // skip({hours}): the world goes on for that long (no actor), whole 6-minute steps (VB-244)

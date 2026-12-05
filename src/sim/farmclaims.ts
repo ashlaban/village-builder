@@ -483,10 +483,7 @@ function provisions(st: State, f: Farmstead, members: number[]) {
       have += give;
     }
   }
-  for (const id of members) {
-    const n = Stores.take(st, st.pawns[id], 'grain', st.pawns[id].stake || 0, 'provisions', grain);
-    if (n > 0 && st.pawns[id].household !== null) piles.push([st.pawns[id].household, n]);
-  }
+  for (const id of members) piles.push(...Stores.takeStakes(st, st.pawns[id], grain)); // each part where it lies (VB-1696)
   return { n: have, grain, piles };
 }
 // The claimant, their spouse and their minor children living with either move in: a new household holds the farm, its house, fields and
