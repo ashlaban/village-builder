@@ -28,6 +28,7 @@ import { pickField, freesFields } from './fieldplans.ts';
 import { pickMeadow } from './meadows.ts';
 import { hayLoss } from './byre.ts';
 import { findSite } from './expansion.ts';
+import { torpWhy } from './torp.ts';
 import { hasPlot, awaitsCottage } from './allotment.ts';
 import { barnSteps } from './building.ts';
 import * as M_sim_drying from './drying.ts';
@@ -479,7 +480,7 @@ function heirWhy(st: State, hh: Household, heir: number) {
   const p = st.pawns[heir];
   if (!p || !p.alive || p.household !== hh.id || p.age < 18) return `pawn ${heir} is no adult of the household`;
   if (isHolder(st, heir) || hasPlot(st, heir) || awaitsCottage(st, heir)) return `pawn ${heir} has a farm or a plot`;
-  return null; // the site is found as the plot is begun (sim/expansion's startPlot), and none begins where there is no room
+  return torpWhy(st, hh); // the village's leave, and a torp's site (sim/torp)
 }
 // The barn (VB-255), a making begun through the verb project (VB-678; sim/projects' declare): a project at the house (sim/building's
 // barnSteps: the facility founded at the house), under barnWhy; a large project, offered by the menu.
