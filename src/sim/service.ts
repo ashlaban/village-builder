@@ -484,7 +484,8 @@ function oweWages(st: State) {
     VB.count.wagesWeighed += hh.members.length;
     for (const id of hh.members) {
       const p = st.pawns[id];
-      if (!p.alive || !p.servant || p.servedSince === null || st.t - p.servedSince < YEAR - DAY) continue;
+      if (!p.alive || !p.servant || p.servedSince === null || st.t - p.servedSince < YEAR - (ASK.passes + 1) * DAY)
+        continue;
       Obligations.create(st, {
         kind: 'wage',
         debtor: party('household', hh.id),
