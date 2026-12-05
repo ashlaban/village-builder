@@ -15,5 +15,6 @@ for (const g of ['calendar', 'step', 'event', 'verb', 'clock']) assert(groups.ha
 const rest = r.rows.find((x) => x.group === 'clock');
 assert(rest.share < 10, `the clock's own loops hold ${rest.share}% of the day: a part is not timed`);
 const sum = r.rows.reduce((s, x) => s + x.share, 0);
-assert(Math.abs(sum - 100) < 1, `the shares sum to ${sum}`);
+// each share is rounded to a tenth, so the sum is off by at most half a tenth a line (VB-2088: off by 1.1 once, over many lines)
+assert(Math.abs(sum - 100) <= 0.05 * r.rows.length + 1e-9, `the shares sum to ${sum} over ${r.rows.length} lines`);
 console.log(`where ok: ${r.rows.length} lines, the rest ${rest.share}%`);
