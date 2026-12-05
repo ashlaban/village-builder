@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Life events and the chronicle of the line</title>
+<style>
+/* VOICE: a working report, plain, conclusion first.
+   IDEA: a family's memory of its farm: who held it, and what came of each.
+   COLOUR and TYPE: the game's parchment and ink, the green of a held farm; Georgia titles, system text.
+   LAYOUT: one reading column; phone screenshots in rows that scroll sideways on a phone. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f0df,#151b18);--ink:light-dark(#1f2a26,#e6e1d4);--green:light-dark(#2f6b4f,#8cc5a6);--grey:light-dark(#55605a,#a9b1ac);--rule:light-dark(#d8ccb0,#2f3a35);--panel:light-dark(#efe5cc,#1d2622);--red:light-dark(#a8392b,#ef8a72)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+main{max-width:980px;margin:0 auto}
+h1,h2,h3{font-family:Georgia,serif;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,44px);margin:.2em 0 .3em}
+h2{font-size:clamp(24px,3.4vw,31px);margin:1.6em 0 .4em;color:var(--green)}
+h3{font-size:20px;margin:1.2em 0 .3em}
+p,li{max-width:72ch}
+.lede{font-size:19px}
+.top{background:#2f6b4f;color:#fff}
+.top p,.top a{color:#eef5f0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px;margin:22px 0 6px}
+.kpi{background:rgba(255,255,255,.12);border-radius:8px;padding:12px 14px}
+.kpi b{display:block;font:700 clamp(26px,4vw,34px)/1.1 Georgia,serif}
+.kpi span{font-size:14px}
+.shots{display:flex;gap:12px;overflow-x:auto;padding:4px 0 10px;scroll-snap-type:x mandatory}
+.shots figure{flex:0 0 min(260px,72vw);margin:0;scroll-snap-align:start}
+.shots img{width:100%;height:auto;border-radius:10px;border:1px solid var(--rule);display:block}
+figcaption{font-size:14px;margin-top:6px;color:var(--grey)}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-weight:600;background:var(--panel)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.note{background:var(--panel);border-left:4px solid var(--green);padding:10px 14px;border-radius:4px;margin:14px 0}
+.q{border-left-color:var(--red)}
+nav.scroll{display:flex;gap:16px;white-space:nowrap;padding:10px max(5vw,16px);border-bottom:1px solid var(--rule);font-size:15px}
+nav a{color:var(--green);flex:none}
+a{color:var(--green)}
+ol.qs li{margin:6px 0}
+</style>
+</head>
+<body>
+<header class="band top"><main>
+<p style="margin:0;font-size:14px"><a href="../index.html">Future ideas</a> · life events and the chronicle · 5 December 2026</p>
+<h1>A line meets a weighty moment about once every two years, and the game already records most of what it needs to show</h1>
+<p class="lede">Phone mocks of the cards that pause the game for the line's own life events, and of a chronicle that follows the line
+over generations. The game's record already holds the wedding guests, the morning gift, the funeral ale and the cause of a death;
+the new interface shows none of it. History weighs land above births, the opposite of what the planned cards stress.</p>
+<div class="kpis">
+<div class="kpi"><b>5–7</b><span>line events per 10 game years (populous, small map, seeds 7 and 42, 30 years)</span></div>
+<div class="kpi"><b>40%</b><span>of game years have at least one; most have none</span></div>
+<div class="kpi"><b>≤ 1.5×</b><span>the game's rates against a model with historical rates, in every category</span></div>
+</div>
+</main></header>
+<nav class="scroll"><a href="#measured">Measured</a><a href="#history">History</a><a href="#mock">Mock</a><a href="#sim">Sim</a><a href="#critical">Critical</a><a href="#contrast">Contrast</a><a href="#fit">Fit</a><a href="#questions">Questions</a></nav>
+<div class="band"><main>
+
+<p><b>Units.</b> The life calendar counts game years; a game year is 4 game seasons of 12 game days, and stands for one real year. All
+rates below are per 10 game years of play. Nothing on this page is decided; it builds on the event screen proposed in PR #717
+(<code>docs/plans/decisions.md</code> section 5), where Kim decided that the game pauses for the line's own events, and on Kim's rule
+that the played pawn's death is a notice, not a choice (VB-2154).</p>
+
+<h2 id="measured">1. What the game does today</h2>
+<p>The record (<code>sim/eventkinds</code>, <code>sim/notable</code>) keeps births, deaths with their cause, marriages, weddings
+("14 came; a barrel of ale poured"), morning gifts, funeral ales and who came, inheritances, moves with their reason (marriage,
+service, a new farm, care), memorials and more. The old interface had a History tab and an end-of-game summary (<code>page/play.js
+endSummary</code>); the new interface hides the history, the family tree and the offers, and shows a life event only as the line's
+notice when the played pawn dies.</p>
+<p>I ran the populous scenario on the small map for 30 game years at seeds 7 and 42, took each holder at the start as a played pawn,
+followed its farm's succession (the next holder of its blood, else its eldest living child), and counted the events of the played
+pawn, its spouse and its children (<code>docs/mocks/life-events/line_measure.js</code>).</p>
+<div class="scroll"><table>
+<thead><tr><th>Per 10 game years</th><th class="n">Seed 7</th><th class="n">Seed 42</th></tr></thead>
+<tbody>
+<tr><td>Births to the played pawn</td><td class="n">1.4</td><td class="n">1.7</td></tr>
+<tr><td>Children's marriages</td><td class="n">1.3</td><td class="n">1.4</td></tr>
+<tr><td>Children moving out (own place, service, other)</td><td class="n">2.0</td><td class="n">1.3</td></tr>
+<tr><td>Children dying under 15</td><td class="n">0.65</td><td class="n">0.62</td></tr>
+<tr><td>The spouse dies</td><td class="n">0.26</td><td class="n">0.24</td></tr>
+<tr><td>Successions (the played pawn dies)</td><td class="n">0.33</td><td class="n">0.31</td></tr>
+<tr><td>Lines ended within 30 game years</td><td class="n">8%</td><td class="n">6%</td></tr>
+<tr><td>Game years with at least one line event</td><td class="n">41%</td><td class="n">40%</td></tr>
+</tbody></table></div>
+
+<h2 id="history">2. What history says</h2>
+<p>A sub-agent did the research: <a href="research.html">research.md</a>. Demographic numbers are ranges, since Sweden has no parish
+registers before the 1600s. A few legal details are marked "verify", and the lines marked "constructed" are written in period
+style, not quoted.</p>
+<ul>
+<li>A life event was a <b>public change of rights</b> (to land, to a woman's guardianship, to an inheritance), made true by
+<b>witnesses and a feast</b>. The wedding was a household's biggest feast (2 to 3 real days); at the funeral ale the heir took the dead
+man's seat; land passed by a sod laid in the new owner's lap.</li>
+<li>What a family ranked highest: <b>who holds the farm</b>, then marriages, then the death of the head, then disasters, and only
+then births, which were common and of which about half died before 10.</li>
+<li>Memory was <b>oral and tied to the farm</b>: about three generations, more only where a land right hung on it. The patronymic
+(Lars Björnsson) carried the father's name. Years were remembered by events ("the winter after the hunger year"), ages in winters.</li>
+<li>Avoid: birthdays, parish registers, fixed peasant surnames, family diaries, runestones raised after about 1100.</li>
+</ul>
+
+<h2 id="mock">3. The mock</h2>
+<p>Drawn over the real new interface at phone size (populous tiny, the played household's faces), by
+<code>docs/mocks/life-events/mock.js</code>. Icons first, words behind ▸; a dashed chip is a mocked value.</p>
+<h3>Life-event cards</h3>
+<p>One card shape for all, as PR #717 has it: a round kind icon, the faces, a short title, the season and year, icon chips with
+numbers, ▸ for the words, a book button that opens the chronicle at this entry, and OK. The game is paused behind it.</p>
+<div class="shots">
+<figure><img src="e1-birth.jpg" alt="Birth card" loading="lazy"><figcaption>A child born to you: a small card, the child between its parents, its place in line, the household, the godparents.</figcaption></figure>
+<figure><img src="e2-wedding.jpg" alt="Wedding card" loading="lazy"><figcaption>A wedding: both faces, the farm, the ale poured, the guests, standing.</figcaption></figure>
+<figure><img src="e2b-wedding-why.jpg" alt="Wedding card unfolded" loading="lazy"><figcaption>▸ unfolds the words: who moves, the feast, the gifts, a line in the period's style.</figcaption></figure>
+<figure><img src="e3-move.jpg" alt="Move card" loading="lazy"><figcaption>A child moves out: from farm, arrow, to farm, what it took.</figcaption></figure>
+<figure><img src="e4-death.jpg" alt="Death card" loading="lazy"><figcaption>A death in the household: grey face, age in winters, cause, grief, the funeral ale.</figcaption></figure>
+<figure><img src="e5-succession.jpg" alt="Succession notice" loading="lazy"><figcaption>Your own death: the line's notice as Kim decided (no pause, no choice), made richer: old face to new, the farm, who stands next.</figcaption></figure>
+</div>
+<h3>The chronicle</h3>
+<p>The names and years are those of a real line in the seed 7 run (Gammelgården); the faces are stand-ins.</p>
+<div class="shots">
+<figure><img src="c1-chronicle-ladder.jpg" alt="Chronicle ladder" loading="lazy"><figcaption>Ladder: the farm's holders, newest at the foot, with icon counts; the holder now unfolds into its events.</figcaption></figure>
+<figure><img src="c2-chronicle-strip.jpg" alt="Chronicle strip" loading="lazy"><figcaption>Strip: one lane a life, green while holding, ticks for events, hunger years on top.</figcaption></figure>
+<figure><img src="c3-chronicle-entry.jpg" alt="Chronicle entry" loading="lazy"><figcaption>A tap on an entry: what happened, and how it would have been remembered.</figcaption></figure>
+<figure><img src="c4-chronicle-fading.jpg" alt="Fading memory" loading="lazy"><figcaption>Idea: memory fades after three generations unless something keeps it (a stone at the green).</figcaption></figure>
+</div>
+
+<h2 id="sim">4. The abstract simulation</h2>
+<p><code>docs/mocks/life-events/line_model.py</code> follows one played pawn a game year at a time with the research's middle rates:
+first marriage at 19–24 (women) and 24–30 (men), a birth every 2.25 years while the wife is under 42, a quarter of infants dying,
+about half of children dead by 10, adult death risk rising with age, 1.5% death in childbed, a famine about once a generation that
+doubles every risk that year, and remarriage for most widowed heads under 50. At the head's death its eldest living child succeeds;
+in a second case a sibling may too. Two thousand to four thousand runs a case.</p>
+<div class="scroll"><table>
+<thead><tr><th>Per 10 game years</th><th class="n">Model, 30 years</th><th class="n">Game, seeds 7 / 42</th></tr></thead>
+<tbody>
+<tr><td>Births to the played pawn</td><td class="n">2.4</td><td class="n">1.4 / 1.7</td></tr>
+<tr><td>Children dying under 15</td><td class="n">1.0</td><td class="n">0.65 / 0.62</td></tr>
+<tr><td>The spouse dies</td><td class="n">0.31</td><td class="n">0.26 / 0.24</td></tr>
+<tr><td>Successions</td><td class="n">0.41</td><td class="n">0.33 / 0.31</td></tr>
+<tr><td>Lines ended within 30 years (kin may succeed)</td><td class="n">15%</td><td class="n">8% / 6%</td></tr>
+<tr><td>Years with at least one line event</td><td class="n">33%</td><td class="n">41% / 40%</td></tr>
+</tbody></table></div>
+<p>Over 150 years the model's line ends in 52% of runs when kin may succeed, and in 80% when only children may. A head holds about
+14 to 20 years in the model against about 30 in the game. The model starts with a young couple, so it has too few children's
+marriages and moves within 30 years to compare; the game, which starts with households of every age, has many.</p>
+
+<h2 id="critical">5. What else is critical</h2>
+<ul>
+<li><b>Events come in clusters.</b> A wedding and a move on the same day; a death, the funeral ale and the succession together. In
+seed 7 Gammelgården had three holders in two years: Lars died in year 14, his daughter Ingrid in year 15, and her son Hans took the
+farm at 13. Cards of one day should be merged, and the chronicle must show short tenures and young heirs.</li>
+<li><b>No new simulation is needed for a first version</b>: the cards' chips can read the record's own numbers. Godparents and
+witnesses do not exist in the game; they are mocked.</li>
+<li><b>The game is kinder than history</b>: fewer births, fewer child deaths, longer heads' lives. Lines rarely end because the game
+lets siblings and their lines succeed (<code>sim/heirranking</code>). That is tuning, not part of this prototype.</li>
+</ul>
+
+<h2 id="contrast">6. Contrastive analysis</h2>
+<h3>History against the proposed cards</h3>
+<p>History ranks land first and births last. PR #717 pauses for births and marriages but leaves the farm changing hands (the played
+pawn's death) as a notice. That is sound for play, since a death the player cannot answer needs no pause, but it means the succession
+deserves the richest notice, and the chronicle should be ordered by who held the farm, not by births.</p>
+<h3>A pausing card against an alert</h3>
+<p>A card gives the moment weight and makes it a story; it costs a tap and stops time. An alert keeps the flow, but a wedding in the
+same bar as the frost warning reads as a chore. At 5 to 7 events per 10 game years the cost of cards is small; the risk is clusters,
+which merging removes.</p>
+<h3>Ladder against strip</h3>
+<p>The ladder answers "who held the farm, and what came of each": compact on a phone, scrolls by generation, and matches how a family
+remembered. The strip answers "when, and what overlapped": it shows young heirs, short tenures and hunger years, and matches the plan
+strip; but 50 years in 330 pixels is about 6 pixels a year, and Lars's six weddings of children in years 1 to 2 become one blot.</p>
+<h3>Complete record against fading memory</h3>
+<p>The game's record keeps everything, which serves the player. Fading memory is historically right and would give memorials and gifts
+to the church a purpose, but it hides what the player lived through; it fits only the generations before the start, or later.</p>
+<h3>Against the other prototypes</h3>
+<p>The other prototypes add places and economies (a mining village, an estate, a harbour, a place of worship, a fishing village, the
+peddler). This one adds no economy: it shows what the simulation already does to a family. Several of them produce events the line's
+chronicle would tell (a child into service at the estate, a move to the fishing village, a gathering at the church).</p>
+
+<h2 id="fit">7. How it fits the game, and tuning</h2>
+<ul>
+<li>The cards are PR #717's event screen, filled in; the chronicle could be a face of the planned Dynasty tab (VB-2157) and would
+replace the end-of-game summary.</li>
+<li>It follows the interface rules: icons and numbers first, words a tap away, the map never moves on a tap.</li>
+<li>No tuning was done. The rates above suggest a later look at birth and child-death rates and heads' lifespans.</li>
+</ul>
+
+<h2 id="questions">8. Assumptions and questions</h2>
+<div class="note"><b>Assumptions.</b> "The line" is the played pawn and its succession; its own events are those of the played pawn,
+its spouse and its children. The card is PR #717's, not redesigned. The chronicle is a panel for now. Godparents, witnesses and feast
+sizes on the cards are mocked.</div>
+<div class="note q"><b>Questions to Kim</b> (proposal in brackets)
+<ol class="qs">
+<li>Does a birth pause the game? (Yes, merged with the day's other events.)</li>
+<li>Merge the events of one day into one card? (Yes.)</li>
+<li>Make the death notice richer, as in the last card, still without a pause? (Yes.)</li>
+<li>Where does the chronicle live? (A face of the Dynasty tab behind a book icon, opened also from each card, and in place of the
+end-of-game summary.)</li>
+<li>Ladder or strip? (Ladder as the main face, strip as a toggle.)</li>
+<li>Fading memory? (Keep it as an idea only.)</li>
+<li>The remembered wording a tap away ("In the winter after Lars died, Ingrid sat in the high seat...")? (Yes.)</li>
+</ol></div>
+<h3>Kim's answers</h3>
+<p>Not yet answered.</p>
+</main></div>
+</body>
+</html>
