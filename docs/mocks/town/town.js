@@ -10,6 +10,7 @@
 //   --plan F   another plan (plan-hex.js: each hex a quarter of houses, as a farm is a hex of buildings)
 //   --night    the shots at dusk as well (not yet)
 //   --roads M  the roads drawn by the road mock (docs/mocks/roads/roads.js), M = A or B; shot names get -A or -B
+//   --art F    more art spliced after art.js (docs/mocks/church/art.js): it may add kinds to TM_MAKE and define townExtra(P), drawn last
 // Writes <name>.jpg for each of plan.js's shots, desk (1440 by 900) and phone (390 by 844).
 const root = require('path').join(__dirname, '..', '..', '..'), fs = require('fs'), path = require('path'), os = require('os');
 const { chromium } = require(root + '/node_modules/playwright');
@@ -21,14 +22,15 @@ if (has('help')) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').f
 const seed = +opt('seed', plan.seed), cols = +opt('cols', plan.cols), rows = +opt('rows', plan.rows), scale = +opt('scale', 2);
 const outDir = path.resolve(opt('out', path.join(__dirname, 'img'))), only = opt('only', null);
 const pixi = fs.readFileSync(root + '/node_modules/pixi.js/dist/pixi.min.js');
-const artSrc = fs.readFileSync(path.join(__dirname, 'art.js'), 'utf8');
+const artSrc = fs.readFileSync(path.join(__dirname, 'art.js'), 'utf8')
+  + (opt('art', null) ? '\n' + fs.readFileSync(path.resolve(opt('art', null)), 'utf8') : '');
 // Hooks into the page script: the state and camera, a map size of our own, our seeding in place of a scenario's, and the town's art
 // spliced into the page's closure, where it can use the farm art's brushes (artKit, MP, logWall, turfRoof...) and the map's layers.
 const HOOKS = [
   ['let st = null,\n  speed = 1,\n  selPawn = -1;', 'let st = null,\n  speed = 1,\n  selPawn = -1; window.__vb = { get st() { return st; }, Sim: () => Sim, '
     + 'view(x, y, z) { stopIntro(); cam.x = x; cam.y = y; cam.z = z; zt = z; vel.x = vel.y = 0; }, '
     + 'clearSky() { for (const c of clouds) { c.spr.destroy(); c.sh.destroy(); } clouds = []; } }; '
-    + 'window.__town = { draw: (P) => townDraw(P), labels: () => townLabels() };'],
+    + 'window.__town = { draw: (P) => { const r = townDraw(P); if (typeof townExtra === "function") townExtra(P); return r; }, labels: () => townLabels() };'],
   ['const SIZES = { t: [120, 85],', `const SIZES = { x: [${cols}, ${rows}], t: [120, 85],`],
   ['Sim.seed(wd, seed, scenario, custom ? custom.places : null)', 'window.__seedTown(wd, seed)'],
   ['})();\n</script>\n</body>', artSrc + '\n})();\n</script>\n</body>'],
@@ -63,6 +65,7 @@ function seedTown(w, seed, P) {
   const { used, farmsteads, villages } = gen.finish();
   const R = { rand, pawns: [], unions: [], ...VB['sim/records'].nameKit(rand) };
   const st = VB['sim/scenarios'].makeState(w, S, R, populousHouseholds(R, farmsteads, sizes), farmsteads, villages, used, 'populous');
+  if (P.t != null) st.t = P.t; // the hour of the shot (the season the land is painted in), when the plan names one
   VB['sim/society'].initCulture(st, null); VB['sim/heirs'].countDemand(st);
   for (const hh of st.households) hh.grain = { barley: 400 };
   VB['sim/herds'].populousHerds(st); VB['sim/meadows'].placeMeadows(st);
