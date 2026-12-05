@@ -3,10 +3,10 @@ import type { Goal } from './methods.ts';
 import type { NearCtx } from './quern.ts';
 import type { Household, State, Agent, Village, Farmstead, Facility, Job, OwnerRef, VillageMill } from '../types.ts';
 import type { JobKind, Post } from './kinds.ts';
-import { onTile } from '../world/grid.ts';
+import { onTile, anyNeighbour } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
-import { DAY, YEAR } from './rules.ts';
+import { DAY, YEAR, YEAR_DAYS } from './rules.ts';
 import type { Cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as M_sim_registry from './registry.ts';
@@ -40,7 +40,9 @@ import { worn, wearOf, belongingOf } from './belongings.ts';
 // stone, timber, iron: the loads it takes (stone and timber loads, iron in blooms), from the village's households' stores in turn;
 // stones, hewHours: the loads of one rock a pair of millstones is hewn from, and the hewing's hours; speed: the mill's grinding against
 // the sound sandstone quern (times its stones' grit and grade, as a quern's: granite's 0.8 makes it 4); toll: the share of the grain a
-// household of another village leaves to the owning village's store; grindHours: one grinding at the mill (its grain is
+// household of another village leaves to the owning village's store; years, loadHours: the game years of saved grinding a holder weighs
+// against its share of the building at the meeting's vote (Kim, 5 Dec 2026: about 5; history's payback 5 to 10 years), and the game
+// hours a load's carrying is reckoned at there (Proposed); grindHours: one grinding at the mill (its grain is
 // perHour * speed an hour); perHour, flourDays: the sound sandstone quern's grain an hour and the days of flour a household keeps, as
 // QUERN's (sim/quern; tests/mill.js holds them equal); low: the share of those days' flour below which a household goes to grind; urgency:
 // the hewing a side craft's, the grinding the quern's.
@@ -57,6 +59,8 @@ const MILL = {
   hewHours: 30,
   speed: 5,
   toll: 1 / 16,
+  years: 5,
+  loadHours: 1,
   grindHours: 2,
   perHour: 4,
   flourDays: 10,
@@ -217,19 +221,42 @@ function siteFor(st: State, v: Village) {
 // ---- the meeting (Kim, 5 Dec 2026): a village of MILL.farms farms or more with no mill puts the question of one to its meeting; with
 // its millstones hewn and the loads held by its households, its alderman founds it (the verb found) and the loads are taken from their
 // stores in turn ----
-// The question (a vote, options 0 no and 1 yes, no as the practice): each holder's voice for yes where the mill would save its household
-// the grinding at home: its house within MILL.use steps of the green and no other village's mill already in its reach.
+// The question (a vote, options 0 no and 1 yes, no as the practice; Kim, 5 Dec 2026, design section 8, Two kinds of mill): each holder's
+// voice for yes where the grinding its household would save over MILL.years is more than its share of the mill's building, its house
+// within MILL.use steps of the green and no other village's mill already in its reach; and no where the water mill's pond would flood
+// one of its meadows (a meadow on the site or next to it).
 M_sim_eventkinds.eventKinds('sim/mill', { millVote: {} }); // the meeting's vote on a mill, on the record (VB-1946)
 defineKind('mill', {
   procedure: 'vote',
   evaluate: (st: State, q) => ({ support: q.support, need: [0, 0] }),
   fallback: (st: State, q) => q.current,
 });
+// The game hours of building a mill of kind `kind` all told: its raising, the hewing of its millstones (none where the village has its
+// pair) and the carrying of its loads at MILL.loadHours each.
+const buildHours = (v: Village, kind: string) =>
+  (kind === 'mill' ? MILL.water : MILL.wind) +
+  (v.millstones ? 0 : MILL.hewHours) +
+  (MILL.stone + MILL.timber + MILL.iron) * MILL.loadHours;
+// The game hours a year household hh would save grinding at a mill: its year's need ground on the sound sandstone quern, less the same
+// at MILL.speed times it.
+const savedHours = (st: State, hh: Household) =>
+  ((dailyNeed(st, hh) * YEAR_DAYS) / MILL.perHour) * (1 - 1 / MILL.speed);
+// Whether the water mill's pond at tile `site` would flood a meadow of farmstead f: one on the site or next to it.
+const floods = (st: State, f: Farmstead, site: number) =>
+  f.meadows.some((m) => m.tile === site || anyNeighbour(st.w, site, (j: number) => j === m.tile));
 function voteMill(st: State, v: Village, hhs: Household[]) {
-  const S = [0, 0];
+  const S = [0, 0],
+    site = siteFor(st, v),
+    share = buildHours(v, site ? site.kind : 'windmill') / hhs.length;
   for (const hh of hhs) {
     const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
-    S[f && hexSteps(st.w, f.house, v.center) <= MILL.use && !inReach(st, hh) ? 1 : 0]++;
+    const yes =
+      !!f &&
+      hexSteps(st.w, f.house, v.center) <= MILL.use &&
+      !inReach(st, hh) &&
+      !(site && site.kind === 'mill' && floods(st, f, site.tile)) &&
+      savedHours(st, hh) * MILL.years > share;
+    S[yes ? 1 : 0]++;
   }
   const yes = ask(st, { kind: 'mill', body: v.id, current: 0, options: 2, support: S }) === 1;
   log(st, `The ${v.name} meeting ${yes ? 'agrees to build' : 'will not build'} a mill, ${S[1]} to ${S[0]}.`, {
