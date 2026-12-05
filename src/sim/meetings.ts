@@ -1,4 +1,5 @@
 // @sys sim/meetings [agency]: the year's meetings (a village a step, then the cultures and the land meeting), the village's routines and its choice
+import { reckonIsland, reckonVillage } from './reckoning.ts';
 import { villagePlan } from './steps.ts';
 import type { Pawn, State, Village, VillagePlan, Settlement, Occasion, Proposal, CultureEnv } from '../types.ts';
 import * as VB from '../vb.ts';
@@ -243,7 +244,9 @@ function villagesOfStep(st: State, n: number, f: (v: number) => void) {
 }
 function meetingStage(st: State, n: number) {
   st.cenv.t = st.t / YEAR;
-  if (n < VILLAGE_STEPS) villagesOfStep(st, n, (v: number) => villageMeeting(st, v));
+  if (n === 0) reckonIsland(st); // the year's reckoning, the island's part, before any village meets (sim/reckoning)
+  if (n < VILLAGE_STEPS)
+    villagesOfStep(st, n, (v: number) => (villageMeeting(st, v), reckonVillage(st, v))); // its part after
   else if (n === CULTURE_STEP) {
     settleGatherings(st); // VB-294: once every village has chosen, who goes to which gathering this winter
     culturesYear(st);

@@ -14,6 +14,7 @@ import { bfs } from './hex.ts';
 import { walkable } from './walking.ts';
 import { groundKey } from './fieldrec.ts';
 import { log } from './records.ts';
+import { villagePlan } from './steps.ts';
 import * as Projects from './projects.ts';
 import { goodwillOf } from './relations.ts';
 import { addClaim, realise } from './claims.ts';
@@ -101,9 +102,22 @@ function wanted(st: State, v: Village) {
 }
 // Whether the routine is open to the village (VILLAGE_ROUTINES, sim/routines): it has common fields to work, one under way, or would make one.
 const available = (st: State, v: Village) => fieldsOf(v).length > 0 || !!underWay(st, v) || wanted(st, v);
+const chosen = (st: State, v: Village) => {
+  const plan = villagePlan(st, v.id),
+    farms = houses(st, v).length;
+  return (
+    plan.routinesBy === 'meeting' &&
+    plan.routinesYear === cal(st.t).year &&
+    plan.routines.includes('commons') &&
+    farms >= COMMONS.minFarms &&
+    room(st, v, farms) &&
+    site(st, v) >= 0
+  );
+};
 // The common field's project plan, as sim/plans makes it (makeProject), or null while the village would make none.
+// A field its meeting chose this year is begun though the year's reckoning has filled the store since (sim/reckoning, VB-2168).
 function project(st: State, v: Village) {
-  if (underWay(st, v) || !wanted(st, v)) return null;
+  if (underWay(st, v) || !(wanted(st, v) || chosen(st, v))) return null;
   const t = site(st, v);
   return {
     what: 'commons',
