@@ -1,4 +1,4 @@
-# Moving out through Decisions (Proposed, 5 December 2026)
+# Moving out through Decisions (5 December 2026; Kim's answers below, the rest Proposed)
 
 Thread "Let the player found new farms and villages". Kim, 5 Dec: the moving round goes; moving out is a chain of Decisions.
 The Decision record, the Decisions screen, its alert and the event screen are the dynasty thread's (`docs/plans/decisions.md`,
@@ -16,8 +16,10 @@ here is decided until Kim answers the questions at the end.
 | New land | Crowded villages' parties, staked at the round | `move` way `land` (VB-696's call and VB-788's site among five, when the party is formed) |
 | Torp | (new) | the dynasty thread's `grant`, then `move` way `torp` |
 | Service | Places offered and taken at the round | `move` way `service`, the head's yes a prerequisite (Kim, 5 Dec) |
-| Wages, rents, the keep, the store's quarters, the mill | Paid and decided on the round's first day | Stay on autumn day 11 as the year's reckoning: no move in it |
-| Kin pressure on the marriage limit | End of a village's round step | Read once a year on the same day |
+| Wages, rents, the keep, the store's quarters | Paid on the round's first day | The year's reckoning, held with each village's meeting (byastämma) on autumn day 10, in that village's step (Kim, 5 Dec) |
+| The mill | Decided by the round when a village has 3 farms | A question put to the village's meeting, voted like a routine; the alderman founds it once the meeting has said yes and the stones and loads are ready (Kim, 5 Dec) |
+| Kin pressure on the marriage limit | End of a village's round step | Read at the village's meeting |
+| A refused tenancy | The tenant household leaves at the round | Notice at the reckoning; the tenant household leaves by a `move` Decision within the season, and a delay past it costs it opinion and goodwill with the owner and the village (Kim, 5 Dec) |
 
 ## The three kinds
 
@@ -39,13 +41,20 @@ populous run tests whether choices vary in like situations and can be explained 
 
 ## Order of work (each a PR)
 
-1. The year's reckoning split from the round (wages, rents, keep, mill, kin pressure on autumn day 11), no change to play.
+1. The year's reckoning split from the round and held at each village's meeting (autumn day 10); the mill a meeting question. Play changes a little (a day earlier, the mill by vote): measured before and after.
 2. `ask` and `wed`: offers answered when asked; marriage at the `wed` Decision. Measure marriages, age at marriage and
    population, populous seeds 3, 7, 11, 30 years, before and after.
 3. `move` ways `farm`, `plot`, `service`; then `land` (with VB-696, VB-788) and `torp` (with the torp mechanics).
 4. The round's last jobs gone; the 30-year test for wants.
 
-## Questions for Kim
+## Kim's answers (5 December)
+
+1. An ask is answered within about 7 days, at any time of year: yes.
+2. The heir's own farm counts as the couple's home: yes.
+3. Moves in any season, unplayed pawns preferring the weeks after the harvest: agreed.
+4. "The year's reckoning": ok; one day, with each village's meeting (byastämma). The mill is the meeting's decision. A refused tenancy leaves by a `move` Decision, with penalties if delayed. Explainer: https://claude.ai/artifact/KPXHi3dRpey6FY5VMbet5a
+
+## Questions asked (answered above)
 
 1. When is an ask answered: within about 7 days of asking, at any time of year? (Proposed: yes.)
 2. Does the heir's own farm count as the couple's home, so an heir can marry at once? (Proposed: yes.)
