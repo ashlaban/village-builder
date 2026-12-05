@@ -3,6 +3,7 @@
 // trail (a wooded tile with no path at a path's cost) and none beyond; no site lies within SETTLE.centreApart - 1 hex steps of a centre;
 // the settlers fell and grub the house tile before the cottage's foundation and their first field before it is cleared and broken, and the
 // field broken there is fresh land. On a tiny world (tests/lib/tiny.js): a meadow clearing in a forest.
+const { giveStake } = require('./lib/tiny.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   S = VB['sim/settle'];
@@ -102,7 +103,7 @@ const wooded = (w, t) => w.biome[t] === B.FOREST || w.biome[t] === B.PINE;
   check(!!m, 'an unmarried adult to lead');
   st.demand = [m.id];
   m.landWait = 3;
-  m.stake = 300;
+  giveStake(st, m, 300);
   const n = st.villages.length,
     farms = st.farmsteads.length;
   roll(st, () => S.settleRound(st));

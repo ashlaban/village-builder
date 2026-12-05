@@ -87,10 +87,12 @@ function foundHousehold(
   const from = piles.map(([h, n]) => [h, n]);
   if (stakes)
     for (const id of members) {
-      const n = st.pawns[id].stake || 0;
-      if (!(n > 0)) continue;
-      Stores.move(st, st.pawns[id], hh, 'grain', n, { kind: 'provisions', pawn: id });
-      if (st.pawns[id].household !== null) from.push([st.pawns[id].household, n]);
+      const parts: Record<string, number> = {},
+        piles = Stores.takeStakes(st, st.pawns[id], parts); // each part where it lies (VB-1696)
+      if (!piles.length) continue;
+      const n = piles.reduce((a, [, x]) => a + x, 0);
+      Stores.put(st, hh, 'grain', n, { kind: 'provisions', pawn: id }, parts);
+      from.push(...piles);
     }
   st.households.push(hh);
   makePlan(st, 'household', hh.id);

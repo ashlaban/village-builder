@@ -326,10 +326,7 @@ function settleFarm(
   f.name = v.founded && v.farmsteads.length === 1 ? v.name : farmName(st, v, f, settler);
   const grain: Record<string, number> = {}, // by crop (VB-347), as the stakes and the gifts are taken
     piles: [number, number][] = []; // where each was taken: it lies there, and the party bears it to the new farm (VB-675)
-  for (const id of party.all) {
-    const n = Stores.take(st, st.pawns[id], 'grain', st.pawns[id].stake || 0, 'provisions', grain);
-    if (n > 0 && st.pawns[id].household !== null) piles.push([st.pawns[id].household, n]);
-  }
+  for (const id of party.all) piles.push(...Stores.takeStakes(st, st.pawns[id], grain)); // each part where it lies (VB-1696)
   for (const [h, n] of prov.gifts) {
     Stores.take(st, st.households[h], 'grain', n, 'provisions', grain, 'seedFirst');
     piles.push([h, n]);

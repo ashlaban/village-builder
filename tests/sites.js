@@ -4,6 +4,7 @@
 // made), blazes the trail, the two clear its tiles and build its cottage from their old household, and they move when its roof is on,
 // founding the household and the village then; a party whose home has no grain to spare sends no worker to lodge there; and a save taken
 // at each step plays on as the unbroken run.
+const { giveStake } = require('./lib/tiny.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   S = VB['sim/settle'],
@@ -52,7 +53,7 @@ function setUp() {
   st.demand = [m.id, sib.id];
   m.landWait = 2;
   sib.landWait = 2;
-  m.stake = 300;
+  giveStake(st, m, 300);
   // fed through the building: its household's grain beside the seed its fields take, sown in their window (VB-2121)
   st.households[m.household].grain.barley += 400;
   roll(st, () => S.settleRound(st));
@@ -130,7 +131,7 @@ console.log(`  moved on day ${moved}; at most ${lodged} lodged; saves at ${Objec
 // 3. a home with no grain to spare sends no worker to lodge
 {
   const t = setUp();
-  for (const id of t.s.party.all) t.st.pawns[id].stake = 0;
+  for (const id of t.s.party.all) giveStake(t.st, t.st.pawns[id], 0);
   for (const h of t.st.households) h.grain = { barley: 0 };
   let away = 0;
   for (let d = 0; d < 20; d++) {

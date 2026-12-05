@@ -492,6 +492,7 @@ function put(st: State, holder: Holder, good: string, n: number, why: Why, parts
   const before = countOf(holder, k) || 0;
   record(st, holder, good, n, why, kind);
   set(holder, good, before + n, kind);
+  if (kind === 'pawn') stakeIn(st, pawnOf(holder), n);
   return n;
 }
 // Takes up to n of a good and says how much it got. Grain: 'grain/<crop>' from its crop, 'grain' from each crop in proportion to what is
@@ -520,6 +521,7 @@ function take(st: State, holder: Holder, good: string, n: number, why: Why, into
     got = Math.min(before, n);
   record(st, holder, good, -got, why, kind);
   set(holder, good, before - got, kind);
+  if (kind === 'pawn') stakeOut(pawnOf(holder), got, before);
   const after = countOf(holder, k);
   if (got > 0) short(st, holder, kind, good, after);
   // a woodpile that falls under the low mark wakes the head (VB-466: the day is allotted anew, and a hand may be called to the woods)
@@ -640,8 +642,82 @@ function move(st: State, from: Holder, to: Holder, good: string, n: number, why:
   field(to, good);
   const parts = isGrain(good) ? {} : undefined;
   const got = take(st, from, good, n, why, parts);
-  put(st, to, good, got, why, parts);
+  putAt = 'given' in to ? placeOf(st, from) : null; // a stake paid lies at the payer's house (VB-1696)
+  try {
+    put(st, to, good, got, why, parts);
+  } finally {
+    putAt = null;
+  }
   return got;
+}
+// ---- where a pawn's stake lies (VB-1696; design.md, Nothing teleports: title moves at once, custody by a journey) ----
+// pawn.stakeAt: {[farmstead]: n}: a stake is title to grain lying at the houses it was paid at, its parts summing to pawn.stake. A stake
+// paid (move from a household) lies at the payer's house; one put with no payer, at the pawn's home (a fetched load: sim/gifts
+// fetchStakes). A take falls on the part named by takeStakeAt, else on every part alike (a settler's provisions, the stake at death,
+// which read stakeParts first). The holder's household fetches a part lying at another house (sim/gifts fetchStakes).
+// @state pawn.stakeAt: written here; described with st.pawns[] (sim/scenarios)
+let putAt: number | null = null, // the house a put to a pawn lies at, while move or putStakeAt says it
+  takeAt: number | null = null; // the part a take from a pawn falls on, while takeStakeAt says it
+const homeFarm = (st: State, p: Pawn) => (p.household === null ? null : st.households[p.household].farmstead);
+const placeOf = (st: State, holder: Holder) =>
+  'farmstead' in holder ? holder.farmstead : 'given' in holder ? homeFarm(st, holder) : null;
+const setStakeAt = (p: Pawn, f: number, n: number) => {
+  if (!p.stakeAt) p.stakeAt = {};
+  if (n > 1e-9) p.stakeAt[f] = n;
+  else delete p.stakeAt[f];
+};
+function stakeIn(st: State, p: Pawn, n: number) {
+  const f = putAt ?? homeFarm(st, p);
+  if (f === null) throw new Error(`stores: pawn ${p.id}'s stake lies at no house`);
+  setStakeAt(p, f, ((p.stakeAt && p.stakeAt[f]) || 0) + n);
+}
+function stakeOut(p: Pawn, got: number, before: number) {
+  if (!(got > 0) || !p.stakeAt) return;
+  if (takeAt !== null) return setStakeAt(p, takeAt, (p.stakeAt[takeAt] || 0) - got);
+  const k = before > 0 ? Math.min(1, got / before) : 1;
+  for (const f in p.stakeAt) setStakeAt(p, +f, k >= 1 ? 0 : p.stakeAt[f] * (1 - k));
+}
+// The parts of pawn p's stake: [[farmstead, n]], where each lies.
+const stakeParts = (p: Pawn): Array<[number, number]> =>
+  p.stakeAt ? Object.keys(p.stakeAt).map((f) => [+f, (p.stakeAt as Record<string, number>)[f]]) : [];
+// Takes the part of pawn p's stake lying at farmstead f (all of it), by crop into `into`; what it got.
+function takeStakeAt(st: State, p: Pawn, f: number, why: Why, into?: Parts) {
+  takeAt = f;
+  try {
+    return take(st, p, GRAIN, (p.stakeAt && p.stakeAt[f]) || 0, why, into);
+  } finally {
+    takeAt = null;
+  }
+}
+// The whole of pawn p's stake taken, by crop into `into` ('provisions': a settler's, a founder's): [[household, n]], each part with the
+// household of the house it lies at (sim/gifts layStart lays it there, to be borne or fetched), the pawn's own where none is.
+function takeStakes(st: State, p: Pawn, into: Parts): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (const [f, n0] of stakeParts(p)) {
+    const n = takeStakeAt(st, p, f, 'provisions', into),
+      h = st.farmsteads[f].household,
+      at = h !== null && !st.households[h].dissolved ? h : p.household;
+    if (n > 0 && at !== null) out.push([at, n]);
+    else if (n0 > 0 && at === null) throw new Error(`stores: pawn ${p.id}'s stake lies at no household`);
+  }
+  return out;
+}
+// Puts n grain into pawn p's stake, lying at farmstead f.
+function putStakeAt(st: State, p: Pawn, f: number, n: number, why: Why) {
+  putAt = f;
+  try {
+    return put(st, p, GRAIN, n, why, { [STAKE_CROP]: n });
+  } finally {
+    putAt = null;
+  }
+}
+// A save from before VB-1696 held a stake as a number only: it lies at its holder's home (or nowhere, with none: an empty title).
+function stakesLoaded(st: State) {
+  for (const p of st.pawns)
+    if ((p.stake || 0) > 0 && !p.stakeAt) {
+      const f = homeFarm(st, p);
+      p.stakeAt = f === null ? {} : { [f]: p.stake as number };
+    }
 }
 // Meals, in rations, from n units of a food (VB-259): its worth in FOODS. The one place a food becomes meals.
 const mealsFrom = (food: string, n: number) => n * FOODS[food].worth;
@@ -982,6 +1058,7 @@ function short(st: State, holder: Holder, kind: HolderKind, good: string, left: 
   if (left !== undefined && left < n - 1e-9) emit(st, 'storeShort', { type: kind, id: holder.id, good });
 }
 VB.migration(60, heapsLoaded); // an older save's heap of no rock, and its quern's `rock` (VB-733)
+VB.migration(61, stakesLoaded); // an older save's stakes: lying at their holders' homes (VB-1696)
 const X_PAGE = ['grainOf'] as const;
 export {
   X_PAGE as PAGE,
@@ -1009,6 +1086,11 @@ export {
   put,
   take,
   move,
+  stakeParts,
+  takeStakeAt,
+  takeStakes,
+  putStakeAt,
+  stakesLoaded,
   mealsFrom,
   cook,
   sheaf,
