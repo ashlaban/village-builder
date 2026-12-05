@@ -49,6 +49,7 @@ import { setAside } from './gifts.ts';
 import * as Enforcement from './enforcement.ts';
 import * as Routines from './routines.ts';
 import { planOf } from './plans.ts';
+import * as Projects from './projects.ts';
 import { workOfTarget, fieldYield, estimate } from './estimate.ts';
 import { VOICE, grantsOf, inForce, seasonKey, handsOf } from './grants.ts';
 // each member owes its household by custom (sim/customs LEVY) or contract, times its hands, compiled on the household's plan; and the
@@ -963,6 +964,7 @@ function ask(st: State, hh: Household, c: Cal) {
   if (!L.length) return;
   const last = c.day - c.sday + SEASON_DAYS - 1,
     summer = c.season === 1,
+    busy = Projects.ownOf(st, hh.id) !== null,
     plan = planOf(st, 'household', hh.id),
     whole = (o: DaysObligation) => Math.ceil(Obligations.left(o) - 1e-9),
     n = new Map<number, number>(L.map((o: DaysObligation) => [o.id, 0])),
@@ -972,6 +974,8 @@ function ask(st: State, hh: Household, c: Cal) {
     VB.count.leviesAsked++;
     if (summer && o.source !== 'torp')
       n.set(o.id, whole(o)); // a torp's days are called as needed, the rest expire (sim/torp)
+    else if (o.source === 'torp' && busy)
+      n.set(o.id, whole(o)); // all called while the home farm has a project under way (Kim, 5 Dec)
     else if (o.source === 'debt') n.set(o.id, Math.min(whole(o), Math.ceil(o.owes.days / 4 - 1e-9)));
   }
   const shared = L.filter((o: DaysObligation) => o.source !== 'debt');
