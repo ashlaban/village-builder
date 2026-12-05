@@ -46,8 +46,12 @@ const iv = setInterval(async () => {
     }
     if (doc.getElementById('landing').hidden) return;
     const docs = [...doc.querySelectorAll('#landing #genDocs a')].map((a) => a.getAttribute('href')).join(' ');
-    if (docs !== 'docs/roadmap.html docs/usage.html docs/agents.html BACKLOG.html QUESTIONS.html')
-      fail(`the main menu links "${docs}", not the roadmap, token use, skills and agents, backlog and open questions`);
+    if (
+      docs !== 'docs/roadmap.html docs/usage.html docs/agents.html BACKLOG.html QUESTIONS.html docs/future/index.html'
+    )
+      fail(
+        `the main menu links "${docs}", not the roadmap, token use, skills and agents, backlog, open questions and future ideas`,
+      );
     started = true;
     generate('heirs', 't', '7');
     return;
