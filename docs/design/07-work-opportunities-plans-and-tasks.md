@@ -1,4 +1,5 @@
 <!-- design.md, section 7: read with the rest by  node tools/doc.js design.md "Work: opportunities, plans and tasks"  (the core and docs/design/ are one document) -->
+<script defer src="../design-page.js"></script>
 [Design index](../../design.md#sections-2-to-17) · ← [6. Land, ecology and rights](06-land-ecology-and-rights.md) · [8. Goods, production and animals](08-goods-production-and-animals.md) →
 
 ## 7. Work: opportunities, plans and tasks

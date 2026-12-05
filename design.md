@@ -1,5 +1,7 @@
 # Village builder: game design snapshot v0.4
 
+<script defer src="docs/design-page.js"></script>
+
 Nov 3, 2026 · @Kim
 
 ## Status of this snapshot

@@ -1,4 +1,5 @@
 <!-- design.md, section 8: read with the rest by  node tools/doc.js design.md "Goods, production and animals"  (the core and docs/design/ are one document) -->
+<script defer src="../design-page.js"></script>
 [Design index](../../design.md#sections-2-to-17) · ← [7. Work: opportunities, plans and tasks](07-work-opportunities-plans-and-tasks.md) · [9. Exchange, goodwill and obligations](09-exchange-goodwill-and-obligations.md) →
 
 ## 8. Goods, production and animals

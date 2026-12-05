@@ -1,4 +1,5 @@
 <!-- design.md, section 5: read with the rest by  node tools/doc.js design.md "Inheritance, expansion and other bodies"  (the core and docs/design/ are one document) -->
+<script defer src="../design-page.js"></script>
 [Design index](../../design.md#sections-2-to-17) · ← [4. People, households and family records](04-people-households-and-family-records.md) · [6. Land, ecology and rights](06-land-ecology-and-rights.md) →
 
 ## 5. Inheritance, expansion and other bodies
