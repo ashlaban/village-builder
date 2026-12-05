@@ -19,6 +19,7 @@ import { shareWood } from './building.ts';
 import { heldOf, settle } from './heirland.ts';
 import { foundHousehold } from './membership.ts';
 import { newHouse } from './house.ts';
+import { costChanged } from './routes.ts';
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/cottage', {
@@ -53,6 +54,13 @@ function plotToVillage(st: State, plot: ProjectPlan, to: number | null) {
       source: 'construction',
     });
 }
+// The cottage's farm raised on tile `house` in village v: its gate faces its way (sim/entrances faceGate), so routes are reckoned from it
+// anew (sim/routes).
+function raiseFarm(st: State, house: number, fields: number[], v: Village) {
+  const f = makeFarmstead(st.w, st.farmsteads.length, house, fields, v, st.used);
+  costChanged(st, house);
+  return f;
+}
 function finishCottage(st: State, plot: ProjectPlan) {
   if (plot.to === undefined) throw new Error(`The plot ${plot.id} has no holder to move in`); // null is none yet; the old code crashed here
   plotToVillage(st, plot, plot.to);
@@ -80,7 +88,7 @@ function finishCottage(st: State, plot: ProjectPlan) {
   if (!houseTr) throw new Error(`The cottage plan in ${v.name} has no house tile`); // the old code crashed on it here
   const house = houseTr.tile,
     fieldTr = plot.split ? null : tiles.find((t) => t.kind === 'field'); // a plot begun before VB-1951 has its field; a new one has none (Kim, 27 Nov)
-  const f = makeFarmstead(st.w, st.farmsteads.length, house, fieldTr ? [fieldTr.tile] : [], v, st.used);
+  const f = raiseFarm(st, house, fieldTr ? [fieldTr.tile] : [], v);
   if (fieldTr && fieldTr.fresh) f.fields[0].soil = SOIL.fresh; // broken on ground never farmed (VB-149)
   f.name = farmName(st, v, f, holder);
   f.state = 'occupied';
