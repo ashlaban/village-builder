@@ -46,9 +46,22 @@ const v = st.villages[0],
 v.alderman = hhs[0].holder; // its alderman founds it
 VB['sim/graph'].single(st, 'alderman', v.id, v.alderman);
 // a village of two farms wants none; one of three wants one, its millstones first
-Mill.round(st, other.id);
+Mill.meeting(st, other.id);
 check(other.mill === undefined, 'a village of two farms wants no mill');
-Mill.round(st, v.id);
+// the meeting votes (Kim, 5 Dec 2026): a holder whose house lies beyond a mill's use of the green saves no grinding and votes no
+const use = MILL.use;
+MILL.use = 0;
+Mill.meeting(st, v.id);
+MILL.use = use;
+check(
+  v.mill === undefined && st.record.some((e) => e.kind === 'millVote' && e.village === v.id && e.n === 0),
+  'no saving, no mill: the meeting votes it down',
+);
+Mill.meeting(st, v.id);
+check(
+  st.record.some((e) => e.kind === 'millVote' && e.village === v.id && e.n === 3 && /3 to 0/.test(e.text)),
+  'each holder saves its grinding at home: three to none for the mill',
+);
 check(
   v.mill && v.mill.lacks === 'millstones',
   `a village of three wants one, its millstones first (${JSON.stringify(v.mill)})`,
@@ -103,7 +116,7 @@ for (const hh of hhs) hh.stone = { granite: 4 };
 hhs[0].timber = 12;
 hhs[1].timber = 8;
 hhs[2].iron = 1;
-Mill.round(st, v.id);
+Mill.meeting(st, v.id);
 check(
   v.mill.lacks === 'stone' && v.mill.site !== null && !Mill.ownMill(st, v),
   `the site chosen, nothing gathered at the round (${JSON.stringify(v.mill)})`,
@@ -129,7 +142,7 @@ check(
     hhs[2].iron === 0,
   `taken from the stores (${hhs.map((x) => x.stone.granite)})`,
 );
-Mill.round(st, v.id);
+Mill.meeting(st, v.id);
 let fac = Mill.ownMill(st, v);
 check(
   fac && fac.kind === 'windmill' && st.w.biome[fac.tile] === VB['world/biomes'].B.HILLS,
@@ -288,13 +301,13 @@ Mill.KINDS.grindAtMill.make = make0;
     'the fall told',
   );
   check(Mill.millFor(st, hh, f) === null, 'nobody grinds at a fallen mill');
-  Mill.round(st, v.id);
+  Mill.meeting(st, v.id);
   check(
     v.mill.site === fac.tile && v.mill.kind === fac.kind && v.mill.lacks === 'stone',
     `wanted again where it stood (${JSON.stringify(v.mill)})`,
   );
   v.mill.held = { stone: MILL.stone, timber: MILL.timber, iron: MILL.iron };
-  Mill.round(st, v.id);
+  Mill.meeting(st, v.id);
   check(
     Mill.ownMill(st, v) === fac && !F.fallenIn(st, fac) && v.millstones === stones,
     'founded again, its stones kept',

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fishing village prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working report, plain, conclusion first.
+   IDEA: a fisherman's tally board at the sjöbod: the catch against the need.
+   PICTURE: the game's own map with the hand-placed village; the sim's chart.
+   COLOUR and TYPE: Baltic grey-blue sea, tar brown, the red of net floats; Alegreya titles, Source Sans 3 text.
+   LAYOUT: one reading column, wide figures, tables that stack on a phone. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f8,#0f1619);--ink:light-dark(#18201f,#e3e8e8);--sea:light-dark(#2c5a6e,#8fbccc);--tar:light-dark(#5a3d28,#d2b59a);--red:light-dark(#a8321f,#ef8a72);--rule:light-dark(#d3dadb,#2b3a3f);--panel:light-dark(#e8eff1,#16242a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+main{max-width:980px;margin:0 auto}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,46px);margin:.2em 0 .3em}
+h2{font-size:clamp(24px,3.4vw,32px);margin:1.6em 0 .4em;color:var(--sea)}
+h3{font-size:20px;margin:1.2em 0 .3em}
+p,li{max-width:70ch}
+.lede{font-size:19px}
+.top{background:var(--sea);color:#fff}
+.top p{color:#eef4f6}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px;margin:22px 0 6px}
+.kpi{background:rgba(255,255,255,.1);border-radius:8px;padding:12px 14px}
+.kpi b{display:block;font:700 clamp(26px,4vw,34px)/1.1 Alegreya,serif}
+.kpi span{font-size:14px}
+figure{margin:18px 0}
+figure img{width:100%;height:auto;border-radius:6px;display:block;border:1px solid var(--rule)}
+figcaption{font-size:14px;margin-top:6px;opacity:.85}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-weight:600;background:var(--panel)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.note{background:var(--panel);border-left:4px solid var(--tar);padding:10px 14px;border-radius:4px;margin:14px 0}
+.q{border-left-color:var(--red)}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:16px;white-space:nowrap;padding:10px max(5vw,16px);border-bottom:1px solid var(--rule);font-size:15px}
+nav a{color:var(--sea);flex:none}
+a{color:var(--sea)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><main>
+<p style="margin:0;font-size:14px"><a href="../index.html" style="color:#fff">Future ideas</a> · fishing village · 5 December 2026</p>
+<h1>Fishing is too generous today, by about three to five times</h1>
+<p class="lede">An ordinary farm household in the game gets 14–24% of all its food from fish. History says about 5%. A fishing village can work as a specialised economy, but only with salt, a market for its herring and some fields of its own, which is what makes it interesting.</p>
+<div class="kpis">
+<div class="kpi"><b>14–24%</b><span>of all food is fish in the game today (populous, 2 seeds, year 6)</span></div>
+<div class="kpi"><b>~5%</b><span>of a farming household's food from fish, by the research (more protein than calories)</span></div>
+<div class="kpi"><b>~28</b><span>farm households must buy fish to keep 5 fisher households fed</span></div>
+</div>
+</main></header>
+<nav class="scroll"><a href="#measured">Measured</a><a href="#history">History</a><a href="#mock">Mock</a><a href="#sim">Sim</a><a href="#contrast">Contrast</a><a href="#fit">Fit</a><a href="#tuning">Tuning</a><a href="#questions">Questions</a></nav>
+<div class="band"><main>
+
+<p><b>Units.</b> A ration is one adult's food for one game day, which is one real week. A game year is 48 game days. A game day has 12 working hours, so one game hour of work is about half a real working day. Every number below says which scale it uses.</p>
+
+<h2 id="measured">1. What the game does today</h2>
+<p>A fishing trip takes 3 game hours of work plus the walk. From a bank it brings 4 rations times the water's stock, and from a boat twice that. The sea and large lakes never run down. Surplus fish goes to the drying rack with no salt. I ran the populous scenario on the small map for 6 game years and read the food accounts and the hours report.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Run (populous, small)</th><th class="n">Fish, rations a year</th><th class="n">Share of all food</th><th class="n">Fish per household-year</th></tr></thead>
+<tbody>
+<tr><td>Seed 7, year 6</td><td class="n">4,631</td><td class="n">24%</td><td class="n">~51</td></tr>
+<tr><td>Seed 42, year 6</td><td class="n">3,641</td><td class="n">14%</td><td class="n">~40</td></tr>
+</tbody></table></div>
+<p>A household spends about 185 game hours a year fishing and drying (seed 7, years 4–5, walking included). That is about 0.28 rations per game hour with the walk, or 0.45 per hour of actual work. A household needs about 178 rations a year, so fish covers roughly a quarter of its need.</p>
+
+<h2 id="history">2. What history says</h2>
+<p>A subagent did the research. The full report with sources: <a href="research.html">research.md</a>. Most hard numbers come from 1540s Crown accounts or 18th–19th century surveys, because medieval series are thin. The report flags that.</p>
+<ul>
+<li><b>Two kinds of fishing.</b> Home fishing (<i>hemmafiske</i>) went on all year near home, for the household. Camp fishing (<i>utskärsfiske</i>) happened at outer-skerry camps in two herring seasons, May–June and August–September (real months), mostly salted for sale.</li>
+<li><b>Herring was the big one.</b> It was caught with gill nets set at dusk, seines hauled by teams of 6–12 farms, and seines under the ice in winter. Pike and perch were taken at the spawning run just after the ice goes, which lasts only a few real days.</li>
+<li><b>A farmer's catch.</b> A farmer took 1–2 <i>tunnor</i> of herring a year at the camps in 1564. A specialist took about 2.3 tunnor. One tunna is about 150 kg, or 5.5 rations.</li>
+<li><b>A seine station.</b> A good one took 50–60 tunnor a season with a crew of about 7 (19th century), which is roughly 5 rations per hand per game day at camp.</li>
+<li><b>Fish was protein, not calories.</b> A family's winter salt fish was about 1.5 tunnor, around 8 rations. That is about 5% of its calories but 20–25% of its protein.</li>
+<li><b>Herring keeps only salted.</b> It is too fatty to air-dry, while pike and whitefish dry well. Salting takes 30–45 kg of salt per tunna. Salt herring only became a trade good after about 1350, with Hanseatic salt.</li>
+<li><b>Rights and dues.</b> Inside the skerries, whoever owns the shore owns the water. The Crown took 1/15 to 1/10 of the open-sea catch, plus a harbour fee per boat.</li>
+<li><b>Risks.</b> Herring stocks can fail completely (Scania in the 1410s–20s). Seals rob the nets. The late camp clashes with the harvest.</li>
+</ul>
+
+<h2 id="mock">3. The village, mocked in the game's own art</h2>
+<p>I placed it by hand on a real generated island (the town mock's seed 11), on the rocky south-east point, at high summer. The drawing uses the town mock's brushes plus two new ones, a net rack and a seine.</p>
+<figure><img src="desk-fish-village.jpg" alt="Skötvik: five cottages with boathouses and net racks along a rocky point, a jetty, fish racks and barrels on the strand, two small fenced fields, a seine between two boats offshore, the herring camp on the skerry to the north-east"><figcaption><b>Skötvik.</b> Five farmer-fisher households, each with a cottage, a boathouse on piles (<i>sjöbod</i>) at the water and a net rack. On the strand are a jetty, fish racks for pike and barrels of salt herring. A seine is being hauled between two boats offshore. The village has only two small fenced fields, a meadow and three cows, and a sea mark on the point.</figcaption></figure>
+<figure><img src="desk-fish-camp.jpg" alt="The skerry camp: three huts, racks and barrels on a bare islet, boats around it"><figcaption><b>Utskäret, the herring camp (<i>läge</i>).</b> These huts are used only in the two herring seasons, by Skötvik's households and by men from the farming village inland. It is the "fishing hut by leave" that the design has already decided on, placed far out.</figcaption></figure>
+<figure><img src="desk-fish-surroundings.jpg" alt="Wider view: the farming village Lillby inland with many fields, a lane east to Skötvik on the point, the skerry camp offshore"><figcaption><b>The surroundings.</b> Lillby is an ordinary generated farming village with many fields. Skötvik is at the end of the lane on the bare point, with the camp beyond. Lillby has the grain and Skötvik has the herring. Neither has salt.</figcaption></figure>
+
+<h2 id="sim">4. The abstract economy</h2>
+<p>This is a small Python model of one household's year, drawn 2,000 times (<code>docs/mocks/fishing/econ.py</code> in the repository). It has fields with weather, a cow, and a fishing calendar taken from the research: the spawning run, two herring camps, home water and, in a variant, the winter ice seine and the seal hunt. Every year's herring varies, with a 3% chance of a collapsed year. Herring is salted (0.12 measures of salt a ration) or it spoils. The surplus is sold for grain at 0.7 rations of grain per ration of salt herring, after a tenth goes to the Crown and the salt is paid for.</p>
+<figure><img src="econ.png" alt="Bar chart of food over need and fish share for eleven household cases"><figcaption>Food over need in a median year (bars) and a poor year (dots), and fish as a share of food eaten.</figcaption></figure>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Case</th><th class="n">Median year</th><th class="n">Short years</th><th class="n">Fish share</th><th class="n">Sold a year</th><th class="n">Salt (measures)</th></tr></thead>
+<tbody>
+<tr><td>Farm, 3 fields, today's fishing (51 a year)</td><td class="n">1.69</td><td class="n">0%</td><td class="n">18%</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>Farm, 3 fields, grounded fishing (12 a year)</td><td class="n">1.45</td><td class="n">7%</td><td class="n">5%</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>Fisher, 1 field, summer camps, salt and a market</td><td class="n">1.00</td><td class="n">51%</td><td class="n">29%</td><td class="n">73</td><td class="n">10</td></tr>
+<tr><td>Fisher, as above, no salt at all</td><td class="n">0.75</td><td class="n">94%</td><td class="n">28%</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>Fisher, as above, market takes only 60</td><td class="n">0.91</td><td class="n">72%</td><td class="n">32%</td><td class="n">47</td><td class="n">10</td></tr>
+<tr><td>Fisher, no field at all</td><td class="n">0.63</td><td class="n">96%</td><td class="n">45%</td><td class="n">97</td><td class="n">13</td></tr>
+<tr><td>Fisher + ice seine and seals, 1 field</td><td class="n">1.12</td><td class="n">27%</td><td class="n">32%</td><td class="n">83</td><td class="n">10</td></tr>
+<tr><td>Fisher + winter fisheries, 2 fields</td><td class="n">1.56</td><td class="n">2%</td><td class="n">23%</td><td class="n">85</td><td class="n">10</td></tr>
+<tr><td>Fisher + winter fisheries, salt scarce (8)</td><td class="n">1.07</td><td class="n">31%</td><td class="n">34%</td><td class="n">56</td><td class="n">7</td></tr>
+</tbody></table></div>
+<h3>What the model says</h3>
+<ul>
+<li><b>Fish alone does not feed a household.</b> At historical catch rates a pure fishing household starves (0.63 of its need in a median year). This matches the history: the archipelago had <i>farmer-fishers</i>, not fishermen.</li>
+<li><b>A viable fishing household has three legs:</b> two small fields, fishing all year (including the winter ice seine), and herring sold for grain. If any leg is missing, half its years are short.</li>
+<li><b>Salt is the lever.</b> Without it the herring surplus rots and the household falls to 0.75. This makes the one salt spring, and imported salt, matter to gameplay in a way they do not today.</li>
+<li><b>It needs a market.</b> Five fisher households sell about 420 rations of salt herring a year. A farm household wants about 15 a year of winter fish beyond what it catches itself, so the village needs about 28 farm households as customers, or a town.</li>
+<li><b>Its labour falls in other seasons than a farm's.</b> Spring has the spawning run and the early camp, summer the late camp, and winter the ice seine (about 180, 150, 0 and 180 game hours a household). Only the late camp collides with the harvest, and the model keeps one hand home to reap.</li>
+</ul>
+
+<h2 id="contrast">5. Contrast: fishing village and farming village</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th></th><th>Farming village (Lillby)</th><th>Fishing village (Skötvik)</th></tr></thead>
+<tbody>
+<tr><td>What limits it</td><td>Land and hands: fields per hand, hay for the beasts</td><td>Salt, a buyer for the herring, the year's herring luck</td></tr>
+<tr><td>Self-sufficiency</td><td>Feeds itself in most years, and trade is a top-up</td><td>Cannot feed itself, so trade is the core loop</td></tr>
+<tr><td>Busy seasons</td><td>Spring sowing, summer hay, autumn harvest</td><td>Ice-out run, two herring camps, winter ice seine</td></tr>
+<tr><td>Risk</td><td>Frost or a wet harvest: partial and spread over many fields</td><td>A failed herring year: correlated across the village, and sometimes total</td></tr>
+<tr><td>Who works with whom</td><td>The household on its own fields, with help between neighbours</td><td>A seine team of several households sharing the catch</td></tr>
+<tr><td>Rights</td><td>Fields, meadows, commons grazing</td><td>Shore and water (whoever owns the shore owns the water), camp by leave, the Crown's tenth</td></tr>
+<tr><td>Where it stands</td><td>A nucleated village on good soil with fields around it</td><td>Strung along a rocky shore with sheds at the water, plus a seasonal camp far out</td></tr>
+<tr><td>Wealth shows as</td><td>Fields, barns, cattle</td><td>Boats, nets, a share in the seine, barrels</td></tr>
+<tr><td>What it needs from the other</td><td>Winter protein, salt fish for fast days, a buyer for surplus grain</td><td>Grain, iron for hooks, flax or hemp for nets</td></tr>
+<tr><td>Player decisions</td><td>What to sow where, when to reap</td><td>Whether to go to camp or stay for harvest, how much salt to buy, whom to sell to, whether to join a seine team</td></tr>
+</tbody></table></div>
+
+<h2 id="fit">6. How it fits the game</h2>
+<ul>
+<li><b>It fits the decided design.</b> The fishing hut by leave, buildings away from the yard, the "fish" right in the bundle of rights, the town plan's 5 fishing households, and salt as a scarce import all point this way. The specialised village is the archipelago's answer to "Place matters".</li>
+<li><b>Mechanics it would need</b> (none built): herring seasons with a yearly herring luck; the camp as a stay away; a seine as a several-pawn task whose catch is shared by agreed shares; herring kept only when salted, with pike, whitefish and seal meat dried on the rack; and selling salt herring through the fair and the boats' landing trade.</li>
+<li><b>When it would appear.</b> It appears at growth stage 5–6, once boats and a town carry bulk. Before that a village has no buyer for 400 rations of herring a year, and the model says it would starve. Until then, every farm keeps a little home fishing.</li>
+<li><b>What it adds to play.</b> It gives the archipelago a trade loop driven by place: grain flows east, salt herring flows west, and salt from the spring or the ship is the bottleneck. A failed herring year would be a village-wide event, the kind the chronicle and the gatherings could carry.</li>
+</ul>
+
+<h2 id="tuning">7. Tuning proposal (not applied)</h2>
+<p>I changed nothing on main. To see how sensitive it is, I ran copies with the bank catch a trip (<code>FISH.trip</code>) lowered. A boat still doubles it. Runs: populous, small map, 6 game years.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Catch a trip (bank)</th><th class="n">Fish share, seed 7</th><th class="n">Fish share, seed 42</th><th class="n">Hungry days, years 5–6 (7 / 42)</th><th class="n">Food over need (7 / 42)</th></tr></thead>
+<tbody>
+<tr><td>4 (today)</td><td class="n">24%</td><td class="n">14%</td><td class="n">0, 3 / 2, 4</td><td class="n">1.43 / 1.89</td></tr>
+<tr><td>2</td><td class="n">15%</td><td class="n">7%</td><td class="n">35, 28 / 1, 2</td><td class="n">1.24 / 1.60</td></tr>
+<tr><td>1</td><td class="n">7%</td><td class="n">4%</td><td class="n">1, 14 / 1, 7</td><td class="n">1.31 / 1.70</td></tr>
+</tbody></table></div>
+<p>The share drops roughly in proportion and the island stays fed. Hunger moves a little, and noisily: two seeds is not enough to judge it. Seed 7 at catch 2 had more hungry days than at catch 1, which suggests noise and not a trend.</p>
+<div class="note"><b>Proposed, in two steps.</b>
+<ol>
+<li><b>Now (a tuning run):</b> lower the bank catch from 4 to about 1.5 rations a trip and keep the boat's ×2. Measure on 4 seeds over 10 game years against a target of 5–10% fish in an ordinary farm household's food. This makes home fishing a side source, as it was.</li>
+<li><b>Later (an arc of its own):</b> the herring seasons and camps, the seine team, herring kept only when salted, and the yearly herring luck. These restore big catches, but only in their seasons and only for those with salt and a buyer.</li>
+</ol></div>
+
+<h2 id="questions">8. Assumptions and questions</h2>
+<p>I worked independently, as asked. These are the assumptions I made:</p>
+<ul>
+<li>1 ration ≈ 19,000 kcal (7 adult-days). 1 tunna of herring ≈ 5.5 rations. 1 game hour of work ≈ half a real working day.</li>
+<li>The prices are guesses with no medieval series behind them: salt at 2 rations a measure, and 0.7 rations of grain per ration of salt herring.</li>
+<li>The ice-seine and seal rates (1.5 and 1 ration per hand per game day) are assumed, because the research found no figures.</li>
+<li>The mock is throwaway drawing code, like the town mock. It is not game code.</li>
+</ul>
+<div class="note q"><b>Kim's answers (5 December 2026)</b>
+<ol>
+<li>Fish is 5–10% of an ordinary farm household's food, aiming at about 8%: <b>yes</b>.</li>
+<li>First step: a tuning run lowering the bank catch from 4 to about 1.5 a trip, seasons and camps later: <b>yes, and tune the head's valuation of the task at the same time</b>.</li>
+<li>Herring keeps only salted; the rack is for pike, whitefish and seal: <b>yes</b>.</li>
+<li>A specialised fishing village appears only once boats and a town give it a market (stage 5–6): <b>yes</b>.</li>
+<li>The seine is one task of several households, the catch split by shares: <b>yes</b>.</li>
+</ol></div>
+</main></div>
+</body>
+</html>
