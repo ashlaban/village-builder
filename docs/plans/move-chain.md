@@ -7,19 +7,19 @@ here is decided until Kim answers the questions at the end.
 
 ## What the round does today (sim/round, autumn days 11 to 13)
 
-| Job | Today | Moves to |
-| --- | --- | --- |
-| Matches | Spokesmen's offers made through the year, answered at the round; the round also matches the unmatched by score | `ask` Decision; answered when asked, not at the round |
-| Marriage | At the round, when both sides say yes and the couple has a home by the residence custom | `wed` Decision, open once betrothed and the home stands |
-| Handover, heirs | Read at the round | Unchanged (a death or a retirement, not a move) |
-| Empty farms, plots | Claims and the alderman's plots, at the round | `move` way `farm` / `plot`; the asking stays the existing `ask` of land to the alderman |
-| New land | Crowded villages' parties, staked at the round | `move` way `land` (VB-696's call and VB-788's site among five, when the party is formed) |
-| Torp | (new) | the dynasty thread's `grant`, then `move` way `torp` |
-| Service | Places offered and taken at the round | `move` way `service`, the head's yes a prerequisite (Kim, 5 Dec) |
-| Wages, rents, the keep, the store's quarters | Paid on the round's first day | The year's reckoning, held with each village's meeting (byastämma) on autumn day 10, in that village's step (Kim, 5 Dec) |
-| The mill | Decided by the round when a village has 3 farms | A question put to the village's meeting, voted like a routine; the alderman founds it once the meeting has said yes and the stones and loads are ready (Kim, 5 Dec) |
-| Kin pressure on the marriage limit | End of a village's round step | Read at the village's meeting |
-| A refused tenancy | The tenant household leaves at the round | Notice at the reckoning; the tenant household leaves by a `move` Decision within the season, and a delay past it costs it opinion and goodwill with the owner and the village (Kim, 5 Dec) |
+| Job                                          | Today                                                                                                          | Moves to                                                                                                                                                                                   |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Matches                                      | Spokesmen's offers made through the year, answered at the round; the round also matches the unmatched by score | `ask` Decision; answered when asked, not at the round                                                                                                                                      |
+| Marriage                                     | At the round, when both sides say yes and the couple has a home by the residence custom                        | `wed` Decision, open once betrothed and the home stands                                                                                                                                    |
+| Handover, heirs                              | Read at the round                                                                                              | Unchanged (a death or a retirement, not a move)                                                                                                                                            |
+| Empty farms, plots                           | Claims and the alderman's plots, at the round                                                                  | `move` way `farm` / `plot`; the asking stays the existing `ask` of land to the alderman                                                                                                    |
+| New land                                     | Crowded villages' parties, staked at the round                                                                 | `move` way `land` (VB-696's call and VB-788's site among five, when the party is formed)                                                                                                   |
+| Torp                                         | (new)                                                                                                          | the dynasty thread's `grant`, then `move` way `torp`                                                                                                                                       |
+| Service                                      | Places offered and taken at the round                                                                          | `move` way `service`, the head's yes a prerequisite (Kim, 5 Dec)                                                                                                                           |
+| Wages, rents, the keep, the store's quarters | Paid on the round's first day                                                                                  | The year's reckoning, held with each village's meeting (byastämma) on autumn day 10, in that village's step (Kim, 5 Dec)                                                                   |
+| The mill                                     | Decided by the round when a village has 3 farms                                                                | A question put to the village's meeting, voted like a routine; the alderman founds it once the meeting has said yes and the stones and loads are ready (Kim, 5 Dec)                        |
+| Kin pressure on the marriage limit           | End of a village's round step                                                                                  | Read at the village's meeting                                                                                                                                                              |
+| A refused tenancy                            | The tenant household leaves at the round                                                                       | Notice at the reckoning; the tenant household leaves by a `move` Decision within the season, and a delay past it costs it opinion and goodwill with the owner and the village (Kim, 5 Dec) |
 
 ## The three kinds
 
