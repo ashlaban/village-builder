@@ -18,6 +18,7 @@ const { refreshJobs } = VB['sim/jobs'],
   { DAY, WORK, cal } = VB['sim/rules'];
 const { villageOf } = VB['sim/records'];
 const { checkState } = require('./lib/invariants.js');
+const { aldermen } = require('./lib/tiny.js');
 const world7 = require('./lib/probe.js').island(7); // the small island, generated once (VB-862: the full map took 2 s)
 const fresh = () => Sim.seed(world7, 7, 'founders', null, { spring: true });
 const vmends = (st, vid) =>
@@ -29,6 +30,7 @@ function setUp() {
     v = st.villages.find((x) => x.fence.length && Sim.membersOf(st, x.id).length),
     s = st.cenv.settlements[v.id];
   for (const x of v.fence) x.cond = 0.2;
+  aldermen(st); // a village acts through its alderman (VB-2130)
   return {
     st,
     v,
@@ -180,16 +182,16 @@ function green(st, v, ids) {
     [{ routines: Array(5).fill('fence'), by: 'meeting' }, /at most 4/],
     [{ routines: ['fence'], by: 'player' }, /cannot be set/],
   ]) {
-    const res = issue(st, { actor: { settlement: v.id }, verb: 'routines', args, source: 'debug' });
+    const res = issue(st, { actor: v.alderman, verb: 'routines', args: { ...args, village: v.id }, source: 'debug' });
     assert.ok(typeof res === 'string' && why.test(res), `${JSON.stringify(args)}: ${res}`);
   }
   assert.strictEqual(
     issue(st, {
-      actor: { settlement: 999 },
+      actor: v.alderman,
       verb: 'routines',
-      args: { routines: [], by: 'meeting' },
+      args: { routines: [], by: 'meeting', village: 999 },
       source: 'debug',
-    }).includes('no settlement'),
+    }).includes('no village'),
     true,
   );
   assert.strictEqual(JSON.stringify(plan.routines), before, 'refusals change nothing');

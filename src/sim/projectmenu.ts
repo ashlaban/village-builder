@@ -303,7 +303,7 @@ function dropMenuProject(st: State, hh: Household, f: Farmstead, A: Aim, p: Proj
   if (p.what === 'plot') {
     log(st, text, { kind: 'projectDropped', pawn: hh.holder, ...atHousehold(st, hh) });
     issue(st, {
-      actor: hh.holder !== null ? hh.holder : { household: hh.id }, // its head gives it up (VB-681)
+      actor: hh.holder, // its head gives it up (VB-681; a household acts through its head, VB-2130)
       verb: 'plotToVillage',
       target: hh.id,
       args: { plan: p.id, why: 'its surplus is gone' },

@@ -368,8 +368,13 @@ const inheritance = (st, yes) => {
     s0 = st.cenv.settlements[0];
   first(st, 'skip', [{ actor: null, args: { hours: 1 }, source: 'debug' }]);
   // the meeting's verbs: a practice decided, a cause argued and dropped, a fifth rallied
+  require('./lib/tiny.js').aldermen(st);
   first(st, 'decide', [
-    { actor: { settlement: 0 }, args: { dim: d, option: (s0.practice[d] + 1) % Customs.NOPT[d] }, source: 'meeting' },
+    {
+      actor: st.villages[0].alderman,
+      args: { village: 0, dim: d, option: (s0.practice[d] + 1) % Customs.NOPT[d] },
+      source: 'meeting',
+    },
   ]);
   first(
     st,
@@ -630,6 +635,7 @@ const inheritance = (st, yes) => {
     [4, 30, 56, 82].map((x) => ({ at: [x, 5], farms: 2, sizes: [6, 5] })),
     { seed: 2 },
   );
+  require('./lib/tiny.js').aldermen(st);
   for (const v of st.villages) Gt.chooseGathering(st, st.cenv.settlements[v.id], true, membersOf(st, v.id));
   Gt.settleGatherings(st);
   const goers = st.living.map((id) => ({ actor: id, source: 'player' }));

@@ -674,29 +674,21 @@ function autumnCounts(st: State) {
   for (const liveId of st.liveHouseholds || []) {
     const hh = st.households[liveId];
     if (hh.dissolved || !hh.herds.length) continue;
-    const actor = hh.holder === null ? { household: hh.id } : hh.holder;
-    issue(st, { actor, verb: 'cull', target: hh.id, source: 'pawn' });
+    if (hh.holder === null) continue; // a household acts through its head (VB-2130)
+    issue(st, { actor: hh.holder, verb: 'cull', target: hh.id, source: 'pawn' });
   }
 }
 // ---- the cull, a head's choice (VB-679) ----
 // Why `actor` cannot choose household id's cull now (args.animals the list, or none for the count's rule), or null: it is the head (a
 // household with none, its own act), the household lives with herds, it is autumn from the count day, and each animal named is one of its
 // herds' (cattle by head, sheep by kind, no more of a kind than the flock holds).
-function cullWhy(
-  st: State,
-  actor: number | { household: number },
-  id: number,
-  args: { animals?: any } | null | undefined,
-) {
+function cullWhy(st: State, actor: number, id: number, args: { animals?: any } | null | undefined) {
   const hh = Number.isInteger(id) ? st.households[id] : null;
   if (!hh || hh.dissolved || hh.farmstead === null) return `there is no household ${id}`;
-  if (typeof actor === 'number') {
-    if (!Number.isInteger(actor)) return `only the head of the household chooses the cull`;
-    const why = living(st, actor);
-    if (why) return why;
-    if (hh.holder !== actor) return `pawn ${actor} is not the head of the household: only its head chooses the cull`;
-  } else if (!(actor && actor.household === id && hh.holder === null))
-    return `only the head of the household chooses the cull`;
+  if (!Number.isInteger(actor)) return `only the head of the household chooses the cull`;
+  const why = living(st, actor);
+  if (why) return why;
+  if (hh.holder !== actor) return `pawn ${actor} is not the head of the household: only its head chooses the cull`;
   if (!hh.herds.length) return `the household has no animals`;
   const c = cal(st.t);
   if (c.season !== 2 || c.doy < HERD.countDay) return 'the cull is chosen in autumn, from the day of the count';

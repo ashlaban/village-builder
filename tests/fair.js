@@ -216,7 +216,11 @@ assert.ok(!st.record.some((e) => e && e.kind === 'fair'), 'the fair is told once
 const line = st.record.find((e) => e && e.kind === 'gatheringHeld');
 assert.ok(line, 'the fair is told');
 const fair = st.fair.fairs.find((r) => r.year === 1);
-assert.ok(fair.deals >= 3 && fair.proposals >= fair.deals, `deals ${fair.deals} of ${fair.proposals} proposals`);
+// VB-2162: dealers haggle, so their offers are taken; proposals count the dealers' offers, deals the player's swaps as well
+assert.ok(
+  fair.deals >= 3 && fair.proposals >= 1 && fair.proposals <= fair.deals,
+  `deals ${fair.deals} of ${fair.proposals} proposals`,
+);
 assert.ok(fair.worth.grain > 0 && fair.worth.tar > 0, 'grain and tar changed hands');
 assert.match(line.text, /deals? made.*failed for want of change.*hard/);
 // VB-303: the gathering's report, in the log and the host's chronicle: who hosted, which villages came, cases and matches, the fair's deals

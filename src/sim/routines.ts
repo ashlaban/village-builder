@@ -8,7 +8,7 @@ import * as Trails from './trails.ts';
 import { emit } from './events.ts';
 import * as Steps from './steps.ts';
 import { register, issue, refusal } from './commands.ts';
-import { agentOf, agentWhy } from './decisions.ts';
+import { agentOf, agentWhy, actsWaiting } from './decisions.ts';
 import { log, fullName, settlement, unplanned } from './records.ts';
 import * as Stores from './stores.ts';
 import { seedNeed } from './hunger.ts';
@@ -378,19 +378,20 @@ function workdayStep(st: State, plan: VillagePlan, a: number) {
 // 'meeting') or, when it did not decide, by its culture's practice (by 'nothing' or 'asLastYear'; sim/lifecycle)
 register('routines', {
   check: (st, c) =>
-    settlement(st, c) ||
-    (!st.plans.villages.has(c.actor.settlement)
-      ? `village ${c.actor.settlement} has no plan`
+    (st.villages[c.args.village] ? agentWhy(st, c.args.village, c.actor) : `there is no village ${c.args.village}`) ||
+    (!st.plans.villages.has(c.args.village)
+      ? `village ${c.args.village} has no plan`
       : !(c.args && ['meeting', 'nothing', 'asLastYear'].includes(c.args.by))
         ? `routines cannot be set by ${c.args && c.args.by}`
         : routinesWhy(c.args.routines)),
-  run: (st, c) => setRoutines(st, c.actor.settlement, c.args.routines, c.args.by),
+  run: (st, c) => setRoutines(st, c.args.village, c.args.routines, c.args.by),
 });
 // A village's review: the steps of its routines (greenStep, commonsStep, workdayStep), taken by its alderman, and his charge of the
 // tar pit to a household (sim/tar, VB-673).
 function villageSteps(st: State, plan: VillagePlan) {
   const v = st.villages[plan.holder.id],
     a = actorFor(st, v);
+  actsWaiting(st, v.id); // what the meeting decided while its alderman was away, carried out now he is back (VB-2130)
   if (a !== null) emit(st, 'routinesReviewed', { plan, v, a }); // the season's lots of its routines, and those done released (sim/levies, VB-1768)
   if (a !== null) greenStep(st, plan, a);
   if (a !== null && Green.wellProject(st, v))

@@ -218,7 +218,7 @@ function reviewed(st: State, plan: HouseholdPlan | VillagePlan, c: Cal, why = 'd
   const own = f && f.household === hh.id,
     H = plan.head ? { skill: headSkill(st, hh.id), pawn: plan.head.pawn } : null, // its foresight (VB-351)
     turn = own ? rotationChoice(st, f, hh, c, H) : null, // the rotation it holds (VB-350), by its rule
-    actor = hh.holder === null ? { household: hh.id } : hh.holder;
+    actor = hh.holder; // a household acts through its head (VB-2130)
   if (turn)
     issue(st, {
       actor,
@@ -262,8 +262,8 @@ function landBy(st: State, plan: HouseholdPlan, f: Farmstead, hh: Household, wha
   if (tile >= 0 && (what === 'field' ? fieldWhy : meadowWhy)(st, f, hh, tile, built)) tile = plan.tiles[what] = -1;
   if (tile < 0) tile = (what === 'field' ? pickField : pickMeadow)(st, f, hh, built);
   if (tile < 0) return;
-  const actor = hh.holder === null ? { household: hh.id } : hh.holder;
-  issue(st, { actor, verb: 'project', target: hh.id, args: { what, tile }, source: 'pawn' });
+  if (hh.holder === null) return; // a household acts through its head (VB-2130)
+  issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what, tile }, source: 'pawn' });
 }
 // ---- the player as head (VB-253; design.md section 7, The player as head; section 15, Parity of command) ----
 // The head's choices of its plan, each the act of a verb of sim/commands (setTarget, nameTile, setOrder, holdProject, beginLand,
@@ -422,16 +422,11 @@ function heads(st: State, c: Command | OpCmd) {
   const id = c.target;
   if (!home(st, id) || !st.plans.households.has(id)) return `there is no household ${id} with a plan`;
   const hh = st.households[id];
-  if (Number.isInteger(c.actor))
-    return (
-      living(st, c.actor) ||
-      (hh.holder !== c.actor
-        ? `pawn ${c.actor} is not the head of the household: only its head changes its plan`
-        : null)
-    );
-  return c.actor && c.actor.household === id && hh.holder === null
-    ? null
-    : `only the head of the household changes its plan`;
+  if (!Number.isInteger(c.actor)) return `only the head of the household changes its plan`;
+  return (
+    living(st, c.actor) ||
+    (hh.holder !== c.actor ? `pawn ${c.actor} is not the head of the household: only its head changes its plan` : null)
+  );
 }
 const farmOf = (st: State, c: Command | OpCmd) => {
   const hh = st.households[c.target];

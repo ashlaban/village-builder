@@ -138,6 +138,7 @@ console.log(
   VB.resetCounts();
   const st = probe.state();
   to(st, 7);
+  require('./lib/tiny.js').aldermen(st); // a store takes gifts through its alderman (VB-2146)
   const giver = st.households.find((h) => villageOf(st, h) === 0),
     v = st.villages[0];
   Stores.put(st, giver, 'grain', 400, 'harvest', { barley: 350, rye: 50 });
