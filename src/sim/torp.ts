@@ -1,0 +1,89 @@
+// @sys sim/torp [social]: the torp, a daughter farm a head clears for a child on the village's outland (Kim, 4-5 Dec 2026; docs/plans/
+//   move-chain.md): the site, the best farmland within TORP.hours' walk of the home farm, outside the village's fields; the village's
+//   yes, its alderman's by custom (not the meeting); begun as the household's plot for its heir (VB-255, sim/expansion startPlot), its
+//   clearing and cottage the household's work. Later steps: held under the home farm (4 days of work a year), counted against the
+//   child's inheritance.
+import type { State, Household, Village } from '../types.ts';
+import { SPEED, FIELDS } from './rules.ts';
+import { clearable, clearedFertility } from './crops.ts';
+import { bfs, cutsOff } from './hex.ts';
+import { cutTests, walkable } from './walking.ts';
+import { trailReach } from './routes.ts';
+import { freeFor } from './territory.ts';
+import { opinionOf } from './relations.ts';
+import { agentOf } from './decisions.ts';
+import { builtTiles } from './fieldplans.ts';
+import { FIELD_REACH } from './layout.ts';
+import { on } from './events.ts';
+import { log, fullName } from './records.ts';
+import { startPlot, roomAt } from './expansion.ts';
+
+// @tunable TORP (Kim, 5 Dec 2026: hours, the walk from the home farm at most; the rest Proposed): hours, the most a torp's house lies
+// from the home farm's house along a trail (sim/routes trailReach); perHour, the score a site loses an hour of that walk, small so that
+// the best farmland comes first (Kim, 5 Dec: "take the available good farmland first"); opinion, the alderman's opinion of the head
+// below which he refuses the village's yes.
+const TORP = { hours: 6, perHour: 0.02, opinion: -0.25 };
+// The best torp site for household hh's farm in village v: a house tile of v's outland (or wilderness) within TORP.hours of the home
+// farm's house along a trail, open or wooded land that can be cleared, nobody's in use, not closing a way; its best field tile within
+// FIELD_REACH of it, room for FIELDS.room more besides; scored by that field's fertility as it will be once cleared, less TORP.perHour an
+// hour of the walk. {house, land, hours}, or null where there is none. Cost: one bounded search from the home farm (trailReach), and
+// a walk of FIELD_REACH steps from each candidate house.
+function torpSite(st: State, v: Village, home: number) {
+  const w = st.w,
+    built = builtTiles(st),
+    { shut, end: house } = cutTests(w),
+    free = (t: number) => freeFor(st, t, v.id) && !st.used.has(t) && !built.has(t) && !w.river[t] && clearable(w, t);
+  let best: { house: number; land: number; hours: number } | null = null,
+    bs = -Infinity;
+  for (const [h, c] of trailReach(w, home, TORP.hours * SPEED)) {
+    if (h === home || !free(h) || cutsOff(w, h, shut, house)) continue;
+    const hours = c / SPEED;
+    let f = -1,
+      fs = -Infinity;
+    for (const [t, d] of bfs(w, h, FIELD_REACH, walkable(w)).dist) {
+      if (d < 1 || !free(t)) continue;
+      const s = clearedFertility(w, t);
+      if (s > fs) ((fs = s), (f = t));
+    }
+    if (f < 0) continue;
+    const s = fs - TORP.perHour * hours;
+    if (s <= bs) continue;
+    if (roomAt(st, h, (t) => t === f || t === h || built.has(t), v.id, true) < FIELDS.room) continue;
+    bs = s;
+    best = { house: h, land: f, hours };
+  }
+  return best;
+}
+// Why village v's alderman would not give household hh leave to clear a torp now, or null (the village's yes, by custom: Kim, 4 Dec):
+// the office vacant or its holder away, or his opinion of the head below TORP.opinion.
+function leaveWhy(st: State, v: Village, hh: Household) {
+  const a = agentOf(st, v.id);
+  if (a === null) return `${v.name} has no alderman at home to give leave`;
+  if (hh.holder !== a && opinionOf(st, a, hh.holder) < TORP.opinion)
+    return `${fullName(st.pawns[a])} will not give ${fullName(st.pawns[hh.holder])} leave`;
+  return null;
+}
+// Why household hh may not begin a torp for its heir now (beside sim/projectmenu's heirWhy), or null: the village's leave, and a site.
+function torpWhy(st: State, hh: Household) {
+  if (hh.farmstead === null) return 'the household has no farm';
+  const f = st.farmsteads[hh.farmstead],
+    v = st.villages[f.village];
+  return leaveWhy(st, v, hh) || (torpSite(st, v, f.house) ? null : `no land for a torp within ${TORP.hours} hours`);
+}
+// A head's farm for its heir (VB-255; the verb heirFarm, sim/projectmenu, tells it by an event): the alderman's leave told, and the plot
+// begun as the household's project at the torp's site.
+on('heirFarm', (st: State, d) => {
+  const hh = st.households[d.by],
+    f = st.farmsteads[hh.farmstead!],
+    v = st.villages[d.village],
+    site = torpSite(st, v, f.house),
+    a = agentOf(st, v.id);
+  if (!site || a === null) return;
+  log(
+    st,
+    `${fullName(st.pawns[a])} gives ${f.name} leave to clear a torp for ${fullName(st.pawns[d.heir])}, ${site.hours.toFixed(1)} hours out.`,
+    { kind: 'plotStarted', pawn: d.heir, village: v.id },
+  );
+  startPlot(st, v, d.heir, d.by, site);
+});
+export { TORP, torpSite, torpWhy };
