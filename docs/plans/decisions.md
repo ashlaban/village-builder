@@ -1,4 +1,4 @@
-# Decisions: the record, the screen, the alert and the event screen (Proposed, 5 December 2026)
+# Decisions: the record, the screen, the alert and the event screen (5 December 2026; Proposed unless marked Decided)
 
 Kim, 5 Dec 01:09 (thread "Let the player found new farms and villages"): Decisions and Ambitions are separate things, an Ambition
 can tie into a Decision's prerequisites; moving is a Decision; Decisions get a screen to explore them and an alert when one becomes
@@ -68,9 +68,10 @@ answer as well as on the take; a refusal is a life event too. `wed` and `move` c
 At its season review a head (or, for its own Decisions, any grown pawn) reads its ready Decisions and takes those whose weigh passes
 `DECIDE[key].take`. Same verb, same check, same event in the record (Every act is a pawn's).
 
-## 7. Questions for Kim
+## 7. Kim's answers (5 Dec, 03:30 Stockholm)
 
-1. **Where the screen lives.** P: a top-bar button with the count, opening a panel under the bar (as the alerts' panels open); not a
-   sheet.
-2. **Does the event screen pause the game?** P: yes, for the line's own events only (above); everything else stays an alert.
-3. **Show Decisions that are close, not only ready?** P: yes, as the "Close" band, so the player can plan towards one; "Later" folded.
+1. **Where the screen lives**: open. Kim asked for three mocks: A, a top-bar button with the count, the list unfolding under the
+   bar; B, a tab of the pawn panel, the count on the portrait; C, a signpost pin on the household's home on the map, the list
+   anchored over it. `docs/mocks/decisions/` (the sheet and the script that draws them over the real page).
+2. **The event screen pauses the game** for the line's own events only; everything else stays an alert. Decided.
+3. **Decisions that are close show too**, as the Close band, so the player can plan towards one; Later folded. Decided.
