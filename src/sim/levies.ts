@@ -970,7 +970,8 @@ function ask(st: State, hh: Household, c: Cal) {
   let short = plan && plan.fit && plan.fit.short > 0 ? Math.ceil(plan.fit.short / OUTER.hours - 1e-9) : 0;
   for (const o of L) {
     VB.count.leviesAsked++;
-    if (summer) n.set(o.id, whole(o));
+    if (summer && o.source !== 'torp')
+      n.set(o.id, whole(o)); // a torp's days are called as needed, the rest expire (sim/torp)
     else if (o.source === 'debt') n.set(o.id, Math.min(whole(o), Math.ceil(o.owes.days / 4 - 1e-9)));
   }
   const shared = L.filter((o: DaysObligation) => o.source !== 'debt');
@@ -986,7 +987,8 @@ function ask(st: State, hh: Household, c: Cal) {
     if (end < c.day) continue; // overdue (its due before today): no window is opened for it, it waits to be pressed (VB-2088)
     Obligations.setLevy(st, o.id, {
       window: [c.day, end],
-      asked: Math.max(got(o), o.named.length), // the days named still to come stay asked
+      // the days named still to come stay asked; a torp's called before and not worked stay called (sim/torp: they carry)
+      asked: Math.max(got(o), o.named.length, o.source === 'torp' ? Math.min(o.asked, Obligations.left(o)) : 0),
     });
   }
 }

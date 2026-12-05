@@ -72,6 +72,22 @@ check(
 );
 T.oweTorpDays(st);
 check(owed().length === 1, 'once while they are owed');
+// called and not worked: it carries, owed on with the next year's days; what is left of the carry shrinks to TORP.keep a year
+const plot = v.plots[v.plots.length - 1],
+  first = owed()[0];
+Obligations.setLevy(st, first.id, { asked: 2.5, window: [0, 1] }); // two and a half days called, none worked
+Obligations.lapse(st, first.id, "the test's year ended");
+check(Math.abs(plot.carry - 2.5) < 1e-9, `the days called and not worked carry (${plot.carry})`);
+T.oweTorpDays(st);
+check(
+  owed().length === 1 && owed()[0].owes.days === TORP.days + 2,
+  `owed with the year's days (${owed()[0].owes.days})`,
+);
+check(Math.abs(plot.carry - 0.5 * TORP.keep) < 1e-9, `the rest shrinks (${plot.carry})`);
+// never called: expires, nothing carries
+plot.carry = 0;
+Obligations.lapse(st, owed()[0].id, "the test's year ended");
+check(plot.carry === 0, 'days never called expire');
 v.plots.pop();
 check(!checkState(st).length, 'invariants: ' + checkState(st).slice(0, 3).join('; '));
 if (failed) process.exit(1);
