@@ -1,0 +1,73 @@
+# Decisions: the record, the screen, the alert and the event screen (Proposed, 5 December 2026)
+
+Kim, 5 Dec 01:09 (thread "Let the player found new farms and villages"): Decisions and Ambitions are separate things, an Ambition
+can tie into a Decision's prerequisites; moving is a Decision; Decisions get a screen to explore them and an alert when one becomes
+available; a life event gets an event screen. This revises `docs/plans/VB-2159.md` sections 3, 6 and 8. Everything here is Proposed.
+Split agreed between the two threads: this one owns the Decision record and verb, the screen, the alert, the event screen and how a
+head not played decides; the new-farms thread owns the kinds of the marriage and move chain (`ask`, `wed`, `move`) and the torp.
+Wants are held (Kim, 5 Dec 01:13: start without; a 30-year run after the chain decides whether they are needed).
+
+## 1. A Decision apart from an Ambition
+
+- **A Decision** is a weighty act with prerequisites. It is offered when every prerequisite holds and is never taken by itself: the
+  player chooses; a pawn or head not played decides by its judgement. It needs no Ambition behind it.
+- **An Ambition** is a long goal at the fourth rung (unchanged). Its steps make a Decision's prerequisites true (timber stacked, the
+  alderman's goodwill banked, the cottage roofed). "A farm for my second son" works towards the Decision "Grant the farm".
+- What a Decision is offered to is read, not stored: the kinds' checks over the pawn's position, now. Only `seen` (when the player was
+  first told it is open) is kept, for the alert.
+
+## 2. The record
+
+```ts
+type DecisionKind = {
+  key: string;                    // 'grant' | 'endow' | 'setUp' (this plan); 'ask' | 'wed' | 'move' (the new-farms thread)
+  label: string; icon: string;    // "Grant the farm", the icon the screen and the alert show
+  who(st, pawn): boolean;         // position only: a head, the one to marry, a grown member
+  options(st, pawn): Args[];      // what it may be taken for now (which son, which farm, which way)
+  prereqs(st, pawn, args): Prereq[];   // VB-2159's Prereq: sort material | place | social | position, have/need, met
+  preview(st, pawn, args): Preview;    // what a yes would bring, as the taker reckons it (Sim.offerPreview's way)
+  weigh(st, pawn, args): number;  // the judgement of a pawn not played; takes it at its review past DECIDE[key].take
+  take(st, pawn, args): true | string; // the verb, through Sim.command; its check is the prerequisites
+  event: (st, rec) => LifeEvent;  // the event screen's content when taken
+};
+```
+
+One registry, `sim/decisions` is taken (the meeting's procedure), so `sim/choices`. A kind is declared by the module whose state it
+changes, as makings and Ambitions are.
+
+## 3. The Decisions screen
+
+Reached from a button in the top bar with the number open now, and from the alert. One list for the played pawn (and, as head, its
+household's), in three bands:
+
+- **Ready**: every prerequisite met. Its icon, its label ("Marry and move: Karin, to Erikstorp"), and Decide.
+- **Close**: most met. The row of prerequisite icons, met ones filled, unmet ones hollow, each a tap from its words ("the cottage
+  roofed: 40 of 120 hours"), and the Ambition that works towards it, if any.
+- **Later**: who-checks pass but little is met; folded.
+
+Tapping a row opens its detail: the preview (who moves where, the farms after, the food, as the offer preview draws today) and
+Decide / Not now. Icons first, words a tap away (Kim, 27 Nov).
+
+## 4. The alert
+
+An info alert (level 0, page/ui2alerts) when a Decision first becomes ready: "Ready: marry and move". Its fix opens the screen at that
+row. It stays while the Decision is ready and not seen; once seen it leaves the bar but the screen keeps it.
+
+## 5. The event screen
+
+When a Decision is taken, and for the line's own life events (a marriage, a move, a farm granted or inherited, a child born to the
+played pawn), a card over the map: the people's portraits, a title ("Per and Karin are married"), two or three lines of what changed
+(who moved where, the farm, the start in life), and OK. The record keeps it; the Dynasty tab lists the line's events. The played
+pawn's death stays the notification it is now (Kim, 4 Dec).
+
+## 6. A pawn not played
+
+At its season review a head (or, for its own Decisions, any grown pawn) reads its ready Decisions and takes those whose weigh passes
+`DECIDE[key].take`. Same verb, same check, same event in the record (Every act is a pawn's).
+
+## 7. Questions for Kim
+
+1. **Where the screen lives.** P: a top-bar button with the count, opening a panel under the bar (as the alerts' panels open); not a
+   sheet.
+2. **Does the event screen pause the game?** P: yes, for the line's own events only (above); everything else stays an alert.
+3. **Show Decisions that are close, not only ready?** P: yes, as the "Close" band, so the player can plan towards one; "Later" folded.
