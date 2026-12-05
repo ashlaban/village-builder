@@ -1,6 +1,7 @@
 // @suite integration
 // The cottage (VB-032): a cleared plot with a waiting couple gets foundation, walls and roof; the roof makes a farmstead and a household
 // whose grain is the couple's stake, and the household sows its field the next spring. Owed shares are paid down from the debtor farm.
+const { giveStake } = require('./lib/tiny.js');
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim,
@@ -31,8 +32,8 @@ if (!m || !f) {
 }
 st.unions.push({ id: st.unions.length, a: m.id, b: f.id, start: st.t, end: null, kind: 'marriage' });
 st.demand = [m.id, f.id];
-m.stake = 300;
-f.stake = 100;
+giveStake(st, m, 300);
+giveStake(st, f, 100);
 VB['sim/allotment'].startPlots(st);
 const plot = X.livePlots(st, v)[0];
 check(!!plot, 'a plot is started'); // its village's project plan (VB-123)

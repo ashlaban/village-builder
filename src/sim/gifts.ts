@@ -60,7 +60,8 @@ const heldFor = (st: State, id: number) => st.occasions.some((o) => o.for.includ
 // household's quarter to the green (VB-849); the last keeper at home with a child under 7 goes only when what the going brings its
 // household (`worth`, health a day: a fetch the hunger it eases; a haul nothing) outweighs the child's day alone (VB-1693: sim/records
 // leaves), and a keeper who leaves none behind goes before it; nor one
-// an occasion is held for and not yet over (VB-276: a bride does not go for her dowry on the eve of her wedding)
+// an occasion is held for and not yet over (VB-276: a bride does not go for her dowry on the eve of her wedding), nor one fetching a
+// child home (VB-1240: it would set out with the child left waiting)
 function haulerOf(st: State, hh: Household, worth = 0) {
   let best = -1,
     bound = false;
@@ -68,7 +69,7 @@ function haulerOf(st: State, hh: Household, worth = 0) {
     const p = st.pawns[id],
       a = st.agents[id];
     if (!p.alive || age(st, p) < HANDS[0] || a.away !== undefined || (a.load ?? 0) > 0) continue;
-    if (heldFor(st, id)) continue;
+    if (heldFor(st, id) || a.fetching !== undefined) continue; // nor one going for a child of its household (VB-1240)
     const free = leaveCost(st, id) === 0;
     if (!free && !leaves(st, id, worth)) continue;
     if (best < 0 || (free && bound) || (free === !bound && age(st, p) < age(st, st.pawns[best]))) {
@@ -163,6 +164,35 @@ function setAside(
   if (by >= 0) goFetch(st, by, to, stop, f.village);
   else Lying.leave(st, 'leftGrain', n, f.house, { type: 'household', id: to.id }, { of: { parts } });
   return true;
+}
+// A pawn's stake lying at another house than its home is fetched home by one of its household (VB-1696; Kim, 4 Dec 2026: "carried
+// when its holder moves"): each day, each part (sim/stores stakeParts) is taken up as a stop of the household's fetcher (fetcherOf;
+// with none free, it waits for the next day), and it is the pawn's again load by load where it is put down (sim/journeys fetchStop).
+function fetchStakes(st: State) {
+  for (const id of st.living || []) {
+    const p = st.pawns[id];
+    if (!p.stakeAt || p.household === null) continue;
+    const hh = st.households[p.household];
+    for (const [f, n] of Stores.stakeParts(p)) {
+      if (f === hh.farmstead || !(n > 1e-9)) continue;
+      const by = fetcherOf(st, hh);
+      if (by < 0) break; // none free today
+      const farm = st.farmsteads[f],
+        parts: Record<string, number> = {},
+        got = Stores.takeStakeAt(st, p, f, { kind: 'provisions', to: st.farmsteads[hh.farmstead].name }, parts);
+      const stop: GiftStop = {
+        at: farm.house,
+        from: null,
+        village: null,
+        name: farm.name,
+        left: got,
+        parts,
+        stake: id,
+        farm: f,
+      };
+      goFetch(st, by, hh, stop, farm.village);
+    }
+  }
 }
 // A household's quarter for its village's store (VB-849: the yearly filling, carried): grain of o.from, o.n of it, is set aside at its
 // house, and o.hauler, one of its members (haulerOf), carries it to the green (`v.center`) TRAVEL.load a trip; it is in the store only as
@@ -346,4 +376,4 @@ register('deliver', {
   },
 });
 on('startLaid', (st: State, e) => layStart(st, e.hh, e.piles));
-export { setAside, startShares };
+export { setAside, startShares, fetchStakes };

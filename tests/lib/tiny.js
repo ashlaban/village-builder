@@ -220,6 +220,11 @@ function ordinaryWeather(st) {
 }
 // Each village with no alderman given one: the holder of its first farm with a household (sim/membership setAlderman). A village acts
 // through its alderman (VB-2130): its meeting's choices are his acts.
+// A pawn's stake of n, set by a test: lying at its home (VB-1696: pawn.stakeAt sums to pawn.stake).
+function giveStake(st, p, n) {
+  p.stake = n;
+  p.stakeAt = n > 0 ? { [st.households[p.household].farmstead]: n } : {};
+}
 function aldermen(st) {
   const M = globalThis.VB['sim/membership'];
   for (const v of st.villages) {
@@ -233,6 +238,7 @@ function aldermen(st) {
 }
 module.exports = {
   aldermen,
+  giveStake,
   tinyWorld,
   tinyState,
   tileAt,

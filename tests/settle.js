@@ -4,6 +4,7 @@
 // nothing, and a party without provisions stays. With a small village nearby that has room, the settler joins it instead. On the small
 // islands of tests/lib/probe.js since VB-856 (heirs at seed 13, the 48 by 34 island's first seed whose crowded village founds; on the default
 // island it was seed 7).
+const { giveStake } = require('./lib/tiny.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   S = VB['sim/settle'];
@@ -115,7 +116,7 @@ const roll = (st, f) => {
   }
   st.demand = [m.id, sib.id];
   m.landWait = 2;
-  m.stake = 300;
+  giveStake(st, m, 300);
   const n = st.villages.length;
   roll(st, () => S.settleRound(st));
   check(
@@ -129,7 +130,7 @@ fill(st, v);
 st.demand = [m.id, sib.id];
 m.landWait = 2;
 sib.landWait = 2;
-m.stake = 300;
+giveStake(st, m, 300);
 // fed through the building: its household's grain beside the seed its fields take, sown in their window (VB-2121)
 st.households[m.household].grain.barley += 400;
 const villages = st.villages.length,
@@ -249,7 +250,7 @@ check(!bad.length, `invariants after two years: ${bad.slice(0, 3).join('; ')}`);
   fill(t.st, t.v);
   t.st.demand = [t.m.id];
   t.m.landWait = 3;
-  t.m.stake = 0;
+  giveStake(t.st, t.m, 0);
   for (const h of t.st.households) h.grain = { barley: 0 };
   const n = t.st.villages.length;
   roll(t.st, () => S.settleRound(t.st));
@@ -265,7 +266,7 @@ check(!bad.length, `invariants after two years: ${bad.slice(0, 3).join('; ')}`);
   const t = setUp(),
     hh = t.st.households[t.m.household],
     party = [t.m.id];
-  t.m.stake = 0;
+  giveStake(t.st, t.m, 0);
   hh.grain = { barley: 4000 };
   check(S.provisions(t.st, party) !== null, 'a home that did not marry gives its grain');
   const bride = t.st.pawns.find(
@@ -329,7 +330,7 @@ const founders = () => {
   fill(st, v);
   st.demand = [m.id];
   m.landWait = 3;
-  m.stake = 300;
+  giveStake(st, m, 300);
   return { st, v, lone, m };
 };
 {
@@ -411,7 +412,7 @@ const founders = () => {
     t.st.demand = [t.m.id, t.sib.id];
     t.m.landWait = 2;
     t.sib.landWait = 2;
-    t.m.stake = 300;
+    giveStake(t.st, t.m, 300);
     if (wm !== null) Wi.setWish(t.st, t.m.id, 'settle', wm);
     if (ws !== null) Wi.setWish(t.st, t.sib.id, 'settle', ws);
     const n = t.st.villages.length;

@@ -298,6 +298,10 @@ function startLeg(st: State, a: Agent, j: Stay) {
 function unfetched(st: State, g: FetchedGift) {
   const why = { kind: 'gift', back: st.farmsteads[st.households[g.to].farmstead].name };
   for (const s of g.stops) {
+    if (s.stake !== undefined && s.farm !== undefined) {
+      stakeBack(st, s.stake, s.farm, s.left, { kind: 'provisions', back: s.name });
+      continue;
+    }
     const hh = s.from === null ? null : st.households[s.from];
     // a loan's grain, lent or repaid, is no longer the one's it lies at (VB-312): it lies there for the fetcher's household's hands
     if (s.loan && !st.households[g.to].dissolved) {
@@ -314,6 +318,19 @@ function unfetched(st: State, g: FetchedGift) {
     );
   }
   g.stops = [];
+}
+// A part of pawn id's stake, n of it, at farmstead f: its own again where it lies; a dead pawn's (its title passed at its death, sim/lifecycle
+// leaveStake) passes as its stake did, to the household there, else to the village's store (VB-1696).
+function stakeBack(st: State, id: number, f: number, n: number, why: { kind: string; [detail: string]: any }) {
+  if (!(n > 1e-9)) return;
+  const p = st.pawns[id];
+  if (p.alive) {
+    Stores.putStakeAt(st, p, f, n, why);
+    return;
+  }
+  const h = st.farmsteads[f].household,
+    to = h !== null && !st.households[h].dissolved ? st.households[h] : st.villages[st.farmsteads[f].village];
+  Stores.put(st, to, 'grain', n, { kind: 'handingOn', estate: true, pawn: id }, { [Stores.STAKE_CROP]: n });
 }
 // The village of a stop's household, whose store takes what lay there when it is gone (unfetched): a stop of no household names its
 // store's village.
@@ -400,8 +417,15 @@ function fetchStop(st: State, a: Agent, j: Stay) {
     if (s.as)
       g.as = s.as; // present only for a rent or a share (VB-1960, VB-1175)
     else delete g.as;
+    if (s.stake !== undefined)
+      g.stake = s.stake; // a load of a pawn's stake (VB-1696)
+    else delete g.stake;
     j.to = house;
     return startLeg(st, a, j);
+  }
+  if (g.stake !== undefined) {
+    stakeBack(st, g.stake, to.farmstead, g.held, { kind: 'provisions', from: g.from }); // it lies at this house now
+    return dropped(st, a, j, g, to, house);
   }
   const at = to.dissolved ? st.villages[st.farmsteads[to.farmstead].village] : to;
   Stores.put(

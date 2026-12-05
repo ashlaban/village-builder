@@ -623,14 +623,21 @@ function checkState(st) {
         bad.push(`obligations: the ${as}s' lists differ from the live records`);
     }
   }
-  // VB-637: a stake (shares paid out, a servant's wages) is grain of no crop held by its pawn where it lives: a finite number >= 0, and a
-  // living pawn's lies with it in a household or on its way to one (its pawn has a household)
+  // VB-637: a stake (shares paid out, a servant's wages) is grain of no crop held by its pawn: a finite number >= 0, and a living pawn
+  // has a household to fetch it to
   for (const p of st.pawns) {
     if (p.stake === undefined) continue;
     if (!Number.isFinite(p.stake) || p.stake < -1e-9) bad.push(`pawns[${p.id}]: stake ${p.stake}`);
     else if (p.alive && p.stake > 1e-9 && p.household === null)
       bad.push(`pawns[${p.id}]: a stake of ${p.stake} with no household to lie in`);
     else if (!p.alive && p.stake > 1e-9) bad.push(`pawns[${p.id}]: dead, holding a stake of ${p.stake} (VB-1476)`);
+    // VB-1696: the stake lies at houses, its parts (pawn.stakeAt, by farmstead) summing to it; none is a title to nothing
+    const parts = Object.entries(p.stakeAt || {});
+    const sum = parts.reduce((a, [, n]) => a + n, 0);
+    if (Math.abs(sum - p.stake) > 1e-6 * Math.max(1, p.stake))
+      bad.push(`pawns[${p.id}]: a stake of ${p.stake} lying at ${JSON.stringify(p.stakeAt)} (VB-1696)`);
+    for (const [f, n] of parts)
+      if (!st.farmsteads[+f] || !(n > 0)) bad.push(`pawns[${p.id}]: a part of its stake, ${n} at farmstead ${f}`);
   }
   // the clock (VB-235): st.tick, a non-negative whole count of 6-minute steps, is its source of truth; st.t is it in hours, whole steps
   // only (VB-244: the page keeps the part of a step)
@@ -4033,7 +4040,10 @@ function checkState(st) {
             if (
               !(s.left > 0) ||
               Math.abs(sum(s.parts) - s.left) > 1e-6 * Math.max(1, s.left) ||
-              (s.from === null) === (s.village === null)
+              // a stake's stop (VB-1696) names its pawn and the farmstead it lay at, and neither a household nor a store
+              (s.stake !== undefined
+                ? s.from !== null || s.village !== null || !st.pawns[s.stake] || !st.farmsteads[s.farm]
+                : (s.from === null) === (s.village === null))
             )
               bad.push(`${at}: a stop ${JSON.stringify(s)}`);
         } else if (
