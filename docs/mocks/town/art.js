@@ -1277,7 +1277,59 @@ function tollCanvas() {
   }
   return K.c;
 }
+// The net rack (nätgärdsgård, fishing mock 5 Dec): nets hung on a row of poles to dry and be mended, a grey-brown mesh sagging between them.
+function netrackCanvas(v) {
+  const K = artKit(70, 40, 120 + v),
+    { g, line, pole } = K;
+  K.shadow(35, 37, 30, 2.5);
+  const xs = [5, 24, 44, 64];
+  for (const x of xs) pole(x, 37, x, 7, MP.post, 1.6);
+  pole(3, 9, 67, 9, MP.post, 1.4);
+  for (let k = 0; k < xs.length - 1; k++) {
+    const a = xs[k], b = xs[k + 1];
+    for (let y = 10; y < 30; y += 2.6) {
+      g.beginPath();
+      g.moveTo(a, y);
+      g.quadraticCurveTo((a + b) / 2, y + 4 + (y - 10) * 0.15, b, y);
+      line([96, 88, 74], 0.55);
+    }
+    for (let x = a + 2; x < b; x += 2.6) {
+      g.beginPath();
+      g.moveTo(x, 10);
+      g.lineTo(x, 31);
+      line([96, 88, 74], 0.45);
+    }
+    for (let x = a + 3; x < b - 1; x += 5) {
+      g.beginPath();
+      g.ellipse(x, 32, 1.4, 1.1, 0, 0, 7);
+      g.fillStyle = 'rgb(150,40,30)';
+      g.fill();
+    }
+  }
+  return K.c;
+}
+// A seine (not) on the water between two boats: a line of floats in a wide curve (the drawing is the float line only).
+function seineCanvas(v) {
+  const K = artKit(120, 50, 130 + v),
+    { g, line } = K;
+  g.beginPath();
+  g.moveTo(6, 10);
+  g.bezierCurveTo(20, 48, 100, 48, 114, 10);
+  line([230, 226, 210], 0.9);
+  for (let t = 0.04; t < 1; t += 0.06) {
+    const u = 1 - t,
+      x = u * u * u * 6 + 3 * u * u * t * 20 + 3 * u * t * t * 100 + t * t * t * 114,
+      y = u * u * u * 10 + 3 * u * u * t * 48 + 3 * u * t * t * 48 + t * t * t * 10;
+    g.beginPath();
+    g.ellipse(x, y, 1.8, 1.3, 0, 0, 7);
+    g.fillStyle = 'rgb(196,150,90)';
+    g.fill();
+  }
+  return K.c;
+}
 const TM_MAKE = {
+  netrack: (v) => netrackCanvas(v),
+  seine: (v) => seineCanvas(v),
   bak: () => bakCanvas(),
   toll: () => tollCanvas(),
   house: (v, o) => gableHouseCanvas(o, v),
@@ -1509,6 +1561,17 @@ function townDraw(P) {
   for (const p of P.people || []) tmPerson(...at(...p.at), p.c, p.seed || 1);
   for (const c of P.cows || []) tmCows(...at(...c.at), c.n, c.seed || 1);
   for (const s of P.smoke || []) tmSmoke(...at(...s));
+  for (const lb of P.labelsMore || []) {
+    const [x, y] = at(...lb.at),
+      t = new PIXI.Text({
+        text: lb.text,
+        style: { fontFamily: 'serif', fontSize: lb.size || 14, fontStyle: 'italic', fill: 0xfdf6e3, stroke: { color: 0x2c201c, width: 3 } },
+      });
+    t.anchor.set(0.5);
+    t.position.set(x, y);
+    t.zIndex = 1e7;
+    L.labels.addChild(t);
+  }
   if (P.label) {
     const [x, y] = at(...P.label.at),
       t = new PIXI.Text({
