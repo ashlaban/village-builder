@@ -19,24 +19,16 @@ import {
 } from './records.ts';
 import { chooseWishes, wishOf, authored } from './wishes.ts';
 import { heldBy, conclude, BASES, pawnSide } from './offers.ts';
-import { callFilling } from './help.ts';
 import { startPlots } from './allotment.ts';
 import { claimFarms, claimableFarm, askLand } from './farmclaims.ts';
-import * as M_sim_mill from './mill.ts';
-import * as M_sim_keep from './keep.ts';
 import { VILLAGE_STEPS } from './occasions.ts';
-import * as M_sim_gifts from './gifts.ts';
-import * as M_sim_enforcement from './enforcement.ts';
-import { payRent } from './heirland.ts';
 import { countDemand, refreshRoles } from './heirs.ts';
 import * as M_sim_tenancy from './tenancy.ts';
 import { kinOk, poolFor, sideScore, matchRules, wishedMatches, matchBar, askerOf, askedOf } from './matching.ts';
 import { seekVisit } from './visits.ts';
 import { review, leavers } from './courting.ts';
-import { oweWages, unpaid, unpaidLeave } from './service.ts';
+import { unpaid, unpaidLeave } from './service.ts';
 import { askPlace, headPlace, placeAll, placeKey, servantOf } from './places.ts';
-import { payOwed } from './cottage.ts';
-import { refreshStanding } from './society.ts';
 import { settleRound } from './settle.ts';
 import { villagesOfStep } from './meetings.ts';
 import { askMatch, askFor, staleWhy } from './asking.ts';
@@ -142,7 +134,6 @@ const roundPhase = (st: State, n: number, d = 0, now = st.t) => Crowding.batch(s
 function phase(st: State, n: number, d: number, now: number) {
   if (n < VILLAGE_STEPS) {
     if (n === 0 && d === 0) {
-      oweWages(st); // a year served is owed its wage, and wages owed are paid, before any servant marries (sim/service, VB-637)
       review(st); // the courting couples are read: a courtship that has run out ends (sim/courting, VB-036)
       chooseWishes(st); // each pawn comes to the round with its wish (sim/wishes, VB-680)
     }
@@ -173,10 +164,6 @@ function phase(st: State, n: number, d: number, now: number) {
     // through the year are answered at the villages' steps
     const unhomed = unpaidLeave(st, unpaid(st));
     leaveForService(st, [...leavers(st), ...unhomed]);
-    payOwed(st, (from, to, n) => M_sim_gifts.setAside(st, from, to, n, 'share'));
-    payRent(st, (from, to, n) => M_sim_gifts.setAside(st, from, to, n, 'rent')); // the half harvest of an heir's fields (VB-034)
-    M_sim_enforcement.payRents(st); // a tenancy's quarter of the harvest, to its owner's household (VB-316)
-    refreshStanding(st);
     if (PASSES === 1) lapseRound(st);
   }
   st.visualDirty = true;
@@ -291,9 +278,6 @@ function villageRound(st: State, v: number, married: [number, number][]) {
   VB.count.roundWalk += pool.length;
   if (v === 0) refreshRoles(st);
   if (v === 0) for (const id of st.living || []) st.pawns[id].kinPush = null; // the living's pushes, cleared once a round
-  M_sim_keep.round(st, v); // the alderman's keep, beside the store's quarter (VB-463)
-  callFilling(st, v); // the alderman calls the store's quarters (VB-673)
-  M_sim_mill.round(st, v); // a village's mill decided and founded (VB-093)
   // A pawn's wish for a match (VB-274, VB-680): false leaves it out; a partner it names is found in the walk.
   const wishers: [number, number][] = [],
     proposers: number[] = [], // spokesmen with a match for a member (pawn.proposal, VB-276)
