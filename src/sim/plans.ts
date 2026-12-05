@@ -237,7 +237,7 @@ function reviewed(st: State, plan: HouseholdPlan | VillagePlan, c: Cal, why = 'd
   reserveSeed(st, hh, plan);
   reviewWant(st, plan, hh, why); // a cow wanted (VB-390): plan.want, sim/exchange's
   plan.build = buildStep(st, plan, hh); // the building step (VB-332): open while the house is to be raised onto stone, and where its stone comes from
-  emit(st, 'planReviewed', { plan, c, why }); // the head's projects (sim/aims, VB-255), its supply outlook (sim/outlook, VB-666)
+  emit(st, 'planReviewed', { plan, c, why }); // the head's projects (sim/projectmenu, VB-255), its supply outlook (sim/outlook, VB-666)
 }
 // The land step (at each review of a household's plan): a new field while the household has fewer than the plan's target, else a hay
 // meadow while it is short of one; none while its head holds off projects (VB-253; sim/projects' heldOff: also the played head with

@@ -415,7 +415,7 @@ function saltDone(st: State, hh: Household) {
   }
 }
 // The hay household hh's barn would lose today with no barn standing: by hay's keeping (sim/goods), tiers of the herds' winter; mown hay
-// still on a meadow is untouched (VB-159). One reckoning for the doing (spoilHay) and the head's weighing of a barn (sim/aims).
+// still on a meadow is untouched (VB-159). One reckoning for the doing (spoilHay) and the head's weighing of a barn (sim/projectmenu).
 const hayLoss = (st: State, hh: Household) => (hh.hay > 0 ? dayLoss(st, 'hay', hh.hay, winterNeed(st, hh)) : 0);
 // Barn hay spoils by winters of the animals now; BUILD.barn.loss as much on a farm with a barn (VB-255; the hay only, VB-1898).
 function spoilHay(st: State, hh: Household) {

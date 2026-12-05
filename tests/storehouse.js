@@ -16,7 +16,7 @@ const { OUTBUILDINGS } = VB['sim/ladder'],
   { spoilGrain, dailyNeed } = VB['sim/hunger'],
   grainLoss = (st, hh) => VB['sim/storehouse'].grainLoss(st, hh, dailyNeed(st, hh) * YEAR_DAYS),
   { spoilHay, hayLoss } = VB['sim/byre'],
-  { menu } = VB['sim/aims'],
+  { menu } = VB['sim/projectmenu'],
   Stores = VB['sim/stores'],
   Fac = VB['sim/facilityrecords'];
 // VB-1911: the storehouse and the barn are facilities of the farm

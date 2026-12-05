@@ -102,7 +102,7 @@ function onFarm(st: State, id: number) {
 // Whether household id's head holds off projects (VB-253: the player chose none, plan.chosen.project, sim/plans), or its head's
 // automatic behaviour is off (VB-1651: nothing is begun that its controller did not plan; VB-1753: any head's switch, the pawn's state,
 // design.md section 15, A controller for any pawn; it was the played head's alone): no project of the household's is begun by its
-// own rule (the land step, the head's look at a boat, a cart, a tar pit: sim/aims) until the choice is cleared or the pawn left to
+// own rule (the land step, the head's look at a boat, a cart, a tar pit: sim/projectmenu) until the choice is cleared or the pawn left to
 // itself; the controller's own verbs go through. Allocates nothing.
 function heldOff(st: State, id: number) {
   const plan = st.plans && st.plans.households.get(id),
@@ -114,7 +114,7 @@ function heldOff(st: State, id: number) {
 }
 // Whether household hh may begin the small construction `what` now (VB-1408, VB-1414; a cart, a boat, a tar pit): it lives, is not
 // dissolved, its head does not hold off projects, and it has no plan of that making under way. Neither a booth nor another project
-// stops it (Kim, 21 Nov 2026: small constructions are built beside any other). The one read of it for the head's yearly look (sim/aims,
+// stops it (Kim, 21 Nov 2026: small constructions are built beside any other). The one read of it for the head's yearly look (sim/projectmenu,
 // VB-678), which then asks the making's own `want` (a cart, a boat, a tar pit). Allocates nothing.
 function mayBegin(st: State, hh: Household, what: string) {
   return !!hh && !hh.dissolved && !heldOff(st, hh.id) && !underWay(st, hh.id, what);

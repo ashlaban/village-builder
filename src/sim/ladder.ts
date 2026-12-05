@@ -18,7 +18,7 @@ import { byreWhy } from './byrehouse.ts';
 import { timberWhy } from './timberhouse.ts';
 import { BUILDS, stakedHome } from './camp.ts';
 import * as M_sim_sites from './sites.ts';
-import { barnWhy } from './aims.ts';
+import { barnWhy } from './projectmenu.ts';
 
 // The site of farm f's own cottage under way (sim/sites farmSite, VB-1937), or null.
 const homeSite = (st: State, f: Farmstead) => M_sim_sites.ofFarm(st, f.id);
@@ -265,7 +265,7 @@ const stoneWhy = (st: State, hh: Household | null, f: Farmstead) => {
   if (f.grade !== 'ground') return `the house at ${f.name} stands on stone`;
   return stoneUnderWay(st, hh, f) ? `the household has a stone foundation under way` : null;
 };
-// an outbuilding: none built, none under way, and its making's own check (a barn: sim/aims barnWhy)
+// an outbuilding: none built, none under way, and its making's own check (a barn: sim/projectmenu barnWhy)
 const OUT_WHY: Record<string, Check> = {
   storehouse: whenOwn(storehouseWhy),
   barn: whenOwn(barnWhy),

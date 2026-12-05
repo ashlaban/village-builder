@@ -66,7 +66,7 @@ VB.counter(
 //   the steps are its clearing, of several places (each {tile, kind 'house' | 'field', steps (fell, grub, clear, break), i, fresh}, one
 //   task a place, worked side by side), then the cottage's stages at the house ({kind, place, hours, done (hours worked)}; the walls also
 //   `wood`, the timber brought to the site, which nothing else may take: VB-328).
-//   A plot for a head's heir (VB-255: a project of the head, sim/aims) is a project plan of the heir's household with the same steps,
+//   A plot for a head's heir (VB-255: a project of the head, sim/projectmenu) is a project plan of the heir's household with the same steps,
 //   and `village` (the village it lies in) and `by` (the household building it); `village` is on every plot made since (a village's
 //   plot without it lies in its holder's village: villageOf). A household's plot whose heir cannot take it, or that the household gives
 //   up or leaves behind as it dissolves, passes to its village as a plot of the village's own (handToVillage), with its tiles, its
@@ -301,7 +301,7 @@ function startPlot(
         pawn: intended,
         village: v.id,
       },
-    ); // a household's for its heir is told as its head's project (sim/aims)
+    ); // a household's for its heir is told as its head's project (sim/projectmenu)
   return true;
 }
 // The next plot's number in village v: one past the highest of its plots built and under way, so no two live plots share one (a
