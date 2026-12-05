@@ -102,8 +102,9 @@ const FIELDS = {
 // house; a trip brings home `trip` rations times the water tile's stock and lowers a river or small lake tile's stock by `take`, which
 // recovers `recover` a day; lakes of `bigLake` tiles or more and the sea do not run down. Water holds fish at a stock of `least` or more (a
 // trip's take). Posted from spring day `from + 1` to the end of autumn; a second trip while the household's spare food covers fewer than
-// `secondDays` days of its need ----
-const FISH = { reach: 6, trip: 4, take: 0.1, recover: 0.02, bigLake: 20, least: 0.1, from: 2, secondDays: 12 };
+// `secondDays` days of its need. `trip` tuned 4 -> 2 (VB-2169; Kim, 5 Dec: fish about 8% of an ordinary farm household's food, design.md
+// Fish in the diet): populous small, seeds 3, 7, 11, 42, 10 game years, fish's share of food in year 10 11-19% -> 6-10% ----
+const FISH = { reach: 6, trip: 2, take: 0.1, recover: 0.02, bigLake: 20, least: 0.1, from: 2, secondDays: 12 };
 // The ages of life, in one table (VB-686): each row says what the age is for; the modules read it, none writes its own.
 //   hands [14, 60): a working hand: strong enough for a season's labour from 14 (a boy at the plough, a girl at the dairy; the
 //     ration of an adult starts there too), and past it at 60, when a body tires; the hands counted for fields, herds, help and service.

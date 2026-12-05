@@ -97,7 +97,7 @@ st.t = 2 * DAY;
 const j = { ...p[0], owner: { type: 'household', id: hh.id } },
   s0 = VB['sim/fish'].stock(st, j.water);
 trip(KINDS.rackfish, st, j, hh, f);
-check(near(hh.rack, 4 * s0), `the catch waits by the rack: ${hh.rack}, not ${4 * s0}`);
+check(near(hh.rack, FISH.trip * s0), `the catch waits by the rack: ${hh.rack}, not ${FISH.trip * s0}`);
 check(
   posts(st, 'rackfish', hh, f, cal(0, 2)).length === 0 && posts(st, 'dry', hh, f, cal(0, 2)).length === 1,
   'a catch waits: hang it, fish no more',
@@ -256,7 +256,10 @@ if (plan) {
   );
   const g = D.fishingPlace(st2, bh, bf);
   check(g.boat && g.shore === bh.boat.tile, 'its fishing is from the boat');
-  check(near(D.catchOf(st2, { water: g.water, boat: true }), 8), 'a trip in it brings 8 rations');
+  check(
+    near(D.catchOf(st2, { water: g.water, boat: true }), 2 * FISH.trip),
+    `a trip in it brings ${2 * FISH.trip} rations`,
+  );
   const again = [];
   boatYear(st2);
   Projects.forEach(st2, (x) => {
