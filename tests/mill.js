@@ -313,6 +313,46 @@ Mill.KINDS.grindAtMill.make = make0;
     'founded again, its stones kept',
   );
 }
+// the vote weighs MILL.years of saved grinding against a holder's share of the building (Kim, 5 Dec 2026, design section 8, Two kinds
+// of mill): with no years to weigh, none votes yes; and a holder whose meadow the water mill's pond would flood votes no
+{
+  const st3 = make(),
+    v3 = st3.villages[0],
+    hhs3 = v3.farmsteads.map((id) => st3.households[st3.farmsteads[id].household]);
+  const yrs = MILL.years;
+  MILL.years = 0;
+  Mill.meeting(st3, v3.id);
+  MILL.years = yrs;
+  check(
+    v3.mill === undefined && st3.record.some((e) => e.kind === 'millVote' && e.village === v3.id && e.n === 0),
+    'no years of saving weighed, no mill',
+  );
+  const river = v3.center + 2 * st3.w.COLS;
+  st3.w.river[river] = 50;
+  const site = Mill.siteFor(st3, v3);
+  st3.farmsteads[v3.farmsteads[0]].meadows.push({
+    id: 9999,
+    tile: site.tile,
+    stage: 'grass',
+    mown: null,
+    held: 0,
+    fert: 1,
+  });
+  const { anyNeighbour } = VB['world/grid'];
+  const dry = v3.farmsteads.filter(
+    (id) =>
+      !st3.farmsteads[id].meadows.some(
+        (m) => m.tile === site.tile || anyNeighbour(st3.w, site.tile, (j) => j === m.tile),
+      ),
+  ).length;
+  Mill.meeting(st3, v3.id);
+  check(
+    site.kind === 'mill' &&
+      dry < hhs3.length &&
+      st3.record.some((e) => e.kind === 'millVote' && e.village === v3.id && e.n === dry),
+    `a holder whose meadow the pond floods votes no (${dry} dry)`,
+  );
+}
 // a run with it: the jobs run
 st = make();
 for (let d = 0; d < 3; d++) Sim.advance(st, 24);
