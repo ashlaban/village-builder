@@ -1,4 +1,5 @@
 <!-- design.md, section 9: read with the rest by  node tools/doc.js design.md "Exchange, goodwill and obligations"  (the core and docs/design/ are one document) -->
+<script defer src="../design-page.js"></script>
 [Design index](../../design.md#sections-2-to-17) · ← [8. Goods, production and animals](08-goods-production-and-animals.md) · [10. Customs and culture](10-customs-and-culture.md) →
 
 ## 9. Exchange, goodwill and obligations
