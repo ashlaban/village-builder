@@ -389,7 +389,7 @@ function goodTargets(st: State, plan: HouseholdPlan, hh: Household) {
       level =
         (n === undefined || n === null ? Targets.need(st, hh, good) : n) +
         ((plan.placed && plan.placed.goods[good]) || 0) +
-        // and, for dried fish, what its head took for the fair as a project of its own surplus (sim/aims, VB-644)
+        // and, for dried fish, what its head took for the fair as a project of its own surplus (sim/projectmenu, VB-644)
         (good === 'dried fish' && plan.aim && plan.aim.fair ? plan.aim.fair : 0),
       G = targetOf(plan, good);
     if (G) G.level = level;

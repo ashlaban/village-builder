@@ -11,7 +11,7 @@ import { outbuildingWhy, stageKinds } from './outbuildings.ts';
 //   the making `storehouse` (a project of the household at its house, its stages the job kinds storewalls and
 //   storeroof, the walls waiting for their timber), its check storehouseWhy, the storehouses the run begins with and an older save's; the
 //   grain it keeps (a farm with one loses BUILD.storehouse.loss as much grain to spoilage: storeLoss; the day's loss, grainLoss, one
-//   reckoning for sim/hunger's spoilGrain and sim/aims' weighing of a storehouse); the storehouse itself is a facility of its farm
+//   reckoning for sim/hunger's spoilGrain and sim/projectmenu' weighing of a storehouse); the storehouse itself is a facility of its farm
 //   (VB-1911: its row in sim/ladder OUTBUILDINGS, its record sim/facilityrecords')
 
 // The farm's storehouse (VB-1898, VB-1911): the facility `storehouse` of its farm (sim/facilities, loaded after this module), where its

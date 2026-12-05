@@ -513,7 +513,7 @@ gone. The table is `node tools/writes.js` of 18 November.
 | sim/plans | fields, records, rules, registry, traits, stores, kinds, hunger, projects, events, meadows, commands, exchange, lying, targets, building, green, workdays, commons, ownership | count:800, claims:988 |
 | sim/jobs | rng, rules, traits, hex, records, agents, relations, commands, eligibility, kinds, fields, farmclaims, commons, ownership, plans | count:98, count:176, count:217, count:410, count:517, count:547, count:569, count:581 |
 | sim/heirs | records, wishes, agents, ownership, commands, stores, obligations, stakes, farmclaims, hex, routes, rules, relations, herds, fields, plans, events | count:50 |
-| sim/aims | building, events, rules, rng, traits, projects, stores, records, hunger, herds, fields, meadows, expansion, commands, plans, heirs | count:100, count:114, claims:182 |
+| sim/projectmenu | building, events, rules, rng, traits, projects, stores, records, hunger, herds, fields, meadows, expansion, commands, plans, heirs | count:100, count:114, claims:182 |
 | sim/outlook | rules, events, stores, pot, hunger, herds, meadows, kinds, targets | - |
 | sim/trust | records, heirs, agents, commands, rules, herds, stores, help, ownership, routes | count:48 |
 | sim/matching | rules, offers, hunger, stores, records, heirs, ownership, relations, routes, wishes, registry | count:92 |

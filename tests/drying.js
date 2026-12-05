@@ -21,7 +21,7 @@ const { KINDS } = VB['sim/kinds'],
   { ROLES } = VB['sim/roles'],
   { dailyNeed, feedHousehold } = VB['sim/hunger'],
   { larderOf } = VB['sim/larder'];
-const boatYear = (st) => VB['sim/aims'].lookNow(st, 'boat'),
+const boatYear = (st) => VB['sim/projectmenu'].lookNow(st, 'boat'),
   { checkState } = require('./lib/invariants.js');
 let failed = 0;
 const check = (ok, m) => {

@@ -24,7 +24,7 @@
  "src/sim/heirs.ts:transfer": 136,
  "src/sim/heirs.ts:extinct": 91,
  "src/sim/heirs.ts:succession": 90,
- "src/sim/aims.ts:reviewed": 69,
+ "src/sim/projectmenu.ts:reviewed": 69,
  "src/sim/outlook.ts:hay": 113,
  "src/sim/matching.ts:matchRules": 104,
  "src/sim/opportunities.ts:work": 63,
