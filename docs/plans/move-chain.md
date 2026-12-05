@@ -1,0 +1,54 @@
+# Moving out through Decisions (Proposed, 5 December 2026)
+
+Thread "Let the player found new farms and villages". Kim, 5 Dec: the moving round goes; moving out is a chain of Decisions.
+The Decision record, the Decisions screen, its alert and the event screen are the dynasty thread's (`docs/plans/decisions.md`,
+branch claude/project-thread-1q5hq4); this plan adds three kinds to it and says where each job of today's round goes. Nothing
+here is decided until Kim answers the questions at the end.
+
+## What the round does today (sim/round, autumn days 11 to 13)
+
+| Job | Today | Moves to |
+| --- | --- | --- |
+| Matches | Spokesmen's offers made through the year, answered at the round; the round also matches the unmatched by score | `ask` Decision; answered when asked, not at the round |
+| Marriage | At the round, when both sides say yes and the couple has a home by the residence custom | `wed` Decision, open once betrothed and the home stands |
+| Handover, heirs | Read at the round | Unchanged (a death or a retirement, not a move) |
+| Empty farms, plots | Claims and the alderman's plots, at the round | `move` way `farm` / `plot`; the asking stays the existing `ask` of land to the alderman |
+| New land | Crowded villages' parties, staked at the round | `move` way `land` (VB-696's call and VB-788's site among five, when the party is formed) |
+| Torp | (new) | the dynasty thread's `grant`, then `move` way `torp` |
+| Service | Places offered and taken at the round | `move` way `service`, the head's yes a prerequisite (Kim, 5 Dec) |
+| Wages, rents, the keep, the store's quarters, the mill | Paid and decided on the round's first day | Stay on autumn day 11 as the year's reckoning: no move in it |
+| Kin pressure on the marriage limit | End of a village's round step | Read once a year on the same day |
+
+## The three kinds
+
+- **`ask` "Ask for the hand"**: who: a pawn's spokesman (its head, or itself where the custom lets it). Options: the
+  unmarried within reach, best first. Prerequisites: kin within the custom's limit (position), the asked side's head and the
+  asked pawn say yes (social), the asker is fed (material). Take: an offer of basis `match`, answered within a few days by
+  the other side's head and the asked pawn, each by its judgement or as the player. A yes betroths; a no is a life event too.
+- **`wed` "Marry and move"**: who: one of a betrothed pair. Prerequisites: betrothed (social), a home by the residence
+  custom: the heir's farm, a farm, plot or torp granted to them, or an empty farm restored (place); food for the move
+  (material). Take: the marriage, and the move to the home as one journey. Event screen.
+- **`move` "Move to …"**, ways `torp` | `plot` | `farm` | `service` | `land`: who: a grown pawn without a holding.
+  Prerequisites by way: a granted torp, an allotted plot, a claimed and restored empty farm, a place offered by a short head,
+  a staked and roofed site; always the head's yes for a member (Kim, 5 Dec) and the pawn's own. Take: `move` (VB-822, the
+  existing act), its reason kept. Event screen.
+
+An unplayed pawn takes a Decision when its weighing passes the kind's threshold at its review (the dynasty thread's `weigh`),
+read from what it has: traits (ambition), hunger, ties, age and place in the line. No "wants" yet (Kim, 5 Dec): a 30-year
+populous run tests whether choices vary in like situations and can be explained from what the panel shows.
+
+## Order of work (each a PR)
+
+1. The year's reckoning split from the round (wages, rents, keep, mill, kin pressure on autumn day 11), no change to play.
+2. `ask` and `wed`: offers answered when asked; marriage at the `wed` Decision. Measure marriages, age at marriage and
+   population, populous seeds 3, 7, 11, 30 years, before and after.
+3. `move` ways `farm`, `plot`, `service`; then `land` (with VB-696, VB-788) and `torp` (with the torp mechanics).
+4. The round's last jobs gone; the 30-year test for wants.
+
+## Questions for Kim
+
+1. When is an ask answered: within about 7 days of asking, at any time of year? (Proposed: yes.)
+2. Does the heir's own farm count as the couple's home, so an heir can marry at once? (Proposed: yes.)
+3. May moves happen in any season, or after the harvest only, as the historical moving days were in autumn? (Proposed: any
+   season, with unplayed pawns preferring the weeks after the harvest.)
+4. Wages, rents and the like stay on autumn day 11 as the year's reckoning, no longer called the moving round. (Proposed: yes.)
