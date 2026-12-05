@@ -69,6 +69,7 @@ function seedTown(w, seed, P) {
   VB['sim/territory'].seedOutland(st, true);
   VB['sim/scenarios'].startStreams(st, seed);
   VB['sim/carts'].seedCarts(st, true);
+  if (P.days) { st.t += P.days * 24; if (st.climate) for (const b of st.climate.bands) b.state = 'open'; } // a later day (the fishing mock's summer), its water open
   if (!P.labels) for (const k of Object.keys(P.tiles || {})) for (const cr of P.tiles[k]) if (!w.water[T(cr)]) w.dev[T(cr)] = Math.max(w.dev[T(cr)], 1);
   if (!P.labels) for (const road of P.roads || []) for (const cr of road) { const t = T(cr); if (!w.water[t]) { w.worn[t] = 3; if (w.wear) w.wear[t] = Math.max(w.wear[t], cr[2] || 20); } }
   if (!P.labels) for (const cr of P.houses || []) w.dev[T(cr)] = 3; // a quarter is a house tile, as a farm's: ways run to its door, never through it (draw/paths)
