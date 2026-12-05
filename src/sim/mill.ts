@@ -10,8 +10,9 @@ import { DAY, YEAR } from './rules.ts';
 import type { Cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as M_sim_registry from './registry.ts';
+import * as M_sim_eventkinds from './eventkinds.ts';
 import { issue } from './commands.ts';
-import { agentOf } from './decisions.ts';
+import { agentOf, ask, defineKind } from './decisions.ts';
 import { bfs, hexSteps } from './hex.ts';
 import * as Workmanship from './workmanship.ts';
 import { freeFor } from './territory.ts';
@@ -19,10 +20,10 @@ import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Records from './facilityrecords.ts';
 import { dailyNeed } from './hunger.ts';
-import { householdsIn } from './records.ts';
+import { householdsIn, log } from './records.ts';
 import * as Facilities from './facilities.ts';
 import { worn, wearOf, belongingOf } from './belongings.ts';
-// tile, hills first; decided at the moving round by a village of MILL.farms farms or more with none; its pair of millstones hewn first as a
+// tile, hills first; decided at its meeting by a vote of a village of MILL.farms farms or more with none; its pair of millstones hewn first as a
 // village job (hewMillstones) from loads of sandstone or granite carried off its households' heaps to the green; its stone, timber and
 // iron carried load by load from its households' stores to the mill's tile (millstuff) until it holds them all; and grinding at the mill:
 // a household carries its grain there (millgrain), grinds it MILL.speed times the sandstone quern (grindAtMill) and carries the flour
@@ -30,8 +31,8 @@ import { worn, wearOf, belongingOf } from './belongings.ts';
 // Design: design.md, Long work and processing (Milling at a mill; Windmill: Agreed, 30 Oct) and The mill and the loom, the kiln and the
 // quarry (The mill: Decided, 11 Nov; granite millstones a fifth slower, 16 Nov). Wind and the river's flow are ignored at first. The mill
 // is a facility (sim/facilities, VB-361) owned by the village, raised as its commons job.
-// Cost (docs/cost.md): a village's round looks at its own facilities by the index and, wanting a mill, its tiles within MILL.reach once a
-// round (millAsk); a household reads the island's mills (one a village at most) once a game day at most, cached by its house.
+// Cost (docs/cost.md): a village's meeting looks at its own facilities by the index and, wanting a mill, its tiles within MILL.reach once a
+// year (millAsk); a household reads the island's mills (one a village at most) once a game day at most, cached by its house.
 
 // @tunable MILL: the village mill (VB-093; Agreed, 30 Oct: the windmill's hours, the speed, the toll; Decided, 11 Nov: the water mill's
 // hours, the stones and the iron; the rest Proposed). farms: the occupied farms a village has before it builds one; reach: steps from
@@ -96,7 +97,7 @@ function stonesRock(st: State, hhs: Household[], m: VillageMill) {
 //   cond, condAt (their sharpness when last dressed and its game hour, VB-2137)} or absent: the pair of
 //   millstones hewn for the village's mill (VB-093), set in it when it is founded and kept as its stones. Written only here.
 // @notstock village.millstones: land, buildings and their records (fields, meadows, a site's timber)
-// @state village.mill: {wanted (the game year a moving round first found the village wanting a mill), lacks (what its last round found
+// @state village.mill: {wanted (the game year its meeting agreed to a mill), lacks (what its last meeting found
 //   wanting: 'millstones', 'stone', 'timber', 'iron', 'tile', or null once founded), site (the tile chosen for it once its millstones
 //   are hewn, or null), kind ('mill' | 'windmill', the site's), held ({stone, timber, iron}: the loads carried to the site, up to MILL's;
 //   spent as it is founded), rock ({[rock]: n}: the loads of sandstone or granite carried to the green for its millstones, spent as they
@@ -213,13 +214,39 @@ function siteFor(st: State, v: Village) {
   const t = hill >= 0 ? hill : wind;
   return t >= 0 ? { kind: 'windmill', tile: t } : null;
 }
-// ---- the moving round: a village of MILL.farms farms or more with no mill wants one; with its millstones hewn and the loads held by
-// its households, its alderman founds it (the verb found) and the loads are taken from their stores in turn ----
-function round(st: State, vi: number) {
+// ---- the meeting (Kim, 5 Dec 2026): a village of MILL.farms farms or more with no mill puts the question of one to its meeting; with
+// its millstones hewn and the loads held by its households, its alderman founds it (the verb found) and the loads are taken from their
+// stores in turn ----
+// The question (a vote, options 0 no and 1 yes, no as the practice): each holder's voice for yes where the mill would save its household
+// the grinding at home: its house within MILL.use steps of the green and no other village's mill already in its reach.
+M_sim_eventkinds.eventKinds('sim/mill', { millVote: {} }); // the meeting's vote on a mill, on the record (VB-1946)
+defineKind('mill', {
+  procedure: 'vote',
+  evaluate: (st: State, q) => ({ support: q.support, need: [0, 0] }),
+  fallback: (st: State, q) => q.current,
+});
+function voteMill(st: State, v: Village, hhs: Household[]) {
+  const S = [0, 0];
+  for (const hh of hhs) {
+    const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+    S[f && hexSteps(st.w, f.house, v.center) <= MILL.use && !inReach(st, hh) ? 1 : 0]++;
+  }
+  const yes = ask(st, { kind: 'mill', body: v.id, current: 0, options: 2, support: S }) === 1;
+  log(st, `The ${v.name} meeting ${yes ? 'agrees to build' : 'will not build'} a mill, ${S[1]} to ${S[0]}.`, {
+    kind: 'millVote',
+    village: v.id,
+    n: S[1],
+  });
+  return yes;
+}
+// Village vi's part at its meeting, after the year's reckoning (sim/reckoning): the question while it has no mill and has not agreed to
+// one; then, agreed (village.mill), its site chosen and the mill founded once all is gathered.
+function meeting(st: State, vi: number) {
   const v = st.villages[vi];
   if (!v || v.dissolved || !wantsMill(st, v)) return;
   const hhs = householdsIn(st, v);
   if (hhs.length < MILL.farms) return;
+  if (!v.mill && !voteMill(st, v, hhs)) return;
   const m =
     v.mill || (v.mill = { wanted: Math.floor(st.t / YEAR), lacks: null, site: null, kind: null, held: {}, rock: {} });
   const fell = ownMill(st, v);
@@ -244,7 +271,7 @@ function round(st: State, vi: number) {
     verb: 'found',
     target: m.site,
     args: { kind: m.kind, owner: ref },
-    source: 'round',
+    source: 'meeting',
   });
   if (r !== true) return;
   Object.assign(m, { lacks: null, held: {} });
@@ -575,7 +602,7 @@ export {
   speedOf,
   stonesCond,
   siteFor,
-  round,
+  meeting,
   millFor,
   inReach,
   hewn,
