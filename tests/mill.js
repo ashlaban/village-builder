@@ -280,6 +280,19 @@ check(
 );
 const n = Mill.ground(st, hh, fac);
 check(Math.abs(n - ld) < 1e-9 && !(hh.id in v.mill.grist), `ground what it carried (${n})`);
+// the day's limit (MILL.perDay): the grain laid today counted; once full, no more grain goes there and the quern turns
+{
+  const day = Math.floor(st.t / VB['sim/rules'].DAY);
+  check(v.mill.today && v.mill.today.day === day && Math.abs(v.mill.today.n - ld) < 1e-9, "the day's grain counted");
+  v.mill.today = { day, n: MILL.perDay };
+  hh.flour = 0;
+  const full = [],
+    q = [];
+  Mill.KINDS.millgrain.available(st, hh, f, { season: 0 }, (...a) => full.push(a));
+  Quern.KINDS.grind.available(st, hh, f, { season: 0 }, (...a) => q.push(a));
+  check(!full.length && q.length === 1, 'the mill full today: no grain taken there, the quern turns');
+  v.mill.today = undefined;
+}
 // a household of another village leaves 1 in 16 at the mill, the owning village's
 const oh = st.households[st.farmsteads[other.farmsteads[0]].household];
 const oj = { village: v.id, from: oh.id, good: 'grain', dest: fac.tile, use: 'grind', n: 32 };

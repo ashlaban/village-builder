@@ -44,7 +44,9 @@ import { worn, wearOf, belongingOf } from './belongings.ts';
 // near unattended); toll: the share of the grain a
 // household of another village leaves to the owning village's store; years, loadHours: the game years of saved grinding a holder weighs
 // against its share of the building at the meeting's vote (Kim, 5 Dec 2026: about 5; history's payback 5 to 10 years), and the game
-// hours a load's carrying is reckoned at there (Proposed); turns: the spells a brook mill turns in (season, season day from and to),
+// hours a load's carrying is reckoned at there (Proposed); perDay: the grain a brook mill grinds in a game day at most (history: about
+// 100 kg in 24 real hours, some 700 kg a real week; a grain unit about 4.5 kg, an adult's ration of a game day; serving 5 to 10
+// households); turns: the spells a brook mill turns in (season, season day from and to),
 // the quern grinding the rest of the year (Kim, 5 Dec 2026: the spring flood, April and May, and a shorter spell in the autumn rains,
 // mid October to mid November; history 6 to 16 real weeks a year); grindHours:
 // one grinding at the mill (its grain is perHour * speed an hour); perHour, flourDays: the sound sandstone quern's grain an hour and
@@ -66,6 +68,7 @@ const MILL = {
   toll: 1 / 16,
   years: 5,
   loadHours: 1,
+  perDay: 150,
   turns: [
     { season: 0, from: 4, to: 11 },
     { season: 2, from: 6, to: 9 },
@@ -120,7 +123,8 @@ function stonesRock(st: State, hhs: Household[], m: VillageMill) {
 //   are hewn, or null), kind ('mill' | 'windmill', the site's), held ({stone, timber, iron}: the loads carried to the site, up to MILL's;
 //   spent as it is founded), rock ({[rock]: n}: the loads of sandstone or granite carried to the green for its millstones, spent as they
 //   are hewn), grist ({[household id]: grain}: the grain a household carried to the standing mill, ground there by it), toll (the grain
-//   other villages' households left at the mill, the owning village's, lying there)} or absent: the village's want of a mill (VB-093).
+//   other villages' households left at the mill, the owning village's, lying there), today ({day, n}: the game day and the grain laid at
+//   the mill for grinding that day, up to MILL.perDay)} or absent: the village's want of a mill (VB-093).
 //   Written only here.
 const ownMill = (st: State, v: Village) => {
   for (const id of Records.ofOwner(st, { type: 'village', id: v.id }))
@@ -339,14 +343,18 @@ function millFor(st: State, hh: Household, f: Farmstead) {
 }
 const inReach = (st: State, hh: Household) =>
   hh.farmstead !== null && millFor(st, hh, st.farmsteads[hh.farmstead]) !== null;
-// sim/quern's rule: a household with a mill in reach and turning (MILL.turns) neither hews a quern nor turns one
+// sim/quern's rule: a household with a mill in reach, turning (MILL.turns) and with room today (MILL.perDay) neither hews a quern nor turns one
 M_sim_registry.contribute({
   rule: 'millNear',
   source: 'sim/mill',
   key: 'mill',
   label: 'A mill in reach',
   tunables: ['MILL.use'],
-  value: (st: State, c: NearCtx) => (turning(st) && inReach(st, c.hh) ? 1 : 0),
+  value: (st: State, c: NearCtx) => {
+    if (!turning(st) || c.hh.farmstead === null) return 0;
+    const fac = millFor(st, c.hh, st.farmsteads[c.hh.farmstead]);
+    return fac && room(st, fac) > 1e-9 ? 1 : 0;
+  },
 });
 // ---- the jobs ----
 // The millstones hewn (by pawn `by`, whose skill at stonework draws their grade) at the green: of MILL.stones loads of one rock carried
@@ -425,12 +433,21 @@ function loadLaid(st: State, j: Job, n: number) {
     m.toll = (m.toll || 0) + toll;
     m.grist = m.grist || {};
     m.grist[j.from] = (m.grist[j.from] || 0) + n - toll;
+    const day = Math.floor(st.t / DAY);
+    m.today = m.today && m.today.day === day ? { day, n: m.today.n + n } : { day, n };
   }
+}
+// The grain the mill fac may still take today, of its MILL.perDay.
+function room(st: State, fac: Facility) {
+  const m = st.villages[fac.owner.id].mill,
+    d = m && m.today;
+  return d && d.day === Math.floor(st.t / DAY) ? Math.max(0, MILL.perDay - d.n) : MILL.perDay;
 }
 // The grain a household carries to the mill fac for a grinding: what MILL.grindHours grind at its speed, at most what its flour stock
 // lacks.
 const batch = (st: State, hh: Household, fac: Facility) =>
   Math.min(
+    room(st, fac),
     MILL.perHour * MILL.grindHours * speedOf(st, fac),
     Math.max(0, MILL.flourDays * dailyNeed(st, hh) - hh.flour),
   );

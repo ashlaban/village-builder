@@ -1084,6 +1084,8 @@ export interface VillageMill {
   rock: Record<string, number>;
   grist?: Record<number, number>;
   toll?: number;
+  /** the game day and the grain laid at the mill for grinding that day (its day's limit, MILL.perDay) */
+  today?: { day: number; n: number };
 }
 /** The pair of millstones hewn for a village's mill (sim/mill): the rock's kind and the grade it was hewn at (VB-761). */
 export interface VillageMillstones {
