@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The skipper's credit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working report, plain, conclusion first.
+   IDEA: the split tally stick: two halves of one record.
+   PICTURE: the game's own map with the hand-placed harbour; the sim's tables.
+   COLOUR and TYPE: Baltic grey-blue sea, tar brown, the red of net floats; Alegreya titles, Source Sans 3 text.
+   LAYOUT: one reading column, wide figures, tables that stack on a phone. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f8,#0f1619);--ink:light-dark(#18201f,#e3e8e8);--sea:light-dark(#2c5a6e,#8fbccc);--tar:light-dark(#5a3d28,#d2b59a);--red:light-dark(#a8321f,#ef8a72);--rule:light-dark(#d3dadb,#2b3a3f);--panel:light-dark(#e8eff1,#16242a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+main{max-width:980px;margin:0 auto}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,46px);margin:.2em 0 .3em}
+h2{font-size:clamp(24px,3.4vw,32px);margin:1.6em 0 .4em;color:var(--sea)}
+h3{font-size:20px;margin:1.2em 0 .3em}
+p,li{max-width:70ch}
+.lede{font-size:19px}
+.top{background:var(--sea);color:#fff}
+.top p{color:#eef4f6}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px;margin:22px 0 6px}
+.kpi{background:rgba(255,255,255,.1);border-radius:8px;padding:12px 14px}
+.kpi b{display:block;font:700 clamp(26px,4vw,34px)/1.1 Alegreya,serif}
+.kpi span{font-size:14px}
+figure{margin:18px 0}
+figure img{width:100%;height:auto;border-radius:6px;display:block;border:1px solid var(--rule)}
+figcaption{font-size:14px;margin-top:6px;opacity:.85}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-weight:600;background:var(--panel)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.note{background:var(--panel);border-left:4px solid var(--tar);padding:10px 14px;border-radius:4px;margin:14px 0}
+.q{border-left-color:var(--red)}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:16px;white-space:nowrap;padding:10px max(5vw,16px);border-bottom:1px solid var(--rule);font-size:15px}
+nav a{color:var(--sea);flex:none}
+a{color:var(--sea)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><main>
+<p style="margin:0;font-size:14px"><a href="../index.html" style="color:#fff">Future ideas</a> · <a href="../natural-harbour/index.html" style="color:#fff">natural harbour</a> · the skipper's credit · 5 December 2026</p>
+<h1>The skipper's credit feeds the village and binds it: the trap is the village's margin, not the terms</h1>
+<p class="lede">Once herring keeps only salted, a village that must pay for its salt from its store runs short. If the skipper advances salt against the next catch, the shortfall falls by more than half and his boat keeps coming every year. But four in five households end up owing him, and half owe a full season's catch or more. Changing the terms (price drift, an honest tally, a misfortune clause) hardly moves this. Only a credit limit, or the game's own loan with its days of labour, keeps debts small, and both cost food.</p>
+<div class="kpis">
+<div class="kpi"><b>27.6 → 11.9</b><span>rations short per household-year, with no credit versus an open account (15 households, sim)</span></div>
+<div class="kpi"><b>53%</b><span>of households "bound", owing a season's catch or more, under the open account (history: chronic debtors were a minority)</span></div>
+<div class="kpi"><b>~77%</b><span>of the game's grain loans are repaid today (populous small, 2 seeds, 6 game years)</span></div>
+</div>
+</main></header>
+<nav class="scroll"><a href="#measured">Measured</a><a href="#history">History</a><a href="#mock">Mock</a><a href="#sim">Sim</a><a href="#critical">Critical</a><a href="#contrast">Contrast</a><a href="#fit">Fit</a><a href="#questions">Questions</a></nav>
+<div class="band"><main>
+
+<p><b>Units.</b> A ration is one adult's food for one game day (one real week). A game year is 48 game days. Worth is in rations by <code>sim/norms</code>: salt 2 a measure, keeping food 1.5 a ration. A <b>season of catch</b> is a household's usual autumn herring and butter, the yardstick the research found for debt.</p>
+
+<p>This is a follow-up to <a href="../natural-harbour/index.html">the natural harbour</a>. Kim asked for it on 5 Dec ("sounds reasonable; another point of investigation?").</p>
+
+<h2 id="measured">1. What the game does today</h2>
+<p>The game already has <b>grain loans</b> (<code>sim/loans</code>). A household that is still short after help has gone round borrows grain once a season from its village, its store or a trade partner. It repays "a quarter more" (the default custom) at the next harvest. A loan is overdue after one harvest unpaid and defaulted after two. The creditor then presses, extends or forgives. A pressed debt goes to the village meeting and is paid with labour (a day for each 3 rations) and then land. There is no debt to anyone outside the island, and there is no open account that carries over from year to year.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Run (populous, small, to year 7)</th><th class="n">Loans made</th><th class="n">Repaid</th><th class="n">Overdue at year 7</th><th class="n">Defaulted</th><th class="n">Forgiven</th></tr></thead>
+<tbody>
+<tr><td>Seed 3</td><td class="n">239</td><td class="n">181 (76%)</td><td class="n">28 (12%)</td><td class="n">25 (10%)</td><td class="n">2</td></tr>
+<tr><td>Seed 11</td><td class="n">199</td><td class="n">154 (77%)</td><td class="n">24 (12%)</td><td class="n">16 (8%)</td><td class="n">1</td></tr>
+</tbody></table></div>
+<p>Loans are common (about one for every two or three household-years), and most are repaid. Few households carry a loan from one year to the next: only 1 to 5 households hold an open loan at a year's end. The days-owed records (labour for debts, the alderman's keep, patrons) are mostly forgiven or lapse (449 forgiven and 314 lapsed of 916 on seed 3). The script is <code>docs/mocks/harbour/loans-today.js</code>.</p>
+
+<h2 id="history">2. What history says</h2>
+<p>The research was done by a helper agent. The full brief is <a href="research.html">research</a>. Medieval evidence on the <i>terms</i> of credit is thin. Most numbers come from 1700–1870 (Nordland, Shetland, the Gävle fishermen), and the brief tags every claim by period.</p>
+<ul>
+<li><b>No interest; the profit was in the prices.</b> Church law banned interest. The Hanseatic merchants in Bergen show no sign of charging it. The merchant set both the price of what he sold and the price of the fish, and in Shetland the fisher learnt his fish price only at the yearly settlement.</li>
+<li><b>Debt was a bond, not a loan to be paid off.</b> The Nordland fisher's debt "rose or fell as fishing was bad or good", and nobody expected it to be cleared. The trader had a duty to supply necessities in a bad year. The debt book was a firm's main asset, and it was sold with the firm.</li>
+<li><b>How big.</b> Shetland, 1866–71: 31–40% of fishers were in debt at the settlement. The typical debt was half to two-thirds of a year's catch, chronic debtors owed about a year's catch, and three years' catch was "hopeless". In a bad year the island's debt grew, and in a good year it shrank.</li>
+<li><b>Changing buyer meant being bought out.</b> A fisher could move to another merchant only if that merchant took over his debt (Norway, Shetland). A Norwegian ordinance of 1753 bound a debtor to his outfitter.</li>
+<li><b>The law, without violence.</b> The older Gulating law first offered an insolvent debtor to his kin at the thing. Magnus Lagabøte's law of 1274 put off repayment for anyone ruined by fire, shipwreck or other misfortune "till God again made him able to pay", and had a debtor without such cause work the debt off. Swedish law hardly knew debt servitude.</li>
+<li><b>Records.</b> The merchant's ledger, read aloud by the creditor, or the split tally stick (<i>karvstock</i>), each side keeping one half so that neither could change it.</li>
+<li><b>Coercion backfired.</b> A Shetland firm that fined sons for fishing for others paid the fines back, because it "had a contrary effect".</li>
+</ul>
+
+<h2 id="mock">3. The mock: the autumn reckoning</h2>
+<figure><img src="reckoning.jpg" alt="Phone map of Saltviken with a beige card anchored at the skuta: the skipper's portrait and name, a yellow debt chip 0.8, salt 12 for herring 2 and butter 1, a split tally stick with notches and a red cross, and three buttons Settle, Carry over, Split tally; above, a legend of debt chips from green to red and a blue misfortune chip" style="max-width:390px"><figcaption><b>The reckoning at the skuta.</b> A tap on the ship opens a card anchored at it, as the map's other panels are. The card shows the skipper and how long he has lain at anchor, and the household's debt as a chip in seasons of catch, coloured by the research's thresholds: under 0.5 owes little, under 1 owes, 1 to 3 bound, 3 or more hopeless, blue for frozen after a misfortune. Below are the deal in icons (12 sacks of salt for 2 barrels of herring and 1 keg of butter) and the tally stick, where each notch is a lot and a cross marks a settled reckoning. The acts are settle, carry over, or split the tally so that both halves are kept. Text appears only on the buttons and the name.</figcaption></figure>
+<p>The renderer is <code>docs/mocks/harbour/reckoning.js</code>, which draws <code>reckoning.html</code> over the harbour's phone shot. It is a mock card, not game UI code.</p>
+
+<h2 id="sim">4. The abstract economy</h2>
+<p>The model is <code>docs/mocks/harbour/credit.py</code> in Python: the harbour sim under Kim's decision of 5 Dec, that herring keeps only salted. It assumes butter keeps a year only salted, while unsalted butter keeps half as well. There are 15 households (a village and its neighbours within an hour), 200 seeds of 40 game years. The skuta calls each autumn while its calls pay. A household pays for salt from its store first, and the cases differ in what happens when the store runs out:</p>
+<ul>
+<li><b>cash:</b> no credit</li>
+<li><b>account:</b> an open account carried over, no interest, rolled over (the Nordland form)</li>
+<li><b>limit:</b> as the account, but nothing more is advanced to a household that owes a season of catch</li>
+<li><b>drift:</b> as the account, with salt 5% dearer for each season owed, up to +30% (the trader's edge as price)</li>
+<li><b>tally:</b> as drift, with a split tally, so no drift</li>
+<li><b>misfortune:</b> as the account, with the 1274 rule (a failed catch freezes the account for the year)</li>
+<li><b>loan:</b> the game's own loan, a quarter more, defaulted after two harvests, then labour</li>
+</ul>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Case</th><th class="n">Food short, rations a hh-year</th><th class="n">Households without a boat</th><th class="n">Herring rotted</th><th class="n">In debt</th><th class="n">Bound</th><th class="n">Hopeless</th><th class="n">Skuta calls</th><th class="n">Goods the skipper takes home, a hh-year</th><th class="n">Labour days owed, a hh-year</th></tr></thead>
+<tbody>
+<tr><td>cash</td><td class="n">27.6</td><td class="n">35.6</td><td class="n">22</td><td class="n">0%</td><td class="n">0%</td><td class="n">0%</td><td class="n">42%</td><td class="n">5</td><td class="n">0</td></tr>
+<tr><td>account</td><td class="n">11.9</td><td class="n">23.1</td><td class="n">0</td><td class="n">82%</td><td class="n">53%</td><td class="n">28%</td><td class="n">100%</td><td class="n">35</td><td class="n">0</td></tr>
+<tr><td>limit</td><td class="n">20.1</td><td class="n">33.9</td><td class="n">9</td><td class="n">82%</td><td class="n">54%</td><td class="n">0%</td><td class="n">86%</td><td class="n">23</td><td class="n">0</td></tr>
+<tr><td>drift</td><td class="n">12.1</td><td class="n">23.3</td><td class="n">0</td><td class="n">82%</td><td class="n">56%</td><td class="n">30%</td><td class="n">100%</td><td class="n">35</td><td class="n">0</td></tr>
+<tr><td>tally</td><td class="n">11.9</td><td class="n">23.1</td><td class="n">0</td><td class="n">82%</td><td class="n">53%</td><td class="n">28%</td><td class="n">100%</td><td class="n">35</td><td class="n">0</td></tr>
+<tr><td>misfortune</td><td class="n">11.9</td><td class="n">23.1</td><td class="n">0</td><td class="n">81%</td><td class="n">52%</td><td class="n">27%</td><td class="n">100%</td><td class="n">35</td><td class="n">0</td></tr>
+<tr><td>loan</td><td class="n">15.0</td><td class="n">27.1</td><td class="n">1</td><td class="n">35%</td><td class="n">0%</td><td class="n">0%</td><td class="n">96%</td><td class="n">27</td><td class="n">6.5</td></tr>
+</tbody></table></div>
+<ol>
+<li><b>Credit is insurance first.</b> The open account more than halves the shortfall and ends the rotting herring. It also keeps the skuta coming every year (42% → 100%), because repayments make the call worth sailing. With only 5 households dealing, the same pattern holds at a smaller scale (25.1 → 17.0 short, calls 32% → 61%).</li>
+<li><b>It binds more than history did.</b> Four in five households owe the skipper and half are bound (the research: about a third in debt, the typical debt half a season). The toy village cannot pay for its salt in an ordinary year, so the account only grows. <b>The trap comes from the margin, not from the terms.</b></li>
+<li><b>The terms barely matter.</b> The price drift adds to the paper debt (70 rations' worth a household-year on the books) but not to what the skipper takes home, because the bound household has nothing more to give. The split tally removes the drift and changes nothing else. The misfortune rule takes about 1% off the bound.</li>
+<li><b>Two things keep debts small</b>, and both cost food. A <b>credit limit</b> of one season ends hopeless debt but leaves 20 short. The game's <b>own loan</b> (a quarter more, then labour) clears debts within two harvests through 6.5 labour days a household-year, at 15 short, and nobody is bound.</li>
+<li><b>Households without a boat carry it.</b> In every case they run about twice as short as boat households. The debt follows who has little herring to repay with.</li>
+</ol>
+<p>This is a toy: its absolute numbers rest on a village made tight on purpose. Compare the cases with each other, not with the game.</p>
+
+<h2 id="critical">5. What else is critical</h2>
+<ul>
+<li><b>A household must be able to pay for its salt in an ordinary year.</b> Without that, any credit becomes a trap. This is a tuning target for VB-2170 (herring keeps only salted): salt's price against what a household can spare. One candidate rule: a household's yearly salt costs at most what its butter and herring surplus is worth in an ordinary year.</li>
+<li><b>An account is a new kind of obligation.</b> The game's obligations have a due date and a default. An open balance with no due date, read in seasons of catch, needs its own kind, or a loan whose "due" rolls forward each autumn.</li>
+<li><b>The creditor is from another island.</b> Today loans stay within a village and its trade partners, and cases are heard at the debtor's village meeting. A skipper's claim would be heard there too, with kin asked first (Gulating), which fits "Cases at the meeting".</li>
+<li><b>Opinion runs both ways.</b> Being carried through a bad year should raise a household's opinion of the skipper. Being kept bound should slowly lower it. The game's goodwill already books gratitude for a balance.</li>
+</ul>
+
+<h2 id="contrast">6. Contrastive analysis</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th></th><th>The game's grain loan (today)</th><th>The skipper's account (proposed)</th><th>Historical outfitter credit</th></tr></thead>
+<tbody>
+<tr><td>Lender</td><td>a neighbour, the village store, a trade partner</td><td>one skipper from the neighbouring island</td><td>a merchant or landlord, often the only buyer</td></tr>
+<tr><td>What</td><td>grain, to reach the next harvest</td><td>salt, to keep the catch</td><td>meal, salt, gear, shop goods</td></tr>
+<tr><td>Price of credit</td><td>a quarter more (a custom)</td><td>none, or a drift in the barter rate</td><td>none in name; set prices on both sides</td></tr>
+<tr><td>Due</td><td>the next harvest; default after two</td><td>never: a balance carried over</td><td>never: settled yearly, rolled over</td></tr>
+<tr><td>Failure</td><td>pressing, the meeting, labour, then land</td><td>bound to the skipper; at worst the meeting</td><td>bound; kin asked; labour; the 1274 postponement</td></tr>
+<tr><td>Effect in the sim</td><td>debts cleared, 6.5 labour days a hh-year, 15 short</td><td>half bound, 12 short, the boat always comes</td><td>a third in debt, half a season typical</td></tr>
+</tbody></table></div>
+
+<h2 id="fit">7. How it fits the game</h2>
+<ul>
+<li>"Obligations name a debtor, a creditor, what is owed, when, and who enforces it" (section 9). An account fits as an obligation whose "when" is "each autumn call, as much as can be spared".</li>
+<li>"Debts are paid with" is a village custom (labour; labour, then land; land). The 1274 misfortune rule could be a fourth practice, "after misfortune, wait", that the meeting can adopt.</li>
+<li>"Barter until coin". The account is kept in quanta at customary worth, so no money is needed.</li>
+<li>"Only one harbour grows into a town" (Kim, 5 Dec). The skipper's debtors are a reason for him to come back, and so are a reason for that harbour to lead.</li>
+</ul>
+<p><b>Tuning:</b> none done here. The lever is the salt price against an ordinary household's surplus, which belongs to VB-2170.</p>
+
+<h2 id="questions">8. Assumptions and questions</h2>
+<ul>
+<li>One skipper, one account per household. No rival boat, so the "buy out the debt" exit is not modelled.</li>
+<li>A household keeps 30 rations back before it repays. The skipper stops calling when his estimate of a call falls under 120 rations' worth.</li>
+<li>The loan case follows <code>sim/loans</code> in outline only: the creditor is the skipper, and the labour costs the household fish.</li>
+</ul>
+<div class="note q"><b>Questions to Kim (5 December 2026)</b>
+<ol>
+<li>Should the skipper's credit be a <b>new kind of obligation, an open account</b> (no interest, no due date, read in seasons of catch), or the <b>game's grain loan</b> reused (a quarter more, labour after two harvests)? The account feeds better, and the loan keeps debts small.</li>
+<li>Should the skipper have a <b>credit limit</b>, advancing nothing more to a household that owes a season's catch?</li>
+<li>Should a <b>bound</b> household (owing a season or more) be able to sell to another boat only if that boat takes over its debt, as in history?</li>
+<li>Should the <b>1274 misfortune rule</b> (no claim after fire, wreck or a failed catch) become a practice the meeting can adopt? It changes the numbers little, but it is a story.</li>
+<li>Should the <b>split tally</b> be a player act (an honest reckoning, at a small cost in the skipper's goodwill)? It only matters if the skipper's prices drift.</li>
+<li>Should VB-2170's tuning aim for <b>an ordinary household being able to pay for its salt</b> from its butter and herring surplus? Without that, any credit turns into a trap.</li>
+</ol>
+<p>Kim's answers: not yet given.</p></div>
+</main></div>
+</body>
+</html>
