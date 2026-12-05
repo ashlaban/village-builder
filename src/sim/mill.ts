@@ -1,4 +1,4 @@
-// @sys sim/mill [material]: the village mill (VB-093): a water mill on a river tile within reach of the green, else a windmill on a free open
+// @sys sim/mill [material]: the village mill (VB-093): a brook mill on a river tile within reach of the green (none without: the windmill
 import type { Goal } from './methods.ts';
 import type { NearCtx } from './quern.ts';
 import type { Household, State, Agent, Village, Farmstead, Facility, Job, OwnerRef, VillageMill } from '../types.ts';
@@ -23,7 +23,8 @@ import { dailyNeed } from './hunger.ts';
 import { householdsIn, log } from './records.ts';
 import * as Facilities from './facilities.ts';
 import { worn, wearOf, belongingOf } from './belongings.ts';
-// tile, hills first; decided at its meeting by a vote of a village of MILL.farms farms or more with none; its pair of millstones hewn first as a
+// comes with the big mill, design section 8, Two kinds of mill), turning in the spring flood and the autumn rains; decided at its
+// meeting by a vote of a village of MILL.farms farms or more with none; its pair of millstones hewn first as a
 // village job (hewMillstones) from loads of sandstone or granite carried off its households' heaps to the green; its stone, timber and
 // iron carried load by load from its households' stores to the mill's tile (millstuff) until it holds them all; and grinding at the mill:
 // a household carries its grain there (millgrain), grinds it MILL.speed times the sandstone quern (grindAtMill) and carries the flour
@@ -211,25 +212,16 @@ Records.declare('windmill', {
   may: mayWind,
   can: ['grind'],
 });
-// The tile and kind of village v's mill: the nearest river tile within MILL.reach where it may stand, else the nearest open tile, a hill
-// first; null with none.
+// The tile and kind of village v's mill: the nearest river tile within MILL.reach where a brook mill may stand; null with none (Kim, 5 Dec
+// 2026: the brook mill needs running water; the windmill comes with the big mill, design section 8, Two kinds of mill).
 function siteFor(st: State, v: Village) {
   const w = st.w,
     ref: OwnerRef = { type: 'village', id: v.id },
     { dist } = bfs(w, v.center, MILL.reach, (j: number) => !w.water[j]);
   VB.count.millAsk += dist.size;
-  let wind = -1,
-    hill = -1;
-  for (const t of dist.keys()) {
-    if (w.river[t]) {
-      if (!Facilities.foundWhy(st, 'mill', t, ref)) return { kind: 'mill', tile: t };
-    } else if (hill < 0 && !Facilities.foundWhy(st, 'windmill', t, ref)) {
-      if (w.biome[t] === B.HILLS) hill = t;
-      else if (wind < 0) wind = t;
-    }
-  }
-  const t = hill >= 0 ? hill : wind;
-  return t >= 0 ? { kind: 'windmill', tile: t } : null;
+  for (const t of dist.keys())
+    if (w.river[t] && !Facilities.foundWhy(st, 'mill', t, ref)) return { kind: 'mill', tile: t };
+  return null;
 }
 // ---- the meeting (Kim, 5 Dec 2026): a village of MILL.farms farms or more with no mill puts the question of one to its meeting; with
 // its millstones hewn and the loads held by its households, its alderman founds it (the verb found) and the loads are taken from their
@@ -259,16 +251,17 @@ const savedHours = (st: State, hh: Household) =>
 const floods = (st: State, f: Farmstead, site: number) =>
   f.meadows.some((m) => m.tile === site || anyNeighbour(st.w, site, (j: number) => j === m.tile));
 function voteMill(st: State, v: Village, hhs: Household[]) {
+  const site = siteFor(st, v);
+  if (!site) return false; // no brook within reach of the green: no question put
   const S = [0, 0],
-    site = siteFor(st, v),
-    share = buildHours(v, site ? site.kind : 'windmill') / hhs.length;
+    share = buildHours(v, site.kind) / hhs.length;
   for (const hh of hhs) {
     const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
     const yes =
       !!f &&
       hexSteps(st.w, f.house, v.center) <= MILL.use &&
       !inReach(st, hh) &&
-      !(site && site.kind === 'mill' && floods(st, f, site.tile)) &&
+      !(site.kind === 'mill' && floods(st, f, site.tile)) &&
       savedHours(st, hh) * MILL.years > share;
     S[yes ? 1 : 0]++;
   }
