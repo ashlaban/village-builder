@@ -1,0 +1,44 @@
+<!-- design.md, section 14: read with the rest by  node tools/doc.js design.md "Starting scenarios"  (the core and docs/design/ are one document) -->
+[Design index](../../design.md#sections-2-to-17) · ← [13. Balance loops and targets](13-balance-loops-and-targets.md) · [15. The player, commands and views](15-the-player-commands-and-views.md) →
+
+## 14. Starting scenarios
+
+There are several starting scenarios; the base and default one is the 10 founders, and unless a scenario says otherwise it starts with as few fields and meadows already made as possible, so the first year goes to making them. (Decided) Founders is the reference for the early game and populous for the late game (Decided, 12 Nov).
+
+| Scenario | Start | Purpose | Status |
+| --- | --- | --- | --- |
+| Founders (base, default) | Two villages of 4 to 6 unrelated households each (Kim, 28 Nov; was 10 founders: four couples, a farmhand and a maid, a village of three farms and a lone farm, Kim, 11 Nov, which is still what is built). The two differ in their crops (Goods and the farming year, The scenarios' crops); houses already standing, next to no fields or meadows made; a year's food and seed brought along; the land mass it needs scales with the map size. The marriage limit starts at “first cousins or further”, since the founders' grandchildren are mostly cousins | The normal game; with Solo one of the two main scenarios (Planning by hand, section 15) | Decided; two villages of 4 to 6 households, Decided 28 Nov (Kim) |
+| Heirs and empty farms | Two established villages, three generations, adult heirs and younger siblings, an empty farm and a ruin | Exploring inheritance, expansion and customs | Decided |
+| Populous Villages | Only villages, in three sizes: small 2–5 farms (about 60% of villages), medium 6–10 (about 30%), large 12–16 (about 10%). Households of 4–9 people, about 6: a couple, their children, sometimes a servant; children 2–3 years apart, the eldest up to 26, so about a third of households have a child of 18 or more (backlog VB-081; Agreed, 30 Oct). At most two generations made, no grandparents on record. 130–170 people on Tiny, 320–380 on Small, 800–950 on Medium and Large; the number is a target, and a map with too few sites starts with the villages it holds (Kim, 15 Nov) | A high population from the start | Decided (scenario, population), Agreed (village and household sizes) |
+| The market town (a test bed) | A populous island with one place set dense: plot households close together at the village with most people in reach. It is known to come apart within a generation (the second mock: 4.6 maker households at year 10, 1.4 at year 60), and is **not evidence that a town emerges** | Measuring crowding and the place's label on a dense place; not offered at the start | Proposed, 16 Nov (the orchestrator, a close call; VB-778) |
+
+All scenarios build their villages and households through the same generators; a scenario only chooses what to build and where (Decided).
+
+How a scenario is chosen and shown, and the story archetypes it names, are in The player, commands and views, Starting a game (11 November).
+
+### The founders' first year (Proposed, partly Decided)
+
+- **Spring:** claim and break the first fields in time to sow; a field not ready before the sowing window closes waits a year. A household claims a meadow tile and makes it a field when it needs one (Decided).
+- **Summer:** find, claim and clear hay meadows, and make hay for the first winter.
+- **Autumn:** a first, probably small harvest; decide how many animals to keep.
+- **Stores to bring:** food for a full year plus seed, since the first harvest may be small (Decided), and a hay stock for the first winter (Proposed).
+- **Houses:** the founders arrive to houses already standing (Decided).
+
+### Heirs and empty farms
+
+| Village | Farm | Household | What it tests |
+| --- | --- | --- | --- |
+| A, the culture's centre | 1 | Couple aged 61 and 58; children 29, 25 and 20 | Eldest inherits; younger two want out |
+| A | 2 | Widow aged 54; only child a daughter of 22 | Heiress; widow's rights |
+| A | 3 | Empty for 6 years after a couple and their baby died | Claims; decay |
+| A | 4 | Couple aged 33 and 30; children 8 and 5 | A minor heir and guardian |
+| B, remote, ideally across water | 1 | Couple aged 52 and 49; children 27, 24, 20 and 16 | Sons first against any child; landless eldest daughter |
+| B | 2 | A ruin, empty for 15 years | Rebuilding; scrub |
+| B | 3 | Childless bachelor aged 47 | Inheritance by a younger nephew |
+
+- **Three generations on record**, with the founding grandparents dead.
+- **One marriage between the villages** in the parents' generation, so first cousins exist across both and the marriage limit matters.
+- **Village B leans differently** on some customs: any child inherits, handover at death, looser claims, a wider voice.
+- **Debug tools:** skip one or ten years; hold the meetings now; run the moving round; speed up drift tenfold or a hundredfold; switch natural deaths; kill or retire someone; make someone argue for an option, or rally a fifth of a village's voice.
+
+[Design index](../../design.md#sections-2-to-17) · ← [13. Balance loops and targets](13-balance-loops-and-targets.md) · [15. The player, commands and views](15-the-player-commands-and-views.md) →

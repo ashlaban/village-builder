@@ -132,6 +132,14 @@ assert.deepStrictEqual(issues(st), []);
   Sim.setAuto(c, to, false); // the player answers for it (VB-1776: on automatic, its pawn's judgement answers at once)
   // the offerers' households are short of grain, so a swap for grain is one they gain by (whatever the run's harvest left them)
   for (const id of on) if (hhOf(id) !== hhOf(to)) c.households[hhOf(id)].grain = {};
+  // and the played pawn carries grain to swap (whatever the run gave it to bring: a host's dealer may bring hides only)
+  const lots = c.pawns[to].load.lots;
+  if (!lots.some((l) => l.good === 'grain')) {
+    const G = c.fair.goods; // packed as though from its stores, so the fair's tally still balances
+    G[lots[0].good].packed -= lots[0].n;
+    (G.grain || (G.grain = { packed: 0, home: 0, laid: 0, lost: 0 })).packed += 10;
+    lots[0] = { good: 'grain', n: 10, parts: { barley: 10 }, got: true };
+  }
   let terms = null;
   for (const from of on)
     for (const g of F.FAIR.goods)
@@ -349,18 +357,31 @@ console.log(
       }
     }
   assert.ok(swapped, 'a heifer changed loads');
-  const homeOf = s2.pawns[swapped[1]].load.household,
-    nHeifers = (hh) =>
-      hh.herds.reduce((n, id) => n + (s2.herds[id].head || []).filter((h) => h.kind === 'heifer').length, 0),
-    was = nHeifers(s2.households[homeOf]);
+  const nHeifers = (hh) =>
+    hh.herds.reduce((n, id) => n + (s2.herds[id].head || []).filter((h) => h.kind === 'heifer').length, 0);
   assert.deepStrictEqual(
     checkState(s2).filter((x) => /fair|cart|herd/.test(x)),
     [],
   );
-  Sim.advance(s2, t0 + 3 * DAY + WORK[0] + 2 * DAY - s2.t);
+  // the dealers may deal it on again: each heifer goes home with the load that last held it, to that load's household
+  const herdsAt = () => s2.households.map((hh) => (hh && hh.herds ? nHeifers(hh) : 0)),
+    before = herdsAt(),
+    held = new Map(); // dealer -> [household, heifers its load held last]
+  while (s2.t < t0 + 3 * DAY + WORK[0] + 2 * DAY - 1e-9) {
+    for (const id of s2.fair.loads) {
+      const L = s2.pawns[id].load;
+      if (L) held.set(id, [L.household, F.held(L, 'cattle/heifer')]);
+    }
+    Sim.advance(s2, Math.min(0.5, t0 + 3 * DAY + WORK[0] + 2 * DAY - s2.t));
+  }
   assert.deepStrictEqual(s2.fair.loads, [], 'every dealer is home');
   assert.strictEqual(heads(), total, 'every beast is back in some herd');
-  assert.ok(nHeifers(s2.households[homeOf]) >= was + 1, 'led home to the household that got it');
+  const owed = before.map(() => 0);
+  for (const [hh, n] of held.values()) owed[hh] += n;
+  assert.ok(
+    owed.every((n, hh) => herdsAt()[hh] >= before[hh] + n),
+    `led home to the households that got them: ${JSON.stringify(before)} + ${JSON.stringify(owed)} -> ${JSON.stringify(herdsAt())}`,
+  );
   for (const g of ['cattle/heifer'])
     assert.ok(
       s2.fair.goods[g].packed > 0 && s2.fair.goods[g].packed === s2.fair.goods[g].home,
