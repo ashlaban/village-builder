@@ -257,10 +257,6 @@ function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | und
     if (!alive(st, actor) || !st.agents[actor]) return `pawn ${actor} is not a living pawn`;
     from = holdingOf(st, actor);
     if (!from || from.dissolved) return `pawn ${actor} holds no household`;
-  } else if (actor && typeof actor === 'object' && actor.household !== undefined) {
-    if (!home(st, actor.household)) return `there is no household ${actor.household}`;
-    from = st.households[actor.household];
-    if (from.holder !== null) return `household ${actor.household} gives through its holder`;
   } else if (actor && typeof actor === 'object' && actor.village !== undefined)
     return 'a village gives through its alderman';
   else return 'there is no giver';

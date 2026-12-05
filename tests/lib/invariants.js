@@ -187,6 +187,9 @@ function checkState(st) {
     }
   }
   // VB-1481: a pawn holds at most one live household: the walk of ids (below), st.households[].holder unique
+  // VB-2130 (Kim, 4 Dec 2026): a household acts through its head, so every live household has one
+  for (const id of st.liveHouseholds || [])
+    if (st.households[id].holder === null) bad.push(`household ${id}: live with no holder to act for it`);
   // VB-311: titles: each names a holding that exists (a farm by its house, a field or meadow of its farm by its tile); its owner and user
   // live households or villages (the owner a living pawn on the basis `inherited`, VB-034); its since, rent and kind sound
   if (st.titles) {
@@ -788,7 +791,7 @@ function checkState(st) {
               ? Ai.project === null && Ai.what === 'trial' && Ai.since <= st.t && (CROP_LIST_I || []).includes(Ai.trial) // VB-351: a trial, no plan
               : Ai.project === null
                 ? Ai.what === null && Ai.since === null && Ai.shortSince === null
-                : globalThis.VB['sim/aims'].KIND.includes(Ai.what) &&
+                : globalThis.VB['sim/projectmenu'].KIND.includes(Ai.what) &&
                   Ai.since <= st.t &&
                   (Ai.shortSince === null || Ai.shortSince <= st.t) &&
                   (st.plans.projects.household.get(id) || []).some((q) => q.id === Ai.project))

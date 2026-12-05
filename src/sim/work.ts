@@ -174,7 +174,7 @@ const workedToday = (st: State, id: number, day: number) => {
 // @state household.workHours (VB-255): [season (year * 4 + season of cal, of the hours counted), hours, last]: the hours its working hands
 //   (Traits' hands: 14 to 59, not retired) worked at full attention on any task this season, and `last` those of the season before (0
 //   when that season was not the one before); absent until its first hour of work. Counted as a task's work is reckoned (settle), so it
-//   costs an addition a hand; read by sim/aims (idleShare) at a head's review. Written only here.
+//   costs an addition a hand; read by sim/projectmenu (idleShare) at a head's review. Written only here.
 // @notstock household.workHours: ledgers and statistics of what moved (sim/stores, sim/hunger)
 function countWork(st: State, id: number, dt: number, t: number) {
   const p = st.pawns[id],

@@ -187,7 +187,7 @@ function chooseGathering(st: State, s: Settlement, quorum: boolean, people: Pawn
       hosting = g.hosting && canHost(st, v);
     }
   }
-  issue(st, { actor: { settlement: s.id }, verb: 'gathering', args: { hosting, prefs, by }, source: 'meeting' });
+  Decisions.actFor(st, s.id, { verb: 'gathering', args: { hosting, prefs, by } }); // through its alderman (VB-2130)
 }
 // Why a choice may not be village vid's, or null (the verb's check).
 function choiceWhy(st: State, vid: number, a: VerbArgs['gathering'] | undefined) {
@@ -852,9 +852,13 @@ register('stayHome', {
 });
 // gathering({offer, prefs, by}): the village's choice of gathering this year (VB-294): whether it offers to host, and the hosts it
 // would go to, best first; made by its meeting (by 'meeting') or, when it did not decide, by its culture's practice (sim/gathering)
+// gathering({hosting, prefs, by, village}): the village's choice, carried out by its alderman (VB-2130)
 register('gathering', {
-  check: (st: State, c) => settlement(st, c) || choiceWhy(st, c.actor.settlement, c.args),
-  run: (st: State, c) => setGathering(st, c.actor.settlement, c.args),
+  check: (st: State, c) =>
+    (st.villages[c.args.village]
+      ? Decisions.agentWhy(st, c.args.village, c.actor)
+      : `there is no village ${c.args.village}`) || choiceWhy(st, c.args.village, c.args),
+  run: (st: State, c) => setGathering(st, c.args.village, c.args),
 });
 export {
   chooseGathering,

@@ -235,23 +235,23 @@ function settleGift(st: State, o: GiftTerms) {
   }
 }
 // ---- the goods bases of sim/offers (VB-690): a gift, and an ask ----
-// The receiving party a gift's `to` names, as giftOf's target: the household a pawn holds, a household with no holder, or a village; or
-// why there is none
+// The receiving party a gift's `to` names, as giftOf's target: the household a pawn holds, or a village; or why there is none
 type ToOf = number | { household?: number; village?: number } | null;
 function receiverOf(st: State, to: ToOf) {
   if (typeof to === 'number' && Number.isInteger(to)) {
     const hh = st.pawns[to] && st.pawns[to].died === null ? holdingOf(st, to) : null;
     return hh ? hh.id : `pawn ${to} holds no household`;
   }
-  if (
-    to &&
-    typeof to === 'object' &&
-    to.household !== undefined &&
-    st.households[to.household] &&
-    st.households[to.household].holder !== null
-  )
-    return `household ${to.household} takes through its holder`;
-  return to && typeof to === 'object' && to.household !== undefined ? to.household : to;
+  // a household takes through its head (Kim, 4 Dec 2026, VB-2130): one with none takes nothing
+  if (to && typeof to === 'object' && to.household !== undefined)
+    return `household ${to.household} has no head to take it`;
+  return to;
+}
+// Who takes a gift into village store `to` ({village}): its alderman (VB-2146; Kim, 4 Dec 2026), or null with the office vacant; a
+// household's gift (`to` a household id) is taken by its holder, who answers as the offer's `to`, and is no store's (undefined).
+function storeTaker(st: State, to: ToOf | number | string) {
+  if (!to || typeof to !== 'object' || to.village === undefined) return undefined;
+  return st.villages[to.village]?.alderman ?? null;
 }
 // gift: {gives: {good, n, carrier?}}: a household (its holder), or the village store, gives goods; the receiver's holder answers, and
 // takes a gift (no rule refuses one yet). The giver weighs it before making it: its floor and its allowance (assessGift; the player's
@@ -264,17 +264,22 @@ Offers.basis('gift', {
     const t = receiverOf(st, o.to),
       g = typeof t === 'string' ? t : Offers.giftOf(st, o.from, t, o.gives, c.source);
     if (typeof g === 'string') return g;
+    if (storeTaker(st, t) === null) return 'the village has no alderman to take it'; // no store takes goods without one (VB-2146)
     const why = assessGift(st, g).why;
     if (why) return why;
     return { parties: { from: Offers.refOf(g.from), to: Offers.refOf(g.to) } };
   },
-  answers: (st: State, o) => (Number.isInteger(o.to) ? [{ key: 'to', by: o.to, yes: null }] : []),
+  // the receiver's holder answers, and for a village's store its alderman (VB-2146)
+  answers: (st: State, o) => {
+    const by = Number.isInteger(o.to) ? o.to : storeTaker(st, o.to);
+    return (by ?? null) === null ? [] : [{ key: 'to', by, yes: null }];
+  },
   weigh: () => true,
   settle: (st: State, o: Offer) => {
     const to = o.parties?.to;
     if (!to) throw new Error(`gift ${o.id} has no parties`);
     return issue(st, {
-      actor: o.from,
+      actor: Offers.pawnSide(o.from, 'gift'), // a household gives through its head (VB-2130)
       verb: 'deliver',
       target: 'household' in to ? to.household : to,
       args: o.gives,
@@ -404,11 +409,7 @@ Offers.basis('ask', {
     if (!isHousehold(from)) args.store = from.id;
     // the grain is set aside where it lies and fetched by the asker's household (VB-461, VB-861), or carried by the giver's man from far
     return issue(st, {
-      actor: !isHousehold(from)
-        ? Offers.pawnSide(o.to, 'ask')
-        : from.holder !== null
-          ? from.holder
-          : { household: from.id },
+      actor: Offers.pawnSide(o.to, 'ask'), // the one asked: a store's alderman, a household's head (VB-2130)
       verb: 'deliver',
       target: to.id,
       args,

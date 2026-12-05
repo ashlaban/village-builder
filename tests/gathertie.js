@@ -19,6 +19,7 @@ const make = () =>
     { seed: 7 },
   );
 const meet = (st) => {
+  require('./lib/tiny.js').aldermen(st); // a meeting acts through its alderman (VB-2130)
   for (const v of st.villages) Gt.chooseGathering(st, st.cenv.settlements[v.id], true, membersOf(st, v.id));
 };
 const tieOf = (st, v) => {

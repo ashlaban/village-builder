@@ -1,4 +1,4 @@
-// @sys sim/aims [agency]: a head's projects (design.md section 7, How a holder chooses: projects; VB-255): layer 3 of how a holder chooses. Once a
+// @sys sim/projectmenu [agency]: a head's projects (design.md section 7, How a holder chooses: projects; VB-255): layer 3 of how a holder chooses. Once a
 import type { Household, State, Farmstead, HouseholdPlan, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
@@ -43,7 +43,7 @@ import { heirRanking } from './heirranking.ts';
 // all of them begun through the verb project, which the played head has as any head
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-M_sim_eventkinds.eventKinds('sim/aims', {
+M_sim_eventkinds.eventKinds('sim/projectmenu', {
   projectTaken: { group: 'land' }, // a head's project taken and finished (VB-255)
   projectDone: { group: 'land' },
 });
@@ -56,7 +56,7 @@ M_sim_eventkinds.eventKinds('sim/aims', {
 // over `keep` times its hours of work, at most `outbuilding` (a cap of its own, so that no store's saving outweighs the rest of the menu
 // by more); none while it would save nothing (Proposed, VB-1898: a ration or a unit of hay saved a year for each hour of building weighs
 // as any other option).
-const AIMS = Object.freeze({
+const MENU = Object.freeze({
   keep: 1,
   outbuilding: 2,
   years: MARRIAGE.means,
@@ -100,10 +100,10 @@ function idleShare(st: State, hh: Household, c: Cal) {
     last = !W ? 0 : W[0] === key ? W[2] : W[0] === key - 1 ? W[1] : 0;
   return Math.max(0, 1 - last / (hands * (WORK[1] - WORK[0]) * SEASON_DAYS));
 }
-// Food held beyond the seed (the store, the sheaves, the meals and the larder less the grain reserved), against AIMS.years of need.
+// Food held beyond the seed (the store, the sheaves, the meals and the larder less the grain reserved), against MENU.years of need.
 function foodSpare(st: State, hh: Household) {
   const store = Stores.grainOf(hh) + hh.meals + hh.unthreshed.reduce((a, x) => a + (+x || 0), 0) + larderOf(hh);
-  return store - Stores.reserved(st, hh, 'grain') - AIMS.years * YEAR_DAYS * dailyNeed(st, hh);
+  return store - Stores.reserved(st, hh, 'grain') - MENU.years * YEAR_DAYS * dailyNeed(st, hh);
 }
 // Every target of the plan met now: the fields it wants, the woodpile's goal of the season, the hay for its herds' winters; the stores
 // against the head's reserve (the template's targets times its bias), not what its horizon adds to lay in before the season's end
@@ -124,7 +124,7 @@ function targetsMet(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead,
 function surplusOf(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, c: Cal) {
   const met = targetsMet(st, plan, hh, f, c),
     food = foodSpare(st, hh) >= 0,
-    idle = idleShare(st, hh, c) > AIMS.idle;
+    idle = idleShare(st, hh, c) > MENU.idle;
   return { met, food, idle, all: met && food && idle };
 }
 // The heir a farm would be built for: an adult of the household at home, holding no farm nor to have a plot, among those the custom of
@@ -148,21 +148,21 @@ function heirOf(st: State, hh: Household): [number | null, number] {
   return [null, ranking.length];
 }
 // The weight of an outbuilding that keeps a store (VB-1898): what `day` (the store's loss today without it, by the doing's own
-// reckoning: sim/storehouse grainLoss, sim/byre hayLoss) comes to a year, times the share it saves (1 − B.loss), against B's hours (AIMS.keep).
+// reckoning: sim/storehouse grainLoss, sim/byre hayLoss) comes to a year, times the share it saves (1 − B.loss), against B's hours (MENU.keep).
 const keepWeight = (day: number, B: KeepBuild) =>
   Math.min(
-    AIMS.outbuilding,
-    (AIMS.base * day * YEAR_DAYS * (1 - B.loss)) / (AIMS.keep * B.hours.reduce((a: number, h: number) => a + h, 0)),
+    MENU.outbuilding,
+    (MENU.base * day * YEAR_DAYS * (1 - B.loss)) / (MENU.keep * B.hours.reduce((a: number, h: number) => a + h, 0)),
   );
 VB.counter(
-  'aimMenu',
+  'projectMenu',
   "A head's menu of projects computed (its options' tiles and sites), for a holder with a surplus and no project, at most once a " +
-    'year and when a project ends (sim/aims; VB-255)',
+    'year and when a project ends (sim/projectmenu; VB-255)',
 );
 // The menu: the options open to the household now, each {what, weight, tile | heir}, computed for the holder (never stored). Only for a
-// holder with a surplus and no project (VB.count.aimMenu).
+// holder with a surplus and no project (VB.count.projectMenu).
 function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
-  VB.count.aimMenu++;
+  VB.count.projectMenu++;
   const head = hh.holder,
     ambition = 1 + Traits.of(st, head, 'ambition'),
     generosity = 1 + Traits.of(st, head, 'generosity'),
@@ -171,15 +171,15 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
   // a field beyond the target, unless the head counts on its other sources for a field's food already (VB-768): it would let it go again
   if (f.fields.length >= T.level && f.fields.length < T.workable && !freesFields(st, plan, hh)) {
     const tile = pickField(st, f, hh);
-    if (tile >= 0) out.push({ what: 'field', weight: AIMS.base * ambition, tile });
+    if (tile >= 0) out.push({ what: 'field', weight: MENU.base * ambition, tile });
   }
   const meadow = pickMeadow(st, f, hh);
-  if (meadow >= 0) out.push({ what: 'claim', weight: AIMS.base * ambition, tile: meadow });
+  if (meadow >= 0) out.push({ what: 'claim', weight: MENU.base * ambition, tile: meadow });
   const [heir, ranked] = heirOf(st, hh);
   if (heir !== null) {
-    VB.count.aimMenu++; // a search of the village's reach for a site (findSite), counted with the menus
+    VB.count.projectMenu++; // a search of the village's reach for a site (findSite), counted with the menus
     if (findSite(st, st.villages[f.village], false))
-      out.push({ what: 'heir', weight: (ranked >= 2 ? AIMS.heirs : AIMS.base) * generosity, heir });
+      out.push({ what: 'heir', weight: (ranked >= 2 ? MENU.heirs : MENU.base) * generosity, heir });
   }
   // the storehouse by the grain it would save, the barn by the hay (VB-1898): a farm that leans on crops builds the one first, a farm
   // that leans on animals the other; each under its own check
@@ -192,11 +192,11 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
     if (w > 0) out.push({ what: 'barn', weight: w });
   }
   const crop = trialCrop(st, plan, hh, f);
-  if (crop) out.push({ what: 'trial', weight: AIMS.base * ambition, crop });
+  if (crop) out.push({ what: 'trial', weight: MENU.base * ambition, crop });
   // dried fish for the fair (VB-644): in a village by fishing water, rations beyond the household's year that its spare hands can fish and
   // hang and a back load carries; no project plan, a target (VB-698), weighed by the head's lean as the asks' reckoning is (VB-699)
   const n = fairDried(st, hh, f);
-  if (n > 0) out.push({ what: 'fair', weight: AIMS.base * (plan.head ? plan.head.bias.hours : 1), n });
+  if (n > 0) out.push({ what: 'fair', weight: MENU.base * (plan.head ? plan.head.bias.hours : 1), n });
   return out;
 }
 // The rations of dried fish beyond its year that household hh can make for the fair: what its spare hands bring (sim/targets' bound), within
@@ -296,14 +296,14 @@ const underWay = (st: State, hh: Household, A: Aim) =>
   Projects.projectsOf(st, 'household', hh.id).find((p: ProjectPlan) => p.id === A.project) || null;
 // The project given up: its surplus gone a whole season. Its stakes go with it (sim/claims), as when a head gives one up (sim/plans).
 // A plot for the heir is not dropped but passes to the village, its tiles and work with it (the verb plotToVillage, VB-255).
-function giveUp(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPlan) {
+function dropMenuProject(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPlan) {
   if (A.what === null) throw new Error(`${f.name}'s project has no kind to give up`);
   const text = `${f.name} gives up building ${DONE[A.what]}: its surplus is gone.`;
   personEvent(st, hh.holder, 'projectDropped', text, false); // recorded below
   if (p.what === 'plot') {
     log(st, text, { kind: 'projectDropped', pawn: hh.holder, ...atHousehold(st, hh) });
     issue(st, {
-      actor: hh.holder !== null ? hh.holder : { household: hh.id }, // its head gives it up (VB-681)
+      actor: hh.holder, // its head gives it up (VB-681; a household acts through its head, VB-2130)
       verb: 'plotToVillage',
       target: hh.id,
       args: { plan: p.id, why: 'its surplus is gone' },
@@ -342,7 +342,7 @@ function reviewed(st: State, plan: HouseholdPlan, c: Cal) {
     }
     if (foodSpare(st, hh) >= 0) A.shortSince = null;
     else if (A.shortSince === null) A.shortSince = st.t;
-    else if (st.t - A.shortSince >= SEASON_DAYS * DAY) giveUp(st, hh, f, A, p);
+    else if (st.t - A.shortSince >= SEASON_DAYS * DAY) dropMenuProject(st, hh, f, A, p);
     return;
   }
   const yearly = c.doy >= HERD.countDay && (!A || A.year !== c.year);
@@ -517,4 +517,4 @@ register('plotToVillage', {
   run: (st: State, c) =>
     emit(st, 'plotToVillage', { household: c.target, plan: c.args.plan, why: c.args.why || 'given up' }),
 });
-export { AIMS, KIND, lookNow, idleShare, surplusOf, menu, choose, heirOf, barnWhy, heirWhy };
+export { MENU, KIND, lookNow, idleShare, surplusOf, menu, choose, heirOf, barnWhy, heirWhy };

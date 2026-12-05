@@ -10,7 +10,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   C = VB.culture,
   Customs = VB['sim/customs'];
-const { tinyWorld, tinyState, setPractice } = require('./lib/tiny.js');
+const { tinyWorld, tinyState, setPractice, aldermen } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
 const Plans = VB['sim/plans'],
   Commons = VB['sim/commons'],
@@ -202,6 +202,7 @@ console.log(
   );
   const u = s2.villages[0],
     hhs = u.farmsteads.map((id) => s2.households[s2.farmsteads[id].household]);
+  aldermen(s2); // a store takes gifts through its alderman (VB-2146)
   const target = storeRoom(s2, u); // an empty store lacks the whole target
   assert.ok(target > 0);
   const own = (h) => h.grain.barley;

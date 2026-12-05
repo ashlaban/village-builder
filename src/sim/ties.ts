@@ -53,6 +53,9 @@ const SOCIAL = {
     // sim/obliged (Kim, 4 Dec): a member short of the hours its head gave it for a task when the task's window closed; its head, and
     // more faintly (LATE.others) each other adult of the household, of it
     ranLate: { label: 'Ran late with our work', v: -0.05, cap: -0.2, days: YEAR_DAYS },
+    // sim/levies (Kim, 4 Dec): the head of a household that kept back a day it owed by an outer levy; its levier's agent, and for a
+    // village's levy each other holder of the village more faintly (OUTER.others)
+    keptBack: { label: 'Kept back the day owed', v: -0.1, cap: -0.3, days: 2 * YEAR_DAYS },
     // sim/offers: a debtor refused an ask it owed and could meet (VB-707); a breach, felt by the creditor's honour
     brokeFaith: { label: 'Broke faith with us', v: -0.3, cap: -0.6, days: 4 * YEAR_DAYS },
     // sim/relations: cross words that became a quarrel, both ways (VB-520; design.md, The twelve traits: temper)

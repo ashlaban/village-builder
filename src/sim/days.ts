@@ -8,7 +8,7 @@ import * as Obligations from './obligations.ts';
 // @tunable OUTER: an outer levy's day (VB-1767; design.md, Outer levies, The terms, the ladder and the breach): a day is `hours` work
 // hours of one adult, named at least `notice` days ahead; `worth` rations its worth (the worth table's day's work, every commuting
 // source's rate); `hunger`, `breach` and `lotMax` are the head's breach judgement's and the routine's lots' (VB-1768, VB-1769).
-const OUTER = { hours: 8, notice: 3, worth: 3, hunger: 2, breach: 2, lotMax: 3 };
+const OUTER = { hours: 8, notice: 3, worth: 3, hunger: 2, breach: 2, lotMax: 3, others: 0.5 };
 // The terms of an outer levy by its source (design.md's table): who names the day, the notice, whether another adult may be sent,
 // the rate it may be commuted at (null: not for sale), whether the days unworked at the window's end carry over, what a breach costs.
 const TERMS = {

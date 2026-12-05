@@ -305,7 +305,7 @@ function askFoundation(st: State) {
 }
 // ---- the goal: outbuilding (GOALS.outbuilding; VB-1663) ----
 // Any outbuilding of sim/ladder's OUTBUILDINGS (`what`, the task's: a storehouse, a barn, a byre) built as a task of the plan: its act begins it by the
-// head's verb `project` and the making of its name (sim/makings; a barn: sim/aims, under barnWhy), as the head's own rule would; then its
+// head's verb `project` and the making of its name (sim/makings; a barn: sim/projectmenu, under barnWhy), as the head's own rule would; then its
 // stages at the house, the timber trips a stage that carries timber lacks before it (their jobs at the wood, found by their keys), the
 // timber held at home first (outTimber, as the cottage's walls take it, VB-1660). It leaves when the farm has it ('built'), or when the
 // household or its house is gone ('gone'). One task an outbuilding, several at a house side by side (VB-1668): each read for its task.

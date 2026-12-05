@@ -199,7 +199,7 @@ const HINTS = {
     G: 'plan.season[]',
     S: 'plan.season',
   },
-  'sim/aims': { A: 'plan.aim', B: 'plan.aim' },
+  'sim/projectmenu': { A: 'plan.aim', B: 'plan.aim' },
   'sim/settle': { use: 'local' },
   'sim/society': { customs: 'local' },
   'sim/scenarios': {

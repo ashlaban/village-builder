@@ -258,7 +258,7 @@ Offers.basis('loan', {
     if (short) args.crops = cropsFor(short.by, n); // the crop short, where the lender holds it (VB-2045)
     if (!isHousehold(from)) args.store = from.id;
     const r = issue(st, {
-      actor: !isHousehold(from) ? lender : from.holder !== null ? from.holder : { household: from.id },
+      actor: !isHousehold(from) ? lender : Offers.pawnSide(from.holder ?? lender, 'loan'),
       verb: 'deliver',
       target: to.id,
       args,
@@ -428,8 +428,8 @@ on('planReviewed', (st: State, d) => {
   borrow(st, hh);
 });
 // ---- repayment, overdue and default (design.md, Interest and due; Overdue and default) ----
-// The debtor's actor: its holder, or the household itself without one
-const actorOf = (hh: Household) => (hh.holder !== null ? hh.holder : { household: hh.id });
+// The debtor's actor: its holder (a household acts through its head, VB-2130)
+const actorOf = (hh: Household) => hh.holder;
 const creditorOf = (st: State, o: Obligation) =>
   o.creditor.kind === 'village' ? st.villages[o.creditor.id] : st.households[o.creditor.id];
 // What household hh can repay now of loan o: its grain above its floor, in whole rations, at most what is left
@@ -444,12 +444,7 @@ function repayWhy(st: State, c: CommandOf<'repay'>) {
   const hh = st.households[o.debtor.id];
   if (hh.dissolved) return 'the household that owes it is gone';
   const actor = actorOf(hh);
-  if (
-    Number.isInteger(actor)
-      ? c.actor !== actor
-      : !(c.actor && typeof c.actor === 'object' && c.actor.household === hh.id)
-  )
-    return 'a loan is repaid by its debtor';
+  if (actor === null || c.actor !== actor) return 'a loan is repaid by its debtor';
   if (!(Number.isFinite(n) && n > 0 && n <= canPay(st, hh, o))) return `cannot repay ${n}`;
   const to = creditorOf(st, o);
   if (!to || (isHousehold(to) && to.dissolved)) return 'the one owed is gone';

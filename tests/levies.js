@@ -1088,6 +1088,22 @@ let fitSeen = '';
     st.record.slice(r1).some((e) => /kept back the day of debt/.test(e.text || '')),
     'told in the record with K and B',
   );
+  // the agent thinks less of the head that kept the day back (Kim, 4 Dec); for a village's levy, each other holder of the village too,
+  // more faintly
+  const mem = (a, b) => (st.pawns[a].rel.get(b) && st.pawns[a].rel.get(b).mem.keptBack) || null;
+  assert.ok(mem(A.holder, B.holder) && mem(A.holder, B.holder).v < 0, 'the agent remembers the day kept back');
+  const vB = st.farmsteads[B.farmstead].village,
+    villagers = st.villages[vB].farmsteads
+      .map((f) => st.farmsteads[f].household)
+      .filter((h) => h !== null && h !== B.id && h !== A.id)
+      .map((h) => st.households[h].holder)
+      .filter((h) => h !== null && st.pawns[h].alive && !mem(h, B.holder));
+  Levies.thinkLess(st, vB, B.id, B.holder, A.holder);
+  for (const h of villagers)
+    assert.ok(
+      mem(h, B.holder).v < 0 && mem(h, B.holder).v > mem(A.holder, B.holder).v,
+      'each other holder of the village remembers it, more faintly than the agent',
+    );
   assert.ok(
     Sim.decisions(st, A.holder).some((x) => x.point === 'breach' && x.levy === L.id),
     'a breach to answer: a decision point of the agent',

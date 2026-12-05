@@ -218,4 +218,27 @@ function ordinaryWeather(st) {
   for (const y of st.weather)
     Object.assign(y, { seasons: [0, 1, 2, 3].map(() => [0, 0]), thaw: 0, frost: VB['sim/rules'].SEASON_DAYS - 1 });
 }
-module.exports = { tinyWorld, tinyState, tileAt, setPractice, setForesight, ordinaryWeather, openGround, CHARS };
+// Each village with no alderman given one: the holder of its first farm with a household (sim/membership setAlderman). A village acts
+// through its alderman (VB-2130): its meeting's choices are his acts.
+function aldermen(st) {
+  const M = globalThis.VB['sim/membership'];
+  for (const v of st.villages) {
+    if (v.alderman !== undefined && v.alderman !== null) continue;
+    const f = v.farmsteads
+      .map((id) => st.farmsteads[id])
+      .find((x) => x.household !== null && st.households[x.household].holder !== null);
+    if (f) M.setAlderman(st, v, st.households[f.household].holder, f.id);
+  }
+  return st;
+}
+module.exports = {
+  aldermen,
+  tinyWorld,
+  tinyState,
+  tileAt,
+  setPractice,
+  setForesight,
+  ordinaryWeather,
+  openGround,
+  CHARS,
+};

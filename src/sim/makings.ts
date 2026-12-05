@@ -3,13 +3,13 @@ import type { State, Household, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { atLoad } from './registry.ts';
 // a meadow: each declared at load by the module that carries it out (a boat by sim/drying, a cart by sim/carts, a tar pit by sim/tar, a
-// barn and a farm for the heir by sim/aims), as sim/kinds and sim/commands are; it holds no domain's rule and no state
+// barn and a farm for the heir by sim/projectmenu), as sim/kinds and sim/commands are; it holds no domain's rule and no state
 
 // A making is {why(st, hh, f, args): why household hh, holding farm f, may not begin it now, or null (the verb's one check for every
 // head, played or not); begin(st, hh, f, args): the project plan's record {steps, ...} for sim/plans to make, or null when the making's
 // own module begins it (heirFarm's plot, sim/expansion), also asked for its steps only (sim/upgrade makingSteps), so it writes nothing;
 // made(st, hh, f, plan): what its module does as the plan is made, optional (a farm's outbuilding founded, sim/facilities); small (a
-// small construction, VB-1414); look (absent for a large project, which sim/aims' menu offers): {from (the day of the year from
+// small construction, VB-1414); look (absent for a large project, which sim/projectmenu' menu offers): {from (the day of the year from
 // which the head weighs it, once a year at its first review on or after it), want(st, hh, f, c): the args the head's rule
 // begins it with, or null: what makes it possible and attractive to the head}}.
 export type Making = {

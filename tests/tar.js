@@ -6,7 +6,7 @@
 // On tiny villages: one by a pine wood, one by broadleaf only.
 const VB = require('../src/load.js');
 const T = VB['sim/tar'],
-  { lookNow } = VB['sim/aims'],
+  { lookNow } = VB['sim/projectmenu'],
   Drying = VB['sim/drying'],
   { KINDS } = VB['sim/kinds'],
   Projects = VB['sim/projects'];
