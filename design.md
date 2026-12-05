@@ -1520,6 +1520,17 @@ Farm work and building are slow and span several days; a game is about increment
 
 What a house of more standing brings its owner is not yet defined (Open).
 
+#### Building times (Kim, 5 December 2026)
+
+Two surveys of 5 December: the game's own building paths (`/mnt/project-files/spreading-out/building-times.md` in the project files) and historical times (`historical-building-times.md` beside it). A game day stands for a real week of about six work days, so a game work hour stands for about half a real work day.
+
+| Aspect | Design | Status |
+| --- | --- | --- |
+| Follow history in proportion | The split of a building's work between its phases, and the ratio of clearing land to building, follow history once the compression is counted; how fast the game runs overall stays a tuning choice | Decided, Kim, 5 Dec |
+| One table of house phases | Every way of getting a home (the cottage of a plot, a settler's or a torp's cottage, the solo farmstead, the farmhouse, a rebuild, restoring an empty farm) reads one table: timber felled and hauled (as work, counted in the hours shown), walls, roof, a small foundation, and hearth and door. A rebuild is the same row without the ground; restoring is a share of walls and roof by the farm's condition. Historically, for a one-room log cottage: timber 15 to 20%, walls about 40%, roof about 25%, foundation about 3% (today the game gives the foundation 25% and counts no timber phase) | Proposed (VB backlog task) |
+| Clearing | Felling, burning, grubbing, stones and breaking cost about as much per hectare of new field as the cottage itself; the game's clearing is 6 to 15 times too cheap against its building and is raised to that ratio | Proposed (VB backlog task) |
+| Not yet modelled | Fencing (about 9 person-days a 100 m), the season of each phase (felling and hauling in winter, raising between sowing and haymaking), and houses as movable goods | Open |
+
 ### Known gaps
 
 - Grain still lacks outlets beyond feed and seed: storage losses, tithes or trade are needed. Balance review (Agreed, 2 Nov): grain in store spoils, 5% a year of the first year's need held, 20% of the second, 40% of the rest, and the village store 20% a year, so a good farm's store levels off at a year or two of need; tithes and trade stay open.
