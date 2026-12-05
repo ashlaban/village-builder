@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Natural trading harbour prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working report, plain, conclusion first.
+   IDEA: the beach at Saltviken when the skuta is in: what comes ashore against what goes aboard.
+   PICTURE: the game's own map with the hand-placed harbour; the sim's tables.
+   COLOUR and TYPE: Baltic grey-blue sea, tar brown, the red of net floats; Alegreya titles, Source Sans 3 text.
+   LAYOUT: one reading column, wide figures, tables that stack on a phone. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f8,#0f1619);--ink:light-dark(#18201f,#e3e8e8);--sea:light-dark(#2c5a6e,#8fbccc);--tar:light-dark(#5a3d28,#d2b59a);--red:light-dark(#a8321f,#ef8a72);--rule:light-dark(#d3dadb,#2b3a3f);--panel:light-dark(#e8eff1,#16242a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+main{max-width:980px;margin:0 auto}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,46px);margin:.2em 0 .3em}
+h2{font-size:clamp(24px,3.4vw,32px);margin:1.6em 0 .4em;color:var(--sea)}
+h3{font-size:20px;margin:1.2em 0 .3em}
+p,li{max-width:70ch}
+.lede{font-size:19px}
+.top{background:var(--sea);color:#fff}
+.top p{color:#eef4f6}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px;margin:22px 0 6px}
+.kpi{background:rgba(255,255,255,.1);border-radius:8px;padding:12px 14px}
+.kpi b{display:block;font:700 clamp(26px,4vw,34px)/1.1 Alegreya,serif}
+.kpi span{font-size:14px}
+figure{margin:18px 0}
+figure img{width:100%;height:auto;border-radius:6px;display:block;border:1px solid var(--rule)}
+figcaption{font-size:14px;margin-top:6px;opacity:.85}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-weight:600;background:var(--panel)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.note{background:var(--panel);border-left:4px solid var(--tar);padding:10px 14px;border-radius:4px;margin:14px 0}
+.q{border-left-color:var(--red)}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:16px;white-space:nowrap;padding:10px max(5vw,16px);border-bottom:1px solid var(--rule);font-size:15px}
+nav a{color:var(--sea);flex:none}
+a{color:var(--sea)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><main>
+<p style="margin:0;font-size:14px"><a href="../index.html" style="color:#fff">Future ideas</a> · natural trading harbour · 5 December 2026</p>
+<h1>A trading boat at a village cove is welcome, but salt does not bind yet</h1>
+<p class="lede">A small trading boat (a <i>skuta</i>) from the neighbouring island, anchoring twice a year in a sheltered cove, fits the game's rules best as a big village boat rather than a third kind of ship. Under today's rules its salt changes almost nothing, because no household uses salt at all. Once herring keeps only salted (decided 5 Dec in the fishing prototype), salt starts to bind. Then the skipper's credit is what helps, and it leaves households in debt.</p>
+<div class="kpis">
+<div class="kpi"><b>0</b><span>measures of salt held by any household at the start of winter, every year (populous small, seeds 3 and 11, game years 2–7)</span></div>
+<div class="kpi"><b>−14%</b><span>food short when the skipper gives salt on credit and herring needs salt (sim, 200 seeds × 40 game years)</span></div>
+<div class="kpi"><b>~⅓</b><span>of his possible calls a skipper keeps up for one five-farm village</span></div>
+</div>
+</main></header>
+<nav class="scroll"><a href="#measured">Measured</a><a href="#history">History</a><a href="#mock">Mock</a><a href="#sim">Sim</a><a href="#critical">Critical</a><a href="#contrast">Contrast</a><a href="#fit">Fit</a><a href="#questions">Questions</a></nav>
+<div class="band"><main>
+
+<p><b>Units.</b> A ration is one adult's food for one game day, which is one real week. A game year is 48 game days. Worth is counted in rations by the customary worth of <code>sim/norms</code>: a sack of salt (10 measures) is 20, a lot of butter or dried fish (10 rations) 15, a bloom of iron 30.</p>
+
+<h2 id="measured">1. What the game does today</h2>
+<p>The generator lays exactly one salt spring on each map (4 of 4 seeds checked: 3, 7, 11, 42). A household boils salt there only if the spring is within 12 walking steps of its house. Meat a household has no salt for is smoked and keeps two seasons, which carries it into spring. Fish dries on the rack without salt and keeps a year. I ran the populous scenario on the small map for 6 game years on two seeds, and read the larders and salt stores at winter day 10 each year.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Run (populous, small)</th><th class="n">Households</th><th class="n">Households with salt</th><th class="n">Salt meat</th><th class="n">Smoked meat</th><th class="n">Dried fish</th></tr></thead>
+<tbody>
+<tr><td>Seed 3, years 2–7</td><td class="n">59 → 81</td><td class="n">0 every year</td><td class="n">0</td><td class="n">374–652</td><td class="n">483 → 940</td></tr>
+<tr><td>Seed 11, years 2–7</td><td class="n">75 → 95</td><td class="n">0 every year</td><td class="n">0</td><td class="n">297–653</td><td class="n">437 → 905</td></tr>
+</tbody></table></div>
+<p>(The larder columns are in rations, summed over the island.) <b>Salt plays no part in play today.</b> No household lives near the one spring, the fair has no salt to pass round, and nothing needs salt badly enough to go far for it. The decided rule "salt is scarce, the bottleneck for keeping" is therefore not yet felt. The script is <code>docs/mocks/harbour/salt-today.js</code>.</p>
+
+<h2 id="history">2. What history says</h2>
+<p>The research was done by a helper agent with web sources. The full brief is <a href="research.html">research</a>, with about 40 sources. It was solid on ships, osmund units, the law and harbour chapels. It was thin on medieval salt prices, fur units and how often a skipper called, and it marks those parts as inferred.</p>
+<ul>
+<li><b>The vessel.</b> A skuta the size of the Skuldelev 3 wreck: about 14 m long, 5 to 10 t of cargo, a crew of 5 to 8, about 1 m draught, one square sail. It can anchor close in or beach. It sails from ice-out (April or May) to Martinmas (11 Nov) and is laid up in winter.</li>
+<li><b>The harbour</b> is a lee and good holding ground, not a built thing. What marks one is a sea mark or harbour cross, a stone labyrinth, and a poor-box post (<i>hamnstock</i>) the crews pay into, with a chapel later. Harbours grow in steps: shelter, fishing camp, a pilot, a hut or inn, and sometimes a trading place.</li>
+<li><b>Trade without a town</b> happened: Gotland had about 60 farm harbours. After about 1350 the law banned <i>landsköp</i> (trade outside towns), naming salt and cloth. The bans were repeated for 200 years, so the trade went on anyway. Peasants could sail with their own goods for their own needs. The penalties were fines and confiscation, with no violence.</li>
+<li><b>Goods.</b> Salt is the hinge: about 1 barrel of salt cures 3 to 4 barrels of herring. <b>Osmund iron</b> came in standard lumps of about 280 g, 600 to a barrel, countable like small change. <b>Skins</b> (squirrel, marten) were a mark of rank, never needed to live. Islanders paid with salted fish, butter, hides, tar, seal oil and firewood.</li>
+<li><b>Patterns</b> (thinnest, partly inferred): a skipper on a round calls 1 to 3 times a year, the autumn call at the herring mattering most. He lies 3 to 7 days, and the dealing is at the shore. Credit across the winter (salt now, fish later) was the norm.</li>
+</ul>
+
+<h2 id="mock">3. The harbour, mocked in the game's own art</h2>
+<p>The harbour sits on the town mock's island (seed 11, 48 × 34 tiles), in a cove on the east shore below a generated village of five farms (Högvik). The cove is named Saltviken. The place and the dealing were put in by hand. The skuta, the labyrinth, the skin bales, the poor-box post and the nets are new art. Everything else is the game's own, in summer.</p>
+<figure><img src="phone-harbour.jpg" alt="Phone view: the village's farm on the shore, net sheds, the beach market with people, goods and a harbour cross, the skuta at anchor in the cove" style="max-width:390px"><figcaption><b>Saltviken on a phone.</b> The skuta lies at anchor with its sail brailed up and its tender drawn up on the shingle. Above the beach are the village's net sheds and boats.</figcaption></figure>
+<figure><img src="desk-landing-close.jpg" alt="Close crop: people among salt sacks, osmund barrels, skin bales and butter kegs; the harbour cross and poor-box post; the skuta offshore"><figcaption><b>The beach market</b> (an enlarged crop). Salt sacks, barrels of osmund and bundles of skins come ashore. The village's butter kegs go aboard. The harbour cross and the poor-box post stand at the head of the beach.</figcaption></figure>
+<figure><img src="desk-surroundings.jpg" alt="Wider view: the village Högvik with its fields above the cove, the lanes down to the beach, the sea mark on the far point"><figcaption><b>The surroundings.</b> Högvik's five farms and their fields lie above the cove, with lanes down to the beach. A stone labyrinth is on the meadow point, and a sea mark on the far point shows the way in.</figcaption></figure>
+<figure><img src="island.jpg" alt="The whole island"><figcaption>Where it lies on the island.</figcaption></figure>
+
+<h2 id="sim">4. The abstract economy</h2>
+<p>The model is <code>docs/mocks/harbour/sim.py</code>, in Python: one village, 40 game years, 200 seeds per case. Each household must keep 130 rations from autumn to the next summer, out of its herring, meat and butter. It compares four sources of salt, iron and skins:</p>
+<ul>
+<li><b>none:</b> only the spring's salt, about 10 measures a year for the village</li>
+<li><b>town:</b> the village's boats sail to a town once a year, costing 2 game days. They buy salt before the catch, going by last year's catch, and pay a 25% margin.</li>
+<li><b>skuta:</b> two calls a year at the norm +10%. The skipper keeps coming while his estimate of a call (blended 0.7 old, 0.3 new, as the master's estimate in the design) covers his voyage.</li>
+<li><b>skuta + credit:</b> as above, and he advances salt against next season's goods.</li>
+</ul>
+<p>Each case runs under two keeping rules: <b>today's</b>, and <b>salt binds</b>, where herring keeps only salted (the history, and now Kim's decision of 5 Dec).</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Keeping</th><th>Source</th><th class="n">Food short, rations a household-year</th><th class="n">Autumn food salted</th><th class="n">Bought in, rations' worth a household-year</th><th class="n">Calls kept up</th></tr></thead>
+<tbody>
+<tr><td>today's</td><td>none</td><td class="n">9.5</td><td class="n">16%</td><td class="n">0</td><td class="n">–</td></tr>
+<tr><td>today's</td><td>town</td><td class="n">10.4</td><td class="n">28%</td><td class="n">9</td><td class="n">1 a year</td></tr>
+<tr><td>today's</td><td>skuta</td><td class="n">9.7</td><td class="n">20%</td><td class="n">3</td><td class="n">0.34 of 2</td></tr>
+<tr><td>salt binds</td><td>none</td><td class="n">27.9</td><td class="n">7%</td><td class="n">0</td><td class="n">–</td></tr>
+<tr><td>salt binds</td><td>town</td><td class="n">28.1</td><td class="n">13%</td><td class="n">5</td><td class="n">1 a year</td></tr>
+<tr><td>salt binds</td><td>skuta</td><td class="n">27.1</td><td class="n">13%</td><td class="n">4</td><td class="n">0.38 of 2</td></tr>
+<tr><td>salt binds</td><td>skuta + credit</td><td class="n">24.0</td><td class="n">33%</td><td class="n">13</td><td class="n">0.64 of 2; debt stays at the cap</td></tr>
+</tbody></table></div>
+<ol>
+<li><b>Under today's rules the skuta barely matters for food</b> (9.5 → 9.7 rations short). Its goods turn a surplus into iron and skins.</li>
+<li><b>When herring needs salt, only credit helps.</b> A farm village's margin is too thin to pay for salt before the catch is in. The skipper's advance cuts the shortfall by about 14% and the rotted herring from 16 to 10 rations a household-year. But debt then stays at the credit cap year after year: the historical pattern of debt bondage.</li>
+<li><b>One village cannot keep a skipper coming.</b> He keeps about a third of his possible calls with 5 households, about half with 15, and about 55% with 30. A natural harbour is a stop on his round. On its own it will not pull makers away from the town that VB-1924 grows.</li>
+<li><b>The skuta's edge over the town trip is timing, not price.</b> It comes when the catch is in, so the salt bought matches the actual catch, while the town trip buys blind and costs boat households 1.2 game days a year. Under today's rules the yearly town trip still moves more goods.</li>
+</ol>
+<p>This is a toy: its numbers are for comparing cases, not for tuning. The full tables, including 15 households and the voyage cost, are printed by the script.</p>
+
+<h2 id="critical">5. What else is critical</h2>
+<ul>
+<li><b>Salt needs a demand before it needs a supplier.</b> Today nobody holds salt (section 1). The fishing prototype's decision (herring keeps only salted, VB-2170) is the change that makes this harbour matter. Until then a salt-bringing boat is decoration.</li>
+<li><b>Skins need a use.</b> Without a standing or gift mechanic they are only a sink. The design's "things of worth" (silver, gold, amber: kept, given, worn for standing) is a natural home for them.</li>
+<li><b>Credit across the year is new.</b> The fair barters on the spot, and goodwill and obligations are not debts in goods. A skipper's advance needs a debt that lasts a season and is remembered.</li>
+<li><b>The harbour as an institution</b> (the poor-box, the harbour rules of 1450, a chapel, a pilot) is a natural later step, and could tie to the place-of-worship prototype.</li>
+<li><b>The calendar fits.</b> A spring call and an autumn call land in the game's windows: iron before the season's work, and salt in the herring and slaughter weeks of autumn.</li>
+</ul>
+
+<h2 id="contrast">6. Contrastive analysis</h2>
+<p>Here the harbour is compared with the two kinds of boat the design has already decided, rather than with a farming village: the village has not changed, only who comes to its shore.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th></th><th>Village boats (decided, early)</th><th>The skuta at a natural harbour</th><th>The ship at the town harbour (decided, late)</th></tr></thead>
+<tbody>
+<tr><td>Who</td><td>a village household's own boat</td><td>a household of the neighbouring island, a skipper and crew</td><td>a foreign master from off the map</td></tr>
+<tr><td>Size</td><td>150 rations (small boat), 900 (large)</td><td>5 to 10 t, a few thousand rations' worth</td><td>tens of tonnes; needs deep water and lighters</td></tr>
+<tr><td>Where it deals</td><td>at doors near wherever it puts in</td><td>one cove with shelter and holding ground, by habit</td><td>the town's landing only, by the master's estimate</td></tr>
+<tr><td>When</td><td>any open-water day</td><td>spring and autumn, lying 3 to 7 real days (about one game day), waiting on the wind</td><td>rarely, on days nobody knows ahead</td></tr>
+<tr><td>What</td><td>island goods both ways</td><td>salt, iron and skins in; fish, butter, hides and tar out</td><td>exotic goods, settlers, the Crown's grant</td></tr>
+<tr><td>How it pays</td><td>barter at custom</td><td>barter, plus credit over the winter</td><td>barter, later silver</td></tr>
+<tr><td>Law</td><td>none needed</td><td>grey once a town holds its grant (<i>landsköp</i>)</td><td>the Crown's granted market</td></tr>
+<tr><td>Grows a place?</td><td>yes: makers gather where most boats reach</td><td>not alone (finding 3); adds custom to a landing</td><td>confirms the town and lifts it to ~350</td></tr>
+<tr><td>Adds to play</td><td>reach</td><td>a season to prepare for, one skipper to deal with, salt arriving with the catch</td><td>arrivals and the world beyond</td></tr>
+</tbody></table></div>
+<p>The skuta is a third thing between the two decided ones. In the rules it needs, it is close to the village boats. In feel, it is close to the ship: a visitor the village waits for.</p>
+
+<h2 id="fit">7. How it fits the game</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Decided rule</th><th>How the skuta fits</th></tr></thead>
+<tbody>
+<tr><td>Boats early; villages trade by boat (VB-1924)</td><td>It fits if the neighbouring island is on the map. The skuta is then a large boat of another village, and no new rule is needed.</td></tr>
+<tr><td>Off-map trade goes only through a town</td><td>It breaks this if the skuta brings off-map goods (osmund from Bergslagen, Novgorod furs) without passing a town.</td></tr>
+<tr><td>Exactly one salt spring</td><td>It fits neatly if the spring is on the neighbouring island, so that the skuta carries spring salt round the archipelago.</td></tr>
+<tr><td>Nobody calls a market (the ship excepted)</td><td>No new exception is needed if the skuta deals as any boat-load does: at the doors within a short carry of where it lies.</td></tr>
+<tr><td>Osmund as small change (VB-2163)</td><td>The skuta would be the first source of osmund before any town, as long as the osmund passed through a town first.</td></tr>
+<tr><td>Haggling at the fair (PR #713)</td><td>Unchanged: the beach dealing is the fair's barter between the skipper's household and the village's.</td></tr>
+<tr><td>Things of worth</td><td>Skins would sit naturally as a fourth kind beside silver, gold and amber.</td></tr>
+</tbody></table></div>
+<p><b>Tuning:</b> none proposed or done here. The lever that matters, herring needing salt, is the fishing prototype's VB-2170.</p>
+
+<h2 id="questions">8. Assumptions and questions</h2>
+<p>I worked independently, as asked. These are the assumptions I made:</p>
+<ul>
+<li>The neighbouring island and the skipper's home are left open. The sim treats the skuta as an outside supplier with its own voyage cost (120 rations' worth a call).</li>
+<li>Prices: the skuta sells at the norm +10% and buys at the norm. The town sells at +25% and buys at −15%. No medieval price series lies behind these.</li>
+<li>Salt needs: 0.25 measures a ration of herring (1 barrel of salt to 4 of herring), 0.1 for meat (as <code>HERD.saltPerRation</code>), 0.05 for butter.</li>
+<li>The mock is throwaway drawing code, like the town mock. It is not game code.</li>
+</ul>
+<div class="note q"><b>Questions to Kim (5 December 2026)</b>
+<ol>
+<li>Is the neighbouring island on the map? If it is, the skuta is just a big village boat, and the island could hold the one salt spring.</li>
+<li>Osmund and furs are off-map goods. Should the skuta buy them in the town first, or is the harbour an allowed exception to "through a town"?</li>
+<li>Should herring (and butter) need salt to keep? <i>Herring: answered yes in the fishing prototype (5 Dec, VB-2170). Butter is still open.</i></li>
+<li>Should skins become a fourth thing of worth beside silver, gold and amber?</li>
+<li>Should the skipper give credit, with debts that carry over the winter?</li>
+<li>Once a town has its market grant, should harbour trade become grey (fines, no violence)?</li>
+</ol>
+<p>Kim's answers: not yet given.</p></div>
+</main></div>
+</body>
+</html>
