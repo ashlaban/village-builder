@@ -57,10 +57,11 @@ row. It stays while the Decision is ready and not seen; once seen it leaves the 
 
 When a Decision is taken or answered, and for the line's own life events (a marriage, a move, a farm granted or inherited, a child born to the
 played pawn), a card over the map: the people's portraits, a title ("Per and Karin are married"), two or three lines of what changed
-(who moved where, the farm, the start in life), and OK. The record keeps it; the Dynasty tab lists the line's events. The played
-pawn's death stays the notification it is now (Kim, 4 Dec).
+(who moved where, the farm, the start in life), and OK. The record keeps it; the Dynasty tab lists the line's events. When the played
+pawn dies, the death card and the succession notice both show, stacked one on the other, and the game pauses (Kim, 5 Dec,
+replacing the notice alone of 4 Dec).
 Kim, 5 Dec (in the life-events prototype thread, PR #725, `docs/future/life-events`): a birth pauses; events of the same day merge
-into one card; the played pawn's death stays the notice, and a death of anyone in the player's household pauses; every event kind has
+into one card; a death of anyone in the player's household pauses; every event kind has
 a setting to turn it off; and every event also shows as an alert, a badge at the edge of the screen. Decided.
 Some Decisions are answered by another household: `ask` issues an offer (sim/offers, basis match) to the other head, and the
 betrothal holds only when that head and the pawn both say yes, by their own rules or as the player. The event screen fires on the
