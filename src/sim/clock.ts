@@ -45,6 +45,8 @@ import { houseStructure } from './house.ts';
 import { boatsRot } from './drying.ts';
 import { cartsFrost } from './carts.ts';
 import * as Workdays from './workdays.ts';
+import * as Days from './days.ts';
+import { onDuty } from './controller.ts';
 import * as M_sim_sites from './sites.ts';
 import { carriedOn } from './kinds.ts';
 import * as M_sim_hands from './hands.ts';
@@ -830,6 +832,34 @@ function step(st: State) {
   rest(st, all); // one left free with nothing in hand looks again at the next step (VB-473)
   obligedStep(st); // the windows of the tasks a household gave its members (sim/obliged)
 }
+// A pawn on a plan of its own goes where the automatic step sends a free pawn (Kim, 5 Dec; step 5c-1, sim/controller feed): in the working
+// hours to a day it owes or is lent for (dutyRound); to the work of the stay it is away on (dayAway: a stay's course, a journey's, is its
+// own, so it is left to it); and to a far site's lodging (siteLodgers). True when that is where it is, or now goes. A member of a household
+// whose head plans by itself (its head automatic) whose list ran out looks for work as the automatic one does (lookForWork); a hand-planned
+// household's members stay idle (Kim, 3 Dec).
+onDuty(
+  (st: State, id: number) => {
+    const a = st.agents[id];
+    if (!a) return false;
+    const c = cal(st.t),
+      working = c.hour >= WORK[0] && c.hour < WORK[1],
+      owes = working && (Days.on(st, id) !== null || M_sim_hands.on(st, id) !== null);
+    if (a.away !== undefined) {
+      if (!a.job && !a.path) dayAway(st, [a]);
+      return true;
+    }
+    if (a.job || a.path) return owes;
+    if (st.sites.length && !siteLodgers(st, [a], c).length) return true;
+    return owes && dutyRound(st, [a], new Set(), c).size > 0;
+  },
+  (st: State, id: number) => {
+    const a = st.agents[id],
+      p = st.pawns[id],
+      hh = p && p.household !== null ? st.households[p.household] : null;
+    if (!a || !hh || hh.holder === null || unplanned(st, hh.holder)) return false;
+    return lookForWork(st, [a], cal(st.t)).length > 0;
+  },
+);
 const advance = (st: State, hours: number) => ticking(st, hours, step);
 // skip({hours}): the world goes on for that long (no actor), whole 6-minute steps (VB-244)
 register('skip', {
