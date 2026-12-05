@@ -1882,7 +1882,7 @@ export interface ObligationBase {
   status: string;
   delivered: number;
   since: number;
-  /** an outer levy's ('debt', 'keep', 'patron', 'routine', 'due'); none on the other kinds */
+  /** an outer levy's ('debt', 'keep', 'patron', 'torp', 'routine', 'due'); none on the other kinds */
   source?: string;
   /** dues missed, on a kind with dues (a loan, a rent: sim/obligations kind) */
   missed?: number;

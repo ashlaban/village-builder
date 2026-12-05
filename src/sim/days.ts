@@ -44,6 +44,15 @@ const TERMS = {
     carry: false,
     onBreach: 'memory',
   },
+  // a torp's days to the farm it stands under (sim/torp; Kim, 4 Dec 2026)
+  torp: {
+    names: 'levied',
+    notice: OUTER.notice,
+    substitute: true,
+    commute: null,
+    carry: false,
+    onBreach: 'memory',
+  },
   due: { names: 'levier', notice: OUTER.notice, substitute: false, commute: null, carry: true, onBreach: 'memory' },
 };
 // @state st.daysToday @cache: {day, by: {pawn id: [obligation id, hours worked today, 1 once its day is given]}}: the pawns on duty today, the compiled

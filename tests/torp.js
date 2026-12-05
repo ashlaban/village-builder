@@ -56,8 +56,25 @@ check(
   st.record.some((e) => e.kind === 'plotStarted' && /leave to clear a torp/.test(e.text)),
   "the alderman's leave told",
 );
+// a torp built stands under the home farm: at the year's reckoning its household owes the home farm TORP.days days of work, once
+const other = st.households[2],
+  Obligations = VB['sim/obligations'];
+// its home farm read from the household that built it (by)
+v.plots.push({ id: 99, village: v.id, intended: other.holder, holder: other.holder, started: 0, farmstead: other.farmstead, tiles: [], by: hh.id }); // prettier-ignore
+const owed = () =>
+  Obligations.due(st, { kind: 'household', id: hh.id }, 'creditor', 'days').filter(
+    (o) => o.source === 'torp' && o.debtor.id === other.id,
+  );
+T.oweTorpDays(st);
+check(
+  owed().length === 1 && owed()[0].owes.days === TORP.days,
+  `the torp owes ${TORP.days} days (${JSON.stringify(owed())})`,
+);
+T.oweTorpDays(st);
+check(owed().length === 1, 'once while they are owed');
+v.plots.pop();
 check(!checkState(st).length, 'invariants: ' + checkState(st).slice(0, 3).join('; '));
 if (failed) process.exit(1);
 console.log(
-  `torp ok: site ${site.hours.toFixed(1)} hours out, by the brook; leave refused without an alderman, given with one`,
+  `torp ok: site ${site.hours.toFixed(1)} hours out, by the brook; leave refused without an alderman, given with one; ${TORP.days} days owed a year`,
 );

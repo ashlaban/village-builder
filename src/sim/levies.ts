@@ -804,7 +804,7 @@ type OnDuty = DaysToday['by'] | null | undefined;
 // The verb breach's args on an outer levy's day: the levy, the day, and the head's reckoning K of keeping it.
 type BreachArgs = VerbArgs['breach'];
 // The sources whose levier asks their days season by season (design.md's table); a routine's and a due's are laid with their window.
-const ASKED = new Set(['keep', 'debt', 'patron']);
+const ASKED = new Set(['keep', 'debt', 'patron', 'torp']);
 const hhRef = (id: number) => ({ kind: 'household', id });
 // The pawn who acts for body party: a household's holder, a village's alderman; null for none.
 function agentOf(st: State, party: PartyRef) {
