@@ -1,0 +1,128 @@
+// @suite extended
+// The line's life events (page/ui2life; Kim, 5 Dec 2026): a death in the played household pauses the game with a card over the map and
+// shows an info alert in the top bar; OK closes the card and the game goes on at the speed it had; a kind turned off in Options shows no
+// card and does not pause, and its alert stays; the played pawn's own death shows its card and the succession's, stacked, and pauses.
+// SHOTS=DIR writes phone screenshots of the cards.
+const { builtPage } = require('./lib/page');
+const assert = require('assert'),
+  fs = require('fs'),
+  path = require('path');
+const { chromium } = require('playwright');
+const { browserHTML } = require('./lib/browser');
+const root = path.join(__dirname, '..'),
+  pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
+const HOOK = 'let st = null,\n';
+const html = browserHTML(
+  builtPage({ ui2: true }).replace(
+    HOOK,
+    'window.__lifeTest = { get st() { return st; }, get Sim() { return Sim; }, get speed() { return speed; }, ' +
+      'setSpeed: (v) => setSpeed(v), played: () => played(), off: (k) => { lifeOff.add(k); }, on: (k) => { lifeOff.delete(k); } };\n' +
+      HOOK,
+  ),
+);
+assert(html.includes('window.__lifeTest'), 'page hook exists');
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });
+  try {
+    const page = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+        deviceScaleFactor: process.env.SHOTS ? 2 : 1,
+        isMobile: true,
+        hasTouch: true,
+        reducedMotion: 'reduce',
+      }),
+      errors = [];
+    page.setDefaultTimeout(90000);
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
+    await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
+      /pixi(\.min)?\.js/.test(r.request().url())
+        ? r.fulfill({ contentType: 'application/javascript', body: pixi })
+        : r.fulfill({ contentType: 'text/css', body: '' }),
+    );
+    const shot = async (name) => {
+      if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${name}.png`) });
+    };
+    // populous, tiny, seed 7: a farmer of Sandsta played from the first day
+    await page.goto('https://village.test/#pt7');
+    await page.waitForSelector('#choose:not([hidden])');
+    await page.locator('button', { hasText: 'Play as' }).first().click();
+    await page.waitForFunction(
+      () => !document.getElementById('u2').hidden && document.querySelector('#u2Alert .u2-yline'),
+    );
+    await page.evaluate(() => __lifeTest.setSpeed(2));
+    await page.waitForTimeout(500);
+    // a member of the played household dies: a card, paused, an alert
+    const kill = (pick) =>
+      page.evaluate((pick) => {
+        const T = __lifeTest,
+          st = T.st,
+          me = T.played(),
+          hh = st.households[st.pawns[me].household],
+          others = hh.members.filter((id) => id !== me && st.pawns[id].died === null),
+          id = pick === 'me' ? me : others[pick];
+        T.Sim.killPawn(st, id, 'illness');
+        return id;
+      }, pick);
+    const dead1 = await kill(0);
+    await page.waitForSelector('#u2Life:not([hidden]) .u2-lifecard');
+    const card = await page.evaluate(() => ({
+      text: document.querySelector('#u2Life').textContent,
+      speed: __lifeTest.speed,
+      alert: !!document.querySelector('#u2Alert [data-k="alert-life"]'),
+    }));
+    const name1 = await page.evaluate((id) => __lifeTest.st.pawns[id].given, dead1);
+    assert.ok(card.text.includes(`${name1} has died`), `the card tells the death: ${card.text}`);
+    assert.strictEqual(card.speed, 0, 'the card pauses the game');
+    assert.ok(card.alert, 'the death is an info alert in the top bar too');
+    await shot('life-death');
+    await page.locator('#u2Life details summary').first().click();
+    await shot('life-death-why');
+    await page.locator('[data-life-ok]').click();
+    await page.waitForFunction(() => document.getElementById('u2Life').hidden);
+    assert.strictEqual(await page.evaluate(() => __lifeTest.speed), 2, 'OK: the game goes on at the speed it had');
+    // deaths turned off: no card, no pause, the alert stays
+    await page.evaluate(() => __lifeTest.off('death'));
+    const dead2 = await kill(0);
+    await page.waitForTimeout(1500);
+    const off = await page.evaluate(() => ({
+      shown: !document.getElementById('u2Life').hidden,
+      speed: __lifeTest.speed,
+      alert: document.querySelector('#u2Alert [data-k="alert-life"]')?.getAttribute('aria-label') || '',
+    }));
+    const name2 = await page.evaluate((id) => __lifeTest.st.pawns[id].given, dead2);
+    assert.ok(!off.shown && off.speed === 2, 'a kind turned off shows no card and does not pause');
+    assert.ok(off.alert.includes(`${name2} has died`), `its alert stays: ${off.alert}`);
+    await page.evaluate(() => __lifeTest.on('death'));
+    // the played pawn dies: its card and the succession's, stacked, and paused
+    const me = await kill('me');
+    await page.waitForSelector('#u2Life:not([hidden]) .u2-lifecard.under');
+    const both = await page.evaluate(() => ({
+      n: document.querySelectorAll('#u2Life .u2-lifecard').length,
+      text: document.querySelector('#u2Life').textContent,
+      speed: __lifeTest.speed,
+      now: __lifeTest.played(),
+    }));
+    const meName = await page.evaluate((id) => __lifeTest.st.pawns[id].given, me);
+    assert.strictEqual(both.n, 2, 'two cards, stacked');
+    assert.ok(
+      both.text.includes(`${meName} has died`) && /You are \S+ now/.test(both.text),
+      `death and succession: ${both.text}`,
+    );
+    assert.strictEqual(both.speed, 0, "the played pawn's death pauses");
+    assert.notStrictEqual(both.now, me, 'the player goes on as the successor');
+    await shot('life-succession');
+    await page.locator('[data-life-ok]').click();
+    await page.waitForFunction(() => document.getElementById('u2Life').hidden);
+    assert.deepStrictEqual(errors, [], 'no page errors');
+    console.log('browser-life: ok');
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

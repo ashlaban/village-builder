@@ -366,3 +366,7 @@ img.pf.off { opacity: 0.28; } img.pf.on { filter: drop-shadow(0 0 2px var(--acce
 .theme-pv i { width: 20px; height: 20px; background: var(--btn-ground); border: var(--btn-border); border-radius: 999px; }
 .theme-pv i.on { background: var(--accent); border-color: var(--btn-on-edge); }
 
+/* Options: a switch for each kind of life event (page/ui2life) */
+.life-kinds { display: grid; gap: 6px; }
+.life-kind { display: flex; align-items: center; gap: 8px; }
+.life-kind .life-ico svg { width: 22px; height: 22px; }

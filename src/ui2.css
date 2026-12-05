@@ -4162,3 +4162,164 @@ p.u2-pinfo {
   font: 800 15px/1 var(--body);
   font-style: normal;
 }
+/* the line's life events (page/ui2life, Kim 5 Dec): a card over the dimmed map that pauses the game; a death and the succession stacked */
+.u2-life {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 22, 19, 0.6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.u2-lifecard {
+  position: relative;
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  background: #f7f0df;
+  color: #1f2a26;
+  border: 1.5px solid #1f2a26;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(15, 22, 19, 0.5);
+  padding: 32px 14px 12px;
+  margin-top: 26px;
+  text-align: center;
+}
+.u2-lifecard.under {
+  margin-bottom: -22px;
+  width: min(320px, calc(100vw - 48px));
+  filter: brightness(0.93);
+  padding-bottom: 30px;
+}
+.u2-lifekind {
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  translate: -50% -50%;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #2f6b4f;
+  border: 2px solid #f7f0df;
+  box-shadow: 0 0 0 1.5px #1f2a26;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.u2-lifecard {
+  overflow: visible;
+}
+.u2-lifekind svg {
+  width: 26px;
+  height: 26px;
+  stroke: #fff;
+}
+.u2-lifekind.grief {
+  background: #55605a;
+}
+.u2-liferow + .u2-liferow {
+  border-top: 1px solid rgba(31, 42, 38, 0.18);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.u2-lifefaces {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.u2-lifef img {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 1.5px solid #1f2a26;
+  background: #e6dcc4;
+}
+.u2-lifef.dead img {
+  filter: grayscale(1) opacity(0.65);
+}
+.u2-lifej svg {
+  width: 22px;
+  height: 22px;
+}
+.u2-lifet {
+  display: block;
+  font-size: 18px;
+  margin: 4px 0 2px;
+}
+.u2-lifechips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+.u2-lifechip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1.5px solid #1f2a26;
+  border-radius: 16px;
+  padding: 2px 9px 2px 5px;
+  background: #fff;
+  font-weight: 600;
+  font-size: 14px;
+}
+.u2-lifechip svg {
+  width: 18px;
+  height: 18px;
+}
+.u2 .u2-lifewhy,
+.u2-lifewhy {
+  display: block;
+  margin: 4px 0 0;
+  padding: 0;
+  text-align: left;
+  font-size: 14px;
+  color: #55605a;
+}
+.u2 .u2-lifewhy summary,
+.u2-lifewhy summary {
+  display: block;
+  min-height: 0;
+  cursor: pointer;
+  list-style: none;
+  text-align: center;
+  padding: 2px 0;
+}
+.u2-lifewhy summary::-webkit-details-marker {
+  display: none;
+}
+.u2-lifewhy[open] {
+  color: #1f2a26;
+}
+.u2-lifewhy p {
+  margin: 4px 0;
+}
+.u2-lifewhen {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  align-items: center;
+  font-size: 13px;
+  color: #55605a;
+  margin-top: 6px;
+}
+.u2-lifewhen svg {
+  width: 15px;
+  height: 15px;
+}
+.u2 .u2-lifeok,
+.u2-lifeok {
+  margin-top: 10px;
+  background: #2f6b4f;
+  color: #fff;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 32px;
+  font-weight: 700;
+  font-size: 16px;
+}
