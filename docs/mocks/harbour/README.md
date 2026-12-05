@@ -13,3 +13,7 @@ small trading vessel (skuta) from the neighbouring island anchors to trade salt,
   keeping rules and under salt that binds as it did historically.
 
 The report, the research and the shots: `docs/future/natural-harbour/` (Future ideas, linked from the main menu).
+
+Island skins (second follow-up, 5 Dec 2026; report docs/future/island-skins/): `skins.py` (where island skins go, and a fur piece as
+a thing of worth), `hides-today.js SEED YEARS` (hides in today's game), `cargo.html` (the spring call card; render with
+`node docs/mocks/harbour/reckoning.js OUT.png cargo.html`).

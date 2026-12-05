@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Island skins</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working report, plain, conclusion first.
+   IDEA: the split tally stick: two halves of one record.
+   PICTURE: the game's own map with the hand-placed harbour; the sim's tables.
+   COLOUR and TYPE: Baltic grey-blue sea, tar brown, the red of net floats; Alegreya titles, Source Sans 3 text.
+   LAYOUT: one reading column, wide figures, tables that stack on a phone. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f8,#0f1619);--ink:light-dark(#18201f,#e3e8e8);--sea:light-dark(#2c5a6e,#8fbccc);--tar:light-dark(#5a3d28,#d2b59a);--red:light-dark(#a8321f,#ef8a72);--rule:light-dark(#d3dadb,#2b3a3f);--panel:light-dark(#e8eff1,#16242a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+main{max-width:980px;margin:0 auto}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,46px);margin:.2em 0 .3em}
+h2{font-size:clamp(24px,3.4vw,32px);margin:1.6em 0 .4em;color:var(--sea)}
+h3{font-size:20px;margin:1.2em 0 .3em}
+p,li{max-width:70ch}
+.lede{font-size:19px}
+.top{background:var(--sea);color:#fff}
+.top p{color:#eef4f6}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px;margin:22px 0 6px}
+.kpi{background:rgba(255,255,255,.1);border-radius:8px;padding:12px 14px}
+.kpi b{display:block;font:700 clamp(26px,4vw,34px)/1.1 Alegreya,serif}
+.kpi span{font-size:14px}
+figure{margin:18px 0}
+figure img{width:100%;height:auto;border-radius:6px;display:block;border:1px solid var(--rule)}
+figcaption{font-size:14px;margin-top:6px;opacity:.85}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-weight:600;background:var(--panel)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.note{background:var(--panel);border-left:4px solid var(--tar);padding:10px 14px;border-radius:4px;margin:14px 0}
+.q{border-left-color:var(--red)}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:16px;white-space:nowrap;padding:10px max(5vw,16px);border-bottom:1px solid var(--rule);font-size:15px}
+nav a{color:var(--sea);flex:none}
+a{color:var(--sea)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><main>
+<p style="margin:0;font-size:14px"><a href="../index.html" style="color:#fff">Future ideas</a> · <a href="../natural-harbour/index.html" style="color:#fff">natural harbour</a> · island skins · 5 December 2026</p>
+<h1>Kim's doubt was right: islanders did not buy fine furs, they sold skins, and selling them is what keeps the skuta coming</h1>
+<p class="lede">Luxury furs were worn by courts, clergy, bailiffs and rich townspeople far away. The islands were where skins came from: winter squirrel and marten, and above all seals, for their skins and their train oil. In the toy economy, almost no household can afford a fine fur the skuta might bring. But if the island's winter skins go out on the skuta, every call pays, the food shortfall falls by more than half, and nobody falls into the skipper's debt. The one place fur matters for standing is a finished piece kept at home, like silver, and that takes a household about thirty years of keeping skins back.</p>
+<div class="kpis">
+<div class="kpi"><b>3%</b><span>of households could buy even a fur trim from the skuta after their salt (15 households, sim); a mantle: none</span></div>
+<div class="kpi"><b>27.6 → 11.0</b><span>rations short per household-year when the island's skins pay for salt, with no debt (the skipper's account alone: 11.9, half bound)</span></div>
+<div class="kpi"><b>0</b><span>hides from hunting in today's game: all ~50 a year come from slaughter, and more than that is worn out as shoes and harness</span></div>
+</div>
+</main></header>
+<nav class="scroll"><a href="#measured">Measured</a><a href="#history">History</a><a href="#mock">Mock</a><a href="#sim">Sim</a><a href="#critical">Critical</a><a href="#contrast">Contrast</a><a href="#fit">Fit</a><a href="#questions">Questions</a></nav>
+<div class="band"><main>
+
+<p><b>Units.</b> A ration is one adult's food for one game day (one real week). A game year is 48 game days; winter is game days 36 to 47. Worth is in rations by <code>sim/norms</code>: salt 2 a measure, keeping food 1.5 a ration, a hide 6. A <b>timber</b> is 40 small pelts, the medieval bundle.</p>
+
+<p>This is the second follow-up to <a href="../natural-harbour/index.html">the natural harbour</a>, after <a href="../skipper-credit/index.html">the skipper's credit</a>. Kim asked for it on 5 Dec: "Depends on the economic activity of the island. I think there will be little driving demand? But I don't know. Sounds like an investigation!"</p>
+
+<h2 id="measured">1. What the game does today</h2>
+<p>The game has one skin: the <b>hide</b> (worth 6). It comes from a slaughtered beast (<code>sim/byre</code>) and from a roe deer hunt (<code>sim/deer</code>, a hide a kill). It is cut at home into shoes (4 pairs a hide) or into harness (<code>sim/leather</code>), and a household short of leather takes one at the fair. There are no seals, no fur animals, no train oil and no fur goods. The game's things of worth (silver, gold, amber; decided 16 Nov) include no fur.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Run (populous, small)</th><th class="n">Households</th><th class="n">Hides in (slaughter)</th><th class="n">Hides in (hunt)</th><th class="n">Cut into shoes or harness</th><th class="n">Passed on at the fair</th><th class="n">Held at year end</th><th class="n">Households holding one</th></tr></thead>
+<tbody>
+<tr><td>Seed 3, game years 1–6, a year</td><td class="n">51–81</td><td class="n">53</td><td class="n">0</td><td class="n">70</td><td class="n">46</td><td class="n">95</td><td class="n">26 (37%)</td></tr>
+<tr><td>Seed 11, game years 1–6, a year</td><td class="n">60–96</td><td class="n">43</td><td class="n">0</td><td class="n">68</td><td class="n">36</td><td class="n">95</td><td class="n">31 (37%)</td></tr>
+</tbody></table></div>
+<p>Hides are a <b>working good</b>, used up a little faster than they come in, with the stock slowly falling. Nobody hunted a deer in these runs. There is no surplus of skins to send anywhere, and no household wants a skin for anything but shoes and harness. The script is <code>docs/mocks/harbour/hides-today.js</code>.</p>
+
+<h2 id="history">2. What history says</h2>
+<p>A helper agent did the research. The full brief is <a href="research.html">research</a>, with 29 sources. It is solid on the fur trade's direction, units, garments and English prices, and thin on medieval island dues and on Swedish skin prices (the Swedish price series of Edvinsson et al. could not be reached).</p>
+<ul>
+<li><b>Islands were sources, not buyers.</b> Furs moved from Norrland, Österbotten, Karelia and Novgorod through Stockholm, Turku, Reval, Riga and Visby to Lübeck, Bruges and London. Fine fur on an island was worn by the priest, the bailiff or a visiting lord.</li>
+<li><b>The island's own skin was the seal.</b> Grey and ringed seals were netted in autumn and hunted on the ice in late winter; one grey seal gives up to 80 kg of fat. Train oil was <b>10% of Stockholm's exports in the 1550s</b>, nearly as much as butter (11%). A seal tithe appears in the Åland castle accounts after 1552.</li>
+<li><b>Small pelts were counted like coin.</b> Squirrel was bundled in timbers of 40. The Hälsinge law (about 1320) took one winter squirrel from every man who could draw a bow. In the 1500s one northern tax was 2 martens, or 80 squirrels, or 68 kg of dried pike. Finnish <i>raha</i>, "money", first meant a squirrel skin.</li>
+<li><b>A fur garment was a lord's object.</b> A full fur-lined mantle took 300 to 700 squirrel skins. One marten skin cost about a labourer's week, and a marten-lined gown years of his pay.</li>
+<li><b>Fur as standing, at home.</b> Fur-lined gowns were bequeathed in wills; a London maidservant bought miniver for her wedding clothes; Ohthere's Sámi paid tribute in skins graded by rank. For Nordic peasants, fur as an heirloom or a bride's gift is thin in the sources.</li>
+</ul>
+<p>The brief's own design reading: raw pelts behave like coin (counted, owed, sent out), and a finished fur piece behaves like silver (kept, worn at feasts, given at a wedding, inherited).</p>
+
+<h2 id="mock">3. The mock: skins go out at the spring call</h2>
+<figure><img src="cargo.jpg" alt="Phone map of Saltviken with a beige card anchored at the skuta: the skipper's portrait, rows aboard (2 timbers of squirrel, 3 seal skins, 1 cask of train oil), ashore (12 sacks of salt, 1 bloom of iron), due (15 squirrel to the bailiff, paid), kept (a grey mantle with a bar at 140 of 300), and buttons Deal, Keep skins, Sell oil only; a legend of the icons above" style="max-width:390px"><figcaption><b>The skuta's spring call at Saltviken.</b> Skins and oil from the winter go aboard (2 timbers of squirrel, 3 seal skins, a cask of train oil) and salt and iron come ashore. The bailiff's due in squirrel is taken first. The last row is the household's own mantle in the making, a bar of skins kept back toward 300. The acts are deal, keep the skins back (for the mantle, or for a better year), or sell only the oil. Icons first; text only on the labels and buttons.</figcaption></figure>
+<p>The card is <code>docs/mocks/harbour/cargo.html</code>, drawn over the harbour's phone shot by <code>node docs/mocks/harbour/reckoning.js OUT.png cargo.html</code>. It is a mock card, not game UI code. The call is in spring here, after the seal hunt on the ice; the herring and salt call of the earlier reports is in autumn. A skuta that calls twice a year is one of the questions below.</p>
+
+<h2 id="sim">4. The abstract economy</h2>
+<p>The model is <code>docs/mocks/harbour/skins.py</code>, built on the credit sim's harbour (herring keeps only salted; the skuta calls while his calls pay; 15 households, 200 seeds of 40 game years). Each household hunts squirrel in winter (40 skins on average, with good and bad winters for all), and the households with a boat also take 2 seals in late winter. The skipper pays half a ration's worth a squirrel and 10 a seal (skin and oil). These prices are inferred: 1 marten = 40 squirrel = 34 kg of dried fish, and a squirrel was worth about half a day's wage.</p>
+<ul>
+<li><b>cash:</b> no skins (the credit sim's baseline)</li>
+<li><b>import:</b> Kim's first reading. The skuta brings fine fur: a trim (30 rations' worth) or a mantle (450). How many households can pay after their salt?</li>
+<li><b>export:</b> the research's reading. Skins are sold at the call before salt is bought.</li>
+<li><b>export+tax:</b> as export, with 15 squirrel a household to the bailiff first.</li>
+<li><b>account</b> and <b>export+acc:</b> the skipper's open account, without and with skins.</li>
+<li><b>keep:</b> as export, but a household keeps the squirrel its salt does not need, toward a mantle of 300.</li>
+</ul>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Case</th><th class="n">Food short, rations a hh-year</th><th class="n">Skuta calls</th><th class="n">Skipper takes home, a hh-year</th><th class="n">of which skins</th><th class="n">Bound to the skipper</th><th class="n">Could buy a fur trim</th><th class="n">Winter hunting, game days a hh</th></tr></thead>
+<tbody>
+<tr><td>cash</td><td class="n">27.6</td><td class="n">42%</td><td class="n">5</td><td class="n">0</td><td class="n">0%</td><td class="n">3%</td><td class="n">0</td></tr>
+<tr><td>import</td><td class="n">27.6</td><td class="n">42%</td><td class="n">5</td><td class="n">0</td><td class="n">0%</td><td class="n">3%</td><td class="n">0</td></tr>
+<tr><td>export</td><td class="n">11.0</td><td class="n">100%</td><td class="n">46</td><td class="n">34</td><td class="n">0%</td><td class="n">37%</td><td class="n">9.1</td></tr>
+<tr><td>export+tax</td><td class="n">12.9</td><td class="n">100%</td><td class="n">41</td><td class="n">26</td><td class="n">0%</td><td class="n">29%</td><td class="n">9.1</td></tr>
+<tr><td>account</td><td class="n">11.9</td><td class="n">100%</td><td class="n">35</td><td class="n">0</td><td class="n">53%</td><td class="n">3%</td><td class="n">0</td></tr>
+<tr><td>export+acc</td><td class="n">8.0</td><td class="n">100%</td><td class="n">48</td><td class="n">34</td><td class="n">21%</td><td class="n">37%</td><td class="n">9.1</td></tr>
+<tr><td>keep</td><td class="n">11.8</td><td class="n">100%</td><td class="n">42</td><td class="n">31</td><td class="n">0%</td><td class="n">33%</td><td class="n">9.1</td></tr>
+</tbody></table></div>
+<p>No household could ever buy a mantle in any case. In the keep case, a household finishes its first mantle after about <b>32 game years</b> of keeping skins back, 0.4 mantles a household in 40 years. With 5 households the pattern is the same (cash 25.1 short and 32% of calls; export 10.1 and 100%).</p>
+<p><b>How robust.</b> The export result rests on guessed prices, so I halved and quartered them (100 seeds each). At a quarter of the worth (11 rations a household-year of skins) the skuta still calls every year and the shortfall is 16.9, against 27.6 with no skins. At double the worth it is 5.1.</p>
+<ol>
+<li><b>There is no demand for fine fur on the island.</b> After salt, 3% of household-calls hold enough for a trim, and none for a mantle. Bringing fur to the island is cargo the skipper carries home again.</li>
+<li><b>The demand runs the other way, and it is what carries the harbour.</b> The skipper's estimate of a call is what keeps him coming. Skins and oil are worth more to him than the island's salt money, so every call pays: calls go from 42% to 100%.</li>
+<li><b>Skins do what the skipper's credit did, without the debt.</b> They cut the shortfall as much as the open account (11.0 against 11.9), and nobody is bound. With both, the shortfall is lowest (8.0) and the bound fall from 53% to 21%.</li>
+<li><b>The bailiff's due costs little.</b> 15 squirrel a household takes about 2 rations a household-year off the food.</li>
+<li><b>Fur as a thing of worth is a lifetime's keeping.</b> Saving skins toward a mantle costs under 1 ration a year of food, but takes about thirty years. It suits an heirloom: something a line has, not a household buys.</li>
+<li><b>The work is in winter.</b> About 9 game days a household (squirrel and seals), in the season when the game's households have the most free time.</li>
+</ol>
+<p>This is a toy: its absolute numbers rest on a village made tight on purpose and on inferred prices. Compare the cases with each other, not with the game.</p>
+
+<h2 id="critical">5. What else is critical</h2>
+<ul>
+<li><b>The island needs something to sell.</b> This is the strongest finding across the three harbour reports. Salt changes nothing today, credit binds, and skins work only because they give the island an export. A harbour grows when the ship has a reason to come; what it sells matters as much as what it brings.</li>
+<li><b>Hides today are not that export.</b> They are a working good used up at home, and the hunt gives none in practice. Skins as an export would need a fur animal or seals, as a winter or spring job, and a good that leaves the island.</li>
+<li><b>Train oil is the better candidate than fine fur.</b> It is a bulk good (a cask), it comes from the sea, which the archipelago has everywhere, and history puts it nearly level with butter. Seals would also be a big kill: skin, oil and meat at once.</li>
+<li><b>A seal hunt adds a new animal and a new place.</b> Seals on skerries and on the ice, in late winter and spring. Nothing in the game today hunts at sea.</li>
+</ul>
+
+<h2 id="contrast">6. Contrastive analysis</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th></th><th>Skins today (hides)</th><th>Fine fur brought in (Kim's first reading)</th><th>Skins and oil sent out (the research's reading)</th><th>A finished fur piece kept</th></tr></thead>
+<tbody>
+<tr><td>Who wants it</td><td>every household, for shoes and harness</td><td>almost nobody on the island</td><td>the skipper, and the towns beyond him</td><td>the household itself, for standing</td></tr>
+<tr><td>Where from</td><td>slaughter, the deer hunt</td><td>off the map, on the skuta</td><td>the winter woods, the seal ice</td><td>skins kept back over years</td></tr>
+<tr><td>Behaves like</td><td>a working good</td><td>a luxury import</td><td>coin, counted and sent out</td><td>silver: kept, worn, given, inherited</td></tr>
+<tr><td>Effect in the sim</td><td>(not modelled)</td><td>none: 3% could buy a trim</td><td>calls 100%, short 27.6 → 11.0, no debt</td><td>a mantle in ~32 game years</td></tr>
+<tr><td>Against a farming village</td><td>the same</td><td>the same: no buyer</td><td>an export the farm village lacks</td><td>like the farm's silver: rare, a line's</td></tr>
+</tbody></table></div>
+
+<h2 id="fit">7. How it fits the game</h2>
+<ul>
+<li><b>Things of worth</b> (silver, gold, amber, decided 16 Nov: kept, given, worn, buried). A finished fur piece fits as a fourth, made at home from kept skins instead of found or bought.</li>
+<li><b>Goods of place</b> (design section on goods): seal oil is the sea coast's good as osmund is the bog's, and squirrel the forest's.</li>
+<li><b>"Iron and furs can be on some maps before the ship"</b> (Kim, 5 Dec). On those maps the skins go to a town through the boats, and later to the skuta.</li>
+<li><b>"One harbour grows into a town"</b> (Kim, 5 Dec). The harbour whose hinterland sends the most skins and oil is the one the skipper keeps calling, and so the one that grows.</li>
+<li><b>Winter work.</b> Hunting fills the season of threshing and firewood, so it costs little against the farm.</li>
+</ul>
+<p><b>Tuning:</b> none done here.</p>
+
+<h2 id="questions">8. Assumptions and questions</h2>
+<ul>
+<li>Every household hunts squirrel, 40 a winter on average; boat households take 2 seals. Prices are inferred (half a ration a squirrel, 10 a seal), and the result holds at a quarter of them.</li>
+<li>The skipper buys all the skins offered; there is no glut. Surplus skin worth beyond the salt becomes food or goods worth.</li>
+<li>The fur trim and mantle prices are the town price with the skipper's markup (30 and 450 rations' worth).</li>
+</ul>
+<div class="note q"><b>Questions to Kim (5 December 2026)</b>
+<ol>
+<li>Should the skuta's skins go <b>out</b> (the island sells skins and oil) instead of in? Fine fur coming in finds no buyer.</li>
+<li>Should <b>seals</b> come into the game, hunted on skerries and the ice in late winter, for skin, oil and meat?</li>
+<li>Should <b>train oil</b> be the island's export good, a cask like tar, beside or instead of squirrel pelts?</li>
+<li>Should a <b>finished fur piece</b> (a mantle or a bride's cloak made of kept skins) be a fourth thing of worth, beside silver, gold and amber?</li>
+<li>Should the bailiff's due be taken <b>in skins</b> where the island has them, as the bow tax was?</li>
+<li>Should the skuta call <b>twice a year</b>: in spring for skins and oil, in autumn for herring and salt?</li>
+</ol>
+<p>Kim's answers: not yet given.</p></div>
+</main></div>
+</body>
+</html>
