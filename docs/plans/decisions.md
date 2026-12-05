@@ -28,7 +28,7 @@ type DecisionKind = {
   preview(st, pawn, args): Preview;    // what a yes would bring, as the taker reckons it (Sim.offerPreview's way)
   weigh(st, pawn, args): number;  // the judgement of a pawn not played; takes it at its review past DECIDE[key].take
   take(st, pawn, args): true | string; // the verb, through Sim.command; its check is the prerequisites
-  event: (st, rec) => LifeEvent;  // the event screen's content when taken
+  event: (st, rec) => LifeEvent;  // the event screen's content when taken, and when answered
 };
 ```
 
@@ -55,10 +55,13 @@ row. It stays while the Decision is ready and not seen; once seen it leaves the 
 
 ## 5. The event screen
 
-When a Decision is taken, and for the line's own life events (a marriage, a move, a farm granted or inherited, a child born to the
+When a Decision is taken or answered, and for the line's own life events (a marriage, a move, a farm granted or inherited, a child born to the
 played pawn), a card over the map: the people's portraits, a title ("Per and Karin are married"), two or three lines of what changed
 (who moved where, the farm, the start in life), and OK. The record keeps it; the Dynasty tab lists the line's events. The played
 pawn's death stays the notification it is now (Kim, 4 Dec).
+Some Decisions are answered by another household: `ask` issues an offer (sim/offers, basis match) to the other head, and the
+betrothal holds only when that head and the pawn both say yes, by their own rules or as the player. The event screen fires on the
+answer as well as on the take; a refusal is a life event too. `wed` and `move` complete at take, apart from the journey.
 
 ## 6. A pawn not played
 
