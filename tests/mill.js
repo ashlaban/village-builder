@@ -170,9 +170,10 @@ st.t += 24;
 st.tick += 24 * VB['sim/rules'].TICKS;
 check(Mill.millFor(st, hh, f) === fac && Mill.inReach(st, hh), 'its own mill in reach');
 v.millstones.condAt = st.t; // sharp as hewn (they blunt over a year, VB-2137: tested below)
+const G = MILL.speed * 0.8; // granite's grit
 check(
-  Math.abs(Mill.speedOf(st, fac) - 4) < 1e-9,
-  `sound granite stones grind four times the quern (${Mill.speedOf(st, fac)})`,
+  Math.abs(Mill.speedOf(st, fac) - G) < 1e-9,
+  `sound granite stones grind ${G} times the quern (${Mill.speedOf(st, fac)})`,
 );
 // the stones blunt over a year of turning in the standing mill (VB-2137): blunt ones grind at MILL.dull of the speed; below the row's
 // mend the village posts their dressing at the mill, which makes them sharp again; unset, they keep their edge
@@ -182,8 +183,8 @@ check(
   check(s.cond === 1 && s.condAt !== undefined && Mill.stonesCond(st, v) > 0.99, 'hewn sharp');
   s.condAt = fac.built = st.t - VB['sim/rules'].YEAR;
   check(
-    Mill.stonesCond(st, v) === 0 && Math.abs(Mill.speedOf(st, fac) - 4 * MILL.dull) < 1e-9,
-    `a year turning: blunt, ${Mill.speedOf(st, fac)} against the sharp 4`,
+    Mill.stonesCond(st, v) === 0 && Math.abs(Mill.speedOf(st, fac) - G * MILL.dull) < 1e-9,
+    `a year turning: blunt, ${Mill.speedOf(st, fac)} against the sharp ${G}`,
   );
   posts = [];
   Mill.villageWork(st, v, v.center, {}, post);
@@ -192,7 +193,7 @@ check(
     `the dressing posted at the mill (${JSON.stringify(posts.map((x) => x[3]))})`,
   );
   Mill.KINDS.dressStones.done(st, { village: v.id }, hh);
-  check(Mill.stonesCond(st, v) === 1 && Math.abs(Mill.speedOf(st, fac) - 4) < 1e-9, 'dressed: sharp again');
+  check(Mill.stonesCond(st, v) === 1 && Math.abs(Mill.speedOf(st, fac) - G) < 1e-9, 'dressed: sharp again');
   posts = [];
   Mill.villageWork(st, v, v.center, {}, post);
   check(!posts.some((x) => x[3] === 'dressStones'), 'sharp: no dressing posted');
@@ -204,6 +205,24 @@ check(
 }
 Stores.put(st, hh, 'grain/barley', 200, 'start');
 hh.flour = 0;
+// the brook mill turns only in the spring flood (Kim, 5 Dec 2026): outside it the household grinds on its quern and takes no grain to
+// the mill; then into the flood (season 0, day MILL.flood.from)
+{
+  const R = VB['sim/rules'],
+    c = R.cal(st.t),
+    out = [];
+  check(!(c.season === 0 && c.sday >= MILL.flood.from && c.sday <= MILL.flood.to), 'the test starts outside the flood');
+  Quern.KINDS.grind.available(st, hh, f, { season: 1 }, (...a) => out.push(a));
+  check(out.length === 1, 'outside the flood the quern turns, a mill in reach or not');
+  out.length = 0;
+  Mill.KINDS.millgrain.available(st, hh, f, { season: 1 }, (...a) => out.push(a));
+  check(!out.length, 'outside the flood no grain goes to the mill');
+  const to = (Math.floor(st.t / R.YEAR) + 1) * R.YEAR + MILL.flood.from * R.DAY + 8,
+    dt = to - st.t;
+  st.t = to;
+  st.tick += Math.round(dt * R.TICKS);
+  v.millstones.condAt = st.t;
+}
 const qp = [];
 Quern.KINDS.grind.available(st, hh, f, { season: 1 }, (...a) => qp.push(a));
 check(!qp.length, 'no quern turned with a mill in reach');
@@ -226,7 +245,10 @@ const g0 = Stores.grainOf(hh),
 check(
   Math.abs(
     n0 -
-      Math.min(Quern.QUERN.perHour * MILL.grindHours * 4, Quern.QUERN.flourDays * VB['sim/hunger'].dailyNeed(st, hh)),
+      Math.min(
+        Quern.QUERN.perHour * MILL.grindHours * Mill.speedOf(st, fac),
+        Quern.QUERN.flourDays * VB['sim/hunger'].dailyNeed(st, hh),
+      ),
   ) < 1e-9,
   `a batch ${n0}`,
 );
