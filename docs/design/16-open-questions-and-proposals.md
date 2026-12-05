@@ -1,0 +1,35 @@
+<!-- design.md, section 16: read with the rest by  node tools/doc.js design.md "Open questions and proposals"  (the core and docs/design/ are one document) -->
+[Design index](../../design.md#sections-2-to-17) · ← [15. The player, commands and views](15-the-player-commands-and-views.md) · [17. Game mechanics](17-game-mechanics.md) →
+
+## 16. Open questions and proposals
+
+The player's role is the largest open question; most proposals concern growth, the economy and keeping views fast.
+
+### Open
+
+- [ ] A historical division of labour by sex, or free job assignment by role only.
+- [ ] What hunger does: weakness, sickness, death, leaving. Decided: it can kill, mostly infants and the old, slows work, and postpones marriages and births, and who eats first is a custom. Decided (12 Nov): hunger is an engine of the gift, of loans and of the landed class, and a household may fail (Vision and scope, Principles). Sickness and leaving still open.
+- [ ] Cities: how they arise and how much faster they change customs. Partly decided (16 Nov): a market place and a town are labels no rule reads, nobody calls a market; a town grows before the ship at the landing most boats reach, where bulk is dealt off the boats (Decided, 28 Nov, Kim; Settlements, Towns and regions, A town before the ship); a town changes customs faster only by contact, with no term of its own (Decided, 4 Dec, Kim, VB-834).
+- [ ] Trade and money.
+- [ ] How strongly weather acts on work and yields, and whether weather differs between islands.
+- [ ] Whether animals wear paths as people do. (The speed of each stage is Decided, 30 Oct.)
+- [ ] What a house of more standing brings its owner. Partly decided (10 Nov): a well-maintained house gives standing up to a cap, and tar helps (Goods of place and side crafts); built (VB-306: condition by closed form, upkeep work, standing term, tar's effects waiting for VB-301); what a fancier house adds is still open.
+- [ ] How to make the ownership overlay and its filters both modular and fast. The backlog builds a simple overlay first (VB-004), then filters by scope (VB-043, VB-044) and a cache per chunk (VB-045).
+- [ ] How to keep the family tree fast at full scale.
+- [ ] Farm, village and population sizing revised for hay meadows. Partly covered: 2–4 fields per farm (VB-010), village size bands and population targets (VB-021); meadow area per farm still open.
+- [ ] Courting and relationships between pawns, which births outside marriage depend on: whether they also drive ordinary marriages, and who knows who a child's father is. Decided: courting drives most marriages, and the yearly matchmaking stays for pawns who are not courting (30 Oct); the true father is recorded and, for now, known to all (30 Oct); courting rests on pawn interactions (talk first).
+
+### Proposed, not yet accepted
+
+- [ ] Outlets for grain: storage losses, tithes, trade.
+- [ ] Farm names as surnames (*gårdsnamn*) in place of, or beside, patronymics.
+- [ ] The debug panel's actions as commands.
+- [ ] The founders' first year as sketched under Starting scenarios, with a year's food, seed and a winter's hay brought along. Standing houses, a year's food and seed, and making fields are Decided (VB-010); hay meadows, hay and animals are not yet tasks.
+
+### Added in v0.4 (3 November 2026)
+
+- [ ] What a pawn knows beyond all-know-all: knowledge with a source (news, rumour, prices heard at a fair) where it changes a choice; stories are its first content (slice 7).
+- [ ] Who mints, and when coin is taken (slice 8).
+- [ ] Gaps no design pass has covered (target-v2, section 10.3): disease and epidemics; childcare and the household's division of labour; crime and law beyond debt; the quality of goods (answered, 16 Nov: quality is the kind's physical properties, read by the good's use, and the workmanship of the piece, one of five grades drawn by its maker's skill; Goods, production and animals, The metals and the stones); legibility, and save versions across the changes.
+
+[Design index](../../design.md#sections-2-to-17) · ← [15. The player, commands and views](15-the-player-commands-and-views.md) · [17. Game mechanics](17-game-mechanics.md) →

@@ -3,7 +3,7 @@
 const fs = require('fs'),
   path = require('path');
 const USAGE = `usage: node tools/doc.js [FILE.md] [QUERY] [--toc] [--line N] [--shallow]
-  FILE.md      default design.md
+  FILE.md      default design.md, read with its sections in docs/design/ as one document
   --toc        headings, indented by level, with line numbers and section sizes (under QUERY's section if one is given)
   QUERY        print one section, with its subsections: a heading, or the start or part of one; numbers ("3.") and notes in
                brackets are ignored. A Design ref's "Section (Subsection: ...)" finds the subsection inside the section,
@@ -39,7 +39,17 @@ if (!fs.existsSync(full)) {
   console.error(`doc: no file ${file}`);
   process.exit(1);
 }
-const lines = fs.readFileSync(full, 'utf8').split('\n');
+// design.md is a lean core, its sections 2 to 17 a file each in docs/design/ (Kim, 4 Dec 2026): read as one document, the core first,
+// so a Design ref finds its section wherever it lies; line numbers count through the whole
+const parts =
+  path.basename(full) === 'design.md' && fs.existsSync(path.join(path.dirname(full), 'docs', 'design'))
+    ? fs
+        .readdirSync(path.join(path.dirname(full), 'docs', 'design'))
+        .filter((f) => /\.md$/.test(f))
+        .sort()
+        .map((f) => path.join(path.dirname(full), 'docs', 'design', f))
+    : [];
+const lines = [full, ...parts].flatMap((f) => fs.readFileSync(f, 'utf8').replace(/\n$/, '').split('\n'));
 
 // Sections: a heading and every line up to the next heading of the same or a higher level.
 const heads = [];

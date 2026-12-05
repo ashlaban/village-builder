@@ -4,7 +4,7 @@ A village builder proof of concept on a generated hex archipelago: one `index.ht
 (jsDelivr) and the fonts (Google Fonts), so it needs a network connection.
 
 Documents. Read the section you need, not the whole file: `node tools/doc.js FILE "Heading"`, or `--toc` for the contents with sizes.
-- `design.md`: the design, snapshot v0.4, a skeleton each slice's plan fills in (v0.3 is `docs/design-v0.3.md`; refs written before
+- `design.md`: the design, snapshot v0.4, a lean core (status, labels, section 1 with the principles) whose sections 2 to 17 are a file each in `docs/design/`, one document with it (read any section by `node tools/doc.js design.md "Section"`); a skeleton each slice's plan fills in (v0.3 is `docs/design-v0.3.md`; refs written before
   3 November point there; its change log is `docs/design-changelog.md`). Read-only but for design and review tasks; a point marked "Under revision" stands until its slice's plan rewrites it.
 - `BACKLOG.md`: open tasks, one file each in `backlog/`, done ones in `BACKLOG_ARCHIVE.md`; its last section, "How this backlog works",
   holds the task rules (statuses, archs and phases, the refactor rules). Read and change it with `tools/backlog.js`, not through its tables.
