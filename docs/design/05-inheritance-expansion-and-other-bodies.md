@@ -52,6 +52,24 @@ retired pawn's, played or not (principle "Every act is a pawn's"); `docs/plans/V
 - **Service:** a landless adult may take service where labour is short: below 1 hand (members 14–59, not retired) per field. At the moving round unmarried landless adults from households above 1.5 hands per field go, oldest first, to the shortest household of their village, else of the nearest village within 15 steps (backlog VB-090; Agreed, 30 Oct). Board and a wage: for each year served the master's household owes its servant `SERVICE.wage` (12 rations of grain) at the moving round, as an obligation of the kind `wage`, paid from its grain above its reserve into the servant's stake where it lies, what cannot be paid owed on; a servant owed more than `SERVICE.unpaid` (2) years' wages goes home to a parent's household at the round, else to another master; a household below its floor takes no new servant (VB-637, 23 Nov; it replaces "board and lodging only", Agreed 30 Oct). Proposed, VB-281: the nearest village within a day's walk (12 h) in place of 15 steps, and the servant walks there (Between villages).
 - **A start in life:** a cow and a few ewes from the family's share give a new household its start.
 
+### Moving out through Decisions (Kim, 5 December 2026)
+
+The moving round goes (Kim, 5 Dec). A move is a Decision (the Decision record, its screen, alert and event screen: section 7,
+Aims and personal goods, and `docs/plans/decisions.md`), taken when its prerequisites hold, in any season. The plan, with where
+each of the round's jobs goes: `docs/plans/move-chain.md`. The rows below replace the round's where they differ; "The round as
+offers" stands for how an offer is made and answered.
+
+| Aspect | Design | Status |
+| --- | --- | --- |
+| Ask for the hand | A spokesman (a head, or the pawn itself where the custom lets it) asks another household for a pawn's hand; that household's head and the pawn each answer, within about 7 days, at any time of year. A yes betroths; either may refuse | Decided, Kim, 5 Dec |
+| Marry and move | Open to a betrothed pair once it has a home by the residence custom: the heir's own farm counts, as does a farm, plot or torp granted to them, or an empty farm restored. The marriage and the move are one Decision, with an event screen | Decided, Kim, 5 Dec |
+| Move | To a torp, a plot, an empty farm, a place in service or new land; needs the pawn's yes and, for a member, its head's (a head may refuse to let a grown member go) | Decided, Kim, 5 Dec |
+| When | Any season; an unplayed pawn prefers the weeks after the harvest | Decided, Kim, 5 Dec |
+| Motive | Read from what a pawn already has (traits, hunger, ties, age, place in the line); no separate "wants" unless a 30-year populous run shows choices too alike or unexplainable from what the panel shows | Decided, Kim, 5 Dec (the test Proposed) |
+| The year's reckoning | What the round paid and read that is no move (servants' wages, siblings' shares, the heir's rent, tenancy rent, the alderman's keep, the store's quarters, kin pressure on the marriage limit, standing) is held once a year with each village's meeting (byastämma), in that village's step on autumn day 10. Explainer: https://claude.ai/artifact/KPXHi3dRpey6FY5VMbet5a | Decided, Kim, 5 Dec |
+| The mill | A village's mill is a question of its meeting, voted as a routine; the alderman founds it once the meeting has said yes and the stones and loads are ready | Decided, Kim, 5 Dec |
+| A refused tenancy | Given notice at the reckoning; the tenant household leaves by a Move Decision within the season, and a delay past it costs it opinion and goodwill with the owner and the village | Decided, Kim, 5 Dec (the penalty's size Proposed) |
+
 ### The round as offers (the plan of VB-682, 16 November; Proposed)
 
 Every act is a pawn's (Principles for decisions), and the round was the actor: its matcher paired the unmarried and its steps handed out farms, plots, places in service and new land. Kim's answers of 16 November turn it round: offers are made all the year and the round is their due date; a move needs the pawn's yes and the receiving head's, the head left only for a marriage or one under age; heads arrange matches and the member may refuse; and a pawn pursues one rung at a time, a rung being one answer to "where do I live next year". The plan is `docs/plans/VB-682.md`; the rows are Proposed until their tasks land, and until then the rules above (Leaving home) and below (Marriage as a negotiation, Households short of people, Moving to new land) are the game's. Where a row moves a Decided point it says so, and Kim may strike it.
