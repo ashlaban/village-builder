@@ -205,19 +205,22 @@ check(
 }
 Stores.put(st, hh, 'grain/barley', 200, 'start');
 hh.flour = 0;
-// the brook mill turns only in the spring flood (Kim, 5 Dec 2026): outside it the household grinds on its quern and takes no grain to
-// the mill; then into the flood (season 0, day MILL.flood.from)
+// the brook mill turns only in the spring flood and the autumn rains (Kim, 5 Dec 2026): outside them the household grinds on its quern
+// and takes no grain to the mill; then into the spring flood (season 0, MILL.turns[0].from)
 {
   const R = VB['sim/rules'],
     c = R.cal(st.t),
     out = [];
-  check(!(c.season === 0 && c.sday >= MILL.flood.from && c.sday <= MILL.flood.to), 'the test starts outside the flood');
+  check(
+    !MILL.turns.some((x) => c.season === x.season && c.sday >= x.from && c.sday <= x.to),
+    "the test starts outside the mill's spells",
+  );
   Quern.KINDS.grind.available(st, hh, f, { season: 1 }, (...a) => out.push(a));
   check(out.length === 1, 'outside the flood the quern turns, a mill in reach or not');
   out.length = 0;
   Mill.KINDS.millgrain.available(st, hh, f, { season: 1 }, (...a) => out.push(a));
   check(!out.length, 'outside the flood no grain goes to the mill');
-  const to = (Math.floor(st.t / R.YEAR) + 1) * R.YEAR + MILL.flood.from * R.DAY + 8,
+  const to = (Math.floor(st.t / R.YEAR) + 1) * R.YEAR + MILL.turns[0].from * R.DAY + 8,
     dt = to - st.t;
   st.t = to;
   st.tick += Math.round(dt * R.TICKS);

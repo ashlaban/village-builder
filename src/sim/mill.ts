@@ -43,8 +43,9 @@ import { worn, wearOf, belongingOf } from './belongings.ts';
 // near unattended); toll: the share of the grain a
 // household of another village leaves to the owning village's store; years, loadHours: the game years of saved grinding a holder weighs
 // against its share of the building at the meeting's vote (Kim, 5 Dec 2026: about 5; history's payback 5 to 10 years), and the game
-// hours a load's carrying is reckoned at there (Proposed); flood: the spring game days (season day, from and to) a brook mill turns in
-// the spring flood, the quern grinding the rest of the year (Kim, 5 Dec 2026: spring, not autumn; history: April and May); grindHours:
+// hours a load's carrying is reckoned at there (Proposed); turns: the spells a brook mill turns in (season, season day from and to),
+// the quern grinding the rest of the year (Kim, 5 Dec 2026: the spring flood, April and May, and a shorter spell in the autumn rains,
+// mid October to mid November; history 6 to 16 real weeks a year); grindHours:
 // one grinding at the mill (its grain is perHour * speed an hour); perHour, flourDays: the sound sandstone quern's grain an hour and
 // the days of flour a household keeps, as
 // QUERN's (sim/quern; tests/mill.js holds them equal); low: the share of those days' flour below which a household goes to grind; urgency:
@@ -64,7 +65,10 @@ const MILL = {
   toll: 1 / 16,
   years: 5,
   loadHours: 1,
-  flood: { from: 4, to: 11 },
+  turns: [
+    { season: 0, from: 4, to: 11 },
+    { season: 2, from: 6, to: 9 },
+  ],
   grindHours: 2,
   perHour: 4,
   flourDays: 10,
@@ -75,13 +79,11 @@ const MILL = {
 };
 const KIND_LIST = ['mill', 'windmill'];
 const isMill = (fac: Facility) => fac.kind === 'mill' || fac.kind === 'windmill';
-// The brook mill turns now: in the spring flood, season 0's days MILL.flood.from to MILL.flood.to (Kim, 5 Dec 2026: a brook mill is
-// seasonal). The game days a year it turns.
+// The brook mill turns now: in one of MILL.turns, the spring flood and the autumn rains (Kim, 5 Dec 2026: a brook mill is seasonal).
 function turning(st: State) {
   const c = cal(st.t);
-  return c.season === 0 && c.sday >= MILL.flood.from && c.sday <= MILL.flood.to;
+  return MILL.turns.some((s) => c.season === s.season && c.sday >= s.from && c.sday <= s.to);
 }
-const floodDays = () => MILL.flood.to - MILL.flood.from + 1;
 const LOADS = (): Record<string, number> => ({ stone: MILL.stone, timber: MILL.timber, iron: MILL.iron });
 VB.counter('millAsk', "Tiles and mills read for a village's mill and a household's mill in reach (sim/mill, VB-093)");
 const free = (st: State, hh: Household, good: string) =>
@@ -248,12 +250,11 @@ const buildHours = (v: Village, kind: string) =>
   (kind === 'mill' ? MILL.water : MILL.wind) +
   (v.millstones ? 0 : MILL.hewHours) +
   (MILL.stone + MILL.timber + MILL.iron) * MILL.loadHours;
-// The game hours a year household hh would save grinding at a mill: the share of its year's need ground there (the flood's days and the
-// flour it carries home out of them, MILL.flourDays) on the sound sandstone quern, less the same at MILL.speed times it.
+// The game hours a year household hh would save grinding at a mill: the share of its year's need ground there (each spell's days and
+// the flour it carries home out of it, MILL.flourDays) on the sound sandstone quern, less the same at MILL.speed times it.
+const turnShare = () => Math.min(1, MILL.turns.reduce((n, s) => n + s.to - s.from + 1 + MILL.flourDays, 0) / YEAR_DAYS);
 const savedHours = (st: State, hh: Household) =>
-  ((dailyNeed(st, hh) * YEAR_DAYS) / MILL.perHour) *
-  Math.min(1, (floodDays() + MILL.flourDays) / YEAR_DAYS) *
-  (1 - 1 / MILL.speed);
+  ((dailyNeed(st, hh) * YEAR_DAYS) / MILL.perHour) * turnShare() * (1 - 1 / MILL.speed);
 // Whether the water mill's pond at tile `site` would flood a meadow of farmstead f: one on the site or next to it.
 const floods = (st: State, f: Farmstead, site: number) =>
   f.meadows.some((m) => m.tile === site || anyNeighbour(st.w, site, (j: number) => j === m.tile));
@@ -345,7 +346,7 @@ function millFor(st: State, hh: Household, f: Farmstead) {
 }
 const inReach = (st: State, hh: Household) =>
   hh.farmstead !== null && millFor(st, hh, st.farmsteads[hh.farmstead]) !== null;
-// sim/quern's rule: a household with a mill in reach and turning (the spring flood) neither hews a quern nor turns one
+// sim/quern's rule: a household with a mill in reach and turning (MILL.turns) neither hews a quern nor turns one
 M_sim_registry.contribute({
   rule: 'millNear',
   source: 'sim/mill',
