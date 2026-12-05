@@ -7,7 +7,17 @@ const fs = require('fs');
 const path = require('path');
 const VB = require('../src/load.js');
 const { WORK, TRAVEL, YEAR_DAYS } = VB['sim/rules'];
-const design = fs.readFileSync(path.join(__dirname, '..', 'design.md'), 'utf8');
+// design.md with its sections in docs/design/ (one document; tools/doc.js reads them the same way)
+const dir = path.join(__dirname, '..', 'docs', 'design');
+const design = [
+  path.join(__dirname, '..', 'design.md'),
+  ...fs
+    .readdirSync(dir)
+    .sort()
+    .map((f) => path.join(dir, f)),
+]
+  .map((f) => fs.readFileSync(f, 'utf8'))
+  .join('\n');
 const a = design.indexOf('### The walk weighed');
 const s = design.slice(a, design.indexOf('\n### ', a + 5));
 let bad = 0;

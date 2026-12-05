@@ -261,11 +261,15 @@ function feed(st: State, id: number) {
     if (!(next && next.plan?.from === 'sleep' && q[0].plan?.from !== 'sleep') || onTrip(st, id, q[0])) return;
     keepOnly(st, id, () => false);
   }
+  // the plan above it before its own (Kim, 5 Dec; step 5c-1): out of its sleeping hours and with no vital task, a pawn free of work goes
+  // as the automatic one does to a day it owes or is lent for, to the stay it is away on, and to the site it lodges at (sim/clock dutyOf)
+  if (dutyOf && (!next || (next.plan.from !== 'sleep' && next.plan.from !== 'vital')) && dutyOf(st, id)) return;
   // the household's tasks at their hours (Kim, 4 Dec): out of its sleeping hours and with no vital task, a member not its head takes
   // the entry of its list of the household's day due now (sim/day dayCmd: the one decision the timetable makes for every member); its
   // own plan fills the time between
   if (dayOf && member && (!next || (next.plan.from !== 'sleep' && next.plan.from !== 'vital'))) {
-    const d = dayOf(st, id);
+    const d0 = dayOf(st, id),
+      d = d0 === null && moreOf && moreOf(st, id) ? dayOf(st, id) : d0; // its list run out, it looks for more work (sim/clock moreOf)
     if (d === 'called') return;
     if (d) {
       const key: string | null = d.verb === 'work' && typeof d.target === 'string' ? d.target : null,
@@ -281,6 +285,11 @@ function feed(st: State, id: number) {
 let dayOf: ((st: State, id: number) => Command | 'called' | null) | null = null,
   dueOf: ((st: State, id: number) => boolean) | null = null; // whether an entry of its list is due now (sim/day dayDue)
 const onDayCmd = (fn: typeof dayOf, due: typeof dueOf) => ((dayOf = fn), (dueOf = due));
+// What the automatic step does for a free pawn before its day and after its list (sim/clock, injected): dutyOf sends it to a day owed or
+// lent, a stay away or a site's lodging, true when it went; moreOf has it look for more work, true when its day was allotted anew.
+let dutyOf: ((st: State, id: number) => boolean) | null = null,
+  moreOf: ((st: State, id: number) => boolean) | null = null;
+const onDuty = (duty: typeof dutyOf, more: typeof moreOf) => ((dutyOf = duty), (moreOf = more));
 // ---- a pawn's own plan (VB-1646; any pawn's since VB-1746; steps of its plan record since VB-1754, sim/steps) ----
 const today = (st: State) => Math.floor(st.t / DAY);
 // Whether hour h is within the sleeping hours s (from `from` up to `until`, across midnight when from > until).
@@ -847,6 +856,7 @@ const X_PAGE = ['command', 'controlOf', ['waits', 'waitsOf']] as const;
 export {
   X_PAGE as PAGE,
   onDayCmd,
+  onDuty,
   command,
   QUEUE_MAX,
   PLAN_MAX,

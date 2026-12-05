@@ -132,7 +132,8 @@ const fed = heaps.filter((x) => x.heap >= 2),
   bare = heaps.filter((x) => !(x.heap > 0));
 check(fed.length >= 2 && bare.length >= 1, `founders: ${fed.length} farms with a heap, ${bare.length} without`);
 // the head's hands may be on a job begun before the test set the fields (a sowing claimed already): one farm in three may cart late
-const carted = (x) => x.h.manure < x.heap && x.f.fields.some((q, k) => q.soil - x.soils[k] > 1e-9);
+// carted: a load or more gone from its heap (a field's soil rises by a little from other causes, grazing beasts' dung, too)
+const carted = (x) => x.h.manure < x.heap - 0.5 && x.f.fields.some((q, k) => q.soil - x.soils[k] > 1e-9);
 check(
   fed.filter(carted).length >= fed.length - 1,
   `carted: ${fed.map((x) => `${x.f.name} heap ${x.heap.toFixed(1)} -> ${x.h.manure.toFixed(1)}`).join('; ')}`,
