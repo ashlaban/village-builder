@@ -21,7 +21,6 @@ import { chooseWishes, wishOf, authored } from './wishes.ts';
 import { heldBy, conclude, BASES, pawnSide } from './offers.ts';
 import { startPlots } from './allotment.ts';
 import { claimFarms, claimableFarm, askLand } from './farmclaims.ts';
-import * as M_sim_mill from './mill.ts';
 import { VILLAGE_STEPS } from './occasions.ts';
 import { countDemand, refreshRoles } from './heirs.ts';
 import * as M_sim_tenancy from './tenancy.ts';
@@ -279,7 +278,6 @@ function villageRound(st: State, v: number, married: [number, number][]) {
   VB.count.roundWalk += pool.length;
   if (v === 0) refreshRoles(st);
   if (v === 0) for (const id of st.living || []) st.pawns[id].kinPush = null; // the living's pushes, cleared once a round
-  M_sim_mill.round(st, v); // a village's mill decided and founded (VB-093)
   // A pawn's wish for a match (VB-274, VB-680): false leaves it out; a partner it names is found in the walk.
   const wishers: [number, number][] = [],
     proposers: number[] = [], // spokesmen with a match for a member (pawn.proposal, VB-276)

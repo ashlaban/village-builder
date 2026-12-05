@@ -12,6 +12,7 @@ import * as M_sim_enforcement from './enforcement.ts';
 import * as M_sim_gifts from './gifts.ts';
 import * as M_sim_keep from './keep.ts';
 import { callFilling } from './help.ts';
+import * as M_sim_mill from './mill.ts';
 
 // The island's part, once a year before the first village meets.
 function reckonIsland(st: State) {
@@ -24,5 +25,6 @@ function reckonIsland(st: State) {
 function reckonVillage(st: State, v: number) {
   M_sim_keep.round(st, v); // the alderman's keep, beside the store's quarter (VB-463)
   callFilling(st, v); // the alderman calls the store's quarters (VB-673)
+  M_sim_mill.meeting(st, v); // and then the meeting's question of a mill, and its founding once gathered (VB-093; Kim, 5 Dec 2026)
 }
 export { reckonIsland, reckonVillage };
