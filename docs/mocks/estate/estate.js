@@ -6,7 +6,7 @@
 //   --dump F   write the island's water, river and biome by tile to F (JSON) and stop
 //   --labels   the whole island with each land tile's col,row written on it, to place a town by hand (writes labels.jpg)
 //   --seed N   the island (default: plan.js's seed); --cols, --rows its size in tiles (default: plan.js's)
-//   --scale S  device pixel ratio (default 2); --out DIR where the shots go (default: docs/mocks/estate/img)
+//   --scale S  device pixel ratio (default 2); --out DIR where the shots go (default: docs/future/big-man-estate)
 //   --only K   only the shot named K (see plan.js's shots)
 //   --plan F   another plan (plan-hex.js: each hex a quarter of houses, as a farm is a hex of buildings)
 //   --night    the shots at dusk as well (not yet)
@@ -20,7 +20,7 @@ const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--
   args.includes('--' + k);
 if (has('help')) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').filter((l) => l.startsWith('//')).map((l) => l.slice(3)).join('\n')); process.exit(0); }
 const seed = +opt('seed', plan.seed), cols = +opt('cols', plan.cols), rows = +opt('rows', plan.rows), scale = +opt('scale', 2);
-const outDir = path.resolve(opt('out', path.join(__dirname, 'img'))), only = opt('only', null);
+const outDir = path.resolve(opt('out', path.join(__dirname, '..', '..', 'future', 'big-man-estate'))), only = opt('only', null);
 const pixi = fs.readFileSync(root + '/node_modules/pixi.js/dist/pixi.min.js');
 const artSrc = fs.readFileSync(path.join(__dirname, '..', 'town', 'art.js'), 'utf8');
 // Hooks into the page script: the state and camera, a map size of our own, our seeding in place of a scenario's, and the town's art

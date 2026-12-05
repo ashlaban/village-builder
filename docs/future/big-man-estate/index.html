@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A big man's estate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a design report for one person deciding what to build next; calm, exact, findings first.
+   IDEA: the estate's rent roll (landbok): who holds, who works, who pays, kept in plain columns.
+   PICTURE: the game's own map with the estate mocked into it, large, at the top.
+   COLOUR and TYPE: white ground, forest green bands (the game's land), wheat for the demesne, river blue accent; Alegreya + Alegreya Sans.
+   LAYOUT: one column up to 1100px; figures full width; tables stack on a phone. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10170f);--ink:light-dark(#1b2117,#e8ecdf);--mute:light-dark(#5d6656,#a6b09b);
+--green:light-dark(#24452f,#1d3524);--wheat:light-dark(#f3d77a,#6b5a1d);--blue:light-dark(#2f6f8f,#79b6d4);--line:light-dark(#dfe3d6,#2c3729);--soft:light-dark(#f4f6ef,#182016)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,50px)}h2{font-size:clamp(26px,3.2vw,34px);margin-top:.2em}h3{font-size:21px;margin-top:1.4em}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1100px;margin:0 auto}
+.hero{background:var(--green);color:#eef2e6}.hero p{max-width:68ch;color:#d6dfcd}.hero a{color:#bfe0ef}
+.lead{font-size:19px}
+figure{margin:18px 0}figure img{width:100%;height:auto;display:block;border-radius:6px}
+figcaption{font-size:15px;color:var(--mute);margin-top:6px}.hero figcaption{color:#c4cfba}
+.nav{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:14px}.nav a{color:#cfe6f2}
+p,li{max-width:72ch}
+table{border-collapse:collapse;width:100%;font-size:15.5px;margin:12px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:700;background:var(--soft)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:14px;margin:18px 0}
+.key div{background:var(--soft);border-radius:6px;padding:14px 16px}.key b{display:block;font:700 28px/1.1 Alegreya,serif;color:var(--blue)}
+.find{border-left:4px solid var(--wheat);padding:2px 0 2px 14px;margin:14px 0}
+.q{background:var(--soft);border-radius:6px;padding:14px 18px;margin:12px 0}.q b{color:var(--blue)}
+details{margin:10px 0}summary{cursor:pointer;font-weight:700}
+.alt{background:var(--soft)}
+a{color:var(--blue)}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;font-weight:700;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+<p><a href="../index.html">← Future ideas</a></p>
+<h1>A big man's estate: the same land, a different game</h1>
+<p class="lead">An estate does not grow more grain than a village on the same land. It moves the surplus to one household and the bad years onto the tenants. It turns the holder's play from field work into a few decisions a year. A prototype for the step after the first farming year (5 Dec 2026): research, a mock on the game's map, an abstract simulation, and a comparison with the peasant village.</p>
+<figure>
+<picture><source media="(max-width:600px)" srcset="phone-surroundings.jpg"><img src="desk-surroundings.jpg" alt="The game's map with the estate Säby on the river: a fenced seat of two hexes, golden demesne fields with reapers, a water mill, three crofts in the forest; the landbo village Björklunda and the free village Åsinge to the east" loading="eager"></picture>
+<figcaption>Säby on the game's island (seed 11, summer). The village generator placed Björklunda, whose farms are the big man's (landbo), and Åsinge, a village of freeholders, for the contrast. The seat, the demesne, the mill and the crofts are drawn by hand with the town mock's art.</figcaption>
+</figure>
+<nav class="nav"><a href="#today">Today</a><a href="#research">History</a><a href="#mock">The mock</a><a href="#sim">Simulation</a><a href="#critical">What is critical</a><a href="#contrast">Against the village</a><a href="#fit">Fit and tuning</a><a href="#questions">Questions</a><a href="#answers">Kim's answers</a></nav>
+</div></header>
+<section class="band" id="today"><div class="wrap">
+<h2>What the game does today</h2>
+<p>Read from the design and the code on 5 Dec 2026, not measured in a run. The game has no estate yet, but it already has most of the parts one needs.</p>
+<ul>
+<li><b>Land:</b> ownership (<code>own</code>) is separate from use (<code>use</code>). Tenancy pays a quarter of each harvest and 2 days' work a year at the owner's harvest, for the tenant's life (design 06, Tenancy; Proposed). Foreclosure leaves the old family on its land as tenants.</li>
+<li><b>Class:</b> a household is elite when its income from others reaches 1.25 of its need for three years running. That income counts rents and the harvest that other people's hands brought in, less wages. An elite holder works the fields only when no one else will.</li>
+<li><b>Torp:</b> owes 4 game days of work a year and lies at most 6 hours' walk away (Kim, 5 Dec).</li>
+<li><b>Mill:</b> it costs 100 hours to build a water mill and 30 to hew its stones, plus 10 stone, 20 timber and 1 iron. It takes a toll of 1/16 from other villages' households only. Since PR 724 it is a village meeting's decision.</li>
+<li><b>The tenant's limit:</b> a full tenant falls below need at a rent of 0.39 of its grain in a median year, and of 0.26 in a one-in-four bad year (design 13). The simulation is calibrated to this.</li>
+</ul>
+</div></section><section class="band alt" id="research"><div class="wrap">
+<h2>History: estates in Sweden 1100–1500</h2>
+<p>A sub-agent read Swedish and Nordic sources: the provincial laws, Hansson 2014 and 2024 on seats and estates, Söderberg on rents, Brink on mills, and Juhlin-Dannfelt on landbo law. It built on the earlier torp note. The full note, with a source for every claim, is <a href="research.html">research</a> (<code>research.md</code>).</p>
+<div class="key">
+<div><b>5–20</b>landbo farms for a lesser noble or big peasant; magnates held 200–1,000</div>
+<div><b>about ⅓</b>of the crop as rent before 1350, fixed in kind (avrad); 50–60% lower after 1400</div>
+<div><b>2–12 days</b>a year of work owed by a landbo: only 10–20% of what the demesne needs</div>
+<div><b>1 mill</b>for about 50 families; it saves about 2 hours of hand grinding a day per family</div>
+</div>
+<ul>
+<li><b>Three phases.</b> First a great farm worked by thralls. Then a seat with freed thralls as crofters and tenants. Late in the period, the demesne itself was let out. The game's estate fits the middle phase.</li>
+<li><b>Day work did not run the estate.</b> Year-round servants (<i>legohjon</i>), crofters and hired hands did most of the demesne's work. Heavy forced labour (<i>hoveri</i>) came after 1650 and does not belong in this period.</li>
+<li><b>Leases.</b> Six years by national law, with a fee on renewal. The old tenant had first claim, and good tenants stayed for generations. The tenant had to fence, ditch and build every year.</li>
+<li><b>Mills.</b> In Sweden anyone had a free right to build one, as long as it harmed no neighbour. Forced use of the lord's mill was Danish and continental. No Swedish toll rate survives; English rates were 1/16–1/24.</li>
+<li><b>Frälse (1279/80).</b> Freedom from tax in return for service on horseback. Rich peasants could still enter it until the 1400s, which gives a path from peasant to lord. The game has no violence, so only the bare bargain (dues for service) could carry over.</li>
+<li><b>Splitting and buying.</b> By law sons inherited 2 shares and daughters 1. In practice one heir kept the seat whole and paid the others with farms. Estates grew by buying farm after farm, against the kin's right to buy first (<i>bördsrätt</i>).</li>
+</ul>
+<p>Gaps: no Swedish toll rate was found, register figures for day work after 1450 are missing, and Swedish yield ratios should be checked against Myrdal.</p>
+</div></section><section class="band" id="mock"><div class="wrap">
+<h2>The mock: what an estate looks like on the map</h2>
+<p>An estate is not one big field. It is a large farm (the seat, <i>huvudgård</i>) with its own fields (the demesne), plus ordinary farms in nearby villages whose land the big man owns and others work. The landbo farms look like any farm. Only the title is different, and the map shows that only through an overlay.</p>
+<figure>
+<picture><source media="(max-width:600px)" srcset="phone-seat.jpg"><img src="desk-seat.jpg" alt="Close view of the seat: a timber hall with a loft and a white-limed house inside a fenced yard of two hexes, storehouses, barns, byres, the servants' house; sacks and barrels at the yard from the rent day; reapers on the demesne; the mill on the river; a croft and its patch in the forest" loading="lazy"></picture>
+<figcaption>The seat close up, at the game's largest zoom.</figcaption>
+</figure>
+<table class="stack"><thead><tr><th>On the map</th><th>What it is</th><th>Grounding</th></tr></thead><tbody>
+<tr><td>Fenced yard over two hexes</td><td>The seat: a timber hall with a loft, a white-limed house standing in for a stone house, a cooking house, two storehouses, two barns, two byres, the servants' house, a well</td><td>Seat yards were 1,000–2,000 m² with 8–25 buildings, against 200–400 m² and 3–4 houses for a farm (Hultaby). Stone houses are rare and late, but Gotland's farmer-traders built them in the late 1200s.</td></tr>
+<tr><td>Seven golden field hexes</td><td>The demesne, two farms' land, in harvest. Seven reapers: one servant, croft days, landbo harvest days, hired hands.</td><td>A demesne was 1–4 hemman (my guess, from the land units).</td></tr>
+<tr><td>Sacks and barrels in the yard</td><td>The rent day: landbor bring grain and butter.</td><td>Avrad was paid in kind, mostly grain and butter, at the seat.</td></tr>
+<tr><td>Water mill on the river, with its own road</td><td>The mill the big man built</td><td>Under Swedish law anyone could build a mill if it harmed no other mill, fishery or meadow, and the builder made the road.</td></tr>
+<tr><td>Three cottages in the forest</td><td>Torp: a cottage and a patch each, within a short walk</td><td>The game's torp: 4 game days of work a year, at most 6 hours' walk (Kim, 5 Dec).</td></tr>
+<tr><td>Björklunda</td><td>The landbo village: ordinary farms that still belong to their village and its meeting</td><td>Estate villages stayed villages. The landbor kept their village rights.</td></tr>
+<tr><td>Åsinge</td><td>A free village of freeholders, for the contrast</td><td>In 1520 about half of all land was peasant-owned.</td></tr>
+</tbody></table>
+<details><summary>The whole island</summary><figure><img src="island.jpg" alt="The whole generated island in summer, with the estate on the river at the west of the main island" loading="lazy"></figure></details>
+<p>The mock is made by <code>node docs/mocks/estate/estate.js</code> (a copy of the town mock's runner, with a summer start, and <code>plan.js</code> holding the placements). It is throwaway code, not game code.</p>
+</div></section><section class="band alt" id="sim"><div class="wrap">
+<h2>The abstract simulation</h2>
+<p>A yearly model in Python (<code>docs/mocks/estate/sim/estate_sim.py</code>, its output beside it in <code>results.txt</code>). It counts grain in <b>food-years</b>, what a household of five eats in a year, and work in <b>game days</b>. It is calibrated to the game's own limit on tenants: a full tenant falls below need at a rent of 0.39 of its grain in a median year. That puts a full farm's median net yield at 1.64 food-years. The model has four parts.</p>
+
+<h3>A. One median year: the estate concentrates the surplus, it does not add to it</h3>
+<table class="stack"><thead><tr><th>Same land: 10 farms' worth</th><th class="n">Surplus after food, food-years</th><th>Who holds it</th></tr></thead><tbody>
+<tr><td>As a village of 10 freeholds</td><td class="n">6.4</td><td>0.64 in each of 10 households</td></tr>
+<tr><td>As an estate: a seat with 2 farms of demesne, and 8 landbo farms</td><td class="n">6.1</td><td>5.4 with the big man (88%), 0.09 in each landbo household</td></tr>
+</tbody></table>
+<p>The big man's 5.4 food-years come from:</p>
+<ul>
+<li>+3.3 from the demesne harvest;</li>
+<li>+4.4 from rents, a fixed avrad of 0.55 from each of 8 landbo farms;</li>
+<li>−1.4 food for a family of five and two servants;</li>
+<li>−0.2 servants' wages;</li>
+<li>−0.6 for hospitality and service, a guess.</li>
+</ul>
+<p>A croft can't feed itself from its patch (−0.21). It needs wage work, which matches the history.</p>
+<figure><img src="A-labour.png" alt="Bar of demesne work: the family 12 game days, a servant 24, 8 landbo times 2 days 16, 3 torp times 4 days 12, hired at harvest 8; 72 in all" loading="lazy"><figcaption>The demesne needs about 72 game days of field work a year. The days owed by landbor and crofters cover 28 of them. A servant and harvest hands do the rest, as the sources say. The family counts as half a worker because, under the game's elite rule, the holder works the fields only when no one else will.</figcaption></figure>
+
+<h3>B. Risk: the form of the rent decides who carries the bad years</h3>
+<figure><img src="B-risk.png" alt="Years in a century a household goes short: freeholder 0, tenant at the game's quarter share 1, a third share 6, fixed avrad 13, avrad remitted in a failed year 3" loading="lazy"><figcaption>2,000 runs of 30 years with shared weather and a failed harvest one year in twenty.</figcaption></figure>
+<div class="find">Under the game's current tenancy, a quarter share of each harvest, a tenant almost never goes short, about once a century. Under the historical fixed avrad, the tenant goes short 13 years a century, and badly short 6, while the lord's income does not vary at all. If the lord remits the rent in failed years, the tenant goes short about 3 years a century. That gives the big man a choice with real weight, and makes his reputation matter.</div>
+
+<h3>C. Does a big man arise by himself?</h3>
+<p>The model has 12 households, each owning one farm of 4 fields, run for 150 years. A household's need rises and falls over its life cycle, and a misfortune (fire, illness, a fine) strikes 3 years in 100. A household that runs out of grain sells its worst field to the richest neighbour for 14 years of that field's rent, and stays on as its tenant (the game's foreclosure rule). At each handover the heir pays brothers and sisters their shares, 2 to a son and 1 to a daughter, first in grain and then in fields, which go with the sibling who marries into another household.</p>
+<figure><img src="C-emergence.png" alt="Largest holding in farms over 150 years for six variants: no portions stays at 1; portions with random marriages reaches about 2.5; seat kept whole about 1.5; rich marry rich about 3.5; harder land about 3.75; harder land with rich marrying rich about 4.5" loading="lazy"><figcaption>Median of 300 runs. The dashed line marks two farms' land, which I use as the threshold for a big man.</figcaption></figure>
+<table class="stack"><thead><tr><th>Variant</th><th class="n">Runs with a big man by year 100</th><th class="n">Distress sales per century</th><th class="n">Land Gini, year 150</th></tr></thead><tbody>
+<tr><td>No portions, no kin right</td><td class="n">0%</td><td class="n">0.4</td><td class="n">0.00</td></tr>
+<tr><td>Portions to siblings, random marriages</td><td class="n">85%</td><td class="n">7</td><td class="n">0.38</td></tr>
+<tr><td>+ kin buy first</td><td class="n">87%</td><td class="n">8</td><td class="n">0.37</td></tr>
+<tr><td>+ seat kept whole, the rest in portions</td><td class="n">8%</td><td class="n">5</td><td class="n">0.15</td></tr>
+<tr><td>+ rich marry rich</td><td class="n">100%</td><td class="n">5</td><td class="n">0.60</td></tr>
+<tr><td>Harder land (yields 0.8 of the game's)</td><td class="n">99%</td><td class="n">29</td><td class="n">0.57</td></tr>
+<tr><td>Harder land, rich marry rich, kin first</td><td class="n">100%</td><td class="n">14</td><td class="n">0.72</td></tr>
+</tbody></table>
+<div class="find">On the game's yields a freeholder almost never runs short. Land therefore changes hands mostly through marriage portions, not through hardship. Who marries whom decides how far land concentrates. On harder land, distress sales are four times as common and big men appear within two generations. Even then the emergent big man is not elite by the game's rule (income from others at 1.25 of need), because a quarter-share rent from two or three let farms is too little. An elite household needs about 3 let farms at a quarter share, or 2.3 at a fixed avrad. Kin buying first changes almost nothing here: with random marriages, kin are random households.</div>
+
+<h3>D. The mill is too cheap to be a big man's investment</h3>
+<p>Valued at the game's own costs (130 hours of building and hewing, plus 10 stone, 20 timber and 1 iron to carry), a mill costs about 28 worker days, or 0.23 food-years of hired work. At a toll of 1/16, a village mill that serves 6 households of another village earns 0.38 food-years a year and pays back in about 7 months. A big man's mill tolls everyone, his own landbor included, earns 1.3 a year and pays back in about 2 months. The labour it saves weighs more than either: about a tenth of each household's work, which is 67–98 game days a year across its users.</p>
+<div class="find">In the sources a mill was a capital project, with a dam, a channel and imported stones, that only a big man or a community could afford. In the game's numbers any three farms can afford one at once. If the mill is to mark the estate, it should cost much more, for example a dam measured in seasons and bought millstones, or the estate's advantage has to come from somewhere else, such as the toll from its own tenants.</div>
+</div></section><section class="band" id="critical"><div class="wrap">
+<h2>What else is critical</h2>
+<ol>
+<li><b>The estate fits mostly into systems the game already has.</b> Ownership and use, tenancy, foreclosure, the elite class, servants, the torp, the mill as a facility, the land overlay. What is missing is a rent paid in kind on a fixed day, leases with a term, and a seat that is more than one farm.</li>
+<li><b>The game's yields are generous to freeholders.</b> At 1.64 food-years against a need of 1.0, nobody sells land out of hardship, so estates hardly arise in play. To let them arise, the game needs harder land, more misfortune, or more ways to spend.</li>
+<li><b>The form of rent is the strongest lever for how an estate feels.</b> A share rent is gentle and shares the risk. A fixed avrad is harsh and gives the lord the choice to remit.</li>
+<li><b>The elite threshold of 1.25 does not fit the rent level.</b> A big man with two or three let farms on a quarter share is not elite. Either rents rise, or the elite measure counts the demesne worked by servants (it does, as harvest others' hands gave, less wages), or the threshold is right and only true estates qualify.</li>
+<li><b>The mill is too cheap</b> to mark a big man. Its value is the labour it saves, more than the toll.</li>
+<li><b>Day work owed is small, historically and in the game.</b> The estate stands or falls on servants and hired hands, so the labour market (hiring at the moving round, day wages) needs to work well before estates do.</li>
+<li><b>Scale for the player:</b> as a big man the player makes 10–15 weighty decisions a year, a natural fit for the Decisions system (explore screen and alert) already planned for moving out.</li>
+</ol>
+</div></section><section class="band alt" id="contrast"><div class="wrap">
+<h2>Contrastive analysis: estate against peasant village</h2>
+<table class="stack"><thead><tr><th>Aspect</th><th>Peasant village (the game today)</th><th>Big man's estate</th></tr></thead><tbody>
+<tr><td>Land</td><td>Each holder owns and works its farm</td><td>One holder owns, many work. The game already separates <code>own</code> from <code>use</code> (Tenancy, Foreclosure).</td></tr>
+<tr><td>Who decides</td><td>The village meeting: commons, customs, the mill (PR 723), the year's reckoning</td><td>The big man decides on his own land. His landbor still sit in their villages' meetings, so the meeting still governs the commons, fences and rotation. His voice carries more weight (elite +0.2 standing).</td></tr>
+<tr><td>Who works</td><td>The household on its own fields</td><td>Demesne: about 72 game days a year. Servants do most of it, croft days and landbo days the rest. The holder hardly works the fields.</td></tr>
+<tr><td>Surplus</td><td>Spread: 0.64 food-years a household</td><td>Concentrated: 88% with one household. About 5 food-years a year for standing, building, feasts and buying land.</td></tr>
+<tr><td>Bad years</td><td>Carried by the household; on the game's yields, rarely hungry</td><td>Who carries them depends on the rent: a share splits them, a fixed avrad puts them on the tenant. Remitting rent in a bad year is the lord's moral choice.</td></tr>
+<tr><td>The mill</td><td>A meeting decision, tolls only outsiders</td><td>The owner builds on his land. In law, neighbours may object (water, fishing, meadow) and he must make the road. He tolls everyone.</td></tr>
+<tr><td>Over generations</td><td>Shares split the farm or burden the heir</td><td>The seat is kept whole and the rest goes to the other heirs as farms. The estate grows by buying and by marriage, and shrinks at each handover.</td></tr>
+<tr><td>The player's day</td><td>Field work, hay, firewood: many small acts</td><td>Few, weighty acts: about 10–15 a year (rent day, calling the days owed twice, hiring at the moving round, a lease every 6 years per farm, remitting or pressing in a bad year, the mill). A management layer, not a labour layer.</td></tr>
+<tr><td>Planning with no automation</td><td>Works today: the household's plan</td><td>Should work: the big man's own household plan plus a short list of yearly decisions. Each landbo household plans its own farm, as in any village.</td></tr>
+<tr><td>On the map</td><td>Farms of 3–4 buildings</td><td>One seat of two hexes with 10 or more buildings. Landbo farms look ordinary, so only the Dynasty land overlay (decided 4 Dec, which counts land let out) shows the estate.</td></tr>
+</tbody></table>
+</div></section><section class="band" id="fit"><div class="wrap">
+<h2>How it fits the game, and tuning</h2>
+<p>No tuning was done. Most of the estate fits systems the game already has: <code>own</code> and <code>use</code>, tenancy, foreclosure, the elite class, servants, the torp, the mill as a facility, and the Dynasty land overlay. What would be new:</p>
+<ul>
+<li>a rent in kind paid on a fixed day;</li>
+<li>leases that run for a term;</li>
+<li>a seat bigger than one farm;</li>
+<li>a short list of the big man's yearly Decisions.</li>
+</ul>
+<p>Two settings would need to move if estates are to arise in play: harder land or more misfortune, and the elite threshold measured against the rent. A third, the mill's cost, would need to move if the mill is to mark a big man.</p>
+</div></section><section class="band alt" id="questions"><div class="wrap">
+<h2>Assumptions and questions</h2>
+<p>I made no design changes. Each question has my suggestion, which is only a suggestion until you decide.</p>
+<div class="q"><b>1. Rent.</b> Should a landbo pay a share of each harvest (the game's quarter now) or a fixed avrad in kind on a rent day, which the lord may remit in a bad year? <i>Suggestion: fixed avrad with remission as the lord's decision, since it carries the estate's drama.</i></div>
+<div class="q"><b>2. How estates arise.</b> Should they only emerge in play, or may a scenario also start with one? <i>Suggestion: both, with the same mechanics. Emergence needs harder land or more misfortune than now (finding 2).</i></div>
+<div class="q"><b>3. An estate's mill.</b> Does the owner build it on his own land by his own decision, with the meeting only hearing objections (water, fishing, meadow)? Or is every mill a meeting decision? <i>Suggestion: the owner decides, and the meeting hears objections, as in Swedish law.</i></div>
+<div class="q"><b>4. Leases.</b> Should tenancies run for a term (6 years, renewed for a fee, the old tenant first) instead of for the tenant's life? <i>Suggestion: a 6-year term, renewed as a Decision.</i></div>
+<div class="q"><b>5. Frälse and thralls.</b> Leave both out for now? <i>Suggestion: leave thralls out. Keep frälse as a later, abstract bargain (freedom from dues for service to the Crown), with no warfare.</i></div>
+<h3>Assumptions made</h3>
+<ul>
+<li>A food-year is about 1,300 kg of grain. A game day of work is about 6 real working days. A full farm needs about 36 game days of field work a year.</li>
+<li>Weather is lognormal with a log standard deviation of 0.28, giving the game's one-in-four bad year at 0.82 of the median. A harvest fails to half one year in twenty.</li>
+<li>Landbor owe 2 days a year, as in the game's Tenancy row. Its unit is not stated there; I read it as game days, which is high by history (2–12 real days).</li>
+<li>Croft land is half a farm at 0.6 of its soil. A croft's rent is its days of work only.</li>
+<li>Land costs 14 years of its rent (rent at 7% of the price, before 1350). Households spend any store above 3 food-years on standing.</li>
+<li>The mill's materials take half a worker game day a load. Hand grinding takes a tenth of a household's work.</li>
+<li>The mock's villages come from the game's generator. The seat, the demesne, the mill and the crofts are drawn by hand. The limed house stands in for a stone house, since the art has none.</li>
+</ul>
+</div></section><section class="band" id="answers"><div class="wrap">
+<h2>Kim's answers</h2>
+<p>Not yet answered (5 Dec 2026).</p>
+</div></section>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</body>
+</html>
