@@ -124,6 +124,7 @@
   "sim/progress.ts",
   "sim/cottageplan.ts",
   "sim/expansion.ts",
+  "sim/torp.ts",
   "sim/allotment.ts",
   "sim/farmclaims.ts",
   "sim/wells.ts",

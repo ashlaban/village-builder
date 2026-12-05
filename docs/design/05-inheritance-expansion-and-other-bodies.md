@@ -70,6 +70,19 @@ offers" stands for how an offer is made and answered.
 | The mill | A village's mill is a question of its meeting while it has none: each holder votes yes where the mill would save its household the grinding at home (its house within a mill's use of the green, no other mill in reach), a majority carries it; the alderman founds it once the meeting has said yes and the stones and loads are ready. How rare mills were, and their building time: own thread | Decided, Kim, 5 Dec |
 | A refused tenancy | Given notice at the reckoning; the tenant household leaves by a Move Decision within the season, and a delay past it costs it opinion and goodwill with the owner and the village | Decided, Kim, 5 Dec (the penalty's size Proposed) |
 
+### The torp (Kim, 5 December 2026)
+
+A head's farm for a member (the heir's farm of VB-255) is a torp: a daughter farm cleared on the village's outland and held under the home farm. Code: `sim/torp`.
+
+| Aspect | Design | Status |
+| --- | --- | --- |
+| Built on the heir's farm | The household's project that clears a plot and raises its cottage for a member, its work the household's | Decided, Kim, 5 Dec |
+| Where | The village's outland (or wilderness), outside its fields, within 6 hours' walk of the home farm along a trail; the best farmland first, the walk weighing little (TORP.perHour). The plots the village clears for its landless stay near the green | Decided, Kim, 5 Dec (the weight Proposed) |
+| The village's yes | Its alderman's, by custom, not the meeting's: none while the office is vacant or he is away; refused where his opinion of the head is below TORP.opinion | Decided, Kim, 4 Dec (the refusal's rule Proposed) |
+| Under the home farm | The torp's household owes the home farm 4 game days of work a year, to whoever holds the home farm (after a death, the heir: a younger brother works for his elder) | Decided, Kim, 4-5 Dec; not built yet |
+| Counted against the inheritance | A torp granted to a child counts against its share, as a dowry | Decided, Kim, 4 Dec; not built yet |
+| Crofters | Only the head's own children for now; a crofter waits for Decisions | Decided, Kim, 5 Dec |
+
 ### The round as offers (the plan of VB-682, 16 November; Proposed)
 
 Every act is a pawn's (Principles for decisions), and the round was the actor: its matcher paired the unmarried and its steps handed out farms, plots, places in service and new land. Kim's answers of 16 November turn it round: offers are made all the year and the round is their due date; a move needs the pawn's yes and the receiving head's, the head left only for a marriage or one under age; heads arrange matches and the member may refuse; and a pawn pursues one rung at a time, a rung being one answer to "where do I live next year". The plan is `docs/plans/VB-682.md`; the rows are Proposed until their tasks land, and until then the rules above (Leaving home) and below (Marriage as a negotiation, Households short of people, Moving to new land) are the game's. Where a row moves a Decided point it says so, and Kim may strike it.
