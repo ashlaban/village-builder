@@ -33,7 +33,8 @@ import * as Steps from './steps.ts';
 import { register, issue } from './commands.ts';
 import { age, spouseOf, villageOf, fullName, log, atFarm, unplanned } from './records.ts';
 import { of as traitOf } from './traits.ts';
-import { opinionOf, balance, book as bookGoodwill } from './relations.ts';
+import { opinionOf, balance, book as bookGoodwill, remember } from './relations.ts';
+import { SOCIAL } from './ties.ts';
 import { goodOf } from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Obligations from './obligations.ts';
@@ -1333,6 +1334,18 @@ function breachWhy(st: State, actor: number, a: BreachArgs) {
     leviedWhy(st, actor, a.levy, a) || (a.K !== undefined && !(a.K >= 0) ? 'a breach carries its reckoning' : null)
   );
 }
+// A village's levy breached by household hid's head (Kim, 4 Dec): each other holder of the village thinks less of it, more faintly than
+// the alderman (OUTER.others of the memory's weight; the work day's own, sim/workdays stayedAway, is told there).
+function thinkLess(st: State, vid: number, hid: number, head: number, agent: number | null | undefined) {
+  const v = st.villages[vid];
+  if (!v) return;
+  for (const fid of v.farmsteads) {
+    const g = st.households[st.farmsteads[fid].household ?? -1],
+      h = g && !g.dissolved && g.id !== hid ? g.holder : null;
+    if (h !== null && h !== agent && st.pawns[h] && st.pawns[h].alive)
+      remember(st, h, head, 'keptBack', OUTER.others * SOCIAL.memories.keptBack.v);
+  }
+}
 VB.counter('dayBreached', 'Days of an outer levy breached by the levied head (sim/levies breach, VB-1769)');
 function breach(st: State, actor: number, a: BreachArgs) {
   const o = levyAt(st, a.levy),
@@ -1346,8 +1359,11 @@ function breach(st: State, actor: number, a: BreachArgs) {
   if (o.source !== 'debt') Obligations.lapse(st, o.id, 'breached', Math.min(n, Obligations.left(o)));
   const live =
     Obligations.isLive(o) && agent !== null && agent !== undefined && agent !== actor && st.pawns[agent].alive;
-  if (agent !== null && agent !== undefined && agent !== actor && st.pawns[agent].alive)
+  if (agent !== null && agent !== undefined && agent !== actor && st.pawns[agent].alive) {
     bookGoodwill(st, agent, actor, OUTER.worth);
+    remember(st, agent, actor, 'keptBack'); // its agent thinks less of the head (Kim, 4 Dec), felt by honour
+  }
+  if (o.creditor.kind === 'village') thinkLess(st, o.creditor.id, hh.id, actor, agent);
   if (live) Obligations.setLevy(st, o.id, { breaches: [...o.breaches, { day: a.day, K, by: actor }] });
   if (hh.farmstead !== null) {
     const f = st.farmsteads[hh.farmstead],
@@ -1815,6 +1831,7 @@ function leviesOf(st: State, party: PartyRef) {
 }
 const X_PAGE = ['levyOf', 'hours'] as const;
 export {
+  thinkLess,
   X_PAGE as PAGE,
   step,
   SWITCH,
