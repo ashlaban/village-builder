@@ -1,11 +1,12 @@
-// @sys page/ui2life: the line's life events as cards over the map that pause the game, and as an info alert (Kim, 5 Dec)
+// @sys page/ui2life: the line's life events as cards over the map that pause the game, and as badges at the left edge (Kim, 5-6 Dec)
 // ======== life-event cards (Kim, 5 Dec 2026; docs/future/life-events) ========
 // The line's own life events are read from the record as they are written: a child born to the played pawn, a marriage of the played
 // pawn or of its child, a child moving out (not by marriage, which its marriage tells), and a death in the played household. Each
 // pauses the game with a card over the map (Kim: a birth pauses too); the events of one game day share one card (Kim). The played
 // pawn's own death shows two cards stacked, its death and the succession (page/play lineNews), and pauses (Kim, 5 Dec 22:57). Every
-// kind can be turned off in Options (Kim: a setting per kind): off, it shows no card and does not pause, and its alert stays. Every
-// event is also an info alert in the top bar (Kim: they also appear as alerts), which stays until the player dismisses it (Kim, 6 Dec).
+// kind can be turned off in Options (Kim: a setting per kind): off, it shows no card and does not pause, and its badge stays. Every
+// event is also a badge at the left edge of the screen (Kim: they also appear as alerts, badges at the edge; 6 Dec: along the left
+// side, until dismissed).
 // The page only reads st.
 const LIFE_OFF_KEY = 'vb.lifeOff';
 // The kinds, in the order Options lists them: label and icon.
@@ -26,8 +27,9 @@ try {
 /** @typedef {{kind: string, ev: any, faces: number[], title: string, dead?: boolean, self?: boolean, arrow?: boolean,
  *   note?: string, chips?: string[], words?: string[]}} LifeRow */
 /** @typedef {{day: number, rows: LifeRow[], stack?: boolean, under?: LifeCard}} LifeCard */
-/** @type {{st: object | null, from: number, seen: WeakSet<object>, cards: LifeCard[], open: LifeCard | null, resume: number, recent: LifeRow[]}} */
-const life = { st: null, from: 0, seen: new WeakSet(), cards: [], open: null, resume: 0, recent: [] };
+/** @type {{st: object | null, from: number, seen: WeakSet<object>, cards: LifeCard[], open: LifeCard | null, resume: number,
+ *   recent: LifeRow[], pop: number}} */
+const life = { st: null, from: 0, seen: new WeakSet(), cards: [], open: null, resume: 0, recent: [], pop: -1 };
 const lifeGiven = (id) => st.pawns[id].given;
 const lifeChildOf = (id, of) => {
   const p = st.pawns[id];
@@ -86,10 +88,11 @@ function lifeWords(row) {
 // Read the record's new events each frame: the line's rows, gathered by game day into cards (the played pawn's death and its
 // succession into two cards stacked); a card whose kinds are all off is not shown, its rows go to the alert alone.
 function lifeTick() {
+  lifeBadges();
   if (!UI2 || !st || !st.player) return;
   if (life.st !== st) {
     // a new game or a load: only what happens from now on is told
-    Object.assign(life, { st, from: st.t, seen: new WeakSet(), cards: [], open: null, recent: [] });
+    Object.assign(life, { st, from: st.t, seen: new WeakSet(), cards: [], open: null, recent: [], pop: -1 });
     lifeClose(false);
     return;
   }
@@ -116,7 +119,9 @@ function lifeTick() {
     if (row.self && lineNews && lineNews.dead === row.ev.pawn) {
       // the played pawn's death: its card and the succession's, stacked, each its own kind's switch
       life.cards.push({ day: -1, rows: [row], stack: true });
-      life.cards.push({ day: -1, rows: [lifeSuccessionRow(row.ev)], stack: true });
+      const next = lifeSuccessionRow(row.ev);
+      life.recent.push(next);
+      life.cards.push({ day: -1, rows: [next], stack: true });
       continue;
     }
     const day = Math.floor(row.ev.t / Sim.DAY),
@@ -223,27 +228,74 @@ function lifeClose(resume) {
   if (resume && life.resume > 0) setSpeed(life.resume);
   life.resume = 0;
 }
-// The alert: the line's events since it was last dismissed, the newest's icon, their count, their titles behind a tap, and Dismiss.
-ALERT_RULES.push(() => {
-  if (!st || life.st !== st) return null;
-  const list = life.recent;
-  if (!list.length) return null;
-  const last = list[list.length - 1],
-    home = farmOf(st.pawns[st.player.pawn]);
-  return {
-    k: 'life',
-    level: 0,
-    icon: LIFE_KINDS[last.kind].icon(),
-    n: list.length > 1 ? String(list.length) : '',
-    line: list.map((r) => r.title).join('; '),
-    go: home ? { tile: home.house, chain: null } : null,
-    dismiss: true,
-  };
-});
-UI_CLICKS.dismissAlert = (d) => {
-  if (d.k === 'life') life.recent = [];
-  ui.yinfo = null;
-};
+// ---- the badges along the left edge (Kim, 6 Dec: "along the left side of the screen ... appear from the display edge, approximately
+// square"): one a life event since it was dismissed, newest at the foot, under the portrait; the face of who it was about with its kind's
+// mark in the corner. A tap opens its words beside it with Dismiss; a badge stays until dismissed. At most LIFE_BADGES show; the
+// older are counted on the last.
+const LIFE_BADGES = 6;
+const LIFE_TINT = { birth: 'b', marriage: 'm', move: 'v', death: 'd', succession: 's' };
+let lifeBadgeSig = '';
+function lifeBadges() {
+  let el = $('u2LifeEdge');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'u2LifeEdge';
+    el.className = 'u2-lifeedge';
+    el.addEventListener('click', (e) => {
+      const t = e.target instanceof Element ? e.target : null,
+        x = t && t.closest('[data-life-dismiss]'),
+        b = t && t.closest('[data-life-badge]');
+      if (x instanceof HTMLElement) {
+        life.recent.splice(+(x.dataset.lifeDismiss || 0), 1);
+        life.pop = -1;
+      } else if (b instanceof HTMLElement)
+        life.pop = life.pop === +(b.dataset.lifeBadge || 0) ? -1 : +(b.dataset.lifeBadge || 0);
+      lifeBadgeSig = '';
+      lifeBadges();
+    });
+    document.body.appendChild(el);
+  }
+  const on = UI2 && !!st && life.st === st && !$('u2').hidden && life.recent.length > 0;
+  const sig = on ? `${life.recent.length}:${life.pop}:${life.recent.map((r) => r.ev.t + r.kind).join()}` : '';
+  if (sig === lifeBadgeSig) return;
+  lifeBadgeSig = sig;
+  el.hidden = !on;
+  if (!on) return;
+  const face = $('u2Face').getBoundingClientRect();
+  el.style.top = `${Math.round(face.bottom + 12)}px`;
+  const n = life.recent.length,
+    from = Math.max(0, n - LIFE_BADGES);
+  el.innerHTML = life.recent
+    .slice(from)
+    .map((r, j) => {
+      const i = from + j,
+        who = r.kind === 'succession' ? r.faces[1] : r.faces[0],
+        more = j === 0 && from > 0 ? `<b class="u2-lifemore">+${from}</b>` : '';
+      return (
+        `<div class="u2-lifeslot"><button type="button" class="u2-lifebadge t${LIFE_TINT[r.kind]}" data-life-badge="${i}" ` +
+        `aria-expanded="${life.pop === i}" aria-label="${esc(r.title)}" title="${esc(r.title)}">` +
+        `<span class="u2-lifebf${r.dead ? ' dead' : ''}">${faceImg(who, 'face')}</span>` +
+        `<span class="u2-lifebk">${LIFE_KINDS[r.kind].icon()}</span>${more}</button>` +
+        (life.pop === i ? lifePopHTML(r, i) : '') +
+        '</div>'
+      );
+    })
+    .join('');
+}
+// A badge opened: its title, when, the words behind ▸, and Dismiss.
+function lifePopHTML(r, i) {
+  const cal = Sim.cal(r.ev.t),
+    words = r.words || lifeWords(r);
+  return (
+    `<div class="u2-lifepop"><b>${esc(r.title)}</b>` +
+    `<div class="u2-lifewhen">${seasonIcon(cal.season)}<span>${cap(Sim.SEASONS[cal.season])} ` +
+    `${U2_WEEK[Math.floor(cal.doy / 4) % 3]} · year ${u2Year(cal)}</span></div>` +
+    (words.length
+      ? `<details class="u2-lifewhy"><summary>▸ ···</summary>${words.map((w) => `<p>${esc(w)}</p>`).join('')}</details>`
+      : '') +
+    `<button type="button" class="u2-ygo" data-life-dismiss="${i}">${ICON.close}<span>Dismiss</span></button></div>`
+  );
+}
 // Options: a switch a kind (Kim: every kind can be turned off), kept in this browser as the theme is.
 function drawLifeOptions() {
   const box = $('lifeKinds');

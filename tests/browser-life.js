@@ -73,12 +73,12 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     const card = await page.evaluate(() => ({
       text: document.querySelector('#u2Life').textContent,
       speed: __lifeTest.speed,
-      alert: !!document.querySelector('#u2Alert [data-k="alert-life"]'),
+      alert: !!document.querySelector('#u2LifeEdge [data-life-badge]'),
     }));
     const name1 = await page.evaluate((id) => __lifeTest.st.pawns[id].given, dead1);
     assert.ok(card.text.includes(`${name1} has died`), `the card tells the death: ${card.text}`);
     assert.strictEqual(card.speed, 0, 'the card pauses the game');
-    assert.ok(card.alert, 'the death is an info alert in the top bar too');
+    assert.ok(card.alert, 'the death is a badge at the left edge too');
     await shot('life-death');
     await page.locator('#u2Life details summary').first().click();
     await shot('life-death-why');
@@ -92,7 +92,9 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     const off = await page.evaluate(() => ({
       shown: !document.getElementById('u2Life').hidden,
       speed: __lifeTest.speed,
-      alert: document.querySelector('#u2Alert [data-k="alert-life"]')?.getAttribute('aria-label') || '',
+      alert: [...document.querySelectorAll('#u2LifeEdge [data-life-badge]')]
+        .map((b) => b.getAttribute('aria-label'))
+        .join('; '),
     }));
     const name2 = await page.evaluate((id) => __lifeTest.st.pawns[id].given, dead2);
     assert.ok(!off.shown && off.speed === 2, 'a kind turned off shows no card and does not pause');
@@ -125,14 +127,15 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     });
     await page.waitForTimeout(1500);
     await shot('life-badge');
-    const chip = page.locator('#u2Alert [data-k="alert-life"]');
-    assert.ok(await chip.count(), 'the life badge stays after 5 game days');
-    await chip.click();
-    await page.waitForSelector('[data-hud="dismissAlert"]');
+    const badges = page.locator('#u2LifeEdge [data-life-badge]'),
+      n = await badges.count();
+    assert.ok(n >= 4, `the badges stay after 5 game days, one an event: ${n}`);
+    await badges.last().click();
+    await page.waitForSelector('[data-life-dismiss]');
     await shot('life-badge-open');
-    await page.locator('[data-hud="dismissAlert"]').click();
+    await page.locator('[data-life-dismiss]').click();
     await page.waitForTimeout(800);
-    assert.strictEqual(await chip.count(), 0, 'Dismiss takes the badge away');
+    assert.strictEqual(await badges.count(), n - 1, 'Dismiss takes its badge away');
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log('browser-life: ok');
   } finally {
