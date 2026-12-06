@@ -18,7 +18,8 @@ const html = browserHTML(
   builtPage({ ui2: true }).replace(
     HOOK,
     'window.__topTest = { zoom(z) { cam.z = zt = z; vel.x = vel.y = 0; }, get z() { return cam.z; }, get R() { return w.R; }, ' +
-      'get st() { return st; }, get Sim() { return Sim; }, pause: () => setSpeed(0), farm: () => playedHouse().f, frostRisk: (e) => frostRisk(e, planNow()), open: (i) => { ui.at = i; redraw("marks"); } };\n' +
+      'get st() { return st; }, get Sim() { return Sim; }, col: (list, room) => alertColumn(list, room), ' +
+      ' pause: () => setSpeed(0), farm: () => playedHouse().f, frostRisk: (e) => frostRisk(e, planNow()), open: (i) => { ui.at = i; redraw("marks"); } };\n' +
       HOOK,
   ),
 );
@@ -77,7 +78,7 @@ const BAR = () =>
           y = box('u2Season');
         return {
           inside: y.left >= c.left && y.right <= c.right + 1 && y.width > 0,
-          band: !document.getElementById('u2Alert').hidden,
+          band: !!document.getElementById('u2Alert'),
           sameRow: Math.abs(c.top - box('u2Speed').top) < 2,
         };
       });
@@ -143,25 +144,57 @@ const BAR = () =>
       f.fields[0].stage = 'ripe';
       st.t = Math.floor(st.t / VB.sim.YEAR) * VB.sim.YEAR + (2 * VB.sim.SEASON_DAYS + 5) * VB.sim.DAY + 9;
     });
-    await page.waitForFunction(() => document.querySelectorAll('#u2Alert .u2-yalert').length >= 2);
+    await page.waitForFunction(() => document.querySelectorAll('#u2Acol .u2-yalert').length >= 2);
     const chips = await page.evaluate(() =>
-      [...document.querySelectorAll('#u2Alert .u2-yalert')].map((b) => {
+      [...document.querySelectorAll('#u2Acol .u2-yalert')].map((b) => {
         const r = b.getBoundingClientRect();
-        return { cls: b.className, k: b.dataset.k, inBar: r.top >= 0 && r.bottom < 90 && r.width > 0 };
+        const face = document.getElementById('u2Face').getBoundingClientRect();
+        return { cls: b.className, k: b.dataset.k, inCol: r.left < 70 && r.top > face.bottom && r.width > 0, y: r.top };
       }),
     );
+    // top to foot: the ripe field's info, then the frost's warning at the foot (Kim, 6 Dec: problems, warnings, info from the foot up)
+    assert(chips.length === 2 && chips[0].y < chips[1].y, `the column's order: ${JSON.stringify(chips)}`);
     assert.deepStrictEqual(
-      chips.map((c) => [c.k, c.cls.includes(c.k === 'alert-frost' ? 'a1' : 'a0'), c.inBar]),
+      chips.map((c) => [c.k, c.cls.includes(c.k === 'alert-frost' ? 'a1' : 'a0'), c.inCol]),
       [
-        ['alert-frost', true, true],
         ['alert-ripe', true, true],
+        ['alert-frost', true, true],
       ],
-      `a warning for the frost, then the ripe field's info, in the bar: ${JSON.stringify(chips)}`,
+      `a warning for the frost, then the ripe field's info, in the column: ${JSON.stringify(chips)}`,
     );
-    await page.evaluate(() => document.querySelector('#u2Alert .u2-yalert.a1').click());
-    await page.waitForFunction(() => document.querySelector('#u2Alert .u2-ypanel.a1 .u2-ygo'));
-    const said = await page.evaluate(() => document.querySelector('#u2Alert .u2-ypanel.a1 .u2-ywords').textContent);
+    await page.evaluate(() => document.querySelector('#u2Acol .u2-yalert.a1').click());
+    await page.waitForFunction(() => document.querySelector('#u2Acol .u2-ypanel.a1 .u2-ygo'));
+    const said = await page.evaluate(() => document.querySelector('#u2Acol .u2-ypanel.a1 .u2-ywords').textContent);
     assert(/frost may come in 2 days/i.test(said), `the warning's words: "${said}"`);
+    // many alerts (Kim, 6 Dec, mock E3): one stack; the problem at the foot, the newest nearest it within a level, and those farthest
+    // from the foot overlap, past that a +N
+    const many = await page.evaluate(() => {
+      const a = (k, level) => ({ k, level, icon: '', line: k });
+      const list = [
+        a('i1', 0),
+        a('i2', 0),
+        a('w1', 1),
+        a('p1', 2),
+        a('i3', 0),
+        a('i4', 0),
+        a('i5', 0),
+        a('i6', 0),
+        a('i7', 0),
+        a('w2', 1),
+      ];
+      const box = document.createElement('div');
+      box.innerHTML = window.__topTest.col(list, 200);
+      return {
+        keys: [...box.querySelectorAll('.u2-yalert')].map((b) => b.dataset.k.slice(6)),
+        tight: box.querySelectorAll('.u2-acell.tight').length,
+        more: (box.querySelector('.u2-amore') || {}).textContent,
+      };
+    });
+    assert.deepStrictEqual(
+      many,
+      { keys: ['i2', 'i3', 'i4', 'i5', 'i6', 'i7', 'w1', 'w2', 'p1'], tight: 5, more: '+1' },
+      `a long column overlaps its top and counts the rest: ${JSON.stringify(many)}`,
+    );
     // the fix marked where the player acts (Kim, 2 Dec): the ripe field's tile carries the warning's "!", its ring the harvest act
     // with it; the house's ring marks Cut firewood with the fire's problem once the woodpile is gone
     const tile0 = await page.evaluate(() => window.__topTest.farm().fields[0].tile);
@@ -189,7 +222,7 @@ const BAR = () =>
       T.open(f.house);
       return f.house;
     });
-    await page.waitForFunction(() => document.querySelector('#u2Alert .u2-yalert.a2[data-k="alert-fire"]'));
+    await page.waitForFunction(() => document.querySelector('#u2Acol .u2-yalert.a2[data-k="alert-fire"]'));
     await page.waitForFunction(() => document.querySelector('#u2Pins .u2-ring .u2-afix.a2'));
     // in the Home group with other acts: the group marked, and opened, the act in it
     const fireFix = await page.evaluate(async () => {

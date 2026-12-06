@@ -154,7 +154,6 @@ function u2Init() {
       <div class="u2-calx" id="u2Calx" hidden>
         <button type="button" class="u2-corner u2-cal" id="u2Cal" aria-expanded="false"></button>
         <div class="u2-season" id="u2Season" hidden></div></div>
-      <div class="u2-alert" id="u2Alert" hidden></div>
       <div class="u2-speed" id="u2Speed" hidden>
         <button type="button" class="u2-corner" id="u2Pace" aria-expanded="false"></button>
         <div class="u2-fold" id="u2Paces" role="group" aria-label="Game speed" hidden>
@@ -167,6 +166,7 @@ function u2Init() {
     <div class="u2-facewrap" id="u2Facewrap" hidden>
       <button type="button" class="u2-corner u2-face" id="u2Face" data-hud="face" aria-expanded="false"></button>
       <div class="u2-abody down u2-facep" id="u2Facep" role="group" hidden></div></div>
+    <div class="u2-acol" id="u2Acol" role="group" aria-label="Alerts" hidden></div>
     <div class="u2-help u2-card" id="u2Help" role="status" hidden></div>
     <div class="u2-lens" id="u2Lens" role="group" aria-label="What the map shows" hidden></div>
     <div class="u2-key" id="u2Key" hidden></div>
@@ -231,7 +231,7 @@ function u2Frame() {
   u2.bottom.hidden = !playing || !u2.welcome.hidden;
   u2.mode.parentElement.hidden = u2.planbtn.parentElement.hidden = played() < 0;
   if (u2.dock.hidden) {
-    u2.sheet.hidden = u2.alert.hidden = u2.season.hidden = true;
+    u2.sheet.hidden = u2.acol.hidden = u2.season.hidden = true;
     if (!site) u2Marks([]);
     if (!u2.bottom.hidden) renderModes();
   } else renderHud();

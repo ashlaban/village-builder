@@ -57,7 +57,10 @@ const ui = {
   ftab: 'sum', // the tab open on the portrait's panel (page/ui2pawn): Summary, where it opens
   /** @type {string | null} */ pinfo: null, // the plan bar
   /** @type {string | null} */ binfo: null, // the Build sheet
-  /** @type {string | null} */ yinfo: null, // the season's line
+  /** @type {string | null} */ yinfo: null, // the season's line, or an alert of the column ('alert-' and its key)
+  /** @type {Map<string, number>} when each alert now shown first showed, in order (page/ui2alerts alertOrder) */
+  alertSeen: new Map(),
+  alertSeq: 0,
   // ---- read off the state and kept between frames ----
   buildCall: false, // something can be built that is called for: the mode button's mark (page/ui2modes)
   /** @type {{mark: string, tile: number, cls: string, html: string, why: string}[] | null} the marks on the land, for a tap */
@@ -197,12 +200,21 @@ function yearGo(chain, hh, f) {
   return first === undefined ? null : { chain, tile: first };
 }
 const YEAR_GO = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest' };
+// The alert column's height: from under the portrait to above the plan strip (or the bottom corners), in steps of 10 px
+function alertRoom() {
+  const top = u2.facewrap.getBoundingClientRect().top + 62,
+    d = u2.dock.getBoundingClientRect(),
+    foot = !u2.dock.hidden && d.height > 0 ? d.top : u2.bottom.getBoundingClientRect().top;
+  return Math.max(0, Math.floor((foot - 10 - top) / 10) * 10);
+}
 function renderYear() {
   const { hh, f } = playedHouse();
   if (!hh) return;
   const Y = seasonView(hh, f),
     A = alertsNow(hh, f), // the alerts at three levels (page/ui2alerts)
+    room = alertRoom(),
     key =
+      `${room}|` +
       `${Y.c.year}|${Y.c.doy}|${Y.line}|${Y.ripe.join()}|${ui.yinfo}|${Y.go ? `${Y.go.chain}${Y.go.tile}` : ''}|` +
       A.map((a) => `${a.k}${a.n}${a.line}`).join();
   if (!needsDraw('year', key)) return;
@@ -228,9 +240,9 @@ function renderYear() {
           : '') +
         '</div>'
       : '');
-  // the alerts keep a band of their own beside it, only while there are any, until they move to the left column (VB-2176)
-  u2.alert.innerHTML = alertChips(A) + alertPanel(A);
-  u2.alert.hidden = !A.length;
+  // the alerts: the column at the left edge, under the portrait, down to the plan strip (Kim, 6 Dec; VB-2176)
+  u2.acol.innerHTML = alertColumn(A, room);
+  u2.acol.hidden = !A.length;
 }
 // ---- the tabs ----
 // Centre tile i in the land between the bars, at once: no glide, the zoom kept (Kim, 2 Dec: the map moves only when the player drags
@@ -263,7 +275,7 @@ function renderHud() {
   const empty = (!!ui.tab && !U2_SOON[ui.tab]) || !!ui.place;
   u2.season.hidden = false;
   u2.season.classList.toggle('empty', empty);
-  u2.alert.classList.toggle('empty', empty);
+  u2.acol.classList.toggle('empty', empty);
   renderBuild(f);
   landMarks(id, hh, f);
   renderPlan();
