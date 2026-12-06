@@ -58,7 +58,7 @@ const HOOKS = [
   ['const SIZES = { t: [120, 85],', `const SIZES = { x: [${cols}, ${rows}], t: [120, 85],`],
   ['Sim.seed(wd, seed, scenario, custom ? custom.places : null)', 'window.__seedVillage(wd, seed)'],
 ];
-let html = htmlPath ? fs.readFileSync(htmlPath, 'utf8') : require('../tests/lib/page').builtPage();
+let html = htmlPath ? fs.readFileSync(htmlPath, 'utf8') : require('../tests/lib/page').classicPage();
 for (const [from, to] of HOOKS) {
   if (!html.includes(from)) throw new Error(`hook not found: the page script changed (${from})`);
   html = html.replace(from, to);
