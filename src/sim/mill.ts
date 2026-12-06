@@ -1,12 +1,12 @@
-// @sys sim/mill [material]: the village mill (VB-093): a water mill on a river tile within reach of the green, else a windmill on a free open
+// @sys sim/mill [material]: the village mill (VB-093): a brook mill on a river tile within reach of the green (none without: the windmill
 import type { Goal } from './methods.ts';
 import type { NearCtx } from './quern.ts';
 import type { Household, State, Agent, Village, Farmstead, Facility, Job, OwnerRef, VillageMill } from '../types.ts';
 import type { JobKind, Post } from './kinds.ts';
-import { onTile } from '../world/grid.ts';
+import { onTile, anyNeighbour } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
-import { DAY, YEAR } from './rules.ts';
+import { DAY, YEAR, YEAR_DAYS, cal } from './rules.ts';
 import type { Cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as M_sim_registry from './registry.ts';
@@ -23,7 +23,8 @@ import { dailyNeed } from './hunger.ts';
 import { householdsIn, log } from './records.ts';
 import * as Facilities from './facilities.ts';
 import { worn, wearOf, belongingOf } from './belongings.ts';
-// tile, hills first; decided at its meeting by a vote of a village of MILL.farms farms or more with none; its pair of millstones hewn first as a
+// comes with the big mill, design section 8, Two kinds of mill), turning in the spring flood and the autumn rains; decided at its
+// meeting by a vote of a village of MILL.farms farms or more with none; its pair of millstones hewn first as a
 // village job (hewMillstones) from loads of sandstone or granite carried off its households' heaps to the green; its stone, timber and
 // iron carried load by load from its households' stores to the mill's tile (millstuff) until it holds them all; and grinding at the mill:
 // a household carries its grain there (millgrain), grinds it MILL.speed times the sandstone quern (grindAtMill) and carries the flour
@@ -37,11 +38,20 @@ import { worn, wearOf, belongingOf } from './belongings.ts';
 // @tunable MILL: the village mill (VB-093; Agreed, 30 Oct: the windmill's hours, the speed, the toll; Decided, 11 Nov: the water mill's
 // hours, the stones and the iron; the rest Proposed). farms: the occupied farms a village has before it builds one; reach: steps from
 // the green to the mill's tile; use: steps from a household's house to a mill it grinds at; water, wind: the hours of raising each;
-// stone, timber, iron: the loads it takes (stone and timber loads, iron in blooms), from the village's households' stores in turn;
+// stone, timber, iron: the loads it takes (stone and timber loads, iron in blooms; none for a brook mill, Kim 6 Dec 2026: it needs hardly
+// any, and there is no iron on the island yet), from the village's households' stores in turn;
 // stones, hewHours: the loads of one rock a pair of millstones is hewn from, and the hewing's hours; speed: the mill's grinding against
-// the sound sandstone quern (times its stones' grit and grade, as a quern's: granite's 0.8 makes it 4); toll: the share of the grain a
-// household of another village leaves to the owning village's store; grindHours: one grinding at the mill (its grain is
-// perHour * speed an hour); perHour, flourDays: the sound sandstone quern's grain an hour and the days of flour a household keeps, as
+// the sound sandstone quern (times its stones' grit and grade, as a quern's: granite's 0.8 makes it 8; speed 10, Kim 5 Dec: a brook mill grinds
+// near unattended); toll: the share of the grain a
+// household of another village leaves to the owning village's store; years, loadHours: the game years of saved grinding a holder weighs
+// against its share of the building at the meeting's vote (Kim, 5 Dec 2026: about 5; history's payback 5 to 10 years), and the game
+// hours a load's carrying is reckoned at there (Proposed); perDay: the grain a brook mill grinds in a game day at most (history: about
+// 100 kg in 24 real hours, some 700 kg a real week; a grain unit about 4.5 kg, an adult's ration of a game day; serving 5 to 10
+// households); turns: the spells a brook mill turns in (season, season day from and to),
+// the quern grinding the rest of the year (Kim, 5 Dec 2026: the spring flood, April and May, and a shorter spell in the autumn rains,
+// mid October to mid November; history 6 to 16 real weeks a year); grindHours:
+// one grinding at the mill (its grain is perHour * speed an hour); perHour, flourDays: the sound sandstone quern's grain an hour and
+// the days of flour a household keeps, as
 // QUERN's (sim/quern; tests/mill.js holds them equal); low: the share of those days' flour below which a household goes to grind; urgency:
 // the hewing a side craft's, the grinding the quern's.
 const MILL = {
@@ -52,11 +62,18 @@ const MILL = {
   wind: 140,
   stone: 10,
   timber: 20,
-  iron: 1,
+  iron: 0,
   stones: 2,
   hewHours: 30,
-  speed: 5,
+  speed: 10,
   toll: 1 / 16,
+  years: 5,
+  loadHours: 1,
+  perDay: 150,
+  turns: [
+    { season: 0, from: 4, to: 11 },
+    { season: 2, from: 6, to: 9 },
+  ],
   grindHours: 2,
   perHour: 4,
   flourDays: 10,
@@ -67,6 +84,11 @@ const MILL = {
 };
 const KIND_LIST = ['mill', 'windmill'];
 const isMill = (fac: Facility) => fac.kind === 'mill' || fac.kind === 'windmill';
+// The brook mill turns now: in one of MILL.turns, the spring flood and the autumn rains (Kim, 5 Dec 2026: a brook mill is seasonal).
+function turning(st: State) {
+  const c = cal(st.t);
+  return MILL.turns.some((s) => c.season === s.season && c.sday >= s.from && c.sday <= s.to);
+}
 const LOADS = (): Record<string, number> => ({ stone: MILL.stone, timber: MILL.timber, iron: MILL.iron });
 VB.counter('millAsk', "Tiles and mills read for a village's mill and a household's mill in reach (sim/mill, VB-093)");
 const free = (st: State, hh: Household, good: string) =>
@@ -102,7 +124,8 @@ function stonesRock(st: State, hhs: Household[], m: VillageMill) {
 //   are hewn, or null), kind ('mill' | 'windmill', the site's), held ({stone, timber, iron}: the loads carried to the site, up to MILL's;
 //   spent as it is founded), rock ({[rock]: n}: the loads of sandstone or granite carried to the green for its millstones, spent as they
 //   are hewn), grist ({[household id]: grain}: the grain a household carried to the standing mill, ground there by it), toll (the grain
-//   other villages' households left at the mill, the owning village's, lying there)} or absent: the village's want of a mill (VB-093).
+//   other villages' households left at the mill, the owning village's, lying there), today ({day, n}: the game day and the grain laid at
+//   the mill for grinding that day, up to MILL.perDay)} or absent: the village's want of a mill (VB-093).
 //   Written only here.
 const ownMill = (st: State, v: Village) => {
   for (const id of Records.ofOwner(st, { type: 'village', id: v.id }))
@@ -194,42 +217,58 @@ Records.declare('windmill', {
   may: mayWind,
   can: ['grind'],
 });
-// The tile and kind of village v's mill: the nearest river tile within MILL.reach where it may stand, else the nearest open tile, a hill
-// first; null with none.
+// The tile and kind of village v's mill: the nearest river tile within MILL.reach where a brook mill may stand; null with none (Kim, 5 Dec
+// 2026: the brook mill needs running water; the windmill comes with the big mill, design section 8, Two kinds of mill).
 function siteFor(st: State, v: Village) {
   const w = st.w,
     ref: OwnerRef = { type: 'village', id: v.id },
     { dist } = bfs(w, v.center, MILL.reach, (j: number) => !w.water[j]);
   VB.count.millAsk += dist.size;
-  let wind = -1,
-    hill = -1;
-  for (const t of dist.keys()) {
-    if (w.river[t]) {
-      if (!Facilities.foundWhy(st, 'mill', t, ref)) return { kind: 'mill', tile: t };
-    } else if (hill < 0 && !Facilities.foundWhy(st, 'windmill', t, ref)) {
-      if (w.biome[t] === B.HILLS) hill = t;
-      else if (wind < 0) wind = t;
-    }
-  }
-  const t = hill >= 0 ? hill : wind;
-  return t >= 0 ? { kind: 'windmill', tile: t } : null;
+  for (const t of dist.keys())
+    if (w.river[t] && !Facilities.foundWhy(st, 'mill', t, ref)) return { kind: 'mill', tile: t };
+  return null;
 }
 // ---- the meeting (Kim, 5 Dec 2026): a village of MILL.farms farms or more with no mill puts the question of one to its meeting; with
 // its millstones hewn and the loads held by its households, its alderman founds it (the verb found) and the loads are taken from their
 // stores in turn ----
-// The question (a vote, options 0 no and 1 yes, no as the practice): each holder's voice for yes where the mill would save its household
-// the grinding at home: its house within MILL.use steps of the green and no other village's mill already in its reach.
+// The question (a vote, options 0 no and 1 yes, no as the practice; Kim, 5 Dec 2026, design section 8, Two kinds of mill): each holder's
+// voice for yes where the grinding its household would save over MILL.years is more than its share of the mill's building, its house
+// within MILL.use steps of the green and no other village's mill already in its reach; and no where the water mill's pond would flood
+// one of its meadows (a meadow on the site or next to it).
 M_sim_eventkinds.eventKinds('sim/mill', { millVote: {} }); // the meeting's vote on a mill, on the record (VB-1946)
 defineKind('mill', {
   procedure: 'vote',
   evaluate: (st: State, q) => ({ support: q.support, need: [0, 0] }),
   fallback: (st: State, q) => q.current,
 });
+// The game hours of building a mill of kind `kind` all told: its raising, the hewing of its millstones (none where the village has its
+// pair) and the carrying of its loads at MILL.loadHours each.
+const buildHours = (v: Village, kind: string) =>
+  (kind === 'mill' ? MILL.water : MILL.wind) +
+  (v.millstones ? 0 : MILL.hewHours) +
+  (MILL.stone + MILL.timber + MILL.iron) * MILL.loadHours;
+// The game hours a year household hh would save grinding at a mill: the share of its year's need ground there (each spell's days and
+// the flour it carries home out of it, MILL.flourDays) on the sound sandstone quern, less the same at MILL.speed times it.
+const turnShare = () => Math.min(1, MILL.turns.reduce((n, s) => n + s.to - s.from + 1 + MILL.flourDays, 0) / YEAR_DAYS);
+const savedHours = (st: State, hh: Household) =>
+  ((dailyNeed(st, hh) * YEAR_DAYS) / MILL.perHour) * turnShare() * (1 - 1 / MILL.speed);
+// Whether the water mill's pond at tile `site` would flood a meadow of farmstead f: one on the site or next to it.
+const floods = (st: State, f: Farmstead, site: number) =>
+  f.meadows.some((m) => m.tile === site || anyNeighbour(st.w, site, (j: number) => j === m.tile));
 function voteMill(st: State, v: Village, hhs: Household[]) {
-  const S = [0, 0];
+  const site = siteFor(st, v);
+  if (!site) return false; // no brook within reach of the green: no question put
+  const S = [0, 0],
+    share = buildHours(v, site.kind) / hhs.length;
   for (const hh of hhs) {
     const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
-    S[f && hexSteps(st.w, f.house, v.center) <= MILL.use && !inReach(st, hh) ? 1 : 0]++;
+    const yes =
+      !!f &&
+      hexSteps(st.w, f.house, v.center) <= MILL.use &&
+      !inReach(st, hh) &&
+      !(site.kind === 'mill' && floods(st, f, site.tile)) &&
+      savedHours(st, hh) * MILL.years > share;
+    S[yes ? 1 : 0]++;
   }
   const yes = ask(st, { kind: 'mill', body: v.id, current: 0, options: 2, support: S }) === 1;
   log(st, `The ${v.name} meeting ${yes ? 'agrees to build' : 'will not build'} a mill, ${S[1]} to ${S[0]}.`, {
@@ -305,14 +344,18 @@ function millFor(st: State, hh: Household, f: Farmstead) {
 }
 const inReach = (st: State, hh: Household) =>
   hh.farmstead !== null && millFor(st, hh, st.farmsteads[hh.farmstead]) !== null;
-// sim/quern's rule: a household with a mill in reach neither hews a quern nor turns one
+// sim/quern's rule: a household with a mill in reach, turning (MILL.turns) and with room today (MILL.perDay) neither hews a quern nor turns one
 M_sim_registry.contribute({
   rule: 'millNear',
   source: 'sim/mill',
   key: 'mill',
   label: 'A mill in reach',
   tunables: ['MILL.use'],
-  value: (st: State, c: NearCtx) => (inReach(st, c.hh) ? 1 : 0),
+  value: (st: State, c: NearCtx) => {
+    if (!turning(st) || c.hh.farmstead === null) return 0;
+    const fac = millFor(st, c.hh, st.farmsteads[c.hh.farmstead]);
+    return fac && room(st, fac) > 1e-9 ? 1 : 0;
+  },
 });
 // ---- the jobs ----
 // The millstones hewn (by pawn `by`, whose skill at stonework draws their grade) at the green: of MILL.stones loads of one rock carried
@@ -391,12 +434,21 @@ function loadLaid(st: State, j: Job, n: number) {
     m.toll = (m.toll || 0) + toll;
     m.grist = m.grist || {};
     m.grist[j.from] = (m.grist[j.from] || 0) + n - toll;
+    const day = Math.floor(st.t / DAY);
+    m.today = m.today && m.today.day === day ? { day, n: m.today.n + n } : { day, n };
   }
+}
+// The grain the mill fac may still take today, of its MILL.perDay.
+function room(st: State, fac: Facility) {
+  const m = st.villages[fac.owner.id].mill,
+    d = m && m.today;
+  return d && d.day === Math.floor(st.t / DAY) ? Math.max(0, MILL.perDay - d.n) : MILL.perDay;
 }
 // The grain a household carries to the mill fac for a grinding: what MILL.grindHours grind at its speed, at most what its flour stock
 // lacks.
 const batch = (st: State, hh: Household, fac: Facility) =>
   Math.min(
+    room(st, fac),
     MILL.perHour * MILL.grindHours * speedOf(st, fac),
     Math.max(0, MILL.flourDays * dailyNeed(st, hh) - hh.flour),
   );
@@ -497,7 +549,7 @@ const KINDS: Record<string, JobKind> = {
     // while the household has a mill in reach, grain above its seed reserve, none lying at the mill and flour for less than MILL.low
     // of the days it keeps (a trip to the mill grinds a batch, not the day's top-up of the quern at home)
     available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      const fac = millFor(st, hh, f);
+      const fac = turning(st) ? millFor(st, hh, f) : null;
       if (!fac || !flourLow(st, hh) || Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain') <= 1e-9) return;
       const m = st.villages[fac.owner.id].mill;
       if (m && m.grist && m.grist[hh.id] > 1e-9) return;
