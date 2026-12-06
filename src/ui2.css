@@ -1,7 +1,19 @@
 /* The new interface (page/ui2): its own names, all under .u2, and the one rule that hides the old interface while it is on.
    Map first: what is said of a place stands at the place (.u2-mark), the bars are thin and see-through, and a sheet opens only when asked. */
 body.ui2
-  :is(.hud, .navigation, .sheet, .map-tools, .act-bar, .act-menu, .act-banner, .lod, .play-offer:not(.succession), .choose, .toasts) {
+  :is(
+    .hud,
+    .navigation,
+    .sheet,
+    .map-tools,
+    .act-bar,
+    .act-menu,
+    .act-banner,
+    .lod,
+    .play-offer:not(.succession),
+    .choose,
+    .toasts
+  ) {
   display: none !important;
 }
 /* the succession box stays: the end of the line (page/play), above the new interface */
@@ -197,8 +209,79 @@ body:not(.ui2) .u2 {
 .u2-corner.on .u2-pips i:not(.p):not(.t) {
   background: #6b746e;
 }
-.u2 .u2-cal {
+/* the calendar button, wider (Kim, 6 Dec, mock E1): the calendar at its left, the season's pressing window at its right, one square of
+   glass; the alerts' band, while it lasts (VB-2176), follows it */
+.u2-calx {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  height: 52px;
   margin-right: auto;
+  border-radius: 14px;
+  border: var(--line);
+  background: var(--glass);
+  box-shadow: var(--lift);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.u2 .u2-calx > .u2-cal {
+  flex: none;
+  height: 100%;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.u2 .u2-calx > .u2-cal.on {
+  background: var(--ink2);
+}
+.u2-season {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 2px;
+  border-left: 1.5px solid rgba(31, 42, 38, 0.25);
+  border-radius: 0 13px 13px 0;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink2);
+}
+.u2-season.v1 {
+  background: #f3dfa6;
+  color: #20170a;
+}
+.u2-season.v2 {
+  background: var(--red);
+  color: #fff7ec;
+}
+.u2-season.empty > * {
+  visibility: hidden;
+}
+.u2 .u2-season .u2-yline {
+  min-width: 0;
+  overflow: hidden;
+  gap: 6px;
+  padding: 0 6px;
+  min-height: 40px;
+}
+.u2 .u2-season .u2-ychip svg {
+  width: 20px;
+  height: 20px;
+}
+.u2 .u2-season .u2-ychip b {
+  font-size: 16px;
+}
+.u2 .u2-season .u2-yline[aria-pressed='true'] {
+  background: rgba(31, 42, 38, 0.12);
+  color: inherit;
+  border-radius: 999px;
+}
+.u2-season .u2-unit {
+  color: inherit;
+  opacity: 0.8;
 }
 .u2-speed {
   position: relative;
@@ -2663,16 +2746,19 @@ p.u2-pinfo {
 /* the season's line fills the bar between them, always, empty too (Kim, 30 Nov): as tall as a corner, its corners as theirs */
 .u2-top .u2-alert {
   position: relative;
-  flex: 1 1 0;
+  flex: 0 1 auto;
   align-self: stretch;
   height: 52px;
   min-width: 0;
   margin: 0;
-  padding: 0 2px;
+  padding: 0 6px;
   border-radius: 14px;
   display: flex;
   justify-content: center;
   align-items: center;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 .u2-top .u2-alert.empty {
   background: var(--glass);
@@ -2682,8 +2768,11 @@ p.u2-pinfo {
 .u2-top .u2-alert.empty > * {
   visibility: hidden;
 }
-.u2-top:has(.u2-alert:not([hidden])) .u2-cal {
+.u2-top:has(.u2-alert:not([hidden])) .u2-calx {
   margin-right: 0;
+}
+.u2-top .u2-alert:not([hidden]) {
+  margin-right: auto;
 }
 .u2-top .u2-yline {
   gap: 6px;

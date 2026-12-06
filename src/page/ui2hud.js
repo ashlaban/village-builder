@@ -206,10 +206,10 @@ function renderYear() {
       `${Y.c.year}|${Y.c.doy}|${Y.line}|${Y.ripe.join()}|${ui.yinfo}|${Y.go ? `${Y.go.chain}${Y.go.tile}` : ''}|` +
       A.map((a) => `${a.k}${a.n}${a.line}`).join();
   if (!needsDraw('year', key)) return;
-  // the year itself is the calendar's (page/ui2cal); here only its pressing window, as a line under the corners
-  u2.alert.className = `u2-alert ${toneCls(Y.press)}`;
-  // the window's glyph and the game days left; a tap says it in words (Kim)
-  u2.alert.innerHTML =
+  // the season's pressing window is the calendar button's right part (Kim, 6 Dec, mock E1: the top bar's middle band goes): the
+  // window's glyph and the game days left, coloured by how pressing it is; a tap says it in words (Kim) and unfolds the window's act
+  u2.season.className = `u2-season ${toneCls(Y.press)}`;
+  u2.season.innerHTML =
     `<button type="button" class="u2-yline" data-hud="pinfo" data-slot="yinfo" data-k="year" aria-pressed="${ui.yinfo === 'year'}" ` +
     `aria-label="${esc(Y.line)}" title="${esc(Y.line)}">${Y.chips
       .map(
@@ -218,9 +218,7 @@ function renderYear() {
           `${x.unit ? unitIcon('day', x.unit) : ''}</span>`, // the unit an icon (Kim)
       )
       .join('')}</button>` +
-    alertChips(A) +
-    alertPanel(A) +
-    // a tap on the line unfolds its panel under it: the words, and the window's act (Kim: the act's button no longer in the bar)
+    // a tap on the season unfolds its panel under it: the words, and the window's act (Kim: the act's button no longer in the bar)
     (ui.yinfo === 'year'
       ? `<div class="u2-abody u2-ypanel down"><p class="u2-ywords">${esc(Y.line)}.</p>` +
         (Y.go
@@ -230,6 +228,9 @@ function renderYear() {
           : '') +
         '</div>'
       : '');
+  // the alerts keep a band of their own beside it, only while there are any, until they move to the left column (VB-2176)
+  u2.alert.innerHTML = alertChips(A) + alertPanel(A);
+  u2.alert.hidden = !A.length;
 }
 // ---- the tabs ----
 // Centre tile i in the land between the bars, at once: no glide, the zoom kept (Kim, 2 Dec: the map moves only when the player drags
@@ -257,10 +258,12 @@ function renderHud() {
   if (id < 0 || !hh || !f) return;
   renderYear();
   faceRender(id);
-  // the season's line fills the top bar all year, a calm one too (Kim: a calm line hidden read as the top bar gone, and every game
-  // now opens in a calm winter); a tab over it or a tile's ring empties it, and the bar stays (Kim: filled, also with no content)
-  u2.alert.hidden = false;
-  u2.alert.classList.toggle('empty', (!!ui.tab && !U2_SOON[ui.tab]) || !!ui.place);
+  // the season shows in the calendar button all year, a calm one too (Kim: a calm line hidden read as the top bar gone, and every
+  // game opens in a calm winter); a tab over it or placing a building empties it, and the button keeps its size
+  const empty = (!!ui.tab && !U2_SOON[ui.tab]) || !!ui.place;
+  u2.season.hidden = false;
+  u2.season.classList.toggle('empty', empty);
+  u2.alert.classList.toggle('empty', empty);
   renderBuild(f);
   landMarks(id, hh, f);
   renderPlan();

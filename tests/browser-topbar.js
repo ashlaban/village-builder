@@ -1,7 +1,8 @@
 // @suite extended
 // The new interface's top bar on a phone (Kim, 30 Nov): the calendar, the season's line, the speed and the menu all stand in it from the
 // first frame of play, a calm winter included (the line had been hidden while nothing pressed, and every game opens in winter, so the bar
-// read as gone). And a field's pins have a set size on the landscape: in proportion to a hex at any zoom, gone when too small to read.
+// read as gone). The season is the calendar button's right part (Kim, 6 Dec, mock E1; VB-2175): no middle band, and a tap on the season
+// unfolds its words under it. And a field's pins have a set size on the landscape: in proportion to a hex at any zoom, gone when too small to read.
 // The alerts (Kim, 2 Dec; page/ui2alerts): a ripe field is an info chip and the frost two days off a warning chip, both in the bar's
 // band beside the line; a tap on one unfolds its words under the bar.
 const { builtPage } = require('./lib/page');
@@ -25,7 +26,7 @@ assert(html.includes('window.__topTest'), 'page hook exists');
 // what of the top bar shows: each of its parts by id, and whether it has a size on the screen and lies in the bar's band
 const BAR = () =>
   Object.fromEntries(
-    ['u2Cal', 'u2Alert', 'u2Pace', 'u2Menu'].map((id) => {
+    ['u2Cal', 'u2Season', 'u2Pace', 'u2Menu'].map((id) => {
       const el = document.getElementById(id),
         r = el.getBoundingClientRect();
       return [id, !!el && !el.closest('[hidden]') && r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom < 90];
@@ -57,30 +58,47 @@ const BAR = () =>
     await page.waitForSelector('#choose:not([hidden])');
     await page.locator('button', { hasText: 'Play as' }).first().click();
     await page.waitForFunction(
-      () => !document.getElementById('u2').hidden && document.querySelector('#u2Alert .u2-yline'),
+      () => !document.getElementById('u2').hidden && document.querySelector('#u2Calx #u2Season .u2-yline'),
     );
     await page.waitForTimeout(500);
     const bar = await page.evaluate(BAR);
     assert.deepStrictEqual(
       bar,
-      { u2Cal: true, u2Alert: true, u2Pace: true, u2Menu: true },
-      `the top bar shows its calendar, season's line, speed and menu: ${JSON.stringify(bar)}`,
+      { u2Cal: true, u2Season: true, u2Pace: true, u2Menu: true },
+      `the top bar shows its calendar with the season, the speed and the menu: ${JSON.stringify(bar)}`,
     );
-    const calm = await page.evaluate(() => document.querySelector('#u2Alert .u2-yline').title);
+    const calm = await page.evaluate(() => document.querySelector('#u2Season .u2-yline').title);
     assert(/winter/i.test(calm), `the game opens in a calm winter, and the line says so: "${calm}"`);
-    // the line fills the bar from the calendar to the speed (Kim), and stays, empty, while a tile's ring is open
-    const fill = () =>
+    // no middle band: the season sits inside the calendar button, and with no alert nothing stands between it and the speed (VB-2175)
+    const row = () =>
       page.evaluate(() => {
         const box = (id) => document.getElementById(id).getBoundingClientRect(),
-          a = box('u2Alert');
+          c = box('u2Calx'),
+          y = box('u2Season');
         return {
-          gaps: [Math.round(a.left - box('u2Cal').right), Math.round(box('u2Speed').left - a.right)],
-          shown: !document.getElementById('u2Alert').hidden && a.width > 0,
+          inside: y.left >= c.left && y.right <= c.right + 1 && y.width > 0,
+          band: !document.getElementById('u2Alert').hidden,
+          sameRow: Math.abs(c.top - box('u2Speed').top) < 2,
         };
       });
-    const full = await fill();
-    assert(full.shown && full.gaps.every((g) => g >= 0 && g <= 10), `the line fills the bar: ${JSON.stringify(full)}`);
-    // a tap on a field of the farm (a pin's tile) opens its ring; the bar stays filled
+    const calmRow = await row();
+    assert.deepStrictEqual(
+      calmRow,
+      { inside: true, band: false, sameRow: true },
+      `the season in the calendar button: ${JSON.stringify(calmRow)}`,
+    );
+    // a tap on the season part unfolds its words under it, as the line's tap did; a second shuts it
+    await page.evaluate(() => document.querySelector('#u2Season .u2-yline').click());
+    await page.waitForFunction(() => document.querySelector('#u2Season .u2-ypanel .u2-ywords'));
+    const words = await page.evaluate(() => document.querySelector('#u2Season .u2-ywords').textContent);
+    assert(/winter/i.test(words), `the season's words: "${words}"`);
+    assert(
+      await page.evaluate(() => document.getElementById('u2Calp').hidden),
+      'a tap on the season does not unfold the calendar',
+    );
+    await page.evaluate(() => document.querySelector('#u2Season .u2-yline').click());
+    await page.waitForFunction(() => !document.querySelector('#u2Season .u2-ypanel'));
+    // a tap on a field of the farm (a pin's tile) opens its ring; the calendar and its season stay
     await page.evaluate(() => {
       const r = document.querySelector('#u2Pins > .u2-mark.u2-round').getBoundingClientRect();
       window.__tapAt = [r.left + r.width / 2, r.top + r.height / 2];
@@ -88,11 +106,8 @@ const BAR = () =>
     const [tx, ty] = await page.evaluate(() => window.__tapAt);
     await page.touchscreen.tap(tx, ty);
     await page.waitForTimeout(500);
-    const open = await fill();
-    assert(
-      open.shown && open.gaps.every((g) => g >= 0 && g <= 10),
-      `with a tile open the bar stays: ${JSON.stringify(open)}`,
-    );
+    const open = await page.evaluate(BAR);
+    assert(open.u2Cal && open.u2Season, `with a tile open the calendar and the season stay: ${JSON.stringify(open)}`);
     await page.touchscreen.tap(tx, ty); // the same tile again shuts it
     await page.waitForTimeout(300);
     // the pins: their size a set share of a hex's at two zooms, and none drawn zoomed far out

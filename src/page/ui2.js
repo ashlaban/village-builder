@@ -151,7 +151,9 @@ function u2Init() {
   root.innerHTML = `
     <div id="u2Pins"></div>
     <div class="u2-top" id="u2Top">
-      <button type="button" class="u2-corner u2-cal" id="u2Cal" aria-expanded="false" hidden></button>
+      <div class="u2-calx" id="u2Calx" hidden>
+        <button type="button" class="u2-corner u2-cal" id="u2Cal" aria-expanded="false"></button>
+        <div class="u2-season" id="u2Season" hidden></div></div>
       <div class="u2-alert" id="u2Alert" hidden></div>
       <div class="u2-speed" id="u2Speed" hidden>
         <button type="button" class="u2-corner" id="u2Pace" aria-expanded="false"></button>
@@ -220,7 +222,7 @@ function u2Frame() {
   }
   if (!live) return;
   const playing = !!st && !site && !demo;
-  u2.cal.hidden = u2.speed.hidden = !playing;
+  u2.calx.hidden = u2.speed.hidden = !playing;
   if (!playing && (!u2.calp.hidden || !u2.paces.hidden)) u2Fold(null);
   u2.dock.hidden = !playing || played() < 0 || !u2.welcome.hidden;
   // the portrait under the calendar (Kim): a played pawn's, put away while the year is unfolded over it
@@ -229,7 +231,7 @@ function u2Frame() {
   u2.bottom.hidden = !playing || !u2.welcome.hidden;
   u2.mode.parentElement.hidden = u2.planbtn.parentElement.hidden = played() < 0;
   if (u2.dock.hidden) {
-    u2.sheet.hidden = u2.alert.hidden = true;
+    u2.sheet.hidden = u2.alert.hidden = u2.season.hidden = true;
     if (!site) u2Marks([]);
     if (!u2.bottom.hidden) renderModes();
   } else renderHud();
