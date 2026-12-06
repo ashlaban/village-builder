@@ -201,6 +201,7 @@
   "sim/upgrade.ts",
   "sim/outlook.ts",
   "sim/needs.ts",
+  "sim/ends.ts",
   "sim/trust.ts",
   "sim/tenancy.ts",
   "sim/matching.ts",
