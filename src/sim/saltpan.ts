@@ -33,7 +33,8 @@ import { leaves, age } from './records.ts';
 // steps from the house to a spring a household boils at (DIG.reach's, a long half day there and back); hours: a boiling's work by one
 // hand, the wood cut and the pan kept on the boil; yield: measures of salt a boiling gives (a measure weighs a ration of load: a pan
 // of about 80 litres boils down some 10 litres of weak brine an hour, a measure from it); fuel: steps from the spring within which the
-// boiling's wood is cut (one tree a boiling, of the spring's tile or a neighbour's: a pan's day burns a tree's lop and top); stock: the
+// boiling's wood is cut and carried to the pan (one tree a boiling, the nearest standing: a pan's day burns a tree's lop and top; 3, from 1
+// on 6 Dec: a spring whose own wood is cut boils on); stock: the
 // measures a household with animals keeps, by default (its head's target, VB-698): a boiling, which salts 100 rations of meat
 // (HERD.saltPerRation), a household's year of slaughter at most; seasons: the seasons a household boils in (spring to autumn: the fire
 // is kept outdoors); urgency: a side craft's (MATCH.urgency's scale), as digging's and tar's: done in the household's slack.
@@ -47,7 +48,7 @@ const SALT = {
   reach: 12,
   hours: 10,
   yield: 10,
-  fuel: 1,
+  fuel: 3,
   stock: 10,
   seasons: [0, 1, 2],
   urgency: 0.5,
@@ -195,14 +196,25 @@ function saltTrips(st: State, idle: Agent[], c: Cal) {
   }
   return out || idle;
 }
-// The tile whose tree a boiling at spring s burns: the spring's, else the first neighbour's (in the grid's order) with trees standing
-// that the household may cut on; -1 with none (the spring is not boiled at until the wood grows back).
+// The tile whose tree a boiling at spring s burns: the spring's, else the nearest (by steps, in the grid's order) within SALT.fuel steps
+// with trees standing that the household may cut on (its wood carried to the pan); -1 with none (the spring is not boiled at until
+// the wood grows back).
 function fuelTile(st: State, hh: Household, f: Farmstead, s: number, far = false) {
   const w = st.w;
   if (w.trees[s] > 0) return s;
-  for (let k = 0; k < 6; k++) {
-    const j = w.nb[s * 6 + k];
-    if (j >= 0 && w.trees[j] > 0 && (far ? mayBoilFar(st, hh, j) : mayDig(st, hh, f, j))) return j;
+  let ring = [s];
+  const seen = new Set(ring);
+  for (let d = 1; d <= SALT.fuel; d++) {
+    const next: number[] = [];
+    for (const t of ring)
+      for (let k = 0; k < 6; k++) {
+        const j = w.nb[t * 6 + k];
+        if (j < 0 || seen.has(j)) continue;
+        seen.add(j);
+        next.push(j);
+        if (w.trees[j] > 0 && (far ? mayBoilFar(st, hh, j) : mayDig(st, hh, f, j))) return j;
+      }
+    ring = next;
   }
   return -1;
 }

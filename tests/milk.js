@@ -60,6 +60,7 @@ const herded = (day) => {
 };
 herded(10);
 hh.larder = [];
+hh.salt = 0; // unsalted first (the founders' island boils salt: Kim, 6 Dec); salted below
 Y.milkDone(st, hh, cal(10));
 const milk = L.larderOf(hh, 'milk'),
   butter = L.larderOf(hh, 'butter');
