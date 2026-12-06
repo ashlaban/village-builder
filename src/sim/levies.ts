@@ -972,10 +972,8 @@ function ask(st: State, hh: Household, c: Cal) {
   let short = plan && plan.fit && plan.fit.short > 0 ? Math.ceil(plan.fit.short / OUTER.hours - 1e-9) : 0;
   for (const o of L) {
     VB.count.leviesAsked++;
-    if (summer && o.source !== 'torp')
-      n.set(o.id, whole(o)); // a torp's days are called as needed, the rest expire (sim/torp)
-    else if (o.source === 'torp' && busy)
-      n.set(o.id, whole(o)); // all called while the home farm has a project under way (Kim, 5 Dec)
+    if (summer || (o.source === 'torp' && busy))
+      n.set(o.id, whole(o)); // a torp's too: for the summer's haying and harvest, or a project under way (Kim, 5-6 Dec)
     else if (o.source === 'debt') n.set(o.id, Math.min(whole(o), Math.ceil(o.owes.days / 4 - 1e-9)));
   }
   const shared = L.filter((o: DaysObligation) => o.source !== 'debt');

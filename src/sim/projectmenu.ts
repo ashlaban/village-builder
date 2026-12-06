@@ -293,10 +293,11 @@ const DONE: Record<string, string> = {
   storehouse: 'a new storehouse',
   barn: 'a new barn',
 };
-// A notable event of the head and its household: a project taken or finished.
+// A notable event of the head and its household: a project taken (told on as headTookProject) or finished.
 function tell(st: State, hh: Household, kind: string, text: string) {
   personEvent(st, hh.holder, kind, text, false); // recorded below
   log(st, text, { kind, pawn: hh.holder, ...atHousehold(st, hh) });
+  if (kind === 'projectTaken') emit(st, 'headTookProject', { hh }); // its torp days called at once (sim/levies)
 }
 function aimOf(plan: HouseholdPlan): Aim {
   if (!plan.aim)
@@ -399,7 +400,6 @@ function reviewed(st: State, plan: HouseholdPlan, c: Cal) {
   B.since = st.t;
   B.shortSince = null;
   tell(st, hh, 'projectTaken', `${fullName(st.pawns[hh.holder])} of ${f.name} sets out to ${TAKEN[o.what](st, p, o)}.`);
-  emit(st, 'headTookProject', { hh }); // its torp days called at once (sim/levies)
 }
 on('planReviewed', (st: State, d) => reviewed(st, d.plan, d.c));
 // @state plan.weighed (VB-678): absent until the head's first yearly look at a making, then {[what]: the year of cal of its last look},
