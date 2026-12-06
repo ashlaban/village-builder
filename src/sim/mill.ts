@@ -38,7 +38,8 @@ import { worn, wearOf, belongingOf } from './belongings.ts';
 // @tunable MILL: the village mill (VB-093; Agreed, 30 Oct: the windmill's hours, the speed, the toll; Decided, 11 Nov: the water mill's
 // hours, the stones and the iron; the rest Proposed). farms: the occupied farms a village has before it builds one; reach: steps from
 // the green to the mill's tile; use: steps from a household's house to a mill it grinds at; water, wind: the hours of raising each;
-// stone, timber, iron: the loads it takes (stone and timber loads, iron in blooms), from the village's households' stores in turn;
+// stone, timber, iron: the loads it takes (stone and timber loads, iron in blooms; none for a brook mill, Kim 6 Dec 2026: it needs hardly
+// any, and there is no iron on the island yet), from the village's households' stores in turn;
 // stones, hewHours: the loads of one rock a pair of millstones is hewn from, and the hewing's hours; speed: the mill's grinding against
 // the sound sandstone quern (times its stones' grit and grade, as a quern's: granite's 0.8 makes it 8; speed 10, Kim 5 Dec: a brook mill grinds
 // near unattended); toll: the share of the grain a
@@ -61,7 +62,7 @@ const MILL = {
   wind: 140,
   stone: 10,
   timber: 20,
-  iron: 1,
+  iron: 0,
   stones: 2,
   hewHours: 30,
   speed: 10,

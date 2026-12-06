@@ -142,13 +142,13 @@ for (let k = 0; k < 40; k++) {
   carry(posts[0]);
 }
 check(
-  v.mill.held.stone === 10 && v.mill.held.timber === 20 && v.mill.held.iron === 1,
+  v.mill.held.stone === 10 && v.mill.held.timber === 20 && !(v.mill.held.iron > 0),
   `the loads at the site (${JSON.stringify(v.mill.held)})`,
 );
 check(
   hhs[0].stone.granite + hhs[1].stone.granite + hhs[2].stone.granite === 2 &&
     hhs[0].timber + hhs[1].timber === 0 &&
-    hhs[2].iron === 0,
+    hhs[2].iron === 1,
   `taken from the stores (${hhs.map((x) => x.stone.granite)})`,
 );
 Mill.meeting(st, v.id);
