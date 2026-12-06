@@ -61,7 +61,7 @@ console.log(
     try {
       const w = Needs.weightOf(st, hh),
         short = Sim.needOrder(st, hh.id).filter((r) => r.met === false)[0];
-      const kind = Object.keys(Needs.KIND_NEED).find((k) => Needs.KIND_NEED[k] === short.need);
+      const kind = Object.keys(VB['sim/kinds'].KINDS).find((k) => VB['sim/ends'].endsOf(k).main === short.need);
       assert.ok(w({ kind }) > 1, `a task for the short need ${short.need} weighs more`);
       assert.strictEqual(w({ kind: 'roof' }), 1, 'a task serving no need weighs 1');
     } finally {
