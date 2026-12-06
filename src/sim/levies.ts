@@ -997,6 +997,17 @@ function ask(st: State, hh: Household, c: Cal) {
   }
 }
 on('seasonJudged', (st: State, d) => ask(st, d.hh, d.c));
+// A head's project taken (sim/projectmenu, Kim 6 Dec): its household's torp days still uncalled are called at once, to the season's end.
+on('headTookProject', (st: State, d) => {
+  const c = cal(st.t),
+    last = c.day - c.sday + SEASON_DAYS - 1;
+  for (const o of Obligations.due(st, hhRef(d.hh.id), 'creditor', 'days') as DaysObligation[]) {
+    if (o.source !== 'torp') continue;
+    const end = Math.min(last, Math.floor((o.due - 1) / DAY));
+    if (end < c.day) continue;
+    Obligations.setLevy(st, o.id, { window: [c.day, end], asked: Math.ceil(Obligations.left(o) - 1e-9) });
+  }
+});
 VB.counter(
   'leviesWeighed',
   'Tasks of a household weighed for the windowed work a day named would displace (sim/levies, VB-1767)',

@@ -399,6 +399,7 @@ function reviewed(st: State, plan: HouseholdPlan, c: Cal) {
   B.since = st.t;
   B.shortSince = null;
   tell(st, hh, 'projectTaken', `${fullName(st.pawns[hh.holder])} of ${f.name} sets out to ${TAKEN[o.what](st, p, o)}.`);
+  emit(st, 'headTookProject', { hh }); // its torp days called at once (sim/levies)
 }
 on('planReviewed', (st: State, d) => reviewed(st, d.plan, d.c));
 // @state plan.weighed (VB-678): absent until the head's first yearly look at a making, then {[what]: the year of cal of its last look},
