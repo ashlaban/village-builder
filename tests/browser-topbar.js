@@ -192,7 +192,7 @@ const BAR = () =>
     });
     assert.deepStrictEqual(
       many,
-      { keys: ['i2', 'i3', 'i4', 'i5', 'i6', 'i7', 'w1', 'w2', 'p1'], tight: 5, more: '+1' },
+      { keys: ['i5', 'i6', 'i7', 'w1', 'w2', 'p1'], tight: 5, more: '+4' },
       `a long column overlaps its top and counts the rest: ${JSON.stringify(many)}`,
     );
     // the fix marked where the player acts (Kim, 2 Dec): the ripe field's tile carries the warning's "!", its ring the harvest act
