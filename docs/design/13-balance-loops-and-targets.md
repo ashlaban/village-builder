@@ -1,4 +1,5 @@
 <!-- design.md, section 13: read with the rest by  node tools/doc.js design.md "Balance loops and targets"  (the core and docs/design/ are one document) -->
+<script defer src="../design-page.js"></script>
 [Design index](../../design.md#sections-2-to-17) · ← [12. Institutions and the world beyond](12-institutions-and-the-world-beyond.md) · [14. Starting scenarios](14-starting-scenarios.md) →
 
 ## 13. Balance loops and targets

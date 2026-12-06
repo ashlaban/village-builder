@@ -1,4 +1,5 @@
 <!-- design.md, section 3: read with the rest by  node tools/doc.js design.md "Time and calendar"  (the core and docs/design/ are one document) -->
+<script defer src="../design-page.js"></script>
 [Design index](../../design.md#sections-2-to-17) · ← [2. World, climate and travel](02-world-climate-and-travel.md) · [4. People, households and family records](04-people-households-and-family-records.md) →
 
 ## 3. Time and calendar

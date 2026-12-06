@@ -1,4 +1,5 @@
 <!-- design.md, section 15: read with the rest by  node tools/doc.js design.md "The player, commands and views"  (the core and docs/design/ are one document) -->
+<script defer src="../design-page.js"></script>
 [Design index](../../design.md#sections-2-to-17) · ← [14. Starting scenarios](14-starting-scenarios.md) · [16. Open questions and proposals](16-open-questions-and-proposals.md) →
 
 ## 15. The player, commands and views
