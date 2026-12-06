@@ -4323,15 +4323,16 @@ p.u2-pinfo {
   font-weight: 700;
   font-size: 16px;
 }
-/* the life events' badges along the left edge (page/ui2life; Kim, 6 Dec): square tabs that come out of the screen's edge, a face
-   framed as a painted panel, the kind's mark in the corner, a band of the kind's colour along the edge */
+/* the life events' badges along the left edge (page/ui2life; Kim, 6 Dec): square tabs that come out of the screen's edge, the kind of
+   event first (its mark, large, on its colour, so that a badge is never taken for the portrait above), the people in it as small faces
+   along the bottom border */
 .u2-lifeedge {
   position: fixed;
   left: 0;
   z-index: 25;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   pointer-events: none;
 }
 .u2-lifeslot {
@@ -4345,81 +4346,67 @@ p.u2-pinfo {
   --tint: #2f6b4f;
   pointer-events: auto;
   position: relative;
-  width: 56px;
-  height: 52px;
-  padding: 0 0 0 6px;
-  border: 1.5px solid #1f2a26;
+  width: 54px;
+  height: 50px;
+  padding: 0 0 8px;
+  border: 2px solid #f7f0df;
   border-left: 0;
-  border-radius: 0 13px 13px 0;
-  background:
-    linear-gradient(90deg, var(--tint) 0 6px, transparent 6px),
-    linear-gradient(180deg, #fbf6ea, #efe4c8);
+  border-radius: 0 12px 12px 0;
+  background: var(--tint);
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.07) 0 4px, transparent 4px 8px);
   box-shadow:
-    inset -3px 0 0 #f7f0df,
-    inset -4px 0 0 rgba(31, 42, 38, 0.22),
-    0 2px 6px rgba(15, 22, 19, 0.35);
+    0 0 0 1.5px #1f2a26,
+    inset 0 -2px 0 rgba(0, 0, 0, 0.18),
+    0 3px 6px rgba(15, 22, 19, 0.4);
   display: flex;
   align-items: center;
   justify-content: center;
   animation: u2-lifein 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
-.u2-lifebadge::before {
-  /* a small notch on the edge band, as a pennant's */
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -1.5px;
-  width: 6px;
-  height: 8px;
-  background: linear-gradient(135deg, var(--tint) 50%, transparent 50%);
-}
 .u2-lifebadge[aria-expanded='true'] {
-  background:
-    linear-gradient(90deg, var(--tint) 0 6px, transparent 6px),
-    linear-gradient(180deg, #fff, #f4ead2);
   width: 60px;
+  filter: brightness(1.12);
 }
 .u2-lifebadge.tb,
 .u2-lifebadge.tm {
   --tint: #2f6b4f;
 }
 .u2-lifebadge.tv {
-  --tint: #c08a1e;
+  --tint: #a8741a;
 }
 .u2-lifebadge.td {
-  --tint: #55605a;
+  --tint: #4a524d;
 }
 .u2-lifebadge.ts {
   --tint: #7a3b2e;
 }
-.u2-lifebf img {
-  display: block;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1.5px solid #1f2a26;
-  background: #e6dcc4;
-}
-.u2-lifebf.dead img {
-  filter: grayscale(1) opacity(0.7);
-}
-.u2-lifebk {
-  position: absolute;
-  right: 3px;
-  bottom: 3px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--tint);
-  border: 1.5px solid #f7f0df;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 .u2-lifebk svg {
-  width: 13px;
-  height: 13px;
+  display: block;
+  width: 28px;
+  height: 28px;
   stroke: #fff;
+}
+.u2-lifebp {
+  position: absolute;
+  left: 4px;
+  bottom: -9px;
+  display: flex;
+}
+.u2-lifebp span + span {
+  margin-left: -5px;
+}
+.u2-lifebp img {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid #f7f0df;
+  background: #e6dcc4;
+  box-shadow: 0 0 0 1px #1f2a26;
+}
+.u2-lifebp .dead img {
+  filter: grayscale(1);
 }
 .u2-lifemore {
   position: absolute;

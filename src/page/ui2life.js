@@ -229,8 +229,8 @@ function lifeClose(resume) {
   life.resume = 0;
 }
 // ---- the badges along the left edge (Kim, 6 Dec: "along the left side of the screen ... appear from the display edge, approximately
-// square"): one a life event since it was dismissed, newest at the foot, under the portrait; the face of who it was about with its kind's
-// mark in the corner. A tap opens its words beside it with Dismiss; a badge stays until dismissed. At most LIFE_BADGES show; the
+// square"): one a life event since it was dismissed, newest at the foot, under the portrait; the kind of event first, a large mark on
+// its kind's colour, and the people in it as small faces along its bottom border (Kim, 6 Dec: told apart from the portrait above). A tap opens its words beside it with Dismiss; a badge stays until dismissed. At most LIFE_BADGES show; the
 // older are counted on the last.
 const LIFE_BADGES = 6;
 const LIFE_TINT = { birth: 'b', marriage: 'm', move: 'v', death: 'd', succession: 's' };
@@ -269,13 +269,15 @@ function lifeBadges() {
     .slice(from)
     .map((r, j) => {
       const i = from + j,
-        who = r.kind === 'succession' ? r.faces[1] : r.faces[0],
+        who = r.kind === 'succession' ? [r.faces[1]] : r.faces,
         more = j === 0 && from > 0 ? `<b class="u2-lifemore">+${from}</b>` : '';
       return (
         `<div class="u2-lifeslot"><button type="button" class="u2-lifebadge t${LIFE_TINT[r.kind]}" data-life-badge="${i}" ` +
         `aria-expanded="${life.pop === i}" aria-label="${esc(r.title)}" title="${esc(r.title)}">` +
-        `<span class="u2-lifebf${r.dead ? ' dead' : ''}">${faceImg(who, 'face')}</span>` +
-        `<span class="u2-lifebk">${LIFE_KINDS[r.kind].icon()}</span>${more}</button>` +
+        `<span class="u2-lifebk">${LIFE_KINDS[r.kind].icon()}</span>` +
+        `<span class="u2-lifebp">${who.map((id) => `<span class="${r.dead ? 'dead' : ''}">${faceImg(id, 'face')}</span>`).join('')}` +
+        '</span>' +
+        `${more}</button>` +
         (life.pop === i ? lifePopHTML(r, i) : '') +
         '</div>'
       );
