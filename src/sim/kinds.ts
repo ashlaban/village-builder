@@ -317,6 +317,7 @@ const THINGS: Record<string, { name: string; good?: string; food?: string }> = {
   butter: { name: 'butter', good: 'butter', food: 'butter' },
   fish: { name: 'fish', food: 'fish' },
   'dried fish': { name: 'dried fish', good: 'dried fish', food: 'dried fish' },
+  'salt herring': { name: 'salt herring', good: 'salt herring', food: 'salt herring' },
   'wild food': { name: 'berries, mushrooms and nuts', food: 'gathered' },
   hide: { name: 'hides', good: 'hide' },
   shoes: { name: 'shoes' },
