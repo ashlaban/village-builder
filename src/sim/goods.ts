@@ -311,6 +311,7 @@ declareGood(food('grain', 'sack', 'grain', false));
 declareGood(food('butter', 'lot', 'milk', true));
 declareGood(food('salt meat', 'lot', 'meat', true));
 declareGood(food('dried fish', 'lot', 'fish', true)); // through winter and spring (VB-300 makes it)
+declareGood(food('salt herring', 'lot', 'fish', true)); // the sea's catch salted (Kim, 6 Dec; sim/drying)
 declareGood({
   id: 'ale',
   kind: 'ale',

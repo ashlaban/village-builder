@@ -10,6 +10,7 @@ const WORTH: Readonly<Record<string, number>> = Object.freeze({
   butter: 15,
   'salt meat': 15,
   'dried fish': 15,
+  'salt herring': 15, // as dried fish (Proposed: the salt in it not yet priced)
   tar: 8,
   ale: 14,
   'cattle/cow': 40,

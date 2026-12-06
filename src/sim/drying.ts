@@ -14,7 +14,7 @@ import { isWater, lakeSizes, ground, landCatch } from './fish.ts';
 import { age, log, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
-import { larderOf } from './larder.ts';
+import { larderOf, addFood } from './larder.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import * as Pot from './pot.ts';
@@ -28,6 +28,9 @@ import { stock } from './fish.ts';
 // and spring, to the next summer (the good's keepsDays, sim/stores). Nobody travels in a boat (slice 10). VB-301: a boat wants a barrel
 // of tar every BOAT.tarYears (sim/tar spends it); untarred that long it fishes at BOAT.leaky of its catch, and after BOAT.lostYears it is lost.
 // VB-388 (Kim, 12 Nov): the catch for the pot a household cannot eat before it spoils goes to the rack while the rack has room.
+// Herring (Kim, 5 and 6 Dec): fish caught in the sea are herring, which keep only salted: they are not hung on the rack but gutted and
+// packed in salt as they are landed, FISH.saltPerHerring a ration, as far as the household's salt goes; the rest is eaten fresh or lost.
+// Dried fish and salt herring are one store for the winter's pot (sim/pot) and for the head's target of dried fish.
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/drying', {
@@ -133,6 +136,19 @@ function fishWorth(st: State, j: Job) {
   return Value.worth(Value.foodDays(st, hh, n), KINDS.fish.hours);
 }
 // ---- drying ----
+// The fish put by for the winter: dried, and herring salted (sim/pot's).
+const kept = (hh: Household) => Pot.driedHeld(hh);
+// Herring: a catch from the sea.
+const isSea = (st: State, water: number | undefined) => water !== undefined && st.w.ocean[water] === 1;
+// Up to n rations of herring salted, as far as the household's salt goes: salt and rations booked; returns the rations salted.
+function saltHerring(st: State, hh: Household, n: number) {
+  const salted = Math.min(n, (hh.salt || 0) / FISH.saltPerHerring);
+  if (!(salted > 1e-9)) return 0;
+  Stores.take(st, hh, 'salt', salted * FISH.saltPerHerring, 'salting');
+  Stores.record(st, hh, 'salt herring', salted, 'salting');
+  addFood(st, hh, 'salt herring', salted);
+  return salted;
+}
 // The dried fish a household wants in store: the winter pot's fish share of its need over the days without fresh fish, in whole lots.
 const wanted = (st: State, hh: Household) =>
   Math.ceil((Pot.WINTER_FISH * dailyNeed(st, hh) * winterDays) / DRY.lot - 1e-9) * DRY.lot;
@@ -144,16 +160,20 @@ const drying = (c: Cal) => (c.season === 0 && c.sday >= FISH.from) || c.season =
 // It returns the catch (VB-1118: the played pawn's sheet tells it); toRack returns what went to the rack.
 function potCatch(st: State, j: Job, hh: Household, n = catchOf(st, j)) {
   Pot.putFresh(st, hh, 'fish', n, 'catch');
-  if (drying(cal(st.t))) toRack(st, hh);
+  if (drying(cal(st.t))) toRack(st, hh, isSea(st, j.water));
   return n;
 }
-function toRack(st: State, hh: Household) {
+// `sea`: the catch is herring, salted as it comes in (as far as the salt goes) and not hung
+function toRack(st: State, hh: Household, sea = false) {
   const need = dailyNeed(st, hh),
-    room = Targets.target(st, hh, 'dried fish') - larderOf(hh, 'dried fish') - (hh.rack || 0),
-    n = Math.min(room, Pot.freshHeld(st, hh, 'fish') - need * FOODS.fish.keeps);
+    room = Targets.target(st, hh, 'dried fish') - kept(hh) - (hh.rack || 0);
+  let n = Math.min(room, Pot.freshHeld(st, hh, 'fish') - need * FOODS.fish.keeps);
+  if (sea) n = Math.min(n, (hh.salt || 0) / FISH.saltPerHerring);
   if (!(n > 1e-9)) return 0;
-  const got = Pot.takeFresh(st, hh, n, 'drying', 'fish').fish || 0;
-  if (got > 0) Stores.put(st, hh, 'fish', got, 'drying');
+  const got = Pot.takeFresh(st, hh, n, sea ? 'salting' : 'drying', 'fish').fish || 0;
+  if (!(got > 0)) return 0;
+  if (sea) saltHerring(st, hh, got);
+  else Stores.put(st, hh, 'fish', got, 'drying');
   return got;
 }
 // ---- the boat's project (VB-123's project plan: one step at the shore, which waits for its timber; sim/building fells it) ----
@@ -293,16 +313,18 @@ const KINDS: Record<string, JobKind> = {
       a.load = catchOf(st, j, frac);
     },
     // in the drying season, in a village by fishing water, while the household holds less dried fish than its head's target (by default
-    // the dried fish wanted, VB-698) and no catch waits
+    // the dried fish wanted, VB-698) and no catch waits; from the sea, only with the salt for a trip's herring (Kim, 6 Dec)
     available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (
         !drying(c) ||
         hh.rack > 0 ||
-        larderOf(hh, 'dried fish') >= Targets.target(st, hh, 'dried fish') ||
+        kept(hh) >= Targets.target(st, hh, 'dried fish') ||
         !villageFishes(st, st.villages[f.village])
       )
         return;
       const g = fishingPlace(st, hh, f);
+      if (g && isSea(st, g.water) && (hh.salt || 0) < FISH.trip * (g.boat ? BOAT.catch : 1) * FISH.saltPerHerring)
+        return;
       if (g) post(`rackfish:h${hh.id}:${g.shore}`, g.shore, { farm: f, water: g.water, boat: g.boat, leaky: g.leaky });
     },
   },
@@ -390,7 +412,7 @@ Targets.made({
     if (!v || (v.fishing && !v.fishing.near)) return 0;
     return Math.floor((spare * FISH.trip * (hh.boat ? BOAT.catch : 1)) / (KINDS.rackfish.hours + DRY.hours));
   },
-  held: (st: State, hh: Household) => larderOf(hh, 'dried fish'),
+  held: (st: State, hh: Household) => kept(hh),
 });
 // the trips that make their good at the work go on from the world (VB-1749: sim/methods trip)
 M_sim_methods.trip(KINDS.fish, 'fish', {
@@ -401,8 +423,13 @@ M_sim_methods.trip(KINDS.fish, 'fish', {
 M_sim_methods.trip(KINDS.rackfish, 'fish', {
   look: 'fish',
   words: 'Carrying the catch to the rack',
+  // herring is salted as it is landed, what the salt does not reach eaten fresh; other fish wait by the rack to be hung
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-    if (a.load !== undefined && a.load > 0) Stores.put(st, hh, 'fish', a.load, 'catch');
+    if (!(a.load !== undefined && a.load > 0)) return;
+    if (!isSea(st, j.water)) return Stores.put(st, hh, 'fish', a.load, 'catch');
+    Pot.putFresh(st, hh, 'fish', a.load, 'catch');
+    const n = Math.min(a.load, (hh.salt || 0) / FISH.saltPerHerring);
+    if (n > 1e-9) saltHerring(st, hh, Pot.takeFresh(st, hh, n, 'salting', 'fish').fish || 0);
   },
 });
 const X_PAGE = [['boatUntarred', 'untarred']] as const;

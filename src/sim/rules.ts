@@ -102,8 +102,20 @@ const FIELDS = {
 // house; a trip brings home `trip` rations times the water tile's stock and lowers a river or small lake tile's stock by `take`, which
 // recovers `recover` a day; lakes of `bigLake` tiles or more and the sea do not run down. Water holds fish at a stock of `least` or more (a
 // trip's take). Posted from spring day `from + 1` to the end of autumn; a second trip while the household's spare food covers fewer than
-// `secondDays` days of its need ----
-const FISH = { reach: 6, trip: 4, take: 0.1, recover: 0.02, bigLake: 20, least: 0.1, from: 2, secondDays: 12 };
+// `secondDays` days of its need. Herring (Kim, 5 and 6 Dec: herring keeps only salted, the rack for pike and whitefish): fish caught in the
+// sea are herring, too fat to dry on the rack; put by, they are salted in barrels at `saltPerHerring` measures of salt a ration (VB-2170's
+// starting value: a part of salt to eight of fish) and keep as salt meat does; without salt they are eaten fresh or lost ----
+const FISH = {
+  reach: 6,
+  trip: 4,
+  take: 0.1,
+  recover: 0.02,
+  bigLake: 20,
+  least: 0.1,
+  from: 2,
+  secondDays: 12,
+  saltPerHerring: 0.12,
+};
 // The ages of life, in one table (VB-686): each row says what the age is for; the modules read it, none writes its own.
 //   hands [14, 60): a working hand: strong enough for a season's labour from 14 (a boy at the plough, a girl at the dairy; the
 //     ration of an adult starts there too), and past it at 60, when a body tires; the hands counted for fields, herds, help and service.
@@ -367,13 +379,17 @@ const HERD = {
   eatSoonDays: 6,
   starveDays: 2,
   // milk (VB-135): a cow that calved this spring is in milk while the herds are out; milking hours (base, a cow in milk); rations a cow
-  // a day, less leanPer a lean day of the winter, at most leanMax; the share churned to butter, which keeps butterDays; fresh milk keeps a day
+  // a day, less leanPer a lean day of the winter, at most leanMax; the share churned to butter, which keeps butterDays salted (saltPerButter
+  // measures of salt a ration, worked in as it is churned: Kim, 6 Dec, butter keeps only salted) and freshButterDays unsalted, about three
+  // real weeks before it turns rancid (Proposed, no source but the reckoning); fresh milk keeps a day
   milkHours: [0.3, 0.2],
   milk: 0.5,
   leanPer: 0.02,
   leanMax: 0.4,
   butter: 0.4,
   butterDays: 48,
+  freshButterDays: 3,
+  saltPerButter: 0.05,
   // ewes' milk and wool (VB-144; Walter of Henley): a ewe that lambed this spring gives eweMilk rations a day from turn-out to the end of
   // summer (day `eweEnd`, a doy), eweHours more milking hours a ewe; each sheep of a year or more grows a fleece by summer day 1 (doy
   // `shear`), shorn at the fold by a hand in shearHours a sheep (VB-679: blade shears, catching and rolling the fleece, about 30 a day),
@@ -468,6 +484,7 @@ const FOODS: FoodTable = {
   milk: { worth: 1, keeps: 1, source: 'milk', held: 'larder', raw: true }, // fresh milk keeps a day
   butter: { worth: 1, keeps: HERD.butterDays, source: 'milk', held: 'larder', raw: true },
   'dried fish': { worth: 1, keeps: YEAR_DAYS, source: 'fish', held: 'larder', raw: true }, // hung on the rack (VB-300); also cooked in the winter's pot
+  'salt herring': { worth: 1, keeps: YEAR_DAYS, source: 'fish', held: 'larder', raw: true }, // the sea's catch salted (Kim, 6 Dec); as dried fish in the pot
   fish: { worth: 1, keeps: 3, source: 'fish', held: 'fresh', raw: false }, // the catch (VB-117), cooked
   gathered: { worth: 1, keeps: 3, source: 'gathered', held: 'fresh', raw: true }, // berries, mushrooms and nuts (VB-118)
 };
