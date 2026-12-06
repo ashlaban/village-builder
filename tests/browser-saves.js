@@ -3,7 +3,7 @@
 // continue, a save of another build (refused; Delete it; Start a new game), Delete archipelago, a file round trip and a file of another
 // build, the auto slot when the page is hidden, Main menu then Back to game, and no console errors.
 // `node tests/browser-saves.js OUTDIR` also leaves screenshots (landing, saves overlay, generation screen; desktop and phone) in OUTDIR.
-const { builtPage } = require('./lib/page');
+const { builtPage, setPace, mainMenu } = require('./lib/page');
 const { chromium } = require('playwright'),
   fs = require('fs'),
   path = require('path'),
@@ -63,7 +63,7 @@ const check = (ok, m) => {
       null,
       { timeout: 90000 },
     ); // a game, not the menu's showcase island (VB-307)
-  const pause = () => page.evaluate(() => document.querySelector('[data-speed="0"]').click());
+  const pause = () => setPace(page, 0);
   const hash = () =>
     page.evaluate(() => {
       const { st, Sim } = window.__play,
@@ -135,7 +135,7 @@ const check = (ok, m) => {
   const h1 = await hash();
   check(/pawn=\d+/.test(h1), 'no played pawn: ' + h1);
   // Saves is the main menu's (VB-338): Main menu, at the top bar's end, then Saves, Back, and Back to game
-  await page.click('#menuBtn');
+  await mainMenu(page);
   await landing();
   await savesOpen();
   check(
@@ -222,7 +222,7 @@ const check = (ok, m) => {
   check((await keys()).length === 3, 'slots after the auto save: ' + (await keys()));
 
   // 3. Main menu, then Back to game, leaves the state as it was.
-  await page.click('#menuBtn');
+  await mainMenu(page);
   await landing();
   await shot('landing-game.png');
   check(
@@ -239,7 +239,7 @@ const check = (ok, m) => {
   await done();
   await page.click('#chooseWatch');
   await pause();
-  await page.click('#menuBtn');
+  await mainMenu(page);
   await landing();
   await savesOpen();
   await page.click('#savesBody [data-save="2"]');
@@ -285,14 +285,15 @@ const check = (ok, m) => {
   );
   check(text.includes(OTHER), 'no message for a save of another build: ' + text);
   await pause();
-  await page.evaluate(() => document.querySelector('[data-speed="1"]').click()); // the page runs at 1× when the save is loaded
+  await setPace(page, 1); // the page runs at 1× when the save is loaded
   await page.click(`#savesBody [data-load="${P7}:1"]`);
   await done();
   // VB-1027: a loaded game opens paused, whatever speed the page had
   check(
     await page.evaluate(
       () =>
-        window.__play.speed === 0 && document.querySelector('[data-speed="0"]').getAttribute('aria-pressed') === 'true',
+        window.__play.speed === 0 &&
+        document.querySelector('#u2Paces [data-u2speed="0"]').getAttribute('aria-pressed') === 'true',
     ),
     'a loaded game did not open paused',
   );
@@ -307,7 +308,7 @@ const check = (ok, m) => {
     return Object.keys(Q).filter((k) => P[k].some((v, i) => !Object.is(v, Q[k][i])));
   });
   check(!stale.length, 'the paint of a loaded world is not as built anew: ' + stale.join(', '));
-  await page.click('#menuBtn');
+  await mainMenu(page);
   await landing();
   await savesOpen();
   await page.click(`#savesBody [data-del="${P7}:3"]`);
@@ -326,7 +327,7 @@ const check = (ok, m) => {
   check((await keys()).includes(`${P7}:auto`), 'Start a new game deleted the save');
 
   // 6. Delete archipelago removes one archipelago's saves and no other's.
-  await page.click('#menuBtn');
+  await mainMenu(page);
   await landing();
   await savesOpen();
   await page.click('#savesBody [data-delarch="founders-11-120x85"]');
@@ -344,7 +345,7 @@ const check = (ok, m) => {
   d.build = 'old0000000';
   const other = path.join(tmp, 'other.json');
   fs.writeFileSync(other, JSON.stringify(d));
-  await page.click('#menuBtn');
+  await mainMenu(page);
   await landing();
   await savesOpen();
   await pickFile(other);
@@ -374,7 +375,7 @@ const check = (ok, m) => {
     await shot('choose-phone.png');
     await page.click('#chooseWatch');
     await pause();
-    await page.click('#menuBtn');
+    await mainMenu(page);
     await landing();
     await savesOpen();
     await shot('saves-game-phone.png');
