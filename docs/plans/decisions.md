@@ -74,7 +74,11 @@ At its season review a head (or, for its own Decisions, any grown pawn) reads it
 
 ## 7. Kim's answers (5 Dec, 03:30 Stockholm)
 
-1. **Where the screen lives**: open. Kim asked for three mocks: A, a top-bar button with the count, the list unfolding under the
+1. **Where the screen lives** (Kim, 6 Dec, Decided): in a column at the **left edge**, a proper alert component. At its head a single
+   Decisions button, always shown, that unfolds the Decisions list beside it. Below it, an inverted stack of the alerts that come and
+   go (newest nearest the button); an empty stack means all is well. The alerts leave the top bar's band for this column. How long an
+   alert stays: open (game days are too short at high speed, two seasons too long at normal speed). Mock D (`d1`-`d3`).
+   Earlier, before this: Kim asked for three mocks: A, a top-bar button with the count, the list unfolding under the
    bar; B, a tab of the pawn panel, the count on the portrait; C, a signpost pin on the household's home on the map, the list
    anchored over it. `docs/mocks/decisions/` (the sheet and the script that draws them over the real page).
 2. **The event screen pauses the game** for the line's own events only; everything else stays an alert. Decided.

@@ -36,6 +36,23 @@ const CSS = `
 .dm-pin{position:fixed;z-index:25;width:44px;height:44px;border-radius:50%;background:#fff;border:2px solid #c08a1e;box-shadow:0 2px 6px rgba(15,22,19,.4);display:flex;align-items:center;justify-content:center}
 .dm-pin svg{width:26px;height:26px}
 .dm-cap{position:fixed;left:8px;right:8px;bottom:64px;z-index:40;background:#1f2a26;color:#f7f0df;border-radius:10px;padding:6px 10px;font:600 14px sans-serif;text-align:center}
+
+
+.dm-col{position:fixed;left:8px;z-index:28;display:flex;flex-direction:column;align-items:center;gap:8px;width:52px}
+.dm-dec{width:52px;height:52px;border-radius:14px;background:#f7f0df;border:1.5px solid #1f2a26;box-shadow:0 2px 8px rgba(15,22,19,.35);display:flex;align-items:center;justify-content:center;position:relative}
+.dm-dec svg{width:28px;height:28px}
+.dm-dec.on{background:#1f2a26}.dm-dec.on svg{stroke:#f7f0df}
+.dm-sep{width:28px;border-top:1.5px solid rgba(31,42,38,.45)}
+.dm-al{width:44px;height:44px;border-radius:50%;border:1.5px solid #1f2a26;display:flex;align-items:center;justify-content:center;position:relative;box-shadow:0 2px 6px rgba(15,22,19,.3)}
+.dm-al svg{width:24px;height:24px}
+.dm-al.a0{background:#dfe9e2}.dm-al.a1{background:#c08a1e}.dm-al.a2{background:#a8392b}.dm-al.a2 svg{stroke:#fff7ec}
+.dm-al .n{position:absolute;bottom:-5px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#1f2a26;color:#f7f0df;font:700 12px/18px sans-serif;text-align:center;padding:0 4px}
+.dm-al.new::after{content:'';position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#2f6b4f;border:1.5px solid #f7f0df}
+.dm-al.old{opacity:.6}
+.dm-al.sel{outline:2.5px solid #1f2a26;outline-offset:2px}
+.dm-ywords{position:fixed;z-index:30;background:rgba(247,240,223,.97);border:1.5px solid #1f2a26;border-radius:14px;box-shadow:0 2px 8px rgba(15,22,19,.35);padding:10px 12px;font:15px sans-serif;color:#1f2a26;max-width:250px}
+.dm-ywords p{margin:0 0 8px}
+.dm-jump{display:inline-flex;gap:6px;align-items:center;border:1.5px solid #1f2a26;border-radius:10px;padding:5px 10px;background:#fff;font:600 14px sans-serif}
 `;
 // the signpost: the Decisions screen's own icon (drawn for the mock)
 const POST = '<path d="M12 22V3"/><path d="M12 5h7l2.5 2.5L19 10h-7"/><path d="M12 12H5l-2.5 2.5L5 17h7"/>';
@@ -77,6 +94,7 @@ const LIST = (g) => `
   await page.close();
  };
  const L = LIST.toString();
+ const COLSRC = 'const COL=(on,sel)=>{const {g,P}=__dm;const f=document.getElementById(\'u2Face\').getBoundingClientRect();\n   const c=document.createElement(\'div\');c.className=\'dm-col\';c.style.top=(f.bottom+10)+\'px\';\n   const A=[[\'child\',\'a0\',\'\',\'new\'],[\'cold\',\'a1\',\'2\',\'\'],[\'grain\',\'a0\',\'3\',\'\'],[\'married\',\'a0\',\'\',\'old\']];\n   c.innerHTML=\'<div class="dm-dec\'+(on?\' on\':\'\')+\'">\'+P.replace(\'<svg\',\'<svg \')+\'<span class="dm-badge">1</span></div><div class="dm-sep"></div>\'+\n     A.map(([k,l,n,x],i)=>\'<div class="dm-al \'+l+\' \'+x+(sel===i?\' sel\':\'\')+\'">\'+g(k)+(n?\'<span class="n">\'+n+\'</span>\':\'\')+\'</div>\').join(\'\');\n   document.querySelector(\'#u2\').appendChild(c);return c;};';
  const variants=[
   {id:'a1-topbar-closed', cap:'A. A Decisions button in the top bar, with the count', pre:async()=>{}, draw:`()=>{const {g,P}=__dm;
    const b=document.createElement('button');b.className='u2-corner dm-btn';b.innerHTML=P+'<span class="dm-badge">3</span>';
@@ -104,7 +122,18 @@ const LIST = (g) => `
    const p=document.createElement('div');p.className='dm-panel';p.style.cssText='left:8px;right:8px;bottom:'+(844-404)+'px';
    p.innerHTML=LIST(g)+'<span class="dm-ptr" style="bottom:-8px;left:221px;border-right:1.5px solid #1f2a26;border-bottom:1.5px solid #1f2a26"></span>';
    document.body.appendChild(p);}`},
+  {id:'d1-column-closed', cap:'D. Left column: Decisions on top, alerts below', pre:async()=>{}, draw:`()=>{COLDEF; COL(false,-1);}`},
+  {id:'d2-column-decisions', cap:'D. Tapped Decisions: the list unfolds beside it', pre:async()=>{}, draw:`()=>{COLDEF; const {g}=__dm; const LIST=LISTDEF;
+   const c=COL(true,-1); const b=c.firstChild.getBoundingClientRect();
+   const p=document.createElement('div');p.className='dm-panel';p.style.cssText='left:'+(b.right+12)+'px;right:8px;top:'+(b.top-4)+'px';
+   p.innerHTML='<span class="dm-ptr" style="left:-8px;top:'+(b.height/2-3)+'px;border-left:1.5px solid #1f2a26;border-bottom:1.5px solid #1f2a26"></span>'+LIST(g);
+   document.body.appendChild(p);}`},
+  {id:'d3-column-alert', cap:'D. Tapped an alert: its words and Jump', pre:async()=>{}, draw:`()=>{COLDEF; const {g}=__dm;
+   const c=COL(false,0); const a=c.children[2].getBoundingClientRect();
+   const p=document.createElement('div');p.className='dm-ywords';p.style.cssText='left:'+(a.right+14)+'px;top:'+(a.top-6)+'px';
+   p.innerHTML='<span class="dm-ptr" style="left:-8px;top:18px;border-left:1.5px solid #1f2a26;border-bottom:1.5px solid #1f2a26"></span><p>A son, Olof, born to Per and Karin.</p><span class="dm-jump">◎ Jump</span>';
+   document.body.appendChild(p);}`},
  ];
- for(const v of variants.filter(v=>!process.env.ONLY||v.id.startsWith(process.env.ONLY))){ await shoot({id:v.id,draw:v.draw}, v.pre, v.cap); console.log('ok',v.id); }
+ for(const v of variants.map(v=>({...v,draw:v.draw.replace('COLDEF',COLSRC).replace('LISTDEF',L)})).filter(v=>!process.env.ONLY||v.id.startsWith(process.env.ONLY))){ await shoot({id:v.id,draw:v.draw}, v.pre, v.cap); console.log('ok',v.id); }
  await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});
