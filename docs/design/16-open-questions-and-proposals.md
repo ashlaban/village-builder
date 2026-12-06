@@ -8,24 +8,23 @@ The player's role is the largest open question; most proposals concern growth, t
 
 ### Open
 
-- [ ] A historical division of labour by sex, or free job assignment by role only.
-- [ ] What hunger does: weakness, sickness, death, leaving. Decided: it can kill, mostly infants and the old, slows work, and postpones marriages and births, and who eats first is a custom. Decided (12 Nov): hunger is an engine of the gift, of loans and of the landed class, and a household may fail (Vision and scope, Principles). Sickness and leaving still open.
+- [x] A historical division of labour by sex, or free job assignment by role only. Decided (Kim, 6 Dec): by role only, as built; a custom may lean it later, as other customs do.
+- [ ] What hunger does: weakness, sickness, death, leaving. Decided: it can kill, mostly infants and the old, slows work, and postpones marriages and births, and who eats first is a custom. Decided (12 Nov): hunger is an engine of the gift, of loans and of the landed class, and a household may fail (Vision and scope, Principles). Leaving: one reason behind the Move Decision (docs/plans/decisions.md) (Kim, 6 Dec); sickness waits for the health work.
 - [ ] Cities: how they arise and how much faster they change customs. Partly decided (16 Nov): a market place and a town are labels no rule reads, nobody calls a market; a town grows before the ship at the landing most boats reach, where bulk is dealt off the boats (Decided, 28 Nov, Kim; Settlements, Towns and regions, A town before the ship); a town changes customs faster only by contact, with no term of its own (Decided, 4 Dec, Kim, VB-834).
 - [ ] Trade and money.
-- [ ] How strongly weather acts on work and yields, and whether weather differs between islands.
-- [ ] Whether animals wear paths as people do. (The speed of each stage is Decided, 30 Oct.)
-- [ ] What a house of more standing brings its owner. Partly decided (10 Nov): a well-maintained house gives standing up to a cap, and tar helps (Goods of place and side crafts); built (VB-306: condition by closed form, upkeep work, standing term, tar's effects waiting for VB-301); what a fancier house adds is still open.
-- [ ] How to make the ownership overlay and its filters both modular and fast. The backlog builds a simple overlay first (VB-004), then filters by scope (VB-043, VB-044) and a cache per chunk (VB-045).
-- [ ] How to keep the family tree fast at full scale.
+- [ ] How strongly weather acts on work and yields. Decided (Kim, 6 Dec): one weather for the whole archipelago; places may later differ in how they read it (shore against inland).
+- [x] Whether animals wear paths as people do. (The speed of each stage is Decided, 30 Oct.) Built: herds a herder drives wear the way, and driven herds wear a cattle lane (VB-136); struck (Kim, 6 Dec).
+- [ ] What a house of more standing brings its owner. Partly decided (10 Nov): a well-maintained house gives standing up to a cap, and tar helps (Goods of place and side crafts); built (VB-306: condition by closed form, upkeep work, standing term, tar's effects waiting for VB-301); what a fancier house adds stays open until the building system adds finer houses (Kim, 6 Dec).
+- [x] The speed of the ownership overlay and of the family tree at full scale: not design questions, moved to `docs/cost.md`, 1.6 (Kim, 6 Dec).
 - [ ] Farm, village and population sizing revised for hay meadows. Partly covered: 2–4 fields per farm (VB-010), village size bands and population targets (VB-021); meadow area per farm still open.
-- [ ] Courting and relationships between pawns, which births outside marriage depend on: whether they also drive ordinary marriages, and who knows who a child's father is. Decided: courting drives most marriages, and the yearly matchmaking stays for pawns who are not courting (30 Oct); the true father is recorded and, for now, known to all (30 Oct); courting rests on pawn interactions (talk first).
+- [x] Courting and relationships between pawns, which births outside marriage depend on: whether they also drive ordinary marriages, and who knows who a child's father is. Decided: courting drives most marriages, and the yearly matchmaking stays for pawns who are not courting (30 Oct); the true father is recorded and, for now, known to all (30 Oct); courting rests on pawn interactions (talk first). Struck as answered (Kim, 6 Dec).
 
 ### Proposed, not yet accepted
 
-- [ ] Outlets for grain: storage losses, tithes, trade.
-- [ ] Farm names as surnames (*gårdsnamn*) in place of, or beside, patronymics.
+- [x] Outlets for grain: storage losses, tithes, trade. Built: storage losses, brewing, feasts and the gift; tithes come with the church. Struck (Kim, 6 Dec).
+- [ ] Farm names as surnames (*gårdsnamn*) in place of, or beside, patronymics. Farms are named (sim/names); only their use as surnames is open (Kim, 6 Dec).
 - [ ] The debug panel's actions as commands.
-- [ ] The founders' first year as sketched under Starting scenarios, with a year's food, seed and a winter's hay brought along. Standing houses, a year's food and seed, and making fields are Decided (VB-010); hay meadows, hay and animals are not yet tasks.
+- [x] The founders' first year as sketched under Starting scenarios, with a year's food, seed and a winter's hay brought along. Standing houses, a year's food and seed, and making fields are Decided (VB-010); hay meadows, hay and animals are built since. Struck (Kim, 6 Dec).
 
 ### Added in v0.4 (3 November 2026)
 
