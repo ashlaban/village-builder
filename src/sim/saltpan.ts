@@ -19,6 +19,7 @@ import { isOutland } from './territory.ts';
 import { route, routeCost } from './routes.ts';
 import { issue } from './commands.ts';
 import { emit } from './events.ts';
+import { spareDays } from './hunger.ts';
 import { leaves, age } from './records.ts';
 // in a pan over wood cut at the spring, the salt carried home), and salt as a made good and a good of the fair
 // Design: design.md, Goods, production and animals (Goods of place; In the ground: salt springs, rare, inland on limestone or sandstone,
@@ -39,7 +40,9 @@ import { leaves, age } from './records.ts';
 // The salt trip (Kim, 6 Dec: the village nearest the spring boils for the others; option a): a household whose spring lies beyond `reach`
 // but within `far` walking hours of its house (three days' walk, TRAVEL.dayWalk a day) sends one pawn to stay there (sim/away's lodge,
 // under a booth it raises), to boil until it carries `trip` measures (a back load is TRAVEL.load) or what its household wants, and
-// carry them home at the stay's end.
+// carry them home at the stay's end. A trip sets out in `tripSeasons` (summer: the sowing done, the harvest not begun) from a household
+// whose spare food covers `tripSpare` days or more (FISH.secondDays': a household short of food keeps its hands at home) and with no
+// field ripe (the harvest first).
 const SALT = {
   reach: 12,
   hours: 10,
@@ -50,6 +53,8 @@ const SALT = {
   urgency: 0.5,
   far: 36,
   trip: 30,
+  tripSeasons: [1],
+  tripSpare: 12,
 };
 const today = (st: State) => Math.floor(st.t / DAY);
 const isSpring = (w: World, t: number) => !!w.deposit && w.deposit[t] === DEPOSIT.SALT;
@@ -140,7 +145,7 @@ VB.counter(
 // the far spring (the verb lodge, its pack for the walk there and back and the boilings) with the boiling there as its stay's task.
 // Weighed once a day a household (saltAt.weighed). The pawns not set out.
 function saltTrips(st: State, idle: Agent[], c: Cal) {
-  if (c.hour < WORK[0] || c.hour >= WORK[0] + 2 || !SALT.seasons.includes(c.season)) return idle;
+  if (c.hour < WORK[0] || c.hour >= WORK[0] + 2 || !SALT.tripSeasons.includes(c.season)) return idle;
   const day = today(st);
   let out: Agent[] | null = null;
   for (let i = 0; i < idle.length; i++) {
@@ -164,7 +169,12 @@ function saltTrips(st: State, idle: Agent[], c: Cal) {
     const want = near < 0 && wants(st, hh) ? tripWant(st, hh) : 0;
     // one hand goes while another stays to keep the farm: a household of one working hand sends nobody
     const far =
-      want > 0 && near < 0 && !tripOf(st, hh) && Targets.hands(st, hh) >= 2
+      want > 0 &&
+      near < 0 &&
+      !tripOf(st, hh) &&
+      Targets.hands(st, hh) >= 2 &&
+      spareDays(st, hh) >= SALT.tripSpare &&
+      !f.fields.some((fd) => fd.stage === 'ripe') // the harvest first
         ? farSpring(st, hh, f)
         : { tile: -1, walk: 0 };
     if (far.tile < 0 || fuelTile(st, hh, f, far.tile, true) < 0 || !leaves(st, a.id)) {
