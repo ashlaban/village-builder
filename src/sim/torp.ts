@@ -1,10 +1,13 @@
 // @sys sim/torp [social]: the torp, a daughter farm a head clears for a child on the village's outland (Kim, 4-5 Dec 2026; docs/plans/
 //   move-chain.md): the site, the best farmland within TORP.hours' walk of the home farm, outside the village's fields; the village's
 //   yes, its alderman's by custom (not the meeting); begun as the household's plot for its heir (VB-255, sim/expansion startPlot), its
-//   clearing and cottage the household's work. Later steps: held under the home farm (4 days of work a year), counted against the
-//   child's inheritance.
+//   clearing and cottage the household's work; held under the home farm, its household owing the home farm's TORP.days days of work a
+//   year (an outer levy, source 'torp', laid at the year's reckoning). Later: counted against the child's inheritance.
 import type { State, Household, Village } from '../types.ts';
-import { SPEED, FIELDS } from './rules.ts';
+import * as VB from '../vb.ts';
+import { SPEED, FIELDS, YEAR, DAY, SEASON_DAYS } from './rules.ts';
+import { issue } from './commands.ts';
+import * as Obligations from './obligations.ts';
 import { clearable, clearedFertility } from './crops.ts';
 import { bfs, cutsOff } from './hex.ts';
 import { cutTests, walkable } from './walking.ts';
@@ -21,8 +24,9 @@ import { startPlot, roomAt } from './expansion.ts';
 // @tunable TORP (Kim, 5 Dec 2026: hours, the walk from the home farm at most; the rest Proposed): hours, the most a torp's house lies
 // from the home farm's house along a trail (sim/routes trailReach); perHour, the score a site loses an hour of that walk, small so that
 // the best farmland comes first (Kim, 5 Dec: "take the available good farmland first"); opinion, the alderman's opinion of the head
-// below which he refuses the village's yes.
-const TORP = { hours: 6, perHour: 0.02, opinion: -0.25 };
+// below which he refuses the village's yes; days, the days of work a year a torp's household owes its home farm (Kim, 4 Dec); keep,
+// the share of the days called and not worked that still stands a year on (Kim, 5 Dec: they carry about ten years, 0.8^10 = 0.11).
+const TORP = { hours: 6, perHour: 0.02, opinion: -0.25, days: 4, keep: 0.8 };
 // The best torp site for household hh's farm in village v: a house tile of v's outland (or wilderness) within TORP.hours of the home
 // farm's house along a trail, open or wooded land that can be cleared, nobody's in use, not closing a way; its best field tile within
 // FIELD_REACH of it, room for FIELDS.room more besides; scored by that field's fertility as it will be once cleared, less TORP.perHour an
@@ -86,4 +90,61 @@ on('heirFarm', (st: State, d) => {
   );
   startPlot(st, v, d.heir, d.by, site);
 });
-export { TORP, torpSite, torpWhy };
+VB.counter('torpDays', 'Torp households made to owe their home farm its days, once a year each (sim/torp)');
+// @state village.plots[].home: a torp's home farm (a farmstead id, or null where the household that built it had none), absent until
+//   the first reckoning after its roof is on, which reads it from the plot's `by`. village.plots[].carry: the days its household was
+//   called to and did not work, still owed (fractional, shrinking to TORP.keep a year), or absent. Both written only here.
+// At the year's reckoning (sim/reckoning): each torp's household owes the household of the farm it stands under (village.plots' home)
+// TORP.days days of work to the next autumn, laid by that household's holder through the verb levy (sim/levies: asked season by
+// season as a patron's are). After a death the home farm's next holder is owed. None where either farm stands empty or one household
+// holds both, nor while last year's days are still owed. The whole days of the torp's carry are owed with the year's and leave the
+// carry; then what is left of it shrinks to TORP.keep.
+const AUTUMN = 2,
+  nextAutumn = (t: number) => (Math.floor(t / YEAR) + 1) * YEAR + AUTUMN * SEASON_DAYS * DAY;
+function oweTorpDays(st: State) {
+  for (const v of st.villages)
+    for (const p of v.plots) {
+      if (p.home === undefined && (p.by === undefined || p.split)) continue;
+      if (p.home === undefined) p.home = st.households[p.by].farmstead; // read once, from the household that built it
+      if (p.home === null) continue;
+      const own = st.farmsteads[p.farmstead].household,
+        home = st.farmsteads[p.home].household;
+      if (own === null || home === null || own === home) continue;
+      const hh = st.households[home];
+      if (hh.dissolved || hh.holder === null || st.households[own].dissolved) continue;
+      if (
+        Obligations.due(st, { kind: 'household', id: home }, 'creditor', 'days').some(
+          (o) => o.source === 'torp' && o.debtor.id === own,
+        )
+      )
+        continue;
+      const back = Math.floor(p.carry || 0),
+        done = issue(st, {
+          actor: hh.holder,
+          verb: 'levy',
+          args: {
+            debtor: { kind: 'household', id: own },
+            source: 'torp',
+            days: TORP.days + back,
+            due: nextAutumn(st.t),
+          },
+          source: 'planner',
+        });
+      if (done !== true) continue;
+      VB.count.torpDays++;
+      if (p.carry !== undefined) p.carry = (p.carry - back) * TORP.keep;
+    }
+}
+// A torp's levy ended with days called and not worked (Kim, 5 Dec 2026): they go to its carry, owed on; days never called expire.
+Obligations.onLapsed('days', (st: State, o) => {
+  if (o.source !== 'torp') return;
+  const unworked = Math.min(o.asked || 0, Obligations.left(o));
+  if (!(unworked > 1e-9)) return;
+  for (const v of st.villages)
+    for (const p of v.plots)
+      if (p.home !== undefined && p.home !== null && st.farmsteads[p.farmstead].household === o.debtor.id) {
+        p.carry = (p.carry || 0) + unworked;
+        return;
+      }
+});
+export { TORP, torpSite, torpWhy, oweTorpDays };

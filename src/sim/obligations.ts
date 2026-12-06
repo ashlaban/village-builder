@@ -27,7 +27,7 @@ import * as Stores from './stores.ts';
 //   lives; a loan defaulted ('defaulted', VB-315) lives too, out of the due-queue, until its creditor presses, extends or forgives it
 //   (sim/enforcement); 'met', 'forgiven', 'lapsed' once closed), delivered (of what it owes), since (the hour it was made)}; written
 //   only here; absent until the first. A `days` one, an outer levy (VB-462, VB-1767; design.md, Outer levies), also has source ('debt',
-//   'keep', 'patron', 'routine', 'due'), terms ({names: 'levied' | 'levier' | 'together', notice (days), substitute, commute (rations a
+//   'keep', 'patron', 'torp', 'routine', 'due'), terms ({names: 'levied' | 'levier' | 'together', notice (days), substitute, commute (rations a
 //   day, or null), carry, onBreach}: the draft's, sim/days TERMS by source), window ([first, last] game day the days asked may
 //   be named in, or null until its levier asks), asked (the days asked in the window, less the hours worked of them over OUTER.hours),
 //   named ([{day, pawn (an id, or null: picked on the day)}], by day: the days named and not yet come), worked (the days worked) and

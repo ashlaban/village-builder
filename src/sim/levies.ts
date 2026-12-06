@@ -49,6 +49,7 @@ import { setAside } from './gifts.ts';
 import * as Enforcement from './enforcement.ts';
 import * as Routines from './routines.ts';
 import { planOf } from './plans.ts';
+import * as Projects from './projects.ts';
 import { workOfTarget, fieldYield, estimate } from './estimate.ts';
 import { VOICE, grantsOf, inForce, seasonKey, handsOf } from './grants.ts';
 // each member owes its household by custom (sim/customs LEVY) or contract, times its hands, compiled on the household's plan; and the
@@ -804,7 +805,7 @@ type OnDuty = DaysToday['by'] | null | undefined;
 // The verb breach's args on an outer levy's day: the levy, the day, and the head's reckoning K of keeping it.
 type BreachArgs = VerbArgs['breach'];
 // The sources whose levier asks their days season by season (design.md's table); a routine's and a due's are laid with their window.
-const ASKED = new Set(['keep', 'debt', 'patron']);
+const ASKED = new Set(['keep', 'debt', 'patron', 'torp']);
 const hhRef = (id: number) => ({ kind: 'household', id });
 // The pawn who acts for body party: a household's holder, a village's alderman; null for none.
 function agentOf(st: State, party: PartyRef) {
@@ -963,6 +964,7 @@ function ask(st: State, hh: Household, c: Cal) {
   if (!L.length) return;
   const last = c.day - c.sday + SEASON_DAYS - 1,
     summer = c.season === 1,
+    busy = Projects.ownOf(st, hh.id) !== null,
     plan = planOf(st, 'household', hh.id),
     whole = (o: DaysObligation) => Math.ceil(Obligations.left(o) - 1e-9),
     n = new Map<number, number>(L.map((o: DaysObligation) => [o.id, 0])),
@@ -970,7 +972,8 @@ function ask(st: State, hh: Household, c: Cal) {
   let short = plan && plan.fit && plan.fit.short > 0 ? Math.ceil(plan.fit.short / OUTER.hours - 1e-9) : 0;
   for (const o of L) {
     VB.count.leviesAsked++;
-    if (summer) n.set(o.id, whole(o));
+    if (summer || (o.source === 'torp' && busy))
+      n.set(o.id, whole(o)); // a torp's too: for the summer's haying and harvest, or a project under way (Kim, 5-6 Dec)
     else if (o.source === 'debt') n.set(o.id, Math.min(whole(o), Math.ceil(o.owes.days / 4 - 1e-9)));
   }
   const shared = L.filter((o: DaysObligation) => o.source !== 'debt');
@@ -986,11 +989,23 @@ function ask(st: State, hh: Household, c: Cal) {
     if (end < c.day) continue; // overdue (its due before today): no window is opened for it, it waits to be pressed (VB-2088)
     Obligations.setLevy(st, o.id, {
       window: [c.day, end],
-      asked: Math.max(got(o), o.named.length), // the days named still to come stay asked
+      // the days named still to come stay asked; a torp's called before and not worked stay called (sim/torp: they carry)
+      asked: Math.max(got(o), o.named.length, o.source === 'torp' ? Math.min(o.asked, Obligations.left(o)) : 0),
     });
   }
 }
 on('seasonJudged', (st: State, d) => ask(st, d.hh, d.c));
+// A head's project taken (sim/projectmenu, Kim 6 Dec): its household's torp days still uncalled are called at once, to the season's end.
+on('headTookProject', (st: State, d) => {
+  const c = cal(st.t),
+    last = c.day - c.sday + SEASON_DAYS - 1;
+  for (const o of Obligations.due(st, hhRef(d.hh.id), 'creditor', 'days') as DaysObligation[]) {
+    if (o.source !== 'torp') continue;
+    const end = Math.min(last, Math.floor((o.due - 1) / DAY));
+    if (end < c.day) continue;
+    Obligations.setLevy(st, o.id, { window: [c.day, end], asked: Math.ceil(Obligations.left(o) - 1e-9) });
+  }
+});
 VB.counter(
   'leviesWeighed',
   'Tasks of a household weighed for the windowed work a day named would displace (sim/levies, VB-1767)',
