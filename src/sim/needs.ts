@@ -4,6 +4,7 @@ import { NEEDS, TIERS } from './targets.ts';
 import { supplyOutlook, FRAME } from './outlook.ts';
 import * as Traits from './traits.ts';
 import { onNeedWeight } from './day.ts';
+import { endsOf } from './ends.ts';
 import type { Household, Job } from '../types.ts';
 // for heads and the player): the head fills the lowest tier that is not met, its shortest need first, as it reckons them. How long a
 // need lasts is the head's own estimate, its supply outlook (sim/outlook: the centre and the range its skill gives); where on that range
@@ -69,31 +70,6 @@ function needOrder(st: State, hid: number): NeedRow[] | null {
     )
     .map((x) => x.r);
 }
-// @tunable KIND_NEED (Proposed, 4 Dec: a start, to refine with Kim): the need each job kind's work serves, for the order of the day;
-//   a kind not named serves none here (building, crafts, upkeep: their own targets order them).
-const KIND_NEED: Readonly<Record<string, string>> = Object.freeze({
-  ...Object.fromEntries(
-    [
-      'plow',
-      'sow',
-      'reap',
-      'haul',
-      'thresh',
-      'leftGrain',
-      'fish',
-      'gather',
-      'hunt',
-      'rackfish',
-      'dry',
-      'milk',
-      'slaughter',
-    ].map((k) => [k, 'food']),
-  ),
-  ...Object.fromEntries(['cook', 'grind', 'millgrain', 'grindAtMill', 'salt'].map((k) => [k, 'food'])),
-  ...Object.fromEntries(['wood', 'firewood', 'cutpile'].map((k) => [k, 'warmth'])),
-  ...Object.fromEntries(['mow', 'hay', 'leftHay'].map((k) => [k, 'fodder'])),
-  brew: 'drink',
-});
 // @tunable NEED_WEIGHT (Proposed, 4 Dec): how much the head's order of needs weighs in the day: a task serving a need the head reckons
 // short has its fit times 1 + `short` × the share of the frame the need falls short (sim/day byNeeds); 0 leaves the day as it was.
 // Off (0) until Kim's call (4 Dec): at 1, populous small, 10 years, seeds 1, 3, 5, 7, 11, 13, 21, 42: living 3,281 to 3,268, deaths of
@@ -108,11 +84,11 @@ function weightOf(st: State, hh: Household) {
   for (const r of order) if (r.met === false && r.held !== null) short.set(r.need, Math.max(0, 1 - r.held / FRAME));
   if (!short.size) return null;
   return (j: Job) => {
-    const n = KIND_NEED[j.kind];
-    const s = n === undefined ? undefined : short.get(n);
+    const n = endsOf(j.kind).main; // the need its work serves, read from the map of goods (sim/ends)
+    const s = n === null ? undefined : short.get(n);
     return s === undefined ? 1 : 1 + NEED_WEIGHT.short * s;
   };
 }
 onNeedWeight(weightOf);
 const X_PAGE = ['needOrder'] as const;
-export { CAUTION, KIND_NEED, NEED_WEIGHT, needOrder, cautionOf, weightOf, X_PAGE as PAGE };
+export { CAUTION, NEED_WEIGHT, needOrder, cautionOf, weightOf, X_PAGE as PAGE };

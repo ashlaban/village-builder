@@ -1,4 +1,5 @@
 <!-- design.md, section 5: read with the rest by  node tools/doc.js design.md "Inheritance, expansion and other bodies"  (the core and docs/design/ are one document) -->
+<script defer src="../design-page.js"></script>
 [Design index](../../design.md#sections-2-to-17) · ← [4. People, households and family records](04-people-households-and-family-records.md) · [6. Land, ecology and rights](06-land-ecology-and-rights.md) →
 
 ## 5. Inheritance, expansion and other bodies
@@ -51,6 +52,37 @@ retired pawn's, played or not (principle "Every act is a pawn's"); `docs/plans/V
 - **Wants to move out:** an adult of 18 or more with no farm, no spouse with a farm, and no place in line for one.
 - **Service:** a landless adult may take service where labour is short: below 1 hand (members 14–59, not retired) per field. At the moving round unmarried landless adults from households above 1.5 hands per field go, oldest first, to the shortest household of their village, else of the nearest village within 15 steps (backlog VB-090; Agreed, 30 Oct). Board and a wage: for each year served the master's household owes its servant `SERVICE.wage` (12 rations of grain) at the moving round, as an obligation of the kind `wage`, paid from its grain above its reserve into the servant's stake where it lies, what cannot be paid owed on; a servant owed more than `SERVICE.unpaid` (2) years' wages goes home to a parent's household at the round, else to another master; a household below its floor takes no new servant (VB-637, 23 Nov; it replaces "board and lodging only", Agreed 30 Oct). Proposed, VB-281: the nearest village within a day's walk (12 h) in place of 15 steps, and the servant walks there (Between villages).
 - **A start in life:** a cow and a few ewes from the family's share give a new household its start.
+
+### Moving out through Decisions (Kim, 5 December 2026)
+
+The moving round goes (Kim, 5 Dec). A move is a Decision (the Decision record, its screen, alert and event screen: section 7,
+Aims and personal goods, and `docs/plans/decisions.md`), taken when its prerequisites hold, in any season. The plan, with where
+each of the round's jobs goes: `docs/plans/move-chain.md`. The rows below replace the round's where they differ; "The round as
+offers" stands for how an offer is made and answered.
+
+| Aspect | Design | Status |
+| --- | --- | --- |
+| Ask for the hand | A spokesman (a head, or the pawn itself where the custom lets it) asks another household for a pawn's hand; that household's head and the pawn each answer, within about 7 days, at any time of year. A yes betroths; either may refuse | Decided, Kim, 5 Dec |
+| Marry and move | Open to a betrothed pair once it has a home by the residence custom: the heir's own farm counts, as does a farm, plot or torp granted to them, or an empty farm restored. The marriage and the move are one Decision, with an event screen | Decided, Kim, 5 Dec |
+| Move | To a torp, a plot, an empty farm, a place in service or new land; needs the pawn's yes and, for a member, its head's (a head may refuse to let a grown member go) | Decided, Kim, 5 Dec |
+| When | Any season; an unplayed pawn prefers the weeks after the harvest | Decided, Kim, 5 Dec |
+| Motive | Read from what a pawn already has (traits, hunger, ties, age, place in the line); no separate "wants" unless a 30-year populous run shows choices too alike or unexplainable from what the panel shows | Decided, Kim, 5 Dec (the test Proposed) |
+| The year's reckoning | What the round paid and read that is no move (servants' wages, siblings' shares, the heir's rent, tenancy rent, the alderman's keep, the store's quarters, kin pressure on the marriage limit, standing) is held once a year with each village's meeting (byastämma), in that village's step on autumn day 10. Explainer: https://claude.ai/artifact/KPXHi3dRpey6FY5VMbet5a | Decided, Kim, 5 Dec |
+| The mill | A village's mill is a question of its meeting while it has none: each holder votes yes where the mill would save its household the grinding at home (its house within a mill's use of the green, no other mill in reach), a majority carries it; the alderman founds it once the meeting has said yes and the stones and loads are ready. How rare mills were, and their building time: own thread | Decided, Kim, 5 Dec |
+| A refused tenancy | Given notice at the reckoning; the tenant household leaves by a Move Decision within the season, and a delay past it costs it opinion and goodwill with the owner and the village | Decided, Kim, 5 Dec (the penalty's size Proposed) |
+
+### The torp (Kim, 5 December 2026)
+
+A head's farm for a member (the heir's farm of VB-255) is a torp: a daughter farm cleared on the village's outland and held under the home farm. Code: `sim/torp`.
+
+| Aspect | Design | Status |
+| --- | --- | --- |
+| Built on the heir's farm | The household's project that clears a plot and raises its cottage for a member, its work the household's | Decided, Kim, 5 Dec |
+| Where | The village's outland (or wilderness), outside its fields, within 6 hours' walk of the home farm along a trail; the best farmland first, the walk weighing little (TORP.perHour). The plots the village clears for its landless stay near the green | Decided, Kim, 5 Dec (the weight Proposed) |
+| The village's yes | Its alderman's, by custom, not the meeting's: none while the office is vacant or he is away; refused where his opinion of the head is below TORP.opinion | Decided, Kim, 4 Dec (the refusal's rule Proposed) |
+| Under the home farm | The torp's household owes the home farm 4 game days of work a year, to whoever holds the home farm (after a death, the heir: a younger brother works for his elder) | Decided, Kim, 4-5 Dec; not built yet |
+| Counted against the inheritance | A torp granted to a child counts against its share, as a dowry | Decided, Kim, 4 Dec; not built yet |
+| Crofters | Only the head's own children for now; a crofter waits for Decisions | Decided, Kim, 5 Dec |
 
 ### The round as offers (the plan of VB-682, 16 November; Proposed)
 

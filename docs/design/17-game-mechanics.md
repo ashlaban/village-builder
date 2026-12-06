@@ -1,4 +1,5 @@
 <!-- design.md, section 17: read with the rest by  node tools/doc.js design.md "Game mechanics"  (the core and docs/design/ are one document) -->
+<script defer src="../design-page.js"></script>
 [Design index](../../design.md#sections-2-to-17) · ← [16. Open questions and proposals](16-open-questions-and-proposals.md)
 
 ## 17. Game mechanics
