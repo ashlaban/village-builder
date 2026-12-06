@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The church gathering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a design study, calm and plain, for Kim on a phone: conclusion first, then evidence.
+   IDEA: a parish notice board on the church door: one sheet per finding, nailed under a timber gable.
+   PICTURE: the game's own painted map of the parish, the church on its shore, the people on the church hill.
+   COLOUR and TYPE: tarred timber brown, green earth, ochre accent from the map art; Alegreya titles, Source Sans 3 text.
+   LAYOUT: one column up to 980px; full-width picture bands; tables that stack on a phone. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#14120f);--ink:light-dark(#221b16,#ece6da);--dull:light-dark(#6d6253,#a89d8b);
+ --timber:light-dark(#4a3428,#2a1f19);--earth:light-dark(#3f6b4e,#7fb08e);--ochre:light-dark(#b07d22,#e0b45a);--rule:light-dark(#e4ddcf,#3a332b);--card:light-dark(#fff,#1d1a16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 'Source Sans 3',system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,16px)}
+header{background:var(--timber);color:#f4ede0;padding:clamp(28px,5vw,56px) 0 26px}
+h1{font-family:Alegreya,Georgia,serif;font-size:clamp(32px,5.4vw,50px);line-height:1.05;margin:0 0 14px;text-wrap:balance}
+h2{font-family:Alegreya,Georgia,serif;font-size:clamp(24px,3.4vw,32px);line-height:1.1;margin:0 0 10px;text-wrap:balance}
+h3{font-size:17px;margin:18px 0 4px}
+.lede{font-size:18px;max-width:66ch;color:#e9dfcc}
+.meta{font-size:13.5px;color:#cbbfa8;margin-top:12px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:12px 0;border-bottom:1px solid var(--rule);background:var(--bg)}
+nav.scroll a{flex:none;color:var(--earth);text-decoration:none;font-weight:600;font-size:14px;padding:6px 12px;border:1px solid var(--rule);border-radius:20px}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:3}}
+html{scroll-padding-top:72px}
+section{padding:clamp(26px,4vw,48px) 0;border-bottom:1px solid var(--rule)}
+p,li{max-width:70ch}
+figure{margin:18px 0}figure img{width:100%;height:auto;display:block;border-radius:10px;box-shadow:0 4px 18px #0003}
+figcaption{font-size:14px;color:var(--dull);margin-top:8px;max-width:70ch}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:22px 0 4px}
+.key div{background:#ffffff14;border:1px solid #ffffff2a;border-radius:10px;padding:12px 14px}
+.key b{display:block;font-family:Alegreya,serif;font-size:28px;line-height:1.1;color:#f3d58a}
+.key span{font-size:14px;color:#e2d8c4}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:13.5px;color:var(--dull);font-weight:700}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.hi td{background:light-dark(#f4efe3,#221e18)}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 8px;border-radius:10px;background:light-dark(#e8f0ea,#203a2a);color:var(--earth)}
+.tag.later{background:light-dark(#f6ecd8,#3a2e17);color:var(--ochre)}
+.q{background:var(--card);border:1px solid var(--rule);border-left:4px solid var(--ochre);border-radius:8px;padding:12px 16px;margin:12px 0}
+.q b{font-size:16px}.q p{margin:6px 0 0}
+.note{font-size:14px;color:var(--dull)}
+.scroll{overflow-x:auto}
+code{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dull);font-size:12.5px;font-weight:700}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+ <h1>The village meeting decides; the church gathering makes it known, across villages</h1>
+ <p class="lede">A seasonal gathering at a wooden parish church does three things the byastämma cannot: it brings several villages together, it reaches everyone and not only the householders, and it carries word from above (the builder, later the Church and the Crown) down to the people. In a small model of one parish it makes news travel about ten times faster, doubles the dealing between villages and raises marriages across villages. It costs each adult about 6 game hours a season, and it hands the man who built the church a lot of quiet power.</p>
+ <div class="key">
+  <div><b>91 → 6</b><span>game days for a notice to reach 9 in 10 adults (today's rites vs an obliged church)</span></div>
+  <div><b>21% → 45%</b><span>of households' needs met by dealing at gatherings</span></div>
+  <div><b>28% → 38%</b><span>of marriages made across villages</span></div>
+  <div><b>3 → 19 h</b><span>game hours per adult and year spent at the season's gathering</span></div>
+ </div>
+ <p class="meta"><a href="../index.html" style="color:#f3d58a">Future ideas</a> · Study for Kim, 5 Dec 2026; Kim answered the five questions on 6 Dec (at the end). The rest is proposals. Model numbers are guesses: read the directions, not the digits.</p>
+</div></header>
+<nav class="scroll wrap" aria-label="Sections">
+ <a href="#have">Today</a><a href="#history">History</a><a href="#map">Mock</a><a href="#model">Simulation</a><a href="#critical">Critical</a><a href="#contrast">Contrast</a><a href="#proposal">Fit</a><a href="#questions">Questions</a>
+</nav>
+<main class="wrap">
+<section id="have">
+ <h2>What the game does today: the season's rite already exists</h2>
+ <p class="note">Read from the design and the code (<code>sim/venues</code>, <code>RITE</code> in <code>sim/rules</code>), not from a run.</p>
+ <p>Before modelling anything new, it matters what exists, because the church gathering should grow out of it rather than sit beside it.</p>
+ <ul>
+  <li><b>The season's rite</b> (design section 4, built in <code>sim/venues</code>): three times a year, spring day 1, summer day 6 and winter day 7, each village with a green holds a two-hour rite at noon. Autumn has no rite because it has the meeting. Adults come by piety (chance 0.3 + 0.6 × piety), from other villages only within 2 walking hours. The leader is whoever present is highest in piety × standing, never an office, and their story becomes known to all present. The design already says: <i>"An established Church (slice 8) takes the rite over."</i></li>
+  <li><b>The yearly gathering of villages</b> (winter days 1 to 3, the ting): customs held together, marriages across villages, borders, a fair. Islands are left out until boats come in slice 10.</li>
+  <li><b>The village meeting</b> (autumn day 10): votes practice, elects the alderman, decides village works, judges cases. You have just put the year's reckoning and the mill there.</li>
+  <li><b>VB-1929</b> (ready plan): a rich farmer raises a wooden church beside his own farm, as the first large work, with levy days on his neighbours.</li>
+ </ul>
+ <p><b>My reading of your ask</b> (an assumption, question 1): "once a season, besides harvest" means one obligatory gathering in each season other than the harvest season, so spring, summer and winter. That is exactly the rite's three days. So the proposal is less a new system than this: <i>when the church stands, the rite moves into it, becomes the whole parish's, and attendance becomes a duty.</i></p>
+</section>
+<section id="history">
+ <h2>History</h2>
+ <p>Research by a sub-agent; the full report with its sources is <a href="research.html">research</a> (mostly Wikipedia, Svenska kyrkan, county pages, Runeberg scans of the provincial laws, a few academic listings; several scholarly items cited from titles and snippets only). Much of the vivid detail (pews by farm, church towns, church boats, strict fines for absence) is from 1500 to 1800, and is flagged as later.</p>
+ <ul>
+  <li><b>Who built</b> <span class="tag">medieval</span> The first churches were mostly timber. Two kinds of builder: a magnate building on his own farm and choosing the priest (an "own church", e.g. Ströja, c. 1135–55), and peasant communities building together. Your VB-1929 is the first kind.</li>
+  <li><b>The parish</b> <span class="tag">medieval</span> One church shared by several villages, with tithe owed there and the duty to build and keep the church and the priest's farm. Church wardens kept its money. The parish meeting first handled only church upkeep.</li>
+  <li><b>Obligations</b> <span class="tag">medieval</span> rest on holy days, Easter confession and communion, tithe in thirds (priest, church, bishop; a poor share in Västergötland), offerings at the great feasts. <span class="tag later">later</span> fines for absence, compulsory attendance until 1809.</li>
+  <li><b>The church hill</b> <span class="tag">medieval</span> the weekly meeting point of several villages: news, matchmaking, royal letters read out, oaths and reconciliation under the church's special peace (c. 1280), alms at the door. The church's dedication day was "a mass and a market".</li>
+  <li><b>Calendar</b> Christmas, Candlemas, Easter, Midsummer, Michaelmas (harvest's end, dues), All Saints and the dedication day set moving days, payment days and fairs.</li>
+  <li><b>Archipelago</b> Åland's early churches; joint church boats <span class="tag later">evidence later</span>; ice and storm limited travel, which suits a few gatherings a year rather than weekly ones.</li>
+  <li><b>Not at church</b>: offering land to kin before a sale was done at the ting, not at church.</li>
+ </ul>
+ <p><b>The time scale matters here.</b> A game day is a real week, so the real Sunday mass happens inside every game day and cannot be a game event. A gathering once a game season is the game's form of the <i>high feast</i>, the days when the whole parish actually came. That is why three or four a year is the right order, and why one reading of the banns at a gathering stands for the historical three Sundays.</p>
+</section>
+<section id="functions">
+ <h2>What the gathering did, as game functions</h2>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Function</th><th>What happens</th><th>In the game it would be</th></tr></thead>
+  <tbody>
+   <tr><td>News and notices</td><td>Letters, decrees, lost property, works due, read after mass</td><td>A notice told at the gathering is known first-hand by all present (the rite's story, made official)</td></tr>
+   <tr><td>Banns</td><td>Marriages proclaimed, objections heard (kinship)</td><td>A betrothal (the <code>ask</code>/<code>wed</code> Decisions of PR 717) is read out; kin rules checked in public</td></tr>
+   <tr><td>Meeting across villages</td><td>Courting, friends, kin visits</td><td>Encounters across villages at the existing mix (0.2 strangers)</td></tr>
+   <tr><td>Dealing</td><td>Swaps on the hill; the dedication day a market</td><td>Already designed: markets ride on gatherings</td></tr>
+   <tr><td>Peace</td><td>Disputes settled, oaths sworn under special peace</td><td>A case between villages can be reconciled here (goodwill), not judged</td></tr>
+   <tr><td>Calendar anchor</td><td>Moving days, dues, hiring</td><td>A fixed day every household plans round (a recurring plan task)</td></tr>
+   <tr><td>Standing</td><td>Who stands where, who gives what</td><td>Standing shown, and earned by gifts to the church</td></tr>
+   <tr><td>Poor relief</td><td>Alms, the poor share</td><td>A gift at the gathering to those short</td></tr>
+   <tr><td>Parish works</td><td>Church, wall, priest's farm, shared bridge</td><td>Works above one village: a levy the parish lays, not one meeting</td></tr>
+   <tr><td>Steering minds</td><td>The sermon, the leader's word</td><td>The leader pulls attitudes; the doctrine side of a contested key</td></tr>
+  </tbody>
+ </table></div>
+</section>
+<section id="map">
+ <h2>The mock</h2>
+ <p>Drawn by the game's own painter on generated island seed 11 (the town mock's island), with the church art added by hand. The parish: Ullunda and Almnäs walk in, Strand rows across the bay, and the rich farmer's farm (storgården) stands beside the church, as VB-1929 says.</p>
+ <figure><img src="parish.jpg" alt="Painted hex map: two villages with fields on a large island and one on a western island, joined by worn lanes and a dashed boat route to a small fenced church on the north shore." loading="lazy">
+ <figcaption>The parish at summer noon. The lanes converge on the church; the dashed line is the church boat from Strand. Generator note: the island's rough middle would not take a village, so the parish has three villages and the big farm.</figcaption></figure>
+ <figure><img src="church.jpg" alt="Close view: a dark tarred log church with a steep shingle roof and a small porch, a free-standing timber bell frame, wooden grave crosses inside a roundpole fence, a crowd of small figures on the open slope below, boathouses on the shore and the rich farmer's four log houses to the east." loading="lazy">
+ <figcaption>The church: tarred logs under steep shingles, a lower choir to the east, a porch (vapenhus) with a red door, no tower but a bell frame (klockstapel), a churchyard of wooden crosses inside a roundpole fence. Outside the gate, the church hill (kyrkbacken), where the people stand before and after. Boathouses on the shore for the church boats.</figcaption></figure>
+ <p class="note">Files: <code>docs/mocks/church/</code> (plan.js, art.js, event.html; drawn by <code>docs/mocks/town/town.js --plan … --art …</code>, a small option I added to the town mock).</p>
+<div id="screens">
+ <h3>Screens</h3>
+ <figure><img src="events.jpg" alt="Three phone screens. Left: the plan strip with a gold 'mass' task fixed in four lanes and one lane marked 'stays', and a tip naming the walk. Middle: a card 'Midsummer mass at Kyrkby' with rows Came, Banns, Heard, Dealt, Met as icon chips with counts. Right: the same card with a dark tip showing a notice's text." loading="lazy">
+ <figcaption>Left, before: the church day sits fixed in every lane of the plan strip, one stays to keep the house. Middle, after: one card in the manner of the Decisions mocks, icons first, rows Came (by village, absent in red), Banns, Heard, Dealt, Met. It is an info alert, not a pause, since you decided only the line's own events pause. Right: a notice's text only after a tap.</figcaption></figure>
+</div>
+</section>
+<section id="model">
+ <h2>The abstract simulation</h2>
+ <p>A small Python model (<code>docs/mocks/church/sim.py</code>, stdlib only, 3 minutes) of the mock's parish: 24 households, about 80 adults. Four set-ups, 10 seeds each, the same weather in all. People meet up to 8 others at a gathering (the game's cap), marry only someone they know who is not near kin, deal only with households present, and drift in attitude toward their village and the gathering's leader. Mean of 10 seeds.</p>
+ <div class="scroll"><table>
+  <thead><tr><th>Measure (after 40 years)</th><th class="n">Today: rite on each green</th><th class="n">Church, free</th><th class="n">Church, obliged</th><th class="n">Obliged ×4, market day, tithe</th></tr></thead>
+  <tbody>
+   <tr class="hi"><td>Game days for a notice to reach 90% of adults</td><td class="n">91</td><td class="n">9</td><td class="n">6</td><td class="n">6</td></tr>
+   <tr><td>Pairs of acquaintances across villages</td><td class="n">143</td><td class="n">243</td><td class="n">443</td><td class="n">758</td></tr>
+   <tr class="hi"><td>Marriages across villages</td><td class="n">28%</td><td class="n">34%</td><td class="n">38%</td><td class="n">39%</td></tr>
+   <tr><td>Unmarried at 30</td><td class="n">11%</td><td class="n">8%</td><td class="n">8%</td><td class="n">6%</td></tr>
+   <tr><td>Chance a partner in one's own village is too near kin</td><td class="n">0.67</td><td class="n">0.62</td><td class="n">0.59</td><td class="n">0.59</td></tr>
+   <tr class="hi"><td>Households' needs met by dealing</td><td class="n">21%</td><td class="n">45%</td><td class="n">45%</td><td class="n">49%</td></tr>
+   <tr><td>Game hours at the gathering, per adult and year (with walk)</td><td class="n">3</td><td class="n">10</td><td class="n">19</td><td class="n">25</td></tr>
+   <tr><td>Spread between villages' leanings (sd)</td><td class="n">0.12</td><td class="n">0.00</td><td class="n">0.00</td><td class="n">0.00</td></tr>
+   <tr class="hi"><td>Adults with a firm tie to the church's builder</td><td class="n">0%</td><td class="n">95%</td><td class="n">98%</td><td class="n">98%</td></tr>
+   <tr><td>Hungry household-years per 100</td><td class="n">16.3</td><td class="n">16.3</td><td class="n">16.3</td><td class="n">15.6</td></tr>
+   <tr><td>Builder's grain, in years of need</td><td class="n">1.0</td><td class="n">1.0</td><td class="n">1.0</td><td class="n">2.7</td></tr>
+  </tbody>
+ </table></div>
+ <h3>What it says</h3>
+ <ul>
+  <li><b>Information is the biggest effect.</b> Today a notice crawls between villages by chance meetings and the winter ting: about two game years to reach nine in ten. One reading at a gathering of the whole parish does it within a season. This is the function the byastämma structurally cannot have: it meets once a year and only the village's holders hear it.</li>
+  <li><b>Dealing doubles</b> because the island village (Strand) can come by boat, while today's ting leaves islands out, and because three gatherings a year let goods meet needs before they spoil or are wanted.</li>
+  <li><b>Marriage across villages rises</b>, and with it the kin pressure inside small villages eases. The effect is real but modest; most of it comes from simply having one shared place, not from the obligation.</li>
+  <li><b>Obligation mainly widens who comes</b> (the far and the impious): acquaintances double again. Its cost is time: about 6 game hours a season per adult with the walk, more for Strand.</li>
+  <li><b>Two warnings.</b> The leader's pull erases differences between villages entirely, which would stop cultures from drifting apart; the real pull should be much weaker than my guess. And the builder becomes tied to nearly everyone: his church is a standing machine. With a tithe, an own-church owner doubles his wealth while the poor share barely touches hunger, because bad years hit everyone at once. A poor share helps only if it is stored, not split each year.</li>
+ </ul>
+ <p class="note">Caveats: walking hours read off the map, all rates guessed, no seasons of work pressure, no deaths in hunger. Run: <code>python3 docs/mocks/church/sim.py --seeds 10 --years 40</code>.</p>
+</section>
+<section id="critical">
+ <h2>What else is critical</h2>
+ <ul>
+  <li><b>Time scale.</b> A game day is a real week, so the weekly Sunday mass cannot be a game event: it happens inside every game day. A gathering once a game season is the game's form of the high feast. One reading of banns at a gathering stands for the historical three Sundays.</li>
+  <li><b>Islands are left out of the ting</b> until boats (slice 10). A church reached by boat is the cheapest way to bring island villages into the parish; in the model this is a large part of the doubled dealing.</li>
+  <li><b>The builder's power.</b> Whoever leads at the church gains a tie to nearly every adult and pulls attitudes; with a tithe he also gets rich. Tuned too strong, the church erases the differences between villages that let cultures drift and split.</li>
+  <li><b>Poor relief by tithe</b> barely moves hunger when it is split yearly, because bad years hit every household at once. It needs a store kept over years.</li>
+  <li><b>Generator.</b> The island's rough middle would not take a village (no first farm fits), so parishes may form around shores and rivers; worth knowing before the church is placed by rule.</li>
+ </ul>
+</section>
+<section id="contrast">
+ <h2>Contrastive analysis: the gathering and the byastämma</h2>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th></th><th>Byastämma (village meeting)</th><th>Church gathering</th></tr></thead>
+  <tbody>
+   <tr><td>Scale</td><td>One village</td><td>The parish: several villages, islands by boat</td></tr>
+   <tr><td>Who</td><td>Householders (by the custom "who speaks")</td><td>Every adult; children, servants, crofters too</td></tr>
+   <tr><td>When</td><td>Once a year, autumn day 10, after harvest</td><td>Spring, summer, winter: the seasons the meeting is not</td></tr>
+   <tr><td>Mode</td><td>Decides: votes, elects, judges, allots</td><td>Makes known and binds: proclaims, reads banns, reconciles</td></tr>
+   <tr><td>Authority from</td><td>Its members (voice-weighted support)</td><td>Above: the builder, later the Church and the Crown</td></tr>
+   <tr><td>Information</td><td>Inward and upward: the village's own business</td><td>Outward and downward: from above and between villages</td></tr>
+   <tr><td>Economy</td><td>Village works by levy, the year's reckoning, the mill</td><td>Dealing on the hill, offerings, later tithe; parish works</td></tr>
+   <tr><td>Social ties</td><td>Holds a village together, settles inside quarrels</td><td>Ties villages together: marriages, friends, peace between them</td></tr>
+   <tr><td>Power</td><td>Communal: the elected alderman</td><td>Lordly: the builder leads, owns the place, gains standing</td></tr>
+   <tr><td>Attitudes</td><td>Changes practice by vote, slowly</td><td>Shapes the attitudes underneath, every season</td></tr>
+  </tbody>
+ </table></div>
+ <h3>How they complement each other</h3>
+ <p>They form a loop rather than two rival councils. <b>The gathering carries word in; the meeting turns it into the village's decision; the gathering carries the decision out.</b> A notice about the shared bridge is read at the summer gathering; each village's autumn meeting settles its share and lays the levy; the result is proclaimed in winter, so the other villages know. Banns read at the church start a marriage across villages that a meeting will later meet as a claim or a move. A quarrel between villages that no single meeting can judge can be reconciled under the church's peace, or saved for the ting.</p>
+ <p>They also hold two kinds of power in balance: the alderman, elected from below, and the builder, standing above by ownership. This is a real source of play (whose word counts more in this parish?), and a risk if the church's side is tuned too strong.</p>
+ <p>Against the <b>ting</b> (winter days 1 to 3): the ting stays the place where villages <i>judge</i> borders and hold the big fair; the church gathering is smaller, more frequent and does not judge.</p>
+</section>
+<section id="proposal">
+ <h2>How it fits the game (Proposed)</h2>
+ <ol>
+  <li><b>The rite moves into the church.</b> Once a church stands, the villages within its reach (walk or row) hold the season's rite there on the church's days instead of on their greens. Same leader rule, same encounters, larger crowd. No new occasion kind.</li>
+  <li><b>Attendance as a voted practice</b> of the meeting ("Going to church: free, bound"), so the obligation comes from the villages and the one-logic rule holds; a bound adult who stays away loses a little standing with the leader.</li>
+  <li><b>Notices.</b> A meeting's decision, a Decision's banns and any act a body announces are told at the next gathering, known first-hand by all present. This is the one genuinely new piece and the one the model says matters most.</li>
+  <li><b>The day as a recurring plan task</b> with a window (your chores rule of 3 Dec): the parish's plan restricts each household's plan, the head assigns who goes and who stays.</li>
+  <li><b>Dealing on the hill</b> needs nothing new: markets already ride on gatherings.</li>
+  <li><b>Later, with the Church (slice 8):</b> tithe, priest, offerings; a poor share kept in a store.</li>
+ </ol>
+ <p>No tuning proposed or done: nothing in the game changed.</p>
+</section>
+<section id="questions">
+ <h2>Assumptions and questions</h2>
+ <p>Assumptions: "once a season, besides harvest" read as spring, summer and winter; walking hours read off the mock's map; every rate in the model guessed; one church per parish, built by the rich farmer of VB-1929.</p>
+ <div class="q"><b>1. Three or four a year?</b><p>I read "once a season, besides harvest" as spring, summer and winter (the rite's days; autumn has the meeting). Or four, with an autumn gathering after the harvest as well? I recommend three.</p></div>
+ <div class="q"><b>2. Who makes attendance a duty before there is a Church?</b><p>The builder (by owning the church), the village meeting (a voted practice), or a rule of the culture? I recommend the meeting's vote.</p></div>
+ <div class="q"><b>3. Who leads at the church?</b><p>Keep today's rule (highest piety × standing present, never an office), or does the builder lead by right? I recommend the rule; the builder usually wins it anyway.</p></div>
+ <div class="q"><b>4. Tithe before the Church?</b><p>No tithe until slice 8, with only voluntary gifts to the church (goodwill to its owner), or an own-church tithe to the builder now? I recommend no tithe until the Church.</p></div>
+ <div class="q"><b>5. Boats to church before slice 10?</b><p>Should an island village row to its church (as the mock shows), though the ting still leaves islands out? I recommend yes: it is the cheapest way to let island villages into the parish.</p></div>
+<h3>Kim's answers (6 Dec 2026)</h3>
+ <ol>
+  <li><b>Three or four a year?</b> Three: spring, summer and winter.</li>
+  <li><b>Who makes attendance a duty before there is a Church?</b> A vote at the village meeting.</li>
+  <li><b>Who leads at the church?</b> Today's rule stays: the one present highest in piety × standing, never an office.</li>
+  <li><b>Tithe before the Church?</b> No.</li>
+  <li><b>Boats to church before slice 10?</b> Yes, in small boats the villagers build themselves, such as their fishing boats. But travel within reason.</li>
+ </ol>
+ <p>Still open: what "within reason" means in numbers (a cap on rowing hours each way, or the rite's reach counted in rowing hours), and whether the proposal as a whole (the rite moves into the church; notices read there) goes to the backlog.</p>
+</section>
+<p class="note" style="padding:18px 0 40px">Mock and model: <code>docs/mocks/church/</code>. Made in the thread "Analyse the seasonal church gathering".</p>
+</main>
+</body>
+</html>
