@@ -53,6 +53,12 @@ const CSS = `
 .dm-ywords{position:fixed;z-index:30;background:rgba(247,240,223,.97);border:1.5px solid #1f2a26;border-radius:14px;box-shadow:0 2px 8px rgba(15,22,19,.35);padding:10px 12px;font:15px sans-serif;color:#1f2a26;max-width:250px}
 .dm-ywords p{margin:0 0 8px}
 .dm-jump{display:inline-flex;gap:6px;align-items:center;border:1.5px solid #1f2a26;border-radius:10px;padding:5px 10px;background:#fff;font:600 14px sans-serif}
+
+.dm-calx{display:flex!important;flex-direction:row!important;align-items:center;gap:10px!important}
+.dm-calx .dm-season{display:flex;align-items:center;gap:4px;font:800 17px sans-serif;border-left:1.5px solid rgba(31,42,38,.3);padding-left:10px}
+.dm-calx .dm-season svg{width:22px;height:22px}
+#u2Alert{display:none!important}
+.dm-mid{margin-right:auto}
 `;
 // the signpost: the Decisions screen's own icon (drawn for the mock)
 const POST = '<path d="M12 22V3"/><path d="M12 5h7l2.5 2.5L19 10h-7"/><path d="M12 12H5l-2.5 2.5L5 17h7"/>';
@@ -94,7 +100,7 @@ const LIST = (g) => `
   await page.close();
  };
  const L = LIST.toString();
- const COLSRC = 'const COL=(on,sel)=>{const {g,P}=__dm;const f=document.getElementById(\'u2Face\').getBoundingClientRect();\n   const c=document.createElement(\'div\');c.className=\'dm-col\';c.style.top=(f.bottom+10)+\'px\';\n   const A=[[\'child\',\'a0\',\'\',\'new\'],[\'cold\',\'a1\',\'2\',\'\'],[\'grain\',\'a0\',\'3\',\'\'],[\'married\',\'a0\',\'\',\'old\']];\n   c.innerHTML=\'<div class="dm-dec\'+(on?\' on\':\'\')+\'">\'+P.replace(\'<svg\',\'<svg \')+\'<span class="dm-badge">1</span></div><div class="dm-sep"></div>\'+\n     A.map(([k,l,n,x],i)=>\'<div class="dm-al \'+l+\' \'+x+(sel===i?\' sel\':\'\')+\'">\'+g(k)+(n?\'<span class="n">\'+n+\'</span>\':\'\')+\'</div>\').join(\'\');\n   document.querySelector(\'#u2\').appendChild(c);return c;};';
+ const COLSRC0 = 'const COL=(on,sel)=>{const {g,P}=__dm;const f=document.getElementById(\'u2Face\').getBoundingClientRect();\n   const c=document.createElement(\'div\');c.className=\'dm-col\';c.style.top=(f.bottom+10)+\'px\';\n   const A=[[\'child\',\'a0\',\'\',\'new\'],[\'cold\',\'a1\',\'2\',\'\'],[\'grain\',\'a0\',\'3\',\'\'],[\'married\',\'a0\',\'\',\'old\']];\n   c.innerHTML=\'<div class="dm-dec\'+(on?\' on\':\'\')+\'">\'+P.replace(\'<svg\',\'<svg \')+\'<span class="dm-badge">1</span></div><div class="dm-sep"></div>\'+\n     A.map(([k,l,n,x],i)=>\'<div class="dm-al \'+l+\' \'+x+(sel===i?\' sel\':\'\')+\'">\'+g(k)+(n?\'<span class="n">\'+n+\'</span>\':\'\')+\'</div>\').join(\'\');\n   document.querySelector(\'#u2\').appendChild(c);return c;};';
  const variants=[
   {id:'a1-topbar-closed', cap:'A. A Decisions button in the top bar, with the count', pre:async()=>{}, draw:`()=>{const {g,P}=__dm;
    const b=document.createElement('button');b.className='u2-corner dm-btn';b.innerHTML=P+'<span class="dm-badge">3</span>';
@@ -133,7 +139,24 @@ const LIST = (g) => `
    const p=document.createElement('div');p.className='dm-ywords';p.style.cssText='left:'+(a.right+14)+'px;top:'+(a.top-6)+'px';
    p.innerHTML='<span class="dm-ptr" style="left:-8px;top:18px;border-left:1.5px solid #1f2a26;border-bottom:1.5px solid #1f2a26"></span><p>A son, Olof, born to Per and Karin.</p><span class="dm-jump">◎ Jump</span>';
    document.body.appendChild(p);}`},
+  {id:'e1-top-decisions', cap:'E1. No bar: season in the calendar, Decisions in the top row', pre:async()=>{}, draw:`()=>{COLDEF; TOPDEF
+   const b=document.createElement('button');b.className='u2-corner dm-btn dm-mid';b.innerHTML=P+'<span class=\"dm-badge\">1</span>';
+   cal.style.marginRight='0'; cal.after(b); COL(false,-1,true);}`},
+  {id:'e2-bottom-decisions', cap:'E2. No bar: Decisions at the bottom, in thumb reach', pre:async()=>{}, draw:`()=>{COLDEF; TOPDEF
+   cal.style.marginRight='auto'; const bot=document.getElementById('u2Bottom'); const r=bot.getBoundingClientRect();
+   const b=document.createElement('button');b.className='u2-corner dm-btn';b.style.cssText='position:fixed;z-index:30;left:'+(195-26)+'px;top:'+(r.bottom-52)+'px';
+   b.innerHTML=P+'<span class=\"dm-badge\">1</span>'; document.getElementById('u2').appendChild(b); COL(false,-1,true);}`},
+  {id:'e3-many-alerts', cap:'E3. Many alerts: the older ones overlap', pre:async()=>{}, draw:`()=>{TOPDEF
+   const b=document.createElement('button');b.className='u2-corner dm-btn dm-mid';b.innerHTML=P+'<span class=\"dm-badge\">1</span>';
+   cal.style.marginRight='0'; cal.after(b);
+   const f=document.getElementById('u2Face').getBoundingClientRect();
+   const c=document.createElement('div');c.className='dm-col';c.style.top=(f.bottom+10)+'px';c.style.gap='0';
+   const A=[['child','a0','','new'],['cold','a1','2',''],['hunger','a2','!',''],['grain','a0','3',''],['married','a0','',''],['wood','a1','',''],['beast','a0','',''],['people','a0','',''],['hay','a0','','']];
+   c.innerHTML=A.map(([k,l,n,x],i)=>'<div class=\"dm-al '+l+' '+x+'\" style=\"margin-top:'+(i===0?0:i<4?8:-30)+'px;z-index:'+(20-i)+(i>=4?';opacity:'+(1-(i-3)*0.1):'')+'\">'+g(k)+(n?'<span class=\"n\">'+n+'</span>':'')+'</div>').join('')+'<span style=\"margin-top:6px;font:700 12px sans-serif;background:#1f2a26;color:#f7f0df;border-radius:9px;padding:1px 6px\">+5</span>';
+   document.querySelector('#u2').appendChild(c);}`},
  ];
- for(const v of variants.map(v=>({...v,draw:v.draw.replace('COLDEF',COLSRC).replace('LISTDEF',L)})).filter(v=>!process.env.ONLY||v.id.startsWith(process.env.ONLY))){ await shoot({id:v.id,draw:v.draw}, v.pre, v.cap); console.log('ok',v.id); }
+ const TOPSRC = 'const {g,P}=__dm; const cal=document.getElementById(\'u2Cal\'); const yl=document.querySelector(\'#u2Alert .u2-yline\');\n   cal.classList.add(\'dm-calx\'); const inner=cal.innerHTML; cal.innerHTML=\'<div style=\\"display:flex;flex-direction:column;gap:4px\\">\'+inner+\'</div><span class=\\"dm-season\\">\'+(yl?yl.innerHTML:\'8\')+\'</span>\';';
+ const COLSRC = COLSRC0.replace("const COL=(on,sel)=>{","const COL=(on,sel,noDec)=>{").replace("c.innerHTML='<div class=\"dm-dec'","c.innerHTML=(noDec?'':'<div class=\"dm-dec'").replace("<div class=\"dm-sep\"></div>'+","<div class=\"dm-sep\"></div>')+");
+ for(const v of variants.map(v=>({...v,draw:v.draw.replace('COLDEF',COLSRC).replace('LISTDEF',L).replace('TOPDEF',TOPSRC)})).filter(v=>!process.env.ONLY||v.id.startsWith(process.env.ONLY))){ await shoot({id:v.id,draw:v.draw}, v.pre, v.cap); console.log('ok',v.id); }
  await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});
