@@ -230,8 +230,9 @@ function lifeClose(resume) {
 }
 // ---- the badges along the left edge (Kim, 6 Dec: "along the left side of the screen ... appear from the display edge, approximately
 // square"): one a life event since it was dismissed, newest at the foot, under the portrait; the kind of event first, a large mark on
-// its kind's colour, and the people in it as small faces along its bottom border (Kim, 6 Dec: told apart from the portrait above). A tap opens its words beside it with Dismiss; a badge stays until dismissed. At most LIFE_BADGES show; the
-// older are counted on the last.
+// its kind's colour, and the people in it as small faces along its bottom border (Kim, 6 Dec: told apart from the portrait above).
+// A tap opens its words beside it with Dismiss; a badge stays until dismissed. At most LIFE_BADGES show; the older are counted on the
+// last.
 const LIFE_BADGES = 6;
 const LIFE_TINT = { birth: 'b', marriage: 'm', move: 'v', death: 'd', succession: 's' };
 let lifeBadgeSig = '';
