@@ -230,7 +230,12 @@ function alertPanel(list) {
         `${actIcon('target')}${TILE_CHAINS[a.go.chain].icon()}<span>${YEAR_GO[a.go.chain]}</span></button>`
       : `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" aria-label="Jump to the alert" title="Jump to the alert">` +
         `${actIcon('target')}<span>Jump</span></button>`;
-  return `<div class="u2-abody u2-ypanel down a${a.level}"><p class="u2-ywords">${esc(a.line)}.</p>${go}</div>`;
+  // an alert that stays until dismissed (the line's life events, page/ui2life; Kim, 6 Dec) carries its Dismiss
+  const dismiss = a.dismiss
+    ? `<button type="button" class="u2-ygo" data-hud="dismissAlert" data-k="${a.k}" aria-label="Dismiss" title="Dismiss">` +
+      `${ICON.close}<span>Dismiss</span></button>`
+    : '';
+  return `<div class="u2-abody u2-ypanel down a${a.level}"><p class="u2-ywords">${esc(a.line)}.</p>${go}${dismiss}</div>`;
 }
 // Whether a task's entry e of the lane, due by the frost, ends after the earliest day the frost may come (Kim, 2 Dec: plans keep the
 // frost's likeliest day, the task shows the risk): {at (the game hour the frost may first come)} or null.

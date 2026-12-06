@@ -5,8 +5,8 @@
 // pauses the game with a card over the map (Kim: a birth pauses too); the events of one game day share one card (Kim). The played
 // pawn's own death shows two cards stacked, its death and the succession (page/play lineNews), and pauses (Kim, 5 Dec 22:57). Every
 // kind can be turned off in Options (Kim: a setting per kind): off, it shows no card and does not pause, and its alert stays. Every
-// event is also an info alert in the top bar for LIFE_ALERT_DAYS game days (Kim: they also appear as alerts). The page only reads st.
-const LIFE_ALERT_DAYS = 3;
+// event is also an info alert in the top bar (Kim: they also appear as alerts), which stays until the player dismisses it (Kim, 6 Dec).
+// The page only reads st.
 const LIFE_OFF_KEY = 'vb.lifeOff';
 // The kinds, in the order Options lists them: label and icon.
 const LIFE_KINDS = {
@@ -223,10 +223,9 @@ function lifeClose(resume) {
   if (resume && life.resume > 0) setSpeed(life.resume);
   life.resume = 0;
 }
-// The alert: the line's events of the last LIFE_ALERT_DAYS game days, the newest's icon, their count, their titles behind a tap.
+// The alert: the line's events since it was last dismissed, the newest's icon, their count, their titles behind a tap, and Dismiss.
 ALERT_RULES.push(() => {
-  if (!st) return null;
-  life.recent = life.recent.filter((r) => st.t < r.ev.t + LIFE_ALERT_DAYS * Sim.DAY);
+  if (!st || life.st !== st) return null;
   const list = life.recent;
   if (!list.length) return null;
   const last = list[list.length - 1],
@@ -238,8 +237,13 @@ ALERT_RULES.push(() => {
     n: list.length > 1 ? String(list.length) : '',
     line: list.map((r) => r.title).join('; '),
     go: home ? { tile: home.house, chain: null } : null,
+    dismiss: true,
   };
 });
+UI_CLICKS.dismissAlert = (d) => {
+  if (d.k === 'life') life.recent = [];
+  ui.yinfo = null;
+};
 // Options: a switch a kind (Kim: every kind can be turned off), kept in this browser as the theme is.
 function drawLifeOptions() {
   const box = $('lifeKinds');
