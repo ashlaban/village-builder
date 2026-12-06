@@ -140,6 +140,8 @@ function fishWorth(st: State, j: Job) {
 const kept = (hh: Household) => Pot.driedHeld(hh);
 // Herring: a catch from the sea.
 const isSea = (st: State, water: number | undefined) => water !== undefined && st.w.ocean[water] === 1;
+// The rations of herring the household's salt salts.
+const herringSalt = (hh: Household) => (hh.salt || 0) / FISH.saltPerHerring;
 // Up to n rations of herring salted, as far as the household's salt goes: salt and rations booked; returns the rations salted.
 function saltHerring(st: State, hh: Household, n: number) {
   const salted = Math.min(n, (hh.salt || 0) / FISH.saltPerHerring);
@@ -438,6 +440,7 @@ export {
   DRY,
   BOAT,
   KINDS,
+  herringSalt,
   villageFishes,
   fishingPlace,
   catchOf,
