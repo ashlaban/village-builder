@@ -1,4 +1,5 @@
 <!-- design.md, section 11: read with the rest by  node tools/doc.js design.md "Settlements, towns and regions"  (the core and docs/design/ are one document) -->
+<script defer src="../design-page.js"></script>
 [Design index](../../design.md#sections-2-to-17) · ← [10. Customs and culture](10-customs-and-culture.md) · [12. Institutions and the world beyond](12-institutions-and-the-world-beyond.md) →
 
 ## 11. Settlements, towns and regions
