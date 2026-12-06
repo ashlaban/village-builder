@@ -80,7 +80,7 @@ At its season review a head (or, for its own Decisions, any grown pawn) reads it
    alert stays: open (game days are too short at high speed, two seasons too long at normal speed). Mock D (`d1`-`d3`).
    Kim, 6 Dec 19:17: the top bar's middle band goes: the season's information merges into an extended calendar button, the alerts move
    to the column, and so the Decisions button needs a new home (mock E: E1 in the top row beside the calendar, E2 at the bottom centre).
-   Kim, 19:18: when there are many alerts they overlap, compressing the queue (E3). Where Decisions goes: open.
+   Kim, 19:18: when there are many alerts they overlap, compressing the queue (E3). Where Decisions goes: **E1**, a button in the top row right after the calendar, with the count (Kim, 19:21, Decided).
    Earlier, before this: Kim asked for three mocks: A, a top-bar button with the count, the list unfolding under the
    bar; B, a tab of the pawn panel, the count on the portrait; C, a signpost pin on the household's home on the map, the list
    anchored over it. `docs/mocks/decisions/` (the sheet and the script that draws them over the real page).
