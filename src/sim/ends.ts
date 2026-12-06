@@ -32,7 +32,8 @@ const FILLS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   ale: ['drink', 'goodwill'],
 });
 // The tiers (0 survival, 1 comfort, 2 status and trade; Kim, 3 and 5 Dec): mood and goodwill are the targets above survival; opinion is
-// no stock but a gap, valued where an Ambition or a Decision needs it.
+// no stock but a gap, valued where an Ambition or a Decision needs it. Community (Kim, 6 Dec: the green is the centre of the village) is
+// the village's own, served by what stands in it; its tier is Proposed (comfort, beside mood).
 const TIER: Readonly<Record<string, number>> = Object.freeze({
   food: 0,
   water: 0,
@@ -44,6 +45,7 @@ const TIER: Readonly<Record<string, number>> = Object.freeze({
   drink: 1,
   mood: 1,
   goodwill: 2,
+  community: 1,
 });
 // @tunable MEANS (Kim, 6 Dec): goods that fill no need when used up but are worth what they protect (a house: its warmth and stores, a
 //   byre its beasts), the hours they save or the yield they add on the work they serve (boat, cart, trail, harness, pots: speeds), or what
@@ -67,12 +69,19 @@ const MEANS: Readonly<Record<string, 'protects' | 'speeds' | 'bears'>> = Object.
   field: 'bears',
   meadow: 'bears',
 });
-// @tunable OPEN: goods the map names but has not yet placed, each with the question to settle (a list for Kim, not a rule)
-const OPEN: Readonly<Record<string, string>> = Object.freeze({
-  memorial: "a memorial stone: the kin's mood, the household's standing, or opinion?",
-  green: "the village green: a means of the village's (its meetings, its well), or its founding only?",
-  poles: 'poles: what are they for?',
+// @tunable STANDS (Kim, 6 Dec): what a kind builds that is no good (nothing stored, nothing used up) but serves a need by standing: the
+//   green, the centre of the village, and a memorial serve community.
+const STANDS: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  green: ['community'],
+  memorial: ['community'],
 });
+// @tunable USES: a good a kind uses up that its record's `needs` does not list (it is taken in the act, not asked for before): mending
+//   a fence takes a fence pole from the household's store (sim/ironwork takePole).
+const USES: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  mend: ['poles'],
+});
+// @tunable OPEN: goods the map names but has not yet placed, each with the question to settle (a list for Kim, not a rule); none now
+const OPEN: Readonly<Record<string, string>> = Object.freeze({});
 // @tunable MORE: what a kind gives beyond its record's `gives`, where the record does not say it: a stage of a building gives the building
 //   (walls of the house), a kind whose good is booked elsewhere its good (grinding at the mill: flour), and clearing stones the new ground
 //   besides the stones (Kim, 6 Dec: clearing gives tools, new ground and less upkeep of the house, through its stones). A need named here
@@ -106,12 +115,32 @@ function usersOf(g: string) {
   if (!USERS) {
     USERS = new Map();
     for (const [k, K] of Object.entries(KINDS))
-      for (const x of K.needs) (USERS.get(x) ?? USERS.set(x, []).get(x)!).push(k);
+      for (const x of [...K.needs, ...(USES[k] ?? [])]) (USERS.get(x) ?? USERS.set(x, []).get(x)!).push(k);
   }
   return USERS.get(g) ?? [];
 }
 const givesOf = (k: string) => [...KINDS[k].gives, ...(MORE[k] ?? [])];
 const order = (needs: Iterable<string>) => [...new Set(needs)].sort((a, b) => TIER[a] - TIER[b] || a.localeCompare(b));
+// What good g itself is, onto the reading of the kind that gives it: a need named outright, the needs it fills when used up or serves by
+// standing, the means it is.
+function ownGood(g: string, direct: string[], means: string[], via: string[]) {
+  if (g in TIER) {
+    direct.push(g);
+    via.push(`serves: ${g}`);
+  }
+  if (FILLS[g]) {
+    direct.push(...FILLS[g]);
+    via.push(`fills: ${g}`);
+  }
+  if (STANDS[g]) {
+    direct.push(...STANDS[g]);
+    via.push(`stands: ${g}`);
+  }
+  if (MEANS[g]) {
+    means.push(g);
+    via.push(`${MEANS[g]}: ${g}`);
+  }
+}
 // The needs and means kind k serves, its main need (the need the head's order of the day reads) and the rule that gave them: the needs its
 // goods fill and the means they are, and those of the kinds that use its goods, downstream (`seen` stops a loop); else, for work on a field
 // that gives no good of its own (hoeing, sowing, carting manure), the crop's (reaping's). All are kept for the shares a household's use will
@@ -131,23 +160,15 @@ function endsOf(k: string, seen: Set<string> = new Set()): KindEnds {
     votes = new Map<string, number>(),
     via: string[] = [];
   for (const g of givesOf(k)) {
-    if (g in TIER) {
-      direct.push(g);
-      via.push(`serves: ${g}`);
-    }
-    if (FILLS[g]) {
-      direct.push(...FILLS[g]);
-      via.push(`fills: ${g}`);
-    }
-    if (MEANS[g]) {
-      means.push(g);
-      via.push(`${MEANS[g]}: ${g}`);
-    }
+    ownGood(g, direct, means, via);
     for (const u of usersOf(g))
       if (u !== k) {
         const d = endsOf(u, seen);
         means.push(...d.means);
-        if (!d.main) continue;
+        if (!d.main) {
+          if (d.means.length) via.push(`${g} to ${u}`);
+          continue;
+        }
         needs.push(...d.needs);
         votes.set(d.main, (votes.get(d.main) ?? 0) + 1);
         via.push(`${g} to ${u}`);
@@ -184,21 +205,23 @@ function allEnds() {
 }
 // What the map does not place yet, for the check: each good a kind gives or uses that fills no need, is no means, is not open and that no
 // kind uses; each kind that reaches no need, no means and no open good; each entry of the tables naming a good or kind no record names.
-// [] when the map is whole. A new good or kind lands here until it is placed in FILLS, MEANS, OPEN or MORE.
+// [] when the map is whole. A new good or kind lands here until it is placed in FILLS, STANDS, MEANS, OPEN, MORE or USES.
 function unmapped() {
   const out: string[] = [],
     named = new Set<string>(),
-    placed = (g: string) => !!FILLS[g] || !!MEANS[g] || g in OPEN || g in TIER || usersOf(g).length > 0;
-  for (const k of Object.keys(KINDS)) for (const g of [...givesOf(k), ...KINDS[k].needs]) named.add(g);
+    placed = (g: string) => !!FILLS[g] || !!STANDS[g] || !!MEANS[g] || g in OPEN || g in TIER || usersOf(g).length > 0;
+  for (const k of Object.keys(KINDS))
+    for (const g of [...givesOf(k), ...KINDS[k].needs, ...(USES[k] ?? [])]) named.add(g);
   for (const g of named) if (!placed(g)) out.push(`good ${g}: fills no need, is no means and no kind uses it`);
   for (const k of Object.keys(KINDS)) {
     const e = endsOf(k);
     if (!e.main && !e.means.length && !givesOf(k).some((g) => g in OPEN))
       out.push(`kind ${k}: reaches no need and no means`);
   }
-  for (const g of [...Object.keys(FILLS), ...Object.keys(MEANS), ...Object.keys(OPEN)])
+  for (const g of [...Object.keys(FILLS), ...Object.keys(STANDS), ...Object.keys(MEANS), ...Object.keys(OPEN)])
     if (!named.has(g)) out.push(`good ${g}: in the map, but no kind gives or uses it`);
-  for (const k of Object.keys(MORE)) if (!KINDS[k]) out.push(`kind ${k}: in MORE, but there is no such kind`);
+  for (const k of [...Object.keys(MORE), ...Object.keys(USES)])
+    if (!KINDS[k]) out.push(`kind ${k}: in MORE or USES, but there is no such kind`);
   return out;
 }
 // The map by good, for tools/ends.js --goods: who gives it, who uses it, and what it fills or is.
@@ -212,9 +235,15 @@ function goodsMap() {
       if (g in TIER) continue;
       const e =
         out[g] ||
-        (out[g] = { by: [], to: usersOf(g), fills: FILLS[g] ?? [], means: MEANS[g] ?? null, open: OPEN[g] ?? null });
+        (out[g] = {
+          by: [],
+          to: usersOf(g),
+          fills: FILLS[g] ?? STANDS[g] ?? [],
+          means: MEANS[g] ?? null,
+          open: OPEN[g] ?? null,
+        });
       e.by.push(k);
     }
   return out;
 }
-export { FILLS, TIER, MEANS, OPEN, MORE, endsOf, allEnds, unmapped, goodsMap };
+export { FILLS, TIER, STANDS, USES, MEANS, OPEN, MORE, endsOf, allEnds, unmapped, goodsMap };

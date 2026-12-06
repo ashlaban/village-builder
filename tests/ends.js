@@ -9,7 +9,7 @@ const VB = require('../src/load.js'),
 assert.deepStrictEqual(
   E.unmapped(),
   [],
-  'the map places every good and kind: add the new ones to FILLS, MEANS, OPEN or MORE in sim/ends',
+  'the map places every good and kind: add the new ones to FILLS, STANDS, MEANS, OPEN, MORE or USES in sim/ends',
 );
 for (const n of Object.values(E.FILLS).flat()) assert.ok(n in E.TIER, `need ${n} has no tier`);
 const HAND = {
