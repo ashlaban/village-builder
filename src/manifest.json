@@ -141,6 +141,7 @@
   "sim/drain.ts",
   "sim/carts.ts",
   "sim/wood.ts",
+  "sim/giftplan.ts",
   "sim/chores.ts",
   "sim/green.ts",
   "sim/workdays.ts",

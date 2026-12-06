@@ -685,6 +685,13 @@ function routineBegun(st: State, id: number, kind: string) {
     s = plan && plan.ahead.find((x) => x.what.routine === kind);
   if (s) s.begun = today(st);
 }
+// The act of a goal done by its act alone was begun (sim/controller planBegun; a gift, sim/giftplan): household hid's task of goal
+// kind `name` at `tile` is met, its `got` its `n`.
+function goalMet(st: State, hid: number | null, name: string, tile: number | undefined) {
+  if (hid === null || tile === undefined) return;
+  const t = taskAt(st, hid, name, tile);
+  if (t && t.n !== undefined) t.got = t.n;
+}
 // A trip of timber is home from `tile` with its `loads` (sim/wood' wood, the event timberHome): a fell task there of a plan of the
 // household's members counts its loads, not its trips (VB-1662: a cart's trip brings several); the first by its pawn's id.
 on('timberHome', (st: State, { household, tile, loads }) => {
@@ -741,6 +748,7 @@ export {
   dropTask,
   moveTask,
   routineBegun,
+  goalMet,
   keepTask,
   handTask,
   dateTask,
