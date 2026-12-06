@@ -81,6 +81,10 @@ At its season review a head (or, for its own Decisions, any grown pawn) reads it
    Kim, 6 Dec 19:17: the top bar's middle band goes: the season's information merges into an extended calendar button, the alerts move
    to the column, and so the Decisions button needs a new home (mock E: E1 in the top row beside the calendar, E2 at the bottom centre).
    Kim, 19:18: when there are many alerts they overlap, compressing the queue (E3). Where Decisions goes: **E1**, a button in the top row right after the calendar, with the count (Kim, 19:21, Decided).
+   Kim, 20:16, Decided: an event stays **5 real minutes** of running play to begin with (a tuning value), or until dismissed; the
+   column is an inverted stack sorted problem, warning, info from the foot up, so problems are always seen first at the foot; within a
+   level the newest is nearest the foot (as the life-event badges, PR #736); the life badges fold into this one column. Built by
+   VB-2175 (the season into the calendar), VB-2176 (the column), VB-2177 (the Decisions button and list).
    Earlier, before this: Kim asked for three mocks: A, a top-bar button with the count, the list unfolding under the
    bar; B, a tab of the pawn panel, the count on the portrait; C, a signpost pin on the household's home on the map, the list
    anchored over it. `docs/mocks/decisions/` (the sheet and the script that draws them over the real page).
