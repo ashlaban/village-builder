@@ -45,7 +45,7 @@ const outDir = path.resolve(opt('out', '.')),
   overlay = opt('overlay', null),
   htmlPath = opt('html', null);
 const pixi = fs.readFileSync(root + '/node_modules/pixi.js/dist/pixi.min.js');
-const html = (htmlPath ? fs.readFileSync(htmlPath, 'utf8') : require('../tests/lib/page').builtPage()).replace(
+const html = (htmlPath ? fs.readFileSync(htmlPath, 'utf8') : require('../tests/lib/page').classicPage()).replace(
   'let st = null,\n  speed = 1,\n  selPawn = -1;',
   'let st = null,\n  speed = 1,\n  selPawn = -1; window.__vb = { get st() { return st; }, cam: () => cam, Sim: () => Sim, ' +
     'reachFrom(v) { selectVillage(v, false); if (!overlayOn || overlayOn.id !== "reach") chooseOverlay("reach"); }, view(x, y, z) { stopIntro(); cam.x = x; cam.y = y; cam.z = z; zt = z; vel.x = vel.y = 0; } };',

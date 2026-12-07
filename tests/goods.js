@@ -27,6 +27,7 @@ const WANT = {
   butter: 15,
   'salt meat': 15,
   'dried fish': 15,
+  'salt herring': 15,
   tar: 8,
   ale: 14,
   'cattle/cow': 40,
@@ -74,6 +75,7 @@ assert.deepStrictEqual(
     'pot',
     'quern',
     'salt',
+    'salt herring',
     'salt meat',
     'sheep',
     'tar',
@@ -83,7 +85,7 @@ assert.deepStrictEqual(
     'yarn',
   ],
 );
-for (const id of ['grain', 'butter', 'salt meat', 'dried fish']) {
+for (const id of ['grain', 'butter', 'salt meat', 'dried fish', 'salt herring']) {
   const g = Goods.goodOf(id);
   assert(g.class === 'food' && g.quantum === 10 && g.rations === 1 && g.unit === 'ration', id);
 }

@@ -1,0 +1,133 @@
+<!doctype html>
+<html>
+<!-- The church gathering's screens, phone (thread "Analyse the seasonal church gathering", 5 Dec 2026). A throwaway mock in the manner
+     of the Decisions mocks (PR 717): cream cards over the map, round icon chips, a label per row, text only after a tap.
+     Drawn by docs/mocks/church/shots.js. ?f=before | after | tap -->
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --cream: #f6f0e1; --ink: #2c201c; --green: #2e6b55; --line: #d9cdb2; --dull: #8a7d68; --red: #b8462e; --gold: #c9962f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 390px; height: 844px; overflow: hidden; font-family: 'Inter', system-ui, sans-serif; color: var(--ink);
+    background: #567 url(img/phone-church.jpg) center / cover; position: relative; }
+  .top { position: absolute; top: 10px; left: 8px; right: 8px; display: flex; gap: 6px; }
+  .pill { height: 46px; border-radius: 12px; background: var(--cream); box-shadow: 0 2px 4px #0004; display: flex; align-items: center;
+    justify-content: center; padding: 0 12px; font-weight: 700; gap: 6px; position: relative; }
+  .pill.dark { background: #1f2d27; color: #fff; }
+  .badge { position: absolute; top: -7px; right: -7px; background: var(--green); color: #fff; border-radius: 10px; font-size: 11px;
+    min-width: 19px; height: 19px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--cream); }
+  .card { position: absolute; left: 12px; right: 12px; background: var(--cream); border-radius: 16px; box-shadow: 0 6px 18px #0006;
+    padding: 14px 14px 12px; }
+  h1 { font-family: Georgia, serif; font-size: 21px; margin: 0 0 2px; }
+  .sub { color: var(--dull); font-size: 12.5px; margin-bottom: 10px; display: flex; gap: 8px; align-items: center; }
+  .row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); }
+  .lab { width: 64px; font-size: 11px; color: var(--dull); text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; flex: 1; }
+  .chip { width: 30px; height: 30px; border-radius: 50%; background: var(--green); display: flex; align-items: center; justify-content: center;
+    position: relative; }
+  .chip.light { background: #fff; border: 1.5px solid var(--ink); }
+  .chip.dash { background: #fff; border: 1.5px dashed var(--red); }
+  .chip svg { width: 18px; height: 18px; }
+  .chip .n { position: absolute; bottom: -5px; right: -6px; background: var(--ink); color: #fff; font-size: 10px; border-radius: 8px;
+    padding: 0 4px; line-height: 15px; }
+  .face { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--ink); overflow: hidden; background: #e8d9b4; position: relative; }
+  .face::before { content: ''; position: absolute; left: 8px; top: 5px; width: 13px; height: 13px; border-radius: 50%; background: #eac8a0;
+    border: 1.5px solid var(--ink); }
+  .face::after { content: ''; position: absolute; left: 3px; top: 19px; width: 22px; height: 14px; border-radius: 10px 10px 0 0;
+    background: var(--c, #a0463a); border: 1.5px solid var(--ink); }
+  .num { font-weight: 800; font-size: 15px; }
+  .arrow { color: var(--dull); font-weight: 700; }
+  .ok { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+  .btn { background: var(--green); color: #fff; border-radius: 10px; padding: 9px 22px; font-weight: 700; }
+  .btn.light { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); }
+  .tip { position: absolute; background: #1f2d27; color: #fff; font-size: 13px; line-height: 1.35; border-radius: 10px; padding: 9px 11px;
+    box-shadow: 0 4px 10px #0006; }
+  .tip b { color: #f3d58a; }
+  .strip { position: absolute; left: 10px; right: 10px; bottom: 112px; height: 170px; background: #f6f0e1ee; border-radius: 14px;
+    box-shadow: 0 4px 12px #0005; padding: 8px 10px; font-size: 11px; }
+  .lane { height: 26px; border-top: 1px solid var(--line); display: flex; align-items: center; position: relative; }
+  .task { position: absolute; height: 18px; border-radius: 6px; border: 1.5px solid var(--ink); background: #fff; display: flex; align-items: center;
+    padding: 0 4px; gap: 3px; }
+  .task.ch { background: #f3e2b4; border-color: var(--gold); }
+  .bottom { position: absolute; bottom: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; }
+  .sq { width: 50px; height: 50px; border-radius: 12px; background: var(--cream); box-shadow: 0 2px 4px #0004; }
+  .cap { position: absolute; left: 10px; right: 10px; bottom: 70px; z-index: 5; background: #1f2d27; color: #fff; font-weight: 700; font-size: 13px;
+    text-align: center; border-radius: 10px; padding: 7px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="church" viewBox="0 0 24 24"><path d="M3 21V12l4-3 4 3v9M11 21v-7h10v7M7 9V4M5 6h4M14 14l3-4 3 4" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="bell" viewBox="0 0 24 24"><path d="M6 17c1-2 1-4 1-7a5 5 0 0110 0c0 3 0 5 1 7zM10 20h4M12 3v2" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="rings" viewBox="0 0 24 24"><circle cx="9" cy="13" r="5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="15" cy="13" r="5" fill="none" stroke="#fff" stroke-width="2"/></symbol>
+    <symbol id="scroll" viewBox="0 0 24 24"><path d="M7 4h11v14a2 2 0 01-2 2H6a2 2 0 01-2-2v-2h10v2a2 2 0 002 2M7 4v12M10 8h5M10 11h5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="fish" viewBox="0 0 24 24"><path d="M3 12c4-5 10-5 14 0-4 5-10 5-14 0zM17 12l4-3v6z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="grain" viewBox="0 0 24 24"><path d="M12 21V8M12 8c-2-1-3-3-3-5 2 1 3 3 3 5zm0 0c2-1 3-3 3-5-2 1-3 3-3 5zM12 13c-2-1-3-3-3-5M12 13c2-1 3-3 3-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="butter" viewBox="0 0 24 24"><path d="M5 9h14l-2 11H7zM8 9V6h8v3" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="people" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3" fill="none" stroke="#fff" stroke-width="2"/><circle cx="16" cy="8" r="3" fill="none" stroke="#fff" stroke-width="2"/><path d="M3 19c0-3 2-5 5-5s5 2 5 5M11 19c0-3 2-5 5-5s5 2 5 5" fill="none" stroke="#fff" stroke-width="2"/></symbol>
+    <symbol id="tie" viewBox="0 0 24 24"><path d="M4 12l4-4 4 3 4-3 4 4-8 7z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="boat" viewBox="0 0 24 24"><path d="M3 14h18l-3 5H6zM12 14V4l6 8h-6" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="foot" viewBox="0 0 24 24"><path d="M9 4c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM8 16h3v3a1.5 1.5 0 01-3 0z" fill="none" stroke="#fff" stroke-width="2"/></symbol>
+    <symbol id="absent" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3" fill="none" stroke="#b8462e" stroke-width="2"/><path d="M6 20c0-3 3-5 6-5s6 2 6 5M4 4l16 16" fill="none" stroke="#b8462e" stroke-width="2"/></symbol>
+  </defs>
+</svg>
+<div class="top">
+  <div class="pill" style="width:96px">☀ II</div>
+  <div class="pill" style="flex:1">🌾 8</div>
+  <div class="pill" id="chBtn" style="width:52px"><svg width="22" height="22" style="background:var(--green);border-radius:50%;padding:3px"><use href="#bell"/></svg><span class="badge">2</span></div>
+  <div class="pill dark" style="width:52px">❚❚</div>
+  <div class="pill" style="width:52px">☰</div>
+</div>
+<div id="frame"></div>
+<div class="bottom"><div class="sq"></div><div class="sq" style="background:var(--green)"></div><div style="flex:1"></div><div class="sq"></div></div>
+<script>
+const f = new URLSearchParams(location.search).get('f') || 'after';
+const C = (icon, cls = '', n = '') => `<span class="chip ${cls}"><svg><use href="#${icon}"/></svg>${n ? `<span class="n">${n}</span>` : ''}</span>`;
+const F = (c, n = '') => `<span style="position:relative;display:inline-block"><span class="face" style="--c:${c};display:block"></span>${n ? `<span class="n" style="position:absolute;bottom:-5px;right:-6px;background:#2c201c;color:#fff;font-size:10px;border-radius:8px;padding:0 4px;line-height:15px">${n}</span>` : ''}</span>`;
+const fr = document.getElementById('frame');
+const mini = (icon) => `<svg width="14" height="14" style="background:var(--green);border-radius:50%;padding:1px"><use href="#${icon}"/></svg>`;
+if (f === 'before') {
+  fr.innerHTML = `
+  <div class="tip" style="top:64px;right:66px;width:250px">
+    <b>Midsummer mass</b> at Kyrkby church, summer day 6. Every adult is bound to come.<br>
+    Your walk: 2 h there, 2 h back, 3 h at church.
+  </div>
+  <div class="strip">
+    <div style="display:flex;justify-content:space-between;color:#8a7d68;font-weight:700"><span>⌂ Today 5</span><span>6</span><span>7</span><span>8</span><span>9</span></div>
+    ${[['#a0463a', 'Arvid'], ['#5a7aa0', 'Karin'], ['#8a9a5a', 'Per'], ['#d8c08a', 'Sigrid'], ['#7a5a46', 'Erik']].map(([c], k) => `
+      <div class="lane">${F(c)}
+        <span class="task" style="left:48px;width:44px">${mini('grain')}</span>
+        ${k === 4 ? `<span class="task" style="left:96px;width:84px;border-style:dashed;border-color:#b8462e;background:#fff"><svg width="14" height="14"><use href="#absent"/></svg> stays</span>`
+          : `<span class="task ch" style="left:96px;width:84px"><svg width="14" height="14" style="background:var(--gold);border-radius:50%"><use href="#church"/></svg> mass</span>`}
+        <span class="task" style="left:184px;width:120px">${mini(k % 2 ? 'butter' : 'grain')}</span>
+      </div>`).join('')}
+  </div>
+  <div class="cap">Before: the church day stands fixed in every lane; one stays to keep the house</div>`;
+} else {
+  fr.innerHTML = `
+  <div class="card" style="top:70px">
+    <h1>Midsummer mass at Kyrkby</h1>
+    <div class="sub">${C('church')}<span>Summer, day 6 · led by Olof in Storgården</span></div>
+    <div class="row"><span class="lab">Came</span><span class="chips">
+      ${F('#a0463a', 12)}${F('#5a7aa0', 29)}${F('#8a9a5a', 31)}${C('boat', '', 11)}
+      <span class="arrow">·</span>${C('absent', 'dash', 6)}</span></div>
+    <div style="display:flex;gap:5px;margin:-4px 0 4px 72px;font-size:10px;color:#8a7d68"><span style="width:30px;text-align:center">Kyrk</span><span style="width:30px;text-align:center">Ull</span><span style="width:30px;text-align:center">Alm</span><span style="width:30px;text-align:center">Strd</span></div>
+    <div class="row"><span class="lab">Banns</span><span class="chips">${F('#8a9a5a')}${C('rings', '')}${F('#d8c08a')}
+      <span style="font-size:12px;color:#8a7d68">Per · Ingrid of Strand</span></span></div>
+    <div class="row"><span class="lab">Heard</span><span class="chips">${C('scroll', '')}${C('scroll', '')}
+      <span style="font-size:12px;color:#8a7d68">2 notices</span></span></div>
+    <div class="row"><span class="lab">Dealt</span><span class="chips">${C('grain', '', 3)}<span class="arrow">→</span>${C('fish', '', 2)}
+      <span style="width:8px"></span>${C('butter', '', 1)}<span class="arrow">←</span></span></div>
+    <div class="row"><span class="lab">Met</span><span class="chips">${C('people', '', '+4')}${C('tie', '', '+1')}
+      <span style="font-size:12px;color:#8a7d68">from other villages</span></span></div>
+    <div class="ok"><span class="btn light">History</span><span class="btn">OK</span></div>
+  </div>
+  ${f === 'tap' ? `<div class="tip" style="top:300px;left:30px;width:300px">
+    <b>Notice, read after the mass:</b> the bridge over Kvarnån is Kyrkby's and Ullunda's to mend before the hay. Ullunda's meeting will settle its share in autumn.
+  </div>` : ''}
+  <div class="cap">${f === 'tap' ? 'Tapped a notice: its text, only after the tap' : 'After: one card, icons first; an info alert, no pause (not a life event of the line)'}</div>`;
+}
+</script>
+</body>
+</html>

@@ -68,7 +68,7 @@ offers" stands for how an offer is made and answered.
 | When | Any season; an unplayed pawn prefers the weeks after the harvest | Decided, Kim, 5 Dec |
 | Motive | Read from what a pawn already has (traits, hunger, ties, age, place in the line); no separate "wants" unless a 30-year populous run shows choices too alike or unexplainable from what the panel shows | Decided, Kim, 5 Dec (the test Proposed) |
 | The year's reckoning | What the round paid and read that is no move (servants' wages, siblings' shares, the heir's rent, tenancy rent, the alderman's keep, the store's quarters, kin pressure on the marriage limit, standing) is held once a year with each village's meeting (byastämma), in that village's step on autumn day 10. Explainer: https://claude.ai/artifact/KPXHi3dRpey6FY5VMbet5a | Decided, Kim, 5 Dec |
-| The mill | A village's mill is a question of its meeting while it has none: each holder votes yes where the mill would save its household the grinding at home (its house within a mill's use of the green, no other mill in reach), a majority carries it; the alderman founds it once the meeting has said yes and the stones and loads are ready. How rare mills were, and their building time: own thread | Decided, Kim, 5 Dec |
+| The mill | A village's mill is a question of its meeting while it has none: each holder votes yes where the grinding its household saves over about 5 years is more than its share of the building (its house within a mill's use of the green, no other mill in reach), and no where the mill's pond would flood its meadow; a majority carries it; the alderman founds it once the meeting has said yes and the stones and loads are ready. Two kinds of mill, their seasons and costs: section 8, Two kinds of mill, grounded in history | Decided, Kim, 5 Dec |
 | A refused tenancy | Given notice at the reckoning; the tenant household leaves by a Move Decision within the season, and a delay past it costs it opinion and goodwill with the owner and the village | Decided, Kim, 5 Dec (the penalty's size Proposed) |
 
 ### The torp (Kim, 5 December 2026)
@@ -221,6 +221,19 @@ One mechanism for every night a pawn spends away from its household's house: a j
 | A night without a roof | A bed with no roof and no fire is cold and wet by the rules of an unheated house (Goods and the farming year, Fuel): a night on the road in winter costs health as a night at home without wood does, and in summer less, not nothing (two summer nights on the road cost about half of two winter ones), since a house with no wood is cold and wet in every season (Proposed, VB-785, 17 Nov). A booth is dry, and warm with wood at hand (a load burns a night for all in it); a guest is as warm as its host. So a long winter trip is dear, and a stay of more than a night or two wants a booth |
 | State and owner | `st.away[]`, the open stays, owned by `sim/away` (a new module that takes the journeys out of `sim/agents`, as VB-422 meant to split them): each `{id, pawn, why, bed (a tile, or none on the road), roof ('none', 'booth' or 'house'), food, from, to}`, plain data, with the journeys' ids and due legs; `agent.away` indexes a pawn's stay. `st.booths[]`, owned by `sim/building`: `{id, tile, by, built, cond, condAt}`, rotting lazily as a house's condition does. A save's `st.journeys` loads as stays. As built (Proposed, VB-783, VB-784, VB-962, 17 Nov): a stay's pack holds the grain by crop; `sim/agents` keeps the walking and the bed, and tells `sim/away` of a leg's end, a death and an arrival by events; a booth is `{id, tile, by (the household), maker (the pawn who staked it), guests, built, wood, cond, condAt}`, and `st.booths` holds the live ones only |
 | Cost | Entities: the pawns away, tens on an island of 1,000 (about 26 journeys a year at `medium-ref`, a few sites' workers). Cadence: a meal a day each, from the pack; a leg when one is due. Work: constant a call. No loop over pawns is added: the household's meal skips a member by its index |
+
+### A big man's estate (Kim, 7 December 2026)
+
+From the prototype in `docs/future/big-man-estate/`. One household owns a seat with its own fields and the land of farms others
+work as tenants (*landbor*), with torp and servants beside them. Only Kim's answers stand here; the prototype's numbers are findings.
+
+| Aspect | Design | Status |
+| --- | --- | --- |
+| The rent | A tenant pays a fixed rent in kind (*avrad*), not a share of the harvest, so the tenant carries the bad year unless the owner forgives the rent; forgiving it is the owner's Decision (Land and rights, Tenancy) | Decided, 7 Dec |
+| The lease | A tenancy runs 6 years and is renewed as a Decision | Decided, 7 Dec |
+| How estates arise | In play, by the roads to the elite (Roads to the elite, below); some scenarios, debug scenarios above all, may start with one, but not Founders, Solo or Populous | Decided, 7 Dec |
+| The mill | The village mill stays the meeting's decision; an estate's owner may commission the big mill | Decided, 7 Dec |
+| Left out | No thralls. Frälse (freedom from dues for service to the Crown) later, as an abstract bargain with no warfare | Decided, 7 Dec |
 
 ### Households and other bodies (slice 5, 11 November)
 
