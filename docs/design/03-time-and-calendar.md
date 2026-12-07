@@ -43,7 +43,7 @@ unit. The two are easily confused, so a text that names a unit of time says whic
 The real scale is the one used here: a week of 7 days, a month of 4 weeks, a season of 3 months, a year of 4 seasons (so 48 real
 weeks; the calendar's 52 are rounded away). There is **no game month**: the game's unit between the day and the season is the game
 week, which stands for a real month. Hours are the game clock's (6:00 to 18:00 on a game day) and are
-not converted to the real scale. Examples: "spring day 7" is game day 7 of the game season spring, in its second game week; the labour budget's
+not converted to the real scale. How a game hour's work, a trip's load and a ration read in real terms is in section 2, Units and scales. Examples: "spring day 7" is game day 7 of the game season spring, in its second game week; the labour budget's
 breakdown is by game week (The labour budget); "six days ahead" on the page is six game days, a game week and a half.
 
 [Design index](../../design.md#sections-2-to-17) · ← [2. World, climate and travel](02-world-climate-and-travel.md) · [4. People, households and family records](04-people-households-and-family-records.md) →

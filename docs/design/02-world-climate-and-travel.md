@@ -40,25 +40,47 @@ A tile is read at one of two scales by what stands on it, and nothing is drawn f
 - **Today's yields against it.** A field nets 75 rations after seed. A game day stands for about a week (7.6 days), so that is about 570 days of an adult's food; at 0.75 to 1 kg of grain a day, 430 to 570 kg net and 570 to 760 kg gross, or about 290 to 390 kg a hectare on 1.95 ha. Medieval grain is usually put at some hundreds of kilograms to a tonne a hectare (the order of magnitude only, from memory: no source was checked for it), so the game's field yields at the low end. Ploughing a field takes 20 hours, where an acre a day would make 1.95 ha about 48: work a hectare runs about 2.4 times fast.
 - **Distances agree:** villages 13–15 tiles apart are 2.0–2.3 km apart at the land's scale, inside the realistic 1–3 km. Walking is 8 tiles an hour on meadow, 1.2 km an hour at this scale (Decided, 15 Nov, Kim; `SPEED`): the neighbouring village is 2.5 to 3 hours away, a field beside the house up to half an hour, the village's wood an hour and a half as the crow flies and two and a half by its path (The journey scale, below). The figures that follow were measured at 12: On a farm of 3 to 6 fields walking and carrying fell from about 42% of the hours on jobs to about 17% (founders and populous small, seed 7).
 - **Time is the third compression:** a game day stands for a real week, and a game week (4 game days) for a real month (section 3, Two scales of time).
-- **Food is the fourth scale:** a ration is one adult's food for a game day, so with time compressed it stands for a real week's food (Food against history, below).
+- **Food is the fourth scale:** a ration is one adult's food for a game day, so with time compressed it stands for a real week's food (Units and scales, below).
+- **Where a pawn stands (Decided, 30 Nov, Kim):** a pawn is on one tile, and the rules read that tile. At its work it stands at a spot on the work's tile, shifted a little so that a crowd does not stack (`WORK_SPOTS` in `src/world/grid.ts`); a spot never leaves its tile, and going to another tile is a walk. A fisher stands on the bank at its edge, not on the water (`tests/spots.js`).
 
-#### Food against history (investigation, 7 December 2026; Proposed, to be revised)
+#### Units and scales (7 December 2026)
 
-A game year of 48 days stands for a real year, so a ration, one adult's food for a game day, is about 20,000 kcal (2,700 kcal a real day × 365 / 48). In real goods (Proposed):
+The game compresses four things, each its own way, and its units are read through them. A game year is a real year, so whatever is counted a year (food eaten, a harvest, hay for a winter, firewood, births) is checked straight against history; what is counted a game day, a game hour or a trip is read through the rules below. Every value here is a revision, not the final number (Kim, 7 Dec); the rules are Decided where marked, the values Proposed.
+
+| Scale | Game | Stands for | Status |
+| --- | --- | --- | --- |
+| The year | 48 game days | 1 real year | Decided (section 3, Two scales of time) |
+| Time within the year | 1 game day; its 12 working hours | 1 real week; a real week's work, about 65 hours, so 1 game hour is about 5 to 6 real working hours | Decided (the day); the hours Proposed |
+| Land | 1 hex, about 150 m, 1.95 ha | a field of about 2 ha; villages 2 to 2.3 km apart | Decided, 12 Nov |
+| Walking | 8 hexes an hour on meadow, 1.2 km a game hour | slowed on purpose (The journey scale): about 17 times slower than the 20 km that 5 to 6 real hours would walk | Decided, 15 Nov |
+| Food | 1 ration, one adult's food for a game day | a real week's food, about 20,000 kcal (2,700 kcal a real day × 365 / 48) | Decided (the ration), the kcal Proposed |
+| Weight | 1 weight, what a ration of grain weighs | about 6 kg | Decided, 7 Dec (Kim: one unit for every good); the kg Proposed |
+
+**A trip is the work of its hours (Kim, 7 Dec: Decided).** A trip in the game stands for the real carrying done in the hours it takes, not for one real trip: in the 5 to 6 real hours behind a game hour a carrier goes to and fro many times, so what one game trip moves is more than one back holds at once. The loads stay of the order they are: 30 weights on the back (about 180 kg a trip, where one real back holds 25 to 45 kg; a Roman legionary carried 36 to 45 kg), 90 on a hand cart or hand sledge, 300 on an ox cart (Carts, Pace). Carrying is thereby a small share of the year, as work and food are already read by the real week.
+
+**One weight unit (Kim, 7 Dec: Decided).** Every good has a weight in weights (the goods registry's `weight`, the load's `TRAVEL.load`), so a back load is the same 30 weights of grain, hay, wood or salt. Read so today:
+
+| Unit | In weights today | Real (Proposed) | Against history |
+| --- | --- | --- | --- |
+| 1 grain (a ration as flour; a sack is 10) | 1 | about 6 kg (about 3,300 kcal a kg); a sack about 60 kg | the mill's history row puts a real week's 700 kg at about 150 grain (4.7 kg): to be read at 6 kg, about 120 |
+| 1 hay (a cow's fodder for a game day) | 3 (`TRAVEL.hay` 1/3) | about 18 kg, 2.6 kg a real day | low beside 4 to 5 kg a day of hay; a medieval cow also ate leaves and straw (unchecked) |
+| 1 wood (`ECON.woodPerTrip` 3 to a back) | 10 | about 60 kg; a household burns about 33 a year, about 2 t, 4 to 5 m³ stacked | likely low: Nordic farm houses burned some 10 to 20 m³ or more a year (no medieval source checked) |
+| 1 measure of salt | 1 (sim/saltpan) | about 6 kg | meat is salted at 0.1 a ration, a part to ten by weight only if a measure is about 10 kg: one of the two moves (Food, below) |
+| 1 bloom of iron | 5 | about 30 kg | a bloom of a bloomery is some kilograms to some tens (unchecked) |
+
+**Food in real goods (Proposed).**
 
 | Game unit | Real | Grounds |
 | --- | --- | --- |
-| 1 ration of grain | about 6 kg of barley or rye; a sack (10 rations) about 60 kg | about 3,300 kcal a kg of grain |
+| 1 ration of grain | about 6 kg of barley or rye | about 3,300 kcal a kg |
 | 1 ration of fish | about 18 kg of Baltic herring fillet, about 30 kg of whole fish | strömming 108 kcal a 100 g raw (Swedish Food Agency) |
 | 1 ration of meat | about 11 kg of meat and fat | a 200 to 250 kg cow gives about 100 kg, about 9 rations (docs/review-balance.md) |
-| 1 measure of salt | about 10 kg | read from meat salted at a part of salt to ten of meat by weight (`HERD.saltPerRation` 0.1) |
 
-Measured against it (populous small, year 10, seeds 3 and 7):
+**Measured against it** (populous small, year 10, seeds 3 and 7, 7 Dec):
 
-- **Consistent:** about 38 rations eaten a person a year (36 to 48 for a mix of adults and children); about 200 kg of grain a person, ale included (Sweden of the 1890s ate 175 to 185 kg of wheat and rye a head); salt about 1.4 kg a person a year (estimates for the late 1300s are a few kg, for the 1500s 33 to 46 kg).
-- **Inconsistent:** loads are counted in rations of weight (30 on the back, 90 on a hand cart, 300 on an ox cart: Goods, Bringing in the harvest), which fits a ration of about 1 kg, not 6: a back load of 30 grain rations is about 180 kg against a real 25 to 40 kg. Fish is 15 to 20% of what is eaten against the 8% of Fish in the diet (about 150 kg of whole herring a person a year). Herring is salted at about a part of salt to 25 of fish (`FISH.saltPerHerring` 0.12: light) and butter at about 1 to 6 (`HERD.saltPerButter` 0.05: heavy).
-- **Next:** a revision of the numbers across the four scales (time, distance, farmland, food) in one pass, Kim, 7 Dec: a revision, not the final numbers.
-- **Where a pawn stands (Decided, 30 Nov, Kim):** a pawn is on one tile, and the rules read that tile. At its work it stands at a spot on the work's tile, shifted a little so that a crowd does not stack (`WORK_SPOTS` in `src/world/grid.ts`); a spot never leaves its tile, and going to another tile is a walk. A fisher stands on the bank at its edge, not on the water (`tests/spots.js`).
+- **Consistent:** about 38 rations eaten a person a year (36 to 48 for a mix of adults and children); about 200 kg of grain a person, ale included (Sweden of the 1890s ate 175 to 185 kg of wheat and rye a head); a pawn's 576 working game hours a year, about 3,000 real hours (history 2,500 to 3,000).
+- **Off, to revise in this order (Kim, 7 Dec):** fish is 15 to 20% of what is eaten against the 8% of Fish in the diet; a cow's carcass gives 15 rations against about 9 to 11; salt: herring at about a part to 25 of fish (`FISH.saltPerHerring` 0.12: light), butter at about 1 to 6 (`HERD.saltPerButter` 0.05: heavy), and a measure's weight as above.
+- **Off, not yet ordered:** firewood and hay a unit, as in the table; and a game hour of work: read at 5 to 6 real hours, ploughing a field (20 game hours) is about 110 real hours against about 48 at an acre a day, where Today's yields against it, above, set game hours beside real hours directly and found the work fast. Which reading holds is open.
 
 #### Sizing at 1,000 pawns
 
