@@ -26,6 +26,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
 import * as Norms from './norms.ts';
 import { cal, DAY, WORK, AGES, TICKS, SEASON_DAYS, YEAR_DAYS, GOODWILL, ASK } from './rules.ts';
+import { VALUE, foodDays } from './value.ts';
 import { CROPS } from './crops.ts';
 import { CHILD, MATCH } from './roles.ts';
 import { on, emit } from './events.ts';
@@ -1008,6 +1009,30 @@ function ask(st: State, hh: Household, c: Cal) {
   }
 }
 on('seasonJudged', (st: State, d) => ask(st, d.hh, d.c));
+// The morning's work left undone at home (sim/day undone; Kim, 7 Dec: the hands owed are part of the head's planning): the head of
+// household hh calls one more day of each torp levy owed it, where every day it called is named, days are left uncalled (a summer's
+// capped), and a day of that work is worth more to it, in days of survival (the task's urgency over VALUE.scale, its hours up to a day's),
+// than keeping the day would cost the torp, the day after the notice (costOf, as days of its food). The torp names it at the notice.
+on('dayUndone', (st: State, d) => {
+  const c = d.c,
+    last = c.day - c.sday + SEASON_DAYS - 1,
+    gain = (d.urgency / VALUE.scale) * Math.min(d.hours, OUTER.hours);
+  for (const o of Obligations.due(st, hhRef(d.hh.id), 'creditor', 'days') as DaysObligation[]) {
+    if (o.source !== 'torp' || (o.asked || 0) > o.named.length) continue;
+    const whole = Math.ceil(Obligations.left(o) - 1e-9),
+      n = Math.min(whole, c.season === 1 ? summerCap(o) : whole),
+      end = Math.min(last, Math.floor((o.due - 1) / DAY));
+    if ((o.asked || 0) >= n || end < c.day + OUTER.notice) continue;
+    const them = st.households[o.debtor.id];
+    if (!(gain > foodDays(st, them, costOf(st, them, c.day + OUTER.notice)))) continue;
+    VB.count.torpCalled++;
+    Obligations.setLevy(st, o.id, { window: [c.day, end], asked: (o.asked || 0) + 1 });
+  }
+});
+VB.counter(
+  'torpCalled',
+  "Torp days called one at a time by the home farm's morning, for work its hands leave undone (sim/levies)",
+);
 // A head's project taken (sim/projectmenu, Kim 6 Dec): its household's torp days still uncalled are called at once, to the season's end.
 on('headTookProject', (st: State, d) => {
   const c = cal(st.t),

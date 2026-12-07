@@ -275,5 +275,6 @@
   "roundRank": 0.014529198100027941,
   "lateWindows": 0,
   "ranLate": 0,
+  "torpCalled": 0,
   "torpDays": 0
 }
