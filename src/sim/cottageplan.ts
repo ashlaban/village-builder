@@ -46,6 +46,10 @@ function finishCottageStage(st: State, plan: ProjectPlan) {
     return;
   }
   k.done = k.hours; // the roof is on: the household moves in, and the plan is finished (sim/cottage)
+  if (plan.by !== undefined && !plan.split) {
+    emit(st, 'torpRoofed', { plan }); // a household's torp for its child waits for its head's grant (sim/torpgrant)
+    return;
+  }
   issue(st, {
     actor: null,
     verb: 'finishCottage',

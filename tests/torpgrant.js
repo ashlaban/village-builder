@@ -1,0 +1,106 @@
+// @suite fast
+// Grant the torp (Kim, 7 Dec 2026; sim/torpgrant): a household's torp for its child, once roofed, waits for its head's Decision `grant`;
+// the grant moves the child in and books the torp's worth (one field's worth and the animals taken along) as an advance on the child's
+// share. A head not played grants the moment the roof is on. On a small constructed state, the torp test's village.
+const VB = require('../src/load.js'),
+  Sim = VB.sim,
+  { tinyWorld, tinyState } = require('./lib/tiny.js'),
+  { checkState } = require('./lib/invariants.js');
+const { issue } = VB['sim/commands'],
+  Projects = VB['sim/projects'],
+  { GRANT } = VB['sim/torpgrant'],
+  { finishCottageStage } = VB['sim/cottageplan'];
+let failed = 0;
+const check = (ok, m) => {
+  if (!ok) {
+    failed++;
+    console.error('TORPGRANT FAIL:', m);
+  }
+};
+// a village with an alderman, and household 0's torp for its grown child begun, cleared and its cottage built up to the roof's last hour
+function world(playHead) {
+  const st = tinyState(
+    tinyWorld(Array(16).fill('.'.repeat(40)), { seed: 7 }),
+    [{ at: [8, 8], farms: 3, sizes: [6, 5, 5] }],
+    {
+      seed: 7,
+    },
+  );
+  const v = st.villages[0],
+    hh = st.households[0];
+  v.alderman = st.households[1].holder;
+  VB['sim/graph'].single(st, 'alderman', v.id, v.alderman);
+  const heir = hh.members.find(
+    (id) => st.pawns[id].age >= 18 && VB['sim/records'].childrenOf(st, hh.holder).includes(id),
+  );
+  if (playHead) VB['sim/player'].inhabit(st, hh.holder);
+  const r = issue(st, {
+    actor: hh.holder,
+    verb: 'project',
+    target: hh.id,
+    args: { what: 'heirFarm', heir },
+    source: 'pawn',
+  });
+  check(r === true, `the torp begun (${r})`);
+  const p = Projects.ownOf(st, hh.id);
+  p.to = heir; // cleared for its heir (sim/allotment plotCleared)
+  p.open = p.steps.length - 1;
+  const k = p.steps[p.open];
+  k.done = k.hours - 0.1;
+  for (const s of p.steps) if (s.wood !== undefined) s.wood = 99;
+  return { st, v, hh, heir, p };
+}
+
+{
+  // the played head: the roof makes the Decision ready, nothing moves until it is taken
+  const { st, v, hh, heir, p } = world(true);
+  const farms = st.farmsteads.length;
+  const before = Sim.choices(st, hh.holder).filter((d) => d.key === 'grant');
+  check(
+    before.length === 1 && before[0].band === 'close',
+    `under the roof: Close (${JSON.stringify(before.map((d) => d.band))})`,
+  );
+  finishCottageStage(st, p);
+  check(st.farmsteads.length === farms, 'the roof on: no farm raised before the grant');
+  check(Projects.projectsOf(st, 'household', hh.id).includes(p), 'the torp waits, still the household’s');
+  const ds = Sim.choices(st, hh.holder).filter((d) => d.key === 'grant');
+  check(
+    ds.length === 1 && ds[0].band === 'ready' && ds[0].args.to === heir,
+    `ready, for the heir (${JSON.stringify(ds)})`,
+  );
+  check(typeof ds[0].preview === 'string' && ds[0].preview.length > 0, 'a preview in words');
+  const r = issue(st, { actor: hh.holder, verb: 'choose', args: { key: 'grant', args: ds[0].args }, source: 'player' });
+  check(r === true, `granted (${r})`);
+  const nh = st.pawns[heir].household === null ? null : st.households[st.pawns[heir].household];
+  check(nh && nh.id !== hh.id && nh.holder === heir, 'the heir holds the new torp');
+  const plot = v.plots[v.plots.length - 1];
+  check(plot && plot.by === hh.id && !plot.split && plot.holder === heir, 'the torp kept in village.plots with its by');
+  const a = st.pawns[heir].advance;
+  check(a && a.household === hh.id && a.n >= GRANT.land, `the advance on the share (${JSON.stringify(a)})`);
+  check(
+    st.record.some((e) => e.kind === 'decided' && e.pawn === hh.holder),
+    "the Decision on the head's record",
+  );
+  check(
+    Sim.choices(st, hh.holder).every((d) => d.key !== 'grant'),
+    'nothing left to grant',
+  );
+  const bad = checkState(st);
+  check(!bad.length, `invariants hold: ${bad.slice(0, 3).join('; ')}`);
+}
+{
+  // a head not played: granted at the roof
+  const { st, hh, heir, p } = world(false);
+  finishCottageStage(st, p);
+  check(
+    st.pawns[st.pawns[heir].household] !== undefined && st.households[st.pawns[heir].household].holder === heir,
+    'moved in at once',
+  );
+  check(st.pawns[heir].advance && st.pawns[heir].advance.household === hh.id, 'with its advance');
+  check(VB.count.torpsGranted >= 2, 'counted');
+}
+if (failed) {
+  console.error(`torpgrant: ${failed} failed`);
+  process.exit(1);
+}
+console.log('torpgrant: ok');

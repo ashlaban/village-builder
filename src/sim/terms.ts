@@ -12,6 +12,7 @@ import * as Stores from './stores.ts';
 //   the couple's home, an advance on her share of its estate, and the morning gift (morgongåva) the groom's side books to her, hers if she
 //   is widowed; both in customary worth (sim/norms), valued once when a match is offered, the dowry led and laid at the close
 // @state pawn.advance: absent, or {household, n}: the dowry a woman was given by household `household`, in rations of customary worth;
+//   or the worth of a torp granted to a child of either sex by its household (sim/torpgrant, through addAdvance);
 //   subtracted from her share when that household's estate is next divided (sim/heirs transfer: advanceOf, settleAdvance), then gone
 // @state pawn.morningGift: absent, or the rations of customary worth booked to a wife at her marriage (from the groom's side)
 // @state pawn.dower: absent, or {household, n}: a widow's morning gift, hers, owed by the household `household` she was widowed in:
@@ -161,8 +162,7 @@ function settle(st: State, man: number, woman: number, t: Agreed, fromId: number
   const from = st.households[fromId],
     paid = pay(st, from, to, t.dowry, woman);
   if (!(paid > 0)) return;
-  const a = w.advance && w.advance.household === fromId ? w.advance.n : 0;
-  w.advance = { household: fromId, n: a + paid };
+  addAdvance(st, woman, fromId, paid);
   const name = st.farmsteads[from.farmstead].name;
   personEvent(
     st,
@@ -177,6 +177,13 @@ const advanceOf = (st: State, id: number, hh: Household) => {
   const a = st.pawns[id].advance;
   return a && a.household === hh.id ? a.n : 0;
 };
+// Household hh gives pawn id an advance of n rations on its share of hh's estate (a dowry paid, a torp granted: sim/torpgrant). An advance
+// on another household's estate is replaced: a pawn carries one.
+function addAdvance(st: State, id: number, hh: number, n: number) {
+  const p = st.pawns[id],
+    a = p.advance && p.advance.household === hh ? p.advance.n : 0;
+  p.advance = { household: hh, n: a + n };
+}
 // The advance of pawn id on household hh is spent: its estate has been divided
 function settleAdvance(st: State, id: number, hh: Household) {
   if (advanceOf(st, id, hh) > 0) delete st.pawns[id].advance;
@@ -251,6 +258,7 @@ export {
   fair,
   settle,
   advanceOf,
+  addAdvance,
   settleAdvance,
   dowerOf,
 };
