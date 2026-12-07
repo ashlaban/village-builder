@@ -51,9 +51,7 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     await page.goto('https://village.test/#pt7');
     await page.waitForSelector('#choose:not([hidden])');
     await page.locator('button', { hasText: 'Play as' }).first().click();
-    await page.waitForFunction(
-      () => !document.getElementById('u2').hidden && document.querySelector('#u2Alert .u2-yline'),
-    );
+    await page.waitForFunction(() => !document.getElementById('u2').hidden && __lifeTest.played() !== null);
     await page.evaluate(() => __lifeTest.setSpeed(2));
     await page.waitForTimeout(500);
     // a member of the played household dies: a card, paused, an alert
