@@ -12,6 +12,7 @@ import * as M_sim_enforcement from './enforcement.ts';
 import * as M_sim_gifts from './gifts.ts';
 import * as M_sim_keep from './keep.ts';
 import { callFilling } from './help.ts';
+import { oweTorpDays } from './torp.ts';
 import * as M_sim_mill from './mill.ts';
 
 // The island's part, once a year before the first village meets.
@@ -20,6 +21,7 @@ function reckonIsland(st: State) {
   payOwed(st, (from, to, n) => M_sim_gifts.setAside(st, from, to, n, 'share')); // a sibling's share still owed
   payRent(st, (from, to, n) => M_sim_gifts.setAside(st, from, to, n, 'rent')); // the half harvest of an heir's fields (VB-034)
   M_sim_enforcement.payRents(st); // a tenancy's quarter of the harvest, to its owner's household (VB-316)
+  oweTorpDays(st); // a torp's days of work to its home farm, for the year to come (sim/torp)
 }
 // Village v's part, at its meeting once the office is filled.
 function reckonVillage(st: State, v: number) {

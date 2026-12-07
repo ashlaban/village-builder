@@ -58,7 +58,8 @@ VB.counter(
     '(sim/expansion livePlots; VB-255)',
 );
 // @state village.plots[] @open: the village's plots built, {id, village, intended, holder (who moved in), started, farmstead, tiles: [{tile, kind
-//   'house' | 'field'}], split (true: its house built by fields split off to its holder, VB-034)}, appended when the cottage's
+//   'house' | 'field'}], split (true: its house built by fields split off to its holder, VB-034), by (the household that built it for
+//   its heir), home (a torp's home farm, sim/torp)}, appended when the cottage's
 //   household moves in (sim/cottage). A plot under way is a project plan of its village
 //   (st.plans.projects; a village's other project is its green, sim/green), {..., what: 'plot', plot (its number in the village: the plots built and under
 //   way before it), intended, to (the pawn it is allotted to once cleared, or null), hours ({pawn: hours worked on it}), started, steps,

@@ -289,7 +289,8 @@ function checkState(st) {
         bad.push(`${at}: ${o.status} with ${o.delivered} of ${n} delivered`);
       if (o.kind === 'days') {
         // VB-462: days owed: a source
-        if (!['debt', 'keep', 'patron', 'routine', 'due'].includes(o.source)) bad.push(`${at}: source ${o.source}`);
+        if (!['debt', 'keep', 'patron', 'torp', 'routine', 'due'].includes(o.source))
+          bad.push(`${at}: source ${o.source}`);
         // VB-1767: an outer levy's terms, window, days asked and named (by day, distinct, within the window; a together lot's adults on
         // its one day, VB-1768), days worked; VB-1768: its `why`, a step's link
         if (o.why !== undefined && !(Number.isInteger(o.why.step) && typeof o.why.of === 'string'))
