@@ -212,7 +212,7 @@ function alertsNow(hh, f) {
 // colour; a tap unfolds its words and its act beside it. `room` is the column's height in px: when the entries do not fit, those farthest
 // from the foot overlap (a compressed stack), and past that a +N stands for the rest. An empty column is all well.
 const ALERT_STEP = 56, // a whole entry's height and its gap (a problem's mark, the largest, 48 px)
-  ALERT_TIGHT = 14, // an overlapped entry's step
+  ALERT_TIGHT = 16, // an overlapped entry's step: its 14 px slice and 2 px
   ALERT_TIGHT_MAX = 5, // overlapped entries drawn before the rest are counted as +N
   ALERT_MORE = 28; // the +N's height and its gap
 function alertOrder(list) {
@@ -226,8 +226,9 @@ function alertOrder(list) {
 // How many entries stand whole from the foot, how many overlap above them, and how many are only counted, in `room` px
 function alertFit(n, room) {
   if (n * ALERT_STEP - 8 <= room) return { whole: n, tight: 0, rest: 0 };
+  // the overlapped entries each show a slice, the last one too, then the whole ones (Kim, 7 Dec: the pile has one top, none of it whole)
   const tight0 = Math.min(ALERT_TIGHT_MAX, n - 1),
-    whole = Math.max(1, Math.floor((room - tight0 * ALERT_TIGHT - ALERT_MORE + 8) / ALERT_STEP)),
+    whole = Math.max(1, Math.floor((room - tight0 * ALERT_TIGHT - ALERT_MORE - 8) / ALERT_STEP)),
     tight = Math.min(ALERT_TIGHT_MAX, n - whole);
   return { whole, tight, rest: n - whole - tight };
 }
