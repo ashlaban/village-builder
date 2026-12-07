@@ -165,7 +165,8 @@ for (const id of working)
     st.agents[id].occasion === ale.id || st.agents[id].load > 0,
     `pawn ${id} leaves its work for the funeral ale`,
   );
-assert.ok(/funeral ale/i.test(Sim.describe(st, mates[0])), Sim.describe(st, mates[0]));
+// at the ale, or on its way home to it with a cart it led out (as a load carried home first, above)
+assert.ok(/funeral ale|home/i.test(Sim.describe(st, mates[0])), Sim.describe(st, mates[0]));
 const mark2 = st.record.length;
 Sim.advance(st, 5);
 const aleLine = told(st, mark2, 'funeralAle');
