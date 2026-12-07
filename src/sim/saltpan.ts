@@ -39,7 +39,7 @@ import { leaves, age } from './records.ts';
 // (HERD.saltPerRation), a household's year of slaughter at most; seasons: the seasons a household boils in (spring to autumn: the fire
 // is kept outdoors); urgency: a side craft's (MATCH.urgency's scale), as digging's and tar's: done in the household's slack.
 // The salt trip (Kim, 6 Dec: the village nearest the spring boils for the others; option a): a household whose spring lies beyond `reach`
-// but within `far` walking hours of its house (three days' walk, TRAVEL.dayWalk a day) sends one pawn to stay there (sim/away's lodge,
+// but within `far` walking hours of its house (four days' walk, TRAVEL.dayWalk a day) sends one pawn to stay there (sim/away's lodge,
 // under a booth it raises), to boil until it carries `trip` measures (a back load is TRAVEL.load) or what its household wants, and
 // carry them home at the stay's end. A trip sets out in `tripSeasons` (summer: the sowing done, the harvest not begun) from a household
 // whose spare food covers `tripSpare` days or more (FISH.secondDays': a household short of food keeps its hands at home) and with no
@@ -52,7 +52,7 @@ const SALT = {
   stock: 10,
   seasons: [0, 1, 2],
   urgency: 0.5,
-  far: 36,
+  far: 48,
   trip: 30,
   tripSeasons: [1],
   tripSpare: 12,
@@ -98,13 +98,6 @@ function springs(w: World) {
   w.saltSprings = out; // lint-allow: owner derived from the generated world, the same on every load; never saved
   return out;
 }
-// Whether household hh may boil at a far spring t: unowned ground, its own, or a village's outland that no household has staked (a
-// spring is boiled by whoever comes, as the commons are grazed; a close call, Kim to confirm).
-const mayBoilFar = (st: State, hh: Household, t: number) => {
-  if (!st.owner) throw new Error('sim/saltpan: the tiles have no owners yet');
-  const o = st.owner[t];
-  return o === 0 || o === hh.id + 1 || (o < 0 && isOutland(st, t, -o - 1));
-};
 // The far spring household hh's salt trip goes to, and the walk there in hours: the nearest by route within SALT.far walking hours of
 // its house, searched with its near spring (as hh.saltAt: far, walk) and kept as it is. {tile: -1} with none.
 function farSpring(st: State, hh: Household, f: Farmstead) {
@@ -114,7 +107,7 @@ function farSpring(st: State, hh: Household, f: Farmstead) {
   let best = -1,
     walk = Infinity;
   for (const t of springs(st.w)) {
-    if (!mayBoilFar(st, hh, t)) continue;
+    if (!mayDig(st, hh, f, t)) continue; // anyone on unowned land, a villager on the village's, the household on its own (Kim, 7 Dec)
     const r = route(st, f.house, t);
     if (!r || r.length < 2) continue;
     const h = routeCost(st.w, r) / SPEED;
@@ -178,7 +171,7 @@ function saltTrips(st: State, idle: Agent[], c: Cal) {
       !f.fields.some((fd) => fd.stage === 'ripe') // the harvest first
         ? farSpring(st, hh, f)
         : { tile: -1, walk: 0 };
-    if (far.tile < 0 || fuelTile(st, hh, f, far.tile, true) < 0 || !leaves(st, a.id)) {
+    if (far.tile < 0 || fuelTile(st, hh, f, far.tile) < 0 || !leaves(st, a.id)) {
       keep();
       continue;
     }
@@ -199,7 +192,7 @@ function saltTrips(st: State, idle: Agent[], c: Cal) {
 // The tile whose tree a boiling at spring s burns: the spring's, else the nearest (by steps, in the grid's order) within SALT.fuel steps
 // with trees standing that the household may cut on (its wood carried to the pan); -1 with none (the spring is not boiled at until
 // the wood grows back).
-function fuelTile(st: State, hh: Household, f: Farmstead, s: number, far = false) {
+function fuelTile(st: State, hh: Household, f: Farmstead, s: number) {
   const w = st.w;
   if (w.trees[s] > 0) return s;
   let ring = [s];
@@ -212,7 +205,7 @@ function fuelTile(st: State, hh: Household, f: Farmstead, s: number, far = false
         if (j < 0 || seen.has(j)) continue;
         seen.add(j);
         next.push(j);
-        if (w.trees[j] > 0 && (far ? mayBoilFar(st, hh, j) : mayDig(st, hh, f, j))) return j;
+        if (w.trees[j] > 0 && mayDig(st, hh, f, j)) return j;
       }
     ring = next;
   }
@@ -320,7 +313,7 @@ const KINDS: Record<string, JobKind> = {
         spring = hh.saltAt ? hh.saltAt.far : -1;
       if (!s || s.back || spring === undefined || spring < 0 || carried(s) >= Math.max(SALT.yield, tripWant(st, hh)))
         return;
-      const fuel = fuelTile(st, hh, f, spring, true);
+      const fuel = fuelTile(st, hh, f, spring);
       if (fuel >= 0) post(`boilaway:h${hh.id}`, spring, { farm: f, fuel });
     },
   },
