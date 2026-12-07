@@ -221,6 +221,7 @@ changes this table, not the design.
 | How a village comes to host (11) | Less half an hour a household of kin, at most 2; up to 2 either way for the disposition; less 1 if held last year; less up to 1 for the host's ale; held when 3 or more villages choose it | `GATHERING` kin, kinMax, disposition, held, ale, aleMax, least (sim/rules) |
 | Meadow area per farm (16, moved 6 Dec) | Not set by the design: how much hay meadow a farm holds against its fields and herd, now that grazing and mowing are built | farm and village sizing (VB-010, VB-021) |
 | Malleability of each custom (10, moved 7 Dec) | The Malleability column of Custom dimensions and of Slice 5's practices, 0.12 to 1.0 (1 = easiest to change) | `m` of each custom in sim/customs |
+| Patronage (13) | A household owing a patron more than 30 days of its need gives 2 days of work at the patron's harvest each year | `PATRON.above` 30, `PATRON.days` 2 (sim/followers) |
 
 ## Mechanisms on their way that move the same numbers
 

@@ -345,15 +345,15 @@ The old Swedish saying *äng är åkers moder*, “the meadow is the mother of t
 
 | System | What animals add | Status |
 | --- | --- | --- |
-| Land and ecology | Herd grazing and haymaking keep land open under the forest-spread rule | Agreed |
-| Fields | Manure restores soil worn down by harvests; oxen speed up tilling | Agreed |
-| Jobs | Summer work: haymaking, herding, milking; autumn slaughter; spring manure | Agreed |
-| Fences | A broken stretch lets cattle or deer into the crops and costs yield | Agreed |
-| Roles | Children from about 8 herd; milking ranks high for the mistress of the house and maids | Agreed |
+| Land and ecology | Herd grazing and haymaking keep land open under the forest-spread rule | Built (Kim, 7 Dec) |
+| Fields | Manure restores soil worn down by harvests; oxen speed up tilling | Built (Kim, 7 Dec) |
+| Jobs | Summer work: haymaking, herding, milking; autumn slaughter; spring manure | Built (Kim, 7 Dec) |
+| Fences | A broken stretch lets cattle or deer into the crops and costs yield | Built (Kim, 7 Dec) |
+| Roles | Children from 7 herd (children's work, Decided); milking ranks high for the mistress of the house and maids | Built (Kim, 7 Dec) |
 | Customs | Three voted customs (grazing on the commons, stocking for winter, herding) and two rules of the culture (hunting, sharing hay from common meadows): Customs of the animals, below | Decided, 16 Nov |
-| Inheritance | Livestock is the main movable wealth: siblings' shares can be paid partly in animals, and a cow and a few ewes give a new household its start | Agreed |
-| Buildings | A byre and hay barns join the building jobs; the byre's size caps the herd | Agreed |
-| Commands | A herd is a non-person entity acting through commands: move, graze, come home | Agreed |
+| Inheritance | Livestock is the main movable wealth: siblings' shares can be paid partly in animals, and a cow and a few ewes give a new household its start | Built (Kim, 7 Dec) |
+| Buildings | A byre and hay barns join the building jobs; the byre's size caps the herd | Built (Kim, 7 Dec) |
+| Commands | A herd is a non-person entity acting through commands: move, graze, come home | Built (Kim, 7 Dec) |
 
 Limiting grazing per farm (“stinting”) was a common rule for village commons; Ostrom's *Governing the Commons* (1990) is the standard account of such rules, against Hardin's “tragedy of the commons” (1968). Vera's *Grazing Ecology and Forest History* (2000) argues that large grazers keep landscapes a mix of open land and forest.
 
