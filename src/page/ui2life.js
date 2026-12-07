@@ -26,10 +26,10 @@ try {
 }
 /** @typedef {{kind: string, ev: any, faces: number[], title: string, dead?: boolean, self?: boolean, arrow?: boolean,
  *   note?: string, chips?: string[], words?: string[]}} LifeRow */
-/** @typedef {{day: number, rows: LifeRow[], stack?: boolean, under?: LifeCard}} LifeCard */
+/** @typedef {{day: number, rows: LifeRow[], stack?: boolean, under?: LifeCard, view?: number}} LifeCard */
 /** @type {{st: object | null, from: number, seen: WeakSet<object>, cards: LifeCard[], open: LifeCard | null, resume: number,
- *   recent: LifeRow[], pop: number}} */
-const life = { st: null, from: 0, seen: new WeakSet(), cards: [], open: null, resume: 0, recent: [], pop: -1 };
+ *   recent: LifeRow[]}} */
+const life = { st: null, from: 0, seen: new WeakSet(), cards: [], open: null, resume: 0, recent: [] };
 const lifeGiven = (id) => st.pawns[id].given;
 const lifeChildOf = (id, of) => {
   const p = st.pawns[id];
@@ -92,7 +92,7 @@ function lifeTick() {
   if (!UI2 || !st || !st.player) return;
   if (life.st !== st) {
     // a new game or a load: only what happens from now on is told
-    Object.assign(life, { st, from: st.t, seen: new WeakSet(), cards: [], open: null, recent: [], pop: -1 });
+    Object.assign(life, { st, from: st.t, seen: new WeakSet(), cards: [], open: null, recent: [] });
     lifeClose(false);
     return;
   }
@@ -162,7 +162,7 @@ function lifeNext() {
   lifeDraw();
 }
 function lifeCardHTML(c, cls) {
-  const rows = c.rows.filter((r) => !lifeOff.has(r.kind));
+  const rows = c.view !== undefined ? c.rows : c.rows.filter((r) => !lifeOff.has(r.kind));
   const r0 = rows[0],
     cal = Sim.cal(r0.ev.t),
     when = `${seasonIcon(cal.season)}<span>${cap(Sim.SEASONS[cal.season])} ${U2_WEEK[Math.floor(cal.doy / 4) % 3]} · year ${u2Year(cal)}</span>`;
@@ -193,7 +193,11 @@ function lifeCardHTML(c, cls) {
     `<div class="u2-lifecard${cls}" role="dialog" aria-label="${esc(rows.map((r) => r.title).join('; '))}">` +
     `<span class="u2-lifekind${rows.some((r) => r.dead) ? ' grief' : ''}">${LIFE_KINDS[r0.kind].icon()}</span>` +
     `${body}<div class="u2-lifewhen">${when}</div>` +
-    (cls ? '' : `<button type="button" class="u2-lifeok" data-life-ok>OK</button>`) +
+    (cls
+      ? ''
+      : (c.view !== undefined
+          ? `<button type="button" class="u2-lifeok u2-lifedis" data-life-dismiss="${c.view}">${ICON.close}Dismiss</button> `
+          : '') + `<button type="button" class="u2-lifeok" data-life-ok>OK</button>`) +
     '</div>'
   );
 }
@@ -208,7 +212,14 @@ function lifeDraw() {
     el.id = 'u2Life';
     el.className = 'u2-life';
     el.addEventListener('click', (e) => {
-      if (e.target instanceof Element && e.target.closest('[data-life-ok]')) lifeClose(true);
+      const t = e.target instanceof Element ? e.target : null,
+        x = t && t.closest('[data-life-dismiss]');
+      if (x instanceof HTMLElement) {
+        // a card opened from its badge: Dismiss takes the badge away with it
+        life.recent.splice(+(x.dataset.lifeDismiss || 0), 1);
+        lifeBadgeSig = '';
+        lifeClose(false);
+      } else if (t && t.closest('[data-life-ok]')) lifeClose(life.open === null || life.open.view === undefined);
     });
     document.body.appendChild(el);
   }
@@ -231,7 +242,7 @@ function lifeClose(resume) {
 // ---- the badges along the left edge (Kim, 6 Dec: "along the left side of the screen ... appear from the display edge, approximately
 // square"): one a life event since it was dismissed, newest at the foot, under the portrait; the kind of event first, a large mark on
 // its kind's colour, and the people in it as small faces along its bottom border (Kim, 6 Dec: told apart from the portrait above).
-// A tap opens its words beside it with Dismiss; a badge stays until dismissed. At most LIFE_BADGES show; the older are counted on the
+// A tap opens its event's card again (Kim, 7 Dec) with Dismiss; a badge stays until dismissed. At most LIFE_BADGES show; the older are counted on the
 // last.
 const LIFE_BADGES = 6;
 const LIFE_TINT = { birth: 'b', marriage: 'm', move: 'v', death: 'd', succession: 's' };
@@ -243,21 +254,17 @@ function lifeBadges() {
     el.id = 'u2LifeEdge';
     el.className = 'u2-lifeedge';
     el.addEventListener('click', (e) => {
-      const t = e.target instanceof Element ? e.target : null,
-        x = t && t.closest('[data-life-dismiss]'),
-        b = t && t.closest('[data-life-badge]');
-      if (x instanceof HTMLElement) {
-        life.recent.splice(+(x.dataset.lifeDismiss || 0), 1);
-        life.pop = -1;
-      } else if (b instanceof HTMLElement)
-        life.pop = life.pop === +(b.dataset.lifeBadge || 0) ? -1 : +(b.dataset.lifeBadge || 0);
-      lifeBadgeSig = '';
-      lifeBadges();
+      // a tap on a badge opens its event's card again (Kim, 7 Dec), without pausing; OK closes it, Dismiss takes the badge away
+      const b = e.target instanceof Element ? e.target.closest('[data-life-badge]') : null;
+      if (!(b instanceof HTMLElement) || life.open) return;
+      const i = +(b.dataset.lifeBadge || 0);
+      life.open = { day: -1, rows: [life.recent[i]], view: i };
+      lifeDraw();
     });
     document.body.appendChild(el);
   }
   const on = UI2 && !!st && life.st === st && !$('u2').hidden && life.recent.length > 0;
-  const sig = on ? `${life.recent.length}:${life.pop}:${life.recent.map((r) => r.ev.t + r.kind).join()}` : '';
+  const sig = on ? `${life.recent.length}:${life.recent.map((r) => r.ev.t + r.kind).join()}` : '';
   if (sig === lifeBadgeSig) return;
   lifeBadgeSig = sig;
   el.hidden = !on;
@@ -274,30 +281,15 @@ function lifeBadges() {
         more = j === 0 && from > 0 ? `<b class="u2-lifemore">+${from}</b>` : '';
       return (
         `<div class="u2-lifeslot"><button type="button" class="u2-lifebadge t${LIFE_TINT[r.kind]}" data-life-badge="${i}" ` +
-        `aria-expanded="${life.pop === i}" aria-label="${esc(r.title)}" title="${esc(r.title)}">` +
+        `aria-label="${esc(r.title)}" title="${esc(r.title)}">` +
         `<span class="u2-lifebk">${LIFE_KINDS[r.kind].icon()}</span>` +
         `<span class="u2-lifebp">${who.map((id) => `<span class="${r.dead ? 'dead' : ''}">${faceImg(id, 'face')}</span>`).join('')}` +
         '</span>' +
         `${more}</button>` +
-        (life.pop === i ? lifePopHTML(r, i) : '') +
         '</div>'
       );
     })
     .join('');
-}
-// A badge opened: its title, when, the words behind ▸, and Dismiss.
-function lifePopHTML(r, i) {
-  const cal = Sim.cal(r.ev.t),
-    words = r.words || lifeWords(r);
-  return (
-    `<div class="u2-lifepop"><b>${esc(r.title)}</b>` +
-    `<div class="u2-lifewhen">${seasonIcon(cal.season)}<span>${cap(Sim.SEASONS[cal.season])} ` +
-    `${U2_WEEK[Math.floor(cal.doy / 4) % 3]} · year ${u2Year(cal)}</span></div>` +
-    (words.length
-      ? `<details class="u2-lifewhy"><summary>▸ ···</summary>${words.map((w) => `<p>${esc(w)}</p>`).join('')}</details>`
-      : '') +
-    `<button type="button" class="u2-ygo" data-life-dismiss="${i}">${ICON.close}<span>Dismiss</span></button></div>`
-  );
 }
 // Options: a switch a kind (Kim: every kind can be turned off), kept in this browser as the theme is.
 function drawLifeOptions() {

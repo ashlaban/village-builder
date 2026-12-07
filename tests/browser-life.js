@@ -2,7 +2,7 @@
 // The line's life events (page/ui2life; Kim, 5 Dec 2026): a death in the played household pauses the game with a card over the map and
 // shows an info alert in the top bar; OK closes the card and the game goes on at the speed it had; a kind turned off in Options shows no
 // card and does not pause, and its alert stays; the played pawn's own death shows its card and the succession's, stacked, and pauses;
-// the alert stays until dismissed (Kim, 6 Dec).
+// the badge stays until dismissed (Kim, 6 Dec), and a tap on it opens its card again (Kim, 7 Dec).
 // SHOTS=DIR writes phone screenshots of the cards.
 const { builtPage } = require('./lib/page');
 const assert = require('assert'),
@@ -131,9 +131,15 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
       n = await badges.count();
     assert.ok(n >= 4, `the badges stay after 5 game days, one an event: ${n}`);
     await badges.last().click();
-    await page.waitForSelector('[data-life-dismiss]');
+    await page.waitForSelector('#u2Life:not([hidden]) [data-life-dismiss]');
+    assert.ok(
+      /You are \S+ now/.test(await page.locator('#u2Life').textContent()),
+      'a tap on the badge opens its card again',
+    );
+    assert.strictEqual(await page.evaluate(() => __lifeTest.speed), 0, 'paused as it was');
     await shot('life-badge-open');
-    await page.locator('[data-life-dismiss]').click();
+    await page.locator('#u2Life [data-life-dismiss]').click();
+    await page.waitForFunction(() => document.getElementById('u2Life').hidden);
     await page.waitForTimeout(800);
     assert.strictEqual(await badges.count(), n - 1, 'Dismiss takes its badge away');
     assert.deepStrictEqual(errors, [], 'no page errors');

@@ -4458,3 +4458,13 @@ p.u2-pinfo {
   align-items: center;
   gap: 6px;
 }
+.u2 .u2-lifedis,
+.u2-lifedis {
+  background: #fff;
+  color: #1f2a26;
+  border: 1.5px solid #1f2a26;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+}
