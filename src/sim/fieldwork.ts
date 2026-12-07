@@ -157,6 +157,18 @@ function plantFits(st: State, hh: Household, fd: Field, home: Household | Farmst
     hands = Math.max(1, fieldsWorkable(st, hh, 1));
   return ((H.plow ?? HOURS.plow) + (H.sow ?? HOURS.sow)) / hands <= left;
 }
+// Whether household hh has the seed in sight for field fd (Kim, 7 Dec: a plant job is not begun whose sowing has no seed): it holds
+// a field's seed of fd's crop for fd and for each of its fields of that crop already hoed and not yet sown. A seed loan lent is held as
+// grain (sim/loans seedLent), so it counts; a loan asked and not yet fetched does not, and the field waits for it. A fallow course has no
+// seed, and a common field sows by its village's rule.
+function seedInSight(st: State, hh: Household, fd: Field, home: Household | Farmstead) {
+  const seed = CROPS[fd.crop].seed ?? 0;
+  if (home === hh || !(seed > 0) || !('fields' in home)) return true;
+  let hoedFields = 0;
+  for (const g of [home, ...heldFarms(st, hh.id)])
+    for (const x of g.fields) if (x !== fd && x.crop === fd.crop && x.stage === 'plowed') hoedFields++;
+  return Stores.grainOf(hh, fd.crop) >= (hoedFields + 1) * seed;
+}
 // Hoeing and sowing grow more urgent as the sowing window runs out.
 const inWindow = (st: State, j: Job, c: Cal, U: Record<string, number>) => U.field + c.sday / U.fieldPerDay;
 // The worth of a household's hoeing or sowing of field j.field (sim/value, Kim 4 Dec): its crop's expected yield less its seed
@@ -260,6 +272,7 @@ const KINDS = {
       if (
         sowing(st, fd, c) &&
         (CROPS[fd.crop].fallow || plantFits(st, hh, fd, homeOf(st, hh, f))) &&
+        (CROPS[fd.crop].fallow || seedInSight(st, hh, fd, homeOf(st, hh, f))) &&
         doneAt('plow', fd) &&
         !(CROPS[fd.crop].fallow && fd.rest === 1) &&
         (CROPS[fd.crop].fallow || underHands(st, hh, fd, c, homeOf(st, hh, f)))
