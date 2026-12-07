@@ -1,7 +1,7 @@
 // @suite extended
 // VB-092: the Stores panel. A village's card opens it as a table of the village's households, their total and the village's own store;
 // a household's Stores tab opens it for that household; a household's row selects its farm, as clicking the farm does.
-const { builtPage } = require('./lib/page');
+const { classicPage } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -10,7 +10,7 @@ const { browserHTML } = require('./lib/browser');
 const root = path.join(__dirname, '..');
 const pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
 const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
-const rawHTML = builtPage().replace(
+const rawHTML = classicPage().replace(
   HOOK,
   HOOK +
     ' window.__storesTest = { get st() { return st; }, get selFarm() { return selFarm; }, ' +

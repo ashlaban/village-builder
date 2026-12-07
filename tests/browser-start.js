@@ -3,7 +3,7 @@
 // the showcase island with its callouts inside the picture; pointing at an archetype lights its people and changes no element's size; each
 // scenario is raised from the start into whom to play; a game that is open is kept aside and comes back with Back; one column on a narrow
 // screen and no sideways scroll at 400 px. Runs in verify only.
-const { builtPage } = require('./lib/page');
+const { builtPage, mainMenu } = require('./lib/page');
 const { chromium } = require('playwright'),
   fs = require('fs'),
   path = require('path');
@@ -38,7 +38,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         html.replace(
           HOOK,
           HOOK +
-            ' window.__start = { get st() { return st; }, get demo() { return demo; }, get choosing() { return !!choose; }, get Sim() { return Sim; }, render() { renderChoose(); } };',
+            ' window.__start = { get st() { return st; }, get demo() { return demo; }, get choosing() { return !!choose; }, get site() { return site; }, get w() { return w; }, get Sim() { return Sim; }, render() { renderChoose(); } };',
         ),
       ),
     }),
@@ -147,32 +147,36 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.fill('#genSeed', '7');
   for (const sc of ['founders', 'solo', 'heirs', 'populous']) {
     if (await page.locator('#genScreen').isHidden()) {
-      await page.click('#chooseMenu');
+      if (await page.evaluate(() => !!window.__start.site)) await mainMenu(page);
+      else await page.click('#chooseMenu');
       await page.click('#landNew');
     } // by the main menu
     const lat = sc === 'populous' ? 62 : 59; // VB-807: the climate offered beside size, seed and scenario
     await page.click(`[data-sc="${sc}"]`);
     await page.selectOption('#genClimate', String(lat));
     await page.click('#genGo');
+    // the new interface's solo start (page/ui2site): the land is shown with nobody on it, to choose where to land; the others whom to play
+    const solo = sc === 'solo';
     await page.waitForFunction(
-      (sc) =>
+      ([sc, solo]) =>
         document.getElementById('loader').classList.contains('done') &&
-        window.__start.st &&
         !window.__start.demo &&
-        window.__start.st.scenario === sc &&
-        !document.getElementById('choose').hidden,
-      sc,
+        (solo
+          ? !!window.__start.site && !window.__start.st
+          : !!window.__start.st && window.__start.st.scenario === sc && !document.getElementById('choose').hidden),
+      [sc, solo],
       { timeout: 120000 },
     );
     const game = await page.evaluate(() => {
       window.__game = window.__start.st;
-      return window.__start.st.w.COLS;
+      return window.__start.w.COLS;
     });
     if (game !== 120) fail(`${sc} raised on ${game} columns, not the tiny map`);
-    const made = await page.evaluate(() => [window.__start.st.w.lat, document.getElementById('meta').textContent]);
+    const made = await page.evaluate(() => [window.__start.w.lat, document.getElementById('meta').textContent]);
     if (made[0] !== lat || (lat === 62) !== made[1].includes('northern climate'))
       fail(`${sc}: the world is at ${made[0]}, not ${lat} (${made[1]})`);
-    await page.click('#chooseMenu');
+    if (solo) await mainMenu(page);
+    else await page.click('#chooseMenu');
     await page.click('#landNew');
     await page.waitForFunction(
       () =>
@@ -185,7 +189,8 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     if (!(await page.evaluate(() => window.__start.st === window.__game && !window.__start.demo)))
       fail(`${sc}: the start's Main menu did not bring the game back`);
     await page.click('#landBack');
-    if (await page.locator('#choose').isHidden()) fail(`${sc}: Back to game does not return to whom to play`);
+    if (solo ? !(await page.evaluate(() => !!window.__start.site)) : await page.locator('#choose').isHidden())
+      fail(`${sc}: Back to game does not return to ${solo ? 'the choice of a site' : 'whom to play'}`);
   }
   // one label rule (VB-1105): a 16-year-old servant is her role ("Maid (piga), 16"), not "a child"
   const lab = await page.evaluate(() => {
@@ -205,7 +210,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     fail(`the 16-year-old servant is labelled ${lab}`);
   // a game that is open is kept aside while the start shows its island, and Back to game returns to it
   await page.click('#chooseWatch');
-  await page.click('#menuBtn');
+  await mainMenu(page);
   await page.click('#landNew');
   await page.waitForFunction(
     () => window.__start.demo && window.__start.st !== window.__game && document.querySelector('#startPins .pin'),
@@ -221,14 +226,15 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     fail('the open game did not come back from the start');
   }
   // Quick start, from the main menu: a tiny populous island, played at once as the scenario's suggested pawn, with nothing to choose
-  await page.click('#menuBtn');
+  await mainMenu(page);
   await page.click('#landQuick');
   await page.waitForFunction(
     () =>
       !window.__start.demo &&
       window.__start.st !== window.__game &&
       document.getElementById('loader').classList.contains('done') &&
-      !document.getElementById('menuBtn').disabled,
+      !document.getElementById('menuBtn').disabled &&
+      !document.getElementById('u2Dock').hidden,
     null,
     { timeout: 180000 },
   );
@@ -240,7 +246,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       cols: s.w.COLS,
       choose: !document.getElementById('choose').hidden,
       start: !document.getElementById('genScreen').hidden,
-      bar: !document.getElementById('actBar').hidden,
+      bar: !document.getElementById('u2Dock').hidden, // the played pawn's dock (page/ui2)
     };
   });
   if (quick.scenario !== 'populous' || quick.cols !== 120 || !quick.played || quick.choose || quick.start || !quick.bar)

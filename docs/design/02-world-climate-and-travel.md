@@ -1,4 +1,5 @@
 <!-- design.md, section 2: read with the rest by  node tools/doc.js design.md "World, climate and travel"  (the core and docs/design/ are one document) -->
+<script defer src="../design-page.js"></script>
 [Design index](../../design.md#sections-2-to-17) · [3. Time and calendar](03-time-and-calendar.md) →
 
 ## 2. World, climate and travel
