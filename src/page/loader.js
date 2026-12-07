@@ -48,7 +48,8 @@ const DEMO = {
 };
 function showLanding() {
   $('landBack').hidden = $('gameInfo').hidden = !w || demo;
-  $('landDebug').hidden = !w || demo || !UI2; // the debug drawer, from the menu in the new interface, which has no dock (Kim, 7 Dec) // the open game: its name, its map and settings, at the menu's top left (VB-338)
+  // the debug drawer, from the menu in the new interface, which has no dock (Kim, 7 Dec)
+  $('landDebug').hidden = !w || demo || !UI2; // the open game: its name, its map and settings, at the menu's top left (VB-338)
   $('landLoad').textContent = !w || demo ? 'Load archipelago' : 'Saves'; // with a game open, it can be saved there too
   $('genScreen').hidden = true;
   $('landing').hidden = false;
