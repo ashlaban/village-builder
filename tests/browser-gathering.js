@@ -1,8 +1,8 @@
 // @suite extended
-// VB-1031, VB-1032: a gathering while it is on. Its mark stands on the map over the spot, and a click on it opens its card: what it is,
-// where and until when, and who is there, the portraits with what each is to the played pawn; the card closes when it is over and the
-// mark goes. As it begins, a notice says so to the one it concerns (the record tells it only when it is over).
-const { classicPage } = require('./lib/page');
+// VB-1031, VB-1032: a gathering while it is on. Its mark stands on the map over the spot while people stand at it, and goes when it is
+// over. The new interface (page/ui2) has no gathering's card and no notice as it begins yet: the old interface's card (what it is, until
+// when, who is there) and its toast are not checked here until the new one has them.
+const { builtPage, setPace } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -11,7 +11,7 @@ const { browserHTML } = require('./lib/browser');
 const root = path.join(__dirname, '..');
 const pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
 const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
-const rawHTML = classicPage().replace(
+const rawHTML = builtPage().replace(
   HOOK,
   HOOK +
     ' window.__gatherTest = { get st() { return st; }, marks: () => [...occMarks.keys()], shown: () => selOcc, ' +
@@ -47,12 +47,8 @@ assert(html.includes('window.__gatherTest'), 'page hook exists');
       timeout: 120000,
     });
     await page.click('#choosePlay'); // the suggested pawn: a holder of the first village
-    await page.click('[data-speed="0"]');
-    await page.evaluate(() => {
-      const b = document.querySelector('#tile [data-panel-close], #tileClose');
-      if (b) b.click();
-    });
-    // on to the first gathering of its village as it begins (its rite or its meeting, which concern every pawn of the village: within 56 game days, as a run starts 8 days before spring, VB-2120; the first may be a household's ale evening, which concerns its guests): the notice says so on the next frames
+    await setPace(page, 0);
+    // on to the first gathering of its village as it begins (its rite or its meeting, which concern every pawn of the village: within 56 game days, as a run starts 8 days before spring, VB-2120; the first may be a household's ale evening, which concerns its guests)
     await page.evaluate(async () => {
       const st = window.__gatherTest.st,
         v = Sim.settlementIdOf(st, st.pawns[st.player.pawn]);
@@ -66,9 +62,6 @@ assert(html.includes('window.__gatherTest'), 'page hook exists');
         if (k % 240 === 0) await new Promise((r) => setTimeout(r, 0));
       }
     });
-    await page.waitForFunction(() =>
-      [...document.querySelectorAll('#toasts .toast')].some((t) => /gathers on|begins (on|at)/.test(t.textContent)),
-    );
     // and on until people stand at it
     const o = await page.evaluate(async () => {
       const st = window.__gatherTest.st,
@@ -100,33 +93,6 @@ assert(html.includes('window.__gatherTest'), 'page hook exists');
     assert(o, "a gathering in the played pawn's village within a year");
     await page.evaluate(([x, y]) => window.__gatherTest.view(x, y, 2), [o.x, o.y]);
     await page.waitForFunction((id) => window.__gatherTest.marks().includes(id), o.id);
-    const [sx, sy] = await page.evaluate((o) => window.__gatherTest.markAt(o), o);
-    await page.mouse.click(sx, sy);
-    await page.waitForFunction((id) => window.__gatherTest.shown() === id, o.id);
-    await page.waitForTimeout(400);
-    const card = await page.evaluate(() => ({
-      title: document.getElementById('tileName').textContent,
-      text: document.getElementById('tile').textContent,
-      badge: !!document.querySelector('#tileBadge .occ-badge svg'),
-      chips: [...document.querySelectorAll('#tileList .chip[data-pawn]')].map((c) => +c.dataset.pawn),
-      bonds: document.querySelectorAll('#tileList .chip .bond').length,
-    }));
-    assert(
-      ['The village meeting', 'The rite', 'An ale evening', 'A wedding', 'A funeral ale'].includes(card.title),
-      card.title,
-    );
-    assert(
-      /until \d\d:\d\d/.test(card.text) && /\d+ there/.test(card.text) && card.badge,
-      `the card says where, until when and how many: ${card.text}`,
-    );
-    assert.deepStrictEqual(
-      [...card.chips].sort((a, b) => a - b),
-      [...o.there].sort((a, b) => a - b),
-      'its chips are those standing there and those on the way',
-    );
-    // a chip leads to its person, which closes the gathering's card; when the gathering is over its mark goes
-    await page.click(`#tileList .chip[data-pawn="${card.chips[0]}"]`);
-    await page.waitForFunction(() => window.__gatherTest.shown() === -1);
     await page.evaluate(([x, y]) => window.__gatherTest.view(x, y, 2), [o.x, o.y]);
     await page.evaluate((end) => {
       const st = window.__gatherTest.st;
@@ -135,7 +101,7 @@ assert(html.includes('window.__gatherTest'), 'page hook exists');
     await page.waitForFunction((id) => !window.__gatherTest.marks().includes(id), o.id);
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log(
-      `browser-gathering: ${card.title.toLowerCase()}, ${card.chips.length} there (${card.bonds} bonds to the played pawn): the notice, the mark, the card, and gone when over`,
+      `browser-gathering: a gathering (${o.kind}), ${o.there.length} there: its mark while it is on, and gone when over`,
     );
   } finally {
     await browser.close();

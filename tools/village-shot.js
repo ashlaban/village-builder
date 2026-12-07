@@ -51,14 +51,14 @@ const pixi = fs.readFileSync(root + '/node_modules/pixi.js/dist/pixi.min.js');
 const HOOKS = [
   [
     'let st = null,\n  speed = 1,\n  selPawn = -1;',
-    'let st = null,\n  speed = 1,\n  selPawn = -1; window.__vb = { get st() { return st; }, Sim: () => Sim, ' +
+    'let st = null,\n  speed = 1,\n  selPawn = -1; window.__vb = { get st() { return st; }, get speed() { return speed; }, Sim: () => Sim, ' +
       'view(x, y, z) { stopIntro(); cam.x = x; cam.y = y; cam.z = z; zt = z; vel.x = vel.y = 0; }, ' +
       'clearSky() { for (const c of clouds) { c.spr.destroy(); c.sh.destroy(); } clouds = []; } };',
   ],
   ['const SIZES = { t: [120, 85],', `const SIZES = { x: [${cols}, ${rows}], t: [120, 85],`],
   ['Sim.seed(wd, seed, scenario, custom ? custom.places : null)', 'window.__seedVillage(wd, seed)'],
 ];
-let html = htmlPath ? fs.readFileSync(htmlPath, 'utf8') : require('../tests/lib/page').classicPage();
+let html = htmlPath ? fs.readFileSync(htmlPath, 'utf8') : require('../tests/lib/page').builtPage();
 for (const [from, to] of HOOKS) {
   if (!html.includes(from)) throw new Error(`hook not found: the page script changed (${from})`);
   html = html.replace(from, to);
@@ -143,8 +143,8 @@ async function shootSeed(browser, seed) {
     if (b) b.click();
   }); // leave the choice of whom to play
   await page.evaluate(() => {
-    const b = document.querySelector('[data-speed="0"]');
-    if (b) b.click();
+    const b = document.querySelector('#u2Paces [data-u2speed="0"]'); // the new interface's pace corner (page/ui2)
+    if (b && window.__vb.speed) b.click();
   });
   await page.evaluate(async (n) => {
     const st = window.__vb.st,
@@ -218,7 +218,9 @@ async function shootSeed(browser, seed) {
   if (!has('clouds')) await page.evaluate(() => window.__vb.clearSky());
   if (!has('ui')) {
     await page.evaluate(() => document.getElementById('uiToggle').click());
-    await page.addStyleTag({ content: '#uiToggle, #lod { visibility: hidden !important; }' });
+    await page.addStyleTag({
+      content: '#uiToggle, #lod, #u2Top, #u2Bottom, #u2Dock, #u2Pins { visibility: hidden !important; }',
+    });
   }
   const info = await page.evaluate(() => {
     const st = window.__vb.st,

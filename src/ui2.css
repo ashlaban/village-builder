@@ -136,6 +136,7 @@ body:not(.ui2) .u2 {
 }
 .u2 .u2-corner {
   position: relative;
+  flex: none; /* a corner never shrinks below its 52 px target on a narrow phone; the calendar takes the squeeze */
   width: 52px;
   height: 52px;
   padding: 0;
@@ -357,6 +358,11 @@ body:not(.ui2) .u2 {
 .u2-fold.up {
   top: auto;
   bottom: 60px;
+  /* a phone on its side is too short for the whole list: it scrolls inside the screen, under the top bar */
+  max-height: calc(100dvh - 140px);
+  overflow-y: auto;
+  padding: 4px;
+  margin: -4px;
 }
 .u2-fold.left {
   right: auto;
