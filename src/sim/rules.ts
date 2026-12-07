@@ -115,7 +115,7 @@ const FISH = {
   least: 0.1,
   from: 2,
   secondDays: 12,
-  saltPerHerring: 0.12,
+  saltPerHerring: 1.5,
 };
 // The ages of life, in one table (VB-686): each row says what the age is for; the modules read it, none writes its own.
 //   hands [14, 60): a working hand: strong enough for a season's labour from 14 (a boy at the plough, a girl at the dairy; the
@@ -300,12 +300,12 @@ const KEEP = { wood: 4, shortDays: 6, reclaim: 3, spare: 0.25, giftLeast: 10 };
 // after a visit (VB-289); stay: the days a visitor stays as the other village's guest; hayReload: the hours a further load of hay is
 // raked onto a cart in, the first taking its task's (CART.reload until VB-1812)
 const TRAVEL = {
-  load: 30,
-  hand: 90,
-  cart: 300,
+  load: 70,
+  hand: 230,
+  cart: 1170,
   pace: { back: 0.9, hand: 0.8, ox: 0.6 },
-  hay: 1 / 3,
-  hayCart: 60,
+  hay: 1 / 8,
+  hayCart: 146,
   hayReload: 1.5,
   dayWalk: 12,
   stay: 1,
@@ -374,7 +374,7 @@ const HERD = {
   freshDays: 3,
   saltDays: 48,
   smokeDays: 24,
-  saltPerRation: 0.1,
+  saltPerRation: 0.17,
   saltPerHour: 8,
   lean: 0.5,
   eatSoonDays: 6,
@@ -390,7 +390,7 @@ const HERD = {
   butter: 0.4,
   butterDays: 48,
   freshButterDays: 3,
-  saltPerButter: 0.05,
+  saltPerButter: 0.04,
   // ewes' milk and wool (VB-144; Walter of Henley): a ewe that lambed this spring gives eweMilk rations a day from turn-out to the end of
   // summer (day `eweEnd`, a doy), eweHours more milking hours a ewe; each sheep of a year or more grows a fleece by summer day 1 (doy
   // `shear`), shorn at the fold by a hand in shearHours a sheep (VB-679: blade shears, catching and rolling the fleece, about 30 a day),
