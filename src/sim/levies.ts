@@ -719,7 +719,7 @@ function fit(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
   // (1) hands asked: in the window of each step due by the short week that help takes, the earliest due first, until the help planned
   // covers the shortfall (never more than it); and a servant at the next moving round (autumn's, ASK.day)
   const first = c.day - c.sday;
-  let ask = short;
+  let ask = Math.max(0, short - owedHours(st, hh, c)); // (0) the days owed the household called first (ask, at seasonJudged)
   for (const [, s] of rows.filter((r) => r[0] <= week).sort((x, y) => x[0] - y[0] || x[1].id - y[1].id)) {
     const k = s.what.routine;
     if (!(ask > 1e-9)) break;
@@ -739,7 +739,7 @@ function fit(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
     if (y && y.perHour < bar) cand.push([y.perHour, s, y.lack]);
   }
   cand.sort((x, y) => x[0] - y[0] || x[1].id - y[1].id);
-  let rest = short;
+  let rest = Math.max(0, short - owedHours(st, hh, c));
   for (const [, s, lack] of cand) {
     if (!(rest > 1e-9)) break;
     const store = s.what.target.store,
@@ -959,6 +959,19 @@ VB.counter(
 // A keep's or a patron's: the days its household's season plan falls short of its labour budget (plan.fit.short over OUTER.hours,
 // rounded up), a day at a time from the levy with most days left; a debt's a quarter of its days; at summer's turn, the year's last
 // season, whatever is still owed. The window: from today to the season's last day, within the levy's term.
+// The most days of levy o its levier calls at summer's turn (its terms' summer: a torp's, its own harvest; else no cap).
+const summerCap = (o: DaysObligation) => (o.terms.summer ?? Infinity) as number;
+// The hours the outer levies owed household hh (the sources asked by season, ASKED) can still bring its season of c: their whole days
+// not yet called, a day OUTER.hours, a summer's capped (summerCap). Called first where its season does not fit (ask, below; fit counts them).
+function owedHours(st: State, hh: Household, c: Cal) {
+  let h = 0;
+  for (const o of Obligations.due(st, hhRef(hh.id), 'creditor', 'days') as DaysObligation[]) {
+    if (!ASKED.has(o.source) || o.source === 'debt') continue;
+    const free = Math.ceil(Obligations.left(o) - 1e-9) - Math.min(o.asked || 0, Obligations.left(o));
+    h += Math.max(0, Math.min(free, c.season === 1 ? summerCap(o) : free)) * OUTER.hours;
+  }
+  return h;
+}
 function ask(st: State, hh: Household, c: Cal) {
   const L = Obligations.due(st, hhRef(hh.id), 'creditor', 'days').filter((o: DaysObligation) => ASKED.has(o.source));
   if (!L.length) return;
@@ -973,7 +986,7 @@ function ask(st: State, hh: Household, c: Cal) {
   for (const o of L) {
     VB.count.leviesAsked++;
     if (summer || (o.source === 'torp' && busy))
-      n.set(o.id, whole(o)); // a torp's too: for the summer's haying and harvest, or a project under way (Kim, 5-6 Dec)
+      n.set(o.id, Math.min(whole(o), summer ? summerCap(o) : Infinity)); // a torp's: a project under way (Kim, 5 Dec), a harvest capped (7 Dec)
     else if (o.source === 'debt') n.set(o.id, Math.min(whole(o), Math.ceil(o.owes.days / 4 - 1e-9)));
   }
   const shared = L.filter((o: DaysObligation) => o.source !== 'debt');
@@ -998,12 +1011,16 @@ on('seasonJudged', (st: State, d) => ask(st, d.hh, d.c));
 // A head's project taken (sim/projectmenu, Kim 6 Dec): its household's torp days still uncalled are called at once, to the season's end.
 on('headTookProject', (st: State, d) => {
   const c = cal(st.t),
+    cap = (o: DaysObligation) => (c.season === 1 ? summerCap(o) : Infinity),
     last = c.day - c.sday + SEASON_DAYS - 1;
   for (const o of Obligations.due(st, hhRef(d.hh.id), 'creditor', 'days') as DaysObligation[]) {
     if (o.source !== 'torp') continue;
     const end = Math.min(last, Math.floor((o.due - 1) / DAY));
     if (end < c.day) continue;
-    Obligations.setLevy(st, o.id, { window: [c.day, end], asked: Math.ceil(Obligations.left(o) - 1e-9) });
+    Obligations.setLevy(st, o.id, {
+      window: [c.day, end],
+      asked: Math.min(cap(o), Math.ceil(Obligations.left(o) - 1e-9)),
+    });
   }
 });
 VB.counter(
