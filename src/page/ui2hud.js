@@ -335,6 +335,7 @@ const UI_CLICKS = {
     ui.ftab = d.k; // a tab of the pawn's panel (page/ui2pawn)
     ui.finfo = null;
   },
+  wholetree: (d) => openWholeTree(+d.pawn), // the family records' tree, full screen (page/ui2dynasty)
   faceof: (d) => {
     // a person's row in a list: the portrait becomes theirs, its panel open (Kim: one panel, reused for every pawn)
     ui.face = +d.pawn === played() ? null : +d.pawn;

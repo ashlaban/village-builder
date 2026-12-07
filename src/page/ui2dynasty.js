@@ -42,5 +42,18 @@ function treeCompact(id) {
   if (parents.length) h += row(parents, ' wed') + '<i class="u2-tdown"></i>';
   h += row(sp !== null && sp !== undefined && st.pawns[sp] ? [id, sp] : [id], ' wed');
   if (kids.length) h += '<i class="u2-tdown"></i>' + row(kids, ' kids');
-  return `<div class="u2-tree">${h}</div>`;
+  return (
+    `<div class="u2-tree">${h}</div>` +
+    `<button type="button" class="u2-chip u2-twhole" data-hud="wholetree" data-pawn="${id}">` +
+    `${svgIcon(24, 24, ICON_STEN.family, ICON_STROKE)}Whole tree</button>`
+  );
+}
+// ---- the whole tree (Kim, 6 Dec 2026: its views household, village and line) ----
+// The family records' tree (page/family, page/treelayout) over the new interface, opened on the pawn shown in the last of the three views
+// chosen (the village's at first, as the records open); the views beyond the three are not offered there (ui2.css).
+function openWholeTree(id) {
+  treeSel = id;
+  if (!['household', 'village', 'line'].includes(treeMode)) treeMode = 'household';
+  refocusTree(id);
+  openTree();
 }

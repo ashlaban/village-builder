@@ -52,6 +52,15 @@ assert(html.includes('window.__dyn'), 'page hook exists');
         'the Dynasty tab stays open for the child',
       );
     }
+    // the whole tree, full screen, with the three views Kim kept
+    await page.click('.u2-twhole');
+    await page.waitForSelector('#tree:not([hidden])');
+    const views = await page
+      .locator('#treeModes [data-mode]:visible')
+      .evaluateAll((bs) => bs.map((b) => b.dataset.mode));
+    assert.deepStrictEqual(views, ['household', 'village', 'line'], `the whole tree's views: ${views}`);
+    await page.click('#treeClose');
+    await page.waitForSelector('#tree[hidden]', { state: 'attached' });
     assert.deepStrictEqual(errors, [], `no page errors: ${errors.join('; ')}`);
     console.log(`browser-dynasty: ${me}'s tree, ${kids} living children${other ? `; tapped ${other}` : ''}`);
   } finally {

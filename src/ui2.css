@@ -4250,3 +4250,20 @@ p.u2-pinfo {
   height: 11px;
   stroke: #fff;
 }
+.u2-twhole {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px auto 2px;
+}
+.u2-twhole svg {
+  width: 18px;
+  height: 18px;
+}
+/* the whole tree over the new interface: above its layers, with only the views Kim kept (household, village, line) */
+body.ui2 .tree {
+  z-index: 60;
+}
+body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='village']):not([data-mode='line']) {
+  display: none;
+}
