@@ -27,7 +27,6 @@ import { tierOf, turnWhy } from './rotations.ts';
 import { pickField, freesFields } from './fieldplans.ts';
 import { pickMeadow } from './meadows.ts';
 import { hayLoss } from './byre.ts';
-import { findSite } from './expansion.ts';
 import * as Obligations from './obligations.ts';
 import { OUTER } from './days.ts';
 import { torpWhy } from './torp.ts';
@@ -189,8 +188,8 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
   if (meadow >= 0) out.push({ what: 'claim', weight: MENU.base * ambition, tile: meadow });
   const [heir, ranked] = heirOf(st, hh);
   if (heir !== null) {
-    VB.count.projectMenu++; // a search of the village's reach for a site (findSite), counted with the menus
-    if (findSite(st, st.villages[f.village], false))
+    VB.count.projectMenu++; // a search for the torp's site (sim/torp torpSite), counted with the menus
+    if (heirWhy(st, hh, heir) === null)
       out.push({ what: 'heir', weight: (ranked >= 2 ? MENU.heirs : MENU.base) * generosity, heir });
   }
   // the storehouse by the grain it would save, the barn by the hay (VB-1898): a farm that leans on crops builds the one first, a farm
