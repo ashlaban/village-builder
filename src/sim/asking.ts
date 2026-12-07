@@ -108,6 +108,7 @@ type AskOpts = { not?: number | null; only?: number | null; among?: Map<number, 
 function askMatch(st: State, id: number, due: number, opts: AskOpts = {}) {
   const p = st.pawns[id];
   if (settlementIdOf(st, p) === null || (Number.isInteger(p.courting) && !headsOf(st, p))) return 'nobody'; // one who courts asks no other (askCourted, VB-036)
+  if (settling(st).has(id)) return 'nobody'; // one of a settlers' party marries once they have moved (sim/sites)
   const speaker = spokesmanOf(st, id);
   let best: (Cand & { fancy: number }) | null = null,
     bs = -Infinity;
@@ -125,6 +126,9 @@ function askMatch(st: State, id: number, due: number, opts: AskOpts = {}) {
   return r === true && Number.isInteger(p.ask) ? 'made' : r === true ? 'nobody' : r;
 }
 type Cand = { m: Pawn; f: Pawn; home: number; to: number };
+// The pawns of a settlers' party whose site is under way (sim/sites): asked by nobody and asking nobody until they have moved, as the
+// round's answers once kept them (answered when due, at any time of year, a match would take one from the party).
+const settling = (st: State) => new Set(st.sites.flatMap((x) => x.party.all));
 // The partners pawn id may be asked to (askMatch's gate): {m, f, home, to}, the nearest villages first, at most ASK.pool of them. Reads only.
 function* candidates(st: State, id: number, { not = null, only = null, among = null }: AskOpts = {}): Generator<Cand> {
   const p = st.pawns[id],
@@ -139,7 +143,8 @@ function* candidates(st: State, id: number, { not = null, only = null, among = n
       asks.add(askerOf(o));
     }
   const rules = matchRules(st),
-    mine = rules.place(id);
+    mine = rules.place(id),
+    away = settling(st);
   let n = 0;
   // The villages by land, the nearest first (the own village first), each read from its own part of the queue; the reading stops once
   // ASK.pool are weighed, so the villages beyond are never read (VB-1169).
@@ -152,7 +157,7 @@ function* candidates(st: State, id: number, { not = null, only = null, among = n
       VB.count.askWalk++;
       const q = st.pawns[e.pawn];
       if (q.sex === p.sex || q.id === not || (only !== null && q.id !== only) || !q.alive || q.retired) continue;
-      if (q.household === null || q.hunger >= HUNGER.marryBelow) continue;
+      if (q.household === null || q.hunger >= HUNGER.marryBelow || away.has(q.id)) continue;
       if (age(st, q) < (man ? MARRIAGE.womenFrom : MARRIAGE.menFrom)) continue;
       if (spouseOf(st, q.id) !== null || asks.has(q.id) || (asked.get(q.id) || 0) >= ASK.held) continue;
       if (!headsOf(st, q) && (Number.isInteger(q.courting) || (q.wish && wishOf(st, q.id, 'match') === false)))

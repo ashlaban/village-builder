@@ -1208,6 +1208,9 @@ let fitSeen = '';
   );
   O.forgive(st, nd.id, A.holder);
   // a day of a debt lent (transfer) is not a debt to the household it is lent to: on its day, its last, it is sent, not relaid (review F1)
+  // (the matches open lapse first: answered at any time of year, a wedding's handover would retire the hand meanwhile)
+  for (const o of st.offers.filter((x) => x.basis === 'match'))
+    VB['sim/offers'].conclude(st, o, 'kept apart for the test');
   const nLent = st.obligations.length,
     lent =
       st.obligations[
