@@ -201,12 +201,14 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
   return out;
 }
 // The rations of dried fish beyond its year that household hh can make for the fair: what its spare hands bring (sim/targets' bound), within
-// a back load (sim/asks' carried); 0 where its village does not fish.
+// a back load (sim/asks' carried); 0 where its village does not fish; from the sea, herring, what its salt salts (Kim, 6 Dec).
 function fairDried(st: State, hh: Household, f: Farmstead) {
   if (!M_sim_drying.villageFishes(st, st.villages[f.village])) return 0;
   const M = Targets.MADE.get('dried fish'),
-    most = M.most(st, hh, f, Targets.hands(st, hh) * Targets.TARGET.spareHours);
-  return Math.floor(Math.min(most, M_sim_asks.carried('dried fish')));
+    most = M.most(st, hh, f, Targets.hands(st, hh) * Targets.TARGET.spareHours),
+    g = M_sim_drying.fishingPlace(st, hh, f),
+    salted = g && st.w.ocean[g.water] === 1 ? M_sim_drying.herringSalt(hh) : Infinity;
+  return Math.floor(Math.min(most, salted, M_sim_asks.carried('dried fish')));
 }
 // A trial (VB-351; design.md, How the head chooses what to sow: a trial is a project): a good head (sim/rotations' tierOf) whose store
 // holds a field's seed of a crop its farm's rotation does not grow tries it on one field; the first such crop of CROPS, or null.
