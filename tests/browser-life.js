@@ -2,7 +2,8 @@
 // The line's life events (page/ui2life; Kim, 5 Dec 2026): a death in the played household pauses the game with a card over the map and
 // shows an info alert in the top bar; OK closes the card and the game goes on at the speed it had; a kind turned off in Options shows no
 // card and does not pause, and its alert stays; the played pawn's own death shows its card and the succession's, stacked, and pauses;
-// the badge stays until dismissed (Kim, 6 Dec), and a tap on it opens its card again (Kim, 7 Dec).
+// the badge stays until dismissed (Kim, 6 Dec), and a tap on it opens its card again (Kim, 7 Dec); a quarrel is a badge alone and a
+// match offered a card that pauses (Kim, 7 Dec).
 // SHOTS=DIR writes phone screenshots of the cards.
 const { builtPage } = require('./lib/page');
 const assert = require('assert'),
@@ -98,6 +99,53 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     assert.ok(!off.shown && off.speed === 2, 'a kind turned off shows no card and does not pause');
     assert.ok(off.alert.includes(`${name2} has died`), `its alert stays: ${off.alert}`);
     await page.evaluate(() => __lifeTest.on('death'));
+    // the groups added on 7 Dec (Kim): a quarrel of the played pawn is a badge alone; a match offered to it pauses with a card
+    const other = await page.evaluate(() => {
+      const T = __lifeTest,
+        st = T.st,
+        me = T.played(),
+        v = st.farmsteads[st.households[st.pawns[me].household].farmstead].village,
+        o = st.pawns.find(
+          (q) => q.died === null && q.household !== st.pawns[me].household && q.sex !== st.pawns[me].sex,
+        );
+      st.record.push({
+        t: st.t,
+        kind: 'quarrel',
+        pawn: me,
+        other: o.id,
+        village: v,
+        text: `Quarrelled with ${o.given}`,
+      });
+      return o.id;
+    });
+    await page.waitForTimeout(1200);
+    const quarrel = await page.evaluate(() => ({
+      shown: !document.getElementById('u2Life').hidden,
+      speed: __lifeTest.speed,
+      badges: [...document.querySelectorAll('#u2Acol [data-life-badge]')]
+        .map((b) => b.getAttribute('aria-label'))
+        .join('; '),
+    }));
+    assert.ok(!quarrel.shown && quarrel.speed === 2, 'a quarrel does not pause');
+    assert.ok(/A quarrel with/.test(quarrel.badges), `a quarrel is a badge: ${quarrel.badges}`);
+    await page.evaluate((o) => {
+      const T = __lifeTest,
+        st = T.st,
+        me = T.played();
+      st.record.push({
+        t: st.t,
+        kind: 'offered',
+        pawn: me,
+        other: o,
+        text: `A match is offered: ${st.pawns[me].given} and ${st.pawns[o].given}.`,
+      });
+    }, other);
+    await page.waitForSelector('#u2Life:not([hidden]) .u2-lifecard');
+    assert.ok(/A match for/.test(await page.locator('#u2Life').textContent()), 'a match offered has a card');
+    assert.strictEqual(await page.evaluate(() => __lifeTest.speed), 0, 'and pauses');
+    await shot('life-match');
+    await page.locator('#u2Life [data-life-dismiss]').click();
+    await page.waitForFunction(() => document.getElementById('u2Life').hidden);
     // the played pawn dies: its card and the succession's, stacked, and paused
     const me = await kill('me');
     await page.waitForSelector('#u2Life:not([hidden]) .u2-lifecard.under');

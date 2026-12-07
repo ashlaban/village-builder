@@ -261,11 +261,13 @@ const BAR = () =>
         heir = Sim.successor(st, dead);
       Sim.command(st, { actor: dead, verb: 'kill', source: 'debug' });
       await new Promise((r) => setTimeout(r, 1500));
-      const chip = [...document.querySelectorAll('#u2Acol [data-life-badge]')].pop();
+      const chip = [...document.querySelectorAll('#u2Acol [data-life-badge]')].find((b) =>
+        /^You are .+ now$/.test(b.getAttribute('aria-label') || ''),
+      );
       return {
         heir: heir && heir.id,
         pawn: st.player.pawn,
-        chip: chip && chip.getAttribute('aria-label'),
+        chip: chip ? chip.getAttribute('aria-label') : null,
         box: document.getElementById('succession').hidden,
       };
     });

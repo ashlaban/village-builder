@@ -4332,6 +4332,18 @@ p.u2-pinfo {
 .u2 .u2-acol .u2-lifebadge.td {
   --tint: #4a524d;
 }
+.u2 .u2-acol .u2-lifebadge.tg {
+  --tint: #8a5a2b;
+}
+.u2 .u2-acol .u2-lifebadge.tc {
+  --tint: #3d5a73;
+}
+.u2 .u2-acol .u2-lifebadge.tl {
+  --tint: #6b6a2f;
+}
+.u2 .u2-acol .u2-lifebadge.tf {
+  --tint: #5b4a73;
+}
 .u2 .u2-acol .u2-lifebadge.ts {
   --tint: #7a3b2e;
 }

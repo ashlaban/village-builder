@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mining village prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a field report: plain, motivated, conclusion first.
+   IDEA: a bergslag survey sheet, the furnace master's ledger.
+   PICTURE: the game's own map of Järnbo, painted by its painter.
+   COLOUR and TYPE: paper white, charcoal ink, iron-rust accent, slag grey; Spectral titles, Inter text.
+   LAYOUT: one reading column, wide figures, tables that stack on a phone. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#151312);--ink:light-dark(#1d1916,#ece6de);--mute:light-dark(#6b625b,#a89e94);--rust:light-dark(#9a3f2f,#e0866f);--line:light-dark(#e2dcd3,#3a3431);--card:light-dark(#f2eee7,#1f1c1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:860px;margin:0 auto}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(24px,3.4vw,32px);margin-top:1.6em}h3{font-size:19px;margin-top:1.3em}
+p,li{max-width:68ch}.mute{color:var(--mute);font-size:14px}
+a{color:var(--rust)}
+figure{margin:20px 0}figure img{width:100%;height:auto;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:6px}
+.hero{background:#2c201c;color:#f3ece2;padding:0}.hero img{width:100%;display:block;max-height:70vh;object-fit:cover}
+.hero .cap{padding:16px max(5vw,16px) 28px;max-width:960px;margin:0 auto}
+.hero h1{color:#f3ece2}.hero p{color:#d8cdbf}
+.nav{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:18px 0}
+.key div{background:var(--card);border-radius:6px;padding:12px 14px}.key b{display:block;font:600 26px/1.1 Spectral,serif;color:var(--rust)}.key span{font-size:14px}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}th{font-size:14px;color:var(--mute);font-weight:600}
+td.n{text-align:right;white-space:nowrap}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
+.q{background:var(--card);border-left:3px solid var(--rust);padding:12px 16px;border-radius:0 6px 6px 0;margin:12px 0}
+.tag{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:1px 7px;white-space:nowrap}
+.scroll{overflow-x:auto}html{scroll-padding-top:20px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="hero">
+  <img src="desk-overview-tags.jpg" alt="The game's map of seed 11 with the mining village Järnbo: mine on the ridge, furnace on the stream, charcoal stacks in the woods to the north, and the farming village Aspsta to the east">
+  <div class="cap">
+    <h1>A mining village works, but only if the forest is cheated</h1>
+    <p>Prototype of a bergsman village (Sweden 1100–1500) on a real generated island, painted with the game's own painter, with an abstract economic model and a comparison with the farming village. Nothing here changes the game; every mechanic below is a proposal.</p>
+  </div>
+</header>
+<nav class="nav scroll"><a href="../index.html">Future ideas</a><a href="#short">Finding</a><a href="#today">Today</a><a href="#history">History</a><a href="#mock">Mock</a><a href="#sim">Simulation</a><a href="#critical">Critical</a><a href="#contrast">Contrast</a><a href="#fit">Fit</a><a href="#questions">Questions</a><a href="#files">Files</a></nav>
+
+<section class="band" id="short"><div class="wrap">
+<h2 style="margin-top:0">The finding</h2>
+<div class="key">
+  <div><b>1.2 t</b><span>osmund iron a bergsman household makes a year in the model (about 8 barrels, 4,300 pieces)</span></div>
+  <div><b>26%</b><span>of its food it grows itself. A farming household grows all of its own and sells about 1.3 t of grain</span></div>
+  <div><b>0.65</b><span>farming households' surplus is needed behind each mining household. A 6-farm mining village needs one farming village as its larder</span></div>
+  <div><b>~21 hexes</b><span>of forest in rotation per tonne of iron a year, at the map's own scale (1 hex = 1.95 ha). Järnbo alone would need about 160</span></div>
+</div>
+<p><b>What this means.</b> A mining village is a good second economy for the game. It is the farming village turned inside out: it needs the market where the farm only uses it, it is busiest in summer where the farm is busiest in autumn, and it is limited by water and wood where the farm is limited by land. That makes villages depend on each other, which is what a trade game wants.</p>
+<p><b>The one real problem is scale.</b> At the map's agreed land scale, charcoal eats the island. With an honest forest of 60 hexes, the model's village runs out of wood in about 20 real years and is hungry in more than half of its years after that. History had the same problem much more slowly; the game needs a compression choice (question 1 below).</p>
+<p class="mute">All times here are real time (real days, real seasons, real years) unless written "game day". One game day stands for one real week.</p>
+</div></section>
+
+<section class="band" id="today" style="background:var(--card)"><div class="wrap">
+<h2 style="margin-top:0">What the game does today</h2>
+<p>Nothing of mining is built: there is no ore, furnace, charcoal or iron good. What the prototype touches is the forest: felling and firewood are always-available actions, and a land hex reads as 1.95 ha (design.md, "Two readings of one grid"). The forest arithmetic below uses that reading; no run of the game was measured for this prototype.</p>
+</div></section>
+
+<section class="band" id="history"><div class="wrap">
+<h2 style="margin-top:0">What history gives us</h2>
+<p>A sub-agent read about 30 sources (Lapphyttan, Norberg and Falun privileges, the 1647 Norberg iron roll, Riksbank price series, Jernkontoret on osmunds). The full report, with each number marked solid, plausible or guess, is <a href="research.html">research</a>. The parts that matter for a game:</p>
+<ul>
+<li><b>The bergsman</b> was a farmer who held shares in a mine and a furnace (hytta). From 1354 a furnace in Norberg could have <b>at most 8 owners</b>. Each owner blew his own iron in turn and marked it.</li>
+<li><b>The year turns differently.</b> Summer: mine ore and make hay. Autumn: harvest, then burn charcoal. Winter: haul ore and charcoal on sledges over frozen ground. Spring: the furnace blows while the stream is high, for some 10–30 days, while the fields are sown.</li>
+<li><b>Osmund iron</b> was refined pig iron chopped into lumps of about 280 g, counted by the hundred (120) and the barrel (480, later 600). It was exported through Stockholm to Lübeck and used as money. Around 1450–1500, <b>1 kg of iron bought about 3 kg of grain</b>; a barrel of osmunds was worth about 2 barrels of salt, or an ox.</li>
+<li><b>Inputs per tonne of iron:</b> 2–3 t of rock ore, about 500 hl of charcoal (about 100 m³ of wood, more with refining), and some 60–100 person-days of work (a guess built from parts).</li>
+<li><b>Rock was broken by fire-setting:</b> fires lit at dusk against the face, the smoke cleared by morning, about 5–10 cm of advance a fire.</li>
+<li><b>The crown took a tenth</b> (tiondejärn) and in return freed the miners from other dues, but only while they kept the mine and furnace running.</li>
+<li><b>Mining districts bought grain and salt.</b> Bergslagen was a known salt market. Food came from the Mälaren plain.</li>
+<li><b>Risks</b> were nonviolent ones: falling iron prices, deepening pits, mine collapse (Falun 1687, on a holiday, nobody hurt), forest loss, dear grain.</li>
+</ul>
+<p class="mute">Disputed: whether the first furnaces were built by free peasants or by aristocratic manors (Törnqvist 2008); the size of a barrel; medieval output per furnace; how much grain the districts bought.</p>
+</div></section>
+
+<section class="band" id="mock" style="background:var(--card)"><div class="wrap">
+<h2 style="margin-top:0">The mock, in place</h2>
+<p>Järnbo stands on seed 11, on the hills south of the river, with the farming village Aspsta to the east for comparison. The farms, fields, meadows and ways are made by the game's own generator; the mine, furnace and charcoal works are new art drawn with the farm art's brushes. Bergsman farms keep one field each (the generator gave them seven).</p>
+<p><b>Why things stand where they stand:</b> the mine is on the rock ridge (rock ore needs rock); the furnace is on the stream below it (its bellows need a water wheel) and against a slope (it is charged from above); roasting, slag and the osmund hearth sit beside the furnace; the charcoal woods are clear-felled upstream; the iron leaves by the river to a landing at the coast, and from there to the town.</p>
+<figure><img src="desk-works.jpg" alt="Close view: the stone furnace with its water wheel and bellows house on the stream, charging bridge, charcoal shed, roasting pit, slag heaps, osmund hearth and ore heaps, with bergsman farms below"><figcaption>The works in summer: furnace with wheel and bellows house, charcoal shed, roasting pit, grey-green slag, rusty ore heaps, the osmund hearth. Bergsman farms below with one field each.</figcaption></figure>
+<figure><img src="desk-works-winter.jpg" alt="The same view in winter, with sledges hauling ore, charcoal and osmund barrels along the ways"><figcaption>The same in winter, the hauling season: sledges with ore from the mine, charcoal from the woods, and barrels of osmunds going down to the landing.</figcaption></figure>
+<div class="gal">
+<figure><img src="desk-mine.jpg" alt="The open pit on the ridge with a windlass, ladder, fire glow, waste rock heaps and ore heaps"><figcaption>The mine: open pit, windlass, ladder, last night's fire still glowing, waste rock and ore heaps.</figcaption></figure>
+<figure><img src="desk-charcoal.jpg" alt="Clearings in the woods north of the ridge with charcoal stacks burning, one being built and one opened, billet piles and stumps"><figcaption>The charcoal woods: a stack burning, one being built of billets, one opened; stumps where the wood was cut.</figcaption></figure>
+</div>
+<p class="mute">Phone versions and the summer overview are in the project files. Run: <code>node docs/mocks/mining/mine.js</code> (add <code>--winter</code> or <code>--tags</code>).</p>
+</div></section>
+
+<section class="band" id="sim"><div class="wrap">
+<h2 style="margin-top:0">The economy, modelled abstractly</h2>
+<p>A small Python model (<code>sim.py</code>) runs a household's year as four real seasons. Each season has a labour budget (2.6 adult workers, 62 work days each). Farming and iron each take person-days in fixed seasons. The household plans its iron from its labour, then the year's luck falls: harvest, how long the spring water lasts, the iron price, a dear-grain year on the plains. Iron goes to the town, less the crown's tenth and a 12% cost of trade, and comes back as grain and salt. The forest is a stock that charcoal and firewood draw on and that regrows 3.2 m³ per hectare a year. 300 runs of 40 real years per case.</p>
+<figure><img src="sim.png" alt="Four charts: labour use by season for farm and mine; standing forest over 40 years for several cases; share of hungry household-years by decade; kg of osmund per household over time"><figcaption>Top left: the mining household is busiest in summer, the farmer in autumn. Top right: only the map-scale forest runs out. Bottom: hunger comes from short water and lost forest, not from prices.</figcaption></figure>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Case</th><th>Iron per household</th><th>Hungry years</th><th>Own food</th><th>What limits it</th></tr></thead>
+<tbody>
+<tr><td>Farming village</td><td class="n">–</td><td class="n">0%</td><td class="n">100%</td><td>Autumn labour (70%) and land</td></tr>
+<tr><td>Mining village, base</td><td class="n">1.21 t</td><td class="n">0%</td><td class="n">26%</td><td>The furnace's water (99% of years)</td></tr>
+<tr><td>Iron price falls 1.5% a year</td><td class="n">1.21 t</td><td class="n">0.2%</td><td class="n">29%</td><td>Water; income has slack</td></tr>
+<tr><td>No tithe</td><td class="n">1.21 t</td><td class="n">0%</td><td class="n">24%</td><td>Water; the tenth hardly matters</td></tr>
+<tr><td>Dry springs (14 ± 6 days)</td><td class="n">0.67 t</td><td class="n">5.7%</td><td class="n">41%</td><td>Water</td></tr>
+<tr><td>A dam (40 ± 4 days)</td><td class="n">1.72 t</td><td class="n">0%</td><td class="n">19%</td><td>Water, then summer ore work as the pit deepens</td></tr>
+<tr><td>Parish: 12 farms, 2 furnaces, dams</td><td class="n">1.43 t</td><td class="n">0%</td><td class="n">23%</td><td>Summer labour 100%; output falls as the pit deepens</td></tr>
+<tr><td><b>Forest at map scale (60 hexes)</b></td><td class="n">0.74 t</td><td class="n"><b>20%</b> (57% in decade 4)</td><td class="n">39%</td><td>Forest after year ~15</td></tr>
+<tr><td>No fields at all</td><td class="n">1.21 t</td><td class="n">0.4%</td><td class="n">18%</td><td>Water</td></tr>
+</tbody></table></div>
+<h3>What the model says</h3>
+<ol>
+<li><b>The furnace's water is the first limit, not labour.</b> A shared furnace blowing 26 days at 280 kg a day gives each of 6 households about 1.2 t. Labour still has room. So the interesting lever is the dam, a village works project that lengthens the blowing season, much as the village well or green is today.</li>
+<li><b>Iron pays well, so prices and the tithe barely bite.</b> 1.2 t of osmund buys about 2.5 t of grain after tithe and trade, nearly twice what the household needs. History agrees: the bergsman lived better than his soil allowed. Hunger comes from the water failing, not from the market.</li>
+<li><b>Once the water is solved, summer becomes the crunch.</b> Ore and hay for the haul horses both fall in summer; with dams, summer labour hits 96–100% and the deepening pit slowly cuts output (1.85 to 1.4 t over 40 years). That gives a natural long arc: a pit runs down, the village opens a new one or moves.</li>
+<li><b>The forest decides everything at map scale.</b> See "What else is critical" below.</li>
+</ol>
+</div></section>
+
+<section class="band" id="critical"><div class="wrap">
+<h2 style="margin-top:0">What else is critical: the forest at map scale</h2>
+
+<p>A tonne of osmund needs about 130 m³ of wood (charcoal, refining, fire-setting). At 3.2 m³ of growth per hectare a year, that is about 40 ha, or <b>about 21 hexes</b> of forest in rotation, per tonne a year. Each household's own firewood adds about 2 more hexes. Järnbo's 7 t a year needs <b>about 160 hexes</b>, over 40% of the whole island in the overview (about 380 land hexes). Historically the forest reach of a furnace was about 5 km; the game's 15× compression of distance makes 5 km about 30 hexes of radius, which no island has.</p>
+<p>The game already compresses distance (15×) and time (a game day is a real week). It needs the same kind of choice for wood. Three ways, any mix:</p>
+<ul>
+<li><b>A. Richer forest for charcoal:</b> a hex of forest yields about 10× the wood for charcoal (as the land scale already lets work on a hectare run fast). About 16 hexes for Järnbo: visible clearings that move round the village.</li>
+<li><b>B. Charcoal as a trade good:</b> colliers (kolare) in other villages burn and sell charcoal, so a mining village draws on the forest of several villages. This builds the dependence between villages that a trade game wants.</li>
+<li><b>C. Smaller iron:</b> about 0.2 t a household, with wood to match. Simpler, but iron then pays little and the village loses its point.</li>
+</ul>
+<p>My recommendation is A plus B: A so one village can work at all, B so that a growing iron trade spreads its hunger for wood to the neighbours.</p>
+</div></section>
+
+<section class="band" id="contrast" style="background:var(--card)"><div class="wrap">
+<h2 style="margin-top:0">Contrast: mining village against farming village</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th></th><th>Farming village</th><th>Mining village</th></tr></thead>
+<tbody>
+<tr><td>What limits it</td><td>Land, and autumn labour</td><td>Water for the furnace, then forest, then summer labour</td></tr>
+<tr><td>Busiest season</td><td>Autumn, harvest (70%)</td><td>Summer, ore and hay (74%)</td></tr>
+<tr><td>Winter</td><td>Quiet (29%)</td><td>Hauling on sledges (36%); frozen ground and ice are a road</td></tr>
+<tr><td>Food</td><td>Grows all, sells about 1.3 t of grain</td><td>Grows a quarter, buys the rest with iron</td></tr>
+<tr><td>Market</td><td>Optional: sells surplus, buys salt and a little iron</td><td>Essential, twice a year; without it the village starves</td></tr>
+<tr><td>What it is exposed to</td><td>Weather on its own fields</td><td>Spring water, the forest, the grain market</td></tr>
+<tr><td>Capital</td><td>Fields, plough team, cows; each farm its own</td><td>A shared furnace in shares (at most 8), a dam, the pit, haul horses</td></tr>
+<tr><td>Shared decisions</td><td>The byastämma: fences, fields, grazing</td><td>Also the furnace company: whose turn to blow, who mends the dam; a mine master; privileges from the crown that hold only while the furnace runs</td></tr>
+<tr><td>Footprint on the map</td><td>Fields and meadows close to the green</td><td>The mine 2–4 hexes off, the furnace on water, clearings everywhere, ways that carry loads</td></tr>
+<tr><td>Over decades</td><td>Steady, grows with land</td><td>An arc: boom, the pit deepens and the wood moves off, then a new pit or a move</td></tr>
+<tr><td>Money</td><td>Barter in grain and butter</td><td>Osmunds are natural small change (VB-2163)</td></tr>
+<tr><td>What it makes the player do</td><td>Plan the land year</td><td>Plan a chain across seasons and across villages: ore and charcoal ahead, sledges in the frost window, the blast in the flood window, then sell</td></tr>
+</tbody></table></div>
+<p><b>The point of the contrast:</b> the farming village is self-contained, so the archipelago can be a set of islands that barely touch. A mining village cannot exist alone: it pulls grain from one neighbour, perhaps charcoal from another, and salt through the town. One mining village per island would turn the map into an economy.</p>
+</div></section>
+
+<section class="band" id="fit"><div class="wrap">
+<h2 style="margin-top:0">How it could fit the game (all proposed)</h2>
+<ul>
+<li><b>Goods:</b> ore, charcoal, pig iron, osmund. Osmund doubles as small change.</li>
+<li><b>Actions</b> (always available, as felling is): fire-set at dusk (the pit is closed by smoke till morning), break ore, roast, build and burn a charcoal stack (it must be watched for 1–2 game days), haul, blow, fine to osmund. The head schedules them as plan tasks with windows: haul while the ground bears, blow while the stream is high.</li>
+<li><b>The blast</b> is a short campaign: about 3–4 game days in spring, a crew of 5 round the clock, about 2 t of pig iron a game day. Turns between the share owners are a shared schedule, like the village's own works.</li>
+<li><b>Works:</b> the furnace and the dam are village works, built and worn like the mill and the well (the one wear model).</li>
+<li><b>Trade:</b> the iron goes to the town, as all off-map trade does. Iron for grain at about 3 kg a kg, less trade costs.</li>
+<li><b>Ground and climate:</b> the existing frost and ice bands already say when the ground bears; that is the sledge season.</li>
+<li><b>Events:</b> a dry spring, a pit that caves in on a feast day with nobody inside, a renewed privilege. No violence needed.</li>
+</ul>
+
+</div></section>
+
+<section class="band" id="questions" style="background:var(--card)"><div class="wrap">
+<h2 style="margin-top:0">Assumptions and questions</h2>
+<p><b>Assumptions</b> made without asking: a household of 6 with 2.6 working adults; plain yields 520 kg/ha sown net, Bergslagen 72% of that; one furnace shared by 6 farms; trade costs 12%; one hex of land is 1.95 ha (design.md, "Two readings of one grid"). The village name Järnbo is mine; the generator named its farms Furuvik.</p>
+<div class="q"><b>1. Forest scale.</b> Which compression for charcoal wood: A (a forest hex yields about 10× for charcoal), B (charcoal from other villages as a trade good), C (much less iron), or a mix? I'd pick A plus B.</div>
+<div class="q"><b>2. Who owns the first furnace?</b> Free bergsmän from the start, or a lord's furnace the village later wins (as Törnqvist argues for Norberg)? The second links it to the "big man" estate.</div>
+<div class="q"><b>3. Shares in a building.</b> Should a furnace be owned in shares (at most 8) with turns, which is a new kind of ownership, or simply be a village work like the mill?</div>
+<div class="q"><b>4. Iron at home.</b> Should farms need iron (tools wearing out) so that iron also flows inside the archipelago, not only out through the town?</div>
+<div class="q"><b>5. Mine collapse.</b> Is a cave-in in an empty pit acceptable as a nonviolent disaster?</div>
+<h3>Kim's answers (6 Dec 2026)</h3>
+<ol>
+<li><b>Forest scale:</b> B, and A changed (Kim 6 Dec, 23:30): the forest hex yields the same wood for every use; it is the <b>charcoal burning</b> that yields extra (more charcoal per load of wood), not a separate cutting for charcoal. Charcoal is also a trade good that other villages burn and sell.</li>
+<li><b>Who owns the first furnace:</b> "rich farmers fit the setting well". Read as: the furnace belongs to well-off farmers (bergsmän), not to a lord. Kim confirmed 6 Dec, adding: a mine is a path to becoming a lord.</li>
+<li><b>Shares in a building:</b> no shares (Kim 6 Dec, 23:35). The furnace is a village work, as the mill is, or privately owned by one household. The shared-ownership body talked over with the mill thread is not needed for the furnace.</li>
+<li><b>Iron at home:</b> yes. Farms need iron as their tools wear, so iron also moves inside the archipelago.</li>
+<li><b>Mine collapse:</b> not decided; postponed for the foreseeable future.</li>
+</ol>
+</div></section>
+
+<section class="band" id="files"><div class="wrap">
+<h2 style="margin-top:0">Files</h2>
+<ul>
+<li><a href="research.html">research</a> (<code>research.md</code> beside this page): the full historical report, 29 sources.</li>
+<li><code>docs/mocks/mining/</code>: <code>mine.js</code>, <code>art.js</code>, <code>plan.js</code> (the mock) and <code>sim.py</code> (the model); see its README.</li>
+</ul>
+<p class="mute">Prototype of 5 December 2026. Nothing here is decided.</p>
+</div></section>
+</body>
+</html>
