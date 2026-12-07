@@ -256,6 +256,7 @@ check(
   Math.abs(
     n0 -
       Math.min(
+        MILL.batch,
         Quern.QUERN.perHour * MILL.grindHours * Mill.speedOf(st, fac),
         Quern.QUERN.flourDays * VB['sim/hunger'].dailyNeed(st, hh),
       ),
@@ -280,18 +281,27 @@ check(
 );
 const n = Mill.ground(st, hh, fac);
 check(Math.abs(n - ld) < 1e-9 && !(hh.id in v.mill.grist), `ground what it carried (${n})`);
-// the day's limit (MILL.perDay): the grain laid today counted; once full, no more grain goes there and the quern turns
+// one household grinds at a time (Kim, 7 Dec 2026): with another's grain lying at the mill first in turn, its own waits; a batch is
+// at most MILL.batch
 {
-  const day = Math.floor(st.t / VB['sim/rules'].DAY);
-  check(v.mill.today && v.mill.today.day === day && Math.abs(v.mill.today.n - ld) < 1e-9, "the day's grain counted");
-  v.mill.today = { day, n: MILL.perDay };
-  hh.flour = 0;
-  const full = [],
-    q = [];
-  Mill.KINDS.millgrain.available(st, hh, f, { season: 0 }, (...a) => full.push(a));
-  Quern.KINDS.grind.available(st, hh, f, { season: 0 }, (...a) => q.push(a));
-  check(!full.length && q.length === 1, 'the mill full today: no grain taken there, the quern turns');
-  v.mill.today = undefined;
+  const other = hhs[1],
+    me = hh;
+  v.mill.grist = { [Math.min(other.id, me.id)]: 10, [Math.max(other.id, me.id)]: 10 };
+  const first = Math.min(other.id, me.id),
+    second = Math.max(other.id, me.id);
+  const p1 = [],
+    p2 = [];
+  const fOf = (x) => st.farmsteads[x.farmstead];
+  const H = (id) => st.households[id];
+  Mill.KINDS.grindAtMill.available(st, H(first), fOf(H(first)), {}, (...a) => p1.push(a));
+  Mill.KINDS.grindAtMill.available(st, H(second), fOf(H(second)), {}, (...a) => p2.push(a));
+  check(p1.length === 1 && !p2.length, 'one grinds at a time: the first in turn');
+  Mill.ground(st, H(first), fac);
+  p2.length = 0;
+  Mill.KINDS.grindAtMill.available(st, H(second), fOf(H(second)), {}, (...a) => p2.push(a));
+  check(p2.length === 1, 'its grinding done, the next in turn');
+  v.mill.grist = {};
+  check(n0 <= MILL.batch + 1e-9, `a batch at most MILL.batch (${n0})`);
 }
 // a household of another village leaves 1 in 16 at the mill, the owning village's
 const oh = st.households[st.farmsteads[other.farmsteads[0]].household];
