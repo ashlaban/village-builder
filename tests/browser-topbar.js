@@ -14,7 +14,7 @@ const root = path.join(__dirname, '..'),
   pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
 const HOOK = 'let st = null,\n';
 const html = browserHTML(
-  builtPage({ ui2: true }).replace(
+  builtPage().replace(
     HOOK,
     'window.__topTest = { zoom(z) { cam.z = zt = z; vel.x = vel.y = 0; }, get z() { return cam.z; }, get R() { return w.R; }, ' +
       'get st() { return st; }, get Sim() { return Sim; }, pause: () => setSpeed(0), farm: () => playedHouse().f, frostRisk: (e) => frostRisk(e, planNow()), open: (i) => { ui.at = i; redraw("marks"); } };\n' +

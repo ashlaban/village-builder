@@ -1,4 +1,5 @@
 <!-- design.md, section 4: read with the rest by  node tools/doc.js design.md "People, households and family records"  (the core and docs/design/ are one document) -->
+<script defer src="../design-page.js"></script>
 [Design index](../../design.md#sections-2-to-17) · ← [3. Time and calendar](03-time-and-calendar.md) · [5. Inheritance, expansion and other bodies](05-inheritance-expansion-and-other-bodies.md) →
 
 ## 4. People, households and family records

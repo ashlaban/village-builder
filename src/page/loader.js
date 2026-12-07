@@ -245,6 +245,7 @@ async function build(seed, scenario, size, save = null, quick = false) {
   vel.x = vel.y = 0;
   loader.classList.add('done');
   // a quick start asks nothing: the scenario's suggested pawn is played at once, the action bar open (the sheet would cover its farm)
+  if (site && !landFirst) closeSite(); // a solo landing left for another game: its choice of a site ends with it (page/ui2site)
   if (landFirst) openSite(seed);
   else if (quick && !sim.player && suggestedPawn() >= 0 && playAs(suggestedPawn()) === true) openBar();
   else if (!save && !sim.player) openChoose();
