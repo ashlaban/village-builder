@@ -46,10 +46,10 @@ const { hands } = Targets;
 // household's slack). Out of the fishing season the cook puts dried fish in for that share of the pot (sim/pot, VB-119), so it lasts the winter.
 const DRY = { lot: 10, hours: 1, hang: 1.6, urgency: 0.5 };
 // The fishing boat (design.md, The fishing boat; Agreed, 10 Nov): `hours` of work at the shore, `timber` loads of the village's wood
-// felled and carried to it (two trees, at 3 loads a tree as VB-328's timber trip), a trip in it brings `catch` times the bank's (8 rations
-// where the bank gives 4). A household with `hands` working hands (14 to 59) may build one, at the start of the drying season.
+// felled and carried to it (two trees, at 3 loads a tree as VB-328's timber trip), a trip in it brings `catch` times the bank's (4 rations
+// where the bank gives 2). A household with `hands` working hands (14 to 59) may build one, at the start of the drying season.
 // Tar (VB-301; design.md, The fishing boat; Agreed, 10 Nov): a boat is tarred as it is built and wants a barrel every `tarYears`;
-// untarred that long it leaks and fishes at `leaky` of its catch (8 rations a trip to 4), and untarred `lostYears` it is lost.
+// untarred that long it leaks and fishes at `leaky` of its catch (4 rations a trip to 2), and untarred `lostYears` it is lost.
 const BOAT = { hours: 20, timber: 6, catch: 2, hands: 2, tarYears: 2, leaky: 0.5, lostYears: 4 };
 const winterDays = SEASON_DAYS + FISH.from;
 VB.counter(

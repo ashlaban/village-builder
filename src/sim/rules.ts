@@ -104,10 +104,11 @@ const FIELDS = {
 // trip's take). Posted from spring day `from + 1` to the end of autumn; a second trip while the household's spare food covers fewer than
 // `secondDays` days of its need. Herring (Kim, 5 and 6 Dec: herring keeps only salted, the rack for pike and whitefish): fish caught in the
 // sea are herring, too fat to dry on the rack; put by, they are salted in barrels at `saltPerHerring` measures of salt a ration (VB-2170's
-// starting value: a part of salt to eight of fish) and keep as salt meat does; without salt they are eaten fresh or lost ----
+// starting value: a part of salt to eight of fish) and keep as salt meat does; without salt they are eaten fresh or lost. `trip` tuned
+// 4 -> 2 (VB-2169; Kim, 5 Dec: fish about 8% of an ordinary farm household's food, design.md Fish in the diet) ----
 const FISH = {
   reach: 6,
-  trip: 4,
+  trip: 2,
   take: 0.1,
   recover: 0.02,
   bigLake: 20,
