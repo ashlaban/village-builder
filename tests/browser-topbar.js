@@ -1,7 +1,8 @@
 // @suite extended
 // The new interface's top bar on a phone (Kim, 30 Nov): the calendar, the season's line, the speed and the menu all stand in it from the
 // first frame of play, a calm winter included (the line had been hidden while nothing pressed, and every game opens in winter, so the bar
-// read as gone). And a field's pins have a set size on the landscape: in proportion to a hex at any zoom, gone when too small to read.
+// read as gone). The season is the calendar button's right part (Kim, 6 Dec, mock E1; VB-2175): no middle band, and a tap on the season
+// unfolds its words under it. And a field's pins have a set size on the landscape: in proportion to a hex at any zoom, gone when too small to read.
 // The alerts (Kim, 2 Dec; page/ui2alerts): a ripe field is an info chip and the frost two days off a warning chip, both in the bar's
 // band beside the line; a tap on one unfolds its words under the bar.
 const { builtPage } = require('./lib/page');
@@ -14,10 +15,11 @@ const root = path.join(__dirname, '..'),
   pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
 const HOOK = 'let st = null,\n';
 const html = browserHTML(
-  builtPage({ ui2: true }).replace(
+  builtPage().replace(
     HOOK,
     'window.__topTest = { zoom(z) { cam.z = zt = z; vel.x = vel.y = 0; }, get z() { return cam.z; }, get R() { return w.R; }, ' +
-      'get st() { return st; }, get Sim() { return Sim; }, pause: () => setSpeed(0), farm: () => playedHouse().f, frostRisk: (e) => frostRisk(e, planNow()), open: (i) => { ui.at = i; redraw("marks"); } };\n' +
+      'get st() { return st; }, get Sim() { return Sim; }, col: (list, room) => alertColumn(list, room), ' +
+      ' pause: () => setSpeed(0), farm: () => playedHouse().f, frostRisk: (e) => frostRisk(e, planNow()), open: (i) => { ui.at = i; redraw("marks"); } };\n' +
       HOOK,
   ),
 );
@@ -25,7 +27,7 @@ assert(html.includes('window.__topTest'), 'page hook exists');
 // what of the top bar shows: each of its parts by id, and whether it has a size on the screen and lies in the bar's band
 const BAR = () =>
   Object.fromEntries(
-    ['u2Cal', 'u2Alert', 'u2Pace', 'u2Menu'].map((id) => {
+    ['u2Cal', 'u2Season', 'u2Pace', 'u2Menu'].map((id) => {
       const el = document.getElementById(id),
         r = el.getBoundingClientRect();
       return [id, !!el && !el.closest('[hidden]') && r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom < 90];
@@ -57,30 +59,47 @@ const BAR = () =>
     await page.waitForSelector('#choose:not([hidden])');
     await page.locator('button', { hasText: 'Play as' }).first().click();
     await page.waitForFunction(
-      () => !document.getElementById('u2').hidden && document.querySelector('#u2Alert .u2-yline'),
+      () => !document.getElementById('u2').hidden && document.querySelector('#u2Calx #u2Season .u2-yline'),
     );
     await page.waitForTimeout(500);
     const bar = await page.evaluate(BAR);
     assert.deepStrictEqual(
       bar,
-      { u2Cal: true, u2Alert: true, u2Pace: true, u2Menu: true },
-      `the top bar shows its calendar, season's line, speed and menu: ${JSON.stringify(bar)}`,
+      { u2Cal: true, u2Season: true, u2Pace: true, u2Menu: true },
+      `the top bar shows its calendar with the season, the speed and the menu: ${JSON.stringify(bar)}`,
     );
-    const calm = await page.evaluate(() => document.querySelector('#u2Alert .u2-yline').title);
+    const calm = await page.evaluate(() => document.querySelector('#u2Season .u2-yline').title);
     assert(/winter/i.test(calm), `the game opens in a calm winter, and the line says so: "${calm}"`);
-    // the line fills the bar from the calendar to the speed (Kim), and stays, empty, while a tile's ring is open
-    const fill = () =>
+    // no middle band: the season sits inside the calendar button, and with no alert nothing stands between it and the speed (VB-2175)
+    const row = () =>
       page.evaluate(() => {
         const box = (id) => document.getElementById(id).getBoundingClientRect(),
-          a = box('u2Alert');
+          c = box('u2Calx'),
+          y = box('u2Season');
         return {
-          gaps: [Math.round(a.left - box('u2Cal').right), Math.round(box('u2Speed').left - a.right)],
-          shown: !document.getElementById('u2Alert').hidden && a.width > 0,
+          inside: y.left >= c.left && y.right <= c.right + 1 && y.width > 0,
+          band: !!document.getElementById('u2Alert'),
+          sameRow: Math.abs(c.top - box('u2Speed').top) < 2,
         };
       });
-    const full = await fill();
-    assert(full.shown && full.gaps.every((g) => g >= 0 && g <= 10), `the line fills the bar: ${JSON.stringify(full)}`);
-    // a tap on a field of the farm (a pin's tile) opens its ring; the bar stays filled
+    const calmRow = await row();
+    assert.deepStrictEqual(
+      calmRow,
+      { inside: true, band: false, sameRow: true },
+      `the season in the calendar button: ${JSON.stringify(calmRow)}`,
+    );
+    // a tap on the season part unfolds its words under it, as the line's tap did; a second shuts it
+    await page.evaluate(() => document.querySelector('#u2Season .u2-yline').click());
+    await page.waitForFunction(() => document.querySelector('#u2Season .u2-ypanel .u2-ywords'));
+    const words = await page.evaluate(() => document.querySelector('#u2Season .u2-ywords').textContent);
+    assert(/winter/i.test(words), `the season's words: "${words}"`);
+    assert(
+      await page.evaluate(() => document.getElementById('u2Calp').hidden),
+      'a tap on the season does not unfold the calendar',
+    );
+    await page.evaluate(() => document.querySelector('#u2Season .u2-yline').click());
+    await page.waitForFunction(() => !document.querySelector('#u2Season .u2-ypanel'));
+    // a tap on a field of the farm (a pin's tile) opens its ring; the calendar and its season stay
     await page.evaluate(() => {
       const r = document.querySelector('#u2Pins > .u2-mark.u2-round').getBoundingClientRect();
       window.__tapAt = [r.left + r.width / 2, r.top + r.height / 2];
@@ -88,11 +107,8 @@ const BAR = () =>
     const [tx, ty] = await page.evaluate(() => window.__tapAt);
     await page.touchscreen.tap(tx, ty);
     await page.waitForTimeout(500);
-    const open = await fill();
-    assert(
-      open.shown && open.gaps.every((g) => g >= 0 && g <= 10),
-      `with a tile open the bar stays: ${JSON.stringify(open)}`,
-    );
+    const open = await page.evaluate(BAR);
+    assert(open.u2Cal && open.u2Season, `with a tile open the calendar and the season stay: ${JSON.stringify(open)}`);
     await page.touchscreen.tap(tx, ty); // the same tile again shuts it
     await page.waitForTimeout(300);
     // the pins: their size a set share of a hex's at two zooms, and none drawn zoomed far out
@@ -128,25 +144,63 @@ const BAR = () =>
       f.fields[0].stage = 'ripe';
       st.t = Math.floor(st.t / VB.sim.YEAR) * VB.sim.YEAR + (2 * VB.sim.SEASON_DAYS + 5) * VB.sim.DAY + 9;
     });
-    await page.waitForFunction(() => document.querySelectorAll('#u2Alert .u2-yalert').length >= 2);
+    await page.waitForFunction(() => document.querySelectorAll('#u2Acol .u2-yalert').length >= 2);
     const chips = await page.evaluate(() =>
-      [...document.querySelectorAll('#u2Alert .u2-yalert')].map((b) => {
+      [...document.querySelectorAll('#u2Acol .u2-yalert')].map((b) => {
         const r = b.getBoundingClientRect();
-        return { cls: b.className, k: b.dataset.k, inBar: r.top >= 0 && r.bottom < 90 && r.width > 0 };
+        const face = document.getElementById('u2Face').getBoundingClientRect();
+        return { cls: b.className, k: b.dataset.k, inCol: r.left < 70 && r.top > face.bottom && r.width > 0, y: r.top };
       }),
     );
+    // top to foot: the ripe field's info, then the frost's warning at the foot (Kim, 6 Dec: problems, warnings, info from the foot up)
+    assert(chips.length === 2 && chips[0].y < chips[1].y, `the column's order: ${JSON.stringify(chips)}`);
     assert.deepStrictEqual(
-      chips.map((c) => [c.k, c.cls.includes(c.k === 'alert-frost' ? 'a1' : 'a0'), c.inBar]),
+      chips.map((c) => [c.k, c.cls.includes(c.k === 'alert-frost' ? 'a1' : 'a0'), c.inCol]),
       [
-        ['alert-frost', true, true],
         ['alert-ripe', true, true],
+        ['alert-frost', true, true],
       ],
-      `a warning for the frost, then the ripe field's info, in the bar: ${JSON.stringify(chips)}`,
+      `a warning for the frost, then the ripe field's info, in the column: ${JSON.stringify(chips)}`,
     );
-    await page.evaluate(() => document.querySelector('#u2Alert .u2-yalert.a1').click());
-    await page.waitForFunction(() => document.querySelector('#u2Alert .u2-ypanel.a1 .u2-ygo'));
-    const said = await page.evaluate(() => document.querySelector('#u2Alert .u2-ypanel.a1 .u2-ywords').textContent);
+    await page.evaluate(() => document.querySelector('#u2Acol .u2-yalert.a1').click());
+    await page.waitForFunction(() => document.querySelector('#u2Acol .u2-ypanel.a1 .u2-ygo'));
+    const said = await page.evaluate(() => document.querySelector('#u2Acol .u2-ypanel.a1 .u2-ywords').textContent);
     assert(/frost may come in 2 days/i.test(said), `the warning's words: "${said}"`);
+    // many alerts (Kim, 6 Dec, mock E3): one stack; the problem at the foot, the newest nearest it within a level; when they do not fit
+    // every entry overlaps the one above by the same step (Kim, 7 Dec: all compressed equally), past the least step a +N
+    const many = await page.evaluate(() => {
+      const a = (k, level) => ({ k, level, icon: '', line: k });
+      const list = [
+        a('i1', 0),
+        a('i2', 0),
+        a('w1', 1),
+        a('p1', 2),
+        a('i3', 0),
+        a('i4', 0),
+        a('i5', 0),
+        a('i6', 0),
+        a('i7', 0),
+        a('w2', 1),
+      ];
+      const at = (room) => {
+        const box = document.createElement('div');
+        box.innerHTML = window.__topTest.col(list, room);
+        return {
+          keys: [...box.querySelectorAll('.u2-yalert')].map((b) => b.dataset.k.slice(6)).join(),
+          steps: [...new Set([...box.querySelectorAll('.u2-acell')].map((c) => c.style.marginBottom))].join(),
+          more: (box.querySelector('.u2-amore') || {}).textContent || '',
+        };
+      };
+      return [at(200), at(120)];
+    });
+    assert.deepStrictEqual(
+      many,
+      [
+        { keys: 'i1,i2,i3,i4,i5,i6,i7,w1,w2,p1', steps: '-40px,', more: '' },
+        { keys: 'i7,w1,w2,p1', steps: '-42px,', more: '+6' },
+      ],
+      `a long column overlaps every entry equally and counts the rest: ${JSON.stringify(many)}`,
+    );
     // the fix marked where the player acts (Kim, 2 Dec): the ripe field's tile carries the warning's "!", its ring the harvest act
     // with it; the house's ring marks Cut firewood with the fire's problem once the woodpile is gone
     const tile0 = await page.evaluate(() => window.__topTest.farm().fields[0].tile);
@@ -174,7 +228,7 @@ const BAR = () =>
       T.open(f.house);
       return f.house;
     });
-    await page.waitForFunction(() => document.querySelector('#u2Alert .u2-yalert.a2[data-k="alert-fire"]'));
+    await page.waitForFunction(() => document.querySelector('#u2Acol .u2-yalert.a2[data-k="alert-fire"]'));
     await page.waitForFunction(() => document.querySelector('#u2Pins .u2-ring .u2-afix.a2'));
     // in the Home group with other acts: the group marked, and opened, the act in it
     const fireFix = await page.evaluate(async () => {

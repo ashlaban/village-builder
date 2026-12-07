@@ -60,6 +60,7 @@ const herded = (day) => {
 };
 herded(10);
 hh.larder = [];
+hh.salt = 0; // unsalted first (the founders' island boils salt: Kim, 6 Dec); salted below
 Y.milkDone(st, hh, cal(10));
 const milk = L.larderOf(hh, 'milk'),
   butter = L.larderOf(hh, 'butter');
@@ -77,9 +78,29 @@ check(
 );
 const lots = hh.larder.map((l) => (l.until - st.t) / Sim.DAY).sort((a, b) => a - b);
 check(
-  Math.abs(lots[0] - 1) < 1e-9 && Math.abs(lots[1] - HD.butterDays) < 1e-9,
-  `milk keeps ${lots[0]} days, butter ${lots[1]}`,
+  Math.abs(lots[0] - 1) < 1e-9 && Math.abs(lots[1] - HD.freshButterDays) < 1e-9,
+  `milk keeps ${lots[0]} days, unsalted butter ${lots[1]}`,
 );
+// butter keeps only salted (Kim, 6 Dec): with salt for half of it, half keeps HERD.butterDays, the salt used up
+{
+  herded(10);
+  hh.larder = [];
+  hh.milkDay = -1;
+  hh.salt = (butter / 2) * HD.saltPerButter;
+  Y.milkDone(st, hh, cal(10));
+  const salted = hh.larder.filter(
+      (l) => l.kind === 'butter' && Math.abs((l.until - st.t) / Sim.DAY - HD.butterDays) < 1e-9,
+    ),
+    fresh = hh.larder.filter(
+      (l) => l.kind === 'butter' && Math.abs((l.until - st.t) / Sim.DAY - HD.freshButterDays) < 1e-9,
+    );
+  check(
+    salted.length === 1 && Math.abs(salted[0].n - butter / 2) < 1e-9 && fresh.length === 1,
+    `salted butter ${salted.map((l) => l.n)}, unsalted ${fresh.map((l) => l.n)} of ${butter}`,
+  );
+  check(Math.abs(hh.salt) < 1e-9, `salt left ${hh.salt} after salting the butter`);
+  hh.salt = 0;
+}
 for (const herd of H.herdsOf(st, hh)) herd.lean = 10;
 herded(10);
 hh.larder = [];
@@ -193,6 +214,7 @@ if (sh) {
     hd.herded = 10;
     if (hd.species === 'cattle') hd.head = [];
   }
+  h3.salt = 0; // the clone's stores cannot book a salting; the butter's salt is tested above
   h3.pasture = null; // the rate itself: no crowded pasture's milk factor (VB-709; VB-351's run left this one grazed down)
   h3.larder = [];
   h3.milkDay = -1;

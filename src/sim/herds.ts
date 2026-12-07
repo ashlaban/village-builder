@@ -492,7 +492,7 @@ function herdReport(st: State, hh: Household) {
     text: describeHerds(st, hh),
     cull: herdsOf(st, hh).reduce((s, hd) => s + hd.cull.reduce((m: number, e) => m + ('sheep' in e ? e.lot : 1), 0), 0),
     larder: Object.fromEntries(
-      ['meat', 'salt meat', 'smoked meat', 'milk', 'butter', 'dried fish'].map((k) => [
+      ['meat', 'salt meat', 'smoked meat', 'milk', 'butter', 'dried fish', 'salt herring'].map((k) => [
         k,
         Math.round(hh.larder.reduce((s, l) => s + (l.kind === k ? l.n : 0), 0)),
       ]),

@@ -28,6 +28,7 @@ import { pickField, freesFields } from './fieldplans.ts';
 import { pickMeadow } from './meadows.ts';
 import { hayLoss } from './byre.ts';
 import { findSite } from './expansion.ts';
+import { torpWhy } from './torp.ts';
 import { hasPlot, awaitsCottage } from './allotment.ts';
 import { barnSteps } from './building.ts';
 import * as M_sim_drying from './drying.ts';
@@ -200,12 +201,14 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
   return out;
 }
 // The rations of dried fish beyond its year that household hh can make for the fair: what its spare hands bring (sim/targets' bound), within
-// a back load (sim/asks' carried); 0 where its village does not fish.
+// a back load (sim/asks' carried); 0 where its village does not fish; from the sea, herring, what its salt salts (Kim, 6 Dec).
 function fairDried(st: State, hh: Household, f: Farmstead) {
   if (!M_sim_drying.villageFishes(st, st.villages[f.village])) return 0;
   const M = Targets.MADE.get('dried fish'),
-    most = M.most(st, hh, f, Targets.hands(st, hh) * Targets.TARGET.spareHours);
-  return Math.floor(Math.min(most, M_sim_asks.carried('dried fish')));
+    most = M.most(st, hh, f, Targets.hands(st, hh) * Targets.TARGET.spareHours),
+    g = M_sim_drying.fishingPlace(st, hh, f),
+    salted = g && st.w.ocean[g.water] === 1 ? M_sim_drying.herringSalt(hh) : Infinity;
+  return Math.floor(Math.min(most, salted, M_sim_asks.carried('dried fish')));
 }
 // A trial (VB-351; design.md, How the head chooses what to sow: a trial is a project): a good head (sim/rotations' tierOf) whose store
 // holds a field's seed of a crop its farm's rotation does not grow tries it on one field; the first such crop of CROPS, or null.
@@ -479,7 +482,7 @@ function heirWhy(st: State, hh: Household, heir: number) {
   const p = st.pawns[heir];
   if (!p || !p.alive || p.household !== hh.id || p.age < 18) return `pawn ${heir} is no adult of the household`;
   if (isHolder(st, heir) || hasPlot(st, heir) || awaitsCottage(st, heir)) return `pawn ${heir} has a farm or a plot`;
-  return null; // the site is found as the plot is begun (sim/expansion's startPlot), and none begins where there is no room
+  return torpWhy(st, hh); // the village's leave, and a torp's site (sim/torp)
 }
 // The barn (VB-255), a making begun through the verb project (VB-678; sim/projects' declare): a project at the house (sim/building's
 // barnSteps: the facility founded at the house), under barnWhy; a large project, offered by the menu.

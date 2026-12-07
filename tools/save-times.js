@@ -3,7 +3,7 @@
 //   CompressionStream, IndexedDB); the median of --runs after one warm-up. Save: encode (Sim.save), stringify, gzip, IndexedDB write
 //   (Chromium only). Load: IndexedDB read (Chromium only), gunzip, parse, decode (Sim.load on the world already generated).
 //   The 0.5 s line is VB-199's and VB-226's, not this tool's. Makes the fixtures it lacks (minutes); needs Playwright for Chromium.
-const { builtPage } = require('../tests/lib/page');
+const { classicPage } = require('../tests/lib/page');
 require('./help.js')(__filename);
 const fs = require('fs'),
   path = require('path'),
@@ -77,7 +77,7 @@ async function chromiumTimes(list) {
       r.fulfill({
         contentType: 'text/html',
         body: browserHTML(
-          builtPage().replace(
+          classicPage().replace(
             HOOK,
             HOOK +
               ' window.__play = { get st() { return st; }, Sim, build: (...a) => build(...a), gzip: (...a) => gzip(...a), gunzip: (...a) => gunzip(...a), saveTx: (...a) => saveTx(...a) };',

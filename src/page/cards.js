@@ -637,6 +637,7 @@ function animalsTab(hh) {
     ['butter', 'Butter', 'butter'],
     ['milk', 'Milk', 'milk'],
     ['dried fish', 'Dried fish', 'fish'],
+    ['salt herring', 'Salt herring', 'fish'],
   ]
     .map(([kind, label, icon]) => ({
       icon,

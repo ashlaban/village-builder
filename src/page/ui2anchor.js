@@ -145,6 +145,7 @@ const FOOD_LARDER = [
   ['butter', 'Butter', 'butter'],
   ['milk', 'Milk', 'milk'],
   ['dried fish', 'Dried fish', 'fish'],
+  ['salt herring', 'Salt herring', 'fish'],
 ];
 const STORE_LEFT = {
   harvest: ['field', 'On the field'],

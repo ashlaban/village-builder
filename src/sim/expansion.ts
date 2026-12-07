@@ -334,11 +334,7 @@ on('plotToVillage', (st: State, d) => {
   const plot = Projects.projectsOf(st, 'household', d.household).find((p: ProjectPlan) => p.id === d.plan);
   if (plot) handToVillage(st, plot, d.why);
 });
-// A head's farm for its heir (VB-255): the verb heirFarm (sim/commands, below this module, tells it by an event) begins the plot as
-// the household's project.
-on('heirFarm', (st: State, d) => {
-  startPlot(st, st.villages[d.village], d.heir, d.by);
-});
+// A head's farm for its heir (VB-255) is a torp: sim/torp hears the verb heirFarm and begins the plot at the torp's site.
 // A plot asked for at the moving round and granted (the basis `land`, sim/farmclaims; VB-692): begun for the asker at the site the
 // round found, or, with none named, at one found now.
 on('plotGranted', (st: State, d) => {
