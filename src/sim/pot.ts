@@ -138,9 +138,11 @@ const iced = (st: State) => {
   const c = cal(st.t);
   return c.season === 3 || (c.season === 0 && c.sday < FISH.from);
 };
+// The fish put by for the winter: dried on the rack, or herring salted (Kim, 6 Dec); one in the pot, under dried fish's name.
+const KEPT_FISH = ['dried fish', 'salt herring'];
 function driedHeld(hh: Household) {
   let s = 0;
-  for (const l of hh.larder) if (l.kind === 'dried fish') s += l.n;
+  for (const l of hh.larder) if (l.kind === 'dried fish' || l.kind === 'salt herring') s += l.n;
   return s;
 }
 // Fills `units` with a pot of `target` rations: fresh food oldest first, then dried fish (`lean`: only up to WINTER_FISH of the pot with
@@ -233,7 +235,8 @@ function pot(st: State, hh: Household, want: number, seed = 0) {
       if (n - got > 1e-12) got += take(st, hh, 'grain', n - got, 'seedMeal', undefined, 'seedLast'); // the seed, of each crop as it is held (as sim/hunger's)
     } else if (food === 'pulses') got = take(st, hh, Stores.grainGood('peas'), n, 'cooking');
     else if (food === 'dried fish') {
-      got = cookLarder(st, hh, food, n);
+      got = 0; // the kept fish: dried, then salt herring
+      for (const kind of KEPT_FISH) if (n - got > 1e-12) got += cookLarder(st, hh, kind, n - got);
       plain += mealsFrom(food, got);
     } // its meals put, 1 to 1
     else if (food === 'flour') got = take(st, hh, 'flour', n, 'cooking');
@@ -302,6 +305,7 @@ export {
   freshHeld,
   takeFresh,
   fishCovered,
+  driedHeld,
   pot,
   cookMeal,
   seedTold,

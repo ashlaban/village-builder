@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!-- Mock (5 Dec 2026, Future ideas: island skins): the skuta's spring call when the island's skins go out, as a card anchored at the ship
+     on the phone map, icons first (Kim's rule). Throwaway: node docs/mocks/harbour/reckoning.js OUT.png cargo.html renders it over the harbour shot. -->
+<html><head><meta charset="utf-8"><style>
+body{margin:0;width:390px;height:844px;overflow:hidden;font-family:"Alegreya Sans","Source Sans 3",system-ui,sans-serif;color:#2c201c}
+.map{position:absolute;inset:0;background:url(BG) center/390px 844px}
+.card{position:absolute;left:14px;right:14px;top:468px;background:#f6efdc;border:2px solid #2c201c;border-radius:14px;box-shadow:0 3px 10px rgba(0,0,0,.35);padding:10px 12px}
+.ptr{position:absolute;right:82px;top:-13px;width:22px;height:22px;background:#f6efdc;border-left:2px solid #2c201c;border-top:2px solid #2c201c;transform:rotate(45deg)}
+.row{display:flex;align-items:center;gap:8px;margin:6px 0}
+.who{display:flex;align-items:center;gap:10px}
+.face{width:44px;height:44px;border-radius:50%;border:2px solid #2c201c;background:#e8c8a0;display:grid;place-items:center;overflow:hidden}
+.name{font-weight:700;font-size:17px}.sub{font-size:13px;opacity:.75}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1.5px solid #2c201c;border-radius:20px;padding:2px 9px;font-weight:700;font-size:15px}
+.n{font-weight:700;font-size:18px;min-width:18px;text-align:right}
+.arrow{font-size:20px;opacity:.6;margin:0 2px}
+.stick{margin:8px 0 4px}
+.btns{display:flex;gap:8px;margin-top:8px}
+.btn{flex:1;border:2px solid #2c201c;border-radius:10px;background:#fffaf0;display:flex;flex-direction:column;align-items:center;padding:5px 0;font-size:12px}
+.btn svg{margin-bottom:2px}
+.btn.main{background:#2c5a6e;color:#fff}
+.legend{position:absolute;left:14px;right:14px;top:14px;background:#f6efdc;border:2px solid #2c201c;border-radius:12px;padding:6px 10px;display:flex;justify-content:space-between;font-size:12px}
+.legend div{display:flex;flex-direction:column;align-items:center;gap:2px}
+.lbl{font-size:12px;opacity:.7;width:56px}.bar{flex:1;height:12px;border:1.5px solid #2c201c;border-radius:6px;background:#fffaf0;overflow:hidden}.bar i{display:block;height:100%;background:#b07a4a}
+</style></head><body>
+<div class="map"></div>
+<div class="card"><div class="ptr"></div>
+ <div class="who">
+  <div class="face"><svg width="44" height="44"><circle cx="22" cy="20" r="9" fill="#eac8a0" stroke="#2c201c"/><path d="M10 44 Q22 24 34 44Z" fill="#5a7aa0" stroke="#2c201c"/><path d="M12 18 Q22 4 32 18 Q22 12 12 18Z" fill="#6a4a36"/><path d="M15 26 Q22 34 29 26" fill="#b08a5a" stroke="#2c201c" stroke-width=".6"/></svg></div>
+  <div><div class="name">Arnbjörn Skeppare</div><div class="sub">⛵ Skuta · spring call</div></div>
+ </div>
+ <div class="row"><span class="lbl">aboard</span><svg width="34" height="26"><g stroke="#2c201c" stroke-width="1.2"><ellipse cx="11" cy="14" rx="9" ry="6" fill="#9a9a9e" transform="rotate(-20 11 14)"/><ellipse cx="17" cy="13" rx="9" ry="6" fill="#a8a8ac"/><ellipse cx="23" cy="14" rx="9" ry="6" fill="#9a9a9e" transform="rotate(20 23 14)"/></g><path d="M5 20 Q17 25 29 20" stroke="#6a4a2a" stroke-width="2" fill="none"/></svg><span class="n">2</span><svg width="34" height="24"><path d="M3 14 Q8 4 22 7 Q30 8 31 13 Q26 13 25 16 Q16 22 3 14Z" fill="#7a7468" stroke="#2c201c" stroke-width="1.3"/><circle cx="27" cy="11" r="1" fill="#2c201c"/></svg><span class="n">3</span><svg width="26" height="28"><ellipse cx="13" cy="15" rx="10" ry="12" fill="#8a6a3a" stroke="#2c201c" stroke-width="1.5"/><line x1="3" y1="10" x2="23" y2="10" stroke="#3a3a3a" stroke-width="2"/><line x1="3" y1="20" x2="23" y2="20" stroke="#3a3a3a" stroke-width="2"/><path d="M13 9 Q9 15 13 19 Q17 15 13 9Z" fill="#e8c040" stroke="#2c201c" stroke-width=".8"/></svg><span class="n">1</span></div>
+ <div class="row"><span class="lbl">ashore</span><svg width="30" height="26"><ellipse cx="15" cy="15" rx="12" ry="9" fill="#ddccaa" stroke="#2c201c" stroke-width="1.5"/><path d="M9 9 L15 4 L21 9" fill="none" stroke="#2c201c" stroke-width="1.5"/></svg><span class="n">12</span><svg width="28" height="22"><path d="M3 15 Q6 6 14 6 Q24 6 25 14 Q20 19 12 18 Q5 19 3 15Z" fill="#5a5a60" stroke="#2c201c" stroke-width="1.4"/></svg><span class="n">1</span></div>
+ <div class="row"><span class="lbl">due</span><svg width="26" height="26"><circle cx="13" cy="9" r="6" fill="#eac8a0" stroke="#2c201c"/><path d="M3 26 Q13 12 23 26Z" fill="#8a2f2a" stroke="#2c201c"/><path d="M6 6 L20 6 L18 2 L8 2Z" fill="#2c201c"/></svg><svg width="34" height="26"><g stroke="#2c201c" stroke-width="1.2"><ellipse cx="11" cy="14" rx="9" ry="6" fill="#9a9a9e" transform="rotate(-20 11 14)"/><ellipse cx="17" cy="13" rx="9" ry="6" fill="#a8a8ac"/><ellipse cx="23" cy="14" rx="9" ry="6" fill="#9a9a9e" transform="rotate(20 23 14)"/></g><path d="M5 20 Q17 25 29 20" stroke="#6a4a2a" stroke-width="2" fill="none"/></svg><span class="n" style="font-size:14px">15</span><span style="font-size:13px;opacity:.7">to the bailiff, paid</span></div>
+ <div class="row"><span class="lbl">kept</span><svg width="30" height="30"><path d="M8 4 Q15 9 22 4 L27 27 Q15 30 3 27Z" fill="#9a9a9e" stroke="#2c201c" stroke-width="1.4"/><path d="M8 4 Q15 12 22 4" fill="none" stroke="#f0f0f0" stroke-width="3"/></svg><div class="bar"><i style="width:47%"></i></div><span class="n" style="font-size:14px">140/300</span></div>
+ <div class="btns">
+  <div class="btn main"><svg width="22" height="22"><path d="M4 12 L9 17 L18 5" fill="none" stroke="#fff" stroke-width="3"/></svg>Deal</div>
+  <div class="btn"><svg width="22" height="22"><path d="M11 3 V15 M5 10 L11 16 L17 10" fill="none" stroke="#2c201c" stroke-width="2.4"/><path d="M3 19 H19" stroke="#2c201c" stroke-width="2.4"/></svg>Keep skins</div>
+  <div class="btn"><svg width="22" height="22"><path d="M11 3 Q4 12 11 19 Q18 12 11 3Z" fill="#e8c040" stroke="#2c201c" stroke-width="1.6"/></svg>Sell oil only</div>
+ </div>
+</div>
+<div class="legend">
+ <div><svg width="34" height="26"><g stroke="#2c201c" stroke-width="1.2"><ellipse cx="11" cy="14" rx="9" ry="6" fill="#9a9a9e" transform="rotate(-20 11 14)"/><ellipse cx="17" cy="13" rx="9" ry="6" fill="#a8a8ac"/><ellipse cx="23" cy="14" rx="9" ry="6" fill="#9a9a9e" transform="rotate(20 23 14)"/></g><path d="M5 20 Q17 25 29 20" stroke="#6a4a2a" stroke-width="2" fill="none"/></svg>timber of 40</div>
+ <div><svg width="34" height="24"><path d="M3 14 Q8 4 22 7 Q30 8 31 13 Q26 13 25 16 Q16 22 3 14Z" fill="#7a7468" stroke="#2c201c" stroke-width="1.3"/><circle cx="27" cy="11" r="1" fill="#2c201c"/></svg>seal skin</div>
+ <div><svg width="26" height="28"><ellipse cx="13" cy="15" rx="10" ry="12" fill="#8a6a3a" stroke="#2c201c" stroke-width="1.5"/><line x1="3" y1="10" x2="23" y2="10" stroke="#3a3a3a" stroke-width="2"/><line x1="3" y1="20" x2="23" y2="20" stroke="#3a3a3a" stroke-width="2"/><path d="M13 9 Q9 15 13 19 Q17 15 13 9Z" fill="#e8c040" stroke="#2c201c" stroke-width=".8"/></svg>train oil</div>
+ <div><svg width="30" height="30"><path d="M8 4 Q15 9 22 4 L27 27 Q15 30 3 27Z" fill="#9a9a9e" stroke="#2c201c" stroke-width="1.4"/><path d="M8 4 Q15 12 22 4" fill="none" stroke="#f0f0f0" stroke-width="3"/></svg>a mantle: 300</div>
+</div>
+</body></html>

@@ -70,6 +70,7 @@ const FAIR = {
     'butter',
     'salt meat',
     'dried fish',
+    'salt herring',
     'tar',
     'hide',
     'salt',

@@ -275,6 +275,16 @@ const inheritance = (st, yes) => {
     'letIn',
     st.living.map((m) => ({ actor: h0.holder, target: bid, args: { pawn: m }, source: 'pawn' })),
   );
+  // a second booth staked and given up (the founders' run no longer gives one up by chance since the salt trips, 6 Dec)
+  const bid2 = st.boothSeq;
+  if (
+    first(
+      st,
+      'raiseBooth',
+      Array.from({ length: 80 }, (_, k) => ({ actor: h0.holder, target: house + 60 + k, source: 'pawn' })),
+    )
+  )
+    first(st, 'dropBooth', [{ actor: h0.holder, target: bid2, source: 'pawn' }]);
   // a levy's days: another adult sent, a day bought off, a day lent, a day broken and forgiven
   for (const o of levies(st)) fill(st, st.households[o.debtor.id]);
   const named = levies(st).filter((o) => o.named.length),
@@ -369,13 +379,16 @@ const inheritance = (st, yes) => {
   first(st, 'skip', [{ actor: null, args: { hours: 1 }, source: 'debug' }]);
   // the meeting's verbs: a practice decided, a cause argued and dropped, a fifth rallied
   require('./lib/tiny.js').aldermen(st);
-  first(st, 'decide', [
-    {
-      actor: st.villages[0].alderman,
-      args: { village: 0, dim: d, option: (s0.practice[d] + 1) % Customs.NOPT[d] },
+  // at a village whose alderman is at home (one may be away on a salt trip, sim/saltpan)
+  first(
+    st,
+    'decide',
+    st.villages.map((v) => ({
+      actor: v.alderman,
+      args: { village: v.id, dim: d, option: (st.cenv.settlements[v.id].practice[d] + 1) % Customs.NOPT[d] },
       source: 'meeting',
-    },
-  ]);
+    })),
+  );
   first(
     st,
     'argue',
@@ -757,7 +770,9 @@ const inheritance = (st, yes) => {
 }
 assert.deepStrictEqual(failures, [], 'a cache differs from its derivation after a verb');
 // Every verb is carried (VB-2051 struck the last eight). The list only shrinks: a new verb is carried here, or added to it with the reason.
-const NOT_YET = [];
+const NOT_YET = [
+  'choose', // VB-1784: no Decision kind is declared in the game yet (tests/choices.js carries a test kind); struck by the first kind
+];
 const missed = Object.keys(VERBS).filter((v) => !carried.has(v));
 assert.deepStrictEqual(
   missed.filter((v) => !NOT_YET.includes(v)),
