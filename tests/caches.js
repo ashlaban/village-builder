@@ -770,7 +770,9 @@ const inheritance = (st, yes) => {
 }
 assert.deepStrictEqual(failures, [], 'a cache differs from its derivation after a verb');
 // Every verb is carried (VB-2051 struck the last eight). The list only shrinks: a new verb is carried here, or added to it with the reason.
-const NOT_YET = [];
+const NOT_YET = [
+  'choose', // VB-1784: no Decision kind is declared in the game yet (tests/choices.js carries a test kind); struck by the first kind
+];
 const missed = Object.keys(VERBS).filter((v) => !carried.has(v));
 assert.deepStrictEqual(
   missed.filter((v) => !NOT_YET.includes(v)),
