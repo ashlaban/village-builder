@@ -4159,16 +4159,10 @@ p.u2-pinfo {
 }
 .u2-acell {
   position: relative;
-}
-/* an overlapped entry shows only its top edge, a slice, so the pile reads as one stack with no face of its own, apart from the whole
-   entries under it (Kim, 7 Dec: one alert sat in front of the pile, two tops) */
-.u2-acell.tight {
-  height: 14px;
-  margin-bottom: -6px;
-  overflow: hidden;
-}
-.u2-acell.tight:has(+ .u2-acell:not(.tight)) {
-  margin-bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
 }
 .u2-acell.open {
   z-index: 3;

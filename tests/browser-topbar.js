@@ -166,8 +166,8 @@ const BAR = () =>
     await page.waitForFunction(() => document.querySelector('#u2Acol .u2-ypanel.a1 .u2-ygo'));
     const said = await page.evaluate(() => document.querySelector('#u2Acol .u2-ypanel.a1 .u2-ywords').textContent);
     assert(/frost may come in 2 days/i.test(said), `the warning's words: "${said}"`);
-    // many alerts (Kim, 6 Dec, mock E3): one stack; the problem at the foot, the newest nearest it within a level, and those farthest
-    // from the foot overlap, past that a +N
+    // many alerts (Kim, 6 Dec, mock E3): one stack; the problem at the foot, the newest nearest it within a level; when they do not fit
+    // every entry overlaps the one above by the same step (Kim, 7 Dec: all compressed equally), past the least step a +N
     const many = await page.evaluate(() => {
       const a = (k, level) => ({ k, level, icon: '', line: k });
       const list = [
@@ -182,18 +182,24 @@ const BAR = () =>
         a('i7', 0),
         a('w2', 1),
       ];
-      const box = document.createElement('div');
-      box.innerHTML = window.__topTest.col(list, 200);
-      return {
-        keys: [...box.querySelectorAll('.u2-yalert')].map((b) => b.dataset.k.slice(6)),
-        tight: box.querySelectorAll('.u2-acell.tight').length,
-        more: (box.querySelector('.u2-amore') || {}).textContent,
+      const at = (room) => {
+        const box = document.createElement('div');
+        box.innerHTML = window.__topTest.col(list, room);
+        return {
+          keys: [...box.querySelectorAll('.u2-yalert')].map((b) => b.dataset.k.slice(6)).join(),
+          steps: [...new Set([...box.querySelectorAll('.u2-acell')].map((c) => c.style.marginBottom))].join(),
+          more: (box.querySelector('.u2-amore') || {}).textContent || '',
+        };
       };
+      return [at(200), at(120)];
     });
     assert.deepStrictEqual(
       many,
-      { keys: ['i5', 'i6', 'i7', 'w1', 'w2', 'p1'], tight: 5, more: '+4' },
-      `a long column overlaps its top and counts the rest: ${JSON.stringify(many)}`,
+      [
+        { keys: 'i1,i2,i3,i4,i5,i6,i7,w1,w2,p1', steps: '-40px,', more: '' },
+        { keys: 'i7,w1,w2,p1', steps: '-42px,', more: '+6' },
+      ],
+      `a long column overlaps every entry equally and counts the rest: ${JSON.stringify(many)}`,
     );
     // the fix marked where the player acts (Kim, 2 Dec): the ripe field's tile carries the warning's "!", its ring the harvest act
     // with it; the house's ring marks Cut firewood with the fire's problem once the woodpile is gone

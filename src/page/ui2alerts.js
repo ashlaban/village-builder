@@ -211,9 +211,8 @@ function alertsNow(hh, f) {
 // at the foot, then warnings, then info; within a level the newest nearest the foot. Every entry is the same round mark, its level its
 // colour; a tap unfolds its words and its act beside it. `room` is the column's height in px: when the entries do not fit, those farthest
 // from the foot overlap (a compressed stack), and past that a +N stands for the rest. An empty column is all well.
-const ALERT_STEP = 56, // a whole entry's height and its gap (a problem's mark, the largest, 48 px)
-  ALERT_TIGHT = 16, // an overlapped entry's step: its 14 px slice and 2 px
-  ALERT_TIGHT_MAX = 5, // overlapped entries drawn before the rest are counted as +N
+const ALERT_STEP = 56, // a whole entry's height and its gap (each entry's box as tall as a problem's mark, 48 px)
+  ALERT_TIGHT = 14, // the least step of a compressed column; past it the rest are counted as +N
   ALERT_MORE = 28; // the +N's height and its gap
 function alertOrder(list) {
   // when each alert first showed (page state: ui.alertSeen), so that within a level the newest stands nearest the foot
@@ -223,28 +222,32 @@ function alertOrder(list) {
   // top to foot: info first, problems last; within a level the oldest first
   return [...list].sort((a, b) => a.level - b.level || seen.get(a.k) - seen.get(b.k));
 }
-// How many entries stand whole from the foot, how many overlap above them, and how many are only counted, in `room` px
+// The column in `room` px: {step, shown, rest}. Whole entries while they fit; else every entry overlaps the one above it by the same
+// step (Kim, 7 Dec: all compressed equally), the foot's entry whole and in front; past the least step the rest are counted as +N.
 function alertFit(n, room) {
-  if (n * ALERT_STEP - 8 <= room) return { whole: n, tight: 0, rest: 0 };
-  // the overlapped entries each show a slice, the last one too, then the whole ones (Kim, 7 Dec: the pile has one top, none of it whole)
-  const tight0 = Math.min(ALERT_TIGHT_MAX, n - 1),
-    whole = Math.max(1, Math.floor((room - tight0 * ALERT_TIGHT - ALERT_MORE - 8) / ALERT_STEP)),
-    tight = Math.min(ALERT_TIGHT_MAX, n - whole);
-  return { whole, tight, rest: n - whole - tight };
+  if (n * ALERT_STEP - 8 <= room) return { step: ALERT_STEP, shown: n, rest: 0 };
+  const fit = Math.max(1, Math.floor((room - 48) / ALERT_TIGHT) + 1),
+    shown = fit >= n ? n : Math.max(1, Math.floor((room - 48 - ALERT_MORE) / ALERT_TIGHT) + 1),
+    step =
+      shown > 1
+        ? Math.min(ALERT_STEP, Math.floor((room - 48 - (shown < n ? ALERT_MORE : 0)) / (shown - 1)))
+        : ALERT_STEP;
+  return { step, shown, rest: n - shown };
 }
 function alertColumn(list, room) {
   const order = alertOrder(list),
-    { tight, rest } = alertFit(order.length, room);
+    { step, rest } = alertFit(order.length, room);
   return (
     (rest > 0 ? `<span class="u2-amore" aria-label="${esc(`${rest} more`)}">+${rest}</span>` : '') +
     order
-      .slice(Math.max(0, rest))
-      .map((a, i) => {
+      .slice(rest)
+      .map((a, i, all) => {
         const open = ui.yinfo === `alert-${a.k}`,
-          cls = `u2-acell${i < tight ? ' tight' : ''}${open ? ' open' : ''}`;
+          // a later entry is drawn over the one above it: the foot's in front (problems over the rest, Kim)
+          css = i < all.length - 1 && step < ALERT_STEP ? ` style="margin-bottom:${step - ALERT_STEP}px"` : '';
         return (
-          `<div class="${cls}"><button type="button" class="u2-yalert a${a.level}" data-hud="pinfo" data-slot="yinfo" ` +
-          `data-k="alert-${a.k}" aria-pressed="${open}" aria-label="${esc(`${cap(ALERT_LEVEL[a.level])}: ${a.line}`)}" ` +
+          `<div class="u2-acell${open ? ' open' : ''}"${css}><button type="button" class="u2-yalert a${a.level}" data-hud="pinfo" ` +
+          `data-slot="yinfo" data-k="alert-${a.k}" aria-pressed="${open}" aria-label="${esc(`${cap(ALERT_LEVEL[a.level])}: ${a.line}`)}" ` +
           `title="${esc(a.line)}">${a.icon}${a.n ? `<b>${esc(a.n)}</b>` : ''}</button>${open ? alertPanel(a) : ''}</div>`
         );
       })
