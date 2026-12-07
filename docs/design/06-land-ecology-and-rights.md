@@ -1,4 +1,5 @@
 <!-- design.md, section 6: read with the rest by  node tools/doc.js design.md "Land, ecology and rights"  (the core and docs/design/ are one document) -->
+<script defer src="../design-page.js"></script>
 [Design index](../../design.md#sections-2-to-17) · ← [5. Inheritance, expansion and other bodies](05-inheritance-expansion-and-other-bodies.md) · [7. Work: opportunities, plans and tasks](07-work-opportunities-plans-and-tasks.md) →
 
 ## 6. Land, ecology and rights

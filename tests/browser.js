@@ -1,7 +1,7 @@
 // @suite extended
 // Browser smoke test: loads index.html in real Chromium (Playwright), PixiJS served from node_modules in place of the CDN.
 // Generates a Tiny Populous Villages map, skips a year, opens each panel, and fails on any console or page error. Runs in verify only.
-const { builtPage } = require('./lib/page');
+const { classicPage } = require('./lib/page');
 const { chromium } = require('playwright'),
   fs = require('fs'),
   path = require('path');
@@ -44,7 +44,7 @@ const errors = [],
     r.fulfill({
       contentType: 'text/html',
       body: browserHTML(
-        builtPage()
+        classicPage()
           .replace('app.ticker.add((tk) => {', 'app.ticker.maxFPS = 12; app.ticker.add((tk) => {')
           .replace(
             'let st = null,\n  speed = 1,\n  selPawn = -1;',
