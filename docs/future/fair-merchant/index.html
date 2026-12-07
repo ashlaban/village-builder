@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The travelling fair merchant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working report, plain, conclusion first.
+   IDEA: a circuit of fair days, the harbour at its centre.
+   PICTURE: the game's own map with the hand-placed harbour; the sim's tables.
+   COLOUR and TYPE: Baltic grey-blue sea, tar brown, the red of net floats; Alegreya titles, Source Sans 3 text.
+   LAYOUT: one reading column, wide figures, tables that stack on a phone. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f8,#0f1619);--ink:light-dark(#18201f,#e3e8e8);--sea:light-dark(#2c5a6e,#8fbccc);--tar:light-dark(#5a3d28,#d2b59a);--red:light-dark(#a8321f,#ef8a72);--rule:light-dark(#d3dadb,#2b3a3f);--panel:light-dark(#e8eff1,#16242a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+main{max-width:980px;margin:0 auto}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,46px);margin:.2em 0 .3em}
+h2{font-size:clamp(24px,3.4vw,32px);margin:1.6em 0 .4em;color:var(--sea)}
+h3{font-size:20px;margin:1.2em 0 .3em}
+p,li{max-width:70ch}
+.lede{font-size:19px}
+.top{background:var(--sea);color:#fff}
+.top p{color:#eef4f6}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px;margin:22px 0 6px}
+.kpi{background:rgba(255,255,255,.1);border-radius:8px;padding:12px 14px}
+.kpi b{display:block;font:700 clamp(26px,4vw,34px)/1.1 Alegreya,serif}
+.kpi span{font-size:14px}
+figure{margin:18px 0}
+figure img{width:100%;height:auto;border-radius:6px;display:block;border:1px solid var(--rule)}
+figcaption{font-size:14px;margin-top:6px;opacity:.85}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-weight:600;background:var(--panel)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.note{background:var(--panel);border-left:4px solid var(--tar);padding:10px 14px;border-radius:4px;margin:14px 0}
+.q{border-left-color:var(--red)}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:16px;white-space:nowrap;padding:10px max(5vw,16px);border-bottom:1px solid var(--rule);font-size:15px}
+nav a{color:var(--sea);flex:none}
+a{color:var(--sea)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><main>
+<p style="margin:0;font-size:14px"><a href="../index.html" style="color:#fff">Future ideas</a> · <a href="../peddler/index.html" style="color:#fff">after the peddler</a> · the travelling fair merchant · 7 December 2026</p>
+<h1>A fair merchant lives at the harbour and earns on the way to it, but at today's fair sizes it is a part-time trade</h1>
+<p class="lede">A merchant is a pawn whose household sends it with a cart or a boat to the gatherings of other villages, to buy their surplus for the boats and sell them what the boats bring. Nobody tells it where to go: it values a load by what it will fetch further along its circuit. In a small model on three generated islands, the best place to live came out as the harbour in 25 of 27 cases that paid, with no rule saying so. Without the harbour's trade, nobody earned at all. The best merchant made about two thirds of a farmer's year of work, and each island carried only one merchant of each kind.</p>
+<div class="kpis">
+<div class="kpi"><b>25 of 27</b><span>paying cases where the best home was the harbour (3 seeds, 4 vehicles, 2 calendars, stranger or partners; net 5 rations a year or more)</span></div>
+<div class="kpi"><b>67 of ~103</b><span>rations a game year: the best merchant (small boat, seed 7, spread calendar, partners) against a farmer's year of work</span></div>
+<div class="kpi"><b>0</b><span>rations a year earned when only goods of place (fish for tar) are traded, without the harbour</span></div>
+</div>
+</main></header>
+<nav class="scroll"><a href="#today">Today</a><a href="#history">History</a><a href="#mock">Mock</a><a href="#model">Model</a><a href="#critical">Critical</a><a href="#contrast">Contrast</a><a href="#fit">Fit</a><a href="#questions">Questions</a></nav>
+<div class="band"><main>
+
+<h2 id="finding">The finding</h2>
+<p>The merchant is <b>dealing on the green (VB-769) done again and again</b>, the way the peddler is the walk to a door (VB-770) done again and again. Its valuation is the holder's estimate of what a load fetches ahead: a household gives the merchant half of what it would have spent carrying the load itself (to the harbour, or to the nearest village that makes the good). From that alone:</p>
+<ul>
+<li><b>The harbour wins, as Kim wanted (7 Dec), without a rule.</b> Only the harbour turns the villages' surplus into what the boats bring, so the circuits that pay begin or end there, and the merchant does best living there.</li>
+<li><b>It is a part-time trade at today's fair sizes.</b> A household brings only its margin (Decided, 4 Dec: a small fair is the right result), so one merchant earns 20 to 67 rations a game year where it pays, and a second merchant on the same island cuts that by 60 to 80%.</li>
+<li><b>The sea merchant with a small boat earns most</b> where villages lie along the shore (seeds 3 and 7); the land merchant earns in winter, over the ice with a sledge. The large boat never pays at fairs: a crew of four costs more than a fair's trade.</li>
+<li><b>Spreading the gatherings out helps where villages are many and far apart</b> (seed 7: the ox cart's year from 20 to 40, the hand cart's from 8 to 23), and changes nothing where the harbour itself hosts the yearly gathering (seed 11): there the fair comes to the merchant.</li>
+</ul>
+
+<h2 id="today">What the game does today</h2>
+<p>Measured with <code>tools/sim.js --scenario populous --map small --years 4 --report gathering</code>, seeds 3, 7 and 11 (main at e9e3d20): <b>1 or 2 yearly gatherings a map, all on winter days 1 to 3</b> (game days; a game day stands for a real week), with 35 to 39% of villages at none.</p>
+<ul>
+<li>The fair deals only at the yearly gathering (<code>src/sim/fair.ts</code>, occasions of kind <code>gathering</code>). Every gathering shares <code>GATHERING.dates.harvest</code>, so a merchant can reach one fair a year.</li>
+<li>Rites fall on each village's own days (VB-775, built): one a season in spring, summer and winter, within 5 game days after the season's day. They are the only staggered days, but nobody deals at rites until VB-769.</li>
+<li>Gatherings do not cross water (Decided, 10 Nov), and the game has no boat table yet (VB-813) and no ferry (design 02, "Not yet").</li>
+<li>A dealer proposes each fair day to its partners, then to 4 others (<code>FAIR.others</code>). Keeping goods held to pass on are capped at 30 rations' worth; a merchant needs goods held for resale to have a worth of their own, as the peddler does.</li>
+</ul>
+
+<h2 id="history">History</h2>
+<p>The research is in <a href="research.md">research.md</a>, with sources and how solid each is. In short:</p>
+<ul>
+<li><b>Markets rode on gatherings.</b> The Disting at Uppsala was a thing, a sacrifice and a market in one, later held at Candlemas (early February) on the river ice. [medium]</li>
+<li><b>Farmers traded first; later the law split trade in two.</b> In the 1100s and 1200s farmer-traders were normal, and Gotland's farmers ran a trading house in Novgorod. From 1284 and in Magnus Eriksson's town law (about 1350), buying in the countryside (<i>landsköp</i>) was banned, but fairs were the lawful exception. The peddler is the outlaw; the fair merchant is the lawful trader. [high for the laws]</li>
+<li><b>Merchants were mostly townsmen, often German</b>, and dominated Stockholm's and Kalmar's export. [medium]</li>
+<li><b>The fair circuit is the continental model:</b> the Champagne fairs (1100s to about 1350), six fairs in four towns spread over the year so merchants moved from one to the next; and the Scania herring market (about 24 August to 9 October), where Hanseatic merchants came for the season and went home. [high]</li>
+</ul>
+
+<h2 id="mock">The mock</h2>
+<figure><img src="1-two-merchants.jpg" alt="Seed 7's island with a sea merchant's spring circuit by small boat along the shore and a land merchant's winter route by sledge to the yearly gathering, both from the harbour at Åsby"><figcaption>Seed 7, populous, small map. Both merchants live at Åsby, the harbour the model picked (the landing most villages reach by small boat within 6 hours). The sea merchant's spring circuit follows the shore to four rites (7.3 game days out, net +27 rations). The land merchant goes by ox sledge over the ice to the yearly gathering at Ullvi and a rite at Tranlunda (9.1 game days, net +43). Boat routes are searched on the map's water within 3 tiles of land; the sledge's line is drawn straight.</figcaption></figure>
+<figure><img src="2-calendar.jpg" alt="A card showing fair days per game day of each season, today and spread out"><figcaption>Fair days on seed 7's island in one drawn year. Today the rites bunch in their 6-day windows, every meeting falls on autumn day 11 and both yearly gatherings on winter days 1 to 3. Spread out (Kim, 7 Dec), each village and gathering has days of its own, so a merchant can go from one to the next.</figcaption></figure>
+
+<h2 id="model">The abstract simulation</h2>
+<p><code>docs/mocks/fair-merchant/circuit.py</code> reads each island from the game (<code>extract.js</code>: villages, farms, landings, the game's walking hours by land and over a normal winter's ice, and boat and ferry hours computed from design 02's Proposed boat rows). For each season it searches every circuit of fairs a merchant can reach in time (at most 7 stops, 12 hours on the road a game day) and keeps the best. Units: rations, back loads of 30, game hours and game days. Each number is a mean over 6 draws of the calendar.</p>
+<div class="note">Assumptions, each good to a factor of two at best: a household's year holds 0.6 back loads of surplus the boats want, 0.5 of things only the harbour has, and 0.3 of its own good of place (fish on the coast, tar inland), spread over 5 gatherings a year; the merchant keeps half of the household's saved carrying; an hour of a farmer's time is worth 0.15 rations in winter, 0.25 in autumn, 0.3 in spring and 0.375 in summer; a night away costs 1 ration; a ferry waits 2 hours and takes 0.5 rations a load; a boat's crew carries goods from the landing to the green before noon.</div>
+<h3>Best year by kind (spread calendar, merchant with partners)</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Seed</th><th>Hand cart</th><th>Ox cart</th><th>Small boat</th><th>Large boat</th><th>Best home</th></tr></thead>
+<tbody>
+<tr><td>3 (two islands)</td><td class="n">3</td><td class="n">6</td><td class="n">39</td><td class="n">0</td><td>Tuna ⚓</td></tr>
+<tr><td>7 (one island)</td><td class="n">23</td><td class="n">40</td><td class="n">67</td><td class="n">0</td><td>Åsby ⚓</td></tr>
+<tr><td>11 (three islands)</td><td class="n">12</td><td class="n">28</td><td class="n">4</td><td class="n">6</td><td>Torsvi ⚓</td></tr>
+</tbody></table></div>
+<p>Rations a game year, net of the merchant's own hours, its crew's, nights and ferry fees. For scale, a farmer's year of work is about 103.</p>
+<h3>What moves it</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Change</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td>Today's calendar → spread out</td><td>Seed 7: hand cart 8 → 23, ox cart 20 → 40, small boat 52 → 67. Seeds 3 and 11: no gain, the harbour hosts the big gathering</td></tr>
+<tr><td>Stranger → partners</td><td>2 to 5 times as much: a stranger meets 4 households a fair day, a partner-rich merchant all of them</td></tr>
+<tr><td>Harbour trade → goods of place only</td><td>Every case falls to 0</td></tr>
+<tr><td>1 → 2 → 3 merchants of a kind</td><td>Seed 7 ox cart 40 → 15 → 7; small boat 67 → 13 → 1: one merchant of each kind an island</td></tr>
+</tbody></table></div>
+<p>Full tables and example circuits: <code>docs/mocks/fair-merchant/results.md</code>.</p>
+
+<h2 id="critical">What else is critical</h2>
+<ol>
+<li><b>No circuit without spread-out days.</b> The merchant needs fairs on different days, and dealing at rites and meetings (VB-769).</li>
+<li><b>The large boat is for bulk, not fairs.</b> At a fair's size its crew of four never pays. It belongs to boat-loads dealt at a landing (VB-1984).</li>
+<li><b>Ferries did not help the land merchant.</b> On seeds 3 and 11 the narrowest crossings lie 17 to 24 walking hours from the villages, so the crossing never paid. A ferry matters only once a road and a landing meet.</li>
+<li><b>Partners are the merchant's capital.</b> Under the fair's proposal rule, its deals come from the partners it has built in many villages, who also lodge it.</li>
+<li><b>Resale worth is a shared prerequisite</b> with the peddler: goods held to pass on need the holder's estimate of what they will fetch.</li>
+</ol>
+
+<h2 id="contrast">Contrastive analysis</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th></th><th>Farming household</th><th>Peddler</th><th>Land merchant</th><th>Sea merchant</th></tr></thead>
+<tbody>
+<tr><td>Where it deals</td><td>its own green and gathering</td><td>at doors in far villages</td><td>on greens, any it can reach by land, ice or ferry</td><td>on greens near water</td></tr>
+<tr><td>When</td><td>its own fair days</td><td>winter, between gatherings</td><td>best in winter, over the ice</td><td>open water: spring to autumn</td></tr>
+<tr><td>Load</td><td>a back, 30</td><td>back 30, sled 90</td><td>hand cart 90, ox cart 300, ox sledge 450</td><td>small boat 150, large boat 900</td></tr>
+<tr><td>Which way goods go</td><td>its margin, both ways</td><td>town goods out to doors</td><td>surplus in to the harbour, imports out</td><td>the same, along the shore</td></tr>
+<tr><td>History after 1284</td><td>may sell its own</td><td>illegal (<i>landsköp</i>), tolerated</td><td>lawful at fairs</td><td>lawful at fairs</td></tr>
+<tr><td>Game mechanism</td><td>the fair (VB-302)</td><td>VB-770 repeated</td><td>VB-769 repeated</td><td>VB-769 repeated, with boats (VB-813)</td></tr>
+<tr><td>Best home</td><td>its farm</td><td>a cottage near the far villages</td><td>the harbour (or the gathering host, on today's calendar)</td><td>the harbour</td></tr>
+</tbody></table></div>
+<p>The two traders fit together: the merchant carries the islands' goods to the harbour and the boats; the peddler carries town goods back to the doors that the fairs do not reach.</p>
+
+<h2 id="fit">How it fits the game</h2>
+<ul>
+<li><b>Nobody calls a market</b> (Decided, 16 Nov): the merchant only follows gatherings that happen anyway.</li>
+<li><b>Off-map trade goes through a town</b> (Decided, 27 Nov), reached here by the merchant's own valuation, which is what Kim asked for.</li>
+<li><b>A separate occupation that arises naturally</b> (Kim, 7 Dec). The model says that at today's fair sizes it can only arise as part of a household's year; a full-time merchant needs a larger fair (the ship, towns, debts and dues). Kim's idea of a role as a set of AI profiles that reinforce it once a pawn fits it waits on the pawn decision work.</li>
+<li>What it takes, in order: VB-769 (dealing at rites and meetings), resale worth, spread-out gathering days, boats (VB-813) and bulk at landings (VB-1984).</li>
+<li>No tuning proposed or done.</li>
+</ul>
+
+<h2 id="questions">Assumptions and questions</h2>
+<h3>Kim's answers to the first batch (7 Dec)</h3>
+<ol>
+<li>The merchant should be a <b>separate occupation that arises naturally</b>. Idea: a role tied to a set of AI profiles that, once a pawn fits it, steer its behaviour to reinforce the role. How a role is kept is open; the pawn decision logic needs more work.</li>
+<li>Ideally <b>all kinds of gatherings are spread out a bit</b>, so merchants can travel between them.</li>
+<li>Consider a <b>land merchant</b> (ox cart, mule or pack train, ferries between islands) and a <b>sea merchant</b> (a boat, only fairs close to water) separately.</li>
+<li>No rule: the best-value trade, the merchant's valuation, <b>should arise in circuits that hit the harbours</b>.</li>
+<li>Yes to the model, the mock and this page.</li>
+</ol>
+<div class="note q"><b>Questions</b> (P is the suggestion), asked in the thread and answered below:
+<ol>
+<li>At today's fair sizes a merchant earns at most about two thirds of a farmer's year. Keep it part-time until the fair grows with the ship, towns and dues (P), or tune households to bring more?</li>
+<li>Spreading out: rites anywhere in their season, and each district's yearly gathering on days of its own as a custom (extending VB-809's date custom) (P)?</li>
+<li>Keep the large boat for bulk at landings, not fair circuits (P)?</li>
+<li>Ferries: leave them until roads and landings meet (P)?</li>
+</ol></div>
+<h3>Kim's answers (7 Dec)</h3>
+<ol>
+<li>The merchant stays <b>part-time until the fair grows</b> with the ship, towns and dues; households are not tuned to bring more.</li>
+<li><b>Spread out as suggested:</b> rites anywhere in their season, and each district's yearly gathering on days of its own, as a custom.</li>
+<li>Yes, the large boat is for bulk at landings; <b>the merchant's boat is a small boat</b>.</li>
+<li>Yes, <b>ferries wait</b> until roads and landings meet.</li>
+</ol>
+
+</main></div>
+</body>
+</html>
