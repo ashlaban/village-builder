@@ -136,7 +136,8 @@ const nameOf = (st: State, x: Household | Village | null) =>
 // ((st, o) => true, or why it lapsed: what a yes does, by verbs), and optionally refused ((st, o, no): what a no leaves; by default a
 // memory of both), lapsed ((st, o, why)) and opened ((st, o): told when it is kept); and for an offer about a life (VB-692) subject
 // ((st, o) => the pawn whose own future it is, who holds it as pawn.ask), where ((st, o) => the village whose step of the moving round
-// answers it), what ((st, o) => its words, as `what`) and memory (false: a no is told, and nobody remembers it). The rows: gift and
+// answers it), what ((st, o) => its words, as `what`), memory (false: a no is told, and nobody remembers it) and together ((st, o) =>
+// the open offers answered with o when it falls due, in their order). The rows: gift and
 // ask (sim/exchange), match and handover (sim/marriage), land (sim/farmclaims), party (sim/settle) and place (sim/service). An offer
 // made with args.round is due at the moving round: sim/round answers it there, or it lapses when the round ends. A row may name the
 // word it is asked for (`asked`: 'leave', sim/voice; 'hands', sim/hands' help): an offer on it is made by the verb ask, never offer. ----
@@ -156,6 +157,7 @@ export type OfferBasis = {
   what?(st: State, o: Offer): string;
   memory?: boolean;
   breach?(st: State, o: Offer, id: number): boolean;
+  together?(st: State, o: Offer): Offer[]; // when o falls due: the open offers answered with it, in order (o among them)
 };
 const BASES: Record<string, OfferBasis> = {}; // a row a key, declared at load
 function basis(name: string, row: OfferBasis) {
@@ -494,7 +496,16 @@ function advice(st: State, o: Offer, id: number) {
 // At the day's end: the offers due close, each unanswered answer given by its pawn's judgement. Only the first offer's due time is read
 // (Rules for cost, 4).
 function dueOffers(st: State) {
-  while (st.offers.length && st.offers[0].due <= st.t) conclude(st, st.offers[0]);
+  while (st.offers.length && st.offers[0].due <= st.t) {
+    const o = st.offers[0],
+      B = BASES[o.basis];
+    if (!B.together) {
+      conclude(st, o);
+      continue;
+    }
+    // the basis answers o with the others open to the same one, in its order (a match: the one asked, best first; Kim, 7 Dec 2026)
+    for (const x of B.together(st, o)) if (st.offers.some((y) => y === x)) conclude(st, x);
+  }
 }
 // The open offer o is answered now, out of its time (a courting pair's offer of the round, their child on the way: VB-555): due now
 // and no longer at the round, each unanswered answer given by its pawn's judgement but an unplanned pawn's, as when it is made due at

@@ -100,6 +100,46 @@ const onItsDay = (id, t) => Math.abs(((((t - ASK.hour) % SEASON) + SEASON) % SEA
   assert.strictEqual(st.offers.length, n, 'no second offer');
 }
 
+// 2b. The one asked waits out the days to answer, then answers what it holds best first (Kim, 7 Dec 2026): at the first offer's due,
+//     every open match it is asked in is answered, by its side's score, the best first; once it has married the rest lapse
+{
+  const st = world(),
+    her = 10;
+  for (const id of [3, 4]) {
+    st.pawns[id].born = st.t - (22 + id) * YEAR - DAY; // two brothers of age, of another farm
+    st.pawns[id].age = R.age(st, st.pawns[id]);
+  }
+  const ask = (man) =>
+    issue(st, {
+      actor: R.spokesmanOf(st, man),
+      verb: 'offer',
+      target: R.spokesmanOf(st, her),
+      args: {
+        basis: 'match',
+        gives: { man, home: st.pawns[man].household },
+        wants: { woman: her },
+        due: dueAnswer(st),
+      },
+      source: 'asking',
+    });
+  assert.strictEqual(ask(3), true, 'the first asks');
+  st.t += DAY;
+  const r2 = ask(4);
+  assert.strictEqual(r2, true, `a second asks a day later: ${r2}`);
+  const open = st.offers.filter((o) => o.basis === 'match' && o.wants.woman === her);
+  const order = VB['sim/offers'].BASES.match.together(st, open[0]);
+  const { sideScore } = VB['sim/matching'],
+    by = R.spokesmanOf(st, her),
+    read = (o) => sideScore(st, st.pawns[o.gives.man], st.pawns[her], 0.5, by, R.spokesmanOf(st, o.gives.man));
+  assert.ok(order.length === 2 && read(order[0]) >= read(order[1]), 'both answered together, the best first');
+  st.t = open[0].due;
+  VB['sim/offers'].dueOffers(st);
+  assert.ok(
+    !st.offers.some((o) => o.basis === 'match' && o.wants.woman === her),
+    'at the first due, the later offer is answered too',
+  );
+}
+
 // 3. Caps: a woman asked by ASK.held open matches is asked by no more (the next asker turns to his next best); at most ASK.pool
 // candidates are weighed at one asking
 {
