@@ -230,6 +230,10 @@ $('landBack').addEventListener('click', () => {
   $('landing').hidden = true;
   $('menuBtn').focus();
 });
+$('landDebug').addEventListener('click', () => {
+  $('landing').hidden = true;
+  if (drawerTab !== 'debug') openDrawer('debug');
+});
 $('genForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const seed = $('genSeed').value.trim();
@@ -280,6 +284,7 @@ function openPanel(panel) {
   $('tile').hidden = panel !== 'tile';
   $('drawer').hidden = !['culture', 'agenda', 'debug', 'stores'].includes(panel);
   drawerTab = ['culture', 'agenda', 'debug', 'stores'].includes(panel) ? panel : null;
+  $('drawer').dataset.tab = drawerTab || ''; // the new interface shows the drawer for Debug alone (src/ui2.css)
   $('settlersBtn').setAttribute('aria-pressed', String(panel === 'people'));
   $('cultureBtn').setAttribute('aria-pressed', String(panel === 'culture'));
   $('debugBtn').setAttribute('aria-pressed', String(panel === 'debug'));

@@ -16,6 +16,11 @@ body.ui2
   ) {
   display: none !important;
 }
+/* the debug drawer stays, opened from the main menu (Kim, 7 Dec 2026), above the new interface */
+body.ui2 #drawer[data-tab='debug']:not([hidden]) {
+  display: flex !important;
+  z-index: 20;
+}
 /* the succession box stays: the end of the line (page/play), above the new interface */
 body.ui2 .succession {
   z-index: 20;
