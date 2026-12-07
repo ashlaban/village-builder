@@ -16,11 +16,6 @@ body.ui2
   ) {
   display: none !important;
 }
-/* the debug drawer stays, opened from the main menu (Kim, 7 Dec 2026), above the new interface */
-body.ui2 #drawer[data-tab='debug']:not([hidden]) {
-  display: flex !important;
-  z-index: 20;
-}
 /* the succession box stays: the end of the line (page/play), above the new interface */
 body.ui2 .succession {
   z-index: 20;
@@ -4919,4 +4914,108 @@ p.u2-pinfo {
 }
 .u2-chtold .told {
   font-style: italic;
+}
+
+/* The debug corner under the main menu (Kim, 7 Dec 2026), and the old debug drawer (page/drawer) unfolded under it in the new look: paper,
+   the ink line, the corners' radius; its buttons as the folds' chips, a pressed one inked. The old interface's other drawers stay hidden. */
+.u2 > .u2-dbgwrap {
+  position: absolute;
+  right: max(8px, env(safe-area-inset-right, 0px));
+  top: calc(max(8px, env(safe-area-inset-top, 0px)) + 60px);
+  z-index: 3;
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+}
+.u2 .u2-dbg[aria-expanded='true'] {
+  background: var(--ink2);
+  color: var(--paper);
+}
+body.ui2 .u2 #drawer[data-tab='debug']:not([hidden]) {
+  display: flex !important;
+  flex-direction: column;
+  position: static;
+  inset: auto;
+  transform: none;
+  width: min(340px, calc(100vw - 16px));
+  max-height: calc(100dvh - 150px);
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--lift);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--ink2);
+  font-family: var(--body);
+  animation: u2unfold 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  transform-origin: calc(100% - 26px) -10px;
+}
+.u2 #drawer .sheet-head {
+  padding: 8px 8px 8px 14px;
+  border-bottom: 1.5px solid rgba(31, 42, 38, 0.18);
+}
+.u2 #drawer .sheet-head h2 {
+  font: 800 18px/1.1 var(--head);
+  color: var(--ink2);
+}
+.u2 #drawer .sheet-expand {
+  display: none;
+}
+.u2 #drawer #drawerClose {
+  width: 40px;
+  height: 40px;
+  border: var(--line);
+  border-radius: 12px;
+  background: var(--paper2);
+  color: var(--ink2);
+}
+.u2 #drawerBody {
+  padding: 10px 14px 14px;
+  overflow-y: auto;
+  display: grid;
+  gap: 8px;
+}
+.u2 #drawer .dm {
+  margin: 0;
+  color: var(--soft);
+  font-size: 14px;
+}
+.u2 #drawer .dh3 {
+  margin: 6px 0 0;
+  font: 800 15px/1.2 var(--head);
+  color: var(--ink2);
+}
+.u2 #drawer .dbg-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.u2 #drawer .dbg-row button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: var(--line);
+  border-radius: 12px;
+  background: var(--glass);
+  box-shadow: none;
+  font-weight: 700;
+  color: var(--ink2);
+}
+.u2 #drawer .dbg-row button[aria-pressed='true'] {
+  background: var(--ink2);
+  color: var(--paper);
+}
+.u2 #drawer select {
+  min-height: 40px;
+  border: var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink2);
+  font: inherit;
+  padding: 4px 8px;
+}
+.u2 #drawer .dchk input {
+  accent-color: var(--pine);
 }

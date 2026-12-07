@@ -3,7 +3,7 @@
 // place of the CDN. Generates a Tiny Populous Villages map; checks whole steps drawn between, whom to play, a year skipped, the drawings
 // freed and redrawn alone, and the camera on the played pawn's farm; fails on any console or page error. The old interface's panels are
 // checked in tests/browser-classic.js until they are removed.
-const { builtPage, mainMenu } = require('./lib/page');
+const { builtPage } = require('./lib/page');
 const { chromium } = require('playwright'),
   fs = require('fs'),
   path = require('path');
@@ -264,9 +264,8 @@ const errors = [],
     return Math.hypot(c.x - w.hx[f.house], c.y - w.hy[f.house]) / w.R;
   });
   if (!(off < 1)) fail(`Play as left the camera ${off.toFixed(1)} tiles from the played pawn's farm`);
-  // the debug drawer from the main menu (Kim, 7 Dec): shown over the new interface, and closed again
-  await mainMenu(page);
-  await page.click('#landDebug');
+  // the debug corner under the main menu (Kim, 7 Dec): its drawer unfolds under it, and closes again
+  await page.click('#u2Dbg');
   if (!(await page.locator('#drawer [data-act="skip1"]').isVisible()))
     fail("the main menu's Debug does not show the debug drawer");
   await page.click('#drawerClose');
@@ -348,7 +347,7 @@ const errors = [],
     process.exit(1);
   }
   console.log(
-    'browser: no console or page errors (generate, whole steps drawn between, whom to play, the debug drawer from the menu, skip a year, drawings freed and redrawn alone, the camera on the played farm)',
+    'browser: no console or page errors (generate, whole steps drawn between, whom to play, the debug corner, skip a year, drawings freed and redrawn alone, the camera on the played farm)',
   );
 })().catch((e) => {
   console.error(e);
