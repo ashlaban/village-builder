@@ -1,6 +1,6 @@
 // @suite integration
 // Fishing (VB-117): a river or small lake tile's stock falls 0.1 a trip and recovers 0.02 a day, the sea's and a large lake's never; a trip
-// brings home 4 rations times the stock home as fresh food (VB-119); the ground is the nearest bank within 6 steps with fish; posted from
+// brings home FISH.trip rations times the stock home as fresh food (VB-119); the ground is the nearest bank within 6 steps with fish; posted from
 // spring day 3 to the end of autumn, a second trip under 12 days of spare food; its urgency its worth (sim/value), rising as the spare food falls (VB-1549); roles rank
 // foraging, fishing 2 for wife, maid and daughter. Founders at seed 7, 2 years: fish are landed, the state keeps its invariants.
 const VB = require('../src/load.js'),
@@ -55,15 +55,21 @@ for (let i = 0; i < w.N; i++)
   }
 st.t = 10 * DAY;
 check(
-  near(F.landCatch(st, river), 4) && near(F.stock(st, river), 0.9),
-  'a first trip on a river: 4 rations, stock 0.9',
+  near(F.landCatch(st, river), FISH.trip) && near(F.stock(st, river), 0.9),
+  `a first trip on a river: ${FISH.trip} rations, stock 0.9`,
 );
-check(near(F.landCatch(st, river), 3.6) && near(F.stock(st, river), 0.8), 'a second: 3.6, stock 0.8');
+check(
+  near(F.landCatch(st, river), FISH.trip * 0.9) && near(F.stock(st, river), 0.8),
+  `a second: ${FISH.trip * 0.9}, stock 0.8`,
+);
 st.t = 15 * DAY;
 check(near(F.stock(st, river), 0.9), `five days on the stock is ${F.stock(st, river)}, not 0.9`);
 st.t = 30 * DAY;
 check(F.stock(st, river) === 1, 'the stock recovers to 1, no more');
-check(near(F.landCatch(st, sea), 4) && F.stock(st, sea) === 1 && w.fish[sea] === 1, 'the sea does not run down');
+check(
+  near(F.landCatch(st, sea), FISH.trip) && F.stock(st, sea) === 1 && w.fish[sea] === 1,
+  'the sea does not run down',
+);
 w.fish[river] = 1;
 w.fishDay[river] = 0;
 
@@ -119,8 +125,8 @@ if (f) {
     s = F.stock(st, g.water);
   trip(K, st, j, hh, f);
   check(
-    near(Pot.freshHeld(st, hh, 'fish') - held, 4 * s),
-    `the catch adds ${Pot.freshHeld(st, hh, 'fish') - held} fresh fish, not ${4 * s}`,
+    near(Pot.freshHeld(st, hh, 'fish') - held, FISH.trip * s),
+    `the catch adds ${Pot.freshHeld(st, hh, 'fish') - held} fresh fish, not ${FISH.trip * s}`,
   );
   // the ground moves on when its water is fished out
   w.fish[g.water] = 0;

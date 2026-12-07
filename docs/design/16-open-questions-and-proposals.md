@@ -1,4 +1,5 @@
 <!-- design.md, section 16: read with the rest by  node tools/doc.js design.md "Open questions and proposals"  (the core and docs/design/ are one document) -->
+<script defer src="../design-page.js"></script>
 [Design index](../../design.md#sections-2-to-17) · ← [15. The player, commands and views](15-the-player-commands-and-views.md) · [17. Game mechanics](17-game-mechanics.md) →
 
 ## 16. Open questions and proposals

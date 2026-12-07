@@ -276,5 +276,6 @@
   "lateWindows": 0,
   "ranLate": 0,
   "torpCalled": 0,
-  "torpDays": 0
+  "torpDays": 0,
+  "saltTrip": 0.20787929589270746
 }

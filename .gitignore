@@ -3,7 +3,8 @@ tests/out/
 tests/fixtures
 work/
 .claude/worktrees/
-index.html
+/index.html
 docs/roadmap.html
 docs/usage.html
 docs/agents.html
+docs/design/index.json

@@ -169,6 +169,7 @@ const HINTS = {
     day: 'plan.day', // dayIn's: the household's day a verb's check found
   }, // VB-470: today's lent hands; the morning's asks
   'sim/obliged': { w: 'agent.due', x: 'agent.due' }, // a member's windows on its household's day (Kim, 4 Dec)
+  'sim/ends': { memo: 'local' }, // a kind's needs read once from the kinds' records (Kim, 6 Dec)
   'sim/territory': { o: 'local' },
   'sim/obligations': { o: 'st.obligations[]' }, // an obligation found by its id (at, made)
   'sim/stores': { x: 'household.totals[]|village.totals[]' }, // a dispute tally of one pass; a year's total (VB-1910)

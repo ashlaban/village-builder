@@ -1,4 +1,5 @@
 <!-- design.md, section 12: read with the rest by  node tools/doc.js design.md "Institutions and the world beyond"  (the core and docs/design/ are one document) -->
+<script defer src="../design-page.js"></script>
 [Design index](../../design.md#sections-2-to-17) · ← [11. Settlements, towns and regions](11-settlements-towns-and-regions.md) · [13. Balance loops and targets](13-balance-loops-and-targets.md) →
 
 ## 12. Institutions and the world beyond

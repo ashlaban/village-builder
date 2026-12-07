@@ -1,0 +1,94 @@
+// @sys sim/choices [kernel]: the Decisions (docs/plans/decisions.md; Kim, 5 Dec 2026): weighty acts with prerequisites, each kind declared at load by
+// the module whose state it changes, offered when every prerequisite holds and taken through the one verb `choose`; it holds no kind's rule
+import type { State } from '../types.ts';
+import { atLoad } from './registry.ts';
+import { register } from './commands.ts';
+import { personEvent } from './records.ts';
+import * as M_sim_eventkinds from './eventkinds.ts';
+
+// A Decision is never taken by itself: the player chooses, and a pawn not played decides by its judgement at its review (VB-1793). What
+// a Decision is offered to is read, never stored: the kind's checks over the pawn's position now. (sim/decisions is the meeting's
+// procedure for a body's question with several voices; a Decision here is one pawn's act.)
+
+// A prerequisite, read from the world now (VB-2159 section 3): its key within the kind, its sort (for the page's icon and the step an
+// Ambition asks for), how much of it holds against how much is needed, in its unit, and whether it is met.
+export type Prereq = {
+  k: string;
+  sort: 'material' | 'place' | 'social' | 'position';
+  have: number;
+  need: number;
+  unit: string;
+  met: boolean;
+};
+// A kind (decisions.md section 2): `who`, the pawn's position only (a head, the one to marry, a grown member); `options`, what it may be
+// taken for now (which son, which farm), each plain data; `prereqs` for one of them; `take` carries it out once the verb's check holds,
+// and gives the record's words. `weigh` (the judgement of a pawn not played) and `preview` (what a yes would bring) are optional until
+// the review that reads them is built (VB-1793).
+export type DecisionKind = {
+  label: string; // "Grant the farm"
+  icon: string; // the icon the screen and the alert show (a key of the page's icons)
+  who(st: State, pawn: number): boolean;
+  options(st: State, pawn: number): object[];
+  prereqs(st: State, pawn: number, args: object): Prereq[];
+  take(st: State, pawn: number, args: object): string; // the record's words of the act taken
+  weigh?(st: State, pawn: number, args: object): number;
+  preview?(st: State, pawn: number, args: object): unknown;
+};
+const KINDS: Record<string, DecisionKind & { key: string }> = {}; // a row a key, declared at load, in the order declared
+function declare(key: string, K: DecisionKind) {
+  atLoad();
+  if (Object.hasOwn(KINDS, key)) throw new Error('Duplicate decision: ' + key);
+  for (const f of ['who', 'options', 'prereqs', 'take'] as const)
+    if (typeof K[f] !== 'function') throw new Error(`Decision ${key} needs ${f}`);
+  if (!K.label || !K.icon) throw new Error(`Decision ${key} needs a label and an icon`);
+  KINDS[key] = Object.freeze({ ...K, key });
+}
+const kindOf = (key: string) => (typeof key === 'string' && Object.hasOwn(KINDS, key) ? KINDS[key] : null);
+
+M_sim_eventkinds.eventKinds('sim/choices', {
+  decided: { group: 'life', personal: true }, // a Decision taken (decisions.md section 5: the event screen reads it)
+});
+
+// How far a Decision is from being taken: ready (every prerequisite met), close (at least half met), else later (decisions.md section 3).
+export type Band = 'ready' | 'close' | 'later';
+const bandOf = (P: Prereq[]): Band => {
+  const met = P.filter((p) => p.met).length;
+  return met === P.length ? 'ready' : 2 * met >= P.length ? 'close' : 'later';
+};
+// The Decisions open to pawn now, each option of each kind whose `who` holds: {key, label, icon, args, prereqs, band}, in the order
+// the kinds were declared, then their options'. A read: nothing is written.
+function choicesOf(st: State, pawn: number) {
+  const p = Number.isInteger(pawn) ? st.pawns[pawn] : null;
+  if (!p || !p.alive) return [];
+  const out = [];
+  for (const K of Object.values(KINDS)) {
+    if (!K.who(st, pawn)) continue;
+    for (const args of K.options(st, pawn)) {
+      const prereqs = K.prereqs(st, pawn, args);
+      out.push({ key: K.key, label: K.label, icon: K.icon, args, prereqs, band: bandOf(prereqs) });
+    }
+  }
+  return out;
+}
+// The verb: the actor takes Decision args.key for args.args. Any pawn, played or not, by the same check: the kind's position, and every
+// prerequisite met. The act is the kind's; the record keeps it as the actor's life event.
+register('choose', {
+  check: (st, c) => {
+    const p = Number.isInteger(c.actor) ? st.pawns[c.actor] : null,
+      K = c.args ? kindOf(c.args.key) : null;
+    if (!p || !p.alive) return `there is no living pawn ${c.actor}`;
+    if (!K) return `there is no decision ${c.args && c.args.key}`;
+    if (!K.who(st, c.actor)) return `${K.label} is not this pawn's to decide`;
+    const unmet = K.prereqs(st, c.actor, c.args.args || {}).filter((x) => !x.met);
+    return unmet.length ? `not yet: ${unmet.map((x) => x.k).join(', ')}` : null;
+  },
+  run: (st, c) => {
+    const K = KINDS[c.args.key],
+      words = K.take(st, c.actor, c.args.args || {});
+    personEvent(st, c.actor, 'decided', words, { reason: K.key }); // the kind's key, as the record's reason
+    return null;
+  },
+});
+
+const PAGE = [['choices', 'choicesOf']] as const;
+export { KINDS, declare, kindOf, choicesOf, bandOf, PAGE };
