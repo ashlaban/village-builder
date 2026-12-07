@@ -134,13 +134,22 @@ const round = (st) => roll(st, () => Sim.movingRound(st));
   assert.ok(/cannot answer/.test(Sim.answer(st, st.player.pawn, o.id, 'yes')));
 }
 
-// 3. Yes is his answer; the others give theirs at the round, which marries them in the offer's home, and the handover follows as it would
+// 3. Yes is his answer; the others give theirs at the round, which betroths them; he marries them in the offer's home by his Decision, and the handover follows as it would
 // have, once the played heir says yes to it.
 {
   const { st, o } = offered();
   assert.strictEqual(Sim.answer(st, st.player.pawn, o.id, true), true);
   assert.ok(st.offers.includes(o) && R.spouseOf(st, man) === null, 'the others answer at the round');
   round(st);
+  assert.ok(
+    VB['sim/marriage'].betrothedOf(st, man) && R.spouseOf(st, man) === null,
+    'betrothed: the played man marries by his Decision',
+  );
+  assert.strictEqual(
+    Sim.command(st, { actor: man, verb: 'choose', args: { key: 'wed', args: {} }, source: 'player' }),
+    true,
+    'he takes "Marry and move" (Kim, 5 Dec 2026)',
+  );
   assert.strictEqual(R.spouseOf(st, man), woman);
   assert.strictEqual(st.pawns[woman].household, home);
   assert.strictEqual(st.pawns[man].household, home);
@@ -195,19 +204,19 @@ const round = (st) => roll(st, () => Sim.movingRound(st));
   sound(st, 'an offer refused');
 }
 
-// 5. No answer: at the round the man answers as he would unplayed, and they marry, the handover following.
+// 5. No answer: at the round the man answers as he would unplayed, and they are betrothed; on automatic he marries, the handover following.
 {
   const { st, o } = offered();
   Sim.advance(st, 3);
   assert.ok(st.offers.includes(o), 'open until the round');
   round(st);
   assert.ok(
-    st.offers.every((x) => x.basis === 'handover' && x.to === man),
-    'the match is closed; the handover asks the played heir (VB-692)',
+    !st.offers.some((x) => x.basis === 'match') && VB['sim/marriage'].betrothedOf(st, man),
+    'the match is closed: betrothed, the played man to marry by his Decision',
   );
-  assert.strictEqual(R.spouseOf(st, man), woman, 'married at the round');
-  Sim.setAuto(st, man, true); // his own logic again: his household's asks of leave answered at once (VB-1776), the handover left open
+  Sim.setAuto(st, man, true); // on automatic, he takes "Marry and move" on the next day as any pawn would // his own logic again: his household's asks of leave answered at once (VB-1776), the handover left open
   Sim.advance(st, 8 * Sim.DAY);
+  assert.strictEqual(R.spouseOf(st, man), woman, 'married');
   assert.deepStrictEqual(st.offers, []);
   assert.strictEqual(st.pawns[woman].household, home);
   assert.strictEqual(st.households[home].holder, man, 'and the handover follows, unanswered, at its due time');
@@ -260,7 +269,8 @@ const round = (st) => roll(st, () => Sim.movingRound(st));
     (k) => k !== 'w' && canon(st[k]) !== canon(back[k]),
   );
   assert.deepStrictEqual(bad, [], 'the loaded run plays as the unbroken one');
-  assert.strictEqual(R.spouseOf(back, man), woman);
+  const b = VB['sim/marriage'].betrothedOf(back, man);
+  assert.ok(b && b.woman === woman, 'betrothed in the loaded run too (the played man marries by his Decision)');
 }
 
 // 9. A skip stops on an offer that waits for the played pawn's answer, but not on one open when it began.

@@ -30,7 +30,7 @@ import { kinOk, sideScore, matchRules, courts, askerOf, askedOf, askedBy } from 
 import { COURT } from './courting.ts';
 import { askPlace, headPlace, servantOf } from './places.ts';
 import { smallVillage, waitingByVillage, reachOf } from './settle.ts';
-import { handover } from './marriage.ts';
+import { handover, betrothedOf } from './marriage.ts';
 import { declare } from './choices.ts';
 import { heldBy } from './offers.ts';
 //   a season (the due-queue st.asking of sim/wishes) and, holding no open offer about its future, makes the one its best open rung asks
@@ -108,7 +108,7 @@ type AskOpts = { not?: number | null; only?: number | null; among?: Map<number, 
 function askMatch(st: State, id: number, due: number, opts: AskOpts = {}) {
   const p = st.pawns[id];
   if (settlementIdOf(st, p) === null || (Number.isInteger(p.courting) && !headsOf(st, p))) return 'nobody'; // one who courts asks no other (askCourted, VB-036)
-  if (settling(st).has(id)) return 'nobody'; // one of a settlers' party marries once they have moved (sim/sites)
+  if (settling(st).has(id) || betrothedOf(st, id)) return 'nobody'; // one of a settlers' party marries once moved (sim/sites)
   const speaker = spokesmanOf(st, id);
   let best: (Cand & { fancy: number }) | null = null,
     bs = -Infinity;
@@ -157,7 +157,7 @@ function* candidates(st: State, id: number, { not = null, only = null, among = n
       VB.count.askWalk++;
       const q = st.pawns[e.pawn];
       if (q.sex === p.sex || q.id === not || (only !== null && q.id !== only) || !q.alive || q.retired) continue;
-      if (q.household === null || q.hunger >= HUNGER.marryBelow || away.has(q.id)) continue;
+      if (q.household === null || q.hunger >= HUNGER.marryBelow || away.has(q.id) || betrothedOf(st, q.id)) continue;
       if (age(st, q) < (man ? MARRIAGE.womenFrom : MARRIAGE.menFrom)) continue;
       if (spouseOf(st, q.id) !== null || asks.has(q.id) || (asked.get(q.id) || 0) >= ASK.held) continue;
       if (!headsOf(st, q) && (Number.isInteger(q.courting) || (q.wish && wishOf(st, q.id, 'match') === false)))
@@ -250,6 +250,7 @@ function askFors(st: State, pawn: number) {
       spouseOf(st, id) === null &&
       ofAge(st, q) &&
       !heldBy(st, id, 'match') &&
+      !betrothedOf(st, id) &&
       !(Number.isInteger(q.courting) && !headsOf(st, q))
     );
   });
