@@ -6,6 +6,7 @@
 // @merge union
 const DYNASTY_PARTS = [
   ['tree', (id) => treeCompact(id)], // the compact tree, first
+  ['chron', (id) => chronicleLadder(id)], // the chronicle of the line (page/ui2chron)
 ];
 function faceDynasty(id, p, me) {
   return DYNASTY_PARTS.map(([k, part]) => {
