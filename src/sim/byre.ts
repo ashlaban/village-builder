@@ -335,6 +335,8 @@ function slaughterDone(st: State, herd: Herd, entry: CattleCull | SheepCull, hh:
 // Milked (VB-135): each cow in milk gives HERD.milk rations, less for the lean days of the winter, and half after a grazing day by the
 // farm with no herder (VB-136: milked in the morning, the cows give what yesterday's grazing made); part is churned to butter that keeps,
 // the rest is drunk fresh within the day; no more is churned than brings the butter held to its head's target (VB-698; by default all).
+// Butter keeps only salted (Kim, 6 Dec): what the household's salt goes to, HERD.saltPerButter a ration, keeps HERD.butterDays; the rest
+// HERD.freshButterDays.
 function milkDone(st: State, hh: Household, c: Cal, j: Job | null = null) {
   let cows = 0,
     lost = 0,
@@ -360,8 +362,12 @@ function milkDone(st: State, hh: Household, c: Cal, j: Job | null = null) {
     butter = Math.max(0, Math.min(r * HERD.butter, Targets.target(st, hh, 'butter') - larderOf(hh, 'butter')));
   if (r <= 0) return;
   addFood(st, hh, 'milk', r - butter);
-  addFood(st, hh, 'butter', butter);
   Stores.record(st, hh, 'milk', r - butter, 'milk');
+  if (!(butter > 0)) return;
+  const salted = Math.min(butter, (hh.salt || 0) / HERD.saltPerButter);
+  if (salted > 0) Stores.take(st, hh, 'salt', salted * HERD.saltPerButter, 'salting');
+  addFood(st, hh, 'butter', salted);
+  addFood(st, hh, 'butter', butter - salted, HERD.freshButterDays);
   Stores.record(st, hh, 'butter', butter, 'butter');
 }
 // Butter and salt meat as made goods (VB-698): what the milk and the meat give, with no cap by default (Infinity); a head's target caps
@@ -376,7 +382,10 @@ Targets.made({
   most: (st: State, hh: Household) => {
     let cows = 0;
     for (const id of hh.herds) for (const h of cattleOf(st.herds[id])) if (h.kind === 'cow') cows++;
-    return Math.ceil(larderOf(hh, 'butter') + cows * HERD.milk * HERD.butter * HERD.butterDays);
+    // over the days it keeps: salted as far as the salt held goes, the rest unsalted
+    const a = cows * HERD.milk * HERD.butter,
+      salted = Math.min(a * HERD.butterDays, (hh.salt || 0) / HERD.saltPerButter);
+    return Math.ceil(larderOf(hh, 'butter') + Math.max(salted, a * HERD.freshButterDays));
   },
   held: (st: State, hh: Household) => larderOf(hh, 'butter'),
 });

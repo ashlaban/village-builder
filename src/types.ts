@@ -420,6 +420,7 @@ export interface World {
   /** @state src/sim/passage.ts:17 */
   shut?: Uint8Array;
   lakeSize?: Int32Array;
+  saltSprings?: number[];
 }
 
 /** A craft a pawn can practise and be called by (SKILLS.crafts, sim/skills). */
@@ -1497,6 +1498,7 @@ export interface Stay {
   walk?: number;
   noWater?: number;
   until?: number;
+  carry?: Record<string, number>;
   /** a save's before VB-473, deleted at load (sim/agents) */
   due?: unknown;
 }
@@ -2110,6 +2112,7 @@ export interface VerbArgs {
   callAt: Record<string, any>;
   callWorkday: { day?: any; of?: any };
   chargeTar: { household?: any };
+  choose: { key: string; args?: object };
   claim: Record<string, any>;
   comeHome: Record<string, any>;
   commute: { day?: any };

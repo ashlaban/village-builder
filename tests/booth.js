@@ -146,6 +146,8 @@ assert.ok(
       open = t;
   assert.ok(open >= 0 && v.wood.length, `an open tile near the village wood (${hx},${hy})`);
   const who = hg.members.find((m) => g.pawns[m].age >= 14 && g.pawns[m].age < 60);
+  hg.salt = 30; // its year's salt held: no salt trip takes a hand from the raising (sim/saltpan)
+  const bid = g.boothSeq; // its booth (another household's may rise meanwhile: a salt trip's at the spring)
   assert.strictEqual(
     issue(g, { actor: who, verb: 'raiseBooth', target: open, source: 'pawn' }),
     true,
@@ -156,11 +158,11 @@ assert.ok(
   // the raising is other work (MATCH.urgency.other), done when the haymaking leaves a hand: some 41.7 days on, at VB-1812's end as after
   // VB-1814 (a cart left at the meadow is taken up by its next hand, not fetched home), 40 before VB-1812, since the hay's cart is fetched
   // before its load and walks at its pace (VB-1812); the day moves with the hands' trips (37.7 to 45.8 across VB-1813 and VB-1810; 55.7 with VB-121's tools worn by weeding and mowing and VB-743's whetstones), so the bound is 60
-  for (let h = 0; h < 60 * DAY && !g.booths.length; h++) {
+  for (let h = 0; h < 60 * DAY && !g.booths.some((b) => b.id === bid); h++) {
     Sim.advance(g, 1);
     if (woodAt === null && gp.steps[0].wood >= BOOTH.wood) woodAt = g.t;
   }
-  const fb = g.booths[0];
+  const fb = g.booths.find((b) => b.id === bid);
   assert.ok(fb && woodAt !== null, 'the booth is raised from fetched wood');
   assert.ok(
     fb.built >= woodAt + BOOTH.hours - 1e-6,

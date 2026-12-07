@@ -447,6 +447,7 @@ console.log(
     Asks = VB['sim/asks'],
     Fair = VB['sim/fair'];
   const { st, hh, f, plan, c } = set(mk(shore));
+  hh.salt = 10; // its shore is the sea's: herring is put by only salted (Kim, 6 Dec)
   assert.ok(D.villageFishes(st, st.villages[f.village]), 'a shore village');
   const menu = A.menu(st, plan, hh, f),
     o = menu.find((x) => x.what === 'fair');
