@@ -213,6 +213,9 @@ function u2Init() {
     u2Fold(u2.calp.hidden ? 'cal' : null);
     if (!u2.calp.hidden && st) renderCal(); // drawn at once, paused or not
   });
+  // the life events' badges in the alert column: a tap opens the card again, a right-click dismisses (page/ui2life)
+  u2.acol.addEventListener('click', lifeBadgeTap);
+  u2.acol.addEventListener('contextmenu', lifeBadgeDismiss);
   u2.dec.addEventListener('click', () => u2Fold(u2.decp.hidden ? 'dec' : null));
   u2.decp.addEventListener('click', decClick);
   u2.menu.addEventListener('click', () => showLanding());

@@ -61,6 +61,10 @@ const ui = {
   /** @type {Map<string, number>} when each alert now shown first showed, in order (page/ui2alerts alertOrder) */
   alertSeen: new Map(),
   alertSeq: 0,
+  /** @type {Map<string, number>} an event alert's ms of running play on screen (page/ui2alerts alertTick, ALERT_SHOW) */
+  alertAge: new Map(),
+  /** @type {Set<string>} the event alerts dismissed */
+  alertGone: new Set(),
   // ---- read off the state and kept between frames ----
   buildCall: false, // something can be built that is called for: the mode button's mark (page/ui2modes)
   /** @type {{mark: string, tile: number, cls: string, html: string, why: string}[] | null} the marks on the land, for a tap */
@@ -211,7 +215,7 @@ function renderYear() {
   const { hh, f } = playedHouse();
   if (!hh) return;
   const Y = seasonView(hh, f),
-    A = alertsNow(hh, f), // the alerts at three levels (page/ui2alerts)
+    A = alertsShown(hh, f), // the alerts at three levels and the life events' badges (page/ui2alerts)
     room = alertRoom(),
     key =
       `${room}|` +
@@ -268,6 +272,7 @@ function sayResult(r, done) {
 function renderHud() {
   const { id, hh, f } = playedHouse();
   if (id < 0 || !hh || !f) return;
+  alertTick(hh, f); // the events' time on screen (page/ui2alerts)
   renderYear();
   renderDec(); // the Decisions button and its list (page/ui2dec)
   faceRender(id);
@@ -356,6 +361,10 @@ const UI_CLICKS = {
     ui.face = +d.pawn === played() ? null : +d.pawn;
     ui.finfo = null;
     u2Fold('face');
+  },
+  alertGone: (d) => {
+    ui.alertGone.add(d.k); // an event dismissed from the column (page/ui2alerts)
+    ui.yinfo = null;
   },
   pinfo: (d) => {
     const k = d.slot || 'pinfo'; // a chip's words, or all of them under "i" (page/ui2kit factChips)

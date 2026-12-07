@@ -1,8 +1,1 @@
-[
-  "styles/panels.css",
-  "styles/cards.css",
-  "styles/screens.css",
-  "styles/mural.css",
-  "styles/icons.css",
-  "ui2.css"
-]
+["styles/panels.css", "styles/cards.css", "styles/screens.css", "styles/mural.css", "styles/icons.css", "ui2.css"]
