@@ -1,0 +1,546 @@
+// @sys page/ui2life: the line's life events as cards over the map that pause the game, and as badges in the alert column (Kim, 5-7 Dec)
+// ======== life-event cards (Kim, 5 Dec 2026; docs/future/life-events) ========
+// The line's own life events are read from the record as they are written: a child born to the played pawn, a marriage of the played
+// pawn or of its child, a child moving out (not by marriage, which its marriage tells), and a death in the played household. Each
+// pauses the game with a card over the map (Kim: a birth pauses too); the events of one game day share one card (Kim). The played
+// pawn's own death shows two cards stacked, its death and the succession (page/play lineNews), and pauses (Kim, 5 Dec 22:57). Every
+// kind can be turned off in Options (Kim: a setting per kind): off, it shows no card and does not pause, and its badge stays. Every
+// event is also a badge in the alert column at the left edge (Kim: they also appear as alerts, badges at the edge; page/ui2alerts).
+// The page only reads st.
+const LIFE_OFF_KEY = 'vb.lifeOff';
+// The kinds, in the order Options lists them: label and icon.
+const LIFE_KINDS = {
+  birth: { label: 'Births', icon: () => goodIcon('child') },
+  marriage: { label: 'Marriages', icon: () => goodIcon('married') },
+  move: { label: 'Moving out', icon: () => actIcon('walk') },
+  death: { label: 'Deaths in your household', icon: () => goodIcon('grieving') },
+  succession: { label: 'Your death and who comes after', icon: () => goodIcon('holder') },
+  // the groups that had no card nor badge (Kim, 7 Dec, as proposed 6 Dec): a card that pauses for your own wedding or funeral ale, your
+  // own farm and every match; a badge alone for the rest. A badge-only kind turned off shows nothing.
+  gathering: { label: 'Gatherings', icon: () => goodIcon('ale') },
+  meeting: { label: 'Village meetings', icon: () => actIcon('green') },
+  land: { label: 'Land and farms', icon: () => goodIcon('field') },
+  match: { label: 'Matches and courting', icon: () => goodIcon('courting') },
+  people: { label: 'People joining your household', icon: () => goodIcon('people') },
+  debt: { label: 'Debts and help', icon: () => goodIcon('grain') },
+  bond: { label: 'Friends, quarrels and talk', icon: () => goodIcon('friend') },
+};
+// The record's kinds of each new group.
+const LIFE_GROUP = {
+  meeting: ['custom', 'split', 'meetingFailed', 'millVote', 'cause'],
+  land: ['claim', 'empty', 'cottage', 'left', 'inherited', 'tenancyPassed', 'tenancyEnded', 'foreclosed'],
+  match: [
+    'offered',
+    'matchRefused',
+    'offerLapsed',
+    'offerRefused',
+    'courting',
+    'courtingEnded',
+    'wishLapsed',
+    'putOff',
+    'marriedAgainst',
+    'leftRefused',
+  ],
+  people: ['joined', 'service', 'guardian'],
+  debt: ['gift', 'helped', 'loanDefaulted', 'debtPressed', 'debtForgiven', 'debtExtended', 'keepPressed'],
+  bond: ['closeFriend', 'enemy', 'quarrel', 'fellOut', 'heardOfUs', 'lieExposed', 'case', 'levyBreached'],
+};
+const LIFE_GROUP_OF = Object.fromEntries(Object.entries(LIFE_GROUP).flatMap(([g, ks]) => ks.map((k) => [k, g])));
+let lifeOff = new Set();
+try {
+  const kept = JSON.parse(localStorage.getItem(LIFE_OFF_KEY) || '[]');
+  if (Array.isArray(kept)) lifeOff = new Set(kept.filter((k) => LIFE_KINDS[k]));
+} catch (e) {
+  /* no storage: every kind on */
+}
+/** @typedef {{kind: string, ev: any, faces: number[], title: string, dead?: boolean, self?: boolean, arrow?: boolean,
+ *   note?: string, chips?: string[], words?: string[], pause?: boolean, shown?: number}} LifeRow */
+/** @typedef {{day: number, rows: LifeRow[], stack?: boolean, under?: LifeCard, view?: number}} LifeCard */
+/** @type {{st: object | null, from: number, seen: WeakSet<object>, cards: LifeCard[], open: LifeCard | null, resume: number,
+ *   recent: LifeRow[], keys: Set<string>, gseen: number[], givers: Set<string>}} */
+const life = {
+  st: null,
+  from: 0,
+  seen: new WeakSet(),
+  cards: [],
+  open: null,
+  resume: 0,
+  recent: [],
+  keys: new Set(),
+  gseen: [],
+  givers: new Set(),
+};
+const lifeGiven = (id) => st.pawns[id].given;
+const lifeChildOf = (id, of) => {
+  const p = st.pawns[id];
+  return p.father === of || p.mother === of;
+};
+// What a record event is to the line, given the played pawn `me` (or the one just dead) and its household: a row {kind, ev, ...} or null.
+function lifeRow(ev, me, hhs) {
+  const k = ev.kind;
+  if (k === 'born' && ev.pawn !== undefined && lifeChildOf(ev.pawn, me)) {
+    const p = st.pawns[ev.pawn];
+    return { kind: 'birth', ev, faces: [ev.pawn], title: `A ${p.sex === 'm' ? 'son' : 'daughter'}: ${p.given}` };
+  }
+  if (k === 'married' && ev.other !== undefined) {
+    const two = [ev.pawn, ev.other];
+    if (two.some((id) => id === me || lifeChildOf(id, me)))
+      return { kind: 'marriage', ev, faces: two, title: `${lifeGiven(ev.pawn)} weds ${lifeGiven(ev.other)}` };
+  }
+  if (
+    ((k === 'joined' && ev.fromFarm !== undefined && ev.reason !== 'marriage') || k === 'left') &&
+    lifeChildOf(ev.pawn, me)
+  ) {
+    const to = ev.farm !== undefined ? st.farmsteads[ev.farm].name : '';
+    return { kind: 'move', ev, faces: [ev.pawn], title: `${lifeGiven(ev.pawn)} moves out${to ? ` to ${to}` : ''}` };
+  }
+  if (
+    k === 'died' &&
+    ev.pawn !== undefined &&
+    (ev.pawn === me || (ev.household !== undefined && hhs.has(ev.household)))
+  ) {
+    const p = st.pawns[ev.pawn];
+    return {
+      kind: 'death',
+      ev,
+      faces: [ev.pawn],
+      dead: true,
+      self: ev.pawn === me,
+      title: `${p.given} has died`,
+      note: `${Math.floor((ev.t - p.born) / Sim.YEAR)} winters`,
+    };
+  }
+  return lifeGroupRow(ev, me, hhs);
+}
+// A row of the groups that had none (Kim, 7 Dec): what concerns the played pawn, its household, its children or its village.
+function lifeGroupRow(ev, me, hhs) {
+  const k = ev.kind,
+    g = LIFE_GROUP_OF[k];
+  if (!g || me < 0 || (ev.self && k !== 'matchRefused')) return null; // told once: in the village's words, not again in the pawn's own
+  const P = st.pawns,
+    mine = (id) =>
+      id !== undefined && id !== null && id >= 0 && (id === me || hhs.has(P[id].household) || lifeChildOf(id, me)),
+    ours = ev.household !== undefined && hhs.has(ev.household),
+    home = farmOf(P[me]),
+    village = home ? home.village : -1,
+    here = ev.village === village || (ev.farm !== undefined && st.farmsteads[ev.farm].village === village),
+    who = ev.pawn !== undefined && ev.pawn !== null ? lifeGiven(ev.pawn) : '',
+    other = ev.other !== undefined && ev.other !== null ? lifeGiven(ev.other) : '',
+    farm = ev.farm !== undefined ? st.farmsteads[ev.farm].name : '',
+    faces = [ev.pawn, ev.other].filter((id) => id !== undefined && id !== null && id >= 0);
+  const row = (title, pause = false) => ({ kind: g, ev, faces, title, pause });
+  if (g === 'meeting') {
+    if (!here || (k === 'cause' && ev.reason !== 'natural')) return null;
+    const t = {
+      custom: 'A custom changes',
+      split: 'The village parts over a custom',
+      meetingFailed: 'The meeting did not decide',
+    };
+    return row(t[k] || (k === 'millVote' ? 'The meeting votes on a mill' : `${who} takes up a cause`));
+  }
+  if (g === 'land') {
+    if (!here && !ours && !mine(ev.pawn)) return null;
+    // the heir's own farm on the succession is told by the succession's card
+    if (k === 'inherited' && lineNews && ev.pawn === lineNews.pawn && ev.t <= lineNews.t + Sim.DAY) return null;
+    const own = ours || (home !== null && ev.farm === home.id) || mine(ev.pawn);
+    const t = {
+      claim: `${who} claims ${farm || 'a farm'}`,
+      empty: 'A farm stands empty',
+      cottage: /foundation/.test(ev.text || '')
+        ? `A stone foundation at ${farm}`
+        : `A new house${farm ? ` at ${farm}` : ''}`,
+      left: `${who} sets out for new land`,
+      inherited: `${who} holds ${farm || 'the farm'}`,
+      tenancyPassed: `The tenancy of ${farm} passes to ${who}`,
+      tenancyEnded: `The tenancy of ${farm || 'a farm'} ends`,
+      foreclosed: `${farm || 'A farm'} is taken for its debt`,
+    };
+    return row(t[k], own);
+  }
+  if (g === 'match') {
+    if (!mine(ev.pawn) && !mine(ev.other)) return null;
+    if ((k === 'offerLapsed' || k === 'offerRefused') && !/match|marr/i.test(ev.text || '')) return null; // a place in service is no match
+    const t = {
+      offered: `A match for ${who}`,
+      matchRefused: `${who} refuses a match`,
+      offerLapsed: 'A match lapses',
+      offerRefused: 'A match is refused',
+      courting: `${who} courts ${other}`,
+      courtingEnded: `${who} no longer courts ${other}`,
+      wishLapsed: `${who} gives up hope of a match`,
+      putOff: `${who} and ${other} put off marrying`,
+      marriedAgainst: `${who} marries against the match`,
+      leftRefused: `${who} may not leave`,
+    };
+    return row(t[k], true);
+  }
+  if (g === 'people') {
+    if (!ours || ev.self || ev.pawn === me || lifeChildOf(ev.pawn, me) || ev.reason === 'marriage') return null;
+    return row(
+      k === 'guardian'
+        ? `${who} takes a ward`
+        : k === 'service'
+          ? `${who} comes into service`
+          : `${who} joins the household`,
+    );
+  }
+  if (g === 'debt') {
+    if (k === 'gift' || k === 'helped') {
+      // the first help or gift from each giver to the household
+      const giver = k === 'gift' ? ev.other : ev.pawn;
+      if (!ours || ev.self || mine(giver) || giver === undefined) return null;
+      const key = `${ev.household}:${giver}`;
+      if (life.givers.has(key)) return null;
+      life.givers.add(key);
+      return row(
+        k === 'gift' ? `A gift from ${giver !== null ? lifeGiven(giver) : 'a neighbour'}` : `${who} helps out`,
+      );
+    }
+    if (!ours && !mine(ev.pawn) && !mine(ev.other)) return null;
+    const t = {
+      loanDefaulted: 'A loan unpaid',
+      debtPressed: 'A debt pressed',
+      debtForgiven: 'A debt forgiven',
+      debtExtended: 'A year more for a debt',
+      keepPressed: 'Keep pressed',
+    };
+    return row(t[k]);
+  }
+  // bonds: the played pawn's own, and its household's cases and days owed
+  if (k === 'case' || k === 'levyBreached') {
+    if (!ours && !mine(ev.pawn) && !mine(ev.other)) return null;
+    return row(k === 'case' ? 'A case at the meeting' : 'A day of work owed');
+  }
+  if (ev.pawn !== me) return null;
+  const t = {
+    closeFriend: `A close friend: ${other}`,
+    enemy: `An enemy: ${other}`,
+    quarrel: `A quarrel with ${other}`,
+    fellOut: `Fell out with ${other}`,
+    heardOfUs: 'Talk of your household',
+    lieExposed: 'A lie found out',
+  };
+  return row(t[k]);
+}
+// A gathering that concerns the played pawn, as it begins (Sim.gatherings): a row; it pauses for its own wedding or funeral ale.
+function lifeGatheringRow(g, me, hhs) {
+  const o = st.occasions.find((x) => x.id === g.id),
+    fors = o && Array.isArray(o.for) ? o.for.filter((id) => typeof id === 'number') : [],
+    own = g.rare && fors.some((id) => id === me || hhs.has(st.pawns[id].household) || lifeChildOf(id, me));
+  return {
+    kind: 'gathering',
+    ev: { t: st.t, kind: 'gatheringBegun', pawn: fors[0] },
+    faces: fors.slice(0, 2),
+    title:
+      {
+        wedding: 'A wedding',
+        funeral: 'A funeral ale',
+        ale: 'An ale evening',
+        rite: "The season's rite",
+        harvest: 'A harvest home',
+      }[g.kind] || 'A gathering',
+    words: [g.text],
+    pause: own,
+  };
+}
+// The record's words for a row, and its feast's (the wedding, the funeral ale) of that day and farm: shown behind ▸.
+function lifeWords(row) {
+  const day = Math.floor(row.ev.t / Sim.DAY),
+    lines = [String(Sim.eventLine(st, row.ev) || '')];
+  const feast = row.kind === 'marriage' ? 'wedding' : row.kind === 'death' ? 'funeralAle' : '';
+  if (feast)
+    for (let i = st.record.length - 1; i >= 0 && st.record[i].t >= day * Sim.DAY - Sim.DAY; i--) {
+      const e = st.record[i];
+      if (e.kind === feast && e.pawn !== undefined && (e.pawn === row.ev.pawn || e.other === row.ev.pawn) && e.text)
+        lines.push(e.text);
+    }
+  return lines.filter(Boolean);
+}
+// Read the record's new events each frame: the line's rows, gathered by game day into cards (the played pawn's death and its
+// succession into two cards stacked); a card whose kinds are all off is not shown, its rows go to the alert alone.
+function lifeTick() {
+  lifeBadges();
+  if (!UI2 || !st || !st.player) return;
+  if (life.st !== st || st.t < life.from) {
+    // a new game or a load (or time set back, by a load or a test's hand): only what happens from now on is told
+    Object.assign(life, {
+      st,
+      from: st.t,
+      seen: new WeakSet(),
+      cards: [],
+      open: null,
+      recent: [],
+      keys: new Set(),
+      gseen: st.occasions.map((o) => o.id), // those begun before are not told
+      givers: new Set(),
+    });
+    lifeClose(false);
+    return;
+  }
+  const dead = lineNews && lineNews.t >= life.from ? lineNews.dead : -1,
+    me = played();
+  const fresh = [];
+  for (let i = st.record.length - 1; i >= 0; i--) {
+    const ev = st.record[i];
+    if (!ev || typeof ev !== 'object' || ev.t < life.from - Sim.DAY) break;
+    if (ev.t < life.from || life.seen.has(ev)) continue;
+    life.seen.add(ev);
+    fresh.unshift(ev);
+  }
+  const hhs = new Set();
+  for (const id of [me, dead]) if (id >= 0 && st.pawns[id].household !== null) hhs.add(st.pawns[id].household);
+  const begun = me >= 0 ? Sim.gatherings(st, me, life.gseen) : []; // its own list of those seen, apart from the toasts'
+  if (!fresh.length && !begun.length) return;
+  for (const g of begun) {
+    const row = lifeGatheringRow(g, me, hhs);
+    if (lifeOff.has('gathering')) continue;
+    life.recent.push(row);
+    if (!row.pause) continue;
+    const day = Math.floor(row.ev.t / Sim.DAY),
+      card = [life.open, ...life.cards].find((c) => c && c.day === day && !c.stack);
+    if (card) card.rows.push(row);
+    else life.cards.push({ day, rows: [row] });
+  }
+  for (const ev of fresh) {
+    const row =
+      (dead >= 0 && ev.kind === 'died' && ev.pawn === dead ? lifeRow(ev, dead, hhs) : null) ||
+      (me >= 0 ? lifeRow(ev, me, hhs) : null) ||
+      (dead >= 0 && ev.kind !== 'died' && ev.t <= lineNews.t + Sim.DAY ? lifeRow(ev, dead, hhs) : null);
+    if (!row) continue;
+    if (LIFE_GROUP_OF[ev.kind] && lifeOff.has(row.kind)) continue; // a new group turned off shows nothing
+    if (!LIFE_GROUP_OF[ev.kind]) row.pause = true; // births, marriages, moves and deaths always pause (Kim, 5 Dec)
+    // one row for an event told twice (in a pawn's own voice and the village's, or from each side of a pair)
+    // and a match offered or put off again for the same two is told the first time only
+    const pair = [ev.pawn, ev.other].filter((id) => id !== undefined && id !== null).sort((a, b) => a - b),
+      key =
+        row.kind === 'match'
+          ? `${ev.kind}:${pair.join('-')}`
+          : `${row.kind}:${Math.floor(ev.t / Sim.DAY)}:${ev.kind}:${ev.pawn}`;
+    if (life.keys.has(key)) continue;
+    life.keys.add(key);
+    if (!row.pause) {
+      if (!lifeOff.has(row.kind)) life.recent.push(row); // a badge alone
+      continue;
+    }
+    life.recent.push(row);
+    if (row.self && lineNews && lineNews.dead === row.ev.pawn) {
+      // the played pawn's death: its card and the succession's, stacked, each its own kind's switch
+      life.cards.push({ day: -1, rows: [row], stack: true });
+      const next = lifeSuccessionRow(row.ev);
+      life.recent.push(next);
+      life.cards.push({ day: -1, rows: [next], stack: true });
+      continue;
+    }
+    const day = Math.floor(row.ev.t / Sim.DAY),
+      card = [life.open, ...life.cards].find((c) => c && c.day === day && !c.stack);
+    if (card) card.rows.push(row);
+    else life.cards.push({ day, rows: [row] });
+  }
+  life.cards = life.cards.filter((c) => c.rows.some((r) => !lifeOff.has(r.kind)));
+  if (life.open) lifeDraw();
+  else lifeNext();
+}
+// The succession's row, from the line's news: the dead pawn's face to its successor's, the farm, who stands next now.
+function lifeSuccessionRow(ev) {
+  const L = lineNews,
+    q = st.pawns[L.pawn],
+    f = farmOf(q),
+    next = Sim.successor(st, L.pawn);
+  return {
+    kind: 'succession',
+    ev,
+    faces: [L.dead, L.pawn],
+    arrow: true,
+    title: `You are ${q.given} now`,
+    chips: [
+      f ? `${goodIcon('holder')}<span>${esc(f.name)}</span>` : '',
+      next ? `${goodIcon('heir')}<span>${esc(st.pawns[next.id].given)}</span>` : '',
+    ].filter(Boolean),
+    words: [L.text + '.'],
+  };
+}
+// Show the next card (with the one stacked under it), pausing the game; the speed before is taken up again when the last is closed.
+function lifeNext() {
+  if (life.open || !life.cards.length) return;
+  life.open = life.cards.shift();
+  if (life.open.stack && life.cards[0] && life.cards[0].stack) life.open.under = life.cards.shift();
+  if (speed > 0) life.resume = speed;
+  setSpeed(0);
+  lifeDraw();
+}
+function lifeCardHTML(c, cls) {
+  const rows = c.view !== undefined ? c.rows : c.rows.filter((r) => !lifeOff.has(r.kind));
+  const r0 = rows[0],
+    cal = Sim.cal(r0.ev.t),
+    when = `${seasonIcon(cal.season)}<span>${cap(Sim.SEASONS[cal.season])} ${U2_WEEK[Math.floor(cal.doy / 4) % 3]} · year ${u2Year(cal)}</span>`;
+  const body = rows
+    .map((r) => {
+      const faces = r.faces
+        .map(
+          (id, i) =>
+            (i && r.arrow ? `<span class="u2-lifej">${actIcon('walk')}</span>` : '') +
+            `<span class="u2-lifef${r.dead || (r.arrow && !i) ? ' dead' : ''}">${faceImg(id, 'face')}</span>`,
+        )
+        .join(r.kind === 'marriage' ? `<span class="u2-lifej">${goodIcon('married')}</span>` : '');
+      const chips = (r.chips || []).concat(r.note ? [`<span>${esc(r.note)}</span>`] : []);
+      const words = r.words || lifeWords(r);
+      return (
+        `<div class="u2-liferow" data-life="${r.kind}"><div class="u2-lifefaces">${faces}</div><b class="u2-lifet">${esc(r.title)}</b>` +
+        (chips.length
+          ? `<div class="u2-lifechips">${chips.map((x) => `<span class="u2-lifechip">${x}</span>`).join('')}</div>`
+          : '') +
+        (words.length
+          ? `<details class="u2-lifewhy"><summary>▸ ···</summary>${words.map((w) => `<p>${esc(w)}</p>`).join('')}</details>`
+          : '') +
+        '</div>'
+      );
+    })
+    .join('');
+  return (
+    `<div class="u2-lifecard${cls}" role="dialog" aria-label="${esc(rows.map((r) => r.title).join('; '))}">` +
+    `<span class="u2-lifekind${rows.some((r) => r.dead) ? ' grief' : ''}">${LIFE_KINDS[r0.kind].icon()}</span>` +
+    `${body}<div class="u2-lifewhen">${when}</div>` +
+    // one kind of card, with its badge (Kim, 7 Dec): Dismiss, the default, takes the badge away; Keep leaves it at the edge
+    (cls
+      ? ''
+      : `<button type="button" class="u2-lifeok u2-lifedis" data-life-ok>Keep</button> ` +
+        `<button type="button" class="u2-lifeok" data-life-dismiss>Dismiss</button>`) +
+    '</div>'
+  );
+}
+function lifeDraw() {
+  let el = $('u2Life');
+  if (!life.open) {
+    if (el) el.hidden = true;
+    return;
+  }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'u2Life';
+    el.className = 'u2-life';
+    el.addEventListener('click', (e) => {
+      const t = e.target instanceof Element ? e.target : null,
+        x = t && t.closest('[data-life-dismiss]');
+      if (x instanceof HTMLElement && life.open) {
+        // Dismiss takes away the badges of what the card (and the one under it) showed
+        const o = life.open,
+          shown = [...o.rows, ...(o.under ? o.under.rows : [])].filter(
+            (r) => o.view !== undefined || !lifeOff.has(r.kind),
+          );
+        life.recent = life.recent.filter((r) => !shown.includes(r));
+        lifeClose(o.view === undefined);
+      } else if (t && t.closest('[data-life-ok]')) lifeClose(life.open === null || life.open.view === undefined);
+    });
+    document.body.appendChild(el);
+  }
+  const under = life.open.under && life.open.under.rows.some((r) => !lifeOff.has(r.kind)),
+    top = life.open.rows.some((r) => !lifeOff.has(r.kind));
+  // the stacked pair: the death's card under the succession's, offset, both read at once (Kim: stacked on top of each other)
+  el.innerHTML =
+    (top && under ? lifeCardHTML(life.open, ' under') + lifeCardHTML(life.open.under, '') : '') ||
+    (top ? lifeCardHTML(life.open, '') : lifeCardHTML(life.open.under, ''));
+  el.hidden = false;
+}
+// OK: the card goes; the next waits its turn; with none left the game goes on at the speed it had.
+function lifeClose(resume) {
+  life.open = null;
+  lifeDraw();
+  if (life.cards.length) return lifeNext();
+  if (resume && life.resume > 0) setSpeed(life.resume);
+  life.resume = 0;
+}
+// ---- the badges, entries of the alert column (VB-2176; Kim, 6-7 Dec: one column, the life badges one kind of entry in it) ----
+// One a life event since it was dismissed, at the info level, newest nearest the foot (page/ui2alerts alertColumn): the kind of event
+// first, a large mark on its kind's colour, and the people in it as small faces along its bottom border (Kim, 6 Dec: told apart from the
+// portrait above). A tap opens its event's card again (Kim, 7 Dec); it stays 5 minutes of running play (ALERT_SHOW) or until dismissed
+// on its card or by a right-click.
+const LIFE_TINT = {
+  birth: 'b',
+  marriage: 'm',
+  move: 'v',
+  death: 'd',
+  succession: 's',
+  gathering: 'g',
+  meeting: 'c',
+  land: 'l',
+  match: 'm',
+  people: 'b',
+  debt: 'v',
+  bond: 'f',
+};
+// The column redraws when the list changes (its key holds the entries); nothing to draw here.
+function lifeBadges() {}
+// The rows as the column's entries: {k, level 0, life: the row, at: its index in life.recent, line}.
+const lifeAlerts = () =>
+  life.st === st
+    ? life.recent.map((r, i) => ({
+        k: `life-${r.kind}-${r.ev.t}-${r.ev.pawn}`,
+        level: 0,
+        life: r,
+        at: i,
+        icon: '',
+        n: '',
+        line: r.title,
+      }))
+    : [];
+// An entry's look: the kind's mark on its colour, the faces along its foot.
+function lifeBadgeHTML(a) {
+  const r = a.life,
+    who = r.kind === 'succession' ? [r.faces[1]] : r.faces;
+  return (
+    `<button type="button" class="u2-yalert u2-lifebadge t${LIFE_TINT[r.kind]}" data-life-badge="${a.at}" ` +
+    `aria-label="${esc(r.title)}" title="${esc(r.title)}"><span class="u2-lifebk">${LIFE_KINDS[r.kind].icon()}</span>` +
+    `<span class="u2-lifebp">${who.map((id) => `<span class="${r.dead ? 'dead' : ''}">${faceImg(id, 'face')}</span>`).join('')}` +
+    '</span></button>'
+  );
+}
+// A tap on a badge opens its event's card again, without pausing; a right-click (or a long press) dismisses it without opening it.
+function lifeBadgeTap(e) {
+  const b = e.target instanceof Element ? e.target.closest('[data-life-badge]') : null;
+  if (!(b instanceof HTMLElement) || life.open) return;
+  const i = +(b.dataset.lifeBadge || 0);
+  if (!life.recent[i]) return;
+  life.open = { day: -1, rows: [life.recent[i]], view: i };
+  lifeDraw();
+}
+function lifeBadgeDismiss(e) {
+  const b = e.target instanceof Element ? e.target.closest('[data-life-badge]') : null;
+  if (!(b instanceof HTMLElement)) return;
+  e.preventDefault();
+  if (life.open && life.open.view !== undefined) return;
+  life.recent.splice(+(b.dataset.lifeBadge || 0), 1);
+}
+// The badges' time on screen (Kim, 6 Dec: an event stays 5 minutes of running play, or until dismissed): ms of running play added each
+// frame the game runs (page/ui2alerts alertTick); a row past ALERT_SHOW leaves.
+function lifeAge(ms) {
+  if (life.st !== st) return;
+  for (const r of life.recent) r.shown = (r.shown || 0) + ms;
+  if (life.recent.some((r) => r.shown >= ALERT_SHOW && !(life.open && life.open.rows.includes(r))))
+    life.recent = life.recent.filter((r) => r.shown < ALERT_SHOW || (life.open && life.open.rows.includes(r)));
+}
+// Options: a switch a kind (Kim: every kind can be turned off), kept in this browser as the theme is.
+function drawLifeOptions() {
+  const box = $('lifeKinds');
+  if (!box) return;
+  box.innerHTML = Object.entries(LIFE_KINDS)
+    .map(
+      ([k, d]) =>
+        `<label class="life-kind"><input type="checkbox" data-life-kind="${k}"${lifeOff.has(k) ? '' : ' checked'}>` +
+        `<span class="life-ico" aria-hidden="true">${d.icon()}</span><span>${esc(d.label)}</span></label>`,
+    )
+    .join('');
+}
+if ($('lifeKinds')) {
+  $('lifeKinds').addEventListener('change', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('[data-life-kind]') : null;
+    if (!(b instanceof HTMLInputElement) || !b.dataset.lifeKind) return;
+    if (b.checked) lifeOff.delete(b.dataset.lifeKind);
+    else lifeOff.add(b.dataset.lifeKind);
+    try {
+      localStorage.setItem(LIFE_OFF_KEY, JSON.stringify([...lifeOff]));
+    } catch (err) {
+      /* no storage: the choice holds until the page is closed */
+    }
+  });
+  $('landOptions').addEventListener('click', drawLifeOptions);
+}

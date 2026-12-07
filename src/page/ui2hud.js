@@ -57,7 +57,14 @@ const ui = {
   ftab: 'sum', // the tab open on the portrait's panel (page/ui2pawn): Summary, where it opens
   /** @type {string | null} */ pinfo: null, // the plan bar
   /** @type {string | null} */ binfo: null, // the Build sheet
-  /** @type {string | null} */ yinfo: null, // the season's line
+  /** @type {string | null} */ yinfo: null, // the season's line, or an alert of the column ('alert-' and its key)
+  /** @type {Map<string, number>} when each alert now shown first showed, in order (page/ui2alerts alertOrder) */
+  alertSeen: new Map(),
+  alertSeq: 0,
+  /** @type {Map<string, number>} an event alert's ms of running play on screen (page/ui2alerts alertTick, ALERT_SHOW) */
+  alertAge: new Map(),
+  /** @type {Set<string>} the event alerts dismissed */
+  alertGone: new Set(),
   // ---- read off the state and kept between frames ----
   buildCall: false, // something can be built that is called for: the mode button's mark (page/ui2modes)
   /** @type {{mark: string, tile: number, cls: string, html: string, why: string}[] | null} the marks on the land, for a tap */
@@ -197,19 +204,28 @@ function yearGo(chain, hh, f) {
   return first === undefined ? null : { chain, tile: first };
 }
 const YEAR_GO = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest' };
+// The alert column's height: from under the portrait to above the plan strip (or the bottom corners), in steps of 10 px
+function alertRoom() {
+  const top = u2.facewrap.getBoundingClientRect().top + 62,
+    d = u2.dock.getBoundingClientRect(),
+    foot = !u2.dock.hidden && d.height > 0 ? d.top : u2.bottom.getBoundingClientRect().top;
+  return Math.max(0, Math.floor((foot - 10 - top) / 10) * 10);
+}
 function renderYear() {
   const { hh, f } = playedHouse();
   if (!hh) return;
   const Y = seasonView(hh, f),
-    A = alertsNow(hh, f), // the alerts at three levels (page/ui2alerts)
+    A = alertsShown(hh, f), // the alerts at three levels and the life events' badges (page/ui2alerts)
+    room = alertRoom(),
     key =
+      `${room}|` +
       `${Y.c.year}|${Y.c.doy}|${Y.line}|${Y.ripe.join()}|${ui.yinfo}|${Y.go ? `${Y.go.chain}${Y.go.tile}` : ''}|` +
       A.map((a) => `${a.k}${a.n}${a.line}`).join();
   if (!needsDraw('year', key)) return;
-  // the year itself is the calendar's (page/ui2cal); here only its pressing window, as a line under the corners
-  u2.alert.className = `u2-alert ${toneCls(Y.press)}`;
-  // the window's glyph and the game days left; a tap says it in words (Kim)
-  u2.alert.innerHTML =
+  // the season's pressing window is the calendar button's right part (Kim, 6 Dec, mock E1: the top bar's middle band goes): the
+  // window's glyph and the game days left, coloured by how pressing it is; a tap says it in words (Kim) and unfolds the window's act
+  u2.season.className = `u2-season ${toneCls(Y.press)}`;
+  u2.season.innerHTML =
     `<button type="button" class="u2-yline" data-hud="pinfo" data-slot="yinfo" data-k="year" aria-pressed="${ui.yinfo === 'year'}" ` +
     `aria-label="${esc(Y.line)}" title="${esc(Y.line)}">${Y.chips
       .map(
@@ -218,9 +234,7 @@ function renderYear() {
           `${x.unit ? unitIcon('day', x.unit) : ''}</span>`, // the unit an icon (Kim)
       )
       .join('')}</button>` +
-    alertChips(A) +
-    alertPanel(A) +
-    // a tap on the line unfolds its panel under it: the words, and the window's act (Kim: the act's button no longer in the bar)
+    // a tap on the season unfolds its panel under it: the words, and the window's act (Kim: the act's button no longer in the bar)
     (ui.yinfo === 'year'
       ? `<div class="u2-abody u2-ypanel down"><p class="u2-ywords">${esc(Y.line)}.</p>` +
         (Y.go
@@ -230,6 +244,9 @@ function renderYear() {
           : '') +
         '</div>'
       : '');
+  // the alerts: the column at the left edge, under the portrait, down to the plan strip (Kim, 6 Dec; VB-2176)
+  u2.acol.innerHTML = alertColumn(A, room);
+  u2.acol.hidden = !A.length;
 }
 // ---- the tabs ----
 // Centre tile i in the land between the bars, at once: no glide, the zoom kept (Kim, 2 Dec: the map moves only when the player drags
@@ -255,12 +272,16 @@ function sayResult(r, done) {
 function renderHud() {
   const { id, hh, f } = playedHouse();
   if (id < 0 || !hh || !f) return;
+  alertTick(hh, f); // the events' time on screen (page/ui2alerts)
   renderYear();
+  renderDec(); // the Decisions button and its list (page/ui2dec)
   faceRender(id);
-  // the season's line fills the top bar all year, a calm one too (Kim: a calm line hidden read as the top bar gone, and every game
-  // now opens in a calm winter); a tab over it or a tile's ring empties it, and the bar stays (Kim: filled, also with no content)
-  u2.alert.hidden = false;
-  u2.alert.classList.toggle('empty', (!!ui.tab && !U2_SOON[ui.tab]) || !!ui.place);
+  // the season shows in the calendar button all year, a calm one too (Kim: a calm line hidden read as the top bar gone, and every
+  // game opens in a calm winter); a tab over it or placing a building empties it, and the button keeps its size
+  const empty = (!!ui.tab && !U2_SOON[ui.tab]) || !!ui.place;
+  u2.season.hidden = false;
+  u2.season.classList.toggle('empty', empty);
+  u2.acol.classList.toggle('empty', empty);
   renderBuild(f);
   landMarks(id, hh, f);
   renderPlan();
@@ -340,6 +361,10 @@ const UI_CLICKS = {
     ui.face = +d.pawn === played() ? null : +d.pawn;
     ui.finfo = null;
     u2Fold('face');
+  },
+  alertGone: (d) => {
+    ui.alertGone.add(d.k); // an event dismissed from the column (page/ui2alerts)
+    ui.yinfo = null;
   },
   pinfo: (d) => {
     const k = d.slot || 'pinfo'; // a chip's words, or all of them under "i" (page/ui2kit factChips)

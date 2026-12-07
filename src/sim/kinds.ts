@@ -317,6 +317,7 @@ const THINGS: Record<string, { name: string; good?: string; food?: string }> = {
   butter: { name: 'butter', good: 'butter', food: 'butter' },
   fish: { name: 'fish', food: 'fish' },
   'dried fish': { name: 'dried fish', good: 'dried fish', food: 'dried fish' },
+  'salt herring': { name: 'salt herring', good: 'salt herring', food: 'salt herring' },
   'wild food': { name: 'berries, mushrooms and nuts', food: 'gathered' },
   hide: { name: 'hides', good: 'hide' },
   shoes: { name: 'shoes' },
@@ -462,7 +463,7 @@ ASK.farmAfterPlans.push(rule('grind'), rule('hewQuern'), rule('raiseStone')); //
 ASK.farmAfterPlans.push(rule('cutWhet'), rule('hewGrind')); // whetstone and grindstone (VB-743, sim/whetstone)
 ASK.farmAfterPlans.push(rule('millgrain'), rule('grindAtMill')); // grain carried to a mill in reach and ground there (VB-093, sim/mill)
 ASK.farmAfterPlans.push(rule('burntar'), rule('tarhouse'), rule('tarboat')); // tar (VB-301, sim/tar)
-ASK.farmAfterPlans.push(rule('boilsalt')); // salt (VB-700, sim/saltpan)
+ASK.farmAfterPlans.push(rule('boilsalt'), rule('boilaway')); // salt (VB-700, sim/saltpan), and on a salt trip (Kim, 6 Dec)
 ASK.farmAfterPlans.push(rule('fire')); // pots (VB-366, sim/pottery)
 ASK.farmAfterPlans.push(rule('smelt'), rule('mendtools'), rule('poles')); // iron, the tools and fence poles (VB-701, VB-121, sim/ironwork)
 ASK.farmAfterPlans.push(rule('cobble'), rule('harness')); // shoes and harness (VB-911, sim/leather)
