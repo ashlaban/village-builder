@@ -214,7 +214,7 @@ function repaintTiles(near, far) {
       if (o) o.stale = true;
     }
 }
-// The world's painted overview (stagePainted.over, page/loader): the picture a world set aside comes back with, and the minimap's.
+// The world's painted overview (stagePainted.over, page/loader): the picture a world set aside comes back with.
 // A repaint puts its canvas there when done; one left stale when the world is swapped out is marked stale again when it comes back.
 const overOf = (cx, cy) => stagePainted && stagePainted.over.find((o) => o.cx === cx && o.cy === cy);
 // Repaint worn paths whose stage changed (sim/paths): the close levels around them are marked stale and painted again on demand,

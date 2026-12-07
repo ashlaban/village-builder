@@ -21,7 +21,6 @@
   "page/walks.js",
   "page/water.js",
   "page/loader.js",
-  "page/minimap.js",
   "page/tileinfo.js",
   "page/input.js",
   "page/look.js",

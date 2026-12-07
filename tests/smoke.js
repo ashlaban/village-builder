@@ -1,7 +1,17 @@
 // @suite extended
 // The page in jsdom, at night (docs/testing.md): the tiny map, its panels, a year skipped, regenerating, the toasts, the goodwill rows and
 // the action bar. Its quick sibling in verify is tests/page.js; the harness both load the page with is tests/lib/dompage.js.
-const P = require('./lib/dompage').openPage({ label: 'SMOKE', spring: true, classic: true }); // a spring start (VB-2120): the herds out and the carts at work by the checks
+const P = require('./lib/dompage').openPage({
+  label: 'SMOKE',
+  spring: true,
+  classic: true,
+  // a jump of the camera, as a player's on the map (the page keeps its camera in its closure)
+  patch: (h) =>
+    h.replace(
+      'const cam = { x: 0, y: 0, z: 0.2 };',
+      'const cam = { x: 0, y: 0, z: 0.2 }; window.__look = (x, y) => { stopIntro(); vel.x = vel.y = 0; cam.x = x; cam.y = y; };',
+    ),
+}); // a spring start (VB-2120): the herds out and the carts at work by the checks
 const { win, doc, fail, tick } = P;
 const names = [
   'water',
@@ -169,15 +179,8 @@ const iv = setInterval(async () => {
       );
       const plan = P.st.plans.households.get(hh3.id),
         want = plan.want;
-      // the page keeps its camera in its closure: the check moves it as a player does, by a press on the minimap (which maps its box to the world)
-      const mm = q('#minimap'),
-        W = P.st.w.W,
-        H = P.st.w.H,
-        look = (x, y) => {
-          mm.setPointerCapture = () => {};
-          mm.getBoundingClientRect = () => ({ left: 0, top: 0, width: W, height: H });
-          mm.dispatchEvent(new win.MouseEvent('pointerdown', { clientX: x, clientY: y, bubbles: true }));
-        };
+      // the camera moved to each farm, as a jump on the map would (the minimap that did it went with the old interface)
+      const look = (x, y) => win.__look(x, y);
       let best = 0;
       // herds are drawn only by day and out of the stall (animate, drawHerds): the page is shown a calendar ten days on while the check looks;
       // the simulation's own time is left alone

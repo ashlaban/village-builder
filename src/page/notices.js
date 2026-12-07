@@ -18,7 +18,7 @@ $('noticeList').innerHTML = Object.entries(Sim.NOTABLE)
       `<label class="dchk"><input type="checkbox" data-notice="${k}"${noticeOff.has(k) ? '' : ' checked'}> ${esc(label)}</label>`,
   )
   .join('');
-// The list is the bell's, in the map's bar under the minimap (VB-338): it opens over the minimap, and shuts on a press elsewhere or Esc.
+// The list is the bell's, in the map's bar (VB-338): it opens over the bar, and shuts on a press elsewhere or Esc.
 function closeNotices() {
   closeOverlayList(); // and the overlays' list (page/overlays), placed as this one
   $('noticePop').hidden = true;

@@ -114,12 +114,10 @@ fs.writeFileSync(page_, html);
     await page.evaluate(() => {
       const vs = window.__vb.st.villages;
       window.__vb.reachFrom(vs.reduce((a, v) => (v.farmsteads.length > vs[a].farmsteads.length ? v.id : a), 0));
-      document.body.classList.add('minimap-open');
     });
   if (overlay)
     await page.evaluate((id) => {
       document.getElementById(id + 'Btn').click();
-      document.body.classList.add('minimap-open');
     }, overlay);
   await page.waitForTimeout(1500);
   const info = await page.evaluate(() => {
