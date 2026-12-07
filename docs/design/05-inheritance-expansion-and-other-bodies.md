@@ -222,6 +222,19 @@ One mechanism for every night a pawn spends away from its household's house: a j
 | State and owner | `st.away[]`, the open stays, owned by `sim/away` (a new module that takes the journeys out of `sim/agents`, as VB-422 meant to split them): each `{id, pawn, why, bed (a tile, or none on the road), roof ('none', 'booth' or 'house'), food, from, to}`, plain data, with the journeys' ids and due legs; `agent.away` indexes a pawn's stay. `st.booths[]`, owned by `sim/building`: `{id, tile, by, built, cond, condAt}`, rotting lazily as a house's condition does. A save's `st.journeys` loads as stays. As built (Proposed, VB-783, VB-784, VB-962, 17 Nov): a stay's pack holds the grain by crop; `sim/agents` keeps the walking and the bed, and tells `sim/away` of a leg's end, a death and an arrival by events; a booth is `{id, tile, by (the household), maker (the pawn who staked it), guests, built, wood, cond, condAt}`, and `st.booths` holds the live ones only |
 | Cost | Entities: the pawns away, tens on an island of 1,000 (about 26 journeys a year at `medium-ref`, a few sites' workers). Cadence: a meal a day each, from the pack; a leg when one is due. Work: constant a call. No loop over pawns is added: the household's meal skips a member by its index |
 
+### A big man's estate (Kim, 7 December 2026)
+
+From the prototype in `docs/future/big-man-estate/`. One household owns a seat with its own fields and the land of farms others
+work as tenants (*landbor*), with torp and servants beside them. Only Kim's answers stand here; the prototype's numbers are findings.
+
+| Aspect | Design | Status |
+| --- | --- | --- |
+| The rent | A tenant pays a fixed rent in kind (*avrad*), not a share of the harvest, so the tenant carries the bad year unless the owner forgives the rent; forgiving it is the owner's Decision (Land and rights, Tenancy) | Decided, 7 Dec |
+| The lease | A tenancy runs 6 years and is renewed as a Decision | Decided, 7 Dec |
+| How estates arise | In play, by the roads to the elite (Roads to the elite, below); some scenarios, debug scenarios above all, may start with one, but not Founders, Solo or Populous | Decided, 7 Dec |
+| The mill | The village mill stays the meeting's decision; an estate's owner may commission the big mill | Decided, 7 Dec |
+| Left out | No thralls. Frälse (freedom from dues for service to the Crown) later, as an abstract bargain with no warfare | Decided, 7 Dec |
+
 ### Households and other bodies (slice 5, 11 November)
 
 Proposed by slice 5's plan (backlog VB-184, 11 November 2026), from `docs/slices.md` 3.5 and target-v2 (4.4, 4.6, trace 7.1). A body is
