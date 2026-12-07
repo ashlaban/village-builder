@@ -404,7 +404,8 @@ function lifeCardHTML(c, cls) {
     // one kind of card, with its badge (Kim, 7 Dec): Dismiss, the default, takes the badge away; Keep leaves it at the edge
     (cls
       ? ''
-      : `<button type="button" class="u2-lifeok u2-lifedis" data-life-ok>Keep</button> ` +
+      : `<button type="button" class="u2-lifebook" data-life-chron aria-label="Chronicle" title="Chronicle">${CHRON_BOOK}</button>` +
+        `<button type="button" class="u2-lifeok u2-lifedis" data-life-ok>Keep</button> ` +
         `<button type="button" class="u2-lifeok" data-life-dismiss>Dismiss</button>`) +
     '</div>'
   );
@@ -432,7 +433,9 @@ function lifeDraw() {
         lifeBadgeSig = '';
         lifeBadges();
         lifeClose(o.view === undefined);
-      } else if (t && t.closest('[data-life-ok]')) lifeClose(life.open === null || life.open.view === undefined);
+      } else if (t && t.closest('[data-life-chron]'))
+        chronOpen(); // the card stays under it
+      else if (t && t.closest('[data-life-ok]')) lifeClose(life.open === null || life.open.view === undefined);
     });
     document.body.appendChild(el);
   }

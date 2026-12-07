@@ -164,6 +164,29 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     assert.strictEqual(both.speed, 0, "the played pawn's death pauses");
     assert.notStrictEqual(both.now, me, 'the player goes on as the successor');
     await shot('life-succession');
+    // the book on the card opens the chronicle of the line (Kim, 5 Dec: a ladder, the one played now at the foot and unfolded; the
+    // remembered wording a tap away)
+    await page.locator('#u2Life .u2-lifecard:not(.under) [data-life-chron]').click();
+    await page.waitForSelector('#u2Chron:not([hidden]) .u2-chladder');
+    const lad = await page.evaluate(() => ({
+      rungs: document.querySelectorAll('#u2Chron .u2-chrung:not(.before)').length,
+      foot: document.querySelector('#u2Chron .u2-chrung:last-child .u2-chname b').textContent,
+      open: document.querySelector('#u2Chron .u2-chrung.open .u2-chname b').textContent,
+      now: __lifeTest.Sim.fullName(__lifeTest.st.pawns[__lifeTest.played()]),
+    }));
+    assert.ok(lad.rungs >= 2, `the ladder holds the dead pawn and its successor: ${lad.rungs}`);
+    assert.strictEqual(lad.foot, lad.now, 'the one played now is at the foot');
+    assert.strictEqual(lad.open, lad.now, 'and unfolded');
+    await page.locator('#u2Chron .u2-chrung:not(.before) [data-chron-rung]').first().click();
+    await page.locator('#u2Chron .u2-chrung.open [data-chron-entry]').last().click();
+    await page.waitForSelector('#u2Chron .u2-chtold .told');
+    assert.ok(
+      /^"In the /.test(await page.locator('#u2Chron .u2-chtold .told').textContent()),
+      'an entry told as remembered',
+    );
+    await shot('life-chronicle');
+    await page.locator('#u2Chron [data-chron-close]').click();
+    await page.waitForFunction(() => document.getElementById('u2Chron').hidden);
     await page.locator('[data-life-ok]').click();
     await page.waitForFunction(() => document.getElementById('u2Life').hidden);
     // the badge stays until dismissed (Kim, 6 Dec): still there 5 game days on; its panel lists the events and Dismiss takes it away
