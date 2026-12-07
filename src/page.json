@@ -67,6 +67,7 @@
   "page/ui2site.js",
   "page/ui2hud.js",
   "page/ui2alerts.js",
+  "page/ui2dec.js",
   "page/ui2life.js",
   "page/ui2chron.js",
   "page/ui2plan.js",

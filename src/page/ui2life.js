@@ -1,12 +1,11 @@
-// @sys page/ui2life: the line's life events as cards over the map that pause the game, and as badges at the left edge (Kim, 5-6 Dec)
+// @sys page/ui2life: the line's life events as cards over the map that pause the game, and as badges in the alert column (Kim, 5-7 Dec)
 // ======== life-event cards (Kim, 5 Dec 2026; docs/future/life-events) ========
 // The line's own life events are read from the record as they are written: a child born to the played pawn, a marriage of the played
 // pawn or of its child, a child moving out (not by marriage, which its marriage tells), and a death in the played household. Each
 // pauses the game with a card over the map (Kim: a birth pauses too); the events of one game day share one card (Kim). The played
 // pawn's own death shows two cards stacked, its death and the succession (page/play lineNews), and pauses (Kim, 5 Dec 22:57). Every
 // kind can be turned off in Options (Kim: a setting per kind): off, it shows no card and does not pause, and its badge stays. Every
-// event is also a badge at the left edge of the screen (Kim: they also appear as alerts, badges at the edge; 6 Dec: along the left
-// side, until dismissed).
+// event is also a badge in the alert column at the left edge (Kim: they also appear as alerts, badges at the edge; page/ui2alerts).
 // The page only reads st.
 const LIFE_OFF_KEY = 'vb.lifeOff';
 // The kinds, in the order Options lists them: label and icon.
@@ -55,7 +54,7 @@ try {
   /* no storage: every kind on */
 }
 /** @typedef {{kind: string, ev: any, faces: number[], title: string, dead?: boolean, self?: boolean, arrow?: boolean,
- *   note?: string, chips?: string[], words?: string[], pause?: boolean}} LifeRow */
+ *   note?: string, chips?: string[], words?: string[], pause?: boolean, shown?: number}} LifeRow */
 /** @typedef {{day: number, rows: LifeRow[], stack?: boolean, under?: LifeCard, view?: number}} LifeCard */
 /** @type {{st: object | null, from: number, seen: WeakSet<object>, cards: LifeCard[], open: LifeCard | null, resume: number,
  *   recent: LifeRow[], keys: Set<string>, gseen: number[], givers: Set<string>}} */
@@ -262,8 +261,8 @@ function lifeWords(row) {
 function lifeTick() {
   lifeBadges();
   if (!UI2 || !st || !st.player) return;
-  if (life.st !== st) {
-    // a new game or a load: only what happens from now on is told
+  if (life.st !== st || st.t < life.from) {
+    // a new game or a load (or time set back, by a load or a test's hand): only what happens from now on is told
     Object.assign(life, {
       st,
       from: st.t,
@@ -430,8 +429,6 @@ function lifeDraw() {
             (r) => o.view !== undefined || !lifeOff.has(r.kind),
           );
         life.recent = life.recent.filter((r) => !shown.includes(r));
-        lifeBadgeSig = '';
-        lifeBadges();
         lifeClose(o.view === undefined);
       } else if (t && t.closest('[data-life-chron]'))
         chronOpen(); // the card stays under it
@@ -455,12 +452,11 @@ function lifeClose(resume) {
   if (resume && life.resume > 0) setSpeed(life.resume);
   life.resume = 0;
 }
-// ---- the badges along the left edge (Kim, 6 Dec: "along the left side of the screen ... appear from the display edge, approximately
-// square"): one a life event since it was dismissed, newest at the foot, under the portrait; the kind of event first, a large mark on
-// its kind's colour, and the people in it as small faces along its bottom border (Kim, 6 Dec: told apart from the portrait above).
-// A tap opens its event's card again (Kim, 7 Dec); a badge stays until dismissed on its card or by a right-click.
-// At most LIFE_BADGES show; the older are counted on the last.
-const LIFE_BADGES = 6;
+// ---- the badges, entries of the alert column (VB-2176; Kim, 6-7 Dec: one column, the life badges one kind of entry in it) ----
+// One a life event since it was dismissed, at the info level, newest nearest the foot (page/ui2alerts alertColumn): the kind of event
+// first, a large mark on its kind's colour, and the people in it as small faces along its bottom border (Kim, 6 Dec: told apart from the
+// portrait above). A tap opens its event's card again (Kim, 7 Dec); it stays 5 minutes of running play (ALERT_SHOW) or until dismissed
+// on its card or by a right-click.
 const LIFE_TINT = {
   birth: 'b',
   marriage: 'm',
@@ -475,60 +471,55 @@ const LIFE_TINT = {
   debt: 'v',
   bond: 'f',
 };
-let lifeBadgeSig = '';
-function lifeBadges() {
-  let el = $('u2LifeEdge');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'u2LifeEdge';
-    el.className = 'u2-lifeedge';
-    el.addEventListener('click', (e) => {
-      // a tap on a badge opens its event's card again (Kim, 7 Dec), without pausing; Keep closes it, Dismiss takes the badge away
-      const b = e.target instanceof Element ? e.target.closest('[data-life-badge]') : null;
-      if (!(b instanceof HTMLElement) || life.open) return;
-      const i = +(b.dataset.lifeBadge || 0);
-      life.open = { day: -1, rows: [life.recent[i]], view: i };
-      lifeDraw();
-    });
-    // a right-click (or a long press) on a badge dismisses it without opening its card (Kim, 7 Dec)
-    el.addEventListener('contextmenu', (e) => {
-      const b = e.target instanceof Element ? e.target.closest('[data-life-badge]') : null;
-      if (!(b instanceof HTMLElement)) return;
-      e.preventDefault();
-      if (life.open && life.open.view !== undefined) return;
-      life.recent.splice(+(b.dataset.lifeBadge || 0), 1);
-      lifeBadgeSig = '';
-      lifeBadges();
-    });
-    document.body.appendChild(el);
-  }
-  const on = UI2 && !!st && life.st === st && !$('u2').hidden && life.recent.length > 0;
-  const sig = on ? `${life.recent.length}:${life.recent.map((r) => r.ev.t + r.kind).join()}` : '';
-  if (sig === lifeBadgeSig) return;
-  lifeBadgeSig = sig;
-  el.hidden = !on;
-  if (!on) return;
-  const face = $('u2Face').getBoundingClientRect();
-  el.style.top = `${Math.round(face.bottom + 12)}px`;
-  const n = life.recent.length,
-    from = Math.max(0, n - LIFE_BADGES);
-  el.innerHTML = life.recent
-    .slice(from)
-    .map((r, j) => {
-      const i = from + j,
-        who = r.kind === 'succession' ? [r.faces[1]] : r.faces,
-        more = j === 0 && from > 0 ? `<b class="u2-lifemore">+${from}</b>` : '';
-      return (
-        `<div class="u2-lifeslot"><button type="button" class="u2-lifebadge t${LIFE_TINT[r.kind]}" data-life-badge="${i}" ` +
-        `aria-label="${esc(r.title)}" title="${esc(r.title)}">` +
-        `<span class="u2-lifebk">${LIFE_KINDS[r.kind].icon()}</span>` +
-        `<span class="u2-lifebp">${who.map((id) => `<span class="${r.dead ? 'dead' : ''}">${faceImg(id, 'face')}</span>`).join('')}` +
-        '</span>' +
-        `${more}</button>` +
-        '</div>'
-      );
-    })
-    .join('');
+// The column redraws when the list changes (its key holds the entries); nothing to draw here.
+function lifeBadges() {}
+// The rows as the column's entries: {k, level 0, life: the row, at: its index in life.recent, line}.
+const lifeAlerts = () =>
+  life.st === st
+    ? life.recent.map((r, i) => ({
+        k: `life-${r.kind}-${r.ev.t}-${r.ev.pawn}`,
+        level: 0,
+        life: r,
+        at: i,
+        icon: '',
+        n: '',
+        line: r.title,
+      }))
+    : [];
+// An entry's look: the kind's mark on its colour, the faces along its foot.
+function lifeBadgeHTML(a) {
+  const r = a.life,
+    who = r.kind === 'succession' ? [r.faces[1]] : r.faces;
+  return (
+    `<button type="button" class="u2-yalert u2-lifebadge t${LIFE_TINT[r.kind]}" data-life-badge="${a.at}" ` +
+    `aria-label="${esc(r.title)}" title="${esc(r.title)}"><span class="u2-lifebk">${LIFE_KINDS[r.kind].icon()}</span>` +
+    `<span class="u2-lifebp">${who.map((id) => `<span class="${r.dead ? 'dead' : ''}">${faceImg(id, 'face')}</span>`).join('')}` +
+    '</span></button>'
+  );
+}
+// A tap on a badge opens its event's card again, without pausing; a right-click (or a long press) dismisses it without opening it.
+function lifeBadgeTap(e) {
+  const b = e.target instanceof Element ? e.target.closest('[data-life-badge]') : null;
+  if (!(b instanceof HTMLElement) || life.open) return;
+  const i = +(b.dataset.lifeBadge || 0);
+  if (!life.recent[i]) return;
+  life.open = { day: -1, rows: [life.recent[i]], view: i };
+  lifeDraw();
+}
+function lifeBadgeDismiss(e) {
+  const b = e.target instanceof Element ? e.target.closest('[data-life-badge]') : null;
+  if (!(b instanceof HTMLElement)) return;
+  e.preventDefault();
+  if (life.open && life.open.view !== undefined) return;
+  life.recent.splice(+(b.dataset.lifeBadge || 0), 1);
+}
+// The badges' time on screen (Kim, 6 Dec: an event stays 5 minutes of running play, or until dismissed): ms of running play added each
+// frame the game runs (page/ui2alerts alertTick); a row past ALERT_SHOW leaves.
+function lifeAge(ms) {
+  if (life.st !== st) return;
+  for (const r of life.recent) r.shown = (r.shown || 0) + ms;
+  if (life.recent.some((r) => r.shown >= ALERT_SHOW && !(life.open && life.open.rows.includes(r))))
+    life.recent = life.recent.filter((r) => r.shown < ALERT_SHOW || (life.open && life.open.rows.includes(r)));
 }
 // Options: a switch a kind (Kim: every kind can be turned off), kept in this browser as the theme is.
 function drawLifeOptions() {

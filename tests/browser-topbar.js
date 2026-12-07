@@ -18,7 +18,7 @@ const html = browserHTML(
   builtPage().replace(
     HOOK,
     'window.__topTest = { zoom(z) { cam.z = zt = z; vel.x = vel.y = 0; }, get z() { return cam.z; }, get R() { return w.R; }, ' +
-      'get st() { return st; }, get Sim() { return Sim; }, col: (list, room) => alertColumn(list, room), ' +
+      'get st() { return st; }, age: (ms) => lifeAge(ms), get SHOW() { return ALERT_SHOW; }, get Sim() { return Sim; }, col: (list, room) => alertColumn(list, room), ' +
       ' pause: () => setSpeed(0), farm: () => playedHouse().f, frostRisk: (e) => frostRisk(e, planNow()), open: (i) => { ui.at = i; redraw("marks"); } };\n' +
       HOOK,
   ),
@@ -254,27 +254,47 @@ const BAR = () =>
     });
     assert.deepStrictEqual(frost, [true, false], `the frost risk: after the earliest frost, before it: ${frost}`);
     // the played pawn's death (Kim, 4 Dec): the player goes on as its successor by the custom at once, with no pause, and the change is
-    // an info alert in the bar; the old interface's succession box stays hidden
+    // a life event's badge in the alert column (page/ui2life, VB-2176); the old interface's succession box stays hidden
     const line = await page.evaluate(async () => {
       const { st, Sim } = window.__topTest,
         dead = st.player.pawn,
         heir = Sim.successor(st, dead);
       Sim.command(st, { actor: dead, verb: 'kill', source: 'debug' });
       await new Promise((r) => setTimeout(r, 1500));
-      const chip = document.querySelector('[data-k="alert-line"]');
+      const chip = [...document.querySelectorAll('#u2Acol [data-life-badge]')].find((b) =>
+        /^You are .+ now$/.test(b.getAttribute('aria-label') || ''),
+      );
       return {
         heir: heir && heir.id,
         pawn: st.player.pawn,
-        chip: chip && chip.getAttribute('aria-label'),
+        chip: chip ? chip.getAttribute('aria-label') : null,
         box: document.getElementById('succession').hidden,
       };
     });
     assert(line.heir !== null && line.pawn === line.heir, `the successor is played at once: ${JSON.stringify(line)}`);
-    assert(
-      /^Info: .+ has died\. You now play /.test(line.chip || ''),
-      `the change is an info alert: ${JSON.stringify(line)}`,
-    );
+    assert(/^You are .+ now$/.test(line.chip || ''), `the change is a badge in the column: ${JSON.stringify(line)}`);
     assert(line.box, 'the succession box stays hidden while the line goes on');
+    // an event stays 5 minutes of running play (Kim, 6 Dec; ALERT_SHOW), then leaves the column
+    const left = await page.evaluate(async () => {
+      const T = window.__topTest,
+        n = () => document.querySelectorAll('#u2Acol [data-life-badge]').length;
+      // the death's cards are closed first: a badge whose card is open stays while it is
+      for (let k = 0; k < 4 && document.querySelector('[data-life-ok]'); k++) {
+        document.querySelector('[data-life-ok]').click();
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      const before = n();
+      T.age(T.SHOW - 1000);
+      await new Promise((r) => setTimeout(r, 300));
+      const still = n();
+      T.age(1000);
+      await new Promise((r) => setTimeout(r, 300));
+      return { before, still, after: n(), show: T.SHOW };
+    });
+    assert(
+      left.show === 300000 && left.before > 0 && left.still === left.before && left.after === 0,
+      `the life badges leave after 5 minutes of running play: ${JSON.stringify(left)}`,
+    );
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log(
       `top bar OK (line: "${calm}"); pins ${share(near).toFixed(2)} of a hex's radius at both zooms, gone at a hex of ${far.hex.toFixed(0)} px; alerts ${chips.map((c) => c.k).join(', ')}`,

@@ -8,8 +8,23 @@
 // Info: fields ripe for harvest. Warning: the frost a few days off, with a crop still out. Problem: a crop lost.
 // A rule is plain page code over what the player may know: the frost's earliest day (sim/weather WEATHER, never this year's drawn day,
 // which nobody knows before it falls) and the frost once seen (frostSeen).
-const ALERT_FROST_DAYS = 3, // game days before the earliest frost the warning shows
-  ALERT_LOST_DAYS = 3; // game days a lost crop stays a problem in the bar (as the harvest's news, page/ui2hud HARVEST_NEWS)
+const ALERT_FROST_DAYS = 3; // game days before the earliest frost the warning shows
+// How long an event stays in the column: 5 real minutes of running play (Kim, 6 Dec: to begin with; a tuning value), or until dismissed.
+// A warning or a problem stays while its rule holds.
+const ALERT_SHOW = 5 * 60 * 1000;
+// The farm's latest crop lost to the frost: the record read from where it was last read to its end, never again from its start.
+/** @type {{st: object | null, at: number, farm: number, ev: any}} */
+const lostSeen = { st: null, at: 0, farm: -1, ev: null };
+/** @param {{id: number}} f */
+function lostFrost(f) {
+  if (lostSeen.st !== st || lostSeen.farm !== f.id || lostSeen.at > st.record.length)
+    Object.assign(lostSeen, { st, farm: f.id, at: Math.max(0, st.record.length - 500), ev: null });
+  for (; lostSeen.at < st.record.length; lostSeen.at++) {
+    const ev = st.record[lostSeen.at];
+    if (ev && ev.kind === 'frost' && ev.farm === f.id) lostSeen.ev = ev;
+  }
+  return lostSeen.ev;
+}
 const ALERT_LEVEL = ['info', 'warning', 'problem'];
 // The earliest day the year's first frost may come, as a day of the year: the draw's first autumn day on this world's climate.
 function frostEarliest() {
@@ -24,22 +39,11 @@ const alertPlanned = (chain, tile) => {
   const P = planNow();
   return !!P && P.tasks.some((t) => t.kind === chain && t.site === tile);
 };
-/** @type {((hh: object, f: object) => object | null)[]} the rules, in no order: the bar sorts by level */
+/** @typedef {{k: string, level: number, icon: string, n: string, line: string, event?: boolean, go?: any, fix?: any, life?: any,
+ *   at?: number}} Alert */
+/** @type {((hh: object, f: any) => Alert | null)[]} the rules, in no order: the bar sorts by level */
 const ALERT_RULES = [
-  // info: the line's news (Kim, 4 Dec): the played pawn died and the player goes on as its successor by the custom (page/play lineNews)
-  (hh, f) => {
-    const L = lineNews;
-    if (!L || L.pawn !== played() || st.t >= L.t + LINE_NEWS_DAYS * Sim.DAY) return null;
-    const home = farmOf(st.pawns[L.pawn]);
-    return {
-      k: 'line',
-      level: 0,
-      icon: goodIcon('people'),
-      n: '',
-      line: L.text,
-      go: home ? { tile: home.house, chain: null } : null,
-    };
-  },
+  // (the line's news, the played pawn's death and its successor, is the life events' succession badge: page/ui2life)
   // info: fields ripe for harvest
   (hh, f) => {
     const ripe = f.fields.filter((fd) => fd.stage === 'ripe');
@@ -165,27 +169,27 @@ const ALERT_RULES = [
       fix: open.map((o) => ({ tile: o.site, hud: 'planadd', target: o.target })),
     };
   },
-  // problem: a crop lost to the frost (the record's frost line, its words)
+  // problem: a crop lost to the frost (the record's frost line, its words), or the played pawn's harvest ended with its crop not in. An
+  // event: it shows ALERT_SHOW of running play, or until dismissed (Kim, 6 Dec); its key names the loss, so a later one shows anew.
   (hh, f) => {
-    const since = st.t - ALERT_LOST_DAYS * Sim.DAY;
-    for (let i = st.record.length - 1; i >= 0 && st.record[i].t >= since; i--) {
-      const ev = st.record[i];
-      if (ev.kind === 'frost' && ev.farm === f.id)
-        return {
-          k: 'lost',
-          level: 2,
-          icon: goodIcon('cold'),
-          n: '!',
-          line: String(Sim.eventLine(st, ev)).replace(/\.$/, ''),
-          go: Number.isInteger(ev.tile) ? { tile: ev.tile, chain: null } : null,
-        };
-    }
+    const ev = lostFrost(f);
+    if (ev)
+      return {
+        k: `lost-${ev.t}`,
+        level: 2,
+        event: true,
+        icon: goodIcon('cold'),
+        n: '!',
+        line: String(Sim.eventLine(st, ev)).replace(/\.$/, ''),
+        go: Number.isInteger(ev.tile) ? { tile: ev.tile, chain: null } : null,
+      };
     const P = Sim.planView(st, st.player.pawn),
       last = P && P.last; // the played pawn's harvest task ended with its crop not in
-    if (last && last.kind === 'harvest' && last.t >= since && last.which !== 'in')
+    if (last && last.kind === 'harvest' && last.which !== 'in')
       return {
-        k: 'lost',
+        k: `lost-h${last.t}`,
         level: 2,
+        event: true,
         icon: goodIcon('cold'),
         n: '!',
         line: 'The harvest was lost',
@@ -196,6 +200,7 @@ const ALERT_RULES = [
 ];
 // The alerts of the played farm now, the worst first. One rule for all (Kim, 2 Dec: is there a general pattern?): an alert with a fix
 // shows where its first fix is, so Show and the marked act never part; one with none goes where its rule says.
+/** @returns {Alert[]} */
 function alertsNow(hh, f) {
   if (!hh || !f) return [];
   return ALERT_RULES.map((r) => r(hh, f))
@@ -206,6 +211,23 @@ function alertsNow(hh, f) {
       return fx ? { ...a, go: { tile: fx.tile, chain: fx.hud === 'chain' ? fx.chain : null } } : a;
     })
     .sort((a, b) => b.level - a.level);
+}
+// What the column shows: the rules' alerts, an event among them while its time lasts and it is not dismissed, and the life events'
+// badges (page/ui2life), every one an entry alike (Kim, 6 Dec: one stack).
+function alertsShown(hh, f) {
+  return alertsNow(hh, f)
+    .filter((a) => !a.event || ((ui.alertAge.get(a.k) || 0) < ALERT_SHOW && !ui.alertGone.has(a.k)))
+    .concat(lifeAlerts());
+}
+// Each frame: ms of running play (the game not paused, the page in sight) added to the time of each event shown.
+let alertClock = 0;
+function alertTick(hh, f) {
+  const now = performance.now(),
+    ms = alertClock && speed > 0 && !document.hidden ? Math.min(1000, now - alertClock) : 0;
+  alertClock = now;
+  if (!ms || !hh || !f) return;
+  for (const a of alertsNow(hh, f)) if (a.event) ui.alertAge.set(a.k, (ui.alertAge.get(a.k) || 0) + ms);
+  lifeAge(ms);
 }
 // The alerts as one column at the left edge, under the portrait (Kim, 6 Dec; VB-2176): an inverted stack, read from its foot up, problems
 // at the foot, then warnings, then info; within a level the newest nearest the foot. Every entry is the same round mark, its level its
@@ -245,6 +267,7 @@ function alertColumn(list, room) {
         const open = ui.yinfo === `alert-${a.k}`,
           // a later entry is drawn over the one above it: the foot's in front (problems over the rest, Kim)
           css = i < all.length - 1 && step < ALERT_STEP ? ` style="margin-bottom:${step - ALERT_STEP}px"` : '';
+        if (a.life) return `<div class="u2-acell"${css}>${lifeBadgeHTML(a)}</div>`; // its card opens on a tap (page/ui2life)
         return (
           `<div class="u2-acell${open ? ' open' : ''}"${css}><button type="button" class="u2-yalert a${a.level}" data-hud="pinfo" ` +
           `data-slot="yinfo" data-k="alert-${a.k}" aria-pressed="${open}" aria-label="${esc(`${cap(ALERT_LEVEL[a.level])}: ${a.line}`)}" ` +
@@ -264,7 +287,10 @@ function alertPanel(a) {
         `${actIcon('target')}${TILE_CHAINS[a.go.chain].icon()}<span>${YEAR_GO[a.go.chain]}</span></button>`
       : `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" aria-label="Jump to the alert" title="Jump to the alert">` +
         `${actIcon('target')}<span>Jump</span></button>`;
-  return `<div class="u2-abody u2-ypanel side a${a.level}"><p class="u2-ywords">${esc(a.line)}.</p>${go}</div>`;
+  const gone = a.event
+    ? `<button type="button" class="u2-ygo" data-hud="alertGone" data-k="${esc(a.k)}" aria-label="Dismiss">Dismiss</button>`
+    : '';
+  return `<div class="u2-abody u2-ypanel side a${a.level}"><p class="u2-ywords">${esc(a.line)}.</p>${go}${gone}</div>`;
 }
 // Whether a task's entry e of the lane, due by the frost, ends after the earliest day the frost may come (Kim, 2 Dec: plans keep the
 // frost's likeliest day, the task shows the risk): {at (the game hour the frost may first come)} or null.

@@ -52,6 +52,13 @@ function speedIcon(v) {
 }
 // @merge union: its entries merge by name: an icon a key, in no order that matters (tools/merge.js, VB-1679)
 const ICON = {
+  // the Decisions' signpost (VB-2177; mock E1)
+  signpost: svgIcon(
+    24,
+    24,
+    '<path d="M12 22V3"/><path d="M12 5h7l2.5 2.5L19 10h-7"/><path d="M12 12H5l-2.5 2.5L5 17h7"/>',
+    ICON_STROKE,
+  ),
   pause: svgIcon(
     14,
     14,

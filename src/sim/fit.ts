@@ -260,6 +260,7 @@ function idleLine(st: State, id: number) {
 const X_PAGE = ['explainIdle', 'idleLine'] as const;
 export {
   score,
+  urgency,
   bid,
   appraise,
   matchBar,
