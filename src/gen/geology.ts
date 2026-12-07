@@ -344,15 +344,14 @@ function lay(g: WorldInMaking) {
       }
     }
   }
-  // ---- the salt spring: one to the map, a tile of the host the seed picks among all islands; with no such tile, the land tile
-  // meeting most of the host's conditions (ties to the seed's pick), and a free one before a taken one ----
+  // ---- the salt spring: one to the map, on the main island (the largest; Kim, 7 Dec), a tile of the host the seed picks there; with
+  // no such tile, the land tile meeting most of the host's conditions (ties to the seed's pick), and a free one before a taken one ----
   for (let k = 0; k < VEINS.length; k++) {
     const v = VEINS[k];
     if (!v.spring) continue;
     const draw = streams[k],
       host = hosts[v.host],
-      land = [];
-    for (let i = 0; i < N; i++) if (!water[i]) land.push(i);
+      land = mainIsland(N, nb, water);
     if (!land.length) continue;
     let at = land.filter((i) => host(i) && !deposit[i]);
     if (!at.length) {
@@ -369,6 +368,26 @@ function lay(g: WorldInMaking) {
   }
   nearVeins({ N, nb, water, deposit, vein, veinNear });
   return { rock, deposit, depositLeft, vein, veinKind, veinNear };
+}
+// The land tiles of the largest island (water[i] 0, joined through nb), in tile order; the lower first tile among equals.
+function mainIsland(N: number, nb: Int32Array, water: ArrayLike<number>) {
+  const seen = new Uint8Array(N);
+  let best: number[] = [];
+  for (let s = 0; s < N; s++) {
+    if (water[s] || seen[s]) continue;
+    const isle = [s];
+    seen[s] = 1;
+    for (let h = 0; h < isle.length; h++)
+      for (let d = 0; d < 6; d++) {
+        const j = nb[isle[h] * 6 + d];
+        if (j >= 0 && !water[j] && !seen[j]) {
+          seen[j] = 1;
+          isle.push(j);
+        }
+      }
+    if (isle.length > best.length) best = isle;
+  }
+  return best.sort((a, b) => a - b);
 }
 // The land within reach of each hidden vein, the nearest vein's id (the lower tile first among equals), into w.veinNear (all 0 before).
 function nearVeins(w: Pick<World, 'N' | 'nb' | 'water' | 'deposit' | 'vein' | 'veinNear'>) {

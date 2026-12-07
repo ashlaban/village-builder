@@ -5,7 +5,7 @@
 // with it; the terrain brush lays ground cover and deposits on the land, and Regenerate asks before it clears them; Play starts a game on
 // the world shown, with what was painted, settled as chosen, which cannot be saved yet; placed by hand, a village and a household are laid at
 // once and stand still, Play waits for something placed and begins on what is placed. Runs in verify only.
-const { builtPage } = require('./lib/page');
+const { builtPage, mainMenu } = require('./lib/page');
 const { chromium } = require('playwright'),
   fs = require('fs'),
   path = require('path');
@@ -96,7 +96,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const a = await world();
   if (a.run || !a.demo || a.cols !== 180 || a.rows !== 130 || a.rr !== 7 || Math.abs(a.land - 0.36) > 0.02)
     fail(`the first world: ${JSON.stringify(a)}`);
-  for (const sel of ['.hud.top', '.navigation', '.map-tools']) {
+  for (const sel of ['#u2Top', '#u2Bottom', '#u2Dock']) {
     if (await page.locator(sel).first().isVisible()) fail(`${sel} of the game shows in the editor`);
   }
   const menu = await page.locator('#edMenu').boundingBox(),
@@ -164,7 +164,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.evaluate(() => {
     window.__game = window.__ed.st;
   });
-  await page.click('#menuBtn');
+  await mainMenu(page);
   await page.click('#landEdit');
   await raised();
   if ((await world()).run) fail('the game runs under the editor');
@@ -174,7 +174,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.waitForFunction(() => window.__ed.st === window.__game && !window.__ed.demo);
   if (await page.locator('#landBack').isHidden()) fail('the open game is not offered to go back to');
   await page.click('#landBack');
-  if (!(await page.locator('.hud.top').isVisible())) fail("the game's interface did not come back");
+  if (!(await page.locator('#u2Top').isVisible())) fail("the game's interface did not come back");
 
   // The terrain brush: a land tile on the open map, away from the panels; a cover dragged over it, a deposit laid on it
   const spot = (not) =>
@@ -195,7 +195,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       }
       return null;
     }, not);
-  await page.click('#menuBtn');
+  await mainMenu(page);
   await page.click('#landEdit');
   await raised();
   await page.click('#edTools [data-tool="terrain"]');
@@ -263,7 +263,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#landBack');
 
   // Play: a game on the world shown (not on a form changed since), with what was painted, settled as the Settlement tool says, not saved
-  await page.click('#menuBtn');
+  await mainMenu(page);
   await page.click('#landEdit');
   await raised();
   await page.click('#edTools [data-tool="settle"]');
@@ -327,7 +327,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     fail('no wood was cleared');
   await page.waitForFunction(() => window.__ed.st.biomeDirty.size === 0, null, { timeout: 60000 });
   await fresh('of a game, its biomeDirty repainted');
-  await page.click('#menuBtn');
+  await mainMenu(page);
   await landing();
   await page.click('#landLoad');
   await page.waitForSelector('#savesBody .save-files');
@@ -526,7 +526,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     fail(`Play, placed by hand: ${JSON.stringify(g2)} for ${JSON.stringify(v2)}`);
   // back in the editor what was placed stands again; one taken away, then all
   await page.click('#chooseWatch');
-  await page.click('#menuBtn');
+  await mainMenu(page);
   await landing();
   await page.click('#landEdit');
   await raised();

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peddling as a player role</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working report, plain, conclusion first.
+   IDEA: a fisherman's tally board at the sjöbod: the catch against the need.
+   PICTURE: the game's own map with the hand-placed village; the sim's chart.
+   COLOUR and TYPE: Baltic grey-blue sea, tar brown, the red of net floats; Alegreya titles, Source Sans 3 text.
+   LAYOUT: one reading column, wide figures, tables that stack on a phone. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f8,#0f1619);--ink:light-dark(#18201f,#e3e8e8);--sea:light-dark(#2c5a6e,#8fbccc);--tar:light-dark(#5a3d28,#d2b59a);--red:light-dark(#a8321f,#ef8a72);--rule:light-dark(#d3dadb,#2b3a3f);--panel:light-dark(#e8eff1,#16242a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+main{max-width:980px;margin:0 auto}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,46px);margin:.2em 0 .3em}
+h2{font-size:clamp(24px,3.4vw,32px);margin:1.6em 0 .4em;color:var(--sea)}
+h3{font-size:20px;margin:1.2em 0 .3em}
+p,li{max-width:70ch}
+.lede{font-size:19px}
+.top{background:var(--sea);color:#fff}
+.top p{color:#eef4f6}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px;margin:22px 0 6px}
+.kpi{background:rgba(255,255,255,.1);border-radius:8px;padding:12px 14px}
+.kpi b{display:block;font:700 clamp(26px,4vw,34px)/1.1 Alegreya,serif}
+.kpi span{font-size:14px}
+figure{margin:18px 0}
+figure img{width:100%;height:auto;border-radius:6px;display:block;border:1px solid var(--rule)}
+figcaption{font-size:14px;margin-top:6px;opacity:.85}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-weight:600;background:var(--panel)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.note{background:var(--panel);border-left:4px solid var(--tar);padding:10px 14px;border-radius:4px;margin:14px 0}
+.q{border-left-color:var(--red)}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:16px;white-space:nowrap;padding:10px max(5vw,16px);border-bottom:1px solid var(--rule);font-size:15px}
+nav a{color:var(--sea);flex:none}
+a{color:var(--sea)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><main>
+<p style="margin:0;font-size:14px"><a href="../index.html" style="color:#fff">Future ideas</a> · peddling · 5 December 2026</p>
+<h1>Peddling as a player role</h1>
+<p class="lede">A peddler (gårdfarihandlare) fits the game as a winter trade. A pawn takes stock on credit in the town, pulls it on a sled over the ice to the far villages, and deals at their doors by the fair's own barter. On the generated island tested (populous, seed 7, small, 52 farms), one winter round takes 10.5 game days and nets +13 rations, which makes peddling about 1.7 times as good as winter farm work. A second peddler makes both lose money, so the island carries one. With a back pack only, or in summer, peddling does not pay. A greedy price ruins the route, and one round's stock (about 317 rations) needs credit.</p>
+<div class="kpis"><div class="kpi"><b>1.7×</b><span>a winter game day of farm work: what a peddler earns on a sled round (seed 7, small, 52 farms)</span></div><div class="kpi"><b>1</b><span>peddler the island carries; with two, both lose</span></div><div class="kpi"><b>~317</b><span>rations of stock a round: nobody peddles without credit</span></div></div>
+</main></header>
+<nav class="scroll"><a href="#what-the-game-does-today">What the game does today</a><a href="#history">History</a><a href="#the-mock">The mock</a><a href="#the-abstract-simulation">The abstract simulation</a><a href="#what-else-is-critical">What else is critical</a><a href="#contrastive-analysis">Contrastive analysis</a><a href="#how-it-fits-the-game">How it fits the game</a><a href="#assumptions">Assumptions</a><a href="#questions">Questions</a><a href="#kim-s-answers">Kim&#x27;s answers</a></nav>
+<div class="band"><main>
+<p>Prototype of 5 December 2026 (thread "Design peddling as a player role"). Nothing in the game was changed; the scripts are in <code>docs/mocks/peddler/</code>.</p>
+<h2 id="what-the-game-does-today">What the game does today</h2>
+<p>Measured on the populous scenario, seed 7, small map, winter of game year 1, from the game's own tables (<code>docs/mocks/peddler/mock.js info</code>).</p>
+<ul><li><b>Trade</b> is barter at gatherings (<code>sim/fair</code>): whole quanta, need decides, customary worth books the residual as goodwill,</li></ul>
+<p>haggling up to 3 lots a side (PR #713). Customary worth in rations a quantum (<code>sim/norms</code>): iron 30, cloth 40, salt 20, butter 15, hide 6.</p>
+<ul><li><b>Carrying</b>: a back load is 30 rations of weight, a hand cart 90 (<code>TRAVEL</code> in <code>sim/rules</code>); a sack or lot weighs 10, a bloom 5,</li></ul>
+<p>a hide 5.</p>
+<ul><li><b>The walk to a door</b> (VB-770) is designed and not built, so there is no dealing between gatherings today.</li><li><b>Walking hours</b> between village greens, by land and over a normal winter's ice (VB-808): the far villages of seed 7 lie 22 to</li></ul>
+<p>33 hours from Lillåker; the sound's ice brings Ullunda from 21.6 to 6.4 hours and Gråvik from 17.7 to 9.3.</p>
+<ul><li><b>No town</b> exists in play yet, so Lillåker stands in for it.</li></ul>
+<h2 id="history">History</h2>
+<p>In the game's period, peddling was mostly illegal but widely practised. The peddler as a known figure (the knalle, the gårdfarihandlare) comes after 1500, so most of the role is borrowed from later periods.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Rule or practice</th><th>What it means for the game</th></tr></thead><tbody><tr><td>Before about 1280</td><td>Farmers traded themselves; Gotland farmer-merchants led northern trade</td><td>Medieval: farmers dealing far from home is in period</td></tr><tr><td>1284 (Jönköping)</td><td>Buying or selling in the countryside: 3 marks fine and the goods lost</td><td>Medieval: the first landsköp ban, tied to a town's privilege</td></tr><tr><td>About 1350 (Magnus Eriksson's town law)</td><td>"All purchase shall be made in the town"</td><td>Medieval: the ban as town law</td></tr><tr><td>1442 (Kristofers landslag)</td><td>Buying for your own use was legal; buying to resell was for towns only</td><td>Medieval: the line is resale, not dealing as such</td></tr><tr><td>Exceptions</td><td>Your own produce, household needs, fairs, the mines, Norrland, Gotland, Öland</td><td>Fairs and far regions are legal outlets</td></tr><tr><td>1543</td><td>Gustav Vasa: rural traders are as hard to root out as wolves</td><td>Enforcement was weak, so a ban is a risk, not a wall</td></tr><tr><td>1600s to 1800s (borrowed)</td><td>Knallar of Sjuhärad: stock on credit in Borås, fixed routes and hosts, two trips a year in the off-season, cloth and small wares</td><td>The shape of the role in the mock</td></tr><tr><td>About 1900 (borrowed)</td><td>Karelian peddlers: out all winter, packs up to 60 kg, over the ice and in islanders' boats</td><td>The archipelago version</td></tr></tbody></table></div>
+<p>No source gave prices, margins or distances walked in a day, so those numbers are estimates.</p>
+<p>The research was done by a sub-agent from web sources; the legal dates rest on a KSLA manuscript (Tore Johansson) that quotes the laws, not on the law texts themselves, and the later peddlers on encyclopaedia articles and two museum and university pages. Solid for dates and the shape of the trade, thin for numbers. The full text with sources: <a href="research.html">research</a>.</p>
+<h2 id="the-mock">The mock</h2>
+<p>Lillåker stands in for the town, because it sits at the narrows where the routes meet. The route lines are drawn straight between greens; in play they would follow the ways.</p>
+<figure><img src="1-island-winter-round.jpg" alt="The winter round"></figure>
+<ol><li><b>The winter round.</b> Three loops out of the town, over 10.5 game days and 9 nights with hosts: north through Ullvi, Tranlunda, Åsby, Stensta and Hallvik; east over the sound's ice to Ullunda and Gråvik; south to Lindsta. Each village shows the peddler's standing there, how many doors buy ("6/13"), and the premium over town worth. The three villages within 10 hours of the town carry the landsköp mark. The card shows the sled's load (59 of 90), the round's reckoning (take +41, road −28, net +13 rations) and the debt to the town (317 by spring).</li></ol>
+<figure><img src="2-door-deal-asby.jpg" alt="A door deal in Åsby"></figure>
+<ol><li><b>A door deal in Åsby.</b> The pack gives iron, cloth and small wares worth 85 at town worth, plus a premium of 15. The house gives 3 butter and 5 hides (75) and owes 25 until the autumn round. Standing rises, the peddler tells the news, and he sleeps there.</li></ol>
+<figure><img src="3-phone-town-credit.jpg" alt="Stocking up in town, on the phone" width="300"></figure>
+<ol><li><b>Stocking up in town, on the phone.</b> The town's stock: bloom 30, cloth 40, needles and knives 5, salt 20 (heavy). The sled's load, and the debt to Lillåker's merchant, due on spring day 1.</li></ol>
+<h2 id="the-abstract-simulation">The abstract simulation</h2>
+<p>Peddling pays only in winter, only with a sled, and mostly in the far villages. The island carries one peddler.</p>
+<p>A household needs about 27 rations' worth of town goods a year (iron, cloth, small wares). It can fetch them itself, which costs its walk to town and back plus nights away. Or it can buy them at its door for a premium. Through haggling, the peddler keeps half of what the household saves. So the peddler sells saved walking, gathered from many households into one round.</p>
+<p>What a household's own trip costs in winter, in rations: Ullunda 2.9, Ullvi 3.5, Gråvik 3.8, Tranlunda 4.0, Lindsta 7.1, Åsby 9.7, Stensta 14.2, Hallvik 15.0. The near villages pay a premium of 5 to 7%; Stensta and Hallvik pay 26 to 28%.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>One round</th><th>Doors served</th><th>Game days</th><th>Net (rations)</th><th>Net per game day</th></tr></thead><tbody><tr><td>Winter, back pack (30)</td><td>18.5</td><td>10.5</td><td>−4</td><td>−0.4</td></tr><tr><td>Winter, sled (90)</td><td>23.5</td><td>10.5</td><td>+13</td><td>+1.3</td></tr><tr><td>Winter, back pack, carrying salt too</td><td>12.5</td><td>10.5</td><td>−15</td><td>−1.4</td></tr><tr><td>Autumn, back pack</td><td>18.5</td><td>13</td><td>−3</td><td>−0.2</td></tr><tr><td>Summer, back pack</td><td>18.5</td><td>13</td><td>−4</td><td>−0.3</td></tr></tbody></table></div>
+<p>The net is counted after the peddler's own time on the road is valued at the season's rate. The +1.3 a game day comes on top of the 1.8 that a winter game day of farm work gives. With two peddlers sharing the same doors, each nets −7 a round.</p>
+<p>Ten years of standing and landsköp (200 seeded runs; a year is a winter sled round and an autumn back-pack round; in the villages within 10 hours of the town, the alderman seizes the pack with chance q0 × (1 − standing)):</p>
+<div class="scroll"><table class="stack"><thead><tr><th>How the peddler deals</th><th>No ban</th><th>Ban, q0 0.15</th><th>Ban, q0 0.4</th><th>Standing after 10 years</th></tr></thead><tbody><tr><td>Fair (keeps 40% of the saving)</td><td>+24</td><td>+5</td><td>−36</td><td>0.95</td></tr><tr><td>Haggled (50%)</td><td>+50</td><td>+30</td><td>−12</td><td>0.95</td></tr><tr><td>Greedy (90%)</td><td>+4</td><td>−24</td><td>−108</td><td>0.04</td></tr><tr><td>Fair, skips the banning villages</td><td>+41</td><td>+41</td><td>+41</td><td>0.95</td></tr></tbody></table></div>
+<p>Greed ruins the route. A good year is about +50 rations, roughly 28% of a household's yearly food. The stock for one round is worth about 317 rations, so nobody peddles without credit.</p>
+<h2 id="what-else-is-critical">What else is critical</h2>
+<ol><li><b>A worth for goods held to resell</b>: the holder's estimate of what a good will fetch, from its own past deals. This is the line the 1442 law drew. Without it no pawn trades for others: peddler, boatman or merchant.</li><li><b>The walk to a door (VB-770).</b></li><li><b>Capital through credit</b>: a town household lends the stock as an obligation due in spring.</li><li><b>A round as a plan task</b>: stock up, a chain of stops with a night at each, and home, planned once by the head.</li><li><b>The landsköp custom</b>, if wanted.</li></ol>
+<h2 id="contrastive-analysis">Contrastive analysis</h2>
+<p>The peddler is the only channel that brings light town goods to far doors in the dead season.</p>
+<div class="scroll"><table class="stack"><thead><tr><th></th><th>Own walk to town</th><th>Fair at the gathering</th><th>Walk to a door (VB-770)</th><th>Boat-load at a landing (VB-1984)</th><th>Peddler</th></tr></thead><tbody><tr><td>Who walks</td><td>The buyer</td><td>Both, to the green</td><td>The buyer</td><td>The boat's head, a short carry</td><td>The seller, to many buyers</td></tr><tr><td>When</td><td>Any time; cheapest in winter</td><td>Gathering days</td><td>Any day</td><td>When a boat comes</td><td>Winter (ice, sled), after harvest</td></tr><tr><td>Reach</td><td>Any distance, at the buyer's cost</td><td>Under 12 h from the host</td><td>A day there and back</td><td>Near the landing</td><td>Far villages first</td></tr><tr><td>Goods</td><td>Anything</td><td>Each household's margin</td><td>A good one cannot make</td><td>Bulk: grain, salt, fish, firewood</td><td>Light, dear goods</td></tr><tr><td>Who bears the cost</td><td>The buyer</td><td>Shared</td><td>The buyer</td><td>The buyer</td><td>Split by haggling</td></tr><tr><td>Exposure to landsköp</td><td>None</td><td>None (fairs were legal)</td><td>Some</td><td>Some</td><td>Most</td></tr><tr><td>New rule needed</td><td>None</td><td>None</td><td>VB-770</td><td>VB-1984</td><td>Resale worth, credit, a round</td></tr></tbody></table></div>
+<div class="scroll"><table class="stack"><thead><tr><th></th><th>Farming household</th><th>Peddler</th></tr></thead><tbody><tr><td>Rhythm</td><td>The land year</td><td>A farming year with a winter round on top</td></tr><tr><td>What the player decides</td><td>Fields, who works what</td><td>Which villages, what to carry, how hard to bargain, whom to trust with credit</td></tr><tr><td>Main risk</td><td>Weather, hunger</td><td>Debt, a seized pack, a lost reputation</td></tr><tr><td>What grows</td><td>Land, herds, heirs</td><td>A route: hosts, partners, standing, which an heir can take on</td></tr><tr><td>Where it leads</td><td>More farms, a stronger line</td><td>A shop or a merchant house in the town</td></tr></tbody></table></div>
+<p><b>Medieval against borrowed.</b> The legal frame is medieval. The figure of the peddler with a fixed route, credit and two trips a year is from the 1600s to the 1800s. The mock puts the later figure in the medieval legal frame, so in the period a peddler would be breaking the town's privilege, and that risk is what the game plays on.</p>
+<p><b>Player against unplayed pawn.</b> The mechanics are the same for both. The player may choose a greedy price and lose the route; an unplayed head, acting on its own estimate, drifts to the haggled middle.</p>
+<h2 id="how-it-fits-the-game">How it fits the game</h2>
+<p>Peddling is the walk to a door (VB-770, designed, not built), repeated along a route by a pawn carrying goods to resell.</p>
+<ul><li><b>Fair trade with haggling (PR #713).</b> A door deal is the fair's swap: whole quanta, haggled, the residual booked as goodwill.</li></ul>
+<p>Trade partners become the route's hosts. The one misfit is valuation: the fair values a good by the taker's need, and a peddler does not need five hides.</p>
+<ul><li><b>Off-map trade goes through a town.</b> The peddler carries the town's imports the last miles to the far doors and brings</li></ul>
+<p>butter and hides back to the town. It strengthens the town's loop instead of going round it.</p>
+<ul><li><b>The player is a pawn.</b> Peddling is a winter round any household can plan, taken by an unplayed head by its own estimate of</li></ul>
+<p>the round's net against winter work. Entry stops by itself once a second peddler would lose.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Piece of the role</th><th>Carried by</th></tr></thead><tbody><tr><td>Dealing at a door</td><td>Walk to a door (VB-770), fair swap, haggling</td></tr><tr><td>Nights on the road</td><td>Journeys and lodging (kin, then a partner)</td></tr><tr><td>Winter route over the ice</td><td>Winter walking table (VB-808)</td></tr><tr><td>Sled load</td><td>TRAVEL.hand 90</td></tr><tr><td>Stock on credit, customers paying later</td><td>Obligations (slice 5)</td></tr><tr><td>Standing with a village</td><td>Pawns' opinions and goodwill, read as a label</td></tr><tr><td>Landsköp</td><td>The design's "Town against country" skeleton, as a practice</td></tr><tr><td>News carried</td><td>Stories (slice 7)</td></tr></tbody></table></div>
+<p><b>Tuning:</b> none proposed or done; the model's numbers are assumptions (below), to be measured once VB-770 and resale worth exist.</p>
+<h2 id="assumptions">Assumptions</h2>
+<p>Each is a parameter in <code>ASSUME</code> in <code>peddler_sim.py</code>; the model is good to a factor of two at best.</p>
+<ul><li>Lillåker plays the town; the peddler lives in Tranlunda.</li><li>A household's yearly town basket: iron 12, cloth 10, small wares 5 rations' worth; salt (10) reaches the villages by boat and fair.</li><li>An hour of a farmer's time: 0.15 rations in winter, 0.25 in autumn, 0.375 in summer; a night's lodging 1 ration.</li><li>Two visits a year; a stranger is met by half the doors; the peddler keeps half the household's saving.</li></ul>
+<h2 id="questions">Questions</h2>
+<p>P is the suggested answer.</p>
+<ol><li>When does landsköp apply: from the start, only once a town exists as a custom of the villages near it (P), or never?</li><li>Should a good held to resell get its own worth, the holder's estimate of what it will fetch? (P: yes)</li><li>Is peddling a seasonal round any household can plan, with "peddler" a label (P), or a full-time occupation?</li><li>May a winter sled carry 90, the hand cart's load?</li><li>Should a town household lend the stock as an obligation due in spring? (P: yes)</li></ol>
+<h2 id="kim-s-answers">Kim's answers</h2>
+<p>Given on 7 December 2026.</p>
+<ol><li><b>Landsköp:</b> postponed. Recorded as a potential custom, a lever by which a player concentrates wealth in the town (design, Towns and regions, Town against country).</li>
+<li><b>A worth for goods held to resell:</b> yes.</li>
+<li><b>Peddling:</b> leaning to a round a household sends a member out on, to complement its winter work.</li>
+<li><b>Sled load:</b> the hand sledge carries 90, as the hand cart does (one ration of weight is about 1 kg), and walks faster on trodden ways and ice (0.95 against 0.85); the gain of the winter way is its shorter, flatter line, not a larger load. The back load stays 30. Recorded in the design (Climate and travel, Modes and vehicles), Proposed.</li>
+<li><b>Stock lent by a town household as an obligation due in spring:</b> yes.</li></ol>
+</main></div>
+</body>
+</html>

@@ -274,5 +274,8 @@
   "stripRow": 0,
   "roundRank": 0.014529198100027941,
   "lateWindows": 0,
-  "ranLate": 0
+  "ranLate": 0,
+  "torpCalled": 0,
+  "torpDays": 0,
+  "saltTrip": 0.20787929589270746
 }

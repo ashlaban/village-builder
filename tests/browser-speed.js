@@ -1,6 +1,6 @@
 // @suite extended
 // VB-084: functional speed, clock, keyboard and focus checks; no presentation timing budget.
-const { builtPage } = require('./lib/page');
+const { builtPage, setPace } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -43,12 +43,19 @@ assert(html.includes('window.__speedTest'), 'page hook exists');
       timeout: 120000,
     });
     await page.click('#chooseWatch'); // whom to play (VB-339) opens on a new game; this test plays no one
-    await page.click('[data-speed="0"]');
+    await setPace(page, 0);
     await page.evaluate(() => window.__speedTest.village());
     let positionsChecked = 0;
+    // 30x from the pace corner, uncapped by its key (5; the new interface's corner offers 1x, 10x and 30x)
     for (const speed of ['30', 'Infinity']) {
-      await page.click(`[data-speed="${speed}"]`);
-      assert.strictEqual(await page.getAttribute(`[data-speed="${speed}"]`, 'aria-pressed'), 'true');
+      if (speed === 'Infinity') await page.keyboard.press('5');
+      else {
+        await setPace(page, 30);
+        await page.waitForFunction(
+          () => document.querySelector('#u2Paces [data-u2speed="30"]').getAttribute('aria-pressed') === 'true',
+        ); // pressed as the next frame draws it
+      }
+      assert.strictEqual(await page.evaluate(() => String(window.__speedTest.speed)), speed);
       const before = await page.evaluate(() => window.__speedTest.st.t);
       await page.waitForFunction((t) => window.__speedTest.st.t > t, before);
       const sample = await page.evaluate(
@@ -61,25 +68,17 @@ assert(html.includes('window.__speedTest'), 'page hook exists');
             function frame() {
               try {
                 const { st, rigs } = window.__speedTest;
-                const shown = /Year (\d+), (\d\d):(\d\d)/.exec(document.getElementById('clockYear').textContent);
-                const date = /^(Spring|Summer|Autumn|Winter), day (\d+)$/.exec(
-                  document.getElementById('clockDate').textContent,
-                );
-                if (!shown || !date) faults.push('clock format');
-                else {
-                  const season = Sim.SEASONS.indexOf(date[1].toLowerCase());
-                  if (+date[2] < 1 || +date[2] > Sim.SEASON_DAYS || +shown[2] >= 24 || +shown[3] >= 60)
-                    faults.push('clock range');
-                  const hours =
-                      (+shown[1] - 1) * Sim.YEAR +
-                      (season * Sim.SEASON_DAYS + +date[2] - 1) * Sim.DAY +
-                      +shown[2] +
-                      +shown[3] / 60,
-                    lag = st.t - hours;
-                  // Allow floating-point noise at midnight, while catching a stale day, season or year. The clock shows the time the simulation
-                  // has reached, floored to 5 minutes: never ahead of st.t, at most 5 minutes behind (VB-474).
-                  if (+shown[3] % 5 || lag < -1e-8 || lag > 1 / 12 + 1e-8) faults.push({ t: st.t, shown: hours });
-                }
+                // the new interface's calendar (page/ui2cal) names the season, the game week and the year the simulation has reached; the
+                // clock may lag the simulation by up to 5 minutes at a week's turn (VB-474), never run ahead of it
+                const label = document.getElementById('u2Cal').getAttribute('aria-label') || '',
+                  R0 = VB['sim/rules'],
+                  says = (t) => {
+                    const c = R0.cal(t);
+                    return `The calendar: ${Sim.SEASONS[c.season]}, week ${['I', 'II', 'III'][Math.floor(c.doy / 4) % 3]}, year ${Sim.shownYearOf(c.year, c.doy)}`;
+                  };
+                if (!/^The calendar: (spring|summer|autumn|winter), week (I|II|III), year \d+$/.test(label))
+                  faults.push('calendar format: ' + label);
+                else if (label !== says(st.t) && label !== says(st.t - 1 / 12)) faults.push({ t: st.t, shown: label });
                 // each visible pawn is drawn where it is or ahead along its leg, by less than a step (VB-474)
                 const d = window.__speedTest.between(),
                   R = VB['sim/rules'],
@@ -112,13 +111,9 @@ assert(html.includes('window.__speedTest'), 'page hook exists');
             requestAnimationFrame(frame);
           }),
       );
-      assert.deepStrictEqual(sample.faults, [], 'full date, clock and visible pawn positions follow simulation');
+      assert.deepStrictEqual(sample.faults, [], 'calendar and visible pawn positions follow simulation');
       positionsChecked += sample.positions;
-      if (speed === 'Infinity')
-        await page.waitForFunction(() =>
-          /Uncapped \(\d+×\)/.test(document.querySelector('[data-speed="Infinity"]').getAttribute('aria-label')),
-        );
-      await page.click('[data-speed="0"]');
+      await setPace(page, 0);
     }
     assert(positionsChecked > 0, 'the picture check covers visible pawns');
     await page.locator('body').click({ position: { x: 700, y: 650 } });
@@ -130,7 +125,7 @@ assert(html.includes('window.__speedTest'), 'page hook exists');
     assert.strictEqual(await page.evaluate(() => window.__speedTest.speed === Infinity), true);
     await page.keyboard.press('4');
     assert.strictEqual(await page.evaluate(() => window.__speedTest.speed), 30);
-    await page.click('[data-speed="0"]');
+    await setPace(page, 0);
     for (const modifier of ['ctrlKey', 'metaKey', 'altKey']) {
       await page.evaluate(
         (modifier) => window.dispatchEvent(new KeyboardEvent('keydown', { key: '4', [modifier]: true })),
@@ -139,14 +134,14 @@ assert(html.includes('window.__speedTest'), 'page hook exists');
       assert.strictEqual(await page.evaluate(() => window.__speedTest.speed), 0, 'modified keys belong to the browser');
     }
     // the background run has no control for now (VB-338): blur pauses the run, and focus resumes it
-    await page.click('[data-speed="30"]');
+    await setPace(page, 30);
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     const returning = await page.evaluate(() => window.__speedTest.st.t);
     await page.waitForTimeout(350);
     assert.strictEqual(await page.evaluate(() => window.__speedTest.st.t), returning, 'blur pauses the run');
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await page.waitForFunction((t) => window.__speedTest.st.t > t, returning);
-    await page.click('[data-speed="Infinity"]');
+    await page.keyboard.press('5');
     await page.waitForTimeout(700);
     if (process.env.VB_SCREENSHOTS) {
       fs.mkdirSync(process.env.VB_SCREENSHOTS, { recursive: true });
@@ -155,7 +150,7 @@ assert(html.includes('window.__speedTest'), 'page hook exists');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(700);
     assert(
-      await page.locator('#clock').evaluate((el) => el.getBoundingClientRect().right <= innerWidth),
+      await page.locator('#u2Top').evaluate((el) => el.getBoundingClientRect().right <= innerWidth),
       'mobile controls fit',
     );
     if (process.env.VB_SCREENSHOTS)

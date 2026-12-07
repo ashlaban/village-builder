@@ -39,7 +39,8 @@ const AWAY = { pack: 12, walk: 4, yard: 1 };
 //   also holds its gift and back (VB-291, VB-461: fetchGift); a lodger its jobs (the keys of the tasks it is away for), walk (the hours
 //   from its house to its bed, its estimate when it set out), host (a guest's: the household whose house or barn it sleeps in), back (true
 //   once it has turned for home), noWater (absent, or the day on which it found no source to drink at from a bed under the open sky:
-//   VB-1601) and, for a stay at an occasion (VB-295: the gathering), until (the game hour from which it turns for
+//   VB-1601), carry (absent, or {good: n}: what it made away and brings home at the stay's end, a salt trip's salt; sim/saltpan)
+//   and, for a stay at an occasion (VB-295: the gathering), until (the game hour from which it turns for
 //   home: it takes no work, and waits at its bed to be asked to the occasion's days). A journey's course by its kind is read from
 //   JOURNEYS (below, VB-1409), keyed by why; a stay keeps only the word. Plain data, saved; a save with st.journeys loads them as stays.
 //   When a journey's legs start and stop is its pawn's (st.legDue, VB-473): a walk that stops for the night, a wait on the road until
@@ -405,10 +406,20 @@ function atBed(st: State, a: Agent) {
   const hh = st.households[hid];
   close(st, s);
   packHome(st, s, hh);
+  // what it made away and carried home (a salt trip's salt, sim/saltpan)
+  const carry = s.carry || {};
+  for (const good in carry) Stores.put(st, hh, good, carry[good], good === 'salt' ? 'saltboil' : 'away');
   driveHome(st, hh, a.id);
 }
 // What sim/agents tells of the pawns away (sim/events): one away is at its bed; a booth over beds is gone or raised.
 on('atBed', atBed);
+// A pawn away made a good there (sim/saltpan: a salt trip's boiling): it carries it, to bring home at its stay's end.
+function carryAway(st: State, e: { stay: Stay; good: string; n: number }) {
+  const stay = e.stay;
+  if (!stay.carry) stay.carry = {};
+  stay.carry[e.good] = (stay.carry[e.good] || 0) + e.n;
+}
+on('carryAway', carryAway);
 on('homeToPack', packed); // VB-1175: home, with a lodge to pack for
 on('boothGone', unroof); // VB-784: a booth rotted away
 on('boothRaised', roofOver); // VB-1172: a booth raised where pawns lodge

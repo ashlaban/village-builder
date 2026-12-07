@@ -1,7 +1,19 @@
 /* The new interface (page/ui2): its own names, all under .u2, and the one rule that hides the old interface while it is on.
    Map first: what is said of a place stands at the place (.u2-mark), the bars are thin and see-through, and a sheet opens only when asked. */
 body.ui2
-  :is(.hud, .navigation, .sheet, .map-tools, .act-bar, .act-menu, .act-banner, .lod, .play-offer:not(.succession), .choose, .toasts) {
+  :is(
+    .hud,
+    .navigation,
+    .sheet,
+    .map-tools,
+    .act-bar,
+    .act-menu,
+    .act-banner,
+    .lod,
+    .play-offer:not(.succession),
+    .choose,
+    .toasts
+  ) {
   display: none !important;
 }
 /* the succession box stays: the end of the line (page/play), above the new interface */
@@ -197,8 +209,79 @@ body:not(.ui2) .u2 {
 .u2-corner.on .u2-pips i:not(.p):not(.t) {
   background: #6b746e;
 }
-.u2 .u2-cal {
+/* the calendar button, wider (Kim, 6 Dec, mock E1): the calendar at its left, the season's pressing window at its right, one square of
+   glass; the alerts' band, while it lasts (VB-2176), follows it */
+.u2-calx {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  height: 52px;
   margin-right: auto;
+  border-radius: 14px;
+  border: var(--line);
+  background: var(--glass);
+  box-shadow: var(--lift);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.u2 .u2-calx > .u2-cal {
+  flex: none;
+  height: 100%;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.u2 .u2-calx > .u2-cal.on {
+  background: var(--ink2);
+}
+.u2-season {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 2px;
+  border-left: 1.5px solid rgba(31, 42, 38, 0.25);
+  border-radius: 0 13px 13px 0;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink2);
+}
+.u2-season.v1 {
+  background: #f3dfa6;
+  color: #20170a;
+}
+.u2-season.v2 {
+  background: var(--red);
+  color: #fff7ec;
+}
+.u2-season.empty > * {
+  visibility: hidden;
+}
+.u2 .u2-season .u2-yline {
+  min-width: 0;
+  overflow: hidden;
+  gap: 6px;
+  padding: 0 6px;
+  min-height: 40px;
+}
+.u2 .u2-season .u2-ychip svg {
+  width: 20px;
+  height: 20px;
+}
+.u2 .u2-season .u2-ychip b {
+  font-size: 16px;
+}
+.u2 .u2-season .u2-yline[aria-pressed='true'] {
+  background: rgba(31, 42, 38, 0.12);
+  color: inherit;
+  border-radius: 999px;
+}
+.u2-season .u2-unit {
+  color: inherit;
+  opacity: 0.8;
 }
 .u2-speed {
   position: relative;
@@ -542,25 +625,6 @@ body:not(.ui2) .u2 {
 .u2-cpop p {
   margin: 8px 0 0;
   font-size: 14px;
-}
-.u2-alert {
-  flex: none;
-  align-self: center;
-  margin: 0;
-  max-width: 100%;
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: var(--line);
-  font-weight: 700;
-  font-size: 14px;
-  background: #f3dfa6;
-  color: #20170a;
-  box-shadow: var(--lift);
-  text-align: center;
-}
-.u2-alert.v2 {
-  background: var(--red);
-  color: #fff7ec;
 }
 .u2-mid {
   flex: 1;
@@ -2202,14 +2266,6 @@ p.u2-pinfo {
   align-items: center;
   gap: 4px;
 }
-.u2-alert:has(.u2-yline) {
-  padding: 2px 4px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 2px 8px;
-}
 .u2 .u2-yline {
   display: inline-flex;
   gap: 8px;
@@ -2659,32 +2715,6 @@ p.u2-pinfo {
     animation: none;
   }
 }
-/* the season's status in the top bar, between the calendar and the speed (Kim); its panel unfolds under it */
-/* the season's line fills the bar between them, always, empty too (Kim, 30 Nov): as tall as a corner, its corners as theirs */
-.u2-top .u2-alert {
-  position: relative;
-  flex: 1 1 0;
-  align-self: stretch;
-  height: 52px;
-  min-width: 0;
-  margin: 0;
-  padding: 0 2px;
-  border-radius: 14px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-.u2-top .u2-alert.empty {
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-.u2-top .u2-alert.empty > * {
-  visibility: hidden;
-}
-.u2-top:has(.u2-alert:not([hidden])) .u2-cal {
-  margin-right: 0;
-}
 .u2-top .u2-yline {
   gap: 6px;
   padding: 0 6px;
@@ -2712,11 +2742,6 @@ p.u2-pinfo {
 .u2-ypanel .u2-ywords {
   margin: 0;
   padding: 0;
-}
-.u2 .u2-top .u2-alert .u2-yline[aria-pressed='true'] {
-  background: rgba(31, 42, 38, 0.12);
-  color: inherit;
-  border-radius: 999px;
 }
 .u2-anch.down {
   padding-bottom: 0;
@@ -3003,10 +3028,6 @@ p.u2-pinfo {
 }
 .u2-q.out {
   color: var(--ink2);
-}
-.u2-alert .u2-unit {
-  color: inherit;
-  opacity: 0.8;
 }
 /* a pressed chip is ink, as the i is (the page's own pressed buttons take the green accent, which here would read as a verdict) */
 .u2 .u2-fact[aria-pressed='true']:not(.v0, .v1, .v2) {
@@ -4079,53 +4100,6 @@ p.u2-pinfo {
 .u2 #u2PlanBtn[aria-pressed='false'] {
   opacity: 0.6;
 }
-/* the top bar's alerts (page/ui2alerts; Kim, 2 Dec): a round chip each, by its level: info, warning, problem; on one row with the
-   season's line, which gives up its room first */
-.u2-top .u2-alert:has(.u2-yalert) {
-  flex-wrap: nowrap;
-  gap: 4px;
-}
-.u2-top .u2-alert:has(.u2-yalert) .u2-yline {
-  min-width: 0;
-  overflow: hidden;
-  padding: 0 4px;
-}
-.u2 .u2-top .u2-alert .u2-yalert {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 34px;
-  padding: 0 7px;
-  border: var(--line);
-  border-radius: 999px;
-  font: inherit;
-  cursor: pointer;
-}
-.u2 .u2-yalert svg {
-  width: 20px;
-  height: 20px;
-}
-.u2 .u2-yalert b {
-  font: 800 15px/1 var(--body);
-  font-variant-numeric: tabular-nums;
-}
-.u2 .u2-top .u2-alert .u2-yalert.a0 {
-  background: #dfe9e2;
-  color: var(--ink2);
-}
-.u2 .u2-top .u2-alert .u2-yalert.a1 {
-  background: var(--gold2);
-  color: #20170a;
-}
-.u2 .u2-top .u2-alert .u2-yalert.a2 {
-  background: var(--red);
-  color: #fff7ec;
-}
-.u2 .u2-top .u2-alert .u2-yalert[aria-pressed='true'] {
-  outline: 2px solid var(--ink2);
-  outline-offset: 1px;
-}
 /* an alert's fix marked where the player acts (page/ui2alerts fixBadge, fixPins; Kim, 2 Dec): the alert's level colour, on the act,
    its group and its tile */
 .u2-ract i .u2-afix {
@@ -4161,6 +4135,779 @@ p.u2-pinfo {
 .u2-fixpin .u2-fixbang {
   font: 800 15px/1 var(--body);
   font-style: normal;
+}
+/* the line's life events (page/ui2life, Kim 5 Dec): a card over the dimmed map that pauses the game; a death and the succession stacked */
+.u2-life {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 22, 19, 0.6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.u2-lifecard {
+  position: relative;
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  background: #f7f0df;
+  color: #1f2a26;
+  border: 1.5px solid #1f2a26;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(15, 22, 19, 0.5);
+  padding: 32px 14px 12px;
+  margin-top: 26px;
+  text-align: center;
+}
+.u2-lifecard.under {
+  margin-bottom: -22px;
+  width: min(320px, calc(100vw - 48px));
+  filter: brightness(0.93);
+  padding-bottom: 30px;
+}
+.u2-lifekind {
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  translate: -50% -50%;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #2f6b4f;
+  border: 2px solid #f7f0df;
+  box-shadow: 0 0 0 1.5px #1f2a26;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.u2-lifecard {
+  overflow: visible;
+}
+.u2-lifekind svg {
+  width: 26px;
+  height: 26px;
+  stroke: #fff;
+}
+.u2-lifekind.grief {
+  background: #55605a;
+}
+.u2-liferow + .u2-liferow {
+  border-top: 1px solid rgba(31, 42, 38, 0.18);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.u2-lifefaces {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.u2-lifef img {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 1.5px solid #1f2a26;
+  background: #e6dcc4;
+}
+.u2-lifef.dead img {
+  filter: grayscale(1) opacity(0.65);
+}
+.u2-lifej svg {
+  width: 22px;
+  height: 22px;
+}
+.u2-lifet {
+  display: block;
+  font-size: 18px;
+  margin: 4px 0 2px;
+}
+.u2-lifechips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+.u2-lifechip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1.5px solid #1f2a26;
+  border-radius: 16px;
+  padding: 2px 9px 2px 5px;
+  background: #fff;
+  font-weight: 600;
+  font-size: 14px;
+}
+.u2-lifechip svg {
+  width: 18px;
+  height: 18px;
+}
+.u2 .u2-lifewhy,
+.u2-lifewhy {
+  display: block;
+  margin: 4px 0 0;
+  padding: 0;
+  text-align: left;
+  font-size: 14px;
+  color: #55605a;
+}
+.u2 .u2-lifewhy summary,
+.u2-lifewhy summary {
+  display: block;
+  min-height: 0;
+  cursor: pointer;
+  list-style: none;
+  text-align: center;
+  padding: 2px 0;
+}
+.u2-lifewhy summary::-webkit-details-marker {
+  display: none;
+}
+.u2-lifewhy[open] {
+  color: #1f2a26;
+}
+.u2-lifewhy p {
+  margin: 4px 0;
+}
+.u2-lifewhen {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  align-items: center;
+  font-size: 13px;
+  color: #55605a;
+  margin-top: 6px;
+}
+.u2-lifewhen svg {
+  width: 15px;
+  height: 15px;
+}
+.u2 .u2-lifeok,
+.u2-lifeok {
+  margin-top: 10px;
+  background: #2f6b4f;
+  color: #fff;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 32px;
+  font-weight: 700;
+  font-size: 16px;
+}
+/* the life events' badges, entries of the alert column (page/ui2life, page/ui2alerts; Kim, 6-7 Dec): the kind of event first (its mark,
+   large, on its colour, so that a badge is never taken for the portrait above), the people in it as small faces along its foot */
+.u2 .u2-acol .u2-lifebadge {
+  --tint: #2f6b4f;
+  pointer-events: auto;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 0 0 6px;
+  border: 2px solid #f7f0df;
+  border-radius: 50%;
+  background: var(--tint);
+  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.07) 0 4px, transparent 4px 8px);
+  box-shadow:
+    0 0 0 1.5px #1f2a26,
+    inset 0 -2px 0 rgba(0, 0, 0, 0.18),
+    0 3px 6px rgba(15, 22, 19, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: u2-lifein 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.u2-lifebadge[aria-expanded='true'] {
+  filter: brightness(1.12);
+}
+.u2 .u2-acol .u2-lifebadge.tb,
+.u2 .u2-acol .u2-lifebadge.tm {
+  --tint: #2f6b4f;
+}
+.u2 .u2-acol .u2-lifebadge.tv {
+  --tint: #a8741a;
+}
+.u2 .u2-acol .u2-lifebadge.td {
+  --tint: #4a524d;
+}
+.u2 .u2-acol .u2-lifebadge.tg {
+  --tint: #8a5a2b;
+}
+.u2 .u2-acol .u2-lifebadge.tc {
+  --tint: #3d5a73;
+}
+.u2 .u2-acol .u2-lifebadge.tl {
+  --tint: #6b6a2f;
+}
+.u2 .u2-acol .u2-lifebadge.tf {
+  --tint: #5b4a73;
+}
+.u2 .u2-acol .u2-lifebadge.ts {
+  --tint: #7a3b2e;
+}
+.u2-lifebk svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+  stroke: #fff;
+}
+.u2-lifebp {
+  position: absolute;
+  left: 4px;
+  bottom: -9px;
+  display: flex;
+}
+.u2-lifebp span + span {
+  margin-left: -5px;
+}
+.u2-lifebp img {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid #f7f0df;
+  background: #e6dcc4;
+  box-shadow: 0 0 0 1px #1f2a26;
+}
+.u2-lifebp .dead img {
+  filter: grayscale(1);
+}
+.u2-lifemore {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: #1f2a26;
+  color: #f7f0df;
+  font-size: 12px;
+  line-height: 20px;
+  padding: 0 4px;
+}
+.u2-lifepop {
+  pointer-events: auto;
+  width: min(240px, calc(100vw - 90px));
+  background: rgba(247, 240, 223, 0.97);
+  color: #1f2a26;
+  border: 1.5px solid #1f2a26;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 22, 19, 0.35);
+  padding: 8px 10px;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.u2-lifepop .u2-lifewhen {
+  justify-content: flex-start;
+  margin: 0;
+}
+@keyframes u2-lifein {
+  from {
+    translate: -110% 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .u2-lifebadge {
+    animation: none;
+  }
+}
+.u2 .u2-lifepop .u2-ygo,
+.u2-lifepop .u2-ygo {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.u2 .u2-lifedis,
+.u2-lifedis {
+  background: #fff;
+  color: #1f2a26;
+  border: 1.5px solid #1f2a26;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+}
+/* the alerts' column at the left edge, under the portrait (Kim, 6 Dec; VB-2176): an inverted stack, problems at its foot, every entry a
+   round mark in its level's colour; when many, the entries farthest from the foot overlap */
+.u2 > .u2-acol {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left, 0px));
+  top: calc(max(8px, env(safe-area-inset-top, 0px)) + 60px + 62px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+.u2 > .u2-acol > * {
+  pointer-events: auto;
+}
+.u2:has(.u2-facep:not([hidden])) > .u2-acol,
+.u2:has(.u2-calsheet:not([hidden])) > .u2-acol,
+.u2:has(.u2-decp:not([hidden])) > .u2-acol,
+.u2 > .u2-acol.empty {
+  display: none;
+}
+.u2-acell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+}
+.u2-acell.open {
+  z-index: 3;
+}
+.u2 .u2-acol .u2-yalert {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: var(--line);
+  border-radius: 50%;
+  box-shadow: var(--lift);
+  font: inherit;
+  cursor: pointer;
+}
+.u2 .u2-acol .u2-yalert svg {
+  width: 24px;
+  height: 24px;
+}
+.u2 .u2-acol .u2-yalert b {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  min-width: 18px;
+  padding: 2px 4px;
+  border-radius: 9px;
+  background: var(--ink2);
+  color: var(--paper);
+  font: 800 12px/1 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.u2 .u2-acol .u2-yalert.a0 {
+  background: #dfe9e2;
+  color: var(--ink2);
+}
+.u2 .u2-acol .u2-yalert.a1 {
+  background: var(--gold2);
+  color: #20170a;
+}
+.u2 .u2-acol .u2-yalert.a2 {
+  width: 48px;
+  height: 48px;
+  background: var(--red);
+  color: #fff7ec;
+}
+.u2 .u2-acol .u2-yalert[aria-pressed='true'] {
+  outline: 2px solid var(--ink2);
+  outline-offset: 2px;
+}
+.u2-amore {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 9px;
+  background: var(--ink2);
+  color: var(--paper);
+  font: 700 12px/1.4 var(--body);
+}
+/* an alert's words and act unfold beside it, the beige pointer at its mark */
+.u2-ypanel.side {
+  top: 50%;
+  left: calc(100% + 14px);
+  translate: 0 -50%;
+  transform-origin: -10px 50%;
+}
+.u2-ypanel.side::after {
+  left: -8.5px;
+  top: 50%;
+  bottom: auto;
+  margin: -7px 0 0;
+  transform: rotate(135deg);
+}
+/* the Decisions button, right after the calendar (Kim, 6 Dec, mock E1; VB-2177), its count of ready Decisions in a green dot; its list
+   unfolds under the top row, across the screen, its pointer at the button */
+.u2-top:has(.u2-decwrap:not([hidden])) > .u2-calx {
+  margin-right: 0;
+}
+.u2-decwrap {
+  margin-right: auto;
+}
+.u2 .u2-dec {
+  color: var(--ink2);
+}
+.u2 .u2-dec > svg {
+  width: 28px;
+  height: 28px;
+}
+.u2-dcount {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1.5px solid var(--paper);
+  background: #2f6b4f;
+  color: #fff;
+  font: 800 12px/17px var(--body);
+  text-align: center;
+}
+.u2 .u2-abody.u2-decp {
+  position: fixed;
+  z-index: 5;
+  left: max(8px, env(safe-area-inset-left, 0px));
+  top: calc(max(8px, env(safe-area-inset-top, 0px)) + 64px);
+  width: min(360px, calc(100vw - 16px));
+  max-width: none;
+  box-sizing: border-box;
+  gap: 0;
+}
+.u2 .u2-abody.u2-decp::after {
+  left: var(--px, 50%);
+}
+.u2-decp h4 {
+  margin: 8px 2px 4px;
+  font: 700 12px/1 var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.u2-decp h4:first-child {
+  margin-top: 2px;
+}
+.u2-drow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  border-top: 1px solid rgba(31, 42, 38, 0.15);
+}
+.u2-decp h4 + .u2-drow {
+  border-top: 0;
+}
+.u2 .u2-dic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: var(--line);
+  background: #fff;
+  color: var(--ink2);
+}
+.u2 .u2-dic svg {
+  width: 22px;
+  height: 22px;
+}
+.u2 .u2-dic.ready {
+  background: #2f6b4f;
+  border-color: #2f6b4f;
+  color: #fff;
+}
+.u2-dtxt {
+  flex: 1;
+  min-width: 0;
+}
+.u2-dtxt > b {
+  display: block;
+  font: 700 15px/1.25 var(--body);
+  cursor: pointer;
+}
+.u2-dpres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.u2 .u2-dpre {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid #2f6b4f;
+  background: #2f6b4f;
+  color: #fff;
+}
+.u2 .u2-dpre svg {
+  width: 16px;
+  height: 16px;
+}
+.u2 .u2-dpre.no {
+  background: transparent;
+  border: 1.5px dashed var(--red);
+  color: var(--red);
+}
+.u2 .u2-dpre[aria-pressed='true'] {
+  outline: 2px solid var(--ink2);
+  outline-offset: 1px;
+}
+.u2-dwords {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.u2 .u2-dgo {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #2f6b4f;
+  color: #fff;
+  font: 700 14px var(--body);
+}
+.u2 .u2-dfold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 2px 2px;
+  border: 0;
+  border-top: 1px solid rgba(31, 42, 38, 0.15);
+  background: transparent;
+  color: var(--soft);
+  font: 600 14px var(--body);
+  text-align: left;
+}
+.u2-dn {
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--soft);
+  color: var(--paper);
+  font: 700 12px/1.5 var(--body);
+}
+.u2-dnone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px;
+  color: var(--soft);
+}
+.u2-dnone svg {
+  width: 22px;
+  height: 22px;
+}
+/* the chronicle of the line (page/ui2chron; Kim, 5 Dec): a ladder, oldest at the top, the one played now at the foot and unfolded */
+.u2-lifebook {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 1.5px solid rgba(31, 42, 38, 0.35);
+  border-radius: 10px;
+  color: #1f2a26;
+}
+.u2-lifebook svg,
+.u2-chtop svg {
+  width: 22px;
+  height: 22px;
+}
+.u2-chronlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
+  background: rgba(15, 22, 19, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  padding: 72px 10px 16px;
+}
+.u2-chronlay[hidden] {
+  display: none;
+}
+.u2-chpanel {
+  position: relative;
+  width: min(380px, 100%);
+  background: #f7f0df;
+  color: #1f2a26;
+  border: 1.5px solid #1f2a26;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(15, 22, 19, 0.5);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.u2-chron {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.u2-chclose {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  color: #1f2a26;
+}
+.u2-chtop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 10px;
+  font-size: 19px;
+  border-bottom: 1px solid rgba(31, 42, 38, 0.18);
+}
+.u2-chladder {
+  list-style: none;
+  margin: 0;
+  padding: 0 10px 12px;
+  overflow-y: auto;
+  flex: 1;
+  background: linear-gradient(#7fa08f, #7fa08f) 41px 0 / 3px 100% no-repeat;
+}
+.u2-chrung {
+  border-bottom: 1px solid rgba(31, 42, 38, 0.14);
+}
+.u2-chhead {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 10px 4px;
+  color: inherit;
+  font: inherit;
+}
+.u2-chrung.open > .u2-chhead {
+  background: rgba(47, 107, 79, 0.1);
+  border-radius: 12px;
+}
+.u2-chfaces {
+  position: relative;
+  flex: 0 0 auto;
+  width: 64px;
+  height: 64px;
+}
+.u2-chfaces .face {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 1.5px solid #1f2a26;
+  background: #efe6d0;
+}
+.u2-chfaces .face.sp {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 30px;
+  height: 30px;
+}
+.u2-chrung.before .u2-chname b {
+  font-style: italic;
+}
+.u2-chname {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.u2-chname b {
+  font-size: 17px;
+}
+.u2-chspan {
+  font-size: 14px;
+  color: #4a524d;
+}
+.u2-chcounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 3px;
+}
+.u2-chcount {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border: 1.5px solid #1f2a26;
+  border-radius: 999px;
+  font-size: 14px;
+}
+.u2-chcount.held {
+  background: #2f6b4f;
+  border-color: #2f6b4f;
+  color: #fff;
+}
+.u2-chcount svg {
+  width: 16px;
+  height: 16px;
+}
+.u2-chcount.held svg {
+  stroke: #fff;
+}
+.u2-chevents {
+  list-style: none;
+  margin: 0 0 8px 76px;
+  padding: 0;
+}
+.u2-chev {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(31, 42, 38, 0.12);
+  padding: 7px 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+}
+.u2-chev svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+.u2-chev.on {
+  font-weight: 700;
+}
+.u2-chy {
+  flex: 0 0 58px;
+  color: #4a524d;
+  font-size: 13px;
+}
+.u2-chtold {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border: 1.5px solid #1f2a26;
+  border-radius: 12px;
+  background: #fffaf0;
+  font-size: 14px;
+}
+.u2-chtold p {
+  margin: 0 0 4px;
+}
+.u2-chtold .told {
+  font-style: italic;
 }
 /* the Dynasty tab's compact tree (page/ui2dynasty): parents, the pawn and its spouse, the children; a line down between the rows */
 .u2-tree {

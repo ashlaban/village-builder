@@ -1,0 +1,30 @@
+A. One median year (food-years)
+   demesne yield                                   3.28
+   rents in (8 landbo, fixed avrad)                4.40
+   seat eats                                      -1.40
+   servants paid (2, beyond food)                 -0.20
+   harvest hire                                   -0.07
+   hospitality and service (guess)                -0.60
+   big man surplus                                 5.41
+   labour (game days): {'need': 72, 'family': 12.0, 'landbo': 16, 'torp': 12, 'servants': 24, 'hired': 8.0}
+   left after need: freeholder 0.64, landbo 0.09, torp -0.21
+   whole surplus: village 6.40, estate 6.13; big man's share 88%
+B. Hunger by rent form (per century)
+   freeholder (no rent)                             hungry   0.0  deep  0.0  rent 0.00 cv 0.00
+   tenant, game's quarter share                     hungry   0.9  deep  0.2  rent 0.42 cv 0.31
+   tenant, a third share                            hungry   6.2  deep  1.5  rent 0.55 cv 0.31
+   tenant, fixed avrad (a third of a median crop)   hungry  12.7  deep  5.7  rent 0.55 cv 0.00
+   tenant, avrad remitted in a failed year          hungry   3.2  deep  0.6  rent 0.47 cv 0.40
+C. Emergence over 150 years (12 farms)
+   no brakes (no portions, no kin right)            top share y150 0.08  P(big man) y100 0% y150 1%  elite 0.0  gini 0.00  sales/c 0.4
+   portions to siblings (proposed brake), random marriages top share y150 0.21  P(big man) y100 85% y150 86%  elite 0.1  gini 0.38  sales/c 7.3
+   + kin buy first (bördsrätt)                      top share y150 0.21  P(big man) y100 87% y150 87%  elite 0.1  gini 0.37  sales/c 7.7
+   + seat kept whole, others in portions            top share y150 0.12  P(big man) y100 8% y150 17%  elite 0.0  gini 0.15  sales/c 4.8
+   + rich marry rich                                top share y150 0.29  P(big man) y100 100% y150 100%  elite 0.3  gini 0.60  sales/c 5.0
+   rent a third, rich marry rich, seat whole        top share y150 0.19  P(big man) y100 37% y150 72%  elite 0.1  gini 0.24  sales/c 5.3
+   surplus kept (no spending on standing)           top share y150 0.21  P(big man) y100 85% y150 91%  elite 0.1  gini 0.40  sales/c 6.2
+   harder land: yields 0.8 of the game's            top share y150 0.31  P(big man) y100 99% y150 99%  elite 0.4  gini 0.57  sales/c 28.6
+   harder land, rich marry rich, kin first          top share y150 0.38  P(big man) y100 100% y150 100%  elite 0.5  gini 0.72  sales/c 14.0
+D. Mill
+   village mill, 8 farms; 6 households of a neighbour grind there {'cost_worker_days': 28.0, 'cost_food_years': 0.23, 'toll_food_years': 0.38, 'payback_years': 0.62, 'quern_days_saved': 67.2}
+   big man's mill; seat, 8 landbo, 3 torp, 4 cottars, 6 neighbours {'cost_worker_days': 28.0, 'cost_food_years': 0.23, 'toll_food_years': 1.28, 'payback_years': 0.18, 'quern_days_saved': 98.4}

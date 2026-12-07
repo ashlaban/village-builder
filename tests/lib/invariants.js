@@ -289,7 +289,8 @@ function checkState(st) {
         bad.push(`${at}: ${o.status} with ${o.delivered} of ${n} delivered`);
       if (o.kind === 'days') {
         // VB-462: days owed: a source
-        if (!['debt', 'keep', 'patron', 'routine', 'due'].includes(o.source)) bad.push(`${at}: source ${o.source}`);
+        if (!['debt', 'keep', 'patron', 'torp', 'routine', 'due'].includes(o.source))
+          bad.push(`${at}: source ${o.source}`);
         // VB-1767: an outer levy's terms, window, days asked and named (by day, distinct, within the window; a together lot's adults on
         // its one day, VB-1768), days worked; VB-1768: its `why`, a step's link
         if (o.why !== undefined && !(Number.isInteger(o.why.step) && typeof o.why.of === 'string'))
@@ -2275,7 +2276,7 @@ function checkState(st) {
   }
   const ledgerKinds = globalThis.VB['sim/stores'].KINDS;
   const WOODS = ['wood', 'timber', 'stone']; // the woodpile and timber at a building site (VB-328), the stone heap (VB-332)
-  const FISHES = ['fish', 'dried fish', 'gathered']; // the catch by the drying rack and the fish hung on it (VB-300), fresh food (VB-119)
+  const FISHES = ['fish', 'dried fish', 'salt herring', 'gathered']; // the catch by the drying rack and the fish hung on it (VB-300), fresh food (VB-119)
   FISHES.push('flour'); // ground on the quern (VB-009): a store moved as the foods are
   for (const holder of [...st.households, ...st.villages]) {
     if (!Array.isArray(holder.ledger)) {
@@ -4363,7 +4364,7 @@ function checkHerds(st, bad) {
     if (!(Number.isFinite(hh.haySpoilt) && hh.haySpoilt >= 0))
       bad.push(`households[${hh.id}]: haySpoilt is ${hh.haySpoilt}`);
     if (!(hh.hay >= 0)) bad.push(`households[${hh.id}]: hay is ${hh.hay}`);
-    const KINDS = ['meat', 'salt meat', 'smoked meat', 'milk', 'butter', 'dried fish'];
+    const KINDS = ['meat', 'salt meat', 'smoked meat', 'milk', 'butter', 'dried fish', 'salt herring'];
     for (const l of hh.larder || [])
       if (!(l.n > 0 && KINDS.includes(l.kind) && Number.isFinite(l.until)))
         bad.push(`households[${hh.id}]: larder lot ${JSON.stringify(l)}`);

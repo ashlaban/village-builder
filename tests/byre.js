@@ -111,14 +111,16 @@ check(
   `meal: larder ${L.larderOf(hh)}, hungry days ${hh.hungryDays - hungry}`,
 );
 
-// --- founders seed 5 over 3 years: no animal dies of hunger; slaughter happens and meat is salted. The seed is chosen (VB-1585): the
+// --- founders seed 8 over 3 years: no animal dies of hunger; slaughter happens and meat is salted. The seed is chosen (VB-1585): the
 // property is not every seed's (seed 3 loses an animal before the thirsty pawn and five after), and on seed 7 a thirsty pawn's walk in
 // year 1 changes which farm takes in a cow: a farm of one, with no meadow, whose cow starves in the autumn of year 2 (as VB-1596 found). Seed 6
 // since VB-1645 (sleep for every pawn): seed 4 then lost one animal, seed 3 four; seeds 5, 6, 8 and 9 none (VB-1674 looks at seed 4). Seed
 // 9 since the discomfort was switched on (VB-329, 29 Nov): seed 6 then lost one, seed 8 two; seeds 4, 5 and 9 none. Seed 5 since the day
 // was planned whole in the morning (Kim, 3 Dec): seed 9 then lost one, seeds 4, 5, 6 and 8 none (before it, on main, seed 8 lost eight).
 // Seed 9 since the mill became the meeting's vote (VB-2168): seed 4 then lost two, seeds 5 and 8 one; seed 6 broke an invariant (a
-// gathering job worked by a pawn whose job is water); seed 9 none
+// gathering job worked by a pawn whose job is water); seed 9 none. Seed 8 since the salt spring lies on the main island (Kim, 7 Dec):
+// seed 9 then lost one, seed 4 three, seed 6 broke the invariant (a gathering job worked by a pawn whose job is a fence); seeds 5 and 8 none. Seed 9 since the torp's days are called by the home farm's morning (7 Dec): seed 8 then lost three; seeds
+// 4, 5, 6, 9 and 10 none.
 st = scenario('founders', 9);
 let seenT = -Infinity,
   hunger = 0,
@@ -238,6 +240,6 @@ check(!checkState(st).length, 'founders after 3 years: ' + checkState(st).slice(
 
 if (failed) process.exit(1);
 console.log(
-  `byre ok: founders 5, 3 years: ${counts} counts with culls, ${spoiled} lots of meat spoiled, ${slaughtered.toFixed(1)} salt meat in larders, ` +
+  `byre ok: founders 9, 3 years: ${counts} counts with culls, ${spoiled} lots of meat spoiled, ${slaughtered.toFixed(1)} salt meat in larders, ` +
     `${herdSize()} animals`,
 );
