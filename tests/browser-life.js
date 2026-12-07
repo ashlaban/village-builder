@@ -72,12 +72,12 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     const card = await page.evaluate(() => ({
       text: document.querySelector('#u2Life').textContent,
       speed: __lifeTest.speed,
-      alert: !!document.querySelector('#u2LifeEdge [data-life-badge]'),
+      alert: !!document.querySelector('#u2Acol [data-life-badge]'),
     }));
     const name1 = await page.evaluate((id) => __lifeTest.st.pawns[id].given, dead1);
     assert.ok(card.text.includes(`${name1} has died`), `the card tells the death: ${card.text}`);
     assert.strictEqual(card.speed, 0, 'the card pauses the game');
-    assert.ok(card.alert, 'the death is a badge at the left edge too');
+    assert.ok(card.alert, 'the death is a badge in the alert column too');
     await shot('life-death');
     await page.locator('#u2Life details summary').first().click();
     await shot('life-death-why');
@@ -91,7 +91,7 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     const off = await page.evaluate(() => ({
       shown: !document.getElementById('u2Life').hidden,
       speed: __lifeTest.speed,
-      alert: [...document.querySelectorAll('#u2LifeEdge [data-life-badge]')]
+      alert: [...document.querySelectorAll('#u2Acol [data-life-badge]')]
         .map((b) => b.getAttribute('aria-label'))
         .join('; '),
     }));
@@ -122,7 +122,7 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     const quarrel = await page.evaluate(() => ({
       shown: !document.getElementById('u2Life').hidden,
       speed: __lifeTest.speed,
-      badges: [...document.querySelectorAll('#u2LifeEdge [data-life-badge]')]
+      badges: [...document.querySelectorAll('#u2Acol [data-life-badge]')]
         .map((b) => b.getAttribute('aria-label'))
         .join('; '),
     }));
@@ -173,7 +173,7 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     });
     await page.waitForTimeout(1500);
     await shot('life-badge');
-    const badges = page.locator('#u2LifeEdge [data-life-badge]'),
+    const badges = page.locator('#u2Acol [data-life-badge]'),
       n = await badges.count();
     assert.ok(n >= 4, `the badges stay after 5 game days, one an event: ${n}`);
     await badges.last().click();

@@ -55,7 +55,7 @@ const bandOf = (P: Prereq[]): Band => {
   const met = P.filter((p) => p.met).length;
   return met === P.length ? 'ready' : 2 * met >= P.length ? 'close' : 'later';
 };
-// The Decisions open to pawn now, each option of each kind whose `who` holds: {key, label, icon, args, prereqs, band}, in the order
+// The Decisions open to pawn now, each option of each kind whose `who` holds: {key, label, icon, args, prereqs, band, preview}, in the order
 // the kinds were declared, then their options'. A read: nothing is written.
 function choicesOf(st: State, pawn: number) {
   const p = Number.isInteger(pawn) ? st.pawns[pawn] : null;
@@ -65,7 +65,8 @@ function choicesOf(st: State, pawn: number) {
     if (!K.who(st, pawn)) continue;
     for (const args of K.options(st, pawn)) {
       const prereqs = K.prereqs(st, pawn, args);
-      out.push({ key: K.key, label: K.label, icon: K.icon, args, prereqs, band: bandOf(prereqs) });
+      const preview = K.preview ? K.preview(st, pawn, args) : null; // what a yes would bring, as the pawn reckons it
+      out.push({ key: K.key, label: K.label, icon: K.icon, args, prereqs, band: bandOf(prereqs), preview });
     }
   }
   return out;

@@ -4297,38 +4297,19 @@ p.u2-pinfo {
   font-weight: 700;
   font-size: 16px;
 }
-/* the life events' badges along the left edge (page/ui2life; Kim, 6 Dec): square tabs that come out of the screen's edge, the kind of
-   event first (its mark, large, on its colour, so that a badge is never taken for the portrait above), the people in it as small faces
-   along the bottom border */
-.u2-lifeedge {
-  position: fixed;
-  left: 0;
-  z-index: 25;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  pointer-events: none;
-}
-.u2-lifeslot {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-.u2 .u2-lifebadge,
-.u2-lifebadge {
+/* the life events' badges, entries of the alert column (page/ui2life, page/ui2alerts; Kim, 6-7 Dec): the kind of event first (its mark,
+   large, on its colour, so that a badge is never taken for the portrait above), the people in it as small faces along its foot */
+.u2 .u2-acol .u2-lifebadge {
   --tint: #2f6b4f;
   pointer-events: auto;
   position: relative;
-  width: 54px;
-  height: 50px;
-  padding: 0 0 8px;
+  width: 44px;
+  height: 44px;
+  padding: 0 0 6px;
   border: 2px solid #f7f0df;
-  border-left: 0;
-  border-radius: 0 12px 12px 0;
+  border-radius: 50%;
   background: var(--tint);
-  background-image:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.07) 0 4px, transparent 4px 8px);
+  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.07) 0 4px, transparent 4px 8px);
   box-shadow:
     0 0 0 1.5px #1f2a26,
     inset 0 -2px 0 rgba(0, 0, 0, 0.18),
@@ -4339,32 +4320,31 @@ p.u2-pinfo {
   animation: u2-lifein 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 .u2-lifebadge[aria-expanded='true'] {
-  width: 60px;
   filter: brightness(1.12);
 }
-.u2-lifebadge.tb,
-.u2-lifebadge.tm {
+.u2 .u2-acol .u2-lifebadge.tb,
+.u2 .u2-acol .u2-lifebadge.tm {
   --tint: #2f6b4f;
 }
-.u2-lifebadge.tv {
+.u2 .u2-acol .u2-lifebadge.tv {
   --tint: #a8741a;
 }
-.u2-lifebadge.td {
+.u2 .u2-acol .u2-lifebadge.td {
   --tint: #4a524d;
 }
-.u2-lifebadge.tg {
+.u2 .u2-acol .u2-lifebadge.tg {
   --tint: #8a5a2b;
 }
-.u2-lifebadge.tc {
+.u2 .u2-acol .u2-lifebadge.tc {
   --tint: #3d5a73;
 }
-.u2-lifebadge.tl {
+.u2 .u2-acol .u2-lifebadge.tl {
   --tint: #6b6a2f;
 }
-.u2-lifebadge.tf {
+.u2 .u2-acol .u2-lifebadge.tf {
   --tint: #5b4a73;
 }
-.u2-lifebadge.ts {
+.u2 .u2-acol .u2-lifebadge.ts {
   --tint: #7a3b2e;
 }
 .u2-lifebk svg {
@@ -4472,6 +4452,7 @@ p.u2-pinfo {
 }
 .u2:has(.u2-facep:not([hidden])) > .u2-acol,
 .u2:has(.u2-calsheet:not([hidden])) > .u2-acol,
+.u2:has(.u2-decp:not([hidden])) > .u2-acol,
 .u2 > .u2-acol.empty {
   display: none;
 }
@@ -4553,4 +4534,172 @@ p.u2-pinfo {
   bottom: auto;
   margin: -7px 0 0;
   transform: rotate(135deg);
+}
+/* the Decisions button, right after the calendar (Kim, 6 Dec, mock E1; VB-2177), its count of ready Decisions in a green dot; its list
+   unfolds under the top row, across the screen, its pointer at the button */
+.u2-top:has(.u2-decwrap:not([hidden])) > .u2-calx {
+  margin-right: 0;
+}
+.u2-decwrap {
+  margin-right: auto;
+}
+.u2 .u2-dec {
+  color: var(--ink2);
+}
+.u2 .u2-dec > svg {
+  width: 28px;
+  height: 28px;
+}
+.u2-dcount {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1.5px solid var(--paper);
+  background: #2f6b4f;
+  color: #fff;
+  font: 800 12px/17px var(--body);
+  text-align: center;
+}
+.u2 .u2-abody.u2-decp {
+  position: fixed;
+  z-index: 5;
+  left: max(8px, env(safe-area-inset-left, 0px));
+  top: calc(max(8px, env(safe-area-inset-top, 0px)) + 64px);
+  width: min(360px, calc(100vw - 16px));
+  max-width: none;
+  box-sizing: border-box;
+  gap: 0;
+}
+.u2 .u2-abody.u2-decp::after {
+  left: var(--px, 50%);
+}
+.u2-decp h4 {
+  margin: 8px 2px 4px;
+  font: 700 12px/1 var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.u2-decp h4:first-child {
+  margin-top: 2px;
+}
+.u2-drow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  border-top: 1px solid rgba(31, 42, 38, 0.15);
+}
+.u2-decp h4 + .u2-drow {
+  border-top: 0;
+}
+.u2 .u2-dic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: var(--line);
+  background: #fff;
+  color: var(--ink2);
+}
+.u2 .u2-dic svg {
+  width: 22px;
+  height: 22px;
+}
+.u2 .u2-dic.ready {
+  background: #2f6b4f;
+  border-color: #2f6b4f;
+  color: #fff;
+}
+.u2-dtxt {
+  flex: 1;
+  min-width: 0;
+}
+.u2-dtxt > b {
+  display: block;
+  font: 700 15px/1.25 var(--body);
+  cursor: pointer;
+}
+.u2-dpres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.u2 .u2-dpre {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid #2f6b4f;
+  background: #2f6b4f;
+  color: #fff;
+}
+.u2 .u2-dpre svg {
+  width: 16px;
+  height: 16px;
+}
+.u2 .u2-dpre.no {
+  background: transparent;
+  border: 1.5px dashed var(--red);
+  color: var(--red);
+}
+.u2 .u2-dpre[aria-pressed='true'] {
+  outline: 2px solid var(--ink2);
+  outline-offset: 1px;
+}
+.u2-dwords {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.u2 .u2-dgo {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #2f6b4f;
+  color: #fff;
+  font: 700 14px var(--body);
+}
+.u2 .u2-dfold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 2px 2px;
+  border: 0;
+  border-top: 1px solid rgba(31, 42, 38, 0.15);
+  background: transparent;
+  color: var(--soft);
+  font: 600 14px var(--body);
+  text-align: left;
+}
+.u2-dn {
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--soft);
+  color: var(--paper);
+  font: 700 12px/1.5 var(--body);
+}
+.u2-dnone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px;
+  color: var(--soft);
+}
+.u2-dnone svg {
+  width: 22px;
+  height: 22px;
 }

@@ -508,7 +508,7 @@ function succeedNow(dead) {
   playMsg = null;
   return true;
 }
-// The line's news while it is fresh and not closed: shown by the old interface's box (the new one's top bar reads lineNews itself).
+// The line's news while it is fresh and not closed: shown by the old interface's box (the new one's is the life events' succession badge).
 const lineNewsOpen = () =>
   !!lineNews && !lineNews.closed && lineNews.pawn === played() && st.t < lineNews.t + LINE_NEWS_DAYS * Sim.DAY;
 // Whom the player goes on as after its pawn (VB-1121), worked out beforehand, by its village's custom; a change of it (a birth, a death, a
