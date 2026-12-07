@@ -4352,6 +4352,18 @@ p.u2-pinfo {
 .u2-lifebadge.td {
   --tint: #4a524d;
 }
+.u2-lifebadge.tg {
+  --tint: #8a5a2b;
+}
+.u2-lifebadge.tc {
+  --tint: #3d5a73;
+}
+.u2-lifebadge.tl {
+  --tint: #6b6a2f;
+}
+.u2-lifebadge.tf {
+  --tint: #5b4a73;
+}
 .u2-lifebadge.ts {
   --tint: #7a3b2e;
 }
@@ -4441,6 +4453,7 @@ p.u2-pinfo {
   align-items: center;
   gap: 6px;
   padding: 9px 16px;
+}
 /* the alerts' column at the left edge, under the portrait (Kim, 6 Dec; VB-2176): an inverted stack, problems at its foot, every entry a
    round mark in its level's colour; when many, the entries farthest from the foot overlap */
 .u2 > .u2-acol {
