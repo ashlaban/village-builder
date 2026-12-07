@@ -195,9 +195,11 @@ function lifeCardHTML(c, cls) {
     `${body}<div class="u2-lifewhen">${when}</div>` +
     (cls
       ? ''
-      : (c.view !== undefined
-          ? `<button type="button" class="u2-lifeok u2-lifedis" data-life-dismiss="${c.view}">${ICON.close}Dismiss</button> `
-          : '') + `<button type="button" class="u2-lifeok" data-life-ok>OK</button>`) +
+      : c.view !== undefined
+        ? // opened from its badge: Dismiss is the default, Keep leaves the badge (Kim, 7 Dec)
+          `<button type="button" class="u2-lifeok u2-lifedis" data-life-ok>Keep</button> ` +
+          `<button type="button" class="u2-lifeok" data-life-dismiss="${c.view}">Dismiss</button>`
+        : `<button type="button" class="u2-lifeok" data-life-ok>OK</button>`) +
     '</div>'
   );
 }

@@ -137,6 +137,10 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
       'a tap on the badge opens its card again',
     );
     assert.strictEqual(await page.evaluate(() => __lifeTest.speed), 0, 'paused as it was');
+    assert.ok(
+      await page.locator('#u2Life .u2-lifeok:not(.u2-lifedis)[data-life-dismiss]').count(),
+      'Dismiss is the default button, Keep the other',
+    );
     await shot('life-badge-open');
     await page.locator('#u2Life [data-life-dismiss]').click();
     await page.waitForFunction(() => document.getElementById('u2Life').hidden);
