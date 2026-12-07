@@ -3,7 +3,7 @@
 //   CompressionStream, IndexedDB); the median of --runs after one warm-up. Save: encode (Sim.save), stringify, gzip, IndexedDB write
 //   (Chromium only). Load: IndexedDB read (Chromium only), gunzip, parse, decode (Sim.load on the world already generated).
 //   The 0.5 s line is VB-199's and VB-226's, not this tool's. Makes the fixtures it lacks (minutes); needs Playwright for Chromium.
-const { classicPage } = require('../tests/lib/page');
+const { builtPage } = require('../tests/lib/page');
 require('./help.js')(__filename);
 const fs = require('fs'),
   path = require('path'),
@@ -77,10 +77,10 @@ async function chromiumTimes(list) {
       r.fulfill({
         contentType: 'text/html',
         body: browserHTML(
-          classicPage().replace(
+          builtPage().replace(
             HOOK,
             HOOK +
-              ' window.__play = { get st() { return st; }, Sim, build: (...a) => build(...a), gzip: (...a) => gzip(...a), gunzip: (...a) => gunzip(...a), saveTx: (...a) => saveTx(...a) };',
+              ' window.__play = { get st() { return st; }, get speed() { return speed; }, Sim, build: (...a) => build(...a), gzip: (...a) => gzip(...a), gunzip: (...a) => gunzip(...a), saveTx: (...a) => saveTx(...a) };',
           ),
         ),
       }),
@@ -100,7 +100,9 @@ async function chromiumTimes(list) {
       null,
       { timeout: 120000 },
     );
-    await page.evaluate(() => document.querySelector('[data-speed="0"]').click());
+    await page.evaluate(() => {
+      if (window.__play.speed) document.querySelector('#u2Paces [data-u2speed="0"]').click(); // the pace corner (page/ui2)
+    });
     out[name] = await page.evaluate(async (n) => {
       const { st, Sim, gzip, gunzip, saveTx } = window.__play,
         w = st.w,
