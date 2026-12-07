@@ -146,6 +146,10 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     await page.waitForFunction(() => document.getElementById('u2Life').hidden);
     await page.waitForTimeout(800);
     assert.strictEqual(await badges.count(), n - 1, 'Dismiss takes its badge away');
+    await badges.first().click({ button: 'right' });
+    await page.waitForTimeout(500);
+    assert.strictEqual(await badges.count(), n - 2, 'a right-click dismisses a badge');
+    assert.ok(await page.locator('#u2Life').evaluate((e) => e.hidden), 'without opening its card');
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log('browser-life: ok');
   } finally {

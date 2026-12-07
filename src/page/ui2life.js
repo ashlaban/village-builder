@@ -193,13 +193,11 @@ function lifeCardHTML(c, cls) {
     `<div class="u2-lifecard${cls}" role="dialog" aria-label="${esc(rows.map((r) => r.title).join('; '))}">` +
     `<span class="u2-lifekind${rows.some((r) => r.dead) ? ' grief' : ''}">${LIFE_KINDS[r0.kind].icon()}</span>` +
     `${body}<div class="u2-lifewhen">${when}</div>` +
+    // one kind of card, with its badge (Kim, 7 Dec): Dismiss, the default, takes the badge away; Keep leaves it at the edge
     (cls
       ? ''
-      : c.view !== undefined
-        ? // opened from its badge: Dismiss is the default, Keep leaves the badge (Kim, 7 Dec)
-          `<button type="button" class="u2-lifeok u2-lifedis" data-life-ok>Keep</button> ` +
-          `<button type="button" class="u2-lifeok" data-life-dismiss="${c.view}">Dismiss</button>`
-        : `<button type="button" class="u2-lifeok" data-life-ok>OK</button>`) +
+      : `<button type="button" class="u2-lifeok u2-lifedis" data-life-ok>Keep</button> ` +
+        `<button type="button" class="u2-lifeok" data-life-dismiss>Dismiss</button>`) +
     '</div>'
   );
 }
@@ -216,11 +214,16 @@ function lifeDraw() {
     el.addEventListener('click', (e) => {
       const t = e.target instanceof Element ? e.target : null,
         x = t && t.closest('[data-life-dismiss]');
-      if (x instanceof HTMLElement) {
-        // a card opened from its badge: Dismiss takes the badge away with it
-        life.recent.splice(+(x.dataset.lifeDismiss || 0), 1);
+      if (x instanceof HTMLElement && life.open) {
+        // Dismiss takes away the badges of what the card (and the one under it) showed
+        const o = life.open,
+          shown = [...o.rows, ...(o.under ? o.under.rows : [])].filter(
+            (r) => o.view !== undefined || !lifeOff.has(r.kind),
+          );
+        life.recent = life.recent.filter((r) => !shown.includes(r));
         lifeBadgeSig = '';
-        lifeClose(false);
+        lifeBadges();
+        lifeClose(o.view === undefined);
       } else if (t && t.closest('[data-life-ok]')) lifeClose(life.open === null || life.open.view === undefined);
     });
     document.body.appendChild(el);
@@ -244,8 +247,8 @@ function lifeClose(resume) {
 // ---- the badges along the left edge (Kim, 6 Dec: "along the left side of the screen ... appear from the display edge, approximately
 // square"): one a life event since it was dismissed, newest at the foot, under the portrait; the kind of event first, a large mark on
 // its kind's colour, and the people in it as small faces along its bottom border (Kim, 6 Dec: told apart from the portrait above).
-// A tap opens its event's card again (Kim, 7 Dec) with Dismiss; a badge stays until dismissed. At most LIFE_BADGES show; the older are counted on the
-// last.
+// A tap opens its event's card again (Kim, 7 Dec); a badge stays until dismissed on its card or by a right-click.
+// At most LIFE_BADGES show; the older are counted on the last.
 const LIFE_BADGES = 6;
 const LIFE_TINT = { birth: 'b', marriage: 'm', move: 'v', death: 'd', succession: 's' };
 let lifeBadgeSig = '';
@@ -256,12 +259,22 @@ function lifeBadges() {
     el.id = 'u2LifeEdge';
     el.className = 'u2-lifeedge';
     el.addEventListener('click', (e) => {
-      // a tap on a badge opens its event's card again (Kim, 7 Dec), without pausing; OK closes it, Dismiss takes the badge away
+      // a tap on a badge opens its event's card again (Kim, 7 Dec), without pausing; Keep closes it, Dismiss takes the badge away
       const b = e.target instanceof Element ? e.target.closest('[data-life-badge]') : null;
       if (!(b instanceof HTMLElement) || life.open) return;
       const i = +(b.dataset.lifeBadge || 0);
       life.open = { day: -1, rows: [life.recent[i]], view: i };
       lifeDraw();
+    });
+    // a right-click (or a long press) on a badge dismisses it without opening its card (Kim, 7 Dec)
+    el.addEventListener('contextmenu', (e) => {
+      const b = e.target instanceof Element ? e.target.closest('[data-life-badge]') : null;
+      if (!(b instanceof HTMLElement)) return;
+      e.preventDefault();
+      if (life.open && life.open.view !== undefined) return;
+      life.recent.splice(+(b.dataset.lifeBadge || 0), 1);
+      lifeBadgeSig = '';
+      lifeBadges();
     });
     document.body.appendChild(el);
   }
