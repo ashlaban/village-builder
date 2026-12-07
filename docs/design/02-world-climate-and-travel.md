@@ -180,7 +180,7 @@ The cost of crossing a tile is compiled into an array and changes on the winter'
 | The back | 30 (Decided, 12 Nov) | 0.9 | Anywhere a walker goes |
 | Hand cart | 90 (Decided, 12 Nov) | 0.8 | Meadow, field, stubble, shore, heath, a green, a ford, a bridge; other ground only on a path, a lane or a built way; no step whose slope costs more than 2 times |
 | Ox cart | 300 (Decided, 12 Nov) | 0.6 | Meadow, field, stubble, shore, a green, a ford of a brook or stream, a bridge; other ground only on a lane or a built way; no step whose slope costs more than 1.6 times; marsh only on a causeway |
-| Hand sledge | 90 | 0.85 | Where snow lies or ice bears, any ground a walker crosses |
+| Hand sledge | 90, as the hand cart: a person pulls about as much on runners as on wheels (Kim, 7 Dec) | 0.95 on a trodden lane or way or on ice that bears, 0.85 elsewhere (Kim, 7 Dec): the winter way's gain is its shorter, flatter line and its pace, not a larger load | Where snow lies or ice bears, any ground a walker crosses |
 | Ox sledge | 450: a sledge on snow carries more than a cart | 0.7 | The same; no step whose slope costs more than 2 times |
 | Small boat (the fishing boat) | 150 beyond its rower, a passenger counting 40 | 0.5 a tile of water, and 3 to put out | The sea within 3 tiles of land, a lake; a river of the widest kind, 0.5 a tile down and 0.75 up, a ford a portage of 3 |
 | Large boat | 900, or 12 people, beyond its crew of 4 | 0.35 a tile, and 3 to put out | The sea within 8 tiles of land, a lake |
