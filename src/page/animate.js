@@ -453,6 +453,7 @@ function updateSettlement(dt) {
   drawToolMarks();
   drawPlanMarks();
   offerSuccession();
+  lifeTick(); // the line's life events as cards and an alert (page/ui2life), after the succession is known
   // The hearth is lit while someone cooks and, where there is wood, in the evening until bedtime, round daybreak, and all through the
   // winter; it is banked for the night otherwise. A lit hearth sends smoke out of the smoke hole, and after dark its light shows.
   const fireHours =

@@ -12,6 +12,7 @@ import * as M_sim_decisions from './sim/decisions.ts';
 import * as M_sim_water from './sim/water.ts';
 import * as M_sim_ownership from './sim/ownership.ts';
 import * as M_sim_records from './sim/records.ts';
+import * as M_sim_choices from './sim/choices.ts';
 import * as M_sim_weather from './sim/weather.ts';
 import * as M_sim_traits from './sim/traits.ts';
 import * as M_sim_wishes from './sim/wishes.ts';
@@ -101,6 +102,7 @@ const PAGE_MODULES = [
   ['sim/water', M_sim_water],
   ['sim/ownership', M_sim_ownership],
   ['sim/records', M_sim_records],
+  ['sim/choices', M_sim_choices],
   ['sim/weather', M_sim_weather],
   ['sim/traits', M_sim_traits],
   ['sim/wishes', M_sim_wishes],

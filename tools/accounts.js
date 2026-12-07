@@ -75,6 +75,7 @@ const FOOD = new Set([
   'fish',
   'gathered',
   'dried fish',
+  'salt herring',
   'meat',
   'salt meat',
   'smoked meat',
@@ -84,7 +85,7 @@ const FOOD = new Set([
 // The grain's own account (island-wide, beside the food's): its goods (sheaves, grain of every crop, flour ground from it) are also booked
 // under the key 'g:' + village, with their stocks, so that the harvest's split reads as the balance review's did (docs/balance/findings.md)
 const GRAIN = new Set(['grain', 'sheaves', 'flour']);
-const LARDER = new Set(['dried fish', 'meat', 'salt meat', 'smoked meat', 'milk', 'butter']); // the larder's foods (FOODS held 'larder')
+const LARDER = new Set(['dried fish', 'salt herring', 'meat', 'salt meat', 'smoked meat', 'milk', 'butter']); // the larder's foods (FOODS held 'larder')
 const G = 'g:';
 // Every good's account: its lines and stocks booked under the key X + good (island-wide), as the grain's are under G + village
 const X = 'x:';
@@ -107,7 +108,8 @@ function lineOf(holder, d) {
   if (k === 'meat' || k === 'hunt') return 'produced.meat';
   if (k === 'milk' || k === 'butter') return 'produced.milk';
   if (k === 'seed') return 'out.seed';
-  if (k === 'cooking') return 'out.eaten.pot.' + (g === 'dried fish' ? 'driedFish' : g);
+  if (k === 'cooking')
+    return 'out.eaten.pot.' + (g === 'dried fish' ? 'driedFish' : g === 'salt herring' ? 'saltHerring' : g);
   if (k === 'raw') return 'out.eaten.uncooked';
   if (k === 'meal') return LARDER.has(g) ? 'out.eaten.larder' : 'out.eaten.fresh';
   if (k === 'seedMeal') return 'out.eaten.seed';
@@ -738,6 +740,7 @@ const LABELS = {
   'eaten.pot.fish': 'eaten: fish into the pot',
   'eaten.pot.gathered': 'eaten: gathered food into the pot',
   'eaten.pot.driedFish': 'eaten: dried fish into the pot',
+  'eaten.pot.saltHerring': 'eaten: salt herring into the pot',
   'eaten.uncooked': 'eaten: grain and flour uncooked',
   'eaten.fresh': 'eaten: fresh, as it is',
   'eaten.larder': 'eaten: from the larder',

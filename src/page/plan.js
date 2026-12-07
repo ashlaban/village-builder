@@ -33,6 +33,7 @@ const MADE_ICON = {
   ale: 'ale',
   'salt meat': 'meat',
   'dried fish': 'fish',
+  'salt herring': 'fish',
   butter: 'butter',
   tar: 'tar',
   quern: 'quern',

@@ -1,4 +1,4 @@
-// @sys page/ui2alerts: the top bar's alerts at three levels: info, warning, problem (Kim, 2 Dec)
+// @sys page/ui2alerts: the alerts at three levels, info, warning, problem (Kim, 2 Dec), in the column at the left edge (Kim, 6 Dec)
 // ======== alerts in the top bar (Kim, 2 Dec: the playtest's barley taken by the frost with no word before) ========
 // One general system, its first rules the grain's: each rule reads the played farm and gives an alert or null:
 // {k (its key, the slot ui.yinfo opens it by), level (0 info, 1 warning, 2 problem), icon, n (a number or a mark beside it), line (its
@@ -207,21 +207,55 @@ function alertsNow(hh, f) {
     })
     .sort((a, b) => b.level - a.level);
 }
-// The alerts as chips in the top bar, each a tap from its panel: its words and its act.
-function alertChips(list) {
-  return list
-    .map(
-      (a) =>
-        `<button type="button" class="u2-yalert a${a.level}" data-hud="pinfo" data-slot="yinfo" data-k="alert-${a.k}" ` +
-        `aria-pressed="${ui.yinfo === `alert-${a.k}`}" aria-label="${esc(`${cap(ALERT_LEVEL[a.level])}: ${a.line}`)}" ` +
-        `title="${esc(a.line)}">${a.icon}${a.n ? `<b>${esc(a.n)}</b>` : ''}</button>`,
-    )
-    .join('');
+// The alerts as one column at the left edge, under the portrait (Kim, 6 Dec; VB-2176): an inverted stack, read from its foot up, problems
+// at the foot, then warnings, then info; within a level the newest nearest the foot. Every entry is the same round mark, its level its
+// colour; a tap unfolds its words and its act beside it. `room` is the column's height in px: when the entries do not fit, those farthest
+// from the foot overlap (a compressed stack), and past that a +N stands for the rest. An empty column is all well.
+const ALERT_STEP = 56, // a whole entry's height and its gap (each entry's box as tall as a problem's mark, 48 px)
+  ALERT_TIGHT = 14, // the least step of a compressed column; past it the rest are counted as +N
+  ALERT_MORE = 28; // the +N's height and its gap
+function alertOrder(list) {
+  // when each alert first showed (page state: ui.alertSeen), so that within a level the newest stands nearest the foot
+  const seen = ui.alertSeen;
+  for (const k of [...seen.keys()]) if (!list.some((a) => a.k === k)) seen.delete(k);
+  for (const a of list) if (!seen.has(a.k)) seen.set(a.k, ++ui.alertSeq);
+  // top to foot: info first, problems last; within a level the oldest first
+  return [...list].sort((a, b) => a.level - b.level || seen.get(a.k) - seen.get(b.k));
 }
-// The open alert's panel under the bar, or ''.
-function alertPanel(list) {
-  const a = list.find((x) => ui.yinfo === `alert-${x.k}`);
-  if (!a) return '';
+// The column in `room` px: {step, shown, rest}. Whole entries while they fit; else every entry overlaps the one above it by the same
+// step (Kim, 7 Dec: all compressed equally), the foot's entry whole and in front; past the least step the rest are counted as +N.
+function alertFit(n, room) {
+  if (n * ALERT_STEP - 8 <= room) return { step: ALERT_STEP, shown: n, rest: 0 };
+  const fit = Math.max(1, Math.floor((room - 48) / ALERT_TIGHT) + 1),
+    shown = fit >= n ? n : Math.max(1, Math.floor((room - 48 - ALERT_MORE) / ALERT_TIGHT) + 1),
+    step =
+      shown > 1
+        ? Math.min(ALERT_STEP, Math.floor((room - 48 - (shown < n ? ALERT_MORE : 0)) / (shown - 1)))
+        : ALERT_STEP;
+  return { step, shown, rest: n - shown };
+}
+function alertColumn(list, room) {
+  const order = alertOrder(list),
+    { step, rest } = alertFit(order.length, room);
+  return (
+    (rest > 0 ? `<span class="u2-amore" aria-label="${esc(`${rest} more`)}">+${rest}</span>` : '') +
+    order
+      .slice(rest)
+      .map((a, i, all) => {
+        const open = ui.yinfo === `alert-${a.k}`,
+          // a later entry is drawn over the one above it: the foot's in front (problems over the rest, Kim)
+          css = i < all.length - 1 && step < ALERT_STEP ? ` style="margin-bottom:${step - ALERT_STEP}px"` : '';
+        return (
+          `<div class="u2-acell${open ? ' open' : ''}"${css}><button type="button" class="u2-yalert a${a.level}" data-hud="pinfo" ` +
+          `data-slot="yinfo" data-k="alert-${a.k}" aria-pressed="${open}" aria-label="${esc(`${cap(ALERT_LEVEL[a.level])}: ${a.line}`)}" ` +
+          `title="${esc(a.line)}">${a.icon}${a.n ? `<b>${esc(a.n)}</b>` : ''}</button>${open ? alertPanel(a) : ''}</div>`
+        );
+      })
+      .join('')
+  );
+}
+// The open alert's panel beside its entry: its words and its act.
+function alertPanel(a) {
   const go = !a.go
     ? ''
     : a.go.chain
@@ -230,7 +264,7 @@ function alertPanel(list) {
         `${actIcon('target')}${TILE_CHAINS[a.go.chain].icon()}<span>${YEAR_GO[a.go.chain]}</span></button>`
       : `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" aria-label="Jump to the alert" title="Jump to the alert">` +
         `${actIcon('target')}<span>Jump</span></button>`;
-  return `<div class="u2-abody u2-ypanel down a${a.level}"><p class="u2-ywords">${esc(a.line)}.</p>${go}</div>`;
+  return `<div class="u2-abody u2-ypanel side a${a.level}"><p class="u2-ywords">${esc(a.line)}.</p>${go}</div>`;
 }
 // Whether a task's entry e of the lane, due by the frost, ends after the earliest day the frost may come (Kim, 2 Dec: plans keep the
 // frost's likeliest day, the task shows the risk): {at (the game hour the frost may first come)} or null.

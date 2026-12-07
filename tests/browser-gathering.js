@@ -2,7 +2,7 @@
 // VB-1031, VB-1032: a gathering while it is on. Its mark stands on the map over the spot, and a click on it opens its card: what it is,
 // where and until when, and who is there, the portraits with what each is to the played pawn; the card closes when it is over and the
 // mark goes. As it begins, a notice says so to the one it concerns (the record tells it only when it is over).
-const { builtPage } = require('./lib/page');
+const { classicPage } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -11,7 +11,7 @@ const { browserHTML } = require('./lib/browser');
 const root = path.join(__dirname, '..');
 const pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
 const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
-const rawHTML = builtPage().replace(
+const rawHTML = classicPage().replace(
   HOOK,
   HOOK +
     ' window.__gatherTest = { get st() { return st; }, marks: () => [...occMarks.keys()], shown: () => selOcc, ' +

@@ -1,4 +1,5 @@
 <!-- design.md, section 10: read with the rest by  node tools/doc.js design.md "Customs and culture"  (the core and docs/design/ are one document) -->
+<script defer src="../design-page.js"></script>
 [Design index](../../design.md#sections-2-to-17) · ← [9. Exchange, goodwill and obligations](09-exchange-goodwill-and-obligations.md) · [11. Settlements, towns and regions](11-settlements-towns-and-regions.md) →
 
 ## 10. Customs and culture

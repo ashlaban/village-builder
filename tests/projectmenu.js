@@ -97,6 +97,9 @@ function surplusState() {
   TG(plan).workable = f.fields.length + 2; // lint-allow: owner and gives hands for more
   hh.workHours = [c.year * 4 + c.season, 0, 0]; // lint-allow: owner idle all the last season
   delete plan.aim; // lint-allow: owner no look at the surplus yet
+  const v = st.villages[f.village]; // its alderman, who gives a torp leave (sim/torp)
+  v.alderman = st.households[1].holder; // lint-allow: owner the test seats an alderman
+  VB['sim/graph'].single(st, 'alderman', v.id, v.alderman);
   return { st, hh, f, plan, c };
 }
 {
@@ -444,6 +447,7 @@ console.log(
     Asks = VB['sim/asks'],
     Fair = VB['sim/fair'];
   const { st, hh, f, plan, c } = set(mk(shore));
+  hh.salt = 10; // its shore is the sea's: herring is put by only salted (Kim, 6 Dec)
   assert.ok(D.villageFishes(st, st.villages[f.village]), 'a shore village');
   const menu = A.menu(st, plan, hh, f),
     o = menu.find((x) => x.what === 'fair');

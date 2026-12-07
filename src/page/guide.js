@@ -15,6 +15,7 @@ const THING_ICON = {
   tools: 'ore',
   'salt meat': 'meat',
   'dried fish': 'fish',
+  'salt herring': 'fish',
   'wild food': 'tile',
   hide: 'beast',
   fleece: 'wool',

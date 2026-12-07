@@ -1,4 +1,5 @@
 <!-- design.md, section 14: read with the rest by  node tools/doc.js design.md "Starting scenarios"  (the core and docs/design/ are one document) -->
+<script defer src="../design-page.js"></script>
 [Design index](../../design.md#sections-2-to-17) · ← [13. Balance loops and targets](13-balance-loops-and-targets.md) · [15. The player, commands and views](15-the-player-commands-and-views.md) →
 
 ## 14. Starting scenarios
