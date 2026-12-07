@@ -31,6 +31,7 @@ export type DecisionKind = {
   options(st: State, pawn: number): object[];
   prereqs(st: State, pawn: number, args: object): Prereq[];
   take(st: State, pawn: number, args: object): string; // the record's words of the act taken
+  title?(st: State, pawn: number, args: object): string; // the row's words for one option ("Ask for the hand of Karin"), else the label
   weigh?(st: State, pawn: number, args: object): number;
   preview?(st: State, pawn: number, args: object): unknown;
 };
@@ -55,7 +56,7 @@ const bandOf = (P: Prereq[]): Band => {
   const met = P.filter((p) => p.met).length;
   return met === P.length ? 'ready' : 2 * met >= P.length ? 'close' : 'later';
 };
-// The Decisions open to pawn now, each option of each kind whose `who` holds: {key, label, icon, args, prereqs, band, preview}, in the order
+// The Decisions open to pawn now, each option of each kind whose `who` holds: {key, label, title, icon, args, prereqs, band, preview}, in the order
 // the kinds were declared, then their options'. A read: nothing is written.
 function choicesOf(st: State, pawn: number) {
   const p = Number.isInteger(pawn) ? st.pawns[pawn] : null;
@@ -66,7 +67,8 @@ function choicesOf(st: State, pawn: number) {
     for (const args of K.options(st, pawn)) {
       const prereqs = K.prereqs(st, pawn, args);
       const preview = K.preview ? K.preview(st, pawn, args) : null; // what a yes would bring, as the pawn reckons it
-      out.push({ key: K.key, label: K.label, icon: K.icon, args, prereqs, band: bandOf(prereqs), preview });
+      const title = K.title ? K.title(st, pawn, args) : K.label;
+      out.push({ key: K.key, label: K.label, title, icon: K.icon, args, prereqs, band: bandOf(prereqs), preview });
     }
   }
   return out;

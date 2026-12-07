@@ -37,8 +37,8 @@ function decRow(d) {
     preview = open && typeof d.preview === 'string' && d.preview ? `<p class="u2-dwords">${esc(d.preview)}</p>` : '';
   return (
     `<div class="u2-drow${open ? ' open' : ''}"><button type="button" class="u2-dic${d.band === 'ready' ? ' ready' : ''}" ` +
-    `data-dec="row" data-id="${esc(id)}" aria-expanded="${open}" aria-label="${esc(d.label)}">${decIcon(d.icon)}</button>` +
-    `<div class="u2-dtxt"><b data-dec="row" data-id="${esc(id)}">${esc(d.label)}</b><div class="u2-dpres">${pres}</div>${pre}${preview}</div>` +
+    `data-dec="row" data-id="${esc(id)}" aria-expanded="${open}" aria-label="${esc(d.title || d.label)}">${decIcon(d.icon)}</button>` +
+    `<div class="u2-dtxt"><b data-dec="row" data-id="${esc(id)}">${esc(d.title || d.label)}</b><div class="u2-dpres">${pres}</div>${pre}${preview}</div>` +
     (d.band === 'ready'
       ? `<button type="button" class="u2-dgo" data-dec="take" data-id="${esc(id)}">Decide</button>`
       : '') +

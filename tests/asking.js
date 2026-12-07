@@ -9,7 +9,7 @@ const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
 const { DAY, YEAR, SEASON_DAYS, ASK } = VB['sim/rules'];
 const { seek, seedAsking } = VB['sim/wishes'];
-const { askFor, askMatch, dueRound } = VB['sim/asking'];
+const { askFor, askMatch, dueRound, dueAnswer } = VB['sim/asking'];
 const { issue } = VB['sim/commands'];
 const R = VB['sim/records'];
 const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invariants, ${what}`);
@@ -81,14 +81,14 @@ const onItsDay = (id, t) => Math.abs(((((t - ASK.hour) % SEASON) + SEASON) % SEA
   sound(st, 'after the askings and a death');
 }
 
-// 2. An asking makes the offer of its best open rung, due at the round; no second offer while it is open
+// 2. An asking makes the offer of its best open rung, a match answered within the asked side's days; no second offer while it is open
 {
   const st = world();
   st.rng.society.fix = 0.1;
   assert.strictEqual(askFor(st, 8), 'match', 'a man of age asks a match');
   const o = st.offers.find((x) => x.id === st.pawns[8].ask);
-  assert.ok(o && o.basis === 'match' && o.gives.man === 8 && o.round === true, 'his spokesman offered him');
-  assert.strictEqual(o.due, dueRound(st), 'due at the moving round');
+  assert.ok(o && o.basis === 'match' && o.gives.man === 8 && !o.round, 'his spokesman offered him');
+  assert.strictEqual(o.due, dueAnswer(st), "answered within the asked side's days, not at the round (Kim, 5 Dec 2026)");
   assert.ok(
     o.answers.every((a) => a.yes === null),
     'nobody answers before the round',
@@ -143,7 +143,7 @@ const onItsDay = (id, t) => Math.abs(((((t - ASK.hour) % SEASON) + SEASON) % SEA
   );
   until(st, entry(st, 8).t);
   assert.ok(!st.offers.includes(o), 'his offer lapsed');
-  assert.strictEqual(st.pawns[8].ask, null, 'his ask is cleared');
+  assert.ok(st.pawns[8].ask !== o.id, 'his ask is cleared (he may have asked anew on his day)');
   assert.ok(entry(st, 8).t > st.t, 'he asks again on his next day');
   sound(st, 'after the lapse');
 }
