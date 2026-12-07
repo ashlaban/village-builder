@@ -18,7 +18,7 @@ import { WORK, TICKS, DAY, cal } from './rules.ts';
 import { says } from './methods.ts';
 import { CROPS } from './crops.ts';
 import { CHILD, MATCH, absentMask } from './roles.ts';
-import { on } from './events.ts';
+import { on, emit } from './events.ts';
 import * as Steps from './steps.ts';
 import { issue, register, VERBS } from './commands.ts';
 import * as M_sim_routes from './routes.ts';
@@ -40,7 +40,7 @@ import * as Estimate from './estimate.ts';
 import * as Levies from './levies.ts';
 import type { OpCmd } from './controller.ts';
 import { onDayCmd } from './controller.ts';
-import { score, bid, matchBar, joined, allotted, workCommand, jobsFor } from './fit.ts';
+import { score, urgency, bid, matchBar, joined, allotted, workCommand, jobsFor } from './fit.ts';
 import { windowEnd, doyOf } from './windows.ts';
 import * as Byre from './byre.ts';
 // their fit (sim/fit), each takes the first of its list it can, the head calls for what is urgent, due today or left for the evening; one
@@ -150,9 +150,23 @@ function allot(st: State, hh: Household, c: Cal, asking: [number, number][] | nu
     for (const [j, left] of ctx.est) if (!HELD.has(j)) tasks.push([j, left, (ctx.manned.get(j) || [0])[0]]);
     const short = Math.max(Hands.shortOf(st, tasks, c), Hands.plannedHelp(st, hh, c)); // and what its season's fit planned (VB-1778)
     if (short > 0) asking.push([hh.id, short]);
+    undone(st, hh, tasks, w.memo, c);
   }
   demandAtRisk(st, hh, w.H, w.pairs, ctx, c, day);
   for (const p of w.members) call(st, hh, p, ctx.due.get(p.id), ctx.given.get(p.id), c, w.memo, w.stand);
+}
+// The morning's work the household's hands leave undone, told as dayUndone (sim/levies calls a day owed it, Kim 7 Dec): of its tasks
+// with work left past what its allotment gives them in the horizon, the most urgent (sim/fit urgency: days of survival an hour, for a
+// valued kind), with that work left. Nothing told where all is covered.
+function undone(st: State, hh: Household, tasks: [Job, number, number][], memo: Memo, c: Cal) {
+  let u = 0,
+    hours = 0;
+  for (const [j, left, given] of tasks) {
+    if (!(left - given > 1e-9)) continue;
+    const x = urgency(st, j, c, memo);
+    if (x > u) ((u = x), (hours = left - given));
+  }
+  if (u > 0) emit(st, 'dayUndone', { hh, urgency: u, hours, c });
 }
 VB.counter(
   'dayPair',

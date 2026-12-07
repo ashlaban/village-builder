@@ -63,6 +63,8 @@ export type EventData = {
   gatheringSetOut: { pawn: number; household: number | null; until: number };
   giftGiven: { giver: number; receiver: number; worth: number };
   heirFarm: { village: number; heir: number; by: number };
+  headTookProject: { hh: Household };
+  dayUndone: { hh: Household; urgency: number; hours: number; c: Cal };
   plotGranted: { village: number; pawn: number; site: { house: number } | null };
   spoke: { by: number; heard: number[] };
   born: { child: number; mother: number; father: number | null };

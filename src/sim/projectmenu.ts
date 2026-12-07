@@ -28,6 +28,8 @@ import { pickField, freesFields } from './fieldplans.ts';
 import { pickMeadow } from './meadows.ts';
 import { hayLoss } from './byre.ts';
 import { findSite } from './expansion.ts';
+import * as Obligations from './obligations.ts';
+import { OUTER } from './days.ts';
 import { torpWhy } from './torp.ts';
 import { hasPlot, awaitsCottage } from './allotment.ts';
 import { barnSteps } from './building.ts';
@@ -101,6 +103,15 @@ function idleShare(st: State, hh: Household, c: Cal) {
     last = !W ? 0 : W[0] === key ? W[2] : W[0] === key - 1 ? W[1] : 0;
   return Math.max(0, 1 - last / (hands * (WORK[1] - WORK[0]) * SEASON_DAYS));
 }
+// The days its torps owe household hh (sim/torp; Kim, 5 Dec 2026: the head plans with them, a way to enrich oneself), as a share of
+// a season of its own hands' work, counted with the idle share.
+function torpShare(st: State, hh: Household) {
+  const hands = Targets.hands(st, hh);
+  let days = 0;
+  for (const o of Obligations.due(st, { kind: 'household', id: hh.id }, 'creditor', 'days'))
+    if (o.source === 'torp') days += Obligations.left(o);
+  return hands ? (days * OUTER.hours) / (hands * (WORK[1] - WORK[0]) * SEASON_DAYS) : 0;
+}
 // Food held beyond the seed (the store, the sheaves, the meals and the larder less the grain reserved), against MENU.years of need.
 function foodSpare(st: State, hh: Household) {
   const store = Stores.grainOf(hh) + hh.meals + hh.unthreshed.reduce((a, x) => a + (+x || 0), 0) + larderOf(hh);
@@ -125,7 +136,7 @@ function targetsMet(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead,
 function surplusOf(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, c: Cal) {
   const met = targetsMet(st, plan, hh, f, c),
     food = foodSpare(st, hh) >= 0,
-    idle = idleShare(st, hh, c) > MENU.idle;
+    idle = idleShare(st, hh, c) + torpShare(st, hh) > MENU.idle;
   return { met, food, idle, all: met && food && idle };
 }
 // The heir a farm would be built for: an adult of the household at home, holding no farm nor to have a plot, among those the custom of
@@ -284,10 +295,11 @@ const DONE: Record<string, string> = {
   storehouse: 'a new storehouse',
   barn: 'a new barn',
 };
-// A notable event of the head and its household: a project taken or finished.
+// A notable event of the head and its household: a project taken (told on as headTookProject) or finished.
 function tell(st: State, hh: Household, kind: string, text: string) {
   personEvent(st, hh.holder, kind, text, false); // recorded below
   log(st, text, { kind, pawn: hh.holder, ...atHousehold(st, hh) });
+  if (kind === 'projectTaken') emit(st, 'headTookProject', { hh }); // its torp days called at once (sim/levies)
 }
 function aimOf(plan: HouseholdPlan): Aim {
   if (!plan.aim)
