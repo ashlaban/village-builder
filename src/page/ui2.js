@@ -35,6 +35,7 @@ function u2Fold(which) {
   for (const [k, fold, btn] of [
     ['paces', u2.paces, u2.pace],
     ['cal', u2.calp, u2.cal],
+    ['dec', u2.decp, u2.dec], // the Decisions' list (page/ui2dec)
     ['modes', u2.modes, u2.mode],
     ['lenses', u2.lenses, u2.lensbtn],
     ['face', u2.facep, u2.face], // the pawn's panel under the portrait (page/ui2anchor faceRender)
@@ -44,6 +45,7 @@ function u2Fold(which) {
     btn.classList.toggle('on', which === k);
   }
   if (which === 'cal') redraw('cal');
+  if (which === 'dec' || (which === null && st)) renderDec();
 }
 let u2 = null, // the shell's elements, by name
   u2Clock = -1,
@@ -154,6 +156,9 @@ function u2Init() {
       <div class="u2-calx" id="u2Calx" hidden>
         <button type="button" class="u2-corner u2-cal" id="u2Cal" aria-expanded="false"></button>
         <div class="u2-season" id="u2Season" hidden></div></div>
+      <div class="u2-decwrap" id="u2Decwrap" hidden>
+        <button type="button" class="u2-corner u2-dec" id="u2Dec" aria-expanded="false" aria-label="Decisions"></button>
+        <section class="u2-abody down u2-decp" id="u2Decp" aria-label="Decisions" hidden></section></div>
       <div class="u2-speed" id="u2Speed" hidden>
         <button type="button" class="u2-corner" id="u2Pace" aria-expanded="false"></button>
         <div class="u2-fold" id="u2Paces" role="group" aria-label="Game speed" hidden>
@@ -208,6 +213,8 @@ function u2Init() {
     u2Fold(u2.calp.hidden ? 'cal' : null);
     if (!u2.calp.hidden && st) renderCal(); // drawn at once, paused or not
   });
+  u2.dec.addEventListener('click', () => u2Fold(u2.decp.hidden ? 'dec' : null));
+  u2.decp.addEventListener('click', decClick);
   u2.menu.addEventListener('click', () => showLanding());
 }
 // Each frame (page/frame): the date and the speed pressed, written only when they change.
@@ -226,12 +233,13 @@ function u2Frame() {
   if (!playing && (!u2.calp.hidden || !u2.paces.hidden)) u2Fold(null);
   u2.dock.hidden = !playing || played() < 0 || !u2.welcome.hidden;
   // the portrait under the calendar (Kim): a played pawn's, put away while the year is unfolded over it
-  u2.facewrap.hidden = u2.dock.hidden || !u2.calp.hidden;
+  u2.facewrap.hidden = u2.dock.hidden || !u2.calp.hidden || !u2.decp.hidden;
   // watching (nobody played): the calendar, the speed, the menu and the lenses; the modes are a played pawn's
   u2.bottom.hidden = !playing || !u2.welcome.hidden;
   u2.mode.parentElement.hidden = u2.planbtn.parentElement.hidden = played() < 0;
   if (u2.dock.hidden) {
-    u2.sheet.hidden = u2.acol.hidden = u2.season.hidden = true;
+    u2.sheet.hidden = u2.acol.hidden = u2.season.hidden = u2.decwrap.hidden = true;
+    if (!u2.decp.hidden) u2Fold(null);
     if (!site) u2Marks([]);
     if (!u2.bottom.hidden) renderModes();
   } else renderHud();

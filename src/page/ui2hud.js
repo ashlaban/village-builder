@@ -269,6 +269,7 @@ function renderHud() {
   const { id, hh, f } = playedHouse();
   if (id < 0 || !hh || !f) return;
   renderYear();
+  renderDec(); // the Decisions button and its list (page/ui2dec)
   faceRender(id);
   // the season shows in the calendar button all year, a calm one too (Kim: a calm line hidden read as the top bar gone, and every
   // game opens in a calm winter); a tab over it or placing a building empties it, and the button keeps its size
