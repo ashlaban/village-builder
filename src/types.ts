@@ -2112,6 +2112,7 @@ export interface VerbArgs {
   callAt: Record<string, any>;
   callWorkday: { day?: any; of?: any };
   chargeTar: { household?: any };
+  choose: { key: string; args?: object };
   claim: Record<string, any>;
   comeHome: Record<string, any>;
   commute: { day?: any };

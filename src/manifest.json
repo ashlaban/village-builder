@@ -48,6 +48,7 @@
   "sim/ownership.ts",
   "sim/graph.ts",
   "sim/records.ts",
+  "sim/choices.ts",
   "sim/climate.ts",
   "sim/villagehours.ts",
   "sim/weather.ts",
