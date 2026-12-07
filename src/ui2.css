@@ -1,7 +1,19 @@
 /* The new interface (page/ui2): its own names, all under .u2, and the one rule that hides the old interface while it is on.
    Map first: what is said of a place stands at the place (.u2-mark), the bars are thin and see-through, and a sheet opens only when asked. */
 body.ui2
-  :is(.hud, .navigation, .sheet, .map-tools, .act-bar, .act-menu, .act-banner, .lod, .play-offer:not(.succession), .choose, .toasts) {
+  :is(
+    .hud,
+    .navigation,
+    .sheet,
+    .map-tools,
+    .act-bar,
+    .act-menu,
+    .act-banner,
+    .lod,
+    .play-offer:not(.succession),
+    .choose,
+    .toasts
+  ) {
   display: none !important;
 }
 /* the succession box stays: the end of the line (page/play), above the new interface */
@@ -197,8 +209,79 @@ body:not(.ui2) .u2 {
 .u2-corner.on .u2-pips i:not(.p):not(.t) {
   background: #6b746e;
 }
-.u2 .u2-cal {
+/* the calendar button, wider (Kim, 6 Dec, mock E1): the calendar at its left, the season's pressing window at its right, one square of
+   glass; the alerts' band, while it lasts (VB-2176), follows it */
+.u2-calx {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  height: 52px;
   margin-right: auto;
+  border-radius: 14px;
+  border: var(--line);
+  background: var(--glass);
+  box-shadow: var(--lift);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.u2 .u2-calx > .u2-cal {
+  flex: none;
+  height: 100%;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.u2 .u2-calx > .u2-cal.on {
+  background: var(--ink2);
+}
+.u2-season {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 2px;
+  border-left: 1.5px solid rgba(31, 42, 38, 0.25);
+  border-radius: 0 13px 13px 0;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink2);
+}
+.u2-season.v1 {
+  background: #f3dfa6;
+  color: #20170a;
+}
+.u2-season.v2 {
+  background: var(--red);
+  color: #fff7ec;
+}
+.u2-season.empty > * {
+  visibility: hidden;
+}
+.u2 .u2-season .u2-yline {
+  min-width: 0;
+  overflow: hidden;
+  gap: 6px;
+  padding: 0 6px;
+  min-height: 40px;
+}
+.u2 .u2-season .u2-ychip svg {
+  width: 20px;
+  height: 20px;
+}
+.u2 .u2-season .u2-ychip b {
+  font-size: 16px;
+}
+.u2 .u2-season .u2-yline[aria-pressed='true'] {
+  background: rgba(31, 42, 38, 0.12);
+  color: inherit;
+  border-radius: 999px;
+}
+.u2-season .u2-unit {
+  color: inherit;
+  opacity: 0.8;
 }
 .u2-speed {
   position: relative;
@@ -542,25 +625,6 @@ body:not(.ui2) .u2 {
 .u2-cpop p {
   margin: 8px 0 0;
   font-size: 14px;
-}
-.u2-alert {
-  flex: none;
-  align-self: center;
-  margin: 0;
-  max-width: 100%;
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: var(--line);
-  font-weight: 700;
-  font-size: 14px;
-  background: #f3dfa6;
-  color: #20170a;
-  box-shadow: var(--lift);
-  text-align: center;
-}
-.u2-alert.v2 {
-  background: var(--red);
-  color: #fff7ec;
 }
 .u2-mid {
   flex: 1;
@@ -2202,14 +2266,6 @@ p.u2-pinfo {
   align-items: center;
   gap: 4px;
 }
-.u2-alert:has(.u2-yline) {
-  padding: 2px 4px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 2px 8px;
-}
 .u2 .u2-yline {
   display: inline-flex;
   gap: 8px;
@@ -2659,32 +2715,6 @@ p.u2-pinfo {
     animation: none;
   }
 }
-/* the season's status in the top bar, between the calendar and the speed (Kim); its panel unfolds under it */
-/* the season's line fills the bar between them, always, empty too (Kim, 30 Nov): as tall as a corner, its corners as theirs */
-.u2-top .u2-alert {
-  position: relative;
-  flex: 1 1 0;
-  align-self: stretch;
-  height: 52px;
-  min-width: 0;
-  margin: 0;
-  padding: 0 2px;
-  border-radius: 14px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-.u2-top .u2-alert.empty {
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-.u2-top .u2-alert.empty > * {
-  visibility: hidden;
-}
-.u2-top:has(.u2-alert:not([hidden])) .u2-cal {
-  margin-right: 0;
-}
 .u2-top .u2-yline {
   gap: 6px;
   padding: 0 6px;
@@ -2712,11 +2742,6 @@ p.u2-pinfo {
 .u2-ypanel .u2-ywords {
   margin: 0;
   padding: 0;
-}
-.u2 .u2-top .u2-alert .u2-yline[aria-pressed='true'] {
-  background: rgba(31, 42, 38, 0.12);
-  color: inherit;
-  border-radius: 999px;
 }
 .u2-anch.down {
   padding-bottom: 0;
@@ -3003,10 +3028,6 @@ p.u2-pinfo {
 }
 .u2-q.out {
   color: var(--ink2);
-}
-.u2-alert .u2-unit {
-  color: inherit;
-  opacity: 0.8;
 }
 /* a pressed chip is ink, as the i is (the page's own pressed buttons take the green accent, which here would read as a verdict) */
 .u2 .u2-fact[aria-pressed='true']:not(.v0, .v1, .v2) {
@@ -4079,53 +4100,6 @@ p.u2-pinfo {
 .u2 #u2PlanBtn[aria-pressed='false'] {
   opacity: 0.6;
 }
-/* the top bar's alerts (page/ui2alerts; Kim, 2 Dec): a round chip each, by its level: info, warning, problem; on one row with the
-   season's line, which gives up its room first */
-.u2-top .u2-alert:has(.u2-yalert) {
-  flex-wrap: nowrap;
-  gap: 4px;
-}
-.u2-top .u2-alert:has(.u2-yalert) .u2-yline {
-  min-width: 0;
-  overflow: hidden;
-  padding: 0 4px;
-}
-.u2 .u2-top .u2-alert .u2-yalert {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 34px;
-  padding: 0 7px;
-  border: var(--line);
-  border-radius: 999px;
-  font: inherit;
-  cursor: pointer;
-}
-.u2 .u2-yalert svg {
-  width: 20px;
-  height: 20px;
-}
-.u2 .u2-yalert b {
-  font: 800 15px/1 var(--body);
-  font-variant-numeric: tabular-nums;
-}
-.u2 .u2-top .u2-alert .u2-yalert.a0 {
-  background: #dfe9e2;
-  color: var(--ink2);
-}
-.u2 .u2-top .u2-alert .u2-yalert.a1 {
-  background: var(--gold2);
-  color: #20170a;
-}
-.u2 .u2-top .u2-alert .u2-yalert.a2 {
-  background: var(--red);
-  color: #fff7ec;
-}
-.u2 .u2-top .u2-alert .u2-yalert[aria-pressed='true'] {
-  outline: 2px solid var(--ink2);
-  outline-offset: 1px;
-}
 /* an alert's fix marked where the player acts (page/ui2alerts fixBadge, fixPins; Kim, 2 Dec): the alert's level colour, on the act,
    its group and its tile */
 .u2-ract i .u2-afix {
@@ -4467,4 +4441,103 @@ p.u2-pinfo {
   align-items: center;
   gap: 6px;
   padding: 9px 16px;
+/* the alerts' column at the left edge, under the portrait (Kim, 6 Dec; VB-2176): an inverted stack, problems at its foot, every entry a
+   round mark in its level's colour; when many, the entries farthest from the foot overlap */
+.u2 > .u2-acol {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left, 0px));
+  top: calc(max(8px, env(safe-area-inset-top, 0px)) + 60px + 62px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+.u2 > .u2-acol > * {
+  pointer-events: auto;
+}
+.u2:has(.u2-facep:not([hidden])) > .u2-acol,
+.u2:has(.u2-calsheet:not([hidden])) > .u2-acol,
+.u2 > .u2-acol.empty {
+  display: none;
+}
+.u2-acell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+}
+.u2-acell.open {
+  z-index: 3;
+}
+.u2 .u2-acol .u2-yalert {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: var(--line);
+  border-radius: 50%;
+  box-shadow: var(--lift);
+  font: inherit;
+  cursor: pointer;
+}
+.u2 .u2-acol .u2-yalert svg {
+  width: 24px;
+  height: 24px;
+}
+.u2 .u2-acol .u2-yalert b {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  min-width: 18px;
+  padding: 2px 4px;
+  border-radius: 9px;
+  background: var(--ink2);
+  color: var(--paper);
+  font: 800 12px/1 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.u2 .u2-acol .u2-yalert.a0 {
+  background: #dfe9e2;
+  color: var(--ink2);
+}
+.u2 .u2-acol .u2-yalert.a1 {
+  background: var(--gold2);
+  color: #20170a;
+}
+.u2 .u2-acol .u2-yalert.a2 {
+  width: 48px;
+  height: 48px;
+  background: var(--red);
+  color: #fff7ec;
+}
+.u2 .u2-acol .u2-yalert[aria-pressed='true'] {
+  outline: 2px solid var(--ink2);
+  outline-offset: 2px;
+}
+.u2-amore {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 9px;
+  background: var(--ink2);
+  color: var(--paper);
+  font: 700 12px/1.4 var(--body);
+}
+/* an alert's words and act unfold beside it, the beige pointer at its mark */
+.u2-ypanel.side {
+  top: 50%;
+  left: calc(100% + 14px);
+  translate: 0 -50%;
+  transform-origin: -10px 50%;
+}
+.u2-ypanel.side::after {
+  left: -8.5px;
+  top: 50%;
+  bottom: auto;
+  margin: -7px 0 0;
+  transform: rotate(135deg);
 }

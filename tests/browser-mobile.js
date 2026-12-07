@@ -1,6 +1,6 @@
 // @suite extended
 // Mobile interaction regression: panels, folds, search, UI restoration and map gestures in real Chromium.
-const { builtPage } = require('./lib/page');
+const { classicPage } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const { browserHTML } = require('./lib/browser');
 const root = path.join(__dirname, '..'),
   pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
-const rawHTML = builtPage().replace(
+const rawHTML = classicPage().replace(
   'let st = null,\n  speed = 1,\n  selPawn = -1;',
   'let st = null,\n  speed = 1,\n  selPawn = -1; window.__mobile = { get st() { return st; }, get speed() { return speed; }, ' +
     'get cam() { return { ...cam }; }, get selected() { return selPawn; }, card, selectPawn, ' +

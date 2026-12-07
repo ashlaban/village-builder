@@ -3,7 +3,7 @@
 // one at a time (never two layers or two keys shown), 0 for none, [ and ] to step; the list stays open after a choice and shuts on Esc,
 // on its button, on a press on the map and when the bell's list opens; on a phone it fits the screen. No console error.
 // VB_SHOTS=DIR saves screenshots of the bar, shut and open, in the default and mural themes and on a phone (never into the repository).
-const { builtPage } = require('./lib/page');
+const { classicPage } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -12,7 +12,7 @@ const { browserHTML } = require('./lib/browser');
 const root = path.join(__dirname, '..');
 const pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
 const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
-const rawHTML = builtPage().replace(
+const rawHTML = classicPage().replace(
   HOOK,
   HOOK +
     ' window.__ov = { list: () => OVERLAYS.map((o) => ({ id: o.id, key: o.key })), ' +

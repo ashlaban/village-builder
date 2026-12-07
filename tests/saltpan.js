@@ -170,6 +170,50 @@ if (far) {
   K.available(st, far, g, { season: 1 }, (k) => o.push(k));
   check(o.length === 0 && far.saltAt && far.saltAt.tile === -1, 'no spring in reach: no job');
 }
+// --- the salt trip (Kim, 6 Dec): a household with no spring in reach and one within SALT.far walking hours sends a hand to stay there,
+// boil, and carry the salt home at the stay's end
+if (far) {
+  const g = st.farmsteads[far.farmstead],
+    F = S.farSpring(st, far, g);
+  check(S.isSpring(w, F.tile) && F.walk > 0 && F.walk <= SALT.far, `its far spring: ${JSON.stringify(F)}`);
+  far.salt = 0;
+  w.trees[F.tile] = Math.max(w.trees[F.tile], 3); // wood for the fire beside the brine
+  const hands = far.members.filter((m) => {
+    const y = VB['sim/records'].age(st, st.pawns[m]);
+    return st.pawns[m].alive && y >= 14 && y < 60;
+  });
+  check(hands.length >= 2, `household ${far.id} has two working hands or more`);
+  const a = st.agents[hands[hands.length - 1]],
+    c = { season: 1, sday: 3, doy: 15, day: 15, hour: 6 };
+  check(S.saltTrips(st, [], c).length === 0, 'nobody idle: nobody sets out');
+  check(S.saltTrips(st, [a], { ...c, season: 3 }).length === 1 && !S.tripOf(st, far), 'no salt trip in winter');
+  const left = S.saltTrips(st, [a], c),
+    s = S.tripOf(st, far);
+  check(
+    left.length === 0 && s && s.pawn === a.id && s.why === 'salt',
+    `the pawn lodges for salt: ${JSON.stringify(s)}`,
+  );
+  check(S.saltTrips(st, [a], c).length === 1, 'weighed once a day');
+  if (s) {
+    check(
+      s.jobs.includes(`boilaway:h${far.id}`) &&
+        (s.bed === F.tile || w.nb.slice(F.tile * 6, F.tile * 6 + 6).includes(s.bed)),
+      'its bed and its boiling at the spring',
+    );
+    const o = [];
+    KINDS.boilaway.available(st, far, g, c, (key, site, extra) => o.push({ key, site, ...extra }));
+    check(o.length === 1 && o[0].site === F.tile, `the boiling is posted at the spring: ${JSON.stringify(o)}`);
+    if (o.length)
+      KINDS.boilaway.done(st, { ...o[0], kind: 'boilaway', owner: { type: 'household', id: far.id } }, far, c);
+    check(
+      s.carry && s.carry.salt === SALT.yield && far.salt === 0,
+      'a boiling: its salt carried by the pawn, not yet home',
+    );
+    s.back = true;
+    VB['sim/events'].emit(st, 'atBed', a);
+    check(!S.tripOf(st, far) && far.salt === SALT.yield, `home: the salt in its store (${far.salt})`);
+  }
+}
 // --- half a year: the state keeps its invariants
 Sim.advance(st, 0.5 * Sim.YEAR);
 {

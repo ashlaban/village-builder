@@ -74,6 +74,11 @@ const f = st.farmsteads.find(
 );
 const hh = st.households[f.household],
   need = dailyNeed(st, hh);
+// founders at seed 7 fish the sea, whose herring keeps only salted (Kim, 6 Dec; tested below): the rack's tests take the water as a lake
+const asLake = (s, h, fs) => {
+  s.w.ocean[D.fishingPlace(s, h, fs).water] = 0;
+};
+asLake(st, hh, f);
 const want = Math.ceil((0.8 * need * (12 + FISH.from)) / 10 - 1e-9) * 10;
 check(
   D.wanted(st, hh) === want && want % 10 === 0 && want > 0,
@@ -97,7 +102,7 @@ st.t = 2 * DAY;
 const j = { ...p[0], owner: { type: 'household', id: hh.id } },
   s0 = VB['sim/fish'].stock(st, j.water);
 trip(KINDS.rackfish, st, j, hh, f);
-check(near(hh.rack, 4 * s0), `the catch waits by the rack: ${hh.rack}, not ${4 * s0}`);
+check(near(hh.rack, FISH.trip * s0), `the catch waits by the rack: ${hh.rack}, not ${FISH.trip * s0}`);
 check(
   posts(st, 'rackfish', hh, f, cal(0, 2)).length === 0 && posts(st, 'dry', hh, f, cal(0, 2)).length === 1,
   'a catch waits: hang it, fish no more',
@@ -151,6 +156,7 @@ check(r1.dried === 0 && r1.k === 2 && near(r1.meals, 8), 'fresh fish 0.8 of the 
     h3 = s3.households[hh.id],
     f3 = s3.farmsteads[h3.farmstead],
     n3 = dailyNeed(s3, h3);
+  asLake(s3, h3, f3);
   s3.t = (12 + 3) * DAY + 8;
   h3.fresh = [];
   h3.larder = [];
@@ -256,7 +262,10 @@ if (plan) {
   );
   const g = D.fishingPlace(st2, bh, bf);
   check(g.boat && g.shore === bh.boat.tile, 'its fishing is from the boat');
-  check(near(D.catchOf(st2, { water: g.water, boat: true }), 8), 'a trip in it brings 8 rations');
+  check(
+    near(D.catchOf(st2, { water: g.water, boat: true }), 2 * FISH.trip),
+    `a trip in it brings ${2 * FISH.trip} rations`,
+  );
   const again = [];
   boatYear(st2);
   Projects.forEach(st2, (x) => {
@@ -265,17 +274,55 @@ if (plan) {
   check(!again.length, 'a household with a boat begins no other');
 }
 
+// --- herring (Kim, 6 Dec): the sea's catch keeps only salted, FISH.saltPerHerring a ration, as far as the salt goes; never on the rack
+{
+  const s4 = scenario('founders', 7),
+    h4 = s4.households[hh.id],
+    f4 = s4.farmsteads[h4.farmstead],
+    n4 = dailyNeed(s4, h4),
+    g4 = D.fishingPlace(s4, h4, f4),
+    herring = () => larderOf(h4, 'salt herring');
+  s4.t = (12 + 3) * DAY + 8;
+  h4.fresh = [];
+  h4.larder = [];
+  h4.rack = 0;
+  h4.salt = 0;
+  check(s4.w.ocean[g4.water] === 1, 'the household fishes the sea');
+  check(posts(s4, 'rackfish', h4, f4, cal(1, 3)).length === 0, 'no salt: no fishing the sea to put by');
+  Pot.putFresh(s4, h4, 'fish', 4 * n4, 'catch');
+  D.potCatch(s4, { water: g4.water, boat: false }, h4, 4 * n4);
+  check(h4.rack === 0 && herring() === 0, 'no salt: the herring beyond the pot is not hung, nor salted');
+  h4.salt = 1;
+  check(posts(s4, 'rackfish', h4, f4, cal(1, 3)).length === 1, 'with salt for a trip: fishing the sea to put by');
+  D.potCatch(s4, { water: g4.water, boat: false }, h4, 0);
+  check(
+    h4.rack === 0 && near(herring(), 1 / FISH.saltPerHerring) && near(h4.salt, 0),
+    `the catch beyond 3 days salted as far as the salt goes: ${herring()} salted, ${h4.salt} salt left`,
+  );
+  const lot = h4.larder.find((l) => l.kind === 'salt herring');
+  check(lot && lot.until === s4.t + YEAR_DAYS * DAY, 'salt herring keeps a year');
+  s4.t = (3 * 12 + 4) * DAY + 15;
+  h4.fresh = [];
+  h4.meals = 0;
+  h4.grain = { barley: 1000 };
+  const before = herring();
+  Pot.pot(s4, h4, 8);
+  check(before - herring() > 0, 'salt herring goes in the winter pot as dried fish does');
+}
+
 // --- a run: dried fish made and eaten, invariants, a save. Boats are counted, not asserted: since VB-393 (a boat only from a surplus of a
 // year's need and two free hands) and VB-255 (the head's one project at a time) no household of founders or populous at seed 7 begins one in
 // five years on the small island, nor of founders in a year and a half on the small map; the boat's building is the scene above.
 const run = scenario('founders', 7);
+for (const h of run.households) h.salt = 20; // its villages fish the sea: herring put by only with salt
 Sim.advance(run, (3 * 12 + 6) * DAY); // to winter day 6: the summer's drying, and dried fish in the winter pot
 let dried = 0,
   cooked = 0;
 for (const h of run.households)
   for (const x of h.totals) {
-    if (x.kind === 'drying' && x.good === 'dried fish') dried += x.n;
-    if (x.kind === 'cooking' && x.good === 'dried fish') cooked -= x.n;
+    if ((x.kind === 'drying' && x.good === 'dried fish') || (x.kind === 'salting' && x.good === 'salt herring'))
+      dried += x.n;
+    if (x.kind === 'cooking' && (x.good === 'dried fish' || x.good === 'salt herring')) cooked -= x.n;
   }
 const boats = run.households.filter((h) => h.boat).length;
 check(dried > 0 && cooked > 0, `founders at seed 7, to winter day 6: ${dried} dried, ${cooked} cooked`);
@@ -293,5 +340,5 @@ if (failed) {
   process.exit(1);
 }
 console.log(
-  `drying: ok (founders 7, to winter day 6: ${Math.round(dried)} rations dried, ${Math.round(cooked)} cooked, ${boats} boats)`,
+  `drying: ok (founders 7, to winter day 6: ${Math.round(dried)} rations dried or salted, ${Math.round(cooked)} cooked, ${boats} boats)`,
 );

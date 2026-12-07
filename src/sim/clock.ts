@@ -56,6 +56,7 @@ import { reckonAll } from './work.ts';
 import { dropMind } from './attention.ts';
 import { placeByDoor, release, dropJob, stepAgents, rest } from './agents.ts';
 import { feedAway, dayAway, siteLodgers } from './away.ts';
+import { saltTrips } from './saltpan.ts';
 import { fetchGoesOn } from './journeys.ts';
 import * as M_sim_sleepers from './sleepers.ts';
 import { playerStep } from './player.ts';
@@ -805,7 +806,8 @@ function step(st: State) {
   const c = cal(st.t),
     all = stepAgents(st, c),
     own = st.controlled && st.controlled.length ? all.filter((a) => !unplanned(st, a.id)) : all, // any controller's pawn (VB-1745)
-    mine = st.sites.length ? siteLodgers(st, own, c) : own, // a site's workers set out to lodge there (VB-787)
+    sited = st.sites.length ? siteLodgers(st, own, c) : own, // a site's workers set out to lodge there (VB-787)
+    mine = saltTrips(st, sited, c), // a salt trip to a far spring sets out (sim/saltpan; Kim, 6 Dec)
     idle = abed(st, st.away.length ? dayAway(st, mine) : mine); // a lodger works only what its stay names (VB-783); the ill keep to bed
   // each free pawn decides in turn, by the one decision the feeder makes for a pawn on its own plan (step 5c-2): a day owed or lent
   // (VB-462, VB-470), the next task of its household's day (VB-466), the household's opportunities looked at and its day allotted anew
