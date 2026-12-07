@@ -104,7 +104,8 @@ function standing(st: State, fd: Field) {
     (1 + tilthOf(st, fd)) *
     cropFactor(st, fd.crop) *
     (1 - HERD.stray.loss) ** (fd.trampled || 0) *
-    (1 - DEER.crop.loss) ** (fd.browsed || 0)
+    (1 - DEER.crop.loss) ** (fd.browsed || 0) *
+    (fd.part ?? 1) // a field sown in part yields in part (Kim, 7 Dec)
   );
 }
 // A reaping ends on a field still ripe; one whose crop was lost meanwhile, to the frost or left standing (fieldsFrost, lostRipe: in
@@ -127,6 +128,7 @@ function reaped(st: State, fd: Field, c: Cal) {
 // marks gone, and goes on to its next course unless left (VB-350).
 function cropEnds(fd: Field, next = true) {
   fd.stage = 'stubble';
+  delete fd.part;
   fd.sown = null;
   fd.held = 0;
   delete fd.trampled;

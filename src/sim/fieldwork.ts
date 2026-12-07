@@ -79,11 +79,17 @@ const sized = (crop: string, k: keyof typeof HOURS, n: number) =>
       Math.min(SIZE.range[1], Math.max(SIZE.range[0], n / ((CROPS[crop].yield ?? NaN) * SIZE.normal))) *
       1,
   ) / 1;
+// the hoeing of field fd: of the part its seed in sight covers, in that share of the hours (partial sowing, Kim, 7 Dec)
+const plowJob = (st: State, hh: Household, f: Farmstead, fd: Field) => {
+  const part = CROPS[fd.crop].fallow ? 1 : seedInSight(st, hh, fd, homeOf(st, hh, f));
+  if (part >= 1) return fieldJob(f, fd, 'plow');
+  return { field: fd, farm: f, part, hours: Math.round((CROPS[fd.crop].hours.plow ?? HOURS.plow) * part * 10) / 10 };
+};
 // the reaping of field fd, its hours by the crop standing
 const reapJob = (st: State, f: Farmstead, fd: Field) => ({
   field: fd,
   farm: f,
-  hours: sized(fd.crop, 'reap', standing(st, fd)),
+  hours: Math.round(sized(fd.crop, 'reap', standing(st, fd) / (fd.part ?? 1)) * (fd.part ?? 1) * 10) / 10,
 });
 // the threshing of the sheaves first in household hh's barn (one field's crop), its hours by what they hold
 const threshJob = (hh: Household, f: Farmstead) => ({
@@ -97,9 +103,10 @@ function sowWhy(st: State, hh: Household, fd: Field, c: Cal) {
   if (!((C.seed ?? 0) > 0)) return `a field in ${fd.crop} is not sown`;
   if (!sowing(st, fd, c)) return `${fd.crop} is not sown in this season, or the ground is not thawed`;
   if (fd.stage !== 'plowed') return 'the field is not hoed';
-  const has = Stores.grainOf(hh, fd.crop);
-  return has < (C.seed ?? 0)
-    ? `the household holds ${Math.floor(has)} of the ${C.seed} rations of ${fd.crop} a field's seed takes`
+  const has = Stores.grainOf(hh, fd.crop),
+    need = (C.seed ?? 0) * (fd.part ?? 1);
+  return has < need - 1e-9
+    ? `the household holds ${Math.floor(has)} of the ${need} rations of ${fd.crop} the field's seed takes`
     : null;
 }
 // The farm household hh works from: its own, or field fd's farm f where it has none of its own here.
@@ -161,13 +168,17 @@ function plantFits(st: State, hh: Household, fd: Field, home: Household | Farmst
 // a field's seed of fd's crop for fd and for each of its fields of that crop already hoed and not yet sown. A seed loan lent is held as
 // grain (sim/loans seedLent), so it counts; a loan asked and not yet fetched does not, and the field waits for it. A fallow course has no
 // seed, and a common field sows by its village's rule.
+// Partial sowing (Kim, 7 Dec: a field may be sown with part of its seed, yielding in proportion): the share of fd the seed in sight
+// covers, in whole sacks (PART.sack) and at least PART.least of a field, else 0; 1 for a fallow course or a common field.
+const PART = Object.freeze({ sack: 10, least: 0.2 });
 function seedInSight(st: State, hh: Household, fd: Field, home: Household | Farmstead) {
   const seed = CROPS[fd.crop].seed ?? 0;
-  if (home === hh || !(seed > 0) || !('fields' in home)) return true;
-  let hoedFields = 0;
+  if (home === hh || !(seed > 0) || !('fields' in home)) return 1;
+  let held = Stores.grainOf(hh, fd.crop);
   for (const g of [home, ...heldFarms(st, hh.id)])
-    for (const x of g.fields) if (x !== fd && x.crop === fd.crop && x.stage === 'plowed') hoedFields++;
-  return Stores.grainOf(hh, fd.crop) >= (hoedFields + 1) * seed;
+    for (const x of g.fields) if (x !== fd && x.crop === fd.crop && x.stage === 'plowed') held -= seed * (x.part ?? 1);
+  const part = Math.min(1, (Math.floor(Math.max(0, held) / PART.sack + 1e-9) * PART.sack) / seed);
+  return part >= PART.least - 1e-9 ? part : 0;
 }
 // Hoeing and sowing grow more urgent as the sowing window runs out.
 const inWindow = (st: State, j: Job, c: Cal, U: Record<string, number>) => U.field + c.sday / U.fieldPerDay;
@@ -264,6 +275,7 @@ const KINDS = {
     // the plant job's next step, its sowing, is asked of the household's plan within the hour (VB-2121; Kim, 2 Dec)
     done: (st: State, j: Job) => {
       hoed(j.field);
+      if (j.part !== undefined && j.part < 1 && j.field.stage === 'plowed') j.field.part = j.part; // the part hoed is the part sown
       if (!j.common && j.owner?.type === 'household') emit(st, 'fieldHoed', { household: j.owner.id });
     },
     // a field in stubble, in the sowing window (a fallow field: in its tilling window, once a year; VB-348)
@@ -272,12 +284,12 @@ const KINDS = {
       if (
         sowing(st, fd, c) &&
         (CROPS[fd.crop].fallow || plantFits(st, hh, fd, homeOf(st, hh, f))) &&
-        (CROPS[fd.crop].fallow || seedInSight(st, hh, fd, homeOf(st, hh, f))) &&
+        (CROPS[fd.crop].fallow || seedInSight(st, hh, fd, homeOf(st, hh, f)) > 0) &&
         doneAt('plow', fd) &&
         !(CROPS[fd.crop].fallow && fd.rest === 1) &&
         (CROPS[fd.crop].fallow || underHands(st, hh, fd, c, homeOf(st, hh, f)))
       )
-        post('plow:' + fieldKey(f, fd), fd.tile, fieldJob(f, fd, 'plow'));
+        post('plow:' + fieldKey(f, fd), fd.tile, plowJob(st, hh, f, fd));
     },
   },
   sow: {
@@ -308,9 +320,10 @@ const KINDS = {
       }
       // the window shut while it was sown: the field went on to its next course (a fallow one has no seed), and is not sown now
       if (j.field.stage !== 'plowed' || !((CROPS[j.field.crop].seed ?? 0) > 0)) return;
-      if (Stores.grainOf(from, j.field.crop) < (CROPS[j.field.crop].seed ?? 0)) return; // the seed eaten since it was posted
-      Stores.take(st, from, Stores.grainGood(j.field.crop), CROPS[j.field.crop].seed ?? 0, 'seed');
-      if (!j.common && hh.seedLent) emit(st, 'seedSown', { hh: from, n: CROPS[j.field.crop].seed }); // a seed loan's (sim/loans, VB-1973)
+      const need = (CROPS[j.field.crop].seed ?? 0) * (j.field.part ?? 1); // a part sown takes its part of the seed (Kim, 7 Dec)
+      if (Stores.grainOf(from, j.field.crop) < need - 1e-9) return; // the seed eaten since it was posted
+      Stores.take(st, from, Stores.grainGood(j.field.crop), need, 'seed');
+      if (!j.common && hh.seedLent) emit(st, 'seedSown', { hh: from, n: need }); // a seed loan's (sim/loans, VB-1973)
       sown(j.field, c);
     },
     // a hoed field, in the sowing window, while the household has the seed for it (sowWhy)
