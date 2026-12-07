@@ -50,8 +50,8 @@ type CropTable = { barley: Sown; rye: Sown; peas: Sown; wheat: Sown; oats: Sown;
 const CROPS: CropTable = {
   // The spring staple: moderate seed cost and return when a farm cannot afford the larger wheat sowing.
   barley: {
-    yield: 100,
-    seed: 25,
+    yield: 200,
+    seed: 50,
     sow: [0, 0, 9],
     ripe: 26,
     wear: 0.08,
@@ -61,14 +61,14 @@ const CROPS: CropTable = {
       [2, 'wet', 0.15],
     ],
     ripens: true,
-    hours: { plow: 40, sow: 4, reap: 30, thresh: 20 },
+    hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
   // winter rye (VB-348): sown in autumn days 1 to 6, it stands the winter and the frost (winter), and is ripe in summer days 7 to 12; a
   // ripe field still standing on `lost` [season, day] is lost
   // Autumn sowing spreads fieldwork across seasons and brings grain in before the spring cereals. Bare winter frost risks that harvest.
   rye: {
-    yield: 100,
-    seed: 25,
+    yield: 200,
+    seed: 50,
     sow: [2, 0, 5],
     ripe: 42,
     wear: 0.08,
@@ -78,14 +78,14 @@ const CROPS: CropTable = {
       [-1, 'bare', 0.3],
       [1, 'wet', 0.15],
     ],
-    hours: { plow: 40, sow: 4, reap: 30, thresh: 20 },
+    hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
   // peas (VB-349): a spring crop, the soil mended `gain` a crop (to SOIL.start; a field manured above it keeps its soil) and no wear; hoed
   // (plow), pulled (reap) and threshed in fewer hours; lost to the frost as barley is; cooked in the pot as the food `pulses`, a source of its own
   // A worn field can feed the family while recovering. The early harvest and short pulling and threshing jobs suit a short-handed farm.
   peas: {
-    yield: 60,
-    seed: 20,
+    yield: 120,
+    seed: 40,
     sow: [0, 0, 9],
     ripe: 18,
     wear: 0,
@@ -95,12 +95,12 @@ const CROPS: CropTable = {
       [1, 'dry', 0.25],
     ],
     ripens: true,
-    hours: { plow: 40, sow: 4, reap: 20, thresh: 10 },
+    hours: { plow: 40, sow: 4, reap: 20, thresh: 15 },
   },
   // Land is scarce but seed and food until autumn are plentiful: the largest harvest per field, at high upfront cost and soil wear.
   wheat: {
-    yield: 144,
-    seed: 48,
+    yield: 288,
+    seed: 96,
     sow: [0, 0, 9],
     ripe: 29,
     wear: 0.1,
@@ -110,12 +110,12 @@ const CROPS: CropTable = {
       [2, 'wet', 0.2],
     ],
     ripens: true,
-    hours: { plow: 40, sow: 4, reap: 30, thresh: 20 },
+    hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
   // A thin granary: little seed tied up, an early harvest, and light wear. The smaller crop buys fewer meals on productive land.
   oats: {
-    yield: 82,
-    seed: 17,
+    yield: 164,
+    seed: 34,
     sow: [0, 0, 9],
     ripe: 21,
     wear: 0.04,
@@ -124,7 +124,7 @@ const CROPS: CropTable = {
       [1, 'dry', 0.22],
     ],
     ripens: true,
-    hours: { plow: 40, sow: 4, reap: 30, thresh: 20 },
+    hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
   // A farm with food in reserve can give up this harvest to restore soil without spending seed.
   // fallow (VB-348), a course and not a crop: never sown, no seed and no grain (sim/stores holds only the rows with seed); tilled once in
