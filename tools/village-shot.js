@@ -51,7 +51,7 @@ const pixi = fs.readFileSync(root + '/node_modules/pixi.js/dist/pixi.min.js');
 const HOOKS = [
   [
     'let st = null,\n  speed = 1,\n  selPawn = -1;',
-    'let st = null,\n  speed = 1,\n  selPawn = -1; window.__vb = { get st() { return st; }, get speed() { return speed; }, Sim: () => Sim, ' +
+    'let st = null,\n  speed = 1,\n  selPawn = -1; window.__vb = { get st() { return st; }, get speed() { return speed; }, Sim: () => Sim, overlay: (id) => chooseOverlay(id), ' +
       'view(x, y, z) { stopIntro(); cam.x = x; cam.y = y; cam.z = z; zt = z; vel.x = vel.y = 0; }, ' +
       'clearSky() { for (const c of clouds) { c.spr.destroy(); c.sh.destroy(); } clouds = []; } };',
   ],
@@ -158,7 +158,7 @@ async function shootSeed(browser, seed) {
   if (has('walks'))
     await page.evaluate(async () => {
       // the Walks map mode on, and a game year of walks collected
-      document.getElementById('walksBtn').click();
+      window.__vb.overlay('walks');
       const st = window.__vb.st,
         Sim = window.__vb.Sim();
       for (let d = 0; d < Sim.YEAR_DAYS; d++) {
@@ -214,7 +214,7 @@ async function shootSeed(browser, seed) {
       }
       st.visualDirty = true;
     });
-  if (has('land')) await page.evaluate(() => document.getElementById('landBtn').click());
+  if (has('land')) await page.evaluate(() => window.__vb.overlay('land'));
   if (!has('clouds')) await page.evaluate(() => window.__vb.clearSky());
   if (!has('ui')) {
     await page.evaluate(() => document.getElementById('uiToggle').click());
