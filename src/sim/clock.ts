@@ -76,6 +76,7 @@ import { dailyLife, dailyDeaths } from './lifecycle.ts';
 import { meetingStage, MEETING_STAGES, MEETING, nightCulture, NIGHT_STEPS } from './meetings.ts';
 import { askingDay } from './asking.ts';
 import { betrothalDay } from './betrothal.ts';
+import { movingDay } from './moving.ts';
 import { roundPhase, ROUND_STEPS } from './round.ts';
 import { dailyBirths } from './births.ts';
 
@@ -542,6 +543,14 @@ const CALENDAR: Entry[] = [
     owner: 'sim/betrothal',
     note: 'the betrothed: a pair not played marries once its home stands and both are fed; one past its years lapses',
     run: (st: State) => betrothalDay(st),
+  },
+  {
+    every: 'day',
+    at: { hour: ASK.hour },
+    when: cenv,
+    owner: 'sim/moving',
+    note: "the mended farms: a claimant not played moves in once its head says yes and it has a winter's food",
+    run: (st: State) => movingDay(st),
   },
   {
     every: 'day',
