@@ -233,6 +233,22 @@ function surplusState() {
   assert.strictEqual(plan.aim.surplus, false);
 }
 
+// a member betrothed on the promise of a torp (Kim, 8 Dec 2026): its farm is the one project offered
+{
+  const { st, hh, f, plan } = surplusState();
+  const [heir] = A.heirOf(st, hh);
+  assert.ok(heir !== null, 'an adult heir at home past the first');
+  const bride = st.pawns.find((p) => p.alive && p.sex === 'f' && p.household !== hh.id);
+  st.betrothals = [{ man: heir, woman: bride.id, home: hh.id, terms: {}, courted: false, since: st.t, promise: heir }];
+  const m = A.menu(st, plan, hh, f);
+  assert.deepStrictEqual(
+    m.map((o) => [o.what, o.heir]),
+    [['heir', heir]],
+    `only the promised farm is offered: ${JSON.stringify(m)}`,
+  );
+  st.betrothals = [];
+}
+
 // the heir's farm: its weight doubles with two or more ranked heirs, and leans by generosity; begun, it is the household's plot
 {
   const { st, hh, f, plan } = surplusState();
