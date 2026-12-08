@@ -163,7 +163,8 @@ function crowd(st, to, n) {
   const st = fresh();
   const hh = st.households[0],
     f = st.farmsteads[hh.farmstead];
-  crowd(st, hh, ROOM.cottage + 1);
+  // two over its room: with field work at its real hours a neighbour runs short of hands and one of them goes into service there
+  crowd(st, hh, ROOM.cottage + 2);
   let begun = null;
   const wasCrowded = new Set(); // a household crowded at any time of the run (it may build, and lose a member since)
   for (let i = 0; i < 400 * 24 && f.rung !== 'timber'; i++) {
