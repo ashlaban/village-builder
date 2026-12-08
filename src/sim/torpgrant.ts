@@ -23,10 +23,10 @@ M_sim_eventkinds.eventKinds('sim/torpgrant', {
   torpGranted: { group: 'land' },
 });
 
-// @tunable GRANT (Kim, 7 Dec 2026): land, what the torp's ground counts for against the child's share, in rations of customary worth: one
-// field's worth (SHARES.perField; a torp is roofed before its first field is broken), with the animals the child takes along at their
-// customary worth (sim/terms movableWorth, the dowry's measure). The cottage itself counts nothing, as an estate's buildings do.
-const GRANT = { land: SHARES.perField };
+// @tunable GRANT (Kim, 8 Dec 2026): house, what the torp's house and ground count for against the child's share, in rations of customary
+// worth: two fields' worth (SHARES.perField each). Beside it the animals the child leads away at their customary worth (sim/terms
+// movableWorth, the dowry's measure); the plot's wood has no customary worth and counts nothing.
+const GRANT = { house: 2 * SHARES.perField };
 
 const headOf = (st: State, id: number): Household | null => {
   const h = st.pawns[id].household;
@@ -53,11 +53,11 @@ function granteesOf(st: State, hh: Household, p: ProjectPlan): number[] {
     .filter((id) => st.pawns[id].household === hh.id && st.pawns[id].role !== 'child' && free(id))
     .slice(0, 3);
 }
-// What the grant books against the child's share: the land, and the animals the new household will take from the old (sim/droving
+// What the grant books against the child's share: the house, and the animals the new household will take from the old (sim/droving
 // startHerd: a cow and SHARES.start.ewes ewes) as they stand now
 const worthOf = (st: State, hh: Household) => {
   const herd = Terms.movableWorth(st, hh) - Stores.grainOf(hh);
-  return { land: GRANT.land, herd };
+  return { house: GRANT.house, herd };
 };
 
 declare('grant', {
@@ -89,7 +89,7 @@ declare('grant', {
       cu = farmPractice(st, st.farmsteads[hh.farmstead!]);
     if (cu.heirCount === 'one') return `${who} moves into the torp and holds it under the home farm.`;
     const w = worthOf(st, hh);
-    return `${who} moves into the torp and holds it under the home farm. ${w.land + Math.round(w.herd)} rations are counted against ${who}'s share.`;
+    return `${who} moves into the torp and holds it under the home farm. ${w.house + Math.round(w.herd)} rations are counted against ${who}'s share.`;
   },
   take: (st, id, a: any) => {
     const hh = headOf(st, id)!,
@@ -107,7 +107,7 @@ declare('grant', {
     // the animals actually led away: the new household's herd at its founding
     const nh = st.pawns[to].household === null ? null : st.households[st.pawns[to].household!];
     const herd = nh && nh !== hh ? Math.round(Terms.movableWorth(st, nh) - Stores.grainOf(nh)) : Math.round(w.herd);
-    const n = w.land + Math.max(0, herd);
+    const n = w.house + Math.max(0, herd);
     Terms.addAdvance(st, to, hh.id, n);
     VB.count.torpsGranted++;
     personEvent(st, to, 'share', `Was granted the torp, an advance of ${n} on the share`, {

@@ -1,6 +1,6 @@
 // @suite fast
 // Grant the torp (Kim, 7 Dec 2026; sim/torpgrant): a household's torp for its child, once roofed, waits for its head's Decision `grant`;
-// the grant moves the child in and books the torp's worth (one field's worth and the animals taken along) as an advance on the child's
+// the grant moves the child in and books the torp's worth (two fields' worth and the animals taken along) as an advance on the child's
 // share. A head not played grants the moment the roof is on. On a small constructed state, the torp test's village.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -76,7 +76,7 @@ function world(playHead) {
   const plot = v.plots[v.plots.length - 1];
   check(plot && plot.by === hh.id && !plot.split && plot.holder === heir, 'the torp kept in village.plots with its by');
   const a = st.pawns[heir].advance;
-  check(a && a.household === hh.id && a.n >= GRANT.land, `the advance on the share (${JSON.stringify(a)})`);
+  check(a && a.household === hh.id && a.n >= GRANT.house, `the advance on the share (${JSON.stringify(a)})`);
   check(
     st.record.some((e) => e.kind === 'decided' && e.pawn === hh.holder),
     "the Decision on the head's record",
