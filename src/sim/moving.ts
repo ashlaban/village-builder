@@ -8,7 +8,7 @@
 //   provisions). A pawn not played takes it as soon as it may, and each day after while it waits; a played one waits for the player.
 import type { State, ProjectPlan } from '../types.ts';
 import * as VB from '../vb.ts';
-import { YEAR, DAY, AGES } from './rules.ts';
+import { YEAR, DAY, AGES, SEASON_DAYS } from './rules.ts';
 import { on } from './events.ts';
 import { issue } from './commands.ts';
 import { declare } from './choices.ts';
@@ -16,13 +16,17 @@ import type { Prereq } from './choices.ts';
 import { spouseOf, unplanned } from './records.ts';
 import { goesWith, landed } from './holding.ts';
 import { BETROTH } from './betrothal.ts';
+import { promisedOf, takePlace, dropPlace } from './places.ts';
 import * as CL from './claims.ts';
 import { claimOn, claimOf, mended, provisions, holds, moveIn } from './farmclaims.ts';
 import { livePlots, cottageAt } from './expansion.ts';
 import { villageOf } from './cottageplan.ts';
 import { CROPS } from './crops.ts';
 
-type Way = { way: 'farm'; farm: number } | { way: 'plot'; village: number; plot: number };
+type Way =
+  | { way: 'farm'; farm: number }
+  | { way: 'plot'; village: number; plot: number }
+  | { way: 'service'; household: number };
 
 // The mended farm pawn id (or its spouse) has claimed, waiting for them to move in, or null.
 function mendedOf(st: State, id: number) {
@@ -47,10 +51,12 @@ function roofedOf(st: State, id: number) {
 }
 function waysOf(st: State, id: number): Way[] {
   const f = mendedOf(st, id),
-    p = roofedOf(st, id);
+    p = roofedOf(st, id),
+    e = promisedOf(st, id);
   return [
     ...(f ? [{ way: 'farm' as const, farm: f.id }] : []),
     ...(p ? [{ way: 'plot' as const, village: villageOf(p), plot: plotNo(p) }] : []),
+    ...(e ? [{ way: 'service' as const, household: e.household }] : []),
   ];
 }
 const plotOf = (st: State, w: { village: number; plot: number }) =>
@@ -93,7 +99,15 @@ function prereqsOf(st: State, by: number, ready: boolean, what: string, fields: 
     one("a winter's food", 'material', Math.floor(Math.max(0, have - seed)), food, 'rations'),
   ];
 }
-function prereqs(st: State, w: Way) {
+function prereqs(st: State, w: Way, by: number) {
+  if (w.way === 'service') {
+    // a place: the master's household still stands; its master feeds the servant, so no food is brought (sim/service)
+    const hh = st.households[w.household];
+    return [
+      one('a place promised', 'place', hh && !hh.dissolved && hh.holder !== null ? 1 : 0, 1),
+      one("the head's yes", 'social', headYes(st, by) ? 1 : 0, 1),
+    ];
+  }
   if (w.way === 'farm') {
     const f = st.farmsteads[w.farm],
       c = f && f.household === null ? claimOn(st, f) : null;
@@ -107,11 +121,12 @@ function prereqs(st: State, w: Way) {
     : [one('the cottage roofed', 'place', 0, 1)];
 }
 const nameOf = (st: State, w: Way) =>
-  w.way === 'farm' ? st.farmsteads[w.farm].name : `the new cottage in ${st.villages[w.village].name}`;
-const same = (a: Way, b: Way) =>
-  a.way === 'farm'
-    ? b.way === 'farm' && a.farm === b.farm
-    : b.way === 'plot' && a.village === b.village && a.plot === b.plot;
+  w.way === 'farm'
+    ? st.farmsteads[w.farm].name
+    : w.way === 'plot'
+      ? `the new cottage in ${st.villages[w.village].name}`
+      : `service at ${st.farmsteads[st.households[w.household].farmstead].name}`;
+const same = (a: Way, b: Way) => JSON.stringify(a) === JSON.stringify(b);
 declare('move', {
   label: 'Move',
   icon: 'home',
@@ -119,9 +134,16 @@ declare('move', {
   options: (st, pawn) => waysOf(st, pawn),
   title: (st, pawn, args) => `Move to ${nameOf(st, args as Way)}`,
   prereqs: (st, pawn, args) =>
-    waysOf(st, pawn).some((x) => same(x, args as Way)) ? prereqs(st, args as Way) : [one('a home', 'place', 0, 1)],
+    waysOf(st, pawn).some((x) => same(x, args as Way))
+      ? prereqs(st, args as Way, pawn)
+      : [one('a home', 'place', 0, 1)],
   take: (st, pawn, args) => {
     const w = args as Way;
+    if (w.way === 'service') {
+      const e = promisedOf(st, pawn),
+        r = e ? takePlace(st, e) : 'no place is promised';
+      return r === true ? `Moved to ${nameOf(st, w)}` : `could not move to ${nameOf(st, w)}: ${r}`;
+    }
     if (w.way === 'farm') {
       const f = st.farmsteads[w.farm];
       moveIn(st, f);
@@ -144,12 +166,15 @@ declare('move', {
 function takeIfUnplayed(st: State, by: number, w: Way) {
   const sp = spouseOf(st, by);
   if (unplanned(st, by) || (sp !== null && unplanned(st, sp))) return false;
-  if (!prereqs(st, w).every((x) => x.met)) return false;
+  if (!prereqs(st, w, by).every((x) => x.met)) return false;
   return issue(st, { actor: by, verb: 'choose', args: { key: 'move', args: w }, source: 'pawn' }) === true;
 }
 on('farmMended', (st: State, d: { farm: number }) => {
   const f = st.farmsteads[d.farm];
   takeIfUnplayed(st, claimOn(st, f).by, { way: 'farm', farm: f.id });
+});
+on('placePromised', (st: State, d: { servant: number; household: number }) => {
+  takeIfUnplayed(st, d.servant, { way: 'service', household: d.household });
 });
 on('plotRoofed', (st: State, d: { plan: ProjectPlan }) => {
   const p = d.plan;
@@ -185,5 +210,18 @@ function movingDay(st: State) {
         });
       else takeIfUnplayed(st, to, { way: 'plot', village: v.id, plot: plotNo(p) });
     }
+  placesDay(st);
+}
+// A place promised and not taken: it lapses once its household is gone, its adult has died, married or found land, or a season has
+// passed (SEASON_DAYS game days: a place is offered for the coming year's work); one not played takes it once it may.
+function placesDay(st: State) {
+  for (const e of [...(st.places || [])]) {
+    VB.count.movingWalk++;
+    const q = st.pawns[e.servant],
+      hh = st.households[e.household],
+      gone = !q.alive || hh.dissolved || hh.holder === null || spouseOf(st, q.id) !== null || landed(st, q.id);
+    if (gone || st.t - e.since > SEASON_DAYS * DAY) dropPlace(st, e);
+    else takeIfUnplayed(st, e.servant, { way: 'service', household: e.household });
+  }
 }
 export { movingDay };
