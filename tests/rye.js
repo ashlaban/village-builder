@@ -122,7 +122,10 @@ assert.match(sowWhy(st2, hh2, g, autumn), /not hoed/);
 KINDS.plow.done(st2, j);
 assert.equal(g.stage, 'plowed');
 hh2.grain = { barley: 500, rye: CROPS.rye.seed - 1 };
-assert.match(sowWhy(st2, hh2, g, autumn), new RegExp(`holds ${CROPS.rye.seed - 1} of the ${CROPS.rye.seed} rations of rye`));
+assert.match(
+  sowWhy(st2, hh2, g, autumn),
+  new RegExp(`holds ${CROPS.rye.seed - 1} of the ${CROPS.rye.seed} rations of rye`),
+);
 KINDS.sow.done(st2, j, hh2, autumn);
 assert.equal(g.stage, 'plowed', 'not sown without a field of rye seed, whatever the barley');
 hh2.grain = { barley: 500, rye: CROPS.rye.seed };

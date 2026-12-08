@@ -59,7 +59,12 @@ const refused = (s, verb, args, re, actor) => {
   refused(s, 'rotation', {}, /a rotation is named/);
   refused(s, 'rotation', { rotation: 'four' }, /no rotation four/);
   refused(s, 'rotation', { rotation: 'toString' }, /no rotation/);
-  refused(s, 'rotation', { rotation: 'three' }, new RegExp(`no seed of rye: a field takes ${CROPS.rye.seed} and its store holds 0`));
+  refused(
+    s,
+    'rotation',
+    { rotation: 'three' },
+    new RegExp(`no seed of rye: a field takes ${CROPS.rye.seed} and its store holds 0`),
+  );
   // the village farms barley every year; the head takes barley and peas by turns all the same, and keeps it
   assert.strictEqual(s.cmd('rotation', { rotation: 'peas', hold: true }), true, 'barley and peas by turns');
   assert(
@@ -176,7 +181,12 @@ const refused = (s, verb, args, re, actor) => {
   setClock(s.st, at(2, 1));
   assert.strictEqual(s.cmd('sowOutOfTurn', { tile: a.tile, crop: 'rye' }), true, 'rye in autumn');
   s.hh.grain.rye = CROPS.rye.seed - 1;
-  refused(s, 'sowOutOfTurn', { tile: c.tile, crop: 'rye' }, new RegExp(`no seed of rye: a field takes ${CROPS.rye.seed} and its store holds ${CROPS.rye.seed - 1}`));
+  refused(
+    s,
+    'sowOutOfTurn',
+    { tile: c.tile, crop: 'rye' },
+    new RegExp(`no seed of rye: a field takes ${CROPS.rye.seed} and its store holds ${CROPS.rye.seed - 1}`),
+  );
   c.stage = 'plowed';
   assert.strictEqual(s.cmd('sowOutOfTurn', { tile: c.tile, crop: 'fallow' }), true, "a year's rest");
   assert(c.crop === 'fallow' && c.turn === true && c.stage === 'stubble', JSON.stringify(c));

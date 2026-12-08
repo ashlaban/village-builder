@@ -101,7 +101,8 @@ const of = (list, point, body) =>
   );
 }
 
-// 2. A leg's end with automatic behaviour off is a point at once, the queue first; a step at risk is its author's, until the next review.
+// 2. A leg's end with automatic behaviour off is a point at once, the queue first; a step at risk is its author's, until the first review
+// past its by.
 {
   const st = make(4.5),
     hh = st.households[0],
@@ -127,8 +128,8 @@ const of = (list, point, body) =>
   Steps.atRisk(st, s, { short: 3, since: Math.floor(st.t) });
   const risk = of(Sim.decisions(st, id), 'risk');
   assert.ok(
-    risk.length === 1 && risk[0].step === s.id && risk[0].deadline === plan.nextReview,
-    'at risk, until the next review',
+    risk.length === 1 && risk[0].step === s.id && risk[0].deadline === (s.by + 1) * DAY + WORK[0] - 1,
+    `at risk, until the first review past its by (VB-1892): ${JSON.stringify(risk)}`,
   );
   assert.strictEqual(st.commanded.length, 3, 'the three commands through the facades recorded');
   assert.deepStrictEqual(
