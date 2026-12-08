@@ -334,7 +334,7 @@ type ByKind = Record<string, number>;
 const HERD_HAY: ByKind = { cow: 1, bull: 1, ox: 1, heifer: 0.6, steer: 0.6, calf: 0.4, ewe: 0.2, ram: 0.2, lamb: 0.1 };
 const HERD_MARGINS: ByKind = { hay: 1.1, herd: 0.8 };
 const HERD_OLD: ByKind = { cow: 12, ox: 12, bull: 10 };
-const HERD_MEAT: ByKind = { cow: 15, ox: 18, bull: 18, heifer: 10, steer: 10, calf: 5, ewe: 3, ram: 3, lamb: 1.5 };
+const HERD_MEAT: ByKind = { cow: 10, ox: 12, bull: 12, heifer: 7, steer: 7, calf: 3.5, ewe: 2, ram: 2, lamb: 1 };
 const HERD_SLAUGHTER: ByKind = { cattle: 3, sheep: 1 };
 const HERD = {
   hayLoss: [0.05, 0.25, 0.5], // annual barn losses by winters of need held (VB-159)

@@ -86,7 +86,7 @@ So tilling and reaping run 2 to 4 times fast and threshing and sowing about righ
 | --- | --- | --- |
 | 1 ration of grain | about 6 kg of barley or rye | about 3,300 kcal a kg |
 | 1 ration of fish | about 18 kg of Baltic herring fillet, about 30 kg of whole fish | strömming 108 kcal a 100 g raw (Swedish Food Agency) |
-| 1 ration of meat | about 10 kg of meat and fat | a 200 to 250 kg cow gives about 100 kg, about 9 to 10 rations (docs/review-balance.md); the game's carcass is 15 |
+| 1 ration of meat | about 10 kg of meat and fat | a 200 to 250 kg cow gives about 100 kg, about 9 to 10 rations (docs/review-balance.md); the game's carcass is 10 (8 Dec; was 15) |
 | 1 ration of butter | about 2.8 kg | about 7,200 kcal a kg |
 
 **Salt against history.** Herring was salted at about 0.3 kg of salt a kg of fish (0.25 to 0.5; a Hanseatic barrel of salt to 3 or 4 of herring, unchecked; 48 to 51 kg of salt a barrel in 18th-century Britain, Adam Smith); meat dry-salted at about 0.1; butter at about 0.08 in 1305 (Winchester, through Kurlansky). At a measure of 6 kg, a ration takes:
@@ -102,8 +102,8 @@ A person eating 8% of food as salt herring (about 3 rations a year) then uses ab
 **Measured against it** (populous small, year 10, seeds 3 and 7, 7 Dec):
 
 - **Consistent:** about 38 rations eaten a person a year (36 to 48 for a mix of adults and children); about 200 kg of grain a person, ale included (Sweden of the 1890s ate 175 to 185 kg of wheat and rye a head); a pawn's working year.
-- **Revised (Kim, 7 Dec):** the loads, hay's weight and the salt of herring, meat and butter, as above; seed in sight before hoeing and partial sowing (section 8, Seed).
-- **Still off:** fish is about 20% of what is eaten against the 8% of Fish in the diet; a cow's carcass gives 15 rations against about 10; firewood a winter (about half by weight); tilling and reaping fast. Doubling the field work (with yields and seed doubled, kin first for loans and hired hands paid from grain that would rot) was tried on a branch and left out: over eight seeds it cost about 44 people in 400 at year 10 and four times the hunger, the poorest tenth of households growing a fifth of their need (`claude/units-tuning-exp`).
+- **Revised (Kim, 7 Dec):** the loads, hay's weight and the salt of herring, meat and butter, as above; seed in sight before hoeing and partial sowing (section 8, Seed); a cow's carcass 10 rations, an ox's 12, a sheep's 2 (8 Dec, Proposed).
+- **Still off:** fish is about 11% of what is eaten (ale, journey food and feasts counted) against the 8% of Fish in the diet; it fills poor farms' grain gap, so it waits for the grain rework (Kim, 8 Dec; a catch of 1.5 rations a trip gives 8% and two thirds more hungry days); firewood a winter (about half by weight); tilling and reaping fast. Doubling the field work (with yields and seed doubled, kin first for loans and hired hands paid from grain that would rot) was tried on a branch and left out: over eight seeds it cost about 44 people in 400 at year 10 and four times the hunger, the poorest tenth of households growing a fifth of their need (`claude/units-tuning-exp`).
 
 Sources read: Shukurov et al. 2015, [arXiv 1505.05121](https://arxiv.org/pdf/1505.05121) (ard, hoe, sickle and scythe rates); Lindmark and Andersson 2010, Journal of Northern Studies ([article](https://journals.ub.umu.se/index.php/jns/article/view/639)) (firewood); G. Clark, [threshing and work days](https://faculty.econ.ucdavis.edu/faculty/gclark/ecn110a/readings/chapter12); Allen and Weisdorf 2010, [working year](https://www.econ.ku.dk/english/research/publications/wp/dp_2010/1014.pdf/); Swedish Food Agency, Baltic herring; Adam Smith, Wealth of Nations, appendix (salt a barrel); [Salt and cloth in Swedish economic history](https://www.tandfonline.com/doi/pdf/10.1080/03585522.1954.10407618) (salt a person); [Sweden 1914](https://runeberg.org/sweden14/1/0201.html) (grain a head).
 
