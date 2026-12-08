@@ -50,6 +50,7 @@ import * as M_sim_gateturn from './gateturn.ts';
 import * as M_sim_timberhouse from './timberhouse.ts';
 import * as M_sim_rebuild from './rebuild.ts';
 import * as M_sim_camp from './camp.ts';
+import * as M_sim_giftplan from './giftplan.ts';
 import * as Drying from './drying.ts';
 import * as M_sim_tar from './tar.ts';
 import * as M_sim_memorial from './memorial.ts';
@@ -523,6 +524,7 @@ export type GoalKind = {
   due?: (where: any, y: GoalStep) => any;
   ask?: (st: State, hid: number, task: any, steps: () => any) => boolean;
   whole?: string[];
+  once?: boolean; // its act done once is the whole task (sim/giftplan): met when begun (sim/controller planBegun)
 };
 const GOALS: Record<string, GoalKind> = {
   plant: Fieldwork.GOALS.plant,
@@ -530,6 +532,7 @@ const GOALS: Record<string, GoalKind> = {
   harvest: Fieldwork.GOALS.harvest,
   ...Wood.GOALS,
   ...M_sim_camp.GOALS,
+  ...M_sim_giftplan.GOALS,
 };
 // The goal kind of task t (a task at a tile: no key), or null for a task by key.
 const goalOf = (t: PawnTask) => (t.key === undefined && GOALS[t.kind] ? t.kind : null);

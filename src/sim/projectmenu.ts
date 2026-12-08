@@ -41,7 +41,8 @@ import * as M_sim_asks from './asks.ts';
 import { heirRanking } from './heirranking.ts';
 // year, at its first review after the autumn count, a head whose plan's targets are met, whose store holds food beyond the year's need
 // and the seed and whose hands stood idle over a third of the last season has a surplus, and takes one project from a menu weighed by its
-// values: a field beyond those it needs, a claim on land (a new hay meadow), a farm for its heir, a storehouse, a barn; dropped when the surplus is gone
+// values: a field beyond those it needs, a claim on land (a new hay meadow), a farm for its heir, a storehouse, a barn (not while an heir
+// waits for a farm); dropped when the surplus is gone
 // a whole season. And once a year the head weighs each small construction (a boat, a cart, a tar pit) by its making's own test (VB-678);
 // all of them begun through the verb project, which the played head has as any head
 
@@ -194,12 +195,14 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
       out.push({ what: 'heir', weight: (ranked >= 2 ? MENU.heirs : MENU.base) * generosity, heir });
   }
   // the storehouse by the grain it would save, the barn by the hay (VB-1898): a farm that leans on crops builds the one first, a farm
-  // that leans on animals the other; each under its own check
-  if (storehouseWhy(st, hh) === null) {
+  // that leans on animals the other; each under its own check; neither while a grown child waits for the farm it could be given (Kim,
+  // 7 Dec 2026: heirs before storage)
+  const heirWaits = out.some((x) => x.what === 'heir');
+  if (!heirWaits && storehouseWhy(st, hh) === null) {
     const w = keepWeight(grainLoss(st, hh, dailyNeed(st, hh) * YEAR_DAYS), BUILD.storehouse);
     if (w > 0) out.push({ what: 'storehouse', weight: w });
   }
-  if (barnWhy(st, hh) === null) {
+  if (!heirWaits && barnWhy(st, hh) === null) {
     const w = keepWeight(hayLoss(st, hh), BUILD.barn);
     if (w > 0) out.push({ what: 'barn', weight: w });
   }

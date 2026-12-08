@@ -1,0 +1,81 @@
+// @suite extended
+// The player's gift in the new interface (Kim, 6 Dec 2026): another farm's house is named by its farm and offers Give on its ring; its
+// first tap unfolds the walk there with Fell's slider of rations, a drag on the slider sets the amount, and its second tap adds the gift
+// to the plan as an ordinary task (sim/giftplan).
+const { builtPage } = require('./lib/page');
+const assert = require('assert'),
+  fs = require('fs'),
+  path = require('path');
+const { chromium } = require('playwright');
+const { browserHTML } = require('./lib/browser');
+const root = path.join(__dirname, '..');
+const pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
+const HOOK = 'let st = null,\n';
+const html = browserHTML(builtPage({ ui2: true }).replace(HOOK, 'window.__give = (s) => eval(s);\n' + HOOK));
+assert(html.includes('window.__give'), 'page hook exists');
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }),
+      errors = [];
+    page.setDefaultTimeout(90000);
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
+    await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
+      /pixi(\.min)?\.js/.test(r.request().url())
+        ? r.fulfill({ contentType: 'application/javascript', body: pixi })
+        : r.fulfill({ contentType: 'text/css', body: '' }),
+    );
+    await page.goto('https://village.test/#pt7');
+    await page.waitForSelector('#choose:not([hidden])');
+    await page.locator('button', { hasText: 'Play as' }).first().click();
+    await page.waitForFunction(() => !document.getElementById('u2').hidden);
+    const name = await page.evaluate(() =>
+      window.__give(`setSpeed(0); {
+        const f = st.farmsteads[st.households[st.pawns[played()].household].farmstead],
+          g = st.farmsteads.find((x) => x !== f && x.village === f.village && x.household !== null);
+        ui.at = g.house; centreOn(g.house); redraw('all'); g.name; }`),
+    );
+    await page.waitForTimeout(500);
+    const head = await page.locator('.u2-anch.place h2').innerText();
+    assert.strictEqual(head, name, `another farm's house is named by its farm: ${head}`);
+    const give = page.locator('.u2-ract', { hasText: 'Give' }).first();
+    assert.match(await give.innerText(), /Give 10/, 'Give offers 10 rations first');
+    await give.click();
+    await page.waitForSelector('.u2-fslider[data-of="give"]');
+    // the slider's far end: the most one carrier takes
+    const end = await page.evaluate(() => {
+      const svg = document.querySelector('.u2-fslider'),
+        m = svg.getScreenCTM(),
+        pts = svg.querySelector('.track').getAttribute('points').split(' ');
+      return pts.map((s) => {
+        const [x, y] = s.split(',').map(Number),
+          q = new DOMPoint(x, y).matrixTransform(m);
+        return [q.x, q.y];
+      });
+    });
+    await page.mouse.move(end[0][0], end[0][1]);
+    await page.mouse.down();
+    await page.mouse.move(end[1][0], end[1][1], { steps: 8 });
+    await page.mouse.up();
+    const last = await page.evaluate(() => document.querySelector('.u2-fslider').dataset.steps.split(',').pop());
+    await page.waitForFunction(
+      (n) => /Give (\d+)/.exec(document.querySelector('.u2-ract.open').innerText)[1] === n,
+      last,
+    );
+    await page.locator('.u2-ract', { hasText: 'Give' }).first().click();
+    const tasks = await page.evaluate(() =>
+      window.__give(`JSON.stringify((planNow() || { tasks: [] }).tasks.filter((t) => t.kind === 'give'))`),
+    );
+    const T = JSON.parse(tasks);
+    assert.strictEqual(T.length, 1, `the gift is a task of the plan: ${tasks}`);
+    assert.strictEqual(String(T[0].n), last, `of the rations chosen: ${tasks}`);
+    assert.deepStrictEqual(errors, [], `no page errors: ${errors.join('; ')}`);
+    console.log(`browser-give: Give at ${name}, ${last} rations by the slider, planned as a task`);
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

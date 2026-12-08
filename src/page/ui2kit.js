@@ -95,9 +95,10 @@ const roundIcon = (icon, badge = '', square = '') =>
  * never folded into its group (`keep`), its group on the ring (`group`, page/ui2place RING_GROUPS; absent: its job kind's), and any
  * other aria-* (`aria`).
  * An act with a `recipe` unfolds on its first tap (what it takes, an arrow with its work above, what it gives) and is done on the
- * second; `slider` adds the amount's slider to the unfold (Fell: up to `max`).
+ * second; `slider` adds the amount's slider to the unfold (Fell, Give: up to `max`, by its `stops`).
  * @typedef {{data: Record<string, string | number>, icon: string, label: string, say?: string, go?: boolean, plan?: boolean,
- *   walk?: boolean, keep?: boolean, group?: string, aria?: Record<string, string>, recipe?: Recipe | null, slider?: {tile: number, max: number}}} Act
+ *   walk?: boolean, keep?: boolean, group?: string, aria?: Record<string, string>, recipe?: Recipe | null,
+ *   slider?: {tile: number, max: number, stops?: number[], of?: 'fell' | 'give'}}} Act
  */
 /**
  * What an act takes and gives, as icons with an amount (n: absent for a place or a thing without a count), its work in hours, and

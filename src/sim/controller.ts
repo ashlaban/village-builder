@@ -588,6 +588,9 @@ function tidy(st: State, h: number | { kind: 'household'; id: number }, pp: Pawn
 // A routine kind's command was begun by pawn id: it is done for the day.
 function planBegun(st: State, id: number, mark: PlanMark) {
   if (mark.from === 'routine' && mark.kind !== null) Steps.routineBegun(st, id, mark.kind);
+  // a goal done by its act alone (a gift: sim/giftplan) is met once that act is begun
+  if (mark.from === 'task' && mark.goal && GOALS[mark.goal] && GOALS[mark.goal].once)
+    Steps.goalMet(st, st.pawns[id].household, mark.goal, mark.site);
 }
 // ---- what the pawn's own plan has it do next (VB-1646, VB-1651; sim/plannext's before VB-1754) ----
 const workCmd = (id: number, key: string): Command => ({
