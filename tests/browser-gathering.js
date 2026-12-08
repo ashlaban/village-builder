@@ -15,8 +15,7 @@ const rawHTML = builtPage().replace(
   HOOK +
     ' window.__gatherTest = { get st() { return st; }, marks: () => [...u2Anchor.keys()].filter((k) => k.startsWith("occ")).map((k) => +k.slice(3)), ' +
     'markRect(id) { const a = u2Anchor.get("occ" + id), q = a && a.el.getBoundingClientRect(); return q ? [q.left + q.width / 2, q.top + q.height / 2] : null; }, ' +
-    'view(x, y, z) { stopIntro(); cam.x = x; cam.y = y; cam.z = zt = z; vel.x = vel.y = 0; }, ' +
-    'markAt(o) { const k = occScale(); return [(o.x - cam.x) * cam.z + app.screen.width / 2, (o.y - OCC_LIFT - OCC_R * k - cam.y) * cam.z + app.screen.height / 2]; } };',
+    'view(x, y, z) { stopIntro(); cam.x = x; cam.y = y; cam.z = zt = z; vel.x = vel.y = 0; } };',
 );
 const html = browserHTML(rawHTML);
 assert(html.includes('window.__gatherTest'), 'page hook exists');
