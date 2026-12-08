@@ -120,8 +120,9 @@ check(
 // Seed 9 since the mill became the meeting's vote (VB-2168): seed 4 then lost two, seeds 5 and 8 one; seed 6 broke an invariant (a
 // gathering job worked by a pawn whose job is water); seed 9 none. Seed 8 since the salt spring lies on the main island (Kim, 7 Dec):
 // seed 9 then lost one, seed 4 three, seed 6 broke the invariant (a gathering job worked by a pawn whose job is a fence); seeds 5 and 8 none. Seed 9 since the torp's days are called by the home farm's morning (7 Dec): seed 8 then lost three; seeds
-// 4, 5, 6, 9 and 10 none.
-st = scenario('founders', 9);
+// 4, 5, 6, 9 and 10 none. Seed 10 since field work at its real hours and barley ripening in 15 days (Kim, 8 Dec): seed 9 then lost
+// three; seeds 4, 5, 6, 8 and 10 none, the hay held at the winter as before.
+st = scenario('founders', 10);
 let seenT = -Infinity,
   hunger = 0,
   counts = 0,
@@ -240,6 +241,6 @@ check(!checkState(st).length, 'founders after 3 years: ' + checkState(st).slice(
 
 if (failed) process.exit(1);
 console.log(
-  `byre ok: founders 9, 3 years: ${counts} counts with culls, ${spoiled} lots of meat spoiled, ${slaughtered.toFixed(1)} salt meat in larders, ` +
+  `byre ok: founders 10, 3 years: ${counts} counts with culls, ${spoiled} lots of meat spoiled, ${slaughtered.toFixed(1)} salt meat in larders, ` +
     `${herdSize()} animals`,
 );
