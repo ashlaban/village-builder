@@ -198,6 +198,7 @@ const HEALTH = {
   frail: 1.5,
   recover: 3,
   riskBelow: 50,
+  seedBelow: 50, // a household eats its seed only when a member's health is below this (Kim, 8 Dec: seed is eaten last, before starving)
   riskSlope: 25,
   slow: 0.3,
 };
