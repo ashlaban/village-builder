@@ -118,6 +118,11 @@ for (const f of st.farmsteads)
       stage: 'stubble',
       soil: S.start - 0.1 * (k % 3) - 0.01 * k,
     }); // below the cap, the poorest apart
+for (const f of st.farmsteads)
+  for (const q of f.fields) {
+    delete q.turn; // a field the run had out of turn (VB-355) is back at its course
+    delete q.part; // and one sown in part (Kim, 7 Dec) whole
+  }
 for (const f of st.farmsteads) delete f.failed; // a crop lost is kept only under a rotation of two crops (sim/courses clears it as this one is set)
 const heaps = st.farmsteads
   .filter((f) => f.household !== null)

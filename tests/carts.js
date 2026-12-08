@@ -39,7 +39,7 @@ const idle = (a) => {
 };
 
 // --- the numbers
-check(TRAVEL.load === 30 && TRAVEL.hand === 90 && TRAVEL.cart === 300, 'loads of 30, 90 and 300 rations');
+check(TRAVEL.load === 70 && TRAVEL.hand === 230 && TRAVEL.cart === 1170, 'loads of 70, 230 and 1,170 weights');
 check(
   TRAVEL.pace.back === 0.9 && TRAVEL.pace.hand === 0.8 && TRAVEL.pace.ox === 0.6,
   'a laden pawn walks at 0.9, 0.8 and 0.6',
@@ -124,21 +124,22 @@ check(
   "built, the cart is the household's and the plan is done",
 );
 
-// --- hay by the load: 10 units on the back, 30 on a hand cart, 60 on an ox cart (VB-394), the meadow aftermath with its last hay
+// --- hay by the load: a hay unit weighs 8 (TRAVEL.hay 1/8): 8.75 units on the back, 28.75 on a hand cart, 146 on an ox cart (VB-394;
+// units and scales, 7 Dec), the meadow aftermath with its last hay
 {
   const m = { stage: 'mown', held: 30 };
   check(
-    near(M.hayLoad(m, TRAVEL.load), TRAVEL.load) && near(m.held, 20) && m.stage === 'mown',
-    "a back load is 10 of the meadow's 30",
+    near(M.hayLoad(m, TRAVEL.load), TRAVEL.load) && near(m.held, 21.25) && m.stage === 'mown',
+    "a back load is 8.75 of the meadow's 30",
   );
   check(
-    near(M.hayLoad(m, TRAVEL.hand), 20 / TRAVEL.hay) && near(m.held, 0) && m.stage === 'aftermath',
-    'a hand cart takes the rest, 20 at most',
+    near(M.hayLoad(m, TRAVEL.hand), 21.25 / TRAVEL.hay) && near(m.held, 0) && m.stage === 'aftermath',
+    'a hand cart takes the rest, 28.75 at most',
   );
-  const o = { stage: 'mown', held: 90 };
+  const o = { stage: 'mown', held: 200 };
   check(
-    near(M.hayLoad(o, TRAVEL.cart), 60 / TRAVEL.hay) && near(o.held, 30) && o.stage === 'mown',
-    'an ox cart takes 60 of a larger heap',
+    near(M.hayLoad(o, TRAVEL.cart), 146 / TRAVEL.hay) && near(o.held, 54) && o.stage === 'mown',
+    'an ox cart takes 146 of a larger heap',
   );
   // VB-1812: the hay's goal goes back for more while hay lies in the mown meadow (its source), and is met once it is in
   const hayAt = (held, stage) => ({ job: { meadow: { held, stage }, claims: [] } });

@@ -268,6 +268,19 @@ const DIMS = [
       ['land', 'Land'],
     ],
   },
+  // Kim, 8 Dec 2026: when a child's lot (its share of the estate, by heirCount and daughterShare) is paid: what a child is given as it
+  // leaves (a dowry, a portion, a torp) is an advance on it (sim/terms, sim/torpgrant)
+  {
+    key: 'lotPaid',
+    label: 'When a child’s lot is paid',
+    m: 0.5,
+    late: true, // added after worlds were seeded: its attitudes draw apart (sim/attitudes seedAttitude)
+    opts: [
+      ['death', 'At the parents’ death'],
+      ['part', 'Part as the child leaves, the rest at the death'],
+      ['full', 'In full as the child leaves'],
+    ],
+  },
 ];
 const OFF: number[] = [],
   NOPT: number[] = [],
@@ -288,6 +301,7 @@ const ARCHETYPES: Record<string, Record<string, string>> = {
     handover: 'marriage',
     daughterShare: 'half',
     heirCount: 'buyout',
+    lotPaid: 'part',
     widow: 'life',
     heirSex: 'sonsFirst',
     voice: 'landholders',
