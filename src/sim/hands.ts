@@ -12,6 +12,7 @@ import { opinionOf, remember } from './relations.ts';
 import * as Stores from './stores.ts';
 import * as Obligations from './obligations.ts';
 import { floorOf } from './hunger.ts';
+import { yearlyRations } from './fieldplans.ts';
 import * as Offers from './offers.ts';
 import { isOpen } from './kinds.ts';
 import * as Days from './days.ts';
@@ -280,8 +281,9 @@ function askFor(st: State, hh: Household, short: number, c: Cal) {
 // The wage for h hours worked: HANDS.wage rations a day of HANDS.day hours, whole rations rounded up
 const wageFor = (h: number) => (h > 1e-9 ? Math.ceil((h * HANDS.wage) / HANDS.day - 1e-9) : 0);
 VB.counter('handsHired', 'Hands hired by a head still short after its asks, a pawn a day (sim/hands, VB-319)');
-// The landless adults (st.demand: grown, with no farm in prospect) of household o's village that its head could hire now, with the
-// hours each can give (spareOf: its own day's free hours), most first.
+// The landless adults (st.demand: grown, with no farm in prospect) of household o's village that its head could hire now, and the adults
+// of its poor households (grain below a year's need; Kim, 8 Dec: they work for richer farms for grain), with the hours each can give
+// (spareOf: its own day's free hours, after its own work), most first.
 function hire(st: State, hh: Household, rest: number, d: HandsToday) {
   // a household below its floor does not hire; nor one that could not pay the wages it asks
   if (Stores.grainOf(hh) < floorOf(st, hh) + wageFor(rest)) return;
@@ -294,7 +296,9 @@ function hire(st: State, hh: Household, rest: number, d: HandsToday) {
       o = hid === null ? null : st.households[hid];
     if (!o || o === hh || o.dissolved) continue;
     VB.count.handsWeighed++;
-    for (const [id, h] of spareOf(st, o)) if (demand.has(id) && o.holder !== id) pool.push([id, h]);
+    // a poor household (less grain than its year's need) works for others for grain too (Kim, 8 Dec), from its own free hours
+    const poor = o.farmstead !== null && Stores.grainOf(o) < yearlyRations(st, o);
+    for (const [id, h] of spareOf(st, o)) if (poor || (demand.has(id) && o.holder !== id)) pool.push([id, h]);
   }
   pool.sort((x, y) => y[1] - x[1] || x[0] - y[0]);
   for (let i = 0; i < pool.length && i < HANDS.hires && rest >= HANDS.least; i++) {
