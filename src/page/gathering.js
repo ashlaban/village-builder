@@ -45,12 +45,13 @@ function drawGatherings(show) {
   const on = show ? occOn() : [],
     k = occScale();
   drawGreenLoads(on);
+  const marked = UI2 ? [] : on; // the new interface marks a gathering with a pin of its own (page/ui2occ)
   for (const [id, m] of occMarks)
-    if (!on.some((o) => o.id === id)) {
+    if (!marked.some((o) => o.id === id)) {
       m.c.destroy({ children: true });
       occMarks.delete(id);
     }
-  for (const o of on) {
+  for (const o of marked) {
     let m = occMarks.get(o.id);
     if (!m) occMarks.set(o.id, (m = makeOccMark(o.kind)));
     m.c.position.set(o.x, o.y - OCC_LIFT - OCC_R * k);
