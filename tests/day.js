@@ -242,17 +242,19 @@ for (const id of st.liveHouseholds) {
     };
     r.others = held.filter((k) => s.households[0].members.some((m) => m !== id && dayOf(s, 0).lists[m].includes(k)));
     const r0 = left();
+    let worked = 0; // the working hours gone by: a reaping that slips past nightfall is not charged the night (Kim, 8 Dec)
     for (let h = 0; h < 4 * Sim.DAY; h++) {
       // the three days ill, and a day on for the reaping to end
       Sim.advance(s, 1);
       const hr = Sim.cal(s.t).hour;
+      if (hr > WORK[0] && hr <= WORK[1]) worked++;
       if (hr >= WORK[0] && hr < WORK[1])
         for (const j of mine()) if (vital(s, j) && !j.claims.length && isOpen(s, j)) r.unmet++;
       // in bed while ill (abed): no task and no pastime, inside but on its way home
       const ag = s.agents[id];
       if (s.pawns[id].ill && hr >= WORK[0] && hr < WORK[1] && (ag.job || ag.pastime || (!ag.inside && !ag.path)))
         r.up = (r.up || 0) + 1;
-      if (r.done === undefined && !reaps().length) r.done = h + 1;
+      if (r.done === undefined && !reaps().length) r.done = worked;
     }
     Object.assign(r, {
       reaped: r0 - left(),
@@ -274,11 +276,11 @@ for (const id of st.liveHouseholds) {
   assert.ok(a.ill && a.same && b.same, 'no target lowered for the three days ill');
   assert.ok(
     a.done !== undefined && b.done !== undefined && a.done <= 1.1 * b.done,
-    `the reaping in ${a.done} hours, ${b.done} unannounced`,
+    `the reaping in ${a.done} working hours, ${b.done} unannounced`,
   );
   assert.ok(a.unmet <= 1.1 * b.unmet, `Q7: ${a.unmet} vital hours unmet, ${b.unmet} unannounced`);
   console.log(
-    `day, Q7: a reaper ill three days: the reaping done in ${a.done} hours (${b.done} under the whole allotment), vital hours unmet ${a.unmet} (${b.unmet})`,
+    `day, Q7: a reaper ill three days: the reaping done in ${a.done} working hours (${b.done} under the whole allotment), vital hours unmet ${a.unmet} (${b.unmet})`,
   );
 }
 // 8. The head's review re-weighs in place (VB-1854; design.md section 7, Plans at four scales, Replanning: the head's review rung): the
