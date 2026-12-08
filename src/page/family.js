@@ -22,12 +22,12 @@ function treeLinks(L) {
     const a = L.pos.get(ia),
       b = L.pos.get(ib),
       [l, r] = a.x < b.x ? [a, b] : [b, a],
-      y = l.y + NODE_H / 2,
-      x1 = l.x + NODE_W,
-      x2 = r.x,
+      y = l.y + FACE_CY,
+      x1 = l.x + NODE_W / 2 + FACE_R, // portrait to portrait
+      x2 = r.x + NODE_W / 2 - FACE_R,
       mx = (x1 + x2) / 2;
     // a spouse placed beside is linked only when nobody stands between the two
-    if (x2 - x1 > GAP + 1 && (L.partner.has(ia) || L.partner.has(ib))) continue;
+    if (r.x - l.x - NODE_W > GAP + 1 && (L.partner.has(ia) || L.partner.has(ib))) continue;
     // ended: the two are no longer each other's spouse (sim/records' index)
     const ended = Sim.spouseOf(st, ia) !== ib;
     out.push({
@@ -103,12 +103,6 @@ const el = (tag, attrs, parent) => {
   if (parent) parent.appendChild(e);
   return e;
 };
-// the name a card has room for: the full name, else the given name and the patronymic's initial
-const cardName = (p) => {
-  const n = Sim.fullName(p);
-  return n.length <= 13 ? n : `${p.given} ${n.slice(p.given.length).trim().charAt(0)}.`;
-};
-const clip = (t, n) => (t.length <= n ? t : `${t.slice(0, n - 1).trimEnd()}…`);
 const TREE_PAD = 24,
   TREE_MARGIN = 600;
 // Lays the tree out for what it shows, and draws the part of it in view.
@@ -191,7 +185,9 @@ function drawTree() {
       (had.dataset.pawn !== undefined ? `[data-pawn="${had.dataset.pawn}"]` : `[data-chip="${had.dataset.chip}"]`);
   treeDrawn = win;
   svg.textContent = '';
-  el('clipPath', { id: 'treeFace' }, el('defs', {}, svg)).appendChild(el('circle', { cx: 32, cy: 32, r: 22 }));
+  el('clipPath', { id: 'treeFace' }, el('defs', {}, svg)).appendChild(
+    el('circle', { cx: NODE_W / 2, cy: FACE_CY, r: FACE_R - 1 }),
+  );
   const links = el('g', { class: 'links' }, svg);
   for (const k of treeLinkList) if (vis(...k.box)) k.draw(links);
   for (const [id, q] of L.pos) if (vis(q.x, q.y, q.x + NODE_W, q.y + NODE_H)) drawTreePerson(svg, L, id, q);
@@ -235,24 +231,27 @@ function drawTreePerson(svg, L, id, q) {
     },
     svg,
   );
-  // a card in the new interface's look: the portrait in a ring, the name, and one line; where they live is in the details
-  el('rect', { width: NODE_W, height: NODE_H, rx: 14 }, g);
-  el('circle', { cx: 32, cy: 32, r: 23, class: 'face' }, g);
-  el('image', { href: faceOf(p.id), x: 9, y: 9, width: 46, height: 46, 'clip-path': 'url(#treeFace)' }, g);
-  const t1 = el('text', { x: 64, y: 28, class: 'n' }, g);
-  t1.textContent = cardName(p);
-  const t2 = el('text', { x: 64, y: 46, class: 's' }, g);
-  const role = Sim.ROLES[p.role]
-    ? p.role === 'farmer' && p.sex === 'f'
-      ? isWidow(p)
-        ? 'Widow'
-        : 'Holder'
-      : Sim.ROLES[p.role].title
-    : p.role;
-  t2.textContent = dead ? `${yearStr(bornYear(p))} to ${yearStr(deathYear(p))}` : `${clip(role, 12)}, ${p.age}`;
+  // the portrait is the person (Kim, 8 Dec): a ring with the face, the whole name under it in two lines; a tap shows the rest
+  const cx = NODE_W / 2;
+  el('rect', { width: NODE_W, height: NODE_H, class: 'hit' }, g);
+  el('circle', { cx, cy: FACE_CY, r: FACE_R, class: 'face' }, g);
+  el(
+    'image',
+    {
+      href: faceOf(p.id),
+      x: cx - FACE_R,
+      y: FACE_CY - FACE_R,
+      width: 2 * FACE_R,
+      height: 2 * FACE_R,
+      'clip-path': 'url(#treeFace)',
+    },
+    g,
+  );
+  el('text', { x: cx, y: FACE_CY + FACE_R + 18, class: 'n', 'text-anchor': 'middle' }, g).textContent = p.given;
+  el('text', { x: cx, y: FACE_CY + FACE_R + 33, class: 's', 'text-anchor': 'middle' }, g).textContent = p.patronym;
   if (heir && !dead) {
     // the heir's mark, a gold badge on the portrait's ring as in the Dynasty tab (VB-671: one mark for an heir)
-    const key = el('g', { transform: 'translate(44 40)', class: 'heir' }, g);
+    const key = el('g', { transform: `translate(${cx + FACE_R - 14} ${FACE_CY + FACE_R - 16})`, class: 'heir' }, g);
     el('circle', { cx: 8, cy: 8, r: 9 }, key);
     key.insertAdjacentHTML('beforeend', actIcon('lock')); // the Dynasty tab's heir badge
     const k = key.lastElementChild;
@@ -269,7 +268,7 @@ function drawTreePerson(svg, L, id, q) {
   }
   // children the view does not show
   if (L.more.has(id)) {
-    const t = el('text', { x: NODE_W - 10, y: 56, class: 's more', 'text-anchor': 'end' }, g),
+    const t = el('text', { x: NODE_W / 2 + FACE_R + 4, y: FACE_CY + 4, class: 's more' }, g),
       n = L.more.get(id);
     t.textContent = `+${n}`;
     el('title', {}, t).textContent = `${n} ${n === 1 ? 'child' : 'children'} not shown`;

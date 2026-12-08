@@ -1,10 +1,13 @@
 // @sys page/treelayout: family records: where the people of a tree stand (everyone, a scope, a line, the path between two) and their relation in words
 // ======== family records ========
-const NODE_W = 168,
-  NODE_H = 64,
+const NODE_W = 120,
+  NODE_H = 96,
   GAP = 30,
   SPOUSE_GAP = 18,
-  ROW_H = 120;
+  ROW_H = 150;
+// a person is a portrait in a ring with the name under it (page/family drawTreePerson)
+const FACE_R = 28,
+  FACE_CY = 30;
 // The tree of everyone, or of the people `only` holds (a Set of ids), in rows by generation; `more` (a Map of pawn id to {key, label})
 // puts a chip in the row under a person, for their children not shown. Parents, children and spouses come from sim/records' indexes
 // (VB-095), so the cost follows the people laid out, not people × unions.

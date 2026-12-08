@@ -5187,30 +5187,29 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   width: 24px;
   height: 24px;
 }
-/* a person: a card with the portrait in a ring, the name, and one line (role and age, or the years lived) */
+/* a person: the portrait in a ring, the given name and the patronymic under it (Kim, 8 Dec: no box, no age) */
 #treeSvg .tn {
   cursor: pointer;
 }
-#treeSvg .tn rect {
+#treeSvg .tn .hit {
+  fill: transparent;
+  stroke: none;
+}
+#treeSvg .tn .face {
   fill: var(--paper);
   stroke: var(--ink2);
   stroke-width: 1.5;
 }
-#treeSvg .tn .face {
-  fill: var(--paper2);
-  stroke: var(--ink2);
-  stroke-width: 1.5;
-}
-#treeSvg .tn.sel rect,
-#treeSvg .tn:focus-visible rect {
+#treeSvg .tn.sel .face,
+#treeSvg .tn:focus-visible .face {
   stroke: var(--pine);
-  stroke-width: 3;
+  stroke-width: 4;
 }
 #treeSvg .tn:focus,
 #treeSvg .chip:focus {
   outline: none;
 }
-#treeSvg .tn.dead rect {
+#treeSvg .tn.dead .face {
   fill: var(--paper2);
   stroke-dasharray: 5 3;
 }
@@ -5222,7 +5221,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   opacity: 0.7;
 }
 #treeSvg text.n {
-  font: 700 14px var(--body);
+  font: 700 13px var(--body);
   fill: var(--ink2);
 }
 #treeSvg text.s {
