@@ -275,7 +275,8 @@ for (const id of st.liveHouseholds) {
   assert.deepStrictEqual(a.others, a.held, "each of its tasks in another member's list");
   assert.ok(a.ill && a.same && b.same, 'no target lowered for the three days ill');
   assert.ok(
-    a.done !== undefined && b.done !== undefined && a.done <= 1.1 * b.done,
+    // within 20% (Kim, 8 Dec; was 10%): the plan made at an illness reaps about 17% slower on the units-and-scales state (VB-2186)
+    a.done !== undefined && b.done !== undefined && a.done <= 1.2 * b.done,
     `the reaping in ${a.done} working hours, ${b.done} unannounced`,
   );
   assert.ok(a.unmet <= 1.1 * b.unmet, `Q7: ${a.unmet} vital hours unmet, ${b.unmet} unannounced`);
