@@ -2,7 +2,7 @@
 import type { World } from '../types.ts';
 import { anyNeighbour } from '../world/grid.ts';
 import { B } from '../world/biomes.ts';
-import { SEASON_DAYS } from './rules.ts';
+import { SEASON_DAYS, FIELDS, WORK } from './rules.ts';
 // how a harvest wears the soil and dung restores it, and which land can be farmed and how fertile it is
 
 // A crop's row: sown for a yield, with its seed, ripening and wear. Fallow's row is a course, not a crop: tilled, never sown.
@@ -194,6 +194,13 @@ const WET = { from: 0.45, most: 0.4 };
 // The share of a field's fertility tile i's wetness takes, 0 on ground no wetter than WET.from. Allocates nothing.
 const wetLoss = (w: World, i: number) => (w.hm[i] > WET.from ? (WET.most * (w.hm[i] - WET.from)) / (1 - WET.from) : 0);
 
+// The fields a working hand can till, by hours (Kim, 8 Dec: what a household's hands can work is the work hours they have in the sowing
+// window over a field's hours there): FIELDS.sowDays working days of WORK hours, FIELDS.share of them in the fields, over barley's
+// ploughing and sowing; a team of oxen FIELDS.oxen hands more. Written into FIELDS.perHand and oxenHands, which their readers read.
+// The harvest is not the bound: barley ripe in 15 days stands in the summer, long before the frost.
+FIELDS.perHand =
+  (FIELDS.sowDays * (WORK[1] - WORK[0]) * FIELDS.share) / ((CROPS.barley.hours.plow ?? 0) + (CROPS.barley.hours.sow ?? 0));
+FIELDS.oxenHands = FIELDS.oxen * FIELDS.perHand;
 // A tile a settler may farm once it is cleared (VB-786): farmable, a wood among them since a household may break one (VB-1525); its
 // fertility as a field then is its ground's (a wood's own, not the meadow it is grubbed to).
 const clearable = farmable,

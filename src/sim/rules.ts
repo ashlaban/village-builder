@@ -90,8 +90,11 @@ const ECON = {
 const FIELDS = {
   want: 1.1,
   expect: 0.75,
-  perHand: 2,
-  oxenHands: 1.5,
+  perHand: 2, // set from the hours at load (sim/crops: Kim, 8 Dec, a household's hands by hours): sowDays x a day's work hours x share / a field's
+  oxenHands: 1.5, // spring hours (barley's plow and sow); oxenHands = oxen x perHand. 2 and 1.5 at 22 hours a field.
+  sowDays: 8.5, // the sowing window's working days after the usual thaw (spring days 1 to 10, the thaw on day 1 to 4)
+  share: 0.44, // the share of a hand's work hours in the sowing window the fields take (the rest: chores, wood, fodder)
+  oxen: 0.75, // a team of oxen's ploughing, in working hands
   room: 6,
   memory: 8,
   trustFrom: 3,
