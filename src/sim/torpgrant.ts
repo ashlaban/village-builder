@@ -114,9 +114,10 @@ declare('grant', {
       n,
       ...atHousehold(st, hh),
     });
+    // the village's line is the granter's act (the child's move is told once, by sim/cottage: VB-099)
     log(st, `${fullName(st.pawns[id])} grants the torp to ${fullName(st.pawns[to])}.`, {
       kind: 'torpGranted',
-      pawn: to,
+      pawn: id,
       ...atHousehold(st, hh),
     });
     return `Granted the torp to ${fullName(st.pawns[to])}`;
