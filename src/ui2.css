@@ -5282,3 +5282,41 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
     border-top: 1px solid rgba(31, 42, 38, 0.18);
   }
 }
+/* a gathering's event mark over its people (page/ui2occ): a pin a little larger than the plan's, ringed */
+.u2-round.occ {
+  width: 34px;
+  height: 34px;
+  border-width: 2px;
+  background: var(--paper);
+}
+.u2-round.occ svg {
+  width: 22px;
+  height: 22px;
+}
+/* the dealers at the fair: portrait, name, the goods of the load as icons and numbers */
+.u2-abody:has(.u2-adeal) {
+  max-width: min(330px, calc(100vw - 24px));
+}
+.u2-adeal li {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.u2-ogoods {
+  display: flex;
+  gap: 6px;
+}
+.u2 .u2-ogood {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+.u2 .u2-ogood svg {
+  width: 18px;
+  height: 18px;
+}
+.u2 .u2-adeal .u2-ogood b {
+  min-width: 0;
+  padding: 0;
+}

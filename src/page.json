@@ -84,6 +84,7 @@
   "page/ui2bmode.js",
   "page/ui2wood.js",
   "page/ui2give.js",
+  "page/ui2occ.js",
   "page/ui2cal.js",
   "page/ui2modes.js",
   "page/frame.js"
