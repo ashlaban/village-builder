@@ -1,9 +1,10 @@
 // @sys sim/places [social]: service offered and taken (VB-694; plan VB-682, sections 3 and 4.2): the basis `place` of sim/offers; a head
-import type { Command, Household, State, Pawn, Offer } from '../types.ts';
+import type { Command, Household, State, Pawn, Offer, PlacePromise } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { MARRIAGE, cal } from './rules.ts';
 import { issue } from './commands.ts';
+import { emit } from './events.ts';
 import { trustOf } from './ownership.ts';
 import { personEvent, log, fullName, kinship, atHousehold } from './records.ts';
 import { hoursBetween, withinDay } from './villagehours.ts';
@@ -63,6 +64,7 @@ function placeWhy(st: State, o: Offer, c?: { args?: Pick<Offer, 'anyHands' | 'he
   if (q.household === hh.id) return `pawn ${id} lives there already`;
   // one who holds an offer about its own future takes part only in that offer's step (VB-692)
   if (id === o.to && Number.isInteger(q.ask)) return `pawn ${id} holds an open offer about its future already`;
+  if (promisedOf(st, id)) return `pawn ${id} has a place promised already`;
   const whose = moveWhy(st, q.id, hh.id, 'service');
   if (typeof whose === 'string') return whose;
   const out: Pick<Offer, 'servant' | 'home' | 'anyHands' | 'help'> = { servant: id, home: q.household };
@@ -134,23 +136,15 @@ Offers.basis('place', {
       };
       if (issue(st, back) !== true) return 'the farm stays in trust';
     }
-    const r = serve(st, servantOf(o), hh.id, o.help ? 'help' : 'round');
-    if (r === true) {
-      VB.count.placeSettled++;
-      const q = st.pawns[servantOf(o)];
-      if (o.anyHands && Number.isInteger(q.courting))
-        personEvent(
-          st,
-          q.id,
-          'leftRefused',
-          `Left home: the match with ${fullName(st.pawns[q.courting])} was refused`,
-          {
-            other: q.courting,
-            village: farmOf(st, hh).village,
-          },
-        );
-      if (o.id !== undefined) refreshRoles(st); // answered after the round's step, which refreshes its own
+    VB.count.placeSettled++;
+    // help for a household short of food and hands comes at once, as a relative would (sim/service takeIn); a place in service is
+    // promised, and the adult moves by the Decision "Move to …" (sim/moving; Kim, 8 Dec 2026)
+    if (!o.help) {
+      promise(st, { servant: servantOf(o), household: hh.id, since: st.t, ...(o.anyHands ? { anyHands: true } : {}) });
+      return true;
     }
+    const r = serve(st, servantOf(o), hh.id, 'help');
+    if (r === true && o.id !== undefined) refreshRoles(st); // answered after the round's step, which refreshes its own
     return r;
   },
   refused: (st: State, o, no) => {
@@ -179,6 +173,34 @@ Offers.basis('place', {
   where: (st: State, o) => farmOf(st, st.households[o.gives.household]).village,
   what: placeWhat,
 });
+// ---- a place promised (Kim, 8 Dec 2026: moving is a Decision): the yes to a place offer promises it; the adult moves into service by
+// the Decision "Move to …" (sim/moving), which takes it (takePlace) ----
+// @state st.places[]: the places promised and not yet taken, in the order promised, each {servant (the adult), household (its master's),
+//   since (game hours), anyHands (true for one who leaves whatever the hands at home)}; written here only, the entry dropped when the
+//   adult moves in (takePlace) or the promise lapses (dropPlace, sim/moving's daily read). Plain data, saved; absent until the first.
+function promise(st: State, e: PlacePromise) {
+  (st.places || (st.places = [])).push(e);
+  emit(st, 'placePromised', { servant: e.servant, household: e.household }); // one not played moves at once (sim/moving)
+}
+const promisedOf = (st: State, id: number) => (st.places ? st.places.find((e) => e.servant === id) || null : null);
+function dropPlace(st: State, e: PlacePromise) {
+  if (st.places) st.places = st.places.filter((x) => x !== e);
+}
+// Place e is taken: the adult moves into service (sim/service serve, reason service), and the promise ends. True, or why not.
+function takePlace(st: State, e: PlacePromise) {
+  const hh = st.households[e.household];
+  dropPlace(st, e);
+  const r = serve(st, e.servant, hh.id, 'round');
+  if (r !== true) return r;
+  const q = st.pawns[e.servant];
+  if (e.anyHands && Number.isInteger(q.courting))
+    personEvent(st, q.id, 'leftRefused', `Left home: the match with ${fullName(st.pawns[q.courting])} was refused`, {
+      other: q.courting,
+      village: farmOf(st, hh).village,
+    });
+  refreshRoles(st);
+  return true;
+}
 // The adult's order of the place offers it holds (plan, 4.2, from its side): kin first, then its opinion of the head, then the
 // nearer, then the fewest hands a field; keyed by the adult first, so that each answers the best it holds first (sim/round answerDue).
 function placeKey(st: State, o: Offer) {
@@ -356,4 +378,4 @@ function placeAll(st: State, due = st.t, pool: number[] | null = null) {
   refreshRoles(st);
   st.visualDirty = true;
 }
-export { shortOf, serviceShut, headPlace, askPlace, placeAll, placeKey, servantOf };
+export { shortOf, serviceShut, headPlace, askPlace, placeAll, placeKey, servantOf, promisedOf, takePlace, dropPlace };

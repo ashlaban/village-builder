@@ -244,6 +244,14 @@ const last = (st, id, kind) =>
   VB['sim/places'].placeAll(st, st.t, [8]);
   assert.strictEqual(st.pawns[8].household, 1, 'by the hands alone he stays');
   VB['sim/places'].askPlace(st, 8, st.t, { anyHands: true });
+  // the place is promised, but his father would be left with no grown hand at home: the head's yes holds him (sim/moving; Kim, 8 Dec
+  // 2026); once another grown hand is at home, he goes
+  assert.strictEqual(st.pawns[8].household, 1, "promised a place, he waits for his father's yes");
+  const row = VB['sim/choices'].choicesOf(st, 8).find((x) => x.key === 'move');
+  assert.ok(row && row.prereqs.some((x) => x.k === "the head's yes" && !x.met), `the move waits for the head's yes`);
+  const brother = home.members.find((id) => id !== home.holder && id !== 8);
+  st.pawns[brother].age = 20;
+  VB['sim/moving'].movingDay(st);
   if (st.pawns[8].household === 2) {
     assert.ok(st.pawns[8].servant, 'in service in the other village');
     assert.ok(kinds(st, 8).includes('leftRefused'), 'a life event');
