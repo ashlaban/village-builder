@@ -1024,6 +1024,7 @@ console.log(
   ];
   const tryAs = (actor) => acts.map((c) => issue(s2, { ...c, actor, source: 'debug' }));
   for (const r of tryAs({ village: v.id })) assert.ok(typeof r === 'string', `the village itself: ${r}`);
+  Membership.setAlderman(s2, v, null); // the office vacant (a game begins with it filled, Kim 8 Dec 2026)
   for (const r of tryAs(holders[1])) assert.ok(/has no alderman/.test(r), `a vacant office: ${r}`);
   Membership.setAlderman(s2, v, holders[1]);
   for (const r of tryAs(holders[0])) assert.ok(/is not the alderman/.test(r), `not the alderman: ${r}`);
