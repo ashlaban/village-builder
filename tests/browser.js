@@ -264,6 +264,12 @@ const errors = [],
     return Math.hypot(c.x - w.hx[f.house], c.y - w.hy[f.house]) / w.R;
   });
   if (!(off < 1)) fail(`Play as left the camera ${off.toFixed(1)} tiles from the played pawn's farm`);
+  // the debug corner under the main menu (Kim, 7 Dec): its drawer unfolds under it, and closes again
+  await page.click('#u2Dbg');
+  if (!(await page.locator('#drawer [data-act="skip1"]').isVisible()))
+    fail("the main menu's Debug does not show the debug drawer");
+  await page.click('#drawerClose');
+  if (await page.locator('#drawer').isVisible()) fail('the debug drawer stays open after its close');
   // a year skipped, as the debug drawer's Skip a year does, with no pawn played
   await page.evaluate(() => {
     window.__play.unplay();
@@ -341,7 +347,7 @@ const errors = [],
     process.exit(1);
   }
   console.log(
-    'browser: no console or page errors (generate, whole steps drawn between, whom to play, skip a year, drawings freed and redrawn alone, the camera on the played farm)',
+    'browser: no console or page errors (generate, whole steps drawn between, whom to play, the debug corner, skip a year, drawings freed and redrawn alone, the camera on the played farm)',
   );
 })().catch((e) => {
   console.error(e);

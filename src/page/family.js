@@ -427,7 +427,6 @@ const closeTree = () => {
   $('tree').hidden = true;
   for (const el of document.querySelectorAll('.hud, .navigation, .sheet, #uiToggle')) el.inert = false;
   closeSpeedOptions();
-  $('minimap').inert = $('minimapBtn').getAttribute('aria-pressed') !== 'true';
   $('treeBtn').focus();
 };
 $('treeBtn').addEventListener('click', openTree);

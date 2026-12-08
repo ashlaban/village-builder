@@ -100,7 +100,6 @@ async function swapWorld(wd, sim, { wc, over }) {
     for (const s of waves) L.waves.addChild(s);
   }
   makeClouds(wd);
-  drawMinimap(wd, wc, over);
   await buildSettlement(wd, sim);
   resetOverlays();
 }

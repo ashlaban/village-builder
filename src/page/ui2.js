@@ -171,6 +171,9 @@ function u2Init() {
     <div class="u2-facewrap" id="u2Facewrap" hidden>
       <button type="button" class="u2-corner u2-face" id="u2Face" data-hud="face" aria-expanded="false"></button>
       <div class="u2-abody down u2-facep" id="u2Facep" role="group" hidden></div></div>
+    <div class="u2-dbgwrap" id="u2Dbgwrap">
+      <button type="button" class="u2-corner u2-dbg" id="u2Dbg" aria-expanded="false" aria-label="Debug" title="Debug">
+        ${ICON.bug}</button></div>
     <div class="u2-acol" id="u2Acol" role="group" aria-label="Alerts" hidden></div>
     <div class="u2-help u2-card" id="u2Help" role="status" hidden></div>
     <div class="u2-lens" id="u2Lens" role="group" aria-label="What the map shows" hidden></div>
@@ -219,6 +222,10 @@ function u2Init() {
   u2.dec.addEventListener('click', () => u2Fold(u2.decp.hidden ? 'dec' : null));
   u2.decp.addEventListener('click', decClick);
   u2.menu.addEventListener('click', () => showLanding());
+  // the debug corner under the main menu (Kim, 7 Dec 2026): the old interface's debug drawer (page/drawer), taken into the new interface
+  // and unfolded under it in its look (src/ui2.css)
+  u2.dbgwrap.appendChild(document.getElementById('drawer'));
+  u2.dbg.addEventListener('click', () => openDrawer('debug'));
 }
 // Each frame (page/frame): the date and the speed pressed, written only when they change.
 function u2Frame() {
