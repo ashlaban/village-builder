@@ -287,6 +287,14 @@ const inheritance = (st, yes) => {
     first(st, 'dropBooth', [{ actor: h0.holder, target: bid2, source: 'pawn' }]);
   // a levy's days: another adult sent, a day bought off, a day lent, a day broken and forgiven
   for (const o of levies(st)) fill(st, st.households[o.debtor.id]);
+  // three days named on a levy where its window allows, for the acts below (one each), whatever its head named of itself
+  for (const o of levies(st)) {
+    if (!o.window || o.named.length >= 3) continue;
+    const head = st.households[o.debtor.id].holder;
+    if ((o.asked || 0) < 3) VB['sim/obligations'].setLevy(st, o.id, { asked: 3 }); // three days asked of it
+    for (let d = o.window[0]; d <= o.window[1] && o.named.length < 3; d++)
+      issue(st, { actor: head, verb: 'name', target: o.id, args: { day: d, pawn: null }, source: 'player' });
+  }
   const named = levies(st).filter((o) => o.named.length),
     debtor = (o) => st.households[o.debtor.id];
   first(
