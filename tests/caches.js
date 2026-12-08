@@ -768,11 +768,41 @@ const inheritance = (st, yes) => {
     'a callAt is carried',
   );
 }
+{
+  // a Decision taken (sim/choices, verb choose): the played head grants its roofed torp to its child (sim/torpgrant; tests/torpgrant.js)
+  const { tinyWorld, tinyState } = require('./lib/tiny.js');
+  const st = tinyState(
+    tinyWorld(Array(16).fill('.'.repeat(40)), { seed: 7 }),
+    [{ at: [8, 8], farms: 3, sizes: [6, 5, 5] }],
+    {
+      seed: 7,
+    },
+  );
+  const v = st.villages[0],
+    hh = st.households[0];
+  v.alderman = st.households[1].holder;
+  VB['sim/graph'].single(st, 'alderman', v.id, v.alderman);
+  const heir = hh.members.find(
+    (id) => st.pawns[id].age >= 18 && VB['sim/records'].childrenOf(st, hh.holder).includes(id),
+  );
+  VB['sim/player'].inhabit(st, hh.holder);
+  issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'heirFarm', heir }, source: 'pawn' });
+  const p = VB['sim/projects'].ownOf(st, hh.id);
+  p.to = heir;
+  p.open = p.steps.length - 1;
+  for (const s of p.steps) if (s.wood !== undefined) s.wood = 99;
+  p.steps[p.open].done = p.steps[p.open].hours - 0.1;
+  VB['sim/cottageplan'].finishCottageStage(st, p);
+  assert(
+    first(st, 'choose', [
+      { actor: hh.holder, args: { key: 'grant', args: { plan: p.id, to: heir } }, source: 'player' },
+    ]),
+    'a choose is carried',
+  );
+}
 assert.deepStrictEqual(failures, [], 'a cache differs from its derivation after a verb');
 // Every verb is carried (VB-2051 struck the last eight). The list only shrinks: a new verb is carried here, or added to it with the reason.
-const NOT_YET = [
-  'choose', // VB-1784: no Decision kind is declared in the game yet (tests/choices.js carries a test kind); struck by the first kind
-];
+const NOT_YET = [];
 const missed = Object.keys(VERBS).filter((v) => !carried.has(v));
 assert.deepStrictEqual(
   missed.filter((v) => !NOT_YET.includes(v)),

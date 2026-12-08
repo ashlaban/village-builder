@@ -116,11 +116,12 @@ function passHerds(st: State, from: Household, to: number | null) {
 }
 
 // Animals leave a household in shares (VB-140; design.md, Quanta and worth): a cow, an ox, a heifer, a steer or a ewe, by their customary worth
-// (Norms.norm). The old household is left a cow and its winter's hay (what the herd that stays eats over the stall period); the hay it
+// (Norms.norm). The old household is left a cow (where it had one) and its winter's hay (what the herd that stays eats over the stall period); the hay it
 // holds above that goes with the animal, up to the animal's own winter need, left lying in its barn for the new household to fetch.
 const cowsOf = (st: State, hh: Household) =>
   herdsOf(st, hh).reduce((n, hd) => n + ('head' in hd ? hd.head.filter((h) => h.kind === 'cow').length : 0), 0);
-// Take one animal from `hh` to `to` ('cow', 'ox', 'heifer', 'steer' or 'ewe') when `hh` keeps a cow and its winter hay; true when moved.
+// Take one animal from `hh` to `to` ('cow', 'ox', 'heifer', 'steer' or 'ewe') when `hh` keeps its winter hay, and a cow where it gives a
+// cow (a household with no cow may still give a ewe or a young beast: Kim, 8 Dec 2026); true when moved.
 // It is `to`'s at once and stands at `hh`'s farm until led home; `led`: a member of `to` has led it home already (the kind `lead`).
 function giveAnimal(st: State, hh: Household, to: Household, kind: string, led?: boolean) {
   const src = kind === 'ewe' ? herdOf(st, hh, 'sheep') : herdOf(st, hh, 'cattle');
@@ -128,7 +129,7 @@ function giveAnimal(st: State, hh: Household, to: Household, kind: string, led?:
   const idx = src.species === 'sheep' ? (src.ewes > 0 ? 0 : -1) : src.head.findIndex((h) => h.kind === kind);
   if (idx < 0) return false;
   const need = HERD.hay[kind] * HERD.stallDays;
-  if ((kind === 'cow' ? cowsOf(st, hh) - 1 : cowsOf(st, hh)) < 1 || hh.hay < winterNeed(st, hh) - need) return false;
+  if ((kind === 'cow' && cowsOf(st, hh) - 1 < 1) || hh.hay < winterNeed(st, hh) - need) return false;
   const home = led || sameFarm(hh, to) || hh.farmstead === null,
     destOf = <S extends Herd['species']>(species: S) =>
       home ? herdOf(st, to, species) || makeHerd(st, to, species) : awayHerd(st, to, species, hh.farmstead);
