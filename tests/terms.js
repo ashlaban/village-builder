@@ -240,4 +240,42 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
   sound(st, 'after the dower');
 }
 
+// 6. When a child's lot is paid (the custom lotPaid, Kim, 8 Dec 2026): at the death, no dowry; part as she leaves, TERMS.dowryShare of
+// her share (the default); in full, all of it, booked as paid out, so that she takes no part in the division. The estate counts its
+// livestock at customary worth.
+{
+  const C = VB['sim/customs'],
+    set = (st, v) => {
+      const k = C.IDX.lotPaid;
+      for (const s of st.cenv.settlements) s.practice[k] = C.DIMS[k].opts.findIndex((o) => o[0] === v);
+    };
+  const st = world(),
+    hh = st.households[0],
+    H = VB['sim/herds'];
+  const before = Terms.estateWorth(st, hh);
+  (H.herdOf(st, hh, 'sheep') || H.makeHerd(st, hh, 'sheep')).ewes += 5;
+  assert.strictEqual(
+    Terms.estateWorth(st, hh) - before,
+    5 * VB['sim/norms'].norm('worth', 'sheep'),
+    'the estate counts its livestock',
+  );
+  set(st, 'full');
+  const share = Terms.defaults(st, 8, 2, 1).dowry; // in full: all of her share
+  assert.ok(share > 0, `a share to give (${share})`);
+  set(st, 'part');
+  assert.strictEqual(
+    Terms.defaults(st, 8, 2, 1).dowry,
+    Math.round(share * Terms.TERMS.dowryShare),
+    'part: the default',
+  );
+  set(st, 'death');
+  assert.strictEqual(Terms.defaults(st, 8, 2, 1).dowry, 0, 'at the death: no dowry');
+  set(st, 'full');
+  Terms.addAdvance(st, 4, hh.id, 30);
+  assert.deepStrictEqual(Terms.sharers(st, hh, [2, 4]), [2], 'paid out in full: no part in the division');
+  Terms.addAdvance(st, 4, hh.id, 30); // booked again (the division spent it)
+  assert.ok(Terms.defaults(st, 8, 2, 1).dowry > share, "a sister paid out takes no part: her sisters' shares grow");
+  sound(st, 'after the lots');
+}
+
 console.log('terms ok');
