@@ -199,7 +199,8 @@ const wetLoss = (w: World, i: number) => (w.hm[i] > WET.from ? (WET.most * (w.hm
 // ploughing and sowing; a team of oxen FIELDS.oxen hands more. Written into FIELDS.perHand and oxenHands, which their readers read.
 // The harvest is not the bound: barley ripe in 15 days stands in the summer, long before the frost.
 FIELDS.perHand =
-  (FIELDS.sowDays * (WORK[1] - WORK[0]) * FIELDS.share) / ((CROPS.barley.hours.plow ?? 0) + (CROPS.barley.hours.sow ?? 0));
+  (FIELDS.sowDays * (WORK[1] - WORK[0]) * FIELDS.share) /
+  ((CROPS.barley.hours.plow ?? 0) + (CROPS.barley.hours.sow ?? 0));
 FIELDS.oxenHands = FIELDS.oxen * FIELDS.perHand;
 // A tile a settler may farm once it is cleared (VB-786): farmable, a wood among them since a household may break one (VB-1525); its
 // fertility as a field then is its ground's (a wood's own, not the meadow it is grubbed to).

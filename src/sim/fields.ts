@@ -18,7 +18,6 @@ import { wearSoil, rested, tilthOf, wetFactor } from './soil.ts';
 import * as M_sim_courses from './courses.ts';
 import { nextStep, failed } from './courses.ts';
 import { isOpen, TASKS, doneAt } from './landyear.ts';
-import * as Progress from './progress.ts';
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/fields', {
@@ -135,7 +134,7 @@ function partReaped(st: State, f: FieldHolder, fd: Field, c: Cal) {
   const j = st.jobs.get(`reap:f${f.id}.${fd.id}`),
     hours = j?.hours ?? 0;
   if (!j || !(hours > 0)) return false;
-  const share = Math.min(1, Progress.doneOf(st, j, hours) / hours);
+  const share = Math.min(1, j.done / hours); // its hours as last reckoned (sim/work settles them at the end of work)
   if (!(share > 0)) return false;
   fd.held = Math.round(standing(st, fd) * share * (0.9 + rnd(st.rng.fields) * 0.2));
   fd.stage = TASKS.reap.leaves;
