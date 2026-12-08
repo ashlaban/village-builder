@@ -58,7 +58,7 @@ const ECON = {
   woodTarget: 30,
   woodWinter: 40,
   woodUse: [0.35, 0.3, 0.5, 1.6],
-  startGrain: 180,
+  startGrain: 255, // a new household's grain: about a couple's year (96) and three fields' seed (was 180 at 25 a field; seed 50, Kim, 8 Dec)
   startWood: 16,
   fenceMendBelow: 0.65,
   // grain in store spoils (mice, damp, mould; balance review): a share a year of the grain up to a year's need, of the next year's worth, and of
