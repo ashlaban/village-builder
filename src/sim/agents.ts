@@ -457,6 +457,12 @@ function answer(st: State, a: Agent, call: Agent['calledTo']) {
   if (!j || !mayWork(st, a, j)) return false;
   return issue(st, { actor: a.id, verb: 'work', target: call.key, source: 'planner' }) === true;
 }
+// Pawn a, its goal met, lets task j go, claim and all: a task no longer the one posted under its key (posted anew meanwhile) is not
+// taken down and others may still work it, and a claim left on it would let a later freeHands of it stop whatever the pawn has taken up.
+function finished(a: Agent, j: Job) {
+  j.claims = j.claims.filter((id: number) => id !== a.id);
+  a.job = null;
+}
 // @state household.blocked @open (VB-1809): absent until a task of the household blocks, then {task key: {kind, site, why (the step's reason), t}};
 //   written by onward, cleared when the task is done or posted again after its fact changed (a kind's rule, sim/wood); read by sim/reasons blockedOf
 // @notstock household.blocked: land, buildings and their records (fields, meadows, a site's timber)
@@ -472,7 +478,7 @@ function onward(st: State, a: Agent, depth = 0) {
     if (st.jobs.get(j.key) === j) dropJob(st, j);
     if (j.owner && j.owner.type === 'household' && st.households[j.owner.id]?.blocked)
       delete st.households[j.owner.id].blocked?.[j.key];
-    a.job = null;
+    finished(a, j);
     a.basis = null;
     const call = a.calledTo;
     delete a.calledTo;
