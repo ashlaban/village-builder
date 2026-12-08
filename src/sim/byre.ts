@@ -615,13 +615,26 @@ function fodderDone(st: State, hh: Household, c: Cal) {
   }
 }
 // Fodder: hours a day by the size of the herds.
-const fodderHours = (st: State, hh: Household) =>
+const fodderOf = (herds: Herd[]) =>
   HERD.fodder[0] +
-  herdsOf(st, hh).reduce(
+  herds.reduce(
     (s, hd) =>
       s + (hd.species === 'cattle' ? HERD.fodder[1] * hd.head.length : HERD.fodder[2] * (hd.ewes + hd.rams + hd.lambs)),
     0,
   );
+const fodderHours = (st: State, hh: Household) => fodderOf(herdsOf(st, hh));
+// The hours of household hh's foddering on the day of c as its head reckons the days ahead: its herds standing away counted too (a
+// move's landing, sim/camp: they are driven home and foddered there); 0 out of the stall season or with no animals.
+function fodderAhead(st: State, hh: Household, c: Cal) {
+  if (!stalled(c)) return 0;
+  const herds = [
+    ...herdsOf(st, hh),
+    ...(st.herdsAway || []).map((id) => st.herds[id]).filter((hd) => hd.household === hh.id),
+  ];
+  return herds.some((hd) => (hd.species === 'cattle' ? hd.head.length : hd.ewes + hd.rams + hd.lambs) > 0)
+    ? fodderOf(herds)
+    : 0;
+}
 const hasAnimals = (st: State, hh: Household) =>
   herdsOf(st, hh).some((hd) => (hd.species === 'cattle' ? hd.head.length : hd.ewes + hd.rams + hd.lambs) > 0);
 // The hours of a milking of household hh's animals in milk on the day of c (0 with none in milk, or the herds in the byre): the job's.
@@ -913,4 +926,5 @@ export {
   shearDone,
   byreJobs,
   dayHours,
+  fodderAhead,
 };

@@ -27,7 +27,6 @@ import { tierOf, turnWhy } from './rotations.ts';
 import { pickField, freesFields } from './fieldplans.ts';
 import { pickMeadow } from './meadows.ts';
 import { hayLoss } from './byre.ts';
-import { findSite } from './expansion.ts';
 import * as Obligations from './obligations.ts';
 import { OUTER } from './days.ts';
 import { torpWhy } from './torp.ts';
@@ -50,6 +49,8 @@ import { heirRanking } from './heirranking.ts';
 M_sim_eventkinds.eventKinds('sim/projectmenu', {
   projectTaken: { group: 'land' }, // a head's project taken and finished (VB-255)
   projectDone: { group: 'land' },
+  projectPaused: { group: 'land' }, // a torp paused while the surplus is gone, and taken up again
+  projectResumed: { group: 'land' },
 });
 
 // The surplus (design.md section 7, How a holder chooses: projects; the first values of VB-255's criteria): food beyond `years` of the
@@ -141,11 +142,11 @@ function surplusOf(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, 
   return { met, food, idle, all: met && food && idle };
 }
 // The heir a farm would be built for: an adult of the household at home, holding no farm nor to have a plot, among those the custom of
-// inheritance ranks, past the first (who has the home farm) when two or more are ranked; null for none. With the ranking's length.
+// inheritance ranks, past the first, who has the home farm (Kim, 8 Dec 2026: a torp is for the other grown children); null for none.
+// With the ranking's length.
 function heirOf(st: State, hh: Household): [number | null, number] {
-  const ranking = heirRanking(st, hh),
-    from = ranking.length >= 2 ? 1 : 0;
-  for (let i = from; i < ranking.length; i++) {
+  const ranking = heirRanking(st, hh);
+  for (let i = 1; i < ranking.length; i++) {
     const id = ranking[i],
       p = st.pawns[id];
     if (
@@ -181,6 +182,11 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
     generosity = 1 + Traits.of(st, head, 'generosity'),
     T = targetOf(plan, 'fields'),
     out: Option[] = [];
+  // a member betrothed on the promise of a torp comes first: its farm is the one project offered (Kim, 8 Dec 2026)
+  const pledged = (st.betrothals || []).find(
+    (b) => b.promise !== undefined && st.pawns[b.promise].household === hh.id && heirWhy(st, hh, b.promise) === null,
+  );
+  if (pledged && pledged.promise !== undefined) return [{ what: 'heir', weight: MENU.base, heir: pledged.promise }];
   // a field beyond the target, unless the head counts on its other sources for a field's food already (VB-768): it would let it go again
   if (f.fields.length >= T.level && f.fields.length < T.workable && !freesFields(st, plan, hh)) {
     const tile = pickField(st, f, hh);
@@ -190,8 +196,8 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
   if (meadow >= 0) out.push({ what: 'claim', weight: MENU.base * ambition, tile: meadow });
   const [heir, ranked] = heirOf(st, hh);
   if (heir !== null) {
-    VB.count.projectMenu++; // a search of the village's reach for a site (findSite), counted with the menus
-    if (findSite(st, st.villages[f.village], false))
+    VB.count.projectMenu++; // a search for the torp's site (sim/torp torpSite), counted with the menus
+    if (heirWhy(st, hh, heir) === null)
       out.push({ what: 'heir', weight: (ranked >= 2 ? MENU.heirs : MENU.base) * generosity, heir });
   }
   // the storehouse by the grain it would save, the barn by the hay (VB-1898): a farm that leans on crops builds the one first, a farm
@@ -313,26 +319,45 @@ function aimOf(plan: HouseholdPlan): Aim {
 const underWay = (st: State, hh: Household, A: Aim) =>
   Projects.projectsOf(st, 'household', hh.id).find((p: ProjectPlan) => p.id === A.project) || null;
 // The project given up: its surplus gone a whole season. Its stakes go with it (sim/claims), as when a head gives one up (sim/plans).
-// A plot for the heir is not dropped but passes to the village, its tiles and work with it (the verb plotToVillage, VB-255).
+// A plot for the heir is paused instead (pauseTorp), not given up.
 function dropMenuProject(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPlan) {
   if (A.what === null) throw new Error(`${f.name}'s project has no kind to give up`);
+  if (p.what === 'plot') return pauseTorp(st, hh, f, A, p, true);
   const text = `${f.name} gives up building ${DONE[A.what]}: its surplus is gone.`;
   personEvent(st, hh.holder, 'projectDropped', text, false); // recorded below
-  if (p.what === 'plot') {
-    log(st, text, { kind: 'projectDropped', pawn: hh.holder, ...atHousehold(st, hh) });
-    issue(st, {
-      actor: hh.holder, // its head gives it up (VB-681; a household acts through its head, VB-2130)
-      verb: 'plotToVillage',
-      target: hh.id,
-      args: { plan: p.id, why: 'its surplus is gone' },
-      source: 'pawn',
-    });
-  } else {
-    A.project = A.what = A.since = A.shortSince = null; // given up, not ended: planDropped below leaves `again` as it is
-    for (const s of p.steps) if (s.stake && s.place !== undefined) M_sim_claims.dropClaim(st, s.place, p.holder);
-    ProjectPlans.drop(st, p, text, { pawn: hh.holder, ...atHousehold(st, hh) });
-  }
+  A.project = A.what = A.since = A.shortSince = null; // given up, not ended: planDropped below leaves `again` as it is
+  for (const s of p.steps) if (s.stake && s.place !== undefined) M_sim_claims.dropClaim(st, s.place, p.holder);
+  ProjectPlans.drop(st, p, text, { pawn: hh.holder, ...atHousehold(st, hh) });
   A.project = A.what = A.since = A.shortSince = null;
+}
+// @state plan.paused (a household's plot for its heir, VB-255): absent while it is worked; the game hour it was paused at while its
+//   household's surplus is gone (Kim, 8 Dec 2026: paused, not given up, so its work is kept), its jobs not posted (sim/expansion
+//   plotJobs, plotTimber). Written only here.
+// A torp paused (on: true) when the household's surplus has been gone a whole season, or taken up again (on: false) once its food is
+// spare again; the head's aim keeps it as its project meanwhile, so no other is begun. Told on the record.
+function pauseTorp(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPlan, on: boolean) {
+  if (on) p.paused = st.t;
+  else delete p.paused;
+  A.shortSince = null;
+  const who = p.intended === undefined ? 'its heir' : fullName(st.pawns[p.intended]);
+  tell(
+    st,
+    hh,
+    on ? 'projectPaused' : 'projectResumed',
+    on
+      ? `${f.name} stops work on the torp for ${who} until its surplus is back.`
+      : `${f.name} takes up work on the torp for ${who} again.`,
+  );
+}
+// The head's project under way watched for its surplus: given up (a torp paused) once the household's food has been short a whole season;
+// a paused torp taken up again once its food is spare.
+function watch(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPlan) {
+  const spare = foodSpare(st, hh) >= 0;
+  if (p.paused !== undefined) {
+    if (spare) pauseTorp(st, hh, f, A, p, false);
+  } else if (spare) A.shortSince = null;
+  else if (A.shortSince === null) A.shortSince = st.t;
+  else if (st.t - A.shortSince >= SEASON_DAYS * DAY) dropMenuProject(st, hh, f, A, p);
 }
 // At each review of a household's plan (sim/plans' event planReviewed): a project of the head's under way is watched for its surplus;
 // at the first review after the autumn count, or after a project ended, the head looks at its surplus and, with one, no project and no
@@ -358,9 +383,7 @@ function reviewed(st: State, plan: HouseholdPlan, c: Cal) {
       A.again = true;
       return;
     }
-    if (foodSpare(st, hh) >= 0) A.shortSince = null;
-    else if (A.shortSince === null) A.shortSince = st.t;
-    else if (st.t - A.shortSince >= SEASON_DAYS * DAY) dropMenuProject(st, hh, f, A, p);
+    watch(st, hh, f, A, p);
     return;
   }
   const yearly = c.doy >= HERD.countDay && (!A || A.year !== c.year);
@@ -490,7 +513,8 @@ on('projectHanded', (st: State, d) => {
 // wood to fell its timber in; beside any other project (VB-1668).
 const barnWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'barn');
 // Why household hh may not begin a farm for pawn `heir` now, or null (the verb heirFarm): an adult of the household with no farm nor
-// plot (one under way counts: hasPlot); beside any other project (VB-1668; the site is the plot's to find).
+// plot (one under way counts: hasPlot); beside any other project (VB-1668); the alderman's leave and a torp's site (sim/torp torpWhy). The menu offers the
+// heir's farm by this same test.
 function heirWhy(st: State, hh: Household, heir: number) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;

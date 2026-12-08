@@ -47,15 +47,32 @@ function normBlock(a: Float32Array, o: number, n: number) {
   for (let k = 0; k < n; k++) a[o + k] /= s;
 }
 
+// A draw function (mulberry32) seeded by the first n values of a, for a custom added late (seedAttitude); plain, keeps no state aside
+function after(a: Float32Array, n: number) {
+  let h = 2166136261;
+  for (let i = 0; i < n; i++) h = Math.imul(h ^ Math.round(a[i] * 1e6), 16777619);
+  let t = h >>> 0;
+  return () => {
+    t = (t + 0x6d2b79f5) >>> 0;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
 // An attitude centred on a preferred option with some spread; `lean` adds weight to chosen alternatives.
 function seedAttitude(
   customs: number[],
-  rand: () => number,
+  draw: () => number,
   strength = 0.55,
   lean: Record<string, Record<string, number>> | null = null,
 ) {
   const a = new Float32Array(TOTAL);
+  let own: (() => number) | null = null;
   DIMS.forEach((d, k) => {
+    // a custom added late (`late` on its row) draws from a stream of its own, seeded by the draws before it, so that adding one does not
+    // reshuffle every seeded world's draws after it
+    if ('late' in d && d.late && !own) own = after(a, OFF[k]);
+    const rand = own || draw;
     const o = OFF[k],
       n = NOPT[k];
     for (let j = 0; j < n; j++) a[o + j] = ((1 - strength) / n) * (0.4 + rand() * 1.2);

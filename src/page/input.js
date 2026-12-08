@@ -121,9 +121,8 @@ const SHORTCUTS = {
   p: 'settlersBtn',
   t: 'treeBtn',
   c: 'cultureBtn',
-  g: 'gridBtn',
-  r: 'regionBtn',
-  m: 'minimapBtn',
+  g: () => (gridOn = !gridOn), // the hex grid and the regions: keys alone since the old map bar went (Kim, 7 Dec 2026)
+  r: () => (L.regions.visible = !L.regions.visible),
   f: 'centre',
 };
 window.addEventListener('keydown', (e) => {
@@ -160,14 +159,8 @@ window.addEventListener('keydown', (e) => {
       renderActions();
       return;
     } // the action bar's tool, then its list (page/actbar)
-    const open =
-      activePanel !== null ||
-      barOpen ||
-      $('clock').classList.contains('speed-open') ||
-      !$('noticePop').hidden ||
-      !$('overlayPop').hidden;
+    const open = activePanel !== null || barOpen || $('clock').classList.contains('speed-open');
     closeSpeedOptions();
-    closeNotices();
     openPanel(null);
     closeBar();
     if (!open && st && !demo && !building && !skipping && $('genScreen').hidden) showLanding();
@@ -242,19 +235,6 @@ $('genForm').addEventListener('submit', (e) => {
   choice.lat = +$('genClimate').value; // VB-807
   if (!building) build(+seed, $('genScenario').value, $('genSize').value);
 });
-function toggle(btn, fn) {
-  btn.addEventListener('click', () => {
-    const on = btn.getAttribute('aria-pressed') !== 'true';
-    btn.setAttribute('aria-pressed', String(on));
-    fn(on);
-  });
-}
-toggle($('gridBtn'), (on) => {
-  gridOn = on;
-});
-toggle($('regionBtn'), (on) => {
-  L.regions.visible = on;
-});
 // Panel choices and folds belong to the page, never to saved simulation state.
 const mobileUI = matchMedia('(max-width: 1024px)');
 let activePanel = null,
@@ -281,12 +261,13 @@ function openPanel(panel) {
   $('tile').hidden = panel !== 'tile';
   $('drawer').hidden = !['culture', 'agenda', 'debug', 'stores'].includes(panel);
   drawerTab = ['culture', 'agenda', 'debug', 'stores'].includes(panel) ? panel : null;
+  $('drawer').dataset.tab = drawerTab || ''; // the new interface shows the drawer for Debug alone (src/ui2.css)
+  const dbg = document.getElementById('u2Dbg'); // the new interface's debug corner (page/ui2)
+  if (dbg) dbg.setAttribute('aria-expanded', String(panel === 'debug'));
   $('settlersBtn').setAttribute('aria-pressed', String(panel === 'people'));
   $('cultureBtn').setAttribute('aria-pressed', String(panel === 'culture'));
   $('debugBtn').setAttribute('aria-pressed', String(panel === 'debug'));
   $('agendaBtn').setAttribute('aria-pressed', String(panel === 'agenda'));
-  if (mobileUI.matches && panel) setMinimap(false);
-  if (document.body.classList.contains('ui-hidden')) $('minimap').inert = true;
   if (panel === 'people' && st) {
     settlersHTML = '';
     renderSettlers();
@@ -304,22 +285,13 @@ function toggleUI() {
   const hidden = document.body.classList.toggle('ui-hidden');
   paintUIToggle(hidden);
   for (const el of document.querySelectorAll(
-    '#clock > :not(#uiToggle), .navigation, .sheet, .map-bar, .act-bar, .act-menu, .act-banner',
+    '#clock > :not(#uiToggle), .navigation, .sheet, .act-bar, .act-menu, .act-banner',
   ))
     el.inert = hidden;
   closeSpeedOptions();
-  closeNotices();
   $('uiToggle').focus();
 }
-// The minimap's toggle is the right end of the map's bar (VB-338): shut, it puts away the minimap and the bar's other buttons, and alone stays.
-function setMinimap(on) {
-  document.body.classList.toggle('minimap-open', on);
-  $('minimapBtn').setAttribute('aria-pressed', String(on));
-  $('minimap').inert = !on;
-  if (!on) closeNotices();
-}
 function adaptUI() {
-  setMinimap(!mobileUI.matches);
   closeSpeedOptions();
 }
 if (mobileUI.addEventListener) mobileUI.addEventListener('change', adaptUI);
@@ -347,11 +319,6 @@ $('tileClose').addEventListener('click', () => {
 $('personFamily').addEventListener('click', () => {
   treeSel = selPawn;
   openTree();
-});
-$('minimapBtn').addEventListener('click', () => {
-  const on = $('minimapBtn').getAttribute('aria-pressed') !== 'true';
-  if (mobileUI.matches) openPanel(null);
-  setMinimap(on);
 });
 // A panel's fold is a chevron (VB-338); its name says what a press does: Collapse, or Details (a card) or Expand (a panel).
 function nameFold(button) {

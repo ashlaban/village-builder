@@ -160,6 +160,8 @@ export interface State {
   cairns: Map<number, { a: number; b: number; t: number }>;
   /** @state src/sim/offers.ts:17 */
   offers: KeptOffer[];
+  /** @state src/sim/marriage.ts */
+  betrothals?: Betrothal[];
   /** @state src/sim/offers.ts:26 */
   offerSeq: number;
   /** @state src/sim/occasions.ts:20 */
@@ -872,6 +874,7 @@ export interface Field {
   /** times cattle or deer got into the standing crop since it was sown (VB-136) */
   trampled?: number;
   browsed?: number;
+  part?: number; // the share of the field hoed and sown, absent for the whole (partial sowing, Kim, 7 Dec)
 }
 
 /** A meadow of a farm (@state farmstead.meadows[], sim/meadows). */
@@ -1299,6 +1302,7 @@ export interface Job {
   plot?: any;
   /** a site's job: the pawns of its party (sim/sites, its `party.all`) */
   party?: number[];
+  part?: number; // a hoeing of part of its field (partial sowing, Kim, 7 Dec)
   /** a restoration job: its claimant and when the claim was made (sim/farmclaims) */
   claim?: { by: number; since: number };
   cottage?: boolean;
@@ -1766,6 +1770,8 @@ export interface ProjectPlan {
   split?: number[];
   /** a plot for a head's heir: the household building it (sim/expansion, VB-255) */
   by?: number;
+  /** a plot for a head's heir paused while the household's surplus is gone: the game hour it was paused at (sim/projectmenu) */
+  paused?: number;
   intended?: number;
   to?: number | null;
   hours?: any;
@@ -2206,6 +2212,17 @@ export interface VerbArgs {
 }
 export type Verb = keyof VerbArgs;
 // who chooses an act (sim/commands SOURCES)
+// A betrothed pair (sim/marriage settleMatch; Kim, 5 Dec 2026): they marry by the Decision "Marry and move" (sim/betrothal).
+// promise: the pawn a torp is promised to (Kim, 8 Dec 2026): the pair marries into its farm once it holds one.
+export type Betrothal = {
+  man: number;
+  woman: number;
+  home: number;
+  terms: any;
+  courted: boolean;
+  since: number;
+  promise?: number;
+};
 export type Source =
   | 'planner'
   | 'player'

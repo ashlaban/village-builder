@@ -152,13 +152,6 @@
     </div>
   </aside>
   <div class="map-tools" id="mapTools">
-    <div class="notice-pop panel" id="noticePop" role="group" aria-labelledby="noticeTitle" hidden>
-      <h2 class="menu-label" id="noticeTitle">Notifications</h2><div id="noticeList"></div>
-    </div>
-    <div class="notice-pop overlay-pop panel" id="overlayPop" role="group" aria-labelledby="overlayTitle" hidden>
-      <h2 class="menu-label" id="overlayTitle">Overlays</h2>
-      <div class="overlay-list" id="overlayList" role="radiogroup" aria-labelledby="overlayTitle"></div>
-    </div>
     <div class="ground-key panel" id="groundKey" role="group" aria-label="Key to the ground" hidden></div>
     <div class="ground-key land-key panel" id="landKey" role="group" aria-label="Key to land ownership" hidden>
       <h2 class="menu-label">Show</h2>
@@ -178,22 +171,6 @@
     <div class="ground-key reach-key panel" id="yieldKey" role="group" aria-label="Key to yield" hidden></div>
     <div class="ground-key reach-key panel" id="wearKey" role="group" aria-label="Key to wear on foot" hidden></div>
     <div class="ground-key reach-key panel" id="walksKey" role="group" aria-label="Key to the walks" hidden></div>
-    <div class="minimap panel" id="minimap" aria-label="Overview map, click or tap to jump" tabindex="0" role="group">
-      <canvas id="mmBase"></canvas>
-      <canvas id="mmView"></canvas>
-    </div>
-    <div class="map-bar panel" role="group" aria-label="Map">
-      <button id="gridBtn" type="button" class="icon-btn" data-icon="grid" aria-keyshortcuts="g" aria-label="Hex grid" title="Hex grid (G)"
-        aria-pressed="true"></button>
-      <button id="regionBtn" type="button" class="icon-btn" data-icon="regions" aria-keyshortcuts="r" aria-label="Regions" title="Regions (R)"
-        aria-pressed="false"></button>
-      <button id="overlayBtn" type="button" class="icon-btn" aria-label="Overlays" title="Overlays" aria-haspopup="true" aria-expanded="false"
-        aria-controls="overlayPop"></button>
-      <button id="noticeBtn" type="button" class="icon-btn" data-icon="bell" aria-label="Notifications" title="Which notifications show"
-        aria-haspopup="true" aria-expanded="false" aria-controls="noticePop"></button>
-      <button id="minimapBtn" type="button" class="icon-btn" data-icon="minimap" aria-keyshortcuts="m" aria-label="Minimap" title="Minimap (M)"
-        aria-pressed="false"></button>
-    </div>
   </div>
 </div>
 

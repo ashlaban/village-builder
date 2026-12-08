@@ -292,11 +292,11 @@ if (plan) {
   Pot.putFresh(s4, h4, 'fish', 4 * n4, 'catch');
   D.potCatch(s4, { water: g4.water, boat: false }, h4, 4 * n4);
   check(h4.rack === 0 && herring() === 0, 'no salt: the herring beyond the pot is not hung, nor salted');
-  h4.salt = 1;
+  h4.salt = FISH.trip * FISH.saltPerHerring; // a trip's catch salted (units and scales, 7 Dec: 1.5 measures a ration)
   check(posts(s4, 'rackfish', h4, f4, cal(1, 3)).length === 1, 'with salt for a trip: fishing the sea to put by');
   D.potCatch(s4, { water: g4.water, boat: false }, h4, 0);
   check(
-    h4.rack === 0 && near(herring(), 1 / FISH.saltPerHerring) && near(h4.salt, 0),
+    h4.rack === 0 && near(herring(), FISH.trip) && near(h4.salt, 0),
     `the catch beyond 3 days salted as far as the salt goes: ${herring()} salted, ${h4.salt} salt left`,
   );
   const lot = h4.larder.find((l) => l.kind === 'salt herring');

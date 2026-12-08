@@ -11,9 +11,11 @@ import { payInAnimals } from './droving.ts';
 import * as Stores from './stores.ts';
 //   the couple's home, an advance on her share of its estate, and the morning gift (morgongåva) the groom's side books to her, hers if she
 //   is widowed; both in customary worth (sim/norms), valued once when a match is offered, the dowry led and laid at the close
-// @state pawn.advance: absent, or {household, n}: the dowry a woman was given by household `household`, in rations of customary worth;
+// @state pawn.advance: absent, or {household, n, full?}: the dowry a woman was given by household `household`, in rations of customary worth;
 //   or the worth of a torp granted to a child of either sex by its household (sim/torpgrant, through addAdvance);
-//   subtracted from her share when that household's estate is next divided (sim/heirs transfer: advanceOf, settleAdvance), then gone
+//   subtracted from her share when that household's estate is next divided (sim/heirs transfer: advanceOf, settleAdvance), then gone;
+//   `full` where its custom pays a child's lot in full as it leaves (lotPaid 'full', Kim, 8 Dec 2026): the child then takes no part in
+//   the division
 // @state pawn.morningGift: absent, or the rations of customary worth booked to a wife at her marriage (from the groom's side)
 // @state pawn.dower: absent, or {household, n}: a widow's morning gift, hers, owed by the household `household` she was widowed in:
 //   counted out of the division at her husband's death (sim/heirs transfer, dowerOf), paid to the household she moves to from that one
@@ -41,10 +43,14 @@ VB.counter(
 );
 // ---- the valuation: one a household (VB.count.termsValued) ----
 // Household hh's estate as its inheritance divides it (sim/heirs transfer; one reckoning, VB-276): the fields it owns (sim/ownership,
-// VB-311) and its grain at SHARES' rates, less `less` (a widow's dower), never below nothing
+// VB-311) and its grain at SHARES' rates, its livestock at customary worth (Kim, 8 Dec 2026), less `less` (a widow's dower), never
+// below nothing
 function estateWorth(st: State, hh: Household, less = 0) {
   VB.count.termsValued++;
-  return Math.max(0, fieldsOwned(st, hh.id) * SHARES.perField + Stores.grainOf(hh) * SHARES.perGrain - less);
+  return Math.max(
+    0,
+    fieldsOwned(st, hh.id) * SHARES.perField + Stores.grainOf(hh) * SHARES.perGrain + herdWorth(st, hh) - less,
+  );
 }
 // An heir's weight in a division under custom cu: a daughter's half where the custom halves it
 const shareWeight = (st: State, cu: ReturnType<typeof farmPractice>, q: number) =>
@@ -54,7 +60,13 @@ const shareWeight = (st: State, cu: ReturnType<typeof farmPractice>, q: number) 
 function movableWorth(st: State, hh: Household) {
   VB.count.termsValued++;
   if (!hh || hh.dissolved) return 0;
-  let n = Stores.grainOf(hh);
+  return Stores.grainOf(hh) + herdWorth(st, hh);
+}
+// Household hh's livestock at its customary worth, by kind (a calf counts nothing); an estate counts it (Kim, 8 Dec 2026) as a dowry
+// is paid in it. Reads only.
+function herdWorth(st: State, hh: Household) {
+  if (!hh || hh.dissolved) return 0;
+  let n = 0;
   for (const hd of herdsOf(st, hh))
     if (hd.species === 'cattle') for (const h of hd.head) n += Norms.norm('worth', 'cattle/' + h.kind) || 0;
     else if (hd.species === 'sheep') n += (hd.ewes + hd.rams + hd.lambs) * Norms.norm('worth', 'sheep');
@@ -79,18 +91,26 @@ function houseOf(st: State, id: number) {
 function shareOf(st: State, hh: Household, id: number) {
   const cu = farmPractice(st, st.farmsteads[hh.farmstead]);
   if (cu.heirCount === 'one') return 0;
-  const kids = new Set(childrenOf(st, hh.holder).filter((q) => st.pawns[q].alive));
+  const kids = new Set(childrenOf(st, hh.holder).filter((q) => st.pawns[q].alive && !paidOut(st, q, hh)));
   kids.add(id);
   let total = 0;
   for (const q of kids) total += shareWeight(st, cu, q);
   return Math.round((estateWorth(st, hh, dowerOf(st, spouseOf(st, hh.holder), hh)) * shareWeight(st, cu, id)) / total);
 }
+// The part of a child's lot household hh gives as the child leaves, by its custom lotPaid (Kim, 8 Dec 2026): none where the lot waits
+// for the parents' death, TERMS.dowryShare of it where part is paid as the child leaves, all of it where it is paid in full then
+const leaving = (st: State, hh: Household) => {
+  const paid = farmPractice(st, st.farmsteads[hh.farmstead]).lotPaid;
+  return paid === 'death' ? 0 : paid === 'full' ? 1 : TERMS.dowryShare;
+};
+// Whether a child given by household hh as it leaves is paid out by that, its lot settled (the custom lotPaid 'full')
+const paysOut = (st: State, hh: Household) => farmPractice(st, st.farmsteads[hh.farmstead]).lotPaid === 'full';
 // The default terms of a match of man and woman to live in household `home`: {dowry, gift}, whole rations of customary worth. The
 // dowry is given by her house, none where she has none or it is the home itself; the gift is booked by his (his house, the household he
 // holds, else the home).
 function defaults(st: State, man: number, woman: number, home: number) {
   const from = houseOf(st, woman),
-    dowry = from && from.id !== home ? shareOf(st, from, woman) * TERMS.dowryShare : 0,
+    dowry = from && from.id !== home ? shareOf(st, from, woman) * leaving(st, from) : 0,
     his = houseOf(st, man) || holdingOf(st, man) || (live(st, home) ? st.households[home] : null),
     gift = his ? Math.min(TERMS.giftCap, movableWorth(st, his) * TERMS.giftShare) : 0;
   return { dowry: Math.round(dowry), gift: Math.round(gift) };
@@ -181,8 +201,22 @@ const advanceOf = (st: State, id: number, hh: Household) => {
 // on another household's estate is replaced: a pawn carries one.
 function addAdvance(st: State, id: number, hh: number, n: number) {
   const p = st.pawns[id],
-    a = p.advance && p.advance.household === hh ? p.advance.n : 0;
-  p.advance = { household: hh, n: a + n };
+    same = p.advance && p.advance.household === hh,
+    full = paysOut(st, st.households[hh]) || (same && p.advance.full);
+  p.advance = { household: hh, n: (same ? p.advance.n : 0) + n, ...(full ? { full: true } : {}) };
+}
+// Whether pawn id's lot of household hh's estate was paid in full as it left (the custom lotPaid 'full'): it takes no part in the division
+const paidOut = (st: State, id: number, hh: Household) => {
+  const a = st.pawns[id].advance;
+  return !!a && a.household === hh.id && !!a.full;
+};
+// Of `kin` (the heir's siblings), those living who share in household hh's estate as it is divided: not one whose lot was paid in full
+// as it left (the custom lotPaid 'full'), whose advance is spent by the division all the same
+function sharers(st: State, hh: Household, kin: number[]) {
+  const live = kin.filter((q) => st.pawns[q].alive),
+    out = live.filter((q) => paidOut(st, q, hh));
+  for (const q of out) settleAdvance(st, q, hh);
+  return live.filter((q) => !out.includes(q));
 }
 // The advance of pawn id on household hh is spent: its estate has been divided
 function settleAdvance(st: State, id: number, hh: Household) {
@@ -259,6 +293,7 @@ export {
   settle,
   advanceOf,
   addAdvance,
+  sharers,
   settleAdvance,
   dowerOf,
 };

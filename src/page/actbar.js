@@ -1,9 +1,9 @@
 // @sys page/actbar: the action bar (VB-341): the dock's Actions opens a second bar, Myself, Household and Village (and the Queue); each group lists
-// the played pawn's acts by their basis, an act that needs a tile puts the map in a tool mode, and the gift is one form in the list
+// the played pawn's acts by their basis, an act that needs a tile puts the map in a tool mode (the gift is the new interface's: page/ui2give)
 // ======== the action bar ========
 // All of it is the page's own state, never saved: whether the bar is open (barOpen), the list open above it (barMenu: {g, view}, the group
-// 'self', 'house' or 'village', and a view inside it, null, 'round' or 'give'), its last message (barMsg: {text, bad}), the tool
-// (tool: an act waiting for a tile, below) and the gift's draft (gift). It reads st and queues through Sim, as the sheet does (page/play).
+// 'self', 'house' or 'village', and a view inside it, null, 'round', 'swap' or 'slander'), its last message (barMsg: {text, bad}),
+// and the tool (tool: an act waiting for a tile, below). It reads st and queues through Sim, as the sheet does (page/play).
 let barOpen = false,
   barMenu = null,
   barMsg = null,
@@ -98,7 +98,7 @@ function handOnRow(o) {
       : '';
   return actRow(cmdAttrs(o), 'offer', 'Hand the farm on', note, o.why);
 }
-// The open list: a group's acts, or a view inside it (the moving round's wishes, the causes, the gift's form).
+// The open list: a group's acts, or a view inside it (the moving round's wishes, the causes, the swap's and the slander's forms).
 function menuHTML(id, opps) {
   const p = st.pawns[id],
     m = barMenu,
@@ -118,7 +118,6 @@ function menuHTML(id, opps) {
   }
   const TITLES = {
     round: 'At the moving round',
-    give: 'Give grain',
     slander: 'Speak ill of',
     swap: 'Deal at the fair',
   };
@@ -132,7 +131,6 @@ function menuHTML(id, opps) {
     `<button type="button" class="icon-btn" data-bar="close" data-k="close" aria-label="Close the list">${actIcon('no')}</button></div>`;
   if (barMsg) h += `<p class="act-msg${barMsg.bad ? ' bad' : ''}" role="status">${esc(barMsg.text)}</p>`;
   if (m.view === 'round') return `${h}<div class="play">${roundBox(id, by.round, Sim.wishesOf(st, id))}</div>`;
-  if (m.view === 'give') return h + giveHTML(id);
   if (m.view === 'swap') return h + swapHTML(id);
   if (m.view === 'slander') return h + slanderHTML(by.self.find((o) => o.verb === 'slander'));
   if (m.g === 'self') {
@@ -275,15 +273,6 @@ function menuHTML(id, opps) {
       h += actRow(cmdAttrs(ale), 'ale', 'Open the house for an ale evening', 'Tonight, on a barrel to spare', ale.why);
     const hand = by.house.find((o) => o.verb === 'offer');
     if (hand) h += handOnRow(hand);
-    const own = givesFor(id);
-    h += actRow(
-      'data-bar="view" data-view="give"',
-      'gift',
-      'Give grain',
-      own ? `To kin or a neighbour; ${giftMax(own)} rations above the seed` : '',
-      own ? null : "only the household's holder gives its grain",
-      true,
-    );
     return h;
   }
   h += by.village.length ? workRows(by.village) : '<p class="act-empty">No village work you may take now.</p>';
@@ -331,10 +320,6 @@ function renderBar(id, opps) {
   const k = inside && act.dataset ? act.dataset.k : null;
   barHTML = h;
   menu.innerHTML = h;
-  if (barMenu.view === 'give' && $('giveTo')) {
-    $('giveTo').value = gift.to === null ? '' : String(gift.to);
-    $('giveN').value = String(gift.n);
-  }
   const back = k && [...menu.querySelectorAll('[data-k]')].find((el) => el.dataset.k === k);
   if (back) back.focus({ preventScroll: true });
 }
@@ -361,9 +346,7 @@ $('actMenu').addEventListener('click', (e) => {
   if (!b || id < 0) return;
   const act = b.dataset.bar;
   barMsg = null;
-  if (b.dataset.give) {
-    giveClick(b, id);
-  } else if (b.dataset.swap) {
+  if (b.dataset.swap) {
     swapClick(b, id);
   } else if (b.dataset.play) {
     const r = playClick(b);
@@ -378,10 +361,6 @@ $('actMenu').addEventListener('click', (e) => {
   } else if (act === 'back') barMenu.view = null;
   else if (act === 'view') {
     barMenu.view = b.dataset.view;
-    if (barMenu.view === 'give') {
-      gift.warn = null;
-      gift.msg = '';
-    }
     if (barMenu.view === 'swap') {
       swap.warn = null;
       swap.msg = '';
@@ -432,7 +411,7 @@ function workAct(id, kind, holder) {
   barMsg = r === true ? { text: `Queued: ${commandWords(open[0])}.` } : { text: r, bad: true };
 }
 // ---- the tool: an act that waits for a tile ----
-// tool: {kind ('walk', 'work', 'give' or 'plan': a tile of the plan panel's, page/plan), icon, title, needs (what to tap), keep (true:
+// tool: {kind ('walk', 'work' or 'plan': a tile of the plan panel's, page/plan), icon, title, needs (what to tap), keep (true:
 // it stays in hand until Done, for repeated work), work and holder (the kind of work and whose), sites (the tiles marked as taking it),
 // msg (the last tap's answer), facts (the plan's tool: what the tile pointed at is, page/plan's planPoint)}.
 // The banner names it; the next click on the map (page/tileinfo asks first) is toolTap's. A refused tap
@@ -458,9 +437,6 @@ function toolSites(id, opps) {
           o.verb === 'work' && o.kind === tool.work && o.holder.type === tool.holder && o.why === null && o.site >= 0,
       )
       .map((o) => o.site);
-  } else if (tool.kind === 'give') {
-    const own = givesFor(id);
-    tool.sites = own ? giftChoices(own).all.map((k) => st.farmsteads[st.households[k].farmstead].house) : [];
   }
 }
 function toolTap(pw, named, i) {
@@ -485,8 +461,7 @@ function toolTap(pw, named, i) {
       const r = Sim.queue(st, st.player.pawn, { actor: id, verb: 'work', target: o.target });
       tool.msg = r === true ? { text: `Queued: ${commandWords(o)}.` } : { text: r, bad: true };
     }
-  } else if (tool.kind === 'give') pickGift(pw, named, i);
-  else if (tool.kind === 'plan') planTap(i); // the plan panel's tile (page/plan)
+  } else if (tool.kind === 'plan') planTap(i); // the plan panel's tile (page/plan)
   renderActions();
 }
 // a tool that is done after one tap: put away, with a line in the banner for a moment
@@ -528,9 +503,7 @@ function paintBanner() {
 }
 $('actBanner').addEventListener('click', (e) => {
   if (!e.target.closest('button[data-tool]')) return;
-  const back = tool && tool.kind === 'give';
   endTool();
-  if (back && barOpen) barMenu = { g: 'house', view: 'give' };
   if (st) renderActions();
 });
 // The marks: a white hexagon, as the selection's, on each tile that takes the act, the same width on screen at any zoom; redrawn when
