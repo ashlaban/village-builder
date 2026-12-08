@@ -412,6 +412,7 @@ function claimJobs(st: State) {
       key = `restore:f${f.id}.h${hid}`;
     if (hid === null) throw new Error(`claim on farm ${f.id}: its claimant has no household`);
     c.done = c.plan.steps[0].done = keptDone(st, key, c.hours, c.done);
+    if (mended(c)) continue; // mended: it waits for its claimant's Decision to move in (sim/moving)
     out.push([
       key,
       'restore',
@@ -439,9 +440,21 @@ const ofClaim = (st: State, j: Job) => {
 const workClaim = (st: State, j: Job) => {
   if (ofClaim(st, j) && j.claim) CL.renewClaim(st, j.farm.house, PAWN(j.claim.by));
 };
+// The house mended, the claimant moves in by the Decision "Move to the farm" (sim/moving; Kim, 8 Dec 2026), not at once.
 const restored = (st: State, j: Job) => {
-  if (ofClaim(st, j)) moveIn(st, j.farm);
+  if (!ofClaim(st, j)) return;
+  const c = claimOn(st, j.farm);
+  c.plan.steps[0].done = c.hours;
+  emit(st, 'farmMended', { farm: j.farm.id });
 };
+// Whether the claim on farm f still holds; one that no longer does (its claimant died or took land) ends here.
+function holds(st: State, f: Farmstead) {
+  if (valid(st, f)) return true;
+  ended(st, f);
+  return false;
+}
+// Whether claim c's restoration is done: its hours worked.
+const mended = (c: { hours: number; done: number }) => c.done >= c.hours - 1e-9;
 // Once a day, after sim/claims' lapseClaims: a claim on a farm unworked for CLAIMS.years has lapsed; the farm is claimable again.
 function lapsedFarmClaims(st: State, dropped: [number, Claim][]) {
   for (const [tile, c] of dropped) {
@@ -464,7 +477,7 @@ const rationsOf = (st: State, ids: number[]) =>
 // The claimants' grain: their stakes, made up to seed for the farm's fields and CLAIMS.farmFood days of their food from their old households'
 // grain above the seed and food (the holder's buffer) of those who stay, as far as it goes. {n, grain (by crop, VB-347), piles ([household,
 // n]: where each part was taken, where it lies for the new household to fetch, VB-675)}.
-function provisions(st: State, f: Farmstead, members: number[]) {
+function provisions(st: State, f: Farmstead, members: number[], dry = false) {
   const grain: Record<string, number> = {},
     piles: [number, number][] = [];
   const need = Math.ceil(CLAIMS.farmFood * rationsOf(st, members)) + f.fields.length * CROPS.barley.seed;
@@ -477,14 +490,15 @@ function provisions(st: State, f: Farmstead, members: number[]) {
       stay = hh.members.filter((m) => !members.includes(m));
     const keep = reserved(st, hh, 'grain') + bufferOf(st, hh.holder) * rationsOf(st, stay);
     const give = Math.min(need - have, Math.max(0, Math.floor(Stores.grainOf(hh) - keep)));
-    if (give > 0) {
+    if (give > 0 && dry) have += give;
+    else if (give > 0) {
       Stores.take(st, hh, 'grain', give, 'provisions', grain, 'seedFirst');
       piles.push([h, give]);
       have += give;
     }
   }
-  for (const id of members) piles.push(...Stores.takeStakes(st, st.pawns[id], grain)); // each part where it lies (VB-1696)
-  return { n: have, grain, piles };
+  if (!dry) for (const id of members) piles.push(...Stores.takeStakes(st, st.pawns[id], grain)); // each part where it lies (VB-1696)
+  return { n: have, grain, piles, rations: rationsOf(st, members) };
 }
 // The claimant, their spouse and their minor children living with either move in: a new household holds the farm, its house, fields and
 // meadows, with the grain of `provisions` and the firewood of a founders household; no cooked food is given (VB-1175, from VB-675: it
@@ -583,6 +597,9 @@ export {
   claimableFarm,
   claimPrio,
   restored,
+  mended,
+  provisions,
+  holds,
   lapsedFarmClaims,
   askLand,
   moveIn,

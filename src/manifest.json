@@ -222,6 +222,7 @@
   "sim/lifecycle.ts",
   "sim/marriage.ts",
   "sim/betrothal.ts",
+  "sim/moving.ts",
   "sim/reckoning.ts",
   "sim/meetings.ts",
   "sim/asking.ts",
