@@ -1766,6 +1766,8 @@ export interface ProjectPlan {
   split?: number[];
   /** a plot for a head's heir: the household building it (sim/expansion, VB-255) */
   by?: number;
+  /** a plot for a head's heir paused while the household's surplus is gone: the game hour it was paused at (sim/projectmenu) */
+  paused?: number;
   intended?: number;
   to?: number | null;
   hours?: any;
