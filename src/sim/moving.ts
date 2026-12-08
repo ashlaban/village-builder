@@ -2,20 +2,19 @@
 //   ready moves there by this Decision, not at once. Its ways today: `farm`, an empty farm its claimant has mended (sim/farmclaims); `plot`,
 //   a cottage roofed on a plot for the one who is to have it (sim/expansion, sim/allotment: a village's plot, or a house by an heir's own
 //   fields). Its prerequisites: the home ready; the head's yes for an unmarried child of the head leaving its household (Kim: a head may
-//   refuse a grown child leaving; a married couple, a sibling or a servant leaves on its own), which a head gives unless its household
-//   would be left short of hands (sim/places leavesShort); and a winter's food for those who go, from what they bring and their homes can
+//   refuse a grown child leaving; a married couple, a sibling or a servant leaves on its own), which a head gives unless it would be
+//   left with no other grown hand at home; and a winter's food for those who go, from what they bring and their homes can
 //   spare (Kim, 8 Dec 2026: they move only when they can survive; the start in grain is one rule for every way, sim/farmclaims
 //   provisions). A pawn not played takes it as soon as it may, and each day after while it waits; a played one waits for the player.
 import type { State, ProjectPlan } from '../types.ts';
 import * as VB from '../vb.ts';
-import { YEAR, DAY } from './rules.ts';
+import { YEAR, DAY, AGES } from './rules.ts';
 import { on } from './events.ts';
 import { issue } from './commands.ts';
 import { declare } from './choices.ts';
 import type { Prereq } from './choices.ts';
 import { spouseOf, unplanned } from './records.ts';
 import { goesWith, landed } from './holding.ts';
-import { leavesShort } from './places.ts';
 import { BETROTH } from './betrothal.ts';
 import * as CL from './claims.ts';
 import { claimOn, claimOf, mended, provisions, holds, moveIn } from './farmclaims.ts';
@@ -65,14 +64,21 @@ const one = (k: string, sort: Prereq['sort'], have: number, need: number, unit =
   met: have >= need,
 });
 // The head's yes for pawn id to leave its household (Kim, 5 Dec 2026: a head may refuse a grown child leaving): only a child of its head
-// or of the head's spouse, unmarried, needs it; the head gives it unless the household would be left short of hands without it.
+// or of the head's spouse, unmarried, needs it; the head gives it unless it would be left with no other grown hand at home.
 function headYes(st: State, id: number) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
   if (!hh || hh.holder === null || hh.holder === id || spouseOf(st, id) !== null) return true;
-  const heads = [hh.holder, spouseOf(st, hh.holder)];
+  const holder = hh.holder,
+    heads = [holder, spouseOf(st, holder)];
   if (!heads.some((h) => h !== null && (p.father === h || p.mother === h))) return true;
-  return !leavesShort(st, p);
+  const goes = goesWith(st, id);
+  return hh.members.some((m) => {
+    const q = st.pawns[m];
+    return (
+      m !== holder && !goes.includes(m) && q.alive && q.age >= AGES.hands[0] && q.age < AGES.hands[1] && !q.retired
+    );
+  });
 }
 // Why `by` cannot move to its home of `fields` fields now, by prerequisite: the home ready, the head's yes, a winter's food beyond the
 // fields' seed for all who go (what they bring and their homes can spare: sim/farmclaims provisions).
