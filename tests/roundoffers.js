@@ -213,7 +213,16 @@ const hate = (st, a, b) => {
   steps(st, 1, d1 + DAY - 0.1);
   assert.strictEqual(R.spouseOf(st, 10), null, 'not answered before day 2');
   steps(st, 1, d1 + DAY);
-  assert.strictEqual(R.spouseOf(st, 10), 5, 'answered anew on day 2, and married');
+  assert.ok(
+    VB['sim/marriage'].betrothedOf(st, 10) && R.spouseOf(st, 10) === null,
+    'answered anew on day 2: betrothed, the played man to marry by his Decision (Kim, 5 Dec 2026)',
+  );
+  assert.strictEqual(
+    issue(st, { actor: 10, verb: 'choose', args: { key: 'wed', args: {} }, source: 'player' }),
+    true,
+    'he takes "Marry and move"',
+  );
+  assert.strictEqual(R.spouseOf(st, 10), 5, 'and they are married');
   sound(st, 'married on day 2');
 }
 // Unplayed, his side asks anew by itself that evening: the best of the others within reach, she who refused left out, due the next day.

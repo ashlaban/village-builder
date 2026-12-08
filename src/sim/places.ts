@@ -356,4 +356,4 @@ function placeAll(st: State, due = st.t, pool: number[] | null = null) {
   refreshRoles(st);
   st.visualDirty = true;
 }
-export { shortOf, serviceShut, headPlace, askPlace, placeAll, placeKey, servantOf };
+export { shortOf, leavesShort, serviceShut, headPlace, askPlace, placeAll, placeKey, servantOf };

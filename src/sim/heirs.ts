@@ -194,7 +194,7 @@ function transfer(st: State, hh: Household, heir: number, reason: string, from =
   }
   // shares for the siblings who do not inherit
   if (cu.heirCount !== 'one' && reason !== 'claim' && reason !== 'reclaim') {
-    const sibs = siblingsOf(st, heir).filter((q) => st.pawns[q].alive);
+    const sibs = Terms.sharers(st, hh, siblingsOf(st, heir)); // a sibling paid out as it left takes no part (sim/terms)
     const wt = (q: number) => Terms.shareWeight(st, cu, q);
     // a widow's morning gift is hers before any division, and a dowry given is an advance on the share (sim/terms, VB-276)
     const wd = reason === 'death' && op && op.died !== null ? spouseOf(st, op.id, op.died - 0.01) : null,

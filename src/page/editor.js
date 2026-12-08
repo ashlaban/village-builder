@@ -199,7 +199,6 @@ function openEditor(msg) {
   if (w && !demo && !aside) aside = { wd: w, sim: st, painted: stagePainted, cam: { x: cam.x, y: cam.y, z: cam.z } };
   openPanel(null);
   closeSpeedOptions();
-  closeNotices();
   $('landing').hidden = true;
   $('genScreen').hidden = true;
   $('editor').hidden = false;

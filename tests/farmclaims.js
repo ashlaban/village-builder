@@ -447,6 +447,7 @@ const P = (id) => ({ type: 'pawn', id });
   const { st, f } = scene('kin');
   f.condition = 0.5;
   setClock(st, Math.floor(st.t / YEAR) * YEAR + (2 * SEASON_DAYS + 10) * DAY + 11); // the hour before the moving round
+  for (const hh of st.households) if (!hh.dissolved) hh.grain = { barley: 2000 }; // a winter's food to spare for the move (sim/moving)
   const n = Sim.villageLog(st, Infinity).length;
   for (let d = 0; d < 4 && f.household === null; d++) Sim.advance(st, DAY);
   const lines = Sim.villageLog(st, Infinity)
@@ -459,6 +460,34 @@ const P = (id) => ({ type: 'pawn', id });
     `claimed and moved in within 4 days: ${lines.filter((t) => /claim|moves into/.test(t)).join(' | ')}`,
   );
   ok(st, 'in play');
+}
+// ---- the Decision "Move to the farm" (sim/moving; Kim, 8 Dec 2026): the mended farm waits for a winter's food, and for the player ----
+{
+  const { st, f } = scene('kin');
+  f.condition = 0.5;
+  setClock(st, Math.floor(st.t / YEAR) * YEAR + (2 * SEASON_DAYS + 10) * DAY + 11);
+  for (const hh of st.households) if (!hh.dissolved) hh.grain = {}; // nothing to spare
+  for (let d = 0; d < 4; d++) Sim.advance(st, DAY);
+  const c = FC.claimOn(st, f),
+    row = c && VB['sim/choices'].choicesOf(st, c.by).find((x) => x.key === 'move'),
+    food = row && row.prereqs.find((x) => x.k === "a winter's food");
+  check(
+    f.household === null && c && FC.mended(c) && row && row.title === `Move to ${f.name}` && food && !food.met,
+    `mended, it waits for a winter's food (${row && JSON.stringify(row.prereqs)})`,
+  );
+  const by = c.by;
+  VB['sim/controller'].attach(st, by).auto = false; // the player takes the claimant
+  for (const hh of st.households) if (!hh.dissolved) hh.grain = { barley: 2000 };
+  Sim.advance(st, DAY);
+  check(f.household === null, 'a played claimant is not moved by the day: it waits for the player');
+  const r = VB['sim/commands'].issue(st, {
+    actor: by,
+    verb: 'choose',
+    args: { key: 'move', args: { way: 'farm', farm: f.id } },
+    source: 'player',
+  });
+  check(r === true && f.household !== null && st.households[f.household].holder === by, `the player moves in (${r})`);
+  ok(st, 'move decision');
 }
 if (failed) process.exit(1);
 console.log(`farmclaims ok: ${out.join('; ')}`);
