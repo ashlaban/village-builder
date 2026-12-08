@@ -116,7 +116,7 @@ assert.ok(courtChance(22) < BIRTH.peak, 'less than a married woman');
   const st = world();
   court(st, 8, 2);
   const o = st.offers.find((x) => x.id === st.pawns[8].ask);
-  assert.ok(o && o.courted && o.round, 'their offer of the round is open');
+  assert.ok(o && o.courted, 'their offer is open');
   sound(st, 'courting');
   conceive(st);
   const f = st.pawns[2];
@@ -134,8 +134,9 @@ assert.ok(courtChance(22) < BIRTH.peak, 'less than a married woman');
   assert.strictEqual(st.courtDue.length, 0, 'the entry is read');
   assert.strictEqual(R.spouseOf(st, 8), 2, 'the offer is answered out of the round: they marry');
   assert.ok(
-    st.pawns[8].ask === null && !st.offers.some((x) => x.basis === 'match'),
-    'the offer of the round is closed',
+    st.pawns[8].ask === null &&
+      !st.offers.some((x) => x.basis === 'match' && (x.gives.man === 8 || x.wants.woman === 2)),
+    'their offer is closed (others may ask meanwhile, at any time of year)',
   );
   const c = bear(st, 2);
   assert.ok(c !== undefined && st.pawns[c].father === 8, 'the child is born, its father the man she courted');
@@ -156,6 +157,10 @@ assert.ok(courtChance(22) < BIRTH.peak, 'less than a married woman');
   conceive(st);
   assert.ok(st.pawns[4].pregnantCourting, 'she conceives');
   assert.strictEqual(offerKnown(st, { ...st.courtDue[0] }), 'wait', 'no home for them: not allowed');
+  // and her father holds his household an enemy, so the home found them while she carries (his brother's, once he heads it) is refused
+  // them: matches are answered at any time of year, not only at the round (Kim, 5 Dec 2026)
+  for (const b of [6, 8])
+    for (const kind of ['claim', 'border', 'crop']) for (let i = 0; i < 6; i++) Rel.remember(st, 0, b, kind);
   known(st);
   assert.ok(st.courtDue.length === 0 && R.spouseOf(st, 10) === null, 'read, and they stay unmarried');
   const c = bear(st, 4),

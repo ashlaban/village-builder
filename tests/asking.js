@@ -9,7 +9,7 @@ const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
 const { DAY, YEAR, SEASON_DAYS, ASK } = VB['sim/rules'];
 const { seek, seedAsking } = VB['sim/wishes'];
-const { askFor, askMatch, dueRound } = VB['sim/asking'];
+const { askFor, askMatch, dueRound, dueAnswer } = VB['sim/asking'];
 const { issue } = VB['sim/commands'];
 const R = VB['sim/records'];
 const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invariants, ${what}`);
@@ -81,14 +81,14 @@ const onItsDay = (id, t) => Math.abs(((((t - ASK.hour) % SEASON) + SEASON) % SEA
   sound(st, 'after the askings and a death');
 }
 
-// 2. An asking makes the offer of its best open rung, due at the round; no second offer while it is open
+// 2. An asking makes the offer of its best open rung, a match answered within the asked side's days; no second offer while it is open
 {
   const st = world();
   st.rng.society.fix = 0.1;
   assert.strictEqual(askFor(st, 8), 'match', 'a man of age asks a match');
   const o = st.offers.find((x) => x.id === st.pawns[8].ask);
-  assert.ok(o && o.basis === 'match' && o.gives.man === 8 && o.round === true, 'his spokesman offered him');
-  assert.strictEqual(o.due, dueRound(st), 'due at the moving round');
+  assert.ok(o && o.basis === 'match' && o.gives.man === 8 && !o.round, 'his spokesman offered him');
+  assert.strictEqual(o.due, dueAnswer(st), "answered within the asked side's days, not at the round (Kim, 5 Dec 2026)");
   assert.ok(
     o.answers.every((a) => a.yes === null),
     'nobody answers before the round',
@@ -98,6 +98,46 @@ const onItsDay = (id, t) => Math.abs(((((t - ASK.hour) % SEASON) + SEASON) % SEA
   const n = st.offers.length;
   assert.strictEqual(askFor(st, 8), 'held', 'holding an open offer, he asks nothing');
   assert.strictEqual(st.offers.length, n, 'no second offer');
+}
+
+// 2b. The one asked waits out the days to answer, then answers what it holds best first (Kim, 7 Dec 2026): at the first offer's due,
+//     every open match it is asked in is answered, by its side's score, the best first; once it has married the rest lapse
+{
+  const st = world(),
+    her = 10;
+  for (const id of [3, 4]) {
+    st.pawns[id].born = st.t - (22 + id) * YEAR - DAY; // two brothers of age, of another farm
+    st.pawns[id].age = R.age(st, st.pawns[id]);
+  }
+  const ask = (man) =>
+    issue(st, {
+      actor: R.spokesmanOf(st, man),
+      verb: 'offer',
+      target: R.spokesmanOf(st, her),
+      args: {
+        basis: 'match',
+        gives: { man, home: st.pawns[man].household },
+        wants: { woman: her },
+        due: dueAnswer(st),
+      },
+      source: 'asking',
+    });
+  assert.strictEqual(ask(3), true, 'the first asks');
+  st.t += DAY;
+  const r2 = ask(4);
+  assert.strictEqual(r2, true, `a second asks a day later: ${r2}`);
+  const open = st.offers.filter((o) => o.basis === 'match' && o.wants.woman === her);
+  const order = VB['sim/offers'].BASES.match.together(st, open[0]);
+  const { sideScore } = VB['sim/matching'],
+    by = R.spokesmanOf(st, her),
+    read = (o) => sideScore(st, st.pawns[o.gives.man], st.pawns[her], 0.5, by, R.spokesmanOf(st, o.gives.man));
+  assert.ok(order.length === 2 && read(order[0]) >= read(order[1]), 'both answered together, the best first');
+  st.t = open[0].due;
+  VB['sim/offers'].dueOffers(st);
+  assert.ok(
+    !st.offers.some((o) => o.basis === 'match' && o.wants.woman === her),
+    'at the first due, the later offer is answered too',
+  );
 }
 
 // 3. Caps: a woman asked by ASK.held open matches is asked by no more (the next asker turns to his next best); at most ASK.pool
@@ -143,7 +183,7 @@ const onItsDay = (id, t) => Math.abs(((((t - ASK.hour) % SEASON) + SEASON) % SEA
   );
   until(st, entry(st, 8).t);
   assert.ok(!st.offers.includes(o), 'his offer lapsed');
-  assert.strictEqual(st.pawns[8].ask, null, 'his ask is cleared');
+  assert.ok(st.pawns[8].ask !== o.id, 'his ask is cleared (he may have asked anew on his day)');
   assert.ok(entry(st, 8).t > st.t, 'he asks again on his next day');
   sound(st, 'after the lapse');
 }

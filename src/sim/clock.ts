@@ -531,7 +531,7 @@ const CALENDAR: Entry[] = [
     at: { hour: ASK.hour },
     when: cenv,
     owner: 'sim/asking',
-    note: 'the askings due: each who seeks reviews its wish and makes its offer, due at the moving round (VB-823)',
+    note: 'the askings due: each who seeks reviews its wish and makes its offer (a match answered within days, the rest at the moving round; VB-823)',
     run: (st: State) => askingDay(st),
   },
   {

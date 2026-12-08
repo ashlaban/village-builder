@@ -651,6 +651,19 @@ function lapsedMatch(st: State, o: Offer, why: string) {
   const at = { pawn: o.gives.man, other: o.wants.woman, ...atHousehold(st, st.households[o.gives.home]) };
   log(st, `The match of ${names(st, o)} lapsed: ${why}.`, { kind: 'offerLapsed', ...at });
 }
+// When a match falls due (Kim, 7 Dec 2026: the one asked waits a while, then answers best first): every open match it is asked in,
+// a courting pair's own first, then by the score as its side reads it, the best first; once it has married the rest lapse.
+function answerTogether(st: State, o: Offer) {
+  const asked = askedOf(o),
+    by = spokesmanOf(st, asked),
+    score = (x: Offer) =>
+      x.courted
+        ? Infinity
+        : sideScore(st, st.pawns[x.gives.man], st.pawns[x.wants.woman], 0.5, by, spokesmanOf(st, askerOf(x)));
+  const all = st.offers.filter((x) => x.basis === 'match' && askedOf(x) === asked),
+    s = new Map(all.map((x) => [x, score(x)]));
+  return all.sort((a, b) => (s.get(b) ?? 0) - (s.get(a) ?? 0) || (a.id ?? 0) - (b.id ?? 0));
+}
 Offers.basis('match', {
   books: 'nothing',
   wait: () => MARRIAGE.offerDays,
@@ -663,6 +676,7 @@ Offers.basis('match', {
   opened: toldMatch,
   subject: (st: State, o) => askerOf(o), // the one whose side asks: the man, or the woman (plan VB-682, section 4.1; VB-693)
   where: (st: State, o) => settlementIdOf(st, st.pawns[askedOf(o)]), // the step of the village of the one asked answers (Proposed)
+  together: answerTogether,
 });
 // marry(target, {home}): the actor and the target marry and live in household args.home. The other's consent is a match offered and
 // answered yes by all it asks (sim/offers' match basis, matchWhy and matchAnswers), which the round settles (settleMatch): no pawn
