@@ -85,7 +85,6 @@ const onFrame = (tk) => {
     drawHover();
     hoverDirty = false;
   }
-  drawMinimapView();
   u2Frame();
 };
 // Pixi stops its ticker for good when a frame throws; catch it, say so, and keep the game running.

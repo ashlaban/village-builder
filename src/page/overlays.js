@@ -1,6 +1,6 @@
 // @sys page/overlays: the map's overlays (VB-1496): their registry, one shown at a time, and the map bar's button and list that choose one
 // ---- the overlays' registry and list ----
-// An overlay is drawn over the map and has a key over the minimap. Each registers here, from its own file before page/input:
+// An overlay is drawn over the map and has a key over the map's bar. Each registers here, from its own file before page/input:
 // registerOverlay({id, name, key, icon, group, set(on), refresh(), reset(), layer, keyEl}). `set` shows or hides its layer and draws it;
 // `refresh` is called every frame, on or off (off, it only drops its dirty marks); `reset` is called for a new world; `keyEl` is its key
 // panel, shown only while it is on; `layer` its drawing's container (the browser check holds that one alone is seen); `key` is its

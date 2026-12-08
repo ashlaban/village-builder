@@ -1,8 +1,9 @@
 // @suite extended
-// VB-1146: a field's card in the page: the crop, its course, what is sown next and the grain held; for the head of the farm the rotation
-// buttons (an allowed one changes the field's rotation and answers "Done", a refused one answers the verb's reason and changes nothing),
-// and none for a pawn that is not the head; and the field sprites take the crop's texture (rye under snow in winter).
-const { classicPage } = require('./lib/page');
+// VB-1146: a field in the page. In the new interface (page/ui2place) a tap on the played household's field opens its place panel: the
+// crop (or fallow) and the work it is at, and, while a crop stands, the yield expected, whose chip unfolds the reckoning (tilth among its
+// factors once it is more than none); and the field sprites take the crop's texture (rye under snow in winter). The old card's rotation
+// buttons (VB-1146) and the ice's key beside the calendar have no place in the new interface yet and are not checked here.
+const { builtPage, setPace } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -11,12 +12,12 @@ const { browserHTML } = require('./lib/browser');
 const root = path.join(__dirname, '..');
 const pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
 const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
-const rawHTML = classicPage().replace(
+const rawHTML = builtPage().replace(
   HOOK,
   HOOK +
-    ' window.__fieldTest = { get st() { return st; }, open(i) { sel = i; showTile(i); }, ' +
+    ' window.__fieldTest = { get st() { return st; }, open(i) { ui.at = sel = i; ui.cinfo = ui.ring = null; redraw("marks"); }, ' +
     'look: (fd) => fieldLook(fd), hasTex: (k) => !!fieldTex[k], season: () => { refreshSeason(); return { shown: [...seasonShown], ' +
-    'stale: [...chunks.values()].filter((c) => c.stale).length, key: !$("iceKey").hidden && $("iceKey").textContent }; } };',
+    'stale: [...chunks.values()].filter((c) => c.stale).length}; } };',
 );
 const html = browserHTML(rawHTML);
 assert(html.includes('window.__fieldTest'), 'page hook exists');
@@ -47,7 +48,7 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
       timeout: 120000,
     });
     await page.click('#choosePlay');
-    await page.click('[data-speed="0"]');
+    await setPace(page, 0);
     // the played head's field, and a field of another household
     const t = await page.evaluate(async () => {
       const st = window.__fieldTest.st,
@@ -69,76 +70,50 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
       return { mine: mine ? mine.fields[0].tile : null, other: other ? other.fields[0].tile : null };
     });
     assert(t.mine !== null, 'the played pawn holds a farm with a field: ' + JSON.stringify(t));
-    const card = () =>
-      page.evaluate(() => ({
-        text: document.getElementById('tile').textContent,
-        btns: [...document.querySelectorAll('#tileList button[data-field]')].map((b) => ({
-          f: b.dataset.field,
-          key: b.dataset.key || null,
-          off: b.classList.contains('off'),
-          on: b.classList.contains('on'),
-        })),
-        msg: (document.querySelector('#tileList .plan-msg') || {}).textContent || '',
-      }));
-    const rotOf = () =>
-      page.evaluate((i) => {
-        const f = window.__fieldTest.st.farmsteads.find((q) => q.fields.some((x) => x.tile === i));
-        return f.fields.find((x) => x.tile === i).rotation;
-      }, t.mine);
-    await page.evaluate((i) => window.__fieldTest.open(i), t.mine);
-    let c = await card();
-    assert(/Crop|Resting/.test(c.text), 'the crop');
-    for (const w of ['Course', 'Sown next', 'held']) assert(c.text.includes(w), `the card shows ${w}: ${c.text}`);
-    const rots = c.btns.filter((b) => b.f === 'rotation' && b.key);
-    const allowed = rots.find((b) => !b.off && !b.on),
-      refused = rots.find((b) => b.off);
-    assert(allowed, 'a rotation the verb allows');
-    const before = await rotOf();
-    await page.locator(`#tileList button[data-field="rotation"][data-key="${allowed.key}"]`).evaluate((b) => b.click());
-    c = await card();
-    assert(/^Done/.test(c.msg), `Done: ${c.msg}`);
-    assert.strictEqual(await rotOf(), allowed.key);
-    assert.notStrictEqual(before, allowed.key);
-    if (refused) {
-      const was = await rotOf();
-      await page
-        .locator(`#tileList button[data-field="rotation"][data-key="${refused.key}"]`)
-        .evaluate((b) => b.click());
-      c = await card();
-      assert(c.msg && !/^Done/.test(c.msg), `the verb's reason: ${c.msg}`);
-      assert.strictEqual(await rotOf(), was, 'a refused choice changes nothing');
-    }
-    // not the head: no buttons
-    if (t.other !== null) {
-      await page.evaluate((i) => window.__fieldTest.open(i), t.other);
-      c = await card();
-      assert(/Course/.test(c.text) && c.btns.length === 0, "another household's field shows its stats and no buttons");
-    }
-    // tilth (VB-719): the row is shown at 0 with the meter empty, and at 0.12 as 12
-    const tilthRow = (x) =>
+    // the field's place panel: its crop and its work; a standing crop's yield, whose chip unfolds the reckoning, tilth in it
+    const panel = () =>
       page.evaluate(
-        ([i, v]) => {
-          const st = window.__fieldTest.st,
-            fd = st.farmsteads.flatMap((f) => f.fields).find((q) => q.tile === i);
-          fd.tilth = v;
-          fd.tilthAt = st.t;
-          window.__fieldTest.open(i);
-          const row = [...document.querySelectorAll('#tile .stat')].find((e) =>
-            /Tilth/.test(e.querySelector('.stat-name').textContent),
-          );
-          return row
-            ? {
-                val: row.querySelector('.stat-val').textContent,
-                now: +row.querySelector('.meter').getAttribute('aria-valuenow'),
-              }
-            : null;
-        },
-        [t.mine, x],
+        () =>
+          new Promise((r) =>
+            setTimeout(() => {
+              const ul = document.querySelector('.u2-afield');
+              r(
+                ul && {
+                  rows: [...ul.querySelectorAll(':scope > li')].map((l) => l.textContent),
+                  yield: !!ul.querySelector('[data-k="yield"]'),
+                  reckon: ul.textContent,
+                },
+              );
+            }, 400),
+          ),
       );
-    const t0 = await tilthRow(0),
-      t12 = await tilthRow(0.12);
-    assert(t0 && t0.val === '0' && t0.now === 0, `tilth 0: the row, its meter empty: ${JSON.stringify(t0)}`);
-    assert(t12 && t12.val === '12' && t12.now === 12, `tilth 0.12 reads 12: ${JSON.stringify(t12)}`);
+    await page.evaluate((i) => window.__fieldTest.open(i), t.mine);
+    let c = await panel();
+    assert(c, 'a tap on the field opens its place panel');
+    assert(/Rye|Barley|Oats|Wheat|Fallow|Flax|Peas|Beans|Hemp/i.test(c.rows[0]), `the crop: ${JSON.stringify(c.rows)}`);
+    assert(/^Work/.test(c.rows[1]), `the work it is at: ${JSON.stringify(c.rows)}`);
+    // on to a standing crop, then tilth set for the check: its factor in the reckoning
+    const standing = await page.evaluate(async (i) => {
+      const st = window.__fieldTest.st,
+        fd = () => st.farmsteads.flatMap((f) => f.fields).find((q) => q.tile === i);
+      for (let k = 0; k < 365 && !(fd().crop && ['sown', 'growing', 'ripe'].includes(fd().stage)); k++) {
+        Sim.advance(st, 24);
+        if (k % 20 === 0) await new Promise((r) => setTimeout(r, 0));
+      }
+      const f = fd();
+      if (!['sown', 'growing', 'ripe'].includes(f.stage)) return false;
+      f.tilth = 0.12;
+      f.tilthAt = st.t;
+      return true;
+    }, t.mine);
+    if (standing) {
+      await page.evaluate((i) => window.__fieldTest.open(i), t.mine);
+      c = await panel();
+      assert(c.yield, `a standing crop's expected yield: ${JSON.stringify(c.rows)}`);
+      await page.click('.u2-afield [data-k="yield"]');
+      c = await panel();
+      assert(/Tilth/.test(c.reckon) && /×1\.1\d/.test(c.reckon), `the reckoning has tilth: ${c.reckon}`);
+    }
     // winter rye wears the snow, from the north band's frost as the map shows it (VB-083: a band at a time, a frame each)
     const look = await page.evaluate(async () => {
       const T = window.__fieldTest,
@@ -158,27 +133,10 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
     assert.strictEqual(look.snow, 'rye-snow');
     assert.strictEqual(look.bare, 'snow');
     assert(look.tex, 'the snow textures exist');
-    const last = look.seen[look.seen.length - 1];
-    assert(last.key && /Ice that bears/.test(last.key), `the ice's key beside the calendar: ${JSON.stringify(last)}`);
-    const vis = () =>
-      page.evaluate(() => {
-        const k = document.getElementById('iceKey');
-        return { sw: k.querySelectorAll('i').length, text: k.innerText.trim() };
-      });
-    const closed = await vis();
-    assert(closed.sw === 2 && closed.text === '', `the key shows two swatches and no words: ${JSON.stringify(closed)}`);
-    await page.locator('#iceKey').evaluate((k) => k.click());
-    const opened = await vis();
-    assert(
-      /Ice that bears/.test(opened.text) && /does not bear/.test(opened.text),
-      `a tap shows the words: ${JSON.stringify(opened)}`,
-    );
-    await page.locator('#iceKey').evaluate((k) => k.click());
-    assert.strictEqual((await vis()).text, '', 'a second tap hides them');
     assert(look.seen[0].stale > 0, `the band's chunks marked to be painted again: ${JSON.stringify(look.seen)}`);
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log(
-      `browser-fields: the card, ${allowed.key} chosen (Done), ${refused ? 'a refusal answered' : 'no refusal on this seed'}, no buttons for another's field, the tilth row at 0 and 12, rye-snow and snow in winter, the ice's key`,
+      `browser-fields: the field's place panel, ${standing ? 'its yield reckoned with tilth' : 'no standing crop within a year'}, rye-snow and snow in winter`,
     );
   } finally {
     await browser.close();

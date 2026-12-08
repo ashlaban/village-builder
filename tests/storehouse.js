@@ -128,6 +128,7 @@ const close = (a, b, what) => assert(Math.abs(a - b) < 1e-9 * Math.max(1, Math.a
     plan = st.plans.households.get(hh.id);
   hh.grain = { barley: 2000 };
   hh.hay = 5000;
+  for (const id of hh.members) if (id !== hh.holder) st.pawns[id].age = Math.min(st.pawns[id].age, 10); // no heir waits (Kim, 7 Dec 2026: heirs first)
   const offered = (what) => menu(st, plan, hh, f).find((o) => o.what === what);
   assert(!offered('storehouse') && !offered('barn'), 'none offered where both stand');
   Fac.raze(st, f, 'storehouse');

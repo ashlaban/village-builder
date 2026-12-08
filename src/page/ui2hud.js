@@ -42,6 +42,8 @@ const ui = {
   fellAt: null,
   /** @type {number | null} the amount Fell offers next, the one last chosen */
   fellN: null,
+  /** @type {{tile: number, n: number} | null} the rations on Give's slider at another farm's house (page/ui2give) */
+  giveAt: null,
   // ---- the plan bar (page/ui2plan, ui2day) ----
   /** @type {string | null} the open card of the plan bar */
   pc: null,
@@ -356,6 +358,7 @@ const UI_CLICKS = {
     ui.ftab = d.k; // a tab of the pawn's panel (page/ui2pawn)
     ui.finfo = null;
   },
+  wholetree: (d) => openWholeTree(+d.pawn), // the family records' tree, full screen (page/ui2dynasty)
   faceof: (d) => {
     // a person's row in a list: the portrait becomes theirs, its panel open (Kim: one panel, reused for every pawn)
     ui.face = +d.pawn === played() ? null : +d.pawn;
@@ -379,6 +382,11 @@ const UI_CLICKS = {
     ui.yardShow = !!ui.yard;
     ui.binfo = ui.cinfo = null;
   },
+  give: (d) =>
+    sayResult(
+      playerPlan('add', { give: +d.tile, n: +d.n }),
+      `Added to the plan: ${plural(+d.n, 'ration')} of grain to ${giveName(+d.tile)}.`,
+    ),
   fell: (d) =>
     sayResult(playerPlan('add', { fell: +d.tile, n: +d.n }), `Added to the plan: felling, ${plural(+d.n, 'load')}.`),
   cutwood: () =>
@@ -467,6 +475,11 @@ if (UI2) {
     // the tap that opened a callout presses nothing in it: what appears under the finger is not what was aimed at
     // nor a tap while the camera still flies to it (the window's act, Show): the card moves until the flight ends
     if (e.target.closest('.u2-anch, .u2-ring') && (performance.now() - (ui.tapAt || 0) < 450 || intro)) return;
+    // the chronicle in the Dynasty tab (page/ui2chron, page/ui2dynasty): its rungs and entries unfold in place
+    if (e.target.closest('.u2-dpart[data-part="chron"]') && chronTap(e)) {
+      redraw('facep');
+      return renderHud();
+    }
     const t = e.target.closest('[data-tab]'),
       b = e.target.closest('[data-hud]'),
       pc = e.target.closest('[data-pc]');

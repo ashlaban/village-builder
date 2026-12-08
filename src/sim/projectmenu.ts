@@ -27,7 +27,6 @@ import { tierOf, turnWhy } from './rotations.ts';
 import { pickField, freesFields } from './fieldplans.ts';
 import { pickMeadow } from './meadows.ts';
 import { hayLoss } from './byre.ts';
-import { findSite } from './expansion.ts';
 import * as Obligations from './obligations.ts';
 import { OUTER } from './days.ts';
 import { torpWhy } from './torp.ts';
@@ -41,7 +40,8 @@ import * as M_sim_asks from './asks.ts';
 import { heirRanking } from './heirranking.ts';
 // year, at its first review after the autumn count, a head whose plan's targets are met, whose store holds food beyond the year's need
 // and the seed and whose hands stood idle over a third of the last season has a surplus, and takes one project from a menu weighed by its
-// values: a field beyond those it needs, a claim on land (a new hay meadow), a farm for its heir, a storehouse, a barn; dropped when the surplus is gone
+// values: a field beyond those it needs, a claim on land (a new hay meadow), a farm for its heir, a storehouse, a barn (not while an heir
+// waits for a farm); dropped when the surplus is gone
 // a whole season. And once a year the head weighs each small construction (a boat, a cart, a tar pit) by its making's own test (VB-678);
 // all of them begun through the verb project, which the played head has as any head
 
@@ -189,17 +189,19 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
   if (meadow >= 0) out.push({ what: 'claim', weight: MENU.base * ambition, tile: meadow });
   const [heir, ranked] = heirOf(st, hh);
   if (heir !== null) {
-    VB.count.projectMenu++; // a search of the village's reach for a site (findSite), counted with the menus
-    if (findSite(st, st.villages[f.village], false))
+    VB.count.projectMenu++; // a search for the torp's site (sim/torp torpSite), counted with the menus
+    if (heirWhy(st, hh, heir) === null)
       out.push({ what: 'heir', weight: (ranked >= 2 ? MENU.heirs : MENU.base) * generosity, heir });
   }
   // the storehouse by the grain it would save, the barn by the hay (VB-1898): a farm that leans on crops builds the one first, a farm
-  // that leans on animals the other; each under its own check
-  if (storehouseWhy(st, hh) === null) {
+  // that leans on animals the other; each under its own check; neither while a grown child waits for the farm it could be given (Kim,
+  // 7 Dec 2026: heirs before storage)
+  const heirWaits = out.some((x) => x.what === 'heir');
+  if (!heirWaits && storehouseWhy(st, hh) === null) {
     const w = keepWeight(grainLoss(st, hh, dailyNeed(st, hh) * YEAR_DAYS), BUILD.storehouse);
     if (w > 0) out.push({ what: 'storehouse', weight: w });
   }
-  if (barnWhy(st, hh) === null) {
+  if (!heirWaits && barnWhy(st, hh) === null) {
     const w = keepWeight(hayLoss(st, hh), BUILD.barn);
     if (w > 0) out.push({ what: 'barn', weight: w });
   }
@@ -487,7 +489,8 @@ on('projectHanded', (st: State, d) => {
 // wood to fell its timber in; beside any other project (VB-1668).
 const barnWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'barn');
 // Why household hh may not begin a farm for pawn `heir` now, or null (the verb heirFarm): an adult of the household with no farm nor
-// plot (one under way counts: hasPlot); beside any other project (VB-1668; the site is the plot's to find).
+// plot (one under way counts: hasPlot); beside any other project (VB-1668); the alderman's leave and a torp's site (sim/torp torpWhy). The menu offers the
+// heir's farm by this same test.
 function heirWhy(st: State, hh: Household, heir: number) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;

@@ -187,7 +187,7 @@ function aldermanMeeting(st: State, s: Settlement, people: Pawn[]) {
 }
 // Village s's office filled, when vacant, from its holders in the order of their farms' founding: at the end of its meeting, and as the
 // meeting's first business when it opens with none (VB-2130; Kim, 4 Dec 2026), so that its alderman carries out what it decides.
-function fillOffice(st: State, s: Settlement, people: Pawn[]) {
+function fillOffice(st: State, s: Settlement, people: Pawn[], told = true) {
   const v = st.villages[s.id],
     by = Customs.practiceOf(st.cenv.cultures[s.culture], 'alderman');
   if (v.alderman !== undefined && v.alderman !== null) return;
@@ -217,12 +217,24 @@ function fillOffice(st: State, s: Settlement, people: Pawn[]) {
   if (k === null)
     throw new Error(`no alderman was chosen for ${s.name} (its fallback names the best-standing candidate)`);
   setAlderman(st, v, cands[k], farms[k]);
+  if (!told) return; // chosen before the game's start: no line of its log
   const how = by === 'byTurns' ? 'in his turn' : 'by the meeting';
   log(st, `${fullName(st.pawns[cands[k]])} is chosen alderman of ${s.name}, ${how}.`, {
     kind: 'alderman',
     pawn: cands[k],
     village: s.id,
   });
+}
+// Every village's office filled at the start of a game (Kim, 8 Dec 2026), as its meeting would fill it, so that a village has an
+// alderman to give leave (a torp's, sim/torp) from the first day, not only from its first autumn meeting. A village with no
+// settlement of the culture, or no holder, is left without one.
+function seedAldermen(st: State) {
+  if (!st.cenv || !st.cenv.settlements) return st;
+  for (let v = 0; v < st.villages.length; v++) {
+    const s = st.cenv.settlements[v];
+    if (s) fillOffice(st, s, membersOf(st, v), false);
+  }
+  return st;
 }
 const CULTURE_STEP = VILLAGE_STEPS,
   MEETING_STAGES = VILLAGE_STEPS + 2;
@@ -691,6 +703,7 @@ const X_PAGE = ['holdMeetings'] as const;
 export {
   X_PAGE as PAGE,
   MEETING,
+  seedAldermen,
   villagesOfStep,
   holdMeetings,
   meetingStage,

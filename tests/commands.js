@@ -127,7 +127,8 @@ assert.deepStrictEqual(calls, [], `acts called outside a verb: ${calls.join(', '
   assert.ok(!/begin a boat|has one dug|has one built/.test(notes), 'the calendar begins no boat, tar pit or cart');
 }
 // VB-1111: every caller of `give` is known and checked (help's near gift is fetched and its far one carried, tests/fetch.js and
-// tests/journeys.js; the page's form names its carrier or has it fetched; the retired's gift from its keep is fetched, tests/keepgift.js), and settleGift is reached at one place, the last branch of
+// tests/journeys.js; the page's form names its carrier or has it fetched; the plan's gift task names its pawn as the carrier,
+// tests/giftplan.js; the retired's gift from its keep is fetched, tests/keepgift.js), and settleGift is reached at one place, the last branch of
 // `deliver`, after the carried, the hauled and the fetched: a gift within one farmstead (tests/lib/invariants.js holds giftUncarried at 0)
 {
   const pages = fs.readdirSync(path.join(__dirname, '../src/page')).map((x) => 'src/page/' + x);
@@ -137,7 +138,7 @@ assert.deepStrictEqual(calls, [], `acts called outside a verb: ${calls.join(', '
     .sort();
   assert.deepStrictEqual(
     givers,
-    ['src/page/gift.js', 'src/sim/help.ts', 'src/sim/keep.ts', 'src/sim/keepown.ts'],
+    ['src/page/gift.js', 'src/sim/giftplan.ts', 'src/sim/help.ts', 'src/sim/keep.ts', 'src/sim/keepown.ts'],
     'a new caller of give says how its gift is carried',
   );
   const cmd = text['src/sim/gifts.ts'];
@@ -1024,6 +1025,7 @@ console.log(
   ];
   const tryAs = (actor) => acts.map((c) => issue(s2, { ...c, actor, source: 'debug' }));
   for (const r of tryAs({ village: v.id })) assert.ok(typeof r === 'string', `the village itself: ${r}`);
+  Membership.setAlderman(s2, v, null); // the office vacant (a game begins with it filled, Kim 8 Dec 2026)
   for (const r of tryAs(holders[1])) assert.ok(/has no alderman/.test(r), `a vacant office: ${r}`);
   Membership.setAlderman(s2, v, holders[1]);
   for (const r of tryAs(holders[0])) assert.ok(/is not the alderman/.test(r), `not the alderman: ${r}`);

@@ -48,4 +48,17 @@ assert.ok(
   seen.every((f, i) => i === 0 || f !== seen[i - 1]) && seen[2] === seen[0],
   'the others take turns, a farm a year, and round again',
 );
+// a game begins with each village's alderman chosen, so that he may give leave from the first day (Kim, 8 Dec 2026), and no line
+// of the log tells it (it was before the start)
+{
+  const it = VB.gen.generate(7, { cols: 60, rows: 40 });
+  let r;
+  while (!(r = it.next()).done);
+  const g = Sim.seed(r.value, 7, 'founders');
+  assert.ok(
+    g.villages.every((v) => v.alderman !== undefined && v.alderman !== null && g.pawns[v.alderman].alive),
+    'every village has an alderman at the start',
+  );
+  assert.ok(!g.record.some((e) => e && e.kind === 'alderman'), 'the choice at the start is no event');
+}
 console.log('alderman: ok');

@@ -399,7 +399,8 @@ function vitalFirst(st: State, hh: Household, pairs: Pair[]) {
     const j = pair[2],
       best = !seen.has(j);
     seen.add(j);
-    if (best && ((carriedOn(st, j) && Levies.levied(st, hh, st.pawns[pair[1]])) || dueToday(st, j))) first.push(pair);
+    if (best && ((carriedOn(st, j) && Levies.levied(st, hh, st.pawns[pair[1]])) || dueToday(st, j) || pressing(st, j)))
+      first.push(pair);
     else rest.push(pair);
   }
   if (!first.length) return;
@@ -754,7 +755,7 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
       enter(ctx, id, head, j.key, null, had - capOf(ctx, id));
       continue;
     }
-    if (K.first && !j.claims.length) {
+    if ((K.first || pressing(st, j)) && !j.claims.length) {
       heads.set(id, head + 1);
       enter(ctx, id, head, j.key, null, had - capOf(ctx, id));
     } else if (dueToday(st, j) && !j.claims.length && !due.has(id)) {
@@ -767,6 +768,12 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
 }
 // A task with a deadline today, whose hand is called: a kind due before the day is out (`late`, the cook), or a sowing whose season window
 // closes today (sim/windows windowEnd; VB-2121), which waits for no morning.
+// A daily task whose own vital rule holds now (sim/kinds carriedOn, a rule and not `true`): the fire of a cold house, or of one whose
+// pile will not feed tonight's fire. It comes first in the day and heads its hand's list, as the water does, whatever its fit.
+const pressing = (st: State, j: Job) => {
+  const K = KINDS[j.kind];
+  return !!K.daily && typeof K.vital === 'function' && carriedOn(st, j);
+};
 const dueToday = (st: State, j: Job) => {
   if (KINDS[j.kind].late) return true;
   const c = cal(st.t);

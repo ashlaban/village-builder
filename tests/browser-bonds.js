@@ -1,7 +1,9 @@
 // @suite extended
-// VB-1026, VB-1033, VB-1029, VB-1035: a portrait drawn in relation to someone carries its bonds as badges: in a person's Knows best rows and on the spouse's chip of
-// its card, with the word as the badge's label; a portrait drawn for nobody carries none.
-const { classicPage } = require('./lib/page');
+// VB-1026, VB-1033, VB-1029: a portrait drawn in relation to someone carries its bonds as badges; a portrait drawn for nobody carries none;
+// a face ages. In the new interface (page/ui2pawn) the played pawn's panel lists whom it knows with the bond's icon and word, and a
+// row's tap makes the panel that person's, its header naming the bond to the played pawn. The old card's marks (unmarried, widowed,
+// expecting, nursing; VB-1035) and the courted one's chip (VB-036) have no place in the new interface yet and are not checked here.
+const { builtPage, setPace } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -10,11 +12,11 @@ const { browserHTML } = require('./lib/browser');
 const root = path.join(__dirname, '..');
 const pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
 const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
-const rawHTML = classicPage().replace(
+const rawHTML = builtPage().replace(
   HOOK,
   HOOK +
-    ' window.__bondTest = { get st() { return st; }, select(id) { stopIntro(); selectPawn(id); }, ' +
-    'face: (id, cls, of) => faceImg(id, cls, of), kinds: () => Object.keys(BOND_PATHS), states: () => Object.keys(STATE_PATHS), ' +
+    ' window.__bondTest = { get st() { return st; }, play(id) { stopIntro(); return playAs(id); }, ' +
+    'face: (id, cls, of) => faceImg(id, cls, of), kinds: () => Object.keys(BOND_PATHS), ' +
     'aged: (id, age) => agedLook(lookOf(st.pawns[id]), age), look: (id) => lookOf(st.pawns[id]), faceAt(id, age) { const p = st.pawns[id], was = p.age; p.age = age; clearPortraits(); ' +
     'const url = faceOf(id); p.age = was; clearPortraits(); return url; }, rigSig(id, age) { const p = st.pawns[id], was = p.age, R = makeRig(p, false); p.age = age; ' +
     'ageRig(R, p); p.age = was; return R.look.aged; } };',
@@ -48,7 +50,7 @@ assert(html.includes('window.__bondTest'), 'page hook exists');
       timeout: 120000,
     });
     await page.click('#chooseWatch');
-    await page.click('[data-speed="0"]');
+    await setPace(page, 0);
     // a married founder: the first holder with a living spouse
     const pair = await page.evaluate(() => {
       const st = window.__bondTest.st;
@@ -60,36 +62,24 @@ assert(html.includes('window.__bondTest'), 'page hook exists');
     });
     assert(pair, 'a founding couple');
     const [man, wife] = pair;
-    await page.evaluate((id) => window.__bondTest.select(id), man);
-    const card = await page.evaluate(() => ({
-      chip: [...document.querySelectorAll('#tileLinks .chip .bond, .links .chip .bond')].map((b) => [
-        b.className,
-        b.getAttribute('aria-label'),
-        !!b.querySelector('svg'),
-      ]),
-      rows: [...document.querySelectorAll('#tileRel button.op')].map((r) => ({
-        pawn: +r.dataset.pawn,
-        title: r.title,
-        words: r.querySelector('i:not(.bond)').textContent,
-        bonds: [...r.querySelectorAll('.bond')].map((b) => [b.className, b.getAttribute('aria-label')]),
+    // he is played; his panel's Relationships name her his wife, and her row opens her panel, whose header says so too
+    assert.strictEqual(await page.evaluate((id) => window.__bondTest.play(id), man), true, 'he can be played');
+    await setPace(page, 0);
+    await page.click('#u2Face');
+    await page.click('#u2Facep .u2-ftab[data-k="rel"]');
+    const rows = await page.$$eval('#u2Facep .u2-fperson', (ls) =>
+      ls.map((l) => ({
+        pawn: +l.querySelector('[data-pawn]').dataset.pawn,
+        word: (l.querySelector('.u2-abond small') || {}).textContent || '',
+        icon: !!l.querySelector('.u2-abond svg'),
       })),
-      text: document.querySelector('.tile').textContent,
-    }));
-    assert(
-      card.chip.some(([cls, word, svg]) => /\bkin\b/.test(cls) && word === 'wife' && svg),
-      `the spouse's chip says wife: ${JSON.stringify(card.chip)}`,
     );
-    const row = card.rows.find((r) => r.pawn === wife);
-    assert(
-      row && row.bonds.some(([cls, word]) => /\bkin\b/.test(cls) && word === 'wife'),
-      `her Knows best row says wife: ${JSON.stringify(card.rows)}`,
+    const row = rows.find((r) => r.pawn === wife);
+    assert(row && row.word === 'wife' && row.icon, `her row says wife, with its icon: ${JSON.stringify(rows)}`);
+    await page.click(`#u2Facep .u2-fperson [data-pawn="${wife}"]`);
+    await page.waitForFunction(() =>
+      /wife/.test((document.querySelector('#u2Facep .u2-fsub .u2-abond') || {}).textContent || ''),
     );
-    // VB-1033: the words the badges carry are the row's tooltip, not its text, and the card does not write whom he is married to
-    assert(
-      /\bwife\b/.test(row.title) && !/wife/.test(row.words),
-      `her row's word is its tooltip: ${JSON.stringify(row)}`,
-    );
-    assert(!/Husband of/.test(card.text), 'the card leaves the spouse to the chip');
     // the function itself: every bond has an icon; kin both ways in the pawn's own word; nobody's portrait is bare; the opinion's tone
     const fn = await page.evaluate(
       ([m, f]) => {
@@ -159,83 +149,9 @@ assert(html.includes('window.__bondTest'), 'page hook exists');
       age.wife[0] !== age.wife[1] && age.wife[0] === age.wife[2],
       "a married woman's portrait ages, by its lines, and is the same again at the same age",
     );
-    // VB-1035: unmarried, widowed, expecting and nursing are marks on the card, an icon each with its words as the label, not text;
-    // VB-1033: a widower is widowed, as a widow is (the debug's death, as the Debug panel deals it)
-    const marks = () =>
-      page.evaluate(() => ({
-        marks: [...document.querySelectorAll('#tileLinks .state-mark')].map((m) => [
-          m.getAttribute('aria-label'),
-          m.title,
-          !!m.querySelector('svg'),
-        ]),
-        text: document.getElementById('tileFacts').textContent,
-      }));
-    const wed = await marks();
-    assert.deepStrictEqual(wed.marks, [], "a married man has no mark: his wife's chip says it");
-    const mother = await page.evaluate(
-      ([m, f]) => {
-        const T = window.__bondTest,
-          p = T.st.pawns[f],
-          was = [p.pregnantUntil, p.nursingUntil, p.nursling];
-        const read = () => {
-          T.select(f);
-          return [...document.querySelectorAll('#tileLinks .state-mark')].map((x) => x.getAttribute('aria-label'));
-        };
-        p.pregnantUntil = T.st.t + 100;
-        const expecting = read(); // set for the check, and put back: the page writes neither itself
-        p.pregnantUntil = null;
-        p.nursingUntil = T.st.t + 100;
-        p.nursling = null;
-        const nursing = read();
-        [p.pregnantUntil, p.nursingUntil, p.nursling] = was;
-        return { expecting, nursing };
-      },
-      [man, wife],
-    );
-    assert.deepStrictEqual(
-      [mother.expecting, mother.nursing],
-      [['Expecting a child'], ['Nursing a baby']],
-      JSON.stringify(mother),
-    );
-    await page.evaluate(
-      ([m, f]) => {
-        Sim.killPawn(window.__bondTest.st, f, 'illness');
-        window.__bondTest.select(m);
-      },
-      [man, wife],
-    );
-    const widower = await marks();
-    assert.deepStrictEqual(
-      widower.marks,
-      [['Widowed', 'Widowed', true]],
-      `a widower is widowed, by its mark: ${JSON.stringify(widower.marks)}`,
-    );
-    assert(!/Widowed|Unmarried|Expecting|Nursing/.test(wed.text + widower.text), 'and none of it is written');
-    // VB-036: the one a pawn courts is that one's chip on its card, with the two hearts and the word as its title (set for the check, and put back)
-    const court = await page.evaluate((m) => {
-      const T = window.__bondTest,
-        st = T.st,
-        p = st.pawns[m],
-        q = st.pawns.find((x) => x.alive && x.sex === 'f' && x.id !== m);
-      p.courting = q.id;
-      T.select(m);
-      const c = document.querySelector(`#tileLinks .chip.as[data-pawn="${q.id}"]`),
-        out = c ? [c.title, c.textContent.trim(), !!c.querySelector('svg')] : null;
-      p.courting = null;
-      T.select(m);
-      return { out, name: Sim.fullName(q), after: !!document.querySelector('#tileLinks .chip.as') };
-    }, man);
-    assert.deepStrictEqual(
-      court.out,
-      ['Courting', court.name, true],
-      `the courted one's chip: ${JSON.stringify(court)}`,
-    );
-    assert(!court.after, 'and none for one who courts nobody');
-    const kinds = await page.evaluate(() => window.__bondTest.states());
-    assert.deepStrictEqual(kinds.sort(), ['expecting', 'nursing', 'unmarried', 'widowed']);
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log(
-      `browser-bonds: the chip and ${card.rows.length} Knows best rows carry their bonds; 9 icons; faces age`,
+      `browser-bonds: ${rows.length} rows of whom he knows carry their bonds, her panel names her his wife; 9 icons; faces age`,
     );
   } finally {
     await browser.close();

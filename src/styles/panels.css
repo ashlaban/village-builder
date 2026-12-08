@@ -10,7 +10,7 @@
    --edge: a hairline, a faint line between rows
    --accent: what is chosen or pressed, links
    --on-accent: words on the accent
-   --node: a ground lighter than the panel: fields, cards, a tree's person
+   --node: a ground lighter than the panel: fields, cards
    --good: a gain, a level that is well
    --bad: a loss, a shortfall, an error
    --gold: heirs, the scenario's suggestion, a short larder
@@ -19,7 +19,7 @@
    a portrait, a tag of words), the same in every theme
    --r-0: the least: a meter, its fill, a supply's cell
    --r-1: small: a row, a field, a card or a box of words inside a panel, a name's tag
-   --r-2: large: a panel, and what floats over the map: a toast, a banner, a popup, the minimap
+   --r-2: large: a panel, and what floats over the map: a toast, a banner, a popup
    type (a head is italic; a theme whose head face is upright says so in its head's rule, as Mural)
    --body: the body's face, of everything not named below
    --head: a head: the title of a screen, a card or a menu
@@ -311,197 +311,6 @@ body {
   font-size: 13px;
   font-style: italic;
 }
-.tree {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: grid;
-  place-items: center;
-  background: rgba(6, 18, 26, 0.55);
-  padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
-}
-.tree-card {
-  width: min(1120px, 100%);
-  height: min(720px, 100%);
-  max-height: 100%;
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--r-2);
-  overflow: hidden;
-}
-.tree-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--edge);
-}
-.tree-head h2 {
-  font-size: 22px;
-  margin: 0;
-}
-.tree-head p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-  flex: 1;
-  min-width: 12ch;
-}
-.tree-modes {
-  margin: 0;
-  padding: 0 18px;
-}
-.tree-caption {
-  margin: 0;
-  padding: 8px 18px;
-  border-bottom: 1px solid var(--edge);
-  font-size: 15px;
-  line-height: 1.4;
-}
-.tree-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  min-height: 0;
-  flex: 1;
-}
-.tree-scroll {
-  overflow: auto;
-  padding: 10px;
-  min-height: 220px;
-}
-.tree-info {
-  border-left: 1px solid var(--edge);
-  padding: 14px 18px 18px;
-  overflow: auto;
-}
-.tree-info h3 {
-  font-size: 22px;
-  margin: 0 0 6px;
-}
-.tree-info p {
-  margin: 0 0 6px;
-  font-size: 15px;
-  line-height: 1.45;
-}
-.tree-info .hint {
-  color: var(--muted);
-}
-.tree-info dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 6px 12px;
-  margin: 12px 0 16px;
-  font-size: 15px;
-  line-height: 1.4;
-}
-.tree-info dt {
-  color: var(--muted);
-}
-.tree-info dd {
-  margin: 0;
-}
-.tree-info dd button {
-  border: 0;
-  padding: 0;
-  background: none;
-  font-size: 15px;
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: var(--edge);
-  text-underline-offset: 3px;
-  border-radius: 3px;
-}
-#treeSvg text.n {
-  font-family: var(--scroll);
-  font-style: italic;
-  font-weight: 700;
-  font-size: 15px;
-  fill: var(--ink);
-}
-#treeSvg text.s {
-  font-family: var(--body);
-  font-size: 12.5px;
-  fill: var(--muted);
-}
-#treeSvg .tn {
-  cursor: pointer;
-}
-#treeSvg .tn rect {
-  fill: var(--node);
-  stroke: var(--edge);
-  stroke-width: 1;
-}
-#treeSvg .tn.sel rect {
-  stroke: var(--accent);
-  stroke-width: 2.5;
-}
-#treeSvg .tn.focus rect {
-  stroke: var(--ink);
-  stroke-width: 1.5;
-}
-#treeSvg .tn.focus.sel rect {
-  stroke: var(--accent);
-  stroke-width: 2.5;
-}
-#treeSvg .chip {
-  cursor: pointer;
-}
-#treeSvg .chip rect {
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 1;
-  stroke-dasharray: 4 3;
-}
-#treeSvg .chip:focus {
-  outline: none;
-}
-#treeSvg .chip:focus-visible rect {
-  stroke: var(--accent);
-  stroke-width: 2.5;
-  stroke-dasharray: none;
-}
-#treeSvg .tn:focus {
-  outline: none;
-}
-#treeSvg .tn:focus-visible rect {
-  stroke: var(--accent);
-  stroke-width: 3;
-}
-#treeSvg .marriage,
-#treeSvg .descent {
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 1.5;
-}
-#treeSvg .ring {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.5;
-}
-#treeSvg .marriage.ended {
-  stroke-dasharray: 4 3;
-}
-#treeSvg .tn.dead rect {
-  opacity: 0.55;
-}
-#treeSvg .tn.dead text {
-  opacity: 0.7;
-}
-#treeSvg .heir {
-  color: var(--gold);
-}
-#treeSvg .heir svg {
-  width: 16px;
-  height: 16px;
-}
-.tree-info .evs {
-  margin: 0 0 14px;
-  padding-left: 18px;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--muted);
-}
 .drawer .dh3 {
   font-size: 17px;
   font-weight: 700;
@@ -671,25 +480,6 @@ button:not(.row, .card):is([aria-pressed='true'], [aria-haspopup][aria-expanded=
 }
 .tile .rel .neg {
   color: var(--bad);
-}
-.minimap {
-  position: relative;
-  width: 258px;
-  border-radius: var(--r-2);
-  overflow: hidden;
-  cursor: crosshair;
-  touch-action: none;
-  padding: 0;
-}
-.minimap canvas {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.minimap #mmView {
-  position: absolute;
-  inset: 0;
-  height: 100%;
 }
 /* The menu screens (the main menu, New archipelago, Saves) are one family: the same card, title and head row (VB-307). */
 /* Behind them the stage shows through a veil of sea: the showcase island (body.demo), or the game that waits, paused. */
@@ -1126,13 +916,9 @@ select {
   }
 }
 @media (pointer: coarse) {
-  .sheet-head .icon-btn,
-  #treeClose {
+  .sheet-head .icon-btn {
     width: 44px;
   }
-}
-#treeClose {
-  align-self: center;
 }
 .sheet-content {
   overflow: auto;
@@ -1250,8 +1036,8 @@ select {
 #personFamily {
   margin: 12px 0;
 }
-/* The map's tools (VB-338), as wide as the bar's six buttons: the minimap over a bar of the map's layers, which notifications show and, at its right end, the minimap's own
-   toggle; shut, the minimap and the rest of the bar are put away and the toggle alone stays. */
+/* The map's tools (VB-338): a bar of the map's layers and which notifications show, with the overlays' keys over it. (The minimap that
+   stood over it went with the old interface, 7 Dec 2026.) */
 .map-tools {
   position: fixed;
   z-index: 5;
@@ -1279,10 +1065,6 @@ select {
     width: 44px;
     height: 44px;
   }
-}
-body:not(.minimap-open) #minimap,
-body:not(.minimap-open) .map-bar > :not(#minimapBtn) {
-  display: none;
 }
 /* The overlays' list (VB-1496), the overlay button's, placed as the bell's: a row for each overlay (page/overlays), its icon, its name and
    its key; the one on checked; a hairline between groups. */
@@ -1359,7 +1141,7 @@ body:not(.minimap-open) .map-bar > :not(#minimapBtn) {
 .notice-pop .menu-label {
   margin: 12px 0 8px;
 }
-/* The Ground overlay's key (page/ground), over the minimap while the overlay is on: a swatch for each bedrock, a mark for each deposit. */
+/* The Ground overlay's key (page/ground), over the map's bar while the overlay is on: a swatch for each bedrock, a mark for each deposit. */
 .ground-key {
   width: 258px;
   padding: 0 14px 10px;
@@ -1464,9 +1246,6 @@ body:not(.minimap-open) .map-bar > :not(#minimapBtn) {
   border-width: 0;
   border-radius: 0;
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-body:not(.minimap-open) .ground-key {
-  display: none;
 }
 .reach-key ul {
   grid-template-columns: 1fr;

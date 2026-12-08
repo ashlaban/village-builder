@@ -178,10 +178,6 @@
     <div class="ground-key reach-key panel" id="yieldKey" role="group" aria-label="Key to yield" hidden></div>
     <div class="ground-key reach-key panel" id="wearKey" role="group" aria-label="Key to wear on foot" hidden></div>
     <div class="ground-key reach-key panel" id="walksKey" role="group" aria-label="Key to the walks" hidden></div>
-    <div class="minimap panel" id="minimap" aria-label="Overview map, click or tap to jump" tabindex="0" role="group">
-      <canvas id="mmBase"></canvas>
-      <canvas id="mmView"></canvas>
-    </div>
     <div class="map-bar panel" role="group" aria-label="Map">
       <button id="gridBtn" type="button" class="icon-btn" data-icon="grid" aria-keyshortcuts="g" aria-label="Hex grid" title="Hex grid (G)"
         aria-pressed="true"></button>
@@ -191,19 +187,17 @@
         aria-controls="overlayPop"></button>
       <button id="noticeBtn" type="button" class="icon-btn" data-icon="bell" aria-label="Notifications" title="Which notifications show"
         aria-haspopup="true" aria-expanded="false" aria-controls="noticePop"></button>
-      <button id="minimapBtn" type="button" class="icon-btn" data-icon="minimap" aria-keyshortcuts="m" aria-label="Minimap" title="Minimap (M)"
-        aria-pressed="false"></button>
     </div>
   </div>
 </div>
 
 <div class="tree" id="tree" hidden role="dialog" aria-modal="true" aria-labelledby="treeTitle">
-  <div class="tree-card panel">
-    <header class="tree-head"><h2 id="treeTitle" class="head">Family records</h2><p id="treeSub"></p>
-      <button id="treeClose" type="button" class="icon-btn" data-icon="close" aria-label="Close family records" title="Close"></button></header>
-    <div class="tabs tree-modes" id="treeModes" role="tablist" aria-label="What the tree shows">
+  <div class="tree-card">
+    <header class="tree-head"><h2 id="treeTitle">Family records</h2><p id="treeSub"></p>
+      <button id="treeClose" type="button" aria-label="Close family records" title="Close"></button></header>
+    <div class="tree-modes" id="treeModes" role="tablist" aria-label="What the tree shows">
       <button type="button" role="tab" data-mode="household" aria-selected="false">Household</button><button type="button" role="tab" data-mode="village" aria-selected="true">Village</button>
-      <button type="button" role="tab" data-mode="culture" aria-selected="false">Culture</button><button type="button" role="tab" data-mode="line" aria-selected="false">Ancestors</button><button type="button" role="tab" data-mode="father" aria-selected="false">Father's line</button>
+      <button type="button" role="tab" data-mode="culture" aria-selected="false">Culture</button><button type="button" role="tab" data-mode="line" aria-selected="false">Line</button><button type="button" role="tab" data-mode="father" aria-selected="false">Father's line</button>
       <button type="button" role="tab" data-mode="mother" aria-selected="false">Mother's line</button><button type="button" role="tab" data-mode="desc" aria-selected="false">Descendants</button>
       <button type="button" role="tab" data-mode="path" aria-selected="false">Path to…</button><button type="button" role="tab" data-mode="all" aria-selected="false">Everyone</button>
     </div>
