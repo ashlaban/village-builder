@@ -24,6 +24,7 @@ function anchorTap(pin, i, f) {
   ui.panel = !t || (cur && cur.kind === t.kind && cur.tile === t.tile) ? null : t; // the same again, or elsewhere: shut
   ui.ainfo = null;
   ui.at = -1; // one thing open on the map at a time
+  ui.swap = null;
   ui.band = null;
   ui.tapAt = performance.now();
   redraw('marks');

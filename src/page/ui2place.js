@@ -279,8 +279,10 @@ function ringHTML(acts, tile) {
       acts.filter((a) => !a.walk).sort((a, b) => +!!b.go - +!!a.go), // go may be absent: undefined - true is NaN, no order
       tile,
     ),
-    main = steady[0] || null,
-    rest = steady.slice(1);
+    // acts all in groups of their own (the fair's swap: a group a good) have no main act: the groups take its corner too
+    grouped = acts.length > 0 && acts.every((a) => a.groupIcon),
+    main = grouped ? null : steady[0] || null,
+    rest = grouped ? steady : steady.slice(1);
   // an act that is `keep` stands on the ring itself, never folded into a group (Kim, 2 Dec: Cut firewood always in sight); the others
   // by their group, in the order first seen; a group of one is its act
   const groups = new Map();
@@ -294,14 +296,14 @@ function ringHTML(acts, tile) {
     ...rest.filter((x) => x.keep),
     ...[...groups]
       .sort(([a], [b]) => +(b === 'home') - +(a === 'home'))
-      .map(([g, list]) => (list.length === 1 ? list[0] : { group: g, acts: list })),
+      .map(([g, list]) => (list.length === 1 && !grouped ? list[0] : { group: g, acts: list })),
   ];
-  const max = walk.length ? 2 : 3;
+  const max = (walk.length ? 2 : 3) + (grouped ? 1 : 0);
   if (items.length > max) {
     const folded = items.slice(max - 1).flatMap((x) => (x.acts ? x.acts : [x]));
     items = [...items.slice(0, max - 1), { group: 'more', acts: folded }];
   }
-  const arc = RING_ARC,
+  const arc = grouped ? [0, ...RING_ARC] : RING_ARC,
     slots = [];
   if (main) slots.push([0, main]);
   items.forEach((x, k) => slots.push([arc[k], x]));
@@ -315,7 +317,9 @@ function ringHTML(acts, tile) {
       continue;
     }
     const open = ui.ring === a.group,
-      [icon, label] = RING_GROUPS[a.group] || RING_GROUPS.more;
+      [icon, label] =
+        RING_GROUPS[a.group] ||
+        (a.acts[0].groupIcon ? [a.acts[0].groupIcon, a.acts[0].groupLabel || ''] : RING_GROUPS.more);
     h += ringItem(
       act({ hud: 'ringgrp', slot: a.group }, icon(), label, {
         say: `${label}: ${a.acts.length} acts`,
@@ -533,10 +537,13 @@ function fellMove(e) {
   const svg = u2.pins.querySelector('.u2-fslider');
   if (!svg) return;
   const n = fellPick(svg, e.clientX, e.clientY),
-    give = svg.dataset.of === 'give',
-    was = give ? ui.giveAt : ui.fellAt;
+    of = svg.dataset.of,
+    give = of === 'give',
+    was = of === 'swap' ? (ui.swapN ? { tile: +svg.dataset.tile, n: ui.swapN.n } : null) : give ? ui.giveAt : ui.fellAt;
   if (n === null || (was && was.tile === +svg.dataset.tile && was.n === n)) return;
-  if (give)
+  if (of === 'swap')
+    ui.swapN = { key: ui.ract || '', n }; // the dealer's lots asked for by the unfolded act (page/ui2occ)
+  else if (give)
     ui.giveAt = { tile: +svg.dataset.tile, n }; // the rations Give offers there (page/ui2give)
   else {
     ui.fellAt = { tile: +svg.dataset.tile, n };

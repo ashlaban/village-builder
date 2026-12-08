@@ -44,6 +44,10 @@ const ui = {
   fellN: null,
   /** @type {{tile: number, n: number} | null} the rations on Give's slider at another farm's house (page/ui2give) */
   giveAt: null,
+  /** @type {{with: number, tile: number} | null} the dealer chosen at the fair, its swap's ring at the fair's tile (page/ui2occ) */
+  swap: null,
+  /** @type {{key: string, n: number} | null} the dealer's lots asked for on the swap's slider, by the act unfolded */
+  swapN: null,
   // ---- the plan bar (page/ui2plan, ui2day) ----
   /** @type {string | null} the open card of the plan bar */
   pc: null,
@@ -387,6 +391,25 @@ const UI_CLICKS = {
       playerPlan('add', { give: +d.tile, n: +d.n }),
       `Added to the plan: ${plural(+d.n, 'ration')} of grain to ${giveName(+d.tile)}.`,
     ),
+  // a dealer's row of the fair's panel: the swap with them, on the ring at the fair's mark (page/ui2occ)
+  swapwith: (d) => {
+    ui.swap = { with: +d.pawn, tile: +d.tile };
+    ui.panel = ui.ainfo = ui.ring = ui.ract = ui.swapN = null;
+    ui.at = +d.tile;
+    ui.tapAt = performance.now();
+  },
+  // the swap offered, the verb offer on the basis swap (sim/fair), through the queue
+  swap: (d, b, id) => {
+    const gives = { good: d.give, n: +d.k },
+      wants = { good: d.want, n: +d.n },
+      r = Sim.queue(st, st.player.pawn, {
+        actor: id,
+        verb: 'offer',
+        target: +d.with,
+        args: { basis: 'swap', gives, wants },
+      });
+    sayResult(r, `Offered ${gives.n} ${gives.good} for ${wants.n} ${wants.good} to ${st.pawns[+d.with].given}.`);
+  },
   fell: (d) =>
     sayResult(playerPlan('add', { fell: +d.tile, n: +d.n }), `Added to the plan: felling, ${plural(+d.n, 'load')}.`),
   cutwood: () =>
