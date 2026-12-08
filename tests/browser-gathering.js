@@ -1,7 +1,6 @@
 // @suite extended
-// VB-1031, VB-1032: a gathering while it is on. Its mark stands on the map over the spot while people stand at it, and goes when it is
-// over. The new interface (page/ui2) has no gathering's card and no notice as it begins yet: the old interface's card (what it is, until
-// when, who is there) and its toast are not checked here until the new one has them.
+// VB-1031, VB-1032: a gathering while it is on. Its event mark (page/ui2occ) stands on the map over the spot while it is on, a tap on it
+// unfolds its panel (who is there, the hours left), and both go when it is over. The notice as it begins is not checked here yet.
 const { builtPage, setPace } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -14,7 +13,8 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
 const rawHTML = builtPage().replace(
   HOOK,
   HOOK +
-    ' window.__gatherTest = { get st() { return st; }, marks: () => [...occMarks.keys()], shown: () => selOcc, ' +
+    ' window.__gatherTest = { get st() { return st; }, marks: () => [...u2Anchor.keys()].filter((k) => k.startsWith("occ")).map((k) => +k.slice(3)), ' +
+    'markRect(id) { const a = u2Anchor.get("occ" + id), q = a && a.el.getBoundingClientRect(); return q ? [q.left + q.width / 2, q.top + q.height / 2] : null; }, ' +
     'view(x, y, z) { stopIntro(); cam.x = x; cam.y = y; cam.z = zt = z; vel.x = vel.y = 0; }, ' +
     'markAt(o) { const k = occScale(); return [(o.x - cam.x) * cam.z + app.screen.width / 2, (o.y - OCC_LIFT - OCC_R * k - cam.y) * cam.z + app.screen.height / 2]; } };',
 );
@@ -93,15 +93,26 @@ assert(html.includes('window.__gatherTest'), 'page hook exists');
     assert(o, "a gathering in the played pawn's village within a year");
     await page.evaluate(([x, y]) => window.__gatherTest.view(x, y, 2), [o.x, o.y]);
     await page.waitForFunction((id) => window.__gatherTest.marks().includes(id), o.id);
-    await page.evaluate(([x, y]) => window.__gatherTest.view(x, y, 2), [o.x, o.y]);
+    await page.evaluate(([x, y]) => window.__gatherTest.view(x, y + 120, 1), [o.x, o.y]);
+    await page.waitForTimeout(300);
+    const at = await page.evaluate((id) => window.__gatherTest.markRect(id), o.id);
+    assert(at, 'the mark is on the page');
+    await page.mouse.click(at[0], at[1]);
+    await page.waitForSelector('.u2-anch.occ');
+    const head = await page.locator('.u2-anch.occ h2').textContent();
+    assert(head.length > 0, 'the panel has its title');
+    await page.waitForTimeout(500); // a second tap that soon after the one that opened the panel presses nothing in it (page/ui2hud)
+    await page.locator('.u2-anch.occ [data-k="people"]').click();
+    await page.waitForSelector('.u2-anch.occ .u2-apeople', { state: 'attached' });
     await page.evaluate((end) => {
       const st = window.__gatherTest.st;
       while (st.t < end + 0.2) Sim.advance(st, 0.1);
     }, o.end);
     await page.waitForFunction((id) => !window.__gatherTest.marks().includes(id), o.id);
+    await page.waitForFunction(() => !document.querySelector('.u2-anch.occ'));
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log(
-      `browser-gathering: a gathering (${o.kind}), ${o.there.length} there: its mark while it is on, and gone when over`,
+      `browser-gathering: a gathering (${o.kind}), ${o.there.length} there: its mark and panel while it is on, both gone when over`,
     );
   } finally {
     await browser.close();

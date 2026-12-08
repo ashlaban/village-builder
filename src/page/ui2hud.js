@@ -12,7 +12,7 @@ const ui = {
   msg: null,
   /** the tile whose panel and ring are open, or -1 */
   at: -1,
-  /** @type {{kind: 'stores' | 'farm' | 'green', tile: number, over: string | null, down?: boolean, id?: number} | null}
+  /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ', tile: number, over: string | null, down?: boolean, id?: number} | null}
    * the panel anchored in the world (page/ui2anchor) */
   panel: null,
   /** @type {number | null} the pawn the portrait shows (null: the played one) */

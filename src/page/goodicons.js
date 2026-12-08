@@ -28,6 +28,8 @@ const GOOD_PATHS = {
   peat: '<path d="M3 15h8v5H3zM13 15h8v5h-8zM8 9h8v5H8zM6 17.5h2M16 17.5h2M11 11.5h2"/>',
   wool: '<path d="M7 17a4 4 0 0 1-1-7.8A4 4 0 0 1 12 6a4 4 0 0 1 6 3.2A4 4 0 0 1 17 17zM9 17v3M15 17v3"/>',
   fish: ACT_PATHS.fish,
+  salt: '<path d="M4 19h16l-4-7H8z"/><path d="M10 12l2-4 2 4"/>', // a heap of salt (the fair's goods, Dec 2026)
+  hide: '<path d="M7 4c3 1.5 7 1.5 10 0l1.5 4-2 2.5.8 8.5c-3.5 1.2-7.1 1.2-10.6 0l.8-8.5-2-2.5z"/>', // a stretched hide
   tar: '<path d="M7 4h10c1.5 3 1.5 13 0 16H7C5.5 17 5.5 7 7 4zM5.9 9h12.2M5.9 15h12.2"/>',
   water: ACT_PATHS.water,
   cart: '<path d="M3 8h13l1.5 6H5zM17.5 14l3.5-7"/><circle cx="9" cy="17" r="3"/>',
@@ -107,6 +109,8 @@ const GOOD_STEN = {
     '<path d="M7 18.5a4.2 4.2 0 0 1-1-8.2A4.2 4.2 0 0 1 12 6.8a4.2 4.2 0 0 1 6 3.5 4.2 4.2 0 0 1-1 8.2z"/>' +
     '<path class="c" d="M8 13.5c1-1.5 2.5-1.5 3.200 0M12.800 15c1-1.5 2.5-1.5 3.200 0M11 10.5c.8-1.200 2-1.200 2.700 0"/>',
   fish: ACT_STEN.fish,
+  salt: '<path d="M4 19h16l-4-7H8z"/><path d="M10 12l2-4 2 4z"/>',
+  hide: '<path d="M7 4c3 1.5 7 1.5 10 0l1.5 4-2 2.5.8 8.5c-3.5 1.2-7.1 1.2-10.6 0l.8-8.5-2-2.5z"/>',
   tar: '<path d="M7 3.5h10c1.7 3.2 1.7 13.8 0 17H7c-1.7-3.2-1.7-13.8 0-17z"/><path class="c" d="M5.9 9h12.2M5.9 15h12.2"/>',
   water: ACT_STEN.water,
   cart:

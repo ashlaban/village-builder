@@ -473,6 +473,9 @@ function landMarks(id, hh, f) {
       ui.ainfo,
       overlayOn ? overlayOn.id : '',
       JSON.stringify(alertsNow(hh, f).map((x) => [x.level, x.fix])),
+      occOn()
+        .map((o) => o.id)
+        .join(),
     ].join('|');
   if (!needsDraw('marks', key)) return;
   const marks = [];
@@ -600,6 +603,7 @@ function landMarks(id, hh, f) {
         return `<i class="${worst}">${actIcon('storehouse')}${warn ? '<b>!</b>' : ''}</i>`;
       })(),
     });
+  marks.push(...occPins()); // a gathering's event mark, over its people (page/ui2occ)
   ui.pins = marks.map(({ id: mark, tile, cls, html, why }) => ({ mark, tile, cls, html, why: why || '' }));
   const panel = anchorMark(hh, f);
   if (panel) marks.push(panel);

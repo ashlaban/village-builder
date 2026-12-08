@@ -132,6 +132,8 @@ const STATE_STEN = {
 const stateIcon = (k) => drawings(svgIcon(24, 24, STATE_PATHS[k], ICON_STROKE), { stencil: STATE_STEN[k] });
 // The occasions (sim/occasions; VB-1032), one icon a kind, each an icon the interface has already: the two bubbles of who speaks, the
 // cross of piety, the rings, the tear of the grieving, the tankard. The map's mark of a gathering draws the same path (page/gathering).
+// the fair's booth: a roof, its posts and counter, a pennant on top
+const FAIR_PATH = '<path d="M3 10l9-5 9 5z"/><path d="M5 10v10M19 10v10M5 15h14"/><path d="M12 5V2l3 1-3 1"/>';
 const OCCASION_PATHS = {
   meeting: TRAIT_PATHS.sociability,
   rite: TRAIT_PATHS.piety,
@@ -139,7 +141,7 @@ const OCCASION_PATHS = {
   funeral: GOOD_PATHS.grieving,
   ale: GOOD_PATHS.ale,
   call: TRAIT_PATHS.sociability, // a call on a household (VB-1119's kind had no mark, and the map's mark threw): people who talk, as a meeting
-  gathering: TRAIT_PATHS.sociability, // a day of the gathering (VB-295): people of many villages who talk, as a meeting
+  gathering: FAIR_PATH, // the fair (VB-295): a booth with its pennant, the event mark on the green (Kim, 8 Dec)
   harvest: TRAIT_PATHS.sociability, // the harvest home (VB-459): a feast of people who talk, as a meeting (it had no mark, and the map's mark threw)
 };
 const OCCASION_STEN = {
@@ -149,7 +151,7 @@ const OCCASION_STEN = {
   funeral: GOOD_STEN.grieving,
   ale: ACT_STEN.ale,
   call: TRAIT_STEN.sociability,
-  gathering: TRAIT_STEN.sociability,
+  gathering: FAIR_PATH,
   harvest: TRAIT_STEN.sociability,
 };
 const occasionIcon = (k) => drawings(svgIcon(24, 24, OCCASION_PATHS[k], ICON_STROKE), { stencil: OCCASION_STEN[k] });

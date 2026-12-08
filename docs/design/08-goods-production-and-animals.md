@@ -325,7 +325,7 @@ The old Swedish saying *äng är åkers moder*, “the meadow is the mother of t
 
 - **Ownership:** each household owns its cattle herd and its sheep flock as two herds. A herd is the one unit that moves, grazes and posts jobs; its cattle are a short list of named animals (sex, birth, kind: calf, heifer, cow, bull, steer, ox), so calving, gelding, oxen and culling work and the log can name them, while sheep are counts (Agreed, 31 Oct; backlog VB-131).
 - **The founders' herds:** not every farm keeps animals; at least one farm keeps a bull, since oxen are castrated, and at least one keeps a ram; a farm with sheep keeps 4 ewes (Decided, 30 Oct). Three of the four founders farms keep cattle (2 cows each, the first also a bull) and two keep sheep (4 ewes each, the first also a ram); one keeps neither. One pair of oxen in the group, at the bull's farm; the others hoe until they raise oxen from bull calves (Agreed, 30 Oct).
-- **Food from animals:** a cow in milk gives 0.5 rations a day in summer, part of it kept as butter for winter (Agreed). Slaughter gives meat, a cow 15 rations' worth, an ox 18 and a sheep 3, which a household job salts into food that keeps; stored food spoils after a year (Decided, 30 Oct).
+- **Food from animals:** a cow in milk gives 0.5 rations a day in summer, part of it kept as butter for winter (Agreed). Slaughter gives meat, a cow 10 rations' worth, an ox 12 and a sheep 2 (about 100 kg of meat and fat from a 200 to 250 kg cow; section 2, Units and scales; Proposed, 8 Dec, was 15, 18 and 3), which a household job salts into food that keeps; stored food spoils after a year (Decided, 30 Oct).
 - **The byre** holds 6 cattle at first and is enlarged later by a building job (Agreed, 30 Oct).
 - **Numbers** are starting values to tune.
 
