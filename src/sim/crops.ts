@@ -53,7 +53,7 @@ const CROPS: CropTable = {
     yield: 200,
     seed: 50,
     sow: [0, 0, 9],
-    ripe: 26,
+    ripe: 15, // about 15 real weeks, real spring barley's ~100 days (Kim, 8 Dec; was 26, half a real year, ripe at the frost)
     wear: 0.08,
     weather: [
       [1, 'w', 0.1],
