@@ -29,8 +29,8 @@ M_sim_eventkinds.eventKinds('sim/carts', {
 // of an unladen one's. A cart is `hours` of work at the house and `timber` loads of the village's wood (a tree gives 3); each trip wears
 // it by `wear`, it is mended (mendHours) below `mendAt`, and at 0 it is gone. A head whose household took `misses` loads on the back in
 // a year, with no cart free and more waiting, has another built. What a load is, by what is carried: sheaves in rations; hay at
-// TRAVEL.hay units a ration of load, an ox cart at most TRAVEL.hayCart (10 on the back, 30 on a hand cart,
-// 60 on an ox cart: a meadow's 30 is three trips on the back; VB-394); firewood a trip's cutting
+// TRAVEL.hay units a weight of load, an ox cart at most TRAVEL.hayCart (8.75 on the back, 28.75 on a hand cart,
+// 146 on an ox cart: a meadow's 30 is four trips on the back; VB-394, units and scales 7 Dec); firewood a trip's cutting
 // (ECON.woodPerTrip) a back load, so a cart lets a pawn stay and cut further loads while the pile is short and the day lasts;
 // manure is carted `manure` times as fast with a cart (as the team's rate at the plough)
 const CART = {

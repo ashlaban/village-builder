@@ -63,9 +63,13 @@ function unsown(st: State, c: Cal) {
 //   to the soil at the year's end, whatever the field bears by then (rye is sown on it in autumn)
 // A stubble field hoed for its crop; a fallow field (the course, not the stage) is tilled and stays in stubble.
 //   browsed: absent, or the times roe deer got into it since it was sown (VB-139; each takes DEER.crop.loss of its yield)
-const hoed = (fd: Field) => {
+// `part`: the share of the field hoed, when its seed covers only part of it (partial sowing, Kim, 7 Dec): the part sown is the part hoed.
+const hoed = (fd: Field, part = 1) => {
   if (CROPS[fd.crop].fallow) fd.rest = 1;
-  else fd.stage = TASKS.plow.leaves;
+  else {
+    fd.stage = TASKS.plow.leaves;
+    if (part < 1) fd.part = part;
+  }
 };
 function sown(fd: Field, c: Cal) {
   fd.stage = TASKS.sow.leaves;
@@ -104,7 +108,8 @@ function standing(st: State, fd: Field) {
     (1 + tilthOf(st, fd)) *
     cropFactor(st, fd.crop) *
     (1 - HERD.stray.loss) ** (fd.trampled || 0) *
-    (1 - DEER.crop.loss) ** (fd.browsed || 0)
+    (1 - DEER.crop.loss) ** (fd.browsed || 0) *
+    (fd.part ?? 1) // a field sown in part yields in part (Kim, 7 Dec)
   );
 }
 // A reaping ends on a field still ripe; one whose crop was lost meanwhile, to the frost or left standing (fieldsFrost, lostRipe: in
@@ -127,6 +132,7 @@ function reaped(st: State, fd: Field, c: Cal) {
 // marks gone, and goes on to its next course unless left (VB-350).
 function cropEnds(fd: Field, next = true) {
   fd.stage = 'stubble';
+  delete fd.part;
   fd.sown = null;
   fd.held = 0;
   delete fd.trampled;

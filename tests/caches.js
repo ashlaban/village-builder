@@ -287,6 +287,16 @@ const inheritance = (st, yes) => {
     first(st, 'dropBooth', [{ actor: h0.holder, target: bid2, source: 'pawn' }]);
   // a levy's days: another adult sent, a day bought off, a day lent, a day broken and forgiven
   for (const o of levies(st)) fill(st, st.households[o.debtor.id]);
+  // a levy with four days named ahead, as the run may leave fewer: its days are set here (as tests/levies.js does), not left to chance
+  if (!levies(st).some((o) => o.named.length > 2)) {
+    const o = levies(st).find((x) => st.households[x.debtor.id] && !st.households[x.debtor.id].dissolved),
+      D = Math.floor(st.t / Sim.DAY) + o.terms.notice;
+    VB['sim/obligations'].setLevy(st, o.id, {
+      window: [D, D + 20],
+      asked: 4,
+      named: [0, 1, 2, 3].map((k) => ({ day: D + k, pawn: null })),
+    });
+  }
   const named = levies(st).filter((o) => o.named.length),
     debtor = (o) => st.households[o.debtor.id];
   first(
