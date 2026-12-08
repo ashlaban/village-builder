@@ -111,8 +111,7 @@ assert.strictEqual(Sim.eventLine(st, old), `${Sim.fullName(st.pawns[old.pawn])} 
     // a band of opinion crossed the same hour (sim/relations' touch, when a pair is touched) is an event of its own, not the move told
     // again: at heirs 7 on the default island since VB-519's traits (affinity by compatibility), Gunnar became the enemy of a neighbour the hour he moved
     const told = Sim.chronicle(s2, { pawn: e.pawn })
-      // a torp granted at the move (sim/torpgrant: the grant and its advance on the share) is told too, as events of their own
-      .filter((x) => x.ev.t === e.t && !['enemy', 'closeFriend', 'torpGranted', 'share'].includes(x.ev.kind))
+      .filter((x) => x.ev.t === e.t && !['enemy', 'closeFriend'].includes(x.ev.kind))
       .map((x) => x.ev.kind);
     assert.deepStrictEqual(told, ['cottage'], 'and its history tells the move once (VB-099)');
   }
