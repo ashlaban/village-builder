@@ -384,17 +384,24 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
   Sim.advance(st, DAY + (WORK[0] - (st.t % DAY)));
   // a member of a household with a field project under way and fields to hoe
   // (the first such household with two fields to hoe for its member: VB-312's new custom moved the seeded run)
+  // its field work in the barley's window: hoeing or sowing (with hoeing of 40 hours, Kim, 8 Dec, a household of six has hoed two fields
+  // by the second morning), and its project's step open to it
   const plows = (m) =>
     Sim.opportunities(st, m).filter(
       (o) =>
-        o.verb === 'work' && o.kind === 'plow' && st.jobs.has(o.target) && st.agents[m].job !== st.jobs.get(o.target),
+        o.verb === 'work' &&
+        (o.kind === 'plow' || o.kind === 'sow') &&
+        st.jobs.has(o.target) &&
+        st.agents[m].job !== st.jobs.get(o.target),
     );
+  const stepOpen = (m) =>
+    Sim.opportunities(st, m).some((o) => o.verb === 'work' && /^(clear|break|fell|grub)/.test(o.kind) && !o.why);
   let hh = null,
     id;
   for (const h of st.households) {
     const own = h.dissolved || h.farmstead === null ? null : VB['sim/projects'].ownOf(st, h.id);
     if (!own || own.what !== 'field') continue; // a field project (VB-1951: the probe's first with a project of its own may make a meadow)
-    const m = h.members.find((k) => Sim.age(st, st.pawns[k]) >= 16 && plows(k).length >= 2);
+    const m = h.members.find((k) => Sim.age(st, st.pawns[k]) >= 16 && plows(k).length >= 2 && stepOpen(k));
     if (m !== undefined && plows(m).length >= 2) {
       hh = h;
       id = m;
@@ -414,8 +421,8 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
   const work = Sim.opportunities(st, id).filter(
     (o) => o.verb === 'work' && st.jobs.has(o.target) && st.agents[id].job !== st.jobs.get(o.target),
   );
-  const hoes = work.filter((o) => o.kind === 'plow');
-  assert(hoes.length >= 2, `two fields to hoe, not ${hoes.length}`);
+  const hoes = work.filter((o) => o.kind === 'plow' || o.kind === 'sow');
+  assert(hoes.length >= 2, `two fields to hoe or sow, not ${hoes.length}`);
   Sim.inhabit(st, id);
   for (const o of hoes.slice(0, 2))
     assert.strictEqual(Sim.queue(st, st.player.pawn, { actor: id, verb: 'work', target: o.target }), true);
