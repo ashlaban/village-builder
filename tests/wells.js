@@ -152,7 +152,10 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
   Stores.put(st, hh, 'stone/granite', 6, 'pick');
   Sim.advance(st, 16 * DAY);
   check(!wellPlan(st, hh) && w.fresh[f.house] === FRESH.NONE, 'and with stone on the heap its head begins none');
-  check(project(st, hh) === true && wellPlan(st, hh), 'the played head may dig all the same');
+  // the heap topped up (its stone may have gone to other building meanwhile: a household richer in grain builds more, Kim, 8 Dec)
+  if (!(hh.stone.granite >= 6)) Stores.put(st, hh, 'stone/granite', 6 - (hh.stone.granite || 0), 'pick');
+  const dug = project(st, hh);
+  check(dug === true && wellPlan(st, hh), `the played head may dig all the same: ${dug}`);
 }
 // ---- 3b. the well is weighed by the household's day's fetch (VB-1604): a household of 12 digs where one of 4 at the same walk does not ----
 {
