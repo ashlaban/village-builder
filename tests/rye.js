@@ -65,7 +65,8 @@ for (let d = 1; d < 3 * YEAR_DAYS; d++) {
   }
   // the harvest: the most the field held in sheaves (VB-1951: a field further from the gate is carried in over more days, the sheaves on it
   // falling load by load)
-  if (fd.crop === 'rye' && fd.sown !== null)
+  // the first rye crop only (barley ripe in 15 days is in by summer, so the field's next rye is sown in year 3's autumn: Kim, 8 Dec)
+  if (fd.crop === 'rye' && fd.sown !== null && (!rye || rye.sown === fd.sown))
     rye = { sown: fd.sown, reaped: fd.reaped, held: Math.max(fd.held || 0, (rye && rye.held) || 0) };
   if (fd.crop === 'barley' && fd.sown !== null)
     barley = { sown: fd.sown, reaped: fd.reaped, held: Math.max(fd.held || 0, (barley && barley.held) || 0) };
@@ -94,16 +95,17 @@ assert(
 );
 assert(rye.held > 0.6 * CROPS.rye.yield && rye.held < 1.3 * CROPS.rye.yield, `rye harvest ${rye.held}`);
 assert(ryeMax >= rye.held - 1, `the rye threshed goes to the store as rye: at most ${ryeMax} held, ${rye.held} reaped`);
-// barley follows in spring of year 3 and is reaped in autumn
+// barley follows in spring of year 3 and is reaped in summer (ripe in 15 days: Kim, 8 Dec)
 const bs = when(barley.sown),
   br = when(barley.reaped);
 assert(
-  bs.year === 3 && bs.season === 0 && br.season === 2,
+  bs.year === 3 && bs.season === 0 && br.season === 1,
   `barley sown ${JSON.stringify(bs)}, reaped ${JSON.stringify(br)}`,
 );
 assert(barley.held > 0, 'barley harvest');
-// the soil at each year's end: fallow +0.08 (tilled), rye -0.08, barley -0.08
-assert.deepStrictEqual(yearEnd, [0.98, 0.9, 0.82], `soil at the years' ends ${yearEnd}`);
+// the soil at each year's end: fallow +0.08 (tilled), rye -0.08, barley -0.08 and its fallow course's rest after it +0.08 (barley in by
+// summer, Kim, 8 Dec)
+assert.deepStrictEqual(yearEnd, [0.98, 0.9, 0.9], `soil at the years' ends ${yearEnd}`);
 
 // ---- constructed states ----
 const st2 = tinyState(w, [{ at: [8, 8], farms: 1, sizes: [6] }], { seed: 7 });
@@ -120,7 +122,7 @@ assert.match(sowWhy(st2, hh2, g, autumn), /not hoed/);
 KINDS.plow.done(st2, j);
 assert.equal(g.stage, 'plowed');
 hh2.grain = { barley: 500, rye: CROPS.rye.seed - 1 };
-assert.match(sowWhy(st2, hh2, g, autumn), /holds 24 of the 25 rations of rye/);
+assert.match(sowWhy(st2, hh2, g, autumn), new RegExp(`holds ${CROPS.rye.seed - 1} of the ${CROPS.rye.seed} rations of rye`));
 KINDS.sow.done(st2, j, hh2, autumn);
 assert.equal(g.stage, 'plowed', 'not sown without a field of rye seed, whatever the barley');
 hh2.grain = { barley: 500, rye: CROPS.rye.seed };
@@ -185,5 +187,5 @@ assert.equal(
 assert.deepStrictEqual(Stores.CROP_LIST, ['barley', 'rye', 'peas', 'wheat', 'oats'], 'fallow is no grain');
 console.log(
   `rye: fallow tilled on summer day ${tilled.sday + 1}; rye sown autumn day ${rs.sday + 1}, reaped summer day ${rr.sday + 1} (${rye.held}); ` +
-    `barley reaped autumn day ${br.sday + 1} (${barley.held}); soil at the years' ends ${yearEnd.join(', ')}`,
+    `barley reaped summer day ${br.sday + 1} (${barley.held}); soil at the years' ends ${yearEnd.join(', ')}`,
 );
