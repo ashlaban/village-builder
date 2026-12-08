@@ -71,7 +71,7 @@ st.t += 12 * VB['sim/rules'].YEAR; // years on, it is nearly forgotten
 assert(Math.abs(term()) < Math.abs(t1) / 4, `the term fades: ${term()} from ${t1}`);
 
 // one that could not meet it is no breach
-st.t = t0;
+D.grain = { [crop]: Math.max(0, floorOf(st, D) - 1) }; // all its grain (it may hold more than one crop)
 D.grain = Object.assign({}, D.grain, { [crop]: Math.max(0, floorOf(st, D) - 1) });
 const n1 = VB.count.faithBroken;
 Offers.BASES.ask.refused(st, ask(30), o.answers[0]);

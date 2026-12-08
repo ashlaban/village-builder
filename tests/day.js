@@ -217,7 +217,7 @@ for (const id of st.liveHouseholds) {
     Sim.advance(s, 4.5);
     const mine = () => [...(s.jobsBy.get('household:0') || [])],
       reaps = () => mine().filter((j) => j.kind === 'reap');
-    for (const j of reaps()) j.hours = 70; // a reaping of three days for the household's hands
+    for (const j of reaps()) j.hours = 60; // a reaping of three days for the household's hands (60: with field work at its real hours the household also keeps up its wood)
     const id = s.households[0].members.find((m) => s.agents[m].job && s.agents[m].job.kind === 'reap');
     assert.ok(id !== undefined && reaps().length === 3, 'a member at the reaping');
     const day = dayOf(s, 0),

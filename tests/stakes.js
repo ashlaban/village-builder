@@ -46,9 +46,10 @@ const pj = (st, f) => {
   return s ? { tile: s.place, stage: s.kind } : null;
 };
 const map = Array.from({ length: 12 }, () => '.'.repeat(20));
-// One village of three farms at 10:00 on the first day: household 0 (8 people) and 2 (6) want a fourth field, household 1 (3) does not.
+// One village of three farms at 10:00 on the first day: household 0 (12 people) and 2 (10) want a fourth field, household 1 (3) does not
+// (a field's yield doubled with its real field work, Kim 8 Dec: larger households than before).
 function scene(dispute = 'first') {
-  const st = tinyState(tinyWorld(map), [{ at: [9, 6], farms: 3, sizes: [8, 3, 6] }], {
+  const st = tinyState(tinyWorld(map), [{ at: [9, 6], farms: 3, sizes: [12, 3, 10] }], {
     seed: 2,
     customs: { dispute },
   }); // seed 2: a seed where household 0's worker is still on the way when the contest is heard

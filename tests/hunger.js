@@ -65,6 +65,8 @@ for (const [order, check] of [
   hh.members = [man.id];
   man.hunger = 0;
   man.hungerLog = [];
+  // Kim 8 Dec: seed is eaten only when someone is starving; a fed day mends health, so each day here begins below the line
+  const starving = () => (man.health = VB['sim/rules'].HEALTH.seedBelow - 1);
   f.fields.forEach((fd, k) => {
     fd.stage = k < 3 ? 'plowed' : 'growing';
   });
@@ -72,6 +74,7 @@ for (const [order, check] of [
   const R = 1 / st.ECON.uncooked; // with no meals, a ration of need is R of grain, eaten uncooked (VB-119)
   hh.grain = { barley: 50 };
   const log0 = st.record.length;
+  starving();
   feedHousehold(st, hh);
   assert(Math.abs(Sim.grainOf(hh) - (50 - R)) < 1e-9, 'the short day eats one ration of the seed, no more');
   assert(man.hungerLog[0] === 0 && hh.hungryDays === 0, 'and the household is not hungry');
@@ -80,16 +83,20 @@ for (const [order, check] of [
     1,
     'the unsown fields are told',
   );
+  starving();
   feedHousehold(st, hh);
   assert.strictEqual(st.record.slice(log0).filter((e) => e.kind === 'seedEaten').length, 1, 'once a season');
   hh.grain = { barley: 0 };
+  starving();
   feedHousehold(st, hh);
   assert(man.hungerLog.pop() > 0 && hh.hungryDays === 1, 'nothing to eat is still hungry');
   hh.grain = { barley: 100 };
+  starving();
   feedHousehold(st, hh);
   assert(Math.abs(Sim.grainOf(hh) - (100 - R)) < 1e-9, 'grain above the reserve is eaten (one ration)');
   hh.grain = { barley: 76 };
   hh.members = [man.id];
+  starving();
   feedHousehold(st, hh);
   assert(
     Math.abs(Sim.grainOf(hh) - (76 - R)) < 1e-9,
