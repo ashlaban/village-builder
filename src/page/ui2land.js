@@ -323,6 +323,12 @@ function placeView(i, id, hh, f) {
   } else if (mi >= 0) {
     title = 'Hay meadow';
     say('meadow', actIcon('hay'), 'Mown in summer for the winter’s hay.', { label: 'Mown in summer' });
+  } else if (otherFarm(i, f)) {
+    // another farm's house: its name, its people, and Give (page/ui2give)
+    const g = otherFarm(i, f);
+    title = g.name;
+    const give = giveView(i, g, id, hh, facts);
+    if (give) acts.push(give);
   } else {
     title = VB['world/biomes'].BIOMES[w.biome[i]].name;
     if (V.tiles.field === i || V.tiles.meadow === i)
