@@ -22,7 +22,6 @@ import { tieOf } from './ties.ts';
 import { chooseWish, wishOf, wishesOf, nextAsking, askingIn, authored } from './wishes.ts';
 import { landed, mayHoldFarm } from './holding.ts';
 import { conclude } from './offers.ts';
-import { findSite } from './expansion.ts';
 import { claimableFarm, askLand, barred } from './farmclaims.ts';
 import { heirRanking } from './heirranking.ts';
 import { placeIfMarried, staysWhy } from './heirs.ts';

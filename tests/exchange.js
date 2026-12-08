@@ -128,6 +128,7 @@ let checks = 0;
     issue(st, { actor: { village: v.id }, verb: 'give', target: a.id, args: { good: 'grain', n: 5 }, source: 'help' }),
     'a village gives through its alderman',
   );
+  VB['sim/membership'].setAlderman(st, v, null); // the office vacant (a game begins with it filled, Kim 8 Dec 2026)
   assert(/has no alderman/.test(vgive(5)), 'with the office vacant the store gives nothing');
   VB['sim/membership'].setAlderman(st, v, b.holder);
   assert(/is not the alderman/.test(vgive(5, a.holder)), 'only the alderman gives from it');

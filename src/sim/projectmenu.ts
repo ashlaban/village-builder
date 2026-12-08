@@ -27,7 +27,6 @@ import { tierOf, turnWhy } from './rotations.ts';
 import { pickField, freesFields } from './fieldplans.ts';
 import { pickMeadow } from './meadows.ts';
 import { hayLoss } from './byre.ts';
-import { findSite } from './expansion.ts';
 import * as Obligations from './obligations.ts';
 import { OUTER } from './days.ts';
 import { torpWhy } from './torp.ts';
@@ -190,8 +189,8 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
   if (meadow >= 0) out.push({ what: 'claim', weight: MENU.base * ambition, tile: meadow });
   const [heir, ranked] = heirOf(st, hh);
   if (heir !== null) {
-    VB.count.projectMenu++; // a search of the village's reach for a site (findSite), counted with the menus
-    if (findSite(st, st.villages[f.village], false))
+    VB.count.projectMenu++; // a search for the torp's site (sim/torp torpSite), counted with the menus
+    if (heirWhy(st, hh, heir) === null)
       out.push({ what: 'heir', weight: (ranked >= 2 ? MENU.heirs : MENU.base) * generosity, heir });
   }
   // the storehouse by the grain it would save, the barn by the hay (VB-1898): a farm that leans on crops builds the one first, a farm
@@ -490,7 +489,8 @@ on('projectHanded', (st: State, d) => {
 // wood to fell its timber in; beside any other project (VB-1668).
 const barnWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'barn');
 // Why household hh may not begin a farm for pawn `heir` now, or null (the verb heirFarm): an adult of the household with no farm nor
-// plot (one under way counts: hasPlot); beside any other project (VB-1668; the site is the plot's to find).
+// plot (one under way counts: hasPlot); beside any other project (VB-1668); the alderman's leave and a torp's site (sim/torp torpWhy). The menu offers the
+// heir's farm by this same test.
 function heirWhy(st: State, hh: Household, heir: number) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
