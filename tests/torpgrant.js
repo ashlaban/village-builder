@@ -99,6 +99,18 @@ function world(playHead) {
   check(st.pawns[heir].advance && st.pawns[heir].advance.household === hh.id, 'with its advance');
   check(VB.count.torpsGranted >= 2, 'counted');
 }
+{
+  // a household with no cow still gives its ewes at the move (Kim, 8 Dec 2026: the cow it keeps binds only a cow given)
+  const { st, hh } = world(false),
+    H = VB['sim/herds'],
+    other = st.households[1];
+  for (const hd of H.herdsOf(st, hh)) if ('head' in hd) hd.head = hd.head.filter((h) => h.kind !== 'cow');
+  const sheep = H.herdOf(st, hh, 'sheep') || H.makeHerd(st, hh, 'sheep');
+  sheep.ewes = 4;
+  hh.hay = 1e6;
+  const n = VB['sim/droving'].startHerd(st, hh, other);
+  check(n === 2, `no cow, two ewes given (${n})`);
+}
 if (failed) {
   console.error(`torpgrant: ${failed} failed`);
   process.exit(1);
