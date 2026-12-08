@@ -31,6 +31,8 @@ import { askPlace, headPlace, servantOf } from './places.ts';
 import { smallVillage, waitingByVillage, reachOf } from './settle.ts';
 import { handover, betrothedOf } from './marriage.ts';
 import { declare } from './choices.ts';
+import { heirWhy } from './projectmenu.ts';
+import { hasPlot, awaitsCottage } from './allotment.ts';
 import { heldBy } from './offers.ts';
 //   a season (the due-queue st.asking of sim/wishes) and, holding no open offer about its future, makes the one its best open rung asks
 //   for: a match, by its spokesman (askMatch), answered within the asked side's days at any time of year (dueAnswer; Kim, 5 Dec
@@ -124,7 +126,20 @@ function askMatch(st: State, id: number, due: number, opts: AskOpts = {}) {
   const r = offerMatch(st, speaker, best, due, 'asking', best.fancy);
   return r === true && Number.isInteger(p.ask) ? 'made' : r === true ? 'nobody' : r;
 }
-type Cand = { m: Pawn; f: Pawn; home: number; to: number };
+type Cand = { m: Pawn; f: Pawn; home: number; to: number; promise?: number };
+// Whether pawn id's head could give it a torp to marry into (Kim, 8 Dec 2026: a landless younger son may be betrothed on the promise of a
+// torp, when his head could build one): one is under way for it, or the head may begin one now (sim/projectmenu heirWhy: its site, the
+// village's leave) and its household has the means to marry (`affords`).
+function promised(st: State, id: number, affords: (h: number) => boolean) {
+  const p = st.pawns[id],
+    hh = p.household === null ? null : st.households[p.household];
+  return (
+    !!hh &&
+    !hh.dissolved &&
+    hh.holder !== id &&
+    (hasPlot(st, id) || awaitsCottage(st, id) || (affords(hh.id) && heirWhy(st, hh, id) === null))
+  );
+}
 // The pawns of a settlers' party whose site is under way (sim/sites): asked by nobody and asking nobody until they have moved, as the
 // round's answers once kept them (answered when due, at any time of year, a match would take one from the party).
 const settling = (st: State) => new Set(st.sites.flatMap((x) => x.party.all));
@@ -144,6 +159,7 @@ function* candidates(st: State, id: number, { not = null, only = null, among = n
   const rules = matchRules(st),
     mine = rules.place(id),
     away = settling(st);
+  const pledged = new Map<number, boolean>();
   let n = 0;
   // The villages by land, the nearest first (the own village first), each read from its own part of the queue; the reading stops once
   // ASK.pool are weighed, so the villages beyond are never read (VB-1169).
@@ -167,9 +183,20 @@ function* candidates(st: State, id: number, { not = null, only = null, among = n
       const [m, f] = man ? [p, q] : [q, p];
       if (!kinOk(st, m.id, f.id, cu)) continue;
       const home = man ? rules.homeFor(m, f, cu, mine) : rules.homeFor(m, f, cu, undefined, mine);
-      if (home === null) continue;
+      if (home !== null) {
+        n++;
+        yield { m, f, home, to: q.id };
+        continue;
+      }
+      // no home under the custom: betrothed on the promise of a torp for one of them (Kim, 8 Dec 2026), living where it lives till then
+      if (cu.residence !== 'land') continue;
+      const pr = [m.id, f.id].find((x) => {
+        if (!pledged.has(x)) pledged.set(x, promised(st, x, rules.affords)); // once a walk: the site is sought
+        return pledged.get(x);
+      });
+      if (pr === undefined) continue;
       n++;
-      yield { m, f, home, to: q.id };
+      yield { m, f, home: st.pawns[pr].household as number, to: q.id, promise: pr };
     }
   }
 }
@@ -182,7 +209,7 @@ function offerMatch(st: State, speaker: number, c: Cand, due: number, source: So
     target: spokesmanOf(st, c.to),
     args: {
       basis: 'match',
-      gives: { man: c.m.id, home: c.home },
+      gives: { man: c.m.id, home: c.home, ...(c.promise === undefined ? {} : { promise: c.promise }) },
       wants: { woman: c.f.id },
       due,
       ...(fancy === undefined ? {} : { fancy }),

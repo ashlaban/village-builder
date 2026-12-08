@@ -10,7 +10,7 @@ import { YEAR, HUNGER } from './rules.ts';
 import { on } from './events.ts';
 import { issue } from './commands.ts';
 import { declare } from './choices.ts';
-import { fullName, spouseOf, unplanned, personEvent } from './records.ts';
+import { fullName, spouseOf, unplanned, personEvent, holdingOf } from './records.ts';
 import { betrothedOf, wedBetrothed, unbetroth } from './marriage.ts';
 
 M_sim_eventkinds.eventKinds('sim/betrothal', {
@@ -32,7 +32,11 @@ function prereqsOf(st: State, b: Betrothal) {
     });
   return [
     one('betrothed', 'social', true),
-    one('a home', 'place', !!hh && !hh.dissolved),
+    one(
+      b.promise === undefined ? 'a home' : 'the promised farm',
+      'place',
+      b.promise === undefined ? !!hh && !hh.dissolved : holdingOf(st, b.promise) !== null,
+    ),
     one(
       'fed',
       'material',
