@@ -4915,3 +4915,108 @@ p.u2-pinfo {
 .u2-chtold .told {
   font-style: italic;
 }
+/* the Dynasty tab's compact tree (page/ui2dynasty): parents, the pawn and its spouse, the children; a line down between the rows */
+.u2-tree {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0 2px;
+}
+.u2-trow {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  position: relative;
+}
+.u2-trow.wed > .u2-tnode + .u2-tnode::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 22px;
+  width: 16px;
+  border-top: 1.5px solid var(--soft);
+}
+.u2-trow.kids {
+  border-top: 1.5px solid var(--soft);
+  padding-top: 6px;
+}
+.u2-tdown {
+  display: block;
+  width: 0;
+  height: 10px;
+  border-left: 1.5px solid var(--soft);
+}
+.u2-tnode {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 58px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 12px var(--body);
+  color: var(--ink2);
+}
+.u2-tnode i {
+  position: relative;
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink2);
+  background: var(--paper2);
+  overflow: hidden;
+}
+.u2-tnode i img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.u2-tnode.me i {
+  box-shadow: 0 0 0 3px var(--pine);
+}
+.u2-tnode.dead i {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.u2-tnode small {
+  font-weight: 500;
+  color: var(--soft);
+}
+.u2-their {
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--gold2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.u2-their svg {
+  width: 11px;
+  height: 11px;
+  stroke: #fff;
+}
+.u2-twhole {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px auto 2px;
+}
+.u2-twhole svg {
+  width: 18px;
+  height: 18px;
+}
+/* the whole tree over the new interface: above its layers, with only the views Kim kept (household, village, line) */
+body.ui2 .tree {
+  z-index: 60;
+}
+body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='village']):not([data-mode='line']) {
+  display: none;
+}

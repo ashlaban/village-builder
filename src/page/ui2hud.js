@@ -358,6 +358,7 @@ const UI_CLICKS = {
     ui.ftab = d.k; // a tab of the pawn's panel (page/ui2pawn)
     ui.finfo = null;
   },
+  wholetree: (d) => openWholeTree(+d.pawn), // the family records' tree, full screen (page/ui2dynasty)
   faceof: (d) => {
     // a person's row in a list: the portrait becomes theirs, its panel open (Kim: one panel, reused for every pawn)
     ui.face = +d.pawn === played() ? null : +d.pawn;
@@ -474,6 +475,11 @@ if (UI2) {
     // the tap that opened a callout presses nothing in it: what appears under the finger is not what was aimed at
     // nor a tap while the camera still flies to it (the window's act, Show): the card moves until the flight ends
     if (e.target.closest('.u2-anch, .u2-ring') && (performance.now() - (ui.tapAt || 0) < 450 || intro)) return;
+    // the chronicle in the Dynasty tab (page/ui2chron, page/ui2dynasty): its rungs and entries unfold in place
+    if (e.target.closest('.u2-dpart[data-part="chron"]') && chronTap(e)) {
+      redraw('facep');
+      return renderHud();
+    }
     const t = e.target.closest('[data-tab]'),
       b = e.target.closest('[data-hud]'),
       pc = e.target.closest('[data-pc]');

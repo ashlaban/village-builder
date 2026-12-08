@@ -1,0 +1,72 @@
+// @suite extended
+// The pawn panel's Dynasty tab (VB-2157; Kim, 6 Dec 2026): the compact tree at its top, the played pawn among its parents and children;
+// a tap on a child's face makes the panel the child's, the tab kept.
+const { builtPage } = require('./lib/page');
+const assert = require('assert'),
+  fs = require('fs'),
+  path = require('path');
+const { chromium } = require('playwright');
+const { browserHTML } = require('./lib/browser');
+const root = path.join(__dirname, '..');
+const pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
+const HOOK = 'let st = null,\n';
+const html = browserHTML(builtPage({ ui2: true }).replace(HOOK, 'window.__dyn = (s) => eval(s);\n' + HOOK));
+assert(html.includes('window.__dyn'), 'page hook exists');
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }),
+      errors = [];
+    page.setDefaultTimeout(90000);
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
+    await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
+      /pixi(\.min)?\.js/.test(r.request().url())
+        ? r.fulfill({ contentType: 'application/javascript', body: pixi })
+        : r.fulfill({ contentType: 'text/css', body: '' }),
+    );
+    await page.goto('https://village.test/#pt7');
+    await page.waitForSelector('#choose:not([hidden])');
+    await page.locator('button', { hasText: 'Play as' }).first().click();
+    await page.waitForFunction(() => !document.getElementById('u2').hidden);
+    await page.evaluate(() => window.__dyn('setSpeed(0)'));
+    await page.click('#u2Face');
+    await page.click('.u2-ftab[data-k="dyn"]');
+    await page.waitForSelector('.u2-dpart[data-part="tree"] .u2-tree');
+    const me = await page.locator('.u2-tnode.me span').innerText(),
+      want = await page.evaluate(() => window.__dyn('st.pawns[played()].given'));
+    assert.strictEqual(me, want, `the tree is the played pawn's: ${me}`);
+    const kids = await page.locator('.u2-trow.kids button.u2-tnode').count(),
+      n = await page.evaluate(() =>
+        window.__dyn('Sim.childrenOf(st, played()).filter((k) => st.pawns[k].died === null).length'),
+      );
+    assert.strictEqual(kids, n, `a face for each living child: ${kids} of ${n}`);
+    let other = '';
+    if (kids) {
+      other = await page.locator('.u2-trow.kids button.u2-tnode span').first().innerText();
+      await page.locator('.u2-trow.kids button.u2-tnode').first().click();
+      await page.waitForFunction((g) => document.querySelector('.u2-tnode.me span').innerText === g, other);
+      assert.strictEqual(
+        await page.locator('.u2-ftab[data-k="dyn"]').getAttribute('aria-selected'),
+        'true',
+        'the Dynasty tab stays open for the child',
+      );
+    }
+    // the whole tree, full screen, with the three views Kim kept
+    await page.click('.u2-twhole');
+    await page.waitForSelector('#tree:not([hidden])');
+    const views = await page
+      .locator('#treeModes [data-mode]:visible')
+      .evaluateAll((bs) => bs.map((b) => b.dataset.mode));
+    assert.deepStrictEqual(views, ['household', 'village', 'line'], `the whole tree's views: ${views}`);
+    await page.click('#treeClose');
+    await page.waitForSelector('#tree[hidden]', { state: 'attached' });
+    assert.deepStrictEqual(errors, [], `no page errors: ${errors.join('; ')}`);
+    console.log(`browser-dynasty: ${me}'s tree, ${kids} living children${other ? `; tapped ${other}` : ''}`);
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
