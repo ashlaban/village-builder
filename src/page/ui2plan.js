@@ -85,6 +85,12 @@ const TILE_CHAINS = {
     offer: 'Bring in this field',
     done: 'the field is reaped when ripe and carried in',
   },
+  give: {
+    name: 'Give grain',
+    icon: () => actIcon('gift'),
+    offer: 'Give grain',
+    done: 'grain carried to another farm as a gift',
+  },
 };
 // Why a task of the plan waits (Sim.planView's `waits`, VB-1651), in words; '' while it is worked or next.
 const whenWords = (t) => {

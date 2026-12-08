@@ -125,7 +125,7 @@ A household's carts are items: built at the house, worn by use, mended, and at l
 | Aspect | Design | Status |
 | --- | --- | --- |
 | Loads | 30 rations on the back, 90 on a hand cart, 300 on an ox cart (a back load is 25 to 30 kg, a hand cart's 100 to 150 kg on a track, an ox cart's 500 to 800 kg, halved since sheaves and hay fill a cart before they weigh it down) | Decided, 12 Nov |
-| Pace | A laden pawn walks at 0.9 of its pace with the load on its back, 0.8 with a hand cart, 0.6 beside the oxen | Agreed, 12 Nov |
+| Pace | A laden pawn walks slower than its pace, more slowly with a hand cart and slowest beside the oxen (starting values: [tuning.md](../tuning.md#starting-values-from-the-design)) | Agreed, 12 Nov |
 | Taking a cart | A pawn taking a load takes the household's best free cart: the ox cart if the team is free (at no plough, with no other cart), else a hand cart, else the back. The cart is out until the pawn is home. A pawn released away from its farm with a cart out (a death, its household dissolving, a call from its work) leaves the cart standing where it was, with its load and its team, until a hand of the household fetches it home; one nobody fetches by the autumn frost is lost, and the record names it (Proposed, VB-649, VB-993, 17 Nov) | Decided, 12 Nov |
 | What is carted | Sheaves and hay by the load (a meadow's 30 units of hay are five trips on the back, two with a hand cart, one with an ox cart; it was one trip whatever the load). Firewood: a trip's cutting is a back load, and with a cart the cutter stays and cuts further loads while the pile is short of its goal and the working day lasts. Dung is carted 1.5 times as fast with a hand cart and 2.5 times with an ox cart. Timber, stone and water are carried as before | Proposed (built) |
 | Wear | Each trip wears a cart by 2%; below half it is mended, 3 hours at the house; at nothing it is gone, and the log tells it | Decided (it wears), Proposed (numbers) |
@@ -180,7 +180,7 @@ The cost of crossing a tile is compiled into an array and changes on the winter'
 | The back | 30 (Decided, 12 Nov) | 0.9 | Anywhere a walker goes |
 | Hand cart | 90 (Decided, 12 Nov) | 0.8 | Meadow, field, stubble, shore, heath, a green, a ford, a bridge; other ground only on a path, a lane or a built way; no step whose slope costs more than 2 times |
 | Ox cart | 300 (Decided, 12 Nov) | 0.6 | Meadow, field, stubble, shore, a green, a ford of a brook or stream, a bridge; other ground only on a lane or a built way; no step whose slope costs more than 1.6 times; marsh only on a causeway |
-| Hand sledge | 90 | 0.85 | Where snow lies or ice bears, any ground a walker crosses |
+| Hand sledge | 90, as the hand cart: a person pulls about as much on runners as on wheels (Kim, 7 Dec) | 0.95 on a trodden lane or way or on ice that bears, 0.85 elsewhere (Kim, 7 Dec): the winter way's gain is its shorter, flatter line and its pace, not a larger load | Where snow lies or ice bears, any ground a walker crosses |
 | Ox sledge | 450: a sledge on snow carries more than a cart | 0.7 | The same; no step whose slope costs more than 2 times |
 | Small boat (the fishing boat) | 150 beyond its rower, a passenger counting 40 | 0.5 a tile of water, and 3 to put out | The sea within 3 tiles of land, a lake; a river of the widest kind, 0.5 a tile down and 0.75 up, a ford a portage of 3 |
 | Large boat | 900, or 12 people, beyond its crew of 4 | 0.35 a tile, and 3 to put out | The sea within 8 tiles of land, a lake |

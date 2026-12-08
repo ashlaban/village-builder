@@ -1,7 +1,9 @@
 // @suite extended
-// VB-092: the Stores panel. A village's card opens it as a table of the village's households, their total and the village's own store;
-// a household's Stores tab opens it for that household; a household's row selects its farm, as clicking the farm does.
-const { classicPage } = require('./lib/page');
+// VB-092, the new interface (page/ui2anchor; Kim, 29 Nov): the played household's stores, opened by the Social mode's Household, as a
+// thin list over the farmstead: a row for each good its head reckons (food, firewood, hay; Sim.supplyOutlook), each with a chip of the
+// seasons the store lasts, whose tap unfolds the reckoning under it and whose second tap folds it. The village's table of the old
+// interface has no place in the new one yet (its Village submode is not built).
+const { builtPage, setPace } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -10,11 +12,9 @@ const { browserHTML } = require('./lib/browser');
 const root = path.join(__dirname, '..');
 const pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
 const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
-const rawHTML = classicPage().replace(
+const rawHTML = builtPage().replace(
   HOOK,
-  HOOK +
-    ' window.__storesTest = { get st() { return st; }, get selFarm() { return selFarm; }, ' +
-    'village(id) { selectVillage(id, false); }, farm(id) { selectFarm(id, false); } };',
+  HOOK + ' window.__storesTest = { get st() { return st; }, get Sim() { return Sim; }, played: () => played() };',
 );
 const html = browserHTML(rawHTML);
 assert(html.includes('window.__storesTest'), 'page hook exists');
@@ -44,63 +44,38 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
     await page.waitForFunction(() => document.getElementById('loader').classList.contains('done'), null, {
       timeout: 120000,
     });
-    await page.click('#chooseWatch');
-    await page.click('[data-speed="0"]');
-    await page.waitForFunction(() => window.__storesTest.st);
-    // the village's card: its button opens the panel, a row a household, the total and the village's store
+    await page.click('#choosePlay'); // the suggested pawn: a holder of the first village
+    await setPace(page, 0);
+    // the goods its head reckons: those the outlook gives a reading
     const want = await page.evaluate(() => {
-      const st = window.__storesTest.st,
-        v = st.villages.findIndex((x) => x.farmsteads.filter((f) => st.farmsteads[f].household !== null).length >= 2);
-      window.__storesTest.village(v);
-      return { v, n: st.villages[v].farmsteads.filter((f) => st.farmsteads[f].household !== null).length };
+      const { st, Sim } = window.__storesTest,
+        O = Sim.supplyOutlook(st, st.pawns[window.__storesTest.played()].household);
+      return ['food', 'fuel', 'hay'].filter((k) => O[k] && O[k].state !== 'none').length;
     });
-    assert(want.v >= 0, 'a village of two households or more');
-    await page.evaluate((v) => document.querySelector(`#tile [data-stores-village="${v}"]`).click(), want.v); // the card may show it folded
+    assert(want >= 2, `the household reckons food and firewood at least: ${want}`);
+    // Social, then Household
+    await page.click('#u2Mode');
+    await page.click('#u2Modes [data-mode="social"]');
+    await page.click('#u2Modes [data-sub="household"]');
+    await page.waitForSelector('.u2-astore li');
+    const rows = await page.locator('.u2-astore li').count();
+    assert.strictEqual(rows, want, 'a row for each good the head reckons');
+    const chip = page.locator('.u2-astore .u2-aday').first();
+    assert.strictEqual(await chip.getAttribute('aria-pressed'), 'false');
+    assert(
+      /^Lasts .+ on the store alone/.test(await chip.getAttribute('aria-label')),
+      'the chip says how long it lasts',
+    );
+    await chip.click();
     await page.waitForFunction(
-      () => !document.getElementById('drawer').hidden && document.querySelector('#drawerBody table.stores'),
+      () => document.querySelector('.u2-astore .u2-aday').getAttribute('aria-pressed') === 'true',
     );
-    const shown = await page.evaluate(() => ({
-      title: document.getElementById('drawerTitle').textContent,
-      rows: document.querySelectorAll('#drawerBody tbody tr.household').length,
-      total: document.querySelectorAll('#drawerBody tfoot tr.total').length,
-      village: document.querySelectorAll('#drawerBody tfoot tr.village').length,
-      heads: [...document.querySelectorAll('#drawerBody thead th')].map((t) => t.textContent),
-    }));
-    assert.strictEqual(shown.title, 'Stores');
-    assert.deepStrictEqual([shown.rows, shown.total, shown.village], [want.n, 1, 1], `rows: ${JSON.stringify(shown)}`);
-    assert(shown.heads.includes('Grain'), 'a grain column');
-    // a household's row selects its farm
-    const farm = await page.evaluate(
-      () => +document.querySelector('#drawerBody [data-stores-farm]').dataset.storesFarm,
-    );
-    await page.click('#drawerBody [data-stores-farm]');
+    await page.locator('.u2-astore .u2-aday').first().click();
     await page.waitForFunction(
-      (f) => window.__storesTest.selFarm === f && !document.getElementById('tile').hidden,
-      farm,
-    );
-    assert(await page.evaluate(() => document.getElementById('drawer').hidden), 'the card replaces the panel');
-    // the household's Stores tab: its button opens the panel for that household alone
-    const hh = await page.evaluate((f) => window.__storesTest.st.farmsteads[f].household, farm);
-    await page.evaluate(() => document.getElementById('tabStores').click()); // the card's Stores tab
-    await page.waitForSelector(`#tile [data-stores-household="${hh}"]`, { state: 'attached' });
-    await page.evaluate((h) => document.querySelector(`#tile [data-stores-household="${h}"]`).click(), hh);
-    await page.waitForFunction(
-      () => !document.getElementById('drawer').hidden && document.querySelector('#drawerBody table.stores'),
-    );
-    const one = await page.evaluate(() => ({
-      rows: document.querySelectorAll('#drawerBody tbody tr.household').length,
-      foot: document.querySelectorAll('#drawerBody tfoot tr').length,
-      wider: !!document.querySelector('#drawerBody [data-stores-village]'),
-    }));
-    assert.deepStrictEqual(
-      one,
-      { rows: 1, foot: 0, wider: true },
-      'a household: its row alone, and a way to its village',
+      () => document.querySelector('.u2-astore .u2-aday').getAttribute('aria-pressed') === 'false',
     );
     assert.deepStrictEqual(errors, [], 'no page errors');
-    console.log(
-      `browser-stores: village ${want.v}, ${want.n} households, columns ${shown.heads.slice(1).join(', ')}; a row selects its farm`,
-    );
+    console.log(`browser-stores: the played household's stores, ${rows} goods; a chip unfolds and folds its reckoning`);
   } finally {
     await browser.close();
   }

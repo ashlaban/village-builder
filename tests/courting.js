@@ -16,7 +16,7 @@ const at = (st, t) => {
   st.t = st.tick / TICKS;
 };
 const { seedAsking } = VB['sim/wishes'];
-const { askFor, askCourted, dueRound } = VB['sim/asking'];
+const { askFor, askCourted, dueRound, dueAnswer } = VB['sim/asking'];
 const { barred, review, leavers } = VB['sim/courting'];
 const { emit } = VB['sim/events'];
 const { issue } = VB['sim/commands'];
@@ -147,11 +147,11 @@ const last = (st, id, kind) =>
   fond(st, 8, 2);
   goodTalk(st, 8, 2);
   const o = st.offers.find((x) => x.id === st.pawns[8].ask);
-  assert.ok(o && o.basis === 'match' && o.courted === true && o.round === true, 'their offer is open');
+  assert.ok(o && o.basis === 'match' && o.courted === true && !o.round, 'their offer is open');
   assert.deepStrictEqual(
     [o.from, o.to, o.gives.man, o.wants.woman, o.due],
-    [8, 2, 8, 2, dueRound(st)],
-    'from him to her, due at the round',
+    [8, 2, 8, 2, dueAnswer(st)],
+    "from him to her, answered within the asked side's days",
   );
   assert.deepStrictEqual(
     o.answers.map((a) => a.key).sort(),
@@ -161,9 +161,9 @@ const last = (st, id, kind) =>
   assert.strictEqual(askCourted(st, 2), 'held', 'no second offer while it is open');
   assert.strictEqual(askFor(st, 8), 'held');
   sound(st, 'the offer open');
-  at(st, dueRound(st));
-  movingRound(st);
-  assert.strictEqual(R.spouseOf(st, 8), 2, 'they marry at the round');
+  at(st, o.due);
+  VB['sim/offers'].dueOffers(st);
+  assert.strictEqual(R.spouseOf(st, 8), 2, 'they marry when it is answered, not at the round');
   assert.ok(
     st.pawns[8].courting === null && st.pawns[2].courting === null && st.courtships.length === 0,
     'married, they court no more',
@@ -205,17 +205,18 @@ const last = (st, id, kind) =>
 }
 
 // 4. A refusal: her father holds his father an enemy and says no; each of the two remembers that head, they keep courting, he asks no
-//    other; at the next round the one who holds that head ill asks for service, whatever the hands at home
+//    other; at the next round after it the one who holds that head ill asks for service, whatever the hands at home
 {
   const st = world(true);
   fond(st, 8, 2);
   goodTalk(st, 8, 2);
   sour(st, 0, 6);
   assert.ok(Rel.opinionOf(st, 0, 6) <= VB['sim/ties'].SOCIAL.enemy, 'her father holds his an enemy');
-  at(st, dueRound(st));
+  const asked = st.offers.find((x) => x.id === st.pawns[8].ask);
+  at(st, asked.due); // answered within the asked side's days, at any time of year (Kim, 5 Dec 2026)
   const before = Rel.opinionOf(st, 8, 0);
   st.rng.society.fix = 0.99;
-  movingRound(st);
+  VB['sim/offers'].dueOffers(st);
   delete st.rng.society.fix;
   assert.ok(R.spouseOf(st, 8) === null && courting(st, 8, 2), 'refused, they keep courting');
   for (const id of [8, 2]) {

@@ -42,6 +42,8 @@ const ui = {
   fellAt: null,
   /** @type {number | null} the amount Fell offers next, the one last chosen */
   fellN: null,
+  /** @type {{tile: number, n: number} | null} the rations on Give's slider at another farm's house (page/ui2give) */
+  giveAt: null,
   // ---- the plan bar (page/ui2plan, ui2day) ----
   /** @type {string | null} the open card of the plan bar */
   pc: null,
@@ -379,6 +381,11 @@ const UI_CLICKS = {
     ui.yardShow = !!ui.yard;
     ui.binfo = ui.cinfo = null;
   },
+  give: (d) =>
+    sayResult(
+      playerPlan('add', { give: +d.tile, n: +d.n }),
+      `Added to the plan: ${plural(+d.n, 'ration')} of grain to ${giveName(+d.tile)}.`,
+    ),
   fell: (d) =>
     sayResult(playerPlan('add', { fell: +d.tile, n: +d.n }), `Added to the plan: felling, ${plural(+d.n, 'load')}.`),
   cutwood: () =>

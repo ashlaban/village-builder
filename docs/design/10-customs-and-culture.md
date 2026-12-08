@@ -21,7 +21,7 @@ Daily contact moves attitudes; only the yearly round turns them into practice, c
 
 ### Custom dimensions
 
-Gender eligibility, number of heirs, timing of succession and claims on empty farms are customs (Decided). The full set, default “Old Nordic” positions and malleability (1 = easiest to change) are Agreed. Who makes a match (Proposed, VB-826) follows Disputed claims; the three customs of the animals (Decided, 16 Nov) are its last rows; their options are told in Goods, production and animals, Customs of the animals.
+Gender eligibility, number of heirs, timing of succession and claims on empty farms are customs (Decided). The default “Old Nordic” positions are the starting culture (Decided, Kim, 7 Dec; later a pool of starting cultures to choose from). Malleability (1 = easiest to change) is a starting value, tuned in `docs/tuning.md`, Starting values from the design. Who makes a match (Proposed, VB-826) follows Disputed claims; the three customs of the animals (Decided, 16 Nov) are its last rows; their options are told in Goods, production and animals, Customs of the animals.
 
 | Custom | Options | Default | Malleability |
 | --- | --- | --- | --- |
@@ -38,16 +38,19 @@ Gender eligibility, number of heirs, timing of succession and claims on empty fa
 | Which child inherits | The eldest; the youngest; chosen by the parent | The eldest | 0.25 |
 | Where a married couple lives | With whoever holds land; at the husband's home; at the wife's home | With the land | 0.2 |
 | Closest kin who may marry | Third cousins or further; second cousins or further; first cousins or further; uncle–niece or further (civil degree 8, 6, 4 or 3 and up; siblings never) | Second cousins or further | 0.12 |
-| Heir to their own parents' farm | Steps behind other relatives, so farms are not combined; keeps their place, so farms may be combined | Steps behind (Agreed) | 0.6 (Agreed) |
-| Who eats first when food is short | Equal shares; children first; those who work first | Equal shares (Agreed) | 0.5 (Agreed) |
-| Children born outside marriage | Inherit like other children; inherit after children born in marriage; do not inherit | After children born in marriage (Agreed) | 0.5 (Agreed) |
-| Disputed claims | The first claim stands; the strongest claim stands (the one most recently worked or renewed); kin of the tile's last owner first; the meeting decides by voice-weighted support | The first claim stands (Agreed) | 0.7 (Agreed) |
+| Kin by marriage who may marry (`affinity`) | None within the fourth degree of affinity; none in the direct line (step-parent, parent-in-law); no bar | None in the direct line (Built) | 0.12 |
+| What the alderman is kept with (`keep`; VB-463) | Days of work; a share of the surplus; nothing (Inheritance, expansion and other bodies, The alderman's keep) | Days of work (Built) | 0.4 |
+| Passage over standing hay (`passage`; VB-816) | Anyone may cross a meadow; a meadow in grass is crossed only along its ways (fields in crop are never crossed) | Anyone may cross (Built) | 0.5 |
+| Heir to their own parents' farm | Steps behind other relatives, so farms are not combined; keeps their place, so farms may be combined | Steps behind (Decided, Kim, 7 Dec) | 0.6 |
+| Who eats first when food is short | Equal shares; children first; those who work first | Equal shares (Decided, Kim, 7 Dec) | 0.5 |
+| Children born outside marriage | Inherit like other children; inherit after children born in marriage; do not inherit | After children born in marriage (Decided, Kim, 7 Dec) | 0.5 |
+| Disputed claims | The first claim stands; the strongest claim stands (the one most recently worked or renewed); kin of the tile's last owner first; the meeting decides by voice-weighted support | The first claim stands (Decided, Kim, 7 Dec) | 0.7 |
 | Who makes a match | The heads (a spokesman asks whatever the member's wish or courtship; a member's no costs the head's opinion twice over); the heads, with the couple's consent; the couple (each speaks for itself, and a woman asks from the first asking day) | The heads, with consent (Proposed, VB-826, 19 Nov) | 0.4 (Proposed) |
 | Grazing on the commons | By land share; open to all; the meeting allots (once there is an alderman) | By land share (Decided, 16 Nov) | 0.4 (Proposed) |
 | Stocking for winter | To the hay; keep the herd | To the hay (Decided, 16 Nov) | 0.6 (Proposed) |
 | Herding | Each farm its own; by turns for the village (*byahjord*) | Each farm its own (Decided, 16 Nov) | 0.3 (Proposed) |
 
-### How attitudes move (Agreed)
+### How attitudes move (Built; Kim, 7 Dec)
 
 - **Anchored social influence:** a pull towards the weighted average of one's contacts, anchored to what was learned young (Friedkin and Johnsen 1990).
 - **Contacts:** weighted by time together at work, in the household and at the well or green, plus kin; ties fade with a half-life of about a year.
@@ -93,7 +96,7 @@ A village with a 10% tie forms local practice after about 1.5 generations, again
 
 | Rules of a culture | A lighter kind beside the voted practices: a rule the whole culture holds, with its options and the one every culture starts with, not voted on at a meeting and not drifting; a culture that splits off keeps its parent's. The first is what follows a meeting that does not decide (Work, Village routines). The animals add two, hunting (free) and how hay from common meadows is shared (by work), each to become a voted practice once villages have reason to differ (Animals, Customs of the animals). Slice 9 adds one, the rite's days: each village its own (the one every culture starts with), or the same days everywhere. It is a rule of the culture and not a voted practice because nothing yet gives a pawn a stake in it; the days themselves are each village's own, so villages differ under it from the start (16 Nov, VB-775) | Decided, 10 Nov (the first); Decided, 16 Nov (the animals' two); the rite's days Proposed, 16 Nov (VB-189) |
 
-Slice 5's practices (Proposed, 11 November 2026; VB-184), with default and malleability as the custom dimensions give them:
+Slice 5's practices (Proposed, 11 November 2026; VB-184; the first four Built, Kim, 7 Dec), with default and malleability as the custom dimensions give them:
 
 | Practice | Options | Default | Malleability |
 | --- | --- | --- | --- |

@@ -231,7 +231,7 @@ const hate = (st, a, b) => {
   steps(st, 1, d1);
   const next = st.offers.find((o) => o.basis === 'match' && o.gives.man === 10);
   assert.ok(
-    next && next.wants.woman !== 4 && next.due === d1 + DAY && next.round,
+    next && next.wants.woman !== 4 && next.due === d1 + DAY,
     `asked anew, due the next day: ${JSON.stringify(next)}`,
   );
   assert.strictEqual(st.pawns[10].ask, next.id);

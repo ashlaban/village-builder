@@ -45,9 +45,9 @@ const outDir = path.resolve(opt('out', '.')),
   overlay = opt('overlay', null),
   htmlPath = opt('html', null);
 const pixi = fs.readFileSync(root + '/node_modules/pixi.js/dist/pixi.min.js');
-const html = (htmlPath ? fs.readFileSync(htmlPath, 'utf8') : require('../tests/lib/page').classicPage()).replace(
+const html = (htmlPath ? fs.readFileSync(htmlPath, 'utf8') : require('../tests/lib/page').builtPage()).replace(
   'let st = null,\n  speed = 1,\n  selPawn = -1;',
-  'let st = null,\n  speed = 1,\n  selPawn = -1; window.__vb = { get st() { return st; }, cam: () => cam, Sim: () => Sim, ' +
+  'let st = null,\n  speed = 1,\n  selPawn = -1; window.__vb = { get st() { return st; }, get speed() { return speed; }, cam: () => cam, Sim: () => Sim, ' +
     'reachFrom(v) { selectVillage(v, false); if (!overlayOn || overlayOn.id !== "reach") chooseOverlay("reach"); }, view(x, y, z) { stopIntro(); cam.x = x; cam.y = y; cam.z = z; zt = z; vel.x = vel.y = 0; } };',
 );
 if (!html.includes('window.__vb')) throw new Error('hook not found: the page script changed');
@@ -80,21 +80,16 @@ fs.writeFileSync(page_, html);
   await page.waitForFunction(() => document.getElementById('loader').classList.contains('done'), null, {
     timeout: 180000,
   });
-  // A new game opens on the choice of whom to play, which holds the game paused, covers the speed buttons and gives the game its speed back
-  // when it closes: leave it as Watch only does, then pause, so that the shots show the map alone and the run they were asked for.
+  // A new game opens on the choice of whom to play, which holds the game paused and gives the game its speed back when it closes: leave it
+  // as Watch only does, then pause (the new interface's pace corner: page/ui2), so that the shots show the run they were asked for. The
+  // corners are hidden, so the shots show the map alone.
   await page.evaluate(() => {
-    for (const q of ['#chooseWatch', '[data-speed="0"]']) {
-      const b = document.querySelector(q);
-      if (b) b.click();
-    }
+    const w = document.getElementById('chooseWatch');
+    if (w) w.click();
+    if (window.__vb.speed) document.querySelector('#u2Paces [data-u2speed="0"]').click();
   });
-  if (
-    !(await page.evaluate(
-      () =>
-        document.querySelector('[data-speed="0"]').getAttribute('aria-pressed') === 'true' &&
-        document.getElementById('choose').hidden,
-    ))
-  )
+  await page.addStyleTag({ content: '#u2Top, #u2Bottom, #u2Dock, #u2Pins { visibility: hidden !important; }' });
+  if (!(await page.evaluate(() => window.__vb.speed === 0 && document.getElementById('choose').hidden)))
     throw new Error('the page is not paused on the map: the choice of whom to play, or the speed buttons, changed');
   const t0 = Date.now();
   await page.evaluate(

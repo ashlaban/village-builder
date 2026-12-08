@@ -136,6 +136,7 @@ body:not(.ui2) .u2 {
 }
 .u2 .u2-corner {
   position: relative;
+  flex: none; /* a corner never shrinks below its 52 px target on a narrow phone; the calendar takes the squeeze */
   width: 52px;
   height: 52px;
   padding: 0;
@@ -357,6 +358,11 @@ body:not(.ui2) .u2 {
 .u2-fold.up {
   top: auto;
   bottom: 60px;
+  /* a phone on its side is too short for the whole list: it scrolls inside the screen, under the top bar */
+  max-height: calc(100dvh - 140px);
+  overflow-y: auto;
+  padding: 4px;
+  margin: -4px;
 }
 .u2-fold.left {
   right: auto;
@@ -4702,4 +4708,210 @@ p.u2-pinfo {
 .u2-dnone svg {
   width: 22px;
   height: 22px;
+}
+/* the chronicle of the line (page/ui2chron; Kim, 5 Dec): a ladder, oldest at the top, the one played now at the foot and unfolded */
+.u2-lifebook {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 1.5px solid rgba(31, 42, 38, 0.35);
+  border-radius: 10px;
+  color: #1f2a26;
+}
+.u2-lifebook svg,
+.u2-chtop svg {
+  width: 22px;
+  height: 22px;
+}
+.u2-chronlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
+  background: rgba(15, 22, 19, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  padding: 72px 10px 16px;
+}
+.u2-chronlay[hidden] {
+  display: none;
+}
+.u2-chpanel {
+  position: relative;
+  width: min(380px, 100%);
+  background: #f7f0df;
+  color: #1f2a26;
+  border: 1.5px solid #1f2a26;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(15, 22, 19, 0.5);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.u2-chron {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.u2-chclose {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  color: #1f2a26;
+}
+.u2-chtop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 10px;
+  font-size: 19px;
+  border-bottom: 1px solid rgba(31, 42, 38, 0.18);
+}
+.u2-chladder {
+  list-style: none;
+  margin: 0;
+  padding: 0 10px 12px;
+  overflow-y: auto;
+  flex: 1;
+  background: linear-gradient(#7fa08f, #7fa08f) 41px 0 / 3px 100% no-repeat;
+}
+.u2-chrung {
+  border-bottom: 1px solid rgba(31, 42, 38, 0.14);
+}
+.u2-chhead {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 10px 4px;
+  color: inherit;
+  font: inherit;
+}
+.u2-chrung.open > .u2-chhead {
+  background: rgba(47, 107, 79, 0.1);
+  border-radius: 12px;
+}
+.u2-chfaces {
+  position: relative;
+  flex: 0 0 auto;
+  width: 64px;
+  height: 64px;
+}
+.u2-chfaces .face {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 1.5px solid #1f2a26;
+  background: #efe6d0;
+}
+.u2-chfaces .face.sp {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 30px;
+  height: 30px;
+}
+.u2-chrung.before .u2-chname b {
+  font-style: italic;
+}
+.u2-chname {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.u2-chname b {
+  font-size: 17px;
+}
+.u2-chspan {
+  font-size: 14px;
+  color: #4a524d;
+}
+.u2-chcounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 3px;
+}
+.u2-chcount {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border: 1.5px solid #1f2a26;
+  border-radius: 999px;
+  font-size: 14px;
+}
+.u2-chcount.held {
+  background: #2f6b4f;
+  border-color: #2f6b4f;
+  color: #fff;
+}
+.u2-chcount svg {
+  width: 16px;
+  height: 16px;
+}
+.u2-chcount.held svg {
+  stroke: #fff;
+}
+.u2-chevents {
+  list-style: none;
+  margin: 0 0 8px 76px;
+  padding: 0;
+}
+.u2-chev {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(31, 42, 38, 0.12);
+  padding: 7px 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+}
+.u2-chev svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+.u2-chev.on {
+  font-weight: 700;
+}
+.u2-chy {
+  flex: 0 0 58px;
+  color: #4a524d;
+  font-size: 13px;
+}
+.u2-chtold {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border: 1.5px solid #1f2a26;
+  border-radius: 12px;
+  background: #fffaf0;
+  font-size: 14px;
+}
+.u2-chtold p {
+  margin: 0 0 4px;
+}
+.u2-chtold .told {
+  font-style: italic;
 }

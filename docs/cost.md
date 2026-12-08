@@ -195,6 +195,8 @@ from a structured clone, if the late save cannot reach 0.5 s.
 
 ### 1.6 Systems' own budgets
 
+- **The ownership overlay** (moved from `design.md`, section 16, 6 December 2026, Kim): modular and fast, with its filters; the backlog builds a simple overlay first (VB-004), then filters by scope (VB-043, VB-044) and a cache per chunk (VB-045).
+- **The family tree** (moved from the same, the same day): kept fast at full scale (about 1,000 living and their dead).
 - **The fair** (moved from `design.md`, The fair, 4 December 2026, Kim): at most 60 dealing pawns a gathering times about 12
   proposals a day for 3 days: about 2,000 a gathering and 12,000 a year on medium, spread over the hours of the fair's days so that
   no 6-minute step carries more than a few hundred. The work grows with those at the fair, not with their pairs.

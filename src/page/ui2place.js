@@ -460,22 +460,26 @@ const FELL_STOPS = [1, 2, 3, 5, 10, 20, 30, 50, 100],
   FELL_TURN = Math.PI / 6,
   FELL_GAP = 0.62, // the line's distance from Fell's centre, in ring radii: clear of Fell's button and its label
   FELL_LEN = (FELL_SPAN * Math.sqrt(3)) / 1.8; // a tile is sqrt(3)/1.8 ring radii wide
-// The steps of the slider for a tile with `max` trees: the stops under it, and the trees left as the last.
-const fellSteps = (max) => [...FELL_STOPS.filter((n) => n < max), Math.min(max, 100)];
+// The steps of a slider up to `max`: its stops under it (Fell's, FELL_STOPS, unless the act names its own), and `max` as the last (Fell:
+// the trees left; Give: the rations one carrier takes).
+const fellSteps = (max, stops = FELL_STOPS) => [
+  ...stops.filter((n) => n < max),
+  Math.min(max, stops[stops.length - 1]),
+];
 // The track of Fell at (left, top) on the ring (in ring radii): its middle, its direction along and across, and its steps.
-function fellTrack([left, top], max) {
+function fellTrack([left, top], steps) {
   const a = Math.atan2(top, left), // Fell's direction from the tile's centre
     b = a + (left >= 0 ? 1 : -1) * FELL_TURN, // the line's normal: Fell's direction turned, down and away from the panel
-    G = { nx: Math.cos(b), ny: Math.sin(b), steps: fellSteps(max) };
+    G = { nx: Math.cos(b), ny: Math.sin(b), steps };
   [G.tx, G.ty] = [-G.ny, G.nx];
   if (G.ty < 0 || (G.ty === 0 && G.tx * left < 0)) [G.tx, G.ty] = [-G.tx, -G.ty];
   [G.mx, G.my] = [left + G.nx * FELL_GAP, top + G.ny * FELL_GAP];
   return G;
 }
 const fellAt = (G, u) => [G.mx + G.tx * (u - 0.5) * FELL_LEN, G.my + G.ty * (u - 0.5) * FELL_LEN];
-// The slider's SVG for Fell act `a` at `at` on the ring, its thumb at the act's amount.
+// The slider's SVG for act `a` (Fell, Give) at `at` on the ring, its thumb at the act's amount.
 function fellSVG(a, at) {
-  const G = fellTrack(at, a.slider.max),
+  const G = fellTrack(at, fellSteps(a.slider.max, a.slider.stops)),
     n = G.steps.length,
     k = Math.max(
       0,
@@ -500,7 +504,8 @@ function fellSVG(a, at) {
       })
       .join('');
   return (
-    `<svg class="u2-fslider" viewBox="-2.6 -2.6 5.2 5.2" data-tile="${a.slider.tile}" data-max="${a.slider.max}" ` +
+    `<svg class="u2-fslider" viewBox="-2.6 -2.6 5.2 5.2" data-tile="${a.slider.tile}" data-steps="${G.steps.join(',')}" ` +
+    `data-of="${a.slider.of || 'fell'}" ` +
     `data-at="${at.map(f).join(',')}">` +
     `<polyline class="hit" points="${pts(0, 1)}"/><polyline class="track" points="${pts(0, 1)}"/>` +
     `<polyline class="fill" points="${pts(0, u)}"/>${ticks}` +
@@ -512,7 +517,7 @@ function fellSVG(a, at) {
 function fellPick(svg, cx, cy) {
   const m = svg.getScreenCTM();
   if (!m) return null;
-  const G = fellTrack(svg.dataset.at.split(',').map(Number), +svg.dataset.max),
+  const G = fellTrack(svg.dataset.at.split(',').map(Number), svg.dataset.steps.split(',').map(Number)),
     p = new DOMPoint(cx, cy).matrixTransform(m.inverse());
   let best = 0,
     d = Infinity;
@@ -527,10 +532,16 @@ let fellDrag = false;
 function fellMove(e) {
   const svg = u2.pins.querySelector('.u2-fslider');
   if (!svg) return;
-  const n = fellPick(svg, e.clientX, e.clientY);
-  if (n === null || (ui.fellAt && ui.fellAt.tile === +svg.dataset.tile && ui.fellAt.n === n)) return;
-  ui.fellAt = { tile: +svg.dataset.tile, n };
-  ui.fellN = n; // the amount a forest tile's Fell offers next
+  const n = fellPick(svg, e.clientX, e.clientY),
+    give = svg.dataset.of === 'give',
+    was = give ? ui.giveAt : ui.fellAt;
+  if (n === null || (was && was.tile === +svg.dataset.tile && was.n === n)) return;
+  if (give)
+    ui.giveAt = { tile: +svg.dataset.tile, n }; // the rations Give offers there (page/ui2give)
+  else {
+    ui.fellAt = { tile: +svg.dataset.tile, n };
+    ui.fellN = n; // the amount a forest tile's Fell offers next
+  }
   redraw('marks');
   renderHud();
 }

@@ -108,6 +108,12 @@ function surplusState() {
   assert.deepStrictEqual(s, { met: true, food: true, idle: true, all: true }, 'a surplus');
   const ambition = 0.6;
   st.pawns[hh.holder].traits[Traits.IDX.ambition] = ambition; // lint-allow: owner the test sets the head's lean
+  const withHeir = A.menu(st, plan, hh, f).map((o) => o.what);
+  assert.ok(
+    withHeir.includes('heir') && !withHeir.includes('barn'),
+    `no barn while an heir waits for a farm (Kim, 7 Dec 2026): ${withHeir}`,
+  );
+  for (const id of hh.members) if (id !== hh.holder) st.pawns[id].age = Math.min(st.pawns[id].age, 10); // no grown child at home
   const menu = A.menu(st, plan, hh, f),
     by = Object.fromEntries(menu.map((o) => [o.what, o]));
   assert.ok(by.field && by.claim && by.barn, `field, claim and barn open: ${menu.map((o) => o.what)}`);
@@ -234,8 +240,13 @@ function surplusState() {
   assert.ok(heir !== null && ranked >= 2, 'an adult heir at home past the first');
   {
     st.pawns[hh.holder].traits[Traits.IDX.generosity] = 0.5; // lint-allow: owner
-    const o = A.menu(st, plan, hh, f).find((x) => x.what === 'heir');
+    const all = A.menu(st, plan, hh, f),
+      o = all.find((x) => x.what === 'heir');
     assert.ok(o, "the heir's farm is open");
+    assert.ok(
+      !all.some((x) => x.what === 'storehouse' || x.what === 'barn'),
+      `no storehouse nor barn while an heir waits for a farm (Kim, 7 Dec 2026): ${all.map((x) => x.what)}`,
+    );
     {
       assert.ok(near(o.weight, (ranked >= 2 ? 2 : 1) * 1.5), `the heir's farm weighs ${o.weight}`);
       assert.strictEqual(

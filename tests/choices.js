@@ -72,7 +72,8 @@ check(
 
 // the read: the head's options in their bands, nothing written; another member has none of the kind
 const before = JSON.stringify(st.record.length) + JSON.stringify(hh);
-const list = Sim.choices(st, head);
+const feasts = (id) => Sim.choices(st, id).filter((x) => x.key === 'testfeast'),
+  list = feasts(head);
 check(JSON.stringify(st.record.length) + JSON.stringify(hh) === before, 'reading the Decisions writes nothing');
 check(
   list.length === 2 && list[0].key === 'testfeast' && list[0].label === 'Hold the feast' && list[0].icon === 'feast',
@@ -83,7 +84,7 @@ check(
   `two of two met is ready, one of two close: ${list.map((x) => x.band)}`,
 );
 check(C.bandOf([{ met: false }, { met: false }, { met: true }]) === 'later', 'one of three met is later');
-check(Sim.choices(st, other).length === 0, 'a member who is not the head has no such Decision');
+check(feasts(other).length === 0, 'a member who is not the head has no such Decision');
 check(Sim.choices(st, -1).length === 0, 'no pawn, no Decisions');
 
 // the verb: refused while a prerequisite is unmet, or to one not in the position, or for no kind; taken by any pawn alike
@@ -109,6 +110,42 @@ check(
   `the record keeps the Decision taken: ${JSON.stringify(ev)}`,
 );
 check(st.pawns[head].events.includes(n0), "on the head's own life");
+// the game's own kind `ask`, "Ask for the hand" (docs/plans/move-chain.md; Kim, 5 Dec 2026): a spokesman, for one it speaks for, the best
+// few partners its asking would weigh; taken, the match offer is made, answered within the asked side's days and not at the round
+{
+  const asks = st.pawns
+    .filter((p) => p.alive)
+    .flatMap((p) =>
+      Sim.choices(st, p.id)
+        .filter((x) => x.key === 'ask')
+        .map((x) => ({ ...x, by: p.id })),
+    );
+  check(asks.length > 0, 'someone may ask for a hand');
+  const a = asks.find((x) => x.band === 'ready');
+  check(
+    a && /^Ask for the hand of /.test(a.title) && Number.isInteger(a.args.for) && Number.isInteger(a.args.partner),
+    `an ask names the partner: ${JSON.stringify(a)}`,
+  );
+  check(
+    asks.filter((x) => x.by === a.by && x.args.for === a.args.for).length <= 3,
+    'at most three partners shown for one',
+  );
+  const n1 = st.record.length;
+  check(choose(a.by, 'ask', a.args) === true, 'the ask is taken');
+  const o = st.offers.find((x) => x.basis === 'match' && x.id === st.pawns[a.args.for].ask);
+  check(
+    o && !o.round && o.due === st.t + VB['sim/rules'].MARRIAGE.offerDays * VB['sim/rules'].DAY,
+    `its offer is open, answered within the asked side's days: ${JSON.stringify(o)}`,
+  );
+  check(
+    st.record.slice(n1).some((e) => e.kind === 'decided' && e.reason === 'ask' && e.pawn === a.by),
+    'the record keeps the ask',
+  );
+  check(
+    !Sim.choices(st, a.by).some((x) => x.key === 'ask' && x.args.for === a.args.for),
+    'one with an open match is asked for no other',
+  );
+}
 const bad = checkState(st);
 check(!bad || !bad.length, `invariants: ${JSON.stringify(bad)}`);
 

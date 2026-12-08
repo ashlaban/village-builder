@@ -23,7 +23,7 @@ import { opinionOf } from './relations.ts';
 import * as Offers from './offers.ts';
 import { headView } from './plans.ts';
 import { kinOk } from './matching.ts';
-import { askMatch, dueRound } from './asking.ts';
+import { askMatch, dueAnswer } from './asking.ts';
 //   of sim/offers, by which a retired member of a household offers its head one of the head's own verbs (a target, the rotation, the
 //   season's order, a crop out of turn, or a grandchild's match), which the head takes by its opinion of the adviser and the adviser's
 //   standing and then carries out itself; and an unplayed retired pawn's own advice, once a year at its head's spring planning day
@@ -131,7 +131,8 @@ function words(st: State, g: Gives) {
   return "the season's order of work";
 }
 VB.counter('adviceTaken', 'Advice taken by a head and carried out (sim/advice, VB-1316)');
-// What a yes does: the head issues the verb itself (the act is the head's); for a match, its match offer by askMatch, due at the round
+// What a yes does: the head issues the verb itself (the act is the head's); for a match, its match offer by askMatch, answered within
+// the asked side's days (sim/asking dueAnswer)
 function carry(st: State, o: AdviceOffer) {
   const g = o.gives,
     from = Offers.pawnSide(o.from, 'advice'),
@@ -142,7 +143,7 @@ function carry(st: State, o: AdviceOffer) {
     if (adviserHh === null) throw new Error(`advice: ${fullName(st.pawns[from])} lives in no household`);
     if (g.args.pawn === undefined) throw new Error('advice: a match names no pawn');
     const why = matchWhy(st, to, st.households[adviserHh], g.args);
-    r = why || askMatch(st, g.args.pawn, dueRound(st), { only: g.args.partner });
+    r = why || askMatch(st, g.args.pawn, dueAnswer(st), { only: g.args.partner });
     if (r === 'made') r = true;
     else if (r === 'nobody') r = 'the match could not be asked';
   } else r = issue(st, commandOf(st, o));
