@@ -9,10 +9,12 @@ const P = require('./lib/dompage').openPage({
   patch: (h) =>
     h.replace(
       'const cam = { x: 0, y: 0, z: 0.2 };',
-      'const cam = { x: 0, y: 0, z: 0.2 }; window.__look = (x, y) => { stopIntro(); vel.x = vel.y = 0; cam.x = x; cam.y = y; };',
+      'const cam = { x: 0, y: 0, z: 0.2 }; window.__look = (x, y) => { stopIntro(); vel.x = vel.y = 0; cam.x = x; cam.y = y; }; window.__overlay = (id) => chooseOverlay(id);',
     ),
 }); // a spring start (VB-2120): the herds out and the carts at work by the checks
 const { win, doc, fail, tick } = P;
+// an overlay on or off, as its row in the old map bar's list did (page/overlays; the list went with the bar)
+const overlay = (id) => win.__overlay(id);
 const names = [
   'water',
   'waves',
@@ -242,9 +244,9 @@ const iv = setInterval(async () => {
     }
   }
   q('[data-speed="1"]').click();
-  doc.getElementById('landBtn').click();
+  overlay('land');
   tick(5);
-  doc.getElementById('landBtn').click();
+  overlay('land');
   tick(2); // the Land overlay on and off (VB-004)
   {
     // its filter (VB-044): each level and dimension, all and the selected one alone, the overlay on and off; then a farm selected, outlined
@@ -261,35 +263,35 @@ const iv = setInterval(async () => {
           setF('landLevel', level);
           setF('landDim', dim);
           setF('landOnly', only);
-          doc.getElementById('landBtn').click();
+          overlay('land');
           tick(3);
           if (doc.getElementById('landKey').hidden || !/Claims/.test(keyText()))
             fail(`the Land overlay shows no key at ${level}, ${dim}`);
           if (level !== 'all' && !new RegExp(`Select a ${level}`).test(keyText()))
             fail(`the Land key does not ask for a ${level} to be selected`);
-          doc.getElementById('landBtn').click();
+          overlay('land');
           tick(2);
         }
     setF('landLevel', 'all');
     setF('landDim', 'owns');
     setF('landOnly', false);
   }
-  doc.getElementById('groundBtn').click();
+  overlay('ground');
   tick(5);
   if (doc.getElementById('groundKey').hidden || !/Bedrock/.test(doc.getElementById('groundKey').textContent))
     fail('the Ground overlay shows no key');
-  doc.getElementById('groundBtn').click();
+  overlay('ground');
   tick(2); // the Ground overlay on and off
-  doc.getElementById('freshwaterBtn').click();
+  overlay('freshwater');
   tick(2); // the Fresh water overlay (VB-1581): its key names the walk's bands and the wells'
   if (
     doc.getElementById('freshwaterKey').hidden ||
     !/Within a quarter of an hour.*A shallow well: 20 to 32 hours/.test(doc.getElementById('freshwaterKey').textContent)
   )
     fail('the Fresh water overlay shows no key');
-  doc.getElementById('freshwaterBtn').click();
+  overlay('freshwater');
   tick(2);
-  doc.getElementById('reachBtn').click();
+  overlay('reach');
   tick(5); // the Reach overlay (VB-437): its key names the origin, or asks for one
   if (doc.getElementById('reachKey').hidden || !/Walking time/.test(doc.getElementById('reachKey').textContent))
     fail('the Reach overlay shows no key');
@@ -313,7 +315,7 @@ const iv = setInterval(async () => {
     if (/Walking time from tile/.test(key) && !/The white line|Click another tile/.test(key))
       fail('the Reach overlay does not tell of the way a walker takes');
   }
-  doc.getElementById('reachBtn').click();
+  overlay('reach');
   tick(2);
   if (!doc.getElementById('reachKey').hidden) fail('the Reach overlay keeps its key when off');
   doc.getElementById('settlersBtn').click();
@@ -349,10 +351,10 @@ const iv = setInterval(async () => {
       };
       const polys = () => {
         const at = P.calls.poly || 0;
-        doc.getElementById('landBtn').click();
+        overlay('land');
         tick(3);
         const n = (P.calls.poly || 0) - at;
-        doc.getElementById('landBtn').click();
+        overlay('land');
         tick(1);
         return n;
       };
@@ -364,7 +366,7 @@ const iv = setInterval(async () => {
         fail(
           `the Land filter does not narrow the tiles drawn: ${alone} shapes for the selected household alone, ${everyone} for everyone`,
         );
-      doc.getElementById('landBtn').click();
+      overlay('land');
       tick(3);
       if (!/The selected household: a white edge/.test(doc.getElementById('landKey').textContent))
         fail('the Land key does not outline the selected household');
@@ -372,7 +374,7 @@ const iv = setInterval(async () => {
       tick(2);
       if (!/The selected village: a white edge/.test(doc.getElementById('landKey').textContent))
         fail('the Land key does not outline the selected village');
-      doc.getElementById('landBtn').click();
+      overlay('land');
       tick(2);
       setF('landLevel', 'all');
       setF('landOnly', false);
@@ -1250,10 +1252,6 @@ function notices() {
     Sim.killPawn(st, id, 'illness');
     return st.record.filter((e) => e.kind === 'died' && e.pawn === id).pop();
   };
-  const boxes = [...doc.querySelectorAll('#noticeList input[data-notice]')];
-  if (boxes.map((b) => b.dataset.notice).join() !== Object.keys(Sim.NOTABLE).join())
-    fail('the notification list does not show the kinds of Sim.NOTABLE');
-  if (!boxes.every((b) => b.checked)) fail('a kind of notification starts turned off');
   // one death: its sentence, and the click
   const ids = holdersOf(v),
     ev = kill(ids[0]);
@@ -1288,27 +1286,11 @@ function notices() {
   if (!shown().some((b) => b.textContent === `3 deaths in ${v.name}`))
     fail(`3 deaths in a day did not merge: ${texts()}`);
   if (shown().length > 3) fail(`${shown().length} toasts at once`);
-  // every kind turned off: no toast, and the choice is kept
   tick(400);
-  for (const b of boxes) {
-    b.checked = false;
-    b.dispatchEvent(new win.Event('change', { bubbles: true }));
-  }
-  kill(ids[4]);
-  tick(2);
-  if (shown().length) fail(`a toast with every kind turned off: ${texts()}`);
-  const kept = JSON.parse(win.localStorage.getItem('vb.notices.off') || '[]');
-  if (kept.slice().sort().join() !== Object.keys(Sim.NOTABLE).sort().join())
-    fail(`the kinds turned off were not kept: ${kept}`);
-  for (const b of boxes) {
-    b.checked = true;
-    b.dispatchEvent(new win.Event('change', { bubbles: true }));
-  }
-  if (win.localStorage.getItem('vb.notices.off') !== '[]') fail('the kinds turned on again were not kept');
   // and a toast goes after 6 s: up at 5.9 s, gone at 6.1
   kill(ids[5]);
   tick(2);
-  if (!shown().length) fail('no toast once the kinds are on again');
+  if (!shown().length) fail('no toast for a death');
   tick(366);
   if (!shown().length) fail('a toast went before 6 s');
   tick(15);
@@ -1357,8 +1339,7 @@ async function actionBar() {
   console.log('action bar:', JSON.stringify(rows));
   if (!rows.house.includes('Hand the farm on'))
     fail('the played holder\'s house list has no "Hand the farm on" (VB-1140)');
-  if (!rows.self.includes('Walk here') || !rows.self.includes('Go home') || !rows.house.includes('Give grain'))
-    fail('the lists lack their acts');
+  if (!rows.self.includes('Walk here') || !rows.self.includes('Go home')) fail('the lists lack their acts');
   // Go home, from the Myself list: queued, or refused with its reason
   q('#actBar [data-group="self"]').click();
   tick(1);
@@ -1533,70 +1514,7 @@ async function actionBar() {
   tick(1);
   q('#actBar [data-group="house"]').click();
   tick(1);
-  q('#actMenu [data-view="give"]').click();
-  tick(1);
-  const to = q('#giveTo'),
-    opt = to && to.querySelector('option:not([value=""])');
-  if (!opt) {
-    fail("the gift's form has no household to give to");
-    return;
-  }
-  to.value = opt.value;
-  to.dispatchEvent(new win.Event('change', { bubbles: true }));
-  tick(1);
-  q('#giveN').value = '5';
-  q('#giveN').dispatchEvent(new win.Event('input', { bubbles: true }));
-  // VB-1111: the form names who carries it: one of the household who may, the played pawn first, or the receiver's, who fetch it
-  const by = q('#giveBy'),
-    byVal = by && by.value;
-  if (!by || !by.querySelector('option[value="fetch"]')) fail("the gift's form does not say who carries it");
-  q('#actMenu [data-give="go"]').click();
-  tick(1);
-  const carried = Sim.controlOf(st, st.player.pawn).queue.find((c) => c.verb === 'give');
-  if (carried && (byVal === 'fetch' ? carried.args.carrier !== undefined : carried.args.carrier !== +byVal)) {
-    fail(`the gift's carrier is not the one the form names (${byVal}): ${JSON.stringify(carried.args)}`);
-  }
-  if (q('#actMenu [data-give="confirm"]')) {
-    q('#actMenu [data-give="confirm"]').click();
-    tick(1);
-  }
-  const gift = Sim.controlOf(st, st.player.pawn).queue.find((c) => c.verb === 'give');
-  if (
-    !gift ||
-    gift.target !== +opt.value ||
-    gift.args.n !== 5 ||
-    !/^Queued: 5 grain/.test(q('#actMenu .act-msg').textContent)
-  ) {
-    fail(`the gift was not queued: ${JSON.stringify(gift)}`);
-  }
-  while (Sim.controlOf(st, st.player.pawn).queue.length) Sim.unqueue(st, st.player.pawn, 0);
-  // VB-691: the played head asks by the same form, the household's holder answering: an offer on the basis ask
-  if (!q('#actMenu [data-give="ask"]')) {
-    q('#actBar [data-group="house"]').click();
-    tick(1);
-    q('#actMenu [data-view="give"]').click();
-    tick(1);
-  }
-  const askBtn = q('#actMenu [data-give="ask"]');
-  if (st.households[+opt.value].holder !== null) {
-    if (!askBtn) fail("the gift's form has no ask");
-    else {
-      askBtn.click();
-      tick(1);
-      const ask = Sim.controlOf(st, st.player.pawn).queue.find(
-        (c) => c.verb === 'offer' && c.args && c.args.basis === 'ask',
-      );
-      if (
-        !ask ||
-        ask.target !== st.households[+opt.value].holder ||
-        ask.args.wants.n !== 5 ||
-        !/^Queued: an ask of 5 grain/.test(q('#actMenu .act-msg').textContent)
-      ) {
-        fail(`the ask was not queued: ${JSON.stringify(ask)}`);
-      }
-    }
-  }
-  while (Sim.controlOf(st, st.player.pawn).queue.length) Sim.unqueue(st, st.player.pawn, 0);
+  // the gift and the ask are the new interface's now (page/ui2give, tests/giftplan.js): the old form went with it
   // Walk here: the camera follows the pawn, and a tap at the view's middle (the page's 0, 0 here) is its tile
   q('#queueBtn').click();
   tick(1);

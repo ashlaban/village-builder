@@ -194,16 +194,13 @@ async function main() {
     q('[data-speed="1"]').click();
     tick(2);
   }
-  // the overlays on and off
-  for (const [b, key, want] of [
-    ['landBtn'],
-    ['groundBtn', 'groundKey', /Bedrock/],
-    ['reachBtn', 'reachKey', /Walking time/],
-  ]) {
-    $(b).click();
+  // the overlays on and off, by their keys (page/overlays: L, O, J), the old map bar's list being gone
+  const press = (k) => win.dispatchEvent(new win.KeyboardEvent('keydown', { key: k, bubbles: true }));
+  for (const [b, key, want] of [['l'], ['o', 'groundKey', /Bedrock/], ['j', 'reachKey', /Walking time/]]) {
+    press(b);
     tick(3);
     if (key && (!shown(key) || !want.test($(key).textContent))) fail(`the overlay of ${b} shows no key`);
-    $(b).click();
+    press(b);
     tick(2);
     if (key && shown(key)) fail(`the overlay of ${b} keeps its key when off`);
   }

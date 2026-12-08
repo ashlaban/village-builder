@@ -14,6 +14,8 @@ import { AWAKE, SLEEP, owedBy } from './sleep.ts';
 import { courseFor } from './rotations.ts';
 import * as Camp from './camp.ts';
 import { KINDS, GOALS, goalOf, goalSteps } from './kinds.ts';
+import { allotted } from './fit.ts';
+import { fodderAhead } from './byre.ts';
 import { tileHere, walkHours } from './pose.ts';
 import { carriesTo } from './doing.ts';
 import { controlOf, waitsOf, asleepAt } from './controller.ts';
@@ -466,6 +468,27 @@ function dayBlocks(st: State, id: number, who: number | null, pp: NonNullable<Re
     .filter((e) => !e.side && e.end.mid > e.start.mid && !mine(e.kind, e.key, e.site))
     .map((e) => ({ from: st.t + e.start.mid, to: st.t + e.end.mid, kind: e.kind, key: e.key, site: e.site }));
 }
+// The daily kinds laid as routine kinds besides pawn id's own routine: the foddering a head on its own plan takes each morning of the
+// stall season when no member of its household's day is there to (sim/controller vitalJob: a daily task left unmanned), its herds
+// standing away counted (a move's landing, sim/byre fodderAhead).
+function vitalKinds(st: State, id: number, routine: string[]) {
+  const hid = st.pawns[id].household,
+    hh = hid === null ? null : st.households[hid];
+  if (!hh || hh.holder !== id || routine.includes('fodder') || !(fodderAhead(st, hh, cal(st.t)) > 0)) return [];
+  return hh.members.some((m) => m !== id && st.pawns[m].died === null && allotted(st, st.pawns[m])) ? [] : ['fodder'];
+}
+// When each routine kind of `daily` may be taken on day d, for household hid's member laying its days from now: today, posted now or at
+// its window's opening later today; after, as said above.
+function opensOf(st: State, hid: number | null, daily: string[]) {
+  const posted = new Set(daily.filter((k) => postedJob(st, hid, k))),
+    d0 = Math.floor(st.t / DAY),
+    c = cal(st.t);
+  return (k: string, d: number) => {
+    const w = KINDS[k].window;
+    if (d === d0) return posted.has(k) ? st.t : w && c.hour < w.from ? d * DAY + w.from : Infinity;
+    return w ? d * DAY + w.from : posted.has(k) ? d * DAY : Infinity;
+  };
+}
 function layout(st: State, id: number, entries: Entry[], who: number | null = id) {
   const a = st.agents[id],
     pp = planOf(st, id),
@@ -582,13 +605,8 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
       left.push(K.mid);
       plan.push(K.entry);
     }
-  // when routine kind k may be taken on day d: today, posted now or at its window's opening later today; after, as said above
-  const posted = new Set(pp ? pp.routine.filter((k) => postedJob(st, hid, k)) : []);
-  const opens = (k: string, d: number) => {
-    const w = KINDS[k].window;
-    if (d === d0) return posted.has(k) ? st.t : w && c.hour < w.from ? d * DAY + w.from : Infinity;
-    return w ? d * DAY + w.from : posted.has(k) ? d * DAY : Infinity;
-  };
+  const daily = pp ? [...pp.routine, ...vitalKinds(st, id, pp.routine)] : [],
+    opens = opensOf(st, hid, daily);
   let day = d0,
     done = new Set([...(pp && pp.day === d0 ? pp.done : []), ...begun]),
     n = 0;
@@ -608,7 +626,7 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
       continue;
     }
     const bed = fixed.stop(t);
-    const k = pp.routine.find((r) => !done.has(r) && opens(r, d) <= t + 1e-9);
+    const k = daily.find((r) => !done.has(r) && opens(r, d) <= t + 1e-9);
     if (k) {
       done.add(k);
       const j = routineJob(st, hid, k),
@@ -644,7 +662,7 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
     if (t >= end - 1e-9) break;
     // nothing to do: free until bed, a routine kind's window opening, the next day's routine, or a waiting task's part
     let to = Math.min(bed, (d + 1) * DAY);
-    for (const r of pp.routine) if (!done.has(r) && opens(r, d) > t) to = Math.min(to, opens(r, d));
+    for (const r of daily) if (!done.has(r) && opens(r, d) > t) to = Math.min(to, opens(r, d));
     left.forEach((l, n) => {
       if (l > 1e-9 && !away(n)) to = Math.min(to, parts[n][part[n]].from);
     });
