@@ -1,49 +1,10 @@
-// @sys page/notices: toasts for notable events (VB-098), read from the record through Sim.notable, and the list that turns each kind on or off
+// @sys page/notices: toasts for notable events (VB-098), read from the record through Sim.notable
 // ---- notifications ----
 // A toast for each notable event the record gains: at the top centre, under the top bar (VB-338), for 6 s, at most 3 at once (a fourth replaces
 // the oldest). Events of one kind in one village on one game day share a toast while it is up ("3 births in Ulsäter", the word its kind's
-// record gives), which is what happens at high speed. Which kinds show is the page's choice, kept in localStorage and never in st.
+// record gives), which is what happens at high speed.
 const TOAST_SECONDS = 6,
-  TOAST_MAX = 3,
-  NOTICE_KEY = 'vb.notices.off';
-const noticeOff = new Set();
-try {
-  for (const k of JSON.parse(localStorage.getItem(NOTICE_KEY) || '[]')) if (Sim.NOTABLE[k]) noticeOff.add(k);
-} catch (e) {
-  noticeOff.clear();
-}
-$('noticeList').innerHTML = Object.entries(Sim.NOTABLE)
-  .map(
-    ([k, label]) =>
-      `<label class="dchk"><input type="checkbox" data-notice="${k}"${noticeOff.has(k) ? '' : ' checked'}> ${esc(label)}</label>`,
-  )
-  .join('');
-// The list is the bell's, in the map's bar (VB-338): it opens over the bar, and shuts on a press elsewhere or Esc.
-function closeNotices() {
-  closeOverlayList(); // and the overlays' list (page/overlays), placed as this one
-  $('noticePop').hidden = true;
-  $('noticeBtn').setAttribute('aria-expanded', 'false');
-}
-$('noticeBtn').addEventListener('click', () => {
-  const open = $('noticePop').hidden;
-  closeOverlayList();
-  $('noticePop').hidden = !open;
-  $('noticeBtn').setAttribute('aria-expanded', String(open));
-});
-document.addEventListener('pointerdown', (e) => {
-  if (!$('mapTools').contains(e.target)) closeNotices();
-});
-$('noticeList').addEventListener('change', (e) => {
-  const k = e.target.dataset.notice;
-  if (!k) return;
-  if (e.target.checked) noticeOff.delete(k);
-  else noticeOff.add(k);
-  try {
-    localStorage.setItem(NOTICE_KEY, JSON.stringify([...noticeOff]));
-  } catch (err) {
-    return;
-  } // no storage: the choice lasts the visit
-});
+  TOAST_MAX = 3;
 // The toasts stand just under the top bar, however tall a narrow screen's date makes it (VB-338): its bottom edge, as a CSS length.
 const barBottom = () =>
   document.documentElement.style.setProperty(
@@ -186,7 +147,7 @@ function updateNotices(dt) {
   // untold but for the one that stops it, which its own note tells (page/play).
   const mine = st.player && st.pawns[st.player.pawn].died === null ? st.player.pawn : -1;
   for (const g of Sim.gatherings(st, mine, gatherSeen))
-    if (!skipping && !skipCursor && !(skipNote && skipNote.dataset.why === 'occasion') && !noticeOff.has('gathering'))
+    if (!skipping && !skipCursor && !(skipNote && skipNote.dataset.why === 'occasion'))
       sayToast(g.text, { spot: { x: g.x, y: g.y } });
   const pinned = selectionPinned && selPawn >= 0 ? selPawn : -1,
     about = pinned >= 0 ? pinned : noticeAbout;
@@ -197,7 +158,7 @@ function updateNotices(dt) {
       why = Sim.notable(st, ev, about >= 0 ? about : null);
     if (skipNote && skipNote.stopEv === ev)
       continue; // the skip's note tells it (VB-1101)
-    else if (why && why.some((k) => !noticeOff.has(k))) toast(ev);
+    else if (why && why.length) toast(ev);
     else if (
       ev.kind === 'offered' &&
       st.player &&

@@ -48,7 +48,7 @@ const pixi = fs.readFileSync(root + '/node_modules/pixi.js/dist/pixi.min.js');
 const html = (htmlPath ? fs.readFileSync(htmlPath, 'utf8') : require('../tests/lib/page').builtPage()).replace(
   'let st = null,\n  speed = 1,\n  selPawn = -1;',
   'let st = null,\n  speed = 1,\n  selPawn = -1; window.__vb = { get st() { return st; }, get speed() { return speed; }, cam: () => cam, Sim: () => Sim, ' +
-    'reachFrom(v) { selectVillage(v, false); if (!overlayOn || overlayOn.id !== "reach") chooseOverlay("reach"); }, view(x, y, z) { stopIntro(); cam.x = x; cam.y = y; cam.z = z; zt = z; vel.x = vel.y = 0; } };',
+    'overlay: (id) => chooseOverlay(id), reachFrom(v) { selectVillage(v, false); if (!overlayOn || overlayOn.id !== "reach") chooseOverlay("reach"); }, view(x, y, z) { stopIntro(); cam.x = x; cam.y = y; cam.z = z; zt = z; vel.x = vel.y = 0; } };',
 );
 if (!html.includes('window.__vb')) throw new Error('hook not found: the page script changed');
 fs.mkdirSync(outDir, { recursive: true });
@@ -109,7 +109,7 @@ fs.writeFileSync(page_, html);
     [years, hours],
   );
   console.error(`${tag}: advanced ${years} years in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-  if (land) await page.evaluate(() => document.getElementById('landBtn').click()); // the button may sit in a closed menu
+  if (land) await page.evaluate(() => window.__vb.overlay('land'));
   if (reach)
     await page.evaluate(() => {
       const vs = window.__vb.st.villages;
@@ -117,7 +117,7 @@ fs.writeFileSync(page_, html);
     });
   if (overlay)
     await page.evaluate((id) => {
-      document.getElementById(id + 'Btn').click();
+      window.__vb.overlay(id);
     }, overlay);
   await page.waitForTimeout(1500);
   const info = await page.evaluate(() => {

@@ -331,11 +331,7 @@ const errors = [],
     });
     for (const m of bad) fail(m);
   }
-  const landOverlay = async () => {
-    await page.click('#overlayBtn');
-    await page.click('#landBtn');
-    await page.click('#overlayBtn');
-  }; // its list (VB-1496)
+  const landOverlay = () => page.keyboard.press('l'); // by its key: the old map bar's list is gone
   for (const id of ['landBtn', 'settlersBtn', 'cultureBtn', 'treeBtn', 'landBtn']) {
     if (id === 'landBtn') await landOverlay();
     else await page.click('#' + id);
