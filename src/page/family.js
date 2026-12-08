@@ -103,6 +103,12 @@ const el = (tag, attrs, parent) => {
   if (parent) parent.appendChild(e);
   return e;
 };
+// the name a card has room for: the full name, else the given name and the patronymic's initial
+const cardName = (p) => {
+  const n = Sim.fullName(p);
+  return n.length <= 13 ? n : `${p.given} ${n.slice(p.given.length).trim().charAt(0)}.`;
+};
+const clip = (t, n) => (t.length <= n ? t : `${t.slice(0, n - 1).trimEnd()}…`);
 const TREE_PAD = 24,
   TREE_MARGIN = 600;
 // Lays the tree out for what it shows, and draws the part of it in view.
@@ -185,6 +191,7 @@ function drawTree() {
       (had.dataset.pawn !== undefined ? `[data-pawn="${had.dataset.pawn}"]` : `[data-chip="${had.dataset.chip}"]`);
   treeDrawn = win;
   svg.textContent = '';
+  el('clipPath', { id: 'treeFace' }, el('defs', {}, svg)).appendChild(el('circle', { cx: 32, cy: 32, r: 22 }));
   const links = el('g', { class: 'links' }, svg);
   for (const k of treeLinkList) if (vis(...k.box)) k.draw(links);
   for (const [id, q] of L.pos) if (vis(q.x, q.y, q.x + NODE_W, q.y + NODE_H)) drawTreePerson(svg, L, id, q);
@@ -228,30 +235,37 @@ function drawTreePerson(svg, L, id, q) {
     },
     svg,
   );
-  el('rect', { width: NODE_W, height: NODE_H, rx: 10 }, g);
-  const t1 = el('text', { x: 14, y: 22, class: 'n' }, g);
-  t1.textContent = Sim.fullName(p);
-  const t2 = el('text', { x: 14, y: 40, class: 's' }, g);
-  t2.textContent = dead
-    ? `${yearStr(bornYear(p))} to ${yearStr(deathYear(p))}, aged ${Math.floor((p.died - p.born) / Sim.YEAR)}`
-    : `${Sim.ROLES[p.role] ? (p.role === 'farmer' && p.sex === 'f' ? (isWidow(p) ? 'Widow' : 'Holder') : Sim.ROLES[p.role].title) : p.role}, ${p.age}`;
-  const t3 = el('text', { x: 14, y: 56, class: 's' }, g);
-  t3.textContent = dead
-    ? f
-      ? `Lived at ${f.name}`
-      : 'Before the landing'
-    : heir
-      ? `Heir to ${heirTo(p.id)
-          .map((x) => x.name)
-          .join(', ')}`
-      : f
-        ? f.name
-        : '';
+  // a card in the new interface's look: the portrait in a ring, the name, and one line; where they live is in the details
+  el('rect', { width: NODE_W, height: NODE_H, rx: 14 }, g);
+  el('circle', { cx: 32, cy: 32, r: 23, class: 'face' }, g);
+  el('image', { href: faceOf(p.id), x: 9, y: 9, width: 46, height: 46, 'clip-path': 'url(#treeFace)' }, g);
+  const t1 = el('text', { x: 64, y: 28, class: 'n' }, g);
+  t1.textContent = cardName(p);
+  const t2 = el('text', { x: 64, y: 46, class: 's' }, g);
+  const role = Sim.ROLES[p.role]
+    ? p.role === 'farmer' && p.sex === 'f'
+      ? isWidow(p)
+        ? 'Widow'
+        : 'Holder'
+      : Sim.ROLES[p.role].title
+    : p.role;
+  t2.textContent = dead ? `${yearStr(bornYear(p))} to ${yearStr(deathYear(p))}` : `${clip(role, 12)}, ${p.age}`;
   if (heir && !dead) {
-    // the key, as the cards' chips carry it (VB-671: one mark for an heir)
-    const key = el('g', { transform: `translate(${NODE_W - 22} 6)`, class: 'heir' }, g);
-    key.innerHTML = goodIcon('heir');
-    el('title', {}, key).textContent = 'Heir';
+    // the heir's mark, a gold badge on the portrait's ring as in the Dynasty tab (VB-671: one mark for an heir)
+    const key = el('g', { transform: 'translate(44 40)', class: 'heir' }, g);
+    el('circle', { cx: 8, cy: 8, r: 9 }, key);
+    key.insertAdjacentHTML('beforeend', actIcon('lock')); // the Dynasty tab's heir badge
+    const k = key.lastElementChild;
+    for (const [a, v] of [
+      ['x', 2],
+      ['y', 2],
+      ['width', 12],
+      ['height', 12],
+    ])
+      k.setAttribute(a, v);
+    el('title', {}, key).textContent = `Heir to ${heirTo(p.id)
+      .map((x) => x.name)
+      .join(', ')}`;
   }
   // children the view does not show
   if (L.more.has(id)) {
@@ -407,6 +421,7 @@ function openTree() {
   renderTree();
   renderTreeInfo();
   centreTree();
+  if (!$('treeClose').firstChild) $('treeClose').innerHTML = ICON.close;
   $('treeClose').focus();
 }
 const closeTree = () => {
