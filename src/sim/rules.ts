@@ -104,7 +104,8 @@ const FIELDS = {
 // trip's take). Posted from spring day `from + 1` to the end of autumn; a second trip while the household's spare food covers fewer than
 // `secondDays` days of its need. Herring (Kim, 5 and 6 Dec: herring keeps only salted, the rack for pike and whitefish): fish caught in the
 // sea are herring, too fat to dry on the rack; put by, they are salted in barrels at `saltPerHerring` measures of salt a ration (VB-2170's
-// starting value: a part of salt to eight of fish) and keep as salt meat does; without salt they are eaten fresh or lost. `trip` tuned
+// revision of 7 Dec: about 0.3 kg of salt a kg of whole herring, 9 kg a ration at a measure of about 6 kg; design.md, Units and
+// scales) and keep as salt meat does; without salt they are eaten fresh or lost. `trip` tuned
 // 4 -> 2 (VB-2169; Kim, 5 Dec: fish about 8% of an ordinary farm household's food, design.md Fish in the diet) ----
 const FISH = {
   reach: 6,
@@ -115,7 +116,7 @@ const FISH = {
   least: 0.1,
   from: 2,
   secondDays: 12,
-  saltPerHerring: 0.12,
+  saltPerHerring: 1.5,
 };
 // The ages of life, in one table (VB-686): each row says what the age is for; the modules read it, none writes its own.
 //   hands [14, 60): a working hand: strong enough for a season's labour from 14 (a boy at the plough, a girl at the dairy; the
@@ -294,18 +295,19 @@ const KEEP = { wood: 4, shortDays: 6, reclaim: 3, spare: 0.25, giftLeast: 10 };
 // ---- what one adult carries (Kim, 10 Nov: one number for the fields, the fair and the journeys): rations on the back, and on a cart with
 // two oxen (VB-335, VB-291, VB-295) ----
 // hand, cart: on a hand cart and an ox cart (sim/carts; it was 90 with two oxen); pace: a laden pawn's speed; hay, hayCart: units of hay a ration of load,
-// and what an ox cart takes at most (10 on the back, 60 on a cart: hay is light, so two oxen draw twice what a sheaf cart takes; VB-394);
+// and what an ox cart takes at most (8 on the back, 146 on a cart: a hay unit, a cow's fodder for a stall day, weighs 8 weights, about
+// 48 kg; Kim, 7 Dec: a trip carries what the real work of its hours moves, about 14 real trips: design.md, Units and scales);
 // dayWalk: the walking hours of a day on a journey, 6:00 to 18:00 (VB-287): a day's provisions for each dayWalk hours of the way, and a
 // pawn with no household further than this from its new home walks there as a journey, and a village further than this is courted only
 // after a visit (VB-289); stay: the days a visitor stays as the other village's guest; hayReload: the hours a further load of hay is
 // raked onto a cart in, the first taking its task's (CART.reload until VB-1812)
 const TRAVEL = {
-  load: 30,
-  hand: 90,
-  cart: 300,
+  load: 70,
+  hand: 230,
+  cart: 1170,
   pace: { back: 0.9, hand: 0.8, ox: 0.6 },
-  hay: 1 / 3,
-  hayCart: 60,
+  hay: 1 / 8,
+  hayCart: 146,
   hayReload: 1.5,
   dayWalk: 12,
   stay: 1,
@@ -374,7 +376,7 @@ const HERD = {
   freshDays: 3,
   saltDays: 48,
   smokeDays: 24,
-  saltPerRation: 0.1,
+  saltPerRation: 0.17,
   saltPerHour: 8,
   lean: 0.5,
   eatSoonDays: 6,
@@ -390,7 +392,7 @@ const HERD = {
   butter: 0.4,
   butterDays: 48,
   freshButterDays: 3,
-  saltPerButter: 0.05,
+  saltPerButter: 0.04,
   // ewes' milk and wool (VB-144; Walter of Henley): a ewe that lambed this spring gives eweMilk rations a day from turn-out to the end of
   // summer (day `eweEnd`, a doy), eweHours more milking hours a ewe; each sheep of a year or more grows a fleece by summer day 1 (doy
   // `shear`), shorn at the fold by a hand in shearHours a sheep (VB-679: blade shears, catching and rolling the fleece, about 30 a day),

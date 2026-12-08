@@ -56,15 +56,15 @@ The game compresses four things, each its own way, and its units are read throug
 | Food | 1 ration, one adult's food for a game day | a real week's food, about 20,000 kcal (2,700 kcal a real day × 365 / 48) | Decided (the ration), the kcal Proposed |
 | Weight | 1 weight, what a ration of grain weighs | about 6 kg | Decided, 7 Dec (Kim: one unit for every good); the kg Proposed |
 
-**A trip is the work of its hours (Kim, 7 Dec: Decided).** A trip in the game stands for the real carrying done in the hours it takes, not for one real trip. Since the walk is slowed and the hour compressed, a game trip of any length holds about (real hours a game hour) × (real pace / game pace) real trips over the same ground: about 14 on the back (4.3 × 3.5 / 1.08 km an hour), 13 with a hand cart, 18 beside oxen. Read strictly, a trip would carry 14 backs of about 30 kg (about 420 kg, 70 weights), 13 hand carts of about 100 kg (220 weights) and 18 ox carts of about 500 kg (1,500 weights), against the game's 30, 90 and 300. The game's loads are so 2 to 5 times under the rule: carrying costs 2 to 5 times its real hours, which keeps the journey scale's slowness in the haul as well as in the walk. Whether to keep that or raise the loads is open.
+**A trip is the work of its hours (Kim, 7 Dec: Decided).** A trip in the game stands for the real carrying done in the hours it takes, not for one real trip. Since the walk is slowed and the hour compressed, a game trip of any length holds about (real hours a game hour) × (real pace / game pace) real trips over the same ground: about 14 on the back (4.3 × 3.5 / 1.08 km an hour), 13 with a hand cart, 18 beside oxen. Read strictly, a trip would carry 14 backs of about 30 kg (about 420 kg, 70 weights), 13 hand carts of about 100 kg (220 weights) and 18 ox carts of about 500 kg (1,500 weights), The loads follow the rule at 14 real trips, one figure for every way of carrying (Kim, 7 Dec: Decided): 70 weights on the back (`TRAVEL.load`, about 420 kg), 230 on a hand cart (`TRAVEL.hand`, 14 of about 100 kg) and 1,170 on an ox cart (`TRAVEL.cart`, 14 of about 500 kg); they were 30, 90 and 300. Measured over eight seeds (below), carrying was a small share of the hours before and stays one.
 
 **One weight unit (Kim, 7 Dec: Decided).** Every good has a weight in weights (the goods registry's `weight`; a back load, `TRAVEL.load`, is 30 of any good). Read so today:
 
 | Unit | In weights today | Real today | Against history |
 | --- | --- | --- | --- |
 | 1 grain (a ration as flour; a sack is 10) | 1 | about 6 kg (about 3,300 kcal a kg) | the mill's history row puts a real week's 700 kg at about 150 grain (4.7 kg): read at 6 kg it is about 120 |
-| 1 hay (a cow's fodder for a stall day) | 3 (`TRAVEL.hay` 1/3) | about 18 kg, 2.6 kg a real day; 21 stall days, about 380 kg a winter | about 5 kg a real day for a 200 kg cow (hay with straw and leaves) over 6.5 to 8 real months (200 to 240 days): about 1,000 kg a winter, 2.5 times the game's (unchecked: Myrdal 2012 is the source to read) |
-| 1 wood (`ECON.woodPerTrip` 3 to a back) | 10 | about 60 kg; a household burns about 33 a year, about 2 t | 2 to 3.5 solid m³ a person a year in rural Sweden around 1900 (Värmland 1920–21: 13 to 21 a household), about 0.5 t a solid m³: some 10 t a farm, about 5 times the game's. The hours agree: the game's 33 hours a year are about 140 real hours, and cutting 10 t at about 1.3 solid m³ a day is about 160 (the day's rate unchecked) |
+| 1 hay (a cow's fodder for a stall day) | 8 (`TRAVEL.hay` 1/8; Kim, 7 Dec: heavier; it was 3) | about 48 kg, 7 kg a real day; 21 stall days, about 1,000 kg a winter | about 5 kg a real day for a 200 kg cow (hay with straw and leaves) over 6.5 to 8 real months (200 to 240 days): about 1,000 kg a winter (unchecked: Myrdal 2012 is the source to read). The weight is history's; the stall period is shorter and a day's fodder heavier than history's |
+| 1 wood (`ECON.woodPerTrip` 3 to a back) | 23 (a back's 70 over 3) | about 140 kg; a household burns about 33 a year, about 4.6 t | 2 to 3.5 solid m³ a person a year in rural Sweden around 1900 (Värmland 1920–21: 13 to 21 a household), about 0.5 t a solid m³: some 10 t a farm, about twice the game's (to reach it a tree must give fewer units: a rework of `ECON.woodPerTrip`, not made). The hours agree: the game's 33 hours a year are about 140 real hours, and cutting 10 t at about 1.3 solid m³ a day is about 160 (the day's rate unchecked) |
 | 1 measure of salt | 1 (sim/saltpan) | about 6 kg | see salt, below |
 | 1 bloom of iron | 5 | about 30 kg | a bloomery's bloom is some kilograms to some tens (unchecked) |
 
@@ -91,19 +91,19 @@ So tilling and reaping run 2 to 4 times fast and threshing and sowing about righ
 
 **Salt against history.** Herring was salted at about 0.3 kg of salt a kg of fish (0.25 to 0.5; a Hanseatic barrel of salt to 3 or 4 of herring, unchecked; 48 to 51 kg of salt a barrel in 18th-century Britain, Adam Smith); meat dry-salted at about 0.1; butter at about 0.08 in 1305 (Winchester, through Kurlansky). At a measure of 6 kg, a ration takes:
 
-| Food | Real salt a ration | In measures | Game today |
+| Food | Real salt a ration | In measures | Game (Kim, 7 Dec) |
 | --- | --- | --- | --- |
-| Herring (30 kg whole) | about 9 kg | about 1.5 | 0.12, 12 times light |
-| Meat (10 kg) | about 1 kg | about 0.17 | 0.1 |
-| Butter (2.8 kg) | about 0.22 kg | about 0.04 | 0.05, about right |
+| Herring (30 kg whole) | about 9 kg | about 1.5 | 1.5 (`FISH.saltPerHerring`; it was 0.12) |
+| Meat (10 kg) | about 1 kg | about 0.17 | 0.17 (`HERD.saltPerRation`; it was 0.1) |
+| Butter (2.8 kg) | about 0.22 kg | about 0.04 | 0.04 (`HERD.saltPerButter`; it was 0.05) |
 
-A person eating 8% of food as salt herring (about 3 rations a year) then uses about 27 kg of salt a year, near the 33 to 46 kg estimated for 1500s Sweden; today's game uses about 1.4 kg.
+A person eating 8% of food as salt herring (about 3 rations a year) then uses about 27 kg of salt a year, near the 33 to 46 kg estimated for 1500s Sweden; the game used about 1.4 kg before.
 
 **Measured against it** (populous small, year 10, seeds 3 and 7, 7 Dec):
 
 - **Consistent:** about 38 rations eaten a person a year (36 to 48 for a mix of adults and children); about 200 kg of grain a person, ale included (Sweden of the 1890s ate 175 to 185 kg of wheat and rye a head); a pawn's working year.
-- **Off, to revise in this order (Kim, 7 Dec):** fish is 15 to 20% of what is eaten against the 8% of Fish in the diet; a cow's carcass gives 15 rations against about 10; salt for herring and meat, as above.
-- **Off, not yet ordered:** the loads against the trip rule; hay and firewood a winter (2.5 and 5 times low by weight); tilling and reaping fast.
+- **Revised (Kim, 7 Dec):** the loads, hay's weight and the salt of herring, meat and butter, as above; seed in sight before hoeing and partial sowing (section 8, Seed).
+- **Still off:** fish is about 20% of what is eaten against the 8% of Fish in the diet; a cow's carcass gives 15 rations against about 10; firewood a winter (about half by weight); tilling and reaping fast. Doubling the field work (with yields and seed doubled, kin first for loans and hired hands paid from grain that would rot) was tried on a branch and left out: over eight seeds it cost about 44 people in 400 at year 10 and four times the hunger, the poorest tenth of households growing a fifth of their need (`claude/units-tuning-exp`).
 
 Sources read: Shukurov et al. 2015, [arXiv 1505.05121](https://arxiv.org/pdf/1505.05121) (ard, hoe, sickle and scythe rates); Lindmark and Andersson 2010, Journal of Northern Studies ([article](https://journals.ub.umu.se/index.php/jns/article/view/639)) (firewood); G. Clark, [threshing and work days](https://faculty.econ.ucdavis.edu/faculty/gclark/ecn110a/readings/chapter12); Allen and Weisdorf 2010, [working year](https://www.econ.ku.dk/english/research/publications/wp/dp_2010/1014.pdf/); Swedish Food Agency, Baltic herring; Adam Smith, Wealth of Nations, appendix (salt a barrel); [Salt and cloth in Swedish economic history](https://www.tandfonline.com/doi/pdf/10.1080/03585522.1954.10407618) (salt a person); [Sweden 1914](https://runeberg.org/sweden14/1/0201.html) (grain a head).
 
@@ -189,10 +189,10 @@ A household's carts are items: built at the house, worn by use, mended, and at l
 
 | Aspect | Design | Status |
 | --- | --- | --- |
-| Loads | 30 rations on the back, 90 on a hand cart, 300 on an ox cart (a back load is 25 to 30 kg, a hand cart's 100 to 150 kg on a track, an ox cart's 500 to 800 kg, halved since sheaves and hay fill a cart before they weigh it down) | Decided, 12 Nov |
+| Loads | 70 weights on the back, 230 on a hand cart, 1,170 on an ox cart: a trip stands for about 14 real trips (Units and scales; one real back load is 25 to 45 kg, a hand cart's about 100 kg, an ox cart's about 500 kg) | Decided, 12 Nov; the values Decided, 7 Dec (Kim) |
 | Pace | A laden pawn walks at 0.9 of its pace with the load on its back, 0.8 with a hand cart, 0.6 beside the oxen | Agreed, 12 Nov |
 | Taking a cart | A pawn taking a load takes the household's best free cart: the ox cart if the team is free (at no plough, with no other cart), else a hand cart, else the back. The cart is out until the pawn is home. A pawn released away from its farm with a cart out (a death, its household dissolving, a call from its work) leaves the cart standing where it was, with its load and its team, until a hand of the household fetches it home; one nobody fetches by the autumn frost is lost, and the record names it (Proposed, VB-649, VB-993, 17 Nov) | Decided, 12 Nov |
-| What is carted | Sheaves and hay by the load (a meadow's 30 units of hay are five trips on the back, two with a hand cart, one with an ox cart; it was one trip whatever the load). Firewood: a trip's cutting is a back load, and with a cart the cutter stays and cuts further loads while the pile is short of its goal and the working day lasts. Dung is carted 1.5 times as fast with a hand cart and 2.5 times with an ox cart. Timber, stone and water are carried as before | Proposed (built) |
+| What is carted | Sheaves and hay by the load (a hay unit weighs 8 weights: a meadow's 30 units are four trips on the back, two with a hand cart, one with an ox cart). Firewood: a trip's cutting is a back load, and with a cart the cutter stays and cuts further loads while the pile is short of its goal and the working day lasts. Dung is carted 1.5 times as fast with a hand cart and 2.5 times with an ox cart. Timber, stone and water are carried as before | Proposed (built) |
 | Wear | Each trip wears a cart by 2%; below half it is mended, 3 hours at the house; at nothing it is gone, and the log tells it | Decided (it wears), Proposed (numbers) |
 | How many | The head counts the loads that went on the back while more waited and no cart was free. At the winter's start, with 6 or more in the year and no project under way, the household builds another: an ox cart if it keeps a team and has none, else a hand cart. A cart that is not missed is not replaced when it wears out | Decided (the head sees to it), Proposed (the count) |
 | Building | A project at the house, as the fishing boat's at the shore: 12 hours and 3 loads of timber for a hand cart, 30 hours and 6 loads for an ox cart, the timber felled in the village's wood | Proposed |
@@ -242,11 +242,11 @@ The cost of crossing a tile is compiled into an array and changes on the winter'
 
 | Vehicle | Load, in rations | Pace laden | What it needs underfoot |
 | --- | --- | --- | --- |
-| The back | 30 (Decided, 12 Nov) | 0.9 | Anywhere a walker goes |
-| Hand cart | 90 (Decided, 12 Nov) | 0.8 | Meadow, field, stubble, shore, heath, a green, a ford, a bridge; other ground only on a path, a lane or a built way; no step whose slope costs more than 2 times |
-| Ox cart | 300 (Decided, 12 Nov) | 0.6 | Meadow, field, stubble, shore, a green, a ford of a brook or stream, a bridge; other ground only on a lane or a built way; no step whose slope costs more than 1.6 times; marsh only on a causeway |
-| Hand sledge | 90, as the hand cart: a person pulls about as much on runners as on wheels (Kim, 7 Dec) | 0.95 on a trodden lane or way or on ice that bears, 0.85 elsewhere (Kim, 7 Dec): the winter way's gain is its shorter, flatter line and its pace, not a larger load | Where snow lies or ice bears, any ground a walker crosses |
-| Ox sledge | 450: a sledge on snow carries more than a cart | 0.7 | The same; no step whose slope costs more than 2 times |
+| The back | 70 (Kim, 7 Dec: a trip is the work of its hours, Units and scales; it was 30) | 0.9 | Anywhere a walker goes |
+| Hand cart | 230 (Kim, 7 Dec; it was 90) | 0.8 | Meadow, field, stubble, shore, heath, a green, a ford, a bridge; other ground only on a path, a lane or a built way; no step whose slope costs more than 2 times |
+| Ox cart | 1,170 (Kim, 7 Dec; it was 300) | 0.6 | Meadow, field, stubble, shore, a green, a ford of a brook or stream, a bridge; other ground only on a lane or a built way; no step whose slope costs more than 1.6 times; marsh only on a causeway |
+| Hand sledge | 230, as the hand cart: a person pulls about as much on runners as on wheels (Kim, 7 Dec) | 0.95 on a trodden lane or way or on ice that bears, 0.85 elsewhere (Kim, 7 Dec): the winter way's gain is its shorter, flatter line and its pace, not a larger load | Where snow lies or ice bears, any ground a walker crosses |
+| Ox sledge | 1,750 (Proposed, the cart's 1,170 by the old 450 to 300): a sledge on snow carries more than a cart | 0.7 | The same; no step whose slope costs more than 2 times |
 | Small boat (the fishing boat) | 150 beyond its rower, a passenger counting 40 | 0.5 a tile of water, and 3 to put out | The sea within 3 tiles of land, a lake; a river of the widest kind, 0.5 a tile down and 0.75 up, a ford a portage of 3 |
 | Large boat | 900, or 12 people, beyond its crew of 4 | 0.35 a tile, and 3 to put out | The sea within 8 tiles of land, a lake |
 | The ship | Slice 8 | | Wider water |

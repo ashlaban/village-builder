@@ -872,6 +872,7 @@ export interface Field {
   /** times cattle or deer got into the standing crop since it was sown (VB-136) */
   trampled?: number;
   browsed?: number;
+  part?: number; // the share of the field hoed and sown, absent for the whole (partial sowing, Kim, 7 Dec)
 }
 
 /** A meadow of a farm (@state farmstead.meadows[], sim/meadows). */
@@ -1299,6 +1300,7 @@ export interface Job {
   plot?: any;
   /** a site's job: the pawns of its party (sim/sites, its `party.all`) */
   party?: number[];
+  part?: number; // a hoeing of part of its field (partial sowing, Kim, 7 Dec)
   /** a restoration job: its claimant and when the claim was made (sim/farmclaims) */
   claim?: { by: number; since: number };
   cottage?: boolean;
