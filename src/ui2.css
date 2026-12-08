@@ -4915,3 +4915,370 @@ p.u2-pinfo {
 .u2-chtold .told {
   font-style: italic;
 }
+/* the Dynasty tab's compact tree (page/ui2dynasty): parents, the pawn and its spouse, the children; a line down between the rows */
+.u2-tree {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0 2px;
+}
+.u2-trow {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  position: relative;
+}
+.u2-trow.wed > .u2-tnode + .u2-tnode::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 22px;
+  width: 16px;
+  border-top: 1.5px solid var(--soft);
+}
+.u2-trow.kids {
+  border-top: 1.5px solid var(--soft);
+  padding-top: 6px;
+}
+.u2-tdown {
+  display: block;
+  width: 0;
+  height: 10px;
+  border-left: 1.5px solid var(--soft);
+}
+.u2-tnode {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 58px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 12px var(--body);
+  color: var(--ink2);
+}
+.u2-tnode i {
+  position: relative;
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink2);
+  background: var(--paper2);
+  overflow: hidden;
+}
+.u2-tnode i img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.u2-tnode.me i {
+  box-shadow: 0 0 0 3px var(--pine);
+}
+.u2-tnode.dead i {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.u2-tnode small {
+  font-weight: 500;
+  color: var(--soft);
+}
+.u2-their {
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--gold2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.u2-their svg {
+  width: 11px;
+  height: 11px;
+  stroke: #fff;
+}
+.u2-twhole {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px auto 2px;
+}
+.u2-twhole svg {
+  width: 18px;
+  height: 18px;
+}
+/* the whole tree (page/family, #tree): a paper sheet in the new interface's look, over its layers; only the views Kim kept
+   (household, village, line). Its old interface styles are gone (Kim, 8 Dec). */
+.tree {
+  --paper: #f7f0df;
+  --paper2: #efe5cd;
+  --ink2: #1f2a26;
+  --soft: #55605a;
+  --pine: #2f6b4f;
+  --gold2: #c08a1e;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 10px calc(env(safe-area-inset-bottom, 0px) + 10px);
+  background: rgba(15, 22, 19, 0.45);
+  font-family: var(--body);
+  color: var(--ink2);
+}
+.tree[hidden] {
+  display: none;
+}
+.tree-card {
+  width: min(1120px, 100%);
+  height: min(760px, 100%);
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: 1.5px solid var(--ink2);
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(15, 22, 19, 0.5);
+  overflow: hidden;
+}
+.tree-head {
+  display: flex;
+  align-items: center;
+  gap: 2px 10px;
+  flex-wrap: wrap;
+  padding: 12px 12px 8px 16px;
+}
+.tree-head h2 {
+  margin: 0;
+  font: 800 19px/1.15 var(--head);
+  flex: 1;
+}
+.tree-head p {
+  order: 3;
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  color: var(--soft);
+}
+#treeClose {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper2);
+  color: var(--ink2);
+}
+#treeClose svg {
+  width: 20px;
+  height: 20px;
+}
+.tree-modes {
+  display: flex;
+  gap: 6px;
+  padding: 0 12px 10px 16px;
+  border-bottom: 1px solid rgba(31, 42, 38, 0.18);
+}
+.tree-modes button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1.5px solid var(--ink2);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink2);
+  font: 700 14px var(--body);
+}
+.tree-modes button[aria-selected='true'] {
+  background: var(--ink2);
+  color: var(--paper);
+}
+body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='village']):not([data-mode='line']) {
+  display: none;
+}
+.tree-caption {
+  margin: 0;
+  padding: 8px 16px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--soft);
+  border-bottom: 1px solid rgba(31, 42, 38, 0.18);
+}
+.tree-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+.tree-scroll {
+  overflow: auto;
+  padding: 10px;
+  background: var(--paper2);
+}
+.tree-info {
+  overflow: auto;
+  padding: 12px 16px 16px;
+  border-left: 1px solid rgba(31, 42, 38, 0.18);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.tree-info h3 {
+  margin: 0 0 4px;
+  font: 800 17px/1.2 var(--head);
+}
+.tree-info p {
+  margin: 0 0 6px;
+}
+.tree-info .hint {
+  color: var(--soft);
+}
+.tree-info dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin: 10px 0 12px;
+}
+.tree-info dt {
+  color: var(--soft);
+}
+.tree-info dd {
+  margin: 0;
+}
+.tree-info dd button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 14px var(--body);
+  color: var(--pine);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tree-info .evs {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  color: var(--soft);
+}
+#treeCentre {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1.5px solid var(--ink2);
+  border-radius: 10px;
+  background: var(--paper);
+  font: 700 14px var(--body);
+}
+#treeShow {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1.5px solid var(--ink2);
+  border-radius: 50%;
+  background: var(--paper);
+}
+#treeShow svg {
+  width: 24px;
+  height: 24px;
+}
+/* a person: the portrait in a ring, the given name and the patronymic under it (Kim, 8 Dec: no box, no age) */
+#treeSvg .tn {
+  cursor: pointer;
+}
+#treeSvg .tn .hit {
+  fill: transparent;
+  stroke: none;
+}
+#treeSvg .tn .face {
+  fill: var(--paper);
+  stroke: var(--ink2);
+  stroke-width: 1.5;
+}
+#treeSvg .tn.sel .face,
+#treeSvg .tn:focus-visible .face {
+  stroke: var(--pine);
+  stroke-width: 4;
+}
+#treeSvg .tn:focus,
+#treeSvg .chip:focus {
+  outline: none;
+}
+#treeSvg .tn.dead .face {
+  fill: var(--paper2);
+  stroke-dasharray: 5 3;
+}
+#treeSvg .tn.dead image {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+#treeSvg .tn.dead text {
+  opacity: 0.7;
+}
+#treeSvg text.n {
+  font: 700 13px var(--body);
+  fill: var(--ink2);
+}
+#treeSvg text.s {
+  font: 12px var(--body);
+  fill: var(--soft);
+}
+#treeSvg .heir circle {
+  fill: var(--gold2);
+  stroke: var(--ink2);
+  stroke-width: 1.5;
+}
+#treeSvg .heir svg {
+  stroke: #fff;
+}
+#treeSvg .chip {
+  cursor: pointer;
+}
+#treeSvg .chip rect {
+  fill: var(--paper);
+  stroke: var(--soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+#treeSvg .chip:focus-visible rect {
+  stroke: var(--pine);
+  stroke-dasharray: none;
+}
+#treeSvg .marriage,
+#treeSvg .descent {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 1.5;
+}
+#treeSvg .marriage.ended {
+  stroke-dasharray: 4 3;
+}
+#treeSvg .ring {
+  fill: none;
+  stroke: var(--gold2);
+  stroke-width: 1.5;
+}
+/* a phone: the sheet fills the screen and the person's details sit below the tree */
+@media (max-width: 720px) {
+  .tree {
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  }
+  .tree-card {
+    height: 100%;
+    border-radius: 0;
+    border: 0;
+  }
+  .tree-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 38%);
+  }
+  .tree-info {
+    border-left: 0;
+    border-top: 1px solid rgba(31, 42, 38, 0.18);
+  }
+}

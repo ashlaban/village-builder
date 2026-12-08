@@ -74,6 +74,7 @@
   "page/ui2land.js",
   "page/ui2anchor.js",
   "page/ui2pawn.js",
+  "page/ui2dynasty.js",
   "page/ui2place.js",
   "page/ui2day.js",
   "page/ui2pins.js",
