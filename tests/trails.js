@@ -83,7 +83,9 @@ const trailsOf = (st, id) => Projects.projectsOf(st, 'pawn', id).filter((p) => p
   check(!trailsOf(st, id).length, 'the trail is blazed within 30 days');
   check([...workers].every((x) => x === hh.id) && workers.size === 1, "the blazer's household blazes it");
   check(
-    steps.every((s) => w.worn[s.place] === 2 && w.wear[s.place] >= PATHS.at[2] * 0.9 && !unblazed(w, s.place)),
+    // the first tiles' wear fades while the rest are blazed: 0.85 of a path's (0.9 before field work at its real hours, Kim 8 Dec,
+    // which spreads the household's hands over more days)
+    steps.every((s) => w.worn[s.place] === 2 && w.wear[s.place] >= PATHS.at[2] * 0.85 && !unblazed(w, s.place)),
     'every tile blazed is a path',
   );
   const after = routeCost(w, findRoute(w, from, to)),
