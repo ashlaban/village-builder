@@ -12,12 +12,15 @@ import { issue } from './commands.ts';
 import { declare } from './choices.ts';
 import { fullName, spouseOf, unplanned, personEvent, holdingOf } from './records.ts';
 import { betrothedOf, wedBetrothed, unbetroth } from './marriage.ts';
+import { meansOf } from './matching.ts';
 
 M_sim_eventkinds.eventKinds('sim/betrothal', {
   betrothalLapsed: { group: 'marriage' },
 });
 // @tunable BETROTH: years, how long a betrothal waits for its wedding before it lapses (Kim, 8 Dec 2026: 3 years, every betrothal).
-const BETROTH = Object.freeze({ years: 3 });
+// winter: years of food the farm promised a pair must hold, beyond its seed, for its people and one more before they move there (Kim,
+// 8 Dec 2026: only when they can survive; Proposed: a season, the winter).
+const BETROTH = Object.freeze({ years: 3, winter: 0.25 });
 
 // Why the pair of betrothal b cannot marry now, by prerequisite: the home stands, each of the two fed.
 function prereqsOf(st: State, b: Betrothal) {
@@ -37,12 +40,20 @@ function prereqsOf(st: State, b: Betrothal) {
       'place',
       b.promise === undefined ? !!hh && !hh.dissolved : holdingOf(st, b.promise) !== null,
     ),
+    ...(b.promise === undefined ? [] : [one('a living there', 'material', livesThere(st, b))]),
     one(
       'fed',
       'material',
       [b.man, b.woman].every((id) => st.pawns[id].hunger < HUNGER.marryBelow),
     ),
   ];
+}
+// Whether the pair of b could live on the farm promised them (Kim, 8 Dec 2026: they move only when they can survive): it is held, has
+// a field broken, and its store with what the two bring feeds its people and one more for BETROTH.winter of a year.
+function livesThere(st: State, b: Betrothal) {
+  const torp = b.promise === undefined ? null : holdingOf(st, b.promise);
+  if (!torp || torp.farmstead === null || !st.farmsteads[torp.farmstead].fields.length) return false;
+  return meansOf(st, torp.id, [b.man, b.woman]).held >= BETROTH.winter;
 }
 declare('wed', {
   label: 'Marry and move',
