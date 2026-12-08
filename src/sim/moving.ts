@@ -1,11 +1,11 @@
 // @sys sim/moving [agency]: the Decision "Move to …" (docs/plans/move-chain.md, `move`; Kim, 5 and 8 Dec 2026): a pawn whose new home is
 //   ready moves there by this Decision, not at once. Its ways today: `farm`, an empty farm its claimant has mended (sim/farmclaims); `plot`,
 //   a cottage roofed on a plot for the one who is to have it (sim/expansion, sim/allotment: a village's plot, or a house by an heir's own
-//   fields). Its prerequisites: the home ready; the head's yes for an unmarried member leaving its household (Kim: a head may refuse a
-//   grown child leaving; a married couple leaves on its own), which a head gives unless its household would be left short of hands
-//   (sim/places leavesShort); and a winter's food for those who go, from what they bring and their homes can spare (Kim, 8 Dec 2026:
-//   they move only when they can survive; the start in grain is one rule for every way, sim/farmclaims provisions). A pawn not played
-//   takes it as soon as it may, and each day after while it waits; a played one waits for the player.
+//   fields). Its prerequisites: the home ready; the head's yes for an unmarried child of the head leaving its household (Kim: a head may
+//   refuse a grown child leaving; a married couple, a sibling or a servant leaves on its own), which a head gives unless its household
+//   would be left short of hands (sim/places leavesShort); and a winter's food for those who go, from what they bring and their homes can
+//   spare (Kim, 8 Dec 2026: they move only when they can survive; the start in grain is one rule for every way, sim/farmclaims
+//   provisions). A pawn not played takes it as soon as it may, and each day after while it waits; a played one waits for the player.
 import type { State, ProjectPlan } from '../types.ts';
 import * as VB from '../vb.ts';
 import { YEAR, DAY } from './rules.ts';
@@ -64,12 +64,14 @@ const one = (k: string, sort: Prereq['sort'], have: number, need: number, unit =
   unit,
   met: have >= need,
 });
-// The head's yes for pawn id to leave its household: a married pawn, or its own head, needs none; else the head gives it unless the
-// household would be left short of hands without it.
+// The head's yes for pawn id to leave its household (Kim, 5 Dec 2026: a head may refuse a grown child leaving): only a child of its head
+// or of the head's spouse, unmarried, needs it; the head gives it unless the household would be left short of hands without it.
 function headYes(st: State, id: number) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
-  if (!hh || hh.holder === id || spouseOf(st, id) !== null) return true;
+  if (!hh || hh.holder === null || hh.holder === id || spouseOf(st, id) !== null) return true;
+  const heads = [hh.holder, spouseOf(st, hh.holder)];
+  if (!heads.some((h) => h !== null && (p.father === h || p.mother === h))) return true;
   return !leavesShort(st, p);
 }
 // Why `by` cannot move to its home of `fields` fields now, by prerequisite: the home ready, the head's yes, a winter's food beyond the
