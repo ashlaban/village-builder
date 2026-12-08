@@ -1,23 +1,28 @@
 // @sys sim/moving [agency]: the Decision "Move to …" (docs/plans/move-chain.md, `move`; Kim, 5 and 8 Dec 2026): a pawn whose new home is
-//   ready moves there by this Decision, not at once. Its ways today: `farm`, an empty farm its claimant has mended (sim/farmclaims). Its
-//   prerequisites: the home ready; the head's yes for an unmarried member leaving its household (Kim: a head may refuse a grown child
-//   leaving; a married couple leaves on its own), which a head gives unless its household would be left short of hands (sim/places
-//   leavesShort); and a winter's food for those who go (Kim, 8 Dec 2026: they move only when they can survive). A pawn not played takes
-//   it as soon as it may, and each day after while it waits; a played one waits for the player.
-import type { State, Farmstead } from '../types.ts';
+//   ready moves there by this Decision, not at once. Its ways today: `farm`, an empty farm its claimant has mended (sim/farmclaims); `plot`,
+//   a cottage roofed on a plot for the one who is to have it (sim/expansion, sim/allotment: a village's plot, or a house by an heir's own
+//   fields). Its prerequisites: the home ready; the head's yes for an unmarried child of the head leaving its household (Kim: a head may
+//   refuse a grown child leaving; a married couple, a sibling or a servant leaves on its own), which a head gives unless it would be
+//   left with no other grown hand at home; and a winter's food for those who go, from what they bring and their homes can
+//   spare (Kim, 8 Dec 2026: they move only when they can survive; the start in grain is one rule for every way, sim/farmclaims
+//   provisions). A pawn not played takes it as soon as it may, and each day after while it waits; a played one waits for the player.
+import type { State, ProjectPlan } from '../types.ts';
 import * as VB from '../vb.ts';
-import { YEAR, DAY } from './rules.ts';
+import { YEAR, DAY, AGES } from './rules.ts';
 import { on } from './events.ts';
 import { issue } from './commands.ts';
 import { declare } from './choices.ts';
 import type { Prereq } from './choices.ts';
 import { spouseOf, unplanned } from './records.ts';
-import { goesWith } from './holding.ts';
-import { leavesShort } from './places.ts';
+import { goesWith, landed } from './holding.ts';
 import { BETROTH } from './betrothal.ts';
 import * as CL from './claims.ts';
 import { claimOn, claimOf, mended, provisions, holds, moveIn } from './farmclaims.ts';
+import { livePlots, cottageAt } from './expansion.ts';
+import { villageOf } from './cottageplan.ts';
 import { CROPS } from './crops.ts';
+
+type Way = { way: 'farm'; farm: number } | { way: 'plot'; village: number; plot: number };
 
 // The mended farm pawn id (or its spouse) has claimed, waiting for them to move in, or null.
 function mendedOf(st: State, id: number) {
@@ -25,6 +30,31 @@ function mendedOf(st: State, id: number) {
     c = f && claimOn(st, f);
   return f && c && mended(c) ? f : null;
 }
+// A plot's number within its village (a plot plan has one).
+function plotNo(p: ProjectPlan) {
+  if (p.plot === undefined) throw new Error(`sim/moving: plot plan ${p.id} has no plot number`);
+  return p.plot;
+}
+// A plot whose cottage is roofed, waiting for its one to move in: not a torp, which waits for its grant (sim/torpgrant).
+const waiting = (p: ProjectPlan) =>
+  cottageAt(p) === 3 && p.to !== null && p.to !== undefined && !(p.by !== undefined && !p.split);
+// The roofed plot pawn id (or its spouse) is to have, or null.
+function roofedOf(st: State, id: number) {
+  const sp = spouseOf(st, id);
+  for (const v of st.villages)
+    for (const p of livePlots(st, v)) if (waiting(p) && (p.to === id || (sp !== null && p.to === sp))) return p;
+  return null;
+}
+function waysOf(st: State, id: number): Way[] {
+  const f = mendedOf(st, id),
+    p = roofedOf(st, id);
+  return [
+    ...(f ? [{ way: 'farm' as const, farm: f.id }] : []),
+    ...(p ? [{ way: 'plot' as const, village: villageOf(p), plot: plotNo(p) }] : []),
+  ];
+}
+const plotOf = (st: State, w: { village: number; plot: number }) =>
+  livePlots(st, st.villages[w.village]).find((p: ProjectPlan) => p.plot === w.plot && waiting(p)) || null;
 const one = (k: string, sort: Prereq['sort'], have: number, need: number, unit = ''): Prereq => ({
   k,
   sort,
@@ -33,79 +63,127 @@ const one = (k: string, sort: Prereq['sort'], have: number, need: number, unit =
   unit,
   met: have >= need,
 });
-// The head's yes for pawn id to leave its household: a married pawn, or its own head, needs none; else the head gives it unless the
-// household would be left short of hands without it.
+// The head's yes for pawn id to leave its household (Kim, 5 Dec 2026: a head may refuse a grown child leaving): only a child of its head
+// or of the head's spouse, unmarried, needs it; the head gives it unless it would be left with no other grown hand at home.
 function headYes(st: State, id: number) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
-  if (!hh || hh.holder === id || spouseOf(st, id) !== null) return true;
-  return !leavesShort(st, p);
+  if (!hh || hh.holder === null || hh.holder === id || spouseOf(st, id) !== null) return true;
+  const holder = hh.holder,
+    heads = [holder, spouseOf(st, holder)];
+  if (!heads.some((h) => h !== null && (p.father === h || p.mother === h))) return true;
+  const goes = goesWith(st, id);
+  return hh.members.some((m) => {
+    const q = st.pawns[m];
+    return (
+      m !== holder && !goes.includes(m) && q.alive && q.age >= AGES.hands[0] && q.age < AGES.hands[1] && !q.retired
+    );
+  });
 }
-// Why the claimant of mended farm f cannot move in now, by prerequisite: the house mended, the head's yes, a winter's food beyond the
+// Why `by` cannot move to its home of `fields` fields now, by prerequisite: the home ready, the head's yes, a winter's food beyond the
 // fields' seed for all who go (what they bring and their homes can spare: sim/farmclaims provisions).
-function farmPrereqs(st: State, f: Farmstead) {
-  const c = claimOn(st, f),
-    members = goesWith(st, c.by),
-    seed = f.fields.length * CROPS.barley.seed,
-    { n: have, rations } = provisions(st, f, members, true),
+function prereqsOf(st: State, by: number, ready: boolean, what: string, fields: number) {
+  const members = goesWith(st, by),
+    seed = fields * CROPS.barley.seed,
+    { n: have, rations } = provisions(st, fields, members, true),
     food = Math.ceil(((BETROTH.winter * YEAR) / DAY) * rations);
   return [
-    one('the house mended', 'place', mended(c) ? 1 : 0, 1),
-    one("the head's yes", 'social', headYes(st, c.by) ? 1 : 0, 1),
+    one(what, 'place', ready ? 1 : 0, 1),
+    one("the head's yes", 'social', headYes(st, by) ? 1 : 0, 1),
     one("a winter's food", 'material', Math.floor(Math.max(0, have - seed)), food, 'rations'),
   ];
 }
+function prereqs(st: State, w: Way) {
+  if (w.way === 'farm') {
+    const f = st.farmsteads[w.farm],
+      c = f && f.household === null ? claimOn(st, f) : null;
+    return c
+      ? prereqsOf(st, c.by, mended(c), 'the house mended', f.fields.length)
+      : [one('the house mended', 'place', 0, 1)];
+  }
+  const p = plotOf(st, w);
+  return p && p.to !== null && p.to !== undefined
+    ? prereqsOf(st, p.to, true, 'the cottage roofed', 0)
+    : [one('the cottage roofed', 'place', 0, 1)];
+}
+const nameOf = (st: State, w: Way) =>
+  w.way === 'farm' ? st.farmsteads[w.farm].name : `the new cottage in ${st.villages[w.village].name}`;
+const same = (a: Way, b: Way) =>
+  a.way === 'farm'
+    ? b.way === 'farm' && a.farm === b.farm
+    : b.way === 'plot' && a.village === b.village && a.plot === b.plot;
 declare('move', {
   label: 'Move',
   icon: 'home',
-  who: (st, pawn) => mendedOf(st, pawn) !== null,
-  options: (st, pawn) => {
-    const f = mendedOf(st, pawn);
-    return f ? [{ way: 'farm', farm: f.id }] : [];
-  },
-  title: (st, pawn) => {
-    const f = mendedOf(st, pawn);
-    return f ? `Move to ${f.name}` : 'Move';
-  },
-  prereqs: (st, pawn) => {
-    const f = mendedOf(st, pawn);
-    return f ? farmPrereqs(st, f) : [];
-  },
-  take: (st, pawn) => {
-    const f = mendedOf(st, pawn);
-    if (!f) return 'moved';
-    moveIn(st, f);
-    return f.household !== null ? `Moved to ${f.name}` : `could not move to ${f.name}`;
+  who: (st, pawn) => waysOf(st, pawn).length > 0,
+  options: (st, pawn) => waysOf(st, pawn),
+  title: (st, pawn, args) => `Move to ${nameOf(st, args as Way)}`,
+  prereqs: (st, pawn, args) =>
+    waysOf(st, pawn).some((x) => same(x, args as Way)) ? prereqs(st, args as Way) : [one('a home', 'place', 0, 1)],
+  take: (st, pawn, args) => {
+    const w = args as Way;
+    if (w.way === 'farm') {
+      const f = st.farmsteads[w.farm];
+      moveIn(st, f);
+      return f.household !== null ? `Moved to ${f.name}` : `could not move to ${f.name}`;
+    }
+    const p = plotOf(st, w);
+    if (!p || p.to === null || p.to === undefined) return 'could not move: the cottage is gone';
+    const { grain, piles } = provisions(st, 0, goesWith(st, p.to)),
+      r = issue(st, {
+        actor: null,
+        verb: 'finishCottage',
+        target: plotNo(p),
+        args: { village: w.village, grain, piles },
+        source: 'construction',
+      });
+    return r === true ? `Moved to ${nameOf(st, w)}` : `could not move to ${nameOf(st, w)}: ${r}`;
   },
 });
-// The claimant of mended farm f, neither it nor its spouse played, takes the Decision now if it may: true if they moved in.
-function takeIfUnplayed(st: State, f: Farmstead) {
-  const by = claimOn(st, f).by,
-    sp = spouseOf(st, by);
+// The one to move by way w, neither it nor its spouse played, takes the Decision now if it may: true if it was taken.
+function takeIfUnplayed(st: State, by: number, w: Way) {
+  const sp = spouseOf(st, by);
   if (unplanned(st, by) || (sp !== null && unplanned(st, sp))) return false;
-  if (!farmPrereqs(st, f).every((x) => x.met)) return false;
-  return (
-    issue(st, {
-      actor: by,
-      verb: 'choose',
-      args: { key: 'move', args: { way: 'farm', farm: f.id } },
-      source: 'pawn',
-    }) === true && f.household !== null
-  );
+  if (!prereqs(st, w).every((x) => x.met)) return false;
+  return issue(st, { actor: by, verb: 'choose', args: { key: 'move', args: w }, source: 'pawn' }) === true;
 }
 on('farmMended', (st: State, d: { farm: number }) => {
-  takeIfUnplayed(st, st.farmsteads[d.farm]);
+  const f = st.farmsteads[d.farm];
+  takeIfUnplayed(st, claimOn(st, f).by, { way: 'farm', farm: f.id });
 });
-VB.counter('movingWalk', 'Mended farms read each day, waiting for their claimants to move in (sim/moving)');
+on('plotRoofed', (st: State, d: { plan: ProjectPlan }) => {
+  const p = d.plan;
+  if (p.to !== null && p.to !== undefined)
+    takeIfUnplayed(st, p.to, { way: 'plot', village: villageOf(p), plot: plotNo(p) });
+});
+VB.counter(
+  'movingWalk',
+  'Mended farms and roofed plots read each day, waiting for their people to move in (sim/moving)',
+);
 // Each day: a mended farm whose claim no longer holds ends (its claimant died or took land); one whose claimant is not played moves in
-// once it may; the claim of one still waiting is kept (it is not lapsed for want of work: the work is done).
+// once it may; the claim of one still waiting is kept (it is not lapsed for want of work: the work is done). A roofed plot whose one is
+// not played moves in once it may; one whose one can no longer have it (dead, or landed meanwhile) is finished empty (sim/cottage).
 function movingDay(st: State) {
   for (const f of st.farmsteads) {
     const c = f.household === null ? claimOn(st, f) : null;
     if (!c || !mended(c)) continue;
     VB.count.movingWalk++;
     if (!holds(st, f)) continue;
-    if (!takeIfUnplayed(st, f)) CL.renewClaim(st, f.house, { type: 'pawn', id: c.by });
+    if (!takeIfUnplayed(st, c.by, { way: 'farm', farm: f.id })) CL.renewClaim(st, f.house, { type: 'pawn', id: c.by });
   }
+  for (const v of st.villages)
+    for (const p of livePlots(st, v).filter(waiting)) {
+      VB.count.movingWalk++;
+      const to = p.to as number;
+      if (!st.pawns[to].alive || landed(st, to))
+        issue(st, {
+          actor: null,
+          verb: 'finishCottage',
+          target: plotNo(p),
+          args: { village: v.id },
+          source: 'construction',
+        });
+      else takeIfUnplayed(st, to, { way: 'plot', village: v.id, plot: plotNo(p) });
+    }
 }
 export { movingDay };

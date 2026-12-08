@@ -50,6 +50,10 @@ function finishCottageStage(st: State, plan: ProjectPlan) {
     emit(st, 'torpRoofed', { plan }); // a household's torp for its child waits for its head's grant (sim/torpgrant)
     return;
   }
+  if (plan.to !== null && plan.to !== undefined) {
+    emit(st, 'plotRoofed', { plan }); // the one to have it moves in by the Decision "Move to …" (sim/moving; Kim, 8 Dec 2026)
+    return;
+  }
   issue(st, {
     actor: null,
     verb: 'finishCottage',

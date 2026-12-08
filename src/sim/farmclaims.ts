@@ -477,15 +477,14 @@ const rationsOf = (st: State, ids: number[]) =>
 // The claimants' grain: their stakes, made up to seed for the farm's fields and CLAIMS.farmFood days of their food from their old households'
 // grain above the seed and food (the holder's buffer) of those who stay, as far as it goes. {n, grain (by crop, VB-347), piles ([household,
 // n]: where each part was taken, where it lies for the new household to fetch, VB-675)}.
-function provisions(st: State, f: Farmstead, members: number[], dry = false) {
+function provisions(st: State, fields: number, members: number[], dry = false) {
   const grain: Record<string, number> = {},
     piles: [number, number][] = [];
-  const need = Math.ceil(CLAIMS.farmFood * rationsOf(st, members)) + f.fields.length * CROPS.barley.seed;
+  const need = Math.ceil(CLAIMS.farmFood * rationsOf(st, members)) + fields * CROPS.barley.seed;
   let have = members.reduce((s, id: number) => s + (st.pawns[id].stake || 0), 0);
   for (const h of new Set(members.map((id: number) => st.pawns[id].household))) {
     if (have >= need) break;
-    if (h === null)
-      throw new Error(`provisions for ${f.name}: a member of the household has no household to take grain from`);
+    if (h === null) throw new Error('provisions: a member of the household has no household to take grain from');
     const hh = st.households[h],
       stay = hh.members.filter((m) => !members.includes(m));
     const keep = reserved(st, hh, 'grain') + bufferOf(st, hh.holder) * rationsOf(st, stay);
@@ -515,7 +514,7 @@ function moveIn(st: State, f: Farmstead) {
   const members = goesWith(st, holder.id);
   if (f.emptySince === null || f.emptySince === undefined) throw new Error(`moveIn: ${f.name} has no emptySince`);
   const years = Math.round((st.t - f.emptySince) / YEAR),
-    { n, grain, piles } = provisions(st, f, members);
+    { n, grain, piles } = provisions(st, f.fields.length, members);
   issue(st, {
     actor: holder.id,
     verb: 'foundHousehold',

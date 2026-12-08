@@ -61,7 +61,10 @@ function raiseFarm(st: State, house: number, fields: number[], v: Village) {
   costChanged(st, house);
   return f;
 }
-function finishCottage(st: State, plot: ProjectPlan) {
+// `start`: the grain those who move bring beyond their stakes, made up from their old homes (sim/farmclaims provisions), with where
+// each part lies (sim/moving's plot way); none for a torp granted.
+type Start = { grain?: Record<string, number>; piles?: [number, number][] };
+function finishCottage(st: State, plot: ProjectPlan, start: Start = {}) {
   if (plot.to === undefined) throw new Error(`The plot ${plot.id} has no holder to move in`); // null is none yet; the old code crashed here
   plotToVillage(st, plot, plot.to);
   const v = st.villages[plot.village !== undefined ? plot.village : plot.holder.id]; // a household's plot for its heir names it (VB-255)
@@ -71,14 +74,9 @@ function finishCottage(st: State, plot: ProjectPlan) {
   }
   const holder = st.pawns[plot.to],
     tiles = plot.steps[0].places;
-  // the holder died, or took another farm or married onto one (VB-153) meanwhile: the roof stands, nobody is to live there
-  if (!canMoveIn(st, holder.id)) {
-    plot.to = null;
-    log(st, `The new cottage in ${v.name} stands empty.`, { kind: 'empty', village: v.id });
-    return;
-  }
-  // a house by an heir's fields (VB-034) whose fields it no longer owns (it died meanwhile: they went back) stands empty
-  if (plot.split && !heldOf(st, plot).length) {
+  // the holder died, or took another farm or married onto one (VB-153) meanwhile, or a house by an heir's fields (VB-034) whose fields
+  // it no longer owns (it died meanwhile: they went back): the roof stands, nobody is to live there
+  if (!canMoveIn(st, holder.id) || (plot.split && !heldOf(st, plot).length)) {
     plot.to = null;
     log(st, `The new cottage in ${v.name} stands empty.`, { kind: 'empty', village: v.id });
     return;
@@ -115,7 +113,7 @@ function finishCottage(st: State, plot: ProjectPlan) {
   // the plot's wood (VB-328): the new household's pile up to its winter goal, then the piles of those who worked the plot; the rest is burnt
   const left = Math.max(0, wallsOf(plot).wood || 0),
     mine = Math.min(left, ECON.woodWinter);
-  const hh = foundHousehold(st, f, members, holder.id, { stakes: true, unhomed: true, wood: mine });
+  const hh = foundHousehold(st, f, members, holder.id, { stakes: true, unhomed: true, wood: mine, ...start });
   const burnt = shareWood(st, plot, left - mine);
   reckonWood(st, v); // a farm founded: the village's wood is reckoned again (VB-326)
   // a cow and two ewes from the old household, when that leaves it a cow and its winter hay (VB-140)
@@ -214,6 +212,7 @@ register('finishCottage', {
     finishCottage(
       st,
       livePlots(st, st.villages[c.args.village]).find((p: ProjectPlan) => p.plot === c.target),
+      { grain: c.args.grain, piles: c.args.piles },
     ),
 });
 export { farmName, finishCottage, payOwed };

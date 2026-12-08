@@ -2,8 +2,7 @@
 import type { State, Village, ProjectPlan } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR } from './rules.ts';
-import { on } from './events.ts';
-import { issue } from './commands.ts';
+import { on, emit } from './events.ts';
 import { log, fullName, spouseOf, settlementIdOf, personEvent, practice } from './records.ts';
 import { landed, mayHoldFarm, contribute } from './holding.ts';
 import { villageOf } from './cottageplan.ts';
@@ -72,14 +71,7 @@ function reallot(st: State, v: Village) {
       plot.to = pick;
       delete plot.vacant;
       allotted(st, v, plot);
-      if (cottageAt(plot) === 3)
-        issue(st, {
-          actor: null,
-          verb: 'finishCottage',
-          target: plot.plot,
-          args: { village: v.id },
-          source: 'construction',
-        });
+      if (cottageAt(plot) === 3) emit(st, 'plotRoofed', { plan: plot }); // it moves in by its Decision (sim/moving)
     } else if (plot.vacant === undefined) plot.vacant = st.t;
     else if (st.t - plot.vacant >= VACANT_YEARS * YEAR) releasePlot(st, v, plot);
   }

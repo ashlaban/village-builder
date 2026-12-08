@@ -2134,7 +2134,7 @@ export interface VerbArgs {
   extend: Record<string, any>;
   fetchChild: Record<string, any>;
   fillStore: Record<string, any>;
-  finishCottage: { village?: any };
+  finishCottage: { village?: any; grain?: any; piles?: any };
   forgive: { day?: any };
   found: { kind?: any; owner?: any };
   foundHousehold: { grain?: any; members?: any; piles?: any };
