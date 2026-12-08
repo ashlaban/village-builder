@@ -79,9 +79,10 @@ check(
   o1.food.own > 1 && o1.food.own < 1.1,
   `a month's food lasts a season and a little, less what spoils: ${o1.food.own}`,
 );
+// (barley ripe in 15 days comes in within the summer, Kim, 8 Dec: short in that season, not badly)
 check(
-  o1.food.season === 1 && o1.food.state === 'bad',
-  `short badly in the summer, before the harvest: ${JSON.stringify(o1.food)}`,
+  o1.food.season === 1 && o1.food.state === 'short',
+  `short in the summer, the season of the harvest: ${JSON.stringify(o1.food)}`,
 );
 check(
   near(o1.food.parts.need[0], D1 * SEASON_DAYS, 0.1) && o1.food.parts.spoilt > 0,
