@@ -215,6 +215,7 @@
   "sim/opportunities.ts",
   "sim/overview.ts",
   "sim/cottage.ts",
+  "sim/torpgrant.ts",
   "sim/society.ts",
   "sim/class.ts",
   "sim/settle.ts",

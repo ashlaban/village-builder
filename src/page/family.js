@@ -22,12 +22,12 @@ function treeLinks(L) {
     const a = L.pos.get(ia),
       b = L.pos.get(ib),
       [l, r] = a.x < b.x ? [a, b] : [b, a],
-      y = l.y + NODE_H / 2,
-      x1 = l.x + NODE_W,
-      x2 = r.x,
+      y = l.y + FACE_CY,
+      x1 = l.x + NODE_W / 2 + FACE_R, // portrait to portrait
+      x2 = r.x + NODE_W / 2 - FACE_R,
       mx = (x1 + x2) / 2;
     // a spouse placed beside is linked only when nobody stands between the two
-    if (x2 - x1 > GAP + 1 && (L.partner.has(ia) || L.partner.has(ib))) continue;
+    if (r.x - l.x - NODE_W > GAP + 1 && (L.partner.has(ia) || L.partner.has(ib))) continue;
     // ended: the two are no longer each other's spouse (sim/records' index)
     const ended = Sim.spouseOf(st, ia) !== ib;
     out.push({
@@ -185,6 +185,9 @@ function drawTree() {
       (had.dataset.pawn !== undefined ? `[data-pawn="${had.dataset.pawn}"]` : `[data-chip="${had.dataset.chip}"]`);
   treeDrawn = win;
   svg.textContent = '';
+  el('clipPath', { id: 'treeFace' }, el('defs', {}, svg)).appendChild(
+    el('circle', { cx: NODE_W / 2, cy: FACE_CY, r: FACE_R - 1 }),
+  );
   const links = el('g', { class: 'links' }, svg);
   for (const k of treeLinkList) if (vis(...k.box)) k.draw(links);
   for (const [id, q] of L.pos) if (vis(q.x, q.y, q.x + NODE_W, q.y + NODE_H)) drawTreePerson(svg, L, id, q);
@@ -228,34 +231,44 @@ function drawTreePerson(svg, L, id, q) {
     },
     svg,
   );
-  el('rect', { width: NODE_W, height: NODE_H, rx: 10 }, g);
-  const t1 = el('text', { x: 14, y: 22, class: 'n' }, g);
-  t1.textContent = Sim.fullName(p);
-  const t2 = el('text', { x: 14, y: 40, class: 's' }, g);
-  t2.textContent = dead
-    ? `${yearStr(bornYear(p))} to ${yearStr(deathYear(p))}, aged ${Math.floor((p.died - p.born) / Sim.YEAR)}`
-    : `${Sim.ROLES[p.role] ? (p.role === 'farmer' && p.sex === 'f' ? (isWidow(p) ? 'Widow' : 'Holder') : Sim.ROLES[p.role].title) : p.role}, ${p.age}`;
-  const t3 = el('text', { x: 14, y: 56, class: 's' }, g);
-  t3.textContent = dead
-    ? f
-      ? `Lived at ${f.name}`
-      : 'Before the landing'
-    : heir
-      ? `Heir to ${heirTo(p.id)
-          .map((x) => x.name)
-          .join(', ')}`
-      : f
-        ? f.name
-        : '';
+  // the portrait is the person (Kim, 8 Dec): a ring with the face, the whole name under it in two lines; a tap shows the rest
+  const cx = NODE_W / 2;
+  el('rect', { width: NODE_W, height: NODE_H, class: 'hit' }, g);
+  el('circle', { cx, cy: FACE_CY, r: FACE_R, class: 'face' }, g);
+  el(
+    'image',
+    {
+      href: faceOf(p.id),
+      x: cx - FACE_R,
+      y: FACE_CY - FACE_R,
+      width: 2 * FACE_R,
+      height: 2 * FACE_R,
+      'clip-path': 'url(#treeFace)',
+    },
+    g,
+  );
+  el('text', { x: cx, y: FACE_CY + FACE_R + 18, class: 'n', 'text-anchor': 'middle' }, g).textContent = p.given;
+  el('text', { x: cx, y: FACE_CY + FACE_R + 33, class: 's', 'text-anchor': 'middle' }, g).textContent = p.patronym;
   if (heir && !dead) {
-    // the key, as the cards' chips carry it (VB-671: one mark for an heir)
-    const key = el('g', { transform: `translate(${NODE_W - 22} 6)`, class: 'heir' }, g);
-    key.innerHTML = goodIcon('heir');
-    el('title', {}, key).textContent = 'Heir';
+    // the heir's mark, a gold badge on the portrait's ring as in the Dynasty tab (VB-671: one mark for an heir)
+    const key = el('g', { transform: `translate(${cx + FACE_R - 14} ${FACE_CY + FACE_R - 16})`, class: 'heir' }, g);
+    el('circle', { cx: 8, cy: 8, r: 9 }, key);
+    key.insertAdjacentHTML('beforeend', actIcon('lock')); // the Dynasty tab's heir badge
+    const k = key.lastElementChild;
+    for (const [a, v] of [
+      ['x', 2],
+      ['y', 2],
+      ['width', 12],
+      ['height', 12],
+    ])
+      k.setAttribute(a, v);
+    el('title', {}, key).textContent = `Heir to ${heirTo(p.id)
+      .map((x) => x.name)
+      .join(', ')}`;
   }
   // children the view does not show
   if (L.more.has(id)) {
-    const t = el('text', { x: NODE_W - 10, y: 56, class: 's more', 'text-anchor': 'end' }, g),
+    const t = el('text', { x: NODE_W / 2 + FACE_R + 4, y: FACE_CY + 4, class: 's more' }, g),
       n = L.more.get(id);
     t.textContent = `+${n}`;
     el('title', {}, t).textContent = `${n} ${n === 1 ? 'child' : 'children'} not shown`;
@@ -407,6 +420,7 @@ function openTree() {
   renderTree();
   renderTreeInfo();
   centreTree();
+  if (!$('treeClose').firstChild) $('treeClose').innerHTML = ICON.close;
   $('treeClose').focus();
 }
 const closeTree = () => {

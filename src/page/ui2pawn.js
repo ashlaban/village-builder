@@ -1,4 +1,4 @@
-// @sys page/ui2pawn: the pawn's panel under the portrait (Kim): the portrait inside it, six tabs, each a thin list whose values unfold their reckoning
+// @sys page/ui2pawn: the pawn's panel under the portrait (Kim): the portrait inside it, seven tabs, each a thin list whose values unfold their reckoning
 // ======== the portrait under the calendar (Kim) ========
 // A pawn moves, so its panel cannot stand on it: the portrait sits fixed under the calendar button, the played pawn's by default, and
 // its panel unfolds under it, the portrait taken into the panel's corner (a tap on it folds the panel). A tap on a person's row in a
@@ -15,6 +15,7 @@ const FACE_TABS = [
   ['skills', () => actIcon('hoe'), 'Skills'],
   ['att', () => actIcon('cause'), 'Attitudes'],
   ['stories', () => faceGlyph(FACE_GLYPH.story), 'Stories'],
+  ['dyn', () => svgIcon(24, 24, ICON_STEN.family, ICON_STROKE), 'Dynasty'], // page/ui2dynasty (VB-2157)
 ];
 const faceGlyph = (d) => svgIcon(24, 24, d, ICON_STROKE);
 // glyphs of the panel's own: a story, an illness, a dress, and the twelve traits (values, temperament, aptitudes)
@@ -332,6 +333,7 @@ const FACE_BODY = {
   skills: faceSkills,
   att: faceAttitudes,
   stories: faceStories,
+  dyn: faceDynasty,
 };
 // ---- the panel ----
 function faceRender(me) {
