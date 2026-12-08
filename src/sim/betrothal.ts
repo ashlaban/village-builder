@@ -16,8 +16,8 @@ import { betrothedOf, wedBetrothed, unbetroth } from './marriage.ts';
 M_sim_eventkinds.eventKinds('sim/betrothal', {
   betrothalLapsed: { group: 'marriage' },
 });
-// @tunable BETROTH: years, how long a betrothal waits for its wedding before it lapses (Kim's answer awaited, 7 Dec 2026: Proposed 2).
-const BETROTH = Object.freeze({ years: 2 });
+// @tunable BETROTH: years, how long a betrothal waits for its wedding before it lapses (Kim, 8 Dec 2026: 3 years, every betrothal).
+const BETROTH = Object.freeze({ years: 3 });
 
 // Why the pair of betrothal b cannot marry now, by prerequisite: the home stands, each of the two fed.
 function prereqsOf(st: State, b: Betrothal) {
