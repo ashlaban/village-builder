@@ -557,6 +557,8 @@ export interface Pawn {
   stakeAt?: Record<number, number>;
   /** @state src/sim/terms.ts:13 */
   advance?: any;
+  /** @state src/sim/terms.ts: a child gone to new land who may still be given a portion */
+  portion?: { household: number; t: number };
   /** @state src/sim/advice.ts:29 */
   advisedIn?: number;
   // documented by an @state line, not seen in the probe runs

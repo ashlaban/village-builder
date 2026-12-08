@@ -3,7 +3,10 @@
 // The customs are told as sentences under five heads; the option in force is a phrase of its sentence, [before, {option: phrase}, after].
 const CHARTER = [
   ['Land', ['claims', 'dispute', 'newLand', 'passage']],
-  ['Inheritance', ['handover', 'heirSex', 'birthOrder', 'heirCount', 'daughterShare', 'widow', 'ownHeir', 'outside']],
+  [
+    'Inheritance',
+    ['handover', 'heirSex', 'birthOrder', 'heirCount', 'daughterShare', 'lotPaid', 'widow', 'ownHeir', 'outside'],
+  ],
   ['Household', ['residence', 'kinLimit', 'affinity', 'feedOrder', 'matchBy', 'keep', 'loans', 'debtsPaid']],
   ['Meeting', ['voice', 'commons', 'judges', 'ownCause']],
   ['Husbandry', ['stocking']],
@@ -81,6 +84,15 @@ const SAID = {
     '.',
   ],
   daughterShare: ['A daughter’s share is ', { equal: 'equal to a son’s', half: 'half a son’s' }, '.'],
+  lotPaid: [
+    'A child’s lot is paid ',
+    {
+      death: 'at the parents’ death',
+      part: 'in part as the child leaves, the rest at the death',
+      full: 'in full as the child leaves',
+    },
+    '.',
+  ],
   widow: [
     'A widow ',
     { life: 'keeps the farm for life', keep: 'keeps a right to her keep', outright: 'inherits outright' },
