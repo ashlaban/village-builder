@@ -1357,8 +1357,7 @@ async function actionBar() {
   console.log('action bar:', JSON.stringify(rows));
   if (!rows.house.includes('Hand the farm on'))
     fail('the played holder\'s house list has no "Hand the farm on" (VB-1140)');
-  if (!rows.self.includes('Walk here') || !rows.self.includes('Go home') || !rows.house.includes('Give grain'))
-    fail('the lists lack their acts');
+  if (!rows.self.includes('Walk here') || !rows.self.includes('Go home')) fail('the lists lack their acts');
   // Go home, from the Myself list: queued, or refused with its reason
   q('#actBar [data-group="self"]').click();
   tick(1);
@@ -1533,70 +1532,7 @@ async function actionBar() {
   tick(1);
   q('#actBar [data-group="house"]').click();
   tick(1);
-  q('#actMenu [data-view="give"]').click();
-  tick(1);
-  const to = q('#giveTo'),
-    opt = to && to.querySelector('option:not([value=""])');
-  if (!opt) {
-    fail("the gift's form has no household to give to");
-    return;
-  }
-  to.value = opt.value;
-  to.dispatchEvent(new win.Event('change', { bubbles: true }));
-  tick(1);
-  q('#giveN').value = '5';
-  q('#giveN').dispatchEvent(new win.Event('input', { bubbles: true }));
-  // VB-1111: the form names who carries it: one of the household who may, the played pawn first, or the receiver's, who fetch it
-  const by = q('#giveBy'),
-    byVal = by && by.value;
-  if (!by || !by.querySelector('option[value="fetch"]')) fail("the gift's form does not say who carries it");
-  q('#actMenu [data-give="go"]').click();
-  tick(1);
-  const carried = Sim.controlOf(st, st.player.pawn).queue.find((c) => c.verb === 'give');
-  if (carried && (byVal === 'fetch' ? carried.args.carrier !== undefined : carried.args.carrier !== +byVal)) {
-    fail(`the gift's carrier is not the one the form names (${byVal}): ${JSON.stringify(carried.args)}`);
-  }
-  if (q('#actMenu [data-give="confirm"]')) {
-    q('#actMenu [data-give="confirm"]').click();
-    tick(1);
-  }
-  const gift = Sim.controlOf(st, st.player.pawn).queue.find((c) => c.verb === 'give');
-  if (
-    !gift ||
-    gift.target !== +opt.value ||
-    gift.args.n !== 5 ||
-    !/^Queued: 5 grain/.test(q('#actMenu .act-msg').textContent)
-  ) {
-    fail(`the gift was not queued: ${JSON.stringify(gift)}`);
-  }
-  while (Sim.controlOf(st, st.player.pawn).queue.length) Sim.unqueue(st, st.player.pawn, 0);
-  // VB-691: the played head asks by the same form, the household's holder answering: an offer on the basis ask
-  if (!q('#actMenu [data-give="ask"]')) {
-    q('#actBar [data-group="house"]').click();
-    tick(1);
-    q('#actMenu [data-view="give"]').click();
-    tick(1);
-  }
-  const askBtn = q('#actMenu [data-give="ask"]');
-  if (st.households[+opt.value].holder !== null) {
-    if (!askBtn) fail("the gift's form has no ask");
-    else {
-      askBtn.click();
-      tick(1);
-      const ask = Sim.controlOf(st, st.player.pawn).queue.find(
-        (c) => c.verb === 'offer' && c.args && c.args.basis === 'ask',
-      );
-      if (
-        !ask ||
-        ask.target !== st.households[+opt.value].holder ||
-        ask.args.wants.n !== 5 ||
-        !/^Queued: an ask of 5 grain/.test(q('#actMenu .act-msg').textContent)
-      ) {
-        fail(`the ask was not queued: ${JSON.stringify(ask)}`);
-      }
-    }
-  }
-  while (Sim.controlOf(st, st.player.pawn).queue.length) Sim.unqueue(st, st.player.pawn, 0);
+  // the gift and the ask are the new interface's now (page/ui2give, tests/giftplan.js): the old form went with it
   // Walk here: the camera follows the pawn, and a tap at the view's middle (the page's 0, 0 here) is its tile
   q('#queueBtn').click();
   tick(1);
