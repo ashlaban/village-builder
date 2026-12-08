@@ -45,7 +45,6 @@ function openPage({
     }
     return this._c.getContext('2d');
   };
-  Object.defineProperty(doc.getElementById('minimap'), 'clientWidth', { value: 200 });
   const calls = {};
   out.calls = calls;
   const P = () => ({

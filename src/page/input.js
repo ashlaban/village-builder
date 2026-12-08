@@ -123,7 +123,6 @@ const SHORTCUTS = {
   c: 'cultureBtn',
   g: 'gridBtn',
   r: 'regionBtn',
-  m: 'minimapBtn',
   f: 'centre',
 };
 window.addEventListener('keydown', (e) => {
@@ -281,12 +280,13 @@ function openPanel(panel) {
   $('tile').hidden = panel !== 'tile';
   $('drawer').hidden = !['culture', 'agenda', 'debug', 'stores'].includes(panel);
   drawerTab = ['culture', 'agenda', 'debug', 'stores'].includes(panel) ? panel : null;
+  $('drawer').dataset.tab = drawerTab || ''; // the new interface shows the drawer for Debug alone (src/ui2.css)
+  const dbg = document.getElementById('u2Dbg'); // the new interface's debug corner (page/ui2)
+  if (dbg) dbg.setAttribute('aria-expanded', String(panel === 'debug'));
   $('settlersBtn').setAttribute('aria-pressed', String(panel === 'people'));
   $('cultureBtn').setAttribute('aria-pressed', String(panel === 'culture'));
   $('debugBtn').setAttribute('aria-pressed', String(panel === 'debug'));
   $('agendaBtn').setAttribute('aria-pressed', String(panel === 'agenda'));
-  if (mobileUI.matches && panel) setMinimap(false);
-  if (document.body.classList.contains('ui-hidden')) $('minimap').inert = true;
   if (panel === 'people' && st) {
     settlersHTML = '';
     renderSettlers();
@@ -311,15 +311,7 @@ function toggleUI() {
   closeNotices();
   $('uiToggle').focus();
 }
-// The minimap's toggle is the right end of the map's bar (VB-338): shut, it puts away the minimap and the bar's other buttons, and alone stays.
-function setMinimap(on) {
-  document.body.classList.toggle('minimap-open', on);
-  $('minimapBtn').setAttribute('aria-pressed', String(on));
-  $('minimap').inert = !on;
-  if (!on) closeNotices();
-}
 function adaptUI() {
-  setMinimap(!mobileUI.matches);
   closeSpeedOptions();
 }
 if (mobileUI.addEventListener) mobileUI.addEventListener('change', adaptUI);
@@ -347,11 +339,6 @@ $('tileClose').addEventListener('click', () => {
 $('personFamily').addEventListener('click', () => {
   treeSel = selPawn;
   openTree();
-});
-$('minimapBtn').addEventListener('click', () => {
-  const on = $('minimapBtn').getAttribute('aria-pressed') !== 'true';
-  if (mobileUI.matches) openPanel(null);
-  setMinimap(on);
 });
 // A panel's fold is a chevron (VB-338); its name says what a press does: Collapse, or Details (a card) or Expand (a panel).
 function nameFold(button) {
