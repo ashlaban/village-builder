@@ -96,7 +96,8 @@ const playsOn = (stage) => {
     check(canon(back[k]) === canon(run[k]), `a save at ${stage}: ${k} as the unbroken run`);
 };
 let moved = null,
-  lodged = 0;
+  lodged = 0,
+  waited = false;
 saves[s.stage] = -1; // the save at the stake, before its trail is blazed
 playsOn(s.stage);
 for (let d = 0; d < 2 * Sim.YEAR_DAYS && moved === null; d++) {
@@ -108,7 +109,27 @@ for (let d = 0; d < 2 * Sim.YEAR_DAYS && moved === null; d++) {
   }
   if (!st.sites.length) moved = d;
   else check(m.household === home, 'the party lives at home until the move');
+  // the player takes the leader as the roof goes on: the roofed site waits for his Decision "Move to the new land" (sim/moving)
+  if (st.sites.length && s.stage === 'building' && s.plot.open === 2 && !waited) {
+    VB['sim/controller'].attach(st, m.id).auto = false;
+    // the roof's job ends (sim/sites finish, as sim/kinds joins it): it is roofed and told, and the move is tried
+    VB['sim/kinds'].KINDS.roof.done(st, { siteId: s.id, cottage: true, kind: 'roof' });
+    Sim.advance(st, 48);
+    const row = VB['sim/choices'].choicesOf(st, m.id).find((x) => x.key === 'move');
+    check(st.sites.length && m.household === home && row && row.args.way === 'land', 'roofed, the played leader waits');
+    const r = VB['sim/commands'].issue(st, {
+      actor: m.id,
+      verb: 'choose',
+      args: { key: 'move', args: row.args },
+      source: 'player',
+    });
+    check(r === true, `the player moves the party (${r}; ${row && JSON.stringify(row.prereqs)})`);
+    VB['sim/controller'].detach(st, m.id);
+    waited = true;
+    if (!st.sites.length) moved = d;
+  }
 }
+check(waited, 'the played leader was asked');
 check(
   moved !== null,
   `the party moves (site at ${s.stage}, steps ${s.plot.places.map((t) => t.i)}, stage ${s.plot.open})`,
