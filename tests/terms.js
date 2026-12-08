@@ -278,4 +278,78 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
   sound(st, 'after the lots');
 }
 
+// 7. A portion for a child leaving for new land (the Decision endow, Kim, 8 Dec 2026): the part of the lot paid at leaving, in grain
+// only, as far as the household can spare it above its reserve, the rest never owed; booked as an advance. A head not played gives at
+// once; a played head is offered the Decision for a season. Nothing under 'death'; a move for any other reason gives nothing.
+{
+  const C = VB['sim/customs'],
+    set = (st, v) => {
+      const k = C.IDX.lotPaid;
+      for (const s of st.cenv.settlements) s.practice[k] = C.DIMS[k].opts.findIndex((o) => o[0] === v);
+    };
+  const settle = (st, id) =>
+    issue(st, { actor: id, verb: 'move', target: 2, args: { reason: 'settle' }, source: 'found' });
+  {
+    // a head not played gives at once
+    const st = world(),
+      hh = st.households[0];
+    const due = Math.round(Terms.defaults(st, 8, 2, 1).dowry); // her part at leaving, as a dowry is ('part')
+    const g0 = Stores.grainOf(hh);
+    assert.strictEqual(settle(st, 2), true, 'she leaves for new land');
+    assert.ok(due > 0, `a part due (${due})`);
+    assert.strictEqual(g0 - Stores.grainOf(hh), due, 'the household gives her part in grain');
+    assert.deepStrictEqual(st.pawns[2].advance, { household: 0, n: due }, 'booked as an advance');
+    assert.strictEqual(st.pawns[2].portion, undefined, 'nothing waits');
+    issue(st, { actor: 4, verb: 'move', target: 2, args: { reason: 'marriage' }, source: 'found' });
+    assert.strictEqual(st.pawns[4].advance, undefined, 'a move for another reason: no portion');
+    sound(st, 'after the portion');
+  }
+  {
+    // only what it can spare above its reserve; the rest is not owed
+    const st = world(),
+      hh = st.households[0],
+      S = VB['sim/rules'].SHARES;
+    set(st, 'full');
+    const reserve = S.reserveBase + (hh.members.length - 1) * S.reservePerMember;
+    hh.grain.barley -= Stores.grainOf(hh) - (reserve + 20);
+    settle(st, 2);
+    assert.strictEqual(st.pawns[2].advance.n, 20, `the 20 above the reserve (${JSON.stringify(st.pawns[2].advance)})`);
+    assert.ok(st.pawns[2].advance.full, 'paid out under full');
+  }
+  {
+    // at the death: nothing given, nothing waits
+    const st = world(),
+      hh = st.households[0];
+    set(st, 'death');
+    const g0 = Stores.grainOf(hh);
+    settle(st, 2);
+    assert.strictEqual(Stores.grainOf(hh), g0, 'death: no portion');
+    assert.strictEqual(st.pawns[2].advance, undefined, 'death: no advance');
+  }
+  {
+    // the played head: offered the Decision, gives when it takes it, and the offer lapses after a season
+    const st = world(),
+      hh = st.households[0];
+    VB['sim/player'].inhabit(st, 0);
+    const g0 = Stores.grainOf(hh);
+    settle(st, 2);
+    assert.strictEqual(Stores.grainOf(hh), g0, 'played: nothing given before the Decision');
+    const ds = Sim.choices(st, 0).filter((d) => d.key === 'endow');
+    assert.ok(ds.length === 1 && ds[0].band === 'ready' && ds[0].args.to === 2, `ready (${JSON.stringify(ds)})`);
+    assert.ok(typeof ds[0].preview === 'string' && ds[0].preview.length > 0, 'a preview in words');
+    assert.strictEqual(
+      issue(st, { actor: 0, verb: 'choose', args: { key: 'endow', args: ds[0].args }, source: 'player' }),
+      true,
+      'given',
+    );
+    assert.ok(Stores.grainOf(hh) < g0 && st.pawns[2].advance.n === g0 - Stores.grainOf(hh), 'given and booked');
+    assert.strictEqual(Sim.choices(st, 0).filter((d) => d.key === 'endow').length, 0, 'given once');
+    settle(st, 4);
+    assert.strictEqual(Sim.choices(st, 0).filter((d) => d.key === 'endow').length, 1, 'the sister waits too');
+    sound(st, 'after the played portion');
+    st.t += 13 * DAY;
+    assert.strictEqual(Sim.choices(st, 0).filter((d) => d.key === 'endow').length, 0, 'lapsed after a season');
+  }
+}
+
 console.log('terms ok');
