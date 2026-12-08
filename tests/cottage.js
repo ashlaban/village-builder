@@ -43,6 +43,7 @@ plot.to = m.id;
 check(plot.open === 1 && X.cottageAt(plot) === 0, 'cottage waits at the foundation');
 const farms = st.farmsteads.length,
   hhs = st.households.length;
+VB['sim/controller'].attach(st, m.id).auto = false; // the player has him: the roofed cottage waits for his Decision (sim/moving)
 // the walls wait for BUILD.timber loads at the site (VB-328): the plot's felled trees, or timber felled in the village's wood
 const TIMBER = VB['sim/rules'].BUILD.timber,
   felled = plot.steps[2].wood;
@@ -66,6 +67,24 @@ for (const [i, kind, hours] of [
   check(st.farmsteads.length === farms, 'no farmstead before the roof');
   X.finishStep(st, { plot, cottage: true });
 }
+check(
+  X.livePlots(st, v).includes(plot) && m.household !== null && st.farmsteads.length === farms,
+  'roofed, it waits for the player',
+);
+const row = VB['sim/choices'].choicesOf(st, m.id).find((x) => x.key === 'move');
+check(
+  row && row.args.way === 'plot' && row.band === 'ready' && /^Move to the new cottage/.test(row.title),
+  `he is offered the move (${row && JSON.stringify(row.prereqs)})`,
+);
+check(
+  VB['sim/commands'].issue(st, {
+    actor: m.id,
+    verb: 'choose',
+    args: { key: 'move', args: row.args },
+    source: 'player',
+  }) === true,
+  'he moves them in',
+);
 const rec = v.plots[v.plots.length - 1];
 check(
   !X.livePlots(st, v).includes(plot) && rec.id === plot.plot && rec.holder === m.id,

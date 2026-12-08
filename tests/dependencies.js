@@ -27,7 +27,7 @@ assert(fieldW('household.grain').includes('sim/stores'), 'writes map: household 
 for (const [from, target] of [
   ['sim/farmclaims', 'sim/heirs'],
   ['sim/cottageplan', 'sim/cottage'],
-  ['sim/allotment', 'sim/cottage'],
+  ['sim/moving', 'sim/cottage'],
 ]) {
   const dep = r.deps.find((d) => d.mod === from);
   assert(dep && !dep.lookups.some((l) => l.key === target), `writes map: direct founding lookup ${from} → ${target}`);
