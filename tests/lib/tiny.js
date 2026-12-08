@@ -236,7 +236,15 @@ function aldermen(st) {
   }
   return st;
 }
+// Household hid's head leans to more fields (its bias, VB-485), as far as a head leans (Traits.HEAD.bias). A constructed
+// state for the tests that follow a field project from the first review (the player's tiny village, its first farm): since a field
+// yields twice the grain for twice the work (Kim, 8 Dec) its head no longer wants a fourth field of its own accord.
+function wantsField(st, hid = 0) {
+  st.plans.households.get(hid).head.bias.fields = 1 + VB['sim/traits'].HEAD.bias;
+  return st;
+}
 module.exports = {
+  wantsField,
   aldermen,
   giveStake,
   tinyWorld,
