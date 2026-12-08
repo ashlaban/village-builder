@@ -160,6 +160,8 @@ export interface State {
   cairns: Map<number, { a: number; b: number; t: number }>;
   /** @state src/sim/offers.ts:17 */
   offers: KeptOffer[];
+  /** @state src/sim/marriage.ts */
+  betrothals?: Betrothal[];
   /** @state src/sim/offers.ts:26 */
   offerSeq: number;
   /** @state src/sim/occasions.ts:20 */
@@ -2208,6 +2210,17 @@ export interface VerbArgs {
 }
 export type Verb = keyof VerbArgs;
 // who chooses an act (sim/commands SOURCES)
+// A betrothed pair (sim/marriage settleMatch; Kim, 5 Dec 2026): they marry by the Decision "Marry and move" (sim/betrothal).
+// promise: the pawn a torp is promised to (Kim, 8 Dec 2026): the pair marries into its farm once it holds one.
+export type Betrothal = {
+  man: number;
+  woman: number;
+  home: number;
+  terms: any;
+  courted: boolean;
+  since: number;
+  promise?: number;
+};
 export type Source =
   | 'planner'
   | 'player'

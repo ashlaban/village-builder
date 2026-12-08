@@ -182,6 +182,11 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
     generosity = 1 + Traits.of(st, head, 'generosity'),
     T = targetOf(plan, 'fields'),
     out: Option[] = [];
+  // a member betrothed on the promise of a torp comes first: its farm is the one project offered (Kim, 8 Dec 2026)
+  const pledged = (st.betrothals || []).find(
+    (b) => b.promise !== undefined && st.pawns[b.promise].household === hh.id && heirWhy(st, hh, b.promise) === null,
+  );
+  if (pledged && pledged.promise !== undefined) return [{ what: 'heir', weight: MENU.base, heir: pledged.promise }];
   // a field beyond the target, unless the head counts on its other sources for a field's food already (VB-768): it would let it go again
   if (f.fields.length >= T.level && f.fields.length < T.workable && !freesFields(st, plan, hh)) {
     const tile = pickField(st, f, hh);
