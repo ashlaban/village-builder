@@ -52,6 +52,7 @@ import { birthright } from './farmclaims.ts';
 import * as M_sim_building from './building.ts';
 import { seedBarns, noBarn } from './building.ts';
 import { seedByres, noByre } from './byrehouse.ts';
+import { seedAldermen } from './meetings.ts';
 import { seedWells } from './wells.ts';
 import { seedVillageWells } from './green.ts';
 import { makeCamp } from './camp.ts';
@@ -978,7 +979,7 @@ function seed(
   places: Place[] | null = null,
   opts: SeedOpts | null = null,
 ) {
-  if (scenario === 'manual') return seedManual(w, seedNum, places);
+  if (scenario === 'manual') return seedAldermen(seedManual(w, seedNum, places));
   springStart = !!(opts && opts.spring);
   try {
     return seedAt(w, seedNum, scenario, opts);
@@ -1001,6 +1002,7 @@ function seedAt(w: World, seedNum: number, scenario: string, opts: SeedOpts | nu
           );
   if (opts && opts.rye) giveRye(st);
   if (!springStart) winterStores(st);
+  seedAldermen(st); // each village's alderman from the first day (Kim, 8 Dec 2026)
   return st;
 }
 // The stores of a winter start (VB-2120): each household's grain as its spring start gave it, and the barley it eats over the

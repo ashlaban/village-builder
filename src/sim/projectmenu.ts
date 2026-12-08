@@ -486,7 +486,8 @@ on('projectHanded', (st: State, d) => {
 // wood to fell its timber in; beside any other project (VB-1668).
 const barnWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'barn');
 // Why household hh may not begin a farm for pawn `heir` now, or null (the verb heirFarm): an adult of the household with no farm nor
-// plot (one under way counts: hasPlot); beside any other project (VB-1668; the site is the plot's to find).
+// plot (one under way counts: hasPlot); beside any other project (VB-1668); the alderman's leave and a torp's site (sim/torp torpWhy). The menu offers the
+// heir's farm by this same test.
 function heirWhy(st: State, hh: Household, heir: number) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
