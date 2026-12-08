@@ -1,5 +1,5 @@
 // @sys sim/marriage [agency]: a marriage (wed, the marry verb's act), the handover in life (the holder's rule for offering it, and the basis
-import type { Answer, CommandOf, Household, Offer, Source, State } from '../types.ts';
+import type { Answer, Betrothal, CommandOf, Household, Offer, Source, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { MARRIAGE, ASK, HUNGER, HANDOVER, AGES, ECON, YEAR, YEAR_DAYS } from './rules.ts';
 import { emit, on } from './events.ts';
@@ -405,6 +405,7 @@ function matchWhy(st: State, o: Offer, c: OfferCall) {
     return 'a match is of two living pawns';
   if (st.pawns[man].sex !== 'm' || st.pawns[woman].sex !== 'f') return 'a match is of a man and a woman';
   if (spouseOf(st, man) !== null || spouseOf(st, woman) !== null) return 'one of them is married';
+  if (betrothedOf(st, man) || betrothedOf(st, woman)) return 'one of them is betrothed';
   if (!hh || hh.dissolved) return `there is no household ${o.gives.home}`;
   const courted = st.pawns[man].courting === woman,
     own = courted && ((o.from === man && o.to === woman) || (o.from === woman && o.to === man)),
@@ -541,40 +542,75 @@ function toldMatch(st: State, o: Offer) {
     ...atHousehold(st, hh),
   });
 }
-// A yes: the marriage, through the marry verb, and the handover it brings to its home. True, or why the verb refused (one has died
-// or married).
+// A yes: the two are betrothed (Kim, 5 Dec 2026, docs/plans/move-chain.md: a yes betroths; they marry by the Decision "Marry and move",
+// sim/betrothal), the terms valued now; true, or why it lapsed. A courting pair's gate is read at the answer: hunger and the home's means.
+// @state st.betrothals[]: the betrothed pairs, in the order betrothed, each {man, woman (pawn ids), home (the household they will live in),
+//   terms (the dowry and the morning gift, as valued at the yes), courted (their own offer: no spokesman's choice to yield to), since (game
+//   hours), promise (absent, or the pawn a torp is promised to: the home is then its farm once it holds one)}; written here only, the
+//   entry dropped at the wedding or when it lapses (sim/betrothal). Plain data, saved.
 function settleMatch(st: State, o: Offer) {
   const hh = st.households[o.gives.home];
   if (o.courted) {
-    // the gate's last two lines, read at the round: the couple waits, courting (hunger postpones the marriage, not the courting)
+    // the gate's last two lines, read at the answer: the couple waits, courting (hunger postpones the marriage, not the courting)
     for (const id of [o.gives.man, o.wants.woman])
       if (!(st.pawns[id].hunger < HUNGER.marryBelow)) return `${fullName(st.pawns[id])} is too hungry to marry`;
     const m = hh.dissolved ? null : meansOf(st, hh.id, [o.gives.man, o.wants.woman]);
     if (m && !m.exempt && m.held < m.asked) return 'the farm cannot feed another mouth';
   }
+  for (const id of [o.gives.man, o.wants.woman]) {
+    const p = st.pawns[id];
+    if (!p.alive) return `${fullName(p)} has died`;
+    if (spouseOf(st, id) !== null) return `${fullName(p)} has married`;
+    if (betrothedOf(st, id)) return `${fullName(p)} is betrothed`;
+  }
+  // the terms (VB-276): an offer kept from before them is valued now
+  const terms = o.terms || Terms.defaults(st, o.gives.man, o.wants.woman, o.gives.home);
+  const b: Betrothal = {
+    man: o.gives.man,
+    woman: o.wants.woman,
+    home: o.gives.home,
+    terms,
+    courted: !!o.courted,
+    since: st.t,
+    ...(Number.isInteger(o.gives.promise) ? { promise: o.gives.promise } : {}),
+  };
+  (st.betrothals || (st.betrothals = [])).push(b);
+  emit(st, 'betrothed', { man: b.man, woman: b.woman }); // a pair not played marries at once (sim/betrothal)
+  return true;
+}
+// The betrothal pawn id is in, or null.
+const betrothedOf = (st: State, id: number) =>
+  (st.betrothals || []).find((b) => b.man === id || b.woman === id) || null;
+// Betrothal b ends, unmarried: its entry dropped.
+function unbetroth(st: State, b: Betrothal) {
+  const all = st.betrothals || [],
+    at = all.indexOf(b);
+  if (at >= 0) all.splice(at, 1);
+}
+// The wedding of betrothed pair b (the Decision "Marry and move" taken, sim/betrothal): the marriage, through the marry verb, the terms
+// settled, and the handover it brings to its home. True, or why the verb refused (one has died or married); the betrothal ends either way
+// but for a refusal that may pass (the home gone for now).
+function wedBetrothed(st: State, b: Betrothal) {
+  const torp = b.promise === undefined ? null : holdingOf(st, b.promise);
+  if (b.promise !== undefined && !torp) return 'the promised farm is not yet held';
+  const home = torp ? torp.id : b.home,
+    hh = st.households[home];
   // one who yields: it courts another, and marries the one its spokesman chose (read before the wedding ends the courtship)
   const yielded = [];
-  if (!o.courted)
-    for (const [key, id, sp] of [
-      ['man', o.gives.man, o.wants.woman],
-      ['woman', o.wants.woman, o.gives.man],
+  if (!b.courted)
+    for (const [id, sp] of [
+      [b.man, b.woman],
+      [b.woman, b.man],
     ]) {
       const c = st.pawns[id].courting,
-        side = (o.answers || []).find((b) => b.key === key + 'Side');
-      if (Number.isInteger(c) && c !== sp && side && side.by !== id) yielded.push({ id, sp, by: side.by, courted: c });
+        by = spokesmanOf(st, id);
+      if (Number.isInteger(c) && c !== sp && by !== id) yielded.push({ id, sp, by, courted: c });
     }
-  const olds = [st.pawns[o.gives.man].household, st.pawns[o.wants.woman].household]; // the households the wedding touches
-  // the terms (VB-276): an offer kept from before them is valued now, before the wedding moves the two
-  const terms = o.terms || Terms.defaults(st, o.gives.man, o.wants.woman, o.gives.home);
-  const why = issue(st, {
-    actor: o.gives.man,
-    verb: 'marry',
-    target: o.wants.woman,
-    args: { home: o.gives.home },
-    source: 'round',
-  });
+  const olds = [st.pawns[b.man].household, st.pawns[b.woman].household]; // the households the wedding touches
+  const why = issue(st, { actor: b.man, verb: 'marry', target: b.woman, args: { home }, source: 'round' });
   if (why !== true) return why;
-  Terms.settle(st, o.gives.man, o.wants.woman, terms, olds[1]); // the dowry led and laid, the morning gift booked to her
+  unbetroth(st, b);
+  Terms.settle(st, b.man, b.woman, b.terms, olds[1]); // the dowry led and laid, the morning gift booked to her
   for (const y of yielded) {
     const who = fullName(st.pawns[y.courted]),
       sp = fullName(st.pawns[y.sp]);
@@ -589,7 +625,7 @@ function settleMatch(st: State, o: Offer) {
   }
   // the heir has married: the home's holder considers handing on (the custom 'marriage')
   const handed = handover(st, hh, (h: number) => heirRanking(st, st.households[h]));
-  if (o.id !== undefined && handed === null) refreshRoles(st, membersOf(st, [hh.id, ...olds])); // the handover refreshes its own
+  if (handed === null) refreshRoles(st, membersOf(st, [hh.id, ...olds])); // the handover refreshes its own
   return true;
 }
 // A no (VB-293, VB-693): the refusal is told, by the log and in the lives of the two. A pawn that refuses the match its spokesman
@@ -706,4 +742,4 @@ register('marry', {
           : overSea(st, [c.actor, c.target], c.args.home)),
   run: (st: State, c) => wed(st, c.actor, c.target, c.args.home),
 });
-export { wed, handover };
+export { wed, handover, betrothedOf, wedBetrothed, unbetroth };

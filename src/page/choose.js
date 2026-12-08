@@ -11,7 +11,6 @@ function openChoose() {
   setSpeed(0);
   openPanel(null);
   closeSpeedOptions();
-  closeNotices();
   if (document.body.classList.contains('ui-hidden')) toggleUI();
   document.body.classList.add('choosing');
   $('choose').hidden = false;

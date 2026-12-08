@@ -233,6 +233,22 @@ function surplusState() {
   assert.strictEqual(plan.aim.surplus, false);
 }
 
+// a member betrothed on the promise of a torp (Kim, 8 Dec 2026): its farm is the one project offered
+{
+  const { st, hh, f, plan } = surplusState();
+  const [heir] = A.heirOf(st, hh);
+  assert.ok(heir !== null, 'an adult heir at home past the first');
+  const bride = st.pawns.find((p) => p.alive && p.sex === 'f' && p.household !== hh.id);
+  st.betrothals = [{ man: heir, woman: bride.id, home: hh.id, terms: {}, courted: false, since: st.t, promise: heir }];
+  const m = A.menu(st, plan, hh, f);
+  assert.deepStrictEqual(
+    m.map((o) => [o.what, o.heir]),
+    [['heir', heir]],
+    `only the promised farm is offered: ${JSON.stringify(m)}`,
+  );
+  st.betrothals = [];
+}
+
 // the heir's farm: its weight doubles with two or more ranked heirs, and leans by generosity; begun, it is the household's plot
 {
   const { st, hh, f, plan } = surplusState();
@@ -385,14 +401,34 @@ const roofOn = (st, hh, p) => {
   assert.deepStrictEqual(checkState(st), [], 'invariants');
 }
 {
-  // given up as the surplus is gone, the plot passes to the village, its heir still to have it
-  const { st, hh, heir, p, v, plan, c } = heirPlot();
-  clear(st, p);
+  // the surplus gone a season, the torp is paused, not given up (Kim, 8 Dec 2026): still the household's, its work kept, no job posted;
+  // taken up again once the household's food is spare
+  const { st, hh, heir, p, plan, c } = heirPlot();
+  const tiles = p.steps[0].places.map((tr) => tr.i);
   Stores.take(st, hh, Stores.grainGood('barley'), Stores.grainOf(hh) - 1, 'harvest');
   plan.aim.shortSince = st.t - SEASON_DAYS * DAY; // lint-allow: owner a season short
   P.reviewed(st, plan, c);
-  passed(st, hh, p, v);
-  assert.strictEqual(p.to, heir, 'the heir keeps it');
+  assert.strictEqual(Projects.ownOf(st, hh.id), p, "still the household's project");
+  assert.ok(p.paused !== undefined && p.intended === heir, 'paused, for the same heir');
+  assert.deepStrictEqual(
+    p.steps[0].places.map((tr) => tr.i),
+    tiles,
+    'its work kept',
+  );
+  assert.ok(!X.plotJobs(st).some(([, , , e]) => e.plot === p), 'no job of it posted while paused');
+  assert.strictEqual(plan.aim.project, p.id, 'the head keeps it as its project');
+  Stores.put(st, hh, Stores.grainGood('barley'), 5000, 'harvest');
+  P.reviewed(st, plan, c);
+  assert.ok(p.paused === undefined, 'taken up again with food to spare');
+  assert.ok(
+    X.plotJobs(st).some(([, , , e]) => e.plot === p),
+    'its jobs posted again',
+  );
+  assert.ok(
+    st.record.some((e) => e && e.kind === 'projectPaused') && st.record.some((e) => e && e.kind === 'projectResumed'),
+    'both told',
+  );
+  assert.deepStrictEqual(checkState(st), [], 'invariants');
 }
 // a barn given up: the timber at its walls goes onto the farm's woodpile (one place: nothing carried, nothing lost)
 {
