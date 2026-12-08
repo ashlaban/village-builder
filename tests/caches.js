@@ -108,7 +108,8 @@ VB['sim/facilityrecords'].declare('cacheshed', {
   upkeep: 10,
 });
 const runs = [state(4), scenario('founders', 7)]; // the probe village at seed 4 (7 before VB-1951 gave the layout its own draws: eight of the verbs found no state to pass there)
-runs.forEach((st, i) => Sim.advance(st, (i ? 52 : 50) * Sim.DAY));
+// in their first winter (50 and 52 before barley ripened in 15 days and a field yielded twice for twice the work: Kim, 8 Dec)
+runs.forEach((st) => Sim.advance(st, 46 * Sim.DAY));
 const natural = carried.size;
 // a loan booked by hand where a run took none, so that `repay` is tried on it (VB-1812: with a held cart walking at its pace the founders
 // no longer borrow by day 50); a test's write, through sim/obligations, from the household that holds the most grain to the next
@@ -463,15 +464,24 @@ const inheritance = (st, yes) => {
     'assign',
     heads((h) => h.members.flatMap((to) => [...D.dutyTypes().keys()].map((duty) => ({ duty, to })))),
   );
+  // a farm of barley every year takes two courses (a head's verb), so that a field may be sown out of turn and two courses exchanged
+  // (with a field yielding twice for twice the work, Kim, 8 Dec, heads keep barley every year in these runs)
   first(
     st,
-    'sowOutOfTurn',
-    heads((h, f) => f.fields.flatMap((x) => ['barley', 'rye', 'oats'].map((crop) => ({ tile: x.tile, crop })))),
+    'rotation',
+    heads((h, f) => (f.fields.length >= 2 ? [{ rotation: 'two' }] : [])),
   );
   first(
     st,
     'courses',
     heads((h, f) => f.fields.flatMap((x) => f.fields.map((y) => ({ a: x.tile, b: y.tile })))),
+  );
+  first(
+    st,
+    'sowOutOfTurn',
+    heads((h, f) =>
+      f.fields.flatMap((x) => ['barley', 'rye', 'oats', 'fallow'].map((crop) => ({ tile: x.tile, crop }))),
+    ), // fallow: a year's rest, in any season
   );
   first(
     st,
