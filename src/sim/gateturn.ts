@@ -8,7 +8,6 @@ import { GATE, turnGate } from './entrances.ts';
 import { log, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
-import { tileAt } from './pose.ts';
 //   entrance being a general property; not a church's): the small making `gate` (args {side}), a project of the household at its house
 //   whose one step, the job kind turngate, moves the gate to that side when it is done (sim/entrances turnGate)
 
@@ -66,7 +65,7 @@ const KINDS = {
       for (const k of [1, 0.75, 0.5, 0.25]) {
         const x = c[0] + (p[0] - c[0]) * k + a.ox * 0.3 * k,
           y = c[1] + (p[1] - c[1]) * k + a.oy * 0.3 * k;
-        if (tileAt(st, x, y) === j.site) return [x, y];
+        if (Math.hypot(x - c[0], y - c[1]) < st.w.R * 0.85) return [x, y]; // inside the hex's inner circle (R·√3/2)
       }
       return c;
     },
