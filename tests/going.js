@@ -96,7 +96,7 @@ for (let v = 0; v < 4; v++)
     );
     if (hoursBetween(st, v, H) > G.homeHours) assert.ok(g.go.length <= G.goers);
     plans.push(g);
-    for (const id of g.go) goers.push([id, v]);
+    for (const id of g.go) if (st.pawns[id].household === hh.id) goers.push([id, v]); // one gone into service since goes no more
   }
 assert.ok(goers.length >= 10, `${goers.length} go`);
 const beds = new Map();
