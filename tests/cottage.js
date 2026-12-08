@@ -85,6 +85,7 @@ check(
   }) === true,
   'he moves them in',
 );
+VB['sim/controller'].detach(st, m.id); // the player lets him go: his head plans as any head
 const rec = v.plots[v.plots.length - 1];
 check(
   !X.livePlots(st, v).includes(plot) && rec.id === plot.plot && rec.holder === m.id,
