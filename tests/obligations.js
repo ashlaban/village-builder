@@ -241,6 +241,7 @@ const setGrain = (hh, n) => {
     e.dissolved = true;
     g.household = null;
     g.state = 'derelict'; // lint-allow: owner the farm abandoned
+    setGrain(c, 0); // c cannot pay this round: its 9 stay owed
     payOwed(t);
     assert.deepStrictEqual(
       O.due(t, P(s1)).map((o) => o.debtor.id),

@@ -108,7 +108,13 @@ const bufferOf = (st, id) => VB['sim/traits'].bufferOf(st, id); // VB-520: the f
     .reduce((t, e) => t + e.n, 0);
   assert(Math.abs(came - askDaysAt(st) * need) < 1e-6, 'asked food until the harvest in all, and it came in');
   assert(
-    Math.abs(Sim.grainOf(v) - (1000 - (askDaysAt(st) * need - gives))) < 1e-6,
+    // the store may also lend its seed for the sowing (VB-1973), a loan, not the help asked
+    Math.abs(
+      Sim.grainOf(v) -
+        (1000 -
+          (askDaysAt(st) * need - gives) +
+          v.ledger.filter((e) => e.kind === 'loan').reduce((t, e) => t + e.n, 0)),
+    ) < 1e-6,
     'the village store covered the rest',
   );
 }
