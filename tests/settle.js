@@ -297,7 +297,9 @@ let joined = '';
 // SETTLE.join hours by the villages' table and a site found within SETTLE.hours along a trail: the probe island is rough, and of seeds 1
 // to 80 these are the ones where both hold (at seed 7 the lone farm lies 10.3 hours off and no site lies within 6 hours). Since VB-2093
 // the founders' second village is of 4 to 6 farms where the map has room, and the probe island has no site in reach of a village of 6:
-// on the roomier 48 by 34 island, of seeds 1 to 60 only 21 has a small second village (of 1 farm) within SETTLE.join hours and a site.
+// on the roomier 48 by 34 island, of seeds 1 to 60 only 21 had a small second village (of 1 farm) within SETTLE.join hours and a site.
+// With field work at its real hours (Kim, 8 Dec: fewer, larger-yielding fields) seed 21's second village is of 4 farms; of seeds 1 to 160
+// only 91 holds all (a second village of 2 farms, 5.7 hours off).
 const grown = (st) =>
   st.pawns.find(
     (p) =>
@@ -308,15 +310,14 @@ const grown = (st) =>
       !Sim.isHolder(st, p.id) &&
       Sim.spouseOf(st, p.id) === null,
   );
-const foundersSeed = 21,
+const foundersSeed = 91,
   roomy = () => Sim.seed(island(foundersSeed, ROOMY), foundersSeed, 'founders');
 const founders = () => {
   const st = roomy();
   st.naturalDeaths = false;
   const v = st.villages[0],
     lone = st.villages[1];
-  // the founders are couples and their children: since VB-2128 (no weeding, so cheaper fields moved the seeding's draws) seed 21 has no
-  // single adult in the first village, so its eldest single youth is made 18
+  // the founders are couples and their children: where the first village has no single adult, its eldest single youth is made 18
   let m = grown(st);
   if (!m) {
     m = st.pawns
