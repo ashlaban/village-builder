@@ -1,0 +1,51 @@
+# Speed and growth over 8 seeds (Kim, 9 Dec): populous medium, 15 years in three 5-year segments, each a save and a perf table.
+# Runs on a push to this measurement branch only; results are artifacts, never committed.
+name: Seed speed
+on:
+  push:
+    branches: [claude/project-thread-aforgc]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run 15 years in 5-year segments
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p out
+          S=${{ matrix.seed }}
+          node tools/sim.js --scenario populous --map medium --seed $S --years 5 --report perf --save out/seed-$S-y5.json.gz 2>&1 | tee out/seed-$S-y01-05.log
+          node tools/sim.js --load out/seed-$S-y5.json.gz --years 5 --report perf --save out/seed-$S-y10.json.gz 2>&1 | tee out/seed-$S-y06-10.log
+          node tools/sim.js --load out/seed-$S-y10.json.gz --years 5 --report perf --save out/seed-$S-y15.json.gz 2>&1 | tee out/seed-$S-y11-15.log
+      - name: Per-year lines as JSON
+        if: always()
+        shell: bash
+        run: |
+          node -e '
+          const fs=require("fs"),S=process.argv[1],rows=[];
+          for (const f of fs.readdirSync("out").filter(f=>f.endsWith(".log")).sort())
+            for (const l of fs.readFileSync("out/"+f,"utf8").split("\n")) {
+              const m=l.match(/^\s+(\d+)\s+(\d+)\s+\d+\s.*\s([\d.]+)\s*$/);
+              if (m) rows.push({year:+m[1],pop:+m[2],msPerDay:+m[3]});
+            }
+          fs.writeFileSync("out/seed-"+S+"-years.json",JSON.stringify({seed:+S,scenario:"populous",map:"medium",cpu:require("os").cpus()[0].model,rows},null,1));
+          console.log(JSON.stringify(rows));' ${{ matrix.seed }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seed-${{ matrix.seed }}
+          path: out/
