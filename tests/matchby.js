@@ -92,7 +92,12 @@ for (const [opt, who] of [
 }
 {
   // a woman asks from the first asking day under the couple, not under consent
-  const asked = (opt) => askFor(world(opt, { 2: 21, 14: 24 }), 2);
+  // (the villages crowded: no plot asked of them, land being asked when asked: Kim, 9 Dec 2026)
+  const asked = (opt) => {
+    const st = world(opt, { 2: 21, 14: 24 });
+    for (const v of st.villages) v.crowded = 1;
+    return askFor(st, 2);
+  };
   assert.strictEqual(asked('consent'), 'round', 'consent: she does not ask yet');
   assert.notStrictEqual(asked('couple'), 'round', 'couple: she asks');
 }

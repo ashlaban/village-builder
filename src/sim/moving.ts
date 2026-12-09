@@ -14,7 +14,7 @@ import { on } from './events.ts';
 import { issue } from './commands.ts';
 import { declare } from './choices.ts';
 import type { Prereq } from './choices.ts';
-import { spouseOf, unplanned } from './records.ts';
+import { spouseOf, unplanned, childrenOf } from './records.ts';
 import { goesWith, landed } from './holding.ts';
 import { BETROTH } from './betrothal.ts';
 import { promisedOf, takePlace, dropPlace } from './places.ts';
@@ -107,6 +107,14 @@ function prereqsOf(st: State, by: number, ready: boolean, what: string, fields: 
     one("a winter's food", 'material', Math.floor(Math.max(0, have - seed)), food, 'rations'),
   ];
 }
+// A mother whose child under a year lives with her: she goes into no service, which would leave it behind (a place promised meanwhile
+// lapses after its season: movingDay placesDay).
+const atBreast = (st: State, id: number) =>
+  st.pawns[id].sex === 'f' &&
+  childrenOf(st, id).some((c) => {
+    const k = st.pawns[c];
+    return k.alive && k.mother === id && k.born > st.t - YEAR && k.household === st.pawns[id].household;
+  });
 function prereqs(st: State, w: Way, by: number) {
   if (w.way === 'land') {
     // a party's site of a new farm (sim/sites, sim/settle): its cottage roofed, the head's yes, the provisions to the harvest and seed
@@ -124,6 +132,7 @@ function prereqs(st: State, w: Way, by: number) {
     return [
       one('a place promised', 'place', hh && !hh.dissolved && hh.holder !== null ? 1 : 0, 1),
       one("the head's yes", 'social', headYes(st, by) ? 1 : 0, 1),
+      one('no child at the breast', 'social', atBreast(st, by) ? 0 : 1, 1),
     ];
   }
   if (w.way === 'farm') {
@@ -134,8 +143,12 @@ function prereqs(st: State, w: Way, by: number) {
       : [one('the house mended', 'place', 0, 1)];
   }
   const p = plotOf(st, w);
+  // one who came to hold a household meanwhile (took over its own, married a holder) moves into no cottage: it stands empty (movingDay)
   return p && p.to !== null && p.to !== undefined
-    ? prereqsOf(st, p.to, true, 'the cottage roofed', 0)
+    ? [
+        ...prereqsOf(st, p.to, true, 'the cottage roofed', 0),
+        one('no household of its own', 'social', landed(st, p.to) ? 0 : 1, 1),
+      ]
     : [one('the cottage roofed', 'place', 0, 1)];
 }
 const nameOf = (st: State, w: Way) =>

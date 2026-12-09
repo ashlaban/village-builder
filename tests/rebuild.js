@@ -33,9 +33,11 @@ for (let i = 0; i < 500 * 24 && houseStructure(st, f) < 0.99; i++) {
 }
 assert(begun !== null, 'the head began the rebuilding by itself, at its look');
 assert(houseStructure(st, f) > 0.99 && houseCondition(st, f) > 0.99, `rebuilt whole: ${houseStructure(st, f)}`);
+// the household stays: each of its people still lives in it, or has moved to land of its own over the years (a plot asked for when
+// asked, sim/asking)
 assert.deepStrictEqual(
   hh.members.filter((m) => people.includes(m)),
-  people.filter((m) => st.pawns[m].alive),
+  people.filter((m) => st.pawns[m].alive && !(st.pawns[m].household !== hh.id && VB['sim/holding'].landed(st, m))),
   'the household stays',
 );
 assert(!projectsOf(st, 'household', st.households[1].id).some((p) => p.what === 'rebuild'), 'the sound house left');

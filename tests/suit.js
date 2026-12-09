@@ -165,6 +165,7 @@ const fond = (st, a, b, kinds = ['worked', 'ale']) => {
 {
   const SEASON = SEASON_DAYS * DAY;
   const st = world({ 13: 20, 8: 23 });
+  for (const v of st.villages) v.crowded = 1; // her match only: no plot asked of the village (land asked when asked, Kim 9 Dec 2026)
   assert.notStrictEqual(askFor(st, 13), 'match', "in spring a daughter's side does not ask");
   assert.strictEqual(st.offers.length, 0);
   st.t += ASK.womenFrom * SEASON; // the same day of the summer (nothing is stepped: only the asking is read)

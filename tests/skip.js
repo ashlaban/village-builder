@@ -53,6 +53,8 @@ const HOLDER = 0,
   const skipped = make(),
     played = make();
   for (const st of [skipped, played]) Sim.inhabit(st, HOLDER);
+  // no plot asked of the village on the way (land is asked when asked, Kim 9 Dec 2026: a move into a new cottage stops a skip)
+  for (const st of [skipped, played]) for (const v of st.villages) v.crowded = 1;
   const stops = [];
   for (let n = 0; n < 60 && !stops.some((s) => s.why === 'round'); n++) {
     const before = skipped.t,
