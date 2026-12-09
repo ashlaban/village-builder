@@ -76,6 +76,7 @@ const shot = async (page, name) => {
         ov.some((o) => o.id === k),
         `the lens ${k} is an overlay of the registry`,
       );
+    for (const o of ov) assert(lenses.includes(o.id), `the lens corner offers every overlay: ${o.id}`);
     // the pressed lens is drawn by the frame (page/ui2modes renderModes): read a moment on
     const state = async () => {
       await page.waitForTimeout(300);
