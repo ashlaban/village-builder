@@ -2,7 +2,7 @@
 // the played pawn's acts by their basis, an act that needs a tile puts the map in a tool mode (the gift is the new interface's: page/ui2give)
 // ======== the action bar ========
 // All of it is the page's own state, never saved: whether the bar is open (barOpen), the list open above it (barMenu: {g, view}, the group
-// 'self', 'house' or 'village', and a view inside it, null, 'round', 'swap' or 'slander'), its last message (barMsg: {text, bad}),
+// 'self', 'house' or 'village', and a view inside it, null, 'round' or 'slander'), its last message (barMsg: {text, bad}),
 // and the tool (tool: an act waiting for a tile, below). It reads st and queues through Sim, as the sheet does (page/play).
 let barOpen = false,
   barMenu = null,
@@ -98,7 +98,7 @@ function handOnRow(o) {
       : '';
   return actRow(cmdAttrs(o), 'offer', 'Hand the farm on', note, o.why);
 }
-// The open list: a group's acts, or a view inside it (the moving round's wishes, the causes, the swap's and the slander's forms).
+// The open list: a group's acts, or a view inside it (the moving round's wishes, the causes, the slander's form).
 function menuHTML(id, opps) {
   const p = st.pawns[id],
     m = barMenu,
@@ -119,7 +119,6 @@ function menuHTML(id, opps) {
   const TITLES = {
     round: 'At the moving round',
     slander: 'Speak ill of',
-    swap: 'Deal at the fair',
   };
   let h =
     `<div class="mh">${
@@ -131,7 +130,6 @@ function menuHTML(id, opps) {
     `<button type="button" class="icon-btn" data-bar="close" data-k="close" aria-label="Close the list">${actIcon('no')}</button></div>`;
   if (barMsg) h += `<p class="act-msg${barMsg.bad ? ' bad' : ''}" role="status">${esc(barMsg.text)}</p>`;
   if (m.view === 'round') return `${h}<div class="play">${roundBox(id, by.round, Sim.wishesOf(st, id))}</div>`;
-  if (m.view === 'swap') return h + swapHTML(id);
   if (m.view === 'slander') return h + slanderHTML(by.self.find((o) => o.verb === 'slander'));
   if (m.g === 'self') {
     const home = by.self.find((o) => o.verb === 'goHome'),
@@ -202,17 +200,6 @@ function menuHTML(id, opps) {
         o.why,
       );
     }
-    // the fair (VB-303): standing at the gathering with a load, a swap with another dealer there (page/swap)
-    const fair = Sim.fairSides(st, id);
-    if (fair)
-      h += actRow(
-        'data-bar="view" data-view="swap"',
-        'offer',
-        'Deal at the fair',
-        `${fair.dealers.length} ${fair.dealers.length === 1 ? 'dealer' : 'dealers'} here with a load`,
-        fair.dealers.length ? null : 'no other dealer with a load is here now',
-        true,
-      );
     // a winter's visit (VB-292): its own, or that of a son or daughter of the house it speaks for; planned at once, set out in winter
     for (const o of by.self.filter((x) => x.verb === 'visit')) {
       const v = o.visit;
@@ -346,9 +333,7 @@ $('actMenu').addEventListener('click', (e) => {
   if (!b || id < 0) return;
   const act = b.dataset.bar;
   barMsg = null;
-  if (b.dataset.swap) {
-    swapClick(b, id);
-  } else if (b.dataset.play) {
+  if (b.dataset.play) {
     const r = playClick(b);
     if (r !== true) barMsg = { text: r, bad: true };
     else if (b.dataset.play === 'do') barMsg = { text: `Queued: ${commandWords(JSON.parse(b.dataset.cmd))}.` };
@@ -361,10 +346,6 @@ $('actMenu').addEventListener('click', (e) => {
   } else if (act === 'back') barMenu.view = null;
   else if (act === 'view') {
     barMenu.view = b.dataset.view;
-    if (barMenu.view === 'swap') {
-      swap.warn = null;
-      swap.msg = '';
-    }
   } else if (act === 'why')
     barMsg = { text: `${b.querySelector('.nm').firstChild.textContent}: ${b.dataset.why}.`, bad: true };
   else if (act === 'sheet') {

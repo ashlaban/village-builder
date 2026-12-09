@@ -983,9 +983,11 @@ const errors = [],
   await page.click('#debugBtn');
   const heir = await page.evaluate((dead) => window.__play.Sim.successor(window.__play.st, dead), played);
   await page.click('[data-act="kill"]');
-  await page.click('#drawerClose');
   // Kim, 4 Dec: no choice and no pause, only a notification: the player goes on as the successor at once, and the box says so with an OK
   await page.waitForSelector('#succession:not([hidden]) button[data-news]');
+  // the death's news may have closed the drawer itself (since 8 Dec); else it is closed here
+  if (await page.locator('#drawerClose').isVisible())
+    await page.click('#drawerClose', { timeout: 5000 }).catch(() => {});
   const after = await page.evaluate((dead) => {
     const { st, Sim } = window.__play;
     return {
