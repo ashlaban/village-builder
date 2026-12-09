@@ -809,6 +809,14 @@ const inheritance = (st, yes) => {
     ]),
     'a choose is carried',
   );
+  // the heir moves into the torp granted by its Decision "Move to the torp" (sim/moving), which finishes the cottage (finishCottage)
+  hh.grain = { barley: 2000 };
+  assert(
+    first(st, 'choose', [
+      { actor: heir, args: { key: 'move', args: { way: 'plot', village: v.id, plot: p.plot } }, source: 'player' },
+    ]) && st.households[st.pawns[heir].household].holder === heir,
+    'the move is carried, and finishCottage with it',
+  );
 }
 assert.deepStrictEqual(failures, [], 'a cache differs from its derivation after a verb');
 // Every verb is carried (VB-2051 struck the last eight). The list only shrinks: a new verb is carried here, or added to it with the reason.

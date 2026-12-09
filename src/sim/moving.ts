@@ -25,6 +25,7 @@ import { claimOn, claimOf, mended, provisions, holds, moveIn } from './farmclaim
 import { livePlots, cottageAt } from './expansion.ts';
 import { villageOf } from './cottageplan.ts';
 import { CROPS } from './crops.ts';
+import { bookHerd } from './torpgrant.ts';
 
 type Way =
   | { way: 'farm'; farm: number }
@@ -43,9 +44,10 @@ function plotNo(p: ProjectPlan) {
   if (p.plot === undefined) throw new Error(`sim/moving: plot plan ${p.id} has no plot number`);
   return p.plot;
 }
-// A plot whose cottage is roofed, waiting for its one to move in: not a torp, which waits for its grant (sim/torpgrant).
+// A plot whose cottage is roofed, waiting for its one to move in: a torp once its head has granted it (sim/torpgrant).
+const isTorp = (p: ProjectPlan) => p.by !== undefined && !p.split;
 const waiting = (p: ProjectPlan) =>
-  cottageAt(p) === 3 && p.to !== null && p.to !== undefined && !(p.by !== undefined && !p.split);
+  cottageAt(p) === 3 && p.to !== null && p.to !== undefined && (!isTorp(p) || p.granted !== undefined);
 // The roofed plot pawn id (or its spouse) is to have, or null.
 function roofedOf(st: State, id: number) {
   const sp = spouseOf(st, id);
@@ -140,7 +142,9 @@ const nameOf = (st: State, w: Way) =>
   w.way === 'farm'
     ? st.farmsteads[w.farm].name
     : w.way === 'plot'
-      ? `the new cottage in ${st.villages[w.village].name}`
+      ? plotOf(st, w) && isTorp(plotOf(st, w)!)
+        ? 'the torp'
+        : `the new cottage in ${st.villages[w.village].name}`
       : w.way === 'land'
         ? 'the new land'
         : `service at ${st.farmsteads[st.households[w.household].farmstead].name}`;
@@ -173,7 +177,9 @@ declare('move', {
     }
     const p = plotOf(st, w);
     if (!p || p.to === null || p.to === undefined) return 'could not move: the cottage is gone';
-    const { grain, piles } = provisions(st, 0, goesWith(st, p.to)),
+    const to = p.to,
+      torp = isTorp(p) ? p.by : undefined,
+      { grain, piles } = provisions(st, 0, goesWith(st, to)),
       r = issue(st, {
         actor: null,
         verb: 'finishCottage',
@@ -181,6 +187,7 @@ declare('move', {
         args: { village: w.village, grain, piles },
         source: 'construction',
       });
+    if (r === true && torp !== undefined) bookHerd(st, to, torp); // the animals led away, on the advance
     return r === true ? `Moved to ${nameOf(st, w)}` : `could not move to ${nameOf(st, w)}: ${r}`;
   },
 });
@@ -197,6 +204,11 @@ on('farmMended', (st: State, d: { farm: number }) => {
 });
 on('placePromised', (st: State, d: { servant: number; household: number }) => {
   takeIfUnplayed(st, d.servant, { way: 'service', household: d.household });
+});
+on('torpGranted', (st: State, d: { plan: ProjectPlan }) => {
+  const p = d.plan;
+  if (p.to !== null && p.to !== undefined)
+    takeIfUnplayed(st, p.to, { way: 'plot', village: villageOf(p), plot: plotNo(p) });
 });
 on('plotRoofed', (st: State, d: { plan: ProjectPlan }) => {
   const p = d.plan;

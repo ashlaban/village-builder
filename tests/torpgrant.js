@@ -1,7 +1,8 @@
 // @suite fast
 // Grant the torp (Kim, 7 Dec 2026; sim/torpgrant): a household's torp for its child, once roofed, waits for its head's Decision `grant`;
-// the grant moves the child in and books the torp's worth (two fields' worth and the animals taken along) as an advance on the child's
-// share. A head not played grants the moment the roof is on. On a small constructed state, the torp test's village.
+// the grant books the house (two fields' worth) as an advance on the child's share, and the child moves in by its Decision "Move to
+// the torp" (sim/moving), the animals taken along added to the advance. A head not played grants the moment the roof is on. On a small
+// constructed state, the torp test's village.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   { tinyWorld, tinyState } = require('./lib/tiny.js'),
@@ -71,6 +72,20 @@ function world(playHead) {
   check(typeof ds[0].preview === 'string' && ds[0].preview.length > 0, 'a preview in words');
   const r = issue(st, { actor: hh.holder, verb: 'choose', args: { key: 'grant', args: ds[0].args }, source: 'player' });
   check(r === true, `granted (${r})`);
+  const a0 = st.pawns[heir].advance;
+  check(
+    a0 && a0.household === hh.id && a0.n === GRANT.house,
+    `the house on the advance at the grant (${JSON.stringify(a0)})`,
+  );
+  // the heir moves by the Decision "Move to the torp" (sim/moving), once it has a winter's food: its home has none to spare yet
+  check(st.pawns[heir].household === hh.id, 'granted, the heir has not moved: no food to bring');
+  const mv = Sim.choices(st, heir).find((d) => d.key === 'move');
+  check(
+    mv && mv.title === 'Move to the torp' && mv.band !== 'ready',
+    `the move waits (${mv && JSON.stringify(mv.prereqs)})`,
+  );
+  hh.grain = { barley: 2000 };
+  VB['sim/moving'].movingDay(st);
   const nh = st.pawns[heir].household === null ? null : st.households[st.pawns[heir].household];
   check(nh && nh.id !== hh.id && nh.holder === heir, 'the heir holds the new torp');
   const plot = v.plots[v.plots.length - 1];
@@ -89,8 +104,9 @@ function world(playHead) {
   check(!bad.length, `invariants hold: ${bad.slice(0, 3).join('; ')}`);
 }
 {
-  // a head not played: granted at the roof
+  // a head not played: granted at the roof, and the heir, with a winter's food to bring, moves in at once
   const { st, hh, heir, p } = world(false);
+  hh.grain = { barley: 2000 };
   finishCottageStage(st, p);
   check(
     st.pawns[st.pawns[heir].household] !== undefined && st.households[st.pawns[heir].household].holder === heir,
