@@ -1,6 +1,7 @@
 // @suite extended
 // VB-1031, VB-1032: a gathering while it is on. Its event mark (page/ui2occ) stands on the map over the spot while it is on, a tap on it
-// unfolds its panel (who is there, the hours left), and both go when it is over. The notice as it begins is not checked here yet.
+// unfolds its panel (who is there, the hours left), and both go when it is over. Its notice, an entry of the alert column, unfolds the
+// same panel.
 const { builtPage, setPace } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -14,7 +15,7 @@ const rawHTML = builtPage().replace(
   HOOK,
   HOOK +
     ' window.__gatherTest = { get st() { return st; }, marks: () => [...u2Anchor.keys()].filter((k) => k.startsWith("occ")).map((k) => +k.slice(3)), ' +
-    'markRect(id) { const a = u2Anchor.get("occ" + id), q = a && a.el.getBoundingClientRect(); return q ? [q.left + q.width / 2, q.top + q.height / 2] : null; }, ' +
+    'closePanel() { ui.panel = null; redraw("marks"); }, markRect(id) { const a = u2Anchor.get("occ" + id), q = a && a.el.getBoundingClientRect(); return q ? [q.left + q.width / 2, q.top + q.height / 2] : null; }, ' +
     'view(x, y, z) { stopIntro(); cam.x = x; cam.y = y; cam.z = zt = z; vel.x = vel.y = 0; } };',
 );
 const html = browserHTML(rawHTML);
@@ -92,6 +93,16 @@ assert(html.includes('window.__gatherTest'), 'page hook exists');
     assert(o, "a gathering in the played pawn's village within a year");
     await page.evaluate(([x, y]) => window.__gatherTest.view(x, y, 2), [o.x, o.y]);
     await page.waitForFunction((id) => window.__gatherTest.marks().includes(id), o.id);
+    await page.evaluate(([x, y]) => window.__gatherTest.view(x, y + 120, 1), [o.x, o.y]);
+    await page.waitForTimeout(300);
+    // its notice: an entry of the alert column, whose Show unfolds the gathering's panel
+    const entry = page.locator(`#u2Acol [data-k="alert-occ-${o.id}"]`);
+    await entry.waitFor({ state: 'attached' });
+    await entry.dispatchEvent('click');
+    await page.locator('[data-hud="jumpToOcc"]').dispatchEvent('click');
+    await page.waitForSelector('.u2-anch.occ', { state: 'attached' });
+    await page.evaluate(() => window.__gatherTest.closePanel());
+    await page.waitForFunction(() => !document.querySelector('.u2-anch.occ'));
     await page.evaluate(([x, y]) => window.__gatherTest.view(x, y + 120, 1), [o.x, o.y]);
     await page.waitForTimeout(300);
     const at = await page.evaluate((id) => window.__gatherTest.markRect(id), o.id);
