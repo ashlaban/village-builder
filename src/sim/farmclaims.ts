@@ -333,11 +333,15 @@ function landNo(st: State, o: Offer) {
     return `the claims custom of ${st.villages[f.village].name} (${rule}) allows it no claim`;
   return `by the claims custom of ${st.villages[f.village].name} (${rule}), ${fullName(st.pawns[first])} stands before ${fullName(p)}`;
 }
+// A plot asked while another came to the asker (a cleared plot allotted it while the ask was open) lapses: nobody refused it.
 function landRefused(st: State, o: Offer, no: Answer) {
   const from = Offers.pawnSide(o.from, 'land'),
     p = st.pawns[from],
-    txt = `${fullName(p)} is refused ${landWhat(st, o)}: ${landNo(st, o)}.`;
-  log(st, txt, { kind: 'offerRefused', pawn: from, other: no.by });
+    coming = o.wants.farm === undefined && hasPlot(st, from),
+    txt = coming
+      ? `${fullName(p)}'s ask for ${landWhat(st, o)} lapsed: a plot is coming.`
+      : `${fullName(p)} is refused ${landWhat(st, o)}: ${landNo(st, o)}.`;
+  log(st, txt, { kind: coming ? 'offerLapsed' : 'offerRefused', pawn: from, other: no.by });
 }
 function settleLand(st: State, o: Offer) {
   const w = o.wants,
@@ -363,13 +367,13 @@ Offers.basis('land', {
 });
 // Pawn id asks for land in village vid (wants: {farm} or {plot, house, field}) at the moving round, due at once (the round's choosers),
 // or at `due`, the round's time, from its asking day (sim/asking, VB-823)
-function askLand(st: State, id: number, vid: number, wants: Wants, due: number | null = null) {
+function askLand(st: State, id: number, vid: number, wants: Wants, due: number | null = null, round = true) {
   const sp = wants.farm !== undefined ? askedFor(st, wants) : speakerOf(st, vid);
   return issue(st, {
     actor: id,
     verb: 'offer',
     target: sp === null ? id : sp,
-    args: { basis: 'land', wants, ...(due !== null ? { due, round: true } : {}) },
+    args: { basis: 'land', wants, ...(due !== null ? { due, ...(round ? { round: true } : {}) } : {}) },
     source: due !== null ? 'asking' : 'round',
   });
 }

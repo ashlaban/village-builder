@@ -442,14 +442,15 @@ const P = (id) => ({ type: 'pawn', id });
   VB['sim/allotment'].startPlots(st, (id) => FC.claimableFarm(st, id) === null);
   check(!X.livePlots(st, st.villages[1]).length, 'nobody who may claim an empty farm gets a plot');
 }
-// ---- in play: the moving round gives the farm to a claimant, who mends it and moves in within days ----
+// ---- in play: a claimant asks for the farm on its asking day (Kim, 9 Dec 2026: land is asked when asked), is answered within days,
+// mends it and moves in, all within a season ----
 {
   const { st, f } = scene('kin');
   f.condition = 0.5;
   setClock(st, Math.floor(st.t / YEAR) * YEAR + (2 * SEASON_DAYS + 10) * DAY + 11); // the hour before the moving round
   for (const hh of st.households) if (!hh.dissolved) hh.grain = { barley: 2000 }; // a winter's food to spare for the move (sim/moving)
   const n = Sim.villageLog(st, Infinity).length;
-  for (let d = 0; d < 4 && f.household === null; d++) Sim.advance(st, DAY);
+  for (let d = 0; d < SEASON_DAYS + 8 && f.household === null; d++) Sim.advance(st, DAY);
   const lines = Sim.villageLog(st, Infinity)
     .slice(0, Sim.villageLog(st, Infinity).length - n)
     .map((e) => e.text);
@@ -457,7 +458,7 @@ const P = (id) => ({ type: 'pawn', id });
     f.household !== null &&
       lines.some((t) => /claims the empty farm/.test(t)) &&
       lines.some((t) => /moves into/.test(t)),
-    `claimed and moved in within 4 days: ${lines.filter((t) => /claim|moves into/.test(t)).join(' | ')}`,
+    `claimed and moved in within a season: ${lines.filter((t) => /claim|moves into/.test(t)).join(' | ')}`,
   );
   ok(st, 'in play');
 }
@@ -467,7 +468,8 @@ const P = (id) => ({ type: 'pawn', id });
   f.condition = 0.5;
   setClock(st, Math.floor(st.t / YEAR) * YEAR + (2 * SEASON_DAYS + 10) * DAY + 11);
   for (const hh of st.households) if (!hh.dissolved) hh.grain = {}; // nothing to spare
-  for (let d = 0; d < 4; d++) Sim.advance(st, DAY);
+  for (let d = 0; d < SEASON_DAYS + 8 && !(FC.claimOn(st, f) && FC.mended(FC.claimOn(st, f))); d++)
+    Sim.advance(st, DAY);
   const c = FC.claimOn(st, f),
     row = c && VB['sim/choices'].choicesOf(st, c.by).find((x) => x.key === 'move'),
     food = row && row.prereqs.find((x) => x.k === "a winter's food");
