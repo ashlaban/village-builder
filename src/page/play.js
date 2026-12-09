@@ -71,47 +71,7 @@ function commandWords(c) {
     return c.target === null ? 'Take service' : `Take service at ${holderName({ type: 'household', id: c.target })}`;
   return VERB_WORDS[c.verb] || c.verb;
 }
-// The cause the pawn argues, when it ends, and how the village leaned on that custom at the last meeting: the cause's share of the support
-// against the practice's, and the margin it must pass (meeting: the practice's share times 1 + margin, more where there are few voices).
-const pc = (x) => `${Math.round(x * 100)}%`;
-function causeNote(p) {
-  const a = p.advocate;
-  if (!a) return '<p class="hint">You argue no cause.</p>';
-  const d = Customs.DIMS[a.dim],
-    s = st.cenv.settlements[Sim.settlementIdOf(st, p)],
-    sup = s && s.lastSupport;
-  let h = `<p class="cause">You argue for “${esc(d.opts[a.opt][1])}” (${esc(d.label.toLowerCase())}) for ${Math.max(
-    0,
-    a.until - st.cenv.t,
-  ).toFixed(1)} more years.`;
-  if (sup) {
-    const o = Customs.OFF[a.dim],
-      x = s.practice[a.dim],
-      cust = s.culture !== undefined ? st.cenv.cultures[s.culture].customs[a.dim] : x;
-    const voices = Sim.membersOf(st, s.id).filter((q) => Sim.voiceOf(st, q, s) > 0).length;
-    const need = x === a.opt ? 0 : Culture.fewVoices(voices) * Culture.margin(s, x, a.opt, cust);
-    h +=
-      x === a.opt
-        ? ' It is the village practice.'
-        : ` At the last meeting “${esc(d.opts[a.opt][1])}” had ${pc(sup[o + a.opt])} of the support against ` +
-          `${pc(sup[o + x])} for “${esc(d.opts[x][1])}”, the practice; it needs ${pc(sup[o + x] * (1 + need))} of the voice to pass it.`;
-    if (x !== a.opt) {
-      const mark = [{ at: sup[o + x] * (1 + need) * 100, label: 'the share it needs', kind: 'head' }];
-      h += `</p><div class="agenda-meters"><span>“${esc(d.opts[a.opt][1])}”</span>${meter({
-        value: sup[o + a.opt] * 100,
-        marks: mark,
-        label: 'The cause',
-        text: pc(sup[o + a.opt]),
-      })}<span>“${esc(d.opts[x][1])}” (practice)</span>${meter({
-        value: sup[o + x] * 100,
-        label: 'The practice',
-        text: pc(sup[o + x]),
-      })}</div>`;
-      return h;
-    }
-  } else h += ' The village has not met yet.';
-  return `${h}</p>`;
-}
+const pc = (x) => `${Math.round(x * 100)}%`; // a share as a percentage (page/meter reads it too)
 // A pawn's card says only how it stands to the player (Kim, 10 Nov: the played pawn is fixed, and changes at its death or by the Debug
 // panel): the played pawn's card leads to its actions; after its death, its own card says so and a living pawn the player may go on
 // as offers it (the list is the succession box's, below).

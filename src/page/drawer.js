@@ -1,11 +1,10 @@
-// @sys page/drawer: the old interface's drawer: the Culture pane (page/culture), the Agenda and Debug, and the Stores panel (page/storeview)
-// ======== culture, agenda and debug drawer ========
+// @sys page/drawer: the old interface's drawer: the Culture pane (page/culture), Debug and the Stores panel (page/storeview)
+// ======== culture and debug drawer ========
 let drawerTab = null,
   skipping = false;
 const drawer = $('drawer');
 const DRAWER = {
   culture: { title: 'Culture' }, // the C key
-  agenda: { title: 'Agenda' },
   debug: { title: 'Debug' }, // the new interface's debug corner (page/ui2)
   stores: { title: 'Stores' }, // opened from a card (page/storeview)
 };
@@ -14,11 +13,6 @@ function openDrawer(tab) {
   $('drawerTitle').textContent = DRAWER[tab].title;
   $('drawerClose').setAttribute('aria-label', `Close ${DRAWER[tab].title.toLowerCase()}`);
   if (drawerTab === 'debug') buildDebug();
-  if (drawerTab === 'agenda') {
-    agendaMsg = null;
-    agendaHTML = '';
-    $('drawerBody').innerHTML = '<div id="agendaContent" class="play agenda"></div>';
-  }
   if (drawerTab === 'culture') chooseCulture();
   renderDrawer();
 }
@@ -37,127 +31,9 @@ const nextMeeting = () => {
 function renderDrawer() {
   if (!drawerTab || !st || document.body.classList.contains('ui-hidden') || drawer.classList.contains('collapsed'))
     return;
-  if (drawerTab === 'agenda') renderAgenda();
-  else if (drawerTab === 'culture') renderCulture();
+  if (drawerTab === 'culture') renderCulture();
   else if (drawerTab === 'stores') renderStores();
   else updateDebug();
-}
-// ---- the agenda (the played pawn's cause): what it argues and until when, when it may take up another, the causes it may take up, by
-// custom, and who else of its village argues one. A cause is taken up or laid down by a queued command, as the pawn's other acts; the
-// village's leaning on each custom is told on its card's Customs tab (page/customs), which the links open at that custom. agendaMsg is the
-// last click's answer. ----
-let agendaMsg = null,
-  agendaHTML = '';
-const AGENDA_OTHERS = 6;
-const when = (y) => `year ${Sim.shownYear(y * Sim.YEAR)}, ${Sim.SEASONS[Math.floor((y % 1) * 4) % 4]}`; // y in years
-const yrs = (x) => `${Math.max(0, x).toFixed(1)} ${Math.max(0, x).toFixed(1) === '1.0' ? 'year' : 'years'}`;
-function renderAgenda() {
-  const id = played();
-  if (id < 0) {
-    openPanel(null);
-    return;
-  }
-  const p = st.pawns[id],
-    a = p.advocate,
-    t = st.cenv.t,
-    s = st.cenv.settlements[Sim.settlementIdOf(st, p)],
-    wait = Culture.causeFree(p) - t;
-  const link = (dim, text) =>
-    `<button type="button" class="linkish" data-agenda="customs" data-dim="${dim}">${esc(text)}</button>`;
-  let h = agendaMsg ? `<p class="${agendaMsg.bad ? 'refused' : 'hint'}" role="status">${esc(agendaMsg.text)}</p>` : '';
-  h += `<h3>Your agenda</h3>${causeNote(p)}`;
-  if (a) {
-    const graceEnd = p.causeSince + Culture.P.causeGrace,
-      inGrace = t < graceEnd;
-    h +=
-      `<p class="hint">Taken up ${yrs(t - p.causeSince)} ago. ${wait > 0 ? `You may take up another in ${yrs(wait)}` : 'You may take up another now'}` +
-      `${inGrace ? `; laid down before ${when(graceEnd)}, it starts no wait` : '; laying this one down does not shorten the wait'}.</p>` +
-      (a.natural ? `<p class="hint">You took this up on your own in ${when(p.causeSince)}.</p>` : '') +
-      `<div class="dbg-row"><button type="button" data-agenda="do" data-cmd="${esc(
-        JSON.stringify({ verb: 'dropCause' }),
-      )}">Lay it down</button>${s ? link(a.dim, `${Customs.DIMS[a.dim].label} in ${s.name}`) : ''}</div>`;
-  } else {
-    const lc = p.lastCause; // the last cause and its end, until another is taken up (VB-1112)
-    if (lc) {
-      const d = Customs.DIMS[lc.dim],
-        pc = (x) => `${Math.round(x * 100)}%`;
-      h +=
-        `<p class="hint">Your last cause, ${esc(d.label.toLowerCase())}: ${esc(d.opts[lc.opt][1].toLowerCase())}, ` +
-        `${lc.how === 'won' ? 'became the practice' : 'lapsed'} in ${when(lc.end)}` +
-        (lc.sup === null
-          ? '.'
-          : `; at the last meeting it had ${pc(lc.sup)} against ${pc(lc.vs)} for ${esc(d.opts[lc.vsOpt][1].toLowerCase())}` +
-            `${lc.how === 'won' ? '' : `, and needed ${pc(lc.need)}`}.`) +
-        '</p>';
-    }
-    if (wait > 0) h += `<p class="hint">You may take up a cause in ${yrs(wait)}.</p>`;
-  }
-  h +=
-    `<p class="hint">A cause is argued for ${Culture.P.causeEvery} years: it moves your own mind at once, and day by day the minds of those you have ` +
-    'ties to, by your standing. The village decides at its yearly meeting.</p>';
-  if (s) {
-    const opps = Sim.opportunities(st, id).filter((o) => o.verb === 'argue');
-    h += `<h3>Take up a cause${wait > 0 ? ` (in ${yrs(wait)})` : ''}</h3>`;
-    Customs.DIMS.forEach((d, k) => {
-      const mine = opps.filter((o) => o.args.dim === k);
-      if (!mine.length) return;
-      h += `<h4>${esc(d.label)}<span>now: ${link(k, d.opts[s.practice[k]][1])}</span></h4><div class="dbg-row">${mine
-        .map(
-          (o) =>
-            `<button type="button" data-agenda="do" data-cmd="${esc(JSON.stringify({ verb: 'argue', args: o.args }))}"${
-              o.why ? ` aria-disabled="true" data-why="${esc(o.why)}" title="${esc(o.why)}"` : ''
-            }${
-              a && a.dim === k && a.opt === o.args.option ? ' aria-pressed="true"' : ''
-            }>${esc(d.opts[o.args.option][1])}</button>`,
-        )
-        .join('')}</div>`;
-    });
-    const others = Sim.membersOf(st, s.id)
-      .filter((q) => q.alive && q.advocate && q.id !== id)
-      .sort((x, y) => y.standing - x.standing);
-    h +=
-      `<h3>Also arguing in ${esc(s.name)}</h3>` +
-      (others.length
-        ? others
-            .slice(0, AGENDA_OTHERS)
-            .map(
-              (q) =>
-                `<p><button type="button" class="linkish" data-agenda="pawn" data-id="${q.id}">${esc(Sim.fullName(q))}</button>: ${esc(
-                  Customs.DIMS[q.advocate.dim].label.toLowerCase(),
-                )}, ${esc(optLabel(q.advocate.dim, q.advocate.opt).toLowerCase())} (${yrs(
-                  q.advocate.until - t,
-                )} more)</p>`,
-            )
-            .join('') +
-          (others.length > AGENDA_OTHERS
-            ? `<p class="hint">And ${others.length - AGENDA_OTHERS} more of less standing.</p>`
-            : '')
-        : '<p class="hint">No one else argues a cause now.</p>');
-  }
-  if (h === agendaHTML) return;
-  agendaHTML = h;
-  updatePanelHTML($('agendaContent'), h);
-}
-function agendaClick(b) {
-  const act = b.dataset.agenda;
-  if (act === 'customs') {
-    openCustom(Sim.settlementIdOf(st, st.pawns[played()]), +b.dataset.dim);
-    return;
-  }
-  if (act === 'pawn') {
-    focusPawn(+b.dataset.id);
-    return;
-  }
-  if (b.dataset.why) agendaMsg = { text: `${b.textContent}: ${b.dataset.why}.`, bad: true };
-  else {
-    const c = JSON.parse(b.dataset.cmd),
-      r = Sim.queue(st, st.player.pawn, { actor: played(), verb: c.verb, args: c.args || null });
-    agendaMsg =
-      r === true
-        ? { text: `Queued: ${commandWords(c)}. It is done when your pawn comes to it.` }
-        : { text: r, bad: true };
-  }
-  renderAgenda();
 }
 function buildDebug() {
   const dims = Customs.DIMS.map((d, k) => `<option value="${k}">${esc(d.label)}</option>`).join('');
@@ -241,10 +117,6 @@ async function skipYears(n) {
 drawer.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b || !st || skipping) return;
-  if (b.dataset.agenda) {
-    if (played() >= 0) agendaClick(b);
-    return;
-  }
   const id = selected(),
     p = id >= 0 ? st.pawns[id] : null;
   if (b.dataset.drift) {

@@ -220,13 +220,6 @@ img.gone {
   font-size: 13px;
 }
 /* The one meter (page/meter): a level on its scale, marks at its targets, a signed one filled from its middle. */
-.agenda-meters {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 8px;
-  align-items: center;
-  font-size: 12px;
-}
 .meter {
   position: relative;
   display: inline-block;

@@ -333,7 +333,7 @@ const errors = [],
     for (const m of bad) fail(m);
   }
   const landOverlay = () => page.keyboard.press('l'); // by its key: the old map bar's list is gone
-  // the old dock went (Kim, 9 Dec 2026): People, Culture and the family tree by their keys; Debug, Agenda and Actions by the page's own
+  // the old dock went (Kim, 9 Dec 2026): People, Culture and the family tree by their keys; Debug and Actions by the page's own
   // functions (window.__play), as the new interface's corner and the cards open them
   for (const k of ['l', 'p', 'c', 't', 'l']) {
     if (k === 'l') await landOverlay();
@@ -750,20 +750,6 @@ const errors = [],
   await stopPlaying();
   // succession (VB-213, VB-1121): the played holder is killed from the debug drawer; the page pauses and shows its successor by the customs
   await playSelected();
-  // the Agenda's support as a meter (VB-1105): a cause against the practice at a constructed meeting, the share it needs marked on it
-  await page.evaluate(() => {
-    const { st, Sim } = window.__play,
-      p = st.pawns[st.player.pawn],
-      c = st.cenv.settlements[Sim.settlementIdOf(st, p)];
-    c.lastSupport = Array(200).fill(0.3);
-    p.advocate = { dim: 0, opt: c.practice[0] === 1 ? 0 : 1, until: st.cenv.t + 3 };
-  });
-  await page.evaluate(() => window.__play.drawer('agenda'));
-  await page.waitForSelector('#agendaContent .agenda-meters [role="meter"]');
-  const nm = await page.locator('#agendaContent .agenda-meters [role="meter"]').count();
-  if (nm !== 2 || !(await page.locator('#agendaContent .agenda-meters b.head').count()))
-    fail('the agenda shows no support meters with the needed share marked');
-  await page.click('#drawerClose');
   await page.click('[data-speed="1"]');
   await page.evaluate(() => window.__play.drawer('debug'));
   const heir = await page.evaluate((dead) => window.__play.Sim.successor(window.__play.st, dead), played);
