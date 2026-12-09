@@ -49,7 +49,7 @@
    .row: a row of a list; pressed, the accent ring
    .card: one of a choice of cards (a scenario, a story, a person, a voice); chosen, the accent ring, as a row
    .meter: a level on its scale (page/meter)
-   counted: .mark-key .navigation (a theme's rule for one component; each reason beside Mural's rule)
+   counted: .mark-key (a theme's rule for one component; each reason beside Mural's rule)
 */
 [data-theme='glass'] {
   --sea: #16395f;
@@ -494,7 +494,6 @@ button:not(.row, .card):is([aria-pressed='true'], [aria-haspopup][aria-expanded=
 }
 /* the interface of the stage is put away while a menu screen is up */
 body:has(.genscreen:not([hidden])) .hud,
-body:has(.genscreen:not([hidden])) .navigation,
 body:has(.genscreen:not([hidden])) .sheet,
 body:has(.genscreen:not([hidden])) .lod,
 body:has(.genscreen:not([hidden])) .toasts,
@@ -507,7 +506,6 @@ body:has(.genscreen:not([hidden])) .act-banner {
 }
 /* so is it while choosing whom to play (VB-339), which is itself put away under a menu screen */
 body.choosing .hud,
-body.choosing .navigation,
 body.choosing .sheet,
 body.choosing .lod,
 body.choosing .toasts,
@@ -520,7 +518,6 @@ body:has(.genscreen:not([hidden])) .choose {
 }
 /* and in the world editor, which has an interface of its own (page/editor) and is put away under a menu screen too */
 body.editing .hud,
-body.editing .navigation,
 body.editing .sheet,
 body.editing .toasts,
 body.editing .play-offer,
@@ -819,33 +816,6 @@ select {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
-}
-.navigation {
-  position: fixed;
-  z-index: 7;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: var(--dock-bottom);
-  display: flex;
-  gap: 4px;
-  padding: 5px;
-  border-radius: var(--r-2);
-}
-/* The dock is icons, each with its name under it (VB-338). */
-.navigation button {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: 76px;
-  padding: 4px 10px;
-  border: 0;
-  font-size: 12px;
-  line-height: 1.2;
-}
-.navigation button:not([aria-pressed='true']) {
-  color: var(--muted);
 }
 .sheet {
   display: flex;
@@ -1760,7 +1730,6 @@ body.tool-on .toasts {
   color: var(--ink);
 }
 body.ui-hidden .hud,
-body.ui-hidden .navigation,
 body.ui-hidden .sheet,
 body.ui-hidden .lod,
 body.ui-hidden .toasts,

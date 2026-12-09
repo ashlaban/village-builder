@@ -118,9 +118,9 @@ stage.addEventListener(
 const keys = new Set();
 // The overlays' keys are their registry's (overlayShortcut, page/overlays): L, O, J, a digit 6 to 9 or Y, U, I, 0 for none, [ and ].
 const SHORTCUTS = {
-  p: 'settlersBtn',
-  t: 'treeBtn',
-  c: 'cultureBtn',
+  p: () => openPanel(activePanel === 'people' ? null : 'people'), // keys alone since the old dock went (Kim, 9 Dec 2026)
+  t: () => openTree(),
+  c: () => openDrawer('culture'),
   g: () => (gridOn = !gridOn), // the hex grid and the regions: keys alone since the old map bar went (Kim, 7 Dec 2026)
   r: () => (L.regions.visible = !L.regions.visible),
   f: 'centre',
@@ -246,8 +246,7 @@ function openPanel(panel) {
   activePanel = panel;
   closeSpeedOptions();
   $('actionSheet').hidden = panel !== 'actions';
-  if (panel && panel !== 'tile') endTool(); // the dock's panels put the map tool away (page/tool)
-  $('actionsBtn').setAttribute('aria-pressed', String(panel === 'actions'));
+  if (panel && panel !== 'tile') endTool(); // the other panels put the map tool away (page/tool)
   $('peopleSheet').hidden = panel !== 'people';
   $('settlers').hidden = panel !== 'people';
   $('tile').hidden = panel !== 'tile';
@@ -256,10 +255,6 @@ function openPanel(panel) {
   $('drawer').dataset.tab = drawerTab || ''; // the new interface shows the drawer for Debug alone (src/ui2.css)
   const dbg = document.getElementById('u2Dbg'); // the new interface's debug corner (page/ui2)
   if (dbg) dbg.setAttribute('aria-expanded', String(panel === 'debug'));
-  $('settlersBtn').setAttribute('aria-pressed', String(panel === 'people'));
-  $('cultureBtn').setAttribute('aria-pressed', String(panel === 'culture'));
-  $('debugBtn').setAttribute('aria-pressed', String(panel === 'debug'));
-  $('agendaBtn').setAttribute('aria-pressed', String(panel === 'agenda'));
   if (panel === 'people' && st) {
     settlersHTML = '';
     renderSettlers();
@@ -276,8 +271,7 @@ paintUIToggle(false);
 function toggleUI() {
   const hidden = document.body.classList.toggle('ui-hidden');
   paintUIToggle(hidden);
-  for (const el of document.querySelectorAll('#clock > :not(#uiToggle), .navigation, .sheet, .act-banner'))
-    el.inert = hidden;
+  for (const el of document.querySelectorAll('#clock > :not(#uiToggle), .sheet, .act-banner')) el.inert = hidden;
   closeSpeedOptions();
   $('uiToggle').focus();
 }
@@ -286,19 +280,8 @@ function adaptUI() {
 }
 if (mobileUI.addEventListener) mobileUI.addEventListener('change', adaptUI);
 $('uiToggle').addEventListener('click', toggleUI);
-$('settlersBtn').addEventListener('click', () => openPanel(activePanel === 'people' ? null : 'people'));
-$('actionsBtn').addEventListener('click', () => {
-  openPanel(activePanel === 'actions' ? null : 'actions');
-  if (st) renderActions();
-});
-$('actionClose').addEventListener('click', () => {
-  openPanel(null);
-  $('actionsBtn').focus();
-});
-$('peopleClose').addEventListener('click', () => {
-  openPanel(null);
-  $('settlersBtn').focus();
-});
+$('actionClose').addEventListener('click', () => openPanel(null));
+$('peopleClose').addEventListener('click', () => openPanel(null));
 $('tileClose').addEventListener('click', () => {
   selPawn = -1;
   sel = -1;
@@ -307,7 +290,6 @@ $('tileClose').addEventListener('click', () => {
   selectionPinned = false;
   hoverDirty = true;
   openPanel(null);
-  $('settlersBtn').focus();
 });
 $('personFamily').addEventListener('click', () => {
   treeSel = selPawn;

@@ -9,10 +9,12 @@ const P = require('./lib/dompage').openPage({
   patch: (h) =>
     h.replace(
       'const cam = { x: 0, y: 0, z: 0.2 };',
-      'const cam = { x: 0, y: 0, z: 0.2 }; window.__look = (x, y) => { stopIntro(); vel.x = vel.y = 0; cam.x = x; cam.y = y; }; window.__overlay = (id) => chooseOverlay(id);',
+      'const cam = { x: 0, y: 0, z: 0.2 }; window.__look = (x, y) => { stopIntro(); vel.x = vel.y = 0; cam.x = x; cam.y = y; }; window.__overlay = (id) => chooseOverlay(id); ' +
+        "window.__drawer = (t) => openDrawer(t); window.__people = () => openPanel('people'); window.__tree = () => openTree();",
     ),
 }); // a spring start (VB-2120): the herds out and the carts at work by the checks
 const { win, doc, fail, tick } = P;
+// the old dock went (Kim, 9 Dec 2026): its panels are opened by the page's own functions, as the keys and cards do
 // an overlay on or off, as its row in the old map bar's list did (page/overlays; the list went with the bar)
 const overlay = (id) => win.__overlay(id);
 const names = [
@@ -318,7 +320,7 @@ const iv = setInterval(async () => {
   overlay('reach');
   tick(2);
   if (!doc.getElementById('reachKey').hidden) fail('the Reach overlay keeps its key when off');
-  doc.getElementById('settlersBtn').click();
+  win.__people();
   tick(20);
   const expand = (selector) =>
     qa(selector).forEach((el) => {
@@ -548,7 +550,7 @@ const iv = setInterval(async () => {
     const nDims = require('../src/load.js')['sim/customs'].DIMS.length,
       body = doc.getElementById('drawerBody'),
       pane = (sel) => [...body.querySelectorAll(sel)];
-    doc.getElementById('cultureBtn').click();
+    win.__drawer('culture');
     tick(5);
     const title = doc.getElementById('drawerTitle').textContent,
       rows = pane('[data-charter]').length,
@@ -602,7 +604,7 @@ const iv = setInterval(async () => {
     }
     doc.getElementById('tabFacts').click();
   }
-  doc.getElementById('debugBtn').click();
+  win.__drawer('debug');
   tick(5);
   console.log(
     'debug when:',
@@ -619,7 +621,7 @@ const iv = setInterval(async () => {
   const sb = qa('#settlers button[data-pawn]')[0];
   if (!sb) fail('no settler to select');
   sb.click();
-  doc.getElementById('debugBtn').click();
+  win.__drawer('debug');
   tick(3);
   console.log('selected:', doc.getElementById('dbgSel').textContent);
   q('[data-act="kill"]').click();
@@ -636,7 +638,7 @@ const iv = setInterval(async () => {
   );
   if (!qa('#toasts .toast').some((b) => / was killed, aged \d+\.$/.test(b.textContent)))
     fail('the debug kill raised no toast');
-  doc.getElementById('treeBtn').click();
+  win.__tree();
   tick(2);
   console.log(
     'tree:',
@@ -771,8 +773,8 @@ const iv = setInterval(async () => {
   dn.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
   console.log('dead info:', doc.getElementById('treeInfo').textContent.replace(/\s+/g, ' ').slice(0, 200));
   doc.getElementById('treeClose').click();
-  doc.getElementById('debugBtn').click();
-  doc.getElementById('debugBtn').click();
+  win.__drawer('debug');
+  win.__drawer('debug');
   tick(2);
   if (!q('[data-act="skip1"]')) fail('"Skip a year" button missing');
   q('[data-act="skip1"]').click();
@@ -820,7 +822,7 @@ const iv = setInterval(async () => {
         }
       };
       walk(P.APP.stage, 'stage');
-      doc.getElementById('settlersBtn').click();
+      win.__people();
       if (!doc.querySelector('#settlers .village-block')) fail('settlers list is empty after regenerating');
       if (!ok) fail('frame error after regenerating');
       // VB-303 (review F1): the green's loads at a gathering draw on the rebuilt layer, not on a Graphics the rebuild destroyed
@@ -925,7 +927,7 @@ async function goodwillPanel() {
     return;
   }
   const settlers = doc.getElementById('settlers');
-  if (doc.getElementById('peopleSheet').classList.contains('collapsed')) doc.getElementById('settlersBtn').click();
+  if (doc.getElementById('peopleSheet').classList.contains('collapsed')) win.__people();
   tick(2);
   // each toggle redraws the list, so the next closed fold is found afresh
   for (let el, k = 0; k < 500 && (el = settlers.querySelector('.village-block:not([open])')); k++) {

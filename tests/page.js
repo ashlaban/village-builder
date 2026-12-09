@@ -205,7 +205,7 @@ async function main() {
     if (key && shown(key)) fail(`the overlay of ${b} keeps its key when off`);
   }
   // the People sheet: a village's fold lists its farms; a lived-in farm's card has its tabs, each stats with icons
-  $('settlersBtn').click();
+  press('p'); // the old dock went (Kim, 9 Dec 2026): People, Culture and the tree by their keys, Debug by the corner
   tick(5);
   for (const el of qa('.village-block')) {
     el.open = true;
@@ -314,21 +314,21 @@ async function main() {
     }
   }
   // the Culture pane: titled by its culture, a row a village
-  $('cultureBtn').click();
+  press('c');
   tick(5);
   const rows = qa('#drawerBody [data-charter]').length,
     villages = st().cenv.settlements.length;
   if (!/ culture$/.test($('drawerTitle').textContent) || rows !== villages)
     fail(`the Culture pane is "${$('drawerTitle').textContent}" with ${rows} rows for ${villages} villages`);
   // Debug: a moving round runs; a selected pawn is killed, and a toast tells it
-  $('debugBtn').click();
+  $('u2Dbg').click();
   tick(3);
   if (!$('dbgWhen').textContent) fail('the Debug panel says nothing of when');
   q('[data-act="move"]').click();
   if (!/^Moving round done/.test($('dbgMsg').textContent)) fail(`the moving round: ${$('dbgMsg').textContent}`);
   const sb = q('#settlers button[data-pawn]');
   if (click(sb, 'settler')) {
-    $('debugBtn').click();
+    $('u2Dbg').click();
     tick(3);
     q('[data-act="kill"]').click();
     if (!/has died/.test($('dbgMsg').textContent)) fail(`the debug kill: ${$('dbgMsg').textContent}`);
@@ -337,7 +337,7 @@ async function main() {
       fail('the debug kill raised no toast');
   }
   // the family tree draws, and each of its views shows its person
-  $('treeBtn').click();
+  press('t');
   tick(2);
   const nodes = qa('#treeSvg g.tn').length;
   if (!nodes) fail('the family tree is empty');
@@ -350,23 +350,6 @@ async function main() {
   }
   $('treeClose').click();
   tick(2);
-  // played as a holder: the dock's Actions opens the played pawn's sheet
-  const S = win.Sim,
-    s = st();
-  const holder = s.pawns.find((p) => p.alive && p.age >= 18 && S.isHolder(s, p.id));
-  if (!holder || S.inhabit(s, holder.id) !== true) fail('no holder to play');
-  else {
-    tick(10);
-    if (q('#actionSheet').hidden) q('#actionsBtn').click();
-    tick(1);
-    if (q('#actionSheet').hidden) fail("the dock's Actions did not open the pawn's sheet");
-    // VB-1536: the dock's buttons are labelled icon buttons, the icon and then the name in the piece
-    for (const b of qa('.navigation > button'))
-      if (!b.matches('.icon-btn.labelled') || !b.querySelector(':scope > .ico + .label'))
-        fail(`${b.id} is not a labelled icon button (an icon, then its .label)`);
-    q('#actionClose').click();
-    tick(1);
-  }
   // Options (VB-1161): the main menu opens it, a theme's card sets the theme on the page's root and keeps it, and Glass takes it off
   click($('menuBtn'), 'main menu');
   if (!shown('landing')) fail('the main menu did not open');
@@ -400,7 +383,7 @@ async function main() {
       if (k !== 'mural') continue;
       if (!/--lo:0%;--hi:/.test((q('.meter') || { getAttribute: () => '' }).getAttribute('style') || ''))
         fail("a meter does not say where its fill starts and ends, for the mural's beads");
-      for (const sel of ['#settlersBtn .ico', '#pauseBtn .ico, [data-speed="0"] .ico', '.stat-ico .ico', '.trait .ico'])
+      for (const sel of ['#pauseBtn .ico, [data-speed="0"] .ico', '.stat-ico .ico', '.trait .ico'])
         if (q(sel) && !q(sel).querySelector(':scope > [data-set="stencil"]'))
           fail(`an icon has no stencil for the mural theme (VB-1162, VB-1163): ${sel}`);
     }

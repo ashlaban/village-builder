@@ -21,12 +21,12 @@ const errors = [],
   page.setDefaultTimeout(60000);
   // Play as and Stop playing are the Debug panel's (VB-221): the played pawn is fixed but for it and for a death
   const playSelected = async () => {
-    await page.click('#debugBtn');
+    await page.evaluate(() => window.__play.drawer('debug'));
     await page.click('[data-act="play"]');
     await page.waitForSelector('#playBox [data-play="auto"]');
   };
   const stopPlaying = async () => {
-    await page.click('#debugBtn');
+    await page.evaluate(() => window.__play.drawer('debug'));
     await page.click('[data-act="unplay"]');
     await page.click('#drawerClose');
   };
@@ -57,7 +57,8 @@ const errors = [],
               'drawn: () => ({ farms: farmDrawn.map((a) => a.slice()), villages: villageDrawn.map((a) => a.slice()), rigs: rigs.slice() }), ' +
               'drawings: () => { const h = app.renderer.graphicsContext._gpuContextHash; let n = 0; for (const k in h) if (h[k]) n++; return n; }, render: () => app.render(), ' +
               'set st(v) { st = v; }, world: () => w, ticker: () => app.ticker, setSpeed: (v) => { speed = v; }, advance: (dt) => advanceSimulation(dt), ' +
-              'place: () => { placePawns(); return { drawX, drawY, stepShare }; } };',
+              'place: () => { placePawns(); return { drawX, drawY, stepShare }; }, drawer: (t) => openDrawer(t), ' +
+              "actions: () => { openPanel('actions'); renderActions(); } };",
           ),
       ),
     }),
@@ -260,7 +261,7 @@ const errors = [],
   if (left.open) fail('the mode stays open after Play as');
   if (left.speed !== 1) fail(`the game goes on at ${left.speed}, not the speed it had before (1)`);
   await stopPlaying();
-  await page.click('#debugBtn');
+  await page.evaluate(() => window.__play.drawer('debug'));
   await page.click('[data-act="skip1"]');
   await page.waitForFunction(() => document.getElementById('dbgMsg').textContent.startsWith('Skipped'), null, {
     timeout: 90000,
@@ -332,14 +333,16 @@ const errors = [],
     for (const m of bad) fail(m);
   }
   const landOverlay = () => page.keyboard.press('l'); // by its key: the old map bar's list is gone
-  for (const id of ['landBtn', 'settlersBtn', 'cultureBtn', 'treeBtn', 'landBtn']) {
-    if (id === 'landBtn') await landOverlay();
-    else await page.click('#' + id);
+  // the old dock went (Kim, 9 Dec 2026): People, Culture and the family tree by their keys; Debug, Agenda and Actions by the page's own
+  // functions (window.__play), as the new interface's corner and the cards open them
+  for (const k of ['l', 'p', 'c', 't', 'l']) {
+    if (k === 'l') await landOverlay();
+    else await page.keyboard.press(k);
     await page.waitForTimeout(500);
-    if (id === 'treeBtn') await page.click('#treeClose');
+    if (k === 't') await page.click('#treeClose');
   }
   // the History tab (VB-099) of a village, a farm and a pawn, with each filter by kind
-  await page.click('#settlersBtn');
+  await page.keyboard.press('p');
   await page.click('#settlers .village-block > summary');
   await page.click('#settlers [data-village]');
   for (const next of [null, '#tileList [data-farm]', '#tileList [data-pawn]']) {
@@ -408,13 +411,13 @@ const errors = [],
       });
     const a = await at(); // the glide's last frame may still settle: a move is more than a world unit
     if (!(a.off < 1)) fail(`Play as left the camera ${a.off.toFixed(1)} tiles from the played pawn's farm`);
-    await page.click('#settlersBtn');
+    await page.keyboard.press('p');
     await page.waitForTimeout(1500);
     await glided();
     const b = await at();
     if (Math.hypot(b.x - a.x, b.y - a.y) > 1)
       fail(`opening the People sheet moved the camera: ${JSON.stringify(a)} to ${JSON.stringify(b)}`);
-    await page.click('#debugBtn');
+    await page.evaluate(() => window.__play.drawer('debug'));
     await page.click('[data-act="play"]');
     await page.waitForSelector('#playBox [data-play="auto"]'); // the sheet as Play as left it
     await page.waitForTimeout(1500);
@@ -755,14 +758,14 @@ const errors = [],
     c.lastSupport = Array(200).fill(0.3);
     p.advocate = { dim: 0, opt: c.practice[0] === 1 ? 0 : 1, until: st.cenv.t + 3 };
   });
-  await page.click('#agendaBtn');
+  await page.evaluate(() => window.__play.drawer('agenda'));
   await page.waitForSelector('#agendaContent .agenda-meters [role="meter"]');
   const nm = await page.locator('#agendaContent .agenda-meters [role="meter"]').count();
   if (nm !== 2 || !(await page.locator('#agendaContent .agenda-meters b.head').count()))
     fail('the agenda shows no support meters with the needed share marked');
   await page.click('#drawerClose');
   await page.click('[data-speed="1"]');
-  await page.click('#debugBtn');
+  await page.evaluate(() => window.__play.drawer('debug'));
   const heir = await page.evaluate((dead) => window.__play.Sim.successor(window.__play.st, dead), played);
   await page.click('[data-act="kill"]');
   // Kim, 4 Dec: no choice and no pause, only a notification: the player goes on as the successor at once, and the box says so with an OK
@@ -876,7 +879,7 @@ const errors = [],
     }, ids.man);
     if (ids.open !== 1) fail(`no offer waits for the played pawn: ${JSON.stringify(ids)}`);
     await page.waitForSelector('#toasts .toast', { timeout: 5000 }).catch(() => fail('no notice of the offer'));
-    await page.click('#actionsBtn');
+    await page.evaluate(() => window.__play.actions());
     await page.waitForSelector('#playBox .offer [data-play="answer"][data-yes="false"]', { timeout: 5000 });
     const asked = await page.evaluate(() => ({
       text: document.querySelector('#playBox .offer').textContent,
@@ -905,7 +908,7 @@ const errors = [],
     }, ids);
     if (done.open || done.ask || done.spouses.some((x) => x !== null) || !/refused/.test(done.end))
       fail(`the answer No: ${JSON.stringify(done)}`);
-    await page.click('#debugBtn');
+    await page.evaluate(() => window.__play.drawer('debug'));
     await page.click('[data-act="unplay"]');
     await page.click('#drawerClose');
     await page.evaluate((id) => window.__play.focusPawn(id), ids.man);

@@ -1,13 +1,13 @@
-// @sys page/drawer: the dock's drawer: the Culture pane (page/culture), the Agenda and Debug, and the Stores panel (page/storeview)
+// @sys page/drawer: the old interface's drawer: the Culture pane (page/culture), the Agenda and Debug, and the Stores panel (page/storeview)
 // ======== culture, agenda and debug drawer ========
 let drawerTab = null,
   skipping = false;
 const drawer = $('drawer');
 const DRAWER = {
-  culture: { title: 'Culture', btn: 'cultureBtn' },
-  agenda: { title: 'Agenda', btn: 'agendaBtn' },
-  debug: { title: 'Debug', btn: 'debugBtn' },
-  stores: { title: 'Stores', btn: null }, // opened from a card (page/storeview), not the dock
+  culture: { title: 'Culture' }, // the C key
+  agenda: { title: 'Agenda' },
+  debug: { title: 'Debug' }, // the new interface's debug corner (page/ui2)
+  stores: { title: 'Stores' }, // opened from a card (page/storeview)
 };
 function openDrawer(tab) {
   openPanel(activePanel === tab ? null : tab);
@@ -22,13 +22,9 @@ function openDrawer(tab) {
   if (drawerTab === 'culture') chooseCulture();
   renderDrawer();
 }
-$('cultureBtn').addEventListener('click', () => openDrawer('culture'));
-$('debugBtn').addEventListener('click', () => openDrawer('debug'));
-$('agendaBtn').addEventListener('click', () => openDrawer('agenda'));
 $('drawerClose').addEventListener('click', () => {
   const tab = drawerTab;
   openPanel(null);
-  if (DRAWER[tab].btn) $(DRAWER[tab].btn).focus();
 });
 const optLabel = (d, j) => Customs.DIMS[d].opts[j][1];
 const nextMeeting = () => {

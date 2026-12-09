@@ -89,7 +89,7 @@
   input[type='search'] {
     min-height: 36px;
   }
-  :where(.genscreen, .choose-bar, .navigation) button {
+  :where(.genscreen, .choose-bar) button {
     min-height: 44px;
   }
   .act-form select,
@@ -1348,17 +1348,6 @@ img.pf.on {
   }
   .hud.top:has(.speed-open) {
     z-index: 8;
-  }
-  .navigation {
-    width: calc(100% - max(8px, env(safe-area-inset-left, 0px)) - max(8px, env(safe-area-inset-right, 0px)));
-    border-radius: var(--r-2);
-    gap: 0;
-    padding: 4px;
-  }
-  .navigation button {
-    flex: 1;
-    min-width: 0;
-    padding: 4px 2px;
   }
   .people-sheet,
   .drawer,

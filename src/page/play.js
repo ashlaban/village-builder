@@ -270,10 +270,6 @@ function renderActions() {
   const id = played(),
     pl = st && st.player,
     ctl = pl ? Sim.controlOf(st, pl.pawn) : null; // its switch, queue and last refusal (sim/controller)
-  if ($('actionsBtn').hidden !== id < 0) {
-    $('actionsBtn').hidden = id < 0;
-    $('agendaBtn').hidden = id < 0;
-  }
   if (id < 0) {
     if (activePanel === 'actions') openPanel(null);
     endTool();
