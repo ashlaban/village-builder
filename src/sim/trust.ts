@@ -220,6 +220,11 @@ function inheritedHeld(st: State) {
 }
 // An heir who takes a larger farm hands its own place on (sim/heirs' transfer, VB-1141): a place held in trust stops being held first,
 // so that whoever keeps it can live there, or it stands empty.
+// A farm held in trust whose household is dissolved (a tenancy refused at its handover: sim/tenancy): the trust ends with it.
+on('householdEnds', (st: State, d) => {
+  const t = trustOf(st, d.household);
+  if (t) closeTrust(st, t, 'its household is gone');
+});
 on('heirLeaves', (st: State, d) => {
   const t = trustOf(st, d.household);
   if (t) closeTrust(st, t, 'inherited');

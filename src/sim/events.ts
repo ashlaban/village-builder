@@ -48,6 +48,7 @@ export type EventData = {
   goodTalk: { a: number; b: number; oa: number; ob: number };
   keepShort: { pawn: number; household: number };
   heirLeaves: { household: number };
+  householdEnds: { household: number };
   founded: { household: number };
   tiesRenormalised: { pawn: number };
   dayGiven: { pawn: number };
