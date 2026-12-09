@@ -129,6 +129,7 @@ Every tool run from `tools/` answers `--help` with its options, without running:
   quick), `npm run format` (Prettier over `src/`, `tests/` and `tools/`), `node tools/shot.js` (screenshots of the page), `node
   tools/village-shot.js` (one generated village on a really tiny island, to judge villages and roads), `node tools/bench.js` (the budget's lines at
   `medium-y5` and `medium-ref`).
+- Statistics page: `node tools/stats.js --runs DIR [--out OUTDIR] [--source TEXT]` describes a run set (seed-N-yK.json.gz saves and seed-N-years.json or logs, one run a seed) with painted maps, timelines and distributions, and a probe year run after each save (accounts and hours, kept beside the saves). `docs/stats/` is committed (the main menu's Stats); remake it from a new run set, which runs on GitHub (long runs).
 - Land cover: `node tools/cover.js [--map M] [--seeds 7,11,42]` prints each biome's share of a generated island's land; the thresholds are `COVER` in `src/gen.ts`.
 - Token use: `node tools/usage-page.js [--dir DIR] [--out FILE] [--changes FILE] [--json]` writes `docs/usage.html` (derived, never committed; the Pages
   workflow makes it): the weighted cost of each task from the runs in `docs/agents/usage`, by size and model, by kind of token, by turns (model calls) and turns against cost, and the
