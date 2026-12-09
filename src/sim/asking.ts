@@ -480,7 +480,10 @@ function askFor(st: State, id: number, at: number | null = null) {
     if (r === 'service') {
       if (heirFirst && placeIfMarried(st, id) !== null) return 'stay'; // the heir stays
       // a servant stays without asking, unless its master's house would not be left short without it (VB-634)
-      const made = askPlace(st, id, due + (ASK.passes > 1 ? DAY : 0)); // service last, on the round's second day
+      // asked when asked, answered within its days (Kim, 9 Dec 2026); at the round (the world's debug verb), on its second day
+      const made = late
+        ? askPlace(st, id, due + (ASK.passes > 1 ? DAY : 0))
+        : askPlace(st, id, answered, { round: false });
       if (made === 'shut') continue;
       tried = true;
       if (made === 'made') return 'place';
@@ -571,7 +574,7 @@ on('holderYear', (st: State, d) => {
   const hh = holdingOf(st, d.pawn);
   if (hh === null) return;
   handover(st, hh, (h: number) => heirRanking(st, st.households[h]), dueRound(st));
-  // a head short of hands offers a place, due at the round's second day: service last, for those nothing else took (VB-694)
-  headPlace(st, hh, dueRound(st) + (ASK.passes > 1 ? DAY : 0));
+  // a head short of hands offers a place, answered within its days (VB-694; when asked, not at the round: Kim, 9 Dec 2026)
+  headPlace(st, hh, dueAnswer(st), { round: false });
 });
 export { askingDay, askFor, askMatch, askCourted, offerKnown, staleWhy, dueRound, dueAnswer, candidates, offerMatch };
