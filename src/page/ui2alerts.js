@@ -169,6 +169,25 @@ const ALERT_RULES = [
       fix: open.map((o) => ({ tile: o.site, hud: 'planadd', target: o.target })),
     };
   },
+  // info: a gathering of the played pawn's village has begun, or the fair (Kim, 6 Dec: the notice as it begins). An event, by the
+  // gathering's id; its act unfolds the gathering's panel at its mark (page/ui2occ), the map centred on it as Jump does.
+  () => {
+    const me = played(),
+      v = me >= 0 ? Sim.settlementIdOf(st, st.pawns[me]) : null,
+      o = occOn()
+        .filter((x) => x.kind === 'gathering' || x.village === v)
+        .sort((a, b) => b.start - a.start)[0];
+    if (!o) return null;
+    return {
+      k: `occ-${o.id}`,
+      level: 0,
+      event: true,
+      icon: occasionIcon(o.kind),
+      n: '',
+      line: `${occTitle(o)} has begun`,
+      go: { tile: loc(o.x, o.y, [0, 0]), chain: null, occ: o.id },
+    };
+  },
   // problem: a crop lost to the frost (the record's frost line, its words), or the played pawn's harvest ended with its crop not in. An
   // event: it shows ALERT_SHOW of running play, or until dismissed (Kim, 6 Dec); its key names the loss, so a later one shows anew.
   (hh, f) => {
@@ -281,12 +300,15 @@ function alertColumn(list, room) {
 function alertPanel(a) {
   const go = !a.go
     ? ''
-    : a.go.chain
-      ? `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" data-chain="${a.go.chain}" ` +
-        `aria-label="${esc(`${TILE_CHAINS[a.go.chain].name}: jump there`)}" title="${esc(TILE_CHAINS[a.go.chain].name)}">` +
-        `${actIcon('target')}${TILE_CHAINS[a.go.chain].icon()}<span>${YEAR_GO[a.go.chain]}</span></button>`
-      : `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" aria-label="Jump to the alert" title="Jump to the alert">` +
-        `${actIcon('target')}<span>Jump</span></button>`;
+    : a.go.occ !== undefined
+      ? `<button type="button" class="u2-ygo" data-hud="jumpToOcc" data-tile="${a.go.tile}" data-occ="${a.go.occ}" ` +
+        `aria-label="Show the gathering" title="Show the gathering">${actIcon('target')}<span>Show</span></button>`
+      : a.go.chain
+        ? `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" data-chain="${a.go.chain}" ` +
+          `aria-label="${esc(`${TILE_CHAINS[a.go.chain].name}: jump there`)}" title="${esc(TILE_CHAINS[a.go.chain].name)}">` +
+          `${actIcon('target')}${TILE_CHAINS[a.go.chain].icon()}<span>${YEAR_GO[a.go.chain]}</span></button>`
+        : `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" aria-label="Jump to the alert" title="Jump to the alert">` +
+          `${actIcon('target')}<span>Jump</span></button>`;
   const gone = a.event
     ? `<button type="button" class="u2-ygo" data-hud="alertGone" data-k="${esc(a.k)}" aria-label="Dismiss">Dismiss</button>`
     : '';
