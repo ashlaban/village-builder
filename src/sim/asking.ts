@@ -26,7 +26,7 @@ import { claimableFarm, askLand, barred } from './farmclaims.ts';
 import { heirRanking } from './heirranking.ts';
 import { placeIfMarried, staysWhy } from './heirs.ts';
 import { kinOk, sideScore, matchRules, courts, askerOf, askedOf, askedBy } from './matching.ts';
-import { COURT } from './courting.ts';
+import { COURT, review, leavers } from './courting.ts';
 import { askPlace, headPlace, servantOf } from './places.ts';
 import { smallVillage, waitingByVillage, reachOf } from './settle.ts';
 import { handover, betrothedOf } from './marriage.ts';
@@ -384,7 +384,12 @@ function offerKnown(st: State, e: CourtDue) {
   return 'open';
 }
 // At ASK.hour, before the askings: the couples whose pregnancy is known by now (the head of the queue only; Rules for cost, 4).
+// Daily, the courting couples are read (when asked, not at the round: Kim, 9 Dec 2026): a courtship that has run out ends (VB-036),
+// and one of a couple a head refused half a year ago, who holds that head in ill will, asks for a place whatever the hands at home.
 function courtDay(st: State) {
+  review(st);
+  for (const id of leavers(st).sort((a, b) => st.pawns[a].born - st.pawns[b].born || a - b))
+    askPlace(st, id, dueAnswer(st), { anyHands: true, round: false });
   const q = st.courtDue;
   while (q && q.length && q[0].t <= st.t) {
     const e = q.shift();
@@ -568,12 +573,12 @@ on('gatheringEnds', (st: State, d) => {
     if (o) conclude(st, o, null, true);
   }
 });
-// A holder's own day, its birthday (sim/lifecycle): it considers handing the farm on (sim/marriage's rule), by an offer due at the
-// moving round (VB-824). One call a holder a year.
+// A holder's own day, its birthday (sim/lifecycle): it considers handing the farm on (sim/marriage's rule), by an offer answered within
+// its days (VB-824; when asked, not at the round: Kim, 9 Dec 2026). One call a holder a year.
 on('holderYear', (st: State, d) => {
   const hh = holdingOf(st, d.pawn);
   if (hh === null) return;
-  handover(st, hh, (h: number) => heirRanking(st, st.households[h]), dueRound(st));
+  handover(st, hh, (h: number) => heirRanking(st, st.households[h]), dueAnswer(st), false);
   // a head short of hands offers a place, answered within its days (VB-694; when asked, not at the round: Kim, 9 Dec 2026)
   headPlace(st, hh, dueAnswer(st), { round: false });
 });

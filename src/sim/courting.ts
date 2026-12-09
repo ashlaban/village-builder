@@ -172,9 +172,9 @@ function refused(st: State, man: number, woman: number, by: number) {
     st.pawns[id].courtRefused = { by, t: st.t };
   }
 }
-// Those who would leave home for service at this moving round, whatever the hands at home: each of a courting couple whose match a
-// head refused at an earlier round, when it holds that head at an opinion under COURT.leaveBelow. Read once a round, by the round's
-// act for service (sim/service): the refusal is then behind them. One walk of the courting couples (courtWalk).
+// Those who would leave home for service now, whatever the hands at home: each of a courting couple whose match a head refused half a
+// year or more ago, when it holds that head at an opinion under COURT.leaveBelow. Read daily (sim/asking courtDay; when asked, not at the
+// round: Kim, 9 Dec 2026): the refusal is then behind them. One walk of the courting couples (courtWalk).
 function leavers(st: State) {
   const out: number[] = [];
   if (!st.courtships) throw new Error('courting: st.courtships is missing (seedCourtships has not run)');
@@ -183,7 +183,7 @@ function leavers(st: State) {
     for (const id of [m, st.pawns[m].courting]) {
       const p = st.pawns[id],
         r = p.courtRefused;
-      if (!r || st.t - r.t < YEAR / 2) continue; // refused at this round: it is the next that reads it
+      if (!r || st.t - r.t < YEAR / 2) continue; // refused lately: they wait half a year
       p.courtRefused = null;
       if (opinionOf(st, id, r.by) < COURT.leaveBelow) out.push(id);
     }

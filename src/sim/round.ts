@@ -25,7 +25,6 @@ import { countDemand, refreshRoles } from './heirs.ts';
 import * as M_sim_tenancy from './tenancy.ts';
 import { kinOk, poolFor, sideScore, matchRules, wishedMatches, matchBar, askerOf, askedOf } from './matching.ts';
 import { seekVisit } from './visits.ts';
-import { review, leavers } from './courting.ts';
 import { unpaid, unpaidLeave } from './service.ts';
 import { askPlace, headPlace, placeAll, placeKey, servantOf } from './places.ts';
 import { settleRound } from './settle.ts';
@@ -133,7 +132,6 @@ const roundPhase = (st: State, n: number, d = 0, now = st.t) => Crowding.batch(s
 function phase(st: State, n: number, d: number, now: number) {
   if (n < VILLAGE_STEPS) {
     if (n === 0 && d === 0) {
-      review(st); // the courting couples are read: a courtship that has run out ends (sim/courting, VB-036)
       chooseWishes(st); // each pawn comes to the round with its wish (sim/wishes, VB-680)
     }
     villagesOfStep(st, n, (v: number) => {
@@ -159,7 +157,7 @@ function phase(st: State, n: number, d: number, now: number) {
     // (VB-637), ask a short head for a place whatever the hands at home, due at once (sim/service askPlace, VB-694); the places asked
     // through the year are answered at the villages' steps
     const unhomed = unpaidLeave(st, unpaid(st));
-    leaveForService(st, [...leavers(st), ...unhomed]);
+    leaveForService(st, unhomed); // a courting couple refused leave on their own day (sim/asking courtDay)
     if (PASSES === 1) lapseRound(st);
   }
   st.visualDirty = true;
