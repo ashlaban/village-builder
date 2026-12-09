@@ -350,26 +350,22 @@ async function main() {
   }
   $('treeClose').click();
   tick(2);
-  // played as a holder: the action bar opens, and each group lists its acts
+  // played as a holder: the dock's Actions opens the played pawn's sheet
   const S = win.Sim,
     s = st();
   const holder = s.pawns.find((p) => p.alive && p.age >= 18 && S.isHolder(s, p.id));
   if (!holder || S.inhabit(s, holder.id) !== true) fail('no holder to play');
   else {
     tick(10);
-    if (q('#actBar').hidden) q('#actionsBtn').click();
+    if (q('#actionSheet').hidden) q('#actionsBtn').click();
     tick(1);
-    if (q('#actBar').hidden) fail("the dock's Actions did not open the bar");
-    // VB-1536: the dock's and the bar's buttons are labelled icon buttons, the icon and then the name in the piece
-    for (const b of qa('.navigation > button, #actBar > button'))
+    if (q('#actionSheet').hidden) fail("the dock's Actions did not open the pawn's sheet");
+    // VB-1536: the dock's buttons are labelled icon buttons, the icon and then the name in the piece
+    for (const b of qa('.navigation > button'))
       if (!b.matches('.icon-btn.labelled') || !b.querySelector(':scope > .ico + .label'))
-        fail(`${b.id || b.dataset.group} is not a labelled icon button (an icon, then its .label)`);
-    for (const g of ['self', 'house', 'village']) {
-      q(`#actBar [data-group="${g}"]`).click();
-      tick(1);
-      if (q('#actMenu').hidden || !q('#actMenu .act-row, #actMenu .act-empty'))
-        fail(`the ${g} group's list did not open`);
-    }
+        fail(`${b.id} is not a labelled icon button (an icon, then its .label)`);
+    q('#actionClose').click();
+    tick(1);
   }
   // Options (VB-1161): the main menu opens it, a theme's card sets the theme on the page's root and keeps it, and Glass takes it off
   click($('menuBtn'), 'main menu');

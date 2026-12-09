@@ -153,16 +153,14 @@ window.addEventListener('keydown', (e) => {
       startBack();
       return;
     } // on the start, Main menu
-    if (tool || barMenu) {
-      if (tool) endTool();
-      else closeBarMenu();
+    if (tool) {
+      endTool();
       renderActions();
       return;
-    } // the action bar's tool, then its list (page/actbar)
-    const open = activePanel !== null || barOpen || $('clock').classList.contains('speed-open');
+    } // the map tool first (page/tool)
+    const open = activePanel !== null || $('clock').classList.contains('speed-open');
     closeSpeedOptions();
     openPanel(null);
-    closeBar();
     if (!open && st && !demo && !building && !skipping && $('genScreen').hidden) showLanding();
     return;
   }
@@ -248,14 +246,8 @@ function openPanel(panel) {
   activePanel = panel;
   closeSpeedOptions();
   $('actionSheet').hidden = panel !== 'actions';
-  // the action bar (page/actbar): its Queue opens the sheet, and stays open beside the card; the dock's other panels put it away
-  if (panel === 'actions') barOpen = true;
-  else if (panel && panel !== 'tile') {
-    barOpen = false;
-    endTool();
-  }
-  if (panel) barMenu = null;
-  paintBar();
+  if (panel && panel !== 'tile') endTool(); // the dock's panels put the map tool away (page/tool)
+  $('actionsBtn').setAttribute('aria-pressed', String(panel === 'actions'));
   $('peopleSheet').hidden = panel !== 'people';
   $('settlers').hidden = panel !== 'people';
   $('tile').hidden = panel !== 'tile';
@@ -284,9 +276,7 @@ paintUIToggle(false);
 function toggleUI() {
   const hidden = document.body.classList.toggle('ui-hidden');
   paintUIToggle(hidden);
-  for (const el of document.querySelectorAll(
-    '#clock > :not(#uiToggle), .navigation, .sheet, .act-bar, .act-menu, .act-banner',
-  ))
+  for (const el of document.querySelectorAll('#clock > :not(#uiToggle), .navigation, .sheet, .act-banner'))
     el.inert = hidden;
   closeSpeedOptions();
   $('uiToggle').focus();
@@ -297,10 +287,13 @@ function adaptUI() {
 if (mobileUI.addEventListener) mobileUI.addEventListener('change', adaptUI);
 $('uiToggle').addEventListener('click', toggleUI);
 $('settlersBtn').addEventListener('click', () => openPanel(activePanel === 'people' ? null : 'people'));
-$('actionsBtn').addEventListener('click', () => (barOpen ? closeBar() : openBar()));
+$('actionsBtn').addEventListener('click', () => {
+  openPanel(activePanel === 'actions' ? null : 'actions');
+  if (st) renderActions();
+});
 $('actionClose').addEventListener('click', () => {
   openPanel(null);
-  $(barOpen ? 'queueBtn' : 'actionsBtn').focus();
+  $('actionsBtn').focus();
 });
 $('peopleClose').addEventListener('click', () => {
   openPanel(null);

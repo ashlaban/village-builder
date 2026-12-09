@@ -105,17 +105,8 @@
   .save-arch h3 button {
     min-height: 28px;
   }
-  /* the action menu's Back and Close are the sheets' round buttons */
-  .act-menu .mh {
-    gap: 6px;
-    padding: 4px 6px 6px 8px;
-  }
-  .act-menu .mh .icon-btn {
-    width: 36px;
-    height: 36px;
-  }
   /* every button answers the pointer: a faint wash of its own colour, over whatever fills it (rows and choice cards have their own) */
-  button:not(:disabled, .row, .act-row, .story, .person, .scard):hover {
+  button:not(:disabled, .row, .story, .person, .scard):hover {
     box-shadow: inset 0 0 0 99px color-mix(in srgb, currentColor 9%, transparent);
   }
 }
@@ -1395,41 +1386,6 @@ img.pf.on {
   .map-tools {
     right: max(8px, env(safe-area-inset-right, 0px));
     bottom: calc(var(--dock-bottom) + 62px);
-  }
-  .act-bar {
-    width: auto;
-    left: max(8px, env(safe-area-inset-left, 0px));
-    right: max(8px, env(safe-area-inset-right, 0px));
-    transform: none;
-    bottom: calc(var(--dock-bottom) + 60px);
-    gap: 4px;
-    padding: 4px;
-  }
-  .act-bar button {
-    flex-direction: column;
-    gap: 1px;
-    padding: 4px 2px;
-    font-size: 13px;
-  }
-  body.bar-open .people-sheet,
-  body.bar-open .drawer,
-  body.bar-open .tile,
-  body.bar-open .play-offer,
-  body.bar-open .map-tools,
-  .act-menu {
-    bottom: calc(var(--dock-bottom) + 118px);
-  }
-  .act-menu {
-    width: auto;
-    left: max(8px, env(safe-area-inset-left, 0px));
-    right: max(8px, env(safe-area-inset-right, 0px));
-    transform: none;
-    max-height: min(56dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 220px));
-  }
-  body.bar-open .people-sheet,
-  body.bar-open .drawer,
-  body.bar-open .tile {
-    max-height: min(54dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 230px));
   }
   .act-banner {
     width: auto;

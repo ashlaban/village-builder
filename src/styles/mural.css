@@ -170,9 +170,9 @@
   border-left-color: var(--good);
 }
 /* Counted (VB-1534): a Mural rule for one component, with its reason. The key of a meter's marks (above, with the meter's marks): it
-   draws the marks as the meter does. The bars over the map: their buttons stand on the map with no band, which would hide the map
-   under the dock and does not fit the height the bars are stacked by. */
-[data-theme='mural'] :is(.navigation, .act-bar) {
+   draws the marks as the meter does. The bar over the map: its buttons stand on the map with no band, which would hide the map
+   under the dock and does not fit the height the panels are stacked by. */
+[data-theme='mural'] .navigation {
   background: none;
   border: 0;
   box-shadow: none;

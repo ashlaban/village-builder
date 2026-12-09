@@ -50,7 +50,7 @@
 </div>
 <div class="toasts" id="toasts" role="log" aria-live="polite" aria-label="Notifications"></div>
 <nav class="navigation panel" aria-label="Game panels">
-  <button id="actionsBtn" type="button" class="icon-btn labelled" data-icon="pawn" title="Your pawn's acts" aria-pressed="false" aria-controls="actBar"
+  <button id="actionsBtn" type="button" class="icon-btn labelled" data-icon="pawn" title="Your pawn's acts" aria-pressed="false" aria-controls="actionSheet"
     hidden><span class="label">Actions</span></button>
   <button id="settlersBtn" type="button" class="icon-btn labelled" data-icon="people" aria-keyshortcuts="p" title="People and households (P)" aria-pressed="false"
     aria-controls="peopleSheet"><span class="label">People</span></button>
@@ -63,15 +63,7 @@
   <button id="debugBtn" type="button" class="icon-btn labelled" data-icon="bug" title="Debug" aria-pressed="false" aria-controls="drawer"><span
     class="label">Debug</span></button>
 </nav>
-<!-- The action bar (VB-341): the dock's Actions opens it over the dock; a group opens its list of acts above it, an act that needs a tile
-     puts the map in a tool mode named by the banner, and Queue opens the played pawn's sheet. -->
-<div class="act-bar panel" id="actBar" role="group" aria-label="Your pawn's acts" hidden>
-  <button type="button" class="icon-btn labelled" data-group="self" data-icon="act-me" aria-haspopup="true" aria-expanded="false" aria-controls="actMenu"><span class="label">Myself</span></button>
-  <button type="button" class="icon-btn labelled" data-group="house" data-icon="act-home" aria-haspopup="true" aria-expanded="false" aria-controls="actMenu"><span class="label">Household</span></button>
-  <button type="button" class="icon-btn labelled" data-group="village" data-icon="act-village" aria-haspopup="true" aria-expanded="false" aria-controls="actMenu"><span class="label">Village</span></button>
-  <button type="button" class="icon-btn labelled" id="queueBtn" data-icon="act-queue" aria-pressed="false" aria-controls="actionSheet"><span class="label">Queue <b id="queueCount"></b></span></button>
-</div>
-<div class="act-menu panel" id="actMenu" role="group" aria-labelledby="actMenuTitle" hidden></div>
+<!-- The map tool's banner (page/tool): while an act of the plan's waits for a tile -->
 <div class="act-banner panel" id="actBanner" hidden></div>
 <aside class="people-sheet sheet panel" id="actionSheet" hidden aria-labelledby="actionTitle">
   <div class="sheet-head">
