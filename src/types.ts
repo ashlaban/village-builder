@@ -1775,6 +1775,7 @@ export interface ProjectPlan {
   by?: number;
   /** a plot for a head's heir paused while the household's surplus is gone: the game hour it was paused at (sim/projectmenu) */
   paused?: number;
+  granted?: number;
   intended?: number;
   to?: number | null;
   hours?: any;
