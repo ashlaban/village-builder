@@ -1,7 +1,8 @@
 // @sys sim/moving [agency]: the Decision "Move to …" (docs/plans/move-chain.md, `move`; Kim, 5 and 8 Dec 2026): a pawn whose new home is
 //   ready moves there by this Decision, not at once. Its ways today: `farm`, an empty farm its claimant has mended (sim/farmclaims); `plot`,
 //   a cottage roofed on a plot for the one who is to have it (sim/expansion, sim/allotment: a village's plot, or a house by an heir's own
-//   fields). Its prerequisites: the home ready; the head's yes for an unmarried child of the head leaving its household (Kim: a head may
+//   fields); `service`, a place promised (sim/places); `land`, a party's site of a new farm roofed (sim/sites, sim/settle's verb leave,
+//   the provisions its check). Its prerequisites: the home ready; the head's yes for an unmarried child of the head leaving its household (Kim: a head may
 //   refuse a grown child leaving; a married couple, a sibling or a servant leaves on its own), which a head gives unless it would be
 //   left with no other grown hand at home; and a winter's food for those who go, from what they bring and their homes can
 //   spare (Kim, 8 Dec 2026: they move only when they can survive; the start in grain is one rule for every way, sim/farmclaims
@@ -17,6 +18,8 @@ import { spouseOf, unplanned } from './records.ts';
 import { goesWith, landed } from './holding.ts';
 import { BETROTH } from './betrothal.ts';
 import { promisedOf, takePlace, dropPlace } from './places.ts';
+import * as Sites from './sites.ts';
+import { provisions as partyProvisions } from './settle.ts';
 import * as CL from './claims.ts';
 import { claimOn, claimOf, mended, provisions, holds, moveIn } from './farmclaims.ts';
 import { livePlots, cottageAt } from './expansion.ts';
@@ -26,7 +29,8 @@ import { CROPS } from './crops.ts';
 type Way =
   | { way: 'farm'; farm: number }
   | { way: 'plot'; village: number; plot: number }
-  | { way: 'service'; household: number };
+  | { way: 'service'; household: number }
+  | { way: 'land'; site: number };
 
 // The mended farm pawn id (or its spouse) has claimed, waiting for them to move in, or null.
 function mendedOf(st: State, id: number) {
@@ -52,11 +56,13 @@ function roofedOf(st: State, id: number) {
 function waysOf(st: State, id: number): Way[] {
   const f = mendedOf(st, id),
     p = roofedOf(st, id),
-    e = promisedOf(st, id);
+    e = promisedOf(st, id),
+    s = st.sites && st.sites.length ? st.sites.find((x) => x.leader === id && Sites.roofed(x)) : undefined;
   return [
     ...(f ? [{ way: 'farm' as const, farm: f.id }] : []),
     ...(p ? [{ way: 'plot' as const, village: villageOf(p), plot: plotNo(p) }] : []),
     ...(e ? [{ way: 'service' as const, household: e.household }] : []),
+    ...(s ? [{ way: 'land' as const, site: s.id }] : []),
   ];
 }
 const plotOf = (st: State, w: { village: number; plot: number }) =>
@@ -100,6 +106,16 @@ function prereqsOf(st: State, by: number, ready: boolean, what: string, fields: 
   ];
 }
 function prereqs(st: State, w: Way, by: number) {
+  if (w.way === 'land') {
+    // a party's site of a new farm (sim/sites, sim/settle): its cottage roofed, the head's yes, the provisions to the harvest and seed
+    // that the family can spare (sim/settle provisions, the verb leave's check)
+    const site = Sites.byId(st, w.site);
+    return [
+      one('the cottage roofed', 'place', site && Sites.roofed(site) ? 1 : 0, 1),
+      one("the head's yes", 'social', headYes(st, by) ? 1 : 0, 1),
+      one('provisions to the harvest', 'material', site && partyProvisions(st, site.party.all) ? 1 : 0, 1),
+    ];
+  }
   if (w.way === 'service') {
     // a place: the master's household still stands; its master feeds the servant, so no food is brought (sim/service)
     const hh = st.households[w.household];
@@ -125,7 +141,9 @@ const nameOf = (st: State, w: Way) =>
     ? st.farmsteads[w.farm].name
     : w.way === 'plot'
       ? `the new cottage in ${st.villages[w.village].name}`
-      : `service at ${st.farmsteads[st.households[w.household].farmstead].name}`;
+      : w.way === 'land'
+        ? 'the new land'
+        : `service at ${st.farmsteads[st.households[w.household].farmstead].name}`;
 const same = (a: Way, b: Way) => JSON.stringify(a) === JSON.stringify(b);
 declare('move', {
   label: 'Move',
@@ -139,6 +157,10 @@ declare('move', {
       : [one('a home', 'place', 0, 1)],
   take: (st, pawn, args) => {
     const w = args as Way;
+    if (w.way === 'land') {
+      const r = issue(st, { actor: pawn, verb: 'leave', target: w.site, source: 'pawn' });
+      return r === true ? 'Moved to the new land' : `could not move to the new land: ${r}`;
+    }
     if (w.way === 'service') {
       const e = promisedOf(st, pawn),
         r = e ? takePlace(st, e) : 'no place is promised';

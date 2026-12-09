@@ -28,7 +28,7 @@ import { walkable } from './walking.ts';
 import { costChanged } from './routes.ts';
 import * as M_sim_layout from './layout.ts';
 import * as M_sim_ownership from './ownership.ts';
-import { log, fullName, isHolder, spouseOf, childrenOf, atFarm } from './records.ts';
+import { log, fullName, isHolder, spouseOf, childrenOf, atFarm, unplanned } from './records.ts';
 import * as M_sim_projects from './projects.ts';
 import * as CL from './claims.ts';
 import { woodTaken } from './territory.ts';
@@ -400,7 +400,11 @@ function finish(st: State, j: Job) {
 // Short of it, the log says why once a season.
 function tryMove(st: State, s: StakedSite) {
   if (!roofed(s) || !prune(st, s)) return;
-  const r = issue(st, { actor: s.leader, verb: 'leave', target: s.id, source: 'pawn' });
+  // the party moves by its leader's Decision "Move to the new land" (sim/moving; Kim, 8 Dec 2026): a leader not played takes it now,
+  // a played one when the player does
+  if (unplanned(st, s.leader)) return;
+  const args = { key: 'move', args: { way: 'land', site: s.id } },
+    r = issue(st, { actor: s.leader, verb: 'choose', args, source: 'pawn' });
   if (r === true || typeof r !== 'string') return;
   const season = Math.floor(st.t / (M_sim_rules.DAY * M_sim_rules.SEASON_DAYS));
   if (s.told === season) return;
