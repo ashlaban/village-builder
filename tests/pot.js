@@ -222,6 +222,8 @@ check(ECON.uncooked === 0.75, 'uncooked grain: a ration feeds 0.75');
   hh.grain = { barley: seed };
   hh.fresh = [];
   hh.cookDay = -1;
+  st.pawns[hh.members[0]].health = VB['sim/rules'].HEALTH.seedBelow - 1; // Kim 8 Dec: seed is eaten only when someone is starving
+
   hh.waterDay = 15;
   const c = { season: 1, sday: 3, day: 15, hour: 15 },
     asked = [];

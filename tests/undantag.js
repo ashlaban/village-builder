@@ -39,6 +39,8 @@ assert.strictEqual(hh.holder, 0, 'setup: pawn 0 holds household 0');
 const keepOf = (id) => Obligations.due(st, { kind: 'pawn', id }, 'creditor', 'keep')[0];
 
 // the handover books a keep for the old holder and his wife, of the new holder's household
+// its grain its seed and no more, so that the handover hands no share of a surplus to the daughters (a new household's grain, 270, is above it)
+hh.grain.barley = VB['sim/stores'].reserved(st, hh, 'grain');
 const grain = hh.grain.barley;
 let r = issue(st, {
   actor: 0,

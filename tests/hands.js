@@ -1,6 +1,6 @@
 // @suite integration
 // Several hands on one job (VB-102): a household of 3 adults with one stubble field in the sowing window hoes it with more than one
-// pawn, each on its own row, in under 60% of the hours one hoer takes; a carried job whose work is done is not open to others.
+// pawn, each on its own row, in under 60% of the working hours one hoer takes; a carried job whose work is done is not open to others.
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim,
@@ -37,10 +37,15 @@ function hoe(hands) {
     }
     for (const q of f.fields) q.soil = Sim.SOIL.cap; // nor manure to cart (VB-137): whether the heap holds a load moves with the random draws
     for (const hd of Sim.herdsOf(st, hh)) if (hd.head) hd.head = hd.head.filter((h) => h.kind !== 'ox'); // nor a team (VB-138), which speeds one hoer
+    // a full woodpile: the seed's 16 sends the son to the woods first, now that its grain (ECON.startGrain 270) makes the field weigh less
+    VB['sim/stores'].put(st, hh, 'wood', 100, 'cutting');
     const t0 = st.t;
     let most = 0,
-      rows = 0;
+      rows = 0,
+      worked = 0; // working hours gone by: a hoeing of more than a day (40 h, Kim 8 Dec) is not charged its nights
     while (fd.stage === 'stubble' && st.t < t0 + 4 * Sim.DAY) {
+      const hr = Sim.cal(st.t).hour;
+      if (hr >= Sim.WORK[0] && hr < Sim.WORK[1]) worked += 0.5;
       Sim.advance(st, 0.5);
       const j = st.jobs.get(`plow:f${f.id}.${fd.id}`);
       if (!j) continue;
@@ -49,7 +54,7 @@ function hoe(hands) {
       const at = j.claims.map((id) => st.agents[id]).filter((a) => a.leg && a.leg.kind === 'work');
       rows = Math.max(rows, new Set(at.map((a) => `${a.x.toFixed(1)},${a.y.toFixed(1)}`)).size);
     }
-    return { hours: st.t - t0, most, rows, done: fd.stage !== 'stubble' };
+    return { hours: worked, most, rows, done: fd.stage !== 'stubble' };
   } finally {
     Sim.KINDS.plow.hands = keep;
   }

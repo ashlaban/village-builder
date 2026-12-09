@@ -198,7 +198,7 @@ assert.strictEqual(R.tierOf(GOOD), 'good');
 
 // ---- the trial: a good head's project ----
 {
-  const s = farm('every', 'every', { barley: 400, peas: 30 }, GOOD);
+  const s = farm('every', 'every', { barley: 400, peas: CROPS.peas.seed + 10 }, GOOD);
   TG(s.plan).fields = 0;
   TG(s.plan).workable = 3;
   const menu = Aims.menu(s.st, s.plan, s.hh, s.f);
@@ -206,7 +206,7 @@ assert.strictEqual(R.tierOf(GOOD), 'good');
     menu.some((o) => o.what === 'trial' && o.crop === 'peas'),
     `a trial on the menu: ${JSON.stringify(menu)}`,
   );
-  const ord = farm('every', 'every', { barley: 400, peas: 30 }, ORDINARY);
+  const ord = farm('every', 'every', { barley: 400, peas: CROPS.peas.seed + 10 }, ORDINARY);
   assert(!Aims.menu(ord.st, ord.plan, ord.hh, ord.f).some((o) => o.what === 'trial'), 'an ordinary head tries nothing');
   // taken, it waits for the peas' window, and sows one field with them out of turn
   s.plan.aim = {

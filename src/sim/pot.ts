@@ -1,7 +1,7 @@
 // @sys sim/pot [material]: fresh food (fish, gathered food) held in batches by the day it came in and lost past its shelf life when the store is next
 import type { Household, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { DAY, FOODS, FISH, ECON, SEASON_DAYS, cal } from './rules.ts';
+import { DAY, FOODS, FISH, ECON, SEASON_DAYS, HEALTH, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { log, atFarm } from './records.ts';
 import { keepsDays } from './goods.ts';
@@ -246,6 +246,16 @@ function pot(st: State, hh: Household, want: number, seed = 0) {
   if (meals > plain) put(st, hh, 'meals', meals / potFactor(k) - plain, 'cooking');
   return meals > 0 ? k : 0;
 }
+// Whether household hh may eat its seed (Kim, 8 Dec: the seed is the last thing eaten, only before starving): a member at home is
+// near starving, health below HEALTH.seedBelow (where hunger begins to risk a life, HEALTH.riskBelow). Before that the household goes
+// hungry and keeps its seed for the sowing. Read by the meal (sim/hunger feedHousehold) and the cook (seedForMeal).
+function seedLast(st: State, hh: Household) {
+  for (const id of hh.members) {
+    const p = st.pawns[id];
+    if (p.died === null && st.agents[p.id]?.away === undefined && p.health < HEALTH.seedBelow) return true;
+  }
+  return false;
+}
 // The seed the coming day's meal would eat (VB-388; as sim/hunger's feedHousehold): the grain that cooks what `want` rations lack after
 // the grain above the reserve, the flour, the fresh food and the larder, at most the seed held. One sum of the larder's lots; read when
 // the cook is asked.
@@ -255,7 +265,7 @@ function seedForMeal(st: State, hh: Household, want: number) {
   // kept for the sowing (sim/hunger seedKept, VB-1973)
   const lent =
     hh.seedLent && st.t < hh.seedLent.until ? Math.max(0, Math.min(hh.seedLent.lent - hh.seedLent.sown, g - free)) : 0;
-  if (!(want > 0) || g - free - lent <= 1e-9) return 0;
+  if (!(want > 0) || g - free - lent <= 1e-9 || !seedLast(st, hh)) return 0;
   let other = mealsFrom('grain', free) + hh.flour + (hh.fresh.length ? freshHeld(st, hh) : 0);
   for (const l of hh.larder) other += l.n;
   return Math.max(0, Math.min(g - free - lent, (want - other) / FOODS.grain.worth)); // grain, cooked unground (VB-009)
@@ -297,6 +307,7 @@ const spareFood = (st: State, hh: Household) =>
   hh.meals +
   (hh.fresh.length ? freshHeld(st, hh) : 0);
 export {
+  seedLast,
   FISH_WAIT,
   WINTER_FISH,
   openFresh,

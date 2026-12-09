@@ -198,7 +198,7 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
   if (by) for (const k in by) Stores.record(st, hh, k, -by[k], 'meal');
   const seed = (grainOf(hh) - spare - seedKept(st, hh, grainOf(hh) - spare)) / R, // the seed lent for the sowing is not eaten (VB-1973)
     lack = rest - late - avail,
-    dip = lack > 1e-9 && seed > 0 ? Math.min(lack, seed) : 0; // the seed the meal needs
+    dip = lack > 1e-9 && seed > 0 && Pot.seedLast(st, hh) ? Math.min(lack, seed) : 0; // the seed the meal needs, only near starving (Kim, 8 Dec)
   let had = Infinity; // what the store held for the day's meal, when it was short
   if (avail + dip >= rest - late) {
     // the larder's pieces may sum past what was asked by a rounding error, so what is left to eat is never below 0 (populous 3, year 15)

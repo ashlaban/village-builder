@@ -99,7 +99,7 @@ check(s.bands.ago.join() === '5,3,2', `bands a year ago ${s.bands.ago}`);
 // food: the households' (h0's grain less its seed, its meals and sheaves) and the village store's, against a day's need
 const ad = ECON.ration.adult,
   ch = ECON.ration.child;
-const food0 = Math.max(0, 180 - Stores.reserved(st, h0, 'grain')) + 8 + 20;
+const food0 = Math.max(0, ECON.startGrain - Stores.reserved(st, h0, 'grain')) + 8 + 20; // h0's grain: a new household's
 // h0: 0, 1, 3 and 5 eat as adults (14 on), 2 and 4 as children; h1: its holder and 7, a child
 const need0 = [0, 1, 2, 3, 4, 5].reduce((n, id) => n + (AGES[id] >= 14 ? ad : ch), 0),
   need1 = ad + ch;

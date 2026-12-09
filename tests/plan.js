@@ -10,12 +10,12 @@ const VB = require('../src/load.js'),
   { DAY } = VB['sim/rules'],
   { PLAN_MAX } = VB['sim/controller'];
 const { setAutoOff } = require('./lib/byhand.js')(VB);
-const { tinyWorld, tinyState } = require('./lib/tiny.js'),
+const { tinyWorld, tinyState, wantsField } = require('./lib/tiny.js'),
   { canon, sha, kept } = require('./lib/canon.js'),
   { checkState } = require('./lib/invariants.js');
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
 const make = (hours = 3) => {
-  const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 });
+  const st = wantsField(tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 }));
   st.naturalDeaths = false;
   if (hours) Sim.advance(st, hours);
   return st;
@@ -336,8 +336,11 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
     begun.findIndex((b) => b[0] === broken) < begun.findIndex((b) => b[1] === 'break'),
     'the pawn went on to the next task meanwhile',
   );
+  // the sowing is asked the hour after the hoeing (VB-2121): a breaking of 40 hours (Kim, 8 Dec) may end the plan's tasks just before it
+  for (let k = 0; k < 6 && !['sown', 'growing'].includes((f.fields.find((x) => x.tile === site) || {}).stage); k++)
+    Sim.advance(st, 1);
   const fd = f.fields.find((x) => x.tile === site);
-  assert(fd && ['sown', 'growing'].includes(fd.stage), 'the new field is sown');
+  assert(fd && ['sown', 'growing'].includes(fd.stage), `the new field is sown: ${fd && fd.stage}`);
   assert.strictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length, 0);
   assert.deepStrictEqual(
     [
@@ -391,7 +394,7 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
 // posted, then carries the meadow from its mowing to its hay home with no further act; a harvest task added in summer waits for the
 // crop to ripen, then reaps it and brings the sheaves in; the refusals; a save and a load go on the same.
 const alone = (opt) => {
-  const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4, ...opt });
+  const st = wantsField(tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4, ...opt }));
   st.naturalDeaths = false;
   Sim.advance(st, 3);
   for (const p of st.pawns) if (p.id !== FARMER && p.alive) VB['sim/lifecycle'].killPawn(st, p.id);

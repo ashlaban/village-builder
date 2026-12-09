@@ -57,9 +57,17 @@ const KINDS = {
     hands: 2,
     type: 'wood',
     project: true,
+    // at the gate, on the house's own tile: a spot past the tile's edge (the gate point with the pawn's offset) is never reached as the
+    // site, and its walker would set out again and again in the same step; it is drawn in toward the tile's middle until it is on it
     spot: (st: State, a: Agent, j: Job) => {
-      const p = M_sim_entrances.gatePoint(st.w, j.site) || [st.w.hx[j.site], st.w.hy[j.site]];
-      return [p[0] + a.ox * 0.3, p[1] + a.oy * 0.3];
+      const c = [st.w.hx[j.site], st.w.hy[j.site]],
+        p = M_sim_entrances.gatePoint(st.w, j.site) || c;
+      for (const k of [1, 0.75, 0.5, 0.25]) {
+        const x = c[0] + (p[0] - c[0]) * k + a.ox * 0.3 * k,
+          y = c[1] + (p[1] - c[1]) * k + a.oy * 0.3 * k;
+        if (Math.hypot(x - c[0], y - c[1]) < st.w.R * 0.85) return [x, y]; // inside the hex's inner circle (R·√3/2)
+      }
+      return c;
     },
     done: (st: State, j: Job) =>
       Projects.stepEnds(st, j, j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null, turned),

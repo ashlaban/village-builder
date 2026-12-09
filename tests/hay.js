@@ -1,6 +1,6 @@
 // @suite integration
 // Haymaking (VB-133), on the small islands of tests/lib/probe.js (VB-855): populous at seed 5 (4 before task values' warmth was tuned, 4 Dec: hay lying mown 31% there, seeds 2-9 failing on main too; 6 before VB-1951's gates moved the farms: a farm with a cow and no meadow there; 7 before VB-816's custom shifted the draws: 88% there, with or without fields closed; 6 before VB-1547's evening shifted the draws: 89% of 37 meadows there, 91% of 35 before; 3 before VB-1107's custom) rakes its meadows in spring and mows and
-// carries at least 90% of them by autumn day 4; the hay goes into the household's barn; founders at seed 7 bring in hay by year 3 (VB-360); hay left
+// carries at least 90% of them by autumn day 8 (day 4 before barley's reaping moved into summer, 8 Dec); the hay goes into the household's barn; founders at seed 7 bring in hay by year 3 (VB-360); hay left
 // lying at the frost rots; every spring the meadows are grass again. Reports each household's hay against its winter's need.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -64,14 +64,14 @@ for (const invalid of [NaN, Infinity, -1]) {
 }
 st.households[0].haySpoilt = savedLoss;
 const start = new Map(st.households.map((h) => [h.id, h.hay]));
-at(st, 27); // autumn day 4
-// mown by autumn day 4 (a meadow mown once may be grown again and closed for a second mowing, or lie mown a second time: Kim, 2 Dec),
+at(st, 31); // autumn day 8: since barley ripens in 15 days (Kim, 8 Dec) its reaping falls in summer, amid the haymaking, which ends later
+// mown by autumn day 8 (a meadow mown once may be grown again and closed for a second mowing, or lie mown a second time: Kim, 2 Dec),
 // and of them, most carried in: at most a quarter with hay lying mown
 const ms = meadows(st),
   done = ms.filter((m) => m.mown !== null).length / ms.length,
   lyingMown = ms.filter((m) => m.stage === 'mown').length / ms.length;
-check(done >= 0.9, `populous: ${Math.round(done * 100)}% of meadows mown by autumn day 4`);
-check(lyingMown <= 0.25, `populous: ${Math.round(lyingMown * 100)}% of meadows with hay lying mown on autumn day 4`);
+check(done >= 0.9, `populous: ${Math.round(done * 100)}% of meadows mown by autumn day 8`);
+check(lyingMown <= 0.25, `populous: ${Math.round(lyingMown * 100)}% of meadows with hay lying mown on autumn day 8`);
 // hay off the farm's own land (Kim, 2 Dec): unclaimed or the village's outland, open meadow, marsh or heath, one farm a tile at a time
 {
   const wild = st.farmsteads.flatMap((f) => (f.wild ?? []).map((m) => [f, m]));
@@ -139,6 +139,6 @@ check(
 
 if (failed) process.exit(1);
 console.log(
-  `hay ok: populous 4, small island: ${Math.round(done * 100)}% mown by autumn day 4, ${Math.round(lyingMown * 100)}% lying; hay / winter need ` +
+  `hay ok: populous 4, small island: ${Math.round(done * 100)}% mown by autumn day 8, ${Math.round(lyingMown * 100)}% lying; hay / winter need ` +
     `min ${ratio[0].toFixed(2)}, median ${ratio[ratio.length >> 1].toFixed(2)}, max ${ratio[ratio.length - 1].toFixed(2)} (${fed.length} households)`,
 );

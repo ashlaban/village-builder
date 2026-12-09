@@ -2,7 +2,7 @@
 import type { World } from '../types.ts';
 import { anyNeighbour } from '../world/grid.ts';
 import { B } from '../world/biomes.ts';
-import { SEASON_DAYS } from './rules.ts';
+import { SEASON_DAYS, FIELDS, WORK } from './rules.ts';
 // how a harvest wears the soil and dung restores it, and which land can be farmed and how fertile it is
 
 // A crop's row: sown for a yield, with its seed, ripening and wear. Fallow's row is a course, not a crop: tilled, never sown.
@@ -50,10 +50,10 @@ type CropTable = { barley: Sown; rye: Sown; peas: Sown; wheat: Sown; oats: Sown;
 const CROPS: CropTable = {
   // The spring staple: moderate seed cost and return when a farm cannot afford the larger wheat sowing.
   barley: {
-    yield: 100,
-    seed: 25,
+    yield: 200,
+    seed: 50,
     sow: [0, 0, 9],
-    ripe: 26,
+    ripe: 15, // about 15 real weeks, real spring barley's ~100 days (Kim, 8 Dec; was 26, half a real year, ripe at the frost)
     wear: 0.08,
     weather: [
       [1, 'w', 0.1],
@@ -61,14 +61,14 @@ const CROPS: CropTable = {
       [2, 'wet', 0.15],
     ],
     ripens: true,
-    hours: { plow: 20, sow: 2, reap: 15, thresh: 20 },
+    hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
   // winter rye (VB-348): sown in autumn days 1 to 6, it stands the winter and the frost (winter), and is ripe in summer days 7 to 12; a
   // ripe field still standing on `lost` [season, day] is lost
   // Autumn sowing spreads fieldwork across seasons and brings grain in before the spring cereals. Bare winter frost risks that harvest.
   rye: {
-    yield: 100,
-    seed: 25,
+    yield: 200,
+    seed: 50,
     sow: [2, 0, 5],
     ripe: 42,
     wear: 0.08,
@@ -78,14 +78,14 @@ const CROPS: CropTable = {
       [-1, 'bare', 0.3],
       [1, 'wet', 0.15],
     ],
-    hours: { plow: 20, sow: 2, reap: 15, thresh: 20 },
+    hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
   // peas (VB-349): a spring crop, the soil mended `gain` a crop (to SOIL.start; a field manured above it keeps its soil) and no wear; hoed
   // (plow), pulled (reap) and threshed in fewer hours; lost to the frost as barley is; cooked in the pot as the food `pulses`, a source of its own
   // A worn field can feed the family while recovering. The early harvest and short pulling and threshing jobs suit a short-handed farm.
   peas: {
-    yield: 60,
-    seed: 20,
+    yield: 120,
+    seed: 40,
     sow: [0, 0, 9],
     ripe: 18,
     wear: 0,
@@ -95,12 +95,12 @@ const CROPS: CropTable = {
       [1, 'dry', 0.25],
     ],
     ripens: true,
-    hours: { plow: 20, sow: 2, reap: 10, thresh: 10 },
+    hours: { plow: 40, sow: 4, reap: 20, thresh: 15 },
   },
   // Land is scarce but seed and food until autumn are plentiful: the largest harvest per field, at high upfront cost and soil wear.
   wheat: {
-    yield: 144,
-    seed: 48,
+    yield: 288,
+    seed: 96,
     sow: [0, 0, 9],
     ripe: 29,
     wear: 0.1,
@@ -110,12 +110,12 @@ const CROPS: CropTable = {
       [2, 'wet', 0.2],
     ],
     ripens: true,
-    hours: { plow: 20, sow: 2, reap: 15, thresh: 20 },
+    hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
   // A thin granary: little seed tied up, an early harvest, and light wear. The smaller crop buys fewer meals on productive land.
   oats: {
-    yield: 82,
-    seed: 17,
+    yield: 164,
+    seed: 34,
     sow: [0, 0, 9],
     ripe: 21,
     wear: 0.04,
@@ -124,13 +124,13 @@ const CROPS: CropTable = {
       [1, 'dry', 0.22],
     ],
     ripens: true,
-    hours: { plow: 20, sow: 2, reap: 15, thresh: 20 },
+    hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
   // A farm with food in reserve can give up this harvest to restore soil without spending seed.
   // fallow (VB-348), a course and not a crop: never sown, no seed and no grain (sim/stores holds only the rows with seed); tilled once in
   // `sow`, the summer; at the year's end a field that stood fallow through the summer gains `mend` of soil if tilled, half if not, to
   // at most SOIL.start
-  fallow: { fallow: true, sow: [1, 0, SEASON_DAYS - 1], mend: 0.08, hours: { plow: 10 } },
+  fallow: { fallow: true, sow: [1, 0, SEASON_DAYS - 1], mend: 0.08, hours: { plow: 20 } },
 };
 // @tunable ROTATIONS: rotations (VB-350; design.md, Crops and rotations, The rotation): a field holds one (`fd.rotation`, a key) and the step it is at
 // (`fd.step`); its crop is the step's course (a key of CROPS, fallow among them). A plain table, as CROPS. Barley every year is today's
@@ -194,6 +194,14 @@ const WET = { from: 0.45, most: 0.4 };
 // The share of a field's fertility tile i's wetness takes, 0 on ground no wetter than WET.from. Allocates nothing.
 const wetLoss = (w: World, i: number) => (w.hm[i] > WET.from ? (WET.most * (w.hm[i] - WET.from)) / (1 - WET.from) : 0);
 
+// The fields a working hand can till, by hours (Kim, 8 Dec: what a household's hands can work is the work hours they have in the sowing
+// window over a field's hours there): FIELDS.sowDays working days of WORK hours, FIELDS.share of them in the fields, over barley's
+// ploughing and sowing; a team of oxen FIELDS.oxen hands more. Written into FIELDS.perHand and oxenHands, which their readers read.
+// The harvest is not the bound: barley ripe in 15 days stands in the summer, long before the frost.
+FIELDS.perHand =
+  (FIELDS.sowDays * (WORK[1] - WORK[0]) * FIELDS.share) /
+  ((CROPS.barley.hours.plow ?? 0) + (CROPS.barley.hours.sow ?? 0));
+FIELDS.oxenHands = FIELDS.oxen * FIELDS.perHand;
 // A tile a settler may farm once it is cleared (VB-786): farmable, a wood among them since a household may break one (VB-1525); its
 // fertility as a field then is its ground's (a wood's own, not the meadow it is grubbed to).
 const clearable = farmable,

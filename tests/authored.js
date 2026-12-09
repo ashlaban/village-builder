@@ -14,11 +14,11 @@ const { DAY, WORK } = VB['sim/rules'],
   { CHILD } = VB['sim/roles'],
   { age } = VB['sim/records'];
 const { reasonLine } = VB['sim/reasons'];
-const { tinyWorld, tinyState } = require('./lib/tiny.js'),
+const { tinyWorld, tinyState, wantsField } = require('./lib/tiny.js'),
   { checkState } = require('./lib/invariants.js');
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
 const make = () => {
-  const s = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 });
+  const s = wantsField(tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 }));
   s.naturalDeaths = false;
   Sim.advance(s, 3);
   return s;
@@ -95,7 +95,7 @@ for (const seed of [1, 2, 3]) {
   assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'clear:f0' }), true);
   assert(Number.isInteger(step().by) && step().by >= today(s), `an undated task is given a by: ${step().by}`);
   assert.strictEqual(Sim.plan(s, 0, 'remove', { i: 0 }), true);
-  assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'plow:f0.0', by: 2 }), true);
+  assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'plow:f0.0', by: 3 }), true); // a hoeing of 40 hours (Kim, 8 Dec)
   assert.strictEqual(Sim.plan(s, 0, 'sleep', { from: 9, until: 8 }), true); // its author sleeps through: the step will not be done
   const r0 = VB.count.riskCheck;
   review();
@@ -107,7 +107,7 @@ for (const seed of [1, 2, 3]) {
     step().state === 'at-risk' && step().risk.short > 0,
     `short of its by: at risk ${JSON.stringify(step().risk)}`,
   );
-  Steps.dateTask(s, Steps.taskHolder(s, 0), 0, { by: 2 });
+  Steps.dateTask(s, Steps.taskHolder(s, 0), 0, { by: 3 });
   review();
   assert(step().state === 'planned' && !step().risk, 'in time again: planned again');
   Steps.dateTask(s, Steps.taskHolder(s, 0), 0, { by: today(s) });
@@ -153,7 +153,7 @@ for (const seed of [1, 2, 3]) {
   const P = s.plans.households.get(0),
     step = () => Steps.taskPlan(s, 0).steps[0];
   assert.strictEqual(setAutoOff(s, 0), true);
-  assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'plow:f0.0', by: 2 }), true);
+  assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'plow:f0.0', by: 3 }), true);
   assert.strictEqual(Sim.plan(s, 0, 'keep', { i: 0 }), true);
   Steps.dateTask(s, Steps.taskHolder(s, 0), 0, { by: today(s) });
   VB['sim/plans'].reviewed(s, P, Sim.cal(s.t), 'store');
@@ -248,7 +248,7 @@ for (const seed of [1, 2, 3]) {
 }
 // 6. The take-back is the next morning whatever the head's cadence (VB-1892): a household with a member on its own plan is reviewed at the
 // first review hour of the day after the step's by, though its own next review is far off; taken back there, or, kept, it stays and warns.
-// (Its by is the first day: a lone hand finishes the hoeing, valued work (sim/value), by the third.)
+// (Its by is the third day: a lone hand finishes the hoeing of 40 hours, valued work (sim/value), by the fourth.)
 for (const kept of [false, true]) {
   const s = make();
   for (const p of s.pawns) if (p.id > 1 && p.alive) VB['sim/lifecycle'].killPawn(s, p.id);
@@ -256,15 +256,15 @@ for (const kept of [false, true]) {
   const P = s.plans.households.get(0),
     step = () => Steps.taskPlan(s, 0).steps[0];
   assert.strictEqual(setAutoOff(s, 0), true);
-  assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'plow:f0.0', by: 1 }), true);
+  assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'plow:f0.0', by: 3 }), true); // a hoeing of 40 hours (Kim, 8 Dec): the third day
   if (kept) assert.strictEqual(Sim.plan(s, 0, 'keep', { i: 0 }), true);
   assert.strictEqual(Sim.plan(s, 0, 'sleep', { from: 9, until: 8 }), true);
   P.nextReview = 1e9; // a cadence that would not look for days
   const first = (d) => d * DAY + WORK[0] - 1;
-  while (s.t < first(2) - 0.5) Sim.advance(s, 0.1);
+  while (s.t < first(4) - 0.5) Sim.advance(s, 0.1);
   assert(Steps.taskPlan(s, 0).steps.length === 1 && !P.ahead.some((x) => x.tookBack), 'still its own on the by day');
   const r0 = VB.count.riskCheck;
-  while (s.t < first(2) + 0.3) Sim.advance(s, 0.1);
+  while (s.t < first(4) + 0.3) Sim.advance(s, 0.1);
   assert(VB.count.riskCheck > r0, 'weighed at the first review past its by');
   if (kept)
     assert(

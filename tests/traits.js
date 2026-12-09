@@ -444,7 +444,7 @@ const born = (st, hh) => {
     Tg = TG(plan);
   const c = cal(st.t);
   P.reviewed(st, plan, c, 'store');
-  Tg.perHand = 1; // few hands: the food asks more than they can till
+  Tg.perHand = 0.5; // few hands: the food asks more than they can till (yields doubled, Kim 8 Dec: fewer fields wanted)
   const workable = F.fieldsWorkable(st, hh, Tg.perHand),
     want = F.fieldsWanted(st, hh, Infinity);
   assert.ok(want > workable && workable >= 1, `hands-limited: wants ${want}, can till ${workable}`);

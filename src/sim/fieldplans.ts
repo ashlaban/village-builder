@@ -48,9 +48,23 @@ function handsOf(st: State, hh: Household) {
   }
   return hands;
 }
+// Spending beats rotting (Kim, 7 Dec): grain held above a year's need loses a fifth or more a year in store (ECON.storeLoss), so a head
+// who holds it counts the fields it could have tilled by hired hands paid from it: a field's year of work (its crop's hours, barley's)
+// at HIRE.wage rations a HIRE.day hours (sim/hands HANDS.wage and day), at most HIRE.most fields. Hands are hired for them only as
+// sim/hands hires (landless adults of the village, when the work runs short); the cap only lets the head plan them.
+const HIRE = Object.freeze({ wage: 3, day: 8, most: 2 });
+function hiredFields(st: State, hh: Household) {
+  const H = CROPS.barley.hours,
+    perField = ((H.plow + H.sow + H.reap + H.thresh) / HIRE.day) * HIRE.wage,
+    rotting = Stores.grainOf(hh) - yearlyRations(st, hh);
+  return rotting > 0 ? Math.min(HIRE.most, Math.floor(rotting / perField)) : 0;
+}
 function fieldsWorkable(st: State, hh: Household, perHand = FIELDS.perHand) {
   const hands = handsOf(st, hh);
-  return Math.floor(hands * perHand + (team(st, hh) ? FIELDS.oxenHands : 0));
+  return (
+    Math.floor(hands * perHand + (team(st, hh) ? FIELDS.oxenHands : 0)) +
+    (perHand === FIELDS.perHand && hands > 0 ? hiredFields(st, hh) : 0)
+  );
 }
 // Fields a household wants: sown fields enough for its food (FIELDS.want of its rations at FIELDS.expect of the full yield, net of the
 // seed a field takes back, VB-389; its rotation's sown courses by their mean, VB-350), times the head's `bias` (sim/plans, VB-485), as

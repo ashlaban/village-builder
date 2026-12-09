@@ -20,7 +20,7 @@ import { floorOf, dailyNeed, sownNext, seedPer } from './hunger.ts';
 import * as Offers from './offers.ts';
 import { askDaysAt, seasonOf } from './help.ts';
 import { setAside } from './gifts.ts';
-import { askedOf } from './exchange.ts';
+import { askedOf, kinHouseholds } from './exchange.ts';
 import { isOpen } from './landyear.ts';
 // household still short of the next harvest after help has gone round borrows, once a season, an offer on the basis `loan` (Kim,
 // 16 Nov: the borrower wants grain now and gives a promise) to a lender of its village, its store, then a trade partner; a yes sets the
@@ -330,9 +330,23 @@ function partners(st: State, by: number, hh: Household) {
   }
   return out.sort((a, b) => b[0] - a[0] || a[1].id - b[1].id).map((x) => x[1]);
 }
-// The round of a loan asked by household hh's holder `by` (a grain loan, a seed loan): the households of its village by what they spare,
-// then its village's store through the alderman, then its trade partners', each while `more()` holds; ask(party, target, store) asks
-// one (store: the village's id when asked of its store) and counts what it gave.
+// The round of a loan asked by household hh's holder `by` (a grain loan, a seed loan; Kim, 7 Dec: kin, then the village store, then the
+// richest): the households of its kin within a day's walk by land, nearest kin first, then its village's store through the alderman,
+// then the other households of its village by what they spare, then its trade partners', each while `more()` holds and each lending
+// what it spares; ask(party, target, store) asks one (store: the village's id when asked of its store) and counts what it gave.
+function kinLenders(st: State, hh: Household) {
+  const v = villageOf(st, hh),
+    out: Household[] = [];
+  for (const id of kinHouseholds(st, hh)) {
+    const k = st.households[id];
+    VB.count.loanLenders++;
+    if (k.dissolved || k.holder === null || !st.pawns[k.holder].alive || k.farmstead === null) continue;
+    const a = villageOf(st, k);
+    if (a !== v && !(withinDay(st, a, v) && byLand(st, a, v))) continue;
+    if (spareOf(st, k) >= LOAN.sack) out.push(k);
+  }
+  return out;
+}
 function askRound(
   st: State,
   hh: Household,
@@ -340,15 +354,24 @@ function askRound(
   more: () => boolean,
   ask: (party: Party, target: number, store?: number) => void,
 ) {
-  const v = villageOf(st, hh);
-  for (const k of lenders(st, v, hh)) {
+  const v = villageOf(st, hh),
+    asked = new Set<number>();
+  for (const k of kinLenders(st, hh)) {
     if (!more()) return;
-    ask(k, k.holder);
+    asked.add(k.id);
+    ask(k, k.holder as number);
   }
   const alderman = agentOf(st, v);
   if (more() && alderman !== null && spareOf(st, st.villages[v]) >= LOAN.sack) ask(st.villages[v], alderman, v);
+  for (const k of lenders(st, v, hh)) {
+    if (!more()) return;
+    if (asked.has(k.id)) continue;
+    asked.add(k.id);
+    ask(k, k.holder);
+  }
   for (const k of partners(st, by, hh)) {
     if (!more()) return;
+    if (asked.has(k.id)) continue;
     ask(k, k.holder);
   }
 }

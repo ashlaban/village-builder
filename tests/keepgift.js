@@ -38,7 +38,7 @@ st.pawns[son].mother = 1;
 st.idx = null; // the records' index is derived: rebuilt with the son's parents
 assert.ok(VB['sim/records'].childrenOf(st, 0).includes(son), 'setup: the son of pawn 0 holds household 1');
 assert.notStrictEqual(hh.farmstead, kin.farmstead, 'setup: two farmsteads');
-Stores.put(st, hh, 'grain', 600, 'harvest', { barley: 600 });
+Stores.put(st, hh, 'grain', 900, 'harvest', { barley: 900 }); // room for two keeps above the seed (a field's seed 50, Kim, 8 Dec)
 let r = issue(st, {
   actor: 0,
   verb: 'handOn',

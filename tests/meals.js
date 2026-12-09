@@ -74,6 +74,7 @@ for (const sc of ['founders', 'heirs', 'populous']) {
   VB['sim/projectplans'].makeProject(st, 'household', hh.id, VB['sim/fieldplans'].fieldProject(st, hh, f.house));
   hh.meals = 0;
   hh.grain = { barley: seedReserve(st, hh) };
+  st.pawns[hh.members[0]].health = VB['sim/rules'].HEALTH.seedBelow - 1; // Kim 8 Dec: seed is eaten only when someone is starving
   st.jobs.set('k', j);
   complete(st, cook);
   // VB-388: the seed a short household would eat is cooked (the larder and fresh food first), the rest of the reserve kept

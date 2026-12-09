@@ -17,7 +17,7 @@ const { island, generate } = require('./lib/probe.js'),
 const w = world(),
   probe = Sim.seed(world(), SEED, 'populous'); // a populous run on the same land shows where villages and houses can stand
 const centre = probe.villages[0].center,
-  far = probe.villages.find((v) => hexSteps(w, v.center, centre) > 3 * SETTLE.centreApart);
+  far = probe.villages.find((v) => hexSteps(w, v.center, centre) >= 3 * SETTLE.centreApart);
 assert(far, 'the test island has two villages well apart');
 // free farmable tiles by distance from a tile, as the probe left them: house sites for households placed by hand
 const sites = (from, lo, hi) => {

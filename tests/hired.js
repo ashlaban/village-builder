@@ -45,6 +45,9 @@ const make = () => {
   });
   VB['sim/day'].allot(st, A, Sim.cal(st.t));
   Hands.HANDS.asks = 0; // no ask goes first: the hire is what is left
+  // no household short of a year's grain, whose adults would hire out besides the landless (Kim, 8 Dec)
+  for (const h of st.households)
+    if (h !== B) Stores.put(st, h, Stores.grainGood('barley'), VB['sim/fieldplans'].yearlyRations(st, h), 'harvest');
   const adults = A.members.filter(
     (id) => st.pawns[id].alive && age(st, st.pawns[id]) >= MATCH.help.minAge && id !== A.holder,
   );

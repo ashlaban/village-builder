@@ -19,8 +19,9 @@ const Projects = VB['sim/projects'],
   { cowWanted } = VB['sim/exchange'];
 const map = Array.from({ length: 12 }, () => '.'.repeat(20));
 // One village of three farms: household 0 (8 people) wants more fields than it has.
+// household 0 of 12: it wants a fourth field (a field's yield doubled with its real field work, Kim 8 Dec)
 function scene(opt = {}) {
-  const st = tinyState(tinyWorld(map), [{ at: [9, 6], farms: 3, sizes: [8, 3, 6] }], { seed: 5, ...opt });
+  const st = tinyState(tinyWorld(map), [{ at: [9, 6], farms: 3, sizes: [12, 3, 10] }], { seed: 5, ...opt });
   const hh = st.households[0],
     f = st.farmsteads[hh.farmstead],
     plan = st.plans.households.get(hh.id);

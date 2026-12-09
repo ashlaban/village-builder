@@ -91,6 +91,13 @@ for (const [name, years] of [
 ]) {
   const state = scenario(name),
     t = state.t;
+  if (name === 'populous') {
+    // a household dies out in the year (since field work at its real hours, Kim 8 Dec, none starves out by itself in these runs)
+    const gone = [...state.households]
+      .filter((h) => !h.dissolved && h.members.length)
+      .sort((a, b) => a.members.length - b.members.length)[0];
+    for (const id of [...gone.members]) VB['sim/lifecycle'].killPawn(state, id, 'killed');
+  }
   const before = new Map([...state.households, ...state.villages].map((h) => [h, quantity(h)]));
   for (let year = 1; year <= years; year++) {
     Sim.advance(state, year * Sim.YEAR + 12 - state.t);

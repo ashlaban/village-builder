@@ -90,7 +90,11 @@ for (const [name, opts] of [
 }
 if (!only || only.includes('solo')) assert(seen.has('camp') && seen.has('shelter'), `rungs seen: ${[...seen]}`);
 if (!only || only.includes('populous'))
-  assert(seen.has('cottage') && seen.has('ground') && seen.has('on stone'), `rungs seen: ${[...seen]}`);
+  // and a house built up in the year: on stone, or (since field work at its real hours, Kim 8 Dec, moved the draws) a timber house
+  assert(
+    seen.has('cottage') && seen.has('ground') && (seen.has('on stone') || seen.has('timber')),
+    `rungs seen: ${[...seen]}`,
+  );
 
 if (only && !only.includes('solo')) process.exit(0);
 // ---- 3. the hand-planned landing: a camp, its booth raised, then the cottage is next ----

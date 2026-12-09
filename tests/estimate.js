@@ -100,10 +100,10 @@ E.estimate(st, head, j);
 assert.strictEqual(JSON.stringify([st.rng, plan]), before, 'an estimate writes nothing');
 
 // ---- the head's day mans the task by the estimate: it covers the work the head sees, each hand at the rate it believes, so a poor head
-// mans a heavy harvest as a normal one: here, allotted at noon, three hands of the six working hours left where the crop wants four
+// mans a heavy harvest as a normal one: here, allotted as work begins, fewer hands of the twelve working hours than the crop wants (a reaping of 30 hours, Kim, 8 Dec)
 // (the day is never planned past its end, Kim, 3 Dec) ----
 const { WORK } = VB['sim/rules'],
-  noon = { ...c, hour: 12 },
+  noon = { ...c, hour: WORK[0] },
   horizon = WORK[1] - noon.hour;
 const handsFor = (s) => {
   as(s);

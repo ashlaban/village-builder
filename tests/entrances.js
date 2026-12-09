@@ -85,7 +85,8 @@ Sim.advance(st, VB['sim/rules'].DAY);
   check(typeof turn(9) === 'string', 'not onto a side a house has not');
   check(turn(to) === true, `the gate's turning begun (${to})`);
   check(/being turned/.test(turn([0, 1, 2, 3, 4, 5].find((d) => d !== old && d !== to))), 'one turning at a time');
-  for (let d = 0; d < 6 && w.gate[f.house] !== to; d++) Sim.advance(st, VB['sim/rules'].DAY);
+  // (a household hoes before it turns a gate: 40 hours a field, Kim, 8 Dec)
+  for (let d = 0; d < 12 && w.gate[f.house] !== to; d++) Sim.advance(st, VB['sim/rules'].DAY);
   check(w.gate[f.house] === to, `moved by the household's hands (${w.gate[f.house]}, wanted ${to})`);
   check(
     st.record.some((e) => typeof e === 'object' && e.kind === 'gateTurned'),

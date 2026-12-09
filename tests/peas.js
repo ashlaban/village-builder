@@ -1,6 +1,6 @@
 // @suite fast
 // Peas (VB-349; design.md, Crops and rotations, The first crops). A field forced to peas on a tiny farm at seed 7, run by the simulation:
-// hoed, sown from the household's peas in spring days 1-10, ripe 18 days on, pulled (10 hours a normal crop) and threshed (10) into peas, 60 rations a
+// hoed, sown from the household's peas in spring days 1-10, ripe 18 days on, pulled (20 hours a normal crop) and threshed (15) into peas, 120 rations a
 // field at soil 1, the soil mended 0.04 to at most 1.0 (a manured field keeps its soil); a pea left to the frost is lost as barley is.
 // Then the pot: barley and peas are two sources and go 10% further; peas alone are one source; peas held for seed are not cooked.
 const assert = require('assert'),
@@ -20,9 +20,9 @@ const w = tinyWorld(Array.from({ length: 18 }, () => '.'.repeat(24)));
 
 // ---- the table ----
 const P = CROPS.peas;
-assert(P.yield === 60 && P.seed === 20 && P.ripe === 18 && P.gain === 0.04 && P.wear === 0, 'the row of peas');
+assert(P.yield === 120 && P.seed === 40 && P.ripe === 18 && P.gain === 0.04 && P.wear === 0, 'the row of peas');
 assert.deepStrictEqual(P.sow, [0, 0, 9]);
-assert.deepStrictEqual(P.hours, { plow: 20, sow: 2, reap: 10, thresh: 10 });
+assert.deepStrictEqual(P.hours, { plow: 40, sow: 4, reap: 20, thresh: 15 });
 assert(
   FOODS.pulses.worth === 1 && FOODS.pulses.keeps === null && FOODS.pulses.source === 'pulses' && !FOODS.pulses.raw,
   'pulses',
@@ -62,14 +62,15 @@ assert(
   seen.reaped - seen.sown >= P.ripe && seen.reaped - seen.sown < P.ripe + 8,
   `ripe after ${P.ripe} days, reaped ${seen.reaped - seen.sown} on`,
 );
-assert(seen.held > 0.7 * P.yield && seen.held < 1.3 * P.yield, `a harvest of about 60 rations: ${seen.held}`);
+assert(seen.held > 0.7 * P.yield && seen.held < 1.3 * P.yield, `a harvest of about ${P.yield} rations: ${seen.held}`);
 assert(max >= seen.held - 1, `threshed into peas: at most ${max} held, ${seen.held} reaped`);
-assert.equal(hours.plow, 20, 'hoeing 20');
-assert.equal(hours.sow, 2, 'sowing 2');
-// pulling: 10 hours for a normal crop of 60, by the crop that stood (VB-475): within the reaping's own draw (0.9 to 1.1) of what it gave
+assert.equal(hours.plow, P.hours.plow, `hoeing ${P.hours.plow}`);
+assert.equal(hours.sow, P.hours.sow, `sowing ${P.hours.sow}`);
+// pulling: P.hours.reap hours for a normal crop of P.yield, by the crop that stood (VB-475): within the reaping's own draw (0.9 to 1.1)
+const pull = (P.hours.reap * seen.held) / P.yield;
 assert(
-  Math.abs(hours.reap - (10 * seen.held) / 60) <= 0.12 * ((10 * seen.held) / 60) + 0.5,
-  `pulling 10 by the crop: ${hours.reap}, ${seen.held} reaped`,
+  Math.abs(hours.reap - pull) <= 0.12 * pull + 0.5,
+  `pulling ${P.hours.reap} by the crop: ${hours.reap}, ${seen.held} reaped`,
 );
 assert(near(fd.soil, 0.94), `the soil mended 0.04: ${fd.soil}`);
 

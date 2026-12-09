@@ -58,7 +58,7 @@ const ECON = {
   woodTarget: 30,
   woodWinter: 40,
   woodUse: [0.35, 0.3, 0.5, 1.6],
-  startGrain: 180,
+  startGrain: 270, // a new household's grain: 180 when a field took 25 of seed, and the farm's seed reserve again (about 90) at 50 (Kim, 8 Dec)
   startWood: 16,
   fenceMendBelow: 0.65,
   // grain in store spoils (mice, damp, mould; balance review): a share a year of the grain up to a year's need, of the next year's worth, and of
@@ -90,8 +90,11 @@ const ECON = {
 const FIELDS = {
   want: 1.1,
   expect: 0.75,
-  perHand: 2,
-  oxenHands: 1.5,
+  perHand: 2, // set from the hours at load (sim/crops: Kim, 8 Dec, a household's hands by hours): sowDays x a day's work hours x share / a field's
+  oxenHands: 1.5, // spring hours (barley's plow and sow); oxenHands = oxen x perHand. 2 and 1.5 at 22 hours a field.
+  sowDays: 8.5, // the sowing window's working days after the usual thaw (spring days 1 to 10, the thaw on day 1 to 4)
+  share: 0.44, // the share of a hand's work hours in the sowing window the fields take (the rest: chores, wood, fodder)
+  oxen: 0.75, // a team of oxen's ploughing, in working hands
   room: 6,
   memory: 8,
   trustFrom: 3,
@@ -198,6 +201,7 @@ const HEALTH = {
   frail: 1.5,
   recover: 3,
   riskBelow: 50,
+  seedBelow: 50, // a household eats its seed only when a member's health is below this (Kim, 8 Dec: seed is eaten last, before starving)
   riskSlope: 25,
   slow: 0.3,
 };

@@ -308,8 +308,13 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
     assert.strictEqual(Math.floor(plan.nextReview / DAY), D + 3, 'the planning day kept');
     assert(st.jobs.has(key), `${kind} posted the same day`);
     assert.strictEqual(VB['sim/plandays'].reviewWhy(st, plan, Math.floor(st.t), cal(st.t)), null, 'once a day');
+    const job = st.jobs.get(key);
     for (let h = 0; h < 12 && fd.stage === stage; h++) Sim.advance(st, 1);
-    assert.notStrictEqual(fd.stage, stage, `the field ${kind === 'reap' ? 'reaped' : 'sown'} that day (${fd.stage})`);
+    // a field's reaping takes more than a day's hands at its real hours (Kim, 8 Dec): begun that day
+    assert(
+      fd.stage !== stage || (kind === 'reap' && VB['sim/work'].doneOf(st, job) > 0),
+      `the field ${kind === 'reap' ? 'reaped' : 'sown'} that day (${fd.stage})`,
+    );
     assert(hh.members.length, 'the household stands');
   };
   dueDay(setup(1, 3, 'ripe'), 'reap'); // summer, no closing day

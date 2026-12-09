@@ -13,7 +13,7 @@ const { reckon } = VB['sim/outlook'];
 const Stores = VB['sim/stores'],
   H = VB['sim/herds'],
   M = VB['sim/meadows'];
-const { tinyWorld, tinyState } = require('./lib/tiny.js'),
+const { tinyWorld, tinyState, wantsField } = require('./lib/tiny.js'),
   probe = require('./lib/probe.js'),
   { checkState } = require('./lib/invariants.js');
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
@@ -143,7 +143,7 @@ const handStart = (seed = 7, play = true) => {
 
 // 3. A cottage on the ground: its head opens a stone step by its own rule; held off by the player, none, and farmView builds nothing.
 {
-  const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 });
+  const st = wantsField(tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 }));
   st.naturalDeaths = false;
   Sim.advance(st, 3);
   const hh = st.households[st.pawns[0].household],
@@ -213,7 +213,7 @@ for (const seed of [7, 9])
 // same last task. On the constructed state of section 3.
 {
   const run = (play, goals) => {
-    const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 });
+    const st = wantsField(tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 }));
     st.naturalDeaths = false;
     Sim.advance(st, 3);
     const id = 0;

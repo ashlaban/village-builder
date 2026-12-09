@@ -3,7 +3,7 @@ import type { Field, FieldStage, State, Farmstead, Village } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { HERD, DEER, DAY, SEASON_DAYS, YEAR, YEAR_DAYS } from './rules.ts';
+import { HERD, DEER, DAY, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { emit } from './events.ts';
 import { next as rnd } from './rng.ts';
@@ -125,6 +125,27 @@ function reaped(st: State, fd: Field, c: Cal) {
   delete fd.browsed;
   delete fd.bin;
   wearSoil(fd); // the crop takes from the soil (VB-137)
+}
+// Partial reaping (Kim, 8 Dec): a farm field whose crop is lost (the frost, left standing) while its reaping is under way keeps the part
+// reaped: it lies in stooks with that share of the crop standing, the rest lost. True when it did; false when nothing was reaped yet
+// (the crop is lost whole) or for a common field. The reaping's hands finish its hours on a field no longer ripe, as with a crop lost.
+function partReaped(st: State, f: FieldHolder, fd: Field, c: Cal) {
+  if (isVillage(f) || fd.stage !== 'ripe') return false;
+  const j = st.jobs.get(`reap:f${f.id}.${fd.id}`),
+    hours = j?.hours ?? 0;
+  if (!j || !(hours > 0)) return false;
+  const share = Math.min(1, j.done / hours); // its hours as last reckoned (sim/work settles them at the end of work)
+  if (!(share > 0)) return false;
+  fd.held = Math.round(standing(st, fd) * share * (0.9 + rnd(st.rng.fields) * 0.2));
+  fd.stage = TASKS.reap.leaves;
+  fd.reaped = c.day;
+  fd.used = c.day;
+  delete fd.trampled;
+  delete fd.browsed;
+  delete fd.bin;
+  wearSoil(fd);
+  log(st, `Part of the ${fd.crop} at ${placeName(f)} was reaped before it was lost.`, { kind: 'frost', ...placeOf(f) });
+  return true;
 }
 // ---- a crop's end (the land year) ----
 // The crop on field fd ends, carried in, lost (to the frost, left standing too long, rotted in stooks; its holder's failed crop, sim/courses
@@ -254,6 +275,7 @@ const LIES = new Set(['stubble', 'fallow', 'scrub']);
 function lostRipe(st: State, f: FieldHolder, fd: Field, c: Cal) {
   const L = CROPS[fd.crop].lost;
   if (!L || fd.stage !== 'ripe' || c.season !== L[0] || c.sday !== L[1]) return;
+  if (partReaped(st, f, fd, c)) return;
   missed(st, f, fd, 'reap', `the ${fd.crop} was lost, left standing too long`);
   failed(st, f, fd);
   cropEnds(fd);
@@ -323,6 +345,7 @@ function fieldsFrost(st: State) {
   const lost = new Map(); // one line a holder, not one a field: holder -> {stage: count}
   eachWorked(st, (f: FieldHolder, fd: Field) => {
     if (CROPS[fd.crop].winter && fd.stage === 'growing') return;
+    if (fd.stage === 'ripe' && partReaped(st, f, fd, cal(st.t))) return;
     if (['ripe', 'growing'].includes(fd.stage)) {
       const k = fd.crop + ' ' + (STOOD[fd.stage] || fd.stage);
       if (fd.stage === 'ripe') missed(st, f, fd, 'reap', `frost took the ${fd.crop}`);
