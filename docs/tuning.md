@@ -208,7 +208,7 @@ changes this table, not the design.
 | --- | --- | --- |
 | Pace (2) | A laden pawn walks at 0.9 of its pace with the load on its back, 0.8 with a hand cart, 0.6 beside the oxen | `TRAVEL.pace` (sim/rules) |
 | More urgent work (7) | Much more urgent is a fit above 1.5 times the current job's plus 1 | `MATCH.switchRatio` 1.5, `switchMargin` 1 (sim/roles) |
-| Fuel (8) | Winter use about five times summer's: 1.6 against 0.3 loads a day | `ECON.woodUse` by season (sim/rules) |
+| Fuel (8) | Winter use about five times summer's: 3.2 against 0.6 loads a day (doubled, Kim 9 Dec: about 9 t a year) | `ECON.woodUse` by season (sim/rules) |
 | Seed (8) | Sowing costs a quarter of the expected harvest, a 4:1 yield ratio (Slicher van Bath 1963, medieval Europe) | `CROPS.*.seed` 25 against a yield of 100 (sim/crops) |
 | Soil (8) | −0.08 a harvest to a floor of 0.75; +0.04 a load of manure to a cap of 1.15. Tried: +0.02 a load (about 3 head of cattle, not 1.5, keep 3 fields) cost a quarter more hungry days | `SOIL` (sim/crops); `SOIL.floor` also waits above |
 | Tilling power (8) | An ard and a pair of oxen till 2–3 times as fast as a hoe historically; at 2.5 a team saves a three-field farm about 30 hours a year; the team's rate is 5 (VB-336) | `HERD.team.rate` 5 (sim/rules) |

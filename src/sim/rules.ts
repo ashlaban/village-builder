@@ -55,11 +55,11 @@ const ECON = {
   ration: { adult: 1, child: 0.5 },
   dryDays: 1,
   woodPerTrip: 3,
-  woodTarget: 30,
-  woodWinter: 40,
-  woodUse: [0.35, 0.3, 0.5, 1.6],
+  woodTarget: 60,
+  woodWinter: 80,
+  woodUse: [0.7, 0.6, 1, 3.2],
   startGrain: 270, // a new household's grain: 180 when a field took 25 of seed, and the farm's seed reserve again (about 90) at 50 (Kim, 8 Dec)
-  startWood: 16,
+  startWood: 32,
   fenceMendBelow: 0.65,
   // grain in store spoils (mice, damp, mould; balance review): a share a year of the grain up to a year's need, of the next year's worth, and of
   // the rest; the FAO puts losses in traditional stores at about 5% a year, and up to 20% where rats are many

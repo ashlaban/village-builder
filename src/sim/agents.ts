@@ -459,9 +459,11 @@ function answer(st: State, a: Agent, call: Agent['calledTo']) {
 }
 // Pawn a, its goal met, lets task j go, claim and all: a task no longer the one posted under its key (posted anew meanwhile) is not
 // taken down and others may still work it, and a claim left on it would let a later freeHands of it stop whatever the pawn has taken up.
+// Its being sent home goes too (read by onward first): left set, it would bar every task the pawn later takes (mayWork).
 function finished(a: Agent, j: Job) {
   j.claims = j.claims.filter((id: number) => id !== a.id);
   a.job = null;
+  delete a.sentHome;
 }
 // @state household.blocked @open (VB-1809): absent until a task of the household blocks, then {task key: {kind, site, why (the step's reason), t}};
 //   written by onward, cleared when the task is done or posted again after its fact changed (a kind's rule, sim/wood); read by sim/reasons blockedOf

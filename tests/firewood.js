@@ -25,9 +25,9 @@ const hash = (st) => sha(canon(kept(st)));
 const FARMER = 0;
 const yearSum = (hh, why) => (hh.ledger || []).filter((e) => e.kind === why).reduce((s, e) => s + e.n, 0);
 
-// 0. The two steps cost the hours a load cost before the split: 3.
-assert.strictEqual(WOOD_HOURS.fell + WOOD_HOURS.cut, 3);
-assert.strictEqual(KINDS.wood.hours + KINDS.firewood.hours, 3);
+// 0. The two steps cost a load's hours: 1.5 (Kim, 9 Dec: half the 3 of before, the wood burnt doubled; design.md, Units and scales).
+assert.strictEqual(WOOD_HOURS.fell + WOOD_HOURS.cut, 1.5);
+assert.strictEqual(KINDS.wood.hours + KINDS.firewood.hours, 1.5);
 assert.deepStrictEqual(
   [KINDS.wood.gives, KINDS.firewood.needs, KINDS.firewood.gives],
   [['timber'], ['timber'], ['firewood']],
