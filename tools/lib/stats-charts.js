@@ -155,7 +155,7 @@ function scatter(pts, { xlabel = '', ylabel = '' } = {}) {
     Y = (v) => S - M.b - (v / top) * (S - M.t - M.b);
   let g = '';
   for (const f of [0, 0.5, 1])
-    g += `<line class="grid" x1="${M.l}" x2="${W - M.r}" y1="${Y(top * f)}" y2="${Y(top * f)}"/><text class="ax" x="${M.l - 4}" y="${Y(top * f) + 3}" text-anchor="end">${fmt(top * f)}</text><text class="ax" x="${X(top * f)}" y="${S - 8}" text-anchor="middle">${f ? fmt(top * f) : ''}</text>`;
+    g += `<line class="grid" x1="${M.l}" x2="${W - M.r}" y1="${Y(top * f)}" y2="${Y(top * f)}"/><text class="ax" x="${M.l - 4}" y="${Y(top * f) + 3}" text-anchor="end">${fmt(top * f)}</text><text class="ax" x="${X(top * f)}" y="${S - 8}" text-anchor="middle">${f && f < 1 ? fmt(top * f) : ''}</text>`;
   g += `<line class="diag" x1="${X(0)}" y1="${Y(0)}" x2="${X(top)}" y2="${Y(top)}"/>`;
   for (const [x, y, t] of pts)
     g += `<circle class="${y >= x ? 'up' : 'down'}" cx="${X(x).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="3.2"><title>${esc(t)}</title></circle>`;

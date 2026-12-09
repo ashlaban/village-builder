@@ -2,6 +2,7 @@
 // the seeds and timelines over the years. Reads saves and run logs; the probe years (below) are the only simulation it starts.
 // usage: node tools/stats.js --runs DIR [--out OUTDIR] [--title TEXT] [--source TEXT] [--width PX] [--jobs N] [--no-probe]
 //   --source: where the runs came from, printed at the page's foot (e.g. the workflow run)
+//   --link TEXT=HREF (repeatable): links to the other run sets' pages, shown under the title
 //   DIR holds, per seed N: seed-N-yK.json.gz saves (tools/sim.js --save; any years, the latest is the run's end), and optionally
 //   seed-N-years.json ([{year, pop, msPerDay}], or {rows: that}) or seed-N*.log / seed-N*.txt holding tools/sim.js's per-year lines (year pop ... ms/day).
 //   The probe year: from each save, one more year is run twice, with tools/sim.js --report accounts (the year's food, people and spread,
@@ -35,6 +36,12 @@ const DIR = path.resolve(opt('runs', '.')),
   JOBS = +opt('jobs', os.cpus().length),
   PROBE = !process.argv.includes('--no-probe');
 const YEAR = VB.sim.YEAR;
+
+const links = () =>
+  process.argv
+    .map((a, i) => (a === '--link' ? process.argv[i + 1] : null))
+    .filter(Boolean)
+    .map((l) => ({ text: l.slice(0, l.indexOf('=')), href: l.slice(l.indexOf('=') + 1) }));
 
 // ---------- reading a run set ----------
 function readRuns() {
@@ -394,7 +401,7 @@ if (require.main === module) {
       console.log(`seed ${r.seed}: ${r.saves.length} saves, to year ${r.endYear}, ${r.end.pop} people`);
     }
     const title = opt('title', 'Archipelago statistics');
-    fs.writeFileSync(path.join(OUT, 'index.html'), page(runs, title, opt('source', '')));
+    fs.writeFileSync(path.join(OUT, 'index.html'), page(runs, title, opt('source', ''), links()));
     console.log(`wrote ${OUT}/index.html`);
   })();
 }

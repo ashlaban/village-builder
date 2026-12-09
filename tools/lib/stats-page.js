@@ -23,7 +23,7 @@ const groupOfJob = (k) => (k === '(idle)' ? 'idle' : JOB_GROUPS.find(([, re]) =>
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const pct = (v) => Math.round(v * 1000) / 10;
 
-function page(runs, title, source = '') {
+function page(runs, title, source = '', links = []) {
   const n = runs.length,
     r0 = runs[0];
   const endMed = (k) => median(runs.map((r) => r.end[k]));
@@ -98,6 +98,7 @@ function page(runs, title, source = '') {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="claude:search" content="Statistics of generated island archipelagos from a village-building simulation: a painted map of each seed with fields, roads and village land, summary tiles, timelines of people, births, deaths, herds and trade, and distributions of ages, households, jobs, food and wealth. A data report page that reads on a phone."><style>${CSS}</style></head><body><main class="viz-root">
 <header><h1>${esc(title)}</h1><p class="sub">${esc(r0.scenario)} · ${r0.cols}×${r0.rows} map · ${n} seeds · ${r0.endYear} years</p></header>
+${links.length ? `<nav class="jump others">📚 ${links.map((l) => `<a href="${esc(l.href)}">${esc(l.text)}</a>`).join('')}</nav>` : ''}
 <nav class="jump"><a href="#maps">🗺️ Maps</a><a href="#years">📈 Years</a><a href="#villages">🏘️ Villages</a><a href="#food">🥣 Food</a><a href="#jobs">🔨 Jobs</a><a href="#wealth">⚖️ Wealth</a><a href="#people">👥 People</a></nav>
 <div class="tiles">${tiles}</div>
 <p class="note">Big number: the middle seed at the end. Small: lowest–highest seed.</p>
@@ -122,7 +123,7 @@ ${card('⏱️', 'ms a game day per 1,000 people', lines(tl((r) => r.lines.filte
 <h2 id="villages">🏘️ Villages growing and shrinking</h2>
 <div class="tiles">${tile('📈', 'grew', grew, '')}${tile('📉', 'shrank', shrank, '')}${tile('➖', 'same', vPts.length - grew - shrank, '')}</div>
 <div class="grid">
-${card('🏘️', `People in each village, year ${y0} → ${r0.endYear}`, scatter(vPts, { xlabel: `year ${y0}`, ylabel: `year ${r0.endYear}` }), 'A dot a village, all seeds. Above the dashed line (green) it grew; below (red) it shrank. Touch a dot for its name and its count at each save.')}
+${card('🏘️', `People in each village: first count → year ${r0.endYear}`, scatter(vPts, { xlabel: 'first count', ylabel: `year ${r0.endYear}` }), `A dot a village, all seeds: across, its people at the first save it was there (year ${y0} for the oldest); up, at the end. Above the dashed line (green) it grew; below (red) it shrank. Touch a dot for its name and its count at each save.`)}
 ${card('🏘️', 'Farms a village', hist(all('farmsPerVillage'), 2, { xlabel: 'farms' }), 'Farmsteads in each village at the end.')}
 </div>
 <h2 id="food">🥣 Food</h2>
