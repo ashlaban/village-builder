@@ -1,0 +1,53 @@
+# Founders over 200 years, 8 seeds (Kim, 10 Dec): medium map, ten 20-year segments, each a save, for the third statistics page
+# (tools/stats.js). Measurement only: runs on the push that adds this file and is removed in the next commit; results are artifacts.
+name: Founders 200 years
+on:
+  push:
+    branches: [claude/project-thread-rb8r30]
+    paths: [.github/workflows/founders-200.yml]
+permissions:
+  contents: read
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run 200 years in 20-year segments
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p out
+          S=${{ matrix.seed }}
+          node tools/sim.js --scenario founders --map medium --seed $S --years 20 --save out/seed-$S-y20.json.gz 2>&1 | tee out/seed-$S-y020.log
+          for Y in 40 60 80 100 120 140 160 180 200; do
+            P=$((Y - 20))
+            timeout 120m node tools/sim.js --load out/seed-$S-y$P.json.gz --years 20 --save out/seed-$S-y$Y.json.gz 2>&1 | tee out/seed-$S-y$(printf %03d $Y).log
+          done
+      - name: Per-year lines as JSON
+        if: always()
+        shell: bash
+        run: |
+          node -e '
+          const fs=require("fs"),S=process.argv[1],rows=[];
+          for (const f of fs.readdirSync("out").filter(f=>f.endsWith(".log")).sort())
+            for (const l of fs.readFileSync("out/"+f,"utf8").split("\n")) {
+              const m=l.match(/^\s+(\d+)\s+(\d+)\s+\d+\s.*\s([\d.]+)\s*$/);
+              if (m) rows.push({year:+m[1],pop:+m[2],msPerDay:+m[3]});
+            }
+          fs.writeFileSync("out/seed-"+S+"-years.json",JSON.stringify({seed:+S,scenario:"founders",map:"medium",cpu:require("os").cpus()[0].model,rows},null,1));
+          console.log(rows.length+" years");' ${{ matrix.seed }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: founders200-seed-${{ matrix.seed }}
+          path: out/
