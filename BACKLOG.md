@@ -107,7 +107,6 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-1698](backlog/VB-1698.md)<a id="VB-1698"></a> | The membership graph: fold the dead's ended edges into the record | debt | 3 | S | Bound the graph's history in saves (rule 9) |
 | [VB-1701](backlog/VB-1701.md)<a id="VB-1701"></a> | Followers: the medium runs and the cost on the fixtures | - | 3 | S | VB-708 left its medium report and its cost on small-y40 and medium-ref unmeasured |
 | [VB-1706](backlog/VB-1706.md)<a id="VB-1706"></a> | Hay through sim/stores, so that its account closes | - | 3 | M | hh.hay is written outside the stores (meadows' carrying, byre's feeding and loss, droving, camp's leaving, herds' start): no ledger, so no account. |
-| [VB-1711](backlog/VB-1711.md)<a id="VB-1711"></a> | balance.js: made/need as a ratio of sums | - | 3 | S | the tool's made/need column is a mean of ratios that empty households inflate |
 | [VB-1714](backlog/VB-1714.md)<a id="VB-1714"></a> | Ways worn over the ice | roads | 3 | S | wear counted on water while its ice bears, drawn as trodden snow |
 | [VB-1720](backlog/VB-1720.md)<a id="VB-1720"></a> | The head's match for a member: a page door | fair | 3 | S | VB-276 gives the head's match for a member in the simulation (Sim.wish 'match' with {for, terms}, st.player.proposal, offered at the round); the page has no control to make one yet |
 | [VB-1728](backlog/VB-1728.md)<a id="VB-1728"></a> | Land rights: titles follow their parties' ends | debt | 3 | S | end or pass a title when its owner or user household ends |

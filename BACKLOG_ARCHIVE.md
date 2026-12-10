@@ -1057,3 +1057,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-1691](backlog/VB-1691.md) | Invariant: every world field the simulation writes is saved or derived | - | 3 | S | A static scan of w.* assignments in src/sim against the WORLD list of sim/saves and a declared list of derived fields |
 | [VB-1656](backlog/VB-1656.md) | Sim.load clears the world fields its save lacks | - | 3 | S | A save loads the same on a used world as on a fresh one (found by VB-1654: w.shut left over on a shared world). |
 | [VB-1505](backlog/VB-1505.md) | sim/pose: the tile at a map point by the grid's one locator | - | 3 | S | sim/pose.tileAt repeats hexLocator's arithmetic line for line; it calls the one in world/grid |
+| [VB-1711](backlog/VB-1711.md) | balance.js: made/need as a ratio of sums | - | 3 | S | the tool's made/need column is a mean of ratios that empty households inflate |
