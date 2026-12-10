@@ -1,5 +1,5 @@
 // @sys sim/drinking [agency]: the verb `drink` (VB-1585; design.md, Water by the site, The thirsty pawn): a pawn walks to the nearest source it
-import type { State, Job, Pawn, ThirstDue } from '../types.ts';
+import type { State, Job, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { FRESH, FRESHES } from '../world/water.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -20,6 +20,13 @@ import { workCommand } from './fit.ts';
 import { post } from './jobs.ts';
 // may draw at and drinks, and where its household's water is not in takes the household's fetch from there; and the pawns that ended a
 // day without a drink, held due (st.thirstDue) until THIRST.leave hours without one, when each leaves whatever it does to drink
+
+// A thirsty pawn held due (sim/drinking, @state st.thirstDue): due at `at`; `home` one that drank outside the working day and goes in.
+export interface ThirstDue {
+  pawn: number;
+  at: number;
+  home?: boolean;
+}
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/drinking', {

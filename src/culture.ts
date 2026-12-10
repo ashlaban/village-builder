@@ -1,11 +1,29 @@
 // @sys culture [social]: the cultures and their customs in force: a pawn's culture made, its causes, the villages' meetings, the yearly reckoning and the split
-import type { Pawn, Culture as CultureRecord, Settlement, CultureEnv, Cause, LastCause } from './types.ts';
+import type { Pawn, Culture as CultureRecord, Settlement, CultureEnv } from './types.ts';
 import * as VB from './vb.ts';
 import { DIMS, OFF, NOPT, TOTAL, PRACTICES } from './sim/customs.ts';
 import * as A from './sim/attitudes.ts';
 // ===== Customs: one culture-wide set, local practice per settlement =====
 // A settlement's practice changes only at its yearly meeting; the culture's customs change only at the yearly reckoning after all
 // meetings. What each person holds, and its daily drift, is sim/attitudes' (VB-417); the causes argued here move it through pull and hold.
+
+/** A pawn's cause (culture.ts advocate): an option of a custom it argues for until a year; natural: one it took up itself; won: its
+ * option became the practice. */
+export interface Cause {
+  dim: number;
+  opt: number;
+  until: number;
+  natural?: boolean;
+  won?: boolean;
+}
+/** A pawn's last cause that ended (culture.ts endCause): how, and the shares its village's last meeting gave it (null before one). */
+export type LastCause = {
+  dim: number;
+  opt: number;
+  since: number | null;
+  end: number;
+  how: string;
+} & ({ sup: null; vs: null; vsOpt: null; need: null } | { sup: number; vs: number; vsOpt: number; need: number });
 
 // Years and shares: the causes, the meetings' margins, the hold of a change, the reckoning and the split.
 const P = {

@@ -1,5 +1,5 @@
 // @sys sim/round [agency]: the moving round (autumn days 11 to 13, ASK.passes days; VB-692): on each day each village's step answers the offers
-import type { State, Pawn, Offer, KeptOffer, Village } from '../types.ts';
+import type { State, Pawn, Offer, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import { cal, DAY, YEAR, SEASON_DAYS, HUNGER, MARRIAGE, ASK } from './rules.ts';
 import { issue } from './commands.ts';
@@ -32,6 +32,9 @@ import { askMatch, askFor, staleWhy, freeToMarry, kinPush } from './asking.ts';
 //   and one refused asks anew, due the next day; on the first, each village's round (its store filled, the played pawn's wished match,
 //   its kin pressure, the visits its unmatched plan), then demand, claims, settlement and service, island-wide, each made an offer due
 //   at once; after the last, what is open lapses (split from sim/lifecycle, VB-876)
+
+/** An offer kept in st.offers: it has its id. */
+export type KeptOffer = Offer & { id: number };
 
 // The memos of where a couple would live (sim/matching matchRules), and a village's customs (sim/records practice).
 type Rules = ReturnType<typeof matchRules>;
