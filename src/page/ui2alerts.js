@@ -27,6 +27,9 @@ function lostFrost(f) {
   return lostSeen.ev;
 }
 const ALERT_LEVEL = ['info', 'warning', 'problem'];
+// The household's rules that hold a task of the plan back for good (sim/controller HOLDS), warned of; the others lift by waiting (the
+// thaw, the seed, timber on its way home, the woodpile's goal met, the next planning day).
+const ALERT_HOLDS = ['hands', 'window', 'wood', 'stone'];
 // The earliest day the year's first frost may come, as a day of the year: the draw's first autumn day on this world's climate.
 function frostEarliest() {
   const W = VB['sim/weather'].WEATHER,
@@ -185,6 +188,27 @@ const ALERT_RULES = [
         (fetch.length && !open.length ? ': fetching is in the plan' : ''),
       go: { tile: out[0].tile, chain: null },
       fix: open.map((o) => ({ tile: o.site, hud: 'planadd', target: o.target })),
+    };
+  },
+  // warning: a task of the plan held back by a household rule that will not lift by waiting (sim/controller HOLDS: the hands' fields,
+  // the sowing window's hours left, no wood or stone in reach); the playtest of 10 Dec: a second field cleared and broken was held by
+  // "the household's hands till 1 field", its task left the plan at the window's close, and nothing on the screen had said so
+  () => {
+    const P = planNow();
+    if (!P) return null;
+    const held = P.tasks.filter((t) => t.waits && t.waits.why === 'unposted' && ALERT_HOLDS.includes(t.waits.rule));
+    if (!held.length) return null;
+    const t = held[0],
+      C = TILE_CHAINS[t.kind];
+    return {
+      k: 'held',
+      level: 1,
+      icon: (C ? C.icon() : '') + actIcon('no'),
+      n: held.length > 1 ? String(held.length) : '!',
+      line:
+        `${C ? C.name : cap(t.kind)} is held: ${plainWords(t.waits.text)}` +
+        (held.length > 1 ? ` (and ${held.length - 1} more)` : ''),
+      go: Number.isInteger(t.site) && t.site >= 0 ? { tile: t.site, chain: null } : undefined,
     };
   },
   // info: a gathering of the played pawn's village has begun, or the fair (Kim, 6 Dec: the notice as it begins). An event, by the
