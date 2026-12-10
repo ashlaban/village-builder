@@ -12,6 +12,7 @@ const ALERT_FROST_DAYS = 3; // game days before the earliest frost the warning s
 // How long an event stays in the column: 5 real minutes of running play (Kim, 6 Dec: to begin with; a tuning value), or until dismissed.
 // A warning or a problem stays while its rule holds.
 const ALERT_SHOW = 5 * 60 * 1000;
+const ALERT_LAPSE_DAYS = 3; // game days before a Decision lapses that its alert turns a warning (Kim, 10 Dec)
 // The farm's latest crop lost to the frost: the record read from where it was last read to its end, never again from its start.
 /** @type {{st: object | null, at: number, farm: number, ev: any}} */
 const lostSeen = { st: null, at: 0, farm: -1, ev: null };
@@ -41,8 +42,23 @@ const alertPlanned = (chain, tile) => {
 };
 /** @typedef {{k: string, level: number, icon: string, n: string, line: string, event?: boolean, go?: any, fix?: any, life?: any,
  *   at?: number}} Alert */
-/** @type {((hh: object, f: any) => Alert | null)[]} the rules, in no order: the bar sorts by level */
+/** @type {((hh: object, f: any) => Alert | Alert[] | null)[]} the rules, in no order: the bar sorts by level */
 const ALERT_RULES = [
+  // info: a Decision ready and not yet seen, one an alert (Kim, 10 Dec: one look at the list clears them all; no pause), its tap opening
+  // the list at its row; a warning in the last ALERT_LAPSE_DAYS before it lapses (a portion). Gives a list: each is its own entry.
+  () =>
+    played() < 0
+      ? null
+      : Sim.choices(st, played())
+          .filter((d) => d.band === 'ready' && !ui.decSeen.has(decId(d)))
+          .map((d) => ({
+            k: `dec-${decId(d)}`,
+            level: Number.isFinite(d.lapses) && d.lapses - st.t <= ALERT_LAPSE_DAYS * Sim.DAY ? 1 : 0,
+            icon: decIcon(d.icon),
+            n: '',
+            line: `Ready: ${d.title || d.label}`,
+            go: { dec: decId(d) },
+          })),
   // (the line's news, the played pawn's death and its successor, is the life events' succession badge: page/ui2life)
   // info: fields ripe for harvest
   (hh, f) => {
@@ -222,7 +238,7 @@ const ALERT_RULES = [
 /** @returns {Alert[]} */
 function alertsNow(hh, f) {
   if (!hh || !f) return [];
-  return ALERT_RULES.map((r) => r(hh, f))
+  return ALERT_RULES.flatMap((r) => r(hh, f))
     .filter(Boolean)
     .map((a) => {
       const all = fixesOf(a),
@@ -300,15 +316,18 @@ function alertColumn(list, room) {
 function alertPanel(a) {
   const go = !a.go
     ? ''
-    : a.go.occ !== undefined
-      ? `<button type="button" class="u2-ygo" data-hud="jumpToOcc" data-tile="${a.go.tile}" data-occ="${a.go.occ}" ` +
-        `aria-label="Show the gathering" title="Show the gathering">${actIcon('target')}<span>Show</span></button>`
-      : a.go.chain
-        ? `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" data-chain="${a.go.chain}" ` +
-          `aria-label="${esc(`${TILE_CHAINS[a.go.chain].name}: jump there`)}" title="${esc(TILE_CHAINS[a.go.chain].name)}">` +
-          `${actIcon('target')}${TILE_CHAINS[a.go.chain].icon()}<span>${YEAR_GO[a.go.chain]}</span></button>`
-        : `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" aria-label="Jump to the alert" title="Jump to the alert">` +
-          `${actIcon('target')}<span>Jump</span></button>`;
+    : a.go.dec !== undefined
+      ? `<button type="button" class="u2-ygo" data-hud="openDec" data-id="${esc(a.go.dec)}" aria-label="Open the Decision" ` +
+        `title="Open the Decision">${ICON.signpost}<span>Open</span></button>`
+      : a.go.occ !== undefined
+        ? `<button type="button" class="u2-ygo" data-hud="jumpToOcc" data-tile="${a.go.tile}" data-occ="${a.go.occ}" ` +
+          `aria-label="Show the gathering" title="Show the gathering">${actIcon('target')}<span>Show</span></button>`
+        : a.go.chain
+          ? `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" data-chain="${a.go.chain}" ` +
+            `aria-label="${esc(`${TILE_CHAINS[a.go.chain].name}: jump there`)}" title="${esc(TILE_CHAINS[a.go.chain].name)}">` +
+            `${actIcon('target')}${TILE_CHAINS[a.go.chain].icon()}<span>${YEAR_GO[a.go.chain]}</span></button>`
+          : `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" aria-label="Jump to the alert" title="Jump to the alert">` +
+            `${actIcon('target')}<span>Jump</span></button>`;
   const gone = a.event
     ? `<button type="button" class="u2-ygo" data-hud="alertGone" data-k="${esc(a.k)}" aria-label="Dismiss">Dismiss</button>`
     : '';

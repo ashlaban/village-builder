@@ -73,6 +73,7 @@ function renderDec() {
   u2.dec.setAttribute('aria-label', ready ? `Decisions: ${ready} ready` : 'Decisions');
   u2.dec.title = 'Decisions';
   if (u2.decp.hidden) return;
+  for (const d of list) if (d.band === 'ready') ui.decSeen.add(decId(d)); // one look clears their alerts (Kim, 10 Dec)
   u2.decp.innerHTML = decListHTML(list);
   // the panel spans the screen's width under the top row; its pointer at the button
   const b = u2.dec.getBoundingClientRect();
