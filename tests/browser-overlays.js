@@ -141,6 +141,28 @@ const shot = async (page, name) => {
     await page.click('#u2LensBtn');
     await page.click('#u2Lenses [data-u2lens=""]');
     await showing(null, 'Plain');
+    // the key (page/ui2key, Kim 9 Dec 2026): a strip of the lens's colours over the corner, a tap unfolds the overlay's whole key
+    assert(await page.locator('#u2KeyBtn').isHidden(), 'no key strip with no lens on');
+    await page.click('#u2LensBtn');
+    assert(await page.locator('#u2KeyBtn').isHidden(), 'no key strip while the lenses are unfolded');
+    await page.click('#u2Lenses [data-u2lens="fertility"]');
+    await page.waitForTimeout(200);
+    const strip = await page.$$eval('#u2KeyBtn .u2-ksw', (s) => s.map((e) => e.textContent));
+    assert(
+      strip.length >= 2 && strip.some((t) => /^\d+$/.test(t)),
+      `the strip has fertility's colours and numbers: ${strip}`,
+    );
+    await page.click('#u2KeyBtn');
+    await page.waitForTimeout(200);
+    assert(await page.locator('#u2Keyp #fertilityKey').isVisible(), "a tap unfolds the overlay's own key");
+    assert(await page.locator('#u2Keyp #groundKey').isHidden(), 'only the key of the lens on');
+    await shot(page, 'key-open');
+    await page.click('#u2KeyBtn');
+    assert(await page.locator('#u2Keyp').isHidden(), 'a second tap folds the key');
+    await page.click('#u2LensBtn');
+    await page.click('#u2Lenses [data-u2lens=""]');
+    await page.waitForTimeout(200);
+    assert(await page.locator('#u2KeyBtn').isHidden(), 'Plain puts the strip away');
     // mural: the corner as the theme draws it
     await page.evaluate(() => window.__ov.theme('mural'));
     await page.click('#u2LensBtn');

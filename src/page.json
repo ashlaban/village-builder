@@ -84,5 +84,6 @@
   "page/ui2occ.js",
   "page/ui2cal.js",
   "page/ui2modes.js",
+  "page/ui2key.js",
   "page/frame.js"
 ]
