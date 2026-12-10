@@ -10,7 +10,7 @@ import { herdsOf } from './herds.ts';
 import { payInAnimals } from './droving.ts';
 import * as Stores from './stores.ts';
 import { issue } from './commands.ts';
-import { declare, type Prereq } from './choices.ts';
+import { declare, type Prereq, type Effect } from './choices.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 //   the couple's home, an advance on her share of its estate, and the morning gift (morgongåva) the groom's side books to her, hers if she
 //   is widowed; both in customary worth (sim/norms), valued once when a match is offered, the dowry led and laid at the close
@@ -354,10 +354,14 @@ declare('endow', {
   },
   preview: (st, id, a: any) => {
     if (!Number.isInteger(a.to)) return null;
-    const n = portionOf(st, id, a.to),
-      due = headOf(st, id) ? lotDue(st, headOf(st, id)!, a.to) : 0,
-      who = fullName(st.pawns[a.to]);
-    return `${who} is given ${n} rations of grain${n < due ? ` (of ${due} due; the rest is not owed)` : ''}, counted against ${who}'s share.`;
+    const to = a.to as number,
+      n = portionOf(st, id, to),
+      due = headOf(st, id) ? lotDue(st, headOf(st, id)!, to) : 0;
+    const E: Effect[] = [
+      { k: 'given', pawn: to, good: 'grain', n, ...(n < due ? { due } : {}) },
+      { k: 'counted', pawn: to, n },
+    ];
+    return E;
   },
   take: (st, id, a: any) => {
     const hh = headOf(st, id)!,

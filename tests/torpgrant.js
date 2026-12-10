@@ -69,7 +69,14 @@ function world(playHead) {
     ds.length === 1 && ds[0].band === 'ready' && ds[0].args.to === heir,
     `ready, for the heir (${JSON.stringify(ds)})`,
   );
-  check(typeof ds[0].preview === 'string' && ds[0].preview.length > 0, 'a preview in words');
+  check(
+    JSON.stringify(ds[0].preview) ===
+      JSON.stringify([
+        { k: 'granted', pawn: heir, place: 'torp' },
+        { k: 'counted', pawn: heir, n: GRANT.house, plus: 'herd' },
+      ]),
+    `the preview as data: granted, and the house counted (${JSON.stringify(ds[0].preview)})`,
+  );
   const r = issue(st, { actor: hh.holder, verb: 'choose', args: { key: 'grant', args: ds[0].args }, source: 'player' });
   check(r === true, `granted (${r})`);
   const a0 = st.pawns[heir].advance;

@@ -20,7 +20,7 @@ const KINDS = `(() => {
     pre = (k, sort, met) => ({ k, sort, have: met ? 1 : 0, need: 1, unit: '', met });
   C.declare('testgrant', { label: 'Grant the torp to Erik', icon: 'holder', who: head, options: () => [{}],
     prereqs: () => [pre('field', 'place', true), pre('timber', 'material', true), pre('people', 'social', true)],
-    preview: () => 'Erik and his household move to the torp.', take: () => 'granted the torp to Erik',
+    preview: (st, id) => [{ k: 'granted', pawn: id, place: 'torp' }, { k: 'counted', pawn: id, n: 240, plus: 'herd' }], take: () => 'granted the torp to Erik',
     lapses: (st) => (window.__decLapse ? st.t + 2 * 24 : null) });
   C.declare('testmove', { label: 'Marry and move: Per and Karin', icon: 'married', who: head, options: () => [{}],
     prereqs: () => [pre('courting', 'social', true), pre('people', 'social', true), pre('timber', 'material', false)],
@@ -137,7 +137,9 @@ assert(html.includes('window.__decTest'), 'page hook exists');
     assert(/timber: not yet/i.test(words), `the prerequisite's words: "${words}"`);
     await page.evaluate(() => document.querySelector('#u2Decp .u2-drow b').click());
     await page.waitForFunction(() =>
-      /move to the torp/.test(document.querySelector('#u2Decp .u2-drow.open')?.textContent || ''),
+      /is granted the torp.*240 counted against .*'s share/.test(
+        document.querySelector('#u2Decp .u2-drow.open')?.textContent || '',
+      ),
     );
     // Later unfolds
     await page.evaluate(() => document.querySelector('#u2Decp .u2-dfold').click());
