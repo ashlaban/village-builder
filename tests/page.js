@@ -187,6 +187,19 @@ async function main() {
       console.log(
         `repainted ${swapped} of ${before.length} overview chunks over ${frames} frames, the old picture shown for ${staleFrames}, ${holes} holes`,
       );
+      // VB-1490: a tile whose ground changed with no tree stage changed (only st.biomeDirty) is repainted too, and the set cleared
+      const t = tiles[0],
+        k0 = before[0][0],
+        was0 = lod.chunks.get(k0);
+      lod.st().biomeDirty.add(t);
+      let f = 0;
+      for (; f < 200 && (lod.st().biomeDirty.size || lod.chunks.get(k0) === was0 || lod.chunks.get(k0).stale); f++)
+        tick(1);
+      if (lod.st().biomeDirty.size || lod.chunks.get(k0) === was0)
+        fail(
+          `a tile in biomeDirty alone: ${lod.st().biomeDirty.size} left, its overview chunk not repainted after ${f} frames`,
+        );
+      else console.log(`a tile in biomeDirty alone repainted its overview chunk in ${f} frames`);
     }
     Object.assign(screen, was);
     lod.zoom(1);
