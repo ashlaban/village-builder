@@ -46,67 +46,78 @@ function buffers(w: World) {
       tgt: new Uint32Array(w.N),
       time: new Float64Array(w.N),
       run: 0,
-      open: null,
+      open: null as Heap | null,
     };
     scratch.set(w, s);
   }
   return s;
 }
-// A binary heap of tiles by key, in two plain arrays; the lower key first, ties by the lower tile index.
-function heap() {
-  const k: number[] = [],
-    n: number[] = [];
-  const less = (a: number, b: number) => k[a] < k[b] || (k[a] === k[b] && n[a] < n[b]);
-  // by temporaries, not by destructuring: a swap allocated two arrays, a garbage the search's inner loop made at every heap step
-  const swap = (a: number, b: number) => {
-    const ka = k[a],
-      na = n[a];
-    k[a] = k[b];
-    n[a] = n[b];
-    k[b] = ka;
-    n[b] = na;
-  };
-  return {
-    get size() {
-      return n.length;
-    },
-    clear() {
-      k.length = 0;
-      n.length = 0;
-    },
-    push(key: number, tile: number) {
-      let c = k.push(key) - 1;
-      n.push(tile);
-      while (c > 0) {
-        const p = (c - 1) >> 1;
-        if (!less(c, p)) break;
-        swap(c, p);
-        c = p;
-      }
-    },
-    pop() {
-      const top = n[0],
-        lk = k.pop(),
-        ln = n.pop();
-      if (n.length) {
-        if (lk === undefined || ln === undefined) throw new Error('heap: a key without its tile');
-        k[0] = lk;
-        n[0] = ln;
-        for (let c = 0; ;) {
-          const l = 2 * c + 1,
-            r = l + 1;
-          let m = c;
-          if (l < n.length && less(l, m)) m = l;
-          if (r < n.length && less(r, m)) m = r;
-          if (m === c) break;
-          swap(c, m);
-          c = m;
+// A binary heap of tiles by key, in two typed arrays grown by doubling; the lower key first, ties by the lower tile index. Typed, so that
+// a key or a tile is never boxed: plain arrays of numbers made a heap number at every pop (the searches' largest garbage, 10 Dec 2026).
+// The order is the plain arrays' to the bit (keys are doubles either way), so every route found is the same.
+class Heap {
+  k = new Float64Array(256);
+  n = new Int32Array(256);
+  size = 0;
+  clear() {
+    this.size = 0;
+  }
+  // twice the room, the entries kept
+  grow() {
+    const k = new Float64Array(this.k.length * 2),
+      n = new Int32Array(this.n.length * 2);
+    k.set(this.k);
+    n.set(this.n);
+    this.k = k;
+    this.n = n;
+  }
+  push(key: number, tile: number) {
+    if (this.size === this.n.length) this.grow();
+    const { k, n } = this;
+    let c = this.size++;
+    while (c > 0) {
+      const p = (c - 1) >> 1,
+        kp = k[p];
+      if (!(key < kp || (key === kp && tile < n[p]))) break;
+      k[c] = kp;
+      n[c] = n[p];
+      c = p;
+    }
+    k[c] = key;
+    n[c] = tile;
+  }
+  pop() {
+    const { k, n } = this,
+      top = n[0],
+      size = --this.size;
+    if (size <= 0) return top;
+    const lk = k[size],
+      ln = n[size];
+    let c = 0;
+    for (;;) {
+      const l = 2 * c + 1,
+        r = l + 1;
+      if (l >= size) break;
+      let m = l,
+        km = k[l];
+      if (r < size) {
+        const kr = k[r];
+        if (kr < km || (kr === km && n[r] < n[l])) {
+          m = r;
+          km = kr;
         }
       }
-      return top;
-    },
-  };
+      if (!(km < lk || (km === lk && n[m] < ln))) break;
+      k[c] = km;
+      n[c] = n[m];
+      c = m;
+    }
+    k[c] = lk;
+    n[c] = ln;
+    return top;
+  }
 }
+const heap = () => new Heap();
 VB.counter('routeSearch', 'A* searches started');
 VB.counter('routeExpand', 'Tiles removed from the A* heap (including duplicates)');
 // The route from `from` to `to` a walker of load class `cls` (sim/walking DISCOMFORT.load: 0 unladen, 1 on the back, 2 with a cart)
@@ -123,7 +134,7 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
   const S = buffers(w),
     { g, prev, mark, shut, time } = S,
     run = ++S.run,
-    open = heap(),
+    open = S.open || (S.open = heap()),
     lo = ROUTE.minStep,
     k = DISCOMFORT.weight * DISCOMFORT.load[cls];
   // Among routes that cost the same (on open ground there are many: every staircase between two tiles), the one nearest the straight
@@ -141,6 +152,7 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
   time[from] = 0;
   prev[from] = -1;
   mark[from] = run;
+  open.clear();
   open.push(h(from), from);
   while (open.size) {
     const i = open.pop();
