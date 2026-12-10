@@ -57,9 +57,14 @@ function heap() {
   const k: number[] = [],
     n: number[] = [];
   const less = (a: number, b: number) => k[a] < k[b] || (k[a] === k[b] && n[a] < n[b]);
+  // by temporaries, not by destructuring: a swap allocated two arrays, a garbage the search's inner loop made at every heap step
   const swap = (a: number, b: number) => {
-    [k[a], k[b]] = [k[b], k[a]];
-    [n[a], n[b]] = [n[b], n[a]];
+    const ka = k[a],
+      na = n[a];
+    k[a] = k[b];
+    n[a] = n[b];
+    k[b] = ka;
+    n[b] = na;
   };
   return {
     get size() {
@@ -149,12 +154,15 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
       S.found = g[to]; // the route's key at the goal, its choice cost: what bounds the tiles this search popped (kept, below)
       return p.reverse();
     }
+    const di = k ? discomfort(w, i) : 0, // tile i's, the same for its six steps
+      ti = time[i],
+      gi = g[i];
     for (let d = 0; d < 6; d++) {
       const j = w.nb[i * 6 + d];
       if (j < 0 || shut[j] === run || (j !== to && !through(w, j)) || gateMiss(w, i, j)) continue; // a house's gate (VB-1951)
       const t = step(w, i, j),
-        tj = time[i] + t,
-        gj = g[i] + (k ? t * (1 + (k * (discomfort(w, i) + discomfort(w, j))) / 2) : t) + standingCost(w, i, j, cls);
+        tj = ti + t,
+        gj = gi + (k ? t * (1 + (k * (di + discomfort(w, j))) / 2) : t) + standingCost(w, i, j, cls);
       if (tj > maxCost || (mark[j] === run && gj >= g[j])) continue;
       g[j] = gj;
       time[j] = tj;
