@@ -193,8 +193,7 @@ function dropUnproposed(st: State, hid: number, kept: Set<RecordStep> | null) {
 // Whether adopted step s of household hid carries a job of the household's still standing (sim/controller tidy keeps it then).
 function standing(st: State, hid: number, s: RecordStep) {
   const mine = st.jobsBy.get(`household:${hid}`);
-  if (mine)
-    for (const j of mine) if (taskStep(st, hid, j.key, j.kind, j.site, carries) === s) return true;
+  if (mine) for (const j of mine) if (taskStep(st, hid, j.key, j.kind, j.site, carries) === s) return true;
   return false;
 }
 // `kept` with the steps that carry a job of household hid still standing (one in hand, its rule no longer posting it): an adopted task
