@@ -32,7 +32,7 @@ import * as Customs from './customs.ts';
 import { COURT, review, leavers } from './courting.ts';
 import { askPlace, headPlace, servantOf } from './places.ts';
 import { unpaid, unpaidLeave } from './service.ts';
-import { smallVillage, waitingByVillage, reachOf } from './settle.ts';
+import { smallVillage, waitingByVillage, reachOf, settleAsk } from './settle.ts';
 import { handover, betrothedOf } from './marriage.ts';
 import { declare } from './choices.ts';
 import { heirWhy } from './projectmenu.ts';
@@ -423,8 +423,8 @@ function heldAsk(st: State, p: Pawn) {
   return 'held';
 }
 // The rungs of land for pawn id (r 'farm', 'plot' or 'party'), asked when asked and answered within its days (Kim, 9 Dec 2026), not
-// at the round: the ask made ('farm', 'plot'), 'stay' for an heir who stays, 'nobody' for new land (the round's walk asks for it, and
-// an heir stays: VB-696), 'tried' where it asked and nobody took it up, or null where the rung is not open. `round`: an ask of the round.
+// at the round: the ask made ('farm', 'plot'), 'party' where it leaves for new land, 'nobody' where it drew to stay (an heir stays:
+// VB-696), 'tried' where it asked and nobody took it up, or null where the rung is not open. `round`: an ask of the round.
 function landRung(st: State, id: number, r: string, answered: number, round: boolean, heirFirst: boolean) {
   const p = st.pawns[id];
   // one of a party building a new farm asks none at home: it waits for the move (sim/sites)
@@ -436,10 +436,11 @@ function landRung(st: State, id: number, r: string, answered: number, round: boo
     askLand(st, id, f.village, { farm: f.id }, answered, round);
     return Number.isInteger(p.ask) ? 'farm' : 'tried';
   }
-  // open by the fact the round's walk reads: a plot where the village is not crowded, new land where it is (plan, section 3)
+  // open by the year's crowding (sim/settle markCrowded): a plot where the village is not crowded, new land where it is (plan, section 3)
   const v = st.villages[settlementIdOf(st, p) ?? -1];
   if (!v || !!v.crowded !== (r === 'party')) return null;
-  if (r === 'party') return 'nobody';
+  // new land: one of a crowded village draws to leave on its own day (sim/settle settleAsk; Kim, 10 Dec 2026), not at the round
+  if (r === 'party') return settleAsk(st, id) ? 'party' : 'nobody';
   // a plot is asked of the one who speaks for the village
   if (hasPlot(st, id) || claimableFarm(st, id) !== null || plotsFull(st, v)) return null;
   if (heirFirst && placeIfMarried(st, id) !== null) return 'stay'; // the heir stays

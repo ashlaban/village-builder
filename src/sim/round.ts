@@ -24,7 +24,7 @@ import * as M_sim_tenancy from './tenancy.ts';
 import { kinOk, poolFor, sideScore, matchRules, wishedMatches, matchBar, askerOf, askedOf } from './matching.ts';
 import { seekVisit } from './visits.ts';
 import { askPlace, headPlace, placeAll, placeKey, servantOf } from './places.ts';
-import { settleRound } from './settle.ts';
+import { markCrowded } from './settle.ts';
 import { villagesOfStep } from './meetings.ts';
 import { askMatch, askFor, staleWhy, freeToMarry, kinPush } from './asking.ts';
 //   due to its people (sim/offers, in the order ASK.order; of the matches one is asked by, the best as its side reads it first, VB-693),
@@ -87,7 +87,7 @@ function phase(st: State, n: number, d: number, now: number) {
     // with nobody to have them (sim/allotment)
     startPlots(st, () => false);
   } else if (n === VILLAGE_STEPS + 1)
-    settleRound(st); // adults of a crowded village may leave for new land (docs/review-expansion.md)
+    markCrowded(st); // the crowding read for the year: its waiting adults draw to leave on their own asking days (sim/asking)
   else if (n === VILLAGE_STEPS + 2 && PASSES === 1) lapseRound(st);
   st.visualDirty = true;
 }
