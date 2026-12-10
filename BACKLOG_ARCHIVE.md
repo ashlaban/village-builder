@@ -1055,3 +1055,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-1688](backlog/VB-1688.md) | Invariant: a straight-line leg is counted, and the count is zero | - | 3 | S | A declared work counter for the straight-line fallback of sim/journeys, asserted zero on constructed states |
 | [VB-1690](backlog/VB-1690.md) | Invariant: a check draws nothing | - | 3 | S | A verb's check and a decider's yes or no leave every random stream unchanged |
 | [VB-1691](backlog/VB-1691.md) | Invariant: every world field the simulation writes is saved or derived | - | 3 | S | A static scan of w.* assignments in src/sim against the WORLD list of sim/saves and a declared list of derived fields |
+| [VB-1656](backlog/VB-1656.md) | Sim.load clears the world fields its save lacks | - | 3 | S | A save loads the same on a used world as on a fresh one (found by VB-1654: w.shut left over on a shared world). |
