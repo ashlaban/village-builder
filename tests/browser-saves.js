@@ -3,7 +3,7 @@
 // continue, a save of another build (refused; Delete it; Start a new game), Delete archipelago, a file round trip and a file of another
 // build, the auto slot when the page is hidden, Main menu then Back to game, and no console errors.
 // `node tests/browser-saves.js OUTDIR` also leaves screenshots (landing, saves overlay, generation screen; desktop and phone) in OUTDIR.
-const { builtPage, setPace, mainMenu } = require('./lib/page');
+const { builtPage, setPace, mainMenu, dismissLife } = require('./lib/page');
 const { chromium } = require('playwright'),
   fs = require('fs'),
   path = require('path'),
@@ -148,6 +148,8 @@ const check = (ok, m) => {
     const { st, Sim } = window.__play;
     Sim.advance(st, Sim.DAY * 100);
   });
+  await page.waitForTimeout(300); // a life card born of the hundred days lies over the overlay until dismissed (page/ui2life)
+  await dismissLife(page);
   await page.click('#savesBody [data-save="3"]');
   await settle(2);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#savesBody [data-file="save"]')]);
