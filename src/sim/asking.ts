@@ -423,8 +423,8 @@ function heldAsk(st: State, p: Pawn) {
   return 'held';
 }
 // The rungs of land for pawn id (r 'farm', 'plot' or 'party'), asked when asked and answered within its days (Kim, 9 Dec 2026), not
-// at the round: the ask made ('farm', 'plot'), 'party' where it leaves for new land, 'nobody' where it drew to stay (an heir stays:
-// VB-696), 'tried' where it asked and nobody took it up, or null where the rung is not open. `round`: an ask of the round.
+// at the round: the ask made ('farm', 'plot'), 'nobody' for new land (askingDay draws for it, and an heir stays: VB-696), 'tried'
+// where it asked and nobody took it up, or null where the rung is not open. `round`: an ask of the round.
 function landRung(st: State, id: number, r: string, answered: number, round: boolean, heirFirst: boolean) {
   const p = st.pawns[id];
   // one of a party building a new farm asks none at home: it waits for the move (sim/sites)
@@ -439,8 +439,8 @@ function landRung(st: State, id: number, r: string, answered: number, round: boo
   // open by the year's crowding (sim/settle markCrowded): a plot where the village is not crowded, new land where it is (plan, section 3)
   const v = st.villages[settlementIdOf(st, p) ?? -1];
   if (!v || !!v.crowded !== (r === 'party')) return null;
-  // new land: one of a crowded village draws to leave on its own day (sim/settle settleAsk; Kim, 10 Dec 2026), not at the round
-  if (r === 'party') return settleAsk(st, id) ? 'party' : 'nobody';
+  // new land: one of a crowded village draws to leave on its own day, whatever else it asked (askingDay)
+  if (r === 'party') return 'nobody';
   // a plot is asked of the one who speaks for the village
   if (hasPlot(st, id) || claimableFarm(st, id) !== null || plotsFull(st, v)) return null;
   if (heirFirst && placeIfMarried(st, id) !== null) return 'stay'; // the heir stays
@@ -550,6 +550,9 @@ function askingDay(st: State) {
   while (st.asking.length && st.asking[0].t <= st.t) {
     const id = nextAsking(st);
     if (id === null) continue;
+    // one of a crowded village first draws to leave for new land on its own day, whatever it asks then (sim/settle settleAsk; Kim,
+    // 10 Dec 2026), as all did at the round: not one who holds an offer
+    settleAsk(st, id);
     const r = askFor(st, id);
     if (r === 'match' || r === 'farm' || r === 'plot' || r === 'place') {
       VB.count.asksMade++;
