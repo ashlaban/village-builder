@@ -23,15 +23,14 @@ import { countDemand, refreshRoles } from './heirs.ts';
 import * as M_sim_tenancy from './tenancy.ts';
 import { kinOk, poolFor, sideScore, matchRules, wishedMatches, matchBar, askerOf, askedOf } from './matching.ts';
 import { seekVisit } from './visits.ts';
-import { unpaid, unpaidLeave } from './service.ts';
 import { askPlace, headPlace, placeAll, placeKey, servantOf } from './places.ts';
 import { settleRound } from './settle.ts';
 import { villagesOfStep } from './meetings.ts';
 import { askMatch, askFor, staleWhy, freeToMarry, kinPush } from './asking.ts';
 //   due to its people (sim/offers, in the order ASK.order; of the matches one is asked by, the best as its side reads it first, VB-693),
-//   and one refused asks anew, due the next day; on the first, each village's round (its store filled, the played pawn's wished match,
-//   its kin pressure, the visits its unmatched plan), then demand, claims, settlement and service, island-wide, each made an offer due
-//   at once; after the last, what is open lapses (split from sim/lifecycle, VB-876)
+//   and one refused asks anew, due the next day; on the first, each village's roles read afresh, then demand, the plots allotted afresh
+//   and settlement, island-wide; after the last, what is open lapses. Matches, kin pressure, visits, land, places and servants leaving
+//   went to their own days (sim/asking, matchDay; Kim, 9-10 Dec 2026) (split from sim/lifecycle, VB-876)
 
 /** An offer kept in st.offers: it has its id. */
 export type KeptOffer = Offer & { id: number };
@@ -45,7 +44,8 @@ const PASSES: number = ASK.passes;
 // Each day, each village's step, a village a step in the order of village id from the one the year turns to (village k of n on step k
 // while n is at most VILLAGE_STEPS, else on floor(k * VILLAGE_STEPS / n)): the offers due to its people are answered (answerDue); on the
 // first day, then its own round (villageRound), and three phases on fixed steps from 18:00, island-wide: demand, claims on empty farms
-// and plots; settlement; service, what is owed and standing. Fixed, since settlement founds villages. After the last day's last step,
+// and plots; settlement; and a step where nothing is left (servants leave on their own day, sim/asking courtDay). Fixed, since
+// settlement founds villages. After the last day's last step,
 // what is open of the round lapses. Nothing is kept from one step for the next, so nothing is saved: the day and the step say what is
 // due. `movingRound` runs every step of every day at once (the drawer's button, the tests), each day's offers as due on its day.
 const ROUND_STEPS = VILLAGE_STEPS + 3;
@@ -88,14 +88,7 @@ function phase(st: State, n: number, d: number, now: number) {
     startPlots(st, () => false);
   } else if (n === VILLAGE_STEPS + 1)
     settleRound(st); // adults of a crowded village may leave for new land (docs/review-expansion.md)
-  else if (n === VILLAGE_STEPS + 2) {
-    // one of a courting couple a head refused (sim/courting, VB-036) and a servant its master has not paid, who goes home first
-    // (VB-637), ask a short head for a place whatever the hands at home, due at once (sim/service askPlace, VB-694); the places asked
-    // through the year are answered at the villages' steps
-    const unhomed = unpaidLeave(st, unpaid(st));
-    leaveForService(st, unhomed); // a courting couple refused leave on their own day (sim/asking courtDay)
-    if (PASSES === 1) lapseRound(st);
-  }
+  else if (n === VILLAGE_STEPS + 2 && PASSES === 1) lapseRound(st);
   st.visualDirty = true;
 }
 // ---- the offers due at the round (VB-692; plan VB-682, section 2) ----
@@ -157,12 +150,6 @@ function answerDue(st: State, v: number | null, d: number, now: number) {
   }
   if (changed) refreshRoles(st);
   return married;
-}
-// Those of `ids` (a courting couple a head refused, a servant unpaid with no home to go to) ask a place at once, oldest first.
-function leaveForService(st: State, ids: number[]) {
-  const going = [...new Set(ids)].map((id) => st.pawns[id]).sort((a, b) => a.born - b.born || a.id - b.id);
-  for (const q of going) askPlace(st, q.id, st.t, { anyHands: true });
-  refreshRoles(st);
 }
 // A place refused or lapsed on day d of the round, its maker offers or asks anew that evening, due the next day (plan, section 2):
 // the head to his next adult, the adult to its next head, the one who refused it excepted. Not on the last day.

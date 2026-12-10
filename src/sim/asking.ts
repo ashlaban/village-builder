@@ -31,6 +31,7 @@ import { kinOk, sideScore, matchRules, courts, askerOf, askedOf, askedBy, poolFo
 import * as Customs from './customs.ts';
 import { COURT, review, leavers } from './courting.ts';
 import { askPlace, headPlace, servantOf } from './places.ts';
+import { unpaid, unpaidLeave } from './service.ts';
 import { smallVillage, waitingByVillage, reachOf } from './settle.ts';
 import { handover, betrothedOf } from './marriage.ts';
 import { declare } from './choices.ts';
@@ -397,10 +398,13 @@ function offerKnown(st: State, e: CourtDue) {
 }
 // At ASK.hour, before the askings: the couples whose pregnancy is known by now (the head of the queue only; Rules for cost, 4).
 // Daily, the courting couples are read (when asked, not at the round: Kim, 9 Dec 2026): a courtship that has run out ends (VB-036),
-// and one of a couple a head refused half a year ago, who holds that head in ill will, asks for a place whatever the hands at home.
+// and one of a couple a head refused half a year ago, who holds that head in ill will, asks for a place whatever the hands at home; and
+// a servant its master owes more than SERVICE.unpaid years' wages goes home (VB-637), or with no home to go to asks a place, on the
+// day it is owed that much (when asked, not at the round: Kim, 9 Dec 2026). Oldest first.
 function courtDay(st: State) {
   review(st);
-  for (const id of leavers(st).sort((a, b) => st.pawns[a].born - st.pawns[b].born || a - b))
+  const going = [...new Set([...leavers(st), ...unpaidLeave(st, unpaid(st))])];
+  for (const id of going.sort((a, b) => st.pawns[a].born - st.pawns[b].born || a - b))
     askPlace(st, id, dueAnswer(st), { anyHands: true, round: false });
   const q = st.courtDue;
   while (q && q.length && q[0].t <= st.t) {
