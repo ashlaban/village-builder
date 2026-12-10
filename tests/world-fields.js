@@ -43,6 +43,16 @@ assert.ok(
   planted.some((w) => w.path === 'w.hx' || (w.path || '').startsWith('w.hx')) && !kept.has('hx'),
   `a planted write of w.hx is seen and is in neither list: ${JSON.stringify(planted.map((w) => w.path))}`,
 );
+// VB-1656: sim/saves GENERATED is what a world has of WORLD as generated (a load keeps those for an older save and clears the rest)
+{
+  const w = require('./lib/probe.js').island(7),
+    { GENERATED } = VB['sim/saves'];
+  assert.deepStrictEqual(
+    [...GENERATED].sort(),
+    WORLD.filter((k) => w[k]).sort(),
+    'GENERATED names the WORLD fields a generated world has',
+  );
+}
 console.log(
   `world-fields ok: ${all.length} world fields written in src/sim, each saved (${WORLD.length}) or derived (${Object.keys(WORLD_DERIVED).length})`,
 );

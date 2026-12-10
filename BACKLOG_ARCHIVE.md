@@ -1055,3 +1055,8 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-1688](backlog/VB-1688.md) | Invariant: a straight-line leg is counted, and the count is zero | - | 3 | S | A declared work counter for the straight-line fallback of sim/journeys, asserted zero on constructed states |
 | [VB-1690](backlog/VB-1690.md) | Invariant: a check draws nothing | - | 3 | S | A verb's check and a decider's yes or no leave every random stream unchanged |
 | [VB-1691](backlog/VB-1691.md) | Invariant: every world field the simulation writes is saved or derived | - | 3 | S | A static scan of w.* assignments in src/sim against the WORLD list of sim/saves and a declared list of derived fields |
+| [VB-1656](backlog/VB-1656.md) | Sim.load clears the world fields its save lacks | - | 3 | S | A save loads the same on a used world as on a fresh one (found by VB-1654: w.shut left over on a shared world). |
+| [VB-1505](backlog/VB-1505.md) | sim/pose: the tile at a map point by the grid's one locator | - | 3 | S | sim/pose.tileAt repeats hexLocator's arithmetic line for line; it calls the one in world/grid |
+| [VB-1711](backlog/VB-1711.md) | balance.js: made/need as a ratio of sums | - | 3 | S | the tool's made/need column is a mean of ratios that empty households inflate |
+| [VB-1692](backlog/VB-1692.md) | Invariant: a tunable states its unit | - | 3 | S | A lint on @tunable lines for a unit word, with a baseline that only falls |
+| [VB-1949](backlog/VB-1949.md) | Refactor: the state invariants as checks by owning module, joined | - | 2 | M | tests/lib/invariants.js 24 to at most 3 a file (VB-1406, after step 4) |

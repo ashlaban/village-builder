@@ -2,32 +2,13 @@
 import type { State, Agent, Stay, Gift, FetchedGift } from '../types.ts';
 import * as VB from '../vb.ts';
 import { TICKS } from './rules.ts';
+import { hexAt } from '../world/grid.ts';
 import { workTick } from './progress.ts';
 import type { Walk } from './legs.ts';
 // (sim/legs) at any moment between its start and its end, and its bed; split from sim/agents (VB-422)
 
-// The tile at map point (x, y), or -1 off the map.
-function tileAt(st: State, x: number, y: number) {
-  const w = st.w,
-    R = w.R,
-    HW = w.HW,
-    AP = w.AP;
-  const px = x - AP,
-    py = y - R,
-    qf = ((Math.sqrt(3) / 3) * px - py / 3) / R,
-    rf = ((2 / 3) * py) / R,
-    sf = -qf - rf;
-  let q = Math.round(qf),
-    r = Math.round(rf),
-    s = Math.round(sf);
-  const dq = Math.abs(q - qf),
-    dr = Math.abs(r - rf),
-    ds = Math.abs(s - sf);
-  if (dq > dr && dq > ds) q = -r - s;
-  else if (dr > ds) r = -q - s;
-  const col = q + ((r - (r & 1)) >> 1);
-  return r >= 0 && r < w.ROWS && col >= 0 && col < w.COLS ? r * w.COLS + col : -1;
-}
+// The tile at map point (x, y), or -1 off the map: the grid's one locator (world/grid hexAt, VB-1505).
+const tileAt = (st: State, x: number, y: number) => hexAt(st.w, x, y);
 // The tile the pawn is on now (placeOf: a walker along its leg).
 const tileHere = (st: State, a: Agent) => {
   const [x, y] = placeOf(st, a);
