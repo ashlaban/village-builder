@@ -45,6 +45,12 @@ whole generated island or a run of years goes to extended, and the rule it prote
   as a gate only what must hold under any tuning (conservation, an invariant, the rule's own arithmetic). Turn such a check into a
   target when a tuning next breaks it, instead of picking a new seed or day.
 
+**Reads of another module's state** (Kim, 10 December 2026). `tests/reads.js` counts, a module, the fields it reads that another
+module owns and fewer than ten modules read (the rest is the vocabulary every system speaks). The counts in
+`tests/reads-baseline.json` may only fall, and a new module starts at none: a new such read goes through a question its owner
+exports, or, in a hot loop only, is permitted beside the loop by a line `// @reads household.grain: why the loop reads the field
+itself`. `node tests/reads.js --permits` lists the permissions with their reasons.
+
 ## Measured (13 November 2026, 4 cores, Node 22)
 
 | Run | Scripts | Wall clock | CPU | Result |
