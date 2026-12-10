@@ -443,14 +443,35 @@ function hasRoute(st: State, from: number, to: number) {
       found = m.path;
       if (found.length > 1) costs(st).set(k, m.cost);
     } else {
+      if (noRoute(st).has(k)) {
+        VB.count.routeNoneKnown++;
+        return false;
+      }
       found = findRoute(st.w, from, to);
-      if (!found) return false;
+      if (!found) {
+        noRoute(st).add(k);
+        return false;
+      }
       searched(st, k, found);
     }
   }
   st.pathCache.set(k, found);
   trimRoutes(st);
   return true;
+}
+// The pairs of tiles (from * N + to) hasRoute found no route between since the ground last changed (Extended checks, 10 Dec: populous
+// small seed 3 spent its 26th year asking again, each six-minute step, for the same few unreachable sites, ~20x the day's time). Emptied
+// whenever a tile's cost changes (costChanged) or the ground does (groundChanged), so it answers exactly as a new search would: not
+// saved, and nothing decided depends on whether it is full.
+const NO_ROUTE = new WeakMap<State, Set<number>>(); // lint-allow: derived, emptied on every change of ground
+VB.counter(
+  'routeNoneKnown',
+  'Route questions answered "none" from the pairs found unreachable since the ground last changed (sim/routes)',
+);
+function noRoute(st: State) {
+  let s = NO_ROUTE.get(st);
+  if (!s) NO_ROUTE.set(st, (s = new Set()));
+  return s;
 }
 // Whether a walk from `from` to `to` has a way by land, asked by a verb's check or a refusal (VB-329): the cache is read, and a search
 // made is not kept, so it changes no state (a check must not). A route set aside (takeKept) is not taken: that is a change.
@@ -489,6 +510,7 @@ const costChanged = (st: State, tile: number) => {
   if (!st.routeDirty.has(tile)) note(kept(st).today, st.w.COLS, tile);
   st.routeDirty.add(tile);
   ASKED.delete(st); // a check's route is not taken across a change of ground
+  NO_ROUTE.delete(st);
   recost(st.w, tile); // the compiled ground (sim/walking, VB-808)
   invalidateReach(st.w, tile);
 };
@@ -497,6 +519,7 @@ VB.counter('routeRefresh', 'Cached routes tested for invalidation');
 // day's end, and none set aside is taken back (thousands of tiles changed at once).
 function groundChanged(st: State) {
   ASKED.delete(st);
+  NO_ROUTE.delete(st);
   VB.count.routeRefresh += st.pathCache.size;
   st.pathCache.clear();
   st.routeCosts = null;
