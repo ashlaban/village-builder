@@ -348,6 +348,10 @@ declare('endow', {
     ];
     return P;
   },
+  lapses: (st, id, a: any) => {
+    const p = Number.isInteger(a.to) ? st.pawns[a.to].portion : null;
+    return p ? p.t + PORTION.days : null;
+  },
   preview: (st, id, a: any) => {
     if (!Number.isInteger(a.to)) return null;
     const n = portionOf(st, id, a.to),

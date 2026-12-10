@@ -52,6 +52,9 @@ Decide / Not now. Icons first, words a tap away (Kim, 27 Nov).
 
 An info alert (level 0, page/ui2alerts) when a Decision first becomes ready: "Ready: marry and move". Its fix opens the screen at that
 row. It stays while the Decision is ready and not seen; once seen it leaves the bar but the screen keeps it.
+Kim, 10 Dec, Decided: one alert per ready Decision, in the left column; its Open opens the list at its row; "seen" is opening the
+Decisions list, which clears them all at one look; a ready Decision does not pause the game; a Decision that lapses (a portion) turns
+its alert into a warning in its last 3 game days (ALERT_LAPSE_DAYS; the kind's `lapses`).
 
 ## 5. The event screen
 
