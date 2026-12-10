@@ -224,7 +224,7 @@ function u2Init() {
   u2.menu.addEventListener('click', () => showLanding());
   // the debug corner under the main menu (Kim, 7 Dec 2026): the old interface's debug drawer (page/drawer), taken into the new interface
   // and unfolded under it in its look (src/ui2.css)
-  if (UI2) u2.dbgwrap.appendChild(document.getElementById('drawer')); // in the old interface it stays in its dock
+  if (UI2) u2.dbgwrap.appendChild(document.getElementById('drawer')); // in the old interface it stays where it is
   u2.dbg.addEventListener('click', () => openDrawer('debug'));
 }
 // Each frame (page/frame): the date and the speed pressed, written only when they change.

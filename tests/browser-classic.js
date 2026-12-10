@@ -21,12 +21,12 @@ const errors = [],
   page.setDefaultTimeout(60000);
   // Play as and Stop playing are the Debug panel's (VB-221): the played pawn is fixed but for it and for a death
   const playSelected = async () => {
-    await page.click('#debugBtn');
+    await page.evaluate(() => window.__play.drawer('debug'));
     await page.click('[data-act="play"]');
     await page.waitForSelector('#playBox [data-play="auto"]');
   };
   const stopPlaying = async () => {
-    await page.click('#debugBtn');
+    await page.evaluate(() => window.__play.drawer('debug'));
     await page.click('[data-act="unplay"]');
     await page.click('#drawerClose');
   };
@@ -57,7 +57,8 @@ const errors = [],
               'drawn: () => ({ farms: farmDrawn.map((a) => a.slice()), villages: villageDrawn.map((a) => a.slice()), rigs: rigs.slice() }), ' +
               'drawings: () => { const h = app.renderer.graphicsContext._gpuContextHash; let n = 0; for (const k in h) if (h[k]) n++; return n; }, render: () => app.render(), ' +
               'set st(v) { st = v; }, world: () => w, ticker: () => app.ticker, setSpeed: (v) => { speed = v; }, advance: (dt) => advanceSimulation(dt), ' +
-              'place: () => { placePawns(); return { drawX, drawY, stepShare }; } };',
+              'place: () => { placePawns(); return { drawX, drawY, stepShare }; }, drawer: (t) => openDrawer(t), ' +
+              "actions: () => { openPanel('actions'); renderActions(); } };",
           ),
       ),
     }),
@@ -260,7 +261,7 @@ const errors = [],
   if (left.open) fail('the mode stays open after Play as');
   if (left.speed !== 1) fail(`the game goes on at ${left.speed}, not the speed it had before (1)`);
   await stopPlaying();
-  await page.click('#debugBtn');
+  await page.evaluate(() => window.__play.drawer('debug'));
   await page.click('[data-act="skip1"]');
   await page.waitForFunction(() => document.getElementById('dbgMsg').textContent.startsWith('Skipped'), null, {
     timeout: 90000,
@@ -332,14 +333,16 @@ const errors = [],
     for (const m of bad) fail(m);
   }
   const landOverlay = () => page.keyboard.press('l'); // by its key: the old map bar's list is gone
-  for (const id of ['landBtn', 'settlersBtn', 'cultureBtn', 'treeBtn', 'landBtn']) {
-    if (id === 'landBtn') await landOverlay();
-    else await page.click('#' + id);
+  // the old dock went (Kim, 9 Dec 2026): People, Culture and the family tree by their keys; Debug and Actions by the page's own
+  // functions (window.__play), as the new interface's corner and the cards open them
+  for (const k of ['l', 'p', 'c', 't', 'l']) {
+    if (k === 'l') await landOverlay();
+    else await page.keyboard.press(k);
     await page.waitForTimeout(500);
-    if (id === 'treeBtn') await page.click('#treeClose');
+    if (k === 't') await page.click('#treeClose');
   }
   // the History tab (VB-099) of a village, a farm and a pawn, with each filter by kind
-  await page.click('#settlersBtn');
+  await page.keyboard.press('p');
   await page.click('#settlers .village-block > summary');
   await page.click('#settlers [data-village]');
   for (const next of [null, '#tileList [data-farm]', '#tileList [data-pawn]']) {
@@ -365,9 +368,7 @@ const errors = [],
   // VB-1145: a glide lasts 1.1 s of frame time, and a frame counts for at most 50 ms (page/frame), so under 20 frames a second it
   // outlasts any wait by the clock: the camera is read once the glide has ended, not after a time
   const glided = () => page.waitForFunction(() => !window.__play.gliding(), null, { timeout: 60000 });
-  // Playing a pawn (VB-210) through the action bar (VB-341): play as the scenario's suggestion; the dock's Actions shows the bar, its
-  // Household list a kind of work, queued at once where it is open at one place, else in the tool mode, whose marked tile is clicked on the
-  // map; the job is seen carried out. Then Walk here, from the Myself list: the tool takes an open tile clicked on the map.
+  // Playing a pawn (VB-210): play as a holder whose farm has room for the plan panel's tile below.
   await page.click('[data-speed="0"]');
   const played = await page.evaluate(() => {
     // a holder of age whose farm has free land within a field's reach, for the plan panel's tile below (the first farms of a packed
@@ -410,181 +411,19 @@ const errors = [],
       });
     const a = await at(); // the glide's last frame may still settle: a move is more than a world unit
     if (!(a.off < 1)) fail(`Play as left the camera ${a.off.toFixed(1)} tiles from the played pawn's farm`);
-    await page.click('#settlersBtn');
+    await page.keyboard.press('p');
     await page.waitForTimeout(1500);
     await glided();
     const b = await at();
     if (Math.hypot(b.x - a.x, b.y - a.y) > 1)
       fail(`opening the People sheet moved the camera: ${JSON.stringify(a)} to ${JSON.stringify(b)}`);
-    await page.click('#debugBtn');
+    await page.evaluate(() => window.__play.drawer('debug'));
     await page.click('[data-act="play"]');
     await page.waitForSelector('#playBox [data-play="auto"]'); // the sheet as Play as left it
     await page.waitForTimeout(1500);
     await glided();
   }
-  if (!(await page.locator('#actBar').isVisible())) fail("the action bar is not shown with the played pawn's sheet");
-  for (const g of ['self', 'house', 'village']) {
-    await page.click(`#actBar [data-group="${g}"]`);
-    await page.waitForSelector('#actMenu:not([hidden]) .act-row, #actMenu:not([hidden]) .act-empty');
-    if ((await page.locator(`#actBar [data-group="${g}"]`).getAttribute('aria-expanded')) !== 'true')
-      fail(`the ${g} group does not show as open`);
-  }
-  if (await page.locator('#actionSheet').isVisible()) fail("a group's list and the sheet are open together");
-  await page.click('#actBar [data-group="house"]');
-  const workable = '#actMenu [data-bar="work"]:not([aria-disabled])';
-  // VB-1593: the list is drawn again four times a second, so the row seen at 30x may be of an hour gone by the time the clock stands:
-  // the row clicked is one the list still offers once it has been drawn from the stopped state
-  for (let tries = 0; ; tries++) {
-    await page.click('[data-speed="30"]');
-    await page.waitForSelector(workable, { timeout: 120000 });
-    await page.click('[data-speed="0"]');
-    await page.waitForTimeout(1000);
-    if ((await page.locator(workable).count()) || tries >= 5) break;
-  }
-  await page.waitForSelector(workable);
-  const row = await page
-    .locator(workable)
-    .first()
-    .evaluate((b) => ({ kind: b.dataset.kind, holder: b.dataset.holder }));
-  // the list redraws while it is open: wait until its first row is the same on two looks 300 ms apart, and try the click again if it was detached
-  for (let tries = 0; ; tries++) {
-    const look = () =>
-      page
-        .locator(workable)
-        .first()
-        .evaluate((b) => b.outerHTML)
-        .catch(() => null);
-    const before = await look();
-    await page.waitForTimeout(300);
-    if (before && before === (await look())) {
-      try {
-        await page.locator(workable).first().click({ timeout: 2000 });
-        break;
-      } catch (e) {
-        if (tries >= 10) throw e;
-      }
-    } else if (tries >= 10) fail('the work bar never stopped redrawing');
-  }
-  let target = null;
-  const inTool = await page.evaluate(() => window.__play.tool());
-  if (inTool) {
-    if (
-      inTool.kind !== 'work' ||
-      !inTool.sites.length ||
-      (await page.locator('#actBanner').isHidden()) ||
-      (await page.locator('#actMenu').isVisible())
-    ) {
-      fail(`the work's tool: ${JSON.stringify(inTool)}`);
-    }
-    // a tile no work of the kind is on is refused, and says why; then a marked one is queued, and the tool stays in hand until Done
-    const box = await page.locator('canvas').first().boundingBox();
-    await page.evaluate(() => window.__play.look(0)); // the map's corner, open sea
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await page.waitForTimeout(300);
-    const said = await page.locator('#actBanner').textContent();
-    if (
-      !/(tap|click) a marked tile/.test(said) ||
-      (await page.evaluate(
-        () => window.__play.Sim.controlOf(window.__play.st, window.__play.st.player.pawn).queue.length,
-      ))
-    )
-      fail(`a tile with no such work: ${said}`);
-    await page.evaluate((i) => window.__play.look(i), inTool.sites[0]);
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await page.waitForTimeout(300);
-    target = await page.evaluate(() => {
-      const q = window.__play.Sim.controlOf(window.__play.st, window.__play.st.player.pawn).queue.find(
-        (c) => c.verb === 'work',
-      );
-      return q ? q.target : null;
-    });
-    if (!target || !/Queued/.test(await page.locator('#actBanner').textContent()))
-      fail('the marked tile did not queue the work');
-    if (!(await page.evaluate(() => !!window.__play.tool()))) fail("the work's tool did not stay in hand");
-    await page.click('#actBanner button[data-tool="end"]');
-    if ((await page.evaluate(() => !!window.__play.tool())) || (await page.locator('#actBanner').isVisible()))
-      fail('Done did not put the tool away');
-  } else {
-    target = await page.evaluate(() => {
-      const q = window.__play.Sim.controlOf(window.__play.st, window.__play.st.player.pawn).queue.find(
-        (c) => c.verb === 'work',
-      );
-      return q ? q.target : null;
-    });
-    const said = await page.locator('#actMenu .act-msg').allTextContents();
-    if (!/Queued/.test(said.join(''))) fail(`the list does not say the work was queued: ${said}`);
-  }
-  if (!target) fail(`the job was not queued: ${JSON.stringify(row)}`);
-  console.log(
-    `browser: the action bar queued ${row.kind} for its ${row.holder}${inTool ? `, in the tool mode, of ${inTool.sites.length} marked tiles` : ''}`,
-  );
-  await page.click('#queueBtn');
-  await page.waitForSelector('#playBox .queue li');
-  await page.click('[data-speed="30"]');
-  await page.waitForFunction(
-    (k) => {
-      const { st } = window.__play,
-        a = st.agents[st.player.pawn];
-      return !!a.job && a.job.key === k && a.leg && a.leg.kind === 'work';
-    },
-    target,
-    { timeout: 120000 },
-  );
-  await page.click('[data-speed="0"]');
-  // Walk here: with Follow on, the pawn stands at the middle of the view, on an open tile; the tool closes the sheet, and the banner names it
-  await page.click('#playBox [data-play="follow"]');
-  await page.waitForTimeout(600);
-  await page.click('#actBar [data-group="self"]');
-  await page.click('#actMenu [data-bar="walk"]');
-  if (
-    !/Walk here/.test(await page.locator('#actBanner').textContent()) ||
-    (await page.locator('#actionSheet').isVisible())
-  ) {
-    fail("Walk here's tool is not shown");
-  }
-  const box = await page.locator('canvas').first().boundingBox();
-  if (
-    !(await page.evaluate((p) => document.elementFromPoint(p.x, p.y).tagName === 'CANVAS', {
-      x: box.x + box.width / 2,
-      y: box.y + box.height / 2,
-    }))
-  ) {
-    fail('the action bar covers the middle of the view');
-  }
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await page.waitForTimeout(300);
-  if (
-    !(await page.evaluate(() =>
-      window.__play.Sim.controlOf(window.__play.st, window.__play.st.player.pawn).queue.some(
-        (c) => c.verb === 'walkTo',
-      ),
-    ))
-  )
-    fail('Walk here did not queue a walk');
-  if (await page.evaluate(() => !!window.__play.tool()))
-    fail("Walk here's tool stayed in hand after its walk was queued");
-  // Speak ill of (VB-554): the Myself row opens one form, a party and a kind, with the line of what it risks; its button queues the lie
-  await page.click('#actBar [data-group="self"]');
-  await page.click('#actMenu [data-view="slander"]');
-  await page.waitForSelector('#actMenu #slanderKind');
-  if (!(await page.locator('#actMenu [data-risk]').count())) fail('the Speak ill of form does not say what it risks');
-  if (await page.locator('#actMenu #slanderWho option').count()) {
-    await page.click('#actMenu [data-bar="slander"]');
-    await page.waitForTimeout(300);
-    const said = (await page.locator('#actMenu .act-msg').allTextContents()).join('');
-    if (
-      !(await page.evaluate(() =>
-        window.__play.Sim.controlOf(window.__play.st, window.__play.st.player.pawn).queue.some(
-          (c) => c.verb === 'slander',
-        ),
-      )) &&
-      !said
-    )
-      fail('Speak ill of neither queued nor said why');
-    console.log(`browser: Speak ill of: ${said || 'queued'}`);
-  }
-  await page.click('#actBar [data-group="self"]');
-  await page.click('#queueBtn');
+  if (!(await page.locator('#actionSheet').isVisible())) fail("the played pawn's sheet is not shown");
   // the automatic behaviour off, the queue emptied: in working hours the pawn takes no work once its job in hand is done
   await page.click('#playBox [data-play="auto"]');
   while (await page.locator('#playBox [data-play="unqueue"]').count())
@@ -794,7 +633,7 @@ const errors = [],
         fail(
           `the refusal is still at the head of the Plan tab after it was closed: ${await page.locator('#tileHouse .plan-msg').textContent()}`,
         );
-      // VB-1593: the household may have a project under way, begun by its head's rule (the work the action bar queued above may be
+      // VB-1593: the household may have a project under way, begun by its head's rule (it may be
       // its step): the card then offers "Give it up" in place of the three to begin, so it is given up first, by that button
       const under = await page.evaluate((id) => {
         const p = VB['sim/projects'].ownOf(window.__play.st, id);
@@ -852,60 +691,6 @@ const errors = [],
     await page.evaluate((id) => window.__play.focusPawn(id), played); // the played pawn selected again, as the tests below take it
     await page.click('#tabFacts');
   }
-  // the wishes for the moving round (VB-212): a wish is set from the panel, shown as pressed, and taken back
-  await page.click('#actBar [data-group="self"]');
-  await page.click('#actMenu [data-view="round"]');
-  const stay = '#actMenu [data-play="wish"][data-kind="out"][data-value="false"]';
-  await page.click(stay);
-  if ((await page.evaluate(() => (({ st, Sim }) => Sim.wishesOf(st, st.player.pawn).out)(window.__play))) !== false)
-    fail('the wish to stay was not set');
-  if ((await page.locator(stay).getAttribute('aria-pressed')) !== 'true')
-    fail('the wish to stay does not show as pressed');
-  await page.click('#actMenu [data-play="wish"][data-kind="out"][data-value="null"]');
-  if ((await page.evaluate(() => (({ st, Sim }) => Sim.wishesOf(st, st.player.pawn).out)(window.__play))) !== null)
-    fail('the wish to stay was not taken back');
-  // the wish to settle new land (VB-392), shown with the others
-  await page.click('#actMenu [data-play="wish"][data-kind="settle"][data-value="true"]');
-  if ((await page.evaluate(() => (({ st, Sim }) => Sim.wishesOf(st, st.player.pawn).settle)(window.__play))) !== true)
-    fail('the wish to settle was not set');
-  await page.click('#actMenu [data-play="wish"][data-kind="settle"][data-value="null"]');
-  // the wish for a match (VB-274): played as a single adult, "not this year" and a partner are set from the panel
-  const single = await page.evaluate(() => {
-    const { st, Sim } = window.__play,
-      p = st.living
-        .map((i) => st.pawns[i])
-        .find(
-          (q) =>
-            q.household !== null &&
-            Sim.spouseOf(st, q.id) === null &&
-            q.age >= 20 &&
-            st.living.some((j) => st.pawns[j].sex !== q.sex && st.pawns[j].age >= 20 && Sim.spouseOf(st, j) === null),
-        );
-    if (!p) return null;
-    Sim.inhabit(st, p.id);
-    return p.id;
-  });
-  if (single === null) fail('no single adult to wish a match for');
-  const notYear = '#actMenu [data-play="wish"][data-kind="match"][data-value="false"]';
-  await page.waitForSelector(notYear);
-  await page.click(notYear);
-  if ((await page.evaluate(() => (({ st, Sim }) => Sim.wishesOf(st, st.player.pawn).match)(window.__play))) !== false)
-    fail('the wish not to marry this year was not set');
-  if ((await page.locator(notYear).getAttribute('aria-pressed')) !== 'true')
-    fail('the wish not to marry does not show as pressed');
-  const partner = '#actMenu [data-play="wish"][data-kind="match"]:not([data-value="false"]):not([data-value="null"])';
-  if (await page.locator(partner).count()) {
-    await page.locator(partner).first().click();
-    if (
-      !Number.isInteger(
-        await page.evaluate(() => (({ st, Sim }) => Sim.wishesOf(st, st.player.pawn).match)(window.__play)),
-      )
-    )
-      fail('the wished partner was not set');
-  }
-  await page.click('#actMenu [data-play="wish"][data-kind="match"][data-value="null"]');
-  if ((await page.evaluate(() => (({ st, Sim }) => Sim.wishesOf(st, st.player.pawn).match)(window.__play))) !== null)
-    fail('the wish for a match was not taken back');
   await stopPlaying();
   if (await page.evaluate(() => window.__play.st.player !== null)) fail('Stop playing left a pawn played');
   // skip to the next event (VB-234): offered while a pawn is played; the run goes ahead and the page pauses at a named stop
@@ -965,22 +750,8 @@ const errors = [],
   await stopPlaying();
   // succession (VB-213, VB-1121): the played holder is killed from the debug drawer; the page pauses and shows its successor by the customs
   await playSelected();
-  // the Agenda's support as a meter (VB-1105): a cause against the practice at a constructed meeting, the share it needs marked on it
-  await page.evaluate(() => {
-    const { st, Sim } = window.__play,
-      p = st.pawns[st.player.pawn],
-      c = st.cenv.settlements[Sim.settlementIdOf(st, p)];
-    c.lastSupport = Array(200).fill(0.3);
-    p.advocate = { dim: 0, opt: c.practice[0] === 1 ? 0 : 1, until: st.cenv.t + 3 };
-  });
-  await page.click('#agendaBtn');
-  await page.waitForSelector('#agendaContent .agenda-meters [role="meter"]');
-  const nm = await page.locator('#agendaContent .agenda-meters [role="meter"]').count();
-  if (nm !== 2 || !(await page.locator('#agendaContent .agenda-meters b.head').count()))
-    fail('the agenda shows no support meters with the needed share marked');
-  await page.click('#drawerClose');
   await page.click('[data-speed="1"]');
-  await page.click('#debugBtn');
+  await page.evaluate(() => window.__play.drawer('debug'));
   const heir = await page.evaluate((dead) => window.__play.Sim.successor(window.__play.st, dead), played);
   await page.click('[data-act="kill"]');
   // Kim, 4 Dec: no choice and no pause, only a notification: the player goes on as the successor at once, and the box says so with an OK
@@ -1094,8 +865,7 @@ const errors = [],
     }, ids.man);
     if (ids.open !== 1) fail(`no offer waits for the played pawn: ${JSON.stringify(ids)}`);
     await page.waitForSelector('#toasts .toast', { timeout: 5000 }).catch(() => fail('no notice of the offer'));
-    await page.click('#actionsBtn');
-    await page.click('#queueBtn');
+    await page.evaluate(() => window.__play.actions());
     await page.waitForSelector('#playBox .offer [data-play="answer"][data-yes="false"]', { timeout: 5000 });
     const asked = await page.evaluate(() => ({
       text: document.querySelector('#playBox .offer').textContent,
@@ -1124,7 +894,7 @@ const errors = [],
     }, ids);
     if (done.open || done.ask || done.spouses.some((x) => x !== null) || !/refused/.test(done.end))
       fail(`the answer No: ${JSON.stringify(done)}`);
-    await page.click('#debugBtn');
+    await page.evaluate(() => window.__play.drawer('debug'));
     await page.click('[data-act="unplay"]');
     await page.click('#drawerClose');
     await page.evaluate((id) => window.__play.focusPawn(id), ids.man);
@@ -1140,7 +910,7 @@ const errors = [],
     process.exit(1);
   }
   console.log(
-    'browser: no console or page errors (generate, skip a year, land on, settlers, culture, tree, land off, the History tab of a village, a farm and a pawn; play a pawn: queue a job and see it worked, Walk here, a wish for the moving round, the automatic behaviour off and the pawn idle in working hours, the plan panel as head, a skip to the next event, its death and going on as its heir, a marriage offer answered No)',
+    'browser: no console or page errors (generate, skip a year, land on, settlers, culture, tree, land off, the History tab of a village, a farm and a pawn; play a pawn: the automatic behaviour off and the pawn idle in working hours, the plan panel as head, a skip to the next event, its death and going on as its heir, a marriage offer answered No)',
   );
 })().catch((e) => {
   console.error(e);

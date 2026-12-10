@@ -155,7 +155,6 @@ const OCCASION_STEN = {
   harvest: TRAIT_STEN.sociability,
 };
 const occasionIcon = (k) => drawings(svgIcon(24, 24, OCCASION_PATHS[k], ICON_STROKE), { stencil: OCCASION_STEN[k] });
-for (const k of ['me', 'home', 'village', 'queue']) ICON['act-' + k] = actIcon(k);
 // A button marked data-icon="name" takes that icon before its content (a dock button keeps its label under it).
 for (const b of document.querySelectorAll('[data-icon]')) b.insertAdjacentHTML('afterbegin', ICON[b.dataset.icon]);
 // A tab marked data-good="name" takes that good's icon before its word (the household's tabs, VB-664).
