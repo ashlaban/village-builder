@@ -395,6 +395,10 @@ function takeKept(st: State, k: number) {
 function searched(st: State, k: number, p: number[]) {
   if (p.length > 1) costs(st).set(k, buffers(st.w).found);
 }
+VB.counter(
+  'routeStraight',
+  'Walks given a straight line for want of a route (sim/routes route): nothing teleports, so the count stays 0 (VB-1688)',
+);
 // The route a walker of load class `cls` takes (findRoute), from the cache: keyed by the class as well while discomfort weighs (VB-448),
 // so a laden walk and an unladen one between the same tiles are two entries under the one bound (the standing crop weighs by load, so
 // the classes are kept apart at weight 0 too).
@@ -418,6 +422,7 @@ function route(st: State, from: number, to: number, cls = 0) {
     if (!p) {
       p = [to];
       st.routeFallbacks++;
+      VB.count.routeStraight++; // a teleport through closed ground: none should ever be walked (VB-1688; tests/invariants.js)
     } else searched(st, k, p);
   }
   st.pathCache.set(k, p);
