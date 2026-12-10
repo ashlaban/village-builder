@@ -116,7 +116,7 @@ VB.counter(
 // ---- the pool and the villages' term (VB-288, VB-289; design.md, Between villages: Ease of mixing) ----
 // The villages within a day's walk of village v (v itself first) and those its living have visited since the last round, and their
 // living: the pool of v's round, built from those villages' households, not from the island's living filtered. A pawn of no household
-// is in no village's pool. One table read a village, and a member read a pawn of the pool (counted as `roundWalk` by sim/lifecycle);
+// is in no village's pool. One table read a village, and a member read a pawn of the pool;
 // and the asking queue read once for the women who came as guests (`guestWalk`).
 // Whether village u goes to, or hosts, one of the gatherings of hosts `met` (its last choice: village.gathering.host; VB-298).
 const gathers = (st: State, u: number, met: Set<number>) => {

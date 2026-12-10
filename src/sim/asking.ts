@@ -6,7 +6,9 @@ import { on } from './events.ts';
 import { issue } from './commands.ts';
 import { next as rnd } from './rng.ts';
 import * as Due from './due.ts';
+import * as M_sim_eventkinds from './eventkinds.ts';
 import {
+  log,
   age,
   spouseOf,
   settlementIdOf,
@@ -25,7 +27,8 @@ import { conclude } from './offers.ts';
 import { claimableFarm, askLand, barred } from './farmclaims.ts';
 import { heirRanking } from './heirranking.ts';
 import { placeIfMarried, staysWhy } from './heirs.ts';
-import { kinOk, sideScore, matchRules, courts, askerOf, askedOf, askedBy } from './matching.ts';
+import { kinOk, sideScore, matchRules, courts, askerOf, askedOf, askedBy, poolFor } from './matching.ts';
+import * as Customs from './customs.ts';
 import { COURT, review, leavers } from './courting.ts';
 import { askPlace, headPlace, servantOf } from './places.ts';
 import { smallVillage, waitingByVillage, reachOf } from './settle.ts';
@@ -540,8 +543,84 @@ function askingDay(st: State) {
       VB.count.asksNobody++;
       callAround(st, id);
     }
+    kinPush(st, id);
   }
 }
+// ---- kin pressure on the person's own day (VB-277; Kim, 10 Dec 2026: on each person's own day, not the village's round) ----
+// The kinds of event it writes on the record (sim/eventkinds, VB-1946).
+M_sim_eventkinds.eventKinds('sim/asking', {
+  kinBarred: {},
+});
+const kinOpts = Customs.DIMS[Customs.IDX.kinLimit].opts.map((o) => o[0]); // strictest first
+VB.counter(
+  'kinPairs',
+  'Candidates read for an unmatched pawn on its asking day by kin pressure, each can() (sim/asking kinPush, VB-1170)',
+);
+// One free to marry, as the matching reads it: alive, unmarried, courting nobody, of age, fed, not retired, not wishing against a match,
+// held by no open offer of another basis's and asked in no match (`taken`).
+function freeToMarry(st: State, p: Pawn, taken: Set<number>) {
+  if (
+    !p.alive ||
+    p.household === null ||
+    Number.isInteger(p.courting) ||
+    spouseOf(st, p.id) !== null ||
+    taken.has(p.id)
+  )
+    return false;
+  if (p.retired || p.hunger >= HUNGER.marryBelow || (p.wish && wishOf(st, p.id, 'match') === false)) return false;
+  if (Number.isInteger(p.ask)) return false;
+  return age(st, p) >= (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
+}
+// Pawn id, its asking done: free and unmatched, it finds no allowed partner among the free of the other sex within reach (VB-288) but
+// would under the next looser option of its village's kin limit, so it pushes towards it; else its push is cleared. Read by
+// sim/society's drift (pawn.kinPush).
+function kinPush(st: State, id: number) {
+  const p = st.pawns[id],
+    v = settlementIdOf(st, p);
+  if (!p.alive || spouseOf(st, id) !== null) return;
+  p.kinPush = null;
+  const taken = new Set<number>();
+  for (const o of st.offers)
+    if (o.basis === 'match') {
+      taken.add(o.gives.man);
+      taken.add(o.wants.woman);
+    }
+  if (v === null || !freeToMarry(st, p, taken)) return;
+  const cu = practice(st, v),
+    k = kinOpts.indexOf(cu.kinLimit);
+  if (k < 0 || k >= kinOpts.length - 1) return;
+  const homeFor = matchRules(st).homeFor,
+    others = poolFor(st, v)
+      .map((o) => st.pawns[o])
+      .filter((o) => o.sex !== p.sex && freeToMarry(st, o, taken));
+  const can = (o: Pawn, opt: string) => {
+    VB.count.kinPairs++;
+    return (p.sex === 'm' ? homeFor(p, o, cu) : homeFor(o, p, cu)) !== null && kinOk(st, p.id, o.id, cu, opt);
+  };
+  if (others.some((o) => can(o, cu.kinLimit)) || !others.some((o) => can(o, kinOpts[k + 1]))) return;
+  p.kinPush = { to: kinOpts[k + 1], w: MARRIAGE.scarcePush };
+  log(st, `${fullName(p)} of ${st.cenv.settlements[v].name} found no spouse only because of kin.`, {
+    kind: 'kinBarred',
+    pawn: id,
+    village: v,
+    n: 1,
+  });
+}
+// A wedding the next stricter kin limit would also allow pulls each of the two back towards it, at half the weight (VB-277; at the
+// wedding: Kim, 10 Dec 2026).
+on('wed', (st: State, d: { a: number; b: number }) => {
+  for (const [a, b] of [
+    [d.a, d.b],
+    [d.b, d.a],
+  ]) {
+    const v = settlementIdOf(st, st.pawns[a]);
+    if (v === null) continue;
+    const cu = practice(st, v),
+      k = kinOpts.indexOf(cu.kinLimit);
+    if (k > 0 && kinOk(st, a, b, cu, kinOpts[k - 1]))
+      st.pawns[a].kinPush = { to: kinOpts[k - 1], w: MARRIAGE.plentyPush };
+  }
+});
 VB.counter(
   'gatherMatchWalk',
   'Pawns present on the last day of a gathering, read for the matches made there (sim/asking, VB-298)',
@@ -582,4 +661,17 @@ on('holderYear', (st: State, d) => {
   // a head short of hands offers a place, answered within its days (VB-694; when asked, not at the round: Kim, 9 Dec 2026)
   headPlace(st, hh, dueAnswer(st), { round: false });
 });
-export { askingDay, askFor, askMatch, askCourted, offerKnown, staleWhy, dueRound, dueAnswer, candidates, offerMatch };
+export {
+  freeToMarry,
+  kinPush,
+  askingDay,
+  askFor,
+  askMatch,
+  askCourted,
+  offerKnown,
+  staleWhy,
+  dueRound,
+  dueAnswer,
+  candidates,
+  offerMatch,
+};

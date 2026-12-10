@@ -77,7 +77,7 @@ import { meetingStage, MEETING_STAGES, MEETING, nightCulture, NIGHT_STEPS } from
 import { askingDay } from './asking.ts';
 import { betrothalDay } from './betrothal.ts';
 import { movingDay } from './moving.ts';
-import { roundPhase, ROUND_STEPS } from './round.ts';
+import { roundPhase, ROUND_STEPS, matchDay } from './round.ts';
 import { dailyBirths } from './births.ts';
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -551,6 +551,14 @@ const CALENDAR: Entry[] = [
     owner: 'sim/moving',
     note: "the mended farms: a claimant not played moves in once its head says yes and it has a winter's food",
     run: (st: State) => movingDay(st),
+  },
+  {
+    every: 'day',
+    at: { hour: ASK.hour },
+    when: cenv,
+    owner: 'sim/round',
+    note: "wished matches, proposals and winter visits planned on each person's own autumn day, not at the round (Kim, 9 Dec 2026)",
+    run: (st: State) => matchDay(st),
   },
   {
     every: 'day',

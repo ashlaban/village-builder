@@ -110,7 +110,7 @@ const steps = (st, d, now, to = VILLAGE_STEPS) => {
 // place, each held by its subject as pawn.ask until it closes.
 {
   assert.strictEqual(ASK.passes, 3, 'three days');
-  const rows = VB['sim/clock'].calendarRows().filter((r) => r.owner === 'sim/round');
+  const rows = VB['sim/clock'].calendarRows().filter((r) => r.owner === 'sim/round' && r.every !== 'day');
   assert.deepStrictEqual(
     rows.map((r) => r.at),
     [0, 1, 2].map((d) => `season 2, sday ${ASK.day + d}, hour 12, tick 0-${ROUND_STEPS - 1}`),
