@@ -218,9 +218,11 @@ for (const o of [...meetings].sort((a, b) => turn(a) - turn(b))) {
 }
 Sim.advance(st, autumn10 + 12 + last + 2 / TICKS - st.t);
 assert.strictEqual(st.occasions.filter((o) => o.kind === 'meeting').length, 0, 'the meetings are over');
+// none is held at a meeting (a harvest bee of the season may hold some: its own occasion)
+const meetingIds = new Set(meetings.map((o) => o.id));
 assert.ok(
-  st.agents.every((a) => a.occasion === null),
-  'nobody is held',
+  st.agents.every((a) => !meetingIds.has(a.occasion)),
+  'nobody is held at a meeting',
 );
 console.log(
   `occasions ok: ${weddings.length} weddings (${present} there at 20:00, ${talks} talking), a funeral ale that stops work, ` +

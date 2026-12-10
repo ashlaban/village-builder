@@ -197,13 +197,24 @@ function green(st, v, ids) {
   assert.strictEqual(JSON.stringify(plan.routines), before, 'refusals change nothing');
 }
 {
-  // a year of play: every meeting decides, the fence and the work days chosen where there is one (and a common field where it may); a save keeps the routines
+  // a year of play: each meeting decides, the fence and the work days chosen where there is one (and a common field where it may), or,
+  // its voices held elsewhere (a neighbour's harvest bee), fails for want of quorum, told, and its culture's practice (`nothing`) holds;
+  // at least one decides. A save keeps the routines
   const st = fresh();
   Sim.advance(st, Sim.YEAR);
+  let decided = 0;
   for (const x of st.villages) {
     const p = Plans.planOf(st, 'village', x.id);
     if (!Sim.membersOf(st, x.id).length) continue;
-    assert.strictEqual(p.routinesBy, 'meeting', `village ${x.id}'s meeting decided`);
+    if (p.routinesBy !== 'meeting') {
+      assert.ok(
+        failures(st).some((e) => e.village === x.id && /no quorum/.test(e.text)),
+        `village ${x.id}'s meeting decided, or failed for want of quorum (${p.routinesBy})`,
+      );
+      assert.deepStrictEqual(p.routines, [], `village ${x.id}: its practice, nothing`);
+      continue;
+    }
+    decided++;
     assert.deepStrictEqual(
       [...p.routines].filter((r) => r !== 'commons').sort(),
       x.fence.length ? ['fence', 'workdays'] : [],
@@ -212,6 +223,7 @@ function green(st, v, ids) {
     if (p.routines.includes('commons'))
       assert.ok(VB['sim/green'].houses(st, x).length >= VB['sim/commons'].COMMONS.minFarms);
   }
+  assert.ok(decided > 0, 'a meeting decides');
   const back = Sim.load(st.w, JSON.parse(JSON.stringify(Sim.save(st))));
   assert.deepStrictEqual(
     [...back.plans.villages.values()].map((p) => p.routines),

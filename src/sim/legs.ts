@@ -321,16 +321,34 @@ VB.counter(
   'walkStep',
   'Legs a step takes from the due-queue as they end: walks and waits (sim/legs dueLegs, for sim/agents stepAgents; VB-473)',
 );
+VB.counter(
+  'legDeferred',
+  "Legs that came due a second time in one step, a pawn's next leg begun and ended within it, put off to the next step (sim/legs dueLegs)",
+);
 // The legs due at this step are taken from the queue, in order, each pawn's leg ended (null) and given to fn(st, a, leg) (sim/agents
-// stepAgents): what the pawn does next is fn's.
+// stepAgents): what the pawn does next is fn's. A pawn's leg ends at most once a step (Kim, 10 Dec): a leg it begins at this step that
+// would end at it too (a walk to the next tile, dated from the step before: walkTick) is put off to the next step, so the step always
+// ends. Without this, a pawn sent back and forth between two near tiles walked on for ever within one step (seed 4, year 12).
 function dueLegs(st: State, fn: LegFn) {
   const q = st.legDue;
   if (!q) throw new Error('the legs queue is not built yet'); // legsOf builds it at the first step
+  const ended = new Set<number>();
   while (q.length && legAt(q[0], st) <= st.tick) {
     const id = q.shift();
     if (id === undefined) throw new Error('the legs queue is empty');
     const a = st.agents[id],
       l = a.leg;
+    if (ended.has(id)) {
+      // its second leg this step: it ends at the next (begun after this step)
+      const d = st.tick + 1 - l.due; // the whole leg a step later: begun after this step, as walkTick gives it then
+      l.t += d;
+      l.due += d;
+      if (l.kind === 'walk') l.end += d;
+      enqueue(st, a);
+      VB.count.legDeferred++;
+      continue;
+    }
+    ended.add(id);
     emit(st, 'legOver', a); // its hours are booked (sim/levies, VB-1761)
     a.leg = null;
     VB.count.walkStep++;
