@@ -49,7 +49,7 @@
    .row: a row of a list; pressed, the accent ring
    .card: one of a choice of cards (a scenario, a story, a person, a voice); chosen, the accent ring, as a row
    .meter: a level on its scale (page/meter)
-   counted: .mark-key .navigation .act-bar (a theme's rule for one component; each reason beside Mural's rule)
+   counted: .mark-key (a theme's rule for one component; each reason beside Mural's rule)
 */
 [data-theme='glass'] {
   --sea: #16395f;
@@ -494,29 +494,23 @@ button:not(.row, .card):is([aria-pressed='true'], [aria-haspopup][aria-expanded=
 }
 /* the interface of the stage is put away while a menu screen is up */
 body:has(.genscreen:not([hidden])) .hud,
-body:has(.genscreen:not([hidden])) .navigation,
 body:has(.genscreen:not([hidden])) .sheet,
 body:has(.genscreen:not([hidden])) .lod,
 body:has(.genscreen:not([hidden])) .toasts,
 body:has(.genscreen:not([hidden])) .play-offer,
 body:has(.genscreen:not([hidden])) #menuBtn,
 body:has(.genscreen:not([hidden])) #uiToggle,
-body:has(.genscreen:not([hidden])) .act-bar,
-body:has(.genscreen:not([hidden])) .act-menu,
 body:has(.genscreen:not([hidden])) .act-banner {
   visibility: hidden;
   pointer-events: none;
 }
 /* so is it while choosing whom to play (VB-339), which is itself put away under a menu screen */
 body.choosing .hud,
-body.choosing .navigation,
 body.choosing .sheet,
 body.choosing .lod,
 body.choosing .toasts,
 body.choosing .play-offer,
 body.choosing .map-tools,
-body.choosing .act-bar,
-body.choosing .act-menu,
 body.choosing .act-banner,
 body:has(.genscreen:not([hidden])) .choose {
   visibility: hidden;
@@ -524,13 +518,10 @@ body:has(.genscreen:not([hidden])) .choose {
 }
 /* and in the world editor, which has an interface of its own (page/editor) and is put away under a menu screen too */
 body.editing .hud,
-body.editing .navigation,
 body.editing .sheet,
 body.editing .toasts,
 body.editing .play-offer,
 body.editing .map-tools,
-body.editing .act-bar,
-body.editing .act-menu,
 body.editing .act-banner,
 body.editing .choose,
 body.editing .tile,
@@ -825,33 +816,6 @@ select {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
-}
-.navigation {
-  position: fixed;
-  z-index: 7;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: var(--dock-bottom);
-  display: flex;
-  gap: 4px;
-  padding: 5px;
-  border-radius: var(--r-2);
-}
-/* The dock is icons, each with its name under it (VB-338). */
-.navigation button {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: 76px;
-  padding: 4px 10px;
-  border: 0;
-  font-size: 12px;
-  line-height: 1.2;
-}
-.navigation button:not([aria-pressed='true']) {
-  color: var(--muted);
 }
 .sheet {
   display: flex;
@@ -1330,23 +1294,6 @@ select {
   text-decoration: underline;
   cursor: pointer;
 }
-.drawer .agenda .linkish {
-  border: 0;
-  border-radius: 0;
-  background: none;
-  min-height: 0;
-  padding: 0;
-  font: inherit;
-  color: var(--accent);
-  text-decoration: underline;
-  cursor: pointer;
-}
-.agenda button[aria-disabled='true'] {
-  opacity: 0.55;
-}
-.agenda h4 span {
-  font-size: 13px;
-}
 .play .refused {
   color: var(--bad);
 }
@@ -1415,18 +1362,11 @@ select {
   padding: 2px 0;
   font-size: 14px;
 }
-.play .queue span,
-.play li.opp span {
+.play .queue span {
   margin: 0;
   color: var(--ink);
 }
-.play li.opp i {
-  font-style: normal;
-  font-size: 13px;
-  color: var(--muted);
-}
-.play .queue i,
-.play .opp i {
+.play .queue i {
   font-style: normal;
   color: var(--muted);
 }
@@ -1435,237 +1375,19 @@ select {
   padding: 2px 10px;
   font-size: 13px;
 }
-.play button.opp {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 8px;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 36px;
-  margin: 2px 0;
-  padding: 4px 10px;
-  font-size: 14px;
-  text-align: left;
-  background: var(--node);
-}
-.play button.opp i {
-  font-size: 13px;
-}
-.play button.opp:disabled {
-  cursor: not-allowed;
-  background: none;
-}
-.play button.opp[aria-pressed='true'] {
-  border-color: var(--accent);
-}
-.play li.opp {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 8px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 3px 10px;
-  font-size: 14px;
-}
-.play li.opp.barred,
-.play button.opp:disabled {
-  opacity: 0.6;
-}
 @media (pointer: coarse) {
-  .play button.opp,
   .play .queue button,
   .play .switches button {
     min-height: 44px;
   }
 }
-/* The action bar (VB-341; docs/mockups/action-menu.html, its Menu draft): over the dock while it is open, with Myself, Household, Village and
-   the Queue; a group's list of acts rises above it, and the panels rise with it; while an act waits for a tile, a banner under the top bar
-   names it, and the toasts go under the banner. */
-.act-bar {
-  position: fixed;
-  z-index: 7;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(var(--dock-bottom) + 64px);
-  display: flex;
-  gap: 6px;
-  padding: 6px;
-  border-radius: var(--r-2);
-  width: min(560px, calc(100vw - 28px));
-}
-.act-bar button {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 46px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 6px 8px;
-  background: var(--node);
-  color: var(--ink);
-  font-weight: 700;
-}
-.act-bar .label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.act-bar .ico,
-.act-menu .ico,
+/* The map tool's banner (page/tool): while an act waits for a tile, a banner under the top bar names it. */
 .act-banner .ico {
   width: 22px;
   height: 22px;
 }
-.act-bar b {
-  font-variant-numeric: tabular-nums;
-}
-body.bar-open .people-sheet,
-body.bar-open .drawer,
-body.bar-open .tile,
-body.bar-open .play-offer {
-  bottom: calc(var(--dock-bottom) + 126px);
-}
-.act-menu {
-  position: fixed;
-  z-index: 7;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(var(--dock-bottom) + 126px);
-  width: min(430px, calc(100vw - 28px));
-  max-height: min(62vh, calc(100dvh - 250px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-radius: var(--r-2);
-  padding: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.act-menu .mh {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 0 4px 8px;
-}
-.act-menu .mh h2 {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: 22px;
-}
-.act-menu .mh .icon-btn {
-  width: 44px;
-  height: 44px;
-  flex: none;
-}
-.act-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  text-align: left;
-  border: 0;
-  border-radius: var(--r-1);
-  padding: 7px 8px;
-  min-height: 48px;
-}
-.act-row:hover {
-  background: var(--edge);
-}
-.act-row .nm {
-  flex: 1;
-  min-width: 0;
-  line-height: 1.2;
-}
-.act-row .act-n {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.act-row .nm small {
-  display: block;
-  font-size: 13.5px;
-  font-weight: 400;
-  color: var(--muted);
-  margin-top: 2px;
-}
-.act-row .nm small::first-letter,
-.act-menu .act-msg::first-letter,
 .act-banner .txt span::first-letter {
   text-transform: uppercase;
-}
-.act-row[aria-disabled='true'] {
-  color: var(--muted);
-}
-.act-row[aria-disabled='true'] .nm small {
-  font-style: italic;
-} /* why not: no warning, so not red (VB-664) */
-.act-menu .act-msg,
-.act-menu .act-empty {
-  margin: 2px 8px 6px;
-  font-size: 14px;
-}
-.act-menu .act-msg {
-  font-weight: 500;
-}
-.act-menu .act-msg.bad {
-  color: var(--bad);
-}
-.act-menu .act-empty {
-  color: var(--muted);
-}
-.act-menu .play {
-  margin: 0;
-  padding: 0 8px 6px;
-}
-.act-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 2px 8px 8px;
-}
-.act-form .fl {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.act-form p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.4;
-}
-.act-form .hint {
-  color: var(--muted);
-}
-.act-form .refused {
-  color: var(--bad);
-}
-.act-form select,
-.act-form input {
-  font: inherit;
-  font-size: 15px;
-  min-height: 44px;
-  padding: 6px 10px;
-  border-radius: var(--r-1);
-  border: 1px solid var(--edge);
-  background: var(--node);
-  color: var(--ink);
-  max-width: 100%;
-}
-.act-form .give-to {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-.act-form .give-to select {
-  flex: 1 1 180px;
-  min-width: 0;
 }
 .stepper {
   display: flex;
@@ -1991,13 +1713,10 @@ body.tool-on .toasts {
   color: var(--ink);
 }
 body.ui-hidden .hud,
-body.ui-hidden .navigation,
 body.ui-hidden .sheet,
 body.ui-hidden .lod,
 body.ui-hidden .toasts,
 body.ui-hidden .play-offer,
-body.ui-hidden .act-bar,
-body.ui-hidden .act-menu,
 body.ui-hidden .act-banner {
   visibility: hidden;
   pointer-events: none;

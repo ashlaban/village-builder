@@ -1,5 +1,5 @@
-// @sys page/play: playing a pawn (VB-210): Play as, the played pawn's part of its card, its sheet (its state and queue; its acts are the
-// action bar's, page/actbar), Follow, its map mark; after its death, whom the player may go on as (VB-213)
+// @sys page/play: playing a pawn (VB-210): Play as, the played pawn's part of its card, its sheet (its state and queue),
+// Follow, its map mark; after its death, whom the player may go on as (VB-213)
 // ======== playing a pawn ========
 // Which pawn is played, its queue and its switch are the run's (st.player, written only through Sim.inhabit, uninhabit, queue, unqueue and
 // setAuto). Following it with the camera and the last message are the page's own state, never saved.
@@ -71,108 +71,7 @@ function commandWords(c) {
     return c.target === null ? 'Take service' : `Take service at ${holderName({ type: 'household', id: c.target })}`;
   return VERB_WORDS[c.verb] || c.verb;
 }
-const BASIS = { member: 'as a member', servant: 'as a servant', villager: 'as a villager', self: 'for yourself' };
-// An opportunity the round carries out for a pawn that wishes it (roundBox): read-only, with the reason it may not be taken now or its basis.
-function oppRow(o) {
-  return `<li class="opp${o.why ? ' barred' : ''}"><span>${esc(commandWords(o))}</span><i>${esc(o.why || BASIS[o.basis])}</i></li>`;
-}
-// The moving round's acts (VB-212): the played pawn's wishes, on the pawn as every pawn's are (Sim.wishesOf, VB-680), set through Sim.wish
-// and kept until changed. A wish may always be made; the round decides by its rules, so each act says what bars it now, the wishes counted in.
-function roundBox(id, acts, wishes) {
-  const pick = (kind, value, label, on = wishes[kind] === value) =>
-    `<button type="button" data-play="wish" data-kind="${kind}" data-value="${esc(JSON.stringify(value))}" aria-pressed="${on}">${label}</button>`;
-  const leave = acts.find((o) => o.verb === 'leave'),
-    farms = acts.filter((o) => o.verb === 'claim'),
-    serve = acts.filter((o) => o.verb === 'serve');
-  const own =
-    wishes.out === null ? '' : ` On your own you would ${leave.own ? `stay: ${esc(leave.own)}` : 'move out'}.`;
-  let h = '<h4>At the moving round <span>your wishes; the round decides by its rules</span></h4>';
-  if (Sim.spouseOf(st, id) !== null)
-    h += '<p class="hint">A couple moves together, and your spouse has wishes too.</p>';
-  h += `<h5>Moving out</h5><div class="switches">${pick('out', null, 'As you would')}${pick('out', true, 'Move out')}${pick('out', false, 'Stay')}</div>`;
-  h += `<p class="hint">${
-    leave.why
-      ? `You stay now: ${esc(leave.why)}.`
-      : 'You are counted among those who want land: a farm, a plot, new land or service may come of it.'
-  }${own}</p>`;
-  h += `<h5>An empty farm</h5><div class="switches">${pick('claim', null, 'Any you may')}${pick('claim', false, 'None')}</div>`;
-  h += farms.length
-    ? `<ul class="opps">${farms
-        .map(
-          (o) =>
-            `<li><button type="button" class="opp" data-play="wish" data-kind="claim" data-value="${
-              o.target
-            }" aria-pressed="${wishes.claim === o.target}">Only ${esc(st.farmsteads[o.target].name)}<i>${esc(
-              o.why || 'the round gives it to the first claimant',
-            )}</i></button></li>`,
-        )
-        .join('')}</ul>`
-    : '<p class="hint">No farm of your village stands empty.</p>';
-  h += `<h5>Service</h5><div class="switches">${pick('serve', null, 'As you would', wishes.serve !== false)}${pick('serve', false, 'Decline')}</div>`;
-  h += `<ul class="opps">${serve.map((o) => oppRow(o)).join('')}</ul>`;
-  // new land (VB-392): leading a party from a crowded village, or following a sibling who leads one
-  const land = `${pick('settle', null, 'As you would')}${pick('settle', true, 'Lead or follow')}${pick('settle', false, 'Never')}`;
-  h += `<h5>New land</h5><div class="switches">${land}</div>`;
-  h += '<p class="hint">Only from a crowded village, with grain for the journey and land within reach.</p>';
-  const partners = acts.filter((o) => o.verb === 'match' && o.target !== null);
-  if (acts.some((o) => o.verb === 'match')) {
-    h += `<h5>A match</h5><div class="switches">${pick('match', null, 'As you would')}${pick('match', false, 'Not this year')}</div>`;
-    h += partners.length
-      ? `<ul class="opps">${partners
-          .map(
-            (o) =>
-              `<li><button type="button" class="opp" data-play="wish" data-kind="match" data-value="${
-                o.target
-              }" aria-pressed="${wishes.match === o.target}">${esc(o.partner.name)}, ${o.partner.age}<i>${esc(
-                o.why || 'offered at the round, as your own yes',
-              )}</i></button></li>`,
-          )
-          .join('')}</ul>`
-      : '<p class="hint">You know no unmarried one you might wed.</p>';
-  }
-  return h;
-}
-// The cause the pawn argues, when it ends, and how the village leaned on that custom at the last meeting: the cause's share of the support
-// against the practice's, and the margin it must pass (meeting: the practice's share times 1 + margin, more where there are few voices).
-const pc = (x) => `${Math.round(x * 100)}%`;
-function causeNote(p) {
-  const a = p.advocate;
-  if (!a) return '<p class="hint">You argue no cause.</p>';
-  const d = Customs.DIMS[a.dim],
-    s = st.cenv.settlements[Sim.settlementIdOf(st, p)],
-    sup = s && s.lastSupport;
-  let h = `<p class="cause">You argue for “${esc(d.opts[a.opt][1])}” (${esc(d.label.toLowerCase())}) for ${Math.max(
-    0,
-    a.until - st.cenv.t,
-  ).toFixed(1)} more years.`;
-  if (sup) {
-    const o = Customs.OFF[a.dim],
-      x = s.practice[a.dim],
-      cust = s.culture !== undefined ? st.cenv.cultures[s.culture].customs[a.dim] : x;
-    const voices = Sim.membersOf(st, s.id).filter((q) => Sim.voiceOf(st, q, s) > 0).length;
-    const need = x === a.opt ? 0 : Culture.fewVoices(voices) * Culture.margin(s, x, a.opt, cust);
-    h +=
-      x === a.opt
-        ? ' It is the village practice.'
-        : ` At the last meeting “${esc(d.opts[a.opt][1])}” had ${pc(sup[o + a.opt])} of the support against ` +
-          `${pc(sup[o + x])} for “${esc(d.opts[x][1])}”, the practice; it needs ${pc(sup[o + x] * (1 + need))} of the voice to pass it.`;
-    if (x !== a.opt) {
-      const mark = [{ at: sup[o + x] * (1 + need) * 100, label: 'the share it needs', kind: 'head' }];
-      h += `</p><div class="agenda-meters"><span>“${esc(d.opts[a.opt][1])}”</span>${meter({
-        value: sup[o + a.opt] * 100,
-        marks: mark,
-        label: 'The cause',
-        text: pc(sup[o + a.opt]),
-      })}<span>“${esc(d.opts[x][1])}” (practice)</span>${meter({
-        value: sup[o + x] * 100,
-        label: 'The practice',
-        text: pc(sup[o + x]),
-      })}</div>`;
-      return h;
-    }
-  } else h += ' The village has not met yet.';
-  return `${h}</p>`;
-}
+const pc = (x) => `${Math.round(x * 100)}%`; // a share as a percentage (page/meter reads it too)
 // A pawn's card says only how it stands to the player (Kim, 10 Nov: the played pawn is fixed, and changes at its death or by the Debug
 // panel): the played pawn's card leads to its actions; after its death, its own card says so and a living pawn the player may go on
 // as offers it (the list is the succession box's, below).
@@ -201,7 +100,8 @@ $('cardPlay').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-card]');
   if (!b || !st || selPawn < 0) return;
   if (b.dataset.card === 'actions') {
-    openBar(true);
+    openPanel('actions');
+    renderActions();
     return;
   }
   const id = selPawn,
@@ -324,30 +224,25 @@ function offerBox(id, opps) {
     h += `<p class="hint offer-end" role="status">${esc(offerEnd.text)}</p>`;
   return h;
 }
-// The played pawn's sheet (the action bar's Queue, VB-341): its state, its switches, the offers that wait for its answer, its queue and the
-// last refusal; what it may do is the action bar's (page/actbar). Rebuilt while the sheet or the bar's list is open, at most four times a
-// second (page/animate), and Sim.opportunities is called once per rebuild, for both.
+// The played pawn's sheet (the dock's Actions, VB-341): its state, its switches, the offers that wait for its answer, its queue and the
+// last refusal. Rebuilt while the sheet is open, at most four times a second (page/animate); the map tool's banner with it (page/tool).
 function renderActions() {
   const id = played(),
     pl = st && st.player,
     ctl = pl ? Sim.controlOf(st, pl.pawn) : null; // its switch, queue and last refusal (sim/controller)
-  if ($('actionsBtn').hidden !== id < 0) {
-    $('actionsBtn').hidden = id < 0;
-    $('agendaBtn').hidden = id < 0;
-  }
   if (id < 0) {
     if (activePanel === 'actions') openPanel(null);
-    closeBar();
+    endTool();
     return;
   }
-  const sheet = activePanel === 'actions',
-    opps = sheet || barMenu || tool ? Sim.opportunities(st, id) : null;
-  renderBar(id, opps);
+  const sheet = activePanel === 'actions';
+  paintBanner();
   if (!sheet) {
     previews.clear(); // an offer's preview is reckoned again when the sheet is next shown
     return;
   }
-  const p = st.pawns[id];
+  const opps = Sim.opportunities(st, id),
+    p = st.pawns[id];
   let h = '';
   const hh = p.household !== null ? st.households[p.household] : null,
     f = hh ? st.farmsteads[hh.farmstead] : null;
@@ -417,8 +312,8 @@ function playAs(id) {
   endTool();
   return r;
 }
-// A button of the sheet or of the bar's lists marked data-play: a switch, an answer, a wish, or an opportunity to queue (data-cmd). The
-// refusal, if any, is the sheet's message; the bar shows its own (page/actbar). True, or why not.
+// A button of the sheet marked data-play: a switch, an answer or a queued command taken back. The refusal, if any, is the sheet's
+// message. True, or why not.
 function playClick(b) {
   const id = played(),
     act = b.dataset.play;
@@ -432,17 +327,6 @@ function playClick(b) {
     watchOffers();
   } else if (act === 'follow') followPlayed = !followPlayed;
   else if (act === 'unqueue') r = Sim.unqueue(st, st.player.pawn, +b.dataset.i);
-  else if (act === 'wish') r = Sim.wish(st, st.player.pawn, b.dataset.kind, JSON.parse(b.dataset.value));
-  else if (act === 'visit') r = Sim.orderVisit(st, st.player.pawn, +b.dataset.who, +b.dataset.village);
-  else if (act === 'do') {
-    const c = JSON.parse(b.dataset.cmd);
-    r = Sim.queue(st, st.player.pawn, {
-      actor: id,
-      verb: c.verb,
-      target: c.target,
-      args: c.verb === 'idle' ? { until: st.t + 1 } : c.args || null,
-    });
-  }
   playMsg = r === true ? null : { id, text: r };
   return r;
 }

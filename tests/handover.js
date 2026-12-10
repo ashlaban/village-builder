@@ -15,7 +15,7 @@ const { heirRanking } = VB['sim/heirranking'],
   { refreshRoles } = VB['sim/heirs'];
 const { conclude } = VB['sim/offers'];
 const { dailyLife } = VB['sim/lifecycle'];
-const { dueRound } = VB['sim/asking'];
+const { dueAnswer } = VB['sim/asking'];
 const { remember, opinionOf } = VB['sim/relations'];
 const { issue } = VB['sim/commands'];
 const R = VB['sim/records'];
@@ -205,7 +205,7 @@ for (const at of ['holds', 'spouse']) {
   minorSound('after the ward leaves the smaller place');
 }
 
-// 2. In life: the holder offers on its own day, at the custom's time, due at the round; an heir with a farm refuses, and the next takes it
+// 2. In life: the holder offers on its own day, at the custom's time, answered within its days; an heir with a farm refuses, and the next takes it
 {
   const st = world({ handover: 'age60' }, 'holds');
   birthday(st, 6); // a holder of 29: not yet the time
@@ -215,8 +215,8 @@ for (const at of ['holds', 'spouse']) {
   const o = st.offers[0];
   assert.deepStrictEqual(
     [o.from, o.to, o.due, o.round],
-    [0, 2, dueRound(st), true],
-    'to the first in line, due at the moving round',
+    [0, 2, dueAnswer(st), undefined],
+    'to the first in line, answered within its days (when asked, not at the round: Kim, 9 Dec 2026)',
   );
   assert.deepStrictEqual(o.gives, { household: 0, reason: 'retirement' });
   assert.ok(

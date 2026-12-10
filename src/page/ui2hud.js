@@ -71,6 +71,8 @@ const ui = {
   alertAge: new Map(),
   /** @type {Set<string>} the event alerts dismissed */
   alertGone: new Set(),
+  /** @type {Set<string>} the Decisions seen ready (the list opened while they were: page/ui2dec), whose alert has left */
+  decSeen: new Set(),
   // ---- read off the state and kept between frames ----
   buildCall: false, // something can be built that is called for: the mode button's mark (page/ui2modes)
   /** @type {{mark: string, tile: number, cls: string, html: string, why: string}[] | null} the marks on the land, for a tap */
@@ -226,7 +228,7 @@ function renderYear() {
     key =
       `${room}|` +
       `${Y.c.year}|${Y.c.doy}|${Y.line}|${Y.ripe.join()}|${ui.yinfo}|${Y.go ? `${Y.go.chain}${Y.go.tile}` : ''}|` +
-      A.map((a) => `${a.k}${a.n}${a.line}`).join();
+      A.map((a) => `${a.k}${a.level}${a.n}${a.line}`).join();
   if (!needsDraw('year', key)) return;
   // the season's pressing window is the calendar button's right part (Kim, 6 Dec, mock E1: the top bar's middle band goes): the
   // window's glyph and the game days left, coloured by how pressing it is; a tap says it in words (Kim) and unfolds the window's act
@@ -369,6 +371,12 @@ const UI_CLICKS = {
     ui.finfo = null;
     u2Fold('face');
   },
+  openDec: (d) => {
+    decUI.row = d.id; // a Decision's alert: the list opens at its row (page/ui2dec)
+    decUI.pre = null;
+    ui.yinfo = null;
+    u2Fold('dec');
+  },
   alertGone: (d) => {
     ui.alertGone.add(d.k); // an event dismissed from the column (page/ui2alerts)
     ui.yinfo = null;
@@ -470,6 +478,15 @@ const UI_CLICKS = {
     ui.tab = ui.msg = ui.yinfo = null;
     ui.at = +d.tile;
     ui.goAt = { tile: +d.tile, chain: d.chain };
+    ui.tapAt = performance.now();
+  },
+  // a gathering's notice (page/ui2alerts): the map centred on it, and its panel unfolded from its mark (page/ui2occ)
+  jumpToOcc: (d) => {
+    centreOn(+d.tile);
+    ui.tab = ui.msg = ui.yinfo = ui.swap = null;
+    ui.at = -1;
+    ui.panel = { kind: 'occ', tile: +d.tile, over: `occ${d.occ}`, id: +d.occ };
+    ui.ainfo = null;
     ui.tapAt = performance.now();
   },
   fly: (d) => centreOn(+d.tile, false),

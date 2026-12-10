@@ -479,6 +479,12 @@ function trustGoesBack(st: State, g: Farmstead) {
     source: 'trust',
   });
 }
+// The trusts of household hh, dissolved: a farm it held in trust goes back to its holder (VB-309), and a trust that held its own farm
+// for its young holder ends, the child staying with its kin (sim/trust).
+function trustsEnd(st: State, hh: Household) {
+  for (const g of heldFarms(st, hh.id)) trustGoesBack(st, g);
+  emit(st, 'householdEnds', { household: hh.id });
+}
 // why: the end of the log line ("no heir would take it").
 function extinct(st: State, hh: Household, why = 'no heir would take it') {
   const f = st.farmsteads[hh.farmstead];
@@ -507,8 +513,7 @@ function extinct(st: State, hh: Household, why = 'no heir would take it') {
   }
   // its work stops first, while it stands: a load on its way home is put down where it is (sim/agents, VB-611)
   stopWorkFor(st, hh, f);
-  // a farm it held in trust goes back to its holder first (VB-309, sim/trust)
-  for (const g of heldFarms(st, hh.id)) trustGoesBack(st, g);
+  trustsEnd(st, hh);
   keepHouse(st, f);
   f.household = null;
   f.state = 'derelict';
@@ -746,7 +751,9 @@ const away = new Set<number>();
 function handOn(st: State, hh: Household, giver: number, home: number, reason = 'marriage') {
   const spouse = spouseOf(st, giver);
   const follows = reason === 'heir' && spouse !== null && st.pawns[spouse].household === hh.id;
-  const added = [giver, follows ? spouse : null].filter((id) => id !== null && !away.has(id));
+  // a spouse already at the giver's new home (a marriage there) is not heir to the place left either, nor down its chain
+  const joined = !follows && spouse !== null && st.pawns[spouse].household === home;
+  const added = [giver, follows || joined ? spouse : null].filter((id) => id !== null && !away.has(id));
   for (const id of added) away.add(id);
   try {
     handOnNow(st, hh, giver, home, reason, spouse, follows);

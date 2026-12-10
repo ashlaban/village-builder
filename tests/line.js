@@ -2,7 +2,7 @@
 // The played line, reduced (VB-078; the full runs are `node tools/player.js`): the scripted player of tests/lib/line.js plays populous on the tiny
 // map; a run saved and loaded every year ends with the same state hashes as the unbroken one, with and without the player; every job a pawn
 // takes in a stepped window was taken by a command of its own that takes a job (work, or its drink); the commands are counted by source; and the played pawn, for one game day with the
-// automatic behaviour off, does only what its queue and the dark told it.
+// automatic behaviour off, does only what its queue, its thirst and the dark told it.
 const assert = require('assert');
 const { playLine } = require('./lib/line.js');
 // the sources a command may carry: sim/commands' own list (a new source there needs nothing here)
@@ -47,9 +47,9 @@ assert.ok(
 );
 
 // 4. One game day with the automatic behaviour off: the played pawn takes no work and walks nowhere of its own; the planner only sends it
-// home at the end of work.
+// home at the end of work. Its thirst may still send it to drink (sim/drinking, source pawn): a need, not the automatic behaviour.
 assert.ok(a.autoOff && a.autoOff.player >= 1, JSON.stringify(a.autoOff));
-const own = a.autoOff.others.filter((x) => !/^talk:haltForTalk/.test(x));
+const own = a.autoOff.others.filter((x) => !/^talk:haltForTalk/.test(x) && !/^pawn:drink@/.test(x));
 assert.ok(
   own.every((x) => /^planner:goHome@(1[89]|2\d|[0-5])\./.test(x)),
   `only the dark sent it home: ${own}`,

@@ -15,6 +15,7 @@ import * as Stores from './stores.ts';
 import { floorOf } from './hunger.ts';
 import * as Offers from './offers.ts';
 import { refreshRoles } from './heirs.ts';
+import { siteOf } from './sites.ts';
 import { SERVICE, unfit, handsLeft, hands, handsPerField, serve, reachHours } from './service.ts';
 //   short of hands offers a place on his own day, an adult whose best open rung is Service asks one; each answers by its own judgement at
 //   the moving round, which makes the move, reason service (sim/service serve)
@@ -253,7 +254,8 @@ function leavesShort(st: State, q: Pawn) {
 const serviceShut = (st: State, q: Pawn) =>
   unfit(st, q) ||
   (wishOf(st, q.id, 'serve') === false ? 'it wishes to take no service' : null) ||
-  (leavesShort(st, q) ? 'its household cannot spare its hands' : null);
+  (leavesShort(st, q) ? 'its household cannot spare its hands' : null) ||
+  (siteOf(st, q.id) ? 'it is of a party building a new farm' : null); // it waits for the move (sim/sites)
 // The open place offer household hh's head holds, or null (a head holds one). The queue is short: a head's and a seeker's a year.
 const heldPlace = (st: State, hh: Household) =>
   st.offers.find((o) => o.basis === 'place' && o.gives.household === hh.id && o.from === hh.holder) || null;
@@ -278,7 +280,7 @@ function headPlace(
   st: State,
   hh: Household,
   due: number,
-  { not = null, pool = null }: { not?: number | null; pool?: number[] | null } = {},
+  { not = null, pool = null, round = true }: { not?: number | null; pool?: number[] | null; round?: boolean } = {},
 ) {
   if (!shortOf(st, hh)) return 'not short';
   if (heldPlace(st, hh)) return 'held';
@@ -307,7 +309,7 @@ function headPlace(
       }
     }
   if (!best) return 'nobody';
-  return makePlace(st, head, best.id, hh.id, due);
+  return makePlace(st, head, best.id, hh.id, due, false, round);
 }
 // The adult's asking (plan, 4.2): pawn id, whose best open rung is Service, asks a short head of its village or within SERVICE.hours
 // (not of its own household, not where a parent lives, not one it is at enmity with, nor one who holds an open place offer), due at
@@ -318,7 +320,7 @@ function askPlace(
   st: State,
   id: number,
   due: number,
-  { not = null, anyHands = false }: { not?: number | null; anyHands?: boolean } = {},
+  { not = null, anyHands = false, round = true }: { not?: number | null; anyHands?: boolean; round?: boolean } = {},
 ) {
   const q = st.pawns[id];
   if (!q.alive || q.household === null) return 'gone';
@@ -345,10 +347,11 @@ function askPlace(
       }
     }
   if (!best) return 'nobody';
-  return makePlace(st, id, best.holder, best.id, due, anyHands);
+  return makePlace(st, id, best.holder, best.id, due, anyHands, round);
 }
-// Pawn `from` makes the place offer in household hhId to pawn `to`, due at `due` (at the round, or at once).
-function makePlace(st: State, from: number, to: number, hhId: number, due: number, anyHands = false) {
+// Pawn `from` makes the place offer in household hhId to pawn `to`, due at `due` (at the round, or at once; `round` false: answered
+// within its days, whenever asked: Kim, 9 Dec 2026).
+function makePlace(st: State, from: number, to: number, hhId: number, due: number, anyHands = false, round = true) {
   const r = issue(st, {
     actor: from,
     verb: 'offer',
@@ -357,10 +360,10 @@ function makePlace(st: State, from: number, to: number, hhId: number, due: numbe
       basis: 'place',
       gives: { household: hhId },
       due,
-      ...(due > st.t ? { round: true } : {}),
+      ...(round && due > st.t ? { round: true } : {}),
       ...(anyHands ? { anyHands: true } : {}),
     },
-    source: 'round',
+    source: round ? 'round' : 'asking',
   });
   if (r !== true) return typeof r === 'string' ? r : 'refused';
   VB.count.placeMade++;

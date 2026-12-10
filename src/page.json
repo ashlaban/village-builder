@@ -43,7 +43,7 @@
   "page/customs.js",
   "page/play.js",
   "page/gathering.js",
-  "page/actbar.js",
+  "page/tool.js",
   "page/plan.js",
   "page/day.js",
   "page/positions.js",
@@ -84,5 +84,6 @@
   "page/ui2occ.js",
   "page/ui2cal.js",
   "page/ui2modes.js",
+  "page/ui2key.js",
   "page/frame.js"
 ]

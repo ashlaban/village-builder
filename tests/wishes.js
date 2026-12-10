@@ -42,13 +42,12 @@ function scene() {
   return { st, empty, lone };
 }
 // the scene's cast, the same in every copy of it: who the round gives the empty farm, who it sends into service, an heir, a holder, and
-// an unmarried adult who wants out, for whom the round starts a plot (a married one moves with its spouse, whose wish is its own)
+// an unmarried adult who wants out, and asks for land (a married one moves with its spouse, whose wish is its own)
 const castOf = () => {
   const { st, empty, lone } = scene();
   const claimant = FC.claimants(st, empty)[0];
-  const round = scene().st;
-  Sim.movingRound(round);
-  const single = st.demand.find((id) => R.spouseOf(st, id) === null && VB['sim/allotment'].hasPlot(round, id));
+  // (land is asked when asked, not at the round: Kim, 9 Dec 2026)
+  const single = st.demand.find((id) => id !== claimant && R.spouseOf(st, id) === null);
   const heir = st.living.find((id) => H.staysWhy(st, st.pawns[id]) === 'heir to the farm at home');
   const holder = st.households[2].holder,
     child = st.living.find((id) => st.pawns[id].age < 18);
@@ -141,10 +140,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
   const { st, empty } = scene(),
     id = cast.single,
     home = st.pawns[id].household;
-  assert.ok(
-    st.demand.includes(id),
-    'the scene: an unmarried adult who wants out, and would be given a plot at the round',
-  );
+  assert.ok(st.demand.includes(id), 'the scene: an unmarried adult who wants out, and would ask for land');
   Sim.inhabit(st, id);
   Sim.wish(st, st.player.pawn, 'out', false);
   assert.strictEqual(H.staysWhy(st, st.pawns[id]), 'it wishes to stay');
@@ -166,6 +162,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
   Sim.wish(st, st.player.pawn, 'out', null);
   assert.strictEqual(FC.claimants(st, empty, [id]).length, 1, 'though the rules would let it claim');
   Sim.wish(st, st.player.pawn, 'out', false);
+  assert.ok(!['farm', 'plot'].includes(VB['sim/asking'].askFor(st, id)), 'it asks for no land');
   Sim.movingRound(st);
   assert.ok(
     !st.demand.includes(id) && st.pawns[id].household === home && !st.pawns[id].servant,

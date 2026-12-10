@@ -19,6 +19,25 @@ const decIcon = (k) => (GOOD_PATHS[k] ? goodIcon(k) : ICON[k] || goodIcon('tile'
 const decId = (d) => `${d.key}:${JSON.stringify(d.args)}`;
 const decWords = (p) =>
   `${cap(p.k)}: ${p.met ? 'met' : 'not yet'}${p.need > 1 || p.unit ? `, ${p.have} of ${p.need}${p.unit ? ` ${p.unit}` : ''}` : ''}`;
+// What a Decision taken would bring (sim/choices Effect), in the page's words: one line an effect, its good's icon before it
+function decEffect(e) {
+  const who = Sim.fullName(st.pawns[e.pawn]);
+  const [icon, words] =
+    e.k === 'granted'
+      ? ['land', `${who} is granted the ${e.place}, held under the home farm`]
+      : e.k === 'given'
+        ? [
+            e.good,
+            `${who} is given ${e.n} ${e.good}${e.due ? ` of ${e.due} due (what cannot be spared is not owed)` : ''}`,
+          ]
+        : e.k === 'counted'
+          ? [
+              'sack',
+              `${e.n} counted against ${who}'s share${e.plus === 'herd' ? ', and the animals led away at the move' : ''}`,
+            ]
+          : [null, ''];
+  return words ? `<p class="u2-dwords u2-deff">${decIcon(icon)}<span>${esc(words)}.</span></p>` : '';
+}
 function decRow(d) {
   const id = decId(d),
     open = decUI.row === id,
@@ -34,7 +53,7 @@ function decRow(d) {
       open && decUI.pre !== null && d.prereqs[decUI.pre]
         ? `<p class="u2-dwords">${esc(decWords(d.prereqs[decUI.pre]))}.</p>`
         : '',
-    preview = open && typeof d.preview === 'string' && d.preview ? `<p class="u2-dwords">${esc(d.preview)}</p>` : '';
+    preview = open && Array.isArray(d.preview) ? d.preview.map(decEffect).join('') : '';
   return (
     `<div class="u2-drow${open ? ' open' : ''}"><button type="button" class="u2-dic${d.band === 'ready' ? ' ready' : ''}" ` +
     `data-dec="row" data-id="${esc(id)}" aria-expanded="${open}" aria-label="${esc(d.title || d.label)}">${decIcon(d.icon)}</button>` +
@@ -73,6 +92,7 @@ function renderDec() {
   u2.dec.setAttribute('aria-label', ready ? `Decisions: ${ready} ready` : 'Decisions');
   u2.dec.title = 'Decisions';
   if (u2.decp.hidden) return;
+  for (const d of list) if (d.band === 'ready') ui.decSeen.add(decId(d)); // one look clears their alerts (Kim, 10 Dec)
   u2.decp.innerHTML = decListHTML(list);
   // the panel spans the screen's width under the top row; its pointer at the button
   const b = u2.dec.getBoundingClientRect();

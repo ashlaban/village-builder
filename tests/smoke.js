@@ -1,6 +1,6 @@
 // @suite extended
-// The page in jsdom, at night (docs/testing.md): the tiny map, its panels, a year skipped, regenerating, the toasts, the goodwill rows and
-// the action bar. Its quick sibling in verify is tests/page.js; the harness both load the page with is tests/lib/dompage.js.
+// The page in jsdom, at night (docs/testing.md): the tiny map, its panels, a year skipped, regenerating, the toasts and the goodwill rows.
+// Its quick sibling in verify is tests/page.js; the harness both load the page with is tests/lib/dompage.js.
 const P = require('./lib/dompage').openPage({
   label: 'SMOKE',
   spring: true,
@@ -9,10 +9,12 @@ const P = require('./lib/dompage').openPage({
   patch: (h) =>
     h.replace(
       'const cam = { x: 0, y: 0, z: 0.2 };',
-      'const cam = { x: 0, y: 0, z: 0.2 }; window.__look = (x, y) => { stopIntro(); vel.x = vel.y = 0; cam.x = x; cam.y = y; }; window.__overlay = (id) => chooseOverlay(id);',
+      'const cam = { x: 0, y: 0, z: 0.2 }; window.__look = (x, y) => { stopIntro(); vel.x = vel.y = 0; cam.x = x; cam.y = y; }; window.__overlay = (id) => chooseOverlay(id); ' +
+        "window.__drawer = (t) => openDrawer(t); window.__people = () => openPanel('people'); window.__tree = () => openTree();",
     ),
 }); // a spring start (VB-2120): the herds out and the carts at work by the checks
 const { win, doc, fail, tick } = P;
+// the old dock went (Kim, 9 Dec 2026): its panels are opened by the page's own functions, as the keys and cards do
 // an overlay on or off, as its row in the old map bar's list did (page/overlays; the list went with the bar)
 const overlay = (id) => win.__overlay(id);
 const names = [
@@ -59,10 +61,11 @@ const iv = setInterval(async () => {
     if (doc.getElementById('landing').hidden) return;
     const docs = [...doc.querySelectorAll('#landing #genDocs a')].map((a) => a.getAttribute('href')).join(' ');
     if (
-      docs !== 'docs/roadmap.html docs/usage.html docs/agents.html BACKLOG.html QUESTIONS.html docs/future/index.html'
+      docs !==
+      'docs/roadmap.html docs/usage.html docs/agents.html BACKLOG.html QUESTIONS.html docs/future/index.html docs/stats/index.html'
     )
       fail(
-        `the main menu links "${docs}", not the roadmap, token use, skills and agents, backlog, open questions and future ideas`,
+        `the main menu links "${docs}", not the roadmap, token use, skills and agents, backlog, open questions, future ideas and stats`,
       );
     started = true;
     generate('heirs', 't', '7');
@@ -318,7 +321,7 @@ const iv = setInterval(async () => {
   overlay('reach');
   tick(2);
   if (!doc.getElementById('reachKey').hidden) fail('the Reach overlay keeps its key when off');
-  doc.getElementById('settlersBtn').click();
+  win.__people();
   tick(20);
   const expand = (selector) =>
     qa(selector).forEach((el) => {
@@ -548,7 +551,7 @@ const iv = setInterval(async () => {
     const nDims = require('../src/load.js')['sim/customs'].DIMS.length,
       body = doc.getElementById('drawerBody'),
       pane = (sel) => [...body.querySelectorAll(sel)];
-    doc.getElementById('cultureBtn').click();
+    win.__drawer('culture');
     tick(5);
     const title = doc.getElementById('drawerTitle').textContent,
       rows = pane('[data-charter]').length,
@@ -602,7 +605,7 @@ const iv = setInterval(async () => {
     }
     doc.getElementById('tabFacts').click();
   }
-  doc.getElementById('debugBtn').click();
+  win.__drawer('debug');
   tick(5);
   console.log(
     'debug when:',
@@ -619,7 +622,7 @@ const iv = setInterval(async () => {
   const sb = qa('#settlers button[data-pawn]')[0];
   if (!sb) fail('no settler to select');
   sb.click();
-  doc.getElementById('debugBtn').click();
+  win.__drawer('debug');
   tick(3);
   console.log('selected:', doc.getElementById('dbgSel').textContent);
   q('[data-act="kill"]').click();
@@ -636,7 +639,7 @@ const iv = setInterval(async () => {
   );
   if (!qa('#toasts .toast').some((b) => / was killed, aged \d+\.$/.test(b.textContent)))
     fail('the debug kill raised no toast');
-  doc.getElementById('treeBtn').click();
+  win.__tree();
   tick(2);
   console.log(
     'tree:',
@@ -771,8 +774,8 @@ const iv = setInterval(async () => {
   dn.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
   console.log('dead info:', doc.getElementById('treeInfo').textContent.replace(/\s+/g, ' ').slice(0, 200));
   doc.getElementById('treeClose').click();
-  doc.getElementById('debugBtn').click();
-  doc.getElementById('debugBtn').click();
+  win.__drawer('debug');
+  win.__drawer('debug');
   tick(2);
   if (!q('[data-act="skip1"]')) fail('"Skip a year" button missing');
   q('[data-act="skip1"]').click();
@@ -820,7 +823,7 @@ const iv = setInterval(async () => {
         }
       };
       walk(P.APP.stage, 'stage');
-      doc.getElementById('settlersBtn').click();
+      win.__people();
       if (!doc.querySelector('#settlers .village-block')) fail('settlers list is empty after regenerating');
       if (!ok) fail('frame error after regenerating');
       // VB-303 (review F1): the green's loads at a gathering draw on the rebuilt layer, not on a Graphics the rebuild destroyed
@@ -890,7 +893,6 @@ const iv = setInterval(async () => {
       );
       goodwillPanel()
         .then(notices)
-        .then(actionBar)
         .then(() => process.exit(P.failed ? 1 : 0));
     }
   }, 50);
@@ -926,7 +928,7 @@ async function goodwillPanel() {
     return;
   }
   const settlers = doc.getElementById('settlers');
-  if (doc.getElementById('peopleSheet').classList.contains('collapsed')) doc.getElementById('settlersBtn').click();
+  if (doc.getElementById('peopleSheet').classList.contains('collapsed')) win.__people();
   tick(2);
   // each toggle redraws the list, so the next closed fold is found afresh
   for (let el, k = 0; k < 500 && (el = settlers.querySelector('.village-block:not([open])')); k++) {
@@ -1295,200 +1297,4 @@ function notices() {
   if (!shown().length) fail('a toast went before 6 s');
   tick(15);
   if (shown().length) fail(`a toast is still up after 6 s: ${texts()}`);
-}
-// The action bar (VB-341): played as a holder, the dock's Actions shows the bar over the dock; each group opens its list; Go home is queued
-// from the Myself list, a gift from the Household list's form (Give all the same, if the floor's warning asks), and Walk here's tool takes
-// the tile tapped on the map, the camera following the pawn.
-async function actionBar() {
-  const Sim = win.Sim,
-    st = P.st,
-    q = (sel) => doc.querySelector(sel),
-    queue = () => Sim.controlOf(st, st.player.pawn).queue.map((c) => c.verb);
-  q('[data-speed="0"]').click();
-  const holder = st.pawns.find(
-    (p) =>
-      p.alive &&
-      p.age >= 18 &&
-      Sim.isHolder(st, p.id) &&
-      Sim.holdingOf(st, p.id) &&
-      Sim.grainOf(Sim.holdingOf(st, p.id)) - Sim.seedReserve(st, Sim.holdingOf(st, p.id)) >= 5,
-  );
-  if (!holder || Sim.inhabit(st, holder.id) !== true) {
-    fail('no holder with grain to spare to play');
-    return;
-  }
-  tick(20);
-  if (q('#actionsBtn').hidden) {
-    fail('no Actions in the dock for the played pawn');
-    return;
-  }
-  if (q('#actBar').hidden) q('#actionsBtn').click();
-  tick(1);
-  if (q('#actBar').hidden || q('#actionsBtn').getAttribute('aria-pressed') !== 'true') {
-    fail("the dock's Actions did not open the bar");
-    return;
-  }
-  const rows = {};
-  for (const g of ['self', 'house', 'village']) {
-    q(`#actBar [data-group="${g}"]`).click();
-    tick(1);
-    if (q('#actMenu').hidden || !q('#actMenu .act-row, #actMenu .act-empty'))
-      fail(`the ${g} group's list did not open`);
-    rows[g] = [...doc.querySelectorAll('#actMenu .act-row .nm')].map((n) => n.firstChild.textContent);
-  }
-  console.log('action bar:', JSON.stringify(rows));
-  if (!rows.house.includes('Hand the farm on'))
-    fail('the played holder\'s house list has no "Hand the farm on" (VB-1140)');
-  if (!rows.self.includes('Walk here') || !rows.self.includes('Go home')) fail('the lists lack their acts');
-  // Go home, from the Myself list: queued, or refused with its reason
-  q('#actBar [data-group="self"]').click();
-  tick(1);
-  const home = [...doc.querySelectorAll('#actMenu .act-row')].find(
-    (b) => b.querySelector('.nm').firstChild.textContent === 'Go home',
-  );
-  home.click();
-  tick(1);
-  const said = q('#actMenu .act-msg') ? q('#actMenu .act-msg').textContent : '';
-  if (
-    home.getAttribute('aria-disabled') === 'true'
-      ? !/^Go home: /.test(said)
-      : !queue().includes('goHome') || !/^Queued: Go home/.test(said)
-  ) {
-    fail(`Go home from the Myself list: ${said} ${queue()}`);
-  }
-  Sim.unqueue(st, st.player.pawn, 0);
-  // a winter's visit (VB-292): the Myself list offers it by village, with its days and its pack, for the pawn and for one it speaks for; a
-  // click plans it at once (Sim.orderVisit), and the sheet says what is planned and what is under way. On constructed items: the tiny
-  // map has no village beyond a day's walk (the simulation's side is tests/journeys.js).
-  {
-    const real = { o: Sim.opportunities, v: Sim.orderVisit, s: Sim.visitState },
-      calls = [],
-      place = st.villages[0].name;
-    const it = (name, why) => ({
-      verb: 'visit',
-      target: 0,
-      args: null,
-      holder: null,
-      basis: 'self',
-      fit: null,
-      why,
-      kind: null,
-      when: 'winter',
-      visit: { who: holder.id, name, place, days: 5, rations: 5 },
-    });
-    Sim.opportunities = (s, id, near) => [
-      ...real.o(s, id, near),
-      it(null, null),
-      it('Kari Olsdotter', 'Kari Olsdotter has planned a visit already'),
-    ];
-    Sim.orderVisit = (s, by, who, v) => {
-      calls.push([who, v]);
-      return true;
-    }; // the page passes the player's pawn first (src/page/play.js)
-    let state = null;
-    Sim.visitState = () => state;
-    q('#actBar [data-group="self"]').click();
-    tick(1);
-    if (q('#actMenu').hidden) {
-      q('#actBar [data-group="self"]').click();
-      tick(1);
-    }
-    const row = (name) =>
-      [...doc.querySelectorAll('#actMenu .act-row')].find(
-        (b) => b.querySelector('.nm').firstChild.textContent === name,
-      );
-    const own = row(`Visit ${place}`),
-      sent = row(`Send Kari Olsdotter to visit ${place}`);
-    if (!own || !sent)
-      fail(
-        `the Myself list offers no visit: ${[...doc.querySelectorAll('#actMenu .act-row .nm')].map((n) => n.firstChild.textContent)}`,
-      );
-    else {
-      if (!/5 days away on 5 rations/.test(own.textContent) || !own.querySelector('svg'))
-        fail(`the visit's row lacks its days, its pack or its icon: ${own.textContent}`);
-      if (sent.getAttribute('aria-disabled') !== 'true' || !/planned a visit already/.test(sent.textContent))
-        fail(`a barred visit does not say why: ${sent.textContent}`);
-      own.click();
-      tick(1);
-      const msg = q('#actMenu .act-msg') ? q('#actMenu .act-msg').textContent : '';
-      if (JSON.stringify(calls) !== JSON.stringify([[holder.id, 0]]) || !/^The visit is planned/.test(msg))
-        fail(`a visit clicked: ${JSON.stringify(calls)} "${msg}"`);
-      if (queue().length) fail('a visit is planned at once, not queued');
-      state = { village: 0, state: 'planned', due: st.t + Sim.DAY };
-      q('#queueBtn').click();
-      tick(1);
-      if (!new RegExp(`A visit to ${place} is planned: you set out on \\w+ day \\d+`).test(q('#playTop').textContent))
-        fail(`the sheet does not say the visit planned: ${q('#playTop').textContent.slice(0, 300)}`);
-      state = { village: 0, state: 'away', daysLeft: 3 };
-      win.renderActions ? win.renderActions() : tick(20);
-      if (!new RegExp(`On a visit to ${place}: 3 days left, by your pack`).test(q('#playTop').textContent))
-        fail(`the sheet does not say the days left: ${q('#playTop').textContent.slice(0, 300)}`);
-      q('#queueBtn').click();
-      tick(1);
-      console.log('action bar, a visit:', own.textContent, '|', sent.textContent);
-    }
-    Sim.opportunities = real.o;
-    Sim.orderVisit = real.v;
-    Sim.visitState = real.s;
-  }
-  // the fair's swap is the new interface's now (page/ui2occ; the simulation's side, tests/fair.js): the old form went with it
-  // the agenda: a cause is no act of the Village list; the dock's Agenda offers each custom's other options, queues one, and links to the customs
-  q('#actBar [data-group="village"]').click();
-  tick(1);
-  if ([...doc.querySelectorAll('#actMenu .act-row')].some((b) => /cause/i.test(b.textContent)))
-    fail('the Village list still offers a cause');
-  q('#agendaBtn').click();
-  tick(1);
-  const offer = q('#agendaContent [data-agenda="do"]:not([aria-disabled])');
-  if (q('#drawerTitle').textContent !== 'Agenda' || !offer) {
-    fail('the Agenda panel offers no cause');
-    return;
-  }
-  offer.click();
-  tick(1);
-  if (!queue().includes('argue') || !/^Queued: /.test(q('#agendaContent [role="status"]').textContent))
-    fail(`a cause from the Agenda: ${queue()}`);
-  Sim.unqueue(st, st.player.pawn, 0);
-  q('#agendaContent [data-agenda="customs"]').click();
-  tick(1);
-  if (q('#tileCustoms').hidden || !q('#tileCustoms .phrase[aria-expanded="true"]') || !q('#tileCustoms .stand')) {
-    fail("the Agenda's link does not open the custom on the village's card");
-  }
-  q('#tabFacts').click();
-  q('#actionsBtn').click();
-  tick(1);
-  q('#actBar [data-group="house"]').click();
-  tick(1);
-  // the gift and the ask are the new interface's now (page/ui2give, tests/giftplan.js): the old form went with it
-  // Walk here: the camera follows the pawn, and a tap at the view's middle (the page's 0, 0 here) is its tile
-  q('#queueBtn').click();
-  tick(1);
-  q('#playBox [data-play="follow"]').click();
-  tick(200); // the camera glides to the pawn, wherever its work has taken it
-  q('#actBar [data-group="self"]').click();
-  tick(1);
-  q('#actMenu [data-bar="walk"]').click();
-  tick(1);
-  if (
-    q('#actBanner').hidden ||
-    !/^Walk here: (tap|click) an open tile/.test(q('#actBanner').textContent) ||
-    !q('#actMenu').hidden
-  ) {
-    fail("Walk here's tool is not shown");
-  }
-  win.HTMLElement.prototype.setPointerCapture = () => {};
-  const tap = (type) => {
-    const e = new win.MouseEvent(type, { bubbles: true, clientX: 0, clientY: 0 });
-    Object.defineProperty(e, 'pointerId', { value: 1 });
-    return e;
-  };
-  doc.getElementById('stage').dispatchEvent(tap('pointerdown'));
-  doc.getElementById('stage').dispatchEvent(tap('pointerup'));
-  tick(1);
-  console.log('action bar, Walk here:', q('#actBanner').textContent, '|', queue().join());
-  if (!queue().includes('walkTo') || !/^Queued: walk/.test(q('#actBanner').textContent))
-    fail("Walk here's tool did not queue the walk to the tapped tile");
-  await new Promise((r) => setTimeout(r, 3100));
-  tick(20); // its line stays 3 s
-  if (!q('#actBanner').hidden) fail('the banner stays up after the tool is done');
 }

@@ -2,7 +2,8 @@
 // The Decisions button and its list (VB-2177; Kim, 6 Dec, mock E1): the button stands in the top row right after the calendar, always
 // while a pawn is played, with the count of ready Decisions; a tap unfolds the list under it in three bands, Ready with Decide, Close
 // with its prerequisites as icons (met filled, unmet hollow, each a tap from its words), and Later folded; Decide takes it through the
-// verb `choose` (sim/choices). No Decision kind is declared in the game yet: three test kinds, declared before the first seed.
+// verb `choose` (sim/choices). Three test kinds, declared before the first seed, in place of the game's own (taken out of the registry,
+// so that the counts and the rows are the test's whatever the world offers).
 const { builtPage } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -13,12 +14,14 @@ const root = path.join(__dirname, '..'),
   pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
 const HOOK = 'let st = null,\n';
 const KINDS = `(() => {
-  const C = VB['sim/choices'],
-    head = (st, id) => st.pawns[id].household !== null && st.households[st.pawns[id].household].holder === id,
+  const C = VB['sim/choices'];
+  for (const k of Object.keys(C.KINDS)) delete C.KINDS[k];
+  const head = (st, id) => st.pawns[id].household !== null && st.households[st.pawns[id].household].holder === id,
     pre = (k, sort, met) => ({ k, sort, have: met ? 1 : 0, need: 1, unit: '', met });
   C.declare('testgrant', { label: 'Grant the torp to Erik', icon: 'holder', who: head, options: () => [{}],
     prereqs: () => [pre('field', 'place', true), pre('timber', 'material', true), pre('people', 'social', true)],
-    preview: () => 'Erik and his household move to the torp.', take: () => 'granted the torp to Erik' });
+    preview: (st, id) => [{ k: 'granted', pawn: id, place: 'torp' }, { k: 'counted', pawn: id, n: 240, plus: 'herd' }], take: () => 'granted the torp to Erik',
+    lapses: (st) => (window.__decLapse ? st.t + 2 * 24 : null) });
   C.declare('testmove', { label: 'Marry and move: Per and Karin', icon: 'married', who: head, options: () => [{}],
     prereqs: () => [pre('courting', 'social', true), pre('people', 'social', true), pre('timber', 'material', false)],
     take: () => 'married' });
@@ -78,6 +81,27 @@ assert(html.includes('window.__decTest'), 'page hook exists');
       btn.gap >= 0 && btn.gap <= 12 && Math.abs(btn.top) <= 1 && btn.n === '1',
       `the button after the calendar: ${JSON.stringify(btn)}`,
     );
+    // the ready Decision's alert in the left column (Kim, 10 Dec): an info entry, a warning in its last 3 days; its Open opens the list at
+    // its row, and one look at the list clears it
+    const alertSel = '#u2Acol [data-k^="alert-dec-testgrant"]';
+    await page.waitForSelector(alertSel);
+    const info = await page.evaluate((s) => document.querySelector(s).className, alertSel);
+    assert(/\ba0\b/.test(info), `an info alert: ${info}`);
+    await page.evaluate(() => (window.__decLapse = true));
+    await page.waitForFunction((s) => /\ba1\b/.test(document.querySelector(s)?.className || ''), alertSel);
+    await page.evaluate((s) => document.querySelector(s).click(), alertSel);
+    await page.waitForSelector('#u2Acol .u2-ygo[data-hud="openDec"]');
+    await page.screenshot({ path: process.env.SHOT_ALERT || '/tmp/dec-alert.png' });
+    await page.evaluate(() => document.querySelector('#u2Acol .u2-ygo[data-hud="openDec"]').click());
+    await page.waitForFunction(
+      () =>
+        !document.getElementById('u2Decp').hidden &&
+        /Erik/.test(document.querySelector('#u2Decp .u2-drow.open')?.textContent || ''),
+    );
+    await page.waitForFunction((s) => !document.querySelector(s), alertSel);
+    await page.evaluate(() => document.getElementById('u2Dec').click()); // shut: the steps below open it afresh
+    await page.waitForFunction(() => document.getElementById('u2Decp').hidden);
+    await page.evaluate(() => (window.__decLapse = false));
     // a tap unfolds the list: Ready with Decide, Close with its prerequisites, Later folded with its count
     await page.evaluate(() => document.getElementById('u2Dec').click());
     await page.waitForFunction(
@@ -113,7 +137,9 @@ assert(html.includes('window.__decTest'), 'page hook exists');
     assert(/timber: not yet/i.test(words), `the prerequisite's words: "${words}"`);
     await page.evaluate(() => document.querySelector('#u2Decp .u2-drow b').click());
     await page.waitForFunction(() =>
-      /move to the torp/.test(document.querySelector('#u2Decp .u2-drow.open')?.textContent || ''),
+      /is granted the torp.*240 counted against .*'s share/.test(
+        document.querySelector('#u2Decp .u2-drow.open')?.textContent || '',
+      ),
     );
     // Later unfolds
     await page.evaluate(() => document.querySelector('#u2Decp .u2-dfold').click());

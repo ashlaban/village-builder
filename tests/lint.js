@@ -119,6 +119,40 @@ for (const f of files)
           `${f}:${i + 1} ${hit} in a module (use the seeded random source, or add "// lint-allow: clock <reason>")`,
         );
     });
+// a check draws nothing (VB-1690; design.md, A wait is the thing waited for): a verb's `check:` in a register(...) of src/sim, inline or a
+// function of the same file, holds no draw from a seeded stream (rnd(, next(st.rng...). Its helpers are watched by tests/commands.js,
+// which calls every check and compares the streams.
+const DRAW = /\brnd\(|\bnext\(st\.rng\b/;
+for (const f of files.filter((f) => f.startsWith('src/sim/'))) {
+  const lines = readSource(f).split('\n');
+  const bodyFrom = (i) => {
+    // the lines of a property or function begun at line i: until the next line at its indentation or less
+    const ind = lines[i].search(/\S/),
+      out = [lines[i]];
+    for (let j = i + 1; j < lines.length; j++) {
+      const k = lines[j].search(/\S/);
+      if (k >= 0 && k <= ind && !/^\s*[)\]]/.test(lines[j])) break;
+      out.push(lines[j]);
+    }
+    return out;
+  };
+  lines.forEach((l, i) => {
+    const m = /^\s+check: (?:([A-Za-z_$][\w$]*),\s*$|(.*=>.*|.*\{\s*$))/.exec(l);
+    if (!m) return;
+    let body = m[1] ? null : bodyFrom(i),
+      at = i;
+    if (m[1]) {
+      at = lines.findIndex((x) => new RegExp(`^(export )?(async )?function ${m[1]}\\b|^const ${m[1]} = `).test(x));
+      body = at >= 0 ? bodyFrom(at) : [];
+    }
+    body.forEach((x, k) => {
+      if (DRAW.test(x))
+        errors.push(
+          `${f}:${at + k + 1} a verb's check draws from a seeded stream (VB-1690): draw where the act is carried out`,
+        );
+    });
+  });
+}
 // a rule contribution's `source` is the module whose file registers it (VB-232)
 for (const f of files)
   readSource(f)

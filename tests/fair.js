@@ -141,6 +141,13 @@ assert.deepStrictEqual(issues(st), []);
     (G.grain || (G.grain = { packed: 0, home: 0, laid: 0, lost: 0 })).packed += 10;
     lots[0] = { good: 'grain', n: 10, parts: { barley: 10 }, got: true };
   }
+  // and the offerers have room in their loads for what they would get (whatever the run had them bring: a full load swaps nothing in)
+  for (const id of on)
+    if (hhOf(id) !== hhOf(to)) {
+      const ls = c.pawns[id].load.lots,
+        x = ls.pop();
+      c.fair.goods[x.good].packed -= x.n;
+    }
   let terms = null;
   for (const from of on)
     for (const g of F.FAIR.goods)

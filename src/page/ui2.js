@@ -30,7 +30,7 @@ const u2PaceButtons = () =>
       `<button type="button" data-u2speed="${v}" aria-pressed="false" aria-label="Speed ${v}×" title="Speed ${v}×">` +
       `<b>${u2Chevrons(k + 1)}</b></button>`,
   ).join('');
-// One unfolded corner at a time: 'paces', 'cal', 'modes', 'lenses' or null.
+// One unfolded corner at a time: 'paces', 'cal', 'dec', 'modes', 'lenses', 'key', 'face' or null.
 function u2Fold(which) {
   for (const [k, fold, btn] of [
     ['paces', u2.paces, u2.pace],
@@ -38,6 +38,7 @@ function u2Fold(which) {
     ['dec', u2.decp, u2.dec], // the Decisions' list (page/ui2dec)
     ['modes', u2.modes, u2.mode],
     ['lenses', u2.lenses, u2.lensbtn],
+    ['key', u2.keyp, u2.keybtn], // the overlay's key over the lens corner (page/ui2key)
     ['face', u2.facep, u2.face], // the pawn's panel under the portrait (page/ui2anchor faceRender)
   ]) {
     fold.hidden = which !== k;
@@ -193,6 +194,8 @@ function u2Init() {
       <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2PlanBtn" data-hud="planstrip" aria-pressed="true"></button></div>
       <div class="u2-msets" id="u2Msets" role="group" aria-label="Mode settings" hidden></div>
       <div class="u2-cornerwrap u2-lenscorner"><button type="button" class="u2-corner" id="u2LensBtn" aria-expanded="false"></button>
+        <button type="button" class="u2-keystrip" id="u2KeyBtn" aria-expanded="false" hidden></button>
+        <div class="u2-abody u2-keyp" id="u2Keyp" role="group" aria-label="The key" hidden><header id="u2KeyHead"></header></div>
         <div class="u2-fold up" id="u2Lenses" role="group" aria-label="What the map shows" hidden></div></div>
     </div>`;
   root.hidden = true;
@@ -224,7 +227,7 @@ function u2Init() {
   u2.menu.addEventListener('click', () => showLanding());
   // the debug corner under the main menu (Kim, 7 Dec 2026): the old interface's debug drawer (page/drawer), taken into the new interface
   // and unfolded under it in its look (src/ui2.css)
-  if (UI2) u2.dbgwrap.appendChild(document.getElementById('drawer')); // in the old interface it stays in its dock
+  if (UI2) u2.dbgwrap.appendChild(document.getElementById('drawer')); // in the old interface it stays where it is
   u2.dbg.addEventListener('click', () => openDrawer('debug'));
 }
 // Each frame (page/frame): the date and the speed pressed, written only when they change.

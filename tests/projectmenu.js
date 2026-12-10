@@ -83,6 +83,7 @@ const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
 function surplusState() {
   const st = make();
   for (const f of st.farmsteads) VB['sim/facilityrecords'].raze(st, f, 'barn'); // VB-1898: a seeded farm has its barn; these are made without, their storehouse standing
+  for (const v of st.villages) v.crowded = 1; // no plot asked of the village meanwhile (land is asked when asked, Kim 9 Dec 2026)
   const c0 = cal(st.t);
   Sim.advance(st, ((HERD.countDay + 1 - c0.doy + 48) % 48) * DAY);
   const hh = st.households[0],
@@ -286,14 +287,18 @@ function surplusState() {
       );
       assert.deepStrictEqual(checkState(st), [], 'invariants with a plot for the heir');
       // its tasks are the plot's, posted as every plot's are, on tiles of the map (none of the household's land project's)
-      Sim.advance(st, 2 * DAY);
-      const jobs = [...st.jobs.values()];
+      // (the tasks seen over two days: a quick plot's foundation may be done, its walls waiting on timber, by the second day's end)
+      const jobs = new Set();
+      for (let i = 0; i < 2 * DAY; i += 0.5) {
+        Sim.advance(st, 0.5);
+        for (const j of st.jobs.values()) jobs.add(j);
+      }
       assert.ok(
-        jobs.every((j) => Number.isInteger(j.site)),
+        [...jobs].every((j) => Number.isInteger(j.site)),
         'every task on a tile',
       );
       assert.ok(
-        jobs.some((j) => j.plot === p && j.owner.type === 'household' && j.owner.id === hh.id),
+        [...jobs].some((j) => j.plot === p && j.owner.type === 'household' && j.owner.id === hh.id),
         "the plot's tasks are the household's",
       );
       assert.deepStrictEqual(checkState(st), [], 'invariants as the plot is cleared');

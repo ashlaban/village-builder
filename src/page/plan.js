@@ -663,7 +663,7 @@ function planPoint(i) {
   }
   paintBanner();
 }
-// A tap on the map while the plan's tool is in hand (page/actbar, toolTap): the tile named for the next field or meadow, or the refusal's
+// A tap on the map while the plan's tool is in hand (page/tool, toolTap): the tile named for the next field or meadow, or the refusal's
 // reason in the banner and the tool kept for another tap; once named, the farm's card opens again on its Plan tab.
 function planTap(i) {
   const t = tool,

@@ -7,7 +7,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
-import { YEAR_DAYS, YEAR, OFFICE, cal } from './rules.ts';
+import { YEAR_DAYS, YEAR, OFFICE, cal, DAY } from './rules.ts';
 import { issue, register } from './commands.ts';
 import { defineKind, setPresider, ask, actFor } from './decisions.ts';
 import type { Question } from './decisions.ts';
@@ -681,20 +681,25 @@ function routinesMeeting(st: State, s: Settlement, o: Occasion | undefined, peop
 function holdMeetings(st: State) {
   for (let n = 0; n <= CULTURE_STEP; n++) meetingStage(st, n);
 } // not the land meeting
-// The day's drift of attitudes (VB-201) runs over the night's 6-minute steps after midnight, a settlement a step (Rules for cost, 5):
+// The drift of attitudes (VB-201) runs, on its nights (DRIFT_DAYS), over the night's 6-minute steps after midnight, a settlement a step (Rules for cost, 5):
 // settlement k of the culture on step 1 + k % NIGHT_STEPS of the day, the living of no settlement on step 1. Nothing is saved: the step of
 // the day says what is due, so a run loaded between two steps does the rest.
 const NIGHT_STEPS = 40;
+// The drift runs on one night in DRIFT_DAYS, a game week, with that many days' step (Kim, 10 Dec 2026: a speed's sake; it cost about
+// 6% of a late game day run nightly).
+const DRIFT_DAYS = 4;
 // Called on steps 1 to NIGHT_STEPS of the day only (sim/clock, CALENDAR: nightCulture).
 function nightCulture(st: State, step: number) {
+  if (Math.floor(st.t / DAY) % DRIFT_DAYS !== 0) return;
   const env = st.cenv,
     hk = hooks(st),
-    rand = drawer(st.rng.culture);
+    rand = drawer(st.rng.culture),
+    dt = DRIFT_DAYS / YEAR_DAYS;
   env.t = st.t / YEAR;
   env.driftMul = st.driftMul;
-  if (step === 1) Attitudes.settlementStep(env, hk, 1 / YEAR_DAYS, rand, null);
+  if (step === 1) Attitudes.settlementStep(env, hk, dt, rand, null);
   for (let k = step - 1; k < env.settlements.length; k += NIGHT_STEPS)
-    Attitudes.settlementStep(env, hk, 1 / YEAR_DAYS, rand, env.settlements[k]);
+    Attitudes.settlementStep(env, hk, dt, rand, env.settlements[k]);
 }
 // When the year's meetings begin (the calendar's, sim/clock): autumn's tenth day at noon, the agenda closing then (VB-1757: the year's
 // review, a decision point, sim/points)
@@ -711,4 +716,5 @@ export {
   MEETING_STAGES,
   nightCulture,
   NIGHT_STEPS,
+  DRIFT_DAYS,
 };

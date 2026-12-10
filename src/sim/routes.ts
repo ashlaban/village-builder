@@ -46,62 +46,78 @@ function buffers(w: World) {
       tgt: new Uint32Array(w.N),
       time: new Float64Array(w.N),
       run: 0,
-      open: null,
+      open: null as Heap | null,
     };
     scratch.set(w, s);
   }
   return s;
 }
-// A binary heap of tiles by key, in two plain arrays; the lower key first, ties by the lower tile index.
-function heap() {
-  const k: number[] = [],
-    n: number[] = [];
-  const less = (a: number, b: number) => k[a] < k[b] || (k[a] === k[b] && n[a] < n[b]);
-  const swap = (a: number, b: number) => {
-    [k[a], k[b]] = [k[b], k[a]];
-    [n[a], n[b]] = [n[b], n[a]];
-  };
-  return {
-    get size() {
-      return n.length;
-    },
-    clear() {
-      k.length = 0;
-      n.length = 0;
-    },
-    push(key: number, tile: number) {
-      let c = k.push(key) - 1;
-      n.push(tile);
-      while (c > 0) {
-        const p = (c - 1) >> 1;
-        if (!less(c, p)) break;
-        swap(c, p);
-        c = p;
-      }
-    },
-    pop() {
-      const top = n[0],
-        lk = k.pop(),
-        ln = n.pop();
-      if (n.length) {
-        if (lk === undefined || ln === undefined) throw new Error('heap: a key without its tile');
-        k[0] = lk;
-        n[0] = ln;
-        for (let c = 0; ;) {
-          const l = 2 * c + 1,
-            r = l + 1;
-          let m = c;
-          if (l < n.length && less(l, m)) m = l;
-          if (r < n.length && less(r, m)) m = r;
-          if (m === c) break;
-          swap(c, m);
-          c = m;
+// A binary heap of tiles by key, in two typed arrays grown by doubling; the lower key first, ties by the lower tile index. Typed, so that
+// a key or a tile is never boxed: plain arrays of numbers made a heap number at every pop (the searches' largest garbage, 10 Dec 2026).
+// The order is the plain arrays' to the bit (keys are doubles either way), so every route found is the same.
+class Heap {
+  k = new Float64Array(256);
+  n = new Int32Array(256);
+  size = 0;
+  clear() {
+    this.size = 0;
+  }
+  // twice the room, the entries kept
+  grow() {
+    const k = new Float64Array(this.k.length * 2),
+      n = new Int32Array(this.n.length * 2);
+    k.set(this.k);
+    n.set(this.n);
+    this.k = k;
+    this.n = n;
+  }
+  push(key: number, tile: number) {
+    if (this.size === this.n.length) this.grow();
+    const { k, n } = this;
+    let c = this.size++;
+    while (c > 0) {
+      const p = (c - 1) >> 1,
+        kp = k[p];
+      if (!(key < kp || (key === kp && tile < n[p]))) break;
+      k[c] = kp;
+      n[c] = n[p];
+      c = p;
+    }
+    k[c] = key;
+    n[c] = tile;
+  }
+  pop() {
+    const { k, n } = this,
+      top = n[0],
+      size = --this.size;
+    if (size <= 0) return top;
+    const lk = k[size],
+      ln = n[size];
+    let c = 0;
+    for (;;) {
+      const l = 2 * c + 1,
+        r = l + 1;
+      if (l >= size) break;
+      let m = l,
+        km = k[l];
+      if (r < size) {
+        const kr = k[r];
+        if (kr < km || (kr === km && n[r] < n[l])) {
+          m = r;
+          km = kr;
         }
       }
-      return top;
-    },
-  };
+      if (!(km < lk || (km === lk && n[m] < ln))) break;
+      k[c] = km;
+      n[c] = n[m];
+      c = m;
+    }
+    k[c] = lk;
+    n[c] = ln;
+    return top;
+  }
 }
+const heap = () => new Heap();
 VB.counter('routeSearch', 'A* searches started');
 VB.counter('routeExpand', 'Tiles removed from the A* heap (including duplicates)');
 // The route from `from` to `to` a walker of load class `cls` (sim/walking DISCOMFORT.load: 0 unladen, 1 on the back, 2 with a cart)
@@ -118,7 +134,7 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
   const S = buffers(w),
     { g, prev, mark, shut, time } = S,
     run = ++S.run,
-    open = heap(),
+    open = S.open || (S.open = heap()),
     lo = ROUTE.minStep,
     k = DISCOMFORT.weight * DISCOMFORT.load[cls];
   // Among routes that cost the same (on open ground there are many: every staircase between two tiles), the one nearest the straight
@@ -136,6 +152,7 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
   time[from] = 0;
   prev[from] = -1;
   mark[from] = run;
+  open.clear();
   open.push(h(from), from);
   while (open.size) {
     const i = open.pop();
@@ -149,12 +166,15 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
       S.found = g[to]; // the route's key at the goal, its choice cost: what bounds the tiles this search popped (kept, below)
       return p.reverse();
     }
+    const di = k ? discomfort(w, i) : 0, // tile i's, the same for its six steps
+      ti = time[i],
+      gi = g[i];
     for (let d = 0; d < 6; d++) {
       const j = w.nb[i * 6 + d];
       if (j < 0 || shut[j] === run || (j !== to && !through(w, j)) || gateMiss(w, i, j)) continue; // a house's gate (VB-1951)
       const t = step(w, i, j),
-        tj = time[i] + t,
-        gj = g[i] + (k ? t * (1 + (k * (discomfort(w, i) + discomfort(w, j))) / 2) : t) + standingCost(w, i, j, cls);
+        tj = ti + t,
+        gj = gi + (k ? t * (1 + (k * (di + discomfort(w, j))) / 2) : t) + standingCost(w, i, j, cls);
       if (tj > maxCost || (mark[j] === run && gj >= g[j])) continue;
       g[j] = gj;
       time[j] = tj;
@@ -387,6 +407,10 @@ function takeKept(st: State, k: number) {
 function searched(st: State, k: number, p: number[]) {
   if (p.length > 1) costs(st).set(k, buffers(st.w).found);
 }
+VB.counter(
+  'routeStraight',
+  'Walks given a straight line for want of a route (sim/routes route): nothing teleports, so the count stays 0 (VB-1688)',
+);
 // The route a walker of load class `cls` takes (findRoute), from the cache: keyed by the class as well while discomfort weighs (VB-448),
 // so a laden walk and an unladen one between the same tiles are two entries under the one bound (the standing crop weighs by load, so
 // the classes are kept apart at weight 0 too).
@@ -410,6 +434,7 @@ function route(st: State, from: number, to: number, cls = 0) {
     if (!p) {
       p = [to];
       st.routeFallbacks++;
+      VB.count.routeStraight++; // a teleport through closed ground: none should ever be walked (VB-1688; tests/invariants.js)
     } else searched(st, k, p);
   }
   st.pathCache.set(k, p);
@@ -435,14 +460,35 @@ function hasRoute(st: State, from: number, to: number) {
       found = m.path;
       if (found.length > 1) costs(st).set(k, m.cost);
     } else {
+      if (noRoute(st).has(k)) {
+        VB.count.routeNoneKnown++;
+        return false;
+      }
       found = findRoute(st.w, from, to);
-      if (!found) return false;
+      if (!found) {
+        noRoute(st).add(k);
+        return false;
+      }
       searched(st, k, found);
     }
   }
   st.pathCache.set(k, found);
   trimRoutes(st);
   return true;
+}
+// The pairs of tiles (from * N + to) hasRoute found no route between since the ground last changed (Extended checks, 10 Dec: populous
+// small seed 3 spent its 26th year asking again, each six-minute step, for the same few unreachable sites, ~20x the day's time). Emptied
+// whenever a tile's cost changes (costChanged) or the ground does (groundChanged), so it answers exactly as a new search would: not
+// saved, and nothing decided depends on whether it is full.
+const NO_ROUTE = new WeakMap<State, Set<number>>(); // lint-allow: derived, emptied on every change of ground
+VB.counter(
+  'routeNoneKnown',
+  'Route questions answered "none" from the pairs found unreachable since the ground last changed (sim/routes)',
+);
+function noRoute(st: State) {
+  let s = NO_ROUTE.get(st);
+  if (!s) NO_ROUTE.set(st, (s = new Set()));
+  return s;
 }
 // Whether a walk from `from` to `to` has a way by land, asked by a verb's check or a refusal (VB-329): the cache is read, and a search
 // made is not kept, so it changes no state (a check must not). A route set aside (takeKept) is not taken: that is a change.
@@ -481,6 +527,7 @@ const costChanged = (st: State, tile: number) => {
   if (!st.routeDirty.has(tile)) note(kept(st).today, st.w.COLS, tile);
   st.routeDirty.add(tile);
   ASKED.delete(st); // a check's route is not taken across a change of ground
+  NO_ROUTE.delete(st);
   recost(st.w, tile); // the compiled ground (sim/walking, VB-808)
   invalidateReach(st.w, tile);
 };
@@ -489,6 +536,7 @@ VB.counter('routeRefresh', 'Cached routes tested for invalidation');
 // day's end, and none set aside is taken back (thousands of tiles changed at once).
 function groundChanged(st: State) {
   ASKED.delete(st);
+  NO_ROUTE.delete(st);
   VB.count.routeRefresh += st.pathCache.size;
   st.pathCache.clear();
   st.routeCosts = null;

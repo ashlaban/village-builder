@@ -377,11 +377,10 @@ const born = (st, hh) => {
   assert.ok(V.head.horizon === 0 && V.head.keepsOrder, "the head's horizon in the view");
 }
 // the horizon on a season's first day, worked by hand (VB-254, as Decided: a poor head reacts, a good one projects ahead; VB-485's
-// replacement withdrawn): ECON.woodUse is 0.35, 0.3, 0.5 and 1.6 loads a day by season, 12 days a season; the stall is from day 32 to day
-// 5 of the year, 21 days a winter. Spring's first day (day 0): a head that reacts wants the template's 30 loads and 2 winters; one to the
-// season's end 30 + 0.35 × 12 = 34.2 and 2 + 5/21 (days 0 to 4 stalled); one a season further 34.2 + 0.3 × 12 = 37.8 and the same hay
-// (summer has no stall). Autumn's first day (day 24): 40; 40 + 0.5 × 12 = 46 and 2 + 4/21 (days 32 to 35); 46 + 1.6 × 12 = 65.2 and
-// 2 + 16/21 (days 32 to 47).
+// replacement withdrawn): ECON.woodUse is u loads a day by season, 12 days a season; the stall is from day 32 to day 5 of the year, 21
+// days a winter. Spring's first day (day 0): a head that reacts wants the template's woodTarget loads and 2 winters; one to the season's
+// end woodTarget + u[0] × 12 and 2 + 5/21 (days 0 to 4 stalled); one a season further + u[1] × 12 and the same hay (summer has no stall).
+// Autumn's first day (day 24): woodWinter; + u[2] × 12 and 2 + 4/21 (days 32 to 35); + u[3] × 12 and 2 + 16/21 (days 32 to 47).
 {
   const st = templateHeads(VB, make()),
     hh = st.households[0],
@@ -396,15 +395,16 @@ const born = (st, hh) => {
   const same = (a, b, m) => assert.ok(near(a[0], b[0], 1e-6) && near(a[1], b[1], 1e-6), `${m}: ${a} against ${b}`);
   st.t = YEAR + 8;
   assert.strictEqual(cal(st.t).doy, 0);
-  same(at(0.1), [30, 2], 'spring: a head that reacts wants the template');
-  same(at(0.5), [34.2, 2 + 5 / 21], "spring: to the season's end");
-  same(at(0.9), [37.8, 2 + 5 / 21], 'spring: a season further');
+  const { woodTarget: T0, woodWinter: W0, woodUse: u } = st.ECON;
+  same(at(0.1), [T0, 2], 'spring: a head that reacts wants the template');
+  same(at(0.5), [T0 + u[0] * 12, 2 + 5 / 21], "spring: to the season's end");
+  same(at(0.9), [T0 + (u[0] + u[1]) * 12, 2 + 5 / 21], 'spring: a season further');
   st.t = YEAR + 24 * DAY + 8;
   assert.strictEqual(cal(st.t).doy, 24);
-  same(at(0.1), [40, 2], 'autumn: a head that reacts wants the template');
-  same(at(0.5), [46, 2 + 4 / 21], "autumn: to the season's end");
-  same(at(0.9), [65.2, 2 + 16 / 21], 'autumn: a season further, into the winter');
-  same(at(0.1), [40, 2], 'and back: the projection is taken off at the next review');
+  same(at(0.1), [W0, 2], 'autumn: a head that reacts wants the template');
+  same(at(0.5), [W0 + u[2] * 12, 2 + 4 / 21], "autumn: to the season's end");
+  same(at(0.9), [W0 + (u[2] + u[3]) * 12, 2 + 16 / 21], 'autumn: a season further, into the winter');
+  same(at(0.1), [W0, 2], 'and back: the projection is taken off at the next review');
 }
 
 // a new head's bias reaches its targets at once, at the succession, not at the next seasonal plan (VB-485)

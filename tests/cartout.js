@@ -25,6 +25,7 @@ function run(kind, carts, what, hours = 72) {
   while (Math.floor(st.t + 1e-9) % 24 !== 8) Sim.advance(st, 0.1);
   const a = st.agents[hh.members.find((id) => id !== hh.holder && st.pawns[id].alive && st.pawns[id].age >= 14)];
   hh.carts = carts; // a test's write
+  hh.wood = 4 * st.ECON.woodWinter; // a test's write: a full pile, so no other hand of the household goes for wood meanwhile
   const [site, extra] = what(st, hh, f);
   A.release(st, a);
   A.placeAtHome(st, a);

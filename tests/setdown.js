@@ -17,7 +17,15 @@ let r;
 while (!(r = it.next()).done);
 const st = Sim.seed(r.value, 7, 'populous', null, { spring: true });
 // the loads put down on the road: not the timber of a wood felled for a field, which lies at its site meanwhile (VB-1525)
-const ours = () => (st.lying || []).filter((x) => x.kind !== 'leftTimber' && x.kind !== 'leftCart'); // and a cart left with it
+// and of the two households here only: others' felled wood waits at the woods for their carts (sim/wood)
+const ours = () =>
+  (st.lying || []).filter(
+    (x) =>
+      x.kind !== 'leftTimber' &&
+      x.kind !== 'leftCart' &&
+      x.owner.type === 'household' &&
+      [hh.id, other.id].includes(x.owner.id),
+  ); // and a cart left with it
 const live = st.households.filter(
   (h) => !h.dissolved && st.farmsteads[h.farmstead].fields.length >= 1 && h.members.length >= 2,
 );

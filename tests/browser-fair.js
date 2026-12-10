@@ -2,7 +2,7 @@
 // The fair in the new interface (Kim, 8 Dec 2026; page/ui2occ): on to the first fair of #pt7, its event mark over the green; a tap
 // unfolds its panel, whose dealers chip lists the dealers there with their goods; a tap on one opens the swap on the ring at the mark, a
 // group for each of the dealer's goods; an act unfolds with Fell's slider, and a second tap queues the offer (the verb offer, basis swap).
-const { builtPage } = require('./lib/page');
+const { builtPage, dismissLife } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -67,6 +67,7 @@ assert(html.includes('window.__fair'), 'page hook exists');
         ),
       fair.id,
     );
+    await dismissLife(page); // a life card born of the run lies over the map
     await page.mouse.click(at[0], at[1]);
     await page.waitForSelector('.u2-anch.occ');
     assert.strictEqual(await page.locator('.u2-anch.occ h2').innerText(), 'The fair', "the fair's panel");

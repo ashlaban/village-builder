@@ -43,6 +43,12 @@ const U2_LENSES = [
   { k: 'grazing', name: 'Grazing', icon: 'grazing' },
   { k: 'yields', name: 'Yield', icon: 'grazing', svg: () => goodIcon('hay') },
   { k: 'wear', name: 'Paths', icon: 'wear' },
+  // the rest of the overlays (the old map bar's; Kim, 6 Dec: every one in the lens corner)
+  { k: 'ground', name: 'Ground', icon: 'ground' },
+  { k: 'reach', name: 'Reach', icon: 'reach' },
+  { k: 'wildfood', name: 'Wild food', icon: 'wildfood' },
+  { k: 'walks', name: 'Walks', icon: 'walks' },
+  { k: 'freshwater', name: 'Water', icon: 'freshwater' },
 ];
 let u2SubsOpen = ''; // the mode whose submodes are unfolded in the mode list
 function u2ModeNow() {
@@ -63,6 +69,7 @@ function renderModes() {
     mark = played() >= 0 && (!!ui.buildCall || planGapsShown().length > 0),
     key = `${mode}|${sub}|${lens}|${mark}|${!!ui.buildCall}|${u2SubsOpen}`;
   u2.dock.classList.toggle('off', mode !== 'plan');
+  renderKey();
   if (!needsDraw('modes', key)) return;
   const M = U2_MODES.find((m) => m.k === mode),
     L = U2_LENSES.find((l) => l.k === lens) || U2_LENSES[0];

@@ -9,7 +9,7 @@ import * as VB from '../vb.ts';
 import { SHARES } from './rules.ts';
 import { on, emit } from './events.ts';
 import { issue } from './commands.ts';
-import { declare, type Prereq } from './choices.ts';
+import { declare, type Prereq, type Effect } from './choices.ts';
 import * as Projects from './projects.ts';
 import { cottageAt } from './expansion.ts';
 import { landed } from './holding.ts';
@@ -55,12 +55,6 @@ function granteesOf(st: State, hh: Household, p: ProjectPlan): number[] {
     .filter((id) => st.pawns[id].household === hh.id && st.pawns[id].role !== 'child' && free(id))
     .slice(0, 3);
 }
-// What the grant books against the child's share: the house, and the animals the new household will take from the old (sim/droving
-// startHerd: a cow and SHARES.start.ewes ewes) as they stand now
-const worthOf = (st: State, hh: Household) => {
-  const herd = Terms.movableWorth(st, hh) - Stores.grainOf(hh);
-  return { house: GRANT.house, herd };
-};
 
 declare('grant', {
   label: 'Grant the torp',
@@ -87,11 +81,11 @@ declare('grant', {
   preview: (st, id, a: any) => {
     const hh = headOf(st, id);
     if (!hh || !Number.isInteger(a.to)) return null;
-    const who = fullName(st.pawns[a.to]),
-      cu = farmPractice(st, st.farmsteads[hh.farmstead!]);
-    if (cu.heirCount === 'one') return `${who} moves into the torp and holds it under the home farm.`;
-    const w = worthOf(st, hh);
-    return `${who} moves into the torp and holds it under the home farm. ${w.house + Math.round(w.herd)} rations are counted against ${who}'s share.`;
+    const to = a.to as number,
+      cu = farmPractice(st, st.farmsteads[hh.farmstead!]),
+      E: Effect[] = [{ k: 'granted', pawn: to, place: 'torp' }];
+    if (cu.heirCount !== 'one') E.push({ k: 'counted', pawn: to, n: GRANT.house, plus: 'herd' }); // the herd at the move (bookHerd)
+    return E;
   },
   // @state plan.granted (a household's torp for its child): absent until its head grants it; the game hour of the grant. The torp is
   // then the child's to move into, by the Decision "Move to …" (sim/moving; Kim, 8 Dec 2026: the move chain takes the move over), and
