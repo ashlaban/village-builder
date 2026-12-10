@@ -45,6 +45,13 @@ for (let d = 0; d < 120; d++) {
     assert.ok(!Steps.plansIn(st, hh.id).length, 'plansIn leaves the adopted tasks out');
   }
 }
+// a village's tasks likewise: each job its rules post is carried by a task of its plan, adopted by the job's key
+for (const v of st.villages)
+  for (const j of st.jobsBy.get(`village:${v.id}`) || [])
+    assert.ok(
+      st.plans.villages.get(v.id).ahead.some((s) => s.what.goal && s.what.goal.key === j.key && Steps.isProposed(s)),
+      `the village's job ${j.key} has its step`,
+    );
 assert.deepStrictEqual(checkState(st), [], 'invariants');
 assert.ok(seen.has('plant') && seen.has('wood'), `adopted kinds seen: ${[...seen]}`);
 assert.ok(most > 0 && most < 30, `a few tasks a household at most (${most})`);

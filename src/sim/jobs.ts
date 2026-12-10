@@ -4,7 +4,18 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS } from './rules.ts';
 import { CHILD, MATCH } from './roles.ts';
-import { stepFor, byHand, taskStep, adoptTask, dropProposed, keepProposed, drawnAt, onStanding } from './steps.ts';
+import {
+  stepFor,
+  byHand,
+  taskStep,
+  adoptTask,
+  dropProposed,
+  keepProposed,
+  drawnAt,
+  onStanding,
+  isProposed,
+  villagePlan,
+} from './steps.ts';
 import { trustOf, heldFarms } from './ownership.ts';
 import { age } from './records.ts';
 import { onProject } from './projects.ts';
@@ -55,6 +66,7 @@ const carries = (g: string, k: string) => BY_HAND.includes(g) && GOALS[g].kinds.
 // that carries it, or null (held back).
 function planned(st: State, owner: OwnerRef | null, key: string, k: string, site: number): true | RecordStep | null {
   if (owner && owner.type === 'household' && !recurHolds(st, owner.id, k)) return null; // a chore dropped from a plan by hand
+  if (owner && owner.type === 'village') return adoptVillage(st, owner.id, key, k, site);
   if (!owner || owner.type !== 'household') return true;
   if (!carried(k)) return byHand(st, owner.id) ? true : adoptByKey(st, owner.id, key, k, site);
   if (byHand(st, owner.id)) return taskStep(st, owner.id, key, k, site, carries, false);
@@ -82,6 +94,41 @@ function adoptByKey(st: State, hid: number, key: string, k: string, site: number
   if (proposing) proposing.add(s);
   if (hourly) hourly.add(s);
   return s;
+}
+// A village's task by its job's key (AI step B1): its alderman adopts what the village's rules propose into the village's plan, as a
+// head does; it leaves at the village's review when its rules no longer propose it and no work of it stands.
+function adoptVillage(st: State, vid: number, key: string, k: string, site: number): RecordStep {
+  const plan = villagePlan(st, vid);
+  let s: RecordStep | null = null;
+  for (const x of plan.ahead)
+    if (x.what.goal && x.what.goal.key === key && isProposed(x)) {
+      s = x;
+      break;
+    }
+  if (!s) s = adoptTask(st, vid, { key, kind: k, site }, 'village');
+  if (proposing) proposing.add(s);
+  return s;
+}
+// The village's proposed tasks that carry a job of the village's still standing, kept beside those proposed at its review.
+function villageKept(st: State, vid: number, kept: Set<RecordStep>) {
+  const mine = st.jobsBy.get(`village:${vid}`),
+    plan = villagePlan(st, vid);
+  if (mine)
+    for (const j of mine)
+      for (const x of plan.ahead) if (x.what.goal && x.what.goal.key === j.key && isProposed(x)) kept.add(x);
+  return kept;
+}
+// Village vid's review is over: its tasks not posted again are taken down, and the tasks its alderman adopted that its rules no longer
+// propose and no work of which stands leave its plan. Null: no review is under way.
+function villageDone(st: State, vid: number, kept: Set<RecordStep> | null) {
+  takeDown(st, 'village', vid);
+  dropProposed(st, vid, villageKept(st, vid, kept || new Set()), 'village');
+  return null;
+}
+// Every live household's day is to be allotted anew (the morning's review).
+function noteAll(st: State, noted: Set<string>) {
+  if (!st.liveHouseholds) throw new Error('st.liveHouseholds is not set (sim/jobs)');
+  for (const id of st.liveHouseholds) noted.add(`household:${id}`);
 }
 // During a household's review: the steps its rules proposed, whose proposed tasks stay (sim/steps dropProposed). It starts with those
 // the due-queue proposed this hour (`hourly`), asked before the reviews (each review is at 5:00, as is the due-queue's first ask).
@@ -332,12 +379,13 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   for (const v of st.villages) {
     const plan = review('village', v.id);
     if (!plan || !('routines' in plan)) continue;
+    proposing = new Set();
     VB.count.oppAsk += ASK.village.length;
     for (let i = 0; i < ASK.village.length; i++) {
       kind = ASK.village[i][0];
       if (kind === null || routineAsks(plan, kind)) ASK.village[i][1](st, v, v, c, put, undefined);
     }
-    takeDown(st, 'village', v.id);
+    proposing = villageDone(st, v.id, proposing);
     // A task it posts is slotted into its households' days (post), one taken down leaves them (sweep); its review alone changes
     // nobody's day (VB-1554).
   }
@@ -348,10 +396,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   sweepIsland(st);
   // each morning every household's day is allotted, over the whole working day (Kim, 3 Dec: no longer again at 14:00, VB-1546); in the
   // day, what was posted is slotted in (VB-1758)
-  if (c.hour === WORK[0] - 1 || everyone) {
-    if (!st.liveHouseholds) throw new Error('st.liveHouseholds is not set (sim/jobs)');
-    for (const id of st.liveHouseholds) noted.add(`household:${id}`);
-  }
+  if (c.hour === WORK[0] - 1 || everyone) noteAll(st, noted);
   allotNoted(st, c);
   hourly = null;
 }
