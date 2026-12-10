@@ -1062,3 +1062,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-1949](backlog/VB-1949.md) | Refactor: the state invariants as checks by owning module, joined | - | 2 | M | tests/lib/invariants.js 24 to at most 3 a file (VB-1406, after step 4) |
 | [VB-1732](backlog/VB-1732.md) | Loans: a store's repayment cut off on the way lies for the store | debt | 3 | S | A store's repayment haul cut off returns to the debtor; it should lie for the store |
 | [VB-1490](backlog/VB-1490.md) | Page: a tile turned to meadow recolours the overview without waiting for a tree change | - | 3 | S | updateSettlement calls refreshTrees only when st.treeDirty has tiles, so a change that sets only st.biomeDirty waits for the next tree change before the overview is recoloured. |
+| [VB-1460](backlog/VB-1460.md) | Roles refresh at the age-14 birthday | - | 3 | S | age-14 role flip was only fixed by the global refresh at deaths |
