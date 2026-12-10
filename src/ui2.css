@@ -5565,13 +5565,40 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   justify-content: space-between;
   font: 700 11px/16px var(--body);
 }
-/* whom the pawn courts (page/ui2pawn faceCourted): the courting mark and that one's portrait, a tap opens their panel */
-.u2-fact.u2-fcourt {
-  gap: 2px;
+/* the header's row under the age (page/ui2pawn faceMarks): small state icons, a tap shows the words beside; the courted one's portrait */
+.u2-fstates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
 }
-.u2-fcourt .u2-aface {
-  width: 24px;
-  height: 24px;
+.u2 .u2-fst {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  min-width: 22px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: var(--soft);
+  cursor: pointer;
+}
+.u2 .u2-fst[aria-pressed='true'] {
+  background: rgba(31, 42, 38, 0.08);
+  color: var(--ink);
+}
+.u2-fst svg {
+  width: 16px;
+  height: 16px;
+}
+.u2-fst small {
+  font: 700 12px/1 var(--body);
+}
+.u2-fst .u2-aface {
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   object-fit: cover;
 }

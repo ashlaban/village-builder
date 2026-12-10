@@ -1,8 +1,8 @@
 // @suite extended
 // VB-1026, VB-1033, VB-1029: a portrait drawn in relation to someone carries its bonds as badges; a portrait drawn for nobody carries none;
 // a face ages. In the new interface (page/ui2pawn) the played pawn's panel lists whom it knows with the bond's icon and word, and a
-// row's tap makes the panel that person's, its header naming the bond to the played pawn. Its Summary carries the state in the family
-// as chips (unmarried, widowed, expecting, nursing; VB-1035), and whom it courts as that one's portrait, a tap opening their panel (VB-036).
+// row's tap makes the panel that person's, its header naming the bond to the played pawn. Its header carries the state in the family
+// as small icons under the age (unmarried, widowed, expecting, nursing; VB-1035), and whom it courts as that one's portrait, a tap opening their panel (VB-036).
 const { builtPage, setPace } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -100,7 +100,9 @@ assert(html.includes('window.__bondTest'), 'page hook exists');
     await page.waitForTimeout(500); // a tap just after the panel opens is ignored (ui.tapAt)
     await page.click('#u2Facep [data-k="state-unmarried"]');
     await page.waitForFunction(() =>
-      /Unmarried/.test((document.querySelector('#u2Facep .u2-pinfo') || {}).textContent || ''),
+      /Unmarried/.test(
+        (document.querySelector('#u2Facep header [data-k="state-unmarried"] small') || {}).textContent || '',
+      ),
     );
     await page.click(`#u2Facep .u2-fcourt[data-pawn="${other}"]`);
     await page.waitForFunction((b) => window.__bondTest.shown() === b, other);
