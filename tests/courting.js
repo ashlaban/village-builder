@@ -183,7 +183,11 @@ const last = (st, id, kind) =>
     'wait',
     'neither has a farm to live on: they wait',
   );
-  assert.strictEqual(askFor(st, 4) !== 'match' && st.offers.length, 0, 'her asking makes no offer either');
+  // (she may ask for a plot, a place for the two: land is asked when asked, Kim 9 Dec 2026)
+  assert.ok(
+    askFor(st, 4) !== 'match' && !st.offers.some((o) => o.basis === 'match'),
+    'her asking makes no match offer either',
+  );
   // an arranged match is not made for one who courts
   const bar = VB['sim/matching'].matchBar(st, 8, 4);
   assert.ok(/is courting another/.test(bar.why), `the bar names it: ${bar.why}`);

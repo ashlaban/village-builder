@@ -83,6 +83,7 @@ const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
 function surplusState() {
   const st = make();
   for (const f of st.farmsteads) VB['sim/facilityrecords'].raze(st, f, 'barn'); // VB-1898: a seeded farm has its barn; these are made without, their storehouse standing
+  for (const v of st.villages) v.crowded = 1; // no plot asked of the village meanwhile (land is asked when asked, Kim 9 Dec 2026)
   const c0 = cal(st.t);
   Sim.advance(st, ((HERD.countDay + 1 - c0.doy + 48) % 48) * DAY);
   const hh = st.households[0],

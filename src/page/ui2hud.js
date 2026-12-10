@@ -472,6 +472,15 @@ const UI_CLICKS = {
     ui.goAt = { tile: +d.tile, chain: d.chain };
     ui.tapAt = performance.now();
   },
+  // a gathering's notice (page/ui2alerts): the map centred on it, and its panel unfolded from its mark (page/ui2occ)
+  jumpToOcc: (d) => {
+    centreOn(+d.tile);
+    ui.tab = ui.msg = ui.yinfo = ui.swap = null;
+    ui.at = -1;
+    ui.panel = { kind: 'occ', tile: +d.tile, over: `occ${d.occ}`, id: +d.occ };
+    ui.ainfo = null;
+    ui.tapAt = performance.now();
+  },
   fly: (d) => centreOn(+d.tile, false),
   follow: (d, b, id) => {
     followPlayed = !followPlayed;

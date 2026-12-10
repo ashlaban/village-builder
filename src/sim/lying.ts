@@ -148,11 +148,15 @@ const amountAt = (st: State, tile: number, kind: string, owner: LyingOwner) => {
 const KEPT: ((st: State, l: LyingLoad) => boolean)[] = [];
 const keep = (fn: (st: State, l: LyingLoad) => boolean) => KEPT.push(fn);
 const kept = (st: State, l: LyingLoad) => KEPT.some((fn) => fn(st, l));
+// A pile of less than DUST is a rounding's leftover, not a load to fetch (seed 7, year 4: a fisher walked between its shore and a pile of
+// 1e-9 fish without end, the load step blocked at the pile, the stray method sending it back there from the shore).
+const DUST = 1e-6;
 function strayOf(st: State, owner: LyingOwner, kind: string, a: number, b: number) {
   const o = ownedBy(st, owner);
   if (o)
     for (let i = 0; i < o.length; i++)
-      if (o[i].kind === kind && o[i].tile !== a && o[i].tile !== b && !kept(st, o[i])) return o[i].tile;
+      if (o[i].kind === kind && o[i].n > DUST && o[i].tile !== a && o[i].tile !== b && !kept(st, o[i]))
+        return o[i].tile;
   return null;
 }
 // `n` of the owner's put down at `tile`: on the pile already there, or a new one (at {x, y, of} as `leave`).

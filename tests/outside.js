@@ -153,6 +153,7 @@ assert.ok(courtChance(22) < BIRTH.peak, 'less than a married woman');
   // goals its hands were free to begin one, and the plot gave the two a match before the birth)
   // (VB-1749: with the trips as goals too, a neighbour's hands cleared one: every household holds off its projects)
   for (const hh of st.households) VB['sim/plans'].holdProject(st, hh.id, true);
+  for (const v of st.villages) v.crowded = 1; // nor a plot asked of the village (land is asked when asked, Kim 9 Dec 2026)
   court(st, 10, 4);
   conceive(st);
   assert.ok(st.pawns[4].pregnantCourting, 'she conceives');

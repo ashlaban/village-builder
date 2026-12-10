@@ -248,6 +248,7 @@ const askingOf = (st, id) => {
     st.pawns[13].born = st.t - 20 * YEAR - DAY;
     st.pawns[13].age = 20;
     for (const id of [2, 4, 5, 13]) st.pawns[id].hunger = 0.6; // the women of age: too hungry to be asked, not to be called on
+    for (const v of st.villages) v.crowded = 1; // no plot to ask for at home (a plot is asked when asked, Kim 9 Dec 2026)
     seedAsking(st);
     return st;
   };

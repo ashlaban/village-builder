@@ -88,6 +88,7 @@ function intoTrust(own = false) {
   }
   starve(st);
   st.demand = [];
+  for (const v of st.villages) v.crowded = 1; // no plot asked of a village meanwhile (land is asked when asked, Kim 9 Dec 2026)
   const short = askAll(st);
   check(short.includes(c.a.id), 'the lone holder is named short of people');
   S.takeIn(st, short);
@@ -264,6 +265,7 @@ let report = '';
     c = loneCase(st);
   starve(st);
   st.demand = [];
+  for (const v of st.villages) v.crowded = 1; // no plot asked of a village meanwhile (land is asked when asked, Kim 9 Dec 2026)
   const child = st.pawns.find(
     (p) =>
       p.alive && p.age >= 8 && p.age < 16 && p.household !== null && p.household !== c.c.id && !R.isHolder(st, p.id),

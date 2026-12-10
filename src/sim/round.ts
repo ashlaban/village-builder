@@ -20,13 +20,11 @@ import {
 import { chooseWishes, wishOf, authored } from './wishes.ts';
 import { heldBy, conclude, BASES, pawnSide } from './offers.ts';
 import { startPlots } from './allotment.ts';
-import { claimFarms, claimableFarm, askLand } from './farmclaims.ts';
 import { VILLAGE_STEPS } from './occasions.ts';
 import { countDemand, refreshRoles } from './heirs.ts';
 import * as M_sim_tenancy from './tenancy.ts';
 import { kinOk, poolFor, sideScore, matchRules, wishedMatches, matchBar, askerOf, askedOf } from './matching.ts';
 import { seekVisit } from './visits.ts';
-import { review, leavers } from './courting.ts';
 import { unpaid, unpaidLeave } from './service.ts';
 import { askPlace, headPlace, placeAll, placeKey, servantOf } from './places.ts';
 import { settleRound } from './settle.ts';
@@ -134,7 +132,6 @@ const roundPhase = (st: State, n: number, d = 0, now = st.t) => Crowding.batch(s
 function phase(st: State, n: number, d: number, now: number) {
   if (n < VILLAGE_STEPS) {
     if (n === 0 && d === 0) {
-      review(st); // the courting couples are read: a courtship that has run out ends (sim/courting, VB-036)
       chooseWishes(st); // each pawn comes to the round with its wish (sim/wishes, VB-680)
     }
     villagesOfStep(st, n, (v: number) => {
@@ -150,12 +147,9 @@ function phase(st: State, n: number, d: number, now: number) {
   if (n === VILLAGE_STEPS) {
     countDemand(st); // who wants out: landless adults with no prospect of a farm
     M_sim_tenancy.endTenancies(st); // tenancies refused at a handover or left by their household end (VB-317)
-    claimFarms(st); // empty farms go to claimants by custom before any plot is cleared
-    startPlots(
-      st,
-      (id: number) => claimableFarm(st, id) === null,
-      (v, id, site) => askLand(st, id, v.id, { plot: v.id, house: site.house }),
-    );
+    // empty farms and plots are asked for when asked (sim/asking; Kim, 9 Dec 2026): the round only allots afresh the plots cleared
+    // with nobody to have them (sim/allotment)
+    startPlots(st, () => false);
   } else if (n === VILLAGE_STEPS + 1)
     settleRound(st); // adults of a crowded village may leave for new land (docs/review-expansion.md)
   else if (n === VILLAGE_STEPS + 2) {
@@ -163,7 +157,7 @@ function phase(st: State, n: number, d: number, now: number) {
     // (VB-637), ask a short head for a place whatever the hands at home, due at once (sim/service askPlace, VB-694); the places asked
     // through the year are answered at the villages' steps
     const unhomed = unpaidLeave(st, unpaid(st));
-    leaveForService(st, [...leavers(st), ...unhomed]);
+    leaveForService(st, unhomed); // a courting couple refused leave on their own day (sim/asking courtDay)
     if (PASSES === 1) lapseRound(st);
   }
   st.visualDirty = true;
