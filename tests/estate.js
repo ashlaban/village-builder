@@ -53,7 +53,8 @@ const scene = () => {
   );
   const hh = st.households[st.farmsteads[st.villages[0].farmsteads[1]].household],
     f = st.farmsteads[hh.farmstead];
-  S.put(st, hh, 'wood', 3 * ECON.woodPerTrip + 1, 'plot'); // whole trips and a load over
+  const P = ECON.woodPerTrip;
+  S.put(st, hh, 'wood', 3 * P + 1 + ((P - ((hh.wood || 0) % P)) % P), 'plot'); // whole trips and a load over, what it had counted
   for (const [good, n] of GOODS) S.put(st, hh, good, n, good === 'cloth' ? { kind: 'plot', grade: 2 } : 'plot');
   hh.larder.push({ kind: 'dried fish', n: 6, until: st.t + 40 * DAY });
   hh.ale.push({ n: 2, until: st.t + 10 * DAY });

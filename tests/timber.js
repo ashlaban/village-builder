@@ -120,8 +120,8 @@ check(
 // what is left: those who worked the plot, most hours first, each up to its winter goal; the rest burnt
 const p1 = h1.members[0];
 plot.hours = { [holder]: 5, [p1]: 20 };
-h0.wood = 30;
-h1.wood = 35;
+h0.wood = ECON.woodWinter - 10;
+h1.wood = ECON.woodWinter - 5;
 const burnt = Bld.shareWood(st, plot, 30);
 check(
   h1.wood === ECON.woodWinter && h0.wood === ECON.woodWinter && burnt === 30 - 5 - 10 && site.wood === 0,
