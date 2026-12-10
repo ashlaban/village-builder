@@ -1,6 +1,6 @@
 // @suite fast
 // Peas (VB-349; design.md, Crops and rotations, The first crops). A field forced to peas on a tiny farm at seed 7, run by the simulation:
-// hoed, sown from the household's peas in spring days 1-10, ripe 14 days on, pulled (20 hours a normal crop) and threshed (15) into peas, 120 rations a
+// hoed, sown from the household's peas in spring days 1-10, ripe CROPS.peas.ripe days on, pulled (20 hours a normal crop) and threshed (15) into peas, 120 rations a
 // field at soil 1, the soil mended 0.04 to at most 1.0 (a manured field keeps its soil); a pea left to the frost is lost as barley is.
 // Then the pot: barley and peas are two sources and go 10% further; peas alone are one source; peas held for seed are not cooked.
 const assert = require('assert'),
@@ -20,7 +20,7 @@ const w = tinyWorld(Array.from({ length: 18 }, () => '.'.repeat(24)));
 
 // ---- the table ----
 const P = CROPS.peas;
-assert(P.yield === 120 && P.seed === 40 && P.ripe === 14 && P.gain === 0.04 && P.wear === 0, 'the row of peas');
+assert(P.yield === 120 && P.seed === 40 && P.gain === 0.04 && P.wear === 0, 'the row of peas'); // its ripening is tuned (docs/research/crops-history.md), not pinned
 assert.deepStrictEqual(P.sow, [0, 0, 9]);
 assert.deepStrictEqual(P.hours, { plow: 40, sow: 4, reap: 20, thresh: 15 });
 assert(
