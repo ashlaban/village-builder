@@ -130,6 +130,9 @@ function faceFacts(id) {
       label: 'Sleep owed',
       why: `Owes ${plural(Math.round(owed), 'hour')} of sleep.`,
     });
+  // its state in its family (VB-1035): unmarried or widowed, expecting, nursing, each a chip with its words a tap away
+  for (const [k, words] of pawnStates(id))
+    facts.push({ k: `state-${k}`, icon: stateIcon(k), n: '', label: words, why: `${words}.` });
   if (id === played()) {
     // what took of its health last night: kept for the played pawn only (st.player.days)
     for (const [icon, words] of ailsNow())
@@ -142,11 +145,22 @@ function faceFacts(id) {
 function faceSummary(id, p, me) {
   const facts = faceFacts(id);
   return (
-    `<div class="u2-facts">${factChips(facts, 'finfo')}</div>${factWords(facts, 'finfo')}` +
+    `<div class="u2-facts">${factChips(facts, 'finfo')}${faceCourted(p)}</div>${factWords(facts, 'finfo')}` +
     (id === me
       ? `<div class="u2-row2"><button type="button" class="u2-chip" data-hud="follow" aria-pressed="${followPlayed}">` +
         `${actIcon('target')} Follow</button></div>`
       : '')
+  );
+}
+// Whom it courts (VB-036): that one's portrait with the courting mark; a tap makes the panel theirs, as a row of the people lists.
+function faceCourted(p) {
+  if (!Number.isInteger(p.courting) || !st.pawns[p.courting]) return '';
+  const q = st.pawns[p.courting],
+    url = faceOf(q.id),
+    words = `Courts ${Sim.fullName(q)}`;
+  return (
+    `<button type="button" class="u2-fact u2-fcourt" data-hud="faceof" data-pawn="${q.id}" aria-label="${esc(words)}" ` +
+    `title="${esc(words)}">${goodIcon('courting')}${url ? `<img class="u2-aface" src="${url}" alt="">` : ''}</button>`
   );
 }
 // Relationships: everyone the pawn knows, the closest first (Sim.relationsOf), with the kin bond and its opinion of them, coloured as

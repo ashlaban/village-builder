@@ -5565,3 +5565,13 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   justify-content: space-between;
   font: 700 11px/16px var(--body);
 }
+/* whom the pawn courts (page/ui2pawn faceCourted): the courting mark and that one's portrait, a tap opens their panel */
+.u2-fact.u2-fcourt {
+  gap: 2px;
+}
+.u2-fcourt .u2-aface {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}

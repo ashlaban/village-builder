@@ -1,8 +1,8 @@
 // @suite extended
 // VB-1026, VB-1033, VB-1029: a portrait drawn in relation to someone carries its bonds as badges; a portrait drawn for nobody carries none;
 // a face ages. In the new interface (page/ui2pawn) the played pawn's panel lists whom it knows with the bond's icon and word, and a
-// row's tap makes the panel that person's, its header naming the bond to the played pawn. The old card's marks (unmarried, widowed,
-// expecting, nursing; VB-1035) and the courted one's chip (VB-036) have no place in the new interface yet and are not checked here.
+// row's tap makes the panel that person's, its header naming the bond to the played pawn. Its Summary carries the state in the family
+// as chips (unmarried, widowed, expecting, nursing; VB-1035), and whom it courts as that one's portrait, a tap opening their panel (VB-036).
 const { builtPage, setPace } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -19,7 +19,8 @@ const rawHTML = builtPage().replace(
     'face: (id, cls, of) => faceImg(id, cls, of), kinds: () => Object.keys(BOND_PATHS), ' +
     'aged: (id, age) => agedLook(lookOf(st.pawns[id]), age), look: (id) => lookOf(st.pawns[id]), faceAt(id, age) { const p = st.pawns[id], was = p.age; p.age = age; clearPortraits(); ' +
     'const url = faceOf(id); p.age = was; clearPortraits(); return url; }, rigSig(id, age) { const p = st.pawns[id], was = p.age, R = makeRig(p, false); p.age = age; ' +
-    'ageRig(R, p); p.age = was; return R.look.aged; } };',
+    'ageRig(R, p); p.age = was; return R.look.aged; }, ' +
+    'show(id) { ui.face = id === played() ? null : id; ui.ftab = "sum"; ui.finfo = null; redraw("face", "facep"); }, shown: () => ui.face, states: (id) => pawnStates(id) };',
 );
 const html = browserHTML(rawHTML);
 assert(html.includes('window.__bondTest'), 'page hook exists');
@@ -80,6 +81,30 @@ assert(html.includes('window.__bondTest'), 'page hook exists');
     await page.waitForFunction(() =>
       /wife/.test((document.querySelector('#u2Facep .u2-fsub .u2-abond') || {}).textContent || ''),
     );
+    // the Summary's state chips and the courted one's portrait (VB-1035, VB-036): an unmarried grown founder, made to court for the check
+    const [single, other] = await page.evaluate(() => {
+      const st = window.__bondTest.st,
+        live = st.pawns.filter((p) => p.alive && p.died === null),
+        s = live.find((p) => window.__bondTest.states(p.id).some((x) => x[0] === 'unmarried'));
+      return s ? [s.id, live.find((p) => p.id !== s.id && p.sex !== s.sex).id] : [-1, -1];
+    });
+    assert(single >= 0, 'an unmarried pawn of 14 or more');
+    await page.evaluate(
+      ([a, b]) => {
+        window.__bondTest.st.pawns[a].courting = b; // taken back below
+        window.__bondTest.show(a);
+      },
+      [single, other],
+    );
+    await page.waitForSelector('#u2Facep [data-k="state-unmarried"] svg');
+    await page.waitForTimeout(500); // a tap just after the panel opens is ignored (ui.tapAt)
+    await page.click('#u2Facep [data-k="state-unmarried"]');
+    await page.waitForFunction(() =>
+      /Unmarried/.test((document.querySelector('#u2Facep .u2-pinfo') || {}).textContent || ''),
+    );
+    await page.click(`#u2Facep .u2-fcourt[data-pawn="${other}"]`);
+    await page.waitForFunction((b) => window.__bondTest.shown() === b, other);
+    await page.evaluate((a) => (window.__bondTest.st.pawns[a].courting = null), single);
     // the function itself: every bond has an icon; kin both ways in the pawn's own word; nobody's portrait is bare; the opinion's tone
     const fn = await page.evaluate(
       ([m, f]) => {
