@@ -148,7 +148,6 @@ drawer.addEventListener('click', (e) => {
     case 'unplay': {
       const res = Sim.uninhabit(st);
       followPlayed = false;
-      endTool();
       dmsg(res === true ? 'No pawn is played.' : `Not done: ${res}.`);
       break;
     }

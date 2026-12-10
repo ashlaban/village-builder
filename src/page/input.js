@@ -152,11 +152,6 @@ window.addEventListener('keydown', (e) => {
       startBack();
       return;
     } // on the start, Main menu
-    if (tool) {
-      endTool();
-      renderActions();
-      return;
-    } // the map tool first (page/tool)
     const open = activePanel !== null || $('clock').classList.contains('speed-open');
     closeSpeedOptions();
     openPanel(null);
@@ -245,7 +240,6 @@ function openPanel(panel) {
   activePanel = panel;
   closeSpeedOptions();
   $('actionSheet').hidden = panel !== 'actions';
-  if (panel && panel !== 'tile') endTool(); // the other panels put the map tool away (page/tool)
   $('peopleSheet').hidden = panel !== 'people';
   $('settlers').hidden = panel !== 'people';
   $('tile').hidden = panel !== 'tile';
@@ -270,7 +264,7 @@ paintUIToggle(false);
 function toggleUI() {
   const hidden = document.body.classList.toggle('ui-hidden');
   paintUIToggle(hidden);
-  for (const el of document.querySelectorAll('#clock > :not(#uiToggle), .sheet, .act-banner')) el.inert = hidden;
+  for (const el of document.querySelectorAll('#clock > :not(#uiToggle), .sheet')) el.inert = hidden;
   closeSpeedOptions();
   $('uiToggle').focus();
 }

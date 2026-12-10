@@ -449,8 +449,6 @@ function updateSettlement(dt) {
   drawLens();
   drawPlayMark();
   drawGatherings(show); // a mark over each gathering that is on (VB-1032, page/gathering)
-  drawToolMarks();
-  drawPlanMarks();
   offerSuccession();
   lifeTick(); // the line's life events as cards and an alert (page/ui2life), after the succession is known
   // The hearth is lit while someone cooks and, where there is wood, in the evening until bedtime, round daybreak, and all through the

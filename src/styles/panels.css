@@ -499,8 +499,7 @@ body:has(.genscreen:not([hidden])) .lod,
 body:has(.genscreen:not([hidden])) .toasts,
 body:has(.genscreen:not([hidden])) .play-offer,
 body:has(.genscreen:not([hidden])) #menuBtn,
-body:has(.genscreen:not([hidden])) #uiToggle,
-body:has(.genscreen:not([hidden])) .act-banner {
+body:has(.genscreen:not([hidden])) #uiToggle {
   visibility: hidden;
   pointer-events: none;
 }
@@ -511,7 +510,6 @@ body.choosing .lod,
 body.choosing .toasts,
 body.choosing .play-offer,
 body.choosing .map-tools,
-body.choosing .act-banner,
 body:has(.genscreen:not([hidden])) .choose {
   visibility: hidden;
   pointer-events: none;
@@ -522,7 +520,6 @@ body.editing .sheet,
 body.editing .toasts,
 body.editing .play-offer,
 body.editing .map-tools,
-body.editing .act-banner,
 body.editing .choose,
 body.editing .tile,
 body:has(.genscreen:not([hidden])) .editor {
@@ -1340,75 +1337,11 @@ select {
     min-height: 44px;
   }
 }
-/* The map tool's banner (page/tool): while an act waits for a tile, a banner under the top bar names it. */
-.act-banner .ico {
-  width: 22px;
-  height: 22px;
-}
-.act-banner .txt span::first-letter {
-  text-transform: uppercase;
-}
-.stepper {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.stepper button {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-.stepper input {
-  width: 5.5em;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-.act-form .switches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.act-banner {
-  position: fixed;
-  z-index: 8;
-  left: 50%;
-  transform: translateX(-50%);
-  top: calc(var(--bar-bottom, 76px) + 8px);
-  width: min(560px, calc(100vw - 28px));
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 6px 6px 12px;
-  border-radius: var(--r-2);
-}
-.act-banner .txt {
-  flex: 1;
-  min-width: 0;
-  font-weight: 500;
-  line-height: 1.3;
-}
-.act-banner .txt span {
-  display: block;
-  font-size: 14px;
-}
-.act-banner .bad {
-  color: var(--bad);
-}
-.act-banner button {
-  flex: none;
-}
-body.tool-on .toasts {
-  top: calc(var(--bar-bottom, 76px) + 80px);
-}
 body.ui-hidden .hud,
 body.ui-hidden .sheet,
 body.ui-hidden .lod,
 body.ui-hidden .toasts,
-body.ui-hidden .play-offer,
-body.ui-hidden .act-banner {
+body.ui-hidden .play-offer {
   visibility: hidden;
   pointer-events: none;
 }

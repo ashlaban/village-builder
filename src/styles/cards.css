@@ -735,32 +735,6 @@ img.gone {
   flex-basis: 100%;
   margin: 0 0 4px 27px;
 }
-.plan-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.plan-row > .stat {
-  flex: 1 1 260px;
-}
-.plan-row[data-target] .stat-val {
-  line-height: 1.15;
-}
-.plan-row[data-target] .stat-val small {
-  display: block;
-  margin-left: 0;
-  font-size: 11.5px;
-}
-.plan-ctl {
-  display: inline-flex;
-  gap: 4px;
-  flex: none;
-}
-.plan-ctl.menu {
-  flex-wrap: wrap;
-  margin: 0 0 6px 27px;
-}
 .plan-btn {
   min-width: 28px;
   height: 26px;
@@ -804,50 +778,6 @@ img.gone {
 .field-btn.off {
   opacity: 0.45;
 }
-.plan-order {
-  margin: 0 0 6px;
-  padding: 0;
-  list-style: none;
-  counter-reset: routine;
-}
-.plan-order li {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 28px;
-  font-size: 14px;
-  color: var(--ink);
-  counter-increment: routine;
-}
-.plan-order li::before {
-  content: counter(routine);
-  width: 14px;
-  color: var(--muted);
-  font-size: 12px;
-  text-align: right;
-}
-.plan-order li .ico {
-  width: 20px;
-  height: 20px;
-  color: var(--accent);
-}
-.plan-order li > span:first-of-type {
-  flex: 1;
-}
-.plan-steps .stat-val {
-  white-space: normal;
-  text-align: right;
-}
-.plan-daily {
-  margin: 0 0 6px;
-}
-.plan-daily > summary {
-  cursor: pointer;
-  font-size: 13.5px;
-  color: var(--muted);
-  min-height: 28px;
-  line-height: 28px;
-}
 .plan-msg {
   margin: 2px 0 6px;
   font-size: 13.5px;
@@ -855,38 +785,6 @@ img.gone {
 }
 .plan-msg.bad {
   color: var(--bad);
-}
-.day-row {
-  margin: 4px 0 8px;
-}
-.day-who {
-  margin: 6px 0 2px;
-  font-size: 14px;
-}
-.day-list {
-  margin: 0;
-  padding-left: 20px;
-}
-.day-entry {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 2px 0;
-  font-size: 13.5px;
-}
-.day-entry.now .day-what b {
-  text-decoration: underline;
-}
-.day-hours {
-  color: var(--muted, var(--ink));
-  font-size: 12.5px;
-}
-.day-to {
-  height: 26px;
-  font: inherit;
-  font-size: 13px;
 }
 /* A pawn's mood's modifiers in force (VB-062): each its icon and signed value, the label its title. */
 .mood-mods {

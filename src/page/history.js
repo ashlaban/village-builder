@@ -81,7 +81,7 @@ function renderHistory(q) {
 function syncTabs() {
   const q = st && selectionPinned ? historySubject() : null,
     house = q ? houseShown() : null; // the household whose farm the card shows (page/cards): its tabs Stores, Land, Animals and Plan
-  const mine = { stores: !!house, land: !!house, animals: !!house, plan: !!house };
+  const mine = { stores: !!house, land: !!house, animals: !!house };
   const tab = !q || (cardTab in mine && !mine[cardTab]) ? 'facts' : cardTab;
   $('tileTabs').hidden = !q;
   for (const b of $('tileTabs').children) {
@@ -95,7 +95,7 @@ function syncTabs() {
   $('tileHouse').hidden = !(tab in mine);
   $('tileHouse').setAttribute(
     'aria-labelledby',
-    tab === 'land' ? 'tabLand' : tab === 'animals' ? 'tabAnimals' : tab === 'plan' ? 'tabPlan' : 'tabStores',
+    tab === 'land' ? 'tabLand' : tab === 'animals' ? 'tabAnimals' : 'tabStores',
   );
   for (const b of $('historyKinds').children) b.setAttribute('aria-pressed', b.dataset.history === historyGroup);
   if (tab === 'history') renderHistory(q);
