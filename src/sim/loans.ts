@@ -443,12 +443,18 @@ function borrowSeed(st: State, hh: Household) {
   );
   return true;
 }
-on('planReviewed', (st: State, d) => {
-  if ((d.why !== 'day' && d.why !== 'store') || d.plan.holder.type !== 'household') return;
-  const hh = st.households[d.plan.holder.id];
-  if (hh.seedLent) seedFreed(st, hh);
-  borrowSeed(st, hh); // the seed first: what is lent for the sowing is kept for it, and counts in what it lacks
-  borrow(st, hh);
+VB.reviewStage({
+  at: 140,
+  owner: 'sim/loans',
+  on: ['day', 'store'],
+  note: 'seed and grain borrowed, seed lent freed',
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household') return;
+    const hh = st.households[d.plan.holder.id];
+    if (hh.seedLent) seedFreed(st, hh);
+    borrowSeed(st, hh); // the seed first: what is lent for the sowing is kept for it, and counts in what it lacks
+    borrow(st, hh);
+  },
 });
 // ---- repayment, overdue and default (design.md, Interest and due; Overdue and default) ----
 // The debtor's actor: its holder (a household acts through its head, VB-2130)

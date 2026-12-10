@@ -1,11 +1,11 @@
 // @sys sim/ironwork [material]: iron tools, a first version (VB-701): a household's tools and their condition, worn by field work and felling and
 import type { JobKind } from './kinds.ts';
+import * as VB from '../vb.ts';
 import type { Household, State, Job, Agent, Farmstead, Task } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
-import { on } from './events.ts';
 import { issue } from './commands.ts';
 import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
@@ -95,14 +95,20 @@ declare('bloomery', {
 // craft's, VB-698), and the stone and the clay free, has its head begin one (the verb project).
 const ironWanted = (st: State, hh: Household) =>
   wants(st, hh) && (condition(hh) < 1 - TOOLS.mend / 2 || Targets.target(st, hh, 'iron') > mendingNeed(hh) + 1e-9);
-on('planReviewed', (st: State, d) => {
-  if (d.why !== 'day' || d.plan.holder.type !== 'household') return;
-  const hh = st.households[d.plan.holder.id];
-  if (hh.dissolved || hh.farmstead === null || hh.holder === null || (hh.bogOre || 0) < IRON.ore) return;
-  const f = st.farmsteads[hh.farmstead];
-  if (f.household !== hh.id || !ironWanted(st, hh) || !Projects.mayBegin(st, hh, 'bloomery') || bloomWhy(st, hh, f))
-    return;
-  issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'bloomery' }, source: 'pawn' });
+VB.reviewStage({
+  at: 40,
+  owner: 'sim/ironwork',
+  on: ['day'],
+  note: 'a bloomery begun where ore is held and iron wanted',
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household') return;
+    const hh = st.households[d.plan.holder.id];
+    if (hh.dissolved || hh.farmstead === null || hh.holder === null || (hh.bogOre || 0) < IRON.ore) return;
+    const f = st.farmsteads[hh.farmstead];
+    if (f.household !== hh.id || !ironWanted(st, hh) || !Projects.mayBegin(st, hh, 'bloomery') || bloomWhy(st, hh, f))
+      return;
+    issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'bloomery' }, source: 'pawn' });
+  },
 });
 const TOOLED = Object.freeze(Object.fromEntries(TOOLS.kinds.map((k) => [k, true])));
 // @state household.tools: the condition of the household's tools, 0 (worn out: wood and stone) to 1 (sound), undefined for sound (a new

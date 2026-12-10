@@ -358,11 +358,17 @@ function take(st: State, j: number) {
   if (l !== null) setLord(st, j, null);
   begin(st, j, b);
 }
-on('planReviewed', (st: State, d) => {
-  if (d.why !== 'day' || d.plan.holder.type !== 'household' || cal(st.t).season < 2) return; // after harvest: autumn and winter
-  const hh = st.households[d.plan.holder.id];
-  if (hh.dissolved || hh.holder === null || hh.holder === undefined || !st.pawns[hh.holder].alive) return;
-  review(st, hh.holder);
+VB.reviewStage({
+  at: 70,
+  owner: 'sim/followers',
+  on: ['day'],
+  note: 'after harvest: the head weighs its lord',
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household' || cal(st.t).season < 2) return; // after harvest: autumn and winter
+    const hh = st.households[d.plan.holder.id];
+    if (hh.dissolved || hh.holder === null || hh.holder === undefined || !st.pawns[hh.holder].alive) return;
+    review(st, hh.holder);
+  },
 });
 // A death: its followers look to nobody, the dead to nobody.
 on('died', (st: State, d) => {

@@ -351,7 +351,7 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
   setClock(st, a.seedLent.until);
   st.pawns[a.members[0]].health = VB['sim/rules'].HEALTH.seedBelow - 1; // seed is eaten only when someone is starving (Kim, 8 Dec)
   assert.strictEqual(VB['sim/pot'].cookable(st, a, 10), true, 'its window closed, it is grain the cook may reach');
-  VB['sim/events'].emit(st, 'planReviewed', {
+  VB.runReviewStages(st, {
     plan: st.plans.households.get(a.id),
     c: VB['sim/rules'].cal(st.t),
     why: 'day',

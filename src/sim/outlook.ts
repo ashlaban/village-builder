@@ -10,11 +10,11 @@ import type {
   LeftOut,
   Supply,
 } from '../types.ts';
+import * as VB from '../vb.ts';
 import type { Cal } from './rules.ts';
 import { SEASON_DAYS, YEAR_DAYS, FIELDS, HERD, BUILD, PEAT, HELP, TRAVEL, cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { fireOf } from './house.ts';
-import { on } from './events.ts';
 import { targetOf, plansIn } from './steps.ts';
 import { frostSeen, frostExpected } from './weather.ts';
 import { householdHay } from './herds.ts';
@@ -558,14 +558,19 @@ function reckon(st: State, hh: Household, plan: PlanOf, c = cal(st.t)) {
 // At a review of a household's plan (sim/plans' event planReviewed) the head reckons its outlook again: on its planning day ('day'),
 // when a store crossed a target ('store': the harvest stacked wakes it), and at the first review of a season, where the one it holds is
 // stale; a review for a window closing ('window') keeps the outlook it has. Draws nothing.
-on('planReviewed', (st: State, d) => {
-  const plan = d.plan;
-  if (plan.holder.type !== 'household') return;
-  const hh = st.households[plan.holder.id],
-    O = plan.outlook;
-  if (!hh || hh.dissolved) return;
-  if (d.why === 'window' && O && O.year === d.c.year && O.season === d.c.season) return;
-  plan.outlook = reckon(st, hh, plan, d.c);
+VB.reviewStage({
+  at: 240,
+  owner: 'sim/outlook',
+  note: 'the supply outlook reckoned again (day, store, season start)',
+  run: (st: State, d) => {
+    const plan = d.plan;
+    if (plan.holder.type !== 'household') return;
+    const hh = st.households[plan.holder.id],
+      O = plan.outlook;
+    if (!hh || hh.dissolved) return;
+    if (d.why === 'window' && O && O.year === d.c.year && O.season === d.c.season) return;
+    plan.outlook = reckon(st, hh, plan, d.c);
+  },
 });
 // The outlook household id's head made at its last review, for the page (Sim.supplyOutlook): a copy, with `stale` true when it was made
 // in an earlier season than now (it is made again at the first review of this one); null with no plan or before its first review.

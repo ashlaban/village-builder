@@ -111,10 +111,15 @@ function prune(st: State, hh: Household, G: HouseholdGrants) {
 }
 // At every review of a household's plan, after its budget (sim/levies, whose listener comes first; a grant past counts in no
 // budget): its grants past dropped.
-on('planReviewed', (st: State, d) => {
-  if (d.plan.holder.type !== 'household' || !d.plan.grants) return;
-  const hh = st.households[d.plan.holder.id];
-  if (!hh.dissolved) prune(st, hh, d.plan.grants);
+VB.reviewStage({
+  at: 200,
+  owner: 'sim/voice',
+  note: 'grants past dropped (after the budget)',
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household' || !d.plan.grants) return;
+    const hh = st.households[d.plan.holder.id];
+    if (!hh.dissolved) prune(st, hh, d.plan.grants);
+  },
 });
 // The terms a grant is written with (grantWhy, grant): a standing grant's {hours, season}, a dated one's {day, days, from, with}, a servant's {term}.
 interface GrantTerms {
