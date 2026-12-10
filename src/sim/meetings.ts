@@ -22,6 +22,7 @@ import {
   isHolder,
   living,
   villageOf,
+  meets,
 } from './records.ts';
 import { opinionOf } from './relations.ts';
 import { landMeeting } from './territory.ts';
@@ -302,6 +303,7 @@ function villageMeeting(st: State, v: number) {
   causesTaken(st, hk, all);
   if (!s) return;
   fillOffice(st, s, people); // with the office vacant, the meeting chooses its alderman first (VB-2130; Kim, 4 Dec 2026)
+  if (!meets(st, st.villages[v])) return noMeeting(st, s, people);
   const out: MeetingLine[] = [];
   const ch = Culture.meeting(env, { ...hk, membersOf: (x) => (x === s ? people : membersOf(st, x.id)) }, s);
   const ballots = ballotsOf(st, s.id);
@@ -343,11 +345,21 @@ function villageMeeting(st: State, v: number) {
   if (people.length) chooseGathering(st, s, quorumAt(st, s, held, people), people); // VB-294: its choice of gathering
 
   for (const text of Enforcement.hear(st, s, people)) out.push({ year: c.year, text }); // its cases (VB-315), before the office
+  officeYear(st, s, people);
+  toMeetingLog(st, out);
+}
+// The office and the year's reckonings, at the meeting's end or in a village that holds none.
+function officeYear(st: State, s: Settlement, people: Pawn[]) {
   aldermanMeeting(st, s, people);
   giveLeave(st, s);
-  M_sim_keep.meeting(st, s); // the keep's days owed to the alderman now in office (VB-463)
-  M_sim_class.meeting(st, s); // the year's livelihoods reckoned, a village a step (VB-318)
-  toMeetingLog(st, out);
+  M_sim_keep.meeting(st, st.villages[s.id]); // the keep's days owed to the alderman now in office (VB-463)
+  M_sim_class.meeting(st, st.villages[s.id]); // the year's livelihoods reckoned, a village a step (VB-318)
+}
+// A village of one household holds no meeting (Kim, 10 Dec 2026): no customs voted, no routines, no cases; its head chooses its
+// gathering alone, and the office and the year's reckonings go on.
+function noMeeting(st: State, s: Settlement, people: Pawn[]) {
+  if (people.length) chooseGathering(st, s, true, people);
+  officeYear(st, s, people);
 }
 // A cause's end (VB-1112), told in the pawn's record with the last vote its village's meeting gave it (p.lastCause, Culture.endCause).
 const pct = (x: number) => `${Math.round(x * 100)}%`;
