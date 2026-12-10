@@ -30,6 +30,15 @@ const ALERT_LEVEL = ['info', 'warning', 'problem'];
 // The household's rules that hold a task of the plan back for good (sim/controller HOLDS), warned of; the others lift by waiting (the
 // thaw, the seed, timber on its way home, the woodpile's goal met, the next planning day).
 const ALERT_HOLDS = ['hands', 'window', 'wood', 'stone'];
+// The settler's agenda for the plan P as it stands (Sim.agenda, the plan laid end to end at its own estimate): read once for each moment
+// and plan, not at each of the frame's several reads of the alerts.
+const agendaSeen = { at: -1, sig: '', st: null, A: null };
+function agendaFor(P) {
+  const sig = P.tasks.map((t) => `${t.kind}:${t.site}:${t.key}`).join(',');
+  if (agendaSeen.at !== st.t || agendaSeen.sig !== sig || agendaSeen.st !== st)
+    Object.assign(agendaSeen, { at: st.t, sig, st, A: Sim.agenda(st, st.player.pawn) });
+  return agendaSeen.A;
+}
 // The earliest day the year's first frost may come, as a day of the year: the draw's first autumn day on this world's climate.
 function frostEarliest() {
   const W = VB['sim/weather'].WEATHER,
@@ -208,6 +217,38 @@ const ALERT_RULES = [
       line:
         `${C ? C.name : cap(t.kind)} is held: ${plainWords(t.waits.text)}` +
         (held.length > 1 ? ` (and ${held.length - 1} more)` : ''),
+      go: Number.isInteger(t.site) && t.site >= 0 ? { tile: t.site, chain: null } : undefined,
+    };
+  },
+  // warning: a task of the plan the settler's own estimate finishes after its window's deadline (Kim, 10 Dec: a warning, no reordering of
+  // its own; the playtest of 10 Dec: Plant tasks queued behind a 13-day cottage would have missed the sowing unwarned). One entry for
+  // them all, the first first; Jump to its tile, where its pin and its card (Earlier) are.
+  () => {
+    const P = planNow(),
+      A = P && P.tasks.length ? agendaFor(P) : null;
+    if (!A) return null;
+    const late = P.tasks
+      .map((t) => ({ t, e: taskEntry(A, t) }))
+      .filter(
+        (x) =>
+          x.e &&
+          (x.e.deadline || (x.e.then && x.e.then.deadline)) &&
+          entryVerdict(x.e) === 'late' &&
+          !(x.t.waits && x.t.waits.why === 'unposted'),
+      );
+    if (!late.length) return null;
+    const { t, e } = late[0],
+      C = TILE_CHAINS[t.kind],
+      d = (e.then && e.then.deadline) || e.deadline;
+    return {
+      k: 'late',
+      level: 1,
+      icon: taskIcon(t) + actIcon('wait'),
+      n: late.length > 1 ? String(late.length) : '!',
+      line:
+        `${C ? C.name : cap(t.kind)} will miss ${d.what || 'its deadline'} at this place in the plan` +
+        (late.length > 1 ? ` (and ${late.length - 1} more)` : '') +
+        ': move it earlier',
       go: Number.isInteger(t.site) && t.site >= 0 ? { tile: t.site, chain: null } : undefined,
     };
   },

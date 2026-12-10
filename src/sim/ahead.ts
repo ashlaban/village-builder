@@ -175,7 +175,7 @@ function thenOf(
     steps.push({ kind: k, hours: { lo: e.lo, mid: e.mid, hi: e.hi }, rough: true });
     [mid, hi] = lay(steps[steps.length - 1], mid, hi);
   }
-  const deadline = { t: win.close, what: `the end of the ${crop} sowing${win.next ? ' next year' : ''}` };
+  const deadline = { t: win.close, what: `the end of the ${crop} sowing${win.later ? ' next year' : ''}` };
   return { steps, crop, deadline, ends: mid, verdict: verdict(deadline, mid, hi) };
 }
 // ---- the entries ----

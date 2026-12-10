@@ -1,7 +1,7 @@
 // @sys sim/windows [kernel]: the land year's season windows (VB-2131): for each task with one, its last day of the year and what closes it;
 // the asker's window (sim/hands), the reasons (sim/reasons), the deadlines (sim/ahead) and the haymaking (sim/meadows) read it
 import type { Job, State } from '../types.ts';
-import { SEASON_DAYS, DAY, WORK, YEAR, HERD } from './rules.ts';
+import { SEASON_DAYS, DAY, WORK, YEAR, HERD, shownYear } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { frostExpected } from './weather.ts';
 
@@ -63,7 +63,10 @@ function hoursOf(st: State, span: readonly number[]) {
   const y0 = Math.floor(st.t / YEAR) * YEAR,
     close = (y: number) => y + span[1] * DAY + WORK[1],
     y = close(y0) >= st.t ? y0 : y0 + YEAR;
-  return { opens: y + span[0] * DAY + WORK[0], close: close(y), next: y > y0 };
+  const opens = y + span[0] * DAY + WORK[0];
+  // `next`: in the sim's next year (its year turns in spring); `later`: in the next year as the page shows it (from winter II, rules
+  // SHOWN_DOY), the one its words name ("next year"; the playtest of 10 Dec: winter's Plant read "the end of the sowing next year")
+  return { opens, close: close(y), next: y > y0, later: shownYear(opens) > shownYear(st.t) };
 }
 // Whether c falls in the haymaking window, and whether this year's is over
 const haying = (c: Day) => doyOf(c) >= HAYING[0] && doyOf(c) <= HAYING[1];
