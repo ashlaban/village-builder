@@ -1059,3 +1059,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-1505](backlog/VB-1505.md) | sim/pose: the tile at a map point by the grid's one locator | - | 3 | S | sim/pose.tileAt repeats hexLocator's arithmetic line for line; it calls the one in world/grid |
 | [VB-1711](backlog/VB-1711.md) | balance.js: made/need as a ratio of sums | - | 3 | S | the tool's made/need column is a mean of ratios that empty households inflate |
 | [VB-1692](backlog/VB-1692.md) | Invariant: a tunable states its unit | - | 3 | S | A lint on @tunable lines for a unit word, with a baseline that only falls |
+| [VB-1949](backlog/VB-1949.md) | Refactor: the state invariants as checks by owning module, joined | - | 2 | M | tests/lib/invariants.js 24 to at most 3 a file (VB-1406, after step 4) |
