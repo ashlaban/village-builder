@@ -55,7 +55,8 @@ const carries = (g: string, k: string) => BY_HAND.includes(g) && GOALS[g].kinds.
 // that carries it, or null (held back).
 function planned(st: State, owner: OwnerRef | null, key: string, k: string, site: number): true | RecordStep | null {
   if (owner && owner.type === 'household' && !recurHolds(st, owner.id, k)) return null; // a chore dropped from a plan by hand
-  if (!owner || owner.type !== 'household' || !carried(k)) return true;
+  if (!owner || owner.type !== 'household') return true;
+  if (!carried(k)) return byHand(st, owner.id) ? true : adoptByKey(st, owner.id, key, k, site);
   if (byHand(st, owner.id)) return taskStep(st, owner.id, key, k, site, carries, false);
   // an automatic head adopts what its rule proposes as a task of the household's plan (pawn controller step 3; Kim, 3 Dec)
   const hh = st.households[owner.id];
@@ -68,6 +69,16 @@ function planned(st: State, owner: OwnerRef | null, key: string, k: string, site
     // at the drawn tile (handed, below), and leaves with its job; the others as a goal at the rule's tile
     s = adoptTask(st, owner.id, KINDS[k].draw ? { key, kind: k, site } : { kind: g, site });
   }
+  if (proposing) proposing.add(s);
+  if (hourly) hourly.add(s);
+  return s;
+}
+// AI step B1 (Kim, 10 Dec): an automatic head adopts every kind its rules propose for the household as a task of its plan, by the job's
+// key, not only the goal kinds' (BY_HAND); a hand-planned household's other kinds post as before (Kim's call pending).
+function adoptByKey(st: State, hid: number, key: string, k: string, site: number): true | RecordStep {
+  const hh = st.households[hid];
+  if (hh.holder === null) return true;
+  const s = taskStep(st, hid, key, k, site, carries) || adoptTask(st, hid, { key, kind: k, site });
   if (proposing) proposing.add(s);
   if (hourly) hourly.add(s);
   return s;
@@ -183,7 +194,7 @@ function dropUnproposed(st: State, hid: number, kept: Set<RecordStep> | null) {
 function standing(st: State, hid: number, s: RecordStep) {
   const mine = st.jobsBy.get(`household:${hid}`);
   if (mine)
-    for (const j of mine) if (carried(j.kind) && taskStep(st, hid, j.key, j.kind, j.site, carries) === s) return true;
+    for (const j of mine) if (taskStep(st, hid, j.key, j.kind, j.site, carries) === s) return true;
   return false;
 }
 // `kept` with the steps that carry a job of household hid still standing (one in hand, its rule no longer posting it): an adopted task
@@ -191,11 +202,10 @@ function standing(st: State, hid: number, s: RecordStep) {
 function carrying(st: State, hid: number, kept: Set<RecordStep>) {
   const mine = st.jobsBy.get(`household:${hid}`);
   if (mine)
-    for (const j of mine)
-      if (carried(j.kind)) {
-        const s = taskStep(st, hid, j.key, j.kind, j.site, carries);
-        if (s) kept.add(s);
-      }
+    for (const j of mine) {
+      const s = taskStep(st, hid, j.key, j.kind, j.site, carries);
+      if (s) kept.add(s);
+    }
   return kept;
 }
 // A review hour's records begun empty: the households changed, the tasks arrived, the households reviewed, the steps proposed.
