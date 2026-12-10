@@ -84,13 +84,14 @@ const round = (opt, kin) => {
   return { s, wed: s.unions.length - u0, pushed: s.pawns.filter((p) => p.alive && p.kinPush) };
 };
 {
-  // scarcity: under "first", first cousins may not marry; each single adult is pulled towards "close", and the meeting log counts them
+  // scarcity: under "first", first cousins may not marry; each single adult is pulled towards "close" on its own asking day, and
+  // the record tells each (sim/asking kinPush; Kim, 10 Dec 2026)
   const { s, wed, pushed } = round('first', 'cousins');
   console.log(
     'first cousins only, custom "first": adults pulled',
     pushed.length,
     'log:',
-    s.meetingLog.filter((e) => /only because of kin/.test(e.text)).length,
+    s.record.filter((e) => e && e.kind === 'kinBarred').length,
   );
   check(wed === 0, 'no cousins marry under "first"');
   check(pushed.length > 0, 'some adults are pulled');
@@ -99,8 +100,8 @@ const round = (opt, kin) => {
     'pulled towards the next looser option, by scarcePush',
   );
   check(
-    s.meetingLog.some((e) => /only because of kin/.test(e.text)),
-    'the meeting log counts adults blocked only by kin',
+    s.record.filter((e) => e && e.kind === 'kinBarred').length === pushed.length,
+    'the record tells each adult blocked only by kin',
   );
 }
 {

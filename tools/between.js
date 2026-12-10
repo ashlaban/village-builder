@@ -8,7 +8,7 @@
 //     died on the road or went hungry on it (hunger above 0.3 at any hour)
 //   - kin gifts (carry, fetch, haul) by the walking hours between the giver's village and the receiver's
 //   - the suitors' visits: a year's count, their days away, and the share whose visitor married within a year of setting out
-//   - the round's and the visits' work counters a year (roundPairs, roundWalk, visitWalk, guestWalk, visits)
+//   - the round's and the visits' work counters a year (roundPairs, visitWalk, guestWalk, visits)
 // A move's reason is the kind of the pawn's last event on the record before its `setOut`, at the same hour (wed: spouse; service:
 // servant; and so on, mapped in REASON). Nothing is written to the state.
 require('./help.js')(__filename);
@@ -77,7 +77,7 @@ function reasonOf(p) {
   }
   return 'other';
 }
-const COUNTERS = ['roundPairs', 'roundWalk', 'visitWalk', 'guestWalk', 'visits', 'visitWeighed'];
+const COUNTERS = ['roundPairs', 'visitWalk', 'guestWalk', 'visits', 'visitWeighed'];
 const c0 = Object.fromEntries(COUNTERS.map((k) => [k, VB.count[k] || 0]));
 const t0 = st.t,
   hours = Math.round(years * YEAR_DAYS * 24);

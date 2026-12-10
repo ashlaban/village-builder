@@ -69,6 +69,7 @@ function renderModes() {
     mark = played() >= 0 && (!!ui.buildCall || planGapsShown().length > 0),
     key = `${mode}|${sub}|${lens}|${mark}|${!!ui.buildCall}|${u2SubsOpen}`;
   u2.dock.classList.toggle('off', mode !== 'plan');
+  renderKey();
   if (!needsDraw('modes', key)) return;
   const M = U2_MODES.find((m) => m.k === mode),
     L = U2_LENSES.find((l) => l.k === lens) || U2_LENSES[0];

@@ -8,8 +8,6 @@ const VB = require('../src/load.js'),
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
 const { DAY, YEAR, SEASON_DAYS, ASK } = VB['sim/rules'];
-const { roundPhase } = VB['sim/round'];
-const { VILLAGE_STEPS } = VB['sim/occasions'];
 const { issue } = VB['sim/commands'];
 const Terms = VB['sim/terms'],
   Stores = VB['sim/stores'],
@@ -200,11 +198,10 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
     'on the pawn, as any pawn could hold',
   );
   assert.strictEqual(st.player.proposal, undefined, 'the player frame holds none');
-  const now = roundNoon(st);
-  for (let n = 0; n < VILLAGE_STEPS; n++) roundPhase(st, n, 0, now);
+  VB['sim/round'].matchDay(st); // offered on the day it is made (Kim, 9 Dec 2026)
   const o = st.offers.find((x) => x.basis === 'match' && x.wants.woman === 2);
   assert.strictEqual(o, undefined, 'answered at once by the unplayed side');
-  assert.strictEqual(R.spouseOf(st, 2), 8, 'married at the round');
+  assert.strictEqual(R.spouseOf(st, 2), 8, 'married on the day');
   const adv = st.pawns[2].advance;
   assert.ok(
     adv && adv.household === 0 && adv.n > 0 && adv.n <= 200,
@@ -214,11 +211,10 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
   // an unplayed spokesman's proposal, written on the pawn, is offered the same way
   const st3 = world();
   st3.pawns[6].proposal = { for: 8, partner: 2, terms: null };
-  const now3 = roundNoon(st3);
-  for (let n = 0; n < VILLAGE_STEPS; n++) roundPhase(st3, n, 0, now3);
+  VB['sim/round'].matchDay(st3);
   assert.ok(
     R.spouseOf(st3, 8) === 2 || st3.offers.some((x) => x.basis === 'match' && x.from === 6 && x.gives.man === 8),
-    "an unplayed head's match for his son is offered at the round",
+    "an unplayed head's match for his son is offered on the day",
   );
 }
 // 5. A widow's dower when her household dissolves: paid her from its grain before the estate is taken; no later household owes it;
@@ -336,7 +332,16 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
     assert.strictEqual(Stores.grainOf(hh), g0, 'played: nothing given before the Decision');
     const ds = Sim.choices(st, 0).filter((d) => d.key === 'endow');
     assert.ok(ds.length === 1 && ds[0].band === 'ready' && ds[0].args.to === 2, `ready (${JSON.stringify(ds)})`);
-    assert.ok(typeof ds[0].preview === 'string' && ds[0].preview.length > 0, 'a preview in words');
+    const pv = ds[0].preview;
+    assert.ok(
+      pv[0].k === 'given' &&
+        pv[0].pawn === 2 &&
+        pv[0].good === 'grain' &&
+        pv[0].n > 0 &&
+        pv[1].k === 'counted' &&
+        pv[1].n === pv[0].n,
+      `the preview as data: given and counted (${JSON.stringify(pv)})`,
+    );
     assert.strictEqual(
       issue(st, { actor: 0, verb: 'choose', args: { key: 'endow', args: ds[0].args }, source: 'player' }),
       true,
