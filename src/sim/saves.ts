@@ -301,6 +301,15 @@ WORLD.push('fresh'); // VB-1582: the wells (sim/water); a save without it has th
 WORLD.push('shut'); // VB-816: passage (sim/passage); a save without it has its fields closed at the next day's sweep
 WORLD.push('gate'); // VB-1951: the houses' gates (sim/entrances)
 WORLD.push('tended'); // VB-091: the last work on a tile (sim/spread); a save without it has its front made anew
+// The world fields the simulation writes that a save does not keep, each made again at load or after it (VB-1691; tests/world-fields.js:
+// a field written in src/sim is in WORLD or here, with how it is made again)
+const WORLD_DERIVED: Partial<Record<keyof World, string>> = {
+  freshWalk: 'sim/water layWalk, at load from the land as generated',
+  ground: 'sim/walking, compiled again from the ground on first use',
+  lakeSize: 'sim/fish, from the generated world, the same on every load',
+  saltSprings: 'sim/saltpan, from the generated world, the same on every load',
+  lat: "load, from the save's own lat",
+};
 // Format 2 (VB-226): Maps as "$kv", and each pawn's relationship records (pawn.rel) packed in one flat array, [other, band, the number
 // of memories, then kind, v, t for each, ...]: they were two thirds of the objects a save walked.
 // Format 3 (VB-259): the household's cooked store is hh.meals, no longer hh.rations; older saves are refused, as another build's.
@@ -446,4 +455,4 @@ function load(w: World, data: Data | null): State {
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['save', 'load'] as const;
-export { encode, decode, save, load, FORMAT, READS, DERIVED, X_PAGE as PAGE };
+export { encode, decode, save, load, FORMAT, READS, DERIVED, WORLD, WORLD_DERIVED, X_PAGE as PAGE };
