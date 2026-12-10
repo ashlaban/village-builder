@@ -249,8 +249,8 @@ function openPanel(panel) {
   $('peopleSheet').hidden = panel !== 'people';
   $('settlers').hidden = panel !== 'people';
   $('tile').hidden = panel !== 'tile';
-  $('drawer').hidden = !['debug', 'stores'].includes(panel);
-  drawerTab = ['debug', 'stores'].includes(panel) ? panel : null;
+  $('drawer').hidden = panel !== 'debug';
+  drawerTab = panel === 'debug' ? panel : null;
   $('drawer').dataset.tab = drawerTab || ''; // the new interface shows the drawer for Debug alone (src/ui2.css)
   const dbg = document.getElementById('u2Dbg'); // the new interface's debug corner (page/ui2)
   if (dbg) dbg.setAttribute('aria-expanded', String(panel === 'debug'));

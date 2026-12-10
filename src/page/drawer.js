@@ -1,11 +1,10 @@
-// @sys page/drawer: the old interface's drawer: Debug and the Stores panel (page/storeview)
+// @sys page/drawer: the old interface's drawer: Debug
 // ======== the debug drawer ========
 let drawerTab = null,
   skipping = false;
 const drawer = $('drawer');
 const DRAWER = {
   debug: { title: 'Debug' }, // the new interface's debug corner (page/ui2)
-  stores: { title: 'Stores' }, // opened from a card (page/storeview)
 };
 function openDrawer(tab) {
   openPanel(activePanel === tab ? null : tab);
@@ -26,8 +25,7 @@ const nextMeeting = () => {
 function renderDrawer() {
   if (!drawerTab || !st || document.body.classList.contains('ui-hidden') || drawer.classList.contains('collapsed'))
     return;
-  if (drawerTab === 'stores') renderStores();
-  else updateDebug();
+  updateDebug();
 }
 function buildDebug() {
   const dims = Customs.DIMS.map((d, k) => `<option value="${k}">${esc(d.label)}</option>`).join('');
