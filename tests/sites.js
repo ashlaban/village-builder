@@ -153,10 +153,13 @@ console.log(`  moved on day ${moved}; at most ${lodged} lodged; saves at ${Objec
 {
   const t = setUp();
   for (const id of t.s.party.all) giveStake(t.st, t.st.pawns[id], 0);
-  for (const h of t.st.households) h.grain = { barley: 0 };
   let away = 0;
   for (let d = 0; d < 20; d++) {
-    Sim.advance(t.st, 24);
+    // kept empty each hour: a crop threshed meanwhile (the rye, ripe in summer) would be food to spare
+    for (let hr = 0; hr < 24; hr++) {
+      for (const h of t.st.households) h.grain = { barley: 0 };
+      Sim.advance(t.st, 1);
+    }
     away += t.st.away.filter((a) => a.why === 'site').length;
   }
   check(away === 0, `nobody lodges from a home with nothing to spare (${away})`);
