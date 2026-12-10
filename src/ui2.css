@@ -1847,6 +1847,27 @@ body:not(.ui2) .u2 {
   width: 14px;
   height: 14px;
 }
+/* the row of suggestions (Kim, 10 Dec: a household planned by hand does only what its plan holds): chips side by side from now */
+.u2-lrow.u2-lane.sugg::before {
+  background: none;
+}
+.u2-lsugg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  gap: 3px;
+  overflow: hidden;
+}
+.u2 .u2-lsugg .u2-lgap.sugg {
+  position: static;
+  width: 24px;
+  margin-top: 2px;
+  display: grid;
+  place-items: center;
+  background: rgba(247, 240, 223, 0.85);
+  color: var(--soft);
+}
 /* each person's lane, a line along it (Kim, 2 Dec) */
 .u2-lrow.u2-lane::before {
   content: '';

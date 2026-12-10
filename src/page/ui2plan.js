@@ -364,6 +364,10 @@ function planCard(P, A, S) {
     const g = laneLyingCard(arg);
     if (!g) return ((ui.pc = null), '');
     ({ title, icon, facts, acts } = g);
+  } else if (what === 's') {
+    const g = laneSuggestCard(String(ui.pc).slice(2)); // a job's key may hold a colon
+    if (!g) return ((ui.pc = null), '');
+    ({ title, icon, facts, acts } = g);
   } else if (what === 'g') {
     const g = laneGapCard(+arg);
     if (!g) return ((ui.pc = null), '');
