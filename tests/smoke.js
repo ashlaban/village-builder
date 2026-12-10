@@ -486,30 +486,6 @@ const iv = setInterval(async () => {
       q('#tileHouse [data-supply-more="hay"]').click();
       tick(2);
       if (q('#tileHouse [data-supply-nums]')) fail('the numbers do not close');
-      doc.getElementById('settlers').querySelector(`button[data-village="${f.village}"]`).click();
-      tick(5);
-      const row = q(`#tileList [data-farm="${f.id}"]`),
-        chips = row ? [...row.querySelectorAll('.supply-chip:not([data-warning])')] : [];
-      if (
-        chips.length !== 2 ||
-        !chips[0].classList.contains('bad') ||
-        !chips[1].classList.contains('warn') ||
-        chips[0].querySelectorAll('svg').length !== 2
-      )
-        fail(
-          `the short farm's row shows ${chips.map((c) => c.className).join(', ') || 'no chips'}, not a red food chip and a gold hay chip`,
-        );
-      if (
-        !row ||
-        !row.querySelector('.ppl') ||
-        /Fed|Short of food/.test(row.querySelector('.state').textContent) ||
-        !row.title
-      )
-        fail("the farm's row lacks its people or its title, or still has the words");
-      console.log(
-        'supplies:',
-        [...row.querySelectorAll('.supply-chip:not([data-warning])')].map((c) => c.title).join('; '),
-      );
       plan.outlook = kept;
       lived.click();
       tick(5);
@@ -544,66 +520,6 @@ const iv = setInterval(async () => {
     if (qa('#tileStats .traits .trait svg').length !== 12)
       fail("a pawn's card does not show its twelve traits as icons");
     if (!doc.getElementById('tabStores').hidden) fail("a pawn's card keeps the household's tabs");
-  }
-  // The Culture pane (VB-397): titled by the culture; a row a village; the culture's own charter, a phrase a custom, and a phrase opened
-  // to its ways; the meetings; a village's row opens its card at the Customs tab, whose culture link comes back here.
-  {
-    const nDims = require('../src/load.js')['sim/customs'].DIMS.length,
-      body = doc.getElementById('drawerBody'),
-      pane = (sel) => [...body.querySelectorAll(sel)];
-    win.__drawer('culture');
-    tick(5);
-    const title = doc.getElementById('drawerTitle').textContent,
-      rows = pane('[data-charter]').length,
-      villages = P.st.cenv.settlements.length;
-    if (!/ culture$/.test(title)) fail(`the Culture pane is titled ${title}`);
-    if (rows !== villages) fail(`the Culture pane lists ${rows} villages of ${villages}`);
-    body.querySelector('[data-ctab="custom"]').click();
-    tick(2);
-    if (pane('.charter [data-phrase]').length !== nDims)
-      fail(`the culture's charter has ${pane('.charter [data-phrase]').length} phrases, expected ${nDims}`);
-    body.querySelector('[data-phrase]').click();
-    tick(2);
-    const ways = pane('.stand .way').length;
-    if (
-      ways !==
-      require('../src/load.js')['sim/customs'].DIMS[+body.querySelector('[aria-expanded="true"]').dataset.phrase].opts
-        .length
-    )
-      fail(`an opened custom of the culture shows ${ways} ways`);
-    body.querySelector('[data-ctab="meetings"]').click();
-    tick(2);
-    if (!pane('.note').length) fail('the Meetings tab says nothing');
-    console.log(
-      'culture pane:',
-      title,
-      '|',
-      rows,
-      'villages |',
-      ways,
-      'ways |',
-      pane('.note')
-        .map((p) => p.textContent)
-        .join(' || ')
-        .slice(0, 200),
-    );
-    body.querySelector('[data-ctab="villages"]').click();
-    tick(2);
-    const row = body.querySelector('[data-charter]'),
-      name = row.querySelector('.who').firstChild.textContent;
-    row.click();
-    tick(5);
-    if (doc.getElementById('tileName').textContent !== name || doc.getElementById('tileCustoms').hidden)
-      fail(`the row of ${name} did not open its customs`);
-    const link = doc.querySelector('#tileCustoms [data-culture]');
-    if (!link) fail("a village's customs do not name its culture as a link");
-    else {
-      link.click();
-      tick(5);
-      if (doc.getElementById('drawer').hidden || doc.getElementById('drawerTitle').textContent !== link.textContent)
-        fail('the culture link did not open the Culture pane');
-    }
-    doc.getElementById('tabFacts').click();
   }
   win.__drawer('debug');
   tick(5);
@@ -1051,58 +967,14 @@ async function goodwillPanel() {
   tick(2);
   if (doc.getElementById('tileFacts').hidden || !doc.getElementById('tileHistory').hidden)
     fail('the Details tab did not come back');
-  // The village's overview (VB-162): food, the harvest, the hungry and idle hands as stats, people by age band, and a warning with the farm it
-  // concerns as a chip that selects it: a member of the farm's household made hungry on every day of the window, then restored.
+  // The feast (VB-996) on the farm's card: a household with a living holder says whether it would lay out a feast, on the meter marked at
+  // what it keeps first (the village's own card went, Kim 10 Dec 2026)
   {
     const box = doc.getElementById('tileStats'),
-      hh = st.households[farm.household],
-      p = st.pawns[hh.members.find((m) => st.pawns[m].alive)];
-    const log = p.hungerLog.slice();
-    p.hungerLog = Array(Sim.OVERVIEW.window).fill(1);
-    settlers.querySelector(`button[data-village="${farm.village}"]`).click();
+      hh = st.households[farm.household];
+    settlers.querySelector(`button[data-farm="${farm.id}"]`).click();
     tick(5);
-    const S = Sim.villageSummary(st, farm.village, st.player ? st.player.pawn : null);
-    const words = [...box.querySelectorAll('.stat-name')].map((e) => e.textContent);
-    for (const n of ['Food', 'Harvest', 'Hungry', 'Idle hands', '0–14', '15–49', '50+'])
-      if (!words.includes(n)) fail(`the village's overview lacks ${n}`);
-    if (
-      st.villages[farm.village].farmsteads.some((fid) => st.farmsteads[fid].fields.length) &&
-      !words.includes('Tilth')
-    )
-      fail("the village's card lacks its fields' tilth (VB-719)");
-    const warned = Object.values(S.warnings).reduce((n, l) => n + l.length, 0),
-      chips = box.querySelectorAll('.warning [data-farm]');
-    if (!S.warnings.hunger.includes(hh.id) || chips.length !== warned)
-      fail(`the overview shows ${chips.length} farm chips for ${warned} warned`);
-    if (!doc.querySelector(`#tileList [data-farm="${farm.id}"] .supply-chip[data-warning="hunger"]`))
-      fail("the warned farm's row has no chip for its warning");
-    // the store's supply row (VB-966): food by the component's cells, its target in the numbers, and whose estimate it is
-    const row = box.querySelector('.supplies [data-supply="food"]');
-    if (!row || row.querySelectorAll('.cell').length !== 4)
-      fail('the village card has no store row of four season cells');
-    if (!/reckoning/.test(box.querySelector('.supplies .card-note').textContent))
-      fail("the store's row does not say whose estimate it is");
-    row.querySelector('[data-supply-more]').click();
-    tick(2);
-    if (!/target/.test(box.querySelector('[data-supply-nums="food"]').textContent))
-      fail("the store's numbers lack its target");
-    box.querySelector('[data-supply-more]').click();
-    tick(2);
-    console.log(
-      'village overview:',
-      words.join(', '),
-      '|',
-      warned,
-      'warned',
-      '|',
-      [...box.querySelectorAll('.warning > span:not(.stat-ico)')].map((e) => e.textContent).join('; '),
-    );
-    const chip = box.querySelector(`.warning [data-farm="${farm.id}"]`);
-    if (chip) {
-      chip.click();
-      tick(5);
-      if (doc.getElementById('tileName').textContent !== farm.name) fail("a warning's chip did not select its farm");
-    }
+    const chip = doc.getElementById('tileName').textContent === farm.name;
     // the feast (VB-996): a household with a living holder says whether it would lay out a feast, on the meter marked at what it keeps first
     if (chip && hh.holder !== null && st.pawns[hh.holder].alive) {
       const fe = [...box.querySelectorAll('.stat')].find((e) =>
@@ -1120,88 +992,6 @@ async function goodwillPanel() {
         fail("the household's card does not say whether it would feast, with the rule's parts");
       else console.log('feast:', fe.title);
     }
-    p.hungerLog = log;
-  }
-  // The Customs tab (VB-396) of a village's card: the customs as a charter, a phrase a custom; a phrase opens the ways of its custom, each
-  // voice of the meeting by exactly one of them; a pawn's card has no such tab, and shows its Details while the choice is kept.
-  {
-    const tabC = doc.getElementById('tabCustoms'),
-      box = doc.getElementById('tileCustoms'),
-      DIMS = require('../src/load.js')['sim/customs'].DIMS;
-    settlers.querySelector(`button[data-village="${farm.village}"]`).click();
-    tick(5);
-    if (tabC.hidden) fail("no Customs tab on a village's card");
-    tabC.click();
-    tick(2);
-    const phrases = box.querySelectorAll('.charter [data-phrase]');
-    if (box.hidden || !doc.getElementById('tileFacts').hidden) fail('the Customs tab did not open');
-    if (phrases.length !== DIMS.length) fail(`the charter has ${phrases.length} phrases, expected ${DIMS.length}`);
-    if (!box.querySelector('h3.lead') || box.querySelectorAll('h3:not(.lead)').length !== 5)
-      fail('the charter lacks its heading or its five heads');
-    const sett = st.cenv.settlements[farm.village],
-      voices = Sim.membersOf(st, sett.id).filter((p) => p.alive && Sim.voiceOf(st, p, sett) > 0).length;
-    phrases[0].click();
-    tick(2);
-    const stand = box.querySelector('.stand'),
-      ways = stand ? stand.querySelectorAll('.way').length : 0;
-    const dim = DIMS[+phrases[0].dataset.phrase];
-    if (ways !== dim.opts.length) fail(`an opened custom shows ${ways} ways, expected ${dim.opts.length}`);
-    if (stand && voices <= 8 && stand.querySelectorAll('.voice').length !== voices)
-      fail(`${stand.querySelectorAll('.voice').length} faces for ${voices} voices`);
-    if (stand && stand.querySelectorAll('.tag').length < 1) fail('no way of the opened custom is marked as in force');
-    if (/%/.test(box.textContent)) fail('the Customs tab shows a percentage');
-    // a face shows its note (VB-398): how far the person leans, as two percentages, and why; again, and it goes
-    const voice = box.querySelector('.voice');
-    if (voice) {
-      voice.click();
-      tick(2);
-      const why = box.querySelector('.why');
-      if (!why || !/leans? \d+% to “.+” and \d+% to “.+”\. \S/.test(why.textContent))
-        fail(`a voice's note reads: ${why && why.textContent}`);
-      if (box.querySelector('.voice[aria-pressed="true"]').dataset.voice !== voice.dataset.voice)
-        fail('the chosen face is not marked');
-      console.log('voice note:', why && why.textContent);
-      box.querySelector('.voice[aria-pressed="true"]').click();
-      tick(2);
-      if (box.querySelector('.why')) fail('the note stays when its face is chosen again');
-    }
-    box
-      .querySelector('[aria-expanded="true"]')
-      .dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    tick(2);
-    if (box.querySelector('.stand')) fail('Enter on the open phrase did not close it');
-    console.log(
-      'customs tab:',
-      phrases.length,
-      'phrases |',
-      ways,
-      'ways,',
-      voices,
-      'voices |',
-      box.querySelector('.charter').textContent.replace(/\s+/g, ' '),
-    );
-    // the name in a note opens the person's card
-    box.querySelector('.charter [data-phrase]').click();
-    tick(2);
-    const other = [...box.querySelectorAll('.voice')].find((v) => !st.player || +v.dataset.voice !== st.player.pawn);
-    if (other) {
-      other.click();
-      tick(2);
-      const name = box.querySelector('.why button.name');
-      if (!name) fail("a voice's note has no name to follow");
-      else {
-        name.click();
-        tick(5);
-        if (doc.getElementById('tileName').textContent !== name.textContent)
-          fail(`the name ${name.textContent} opened ${doc.getElementById('tileName').textContent}`);
-      }
-    }
-    settlers.querySelector(`button[data-pawn="${holder.id}"]`).click();
-    tick(5);
-    if (!tabC.hidden || doc.getElementById('tileFacts').hidden || !box.hidden)
-      fail("a pawn's card shows the Customs tab or not its Details");
-    doc.getElementById('tabFacts').click();
-    tick(2);
   }
   const recent = settlers.querySelector('[data-fold="recent"]');
   recent.open = true;

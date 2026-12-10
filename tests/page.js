@@ -2,7 +2,7 @@
 // The page in verify (VB-409): the built page in jsdom on a 36 by 26 island (a size added to the page's own here, which start at 120 by
 // 85), a founders game started from the address's hash, some days run through the speed buttons, and each panel opened once: whom to
 // play, the overlays, the People sheet, a farm's card and its tabs, a pawn's card and its History tab, a village's Customs tab, the
-// Culture pane, Debug, the family tree and the action bar. A quick check that the page loads, runs and draws its panels without an
+// Debug and the family tree. A quick check that the page loads, runs and draws its panels without an
 // error, in about 3 seconds; tests/smoke.js (the tiny map, a year skipped, regenerating, the goodwill rows, the tree's
 // paths) and the Chromium scripts hold the rest at night.
 const { openPage } = require('./lib/dompage');
@@ -205,7 +205,7 @@ async function main() {
     if (key && shown(key)) fail(`the overlay of ${b} keeps its key when off`);
   }
   // the People sheet: a village's fold lists its farms; a lived-in farm's card has its tabs, each stats with icons
-  press('p'); // the old dock went (Kim, 9 Dec 2026): People, Culture and the tree by their keys, Debug by the corner
+  press('p'); // the old dock went (Kim, 9 Dec 2026): People and the tree by their keys, Debug by the corner
   tick(5);
   for (const el of qa('.village-block')) {
     el.open = true;
@@ -294,32 +294,6 @@ async function main() {
       tick(2);
     }
   }
-  // a village's card: its Customs tab is a charter of phrases; one opens its ways
-  const vb = q('#settlers button[data-village]');
-  if (click(vb, "village's row")) {
-    tick(3);
-    if ($('tabCustoms').hidden) fail("no Customs tab on a village's card");
-    else {
-      $('tabCustoms').click();
-      tick(2);
-      const phrases = qa('#tileCustoms .charter [data-phrase]');
-      if (!phrases.length) fail('the Customs tab shows no charter');
-      else {
-        phrases[0].click();
-        tick(2);
-        if (!q('#tileCustoms .stand .way')) fail('an opened custom shows no ways');
-      }
-      $('tabFacts').click();
-      tick(2);
-    }
-  }
-  // the Culture pane: titled by its culture, a row a village
-  press('c');
-  tick(5);
-  const rows = qa('#drawerBody [data-charter]').length,
-    villages = st().cenv.settlements.length;
-  if (!/ culture$/.test($('drawerTitle').textContent) || rows !== villages)
-    fail(`the Culture pane is "${$('drawerTitle').textContent}" with ${rows} rows for ${villages} villages`);
   // Debug: a moving round runs; a selected pawn is killed
   $('u2Dbg').click();
   tick(3);
@@ -429,9 +403,7 @@ async function main() {
   click($('landBack'), 'Back to game');
   tick(30);
   console.log('chunks asked for by level:', P.baked.join(', '), '| left blank', P.blank);
-  console.log(
-    `page ok: ${days} days run, ${nodes} in the tree, ${rows} villages; built in ${built} ms, ${Date.now() - t0} ms in all`,
-  );
+  console.log(`page ok: ${days} days run, ${nodes} in the tree; built in ${built} ms, ${Date.now() - t0} ms in all`);
 }
 main()
   .catch((e) => fail(e.stack || e.message))

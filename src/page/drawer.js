@@ -1,10 +1,9 @@
-// @sys page/drawer: the old interface's drawer: the Culture pane (page/culture), Debug and the Stores panel (page/storeview)
-// ======== culture and debug drawer ========
+// @sys page/drawer: the old interface's drawer: Debug and the Stores panel (page/storeview)
+// ======== the debug drawer ========
 let drawerTab = null,
   skipping = false;
 const drawer = $('drawer');
 const DRAWER = {
-  culture: { title: 'Culture' }, // the C key
   debug: { title: 'Debug' }, // the new interface's debug corner (page/ui2)
   stores: { title: 'Stores' }, // opened from a card (page/storeview)
 };
@@ -13,13 +12,9 @@ function openDrawer(tab) {
   $('drawerTitle').textContent = DRAWER[tab].title;
   $('drawerClose').setAttribute('aria-label', `Close ${DRAWER[tab].title.toLowerCase()}`);
   if (drawerTab === 'debug') buildDebug();
-  if (drawerTab === 'culture') chooseCulture();
   renderDrawer();
 }
-$('drawerClose').addEventListener('click', () => {
-  const tab = drawerTab;
-  openPanel(null);
-});
+$('drawerClose').addEventListener('click', () => openPanel(null));
 const optLabel = (d, j) => Customs.DIMS[d].opts[j][1];
 const nextMeeting = () => {
   const c = Sim.cal(st.t),
@@ -31,8 +26,7 @@ const nextMeeting = () => {
 function renderDrawer() {
   if (!drawerTab || !st || document.body.classList.contains('ui-hidden') || drawer.classList.contains('collapsed'))
     return;
-  if (drawerTab === 'culture') renderCulture();
-  else if (drawerTab === 'stores') renderStores();
+  if (drawerTab === 'stores') renderStores();
   else updateDebug();
 }
 function buildDebug() {

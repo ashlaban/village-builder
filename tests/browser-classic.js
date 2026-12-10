@@ -333,9 +333,9 @@ const errors = [],
     for (const m of bad) fail(m);
   }
   const landOverlay = () => page.keyboard.press('l'); // by its key: the old map bar's list is gone
-  // the old dock went (Kim, 9 Dec 2026): People, Culture and the family tree by their keys; Debug and Actions by the page's own
+  // the old dock went (Kim, 9 Dec 2026): People and the family tree by their keys; Debug and Actions by the page's own
   // functions (window.__play), as the new interface's corner and the cards open them
-  for (const k of ['l', 'p', 'c', 't', 'l']) {
+  for (const k of ['l', 'p', 't', 'l']) {
     if (k === 'l') await landOverlay();
     else await page.keyboard.press(k);
     await page.waitForTimeout(500);
@@ -345,20 +345,12 @@ const errors = [],
   await page.keyboard.press('p');
   await page.click('#settlers .village-block > summary');
   await page.click('#settlers [data-village]');
-  for (const next of [null, '#tileList [data-farm]', '#tileList [data-pawn]']) {
+  // the village's own card went (Kim, 10 Dec 2026): its green's card keeps the History tab; the farm and the pawn come from the People sheet
+  for (const next of [null, '#settlers [data-farm]', '#tileList [data-pawn]']) {
     if (next) {
       await page.click('#tabFacts');
+      if (next.startsWith('#settlers')) await page.keyboard.press('p');
       await page.click(next);
-    } else {
-      // the village's Customs tab (VB-396): the charter, and a phrase opened to its ways
-      await page.click('#tabCustoms');
-      await page.waitForSelector('#tileCustoms .charter [data-phrase]');
-      await page.click('#tileCustoms [data-phrase]');
-      await page.waitForSelector('#tileCustoms .stand .way');
-      if (await page.locator('#tileCustoms .voice').count()) {
-        await page.click('#tileCustoms .voice');
-        await page.waitForSelector('#tileCustoms .why');
-      }
     }
     await page.click('#tabHistory');
     await page.waitForSelector('#historyList time');
