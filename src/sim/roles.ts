@@ -240,6 +240,7 @@ const MATCH = {
     other: 1,
     mow: 1,
     mowPerDay: 12, // mow: 1 + days into the haymaking window / 12 (sim/meadows)
+    threshLater: 0.5, // threshing whose grain is not wanted within THRESH_AHEAD (sim/fieldwork): it waits for slack hours
     fodder: 1.5,
     slaughter: 1.2,
     shear: 1.4, // shearing at the fold (VB-679): the flock is kept in until it is done
