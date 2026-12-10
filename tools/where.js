@@ -1,12 +1,12 @@
 // Where a game day goes, read from the game's own tables, so that nothing is left out as systems come and go (Kim, 4 Dec): every row of
 // the calendar (sim/clock CALENDAR, by its owner and note), every part of the 6-minute step (the pawns' step, their day's tasks, their
-// own time), every event listener (by the event and the module that listens) and every verb (its check and its run, apart). Time is
+// own time), every event listener (by the event and the module that listens), every stage of a household's review (VB.reviewStage) and every verb (its check and its run, apart). Time is
 // exclusive: a listener or a verb run inside a calendar row counts for itself, not for the row. What no part holds, the clock's own
 // loops, is the last line, measured as the rest of the whole. Nothing is added to src/: the loader wraps what modules register and
 // export as they load (tests/lib/load.js), and a probe on the calendar's compiled entries.
 // usage: node tools/where.js [--map small|medium] [--seed N] [--scenario populous] [--warm DAYS] [--days DAYS] [--top N] [--json]
 //   defaults: populous medium at seed 7, 48 untimed game days (a year), then 24 timed; the top 40 lines (--top 0: all)
-//   --by group     one line a group (calendar, step, event, verb) and the rest
+//   --by group     one line a group (calendar, step, event, review, verb) and the rest
 // Takes about a minute on the medium map. Timing adds its own cost (a few percent): read the shares, not the absolute ms.
 require('./help.js')(__filename);
 const path = require('path');
@@ -100,6 +100,7 @@ function main(argv) {
   if (!SIZES[map]) throw new Error(`no map ${map}: ${Object.keys(SIZES).join(', ')}`);
   const VB = load(),
     Sim = VB.sim;
+  for (const s of VB.REVIEW_STAGES) s.run = timed(s.run, 'review', `review ${s.at} ${s.owner}: ${s.note}`);
   const it = VB.gen.generate(seed, { cols: SIZES[map][0], rows: SIZES[map][1] });
   let r;
   while (!(r = it.next()).done);
