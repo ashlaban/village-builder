@@ -25,7 +25,10 @@ const pct = (v) => Math.round(v * 1000) / 10;
 
 function page(runs, title, source = '', links = []) {
   const n = runs.length,
-    r0 = runs[0];
+    r0 = runs[0],
+    endYear = Math.max(...runs.map((r) => r.endYear)),
+    // a run cut short (the game stopped on an error): its last logged year, shown on its map
+    stopped = (r) => (r.endYear < endYear ? (r.lines.length ? r.lines[r.lines.length - 1].year : r.endYear) : null);
   const endMed = (k) => median(runs.map((r) => r.end[k]));
   const span = (vals) => {
     const v = vals.filter((x) => x != null);
@@ -46,7 +49,7 @@ function page(runs, title, source = '', links = []) {
   const maps = runs
     .map(
       (r) =>
-        `<figure class="map" id="seed-${r.seed}"><img loading="lazy" src="${esc(r.img)}" alt="seed ${r.seed}"><figcaption><b>seed ${r.seed}</b><span>👥 ${r.end.pop}</span><span>🌾 ${r.end.farms}</span><span>🏘️ ${r.end.villages}</span><span>✝️ ${r.end.died}</span></figcaption></figure>`,
+        `<figure class="map" id="seed-${r.seed}"><img loading="lazy" src="${esc(r.img)}" alt="seed ${r.seed}"><figcaption><b>seed ${r.seed}</b><span>👥 ${r.end.pop}</span><span>🌾 ${r.end.farms}</span><span>🏘️ ${r.end.villages}</span><span>✝️ ${r.end.died}</span>${stopped(r) ? `<span class="cut">⚠️ stopped in year ${stopped(r) + 1}</span>` : ''}</figcaption></figure>`,
     )
     .join('');
   const tl = (f) => runs.map((r) => ({ seed: r.seed, pts: f(r) }));
@@ -97,7 +100,7 @@ function page(runs, title, source = '', links = []) {
     y0 = r0.saves[0].year;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="claude:search" content="Statistics of generated island archipelagos from a village-building simulation: a painted map of each seed with fields, roads and village land, summary tiles, timelines of people, births, deaths, herds and trade, and distributions of ages, households, jobs, food and wealth. A data report page that reads on a phone."><style>${CSS}</style></head><body><main class="viz-root">
-<header><h1>${esc(title)}</h1><p class="sub">${esc(r0.scenario)} · ${r0.cols}×${r0.rows} map · ${n} seeds · ${r0.endYear} years</p></header>
+<header><h1>${esc(title)}</h1><p class="sub">${esc(r0.scenario)} · ${r0.cols}×${r0.rows} map · ${n} seeds · ${endYear} years</p>${runs.some(stopped) ? `<p class="note">⚠️ ${runs.filter(stopped).length} of the ${n} runs stopped early on a game error; their numbers at the end are from their last save.</p>` : ''}</header>
 ${links.length ? `<nav class="jump others">📚 ${links.map((l) => `<a href="${esc(l.href)}">${esc(l.text)}</a>`).join('')}</nav>` : ''}
 <nav class="jump"><a href="#maps">🗺️ Maps</a><a href="#years">📈 Years</a><a href="#villages">🏘️ Villages</a><a href="#food">🥣 Food</a><a href="#jobs">🔨 Jobs</a><a href="#wealth">⚖️ Wealth</a><a href="#people">👥 People</a></nav>
 <div class="tiles">${tiles}</div>
@@ -123,7 +126,7 @@ ${card('⏱️', 'ms a game day per 1,000 people', lines(tl((r) => r.lines.filte
 <h2 id="villages">🏘️ Villages growing and shrinking</h2>
 <div class="tiles">${tile('📈', 'grew', grew, '')}${tile('📉', 'shrank', shrank, '')}${tile('➖', 'same', vPts.length - grew - shrank, '')}</div>
 <div class="grid">
-${card('🏘️', `People in each village: first count → year ${r0.endYear}`, scatter(vPts, { xlabel: 'first count', ylabel: `year ${r0.endYear}` }), `A dot a village, all seeds: across, its people at the first save it was there (year ${y0} for the oldest); up, at the end. Above the dashed line (green) it grew; below (red) it shrank. Touch a dot for its name and its count at each save.`)}
+${card('🏘️', 'People in each village: first count → the end', scatter(vPts, { xlabel: 'first count', ylabel: 'at the end' }), `A dot a village, all seeds: across, its people at the first save it was there (year ${y0} for the oldest); up, at the end. Above the dashed line (green) it grew; below (red) it shrank. Touch a dot for its name and its count at each save.`)}
 ${card('🏘️', 'Farms a village', hist(all('farmsPerVillage'), 2, { xlabel: 'farms' }), 'Farmsteads in each village at the end.')}
 </div>
 <h2 id="food">🥣 Food</h2>
