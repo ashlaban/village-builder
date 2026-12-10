@@ -341,6 +341,7 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
     Sim.advance(st, 1);
   const fd = f.fields.find((x) => x.tile === site);
   assert(fd && ['sown', 'growing'].includes(fd.stage), `the new field is sown: ${fd && fd.stage}`);
+  Sim.advance(st, 0.1); // the task leaves at the controllers' next step after its goal is met (sim/controller tidy)
   assert.strictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length, 0);
   assert.deepStrictEqual(
     [

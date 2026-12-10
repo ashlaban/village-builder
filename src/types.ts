@@ -1258,6 +1258,8 @@ export interface Job {
   left?: any;
   /** @state src/sim/jobs.ts:56 */
   named?: number[];
+  /** @state src/sim/jobs.ts (job.suggested): a hand-planned household's job not in its plan */
+  suggested?: boolean;
   // an expansion job's (sim/expansion), not seen in the probe runs (VB-382 part 3)
   tr?: any;
   /** the mill's facility id, for a grinding job (sim/mill) */

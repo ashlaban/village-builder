@@ -14,10 +14,11 @@ import {
   drawnAt,
   onStanding,
   villageProposed,
+  plannersIn,
 } from './steps.ts';
 import { trustOf, heldFarms } from './ownership.ts';
 import { age } from './records.ts';
-import { onProject } from './projects.ts';
+import { onProject, projectsOf } from './projects.ts';
 import { builtTiles } from './fieldplans.ts';
 import { KINDS, ASK, GOALS, rule as ruleOf } from './kinds.ts';
 import type { AskRule } from './kinds.ts';
@@ -63,12 +64,18 @@ const carried = (k: string) => (CARRIED || (CARRIED = new Set(BY_HAND.flatMap((g
 const carries = (g: string, k: string) => BY_HAND.includes(g) && GOALS[g].kinds.includes(k);
 // Whether a rule may post job `key` of kind k at `site` for `owner`: true where planning by hand does not reach; else the task step
 // that carries it, or null (held back).
-function planned(st: State, owner: OwnerRef | null, key: string, k: string, site: number): true | RecordStep | null {
+function planned(
+  st: State,
+  owner: OwnerRef | null,
+  key: string,
+  k: string,
+  site: number,
+): true | RecordStep | typeof SUGGEST | null {
   if (owner && owner.type === 'household' && !recurHolds(st, owner.id, k)) return null; // a chore dropped from a plan by hand
   if (owner && owner.type === 'village') return adoptVillage(st, owner.id, key, k, site);
   if (!owner || owner.type !== 'household') return true;
-  if (!carried(k)) return byHand(st, owner.id) ? true : adoptByKey(st, owner.id, key, k, site);
-  if (byHand(st, owner.id)) return taskStep(st, owner.id, key, k, site, carries, false);
+  if (byHand(st, owner.id)) return byHandStep(st, owner.id, key, k, site);
+  if (!carried(k)) return adoptByKey(st, owner.id, key, k, site);
   // an automatic head adopts what its rule proposes as a task of the household's plan (pawn controller step 3; Kim, 3 Dec)
   const hh = st.households[owner.id];
   if (hh.holder === null) return true;
@@ -83,6 +90,43 @@ function planned(st: State, owner: OwnerRef | null, key: string, k: string, site
   if (proposing) proposing.add(s);
   if (hourly) hourly.add(s);
   return s;
+}
+// A household planned by hand does only what its plan holds (Kim, 10 Dec: "only what you plan"): a job its rule posts is the work of a
+// task of its members' plans (a goal kind's at its tile, any other by the job's key), of a recurring chore of its plan (sim/day
+// recurHolds), or of a project of its under way; any other is posted as a suggestion (SUGGEST): shown, open to nobody (job.named [])
+// until a task of the plan takes it up (the verb plan's op add by its key). A goal kind's work not planned is held back, as before.
+const SUGGEST = 'suggest';
+// A task of household hid's members' or own plans whose goal kind is no field's (the farmstead, a rung, a foundation, an outbuilding,
+// a gift) and carries kind k wherever its job stands (the timber at the wood for the booth at the house), or null.
+function wholeGoal(st: State, hid: number, k: string): RecordStep | null {
+  const hp = planOf(st, 'household', hid),
+    lists = [hp ? hp.ahead : [], ...plannersIn(st, hid).map((id) => st.plans.pawns.get(id)?.ahead ?? [])];
+  for (const list of lists)
+    for (const x of list) {
+      const g = x.what.goal;
+      if (g && g.key === undefined && !BY_HAND.includes(g.kind) && carriesAny(g.kind, k)) return x;
+    }
+  return null;
+}
+// Whether a task of goal kind g carries a job of kind k (any goal kind: the farmstead's booth, a rung's building, a gift's carrying).
+const carriesAny = (g: string, k: string) => !!GOALS[g] && GOALS[g].kinds.includes(k);
+function byHandStep(
+  st: State,
+  hid: number,
+  key: string,
+  k: string,
+  site: number,
+): true | RecordStep | typeof SUGGEST | null {
+  if (carried(k)) return taskStep(st, hid, key, k, site, carries, false);
+  const s = taskStep(st, hid, key, k, site, carriesAny, false) || wholeGoal(st, hid, k);
+  if (s) return s;
+  const plan = planOf(st, 'household', hid);
+  if (plan && plan.ahead.some((x) => x.what.recur === k)) return true;
+  for (const p of projectsOf(st, 'household', hid)) {
+    const y = p.steps[p.open];
+    if (y && y.kind === k) return true;
+  }
+  return SUGGEST;
 }
 // AI step B1 (Kim, 10 Dec): an automatic head adopts every kind its rules propose for the household as a task of its plan, by the job's
 // key, not only the goal kinds' (BY_HAND); a hand-planned household's other kinds post as before (Kim's call pending).
@@ -130,8 +174,20 @@ let proposing: Set<RecordStep> | null = null,
 // @state job.named (VB-2090; Kim, 2 Dec: several): absent, or the members a task of its household's plan names for it (the step's `who`);
 //   no other pawn may take it (sim/eligibility). Written as a rule posts it for its task; another who has it in hand then leaves it, its
 //   progress kept.
-function handed(st: State, j: Job, s: true | RecordStep): Job {
-  if (s === true) return j;
+// @state job.suggested: absent, or true for a job a household planned by hand was suggested and has not planned (open to nobody,
+//   named []: SUGGEST above); written here as its rule posts it.
+function handed(st: State, j: Job, s: true | RecordStep | typeof SUGGEST): Job {
+  if (s === SUGGEST) {
+    j.suggested = true;
+    j.named = [];
+    for (const id of [...j.claims]) if (st.agents[id] && st.agents[id].job === j) release(st, st.agents[id]);
+    return j;
+  }
+  delete j.suggested;
+  if (s === true) {
+    if (j.named && !j.named.length) delete j.named; // a suggestion planned
+    return j;
+  }
   drawnAt(s, j.key, j.site); // an adopted task by key: at its job's drawn tile
   if (!s.who.length) {
     delete j.named;
