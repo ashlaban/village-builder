@@ -43,6 +43,12 @@ const U2_LENSES = [
   { k: 'grazing', name: 'Grazing', icon: 'grazing' },
   { k: 'yields', name: 'Yield', icon: 'grazing', svg: () => goodIcon('hay') },
   { k: 'wear', name: 'Paths', icon: 'wear' },
+  // the rest of the overlays (the old map bar's; Kim, 6 Dec: every one in the lens corner)
+  { k: 'ground', name: 'Ground', icon: 'ground' },
+  { k: 'reach', name: 'Reach', icon: 'reach' },
+  { k: 'wildfood', name: 'Wild food', icon: 'wildfood' },
+  { k: 'walks', name: 'Walks', icon: 'walks' },
+  { k: 'freshwater', name: 'Water', icon: 'freshwater' },
 ];
 let u2SubsOpen = ''; // the mode whose submodes are unfolded in the mode list
 function u2ModeNow() {
