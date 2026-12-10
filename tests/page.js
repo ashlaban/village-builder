@@ -3,7 +3,7 @@
 // 85), a founders game started from the address's hash, some days run through the speed buttons, and each panel opened once: whom to
 // play, the overlays, the People sheet, a farm's card and its tabs, a pawn's card and its History tab, a village's Customs tab, the
 // Culture pane, Debug, the family tree and the action bar. A quick check that the page loads, runs and draws its panels without an
-// error, in about 3 seconds; tests/smoke.js (the tiny map, a year skipped, regenerating, the toasts, the goodwill rows, the tree's
+// error, in about 3 seconds; tests/smoke.js (the tiny map, a year skipped, regenerating, the goodwill rows, the tree's
 // paths) and the Chromium scripts hold the rest at night.
 const { openPage } = require('./lib/dompage');
 const SEED = 18; // its island of this size holds the founders' two villages
@@ -320,7 +320,7 @@ async function main() {
     villages = st().cenv.settlements.length;
   if (!/ culture$/.test($('drawerTitle').textContent) || rows !== villages)
     fail(`the Culture pane is "${$('drawerTitle').textContent}" with ${rows} rows for ${villages} villages`);
-  // Debug: a moving round runs; a selected pawn is killed, and a toast tells it
+  // Debug: a moving round runs; a selected pawn is killed
   $('u2Dbg').click();
   tick(3);
   if (!$('dbgWhen').textContent) fail('the Debug panel says nothing of when');
@@ -333,8 +333,6 @@ async function main() {
     q('[data-act="kill"]').click();
     if (!/has died/.test($('dbgMsg').textContent)) fail(`the debug kill: ${$('dbgMsg').textContent}`);
     tick(10);
-    if (!qa('#toasts .toast').some((b) => / was killed, aged \d+\.$/.test(b.textContent)))
-      fail('the debug kill raised no toast');
   }
   // the family tree draws, and each of its views shows its person
   press('t');

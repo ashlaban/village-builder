@@ -362,7 +362,6 @@ function updateSettlement(dt) {
   if (!st) return;
   if (!simulationAway()) advanceSimulation(dt);
   updateClock();
-  updateNotices(dt);
   if (st.visualDirty || st.rigDirty.size || st.farmDirty.size || st.villageDirty.size) redrawSettlement(w);
   if (st.treeDirty.size || st.biomeDirty.size) refreshTrees();
   if (st.pathDirty.size) refreshPaths();

@@ -780,6 +780,7 @@ body:has(#optionsScreen:not([hidden])) #landing > .panel {
 }
 :root {
   --dock-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  --bar-bottom: 76px; /* under the top bar: the old toasts and banner stand here */
 }
 button,
 select,

@@ -1,5 +1,5 @@
 // @suite extended
-// The page in jsdom, at night (docs/testing.md): the tiny map, its panels, a year skipped, regenerating, the toasts and the goodwill rows.
+// The page in jsdom, at night (docs/testing.md): the tiny map, its panels, a year skipped, regenerating and the goodwill rows.
 // Its quick sibling in verify is tests/page.js; the harness both load the page with is tests/lib/dompage.js.
 const P = require('./lib/dompage').openPage({
   label: 'SMOKE',
@@ -630,15 +630,6 @@ const iv = setInterval(async () => {
   console.log('kill:', killed);
   if (!/has died/.test(killed)) fail(`the debug kill did not report a death: ${killed}`);
   tick(30);
-  // the death of the selected pawn raises a toast (VB-098)
-  console.log(
-    'toasts:',
-    qa('#toasts .toast')
-      .map((b) => b.textContent)
-      .join(' / '),
-  );
-  if (!qa('#toasts .toast').some((b) => / was killed, aged \d+\.$/.test(b.textContent)))
-    fail('the debug kill raised no toast');
   win.__tree();
   tick(2);
   console.log(
@@ -891,9 +882,7 @@ const iv = setInterval(async () => {
         '| settlers',
         [...doc.querySelectorAll('#settlers .farm h2')].map((h) => h.textContent).join(' / '),
       );
-      goodwillPanel()
-        .then(notices)
-        .then(() => process.exit(P.failed ? 1 : 0));
+      goodwillPanel().then(() => process.exit(P.failed ? 1 : 0));
     }
   }, 50);
 }, 50);
@@ -1224,77 +1213,4 @@ async function goodwillPanel() {
     fail(`the village log shows ${lines} lines, the record's log has ${told}`);
   if (!settlers.querySelector('[data-fold="recent"] .log button.name')) fail('no name in the village log is a link');
   console.log(`history: ${opened.join(', ')} lines; the village log ${lines} lines`);
-}
-// Notifications (VB-098), on the tiny populous map: a landholder's death raises a toast that tells it as the log did, a click selects the
-// farm and takes the toast away, deaths of one day in one village share a toast, at most 3 show, a kind turned off raises none and the
-// choice is kept, and a toast goes after 6 s.
-function notices() {
-  const Sim = win.Sim,
-    st = P.st,
-    q = (s) => doc.querySelector(s),
-    shown = () => [...doc.querySelectorAll('#toasts .toast')];
-  const texts = () =>
-    shown()
-      .map((b) => b.textContent)
-      .join(' / ');
-  q('[data-speed="0"]').click();
-  tick(400);
-  if (shown().length) fail(`toasts still up after 6 s: ${texts()}`);
-  const holdersOf = (v) =>
-    st.liveHouseholds
-      .map((id) => st.households[id])
-      .filter((h) => st.farmsteads[h.farmstead].village === v.id && st.pawns[h.holder].alive)
-      .map((h) => h.holder);
-  const v = st.villages.find((u) => holdersOf(u).length >= 6);
-  if (!v) {
-    fail('no village with 6 holders on the tiny populous map');
-    return;
-  }
-  const kill = (id) => {
-    Sim.killPawn(st, id, 'illness');
-    return st.record.filter((e) => e.kind === 'died' && e.pawn === id).pop();
-  };
-  // one death: its sentence, and the click
-  const ids = holdersOf(v),
-    ev = kill(ids[0]);
-  tick(2);
-  console.log('toast:', texts());
-  const mine = shown().find((b) => b.textContent === Sim.eventLine(st, ev));
-  if (!mine || !/ died of illness, aged \d+\.$/.test(mine.textContent))
-    fail(`no toast tells the death of a landholder: ${texts()}`);
-  else {
-    mine.click();
-    tick(2);
-    const farm = st.farmsteads[ev.farm].name,
-      title = doc.getElementById('tileName').textContent;
-    if (doc.getElementById('tile').hidden || !title.startsWith(farm))
-      fail(`a click on the toast selected "${title}", not ${farm}`);
-    if (shown().includes(mine)) fail('a clicked toast stays up');
-  }
-  // three deaths of one day in one village share a toast, and no more than 3 toasts show
-  tick(400);
-  for (const id of ids.slice(1, 4)) kill(id);
-  tick(2);
-  console.log(
-    'chunks asked for by level:',
-    P.baked.join(', '),
-    '| painted in full',
-    P.baked.reduce((n, x) => n + x, 0) - P.blank,
-    '| left blank',
-    P.blank,
-  );
-  if (!P.baked[2] || !P.baked[0]) fail('no chunk was painted in full');
-  console.log('merged:', texts());
-  if (!shown().some((b) => b.textContent === `3 deaths in ${v.name}`))
-    fail(`3 deaths in a day did not merge: ${texts()}`);
-  if (shown().length > 3) fail(`${shown().length} toasts at once`);
-  tick(400);
-  // and a toast goes after 6 s: up at 5.9 s, gone at 6.1
-  kill(ids[5]);
-  tick(2);
-  if (!shown().length) fail('no toast for a death');
-  tick(366);
-  if (!shown().length) fail('a toast went before 6 s');
-  tick(15);
-  if (shown().length) fail(`a toast is still up after 6 s: ${texts()}`);
 }

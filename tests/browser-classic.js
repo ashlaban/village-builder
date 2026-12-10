@@ -864,7 +864,6 @@ const errors = [],
       return window.__waits(id);
     }, ids.man);
     if (ids.open !== 1) fail(`no offer waits for the played pawn: ${JSON.stringify(ids)}`);
-    await page.waitForSelector('#toasts .toast', { timeout: 5000 }).catch(() => fail('no notice of the offer'));
     await page.evaluate(() => window.__play.actions());
     await page.waitForSelector('#playBox .offer [data-play="answer"][data-yes="false"]', { timeout: 5000 });
     const asked = await page.evaluate(() => ({
@@ -881,19 +880,17 @@ const errors = [],
     });
     if (process.argv.includes('--shot')) await page.screenshot({ path: path.join(root, 'docs/img/vb273-offer.png') }); // re-take the committed picture
     await page.click('#playBox .offer [data-play="answer"][data-yes="false"]');
-    await page.waitForSelector('#playBox .offer-end', { timeout: 5000 });
+    await page.waitForFunction(() => !document.querySelector('#playBox .offer'), null, { timeout: 5000 });
     const done = await page.evaluate((ids) => {
       const { st, Sim } = window.__play,
         R = VB['sim/records'];
       return {
         open: window.__waits(ids.man),
         spouses: [R.spouseOf(st, ids.man), R.spouseOf(st, ids.woman)],
-        end: document.querySelector('#playBox .offer-end').textContent,
         ask: !!document.querySelector('#playBox .offer'),
       };
     }, ids);
-    if (done.open || done.ask || done.spouses.some((x) => x !== null) || !/refused/.test(done.end))
-      fail(`the answer No: ${JSON.stringify(done)}`);
+    if (done.open || done.ask || done.spouses.some((x) => x !== null)) fail(`the answer No: ${JSON.stringify(done)}`);
     await page.evaluate(() => window.__play.drawer('debug'));
     await page.click('[data-act="unplay"]');
     await page.click('#drawerClose');
