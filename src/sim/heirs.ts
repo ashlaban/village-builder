@@ -751,7 +751,9 @@ const away = new Set<number>();
 function handOn(st: State, hh: Household, giver: number, home: number, reason = 'marriage') {
   const spouse = spouseOf(st, giver);
   const follows = reason === 'heir' && spouse !== null && st.pawns[spouse].household === hh.id;
-  const added = [giver, follows ? spouse : null].filter((id) => id !== null && !away.has(id));
+  // a spouse already at the giver's new home (a marriage there) is not heir to the place left either, nor down its chain
+  const joined = !follows && spouse !== null && st.pawns[spouse].household === home;
+  const added = [giver, follows || joined ? spouse : null].filter((id) => id !== null && !away.has(id));
   for (const id of added) away.add(id);
   try {
     handOnNow(st, hh, giver, home, reason, spouse, follows);
