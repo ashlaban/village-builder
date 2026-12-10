@@ -5,6 +5,7 @@
 // loops, is the last line, measured as the rest of the whole. Nothing is added to src/: the loader wraps what modules register and
 // export as they load (tests/lib/load.js), and a probe on the calendar's compiled entries.
 // usage: node tools/where.js [--map small|medium] [--seed N] [--scenario populous] [--warm DAYS] [--days DAYS] [--top N] [--json]
+//   [--load SAVE]  go on from a save (tools/sim.js --save; .gz gzipped), its seed and map with it: a late, populous year (--warm counts on)
 //   defaults: populous medium at seed 7, 48 untimed game days (a year), then 24 timed; the top 40 lines (--top 0: all)
 //   --by group     one line a group (calendar, step, event, review, verb) and the rest
 // Takes about a minute on the medium map. Timing adds its own cost (a few percent): read the shares, not the absolute ms.
@@ -99,12 +100,25 @@ function main(argv) {
     by = arg('--by', 'part');
   if (!SIZES[map]) throw new Error(`no map ${map}: ${Object.keys(SIZES).join(', ')}`);
   const VB = load(),
-    Sim = VB.sim;
+    Sim = VB.sim,
+    from = arg('--load', null);
   for (const s of VB.REVIEW_STAGES) s.run = timed(s.run, 'review', `review ${s.at} ${s.owner}: ${s.note}`);
-  const it = VB.gen.generate(seed, { cols: SIZES[map][0], rows: SIZES[map][1] });
+  let save = null;
+  if (from) {
+    const fs = require('fs'),
+      zlib = require('zlib'),
+      raw = fs.readFileSync(from),
+      d = JSON.parse((from.endsWith('.gz') ? zlib.gunzipSync(raw) : raw).toString('utf8'));
+    save = d && d.build && d.save ? d.save : d; // a page save wraps the run
+  }
+  const it = VB.gen.generate(save ? save.seed : seed, {
+    cols: save ? save.cols : SIZES[map][0],
+    rows: save ? save.rows : SIZES[map][1],
+    ...(save && save.lat != null ? { lat: save.lat } : {}),
+  });
   let r;
   while (!(r = it.next()).done);
-  const st = Sim.seed(r.value, seed, scenario);
+  const st = save ? Sim.load(r.value, save) : Sim.seed(r.value, seed, scenario);
   Sim.advance(st, Sim.DAY * warm);
   active = true;
   const t0 = now();
@@ -139,7 +153,7 @@ function main(argv) {
     return;
   }
   console.log(
-    `where a game day goes: ${scenario} ${map}, seed ${seed}, ${st.living.length} living, ${(total / days).toFixed(0)} ms a game day (timed)`,
+    `where a game day goes: ${from ? `from ${from}, year ${Math.floor(st.t / Sim.YEAR)}` : `${scenario} ${map}, seed ${seed}`}, ${st.living.length} living, ${(total / days).toFixed(0)} ms a game day (timed)`,
   );
   for (const o of top > 0 ? out.slice(0, top) : out)
     console.log(

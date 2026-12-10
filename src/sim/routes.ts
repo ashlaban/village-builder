@@ -57,9 +57,14 @@ function heap() {
   const k: number[] = [],
     n: number[] = [];
   const less = (a: number, b: number) => k[a] < k[b] || (k[a] === k[b] && n[a] < n[b]);
+  // by temporaries, not by destructuring: a swap allocated two arrays, a garbage the search's inner loop made at every heap step
   const swap = (a: number, b: number) => {
-    [k[a], k[b]] = [k[b], k[a]];
-    [n[a], n[b]] = [n[b], n[a]];
+    const ka = k[a],
+      na = n[a];
+    k[a] = k[b];
+    n[a] = n[b];
+    k[b] = ka;
+    n[b] = na;
   };
   return {
     get size() {
@@ -149,12 +154,15 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
       S.found = g[to]; // the route's key at the goal, its choice cost: what bounds the tiles this search popped (kept, below)
       return p.reverse();
     }
+    const di = k ? discomfort(w, i) : 0, // tile i's, the same for its six steps
+      ti = time[i],
+      gi = g[i];
     for (let d = 0; d < 6; d++) {
       const j = w.nb[i * 6 + d];
       if (j < 0 || shut[j] === run || (j !== to && !through(w, j)) || gateMiss(w, i, j)) continue; // a house's gate (VB-1951)
       const t = step(w, i, j),
-        tj = time[i] + t,
-        gj = g[i] + (k ? t * (1 + (k * (discomfort(w, i) + discomfort(w, j))) / 2) : t) + standingCost(w, i, j, cls);
+        tj = ti + t,
+        gj = gi + (k ? t * (1 + (k * (di + discomfort(w, j))) / 2) : t) + standingCost(w, i, j, cls);
       if (tj > maxCost || (mark[j] === run && gj >= g[j])) continue;
       g[j] = gj;
       time[j] = tj;
@@ -435,14 +443,35 @@ function hasRoute(st: State, from: number, to: number) {
       found = m.path;
       if (found.length > 1) costs(st).set(k, m.cost);
     } else {
+      if (noRoute(st).has(k)) {
+        VB.count.routeNoneKnown++;
+        return false;
+      }
       found = findRoute(st.w, from, to);
-      if (!found) return false;
+      if (!found) {
+        noRoute(st).add(k);
+        return false;
+      }
       searched(st, k, found);
     }
   }
   st.pathCache.set(k, found);
   trimRoutes(st);
   return true;
+}
+// The pairs of tiles (from * N + to) hasRoute found no route between since the ground last changed (Extended checks, 10 Dec: populous
+// small seed 3 spent its 26th year asking again, each six-minute step, for the same few unreachable sites, ~20x the day's time). Emptied
+// whenever a tile's cost changes (costChanged) or the ground does (groundChanged), so it answers exactly as a new search would: not
+// saved, and nothing decided depends on whether it is full.
+const NO_ROUTE = new WeakMap<State, Set<number>>(); // lint-allow: derived, emptied on every change of ground
+VB.counter(
+  'routeNoneKnown',
+  'Route questions answered "none" from the pairs found unreachable since the ground last changed (sim/routes)',
+);
+function noRoute(st: State) {
+  let s = NO_ROUTE.get(st);
+  if (!s) NO_ROUTE.set(st, (s = new Set()));
+  return s;
 }
 // Whether a walk from `from` to `to` has a way by land, asked by a verb's check or a refusal (VB-329): the cache is read, and a search
 // made is not kept, so it changes no state (a check must not). A route set aside (takeKept) is not taken: that is a change.
@@ -481,6 +510,7 @@ const costChanged = (st: State, tile: number) => {
   if (!st.routeDirty.has(tile)) note(kept(st).today, st.w.COLS, tile);
   st.routeDirty.add(tile);
   ASKED.delete(st); // a check's route is not taken across a change of ground
+  NO_ROUTE.delete(st);
   recost(st.w, tile); // the compiled ground (sim/walking, VB-808)
   invalidateReach(st.w, tile);
 };
@@ -489,6 +519,7 @@ VB.counter('routeRefresh', 'Cached routes tested for invalidation');
 // day's end, and none set aside is taken back (thousands of tiles changed at once).
 function groundChanged(st: State) {
   ASKED.delete(st);
+  NO_ROUTE.delete(st);
   VB.count.routeRefresh += st.pathCache.size;
   st.pathCache.clear();
   st.routeCosts = null;

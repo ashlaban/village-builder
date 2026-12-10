@@ -7,6 +7,29 @@ const isWidow = (p) =>
 // Widowed, man or woman: unmarried now, with a marriage that ended (isWidow is the woman's, for her role's word)
 const isWidowed = (p) =>
   Sim.spouseOf(st, p.id) === null && st.unions.some((u) => (u.a === p.id || u.b === p.id) && u.end !== null);
+// A person's state in its family where no other person's chip can say it (VB-1035): [[state icon key, words]], each of unmarried or
+// widowed, expecting, nursing; the old card's marks and the new pawn panel's chips (page/ui2pawn).
+function pawnStates(id) {
+  const p = st.pawns[id],
+    nursing =
+      p.pregnantUntil === null &&
+      p.nursingUntil !== null &&
+      st.t < p.nursingUntil &&
+      (p.nursling === null || st.pawns[p.nursling].alive);
+  return /** @type {[string, string][]} */ (
+    [
+      Sim.spouseOf(st, id) !== null
+        ? null
+        : isWidowed(p)
+          ? ['widowed', 'Widowed']
+          : p.age >= 14
+            ? ['unmarried', 'Unmarried']
+            : null,
+      p.pregnantUntil !== null ? ['expecting', 'Expecting a child'] : null,
+      nursing ? ['nursing', p.nursling !== null ? `Nursing ${st.pawns[p.nursling].given}` : 'Nursing a baby'] : null,
+    ].filter(Boolean)
+  );
+}
 const roleLine = (p) => {
   if (p.role === 'farmer' && p.sex === 'f')
     return isWidow(p) ? 'Widow holding the farm (änka)' : 'Holds the farm (bonde)';
@@ -205,17 +228,7 @@ function showPawn(id) {
   // Its state in its family (VB-1033, VB-1035): whom it is married to is the spouse's chip, with the rings on its portrait; unmarried,
   // widowed, expecting and nursing are marks beside the chips, each an icon with its words as the label and tooltip. Only the count of
   // its children is written.
-  const nursing =
-    p.pregnantUntil === null &&
-    p.nursingUntil !== null &&
-    st.t < p.nursingUntil &&
-    (p.nursling === null || st.pawns[p.nursling].alive);
-  const marks = [
-    sp !== null ? null : isWidowed(p) ? ['widowed', 'Widowed'] : p.age >= 14 ? ['unmarried', 'Unmarried'] : null,
-    p.pregnantUntil !== null ? ['expecting', 'Expecting a child'] : null,
-    nursing ? ['nursing', p.nursling !== null ? `Nursing ${st.pawns[p.nursling].given}` : 'Nursing a baby'] : null,
-  ]
-    .filter(Boolean)
+  const marks = pawnStates(id)
     .map(
       ([k, words]) =>
         `<span class="state-mark" role="img" aria-label="${esc(words)}" title="${esc(words)}">${stateIcon(k)}</span>`,
