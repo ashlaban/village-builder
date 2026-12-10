@@ -1063,3 +1063,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-1732](backlog/VB-1732.md) | Loans: a store's repayment cut off on the way lies for the store | debt | 3 | S | A store's repayment haul cut off returns to the debtor; it should lie for the store |
 | [VB-1490](backlog/VB-1490.md) | Page: a tile turned to meadow recolours the overview without waiting for a tree change | - | 3 | S | updateSettlement calls refreshTrees only when st.treeDirty has tiles, so a change that sets only st.biomeDirty waits for the next tree change before the overview is recoloured. |
 | [VB-1460](backlog/VB-1460.md) | Roles refresh at the age-14 birthday | - | 3 | S | age-14 role flip was only fixed by the global refresh at deaths |
+| [VB-1674](backlog/VB-1674.md) | Byre: founders seed 4 loses an animal to hunger since sleep for every pawn | - | 3 | S | Find why founders seed 4 loses a byre animal to hunger once every pawn sleeps |

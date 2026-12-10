@@ -8,7 +8,7 @@ import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Norms from './norms.ts';
-import { HELP, GOODWILL, HERD, TRAVEL, stalled } from './rules.ts';
+import { HELP, GOODWILL, HERD, TRAVEL, YEAR_DAYS, stalled } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
 import { emit } from './events.ts';
@@ -638,7 +638,7 @@ function ledHome(st: State, j: Job, hh: Household) {
 }
 // The kind `lead` (sim/kinds): a member walks to the giver's byre and leads the animal home (no animal appears where it has not walked).
 // Posted at the household's farm while its want has a giver and the herds are out of the byre (an animal led home in winter would come to
-// a barn without its hay).
+// a barn without its hay), and, within HERD.want.leadAhead days of the stall, only to a barn that holds its winter's hay (VB-1674).
 const KIND = {
   verb: 'Haltering the animal',
   go: 'Going to fetch a cow',
@@ -656,6 +656,8 @@ const KIND = {
   available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
     const w = wantOf(st, hh);
     if (!w || w.from === null || stalled(c)) return;
+    const soon = stalled({ doy: (c.doy + HERD.want.leadAhead) % YEAR_DAYS });
+    if (soon && w.kind !== null && hh.hay < HERD.hay[w.kind] * HERD.stallDays) return;
     const from = st.households[w.from];
     if (from.dissolved || from.farmstead === null) return;
     post(`lead:h${hh.id}:${w.from}`, st.farmsteads[from.farmstead].house, { farm: f, from: w.from });
