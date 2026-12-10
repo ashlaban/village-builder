@@ -147,12 +147,14 @@ assert.match(String(issue(st, { actor: goers[0][0], verb: 'stayHome', source: 'p
 // packing and the holder lodged with nobody home): before the packing, the goer who would leave nobody stays home; once the goers lodge,
 // the first adult lodged turns for home, as at a death at home.
 {
-  const s2 = make(),
-    far = [0, 1, 2, 3].find((v) => v !== H && hoursBetween(s2, v, H) > G.homeHours),
-    to = hhOf(s2, H)[0];
+  const s2 = make();
   for (let v = 0; v < 4; v++)
     for (const hh of hhOf(s2, v)) Stores.put(s2, hh, 'grain', 60, { kind: 'harvest' }, { barley: 60 });
   Sim.advance(s2, start - DAY - s2.t); // the day before, before the packing: the households have planned
+  // its own gathering's host (the meetings of a second world may choose another than the first's)
+  const H2 = Gt.gatherings(s2)[0].host,
+    far = [0, 1, 2, 3].find((v) => v !== H2 && hoursBetween(s2, v, H2) > G.homeHours),
+    to = hhOf(s2, H2)[0];
   const moveOut = (m) =>
     ['service', 'care', 'home'].some(
       (reason) => issue(s2, { actor: m, verb: 'move', target: to.id, args: { reason }, source: 'debug' }) === true,
