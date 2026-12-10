@@ -20,10 +20,18 @@ export type Prereq = {
   unit: string;
   met: boolean;
 };
+// What a Decision taken would bring, as data (Kim, 10 Dec 2026: the presentation may change completely, so the page writes the words):
+// `granted`, pawn is granted the place (a torp, held under the home farm); `given`, pawn is given n of a good, of `due` where it is
+// owed more than can be spared (the rest is not owed); `counted`, n rations of customary worth are counted against pawn's share, with
+// the animals led away at the move added then where `plus` is 'herd'.
+export type Effect =
+  | { k: 'granted'; pawn: number; place: 'torp' }
+  | { k: 'given'; pawn: number; good: string; n: number; due?: number }
+  | { k: 'counted'; pawn: number; n: number; plus?: 'herd' };
 // A kind (decisions.md section 2): `who`, the pawn's position only (a head, the one to marry, a grown member); `options`, what it may be
 // taken for now (which son, which farm), each plain data; `prereqs` for one of them; `take` carries it out once the verb's check holds,
-// and gives the record's words. `weigh` (the judgement of a pawn not played) and `preview` (what a yes would bring) are optional until
-// the review that reads them is built (VB-1793).
+// and gives the record's words. `weigh` (the judgement of a pawn not played) and `preview` (what a yes would bring, as effects) are
+// optional until the review that reads them is built (VB-1793).
 export type DecisionKind = {
   label: string; // "Grant the farm"
   icon: string; // the icon the screen and the alert show (a key of the page's icons)
@@ -33,7 +41,7 @@ export type DecisionKind = {
   take(st: State, pawn: number, args: object): string; // the record's words of the act taken
   title?(st: State, pawn: number, args: object): string; // the row's words for one option ("Ask for the hand of Karin"), else the label
   weigh?(st: State, pawn: number, args: object): number;
-  preview?(st: State, pawn: number, args: object): unknown;
+  preview?(st: State, pawn: number, args: object): Effect[] | null;
   lapses?(st: State, pawn: number, args: object): number | null; // when the offer lapses (st.t's hours), where it does (a portion)
 };
 const KINDS: Record<string, DecisionKind & { key: string }> = {}; // a row a key, declared at load, in the order declared

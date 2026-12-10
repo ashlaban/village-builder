@@ -56,6 +56,9 @@ Kim, 10 Dec, Decided: one alert per ready Decision, in the left column; its Open
 Decisions list, which clears them all at one look; a ready Decision does not pause the game; a Decision that lapses (a portion) turns
 its alert into a warning in its last 3 game days (ALERT_LAPSE_DAYS; the kind's `lapses`).
 
+A kind's preview, what a yes would bring, is data, never words (Kim, 10 Dec: the presentation may change completely): a list of
+effects (`granted`, `given`, `counted`; sim/choices Effect) that the page puts into words and icons (page/ui2dec decEffect).
+
 ## 5. The event screen
 
 When a Decision is taken or answered, and for the line's own life events (a marriage, a move, a farm granted or inherited, a child born to the
