@@ -1,5 +1,5 @@
 // @sys sim/visits [agency]: the suitor's visit, planned (VB-289; design.md, Between villages: The suitor's visit): a man who found nobody to ask
-import type { State, Household, Pawn, VisitPlan } from '../types.ts';
+import type { State, Household, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, YEAR, SEASON_DAYS, YEAR_DAYS, WORK, HUNGER, MARRIAGE, ASK, TRAVEL } from './rules.ts';
@@ -33,6 +33,14 @@ import { kinOk, matchScore, matchRules, meansOf, roundYear } from './matching.ts
 //   within a day's walk at his village's round chooses the nearest village beyond it that holds a woman he could marry (seekVisit) and
 //   plans a visit there by the verb `visit`; the plans wait in a due-queue and are set out in winter (visitsDue), as journeys of sim/journeys;
 //   the villages any pawn might visit (visitChoices), a visit's state for its sheet and the played pawn's order for one (VB-292)
+
+/** A visit planned and not yet set out (sim/visits): who goes, where, the game time he sets out, and the household he planned it from. */
+export interface VisitPlan {
+  pawn: number;
+  village: number;
+  due: number;
+  household: number;
+}
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/visits', {

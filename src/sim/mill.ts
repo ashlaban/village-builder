@@ -1,7 +1,7 @@
 // @sys sim/mill [material]: the village mill (VB-093): a brook mill on a river tile within reach of the green (none without: the windmill
 import type { Goal } from './methods.ts';
 import type { NearCtx } from './quern.ts';
-import type { Household, State, Agent, Village, Farmstead, Facility, Job, OwnerRef, VillageMill } from '../types.ts';
+import type { Household, State, Agent, Village, Farmstead, Facility, Job, OwnerRef } from '../types.ts';
 import type { JobKind, Post } from './kinds.ts';
 import { onTile, anyNeighbour } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -34,6 +34,19 @@ import { worn, wearOf, belongingOf } from './belongings.ts';
 // is a facility (sim/facilities, VB-361) owned by the village, raised as its commons job.
 // Cost (docs/cost.md): a village's meeting looks at its own facilities by the index and, wanting a mill, its tiles within MILL.reach once a
 // year (millAsk); a household reads the island's mills (one a village at most) once a game day at most, cached by its house.
+
+/** A village's want of a mill (sim/mill, VB-093): what its last round found wanting, the site and kind, the loads held at the site, the rock
+ *  laid at the green, the grist ground at the mill and the toll lying there. */
+export interface VillageMill {
+  wanted: number;
+  lacks: string | null;
+  site: number | null;
+  kind: string | null;
+  held: Record<string, number>;
+  rock: Record<string, number>;
+  grist?: Record<number, number>;
+  toll?: number;
+}
 
 // @tunable MILL: the village mill (VB-093; Agreed, 30 Oct: the windmill's hours, the speed, the toll; Decided, 11 Nov: the water mill's
 // hours, the stones and the iron; the rest Proposed). farms: the occupied farms a village has before it builds one; reach: steps from

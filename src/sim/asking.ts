@@ -1,5 +1,5 @@
 // @sys sim/asking [agency]: the asking day (VB-823; plan VB-682, sections 2, 3 and 7): each pawn who seeks reviews its wish on a day of its own once
-import type { State, Pawn, Offer, CourtDue, Source, Village, ProjectPlan } from '../types.ts';
+import type { State, Pawn, Offer, Source, Village, ProjectPlan } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, SEASON_DAYS, HUNGER, MARRIAGE, ASK, TRAVEL, cal } from './rules.ts';
 import { on } from './events.ts';
@@ -48,6 +48,15 @@ import { heldBy } from './offers.ts';
 //   where it is next read (staleWhy: an asking, or the round). A holder's own day is its birthday: it considers handing the farm on
 //   (sim/marriage's rule, VB-824), by an offer due at the round. A courting pair with a child on the way makes its offer out of the
 //   round once the pregnancy is known (VB-555: st.courtDue). The player asks by the Decision `ask` (sim/choices).
+
+/** A couple's child-on-the-way offer waiting in st.courtDue (sim/asking, VB-555): its woman and man (pawn ids), the game hour it is made, and the last
+ *  time hunger may put it off. */
+export interface CourtDue {
+  woman: number;
+  man: number;
+  t: number;
+  until: number;
+}
 
 const AUTUMN = 2;
 // Whether village v clears as many plots at a time as it may (MAX_PLOTS of its own under way).

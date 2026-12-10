@@ -8,7 +8,7 @@
 // the hours short (GOODWILL.hour each); each other adult of the household remembers it more faintly (LATE.others).
 // Cost (docs/cost.md): each step looks only at the pawns that plan for themselves (sim/steps planners: none in a run where nobody has),
 // their household's day and their windows.
-import type { State, Household, HouseholdDay, Agent, Due } from '../types.ts';
+import type { State, Household, HouseholdDay, Agent } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, TICKS, WORK, GOODWILL } from './rules.ts';
@@ -18,6 +18,13 @@ import { remember, book } from './relations.ts';
 import { log, fullName, atFarm } from './records.ts';
 import { planners, pawnPlan } from './steps.ts';
 import { KINDS } from './kinds.ts';
+
+// A household's day (sim/day, @state plan.day): each member's list of task keys, with the fit and hours each entry was given, its free
+// hours of the horizon; the head's last change (edited), the members called off (off), the tasks at risk (risk).
+// Keyed by pawn id (a string key, as Object.keys gives it back).
+/** A window of a task a household's day gave a member (sim/obliged): [job key, hours given (0 once judged), its end, hours worked on
+ * it, its planned start and end (game hours), hours of the planned span spent on the member's own business]. */
+export type Due = [string, number, number, number, number, number, number];
 
 M_sim_eventkinds.eventKinds('sim/obliged', {
   ranLate: { keep: 'short' }, // a member short of its given hours when its task's window closed (Kim, 4 Dec)
