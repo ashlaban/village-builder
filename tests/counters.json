@@ -12,6 +12,7 @@
   "routeEvict": 0,
   "routeCheck": 2.3280245878737076,
   "routeHit": 2.317965912265996,
+  "routeNoneKnown": 0,
   "routeAskedTwice": 0.04246996367700475,
   "routeRefresh": 1.391450125733445,
   "fishGround": 36.904163174070966,
