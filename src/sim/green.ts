@@ -50,6 +50,7 @@ on('houseMoved', (st: State, { f, from }) => {
   const v = st.villages[f.village];
   if (v.green || v.farmsteads.length !== 1 || v.center !== from) return;
   v.center = f.house;
+  emit(st, 'centreMoved', { v });
   reckonWood(st, v);
   st.visualDirty = true;
 });
@@ -242,6 +243,7 @@ function cleared(st: State, j: Job) {
   // the green cleared: the village has its green from now, its centre on it; its well is the alderman's next order (wellProject)
   v.center = j.site;
   v.green = true;
+  emit(st, 'centreMoved', { v });
   st.visualDirty = true;
   const none = !(st.w.waterDepth[j.site] < NO_WELL);
   log(st, `${v.name} has laid out its green${none ? '; no well can be dug in its ground' : ''}.`, {

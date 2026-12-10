@@ -21,6 +21,7 @@ export type EventData = {
   placeBorn: { a: Agent; mother: number; hh: Household };
   memorialRaised: { heir: number; farm: number };
   houseMoved: { f: Farmstead; from: number; walk: any };
+  centreMoved: { v: Village }; // a village's centre moved (sim/green): its way out is chosen again (sim/grazing)
   helped: { helpers: number[]; household: number; farm: Farmstead | null; hours: number };
   goodwillBooked: { creditor: any; debtor: any };
   farmReclaimed: { household: number; pawn: number };
