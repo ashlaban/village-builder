@@ -22,8 +22,23 @@ const setPace = (page, v) =>
     if (b.getAttribute('aria-pressed') !== 'true') b.click();
   }, v);
 const pause = (page) => setPace(page, 0);
-const mainMenu = (page) => page.click('#u2Menu');
+// The line's life-event cards (page/ui2life) lie over the whole page and pause the game until dismissed, as a player would; a test that
+// reaches past them dismisses each first (Extended checks, 10 Dec: a card born of the run covered the menu in browser-saves).
+const dismissLife = (page) =>
+  page.evaluate(() => {
+    for (let i = 0; i < 20; i++) {
+      const el = document.getElementById('u2Life'),
+        b = el && !el.hidden && el.querySelector('[data-life-dismiss]');
+      if (!b) return i;
+      b.click();
+    }
+    return 20;
+  });
+const mainMenu = async (page) => {
+  await dismissLife(page);
+  return page.click('#u2Menu');
+};
 // The old interface, for the tests and tools not yet moved to the new one (removing the old interface, step 1): each calls this, so
 // `grep -rn classicPage tests tools` lists what is left to move.
 const classicPage = () => builtPage({ ui2: false });
-module.exports = { builtPage, classicPage, setPace, pause, mainMenu };
+module.exports = { builtPage, classicPage, setPace, pause, mainMenu, dismissLife };
