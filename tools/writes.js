@@ -203,7 +203,7 @@ const HINTS = {
     S: 'plan.season',
   },
   'sim/projectmenu': { A: 'plan.aim', B: 'plan.aim' },
-  'sim/settle': { use: 'local' },
+  'sim/settle': { use: 'local', ctx: 'local' }, // ctx: one village's draws' shared reading (settleCtx)
   'sim/society': { customs: 'local' },
   'sim/scenarios': {
     R: 'st',
