@@ -45,6 +45,12 @@ function validMeadows(st, f, hh, what) {
 const lines = [],
   noSite = [];
 const late = [];
+// a household keeps animals when a herd of it holds a head (an emptied sheep herd's record stays, with no ewe, ram or lamb in it)
+const keeps = (st, hh) =>
+  hh.herds.some((i) => {
+    const h = st.herds[i];
+    return h && (h.species === 'cattle' ? h.head.length > 0 : h.ewes + h.rams + h.lambs > 0);
+  });
 for (const seed of [7, 42]) {
   const st = Sim.seed(world(seed), seed, 'founders');
   check(
@@ -58,10 +64,10 @@ for (const seed of [7, 42]) {
   for (const hh of st.households) {
     const f = st.farmsteads[hh.farmstead];
     // on the forested island (VB-780) a farm may find no open ground for a meadow within reach: then it has none, and it is counted
-    if (hh.herds.length && !f.meadows.length) noSite.push(`founders ${seed} ${f.name}`);
+    if (keeps(st, hh) && !f.meadows.length) noSite.push(`founders ${seed} ${f.name}`);
     // a wood broken to a field (VB-1525) is felled, grubbed and its timber carried home before the next field opens, so a farm breaking
     // its courses' fields in forest may come to its meadow in the spring of year 2 (a shortfall, docs/tuning.md): checked a season on
-    if (hh.herds.length && !f.meadows.length && M.chooseMeadow(st, f) >= 0) late.push([st, f]);
+    if (keeps(st, hh) && !f.meadows.length && M.chooseMeadow(st, f) >= 0) late.push([st, f]);
     // a household without animals may make a first meadow, for a cow it wants (VB-428), by the rule of tests/cowwant.js
     validMeadows(st, f, hh, `founders ${seed}`);
   }
