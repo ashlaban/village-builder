@@ -97,7 +97,10 @@ q.servedSince = st.t - YEAR; // lint-allow: owner a year served
   assert.deepStrictEqual(S.unpaid(st), [q.id], "owed more than two years' wages");
   const stake = q.stake;
   VB['sim/asking'].askingDay(st); // the day it is owed that much, not at the round (Kim, 9 Dec 2026)
-  assert.ok(q.household === b.id && !q.servant && q.stake === stake, 'gone home on the day, out of service, its stake with it');
+  assert.ok(
+    q.household === b.id && !q.servant && q.stake === stake,
+    'gone home on the day, out of service, its stake with it',
+  );
   // paid where it lies: the master's grain is not paid to one who has left
   setGrain(a, reserve() + 100);
   S.payWages(st);
