@@ -33,12 +33,10 @@ const VB = require('./lib/load.js').loadModules({
         },
       },
       'sim/round': {
-        // a village's round is told by the counter of its walk of the living (VB-277), which only villageRound adds to
         roundPhase:
           (phase) =>
           (st, n, d = 0) => {
-            const walked = globalThis.VB.count.roundWalk,
-              count = st.villages.length,
+            const count = st.villages.length,
               r = phase(st, n, d);
             calls.push({
               kind: 'round',
@@ -47,7 +45,6 @@ const VB = require('./lib/load.js').loadModules({
               n,
               d,
               count,
-              villages: (globalThis.VB.count.roundWalk - walked) / st.living.length,
             });
             return r;
           },
@@ -127,8 +124,6 @@ assert.deepStrictEqual(
 for (const c of round) {
   const at = c.tick - (start + DAY) * TICKS; // in 6-minute steps since the round's midnight (sim/clock counts them, VB-235)
   assert(at === 12 * TICKS + c.n, `step ${c.n} runs on its step from noon (at step ${at} of the day)`);
-  // the island has fewer than 60 villages: village k on step k, one a step; the phases from 18:00 hold none
-  assert.strictEqual(c.villages, c.n < c.count ? 1 : 0, `step ${c.n} holds ${c.villages} villages' rounds`);
 }
 const nights = [start + DAY, start + 2 * DAY];
 const villages = st.cenv.settlements.length;

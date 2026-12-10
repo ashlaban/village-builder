@@ -429,12 +429,16 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     'before the visit a woman of B is beyond his choosing: ' + M.matchBar(s, man, w1).why,
   );
   assert.ok(!M.poolFor(s, 0).includes(w1), "and not in his village's pool");
-  Sim.advance(s, 10); // the round's first day
+  // he plans it on his own day of the autumn's last days (sim/round matchDay; when asked, not at the round: Kim, 9 Dec 2026)
+  for (let d = 0; d < 3 * SEASON_DAYS && !s.visits.some((e) => e.pawn === man); d++) {
+    Sim.advance(s, DAY);
+    fed(s);
+  }
   const due = roundDay + (ASK.day < SEASON_DAYS ? SEASON_DAYS - ASK.day : 0) * DAY + (A.id % 6) * DAY + WORK[0];
   assert.deepStrictEqual(
     s.visits.filter((e) => e.pawn === man),
     [{ pawn: man, village: 1, due, household: A.id }],
-    'at the round he plans a visit to B, the nearest: ' + JSON.stringify(s.visits),
+    'on his own autumn day he plans a visit to B, the nearest: ' + JSON.stringify(s.visits),
   );
   assert.strictEqual(off(s).filter((e) => e.pawn === man).length, 0, 'and nothing keeps him home');
   assert.ok(/planned a visit already/.test(visit(2)), 'one visit a year: ' + visit(2));
@@ -747,7 +751,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     );
   }
   {
-    // an unplayed head sends a daughter of the house at the round, by the verb `sendVisit`, as a man would go himself; one who speaks for no one is refused
+    // an unplayed head sends a daughter of the house in the autumn's last days, by the verb `sendVisit`, as a man would go himself; one who speaks for no one is refused
     const [q, , v1] = three(),
       hh = q.households[1],
       head = hh.holder;
@@ -767,7 +771,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     assert.ok(q.player === null || q.player === undefined || q.player.pawn !== head, 'no player');
     Sim.advance(q, roundDay + 11 - q.t);
     fed(q);
-    Sim.advance(q, 10);
+    Sim.advance(q, 10 + DAY); // the autumn's last days, on one of which each plans (sim/round matchDay)
     assert.ok(
       q.visits.some((e) => e.pawn === v1 && e.village === 0),
       'the head sent the daughter, unplayed: ' + JSON.stringify(q.visits),
