@@ -14,7 +14,8 @@ const pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min
 const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
 const rawHTML = builtPage().replace(
   HOOK,
-  HOOK + ' window.__storesTest = { get st() { return st; }, get Sim() { return Sim; }, played: () => played() };',
+  HOOK +
+    ' window.__storesTest = { get st() { return st; }, get Sim() { return Sim; }, played: () => played(), alerts: () => alertsPlayed() };',
 );
 const html = browserHTML(rawHTML);
 assert(html.includes('window.__storesTest'), 'page hook exists');
@@ -74,6 +75,25 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
     await page.waitForFunction(
       () => document.querySelector('.u2-astore .u2-aday').getAttribute('aria-pressed') === 'false',
     );
+    // the stores' alert (the playtest of 11 Dec: the year-2 hay ran out with nothing in the alert column): with the hay store emptied
+    // while the herd is in its stall, the column holds the hay's problem; with hay back, none
+    const hay = await page.evaluate(() => {
+      const { st, Sim } = window.__storesTest,
+        hh = st.households[st.pawns[window.__storesTest.played()].household],
+        O = Sim.supplyOutlook(st, hh.id);
+      if (!O.hay || O.hay.state === 'none' || !(O.hay.parts.need[0] > 0)) return null;
+      const keep = hh.hay;
+      hh.hay = 0;
+      const a = window.__storesTest.alerts().find((x) => x.k === 'store-hay');
+      hh.hay = keep;
+      const b = window.__storesTest.alerts().find((x) => x.k === 'store-hay' && x.level === 2);
+      return { level: a ? a.level : -1, line: a ? a.line : '', after: !!b };
+    });
+    if (hay) {
+      assert.strictEqual(hay.level, 2, `an empty hay store in the stall season is a problem: ${JSON.stringify(hay)}`);
+      assert(/^Hay: none left/.test(hay.line), hay.line);
+      assert(!hay.after, 'with the hay back, no empty-store problem');
+    } else console.log('browser-stores: no hay needed now, the stores alert not checked');
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log(`browser-stores: the played household's stores, ${rows} goods; a chip unfolds and folds its reckoning`);
   } finally {
