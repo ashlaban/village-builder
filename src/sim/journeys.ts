@@ -82,14 +82,18 @@ function layPack(st: State, a: Agent, j: Stay) {
   if (g && hh !== null) layGift(st, a, g.n, g.parts, hh);
 }
 // A bearer who dies on the road lays n of grain (by crop, `parts`) down where he fell: the household `to`'s (its village's, if it is gone),
-// a carried or fetched gift's receiver; a quarter hauled to the green is still its giver's (`to`) until it is in the store.
-function layGift(st: State, a: Agent, n: number, parts: Record<string, number>, to: number) {
+// a carried or fetched gift's receiver; a quarter hauled to the green is still its giver's (`to`) until it is in the store, but a loan's
+// repayment hauled there is the store's (village `store`) once set aside (VB-1732).
+function layGift(st: State, a: Agent, n: number, parts: Record<string, number>, to: number, store?: number) {
   const hh = st.households[to],
     [x, y] = placeOf(st, a),
     at = tileAt(st, x, y);
-  const owner = hh.dissolved
-    ? { type: 'village', id: st.farmsteads[hh.farmstead].village }
-    : { type: 'household', id: to };
+  const owner =
+    store !== undefined
+      ? { type: 'village', id: store }
+      : hh.dissolved
+        ? { type: 'village', id: st.farmsteads[hh.farmstead].village }
+        : { type: 'household', id: to };
   Lying.leave(st, 'leftGrain', n, at, owner, { x, y, of: { parts: { ...parts } } });
 }
 // Walking hours from village `from` (null: the village whose centre is nearest tile `at`) to village v, by the table of walking hours
@@ -294,7 +298,8 @@ function startLeg(st: State, a: Agent, j: Stay) {
   if (h >= WORK[0] && h < WORK[1] - 2) return walkLeg(st, a, j.to);
   restOnRoad(st, a);
 }
-// What still lies of gift g goes back to the stores it lies in, its giver's again (a dissolved giver's to its village's store).
+// What still lies of gift g goes back to the stores it lies in, its giver's again (a dissolved giver's to its village's store); a loan's
+// grain lies there for the one it is owed to (VB-312, VB-1732).
 function unfetched(st: State, g: FetchedGift) {
   const why = { kind: 'gift', back: st.farmsteads[st.households[g.to].farmstead].name };
   for (const s of g.stops) {
@@ -303,6 +308,11 @@ function unfetched(st: State, g: FetchedGift) {
       continue;
     }
     const hh = s.from === null ? null : st.households[s.from];
+    // a repayment hauled to a store is the store's once set aside (VB-1732): cut off on its way, it lies for the village's hands
+    if (g.haul && g.loan && g.village !== undefined) {
+      Lying.leave(st, 'leftGrain', s.left, s.at, { type: 'village', id: g.village }, { of: { parts: s.parts } });
+      continue;
+    }
     // a loan's grain, lent or repaid, is no longer the one's it lies at (VB-312): it lies there for the fetcher's household's hands
     if (s.loan && !st.households[g.to].dissolved) {
       Lying.leave(st, 'leftGrain', s.left, s.at, { type: 'household', id: g.to }, { of: { parts: s.parts } });
@@ -483,7 +493,7 @@ const fetching: JourneyKind = {
   fall: (st, a, j) => {
     const g = j.gift;
     if (!fetched(g)) return;
-    if (g.held > 0) layGift(st, a, g.held, g.parts, g.to);
+    if (g.held > 0) layGift(st, a, g.held, g.parts, g.to, g.haul && g.loan ? g.village : undefined);
     unfetched(st, g);
   },
   // a fetcher brings his load in first (fetchStop), and then walks to the home he has; on his way out, what lies there is fetched no more

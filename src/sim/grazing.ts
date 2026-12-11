@@ -12,6 +12,7 @@ import { route, findRoute, ROUTE } from './routes.ts';
 import { claimsOn } from './claims.ts';
 import { wetBank } from './crops.ts';
 import { hayOver } from './windows.ts';
+import { on } from './events.ts';
 //   (VB-709)
 
 /** A village's way out to the outland (@state village.droveway, sim/grazing wayOf): the season it was chosen in, its outland pasture's tile
@@ -181,6 +182,11 @@ VB.counter(
 //   (VB-446). Chosen at the first herding of a season, by one search over the outland and one route search, and kept for the season
 //   (Rules for cost: one search a village a season). Plain data; written here only.
 // @notstock village.droveway: land, buildings and their records (fields, meadows, a site's timber)
+// its centre moved (sim/green: the green laid out, a lone farm's house moved): the way out from the old one is no longer the village's,
+// chosen again at its herds' next going out (VB-2088, small-y40 day 612)
+on('centreMoved', (st: State, { v }) => {
+  delete v.droveway;
+});
 function wayOf(st: State, v: Village, c: Cal) {
   const season = Math.floor(c.day / SEASON_DAYS);
   if (v.droveway && v.droveway.season === season) return v.droveway;

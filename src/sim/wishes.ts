@@ -74,8 +74,9 @@ function write(
   by: string | null = null,
 ) {
   const plain = farm === null && partner === null && rank.every((r: string, i: number) => r === RUNGS[i]);
-  if (by) p.wish = { rank, farm, partner, by };
-  else if (!plain) p.wish = { rank, farm, partner };
+  // a copy: a pawn's ranking is its own, never a shared table's (LAND_FIRST), so a save and load leaves it as it was
+  if (by) p.wish = { rank: [...rank], farm, partner, by };
+  else if (!plain) p.wish = { rank: [...rank], farm, partner };
   else if (p.wish) p.wish = null;
 }
 VB.counter(

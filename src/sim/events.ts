@@ -21,6 +21,7 @@ export type EventData = {
   placeBorn: { a: Agent; mother: number; hh: Household };
   memorialRaised: { heir: number; farm: number };
   houseMoved: { f: Farmstead; from: number; walk: any };
+  centreMoved: { v: Village }; // a village's centre moved (sim/green): its way out is chosen again (sim/grazing)
   helped: { helpers: number[]; household: number; farm: Farmstead | null; hours: number };
   goodwillBooked: { creditor: any; debtor: any };
   farmReclaimed: { household: number; pawn: number };
@@ -53,7 +54,7 @@ export type EventData = {
   tiesRenormalised: { pawn: number };
   dayGiven: { pawn: number };
   holderYear: { pawn: number };
-  leftDay: { pawn: number };
+  leftDay: { pawn: number; why?: string }; // why: the stay's, when a stay opened (sim/away open)
   fellIll: { pawn: number };
   planAsks: { household: number | null };
   quarrelled: { a: number; b: number };
