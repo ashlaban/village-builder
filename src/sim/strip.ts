@@ -26,6 +26,7 @@ import * as Levies from './levies.ts';
 import { pawnSide } from './offers.ts';
 import * as Ahead from './ahead.ts';
 import { listOf, walkHours, tileOf, shareDone } from './daylist.ts';
+import { onLaid } from './authored.ts';
 //   horizon, read through one function, Sim.strip(st, body, zoom, looker): a pawn, a household's members or a village's households, a row
 //   each, their hours by part (sim/levies: owed with its levier, levied, demanded, given, kept, taken); past days exact (Sim.hours); today's
 //   list as ranges by the looker's estimate (each member's list laid end to end with its walks, VB-477's timetable; a pawn's own queue and
@@ -376,6 +377,11 @@ function agenda(st: State, id: number) {
   const S = strip(st, { kind: 'pawn', id }, 'today', id);
   return S ? S.rows[0].agenda : null;
 }
+// The default author weighs a pawn's own plan by its plan laid out, the estimate its card's verdict reads (sim/authored; Kim, 11 Dec).
+onLaid((st, id) => {
+  const A = agenda(st, id);
+  return A ? A.plan : null;
+});
 // What calling member id off costs, as pawn `viewer` reckons it (the household's head when null), named before the call (the verb
 // call, sim/day): walk, the hours of its walk home from where it stands; load, what it carries home now and would put down where it
 // stands (0 when none); task, the key of its task in hand (or null) and left, the viewer's range of that task's hours left with its hands
