@@ -16,6 +16,7 @@ import { yearlyRations } from './fieldplans.ts';
 import * as Offers from './offers.ts';
 import { isOpen } from './kinds.ts';
 import * as Days from './days.ts';
+import { goingHome, onJourney, waiting } from './standing.ts';
 //   not be done in its window with its own hands asks the heads of its village, nearest kin and best friends first, for hands and hours
 //   today: an offer on the basis `help` (VB-690), "two hands for six hours". The head asked answers by kinship, its opinion of the asker
 //   and its own day (the hours its allotment gave its members no task; sim/day plan.day.free), and may give fewer hours than asked. A
@@ -181,7 +182,7 @@ function settle(st: State, o: HelpOffer) {
     emit(st, 'leftDay', { pawn: id }); // its tasks at home to the others (sim/day; VB-1758)
     // told at once (the ask's news, the hard rule's exemption): one idling stops, and looks for the work at the next step
     const g = st.agents[id];
-    if (!g.job && !g.homeward && !g.journey && g.idleUntil > st.t)
+    if (!g.job && !goingHome(g) && !onJourney(g) && waiting(st, g))
       issue(st, { actor: id, verb: 'idle', args: { until: st.t }, source: 'planner' });
   }
   return true;
@@ -318,7 +319,7 @@ function hire(st: State, hh: Household, rest: number, d: HandsToday) {
     rest -= hours;
     emit(st, 'leftDay', { pawn: id });
     const g = st.agents[id];
-    if (!g.job && !g.homeward && !g.journey && g.idleUntil > st.t)
+    if (!g.job && !goingHome(g) && !onJourney(g) && waiting(st, g))
       issue(st, { actor: id, verb: 'idle', args: { until: st.t }, source: 'planner' });
   }
 }
