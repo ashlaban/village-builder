@@ -1,4 +1,5 @@
-// @sys page/ui2wood: the new interface's wood (VB-1653): felling on a forest tile, firewood cut at the house, and the fire's warning there
+// @sys page/ui2wood: the new interface's wood (VB-1653): felling on a forest tile, firewood cut at the house, and the fire's warning there;
+// and fishing on a water tile (Kim, 11 Dec 2026: an act on the water, "fish 3 trips", with the same slider as Fell)
 // ---- wood in two steps: timber felled at the forest tile and carried home, cut into firewood at the farmstead ----
 // Kim (24 Nov): "Fell timber at the forest tile, and then cut firewood in the home. But this should be clear (warning at the home tile, no
 // firewood. Tapping the warning gives you text 'No firewood' and a path to resolve it, 'Fell timber, then cut to firewood at the
@@ -179,4 +180,91 @@ function houseWood(F) {
       recipe: cutRecipe(F),
     }),
   };
+}
+// ---- fishing and hunting: an act on a water tile or on a forest edge with deer near, n trips (sim/drying's fishing, sim/deer's hunting
+// goal; Kim, 11 Dec 2026), with the same slider as Fell ----
+const TRIP_STOPS = [1, 2, 3, 5, 10, 20];
+const TRIPS = {
+  fish: {
+    goal: 'fishing',
+    icon: 'fish',
+    max: () => VB['sim/drying'].FISHING_MAX,
+    place: (i) => !!(w.water[i] || w.river[i]),
+    noun: 'Fishing',
+    unit: 'trip',
+    verb: 'Fish',
+    words: 'a trip from the nearest bank, its catch carried home',
+  },
+  hunt: {
+    goal: 'hunting',
+    icon: 'hunt',
+    max: () => VB['sim/deer'].HUNTING_MAX,
+    place: (i) => VB['sim/deer'].edgeTile(w, i),
+    noun: 'Hunting',
+    unit: 'trip',
+    verb: 'Hunt',
+    words: 'a trip to the edge of the wood, home with a deer or none (in autumn and winter)',
+  },
+  brew: {
+    goal: 'brewing',
+    icon: 'ale',
+    max: () => VB['sim/chores'].BREWING_MAX,
+    place: (i) => i === playedHouse().f.house,
+    noun: 'Brewing',
+    unit: 'barrel',
+    verb: 'Brew',
+    words: 'a barrel of ale from the grain spare at home',
+  },
+};
+const tripTask = (of, i) =>
+  (planNow() || { tasks: [] }).tasks.find((t) => t.kind === TRIPS[of].goal && t.site === i) || null;
+// The trips chosen on tile i's slider of act `of` (ui.tripAt), else the ones last chosen, else 3.
+const tripAmount = (of, i) => {
+  const max = TRIPS[of].max(),
+    n = ui.tripAt && ui.tripAt.of === of && ui.tripAt.tile === i ? ui.tripAt.n : (ui.tripN && ui.tripN[of]) || 3;
+  return Math.max(1, Math.min(max, n));
+};
+// The act `of` (fish, hunt, brew) of tile i: n trips (barrels) there; or null, and why not or the task already planned here among the tile's facts.
+function tripActs(of, i, facts) {
+  const T = TRIPS[of];
+  if (!T.place(i) || !planNow()) return null;
+  const t = tripTask(of, i),
+    icon = actIcon(T.icon);
+  if (t) {
+    facts.push({
+      k: T.goal,
+      icon: icon + actIcon('queue'),
+      n: `${t.got}/${t.n}`,
+      label: `${T.noun} is in the plan`,
+      why: `${T.noun} is in the plan here: ${t.got} of ${plural(t.n, T.unit)} done.`,
+    });
+    return null;
+  }
+  const why = VB['sim/kinds'].goalWhy(st, st.player.pawn, T.goal, i);
+  if (why) {
+    facts.push({
+      k: T.goal,
+      icon: actIcon('no') + icon,
+      n: '',
+      label: `No ${T.noun.toLowerCase()} here`,
+      why: `No ${T.noun.toLowerCase()} here: ${plainWords(why)}.`,
+    });
+    return null;
+  }
+  const n = tripAmount(of, i),
+    name = T.verb;
+  facts.push({
+    k: `${of}how`,
+    chip: false,
+    icon,
+    why: `${name} here: ${T.words}. One task of the plan. Hold ${name} to choose how many.`,
+  });
+  return act({ hud: 'trips', of, tile: i, n }, icon, `${name} ${n}`, {
+    group: 'land',
+    say: `${name} ${plural(n, T.unit)} here`,
+    go: true,
+    plan: true,
+    recipe: actRecipe(of, {}, n * Sim.KINDS[of].hours),
+    slider: { tile: i, max: T.max(), stops: TRIP_STOPS, of },
+  });
 }

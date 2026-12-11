@@ -712,6 +712,12 @@ function goalMet(st: State, hid: number | null, name: string, tile: number | und
   const t = taskAt(st, hid, name, tile);
   if (t && t.n !== undefined) t.got = t.n;
 }
+// A piece of a counted goal task is done (a fishing trip home, sim/drying): household hid's task of goal kind `name` at `tile` counts
+// `by` more of its `n`, up to it.
+function goalGot(st: State, hid: number, name: string, tile: number, by = 1) {
+  const t = taskAt(st, hid, name, tile);
+  if (t && t.n !== undefined && t.got !== undefined && t.got < t.n) t.got = Math.min(t.n, t.got + by);
+}
 // A trip of timber is home from `tile` with its `loads` (sim/wood' wood, the event timberHome): a fell task there of a plan of the
 // household's members counts its loads, not its trips (VB-1662: a cart's trip brings several); the first by its pawn's id.
 on('timberHome', (st: State, { household, tile, loads }) => {
@@ -774,6 +780,7 @@ export {
   moveTask,
   routineBegun,
   goalMet,
+  goalGot,
   keepTask,
   handTask,
   dateTask,

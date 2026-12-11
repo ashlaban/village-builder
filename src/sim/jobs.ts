@@ -97,13 +97,18 @@ const SUGGEST = 'suggest';
 // A task of household hid's members' or own plans whose goal kind is no field's (the farmstead, a rung, a foundation, an outbuilding,
 // a gift) and carries kind k wherever its job stands (the timber at the wood for the booth at the house), or null.
 const wholeGoal = (st: State, hid: number, k: string): RecordStep | null =>
-  goalTaskOf(st, hid, (g) => g.key === undefined && !BY_HAND.includes(g.kind) && carriesAny(g.kind, k));
-// A goal task of household hid's plans whose steps list job `key` posted (a cart or goods left at a felling, fetched by key), or null.
+  goalTaskOf(
+    st,
+    hid,
+    (g) => g.key === undefined && !BY_HAND.includes(g.kind) && carriesAny(g.kind, k) && !GOALS[g.kind].keyed,
+  );
+// A goal task of household hid's plans whose steps list job `key`, posted or by its keys (a cart or goods left at a felling, fetched by
+// key; a fishing trip), or null.
 const stepOfGoal = (st: State, hid: number, key: string): RecordStep | null =>
   goalTaskOf(st, hid, (g) => {
     if (g.key !== undefined || !GOALS[g.kind]) return false;
     const S = goalSteps(st, hid, g.kind, g.site, g);
-    return !!S && S.steps.some((y) => !!y.job && y.job.key === key);
+    return !!S && S.steps.some((y) => (!!y.job && y.job.key === key) || (!!y.keys && y.keys.includes(key)));
   });
 // Whether a task of goal kind g carries a job of kind k (any goal kind: the farmstead's booth, a rung's building, a gift's carrying).
 const carriesAny = (g: string, k: string) => !!GOALS[g] && GOALS[g].kinds.includes(k);

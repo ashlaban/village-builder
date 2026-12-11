@@ -1,6 +1,6 @@
 // @sys sim/deer [material]: roe deer (VB-139), the one wild grazer: a stock in each region with forest, growing towards a capacity set by its
 import type { Household, State, World, Job, Agent, Farmstead, Village } from '../types.ts';
-import type { Post } from './kinds.ts';
+import type { Post, GoalKind } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { anyNeighbour, onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -13,6 +13,7 @@ import * as M_sim_methods from './methods.ts';
 import { next as rnd } from './rng.ts';
 import { hexSteps } from './hex.ts';
 import { reachTiles } from './walking.ts';
+import { plansIn, taskAt, goalGot } from './steps.ts';
 import * as M_sim_ownership from './ownership.ts';
 import { log, atFarm } from './records.ts';
 import { graze } from './grazing.ts';
@@ -204,6 +205,64 @@ function hunt(st: State, hh: Household, site: number) {
   game(st, hh, k * DEER.hunt.meat);
   return k;
 }
+// ---- hunting as a task of the plan (Kim, 11 Dec 2026: an act on a tile with deer near, "hunt 3 trips", that ends when they are done) ----
+const HUNTING_MAX = 20;
+const huntKey = (hid: number, tile: number) => `hunt:h${hid}:${tile}`; // the rule's own key at that tile: one job, whoever posts it
+// Why household hh of farm f may not hunt at tile t, or null: a forest edge not built on, within DEER.hunt.reach walking steps of the
+// house, deer enough in its region, and the hunting rule of its culture (mayHunt, the village's leave).
+function huntWhy(st: State, hh: Household, f: Farmstead, t: number) {
+  const w = st.w;
+  if (!edgeTile(w, t) || w.dev[t]) return 'deer are hunted at the edge of a wood, on a tile not built on';
+  if (!reachTiles(w, f.house, DEER.hunt.reach).includes(t))
+    return `it lies beyond ${DEER.hunt.reach} steps of the house`;
+  if (stock(st, w.region[t]) < DEER.hunt.least) return 'no deer are left near it';
+  const rule = ruleFor(st, f);
+  if (rule === 'leave' && !holdsLeave(st, st.villages[f.village], hh))
+    return 'the village has given no leave to hunt this year';
+  if (rule !== 'free' && !mayHunt(st, f, hh, t, rule))
+    return "the custom lets the household hunt only on its own or its village's land";
+  return null;
+}
+// The hunting tasks of household hid's members' plans with trips left.
+const huntingTasks = (st: State, hid: number) =>
+  plansIn(st, hid).flatMap((pp) =>
+    pp.tasks.filter(
+      (t) => t.key === undefined && t.kind === 'hunting' && t.n !== undefined && t.got !== undefined && t.got < t.n,
+    ),
+  );
+const huntSeason = (c: Cal) => c.season >= 2;
+// hunting: n trips to a tile with deer near (the task's tile), each a hunt of the kind hunt there, the pawn home with or without a kill;
+// its trips home are counted on the task (goalGot, as the trip delivers). Its jobs are its own by key (`keyed`).
+const huntingGoal: GoalKind = {
+  noun: 'hunting',
+  mark: null,
+  kinds: ['hunt'],
+  which: ['hunted', 'gone'],
+  keyed: true,
+  args: (g) => {
+    const n = g.n === undefined || g.n === null ? 1 : g.n;
+    return Number.isInteger(n) && n >= 1 && n <= HUNTING_MAX
+      ? { n, got: 0 }
+      : `cannot plan ${g.n} hunting trips (1 to ${HUNTING_MAX})`;
+  },
+  at: (st: State, hid: number, tile: number, task) => {
+    const hh = st.households[hid],
+      f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+    if (!f || hh.dissolved || !edgeTile(st.w, tile)) return null;
+    const t = task || taskAt(st, hid, 'hunting', tile);
+    return { f, hh, tile, n: t ? t.n : 1, got: t ? t.got : 0 };
+  },
+  none: (tile: number) => `${tile} is no forest edge where deer are met`,
+  why: (st: State, { f, hh, tile }) => huntWhy(st, hh, f, tile),
+  steps: (st: State, hid: number, { tile, n, got }) =>
+    got < n ? [{ kind: 'hunt', n: n - got, from: -Infinity, keys: [huntKey(hid, tile)] }] : [],
+  gone: (st: State, { n, got }) => (got >= n ? 'hunted' : null),
+  deadline: () => null,
+  hold: (st: State) => (huntSeason(M_sim_rules.cal(st.t)) ? null : ['season', 'hunting']),
+  ask: (st: State, hid: number, task) =>
+    !!task && huntSeason(M_sim_rules.cal(st.t)) && !st.jobs.has(huntKey(hid, task.site)),
+};
+const GOALS = { hunting: huntingGoal };
 // The job kind (sim/kinds registers it, with the urgency of the household's spare food, fishing's until it took its worth from
 // sim/value): in autumn and winter, a trip to the house's hunting ground; foraging work for the men alone (ROLES' exceptions), from
 // DEER.hunt.minAge. The pawn comes home with or without a kill.
@@ -229,7 +288,10 @@ const KIND = {
   },
   // the key names the tile, so a ground whose region is hunted out is left for the next one at the following review
   available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
-    if (c.season < 2) return;
+    if (!huntSeason(c)) return;
+    // the trips of the hunting tasks of its plans, at each task's tile while it may be hunted
+    for (const x of huntingTasks(st, hh.id))
+      if (huntWhy(st, hh, f, x.site) === null) post(huntKey(hh.id, x.site), x.site, { farm: f });
     const t = ground(st, f.house, hh, f);
     if (t >= 0) post(`hunt:h${hh.id}:${t}`, t, { farm: f });
   },
@@ -238,6 +300,10 @@ const KIND = {
 M_sim_methods.trip(KIND, 'game', {
   look: 'game',
   words: 'Coming home from the hunt',
-  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => game(st, hh, a.load ?? 0),
+  // the game home; a trip of a hunting task counted on it, kill or none
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
+    if (j.key === huntKey(hh.id, j.site)) goalGot(st, hh.id, 'hunting', j.site);
+    game(st, hh, a.load ?? 0);
+  },
 });
-export { edgeTile, stock, density, recount, initDeer, deerGraze, browseCrops, ground, hunt, KIND };
+export { edgeTile, stock, density, recount, initDeer, deerGraze, browseCrops, ground, hunt, KIND, GOALS, HUNTING_MAX };
