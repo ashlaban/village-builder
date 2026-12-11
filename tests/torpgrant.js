@@ -1,7 +1,8 @@
 // @suite fast
 // Grant the torp (Kim, 7 Dec 2026; sim/torpgrant): a household's torp for its child, once roofed, waits for its head's Decision `grant`;
 // the grant books the house (two fields' worth) as an advance on the child's share, and the child moves in by its Decision "Move to
-// the torp" (sim/moving), the animals taken along added to the advance. A head not played grants the moment the roof is on. On a small
+// the torp" (sim/moving), the animals taken along added to the advance. A head not played weighs the grant at its season review
+// (VB-1793, sim/choices: its opinion of the child and its generosity, Terms.giftWeight) and holds it back below DECIDE.take. On a small
 // constructed state, the torp test's village.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -111,10 +112,20 @@ function world(playHead) {
   check(!bad.length, `invariants hold: ${bad.slice(0, 3).join('; ')}`);
 }
 {
-  // a head not played: granted at the roof, and the heir, with a winter's food to bring, moves in at once
-  const { st, hh, heir, p } = world(false);
+  // a head not played: nothing at the roof; at its season review it weighs the grant: held back below DECIDE.take, granted past it,
+  // and the heir, with a winter's food to bring, moves in at once
+  const { st, hh, heir, p } = world(false),
+    Ch = VB['sim/choices'],
+    take = Ch.DECIDE.take;
   hh.grain = { barley: 2000 };
   finishCottageStage(st, p);
+  check(!st.pawns[heir].advance, 'not granted at the roof');
+  Ch.DECIDE.take = 2;
+  Ch.reviewChoices(st, hh.holder);
+  check(!st.pawns[heir].advance, 'held back below the threshold');
+  Ch.DECIDE.take = 0;
+  Ch.reviewChoices(st, hh.holder);
+  Ch.DECIDE.take = take;
   check(
     st.pawns[st.pawns[heir].household] !== undefined && st.households[st.pawns[heir].household].holder === heir,
     'moved in at once',
