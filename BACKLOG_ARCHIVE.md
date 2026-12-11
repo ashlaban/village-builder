@@ -1068,3 +1068,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2113](backlog/VB-2113.md) | An old save keeps its springs | - | 3 | S | Old saves lack deposit arrays |
 | [VB-1990](backlog/VB-1990.md) | An animal is not given where its new household cannot lead it home | - | 3 | S | giveAnimal skips a gift beyond a day's walk, which otherwise starves away before the frost |
 | [VB-2166](backlog/VB-2166.md) | An unplayed solo settler never fetches its walls' timber | far | 2 | S | In the building-times survey an unplayed solo settler's cottage was not finished in a year: the walls' timber trips were posted but never taken, and it walked 263 h for water |
+| [VB-1292](backlog/VB-1292.md) | Measure days owed (daysCalled) at small-y40 | debt | 3 | S | owed measure of VB-462's cost criterion |
