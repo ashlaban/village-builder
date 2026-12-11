@@ -187,11 +187,13 @@ const SOIL = {
 // fert its fertility, clear the hours its clearing adds (VB-1522; estimates, a track's hours over heath and hills; marsh waits for VB-721);
 // wood: a wood broken to a field (VB-1525; Kim, 23 Nov), felled and grubbed before its clearing (sim/fieldplans' fieldProject), its trees
 // carted home; the generator's farms and a plot's field keep to open ground (openGround). Forest 0.9, pine 0.6: estimates (leaf mould
+// against the needles' sour ground). Marsh 0.8 (Kim, 11 Dec; was 0.5): its wetness takes its own share by the tile's moisture (WET) and
+// each crop's answer to it (CROPS wet), so the biome no longer counts the wet twice; drained, a marsh was good meadow and field.
 const GROUND = {
   [B.MEADOW]: { fert: 1, clear: 0 },
   [B.HEATH]: { fert: 0.65, clear: 3 },
   [B.HILLS]: { fert: 0.7, clear: 8 },
-  [B.MARSH]: { fert: 0.5, clear: 0 },
+  [B.MARSH]: { fert: 0.8, clear: 0 },
   [B.FOREST]: { fert: 0.9, clear: 0, wood: true },
   [B.PINE]: { fert: 0.6, clear: 0, wood: true },
 };
