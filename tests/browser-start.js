@@ -233,7 +233,6 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       !window.__start.demo &&
       window.__start.st !== window.__game &&
       document.getElementById('loader').classList.contains('done') &&
-      !document.getElementById('menuBtn').disabled &&
       !document.getElementById('u2Dock').hidden,
     null,
     { timeout: 180000 },

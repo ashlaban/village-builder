@@ -29,27 +29,6 @@ function drawings(svg, sets, box = 24) {
     '</svg>'
   );
 }
-// A speed is one to five chevrons, > to >>>>> (11 Nov: no numbers): 1×, 3×, 10×, 30× and uncapped (Infinity). Open chevrons, so that
-// the speed of 1× is not the filled triangle of play beside it.
-const SPEED_ARROWS = { 1: 1, 3: 2, 10: 3, 30: 4, Infinity: 5 };
-function speedIcon(v) {
-  const n = SPEED_ARROWS[v] || 1,
-    step = 5.5,
-    w = step * (n - 1) + 8;
-  let d = '';
-  for (let k = 0; k < n; k++) d += `M${1.5 + k * step} 2L${6.5 + k * step} 7L${1.5 + k * step} 12`;
-  let sten = '';
-  for (let k = 0; k < n; k++) sten += `<path d="M${1 + k * step} 1.5h3.2l4 5.5-4 5.5H${1 + k * step}l4-5.5z"/>`;
-  return drawings(
-    svgIcon(
-      w,
-      14,
-      `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
-    ),
-    { stencil: sten },
-    14,
-  );
-}
 // @merge union: its entries merge by name: an icon a key, in no order that matters (tools/merge.js, VB-1679)
 const ICON = {
   // the Decisions' signpost (VB-2177; mock E1)
