@@ -19,9 +19,13 @@ const P = openPage({
         patched++;
         return 'const SIZES = { x: [36, 26], t:';
       })
-      .replace('let allMaterials = false;', () => {
+      .replace('function meter(o) {', () => {
         patched++;
-        return 'let allMaterials = false; window.__materialsHTML = (...a) => materialsHTML(...a); window.__materialsOf = (h) => materialsOf(h);';
+        return 'window.__meter = (o) => meter(o); function meter(o) {';
+      })
+      .replace('function selectPawn(', () => {
+        patched++;
+        return 'window.__selectPawn = (id) => selectPawn(id); function selectPawn(';
       })
       .replace('/^#([sohp]?)([tsml]?)(\\d{1,9})$/', () => {
         patched++;
@@ -41,7 +45,7 @@ const P = openPage({
       }),
 });
 const { doc, win, fail, tick, q, qa, $ } = P;
-if (patched !== 6) {
+if (patched !== 7) {
   fail(
     `the page's sizes, its hash, its THEMES, its chunks or the painter's budget were not found to patch (${patched} of 6 patched)`,
   );
@@ -217,105 +221,16 @@ async function main() {
     tick(2);
     if (key && shown(key)) fail(`the overlay of ${b} keeps its key when off`);
   }
-  // the People sheet: a village's fold lists its farms; a lived-in farm's card has its tabs, each stats with icons
-  press('p'); // the old dock went (Kim, 9 Dec 2026): People and the tree by their keys, Debug by the corner
-  tick(5);
-  for (const el of qa('.village-block')) {
-    el.open = true;
-    el.dispatchEvent(new win.Event('toggle'));
-  }
-  tick(2);
-  if (q('#settlers .household-block, #settlers .show-map')) fail('the People sheet tells of a household in folds');
-  const farmB = qa('#settlers button[data-farm]').find((b) => b.querySelector('.ppl'));
-  if (click(farmB, 'lived-in farm')) {
-    tick(3);
-    if (!q('#tileStats .supplies, #tileStats .card-note')) fail("a farm's card shows no supplies");
-    for (const [tab, want] of [
-      ['tabStores', /Grain/],
-      ['tabLand', /Hay meadows/],
-      ['tabAnimals', /Larder/],
-    ]) {
-      if ($(tab).hidden) {
-        fail(`a lived-in farm's card has no tab ${tab}`);
-        continue;
-      }
-      $(tab).click();
-      tick(2);
-      if (!shown('tileHouse') || !want.test($('tileHouse').textContent) || !q('#tileHouse .stat .stat-ico svg'))
-        fail(`the tab ${tab} shows no stats with icons`);
-    }
-    // the Stores tab: three sections; the switch lists every material, those of none too, and is kept
-    $('tabStores').click();
-    tick(2);
-    const secs = qa('#tileHouse .card-sec')
-      .map((e) => e.textContent)
-      .join('|');
-    if (!/^Supplies\|Materials\|Gear/.test(secs)) fail(`the Stores tab's sections are ${secs}`);
-    const nStat = () =>
-      [...qa('#tileHouse .stat-grid')[1].children].filter((e) => !e.classList.contains('kinds')).length; // a heap's kinds row is not a material (VB-733)
-    const few = nStat();
-    click(q('#tileHouse [data-all-materials]'), 'All materials switch');
-    tick(2);
-    if (nStat() !== 11 || !q('#tileHouse [data-all-materials][aria-pressed="true"]'))
-      fail(`All materials lists ${nStat()} of 11 (${few} by default)`); // hides joined (VB-911), yarn and cloth (VB-362)
-    // the layout takes a list of kinds and a work's asks: kinds show under the total only where more than one is held
-    const mat = (key, n, kinds) => ({ key, label: key, icon: 'stone', n, kinds, title: key });
-    const lay = win.__materialsHTML(
-      [
-        mat('stone', 9, [
-          { label: 'granite', n: 5 },
-          { label: 'sandstone', n: 4 },
-        ]),
-        mat('clay', 4, [{ label: 'one', n: 4 }]),
-      ],
-      [{ icon: 'field', name: 'A barn', step: 'Walls', asks: [{ key: 'stone', have: 6, want: 10 }] }],
-      false,
-    );
-    if (
-      (lay.match(/class="stat wide kinds"/g) || []).length !== 1 ||
-      !/granite 5/.test(lay) ||
-      !/6 of 10/.test(lay) ||
-      !/asked: 10/.test(lay)
-    )
-      fail('the materials layout of a constructed list is wrong');
-    // the stone heap by its rock (VB-733): the total, and each rock held as its label and its Ground tint
-    const heap = win
-      .__materialsOf({ farmstead: 0, stone: { granite: 3, sandstone: 2, slate: 0 } })
-      .find((m) => m.key === 'stone');
-    if (
-      heap.n !== 5 ||
-      heap.kinds.map((k) => `${k.label} ${k.n}`).join(', ') !== 'Granite 3, Sandstone 2' ||
-      !heap.kinds.every((k) => /^#[0-9a-f]{6}$/.test(k.tint))
-    )
-      fail(`the heap by rock: ${JSON.stringify(heap)}`);
-    click(q('#tileHouse [data-all-materials]'), 'All materials switch');
-    tick(2);
-    $('tabFacts').click();
-    tick(2);
-    // a pawn's card: its twelve traits as icons, no household tabs; its History tab lists dated lines
-    if (click(q('#tileList button[data-pawn]'), "pawn on the farm's card")) {
-      tick(3);
-      if (qa('#tileStats .traits .trait svg').length !== 12)
-        fail("a pawn's card does not show its twelve traits as icons");
-      if (!$('tabStores').hidden) fail("a pawn's card keeps the household's tabs");
-      $('tabHistory').click();
-      tick(2);
-      const lines = qa('#historyList p:not(.more)').length;
-      if (!shown('tileHistory') || !lines || qa('#historyList time').length !== lines)
-        fail(`a pawn's History tab has ${lines} lines, not each dated`);
-      $('tabFacts').click();
-      tick(2);
-    }
-  }
   // Debug: a moving round runs; a selected pawn is killed
   $('u2Dbg').click();
   tick(3);
   if (!$('dbgWhen').textContent) fail('the Debug panel says nothing of when');
   q('[data-act="move"]').click();
   if (!/^Moving round done/.test($('dbgMsg').textContent)) fail(`the moving round: ${$('dbgMsg').textContent}`);
-  const sb = q('#settlers button[data-pawn]');
-  if (click(sb, 'settler')) {
-    $('u2Dbg').click();
+  const S = win.__lod.st(),
+    victim = S.pawns.find((p) => p.died === null && !(S.player && p.id === S.player.pawn)); // by the hook: the old People sheet went
+  if (victim) {
+    win.__selectPawn(victim.id); // Debug stays open
     tick(3);
     q('[data-act="kill"]').click();
     if (!/has died/.test($('dbgMsg').textContent)) fail(`the debug kill: ${$('dbgMsg').textContent}`);
@@ -366,7 +281,8 @@ async function main() {
       if (root.dataset.icons !== themes[k].icons)
         fail(`the ${k} theme shows the ${root.dataset.icons} icons, not its ${themes[k].icons} (VB-1533)`);
       if (k !== 'mural') continue;
-      if (!/--lo:0%;--hi:/.test((q('.meter') || { getAttribute: () => '' }).getAttribute('style') || ''))
+      if (!/--lo:0%;--hi:40\.0%/.test(win.__meter({ value: 40 })))
+        // by the hook: the old cards that showed meters went
         fail("a meter does not say where its fill starts and ends, for the mural's beads");
       for (const sel of ['#pauseBtn .ico, [data-speed="0"] .ico', '.stat-ico .ico', '.trait .ico'])
         if (q(sel) && !q(sel).querySelector(':scope > [data-set="stencil"]'))

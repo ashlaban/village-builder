@@ -332,8 +332,6 @@ async function restoreAside() {
   cam.y = a.cam.y;
   cam.z = zt = a.cam.z;
   vel.x = vel.y = 0;
-  settlersHTML = '';
-  $('settlers').textContent = '';
   if (choose && choose.farm >= 0) {
     sel = st.farmsteads[choose.farm].house;
     selectionPinned = true;

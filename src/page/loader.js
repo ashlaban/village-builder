@@ -84,7 +84,6 @@ async function swapWorld(wd, sim, { wc, over }) {
   loc = Grid.hexLocator(wd);
   sel = -1;
   hoverDirty = true;
-  showTile(-1);
   const water = new PIXI.Sprite(texFrom(wc));
   water.scale.set(wd.STEP);
   water.position.set(-wd.STEP / 2, -wd.STEP / 2);
@@ -162,11 +161,6 @@ async function build(seed, scenario, size, save = null, quick = false) {
   selFarm = -1;
   selectionPinned = false;
   openPanel(null);
-  peopleFolds.clear();
-  peopleQuery = '';
-  $('peopleSearch').value = '';
-  settlersHTML = '';
-  $('settlers').textContent = '';
   setLoad('Painting the overview', 0.55);
   await frame();
   const painted = await paintOverview(wd, (p) => setLoad(null, 0.55 + p * 0.4));

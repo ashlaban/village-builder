@@ -1,6 +1,5 @@
 [
   "page/setup.js",
-  "page/cardrows.js",
   "page/icons.js",
   "page/kindicons.js",
   "page/goodicons.js",
@@ -38,7 +37,6 @@
   "page/deer.js",
   "page/words.js",
   "page/cards.js",
-  "page/history.js",
   "page/play.js",
   "page/gathering.js",
   "page/positions.js",

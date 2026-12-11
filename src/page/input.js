@@ -100,7 +100,6 @@ stage.addEventListener('pointerleave', (e) => {
     sel = -1;
     selPawn = -1;
     hoverDirty = true;
-    showTile(-1);
   }
 });
 stage.addEventListener(
@@ -118,7 +117,6 @@ stage.addEventListener(
 const keys = new Set();
 // The overlays' keys are their registry's (overlayShortcut, page/overlays): L, O, J, a digit 6 to 9 or Y, U, I, 0 for none, [ and ].
 const SHORTCUTS = {
-  p: () => openPanel(activePanel === 'people' ? null : 'people'), // keys alone since the old dock went (Kim, 9 Dec 2026)
   t: () => openTree(),
   g: () => (gridOn = !gridOn), // the hex grid and the regions: keys alone since the old map bar went (Kim, 7 Dec 2026)
   r: () => (L.regions.visible = !L.regions.visible),
@@ -240,18 +238,11 @@ function openPanel(panel) {
   activePanel = panel;
   closeSpeedOptions();
   $('actionSheet').hidden = panel !== 'actions';
-  $('peopleSheet').hidden = panel !== 'people';
-  $('settlers').hidden = panel !== 'people';
-  $('tile').hidden = panel !== 'tile';
   $('drawer').hidden = panel !== 'debug';
   drawerTab = panel === 'debug' ? panel : null;
   $('drawer').dataset.tab = drawerTab || ''; // the new interface shows the drawer for Debug alone (src/ui2.css)
   const dbg = document.getElementById('u2Dbg'); // the new interface's debug corner (page/ui2)
   if (dbg) dbg.setAttribute('aria-expanded', String(panel === 'debug'));
-  if (panel === 'people' && st) {
-    settlersHTML = '';
-    renderSettlers();
-  }
   if (panel === 'actions' && st) renderActions();
 }
 // The eye at the end of the top bar hides the interface; it alone stays, where it was, to bring it back (VB-338).
@@ -274,28 +265,9 @@ function adaptUI() {
 if (mobileUI.addEventListener) mobileUI.addEventListener('change', adaptUI);
 $('uiToggle').addEventListener('click', toggleUI);
 $('actionClose').addEventListener('click', () => openPanel(null));
-$('peopleClose').addEventListener('click', () => openPanel(null));
-$('tileClose').addEventListener('click', () => {
-  selPawn = -1;
-  sel = -1;
-  selVillage = -1;
-  selFarm = -1;
-  selectionPinned = false;
-  hoverDirty = true;
-  openPanel(null);
-});
-$('personFamily').addEventListener('click', () => {
-  treeSel = selPawn;
-  openTree();
-});
-// A panel's fold is a chevron (VB-338); its name says what a press does: Collapse, or Details (a card) or Expand (a panel).
+// A panel's fold is a chevron (VB-338); its name says what a press does: Collapse or Expand.
 function nameFold(button) {
-  const name =
-    button.getAttribute('aria-expanded') === 'true'
-      ? 'Collapse'
-      : button.dataset.sheet === 'tile'
-        ? 'Details'
-        : 'Expand';
+  const name = button.getAttribute('aria-expanded') === 'true' ? 'Collapse' : 'Expand';
   button.setAttribute('aria-label', name);
   button.title = name;
 }
@@ -304,7 +276,6 @@ document.querySelectorAll('.sheet-expand').forEach((button) =>
     const collapsed = $(button.dataset.sheet).classList.toggle('collapsed');
     button.setAttribute('aria-expanded', String(!collapsed));
     nameFold(button);
-    if (!collapsed && button.dataset.sheet === 'peopleSheet') renderSettlers();
     if (!collapsed && button.dataset.sheet === 'drawer') renderDrawer();
   }),
 );
