@@ -515,6 +515,9 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
   );
   const pm = s.pawns[man];
   assert.ok(M.courts(s, pm, s.pawns[w1], 0, 1), 'now he may choose a woman of B');
+  // the rule's case: she has not visited A this year (a woman of C may make her own visit in the living world, as when C's
+  // threshing waits and its grain is spare at the visiting day)
+  s.pawns[w2].visited = null;
   assert.ok(!M.courts(s, pm, s.pawns[w2], 0, 2), "and none of C, beyond a day's walk and not visited");
   assert.ok(
     M.poolFor(s, 0).includes(w1) && !M.poolFor(s, 0).includes(w2),
