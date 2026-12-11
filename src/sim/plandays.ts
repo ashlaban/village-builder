@@ -108,21 +108,17 @@ function byDue(st: State, plan: PlanBase, c: Cal) {
   return false;
 }
 // Why the holder's plan is reviewed at this hour, or null: its planning day ('day'); a window closing today, its fields due today, or a
-// village's work day, once ('window'); a store that crossed a target, at most one such review a day ('store').
+// village's work day, once ('window'); its tasks edited by its head ('edit', sim/controller replan); a store that crossed a target, at
+// most one such review a day ('store').
 function reviewWhy(st: State, plan: HouseholdPlan | VillagePlan, hour: number, c: Cal) {
   if (hour >= plan.nextReview) return 'day';
+  if (plan.replan) return 'edit';
   if (
     plan.last !== c.day &&
     (closing(st, c, plan) || fieldsDue(st, plan, c) || workdayDue(plan, c) || byDue(st, plan, c))
   )
     return 'window';
   return plan.dirty && plan.woke !== c.day ? 'store' : null;
-}
-// A member without a task looks at the household's opportunities: true at most once a household a day (VB-249).
-function mayLook(plan: PlanBase, day: number) {
-  if (plan.looked === day) return false;
-  plan.looked = day;
-  return true;
 }
 // ---- the due-queue (Rules for cost, 4): each time-bound kind (its `window`, sim/kinds) is asked for a household from its window's hour,
 // and again the next hour while it gives work and the day's work goes on; else at its next opening ----
@@ -179,17 +175,4 @@ function enqueue(st: State, id: number) {
 function dequeue(st: State, id: number) {
   st.plans.due = st.plans.due.filter((e: number[]) => e[1] !== id);
 }
-export {
-  reviewHour,
-  reviewAfter,
-  cadence,
-  nextSlot,
-  closing,
-  reviewWhy,
-  mayLook,
-  WINDOWED,
-  dueNow,
-  again,
-  enqueue,
-  dequeue,
-};
+export { reviewHour, reviewAfter, cadence, nextSlot, closing, reviewWhy, WINDOWED, dueNow, again, enqueue, dequeue };

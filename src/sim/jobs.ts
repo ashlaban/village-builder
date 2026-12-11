@@ -1,9 +1,8 @@
 // @sys sim/jobs [agency]: the job board: a task posted and taken down; each review hour the due-queue's and the reviews' asks of the kinds' rules
-import type { OwnerRef, State, Job, Household, Farmstead, Agent, RecordStep } from '../types.ts';
+import type { OwnerRef, State, Job, Household, Farmstead, RecordStep } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS } from './rules.ts';
-import { CHILD, MATCH } from './roles.ts';
 import {
   stepFor,
   byHand,
@@ -17,7 +16,6 @@ import {
   plannersIn,
 } from './steps.ts';
 import { trustOf, heldFarms } from './ownership.ts';
-import { age } from './records.ts';
 import { onProject, projectsOf } from './projects.ts';
 import { builtTiles } from './fieldplans.ts';
 import { KINDS, ASK, GOALS, rule as ruleOf } from './kinds.ts';
@@ -25,9 +23,8 @@ import type { AskRule } from './kinds.ts';
 import { ownerKey } from './work.ts';
 import { freeHands, dropJob, release } from './agents.ts';
 import { routineAsks } from './routines.ts';
-import { reviewWhy, mayLook, WINDOWED, dueNow, again } from './plandays.ts';
+import { reviewWhy, WINDOWED, dueNow, again } from './plandays.ts';
 import { planOf, reviewed, landStep } from './plans.ts';
-import * as Levies from './levies.ts';
 import { slotArrived, slotOut, slotIn, recurHolds } from './day.ts';
 // (sim/kinds), and the asks of a member without a task; a task posted is slotted into its holder's days as they stand, which are allotted
 // anew at the morning and where a slot finds nobody (sim/day; VB-1758; Kim, 3 Dec: not at 14:00)
@@ -242,17 +239,6 @@ const islandJob = (j: Job) =>
   j.kind === 'boothwater';
 // The due-queue's ask of each time-bound kind: its own rule (a shared rule, as the byre's, posts only that kind there).
 const DUE_RULES = WINDOWED.map((k) => [ruleOf(k)]);
-// What a member without a task asks: the household's kinds but those the due-queue opens.
-const unwindowed = (rules: AskRule[]) => rules.filter((e) => e[0] === null || !WINDOWED.includes(e[0]));
-const LOOK: { farm: AskRule[]; farmAfterPlans: AskRule[]; fieldAt: Record<string, AskRule[]> } = {
-  farm: unwindowed(ASK.farm),
-  farmAfterPlans: unwindowed(ASK.farmAfterPlans),
-  fieldAt: {},
-};
-for (const [g, rules] of Object.entries(ASK.fieldAt)) {
-  const kept = unwindowed(rules);
-  if (kept.length) LOOK.fieldAt[g] = kept;
-}
 // A job no longer posted goes once nobody works it; a land project's at once, its hands freed (its project ended, sim/stakes).
 function sweep(st: State, j: Job) {
   if (j.live || (j.claims.length && !KINDS[j.kind].project)) return;
@@ -391,9 +377,11 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
     const plan = planOf(st, type, id),
       why = plan && (everyone ? 'day' : reviewWhy(st, plan, hour, c));
     if (!why) return null;
-    const mine = st.jobsBy.get(`${type}:${id}`);
+    const mine = st.jobsBy.get(`${type}:${id}`),
+      edited = plan.replan; // its head edited its tasks: its day is allotted anew once they are posted (sim/controller replan)
     if (mine) for (const j of mine) if (!islandJob(j)) j.live = false;
     reviewed(st, plan, c, why);
+    if (edited) changedFor({ type: type as OwnerRef['type'], id });
     // what the review posts is slotted into the day as it stands, and what its stores or windows made more urgent is slotted again
     // (VB-1854); the day is weighed whole at the morning (VB-1758: it was allotted whole at each review; Kim, 3 Dec: not at 14:00)
     if (type === 'household') {
@@ -449,56 +437,5 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   allotNoted(st, c);
   hourly = null;
 }
-// A member without a task acts on the household's opportunities (design.md section 7, Acting without the plan; VB-249): when matching
-// gave it none of the plan's tasks, the kinds of its household's fields and farm are asked as a review asks them, at most once a
-// household a day (sim/plans, mayLook), and what they report is posted for it to take; nothing is taken down. The pawns whose household
-// looked, to be matched again. A levied member past its levy today does not look (VB-1762: no rule fills its own hours).
-function lookForWork(st: State, idle: Agent[], c: Cal) {
-  const out: Agent[] = [],
-    looked = new Set<number>();
-  let kind: string | null = null,
-    own: OwnerRef | null = null;
-  changed = new Set();
-  arrived = [];
-  const put = (key: string, site: number, extra?: Record<string, unknown>, k = kind, owner = own) => {
-    if (k === null) throw new Error(`a task ${key} posted with no kind (sim/jobs)`);
-    const s = planned(st, owner, key, k, site);
-    if (s) handed(st, post(st, key, k, owner, site, extra), s);
-  };
-  const ask = (rules: AskRule[], holder: Household, at: unknown, f: Farmstead) => {
-    VB.count.oppAsk += rules.length;
-    for (let i = 0; i < rules.length; i++) {
-      kind = rules[i][0];
-      rules[i][1](st, holder, at, c, put, f);
-    }
-  };
-  for (const a of idle) {
-    const p = st.pawns[a.id],
-      hh = p.household === null ? null : st.households[p.household];
-    if (!hh || hh.dissolved || hh.farmstead === null || age(st, p) < CHILD.from) continue;
-    // a levied member with no levy left today is on its own hours: nothing is looked up to fill them (VB-1762)
-    if (Levies.levied(st, hh, p) && !(Levies.capacity(st, hh, p, c) > 1e-9)) continue;
-    const f = st.farmsteads[hh.farmstead],
-      plan = planOf(st, 'household', hh.id);
-    if (f.household !== hh.id || !plan) continue;
-    if (looked.has(hh.id)) {
-      out.push(a);
-      continue;
-    }
-    if (!mayLook(plan, c.day)) continue;
-    looked.add(hh.id);
-    own = { type: 'household', id: hh.id };
-    for (const g of [f, ...heldFarms(st, hh.id)])
-      for (const fd of g.fields) {
-        const rules = LOOK.fieldAt[fd.stage];
-        if (rules) ask(rules, hh, fd, g);
-      }
-    ask(LOOK.farm, hh, f, f);
-    ask(LOOK.farmAfterPlans, hh, f, f);
-    out.push(a);
-  }
-  allotNoted(st, c);
-  return out;
-}
 onStanding(standing);
-export { post, refreshJobs, lookForWork };
+export { post, refreshJobs };

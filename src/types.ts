@@ -1425,7 +1425,7 @@ export interface PlanBase {
   nextReview: number;
   last: number | null;
   woke: number | null;
-  looked: number | null;
+  replan: boolean;
   dirty: boolean;
   reserved: Record<string, number>;
   reasons: Record<string, string>;

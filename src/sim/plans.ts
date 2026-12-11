@@ -68,8 +68,9 @@ const { targetOf } = Steps;
 // @state st.plans: {households: Map of household id to plan, villages: Map of village id to plan, pawns and stepSeq (sim/steps),
 //   due: the due-queue, projects and projectSeq: the project plans (sim/projects, VB-123)}; a standing plan is
 //   {holder: {type: 'household' | 'village', id}, kind: 'standing', nextReview (game hours: its next planning day's review), last (the day
-//   of its last review), woke (the day of its last review woken by a store), looked (the day a member last looked for work outside the
-//   plan's tasks), dirty (sim/stores: a store crossed a target since the last review), reserved, reasons (sim/stores' reservations)}, and a
+//   of its last review), woke (the day of its last review woken by a store), replan (its
+//   head edited its tasks: reviewed at the next review hour, its day allotted anew; sim/controller), dirty (sim/stores: a store crossed a target since the last
+//   review), reserved, reasons (sim/stores' reservations)}, and a
 //   household's also {season (sim/seasonal), tiles, counted}. One standing plan per undissolved household and per village; a dissolved household's plan
 //   is dropped with it, so the maps hold only live holders (Rules for cost, 1). Its review asks each kind where it is available for the
 //   holder (refreshJobs, sim/jobs) on the holder's planning day, and out of turn when a window closes or a store crosses a target.
@@ -118,7 +119,7 @@ function makePlan(st: State, type: string, id: number) {
       nextReview: reviewAfter(Math.floor(st.tick / TICKS) - 1),
       last: null,
       woke: null,
-      looked: null,
+      replan: false,
       dirty: false,
       reserved: {},
       reasons: {},
@@ -207,6 +208,7 @@ function reviewed(st: State, plan: HouseholdPlan | VillagePlan, c: Cal, why = 'd
   plan.reviewed = hour;
   if (why === 'store') plan.woke = c.day;
   plan.dirty = false; // lint-allow: owner the review has read the stores whose crossing sim/stores flagged
+  plan.replan = false; // lint-allow: owner the review has read the tasks the head edited (sim/controller)
   if (!isHouseholdPlan(plan)) {
     villageSteps(st, plan);
     return;
@@ -476,9 +478,20 @@ const planVerb = (household: Record<string, PlanOp>) => {
   Object.assign(OPS.household, household);
   return {
     check: (st: State, c: CommandOf<'plan'>) => bodyWhy(st, c) || OPS[c.target.kind][c.args.op].check(st, opCmd(c)),
-    run: (st: State, c: CommandOf<'plan'>) => OPS[c.target.kind][c.args.op].run(st, opCmd(c)),
+    run: (st: State, c: CommandOf<'plan'>) => {
+      const out = OPS[c.target.kind][c.args.op].run(st, opCmd(c));
+      if (c.source === 'player') replan(st, c.actor);
+      return out;
+    },
   };
 };
+// The player edited a plan (Kim, 11 Dec: no member looks for work outside the plan): the plan of the actor's household is reviewed at the
+// next review hour and its day allotted anew (sim/jobs), so that what the edit asks is posted and given to its hands within the hour.
+function replan(st: State, id: number) {
+  const hid = st.pawns[id] ? st.pawns[id].household : null,
+    plan = hid === null ? undefined : st.plans.households.get(hid);
+  if (plan) plan.replan = true;
+}
 // A household's verb `op` as a facade of the verb plan: target the household, args the op's own.
 const asPlan = (c: Command, op: string) => ({
   ...c,

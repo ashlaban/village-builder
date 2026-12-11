@@ -268,8 +268,7 @@ function feed(st: State, id: number) {
   // the entry of its list of the household's day due now (sim/day dayCmd: the one decision the timetable makes for every member); its
   // own plan fills the time between
   if (dayOf && member && (!next || (next.plan.from !== 'sleep' && next.plan.from !== 'vital'))) {
-    const d0 = dayOf(st, id),
-      d = d0 === null && moreOf && moreOf(st, id) ? dayOf(st, id) : d0; // its list run out, it looks for more work (sim/clock moreOf)
+    const d = dayOf(st, id); // its list run out, it waits for the head's next plan (Kim, 11 Dec: no looking for work outside it)
     if (d === 'called') return;
     if (d) {
       const key: string | null = d.verb === 'work' && typeof d.target === 'string' ? d.target : null,
@@ -285,11 +284,10 @@ function feed(st: State, id: number) {
 let dayOf: ((st: State, id: number) => Command | 'called' | null) | null = null,
   dueOf: ((st: State, id: number) => boolean) | null = null; // whether an entry of its list is due now (sim/day dayDue)
 const onDayCmd = (fn: typeof dayOf, due: typeof dueOf) => ((dayOf = fn), (dueOf = due));
-// What the automatic step does for a free pawn before its day and after its list (sim/clock, injected): dutyOf sends it to a day owed or
-// lent, a stay away or a site's lodging, true when it went; moreOf has it look for more work, true when its day was allotted anew.
-let dutyOf: ((st: State, id: number) => boolean) | null = null,
-  moreOf: ((st: State, id: number) => boolean) | null = null;
-const onDuty = (duty: typeof dutyOf, more: typeof moreOf) => ((dutyOf = duty), (moreOf = more));
+// What the automatic step does for a free pawn before its day (sim/clock, injected): dutyOf sends it to a day owed or lent, a stay away or
+// a site's lodging, true when it went.
+let dutyOf: ((st: State, id: number) => boolean) | null = null;
+const onDuty = (duty: typeof dutyOf) => (dutyOf = duty);
 // ---- a pawn's own plan (VB-1646; any pawn's since VB-1746; steps of its plan record since VB-1754, sim/steps) ----
 const today = (st: State) => Math.floor(st.t / DAY);
 // Whether hour h is within the sleeping hours s (from `from` up to `until`, across midnight when from > until).

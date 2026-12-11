@@ -72,7 +72,6 @@ function load() {
           dutyRound: step('pawns on duty or lent (dutyRound)'),
           abed: step('the ill keep to bed (abed)'),
         },
-        'sim/jobs': { lookForWork: step('pawns look for work (lookForWork)') },
         'sim/pastimes': { ownTime: step('pawns in their own time (ownTime)') },
         'sim/away': { siteLodgers: step('lodgers at a site (siteLodgers)'), dayAway: step('pawns away (dayAway)') },
       },
