@@ -810,6 +810,8 @@ export interface Field {
   turn?: boolean;
   /** its soil (sim/soil) */
   soil: number;
+  /** the crop last reaped on it, until a fallow year breaks the run (SOIL.again); absent: none */
+  bore?: string;
   fert: number;
   tilth: number;
   tilthAt: number;
