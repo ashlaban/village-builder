@@ -1,5 +1,6 @@
 // @sys sim/allotment [social]: who gets a plot (VB-032, VB-142, VB-646): the village's pick by its custom `newLand`, a household's heir's, the
 import type { State, Village, ProjectPlan } from '../types.ts';
+import { askOf } from './offers.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -49,7 +50,7 @@ function startPlots(
         settlementIdOf(st, st.pawns[id]) === v.id &&
         mayStart(id) &&
         !hasPlot(st, id) &&
-        (st.pawns[id].ask === undefined || st.pawns[id].ask === null),
+        askOf(st, id) === null,
     );
     for (const id of waiting) {
       if (activePlots(st, v).filter((p: ProjectPlan) => p.holder.type === 'village').length >= MAX_PLOTS) break;

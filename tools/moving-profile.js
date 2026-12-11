@@ -7,7 +7,7 @@ const rows = new Map(),
 let active = false;
 const targets = {
   'sim/heirs': ['handOn', 'countDemand', 'refreshRoles'],
-  'sim/round': ['movingRound'],
+  'sim/round': ['askAll'],
   'sim/marriage': ['wed'],
   'sim/help': ['fillStores'],
   'sim/farmclaims': ['claimFarms'],
@@ -51,7 +51,7 @@ for (const name of process.argv.slice(2).length ? process.argv.slice(2) : ['smal
   VB.resetCounts();
   active = true;
   try {
-    VB.sim.movingRound(st);
+    VB.sim.askAll(st);
   } finally {
     active = false;
   }

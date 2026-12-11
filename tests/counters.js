@@ -29,7 +29,7 @@ for (let d = 0; d < 30; d++) {
   Sim.advance(st, Sim.DAY);
 }
 const rankBeforeRound = VB.count.heirRank;
-Sim.movingRound(st);
+Sim.askAll(st);
 const roundRank = VB.count.heirRank - rankBeforeRound,
   pawnDays = livingPawnDays(st, from, st.t, Sim.DAY);
 assert(roundRank > 0, 'round must compute heir rankings');
@@ -74,7 +74,7 @@ assert(VB.count.heirRank >= st.liveHouseholds.length, 'nested ownFirstOf ranking
 // villages were laid out by their land, Kim, 12 Nov).
 VB.resetCounts();
 for (const seed of [2, 12, 13, 15]) {
-  Sim.movingRound(
+  Sim.askAll(
     tinyState(
       tinyWorld(Array(30).fill('.'.repeat(50))),
       [

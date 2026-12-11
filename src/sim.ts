@@ -261,7 +261,7 @@ const DEBUG = [
   'killPawn',
   'retireHolder',
   'holdMeetings',
-  'movingRound',
+  'askAll',
   'refreshRoles',
   'updateTies',
   'refreshInterests',

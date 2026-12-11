@@ -540,6 +540,11 @@ function conclude(st: State, o: Offer, why: null | string = null, early = false)
   return 'lapsed';
 }
 // Is pawn id held by an open offer of `basis`: one of the two a match would marry, else the one who made it
+// The open offer about its future pawn id holds (pawn.ask, this module's: VB-823), or null.
+const askOf = (st: State, id: number): number | null => {
+  const a = st.pawns[id].ask;
+  return typeof a === 'number' && Number.isInteger(a) ? a : null;
+};
 const heldBy = (st: State, id: number, basis: string) =>
   st.offers.some(
     (o) => o.basis === basis && (basis === 'match' ? o.gives.man === id || o.wants.woman === id : o.from === id),
@@ -592,7 +597,6 @@ export {
   basis,
   make,
   cannotOffer,
-  cannotAnswer,
   answer,
   advice,
   breaks,
@@ -602,6 +606,7 @@ export {
   dueOffers,
   conclude,
   heldBy,
+  askOf,
   answerOpinion,
   giftOf,
   delivery,
