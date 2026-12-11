@@ -32,7 +32,7 @@ const SYSTEMS = {
   meadows: { 'sim/meadows': ['meadowsSpring', 'hayDecay'] },
   'paths and routes': { 'sim/paths': ['fadeWear'], 'sim/routes': ['refreshRoutes'] },
   trees: { 'sim/forest': ['growTrees'] },
-  'the moving round': { 'sim/round': ['roundPhase'] }, // a step: a village's round, or a phase (VB-201, VB-277)
+  'the village year': { 'sim/round': ['villageYear'] }, // the year's reading, once in autumn (the moving round is off the clock)
   meetings: { 'sim/meetings': ['meetingStage'] },
   // VB-205: the agents' six-minute step (walking, working, and who wants work), and the strolls of those the planner found nothing for.
   'agents: walking and working': { 'sim/agents': ['stepAgents'] },

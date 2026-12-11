@@ -80,7 +80,9 @@ function run({ scenario, map, seed, years }) {
   const st = Sim.seed(r.value, seed, scenario),
     crops = () => held(VB, st);
   const samples = [{ year: 0, crops: crops() }];
-  for (let y = 1; y <= years; y++) {
+  // the first whole year from the start (every scenario starts at winter II, 8 game days before a spring: VB-2120)
+  const first = Math.ceil((st.t - 1) / Sim.YEAR) + 1;
+  for (let y = first; y < first + years; y++) {
     const t0 = (y - 1) * Sim.YEAR + 1,
       t1 = y * Sim.YEAR + 1;
     if (st.t < t0) Sim.advance(st, t0 - st.t);
@@ -167,7 +169,7 @@ function corr(pairs) {
 const FROM = 3,
   HUNGRY_SHARE = 0.3,
   YEAR_DAYS = 48,
-  CROP = ['barley', 'rye', 'peas'];
+  CROP = ['barley', 'rye', 'peas', 'wheat', 'oats'];
 function report(name, runs) {
   const hy = runs.flatMap((r) =>
     r.samples

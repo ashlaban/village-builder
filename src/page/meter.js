@@ -1,5 +1,5 @@
 // @sys page/meter: the panels' shared pieces (VB-664): the one meter every level is shown on, a stat (a good or a measure: its icon, its
-// value, its meter where it is a level) and the grid of them, and a pawn's traits as icons
+// value, its meter where it is a level) and the grid of them
 // ======== meters and stats ========
 // One meter for every level (principle "Like is shown alike"): the value on its scale from min to max, a mark at each target or
 // threshold, and a signed form filled from its middle. The scale is the caller's argument: today's ranges, until VB-665 settles them.
@@ -49,40 +49,6 @@ function stat(o) {
     `<span class="stat-val">${esc(String(o.value))}${o.note ? `<small>${esc(o.note)}</small>` : ''}</span></div>`
   );
 }
-// Tilth (VB-719; Kim, 16 Nov): what years of dung have left in the ground, as the hundredths of harvest it adds, on the one meter to
-// TILTH.max; of one field, or the mean of a farm's or a village's fields (null with none, and no row). What the ground holds now: no
-// foretelling, so no pawn's estimate is named (principle "The future is someone's estimate").
-function tilthStat(fields, of = '') {
-  if (!fields.length) return null;
-  let sum = 0;
-  for (const fd of fields) sum += Sim.tilthOf(st, fd);
-  const n = Math.round((100 * sum) / fields.length);
-  return {
-    icon: 'soil',
-    label: 'Tilth',
-    value: n,
-    note: of,
-    title: `What years of dung have left in the ground${of ? `, ${of}` : ''}: the harvest gains this many hundredths`,
-    meter: { value: n, max: Math.round(100 * VB['sim/soil'].TILTH.max) },
-  };
-}
-// A wet field's loss to its wetness now, and its ditch (VB-721), on the one meter; null on dry ground. The loss less what its ditch takes away.
-function wetStat(fd) {
-  if (VB['sim/crops'].wetLoss(st.w, fd.tile) <= 0) return null;
-  const n = Math.round(100 * (1 - Sim.wetFactor(st, fd))),
-    d = Math.round(100 * Sim.ditchOf(st, fd)),
-    most = Math.round(100 * VB['sim/crops'].WET.most);
-  return {
-    icon: 'soil',
-    label: 'Wetness',
-    value: n,
-    note: d >= 1 ? `ditched, the ditch at ${d}%` : 'not ditched',
-    tone: n >= 10 ? 'warn' : '',
-    title:
-      'What the wet ground takes of the harvest, in hundredths; a ditch takes a share of it away, and silts unless dug again',
-    meter: { value: n, max: most },
-  };
-}
 const stats = (list) => `<div class="stat-grid">${list.filter(Boolean).map(stat).join('')}</div>`;
 // A pawn's mood (sim/mood, VB-062): a stat, its level on the one meter marked at the words' cut points (miserable under 25, low under
 // 45, content under 65, happy), the word beside the number; and each modifier in force as its icon and signed value, its label the title.
@@ -117,44 +83,6 @@ function moodModsHTML(m) {
   };
   return `<div class="mood-mods" role="list" aria-label="Mood">${m.mods.map(one).join('')}</div>`;
 }
-// A pawn's traits (sim/traits): all twelve, each its icon over the one meter, in their three groups; one beyond the labels' bounds
-// (TRAITS.label) is marked and named by its word. Shown for every pawn that has them: traits are not hidden.
-const TRAIT_GROUPS = ['Values', 'Temperament', 'Aptitudes'];
-function traitsHTML(id) {
-  const p = st.pawns[id],
-    T = VB['sim/rules'].TRAITS;
-  if (!p.traits) return '';
-  const one = (name, i) => {
-    const x = p.traits[i],
-      word = VB['sim/traits'].wordOf(st, id, name),
-      said = `${name[0].toUpperCase()}${name.slice(1)} ${Math.round(x * 100)}${word ? `: ${word}` : ''}`;
-    return (
-      `<span class="trait${word ? (x > 0.5 ? ' high' : ' low') : ''}" title="${esc(said)}">${traitIcon(name)}` +
-      `${meter({ value: x * 100, label: name, text: `${Math.round(x * 100)}${word ? `, ${word}` : ''}` })}</span>`
-    );
-  };
-  return `<div class="traits" role="group" aria-label="Traits">${[0, 1, 2]
-    .map(
-      (g) =>
-        `<div class="trait-row" title="${TRAIT_GROUPS[g]}">${T.names
-          .slice(g * 4, g * 4 + 4)
-          .map((n, k) => one(n, g * 4 + k))
-          .join('')}</div>`,
-    )
-    .join('')}</div>`;
-}
-// A pawn's crafts (sim/skills, VB-360): each it has learnt beyond a novice's first hours (SKILLS.shown), with its word on the fixed
-// scale (novice, able, skilled, master; Kim, 18 Nov), in the order of SKILLS.crafts; none, no line.
-function craftsLine(id) {
-  const c = VB['sim/skills'].craftsOf(st, id),
-    o = VB['sim/occupations'].occupationName(st, st.pawns[id]);
-  return (
-    (o ? `Occupation: ${o}` : '') +
-    (o && c.length ? '. ' : '') +
-    (c.length ? `Crafts: ${c.map((x) => `${x.craft} (${x.word})`).join(', ')}` : '')
-  );
-}
-cardRow('person', 60, craftsLine); // a line of the person card (page/cardrows)
 // ======== the supply component (VB-667) ========
 // One presentation of a supply, wherever it is shown (principle "Like is shown alike"): its icon, its word, its season cells, its
 // state in a few words and an i that opens its numbers. Its argument is the outlook the household's head made at his last review
@@ -319,21 +247,6 @@ function suppliesHTML(O, only = null) {
     `<p class="card-note">${esc(supplyWhose(O))}</p>${head}${rows.map((r) => supplyRow(O, r)).join('')}</div>`
   );
 }
-// The chips of a farm's row: one for each supply about to fall short, its icon and the icon of the first season it is short in, gold for
-// a little, red for badly; none for a supply that is safe.
-function supplyChips(O) {
-  if (!O) return '';
-  return SUPPLY_ROWS.filter((r) => O[r.key].state === 'short' || O[r.key].state === 'bad')
-    .map((r) => {
-      const s = O[r.key],
-        said = `${r.label}: short in ${seasonWord(O, s.season)}${s.state === 'bad' ? ', badly' : ''}`;
-      return (
-        `<span class="supply-chip ${s.state === 'bad' ? 'bad' : 'warn'}" title="${esc(said)}" aria-label="${esc(said)}">` +
-        `${goodIcon(r.icon)}${seasonIcon(O.season + s.season)}</span>`
-      );
-    })
-    .join('');
-}
 // The i opens or closes a supply's numbers wherever the component is shown; the panels draw the choice at their next refresh.
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-supply-more]');
@@ -341,5 +254,4 @@ document.addEventListener('click', (e) => {
   const k = b.dataset.supplyMore;
   if (supplyOpen.has(k)) supplyOpen.delete(k);
   else supplyOpen.add(k);
-  syncTabs();
 });

@@ -77,7 +77,7 @@ import { meetingStage, MEETING_STAGES, MEETING, nightCulture, NIGHT_STEPS } from
 import { askingDay } from './asking.ts';
 import { betrothalDay } from './betrothal.ts';
 import { movingDay } from './moving.ts';
-import { roundPhase, ROUND_STEPS, matchDay } from './round.ts';
+import { villageYear, matchDay } from './round.ts';
 import { dailyBirths } from './births.ts';
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -693,21 +693,15 @@ const CALENDAR: Entry[] = [
     note: "the meetings: a village's meeting a step, then the cultures' years and the land meeting (VB-278)",
     run: (st: State, c: Cal, n: number) => meetingStage(st, n - 12 * TICKS),
   },
-  // the moving round lasts ASK.passes days (VB-692): on each, a village a step answers the offers due to its people; on the first, its
-  // matches are offered, then demand, settlement and service from 18:00
-  ...Array.from({ length: ASK.passes }, (_, d): Entry => ({
+  // the village year's reading (the moving round is gone: Kim, 9-11 Dec 2026; each job is done when asked)
+  {
     every: 'year',
-    at: { season: AUTUMN, sday: ASK.day + d, hour: 12, tick: [0, ROUND_STEPS] },
+    at: { season: AUTUMN, sday: ASK.day, hour: 18 },
     when: cenv,
     owner: 'sim/round',
-    note:
-      d === 0
-        ? "the moving round, day 1: a village's step a step (its due offers, its matches), then demand, settlement and service " +
-          '(VB-277, VB-692)'
-        : `the moving round, day ${d + 1}: a village's step a step, its due offers answered` +
-          `${d === ASK.passes - 1 ? '; then what is open lapses' : ''} (VB-692)`,
-    run: (st: State, c: Cal, n: number) => roundPhase(st, n - 12 * TICKS, d),
-  })),
+    note: 'the village year: wishes, who wants out, tenancies ended, cleared plots allotted afresh, the crowding read (no offers)',
+    run: (st: State) => villageYear(st),
+  },
 ];
 // The year begins; the spring's forecast is gone (Kim, 11 Nov): its weather is named as each season begins (sim/weather).
 function newYear(st: State, c: Cal) {

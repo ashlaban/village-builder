@@ -1,5 +1,5 @@
 // @suite extended
-// The page in jsdom, at night (docs/testing.md): the tiny map, its panels, a year skipped, regenerating and the goodwill rows.
+// The page in jsdom, at night (docs/testing.md): the tiny map, its panels, a year skipped and regenerating.
 // Its quick sibling in verify is tests/page.js; the harness both load the page with is tests/lib/dompage.js.
 const P = require('./lib/dompage').openPage({
   label: 'SMOKE',
@@ -10,7 +10,7 @@ const P = require('./lib/dompage').openPage({
     h.replace(
       'const cam = { x: 0, y: 0, z: 0.2 };',
       'const cam = { x: 0, y: 0, z: 0.2 }; window.__look = (x, y) => { stopIntro(); vel.x = vel.y = 0; cam.x = x; cam.y = y; }; window.__overlay = (id) => chooseOverlay(id); ' +
-        "window.__drawer = (t) => openDrawer(t); window.__people = () => openPanel('people'); window.__tree = () => openTree();",
+        'window.__drawer = (t) => openDrawer(t); window.__select = (id) => selectPawn(id); window.__tree = () => openTree();',
     ),
 }); // a spring start (VB-2120): the herds out and the carts at work by the checks
 const { win, doc, fail, tick } = P;
@@ -321,206 +321,6 @@ const iv = setInterval(async () => {
   overlay('reach');
   tick(2);
   if (!doc.getElementById('reachKey').hidden) fail('the Reach overlay keeps its key when off');
-  win.__people();
-  tick(20);
-  const expand = (selector) =>
-    qa(selector).forEach((el) => {
-      el.open = true;
-      el.dispatchEvent(new win.Event('toggle'));
-    });
-  expand('.village-block');
-  // The People sheet finds (VB-664): a village's fold lists its farms and their people, each a row that opens its card; a household is
-  // told of on its farm's card, whose tabs Stores, Land and Animals are stats (an icon, a value, the one meter where it is a level).
-  console.log(
-    'settlers:',
-    qa('#settlers button[data-farm] .who')
-      .map((h) => h.firstChild.textContent)
-      .join(' / '),
-  );
-  if (qa('#settlers button[data-farm]').length === 0) fail('settlers list is empty');
-  if (q('#settlers .household-block, #settlers .show-map'))
-    fail('the People sheet still tells of a household in folds');
-  {
-    const lived = qa('#settlers button[data-farm]').find((b) => b.querySelector('.ppl'));
-    lived.click();
-    tick(5);
-    {
-      // the Land filter (VB-044) on the farm selected: its household outlined, alone; then its village
-      const setF = (id, v) => {
-        const e = doc.getElementById(id);
-        if (e.type === 'checkbox') e.checked = v;
-        else e.value = v;
-        e.dispatchEvent(new win.Event('change'));
-      };
-      const polys = () => {
-        const at = P.calls.poly || 0;
-        overlay('land');
-        tick(3);
-        const n = (P.calls.poly || 0) - at;
-        overlay('land');
-        tick(1);
-        return n;
-      };
-      const everyone = polys();
-      setF('landLevel', 'household');
-      setF('landOnly', true);
-      const alone = polys();
-      if (!(alone > 0 && alone < everyone))
-        fail(
-          `the Land filter does not narrow the tiles drawn: ${alone} shapes for the selected household alone, ${everyone} for everyone`,
-        );
-      overlay('land');
-      tick(3);
-      if (!/The selected household: a white edge/.test(doc.getElementById('landKey').textContent))
-        fail('the Land key does not outline the selected household');
-      setF('landLevel', 'village');
-      tick(2);
-      if (!/The selected village: a white edge/.test(doc.getElementById('landKey').textContent))
-        fail('the Land key does not outline the selected village');
-      overlay('land');
-      tick(2);
-      setF('landLevel', 'all');
-      setF('landOnly', false);
-    }
-    const shown = (id) => !doc.getElementById(id).hidden;
-    if (!q('#tileStats .supplies, #tileStats .card-note')) fail("a farm's card shows no supplies");
-    // The supply component (VB-667) on a constructed short household: its head's outlook made by sim/outlook, then food set to last half
-    // the season we are in on the store and 1.4 seasons with what is to come, short badly in the next. The Stores tab draws four cells
-    // (the first half solid, the second 40% striped, the last three framed red), its state in words, its numbers under the i; hay one
-    // wide cell; the farm's row on its village's card a red chip, and none for a safe supply.
-    {
-      const f = P.st.farmsteads[+lived.dataset.farm],
-        hh = P.st.households[f.household],
-        plan = P.st.plans.households.get(hh.id);
-      const kept = plan.outlook,
-        O = win.VB['sim/outlook'].reckon(P.st, hh, plan);
-      O.food = {
-        own: 0.5,
-        with: 1.4,
-        lo: 1.1,
-        mid: 1.4,
-        hi: 2.3,
-        state: 'bad',
-        season: 1,
-        seasons: [0, 1, 2, 3],
-        parts: { store: 30, need: [60, 60, 60, 60], intakes: [{ what: 'barley', season: 1, n: 50 }], spoilt: 2 },
-      };
-      O.fuel = { ...O.fuel, own: 4, with: 4, state: 'safe', season: null };
-      O.hay = {
-        own: 3.3,
-        with: 3.6,
-        state: 'short',
-        season: 3,
-        seasons: [3],
-        parts: { store: 20, need: [0, 0, 0, 50], intakes: [], spoilt: 1, share: 0.6 },
-      };
-      O.season = win.Sim.cal(P.st.t).season;
-      O.year = win.Sim.cal(P.st.t).year;
-      plan.outlook = O;
-      doc.getElementById('tabStores').click();
-      tick(2);
-      const food = q('#tileHouse .supply[data-supply="food"]'),
-        cells = food ? [...food.querySelectorAll('.cell')] : [];
-      const w = (c, k) => c && parseFloat(c.querySelector(`i.${k}`).style.width);
-      if (cells.length !== 4) fail(`the food supply draws ${cells.length} season cells, not 4`);
-      else {
-        if (
-          w(cells[0], 'own') !== 50 ||
-          w(cells[0], 'with') !== 100 ||
-          w(cells[1], 'with') !== 40 ||
-          w(cells[1], 'own') !== 0
-        )
-          fail(`the food cells are filled ${cells.map((c) => `${w(c, 'own')}/${w(c, 'with')}`).join(' ')}`);
-        if (cells.map((c) => c.classList.contains('short')).join() !== 'false,true,true,true')
-          fail('the food cells the outlook does not cover are not framed red');
-      }
-      const next = win.Sim.SEASONS[(O.season + 1) % 4];
-      if (
-        !food ||
-        food.querySelector('.supply-state').textContent !== `short in ${next}` ||
-        !food.classList.contains('bad')
-      )
-        fail(`the food supply's state reads "${food && food.querySelector('.supply-state').textContent}"`);
-      if (qa('#tileHouse .supply.head .cell-season svg').length !== 4)
-        fail('the Supplies section has no header of four seasons');
-      if (qa('#tileHouse .supply[data-supply="hay"] .cell').length !== 1) fail('hay is not one wide cell');
-      // the head's doubt (VB-669): a whisker under the food's cells from the worst to the best, a dot at the likeliest; none for hay, here
-      // given no range (an outlook saved before it)
-      {
-        const wc = food ? [...food.querySelectorAll('.whisk .whisk-cell')] : [],
-          dot = food && food.querySelector('.whisk i.wd');
-        const lines = wc
-          .map((c) => c.querySelector('i.wl'))
-          .map((l) => (l ? `${parseFloat(l.style.left)}+${parseFloat(l.style.width)}` : '-'))
-          .join(' ');
-        if (wc.length !== 4 || lines !== '- 10+90 0+30 -')
-          fail(`the food's whisker is drawn ${lines} over ${wc.length} cells`);
-        if (!dot || dot.parentNode !== wc[1] || parseFloat(dot.style.left) !== 40)
-          fail("the whisker's dot is not at the likeliest");
-        if (q('#tileHouse .supply[data-supply="hay"] .whisk')) fail('a supply with no range draws a whisker');
-      }
-      if (!/By .+'s reckoning|By your reckoning/.test(q('#tileHouse .supplies .card-note').textContent))
-        fail('the Supplies section does not say whose reckoning it is');
-      q('#tileHouse [data-supply-more="food"]').click();
-      tick(2);
-      const nums = q('#tileHouse [data-supply-nums="food"]');
-      if (
-        !nums ||
-        !new RegExp(
-          `range\\s*at worst runs out in ${next}; at best runs out in ${win.Sim.SEASONS[(O.season + 2) % 4]}`,
-        ).test(nums.textContent)
-      )
-        fail(`the food's numbers do not give the head's range: "${nums && nums.textContent}"`);
-      if (
-        !nums ||
-        !/In store\s*30 rations/.test(nums.textContent) ||
-        !/barley harvest/.test(nums.textContent) ||
-        !/spoil/.test(nums.textContent)
-      )
-        fail(`the food's numbers read "${nums && nums.textContent}"`);
-      q('#tileHouse [data-supply-more="hay"]').click();
-      tick(2);
-      if (!/byre over winter/.test((q('#tileHouse [data-supply-nums="hay"]') || {}).textContent || ''))
-        fail("hay's numbers do not open with its sentence");
-      q('#tileHouse [data-supply-more="food"]').click();
-      q('#tileHouse [data-supply-more="hay"]').click();
-      tick(2);
-      if (q('#tileHouse [data-supply-nums]')) fail('the numbers do not close');
-      plan.outlook = kept;
-      lived.click();
-      tick(5);
-    }
-    for (const [tab, want] of [
-      ['tabStores', /Grain/],
-      ['tabLand', /Hay meadows/],
-      ['tabAnimals', /Larder/],
-    ]) {
-      if (doc.getElementById(tab).hidden) {
-        fail(`a lived-in farm's card has no tab ${tab}`);
-        continue;
-      }
-      doc.getElementById(tab).click();
-      tick(2);
-      const house = doc.getElementById('tileHouse');
-      if (!shown('tileHouse') || !want.test(house.textContent) || !house.querySelector('.stat .stat-ico svg'))
-        fail(`the tab ${tab} shows no stats with icons`);
-    }
-    console.log(
-      'farm card:',
-      doc.getElementById('tileName').textContent,
-      '|',
-      doc.getElementById('tileHouse').textContent.replace(/\s+/g, ' ').slice(0, 160),
-    );
-    if (/Tile \d+, \d+/.test(doc.getElementById('tile').textContent))
-      fail("a card shows the tile's numbers, which are Debug's");
-    doc.getElementById('tabFacts').click();
-    tick(2);
-    qa('#tileList button[data-pawn]')[0].click();
-    tick(5);
-    if (qa('#tileStats .traits .trait svg').length !== 12)
-      fail("a pawn's card does not show its twelve traits as icons");
-    if (!doc.getElementById('tabStores').hidden) fail("a pawn's card keeps the household's tabs");
-  }
   win.__drawer('debug');
   tick(5);
   console.log(
@@ -533,11 +333,10 @@ const iv = setInterval(async () => {
   console.log('meet:', doc.getElementById('dbgMsg').textContent);
   q('[data-act="move"]').click();
   console.log('move:', doc.getElementById('dbgMsg').textContent);
-  // select a settler through the settlers list, then kill them from the debug panel (a debug command, VB-170); the farm names of an older
-  // world were matched here once, so the step had stopped running
-  const sb = qa('#settlers button[data-pawn]')[0];
+  // select a settler, then kill them from the debug panel (a debug command, VB-170); by the hook since the old People sheet went
+  const sb = P.st.pawns.find((p) => p.died === null);
   if (!sb) fail('no settler to select');
-  sb.click();
+  else win.__select(sb.id);
   win.__drawer('debug');
   tick(3);
   console.log('selected:', doc.getElementById('dbgSel').textContent);
@@ -694,13 +493,6 @@ const iv = setInterval(async () => {
   console.log('skip:', doc.getElementById('dbgMsg').textContent, '|', doc.getElementById('dbgWhen').textContent);
   if (!doc.getElementById('dbgMsg').textContent.startsWith('Skipped')) fail('"Skip a year" did not finish');
   tick(10);
-  console.log(
-    'log:',
-    qa('#settlers .log p')
-      .slice(0, 6)
-      .map((p) => p.textContent)
-      .join(' / '),
-  );
   // back to the generation screen with the last choices filled in, then a Tiny Populous Villages map
   doc.getElementById('menuBtn').click();
   doc.getElementById('landNew').click();
@@ -730,8 +522,6 @@ const iv = setInterval(async () => {
         }
       };
       walk(P.APP.stage, 'stage');
-      win.__people();
-      if (!doc.querySelector('#settlers .village-block')) fail('settlers list is empty after regenerating');
       if (!ok) fail('frame error after regenerating');
       // VB-303 (review F1): the green's loads at a gathering draw on the rebuilt layer, not on a Graphics the rebuild destroyed
       {
@@ -790,217 +580,8 @@ const iv = setInterval(async () => {
         tick(1);
       }
       console.log('destroyed objects still in the scene:', deadAttached.length);
-      console.log(
-        'regen frames ran:',
-        ok,
-        '|',
-        doc.getElementById('name').textContent,
-        '| settlers',
-        [...doc.querySelectorAll('#settlers .farm h2')].map((h) => h.textContent).join(' / '),
-      );
-      goodwillPanel().then(() => process.exit(P.failed ? 1 : 0));
+      console.log('regen frames ran:', ok, '|', doc.getElementById('name').textContent);
+      process.exit(P.failed ? 1 : 0);
     }
   }, 50);
 }, 50);
-// The pawn panel's goodwill balances (VB-218): after a year of populous 7 on the tiny map, with its gifts, a holder with a balance toward
-// another household shows its rows, each with what it would give and the parts of that allowance on hover.
-async function goodwillPanel() {
-  const Sim = win.Sim,
-    msg = doc.getElementById('dbgMsg');
-  msg.textContent = '';
-  doc.querySelector('[data-act="skip1"]').click();
-  for (let k = 0; k < 6000 && !msg.textContent.startsWith('Skipped'); k++) await new Promise((r) => setTimeout(r, 5));
-  if (!msg.textContent.startsWith('Skipped')) {
-    fail('"Skip a year" did not finish on the tiny map');
-    return;
-  }
-  tick(5);
-  const st = P.st;
-  // A well-fed island makes no gifts (hunger drives them), and populous 7 on the tiny map has no hungry household in its first years, so
-  // the run has no balance to show: the panel is tested on a balance made by hand, a gift of 20 rations between two holders (VB-427).
-  const hs = st.pawns.filter((p) => p.alive && Sim.isHolder(st, p.id));
-  const other = hs.find((q) => q.household !== hs[0].household);
-  if (!hs.some((p) => Sim.goodwillOf(st, p.id).length) && other)
-    win.VB['sim/relations'].addGoodwill(st, hs[0].id, other.id, 20);
-  const holder = st.pawns.find(
-    (p) =>
-      p.alive &&
-      Sim.isHolder(st, p.id) &&
-      Sim.goodwillOf(st, p.id).some((x) => Math.abs(x.balance) >= 1 && Sim.explainAllowance(st, p.id, x.other)),
-  );
-  if (!holder) {
-    fail('no holder has a goodwill balance after a year of populous 7 on the tiny map');
-    return;
-  }
-  const settlers = doc.getElementById('settlers');
-  if (doc.getElementById('peopleSheet').classList.contains('collapsed')) win.__people();
-  tick(2);
-  // each toggle redraws the list, so the next closed fold is found afresh
-  for (let el, k = 0; k < 500 && (el = settlers.querySelector('.village-block:not([open])')); k++) {
-    el.open = true;
-    el.dispatchEvent(new win.Event('toggle'));
-  }
-  tick(2);
-  const b = settlers.querySelector(`button[data-pawn="${holder.id}"]`);
-  if (!b) {
-    fail(`no settlers button for holder ${holder.id}`);
-    return;
-  }
-  b.click();
-  tick(20);
-  const rel = doc.getElementById('tileRel'),
-    heads = [...rel.querySelectorAll('h3')].map((h) => h.textContent);
-  const rows = [...rel.querySelectorAll('h3')]
-    .filter((h) => h.textContent === 'Owes and is owed')
-    .flatMap((h) => {
-      const out = [];
-      for (let n = h.nextElementSibling; n && n.tagName === 'BUTTON'; n = n.nextElementSibling) out.push(n);
-      return out;
-    });
-  const want = Math.min(5, Sim.goodwillOf(st, holder.id).filter((x) => Math.abs(x.balance) >= 1).length);
-  console.log(
-    `goodwill: ${Sim.fullName(holder)} |`,
-    heads.join(' / '),
-    '|',
-    rows.map((r) => `${r.textContent} [${r.title}]`).join(' / '),
-  );
-  if (rel.hidden || rows.length !== want)
-    fail(`the goodwill list of holder ${holder.id} has ${rows.length} rows, expected ${want}`);
-  if (
-    !rows.every((r) =>
-      /^(Owes .+ \d+ rations?|Is owed \d+ rations? by .+?)(would give up to \d+ rations?)?$/.test(r.textContent),
-    )
-  ) {
-    fail('a goodwill row does not read "Owes X N rations" or "Is owed N rations by X"');
-  }
-  const given = rows.filter((r) => r.querySelector('i.give'));
-  if (
-    !given.length ||
-    !given.every((r) =>
-      ['Grain above the floor', 'Own reserve', 'Goodwill'].every((label) =>
-        new RegExp(`(^| · )${label}[^·]* (0|[+−]\\d+)( ·|$)`).test(r.title),
-      ),
-    )
-  ) {
-    fail("no goodwill row of a holder shows what it would give, with its allowance's parts on hover");
-  }
-  // a pawn with no balance of a ration or more has no list
-  const none = [...settlers.querySelectorAll('button[data-pawn]')]
-    .map((x) => +x.dataset.pawn)
-    .find((id) => st.pawns[id].alive && !Sim.goodwillOf(st, id).some((x) => Math.abs(x.balance) >= 1));
-  if (none === undefined) fail('every listed pawn has a goodwill balance');
-  else {
-    settlers.querySelector(`button[data-pawn="${none}"]`).click();
-    tick(20);
-    if (/Owes and is owed/.test(rel.innerHTML)) fail(`pawn ${none}, with no balance, shows a goodwill list`);
-  }
-  // the means to marry (VB-908): an unmarried pawn whose home is weighed shows the means it holds on the meter, marked at the asked
-  {
-    const ids = [...settlers.querySelectorAll('button[data-pawn]')].map((x) => +x.dataset.pawn),
-      who = ids.find((id) => {
-        const b = Sim.marryBar(st, id);
-        return b && (b.kind === 'short' || b.kind === 'means');
-      });
-    if (who === undefined) console.log('means: no listed pawn is weighed for the means to marry');
-    else {
-      settlers.querySelector(`button[data-pawn="${who}"]`).click();
-      tick(20);
-      const st8 = [...doc.querySelectorAll('#tileStats .stat')].find((e) => /Means to marry/.test(e.textContent)),
-        m = st8 && st8.querySelector('.meter');
-      if (!m || m.querySelectorAll('b').length !== 1 || !/marry/.test(m.title))
-        fail(`pawn ${who}'s means to marry is not a meter marked at the asked`);
-      else console.log('means:', m.title);
-    }
-  }
-  // The History tab (VB-099) on the card of a pawn, a farm and a village: it opens, lists events of the record with their dates, each
-  // filter by kind narrows it, and a name in a line selects what it names. The village log lists the record's last lines.
-  const hist = doc.getElementById('historyList'),
-    tabH = doc.getElementById('tabHistory'),
-    opened = [];
-  const openHistory = (what, pick) => {
-    pick();
-    tick(20);
-    if (doc.getElementById('tileTabs').hidden) {
-      fail(`no tabs on the card of ${what}`);
-      return;
-    }
-    tabH.click();
-    tick(2);
-    if (
-      doc.getElementById('tileHistory').hidden ||
-      !doc.getElementById('tileFacts').hidden ||
-      tabH.getAttribute('aria-selected') !== 'true'
-    ) {
-      fail(`the History tab of ${what} did not open`);
-    }
-    const all = hist.querySelectorAll('p:not(.more)').length; // the line that tells of earlier events not listed has no date
-    if (!all || hist.querySelectorAll('time').length !== all)
-      fail(`the history of ${what} has ${all} lines, not each with its date`);
-    for (const k of doc.querySelectorAll('#historyKinds button')) {
-      k.click();
-      tick(2);
-      if (k.getAttribute('aria-pressed') !== 'true' || hist.querySelectorAll('time').length > all)
-        fail(`the filter ${k.textContent} of ${what}`);
-    }
-    doc.querySelector('#historyKinds [data-history=""]').click();
-    tick(2);
-    opened.push(`${what} ${all}`);
-  };
-  const farmId = st.households[holder.household].farmstead,
-    farm = st.farmsteads[farmId];
-  openHistory('a pawn', () => settlers.querySelector(`button[data-pawn="${holder.id}"]`).click());
-  // its farm is told by a line that names it: founders hold theirs from the start, a pawn who left a crowded village founds or settles at one
-  if (!hist.textContent.includes(farm.name) || !/was born/.test(hist.textContent))
-    fail("a holder's history lacks its birth or its farm");
-  openHistory('a farm', () => settlers.querySelector(`button[data-farm="${farmId}"]`).click());
-  openHistory('a village', () => settlers.querySelector(`button[data-village="${farm.village}"]`).click());
-  const link = hist.querySelector('button.name[data-farm]');
-  if (!link) fail("no farm's name in the village's history is a link");
-  else {
-    link.click();
-    tick(5);
-    const shown = doc.getElementById('tileName').textContent;
-    if (shown !== link.textContent) fail(`the link ${link.textContent} selected ${shown}`);
-    if (doc.getElementById('tileHistory').hidden) fail('following a name left the History tab');
-  }
-  doc.getElementById('tabFacts').click();
-  tick(2);
-  if (doc.getElementById('tileFacts').hidden || !doc.getElementById('tileHistory').hidden)
-    fail('the Details tab did not come back');
-  // The feast (VB-996) on the farm's card: a household with a living holder says whether it would lay out a feast, on the meter marked at
-  // what it keeps first (the village's own card went, Kim 10 Dec 2026)
-  {
-    const box = doc.getElementById('tileStats'),
-      hh = st.households[farm.household];
-    settlers.querySelector(`button[data-farm="${farm.id}"]`).click();
-    tick(5);
-    const chip = doc.getElementById('tileName').textContent === farm.name;
-    // the feast (VB-996): a household with a living holder says whether it would lay out a feast, on the meter marked at what it keeps first
-    if (chip && hh.holder !== null && st.pawns[hh.holder].alive) {
-      const fe = [...box.querySelectorAll('.stat')].find((e) =>
-          /Feast/.test(e.querySelector('.stat-name').textContent),
-        ),
-        m = fe && fe.querySelector('.meter');
-      if (farm.fields.length && ![...box.querySelectorAll('.stat-name')].some((e) => e.textContent === 'Tilth'))
-        fail("the farm's card lacks its fields' tilth (VB-719)");
-      if (
-        !m ||
-        m.querySelectorAll('b').length !== 1 ||
-        !/feast/i.test(m.title) ||
-        !/Seed for its fields/.test(fe.title)
-      )
-        fail("the household's card does not say whether it would feast, with the rule's parts");
-      else console.log('feast:', fe.title);
-    }
-  }
-  const recent = settlers.querySelector('[data-fold="recent"]');
-  recent.open = true;
-  recent.dispatchEvent(new win.Event('toggle'));
-  tick(2);
-  const lines = settlers.querySelectorAll('[data-fold="recent"] .log p').length,
-    told = Sim.villageLog(st).length;
-  if (!lines || lines !== told || lines > 40)
-    fail(`the village log shows ${lines} lines, the record's log has ${told}`);
-  if (!settlers.querySelector('[data-fold="recent"] .log button.name')) fail('no name in the village log is a link');
-  console.log(`history: ${opened.join(', ')} lines; the village log ${lines} lines`);
-}

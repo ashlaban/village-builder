@@ -591,6 +591,12 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
   // a household short of its means at the round plans none, and logs it once
   {
     const [q, m2] = three();
+    // short by the test's own hand before the round (Kim, 11 Dec 2026: flour counts as food, so a house is no longer short for having
+    // milled its grain): its grain down to 150 and no flour, as the house kept home on its winter morning above
+    Sim.advance(q, roundDay - 1 - q.t);
+    const h2 = q.households[q.pawns[m2].household];
+    Stores.take(q, h2, 'grain', Stores.grainOf(h2) - 150, 'spoilage');
+    Stores.take(q, h2, 'flour', Stores.flourOf(h2), 'spoilage');
     Sim.advance(q, roundDay + 11 - q.t);
     fed(q);
     Sim.advance(q, 10);
@@ -744,8 +750,9 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
       "the head's opportunities list her visit, by her name: " + JSON.stringify(hers),
     );
     assert.strictEqual(Sim.orderVisit(q, q.player.pawn, v1, 0), true, 'the head plans it');
+    // (her own plan: the other houses' sons may plan theirs, now that a house that has milled its grain can spare the food)
     assert.deepStrictEqual(
-      q.visits.map((e) => [e.pawn, e.village]),
+      q.visits.filter((e) => e.pawn === v1).map((e) => [e.pawn, e.village]),
       [[v1, 0]],
       'the plan is hers',
     );

@@ -37,7 +37,7 @@ import * as Seasonal from './seasonal.ts';
 import * as Plans from './plans.ts';
 import * as M_sim_asks from './asks.ts';
 import { heirRanking } from './heirranking.ts';
-import { foodSum, FOOD_STORED } from './foodneed.ts';
+import { foodSum, FOOD_LASTING } from './foodneed.ts';
 // year, at its first review after the autumn count, a head whose plan's targets are met, whose store holds food beyond the year's need
 // and the seed and whose hands stood idle over a third of the last season has a surplus, and takes one project from a menu weighed by its
 // values: a field beyond those it needs, a claim on land (a new hay meadow), a farm for its heir, a storehouse, a barn (not while an heir
@@ -114,9 +114,9 @@ function torpShare(st: State, hh: Household) {
     if (o.source === 'torp') days += Obligations.left(o);
   return hands ? (days * OUTER.hours) / (hands * (WORK[1] - WORK[0]) * SEASON_DAYS) : 0;
 }
-// Food held beyond the seed (the store, the sheaves, the meals and the larder less the grain reserved), against MENU.years of need.
+// Food held beyond the seed (all that lasts: sim/foodneed's FOOD_LASTING, less the grain reserved), against MENU.years of need.
 function foodSpare(st: State, hh: Household) {
-  const store = foodSum(st, hh, FOOD_STORED);
+  const store = foodSum(st, hh, FOOD_LASTING);
   return store - Stores.reserved(st, hh, 'grain') - MENU.years * YEAR_DAYS * dailyNeed(st, hh);
 }
 // Every target of the plan met now: the fields it wants, the woodpile's goal of the season, the hay for its herds' winters; the stores

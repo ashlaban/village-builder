@@ -43,10 +43,11 @@ type CropTable = { barley: Sown; rye: Sown; peas: Sown; wheat: Sown; oats: Sown;
 // takes k at the driest, 'wet' k at the wettest, 'bare' k when the season is both coldest and driest (the bare frost). ripens: the
 // summer's warmth moves its ripening (sim/weather ripeShift). ----
 // Spring cereal calibration: net rations per field = yield * realized harvest fraction - seed. At FIELDS.expect (0.75), barley gives
-// 50, wheat 60 and oats 44.5. Four fields staggered between barley and wheat give 220 against 216 annual rations for 3 adults and 3 children.
-// At equal harvest fractions oats lead below 8/18, barley between 8/18 and 23/44, wheat above 23/44. Weather can shift these crossings.
-// For 2 adults and 2 children eating three rations daily, sowing one spring field and eating until ripeness takes 80 rations for oats,
-// 103 for barley or 135 for wheat, before harvest and processing time. These are household budgets; rotationChoice uses its own score.
+// 100, wheat 120 and oats 89. At equal harvest fractions oats lead below 8/18, barley between 8/18 and 23/44, wheat above 23/44.
+// Weather can shift these crossings. These are household budgets; rotationChoice uses its own score.
+// Ripening (game days, a game day a real week), grounded in the North's own reports (docs/research/crops-history.md): six-row barley
+// was the quickest grain, about 13 to 14 weeks from sowing; oats wanted two or three weeks more, and spring wheat as long or longer;
+// field peas about as long as barley. Each scaled with barley's 15 (Kim, 8 Dec: barley ripens in about 14 to 16 game days).
 const CROPS: CropTable = {
   // The spring staple: moderate seed cost and return when a farm cannot afford the larger wheat sowing.
   barley: {
@@ -70,7 +71,8 @@ const CROPS: CropTable = {
     yield: 200,
     seed: 50,
     sow: [2, 0, 5],
-    ripe: 42,
+    ripe: 39, // sown autumn 1 to 6, ripe summer 4 to 9: rye was reaped late July to mid August (docs/research/crops-history.md); at 42 a
+    // field sown late in its window was ripe a day or two before it was lost on autumn's first day
     wear: 0.08,
     winter: true,
     lost: [2, 0],
@@ -87,7 +89,7 @@ const CROPS: CropTable = {
     yield: 120,
     seed: 40,
     sow: [0, 0, 9],
-    ripe: 18,
+    ripe: 14, // about barley's; was 18 when barley took 26
     wear: 0,
     gain: 0.04,
     weather: [
@@ -102,7 +104,7 @@ const CROPS: CropTable = {
     yield: 288,
     seed: 96,
     sow: [0, 0, 9],
-    ripe: 29,
+    ripe: 18, // three weeks after barley; was 29, ripe at or past the frost when sown after spring day 4
     wear: 0.1,
     weather: [
       [1, 'w', 0.15],
@@ -112,12 +114,12 @@ const CROPS: CropTable = {
     ripens: true,
     hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
-  // A thin granary: little seed tied up, an early harvest, and light wear. The smaller crop buys fewer meals on productive land.
+  // A thin granary: little seed tied up and light wear, ripening later than barley. The smaller crop buys fewer meals on productive land.
   oats: {
     yield: 164,
     seed: 34,
     sow: [0, 0, 9],
-    ripe: 21,
+    ripe: 17, // two weeks after barley (oats ripened after barley, not before)
     wear: 0.04,
     weather: [
       [0, 'r', 0.12],

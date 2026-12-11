@@ -72,45 +72,6 @@ function commandWords(c) {
   return VERB_WORDS[c.verb] || c.verb;
 }
 const pc = (x) => `${Math.round(x * 100)}%`; // a share as a percentage (page/meter reads it too)
-// A pawn's card says only how it stands to the player (Kim, 10 Nov: the played pawn is fixed, and changes at its death or by the Debug
-// panel): the played pawn's card leads to its actions; after its death, its own card says so and a living pawn the player may go on
-// as offers it (the list is the succession box's, below).
-let cardPlayHTML = '';
-function renderPlay(id) {
-  const p = st.pawns[id],
-    pl = st.player;
-  let h = '';
-  if (pl && st.pawns[pl.pawn].died !== null) {
-    const next = Sim.successor(st, pl.pawn);
-    if (pl.pawn === id)
-      h = `<p class="hint">You played this pawn, who has died. ${
-        next ? `You go on as ${esc(Sim.fullName(st.pawns[next.id]))}.` : 'The line has ended.'
-      }</p>`;
-    else if (next && next.id === id && pl.ended === null)
-      h = `<button type="button" class="primary" id="playAs" data-card="succeed">Go on as ${esc(Sim.fullName(p))}</button>`;
-  } else if (pl && pl.pawn === id)
-    h = '<p class="hint">You play this pawn. <button type="button" data-card="actions">Your acts</button></p>';
-  if (h !== cardPlayHTML) {
-    cardPlayHTML = h;
-    $('cardPlay').innerHTML = h;
-  }
-  $('cardPlay').hidden = !h;
-}
-$('cardPlay').addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-card]');
-  if (!b || !st || selPawn < 0) return;
-  if (b.dataset.card === 'actions') {
-    openPanel('actions');
-    renderActions();
-    return;
-  }
-  const id = selPawn,
-    r = Sim.succeed(st, id);
-  succAt = 0;
-  playMsg = r === true ? null : { id, text: r };
-  if (r === true) openPanel('actions');
-  else showPawn(id);
-});
 // What a yes to offer `oid` would bring, as pawn `by` reckons it (VB-1100; Sim.offerPreview: the offer settled on a copy of the state by
 // the simulation's own rules), drawn before Yes and No, pictures before words: each who moves as its portrait, an arrow and the farm it
 // goes to; each farm as its icon with its holder after (and the farm that holds it in trust, or empty); the home's first heir after; the

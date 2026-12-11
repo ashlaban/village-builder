@@ -149,7 +149,7 @@ const ALERT_RULES = [
       k: 'gap',
       level: 1,
       icon: TILE_CHAINS[g.goal].icon(),
-      n: fmtDays(g.days, 'icon'),
+      n: String(g.days), // plain text: the column escapes n (fmtDays 'icon' is markup)
       line:
         `${cap(what)} before ${g.deadline.what}: ${fmtDays(g.days)} left, and nothing in the plan` +
         (gaps.length > 1 ? ` (${plural(gaps.length, 'place')})` : ''),

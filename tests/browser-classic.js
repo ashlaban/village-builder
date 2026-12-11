@@ -53,7 +53,7 @@ const errors = [],
             'let st = null,\n  speed = 1,\n  selPawn = -1; window.__play = { get st() { return st; }, Sim, focusPawn, ' +
               'get speed() { return speed; }, get choose() { return choose; }, ' +
               'look: (i) => { stopIntro(); followPlayed = false; cam.x = w.hx[i]; cam.y = w.hy[i]; cam.z = zt = 1.5; vel.x = vel.y = 0; }, ' +
-              'selectFarm, cam: () => ({ x: cam.x, y: cam.y }), gliding: () => !!intro, ' +
+              'cam: () => ({ x: cam.x, y: cam.y }), gliding: () => !!intro, ' +
               'drawn: () => ({ farms: farmDrawn.map((a) => a.slice()), villages: villageDrawn.map((a) => a.slice()), rigs: rigs.slice() }), ' +
               'drawings: () => { const h = app.renderer.graphicsContext._gpuContextHash; let n = 0; for (const k in h) if (h[k]) n++; return n; }, render: () => app.render(), ' +
               'set st(v) { st = v; }, world: () => w, ticker: () => app.ticker, setSpeed: (v) => { speed = v; }, advance: (dt) => advanceSimulation(dt), ' +
@@ -333,29 +333,13 @@ const errors = [],
     for (const m of bad) fail(m);
   }
   const landOverlay = () => page.keyboard.press('l'); // by its key: the old map bar's list is gone
-  // the old dock went (Kim, 9 Dec 2026): People and the family tree by their keys; Debug and Actions by the page's own
-  // functions (window.__play), as the new interface's corner and the cards open them
-  for (const k of ['l', 'p', 't', 'l']) {
+  // the old dock went (Kim, 9 Dec 2026): the family tree by its key; Debug and Actions by the page's own functions (window.__play), as
+  // the new interface's corner opens them (the old People sheet and tile card went, Kim 10 Dec 2026)
+  for (const k of ['l', 't', 'l']) {
     if (k === 'l') await landOverlay();
     else await page.keyboard.press(k);
     await page.waitForTimeout(500);
     if (k === 't') await page.click('#treeClose');
-  }
-  // the History tab (VB-099) of a village, a farm and a pawn, with each filter by kind
-  await page.keyboard.press('p');
-  await page.click('#settlers .village-block > summary');
-  await page.click('#settlers [data-village]');
-  // the village's own card went (Kim, 10 Dec 2026): its green's card keeps the History tab; the farm and the pawn come from the People sheet
-  for (const next of [null, '#settlers [data-farm]', '#tileList [data-pawn]']) {
-    if (next) {
-      await page.click('#tabFacts');
-      if (next.startsWith('#settlers')) await page.keyboard.press('p');
-      await page.click(next);
-    }
-    await page.click('#tabHistory');
-    await page.waitForSelector('#historyList time');
-    for (const kind of await page.$$('#historyKinds button')) await kind.click();
-    await page.click('#historyKinds [data-history=""]');
   }
   // VB-1145: a glide lasts 1.1 s of frame time, and a frame counts for at most 50 ms (page/frame), so under 20 frames a second it
   // outlasts any wait by the clock: the camera is read once the glide has ended, not after a time
@@ -389,7 +373,7 @@ const errors = [],
   await playSelected();
   if ((await page.evaluate(() => window.__play.st.player && window.__play.st.player.pawn)) !== played)
     fail('Play as did not inhabit the pawn');
-  // VB-1027: Play as leaves the camera on the played pawn's farm, wherever the pawn is; and opening the People sheet does not move it
+  // VB-1027: Play as leaves the camera on the played pawn's farm, wherever the pawn is
   {
     await page.waitForTimeout(300);
     await glided();
@@ -403,12 +387,6 @@ const errors = [],
       });
     const a = await at(); // the glide's last frame may still settle: a move is more than a world unit
     if (!(a.off < 1)) fail(`Play as left the camera ${a.off.toFixed(1)} tiles from the played pawn's farm`);
-    await page.keyboard.press('p');
-    await page.waitForTimeout(1500);
-    await glided();
-    const b = await at();
-    if (Math.hypot(b.x - a.x, b.y - a.y) > 1)
-      fail(`opening the People sheet moved the camera: ${JSON.stringify(a)} to ${JSON.stringify(b)}`);
     await page.evaluate(() => window.__play.drawer('debug'));
     await page.click('[data-act="play"]');
     await page.waitForSelector('#playBox [data-play="auto"]'); // the sheet as Play as left it
@@ -536,8 +514,8 @@ const errors = [],
   await page.click('#succession button[data-news]');
   await page.waitForFunction(() => document.getElementById('succession').hidden);
   await stopPlaying();
-  // a marriage offer in the page (VB-273): the played pawn's match waits from its asking; the panel asks, the answer No leaves both unmarried
-  // and the refusal is in the pawn's History tab. The state is the same island at the round, made in the page as tests/offers.js makes it.
+  // a marriage offer in the page (VB-273): the played pawn's match waits from its asking; the panel asks, the answer No leaves both unmarried.
+  // The state is the same island at the round, made in the page as tests/offers.js makes it.
   {
     await page.evaluate(() => window.__play.setSpeed(0));
     const ids = await page.evaluate(() => {
@@ -653,11 +631,6 @@ const errors = [],
     await page.evaluate(() => window.__play.drawer('debug'));
     await page.click('[data-act="unplay"]');
     await page.click('#drawerClose');
-    await page.evaluate((id) => window.__play.focusPawn(id), ids.man);
-    await page.click('#tabHistory');
-    await page.waitForSelector('#historyList time');
-    if (!/refused/.test(await page.locator('#historyList').textContent()))
-      fail('the refusal is not in the History tab');
   }
   await page.waitForTimeout(1000);
   await browser.close();
@@ -666,7 +639,7 @@ const errors = [],
     process.exit(1);
   }
   console.log(
-    'browser: no console or page errors (generate, skip a year, land on, settlers, culture, tree, land off, the History tab of a village, a farm and a pawn; play a pawn: the automatic behaviour off and the pawn idle in working hours, a skip to the next event, its death and going on as its heir, a marriage offer answered No)',
+    'browser: no console or page errors (generate, skip a year, land on, tree, land off; play a pawn: the automatic behaviour off and the pawn idle in working hours, a skip to the next event, its death and going on as its heir, a marriage offer answered No)',
   );
 })().catch((e) => {
   console.error(e);
