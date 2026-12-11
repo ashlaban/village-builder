@@ -91,8 +91,7 @@ function peatTrips(st: State, hh: Household) {
   const c = cal(st.t),
     plan = st.plans.households.get(hh.id);
   if (c.season !== 1 || !plan) return 0;
-  const short =
-    targetOf(plan, 'wood').seasons[1] - (hh.wood - Stores.reserved(st, hh, 'wood') + PEAT.worth * (hh.peat || 0));
+  const short = targetOf(plan, 'wood').seasons[1] - Stores.fuelFree(st, hh);
   return short > 1e-9 ? Math.ceil(short / (PEAT.worth * st.ECON.woodPerTrip)) : 0;
 }
 // The goods the household still wants, below its head's target for each (VB-698): clay and bog iron while it holds fewer loads (by
@@ -179,7 +178,7 @@ const KIND = {
     if (j.good !== 'peat') return DIG.urgency;
     const hh = st.households[j.farm.household],
       goal = targetOf(st.plans.households.get(hh.id), 'wood').seasons[1],
-      free = hh.wood - Stores.reserved(st, hh, 'wood') + PEAT.worth * (hh.peat || 0);
+      free = Stores.fuelFree(st, hh);
     return Math.max(DIG.urgency, (goal - free) / goal);
   },
   // the load, dug as the work ends (VB-1748): the tile falls by one, and the basket holds what it gave (none if the tile was spent
