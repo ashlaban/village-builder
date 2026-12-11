@@ -171,29 +171,27 @@ function u2CalPop(t) {
     '</div>'
   );
 }
-if (UI2) {
-  u2.calp.addEventListener('click', (e) => {
-    const seg = e.target.closest('[data-cal]'),
-      info = e.target.closest('[data-calinfo]');
-    if (info && u2CalTap) u2CalTap.info = !u2CalTap.info;
-    else if (seg) {
-      const r = u2.calp.getBoundingClientRect(),
-        sr = seg.getBoundingClientRect(),
-        same = u2CalTap && u2CalTap.k === seg.dataset.cal && u2CalTap.kind === seg.dataset.kind,
-        x = Math.max(8, Math.min(r.width - 250, e.clientX - r.left - 40));
-      u2CalTap = same
-        ? null
-        : {
-            k: seg.dataset.cal,
-            kind: seg.dataset.kind,
-            a: +seg.dataset.a,
-            x,
-            y: sr.bottom - r.top + 8,
-            info: false,
-          };
-    } else if (!e.target.closest('.u2-cpop')) u2CalTap = null;
-    else return;
-    redraw('cal');
-    renderCal();
-  });
-}
+u2.calp.addEventListener('click', (e) => {
+  const seg = e.target.closest('[data-cal]'),
+    info = e.target.closest('[data-calinfo]');
+  if (info && u2CalTap) u2CalTap.info = !u2CalTap.info;
+  else if (seg) {
+    const r = u2.calp.getBoundingClientRect(),
+      sr = seg.getBoundingClientRect(),
+      same = u2CalTap && u2CalTap.k === seg.dataset.cal && u2CalTap.kind === seg.dataset.kind,
+      x = Math.max(8, Math.min(r.width - 250, e.clientX - r.left - 40));
+    u2CalTap = same
+      ? null
+      : {
+          k: seg.dataset.cal,
+          kind: seg.dataset.kind,
+          a: +seg.dataset.a,
+          x,
+          y: sr.bottom - r.top + 8,
+          info: false,
+        };
+  } else if (!e.target.closest('.u2-cpop')) u2CalTap = null;
+  else return;
+  redraw('cal');
+  renderCal();
+});

@@ -266,62 +266,60 @@ Object.assign(UI_CLICKS, {
 });
 // A tap on a bar unfolds its panel (a second shuts it); a task of the plan slides along its lane to a new place in the order (Kim, 2 Dec).
 const laneDrag = { el: null, x0: 0, on: false, at: 0 };
-if (UI2) {
-  u2.ahead.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-lp]');
-    if (!b || performance.now() - laneDrag.at < 300) return;
-    ui.lpop = ui.lpop === b.dataset.lp ? null : b.dataset.lp;
-    ui.lhands = ui.lstep = null;
-    ui.pc = null;
-    ui.aheadHTML = '';
-    redraw('plan');
-  });
-  u2.ahead.addEventListener('pointerdown', (e) => {
-    const b = e.target.closest('.u2-lbar.mine');
-    if (b) Object.assign(laneDrag, { el: b, x0: e.clientX, on: false });
-  });
-  addEventListener('pointermove', (e) => {
-    const D = laneDrag;
-    if (!D.el) return;
-    const dx = e.clientX - D.x0;
-    if (!D.on && Math.abs(dx) < 8) return;
-    D.on = true;
-    D.el.classList.add('drag');
-    D.el.style.transform = `translateX(${dx}px)`;
-  });
-  addEventListener('pointerup', () => {
-    const D = laneDrag,
-      b = D.el;
-    D.el = null;
-    if (!b || !D.on) return;
-    D.at = performance.now();
-    const from = +b.dataset.i,
-      mid = (r) => r.left + r.width / 2,
-      x = mid(b.getBoundingClientRect()),
-      // its place among the plan's tasks in its own lane: before the first it was dropped ahead of, else after the last
-      row = [...b.closest('.u2-lane').querySelectorAll('.u2-lbar.mine')]
-        .filter((o) => o !== b)
-        .map((o) => ({ i: +o.dataset.i, x: mid(o.getBoundingClientRect()) }))
-        .sort((p, q) => p.x - q.x),
-      k = row.filter((o) => o.x < x).length,
-      to =
-        k < row.length
-          ? row[k].i > from
-            ? row[k].i - 1
-            : row[k].i
-          : row.length
-            ? row[k - 1].i > from
-              ? row[k - 1].i
-              : row[k - 1].i + 1
-            : from;
-    b.style.transform = '';
-    b.classList.remove('drag');
-    if (to !== from) {
-      ui.lpop = null;
-      UI_CLICKS.pmove({ from, to });
-      if (ui.pmove) ui.pc = `t:${from}`; // the knock-on waits for the player's word on the task's card
-    }
-    ui.aheadHTML = '';
-    redraw('sheet', 'marks', 'plan');
-  });
-}
+u2.ahead.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-lp]');
+  if (!b || performance.now() - laneDrag.at < 300) return;
+  ui.lpop = ui.lpop === b.dataset.lp ? null : b.dataset.lp;
+  ui.lhands = ui.lstep = null;
+  ui.pc = null;
+  ui.aheadHTML = '';
+  redraw('plan');
+});
+u2.ahead.addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('.u2-lbar.mine');
+  if (b) Object.assign(laneDrag, { el: b, x0: e.clientX, on: false });
+});
+addEventListener('pointermove', (e) => {
+  const D = laneDrag;
+  if (!D.el) return;
+  const dx = e.clientX - D.x0;
+  if (!D.on && Math.abs(dx) < 8) return;
+  D.on = true;
+  D.el.classList.add('drag');
+  D.el.style.transform = `translateX(${dx}px)`;
+});
+addEventListener('pointerup', () => {
+  const D = laneDrag,
+    b = D.el;
+  D.el = null;
+  if (!b || !D.on) return;
+  D.at = performance.now();
+  const from = +b.dataset.i,
+    mid = (r) => r.left + r.width / 2,
+    x = mid(b.getBoundingClientRect()),
+    // its place among the plan's tasks in its own lane: before the first it was dropped ahead of, else after the last
+    row = [...b.closest('.u2-lane').querySelectorAll('.u2-lbar.mine')]
+      .filter((o) => o !== b)
+      .map((o) => ({ i: +o.dataset.i, x: mid(o.getBoundingClientRect()) }))
+      .sort((p, q) => p.x - q.x),
+    k = row.filter((o) => o.x < x).length,
+    to =
+      k < row.length
+        ? row[k].i > from
+          ? row[k].i - 1
+          : row[k].i
+        : row.length
+          ? row[k - 1].i > from
+            ? row[k - 1].i
+            : row[k - 1].i + 1
+          : from;
+  b.style.transform = '';
+  b.classList.remove('drag');
+  if (to !== from) {
+    ui.lpop = null;
+    UI_CLICKS.pmove({ from, to });
+    if (ui.pmove) ui.pc = `t:${from}`; // the knock-on waits for the player's word on the task's card
+  }
+  ui.aheadHTML = '';
+  redraw('sheet', 'marks', 'plan');
+});

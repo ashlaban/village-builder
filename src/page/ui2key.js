@@ -61,11 +61,9 @@ function renderKey() {
   u2.keybtn.setAttribute('aria-label', `The key: ${o.name}`);
   u2.keyhead.innerHTML = `<b>${icon}</b><h2>${L ? L.name : o.name}</h2>`;
 }
-if (UI2) {
-  // the overlays' keys move into the unfolded key; page/overlays shows the one on and hides the rest, as before
-  for (const o of OVERLAYS) {
-    o.keyEl.classList.remove('panel');
-    u2.keyp.appendChild(o.keyEl);
-  }
-  u2.keybtn.addEventListener('click', () => u2Fold(u2.keyp.hidden ? 'key' : null));
+// the overlays' keys move into the unfolded key; page/overlays shows the one on and hides the rest, as before
+for (const o of OVERLAYS) {
+  o.keyEl.classList.remove('panel');
+  u2.keyp.appendChild(o.keyEl);
 }
+u2.keybtn.addEventListener('click', () => u2Fold(u2.keyp.hidden ? 'key' : null));
