@@ -93,7 +93,9 @@ const ui = {
   /** @type {string | null} */ dayHTML: null, // the day strip as last written
   /** @type {string | null} */ aheadHTML: null, // the lane ahead as last written
 };
-const DAILY_KINDS = ['water', 'cook', 'fodder', 'milk']; // done every day whatever the season's order
+// done every day whatever the season's order; grinding (at the quern, or the trip to the mill) and threshing while there is grain to grind
+// or sheaves to thresh (Kim, 11 Dec 2026: standing chores, switched on once)
+const DAILY_KINDS = ['water', 'cook', 'fodder', 'milk', 'grind', 'thresh'];
 const playedHouse = () => {
   const id = played(),
     hh = id >= 0 && st.pawns[id].household !== null ? st.households[st.pawns[id].household] : null,

@@ -33,6 +33,9 @@ const oid = O.create(st, {
 });
 while (st.t < D * Sim.DAY + 6) Sim.advance(st, 0.1);
 Days.seat(st, w, oid);
+// free as the owed day is seated (what she took up at 6:00 of her own household's, a long plowing since grinding is valued by the food it
+// adds, Kim 11 Dec, is let go): the feed's choice for a free pawn is what is checked here
+if (st.agents[w].job) VB['sim/agents'].release(st, st.agents[w]);
 assert.strictEqual(Days.on(st, w), A.id, "she owes household A today's hours");
 const tasksOfA = () => [...(st.jobsBy.get(`household:${A.id}`) || [])];
 assert.ok(tasksOfA().length > 0, 'household A has tasks to give');

@@ -5,7 +5,7 @@ import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { rockKey } from '../world/geology.ts';
-import { YEAR } from './rules.ts';
+import { YEAR, ECON } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
 import * as Workmanship from './workmanship.ts';
@@ -13,6 +13,7 @@ import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import { dailyNeed } from './hunger.ts';
+import * as Value from './value.ts';
 // from when it was made); grinding grain to flour at home, at the grit of the quern's rock; hewing a new quern from a load of sandstone or
 // granite on the heap, of the rock of that load (VB-733); the quern as a good of two kinds
 // Design: design.md, Long work and processing (Milling at home: Decided, Agreed) and The mill and the loom (The quern: Decided, 11 Nov;
@@ -113,6 +114,24 @@ const hewWanted = (st: State, hh: Household) => held(st, hh) < Targets.target(st
 Targets.made({ good: 'quern', unit: 'stone', whole: true, need: () => 1, most: () => 0, held });
 // The heap lacks a load a wanted quern can be hewn of (sim/building's building step fetches one, of a rock that can be hewn).
 const wantsStone = (st: State, hh: Household) => hewWanted(st, hh) && canHew(st, hh) && hewLoad(hh) === null;
+// the rule `grinds` of sim/foodneed: a household grinds its grain with a working quern of its own, or a mill in reach (its grain is
+// then counted a ration a unit, not as grain cooked whole)
+Rules.contribute({
+  rule: 'grinds',
+  source: 'sim/quern',
+  key: 'quern',
+  label: 'A quern, or a mill in reach',
+  tunables: [],
+  value: (st: State, c: { hh: Household }) => (quernOf(st, c.hh) || millNear(st, c.hh) ? 1 : 0),
+});
+// A grinding's worth (sim/value; Kim, 11 Dec 2026: valued like fishing, by the food it adds): the grain it grinds, at most what the
+// flour stock lacks of QUERN.flourDays (the flour about to be eaten), gains 1 - 1 / ECON.unground of a ration a unit over grain cooked
+// whole, in days of food, over the job's hours (`hours`: on a slower rock, longer).
+function grindWorth(st: State, hh: Household, hours: number) {
+  const want = Math.max(0, QUERN.flourDays * dailyNeed(st, hh) - Stores.flourOf(hh)),
+    n = Math.min(QUERN.perHour * QUERN.grindHours, want, Math.max(0, grainOf(hh) - reserved(st, hh, 'grain')));
+  return Value.worth(Value.foodDays(st, hh, n * (1 - 1 / ECON.unground)), hours);
+}
 // ---- grinding: a job at home while the household holds grain above its seed reserve and fewer than QUERN.flourDays of its need in flour ----
 const flourWanted = (st: State, hh: Household) =>
   Stores.flourOf(hh) < QUERN.flourDays * dailyNeed(st, hh) && grainOf(hh) - reserved(st, hh, 'grain') > 1e-9;
@@ -152,7 +171,9 @@ const KINDS: Record<string, JobKind> = {
     type: 'household',
     craft: 'milling', // VB-360
     spot: onTile('quern'),
-    urgency: () => QUERN.urgency.grind,
+    worth: (st: State, j: Job) => grindWorth(st, st.households[j.farm.household], j.hours ?? QUERN.grindHours),
+    urgency: (st: State, j: Job) =>
+      Value.urgencyOf(grindWorth(st, st.households[j.farm.household], j.hours ?? QUERN.grindHours)),
     done: (st: State, j: Job, hh: Household) => {
       ground(st, hh);
     },

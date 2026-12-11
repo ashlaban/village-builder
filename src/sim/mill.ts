@@ -14,6 +14,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { issue } from './commands.ts';
 import { agentOf, ask, defineKind } from './decisions.ts';
 import { bfs, hexSteps } from './hex.ts';
+import { routineCovers } from './steps.ts';
 import * as Workmanship from './workmanship.ts';
 import { freeFor } from './territory.ts';
 import * as Goods from './goods.ts';
@@ -606,6 +607,8 @@ const KINDS: Record<string, JobKind> = {
     },
   },
 };
+// grinding at the mill is the routine `grind`'s, as at the quern (Kim, 11 Dec 2026: one standing chore, the place the household's)
+routineCovers('grind', ['millgrain', 'grindAtMill']);
 carried(KINDS.millstuff, 'millstuff', 'Carrying loads for the mill', 'basket');
 carried(KINDS.millgrain, 'millgrain', 'Carrying grain to the mill', 'sack');
 for (const K of [KINDS.millstuff, KINDS.millgrain])
