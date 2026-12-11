@@ -493,7 +493,7 @@ function askFor(st: State, id: number, at: number | null = null) {
       continue;
     }
     if (r === 'farm' || r === 'plot' || r === 'party') {
-      const got = landRung(st, id, r, answered, !late, heirFirst);
+      const got = landRung(st, id, r, answered, late, heirFirst); // of the round only where the round is run at once
       if (got === 'tried') tried = true;
       else if (got === 'nobody') return tried ? 'nobody' : 'round';
       else if (got !== null) return got;

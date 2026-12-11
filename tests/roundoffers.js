@@ -111,10 +111,12 @@ const steps = (st, d, now, to = VILLAGE_STEPS) => {
 {
   assert.strictEqual(ASK.passes, 3, 'three days');
   const rows = VB['sim/clock'].calendarRows().filter((r) => r.owner === 'sim/round' && r.every !== 'day');
+  // the round is no longer on the clock (Kim, 9-11 Dec 2026): only the village year's reading, at 18:00 of autumn day ASK.day; its steps
+  // remain the run-at-once round's (movingRound, the drawer's button and the tests)
   assert.deepStrictEqual(
     rows.map((r) => r.at),
-    [0, 1, 2].map((d) => `season 2, sday ${ASK.day + d}, hour 12, tick 0-${ROUND_STEPS - 1}`),
-    'the clock shows the three days',
+    [`season 2, sday ${ASK.day}, hour 18`],
+    'the clock shows the village year alone',
   );
   const st = world(),
     due = roundNoon(st, 1),

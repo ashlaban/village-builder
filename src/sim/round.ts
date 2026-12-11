@@ -1,4 +1,4 @@
-// @sys sim/round [agency]: the moving round (autumn days 11 to 13, ASK.passes days; VB-692): on each day each village's step answers the offers
+// @sys sim/round [agency]: the village year (villageYear), matchDay, the moving round run at once only (VB-692): each day a village's step answers the offers
 import type { State, Pawn, Offer, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import { cal, DAY, YEAR, SEASON_DAYS, HUNGER, MARRIAGE, ASK } from './rules.ts';
@@ -30,7 +30,8 @@ import { askMatch, askFor, staleWhy, freeToMarry, kinPush } from './asking.ts';
 //   due to its people (sim/offers, in the order ASK.order; of the matches one is asked by, the best as its side reads it first, VB-693),
 //   and one refused asks anew, due the next day; on the first, each village's roles read afresh, then demand, the plots allotted afresh
 //   and settlement, island-wide; after the last, what is open lapses. Matches, kin pressure, visits, land, places and servants leaving
-//   went to their own days (sim/asking, matchDay; Kim, 9-10 Dec 2026) (split from sim/lifecycle, VB-876)
+//   went to their own days (sim/asking, matchDay; Kim, 9-10 Dec 2026), and the round is off the clock: movingRound runs it at once (the
+//   drawer's button, the tests) (split from sim/lifecycle, VB-876)
 
 /** An offer kept in st.offers: it has its id. */
 export type KeptOffer = Offer & { id: number };
@@ -40,8 +41,9 @@ type Rules = ReturnType<typeof matchRules>;
 type Practice = ReturnType<typeof practice>;
 // The days of the round (ASK.passes, a number to compare whatever its value).
 const PASSES: number = ASK.passes;
-// The moving round (autumn days 11 to 13: ASK.passes days from sday ASK.day; VB-692) runs on the 6-minute steps from noon (VB-201, VB-277).
-// Each day, each village's step, a village a step in the order of village id from the one the year turns to (village k of n on step k
+// The moving round (VB-692), run at once only (movingRound; in play each of its jobs is done when asked, and the year's bookkeeping is
+// villageYear's: Kim, 9-11 Dec 2026), keeps the steps it ran on when it was on the clock, from noon (VB-201, VB-277). Each day, each
+// village's step, a village a step in the order of village id from the one the year turns to (village k of n on step k
 // while n is at most VILLAGE_STEPS, else on floor(k * VILLAGE_STEPS / n)): the offers due to its people are answered (answerDue); on the
 // first day, then its own round (villageRound), and three phases on fixed steps from 18:00, island-wide: demand, claims on empty farms
 // and plots; settlement; and a step where nothing is left (servants leave on their own day, sim/asking courtDay). Fixed, since
@@ -182,6 +184,20 @@ function askAgain(st: State, id: number, not: number, d: number, now: number) {
   if (p.ask !== undefined && p.ask !== null) return;
   askMatch(st, id, Math.floor(now / DAY) * DAY + DAY + 12, { not });
 }
+// The village year's reading (autumn, day ASK.day, 18:00; Kim, 9-11 Dec 2026: the moving round is gone, each job done when asked): the
+// wishes chosen afresh, who wants out (st.demand), the tenancies ended, the plots cleared with nobody to have them allotted afresh, and
+// the crowding read (its waiting adults draw to leave on their own asking days). Bookkeeping only: nobody is offered or asked here.
+function villageYear(st: State) {
+  Crowding.batch(st, () => {
+    chooseWishes(st);
+    countDemand(st);
+    M_sim_tenancy.endTenancies(st);
+    startPlots(st, () => false);
+    markCrowded(st);
+    refreshRoles(st);
+  });
+  st.visualDirty = true;
+}
 // A village's round (VB-277, VB-693; design.md, A village's round): what is left of it once the wished matches, proposals, kin pressure
 // and visits went to their own days (matchDay, sim/asking; Kim, 9-10 Dec 2026): the roles read afresh after its marriages.
 function villageRound(st: State, v: number, married: [number, number][]) {
@@ -316,4 +332,4 @@ function proposed(st: State, by: number, v: number, rules: Rules, taken: Set<num
   } else if (r === true && heldBy(st, m, 'match')) (taken.add(m), taken.add(f));
 }
 const X_PAGE = ['movingRound'] as const;
-export { X_PAGE as PAGE, movingRound, roundPhase, ROUND_STEPS, matchDay };
+export { villageYear, X_PAGE as PAGE, movingRound, roundPhase, ROUND_STEPS, matchDay };

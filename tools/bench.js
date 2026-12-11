@@ -13,7 +13,7 @@ const SYSTEM_BUDGETS = {
   'paths and routes': 5.3,
   'hunger and meals': 3,
   byre: 1.2,
-  'the moving round': 1.1,
+  'the village year': 1.1,
   meetings: 1,
   herds: 0.2,
   meadows: 0.1,
@@ -39,7 +39,7 @@ const LINES = [
   ['Longest 6-minute step (ms)', 'longestMs', 60, 'also on small-y40 (tests/history.js)'],
   ['99th percentile step (ms)', 'p99Ms'],
   ['Simulation (ms/living pawn-day)', 'msPerPawnDay'],
-  ['Moving round, its call (ms)', 'movingRoundMs', 60, 'a 6-minute step'],
+  ['Village year, its call (ms)', 'movingRoundMs', 60, 'a 6-minute step'],
   ['Meetings, its call (ms)', 'meetingsMs', 60, 'a 6-minute step'],
   // Save counts the main thread only (Kim, 9 November): gzip may run in a worker, so it is reported beside it.
   ['Save: encode + stringify, main thread (ms)', 'saveMainMs', 500],
@@ -141,7 +141,7 @@ function measure(name) {
   const fixture = F.loadFixture(name, { make: false });
   if (!fixture) return { error: 'missing fixture; run node tools/fixtures.js make' };
   const { st, stamp } = fixture;
-  // A whole game year (VB-203, Kim, 9 November): winter, the meetings and the moving round fall inside the window, in their own steps.
+  // A whole game year (VB-203, Kim, 9 November): winter, the meetings and the village year fall inside the window, in their own steps.
   perf.reset();
   const from = st.t,
     steps = [],
@@ -162,7 +162,7 @@ function measure(name) {
     const row = systems.find((r) => r.system === name);
     return row && row.calls ? row.longestMs : NaN;
   };
-  const movingRoundMs = callMs('the moving round'),
+  const movingRoundMs = callMs('the village year'), // the key kept for the history: the round's place is the year's reading
     meetingsMs = callMs('meetings');
   // Heap is the used heap immediately after the simulation window, before save and microbench allocations.
   const heapMB = process.memoryUsage().heapUsed / 1e6;
