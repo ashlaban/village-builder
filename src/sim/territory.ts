@@ -387,7 +387,8 @@ function settleOutland(st: State, now = false) {
 // few, the rest lies beyond it, up to WOOD.far, own land first and nearest first; those trips cost the longer walk (VB-421). Reckoned at
 // the autumn meeting (landMeeting), when a farm is founded in the village, and when a tile of it is cut bare or built on (woodTaken);
 // never daily. One bounded search (the tiles within WOOD.reach) a call, and a second (within WOOD.far) when the first finds too few.
-// Empty when no forest lies within WOOD.far.
+// When no forest lies within WOOD.far, the nearest free forest beyond it, up to WOOD.beyond, a long day's walk (Kim, 11 Dec: a village
+// whose wood has run out fells farther off rather than freeze). Empty when none lies within WOOD.beyond.
 const woodSize = (st: State, v: Village) =>
   Math.min(WOOD.cap, Math.max(WOOD.least, WOOD.perHousehold * occupied(st, v)));
 function reckonWood(st: State, v: Village) {
@@ -411,6 +412,7 @@ function reckonWood(st: State, v: Village) {
   };
   let list = search(-1, WOOD.reach);
   if (list.length < size) list = list.concat(search(WOOD.reach, WOOD.far));
+  if (!list.length) list = search(WOOD.far, WOOD.beyond);
   const wood = list.slice(0, size).map(([t]) => t);
   if (st.landDirty) for (const t of new Set([...(v.wood || []), ...wood])) st.landDirty.add(t);
   v.wood = wood;
@@ -422,7 +424,8 @@ function woodTaken(st: State, t: number) {
 }
 // Why village v may not cut on tile t, or null (VB-1653: a tile the player chooses to fell on): the tiles reckonWood may give its wood,
 // whatever its size: woodland with trees standing, not in use, no other village's wood, its own land or free forest (freeFor), within
-// WOOD.far walking steps of its centre. A tile of its wood now is one. One bounded search a call: a player's act, never daily.
+// WOOD.far walking steps of its centre (WOOD.beyond when its wood is empty, as reckonWood reaches). A tile of its wood now is one. One
+// bounded search a call: a player's act, never daily.
 function woodWhy(st: State, v: Village, t: number) {
   const w = st.w;
   if (!Number.isInteger(t) || t < 0 || t >= w.biome.length) return `there is no tile ${t}`;
@@ -432,7 +435,7 @@ function woodWhy(st: State, v: Village, t: number) {
   for (const u of st.villages)
     if (u !== v && u.wood && u.wood.includes(t)) return `the trees at ${t} are ${u.name}'s wood`;
   if (!freeFor(st, t, v.id)) return `the trees at ${t} are not ${v.name}'s to fell`;
-  if (!bfs(w, v.center, WOOD.far, walkable(w)).dist.has(t))
+  if (!bfs(w, v.center, v.wood && v.wood.length ? WOOD.far : WOOD.beyond, walkable(w)).dist.has(t))
     return `the trees at ${t} are beyond a day's walk of ${v.name}`;
   return null;
 }
