@@ -254,16 +254,24 @@ function reapWorth(st: State, j: Job) {
   if (C.fallow || j.common || hid === null || hid === undefined) return null;
   return Value.worth(Value.foodDays(st, st.households[hid], FIELDS.expect * C.yield), C.hours.reap + C.hours.thresh);
 }
-// The worth of a household's threshing (sim/value): the grain of the first field's sheaves in its barn that its eating wants threshed
-// within THRESH_AHEAD game days, beyond the food it has ready, in days of food now, over the threshing's hours. Sheaves in the barn keep,
-// so threshing adds days of survival only where the household would run short of ready food before it threshes (as on the barn floor
-// in the winter: docs/research/crops-history.md); a household short of food threshes before it reaps on, the rest mow and reap first.
-// Worth no days when none of the grain is wanted that soon.
+// The worth of a household's threshing (sim/value): the grain of the first field's sheaves in its barn, in days of food now, over the
+// threshing's hours: a household short of food threshes before it reaps on. While its hay is still to make (a mowing or hay carrying of
+// its own is posted: sim/meadows posts mowing only in the haymaking window while hay is wanted, VB-227), the sheaves wait in the barn and
+// only the grain its eating wants within THRESH_AHEAD game days beyond the food it has ready counts: the hay does not wait, the sheaves
+// keep (docs/research/crops-history.md), so the meadows are mown first (VB-2189). Once the hay is in, the barn is threshed as before, and
+// its grain is on hand to eat, sell, lend and give (gifts and loans read threshed grain: a barn left full all autumn starved the poor).
 const THRESH_AHEAD = 12;
+function threshWaits(st: State, j: Job) {
+  const mine = st.jobsBy.get(`household:${j.owner.id}`);
+  if (mine) for (const o of mine) if (o.live && (o.kind === 'mow' || o.kind === 'hay')) return true;
+  return false;
+}
 function threshWorth(st: State, j: Job) {
   const hh = st.households[j.owner.id],
-    short = M_sim_hunger.dailyNeed(st, hh) * THRESH_AHEAD - M_sim_pot.spareFood(st, hh),
-    r = Math.min(hh.unthreshed[0] || 0, Math.max(0, short));
+    lot = hh.unthreshed[0] || 0,
+    r = threshWaits(st, j)
+      ? Math.min(lot, Math.max(0, M_sim_hunger.dailyNeed(st, hh) * THRESH_AHEAD - M_sim_pot.spareFood(st, hh)))
+      : lot;
   return Value.worth(Value.foodDays(st, hh, r), j.hours ?? HOURS.thresh);
 }
 const harvestUrgency = (st: State, j: Job, U0: number) => {
