@@ -91,11 +91,12 @@ const DITCH = { share: 0.75, years: 1 / wearOf('drain'), hours: 60 };
 //   over DITCH.years, read in closed form by ditchOf; written only when ditching is done (ditchDug, VB-721).
 const ditchOf = (st: State, fd: Field) => (fd.ditch ? worn(fd.ditch, fd.ditchAt ?? 0, st.t, DITCH.years) : 0);
 // The share of field fd's fertility its wetness leaves now: 1 on dry ground; on wet ground the loss less the share its ditch takes away.
-// Read at the standing crop (sim/fields) and the field's card. Allocates nothing.
-const wetFactor = (st: State, fd: Field) => {
+// Allocates nothing. wetNow: that loss itself, as a crop reads it (sim/crops landFactor).
+const wetNow = (st: State, fd: Field) => {
   const loss = wetLoss(st.w, fd.tile);
-  return loss > 0 ? 1 - loss * (1 - DITCH.share * ditchOf(st, fd)) : 1;
+  return loss > 0 ? loss * (1 - DITCH.share * ditchOf(st, fd)) : 0;
 };
+const wetFactor = (st: State, fd: Field) => 1 - wetNow(st, fd);
 // The ditches of field fd dug (sim/drain): as new, from now.
 function ditchDug(st: State, fd: Field) {
   fd.ditch = 1;
@@ -114,6 +115,7 @@ export {
   tilthOf,
   ditchOf,
   wetFactor,
+  wetNow,
   ditchDug,
   X_PAGE as PAGE,
 };

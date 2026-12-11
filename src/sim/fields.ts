@@ -4,7 +4,7 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HERD, DEER, DAY, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.ts';
-import { CROPS } from './crops.ts';
+import { CROPS, landFactor } from './crops.ts';
 import { emit } from './events.ts';
 import { next as rnd } from './rng.ts';
 import * as M_sim_ownership from './ownership.ts';
@@ -14,7 +14,7 @@ import { cropFactor, ripeShift } from './weather.ts';
 import * as Projects from './projects.ts';
 import { clearScrub, lapse, wild, SPREAD, LAPSE } from './spread.ts';
 import { lossOver } from './lying.ts';
-import { wearSoil, rested, tilthOf, wetFactor } from './soil.ts';
+import { wearSoil, rested, tilthOf, wetNow } from './soil.ts';
 import * as M_sim_courses from './courses.ts';
 import { nextStep, failed } from './courses.ts';
 import { isOpen, TASKS, doneAt } from './landyear.ts';
@@ -102,9 +102,8 @@ const trample = (fd: Field, deer = false) => {
 function standing(st: State, fd: Field) {
   return (
     (CROPS[fd.crop].yield ?? NaN) *
-    fd.fert *
+    landFactor(fd.crop, fd.fert, wetNow(st, fd)) * // the crop's answer to rich land and wet ground (sim/crops)
     fd.soil *
-    wetFactor(st, fd) *
     (1 + tilthOf(st, fd)) *
     cropFactor(st, fd.crop) *
     (1 - HERD.stray.loss) ** (fd.trampled || 0) *
