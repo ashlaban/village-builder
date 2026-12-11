@@ -248,10 +248,12 @@ const ALERT_RULES = [
       level: 1,
       icon: taskIcon(t) + actIcon('wait'),
       n: late.length > 1 ? String(late.length) : '!',
+      // first in the plan, there is no earlier place (the playtest of 11 Dec: "move it earlier" on the first task, Earlier greyed out)
       line:
-        `${C ? C.name : cap(t.kind)} will miss ${d.what || 'its deadline'} at this place in the plan` +
+        `${C ? C.name : cap(t.kind)} will miss ${d.what || 'its deadline'} ` +
+        (P.tasks.indexOf(t) === 0 ? 'even first in the plan' : 'at this place in the plan') +
         (late.length > 1 ? ` (and ${late.length - 1} more)` : '') +
-        ': move it earlier',
+        (P.tasks.indexOf(t) === 0 ? '' : ': move it earlier'),
       go: Number.isInteger(t.site) && t.site >= 0 ? { tile: t.site, chain: null } : undefined,
     };
   },
