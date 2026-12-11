@@ -44,6 +44,25 @@ asking day, once a season (sim/asking):
 Not built: a refused tenancy still ends at the village year, its household leaving at once, not by a `move` Decision with notice and
 a penalty for delay (Kim, 5 Dec). The debug button and the tests make everyone ask at once with `askAll`.
 
+## The 30-year test for wants (11 December 2026)
+
+Populous medium, seeds 3 and 11, 30 years, on main after the round was gone. Each year, every grown pawn of 18 to 39 who holds no
+place (not a holder or a holder's spouse) was noted with its situation, and what it had done a year later: about 1,800
+person-years, 1,075 pawns.
+
+- **Nobody is stuck.** Not one of them went 8 years doing nothing. Each year 70% acted: married into a place, took a farm, plot or
+  torp, went into service, or staked new land.
+- **Like situations do choose differently.** Within one group (same sex, age band, heir or not, servant or not, crowded village or
+  not), some act and some wait. An heir of 18 or 19 acts in 41 to 52% of years, a younger son in a crowded village in 64 to 77%, and an
+  unmarried woman in 78 to 94%.
+- **Ambition does not explain who acts.** In nearly every group, those who acted and those who waited have the same mean ambition
+  (about 0.5 against 0.5). Their home's grain does not explain it either, except at 20 to 24, where the poorer act more. Within a
+  group, what decides is timing: whose asking day comes when a partner, a place or a plot is free.
+
+So no "wants" are needed for anyone to find a place. But the panel cannot explain why one pawn waited and its like did not: the
+reason is the timing, which the panel does not show. If a choice should read from character, ambition would have to weigh more in
+the asking (today it weighs only in the draw to leave for new land). That is a question for Kim, not built.
+
 ## The three kinds
 
 - **`ask` "Ask for the hand"**: who: a pawn's spokesman (its head, or itself where the custom lets it). Options: the
