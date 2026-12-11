@@ -29,6 +29,7 @@ import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import { seedNeed } from './hunger.ts';
 import { reviewWant } from './exchange.ts';
+import { reviewBuy } from './woodsale.ts';
 import { rotationWhy, turnWhy, swapWhy, fieldsChoice, rotationChoice } from './rotations.ts';
 import { fieldsWanted, fieldWhy, pickField, beginField, letGoWhy, fieldToLetGo } from './fieldplans.ts';
 import { takeRotation, outOfTurn, swapSteps } from './courses.ts';
@@ -158,6 +159,8 @@ const HOUSEHOLD_EMPTY = {
   grants: null,
   placed: null,
   want: null,
+  buy: null,
+  sold: 0,
   aim: null,
   chosen: null,
 };
@@ -237,6 +240,7 @@ function reviewed(st: State, plan: HouseholdPlan | VillagePlan, c: Cal, why = 'd
   if (c.doy >= HERD.countDay && plan.counted !== c.year && hh.herds.length) plan.counted = c.year;
   reserveSeed(st, hh, plan);
   reviewWant(st, plan, hh, why); // a cow wanted (VB-390): plan.want, sim/exchange's
+  reviewBuy(st, plan, hh, why); // timber or firewood bought at a neighbour's woodpile: plan.buy, sim/woodsale's
   plan.build = buildStep(st, plan, hh); // the building step (VB-332): open while the house is to be raised onto stone, and where its stone comes from
   VB.runReviewStages(st, { plan, c, why: why as VB.ReviewWhy }); // the head's projects (sim/projectmenu, VB-255), its outlook (sim/outlook, VB-666), ...
 }

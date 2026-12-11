@@ -33,6 +33,7 @@ import * as M_sim_quern from './quern.ts';
 import * as M_sim_whetstone from './whetstone.ts';
 import * as M_sim_ironwork from './ironwork.ts';
 import * as M_sim_exchange from './exchange.ts';
+import * as M_sim_woodsale from './woodsale.ts';
 import * as M_sim_fieldwork from './fieldwork.ts';
 import * as Fieldwork from './fieldwork.ts';
 import * as Meadows from './meadows.ts';
@@ -226,6 +227,7 @@ const KINDS: Record<string, JobKind> = {
 KINDS.dig = M_sim_dig.KIND; // digging clay and bog iron (VB-359): its record is sim/dig's
 KINDS.herd = M_sim_grazing.KIND;
 KINDS.lead = M_sim_exchange.KIND;
+KINDS.buy = M_sim_woodsale.KIND; // timber or firewood fetched from a seller's woodpile (sim/woodsale)
 KINDS.drove = M_sim_droving.KIND; // animals that changed household led home from where they stand (VB-674)
 Object.assign(KINDS, M_sim_whetstone.KINDS); // cutting whetstones and hewing a grindstone (VB-743)
 Object.assign(KINDS, M_sim_quern.KINDS); // grinding and hewing a quern (VB-009): their records are sim/quern's
@@ -466,6 +468,7 @@ ASK.farmAfterPlans.push(rule('millgrain'), rule('grindAtMill')); // grain carrie
 ASK.farmAfterPlans.push(rule('burntar'), rule('tarhouse'), rule('tarboat')); // tar (VB-301, sim/tar)
 ASK.farmAfterPlans.push(rule('boilsalt'), rule('boilaway')); // salt (VB-700, sim/saltpan), and on a salt trip (Kim, 6 Dec)
 ASK.farmAfterPlans.push(rule('fire')); // pots (VB-366, sim/pottery)
+ASK.farmAfterPlans.push(rule('buy')); // timber or firewood fetched from a seller's woodpile (sim/woodsale)
 ASK.farmAfterPlans.push(rule('smelt'), rule('mendtools'), rule('poles')); // iron, the tools and fence poles (VB-701, VB-121, sim/ironwork)
 ASK.farmAfterPlans.push(rule('cobble'), rule('harness')); // shoes and harness (VB-911, sim/leather)
 ASK.farmAfterPlans.push(rule('spin'), rule('weave')); // wool to cloth (VB-362, sim/textile)

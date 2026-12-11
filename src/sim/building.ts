@@ -1072,6 +1072,7 @@ export {
   raiseBoothWhy,
   raiseBooth,
   roofless,
+  homeSites,
   shelterStands,
   stakeShelter,
   fetchTimber,

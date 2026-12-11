@@ -27,6 +27,12 @@ const { reserved } = Stores;
 
 // The woodpile's goal this season, and the level under which a second hand cuts: the household's standing plan's targets (sim/plans).
 const woodTargets = (st: State, hh: Household) => targetOf(st.plans.households.get(hh.id), 'wood');
+// The firewood household hh has promised buyers and not yet seen fetched (sim/woodsale, plan.sold): felled and cut beyond its own goal.
+// @reads plan.sold: sim/woodsale loads after this module (it reads the pile's reads here), so it cannot be asked
+const soldOf = (st: State, hh: Household) => st.plans.households.get(hh.id)?.sold ?? 0;
+// The pile's goal this season: the plan's, and the firewood promised to buyers.
+const goalNow = (st: State, hh: Household, season = cal(st.t).season) =>
+  woodTargets(st, hh).seasons[season] + soldOf(st, hh);
 // The timber the household holds, felled and home, not yet cut (VB-1653; absent: none), in the woodpile's loads.
 const timberOf = (hh: Household) => (hh.timber !== undefined && hh.timber > 1e-9 ? hh.timber : 0);
 // ---- firewood cut wherever timber lies (VB-1931; Kim, 27 Nov 2026: "cut should be possible on any tile with timber that you or
@@ -85,7 +91,7 @@ const timberLoose = (st: State, hh: Household) => Math.max(0, timberOf(hh) - tim
 const woodHave = (st: State, hh: Household) => fuelFree(st, hh) + timberLoose(st, hh);
 const woodAmount = (st: State, hh: Household) => {
   const P = st.ECON.woodPerTrip,
-    short = Math.ceil((woodTargets(st, hh).seasons[cal(st.t).season] - woodHave(st, hh)) / P - 1e-9),
+    short = Math.ceil((goalNow(st, hh) - woodHave(st, hh)) / P - 1e-9),
     trip = hh.carts.reduce((n, c) => Math.max(n, (c.kind === 'ox' ? TRAVEL.cart : TRAVEL.hand) / TRAVEL.load), 1);
   return woodHave(st, hh) + Math.max(0, Math.min(short, trip)) * P;
 };
@@ -118,7 +124,7 @@ const timberKept = (st: State, hh: Household) => {
 const timberFree = (st: State, hh: Household) => Math.max(0, timberOf(hh) - timberKept(st, hh));
 const fireAmount = (st: State, hh: Household) => {
   const free = fuelFree(st, hh),
-    want = Math.max(woodTargets(st, hh).seasons[cal(st.t).season] - free, hh.cold > 0 ? st.ECON.woodPerTrip : 0);
+    want = Math.max(goalNow(st, hh) - free, hh.cold > 0 ? st.ECON.woodPerTrip : 0);
   return free + Math.min(timberFree(st, hh), want);
 };
 // Whether a plan of the household's members holds a firewood task at its house (VB-1932): its cutting then cuts all the timber home
@@ -308,7 +314,7 @@ const KINDS: Record<string, JobKind> = {
       };
       const T = woodTargets(st, hh);
       const have = woodHave(st, hh);
-      if (wood.length && have < T.seasons[c.season]) {
+      if (wood.length && have < goalNow(st, hh, c.season)) {
         const amount = woodAmount(st, hh);
         post(`wood:h${hh.id}`, wood[0], { farm: f, amount });
         if (have < T.second) post(`wood:h${hh.id}b`, wood[0], { farm: f, amount });
