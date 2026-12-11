@@ -113,10 +113,18 @@ function timberWork(st: State, holder: unknown, at: unknown, c: Cal, post: Post)
     for (const n of plotTimber(st, v)) fetchTimber(v, n, post);
     for (const id of v.farmsteads) {
       const f = st.farmsteads[id];
-      fetchTimber(v, shelterTimber(st, f) || farmTimber(st, f), post); // the shelter's, then its cottage's (VB-1666, VB-1937)
+      fetchTimber(v, shelterTimber(st, f) || cottageTimber(st, f, c), post); // the shelter's, then its cottage's (VB-1666, VB-1937)
       for (const n of Projects.timberOf(st, f)) fetchTimber(v, n, post);
     }
   }
+}
+// The walls' timber of farm f's own cottage (farmTimber), ranked as the cottage's stages are (sim/sites farmWork: before other work once
+// the cottage does not wait, MATCH.urgency.shelter): ranked below it, the trips never came before the day was full, and the walls
+// waited all year for their wood (VB-2166).
+function cottageTimber(st: State, f: Farmstead, c: Cal) {
+  const n: TimberSite | null = farmTimber(st, f);
+  if (n && f.household !== null && !cottageWaits(st, st.households[f.household], f, c)) n.shelter = true;
+  return n;
 }
 // Settlers build their cottage (sim/settle): the open stage of their household's cottage plan (sim/cottageplan).
 // A household with no roof yet raises its shelter on the house tile first (VB-1544, VB-1666; design.md, Settling in steps, 3): its

@@ -144,8 +144,9 @@ const BAR = () =>
       f.fields[0].stage = 'ripe';
       st.t = Math.floor(st.t / VB.sim.YEAR) * VB.sim.YEAR + (2 * VB.sim.SEASON_DAYS + 5) * VB.sim.DAY + 9;
     });
-    // (a Decision ready has its own alerts, #790: they are left out here, the column's order of the field's two is what is checked)
-    const FIELD = "#u2Acol .u2-yalert:not([data-k^='alert-dec-'])";
+    // (a Decision ready has its own alerts, #790, and a store short its own, #834: they are left out here, the column's order of the
+    // field's two is what is checked)
+    const FIELD = "#u2Acol .u2-yalert:not([data-k^='alert-dec-']):not([data-k^='alert-store-'])";
     await page.waitForFunction((q) => document.querySelectorAll(q).length >= 2, FIELD);
     const chips = await page.evaluate(
       (q) =>
