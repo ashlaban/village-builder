@@ -256,7 +256,10 @@ for (const kept of [false, true]) {
   const P = s.plans.households.get(0),
     step = () => Steps.taskPlan(s, 0).steps[0];
   assert.strictEqual(setAutoOff(s, 0), true);
-  assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'plow:f0.0', by: 3 }), true); // a hoeing of 40 hours (Kim, 8 Dec): the third day
+  // a hoeing by the third day, made 70 hours (a test's write; 40 at Kim's 8 Dec hours): the other member, given it at the edit's
+  // allotment (Kim, 11 Dec), would end 40 hours in time
+  assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'plow:f0.0', by: 3 }), true);
+  s.jobs.get('plow:f0.0').hours = 70;
   if (kept) assert.strictEqual(Sim.plan(s, 0, 'keep', { i: 0 }), true);
   assert.strictEqual(Sim.plan(s, 0, 'sleep', { from: 9, until: 8 }), true);
   P.nextReview = 1e9; // a cadence that would not look for days

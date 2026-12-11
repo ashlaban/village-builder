@@ -8,6 +8,7 @@ import { CHILD } from './roles.ts';
 import { on } from './events.ts';
 import * as Steps from './steps.ts';
 import { age } from './records.ts';
+import { illNow } from './deaths.ts';
 import { KINDS, GOALS, goalGone, dailyNow } from './kinds.ts';
 import { eligible } from './eligibility.ts';
 import { PLAN_OPS, HOUSEHOLD_TASK_OPS } from './controller.ts';
@@ -290,7 +291,8 @@ function weigh(st: State, hh: Household, id: number, steps: RecordStep[], H: Hea
     if (s.by === undefined) continue;
     const short = need - until(st, s.by, per);
     if (short <= 0) {
-      if (s.state === 'at-risk') Steps.atRisk(st, s, null);
+      // at risk for its hand's illness (giveBack): it stays so while the hand is ill
+      if (s.state === 'at-risk' && !(s.risk && s.risk.why === 'fell ill' && illNow(st, id))) Steps.atRisk(st, s, null);
     } else if (d > s.by && !s.kept) {
       if (takeBack(st, hh, id, s, g, H, c)) need -= e;
       else Steps.atRisk(st, s, { short: roundH(short), since: s.risk ? s.risk.since : hour }); // no other hand: it stays, at risk, with its one hand

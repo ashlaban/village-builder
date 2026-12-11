@@ -19,7 +19,7 @@ import {
 import { trustOf, heldFarms } from './ownership.ts';
 import { onProject, projectsOf } from './projects.ts';
 import { builtTiles } from './fieldplans.ts';
-import { KINDS, ASK, GOALS, rule as ruleOf } from './kinds.ts';
+import { KINDS, ASK, GOALS, rule as ruleOf, goalSteps } from './kinds.ts';
 import type { AskRule } from './kinds.ts';
 import { ownerKey } from './work.ts';
 import { freeHands, dropJob, release } from './agents.ts';
@@ -98,6 +98,13 @@ const SUGGEST = 'suggest';
 // a gift) and carries kind k wherever its job stands (the timber at the wood for the booth at the house), or null.
 const wholeGoal = (st: State, hid: number, k: string): RecordStep | null =>
   goalTaskOf(st, hid, (g) => g.key === undefined && !BY_HAND.includes(g.kind) && carriesAny(g.kind, k));
+// A goal task of household hid's plans whose steps list job `key` posted (a cart or goods left at a felling, fetched by key), or null.
+const stepOfGoal = (st: State, hid: number, key: string): RecordStep | null =>
+  goalTaskOf(st, hid, (g) => {
+    if (g.key !== undefined || !GOALS[g.kind]) return false;
+    const S = goalSteps(st, hid, g.kind, g.site, g);
+    return !!S && S.steps.some((y) => !!y.job && y.job.key === key);
+  });
 // Whether a task of goal kind g carries a job of kind k (any goal kind: the farmstead's booth, a rung's building, a gift's carrying).
 const carriesAny = (g: string, k: string) => !!GOALS[g] && GOALS[g].kinds.includes(k);
 function byHandStep(
@@ -108,7 +115,7 @@ function byHandStep(
   site: number,
 ): true | RecordStep | typeof SUGGEST | null {
   if (carried(k)) return taskStep(st, hid, key, k, site, carries, false);
-  const s = taskStep(st, hid, key, k, site, carriesAny, false) || wholeGoal(st, hid, k);
+  const s = taskStep(st, hid, key, k, site, carriesAny, false) || wholeGoal(st, hid, k) || stepOfGoal(st, hid, key);
   if (s) return s;
   const plan = planOf(st, 'household', hid);
   if (plan && recursKind(plan, k)) return true;
