@@ -828,6 +828,36 @@ const inheritance = (st, yes) => {
     'the move is carried, and finishCottage with it',
   );
 }
+// a head short of hands asks a neighbour's head for them (no head of the runs may be short in their 46 days: the day calls its idle
+// members, Kim 11 Dec): its field ploughed, a test's post of the job
+{
+  const st = runs[0],
+    hs = held(st).filter((h) => st.pawns[h.holder].household === h.id),
+    vil = (h) => st.farmsteads[h.farmstead].village,
+    A = hs.find((h) => hs.some((o) => o !== h && vil(o) === vil(h))),
+    f = st.farmsteads[A.farmstead],
+    fd = f.fields[0];
+  fd.stage = 'stubble';
+  VB['sim/jobs'].post(st, `plow:f${f.id}.${fd.id}`, 'plow', { type: 'household', id: A.id }, fd.tile, {
+    field: fd,
+    farm: f,
+  });
+  assert(
+    first(
+      st,
+      'ask',
+      hs
+        .filter((h) => h !== A)
+        .map((B) => ({
+          actor: A.holder,
+          target: B.holder,
+          args: { basis: 'hands', wants: { hands: 1, hours: 4 } },
+          source: 'planner',
+        })),
+    ),
+    'an ask of hands is carried',
+  );
+}
 assert.deepStrictEqual(failures, [], 'a cache differs from its derivation after a verb');
 // Every verb is carried (VB-2051 struck the last eight). The list only shrinks: a new verb is carried here, or added to it with the reason.
 const NOT_YET = [];

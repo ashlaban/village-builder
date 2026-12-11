@@ -23,7 +23,7 @@ const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 12 });
 st.makeFields = false;
 D.SWITCH.duties = true; // the default author gives duties (off until Kim's answer, VB-1771)
 for (const p of st.pawns) p.dutyAsked = 0; // no member asks of its own accord here (VB-1556: sim/voice dutyLook), only the head's rule gives
-Sim.advance(st, 28); // the second day, 10:00: the household's reviews are behind it (its trip to the woods under way)
+Sim.advance(st, 3); // the first day, 9:00: the household's first review and allotment are behind it (its trip to the woods under way)
 const hh = st.households[0],
   plan = st.plans.households.get(0),
   c = Sim.cal(st.t);
@@ -33,6 +33,9 @@ const holder = (type) => {
   return s ? s.who[0] : null;
 };
 const review = () => VB.runReviewStages(st, { plan, c, why: 'day' });
+// a review on the day's lists, its trip standing (the first review came before the first allotment; a morning's review reads
+// yesterday's lists, whose chores are done by evening now that no member looks for work outside the plan: Kim, 11 Dec)
+review();
 
 // 0. Only types of recurring work without a window: each has a kind due each day or lived by; no type of the field's windowed work.
 {

@@ -1,9 +1,8 @@
 // @sys sim/jobs [agency]: the job board: a task posted and taken down; each review hour the due-queue's and the reviews' asks of the kinds' rules
-import type { OwnerRef, State, Job, Household, Farmstead, Agent, RecordStep } from '../types.ts';
+import type { OwnerRef, State, Job, Household, Farmstead, RecordStep } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS } from './rules.ts';
-import { CHILD, MATCH } from './roles.ts';
 import {
   stepFor,
   byHand,
@@ -14,19 +13,19 @@ import {
   drawnAt,
   onStanding,
   villageProposed,
+  goalTaskOf,
+  recursKind,
 } from './steps.ts';
 import { trustOf, heldFarms } from './ownership.ts';
-import { age } from './records.ts';
-import { onProject } from './projects.ts';
+import { onProject, projectsOf } from './projects.ts';
 import { builtTiles } from './fieldplans.ts';
-import { KINDS, ASK, GOALS, rule as ruleOf } from './kinds.ts';
+import { KINDS, ASK, GOALS, rule as ruleOf, goalSteps } from './kinds.ts';
 import type { AskRule } from './kinds.ts';
 import { ownerKey } from './work.ts';
 import { freeHands, dropJob, release } from './agents.ts';
 import { routineAsks } from './routines.ts';
-import { reviewWhy, mayLook, WINDOWED, dueNow, again } from './plandays.ts';
-import { planOf, reviewed, landStep } from './plans.ts';
-import * as Levies from './levies.ts';
+import { reviewWhy, WINDOWED, dueNow, again } from './plandays.ts';
+import { planOf, reviewed, landStep, edited } from './plans.ts';
 import { slotArrived, slotOut, slotIn, recurHolds } from './day.ts';
 // (sim/kinds), and the asks of a member without a task; a task posted is slotted into its holder's days as they stand, which are allotted
 // anew at the morning and where a slot finds nobody (sim/day; VB-1758; Kim, 3 Dec: not at 14:00)
@@ -63,12 +62,18 @@ const carried = (k: string) => (CARRIED || (CARRIED = new Set(BY_HAND.flatMap((g
 const carries = (g: string, k: string) => BY_HAND.includes(g) && GOALS[g].kinds.includes(k);
 // Whether a rule may post job `key` of kind k at `site` for `owner`: true where planning by hand does not reach; else the task step
 // that carries it, or null (held back).
-function planned(st: State, owner: OwnerRef | null, key: string, k: string, site: number): true | RecordStep | null {
+function planned(
+  st: State,
+  owner: OwnerRef | null,
+  key: string,
+  k: string,
+  site: number,
+): true | RecordStep | typeof SUGGEST | null {
   if (owner && owner.type === 'household' && !recurHolds(st, owner.id, k)) return null; // a chore dropped from a plan by hand
   if (owner && owner.type === 'village') return adoptVillage(st, owner.id, key, k, site);
   if (!owner || owner.type !== 'household') return true;
-  if (!carried(k)) return byHand(st, owner.id) ? true : adoptByKey(st, owner.id, key, k, site);
-  if (byHand(st, owner.id)) return taskStep(st, owner.id, key, k, site, carries, false);
+  if (byHand(st, owner.id)) return byHandStep(st, owner.id, key, k, site);
+  if (!carried(k)) return adoptByKey(st, owner.id, key, k, site);
   // an automatic head adopts what its rule proposes as a task of the household's plan (pawn controller step 3; Kim, 3 Dec)
   const hh = st.households[owner.id];
   if (hh.holder === null) return true;
@@ -83,6 +88,42 @@ function planned(st: State, owner: OwnerRef | null, key: string, k: string, site
   if (proposing) proposing.add(s);
   if (hourly) hourly.add(s);
   return s;
+}
+// A household planned by hand does only what its plan holds (Kim, 10 Dec: "only what you plan"): a job its rule posts is the work of a
+// task of its members' plans (a goal kind's at its tile, any other by the job's key), of a recurring chore of its plan (sim/day
+// recurHolds), or of a project of its under way; any other is posted as a suggestion (SUGGEST): shown, open to nobody (job.named [])
+// until a task of the plan takes it up (the verb plan's op add by its key). A goal kind's work not planned is held back, as before.
+const SUGGEST = 'suggest';
+// A task of household hid's members' or own plans whose goal kind is no field's (the farmstead, a rung, a foundation, an outbuilding,
+// a gift) and carries kind k wherever its job stands (the timber at the wood for the booth at the house), or null.
+const wholeGoal = (st: State, hid: number, k: string): RecordStep | null =>
+  goalTaskOf(st, hid, (g) => g.key === undefined && !BY_HAND.includes(g.kind) && carriesAny(g.kind, k));
+// A goal task of household hid's plans whose steps list job `key` posted (a cart or goods left at a felling, fetched by key), or null.
+const stepOfGoal = (st: State, hid: number, key: string): RecordStep | null =>
+  goalTaskOf(st, hid, (g) => {
+    if (g.key !== undefined || !GOALS[g.kind]) return false;
+    const S = goalSteps(st, hid, g.kind, g.site, g);
+    return !!S && S.steps.some((y) => !!y.job && y.job.key === key);
+  });
+// Whether a task of goal kind g carries a job of kind k (any goal kind: the farmstead's booth, a rung's building, a gift's carrying).
+const carriesAny = (g: string, k: string) => !!GOALS[g] && GOALS[g].kinds.includes(k);
+function byHandStep(
+  st: State,
+  hid: number,
+  key: string,
+  k: string,
+  site: number,
+): true | RecordStep | typeof SUGGEST | null {
+  if (carried(k)) return taskStep(st, hid, key, k, site, carries, false);
+  const s = taskStep(st, hid, key, k, site, carriesAny, false) || wholeGoal(st, hid, k) || stepOfGoal(st, hid, key);
+  if (s) return s;
+  const plan = planOf(st, 'household', hid);
+  if (plan && recursKind(plan, k)) return true;
+  for (const p of projectsOf(st, 'household', hid)) {
+    const y = p.steps[p.open];
+    if (y && y.kind === k) return true;
+  }
+  return SUGGEST;
 }
 // AI step B1 (Kim, 10 Dec): an automatic head adopts every kind its rules propose for the household as a task of its plan, by the job's
 // key, not only the goal kinds' (BY_HAND); a hand-planned household's other kinds post as before (Kim's call pending).
@@ -130,8 +171,20 @@ let proposing: Set<RecordStep> | null = null,
 // @state job.named (VB-2090; Kim, 2 Dec: several): absent, or the members a task of its household's plan names for it (the step's `who`);
 //   no other pawn may take it (sim/eligibility). Written as a rule posts it for its task; another who has it in hand then leaves it, its
 //   progress kept.
-function handed(st: State, j: Job, s: true | RecordStep): Job {
-  if (s === true) return j;
+// @state job.suggested: absent, or true for a job a household planned by hand was suggested and has not planned (open to nobody,
+//   named []: SUGGEST above); written here as its rule posts it.
+function handed(st: State, j: Job, s: true | RecordStep | typeof SUGGEST): Job {
+  if (s === SUGGEST) {
+    j.suggested = true;
+    j.named = [];
+    for (const id of [...j.claims]) if (st.agents[id] && st.agents[id].job === j) release(st, st.agents[id]);
+    return j;
+  }
+  delete j.suggested;
+  if (s === true) {
+    if (j.named && !j.named.length) delete j.named; // a suggestion planned
+    return j;
+  }
   drawnAt(s, j.key, j.site); // an adopted task by key: at its job's drawn tile
   if (!s.who.length) {
     delete j.named;
@@ -186,17 +239,6 @@ const islandJob = (j: Job) =>
   j.kind === 'boothwater';
 // The due-queue's ask of each time-bound kind: its own rule (a shared rule, as the byre's, posts only that kind there).
 const DUE_RULES = WINDOWED.map((k) => [ruleOf(k)]);
-// What a member without a task asks: the household's kinds but those the due-queue opens.
-const unwindowed = (rules: AskRule[]) => rules.filter((e) => e[0] === null || !WINDOWED.includes(e[0]));
-const LOOK: { farm: AskRule[]; farmAfterPlans: AskRule[]; fieldAt: Record<string, AskRule[]> } = {
-  farm: unwindowed(ASK.farm),
-  farmAfterPlans: unwindowed(ASK.farmAfterPlans),
-  fieldAt: {},
-};
-for (const [g, rules] of Object.entries(ASK.fieldAt)) {
-  const kept = unwindowed(rules);
-  if (kept.length) LOOK.fieldAt[g] = kept;
-}
 // A job no longer posted goes once nobody works it; a land project's at once, its hands freed (its project ended, sim/stakes).
 function sweep(st: State, j: Job) {
   if (j.live || (j.claims.length && !KINDS[j.kind].project)) return;
@@ -333,11 +375,13 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   let built: Set<number> | null = null;
   const review = (type: string, id: number) => {
     const plan = planOf(st, type, id),
-      why = plan && (everyone ? 'day' : reviewWhy(st, plan, hour, c));
+      why = plan && (everyone ? 'day' : reviewWhy(st, plan, hour, c) || (edited(plan) ? 'edit' : null));
     if (!why) return null;
-    const mine = st.jobsBy.get(`${type}:${id}`);
+    const mine = st.jobsBy.get(`${type}:${id}`),
+      byPlayer = edited(plan); // its head edited its tasks: its day is allotted anew once they are posted (sim/plans replan)
     if (mine) for (const j of mine) if (!islandJob(j)) j.live = false;
     reviewed(st, plan, c, why);
+    if (byPlayer) changedFor({ type: type as OwnerRef['type'], id });
     // what the review posts is slotted into the day as it stands, and what its stores or windows made more urgent is slotted again
     // (VB-1854); the day is weighed whole at the morning (VB-1758: it was allotted whole at each review; Kim, 3 Dec: not at 14:00)
     if (type === 'household') {
@@ -393,56 +437,5 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   allotNoted(st, c);
   hourly = null;
 }
-// A member without a task acts on the household's opportunities (design.md section 7, Acting without the plan; VB-249): when matching
-// gave it none of the plan's tasks, the kinds of its household's fields and farm are asked as a review asks them, at most once a
-// household a day (sim/plans, mayLook), and what they report is posted for it to take; nothing is taken down. The pawns whose household
-// looked, to be matched again. A levied member past its levy today does not look (VB-1762: no rule fills its own hours).
-function lookForWork(st: State, idle: Agent[], c: Cal) {
-  const out: Agent[] = [],
-    looked = new Set<number>();
-  let kind: string | null = null,
-    own: OwnerRef | null = null;
-  changed = new Set();
-  arrived = [];
-  const put = (key: string, site: number, extra?: Record<string, unknown>, k = kind, owner = own) => {
-    if (k === null) throw new Error(`a task ${key} posted with no kind (sim/jobs)`);
-    const s = planned(st, owner, key, k, site);
-    if (s) handed(st, post(st, key, k, owner, site, extra), s);
-  };
-  const ask = (rules: AskRule[], holder: Household, at: unknown, f: Farmstead) => {
-    VB.count.oppAsk += rules.length;
-    for (let i = 0; i < rules.length; i++) {
-      kind = rules[i][0];
-      rules[i][1](st, holder, at, c, put, f);
-    }
-  };
-  for (const a of idle) {
-    const p = st.pawns[a.id],
-      hh = p.household === null ? null : st.households[p.household];
-    if (!hh || hh.dissolved || hh.farmstead === null || age(st, p) < CHILD.from) continue;
-    // a levied member with no levy left today is on its own hours: nothing is looked up to fill them (VB-1762)
-    if (Levies.levied(st, hh, p) && !(Levies.capacity(st, hh, p, c) > 1e-9)) continue;
-    const f = st.farmsteads[hh.farmstead],
-      plan = planOf(st, 'household', hh.id);
-    if (f.household !== hh.id || !plan) continue;
-    if (looked.has(hh.id)) {
-      out.push(a);
-      continue;
-    }
-    if (!mayLook(plan, c.day)) continue;
-    looked.add(hh.id);
-    own = { type: 'household', id: hh.id };
-    for (const g of [f, ...heldFarms(st, hh.id)])
-      for (const fd of g.fields) {
-        const rules = LOOK.fieldAt[fd.stage];
-        if (rules) ask(rules, hh, fd, g);
-      }
-    ask(LOOK.farm, hh, f, f);
-    ask(LOOK.farmAfterPlans, hh, f, f);
-    out.push(a);
-  }
-  allotNoted(st, c);
-  return out;
-}
 onStanding(standing);
-export { post, refreshJobs, lookForWork };
+export { post, refreshJobs };

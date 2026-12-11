@@ -302,8 +302,16 @@ function handsOf(s, id) {
     const sum = VB['sim/levies'].PARTS.reduce((x, k) => x + o[k], 0);
     assert.ok(Math.abs(sum - o.H) < 1e-6 && o.H > 0, `day ${o.day}: the parts sum to H (${sum}, ${o.H})`);
   }
+  // levied hours booked for a levied member the household's days gave work (the first, a child of 13, may be given none: the day
+  // calls the members it gives its tasks, Kim 11 Dec)
   assert.ok(
-    H.slice(0, 6).some((o) => o.levied > 0),
+    s.households[0].members
+      .filter((id) => Levies.levyOf(s, id) > 0)
+      .some((id) =>
+        Sim.hours(s, id, today - 10, today + 1)
+          .slice(0, 6)
+          .some((o) => o.levied > 0),
+      ),
     'levied hours are booked',
   );
   assert.ok(VB.count.hoursBook > 0, 'bookings counted');

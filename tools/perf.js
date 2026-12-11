@@ -8,7 +8,7 @@ require('./help.js')(__filename);
 const { loadModules } = require('../tests/lib/load.js');
 // @merge union: its entries merge by name: a system a key; the order is only the report's (tools/merge.js, VB-1679)
 const SYSTEMS = {
-  'jobs refresh and matching': { 'sim/jobs': ['refreshJobs', 'lookForWork'], 'sim/day': ['takeDay', 'dutyRound'] },
+  'jobs refresh and matching': { 'sim/jobs': ['refreshJobs'], 'sim/day': ['takeDay', 'dutyRound'] },
   // VB-108: the plans' share of the jobs line: a holder's review (sim/plans reviewed) and its land step, run inside refreshJobs and
   // timed apart (exclusive), so the jobs line above no longer holds them; the two together are the jobs line of before
   'plans: reviews': { 'sim/plans': ['reviewed', 'landStep'] },

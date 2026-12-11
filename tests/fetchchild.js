@@ -1,7 +1,8 @@
 // @suite fast
 // VB-1240: a small child moved to a new home within a day's walk does not walk there alone. On a tiny state: a child of 3 and a grown
-// of 30 move to another household of the village; the grown fetches the child (the verb fetchChild) and they walk home together. A child
-// moved first, before any grown of its new household, waits where it is; the first grown to join fetches it. A child of 3 fetches no one.
+// of 30 move to another household of the village; the nearest grown of the new household fetches the child (the verb fetchChild) and
+// they walk home together. A child moved first, before any grown of its new household, waits where it is; the first grown to join
+// fetches it. A child of 3 fetches no one.
 const assert = require('assert'),
   VB = require('../src/load.js'),
   Sim = VB.sim;
@@ -56,19 +57,22 @@ function run(childFirst) {
     assert.strictEqual(move(grown), true);
     assert.strictEqual(move(kid), true);
   }
-  assert.ok(st.agents[grown].fetching, 'the grown fetches the child');
+  // the nearest grown of its new household fetches it: the grown moved with it, or one of the household's own nearer
+  const by = st.agents[kid].awaits;
+  assert.ok(Number.isInteger(by) && by >= 0 && st.agents[by].fetching, 'a grown fetches the child');
+  if (childFirst) assert.strictEqual(by, grown, 'the first grown to join fetches it');
   let apart = 0;
   for (let h = 0; h < 12 && !(st.agents[kid].inside && tile(st, kid) === home); h++) {
     Sim.advance(st, 1);
     const [ax, ay] = placeOf(st, st.agents[kid]),
-      [bx, by] = placeOf(st, st.agents[grown]);
-    if (!st.agents[kid].inside && Math.hypot(ax - bx, ay - by) > 30) apart++;
+      [bx, bY] = placeOf(st, st.agents[by]);
+    if (!st.agents[kid].inside && Math.hypot(ax - bx, ay - bY) > 30) apart++;
   }
   assert.ok(st.agents[kid].inside && tile(st, kid) === home, 'the child is home');
   assert.strictEqual(apart, 0, 'the child walked with the grown');
   assert.strictEqual(st.agents[kid].awaits, undefined, 'the child awaits nobody once led');
   to(st, 20);
-  assert.strictEqual(st.agents[grown].fetching, undefined, 'home, the fetch is over');
+  assert.strictEqual(st.agents[by].fetching, undefined, 'home, the fetch is over');
   checkState(st);
 }
 run(false);

@@ -445,6 +445,24 @@ function laneHTML(A, P) {
         : '') +
       '</div>';
   }
+  // the work the household's ways suggest and its plan does not hold (Kim, 10 Dec: a household planned by hand does only what its plan
+  // holds; the rules' ideas wait for the player's tap): one row, its mark in the gutter, a chip a suggestion from now on
+  const sugg = laneSuggested();
+  if (sugg.length)
+    rows +=
+      `<div class="u2-lrow u2-lane sugg"><i class="u2-lwho none" title="Suggested" aria-label="Suggested, not in the plan">` +
+      `${actIcon('plus')}</i><span class="u2-lsugg" style="left:${lanePct(now)}">` +
+      sugg
+        .map((j) => {
+          const pc = `s:${j.key}`;
+          return (
+            `<button type="button" class="u2-lgap sugg${ui.pc === pc ? ' sel' : ''}" data-pc="${esc(pc)}" ` +
+            `aria-label="${esc(`Suggested: ${kindName(j.kind)}`)}" title="${esc(kindName(j.kind))}">` +
+            `${actIcon(KIND_ICON[j.kind] || 'hoe')}</button>`
+          );
+        })
+        .join('') +
+      '</span></div>';
   const span = LANE_SPANS.find((x) => x.k === ui.laneSpan) || LANE_SPANS[2];
   head +=
     `<button type="button" class="u2-lspan" data-hud="lanespan" aria-label="${esc(`${span.say}: tap for another span`)}" ` +
@@ -730,6 +748,37 @@ function laneLyingCard(arg) {
   };
 }
 // The card of a window with nothing planned: its icon, its deadline and the days left, and the act that plans it, the callout's own.
+// The jobs the played head's household was suggested (sim/jobs: a household planned by hand; job.suggested), in the order posted; none
+// for a pawn that is no head, or a household planned automatically.
+function laneSuggested() {
+  const { hh } = playedHouse();
+  if (!hh || hh.holder !== st.player.pawn) return [];
+  return [...(st.jobsBy.get(`household:${hh.id}`) || [])].filter((j) => j.suggested).sort((a, b) => a.id - b.id);
+}
+// The card of suggestion `key`: what it is, why nobody does it, and its acts (into the plan; its place on the map).
+function laneSuggestCard(key) {
+  const j = st.jobs.get(key);
+  if (!j || !j.suggested) return null;
+  const icon = `<span class="gap">${actIcon(KIND_ICON[j.kind] || 'hoe')}</span>`;
+  return {
+    title: kindName(j.kind),
+    icon,
+    facts: [
+      {
+        k: 'sugg',
+        chip: false,
+        icon,
+        why: 'Suggested by the household’s ways: it is not in the plan, so nobody does it. Add it, and it is done.',
+      },
+    ],
+    acts:
+      `<button type="button" class="u2-chip go" data-hud="planadd" data-target="${esc(key)}" ` +
+      `aria-label="Add to the plan">${actIcon('plus')}Plan</button>` +
+      (j.site >= 0
+        ? `<button type="button" class="u2-chip" data-hud="fly" data-tile="${j.site}">${actIcon('target')}Show</button>`
+        : ''),
+  };
+}
 function laneGapCard(tile) {
   const g = planGapsShown().find((x) => x.tile === tile);
   if (!g) return null;
