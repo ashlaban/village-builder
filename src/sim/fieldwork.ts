@@ -675,7 +675,7 @@ const plant: GoalKind = {
   deadline: (st: State, hid: number, where) => {
     const crop = plantCrop(st, hid, where),
       win = sowWindow(st, crop);
-    return win ? { t: win.close, what: `the end of the ${crop} sowing${win.next ? ' next year' : ''}` } : null;
+    return win ? { t: win.close, what: `the end of the ${crop} sowing${win.later ? ' next year' : ''}` } : null;
   },
   // the household's rule that holds a field's hoeing or sowing back: the field beyond what its hands till (the plan's
   // targets.workable), or its sowing refused (the seed, the thaw)
