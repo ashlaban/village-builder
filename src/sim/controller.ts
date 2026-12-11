@@ -724,11 +724,14 @@ function taskCmd(st: State, id: number, t: PawnTask) {
 }
 // ---- what comes next ----
 const handOf = (st: State, id: number) => controlOf(st, id).queue.find((c) => !c.plan) || null;
-// The first job of kind k of the pawn's household that its `work` verb would let it take now, or null.
+// The first job of routine kind k of the pawn's household (its own kind, or one k covers: sim/steps routineCovers) that its `work` verb
+// would let it take now, or null.
 function routineJob(st: State, id: number, k: string) {
   const hid = st.pawns[id].household,
     js = hid === null ? null : st.jobsBy.get(`household:${hid}`);
-  if (js) for (const j of js) if (j.kind === k && VERBS.work.check(st, workCmd(id, j.key)) === null) return j;
+  if (js)
+    for (const j of js)
+      if (Steps.routineOf(j.kind) === k && VERBS.work.check(st, workCmd(id, j.key)) === null) return j;
   return null;
 }
 VB.counter(

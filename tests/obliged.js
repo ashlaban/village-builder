@@ -41,7 +41,8 @@ for (let n = 0; n < 4; n++)
     true,
     'her errand: there and back, twice',
   );
-while (st.t < d2 * D + 19) Sim.advance(st, 0.1);
+// past the last window of her day (the plowing's may close after the end of work)
+while (st.t < d2 * D + 21.5) Sim.advance(st, 0.1);
 assert.ok(VB.count.ranLate > late0, 'she ran late');
 assert.ok(
   opinionOf(st, hh.holder, w) < before,
