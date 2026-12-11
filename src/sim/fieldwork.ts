@@ -11,7 +11,7 @@ import * as M_sim_methods from './methods.ts';
 import * as Methods from './methods.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { emit } from './events.ts';
-import { targetOf } from './steps.ts';
+import { targetOf, taskAt } from './steps.ts';
 import { heldFarms } from './ownership.ts';
 import { log, atFarm } from './records.ts';
 import { sowOpen, frostExpected, frostSeen } from './weather.ts';
@@ -144,10 +144,11 @@ function underHands(st: State, hh: Household, fd: Field, c: Cal, home: Household
     }
   return true;
 }
-// The fields household hh's hands till when field fd of its farm f is beyond them now (underHands), else null (VB-1652: the reason the
-// player's plan gives for a hoeing or a sowing not posted).
-const beyondHands = (st: State, hh: Household, fd: Field, f: Farmstead) =>
-  underHands(st, hh, fd, cal(st.t), homeOf(st, hh, f)) ? null : handsCap(st, hh);
+// The hands' cap is the head's estimate for the fields it chooses itself, no hard rule (Kim, 11 Dec 2026: the player and a head are free
+// to overreach): a field a plan's task carries through (plant, by a member's plan) is hoed and sown whatever the cap. The playtest of
+// 10 Dec: a second field cleared and broken by the player's Plant was held by "the household's hands till 1 field" and never sown.
+const handsAllow = (st: State, hh: Household, fd: Field, c: Cal, f: Farmstead) =>
+  underHands(st, hh, fd, c, homeOf(st, hh, f)) || taskAt(st, hh.id, 'plant', fd.tile) !== null;
 // Whether household hh reckons the plant job of field fd, its hoeing and its sowing, done by the end of the crop's sowing window
 // (VB-2121; Kim, 2 Dec: a job whose end lies outside its window is not begun): the job's hours (CROPS hours) over the household's
 // hands (fieldsWorkable at one field a hand: its working adults, and a team's) against the work hours left in the window. Weighed in
@@ -300,7 +301,7 @@ const KINDS = {
         (CROPS[fd.crop].fallow || seedInSight(st, hh, fd, homeOf(st, hh, f)) > 0) &&
         doneAt('plow', fd) &&
         !(CROPS[fd.crop].fallow && fd.rest === 1) &&
-        (CROPS[fd.crop].fallow || underHands(st, hh, fd, c, homeOf(st, hh, f)))
+        (CROPS[fd.crop].fallow || handsAllow(st, hh, fd, c, f))
       )
         post('plow:' + fieldKey(f, fd), fd.tile, plowJob(st, hh, f, fd));
     },
@@ -342,7 +343,7 @@ const KINDS = {
     // a hoed field, in the sowing window, while the household has the seed for it (sowWhy)
     available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f?: Farmstead) => {
       if (!f) throw new Error('a field kind is asked with its farm, or the village of a common field (sim/fieldwork)');
-      if (doneAt('sow', fd) && sowWhy(st, hh, fd, c) === null && underHands(st, hh, fd, c, homeOf(st, hh, f)))
+      if (doneAt('sow', fd) && sowWhy(st, hh, fd, c) === null && handsAllow(st, hh, fd, c, f))
         post('sow:' + fieldKey(f, fd), fd.tile, fieldJob(f, fd, 'sow'));
     },
   },
@@ -680,9 +681,7 @@ const plant: GoalKind = {
   // targets.workable), or its sowing refused (the seed, the thaw)
   hold: (st: State, hid: number, where, y, tile: number) => {
     if (!where.fd || (y.kind !== 'plow' && y.kind !== 'sow')) return null;
-    const hh = st.households[hid],
-      cap = beyondHands(st, hh, where.fd, where.f);
-    if (cap !== null) return ['hands', cap, tile];
+    const hh = st.households[hid];
     if (y.kind === 'plow' && where.fd.stage === 'stubble' && !CROPS[where.fd.crop].fallow)
       if (!plantFits(st, hh, where.fd, homeOf(st, hh, where.f))) return ['window', where.fd.crop];
     const why = y.kind === 'sow' && where.fd.stage === 'plowed' ? sowWhy(st, hh, where.fd, cal(st.t)) : null;
@@ -754,4 +753,4 @@ const harvest: GoalKind = {
   },
 };
 const GOALS = { plant, harvest };
-export { KINDS, STAGES, GOALS, sowWhy, beyondHands, rowAngle, onField, fieldKey, farmsOf };
+export { KINDS, STAGES, GOALS, sowWhy, rowAngle, onField, fieldKey, farmsOf };

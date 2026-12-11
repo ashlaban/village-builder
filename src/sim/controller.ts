@@ -623,7 +623,7 @@ const WAITS = {
   refused: (text: string) => ({ why: 'refused', text }),
 };
 // ---- the household's own rule that holds an open step's job back (VB-1652): the one closed list, HOLDS, each {rule, text} ----
-// hands: a field beyond what its hands till (sim/fieldwork beyondHands, the plan's targets.workable); sowing: its sowing refused
+// sowing: its sowing refused
 // (sim/fieldwork sowWhy: the seed, the thaw); window: hoeing and sowing no longer fit the sowing window's work hours left (sim/fieldwork
 // plantFits, VB-2121); hay: no hay wanted (sim/meadows hayWanted); timber: no timber home to cut; woodpile: the
 // pile at the season's goal (sim/wood, the firewood job's rule); booth: the booth's timber not all fetched to its tile; wood: no wood
@@ -631,8 +631,6 @@ const WAITS = {
 // opened while a project is under way, VB-1663, is gone with the limit, VB-1668); review: none of those,
 // the job posted at the household's next review. Each goal kind's `hold` names the one of its own (sim/kinds GOALS; VB-1777).
 const HOLDS: Record<string, (...a: any[]) => string> = {
-  hands: (cap: number, tile: number) =>
-    `the household's hands till ${cap} field${cap === 1 ? '' : 's'}; the field at ${tile} is beyond them`,
   sowing: (why: string) => why,
   window: (crop: string) => `too late to hoe and sow the ${crop} before its sowing window closes`,
   hay: () => "the household wants no more hay: it holds its animals' winters, or keeps none",
