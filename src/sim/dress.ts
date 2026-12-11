@@ -1,7 +1,7 @@
 // @sys sim/dress [material]: clothing that wears out (VB-363): each person's dress is a length of cloth worn out in DRESS.years, read in closed form;
 import type { Household, State, Pawn } from '../types.ts';
+import * as VB from '../vb.ts';
 import { YEAR } from './rules.ts';
-import { on } from './events.ts';
 import { WORKMANSHIP } from './workmanship.ts';
 import * as Stores from './stores.ts';
 // on the household's planning day a person whose dress is worn takes a length from the store; in rags winter costs more health and
@@ -39,15 +39,21 @@ function mend(st: State, p: Pawn, hh: Household) {
   return true;
 }
 // The household's planning day (sim/plans' planReviewed, why 'day'): the head first, then the grown, then the children.
-on('planReviewed', (st: State, d) => {
-  if (d.why !== 'day' || d.plan.holder.type !== 'household') return;
-  const hh = st.households[d.plan.holder.id];
-  if (hh.dissolved || !hh.cloth || Stores.heldOf(hh, 'cloth') < 1) return;
-  const order = (p: Pawn) => (p.id === hh.holder ? 0 : p.role === 'child' ? 2 : 1);
-  const who = hh.members
-    .map((id) => st.pawns[id])
-    .filter((p) => p.alive && p.household === hh.id)
-    .sort((a, b) => order(a) - order(b) || a.id - b.id);
-  for (const p of who) if (!mend(st, p, hh) && Stores.heldOf(hh, 'cloth') < 1) break;
+VB.reviewStage({
+  at: 30,
+  owner: 'sim/dress',
+  on: ['day'],
+  note: 'clothes made from the cloth held: the head first, then the grown, then the children',
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household') return;
+    const hh = st.households[d.plan.holder.id];
+    if (hh.dissolved || !hh.cloth || Stores.heldOf(hh, 'cloth') < 1) return;
+    const order = (p: Pawn) => (p.id === hh.holder ? 0 : p.role === 'child' ? 2 : 1);
+    const who = hh.members
+      .map((id) => st.pawns[id])
+      .filter((p) => p.alive && p.household === hh.id)
+      .sort((a, b) => order(a) - order(b) || a.id - b.id);
+    for (const p of who) if (!mend(st, p, hh) && Stores.heldOf(hh, 'cloth') < 1) break;
+  },
 });
 export { DRESS, worth, rags, mend };

@@ -4,7 +4,6 @@ import type { Household, State, Job, Agent, Farmstead, Village, ProjectPlan, Pla
 import { FRESH, WELL, NO_WELL, BANDS, band, bandMid, bandStone, wellHours, wellStone } from '../world/water.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR_DAYS, SEASON_DAYS } from './rules.ts';
-import { on } from './events.ts';
 import { targetOf } from './steps.ts';
 import { issue } from './commands.ts';
 import { WATER, dayFetch, waterOf, wellDug, siteWater } from './water.ts';
@@ -149,13 +148,19 @@ declare('well', {
 const slack = (c: Cal) => (c.season === 1 && c.sday < SEASON_DAYS / 2) || c.season === 3;
 // On the household's planning day in the slack its head weighs a well: begun, through the verb every head has, when it pays and the
 // verb's check passes (the stone on its heap). A comparison of numbers a planning day; no search.
-on('planReviewed', (st: State, d) => {
-  if (d.why !== 'day' || d.plan.holder.type !== 'household') return;
-  const hh = st.households[d.plan.holder.id],
-    f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
-  if (!f || (!f.wellMeant && !slack(d.c))) return; // a site's well waits for no season
-  if (hh.holder === null || hh.holder === undefined || !means(st, hh, f) || why(st, hh, f) !== null) return;
-  issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'well' }, source: 'pawn' });
+VB.reviewStage({
+  at: 80,
+  owner: 'sim/wells',
+  on: ['day'],
+  note: 'a well weighed in the slack',
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household') return;
+    const hh = st.households[d.plan.holder.id],
+      f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+    if (!f || (!f.wellMeant && !slack(d.c))) return; // a site's well waits for no season
+    if (hh.holder === null || hh.holder === undefined || !means(st, hh, f) || why(st, hh, f) !== null) return;
+    issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'well' }, source: 'pawn' });
+  },
 });
 // Water is struck and the well lined: the lining takes the stone its depth asks, of what was set aside (the rest stays on the heap);
 // the well is a source on the map, on the house's tile, and the farm finds its source again.

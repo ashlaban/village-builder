@@ -3,7 +3,6 @@ import type { Household, State, HouseholdPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { YEAR, TRAVEL } from './rules.ts';
-import { on } from './events.ts';
 import * as Goods from './goods.ts';
 import * as Targets from './targets.ts';
 import { district } from './gathering.ts';
@@ -161,13 +160,18 @@ function read(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
 }
 // What household hh's head reckons it can place of a good beyond its need (0 for none): the panel's line
 const placedOf = (plan: HouseholdPlan, good: string) => (plan && plan.placed && plan.placed.goods[good]) || 0;
-on('planReviewed', (st: State, d) => {
-  const plan = d.plan;
-  if (plan.holder.type !== 'household') return;
-  const hh = st.households[plan.holder.id];
-  if (!hh || hh.dissolved) return;
-  review(st, hh);
-  read(st, plan, hh, d.c);
+VB.reviewStage({
+  at: 160,
+  owner: 'sim/asks',
+  note: 'asks for goods closed or opened',
+  run: (st: State, d) => {
+    const plan = d.plan;
+    if (plan.holder.type !== 'household') return;
+    const hh = st.households[plan.holder.id];
+    if (!hh || hh.dissolved) return;
+    review(st, hh);
+    read(st, plan, hh, d.c);
+  },
 });
 // The open asks of a good, live ones (for the page and the measures); allocates.
 const openOf = (st: State, good: string) => ((st.asks && st.asks.open[good]) || []).filter((a) => !stale(st, a));

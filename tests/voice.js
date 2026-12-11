@@ -233,8 +233,7 @@ const Levies = VB['sim/levies'],
   const was = Levies.levyOf(st, m),
     hands = Grants.handsOf(st, st.pawns[m]),
     owed = balance(st, A.holder, m);
-  const review = () =>
-    VB['sim/events'].emit(st, 'planReviewed', { plan: planOf(st, 'household', A.id), c: Sim.cal(st.t) });
+  const review = () => VB.runReviewStages(st, { plan: planOf(st, 'household', A.id), c: Sim.cal(st.t) });
   review(); // the budget, reckoned at the plan's reviews
   const total0 = planOf(st, 'household', A.id).budget.total;
   assert.strictEqual(grantOf(A.holder, m, { hours: 2 }), true, 'the head grants a standing lighter levy');
@@ -317,7 +316,7 @@ const Levies = VB['sim/levies'],
   assert.ok(Levies.fitsLess(st, A, m, 1, c), 'its own season fits with the hours off');
   {
     // a game week short though the season's total covers it: no, by fit's weekly comparison (one reckoning of the season's fit)
-    VB['sim/events'].emit(st, 'planReviewed', { plan, c });
+    VB.runReviewStages(st, { plan, c });
     const B = plan.budget,
       wk = Math.floor(c.sday / (SEASON_DAYS / 3));
     const due = (plan.season || []).reduce((a, s) => a + (s.left && s.left.mid > 0 ? s.left.mid : 0), 0);

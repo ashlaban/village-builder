@@ -329,12 +329,18 @@ function harvestHome(st: State, hh: Household) {
   return call(st, 'harvest', day, yard(st, f), g.ids, g.hours, [hh.holder]);
 }
 // A holder's planning day (sim/plans' planReviewed, why 'day'), after harvest: it may call its harvest home. The played pawn decides alone.
-on('planReviewed', (st: State, d) => {
-  if (d.why !== 'day' || d.plan.holder.type !== 'household') return;
-  const hh = st.households[d.plan.holder.id],
-    id = hh.holder;
-  if (id === null || id === undefined || !st.pawns[id].alive || unplanned(st, id)) return;
-  harvestHome(st, hh);
+VB.reviewStage({
+  at: 110,
+  owner: 'sim/occasions',
+  on: ['day'],
+  note: 'after harvest: the harvest home called',
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household') return;
+    const hh = st.households[d.plan.holder.id],
+      id = hh.holder;
+    if (id === null || id === undefined || !st.pawns[id].alive || unplanned(st, id)) return;
+    harvestHome(st, hh);
+  },
 });
 // The day of the meetings (autumn day 10, at midnight; sim/clock): each village calls the people with a voice to its green, for its turn.
 function callMeetings(st: State) {

@@ -452,11 +452,16 @@ function planGoing(st: State, hh: Household, at: Ahead) {
   const ids = hh.holder !== null && st.pawns[hh.holder].alive ? [hh.holder, ...unwed, ...wish] : [...unwed, ...wish];
   for (const id of ids) if (!unplanned(st, id)) issue(st, { actor: id, verb: 'goGathering', source: 'planner' });
 }
-on('planReviewed', (st: State, d) => {
-  if (d.plan.holder.type !== 'household') return;
-  const hh = st.households[d.plan.holder.id],
-    at = hh.dissolved ? null : ahead(st, villageOf(st, hh));
-  if (at && st.t < at.pack) planGoing(st, hh, at);
+VB.reviewStage({
+  at: 130,
+  owner: 'sim/gathering',
+  note: 'who goes to the gathering',
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household') return;
+    const hh = st.households[d.plan.holder.id],
+      at = hh.dissolved ? null : ahead(st, villageOf(st, hh));
+    if (at && st.t < at.pack) planGoing(st, hh, at);
+  },
 });
 // The households of village v with a farm.
 function householdsOf(st: State, v: number) {

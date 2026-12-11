@@ -20,7 +20,6 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
 import { ECON, BUILD, CLAIMS } from './rules.ts';
 import * as M_sim_crops from './crops.ts';
-import { on } from './events.ts';
 import { issue } from './commands.ts';
 import { bfs } from './hex.ts';
 import * as names from './names.ts';
@@ -415,13 +414,19 @@ function tryMove(st: State, s: StakedSite) {
     village: s.from,
   });
 }
-on('planReviewed', (st: State, d) => {
-  if (d.why !== 'day' || d.plan.holder.type !== 'household' || !st.sites || !st.sites.length) return;
-  for (const s of st.sites)
-    if (s.stage === 'roofed' && st.pawns[s.leader].household === d.plan.holder.id) {
-      tryMove(st, s);
-      return;
-    }
+VB.reviewStage({
+  at: 100,
+  owner: 'sim/sites',
+  on: ['day'],
+  note: "a new farm's site roofed: its party moves",
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household' || !st.sites || !st.sites.length) return;
+    for (const s of st.sites)
+      if (s.stage === 'roofed' && st.pawns[s.leader].household === d.plan.holder.id) {
+        tryMove(st, s);
+        return;
+      }
+  },
 });
 // Whether pawn id stays in a site's party: alive, holding no household, nor married to one who holds one (a member who has taken a
 // farm since the stake, or married into one, stays there; VB-787's gate, populous 11: a holder who left with a party left its household

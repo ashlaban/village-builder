@@ -246,23 +246,29 @@ function choose(st: State, by: number, o: Obligation) {
   return x > CASE.press ? 'press' : x < CASE.forgive ? 'forgive' : 'extend';
 }
 // At a household's planning day its holder chooses for each loan defaulted it is owed, and, as alderman, for its village store's
-on('planReviewed', (st: State, d) => {
-  if (d.why !== 'day' || d.plan.holder.type !== 'household' || !st.obligationsBy) return;
-  const hh = st.households[d.plan.holder.id],
-    by = hh.holder;
-  if (hh.dissolved || by === null || !st.pawns[by].alive || unplanned(st, by)) return;
-  const v = villageOfHh(st, hh),
-    owed = [{ kind: 'household', id: hh.id }];
-  if (v !== null && st.villages[v].alderman === by) owed.push({ kind: 'village', id: v });
-  for (const party of owed)
-    for (const kind of DEBTS)
-      for (const o of Obligations.due(st, party, 'creditor', kind)) {
-        if (o.status !== 'defaulted') continue;
-        VB.count.debtsWeighed++;
-        if (choiceWhy(st, by, o.id) === null)
-          issue(st, { actor: by, verb: choose(st, by, o), target: o.id, args: {}, source: 'planner' });
-      }
-  rentDays(st, hh, by);
+VB.reviewStage({
+  at: 150,
+  owner: 'sim/enforcement',
+  on: ['day'],
+  note: 'loans defaulted pressed, extended or forgiven',
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household' || !st.obligationsBy) return;
+    const hh = st.households[d.plan.holder.id],
+      by = hh.holder;
+    if (hh.dissolved || by === null || !st.pawns[by].alive || unplanned(st, by)) return;
+    const v = villageOfHh(st, hh),
+      owed = [{ kind: 'household', id: hh.id }];
+    if (v !== null && st.villages[v].alderman === by) owed.push({ kind: 'village', id: v });
+    for (const party of owed)
+      for (const kind of DEBTS)
+        for (const o of Obligations.due(st, party, 'creditor', kind)) {
+          if (o.status !== 'defaulted') continue;
+          VB.count.debtsWeighed++;
+          if (choiceWhy(st, by, o.id) === null)
+            issue(st, { actor: by, verb: choose(st, by, o), target: o.id, args: {}, source: 'planner' });
+        }
+    rentDays(st, hh, by);
+  },
 });
 // ---- the hearing (design.md, Cases at the meeting) ----
 VB.counter('casesHeard', "Cases heard at a village's meeting (sim/enforcement, VB-315)");

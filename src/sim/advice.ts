@@ -3,7 +3,6 @@ import type { Command, Household, Offer, Pawn, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, MARRIAGE, ASK, cal } from './rules.ts';
-import { on } from './events.ts';
 import { issue, VERBS } from './commands.ts';
 import {
   fullName,
@@ -257,16 +256,22 @@ function advise(st: State, p: Pawn, hh: Household) {
 }
 // At a household's planning day in spring (sim/plans' event planReviewed), each retired member not unplanned that has not yet advised
 // this year advises its head (a walk of the household's members, once a planning day).
-on('planReviewed', (st: State, d) => {
-  if (d.why !== 'day' || d.plan.holder.type !== 'household' || cal(st.t).season !== 0) return;
-  const hh = st.households[d.plan.holder.id];
-  if (hh.dissolved || hh.holder === null || hh.holder === undefined || !st.pawns[hh.holder].alive) return;
-  const y = yearOf(st.t);
-  for (const m of hh.members) {
-    const p = st.pawns[m];
-    if (!p.alive || !p.retired || p.household !== hh.id || p.id === hh.holder || unplanned(st, p.id)) continue;
-    if (p.advisedIn === y) continue;
-    advise(st, p, hh);
-  }
+VB.reviewStage({
+  at: 260,
+  owner: 'sim/advice',
+  on: ['day'],
+  note: 'spring: the retired advise the head',
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household' || cal(st.t).season !== 0) return;
+    const hh = st.households[d.plan.holder.id];
+    if (hh.dissolved || hh.holder === null || hh.holder === undefined || !st.pawns[hh.holder].alive) return;
+    const y = yearOf(st.t);
+    for (const m of hh.members) {
+      const p = st.pawns[m];
+      if (!p.alive || !p.retired || p.household !== hh.id || p.id === hh.holder || unplanned(st, p.id)) continue;
+      if (p.advisedIn === y) continue;
+      advise(st, p, hh);
+    }
+  },
 });
 export { ADVICE, ADVISED, adviceWhy, weightOf, targetAdvice, matchAdvice, advise };

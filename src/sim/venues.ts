@@ -5,7 +5,7 @@ import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
 import { DAY, BREW, ALE_EVENING, RITE, cal } from './rules.ts';
-import { on, emit } from './events.ts';
+import { emit } from './events.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
 import { fullName, log, atFarm, age, unplanned } from './records.ts';
@@ -132,19 +132,25 @@ function callAle(st: State, id: number) {
 // A holder decides at its planning day's review (sim/plans' planReviewed, why 'day'; no pass of its own) whether to open its house: while
 // its household holds a barrel, at ALE_EVENING.call × (0.5 + sociability) × (0.5 + ambition) a day, for the days its reviews are apart.
 // The played pawn decides for itself (the verb, from the action bar).
-on('planReviewed', (st: State, d) => {
-  if (d.why !== 'day' || d.plan.holder.type !== 'household') return;
-  const hh = st.households[d.plan.holder.id],
-    id = hh.holder;
-  if (id === null || id === undefined || !st.pawns[id].alive || unplanned(st, id)) return;
-  if (Stores.aleOf(st, hh) < 1) return;
-  const days = Math.max(1, Math.round((d.plan.nextReview - st.t) / DAY)),
-    day = Math.min(
-      1,
-      ALE_EVENING.call * (0.5 + Traits.of(st, id, 'sociability')) * (0.5 + Traits.of(st, id, 'ambition')),
-    );
-  if (rnd(st.rng.occasions) >= 1 - (1 - day) ** days) return;
-  if (cannotCallAle(st, id) === null) issue(st, { actor: id, verb: 'callAle', source: 'occasion' });
+VB.reviewStage({
+  at: 120,
+  owner: 'sim/venues',
+  on: ['day'],
+  note: 'an ale evening at the house',
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household') return;
+    const hh = st.households[d.plan.holder.id],
+      id = hh.holder;
+    if (id === null || id === undefined || !st.pawns[id].alive || unplanned(st, id)) return;
+    if (Stores.aleOf(st, hh) < 1) return;
+    const days = Math.max(1, Math.round((d.plan.nextReview - st.t) / DAY)),
+      day = Math.min(
+        1,
+        ALE_EVENING.call * (0.5 + Traits.of(st, id, 'sociability')) * (0.5 + Traits.of(st, id, 'ambition')),
+      );
+    if (rnd(st.rng.occasions) >= 1 - (1 - day) ** days) return;
+    if (cannotCallAle(st, id) === null) issue(st, { actor: id, verb: 'callAle', source: 'occasion' });
+  },
 });
 // An ale evening ends: if a guest of another household came, the host pours its one barrel for those present (pourAle: the guests'
 // memory, the host's standing), and each guest household owes the host's holder what its members drank, at its grain, as a feast books

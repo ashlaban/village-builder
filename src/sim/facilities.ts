@@ -6,7 +6,7 @@ import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR } from './rules.ts';
-import { emit, on } from './events.ts';
+import { emit } from './events.ts';
 import { register, issue } from './commands.ts';
 import { agentWhy } from './decisions.ts';
 import { log, atFarm } from './records.ts';
@@ -203,18 +203,24 @@ function offerUpkeep(st: State, ref: OwnerRef, actor: number, below = FACILITIES
     issue(st, { actor, verb: 'upkeep', target: id, args: {}, source: 'pawn' });
   }
 }
-on('planReviewed', (st, d) => {
-  if (d.why !== 'day' || d.plan.holder.type !== 'household' || !st.facilities || !st.facilities.length) return;
-  const hh = st.households[d.plan.holder.id];
-  if (Projects.heldOff(st, hh.id)) return;
-  const actor = hh.holder;
-  if (actor === null) return; // a household acts through its head (VB-2130); a live one always has one
-  offerUpkeep(st, d.plan.holder, actor);
-  // its farm's outbuildings, fixed property its household keeps (VB-2137: everything wears, so it is mended; at the end of its
-  // structure one falls in, to be built again where it stood)
-  if (hh.farmstead === null) return;
-  fallen(st, st.farmsteads[hh.farmstead]);
-  offerUpkeep(st, { type: 'farm', id: hh.farmstead }, actor);
+VB.reviewStage({
+  at: 90,
+  owner: 'sim/facilities',
+  on: ['day'],
+  note: "the outbuildings' upkeep",
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household' || !st.facilities || !st.facilities.length) return;
+    const hh = st.households[d.plan.holder.id];
+    if (Projects.heldOff(st, hh.id)) return;
+    const actor = hh.holder;
+    if (actor === null) return; // a household acts through its head (VB-2130); a live one always has one
+    offerUpkeep(st, d.plan.holder, actor);
+    // its farm's outbuildings, fixed property its household keeps (VB-2137: everything wears, so it is mended; at the end of its
+    // structure one falls in, to be built again where it stood)
+    if (hh.farmstead === null) return;
+    fallen(st, st.farmsteads[hh.farmstead]);
+    offerUpkeep(st, { type: 'farm', id: hh.farmstead }, actor);
+  },
 });
 // Farm f's outbuildings at the end of their structure fall in (VB-2137 part 2c): each stands no more, built again from its first stage
 // where it stood once its household takes it up (sim/facilityrecords fallIn), as a half-built one. Told on the record.

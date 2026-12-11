@@ -429,7 +429,12 @@ function reviewed(st: State, plan: HouseholdPlan, c: Cal) {
   B.shortSince = null;
   tell(st, hh, 'projectTaken', `${fullName(st.pawns[hh.holder])} of ${f.name} sets out to ${TAKEN[o.what](st, p, o)}.`);
 }
-on('planReviewed', (st: State, d) => reviewed(st, d.plan, d.c));
+VB.reviewStage({
+  at: 230,
+  owner: 'sim/projectmenu',
+  note: "the head's projects and small makings",
+  run: (st: State, d) => reviewed(st, d.plan, d.c),
+});
 // @state plan.weighed (VB-678): absent until the head's first yearly look at a making, then {[what]: the year of cal of its last look},
 //   for the makings with a look (sim/makings: a boat, a cart, a tar pit). Written only here.
 // The head's yearly look at the small constructions (VB-678; no project by the calendar): at its first review on or after each making's

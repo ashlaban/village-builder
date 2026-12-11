@@ -344,7 +344,12 @@ function giveBack(st: State, id: number, why: string, dead: boolean) {
 on('fellIll', (st: State, d) => giveBack(st, d.pawn, 'fell ill', false));
 on('leftDay', (st: State, d) => giveBack(st, d.pawn, 'was called away', false));
 Steps.onGone((st: State, id: number) => giveBack(st, id, 'died', true));
-on('planReviewed', (st: State, d) => {
-  if (d.plan.holder.type === 'household') reviewAuthored(st, d.plan, d.c);
+VB.reviewStage({
+  at: 220,
+  owner: 'sim/authored',
+  note: 'authored steps the default author took back leave',
+  run: (st: State, d) => {
+    if (d.plan.holder.type === 'household') reviewAuthored(st, d.plan, d.c);
+  },
 });
 export { reserveOf, ownHours };
