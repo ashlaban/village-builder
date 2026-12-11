@@ -2,7 +2,9 @@
 // the module whose state it changes, offered when every prerequisite holds and taken through the one verb `choose`; it holds no kind's rule
 import type { State } from '../types.ts';
 import { atLoad } from './registry.ts';
-import { register } from './commands.ts';
+import { register, issue } from './commands.ts';
+import { on } from './events.ts';
+import * as VB from '../vb.ts';
 import { personEvent } from './records.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 
@@ -30,8 +32,8 @@ export type Effect =
   | { k: 'counted'; pawn: number; n: number; plus?: 'herd' };
 // A kind (decisions.md section 2): `who`, the pawn's position only (a head, the one to marry, a grown member); `options`, what it may be
 // taken for now (which son, which farm), each plain data; `prereqs` for one of them; `take` carries it out once the verb's check holds,
-// and gives the record's words. `weigh` (the judgement of a pawn not played) and `preview` (what a yes would bring, as effects) are
-// optional until the review that reads them is built (VB-1793).
+// and gives the record's words. `weigh` (the judgement of a pawn not played, 0 to 1: taken at its season review from DECIDE.take;
+// reviewChoices) and `preview` (what a yes would bring, as effects) are optional.
 export type DecisionKind = {
   label: string; // "Grant the farm"
   icon: string; // the icon the screen and the alert show (a key of the page's icons)
@@ -115,5 +117,37 @@ register('choose', {
   },
 });
 
+// ---- a head not played (VB-1793; decisions.md section 6): at its household's season review it reads its ready Decisions and, of
+// each kind that weighs, takes the option weighed best when it passes DECIDE.take; below, it waits for the next season. A kind with no
+// `weigh` keeps its own rule (taken at once by its module). Same verb, same check, same event as the player's. ----
+// @tunable DECIDE: take, the least weight (0 to 1, the kind's own scale) at which a head not played takes a Decision
+const DECIDE = { take: 0.5 };
+VB.counter('decisionsWeighed', 'Options weighed by heads not played at their season review (sim/choices, VB-1793)');
+function reviewChoices(st: State, pawn: number) {
+  const p = Number.isInteger(pawn) ? st.pawns[pawn] : null;
+  if (!p || !p.alive || p.control) return 0; // a controller's pawn (the player's) decides through it
+  let n = 0;
+  for (const K of Object.values(KINDS)) {
+    if (!K.weigh || !K.who(st, pawn)) continue;
+    let best: object | null = null,
+      top = DECIDE.take;
+    for (const args of K.options(st, pawn)) {
+      if (!K.prereqs(st, pawn, args).every((x) => x.met)) continue;
+      VB.count.decisionsWeighed++;
+      const w = K.weigh(st, pawn, args);
+      if (w >= top) [best, top] = [args, w];
+    }
+    if (
+      best &&
+      issue(st, { actor: pawn, verb: 'choose', args: { key: K.key, args: best }, source: 'planner' }) === true
+    )
+      n++;
+  }
+  return n;
+}
+on('seasonJudged', (st: State, d) => {
+  if (!d.hh.dissolved && d.hh.holder !== null) reviewChoices(st, d.hh.holder);
+});
+
 const PAGE = [['choices', 'choicesOf']] as const;
-export { KINDS, declare, kindOf, choicesOf, bandOf, PAGE };
+export { KINDS, DECIDE, declare, kindOf, choicesOf, bandOf, reviewChoices, PAGE };

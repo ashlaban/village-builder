@@ -284,5 +284,6 @@
   "pointOffer": 0,
   "timetableEntry": 0,
   "stripRow": 0,
-  "roundRank": 0.03464654931545124
+  "roundRank": 0.03464654931545124,
+  "decisionsWeighed": 0
 }
