@@ -916,6 +916,9 @@ function seedBuilt(st: State) {
 // rye course was sown last autumn (day 3) and stands; each other crop's seed is what its household's fields sow with it next
 // (sim/hunger, seedNeed), and a crop of the rotation no field sows keeps a field's seed. `keyFor(farm)`: its rotation, or null to leave
 // the farm as it is. `trim`: barley is a year's food and the seed its own fields sow, no more (a populous farm's fields are all barley's before).
+// The seed a farm is given of a crop besides barley is its fields' need and SEED_SPARE over, for what the store loses before the sowing:
+// given exactly, wheat's 96 was 95 by spring and every wheat farm fell back on a rotation without it, and its village's usual followed.
+const SEED_SPARE = 0.1;
 function giveCrops(st: State, keyFor: (f: Farmstead) => string | null | undefined, trim = false) {
   const c = cal(st.t),
     sownDoy = 2 * SEASON_DAYS + 2, // autumn day 3, the last before the start (this year's at a winter start, VB-2120)
@@ -931,7 +934,7 @@ function giveCrops(st: State, keyFor: (f: Farmstead) => string | null | undefine
     const grain = { ...hh.grain };
     for (const k of ROTATIONS[key].courses) {
       if (k === 'barley' || CROPS[k].fallow) continue;
-      grain[k] = f.fields.length ? seedNeed(st, hh, k) : CROPS[k].seed;
+      grain[k] = Math.ceil((f.fields.length ? seedNeed(st, hh, k) : CROPS[k].seed) * (1 + SEED_SPARE));
     }
     if (trim && f.fields.length) grain.barley = yearlyRations(st, hh) + seedNeed(st, hh, 'barley');
     for (const k in grain) if (!grain[k]) delete grain[k];
