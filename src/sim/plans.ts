@@ -480,13 +480,15 @@ const planVerb = (household: Record<string, PlanOp>) => {
     check: (st: State, c: CommandOf<'plan'>) => bodyWhy(st, c) || OPS[c.target.kind][c.args.op].check(st, opCmd(c)),
     run: (st: State, c: CommandOf<'plan'>) => {
       const out = OPS[c.target.kind][c.args.op].run(st, opCmd(c));
-      if (c.source === 'player') replan(st, c.actor);
+      if (c.source === 'player' && EDITS.includes(c.args.op)) replan(st, c.actor);
       return out;
     },
   };
 };
 // The player edited a plan (Kim, 11 Dec: no member looks for work outside the plan): the plan of the actor's household is reviewed at the
 // next review hour and its day allotted anew (sim/jobs), so that what the edit asks is posted and given to its hands within the hour.
+// The ops that edit the work a plan holds (its tasks, routine and chores; not its sleeping hours).
+const EDITS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'routine', 'recur', 'unrecur'];
 function replan(st: State, id: number) {
   const hid = st.pawns[id] ? st.pawns[id].household : null,
     plan = hid === null ? undefined : st.plans.households.get(hid);

@@ -133,10 +133,14 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
   const day = (d) => begun.filter((b) => b[0] === d && b[1] === 'routine').map((b) => b[2]);
   // no water is posted on the first morning: wood at most once (another member may take it first: a trip worth its days of warmth,
   // sim/value, is given to whoever has the hours; and the next day too, a short trip to the head's nearest tile, sim/forest pickWood)
+  // (the next day's water only where the barrel calls for it: the day's list calls idle members, so it may be full; Kim, 11 Dec)
   assert.ok(day(0).every((k) => k === 'wood') && day(0).length <= 1, `no water on the first morning: ${day(0)}`);
   const d1 = day(1);
   assert.ok(
-    d1[0] === 'water' && d1.length === new Set(d1).size && d1.every((k) => k === 'water' || k === 'wood'),
+    d1.length > 0 &&
+      d1.indexOf('water') <= 0 &&
+      d1.length === new Set(d1).size &&
+      d1.every((k) => k === 'water' || k === 'wood'),
     `the next day: the routine once each, in order: ${d1}`,
   );
   const task = begun.find((b) => b[1] === 'task');
@@ -190,8 +194,10 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
     Sim.controlOf(st, st.player.pawn).queue.every((c) => c.begun !== null || !c.plan),
     'with automatic behaviour on nothing more is fed',
   );
+  // (a review of the edited plan may have adopted its rules' tasks beside it: an automatic head's, AI step B1)
   assert.strictEqual(
-    VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length + (st.jobs.has('clear:f0') ? 0 : 1),
+    VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.filter((t) => t.key === 'clear:f0').length +
+      (st.jobs.has('clear:f0') ? 0 : 1),
     1,
     'the plan is kept',
   );
@@ -623,6 +629,12 @@ function SOWN(fd) {
   Sim.uninhabit(st);
   assert.strictEqual(may('field', a), null, "an unplayed head's verb begins a second");
   played(st);
+  // the byre's daily chore done first, the farmer alone (no member looks for work outside the plan; Kim, 11 Dec)
+  const fodder = () => [...(st.jobsBy.get('household:0') || [])].find((j) => j.kind === 'fodder');
+  if (fodder()) Sim.queue(st, st.player.pawn, { actor: FARMER, verb: 'work', target: fodder().key });
+  for (let n = 0; n < 40 && fodder(); n++) Sim.advance(st, 0.1);
+  assert.ok(!fodder(), 'the byre seen to');
+  for (let n = 0; n < 10 && Sim.controlOf(st, st.player.pawn).queue.length; n++) Sim.advance(st, 0.1);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { plant: a }), true, 'no mark needed');
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { plant: b }), true);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { hay: m }), true);

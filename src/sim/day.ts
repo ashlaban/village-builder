@@ -807,7 +807,7 @@ function call(
     if (busy ? !a.calledTo : !a.job && unbound(a) && a.occasion === null) issue(st, calling(st, a.id, dj.key, false));
     return;
   }
-  if (top && !busy && top[1].named && top[1].named.includes(p.id)) return callNamed(st, p, top[1], c);
+  if (top && !a.job) return callNamed(st, p, top[1], c);
   if (!top || !busy || !atWork(a) || a.job === top[1] || !isOpen(st, top[1])) return;
   if (
     hoursLeft(st, a.job) > rateOf(st, p) &&
@@ -816,9 +816,9 @@ function call(
   )
     issue(st, workCommand(a.id, top[1].key, 'planner'));
 }
-// A task the head names member p for, first on p's list (call's `top`), calls p from idling (a pastime's wait, or out for company), as a deadline does:
-// the head's word to that member (Kim, 10 Dec: a household planned by hand does only what its plan holds, so its members idle between
-// its tasks). A member at work goes on to it as its list says.
+// The first task of member p's list (call's `top`) calls p from idling (a pastime's wait, or out for company), as a deadline does: the
+// head's word to that member. No member looks for work outside the plan (Kim, 11 Dec), so the plan's day comes to the idle. A member at
+// work goes on to it as its list says.
 function callNamed(st: State, p: Pawn, j: Job, c: Cal) {
   const a = st.agents[p.id];
   if (a.taking > st.tick || a.job || !unbound(a) || a.occasion !== null || c.hour > WORK[1] || !isOpen(st, j)) return;
