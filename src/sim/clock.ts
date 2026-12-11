@@ -67,7 +67,7 @@ import { fairHour } from './fair.ts';
 import * as M_sim_levies from './levies.ts';
 import * as M_sim_voice from './voice.ts';
 import { takeDay, abed, dutyRound, eveningCall } from './day.ts';
-import { refreshJobs, lookForWork } from './jobs.ts';
+import { refreshJobs } from './jobs.ts';
 import * as M_sim_drinking from './drinking.ts';
 import { ownRung } from './upgrade.ts';
 import { visitsDue } from './visits.ts';
@@ -830,8 +830,8 @@ function step(st: State) {
     mine = saltTrips(st, sited, c), // a salt trip to a far spring sets out (sim/saltpan; Kim, 6 Dec)
     idle = abed(st, st.away.length ? dayAway(st, mine) : mine); // a lodger works only what its stay names (VB-783); the ill keep to bed
   // each free pawn decides in turn, by the one decision the feeder makes for a pawn on its own plan (step 5c-2): a day owed or lent
-  // (VB-462, VB-470), the next task of its household's day (VB-466), the household's opportunities looked at and its day allotted anew
-  // (VB-249); an automatic pawn with none of these goes to its own time (a pawn on its own plan stays idle, Kim 3 Dec)
+  // (VB-462, VB-470), the next task of its household's day (VB-466); an automatic pawn with neither goes to its own time (it no longer
+  // looks for work outside the plan: Kim, 11 Dec) (a pawn on its own plan stays idle, Kim 3 Dec)
   if (idle.length) {
     const onDuty = !!st.daysToday || !!st.handsToday;
     const left = idle.filter((a) => !freeAct(st, a, c, onDuty)); // its own time after all have decided (a pastime may call another)
@@ -842,37 +842,26 @@ function step(st: State) {
 }
 // A pawn on a plan of its own goes where the automatic step sends a free pawn (Kim, 5 Dec; step 5c-1, sim/controller feed): in the working
 // hours to a day it owes or is lent for (dutyRound); to the work of the stay it is away on (dayAway: a stay's course, a journey's, is its
-// own, so it is left to it); and to a far site's lodging (siteLodgers). True when that is where it is, or now goes. A member of a household
-// whose head plans by itself (its head automatic) whose list ran out looks for work as the automatic one does (lookForWork); a hand-planned
-// household's members stay idle (Kim, 3 Dec).
-onDuty(
-  (st: State, id: number) => {
-    const a = st.agents[id];
-    if (!a) return false;
-    const c = cal(st.t),
-      working = c.hour >= WORK[0] && c.hour < WORK[1],
-      owes = working && (Days.on(st, id) !== null || M_sim_hands.on(st, id) !== null);
-    if (a.away !== undefined) {
-      if (!a.job && !a.path) dayAway(st, [a]);
-      return true;
-    }
-    if (a.job || a.path) return owes;
-    if (st.sites.length && !siteLodgers(st, [a], c).length) return true;
-    return owes && dutyRound(st, [a], new Set(), c).size > 0;
-  },
-  (st: State, id: number) => {
-    const a = st.agents[id],
-      p = st.pawns[id],
-      hh = p && p.household !== null ? st.households[p.household] : null;
-    if (!a || !hh || hh.holder === null || unplanned(st, hh.holder)) return false;
-    return lookForWork(st, [a], cal(st.t)).length > 0;
-  },
-);
+// own, so it is left to it); and to a far site's lodging (siteLodgers). True when that is where it is, or now goes. A member whose list ran
+// out waits for the head's next plan (Kim, 11 Dec: no looking for work outside the plan).
+onDuty((st: State, id: number) => {
+  const a = st.agents[id];
+  if (!a) return false;
+  const c = cal(st.t),
+    working = c.hour >= WORK[0] && c.hour < WORK[1],
+    owes = working && (Days.on(st, id) !== null || M_sim_hands.on(st, id) !== null);
+  if (a.away !== undefined) {
+    if (!a.job && !a.path) dayAway(st, [a]);
+    return true;
+  }
+  if (a.job || a.path) return owes;
+  if (st.sites.length && !siteLodgers(st, [a], c).length) return true;
+  return owes && dutyRound(st, [a], new Set(), c).size > 0;
+});
 // Free pawn a's next act, as the automatic step and the feeder decide it alike: true when it went to work or was called.
 function freeAct(st: State, a: Agent, c: Cal, onDuty: boolean) {
   if (onDuty && dutyRound(st, [a], new Set(), c).size) return true;
-  if (takeDay(st, [a], c).size) return true;
-  return lookForWork(st, [a], c).length > 0 && takeDay(st, [a], c).size > 0;
+  return takeDay(st, [a], c).size > 0;
 }
 const advance = (st: State, hours: number) => ticking(st, hours, step);
 // skip({hours}): the world goes on for that long (no actor), whole 6-minute steps (VB-244)

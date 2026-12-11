@@ -17,6 +17,7 @@ import { offerWhy } from './attention.ts';
 import { planOf } from './plans.ts';
 import * as Grants from './grants.ts';
 import * as Levies from './levies.ts';
+import { goingHome } from './standing.ts';
 // less the walk, the bars to taking it, the bid; why an idle pawn has no work. Read-only, drawing nothing: read by the head's day and the
 // pawn on duty (sim/day) and by the Actions list (sim/opportunities), which choose by it and take with the one command (workCommand)
 
@@ -245,7 +246,7 @@ function idleLine(st: State, id: number) {
   const a = st.agents[id],
     p = st.pawns[id],
     c = cal(st.t);
-  if (!p.alive || a.job || !!a.homeward || c.hour < WORK[0] || c.hour >= WORK[1] || age(st, p) < CHILD.from)
+  if (!p.alive || a.job || goingHome(a) || c.hour < WORK[0] || c.hour >= WORK[1] || age(st, p) < CHILD.from)
     return null;
   const rows = explainIdle(st, id).filter((r) => r.reason !== 'taken' && r.reason !== 'not their work');
   if (!rows.length) {

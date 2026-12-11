@@ -130,9 +130,12 @@ function giveAnimal(st: State, hh: Household, to: Household, kind: string, led?:
   if (idx < 0) return false;
   const need = HERD.hay[kind] * HERD.stallDays;
   if ((kind === 'cow' && cowsOf(st, hh) - 1 < 1) || hh.hay < winterNeed(st, hh) - need) return false;
-  const home = led || sameFarm(hh, to) || hh.farmstead === null,
-    destOf = <S extends Herd['species']>(species: S) =>
-      home ? herdOf(st, to, species) || makeHerd(st, to, species) : awayHerd(st, to, species, hh.farmstead);
+  const home = led || sameFarm(hh, to) || hh.farmstead === null;
+  // one left standing at the giver's farm only where its new household can lead it home in a working day (VB-1990): else it is not
+  // given, and the share or start is paid otherwise (grain, or still owed)
+  if (!home && to.farmstead !== null && !leadable(st, to, st.farmsteads[hh.farmstead].house)) return false;
+  const destOf = <S extends Herd['species']>(species: S) =>
+    home ? herdOf(st, to, species) || makeHerd(st, to, species) : awayHerd(st, to, species, hh.farmstead);
   // an animal marked for slaughter may be the one that went: the cull list names only animals still there (as sim/byre's tidy)
   if (src.species === 'sheep') {
     const dest = destOf('sheep');
@@ -242,10 +245,13 @@ function standingTile(st: State, herd: Herd): number {
 // working hours. One farther is never led: its `drove` is taken up in the morning and the hand is called back to the day's work before it
 // is there (populous small seed 7: a 20-hour walk, taken and dropped every day for years).
 function reachable(st: State, herd: Herd, owner: Household) {
-  const from = st.farmsteads[owner.farmstead].house,
-    to = standingTile(st, herd);
   // a herd at the landing of its own farm (leaveAt) is its own farm's, which no other household takes in: it waits for its own drove
-  if (from === to || herd.at === owner.farmstead) return true;
+  return herd.at === owner.farmstead || leadable(st, owner, standingTile(st, herd));
+}
+// Whether household `owner` can lead an animal home from tile `to` in a working day: there from its house, the haltering and back.
+function leadable(st: State, owner: Household, to: number) {
+  const from = st.farmsteads[owner.farmstead].house;
+  if (from === to) return true;
   if (!hasRoute(st, from, to)) return false; // none by land: never led (a fallback's straight line is not a way)
   return 2 * (routeCost(st.w, route(st, from, to)) / SPEED) + KIND.hours <= WORK[1] - WORK[0];
 }

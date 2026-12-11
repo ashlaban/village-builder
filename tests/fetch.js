@@ -106,7 +106,7 @@ const gifts = (hh) =>
   const n = 3 * TRAVEL.load;
   issue(st, { actor: giver.holder, verb: 'give', target: rec.id, args: { good: 'grain', n }, source: 'help' });
   const j = st.away.find((x) => x.why === 'fetch');
-  for (let s = 0; s < 6 * 48 && !(j.gift.held > 0); s++) Sim.advance(st, 0.5);
+  for (let s = 0; s < 30 * 48 && j.gift && !(j.gift.held > 0); s++) Sim.advance(st, 0.1);
   assert.ok(j.gift.held > 0, 'he has a load on his back');
   const held = j.gift.held,
     g1 = Stores.grainOf(giver),

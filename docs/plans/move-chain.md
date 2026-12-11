@@ -5,7 +5,7 @@ The Decision record, the Decisions screen, its alert and the event screen are th
 branch claude/project-thread-1q5hq4); this plan adds three kinds to it and says where each job of today's round goes. Nothing
 here is decided until Kim answers the questions at the end.
 
-## What the round does today (sim/round, autumn days 11 to 13)
+## What the round did (sim/round, autumn days 11 to 13, until December 2026)
 
 | Job                                          | Today                                                                                                          | Moves to                                                                                                                                                                                   |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -20,6 +20,48 @@ here is decided until Kim answers the questions at the end.
 | The mill                                     | Decided by the round when a village has 3 farms                                                                | A question put to the village's meeting, voted like a routine; the alderman founds it once the meeting has said yes and the stones and loads are ready (Kim, 5 Dec)                        |
 | Kin pressure on the marriage limit           | End of a village's round step                                                                                  | Read at the village's meeting                                                                                                                                                              |
 | A refused tenancy                            | The tenant household leaves at the round                                                                       | Notice at the reckoning; the tenant household leaves by a `move` Decision within the season, and a delay past it costs it opinion and goodwill with the owner and the village (Kim, 5 Dec) |
+
+## Where each job went (built, 7 to 11 December 2026)
+
+The round is gone (PRs #786, #787, #788, #794, #815, #821, #828). Each job is done when asked (Kim, 9 Dec), mostly on the pawn's own
+asking day, once a season (sim/asking):
+
+| Job                    | Now                                                                                                                                                                                |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Matches                | `ask` on the asking day, answered within 7 days (#753); wished matches and proposals the day they are made (#794)                                                                  |
+| Marriage               | betrothal, then `wed` (#757, #765)                                                                                                                                                 |
+| Handover               | offered when due, answered within its days (#788)                                                                                                                                  |
+| Empty farms, plots     | asked on the asking day (#786); the move by `move` way `farm` / `plot` (#767, #775)                                                                                                |
+| New land               | a waiting adult of a crowded village draws on its own asking day (#815; Kim, 10 Dec); `move` way `land` (#777)                                                                     |
+| Torp                   | `grant`, then `move` way `torp` (#754, #778)                                                                                                                                       |
+| Service                | places asked and offered when asked (#787); `move` way `service` (#776); unpaid servants leave the day it happens (#815)                                                           |
+| Courting               | reviewed daily; a refused couple's leaver asks a place (#788)                                                                                                                      |
+| Kin pressure           | on each person's own asking day; a wedding pulls back (#794; Kim, 9 Dec, not the village's meeting)                                                                                |
+| Winter visits          | planned on each person's own autumn day (#794)                                                                                                                                     |
+| Wages, rents, the mill | the year's reckoning at each village's meeting (step 1)                                                                                                                            |
+| What is left           | the village year (autumn day ASK.day, 18:00: sim/round villageYear): wishes, who wants out, tenancies ended, cleared plots allotted afresh, the crowding read. It makes no offers. |
+
+Not built: a refused tenancy still ends at the village year, its household leaving at once, not by a `move` Decision with notice and
+a penalty for delay (Kim, 5 Dec). The debug button and the tests make everyone ask at once with `askAll`.
+
+## The 30-year test for wants (11 December 2026)
+
+Populous medium, seeds 3 and 11, 30 years, on main after the round was gone. Each year, every grown pawn of 18 to 39 who holds no
+place (not a holder or a holder's spouse) was noted with its situation, and what it had done a year later: about 1,800
+person-years, 1,075 pawns.
+
+- **Nobody is stuck.** Not one of them went 8 years doing nothing. Each year 70% acted: married into a place, took a farm, plot or
+  torp, went into service, or staked new land.
+- **Like situations do choose differently.** Within one group (same sex, age band, heir or not, servant or not, crowded village or
+  not), some act and some wait. An heir of 18 or 19 acts in 41 to 52% of years, a younger son in a crowded village in 64 to 77%, and an
+  unmarried woman in 78 to 94%.
+- **Ambition does not explain who acts.** In nearly every group, those who acted and those who waited have the same mean ambition
+  (about 0.5 against 0.5). Their home's grain does not explain it either, except at 20 to 24, where the poorer act more. Within a
+  group, what decides is timing: whose asking day comes when a partner, a place or a plot is free.
+
+So no "wants" are needed for anyone to find a place. But the panel cannot explain why one pawn waited and its like did not: the
+reason is the timing, which the panel does not show. If a choice should read from character, ambition would have to weigh more in
+the asking (today it weighs only in the draw to leave for new land). That is a question for Kim, not built.
 
 ## The three kinds
 

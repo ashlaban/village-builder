@@ -79,6 +79,16 @@ function planFor(st: State, kind: string, id: number): PlanRecord | null {
 }
 // Pawn id's plan record, or null (planFor of a pawn).
 const pawnRecord = (st: State, id: number): PawnPlanRecord | null => (st.plans && st.plans.pawns.get(id)) || null;
+// The first task of household hid's own plan or its members' plans whose goal passes `test`, or null.
+function goalTaskOf(st: State, hid: number, test: (g: PawnTask) => boolean): RecordStep | null {
+  const hp = planFor(st, 'household', hid);
+  for (const s of hp ? hp.ahead : NONE) if (s.what.goal && test(s.what.goal)) return s;
+  for (const id of plannersIn(st, hid))
+    for (const s of pawnRecord(st, id)?.ahead ?? NONE) if (s.what.goal && test(s.what.goal)) return s;
+  return null;
+}
+// Whether plan holds a recurring chore of kind k.
+const recursKind = (plan: { ahead: RecordStep[] }, k: string) => plan.ahead.some((s) => s.what.recur === k);
 // The plan a key names ('household:3'), or null.
 function planByKey(st: State, key: string) {
   const i = key.indexOf(':');
@@ -702,6 +712,12 @@ function goalMet(st: State, hid: number | null, name: string, tile: number | und
   const t = taskAt(st, hid, name, tile);
   if (t && t.n !== undefined) t.got = t.n;
 }
+// A piece of a counted goal task is done (a fishing trip home, sim/drying): household hid's task of goal kind `name` at `tile` counts
+// `by` more of its `n`, up to it.
+function goalGot(st: State, hid: number, name: string, tile: number, by = 1) {
+  const t = taskAt(st, hid, name, tile);
+  if (t && t.n !== undefined && t.got !== undefined && t.got < t.n) t.got = Math.min(t.n, t.got + by);
+}
 // A trip of timber is home from `tile` with its `loads` (sim/wood' wood, the event timberHome): a fell task there of a plan of the
 // household's members counts its loads, not its trips (VB-1662: a cart's trip brings several); the first by its pawn's id.
 on('timberHome', (st: State, { household, tile, loads }) => {
@@ -751,6 +767,8 @@ export {
   taskAt,
   setRoutine,
   recurringOf,
+  goalTaskOf,
+  recursKind,
   setRecurring,
   recurDue,
   recurHeld,
@@ -762,6 +780,7 @@ export {
   moveTask,
   routineBegun,
   goalMet,
+  goalGot,
   keepTask,
   handTask,
   dateTask,

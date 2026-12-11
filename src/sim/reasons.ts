@@ -16,6 +16,7 @@ import { travelling, stayOf } from './pose.ts';
 import * as M_sim_pastimes from './pastimes.ts';
 import { carriesTo } from './doing.ts';
 import { idleLine } from './fit.ts';
+import { goingHome, callOf } from './standing.ts';
 // and its place in the member's list, the head's call, a day lent or owed, the village's work, the player's order, its own choosing, or
 // none) and one line of why, from the day's lists, the task's basis and what its kind declares; what presses is the head's estimate.
 // A view computed when a card asks: it writes nothing, draws nothing, and no simulation module reads it (tests/reasons.js)
@@ -129,6 +130,11 @@ function stepWords(st: State, id: number, x: StepSays): string {
   if (x.why) return `${x.kept ? 'kept to its plan, at risk' : 'at risk'}: its holder ${x.why}`;
   return `${x.kept ? 'kept to its plan, at risk' : 'at risk'}: ${x.short} hours short of done by day ${x.by}`;
 }
+// An hour of the day as the clock shows it, 'hh:mm'.
+function clockOf(hour: number) {
+  const m = Math.round(hour * 60) % (24 * 60);
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
 // Who chose pawn id's present act, and why (before its step's warning, reasonWith).
 function reasonOf(st: State, id: number): Reason | null {
   const p = st.pawns[id],
@@ -142,11 +148,11 @@ function reasonOf(st: State, id: number): Reason | null {
   const played = !!st.player && st.player.pawn === id;
   if (commanded(st, id))
     return played ? { by: 'player', why: 'you gave the order' } : { by: 'self', why: 'an order of its own' };
-  if (a.calledTo && a.job) {
+  const call = callOf(a);
+  if (call && a.job) {
     // called, not urgently, with a load in hand (VB-1926; design.md, A load in hand): the load first, then the task called
-    const to = st.jobs.get(a.calledTo.key),
-      m = Math.round(cal(a.calledTo.by).hour * 60) % (24 * 60),
-      by = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const to = st.jobs.get(call.key),
+      by = clockOf(cal(call.by).hour);
     return {
       by: 'call',
       head,
@@ -220,7 +226,7 @@ function blockedOf(st: State, hid: number | null) {
 function noWork(st: State, id: number, p: Pawn, a: Agent, c: Cal) {
   if (age(st, p) < CHILD.from) return 'too young to work';
   if (c.hour < WORK[0] || c.hour >= WORK[1]) return 'the working day is over';
-  if (!!a.homeward) return 'going home';
+  if (goingHome(a)) return 'going home';
   const stuck = blockedOf(st, p.household)[0];
   if (stuck) return `${KINDS[stuck.kind].label.toLowerCase()} is blocked: ${stuck.why}`;
   const line = idleLine(st, id);

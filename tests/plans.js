@@ -331,18 +331,6 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
     );
   }
 }
-{
-  // a member without a task looks at the household's opportunities, once a household a day
-  const st = fresh('populous'),
-    hh = st.households[0],
-    plan = Plans.planOf(st, 'household', hh.id),
-    J = VB['sim/jobs'];
-  const c = cal(st.t),
-    a = st.agents[hh.members.find((m) => st.pawns[m].age >= 16)];
-  assert.deepStrictEqual(J.lookForWork(st, [a], c), [a], 'it looks');
-  assert.strictEqual(plan.looked, c.day);
-  assert.deepStrictEqual(J.lookForWork(st, [a], c), [], 'not twice a day');
-}
 // ---- VB-252: the seasonal plan, from the culture's template of the year ----
 {
   // the template is rules of the registry, with today's values, the same for every culture

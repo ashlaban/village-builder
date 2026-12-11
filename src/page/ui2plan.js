@@ -1,7 +1,10 @@
 // @sys page/ui2plan: the new interface's plan bar: every day's routine, the sleeping hours and the tasks in order as a row of icons, each with its card
 // ---- the plan: every day's routine, the sleeping hours and the tasks in order, a row of icons; the words are a tap away ----
 // Planned by hand (Kim): the settler follows the plan the player lays (Sim.plan, Sim.planView; VB-1646), automatic planning off.
-const SLEEP_HOURS = { from: 22, until: 6 };
+// The first morning's sleeping hours: 9 of them, an hour more than a day's need (SLEEP.need 8), so a walk home after the hour struck
+// is slept off within a few nights (playtest of 11 Dec: with 22 to 6, every hour slept was a waking day's owed and no more, a late walk
+// home was never paid back, and lack of sleep wore at health all year).
+const SLEEP_HOURS = { from: 21, until: 6 };
 const planNow = () => (Sim.planView ? Sim.planView(st, st.player.pawn) : null);
 // The first morning: automatic planning off, the necessities as the day's routine, and the night for sleep.
 function planBegin() {
@@ -362,6 +365,10 @@ function planCard(P, A, S) {
     acts += btn('unqueue', q.begun !== null ? 'Stop' : 'Remove', ` data-i="${arg}"`);
   } else if (what === 'l') {
     const g = laneLyingCard(arg);
+    if (!g) return ((ui.pc = null), '');
+    ({ title, icon, facts, acts } = g);
+  } else if (what === 's') {
+    const g = laneSuggestCard(String(ui.pc).slice(2)); // a job's key may hold a colon
     if (!g) return ((ui.pc = null), '');
     ({ title, icon, facts, acts } = g);
   } else if (what === 'g') {

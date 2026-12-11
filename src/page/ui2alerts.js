@@ -27,6 +27,19 @@ function lostFrost(f) {
   return lostSeen.ev;
 }
 const ALERT_LEVEL = ['info', 'warning', 'problem'];
+// Whether household hh's food is in sheaves: sheaves held and less than three days' rations of food it can eat (threshed grain above the
+// seed kept, flour, meals); then the thresh suggested to its plan ({key}) or already planned ({planned}), else null.
+function inSheaves(hh) {
+  if (!hh) return null;
+  const sheaves = (hh.unthreshed || []).reduce((t, x) => t + (+x || 0), 0),
+    eat = Math.max(0, Sim.grainOf(hh) - Sim.seedReserve(st, hh)) + (hh.flour || 0) + (hh.meals || 0),
+    need = VB['sim/hunger'].dailyNeed(st, hh);
+  if (!(sheaves > 0) || eat >= 3 * need) return null;
+  const P = planNow(),
+    planned = !!P && P.tasks.some((t) => t.kind === 'thresh' || (t.key && t.key.startsWith('thresh:'))),
+    j = laneSuggested().find((x) => x.kind === 'thresh');
+  return { planned, key: planned || !j ? null : j.key };
+}
 // The household's rules that hold a task of the plan back for good (sim/controller HOLDS), warned of; the others lift by waiting (the
 // thaw, the seed, timber on its way home, the woodpile's goal met, the next planning day).
 const ALERT_HOLDS = ['window', 'wood', 'stone'];
@@ -248,26 +261,72 @@ const ALERT_RULES = [
       level: 1,
       icon: taskIcon(t) + actIcon('wait'),
       n: late.length > 1 ? String(late.length) : '!',
+      // first in the plan, there is no earlier place (the playtest of 11 Dec: "move it earlier" on the first task, Earlier greyed out)
       line:
-        `${C ? C.name : cap(t.kind)} will miss ${d.what || 'its deadline'} at this place in the plan` +
+        `${C ? C.name : cap(t.kind)} will miss ${d.what || 'its deadline'} ` +
+        (P.tasks.indexOf(t) === 0 ? 'even first in the plan' : 'at this place in the plan') +
         (late.length > 1 ? ` (and ${late.length - 1} more)` : '') +
-        ': move it earlier',
+        (P.tasks.indexOf(t) === 0 ? '' : ': move it earlier'),
       go: Number.isInteger(t.site) && t.site >= 0 ? { tile: t.site, chain: null } : undefined,
     };
   },
   // warning: hunger or lack of sleep wore down the settler's health at the last day's reckoning (Kim, 10 Dec: as alerts; the playtest of
-  // 10 Dec saw them only as words at the house, "all year"); the house's own ail icons and words (page/ui2land AILS), Jump to the house
+  // 10 Dec saw them only as words at the house, "all year"); the house's own ail icons and words (page/ui2land AILS). Each leads to its
+  // fix: lack of sleep to the plan's sleep card; hunger with the food in sheaves to threshing (the playtest of 11 Dec: hungry all year
+  // with 466 rations of sheaves "in store" and no thresh in the plan), else to the house.
   (hh, f) =>
     ailsNow()
       .filter(([icon]) => ALERT_AILS.includes(icon))
-      .map(([icon, words]) => ({
-        k: `ail-${icon}`,
-        level: 1,
-        icon: goodIcon(icon),
-        n: '!',
-        line: plainWords(words).replace('its health', 'health'),
-        go: { tile: f.house, chain: null },
-      })),
+      .map(([icon, words]) => {
+        const base = plainWords(words).replace('its health', 'health').replace(/\.+$/, ''),
+          sheaves = icon === 'hunger' ? inSheaves(hh) : null;
+        return {
+          k: `ail-${icon}`,
+          level: 1,
+          icon: goodIcon(icon),
+          n: '!',
+          line: sheaves
+            ? `${base}: the food is in sheaves, ${sheaves.planned ? 'threshing is in the plan' : 'thresh them'}`
+            : base,
+          go:
+            icon === 'mood'
+              ? { pc: 'sleep', icon: actIcon('idle'), label: 'Sleep', say: 'The sleeping hours' }
+              : sheaves && sheaves.key
+                ? {
+                    pc: `s:${sheaves.key}`,
+                    icon: actIcon(KIND_ICON.thresh || 'hoe'),
+                    label: 'Thresh',
+                    say: 'Threshing, suggested',
+                  }
+                : { tile: f.house, chain: null },
+        };
+      }),
+  // the stores (the head's reckoning, Sim.supplyOutlook, as the stores panel's chips): a problem when a store is empty while it is
+  // needed now, a warning when even with the plan it runs short (the playtest of 11 Dec: hay at half a season had no warning till 0); firewood is the
+  // fire's alert. The playtest of 11 Dec: the year-2 hay ran out over the winter with nothing in the column. Jump to the house, whose
+  // stores mark unfolds the reckoning.
+  () => {
+    const { hh, f } = playedHouse(),
+      O = hh && f ? Sim.supplyOutlook(st, hh.id) : null;
+    if (!O || campOf(f)) return [];
+    return STORE_GOODS.filter(({ k }) => k !== 'fuel' && O[k] && O[k].state !== 'none').flatMap(({ k, icon, name }) => {
+      const s = O[k],
+        empty = s.parts.store <= 0 && (s.parts.need[0] || 0) > 0;
+      if (!empty && s.state === 'safe') return [];
+      return [
+        {
+          k: `store-${k}`,
+          level: empty ? 2 : 1,
+          icon: goodIcon(icon),
+          n: empty ? '0' : '!',
+          line: empty
+            ? `${name}: none left in store, and it is needed now`
+            : `${name} ${lastsWords(O, k)}, even with the plan`,
+          go: { tile: f.house, chain: null },
+        },
+      ];
+    });
+  },
   // info: a gathering of the played pawn's village has begun, or the fair (Kim, 6 Dec: the notice as it begins). An event, by the
   // gathering's id; its act unfolds the gathering's panel at its mark (page/ui2occ), the map centred on it as Jump does.
   () => {
@@ -399,18 +458,21 @@ function alertColumn(list, room) {
 function alertPanel(a) {
   const go = !a.go
     ? ''
-    : a.go.dec !== undefined
-      ? `<button type="button" class="u2-ygo" data-hud="openDec" data-id="${esc(a.go.dec)}" aria-label="Open the Decision" ` +
-        `title="Open the Decision">${ICON.signpost}<span>Open</span></button>`
-      : a.go.occ !== undefined
-        ? `<button type="button" class="u2-ygo" data-hud="jumpToOcc" data-tile="${a.go.tile}" data-occ="${a.go.occ}" ` +
-          `aria-label="Show the gathering" title="Show the gathering">${actIcon('target')}<span>Show</span></button>`
-        : a.go.chain
-          ? `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" data-chain="${a.go.chain}" ` +
-            `aria-label="${esc(`${TILE_CHAINS[a.go.chain].name}: jump there`)}" title="${esc(TILE_CHAINS[a.go.chain].name)}">` +
-            `${actIcon('target')}${TILE_CHAINS[a.go.chain].icon()}<span>${YEAR_GO[a.go.chain]}</span></button>`
-          : `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" aria-label="Jump to the alert" title="Jump to the alert">` +
-            `${actIcon('target')}<span>Jump</span></button>`;
+    : a.go.pc
+      ? `<button type="button" class="u2-ygo" data-hud="openPc" data-pc="${esc(a.go.pc)}" aria-label="${esc(a.go.say)}" ` +
+        `title="${esc(a.go.say)}">${a.go.icon}<span>${esc(a.go.label)}</span></button>`
+      : a.go.dec !== undefined
+        ? `<button type="button" class="u2-ygo" data-hud="openDec" data-id="${esc(a.go.dec)}" aria-label="Open the Decision" ` +
+          `title="Open the Decision">${ICON.signpost}<span>Open</span></button>`
+        : a.go.occ !== undefined
+          ? `<button type="button" class="u2-ygo" data-hud="jumpToOcc" data-tile="${a.go.tile}" data-occ="${a.go.occ}" ` +
+            `aria-label="Show the gathering" title="Show the gathering">${actIcon('target')}<span>Show</span></button>`
+          : a.go.chain
+            ? `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" data-chain="${a.go.chain}" ` +
+              `aria-label="${esc(`${TILE_CHAINS[a.go.chain].name}: jump there`)}" title="${esc(TILE_CHAINS[a.go.chain].name)}">` +
+              `${actIcon('target')}${TILE_CHAINS[a.go.chain].icon()}<span>${YEAR_GO[a.go.chain]}</span></button>`
+            : `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" aria-label="Jump to the alert" title="Jump to the alert">` +
+              `${actIcon('target')}<span>Jump</span></button>`;
   const gone = a.event
     ? `<button type="button" class="u2-ygo" data-hud="alertGone" data-k="${esc(a.k)}" aria-label="Dismiss">Dismiss</button>`
     : '';

@@ -243,8 +243,8 @@ for (const id of st.liveHouseholds) {
     r.others = held.filter((k) => s.households[0].members.some((m) => m !== id && dayOf(s, 0).lists[m].includes(k)));
     const r0 = left();
     let worked = 0; // the working hours gone by: a reaping that slips past nightfall is not charged the night (Kim, 8 Dec)
-    for (let h = 0; h < 4 * Sim.DAY; h++) {
-      // the three days ill, and a day on for the reaping to end
+    for (let h = 0; h < 5 * Sim.DAY; h++) {
+      // the three days ill, and two days on for the reaping to end (no member looks for work after its day's end: Kim, 11 Dec)
       Sim.advance(s, 1);
       const hr = Sim.cal(s.t).hour;
       if (hr > WORK[0] && hr <= WORK[1]) worked++;
@@ -252,7 +252,12 @@ for (const id of st.liveHouseholds) {
         for (const j of mine()) if (vital(s, j) && !j.claims.length && isOpen(s, j)) r.unmet++;
       // in bed while ill (abed): no task and no pastime, inside but on its way home
       const ag = s.agents[id];
-      if (s.pawns[id].ill && hr >= WORK[0] && hr < WORK[1] && (ag.job || ag.pastime || (!ag.inside && !ag.path)))
+      if (
+        s.pawns[id].ill &&
+        hr >= WORK[0] &&
+        hr < WORK[1] &&
+        (ag.job || VB['sim/pastimes'].of(s, id) || (!ag.inside && !ag.path))
+      )
         r.up = (r.up || 0) + 1;
       if (r.done === undefined && !reaps().length) r.done = worked;
     }

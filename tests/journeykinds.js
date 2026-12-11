@@ -209,6 +209,8 @@ for (const kind of ['fetch', 'haul']) {
     at = houseOf(st, hh) + 3;
   assert.strictEqual(lodgeWhy(st, id, at, args), null, 'the lodger may go');
   assert.strictEqual(issue(st, { actor: id, verb: 'lodge', target: at, args, source: 'pawn' }), true, 'it lodges');
+  // out at the day's work (the day calls its idle members; Kim, 11 Dec), it packs at its house first
+  for (let n = 0; n < 60 && !stayOf(st, id); n++) Sim.advance(st, 0.1);
   const s = stayOf(st, id),
     pack = s.food / st.ECON.uncooked;
   assert.ok(s.why === 'visit' && s.jobs && s.village === undefined, "a lodger's stay with the caller's word 'visit'");

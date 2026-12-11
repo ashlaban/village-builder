@@ -8,6 +8,7 @@ import { CHILD } from './roles.ts';
 import { on } from './events.ts';
 import * as Steps from './steps.ts';
 import { age } from './records.ts';
+import { illNow } from './deaths.ts';
 import { KINDS, GOALS, goalGone, dailyNow } from './kinds.ts';
 import { eligible } from './eligibility.ts';
 import { PLAN_OPS, HOUSEHOLD_TASK_OPS } from './controller.ts';
@@ -73,6 +74,35 @@ function until(st: State, by: number, per: number) {
   const h = st.t % DAY,
     rest = Math.min(1, Math.max(0, (WORK[1] - h) / SPAN));
   return Math.max(0, (by - today(st) + rest) * per);
+}
+// A task of a pawn's plan laid out in time (sim/ahead's agenda plan entry, the part read here): its start and end (game hours, null not
+// laid) and its hours.
+type LaidEntry = {
+  kind: string | null;
+  site?: number | null;
+  key?: string | null;
+  starts: number | null;
+  ends: number | null;
+  hours: { mid: number } | null;
+};
+// A pawn's plan laid out, an entry a task in its order (sim/strip, a later module, injects its agenda: onLaid); null with none.
+let laidOf: ((st: State, id: number) => LaidEntry[] | null) | null = null;
+const onLaid = (f: typeof laidOf) => (laidOf = f);
+// Pawn id's plan laid out when a controller drives it by hand (the played pawn: its card shows the verdict); null for an automatic one.
+const laidBy = (st: State, id: number) => {
+  const c = st.pawns[id].control;
+  return laidOf && c && !c.auto ? laidOf(st, id) : null;
+};
+// The laid entry of task g: a task at a tile by its kind and tile, a task by key by its key (as its card reads it, page/ui2plan taskEntry).
+const laidFor = (laid: LaidEntry[], g: PawnTask) =>
+  laid.find((E) => E.kind === g.kind && E.site === g.site) || laid.find((E) => g.key !== undefined && E.key === g.key);
+// The hours of laid entry E's work that fall past the end of day `by`'s working day (0 when it ends by then), its hours spread evenly
+// over its span; null when the layout does not end it.
+function laidShort(E: LaidEntry | undefined, by: number) {
+  if (!E || E.ends === null || E.starts === null || !E.hours) return null;
+  const late = E.ends - (by * DAY + WORK[1]);
+  if (late <= 0) return 0;
+  return E.hours.mid * Math.min(1, late / Math.max(1e-9, E.ends - E.starts));
 }
 const roundH = (h: number) => (Number.isFinite(h) ? Math.round(h * 10) / 10 : 9999);
 // The hours by the head H's estimate of task t of pawn id's plan: a task by key's job, a task at a tile's steps left (the chain of its
@@ -261,7 +291,8 @@ function reviewAuthored(st: State, plan: HouseholdPlan, c: Cal) {
   for (const id of ids) {
     const pp = Steps.pawnPlan(st, id);
     if (!pp) throw new Error(`pawn ${id} has no plan of its own to review its steps of`);
-    weigh(st, hh, id, pp.steps, H, c, d, hour);
+    // its plan laid out as its card's verdict reads it (Kim, 11 Dec: one estimate for both)
+    weigh(st, hh, id, pp.steps, H, c, d, hour, laidBy(st, id));
   }
   if (head !== null)
     for (const hand of new Set(own.map((s) => handIn(s, head))))
@@ -274,23 +305,46 @@ function reviewAuthored(st: State, plan: HouseholdPlan, c: Cal) {
         c,
         d,
         hour,
+        laidBy(st, hand),
       ); // each hand's in its own hours
 }
 // Steps `steps` weighed in pawn id's own hours, in order (reviewAuthored).
-function weigh(st: State, hh: Household, id: number, steps: RecordStep[], H: Head, c: Cal, d: number, hour: number) {
+// A pawn's own plan is weighed by its plan laid out (`laid`, sim/ahead agenda's plan, an entry a task in the plan's order), the estimate
+// its card's verdict reads (Kim, 11 Dec: the playtest of 11 Dec saw "in time" and "24 hours short" on one card); a task the layout
+// does not end, and the household's own tasks, by the hours a day its hand has for them (ownHours).
+function weigh(
+  st: State,
+  hh: Household,
+  id: number,
+  steps: RecordStep[],
+  H: Head,
+  c: Cal,
+  d: number,
+  hour: number,
+  laid: LaidEntry[] | null = null,
+) {
   const per = ownHours(st, hh, id, H);
   let need = 0;
-  for (const s of steps) {
-    const g = s.what.goal;
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i],
+      g = s.what.goal;
     if (g.key !== undefined && !st.jobs.has(g.key)) continue;
     VB.count.riskCheck++;
     const e = costOf(st, H, id, g);
     if (e === null) continue;
     need += e;
     if (s.by === undefined) continue;
-    const short = need - until(st, s.by, per);
+    // a hand-driven plan's reckoned `by` is the plan's own guess at its adding, no date of the player's: its card's verdict, by its
+    // window, is what tells it late (Kim, 11 Dec: one estimate), so it is never at risk by that guess
+    if (laid && s.byAuto) {
+      if (s.state === 'at-risk' && !(s.risk && s.risk.why === 'fell ill' && illNow(st, id))) Steps.atRisk(st, s, null);
+      continue;
+    }
+    const L = laid ? laidShort(laidFor(laid, g), s.by) : null,
+      short = L ?? need - until(st, s.by, per);
     if (short <= 0) {
-      if (s.state === 'at-risk') Steps.atRisk(st, s, null);
+      // at risk for its hand's illness (giveBack): it stays so while the hand is ill
+      if (s.state === 'at-risk' && !(s.risk && s.risk.why === 'fell ill' && illNow(st, id))) Steps.atRisk(st, s, null);
     } else if (d > s.by && !s.kept) {
       if (takeBack(st, hh, id, s, g, H, c)) need -= e;
       else Steps.atRisk(st, s, { short: roundH(short), since: s.risk ? s.risk.since : hour }); // no other hand: it stays, at risk, with its one hand
@@ -352,4 +406,4 @@ VB.reviewStage({
     if (d.plan.holder.type === 'household') reviewAuthored(st, d.plan, d.c);
   },
 });
-export { reserveOf, ownHours };
+export { reserveOf, ownHours, onLaid };

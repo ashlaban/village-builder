@@ -155,9 +155,10 @@ check(
   y1.made.quarrel >= 1 && y1.heldPerPawn > 0 && y1.hops[0] && y1.hops[0].held === 1,
   `the report's year: ${JSON.stringify(y1).slice(0, 200)}`,
 );
+// made minus 2: a story dropped before its first sampling, and one made in the year's last hour, are not sampled on day 0
 check(
-  rep.spread[0].day === 0 && rep.spread[0].sampled >= back.storySeq - madeBefore - 1 && rep.cost.livingPawnDays > 0,
-  `the report's spread and cost: ${JSON.stringify(rep.spread[0])}`,
+  rep.spread[0].day === 0 && rep.spread[0].sampled >= back.storySeq - madeBefore - 2 && rep.cost.livingPawnDays > 0,
+  `the report's spread and cost: ${JSON.stringify(rep.spread[0])} made ${back.storySeq - madeBefore}`,
 );
 if (failed) process.exit(1);
 console.log('stories ok: witnessed, told, believed, saturated, forgotten, dropped, saved; the report counts them');

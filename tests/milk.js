@@ -144,18 +144,23 @@ Sim.advance(st, 33 * Sim.DAY);
 let fresh = 0,
   churned = 0,
   milkings = 0,
+  herds = 0,
   inMilk = 0;
+// the households in milk from the season's start (one whose cows calved late, in milk a week, would not say whether days are missed)
 for (const h of st.households)
   for (const x of h.totals) {
     if (x.kind === 'milk') {
       fresh += x.n;
-      milkings += x.count;
+      if (x.count >= (HD.stall[0] - HD.stall[1]) / 2) {
+        milkings += x.count;
+        herds++;
+      }
     }
     if (x.kind === 'butter') churned += x.n;
   }
 for (const h of st.households) if (H.milkCows(st, h, cal(10)) > 0) inMilk += H.milkCows(st, h, cal(10));
 const outDays = HD.stall[0] - HD.stall[1],
-  milked = milkings / Math.max(1, st.households.filter((h) => H.milkCows(st, h, cal(10)) > 0).length);
+  milked = milkings / Math.max(1, herds);
 // an outcome of the whole village's year, so a target, not a gate (docs/testing.md, rule 3): what else the heads do that year moves it
 require('./lib/targets.js').target('milk/days-milked', {
   where: 'tests/milk.js: founders seed 7, year 1, a household with cows in milk',

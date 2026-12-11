@@ -37,7 +37,7 @@ export const migration = (at: number, fn: Migration['fn']) => {
 // before and after sim/plans. sim/plans runs them in the order of `at` (numbers with room between them, never the load order), each
 // only for a review whose `why` (sim/plandays reviewWhy: 'day', 'store', 'window') is one of `on` (absent: every review). Two at one
 // place are an error. `node tools/review-stages.js` prints the list; tests/review-stages.js holds its order.
-export type ReviewWhy = 'day' | 'store' | 'window';
+export type ReviewWhy = 'day' | 'store' | 'window' | 'edit';
 export type ReviewData = { plan: any; c: any; why: ReviewWhy };
 export type ReviewStage = {
   at: number;

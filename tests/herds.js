@@ -271,8 +271,18 @@ check(!checkState(st).length, 'populous in the byre: ' + checkState(st).slice(0,
     K.available(s, h, s.farmsteads[h.farmstead], null, (key) => keys.push(key));
     return keys;
   };
-  const there = give(far, a),
-    close = give(b, a);
+  // VB-1990: an animal is not given to stand where its new household cannot lead it home in a working day; the share is paid otherwise
+  const hadFar = H.herdOf(s, far, 'cattle').head.length;
+  check(
+    !give(far, a) && H.herdOf(s, far, 'cattle').head.length === hadFar,
+    "far: no cow is given to stand beyond a day's lead",
+  );
+  // the far herd as one stands since (its household moved, or the gift came before VB-1990): given while the far house stood nearby
+  const farHouse = s.farmsteads[far.farmstead].house;
+  s.farmsteads[far.farmstead].house = s.farmsteads[b.farmstead].house;
+  const there = give(far, a);
+  s.farmsteads[far.farmstead].house = farHouse;
+  const close = give(b, a);
   check(
     there && close && there.head.length && close.head.length,
     'far: a cow stands at the far farm and one at the near farm for the same household',

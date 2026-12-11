@@ -1,5 +1,5 @@
 // @sys sim/drying [material]: dried fish (VB-300), the first good of place: a village's reach to fishing water, refreshed when its farms change;
-import type { JobKind } from './kinds.ts';
+import type { JobKind, GoalKind } from './kinds.ts';
 import type { Household, State, Job, Agent, Farmstead, Village, ProjectPlan, PlanStep } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -11,6 +11,8 @@ import * as M_sim_methods from './methods.ts';
 import { bfs } from './hex.ts';
 import { passable } from './walking.ts';
 import { isWater, lakeSizes, ground, landCatch } from './fish.ts';
+import { reachTiles } from './walking.ts';
+import { plansIn, taskAt, goalGot } from './steps.ts';
 import { age, log, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
@@ -118,6 +120,67 @@ function fishingPlace(st: State, hh: Household, f: Farmstead) {
   const g = ground(st, f.house);
   return g ? { shore: g.shore, water: g.water, boat: false, leaky: false } : null;
 }
+// ---- fishing as a task of the plan (Kim, 11 Dec 2026: an act on a water tile, "fish 3 trips", that ends when they are done) ----
+// The bank household hh fishes water tile `water` from: its boat where the boat lies on that water, else the nearest bank (walkable
+// land, not a river) next to it within FISH.reach walking steps of the house; or null.
+function bankFor(st: State, hh: Household, f: Farmstead, water: number) {
+  const b = hh.boat;
+  if (b && b.house === f.house && !boatGone(st, b) && b.water === water)
+    return { shore: b.tile, water, boat: true, leaky: untarred(st, b) >= BOAT.tarYears };
+  const w = st.w,
+    tiles = reachTiles(w, f.house, FISH.reach);
+  for (const t of tiles) {
+    if (w.river[t] || isWater(w, t)) continue;
+    for (let k = 0; k < 6; k++) if (w.nb[t * 6 + k] === water) return { shore: t, water, boat: false, leaky: false };
+  }
+  return null;
+}
+const FISHING_MAX = 20;
+const fishKey = (hid: number, water: number) => `fish:h${hid}:w${water}`;
+// The fishing tasks of household hid's members' plans with trips left (a goal task at a water tile).
+const fishingTasks = (st: State, hid: number) =>
+  plansIn(st, hid).flatMap((pp) =>
+    pp.tasks.filter(
+      (t) => t.key === undefined && t.kind === 'fishing' && t.n !== undefined && t.got !== undefined && t.got < t.n,
+    ),
+  );
+// fishing: n trips from a water tile (the task's tile), each a trip of the kind fish from its bank, its catch home; the trips home are
+// counted on the task (goalGot, as the trip delivers). Its jobs are its own by key (`keyed`): the rule's own fishing stays a suggestion.
+const fishingGoal: GoalKind = {
+  noun: 'fishing',
+  mark: null,
+  kinds: ['fish'],
+  which: ['caught', 'gone'],
+  keyed: true,
+  args: (g) => {
+    const n = g.n === undefined || g.n === null ? 1 : g.n;
+    return Number.isInteger(n) && n >= 1 && n <= FISHING_MAX
+      ? { n, got: 0 }
+      : `cannot plan ${g.n} fishing trips (1 to ${FISHING_MAX})`;
+  },
+  at: (st: State, hid: number, tile: number, task) => {
+    const hh = st.households[hid],
+      f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+    if (!f || hh.dissolved || !isWater(st.w, tile)) return null;
+    const t = task || taskAt(st, hid, 'fishing', tile);
+    return { f, hh, tile, n: t ? t.n : 1, got: t ? t.got : 0, bank: bankFor(st, hh, f, tile) };
+  },
+  none: (tile: number) => `there is no water the household may fish at ${tile}`,
+  why: (st: State, { bank, tile }) =>
+    !bank
+      ? `no bank within ${FISH.reach} steps of the house borders the water at ${tile}`
+      : stock(st, tile) < FISH.least
+        ? `the water at ${tile} is fished out`
+        : null,
+  steps: (st: State, hid: number, { tile, n, got }) =>
+    got < n ? [{ kind: 'fish', n: n - got, from: -Infinity, keys: [fishKey(hid, tile)] }] : [],
+  gone: (st: State, { n, got, bank }) => (got >= n ? 'caught' : bank ? null : 'gone'),
+  deadline: () => null,
+  hold: (st: State) => (fishing(cal(st.t)) ? null : ['season', 'fishing']),
+  // the plan asks its head at once for a trip it would post but has not, so a task added is fished the same day
+  ask: (st: State, hid: number, task) => !!task && fishing(cal(st.t)) && !st.jobs.has(fishKey(hid, task.site)),
+};
+const GOALS = { fishing: fishingGoal };
 // A trip's catch, in rations: the bank's (sim/fish, lowering the stock of water that runs down), BOAT.catch times it from a boat, and
 // BOAT.leaky of that from a boat untarred too long (VB-301).
 // `frac`: the share of the trip's hours fished (VB-1748: a trip cut at its work brings what its hours so far have yielded)
@@ -395,7 +458,14 @@ const KINDS: Record<string, JobKind> = {
     },
     // in the fishing season, from its boat or the house's fishing ground (sim/drying): one trip, two while spare food is under FISH.secondDays
     available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (!fishing(c) || Pot.fishCovered(st, hh, dailyNeed(st, hh))) return; // none while fresh fish covers 2 days (VB-388)
+      if (!fishing(c)) return;
+      // the trips of the fishing tasks of its plans, whatever the pot holds (the plan says so), from the bank of each task's water
+      for (const t of fishingTasks(st, hh.id)) {
+        const g = bankFor(st, hh, f, t.site);
+        if (g && stock(st, t.site) >= FISH.least)
+          post(fishKey(hh.id, t.site), g.shore, { farm: f, water: t.site, boat: g.boat, leaky: g.leaky });
+      }
+      if (Pot.fishCovered(st, hh, dailyNeed(st, hh))) return; // none while fresh fish covers 2 days (VB-388)
       const g = fishingPlace(st, hh, f);
       if (!g) return;
       // the key names the bank, so a ground fished out is left for the next one at the following review
@@ -424,7 +494,11 @@ Targets.made({
 M_sim_methods.trip(KINDS.fish, 'fish', {
   look: 'fish',
   words: 'Carrying the catch home',
-  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => potCatch(st, j, hh, a.load), // the catch, for the played pawn's sheet (VB-1118)
+  // the catch, for the played pawn's sheet (VB-1118); a trip of a fishing task counted on it
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
+    if (j.water !== undefined && j.key === fishKey(hh.id, j.water)) goalGot(st, hh.id, 'fishing', j.water);
+    return potCatch(st, j, hh, a.load);
+  },
 });
 M_sim_methods.trip(KINDS.rackfish, 'fish', {
   look: 'fish',
@@ -444,6 +518,8 @@ export {
   DRY,
   BOAT,
   KINDS,
+  GOALS,
+  FISHING_MAX,
   herringSalt,
   villageFishes,
   fishingPlace,

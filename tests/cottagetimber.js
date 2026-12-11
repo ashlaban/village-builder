@@ -1,0 +1,30 @@
+// @suite fast
+// VB-2166: the walls' timber of a farm's own cottage is fetched as the cottage is raised. The lone settler raised its foundation and
+// then waited all year: the timber trips were posted as ordinary work, below its firewood and its fields, while the cottage's stages
+// came before other work once the cottage did not wait (sim/building cottageWaits, MATCH.urgency.shelter). Now the trips rank as the
+// stages do. On the probe island's unplayed solo settler.
+const VB = require('../src/load.js'),
+  Sim = VB.sim;
+const { scenario } = require('./lib/probe.js');
+const { DAY, TICKS } = VB['sim/rules'];
+const assert = require('assert');
+const st = scenario('solo', 7),
+  site = () => st.sites.find((s) => s.farm !== undefined);
+const day = () => {
+  for (let k = 0; k < DAY * TICKS; k++) Sim.advance(st, 1 / TICKS);
+};
+let d = 0;
+while (site() && site().plot.open < 1 && d < 40) (day(), d++);
+assert(site() && site().plot.open === 1, `the foundation laid by day ${d}`);
+const walls = () => site().plot.steps[1];
+const trips = [...st.jobs.values()].filter((j) => j.kind === 'timber' && j.key.startsWith(`timber:s${site().id}`));
+assert(trips.length > 0, "the walls' timber trips are posted");
+assert(
+  trips.every((j) => j.shelter),
+  'the trips rank as the cottage does while it does not wait',
+);
+const from = d;
+(day(), day(), (d += 2));
+// in the slack's days left, two trips of three loads; the rest waits for the next slack, as the cottage does
+assert(walls().wood >= 6, `the walls' timber begun by day ${d} (foundation on day ${from}; ${walls().wood} loads)`);
+console.log(`cottagetimber: foundation by day ${from}, ${walls().wood} loads of the walls' timber by day ${d}`);

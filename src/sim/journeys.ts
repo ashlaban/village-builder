@@ -17,6 +17,7 @@ import { placeOf, tileAt, travelling, stayOf, stayIn, fetched, endTile } from '.
 import { placeAtHome, restOnRoad, walkLeg, turnTo, setDown, stop, waitIndoors, standBy } from './agents.ts';
 import { askBed } from './hosting.ts';
 import { open, close, provide, packLeft, packHome, nextStay, bedAt, turn, unlodge } from './away.ts';
+import { goingHome } from './standing.ts';
 // setting out, the legs and their rests, arrival and the change of home (moved, a child born away, a small child fetched: VB-1240), a gift carried,
 // fetched or hauled (VB-291, VB-461), the suitor's visit there and back (VB-289), and JOURNEYS, what each kind does of its own (VB-1409); the stays'
 // record, packs and meals are sim/away's; split from sim/away (VB-1474)
@@ -119,7 +120,7 @@ function moved(st: State, a: Agent, old: Household | null, hh: Household, carry 
     const f2 = a.fetching;
     if (
       f2.led
-        ? !!a.homeward && a.path && endTile(st, a) === f.house
+        ? goingHome(a) && a.path && endTile(st, a) === f.house
         : hh.members.some((m) => st.agents[m] && st.agents[m].awaits === a.id)
     )
       return;
@@ -635,7 +636,7 @@ function fetchLeg(st: State, a: Agent) {
 // sent elsewhere or dead) is let go: a child is fetched again, by another if need be, or goes home alone; a fetcher goes home.
 function fetchGoesOn(st: State, a: Agent) {
   if (a.fetching) {
-    if (a.path && (a.fetching.led ? !!a.homeward : a.errand)) return true;
+    if (a.path && (a.fetching.led ? goingHome(a) : a.errand)) return true;
     delete a.fetching;
     return false;
   }
