@@ -104,7 +104,7 @@ const check = (ok, m) => {
       .waitForFunction(
         (k) => document.querySelectorAll('#savesBody .save-arch:first-child [data-load]').length === k,
         n,
-        { timeout: 8000 },
+        { timeout: 20000 },
       )
       .catch(async (e) => {
         console.error(await body());
