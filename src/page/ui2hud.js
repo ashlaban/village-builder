@@ -527,42 +527,40 @@ function uiClick(b) {
   if (act) act(b.dataset, b, played());
   redraw('sheet', 'marks', 'plan');
 }
-if (UI2) {
-  u2.u2.addEventListener('click', (e) => {
-    // the tap that opened a callout presses nothing in it: what appears under the finger is not what was aimed at
-    // nor a tap while the camera still flies to it (the window's act, Show): the card moves until the flight ends
-    if (e.target.closest('.u2-anch, .u2-ring') && (performance.now() - (ui.tapAt || 0) < 450 || intro)) return;
-    // the chronicle in the Dynasty tab (page/ui2chron, page/ui2dynasty): its rungs and entries unfold in place
-    if (e.target.closest('.u2-dpart[data-part="chron"]') && chronTap(e)) {
-      redraw('facep');
-      return renderHud();
-    }
-    const t = e.target.closest('[data-tab]'),
-      b = e.target.closest('[data-hud]'),
-      pc = e.target.closest('[data-pc]');
-    if (pc && st && played() >= 0) {
-      ui.pc = ui.pc === pc.dataset.pc ? null : pc.dataset.pc;
-      if (pc.closest('#u2Lpop')) ui.lpop = null; // the strip's small card gives way to the full one its i opens (playtest round 5)
-      ui.msg = ui.pmove = ui.pinfo = null;
-      redraw('plan');
-      return renderHud(); // the map stays where it is: a task's card has "Show" for its place
-    }
-    // an act with a recipe on a tile's ring: the first tap unfolds it, the second does it; any other tap folds it
-    const u = e.target.closest('[data-unfold]');
-    if (u && ui.ract !== u.dataset.unfold && st && played() >= 0) {
-      ui.ract = u.dataset.unfold;
-      redraw('marks');
-      return renderHud();
-    }
-    if (ui.ract && (t || b) && !(b && /^(carry|rcalc)/.test(b.dataset.hud))) {
-      ui.ract = ui.carryOpen = null;
-      redraw('marks');
-    }
-    if (t && st && played() >= 0) {
-      openTab(t.dataset.tab);
-      redraw('marks');
-    } else if (b && st && played() >= 0) uiClick(b);
-    else return;
-    renderHud();
-  });
-}
+u2.u2.addEventListener('click', (e) => {
+  // the tap that opened a callout presses nothing in it: what appears under the finger is not what was aimed at
+  // nor a tap while the camera still flies to it (the window's act, Show): the card moves until the flight ends
+  if (e.target.closest('.u2-anch, .u2-ring') && (performance.now() - (ui.tapAt || 0) < 450 || intro)) return;
+  // the chronicle in the Dynasty tab (page/ui2chron, page/ui2dynasty): its rungs and entries unfold in place
+  if (e.target.closest('.u2-dpart[data-part="chron"]') && chronTap(e)) {
+    redraw('facep');
+    return renderHud();
+  }
+  const t = e.target.closest('[data-tab]'),
+    b = e.target.closest('[data-hud]'),
+    pc = e.target.closest('[data-pc]');
+  if (pc && st && played() >= 0) {
+    ui.pc = ui.pc === pc.dataset.pc ? null : pc.dataset.pc;
+    if (pc.closest('#u2Lpop')) ui.lpop = null; // the strip's small card gives way to the full one its i opens (playtest round 5)
+    ui.msg = ui.pmove = ui.pinfo = null;
+    redraw('plan');
+    return renderHud(); // the map stays where it is: a task's card has "Show" for its place
+  }
+  // an act with a recipe on a tile's ring: the first tap unfolds it, the second does it; any other tap folds it
+  const u = e.target.closest('[data-unfold]');
+  if (u && ui.ract !== u.dataset.unfold && st && played() >= 0) {
+    ui.ract = u.dataset.unfold;
+    redraw('marks');
+    return renderHud();
+  }
+  if (ui.ract && (t || b) && !(b && /^(carry|rcalc)/.test(b.dataset.hud))) {
+    ui.ract = ui.carryOpen = null;
+    redraw('marks');
+  }
+  if (t && st && played() >= 0) {
+    openTab(t.dataset.tab);
+    redraw('marks');
+  } else if (b && st && played() >= 0) uiClick(b);
+  else return;
+  renderHud();
+});

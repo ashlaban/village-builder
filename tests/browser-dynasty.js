@@ -10,7 +10,7 @@ const { browserHTML } = require('./lib/browser');
 const root = path.join(__dirname, '..');
 const pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
 const HOOK = 'let st = null,\n';
-const html = browserHTML(builtPage({ ui2: true }).replace(HOOK, 'window.__dyn = (s) => eval(s);\n' + HOOK));
+const html = browserHTML(builtPage().replace(HOOK, 'window.__dyn = (s) => eval(s);\n' + HOOK));
 assert(html.includes('window.__dyn'), 'page hook exists');
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });

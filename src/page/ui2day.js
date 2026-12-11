@@ -146,10 +146,9 @@ function renderDay(A, P) {
   u2.days.hidden = !html;
   if (html && html !== ui.dayHTML) u2.days.innerHTML = ui.dayHTML = html;
 }
-if (UI2)
-  u2.days.addEventListener('click', (e) => {
-    if (e.target.closest('[data-pc]')) return; // a piece: the plan bar's click opens its card
-    ui.days3 = !ui.days3;
-    redraw('plan');
-    if (st) renderHud();
-  });
+u2.days.addEventListener('click', (e) => {
+  if (e.target.closest('[data-pc]')) return; // a piece: the plan bar's click opens its card
+  ui.days3 = !ui.days3;
+  redraw('plan');
+  if (st) renderHud();
+});

@@ -3,19 +3,11 @@
 // runs (tests/page.js adds a smaller island size); `url` may carry a hash that starts a game at once (page/frame).
 const { JSDOM, VirtualConsole } = require('jsdom');
 const { createCanvas } = require('@napi-rs/canvas');
-const { builtPage, classicPage } = require('./page');
+const { builtPage } = require('./page');
 
 // spring: every game the page seeds starts in spring, as before VB-2120 (a page test of drawing that needs the herds out and the fields worked)
-// classic: the old interface, for tests/smoke.js, which drives its panels (removed with them)
-function openPage({
-  patch = (h) => h,
-  url = 'https://x.test/',
-  label = 'PAGE',
-  painted = 3,
-  spring = false,
-  classic = false,
-} = {}) {
-  const html = patch((classic ? classicPage() : builtPage()).replace(/<script src=[^>]+><\/script>/, ''));
+function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', painted = 3, spring = false } = {}) {
+  const html = patch(builtPage().replace(/<script src=[^>]+><\/script>/, ''));
   const out = { failed: 0 };
   const fail = (m) => {
     out.failed++;

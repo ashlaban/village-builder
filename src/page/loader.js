@@ -128,7 +128,7 @@ async function build(seed, scenario, size, save = null, quick = false) {
   );
   await frame();
   // The new interface's solo start (page/ui2site): the land is shown with nobody on it, and seeded when the player has chosen a site
-  const landFirst = UI2 && scenario === 'solo' && !save && !custom && !quick;
+  const landFirst = scenario === 'solo' && !save && !custom && !quick;
   let sim = null;
   try {
     if (!landFirst) sim = save ? Sim.load(wd, save) : Sim.seed(wd, seed, scenario, custom ? custom.places : null);

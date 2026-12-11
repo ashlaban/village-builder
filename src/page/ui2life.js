@@ -297,7 +297,7 @@ function lifeWords(row) {
 // succession into two cards stacked); a card whose kinds are all off is not shown, its rows go to the alert alone.
 function lifeTick() {
   lifeBadges();
-  if (!UI2 || !st || !st.player) return;
+  if (!st || !st.player) return;
   if (life.st !== st || st.t < life.from) {
     // a new game or a load (or time set back, by a load or a test's hand): only what happens from now on is told
     Object.assign(life, {

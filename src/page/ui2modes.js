@@ -118,44 +118,42 @@ function u2Open(tab) {
   }
   redraw('marks');
 }
-if (UI2) {
-  u2.mode.addEventListener('click', () => {
-    u2SubsOpen = '';
-    redraw('modes');
-    u2Fold(u2.modes.hidden ? 'modes' : null);
-    if (st && played() >= 0) renderHud();
-  });
-  u2.lensbtn.addEventListener('click', () => u2Fold(u2.lenses.hidden ? 'lenses' : null));
-  u2.bottom.addEventListener('click', (e) => {
-    const m = e.target.closest('[data-mode]'),
-      s = e.target.closest('[data-sub]'),
-      l = e.target.closest('[data-u2lens]');
-    if (m) {
-      const k = m.dataset.mode;
-      if (U2_SUBS[k]) u2SubsOpen = u2SubsOpen === k ? '' : k;
-      else {
-        u2Open(k);
-        u2Fold(null);
-      }
-    } else if (s) {
-      const sub = Object.values(U2_SUBS)
-        .flat()
-        .find((x) => x.k === s.dataset.sub);
-      if (sub.tab === 'me') {
-        // the pawn's panel under the portrait, the played pawn's (Kim: no sheet for a pawn)
-        ui.face = ui.finfo = null;
-        ui.ftab = 'sum';
-        u2Fold('face');
-      } else {
-        u2Open(sub.tab);
-        u2Fold(null);
-      }
-    } else if (l) {
-      chooseOverlay(null);
-      if (l.dataset.u2lens) chooseOverlay(l.dataset.u2lens);
+u2.mode.addEventListener('click', () => {
+  u2SubsOpen = '';
+  redraw('modes');
+  u2Fold(u2.modes.hidden ? 'modes' : null);
+  if (st && played() >= 0) renderHud();
+});
+u2.lensbtn.addEventListener('click', () => u2Fold(u2.lenses.hidden ? 'lenses' : null));
+u2.bottom.addEventListener('click', (e) => {
+  const m = e.target.closest('[data-mode]'),
+    s = e.target.closest('[data-sub]'),
+    l = e.target.closest('[data-u2lens]');
+  if (m) {
+    const k = m.dataset.mode;
+    if (U2_SUBS[k]) u2SubsOpen = u2SubsOpen === k ? '' : k;
+    else {
+      u2Open(k);
       u2Fold(null);
-    } else return;
-    redraw('modes');
-    if (st && played() >= 0) renderHud();
-  });
-}
+    }
+  } else if (s) {
+    const sub = Object.values(U2_SUBS)
+      .flat()
+      .find((x) => x.k === s.dataset.sub);
+    if (sub.tab === 'me') {
+      // the pawn's panel under the portrait, the played pawn's (Kim: no sheet for a pawn)
+      ui.face = ui.finfo = null;
+      ui.ftab = 'sum';
+      u2Fold('face');
+    } else {
+      u2Open(sub.tab);
+      u2Fold(null);
+    }
+  } else if (l) {
+    chooseOverlay(null);
+    if (l.dataset.u2lens) chooseOverlay(l.dataset.u2lens);
+    u2Fold(null);
+  } else return;
+  redraw('modes');
+  if (st && played() >= 0) renderHud();
+});

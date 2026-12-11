@@ -558,13 +558,12 @@ function buildHere() {
   if (r === true) ui.place = null;
 }
 // Esc leaves placing (before the page's own keys).
-if (UI2)
-  window.addEventListener(
-    'keydown',
-    (e) => {
-      if (e.key !== 'Escape' || !ui.place || !$('landing').hidden) return;
-      e.stopImmediatePropagation();
-      buildPick(null);
-    },
-    true,
-  );
+window.addEventListener(
+  'keydown',
+  (e) => {
+    if (e.key !== 'Escape' || !ui.place || !$('landing').hidden) return;
+    e.stopImmediatePropagation();
+    buildPick(null);
+  },
+  true,
+);

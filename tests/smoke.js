@@ -1,10 +1,10 @@
 // @suite extended
-// The page in jsdom, at night (docs/testing.md): the tiny map, its panels, a year skipped and regenerating.
+// The page in jsdom, at night (docs/testing.md): the tiny map, its panels, a year skipped and regenerating, in the new interface (since
+// 11 Dec 2026; the old one is going).
 // Its quick sibling in verify is tests/page.js; the harness both load the page with is tests/lib/dompage.js.
 const P = require('./lib/dompage').openPage({
   label: 'SMOKE',
   spring: true,
-  classic: true,
   // a jump of the camera, as a player's on the map (the page keeps its camera in its closure)
   patch: (h) =>
     h.replace(
