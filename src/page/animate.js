@@ -526,6 +526,5 @@ function updateSettlement(dt) {
   if (tAcc > 0.25) {
     tAcc = 0;
     if (drawerTab) renderDrawer();
-    if (st) renderActions();
   }
 }

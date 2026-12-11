@@ -1,6 +1,6 @@
 /* The new interface (page/ui2): its own names, all under .u2, and the one rule that hides the old interface while it is on.
    Map first: what is said of a place stands at the place (.u2-mark), the bars are thin and see-through, and a sheet opens only when asked. */
-body.ui2 :is(.hud, .sheet, .map-tools, .lod, .play-offer:not(.succession), .choose, .toasts) {
+body.ui2 :is(.hud, .sheet, .map-tools, .lod, .play-offer:not(.succession), .choose) {
   display: none !important;
 }
 /* the succession box stays: the end of the line (page/play), above the new interface */

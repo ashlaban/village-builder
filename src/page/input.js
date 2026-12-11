@@ -237,13 +237,11 @@ function closeSpeedOptions() {
 function openPanel(panel) {
   activePanel = panel;
   closeSpeedOptions();
-  $('actionSheet').hidden = panel !== 'actions';
   $('drawer').hidden = panel !== 'debug';
   drawerTab = panel === 'debug' ? panel : null;
   $('drawer').dataset.tab = drawerTab || ''; // the new interface shows the drawer for Debug alone (src/ui2.css)
   const dbg = document.getElementById('u2Dbg'); // the new interface's debug corner (page/ui2)
   if (dbg) dbg.setAttribute('aria-expanded', String(panel === 'debug'));
-  if (panel === 'actions' && st) renderActions();
 }
 // The eye at the end of the top bar hides the interface; it alone stays, where it was, to bring it back (VB-338).
 function paintUIToggle(hidden) {
@@ -264,7 +262,6 @@ function adaptUI() {
 }
 if (mobileUI.addEventListener) mobileUI.addEventListener('change', adaptUI);
 $('uiToggle').addEventListener('click', toggleUI);
-$('actionClose').addEventListener('click', () => openPanel(null));
 // A panel's fold is a chevron (VB-338); its name says what a press does: Collapse or Expand.
 function nameFold(button) {
   const name = button.getAttribute('aria-expanded') === 'true' ? 'Collapse' : 'Expand';
@@ -312,7 +309,6 @@ paintSpeed(1); // the page opens at 1×
 function setSpeed(v) {
   if (v > 0) lastSpeed = v;
   speed = v;
-  cancelSkip(); // choosing a speed, or pausing, ends a skip to the next event (page/speed)
   resetSpeedSample();
   paintSpeed(v);
 }
