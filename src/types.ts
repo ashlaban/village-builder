@@ -6,22 +6,61 @@
 // built after sim/scenarios' makeState (st.living, st.graph and the like), are optional: makeState's fresh state has none.
 
 import type { SKILLS } from './sim/skills.ts';
-
-/** A membership edge (sim/graph, @state st.edges): a role from one id to another (to: null when the role has none); until: null while live. */
-export interface MemberEdge {
-  id: number;
-  from: number;
-  to: number | null;
-  role: string;
-  since: number;
-  until: number | null;
-  left?: boolean;
-}
-/** The live index of the membership graph (sim/graph, @state st.graph): key (role, id) to the ids of the live edges, from and to. */
-export interface MemberGraph {
-  from: Map<number, number[]>;
-  to: Map<number, number[]>;
-}
+// Types that one module alone uses are declared in that module, beside its code, and joined here (Kim, 10 Dec 2026).
+import type { Cause, LastCause } from './culture.ts';
+export type { Cause, LastCause } from './culture.ts';
+import type { CourtDue } from './sim/asking.ts';
+export type { CourtDue } from './sim/asking.ts';
+import type { AskOpen } from './sim/asks.ts';
+export type { AskOpen } from './sim/asks.ts';
+import type { Cart } from './sim/carts.ts';
+export type { Cart } from './sim/carts.ts';
+import type { Livelihood } from './sim/class.ts';
+export type { Livelihood } from './sim/class.ts';
+import type { ClimateDate, ClimateState } from './sim/climate.ts';
+export type { ClimateDate, ClimateState } from './sim/climate.ts';
+import type { Actor } from './sim/decisions.ts';
+export type { Actor } from './sim/decisions.ts';
+import type { DigAt } from './sim/dig.ts';
+export type { DigAt } from './sim/dig.ts';
+import type { ThirstDue } from './sim/drinking.ts';
+export type { ThirstDue } from './sim/drinking.ts';
+import type { RecordEvent } from './sim/eventline.ts';
+export type { RecordEvent } from './sim/eventline.ts';
+import type { MemberEdge, MemberGraph } from './sim/graph.ts';
+export type { MemberEdge, MemberGraph } from './sim/graph.ts';
+import type { Droveway } from './sim/grazing.ts';
+export type { Droveway } from './sim/grazing.ts';
+import type { HandsToday } from './sim/hands.ts';
+export type { HandsToday } from './sim/hands.ts';
+import type { FenceStretch } from './sim/layout.ts';
+export type { FenceStretch } from './sim/layout.ts';
+import type { LyingOwner, EstateGoods, EstateLot } from './sim/lying.ts';
+export type { LyingOwner, EstateGoods, EstateLot } from './sim/lying.ts';
+import type { StoneKind, Memorial } from './sim/memorial.ts';
+export type { StoneKind, Memorial } from './sim/memorial.ts';
+import type { VillageMill } from './sim/mill.ts';
+export type { VillageMill } from './sim/mill.ts';
+import type { PawnMod } from './sim/mood.ts';
+export type { PawnMod } from './sim/mood.ts';
+import type { ObligationBase, ObligationsBy, ObligationDraft } from './sim/obligations.ts';
+export type { ObligationBase, ObligationsBy, ObligationDraft } from './sim/obligations.ts';
+import type { Due } from './sim/obliged.ts';
+export type { Due } from './sim/obliged.ts';
+import type { OccasionPlace, Asked } from './sim/occasions.ts';
+export type { OccasionPlace, Asked } from './sim/occasions.ts';
+import type { KeptOffer } from './sim/round.ts';
+export type { KeptOffer } from './sim/round.ts';
+import type { Story, KnownStory } from './sim/stories.ts';
+export type { Story, KnownStory } from './sim/stories.ts';
+import type { ActorOf } from './sim/tar.ts';
+export type { ActorOf } from './sim/tar.ts';
+import type { VisitPlan } from './sim/visits.ts';
+export type { VisitPlan } from './sim/visits.ts';
+import type { AskEntry } from './sim/wishes.ts';
+export type { AskEntry } from './sim/wishes.ts';
+import type { HouseholdYields } from './sim/yields.ts';
+export type { HouseholdYields } from './sim/yields.ts';
 
 /** A pawn's wish, kept when it is not the default (sim/wishes, @state pawn.wish): its rungs best first, its farm (or null), its partner (or null), and by 'pawn' when its controller authored it. */
 export interface Wish {
@@ -29,36 +68,6 @@ export interface Wish {
   farm: number | null;
   partner: number | null;
   by?: string;
-}
-/** An entry of the asking queue (sim/wishes, @state st.asking): its due time in game hours, the pawn, and the village it is filed under (null: none). */
-export interface AskEntry {
-  t: number;
-  pawn: number;
-  v: number | null;
-}
-/** A couple's child-on-the-way offer waiting in st.courtDue (sim/asking, VB-555): its woman and man (pawn ids), the game hour it is made, and the last time hunger may put it off. */
-export interface CourtDue {
-  woman: number;
-  man: number;
-  t: number;
-  until: number;
-}
-/** A winter's date (sim/climate DATES): the first day of its kind; 'open' is the state before the first of them falls. */
-export type ClimateDate = 'frost' | 'lakeBears' | 'soundShut' | 'soundBears' | 'thaw' | 'open';
-/** The climate of a run (sim/climate, @state st.climate): the winter reckoned on autumn day 1 of `year`, each band's latitude, state and
- *  dates (each a game hour, or null), and the dates still due by hour then band. */
-export interface ClimateState {
-  year: number;
-  bands: { lat: number; state: ClimateDate; dates: Record<ClimateDate, number | null> }[];
-  due: { at: number; band: number; date: ClimateDate }[];
-}
-
-/** A visit planned and not yet set out (sim/visits): who goes, where, the game time he sets out, and the household he planned it from. */
-export interface VisitPlan {
-  pawn: number;
-  village: number;
-  due: number;
-  household: number;
 }
 
 export interface State {
@@ -435,11 +444,6 @@ export interface PawnHours {
   c: Record<string, number[]>;
   occ?: Craft;
 }
-/** An event modifier of a pawn's mood (pawn.mods, sim/mood): the event's key in MOOD, kept until the game hour `until`. */
-export interface PawnMod {
-  key: 'married' | 'child' | 'grieving';
-  until: number;
-}
 
 export interface Pawn {
   id: number;
@@ -592,32 +596,8 @@ export interface Pawn {
   buffer?: any;
 }
 
-/** A household's digging ground (sim/dig search): the house and game year it was searched from, the nearest tile it may dig for each good (-1 with none), and whether its village's wood lies far (VB-367). */
-export interface DigAt {
-  house: number;
-  year: number;
-  clay: number;
-  bogOre: number;
-  peat: number;
-  far: boolean;
-}
-
 /** A household's cart (sim/carts, VB-327): a hand cart or an ox cart. */
 export type CartKind = 'hand' | 'ox';
-export interface Cart {
-  kind: CartKind;
-  cond: number;
-  /** its structure at game hour keptAt (sim/carts cartStructure, VB-2137) */
-  structure?: number;
-  keptAt?: number;
-  built: number;
-  /** the pawn that has it out with a load, or null */
-  by: number | null;
-  /** a cart left standing on the road where its carrier was released (VB-649) */
-  at?: { tile: number; x: number; y: number; t: number; kept?: boolean };
-  /** out at the fair with its dealer (VB-1478) */
-  fair?: boolean;
-}
 
 /** A household's pasture (@state household.pasture, sim/grazing todaysPasture): the tile its herds graze, the game day it was chosen, and
  * the village way's end it was chosen by (absent when it was not chosen at the end of a way); `fed`, the grass the herds ate on their
@@ -636,13 +616,6 @@ export interface Quern {
   grade: number;
   made: number;
   rock?: string;
-}
-/** A household's yield memory (@state household.yields, sim/yields): rations booked by source since the last close (tally), the years kept
- * of each (ring, the latest last) and the game year of the last close (closed). */
-export interface HouseholdYields {
-  tally: Record<string, number>;
-  ring: Record<string, number[]>;
-  closed: number;
 }
 export interface Household {
   id: number;
@@ -791,27 +764,6 @@ export interface Household {
   gathering?: HouseholdGathering;
 }
 
-/** A household's livelihood (sim/class, @state household.livelihood): the hysteresis counts of elite and landed, the year's parts so far, and the last year's reckoning (null before the first). */
-export interface Livelihood {
-  elite: number;
-  landed: number;
-  rent: number;
-  keep: number;
-  interest: number;
-  hours: number;
-  wages: number;
-  last: {
-    rent: number;
-    keep: number;
-    interest: number;
-    hours: number;
-    wages: number;
-    need: number;
-    m: number;
-    ml: number;
-  } | null;
-}
-
 /** A person as sim/records person makes one: the pawn without what the systems fill in once the state is built (sim/society, attitudes, traits, skills, ties, relations). */
 export type PawnRecord = Omit<
   Pawn,
@@ -920,16 +872,6 @@ export interface Title {
   rent: number;
   why: string;
 }
-/** The kinds of stone a memorial is carved from: the kinds of the good 'memorial' (sim/memorial). */
-export type StoneKind = 'granite' | 'sandstone' | 'limestone' | 'soapstone' | 'marble';
-/** A memorial stone raised on a farm (sim/memorial): its kind, its grade (VB-761), the game hour it was made, the pawn who raised it and the dead pawn it remembers. */
-export interface Memorial {
-  kind: StoneKind;
-  grade: number;
-  made: number;
-  heir: number;
-  dead: number;
-}
 export interface Farmstead {
   id: number;
   house: number;
@@ -1000,24 +942,6 @@ export type LaidVillage = Pick<
   | 'green'
   | 'well'
 >;
-/** A village's way out to the outland (@state village.droveway, sim/grazing wayOf): the season it was chosen in, its outland pasture's tile
- * (-1 for none) and the route from the green to it. */
-export interface Droveway {
-  season: number;
-  to: number;
-  tiles: number[];
-}
-/** A stretch of a village's fence (sim/layout makeFence): its hex edges by tile, its condition at condAt (sim/belongings fenceCondition). */
-export interface FenceStretch {
-  id: number;
-  edges: { x1: number; y1: number; x2: number; y2: number; tile: number; ang: number }[];
-  cond: number;
-  condAt: number;
-  owner: { type: string; id: number } | null;
-  tile: number;
-  mx: number;
-  my: number;
-}
 export interface Village {
   id: number;
   name: string;
@@ -1080,18 +1004,6 @@ export interface Village {
   dissolved?: boolean;
 }
 
-/** A village's want of a mill (sim/mill, VB-093): what its last round found wanting, the site and kind, the loads held at the site, the rock
- *  laid at the green, the grist ground at the mill and the toll lying there. */
-export interface VillageMill {
-  wanted: number;
-  lacks: string | null;
-  site: number | null;
-  kind: string | null;
-  held: Record<string, number>;
-  rock: Record<string, number>;
-  grist?: Record<number, number>;
-  toll?: number;
-}
 /** The pair of millstones hewn for a village's mill (sim/mill): the rock's kind and the grade it was hewn at (VB-761). */
 export interface VillageMillstones {
   kind: string;
@@ -1396,25 +1308,6 @@ export interface PlanStep {
   stone?: number;
   brought?: number;
 }
-// ---- standing plans (sim/plans; Kim, 1 Dec 2026: every field present from the plan's making, empty until first written) ----
-// A step of a plan record (sim/steps): its id, what it is, who does it, why, its author and state, and the season's or the year's
-// timing fields of its kind. `what` and `why` differ by the step's kind: typed as their modules read them.
-/** An event of the record as the views read it (sim/eventline, sim/skip, sim/notable): a folded slot of the record is a number, not one. */
-export interface RecordEvent {
-  t: number;
-  kind: string;
-  text?: string;
-  reason?: string;
-  pawn?: number;
-  other?: number;
-  household?: number | null;
-  village?: number;
-  farm?: number;
-  fromFarm?: number;
-  n?: number;
-  cold?: boolean;
-  self?: boolean;
-}
 // The last task that left a pawn's own plan (sim/steps, @state plan.lastTask): by key {key, kind, t}, or a goal at a tile {kind, site,
 // t, which}.
 export type LastTask = { kind: string; t: number; key?: string; site?: number; which?: any };
@@ -1457,33 +1350,6 @@ export interface FetchedGift {
   stake?: number; // a load of a pawn's stake (VB-1696)
 }
 export type Gift = CarriedGift | FetchedGift;
-// A story (sim/stories, @state st.stories; VB-523, VB-554): its kind, subject and other party, when, its valence at the source, its
-// first teller, how many hold it; a lie's flag, why and counter-story.
-export interface Story {
-  id: number;
-  kind: string;
-  subject: number;
-  other: number | null;
-  t: number;
-  v: number;
-  by: number | null;
-  held: number;
-  lie?: boolean;
-  why?: string;
-  counter?: number;
-}
-// A story as a pawn holds it (sim/stories, @state pawn.known): its valence as heard, the mouths it came through, strength at t, zeal
-// [home, away], first-hand, and whom it last heard it from.
-export interface KnownStory {
-  story: number;
-  v: number;
-  hops: number;
-  s: number;
-  t: number;
-  zeal: [number, number];
-  first: boolean;
-  from?: number | null;
-}
 // A pawn's stay away from home (sim/away, @state st.away[]): a journey (sim/journeys) or a lodging; the fields sim/away describes.
 export interface Stay {
   id: number;
@@ -1593,12 +1459,6 @@ export type Supply = {
   };
 };
 export type Outlook = { year: number; season: number; day: number; food: Supply; fuel: Supply; hay: Supply };
-// A household's day (sim/day, @state plan.day): each member's list of task keys, with the fit and hours each entry was given, its free
-// hours of the horizon; the head's last change (edited), the members called off (off), the tasks at risk (risk).
-// Keyed by pawn id (a string key, as Object.keys gives it back).
-/** A window of a task a household's day gave a member (sim/obliged): [job key, hours given (0 once judged), its end, hours worked on
- * it, its planned start and end (game hours), hours of the planned span spent on the member's own business]. */
-export type Due = [string, number, number, number, number, number, number];
 export interface HouseholdDay {
   made: number;
   lists: Record<string, string[]>;
@@ -1644,13 +1504,6 @@ export interface HouseholdPlan extends PlanBase {
 export interface DaysToday {
   day: number;
   by: Record<number, [number, number, number]>;
-}
-// The hands lent today (sim/hands, @state st.handsToday): {day (game day), asked: household ids whose head asked today, by: {pawn id:
-// [household helped, hours given, hours worked, 1 once its hours are given or it is sent home, 1 if hired (VB-319)]}}.
-export interface HandsToday {
-  day: number;
-  asked: number[];
-  by: Record<number, [number, number, number, number, number?]>;
 }
 // A pawn's book of its working hours (sim/levies, @state agent.book; VB-1761): the day open (null before the first), the tick booked
 // to, its hands and levy that day, its six parts (PARTS) and the days behind ([day, hands, levy, ...six parts], newest first); the
@@ -1787,23 +1640,6 @@ export interface ProjectPlan {
   /** true when begun beside a plan (sim/projectplans); a gate's plan: the side of the house it turns to (sim/gateturn) */
   side?: boolean | number;
 }
-/** A pawn's cause (culture.ts advocate): an option of a custom it argues for until a year; natural: one it took up itself; won: its
- * option became the practice. */
-export interface Cause {
-  dim: number;
-  opt: number;
-  until: number;
-  natural?: boolean;
-  won?: boolean;
-}
-/** A pawn's last cause that ended (culture.ts endCause): how, and the shares its village's last meeting gave it (null before one). */
-export type LastCause = {
-  dim: number;
-  opt: number;
-  since: number | null;
-  end: number;
-  how: string;
-} & ({ sup: null; vs: null; vsOpt: null; need: null } | { sup: number; vs: number; vsOpt: number; need: number });
 /** A culture (culture.ts makeCulture; @state st.cenv). */
 export interface Culture {
   id: number;
@@ -1880,27 +1716,6 @@ export interface CowWant {
 export interface PartyRef {
   kind: string;
   id: number;
-}
-/** An obligation's common fields (sim/obligations, @state st.obligations); each kind adds its own below. */
-export interface ObligationBase {
-  id: number;
-  kind: string;
-  debtor: PartyRef;
-  creditor: PartyRef;
-  owes: { rations?: number; hours?: number; days?: number; wood?: number; milk?: number };
-  due: number;
-  every: number | null;
-  enforcer: PartyRef | null;
-  status: string;
-  delivered: number;
-  since: number;
-  /** an outer levy's ('debt', 'keep', 'patron', 'torp', 'routine', 'due'); none on the other kinds */
-  source?: string;
-  /** dues missed, on a kind with dues (a loan, a rent: sim/obligations kind) */
-  missed?: number;
-  /** an outer levy's days named and breaches (DaysObligation), emptied as any obligation closes (sim/obligations close) */
-  named?: { day: number; pawn: number | null }[];
-  breaches?: { day: number; K: number; by: number }[];
 }
 /** An outer levy, kind `days` (sim/levies; VB-462, VB-1767). */
 export interface DaysObligation extends ObligationBase {
@@ -1986,45 +1801,9 @@ export interface FairRecord {
 export type Obligation = DaysObligation | KeepObligation | LoanObligation | PlainObligation;
 /** Which side of an obligation a party is on. */
 export type ObligationSide = 'debtor' | 'creditor';
-/** The parties' live obligations (sim/obligations, @state st.obligationsBy): a party's key ('household:3') to its sorted ids. */
-export interface ObligationsBy {
-  debtor: Record<string, number[]>;
-  creditor: Record<string, number[]>;
-}
-/** What an obligation is made from (sim/obligations create): the common fields, and those of its kind. */
-export interface ObligationDraft {
-  kind: string;
-  debtor: PartyRef;
-  creditor: PartyRef;
-  owes: ObligationBase['owes'];
-  due?: number;
-  every?: number | null;
-  enforcer?: PartyRef | null;
-  source?: string;
-  lent?: number;
-  held?: boolean;
-  terms?: DaysObligation['terms'];
-  window?: [number, number] | null;
-  why?: { step: any; of: any } | null;
-  debt?: number;
-}
 
 /** The kinds of occasion (sim/occasions OCCASIONS). */
 export type OccasionKind = 'meeting' | 'wedding' | 'funeral' | 'harvest' | 'ale' | 'call' | 'rite' | 'gathering';
-/** Where an occasion is held: its village, its farm (null on a green), its tile and spot (map units). */
-export interface OccasionPlace {
-  village: number;
-  farm: number | null;
-  tile: number;
-  x: number;
-  y: number;
-}
-/** One asked to an occasion: the game hour it sets out, and its walk there in hours. */
-export interface Asked {
-  id: number;
-  leave: number;
-  hours: number;
-}
 /** An occasion called and not yet over (sim/occasions, @state st.occasions[]). */
 export interface Occasion extends OccasionPlace {
   id: number;
@@ -2044,13 +1823,6 @@ export interface Answer {
   by: number;
   yes: boolean | null;
 }
-/** An ask open for a good (sim/asks, @state st.asks.open): the household asking, its lack in units, the hour made, and the basis it is met on. */
-export interface AskOpen {
-  household: number;
-  n: number;
-  made: number;
-  basis: string;
-}
 /** A good's tally of asks (sim/asks, @state st.asks.tally): asked, met and lapsed. */
 export interface AskTally {
   asked: number;
@@ -2062,8 +1834,6 @@ export interface AsksState {
   open: Record<string, AskOpen[]>;
   tally: Record<string, AskTally>;
 }
-/** An offer kept in st.offers: it has its id. */
-export type KeptOffer = Offer & { id: number };
 export interface Offer {
   /** a pawn id, or the giving household itself for a gift given where no pawn acts (sim/keep, sim/help); a village gives through its alderman */
   from: number | { household: number };
@@ -2249,21 +2019,10 @@ export type Source =
   | 'preview'
   | 'construction'
   | 'debug';
-// Who acts: a pawn's id; the settlement itself ({settlement}) only for the debug drawer's rally. A household acts through its head and a
-// village through its alderman (Kim, 4 Dec 2026, VB-2130).
-export type Actor = number | { settlement: number };
 // A command (sim/commands): plain data, its args checked against its verb's row.
 /** The verb issued as the settlement, `{settlement}`: rally, from the page's debug drawer only. A meeting's acts (gathering, routines,
  * decide) are its alderman's, with the village in their args (VB-2130; Kim, 4 Dec 2026: a village acts through its head). */
 export type SettlementVerb = 'rally';
-/** Who issues a verb: a settlement for a meeting's verb, else a pawn id. */
-export type ActorOf<V extends Verb> = V extends SettlementVerb
-  ? { settlement: number }
-  : V extends 'plotToVillage'
-    ? number | null // the village's own rule passes a plot on with no actor (sim/projectplans dropAll, VB-255)
-    : V extends 'finishCottage'
-      ? number | null // construction finishes a cottage with no actor (sim/cottageplan, sim/allotment)
-      : number;
 /** The verbs issued with no args at some site (sim/away, sim/clock, sim/byre, sim/pastimes, ...): their handlers must not assume args. */
 export type BareVerb = 'goHome' | 'work' | 'raiseBooth' | 'cull' | 'pastime';
 // A command. Every verb with a row of args is issued with them, so its handlers may read c.args; a verb with no args, or a BareVerb,
@@ -2310,11 +2069,6 @@ export interface LyingLoad {
   owner: LyingOwner;
   of: LyingOf;
 }
-// The owner of a lying load: the household or village it was carried for (a pile's title).
-export interface LyingOwner {
-  type: string;
-  id: number;
-}
 // What a lying load's delivery reads of its task (sim/lying): each key only where the task has it.
 export interface LyingOf {
   src?: number;
@@ -2335,17 +2089,4 @@ export interface LyingOf {
   crop?: string;
   bin?: number;
   goods?: EstateGoods;
-}
-// An estate's goods (sim/lying, sim/heirs): a good's amount, the cloth's grades by grade, or a good's lots.
-export type EstateGoods = Record<string, number | number[] | EstateLot[] | undefined>;
-// A thirsty pawn held due (sim/drinking, @state st.thirstDue): due at `at`; `home` one that drank outside the working day and goes in.
-export interface ThirstDue {
-  pawn: number;
-  at: number;
-  home?: boolean;
-}
-export interface EstateLot {
-  n: number;
-  kind?: string;
-  until?: number;
 }

@@ -1,5 +1,5 @@
 // @sys sim/asking [agency]: the asking day (VB-823; plan VB-682, sections 2, 3 and 7): each pawn who seeks reviews its wish on a day of its own once
-import type { State, Pawn, Offer, CourtDue, Source, Village, ProjectPlan } from '../types.ts';
+import type { State, Pawn, Offer, Source, Village, ProjectPlan } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, SEASON_DAYS, HUNGER, MARRIAGE, ASK, TRAVEL, cal } from './rules.ts';
 import { on } from './events.ts';
@@ -31,7 +31,8 @@ import { kinOk, sideScore, matchRules, courts, askerOf, askedOf, askedBy, poolFo
 import * as Customs from './customs.ts';
 import { COURT, review, leavers } from './courting.ts';
 import { askPlace, headPlace, servantOf } from './places.ts';
-import { smallVillage, waitingByVillage, reachOf } from './settle.ts';
+import { unpaid, unpaidLeave } from './service.ts';
+import { smallVillage, waitingByVillage, reachOf, settleAsk } from './settle.ts';
 import { handover, betrothedOf } from './marriage.ts';
 import { declare } from './choices.ts';
 import { heirWhy } from './projectmenu.ts';
@@ -48,6 +49,15 @@ import { heldBy } from './offers.ts';
 //   where it is next read (staleWhy: an asking, or the round). A holder's own day is its birthday: it considers handing the farm on
 //   (sim/marriage's rule, VB-824), by an offer due at the round. A courting pair with a child on the way makes its offer out of the
 //   round once the pregnancy is known (VB-555: st.courtDue). The player asks by the Decision `ask` (sim/choices).
+
+/** A couple's child-on-the-way offer waiting in st.courtDue (sim/asking, VB-555): its woman and man (pawn ids), the game hour it is made, and the last
+ *  time hunger may put it off. */
+export interface CourtDue {
+  woman: number;
+  man: number;
+  t: number;
+  until: number;
+}
 
 const AUTUMN = 2;
 // Whether village v clears as many plots at a time as it may (MAX_PLOTS of its own under way).
@@ -388,10 +398,13 @@ function offerKnown(st: State, e: CourtDue) {
 }
 // At ASK.hour, before the askings: the couples whose pregnancy is known by now (the head of the queue only; Rules for cost, 4).
 // Daily, the courting couples are read (when asked, not at the round: Kim, 9 Dec 2026): a courtship that has run out ends (VB-036),
-// and one of a couple a head refused half a year ago, who holds that head in ill will, asks for a place whatever the hands at home.
+// and one of a couple a head refused half a year ago, who holds that head in ill will, asks for a place whatever the hands at home; and
+// a servant its master owes more than SERVICE.unpaid years' wages goes home (VB-637), or with no home to go to asks a place, on the
+// day it is owed that much (when asked, not at the round: Kim, 9 Dec 2026). Oldest first.
 function courtDay(st: State) {
   review(st);
-  for (const id of leavers(st).sort((a, b) => st.pawns[a].born - st.pawns[b].born || a - b))
+  const going = [...new Set([...leavers(st), ...unpaidLeave(st, unpaid(st))])];
+  for (const id of going.sort((a, b) => st.pawns[a].born - st.pawns[b].born || a - b))
     askPlace(st, id, dueAnswer(st), { anyHands: true, round: false });
   const q = st.courtDue;
   while (q && q.length && q[0].t <= st.t) {
@@ -410,8 +423,8 @@ function heldAsk(st: State, p: Pawn) {
   return 'held';
 }
 // The rungs of land for pawn id (r 'farm', 'plot' or 'party'), asked when asked and answered within its days (Kim, 9 Dec 2026), not
-// at the round: the ask made ('farm', 'plot'), 'stay' for an heir who stays, 'nobody' for new land (the round's walk asks for it, and
-// an heir stays: VB-696), 'tried' where it asked and nobody took it up, or null where the rung is not open. `round`: an ask of the round.
+// at the round: the ask made ('farm', 'plot'), 'nobody' for new land (askingDay draws for it, and an heir stays: VB-696), 'tried'
+// where it asked and nobody took it up, or null where the rung is not open. `round`: an ask of the round.
 function landRung(st: State, id: number, r: string, answered: number, round: boolean, heirFirst: boolean) {
   const p = st.pawns[id];
   // one of a party building a new farm asks none at home: it waits for the move (sim/sites)
@@ -423,9 +436,10 @@ function landRung(st: State, id: number, r: string, answered: number, round: boo
     askLand(st, id, f.village, { farm: f.id }, answered, round);
     return Number.isInteger(p.ask) ? 'farm' : 'tried';
   }
-  // open by the fact the round's walk reads: a plot where the village is not crowded, new land where it is (plan, section 3)
+  // open by the year's crowding (sim/settle markCrowded): a plot where the village is not crowded, new land where it is (plan, section 3)
   const v = st.villages[settlementIdOf(st, p) ?? -1];
   if (!v || !!v.crowded !== (r === 'party')) return null;
+  // new land: one of a crowded village draws to leave on its own day, whatever else it asked (askingDay)
   if (r === 'party') return 'nobody';
   // a plot is asked of the one who speaks for the village
   if (hasPlot(st, id) || claimableFarm(st, id) !== null || plotsFull(st, v)) return null;
@@ -536,6 +550,9 @@ function askingDay(st: State) {
   while (st.asking.length && st.asking[0].t <= st.t) {
     const id = nextAsking(st);
     if (id === null) continue;
+    // one of a crowded village first draws to leave for new land on its own day, whatever it asks then (sim/settle settleAsk; Kim,
+    // 10 Dec 2026), as all did at the round: not one who holds an offer
+    settleAsk(st, id);
     const r = askFor(st, id);
     if (r === 'match' || r === 'farm' || r === 'plot' || r === 'place') {
       VB.count.asksMade++;

@@ -177,7 +177,7 @@ function previewHTML(oid, by) {
   );
 }
 // The marriage offers that wait for the played pawn (VB-273), as questions above the queue, Yes and No calling Sim.answer; once the offer is
-// answered or closed, how it ended (page/notices keeps offerEnd) until the next offer or the next moving round.
+// answered or closed, the History tab tells how it ended.
 function offerBox(id, opps) {
   const asks = opps.filter((o) => o.when === 'offer').map((o) => o.offer);
   let h = '';
@@ -220,8 +220,6 @@ function offerBox(id, opps) {
       `<div class="switches"><button type="button" class="primary" data-play="answer" data-offer="${o.id}" data-yes="true">Yes</button>` +
       `<button type="button" data-play="answer" data-offer="${o.id}" data-yes="false">No</button></div></div>`;
   }
-  if (offerEnd && offerEnd.pawn === id && st.t < offerEnd.until)
-    h += `<p class="hint offer-end" role="status">${esc(offerEnd.text)}</p>`;
   return h;
 }
 // The played pawn's sheet (the dock's Actions, VB-341): its state, its switches, the offers that wait for its answer, its queue and the
@@ -324,7 +322,6 @@ function playClick(b) {
   } else if (act === 'auto') r = Sim.setAuto(st, st.player.pawn, !Sim.controlOf(st, st.player.pawn).auto);
   else if (act === 'answer') {
     r = Sim.answer(st, st.player.pawn, +b.dataset.offer, b.dataset.yes === 'true');
-    watchOffers();
   } else if (act === 'follow') followPlayed = !followPlayed;
   else if (act === 'unqueue') r = Sim.unqueue(st, st.player.pawn, +b.dataset.i);
   playMsg = r === true ? null : { id, text: r };

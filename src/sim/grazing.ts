@@ -1,5 +1,5 @@
 // @sys sim/grazing [material]: herding and grazing pressure (VB-136): the pasture, the herder, the way out to the outland (VB-446), the pressure and the milk
-import type { Household, State, Job, Herd, World, Agent, Farmstead, Village, Droveway } from '../types.ts';
+import type { Household, State, Job, Herd, World, Agent, Farmstead, Village } from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -14,6 +14,14 @@ import { wetBank } from './crops.ts';
 import { hayOver } from './windows.ts';
 import { on } from './events.ts';
 //   (VB-709)
+
+/** A village's way out to the outland (@state village.droveway, sim/grazing wayOf): the season it was chosen in, its outland pasture's tile
+ * (-1 for none) and the route from the green to it. */
+export interface Droveway {
+  season: number;
+  to: number;
+  tiles: number[];
+}
 
 // The way a herd is driven (VB-329): the route search, never onto a standing crop (sim/walking herdStep); not cached, as a pawn's
 // route is (the droveway is searched once a season, its legs are short). Like route(), [to] when there is none.

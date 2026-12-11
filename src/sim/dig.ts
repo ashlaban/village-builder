@@ -1,5 +1,5 @@
 // @sys sim/dig [material]: digging clay, bog iron and peat (VB-359, VB-367): the loads a deposit tile has left, bog iron growing back, and a household's
-import type { Household, State, World, Job, Agent, Farmstead, DigAt } from '../types.ts';
+import type { Household, State, World, Job, Agent, Farmstead } from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -18,6 +18,17 @@ import * as Targets from './targets.ts';
 // (design.md, Goods of place and side crafts, In the ground). The loads go into the household's store (sim/stores dig) and nothing uses clay
 // and bog iron until slice 6 (VB-185), so a household digs those in its slack, and only up to DIG.stock loads of each. Peat is fuel (VB-367):
 // cut in summer into the peat stack, where it dries, and burnt in place of wood (sim/hunger warmHouse); it never grows back.
+
+/** A household's digging ground (sim/dig search): the house and game year it was searched from, the nearest tile it may dig for each good (-1 with none),
+ *  and whether its village's wood lies far (VB-367). */
+export interface DigAt {
+  house: number;
+  year: number;
+  clay: number;
+  bogOre: number;
+  peat: number;
+  far: boolean;
+}
 
 // Proposed (VB-359, 11 Nov), until slice 6's plan gives the goods a use: hours a load; reach, walking steps from the house; stock,
 // the loads of each good a household keeps (the default of its head's target, VB-698); regrow, the loads a worked bog iron tile regains
@@ -80,8 +91,7 @@ function peatTrips(st: State, hh: Household) {
   const c = cal(st.t),
     plan = st.plans.households.get(hh.id);
   if (c.season !== 1 || !plan) return 0;
-  const short =
-    targetOf(plan, 'wood').seasons[1] - (hh.wood - Stores.reserved(st, hh, 'wood') + PEAT.worth * (hh.peat || 0));
+  const short = targetOf(plan, 'wood').seasons[1] - Stores.fuelFree(st, hh);
   return short > 1e-9 ? Math.ceil(short / (PEAT.worth * st.ECON.woodPerTrip)) : 0;
 }
 // The goods the household still wants, below its head's target for each (VB-698): clay and bog iron while it holds fewer loads (by
@@ -168,7 +178,7 @@ const KIND = {
     if (j.good !== 'peat') return DIG.urgency;
     const hh = st.households[j.farm.household],
       goal = targetOf(st.plans.households.get(hh.id), 'wood').seasons[1],
-      free = hh.wood - Stores.reserved(st, hh, 'wood') + PEAT.worth * (hh.peat || 0);
+      free = Stores.fuelFree(st, hh);
     return Math.max(DIG.urgency, (goal - free) / goal);
   },
   // the load, dug as the work ends (VB-1748): the tile falls by one, and the basket holds what it gave (none if the tile was spent

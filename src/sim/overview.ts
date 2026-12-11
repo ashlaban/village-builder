@@ -10,7 +10,7 @@ import * as Traits from './traits.ts';
 import * as Stores from './stores.ts';
 import { dailyNeed } from './hunger.ts';
 import * as Targets from './targets.ts';
-import { toHarvest, foodHeld } from './foodneed.ts';
+import { toHarvest, foodSum, FOOD, FOOD_HELD } from './foodneed.ts';
 import * as M_sim_eventline from './eventline.ts';
 import { fieldsWorkable } from './fieldplans.ts';
 import * as Seasonal from './seasonal.ts';
@@ -97,9 +97,11 @@ function estimateOf(st: State, id: number) {
 // A household's food in rations: what it may eat (sim/foodneed's foodHeld: grain, flour, larder, fresh food) less the seed held back, its
 // meals, and the sheaves in its barn, which are grain once threshed.
 function foodOf(st: State, hh: Household) {
-  let sheaves = 0;
-  for (const x of hh.unthreshed) sheaves += +x || 0;
-  return Math.max(0, foodHeld(hh, st) - Stores.reserved(st, hh, 'grain')) + hh.meals + sheaves;
+  return (
+    Math.max(0, foodSum(st, hh, FOOD_HELD) - Stores.reserved(st, hh, 'grain')) +
+    foodSum(st, hh, FOOD.meals) +
+    foodSum(st, hh, FOOD.sheaves)
+  );
 }
 // The rations a holder's harvest brought in calendar year `year` (0 the first): a household's sheaves, the village's grain (its ledger, kept three years).
 function harvestOf(holder: Household | Village, year: number, good: string) {

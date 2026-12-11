@@ -40,7 +40,9 @@ function selectVillage(id, fly = true) {
   selVillage = id;
   sel = v.green ? v.center : -1;
   hoverDirty = true;
-  showVillage(id);
+  if (sel >= 0)
+    showTile(sel); // the green's tile stands for the village (its old card went, Kim 10 Dec 2026)
+  else openPanel(null);
   if (fly) flyTo(w.hx[at], w.hy[at], Math.max(cam.z, 0.9));
 }
 // The key F and the card's button: bring what is selected to the middle of the view.
@@ -545,7 +547,6 @@ function storesTab(hh) {
     section('Supplies') +
     suppliesHTML(Sim.supplyOutlook(st, hh.id)) +
     stats(supplies) +
-    `<button type="button" class="card-switch" data-stores-household="${hh.id}">Stores, in days of food</button>` +
     section('Materials') +
     materialsHTML(materialsOf(hh), worksOf(hh), allMaterials) +
     section('Gear') +

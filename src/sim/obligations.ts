@@ -4,9 +4,6 @@ import type {
   Holder,
   State,
   Obligation,
-  ObligationBase,
-  ObligationDraft,
-  ObligationsBy,
   ObligationSide,
   DaysObligation,
   KeepObligation,
@@ -20,6 +17,50 @@ import * as Due from './due.ts';
 import { personEvent, log, fullName, atHousehold } from './records.ts';
 import * as Stores from './stores.ts';
 // with a due-queue; a kind (KINDS) says when its term ends. The first kind is the heirs' share still owed (design.md, Handover and shares)
+
+/** An obligation's common fields (sim/obligations, @state st.obligations); each kind adds its own below. */
+export interface ObligationBase {
+  id: number;
+  kind: string;
+  debtor: PartyRef;
+  creditor: PartyRef;
+  owes: { rations?: number; hours?: number; days?: number; wood?: number; milk?: number };
+  due: number;
+  every: number | null;
+  enforcer: PartyRef | null;
+  status: string;
+  delivered: number;
+  since: number;
+  /** an outer levy's ('debt', 'keep', 'patron', 'torp', 'routine', 'due'); none on the other kinds */
+  source?: string;
+  /** dues missed, on a kind with dues (a loan, a rent: sim/obligations kind) */
+  missed?: number;
+  /** an outer levy's days named and breaches (DaysObligation), emptied as any obligation closes (sim/obligations close) */
+  named?: { day: number; pawn: number | null }[];
+  breaches?: { day: number; K: number; by: number }[];
+}
+/** The parties' live obligations (sim/obligations, @state st.obligationsBy): a party's key ('household:3') to its sorted ids. */
+export interface ObligationsBy {
+  debtor: Record<string, number[]>;
+  creditor: Record<string, number[]>;
+}
+/** What an obligation is made from (sim/obligations create): the common fields, and those of its kind. */
+export interface ObligationDraft {
+  kind: string;
+  debtor: PartyRef;
+  creditor: PartyRef;
+  owes: ObligationBase['owes'];
+  due?: number;
+  every?: number | null;
+  enforcer?: PartyRef | null;
+  source?: string;
+  lent?: number;
+  held?: boolean;
+  terms?: DaysObligation['terms'];
+  window?: [number, number] | null;
+  why?: { step: any; of: any } | null;
+  debt?: number;
+}
 
 // @state st.obligations: every obligation ever made, by id, never reused: {id, kind (a key of KINDS), debtor, creditor (party refs:
 //   {kind: 'household' | 'village' | 'pawn', id}), owes ({rations: n} or {hours: n}), due (the hour its term ends), every (hours from one

@@ -17,7 +17,9 @@ const HOOK = 'let st = null,\n';
 const html = browserHTML(
   builtPage({ ui2: true }).replace(
     HOOK,
-    'window.__lifeTest = { get st() { return st; }, get Sim() { return Sim; }, get speed() { return speed; }, ' +
+    "VB['sim/choices'].declare('testdecide', { label: 'Test the card', icon: 'land', who: (st, id) => st.pawns[id].alive, " +
+      "options: () => [{}], prereqs: () => [], take: () => 'Granted the torp to the test' });\n" +
+      'window.__lifeTest = { get st() { return st; }, get Sim() { return Sim; }, get speed() { return speed; }, ' +
       'setSpeed: (v) => setSpeed(v), played: () => played(), off: (k) => { lifeOff.add(k); }, on: (k) => { lifeOff.delete(k); } };\n' +
       HOOK,
   ),
@@ -199,7 +201,7 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     const badges = page.locator('#u2Acol [data-life-badge]'),
       n = await badges.count();
     assert.ok(n >= 4, `the badges stay after 5 game days, one an event: ${n}`);
-    await badges.last().click();
+    await page.locator('#u2Acol [data-life-badge][aria-label^="You are"]').click();
     await page.waitForSelector('#u2Life:not([hidden]) [data-life-dismiss]');
     assert.ok(
       /You are \S+ now/.test(await page.locator('#u2Life').textContent()),
@@ -219,6 +221,50 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     await page.waitForTimeout(500);
     assert.strictEqual(await badges.count(), n - 2, 'a right-click dismisses a badge');
     assert.ok(await page.locator('#u2Life').evaluate((e) => e.hidden), 'without opening its card');
+    // a Decision the played pawn takes: a card that pauses (Kim, 11 Dec)
+    await page.evaluate(() => __lifeTest.setSpeed(2));
+    await page.evaluate(() =>
+      __lifeTest.Sim.command(__lifeTest.st, {
+        actor: __lifeTest.played(),
+        verb: 'choose',
+        args: { key: 'testdecide', args: {} },
+        source: 'player',
+      }),
+    );
+    await page.waitForSelector('#u2Life:not([hidden]) .u2-lifecard');
+    const dec = await page.evaluate(() => ({
+      text: document.querySelector('#u2Life').textContent,
+      speed: __lifeTest.speed,
+    }));
+    assert.ok(dec.text.includes('Granted the torp to the test'), `the Decision's card: ${dec.text}`);
+    assert.strictEqual(dec.speed, 0, "the Decision's card pauses");
+    await shot('life-decision');
+    await page.locator('[data-life-ok]').click();
+    await page.waitForFunction(() => document.getElementById('u2Life').hidden);
+    // the old toasts' news (VB-2190): two holders of other households of the played village die on one day: one badge, counted
+    const village = await page.evaluate(() => {
+      const T = __lifeTest,
+        st = T.st,
+        me = T.played(),
+        mine = st.pawns[me].household,
+        v = st.farmsteads[st.households[mine].farmstead].village,
+        heads = st.households
+          .filter((h) => !h.dissolved && h.id !== mine && h.holder !== null && st.farmsteads[h.farmstead].village === v)
+          .map((h) => h.holder)
+          .slice(0, 2);
+      for (const id of heads) T.Sim.killPawn(st, id, 'illness');
+      return { name: st.villages[v].name, n: heads.length };
+    });
+    assert.ok(village.n === 2, `two holders to die: ${JSON.stringify(village)}`);
+    await page.waitForFunction(
+      (name) =>
+        [...document.querySelectorAll('#u2Acol [data-life-badge]')].some((b) =>
+          (b.getAttribute('aria-label') || '').includes(`2 deaths in ${name}`),
+        ),
+      village.name,
+    );
+    assert.ok(!(await page.locator('#u2Life').evaluate((e) => !e.hidden)), 'news is a badge alone: no card');
+    await shot('life-news');
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log('browser-life: ok');
   } finally {

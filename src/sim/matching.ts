@@ -17,14 +17,14 @@ import {
 } from './records.ts';
 import { hoursBetween, byLand } from './villagehours.ts';
 import { wishOf, authored } from './wishes.ts';
-import { larderOf } from './larder.ts';
-import { reserved, grainOf } from './stores.ts';
+import { reserved } from './stores.ts';
 import { dailyNeed } from './hunger.ts';
 import * as M_sim_offers from './offers.ts';
 import { heldBy } from './offers.ts';
 import { heirRanking } from './heirranking.ts';
 import { heirFor } from './heirs.ts';
 import * as M_sim_tenancy from './tenancy.ts';
+import { foodSum, FOOD_STORED } from './foodneed.ts';
 //   what
 // the asking (sim/asking), the offer's answers (sim/marriage) and the player's wish for a match (VB-274) are both checked against
 
@@ -52,7 +52,7 @@ Rules.declare({ id: 'marriage.means', owner: 'sim/matching', combine: 'product',
 const fig = (n: number) => (Math.round(Math.max(0, n) * 10) / 10).toString();
 function meansOf(st: State, h: number, ids = NONE) {
   const hh = st.households[h];
-  let store = grainOf(hh) + hh.meals + hh.unthreshed.reduce((a, x) => a + (+x || 0), 0) + larderOf(hh),
+  let store = foodSum(st, hh, FOOD_STORED),
     portion = 0;
   for (const id of ids) if (st.pawns[id].alive) portion += st.pawns[id].stake || 0;
   store += portion;

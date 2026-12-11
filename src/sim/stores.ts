@@ -1,7 +1,7 @@
 // @sys sim/stores [material]: food quantities, paid stakes, movements and three-year household and village ledgers, routine movements as yearly totals;
 import type { Holder, Household, Pawn, State, Store, Village } from '../types.ts';
 import * as VB from '../vb.ts';
-import { DAY, YEAR, YEAR_DAYS, TICKS, FOODS, BREW, cal } from './rules.ts';
+import { DAY, YEAR, YEAR_DAYS, TICKS, FOODS, BREW, PEAT, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { MATCH } from './roles.ts';
 import { emit, on } from './events.ts';
@@ -307,6 +307,19 @@ function heapsLoaded(st: State) {
   for (const hh of st.households)
     if (typeof hh.stone === 'number') hh.stone = hh.stone > 0 ? { granite: hh.stone } : {};
 }
+// What a household's store holds of its food beside the threshed grain (grainOf), in rations: its flour, its cooked meals, and the
+// sheaves in its barn (grain once threshed). sim/foodneed's foodSum adds them, with the larder and the fresh food, into the one reading
+// of a household's food; nobody else reads the fields.
+const flourOf = (hh: Household) => hh.flour || 0;
+const mealsOf = (hh: Household) => hh.meals || 0;
+function sheavesOf(hh: Household) {
+  let n = 0;
+  if (hh.unthreshed) for (let i = 0; i < hh.unthreshed.length; i++) n += +hh.unthreshed[i] || 0;
+  return n;
+}
+// The fuel pile in wood loads: the woodpile less what a project plan holds back, and the peat held at PEAT.worth (VB-367). The one
+// reading of fuel on hand: sim/wood, sim/dig, sim/outlook and sim/reasons ask it.
+const fuelFree = (st: State, hh: Household) => hh.wood - reserved(st, hh, 'wood') + PEAT.worth * (hh.peat || 0);
 // What a holder's single store holds of a good: of a good with kinds, of one kind ('stone/granite') or of all ('stone'). Grain is read by
 // grainOf. Allocates nothing.
 function heldOf(holder: Holder, good: string) {
@@ -1069,6 +1082,10 @@ export {
   cookLarder,
   grainOf,
   heldOf,
+  fuelFree,
+  flourOf,
+  mealsOf,
+  sheavesOf,
   heapsLoaded,
   grainGood,
   partsOk,

@@ -168,10 +168,6 @@ async function build(seed, scenario, size, save = null, quick = false) {
   $('peopleSearch').value = '';
   settlersHTML = '';
   $('settlers').textContent = '';
-  cultureOf = 0;
-  cultureOpen = -1;
-  cultureStamp = '';
-  charterStamp = '';
   setLoad('Painting the overview', 0.55);
   await frame();
   const painted = await paintOverview(wd, (p) => setLoad(null, 0.55 + p * 0.4));

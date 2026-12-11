@@ -479,6 +479,28 @@ const founders = () => {
   );
   check(short[0][1] === 0 && Math.abs(short[1][1] - 19) < 1e-9, `what its pile lacks from the others (${short})`);
 }
+// On the asking day (Kim, 10 Dec 2026): the year's crowding read, one waiting adult of a crowded village draws on its own day, and
+// its party stakes a site; one of a village with room draws nothing
+{
+  const { st, v, m, sib } = setUp();
+  fill(st, v);
+  st.demand = [m.id, sib.id];
+  m.landWait = 1;
+  sib.landWait = 1;
+  giveStake(st, m, 300);
+  st.households[m.household].grain.barley += 400;
+  S.markCrowded(st);
+  check(v.crowded > 0 && m.landWait === 2, `the year's reading: crowded (${v.crowded}), a second year waited`);
+  let made = null;
+  roll(st, () => (made = S.settleAsk(st, m.id)));
+  check(made === true && st.sites.length === 1, 'on its asking day its party stakes a site');
+  const t = setUp();
+  t.st.demand = [t.m.id];
+  S.markCrowded(t.st);
+  let none = null;
+  roll(t.st, () => (none = S.settleAsk(t.st, t.m.id)));
+  check(none === false && !t.st.sites.length, 'with room, no draw');
+}
 if (failed) process.exit(1);
 console.log(
   `settle ok: ${m.given} founded ${nv.name} ${trail.toFixed(1)} hours along a trail from ${v.name}; cottage built on day ${built}, first field sown on day ${sown}${joined}`,

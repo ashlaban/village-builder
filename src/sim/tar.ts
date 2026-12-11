@@ -3,7 +3,6 @@ import type { JobKind } from './kinds.ts';
 import type { NeedCtx } from './foodneed.ts';
 import type { WorthCtx } from './goods.ts';
 import type {
-  ActorOf,
   Agent,
   Household,
   State,
@@ -13,6 +12,8 @@ import type {
   Village,
   PlanStep,
   ProjectPlan,
+  SettlementVerb,
+  Verb,
 } from '../types.ts';
 import * as M_sim_methods from './methods.ts';
 import { onTile } from '../world/grid.ts';
@@ -39,6 +40,15 @@ import type { Cal } from './rules.ts';
 // weeks between sowing and haymaking; a barrel is the farm's, held for its house and its boat (a keeping good, sim/stores). Tar gives no
 // standing by itself, only through the well-kept house (HOUSE.termTarred, sim/house). Without the fair (VB-302) a barrel never leaves the
 // household that burnt it: only the pit's own household tars its house and its boat.
+
+/** Who issues a verb: a settlement for a meeting's verb, else a pawn id. */
+export type ActorOf<V extends Verb> = V extends SettlementVerb
+  ? { settlement: number }
+  : V extends 'plotToVillage'
+    ? number | null // the village's own rule passes a plot on with no actor (sim/projectplans dropAll, VB-255)
+    : V extends 'finishCottage'
+      ? number | null // construction finishes a cottage with no actor (sim/cottageplan, sim/allotment)
+      : number;
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/tar', {

@@ -1,16 +1,5 @@
 // @sys sim/lying [material]: loads lying where their carrier fell (VB-611): a load on its way home whose carrier died on the road, or whose household
-import type {
-  State,
-  Agent,
-  Household,
-  Village,
-  LyingLoad,
-  LyingOf,
-  LyingOwner,
-  EstateGoods,
-  EstateLot,
-  OwnerRef,
-} from '../types.ts';
+import type { State, Agent, Household, Village, LyingLoad, LyingOf, OwnerRef } from '../types.ts';
 import type { Cal } from './rules.ts';
 import type { Post } from './kinds.ts';
 import * as VB from '../vb.ts';
@@ -23,6 +12,19 @@ import { log, atHousehold } from './records.ts';
 // game, wild food, what is dug, salt, a basket of stone) lies so too, and the yield of a fishing, hunting or gathering trip cut at its
 // work (sim/agents cutTrip). Writes st.lying; read by sim/doing
 // (the piles of the goals' view), sim/kinds (the rule that posts the goals of BRING) and sim/agents (release lays a load down).
+
+// The owner of a lying load: the household or village it was carried for (a pile's title).
+export interface LyingOwner {
+  type: string;
+  id: number;
+}
+// An estate's goods (sim/lying, sim/heirs): a good's amount, the cloth's grades by grade, or a good's lots.
+export type EstateGoods = Record<string, number | number[] | EstateLot[] | undefined>;
+export interface EstateLot {
+  n: number;
+  kind?: string;
+  until?: number;
+}
 
 // @state job.left: written here
 // @state st.lying: absent, or [{id, kind, n, tile, x, y, t, owner, of}]: the loads lying where their carrier was released on the road,

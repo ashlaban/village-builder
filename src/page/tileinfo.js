@@ -16,19 +16,13 @@ function showTile(i) {
   const where = rg.label ? `Tile ${col}, ${row} in region ${rg.label}` : `Tile ${col}, ${row}, open water`;
   const farm = settlementTileInfo(i),
     of = farm ? farm[2] : null;
-  // the green stands for its village; a house for its farm, whose card is kept fresh while it is shown
-  if (of && of.village !== undefined) {
-    selVillage = of.village;
-    selFarm = -1;
-    showVillage(of.village);
-    return;
-  }
-  selVillage = -1;
+  // the green stands for its village (its History tab); a house for its farm, whose card is kept fresh while it is shown
+  selVillage = of && of.village !== undefined ? of.village : -1;
   selFarm = of && of.house ? of.farm : -1;
   tileWhere = where; // the tile's place in numbers is Debug's (page/drawer), not the player's card's (VB-664)
   const strength = claimStats(i);
   if (farm) {
-    const more = tileExtras(of);
+    const more = of.farm !== undefined ? tileExtras(of) : {}; // a village's green has no farm
     card(farm[0], [...farm[1], ...claimsAt(i)], '', {
       ...more,
       stats: (more.stats || '') + strength,

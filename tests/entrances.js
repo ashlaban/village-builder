@@ -5,7 +5,7 @@
 // nobody; a loaded run keeps its gates.
 const VB = require('../src/load.js'),
   Sim = VB.sim;
-const { tinyWorld, tinyState } = require('./lib/tiny.js');
+const { tinyWorld, tinyState, doWork } = require('./lib/tiny.js');
 const { faceGate, gatePoint } = VB['sim/entrances'];
 const { gateMiss, through } = VB['sim/walking'];
 const { findRoute } = VB['sim/routes'];
@@ -72,9 +72,12 @@ check(
 // the run walks: a game day passes with no error
 Sim.advance(st, VB['sim/rules'].DAY);
 // turning a farmstead's gate (the small making `gate`, sim/gateturn): refused onto its own side or onto water; begun, the household's
-// hands move it, and walks then leave by the new side
+// hands move it, and walks then leave by the new side. In a still world (tests/lib/tiny.js, opt.still; Kim, 10 Dec 2026): its head is
+// told to turn it, so the day it moves is the turning's own, whatever else a household would do first that year.
 {
   const { issue } = VB['sim/commands'];
+  const w = tinyWorld(meadow(24, 13)),
+    st = tinyState(w, [{ at: [8, 6], farms: 3, sizes: [3, 3, 3] }], { seed: 7, still: true });
   const f = st.farmsteads[1],
     hh = st.households[f.household],
     old = w.gate[f.house],
@@ -85,8 +88,8 @@ Sim.advance(st, VB['sim/rules'].DAY);
   check(typeof turn(9) === 'string', 'not onto a side a house has not');
   check(turn(to) === true, `the gate's turning begun (${to})`);
   check(/being turned/.test(turn([0, 1, 2, 3, 4, 5].find((d) => d !== old && d !== to))), 'one turning at a time');
-  // (a household hoes before it turns a gate: 40 hours a field, Kim, 8 Dec)
-  for (let d = 0; d < 12 && w.gate[f.house] !== to; d++) Sim.advance(st, VB['sim/rules'].DAY);
+  doWork(st, hh.holder, 'turngate', { within: 24 });
+  for (let d = 0; d < 2 && w.gate[f.house] !== to; d++) Sim.advance(st, VB['sim/rules'].DAY);
   check(w.gate[f.house] === to, `moved by the household's hands (${w.gate[f.house]}, wanted ${to})`);
   check(
     st.record.some((e) => typeof e === 'object' && e.kind === 'gateTurned'),
