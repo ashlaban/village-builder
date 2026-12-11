@@ -401,6 +401,23 @@ function placeView(i, id, hh, f) {
   if (i === f.house) {
     const brew = tripActs('brew', i, facts);
     if (brew) acts.push(brew);
+    // threshing at the farmstead whenever sheaves lie in the barn (Kim 11 Dec): a hand-planned household's thresh is only suggested
+    // (sim/fieldwork), so it never reaches the opportunities above; the act puts it into the plan.
+    const thresh = st.jobs.get(`thresh:h${hh.id}`),
+      sheaves = (hh.unthreshed || []).reduce((t, x) => t + (+x || 0), 0);
+    if (
+      thresh &&
+      sheaves > 0 &&
+      !(P && P.tasks.some((t) => t.key === thresh.key)) &&
+      !jobActs.some((a) => a.data.target === thresh.key)
+    )
+      acts.push(
+        act({ hud: 'planadd', target: thresh.key }, actIcon(KIND_ICON.thresh || 'hoe'), Sim.KINDS.thresh.name, {
+          group: GROUP_OF_TYPE[Sim.KINDS.thresh.type] || 'land',
+          say: `${Sim.KINDS.thresh.name}: ${Math.round(sheaves)} rations of sheaves, add to the plan`,
+          plan: true,
+        }),
+      );
   }
   if (i !== f.house) {
     const fell = woodActs(i, f, facts);
