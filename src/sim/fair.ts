@@ -32,7 +32,7 @@ import { floorOf } from './hunger.ts';
 import * as Offers from './offers.ts';
 import { needValue, propriety, spares, KEEPING } from './exchange.ts';
 import * as Carts from './carts.ts';
-import { bed, travelling, placeOf, tileAt, stayOf } from './pose.ts';
+import { bed, travelling, placeOf, tileAt } from './pose.ts';
 //   household's margin as a load, swaps it in whole quanta with the dealers it meets there (need accepts, customary worth books the
 //   residual as goodwill), and carries what it holds home; the swap (an offer on the basis `swap` of sim/offers, settled by the verb
 //   `swap`), the fair's counts and its log line
@@ -284,11 +284,9 @@ function atHome(st: State, p: Pawn) {
 // is over, leaves the load at home, set down as it sets out: the goods go to a gathering with their dealer or not at all. Without this a
 // load rode along (the 40-year save, Extended checks 10-11 Dec: a dealer lodged away nine days after its fair; another, loaded at home,
 // went on a fetch of many days in place of the gathering).
-on('leftDay', (st: State, s: { pawn: number }) => {
+on('leftDay', (st: State, s: { pawn: number; why?: string }) => {
   const p = st.pawns[s.pawn];
-  if (!p || !p.alive || !p.load) return;
-  const stay = stayOf(st, p.id);
-  if (st.t >= p.load.until || (stay && stay.why !== 'gathering')) unload(st, p);
+  if (s.why !== undefined && p && p.alive && p.load && (st.t >= p.load.until || s.why !== 'gathering')) unload(st, p);
 });
 // A dealer who dies: at home its load goes into the store; on the road its grain lies where it fell, for its household to fetch
 // (sim/lying), and the rest is lost (counted)
