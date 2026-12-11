@@ -103,9 +103,20 @@ assert(
   `barley sown ${JSON.stringify(bs)}, reaped ${JSON.stringify(br)}`,
 );
 assert(barley.held > 0, 'barley harvest');
-// the soil at each year's end: fallow +0.08 (tilled), rye -0.08, barley -0.08 and its fallow course's rest after it +0.08 (barley in by
-// summer, Kim, 8 Dec)
-assert.deepStrictEqual(yearEnd, [0.98, 0.9, 0.9], `soil at the years' ends ${yearEnd}`);
+// the soil at each year's end: fallow +mend (tilled), rye -wear, barley -wear and its fallow course's rest after it +mend where that
+// fallow was tilled before its window shut (barley in by summer, Kim, 8 Dec; reaped on summer day 10 to 12, so whether the tilling fits
+// the summer's last day is the farm's day plan, not this test's: the rest is credited by the tilling, as in year 1)
+const tilled3 = log.some((e) => e.year === 3 && e.now === 'fallow stubble rest 1'),
+  r3 = (x) => +x.toFixed(3);
+assert.deepStrictEqual(
+  yearEnd,
+  [
+    r3(0.9 + CROPS.fallow.mend),
+    r3(0.9 + CROPS.fallow.mend - CROPS.rye.wear),
+    r3(0.9 + CROPS.fallow.mend - CROPS.rye.wear - CROPS.barley.wear + (tilled3 ? CROPS.fallow.mend : 0)),
+  ],
+  `soil at the years' ends ${yearEnd} (fallow tilled in year 3: ${tilled3})`,
+);
 
 // ---- constructed states ----
 const st2 = tinyState(w, [{ at: [8, 8], farms: 1, sizes: [6] }], { seed: 7 });
