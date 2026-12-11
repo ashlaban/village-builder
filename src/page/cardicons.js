@@ -69,7 +69,6 @@ const TRAIT_STEN = {
   husbandry: GOOD_STEN.beast,
   wits: '<path d="M8.5 15.5C6.5 14 5.5 12 5.5 9.8a6.5 6.5 0 0 1 13 0c0 2.2-1 4.2-3 5.7z"/><rect x="9" y="17" width="6" height="3.8" rx="1"/>',
 };
-const traitIcon = (k) => drawings(svgIcon(24, 24, TRAIT_PATHS[k], ICON_STROKE), { stencil: TRAIT_STEN[k] });
 // The bonds (VB-1026): what one person is to another, one icon each. The five kin bonds the simulation names (sim/relations, bond):
 // two rings; an elder with a staff; a swaddled child; two of one branch; two under one roof. The four opinion bands (opinionWord): a
 // heart, filled for a close friend; a heart struck through; two crossed blades.

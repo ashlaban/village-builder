@@ -48,7 +48,7 @@ const pixi = fs.readFileSync(root + '/node_modules/pixi.js/dist/pixi.min.js');
 const html = (htmlPath ? fs.readFileSync(htmlPath, 'utf8') : require('../tests/lib/page').builtPage()).replace(
   'let st = null,\n  speed = 1,\n  selPawn = -1;',
   'let st = null,\n  speed = 1,\n  selPawn = -1; window.__vb = { get st() { return st; }, get speed() { return speed; }, cam: () => cam, Sim: () => Sim, ' +
-    'overlay: (id) => chooseOverlay(id), reachFrom(v) { selectVillage(v, false); if (!overlayOn || overlayOn.id !== "reach") chooseOverlay("reach"); }, view(x, y, z) { stopIntro(); cam.x = x; cam.y = y; cam.z = z; zt = z; vel.x = vel.y = 0; } };',
+    'overlay: (id) => chooseOverlay(id), reachFrom(v) { sel = villageSpot(st.villages[v]); selPawn = -1; selectionPinned = true; hoverDirty = true; if (!overlayOn || overlayOn.id !== "reach") chooseOverlay("reach"); }, view(x, y, z) { stopIntro(); cam.x = x; cam.y = y; cam.z = z; zt = z; vel.x = vel.y = 0; } };',
 );
 if (!html.includes('window.__vb')) throw new Error('hook not found: the page script changed');
 fs.mkdirSync(outDir, { recursive: true });

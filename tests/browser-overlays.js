@@ -54,10 +54,6 @@ async function open(browser, opts) {
   });
   await page.click('#choosePlay');
   await setPace(page, 0);
-  await page.evaluate(() => {
-    const b = document.querySelector('#tile [data-panel-close], #tileClose');
-    if (b) b.click();
-  });
   return { page, errors };
 }
 const shot = async (page, name) => {

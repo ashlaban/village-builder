@@ -258,59 +258,6 @@ body {
   padding: 5px 10px;
   font-size: 14px;
 }
-.settlers h2 {
-  font-family: var(--scroll);
-  font-style: italic;
-  font-weight: 700;
-  font-size: 19px;
-  line-height: 1.2;
-  margin: 12px 0 2px;
-}
-.settlers h2 span {
-  font-family: var(--body);
-  font-style: normal;
-  font-weight: 400;
-  font-size: 14px;
-  color: var(--muted);
-}
-.settlers p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--muted);
-}
-.settlers ul {
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
-}
-.settlers li {
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--muted);
-}
-.settlers li button {
-  border: 0;
-  border-radius: 3px;
-  padding: 0;
-  background: none;
-  font-size: 15px;
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: var(--edge);
-  text-underline-offset: 3px;
-}
-.settlers .log p {
-  margin-top: 3px;
-}
-.settlers .jobs {
-  color: var(--ink);
-  opacity: 0.85;
-}
-.settlers .doing {
-  font-size: 13px;
-  font-style: italic;
-}
 .drawer .dh3 {
   font-size: 17px;
   font-weight: 700;
@@ -417,70 +364,6 @@ button:not(.row, .card):is([aria-pressed='true'], [aria-haspopup][aria-expanded=
   box-shadow: inset 0 0 0 2px var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
-.tile strong {
-  display: block;
-  font-size: 21px;
-  line-height: 1.1;
-}
-.tile strong:not(.head) {
-  font-family: var(--scroll);
-  font-style: italic;
-  font-weight: 700;
-}
-.tile span {
-  display: block;
-  color: var(--muted);
-  font-size: 15px;
-  line-height: 1.4;
-  margin-top: 2px;
-}
-.tile .rel {
-  margin-top: 7px;
-  padding-top: 5px;
-  border-top: 1px solid var(--edge);
-}
-.tile .rel h3 {
-  margin: 0 0 2px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.tile .rel button {
-  display: flex;
-  gap: 8px;
-  width: 100%;
-  padding: 1px 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 13px;
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-}
-.tile .rel button i {
-  flex: 1;
-  font-style: normal;
-  color: var(--muted);
-}
-.tile .rel button b {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.tile .rel button i.give {
-  text-align: right;
-}
-.tile .rel button + h3 {
-  margin-top: 8px;
-}
-.tile .rel .pos {
-  color: var(--good);
-}
-.tile .rel .neg {
-  color: var(--bad);
-}
 /* The menu screens (the main menu, New archipelago, Saves) are one family: the same card, title and head row (VB-307). */
 /* Behind them the stage shows through a veil of sea: the showcase island (body.demo), or the game that waits, paused. */
 .genscreen {
@@ -521,7 +404,6 @@ body.editing .toasts,
 body.editing .play-offer,
 body.editing .map-tools,
 body.editing .choose,
-body.editing .tile,
 body:has(.genscreen:not([hidden])) .editor {
   visibility: hidden;
   pointer-events: none;
@@ -762,8 +644,7 @@ body:has(#optionsScreen:not([hidden])) #landing > .panel {
   line-height: 1.4;
 }
 @media (prefers-reduced-motion: reduce) {
-  .loader,
-  .tile {
+  .loader {
     transition: none;
   }
 }
@@ -823,8 +704,7 @@ select {
   border-radius: var(--r-2);
 }
 .people-sheet,
-.drawer,
-.tile {
+.drawer {
   position: fixed;
   z-index: 6;
   bottom: calc(var(--dock-bottom) + 68px);
@@ -837,9 +717,6 @@ select {
 .drawer {
   left: max(14px, calc(50% - 215px));
   right: auto;
-}
-.tile {
-  left: max(14px, env(safe-area-inset-left, 0px));
 }
 .sheet-head {
   display: flex;
@@ -895,31 +772,6 @@ select {
 .collapsed .sheet-head {
   border-bottom: 0;
 }
-.search-label {
-  display: block;
-  color: var(--muted);
-  font-size: 14px;
-  margin-bottom: 6px;
-}
-#peopleSearch {
-  width: 100%;
-  border: 1px solid var(--edge);
-  border-radius: var(--r-1);
-  background: var(--node);
-  padding: 10px 12px;
-  font-size: 16px;
-}
-#peopleCount {
-  margin: 8px 0;
-}
-.village-block,
-.fold-section {
-  border-top: 1px solid var(--edge);
-}
-.village-block > summary {
-  position: relative;
-  padding-right: 48px;
-}
 .sum-go {
   position: absolute;
   right: 8px;
@@ -935,68 +787,6 @@ select {
 }
 .sum-go.in-flow {
   position: static;
-}
-.village-block > summary {
-  font: italic 700 22px/1.3 var(--scroll);
-}
-.summary-meta {
-  display: block;
-  margin: 2px 0 0 18px;
-  font: 400 14px/1.4 var(--body);
-  color: var(--muted);
-}
-.settlers li {
-  padding: 5px 0;
-  border-bottom: 1px solid var(--edge);
-}
-.settlers li button {
-  min-height: 44px;
-  padding: 8px 0;
-  text-align: left;
-}
-.settlers .farm h2 {
-  margin-top: 4px;
-}
-.settlers .farm p {
-  margin: 4px 0;
-}
-.fold-section {
-  margin-top: 8px;
-}
-.fold-section > summary {
-  font-size: 15px;
-  color: var(--ink);
-}
-.selection-summary {
-  padding: 0 16px 12px;
-}
-.tile {
-  min-width: 0;
-}
-#tileActivity {
-  color: var(--ink);
-}
-#tileReason {
-  display: block;
-  font-size: 13px;
-  font-style: italic;
-}
-#tileReason[hidden] {
-  display: none;
-}
-.tile .rel button {
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 8px;
-  padding: 8px 0;
-  min-height: 44px;
-  font-size: 15px;
-}
-.tile .rel button i {
-  flex-basis: 45%;
-}
-#personFamily {
-  margin: 12px 0;
 }
 /* The map's tools (VB-338): the overlays' keys at the lower right. (The minimap and the map's bar that stood there went with the old
    interface, 7 Dec 2026.) */
@@ -1369,18 +1159,4 @@ body.ui-hidden #uiToggle {
 .genscreen select {
   min-height: 44px;
   font-size: 16px;
-}
-/* Layout fixes: name links read as text. */
-.settlers p button {
-  display: inline;
-  min-height: 0;
-  border: 0;
-  border-radius: 3px;
-  padding: 0;
-  background: none;
-  font-size: inherit;
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: var(--edge);
-  text-underline-offset: 3px;
 }

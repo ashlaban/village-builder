@@ -4,49 +4,12 @@
   button.name {
     padding: 9px 0;
   }
-  .history p,
-  .settlers .log p {
-    line-height: 1.9;
-  }
   .tabs button,
-  .history .kinds button,
   button.chip,
   a.chip {
     min-height: 44px;
     padding: 5px 14px;
   }
-}
-.tile.peek .sheet-content,
-.tile.peek .sheet-head button {
-  display: none;
-}
-.tile.peek .sheet-head {
-  border-bottom: 0;
-}
-.settlers li {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-.settlers li > div {
-  flex: 1;
-  min-width: 0;
-}
-.settlers li img.mini {
-  margin-top: 2px;
-}
-.settlers summary img.mini {
-  margin-right: 8px;
-}
-.selection-summary {
-  padding-bottom: 2px;
-}
-.tile .sheet-content {
-  padding-top: 2px;
-}
-.collapsed .selection-summary,
-.peek .selection-summary {
-  padding-bottom: 12px;
 }
 @media (min-width: 1025px) {
   .mobile-only {
@@ -56,24 +19,12 @@
     margin: 10px 0 5px;
   }
 }
-.village-block > summary .summary-meta {
-  margin-left: 52px;
-}
 @media (hover: hover) and (pointer: fine) {
-  .settlers li button {
-    min-height: 0;
-    padding: 2px 0;
-  }
-  .tile .rel button {
-    min-height: 30px;
-    padding: 3px 0;
-  }
   .row {
     min-height: 36px;
     padding: 3px 0;
   }
-  .row:hover,
-  .tile .rel button:hover {
+  .row:hover {
     background: var(--edge);
   }
   .sheet-head button {
@@ -1342,8 +1293,7 @@ img.pf.on {
     z-index: 8;
   }
   .people-sheet,
-  .drawer,
-  .tile {
+  .drawer {
     left: max(8px, env(safe-area-inset-left, 0px));
     right: max(8px, env(safe-area-inset-right, 0px));
     width: auto;
@@ -1402,9 +1352,6 @@ img.pf.on {
   .clock strong,
   .clock span {
     display: inline;
-  }
-  .tile .sheet-head strong {
-    font-size: 16px;
   }
 }
 /* ---- Options (VB-1161): the themes as cards, each with a sample of its own look. A sample carries its theme's data-theme, and the

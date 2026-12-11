@@ -102,7 +102,6 @@ async function skipYears(n) {
   }
   skipping = false;
   st.visualDirty = true;
-  settlersHTML = '';
   dmsg(`Skipped ${n} ${n === 1 ? 'year' : 'years'}.`);
   updateDebug();
 }
@@ -162,10 +161,7 @@ drawer.addEventListener('click', (e) => {
         break;
       }
       dmsg(`${Sim.fullName(p)} has died.`);
-      if (selPawn === id) {
-        selPawn = -1;
-        $('tile').hidden = true;
-      }
+      if (selPawn === id) selPawn = -1;
       break;
     }
     case 'retire': {
@@ -208,6 +204,5 @@ drawer.addEventListener('click', (e) => {
       break;
     }
   }
-  settlersHTML = '';
   updateDebug();
 });
