@@ -280,11 +280,11 @@ function atHome(st: State, p: Pawn) {
   const hh = st.households[p.household];
   return !hh.dissolved && hh.farmstead !== null && bed(st, a) === st.farmsteads[hh.farmstead].house;
 }
-// A dealer home again from its gathering who sets out on a stay before a night in its house (fairHour's unloading) leaves the load
-// at home: a stay's pack is taken at the house (sim/away lodge), so the load is set down there. One packed for a gathering still to
-// come is the one it sets out with (its `until` ahead). Without this a load rode along on the stay (the 40-year save, Extended checks
-// 10 Dec: a dealer lodged away nine days after its fair, the load on its back).
-on('lodged', (st: State, s: { pawn: number }) => {
+// A dealer home again from its gathering who sets out on a stay (a lodge, a journey: sim/away open) before a night in its house
+// (fairHour's unloading) leaves the load at home, set down as it sets out. One packed for a gathering still to come is the one it sets
+// out with (its `until` ahead). Without this a load rode along on the stay (the 40-year save, Extended checks 10-11 Dec: a dealer lodged
+// away nine days after its fair, another went on a fetch of many days, the load on its back).
+on('leftDay', (st: State, s: { pawn: number }) => {
   const p = st.pawns[s.pawn];
   if (p && p.alive && p.load && st.t >= p.load.until) unload(st, p);
 });
