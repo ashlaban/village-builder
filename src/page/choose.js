@@ -10,8 +10,6 @@ function openChoose() {
   choose = { farm: -1, pawn: -1, story: null, sug, speed: speed > 0 ? speed : lastSpeed, msg: '' };
   setSpeed(0);
   openPanel(null);
-  closeSpeedOptions();
-  if (document.body.classList.contains('ui-hidden')) toggleUI();
   document.body.classList.add('choosing');
   $('choose').hidden = false;
   selectionPinned = true;

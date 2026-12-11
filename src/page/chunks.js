@@ -102,7 +102,6 @@ function refreshSeason() {
       }
   }
   for (const o of roofSprites) roofLook(o);
-  iceKey();
 }
 // A building whose roof takes snow (page/settlement drawFarm): kept, and shown in the snow of its band now.
 function roofSprite(sp, tile) {
@@ -113,36 +112,6 @@ function roofSprite(sp, tile) {
 function roofLook(o) {
   const t = (snowShown(o.tile) && art.snowOf && art.snowOf.get(o.base)) || o.base;
   if (o.sp.texture !== t) o.sp.texture = t;
-}
-// The key of the ice, beside the calendar while any is shown: which ice bears and which does not, the same on every water.
-function iceKey() {
-  const el = $('iceKey');
-  if (!el) return;
-  const shown = seasonShown.some((c) => Season.lakeOf(c) || Season.seaOf(c));
-  el.hidden = !shown;
-  if (shown && !el.childElementCount)
-    for (const [k, words] of [
-      [Season.ICE.bears, 'Ice that bears'],
-      [Season.ICE.weak, 'Ice that does not bear: freezing or breaking up'],
-    ]) {
-      const row = document.createElement('span'),
-        sw = document.createElement('i');
-      sw.style.background = Season.ICE_CSS[k];
-      const w = document.createElement('b');
-      w.textContent = words;
-      row.append(sw, w);
-      el.append(row);
-    }
-  if (shown && !el.dataset.tap) {
-    // words only after a tap on the key; a second tap, or a tap elsewhere, hides them again
-    el.dataset.tap = '1';
-    el.addEventListener('click', (e) => {
-      e.stopPropagation();
-      el.classList.toggle('open');
-    });
-    document.addEventListener('click', () => el.classList.remove('open'));
-  }
-  if (!shown) el.classList.remove('open');
 }
 function addChunk(l, cx, cy, canvas, wayCanvas) {
   const s = LV[l].size,

@@ -340,9 +340,8 @@ function placePawns() {
   }
 }
 let tAcc = 0;
-// The clock shown is the UI's own state: the time the simulation has reached (st.tick), floored to 5 game minutes, redrawn only when
-// that value changes. The pawns are drawn up to a step ahead along their legs (VB-474), but the clock never shows a time the
-// simulation has not reached (principle "The future is someone's estimate"): it is at most 5 minutes behind st.t, never ahead.
+// The daylight over the map follows the time the simulation has reached (st.tick), floored to 5 game minutes, redrawn only when that
+// value changes (the old top bar's clock, which read the same, went in Dec 2026; the new interface's calendar shows the date).
 let uiClock = null,
   uiClockSt = null;
 function updateClock() {
@@ -353,10 +352,6 @@ function updateClock() {
   const c = Sim.cal(step / 12),
     minutes = (((step * 5) % 1440) + 1440) % 1440;
   dayLight.style.opacity = (0.4 * lightAt(minutes / 60, c)).toFixed(3);
-  $('clockDate').textContent =
-    `${Sim.SEASONS[c.season][0].toUpperCase() + Sim.SEASONS[c.season].slice(1)}, day ${c.sday + 1}`;
-  $('clockYear').textContent =
-    `Year ${Sim.shownYearOf(c.year, c.doy)}, ${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 function updateSettlement(dt) {
   if (!st) return;

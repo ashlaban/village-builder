@@ -407,7 +407,7 @@ function openTree() {
   if (!st) return;
   openPanel(null);
   $('tree').hidden = false;
-  for (const el of document.querySelectorAll('.hud, .sheet, #uiToggle')) el.inert = true;
+  for (const el of document.querySelectorAll('.hud, .sheet')) el.inert = true;
   // up to two villages are named; more are the island's records, by its name
   $('treeTitle').textContent =
     `Family records of ${st.villages.length > 2 ? w.name : st.villages.map((v) => v.name).join(' and ')}`;
@@ -425,8 +425,7 @@ function openTree() {
 }
 const closeTree = () => {
   $('tree').hidden = true;
-  for (const el of document.querySelectorAll('.hud, .sheet, #uiToggle')) el.inert = false;
-  closeSpeedOptions();
+  for (const el of document.querySelectorAll('.hud, .sheet')) el.inert = false;
 };
 $('treeClose').addEventListener('click', closeTree);
 $('tree').addEventListener('click', (e) => {

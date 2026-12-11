@@ -153,11 +153,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   // With a game open: it is kept aside, and comes back from the editor
   await page.click('#landQuick');
   await page.waitForFunction(
-    () =>
-      window.__ed.st &&
-      !window.__ed.demo &&
-      document.getElementById('loader').classList.contains('done') &&
-      !document.getElementById('menuBtn').disabled,
+    () => window.__ed.st && !window.__ed.demo && document.getElementById('loader').classList.contains('done'),
     null,
     { timeout: 180000 },
   );
@@ -276,8 +272,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       window.__ed.st &&
       window.__ed.st !== window.__game &&
       !window.__ed.demo &&
-      document.getElementById('loader').classList.contains('done') &&
-      !document.getElementById('menuBtn').disabled,
+      document.getElementById('loader').classList.contains('done'),
     null,
     { timeout: 180000 },
   );
@@ -504,8 +499,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       window.__ed.st &&
       !window.__ed.demo &&
       window.__ed.st.scenario === 'manual' &&
-      document.getElementById('loader').classList.contains('done') &&
-      !document.getElementById('menuBtn').disabled,
+      document.getElementById('loader').classList.contains('done'),
     null,
     { timeout: 180000 },
   );
