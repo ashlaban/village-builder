@@ -29,7 +29,7 @@ function lostFrost(f) {
 const ALERT_LEVEL = ['info', 'warning', 'problem'];
 // The household's rules that hold a task of the plan back for good (sim/controller HOLDS), warned of; the others lift by waiting (the
 // thaw, the seed, timber on its way home, the woodpile's goal met, the next planning day).
-const ALERT_HOLDS = ['hands', 'window', 'wood', 'stone'];
+const ALERT_HOLDS = ['window', 'wood', 'stone'];
 // The settler's agenda for the plan P as it stands (Sim.agenda, the plan laid end to end at its own estimate): read once for each moment
 // and plan, not at each of the frame's several reads of the alerts.
 const agendaSeen = { at: -1, sig: '', st: null, A: null };
