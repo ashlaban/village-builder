@@ -32,6 +32,7 @@ import { floorOf } from './hunger.ts';
 import * as Offers from './offers.ts';
 import { needValue, propriety, spares, KEEPING } from './exchange.ts';
 import * as Carts from './carts.ts';
+import { onDealing } from './gifts.ts';
 import { bed, travelling, placeOf, tileAt } from './pose.ts';
 //   household's margin as a load, swaps it in whole quanta with the dealers it meets there (need accepts, customary worth books the
 //   residual as goodwill), and carries what it holds home; the swap (an offer on the basis `swap` of sim/offers, settled by the verb
@@ -284,6 +285,8 @@ function atHome(st: State, p: Pawn) {
 // is over, leaves the load at home, set down as it sets out: the goods go to a gathering with their dealer or not at all. Without this a
 // load rode along (the 40-year save, Extended checks 10-11 Dec: a dealer lodged away nine days after its fair; another, loaded at home,
 // went on a fetch of many days in place of the gathering).
+// A dealer with its load packed is sent on no haul nor fetch before the fair (sim/gifts haulerOf): the trip set its load down.
+onDealing((st: State, id: number) => !!st.pawns[id].load);
 on('leftDay', (st: State, s: { pawn: number; why?: string }) => {
   const p = st.pawns[s.pawn];
   if (s.why !== undefined && p && p.alive && p.load && (st.t >= p.load.until || s.why !== 'gathering')) unload(st, p);

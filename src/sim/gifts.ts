@@ -56,6 +56,9 @@ function worth(st: State, hh: Household) {
 }
 // Whether an occasion not yet over is held for pawn id (a wedding's couple, VB-276): it bears and fetches nothing until it is over
 const heldFor = (st: State, id: number) => st.occasions.some((o) => o.for.includes(id));
+// Whether pawn id carries its household's goods to the fair (sim/fair, a later module, gives the question at load; none before it)
+let dealing: (st: State, id: number) => boolean = () => false;
+const onDealing = (fn: (st: State, id: number) => boolean) => (dealing = fn);
 // The youngest member of household hh of 14 or more who is not away nor carrying a load home, or -1: who goes for a gift, or takes the
 // household's quarter to the green (VB-849); the last keeper at home with a child under 7 goes only when what the going brings its
 // household (`worth`, health a day: a fetch the hunger it eases; a haul nothing) outweighs the child's day alone (VB-1693: sim/records
@@ -70,6 +73,7 @@ function haulerOf(st: State, hh: Household, worth = 0) {
       a = st.agents[id];
     if (!p.alive || age(st, p) < HANDS[0] || a.away !== undefined || (a.load ?? 0) > 0) continue;
     if (heldFor(st, id) || a.fetching !== undefined) continue; // nor one going for a child of its household (VB-1240)
+    if (dealing(st, id)) continue; // nor its dealer with the fair's load packed (sim/fair: the load set down on the way, no fair dealt)
     const free = leaveCost(st, id) === 0;
     if (!free && !leaves(st, id, worth)) continue;
     if (best < 0 || (free && bound) || (free === !bound && age(st, p) < age(st, st.pawns[best]))) {
@@ -376,4 +380,4 @@ register('deliver', {
   },
 });
 on('startLaid', (st: State, e) => layStart(st, e.hh, e.piles));
-export { setAside, startShares, fetchStakes };
+export { setAside, startShares, fetchStakes, onDealing };
