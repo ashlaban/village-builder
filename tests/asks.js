@@ -15,12 +15,13 @@ const P = VB['sim/plans'],
   Targets = VB['sim/targets'],
   Asks = VB['sim/asks'],
   T = VB['sim/tar'];
-const rows = Array.from({ length: 14 }, (_, i) => (i < 2 ? 'P'.repeat(12) + '.'.repeat(36) : '.'.repeat(48)));
+// B stands beyond WOOD.beyond of the pine, which an empty wood would reach (sim/territory reckonWood)
+const rows = Array.from({ length: 14 }, (_, i) => (i < 2 ? 'P'.repeat(12) + '.'.repeat(58) : '.'.repeat(70)));
 const st = tinyState(
   tinyWorld(rows),
   [
     { at: [6, 8], farms: 2, sizes: [6, 5] },
-    { at: [40, 8], farms: 2, sizes: [6, 5] },
+    { at: [62, 8], farms: 2, sizes: [6, 5] },
   ],
   { seed: 4 },
 );

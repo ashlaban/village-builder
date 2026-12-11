@@ -13,6 +13,7 @@ import * as Disputes from './disputes.ts';
 // custom and marked with cairns; land a household or village may take in; the village's wood, the area it cuts its firewood in (VB-326)
 // @state village.wood: described with st.villages[] (sim/scenarios); written here
 // @state village.hearths: the hearths the village's wood carries (hearthsCarried), absent until its wood is first reckoned; written here
+// @notstock village.hearths: a reckoning of the wood (how many hearths it carries), not a good held
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/territory', {
