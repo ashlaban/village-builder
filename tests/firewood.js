@@ -193,7 +193,9 @@ assert.deepStrictEqual(
     f = st.farmsteads[0],
     v = st.villages[f.village],
     P = st.ECON.woodPerTrip;
-  const tile = v.wood.find((t) => st.w.trees[t] >= 3),
+  // a tile the player may fell on outside the village's wood, so that no wood trip of the household's thins it meanwhile
+  const T = VB['sim/territory'],
+    tile = st.w.trees.findIndex((n, t) => n >= 3 && !v.wood.includes(t) && T.woodWhy(st, v, t) === null),
     trees0 = st.w.trees[tile];
   const sum = (kind) =>
     hh.totals.filter((e) => e.good === 'timber' && e.kind === kind).reduce((s, e) => s + e.n, 0) +

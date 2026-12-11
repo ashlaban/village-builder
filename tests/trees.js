@@ -73,8 +73,12 @@ check(
   'tile did not become meadow at 0 trees',
 );
 check(!st.regrow.has(lot) && st.biomeDirty.has(lot), 'cleared tile still regrows or was not reported');
+// it takes the next wooded tile where one is left to take (a small world may hold fewer than the wood wants)
+const spare = [...w1.trees.keys()].some(
+  (t) => t !== lot && w1.trees[t] > 0 && !v.wood.includes(t) && VB['sim/territory'].woodWhy(st, v, t) === null,
+);
 check(
-  !v.wood.includes(lot) && v.wood.every((t) => w1.trees[t] > 0) && v.wood.length === size,
+  !v.wood.includes(lot) && v.wood.every((t) => w1.trees[t] > 0) && v.wood.length === (spare ? size : size - 1),
   `the wood did not move on: ${v.wood.length} of ${size}`,
 );
 const before = w1.trees[lot];
