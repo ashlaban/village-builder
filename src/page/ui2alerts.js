@@ -266,7 +266,8 @@ const ALERT_RULES = [
         icon: goodIcon(icon),
         n: '!',
         line: plainWords(words).replace('its health', 'health'),
-        go: { tile: f.house, chain: null },
+        // lack of sleep: its fix is the plan's sleeping hours (the sleep card of the plan bar), hunger's the house
+        go: icon === 'mood' ? { sleep: true } : { tile: f.house, chain: null },
       })),
   // the stores (the head's reckoning, Sim.supplyOutlook, as the stores panel's chips): a problem when a store is empty while it is
   // needed now, a warning when even with the plan it runs badly short (under half its first short season's need); firewood is the
@@ -425,18 +426,21 @@ function alertColumn(list, room) {
 function alertPanel(a) {
   const go = !a.go
     ? ''
-    : a.go.dec !== undefined
-      ? `<button type="button" class="u2-ygo" data-hud="openDec" data-id="${esc(a.go.dec)}" aria-label="Open the Decision" ` +
-        `title="Open the Decision">${ICON.signpost}<span>Open</span></button>`
-      : a.go.occ !== undefined
-        ? `<button type="button" class="u2-ygo" data-hud="jumpToOcc" data-tile="${a.go.tile}" data-occ="${a.go.occ}" ` +
-          `aria-label="Show the gathering" title="Show the gathering">${actIcon('target')}<span>Show</span></button>`
-        : a.go.chain
-          ? `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" data-chain="${a.go.chain}" ` +
-            `aria-label="${esc(`${TILE_CHAINS[a.go.chain].name}: jump there`)}" title="${esc(TILE_CHAINS[a.go.chain].name)}">` +
-            `${actIcon('target')}${TILE_CHAINS[a.go.chain].icon()}<span>${YEAR_GO[a.go.chain]}</span></button>`
-          : `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" aria-label="Jump to the alert" title="Jump to the alert">` +
-            `${actIcon('target')}<span>Jump</span></button>`;
+    : a.go.sleep
+      ? `<button type="button" class="u2-ygo" data-hud="openSleep" aria-label="The sleeping hours" title="The sleeping hours">` +
+        `${actIcon('idle')}<span>Sleep</span></button>`
+      : a.go.dec !== undefined
+        ? `<button type="button" class="u2-ygo" data-hud="openDec" data-id="${esc(a.go.dec)}" aria-label="Open the Decision" ` +
+          `title="Open the Decision">${ICON.signpost}<span>Open</span></button>`
+        : a.go.occ !== undefined
+          ? `<button type="button" class="u2-ygo" data-hud="jumpToOcc" data-tile="${a.go.tile}" data-occ="${a.go.occ}" ` +
+            `aria-label="Show the gathering" title="Show the gathering">${actIcon('target')}<span>Show</span></button>`
+          : a.go.chain
+            ? `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" data-chain="${a.go.chain}" ` +
+              `aria-label="${esc(`${TILE_CHAINS[a.go.chain].name}: jump there`)}" title="${esc(TILE_CHAINS[a.go.chain].name)}">` +
+              `${actIcon('target')}${TILE_CHAINS[a.go.chain].icon()}<span>${YEAR_GO[a.go.chain]}</span></button>`
+            : `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" aria-label="Jump to the alert" title="Jump to the alert">` +
+              `${actIcon('target')}<span>Jump</span></button>`;
   const gone = a.event
     ? `<button type="button" class="u2-ygo" data-hud="alertGone" data-k="${esc(a.k)}" aria-label="Dismiss">Dismiss</button>`
     : '';

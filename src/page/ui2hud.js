@@ -371,6 +371,13 @@ const UI_CLICKS = {
     ui.finfo = null;
     u2Fold('face');
   },
+  openSleep: () => {
+    // a lack-of-sleep alert: the plan bar opens on its sleep card, where the sleeping hours are set (page/ui2plan)
+    ui.planOff = false;
+    ui.pc = 'sleep';
+    ui.yinfo = ui.msg = ui.pmove = ui.pinfo = null;
+    redraw('plan');
+  },
   openDec: (d) => {
     decUI.row = d.id; // a Decision's alert: the list opens at its row (page/ui2dec)
     decUI.pre = null;
