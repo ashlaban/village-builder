@@ -92,7 +92,7 @@ const hewTest = (st: State, hh: Household) =>
 // and fell: the site's own tile when it is felled there}; sim/expansion a plot's cottage, sim/cottageplan a booth's, sim/projects a project step that
 // carries `timber`, this module a staked booth), and a trip is posted for each load the site lacks (sim/projects, lacks), at most two at a
 // time, from the village's wood (none where it has none, sim/territory) or the site's own tile.
-function fetchTimber(v: Village, n: TimberSite | null, post: Post) {
+function fetchTimber(v: Village, n: TimberSite | null, post: Post, home = false) {
   if (!n) return;
   const from = n.fell ?? (v.wood.length ? v.wood[0] : null),
     k = Math.min(2, Math.ceil(Projects.lacks(n.site, n.need) / ECON.woodPerTrip));
@@ -101,6 +101,7 @@ function fetchTimber(v: Village, n: TimberSite | null, post: Post) {
     const extra: Record<string, unknown> = { village: v.id, timberFor: n.site, dest: n.dest };
     if (n.fell !== undefined) extra.onSite = true;
     if (n.shelter) extra.shelter = true; // a roofless household's booth (VB-1544): MATCH.urgency.shelter
+    if (home) extra.toPile = true; // felled into its household's timber pile, which the site draws on (drawHome)
     post(`${n.key}${i ? 'b' : ''}`, from, extra, 'timber', n.owner);
   }
 }
@@ -113,11 +114,48 @@ function timberWork(st: State, holder: unknown, at: unknown, c: Cal, post: Post)
     for (const n of plotTimber(st, v)) fetchTimber(v, n, post);
     for (const id of v.farmsteads) {
       const f = st.farmsteads[id];
-      fetchTimber(v, shelterTimber(st, f) || cottageTimber(st, f, c), post); // the shelter's, then its cottage's (VB-1666, VB-1937)
-      for (const n of Projects.timberOf(st, f)) fetchTimber(v, n, post);
+      if (f.household !== null) drawHome(st, st.households[f.household]);
+      fetchTimber(v, shelterTimber(st, f) || cottageTimber(st, f, c), post, true); // the shelter's, then its cottage's (VB-1666, VB-1937)
+      for (const n of Projects.timberOf(st, f)) fetchTimber(v, n, post, atFarm_(st, f, n));
     }
   }
 }
+// ---- one timber pile (Kim, 11 Dec 2026: "separate the timber task from the firewood task"; design.md section 6, Timber) ----
+// Felling fills the household's timber pile, whatever the felling is for: the firewood goal's trips (sim/wood) and the trips of a building
+// at the farm (its shelter, its cottage's walls, a project step within FARM_NEAR steps of its house: a barn, a cart, an outbuilding, the
+// timber house) set their loads down at home, and the building draws on the pile (drawHome) as cutting does on what no building holds
+// back (sim/wood timberKept). A building away from the farm (a boat at its shore, a booth at a staked site, a plot's cottage) is still
+// fed by its own trips to its site.
+const FARM_NEAR = 2;
+const atFarm_ = (st: State, f: Farmstead, n: TimberSite) =>
+  n.dest !== undefined && hexSteps(st.w, n.dest, f.house) <= FARM_NEAR;
+// The timber sites at household hh's farm that lack timber: its shelter's, its cottage's walls, its project steps at the farm.
+function homeSites(st: State, hh: Household): TimberSite[] {
+  if (hh.dissolved || hh.farmstead === null) return [];
+  const f = st.farmsteads[hh.farmstead],
+    out: TimberSite[] = [];
+  const sh = shelterTimber(st, f),
+    co = farmTimber(st, f);
+  for (const n of [sh, co, ...Projects.timberOf(st, f)]) if (n && atFarm_(st, f, n)) out.push(n);
+  return out;
+}
+// The timber at home taken into the sites at household hh's farm while they lack it, in the order of homeSites (through sim/stores, the
+// reason 'build', what a project's step spends); the loads taken.
+function drawHome(st: State, hh: Household) {
+  let got = 0;
+  for (const n of homeSites(st, hh)) {
+    const k = Math.min(Stores.heldOf(hh, 'timber'), Projects.lacks(n.site, n.need));
+    if (!(k > 1e-9)) continue;
+    const took = Stores.take(st, hh, 'timber', k, 'build');
+    n.site.wood = (n.site.wood || 0) + took;
+    got += took;
+  }
+  return got;
+}
+on('timberHome', (st: State, { household }) => drawHome(st, st.households[household]));
+on('stepDone', (st: State, { type, id }) =>
+  type === 'household' && id !== null && st.households[id] ? drawHome(st, st.households[id]) : 0,
+);
 // The walls' timber of farm f's own cottage (farmTimber), ranked as the cottage's stages are (sim/sites farmWork: before other work once
 // the cottage does not wait, MATCH.urgency.shelter): ranked below it, the trips never came before the day was full, and the walls
 // waited all year for their wood (VB-2166).
@@ -947,8 +985,13 @@ Methods.carry(KINDS.timber, 'timber', {
   look: 'logs',
   words: 'Carrying timber to the building site',
   // its load lies at the site, not in the store: no ledger books it (VB-1705), the site's wood counts it
+  // a building's at the farm: set down on its household's timber pile, which the building draws on (drawHome)
   deliver: (st: State, j: Job) => {
-    j.timberFor.wood = (j.timberFor.wood || 0) + ECON.woodPerTrip;
+    const hh = j.toPile && j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null;
+    if (hh && !hh.dissolved) {
+      Stores.put(st, hh, 'timber', ECON.woodPerTrip, 'felling');
+      drawHome(st, hh);
+    } else j.timberFor.wood = (j.timberFor.wood || 0) + ECON.woodPerTrip;
   },
   name: 'felled for the site',
   good: 'sitetimber',
