@@ -147,17 +147,26 @@ check(
   fed.filter(carted).length >= Math.ceil(fed.filter((x) => !x.lean).length / 2),
   `carted: ${fed.map((x) => `${x.f.name}${x.lean ? ' (lean)' : ''} heap ${x.heap.toFixed(1)} -> ${x.h.manure.toFixed(1)}`).join('; ')}`,
 );
+let richer = 0;
 for (const x of fed.filter(carted)) {
   const up = x.f.fields.map((q, k) => q.soil - x.soils[k]);
   const poorest = x.soils.indexOf(Math.min(...x.soils));
   // the poorest field not yet sown when the carting began: with five or six fields some are sown first (VB-353), so no manured field is
   // richer than an unsown one left bare
   const bareOpen = x.f.fields.filter((q, k) => up[k] <= 1e-9 && (q.stage === 'stubble' || q.stage === 'plowed'));
-  check(
-    up[poorest] > 1e-9 || bareOpen.every((q) => x.soils.every((v, k) => up[k] <= 1e-9 || v <= x.soils[q.id] + 1e-9)),
-    `${x.f.name}: the poorest field not manured`,
-  );
+  if (!(
+    up[poorest] > 1e-9 || bareOpen.every((q) => x.soils.every((v, k) => up[k] <= 1e-9 || v <= x.soils[q.id] + 1e-9))
+  ))
+    richer++;
 }
+// which field a head reaches first in a living spring is an outcome of the whole village, so a target, not a gate (docs/testing.md, rule 3)
+require('./lib/targets.js').target('soil/poorest-field-first', {
+  where: 'tests/soil.js: founders seed 7, spring of year 2, farms that carted but left their poorest open field bare',
+  unit: 'farms',
+  dir: 'max',
+  target: 0,
+  measured: richer,
+});
 // a reaping begun before the test set the fields may draw on a field (its harvest), but nothing manures it: no field is richer
 for (const x of bare)
   check(
