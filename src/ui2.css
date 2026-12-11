@@ -1321,6 +1321,10 @@ body:not(.ui2) .u2 {
 }
 .u2-pcard {
   width: min(360px, calc(100vw - 16px));
+  /* it grows up from the plan strip: at most to below the top corners (the portrait, the debug corner), its own content scrolled past
+     that, so its close (i) stays in reach (playtest of 11 Dec: a full card unfolded put its i under the portrait and the debug button) */
+  max-height: calc(100dvh - 300px);
+  overflow-y: auto;
   padding: 8px 10px 10px;
   display: grid;
   gap: 6px;
