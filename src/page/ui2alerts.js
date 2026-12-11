@@ -268,6 +268,32 @@ const ALERT_RULES = [
         line: plainWords(words).replace('its health', 'health'),
         go: { tile: f.house, chain: null },
       })),
+  // the stores (the head's reckoning, Sim.supplyOutlook, as the stores panel's chips): a problem when a store is empty while it is
+  // needed now, a warning when even with the plan it runs badly short (under half its first short season's need); firewood is the
+  // fire's alert. The playtest of 11 Dec: the year-2 hay ran out over the winter with nothing in the column. Jump to the house, whose
+  // stores mark unfolds the reckoning.
+  () => {
+    const { hh, f } = playedHouse(),
+      O = hh && f ? Sim.supplyOutlook(st, hh.id) : null;
+    if (!O || campOf(f)) return [];
+    return STORE_GOODS.filter(({ k }) => k !== 'fuel' && O[k] && O[k].state !== 'none').flatMap(({ k, icon, name }) => {
+      const s = O[k],
+        empty = s.parts.store <= 0 && (s.parts.need[0] || 0) > 0;
+      if (!empty && s.state !== 'bad') return [];
+      return [
+        {
+          k: `store-${k}`,
+          level: empty ? 2 : 1,
+          icon: goodIcon(icon),
+          n: empty ? '0' : '!',
+          line: empty
+            ? `${name}: none left in store, and it is needed now`
+            : `${name} ${lastsWords(O, k)}, even with the plan`,
+          go: { tile: f.house, chain: null },
+        },
+      ];
+    });
+  },
   // info: a gathering of the played pawn's village has begun, or the fair (Kim, 6 Dec: the notice as it begins). An event, by the
   // gathering's id; its act unfolds the gathering's panel at its mark (page/ui2occ), the map centred on it as Jump does.
   () => {
