@@ -375,6 +375,14 @@ const UI_CLICKS = {
     ui.finfo = null;
     u2Fold('face');
   },
+  openPc: (d) => {
+    // an alert's fix on the plan bar: it opens on that card (a lack of sleep: the sleep card, where the sleeping hours are set; hunger
+    // with the food in sheaves: the suggested threshing, page/ui2plan)
+    ui.planOff = false;
+    ui.pc = d.pc;
+    ui.yinfo = ui.msg = ui.pmove = ui.pinfo = null;
+    redraw('plan');
+  },
   openDec: (d) => {
     decUI.row = d.id; // a Decision's alert: the list opens at its row (page/ui2dec)
     decUI.pre = null;
