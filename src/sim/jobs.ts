@@ -13,8 +13,7 @@ import {
   keepProposed,
   drawnAt,
   onStanding,
-  isProposed,
-  villagePlan,
+  villageProposed,
 } from './steps.ts';
 import { trustOf, heldFarms } from './ownership.ts';
 import { age } from './records.ts';
@@ -98,24 +97,18 @@ function adoptByKey(st: State, hid: number, key: string, k: string, site: number
 // A village's task by its job's key (AI step B1): its alderman adopts what the village's rules propose into the village's plan, as a
 // head does; it leaves at the village's review when its rules no longer propose it and no work of it stands.
 function adoptVillage(st: State, vid: number, key: string, k: string, site: number): RecordStep {
-  const plan = villagePlan(st, vid);
-  let s: RecordStep | null = null;
-  for (const x of plan.ahead)
-    if (x.what.goal && x.what.goal.key === key && isProposed(x)) {
-      s = x;
-      break;
-    }
-  if (!s) s = adoptTask(st, vid, { key, kind: k, site }, 'village');
+  const s = villageProposed(st, vid, key) || adoptTask(st, vid, { key, kind: k, site }, 'village');
   if (proposing) proposing.add(s);
   return s;
 }
 // The village's proposed tasks that carry a job of the village's still standing, kept beside those proposed at its review.
 function villageKept(st: State, vid: number, kept: Set<RecordStep>) {
-  const mine = st.jobsBy.get(`village:${vid}`),
-    plan = villagePlan(st, vid);
+  const mine = st.jobsBy.get(`village:${vid}`);
   if (mine)
-    for (const j of mine)
-      for (const x of plan.ahead) if (x.what.goal && x.what.goal.key === j.key && isProposed(x)) kept.add(x);
+    for (const j of mine) {
+      const x = villageProposed(st, vid, j.key);
+      if (x) kept.add(x);
+    }
   return kept;
 }
 // Village vid's review is over: its tasks not posted again are taken down, and the tasks its alderman adopted that its rules no longer

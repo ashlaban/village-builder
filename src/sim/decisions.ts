@@ -1,9 +1,13 @@
 // @sys sim/decisions [kernel]: questions with several voices (target-v2 4.5): a body's question asked by kind, settled by the body's procedure
-import type { State, Actor, OfferSide } from '../types.ts';
+import type { State, OfferSide } from '../types.ts';
 import { atLoad } from './registry.ts';
 import { issue } from './commands.ts';
 //   (a vote, or one pawn deciding), with its ballots kept for the year (VB-313)
 // @state st.decisionLog[]: {t, body, kind, dim, procedure, current, chosen, support[], need, by}; newest first, the last 30 (VB-313)
+
+// Who acts: a pawn's id; the settlement itself ({settlement}) only for the debug drawer's rally. A household acts through its head and a
+// village through its alderman (Kim, 4 Dec 2026, VB-2130).
+export type Actor = number | { settlement: number };
 
 // Code, never saved state: kind -> {procedure, evaluate(st, q) -> {support[], need[]}, choose?(st, q, pawn), fallback(st, q)}. The module
 // that poses a kind of question registers it at load. A question is plain data: {kind, body (a village id), current (the option in

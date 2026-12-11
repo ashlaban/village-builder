@@ -1,5 +1,5 @@
 // @sys sim/mood [social]: a pawn's mood (VB-062), 50 plus its modifiers, computed when asked and stored nowhere; the event modifiers (pawn.mods),
-import type { State, Pawn, PawnMod } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import { DAY } from './rules.ts';
 import { crowded } from './house.ts';
 import { on } from './events.ts';
@@ -7,6 +7,12 @@ import { spouseOf, childrenOf } from './records.ts';
 import { owedBy, tiredMood } from './sleep.ts';
 //   written at a wedding, a birth and a death. Read by the pawn's card, and by one rule: the giver's mood in the allowance of a gift
 //   (sim/exchange, VB-875; tests/mood.js holds that no other module reads it)
+
+/** An event modifier of a pawn's mood (pawn.mods, sim/mood): the event's key in MOOD, kept until the game hour `until`. */
+export interface PawnMod {
+  key: 'married' | 'child' | 'grieving';
+  until: number;
+}
 
 // @tunable MOOD: mood (VB-062; design.md, Traits, talk and stories: Mood): 50 plus its modifiers' values, within 0 to 100; shown, and read
 //   by one rule, the allowance of a gift (`gives`, VB-875)

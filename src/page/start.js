@@ -334,8 +334,6 @@ async function restoreAside() {
   vel.x = vel.y = 0;
   settlersHTML = '';
   $('settlers').textContent = '';
-  cultureStamp = '';
-  charterStamp = '';
   if (choose && choose.farm >= 0) {
     sel = st.farmsteads[choose.farm].house;
     selectionPinned = true;

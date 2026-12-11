@@ -20,10 +20,8 @@ import { frostSeen, frostExpected } from './weather.ts';
 import { householdHay } from './herds.ts';
 import { lyingOut, lossOver } from './lying.ts';
 import * as Goods from './goods.ts';
-import { larderOf } from './larder.ts';
 import * as Stores from './stores.ts';
 import { hands } from './targets.ts';
-import * as Pot from './pot.ts';
 import * as M_sim_facilityrecords from './facilityrecords.ts';
 import { dailyNeed, seedPer } from './hunger.ts';
 import { HAY } from './meadows.ts';
@@ -33,6 +31,7 @@ import { GOALS } from './kinds.ts';
 import { controlOf } from './controller.ts';
 import { headSkill } from './seasonal.ts';
 import { isResting, underCrop } from './landyear.ts';
+import { foodSum, FOOD_KEPT } from './foodneed.ts';
 // four seasons from the start of the one we are in, by its head's reckoning at each review of its plan, with its doubt (VB-669); kept in
 // plan.outlook, read by the page
 // Design: docs/mocks/supply-scale.html and supply-doubt.html (the UI review with Kim, 16 Nov); principle "The future is someone's estimate" (the future
@@ -271,13 +270,7 @@ function food(st: State, hh: Household, f: FarmOf, c: Cal, F: number, end: numbe
   const D = dailyNeed(st, hh),
     seed = hh.farmstead === null ? 0 : Stores.reserved(st, hh, 'grain'), // a household with no farm keeps no seed
     rot = Math.max(0, Stores.grainOf(hh) - seed - less),
-    sheaves = (hh.unthreshed || []).reduce((s, x) => s + (+x || 0), 0),
-    keep =
-      (hh.meals || 0) +
-      (hh.flour || 0) +
-      sheaves +
-      larderOf(hh) +
-      (hh.fresh && hh.fresh.length ? Pot.freshHeld(st, hh) : 0);
+    keep = foodSum(st, hh, FOOD_KEPT);
   const ins: Intake[] = [],
     hand = handOf(st, hh),
     left: LeftOut[] = [];

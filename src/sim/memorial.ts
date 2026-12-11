@@ -1,6 +1,6 @@
 // @sys sim/memorial [material]: the memorial stone (VB-745): an heir who took over a farm at its holder's death raises a carved stone for the
 import type { JobKind } from './kinds.ts';
-import type { Household, State, Job, Pawn, Farmstead, Memorial, StoneKind } from '../types.ts';
+import type { Household, State, Job, Pawn, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -16,6 +16,18 @@ import * as Stores from './stores.ts';
 // good: the piece's grade is drawn by the maker's skill at stonework, VB-761); standing as a deed of VB-705 (sim/society).
 // Cost (docs/cost.md, rule 3): the term is read in closed form from when the stone was raised, nothing is walked; a farm keeps at most
 // MEMORIAL.most records; the job is offered by a household's own look at its members, once a round of the farm's asks.
+
+/** The kinds of stone a memorial is carved from: the kinds of the good 'memorial' (sim/memorial). */
+export type StoneKind = 'granite' | 'sandstone' | 'limestone' | 'soapstone' | 'marble';
+/** A memorial stone raised on a farm (sim/memorial): its kind, its grade (VB-761), the game hour it was made, the pawn who raised it and the dead pawn it
+ *  remembers. */
+export interface Memorial {
+  kind: StoneKind;
+  grade: number;
+  made: number;
+  heir: number;
+  dead: number;
+}
 
 M_sim_eventkinds.eventKinds('sim/memorial', { memorial: { group: 'land' } });
 

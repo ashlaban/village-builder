@@ -342,5 +342,4 @@ document.addEventListener('click', (e) => {
   if (supplyOpen.has(k)) supplyOpen.delete(k);
   else supplyOpen.add(k);
   syncTabs();
-  if (selPawn < 0 && selVillage >= 0) showVillage(selVillage); // a village's card draws on a timer, not here
 });

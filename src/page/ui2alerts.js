@@ -45,20 +45,22 @@ const alertPlanned = (chain, tile) => {
 /** @type {((hh: object, f: any) => Alert | Alert[] | null)[]} the rules, in no order: the bar sorts by level */
 const ALERT_RULES = [
   // info: a Decision ready and not yet seen, one an alert (Kim, 10 Dec: one look at the list clears them all; no pause), its tap opening
-  // the list at its row; a warning in the last ALERT_LAPSE_DAYS before it lapses (a portion). Gives a list: each is its own entry.
-  () =>
-    played() < 0
-      ? null
-      : Sim.choices(st, played())
-          .filter((d) => d.band === 'ready' && !ui.decSeen.has(decId(d)))
-          .map((d) => ({
-            k: `dec-${decId(d)}`,
-            level: Number.isFinite(d.lapses) && d.lapses - st.t <= ALERT_LAPSE_DAYS * Sim.DAY ? 1 : 0,
-            icon: decIcon(d.icon),
-            n: '',
-            line: `Ready: ${d.title || d.label}`,
-            go: { dec: decId(d) },
-          })),
+  // the list at its row; a warning in the last ALERT_LAPSE_DAYS before it lapses (a portion). One a kind: a kind ready for several
+  // (ask for the hand of three) is one entry, its count beside it. Gives a list: each is its own entry.
+  () => {
+    if (played() < 0) return null;
+    const byKind = new Map();
+    for (const d of Sim.choices(st, played()))
+      if (d.band === 'ready' && !ui.decSeen.has(decId(d))) byKind.set(d.key, [...(byKind.get(d.key) || []), d]);
+    return [...byKind.values()].map((ds) => ({
+      k: `dec-${ds[0].key}`,
+      level: ds.some((d) => Number.isFinite(d.lapses) && d.lapses - st.t <= ALERT_LAPSE_DAYS * Sim.DAY) ? 1 : 0,
+      icon: decIcon(ds[0].icon),
+      n: ds.length > 1 ? String(ds.length) : '',
+      line: `Ready: ${ds.length > 1 ? `${ds[0].label} (${ds.length})` : ds[0].title || ds[0].label}`,
+      go: { dec: decId(ds[0]) },
+    }));
+  },
   // (the line's news, the played pawn's death and its successor, is the life events' succession badge: page/ui2life)
   // info: fields ripe for harvest
   (hh, f) => {

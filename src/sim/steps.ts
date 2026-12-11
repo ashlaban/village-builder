@@ -467,6 +467,11 @@ function addTask(st: State, id: Holder, goal: PawnTask, at: number, when: When, 
 // proposes it at the household's review (sim/jobs) ----
 const PROPOSED = 'proposed';
 const isProposed = (s: RecordStep) => s.author === 'custom' && !!s.why && s.why.custom === PROPOSED && !!s.what.goal;
+// The task village vid's alderman adopted from its rules' proposal of job `key` (AI step B1), or null.
+function villageProposed(st: State, vid: number, key: string): RecordStep | null {
+  for (const x of villagePlan(st, vid).ahead) if (x.what.goal && x.what.goal.key === key && isProposed(x)) return x;
+  return null;
+}
 function adoptTask(st: State, hid: number, goal: PawnTask, kind: 'household' | 'village' = 'household') {
   const plan = kind === 'village' ? villagePlan(st, hid) : householdPlan(st, hid),
     s = make(st, { goal }, { custom: PROPOSED }, {});
@@ -722,6 +727,7 @@ on('died', (st: State, d) => {
   dropEmpty(st, d.pawn);
 });
 export {
+  villageProposed,
   adoptTask,
   onStanding,
   standing,

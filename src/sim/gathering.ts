@@ -620,7 +620,8 @@ function callDays(st: State, h: number, at: Ahead) {
         if (!home && !(s && s.why === 'gathering')) continue;
         ids.push(id);
         hours.push(home ? hoursBetween(st, v, h) : 1);
-        if (home) emit(st, 'gatheringSetOut', { pawn: id, household: hh.id, until: at.end }); // from home each day
+        // from home each day; not one away on another stay (a fetch's journey: its load would ride along, the 40-year save, year 36)
+        if (home && !stayOf(st, id)) emit(st, 'gatheringSetOut', { pawn: id, household: hh.id, until: at.end });
       }
     }
   }

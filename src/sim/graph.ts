@@ -1,8 +1,24 @@
 // @sys sim/graph [kernel]: the membership graph (VB-043): typed edges from pawns and bodies to bodies, written by Membership (sim/records, sim/membership,
-import type { Household, State, Pawn, MemberEdge, MemberGraph } from '../types.ts';
+import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import type { Kit } from './scenarios.ts';
 // sim/marriage, sim/society) as each membership changes; the index of live edges; the household caches derived from the edges and checked against them
+
+/** A membership edge (sim/graph, @state st.edges): a role from one id to another (to: null when the role has none); until: null while live. */
+export interface MemberEdge {
+  id: number;
+  from: number;
+  to: number | null;
+  role: string;
+  since: number;
+  until: number | null;
+  left?: boolean;
+}
+/** The live index of the membership graph (sim/graph, @state st.graph): key (role, id) to the ids of the live edges, from and to. */
+export interface MemberGraph {
+  from: Map<number, number[]>;
+  to: Map<number, number[]>;
+}
 
 // Each role: the kind of its `from` and of its `to`. A pawn may hold several edges of one role over time, and edges of several roles at once
 // (the multi-membership test, docs/architecture/stress-tests.md, section 4): a later employer, guild or parish is a new role, not a redesign.

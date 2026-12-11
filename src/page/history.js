@@ -78,12 +78,10 @@ function renderHistory(q) {
   }
 }
 // Called whenever the card is filled (page/words, card): the tabs show for a pinned pawn, farm or village, and the open one is drawn.
-// The Customs tab (page/customs) is a village's: on another card Details shows in its place, and the choice is kept for the next village.
 function syncTabs() {
   const q = st && selectionPinned ? historySubject() : null,
-    village = q ? customsVillage() : -1,
     house = q ? houseShown() : null; // the household whose farm the card shows (page/cards): its tabs Stores, Land, Animals and Plan
-  const mine = { customs: village >= 0, stores: !!house, land: !!house, animals: !!house, plan: !!house };
+  const mine = { stores: !!house, land: !!house, animals: !!house, plan: !!house };
   const tab = !q || (cardTab in mine && !mine[cardTab]) ? 'facts' : cardTab;
   $('tileTabs').hidden = !q;
   for (const b of $('tileTabs').children) {
@@ -94,15 +92,13 @@ function syncTabs() {
   }
   $('tileFacts').hidden = tab !== 'facts';
   $('tileHistory').hidden = tab !== 'history';
-  $('tileCustoms').hidden = tab !== 'customs';
-  $('tileHouse').hidden = !(tab in mine) || tab === 'customs';
+  $('tileHouse').hidden = !(tab in mine);
   $('tileHouse').setAttribute(
     'aria-labelledby',
     tab === 'land' ? 'tabLand' : tab === 'animals' ? 'tabAnimals' : tab === 'plan' ? 'tabPlan' : 'tabStores',
   );
   for (const b of $('historyKinds').children) b.setAttribute('aria-pressed', b.dataset.history === historyGroup);
   if (tab === 'history') renderHistory(q);
-  if (tab === 'customs') renderCustoms(village);
   if (!$('tileHouse').hidden) renderHouse(tab, house);
 }
 $('tile').addEventListener('click', (e) => {

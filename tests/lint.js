@@ -119,6 +119,40 @@ for (const f of files)
           `${f}:${i + 1} ${hit} in a module (use the seeded random source, or add "// lint-allow: clock <reason>")`,
         );
     });
+// a check draws nothing (VB-1690; design.md, A wait is the thing waited for): a verb's `check:` in a register(...) of src/sim, inline or a
+// function of the same file, holds no draw from a seeded stream (rnd(, next(st.rng...). Its helpers are watched by tests/commands.js,
+// which calls every check and compares the streams.
+const DRAW = /\brnd\(|\bnext\(st\.rng\b/;
+for (const f of files.filter((f) => f.startsWith('src/sim/'))) {
+  const lines = readSource(f).split('\n');
+  const bodyFrom = (i) => {
+    // the lines of a property or function begun at line i: until the next line at its indentation or less
+    const ind = lines[i].search(/\S/),
+      out = [lines[i]];
+    for (let j = i + 1; j < lines.length; j++) {
+      const k = lines[j].search(/\S/);
+      if (k >= 0 && k <= ind && !/^\s*[)\]]/.test(lines[j])) break;
+      out.push(lines[j]);
+    }
+    return out;
+  };
+  lines.forEach((l, i) => {
+    const m = /^\s+check: (?:([A-Za-z_$][\w$]*),\s*$|(.*=>.*|.*\{\s*$))/.exec(l);
+    if (!m) return;
+    let body = m[1] ? null : bodyFrom(i),
+      at = i;
+    if (m[1]) {
+      at = lines.findIndex((x) => new RegExp(`^(export )?(async )?function ${m[1]}\\b|^const ${m[1]} = `).test(x));
+      body = at >= 0 ? bodyFrom(at) : [];
+    }
+    body.forEach((x, k) => {
+      if (DRAW.test(x))
+        errors.push(
+          `${f}:${at + k + 1} a verb's check draws from a seeded stream (VB-1690): draw where the act is carried out`,
+        );
+    });
+  });
+}
 // a rule contribution's `source` is the module whose file registers it (VB-232)
 for (const f of files)
   readSource(f)
@@ -271,9 +305,52 @@ for (const f of files)
           '(do not pack lines to make room)',
       );
   }
+// A tunable states its unit (VB-1692; design.md, Parameters, not patches): the comment of each `@tunable` names what its numbers are
+// measured in (hours, game days, steps, a share, per year...). The tables with none, mostly lists of names or ranks with no quantity,
+// are kept in tests/tunable-units.json, which only falls (`--update`). And a day count is never compared with hours: a line comparing
+// a name in days with a name in hours (or st.t, the game hour) and holding none of DAY, SEASON_DAYS, YEAR_DAYS, YEAR fails.
+const UNITS_FILE = path.join(__dirname, 'tunable-units.json'),
+  UNIT =
+    /\b(hours?|days?|weeks?|seasons?|years?|steps?|minutes?|metres?|kg|tonnes?|rations?|loads?|shares?|fractions?|per|times|multipliers?|counts?|heads?|people|pawns?|households?|tiles?|hexes?|percent|ratio|units?|points?|weights?|probabilit(y|ies)|chances?|scale|factor|levels?|grains?|0 to 1|out of)\b|%/i,
+  unitless = [];
+for (const f of files)
+  readSource(f)
+    .split('\n')
+    .forEach((l, i, L) => {
+      const m = /@tunable ([A-Z_][A-Z0-9_.]*)/.exec(l);
+      if (!m) return;
+      let text = l;
+      for (let j = i + 1; j < L.length && /^\s*\/\//.test(L[j]); j++) text += ' ' + L[j];
+      if (!UNIT.test(text)) unitless.push(m[1]);
+    });
+const unitsBase = fs.existsSync(UNITS_FILE) ? JSON.parse(fs.readFileSync(UNITS_FILE, 'utf8')) : [];
+for (const n of unitless)
+  if (!unitsBase.includes(n))
+    errors.push(`@tunable ${n}: its comment names no unit (hours, days, steps, a share...; VB-1692)`);
+if (unitless.length < unitsBase.length)
+  notes.push(`tunables without a unit: improved (${unitsBase.length} -> ${unitless.length}); run lint.js --update`);
+const DAYS_VS_HOURS =
+  /\b\w*[dD]ays?\w*\b\s*(<=?|>=?|===?)\s*[^;?|&]*\b(\w*[hH]ours?\w*|st\.t)\b|\b(\w*[hH]ours?\w*|st\.t)\b\s*(<=?|>=?|===?)\s*[^;,)?|&]*\b\w*[dD]ays?\b/;
+for (const f of files.filter((f) => f.startsWith('src/sim/')))
+  readSource(f)
+    .split('\n')
+    .forEach((l, i) => {
+      if (/^\s*\/\//.test(l) || /\b(DAY|SEASON_DAYS|YEAR_DAYS|YEAR)\b/.test(l) || !DAYS_VS_HOURS.test(l)) return;
+      errors.push(
+        `${f}:${i + 1} a day count compared with hours (VB-1692): convert by DAY, SEASON_DAYS, YEAR_DAYS or YEAR`,
+      );
+    });
 if (process.argv.includes('--update')) {
   fs.writeFileSync(WIDTH, JSON.stringify(wide, null, 1) + '\n');
   fs.writeFileSync(FUNCTIONS, JSON.stringify(long, null, 1) + '\n');
+  fs.writeFileSync(
+    UNITS_FILE,
+    JSON.stringify(
+      unitless.filter((n) => unitsBase.includes(n) || !fs.existsSync(UNITS_FILE)),
+      null,
+      1,
+    ) + '\n',
+  );
   const next = {};
   for (const f of files.concat(pageFiles)) {
     const c = cur[f],

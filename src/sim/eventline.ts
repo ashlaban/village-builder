@@ -1,8 +1,28 @@
 // @sys sim/eventline [derived]: an event of the record as every view reads it (VB-1946): whether it is told, whom of a household or line it
-import type { State, Pawn, Farmstead, RecordEvent } from '../types.ts';
+import type { State, Pawn, Farmstead } from '../types.ts';
 import { ancestorsOf, fullName, age } from './records.ts';
 import { CAUSES, COLD } from './deaths.ts';
 // concerns, the grain a gift event received, and the event in one sentence; read by the chronicle (sim/notable) and the skip (sim/skip)
+
+// ---- standing plans (sim/plans; Kim, 1 Dec 2026: every field present from the plan's making, empty until first written) ----
+// A step of a plan record (sim/steps): its id, what it is, who does it, why, its author and state, and the season's or the year's
+// timing fields of its kind. `what` and `why` differ by the step's kind: typed as their modules read them.
+/** An event of the record as the views read it (sim/eventline, sim/skip, sim/notable): a folded slot of the record is a number, not one. */
+export interface RecordEvent {
+  t: number;
+  kind: string;
+  text?: string;
+  reason?: string;
+  pawn?: number;
+  other?: number;
+  household?: number | null;
+  village?: number;
+  farm?: number;
+  fromFarm?: number;
+  n?: number;
+  cold?: boolean;
+  self?: boolean;
+}
 
 // An event of the record in full that every view reads: not a folded slot (a number, sim/records), nor a pawn's own telling of an event
 // recorded beside it (`self`), which only its life reads.

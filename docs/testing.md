@@ -31,6 +31,26 @@ into fast or integration and takes under 5 seconds; the runner names a script ov
 budgets are 30 seconds for `npm test` and a minute for verify, review budgets rather than wall-clock assertions. Only what needs a
 whole generated island or a run of years goes to extended, and the rule it protects still gets its small case in verify.
 
+**Three rules that keep a tuning from breaking tests it has nothing to do with** (Kim, 10 December 2026; the field-work rebalance of
+8 December edited 44 test files, about 8 of them for a rule it changed).
+- **A still world for a test of one mechanism.** `tinyState(w, villages, { still: true })` (`tests/lib/tiny.js`) turns every pawn's own
+  behaviour off, so a household does nothing but what the test tells it: `doWork(st, pawn, kind)` takes up a job as a player would,
+  `Sim.plan` and queued commands plan it. The test then moves only when its mechanism does, not when households hoe longer this
+  year. `tests/entrances.js` (a gate's turning) is the example. A test of what a head chooses of its own accord keeps a living world.
+  Move a test onto it when a change elsewhere next breaks it, not in a sweep.
+- **Read the table, never copy it.** A test takes a tunable's value from its table (`CROPS.rye.seed`), in its numbers and in the
+  messages it matches, and does not assert that a row holds a number: `tests/table-rows.js` counts such lines, and they may only fall.
+- **An outcome of a living world is a target, not a gate.** "90% of the meadows mown by autumn day 8", or a seed picked because it
+  alone shows a thing, is a measure of tuning: report it through `target()` (`tests/lib/targets.js`), which never fails a run, and keep
+  as a gate only what must hold under any tuning (conservation, an invariant, the rule's own arithmetic). Turn such a check into a
+  target when a tuning next breaks it, instead of picking a new seed or day.
+
+**Reads of another module's state** (Kim, 10 December 2026). `tests/reads.js` counts, a module, the fields it reads that another
+module owns and fewer than ten modules read (the rest is the vocabulary every system speaks). The counts in
+`tests/reads-baseline.json` may only fall, and a new module starts at none: a new such read goes through a question its owner
+exports, or, in a hot loop only, is permitted beside the loop by a line `// @reads household.grain: why the loop reads the field
+itself`. `node tests/reads.js --permits` lists the permissions with their reasons.
+
 ## Measured (13 November 2026, 4 cores, Node 22)
 
 | Run | Scripts | Wall clock | CPU | Result |

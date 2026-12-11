@@ -1,5 +1,5 @@
 // @sys sim/hands [agency]: help asked for (VB-470; design.md section 7, Help between households): a head whose estimate says its field work will
-import type { Household, HandsToday, Job, State, Offer, OfferSide, Answer } from '../types.ts';
+import type { Household, Job, State, Offer, OfferSide, Answer } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { DAY, WORK, SEASON_DAYS, TICKS } from './rules.ts';
@@ -25,6 +25,14 @@ import * as Days from './days.ts';
 // @state st.handsToday: absent until the first hand is lent or asked, then {day (game day), asked: [household ids whose head asked
 //   today], by: {pawn id: [household helped, hours given, hours worked, 1 once its hours are given or it is sent home, 1 if hired (VB-319)]}}: today's lent
 //   hands; a new day's first step closes yesterday's. Written only here.
+
+// The hands lent today (sim/hands, @state st.handsToday): {day (game day), asked: household ids whose head asked today, by: {pawn id:
+// [household helped, hours given, hours worked, 1 once its hours are given or it is sent home, 1 if hired (VB-319)]}}.
+export interface HandsToday {
+  day: number;
+  asked: number[];
+  by: Record<number, [number, number, number, number, number?]>;
+}
 
 const HELP = MATCH.help;
 // A pawn's entry of st.handsToday (HandsToday.by), and a help offer as check makes it: its day and the household it asks

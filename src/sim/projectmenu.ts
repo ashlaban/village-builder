@@ -16,7 +16,6 @@ import { declare, looks, makingOf } from './makings.ts';
 import type { Making } from './makings.ts';
 import * as M_sim_claims from './claims.ts';
 import { winterNeed } from './herds.ts';
-import { larderOf } from './larder.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import * as Facilities from './facilityrecords.ts';
@@ -38,6 +37,7 @@ import * as Seasonal from './seasonal.ts';
 import * as Plans from './plans.ts';
 import * as M_sim_asks from './asks.ts';
 import { heirRanking } from './heirranking.ts';
+import { foodSum, FOOD_STORED } from './foodneed.ts';
 // year, at its first review after the autumn count, a head whose plan's targets are met, whose store holds food beyond the year's need
 // and the seed and whose hands stood idle over a third of the last season has a surplus, and takes one project from a menu weighed by its
 // values: a field beyond those it needs, a claim on land (a new hay meadow), a farm for its heir, a storehouse, a barn (not while an heir
@@ -116,7 +116,7 @@ function torpShare(st: State, hh: Household) {
 }
 // Food held beyond the seed (the store, the sheaves, the meals and the larder less the grain reserved), against MENU.years of need.
 function foodSpare(st: State, hh: Household) {
-  const store = Stores.grainOf(hh) + hh.meals + hh.unthreshed.reduce((a, x) => a + (+x || 0), 0) + larderOf(hh);
+  const store = foodSum(st, hh, FOOD_STORED);
   return store - Stores.reserved(st, hh, 'grain') - MENU.years * YEAR_DAYS * dailyNeed(st, hh);
 }
 // Every target of the plan met now: the fields it wants, the woodpile's goal of the season, the hay for its herds' winters; the stores
