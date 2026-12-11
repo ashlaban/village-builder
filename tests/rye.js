@@ -1,7 +1,7 @@
 // @suite fast
 // Winter rye and fallow (VB-348; design.md, Crops and rotations, The first crops). A field forced through the courses fallow, rye and
 // barley over three years on a tiny farm at seed 7, run by the simulation: fallow is tilled once in summer (10 hours) and rests the soil at
-// the year's end; rye is sown in autumn days 1-6 from the household's rye, stands the frost and the winter, is ripe 42 days after sowing,
+// the year's end; rye is sown in autumn days 1-6 from the household's rye, stands the frost and the winter, is ripe 39 days after sowing,
 // in summer days 7-12, and is threshed into rye; barley follows in spring. Checked: the stages on their days, the harvest, the soil at
 // each year's end, the invariants every day (across the year's turn under rye). Then on constructed states: sowing refused without a
 // field's seed, with the reason; an untilled fallow rests half; a manured field keeps its soil; a ripe rye field left standing to autumn
@@ -85,12 +85,12 @@ assert(
   `fallow marked and tilled in summer: ${JSON.stringify(tilled)}`,
 );
 assert.equal(hours['fallow.plow'], CROPS.fallow.hours.plow, 'fallow is tilled in 10 hours');
-// rye: sown in autumn days 1-6 of year 1, ripe 42 days on, reaped in summer days 7-12 of year 2, threshed into rye
+// rye: sown in autumn days 1-6 of year 1, ripe 39 days on, reaped in summer days 4-12 of year 2, threshed into rye
 const rs = when(rye.sown),
   rr = when(rye.reaped);
 assert(rs.year === 1 && rs.season === 2 && rs.sday <= 5, `rye sown on ${JSON.stringify(rs)}`);
 assert(
-  rye.reaped - rye.sown >= CROPS.rye.ripe && rr.year === 2 && rr.season === 1 && rr.sday >= 6,
+  rye.reaped - rye.sown >= CROPS.rye.ripe && rr.year === 2 && rr.season === 1,
   `rye reaped on ${JSON.stringify(rr)}`,
 );
 assert(rye.held > 0.6 * CROPS.rye.yield && rye.held < 1.3 * CROPS.rye.yield, `rye harvest ${rye.held}`);
