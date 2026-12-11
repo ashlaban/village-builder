@@ -301,8 +301,8 @@ on('rehoused', (st: State, e) => {
 // is booked as an advance on the child's share (addAdvance). A head not played weighs it at its season review (VB-1793, sim/choices)
 // and takes it past DECIDE.take while the offer stands; a head with a controller (the player's) may give it for PORTION.days.
 
-// @tunable PORTION (Kim, 8 Dec 2026): days, the hours after the child left in which its head may still give the portion (a season)
-const PORTION = { days: 12 * DAY };
+// @tunable PORTION (Kim, 11 Dec 2026): days, the hours after the child left in which its head may still give the portion (a year)
+const PORTION = { days: 48 * DAY };
 // @tunable GIVE (VB-1793; Kim's answers of 11 Dec pending): a head not played weighs a gift to its child (a torp granted, sim/torpgrant;
 // a portion given) at base + opinion x its opinion of the child (-1 to 1) + generosity x its generosity (0 to 1); sim/choices takes it
 // from DECIDE.take. A portion that would leave the household short of food to the harvest weighs nothing.

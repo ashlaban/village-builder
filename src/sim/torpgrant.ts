@@ -27,7 +27,9 @@ M_sim_eventkinds.eventKinds('sim/torpgrant', {
 // @tunable GRANT (Kim, 8 Dec 2026): house, what the torp's house and ground count for against the child's share, in rations of customary
 // worth: two fields' worth (SHARES.perField each). Beside it the animals the child leads away at their customary worth (sim/terms
 // movableWorth, the dowry's measure); the plot's wood has no customary worth and counts nothing.
-const GRANT = { house: 2 * SHARES.perField };
+// `meant`, what a head not played adds to its weighing of the child the torp was cleared for (sim/choices; Terms.giftWeight); `choices`,
+// the most children offered for one torp
+const GRANT = { house: 2 * SHARES.perField, meant: 0.1, choices: 4 };
 
 const headOf = (st: State, id: number): Household | null => {
   const h = st.pawns[id].household;
@@ -45,20 +47,24 @@ const torpsOf = (st: State, hh: Household): ProjectPlan[] =>
     (p: ProjectPlan) => p.what === 'plot' && p.by === hh.id && !p.split && p.granted === undefined,
   );
 const roofed = (p: ProjectPlan) => cottageAt(p) >= 3;
-// Who may be granted torp p of household hh: the child it was cleared for (plot.to, else its intended), or, where that one can no longer
-// take it, a grown child of the head living in the household who can (alive, neither it nor its spouse holding a farm: sim/holding).
+// Who may be granted torp p of household hh: the child it was cleared for (plot.to, else its intended) first, then any other grown
+// child of the head living in the household (Kim, 11 Dec 2026: a torp held back from one may go to a third or fourth child); each one
+// alive, neither it nor its spouse holding a farm (sim/holding).
+const meantOf = (p: ProjectPlan) => p.to ?? p.intended;
 function granteesOf(st: State, hh: Household, p: ProjectPlan): number[] {
   const free = (id: number) => st.pawns[id].alive && !landed(st, id);
-  const meant = p.to ?? p.intended;
-  if (meant !== undefined && meant !== null && free(meant)) return [meant];
-  return childrenOf(st, hh.holder)
-    .filter((id) => st.pawns[id].household === hh.id && st.pawns[id].role !== 'child' && free(id))
-    .slice(0, 3);
+  const meant = meantOf(p),
+    first = meant !== undefined && meant !== null && free(meant) ? [meant] : [];
+  const others = childrenOf(st, hh.holder).filter(
+    (id) => id !== meant && st.pawns[id].household === hh.id && st.pawns[id].role !== 'child' && free(id),
+  );
+  return first.concat(others).slice(0, GRANT.choices);
 }
 
 declare('grant', {
   label: 'Grant the torp',
   icon: 'land',
+  title: (st, id, a: any) => (Number.isInteger(a.to) ? `Grant the torp to ${st.pawns[a.to].given}` : 'Grant the torp'),
   who: (st, id) => {
     const hh = headOf(st, id);
     return !!hh && torpsOf(st, hh).length > 0;
@@ -91,7 +97,12 @@ declare('grant', {
   // then the child's to move into, by the Decision "Move to …" (sim/moving; Kim, 8 Dec 2026: the move chain takes the move over), and
   // the advance gets the animals led away at the move (bookHerd).
   // a head not played grants by its judgement at its season review (sim/choices): its opinion of the child and its generosity
-  weigh: (st, id, a: any) => (Number.isInteger(a.to) ? Terms.giftWeight(st, id, a.to) : 0),
+  weigh: (st, id, a: any) => {
+    const hh = headOf(st, id),
+      p = hh && torpsOf(st, hh).find((q) => q.id === a.plan);
+    if (!p || !Number.isInteger(a.to)) return 0;
+    return Terms.giftWeight(st, id, a.to) + (a.to === meantOf(p) ? GRANT.meant : 0);
+  },
   take: (st, id, a: any) => {
     const hh = headOf(st, id)!,
       p = torpsOf(st, hh).find((q) => q.id === a.plan)!,

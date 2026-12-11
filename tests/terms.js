@@ -347,7 +347,7 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
     assert.strictEqual(st.pawns[2].advance, undefined, 'death: no advance');
   }
   {
-    // the played head: offered the Decision, gives when it takes it, and the offer lapses after a season
+    // the played head: offered the Decision, gives when it takes it, and the offer lapses after a year (Kim, 11 Dec 2026)
     const st = world(),
       hh = st.households[0];
     VB['sim/player'].inhabit(st, 0);
@@ -377,7 +377,9 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
     assert.strictEqual(Sim.choices(st, 0).filter((d) => d.key === 'endow').length, 1, 'the sister waits too');
     sound(st, 'after the played portion');
     st.t += 13 * DAY;
-    assert.strictEqual(Sim.choices(st, 0).filter((d) => d.key === 'endow').length, 0, 'lapsed after a season');
+    assert.strictEqual(Sim.choices(st, 0).filter((d) => d.key === 'endow').length, 1, 'still open after a season');
+    st.t += 36 * DAY;
+    assert.strictEqual(Sim.choices(st, 0).filter((d) => d.key === 'endow').length, 0, 'lapsed after a year');
   }
 }
 
