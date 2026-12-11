@@ -540,13 +540,25 @@ function fellMove(e) {
   const n = fellPick(svg, e.clientX, e.clientY),
     of = svg.dataset.of,
     give = of === 'give',
-    was = of === 'swap' ? (ui.swapN ? { tile: +svg.dataset.tile, n: ui.swapN.n } : null) : give ? ui.giveAt : ui.fellAt;
+    was =
+      of === 'swap'
+        ? ui.swapN
+          ? { tile: +svg.dataset.tile, n: ui.swapN.n }
+          : null
+        : give
+          ? ui.giveAt
+          : of === 'fish'
+            ? ui.fishAt
+            : ui.fellAt;
   if (n === null || (was && was.tile === +svg.dataset.tile && was.n === n)) return;
   if (of === 'swap')
     ui.swapN = { key: ui.ract || '', n }; // the dealer's lots asked for by the unfolded act (page/ui2occ)
   else if (give)
     ui.giveAt = { tile: +svg.dataset.tile, n }; // the rations Give offers there (page/ui2give)
-  else {
+  else if (of === 'fish') {
+    ui.fishAt = { tile: +svg.dataset.tile, n };
+    ui.fishN = n; // the trips a water tile's Fish offers next (page/ui2wood)
+  } else {
     ui.fellAt = { tile: +svg.dataset.tile, n };
     ui.fellN = n; // the amount a forest tile's Fell offers next
   }

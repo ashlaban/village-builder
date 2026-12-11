@@ -1,4 +1,5 @@
-// @sys page/ui2wood: the new interface's wood (VB-1653): felling on a forest tile, firewood cut at the house, and the fire's warning there
+// @sys page/ui2wood: the new interface's wood (VB-1653): felling on a forest tile, firewood cut at the house, and the fire's warning there;
+// and fishing on a water tile (Kim, 11 Dec 2026: an act on the water, "fish 3 trips", with the same slider as Fell)
 // ---- wood in two steps: timber felled at the forest tile and carried home, cut into firewood at the farmstead ----
 // Kim (24 Nov): "Fell timber at the forest tile, and then cut firewood in the home. But this should be clear (warning at the home tile, no
 // firewood. Tapping the warning gives you text 'No firewood' and a path to resolve it, 'Fell timber, then cut to firewood at the
@@ -179,4 +180,54 @@ function houseWood(F) {
       recipe: cutRecipe(F),
     }),
   };
+}
+// ---- fishing: an act on a water tile, n trips from its nearest bank (sim/drying's fishing goal) ----
+const FISH_STOPS = [1, 2, 3, 5, 10, 20];
+const fishTask = (i) => (planNow() || { tasks: [] }).tasks.find((t) => t.kind === 'fishing' && t.site === i) || null;
+// The trips chosen on water tile i's slider (ui.fishAt), else the ones last chosen, else 3.
+const fishAmount = (i) => {
+  const max = VB['sim/drying'].FISHING_MAX;
+  return Math.max(1, Math.min(max, ui.fishAt && ui.fishAt.tile === i ? ui.fishAt.n : ui.fishN || 3));
+};
+// The act of a water tile: fish here, n trips; or null, and why not or the task already planned here among the tile's facts.
+function fishActs(i, facts) {
+  if (!(w.water[i] || w.river[i]) || !planNow()) return null;
+  const t = fishTask(i);
+  if (t) {
+    facts.push({
+      k: 'fishing',
+      icon: actIcon('fish') + actIcon('queue'),
+      n: `${t.got}/${t.n}`,
+      label: 'Fishing is in the plan',
+      why: `Fishing is in the plan here: ${t.got} of ${plural(t.n, 'trip')} made.`,
+    });
+    return null;
+  }
+  const why = VB['sim/kinds'].goalWhy(st, st.player.pawn, 'fishing', i);
+  if (why) {
+    facts.push({
+      k: 'fishing',
+      icon: actIcon('no') + actIcon('fish'),
+      n: '',
+      label: 'No fishing here',
+      why: `No fishing here: ${plainWords(why)}.`,
+    });
+    return null;
+  }
+  const n = fishAmount(i),
+    max = VB['sim/drying'].FISHING_MAX;
+  facts.push({
+    k: 'fishhow',
+    chip: false,
+    icon: actIcon('fish'),
+    why: 'Fish here: a trip from the nearest bank, its catch carried home. One task of the plan. Hold Fish to choose how many trips.',
+  });
+  return act({ hud: 'fish', tile: i, n }, actIcon('fish'), `Fish ${n}`, {
+    group: 'land',
+    say: `Fish ${plural(n, 'trip')} here`,
+    go: true,
+    plan: true,
+    recipe: actRecipe('fish', { fish: n }, n * Sim.KINDS.fish.hours),
+    slider: { tile: i, max, stops: FISH_STOPS, of: 'fish' },
+  });
 }

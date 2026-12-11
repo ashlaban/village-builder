@@ -524,6 +524,7 @@ export type GoalKind = {
   due?: (where: any, y: GoalStep) => any;
   ask?: (st: State, hid: number, task: any, steps: () => any) => boolean;
   whole?: string[];
+  keyed?: boolean; // its jobs are its own by their keys only, not every job of its kinds (sim/drying's fishing: the rule's own trips are not)
   once?: boolean; // its act done once is the whole task (sim/giftplan): met when begun (sim/controller planBegun)
 };
 const GOALS: Record<string, GoalKind> = {
@@ -533,6 +534,7 @@ const GOALS: Record<string, GoalKind> = {
   ...Wood.GOALS,
   ...M_sim_camp.GOALS,
   ...M_sim_giftplan.GOALS,
+  ...Drying.GOALS,
 };
 // The goal kind of task t (a task at a tile: no key), or null for a task by key.
 const goalOf = (t: PawnTask) => (t.key === undefined && GOALS[t.kind] ? t.kind : null);
@@ -626,7 +628,7 @@ function goalSteps(st: State, hid: number | null, name: string, tile: number, ta
     else if (js && !where.mark) for (const j of js) if (j.kind === s.kind && j.site === tile) job = j;
     if (!job && s.posted) continue;
     const hours = s.hours ?? KINDS[s.kind].hours;
-    steps.push({ kind: s.kind, job, hours, n: s.n, from: s.from, what: s.what, trip: s.trip });
+    steps.push({ kind: s.kind, job, hours, n: s.n, from: s.from, what: s.what, trip: s.trip, keys: s.keys });
   }
   return { where, steps };
 }

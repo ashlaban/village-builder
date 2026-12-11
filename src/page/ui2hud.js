@@ -42,6 +42,10 @@ const ui = {
   fellAt: null,
   /** @type {number | null} the amount Fell offers next, the one last chosen */
   fellN: null,
+  /** @type {{tile: number, n: number} | null} the fishing trips chosen on a water tile's slider (page/ui2wood) */
+  fishAt: null,
+  /** @type {number | null} the trips Fish offers next, the ones last chosen */
+  fishN: null,
   /** @type {{tile: number, n: number} | null} the rations on Give's slider at another farm's house (page/ui2give) */
   giveAt: null,
   /** @type {{with: number, tile: number} | null} the dealer chosen at the fair, its swap's ring at the fair's tile (page/ui2occ) */
@@ -420,6 +424,8 @@ const UI_CLICKS = {
   },
   fell: (d) =>
     sayResult(playerPlan('add', { fell: +d.tile, n: +d.n }), `Added to the plan: felling, ${plural(+d.n, 'load')}.`),
+  fish: (d) =>
+    sayResult(playerPlan('add', { fishing: +d.tile, n: +d.n }), `Added to the plan: fishing, ${plural(+d.n, 'trip')}.`),
   cutwood: () =>
     sayResult(playerPlan('add', { firewood: playedHouse().f.house }), 'Added to the plan: cutting firewood.'),
   planadd: (d) => sayResult(playerPlan('add', { key: d.target }), 'Added to the plan.'),
