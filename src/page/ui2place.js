@@ -532,7 +532,8 @@ function fellPick(svg, cx, cy) {
   }
   return d > FELL_OFF ? null : G.steps[Math.round(best * (G.steps.length - 1))];
 }
-let fellDrag = false;
+let fellDrag = false,
+  fellOver = 0; // when a press on the track over a faded act of the ring began: its click (within a moment) is the slider's, not the act's
 function fellMove(e) {
   const svg = u2.pins.querySelector('.u2-fslider');
   if (!svg) return;
@@ -554,7 +555,12 @@ function fellMove(e) {
 }
 if (UI2) {
   u2.pins.addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('.u2-fslider')) return;
+    // the track's end can lie under another act of the ring, faded while Fell is unfolded (playtest round 5: the stop 20 under Make
+    // hay): a press on the track there is the slider's
+    const svg = u2.pins.querySelector('.u2-fslider');
+    const over = !!(svg && e.target.closest('.u2-ract:not(.open)') && fellPick(svg, e.clientX, e.clientY) !== null);
+    fellOver = over ? performance.now() : 0;
+    if (!e.target.closest('.u2-fslider') && !over) return;
     fellDrag = true;
     e.preventDefault();
     fellMove(e);
@@ -562,4 +568,14 @@ if (UI2) {
   window.addEventListener('pointermove', (e) => fellDrag && fellMove(e));
   window.addEventListener('pointerup', () => (fellDrag = false));
   window.addEventListener('pointercancel', () => (fellDrag = false));
+  window.addEventListener(
+    'click',
+    (e) => {
+      if (!fellOver || performance.now() - fellOver > 800) return;
+      fellOver = 0;
+      e.stopPropagation();
+      e.preventDefault();
+    },
+    true,
+  );
 }
