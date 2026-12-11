@@ -30,7 +30,7 @@ const KINDS = `(() => {
 })();
 `;
 const html = browserHTML(
-  builtPage({ ui2: true }).replace(
+  builtPage().replace(
     HOOK,
     KINDS +
       'window.__decTest = { get st() { return st; }, played: () => played(), pause: () => setSpeed(0) };\n' +

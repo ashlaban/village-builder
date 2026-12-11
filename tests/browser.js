@@ -1,8 +1,7 @@
 // @suite extended
 // Browser smoke test on the new interface (page/ui2): loads index.html in real Chromium (Playwright), PixiJS served from node_modules in
 // place of the CDN. Generates a Tiny Populous Villages map; checks whole steps drawn between, whom to play, a year skipped, the drawings
-// freed and redrawn alone, and the camera on the played pawn's farm; fails on any console or page error. The old interface's panels are
-// checked in tests/browser-classic.js until they are removed.
+// freed and redrawn alone, and the camera on the played pawn's farm; fails on any console or page error.
 const { builtPage } = require('./lib/page');
 const { chromium } = require('playwright'),
   fs = require('fs'),
