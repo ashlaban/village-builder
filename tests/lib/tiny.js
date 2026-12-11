@@ -136,6 +136,8 @@ const tileAt = (w, col, row) => row * w.COLS + col;
 // households, culture and owners.
 // opt.seed (default 1); opt.customs: practice to set in every village, e.g. {dispute: 'kin'}; opt.herds: the populous herds and meadows;
 // opt.gates: false opens every house on every side (a test of something else than the gate, VB-1951);
+// opt.hearths: true keeps the rule that a new hearth needs wood for it (WOOD.hearths, sim/territory hearthWhy), which a tiny world's few
+// trees would refuse; off by default, for the process (a test of the rule turns it on);
 // opt.outland: true (default) the villages hold their outland, 'claimed' they have only claimed it, false neither. Nothing is advanced: st.t is the start of year 1.
 function tinyState(w, villages, opt = {}) {
   const { settlementGenerator } = VB['sim/layout'],
@@ -166,6 +168,7 @@ function tinyState(w, villages, opt = {}) {
     });
   }
   const { used, farmsteads, villages: vs } = gen.finish();
+  VB['sim/rules'].WOOD.hearths = !!opt.hearths;
   if (opt.gates === false) w.gate.fill(-1); // opt.gates false: every house open on every side, as before gates (VB-1951)
   const R = { rand, pawns: [], unions: [], ...nameKit(rand) };
   const households = populousHouseholds(R, farmsteads, sizes);

@@ -7,7 +7,6 @@ import { next } from './rng.ts';
 import { costChanged, crow } from './routes.ts';
 import { woodTaken } from './territory.ts';
 
-const REGROW_YEARS = 30; // a partly felled tile regains its trees, linearly, in this many game years
 // Hours to fell a wooded tile's trees and to grub out its stumps (VB-031; also thick scrub cleared, sim/spread).
 const FELL_HOURS = 10,
   GRUB_HOURS = 6;
@@ -94,7 +93,7 @@ function growTrees(st: State) {
   for (const tile of st.regrow) {
     const max = w.treesMax[tile],
       was = treeStage(w, tile);
-    w.trees[tile] = Math.min(max, w.trees[tile] + max / (REGROW_YEARS * YEAR_DAYS));
+    w.trees[tile] = Math.min(max, w.trees[tile] + max / (WOOD.regrow * YEAR_DAYS));
     if (w.trees[tile] >= max) st.regrow.delete(tile);
     stageChanged(st, tile, was);
   }

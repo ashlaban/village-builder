@@ -3,7 +3,7 @@ import type { Claim, State, Village, World } from '../types.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { customOf } from './customs.ts';
-import { CLAIMS, YEAR, WOOD } from './rules.ts';
+import { CLAIMS, YEAR, WOOD, SEASON_DAYS } from './rules.ts';
 import { emit } from './events.ts';
 import { bfs } from './hex.ts';
 import { walkable } from './walking.ts';
@@ -12,6 +12,7 @@ import * as CL from './claims.ts';
 import * as Disputes from './disputes.ts';
 // custom and marked with cairns; land a household or village may take in; the village's wood, the area it cuts its firewood in (VB-326)
 // @state village.wood: described with st.villages[] (sim/scenarios); written here
+// @state village.hearths: the hearths the village's wood carries (hearthsCarried), absent until its wood is first reckoned; written here
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/territory', {
@@ -414,9 +415,31 @@ function reckonWood(st: State, v: Village) {
   if (list.length < size) list = list.concat(search(WOOD.reach, WOOD.far));
   if (!list.length) list = search(WOOD.far, WOOD.beyond);
   const wood = list.slice(0, size).map(([t]) => t);
+  v.hearths = hearthsCarried(st, v, others);
   if (st.landDirty) for (const t of new Set([...(v.wood || []), ...wood])) st.landDirty.add(t);
   v.wood = wood;
   return wood;
+}
+// The hearths village v's wood carries (Kim, 11 Dec 2026: a new hearth only while the wood carries one more): the trees the woodland
+// reckonWood may ever give it within WOOD.far regrow in a year (a tile's treesMax over WOOD.regrow; whatever the cap), over the trees one
+// hearth burns in a year (ECON.woodUse a day through the seasons, a tree a ECON.woodPerTrip). Forest free to two villages counts for
+// both. Reckoned with its wood (reckonWood); one bounded search within WOOD.far. `others`: the tiles of other villages' wood.
+function hearthsCarried(st: State, v: Village, others: Set<unknown>) {
+  const w = st.w,
+    E = st.ECON,
+    burn = (E.woodUse.reduce((a: number, b: number) => a + b, 0) * SEASON_DAYS) / E.woodPerTrip;
+  let grow = 0;
+  for (const [t] of bfs(w, v.center, WOOD.far, walkable(w)).dist)
+    if (w.treesMax[t] > 0 && woodland(w, t) && !st.used.has(t) && !others.has(t) && freeFor(st, t, v.id))
+      grow += w.treesMax[t] / WOOD.regrow;
+  return Math.floor(grow / burn);
+}
+// Why village v has no wood for another hearth, or null (a heir's torp, a plot, settlers joining it, an empty farm taken up: Kim, 11
+// Dec 2026): its households, with `coming` more on the way, are as many as its wood carries (v.hearths). A daughter village on new land
+// reckons its own wood.
+function hearthWhy(st: State, v: Village, coming = 0) {
+  if (!WOOD.hearths || v.hearths === undefined || occupied(st, v) + coming < v.hearths) return null;
+  return `${v.name}'s wood carries no more hearths (${occupied(st, v) + coming} of ${v.hearths})`;
 }
 // Tile t was cut bare, or built on: each village whose wood held it reckons its wood again.
 function woodTaken(st: State, t: number) {
@@ -468,6 +491,7 @@ export {
   X_PAGE as PAGE,
   isOutland,
   freeFor,
+  hearthWhy,
   outlandOf,
   tally,
   claimOutland,

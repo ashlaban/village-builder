@@ -10,7 +10,7 @@ import { landed } from './holding.ts';
 import * as Stores from './stores.ts';
 import * as Obligations from './obligations.ts';
 import { passField } from './fields.ts';
-import { splitSite, startPlot } from './expansion.ts';
+import { splitSite, startPlot, newHearthWhy } from './expansion.ts';
 import { hasPlot } from './allotment.ts';
 // heirs): at a handover under "land split between heirs" the farm's fields are divided between the heir and the siblings who want land;
 // a sibling's fields are split off and owned by it (sim/ownership's titles, basis `inherited`), worked by the old household for half their
@@ -54,7 +54,8 @@ function apportion(n: number, parts: Part[]) {
 // At a handover of household hh's farm to `heir` under "split" (sim/heirs transfer): the siblings `sibs` who want land get their parts
 // of the farm's fields not already split off, weighted by wt (daughterShare, sim/terms shareWeight), each part kept together (the field
 // furthest from the house, then those nearest it) and given a house site by them (sim/expansion splitSite); one for whom there is no
-// site, or whose part is no field, takes its share in goods. Returns a Map of sibling to the fields it was given.
+// site, or whose part is no field, or for whom the village's wood carries no more hearths (newHearthWhy; Kim, 11 Dec 2026), takes its
+// share in goods. Returns a Map of sibling to the fields it was given.
 function divide(st: State, hh: Household, heir: number, sibs: number[], wt: (q: number) => number) {
   const f = st.farmsteads[hh.farmstead],
     v = st.villages[f.village],
@@ -67,7 +68,7 @@ function divide(st: State, hh: Household, heir: number, sibs: number[], wt: (q: 
   for (let i = 1; i < parts.length; i++) {
     const q = parts[i][0],
       k = got[i];
-    if (k < 1) continue;
+    if (k < 1 || newHearthWhy(st, v)) continue;
     const far = [...pool].sort(
       (a, b) => hexSteps(st.w, f.house, b.tile) - hexSteps(st.w, f.house, a.tile) || a.id - b.id,
     )[0];

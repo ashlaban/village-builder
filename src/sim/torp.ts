@@ -19,7 +19,7 @@ import { builtTiles } from './fieldplans.ts';
 import { FIELD_REACH } from './layout.ts';
 import { on } from './events.ts';
 import { log, fullName } from './records.ts';
-import { startPlot, roomAt } from './expansion.ts';
+import { startPlot, roomAt, newHearthWhy } from './expansion.ts';
 
 // @tunable TORP (Kim, 5 Dec 2026: hours, the walk from the home farm at most; the rest Proposed): hours, the most a torp's house lies
 // from the home farm's house along a trail (sim/routes trailReach); perHour, the score a site loses an hour of that walk, small so that
@@ -67,12 +67,17 @@ function leaveWhy(st: State, v: Village, hh: Household) {
     return `${fullName(st.pawns[a])} will not give ${fullName(st.pawns[hh.holder])} leave`;
   return null;
 }
-// Why household hh may not begin a torp for its heir now (beside sim/projectmenu's heirWhy), or null: the village's leave, and a site.
+// Why household hh may not begin a torp for its heir now (beside sim/projectmenu's heirWhy), or null: wood in the village for another
+// hearth (Kim, 11 Dec 2026), the village's leave, and a site.
 function torpWhy(st: State, hh: Household) {
   if (hh.farmstead === null) return 'the household has no farm';
   const f = st.farmsteads[hh.farmstead],
     v = st.villages[f.village];
-  return leaveWhy(st, v, hh) || (torpSite(st, v, f.house) ? null : `no land for a torp within ${TORP.hours} hours`);
+  return (
+    newHearthWhy(st, v) ||
+    leaveWhy(st, v, hh) ||
+    (torpSite(st, v, f.house) ? null : `no land for a torp within ${TORP.hours} hours`)
+  );
 }
 // A head's farm for its heir (VB-255; the verb heirFarm, sim/projectmenu, tells it by an event): the alderman's leave told, and the plot
 // begun as the household's project at the torp's site.
