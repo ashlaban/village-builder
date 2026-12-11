@@ -312,6 +312,31 @@ const PROBES = {
   // VB-356: the crops held on the island at the start (a field's seed or more) of which none at all is held at the end (design.md, The
   // scenarios' crops: the founders' backup farm keeps the peas against one bad year)
   cropsLost: (s) => s[0].crops.island.filter((k) => !s[s.length - 1].crops.any.includes(k)).length,
+  // VB-478 (work as blocks' wrap-up): the record's events a living pawn-day, after year y
+  eventsPerPawnDay: (s, y) => {
+    const a = after(s, y).filter((x) => x.blocks),
+      n = sumOf(a, (x) => x.blocks.pawnDays);
+    return n ? sumOf(a, (x) => x.blocks.events) / n : NaN;
+  },
+  // VB-478: of the windows missed (sowings missed and crops lost), the share whose truth lay inside the head's range (sim/estimate
+  // missed: one outside it is told as 'misjudged'); tasks that end in their window are not judged by the game, so this is the share
+  // of the misses the head's range foresaw
+  missedInRange: (s, y) => {
+    const a = after(s, y).filter((x) => x.blocks && x.sowing),
+      n = sumOf(a, (x) => x.sowing.missed + x.sowing.lost);
+    return n ? Math.max(0, 1 - sumOf(a, (x) => x.blocks.misjudged) / n) : NaN;
+  },
+  // VB-478: crops lost to frost a hundred fields a year, by the head's skill (sim/estimate judgement) in thirds: low, middle, high
+  ...Object.fromEntries(
+    ['low', 'middle', 'high'].map((k, i) => [
+      `frostBySkill_${k}`,
+      (s, y) => {
+        const a = after(s, y).filter((x) => x.blocks),
+          n = sumOf(a, (x) => x.blocks.fields[i]);
+        return n ? (100 * sumOf(a, (x) => x.blocks.frost[i])) / n : NaN;
+      },
+    ]),
+  ),
   // VB-356: the share of farms with fields whose rotation sows two crops or more, at the end (NaN for no farm with fields)
   mixedFarmShare: (s) => {
     const r = s[s.length - 1].rotations,
@@ -362,6 +387,17 @@ const FLOORS = [
   // it); the share of farms sowing two crops or more, described
   { id: 'crops-lost', probe: 'cropsLost', kind: 'balancing', lo: 0, hi: 0, afterYear: 0 },
   { id: 'mixed-farms', probe: 'mixedFarmShare', kind: 'described', afterYear: 0 },
+  // VB-478 (work as blocks' wrap-up; docs/review-blocks.md): events a pawn-day, the share of missed windows the head's range held, and
+  // crops lost to frost a hundred fields by the head's skill, described in the full runs
+  { id: 'events-pawn-day', probe: 'eventsPerPawnDay', kind: 'described', afterYear: 1, reportOnly: true },
+  { id: 'missed-in-range', probe: 'missedInRange', kind: 'described', afterYear: 1, reportOnly: true },
+  ...['low', 'middle', 'high'].map((k) => ({
+    id: `frost-skill-${k}`,
+    probe: `frostBySkill_${k}`,
+    kind: 'described',
+    afterYear: 1,
+    reportOnly: true,
+  })),
   // VB-048: a farm's own food over its need, island-wide (the balance review: 1.29 in an ordinary year at populous 2-15; the rerun 1.27)
   { id: 'own-food', probe: 'ownFoodShare', kind: 'described', afterYear: 1 },
   // VB-108 (the household year's wrap-up): fields sown on time, a target asserted on the reduced run (the plan puts sowing first, VB-023;
@@ -573,7 +609,8 @@ function runScenario({ scenario, map, seed, years, strata = false, story = false
     const from = st.record.length,
       hungry0 = new Map(),
       days = new Map();
-    let coldDays = 0;
+    let coldDays = 0,
+      pawnDays = 0;
     for (const id of st.liveHouseholds) hungry0.set(id, st.households[id].hungryDays);
     let waiting = null;
     const t0 = st.t,
@@ -591,6 +628,7 @@ function runScenario({ scenario, map, seed, years, strata = false, story = false
       } else Sim.advance(st, DAY);
       sowing.day(y);
       fair.day(st, toldFairs);
+      pawnDays += st.living.length; // VB-478: living pawn-days, for the events a pawn-day
       for (const id of st.liveHouseholds) {
         days.set(id, (days.get(id) || 0) + 1);
         if (!hungry0.has(id)) hungry0.set(id, 0);
@@ -601,7 +639,18 @@ function runScenario({ scenario, map, seed, years, strata = false, story = false
     }
     if (col) col.end();
     samples.push(
-      sample(st, y, { from, hungry0, days, coldDays, waiting, t0, col, sowing: sowing.tally(y), fair: fair.sum }),
+      sample(st, y, {
+        from,
+        hungry0,
+        days,
+        coldDays,
+        waiting,
+        t0,
+        col,
+        sowing: sowing.tally(y),
+        fair: fair.sum,
+        pawnDays,
+      }),
     );
   }
   if (cohort)
@@ -783,9 +832,28 @@ function sample(st, year, y) {
     invariants: [],
   };
   if (!y) return out;
+  // VB-478: the record's events a pawn-day, the misjudged windows, and frost losses and fields by the head's skill in thirds
+  const blocks = { events: st.record.length - y.from, pawnDays: 0, misjudged: 0, frost: [0, 0, 0], fields: [0, 0, 0] },
+    third = (h) => {
+      const hh = h === null || h === undefined ? null : st.households[h],
+        plan = hh ? st.plans.households.get(hh.id) : null;
+      if (!plan || !plan.head) return null;
+      return Math.min(2, Math.floor(3 * VB['sim/estimate'].judgement(st, plan.head.pawn).skill));
+    };
+  blocks.pawnDays = y.pawnDays || 0;
+  for (const f of st.farmsteads) {
+    const k = f.household === null ? null : third(f.household);
+    if (k !== null) blocks.fields[k] += f.fields.length;
+  }
+  out.blocks = blocks;
   for (let i = y.from; i < st.record.length; i++) {
     const e = st.record[i];
     if (typeof e !== 'object' || e.self) continue; // a folded slot, or a pawn's own telling (VB-199)
+    if (e.kind === 'misjudged') blocks.misjudged++;
+    else if (e.kind === 'frost' && e.farm !== undefined && !/^A load/.test(e.text || '')) {
+      const k = third(e.household);
+      if (k !== null) blocks.frost[k]++;
+    }
     if (e.kind === 'born') out.births++;
     else if (e.kind === 'married') out.marriages++;
     else if (e.kind === 'matchRefused') out.refusedMatches++;
