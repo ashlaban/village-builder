@@ -43,6 +43,7 @@ import { onDayCmd } from './controller.ts';
 import { score, urgency, bid, matchBar, joined, allotted, workCommand, jobsFor } from './fit.ts';
 import { windowEnd, doyOf } from './windows.ts';
 import * as Byre from './byre.ts';
+import { callOf } from './standing.ts';
 // their fit (sim/fit), each takes the first of its list it can, the head calls for what is urgent, due today or left for the evening; one
 // on a day owed or lent (sim/days, sim/hands) takes of the tasks of the household it works for; the hours of help a head lacks, asked at
 // the morning's allotment (sim/hands, VB-470). Owns plan.day
@@ -804,9 +805,10 @@ function call(
   if (a.taking > st.tick) return; // keeping hours of its levy for itself (breach)
   if (dj && a.job !== dj && isOpen(st, dj) && c.hour <= WORK[1]) {
     // the deadline calls: from work, from the road to it, or from idling (waiting, or out for company; not at an occasion)
-    if (busy ? !a.calledTo : !a.job && unbound(a) && a.occasion === null) issue(st, calling(st, a.id, dj.key, false));
+    if (busy ? !callOf(a) : !a.job && unbound(a) && a.occasion === null) issue(st, calling(st, a.id, dj.key, false));
     return;
   }
+  if (top && !a.job) return callNamed(st, p, top[1], c);
   if (!top || !busy || !atWork(a) || a.job === top[1] || !isOpen(st, top[1])) return;
   if (
     hoursLeft(st, a.job) > rateOf(st, p) &&
@@ -814,6 +816,14 @@ function call(
       MATCH.switchRatio * (score(st, p, a.job, c, memo, p.id === hh.holder ? stand : 0) ?? 0) + MATCH.switchMargin
   )
     issue(st, workCommand(a.id, top[1].key, 'planner'));
+}
+// The first task of member p's list (call's `top`) calls p from idling (a pastime's wait, or out for company), as a deadline does: the
+// head's word to that member. No member looks for work outside the plan (Kim, 11 Dec), so the plan's day comes to the idle. A member at
+// work goes on to it as its list says.
+function callNamed(st: State, p: Pawn, j: Job, c: Cal) {
+  const a = st.agents[p.id];
+  if (a.taking > st.tick || a.job || !unbound(a) || a.occasion !== null || c.hour > WORK[1] || !isOpen(st, j)) return;
+  issue(st, calling(st, a.id, j.key, false));
 }
 // The head's call of member id to task `key`: the work command, marked a call (urgent or not) for the load in hand (sim/agents work).
 // Not urgent, the member aims to be at it within MATCH.day.within hours (args.by).

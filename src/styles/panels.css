@@ -253,11 +253,6 @@ body {
 .ui-toggle[aria-pressed] {
   color: var(--ink);
 }
-#skipBtn,
-#taskBtn {
-  padding: 5px 10px;
-  font-size: 14px;
-}
 .drawer .dh3 {
   font-size: 17px;
   font-weight: 700;
@@ -379,7 +374,6 @@ button:not(.row, .card):is([aria-pressed='true'], [aria-haspopup][aria-expanded=
 body:has(.genscreen:not([hidden])) .hud,
 body:has(.genscreen:not([hidden])) .sheet,
 body:has(.genscreen:not([hidden])) .lod,
-body:has(.genscreen:not([hidden])) .toasts,
 body:has(.genscreen:not([hidden])) .play-offer,
 body:has(.genscreen:not([hidden])) #menuBtn,
 body:has(.genscreen:not([hidden])) #uiToggle {
@@ -390,7 +384,6 @@ body:has(.genscreen:not([hidden])) #uiToggle {
 body.choosing .hud,
 body.choosing .sheet,
 body.choosing .lod,
-body.choosing .toasts,
 body.choosing .play-offer,
 body.choosing .map-tools,
 body:has(.genscreen:not([hidden])) .choose {
@@ -400,7 +393,6 @@ body:has(.genscreen:not([hidden])) .choose {
 /* and in the world editor, which has an interface of its own (page/editor) and is put away under a menu screen too */
 body.editing .hud,
 body.editing .sheet,
-body.editing .toasts,
 body.editing .play-offer,
 body.editing .map-tools,
 body.editing .choose,
@@ -703,7 +695,6 @@ select {
   overflow: hidden;
   border-radius: var(--r-2);
 }
-.people-sheet,
 .drawer {
   position: fixed;
   z-index: 6;
@@ -713,7 +704,6 @@ select {
   width: min(430px, calc(100vw - 28px));
 }
 /* The dock's panels rise from it, centred over it (VB-338); the selection card, opened from the map, keeps the bottom left. */
-.people-sheet,
 .drawer {
   left: max(14px, calc(50% - 215px));
   right: auto;
@@ -915,31 +905,6 @@ select {
 }
 .band-key ul {
   grid-template-columns: 1fr;
-} /* page/woodland, page/wildfood */
-/* Notifications (VB-098): toasts at the top centre, just under the top bar, the newest lowest, on every screen (11 Nov, VB-338: the dock's
-   panels rise where they were; first at the bottom left, then from 9 Nov at the bottom centre, above the dock). The bar's bottom edge,
-   which a narrow screen's date on two lines moves, is measured by page/notices. */
-.toasts {
-  position: fixed;
-  z-index: 7;
-  left: 50%;
-  transform: translateX(-50%);
-  top: calc(var(--bar-bottom, 76px) + 8px);
-  width: min(430px, calc(100vw - 28px));
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  pointer-events: none;
-}
-.toast {
-  pointer-events: auto;
-  border-radius: var(--r-2);
-  padding: 8px 12px;
-  text-align: left;
-  font-size: 14px;
-  line-height: 1.35;
-  color: var(--ink);
-  animation: toast-in 0.2s ease-out;
 }
 @keyframes toast-in {
   from {
@@ -947,11 +912,7 @@ select {
     transform: translateY(6px);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .toast {
-    animation: none;
-  }
-}
+
 /* Playing a pawn (VB-210): after its death, whom to go on as, over the toasts; the played pawn's part of its card. */
 .play-offer {
   position: fixed;
@@ -1003,139 +964,12 @@ select {
     min-height: 44px;
   }
 }
-.play {
-  margin: 8px 0;
-}
-.play h3 {
-  margin: 10px 0 4px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.play h4 {
-  margin: 8px 0 2px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink);
-}
-.play h5 {
-  margin: 6px 0 0;
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--muted);
-}
-.play h4 span {
-  display: inline;
-  margin: 0 0 0 6px;
-  font-weight: 400;
-  color: var(--muted);
-}
-.play p {
-  margin: 4px 0;
-  font-size: 14px;
-  line-height: 1.4;
-}
-.play .hint {
-  color: var(--muted);
-}
-.play .refused {
-  color: var(--bad);
-}
-.play .offer {
-  border: 1px solid var(--accent);
-  border-radius: var(--r-1);
-  padding: 6px 10px;
-  margin: 8px 0;
-}
-.play .offer .pv-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  list-style: none;
-  margin: 4px 0;
-  padding: 0;
-}
-.play .offer .pv-row li {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-.play .offer .pv-row .face {
-  width: 28px;
-  height: 28px;
-}
-.play .offer .pv-row .fi,
-.play .offer .pv-row .ico svg {
-  width: 22px;
-  height: 22px;
-}
-.play .offer .pv-row small {
-  font-size: 11px;
-}
-.play-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  justify-content: space-between;
-}
-.play-head h3 {
-  margin: 0;
-}
-.play .switches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 6px 0;
-}
-.play .switches button {
-  min-height: 36px;
-  padding: 4px 12px;
-  font-size: 14px;
-}
-.play ol,
-.play ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.play .queue li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  justify-content: space-between;
-  padding: 2px 0;
-  font-size: 14px;
-}
-.play .queue span {
-  margin: 0;
-  color: var(--ink);
-}
-.play .queue i {
-  font-style: normal;
-  color: var(--muted);
-}
-.play .queue button {
-  min-height: 32px;
-  padding: 2px 10px;
-  font-size: 13px;
-}
-@media (pointer: coarse) {
-  .play .queue button,
-  .play .switches button {
-    min-height: 44px;
-  }
-}
+
 body.ui-hidden .hud,
 body.ui-hidden .sheet,
 body.ui-hidden .lod,
-body.ui-hidden .toasts,
 body.ui-hidden .play-offer {
   visibility: hidden;
-  pointer-events: none;
-}
-body.ui-hidden .toast {
   pointer-events: none;
 }
 body.ui-hidden .hud * {

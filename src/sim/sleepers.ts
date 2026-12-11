@@ -9,6 +9,7 @@ import { SLEEP, AWAKE } from './sleep.ts';
 import { unbound, tileHere, bed } from './pose.ts';
 import { release, free, goHome, idle } from './agents.ts';
 import { controlOf } from './controller.ts';
+import { restingOnRoad, waiting } from './standing.ts';
 //   the living, the played pawn as any (VB-1776); the verb `sleep`, for the player and a pawn's own rule; and that rule, which sleeps a
 //   pawn that owes a whole night when it is free in the working day
 
@@ -23,7 +24,7 @@ function sleeping(st: State, id: number) {
   const a = st.agents[id],
     s = st.pawns[id].sleep;
   if (s && s.until !== null && st.t < s.until && !a.job && a.occasion === null) return !a.path;
-  if (a.journey === 'rest') return !a.leg || a.leg.kind === 'wait';
+  if (restingOnRoad(a)) return !a.leg || a.leg.kind === 'wait';
   if (!a.inside || a.job || a.path || !unbound(a) || a.occasion !== null) return false;
   if (st.pawns[id].household === null && a.away === undefined) return false;
   return tileHere(st, a) === bed(st, a);
@@ -66,7 +67,7 @@ function ownRule(st: State, id: number) {
     a = st.agents[id];
   if (!s || !a) return; // not reckoned: a pawn with no agent
   if (!(s.owed >= SLEEP.health.over) || (s.until !== null && st.t < s.until)) return;
-  if (a.job || a.path || !unbound(a) || a.occasion !== null || a.idleUntil > st.t) return;
+  if (a.job || a.path || !unbound(a) || a.occasion !== null || waiting(st, a)) return;
   if (!controlOf(st, id).auto) return; // its own logic is off (sim/controller)
   const hours = Math.max(1, Math.ceil(s.owed - SLEEP.mood.over));
   if (issue(st, { actor: id, verb: 'sleep', args: { hours }, source: 'pawn' }) === true) {

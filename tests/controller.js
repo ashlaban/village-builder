@@ -290,10 +290,8 @@ const unctl = (st) => {
   // the household's day gives its work first to the free member of the best fit; a member may still keep its levied hours for itself
   // (sim/levies takes, VB-1762), and the next free member takes it
   assert.strictEqual(given, ranked[0][1], `the day gives it to the best fit: ${JSON.stringify(ranked)}`);
-  assert.ok(
-    ranked.some((r) => r[1] === takers[0]),
-    `a free member takes it first: ${takers}`,
-  );
+  // the member given it takes it (another, its own task done, may take it before: no member looks for work, the day calls; Kim, 11 Dec)
+  assert.ok(firstAt.has(given), `the member given it takes it: ${JSON.stringify([...firstAt])}`);
   assert.match(JSON.stringify(Sim.waits(st, head)), /'s to do/, "the head passes its wife's task");
   sound(st, 'planned by hand');
   // the named hand dies (review F1): her task is taken back by the household's plan, named for nobody, and no job of it names her

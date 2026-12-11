@@ -1,11 +1,9 @@
-// @sys page/play: playing a pawn (VB-210): Play as, the played pawn's part of its card, its sheet (its state and queue),
-// Follow, its map mark; after its death, whom the player may go on as (VB-213)
+// @sys page/play: playing a pawn (VB-210): Play as, Follow, its map mark; after its death, whom the player may go on as (VB-213)
+//   (the old interface's sheet of the played pawn and its skip buttons went, Kim 10 Dec 2026)
 // ======== playing a pawn ========
 // Which pawn is played, its queue and its switch are the run's (st.player, written only through Sim.inhabit, uninhabit, queue, unqueue and
-// setAuto). Following it with the camera and the last message are the page's own state, never saved.
+// setAuto). Following it with the camera is the page's own state, never saved.
 let followPlayed = false,
-  playMsg = null,
-  playHTML = '',
   succFor = -1,
   succAt = 0,
   succHTML = '';
@@ -72,225 +70,12 @@ function commandWords(c) {
   return VERB_WORDS[c.verb] || c.verb;
 }
 const pc = (x) => `${Math.round(x * 100)}%`; // a share as a percentage (page/meter reads it too)
-// What a yes to offer `oid` would bring, as pawn `by` reckons it (VB-1100; Sim.offerPreview: the offer settled on a copy of the state by
-// the simulation's own rules), drawn before Yes and No, pictures before words: each who moves as its portrait, an arrow and the farm it
-// goes to; each farm as its icon with its holder after (and the farm that holds it in trust, or empty); the home's first heir after; the
-// home's food in days of need after, on the one meter, marked where it stands now. Computed once while the sheet is open (previews,
-// cleared when it closes), never in a step.
-const previews = new Map();
-const farmOfHousehold = (h) => (h === null ? null : st.farmsteads[st.households[h].farmstead]);
-function previewHTML(oid, by) {
-  if (!previews.has(oid)) previews.set(oid, Sim.offerPreview(st, oid, by));
-  const pv = previews.get(oid);
-  if (!pv) return '';
-  const name = (id) => Sim.fullName(st.pawns[id]),
-    fname = (h) => (h === null ? 'no farm' : farmOfHousehold(h).name),
-    farmPic = (h) => (h === null ? actIcon('no') : iconImg(farmIcon(farmOfHousehold(h)), 'fi'));
-  const AS = { spouse: 'marries', child: 'a child, follows', ward: 'a ward, follows', kin: 'goes' };
-  const moves = pv.moves
-    .map((m) => {
-      const said = `${name(m.pawn)}, ${st.pawns[m.pawn].age}, ${AS[m.as]} from ${fname(m.from)} to ${fname(m.to)}`;
-      const pics = `${faceImg(m.pawn)}<span class="ico">${actIcon('walk')}</span>${farmPic(m.to)}`;
-      return `<li class="pv-move" title="${esc(said)}" aria-label="${esc(said)}">${pics}</li>`;
-    })
-    .join('');
-  const farms = pv.farms
-    .map((f) => {
-      const after = f.empty
-        ? 'left empty'
-        : f.trustee !== null
-          ? `${name(f.holder)} holds it, ${fname(f.trustee)} keeps it in trust`
-          : f.holder === f.before
-            ? `${name(f.holder)} keeps it`
-            : `${name(f.holder)} takes it over${f.guardian !== null ? `, ${name(f.guardian)} guardian` : ''}`;
-      const said = `${fname(f.household)}: ${after}`,
-        who = f.empty
-          ? `<span class="ico">${actIcon('emptyfarm')}</span>`
-          : faceImg(f.holder) +
-            (f.trustee !== null ? `<span class="ico">${actIcon('home')}</span>${farmPic(f.trustee)}` : '');
-      return `<li class="pv-farm" title="${esc(said)}" aria-label="${esc(said)}">${farmPic(f.household)}${who}</li>`;
-    })
-    .join('');
-  const heir =
-    pv.heir.after === null
-      ? ''
-      : `<li class="pv-heir" title="${esc(`First heir of ${fname(pv.home)} after: ${name(pv.heir.after)}`)}">${faceImg(pv.heir.after)}<small>heir</small></li>`;
-  const food =
-    pv.food.after === null
-      ? ''
-      : stat({
-          icon: 'hunger',
-          label: `Food at ${fname(pv.home)}`,
-          value: `${pv.food.before ?? 0} → ${pv.food.after} days`,
-          tone: pv.food.after < 30 ? 'warn' : '',
-          meter: {
-            value: pv.food.after,
-            max: Math.max(Sim.YEAR_DAYS, pv.food.before ?? 0, pv.food.after), // a year of days, or more to show both
-            text: `${pv.food.after} days after, ${pv.food.before ?? 0} now`,
-            marks: [{ at: pv.food.before ?? 0, label: `now ${pv.food.before ?? 0} days` }],
-          },
-        });
-  return (
-    `<div class="preview" role="group" aria-label="What a yes would bring">` +
-    `<p class="card-note">What a yes would bring, as ${esc(name(by))} reckons it${pv.lapses ? `: it would lapse, ${esc(pv.lapses)}` : ''}</p>` +
-    (moves ? `<ul class="pv-row" aria-label="Who moves">${moves}</ul>` : '') +
-    `<ul class="pv-row" aria-label="The farms after">${farms}${heir}</ul>${food}</div>`
-  );
-}
-// The marriage offers that wait for the played pawn (VB-273), as questions above the queue, Yes and No calling Sim.answer; once the offer is
-// answered or closed, the History tab tells how it ended.
-function offerBox(id, opps) {
-  const asks = opps.filter((o) => o.when === 'offer').map((o) => o.offer);
-  let h = '';
-  for (const o of asks) {
-    const one = (w) => `${esc(w.name)}, ${w.age}${w.farm ? `, of ${esc(w.farm)}` : ''}`;
-    const match = o.basis === 'match',
-      part =
-        o.part === 'the one to marry'
-          ? 'You are the one to marry.'
-          : o.part === 'the one asked'
-            ? 'You are the one asked.'
-            : `You are head of the household of ${esc(Sim.fullName(st.pawns[o.for]))}.`;
-    const said = o.answers.map((a) => `${esc(a.name)} said ${a.yes ? 'yes' : 'no'}`).join('; ');
-    const title = match
-      ? 'A match is offered'
-      : o.basis === 'gift'
-        ? 'A gift is offered'
-        : o.basis === 'handover'
-          ? 'The farm is handed on to you'
-          : o.basis === 'inheritance'
-            ? 'The farm is yours: take it up?'
-            : 'You are asked';
-    const body = match
-      ? `${one(o.man)} and ${one(o.woman)} would marry and live at ${esc(o.farm)}.` +
-        (o.terms
-          ? ` Her side gives a dowry worth ${o.terms.dowry} rations; his books her a morning gift worth ${o.terms.gift}.`
-          : '')
-      : `${esc(o.text.charAt(0).toUpperCase() + o.text.slice(1))}.`;
-    // the pawn's own judgement, as advice (principle "The future is someone's estimate": whose estimate it is)
-    const advice =
-      o.advice === null ? '' : ` ${esc(Sim.fullName(st.pawns[id]))} would answer ${o.advice ? 'yes' : 'no'}.`;
-    const warn = o.warning ? ` ${esc(o.warning)}` : '';
-    h +=
-      `<div class="offer" role="group" aria-label="${title}"><h3>${title}</h3>` +
-      `<p>${body} ${part}</p>` +
-      previewHTML(o.id, id) +
-      `<p class="hint">${said ? `${said}. ` : ''}${o.daysLeft} ${
-        o.daysLeft === 1 ? 'day' : 'days'
-      } left; unanswered, it is answered as your pawn would.${advice}${warn}</p>` +
-      `<div class="switches"><button type="button" class="primary" data-play="answer" data-offer="${o.id}" data-yes="true">Yes</button>` +
-      `<button type="button" data-play="answer" data-offer="${o.id}" data-yes="false">No</button></div></div>`;
-  }
-  return h;
-}
-// The played pawn's sheet (the dock's Actions, VB-341): its state, its switches, the offers that wait for its answer, its queue and the
-// last refusal. Rebuilt while the sheet is open, at most four times a second (page/animate).
-function renderActions() {
-  const id = played(),
-    pl = st && st.player,
-    ctl = pl ? Sim.controlOf(st, pl.pawn) : null; // its switch, queue and last refusal (sim/controller)
-  if (id < 0) {
-    if (activePanel === 'actions') openPanel(null);
-    return;
-  }
-  const sheet = activePanel === 'actions';
-  if (!sheet) {
-    previews.clear(); // an offer's preview is reckoned again when the sheet is next shown
-    return;
-  }
-  const opps = Sim.opportunities(st, id),
-    p = st.pawns[id];
-  let h = '';
-  const hh = p.household !== null ? st.households[p.household] : null,
-    f = hh ? st.farmsteads[hh.farmstead] : null;
-  h += `<div class="play-head"><h3>You play ${esc(Sim.fullName(p))}</h3><button type="button" data-play="find">Find</button></div>`;
-  // the pawn's levels and its household's supplies, as its card and the farm's show them (VB-664: one meter; VB-667: one supply component)
-  h += `<div class="needs">${pawnStats(id)}${hh ? `<h3 class="card-sec">${esc(f.name)}</h3>${suppliesHTML(Sim.supplyOutlook(st, hh.id))}` : ''}</div>`;
-  h += `<p class="doing">Doing: ${esc(Sim.describe(st, id))}</p>`;
-  const why = Sim.reasonLine(st, id); // as its card says it (VB-1551)
-  if (why) h += `<p class="doing reason">${esc(why)}</p>`;
-  h += afterYouHTML(id, f);
-  // what its last act brought, what moved its levels over its last days, and who of its household ails, as kin see it (VB-1118)
-  const notes = Sim.sheetNotes(st);
-  if (notes.ailing.length) h += `<p class="refused">${notes.ailing.map(esc).join(' ')}</p>`;
-  if (notes.yielded) h += `<p class="doing">Last done: ${esc(notes.yielded)}</p>`;
-  if (notes.moved.length) h += `<ul class="moved">${notes.moved.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>`;
-  // its winter's visit (VB-292): planned, with the day it sets out; under way, with the days left by its own pack (principle "The future is someone's
-  // estimate")
-  const vs = Sim.visitState(st, id);
-  if (vs) {
-    const place = esc(st.villages[vs.village].name),
-      c = Sim.cal(vs.due || 0);
-    h += `<p class="doing">${
-      vs.state === 'planned'
-        ? `A visit to ${place} is planned: you set out on ${Sim.SEASONS[c.season].toLowerCase()} day ${c.sday + 1}.`
-        : `On a visit to ${place}: ${vs.daysLeft} ${vs.daysLeft === 1 ? 'day' : 'days'} left, by your pack.`
-    }</p>`;
-  }
-  h +=
-    `<div class="switches"><button type="button" data-play="auto" aria-pressed="${ctl.auto}">Automatic behaviour ${ctl.auto ? 'on' : 'off'}</button>` +
-    `<button type="button" data-play="follow" aria-pressed="${followPlayed}">Follow</button></div>`;
-  h += offerBox(id, opps);
-  h += '<h3>Queue</h3>';
-  h += ctl.queue.length
-    ? `<ol class="queue">${ctl.queue
-        .map(
-          (c, i) =>
-            `<li><span>${esc(commandWords(c))}${c.begun !== null ? ' <i>under way</i>' : ''}</span>` +
-            `<button type="button" data-play="unqueue" data-i="${i}" aria-label="Remove ${esc(commandWords(c))}">Remove</button></li>`,
-        )
-        .join('')}</ol>`
-    : `<p class="hint">${
-        ctl.auto
-          ? 'Nothing queued: you do what your role would.'
-          : 'Nothing queued, and your automatic behaviour is off: you wait, and go home at dark.'
-      }</p>`;
-  if (ctl.refused)
-    h += `<p class="refused">Refused at ${clockOf(ctl.refused.t)}: ${esc(
-      VERB_WORDS[ctl.refused.verb] || ctl.refused.verb,
-    )}, ${esc(ctl.refused.why)}</p>`;
-  h +=
-    '<p class="hint">What you may do is in the bar over the dock: Myself, Household and Village. The cause you argue is under Agenda, in the dock.</p>';
-  const rest = playMsg && playMsg.id === id ? `<p class="refused" role="status">${esc(playMsg.text)}</p>` : '';
-  if (h + '\n' + rest !== playHTML) {
-    playHTML = h + '\n' + rest;
-    $('playTop').innerHTML = h;
-    $('playRest').innerHTML = rest;
-  }
-}
 // The camera brought to pawn id's farm (VB-1027): where a player starts, whatever errand the pawn is on at that hour.
 function flyToFarmOf(id) {
   const f = farmOf(st.pawns[id]);
   if (f) flyTo(w.hx[f.house], w.hy[f.house]);
 }
-function playAs(id) {
-  const r = Sim.inhabit(st, id);
-  playMsg = r === true ? null : { id, text: r };
-  return r;
-}
-// A button of the sheet marked data-play: a switch, an answer or a queued command taken back. The refusal, if any, is the sheet's
-// message. True, or why not.
-function playClick(b) {
-  const id = played(),
-    act = b.dataset.play;
-  let r = true;
-  if (act === 'find') {
-    focusPawn(id);
-    openPanel('actions');
-  } else if (act === 'auto') r = Sim.setAuto(st, st.player.pawn, !Sim.controlOf(st, st.player.pawn).auto);
-  else if (act === 'answer') {
-    r = Sim.answer(st, st.player.pawn, +b.dataset.offer, b.dataset.yes === 'true');
-  } else if (act === 'follow') followPlayed = !followPlayed;
-  else if (act === 'unqueue') r = Sim.unqueue(st, st.player.pawn, +b.dataset.i);
-  playMsg = r === true ? null : { id, text: r };
-  return r;
-}
-$('playBox').addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-play]');
-  if (!b || !st || played() < 0) return;
-  playClick(b);
-  renderActions();
-});
+const playAs = (id) => Sim.inhabit(st, id); // true, or why not
 // Follow: the camera stays on the played pawn, or its house while it is indoors; dragging the map lets go (page/input).
 function followCamera() {
   const id = played();
@@ -344,31 +129,11 @@ function succeedNow(dead) {
       `${Sim.age(st, q)}${q.age < ADULT ? `: a child, who ${childLine(next.id)}` : ''}`;
   if (Sim.succeed(st, next.id) !== true) return false;
   lineNews = { t: st.t, dead, pawn: next.id, text, closed: false };
-  playMsg = null;
   return true;
 }
 // The line's news while it is fresh and not closed: shown by the old interface's box (the new one's is the life events' succession badge).
 const lineNewsOpen = () =>
   !!lineNews && !lineNews.closed && lineNews.pawn === played() && st.t < lineNews.t + LINE_NEWS_DAYS * Sim.DAY;
-// Whom the player goes on as after its pawn (VB-1121), worked out beforehand, by its village's custom; a change of it (a birth, a death, a
-// change of custom) is told on the sheet until another pawn is played.
-let heirWas = { id: -1, heir: -1, note: '' };
-function afterYouHTML(id, f) {
-  const next = Sim.successor(st, id),
-    heir = next ? next.id : null;
-  if (heirWas.id !== id) heirWas = { id, heir, note: '' };
-  else if (heirWas.heir !== heir) {
-    heirWas.note =
-      heir === null ? 'No one of your line is left now.' : `Your successor is now ${Sim.fullName(st.pawns[heir])}.`;
-    heirWas.heir = heir;
-  }
-  const by = f ? ` by ${st.villages[f.village].name}'s custom` : '';
-  return `<p class="posline">${sign('next')}<span>${
-    next
-      ? `After you: ${esc(Sim.fullName(st.pawns[heir]))}, your ${esc(next.why)}${esc(by)}`
-      : 'After you: no one of your line; the game would end'
-  }</span></p>${heirWas.note ? `<p class="refused" role="status">${esc(heirWas.note)}</p>` : ''}`;
-}
 // The successor's position as Whom to play shows it (holds a farm, first heir to one, a child, retired), the farms an heir is heir to named.
 function successorPlace(id, why) {
   const k = positionName(id),
@@ -379,9 +144,6 @@ function offerSuccession() {
   const box = $('succession'),
     pl = st && st.player,
     dead = pl && st.pawns[pl.pawn].died !== null ? pl.pawn : -1;
-  const noSkip = played() < 0;
-  if ($('skipBtn').hidden !== noSkip) $('skipBtn').hidden = noSkip; // Skip is offered while a pawn is played
-  if ($('taskBtn').hidden !== noSkip) $('taskBtn').hidden = noSkip; // and Until my task ends (VB-477)
   if (dead >= 0 && pl.ended === null && succeedNow(dead)) {
     if (!document.body.classList.contains('ui2')) focusPawn(lineNews.pawn); // the new interface moves the map only when asked (Kim)
     succAt = 0;
@@ -480,71 +242,5 @@ $('succession').addEventListener('click', (e) => {
   const id = +b.dataset.succeed,
     r = Sim.succeed(st, id);
   succAt = 0;
-  if (r === true) {
-    playMsg = null;
-    focusPawn(id);
-    openPanel('actions');
-  } // refused only if it died meanwhile: the successor is read again at once
-});
-// Skip to the next event (VB-234): the run goes ahead at the uncapped speed (page/speed asks Sim.skipStop after each step) until
-// something concerns the played pawn, at the latest the eve of the moving round; then the page pauses, the camera goes to what happened
-// and a note says why, until it is clicked or the next skip begins. The simulation does nothing differently for it.
-let skipNote = null;
-function dropSkipNote() {
-  if (skipNote) {
-    skipNote.remove();
-    skipNote = null;
-  }
-}
-// `task`: until the played pawn's task ends (VB-477, Kim 15 Nov): the same skip, at the fastest, with the stops of Sim.taskStop beside its
-// own (the end or cut of its leg or task, and what concerns its household). Not a verb: the run is the same with or without it.
-function startSkip(task = false) {
-  if (played() < 0 || building || skipping) return;
-  const back = speed === 0 ? lastSpeed : speed;
-  dropSkipNote();
-  setSpeed(Infinity);
-  lastSpeed = back === Infinity ? 1 : back; // Play after the stop resumes at the speed before the skip
-  skipCursor = Sim.skipFrom(st, skipLast); // it goes on where the last skip stopped, if the game has stood since (VB-1108)
-  taskCursor = task ? Sim.taskFrom(st) : null;
-  $(task ? 'taskBtn' : 'skipBtn').setAttribute('aria-pressed', 'true');
-}
-function endSkip(stop) {
-  const ev = stop.ev,
-    id = st.player ? st.player.pawn : -1,
-    f = ev && ev.farm !== undefined ? st.farmsteads[ev.farm] : null,
-    task = !!taskCursor; // a run until the task ends (VB-477)
-  setSpeed(0);
-  if (stop.spot)
-    flyTo(stop.spot.x, stop.spot.y); // a gathering as it begins (VB-1031): where its people stand
-  else if (f) flyTo(w.hx[f.house], w.hy[f.house]);
-  else if (stop.farm !== undefined) flyTo(w.hx[st.farmsteads[stop.farm].house], w.hy[st.farmsteads[stop.farm].house]);
-  else if (ev && ev.pawn !== undefined && st.pawns[ev.pawn].died === null) focusPawn(ev.pawn);
-  else if (id >= 0 && st.pawns[id].died === null) focusPawn(id);
-  skipNote = document.createElement('button');
-  skipNote.type = 'button';
-  skipNote.className = 'toast panel skip-note';
-  skipNote.id = 'skipNote';
-  skipNote.dataset.why = stop.why;
-  skipNote.stopEv = ev || null; // the notice of this event is this note, not a toast as well (VB-1101)
-  const c = Sim.cal(st.t),
-    y = Sim.shownYear(st.t);
-  skipNote.textContent = `${task ? 'Stopped' : 'Skip stopped'}, ${Sim.SEASONS[c.season]} day ${c.sday + 1}, year ${y}: ${stop.text}`;
-  skipNote.addEventListener('click', dropSkipNote);
-  $('toasts').appendChild(skipNote);
-  if (stop.why === 'offer') showOffer(stop.offer); // the offer, where it is answered (VB-1100)
-}
-// The Queue sheet opened at offer `oid`, scrolled to it, so the player answers it there.
-function showOffer(oid) {
-  if (activePanel !== 'actions') openPanel('actions');
-  renderActions();
-  const b = document.querySelector(`[data-play="answer"][data-offer="${oid}"]`);
-  if (b) b.closest('.offer').scrollIntoView({ block: 'nearest' });
-}
-$('skipBtn').addEventListener('click', () => {
-  if (skipCursor) setSpeed(0);
-  else startSkip();
-});
-$('taskBtn').addEventListener('click', () => {
-  if (skipCursor) setSpeed(0);
-  else startSkip(true);
+  if (r === true) focusPawn(id); // refused only if it died meanwhile: the successor is read again at once
 });

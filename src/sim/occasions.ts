@@ -8,12 +8,13 @@ import { on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
 import * as Due from './due.ts';
-import { findRoute, routeCost } from './routes.ts';
+import { findRoute, routeCost, reachCosts } from './routes.ts';
 import { kinNear, membersOf, voiceOf, fullName, log, atFarm, age, spouseOf, unplanned, meets } from './records.ts';
 import { SOCIAL } from './ties.ts';
 import { unbound, stayOf, travelling } from './pose.ts';
 import { release, walkTo, idle, free } from './agents.ts';
 import { pourAle, feast, surplus, FEAST } from './feast.ts';
+import { goingHome } from './standing.ts';
 //   on the green (at its village's turn), the wedding feast and the funeral ale at a farm, a call at a farm (VB-1119: the verb `call`, a
 //   pawn's evening at another household's), and the kinds sim/venues calls (the ale evening, the season's rite); who is asked, who sets
 //   out, and the due-queue that sends and ends them; the villages' turns of the meetings and the moving round. What the host lays out is
@@ -192,19 +193,38 @@ VB.counter(
     '(sim/occasions, VB-126), the adults asked to an ale evening and to the rite (VB-522)',
 );
 // The guests of a farm's occasion: the living of `ids` (in order, each once), old enough, with a home within a day's walk of the farm.
+// The walking hours to every guest's home come from one bounded search from the farm's house (sim/routes reachCosts: the step costs are
+// the same both ways), not one search from each home.
 function guests(st: State, f: Farmstead, ids: number[], skip: number | null = null) {
   const out: number[] = [],
     hours: number[] = [],
     seen = new Set<number>(),
-    memo = new Map<number, number>();
+    homes: number[] = [];
   VB.count.occasionAsked += ids.length;
-  for (const id of ids) {
-    if (seen.has(id) || id === skip) continue;
+  const asked = (id: number) => {
+    if (seen.has(id) || id === skip) return null;
     seen.add(id);
     const p = st.pawns[id];
-    if (!p.alive || p.age < MIN_AGE || p.household === null) continue;
-    const hh = st.households[p.household],
-      h = hh.farmstead === f.id ? 0 : hoursFrom(st, hh, f.house, memo);
+    if (!p.alive || p.age < MIN_AGE || p.household === null) return null;
+    return st.households[p.household];
+  };
+  const rows: [number, Household][] = [];
+  for (const id of ids) {
+    const hh = asked(id);
+    if (!hh) continue;
+    rows.push([id, hh]);
+    if (hh.farmstead === f.id) continue;
+    if (hh.farmstead === null) throw new Error(`sim/occasions: household ${hh.id} has no farm to walk from`);
+    homes.push(st.farmsteads[hh.farmstead].house);
+  }
+  const far = homes.length ? reachCosts(st.w, f.house, REACH * SPEED, homes) : [],
+    at = new Map<number, number>();
+  for (let i = 0; i < homes.length; i++) {
+    const c = far[i];
+    at.set(homes[i], c === null || c === undefined ? Infinity : c / SPEED);
+  }
+  for (const [id, hh] of rows) {
+    const h = hh.farmstead === f.id ? 0 : (at.get(st.farmsteads[hh.farmstead as number].house) as number);
     if (h <= REACH) {
       out.push(id);
       hours.push(h);
@@ -398,7 +418,7 @@ const canGo = (st: State, a: Agent, o: Occasion) =>
   !held(a, o) &&
   !((a.load ?? 0) > 0) &&
   (a.away === undefined || lodgedFor(st, a, o)) && // on the road (VB-287), or lodging away (VB-783)
-  (o.overrides || (!a.job && (unbound(a) || !!a.homeward)));
+  (o.overrides || (!a.job && (unbound(a) || goingHome(a))));
 // Pawn a lodges in the host village for the gathering whose day o is (sim/gathering's stays: why 'gathering', until its end).
 function lodgedFor(st: State, a: Agent, o: Occasion) {
   if (o.kind !== 'gathering' || travelling(a)) return false;

@@ -12,6 +12,7 @@ import { act } from './traits.ts';
 import { atHome, callerRule } from './encounters.ts';
 import { companyFor, opinionOf } from './relations.ts';
 import { unbound, tileAt, placeOf, travelling } from './pose.ts';
+import { goingHome, waiting } from './standing.ts';
 //   where it is spent, with whom, what weighs for it, its words for the card), the choice of a pawn the planner found no task (ownTime),
 //   the verb `pastime`, which the played pawn has too, and the pawn's pastime (agent.pastime). A pastime is a walk and a wait: it reads
 //   no plan, no store and no mood, makes and uses no good, and has only the effects of the encounter it puts the pawn in (sim/encounters)
@@ -292,8 +293,8 @@ function of(st: State, id: number) {
   const a = st.agents[id],
     r = a && a.pastime;
   if (!r || a.job || a.occasion !== null || travelling(a)) return null;
-  if (!(a.idleUntil > st.t && st.t < r.until) || Math.floor(st.t / DAY) !== Math.floor(r.at / DAY)) return null;
-  if (!unbound(a) && !(!!a.homeward && r.kind === 'fire')) return null;
+  if (!(waiting(st, a) && st.t < r.until) || Math.floor(st.t / DAY) !== Math.floor(r.at / DAY)) return null;
+  if (!unbound(a) && !(goingHome(a) && r.kind === 'fire')) return null;
   return st.pawns[id].alive ? r : null;
 }
 // A caller sits with those indoors (VB-1559): one at the pastime `visit`, arrived (its walk over, within PASTIME.yard of the house it

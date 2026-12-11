@@ -39,6 +39,9 @@ function agendaFor(P) {
     Object.assign(agendaSeen, { at: st.t, sig, st, A: Sim.agenda(st, st.player.pawn) });
   return agendaSeen.A;
 }
+// The ails of the house (page/ui2land AILS, by their icon) that are alerts too: hunger and lack of sleep (Kim, 10 Dec); the cold is the
+// fire's alert, water the routine's.
+const ALERT_AILS = ['hunger', 'mood'];
 // The earliest day the year's first frost may come, as a day of the year: the draw's first autumn day on this world's climate.
 function frostEarliest() {
   const W = VB['sim/weather'].WEATHER,
@@ -199,8 +202,8 @@ const ALERT_RULES = [
       fix: open.map((o) => ({ tile: o.site, hud: 'planadd', target: o.target })),
     };
   },
-  // warning: a task of the plan held back by a household rule that will not lift by waiting (sim/controller HOLDS: the hands' fields,
-  // the sowing window's hours left, no wood or stone in reach); the playtest of 10 Dec: a second field cleared and broken was held by
+  // warning: a task of the plan held back by a household rule that will not lift by waiting (sim/controller HOLDS: the sowing
+  // window's hours left, no wood or stone in reach); the playtest of 10 Dec: a second field cleared and broken was held by
   // "the household's hands till 1 field", its task left the plan at the window's close, and nothing on the screen had said so
   () => {
     const P = planNow();
@@ -251,6 +254,45 @@ const ALERT_RULES = [
         ': move it earlier',
       go: Number.isInteger(t.site) && t.site >= 0 ? { tile: t.site, chain: null } : undefined,
     };
+  },
+  // warning: hunger or lack of sleep wore down the settler's health at the last day's reckoning (Kim, 10 Dec: as alerts; the playtest of
+  // 10 Dec saw them only as words at the house, "all year"); the house's own ail icons and words (page/ui2land AILS), Jump to the house
+  (hh, f) =>
+    ailsNow()
+      .filter(([icon]) => ALERT_AILS.includes(icon))
+      .map(([icon, words]) => ({
+        k: `ail-${icon}`,
+        level: 1,
+        icon: goodIcon(icon),
+        n: '!',
+        line: plainWords(words).replace('its health', 'health'),
+        go: { tile: f.house, chain: null },
+      })),
+  // the stores (the head's reckoning, Sim.supplyOutlook, as the stores panel's chips): a problem when a store is empty while it is
+  // needed now, a warning when even with the plan it runs badly short (under half its first short season's need); firewood is the
+  // fire's alert. The playtest of 11 Dec: the year-2 hay ran out over the winter with nothing in the column. Jump to the house, whose
+  // stores mark unfolds the reckoning.
+  () => {
+    const { hh, f } = playedHouse(),
+      O = hh && f ? Sim.supplyOutlook(st, hh.id) : null;
+    if (!O || campOf(f)) return [];
+    return STORE_GOODS.filter(({ k }) => k !== 'fuel' && O[k] && O[k].state !== 'none').flatMap(({ k, icon, name }) => {
+      const s = O[k],
+        empty = s.parts.store <= 0 && (s.parts.need[0] || 0) > 0;
+      if (!empty && s.state !== 'bad') return [];
+      return [
+        {
+          k: `store-${k}`,
+          level: empty ? 2 : 1,
+          icon: goodIcon(icon),
+          n: empty ? '0' : '!',
+          line: empty
+            ? `${name}: none left in store, and it is needed now`
+            : `${name} ${lastsWords(O, k)}, even with the plan`,
+          go: { tile: f.house, chain: null },
+        },
+      ];
+    });
   },
   // info: a gathering of the played pawn's village has begun, or the fair (Kim, 6 Dec: the notice as it begins). An event, by the
   // gathering's id; its act unfolds the gathering's panel at its mark (page/ui2occ), the map centred on it as Jump does.

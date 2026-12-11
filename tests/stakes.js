@@ -155,6 +155,7 @@ function contest(dispute, idle = 2, ties = 'contestor') {
   st.makeFields = true;
   const job = st.jobs.get(`clear:f${f[0].id}`),
     worker = st.agents[hh[0].members.find((id) => st.pawns[id].age >= 18)];
+  if (worker.job) A.release(st, worker); // the day's allotment just called it to its first task (Kim, 11 Dec): it leaves that for this
   A.start(st, worker, job);
   const [a, b] = [hh[2].holder, hh[0].holder];
   for (const p of Sim.membersOf(st, 0)) {

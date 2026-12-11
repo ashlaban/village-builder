@@ -104,6 +104,7 @@ xg.pastime = undefined;
 wg.x = end[0];
 wg.y = end[1];
 wg.inside = false;
+wg.pastime = undefined; // a test's write: whatever pastime it held today is over (an idle member may hold one since Kim, 11 Dec)
 wg.idleUntil = st.t + 12;
 assert.strictEqual(P.of(st, w.id), null, 'the passer-by is at no pastime');
 const near2 = E.outdoors(st, placeOf);

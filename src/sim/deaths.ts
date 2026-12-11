@@ -107,4 +107,6 @@ function dayOfDeath(st: State, p: Pawn) {
   }
   return null;
 }
-export { hazard, CAUSES, COLD, deathRoll, dayOfDeath };
+// Whether pawn id is ill now.
+const illNow = (st: State, id: number) => st.pawns[id].ill !== undefined;
+export { illNow, hazard, CAUSES, COLD, deathRoll, dayOfDeath };

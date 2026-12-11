@@ -1,6 +1,6 @@
 /* The new interface (page/ui2): its own names, all under .u2, and the one rule that hides the old interface while it is on.
    Map first: what is said of a place stands at the place (.u2-mark), the bars are thin and see-through, and a sheet opens only when asked. */
-body.ui2 :is(.hud, .sheet, .map-tools, .lod, .play-offer:not(.succession), .choose, .toasts) {
+body.ui2 :is(.hud, .sheet, .map-tools, .lod, .play-offer:not(.succession), .choose) {
   display: none !important;
 }
 /* the succession box stays: the end of the line (page/play), above the new interface */
@@ -1846,6 +1846,27 @@ body:not(.ui2) .u2 {
 .u2-lwho.none svg {
   width: 14px;
   height: 14px;
+}
+/* the row of suggestions (Kim, 10 Dec: a household planned by hand does only what its plan holds): chips side by side from now */
+.u2-lrow.u2-lane.sugg::before {
+  background: none;
+}
+.u2-lsugg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  gap: 3px;
+  overflow: hidden;
+}
+.u2 .u2-lsugg .u2-lgap.sugg {
+  position: static;
+  width: 24px;
+  margin-top: 2px;
+  display: grid;
+  place-items: center;
+  background: rgba(247, 240, 223, 0.85);
+  color: var(--soft);
 }
 /* each person's lane, a line along it (Kim, 2 Dec) */
 .u2-lrow.u2-lane::before {
