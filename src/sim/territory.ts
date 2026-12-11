@@ -5,7 +5,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { customOf } from './customs.ts';
 import { CLAIMS, YEAR, WOOD, SEASON_DAYS } from './rules.ts';
 import { emit } from './events.ts';
-import { bfs } from './hex.ts';
+import { bfs, hexSteps } from './hex.ts';
 import { walkable } from './walking.ts';
 import { log, practice } from './records.ts';
 import * as CL from './claims.ts';
@@ -416,22 +416,31 @@ function reckonWood(st: State, v: Village) {
   if (list.length < size) list = list.concat(search(WOOD.reach, WOOD.far));
   if (!list.length) list = search(WOOD.far, WOOD.beyond);
   const wood = list.slice(0, size).map(([t]) => t);
-  v.hearths = hearthsCarried(st, v, others);
+  v.hearths = hearthsCarried(st, v);
   if (st.landDirty) for (const t of new Set([...(v.wood || []), ...wood])) st.landDirty.add(t);
   v.wood = wood;
   return wood;
 }
 // The hearths village v's wood carries (Kim, 11 Dec 2026: a new hearth only while the wood carries one more): the trees the woodland
 // reckonWood may ever give it within WOOD.far regrow in a year (a tile's treesMax over WOOD.regrow; whatever the cap), over the trees one
-// hearth burns in a year (ECON.woodUse a day through the seasons, a tree a ECON.woodPerTrip). Forest free to two villages counts for
-// both. Reckoned with its wood (reckonWood); one bounded search within WOOD.far. `others`: the tiles of other villages' wood.
-function hearthsCarried(st: State, v: Village, others: Set<unknown>) {
+// hearth burns in a year (ECON.woodUse a day through the seasons, a tree a ECON.woodPerTrip). A tile counts for the village whose green
+// lies nearest it as the crow flies (ties to the lower id), whichever village's wood holds it now, so that two villages never both grow
+// on one forest. Reckoned with its wood (reckonWood); one bounded search within WOOD.far.
+function hearthsCarried(st: State, v: Village) {
   const w = st.w,
     E = st.ECON,
-    burn = (E.woodUse.reduce((a: number, b: number) => a + b, 0) * SEASON_DAYS) / E.woodPerTrip;
+    burn = (E.woodUse.reduce((a: number, b: number) => a + b, 0) * SEASON_DAYS) / E.woodPerTrip,
+    rivals = st.villages.filter((u) => u !== v && occupied(st, u) > 0),
+    mine = (t: number) => {
+      const d = hexSteps(w, v.center, t);
+      return rivals.every((u) => {
+        const e = hexSteps(w, u.center, t);
+        return e > d || (e === d && u.id > v.id);
+      });
+    };
   let grow = 0;
   for (const [t] of bfs(w, v.center, WOOD.far, walkable(w)).dist)
-    if (w.treesMax[t] > 0 && woodland(w, t) && !st.used.has(t) && !others.has(t) && freeFor(st, t, v.id))
+    if (w.treesMax[t] > 0 && woodland(w, t) && !st.used.has(t) && freeFor(st, t, v.id) && mine(t))
       grow += w.treesMax[t] / WOOD.regrow;
   return Math.floor(grow / burn);
 }
