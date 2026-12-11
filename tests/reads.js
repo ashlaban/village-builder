@@ -35,10 +35,23 @@ for (const [mod, f] of Object.entries(fileOf)) {
     }
   }
 }
+// the read side of an owner: `// @asks a.b, c.d: reason`, in a module that only answers questions about fields another module writes
+// (the writer loads after its readers, so cannot answer them itself); it counts as an owner of those fields
+const asks = {};
+for (const [mod, f] of Object.entries(fileOf)) {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
+  for (const m of src.matchAll(/^\s*\/\/ @asks ([^:\n]+):\s*(.*)$/gm))
+    for (const name of m[1].split(',').map((s) => s.trim())) {
+      if (!known.has(name)) bad.push(`src/${f}: @asks ${name}: the writes map has no such field`);
+      else if (m[2].trim().length < 10) bad.push(`src/${f}: @asks ${name}: say why the writer cannot answer itself`);
+      else (asks[name] || (asks[name] = [])).push(mod);
+    }
+}
 const narrow = {}; // module -> the narrow fields of others it reads
 for (const f of fields) {
   const own = new Set([...(f.writers || []), ...(f.owner ? [f.owner] : [])]);
   if (!own.size) continue; // no writer found (made in a record's literal): nobody's to guard yet
+  for (const mod of asks[f.field] || []) own.add(mod);
   const readers = f.readers.filter((r) => r !== 'page');
   if (readers.length >= WIDE) continue;
   for (const r of readers)

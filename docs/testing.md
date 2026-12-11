@@ -9,16 +9,16 @@ in older tasks, plans and surveys; those documents remain useful historical cont
 Kim, 13 November: the tests run for each task must be quick; a five-minute job is not workable. `npm run verify` is small targeted
 scenarios, heavily constructed on the smallest states; the longer tests run at night.
 
-| Command | When | Coverage |
-|---|---|---|
-| `npm test` | While editing, after each change (9 s) | Build, format (`tests/format.js`: Prettier over `src/`), lint/ownership/dependencies, backlog, representative rule/regression checks, tiny simulation invariants, determinism, JSON save/load continuity, scheduling, indexes and report calculations |
-| `npm run verify` | Once, at the end of every task (35 s) | Fast plus integration: the other rule checks that run on small states in under 5 seconds each, and the small tools |
-| `node tests/run.js integration` | CI after its fast job | Integration alone; avoids repeating the fast suite |
-| `node tests/run.js extended` | At night; never part of a task | Everything long: generated islands and runs of years, the page in jsdom and all Chromium functionality, demography, daily multi-year invariants, late fixtures/history, bands, player-line continuity and the start screen's people table |
-| `npm run nightly` | Scheduled or manual | Prepare all late fixtures once, extended, then bench and multi-seed band measurements |
-| `node tests/NAME.js` | A change to what NAME covers | One script, whatever its tier: a page change runs `tests/smoke.js` and the `tests/browser*.js` it touches |
-| `node tools/same.js --base REF` | A behavior-preserving change | The same runs from REF and from the working tree, compared leaf by leaf; nothing recorded; `--renamed OLD=NEW` reads a renamed field by its new name |
-| `node tools/samepixels.js --base REF` | A change to the map's drawing that keeps its pixels | The same chunks baked headless by REF's code and the working tree's (sea, overview, round each village, a cover set and restored), hashes compared; `tests/samepixels.js` shows it catches a pigment and a mark moved |
+| Command                               | When                                                | Coverage                                                                                                                                                                                                                                              |
+| ------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm test`                            | While editing, after each change (9 s)              | Build, format (`tests/format.js`: Prettier over `src/`), lint/ownership/dependencies, backlog, representative rule/regression checks, tiny simulation invariants, determinism, JSON save/load continuity, scheduling, indexes and report calculations |
+| `npm run verify`                      | Once, at the end of every task (35 s)               | Fast plus integration: the other rule checks that run on small states in under 5 seconds each, and the small tools                                                                                                                                    |
+| `node tests/run.js integration`       | CI after its fast job                               | Integration alone; avoids repeating the fast suite                                                                                                                                                                                                    |
+| `node tests/run.js extended`          | At night; never part of a task                      | Everything long: generated islands and runs of years, the page in jsdom and all Chromium functionality, demography, daily multi-year invariants, late fixtures/history, bands, player-line continuity and the start screen's people table             |
+| `npm run nightly`                     | Scheduled or manual                                 | Prepare all late fixtures once, extended, then bench and multi-seed band measurements                                                                                                                                                                 |
+| `node tests/NAME.js`                  | A change to what NAME covers                        | One script, whatever its tier: a page change runs `tests/smoke.js` and the `tests/browser*.js` it touches                                                                                                                                             |
+| `node tools/same.js --base REF`       | A behavior-preserving change                        | The same runs from REF and from the working tree, compared leaf by leaf; nothing recorded; `--renamed OLD=NEW` reads a renamed field by its new name                                                                                                  |
+| `node tools/samepixels.js --base REF` | A change to the map's drawing that keeps its pixels | The same chunks baked headless by REF's code and the working tree's (sea, overview, round each village, a cover set and restored), hashes compared; `tests/samepixels.js` shows it catches a pigment and a mark moved                                 |
 
 Each test declares its tier in its head, a line a tier and argument set: `// @suite fast|integration|extended [node:FLAG] [ARG]`
 (`tests/lib/tiers.js`, VB-1933; `grep -rn "^// @suite" tests` is the inventory). A test with no such line runs in no tier; `tests/suites.js`
@@ -33,6 +33,7 @@ whole generated island or a run of years goes to extended, and the rule it prote
 
 **Three rules that keep a tuning from breaking tests it has nothing to do with** (Kim, 10 December 2026; the field-work rebalance of
 8 December edited 44 test files, about 8 of them for a rule it changed).
+
 - **A still world for a test of one mechanism.** `tinyState(w, villages, { still: true })` (`tests/lib/tiny.js`) turns every pawn's own
   behaviour off, so a household does nothing but what the test tells it: `doWork(st, pawn, kind)` takes up a job as a player would,
   `Sim.plan` and queued commands plan it. The test then moves only when its mechanism does, not when households hoe longer this
@@ -49,18 +50,20 @@ whole generated island or a run of years goes to extended, and the rule it prote
 module owns and fewer than ten modules read (the rest is the vocabulary every system speaks). The counts in
 `tests/reads-baseline.json` may only fall, and a new module starts at none: a new such read goes through a question its owner
 exports, or, in a hot loop only, is permitted beside the loop by a line `// @reads household.grain: why the loop reads the field
-itself`. `node tests/reads.js --permits` lists the permissions with their reasons.
+itself`. `node tests/reads.js --permits` lists the permissions with their reasons. Where the writer loads after its readers and so
+cannot answer them, a small module ahead of them holds the questions and says so with `// @asks agent.homeward: why the writer
+cannot answer` (sim/standing for the fields sim/agents writes); it then counts as an owner of those fields.
 
 ## Measured (13 November 2026, 4 cores, Node 22)
 
-| Run | Scripts | Wall clock | CPU | Result |
-|---|---|---|---|---|
-| Old default suite (the review's measurement) | 120 | 294 s | | |
-| `npm test` | 44 | 9 s | 30 s | all pass; 7 targets out |
-| `npm run verify` | 86 | 35 s | 2 min | all pass; 10 targets out, as on `main` |
-| verify before the 5-second rule (integration held every generated scenario and the browsers) | 139 | 245 s | 12 min | all pass |
-| `node tests/run.js extended`, fixtures made | 60 | 303 s | 16 min | all pass; 5 targets out |
-| the small fixtures, when missing | | 222 s | | made once for the sources as they are |
+| Run                                                                                          | Scripts | Wall clock | CPU    | Result                                 |
+| -------------------------------------------------------------------------------------------- | ------- | ---------- | ------ | -------------------------------------- |
+| Old default suite (the review's measurement)                                                 | 120     | 294 s      |        |                                        |
+| `npm test`                                                                                   | 44      | 9 s        | 30 s   | all pass; 7 targets out                |
+| `npm run verify`                                                                             | 86      | 35 s       | 2 min  | all pass; 10 targets out, as on `main` |
+| verify before the 5-second rule (integration held every generated scenario and the browsers) | 139     | 245 s      | 12 min | all pass                               |
+| `node tests/run.js extended`, fixtures made                                                  | 60      | 303 s      | 16 min | all pass; 5 targets out                |
+| the small fixtures, when missing                                                             |         | 222 s      |        | made once for the sources as they are  |
 
 Over 5 seconds in verify: `tests/lint.js` (6 to 7 s) and, on a loaded machine, `tests/fish.js` (5 s).
 
@@ -103,6 +106,7 @@ the plain twin's at the first year's turn (the report's run goes on to its three
 
 What a task no longer runs, until VB-409 and the tasks it was split into (VB-853 to VB-856) rebuild each on a small constructed state
 (VB-853, VB-854 and VB-855 have rebuilt theirs, below):
+
 - **The page at length.** `smoke` (jsdom, the tiny map) and the six Chromium scripts. A change under `src/page/` runs them by name;
   the lint still holds the page's contract (it only reads `st`), and `tests/speed.js`, `player.js` and `chronicle.js` its logic.
   Since VB-409 verify loads the page again: `tests/page.js` builds it in jsdom on a 36 by 26 island (a size the test adds to the
@@ -143,11 +147,11 @@ What a task no longer runs, until VB-409 and the tasks it was split into (VB-853
   since VB-853 verify holds them again, on small states, and only `paths --extended` stays at night. `saves` runs each scenario on a
   small generated island (36 by 26; heirs 48 by 34, which its two debug villages need; `tests/lib/probe.js`, `island` and
   `scenario`), loaded into the island generated again from the save, and the probe village saved mid-hour and mid-day. `clock
-  --integration` runs the probe a year and a day by three chunk sizes, through every yearly entry of the calendar. `paths
-  --integration` checks the scenarios' worn-in start and a populous season on the small islands, then lays lanes by hand round each
+--integration` runs the probe a year and a day by three chunk sizes, through every yearly entry of the calendar. `paths
+--integration` checks the scenarios' worn-in start and a populous season on the small islands, then lays lanes by hand round each
   house and green (and a green of open land) for the ways' rules. `indexes --integration` compares the indexes with full scans each
   season of the three scenarios and after deaths by `Sim.killPawn` that pass a holding on and end a household. `spread
-  --extended` asserted what its probe case does, and was deleted with the long runs of the others. `paths --extended` keeps the
+--extended` asserted what its probe case does, and was deleted with the long runs of the others. `paths --extended` keeps the
   default island's populous year: how many houses a year's traffic gives a way to their door is a statistic of a whole island.
 
 A generated default island costs 1.8 s to make and a founders year on it 0.3 s; a 30 by 22 island 0.03 s and 0.13 s. The slow
@@ -216,6 +220,7 @@ historical API lists, event wording, random population counts or entire state fi
 `node tools/gate.js [--out FILE] [--base FILE] [--json]` is the check a gated task of the four-scales arch makes (docs/plans/four-scales/README.md, 3.10):
 founders and populous, small map, seeds 7, 11 and 42, 10 years, side by side (one process a run), a line a run. Run it at night or at the
 task's end, never inside `npm test`; `tests/gate-tool.js` checks only its comparison, on constructed results.
+
 - It fails (exit 1) against `--base` when: a settlement is extinct by hunger that the base keeps alive; a settlement has collapsed; more
   tasks are held over 48 hours without progress than in the base; or the food accounts' `unexplained` (sum of the years' absolute values)
   exceeds the base's by more than 1 ration plus 0.1% of the run's food produced. Hungry household-days and deaths by hunger are printed

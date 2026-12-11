@@ -43,6 +43,7 @@ import { onDayCmd } from './controller.ts';
 import { score, urgency, bid, matchBar, joined, allotted, workCommand, jobsFor } from './fit.ts';
 import { windowEnd, doyOf } from './windows.ts';
 import * as Byre from './byre.ts';
+import { callOf } from './standing.ts';
 // their fit (sim/fit), each takes the first of its list it can, the head calls for what is urgent, due today or left for the evening; one
 // on a day owed or lent (sim/days, sim/hands) takes of the tasks of the household it works for; the hours of help a head lacks, asked at
 // the morning's allotment (sim/hands, VB-470). Owns plan.day
@@ -804,7 +805,7 @@ function call(
   if (a.taking > st.tick) return; // keeping hours of its levy for itself (breach)
   if (dj && a.job !== dj && isOpen(st, dj) && c.hour <= WORK[1]) {
     // the deadline calls: from work, from the road to it, or from idling (waiting, or out for company; not at an occasion)
-    if (busy ? !a.calledTo : !a.job && unbound(a) && a.occasion === null) issue(st, calling(st, a.id, dj.key, false));
+    if (busy ? !callOf(a) : !a.job && unbound(a) && a.occasion === null) issue(st, calling(st, a.id, dj.key, false));
     return;
   }
   if (top && !a.job) return callNamed(st, p, top[1], c);

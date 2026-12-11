@@ -154,6 +154,7 @@
   "sim/sites.ts",
   "sim/kinds.ts",
   "sim/days.ts",
+  "sim/standing.ts",
   "sim/hands.ts",
   "sim/eligibility.ts",
   "sim/pose.ts",

@@ -14,6 +14,7 @@ import { SOCIAL } from './ties.ts';
 import { unbound, stayOf, travelling } from './pose.ts';
 import { release, walkTo, idle, free } from './agents.ts';
 import { pourAle, feast, surplus, FEAST } from './feast.ts';
+import { goingHome } from './standing.ts';
 //   on the green (at its village's turn), the wedding feast and the funeral ale at a farm, a call at a farm (VB-1119: the verb `call`, a
 //   pawn's evening at another household's), and the kinds sim/venues calls (the ale evening, the season's rite); who is asked, who sets
 //   out, and the due-queue that sends and ends them; the villages' turns of the meetings and the moving round. What the host lays out is
@@ -417,7 +418,7 @@ const canGo = (st: State, a: Agent, o: Occasion) =>
   !held(a, o) &&
   !((a.load ?? 0) > 0) &&
   (a.away === undefined || lodgedFor(st, a, o)) && // on the road (VB-287), or lodging away (VB-783)
-  (o.overrides || (!a.job && (unbound(a) || !!a.homeward)));
+  (o.overrides || (!a.job && (unbound(a) || goingHome(a))));
 // Pawn a lodges in the host village for the gathering whose day o is (sim/gathering's stays: why 'gathering', until its end).
 function lodgedFor(st: State, a: Agent, o: Occasion) {
   if (o.kind !== 'gathering' || travelling(a)) return false;
