@@ -4,7 +4,7 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HERD, DEER, DAY, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.ts';
-import { CROPS, landFactor } from './crops.ts';
+import { CROPS, landFactor, soilFactor } from './crops.ts';
 import { emit } from './events.ts';
 import { next as rnd } from './rng.ts';
 import * as M_sim_ownership from './ownership.ts';
@@ -103,7 +103,7 @@ function standing(st: State, fd: Field) {
   return (
     (CROPS[fd.crop].yield ?? NaN) *
     landFactor(fd.crop, fd.fert, wetNow(st, fd)) * // the crop's answer to rich land and wet ground (sim/crops)
-    fd.soil *
+    soilFactor(fd.crop, fd.soil) * // wheat answers more to the dung (sim/crops)
     (1 + tilthOf(st, fd)) *
     cropFactor(st, fd.crop) *
     (1 - HERD.stray.loss) ** (fd.trampled || 0) *
