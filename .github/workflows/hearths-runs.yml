@@ -1,0 +1,55 @@
+# The wood's hearths and felling beyond a day's walk (Kim, 11 Dec): founders 200 years and populous 80 years, medium map, 8 seeds,
+# 20-year segments, each a save. Measurement only: runs on the push that adds this file and is removed in the next commit; results are artifacts.
+name: Hearths runs
+on:
+  push:
+    branches: [claude/project-thread-ei96mc]
+    paths: [.github/workflows/hearths-runs.yml]
+permissions:
+  contents: read
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2, 3, 4, 5, 6, 7, 8]
+        scenario: [founders, populous]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run in 20-year segments
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p out
+          S=${{ matrix.seed }}
+          END=$([ ${{ matrix.scenario }} = founders ] && echo 200 || echo 80)
+          node tools/sim.js --scenario ${{ matrix.scenario }} --map medium --seed $S --years 20 --save out/seed-$S-y20.json.gz 2>&1 | tee out/seed-$S-y020.log
+          for Y in $(seq 40 20 $END); do
+            P=$((Y - 20))
+            timeout 120m node tools/sim.js --load out/seed-$S-y$P.json.gz --years 20 --save out/seed-$S-y$Y.json.gz 2>&1 | tee out/seed-$S-y$(printf %03d $Y).log
+          done
+      - name: Per-year lines as JSON
+        if: always()
+        shell: bash
+        run: |
+          node -e '
+          const fs=require("fs"),S=process.argv[1],rows=[];
+          for (const f of fs.readdirSync("out").filter(f=>f.endsWith(".log")).sort())
+            for (const l of fs.readFileSync("out/"+f,"utf8").split("\n")) {
+              const m=l.match(/^\s+(\d+)\s+(\d+)\s+\d+\s.*\s([\d.]+)\s*$/);
+              if (m) rows.push({year:+m[1],pop:+m[2],msPerDay:+m[3]});
+            }
+          fs.writeFileSync("out/seed-"+S+"-years.json",JSON.stringify({seed:+S,scenario:process.argv[2],map:"medium",cpu:require("os").cpus()[0].model,rows},null,1));
+          console.log(rows.length+" years");' ${{ matrix.seed }} ${{ matrix.scenario }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hearths-${{ matrix.scenario }}-seed-${{ matrix.seed }}
+          path: out/
