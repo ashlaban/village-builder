@@ -490,7 +490,7 @@ const inheritance = (st, yes) => {
   );
   // the round's: a farm handed on; a levy's day named by its levied head and lent to a third household of its village
   const villageOf = (h) => st.farmsteads[h.farmstead].village;
-  for (const o of levies(st).filter((x) => !x.named.length)) {
+  for (const o of levies(st).filter((x) => !x.named.length && x.window)) {
     const d0 = st.households[o.debtor.id],
       days = Array.from({ length: o.window[1] - o.window[0] + 1 }, (_, k) => o.window[0] + k);
     if (
