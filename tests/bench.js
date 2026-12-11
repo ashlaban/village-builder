@@ -51,7 +51,7 @@ assert.deepStrictEqual(B.NAMES, ['medium-y5', 'medium-ref']);
 assert(!table.includes('medium-y60') && !table.includes('400 until'));
 assert(table.includes("| Mean simulation (ms/day) | 200; today's systems; the finished game 400 |"));
 assert(table.includes('| Longest 6-minute step (ms) | 60; also on small-y40 (tests/history.js) |'));
-assert(table.includes('| Moving round, its call (ms) | 60; a 6-minute step |'));
+assert(table.includes('| Village year, its call (ms) | 60; a 6-minute step |'));
 // The shares of VB-203 (Kim, 9 November): 192 ms among today's systems, 8 kept back; slice 1's 0.1 ms taken from it (VB-219).
 assert.strictEqual(B.RESERVE.toFixed(6), '7.900000');
 assert.strictEqual(B.SYSTEM_BUDGETS['kin help and goodwill'], 0.1);
@@ -124,7 +124,7 @@ const child = spawnSync(
   fixtures.spec = () => ({cols:36,rows:26});
   const result = B.measure('medium-y5');
   assert.strictEqual(result.days,48);
-  assert(result.movingRoundMs>0 && result.meetingsMs>0, 'a whole year holds the round and the meetings');
+  assert(result.movingRoundMs>0 && result.meetingsMs>0, 'a whole year holds the village year and the meetings');
   assert.strictEqual(result.micro.routeSearches,1000);
   assert.strictEqual(result.micro.ruleCalls,1000000);
   assert(result.pawnDays>0 && result.systems.length>=10 && result.longest.length===5);
