@@ -1064,3 +1064,6 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-1490](backlog/VB-1490.md) | Page: a tile turned to meadow recolours the overview without waiting for a tree change | - | 3 | S | updateSettlement calls refreshTrees only when st.treeDirty has tiles, so a change that sets only st.biomeDirty waits for the next tree change before the overview is recoloured. |
 | [VB-1460](backlog/VB-1460.md) | Roles refresh at the age-14 birthday | - | 3 | S | age-14 role flip was only fixed by the global refresh at deaths |
 | [VB-1674](backlog/VB-1674.md) | Byre: founders seed 4 loses an animal to hunger since sleep for every pawn | - | 3 | S | Find why founders seed 4 loses a byre animal to hunger once every pawn sleeps |
+| [VB-1841](backlog/VB-1841.md) | An older save keeps the player's wish | - | 3 | S | A save from before VB-1776 loses the played pawn's chosen wish to its own choosing: mark it authored on load |
+| [VB-2113](backlog/VB-2113.md) | An old save keeps its springs | - | 3 | S | Old saves lack deposit arrays |
+| [VB-1990](backlog/VB-1990.md) | An animal is not given where its new household cannot lead it home | - | 3 | S | giveAnimal skips a gift beyond a day's walk, which otherwise starves away before the frost |
