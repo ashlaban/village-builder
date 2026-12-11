@@ -140,8 +140,23 @@ function anchorStores(hh) {
       (open ? anchorReckoning(s, O, unitIcon, ahead, aheadPlan) : '') +
       '</span></li>';
   }
+  // every other good the household holds (Kim, 10 Dec: each resource stored is shown, a new one by itself: Sim.heldGoods reads the
+  // stores' one table), its amount and no seasons: what the food and the fuel above already count is left out
+  for (const [good, n] of Sim.heldGoods(hh)) {
+    if (STORE_COUNTED.has(good) || Math.round(n) < 1) continue;
+    const name = STORE_NAMES[good] || cap(good),
+      words = `${Math.round(n)} ${name.toLowerCase()}`;
+    rows +=
+      `<li><span class="u2-aico">${goodIcon(good)}</span><span>${esc(name)}</span>` +
+      `<span class="u2-adaywrap"><span class="u2-anum" title="${esc(words)}" aria-label="${esc(words)}">${Math.round(n)}</span></span>` +
+      '<span class="u2-adaywrap"></span></li>';
+  }
   return { title: 'Stores', html: `<ul class="u2-alist u2-astore">${rows}</ul>` };
 }
+// The goods of the stores the rows above already count (the food's and the fuel's), and the names of the others where the good's own
+// word is not one (page/goodicons draws each it has; the rest the tile's).
+const STORE_COUNTED = new Set(['meals', 'flour', 'wood', 'peat', 'fish']),
+  STORE_NAMES = { bogOre: 'Bog ore', hide: 'Hides', pot: 'Pots', whetstone: 'Whetstones', poles: 'Fence poles' };
 // A good's amount a button (Kim): a tap unfolds what it is now and what it is to become. Now: what is in store, food kind by kind
 // as the outlook counts it (sim/outlook food: the grain above the seed, flour, meals, sheaves, the larder; the rest of its count fresh
 // food in the pot). To come: what the tasks of the plan bring in, season by season, then what is not counted for want of a task of the

@@ -1347,6 +1347,7 @@ console.log(
     'ownerOf',
     'seedReserve',
     'grainOf',
+    'heldGoods',
     'shareOwed',
     'fieldsWanted',
     'fieldView',
