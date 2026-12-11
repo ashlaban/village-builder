@@ -16,7 +16,8 @@ map[4] = '.....^........';
 map[5] = '.....m........';
 const w = tinyWorld(map),
   st = tinyState(w, [{ at: [3, 2], farms: 1 }], { seed: 7 });
-const { newField } = VB['sim/fieldrec'],
+const { GROUND } = VB['sim/crops'],
+  { newField } = VB['sim/fieldrec'],
   { fieldProject } = VB['sim/fieldplans'],
   { broken } = VB['sim/newground'];
 const hill = tileAt(w, 5, 4),
@@ -25,9 +26,9 @@ const hill = tileAt(w, 5, 4),
 const h = newField(w, 0, hill),
   m = newField(w, 1, marsh),
   g = newField(w, 2, grass);
-check(h.ground === 'hills' && h.fert === 0.7, `hill: ${h.ground} ${h.fert}`);
-check(m.ground === 'marsh' && m.fert === 0.5, `marsh: ${m.ground} ${m.fert}`);
-check(g.ground === 'meadow' && g.fert === 1, `meadow: ${g.ground} ${g.fert}`);
+check(h.ground === 'hills' && h.fert === GROUND[G.B.HILLS].fert, `hill: ${h.ground} ${h.fert}`);
+check(m.ground === 'marsh' && m.fert === GROUND[G.B.MARSH].fert, `marsh: ${m.ground} ${m.fert}`);
+check(g.ground === 'meadow' && g.fert === GROUND[G.B.MEADOW].fert, `meadow: ${g.ground} ${g.fert}`);
 // the plan carries the ground of the project's start, though the tile is meadow by the time it is broken
 const hh = st.households[0],
   plan = fieldProject(st, hh, hill);
