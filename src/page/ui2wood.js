@@ -191,6 +191,8 @@ const TRIPS = {
     max: () => VB['sim/drying'].FISHING_MAX,
     place: (i) => !!(w.water[i] || w.river[i]),
     noun: 'Fishing',
+    unit: 'trip',
+    verb: 'Fish',
     words: 'a trip from the nearest bank, its catch carried home',
   },
   hunt: {
@@ -199,7 +201,19 @@ const TRIPS = {
     max: () => VB['sim/deer'].HUNTING_MAX,
     place: (i) => VB['sim/deer'].edgeTile(w, i),
     noun: 'Hunting',
+    unit: 'trip',
+    verb: 'Hunt',
     words: 'a trip to the edge of the wood, home with a deer or none (in autumn and winter)',
+  },
+  brew: {
+    goal: 'brewing',
+    icon: 'ale',
+    max: () => VB['sim/chores'].BREWING_MAX,
+    place: (i) => i === playedHouse().f.house,
+    noun: 'Brewing',
+    unit: 'barrel',
+    verb: 'Brew',
+    words: 'a barrel of ale from the grain spare at home',
   },
 };
 const tripTask = (of, i) =>
@@ -210,7 +224,7 @@ const tripAmount = (of, i) => {
     n = ui.tripAt && ui.tripAt.of === of && ui.tripAt.tile === i ? ui.tripAt.n : (ui.tripN && ui.tripN[of]) || 3;
   return Math.max(1, Math.min(max, n));
 };
-// The act `of` (fish, hunt) of tile i: n trips there; or null, and why not or the task already planned here among the tile's facts.
+// The act `of` (fish, hunt, brew) of tile i: n trips (barrels) there; or null, and why not or the task already planned here among the tile's facts.
 function tripActs(of, i, facts) {
   const T = TRIPS[of];
   if (!T.place(i) || !planNow()) return null;
@@ -222,7 +236,7 @@ function tripActs(of, i, facts) {
       icon: icon + actIcon('queue'),
       n: `${t.got}/${t.n}`,
       label: `${T.noun} is in the plan`,
-      why: `${T.noun} is in the plan here: ${t.got} of ${plural(t.n, 'trip')} made.`,
+      why: `${T.noun} is in the plan here: ${t.got} of ${plural(t.n, T.unit)} done.`,
     });
     return null;
   }
@@ -238,16 +252,16 @@ function tripActs(of, i, facts) {
     return null;
   }
   const n = tripAmount(of, i),
-    name = of === 'fish' ? 'Fish' : 'Hunt';
+    name = T.verb;
   facts.push({
     k: `${of}how`,
     chip: false,
     icon,
-    why: `${name} here: ${T.words}. One task of the plan. Hold ${name} to choose how many trips.`,
+    why: `${name} here: ${T.words}. One task of the plan. Hold ${name} to choose how many.`,
   });
   return act({ hud: 'trips', of, tile: i, n }, icon, `${name} ${n}`, {
     group: 'land',
-    say: `${name} ${plural(n, 'trip')} here`,
+    say: `${name} ${plural(n, T.unit)} here`,
     go: true,
     plan: true,
     recipe: actRecipe(of, {}, n * Sim.KINDS[of].hours),

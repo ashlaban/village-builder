@@ -398,6 +398,10 @@ function placeView(i, id, hh, f) {
         ),
       );
   });
+  if (i === f.house) {
+    const brew = tripActs('brew', i, facts);
+    if (brew) acts.push(brew);
+  }
   if (i !== f.house) {
     const fell = woodActs(i, f, facts);
     if (fell) acts.push(fell);

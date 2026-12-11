@@ -427,7 +427,7 @@ const UI_CLICKS = {
   trips: (d) =>
     sayResult(
       playerPlan('add', { [TRIPS[d.of].goal]: +d.tile, n: +d.n }),
-      `Added to the plan: ${TRIPS[d.of].noun.toLowerCase()}, ${plural(+d.n, 'trip')}.`,
+      `Added to the plan: ${TRIPS[d.of].noun.toLowerCase()}, ${plural(+d.n, TRIPS[d.of].unit)}.`,
     ),
   cutwood: () =>
     sayResult(playerPlan('add', { firewood: playedHouse().f.house }), 'Added to the plan: cutting firewood.'),

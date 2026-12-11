@@ -100,7 +100,7 @@ const roundIcon = (icon, badge = '', square = '') =>
  * @typedef {{data: Record<string, string | number>, icon: string, label: string, say?: string, go?: boolean, plan?: boolean,
  *   walk?: boolean, keep?: boolean, group?: string, aria?: Record<string, string>, recipe?: Recipe | null,
  *   groupIcon?: () => string, groupLabel?: string,
- *   slider?: {tile: number, max: number, stops?: number[], of?: 'fell' | 'give' | 'swap' | 'fish' | 'hunt'}}} Act
+ *   slider?: {tile: number, max: number, stops?: number[], of?: 'fell' | 'give' | 'swap' | 'fish' | 'hunt' | 'brew'}}} Act
  */
 /**
  * What an act takes and gives, as icons with an amount (n: absent for a place or a thing without a count), its work in hours, and

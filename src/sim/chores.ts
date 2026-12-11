@@ -1,7 +1,7 @@
 // @sys sim/chores [material]: the job kinds of the household's daily work at the house: fetching water, cooking, brewing and gathering wild food;
 import type { Goal } from './methods.ts';
 import type { Household, State, Agent, Farmstead, Job, CartKind } from '../types.ts';
-import type { JobKind } from './kinds.ts';
+import type { JobKind, GoalKind } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { FRESH } from '../world/water.ts';
 import { WORK, FISH, BREW, TRAVEL, cal } from './rules.ts';
@@ -18,6 +18,7 @@ import * as M_sim_thirst from './thirst.ts';
 import { dailyNeed, floorOf, spareDays, spareUrgency } from './hunger.ts';
 import * as Carts from './carts.ts';
 import * as Value from './value.ts';
+import { plansIn, taskAt, goalGot } from './steps.ts';
 //   what turns something of the world (the well, the woods' berries) into something in the house (the wood: sim/wood, VB-2011)
 // VB-418: these kinds have no domain module of their own. Each takes from one module (sim/water, sim/forage: the world) and puts into
 // another (sim/stores, sim/pot), so it lives above both, in the material layer: the beginning of target-v2's production (4.3). `brew`
@@ -35,6 +36,49 @@ const cookWanted = (st: State, hh: Household, c: Cal) =>
   hh.cookDay !== c.day && hh.waterDay === c.day && hh.wood > 0 && Pot.cookable(st, hh, dailyNeed(st, hh));
 // Ale is wanted (VB-305) while the household holds fewer barrels than its head's target (VB-698; BREW.stock by default) and has the grain
 // for one above its floor (which holds the seed reserve): a household never brews grain it needs.
+// ---- brewing as a task of the plan (Kim, 11 Dec 2026: an act on the homestead, "brew 2 barrels", that ends when they are brewed) ----
+const BREWING_MAX = 10;
+const brewKey = (hid: number) => `brew:h${hid}:plan`;
+// Whether the household's grain above its floor (sim/hunger) makes a barrel.
+const brewGrain = (st: State, hh: Household) => Stores.grainOf(hh) - floorOf(st, hh) >= BREW.grain;
+// Whether a brewing task of household hid's members' plans has barrels left.
+const brewPlanned = (st: State, hid: number) =>
+  plansIn(st, hid).some((pp) =>
+    pp.tasks.some(
+      (t) => t.key === undefined && t.kind === 'brewing' && t.n !== undefined && t.got !== undefined && t.got < t.n,
+    ),
+  );
+// brewing: n barrels of ale at the house (the task's tile), each a brewing of the kind brew there from spare grain, counted as it is
+// brewed (goalGot); its barrels wait while the grain above the household's floor makes none. Its jobs are its own by key (`keyed`).
+const brewingGoal: GoalKind = {
+  noun: 'brewing',
+  mark: null,
+  kinds: ['brew'],
+  which: ['brewed', 'gone'],
+  keyed: true,
+  args: (g) => {
+    const n = g.n === undefined || g.n === null ? 1 : g.n;
+    return Number.isInteger(n) && n >= 1 && n <= BREWING_MAX
+      ? { n, got: 0 }
+      : `cannot plan ${g.n} barrels to brew (1 to ${BREWING_MAX})`;
+  },
+  at: (st: State, hid: number, tile: number, task) => {
+    const hh = st.households[hid],
+      f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+    if (!f || hh.dissolved || f.house !== tile) return null;
+    const t = task || taskAt(st, hid, 'brewing', tile);
+    return { f, hh, tile, n: t ? t.n : 1, got: t ? t.got : 0 };
+  },
+  none: (tile: number) => `ale is brewed at the household's house, not at ${tile}`,
+  why: () => null,
+  steps: (st: State, hid: number, { n, got }) =>
+    got < n ? [{ kind: 'brew', n: n - got, from: -Infinity, keys: [brewKey(hid)] }] : [],
+  gone: (st: State, { n, got }) => (got >= n ? 'brewed' : null),
+  deadline: () => null,
+  hold: (st: State, hid: number) => (brewGrain(st, st.households[hid]) ? null : ['brewgrain', BREW.grain]),
+  ask: (st: State, hid: number, task) => !!task && !st.jobs.has(brewKey(hid)) && brewGrain(st, st.households[hid]),
+};
+const GOALS = { brewing: brewingGoal };
 const brewWanted = (st: State, hh: Household) =>
   Stores.aleOf(st, hh) < target(st, hh, 'ale') && Stores.grainOf(hh) - floorOf(st, hh) >= BREW.grain;
 // Gathering: from summer day FORAGE.from + 1 to the end of autumn.
@@ -182,12 +226,17 @@ const KINDS: Record<string, JobKind> = {
     hands: 1,
     type: 'household',
     urgency: (st: State, j, c: Cal, U) => U.brew,
-    // a barrel from the grain, if it is still surplus when the work is done
+    // a barrel from the grain, if it is still surplus when the work is done; a barrel of a brewing task counted on it
     done: (st: State, j, hh: Household) => {
-      if (Stores.grainOf(hh) - floorOf(st, hh) >= BREW.grain) Stores.brew(st, hh);
+      if (!brewGrain(st, hh)) return;
+      Stores.brew(st, hh);
+      if (j.key === brewKey(hh.id) && hh.farmstead !== null)
+        goalGot(st, hh.id, 'brewing', st.farmsteads[hh.farmstead].house);
     },
-    // in autumn and winter, once the harvest is in, while ale is wanted (brewWanted)
+    // a brewing task's barrel, whenever grain enough is spare (the plan says so); and in autumn and winter, once the harvest is in,
+    // while ale is wanted (brewWanted)
     available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+      if (brewPlanned(st, hh.id) && brewGrain(st, hh)) post(brewKey(hh.id), f.house, { farm: f });
       if ((c.season === 2 || c.season === 3) && brewWanted(st, hh))
         post(`brew:h${hh.id}:${c.day}`, f.house, { farm: f });
     },
@@ -294,4 +343,4 @@ M_sim_methods.carry(KINDS.water, 'water', {
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 KINDS.water.spills = true;
-export { KINDS, cookWanted };
+export { KINDS, GOALS, BREWING_MAX, cookWanted };
