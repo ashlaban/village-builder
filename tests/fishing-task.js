@@ -29,9 +29,12 @@ const task = () => Sim.planView(st, id).tasks.find((t) => t.kind === 'fishing');
 assert(task(), 'the fishing task is in the plan');
 let trips = 0;
 for (let h = 0; h < 24 * 6 && task(); h++) {
-  Sim.advance(st, 1);
   const j = st.jobs.get(`fish:h${hh.id}:w${tile}`);
-  assert(!j || !j.suggested, 'its trip is planned work, not a suggestion');
+  assert(
+    h === 0 || !j || !j.suggested,
+    'its trip is planned work, not a suggestion (from the review the edit asks for)',
+  );
+  Sim.advance(st, 1);
 }
 const P = Sim.planView(st, id);
 assert(!task(), 'the fishing task ended within 6 days');

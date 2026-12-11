@@ -535,6 +535,7 @@ const GOALS: Record<string, GoalKind> = {
   ...M_sim_camp.GOALS,
   ...M_sim_giftplan.GOALS,
   ...Drying.GOALS,
+  ...M_sim_deer.GOALS,
 };
 // The goal kind of task t (a task at a tile: no key), or null for a task by key.
 const goalOf = (t: PawnTask) => (t.key === undefined && GOALS[t.kind] ? t.kind : null);

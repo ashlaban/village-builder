@@ -547,17 +547,19 @@ function fellMove(e) {
           : null
         : give
           ? ui.giveAt
-          : of === 'fish'
-            ? ui.fishAt
+          : TRIPS[of]
+            ? ui.tripAt && ui.tripAt.of === of
+              ? ui.tripAt
+              : null
             : ui.fellAt;
   if (n === null || (was && was.tile === +svg.dataset.tile && was.n === n)) return;
   if (of === 'swap')
     ui.swapN = { key: ui.ract || '', n }; // the dealer's lots asked for by the unfolded act (page/ui2occ)
   else if (give)
     ui.giveAt = { tile: +svg.dataset.tile, n }; // the rations Give offers there (page/ui2give)
-  else if (of === 'fish') {
-    ui.fishAt = { tile: +svg.dataset.tile, n };
-    ui.fishN = n; // the trips a water tile's Fish offers next (page/ui2wood)
+  else if (TRIPS[of]) {
+    ui.tripAt = { of, tile: +svg.dataset.tile, n };
+    ui.tripN = { ...ui.tripN, [of]: n }; // the trips Fish or Hunt offers next (page/ui2wood)
   } else {
     ui.fellAt = { tile: +svg.dataset.tile, n };
     ui.fellN = n; // the amount a forest tile's Fell offers next

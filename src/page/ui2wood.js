@@ -181,53 +181,76 @@ function houseWood(F) {
     }),
   };
 }
-// ---- fishing: an act on a water tile, n trips from its nearest bank (sim/drying's fishing goal) ----
-const FISH_STOPS = [1, 2, 3, 5, 10, 20];
-const fishTask = (i) => (planNow() || { tasks: [] }).tasks.find((t) => t.kind === 'fishing' && t.site === i) || null;
-// The trips chosen on water tile i's slider (ui.fishAt), else the ones last chosen, else 3.
-const fishAmount = (i) => {
-  const max = VB['sim/drying'].FISHING_MAX;
-  return Math.max(1, Math.min(max, ui.fishAt && ui.fishAt.tile === i ? ui.fishAt.n : ui.fishN || 3));
+// ---- fishing and hunting: an act on a water tile or on a forest edge with deer near, n trips (sim/drying's fishing, sim/deer's hunting
+// goal; Kim, 11 Dec 2026), with the same slider as Fell ----
+const TRIP_STOPS = [1, 2, 3, 5, 10, 20];
+const TRIPS = {
+  fish: {
+    goal: 'fishing',
+    icon: 'fish',
+    max: () => VB['sim/drying'].FISHING_MAX,
+    place: (i) => !!(w.water[i] || w.river[i]),
+    noun: 'Fishing',
+    words: 'a trip from the nearest bank, its catch carried home',
+  },
+  hunt: {
+    goal: 'hunting',
+    icon: 'hunt',
+    max: () => VB['sim/deer'].HUNTING_MAX,
+    place: (i) => VB['sim/deer'].edgeTile(w, i),
+    noun: 'Hunting',
+    words: 'a trip to the edge of the wood, home with a deer or none (in autumn and winter)',
+  },
 };
-// The act of a water tile: fish here, n trips; or null, and why not or the task already planned here among the tile's facts.
-function fishActs(i, facts) {
-  if (!(w.water[i] || w.river[i]) || !planNow()) return null;
-  const t = fishTask(i);
+const tripTask = (of, i) =>
+  (planNow() || { tasks: [] }).tasks.find((t) => t.kind === TRIPS[of].goal && t.site === i) || null;
+// The trips chosen on tile i's slider of act `of` (ui.tripAt), else the ones last chosen, else 3.
+const tripAmount = (of, i) => {
+  const max = TRIPS[of].max(),
+    n = ui.tripAt && ui.tripAt.of === of && ui.tripAt.tile === i ? ui.tripAt.n : (ui.tripN && ui.tripN[of]) || 3;
+  return Math.max(1, Math.min(max, n));
+};
+// The act `of` (fish, hunt) of tile i: n trips there; or null, and why not or the task already planned here among the tile's facts.
+function tripActs(of, i, facts) {
+  const T = TRIPS[of];
+  if (!T.place(i) || !planNow()) return null;
+  const t = tripTask(of, i),
+    icon = actIcon(T.icon);
   if (t) {
     facts.push({
-      k: 'fishing',
-      icon: actIcon('fish') + actIcon('queue'),
+      k: T.goal,
+      icon: icon + actIcon('queue'),
       n: `${t.got}/${t.n}`,
-      label: 'Fishing is in the plan',
-      why: `Fishing is in the plan here: ${t.got} of ${plural(t.n, 'trip')} made.`,
+      label: `${T.noun} is in the plan`,
+      why: `${T.noun} is in the plan here: ${t.got} of ${plural(t.n, 'trip')} made.`,
     });
     return null;
   }
-  const why = VB['sim/kinds'].goalWhy(st, st.player.pawn, 'fishing', i);
+  const why = VB['sim/kinds'].goalWhy(st, st.player.pawn, T.goal, i);
   if (why) {
     facts.push({
-      k: 'fishing',
-      icon: actIcon('no') + actIcon('fish'),
+      k: T.goal,
+      icon: actIcon('no') + icon,
       n: '',
-      label: 'No fishing here',
-      why: `No fishing here: ${plainWords(why)}.`,
+      label: `No ${T.noun.toLowerCase()} here`,
+      why: `No ${T.noun.toLowerCase()} here: ${plainWords(why)}.`,
     });
     return null;
   }
-  const n = fishAmount(i),
-    max = VB['sim/drying'].FISHING_MAX;
+  const n = tripAmount(of, i),
+    name = of === 'fish' ? 'Fish' : 'Hunt';
   facts.push({
-    k: 'fishhow',
+    k: `${of}how`,
     chip: false,
-    icon: actIcon('fish'),
-    why: 'Fish here: a trip from the nearest bank, its catch carried home. One task of the plan. Hold Fish to choose how many trips.',
+    icon,
+    why: `${name} here: ${T.words}. One task of the plan. Hold ${name} to choose how many trips.`,
   });
-  return act({ hud: 'fish', tile: i, n }, actIcon('fish'), `Fish ${n}`, {
+  return act({ hud: 'trips', of, tile: i, n }, icon, `${name} ${n}`, {
     group: 'land',
-    say: `Fish ${plural(n, 'trip')} here`,
+    say: `${name} ${plural(n, 'trip')} here`,
     go: true,
     plan: true,
-    recipe: actRecipe('fish', { fish: n }, n * Sim.KINDS.fish.hours),
-    slider: { tile: i, max, stops: FISH_STOPS, of: 'fish' },
+    recipe: actRecipe(of, {}, n * Sim.KINDS[of].hours),
+    slider: { tile: i, max: T.max(), stops: TRIP_STOPS, of },
   });
 }

@@ -399,10 +399,12 @@ function placeView(i, id, hh, f) {
       );
   });
   if (i !== f.house) {
-    const fell = woodActs(i, f, facts),
-      fish = fishActs(i, facts);
+    const fell = woodActs(i, f, facts);
     if (fell) acts.push(fell);
-    if (fish) acts.push(fish);
+    for (const of of ['fish', 'hunt']) {
+      const a = tripActs(of, i, facts);
+      if (a) acts.push(a);
+    }
   }
   const here = (V.projects || []).find((p) => p.tile === i) || null, // the project under way on this tile, of several (VB-1651)
     making = !!here && here.what === 'field',
