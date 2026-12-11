@@ -141,10 +141,10 @@ const kept = (hh: Household) => Pot.driedHeld(hh);
 // Herring: a catch from the sea.
 const isSea = (st: State, water: number | undefined) => water !== undefined && st.w.ocean[water] === 1;
 // The rations of herring the household's salt salts.
-const herringSalt = (hh: Household) => (hh.salt || 0) / FISH.saltPerHerring;
+const herringSalt = (hh: Household) => Stores.heldOf(hh, 'salt') / FISH.saltPerHerring;
 // Up to n rations of herring salted, as far as the household's salt goes: salt and rations booked; returns the rations salted.
 function saltHerring(st: State, hh: Household, n: number) {
-  const salted = Math.min(n, (hh.salt || 0) / FISH.saltPerHerring);
+  const salted = Math.min(n, Stores.heldOf(hh, 'salt') / FISH.saltPerHerring);
   if (!(salted > 1e-9)) return 0;
   Stores.take(st, hh, 'salt', salted * FISH.saltPerHerring, 'salting');
   Stores.record(st, hh, 'salt herring', salted, 'salting');
@@ -170,7 +170,7 @@ function toRack(st: State, hh: Household, sea = false) {
   const need = dailyNeed(st, hh),
     room = Targets.target(st, hh, 'dried fish') - kept(hh) - (hh.rack || 0);
   let n = Math.min(room, Pot.freshHeld(st, hh, 'fish') - need * FOODS.fish.keeps);
-  if (sea) n = Math.min(n, (hh.salt || 0) / FISH.saltPerHerring);
+  if (sea) n = Math.min(n, Stores.heldOf(hh, 'salt') / FISH.saltPerHerring);
   if (!(n > 1e-9)) return 0;
   const got = Pot.takeFresh(st, hh, n, sea ? 'salting' : 'drying', 'fish').fish || 0;
   if (!(got > 0)) return 0;
@@ -325,7 +325,11 @@ const KINDS: Record<string, JobKind> = {
       )
         return;
       const g = fishingPlace(st, hh, f);
-      if (g && isSea(st, g.water) && (hh.salt || 0) < FISH.trip * (g.boat ? BOAT.catch : 1) * FISH.saltPerHerring)
+      if (
+        g &&
+        isSea(st, g.water) &&
+        Stores.heldOf(hh, 'salt') < FISH.trip * (g.boat ? BOAT.catch : 1) * FISH.saltPerHerring
+      )
         return;
       if (g) post(`rackfish:h${hh.id}:${g.shore}`, g.shore, { farm: f, water: g.water, boat: g.boat, leaky: g.leaky });
     },
@@ -430,7 +434,7 @@ M_sim_methods.trip(KINDS.rackfish, 'fish', {
     if (!(a.load !== undefined && a.load > 0)) return;
     if (!isSea(st, j.water)) return Stores.put(st, hh, 'fish', a.load, 'catch');
     Pot.putFresh(st, hh, 'fish', a.load, 'catch');
-    const n = Math.min(a.load, (hh.salt || 0) / FISH.saltPerHerring);
+    const n = Math.min(a.load, Stores.heldOf(hh, 'salt') / FISH.saltPerHerring);
     if (n > 1e-9) saltHerring(st, hh, Pot.takeFresh(st, hh, n, 'salting', 'fish').fish || 0);
   },
 });

@@ -273,12 +273,11 @@ document.addEventListener('visibilitychange', () => {
   autoAt = st.t;
   storeSave('auto').catch((err) => console.warn('autosave failed', err));
 });
-// At each moving round, after its last phase (VB-215; a save at the late reference takes 278 ms, VB-226): the step that crosses the end of
-// the round's last step, in whatever way the run went (a step, a frame of steps, the uncapped speed), writes the auto slot. A skip does not.
+// Each autumn, after the village year's reading (once the moving round's place; VB-215; a save at the late reference takes 278 ms,
+// VB-226): the step that crosses its step, in whatever way the run went (a step, a frame of steps, the uncapped speed), writes the auto slot. A skip does not.
 const roundEnd = (year) => {
-  const { ASK, SEASON_DAYS, YEAR, DAY, TICKS } = VB['sim/rules'],
-    { ROUND_STEPS } = VB['sim/round'];
-  return year * YEAR + (2 * SEASON_DAYS + ASK.day + ASK.passes - 1) * DAY + 12 + ROUND_STEPS / TICKS;
+  const { ASK, SEASON_DAYS, YEAR, DAY, TICKS } = VB['sim/rules'];
+  return year * YEAR + (2 * SEASON_DAYS + ASK.day) * DAY + 18 + 1 / TICKS;
 };
 let autoRound = null;
 function autosaveRound(from) {

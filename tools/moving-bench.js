@@ -19,7 +19,7 @@ for (const name of names.length ? names : ['small-y40', 'medium-ref']) {
   VB.resetCounts();
   const before = VB.count.heirRank,
     started = performance.now();
-  Sim.movingRound(st);
+  Sim.askAll(st);
   const roundMs = performance.now() - started,
     roundRank = VB.count.heirRank - before;
   const saveHash = crypto

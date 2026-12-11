@@ -261,7 +261,7 @@ function unload(st: State, a: Agent, s: Leg, x: number, y: number) {
     const hh = hhOf(st, owner);
     if (!hh || !G.store || !G.per) throw new Error(`sim/doing: ${good} has no store to be set down in`);
     Stores.put(st, hh, G.store, (n / TRAVEL.load) * G.per(st), 'felling');
-    emit(st, 'timberHome', { household: owner, tile: a.job.site, loads: Math.max(1, Math.round(n / TRAVEL.load)) });
+    emit(st, 'timberHome', { household: owner, tile: a.job.site, loads: n / TRAVEL.load }); // in loads, not rounded
   }
   a.load = 0;
   a.carry = null;

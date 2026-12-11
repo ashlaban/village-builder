@@ -86,7 +86,7 @@ function laneTaskSteps(t, e, id) {
       f = j && whole > 0 ? Math.min(1, VB['sim/progress'].doneOf(st, j, whole) / whole) : 0,
       legs = laneLegs(x.kind),
       loads = x.kind === 'wood' && t.kind === 'fell' && Number.isFinite(t.n) ? { got: t.got || 0, n: t.n } : null,
-      trips = loads ? Math.max(1, loads.n - loads.got) : 1,
+      trips = loads ? Math.max(1, Math.ceil(loads.n - loads.got - 1e-6)) : 1,
       first = n === 0,
       state = (leg) => {
         if (!first) return 'next';
@@ -115,7 +115,7 @@ function laneTaskSteps(t, e, id) {
         leg: 'round',
         state: 'next',
         hours: (trips - 1) * (tree + 2 * way), // the loads after this one, each a walk out, a tree and a carry home
-        n: `${loads.got}/${loads.n}`,
+        n: `${Math.floor(loads.got + 1e-6)}/${loads.n}`,
         f: loads.got / loads.n,
         trips,
       });

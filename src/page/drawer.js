@@ -32,7 +32,7 @@ function buildDebug() {
   $('drawerBody').innerHTML = `<p class="dm" id="dbgWhen"></p>
       <div class="dbg-row"><button type="button" data-act="skip1">Skip a year</button><button type="button" data-act="skip10">Skip ten years</button></div>
       <div class="dbg-row"><button type="button" data-act="meet">Hold the meetings now</button><button
-        type="button" data-act="move">Run the moving round</button></div>
+        type="button" data-act="move">Everyone asks now</button></div>
       <p class="dm">Drift speed of attitudes</p>
       <div class="dbg-row" role="group" aria-label="Drift speed">${[1, 10, 100]
         .map((m) => `<button type="button" data-drift="${m}" aria-pressed="${st.driftMul === m}">×${m}</button>`)
@@ -129,8 +129,8 @@ drawer.addEventListener('click', (e) => {
       dmsg(st.meetingLog[0] ? st.meetingLog[0].text : '');
       break;
     case 'move':
-      Sim.movingRound(st);
-      dmsg(`Moving round done; ${st.demand.length} want to move out.`);
+      Sim.askAll(st);
+      dmsg(`Everyone asked; ${st.demand.length} want to move out.`);
       break;
     case 'play': {
       if (!p) {

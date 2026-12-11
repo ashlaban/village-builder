@@ -156,10 +156,10 @@ function spare(st: State, hh: Household, good: string) {
     const subtype = Goods.goodOf(good).subtype;
     return hh.farmstead !== null && subtype !== null && spares(st, hh, subtype) ? 1 : 0;
   }
-  if (good === 'tar') return hh.tar || 0;
-  if (good === 'hide') return hh.hides || 0;
-  if (good === 'salt') return hh.salt || 0; // boiled at a spring (VB-700)
-  if (good === 'iron') return hh.iron || 0; // smelted from bog ore (VB-701)
+  if (good === 'tar') return Stores.heldOf(hh, 'tar');
+  if (good === 'hide') return Stores.heldOf(hh, 'hide');
+  if (good === 'salt') return Stores.heldOf(hh, 'salt'); // boiled at a spring (VB-700)
+  if (good === 'iron') return Stores.heldOf(hh, 'iron'); // smelted from bog ore (VB-701)
   if (Goods.kindIn(good) !== null && Goods.baseOf(good) === 'whetstone') return Stores.heldOf(hh, good); // VB-743
   return larderOf(hh, good);
 }

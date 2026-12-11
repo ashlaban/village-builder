@@ -226,7 +226,7 @@ async function main() {
   tick(3);
   if (!$('dbgWhen').textContent) fail('the Debug panel says nothing of when');
   q('[data-act="move"]').click();
-  if (!/^Moving round done/.test($('dbgMsg').textContent)) fail(`the moving round: ${$('dbgMsg').textContent}`);
+  if (!/^Everyone asked/.test($('dbgMsg').textContent)) fail(`everyone asks now: ${$('dbgMsg').textContent}`);
   const S = win.__lod.st(),
     victim = S.pawns.find((p) => p.died === null && !(S.player && p.id === S.player.pawn)); // by the hook: the old People sheet went
   if (victim) {

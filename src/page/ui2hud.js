@@ -525,6 +525,7 @@ if (UI2) {
       pc = e.target.closest('[data-pc]');
     if (pc && st && played() >= 0) {
       ui.pc = ui.pc === pc.dataset.pc ? null : pc.dataset.pc;
+      if (pc.closest('#u2Lpop')) ui.lpop = null; // the strip's small card gives way to the full one its i opens (playtest round 5)
       ui.msg = ui.pmove = ui.pinfo = null;
       redraw('plan');
       return renderHud(); // the map stays where it is: a task's card has "Show" for its place

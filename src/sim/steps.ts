@@ -719,7 +719,9 @@ on('timberHome', (st: State, { household, tile, loads }) => {
     const t = pp.tasks.find((x) => x.key === undefined && x.kind === 'fell' && x.site === tile);
     if (!t) continue;
     const { n, got } = t; // a fell task's (sim/wood)
-    if (n !== undefined && got !== undefined && got < n) t.got = Math.min(n, got + (loads || 1));
+    // counted to the part of a load, so a fell task ends with none of its timber left lying (playtest round 5: the rounding ended it
+    // with a remnant at the woods); within a hair of n is n
+    if (n !== undefined && got !== undefined && got < n) t.got = n - (got + loads) < 1e-6 ? n : got + loads;
     return;
   }
 });

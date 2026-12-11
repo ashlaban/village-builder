@@ -64,7 +64,7 @@ function placeWhy(st: State, o: Offer, c?: { args?: Pick<Offer, 'anyHands' | 'he
     return `pawn ${id} is not a living pawn with a home`;
   if (q.household === hh.id) return `pawn ${id} lives there already`;
   // one who holds an offer about its own future takes part only in that offer's step (VB-692)
-  if (id === o.to && Number.isInteger(q.ask)) return `pawn ${id} holds an open offer about its future already`;
+  if (id === o.to && Offers.askOf(st, q.id) !== null) return `pawn ${id} holds an open offer about its future already`;
   if (promisedOf(st, id)) return `pawn ${id} has a place promised already`;
   const whose = moveWhy(st, q.id, hh.id, 'service');
   if (typeof whose === 'string') return whose;
@@ -299,7 +299,7 @@ function headPlace(
       const h = pool ? (q.household === null ? null : reachHours(st, st.households[q.household], hh)) : r.h;
       if (h === null) continue;
       if (q.id === not || q.id === head || !q.alive || q.household === null || q.household === hh.id) continue;
-      if (Number.isInteger(q.ask) || serviceShut(st, q) !== null || parentIn(st, q, hh)) continue;
+      if (Offers.askOf(st, q.id) !== null || serviceShut(st, q) !== null || parentIn(st, q, hh)) continue;
       const op = answerOpinion(st, head, q.id);
       if (op <= SOCIAL.enemy) continue;
       const s = [kinship(st, head, q.id, memo) > 0 ? 0 : 1, -op, h, -handsLeft(st, q), q.id];
@@ -324,7 +324,7 @@ function askPlace(
 ) {
   const q = st.pawns[id];
   if (!q.alive || q.household === null) return 'gone';
-  if (Number.isInteger(q.ask)) return 'held';
+  if (Offers.askOf(st, q.id) !== null) return 'held';
   if (anyHands ? unfit(st, q) || wishOf(st, id, 'serve') === false : serviceShut(st, q)) return 'shut';
   const memo = new Map(),
     home = q.household;
@@ -370,7 +370,7 @@ function makePlace(st: State, from: number, to: number, hhId: number, due: numbe
   return 'made';
 }
 // Each short household's head makes his place offer, due at `due`, in household order: what the heads' own days would offer through
-// a year, at once (sim/round movingRound, the world's debug verb; and the tests, `pool` the adults weighed). Due now, the unplayed
+// a year, at once (sim/round askAll, the world's debug verb; and the tests, `pool` the adults weighed). Due now, the unplayed
 // answer at once.
 function placeAll(st: State, due = st.t, pool: number[] | null = null) {
   if (st.liveHouseholds === undefined) throw new Error('placeAll: st.liveHouseholds is not set');

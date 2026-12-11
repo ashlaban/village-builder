@@ -150,11 +150,11 @@ let report = '';
     'the children of a household with no hands to spare stay',
   );
 }
-// 4. The full moving round (Sim.movingRound) runs the rule: the old couple's farm takes a servant.
+// 4. The full moving round (Sim.askAll) runs the rule: the old couple's farm takes a servant.
 {
   const st = fresh(),
     c = labourCase(st);
-  Sim.movingRound(st);
+  Sim.askAll(st);
   check(
     c.a.members.some((id) => st.pawns[id].servant),
     'after the moving round the old couple has a servant',

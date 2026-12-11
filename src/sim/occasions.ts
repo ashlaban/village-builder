@@ -9,7 +9,7 @@ import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
 import * as Due from './due.ts';
 import { findRoute, routeCost, reachCosts } from './routes.ts';
-import { kinNear, membersOf, voiceOf, fullName, log, atFarm, age, spouseOf, unplanned } from './records.ts';
+import { kinNear, membersOf, voiceOf, fullName, log, atFarm, age, spouseOf, unplanned, meets } from './records.ts';
 import { SOCIAL } from './ties.ts';
 import { unbound, stayOf, travelling } from './pose.ts';
 import { release, walkTo, idle, free } from './agents.ts';
@@ -367,7 +367,7 @@ function callMeetings(st: State) {
     n = st.villages.length;
   for (const v of st.villages) {
     const s = st.cenv.settlements[v.id];
-    if (!s) continue;
+    if (!s || !meets(st, v)) continue; // a village of one household holds no meeting (Kim, 10 Dec)
     const people = membersOf(st, v.id),
       ids: number[] = [];
     VB.count.occasionAsked += people.length;

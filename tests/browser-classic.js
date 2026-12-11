@@ -542,7 +542,7 @@ const errors = [],
           r.fix = 0;
         });
         try {
-          Sim.movingRound(s);
+          Sim.askAll(s);
         } finally {
           rs.forEach((r) => {
             delete r.fix;

@@ -248,7 +248,7 @@ function claimFarms(st: State) {
   for (const f of st.farmsteads) if (onFarm(st, f.id) && !valid(st, f)) ended(st, f);
   for (const f of st.farmsteads) {
     if (!claimable(st, f)) continue;
-    const pick = claimants(st, f).find((id) => st.pawns[id].ask === undefined || st.pawns[id].ask === null);
+    const pick = claimants(st, f).find((id) => Offers.askOf(st, id) === null);
     if (pick !== undefined) askLand(st, pick, f.village, { farm: f.id });
   }
 }

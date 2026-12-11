@@ -12,7 +12,7 @@ const { DAY, YEAR, SEASON_DAYS, ASK, MARRIAGE } = VB['sim/rules'],
   { SOCIAL } = VB['sim/ties'];
 const { seedAsking } = VB['sim/wishes'];
 const { askFor } = VB['sim/asking'];
-const { movingRound } = VB['sim/round'];
+const { askAll } = VB['sim/round'];
 const { issue } = VB['sim/commands'];
 const { emit } = VB['sim/events'];
 const { sideScore } = VB['sim/matching'];
@@ -84,7 +84,7 @@ const fond = (st, a, b, kinds = ['worked', 'ale']) => {
   assert.ok(read(b) > read(a), `her father reads the second higher: ${read(a)} against ${read(b)}`);
   sound(st, 'two offers to one woman');
   const mark = st.record.length;
-  movingRound(st);
+  askAll(st);
   assert.strictEqual(R.spouseOf(st, 2), 14, 'she marries the better match, though it was asked second');
   const lapsed = told(st, mark, 'offerLapsed').filter((e) => e.pawn === 8 && e.other === 2);
   assert.ok(lapsed.length === 1 && /has married/.test(lapsed[0].text), 'the other offer lapses for her marriage');
@@ -103,7 +103,7 @@ const fond = (st, a, b, kinds = ['worked', 'ale']) => {
     hers = sideScore(st, st.pawns[14], st.pawns[2], 0.5, 0, 11);
   assert.ok(his >= MARRIAGE.minScore && hers < MARRIAGE.minScore, `the scene: ${his} for his side, ${hers} for hers`);
   const mark = st.record.length;
-  movingRound(st);
+  askAll(st);
   assert.notStrictEqual(R.spouseOf(st, 2), 14, 'her father refuses');
   const no = told(st, mark, 'matchRefused').find((e) => e.pawn === 14 && e.other === 2);
   assert.ok(no && no.by === 0 && no.reason === 'score', `told, with who and why: ${JSON.stringify(no)}`);
@@ -133,7 +133,7 @@ const fond = (st, a, b, kinds = ['worked', 'ale']) => {
     assert.ok(st.pawns[2].courting === 10 && st.pawns[10].courting === 2, 'the scene: she courts another');
     assert.strictEqual(Rel.opinionOf(st, 2, 0) > Rel.opinionOf(st, 2, 10), dearer, 'the scene: whom she holds dearer');
     const mark = st.record.length;
-    movingRound(st);
+    askAll(st);
     return { st, mark };
   };
   {

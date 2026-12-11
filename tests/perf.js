@@ -57,7 +57,7 @@ if (process.argv.includes('--counter-cost')) {
   return;
 }
 const adv = ms(() => Sim.advance(st, 2 * Sim.YEAR));
-const round = ms(() => Sim.movingRound(st)),
+const round = ms(() => Sim.askAll(st)),
   meet = ms(() => Sim.holdMeetings(st));
 console.log(
   `populous medium seed 7, ${st.pawns.filter((p) => p.alive).length} alive of ${st.pawns.length}: ${(adv / (2 * Sim.YEAR_DAYS)).toFixed(1)} ms/day, ` +

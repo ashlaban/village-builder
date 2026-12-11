@@ -211,7 +211,7 @@ function fuelTile(st: State, hh: Household, f: Farmstead, s: number) {
   }
   return -1;
 }
-const held = (hh: Household) => hh.salt || 0;
+const held = (hh: Household) => Stores.heldOf(hh, 'salt');
 // Whether household hh wants salt: it holds less than its head's target (by default SALT.stock while it keeps animals, none without).
 const wants = (st: State, hh: Household) => held(hh) < Targets.target(st, hh, 'salt');
 // Salt as a made good (VB-698): a household with animals keeps a boiling's worth; beyond that, what its spare hours boil, where it has a
