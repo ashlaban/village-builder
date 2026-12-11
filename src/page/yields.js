@@ -24,6 +24,7 @@ function yieldOfTile(i) {
       end: n,
       icon: GOOD_PATHS[fd.crop] ? fd.crop : 'grain',
       crop: fd.stage,
+      soil: soilAfter(fd),
     };
   }
   const H = VB['sim/rules'].HERD.herding;
@@ -31,6 +32,13 @@ function yieldOfTile(i) {
   if (st.used.has(i) && !meadowAt(i)) return null; // a house, a yard, the green: no grass to take
   const G = VB['sim/grazing'];
   return { now: G.grassOf(st, i), end: G.grassEnd(st, i), icon: 'hay' };
+}
+// What the crop standing on field fd does to its soil when it is reaped (sim/soil wearSoil, on a copy): the change in the next crop's
+// yield, as a share (peas put back up to the start, the others take; Kim, 11 Dec: show the soil's side of a crop on the overlay).
+function soilAfter(fd) {
+  const after = { crop: fd.crop, soil: fd.soil };
+  VB['sim/soil'].wearSoil(after);
+  return fd.soil > 0 ? after.soil / fd.soil - 1 : 0;
 }
 // The field or the meadow of any farm on tile i, or null.
 function fieldAt(i) {
@@ -113,6 +121,14 @@ function resetYield() {
 // ---- the labels: the tiles within YIELD_STEPS steps of the played farm's house, as marks on the land (page/ui2land landMarks) ----
 const YIELD_STEPS = 8;
 let yieldNear = { house: -1, tiles: [] };
+// A field's third line: what its crop does to the soil, as the next crop's yield, in whole per cent with the soil's icon; none when
+// it does nothing (a field's soil at the start already, under peas) or for a meadow.
+function soilLine(d) {
+  const pc = Math.round((d || 0) * 100);
+  return pc
+    ? `<span class="soil ${pc > 0 ? 'up' : 'down'}">${pc > 0 ? '+' : '\u2212'}${Math.abs(pc)}%${goodIcon('soil')}</span>`
+    : '';
+}
 // A number as the label gives it: whole, at least 1, or nothing under a half.
 const yieldNumber = (n) => (n < 0.5 ? '0' : String(Math.round(n)));
 function yieldMarks(f) {
@@ -131,7 +147,10 @@ function yieldMarks(f) {
       id: `y${i}`,
       tile: i,
       cls: 'u2-ylab',
-      html: (now ? `<span>${now}</span>` : '') + `<span class="dull">(${yieldNumber(y.end)}${icon})</span>`, // two lines (Kim)
+      html:
+        (now ? `<span>${now}</span>` : '') +
+        `<span class="dull">(${yieldNumber(y.end)}${icon})</span>` + // two lines (Kim)
+        soilLine(y.soil),
     });
   }
   return out;

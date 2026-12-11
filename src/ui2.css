@@ -4091,6 +4091,13 @@ p.u2-pinfo {
 .u2 .u2-mark.u2-ylab .dull svg {
   opacity: 0.55;
 }
+/* a field's soil line: what its crop puts back (green) or takes (brown) from the next crop's yield (Kim, 11 Dec) */
+.u2 .u2-mark.u2-ylab .soil.up {
+  color: #2f7a32;
+}
+.u2 .u2-mark.u2-ylab .soil.down {
+  color: #8a5a2b;
+}
 .u2 .far > .u2-mark.u2-ylab {
   display: none;
 }
