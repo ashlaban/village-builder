@@ -96,7 +96,6 @@ for (const seed of [1, 2, 3]) {
   assert(Number.isInteger(step().by) && step().by >= today(s), `an undated task is given a by: ${step().by}`);
   assert.strictEqual(Sim.plan(s, 0, 'remove', { i: 0 }), true);
   assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'plow:f0.0', by: 3 }), true); // a hoeing of 40 hours (Kim, 8 Dec)
-  assert.strictEqual(Sim.plan(s, 0, 'sleep', { from: 9, until: 8 }), true); // its author sleeps through: the step will not be done
   const r0 = VB.count.riskCheck;
   review();
   assert(VB.count.riskCheck > r0, 'its step weighed at the review');
@@ -110,6 +109,9 @@ for (const seed of [1, 2, 3]) {
   Steps.dateTask(s, Steps.taskHolder(s, 0), 0, { by: 3 });
   review();
   assert(step().state === 'planned' && !step().risk, 'in time again: planned again');
+  // its author sleeps through from here: the step will not be done (set after the checks in time: the plan laid out, the estimate the
+  // review weighs a hand-driven plan by since Kim's choice of 11 Dec, sees the sleep)
+  assert.strictEqual(Sim.plan(s, 0, 'sleep', { from: 9, until: 8 }), true);
   Steps.dateTask(s, Steps.taskHolder(s, 0), 0, { by: today(s) });
   review();
   const since = step().risk.since;
