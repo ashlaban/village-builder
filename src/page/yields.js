@@ -33,12 +33,25 @@ function yieldOfTile(i) {
   const G = VB['sim/grazing'];
   return { now: G.grassOf(st, i), end: G.grassEnd(st, i), icon: 'hay' };
 }
-// What the crop standing on field fd does to its soil when it is reaped (sim/soil wearSoil, on a copy): the change in the next crop's
-// yield, as a share (peas put back up to the start, the others take; Kim, 11 Dec: show the soil's side of a crop on the overlay).
+// What the crop standing on field fd does to its soil when it is reaped (sim/soil wearSoil, on a copy), as the rations it adds to or takes
+// from the next crop of its rotation on this field (sim/fields standing, this year's seasons, no strays or deer): {n, crop}, n 0 when
+// the soil keeps (Kim, 11 Dec: show the soil's side of a crop on the overlay, in rations, not per cent).
 function soilAfter(fd) {
   const after = { crop: fd.crop, soil: fd.soil };
   VB['sim/soil'].wearSoil(after);
-  return fd.soil > 0 ? after.soil / fd.soil - 1 : 0;
+  const C = VB['sim/crops'],
+    R = C.ROTATIONS[fd.rotation]?.courses || [fd.crop];
+  let k = fd.crop;
+  for (let i = 1; i <= R.length; i++) {
+    const c = R[(fd.step + i) % R.length];
+    if (!C.CROPS[c].fallow) {
+      k = c;
+      break;
+    }
+  }
+  const next = (soil) =>
+    VB['sim/fields'].standing(st, { ...fd, crop: k, soil, stage: 'growing', trampled: 0, browsed: 0 });
+  return { n: after.soil === fd.soil ? 0 : next(after.soil) - next(fd.soil), crop: k };
 }
 // The field or the meadow of any farm on tile i, or null.
 function fieldAt(i) {
@@ -121,12 +134,13 @@ function resetYield() {
 // ---- the labels: the tiles within YIELD_STEPS steps of the played farm's house, as marks on the land (page/ui2land landMarks) ----
 const YIELD_STEPS = 8;
 let yieldNear = { house: -1, tiles: [] };
-// A field's third line: what its crop does to the soil, as the next crop's yield, in whole per cent with the soil's icon; none when
-// it does nothing (a field's soil at the start already, under peas) or for a meadow.
+// A field's third line: what its crop does to the soil, as the rations it adds to or takes from the next crop, whole, with the soil's
+// icon and the next crop's; none when it comes to under a half (a field's soil at the start already, under peas) or for a meadow.
 function soilLine(d) {
-  const pc = Math.round((d || 0) * 100);
-  return pc
-    ? `<span class="soil ${pc > 0 ? 'up' : 'down'}">${pc > 0 ? '+' : '\u2212'}${Math.abs(pc)}%${goodIcon('soil')}</span>`
+  const n = Math.round(d?.n || 0);
+  return n
+    ? `<span class="soil ${n > 0 ? 'up' : 'down'}">${goodIcon('soil')}${n > 0 ? '+' : '\u2212'}${Math.abs(n)}` +
+        `${goodIcon(GOOD_PATHS[d.crop] ? d.crop : 'grain')}</span>`
     : '';
 }
 // A number as the label gives it: whole, at least 1, or nothing under a half.
