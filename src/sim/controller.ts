@@ -412,7 +412,14 @@ function add(st: State, k: Side, c: OpCmd) {
   Steps.addTask(st, holderOf(k, c), goal, at, dated(g), handsOf(g));
   if (k === 'household') Steps.planning(st, id); // its head plans: its feeder looks after it (sim/steps planners)
   // a task at a tile, or one by key that names a suggestion (sim/jobs SUGGEST: posted for its hands at the review, within the hour)
-  if (name) reviewNow(st, id); // (a suggestion named by key is posted at the edit's review, sim/plans replan)
+  if (name)
+    reviewNow(st, id); // (a suggestion named by key is posted at the edit's review, sim/plans replan)
+  // a task by key of a household's: its job, if a suggestion, is open to the household's hands at once (sim/jobs; the playtest of
+  // 11 Dec: a suggested fishing added from the suggestions row was 'not pawn 0's to take' until the review)
+  else if (k === 'household') {
+    const hid = st.pawns[id].household;
+    if (hid !== null) emit(st, 'keyPlanned', { household: hid, key: goal.key as string });
+  }
 }
 // A task added or dropped by the played head of a household planned by hand (sim/steps byHand, VB-2090): the household's plan is
 // reviewed at the next ask, so that the work its tasks carry is posted (or taken down) within the hour, not at its next planning day.

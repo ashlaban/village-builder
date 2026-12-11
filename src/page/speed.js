@@ -1,26 +1,13 @@
 // @sys page/speed: simulation pacing, the uncapped frame budget and background progress (off, with no control for now)
 const SIM_BUDGET_MS = 12,
   SIM_SLICE_HOURS = 0.1;
-const uncappedButton = document.querySelector('[data-speed="Infinity"]');
 // Keep running in background (VB-084) is off and has no control for now (11 Nov, VB-338); a control would set keepRunning and call
 // syncBackgroundRun. While it is off, the run pauses when the page is hidden or the window loses focus.
 let keepRunning = false;
 let windowFocused = document.hasFocus(),
   backgroundTimer = null,
   backgroundAt = 0;
-let speedSampleAt = 0,
-  speedSampleHours = 0;
 const simulationAway = () => document.hidden || !windowFocused;
-// The uncapped speed's button is an icon (VB-338): the rate it reaches is in its name and tooltip.
-function nameUncapped(name) {
-  uncappedButton.setAttribute('aria-label', name);
-  uncappedButton.title = `${name} (5)`;
-}
-function resetSpeedSample() {
-  speedSampleAt = performance.now();
-  speedSampleHours = 0;
-  if (uncappedButton.title !== 'Uncapped (5)') nameUncapped('Uncapped');
-}
 // ---- whole steps, drawn between (VB-244, VB-474): the page asks the simulation for whole 6-minute steps only, so a seed is the same run at
 // any frame rate as headless; it keeps here, never in st, the part of the next step its frames have asked for (stepShare, in [0, 1)), and
 // page/animate draws each walker at tick + stepShare along its leg (Sim.poseOf), so nothing of the last step is kept to be drawn. ----
@@ -50,10 +37,7 @@ function advanceSimulation(dt) {
     }
     return;
   }
-  if (!st || speed === 0 || building || skipping || !$('genScreen').hidden || !$('landing').hidden) {
-    resetSpeedSample();
-    return;
-  }
+  if (!st || speed === 0 || building || skipping || !$('genScreen').hidden || !$('landing').hidden) return;
   syncSteps();
   const before = st.t;
   // the uncapped speed runs many steps a frame: the pawns are drawn where the last step left them
@@ -64,14 +48,6 @@ function advanceSimulation(dt) {
     do {
       Sim.advance(st, SIM_SLICE_HOURS);
     } while (performance.now() < deadline);
-    speedSampleHours += st.t - before;
-    const now = performance.now(),
-      elapsed = (now - speedSampleAt) / 1000;
-    if (elapsed >= 0.5) {
-      nameUncapped(`Uncapped (${Math.round((speedSampleHours * HOUR_SECONDS) / elapsed)}×)`);
-      speedSampleAt = now;
-      speedSampleHours = 0;
-    }
   } else {
     stepShare += (dt * speed) / HOUR_SECONDS / SIM_SLICE_HOURS;
     const n = Math.floor(stepShare);
@@ -85,7 +61,6 @@ function syncBackgroundRun() {
     clearInterval(backgroundTimer);
     backgroundTimer = null;
   }
-  resetSpeedSample();
   if (!simulationAway() || !keepRunning) return;
   backgroundAt = performance.now();
   // Browsers may throttle hidden timers. Advance only a bounded interval, never a backlog on return.

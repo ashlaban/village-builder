@@ -3,7 +3,7 @@
 **The brief's first rule (Kim, 27 November): design.md section 1, The core loop.** The days ahead are the main planning surface; today shows what is happening and why; no paths on the land; a cut is ordinary; leaving undone is an act.
 
 **The new interface is the game's interface in every scenario** (`u2Live()` in `src/page/ui2.js`; choosing whom to play, the start's
-menus and the editor are still the old interface's; `?classic` shows the old one). It came to main on 24 November (PR #289), first in
+menus and the editor are still the old interface's; the old interface itself was removed in December 2026). It came to main on 24 November (PR #289), first in
 solo only. The task numbers below are as renumbered at that merge (this work's VB-1615..1642 became VB-1643..1670: main had taken
 the first seven; commit messages before the merge keep the old numbers). Kim's brief (24 November): hide the current interface, build a new one with an aggressive
 focus on usability and expressiveness, phone and desktop, playtested by Opus agents; drafts shown from time to time; earlier UI
@@ -257,8 +257,8 @@ How to work here:
 - The inbox's reserved IDs clash with tasks made by `backlog.js new` in the same run: use one or the other.
 
 ## What is built (first session)
-- The flag: `UI2` (`src/page/ui2.js`). On by default; `?classic` in the address, or `window.VB_CLASSIC` (set by `tests/lib/page.js`
-  for the page's tests and tools), shows the old interface. The old panels are hidden by one rule in `src/ui2.css`, not removed.
+- The flag: `UI2` (`src/page/ui2.js`), on by default, with `?classic` for the old interface (both removed in December 2026, when
+  the old interface went). The old panels are hidden by one rule in `src/ui2.css`, not removed.
   The start menus are still the old ones.
 - `src/ui2.css`: the new styles, the last of the stylesheets `build.js` splices after `head.html`, in the order of `src/styles.json`.
 - `src/sim/landing.js` (`Sim.landing`): a site read before anyone settles (water, soil, wood banded 0 to 3, 9 in all; `why` no farm

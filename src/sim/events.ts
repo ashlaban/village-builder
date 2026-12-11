@@ -33,6 +33,7 @@ export type EventData = {
   storeShort: { type: string; id: number; good: string };
   workDay: { pawns: number[] };
   timberHome: { household: number; tile: number; loads: number };
+  keyPlanned: { household: number; key: string };
   targetsLowered: { plan: any; c: Cal };
   seasonJudged: { hh: Household; c: Cal };
   projectHanded: { plan: any; type: string; id: number };

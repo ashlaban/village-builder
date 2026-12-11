@@ -220,21 +220,20 @@ Object.assign(UI_CLICKS, {
     if (r === true) ui.at = -1;
   },
 });
-if (UI2)
-  u2.msets.addEventListener('click', (e) => {
-    const s = e.target.closest('[data-bset]'),
-      r = e.target.closest('[data-brole]'),
-      p = e.target.closest('[data-bwho]');
-    if (s && s.dataset.bset === 'queue') ui.bq = ui.bq === 'front' ? 'back' : 'front';
-    else if (s) ui.bfold = ui.bfold === s.dataset.bset ? null : s.dataset.bset;
-    else if (r) {
-      ui.brole = r.dataset.brole;
-      ui.bfold = null;
-    } else if (p) {
-      const id = +p.dataset.bwho,
-        who = bWho();
-      ui.bwho = who.includes(id) ? who.filter((m) => m !== id) : [...who, id];
-    } else return;
-    u2.msets.dataset.key = '';
-    renderMsets();
-  });
+u2.msets.addEventListener('click', (e) => {
+  const s = e.target.closest('[data-bset]'),
+    r = e.target.closest('[data-brole]'),
+    p = e.target.closest('[data-bwho]');
+  if (s && s.dataset.bset === 'queue') ui.bq = ui.bq === 'front' ? 'back' : 'front';
+  else if (s) ui.bfold = ui.bfold === s.dataset.bset ? null : s.dataset.bset;
+  else if (r) {
+    ui.brole = r.dataset.brole;
+    ui.bfold = null;
+  } else if (p) {
+    const id = +p.dataset.bwho,
+      who = bWho();
+    ui.bwho = who.includes(id) ? who.filter((m) => m !== id) : [...who, id];
+  } else return;
+  u2.msets.dataset.key = '';
+  renderMsets();
+});

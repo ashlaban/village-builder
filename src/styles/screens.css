@@ -12,9 +12,7 @@
   }
 }
 @media (min-width: 1025px) {
-  .mobile-only {
-    display: none !important;
-  } /* over a display a later rule gives, such as .icon-btn's */
+  /* over a display a later rule gives, such as .icon-btn's */
   .menu-label {
     margin: 10px 0 5px;
   }
@@ -1233,64 +1231,6 @@ img.pf.on {
   :root {
     --dock-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
   }
-  .mobile-only {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .hud.top {
-    left: max(8px, env(safe-area-inset-left, 0px));
-    right: max(8px, env(safe-area-inset-right, 0px));
-    top: calc(env(safe-area-inset-top, 0px) + 8px);
-    padding: 0;
-    gap: 0;
-    flex-direction: column;
-  }
-  .clock {
-    position: relative;
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    padding: 6px 8px 6px 12px;
-    gap: 6px;
-    flex-wrap: nowrap;
-    justify-content: flex-end;
-    border-radius: var(--r-2);
-  }
-  .calendar {
-    flex: 1;
-    min-width: 0;
-    white-space: nowrap;
-  }
-  .clock strong {
-    font-size: 17px;
-  }
-  .clock span {
-    font-size: 13px;
-  }
-  #speedBtn {
-    color: var(--accent);
-  }
-  /* the speed picker opens over everything, the notifications too (VB-338) */
-  .speed {
-    display: none;
-    position: absolute;
-    right: 0;
-    top: calc(100% + 6px);
-    z-index: 9;
-    flex-wrap: nowrap;
-    padding: 8px;
-    border: 1px solid var(--edge);
-    border-radius: var(--r-2);
-    background: var(--node);
-    box-shadow: var(--shadow-2);
-  }
-  .speed-open .speed {
-    display: flex;
-  }
-  .hud.top:has(.speed-open) {
-    z-index: 8;
-  }
   .drawer {
     left: max(8px, env(safe-area-inset-left, 0px));
     right: max(8px, env(safe-area-inset-right, 0px));
@@ -1325,26 +1265,7 @@ img.pf.on {
   }
 }
 /* under 390px the date has no room beside the clock's five buttons: it takes a line of its own over them */
-@media (max-width: 389px) {
-  .clock {
-    flex-wrap: wrap;
-    padding: 6px 8px;
-    gap: 2px 6px;
-    justify-content: space-between;
-  }
-  .calendar {
-    flex: 1 1 100%;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 0 6px;
-  }
-  .clock strong,
-  .clock span {
-    display: inline;
-  }
-}
+
 /* ---- Options (VB-1161): the themes as cards, each with a sample of its own look. A sample carries its theme's data-theme, and the
    theme blocks apply to any element with the attribute, so it shows its theme whatever theme is on (VB-1531). ---- */
 .options .menu-label {

@@ -96,7 +96,7 @@ function followCamera() {
 function drawPlayMark() {
   playMark.clear();
   const id = played();
-  if (id < 0 || document.body.classList.contains('ui-hidden')) return;
+  if (id < 0) return;
   const p = st.pawns[id],
     a = st.agents[id],
     f = farmOf(p),
@@ -113,11 +113,9 @@ function drawPlayMark() {
 }
 // After the played pawn's death (VB-213, VB-1121; Kim, 4 Dec: "only a notification of the change"): the player goes on at once as
 // its successor by its village's customs (Sim.successor), with no pause and nothing to choose, and the change is told as news
-// (lineNews): an info alert in the new interface's top bar (page/ui2alerts), the box below with an OK in the old one, for
-// LINE_NEWS_DAYS game days. With no one of the line alive the game has ended: the page pauses and the box shows the line's summary
+// (lineNews) by the life events' cards (page/ui2life). With no one of the line alive the game has ended: the page pauses and the box shows the line's summary
 // (endSummary), with the way back to the main menu and to watching the island on. Called each frame (page/animate).
-const LINE_NEWS_DAYS = 3;
-/** @type {{t: number, dead: number, pawn: number, text: string, closed: boolean} | null} the last change of played pawn by a death */
+/** @type {{t: number, dead: number, pawn: number, text: string} | null} the last change of played pawn by a death */
 let lineNews = null;
 // Go on as dead's successor now: true when the player plays it, its news written; false when there is none or it was refused.
 function succeedNow(dead) {
@@ -128,12 +126,9 @@ function succeedNow(dead) {
       `${Sim.fullName(st.pawns[dead])} has died. You now play ${Sim.fullName(q)}, ${heShe(dead)} ${next.why}, ` +
       `${Sim.age(st, q)}${q.age < ADULT ? `: a child, who ${childLine(next.id)}` : ''}`;
   if (Sim.succeed(st, next.id) !== true) return false;
-  lineNews = { t: st.t, dead, pawn: next.id, text, closed: false };
+  lineNews = { t: st.t, dead, pawn: next.id, text };
   return true;
 }
-// The line's news while it is fresh and not closed: shown by the old interface's box (the new one's is the life events' succession badge).
-const lineNewsOpen = () =>
-  !!lineNews && !lineNews.closed && lineNews.pawn === played() && st.t < lineNews.t + LINE_NEWS_DAYS * Sim.DAY;
 // The successor's position as Whom to play shows it (holds a farm, first heir to one, a child, retired), the farms an heir is heir to named.
 function successorPlace(id, why) {
   const k = positionName(id),
@@ -144,19 +139,14 @@ function offerSuccession() {
   const box = $('succession'),
     pl = st && st.player,
     dead = pl && st.pawns[pl.pawn].died !== null ? pl.pawn : -1;
+  // the line goes on as the successor at once; the life events tell it (page/ui2life), and the map moves only when asked (Kim)
   if (dead >= 0 && pl.ended === null && succeedNow(dead)) {
-    if (!document.body.classList.contains('ui2')) focusPawn(lineNews.pawn); // the new interface moves the map only when asked (Kim)
     succAt = 0;
     return offerSuccession();
   }
   if (dead < 0) {
     succFor = -1;
-    const news = !document.body.classList.contains('ui2') && lineNewsOpen(),
-      h = news
-        ? `<span>${esc(lineNews.text)}.</span><button type="button" class="primary" data-news="ok">OK</button>`
-        : '';
-    if (news && h !== succHTML) box.innerHTML = succHTML = h;
-    if (box.hidden === news) box.hidden = !news;
+    if (!box.hidden) box.hidden = true;
     return;
   }
   const now = performance.now();
@@ -164,7 +154,7 @@ function offerSuccession() {
     succFor = dead;
     succAt = 0;
     followPlayed = false;
-    document.querySelector('[data-speed="0"]').click();
+    setSpeed(0);
   }
   if (now - succAt < 500 && !box.hidden) return;
   succAt = now;
@@ -226,11 +216,7 @@ function endSummary(dead) {
   );
 }
 $('succession').addEventListener('click', (e) => {
-  if (e.target instanceof Element && e.target.closest('button[data-news]')) {
-    if (lineNews) lineNews.closed = true;
-    $('succession').hidden = true;
-    return;
-  }
+  if (!(e.target instanceof Element)) return;
   const end = e.target.closest('button[data-end]');
   if (end && st) {
     Sim.uninhabit(st); // the ended line is let go: the island is watched on

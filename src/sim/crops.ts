@@ -18,6 +18,8 @@ export type Sown = {
   winter?: boolean;
   lost?: [season: number, day: number];
   gain?: number;
+  inherent: number;
+  wet: number;
   fallow?: undefined;
   mend?: undefined;
   hours: { plow: number; sow: number; reap: number; thresh: number };
@@ -27,7 +29,11 @@ export type Fallow = {
   sow: [season: number, from: number, to: number];
   mend: number;
   hours: { plow: number; sow?: undefined; reap?: undefined; thresh?: undefined };
-} & { [k in 'yield' | 'seed' | 'ripe' | 'wear' | 'weather' | 'ripens' | 'winter' | 'lost' | 'gain']?: undefined };
+} & {
+  [
+    k in 'yield' | 'seed' | 'ripe' | 'wear' | 'weather' | 'ripens' | 'winter' | 'lost' | 'gain' | 'inherent' | 'wet'
+  ]?: undefined;
+};
 export type Crop = Sown | Fallow;
 // A rotation: the courses a field keeps, a crop key each (fallow among them), turn by turn, and its name in words.
 export type Rotation = { courses: string[]; label: string };
@@ -62,6 +68,9 @@ const CROPS: CropTable = {
       [2, 'wet', 0.15],
     ],
     ripens: true,
+    // the measure of the others' response to the land: rich land (inherent) and wet ground (wet) as the yield and WET reckon them
+    inherent: 1,
+    wet: 1,
     hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
   // winter rye (VB-348): sown in autumn days 1 to 6, it stands the winter and the frost (winter), and is ripe in summer days 7 to 12; a
@@ -80,6 +89,9 @@ const CROPS: CropTable = {
       [-1, 'bare', 0.3],
       [1, 'wet', 0.15],
     ],
+    // rye gives on poor sandy land near what it gives on good (the poor man's grain), but winter-kills and rots on wet ground
+    inherent: 0.6,
+    wet: 1.3,
     hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
   // peas (VB-349): a spring crop, the soil mended `gain` a crop (to SOIL.start; a field manured above it keeps its soil) and no wear; hoed
@@ -97,6 +109,9 @@ const CROPS: CropTable = {
       [1, 'dry', 0.25],
     ],
     ripens: true,
+    // peas need a dry, warm, limed seedbed: wet ground drowns them, while their nodules make them no hungrier than barley
+    inherent: 1,
+    wet: 1.5,
     hours: { plow: 40, sow: 4, reap: 20, thresh: 15 },
   },
   // Land is scarce but seed and food until autumn are plentiful: the largest harvest per field, at high upfront cost and soil wear.
@@ -112,6 +127,9 @@ const CROPS: CropTable = {
       [2, 'wet', 0.2],
     ],
     ripens: true,
+    // wheat wants the best, heavy land (a farm's in-field, manured) and falls off on poor; heavy clay that lies wet hurts it
+    inherent: 1.4,
+    wet: 1.2,
     hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
   // A thin granary: little seed tied up and light wear, ripening later than barley. The smaller crop buys fewer meals on productive land.
@@ -126,6 +144,9 @@ const CROPS: CropTable = {
       [1, 'dry', 0.22],
     ],
     ripens: true,
+    // oats are the crop of poor, wet and sour land: they give near their best where barley and wheat fail (crops-history.md)
+    inherent: 0.5,
+    wet: 0.3,
     hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
   // A farm with food in reserve can give up this harvest to restore soil without spending seed.
@@ -166,12 +187,13 @@ const SOIL = {
 // fert its fertility, clear the hours its clearing adds (VB-1522; estimates, a track's hours over heath and hills; marsh waits for VB-721);
 // wood: a wood broken to a field (VB-1525; Kim, 23 Nov), felled and grubbed before its clearing (sim/fieldplans' fieldProject), its trees
 // carted home; the generator's farms and a plot's field keep to open ground (openGround). Forest 0.9, pine 0.6: estimates (leaf mould
-// against the needles' sour ground).
+// against the needles' sour ground). Marsh 0.8 (Kim, 11 Dec; was 0.5): its wetness takes its own share by the tile's moisture (WET) and
+// each crop's answer to it (CROPS wet), so the biome no longer counts the wet twice; drained, a marsh was good meadow and field.
 const GROUND = {
   [B.MEADOW]: { fert: 1, clear: 0 },
   [B.HEATH]: { fert: 0.65, clear: 3 },
   [B.HILLS]: { fert: 0.7, clear: 8 },
-  [B.MARSH]: { fert: 0.5, clear: 0 },
+  [B.MARSH]: { fert: 0.8, clear: 0 },
   [B.FOREST]: { fert: 0.9, clear: 0, wood: true },
   [B.PINE]: { fert: 0.6, clear: 0, wood: true },
 };
@@ -195,6 +217,15 @@ const fertility = (w: World, i: number, b = w.biome[i]) => GROUND[b]?.fert * (by
 const WET = { from: 0.45, most: 0.4 };
 // The share of a field's fertility tile i's wetness takes, 0 on ground no wetter than WET.from. Allocates nothing.
 const wetLoss = (w: World, i: number) => (w.hm[i] > WET.from ? (WET.most * (w.hm[i] - WET.from)) / (1 - WET.from) : 0);
+// A crop's response to the land (Kim, 11 Dec): of a field's inherent fertility `fert` (GROUND, by a river more) it takes fert ** inherent
+// (1 on middling meadow for every crop; above it on rich land, below on poor, the more the higher its `inherent`), and of the wetness's
+// loss `loss` (wetLoss, less a ditch's share) it takes loss * wet. A fallow course and an unknown crop answer as barley. Allocates nothing.
+function landFactor(crop: string, fert: number, loss: number) {
+  const C = CROPS[crop],
+    inh = C && !C.fallow ? C.inherent : 1,
+    wet = C && !C.fallow ? C.wet : 1;
+  return fert ** inh * Math.max(0, 1 - loss * wet);
+}
 
 // The fields a working hand can till, by hours (Kim, 8 Dec: what a household's hands can work is the work hours they have in the sowing
 // window over a field's hours there): FIELDS.sowDays working days of WORK hours, FIELDS.share of them in the fields, over barley's
@@ -218,6 +249,7 @@ export {
   RIVER,
   WET,
   wetLoss,
+  landFactor,
   farmable,
   openGround,
   byRiver,

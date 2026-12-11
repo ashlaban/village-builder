@@ -44,4 +44,17 @@ assert(
   ideas.every((j) => j.suggested),
   "the rule's own fishing is only suggested",
 );
+// a suggestion added from the suggestions row by its key is open to the household's hands at once, not only after the review (the
+// playtest of 11 Dec: "job fish:h0:… is not pawn 0's to take" while Who was "whoever is free")
+let idea = null;
+for (let h = 0; h < 24 * 4 && !idea; h++) {
+  Sim.advance(st, 1);
+  idea = [...st.jobs.values()].find((j) => j.suggested && j.owner && j.owner.id === hh.id) || null;
+}
+assert(idea, 'an idea of the rules is suggested');
+assert.strictEqual(Sim.plan(st, id, 'add', { key: idea.key }), true);
+assert(
+  !idea.suggested && !(idea.named && !idea.named.length),
+  `planned by key, open at once: ${JSON.stringify(idea.named)}`,
+);
 console.log(`fishing-task: fish 3 trips at water ${tile} ended caught`);

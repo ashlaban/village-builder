@@ -114,7 +114,6 @@ async function build(seed, scenario, size, save = null, quick = false) {
   $('landing').hidden = true;
   $('editor').hidden = true;
   building = true;
-  $('menuBtn').disabled = true;
   loader.classList.remove('done');
   setLoad('Raising the land', 0);
   while (demoJob) await demoJob; // a showcase island is still being raised: it is swapped in first, and out again below
@@ -128,7 +127,7 @@ async function build(seed, scenario, size, save = null, quick = false) {
   );
   await frame();
   // The new interface's solo start (page/ui2site): the land is shown with nobody on it, and seeded when the player has chosen a site
-  const landFirst = UI2 && scenario === 'solo' && !save && !custom && !quick;
+  const landFirst = scenario === 'solo' && !save && !custom && !quick;
   let sim = null;
   try {
     if (!landFirst) sim = save ? Sim.load(wd, save) : Sim.seed(wd, seed, scenario, custom ? custom.places : null);
@@ -138,7 +137,6 @@ async function build(seed, scenario, size, save = null, quick = false) {
   }
   if (!sim && !landFirst) {
     building = false;
-    $('menuBtn').disabled = false;
     const msg = save
       ? 'That save could not be loaded.'
       : 'This map has no room for that scenario. Pick another seed, size or scenario.';
@@ -233,7 +231,6 @@ async function build(seed, scenario, size, save = null, quick = false) {
   else if (quick && !sim.player && suggestedPawn() >= 0) playAs(suggestedPawn());
   else if (!save && !sim.player) openChoose();
   building = false;
-  $('menuBtn').disabled = false;
 }
 
 // The showcase island: a very small generated one with its villages standing (populous; founders where that finds no room), raised

@@ -2,14 +2,13 @@
 // read from an index.html on disk, so a run tests the sources as they are and no built file has to be kept beside them.
 const { execFileSync } = require('child_process'),
   path = require('path');
-// The new interface (page/ui2) is what the page's tests and tools drive; `{ ui2: false }` asks for the old one while it is still built.
+// The new interface (page/ui2) is what the page's tests and tools drive (the old one's last tests moved or went, Kim 11 Dec 2026).
 const built = () =>
   execFileSync('node', [path.join(__dirname, '..', '..', 'build.js'), '--stdout'], {
     encoding: 'utf8',
     maxBuffer: 64 << 20,
   });
-const builtPage = ({ ui2 = true } = {}) =>
-  ui2 ? built() : built().replace('<script>', '<script>window.VB_CLASSIC = true;</script>\n<script>');
+const builtPage = () => built();
 // The new interface's pace (page/ui2): the button of pace v is pressed only when the game is not at it already (Pause pressed while
 // paused goes on). Pressed in the page, as its tests pressed the old bar's: the corner shows only while a game is played.
 // The pressed state is drawn by the game's frame (page/ui2 u2Frame; a test may cap its rate at 12 a second), so it is read a quarter
@@ -38,7 +37,4 @@ const mainMenu = async (page) => {
   await dismissLife(page);
   return page.click('#u2Menu');
 };
-// The old interface, for the tests and tools not yet moved to the new one (removing the old interface, step 1): each calls this, so
-// `grep -rn classicPage tests tools` lists what is left to move.
-const classicPage = () => builtPage({ ui2: false });
-module.exports = { builtPage, classicPage, setPace, pause, mainMenu, dismissLife };
+module.exports = { builtPage, setPace, pause, mainMenu, dismissLife };

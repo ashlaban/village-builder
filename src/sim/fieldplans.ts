@@ -3,7 +3,7 @@ import type { Field, Household, State, World, Farmstead, HouseholdPlan } from '.
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { ECON, FIELDS, SPEED, cal, YEAR_DAYS } from './rules.ts';
-import { CROPS, ROTATIONS, GROUND, SOIL, farmable, fertility, wetLoss } from './crops.ts';
+import { CROPS, ROTATIONS, GROUND, SOIL, farmable, fertility, wetLoss, landFactor } from './crops.ts';
 import { targetOf } from './steps.ts';
 import { bfs } from './hex.ts';
 import { walkable } from './walking.ts';
@@ -208,9 +208,29 @@ function siteTerms() {
 // timber in hours (SITE.wood, VB-1525), at least nothing. Allocates nothing.
 const makingHours = (st: Pick<State, 'w'>, t: number) =>
   Math.max(0, woodHours(st.w, t) + clearHours(st, t) + BREAK_HOURS - SITE.wood * woodOn(st.w, t));
-const siteScore = (st: Pick<State, 'w'>, t: number, d: number, k = siteTerms()) =>
-  (k.grain * fertility(st.w, t) * (1 - wetLoss(st.w, t)) * (st.w.dev && st.w.dev[t] ? k.start : k.fresh)) /
-  (k.work + makingHours(st, t) / SITE.years + (2 * SITE.trips * d) / SPEED);
+// `crops`: the sown courses of the farm's rotation, whose answer to the land (sim/crops landFactor, Kim 11 Dec) the head weighs, by their
+// mean: a farm in wheat seeks the rich land, one in oats takes the poor or wet. The generator places before the crops are drawn, by the
+// reference crop (barley), as does a farm with none.
+function siteScore(st: Pick<State, 'w'>, t: number, d: number, k = siteTerms(), crops: readonly string[] = REFERENCE) {
+  const fert = fertility(st.w, t),
+    loss = wetLoss(st.w, t);
+  let land = 0;
+  for (const c of crops) land += landFactor(c, fert, loss);
+  land /= crops.length;
+  return (
+    (k.grain * land * (st.w.dev && st.w.dev[t] ? k.start : k.fresh)) /
+    (k.work + makingHours(st, t) / SITE.years + (2 * SITE.trips * d) / SPEED)
+  );
+}
+const REFERENCE = Object.freeze(['barley']);
+// The sown courses of the rotation household hh's farm f farms by (or would), for siteScore.
+function sownCourses(st: State, f: Farmstead) {
+  const hh = f.household === null || f.household === undefined ? null : st.households[f.household];
+  if (!hh) return REFERENCE;
+  const R = ROTATIONS[rotationOf(st, hh)];
+  const sown = R ? R.courses.filter((c) => !CROPS[c].fallow) : [];
+  return sown.length ? sown : REFERENCE;
+}
 // The one rule for a field's site (Kim, 27 Nov: no difference between a farm head and the village generator): the generator, the
 // editor and a new plot score a field as a head does, d steps from the house out by its gate (sim/layout FIELD_RULE, VB-1951). It reads
 // the world alone (siteScore reads st.w), so a world being generated, with no run yet, is scored the same.
@@ -234,10 +254,11 @@ function chooseTile(st: State, f: Farmstead, free = (t: number) => freeFor(st, t
     own = new Set(f.fields.map((fd: Field) => fd.tile)),
     may = farmedLand(w, st.villages, st.villages[f.village], f.house, st),
     k = siteTerms(),
+    crops = sownCourses(st, f),
     scored = [];
   for (const [t, d] of gateSteps(w, f.house, REACH)) {
     if (d < 1 || mown.has(t) || fieldBar(st, t, free, built, may) !== null) continue;
-    scored.push([t, siteScore(st, t, d, k) * (nextTo(w, t, own) ? SITE.together : 1)]);
+    scored.push([t, siteScore(st, t, d, k, crops) * (nextTo(w, t, own) ? SITE.together : 1)]);
   }
   // the best that its makers can walk to by land all year (VB-329): asked best first, so one search is made as a rule
   scored.sort((a, b) => b[1] - a[1]); // stable: of equal scores the first found, as before

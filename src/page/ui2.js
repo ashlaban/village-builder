@@ -1,13 +1,10 @@
-// @sys page/ui2: the new interface's shell, the main one in every scenario (`?classic`: the old one): its top bar and the settler's strip; styles: src/ui2.css
+// @sys page/ui2: the interface's shell in every scenario: its top bar and the settler's strip; styles: src/ui2.css
 // ======== the new interface ========
-// A second interface over the same map and the same Sim, built for a phone's thumb first and a desk's pointer second. It is the page's
-// own: it reads st and acts through Sim, as the old one does. With it on (body.ui2) the old panels are hidden, not removed: the old
-// interface's tests and tools ask for it (window.VB_CLASSIC, tests/lib/page.js), and `?classic` in the address shows it by hand.
-// It is the main interface (Kim): it shows in every scenario once whom to play is chosen (that panel is still the old
-// interface's), and in solo from the choice of a landing on; the start's menus and the editor are the old interface's.
-// UI2 says it may show at all; u2Live() that it shows now.
-const UI2 = !window.VB_CLASSIC && !/[?&]classic\b/.test(location.search);
-const u2Live = () => UI2 && !demo && (!!site || (!!st && !choose)); // every scenario (Kim); whom to play is still the old panel
+// The interface over the map and the Sim, built for a phone's thumb first and a desk's pointer second: it reads st and acts through Sim.
+// It shows in every scenario once whom to play is chosen (that screen is still the old look, VB-2196), and in solo from the choice of a
+// landing on; the start's menus and the editor have their own. The old interface it replaced went in Dec 2026 (Kim, 4 and 11 Dec).
+// u2Live() says it shows now.
+const u2Live = () => !demo && (!!site || (!!st && !choose)); // every scenario (Kim); whom to play has its own screen
 let u2Shown = false;
 // The speeds offered: pause and three paces, named by what they are for (a day at 1× is a slow walk; a week wants 10×).
 const U2_SPEEDS = [1, 10, 30]; // a day at 1× is a slow walk; a week wants 10×
@@ -147,7 +144,6 @@ function u2Place() {
   }
 }
 function u2Init() {
-  if (!UI2) return;
   const root = document.createElement('div');
   root.className = 'u2';
   root.id = 'u2';
@@ -227,12 +223,12 @@ function u2Init() {
   u2.menu.addEventListener('click', () => showLanding());
   // the debug corner under the main menu (Kim, 7 Dec 2026): the old interface's debug drawer (page/drawer), taken into the new interface
   // and unfolded under it in its look (src/ui2.css)
-  if (UI2) u2.dbgwrap.appendChild(document.getElementById('drawer')); // in the old interface it stays where it is
+  u2.dbgwrap.appendChild(document.getElementById('drawer'));
   u2.dbg.addEventListener('click', () => openDrawer('debug'));
 }
 // Each frame (page/frame): the date and the speed pressed, written only when they change.
 function u2Frame() {
-  if (!UI2 || !u2) return;
+  if (!u2) return;
   const live = u2Live();
   if (live !== u2Shown) {
     u2Shown = live;

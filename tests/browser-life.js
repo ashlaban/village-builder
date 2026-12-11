@@ -15,7 +15,7 @@ const root = path.join(__dirname, '..'),
   pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
 const HOOK = 'let st = null,\n';
 const html = browserHTML(
-  builtPage({ ui2: true }).replace(
+  builtPage().replace(
     HOOK,
     "VB['sim/choices'].declare('testdecide', { label: 'Test the card', icon: 'land', who: (st, id) => st.pawns[id].alive, " +
       "options: () => [{}], prereqs: () => [], take: () => 'Granted the torp to the test' });\n" +

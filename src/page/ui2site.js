@@ -279,27 +279,25 @@ function u2Welcome(id, f) {
   u2.welcome.querySelector('button').focus({ preventScroll: true });
 }
 // Esc, while choosing: from a place read back to the places scouted (before the page's own keys, which would open the main menu).
-if (UI2)
-  window.addEventListener(
-    'keydown',
-    (e) => {
-      if (e.key !== 'Escape' || !site || site.at < 0 || !$('landing').hidden) return;
-      e.stopImmediatePropagation();
-      siteChoose(-1, false);
-    },
-    true,
-  );
-if (UI2)
-  u2.u2.addEventListener('click', (e) => {
-    const sc = e.target.closest('[data-scout]'),
-      b = e.target.closest('[data-site]'),
-      l = e.target.closest('[data-lens]');
-    if (l && site) siteLens(l.dataset.lens);
-    else if (sc && site) siteChoose(site.best[+sc.dataset.scout].tile, true);
-    else if (b && b.dataset.site === 'settle') siteSettle();
-    else if (b && b.dataset.site === 'begin') {
-      u2.welcome.hidden = true;
-      planBegin();
-      setSpeed(1);
-    }
-  });
+window.addEventListener(
+  'keydown',
+  (e) => {
+    if (e.key !== 'Escape' || !site || site.at < 0 || !$('landing').hidden) return;
+    e.stopImmediatePropagation();
+    siteChoose(-1, false);
+  },
+  true,
+);
+u2.u2.addEventListener('click', (e) => {
+  const sc = e.target.closest('[data-scout]'),
+    b = e.target.closest('[data-site]'),
+    l = e.target.closest('[data-lens]');
+  if (l && site) siteLens(l.dataset.lens);
+  else if (sc && site) siteChoose(site.best[+sc.dataset.scout].tile, true);
+  else if (b && b.dataset.site === 'settle') siteSettle();
+  else if (b && b.dataset.site === 'begin') {
+    u2.welcome.hidden = true;
+    planBegin();
+    setSpeed(1);
+  }
+});
