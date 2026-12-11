@@ -92,14 +92,6 @@
   :where(.genscreen, .choose-bar) button {
     min-height: 44px;
   }
-  .act-form select,
-  .act-form input {
-    min-height: 36px;
-  }
-  .stepper button {
-    width: 36px;
-    height: 36px;
-  }
   .play .queue button,
   .save-acts button,
   .save-arch h3 button {
@@ -1376,12 +1368,6 @@ img.pf.on {
     right: max(8px, env(safe-area-inset-right, 0px));
     bottom: calc(var(--dock-bottom) + 62px);
   }
-  .act-banner {
-    width: auto;
-    left: max(8px, env(safe-area-inset-left, 0px));
-    right: max(8px, env(safe-area-inset-right, 0px));
-    transform: none;
-  }
   .lod {
     display: none;
   }
@@ -1538,10 +1524,6 @@ img.pf.on {
 }
 .guide-more {
   margin: 4px 0 0 32px;
-}
-#actBanner .guide-link {
-  display: block;
-  font-size: 13px;
 }
 @media (pointer: coarse) {
   .guide-tabs button,

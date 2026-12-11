@@ -342,18 +342,10 @@ function pick(sx, sy, inspect = true) {
     }
     return;
   }
-  if (!inspect && tool && tool.kind === 'plan') {
-    planPoint(loc(...toWorld(sx, sy), [0, 0])); // the plan's tool reads the tile pointed at into its banner (page/plan, VB-1027)
-    return;
-  }
-  if (!inspect && (selectionPinned || tool || (activePanel && activePanel !== 'tile'))) return; // no hover card over the map tool
+  if (!inspect && (selectionPinned || (activePanel && activePanel !== 'tile'))) return; // no hover card over another panel
   if (inspect) selectionPinned = true;
   const [x, y] = toWorld(sx, sy),
     pw = pawnAt(x, y);
-  if (inspect && tool) {
-    toolTap(pw, labelAt(x, y), loc(x, y, [0, 0]));
-    return;
-  } // the map tool waits for a tile (page/tool)
   if (pw >= 0) {
     if (inspect || pw !== selPawn) selectPawn(pw, inspect);
     return;

@@ -149,7 +149,6 @@ async function build(seed, scenario, size, save = null, quick = false) {
   }
   closeChoose();
   followPlayed = false;
-  endTool();
   playMsg = null;
   skipCursor = null;
   skipLast = null;
