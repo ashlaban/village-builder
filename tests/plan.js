@@ -782,8 +782,9 @@ function SOWN(fd) {
   Sim.setAuto(st, st.player.pawn, true);
   assert(!P.heldOff(st, 0));
 }
-// 10. VB-1652: an `unposted` task names the household's own rule that holds its job back: a plant task on a field beyond what its hands
-// till shows the cap; a hay task with hay enough shows that; else the next review.
+// 10. VB-1652: an `unposted` task names the household's own rule that holds its job back: a hay task with hay enough shows that; else
+// the next review. A plant task on a field beyond what its hands till is not held (Kim, 11 Dec: the cap is the head's estimate for
+// the fields it chooses, no hard rule; the player and a head may overreach).
 {
   const st = alone({ herds: true }),
     f = st.farmsteads[0],
@@ -805,10 +806,9 @@ function SOWN(fd) {
   const cap = TG(st.plans.households.get(0)).workable;
   assert(cap < f.fields.length, `the cap ${cap} below the fields`);
   const w = Sim.planView(st, st.player.pawn).tasks.find((t) => t.site === last.tile).waits;
-  assert.deepStrictEqual([w.why, w.kind, w.rule], ['unposted', 'plow', 'hands'], JSON.stringify(w));
-  assert.match(w.text, new RegExp(`hands till ${cap} fields?; the field at ${last.tile} is beyond them`));
-  assert(RULES.includes(w.rule) && RULES.includes('review'), 'a rule of the closed list');
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(w)), w, 'plain data');
+  assert(!w || w.rule !== 'hands', `the field past the cap is not held by the hands: ${JSON.stringify(w)}`);
+  assert(!RULES.includes('hands') && RULES.includes('review'), 'no hands rule in the closed list');
+  if (w) assert.deepStrictEqual(JSON.parse(JSON.stringify(w)), w, 'plain data');
   while (VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length) Sim.plan(st, st.player.pawn, 'remove', { i: 0 });
   // the hay: in the haymaking (its first day at noon; sim/windows HAYING), with the barn full
   Sim.advance(st, VB['sim/windows'].HAYING[0] * DAY + 12 - st.t);

@@ -1,37 +1,22 @@
-// @sys sim/round [agency]: the village year (villageYear), matchDay, the moving round run at once only (VB-692): each day a village's step answers the offers
+// @sys sim/round [agency]: what was the moving round's (gone: Kim, 9-11 Dec 2026; each job done when asked): the village year's reading
 import type { State, Pawn, Offer, Village } from '../types.ts';
 import * as VB from '../vb.ts';
-import { cal, DAY, YEAR, SEASON_DAYS, HUNGER, MARRIAGE, ASK } from './rules.ts';
+import { DAY, YEAR, SEASON_DAYS, ASK } from './rules.ts';
 import { issue } from './commands.ts';
 import * as Crowding from './crowding.ts';
-import {
-  log,
-  age,
-  spouseOf,
-  settlementIdOf,
-  practice,
-  spokesmanOf,
-  personEvent,
-  fullName,
-  unplanned,
-} from './records.ts';
-import { chooseWishes, wishOf, authored } from './wishes.ts';
-import { heldBy, conclude, BASES, pawnSide } from './offers.ts';
+import { spouseOf, settlementIdOf, practice, spokesmanOf, personEvent, fullName } from './records.ts';
+import { chooseWishes, wishOf } from './wishes.ts';
+import { heldBy, conclude, BASES, dueOffers } from './offers.ts';
 import { startPlots } from './allotment.ts';
-import { VILLAGE_STEPS } from './occasions.ts';
 import { countDemand, refreshRoles } from './heirs.ts';
 import * as M_sim_tenancy from './tenancy.ts';
-import { kinOk, poolFor, sideScore, matchRules, wishedMatches, matchBar, askerOf, askedOf } from './matching.ts';
+import { sideScore, matchRules, wishedMatches, matchBar, askerOf, askedOf } from './matching.ts';
 import { seekVisit } from './visits.ts';
-import { askPlace, headPlace, placeAll, placeKey, servantOf } from './places.ts';
-import { markCrowded } from './settle.ts';
-import { villagesOfStep } from './meetings.ts';
-import { askMatch, askFor, staleWhy, freeToMarry, kinPush } from './asking.ts';
-//   due to its people (sim/offers, in the order ASK.order; of the matches one is asked by, the best as its side reads it first, VB-693),
-//   and one refused asks anew, due the next day; on the first, each village's roles read afresh, then demand, the plots allotted afresh
-//   and settlement, island-wide; after the last, what is open lapses. Matches, kin pressure, visits, land, places and servants leaving
-//   went to their own days (sim/asking, matchDay; Kim, 9-10 Dec 2026), and the round is off the clock: movingRound runs it at once (the
-//   drawer's button, the tests) (split from sim/lifecycle, VB-876)
+import { placeAll, placeKey } from './places.ts';
+import { markCrowded, settleRound } from './settle.ts';
+import { askFor, staleWhy, freeToMarry, kinPush } from './asking.ts';
+//   (villageYear, autumn day ASK.day, 18:00), the daily matchDay (wished matches, proposals, visits), and askAll, everyone asking at
+//   once with what is due answered (the drawer's button, the tests) (split from sim/lifecycle, VB-876)
 
 /** An offer kept in st.offers: it has its id. */
 export type KeptOffer = Offer & { id: number };
@@ -39,67 +24,36 @@ export type KeptOffer = Offer & { id: number };
 // The memos of where a couple would live (sim/matching matchRules), and a village's customs (sim/records practice).
 type Rules = ReturnType<typeof matchRules>;
 type Practice = ReturnType<typeof practice>;
-// The days of the round (ASK.passes, a number to compare whatever its value).
-const PASSES: number = ASK.passes;
-// The moving round (VB-692), run at once only (movingRound; in play each of its jobs is done when asked, and the year's bookkeeping is
-// villageYear's: Kim, 9-11 Dec 2026), keeps the steps it ran on when it was on the clock, from noon (VB-201, VB-277). Each day, each
-// village's step, a village a step in the order of village id from the one the year turns to (village k of n on step k
-// while n is at most VILLAGE_STEPS, else on floor(k * VILLAGE_STEPS / n)): the offers due to its people are answered (answerDue); on the
-// first day, then its own round (villageRound), and three phases on fixed steps from 18:00, island-wide: demand, claims on empty farms
-// and plots; settlement; and a step where nothing is left (servants leave on their own day, sim/asking courtDay). Fixed, since
-// settlement founds villages. After the last day's last step,
-// what is open of the round lapses. Nothing is kept from one step for the next, so nothing is saved: the day and the step say what is
-// due. `movingRound` runs every step of every day at once (the drawer's button, the tests), each day's offers as due on its day.
-const ROUND_STEPS = VILLAGE_STEPS + 3;
-// The round chooses nobody (VB-693), so run at once it first holds the asking of each who seeks and holds no offer, as its last
-// before the round, due at the round's first step: the year's askings and the round in one (a debug verb, the world's).
-function movingRound(st: State) {
-  // the first day's noon, or just after now if later, so that what is asked here is answered by the round's steps, not at once
+// Everyone asks now, and what is asked is answered now (the drawer's button and the tests; in play each asks on its own day, sim/asking,
+// and the moving round is gone: Kim, 9-11 Dec 2026): each who seeks and holds no offer asks, its offers due now; each short head offers
+// its place; the offers due are answered, village by village (answerDue); then the village year's reading, its crowded villages'
+// waiting adults each drawing to leave at a year's chance (sim/settle settleRound). A debug verb, the world's.
+function askAll(st: State) {
+  // this day's noon, or just after now if later: what was asked for noon before it is answered with the rest
   const noon = Math.floor(st.t / DAY) * DAY + 12,
-    from = noon > st.t ? noon : st.t + 1 / 1024;
-  for (const e of [...(st.asking || [])])
-    if (st.pawns[e.pawn].alive) {
-      askFor(st, e.pawn, from);
-      kinPush(st, e.pawn); // as on its own asking day (sim/asking askingDay)
-    }
-  placeAll(st, from); // and each short head's place offer, his own day's (sim/service, VB-694)
-  for (let d = 0; d < ASK.passes; d++) for (let n = 0; n < ROUND_STEPS; n++) roundPhase(st, n, d, from + d * DAY);
-}
-// A step's changes of membership are counted into the crowding once, at its end (VB-1380).
-const roundPhase = (st: State, n: number, d = 0, now = st.t) => Crowding.batch(st, () => phase(st, n, d, now));
-function phase(st: State, n: number, d: number, now: number) {
-  if (n < VILLAGE_STEPS) {
-    if (n === 0 && d === 0) {
-      chooseWishes(st); // each pawn comes to the round with its wish (sim/wishes, VB-680)
-    }
-    villagesOfStep(st, n, (v: number) => {
-      const married = answerDue(st, v, d, now);
-      if (d === 0) villageRound(st, v, married);
-    });
-    return;
-  }
-  if (d > 0) {
-    if (n === ROUND_STEPS - 1 && d === ASK.passes - 1) lapseRound(st);
-    return;
-  }
-  if (n === VILLAGE_STEPS) {
-    countDemand(st); // who wants out: landless adults with no prospect of a farm
-    M_sim_tenancy.endTenancies(st); // tenancies refused at a handover or left by their household end (VB-317)
-    // empty farms and plots are asked for when asked (sim/asking; Kim, 9 Dec 2026): the round only allots afresh the plots cleared
-    // with nobody to have them (sim/allotment)
-    startPlots(st, () => false);
-  } else if (n === VILLAGE_STEPS + 1)
-    markCrowded(st); // the crowding read for the year: its waiting adults draw to leave on their own asking days (sim/asking)
-  else if (n === VILLAGE_STEPS + 2 && PASSES === 1) lapseRound(st);
+    now = noon > st.t ? noon : st.t + 1 / 1024;
+  Crowding.batch(st, () => {
+    for (const e of [...(st.asking || [])])
+      if (st.pawns[e.pawn].alive) {
+        askFor(st, e.pawn, now);
+        kinPush(st, e.pawn); // as on its own asking day (sim/asking askingDay)
+      }
+    placeAll(st, now); // and each short head's place offer, his own day's (sim/service, VB-694)
+    let married = 0;
+    for (const v of [...st.villages.map((x) => x.id), null]) married += answerDue(st, v, now).length;
+    dueOffers(st);
+    villageYear(st, true);
+    if (married) refreshRoles(st);
+  });
   st.visualDirty = true;
 }
-// ---- the offers due at the round (VB-692; plan VB-682, section 2) ----
-// Village v's step on day d (`now`, its time): the open offers due by now that its people are asked (the basis's `where`), in the order
+// ---- a village's due offers answered together (askAll; VB-692; plan VB-682, section 2) ----
+// Village v's at `now`: the open offers due by now that its people are asked (the basis's `where`), in the order
 // of ASK.order, each answered once (conclude: the unanswered by their pawns' judgement). Of the matches, a courting pair's own comes
 // first, then the arranged ones by the score as the side asked reads it (matchRead), the best first: so the side of one asked by
 // several answers the best offer it holds, and the rest lapse when it has married (no slight, and nobody remembers it), or are
-// answered in their turn where the better one came to nothing (VB-693; plan VB-682, 4.1). A match refused or lapsed, the one who
-// asked asks anew (askAgain). The queue is read up to the first offer not yet due (it is sorted by due). The couples it married.
+// answered in their turn where the better one came to nothing (VB-693; plan VB-682, 4.1). One refused asks again on its own next
+// asking day. The queue is read up to the first offer not yet due (it is sorted by due). The couples it married.
 function matchRead(st: State, o: Offer) {
   if (o.courted) return Infinity;
   const asked = askedOf(o),
@@ -108,9 +62,9 @@ function matchRead(st: State, o: Offer) {
 }
 VB.counter(
   'offersAnswered',
-  'Open offers answered at a village step of the moving round, a day of it each (sim/round, VB-692)',
+  'Open offers answered together, village by village, by askAll (sim/round answerDue, VB-692)',
 );
-function answerDue(st: State, v: number | null, d: number, now: number) {
+function answerDue(st: State, v: number | null, now: number) {
   let due: KeptOffer[] | null = null;
   const married: [number, number][] = [];
   for (const o of st.offers) {
@@ -144,64 +98,27 @@ function answerDue(st: State, v: number | null, d: number, now: number) {
     VB.count.offersAnswered++;
     const r = conclude(st, o, staleWhy(st, o)); // lapsed where one of its people has died, married or taken a place (VB-823)
     changed = changed || r === 'yes';
-    if (o.basis === 'place' && r !== 'yes') placeAgain(st, o, d, now);
     if (o.basis !== 'match') continue;
     if (r === 'yes') married.push([o.gives.man, o.wants.woman]);
-    // refused, or lapsed for the marriage of the one asked to another asker (VB-823), the one who asked asks anew
-    else askAgain(st, askerOf(o), askedOf(o), d, now);
   }
   if (changed) refreshRoles(st);
   return married;
 }
-// A place refused or lapsed on day d of the round, its maker offers or asks anew that evening, due the next day (plan, section 2):
-// the head to his next adult, the adult to its next head, the one who refused it excepted. Not on the last day.
-function placeAgain(st: State, o: Offer, d: number, now: number) {
-  if (d >= ASK.passes - 1 || !st.pawns[pawnSide(o.from, 'place')].alive || unplanned(st, pawnSide(o.from, 'place')))
-    return;
-  const hh = st.households[o.gives.household],
-    next = Math.floor(now / DAY) * DAY + DAY + 12,
-    adult = servantOf(o);
-  if (o.from === adult) askPlace(st, adult, next, { not: hh.holder, anyHands: !!o.anyHands });
-  else if (!hh.dissolved && hh.holder === o.from) headPlace(st, hh, next, { not: adult });
-}
-// After the last day: each offer of the round still open lapses (it was due at the round, and the round is over).
-function lapseRound(st: State) {
-  for (const o of st.offers.filter((x) => x.round)) conclude(st, o, 'the moving round ended');
-}
-// Pawn id, refused by `not` on day d of the round, asks anew that evening through its spokesman, due the next day (VB-692): by the
-// asking's rule for one pawn (sim/asking's askMatch), the one who refused excepted. Not on the last day (no next day), and not for
-// an unplanned pawn or where an unplanned one speaks for the one refused, nor for one whose controller authored the partner it
-// wishes (its controller asks by the offer verb; VB-1776).
-function askAgain(st: State, id: number, not: number, d: number, now: number) {
-  const p = st.pawns[id];
-  if (d >= ASK.passes - 1 || !p.alive || spouseOf(st, id) !== null || heldBy(st, id, 'match')) return;
-  if (
-    unplanned(st, id) ||
-    unplanned(st, spokesmanOf(st, id)) ||
-    (authored(st, id) && p.wish && p.wish.partner !== null)
-  )
-    return;
-  if (p.ask !== undefined && p.ask !== null) return;
-  askMatch(st, id, Math.floor(now / DAY) * DAY + DAY + 12, { not });
-}
 // The village year's reading (autumn, day ASK.day, 18:00; Kim, 9-11 Dec 2026: the moving round is gone, each job done when asked): the
 // wishes chosen afresh, who wants out (st.demand), the tenancies ended, the plots cleared with nobody to have them allotted afresh, and
 // the crowding read (its waiting adults draw to leave on their own asking days). Bookkeeping only: nobody is offered or asked here.
-function villageYear(st: State) {
+// `draw`: the crowded villages' waiting adults draw at once, a year's chance each (askAll), as in play each does on its asking day.
+function villageYear(st: State, draw = false) {
   Crowding.batch(st, () => {
     chooseWishes(st);
     countDemand(st);
     M_sim_tenancy.endTenancies(st);
     startPlots(st, () => false);
-    markCrowded(st);
+    if (draw) settleRound(st);
+    else markCrowded(st);
     refreshRoles(st);
   });
   st.visualDirty = true;
-}
-// A village's round (VB-277, VB-693; design.md, A village's round): what is left of it once the wished matches, proposals, kin pressure
-// and visits went to their own days (matchDay, sim/asking; Kim, 9-10 Dec 2026): the roles read afresh after its marriages.
-function villageRound(st: State, v: number, married: [number, number][]) {
-  if (v === 0 || married.length) refreshRoles(st);
 }
 // The played pawn's wished matches of village v (VB-274, VB-680), each offered by the man's spokesman with the wisher's own yes given.
 function offerWished(
@@ -331,5 +248,5 @@ function proposed(st: State, by: number, v: number, rules: Rules, taken: Set<num
     delete st.pawns[by].proposal; // lint-allow: owner made, it ends with the marriage
   } else if (r === true && heldBy(st, m, 'match')) (taken.add(m), taken.add(f));
 }
-const X_PAGE = ['movingRound'] as const;
-export { villageYear, X_PAGE as PAGE, movingRound, roundPhase, ROUND_STEPS, matchDay };
+const X_PAGE = ['askAll'] as const;
+export { villageYear, X_PAGE as PAGE, askAll, answerDue, matchDay };

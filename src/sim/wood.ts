@@ -270,7 +270,11 @@ const KINDS: Record<string, JobKind> = {
     need: woodNeed,
     met: (st: State, g) => woodNeed(st, g.job) <= 0,
     can: {
-      trees: (st: State, g) => treesAt(st, g.at),
+      // a trip the plan sent (`chosen`) fells only the trees its fell task still wants beyond its timber felled and lying there: the
+      // last loads are a remnant taken home, not a tree more (playtest round 5: a remnant under a load was left for the frost)
+      trees: (st: State, g) =>
+        treesAt(st, g.at) &&
+        (!g.job.chosen || plannedLeft(st, g.job.owner.id, g.at) - leftAtFell(st, g.job.owner.id, g.at).wood > 1e-6),
       cartPays: (st: State, g) => woodNeed(st, g.job) > 1,
     },
     ops: OPS,

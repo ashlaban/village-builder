@@ -677,7 +677,7 @@ const hay: GoalKind = {
   },
   deadline: (st: State) => {
     const win = hayWindow(st);
-    return { t: win.close, what: `the end of haymaking${win.next ? ' next year' : ''}` };
+    return { t: win.close, what: `the end of haymaking${win.later ? ' next year' : ''}` };
   },
   // a tile of grass the farm does not mow yet: laid out as a place of the year once the haymaking opens (mowWild)
   act: (st: State, id: number, where) =>

@@ -204,27 +204,49 @@ function record(st: State, holder: Holder, good: string, n: number, why: Why, ki
     }
   }
 }
+// The household's stores of one count of a good, by the good (field's answer for a household): a new store is a row here, and every view
+// of what a household holds (heldGoods: the stores panel, Kim 10 Dec: each resource stored shown, new ones by themselves) reads this.
+const HOUSEHOLD_COUNTS: Record<string, CountField> = {
+  meals: 'meals', // cooked
+  flour: 'flour', // ground on the quern (VB-009, sim/quern)
+  wood: 'wood', // the woodpile (VB-328)
+  timber: 'timber', // felled and carried home, not yet cut (VB-1653)
+  peat: 'peat', // the peat stack (VB-367)
+  tar: 'tar', // barrels of tar (VB-301, sim/tar)
+  shoes: 'shoes', // pairs of shoes, moved with their wearers (VB-1620, sim/leather)
+  hide: 'hides', // the hides of the hunt (VB-424, sim/deer)
+  pot: 'pots', // fired pots (VB-366, sim/pottery)
+  salt: 'salt', // salt boiled at a spring (VB-700, sim/saltpan)
+  wool: 'wool', // VB-362, sim/textile
+  yarn: 'yarn',
+  iron: 'iron', // blooms (VB-701)
+  clay: 'clay', // dug loads, taken by the smelting
+  bogOre: 'bogOre',
+  poles: 'poles', // fence poles cut in winter, used by the fence's mending (VB-121, sim/ironwork)
+  fish: 'rack', // the catch waiting by the drying rack (VB-300)
+};
+// Every good household hh holds in its stores, but its grain (grainOf), each [good, amount] with an amount above 0: its counts
+// (HOUSEHOLD_COUNTS), its heaps by kind (stone, whetstones) and its cloth. For the page's stores (Kim, 10 Dec).
+function heldGoods(hh: Household) {
+  const out: [string, number][] = [];
+  for (const good of [...Object.keys(HOUSEHOLD_COUNTS), 'stone', 'whetstone', 'cloth']) {
+    const n = heldOf(hh, good);
+    if (n > 0) out.push([good, n]);
+  }
+  return out;
+}
 function field(
   holder: Holder,
   good: string,
   kind = type(holder),
 ): CountField | 'stake' | 'grain' | 'stone' | 'whetstones' | 'cloth' {
   if (isGrain(good)) return kind === 'pawn' ? 'stake' : 'grain';
-  if (kind === 'household' && (good === 'meals' || good === 'flour')) return good; // flour ground on the quern (VB-009, sim/quern)
-  if (kind === 'household' && good === 'wood') return good; // the woodpile (VB-328)
-  if (kind === 'household' && good === 'timber') return good; // timber felled and carried home, not yet cut (VB-1653)
-  if (kind === 'household' && (good === 'stone' || baseOf(good) === 'stone')) return 'stone'; // the stone heap (VB-332), by rock (VB-733)
-  if (kind === 'household' && baseOf(good) === 'whetstone') return 'whetstones'; // the spare whetstones, by kind (VB-743)
-  if (kind === 'household' && good === 'peat') return good; // the peat stack (VB-367)
-  if (kind === 'household' && good === 'tar') return good; // barrels of tar (VB-301, sim/tar)
-  if (kind === 'household' && good === 'shoes') return good; // pairs of shoes, moved with their wearers (VB-1620, sim/leather)
-  if (kind === 'household' && good === 'hide') return 'hides'; // the hides of the hunt (VB-424, sim/deer)
-  if (kind === 'household' && good === 'pot') return 'pots'; // fired pots (VB-366, sim/pottery)
-  if (kind === 'household' && good === 'salt') return good; // salt boiled at a spring (VB-700, sim/saltpan)
-  if (kind === 'household' && (good === 'wool' || good === 'yarn' || good === 'cloth')) return good; // VB-362, sim/textile
-  if (kind === 'household' && (good === 'iron' || good === 'clay' || good === 'bogOre')) return good; // blooms (VB-701); dug loads, taken by the smelting
-  if (kind === 'household' && good === 'poles') return good; // fence poles cut in winter, used by the fence's mending (VB-121, sim/ironwork)
-  if (kind === 'household' && good === 'fish') return 'rack'; // the catch waiting by the drying rack (VB-300)
+  if (kind === 'household') {
+    if (good === 'stone' || baseOf(good) === 'stone') return 'stone'; // the stone heap (VB-332), by rock (VB-733)
+    if (baseOf(good) === 'whetstone') return 'whetstones'; // the spare whetstones, by kind (VB-743)
+    if (good === 'cloth') return good; // VB-362, sim/textile: lengths by grade
+    if (Object.hasOwn(HOUSEHOLD_COUNTS, good)) return HOUSEHOLD_COUNTS[good];
+  }
   throw new Error(`stores: ${kind} cannot hold ${good}`);
 }
 // ---- grain by crop (VB-347; design.md, Goods, recipes and facilities: goods in subtypes): a household's and a village's grain is
@@ -1072,7 +1094,7 @@ function short(st: State, holder: Holder, kind: HolderKind, good: string, left: 
 }
 VB.migration(60, heapsLoaded); // an older save's heap of no rock, and its quern's `rock` (VB-733)
 VB.migration(61, stakesLoaded); // an older save's stakes: lying at their holders' homes (VB-1696)
-const X_PAGE = ['grainOf'] as const;
+const X_PAGE = ['grainOf', 'heldGoods'] as const;
 export {
   X_PAGE as PAGE,
   passShoes,
@@ -1081,6 +1103,7 @@ export {
   dry,
   cookLarder,
   grainOf,
+  heldGoods,
   heldOf,
   fuelFree,
   flourOf,

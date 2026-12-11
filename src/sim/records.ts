@@ -809,6 +809,10 @@ function householdsIn(st: State, v: Village) {
   }
   return out;
 }
+// Whether village v holds a meeting (Kim, 10 Dec 2026: no village meeting until it has two households; a lone settler's 'meeting'
+// had no quorum, 0 of 1 voice): read by the meeting's call to the green (sim/occasions) and the meeting itself (sim/meetings).
+const MEETING_HOUSEHOLDS = 2;
+const meets = (st: State, v: Village) => householdsIn(st, v).length >= MEETING_HOUSEHOLDS;
 // The living pawns of settlement sid (a village and its households), in id order.
 function membersOf(st: State, sid: number | null) {
   const out: Pawn[] = [];
@@ -920,6 +924,8 @@ export {
   kinNear,
   villageOf,
   householdsIn,
+  meets,
+  MEETING_HOUSEHOLDS,
   settlementIdOf,
   isHolder,
   membersOf,

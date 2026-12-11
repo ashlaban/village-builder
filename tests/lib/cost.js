@@ -15,7 +15,7 @@ function measure(st, { timed = false } = {}) {
   VB.resetCounts();
   // One explicit round, then 30 days: the window ends before the next scheduled round (autumn day 11).
   const before = VB.count.heirRank;
-  Sim.movingRound(st);
+  Sim.askAll(st);
   const roundRank = VB.count.heirRank - before;
   for (let d = 0; d < 30; d++) {
     if (!timed) Sim.advance(st, Sim.DAY);

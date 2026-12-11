@@ -143,6 +143,9 @@ check(
   st.sites.length === 1 && st.villages.length === villages && m.household === oldHh,
   'a site is staked, and nobody moves yet',
 );
+// read at the staking, whose rule it is: by the move a yearly count of who wants out may have run (it did, on the day of the move,
+// once the building took 35 days)
+check(st.demand.includes(sib.id) && !st.demand.includes(m.id), 'the sibling still wants land, the settler does not');
 for (let d = 0; d < 2 * Sim.YEAR_DAYS && st.sites.length; d++) Sim.advance(st, 24);
 check(st.villages.length === villages + 1, `a village is founded (${st.villages.length - villages})`);
 const nv = st.villages[st.villages.length - 1],
@@ -194,7 +197,6 @@ const bearing = () => st.away.filter((j) => j.why === 'fetch' && j.gift && j.gif
 const lies = () => bearing().reduce((n, j) => n + j.gift.held + j.gift.stops.reduce((k, x) => k + x.left, 0), 0);
 check(!m.stake, 'the stake is taken as provisions at the move');
 check(!st.households[oldHh].members.includes(m.id), 'the settler left the old household');
-check(st.demand.includes(sib.id) && !st.demand.includes(m.id), 'the sibling still wants land, the settler does not');
 const s = st.cenv.settlements[nv.id];
 check(
   s &&

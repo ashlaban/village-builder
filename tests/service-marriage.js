@@ -8,7 +8,7 @@ const VB = require('../src/load.js'),
   R = VB['sim/records'],
   H = VB['sim/heirs'];
 const { matchRules, matchBar, kinOk } = VB['sim/matching'],
-  { movingRound } = VB['sim/round'],
+  { askAll } = VB['sim/round'],
   { checkState } = require('./lib/invariants.js');
 const assert = require('assert');
 // the roomy island of tests/lib/probe.js, generated once a seed (VB-862: a 120 by 85 map took half a second each time)
@@ -93,7 +93,7 @@ for (const residence of ['husband', 'land']) {
   hh.unthreshed = [];
   hh.larder = [];
   hh.meals = 0;
-  roll(st, () => movingRound(st));
+  roll(st, () => askAll(st));
   assert.strictEqual(R.spouseOf(st, m.id), f.id, `${residence}: the maid and the heir marry`);
   assert(!f.servant && f.servedSince === null, `${residence}: she leaves service`);
   assert.strictEqual(f.household, m.household, `${residence}: she lives at his place`);

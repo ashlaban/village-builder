@@ -4914,6 +4914,10 @@ p.u2-pinfo {
   justify-items: end;
   gap: 10px;
 }
+/* the lens list (12 rows since the 11 overlays) reaches the debug corner on a phone: the corner steps aside while it is open (playtest round 5) */
+.u2:has(#u2Lenses:not([hidden])) > .u2-dbgwrap {
+  visibility: hidden;
+}
 .u2 .u2-dbg[aria-expanded='true'] {
   background: var(--ink2);
   color: var(--paper);

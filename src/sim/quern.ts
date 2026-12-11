@@ -96,7 +96,7 @@ const canHew = (st: State, hh: Household) => hh.farmstead !== null;
 // The rock of the best load on the heap a quern can be hewn of (the quern's kinds in their order: sandstone's grit first), or null.
 function hewLoad(hh: Household) {
   const kinds = Goods.kindsOf('quern');
-  for (let i = 0; i < kinds.length; i++) if ((hh.stone[kinds[i]] || 0) >= 1) return kinds[i]; // the heap by rock (sim/stores)
+  for (let i = 0; i < kinds.length; i++) if (Stores.heldOf(hh, 'stone/' + kinds[i]) >= 1) return kinds[i]; // the heap by rock (sim/stores)
   return null;
 }
 // The quern as a made good (VB-698): its head's target the working querns the household keeps, 1 by default; one it holds is counted
@@ -115,10 +115,10 @@ Targets.made({ good: 'quern', unit: 'stone', whole: true, need: () => 1, most: (
 const wantsStone = (st: State, hh: Household) => hewWanted(st, hh) && canHew(st, hh) && hewLoad(hh) === null;
 // ---- grinding: a job at home while the household holds grain above its seed reserve and fewer than QUERN.flourDays of its need in flour ----
 const flourWanted = (st: State, hh: Household) =>
-  hh.flour < QUERN.flourDays * dailyNeed(st, hh) && grainOf(hh) - reserved(st, hh, 'grain') > 1e-9;
+  Stores.flourOf(hh) < QUERN.flourDays * dailyNeed(st, hh) && grainOf(hh) - reserved(st, hh, 'grain') > 1e-9;
 // A job's grinding: QUERN.perHour * QUERN.grindHours grain, at most the grain above the seed reserve and what the flour stock lacks.
 function ground(st: State, hh: Household) {
-  const want = Math.max(0, QUERN.flourDays * dailyNeed(st, hh) - hh.flour),
+  const want = Math.max(0, QUERN.flourDays * dailyNeed(st, hh) - Stores.flourOf(hh)),
     n = Stores.takeSpare(st, hh, Math.min(QUERN.perHour * QUERN.grindHours, want), 'grind');
   if (n > 0) Stores.put(st, hh, 'flour', n, 'grind');
   return n;

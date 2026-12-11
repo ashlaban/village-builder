@@ -79,9 +79,9 @@ function woodActs(i, f, facts) {
     facts.push({
       k: 'fell',
       icon: actIcon('chop') + actIcon('queue'),
-      n: `${t.got}/${t.n}`,
+      n: `${Math.floor(t.got + 1e-6)}/${t.n}`, // loads home are counted to the part of a load (sim/steps)
       label: 'Felling is in the plan',
-      why: `Felling is in the plan here: ${t.got} of ${plural(t.n, 'load')} home.`,
+      why: `Felling is in the plan here: ${Math.floor(t.got + 1e-6)} of ${plural(t.n, 'load')} home.`,
     });
     return null;
   }

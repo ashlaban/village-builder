@@ -468,7 +468,7 @@ function settleOne(st: State, ctx: SettleCtx, id: number, chance: (felt: number)
     p.age < SETTLE.ages[0] ||
     p.age > SETTLE.ages[1] ||
     !mayHoldFarm(st, id, 'settle') ||
-    (p.ask !== undefined && p.ask !== null)
+    Offers.askOf(st, id) !== null
   )
     return false;
   const wish = wishOf(st, id, 'settle');
