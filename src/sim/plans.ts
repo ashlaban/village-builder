@@ -489,6 +489,8 @@ const planVerb = (household: Record<string, PlanOp>) => {
 // next review hour and its day allotted anew (sim/jobs), so that what the edit asks is posted and given to its hands within the hour.
 // The ops that edit the work a plan holds (its tasks, routine and chores; not its sleeping hours).
 const EDITS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'routine', 'recur', 'unrecur'];
+// Whether the player edited plan's work since its last review (replan): it is reviewed at the next review hour (sim/jobs).
+const edited = (plan: HouseholdPlan | VillagePlan) => plan.replan;
 function replan(st: State, id: number) {
   const hid = st.pawns[id] ? st.pawns[id].household : null,
     plan = hid === null ? undefined : st.plans.households.get(hid);
@@ -659,6 +661,7 @@ register('courses', {
 });
 const X_PAGE = ['headView'] as const;
 export {
+  edited,
   X_PAGE as PAGE,
   planOp,
   emptyPlans,

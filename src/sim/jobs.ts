@@ -13,7 +13,8 @@ import {
   drawnAt,
   onStanding,
   villageProposed,
-  plannersIn,
+  goalTaskOf,
+  recursKind,
 } from './steps.ts';
 import { trustOf, heldFarms } from './ownership.ts';
 import { onProject, projectsOf } from './projects.ts';
@@ -24,7 +25,7 @@ import { ownerKey } from './work.ts';
 import { freeHands, dropJob, release } from './agents.ts';
 import { routineAsks } from './routines.ts';
 import { reviewWhy, WINDOWED, dueNow, again } from './plandays.ts';
-import { planOf, reviewed, landStep } from './plans.ts';
+import { planOf, reviewed, landStep, edited } from './plans.ts';
 import { slotArrived, slotOut, slotIn, recurHolds } from './day.ts';
 // (sim/kinds), and the asks of a member without a task; a task posted is slotted into its holder's days as they stand, which are allotted
 // anew at the morning and where a slot finds nobody (sim/day; VB-1758; Kim, 3 Dec: not at 14:00)
@@ -95,16 +96,8 @@ function planned(
 const SUGGEST = 'suggest';
 // A task of household hid's members' or own plans whose goal kind is no field's (the farmstead, a rung, a foundation, an outbuilding,
 // a gift) and carries kind k wherever its job stands (the timber at the wood for the booth at the house), or null.
-function wholeGoal(st: State, hid: number, k: string): RecordStep | null {
-  const hp = planOf(st, 'household', hid),
-    lists = [hp ? hp.ahead : [], ...plannersIn(st, hid).map((id) => st.plans.pawns.get(id)?.ahead ?? [])];
-  for (const list of lists)
-    for (const x of list) {
-      const g = x.what.goal;
-      if (g && g.key === undefined && !BY_HAND.includes(g.kind) && carriesAny(g.kind, k)) return x;
-    }
-  return null;
-}
+const wholeGoal = (st: State, hid: number, k: string): RecordStep | null =>
+  goalTaskOf(st, hid, (g) => g.key === undefined && !BY_HAND.includes(g.kind) && carriesAny(g.kind, k));
 // Whether a task of goal kind g carries a job of kind k (any goal kind: the farmstead's booth, a rung's building, a gift's carrying).
 const carriesAny = (g: string, k: string) => !!GOALS[g] && GOALS[g].kinds.includes(k);
 function byHandStep(
@@ -118,7 +111,7 @@ function byHandStep(
   const s = taskStep(st, hid, key, k, site, carriesAny, false) || wholeGoal(st, hid, k);
   if (s) return s;
   const plan = planOf(st, 'household', hid);
-  if (plan && plan.ahead.some((x) => x.what.recur === k)) return true;
+  if (plan && recursKind(plan, k)) return true;
   for (const p of projectsOf(st, 'household', hid)) {
     const y = p.steps[p.open];
     if (y && y.kind === k) return true;
@@ -375,13 +368,13 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   let built: Set<number> | null = null;
   const review = (type: string, id: number) => {
     const plan = planOf(st, type, id),
-      why = plan && (everyone ? 'day' : reviewWhy(st, plan, hour, c));
+      why = plan && (everyone ? 'day' : reviewWhy(st, plan, hour, c) || (edited(plan) ? 'edit' : null));
     if (!why) return null;
     const mine = st.jobsBy.get(`${type}:${id}`),
-      edited = plan.replan; // its head edited its tasks: its day is allotted anew once they are posted (sim/controller replan)
+      byPlayer = edited(plan); // its head edited its tasks: its day is allotted anew once they are posted (sim/plans replan)
     if (mine) for (const j of mine) if (!islandJob(j)) j.live = false;
     reviewed(st, plan, c, why);
-    if (edited) changedFor({ type: type as OwnerRef['type'], id });
+    if (byPlayer) changedFor({ type: type as OwnerRef['type'], id });
     // what the review posts is slotted into the day as it stands, and what its stores or windows made more urgent is slotted again
     // (VB-1854); the day is weighed whole at the morning (VB-1758: it was allotted whole at each review; Kim, 3 Dec: not at 14:00)
     if (type === 'household') {

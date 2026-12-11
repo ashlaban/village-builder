@@ -108,11 +108,10 @@ function byDue(st: State, plan: PlanBase, c: Cal) {
   return false;
 }
 // Why the holder's plan is reviewed at this hour, or null: its planning day ('day'); a window closing today, its fields due today, or a
-// village's work day, once ('window'); its tasks edited by its head ('edit', sim/controller replan); a store that crossed a target, at
-// most one such review a day ('store').
+// village's work day, once ('window'); a store that crossed a target, at most one such review a day ('store'). (Its tasks edited by
+// the player: 'edit', sim/jobs by sim/plans edited.)
 function reviewWhy(st: State, plan: HouseholdPlan | VillagePlan, hour: number, c: Cal) {
   if (hour >= plan.nextReview) return 'day';
-  if (plan.replan) return 'edit';
   if (
     plan.last !== c.day &&
     (closing(st, c, plan) || fieldsDue(st, plan, c) || workdayDue(plan, c) || byDue(st, plan, c))

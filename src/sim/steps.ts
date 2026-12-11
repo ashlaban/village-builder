@@ -79,6 +79,16 @@ function planFor(st: State, kind: string, id: number): PlanRecord | null {
 }
 // Pawn id's plan record, or null (planFor of a pawn).
 const pawnRecord = (st: State, id: number): PawnPlanRecord | null => (st.plans && st.plans.pawns.get(id)) || null;
+// The first task of household hid's own plan or its members' plans whose goal passes `test`, or null.
+function goalTaskOf(st: State, hid: number, test: (g: PawnTask) => boolean): RecordStep | null {
+  const hp = planFor(st, 'household', hid);
+  for (const s of hp ? hp.ahead : NONE) if (s.what.goal && test(s.what.goal)) return s;
+  for (const id of plannersIn(st, hid))
+    for (const s of pawnRecord(st, id)?.ahead ?? NONE) if (s.what.goal && test(s.what.goal)) return s;
+  return null;
+}
+// Whether plan holds a recurring chore of kind k.
+const recursKind = (plan: { ahead: RecordStep[] }, k: string) => plan.ahead.some((s) => s.what.recur === k);
 // The plan a key names ('household:3'), or null.
 function planByKey(st: State, key: string) {
   const i = key.indexOf(':');
@@ -749,6 +759,8 @@ export {
   taskAt,
   setRoutine,
   recurringOf,
+  goalTaskOf,
+  recursKind,
   setRecurring,
   recurDue,
   recurHeld,
