@@ -180,7 +180,7 @@ function tinyState(w, villages, opt = {}) {
   if (opt.outland !== false) VB['sim/territory'].seedOutland(st, opt.outland !== 'claimed'); // as the populous scenario; 'claimed': as the founders
   VB['sim/scenarios'].startStreams(st, opt.seed ?? 1);
   if (!opt.winter) openGround(st);
-  return st;
+  return opt.still ? still(st) : st; // opt.still: a still world (below)
 }
 // Open ground (VB-808): every band of the climate in its summer state and no date due before the autumn's reckoning, for a test of a
 // local mechanism whose hours were set on summer ground (a run starts on spring day 1, under the last of the winter's snow and ice). The
@@ -243,7 +243,51 @@ function wantsField(st, hid = 0) {
   st.plans.households.get(hid).head.bias.fields = 1 + VB['sim/traits'].HEAD.bias;
   return st;
 }
+// A still world (Kim, 10 Dec 2026): every living pawn's own behaviour off (the verb `auto`, sim/controller), so nobody takes up
+// work of its own accord and a household's plan gains no task of its head's. A test of one mechanism then moves only when that
+// mechanism does: what the pawns do is what the test tells them (doWork below, Sim.plan, a queued command), not what a household
+// happens to find most pressing this year. Pawns still drink, sleep and eat. A pawn born or arriving later has its own behaviour on.
+// Made still at its making (tinyState's opt.still) a state has no plans yet; a state made still after it has run keeps the tasks its
+// heads had taken up (a head that plans by hand keeps what its rules proposed: sim/controller's verb auto).
+// Use it for a test of one mechanism; a test of what a head chooses of its own accord keeps a living world.
+function still(st) {
+  const { issue } = VB['sim/commands'];
+  for (const p of st.pawns)
+    if (p && !p.dead) {
+      const ok = issue(st, { actor: p.id, verb: 'auto', target: null, args: { on: false }, source: 'debug' });
+      if (ok !== true) throw new Error(`still: pawn ${p.id}: ${ok}`);
+    }
+  return st;
+}
+// Pawn id takes up the open work of `kind` (a job kind, or a RegExp on it) as a player would: the first such opportunity it is offered
+// (Sim.opportunities), issued as its own command. Returns the job's key; throws, with what it was offered, when there is none.
+// opt.within: game hours to wait for it, an hour at a time (work begun at night is given out at the morning's review); default 0.
+function doWork(st, id, kind, opt = {}) {
+  const is = (k) => (kind instanceof RegExp ? kind.test(k) : k === kind);
+  let offered, o;
+  for (let h = 0; ; h++) {
+    offered = VB.sim.opportunities(st, id).filter((x) => x.verb === 'work');
+    o = offered.find((x) => !x.why && is(x.kind));
+    if (o || h >= (opt.within || 0)) break;
+    VB.sim.advance(st, 1);
+  }
+  if (!o)
+    throw new Error(
+      `doWork: pawn ${id} is offered no ${kind}: ${offered.map((x) => `${x.kind}${x.why ? ` (${x.why})` : ''}`).join(', ') || 'no work'}`,
+    );
+  const ok = VB['sim/commands'].issue(st, {
+    actor: id,
+    verb: 'work',
+    target: o.target,
+    args: o.args,
+    source: 'player',
+  });
+  if (ok !== true) throw new Error(`doWork: pawn ${id}, ${o.target}: ${ok}`);
+  return o.target;
+}
 module.exports = {
+  still,
+  doWork,
   wantsField,
   aldermen,
   giveStake,

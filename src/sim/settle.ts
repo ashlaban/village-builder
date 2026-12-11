@@ -2,7 +2,7 @@
 import type { State, Household, Pawn, World, Village, Offer, CommandOf } from '../types.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { DAY, SETTLE, ECON, FIELDS, WOOD, MARRIAGE, SPEED } from './rules.ts';
+import { DAY, SEASON_DAYS, YEAR_DAYS, SETTLE, ECON, FIELDS, WOOD, MARRIAGE, SPEED } from './rules.ts';
 import { CROPS, SOIL, fertility, openGround as farmable, clearable, clearedFertility } from './crops.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd, drawer } from './rng.ts';
@@ -437,101 +437,125 @@ function leaveChance(felt: number) {
   const k = Math.floor(felt);
   return C[k - 1] + (C[k] - C[k - 1]) * (felt - k);
 }
-// At the moving round, after plots are started: in each crowded village, the waiting adults of SETTLE.ages, longest waiting first, then
-// oldest, may leave (leaveChance, by rounds waited and ambition; its wish may pass the draw or refuse it, VB-392) with their party, if
-// it has provisions: to a small village nearby that is not crowded (VB-147), else to found a new one where there is land.
+// What one crowded village's draws share: its waiting adults (longest waiting first, then oldest), those already of a party, and the
+// land in use, the trail reach and the candidate sites, each read once when first wanted.
+type SettleCtx = {
+  v: Village;
+  ids: number[];
+  taken: Set<number>;
+  use: Use | null;
+  reach: Map<number, number> | null;
+  cands: Candidate[] | null;
+  candsFor: number;
+  noLand: boolean;
+};
+function settleCtx(st: State, v: Village, waiting: number[]): SettleCtx {
+  const ids = [...waiting],
+    at = (id: number) => st.pawns[id];
+  ids.sort((a, b) => (at(b).landWait ?? 0) - (at(a).landWait ?? 0) || at(a).born - at(b).born || a - b);
+  // a site's party waits for its move, and stakes no other
+  const taken = new Set(ids.filter((id) => Sites.siteOf(st, id)));
+  return { v, ids, taken, use: null, reach: null, cands: null, candsFor: 0, noLand: false };
+}
+// Adult id of crowded village c.v may leave (leaveChance, by years waited and ambition, as `chance` makes it for one draw; its wish may
+// pass the draw or refuse it, VB-392) with its party: to found a new farm where there is land. True if its party staked a site.
+function settleOne(st: State, ctx: SettleCtx, id: number, chance: (felt: number) => number) {
+  const p = st.pawns[id],
+    v = ctx.v;
+  if (
+    ctx.taken.has(id) ||
+    !p.alive ||
+    p.age < SETTLE.ages[0] ||
+    p.age > SETTLE.ages[1] ||
+    !mayHoldFarm(st, id, 'settle') ||
+    (p.ask !== undefined && p.ask !== null)
+  )
+    return false;
+  const wish = wishOf(st, id, 'settle');
+  if (
+    wish === false ||
+    (wish === null && rnd(st.rng.settle) >= chance((p.landWait ?? 0) / act(st, id, 'ambition', 'settle')))
+  )
+    return false;
+  const party = partyOf(st, p, ctx.ids, ctx.taken); // the provisions are reckoned at the move (step 4), not here
+  // a small village is not joined unasked: a plot there is asked of its alderman on the asking day (sim/asking, VB-697)
+  if (ctx.noLand) return false;
+  const u = (ctx.use ||= landInUse(st)),
+    r = (ctx.reach ||= reachOf(st, v));
+  if (!ctx.cands || ctx.candsFor !== party.all.length)
+    ctx.cands = candidates(st, v, u, r, (ctx.candsFor = party.all.length));
+  const site = newSite(st, v, u, ctx.cands);
+  if (!site) {
+    ctx.noLand = true;
+    const text = `No land worth clearing lies within ${SETTLE.hours} hours' walk of crowded ${v.name}, along a trail cut through the wood.`;
+    log(st, text, { kind: 'noLand', village: v.id });
+    return false;
+  }
+  return stakeFor(st, ctx, p, party, site);
+}
+// The party of p, of crowded village ctx.v, called to the site found (the basis `party`); its staking told. True if it staked.
+function stakeFor(
+  st: State,
+  ctx: SettleCtx,
+  p: Pawn,
+  party: Party,
+  site: { house: number; field: number; hours: number },
+) {
+  const v = ctx.v,
+    u = ctx.use;
+  if (!u) throw new Error('stakeFor: the land in use is not read');
+  // the call to the party (the basis `party`, due at once: VB-692), whose yes is the stakeSite command; the site is the last one
+  // staked, and its house and field are marked used for the draws that share this land in use
+  const n = st.siteSeq;
+  issue(st, {
+    actor: p.id,
+    verb: 'offer',
+    target: party.all.slice(1).find((q) => st.pawns[q].age >= 18) ?? p.id,
+    args: {
+      basis: 'party',
+      gives: { from: v.id, all: party.all, followers: party.followers, house: site.house, field: site.field },
+    },
+    source: 'round',
+  });
+  const f = Sites.byId(st, n);
+  if (!f) return false;
+  for (const t of [site.house, site.field]) markUsed(st.w, u, t);
+  for (const q of party.all) ctx.taken.add(q);
+  const others = party.all.slice(1),
+    adults = others.filter((q) => st.pawns[q].age >= 18),
+    kids = others.length - adults.length;
+  const company = [
+    ...adults.map((q) => fullName(st.pawns[q])),
+    ...(kids ? [`${kids} ${kids > 1 ? 'children' : 'child'}`] : []),
+  ];
+  log(
+    st,
+    `${fullName(p)} of crowded ${v.name} stakes the site of a new farm${company.length ? ` for ${listed(company)} and itself` : ''}, ` +
+      `${site.hours.toFixed(1)} hours' walk away along a trail.`,
+    { kind: 'siteStaked', pawn: p.id, n: party.all.length, village: v.id, tile: f.house },
+  );
+  v.crowded = Math.max(0, v.crowded - party.all.filter((q) => ctx.ids.includes(q)).length);
+  st.demand = st.demand.filter((q) => !party.all.includes(q) || party.followers.includes(q)); // the followers still want land
+  return true;
+}
+// Once a year, after plots are started, the crowding is read (markCrowded): in each crowded village, its waiting adults draw in turn
+// (settleOne, a year's chance each). The tests' and the drawer's whole year at once; in play each draws on its own asking day.
 function settleRound(st: State) {
   const waiting = markCrowded(st);
-  let use: Use | null = null;
   for (const v of [...st.villages]) {
     if (!v.crowded) continue;
-    const ids = [...(waiting.get(v.id) || [])],
-      taken = new Set(ids.filter((id) => Sites.siteOf(st, id))), // a site's party waits for its move, and stakes no other
-      at = (id: number) => st.pawns[id];
-    ids.sort((a, b) => (at(b).landWait ?? 0) - (at(a).landWait ?? 0) || at(a).born - at(b).born || a - b);
-    let reach: Map<number, number> | null = null,
-      cands: Candidate[] | null = null,
-      candsFor = 0, // the party's people the candidates were scored for: a site's fetch is theirs
-      noLand = false;
-    for (const id of ids) {
-      const p = st.pawns[id];
-      if (
-        taken.has(id) ||
-        !p.alive ||
-        p.age < SETTLE.ages[0] ||
-        p.age > SETTLE.ages[1] ||
-        !mayHoldFarm(st, id, 'settle') ||
-        (p.ask !== undefined && p.ask !== null)
-      )
-        continue;
-      const wish = wishOf(st, id, 'settle');
-      if (
-        wish === false ||
-        (wish === null && rnd(st.rng.settle) >= leaveChance((p.landWait ?? 0) / act(st, id, 'ambition', 'settle')))
-      )
-        continue;
-      const party = partyOf(st, p, ids, taken); // the provisions are reckoned at the move (step 4), not here
-      const u = (use ||= landInUse(st)),
-        r = (reach ||= reachOf(st, v));
-      let f = null,
-        hours = 0;
-      // the call to the party (the basis `party`, due at once: VB-692), whose yes is the stakeSite command; the site is the last one
-      // staked, and its house and field are marked used for the rest of the round
-      const leave = (args: { house: number; field: number }) => {
-        const n = st.siteSeq;
-        issue(st, {
-          actor: p.id,
-          verb: 'offer',
-          target: party.all.slice(1).find((q) => st.pawns[q].age >= 18) ?? p.id,
-          args: { basis: 'party', gives: { from: v.id, all: party.all, followers: party.followers, ...args } },
-          source: 'round',
-        });
-        const s = Sites.byId(st, n);
-        if (!s) return null;
-        for (const t of [args.house, args.field]) markUsed(st.w, u, t);
-        return s;
-      };
-      // a small village is not joined unasked: a plot there is asked of its alderman on the asking day (sim/asking, VB-697)
-      if (!noLand) {
-        if (!cands || candsFor !== party.all.length) cands = candidates(st, v, u, r, (candsFor = party.all.length));
-        const site = newSite(st, v, u, cands);
-        if (site) {
-          f = leave({ house: site.house, field: site.field });
-          hours = site.hours;
-        } else {
-          noLand = true;
-          const text = `No land worth clearing lies within ${SETTLE.hours} hours' walk of crowded ${v.name}, along a trail cut through the wood.`;
-          log(st, text, {
-            kind: 'noLand',
-            village: v.id,
-          });
-        }
-      }
-      if (!f) continue;
-      for (const q of party.all) taken.add(q);
-      const others = party.all.slice(1),
-        adults = others.filter((q) => st.pawns[q].age >= 18),
-        kids = others.length - adults.length;
-      const company = [
-        ...adults.map((q) => fullName(st.pawns[q])),
-        ...(kids ? [`${kids} ${kids > 1 ? 'children' : 'child'}`] : []),
-      ];
-      log(
-        st,
-        `${fullName(p)} of crowded ${v.name} stakes the site of a new farm${company.length ? ` for ${listed(company)} and itself` : ''}, ` +
-          `${hours.toFixed(1)} hours' walk away along a trail.`,
-        {
-          kind: 'siteStaked',
-          pawn: p.id,
-          n: party.all.length,
-          village: v.id,
-          tile: f.house,
-        },
-      );
-      v.crowded = Math.max(0, v.crowded - party.all.filter((q) => ids.includes(q)).length);
-      st.demand = st.demand.filter((q) => !party.all.includes(q) || party.followers.includes(q)); // the followers still want land
-    }
+    const ctx = settleCtx(st, v, waiting.get(v.id) || []);
+    for (const id of ctx.ids) settleOne(st, ctx, id, leaveChance);
   }
+}
+// On adult id's asking day (when asked, not at the round: Kim, 10 Dec 2026): in a crowded village it draws once, at the chance that
+// over the year's askings (one a season) comes to the year's leaveChance. True if its party staked a site.
+function settleAsk(st: State, id: number) {
+  const v = st.villages[settlementIdOf(st, st.pawns[id]) ?? -1];
+  if (!v || !v.crowded) return false;
+  const ctx = settleCtx(st, v, waitingByVillage(st).get(v.id) || []);
+  if (!ctx.ids.includes(id)) return false;
+  return settleOne(st, ctx, id, (felt) => 1 - Math.pow(1 - leaveChance(felt), SEASON_DAYS / YEAR_DAYS));
 }
 // Why the party `party` of village `from` cannot stake a site at `house` with its first `field` (args as stakeSite's), or null.
 function stakeWhy(st: State, c: CommandOf<'stakeSite'>) {
@@ -607,9 +631,9 @@ export {
   newSite,
   sites,
   smallVillage,
-  foundedName,
   settleFarm,
   found,
   leaveChance,
   settleRound,
+  settleAsk,
 };

@@ -10,20 +10,18 @@ import type {
   LeftOut,
   Supply,
 } from '../types.ts';
+import * as VB from '../vb.ts';
 import type { Cal } from './rules.ts';
 import { SEASON_DAYS, YEAR_DAYS, FIELDS, HERD, BUILD, PEAT, HELP, TRAVEL, cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { fireOf } from './house.ts';
-import { on } from './events.ts';
 import { targetOf, plansIn } from './steps.ts';
 import { frostSeen, frostExpected } from './weather.ts';
 import { householdHay } from './herds.ts';
 import { lyingOut, lossOver } from './lying.ts';
 import * as Goods from './goods.ts';
-import { larderOf } from './larder.ts';
 import * as Stores from './stores.ts';
 import { hands } from './targets.ts';
-import * as Pot from './pot.ts';
 import * as M_sim_facilityrecords from './facilityrecords.ts';
 import { dailyNeed, seedPer } from './hunger.ts';
 import { HAY } from './meadows.ts';
@@ -33,6 +31,7 @@ import { GOALS } from './kinds.ts';
 import { controlOf } from './controller.ts';
 import { headSkill } from './seasonal.ts';
 import { isResting, underCrop } from './landyear.ts';
+import { foodSum, FOOD_KEPT } from './foodneed.ts';
 // four seasons from the start of the one we are in, by its head's reckoning at each review of its plan, with its doubt (VB-669); kept in
 // plan.outlook, read by the page
 // Design: docs/mocks/supply-scale.html and supply-doubt.html (the UI review with Kim, 16 Nov); principle "The future is someone's estimate" (the future
@@ -271,13 +270,7 @@ function food(st: State, hh: Household, f: FarmOf, c: Cal, F: number, end: numbe
   const D = dailyNeed(st, hh),
     seed = hh.farmstead === null ? 0 : Stores.reserved(st, hh, 'grain'), // a household with no farm keeps no seed
     rot = Math.max(0, Stores.grainOf(hh) - seed - less),
-    sheaves = (hh.unthreshed || []).reduce((s, x) => s + (+x || 0), 0),
-    keep =
-      (hh.meals || 0) +
-      (hh.flour || 0) +
-      sheaves +
-      larderOf(hh) +
-      (hh.fresh && hh.fresh.length ? Pot.freshHeld(st, hh) : 0);
+    keep = foodSum(st, hh, FOOD_KEPT);
   const ins: Intake[] = [],
     hand = handOf(st, hh),
     left: LeftOut[] = [];
@@ -558,14 +551,19 @@ function reckon(st: State, hh: Household, plan: PlanOf, c = cal(st.t)) {
 // At a review of a household's plan (sim/plans' event planReviewed) the head reckons its outlook again: on its planning day ('day'),
 // when a store crossed a target ('store': the harvest stacked wakes it), and at the first review of a season, where the one it holds is
 // stale; a review for a window closing ('window') keeps the outlook it has. Draws nothing.
-on('planReviewed', (st: State, d) => {
-  const plan = d.plan;
-  if (plan.holder.type !== 'household') return;
-  const hh = st.households[plan.holder.id],
-    O = plan.outlook;
-  if (!hh || hh.dissolved) return;
-  if (d.why === 'window' && O && O.year === d.c.year && O.season === d.c.season) return;
-  plan.outlook = reckon(st, hh, plan, d.c);
+VB.reviewStage({
+  at: 240,
+  owner: 'sim/outlook',
+  note: 'the supply outlook reckoned again (day, store, season start)',
+  run: (st: State, d) => {
+    const plan = d.plan;
+    if (plan.holder.type !== 'household') return;
+    const hh = st.households[plan.holder.id],
+      O = plan.outlook;
+    if (!hh || hh.dissolved) return;
+    if (d.why === 'window' && O && O.year === d.c.year && O.season === d.c.season) return;
+    plan.outlook = reckon(st, hh, plan, d.c);
+  },
 });
 // The outlook household id's head made at its last review, for the page (Sim.supplyOutlook): a copy, with `stale` true when it was made
 // in an earlier season than now (it is made again at the first review of this one); null with no plan or before its first review.

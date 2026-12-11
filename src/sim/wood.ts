@@ -3,7 +3,7 @@ import type { JobKind, Post, GoalKind, GoalStep } from './kinds.ts';
 import type { Household, State, Agent, Farmstead, Job, LyingLoad } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
-import { PEAT, TRAVEL, cal } from './rules.ts';
+import { TRAVEL, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { fireOf } from './house.ts';
 import { targetOf, plansIn, taskAt } from './steps.ts';
@@ -13,6 +13,7 @@ import { fellTree, drawWood, pickWood } from './forest.ts';
 import * as Traits from './traits.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
+import { fuelFree } from './stores.ts';
 import * as M_sim_cottageplan from './cottageplan.ts';
 import * as M_sim_expansion from './expansion.ts';
 import * as Value from './value.ts';
@@ -26,8 +27,6 @@ const { reserved } = Stores;
 
 // The woodpile's goal this season, and the level under which a second hand cuts: the household's standing plan's targets (sim/plans).
 const woodTargets = (st: State, hh: Household) => targetOf(st.plans.households.get(hh.id), 'wood');
-// The fuel pile in wood loads: the woodpile less what a project plan holds back, and the peat held at PEAT.worth (VB-367).
-const fuelFree = (st: State, hh: Household) => hh.wood - reserved(st, hh, 'wood') + PEAT.worth * (hh.peat || 0);
 // The timber the household holds, felled and home, not yet cut (VB-1653; absent: none), in the woodpile's loads.
 const timberOf = (hh: Household) => (hh.timber !== undefined && hh.timber > 1e-9 ? hh.timber : 0);
 // ---- firewood cut wherever timber lies (VB-1931; Kim, 27 Nov 2026: "cut should be possible on any tile with timber that you or

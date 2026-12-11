@@ -301,6 +301,28 @@ WORLD.push('fresh'); // VB-1582: the wells (sim/water); a save without it has th
 WORLD.push('shut'); // VB-816: passage (sim/passage); a save without it has its fields closed at the next day's sweep
 WORLD.push('gate'); // VB-1951: the houses' gates (sim/entrances)
 WORLD.push('tended'); // VB-091: the last work on a tile (sim/spread); a save without it has its front made anew
+// The WORLD fields a world has as generated (gen), before any run: a save lacking one (an older save) keeps the generated one at load.
+const GENERATED: (keyof World)[] = [
+  'trees',
+  'treesMax',
+  'stones',
+  'biome',
+  'deposit',
+  'vein',
+  'veinKind',
+  'veinNear',
+  'depositLeft',
+  'fresh',
+];
+// The world fields the simulation writes that a save does not keep, each made again at load or after it (VB-1691; tests/world-fields.js:
+// a field written in src/sim is in WORLD or here, with how it is made again)
+const WORLD_DERIVED: Partial<Record<keyof World, string>> = {
+  freshWalk: 'sim/water layWalk, at load from the land as generated',
+  ground: 'sim/walking, compiled again from the ground on first use',
+  lakeSize: 'sim/fish, from the generated world, the same on every load',
+  saltSprings: 'sim/saltpan, from the generated world, the same on every load',
+  lat: "load, from the save's own lat",
+};
 // Format 2 (VB-226): Maps as "$kv", and each pawn's relationship records (pawn.rel) packed in one flat array, [other, band, the number
 // of memories, then kind, v, t for each, ...]: they were two thirds of the objects a save walked.
 // Format 3 (VB-259): the household's cooked store is hh.meals, no longer hh.rations; older saves are refused, as another build's.
@@ -425,7 +447,12 @@ function load(w: World, data: Data | null): State {
   M_sim_water.layWalk(w); // VB-1581: before the saved fields are put back, so from the land as generated, as at seeding
   w.lat = typeof data.lat === 'number' ? data.lat : M_sim_climate.CLIMATE.worlds.middle; // a save before VB-807: the middle world
   for (const k of WORLD) {
-    if (!(k in data.world)) continue;
+    // a field the save lacks and the generator does not make was made by a run later than the save: a world used since is cleared of it
+    // (VB-1656: a save loads the same on a used world as on a fresh one); the generator's own stay as generated, for an older save
+    if (!(k in data.world)) {
+      if (!GENERATED.includes(k)) delete w[k]; // lint-allow: owner the saved world put back
+      continue;
+    }
     const a = decode(data.world[k]);
     if (
       w[k] &&
@@ -446,4 +473,4 @@ function load(w: World, data: Data | null): State {
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['save', 'load'] as const;
-export { encode, decode, save, load, FORMAT, READS, DERIVED, X_PAGE as PAGE };
+export { encode, decode, save, load, FORMAT, READS, DERIVED, WORLD, WORLD_DERIVED, GENERATED, X_PAGE as PAGE };

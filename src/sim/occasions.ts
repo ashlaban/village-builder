@@ -1,5 +1,5 @@
 // @sys sim/occasions [agency]: occasions (VB-126): a gathering at a place from a start to an end in game hours, of those asked: the village meeting
-import type { Household, State, Agent, Farmstead, Occasion, OccasionKind, OccasionPlace, Asked } from '../types.ts';
+import type { Household, State, Agent, Farmstead, Occasion, OccasionKind } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
@@ -31,6 +31,21 @@ import { pourAle, feast, surplus, FEAST } from './feast.ts';
 //   the planning days; no later than this year (tests/lib/invariants.js). Written only here.
 // @notstock household.harvestIn: ledgers and statistics of what moved (sim/stores, sim/hunger)
 // @state agent.occasion: the id of the occasion the pawn set out for and stands at until its end, or null
+
+/** Where an occasion is held: its village, its farm (null on a green), its tile and spot (map units). */
+export interface OccasionPlace {
+  village: number;
+  farm: number | null;
+  tile: number;
+  x: number;
+  y: number;
+}
+/** One asked to an occasion: the game hour it sets out, and its walk there in hours. */
+export interface Asked {
+  id: number;
+  leave: number;
+  hours: number;
+}
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/occasions', {
@@ -314,12 +329,18 @@ function harvestHome(st: State, hh: Household) {
   return call(st, 'harvest', day, yard(st, f), g.ids, g.hours, [hh.holder]);
 }
 // A holder's planning day (sim/plans' planReviewed, why 'day'), after harvest: it may call its harvest home. The played pawn decides alone.
-on('planReviewed', (st: State, d) => {
-  if (d.why !== 'day' || d.plan.holder.type !== 'household') return;
-  const hh = st.households[d.plan.holder.id],
-    id = hh.holder;
-  if (id === null || id === undefined || !st.pawns[id].alive || unplanned(st, id)) return;
-  harvestHome(st, hh);
+VB.reviewStage({
+  at: 110,
+  owner: 'sim/occasions',
+  on: ['day'],
+  note: 'after harvest: the harvest home called',
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household') return;
+    const hh = st.households[d.plan.holder.id],
+      id = hh.holder;
+    if (id === null || id === undefined || !st.pawns[id].alive || unplanned(st, id)) return;
+    harvestHome(st, hh);
+  },
 });
 // The day of the meetings (autumn day 10, at midnight; sim/clock): each village calls the people with a voice to its green, for its turn.
 function callMeetings(st: State) {

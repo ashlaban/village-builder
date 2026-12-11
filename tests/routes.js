@@ -42,8 +42,11 @@ const grid = (COLS, ROWS) => {
   const { ROUTE } = VB['sim/routes'],
     reach = ROUTE.reach;
   ROUTE.reach = 200;
-  const p1 = route(st, 100029, 100030),
-    p2 = route(st, 100030, 30);
+  const straight = VB.count.routeStraight;
+  const p1 = route(st, 100029, 100030);
+  check(VB.count.routeStraight === straight, 'a walk with a route is not counted straight (VB-1688)');
+  const p2 = route(st, 100030, 30);
+  check(VB.count.routeStraight === straight + 1, 'a walk into a pocket out of reach is counted straight (VB-1688)');
   ROUTE.reach = reach;
   check(p1.length === 2 && p1[0] === 100029 && p1[1] === 100030, 'first pair gets its own path');
   check(

@@ -1512,3 +1512,39 @@ console.log(
     `commands ok (VB-1756): ${Object.keys(ACTS).length} acts of the design's list reached by verbs, ${Object.keys(ACTS_LEFT).length} left on their tasks; of the facade's ${fns.length} functions ${ISSUES.length} issue verbs, ${reads.length} only read`,
   );
 }
+
+// VB-1690: a check draws nothing (design.md, A wait is the thing waited for). Every registered verb's check, asked of a founders game a
+// season in with each of a few actors and targets (none, a task, a pawn, a household, a tile), leaves every seeded stream as it was;
+// a check that throws on a target it does not take is passed over (its refusal is not this test's).
+{
+  const { VERBS } = VB['sim/commands'];
+  const s = Sim.seed(island(7), 7, 'founders', null, { spring: true });
+  Sim.advance(s, Sim.DAY * 12);
+  const pawns = s.pawns.filter((p) => p.died === null).slice(0, 4),
+    job = [...s.jobs.keys()][0] ?? null,
+    hh = s.households.find((h) => !h.dissolved),
+    tile = s.farmsteads[0].house,
+    targets = [null, job, pawns[1]?.id ?? null, hh ? hh.id : null, tile];
+  const streams = () => JSON.stringify(s.rng);
+  let asked = 0;
+  for (const v of Object.keys(VERBS)) {
+    if (typeof VERBS[v].check !== 'function') continue;
+    for (const p of pawns)
+      for (const target of targets) {
+        const before = streams();
+        try {
+          VERBS[v].check(s, { actor: p.id, verb: v, target, args: {}, source: 'player' });
+          asked++;
+        } catch {
+          continue;
+        }
+        assert.strictEqual(
+          streams(),
+          before,
+          `the check of ${v} (actor ${p.id}, target ${target}) drew from a seeded stream`,
+        );
+      }
+  }
+  assert.ok(asked > 100, `checks asked: ${asked}`);
+  console.log(`commands ok (VB-1690): ${asked} checks of ${Object.keys(VERBS).length} verbs drew nothing`);
+}

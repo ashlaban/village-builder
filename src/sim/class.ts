@@ -1,5 +1,5 @@
 // @sys sim/class [social]: a household's class, a view the simulation does not store as truth (VB-318; design.md, Households and other bodies:
-import type { Household, Livelihood, PartyRef, State, Village } from '../types.ts';
+import type { Household, PartyRef, State, Village } from '../types.ts';
 import type { FieldCtx } from './fit.ts';
 import type { LivelihoodCtx } from './society.ts';
 import * as VB from '../vb.ts';
@@ -13,6 +13,28 @@ import * as Fields from './fields.ts';
 // with hysteresis, the counts of years running, from the year's income from others and from land against the household's need). It feeds no
 // rule: what elite stood for acts through two rule contributions, each reading the measure behind it (a year's income from others against
 // the year's need), never the label.
+
+/** A household's livelihood (sim/class, @state household.livelihood): the hysteresis counts of elite and landed, the year's parts so far, and the last
+ *  year's reckoning (null before the first). */
+export interface Livelihood {
+  elite: number;
+  landed: number;
+  rent: number;
+  keep: number;
+  interest: number;
+  hours: number;
+  wages: number;
+  last: {
+    rent: number;
+    keep: number;
+    interest: number;
+    hours: number;
+    wages: number;
+    need: number;
+    m: number;
+    ml: number;
+  } | null;
+}
 
 // @tunable CLASS: the livelihood's cut points (Kim, 15 Nov: 1.25 in, 0.75 out "for now"), as shares of a year's need; `years`, the year
 // ends running a count takes to turn; `prio`, the holder's priority for field work (of 10) at the level that made a household elite;

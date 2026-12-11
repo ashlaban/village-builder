@@ -12,7 +12,7 @@ import { bfs, hexSteps, cutsOff, rimFull } from './hex.ts';
 import { walkable, cutTests } from './walking.ts';
 import { plotFetch } from './water.ts';
 import { costChanged } from './routes.ts';
-import { gateSide, gateSteps, faceGate } from './entrances.ts';
+import { gateSide, gateSteps, faceGate, clearGate } from './entrances.ts';
 import { FIELD_REACH, FIELD_RULE, HOUSE, farmedLand, houseScore } from './layout.ts';
 import { setOwner } from './ownership.ts';
 import { log, fullName } from './records.ts';
@@ -349,6 +349,7 @@ function releasePlot(st: State, v: Village, plot: ProjectPlan) {
     setOwner(st, tr.tile, null);
     st.used.delete(tr.tile);
     st.w.dev[tr.tile] = 0;
+    clearGate(st.w, tr.tile); // its cottage's gate goes with it
     costChanged(st, tr.tile);
     st.biomeDirty.add(tr.tile);
   }

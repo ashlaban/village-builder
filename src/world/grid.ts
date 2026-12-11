@@ -100,28 +100,37 @@ function anyNeighbour(w: Pick<World, 'nb'>, t: number, test: (j: number) => bool
   }
   return false;
 }
+// The tile under map point (px, py), or -1 off the map: the one rounding rule (cube coordinates, the nearest hex) that the page's picking,
+// the bake and the simulation (sim/pose tileAt) all read (VB-1505).
+function hexAt(w: Pick<World, 'R' | 'COLS' | 'ROWS' | 'AP'>, px: number, py: number) {
+  const R = w.R,
+    x = px - w.AP,
+    y = py - R;
+  const qf = ((SQ3 / 3) * x - y / 3) / R,
+    rf = ((2 / 3) * y) / R,
+    sf = -qf - rf;
+  let q = Math.round(qf),
+    r = Math.round(rf),
+    s = Math.round(sf);
+  const dq = Math.abs(q - qf),
+    dr = Math.abs(r - rf),
+    ds = Math.abs(s - sf);
+  if (dq > dr && dq > ds) q = -r - s;
+  else if (dr > ds) r = -q - s;
+  const col = q + ((r - (r & 1)) >> 1);
+  return r >= 0 && r < w.ROWS && col >= 0 && col < w.COLS ? r * w.COLS + col : -1;
+}
+// hexAt with the point's offset from its tile's centre written to out[0], out[1].
 function hexLocator(w: World) {
-  const { R, COLS, ROWS, HW, AP } = w;
+  const { R, COLS, HW, AP } = w;
   return function (px: number, py: number, out: number[]) {
-    const x = px - AP,
-      y = py - R;
-    const qf = ((SQ3 / 3) * x - y / 3) / R,
-      rf = ((2 / 3) * y) / R,
-      sf = -qf - rf;
-    let q = Math.round(qf),
-      r = Math.round(rf),
-      s = Math.round(sf);
-    const dq = Math.abs(q - qf),
-      dr = Math.abs(r - rf),
-      ds = Math.abs(s - sf);
-    if (dq > dr && dq > ds) q = -r - s;
-    else if (dr > ds) r = -q - s;
-    const row = r,
-      col = q + ((r - (r & 1)) >> 1);
-    if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return -1;
+    const i = hexAt(w, px, py);
+    if (i < 0) return -1;
+    const row = (i / COLS) | 0,
+      col = i - row * COLS;
     out[0] = px - (HW * (col + 0.5 * (row & 1)) + AP);
     out[1] = py - (1.5 * R * row + R);
-    return row * COLS + col;
+    return i;
   };
 }
 
@@ -160,5 +169,6 @@ export {
   spotOn,
   onTile,
   hexLocator,
+  hexAt,
   csample,
 };

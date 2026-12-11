@@ -479,8 +479,13 @@ function setLeft(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
       e && Number.isFinite(e.mid) ? { lo: e.lo, mid: e.mid, hi: e.hi } : { lo: w.hours, mid: w.hours, hi: w.hours };
   }
 }
-on('planReviewed', (st: State, d) => {
-  if (d.plan.holder.type === 'household') setLeft(st, d.plan, st.households[d.plan.holder.id], d.c);
+VB.reviewStage({
+  at: 170,
+  owner: 'sim/estimate',
+  note: "the plan's steps' hours left, by the head's estimate",
+  run: (st: State, d) => {
+    if (d.plan.holder.type === 'household') setLeft(st, d.plan, st.households[d.plan.holder.id], d.c);
+  },
 });
 on('windowMissed', missed);
 export {

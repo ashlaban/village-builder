@@ -17,6 +17,7 @@ const VB = require('../src/load.js'),
   F = VB['sim/hunger'],
   Stores = VB['sim/stores'];
 const { CROPS } = VB['sim/crops'];
+const { madeOverNeed } = require('./lib/balance-ratio.js');
 const SIZES = { probe: [36, 26], tiny: [120, 85], small: [180, 130], medium: [280, 200], large: [380, 270] }; // probe: as tools/sim.js
 const args = process.argv.slice(2),
   opt = (k, d) => {
@@ -145,7 +146,7 @@ function group(key, label) {
       ...Object.fromEntries(GRAINS.map((s) => [s, +mean(l, (r) => r[s]).toFixed(1)])),
       made: +mean(l, (r) => r.total).toFixed(1),
       need: +mean(l, (r) => r.need).toFixed(1),
-      'made/need': +mean(l, (r) => r.total / Math.max(1, r.need)).toFixed(2),
+      'made/need': +madeOverNeed(l).toFixed(2), // a ratio of sums (VB-1711), not a mean of each household's
       'from animals %': +(100 * mean(l, (r) => (r.total - r.grain) / Math.max(1, r.total))).toFixed(0),
       'hungry %': +((100 * l.filter((r) => r.hungryDays > 0).length) / l.length).toFixed(0),
       'hungry days': +mean(l, (r) => r.hungryDays).toFixed(1),

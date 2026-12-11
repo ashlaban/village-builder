@@ -236,9 +236,11 @@ const through = (w: World, i: number) => i >= 0 && tileCost(w, i) < Infinity;
 // side. gateMiss: the sides of the step between tiles i and j that miss a house's gate, 0, 1 or 2 (a house to a house); a step that
 // misses one is barred. A gate that opens on land no route may cross (a field closed for its crop, water) is missed by nobody: the
 // house is entered from any side until the gate's way is open again.
+// Only a house has a gate: a gate left on a tile that is no house now (its house moved or gone by a way that kept w.gate) bars nothing (a
+// pawn walked home beside such a tile could never leave: small-y40, VB-2088).
 const gateOff = (w: World, h: number, o: number) => {
   const s = w.gate[h];
-  if (s < 0) return 0;
+  if (s < 0 || (w.dev && w.dev[h] !== 3)) return 0;
   const n = w.nb[h * 6 + s];
   return n !== o && through(w, n) ? 1 : 0;
 };

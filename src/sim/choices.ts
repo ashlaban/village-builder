@@ -109,7 +109,8 @@ register('choose', {
   run: (st, c) => {
     const K = KINDS[c.args.key],
       words = K.take(st, c.actor, c.args.args || {});
-    personEvent(st, c.actor, 'decided', words, { reason: K.key }); // the kind's key, as the record's reason
+    const to = (c.args.args as { to?: unknown } | undefined)?.to; // the one it is taken for, where it names one (its face on the event screen)
+    personEvent(st, c.actor, 'decided', words, { reason: K.key, ...(Number.isInteger(to) ? { other: to } : {}) });
     return null;
   },
 });

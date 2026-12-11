@@ -32,7 +32,7 @@ const holder = (type) => {
   const s = Steps.dutyOf(plan, type);
   return s ? s.who[0] : null;
 };
-const review = () => emit(st, 'planReviewed', { plan, c, why: 'day' });
+const review = () => VB.runReviewStages(st, { plan, c, why: 'day' });
 
 // 0. Only types of recurring work without a window: each has a kind due each day or lived by; no type of the field's windowed work.
 {

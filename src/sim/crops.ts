@@ -71,7 +71,8 @@ const CROPS: CropTable = {
     yield: 200,
     seed: 50,
     sow: [2, 0, 5],
-    ripe: 42,
+    ripe: 39, // sown autumn 1 to 6, ripe summer 4 to 9: rye was reaped late July to mid August (docs/research/crops-history.md); at 42 a
+    // field sown late in its window was ripe a day or two before it was lost on autumn's first day
     wear: 0.08,
     winter: true,
     lost: [2, 0],
