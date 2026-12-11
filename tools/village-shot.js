@@ -217,9 +217,8 @@ async function shootSeed(browser, seed) {
   if (has('land')) await page.evaluate(() => window.__vb.overlay('land'));
   if (!has('clouds')) await page.evaluate(() => window.__vb.clearSky());
   if (!has('ui')) {
-    await page.evaluate(() => document.getElementById('uiToggle').click());
     await page.addStyleTag({
-      content: '#uiToggle, #lod, #u2Top, #u2Bottom, #u2Dock, #u2Pins { visibility: hidden !important; }',
+      content: '#lod, #u2Top, #u2Bottom, #u2Dock, #u2Pins { visibility: hidden !important; }',
     });
   }
   const info = await page.evaluate(() => {

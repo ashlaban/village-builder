@@ -10,7 +10,7 @@ function whereOf(i) {
 const swatch = (colour, mark = 'rock') =>
   `<i class="swatch ${mark}" style="background:${hex6(colour)}" aria-hidden="true"></i>`;
 function pick(sx, sy, inspect = true) {
-  if (!w || document.body.classList.contains('ui-hidden') || startOpen()) return; // the start's picture is only dragged and zoomed
+  if (!w || startOpen()) return; // the start's picture is only dragged and zoomed
   if (site) {
     if (inspect) siteAt(sx, sy);
     else {

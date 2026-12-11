@@ -23,6 +23,10 @@ const P = openPage({
         patched++;
         return 'window.__meter = (o) => meter(o); function meter(o) {';
       })
+      .replace('function setSpeed(v) {', () => {
+        patched++;
+        return 'window.__speed = (v) => setSpeed(v); function setSpeed(v) {';
+      })
       .replace('function selectPawn(', () => {
         patched++;
         return 'window.__selectPawn = (id) => selectPawn(id); function selectPawn(';
@@ -45,7 +49,7 @@ const P = openPage({
       }),
 });
 const { doc, win, fail, tick, q, qa, $ } = P;
-if (patched !== 7) {
+if (patched !== 8) {
   fail(
     `the page's sizes, its hash, its THEMES, its chunks or the painter's budget were not found to patch (${patched} of 6 patched)`,
   );
@@ -64,7 +68,7 @@ const click = (el, what) => {
 };
 
 async function main() {
-  await P.until(() => $('loader').classList.contains('done') && !$('menuBtn').disabled, 30000, 'the game'); // a bound for a stuck page, not a budget
+  await P.until(() => $('loader').classList.contains('done'), 30000, 'the game'); // a bound for a stuck page, not a budget
   const built = Date.now() - t0;
   console.log('built', built, 'ms |', $('meta').textContent);
   if (!/36 by 26 tiles/.test($('meta').textContent))
@@ -74,28 +78,23 @@ async function main() {
   $('chooseWatch').click();
   tick(5);
   if (shown('choose')) fail('Watch only leaves whom to play open');
-  // some days as fast as it goes (a frame at 30x costs as much to draw and runs a fiftieth of the hours), then at 30x, where the clock
-  // follows the simulation
+  // some days as fast as it goes (a frame at 30x costs as much to draw and runs a fiftieth of the hours), then at 30x
   const st = () => P.seeded,
     day0 = Math.floor(st().t / 24);
-  q('[data-speed="Infinity"]').click();
+  win.__speed(Infinity);
   for (let k = 0; k < 400 && st().t / 24 < day0 + 2.5; k++) tick(1); // as fast as it goes is as much as a frame's time allows
-  q('[data-speed="30"]').click();
+  win.__speed(30);
   tick(10);
   const days = Math.floor(st().t / 24) - day0;
   if (days < 2) fail(`the game ran ${days} days`);
-  const m = /Year (\d+), (\d\d):(\d\d)/.exec($('clockYear').textContent),
-    real = Math.floor(st().t * 60 + 1e-6) % 1440;
-  if (!m || (real - (+m[2] * 60 + +m[3]) + 1440) % 1440 > 5)
-    fail(`the clock shows ${$('clockYear').textContent} at ${real} min of the day`);
-  console.log('ran', days, 'days |', $('clockDate').textContent, '|', $('clockYear').textContent);
-  q('[data-speed="1"]').click();
+  console.log('ran', days, 'days');
+  win.__speed(1);
   tick(2);
   // VB-1492: the close chunks over a tile whose trees changed stay on screen, every frame, until their replacements are painted; dropped
   // at once, they showed the blurry overview through their holes for the frames the repaints took
   {
     const lod = win.__lod;
-    q('[data-speed="0"]').click();
+    win.__speed(0);
     lod.zoom(1);
     for (let k = 0; k < 300 && (lod.T() !== 0 || lod.pending()); k++) tick(1);
     const T = lod.T(),
@@ -131,7 +130,7 @@ async function main() {
         );
       console.log(`repainted ${swapped} of ${before.length} close chunks over ${frames} frames, ${holes} holes`);
     }
-    q('[data-speed="1"]').click();
+    win.__speed(1);
     tick(2);
   }
   // VB-1491: the overview is repainted by the budgeted painter, as the close levels are: every one of its chunks stays resident and on
@@ -142,7 +141,7 @@ async function main() {
       screen = P.APP.screen,
       was = { ...screen };
     Object.assign(screen, { width: 120, height: 80 }); // a window small enough that the whole island is seen at the overview's level
-    q('[data-speed="0"]').click();
+    win.__speed(0);
     for (let k = 0; k < 400 && lod.intro(); k++) tick(1); // the opening glide sets the zoom while it lasts
     lod.zoom(lod.zMin());
     for (let k = 0; k < 100 && lod.T() !== 2; k++) tick(1);
@@ -208,7 +207,7 @@ async function main() {
     Object.assign(screen, was);
     lod.zoom(1);
     tick(2);
-    q('[data-speed="1"]').click();
+    win.__speed(1);
     tick(2);
   }
   // the overlays on and off, by their keys (page/overlays: L, O, J), the old map bar's list being gone
@@ -251,7 +250,7 @@ async function main() {
   $('treeClose').click();
   tick(2);
   // Options (VB-1161): the main menu opens it, a theme's card sets the theme on the page's root and keeps it, and Glass takes it off
-  click($('menuBtn'), 'main menu');
+  click($('u2Menu'), 'main menu');
   if (!shown('landing')) fail('the main menu did not open');
   click($('landOptions'), 'Options');
   const themes = win.__themes || {},
@@ -284,7 +283,7 @@ async function main() {
       if (!/--lo:0%;--hi:40\.0%/.test(win.__meter({ value: 40 })))
         // by the hook: the old cards that showed meters went
         fail("a meter does not say where its fill starts and ends, for the mural's beads");
-      for (const sel of ['#pauseBtn .ico, [data-speed="0"] .ico', '.stat-ico .ico', '.trait .ico'])
+      for (const sel of ['#u2Pause .ico', '.stat-ico .ico'])
         if (q(sel) && !q(sel).querySelector(':scope > [data-set="stencil"]'))
           fail(`an icon has no stencil for the mural theme (VB-1162, VB-1163): ${sel}`);
     }

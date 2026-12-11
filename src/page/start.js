@@ -264,7 +264,6 @@ function openStart(msg) {
   }
   if (w && !demo && !aside) aside = { wd: w, sim: st, painted: stagePainted, cam: { x: cam.x, y: cam.y, z: cam.z } };
   openPanel(null);
-  closeSpeedOptions();
   $('landing').hidden = true;
   $('genScreen').hidden = false;
   loader.classList.add('done');

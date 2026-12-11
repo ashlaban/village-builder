@@ -23,8 +23,7 @@ const nextMeeting = () => {
   return days;
 };
 function renderDrawer() {
-  if (!drawerTab || !st || document.body.classList.contains('ui-hidden') || drawer.classList.contains('collapsed'))
-    return;
+  if (!drawerTab || !st || drawer.classList.contains('collapsed')) return;
   updateDebug();
 }
 function buildDebug() {

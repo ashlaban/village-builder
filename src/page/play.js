@@ -96,7 +96,7 @@ function followCamera() {
 function drawPlayMark() {
   playMark.clear();
   const id = played();
-  if (id < 0 || document.body.classList.contains('ui-hidden')) return;
+  if (id < 0) return;
   const p = st.pawns[id],
     a = st.agents[id],
     f = farmOf(p),
@@ -154,7 +154,7 @@ function offerSuccession() {
     succFor = dead;
     succAt = 0;
     followPlayed = false;
-    document.querySelector('[data-speed="0"]').click();
+    setSpeed(0);
   }
   if (now - succAt < 500 && !box.hidden) return;
   succAt = now;

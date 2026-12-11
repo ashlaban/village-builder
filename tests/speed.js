@@ -74,7 +74,6 @@ for (const speed of [1, 3, 10, 30]) {
   );
 }
 ctx.speed = Infinity;
-ctx.resetSpeedSample();
 calls = 0;
 const before = now;
 ctx.advanceSimulation(0.016);
@@ -85,14 +84,6 @@ calls = 0;
 ctx.advanceSimulation(0.016);
 assert.strictEqual(calls, 1, 'a costly step must not start a second step');
 cost = 3;
-ctx.resetSpeedSample();
-const sampleAt = now,
-  sampleT = ctx.st.t;
-for (let k = 0; k < 40; k++) {
-  now += 5;
-  ctx.advanceSimulation(0.016);
-}
-assert.strictEqual(button.label, `Uncapped (${Math.round(((ctx.st.t - sampleT) * 2) / ((now - sampleAt) / 1000))}×)`);
 for (const flag of ['building', 'skipping']) {
   ctx[flag] = true;
   const t = ctx.st.t;
@@ -179,11 +170,9 @@ const input = {
   matchMedia: () => ({ matches: false }),
   $: control,
   speed: 0,
-  resetSpeedSample() {},
   overlayShortcut: () => null, // the overlays' keys (page/overlays, VB-1496): none here
 };
 vm.createContext(input);
-vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/page/icons.js'), 'utf8'), input); // the speeds' icons (VB-338)
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/page/input.js'), 'utf8'), input);
 const key = (key, flags = {}) =>
   keyHandlers.keydown({ key, target: { closest: () => null }, preventDefault() {}, ...flags });
@@ -201,4 +190,4 @@ key(' ');
 assert.strictEqual(input.speed, 0);
 key(' ');
 assert.strictEqual(input.speed, Infinity);
-console.log('speed: fixed rates, 12 ms budget, measured speed, keyboard, pause, focus and bounded background progress');
+console.log('speed: fixed rates, 12 ms budget, keyboard, pause, focus and bounded background progress');

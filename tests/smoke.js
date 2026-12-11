@@ -10,7 +10,7 @@ const P = require('./lib/dompage').openPage({
     h.replace(
       'const cam = { x: 0, y: 0, z: 0.2 };',
       'const cam = { x: 0, y: 0, z: 0.2 }; window.__look = (x, y) => { stopIntro(); vel.x = vel.y = 0; cam.x = x; cam.y = y; }; window.__overlay = (id) => chooseOverlay(id); ' +
-        'window.__drawer = (t) => openDrawer(t); window.__select = (id) => selectPawn(id); window.__tree = () => openTree();',
+        'window.__drawer = (t) => openDrawer(t); window.__select = (id) => selectPawn(id); window.__speed = (v) => setSpeed(v); window.__tree = () => openTree();',
     ),
 }); // a spring start (VB-2120): the herds out and the carts at work by the checks
 const { win, doc, fail, tick } = P;
@@ -219,34 +219,13 @@ const iv = setInterval(async () => {
       if (cows() !== base) fail(`a cow delivered is still drawn at its leader (${cows()} cows drawn, ${base} before)`);
     }
   }
-  console.log(
-    'clock:',
-    doc.getElementById('clockDate').textContent,
-    '|',
-    doc.getElementById('clockYear').textContent,
-    '| scenario',
-    doc.getElementById('genScenario').value,
-  );
-  // the shown clock is the time the simulation has reached, floored to whole 5 minutes: never ahead of it, less than 5 minutes behind
-  // (VB-474; the pawns are drawn a fraction of a step ahead, the clock is not)
-  const shownMin = () => {
-    const m = /Year (\d+), (\d\d):(\d\d)/.exec(doc.getElementById('clockYear').textContent);
-    return m ? +m[2] * 60 + +m[3] : -1;
-  };
+  console.log('scenario', doc.getElementById('genScenario').value);
+  // each speed runs (the old top bar's clock, checked here against the simulation, went in Dec 2026)
   for (const sp of [1, 3, 10, 30, Infinity]) {
-    q(`[data-speed="${sp}"]`).click();
-    for (let k = 0; k < (sp === Infinity ? 10 : 400); k++) {
-      tick(1);
-      const shown = shownMin(),
-        real = Math.floor(P.st.t * 60 + 1e-6) % 1440,
-        lag = (real - shown + 1440) % 1440;
-      if (shown < 0 || shown % 5 !== 0 || lag > 5) {
-        fail(`clock at ${sp}x shows ${shown} min but simulation is at ${real} min`);
-        break;
-      }
-    }
+    win.__speed(sp);
+    for (let k = 0; k < (sp === Infinity ? 10 : 400); k++) tick(1);
   }
-  q('[data-speed="1"]').click();
+  win.__speed(1);
   overlay('land');
   tick(5);
   overlay('land');
@@ -494,7 +473,7 @@ const iv = setInterval(async () => {
   if (!doc.getElementById('dbgMsg').textContent.startsWith('Skipped')) fail('"Skip a year" did not finish');
   tick(10);
   // back to the generation screen with the last choices filled in, then a Tiny Populous Villages map
-  doc.getElementById('menuBtn').click();
+  doc.getElementById('u2Menu').click();
   doc.getElementById('landNew').click();
   if (
     doc.getElementById('genScreen').hidden ||
@@ -504,8 +483,8 @@ const iv = setInterval(async () => {
     fail('the generation screen did not keep the last choices');
   generate('populous', 't', '7');
   const iv2 = setInterval(() => {
-    if (!doc.getElementById('menuBtn').disabled && doc.getElementById('loader').classList.contains('done')) tick(20);
-    if (doc.getElementById('loader').classList.contains('done') && !doc.getElementById('menuBtn').disabled) {
+    if (doc.getElementById('loader').classList.contains('done')) tick(20);
+    if (doc.getElementById('loader').classList.contains('done')) {
       clearInterval(iv2);
       doc.getElementById('chooseWatch').click();
       let ok = true;
