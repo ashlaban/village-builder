@@ -7,7 +7,7 @@ import { next } from './rng.ts';
 import { costChanged, crow } from './routes.ts';
 import { woodTaken } from './territory.ts';
 
-const REGROW_YEARS = 10; // a partly felled tile regains its trees, linearly, in this many game years
+const REGROW_YEARS = 30; // a partly felled tile regains its trees, linearly, in this many game years
 // Hours to fell a wooded tile's trees and to grub out its stumps (VB-031; also thick scrub cleared, sim/spread).
 const FELL_HOURS = 10,
   GRUB_HOURS = 6;
