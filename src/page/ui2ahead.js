@@ -638,9 +638,11 @@ function laneTaskFacts(t, e, i) {
       why:
         `At risk: ${h ? `${plural(h, 'hour')} short` : 'short'} of being done` +
         (Number.isFinite(s.by) ? ` by ${laneDate(s.by * Sim.DAY)}` : '') +
-        (s.kept
-          ? '. Kept: the household will not take it back, so it stays yours to finish or to leave undone.'
-          : '. Unless it is kept, it may leave your plan once that day is past, and the household sees to it instead.') +
+        (loneHand()
+          ? '.' // no other hand in the household to take it back (the playtest of 11 Dec: a lone settler was told the household would)
+          : s.kept
+            ? '. Kept: the household will not take it back, so it stays yours to finish or to leave undone.'
+            : '. Unless it is kept, it may leave your plan once that day is past, and the household sees to it instead.') +
         ' On the lane, the red mark.',
     });
   }
@@ -847,6 +849,11 @@ function laneKeepButton(i) {
     `aria-label="${on ? 'Kept: tap to let go' : 'Keep: the household never takes it back'}" title="Keep">${actIcon('pin')}Keep</button>`
   );
 }
+// Whether the played pawn is its household's only living member: no one else could take a task back from its plan.
+const loneHand = () => {
+  const { id, hh } = playedHouse();
+  return !!hh && hh.members.every((m) => m === id || st.pawns[m].died !== null);
+};
 UI_CLICKS.planstrip = () => {
   ui.planOff = !ui.planOff;
   ui.aheadHTML = null;
