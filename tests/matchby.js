@@ -9,7 +9,7 @@ const { checkState } = require('./lib/invariants.js');
 const { DAY, YEAR } = VB['sim/rules'];
 const { seedAsking } = VB['sim/wishes'];
 const { askFor } = VB['sim/asking'];
-const { movingRound } = VB['sim/round'];
+const { askAll } = VB['sim/round'];
 const { issue } = VB['sim/commands'];
 const { emit } = VB['sim/events'];
 const Rel = VB['sim/relations'],
@@ -114,7 +114,7 @@ const refusal = (opt) => {
   const before = Rel.opinionOf(st, 0, 2),
     made = offer(st, 14, 2, 2);
   if (made === true) {
-    movingRound(st);
+    askAll(st);
     assert.strictEqual(R.spouseOf(st, 2), null, `${opt}: her no stands`);
   }
   assert.deepStrictEqual(checkState(st), [], opt);

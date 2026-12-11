@@ -1,7 +1,8 @@
 // @suite fast
-// The moving round concludes offers (VB-692; docs/plans/VB-682.md, sections 2 and 5), on a constructed state (tests/lib/tiny.js): whose
-// yes a move needs (moveWhy) in each case, and the move verb refusing a minor's service; the round's days, the order of the bases in a
-// village's step, an offer about a pawn's future held as pawn.ask; a refusal on day 1 answered anew on day 2; a lapse after day 3.
+// Offers concluded (VB-692; docs/plans/VB-682.md, sections 2 and 5), on a constructed state (tests/lib/tiny.js): whose yes a move
+// needs (moveWhy) in each case, and the move verb refusing a minor's service; the clock with no moving round (Kim, 9-11 Dec 2026), the
+// order of the bases when a village's due offers are answered together (answerDue), an offer about a pawn's future held as pawn.ask; a
+// refusal, and the next offer answered when due.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
@@ -11,8 +12,7 @@ const { DAY, YEAR, SEASON_DAYS, ASK } = VB['sim/rules'],
   { SOCIAL } = VB['sim/ties'];
 const { moveWhy } = VB['sim/wishes'];
 const { BASES } = VB['sim/offers'];
-const { roundPhase, ROUND_STEPS } = VB['sim/round'];
-const { VILLAGE_STEPS } = VB['sim/occasions'];
+const { answerDue } = VB['sim/round'];
 const { remember, opinionOf } = VB['sim/relations'];
 const { issue } = VB['sim/commands'];
 const R = VB['sim/records'];
@@ -102,17 +102,15 @@ const roundNoon = (st, d = 0) => {
     t = y + (2 * SEASON_DAYS + ASK.day + d) * DAY + 12;
   return t > st.t ? t : t + YEAR;
 };
-// Every village's step of day d, at time `now` (each village once, as the clock runs them from noon)
-const steps = (st, d, now, to = VILLAGE_STEPS) => {
-  for (let n = 0; n < to; n++) roundPhase(st, n, d, now);
+// Every village's due offers answered, at time `now` (sim/round askAll does this)
+const steps = (st, now) => {
+  for (const v of st.villages) answerDue(st, v.id, now);
 };
-// 2. The round lasts ASK.passes days; a village's step answers the offers due to its people in the order handover, match, land, party,
-// place, each held by its subject as pawn.ask until it closes.
+// 2. A village's due offers are answered in the order handover, match, land, party, place, each held by its subject as pawn.ask until
+// it closes.
 {
-  assert.strictEqual(ASK.passes, 3, 'three days');
   const rows = VB['sim/clock'].calendarRows().filter((r) => r.owner === 'sim/round' && r.every !== 'day');
-  // the round is no longer on the clock (Kim, 9-11 Dec 2026): only the village year's reading, at 18:00 of autumn day ASK.day; its steps
-  // remain the run-at-once round's (movingRound, the drawer's button and the tests)
+  // the round is no longer on the clock (Kim, 9-11 Dec 2026): only the village year's reading, at 18:00 of autumn day ASK.day
   assert.deepStrictEqual(
     rows.map((r) => r.at),
     [`season 2, sday ${ASK.day}, hour 18`],
@@ -168,10 +166,10 @@ const steps = (st, d, now, to = VILLAGE_STEPS) => {
   }
   try {
     const n0 = VB.count.offersAnswered;
-    steps(st, 1, due - 1);
+    steps(st, due - 1);
     assert.strictEqual(st.offers.length, 5, 'nothing is answered before it is due');
-    steps(st, 1, due);
-    assert.deepStrictEqual(order, ['handover', 'match', 'land', 'party', 'place'], 'the order of the bases in a step');
+    steps(st, due);
+    assert.deepStrictEqual(order, ['handover', 'match', 'land', 'party', 'place'], 'the order of the bases');
     assert.strictEqual(VB.count.offersAnswered - n0, 5, 'one answer an open offer (offersAnswered)');
     assert.strictEqual(st.offers.length, 0);
     assert.ok(
@@ -183,10 +181,8 @@ const steps = (st, d, now, to = VILLAGE_STEPS) => {
   }
 }
 
-// 3. A refusal on day 1 answered anew on day 2, and a lapse after day 3. Man 10 is played: his match with woman 4, who hates him, is due
-// on day 1 and refused at her village's step; that evening his side asks woman 5 (the player's offer: the round asks nothing anew for
-// the played pawn with its automatic behaviour off), due day 2, and she says yes at her village's step on day 2. One asked on day 3's evening is still open when the
-// round ends, and lapses.
+// 3. A refusal, and the next offer answered when due. Man 10 is played: his match with woman 4, who hates him, is refused; the player
+// offers woman 5 next, due a day later, and she says yes when it is due.
 const hate = (st, a, b) => {
   for (const k of ['claim', 'claim', 'claim', 'border', 'border', 'border']) remember(st, a, b, k);
   assert.ok(opinionOf(st, a, b) <= SOCIAL.enemy, `${a} is an enemy of ${b}`);
@@ -208,16 +204,16 @@ const hate = (st, a, b) => {
   assert.strictEqual(ask(4, d1), true);
   const first = st.offers[0].id;
   assert.strictEqual(st.pawns[10].ask, first, 'the man holds his offer');
-  steps(st, 1, d1); // day 1's steps, the answers alone
-  assert.strictEqual(R.spouseOf(st, 10), null, 'refused on day 1');
+  steps(st, d1);
+  assert.strictEqual(R.spouseOf(st, 10), null, 'refused');
   assert.ok(!st.offers.length && st.pawns[10].ask === null, 'the refused offer is closed, and his ask let go');
-  assert.strictEqual(ask(5, d1 + DAY), true, 'that evening he makes his next offer, due the next day');
-  steps(st, 1, d1 + DAY - 0.1);
-  assert.strictEqual(R.spouseOf(st, 10), null, 'not answered before day 2');
-  steps(st, 1, d1 + DAY);
+  assert.strictEqual(ask(5, d1 + DAY), true, 'he makes his next offer, due the next day');
+  steps(st, d1 + DAY - 0.1);
+  assert.strictEqual(R.spouseOf(st, 10), null, 'not answered before it is due');
+  steps(st, d1 + DAY);
   assert.ok(
     VB['sim/marriage'].betrothedOf(st, 10) && R.spouseOf(st, 10) === null,
-    'answered anew on day 2: betrothed, the played man to marry by his Decision (Kim, 5 Dec 2026)',
+    'answered when due: betrothed, the played man to marry by his Decision (Kim, 5 Dec 2026)',
   );
   assert.strictEqual(
     issue(st, { actor: 10, verb: 'choose', args: { key: 'wed', args: {} }, source: 'player' }),
@@ -225,57 +221,11 @@ const hate = (st, a, b) => {
     'he takes "Marry and move"',
   );
   assert.strictEqual(R.spouseOf(st, 10), 5, 'and they are married');
-  sound(st, 'married on day 2');
-}
-// Unplayed, his side asks anew by itself that evening: the best of the others within reach, she who refused left out, due the next day.
-{
-  const st = world();
-  hate(st, 4, 10);
-  const d1 = roundNoon(st, 0);
-  issue(st, {
-    actor: 6,
-    verb: 'offer',
-    target: 0,
-    args: { basis: 'match', gives: { man: 10, home: 1 }, wants: { woman: 4 }, due: d1, round: true },
-    source: 'round',
-  });
-  steps(st, 1, d1);
-  const next = st.offers.find((o) => o.basis === 'match' && o.gives.man === 10);
-  assert.ok(
-    next && next.wants.woman !== 4 && next.due === d1 + DAY,
-    `asked anew, due the next day: ${JSON.stringify(next)}`,
-  );
-  assert.strictEqual(st.pawns[10].ask, next.id);
-  steps(st, 2, d1 + DAY);
-  assert.strictEqual(R.spouseOf(st, 10), next.wants.woman, 'and answered on the next day');
-  sound(st, 'asked anew and married');
-}
-{
-  const st = world();
-  const d3 = roundNoon(st, 2);
-  assert.strictEqual(
-    issue(st, {
-      actor: 6,
-      verb: 'offer',
-      target: 0,
-      args: { basis: 'match', gives: { man: 10, home: 1 }, wants: { woman: 4 }, due: d3 + DAY, round: true },
-      source: 'player',
-    }),
-    true,
-  );
-  const mark = st.record.length;
-  for (let n = 0; n < ROUND_STEPS; n++) roundPhase(st, n, ASK.passes - 1, d3);
-  assert.strictEqual(st.offers.length, 0, 'what is open after the last day lapses');
-  assert.ok(st.pawns[10].ask === null && R.spouseOf(st, 10) === null, 'unanswered, and his ask let go');
-  assert.ok(
-    st.record.slice(mark).some((e) => typeof e === 'object' && e.kind === 'offerLapsed'),
-    'the lapse is told',
-  );
-  sound(st, 'after the round');
+  sound(st, 'married');
 }
 const { twins } = require('./lib/twins.js');
 // VB-1776: on automatic with nothing queued, the played woman refuses the match as she would unplayed (her judgement at once, its
-// reason read: sim/offers make, sim/marriage refusedMatch), and the played man, refused, has his side ask anew (sim/round askAgain)
+// reason read: sim/offers make, sim/marriage refusedMatch), and the played man is refused
 for (const id of [4, 10]) {
   const [a] = twins(
     world,
@@ -290,19 +240,14 @@ for (const id of [4, 10]) {
         args: { basis: 'match', gives: { man: 10, home: 1 }, wants: { woman: 4 }, due: d1, round: true },
         source: 'round',
       });
-      steps(st, 1, d1);
+      steps(st, d1);
     },
     id === 4 ? 'the woman refuses' : 'the man refused',
   );
   assert.strictEqual(R.spouseOf(a, 10), null, 'refused');
-  if (id === 10)
-    assert.ok(
-      a.offers.some((o) => o.basis === 'match' && o.gives.man === 10 && o.wants.woman !== 4),
-      'his side asks anew',
-    );
 }
 console.log(
   'roundoffers ok: whose yes a move needs (the pawn, the head it comes to, the head left for a marriage or a minor; no minor in service ' +
-    'alone); three days in the clock; a step answers handover, match, land, party, place in that order, once each, each held as its ' +
-    "subject's ask; a refusal on day 1 answered anew on day 2; what is open after day 3 lapses",
+    "alone); no round on the clock; a village's due offers answered handover, match, land, party, place in that order, once each, " +
+    "each held as its subject's ask; a refusal, and the next offer answered when due",
 );

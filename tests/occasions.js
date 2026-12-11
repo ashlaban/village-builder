@@ -39,7 +39,7 @@ function scene() {
   st.naturalDeaths = false;
   for (const h of st.households) h.grain.barley += 5000;
   const mark = st.record.length;
-  roll(st, () => Sim.movingRound(st));
+  roll(st, () => Sim.askAll(st));
   return { st, mark };
 }
 

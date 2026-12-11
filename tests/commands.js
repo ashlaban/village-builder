@@ -572,7 +572,7 @@ assert.strictEqual(snap3(), before5, 'refused leave commands change nothing');
     'killPawn',
     'retireHolder',
     'holdMeetings',
-    'movingRound',
+    'askAll',
     'refreshRoles',
     'updateTies',
     'refreshInterests',

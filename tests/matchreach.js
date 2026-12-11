@@ -124,7 +124,7 @@ const round = (hoursAB) => {
   }
   const villageOf = new Map(st.living.map((id) => [id, vOf(st, id)])),
     u0 = st.unions.length;
-  Sim.movingRound(st);
+  Sim.askAll(st);
   const wed = st.unions.slice(u0).map((u) => [villageOf.get(u.a), villageOf.get(u.b)]);
   const menA = single.filter((p) => p.sex === 'm' && vOf(st, p.id) === 0 && R.spouseOf(st, p.id) === null);
   // the parents were set by hand after the records' index was built, and the round read the index as it stood: built again for the

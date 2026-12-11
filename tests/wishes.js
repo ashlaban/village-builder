@@ -99,7 +99,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     { out: false, claim: false, serve: false, match: null },
     'a refused wish leaves the wishes as they were',
   );
-  Sim.movingRound(st);
+  Sim.askAll(st);
   assert.deepStrictEqual(
     W(st),
     { out: false, claim: false, serve: false, match: null },
@@ -123,7 +123,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     played = scene().st;
   Sim.inhabit(played, cast.claimant);
   for (const st of [plain, played]) {
-    Sim.movingRound(st);
+    Sim.askAll(st);
     Sim.advance(st, Sim.DAY);
   }
   dropKind(played, 'player');
@@ -163,7 +163,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
   assert.strictEqual(FC.claimants(st, empty, [id]).length, 1, 'though the rules would let it claim');
   Sim.wish(st, st.player.pawn, 'out', false);
   assert.ok(!['farm', 'plot'].includes(VB['sim/asking'].askFor(st, id)), 'it asks for no land');
-  Sim.movingRound(st);
+  Sim.askAll(st);
   assert.ok(
     !st.demand.includes(id) && st.pawns[id].household === home && !st.pawns[id].servant,
     'after the round it is at home still',
@@ -211,7 +211,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     const why = ask(st, id).find((o) => o.verb === 'leave').why;
     assert.ok(/holds a farm|under 18/.test(why), `and is told which (${why})`);
   }
-  Sim.movingRound(st);
+  Sim.askAll(st);
   assert.ok(R.isHolder(st, cast.holder), 'the holder holds its farm after the round');
   sound(st, 'a round with a wish against a rule');
 }
@@ -299,7 +299,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     'the wishes come back as saved',
   );
   for (const s of [st, back]) {
-    Sim.movingRound(s);
+    Sim.askAll(s);
     Sim.advance(s, Sim.DAY);
   }
   assert.strictEqual(hash(back), hash(st), 'the loaded run and the saved one agree after a round and a day');
@@ -331,7 +331,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
       Sim.inhabit(st, who);
       if (wish !== undefined) assert.strictEqual(Sim.wish(st, st.player.pawn, 'match', wish), true);
     }
-    Sim.movingRound(st);
+    Sim.askAll(st);
     return st;
   };
   const matchItem = (st, who, partner) =>
@@ -362,7 +362,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     assert.strictEqual(W(st).match, f);
     assert.strictEqual(matchItem(st, m, f).why, null, 'nothing bars the wished match');
     sound(st, 'a wish for a match');
-    Sim.movingRound(st);
+    Sim.askAll(st);
     assert.strictEqual(married(st, m), f, 'the wished partner is offered at the round and married at its close');
     assert.strictEqual(W(st).match, null, 'and the wish is cleared by the marriage');
     // the other side answered at once: no match is left waiting; the handover the marriage brings asks the played heir (VB-692)
@@ -383,7 +383,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     );
     const hers = w.offers.find((o) => o.id === w.pawns[f].ask);
     assert.ok(hers && hers.asker === 'woman' && hers.gives.man === m && hers.wants.woman === f, 'her side asks him');
-    Sim.movingRound(w);
+    Sim.askAll(w);
     assert.ok(
       married(w, m) !== null && !w.offers.some((o) => o.basis === 'match'),
       'his side took the best offer it held, and the rest lapsed',
@@ -415,7 +415,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     Sim.inhabit(wished, who);
     Sim.wish(wished, wished.player.pawn, 'match', partner);
     assert.ok(why.test(matchItem(wished, who, partner).why), `bar ${why}: ${matchItem(wished, who, partner).why}`);
-    Sim.movingRound(wished);
+    Sim.askAll(wished);
     const plain = after(sd, undefined, who);
     assert.notStrictEqual(married(wished, who), partner, 'the barred wish makes no match');
     assert.strictEqual(married(wished, who), married(plain, who), 'and the played pawn is matched as usual');
@@ -444,7 +444,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     Sim.inhabit(st, m);
     Sim.wish(st, st.player.pawn, 'match', f);
     assert.ok(/ill matched/.test(matchItem(st, m, f).why), matchItem(st, m, f).why);
-    Sim.movingRound(st);
+    Sim.askAll(st);
     assert.notStrictEqual(married(st, m), f, 'the partner 30 years older is no offer');
   }
   // the panel's partners: the other sex, unmarried, of age, at most 8; and the wish is cleared by the death of the partner

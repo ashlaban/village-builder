@@ -23,7 +23,7 @@ import { hoursBetween } from './villagehours.ts';
 import { tieOf } from './ties.ts';
 import { chooseWish, wishOf, wishesOf, nextAsking, askingIn, authored } from './wishes.ts';
 import { landed, mayHoldFarm } from './holding.ts';
-import { conclude } from './offers.ts';
+import { conclude, askOf } from './offers.ts';
 import { claimableFarm, askLand, barred } from './farmclaims.ts';
 import { heirRanking } from './heirranking.ts';
 import { placeIfMarried, staysWhy } from './heirs.ts';
@@ -142,7 +142,7 @@ function askMatch(st: State, id: number, due: number, opts: AskOpts = {}) {
   }
   if (!best || bs < MARRIAGE.minScore) return 'nobody';
   const r = offerMatch(st, speaker, best, due, 'asking', best.fancy);
-  return r === true && Number.isInteger(p.ask) ? 'made' : r === true ? 'nobody' : r;
+  return r === true && askOf(st, p.id) !== null ? 'made' : r === true ? 'nobody' : r;
 }
 type Cand = { m: Pawn; f: Pawn; home: number; to: number; promise?: number };
 // Whether pawn id's head could give it a torp to marry into (Kim, 8 Dec 2026: a landless younger son may be betrothed on the promise of a
@@ -237,7 +237,7 @@ function offerMatch(st: State, speaker: number, c: Cand, due: number, source: So
 }
 // Whether a woman's side asks a match now (VB-693; plan, section 4.1): one who holds a farm and speaks for herself asks as a man
 // does; another, asked by nobody, from the asking day of season ASK.womenFrom until the round is over.
-// `late`: as on the last asking day before the round, whatever the season (the round run at once: sim/round movingRound).
+// `late`: as on the last asking day before the round, whatever the season (everyone asking at once: sim/round askAll).
 function herSideAsks(st: State, id: number, late: boolean) {
   if (matchByOf(st, st.pawns[id]) === 'couple') return true; // the couple: she asks as he does, from the first day (VB-826)
   if (holdingOf(st, id) !== null && spokesmanOf(st, id) === id) return true;
@@ -256,7 +256,7 @@ function askCourted(st: State, id: number, due = dueAnswer(st), round = false) {
   const p = st.pawns[id],
     q = st.pawns[p.courting],
     [m, f] = p.sex === 'm' ? [p, q] : [q, p];
-  if (Number.isInteger(m.ask)) return 'held';
+  if (askOf(st, m.id) !== null) return 'held';
   if (age(st, m) < MARRIAGE.menFrom || age(st, f) < MARRIAGE.womenFrom || m.retired || f.retired) return 'wait';
   if (m.household === null || f.household === null) return 'wait';
   const cu = practice(st, settlementIdOf(st, m));
@@ -271,7 +271,7 @@ function askCourted(st: State, id: number, due = dueAnswer(st), round = false) {
       args: { basis: 'match', gives: { man: m.id, home }, wants: { woman: f.id }, due, ...(round ? { round } : {}) },
       source: 'courting',
     });
-  return r === true && Number.isInteger(m.ask) ? 'made' : 'wait';
+  return r === true && askOf(st, m.id) !== null ? 'made' : 'wait';
 }
 // ---- the Decision "Ask for the hand" (docs/plans/move-chain.md, `ask`; Kim, 5 Dec 2026) ----
 // A spokesman asks a match for one it speaks for (itself, or an unmarried member of its household) with one partner it names, by the
@@ -389,8 +389,8 @@ function offerKnown(st: State, e: CourtDue) {
     Due.append(st.courtDue, later, later.t, tOf);
     return 'later';
   }
-  if (Number.isInteger(m.ask)) {
-    const o = st.offers.find((x) => x.id === m.ask);
+  if (askOf(st, m.id) !== null) {
+    const o = st.offers.find((x) => x.id === askOf(st, m.id));
     return o && o.basis === 'match' && o.courted ? conclude(st, o, null, true) : 'held';
   }
   if (askCourted(st, m.id, st.t, false) === 'wait') return spouseOf(st, m.id) === f.id ? 'yes' : 'wait';
@@ -417,7 +417,7 @@ VB.counter('askings', 'Askings held: a pawn who seeks, on its asking day once a 
 // ---- the asking ----
 // One who holds an open offer asks nothing: the offer lapses if its people have died, married or taken a place (it asks again next time).
 function heldAsk(st: State, p: Pawn) {
-  const o = st.offers.find((x) => x.id === p.ask),
+  const o = st.offers.find((x) => x.id === askOf(st, p.id)),
     why = o ? staleWhy(st, o) : null;
   if (o && why) conclude(st, o, why);
   return 'held';
@@ -434,7 +434,7 @@ function landRung(st: State, id: number, r: string, answered: number, round: boo
     if (f === null) return null;
     if (heirFirst && placeIfMarried(st, id) !== null) return 'stay'; // the heir stays
     askLand(st, id, f.village, { farm: f.id }, answered, round);
-    return Number.isInteger(p.ask) ? 'farm' : 'tried';
+    return askOf(st, p.id) !== null ? 'farm' : 'tried';
   }
   // open by the year's crowding (sim/settle markCrowded): a plot where the village is not crowded, new land where it is (plan, section 3)
   const v = st.villages[settlementIdOf(st, p) ?? -1];
@@ -447,7 +447,7 @@ function landRung(st: State, id: number, r: string, answered: number, round: boo
   if (!findSite(st, v)) return null;
   // its site found when the plot is granted (sim/expansion plotGranted): another's plot may take this one meanwhile
   askLand(st, id, v.id, { plot: v.id }, answered, round);
-  return Number.isInteger(p.ask) ? 'plot' : 'tried';
+  return askOf(st, p.id) !== null ? 'plot' : 'tried';
 }
 // Pawn id's asking (plan, section 3): an open offer it holds lapses if its people have died, married or taken a place (it asks again on
 // its next day); else it reviews its wish (not one its controller authored, VB-1776) and walks its rungs, best first, to Stay: Heir
@@ -464,7 +464,7 @@ function askFor(st: State, id: number, at: number | null = null) {
     answered = late ? at : dueAnswer(st); // a match is answered within the asked side's days, not at the round
   VB.count.askings++;
   const p = st.pawns[id];
-  if (Number.isInteger(p.ask)) return heldAsk(st, p);
+  if (askOf(st, p.id) !== null) return heldAsk(st, p);
   if (!authored(st, id)) chooseWish(st, id);
   // one who courts asks for the one it courts, whoever speaks for it, and for no other match (VB-036); the rungs of land stay open
   // to it, which may be the place the two wait for
@@ -585,7 +585,7 @@ function freeToMarry(st: State, p: Pawn, taken: Set<number>) {
   )
     return false;
   if (p.retired || p.hunger >= HUNGER.marryBelow || (p.wish && wishOf(st, p.id, 'match') === false)) return false;
-  if (Number.isInteger(p.ask)) return false;
+  if (askOf(st, p.id) !== null) return false;
   return age(st, p) >= (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
 }
 // Pawn id, its asking done: free and unmatched, it finds no allowed partner among the free of the other sex within reach (VB-288) but
@@ -663,9 +663,10 @@ on('gatheringEnds', (st: State, d) => {
   }
   for (const id of men.sort((a, b) => a - b)) {
     const p = st.pawns[id];
-    if (spouseOf(st, id) !== null || Number.isInteger(p.ask) || (p.wish && wishOf(st, id, 'match') === false)) continue;
+    if (spouseOf(st, id) !== null || askOf(st, p.id) !== null || (p.wish && wishOf(st, id, 'match') === false))
+      continue;
     if (askMatch(st, id, st.t, { among }) !== 'made') continue;
-    const o = st.offers.find((x) => x.id === p.ask);
+    const o = st.offers.find((x) => x.id === askOf(st, p.id));
     if (o) conclude(st, o, null, true);
   }
 });

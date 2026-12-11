@@ -80,7 +80,7 @@ const round = (opt, kin) => {
     p.mother = null;
   }
   const u0 = s.unions.length;
-  Sim.movingRound(s);
+  Sim.askAll(s);
   return { s, wed: s.unions.length - u0, pushed: s.pawns.filter((p) => p.alive && p.kinPush) };
 };
 {

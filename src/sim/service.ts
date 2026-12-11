@@ -422,10 +422,7 @@ function handsLeft(st: State, q: Pawn) {
 // One who holds an open offer about its future takes part only in that offer's step (VB-692).
 const willServe = (st: State) =>
   st.demand.filter(
-    (id) =>
-      unfit(st, st.pawns[id]) === null &&
-      wishOf(st, id, 'serve') !== false &&
-      (st.pawns[id].ask === undefined || st.pawns[id].ask === null),
+    (id) => unfit(st, st.pawns[id]) === null && wishOf(st, id, 'serve') !== false && Offers.askOf(st, id) === null,
   );
 // The placement every service rule shares (village first, then the nearest village within a day's walk; VB-090, VB-308, VB-290): the
 // walking hours between the greens of households a's and b's villages (sim/routes), 0 in one village, or null beyond SERVICE.hours or

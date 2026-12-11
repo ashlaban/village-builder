@@ -78,7 +78,7 @@ function matchWhy(st: State, head: number, hh: Household, args: AdviceArgs) {
     if (p.retired || age(st, p) < (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom))
       return `${fullName(p)} is not of an age to marry`;
   }
-  return Number.isInteger(g.ask) ? `${fullName(g)} holds an open offer already` : null;
+  return Offers.askOf(st, g.id) !== null ? `${fullName(g)} holds an open offer already` : null;
 }
 // The command the advice o asks the head to issue
 const commandOf = (st: State, o: AdviceOffer): Command => ({
@@ -216,7 +216,8 @@ function grandchildren(st: State, r: Pawn, hh: Household) {
   const out = [];
   for (const m of hh.members) {
     const g = st.pawns[m];
-    if (!g.alive || g.household !== hh.id || unplanned(st, g.id) || g.retired || Number.isInteger(g.ask)) continue;
+    if (!g.alive || g.household !== hh.id || unplanned(st, g.id) || g.retired || Offers.askOf(st, g.id) !== null)
+      continue;
     if (!grandchildOf(st, r.id, g) || spouseOf(st, g.id) !== null) continue;
     if (age(st, g) >= (g.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom)) out.push(g);
   }

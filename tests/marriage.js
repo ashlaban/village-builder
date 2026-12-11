@@ -8,7 +8,7 @@ const VB = require('../src/load.js'),
   R = VB['sim/records'],
   H = VB['sim/heirs'],
   { killPawn } = VB['sim/lifecycle'],
-  { movingRound } = VB['sim/round'];
+  { askAll } = VB['sim/round'];
 const { checkState } = require('./lib/invariants.js');
 const assert = require('assert');
 let failed = 0;
@@ -59,7 +59,7 @@ function setUp(grain) {
 {
   const { st, a, b, man, woman } = setUp(1000);
   check(a.members.length === 1 && b.members.length === 1 && b.holder === woman.id, 'setup: two lone holders');
-  roll(st, () => movingRound(st));
+  roll(st, () => askAll(st));
   const home = man.household;
   check(
     R.spouseOf(st, man.id) === woman.id && woman.household === home && [a.id, b.id].includes(home),
@@ -80,7 +80,7 @@ function setUp(grain) {
 // 2a. Two lone holders with no food in store still marry: a home with fewer than two adults needs the spouse's hands, not the means.
 {
   const { st, man } = setUp(0);
-  roll(st, () => movingRound(st));
+  roll(st, () => askAll(st));
   check(R.spouseOf(st, man.id) !== null, 'lone holders marry with an empty store');
 }
 // 2b. A first heir who lives with grown kin and an unmarried woman of his village: with no food in store they put it off, and the log says so;
@@ -122,7 +122,7 @@ for (const grain of [0, 5000]) {
   hh.unthreshed = [];
   hh.larder = [];
   hh.meals = 0;
-  roll(st, () => movingRound(st));
+  roll(st, () => askAll(st));
   if (grain) check(R.spouseOf(st, man.id) === woman.id, 'with food in store the heir marries');
   else {
     check(R.spouseOf(st, man.id) === null, 'with an empty store the heir does not marry');
@@ -181,7 +181,7 @@ for (const grain of [0, 5000]) {
   const woman = st.pawns[b.holder];
   for (const p of st.pawns) if (p.alive && p.id !== man.id && p.id !== woman.id) p.hunger = 0.9;
   b.grain = { barley: 1000 };
-  roll(st, () => movingRound(st));
+  roll(st, () => askAll(st));
   check(
     R.spouseOf(st, man.id) === woman.id && man.household === b.id && b.holder === woman.id,
     `they live on her farm (${st.farmsteads[b.farmstead].name})`,

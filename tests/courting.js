@@ -20,7 +20,7 @@ const { askFor, askCourted, dueRound, dueAnswer } = VB['sim/asking'];
 const { barred, review, leavers } = VB['sim/courting'];
 const { emit } = VB['sim/events'];
 const { issue } = VB['sim/commands'];
-const { movingRound } = VB['sim/round'];
+const { askAll } = VB['sim/round'];
 const Rel = VB['sim/relations'],
   R = VB['sim/records'];
 const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invariants, ${what}`);
@@ -192,7 +192,7 @@ const last = (st, id, kind) =>
   const bar = VB['sim/matching'].matchBar(st, 8, 4);
   assert.ok(/is courting another/.test(bar.why), `the bar names it: ${bar.why}`);
   at(st, dueRound(st));
-  movingRound(st);
+  askAll(st);
   assert.ok(courting(st, 10, 4), 'they still court after the round');
   assert.ok(R.spouseOf(st, 10) === null && R.spouseOf(st, 4) === null, 'and neither was given to another');
   assert.strictEqual(R.spouseOf(st, 8), 2, 'while the two with places were matched');

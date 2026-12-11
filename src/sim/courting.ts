@@ -1,5 +1,6 @@
 // @sys sim/courting [social]: courting (VB-036; design.md, Traits, talk and stories: Courting): two unmarried pawns who have come to like each
 import type { State, Pawn } from '../types.ts';
+import { askOf } from './offers.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR } from './rules.ts';
@@ -129,8 +130,7 @@ function end(
       });
 }
 // Is the courtship of man m past COURT.years with no offer of theirs open (pawn.ask: the pair's offer is the man's)?
-const overdue = (st: State, p: Pawn) =>
-  st.t - p.courtingSince > COURT.years * YEAR && (p.ask === undefined || p.ask === null);
+const overdue = (st: State, p: Pawn) => st.t - p.courtingSince > COURT.years * YEAR && askOf(st, p.id) === null;
 // Why the courtship of p and the one it courts has run out, or null: the liking of either has cooled, or its years are over.
 function ran(st: State, p: Pawn, o = opinionOf(st, p.id, p.courting)) {
   if (o < COURT.end || opinionOf(st, p.courting, p.id) < COURT.end) return 'cooled';

@@ -49,7 +49,7 @@ function scene(before = () => {}, round = true) {
   before(st);
   const mark = st.record.length;
   askAll(st);
-  if (round) roll(st, () => Sim.movingRound(st));
+  if (round) roll(st, () => Sim.askAll(st));
   return { st, mark };
 }
 // The round with no player: its first marriage of a son of the house (his father speaks for him) and a woman who speaks for herself, and
@@ -95,7 +95,7 @@ const offered = () => {
   assert.ok(o && o.gives.home === home, `his match is open: ${JSON.stringify(s.st.offers)}`);
   return { ...s, o };
 };
-const round = (st) => roll(st, () => Sim.movingRound(st));
+const round = (st) => roll(st, () => Sim.askAll(st));
 {
   const { st, mark, o } = offered();
   assert.deepStrictEqual(
