@@ -206,6 +206,7 @@ declare('move', {
 });
 // The one to move by way w, neither it nor its spouse played, takes the Decision now if it may: true if it was taken.
 function takeIfUnplayed(st: State, by: number, w: Way) {
+  if (!st.pawns[by] || !st.pawns[by].alive) return false; // a claim outlives its claimant until the claims are swept: the dead move nowhere
   const sp = spouseOf(st, by);
   if (unplanned(st, by) || (sp !== null && unplanned(st, sp))) return false;
   if (!prereqs(st, w, by).every((x) => x.met)) return false;

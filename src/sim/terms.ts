@@ -9,9 +9,11 @@ import { spouseOf, childrenOf, farmPractice, personEvent, fullName, holdingOf, a
 import { herdsOf } from './herds.ts';
 import { payInAnimals } from './droving.ts';
 import * as Stores from './stores.ts';
-import { issue } from './commands.ts';
 import { declare, type Prereq, type Effect } from './choices.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
+import { opinionOf } from './relations.ts';
+import * as Traits from './traits.ts';
+import { foodReach } from './foodneed.ts';
 //   the couple's home, an advance on her share of its estate, and the morning gift (morgongåva) the groom's side books to her, hers if she
 //   is widowed; both in customary worth (sim/norms), valued once when a match is offered, the dowry led and laid at the close
 // @state pawn.advance: absent, or {household, n, full?}: the dowry a woman was given by household `household`, in rations of customary worth;
@@ -296,11 +298,17 @@ on('rehoused', (st: State, e) => {
 // A grown son or daughter who leaves the household for new land (sim/settle's leave: a move for 'settle') may be given a portion by its
 // head: the part of its lot its custom lotPaid pays as a child leaves (as a dowry is: none where the lot waits for the parents' death),
 // in grain only (a settler leads no animals away), and only what the household can spare above its reserve; the rest is never owed. It
-// is booked as an advance on the child's share (addAdvance). A head not played gives at once, until its own review of its Decisions
-// (VB-1793) weighs it; a head with a controller (the player's) may give it for PORTION.days.
+// is booked as an advance on the child's share (addAdvance). A head not played weighs it at its season review (VB-1793, sim/choices)
+// and takes it past DECIDE.take while the offer stands; a head with a controller (the player's) may give it for PORTION.days.
 
-// @tunable PORTION (Kim, 8 Dec 2026): days, the hours after the child left in which its head may still give the portion (a season)
-const PORTION = { days: 12 * DAY };
+// @tunable PORTION (Kim, 11 Dec 2026): days, the hours after the child left in which its head may still give the portion (a year)
+const PORTION = { days: 48 * DAY };
+// @tunable GIVE (VB-1793; Kim's answers of 11 Dec pending): a head not played weighs a gift to its child (a torp granted, sim/torpgrant;
+// a portion given) at base + opinion x its opinion of the child (-1 to 1) + generosity x its generosity (0 to 1); sim/choices takes it
+// from DECIDE.take. A portion that would leave the household short of food to the harvest weighs nothing.
+const GIVE = { base: 0.4, opinion: 0.4, generosity: 0.2 };
+const giftWeight = (st: State, head: number, child: number) =>
+  GIVE.base + GIVE.opinion * opinionOf(st, head, child) + GIVE.generosity * Traits.of(st, head, 'generosity');
 M_sim_eventkinds.eventKinds('sim/terms', {
   portionDue: { group: 'land' }, // the played head may give a portion to a child who left for new land
   portionGiven: { group: 'land' },
@@ -348,6 +356,12 @@ declare('endow', {
     ];
     return P;
   },
+  weigh: (st, id, a: any) => {
+    const hh = headOf(st, id);
+    if (!hh || !Number.isInteger(a.to)) return 0;
+    const r = foodReach(st, hh);
+    return r.held - portionOf(st, id, a.to) < r.reach ? 0 : giftWeight(st, id, a.to);
+  },
   lapses: (st, id, a: any) => {
     const p = Number.isInteger(a.to) ? st.pawns[a.to].portion : null;
     return p ? p.t + PORTION.days : null;
@@ -390,7 +404,7 @@ declare('endow', {
   },
 });
 // A grown son or daughter leaves its household for new land (sim/heirs moveTo, the move for 'settle'): one with a part of its lot due
-// waits for its head's portion; a head not played gives it at once, as far as it can spare (the rest lapses).
+// waits for its head's portion: the played head is told; a head not played weighs it at its season review (sim/choices).
 on('rehoused', (st: State, e) => {
   const old: Household | null = e.old,
     id = e.a.id,
@@ -399,17 +413,12 @@ on('rehoused', (st: State, e) => {
   if (!childOf(st, id, old) || !(lotDue(st, old, id) > 0)) return;
   p.portion = { household: old.id, t: st.t };
   const head = old.holder;
-  if (played(st, head)) {
+  if (played(st, head))
     log(st, `${fullName(p)} leaves for new land: ${fullName(st.pawns[head])} may give a portion.`, {
       kind: 'portionDue',
       pawn: head,
       ...atHousehold(st, old),
     });
-    return;
-  }
-  if (portionOf(st, head, id) >= 1)
-    issue(st, { actor: head, verb: 'choose', args: { key: 'endow', args: { to: id } }, source: 'planner' });
-  delete p.portion;
 });
 // At a household's season review: the portions its head let lapse are no longer offered (the rest is never owed)
 on('seasonJudged', (st: State, d) => {
@@ -435,4 +444,5 @@ export {
   sharers,
   settleAdvance,
   dowerOf,
+  giftWeight,
 };

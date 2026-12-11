@@ -2,7 +2,7 @@
 //   head's torp for its child (sim/torp) stands roofed and empty, the home farm's, until the head grants it; the grant passes it to the
 //   child, who moves in by its Decision "Move to the torp" (sim/moving; Kim, 8 Dec 2026), and books its worth as an advance on the
 //   child's share of the granting household's estate (sim/terms, as a dowry is): the house at the grant, the animals led away at the
-//   move. A head not played grants the moment the roof is on, until its own review of its Decisions (VB-1793) weighs it; a head with a
+//   move. A head not played weighs it at its season review (VB-1793, sim/choices; Terms.giftWeight); a head with a
 //   controller (the player's) waits for it.
 import type { State, Household, ProjectPlan } from '../types.ts';
 import * as VB from '../vb.ts';
@@ -27,7 +27,9 @@ M_sim_eventkinds.eventKinds('sim/torpgrant', {
 // @tunable GRANT (Kim, 8 Dec 2026): house, what the torp's house and ground count for against the child's share, in rations of customary
 // worth: two fields' worth (SHARES.perField each). Beside it the animals the child leads away at their customary worth (sim/terms
 // movableWorth, the dowry's measure); the plot's wood has no customary worth and counts nothing.
-const GRANT = { house: 2 * SHARES.perField };
+// `meant`, what a head not played adds to its weighing of the child the torp was cleared for (sim/choices; Terms.giftWeight); `choices`,
+// the most children offered for one torp
+const GRANT = { house: 2 * SHARES.perField, meant: 0.1, choices: 4 };
 
 const headOf = (st: State, id: number): Household | null => {
   const h = st.pawns[id].household;
@@ -45,20 +47,24 @@ const torpsOf = (st: State, hh: Household): ProjectPlan[] =>
     (p: ProjectPlan) => p.what === 'plot' && p.by === hh.id && !p.split && p.granted === undefined,
   );
 const roofed = (p: ProjectPlan) => cottageAt(p) >= 3;
-// Who may be granted torp p of household hh: the child it was cleared for (plot.to, else its intended), or, where that one can no longer
-// take it, a grown child of the head living in the household who can (alive, neither it nor its spouse holding a farm: sim/holding).
+// Who may be granted torp p of household hh: the child it was cleared for (plot.to, else its intended) first, then any other grown
+// child of the head living in the household (Kim, 11 Dec 2026: a torp held back from one may go to a third or fourth child); each one
+// alive, neither it nor its spouse holding a farm (sim/holding).
+const meantOf = (p: ProjectPlan) => p.to ?? p.intended;
 function granteesOf(st: State, hh: Household, p: ProjectPlan): number[] {
   const free = (id: number) => st.pawns[id].alive && !landed(st, id);
-  const meant = p.to ?? p.intended;
-  if (meant !== undefined && meant !== null && free(meant)) return [meant];
-  return childrenOf(st, hh.holder)
-    .filter((id) => st.pawns[id].household === hh.id && st.pawns[id].role !== 'child' && free(id))
-    .slice(0, 3);
+  const meant = meantOf(p),
+    first = meant !== undefined && meant !== null && free(meant) ? [meant] : [];
+  const others = childrenOf(st, hh.holder).filter(
+    (id) => id !== meant && st.pawns[id].household === hh.id && st.pawns[id].role !== 'child' && free(id),
+  );
+  return first.concat(others).slice(0, GRANT.choices);
 }
 
 declare('grant', {
   label: 'Grant the torp',
   icon: 'land',
+  title: (st, id, a: any) => (Number.isInteger(a.to) ? `Grant the torp to ${st.pawns[a.to].given}` : 'Grant the torp'),
   who: (st, id) => {
     const hh = headOf(st, id);
     return !!hh && torpsOf(st, hh).length > 0;
@@ -90,6 +96,13 @@ declare('grant', {
   // @state plan.granted (a household's torp for its child): absent until its head grants it; the game hour of the grant. The torp is
   // then the child's to move into, by the Decision "Move to …" (sim/moving; Kim, 8 Dec 2026: the move chain takes the move over), and
   // the advance gets the animals led away at the move (bookHerd).
+  // a head not played grants by its judgement at its season review (sim/choices): its opinion of the child and its generosity
+  weigh: (st, id, a: any) => {
+    const hh = headOf(st, id),
+      p = hh && torpsOf(st, hh).find((q) => q.id === a.plan);
+    if (!p || !Number.isInteger(a.to)) return 0;
+    return Terms.giftWeight(st, id, a.to) + (a.to === meantOf(p) ? GRANT.meant : 0);
+  },
   take: (st, id, a: any) => {
     const hh = headOf(st, id)!,
       p = torpsOf(st, hh).find((q) => q.id === a.plan)!,
@@ -123,23 +136,12 @@ function bookHerd(st: State, to: number, from: number) {
 }
 VB.counter('torpsGranted', 'Torps granted by their heads to a child through the Decision grant (sim/torpgrant)');
 
-// A head not played takes its ready grants (until VB-1793's review weighs them): the first grantee of each roofed torp. A roofed torp
-// nobody can take is handed on as before (sim/cottage: it passes to the village or stands empty).
-function grantReady(st: State, hh: Household, force: boolean) {
-  if (hh.dissolved || hh.holder === null) return;
-  if (!force && played(st, hh.holder)) return;
-  for (const p of [...torpsOf(st, hh)]) {
-    if (!roofed(p)) continue;
-    const to = granteesOf(st, hh, p)[0];
-    const done =
-      to !== undefined &&
-      issue(st, {
-        actor: hh.holder,
-        verb: 'choose',
-        args: { key: 'grant', args: { plan: p.id, to } },
-        source: 'planner',
-      }) === true;
-    if (!done && !played(st, hh.holder))
+// A head not played grants by its judgement at its season review (sim/choices reviewChoices, VB-1793): a torp roofed for a child
+// waits until it does. A roofed torp nobody can take is handed on as before (sim/cottage: it passes to the village or stands empty).
+function handOnUntaken(st: State, hh: Household) {
+  if (hh.dissolved || hh.holder === null || played(st, hh.holder)) return;
+  for (const p of [...torpsOf(st, hh)])
+    if (roofed(p) && granteesOf(st, hh, p).length === 0)
       issue(st, {
         actor: null,
         verb: 'finishCottage',
@@ -147,9 +149,8 @@ function grantReady(st: State, hh: Household, force: boolean) {
         args: { village: p.village },
         source: 'construction',
       });
-  }
 }
-// The roof on a household's torp (sim/cottageplan): its head decides; a head not played at once.
+// The roof on a household's torp (sim/cottageplan): its head decides; a head not played at its season review.
 on('torpRoofed', (st: State, d) => {
   const hh = d.plan.by === undefined ? null : st.households[d.plan.by];
   if (!hh || hh.dissolved || hh.holder === null) {
@@ -170,9 +171,9 @@ on('torpRoofed', (st: State, d) => {
     });
     return;
   }
-  grantReady(st, hh, false);
+  handOnUntaken(st, hh);
 });
-// At a household's season review: a head not played (the player moved on to another pawn, or the head changed) grants what waits.
-on('seasonJudged', (st: State, d) => grantReady(st, d.hh, false));
+// At a household's season review (after sim/choices' review has weighed the grants): a torp nobody can take is handed on.
+on('seasonJudged', (st: State, d) => handOnUntaken(st, d.hh));
 
 export { GRANT, torpsOf, granteesOf, bookHerd };
