@@ -226,6 +226,9 @@ if (process.argv.includes('--extended')) {
         fields: f.fields.length,
         soil,
         start: start[f.id] ?? soil,
+        // a farm founded, or its fields broken, after the first year has no start to be judged from (VB-2088, 11 Dec: Bortgården, founded
+        // later, kept 1.2 -> 1.2 by the old fallback, its start its end)
+        judged: start[f.id] !== undefined && start[f.id] > 0,
         wear,
       };
     });
@@ -240,7 +243,7 @@ if (process.argv.includes('--extended')) {
   // a farm without cattle is judged only where its fields wear at least half of the least wear a fed farm's dung covers: one of two fields
   // (Andersgården, wear 0.08) has little to lose in ten years, and keeping its soil says nothing about the dung
   const minWear = Math.min(...withC.map((r) => r.wear)),
-    without = rows.filter((r) => r.ever === 0 && r.wear >= minWear / 2);
+    without = rows.filter((r) => r.ever === 0 && r.judged && r.wear >= minWear / 2);
   check(
     withC.length && withC.every((r) => r.soil >= 0.95),
     `a farm whose dung covers its wear lost its soil: ${JSON.stringify(withC)}`,
@@ -251,6 +254,10 @@ if (process.argv.includes('--extended')) {
     !without.length || without.every((r) => lost(r) > 0 && lost(r) > Math.max(...withC.map(lost))),
     `a farm without cattle kept its soil: ${JSON.stringify(rows)}`,
   );
+  if (!without.length)
+    console.log(
+      'soil (extended): no farm without cattle since the first year to judge (each judged farm wintered some)',
+    );
   console.log(
     `soil ok (extended): founders 7 after 10 years: ${rows.map((r) => `${r.name} ${r.cattle} cattle, ${r.fields} fields, cover ${r.cover.toFixed(1)}, soil ${r.start.toFixed(2)} -> ${r.soil.toFixed(2)}`).join('; ')}`,
   );
