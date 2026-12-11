@@ -268,6 +268,29 @@ for (const [label, make, restore, before, after] of [
   if (!refused) fail(`a second migration at ${ats[0]} was taken`);
   out.push(`${ats.length} migrations in their declared order`);
 }
+{
+  // VB-1656: a save loads the same on a used world as on a fresh one. Populous saved at its start, run half a year (the world's lazily
+  // made fields are laid by then: a field's passage, a pit dug), and the save loaded onto that used world and onto a fresh one: a day on,
+  // both runs and their worlds agree.
+  const fail = (m) => {
+    failed++;
+    console.error('SAVES FAIL: used world:', m);
+  };
+  const st = probe.scenario('populous', 7),
+    text = JSON.stringify(Sim.save(st));
+  Sim.advance(st, Y / 2);
+  const data = JSON.parse(text),
+    used = Sim.load(st.w, JSON.parse(text)),
+    fresh = Sim.load(regenerate(data), data);
+  for (const s of [used, fresh]) Sim.advance(s, DAY);
+  const D = VB['sim/saves'].DERIVED,
+    bad = [...new Set([...Object.keys(used), ...Object.keys(fresh)])].filter(
+      (k) => k !== 'w' && !(k in D) && canon(used[k]) !== canon(fresh[k]),
+    );
+  for (const k of VB['sim/saves'].WORLD) if (canon(used.w[k]) !== canon(fresh.w[k])) bad.push(`w.${k}`);
+  if (bad.length) fail(`a save loaded on a used world differs from one loaded on a fresh world: ${bad.join(', ')}`);
+  out.push('a save loaded on a used world as on a fresh one');
+}
 if (failed) process.exit(1);
 console.log(
   `saves ok: saved, loaded into a new world and advanced, each run matches the unbroken one (${out.join(', ')})`,

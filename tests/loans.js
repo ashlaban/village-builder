@@ -351,7 +351,7 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
   setClock(st, a.seedLent.until);
   st.pawns[a.members[0]].health = VB['sim/rules'].HEALTH.seedBelow - 1; // seed is eaten only when someone is starving (Kim, 8 Dec)
   assert.strictEqual(VB['sim/pot'].cookable(st, a, 10), true, 'its window closed, it is grain the cook may reach');
-  VB['sim/events'].emit(st, 'planReviewed', {
+  VB.runReviewStages(st, {
     plan: st.plans.households.get(a.id),
     c: VB['sim/rules'].cal(st.t),
     why: 'day',
@@ -364,5 +364,35 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
   b2.grain = { barley: Stores.reserved(st2, b2, 'grain') + 50 };
   assert.strictEqual(seedShort(st2, b2).n, 0, 'nothing short');
   assert.strictEqual(borrowSeed(st2, b2), false, 'no seed loan');
+}
+{
+  // a repayment carried to the village store and cut off on its way lies for the store's hands, not back in the debtor's (VB-1732)
+  const Gifts = VB['sim/gifts'],
+    { TRAVEL } = VB['sim/rules'],
+    lyingFor = (st, type, id) =>
+      (st.lying || []).filter((l) => l.owner.type === type && l.owner.id === id).reduce((n, l) => n + l.n, 0);
+  for (const when of ['at home', 'with a load']) {
+    const st = fresh(),
+      { a, v } = pair(st),
+      n = TRAVEL.load * 2 + 10;
+    a.grain = { barley: n + 100 };
+    const g0 = Stores.grainOf(a);
+    assert.strictEqual(Gifts.setAside(st, a, st.villages[v], n), true, `setup: set aside (${when})`);
+    const j = st.away.find((x) => x.why === 'haul' && x.gift && x.gift.loan);
+    assert(j, `setup: a hauler sets out (${when})`);
+    if (when === 'with a load') {
+      for (let s = 0; s < 6 * 48 && !(j.gift.held > 0); s++) Sim.advance(st, 0.5);
+      assert(j.gift && j.gift.held > 0, 'setup: the hauler holds a load');
+    }
+    VB['sim/lifecycle'].killPawn(st, j.pawn, 'killed');
+    // what is the debtor's again, in its store or lying for it, is at most what it kept (the hauler's meal pack lies for it too)
+    const back = Stores.grainOf(a) + lyingFor(st, 'household', a.id);
+    assert(back <= g0 - n + 1e-6, `the debtor is not given it back (${when}): ${back} of ${g0 - n}`);
+    assert(
+      Math.abs(lyingFor(st, 'village', v) + Stores.grainOf(st.villages[v]) - n) < 1e-6,
+      `all of it lies for the village or is in its store (${when}): ${lyingFor(st, 'village', v)}`,
+    );
+    checkState(st);
+  }
 }
 console.log('loans ok');

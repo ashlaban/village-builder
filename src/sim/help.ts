@@ -4,7 +4,6 @@ import type { DealCtx } from './exchange.ts';
 import * as VB from '../vb.ts';
 import { HELP, YEAR, DAY, SEASON_DAYS, YEAR_DAYS, TRAVEL, cal } from './rules.ts';
 import * as Rules from './registry.ts';
-import { on } from './events.ts';
 import * as M_sim_commands from './commands.ts';
 import { agentOf, agentWhy } from './decisions.ts';
 import { unplanned, holdingOf } from './records.ts';
@@ -211,9 +210,15 @@ function patronFor(st: State, hh: Household, near: number[], lh: Household | nul
   }
   return best ? { hh: best, over: most } : null;
 }
-on('planReviewed', (st: State, d) => {
-  if ((d.why !== 'day' && d.why !== 'store') || d.plan.holder.type !== 'household') return;
-  askFood(st, st.households[d.plan.holder.id]);
+VB.reviewStage({
+  at: 50,
+  owner: 'sim/help',
+  on: ['day', 'store'],
+  note: 'food asked of others when short',
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household') return;
+    askFood(st, st.households[d.plan.holder.id]);
+  },
 });
 // The households short of people whose ask fell short yesterday, in ascending id: sim/service takes them in at midnight (VB-308)
 const fellShort = (st: State) => {
@@ -331,13 +336,19 @@ function giveUnasked(st: State, hh: Household) {
   hh.giftedIn = yearOf(st.t);
   return true;
 }
-on('planReviewed', (st: State, d) => {
-  if (d.why !== 'day' || d.plan.holder.type !== 'household' || cal(st.t).season < AUTUMN) return;
-  const hh = st.households[d.plan.holder.id],
-    id = hh.holder;
-  if (hh.dissolved || id === null || id === undefined || !st.pawns[id].alive || hh.giftedIn === yearOf(st.t)) return;
-  if (unplanned(st, id)) return;
-  giveUnasked(st, hh);
+VB.reviewStage({
+  at: 60,
+  owner: 'sim/help',
+  on: ['day'],
+  note: "autumn: a gift to kin from the head's surplus",
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household' || cal(st.t).season < AUTUMN) return;
+    const hh = st.households[d.plan.holder.id],
+      id = hh.holder;
+    if (hh.dissolved || id === null || id === undefined || !st.pawns[id].alive || hh.giftedIn === yearOf(st.t)) return;
+    if (unplanned(st, id)) return;
+    giveUnasked(st, hh);
+  },
 });
 const X_PAGE = ['kinHouseholds'] as const;
 export {

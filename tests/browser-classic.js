@@ -53,7 +53,7 @@ const errors = [],
             'let st = null,\n  speed = 1,\n  selPawn = -1; window.__play = { get st() { return st; }, Sim, focusPawn, ' +
               'get speed() { return speed; }, get choose() { return choose; }, ' +
               'look: (i) => { stopIntro(); followPlayed = false; cam.x = w.hx[i]; cam.y = w.hy[i]; cam.z = zt = 1.5; vel.x = vel.y = 0; }, ' +
-              'tool: () => tool && { kind: tool.kind, sites: tool.sites.slice() }, selectFarm, cam: () => ({ x: cam.x, y: cam.y }), gliding: () => !!intro, ' +
+              'selectFarm, cam: () => ({ x: cam.x, y: cam.y }), gliding: () => !!intro, ' +
               'drawn: () => ({ farms: farmDrawn.map((a) => a.slice()), villages: villageDrawn.map((a) => a.slice()), rigs: rigs.slice() }), ' +
               'drawings: () => { const h = app.renderer.graphicsContext._gpuContextHash; let n = 0; for (const k in h) if (h[k]) n++; return n; }, render: () => app.render(), ' +
               'set st(v) { st = v; }, world: () => w, ticker: () => app.ticker, setSpeed: (v) => { speed = v; }, advance: (dt) => advanceSimulation(dt), ' +
@@ -333,9 +333,9 @@ const errors = [],
     for (const m of bad) fail(m);
   }
   const landOverlay = () => page.keyboard.press('l'); // by its key: the old map bar's list is gone
-  // the old dock went (Kim, 9 Dec 2026): People, Culture and the family tree by their keys; Debug and Actions by the page's own
+  // the old dock went (Kim, 9 Dec 2026): People and the family tree by their keys; Debug and Actions by the page's own
   // functions (window.__play), as the new interface's corner and the cards open them
-  for (const k of ['l', 'p', 'c', 't', 'l']) {
+  for (const k of ['l', 'p', 't', 'l']) {
     if (k === 'l') await landOverlay();
     else await page.keyboard.press(k);
     await page.waitForTimeout(500);
@@ -345,20 +345,12 @@ const errors = [],
   await page.keyboard.press('p');
   await page.click('#settlers .village-block > summary');
   await page.click('#settlers [data-village]');
-  for (const next of [null, '#tileList [data-farm]', '#tileList [data-pawn]']) {
+  // the village's own card went (Kim, 10 Dec 2026): its green's card keeps the History tab; the farm and the pawn come from the People sheet
+  for (const next of [null, '#settlers [data-farm]', '#tileList [data-pawn]']) {
     if (next) {
       await page.click('#tabFacts');
+      if (next.startsWith('#settlers')) await page.keyboard.press('p');
       await page.click(next);
-    } else {
-      // the village's Customs tab (VB-396): the charter, and a phrase opened to its ways
-      await page.click('#tabCustoms');
-      await page.waitForSelector('#tileCustoms .charter [data-phrase]');
-      await page.click('#tileCustoms [data-phrase]');
-      await page.waitForSelector('#tileCustoms .stand .way');
-      if (await page.locator('#tileCustoms .voice').count()) {
-        await page.click('#tileCustoms .voice');
-        await page.waitForSelector('#tileCustoms .why');
-      }
     }
     await page.click('#tabHistory');
     await page.waitForSelector('#historyList time');
@@ -368,7 +360,7 @@ const errors = [],
   // VB-1145: a glide lasts 1.1 s of frame time, and a frame counts for at most 50 ms (page/frame), so under 20 frames a second it
   // outlasts any wait by the clock: the camera is read once the glide has ended, not after a time
   const glided = () => page.waitForFunction(() => !window.__play.gliding(), null, { timeout: 60000 });
-  // Playing a pawn (VB-210): play as a holder whose farm has room for the plan panel's tile below.
+  // Playing a pawn (VB-210): play as a holder of age with a farm.
   await page.click('[data-speed="0"]');
   const played = await page.evaluate(() => {
     // a holder of age whose farm has free land within a field's reach, for the plan panel's tile below (the first farms of a packed
@@ -458,239 +450,6 @@ const errors = [],
   await page.waitForTimeout(600);
   if (!/off/.test(await page.locator('#playBox [data-play="auto"]').textContent()))
     fail('the switch does not show off');
-  // the plan panel (VB-256): as head, the farm's Plan tab raises the hay target with its stepper, and its "Choose the tile" takes the next
-  // field's tile from a click on the map: the house is refused with its reason, an open tile is named; the tab shows both
-  {
-    const hh = await page.evaluate((id) => {
-      const { st } = window.__play,
-        h = st.households.find((x) => !x.dissolved && x.holder === id);
-      window.__play.selectFarm(h.farmstead);
-      return h.id;
-    }, played);
-    await page.click('#tabPlan');
-    const raise = '#tileHouse [data-plan="target"][data-store="hay"][aria-label^="Raise"]';
-    await page.waitForSelector(raise);
-    const view = () => page.evaluate((id) => window.__play.Sim.headView(window.__play.st, id), hh);
-    const before = (await view()).targets.hay.now;
-    await page.click(raise);
-    const hay = (await view()).targets.hay,
-      row = await page.locator('#tileHouse [data-target="hay"]').textContent();
-    if (!(hay.chosen > before) || hay.now !== hay.chosen)
-      fail(`the hay target was not raised: ${before} to ${JSON.stringify(hay)}`);
-    if (!row.includes(`/ ${Math.round(hay.now * 100) / 100}`) || !/chosen/.test(row))
-      fail(`the Plan tab does not show the hay target chosen: ${row}`);
-    // a made good's target (VB-865): ale raised by one barrel, then cleared back to the household's need
-    await page.click('#tileHouse [data-plan="target"][data-store="ale"][aria-label^="Raise"]');
-    const ale = (await view()).goods.ale;
-    if (
-      ale.chosen === null ||
-      ale.now !== ale.chosen ||
-      !/chosen/.test(await page.locator('#tileHouse [data-target="ale"]').textContent())
-    ) {
-      fail(`the ale target was not set: ${JSON.stringify(ale)}`);
-    }
-    await page.click('#tileHouse [data-plan="target"][data-store="ale"][data-n="null"]');
-    if (
-      (await view()).goods.ale.chosen !== null ||
-      (await page.locator('#tileHouse [data-plan="target"][data-store="ale"][data-n="null"]').count())
-    ) {
-      fail('the ale target was not cleared');
-    }
-    await page.click('#tileHouse [data-plan="tile"][data-what="field"]:not([data-clear])');
-    if ((await page.evaluate(() => window.__play.tool()))?.kind !== 'plan')
-      fail(
-        "Choose the tile did not put the plan's tool in hand: " +
-          (await page.locator('#tileHouse .plan-msg').allTextContents()),
-      );
-    const box = await page.locator('canvas').first().boundingBox(),
-      mid = [box.x + box.width / 2, box.y + box.height / 2];
-    const spots = await page.evaluate((id) => {
-      const { st } = window.__play,
-        h = st.households[id],
-        f = st.farmsteads[h.farmstead],
-        F = VB['sim/fieldplans'];
-      let open = -1;
-      for (let t = 0; t < st.w.N && open < 0; t++) if (F.fieldWhy(st, f, h, t) === null) open = t;
-      const sites = window.__play.tool().sites;
-      return { house: f.house, open, sites, marked: sites.every((t) => F.fieldWhy(st, f, h, t) === null) };
-    }, hh);
-    // VB-894: the tiles that would take the field are marked, read at the tool's start, and every one is a tile the rule takes
-    if (!spots.sites.length || !spots.marked || !spots.sites.includes(spots.open))
-      fail(`the tiles that would do are not marked: ${JSON.stringify(spots.sites)}`);
-    spots.open = spots.sites[spots.sites.length >> 1]; // a marked tile is the one clicked
-    if (process.argv.includes('--shot')) {
-      // the marked tiles, the tool in hand
-      await page.evaluate((i) => window.__play.look(i), spots.open);
-      await page.waitForTimeout(400);
-      await page.screenshot({ path: path.join(root, 'docs/img/vb894-marks.png') });
-    }
-    await page.evaluate((i) => window.__play.look(i), spots.house);
-    await page.mouse.click(...mid);
-    await page.waitForTimeout(300);
-    const refused = await page.locator('#actBanner').textContent();
-    if (!/house stands there/.test(refused) || (await view()).tiles.field !== -1)
-      fail(`the house was not refused with its reason: ${refused}`);
-    if (spots.open < 0) fail('no tile will take a field');
-    await page.evaluate((i) => window.__play.look(i), spots.open);
-    // VB-1027: pointing at a tile with the tool in hand tells what it is, in the banner
-    await page.mouse.move(mid[0] + 3, mid[1] + 3);
-    await page.mouse.move(...mid);
-    await page.waitForTimeout(200);
-    const facts = await page.locator('#actBanner [data-facts]').allTextContents();
-    if (!/fertility \d+.*from the house.*would do/.test(facts.join('')))
-      fail(`the tile pointed at is not told with the tool in hand: ${facts}`);
-    await page.mouse.click(...mid);
-    await page.waitForTimeout(300);
-    const named = (await view()).tiles.field;
-    await page
-      .waitForSelector('#tabPlan[aria-selected="true"]', { timeout: 5000 })
-      .catch(() => fail('the card did not come back to its Plan tab'));
-    const shown = await page.locator('#tileHouse [data-tile="field"]').textContent();
-    if (named !== spots.open || (await page.evaluate(() => !!window.__play.tool())))
-      fail(`the field's tile was not named: ${named}, not ${spots.open}`);
-    if (
-      !shown.includes(`tile ${spots.open}`) ||
-      !(await page.locator(`#tileHouse [data-tile="field"] [data-plan="fly"][data-tile="${spots.open}"]`).count()) ||
-      !(await page.locator('#tileHouse [data-target="hay"]').textContent()).includes('chosen')
-    ) {
-      fail(`the Plan tab does not show both choices: ${shown}`);
-    }
-    if (process.argv.includes('--shot')) {
-      // the tab from its top: the targets
-      await page.evaluate(() => {
-        document.getElementById('tileDetails').scrollTop = 0;
-      });
-      await page.screenshot({ path: path.join(root, 'docs/img/vb256-plan.png') });
-    }
-    console.log(
-      `browser: the plan panel raised hay from ${before} to ${hay.now} winters and named tile ${named} for the next field`,
-    );
-    // the day (VB-477): Today shows a row a member, each task a range by your reckoning; a call names its cost before it is made, and a
-    // reorder is said to stand until the day is next allotted
-    {
-      await page
-        .waitForSelector('#tileHouse .day-row', { timeout: 5000 })
-        .catch(() => fail('the Plan tab shows no row of the day'));
-      if (!/by your reckoning/.test(await page.locator('#tileHouse').textContent()))
-        fail('the day does not say whose reckoning its ranges are');
-      await page.locator('#tileHouse [data-plan="callAsk"]:not([data-key])').first().click();
-      const cost = await page
-        .locator('#tileHouse .day-cost')
-        .textContent()
-        .catch(() => '');
-      if (!/A call costs:.*(walks home|is at home).*(carries)/.test(cost))
-        fail(`no cost named before the call: ${cost}`);
-      // VB-1926: the call's kinds, each an icon and its label, the sentence one tap in
-      if (
-        !(await page
-          .locator('#tileHouse .day-cost .day-kind summary svg, #tileHouse .day-cost .day-kind summary img')
-          .count())
-      )
-        fail('the call names its kind by no icon');
-      await page.click('#tileHouse [data-plan="callNo"]');
-      if (await page.locator('#tileHouse .day-cost').count()) fail('the cost stays after Leave at work');
-      const down = page.locator('#tileHouse [data-plan="dayOrder"][aria-label^="Leave"]:not([disabled])');
-      if (await down.count()) {
-        await down.first().click();
-        const ed = await page.evaluate((id) => window.__play.st.plans.households.get(id).day.edited, hh);
-        if (!ed) fail('a reorder from the Plan tab did not change the day');
-        await page
-          .waitForSelector('#tileHouse .day-edited', { timeout: 5000 })
-          .catch(() => fail('the day does not say the head changed it'));
-      }
-      console.log(
-        `browser: the day in the Plan tab: ${await page.locator('#tileHouse .day-row').count()} rows; the call's cost: ${cost}`,
-      );
-    }
-    // VB-1027: with no tile that would do (a farm at its most meadows) the tile tool says why at once and does not go into hand; the
-    // refusal goes when the tab is next opened; a project's row names its tile by the same link, which moves the camera to it
-    {
-      const msg = () => page.locator('#tileHouse .plan-msg').count();
-      if (!(await msg())) fail('the tile named left no answer at the head of the Plan tab');
-      const full = await page.evaluate((id) => {
-        const { st } = window.__play,
-          f = st.farmsteads[st.households[id].farmstead],
-          had = f.meadows,
-          max = VB['sim/meadows'].MAX || 6;
-        f.meadows = Array.from({ length: max }, (_, k) => had[k] || had[0] || { tile: -1 }); // for the length of one click: the rule reads the count
-        try {
-          document.querySelector('#tileHouse [data-plan="tile"][data-what="meadow"]:not([data-clear])').click();
-        } finally {
-          f.meadows = had;
-        }
-        return {
-          tool: !!window.__play.tool(),
-          text: (document.querySelector('#tileHouse .plan-msg.bad') || {}).textContent || '',
-        };
-      }, hh);
-      if (full.tool || !/the most it keeps/.test(full.text))
-        fail(`a farm at its most meadows: the tile tool did not say why at once: ${JSON.stringify(full)}`);
-      await page.click('#tabFacts');
-      await page.waitForTimeout(400);
-      await page.click('#tabPlan');
-      await page.waitForSelector('#tileHouse [data-project]');
-      if (await msg())
-        fail(
-          `the refusal is still at the head of the Plan tab after it was closed: ${await page.locator('#tileHouse .plan-msg').textContent()}`,
-        );
-      // VB-1593: the household may have a project under way, begun by its head's rule (it may be
-      // its step): the card then offers "Give it up" in place of the three to begin, so it is given up first, by that button
-      const under = await page.evaluate((id) => {
-        const p = VB['sim/projects'].ownOf(window.__play.st, id);
-        return p ? p.what : null;
-      }, hh);
-      if (under) {
-        if (await page.locator('#tileHouse [data-plan="project"][data-what="field"]').count())
-          fail(`a ${under} under way, and the card offers to begin a field`);
-        await page.click('#tileHouse [data-project] [data-plan="drop"]');
-        if (await page.evaluate((id) => !!VB['sim/projects'].ownOf(window.__play.st, id), hh))
-          fail(`Give it up did not give up the ${under} under way`);
-      }
-      // VB-1951: Turn the gate begins the small making gate, to the next open side round the house
-      const gateBtn = page.locator('#tileHouse [data-plan="project"][data-what="gate"]');
-      if (!(await gateBtn.count())) fail('the Plan tab offers no Turn the gate');
-      else {
-        const side = +(await gateBtn.getAttribute('data-side'));
-        await gateBtn.click();
-        const gate = await page.evaluate(
-          (id) => VB['sim/projects'].projectsOf(window.__play.st, 'household', id).find((p) => p.what === 'gate'),
-          hh,
-        );
-        if (!gate || gate.side !== side)
-          fail(`Turn the gate did not begin its turning to side ${side}: ${JSON.stringify(gate)}`);
-      }
-      await page.click('#tileHouse [data-plan="project"][data-what="field"]');
-      const at = await page.evaluate((id) => {
-        const p = VB['sim/projects'].ownOf(window.__play.st, id);
-        return p ? p.steps[p.open].place : -1;
-      }, hh);
-      const link = `#tileHouse [data-project] [data-plan="fly"][data-tile="${at}"]`;
-      if (at < 0 || !(await page.locator(link).count()))
-        fail(
-          `the project's row does not name its tile ${at}: ${await page.locator('#tileHouse [data-project]').textContent()}`,
-        );
-      else {
-        if (!/after the one being made/.test(await page.locator('#tileHouse [data-tile="field"]').textContent()))
-          fail('Next field does not say one is being made');
-        await page.evaluate((i) => window.__play.look(i), spots.house);
-        await page.click(link);
-        await page.waitForTimeout(300);
-        await glided();
-        const near = await page.evaluate((i) => {
-          const c = window.__play.cam(),
-            w = window.__play.world();
-          return Math.hypot(c.x - w.hx[i], c.y - w.hy[i]) < w.R;
-        }, at);
-        if (!near) fail("Show on map did not bring the camera to the project's tile");
-      }
-      await page.click('#tileHouse [data-plan="drop"]'); // given up again: the tests below take the household without a project
-      console.log(
-        `browser: the tile tool refused at once ("${full.text}"), the refusal went with the tab, and the project's row shows tile ${at}`,
-      );
-    }
-    await page.evaluate((id) => window.__play.focusPawn(id), played); // the played pawn selected again, as the tests below take it
-    await page.click('#tabFacts');
-  }
   await stopPlaying();
   if (await page.evaluate(() => window.__play.st.player !== null)) fail('Stop playing left a pawn played');
   // skip to the next event (VB-234): offered while a pawn is played; the run goes ahead and the page pauses at a named stop
@@ -864,7 +623,6 @@ const errors = [],
       return window.__waits(id);
     }, ids.man);
     if (ids.open !== 1) fail(`no offer waits for the played pawn: ${JSON.stringify(ids)}`);
-    await page.waitForSelector('#toasts .toast', { timeout: 5000 }).catch(() => fail('no notice of the offer'));
     await page.evaluate(() => window.__play.actions());
     await page.waitForSelector('#playBox .offer [data-play="answer"][data-yes="false"]', { timeout: 5000 });
     const asked = await page.evaluate(() => ({
@@ -881,19 +639,17 @@ const errors = [],
     });
     if (process.argv.includes('--shot')) await page.screenshot({ path: path.join(root, 'docs/img/vb273-offer.png') }); // re-take the committed picture
     await page.click('#playBox .offer [data-play="answer"][data-yes="false"]');
-    await page.waitForSelector('#playBox .offer-end', { timeout: 5000 });
+    await page.waitForFunction(() => !document.querySelector('#playBox .offer'), null, { timeout: 5000 });
     const done = await page.evaluate((ids) => {
       const { st, Sim } = window.__play,
         R = VB['sim/records'];
       return {
         open: window.__waits(ids.man),
         spouses: [R.spouseOf(st, ids.man), R.spouseOf(st, ids.woman)],
-        end: document.querySelector('#playBox .offer-end').textContent,
         ask: !!document.querySelector('#playBox .offer'),
       };
     }, ids);
-    if (done.open || done.ask || done.spouses.some((x) => x !== null) || !/refused/.test(done.end))
-      fail(`the answer No: ${JSON.stringify(done)}`);
+    if (done.open || done.ask || done.spouses.some((x) => x !== null)) fail(`the answer No: ${JSON.stringify(done)}`);
     await page.evaluate(() => window.__play.drawer('debug'));
     await page.click('[data-act="unplay"]');
     await page.click('#drawerClose');
@@ -910,7 +666,7 @@ const errors = [],
     process.exit(1);
   }
   console.log(
-    'browser: no console or page errors (generate, skip a year, land on, settlers, culture, tree, land off, the History tab of a village, a farm and a pawn; play a pawn: the automatic behaviour off and the pawn idle in working hours, the plan panel as head, a skip to the next event, its death and going on as its heir, a marriage offer answered No)',
+    'browser: no console or page errors (generate, skip a year, land on, settlers, culture, tree, land off, the History tab of a village, a farm and a pawn; play a pawn: the automatic behaviour off and the pawn idle in working hours, a skip to the next event, its death and going on as its heir, a marriage offer answered No)',
   );
 })().catch((e) => {
   console.error(e);

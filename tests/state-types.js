@@ -1,5 +1,5 @@
 // @suite fast
-// The state's types (VB-382): every key a seeded state holds is declared in src/types.ts, for the state, its world and the records in
+// The state's types (VB-382): every key a seeded state holds is declared in src/types.ts (or, for a record one module alone uses, in that module), for the state, its world and the records in
 // its lists, on the small islands of tests/lib/probe.js after a few game days. A new field needs its line in src/types.ts (this replaces
 // the lint's rule that every top-level key of `w` and `st` had an `@state` tag). The check reads the interfaces' field lines as text,
 // as src/types.ts is written (one field to a line; TypeScript 7's compiler has no JavaScript API to ask).
@@ -8,7 +8,14 @@ const assert = require('assert'),
   path = require('path');
 const Sim = require('../src/load.js').sim;
 const { scenario } = require('./lib/probe.js');
-const text = fs.readFileSync(path.join(__dirname, '..', 'src', 'types.ts'), 'utf8');
+// src/types.ts, and the modules: an interface one module alone uses is declared in that module, beside its code (Kim, 10 Dec 2026)
+const SRC = path.join(__dirname, '..', 'src');
+const text = fs
+  .readdirSync(SRC, { recursive: true })
+  .filter((f) => f.endsWith('.ts'))
+  .sort()
+  .map((f) => fs.readFileSync(path.join(SRC, f), 'utf8'))
+  .join('\n');
 const declared = {};
 for (const m of text.matchAll(/^export interface (\w+)(?: extends [\w, ]+)? \{\n([\s\S]*?)^\}/gm))
   declared[m[1]] = new Set([...m[2].matchAll(/^ {2}("[^"]+"|[\w$]+)\??:/gm)].map((f) => f[1].replace(/"/g, '')));
@@ -27,7 +34,7 @@ const missing = new Map();
 // o's keys declared in interface `name`, or in any of a list of names (an interface and the one it extends)
 const look = (name, o) => {
   const names = [].concat(name);
-  for (const n of names) assert(declared[n], `src/types.ts has no interface ${n}`);
+  for (const n of names) assert(declared[n], `src has no exported interface ${n}`);
   for (const k of Object.keys(o))
     if (!names.some((n) => declared[n].has(k)))
       missing.set(`${names[0]}.${k}`, (missing.get(`${names[0]}.${k}`) || 0) + 1);

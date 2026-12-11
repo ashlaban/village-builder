@@ -177,7 +177,7 @@ function previewHTML(oid, by) {
   );
 }
 // The marriage offers that wait for the played pawn (VB-273), as questions above the queue, Yes and No calling Sim.answer; once the offer is
-// answered or closed, how it ended (page/notices keeps offerEnd) until the next offer or the next moving round.
+// answered or closed, the History tab tells how it ended.
 function offerBox(id, opps) {
   const asks = opps.filter((o) => o.when === 'offer').map((o) => o.offer);
   let h = '';
@@ -220,23 +220,19 @@ function offerBox(id, opps) {
       `<div class="switches"><button type="button" class="primary" data-play="answer" data-offer="${o.id}" data-yes="true">Yes</button>` +
       `<button type="button" data-play="answer" data-offer="${o.id}" data-yes="false">No</button></div></div>`;
   }
-  if (offerEnd && offerEnd.pawn === id && st.t < offerEnd.until)
-    h += `<p class="hint offer-end" role="status">${esc(offerEnd.text)}</p>`;
   return h;
 }
 // The played pawn's sheet (the dock's Actions, VB-341): its state, its switches, the offers that wait for its answer, its queue and the
-// last refusal. Rebuilt while the sheet is open, at most four times a second (page/animate); the map tool's banner with it (page/tool).
+// last refusal. Rebuilt while the sheet is open, at most four times a second (page/animate).
 function renderActions() {
   const id = played(),
     pl = st && st.player,
     ctl = pl ? Sim.controlOf(st, pl.pawn) : null; // its switch, queue and last refusal (sim/controller)
   if (id < 0) {
     if (activePanel === 'actions') openPanel(null);
-    endTool();
     return;
   }
   const sheet = activePanel === 'actions';
-  paintBanner();
   if (!sheet) {
     previews.clear(); // an offer's preview is reckoned again when the sheet is next shown
     return;
@@ -309,7 +305,6 @@ function flyToFarmOf(id) {
 function playAs(id) {
   const r = Sim.inhabit(st, id);
   playMsg = r === true ? null : { id, text: r };
-  endTool();
   return r;
 }
 // A button of the sheet marked data-play: a switch, an answer or a queued command taken back. The refusal, if any, is the sheet's
@@ -324,7 +319,6 @@ function playClick(b) {
   } else if (act === 'auto') r = Sim.setAuto(st, st.player.pawn, !Sim.controlOf(st, st.player.pawn).auto);
   else if (act === 'answer') {
     r = Sim.answer(st, st.player.pawn, +b.dataset.offer, b.dataset.yes === 'true');
-    watchOffers();
   } else if (act === 'follow') followPlayed = !followPlayed;
   else if (act === 'unqueue') r = Sim.unqueue(st, st.player.pawn, +b.dataset.i);
   playMsg = r === true ? null : { id, text: r };
@@ -447,7 +441,6 @@ function offerSuccession() {
     succFor = dead;
     succAt = 0;
     followPlayed = false;
-    endTool();
     document.querySelector('[data-speed="0"]').click();
   }
   if (now - succAt < 500 && !box.hidden) return;

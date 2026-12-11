@@ -1,7 +1,7 @@
 // @suite fast
 // The head adopts what its rules propose (pawn controller step 3; Kim, 3 Dec: no work outside a plan): an automatic head writes a task
-// of the household's plan for the planting, harvest, hay, felling and firewood its rules post, open to every member, by the default
-// author; the work is the same as before (plansIn and the feeder do not count them yet); a task leaves when its goal is gone or its
+// of the household's plan for every job its rules post (the goal kinds at their tile, every other kind by its job's key: AI step B1,
+// Kim 10 Dec), open to every member, by the default author; the work is the same as before (plansIn and the feeder do not count them yet); a task leaves when its goal is gone or its
 // rule no longer proposes it at the review; a head that plans by hand keeps them as its own.
 const assert = require('assert');
 const VB = require('../src/load.js'),
@@ -28,15 +28,14 @@ for (let d = 0; d < 120; d++) {
       assert.deepStrictEqual(s.who, [], 'open to every member');
       const t = hp.tasks[i];
       if (t.key !== undefined) {
-        assert.ok(['wood', 'firewood', 'cutpile'].includes(t.kind), `a drawn kind by its job's key: ${t.kind}`);
         const j = st.jobs.get(t.key);
         if (j) assert.strictEqual(t.site, j.site, "at its job's drawn tile");
       } else assert.ok(CARRIED.includes(t.kind), `a carried goal kind: ${t.kind}`);
       seen.add(hp.tasks[i].kind);
     });
-    // every job of a carried kind of the household is carried by a step of its plan, while it stands (in hand too)
+    // every job of the household is carried by a step of its plan, while it stands (in hand too)
     for (const j of st.jobsBy.get(`household:${hh.id}`) || [])
-      if (['plow', 'sow', 'reap', 'mow', 'hay', 'wood', 'firewood'].includes(j.kind))
+      if (hh.holder !== null)
         assert.ok(
           Steps.taskStep(st, hh.id, j.key, j.kind, j.site, () => true),
           `the job ${j.key} has its step`,
@@ -46,6 +45,13 @@ for (let d = 0; d < 120; d++) {
     assert.ok(!Steps.plansIn(st, hh.id).length, 'plansIn leaves the adopted tasks out');
   }
 }
+// a village's tasks likewise: each job its rules post is carried by a task of its plan, adopted by the job's key
+for (const v of st.villages)
+  for (const j of st.jobsBy.get(`village:${v.id}`) || [])
+    assert.ok(
+      st.plans.villages.get(v.id).ahead.some((s) => s.what.goal && s.what.goal.key === j.key && Steps.isProposed(s)),
+      `the village's job ${j.key} has its step`,
+    );
 assert.deepStrictEqual(checkState(st), [], 'invariants');
 assert.ok(seen.has('plant') && seen.has('wood'), `adopted kinds seen: ${[...seen]}`);
 assert.ok(most > 0 && most < 30, `a few tasks a household at most (${most})`);

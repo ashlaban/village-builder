@@ -54,7 +54,7 @@ const VB = require('./lib/load.js').loadModules({
   Sim = VB.sim,
   { canon, kept } = require('./lib/canon.js');
 const { DAY, YEAR, YEAR_DAYS, SEASON_DAYS, TICKS, ASK } = VB['sim/rules'],
-  { NIGHT_STEPS } = VB['sim/meetings'],
+  { NIGHT_STEPS, DRIFT_DAYS } = VB['sim/meetings'],
   { ROUND_STEPS } = VB['sim/round'];
 // On the probe village alone since VB-853: the populous run on the tiny map (--extended) asserted the same rules, and was deleted.
 const probe = require('./lib/probe.js'),
@@ -128,21 +128,32 @@ for (const c of round) {
 const nights = [start + DAY, start + 2 * DAY];
 const villages = st.cenv.settlements.length;
 assert(villages > 1 && villages < NIGHT_STEPS, 'the test needs a few settlements');
-for (const night of nights) {
+// the drift runs on one night in DRIFT_DAYS (Kim, 10 Dec 2026): on the round's nights only if they are such nights; then on the next one
+const driftNight = (night) => Math.floor(night / DAY) % DRIFT_DAYS === 0;
+function nightSeen(night, all) {
   const seen = calls.filter((c) => c.kind === 'culture' && c.t > night && c.t <= night + DAY / 2);
   const ids = seen.map((c) => c.s);
+  if (!driftNight(night)) {
+    assert.deepStrictEqual(ids, [], `no drift on a night between the drift nights (day ${Math.floor(night / DAY)})`);
+    return;
+  }
   // the night before the round may know fewer settlements than the round leaves (it can found one)
-  const n = night === nights[nights.length - 1] ? st.cenv.settlements.length : ids.length - 1;
+  const n = all ? st.cenv.settlements.length : ids.length - 1;
   assert.deepStrictEqual(
     ids,
     [null, ...st.cenv.settlements.slice(0, n).map((s) => s.id)],
-    `each settlement drifts once a night, in order (${ids})`,
+    `each settlement drifts once a drift night, in order (${ids})`,
   );
   assert(
     seen.every((c) => c.t - night < (NIGHT_STEPS + 3) * 0.1),
     'all of it before the night is over',
   );
 }
+for (const night of nights) nightSeen(night, night === nights[nights.length - 1]);
+let next = nights[nights.length - 1] + DAY;
+while (!driftNight(next)) next += DAY;
+Sim.advance(st, next + DAY / 2 - st.t);
+nightSeen(next, true);
 // Saved between two phases of the round, and in the middle of the night: the loaded run matches the run that was never saved.
 const saved = [];
 assert(roundVillages === 2, 'the saves below fall between village 0 and village 1, and after the last village');

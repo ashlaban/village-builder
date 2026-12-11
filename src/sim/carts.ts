@@ -1,6 +1,6 @@
 // @sys sim/carts [material]: the household's carts (the distance review, Kim, 12 Nov): hand carts and ox carts as items that carry a larger load home,
 import type { JobKind } from './kinds.ts';
-import type { Cart, CartKind, Household, State, Agent, Farmstead, Job, ProjectPlan } from '../types.ts';
+import type { CartKind, Household, State, Agent, Farmstead, Job, ProjectPlan } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { TRAVEL, SEASON_DAYS } from './rules.ts';
 import { lastsOf, structureWorn, STRUCTURE } from './belongings.ts';
@@ -16,6 +16,21 @@ import * as Lying from './lying.ts';
 // Design: design.md, Carts. A pawn taking a load from the field takes the household's best free cart: an ox cart if its team is free, else a
 // hand cart, else the load goes on the back (TRAVEL). Today only sheaves are carried by the load (sim/kinds, haul); hay, firewood and manure
 // are to follow. Reads sim/herds (the team), sim/projects; writes household.carts and household.cartMiss, and declares the cart's making and ends its project.
+
+export interface Cart {
+  kind: CartKind;
+  cond: number;
+  /** its structure at game hour keptAt (sim/carts cartStructure, VB-2137) */
+  structure?: number;
+  keptAt?: number;
+  built: number;
+  /** the pawn that has it out with a load, or null */
+  by: number | null;
+  /** a cart left standing on the road where its carrier was released (VB-649) */
+  at?: { tile: number; x: number; y: number; t: number; kept?: boolean };
+  /** out at the fair with its dealer (VB-1478) */
+  fair?: boolean;
+}
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/carts', {

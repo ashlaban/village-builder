@@ -1,5 +1,5 @@
 // @sys sim/wishes [kernel]: every pawn's wish at the moving round (VB-680; docs/plans/VB-682.md, section 3): a ranking of rungs, each one answer
-import type { Household, State, Pawn, Village, AskEntry } from '../types.ts';
+import type { Household, State, Pawn, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HUNGER, MARRIAGE, ASK, DAY, YEAR, SEASON_DAYS } from './rules.ts';
@@ -11,6 +11,13 @@ import { of as traitOf } from './traits.ts';
 // to "where do I live next year", chosen by the pawn before the round (its ambition, its hunger) and by the player for the pawn it plays
 // (the wish verb); wishOf, the one read of it, where the round asks what a pawn itself wants; whose yes a move needs (moveWhy); and
 // the asking day's due-queue, when each pawn who seeks next reviews its wish (VB-823)
+
+/** An entry of the asking queue (sim/wishes, @state st.asking): its due time in game hours, the pawn, and the village it is filed under (null: none). */
+export interface AskEntry {
+  t: number;
+  pawn: number;
+  v: number | null;
+}
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/wishes', {
@@ -67,8 +74,9 @@ function write(
   by: string | null = null,
 ) {
   const plain = farm === null && partner === null && rank.every((r: string, i: number) => r === RUNGS[i]);
-  if (by) p.wish = { rank, farm, partner, by };
-  else if (!plain) p.wish = { rank, farm, partner };
+  // a copy: a pawn's ranking is its own, never a shared table's (LAND_FIRST), so a save and load leaves it as it was
+  if (by) p.wish = { rank: [...rank], farm, partner, by };
+  else if (!plain) p.wish = { rank: [...rank], farm, partner };
   else if (p.wish) p.wish = null;
 }
 VB.counter(

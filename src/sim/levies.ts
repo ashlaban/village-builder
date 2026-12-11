@@ -781,15 +781,20 @@ function say(st: State, hh: Household, head: number | null, F: Fit) {
 }
 // At every review of a household's plan, after its steps' hours left (sim/estimate, whose listener comes first): its budget, reckoned
 // where something has changed, and at the season's first review its fit judged.
-on('planReviewed', (st: State, d) => {
-  if (d.plan.holder.type !== 'household') return;
-  const hh = st.households[d.plan.holder.id];
-  if (hh.dissolved || !d.plan.season) return;
-  budget(st, hh, d.c);
-  if (!d.plan.fit || d.plan.fit.at !== seasonKey(d.c)) {
-    fit(st, d.plan, hh, d.c);
-    emit(st, 'seasonJudged', { hh, c: d.c }); // the season's turn: the members' asks of a lighter levy (sim/voice, VB-1763)
-  }
+VB.reviewStage({
+  at: 180,
+  owner: 'sim/levies',
+  note: "the household's labour budget (after the hours left)",
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household') return;
+    const hh = st.households[d.plan.holder.id];
+    if (hh.dissolved || !d.plan.season) return;
+    budget(st, hh, d.c);
+    if (!d.plan.fit || d.plan.fit.at !== seasonKey(d.c)) {
+      fit(st, d.plan, hh, d.c);
+      emit(st, 'seasonJudged', { hh, c: d.c }); // the season's turn: the members' asks of a lighter levy (sim/voice, VB-1763)
+    }
+  },
 });
 // ---- outer levies (VB-1767; design.md, Outer levies): laid with their terms, asked by season, named by the levied, worked ----
 const today = (st: State) => Math.floor(st.t / DAY);
@@ -1541,19 +1546,24 @@ register('forgive', {
 VB.counter('breachAnswered', "Breaches answered by the levier's agent at its planning day (sim/levies, VB-1769)");
 // At the levier's agent's planning day (a review of the levier's plan): each breach still to answer forgiven where its release would
 // have been granted (grants), else let stand.
-on('planReviewed', (st: State, d) => {
-  const H = d.plan.holder;
-  if (H.type !== 'household' && H.type !== 'village') return;
-  for (const o of Obligations.due(st, { kind: H.type, id: H.id }, 'creditor', 'days')) {
-    if (!o.breaches.length) continue;
-    const agent = agentOf(st, o.creditor);
-    for (const b of o.breaches.slice()) {
-      VB.count.breachAnswered++;
-      if (agent !== null && agent !== undefined && st.pawns[b.by].alive && grants(st, o, agent, b.by, b.K, b.day))
-        issue(st, { actor: agent, verb: 'forgive', target: o.id, args: { day: b.day }, source: 'planner' });
+VB.reviewStage({
+  at: 190,
+  owner: 'sim/levies',
+  note: "breaches of the levy answered (a village's never: villages do not reach this list)",
+  run: (st: State, d) => {
+    const H = d.plan.holder;
+    if (H.type !== 'household' && H.type !== 'village') return;
+    for (const o of Obligations.due(st, { kind: H.type, id: H.id }, 'creditor', 'days')) {
+      if (!o.breaches.length) continue;
+      const agent = agentOf(st, o.creditor);
+      for (const b of o.breaches.slice()) {
+        VB.count.breachAnswered++;
+        if (agent !== null && agent !== undefined && st.pawns[b.by].alive && grants(st, o, agent, b.by, b.K, b.day))
+          issue(st, { actor: agent, verb: 'forgive', target: o.id, args: { day: b.day }, source: 'planner' });
+      }
+      if (o.breaches.length) Obligations.setLevy(st, o.id, { breaches: [] }); // the rest let stand
     }
-    if (o.breaches.length) Obligations.setLevy(st, o.id, { breaches: [] }); // the rest let stand
-  }
+  },
 });
 // ---- the asks of the levied: the bases `release` and `transfer` (sim/offers), answered by the levier's agent ----
 // wants {levy, day, K (the asker's reckoning of the day), to (transfer: the household the day is to be worked for)}.

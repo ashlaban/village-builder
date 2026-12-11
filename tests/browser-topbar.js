@@ -144,13 +144,22 @@ const BAR = () =>
       f.fields[0].stage = 'ripe';
       st.t = Math.floor(st.t / VB.sim.YEAR) * VB.sim.YEAR + (2 * VB.sim.SEASON_DAYS + 5) * VB.sim.DAY + 9;
     });
-    await page.waitForFunction(() => document.querySelectorAll('#u2Acol .u2-yalert').length >= 2);
-    const chips = await page.evaluate(() =>
-      [...document.querySelectorAll('#u2Acol .u2-yalert')].map((b) => {
-        const r = b.getBoundingClientRect();
-        const face = document.getElementById('u2Face').getBoundingClientRect();
-        return { cls: b.className, k: b.dataset.k, inCol: r.left < 70 && r.top > face.bottom && r.width > 0, y: r.top };
-      }),
+    // (a Decision ready has its own alerts, #790: they are left out here, the column's order of the field's two is what is checked)
+    const FIELD = "#u2Acol .u2-yalert:not([data-k^='alert-dec-'])";
+    await page.waitForFunction((q) => document.querySelectorAll(q).length >= 2, FIELD);
+    const chips = await page.evaluate(
+      (q) =>
+        [...document.querySelectorAll(q)].map((b) => {
+          const r = b.getBoundingClientRect();
+          const face = document.getElementById('u2Face').getBoundingClientRect();
+          return {
+            cls: b.className,
+            k: b.dataset.k,
+            inCol: r.left < 70 && r.top > face.bottom && r.width > 0,
+            y: r.top,
+          };
+        }),
+      FIELD,
     );
     // top to foot: the ripe field's info, then the frost's warning at the foot (Kim, 6 Dec: problems, warnings, info from the foot up)
     assert(chips.length === 2 && chips[0].y < chips[1].y, `the column's order: ${JSON.stringify(chips)}`);
@@ -162,7 +171,7 @@ const BAR = () =>
       ],
       `a warning for the frost, then the ripe field's info, in the column: ${JSON.stringify(chips)}`,
     );
-    await page.evaluate(() => document.querySelector('#u2Acol .u2-yalert.a1').click());
+    await page.evaluate(() => document.querySelector('#u2Acol .u2-yalert.a1[data-k="alert-frost"]').click());
     await page.waitForFunction(() => document.querySelector('#u2Acol .u2-ypanel.a1 .u2-ygo'));
     const said = await page.evaluate(() => document.querySelector('#u2Acol .u2-ypanel.a1 .u2-ywords').textContent);
     assert(/frost may come in 2 days/i.test(said), `the warning's words: "${said}"`);

@@ -290,28 +290,34 @@ register('goToKin', {
 // On its planning day a trustee is told, once, of each thing of a farm it holds in trust that has worn below its upkeep mark (the house
 // under HOUSE.mendBelow, an outbuilding under FACILITIES.mend), and it mends them only once they get really bad: the house's mending is
 // posted under HOUSE.heldMendBelow (sim/building), the outbuildings' upkeep offered under FACILITIES.held.
-on('planReviewed', (st: State, d) => {
-  if (d.why !== 'day' || d.plan.holder.type !== 'household') return;
-  const k = st.households[d.plan.holder.id];
-  for (const g of heldFarms(st, k.id)) {
-    const t = trustOf(st, g.household);
-    if (!t) continue;
-    const worn: string[] = [];
-    if (g.rung !== 'shelter' && houseCondition(st, g) < HOUSE.mendBelow) worn.push('house');
-    for (const id of st.facilities ? ofOwner(st, { type: 'farm', id: g.id }) : [])
-      if (st.facilities[id].built !== null && conditionOf(st, st.facilities[id]) < FACILITIES.mend)
-        worn.push(String(id));
-    for (const w of worn)
-      if (!(t.told || []).includes(w)) {
-        const what = w === 'house' ? 'house' : st.facilities[+w].kind;
-        log(st, `The ${what} at ${g.name}, held in trust by ${farmOf(st, k).name}, wants mending.`, {
-          kind: 'heldWorn',
-          ...atHousehold(st, k),
-        });
-      }
-    t.told = worn; // a thing mended above its mark is forgotten, told of again when it wears below
-    if (k.holder !== null) offerUpkeep(st, { type: 'farm', id: g.id }, k.holder, FACILITIES.held); // through the trustee's head (VB-2130)
-  }
+VB.reviewStage({
+  at: 250,
+  owner: 'sim/trust',
+  on: ['day'],
+  note: 'a farm held in trust: its worn things noted and mended',
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household') return;
+    const k = st.households[d.plan.holder.id];
+    for (const g of heldFarms(st, k.id)) {
+      const t = trustOf(st, g.household);
+      if (!t) continue;
+      const worn: string[] = [];
+      if (g.rung !== 'shelter' && houseCondition(st, g) < HOUSE.mendBelow) worn.push('house');
+      for (const id of st.facilities ? ofOwner(st, { type: 'farm', id: g.id }) : [])
+        if (st.facilities[id].built !== null && conditionOf(st, st.facilities[id]) < FACILITIES.mend)
+          worn.push(String(id));
+      for (const w of worn)
+        if (!(t.told || []).includes(w)) {
+          const what = w === 'house' ? 'house' : st.facilities[+w].kind;
+          log(st, `The ${what} at ${g.name}, held in trust by ${farmOf(st, k).name}, wants mending.`, {
+            kind: 'heldWorn',
+            ...atHousehold(st, k),
+          });
+        }
+      t.told = worn; // a thing mended above its mark is forgotten, told of again when it wears below
+      if (k.holder !== null) offerUpkeep(st, { type: 'farm', id: g.id }, k.holder, FACILITIES.held); // through the trustee's head (VB-2130)
+    }
+  },
 });
 
 export { trusteeFor, holdInTrust, closeTrust, endTrust, goBack, wardsOfAge, inheritedHeld };

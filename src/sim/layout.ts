@@ -1,5 +1,5 @@
 // @sys sim/layout [kernel]: placing villages (a green, and a farm at a time round it, by its land), farmsteads, fields and fences on the map
-import type { Field, State, Village, World, Farmstead, ProjectPlan, LaidVillage, FenceStretch } from '../types.ts';
+import type { Field, State, Village, World, Farmstead, ProjectPlan, LaidVillage } from '../types.ts';
 import { anyNeighbour } from '../world/grid.ts';
 import { B } from '../world/biomes.ts';
 import { WOOD } from './rules.ts';
@@ -13,6 +13,18 @@ import { initGates, faceGate, gateSide, gateSteps } from './entrances.ts';
 import { initFish } from './fish.ts';
 import { initForage } from './forage.ts';
 import { newField } from './fieldrec.ts';
+
+/** A stretch of a village's fence (sim/layout makeFence): its hex edges by tile, its condition at condAt (sim/belongings fenceCondition). */
+export interface FenceStretch {
+  id: number;
+  edges: { x1: number; y1: number; x2: number; y2: number; tile: number; ang: number }[];
+  cond: number;
+  condAt: number;
+  owner: { type: string; id: number } | null;
+  tile: number;
+  mx: number;
+  my: number;
+}
 
 // names at seeding
 

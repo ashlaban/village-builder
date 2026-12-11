@@ -225,7 +225,26 @@ function recipeFact(kind, k = 'recipe') {
     '.';
   return { k, icon, n: '', cls: 'recipe', label: why.slice(0, -1), why };
 }
-// The tiles the next field or meadow may be laid on (page/plan's planSites, the head's own checks), read once an hour.
+// The tiles that would take the next field or meadow, read once an hour by the land marks below (moved from the old Plan tab): those
+// within the farm's reach (the walk of the rule,
+// REACH_FIELD or REACH_MEADOW steps) that the rule's own check (fieldWhy, meadowWhy) lets through, the same as the verb's. With them, for
+// when there is none, why: the rule's reason that refuses the most tiles within reach (the house's own tile aside), in the rule's words.
+const PLAN_REACH = { field: 4, meadow: 6 };
+function planSites(what, hh) {
+  const f = st.farmsteads[hh.farmstead],
+    why = what === 'field' ? VB['sim/fieldplans'].fieldWhy : VB['sim/meadows'].meadowWhy,
+    built = VB['sim/fieldplans'].builtTiles(st),
+    sites = [],
+    reasons = new Map();
+  for (const t of VB['sim/hex'].bfs(st.w, f.house, PLAN_REACH[what], VB['sim/walking'].walkable(st.w)).dist.keys()) {
+    const r = why(st, f, hh, t, built);
+    if (r === null) sites.push(t);
+    else if (t !== f.house) reasons.set(r, (reasons.get(r) || 0) + 1);
+  }
+  const top = [...reasons].sort((a, b) => b[1] - a[1])[0];
+  return { sites, why: top ? top[0] : 'no tile is within reach of the house' };
+}
+// The tiles the next field or meadow may be laid on (planSites, above, the head's own checks), read once an hour.
 function farmSites(hh) {
   const hour = Math.floor(st.t);
   if (!ui.sites || ui.sites.hour !== hour || ui.sites.hh !== hh.id)

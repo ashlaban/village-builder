@@ -5,7 +5,7 @@ import * as Rules from './registry.ts';
 import { bufferOf } from './traits.ts';
 import * as Goods from './goods.ts';
 import { larderOf } from './larder.ts';
-import { grainOf, reserved } from './stores.ts';
+import { grainOf, reserved, flourOf, mealsOf, sheavesOf } from './stores.ts';
 import * as Pot from './pot.ts';
 import { dailyNeed } from './hunger.ts';
 
@@ -28,10 +28,32 @@ function toHarvest(t: number) {
       ? AUTUMN * SEASON_DAYS - doy
       : YEAR_DAYS - doy + AUTUMN * SEASON_DAYS;
 }
-// The food a household holds, in rations: its grain and flour, its larder and its fresh food (VB-119; read with st, for the batches past their day);
-// and in days of its need (Infinity with nobody to feed).
-const foodHeld = (hh: Household, st: State) =>
-  grainOf(hh) + (hh.flour || 0) + larderOf(hh) + (st && hh.fresh.length ? Pot.freshHeld(st, hh) : 0);
+// ---- the food a household holds (Kim, 11 Dec 2026): the one reading of it, part by part, in rations. A rule that asks "how much food
+// has this household" names the parts it means and asks foodSum; nobody else adds up the stores' fields. The parts: the threshed grain
+// (seed included: a rule that holds the seed back takes Stores.reserved from it itself), the flour, the cooked meals, the sheaves in the
+// barn (grain once threshed), the larder (fish, meat, butter and the like) and the fresh food not past its day.
+// Every rule counts all of it (Kim, 11 Dec 2026: grain milled or standing in sheaves is the same food), with one exception: fresh food
+// spoils in days, so a rule that looks a season or more ahead leaves it out.
+//   FOOD_ALL      every part                 days of food and the fair's need (below), the overview, the outlook (its grain apart)
+//   FOOD_LASTING  every part but the fresh   the means to marry (sim/matching), the spare for a project (sim/projectmenu)
+// Allocates nothing. ----
+const FOOD = { grain: 1, flour: 2, meals: 4, sheaves: 8, larder: 16, fresh: 32 } as const;
+const FOOD_ALL = FOOD.grain | FOOD.flour | FOOD.meals | FOOD.sheaves | FOOD.larder | FOOD.fresh,
+  FOOD_LASTING = FOOD_ALL & ~FOOD.fresh;
+// The rations household hh holds in the parts named (FOOD's bits, or one of the sums above), added in FOOD's order.
+function foodSum(st: State, hh: Household, parts: number) {
+  let n = 0;
+  if (parts & FOOD.grain) n += grainOf(hh);
+  if (parts & FOOD.flour) n += flourOf(hh);
+  if (parts & FOOD.meals) n += mealsOf(hh);
+  if (parts & FOOD.sheaves) n += sheavesOf(hh);
+  if (parts & FOOD.larder) n += larderOf(hh);
+  if (parts & FOOD.fresh) n += st ? Pot.freshHeld(st, hh) : 0;
+  return n;
+}
+// The food a household holds, in rations: every part of it (VB-119; read with st, for the fresh batches past their day); and in days of its
+// need (Infinity with nobody to feed).
+const foodHeld = (hh: Household, st: State) => foodSum(st, hh, FOOD_ALL);
 function daysOfFood(st: State, hh: Household) {
   const need = dailyNeed(st, hh);
   return need > 0 ? foodHeld(hh, st) / need : Infinity;
@@ -91,4 +113,4 @@ Rules.contribute({
     return worth * (1 + ((NEED.lacking - 1) * filled) / Math.abs(r));
   },
 });
-export { NEED, toHarvest, foodHeld, foodReach, daysOfFood, stockWorth };
+export { NEED, FOOD, FOOD_ALL, FOOD_LASTING, foodSum, toHarvest, foodHeld, foodReach, daysOfFood, stockWorth };

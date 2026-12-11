@@ -73,6 +73,11 @@ Some Decisions are answered by another household: `ask` issues an offer (sim/off
 betrothal holds only when that head and the pawn both say yes, by their own rules or as the player. The event screen fires on the
 answer as well as on the take; a refusal is a life event too. `wed` and `move` complete at take, apart from the journey.
 
+
+Kim, 11 Dec, Decided: a Decision the played pawn takes shows a card that pauses (page/ui2life kind `decision`). The old toasts' news
+(VB-2190: what sim/notable marks notable to the played pawn) are info badges alone in the alert column, the same kind in one village on
+one day sharing one badge ("2 deaths in Ulsäter"); Options turns them off as "Kin and village news". The ready alerts are one a kind of
+Decision, with a count where a kind is ready for several.
 ## 6. A pawn not played
 
 At its season review a head (or, for its own Decisions, any grown pawn) reads its ready Decisions and takes those whose weigh passes

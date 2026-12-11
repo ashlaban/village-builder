@@ -3,6 +3,9 @@
 VB-048's measuring step, after VB-282 (a hungry household eats its seed). Nothing in the game changed; the numbers are for Kim's tuning questions
 (`QUESTIONS.md`, "VB-284: tuning the food balance"). Base: the integration branch at `f46852e` (VB-274 merged).
 
+Since VB-1711 (10 December 2026) `tools/balance.js` reads a group's made/need as a ratio of sums (the group's food made over its need), not a mean of each
+household's ratio; an empty household no longer skews it. The tables below were taken before, with the mean.
+
 How it was measured:
 - `node tools/balance.js --scenario populous --seeds 3,7,11,42 --map small --years 15` (the task's command; 4,630 household-years, years 2 to 15), and the
   same at 30 years, years 16 to 30, a seed a process (`--from 16 --json`; 7,792 household-years), for soil, meadows and weather.

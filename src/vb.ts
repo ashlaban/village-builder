@@ -31,3 +31,28 @@ export const migration = (at: number, fn: Migration['fn']) => {
   if (MIGRATIONS.some((m) => m.at === at)) throw new Error(`migration at ${at} declared twice`);
   MIGRATIONS.push({ at, fn });
 };
+// The stages of a household's review (Kim, 10 Dec 2026: the AI's step A, docs/architecture/modules.md, Adding things): what the head
+// does at the review of its plan after sim/plans' own part (sim/plans reviewed), each declared at load by the module whose state it
+// changes, beside its code, VB.reviewStage({ at, owner, on, note, run }) (`grep -rn "VB.reviewStage(" src`), here since the owners load
+// before and after sim/plans. sim/plans runs them in the order of `at` (numbers with room between them, never the load order), each
+// only for a review whose `why` (sim/plandays reviewWhy: 'day', 'store', 'window') is one of `on` (absent: every review). Two at one
+// place are an error. `node tools/review-stages.js` prints the list; tests/review-stages.js holds its order.
+export type ReviewWhy = 'day' | 'store' | 'window';
+export type ReviewData = { plan: any; c: any; why: ReviewWhy };
+export type ReviewStage = {
+  at: number;
+  owner: string;
+  on?: ReviewWhy[];
+  note: string;
+  run: (st: State, d: ReviewData) => void;
+};
+export const REVIEW_STAGES: ReviewStage[] = [];
+export const reviewStage = (s: ReviewStage) => {
+  if (REVIEW_STAGES.some((x) => x.at === s.at)) throw new Error(`review stage at ${s.at} declared twice (${s.owner})`);
+  REVIEW_STAGES.push(s);
+  REVIEW_STAGES.sort((a, b) => a.at - b.at);
+};
+// The stages for review d, in the order of `at`, each where its `on` names d's why (sim/plans reviewed; the tests).
+export const runReviewStages = (st: State, d: ReviewData) => {
+  for (const s of REVIEW_STAGES) if (!s.on || s.on.includes(d.why)) s.run(st, d);
+};

@@ -4,7 +4,6 @@ import * as VB from '../vb.ts';
 import { good, FRESH, FRESHES, WELL, NO_WELL, BANDS, band, bandHours, bandMid, sourceNear } from '../world/water.ts';
 import { minHeap } from '../gen/rivers.ts';
 import { SPEED, TRAVEL, YEAR, YEAR_DAYS, WORK, SETTLE } from './rules.ts';
-import { on } from './events.ts';
 import { hexSteps } from './hex.ts';
 import { TERRAIN, slopeFactor, stepCost, through } from './walking.ts';
 // the nearest source that is not marsh, searched once from the land as generated; and each farm's source (farmstead.water): where its
@@ -359,11 +358,17 @@ function startWells(w: World, villages: Village[], farmsteads: Farmstead[], stoo
     if (s.tile < 0 || s.walk > WELL.startWalk) w.fresh[f.house] = FRESH.WELL;
   }
 }
-on('planReviewed', (st: State, d) => {
-  if (d.why !== 'day' || d.plan.holder.type !== 'household') return;
-  const hh = st.households[d.plan.holder.id],
-    f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
-  if (f && f.water && f.water.year !== yearOf(st.t)) find(st, f);
+VB.reviewStage({
+  at: 10,
+  owner: 'sim/water',
+  on: ['day'],
+  note: "the farm's fresh water found again, once a year",
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household') return;
+    const hh = st.households[d.plan.holder.id],
+      f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+    if (f && f.water && f.water.year !== yearOf(st.t)) find(st, f);
+  },
 });
 VB.migration(30, wellsLoaded); // an older save's well, a boolean, is its tile (VB-1584)
 const X_PAGE = ['waterOf', 'siteWater'] as const;

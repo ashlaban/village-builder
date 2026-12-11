@@ -467,8 +467,13 @@ function addTask(st: State, id: Holder, goal: PawnTask, at: number, when: When, 
 // proposes it at the household's review (sim/jobs) ----
 const PROPOSED = 'proposed';
 const isProposed = (s: RecordStep) => s.author === 'custom' && !!s.why && s.why.custom === PROPOSED && !!s.what.goal;
-function adoptTask(st: State, hid: number, goal: PawnTask) {
-  const plan = householdPlan(st, hid),
+// The task village vid's alderman adopted from its rules' proposal of job `key` (AI step B1), or null.
+function villageProposed(st: State, vid: number, key: string): RecordStep | null {
+  for (const x of villagePlan(st, vid).ahead) if (x.what.goal && x.what.goal.key === key && isProposed(x)) return x;
+  return null;
+}
+function adoptTask(st: State, hid: number, goal: PawnTask, kind: 'household' | 'village' = 'household') {
+  const plan = kind === 'village' ? villagePlan(st, hid) : householdPlan(st, hid),
     s = make(st, { goal }, { custom: PROPOSED }, {});
   plan.ahead.push(s);
   return s;
@@ -484,9 +489,14 @@ type Standing = (st: State, hid: number, s: RecordStep) => boolean;
 let standingRule: Standing | null = null;
 const onStanding = (fn: Standing) => (standingRule = fn);
 const standing = (st: State, hid: number, s: RecordStep) => (standingRule ? standingRule(st, hid, s) : false);
-// The proposed tasks of household hid not in `kept` leave its plan (its review is over: their rules no longer propose them).
-function dropProposed(st: State, hid: number, kept: ReadonlySet<RecordStep>) {
-  const plan = planFor(st, 'household', hid);
+// The proposed tasks of household hid (or village hid, `kind`) not in `kept` leave its plan (its review is over: their rules no longer propose them).
+function dropProposed(
+  st: State,
+  hid: number,
+  kept: ReadonlySet<RecordStep>,
+  kind: 'household' | 'village' = 'household',
+) {
+  const plan = planFor(st, kind, hid);
   if (plan && plan.ahead.some((s) => isProposed(s) && !kept.has(s)))
     plan.ahead = plan.ahead.filter((s) => !isProposed(s) || kept.has(s));
 }
@@ -717,6 +727,7 @@ on('died', (st: State, d) => {
   dropEmpty(st, d.pawn);
 });
 export {
+  villageProposed,
   adoptTask,
   onStanding,
   standing,

@@ -116,6 +116,7 @@ const HINTS = {
   'sim/rng': { r: 'st.rng' },
   'sim/crops': { FIELDS: 'local' }, // a rule's values derived at load from the crops' hours (FIELDS.perHand), not state
   'sim/ahead': { entries: 'local' }, // the layout's own entries, made fresh each reading
+  'sim/routes': { this: 'local', n: 'local' }, // the route search's heap (Heap: its own typed arrays, scratch, never state)
   'sim/carts': { c: 'cart' }, // a cart of household.carts (its record, sim/carts)
   'sim/wishes': { rest: 'local' },
   'sim/records': { R: 'st', x: 'st.idx', l: 'st.idx', s: 'local' },
@@ -202,7 +203,7 @@ const HINTS = {
     S: 'plan.season',
   },
   'sim/projectmenu': { A: 'plan.aim', B: 'plan.aim' },
-  'sim/settle': { use: 'local' },
+  'sim/settle': { use: 'local', ctx: 'local' }, // ctx: one village's draws' shared reading (settleCtx)
   'sim/society': { customs: 'local' },
   'sim/scenarios': {
     R: 'st',

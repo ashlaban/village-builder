@@ -544,14 +544,19 @@ function recurReviewed(st: State, hh: Household, plan: HouseholdPlan) {
   VB.count.recurSet++;
   Steps.setRecurring(st, plan, recurFor(st, hh, cal(st.t)), own ? 'pawn' : 'custom');
 }
-on('planReviewed', (st: State, d: { plan: HouseholdPlan }) => {
-  const plan = d.plan;
-  if (plan.holder.type !== 'household') return;
-  const hh = st.households[plan.holder.id];
-  if (!hh || hh.dissolved) return;
-  lapse(st, hh, plan);
-  recurReviewed(st, hh, plan);
-  if (SWITCH.duties) for (const [type, id] of dutiesToGive(st, hh, plan)) Steps.giveDuty(st, plan, type, id);
+VB.reviewStage({
+  at: 210,
+  owner: 'sim/day',
+  note: 'the days ahead: duties lapsed go, recurring chores set',
+  run: (st: State, d: { plan: HouseholdPlan }) => {
+    const plan = d.plan;
+    if (plan.holder.type !== 'household') return;
+    const hh = st.households[plan.holder.id];
+    if (!hh || hh.dissolved) return;
+    lapse(st, hh, plan);
+    recurReviewed(st, hh, plan);
+    if (SWITCH.duties) for (const [type, id] of dutiesToGive(st, hh, plan)) Steps.giveDuty(st, plan, type, id);
+  },
 });
 // The roles the household lacks today, whose ranks its holder takes (VB-1545): one pass over the members allotted.
 const standIn = (hh: Household, members: Pawn[]) =>

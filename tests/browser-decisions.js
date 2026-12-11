@@ -83,7 +83,7 @@ assert(html.includes('window.__decTest'), 'page hook exists');
     );
     // the ready Decision's alert in the left column (Kim, 10 Dec): an info entry, a warning in its last 3 days; its Open opens the list at
     // its row, and one look at the list clears it
-    const alertSel = '#u2Acol [data-k^="alert-dec-testgrant"]';
+    const alertSel = '#u2Acol [data-k="alert-dec-testgrant"]';
     await page.waitForSelector(alertSel);
     const info = await page.evaluate((s) => document.querySelector(s).className, alertSel);
     assert(/\ba0\b/.test(info), `an info alert: ${info}`);

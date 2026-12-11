@@ -24,6 +24,10 @@ const LIFE_KINDS = {
   people: { label: 'People joining your household', icon: () => goodIcon('people') },
   debt: { label: 'Debts and help', icon: () => goodIcon('grain') },
   bond: { label: 'Friends, quarrels and talk', icon: () => goodIcon('friend') },
+  // a Decision the played pawn takes: a card that pauses (Kim, 11 Dec); and the old toasts' news (VB-2190; Kim, 11 Dec: info alerts),
+  // what the record's rule of notability (sim/notable) gives for the played pawn and no row above tells, a badge alone
+  decision: { label: 'Decisions you take', icon: () => ICON.signpost },
+  news: { label: 'Kin and village news', icon: () => goodIcon('people') },
 };
 // The record's kinds of each new group.
 const LIFE_GROUP = {
@@ -54,7 +58,8 @@ try {
   /* no storage: every kind on */
 }
 /** @typedef {{kind: string, ev: any, faces: number[], title: string, dead?: boolean, self?: boolean, arrow?: boolean,
- *   note?: string, chips?: string[], words?: string[], pause?: boolean, shown?: number}} LifeRow */
+ *   note?: string, chips?: string[], words?: string[], pause?: boolean, shown?: number,
+ *   n?: number, mkey?: string | null, first?: string, village?: number}} LifeRow */
 /** @typedef {{day: number, rows: LifeRow[], stack?: boolean, under?: LifeCard, view?: number}} LifeCard */
 /** @type {{st: object | null, from: number, seen: WeakSet<object>, cards: LifeCard[], open: LifeCard | null, resume: number,
  *   recent: LifeRow[], keys: Set<string>, gseen: number[], givers: Set<string>}} */
@@ -110,7 +115,39 @@ function lifeRow(ev, me, hhs) {
       note: `${Math.floor((ev.t - p.born) / Sim.YEAR)} winters`,
     };
   }
+  if (k === 'decided' && ev.pawn === me) {
+    const other = ev.other !== undefined && ev.other !== null && ev.other >= 0 ? [ev.other] : [];
+    return { kind: 'decision', ev, faces: [me, ...other], title: String(ev.text || 'A Decision taken') };
+  }
   return lifeGroupRow(ev, me, hhs);
+}
+// The old toasts' news (VB-2190): an event notable to the played pawn (sim/notable: kin's births, marriages and deaths, a holder's
+// death, a death from hunger, a farm left empty, claimed or built, a custom changed, a cause taken up, a meeting that did not decide,
+// what is said of its household) as a badge alone; the same kind in one village on one game day shares one ("3 births in Ulsäter").
+function lifeNewsRow(ev, me) {
+  if (me < 0) return null;
+  const why = Sim.notable(st, ev, me);
+  if (!why || !why.length) return null;
+  const faces = [ev.pawn, ev.other].filter((id) => Number.isInteger(id) && id >= 0 && st.pawns[id]);
+  return {
+    kind: 'news',
+    ev,
+    faces,
+    title: String(Sim.eventLine(st, ev) || ev.kind).replace(/\.$/, ''),
+    pause: false,
+    n: 1,
+    first: String(Sim.eventLine(st, ev) || ev.kind).replace(/\.$/, ''),
+    village: lifeVillageOf(ev),
+    mkey: lifeVillageOf(ev) >= 0 ? `${ev.kind}|${lifeVillageOf(ev)}|${Math.floor(ev.t / Sim.DAY)}` : null,
+  };
+}
+const lifeVillageOf = (ev) =>
+  Number.isInteger(ev.village) ? ev.village : Number.isInteger(ev.farm) ? st.farmsteads[ev.farm].village : -1;
+// A news badge's words: the event's own, or, for several of a kind in one village on one day, the count and the kind's word
+function lifeNewsTitle(r) {
+  const word = Sim.EVENTS[r.ev.kind]?.word,
+    v = st.villages[r.village].name;
+  return word ? `${r.n} ${word} in ${v}` : `${r.first}, and ${r.n - 1} more in ${v}`;
 }
 // A row of the groups that had none (Kim, 7 Dec): what concerns the played pawn, its household, its children or its village.
 function lifeGroupRow(ev, me, hhs) {
@@ -305,17 +342,31 @@ function lifeTick() {
     const row =
       (dead >= 0 && ev.kind === 'died' && ev.pawn === dead ? lifeRow(ev, dead, hhs) : null) ||
       (me >= 0 ? lifeRow(ev, me, hhs) : null) ||
-      (dead >= 0 && ev.kind !== 'died' && ev.t <= lineNews.t + Sim.DAY ? lifeRow(ev, dead, hhs) : null);
+      (dead >= 0 && ev.kind !== 'died' && ev.t <= lineNews.t + Sim.DAY ? lifeRow(ev, dead, hhs) : null) ||
+      lifeNewsRow(ev, me);
     if (!row) continue;
-    if (LIFE_GROUP_OF[ev.kind] && lifeOff.has(row.kind)) continue; // a new group turned off shows nothing
-    if (!LIFE_GROUP_OF[ev.kind]) row.pause = true; // births, marriages, moves and deaths always pause (Kim, 5 Dec)
+    if ((LIFE_GROUP_OF[ev.kind] || row.kind === 'news') && lifeOff.has(row.kind)) continue; // a badge-only kind turned off shows nothing
+    // births, marriages, moves and deaths always pause (Kim, 5 Dec), and a Decision taken (Kim, 11 Dec)
+    if (!LIFE_GROUP_OF[ev.kind] && row.kind !== 'news') row.pause = true;
+    if (row.mkey) {
+      const same = life.recent.find((r) => r.mkey === row.mkey);
+      if (same) {
+        // one badge a kind a village a day: its count and its words grow, and it shows its time afresh
+        same.n++;
+        same.title = lifeNewsTitle(same);
+        same.shown = 0;
+        continue;
+      }
+    }
     // one row for an event told twice (in a pawn's own voice and the village's, or from each side of a pair)
     // and a match offered or put off again for the same two is told the first time only
     const pair = [ev.pawn, ev.other].filter((id) => id !== undefined && id !== null).sort((a, b) => a - b),
       key =
         row.kind === 'match'
           ? `${ev.kind}:${pair.join('-')}`
-          : `${row.kind}:${Math.floor(ev.t / Sim.DAY)}:${ev.kind}:${ev.pawn}`;
+          : row.kind === 'decision' || row.kind === 'news'
+            ? `${row.kind}:${ev.t}:${ev.kind}:${ev.pawn}:${ev.text}`
+            : `${row.kind}:${Math.floor(ev.t / Sim.DAY)}:${ev.kind}:${ev.pawn}`;
     if (life.keys.has(key)) continue;
     life.keys.add(key);
     if (!row.pause) {
@@ -470,6 +521,8 @@ const LIFE_TINT = {
   people: 'b',
   debt: 'v',
   bond: 'f',
+  decision: 's',
+  news: 'c',
 };
 // The column redraws when the list changes (its key holds the entries); nothing to draw here.
 function lifeBadges() {}

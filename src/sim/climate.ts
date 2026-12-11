@@ -1,5 +1,5 @@
 // @sys sim/climate [kernel]: the climate by latitude (VB-807; design.md, Climate and travel beyond walking): a world's latitude, the map read in
-import type { ClimateDate, ClimateState, State, World } from '../types.ts';
+import type { State, World } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -13,6 +13,16 @@ import { log } from './records.ts';
 // The weather (sim/weather) draws the seasons and the year's thaw and frost about the normal; this module holds the normal itself, by
 // latitude, and the dates it gives the ground and the water: as a date falls, its band's rows come to the ground of its state
 // (sim/walking's compiled ground, VB-808), and the ground of a normal winter is what the winter table of hours is searched over.
+
+/** A winter's date (sim/climate DATES): the first day of its kind; 'open' is the state before the first of them falls. */
+export type ClimateDate = 'frost' | 'lakeBears' | 'soundShut' | 'soundBears' | 'thaw' | 'open';
+/** The climate of a run (sim/climate, @state st.climate): the winter reckoned on autumn day 1 of `year`, each band's latitude, state and
+ *  dates (each a game hour, or null), and the dates still due by hour then band. */
+export interface ClimateState {
+  year: number;
+  bands: { lat: number; state: ClimateDate; dates: Record<ClimateDate, number | null> }[];
+  due: { at: number; band: number; date: ClimateDate }[];
+}
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/climate', {

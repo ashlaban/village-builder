@@ -171,5 +171,30 @@ function leadHome(st, buyer) {
   check(!begun(lone, lh), 'one hand: the land step starts none');
 }
 
+{
+  // VB-1674: close to the stall a cow is led home only to a barn that holds its winter's hay (its own lies at the giver's to be fetched)
+  const { st, buyer, seller, plan } = setUp();
+  X.reviewWant(st, plan, buyer, 'day');
+  const { HERD } = VB['sim/rules'],
+    f = st.farmsteads[buyer.farmstead],
+    posted = (doy, hay) => {
+      buyer.hay = hay;
+      const out = [];
+      X.KIND.available(st, buyer, f, { doy }, (key) => out.push(key));
+      return out.length;
+    };
+  check(
+    plan.want && plan.want.from === seller.id && plan.want.kind,
+    `setup: a want with a giver: ${JSON.stringify(plan.want)}`,
+  );
+  const need = HERD.hay[plan.want.kind] * HERD.stallDays,
+    late = HERD.stall[0] - 2,
+    early = HERD.stall[0] - HERD.want.leadAhead - 1;
+  check(posted(early, 0) === 1, 'well before the stall, a barn without hay: led home');
+  check(posted(late, 0) === 0, 'two days before the stall, a barn without hay: not led home');
+  check(posted(late, need) === 1, "two days before the stall, a barn with its winter's hay: led home");
+  check(posted(HERD.stall[0], need) === 0, 'in the stall: not led home');
+}
+
 if (failed) process.exit(1);
 console.log('cowwant ok');

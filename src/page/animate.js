@@ -362,7 +362,6 @@ function updateSettlement(dt) {
   if (!st) return;
   if (!simulationAway()) advanceSimulation(dt);
   updateClock();
-  updateNotices(dt);
   if (st.visualDirty || st.rigDirty.size || st.farmDirty.size || st.villageDirty.size) redrawSettlement(w);
   if (st.treeDirty.size || st.biomeDirty.size) refreshTrees();
   if (st.pathDirty.size) refreshPaths();
@@ -450,8 +449,6 @@ function updateSettlement(dt) {
   drawLens();
   drawPlayMark();
   drawGatherings(show); // a mark over each gathering that is on (VB-1032, page/gathering)
-  drawToolMarks();
-  drawPlanMarks();
   offerSuccession();
   lifeTick(); // the line's life events as cards and an alert (page/ui2life), after the succession is known
   // The hearth is lit while someone cooks and, where there is wood, in the evening until bedtime, round daybreak, and all through the
@@ -533,7 +530,6 @@ function updateSettlement(dt) {
     if (st) renderActions();
     if (activePanel === 'tile' && !document.body.classList.contains('ui-hidden')) {
       if (selPawn >= 0) showPawn(selPawn);
-      else if (selVillage >= 0) showVillage(selVillage);
       else if (sel >= 0 && (selFarm >= 0 || w.treesMax[sel] > 0)) showTile(sel);
     }
   }

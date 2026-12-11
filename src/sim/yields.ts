@@ -1,13 +1,21 @@
 // @sys sim/yields [material]: a head's remembered yield of each source of food (VB-767): a household's yearly tally of rations by source, booked by
-import type { Household, HouseholdYields, State } from '../types.ts';
+import type { Household, State } from '../types.ts';
+import * as VB from '../vb.ts';
 import { FIELDS } from './rules.ts';
 import { CROPS } from './crops.ts';
-import { on } from './events.ts';
 import * as Traits from './traits.ts';
 // sim/stores with each food operation, closed at the head's planning day after the harvest into a ring of FIELDS.memory years a source;
 // what the head expects of a source (poor and mean), how cautious it is, and what it trusts its sources other than its fields to bring
 // (trusted, which sim/fieldplans' fieldsWanted takes off the food its fields must grow: VB-768).
 // Design: docs/plans/VB-189.md section 5.5; principle "The future is someone's estimate" (the future is someone's estimate).
+
+/** A household's yield memory (@state household.yields, sim/yields): rations booked by source since the last close (tally), the years kept
+ * of each (ring, the latest last) and the game year of the last close (closed). */
+export interface HouseholdYields {
+  tally: Record<string, number>;
+  ring: Record<string, number[]>;
+  closed: number;
+}
 
 // The sources, and which reason books to which. A trade is booked as a gift of the one who gave (sim/exchange), so 'deals' stays 0 until
 // a reason of its own exists; days worked for others are paid as a 'share' (sim/cottage).
@@ -104,9 +112,15 @@ function trusted(st: State, hh: Household) {
   return { total, by, years, c };
 }
 // The head's planning day after the harvest (winter's first review of the household): the tally closes into the ring.
-on('planReviewed', (st: State, d) => {
-  if (d.why !== 'day' || d.c.season !== 3 || d.plan.holder.type !== 'household') return;
-  const hh = st.households[d.plan.holder.id];
-  if (!hh.dissolved && of(hh).closed !== d.c.year) close(hh, d.c.year);
+VB.reviewStage({
+  at: 20,
+  owner: 'sim/yields',
+  on: ['day'],
+  note: "winter's first planning day: the year's tally of yields closes",
+  run: (st: State, d) => {
+    if (d.c.season !== 3 || d.plan.holder.type !== 'household') return;
+    const hh = st.households[d.plan.holder.id];
+    if (!hh.dissolved && of(hh).closed !== d.c.year) close(hh, d.c.year);
+  },
 });
 export { SOURCES, book, expects, caution, trusted, of, close };

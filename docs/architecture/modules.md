@@ -48,6 +48,11 @@ of VB-1406 has landed (`docs/plans/VB-1406-overlap.md`, section 5); until then, 
   the field's owner, beside its code, `VB.migration(at, fn)` (VB-1945; `grep -rn "VB.migration(" src`), fn(st, data); `sim/saves` runs
   them on every load in the order of `at`, numbers with room between them (10 to 150 today; the agents' begun, 150, stays last), and
   `src/vb.ts` refuses a place given twice. `load` itself is not edited for it.
+- **A review stage** (what a household's head does at the review of its plan, after sim/plans' own part): declared at load by the
+  module whose state it changes, beside its code, `VB.reviewStage({ at, owner, on, note, run })` (Kim, 10 Dec 2026: the AI's step A;
+  `grep -rn "VB.reviewStage(" src`), in place of a listener of the event `planReviewed`, which ran in load order. `at` sets its place
+  (numbers with room between them), `on` the reviews it runs at (`'day'`, `'store'`, `'window'`; absent: every one). `node
+  tools/review-stages.js` prints the list; `tests/review-stages.js` holds its order, re-recorded on purpose.
 - **An event kind**: today its years in `HISTORY` (`src/sim/records.ts`), its group in `CHRONICLE` and `PERSONAL` and its skip stop
   in `src/sim/notable.ts`, its icon and its word on the page; after VB-1946 one record declared by the module that emits it.
 - **A `Sim` name**: the module names what it gives the page in its namespace, `PAGE: ['name', ['nameOnSim', 'exportName']]` (VB-1944;

@@ -120,7 +120,6 @@ const keys = new Set();
 const SHORTCUTS = {
   p: () => openPanel(activePanel === 'people' ? null : 'people'), // keys alone since the old dock went (Kim, 9 Dec 2026)
   t: () => openTree(),
-  c: () => openDrawer('culture'),
   g: () => (gridOn = !gridOn), // the hex grid and the regions: keys alone since the old map bar went (Kim, 7 Dec 2026)
   r: () => (L.regions.visible = !L.regions.visible),
   f: 'centre',
@@ -153,11 +152,6 @@ window.addEventListener('keydown', (e) => {
       startBack();
       return;
     } // on the start, Main menu
-    if (tool) {
-      endTool();
-      renderActions();
-      return;
-    } // the map tool first (page/tool)
     const open = activePanel !== null || $('clock').classList.contains('speed-open');
     closeSpeedOptions();
     openPanel(null);
@@ -246,12 +240,11 @@ function openPanel(panel) {
   activePanel = panel;
   closeSpeedOptions();
   $('actionSheet').hidden = panel !== 'actions';
-  if (panel && panel !== 'tile') endTool(); // the other panels put the map tool away (page/tool)
   $('peopleSheet').hidden = panel !== 'people';
   $('settlers').hidden = panel !== 'people';
   $('tile').hidden = panel !== 'tile';
-  $('drawer').hidden = !['culture', 'debug', 'stores'].includes(panel);
-  drawerTab = ['culture', 'debug', 'stores'].includes(panel) ? panel : null;
+  $('drawer').hidden = panel !== 'debug';
+  drawerTab = panel === 'debug' ? panel : null;
   $('drawer').dataset.tab = drawerTab || ''; // the new interface shows the drawer for Debug alone (src/ui2.css)
   const dbg = document.getElementById('u2Dbg'); // the new interface's debug corner (page/ui2)
   if (dbg) dbg.setAttribute('aria-expanded', String(panel === 'debug'));
@@ -271,7 +264,7 @@ paintUIToggle(false);
 function toggleUI() {
   const hidden = document.body.classList.toggle('ui-hidden');
   paintUIToggle(hidden);
-  for (const el of document.querySelectorAll('#clock > :not(#uiToggle), .sheet, .act-banner')) el.inert = hidden;
+  for (const el of document.querySelectorAll('#clock > :not(#uiToggle), .sheet')) el.inert = hidden;
   closeSpeedOptions();
   $('uiToggle').focus();
 }

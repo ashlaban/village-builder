@@ -209,6 +209,8 @@ const need = dailyNeed(st, hh),
 const reach = Stores.reserved(st, hh, 'grain') + (days + buffer) * need,
   ample = Math.max(reach, 2 * YEAR_DAYS * need);
 hh.larder = [{ kind: 'meat', n: 1e-9, until: st.t + DAY }]; // no butter, salt meat or dried fish: those sources the pot lacks
+hh.meals = 0; // and nothing cooked or in the barn: the grain is the whole store
+hh.unthreshed = [];
 const stock = (g) => {
   hh.grain = { barley: g };
 };
