@@ -272,8 +272,9 @@ const ALERT_RULES = [
   // needed now, a warning when even with the plan it runs badly short (under half its first short season's need); firewood is the
   // fire's alert. The playtest of 11 Dec: the year-2 hay ran out over the winter with nothing in the column. Jump to the house, whose
   // stores mark unfolds the reckoning.
-  (hh, f) => {
-    const O = hh ? Sim.supplyOutlook(st, hh.id) : null;
+  () => {
+    const { hh, f } = playedHouse(),
+      O = hh && f ? Sim.supplyOutlook(st, hh.id) : null;
     if (!O || campOf(f)) return [];
     return STORE_GOODS.filter(({ k }) => k !== 'fuel' && O[k] && O[k].state !== 'none').flatMap(({ k, icon, name }) => {
       const s = O[k],
