@@ -258,13 +258,13 @@ function reapWorth(st: State, j: Job) {
 // within THRESH_AHEAD game days, beyond the food it has ready, in days of food now, over the threshing's hours. Sheaves in the barn keep,
 // so threshing adds days of survival only where the household would run short of ready food before it threshes (as on the barn floor
 // in the winter: docs/research/crops-history.md); a household short of food threshes before it reaps on, the rest mow and reap first.
-// Null when none of the grain is wanted that soon.
+// Worth no days when none of the grain is wanted that soon.
 const THRESH_AHEAD = 12;
 function threshWorth(st: State, j: Job) {
   const hh = st.households[j.owner.id],
     short = M_sim_hunger.dailyNeed(st, hh) * THRESH_AHEAD - M_sim_pot.spareFood(st, hh),
     r = Math.min(hh.unthreshed[0] || 0, Math.max(0, short));
-  return r > 0 ? Value.worth(Value.foodDays(st, hh, r), j.hours ?? HOURS.thresh) : null;
+  return Value.worth(Value.foodDays(st, hh, r), j.hours ?? HOURS.thresh);
 }
 const harvestUrgency = (st: State, j: Job, U0: number) => {
   const w = reapWorth(st, j);
@@ -427,7 +427,7 @@ const KINDS = {
     worth: threshWorth,
     urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => {
       const w = threshWorth(st, j);
-      if (!w) return U.threshLater;
+      if (!(w.days > 0)) return U.threshLater;
       // a household at the end of its ready food threshes first, as it reaps first (VB-1549): the need's line under needDays
       const d = M_sim_hunger.spareDays(st, st.households[j.owner.id]),
         need = d < U.needDays ? U.need * (1 - d / U.needDays) : 0;
