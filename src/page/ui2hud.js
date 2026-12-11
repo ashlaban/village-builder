@@ -375,10 +375,11 @@ const UI_CLICKS = {
     ui.finfo = null;
     u2Fold('face');
   },
-  openSleep: () => {
-    // a lack-of-sleep alert: the plan bar opens on its sleep card, where the sleeping hours are set (page/ui2plan)
+  openPc: (d) => {
+    // an alert's fix on the plan bar: it opens on that card (a lack of sleep: the sleep card, where the sleeping hours are set; hunger
+    // with the food in sheaves: the suggested threshing, page/ui2plan)
     ui.planOff = false;
-    ui.pc = 'sleep';
+    ui.pc = d.pc;
     ui.yinfo = ui.msg = ui.pmove = ui.pinfo = null;
     redraw('plan');
   },
