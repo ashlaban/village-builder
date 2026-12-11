@@ -1,4 +1,5 @@
 // @sys sim/jobs [agency]: the job board: a task posted and taken down; each review hour the due-queue's and the reviews' asks of the kinds' rules
+import { on } from './events.ts';
 import type { OwnerRef, State, Job, Household, Farmstead, RecordStep } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
@@ -200,6 +201,14 @@ function handed(st: State, j: Job, s: true | RecordStep | typeof SUGGEST): Job {
     if (!hs.includes(id) && st.agents[id] && st.agents[id].job === j) release(st, st.agents[id]);
   return j;
 }
+// A suggestion the household's head planned by its key (sim/controller's op add, the event keyPlanned) is open to its hands at once; the
+// review the edit asks for names its hands (handed above).
+on('keyPlanned', (st: State, { household, key }) => {
+  const j = st.jobs.get(key);
+  if (!j || !j.suggested || !j.owner || j.owner.type !== 'household' || j.owner.id !== household) return;
+  delete j.suggested;
+  if (j.named && !j.named.length) delete j.named;
+});
 // `extra`: fields the job carries beyond the common ones (a task's own data), optional
 function post(st: State, key: string, kind: string, owner: OwnerRef | null, site: number, extra?: Record<string, any>) {
   if (!Number.isInteger(site)) throw new Error(`a task ${key} posted on no tile (${site})`); // fails where it is made (VB-255)
