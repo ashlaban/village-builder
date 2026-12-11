@@ -25,6 +25,7 @@ import { heirRanking } from './heirranking.ts';
 import { heirFor } from './heirs.ts';
 import * as M_sim_tenancy from './tenancy.ts';
 import { foodSum, FOOD_LASTING } from './foodneed.ts';
+import { roomOf } from './house.ts';
 //   what
 // the asking (sim/asking), the offer's answers (sim/marriage) and the player's wish for a match (VB-274) are both checked against
 
@@ -192,6 +193,16 @@ const sideScore = (st: State, m: Pawn, f: Pawn, noise: number, by: number, other
   ) + (by === other ? 0 : MARRIAGE.headsLiking * opinionOf(st, by, other));
 // The fields on a household's farm: the tie-break of two holders' farms in matchRules' `both`.
 const fieldsAt = (st: State, h: number) => st.farmsteads[st.households[h].farmstead].fields.length;
+// Whether household h may be couple m and f's home: not the master's house a spouse serves in (VB-634), and with room for them (Kim, 11
+// Dec 2026: a place to live): its members and whichever of the two come in no more than its main building sleeps (sim/house roomOf; a
+// household with no farm has room).
+function homeOk(st: State, h: number, m: Pawn, f: Pawn) {
+  if ((m.servant && m.household === h) || (f.servant && f.household === h)) return false;
+  const hh = st.households[h];
+  if (hh.farmstead === null) return true;
+  const coming = (m.household === h ? 0 : 1) + (f.household === h ? 0 : 1);
+  return hh.members.length + coming <= roomOf(st.farmsteads[hh.farmstead]);
+}
 // Where each pawn would live if married (placeIfMarried), memoized with the heir rankings it reads (`rank(h)`, heirRanking ranked afresh,
 // VB-277) until `clear()`, which a village's round calls after each marriage or handover it makes: ranking every farm's heirs for every
 // pair of candidates made the round cost about a second at populous medium. `homeFor(m, f, cu)`: where a couple would
@@ -291,10 +302,10 @@ function matchRules(st: State) {
     if (cu.residence === 'land') return pm !== null && pf !== null ? both(m, f, pm, pf) : pm !== null ? pm : pf;
     return cu.residence === 'husband' ? m.household : f.household;
   };
-  // The master's house is no home for a couple (VB-634): where the home would be one a spouse serves in, there is none.
+  // the home by the custom, where it may be one (homeOk)
   const homeFor = (m: Pawn, f: Pawn, cu: Practice, pm?: number | null, pf?: number | null) => {
     const h = homeBy(m, f, cu, pm, pf);
-    return h !== null && ((m.servant && m.household === h) || (f.servant && f.household === h)) ? null : h;
+    return h !== null && homeOk(st, h, m, f) ? h : null;
   };
   // the home's own verdict is kept a home; where it falls short, the stakes of the two who would marry are counted (they only add)
   const affords = (h: number, ids: number[] = NONE) => {

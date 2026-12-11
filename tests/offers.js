@@ -46,6 +46,7 @@ function scene(before = () => {}, round = true) {
   const st = scenario('populous', SEED);
   st.naturalDeaths = false;
   for (const h of st.households) h.grain.barley += 5000;
+  for (const f of st.farmsteads) f.rung = 'timber'; // room for couples, as the scenes were found (sim/matching homeOk)
   before(st);
   const mark = st.record.length;
   askAll(st);
