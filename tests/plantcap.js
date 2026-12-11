@@ -1,0 +1,35 @@
+// @suite integration
+// The hands' cap binds no planned field (Kim, 11 Dec 2026: the player and a head are free to overreach; the cap is the head's estimate
+// for the fields it chooses itself). The playtest of 10 Dec: a lone settler's second Plant was cleared and broken, then held by "the
+// household's hands till 1 field", and closed unsown at the window's end.
+const VB = require('../src/load.js'),
+  Sim = VB.sim,
+  K = VB['sim/kinds'];
+const { island } = require('./lib/probe.js');
+const assert = require('assert');
+const { bfs } = VB['sim/hex'],
+  { walkable } = VB['sim/walking'];
+const st = Sim.seed(island(7), 7, 'solo', null, {});
+const id = st.households[0].holder;
+Sim.inhabit(st, id);
+Sim.setAuto(st, id, false);
+const hh = st.households[st.pawns[id].household],
+  f = st.farmsteads[hh.farmstead];
+assert.strictEqual(hh.members.length, 1, 'a lone settler');
+const tiles = [];
+for (const [t, d] of bfs(st.w, f.house, 4, walkable(st.w)).dist)
+  if (d >= 1 && tiles.length < 3 && !(st.w.trees[t] > 0) && K.goalWhy(st, id, 'plant', t) === null) tiles.push(t);
+assert.strictEqual(tiles.length, 3, 'three open tiles to plant, past the cap');
+for (const t of tiles) assert.strictEqual(Sim.plan(st, id, 'add', { plant: t }), true);
+const rules = new Set();
+for (let h = 0; h < 26 * 24; h++) {
+  Sim.advance(st, 1);
+  for (const t of Sim.planView(st, id).tasks) if (t.waits && t.waits.why === 'unposted') rules.add(t.waits.rule);
+}
+const cap = Math.max(1, VB['sim/steps'].targetOf(st.plans.households.get(hh.id), 'fields').workable);
+const sown = tiles.filter((t) => ['sown', 'growing'].includes((f.fields.find((x) => x.tile === t) || {}).stage));
+assert(!rules.has('hands'), `no planned field held by the hands' cap: ${[...rules]}`);
+assert(sown.length > cap, `more fields sown (${sown.length}) than the cap (${cap})`);
+console.log(
+  `plantcap: ${sown.length} of 3 planned fields sown past a cap of ${cap}; holds seen: ${[...rules].join(', ')}`,
+);
