@@ -545,14 +545,6 @@ img.gone {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.card-sec {
-  margin: 10px 0 2px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
 .card-note {
   margin: 2px 0 6px;
   font-size: 13.5px;
@@ -574,31 +566,6 @@ img.gone {
 .warning .links {
   flex-basis: 100%;
   margin: 0 0 4px 27px;
-}
-/* A pawn's mood's modifiers in force (VB-062): each its icon and signed value, the label its title. */
-.mood-mods {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: -4px 0 8px 27px;
-}
-.mood-mods .mood-mod {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  margin: 0;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-.mood-mods .ico {
-  width: 18px;
-  height: 18px;
-}
-.mood-mods .up {
-  color: var(--good);
-}
-.mood-mods .down {
-  color: var(--bad);
 }
 button.name {
   display: inline;

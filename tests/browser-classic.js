@@ -23,7 +23,7 @@ const errors = [],
   const playSelected = async () => {
     await page.evaluate(() => window.__play.drawer('debug'));
     await page.click('[data-act="play"]');
-    await page.waitForSelector('#playBox [data-play="auto"]');
+    await page.waitForFunction(() => !!window.__play.st.player);
   };
   const stopPlaying = async () => {
     await page.evaluate(() => window.__play.drawer('debug'));
@@ -57,8 +57,7 @@ const errors = [],
               'drawn: () => ({ farms: farmDrawn.map((a) => a.slice()), villages: villageDrawn.map((a) => a.slice()), rigs: rigs.slice() }), ' +
               'drawings: () => { const h = app.renderer.graphicsContext._gpuContextHash; let n = 0; for (const k in h) if (h[k]) n++; return n; }, render: () => app.render(), ' +
               'set st(v) { st = v; }, world: () => w, ticker: () => app.ticker, setSpeed: (v) => { speed = v; }, advance: (dt) => advanceSimulation(dt), ' +
-              'place: () => { placePawns(); return { drawX, drawY, stepShare }; }, drawer: (t) => openDrawer(t), ' +
-              "actions: () => { openPanel('actions'); renderActions(); } };",
+              'place: () => { placePawns(); return { drawX, drawY, stepShare }; }, drawer: (t) => { if (activePanel !== t) openDrawer(t); } };',
           ),
       ),
     }),
@@ -251,7 +250,7 @@ const errors = [],
     if (!(await page.locator('#chooseCard h3', { hasText: part }).count()))
       fail(`the person's details have no ${part}`);
   await page.click('#choosePlay');
-  await page.waitForSelector('#playBox [data-play="auto"]');
+  await page.waitForFunction(() => !!window.__play.st.player);
   const left = await page.evaluate(() => ({
     pawn: window.__play.st.player && window.__play.st.player.pawn,
     speed: window.__play.speed,
@@ -389,102 +388,12 @@ const errors = [],
     if (!(a.off < 1)) fail(`Play as left the camera ${a.off.toFixed(1)} tiles from the played pawn's farm`);
     await page.evaluate(() => window.__play.drawer('debug'));
     await page.click('[data-act="play"]');
-    await page.waitForSelector('#playBox [data-play="auto"]'); // the sheet as Play as left it
+    await page.waitForFunction(() => !!window.__play.st.player);
     await page.waitForTimeout(1500);
     await glided();
   }
-  if (!(await page.locator('#actionSheet').isVisible())) fail("the played pawn's sheet is not shown");
-  // the automatic behaviour off, the queue emptied: in working hours the pawn takes no work once its job in hand is done
-  await page.click('#playBox [data-play="auto"]');
-  while (await page.locator('#playBox [data-play="unqueue"]').count())
-    await page.locator('#playBox [data-play="unqueue"]').first().click();
-  const idle = await page.evaluate(() => {
-    const { st, Sim } = window.__play,
-      id = st.player.pawn,
-      a = st.agents[id],
-      working = () => {
-        const h = Sim.cal(st.t).hour;
-        return h >= 7 && h < 17;
-      };
-    // start early in the day, so the 40 steps below (4 hours) end before the work hours do, whatever the hour the run began at
-    const early = () => {
-      const h = Sim.cal(st.t).hour;
-      return h >= 7 && h < 11;
-    };
-    for (let n = 0; n < 4800 && (a.job || !early()); n++) Sim.advance(st, 0.1);
-    let free = 0;
-    for (let n = 0; n < 40 && working(); n++) {
-      Sim.advance(st, 0.1);
-      if (a.job) return `took ${a.job.kind} at ${Sim.cal(st.t).hour.toFixed(1)}`;
-      free++;
-    }
-    return Sim.controlOf(st, st.player.pawn).auto
-      ? 'the switch is still on'
-      : free >= 10
-        ? null
-        : `only ${free} steps seen in working hours`;
-  });
-  if (idle) fail(`automatic behaviour off: ${idle}`);
-  await page.waitForTimeout(600);
-  if (!/off/.test(await page.locator('#playBox [data-play="auto"]').textContent()))
-    fail('the switch does not show off');
   await stopPlaying();
   if (await page.evaluate(() => window.__play.st.player !== null)) fail('Stop playing left a pawn played');
-  // skip to the next event (VB-234): offered while a pawn is played; the run goes ahead and the page pauses at a named stop
-  // the button follows the page's next refresh, not the click
-  await page
-    .locator('#skipBtn')
-    .waitFor({ state: 'hidden', timeout: 5000 })
-    .catch(() => fail('Skip is offered with no pawn played'));
-  await playSelected();
-  const skipT = await page.evaluate(() => window.__play.st.t);
-  await page.click('#skipBtn');
-  await page.waitForSelector('#skipNote', { timeout: 240000 });
-  const skipped = await page.evaluate(() => {
-    const { st, Sim } = window.__play,
-      note = document.getElementById('skipNote');
-    return {
-      t: st.t,
-      why: note.dataset.why,
-      known: !!Sim.SKIP[note.dataset.why],
-      text: note.textContent,
-      paused: document.querySelector('[data-speed="0"]').getAttribute('aria-pressed'),
-      pressed: document.getElementById('skipBtn').getAttribute('aria-pressed'),
-    };
-  });
-  if (!skipped.known || !/^Skip stopped, .+: .+/.test(skipped.text))
-    fail(`the skip did not stop at a named event: ${JSON.stringify(skipped)}`);
-  if (skipped.paused !== 'true' || skipped.pressed !== 'false')
-    fail(`the page is not paused after the skip: ${JSON.stringify(skipped)}`);
-  if (!(skipped.t > skipT) || skipped.t - skipT > 1153) fail(`the skip ran from ${skipT} to ${skipped.t}`);
-  await page.click('#skipNote');
-  // until my task ends (VB-477): the same skip, stopped at the end of the pawn's leg or task, or what concerns its household
-  {
-    await page
-      .locator('#taskBtn')
-      .waitFor({ state: 'visible', timeout: 5000 })
-      .catch(() => fail('Until my task ends is not offered'));
-    const t0 = await page.evaluate(() => window.__play.st.t);
-    // an event at the very hour the last skip stopped (two at once: the frost on a farm's crop beside the skip's own stop) is told first,
-    // with no time run: the note is read and the run asked again, as a player would (at most 15 times: a frost tells each crop and load it takes)
-    let r = null;
-    for (let k = 0; k < 15 && !(r && r.t > t0); k++) {
-      if (r) await page.click('#skipNote');
-      await page.click('#taskBtn');
-      await page.waitForSelector('#skipNote', { timeout: 240000 });
-      r = await page.evaluate(() => ({
-        t: window.__play.st.t,
-        text: document.getElementById('skipNote').textContent,
-        paused: document.querySelector('[data-speed="0"]').getAttribute('aria-pressed'),
-        pressed: document.getElementById('taskBtn').getAttribute('aria-pressed'),
-      }));
-    }
-    if (!/^Stopped, .+: .+/.test(r.text) || r.paused !== 'true' || r.pressed !== 'false' || !(r.t > t0))
-      fail(`until my task ends: ${JSON.stringify(r)}`);
-    console.log(`browser: until my task ends ran ${(r.t - t0).toFixed(1)} h: ${r.text}`);
-    await page.click('#skipNote');
-  }
-  await stopPlaying();
   // succession (VB-213, VB-1121): the played holder is killed from the debug drawer; the page pauses and shows its successor by the customs
   await playSelected();
   await page.click('[data-speed="1"]');
@@ -514,124 +423,6 @@ const errors = [],
   await page.click('#succession button[data-news]');
   await page.waitForFunction(() => document.getElementById('succession').hidden);
   await stopPlaying();
-  // a marriage offer in the page (VB-273): the played pawn's match waits from its asking; the panel asks, the answer No leaves both unmarried.
-  // The state is the same island at the round, made in the page as tests/offers.js makes it.
-  {
-    await page.evaluate(() => window.__play.setSpeed(0));
-    const ids = await page.evaluate(() => {
-      const P = window.__play,
-        { Sim } = P,
-        w0 = P.world();
-      // each state on a world fresh from the generator, as tests/offers.js makes them: a run writes its world (stones picked, trees felled)
-      const fresh = () => {
-        const it = VB.gen.generate(7, { cols: w0.COLS, rows: w0.ROWS });
-        let r;
-        while (!(r = it.next()).done);
-        return r.value;
-      };
-      let people = 7; // the seed of the island's people: the first at which a man of the round, when played, is asked (VB-342)
-      const make = () => {
-        const s = Sim.seed(fresh(), people, 'populous');
-        s.naturalDeaths = false;
-        for (const h of s.households) h.grain.barley += 5000;
-        return s;
-      };
-      const round = (s) => {
-        const rs = new Set(Object.values(s.rng));
-        rs.forEach((r) => {
-          r.fix = 0;
-        });
-        try {
-          Sim.askAll(s);
-        } finally {
-          rs.forEach((r) => {
-            delete r.fix;
-          });
-        }
-      };
-      // the year's askings, each on its pawn's word (VB-693: a match is asked by a spokesman and answered at the round, so the offer
-      // waits for the played pawn from its asking); `waits`: the open offers the pawn has an answer to give in
-      const ask = (s) => {
-        const rs = new Set(Object.values(s.rng));
-        rs.forEach((r) => {
-          r.fix = 0;
-        });
-        try {
-          for (const e of [...s.asking]) if (s.pawns[e.pawn].alive) VB['sim/asking'].askFor(s, e.pawn);
-        } finally {
-          rs.forEach((r) => {
-            delete r.fix;
-          });
-        }
-      };
-      const waits = (s, id) => s.offers.filter((o) => o.answers.some((x) => x.by === id && x.yes === null));
-      window.__waits = (id) => waits(window.__play.st, id).length;
-      let wed;
-      for (; !wed && people < 40; wed || people++) {
-        const a = make(),
-          mark = a.record.length;
-        round(a);
-        wed = a.record
-          .slice(mark)
-          .filter((e) => typeof e === 'object' && !e.self && e.kind === 'married')
-          .find((e) => {
-            const probe = make();
-            Sim.inhabit(probe, e.pawn);
-            ask(probe);
-            const w = waits(probe, e.pawn);
-            return w.length === 1 && w[0].basis === 'match' && w[0].gives.man === e.pawn;
-          });
-      }
-      const s = make();
-      Sim.inhabit(s, wed.pawn);
-      P.st = s;
-      P.focusPawn(wed.pawn);
-      window.__round = () => ask(s);
-      const o = (() => {
-        const probe = make();
-        Sim.inhabit(probe, wed.pawn);
-        ask(probe);
-        return waits(probe, wed.pawn)[0];
-      })();
-      return { man: wed.pawn, woman: o.wants.woman };
-    });
-    await page.waitForTimeout(500); // a frame sees the world, then the askings are held and the page is told of its offer
-    ids.open = await page.evaluate((id) => {
-      window.__round();
-      return window.__waits(id);
-    }, ids.man);
-    if (ids.open !== 1) fail(`no offer waits for the played pawn: ${JSON.stringify(ids)}`);
-    await page.evaluate(() => window.__play.actions());
-    await page.waitForSelector('#playBox .offer [data-play="answer"][data-yes="false"]', { timeout: 5000 });
-    const asked = await page.evaluate(() => ({
-      text: document.querySelector('#playBox .offer').textContent,
-      before: document
-        .querySelector('#playBox .offer')
-        .compareDocumentPosition(document.querySelector('#playBox .queue, #playBox .hint')),
-    }));
-    if (!/would marry/.test(asked.text) || (!(asked.before & 4) && !(asked.before & 2)))
-      fail(`the question is not asked: ${JSON.stringify(asked)}`);
-    await page.locator('#playBox .offer').scrollIntoViewIfNeeded();
-    await page.evaluate(() => {
-      document.querySelector('#playBox .offer').scrollIntoView({ block: 'start' });
-    });
-    if (process.argv.includes('--shot')) await page.screenshot({ path: path.join(root, 'docs/img/vb273-offer.png') }); // re-take the committed picture
-    await page.click('#playBox .offer [data-play="answer"][data-yes="false"]');
-    await page.waitForFunction(() => !document.querySelector('#playBox .offer'), null, { timeout: 5000 });
-    const done = await page.evaluate((ids) => {
-      const { st, Sim } = window.__play,
-        R = VB['sim/records'];
-      return {
-        open: window.__waits(ids.man),
-        spouses: [R.spouseOf(st, ids.man), R.spouseOf(st, ids.woman)],
-        ask: !!document.querySelector('#playBox .offer'),
-      };
-    }, ids);
-    if (done.open || done.ask || done.spouses.some((x) => x !== null)) fail(`the answer No: ${JSON.stringify(done)}`);
-    await page.evaluate(() => window.__play.drawer('debug'));
-    await page.click('[data-act="unplay"]');
-    await page.click('#drawerClose');
-  }
   await page.waitForTimeout(1000);
   await browser.close();
   if (errors.length) {
@@ -639,7 +430,7 @@ const errors = [],
     process.exit(1);
   }
   console.log(
-    'browser: no console or page errors (generate, skip a year, land on, tree, land off; play a pawn: the automatic behaviour off and the pawn idle in working hours, a skip to the next event, its death and going on as its heir, a marriage offer answered No)',
+    'browser: no console or page errors (generate, skip a year, land on, tree, land off; play a pawn, its death and going on as its heir)',
   );
 })().catch((e) => {
   console.error(e);

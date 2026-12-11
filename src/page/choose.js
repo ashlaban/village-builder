@@ -183,7 +183,5 @@ $('choose').addEventListener('click', (e) => {
     closeChoose();
     focusPawn(id);
     flyToFarmOf(id); // the camera on its farm, not on the meadow it is crossing (VB-1027)
-    if (!mobileUI.matches) openPanel('actions'); // on a narrow screen no sheet: it would cover the farm
-    renderActions();
   }
 });

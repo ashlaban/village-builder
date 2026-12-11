@@ -148,11 +148,6 @@ async function build(seed, scenario, size, save = null, quick = false) {
   }
   closeChoose();
   followPlayed = false;
-  playMsg = null;
-  skipCursor = null;
-  skipLast = null;
-  taskCursor = null;
-  dropSkipNote();
   dropStart(); // the start's islands and a game kept aside are dropped, as the game that was open is
   dropEditor(); // and the editor's world
   treeSel = -1;
@@ -232,15 +227,11 @@ async function build(seed, scenario, size, save = null, quick = false) {
   zt = cam.z;
   vel.x = vel.y = 0;
   loader.classList.add('done');
-  // a quick start asks nothing: the scenario's suggested pawn is played at once (no sheet: it would cover its farm)
+  // a quick start asks nothing: the scenario's suggested pawn is played at once
   if (site && !landFirst) closeSite(); // a solo landing left for another game: its choice of a site ends with it (page/ui2site)
   if (landFirst) openSite(seed);
-  else if (quick && !sim.player && suggestedPawn() >= 0 && playAs(suggestedPawn()) === true) renderActions();
+  else if (quick && !sim.player && suggestedPawn() >= 0) playAs(suggestedPawn());
   else if (!save && !sim.player) openChoose();
-  else if (sim.player && sim.pawns[sim.player.pawn].alive) {
-    if (!mobileUI.matches) openPanel('actions'); // narrow: no sheet, as above
-    renderActions();
-  }
   building = false;
   $('menuBtn').disabled = false;
 }

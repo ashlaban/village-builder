@@ -43,7 +43,6 @@
   :where(.genscreen, .choose-bar) button {
     min-height: 44px;
   }
-  .play .queue button,
   .save-acts button,
   .save-arch h3 button {
     min-height: 28px;
@@ -1292,7 +1291,6 @@ img.pf.on {
   .hud.top:has(.speed-open) {
     z-index: 8;
   }
-  .people-sheet,
   .drawer {
     left: max(8px, env(safe-area-inset-left, 0px));
     right: max(8px, env(safe-area-inset-right, 0px));
@@ -1320,13 +1318,6 @@ img.pf.on {
   }
   .lod {
     display: none;
-  }
-  .toasts {
-    left: max(8px, env(safe-area-inset-left, 0px));
-    right: max(8px, env(safe-area-inset-right, 0px));
-    width: auto;
-    transform: none;
-    bottom: auto;
   }
   .genscreen {
     padding: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px))

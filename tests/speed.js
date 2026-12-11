@@ -180,7 +180,6 @@ const input = {
   $: control,
   speed: 0,
   resetSpeedSample() {},
-  cancelSkip() {},
   overlayShortcut: () => null, // the overlays' keys (page/overlays, VB-1496): none here
 };
 vm.createContext(input);
