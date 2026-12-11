@@ -6,7 +6,7 @@ import { issue } from './commands.ts';
 import { trustOf } from './ownership.ts';
 import { holdingOf, childrenOf } from './records.ts';
 import { larderOf } from './larder.ts';
-import { grainOf } from './stores.ts';
+import { grainOf, mealsOf } from './stores.ts';
 import { seedReserve } from './hunger.ts';
 import { heirRanking, ownFirstOf } from './heirranking.ts';
 import { refreshRoles } from './heirs.ts';
@@ -24,7 +24,7 @@ function foodDays(st: State, hh: Household) {
     const q = st.pawns[m];
     if (q.died === null) need += q.age >= 14 ? ECON.ration.adult : ECON.ration.child;
   }
-  const food = Math.max(0, grainOf(hh) - seedReserve(st, hh)) + hh.meals + larderOf(hh);
+  const food = Math.max(0, grainOf(hh) - seedReserve(st, hh)) + mealsOf(hh) + larderOf(hh);
   return need > 0 ? Math.floor(food / need) : null;
 }
 // The pawns whose future offer o settles (a match's two; else the one who offers and the one asked), and the household it settles

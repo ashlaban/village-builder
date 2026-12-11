@@ -122,7 +122,7 @@ function mendFactor(st: State, hh: Household) {
 const farmed = (hh: Household) => hh.farmstead !== null;
 // The first kind of a good that the heap holds a load of (the registry's order), or null.
 function loadOf(hh: Household, good: string) {
-  for (const k of Goods.kindsOf(good)) if ((hh.stone[k] || 0) >= 1) return k;
+  for (const k of Goods.kindsOf(good)) if (Stores.heldOf(hh, 'stone/' + k) >= 1) return k;
   return null;
 }
 const cuttable = (rock: string) => Goods.kindRow(WH, rock) !== undefined;

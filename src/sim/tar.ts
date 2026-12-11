@@ -223,7 +223,7 @@ Targets.made({
     f && pitOf(st, hh, f) && villageTar(st, st.villages[f.village])
       ? Math.floor(spare / (TAR.barrelHours * TAR.hands))
       : 0,
-  held: (st: State, hh: Household) => hh.tar || 0,
+  held: (st: State, hh: Household) => Stores.heldOf(hh, 'tar'),
 });
 // A barrel burnt: a pine tree of the village's wood felled into the pit (none left: nothing burnt). The barrel stands at the pit, and the
 // burner carries it home to the store (the kind's trip, below; VB-1175, from VB-677).
@@ -263,7 +263,7 @@ Rules.contribute({
     if (!c.good) throw new Error('need of tar read without a good');
     if (c.good.id !== 'tar' || !c.hh) return 0;
     const due = dueCount(st, c.hh),
-      held = c.hh.tar || 0;
+      held = Stores.heldOf(c.hh, 'tar');
     worthCtx.good = c.good;
     return Rules.value(st, 'worth', worthCtx) * (lack(due, held) - lack(due, Math.max(0, held + c.n)));
   },
@@ -308,7 +308,8 @@ const KINDS: Record<string, JobKind> = {
     // in early summer, at the household's pit, while it holds fewer barrels than its head's target (by default those it keeps, VB-698)
     // and its village's wood holds pine
     available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      if (c.season !== SUMMER || c.sday >= TAR.burnDays || (hh.tar || 0) >= Targets.target(st, hh, 'tar')) return;
+      if (c.season !== SUMMER || c.sday >= TAR.burnDays || Stores.heldOf(hh, 'tar') >= Targets.target(st, hh, 'tar'))
+        return;
       const pit = pitOf(st, hh, f);
       if (pit && villageTar(st, st.villages[f.village])) post(`burntar:h${hh.id}`, pit.tile, { farm: f });
     },
@@ -331,7 +332,7 @@ const KINDS: Record<string, JobKind> = {
       tarHouse(st, hh);
     },
     available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      if ((hh.tar || 0) >= 1 && warm(c) && houseDue(st, f)) post(`tarhouse:h${hh.id}`, f.house, { farm: f });
+      if (Stores.heldOf(hh, 'tar') >= 1 && warm(c) && houseDue(st, f)) post(`tarhouse:h${hh.id}`, f.house, { farm: f });
     },
   },
   tarboat: {
@@ -352,7 +353,7 @@ const KINDS: Record<string, JobKind> = {
       tarBoat(st, hh);
     },
     available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      if ((hh.tar || 0) >= 1 && warm(c) && Drying.boatDue(st, hh, f, TAR.lead))
+      if (Stores.heldOf(hh, 'tar') >= 1 && warm(c) && Drying.boatDue(st, hh, f, TAR.lead))
         post(`tarboat:h${hh.id}`, hh.boat.tile, { farm: f });
     },
   },

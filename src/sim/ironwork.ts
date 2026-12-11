@@ -136,7 +136,7 @@ function wear(st: State, j: Job, hours: number) {
   hh.tools = Math.max(0, condition(hh) - hours * wearOf(st, hh));
 }
 // ---- iron ----
-const ironOf = (hh: Household) => hh.iron || 0;
+const ironOf = (hh: Household) => Stores.heldOf(hh, 'iron');
 // The blooms the household's mending wants: what would mend its tools whole from their condition now, or from the wooden ceiling if
 // below it (the mending up to it takes none; the head's target by default, VB-698).
 const mendingNeed = (hh: Household) => ((1 - Math.max(condition(hh), TOOLS.wooden)) * TOOLS.mendIron) / TOOLS.mend;

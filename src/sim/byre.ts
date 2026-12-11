@@ -364,7 +364,7 @@ function milkDone(st: State, hh: Household, c: Cal, j: Job | null = null) {
   addFood(st, hh, 'milk', r - butter);
   Stores.record(st, hh, 'milk', r - butter, 'milk');
   if (!(butter > 0)) return;
-  const salted = Math.min(butter, (hh.salt || 0) / HERD.saltPerButter);
+  const salted = Math.min(butter, Stores.heldOf(hh, 'salt') / HERD.saltPerButter);
   if (salted > 0) Stores.take(st, hh, 'salt', salted * HERD.saltPerButter, 'salting');
   addFood(st, hh, 'butter', salted);
   addFood(st, hh, 'butter', butter - salted, HERD.freshButterDays);
@@ -384,7 +384,7 @@ Targets.made({
     for (const id of hh.herds) for (const h of cattleOf(st.herds[id])) if (h.kind === 'cow') cows++;
     // over the days it keeps: salted as far as the salt held goes, the rest unsalted
     const a = cows * HERD.milk * HERD.butter,
-      salted = Math.min(a * HERD.butterDays, (hh.salt || 0) / HERD.saltPerButter);
+      salted = Math.min(a * HERD.butterDays, Stores.heldOf(hh, 'salt') / HERD.saltPerButter);
     return Math.ceil(larderOf(hh, 'butter') + Math.max(salted, a * HERD.freshButterDays));
   },
   held: (st: State, hh: Household) => larderOf(hh, 'butter'),
@@ -410,7 +410,7 @@ Targets.made({
 function saltDone(st: State, hh: Household) {
   const n = takeAll(hh, 'meat');
   if (!(n > 0)) return;
-  const salted = Math.min(n, (hh.salt || 0) / HERD.saltPerRation),
+  const salted = Math.min(n, Stores.heldOf(hh, 'salt') / HERD.saltPerRation),
     smoked = n - salted;
   if (salted > 0) Stores.take(st, hh, 'salt', salted * HERD.saltPerRation, 'salting');
   Stores.record(st, hh, 'meat', -n, 'salting');

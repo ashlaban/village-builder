@@ -49,7 +49,7 @@ const walkers = (st: State, hh: Household) => {
 };
 const shoesOf = (hh: Household) => hh.shoes || 0;
 const harnessOf = (hh: Household) => (hh.harness === undefined ? 1 : hh.harness);
-const hidesOf = (hh: Household) => hh.hides || 0;
+const hidesOf = (hh: Household) => Stores.heldOf(hh, 'hide');
 const shoeTarget = (st: State, hh: Household) => walkers(st, hh) * LEATHER.keep;
 VB.counter('leatherWear', 'Households whose shoes and harness wear a day, once a day (sim/leather wearDay; VB-911)');
 // A day's wear: each walker wears 1 / shoeDays of a pair; a team's harness 1 / harnessYears of a year. Once a day for every household
