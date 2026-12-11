@@ -22,7 +22,22 @@ const holderOf = (st, id) => {
 };
 // a test kind: a head holds a feast for at least n of its household; its prerequisites, the hands at home (social) and the head's years
 // (position)
-let taken = 0;
+let taken = 0,
+  weighed = 0;
+// a weighed kind (VB-1793): a head not played takes the option it weighs best at its season review, when it reaches DECIDE.take
+let weights = { a: 0.3, b: 0.6 };
+C.declare('testweigh', {
+  label: 'Weigh it',
+  icon: 'feast',
+  who: (st, id) => !!holderOf(st, id),
+  options: () => [{ o: 'a' }, { o: 'b' }],
+  prereqs: () => [{ k: 'grown', sort: 'position', have: 1, need: 1, unit: '', met: true }],
+  weigh: (st, id, a) => weights[a.o],
+  take: (st, id, a) => {
+    weighed++;
+    return `took ${a.o}`;
+  },
+});
 C.declare('testfeast', {
   label: 'Hold the feast',
   icon: 'feast',
@@ -145,6 +160,24 @@ check(st.pawns[head].events.includes(n0), "on the head's own life");
     !Sim.choices(st, a.by).some((x) => x.key === 'ask' && x.args.for === a.args.for),
     'one with an open match is asked for no other',
   );
+}
+{
+  // the season review of a head not played: the best option past DECIDE.take, none below it, never a played head's
+  const head = st.households.find((h) => !h.dissolved && h.holder !== null).holder;
+  const before = st.record.length;
+  check(C.reviewChoices(st, head) >= 1 && weighed === 1, 'the head takes a weighed Decision past the threshold');
+  check(
+    st.record.slice(before).some((e) => e.kind === 'decided' && e.pawn === head && /took b/.test(e.text)),
+    'the option weighed best',
+  );
+  weights = { a: 0.2, b: 0.4 };
+  C.reviewChoices(st, head);
+  check(weighed === 1, 'below the threshold it waits');
+  weights = { a: 0.9, b: 0.1 };
+  st.pawns[head].control = { kind: 'test' };
+  C.reviewChoices(st, head);
+  check(weighed === 1, "a played head's Decisions are its player's");
+  delete st.pawns[head].control;
 }
 const bad = checkState(st);
 check(!bad || !bad.length, `invariants: ${JSON.stringify(bad)}`);
