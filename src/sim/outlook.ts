@@ -31,7 +31,7 @@ import { GOALS } from './kinds.ts';
 import { controlOf } from './controller.ts';
 import { headSkill } from './seasonal.ts';
 import { isResting, underCrop } from './landyear.ts';
-import { foodSum, FOOD_KEPT } from './foodneed.ts';
+import { foodSum, FOOD, FOOD_ALL } from './foodneed.ts';
 // four seasons from the start of the one we are in, by its head's reckoning at each review of its plan, with its doubt (VB-669); kept in
 // plan.outlook, read by the page
 // Design: docs/mocks/supply-scale.html and supply-doubt.html (the UI review with Kim, 16 Nov); principle "The future is someone's estimate" (the future
@@ -270,7 +270,7 @@ function food(st: State, hh: Household, f: FarmOf, c: Cal, F: number, end: numbe
   const D = dailyNeed(st, hh),
     seed = hh.farmstead === null ? 0 : Stores.reserved(st, hh, 'grain'), // a household with no farm keeps no seed
     rot = Math.max(0, Stores.grainOf(hh) - seed - less),
-    keep = foodSum(st, hh, FOOD_KEPT);
+    keep = foodSum(st, hh, FOOD_ALL & ~FOOD.grain);
   const ins: Intake[] = [],
     hand = handOf(st, hh),
     left: LeftOut[] = [];

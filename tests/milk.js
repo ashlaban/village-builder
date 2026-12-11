@@ -156,7 +156,14 @@ for (const h of st.households)
 for (const h of st.households) if (H.milkCows(st, h, cal(10)) > 0) inMilk += H.milkCows(st, h, cal(10));
 const outDays = HD.stall[0] - HD.stall[1],
   milked = milkings / Math.max(1, st.households.filter((h) => H.milkCows(st, h, cal(10)) > 0).length);
-check(milked >= outDays - 2, `milked ${milked.toFixed(1)} of ${outDays} days out a household`);
+// an outcome of the whole village's year, so a target, not a gate (docs/testing.md, rule 3): what else the heads do that year moves it
+require('./lib/targets.js').target('milk/days-milked', {
+  where: 'tests/milk.js: founders seed 7, year 1, a household with cows in milk',
+  unit: 'days',
+  dir: 'min',
+  target: outDays - 2,
+  measured: milked,
+});
 check(Math.abs(churned / (fresh + churned) - HD.butter) < 1e-6, 'butter share');
 // the meal drinks the day's milk first: across a summer midnight the milk goes and grain and meals fall by the rest of the need
 const s2 = Sim.seed(world(7), 7, 'founders', null, { spring: true });
