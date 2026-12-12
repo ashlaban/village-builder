@@ -42,7 +42,8 @@ function defaulted(owes = 50) {
   return { st, a, b, o, v: st.farmsteads[a.farmstead].village };
 }
 const press = (st, by, o) => issue(st, { actor: by, verb: 'press', target: o.id, args: {}, source: 'planner' });
-const levyOf = (st, o) => st.obligations.find((x) => x.kind === 'days' && x.debt === o.id && Obligations.isLive(x));
+const levyOf = (st, o) =>
+  Object.values(st.obligations).find((x) => x.kind === 'days' && x.debt === o.id && Obligations.isLive(x));
 // hear the village's cases with CASE.base set to `base` (high: every voice upholds; low: none does)
 function hearWith(st, v, base) {
   const was = Enforcement.CASE.base;
@@ -204,9 +205,9 @@ function another(st, a, b, owes) {
   assert(r && r.mem.tookField, "the debtor's holder remembers: Took our field");
   assert.deepStrictEqual(checkState(st), [], 'invariants foreclosed');
   // the sheaves of the field come in: a quarter owed its owner as rent
-  const k0 = st.obligations.length;
+  const k0 = st.obligationSeq;
   emit(st, 'sheavesIn', { hh: a, field: want, n: 8 });
-  const rent = st.obligations.slice(k0).find((x) => x.kind === 'rent');
+  const rent = Object.values(st.obligations).find((x) => x.id >= k0 && x.kind === 'rent');
   assert(
     rent && rent.owes.rations === 2 && rent.creditor.id === b.id && rent.debtor.id === a.id,
     'a quarter of the load as rent',

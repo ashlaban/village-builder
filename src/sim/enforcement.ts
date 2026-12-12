@@ -43,9 +43,9 @@ import { harvestAfter } from './loans.ts';
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/enforcement', {
-  debtPressed: {}, // a debt defaulted pressed by its creditor
-  debtExtended: {}, // a debt defaulted extended a year, by its creditor or a hearing
-  debtForgiven: {}, // a debt defaulted forgiven by its creditor
+  debtPressed: { keep: 'generation' }, // a debt defaulted pressed by its creditor
+  debtExtended: { keep: 'generation' }, // a debt defaulted extended a year, by its creditor or a hearing
+  debtForgiven: { keep: 'generation' }, // a debt defaulted forgiven by its creditor
   case: {}, // a case heard at a village's meeting, and its ruling
   foreclosed: {}, // a field (or the farm with its last field) passed to a creditor by a ruling, its old household its tenant (VB-316)
   keepPressed: {}, // a retired pawn's keep pressed, kept short (VB-1315)
@@ -680,12 +680,13 @@ function payRents(st: State) {
   const Stores = M_sim_stores;
   for (const k of Object.keys(st.obligationsBy.creditor)) {
     const [kind, id] = k.split(':');
-    if (kind !== 'household') continue;
-    const to = st.households[+id];
+    // a household's, or a village's (its store's loan foreclosed: the rent is hauled to the green, as a loan repaid to it is)
+    if (kind !== 'household' && kind !== 'village') continue;
+    const to = kind === 'household' ? st.households[+id] : st.villages[+id];
     for (const o of [...Obligations.due(st, { kind, id: +id }, 'creditor', 'rent')]) {
       VB.count.rentsWeighed++;
       const hh = st.households[o.debtor.id];
-      if (!hh || hh.dissolved || to.dissolved) {
+      if (!hh || hh.dissolved || ('farmstead' in to && to.dissolved)) {
         Obligations.lapse(
           st,
           o.id,

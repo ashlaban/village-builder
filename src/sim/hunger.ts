@@ -1,7 +1,7 @@
 // @sys sim/hunger [material]: feeding households, the daily hearth and the effects of food and shelter on pawns' health
 import type { Field, Household, State, Job, Pawn, Store, Village } from '../types.ts';
 import type { DealCtx } from './exchange.ts';
-import { HUNGER, HEALTH, ILLNESS, HERD, HELP, DAY, YEAR, YEAR_DAYS, PEAT, BUILD, GATHERING } from './rules.ts';
+import { cal, HUNGER, HEALTH, ILLNESS, HERD, HELP, DAY, YEAR, YEAR_DAYS, PEAT, BUILD, GATHERING } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { fireOf } from './house.ts';
 import * as Rules from './registry.ts';
@@ -24,6 +24,7 @@ declare module '../types.ts' {
     hunger: number;
     hungerLog: number[];
     health: number;
+    soaked?: number;
   }
 }
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
@@ -359,6 +360,14 @@ function nightCost(st: State, season: string | number, roof: string, host?: Hous
 
   return [use[season] / use[3], 1];
 }
+// @state pawn.soaked: absent, or the chill (0 to 1: the season's fire over winter's, ECON.woodUse) of a pawn that waded home through water
+//   no ice bore (sim/agents goHome; Kim, 12 Dec 2026: "if you swim home in winter you are cold and need warmth lest you die from cold").
+//   Each day's reckoning it costs HEALTH.cold times HEALTH.soak times it, until a day in a warm house (no cold) clears it. Written here only.
+function soak(st: State, p: Pawn) {
+  const use = st.ECON.woodUse,
+    c = use[cal(st.t).season] / use[3];
+  if (c > 0) p.soaked = Math.max(p.soaked ?? 0, c);
+}
 // The day's meal of pawn p: `eaten` of its `need` rations, into its hunger log, its hunger and its health.
 function ate(st: State, p: Pawn, eaten: number, need: number, cold = 0, dry = 0, poor = false) {
   p.hungerLog.push(1 - eaten / need);
@@ -383,7 +392,8 @@ function updateHealth(st: State, p: Pawn, fed: boolean, cold = 0, dry = 0, poor 
   const frail = frailOf(st, p),
     before = p.health;
   const hungry = hungerLoss(st, p),
-    chill = cold > 0 ? HEALTH.cold * cold * frail * (Dress.rags(st, p) ? Dress.DRESS.cold : 1) : 0, // in rags (VB-363)
+    wet = p.soaked !== undefined && cold > 0 ? HEALTH.soak * p.soaked : 0, // waded home in the cold, not warmed yet
+    chill = cold > 0 || wet > 0 ? HEALTH.cold * (cold + wet) * frail * (Dress.rags(st, p) ? Dress.DRESS.cold : 1) : 0, // rags (VB-363)
     thirst = dry > 0 ? thirstLoss(st, p) : 0, // no water fetched (VB-1541: named for itself, not the house's damp)
     damp = dry > 0 ? 0 : poor ? HEALTH.marsh * frail : 0, // marsh water: the meal is cooked and restores (VB-1582)
     ill =
@@ -393,6 +403,7 @@ function updateHealth(st: State, p: Pawn, fed: boolean, cold = 0, dry = 0, poor 
     tired = tiredHealth(owedBy(st, p.id)), // the pawn's sleep owed, a whole night or more (sim/sleep, VB-1643, VB-1645)
     rest = cold <= 0 && dry <= 0 && fed && !ill ? HEALTH.recover * act(st, p.id, 'body', 'recover') : 0; // 2.5 to 3.5 by body (VB-520)
   p.health = Math.max(0, Math.min(100, p.health - hungry - chill - thirst - damp - ill - tired + rest));
+  if (p.soaked !== undefined && cold <= 0) delete p.soaked; // a day in a warm house dries and warms it
   if (st.player && st.player.pawn === p.id)
     emit(st, 'health', {
       pawn: p.id,
@@ -457,4 +468,5 @@ export {
   floorOf,
   updateHealth,
   spoilGrain,
+  soak,
 };

@@ -886,7 +886,7 @@ let fitSeen = '';
     /does not levy itself/.test(lay(A.holder, { debtor: { kind: 'household', id: A.id }, source: 'debt', days: 2 })),
   );
   assert.strictEqual(lay(A.holder, { debtor: toB, source: 'debt', days: 2 }), true, "the verb levy lays a debt's days");
-  const oid = st.obligations.length - 1,
+  const oid = st.obligationSeq - 1,
     o = st.obligations[oid];
   assert.deepStrictEqual([o.kind, o.source, o.debtor, o.creditor.id, o.owes.days], ['days', 'debt', toB, A.id, 2]);
   assert.deepStrictEqual(
@@ -1001,7 +1001,7 @@ let fitSeen = '';
       window: [today() + 1, today() + 12],
       terms: { names: 'levied' },
     });
-    return st.obligations[st.obligations.length - 1];
+    return st.obligations[st.obligationSeq - 1];
   };
   const o2 = lay2();
   assert.deepStrictEqual(
@@ -1045,7 +1045,7 @@ let fitSeen = '';
     other = bAdults.find((id) => id !== hand);
   const construct = (source, terms, pawn) => {
     lay(A.holder, { debtor: toB, source, days: 5, terms });
-    const L = st.obligations[st.obligations.length - 1];
+    const L = st.obligations[st.obligationSeq - 1];
     O.setLevy(st, L.id, { window: [today(), today() + 20], asked: 5, named: [{ day: today(), pawn }] });
     return L;
   };
@@ -1223,25 +1223,73 @@ let fitSeen = '';
   }
   [fB0.stage, fB0.crop] = was0;
   void first;
-  // a debt's days left on the last day of its year are laid again as a new year's levy
-  lay(A.holder, { debtor: toB, source: 'debt', days: 3, due: (today() + 2) * DAY + 10 });
-  const od = st.obligations[st.obligations.length - 1];
+  // a debt's days left on the last day of its year are laid again as a new year's levy, still working off the same debt (the debt
+  // spiral of long runs: re-laid without it, days worked paid nothing, the debt was pressed again and its days piled up)
+  const loan = O.create(st, {
+    kind: 'loan',
+    debtor: toB,
+    creditor: { kind: 'household', id: A.id },
+    owes: { rations: 9 },
+    lent: 9,
+    due: st.t + 10 * VB['sim/rules'].YEAR,
+  });
+  lay(A.holder, { debtor: toB, source: 'debt', days: 3, due: (today() + 2) * DAY + 10, debt: loan });
+  const od = st.obligations[st.obligationSeq - 1];
   Sim.advance(st, 3 * DAY);
-  const nd = st.obligations[st.obligations.length - 1];
+  const nd = st.obligations[st.obligationSeq - 1];
   assert.ok(
     od.status === 'lapsed' &&
       nd !== od &&
       nd.source === 'debt' &&
       O.left(nd) === 3 &&
-      nd.due === od.due + VB['sim/rules'].YEAR_DAYS * DAY,
-    `relaid for a new year (${od.status}, ${nd.source} ${O.left(nd)})`,
+      nd.due === od.due + VB['sim/rules'].YEAR_DAYS * DAY &&
+      od.debt === loan &&
+      nd.debt === loan,
+    `relaid for a new year, the same debt's (${od.status}, ${nd.source} ${O.left(nd)}, debt ${od.debt} -> ${nd.debt})`,
   );
   O.forgive(st, nd.id, A.holder);
+  O.forgive(st, loan, A.holder);
+  // the days a debt owes the village store are asked by its alderman at his household's season turn (before, only the days owed a
+  // household were asked: the village's were never named or worked, and were laid again each year)
+  {
+    const v = st.farmsteads[A.farmstead].village,
+      was = st.villages[v].alderman,
+      Y = VB['sim/rules'].YEAR;
+    st.villages[v].alderman = A.holder;
+    const village = { kind: 'village', id: v },
+      vl = O.create(st, {
+        kind: 'loan',
+        debtor: toB,
+        creditor: village,
+        owes: { rations: 12 },
+        lent: 12,
+        due: st.t + 10 * Y,
+      }),
+      vd =
+        st.obligations[
+          O.create(st, {
+            kind: 'days',
+            debtor: toB,
+            creditor: village,
+            owes: { days: 4 },
+            due: st.t + Y,
+            source: 'debt',
+            terms: { ...TERMS.debt },
+            window: null,
+            debt: vl,
+          })
+        ];
+    VB['sim/events'].emit(st, 'seasonJudged', { hh: A, c: cal(st.t) });
+    assert.ok(vd.window && vd.asked > 0, `the village's debt days asked (${JSON.stringify(vd.window)}, ${vd.asked})`);
+    O.forgive(st, vd.id, A.holder);
+    O.forgive(st, vl, A.holder);
+    st.villages[v].alderman = was;
+  }
   // a day of a debt lent (transfer) is not a debt to the household it is lent to: on its day, its last, it is sent, not relaid (review F1)
   // (the matches open lapse first: answered at any time of year, a wedding's handover would retire the hand meanwhile)
   for (const o of st.offers.filter((x) => x.basis === 'match'))
     VB['sim/offers'].conclude(st, o, 'kept apart for the test');
-  const nLent = st.obligations.length,
+  const nLent = st.obligationSeq,
     lent =
       st.obligations[
         O.create(st, {
@@ -1259,8 +1307,8 @@ let fitSeen = '';
   while (today() < lent.window[0]) Sim.advance(st, 1);
   Sim.advance(st, 0.2);
   assert.ok(
-    st.obligations.length === nLent + 1 && (st.daysToday.by[hand] || [])[0] === lent.id,
-    `the lent day sent, no debt relaid (${st.obligations.length - nLent}, ${JSON.stringify(st.daysToday.by[hand])})`,
+    st.obligationSeq === nLent + 1 && (st.daysToday.by[hand] || [])[0] === lent.id,
+    `the lent day sent, no debt relaid (${st.obligationSeq - nLent}, ${JSON.stringify(st.daysToday.by[hand])})`,
   );
   while (st.t < lent.due + 1) Sim.advance(st, 1);
   assert.ok(lent.status === 'met' || lent.status === 'lapsed', `and it ends with its day (${lent.status})`);
@@ -1271,7 +1319,7 @@ let fitSeen = '';
   // a term's end: a debt's days stand, the keep's lapse, told once
   const mk = (source) => {
     lay(A.holder, { debtor: toB, source, days: 4, due: st.t + 2 });
-    return st.obligations.length - 1;
+    return st.obligationSeq - 1;
   };
   const debt = mk('debt'),
     keep = mk('keep');
@@ -1299,12 +1347,12 @@ let fitSeen = '';
       }),
     );
   const before = JSON.stringify(routine.map((id) => st.obligations[id]));
-  const n1 = st.obligations.length;
+  const n1 = st.obligationSeq;
   assert.strictEqual(
     lay(A.holder, { debtor: { kind: 'village', id: vid }, source: 'due', days: 3, window: [today(), today() + 20] }),
     true,
   );
-  const dues = st.obligations.slice(n1);
+  const dues = Object.values(st.obligations).filter((o) => o.id >= n1);
   assert.ok(
     dues.every((x) => x.source === 'due' && x.debtor.kind === 'household' && x.terms.names === 'levier'),
     'lots of the due',

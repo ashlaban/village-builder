@@ -99,4 +99,29 @@ for (const health of [100, 50, 0]) {
     'nobody survives 36 days without food',
   );
 }
+// A winter wader (Kim, 12 Dec 2026): one who waded home through water no ice bore is soaked; in a cold house it loses HEALTH.soak times the
+// house's cold more, and dies of cold, not hunger; a day in a warm house clears it. In summer wading soaks nobody.
+{
+  const st = fresh(),
+    { soak } = VB['sim/hunger'],
+    [a, b] = st.pawns.filter((p) => p.died === null && p.household !== null);
+  while (VB['sim/rules'].cal(st.t).season !== 3) moveClock(st, 24); // winter
+  for (const p of [a, b]) {
+    p.health = 100;
+    p.hunger = 0;
+    p.hungerLog = [];
+  }
+  soak(st, a);
+  assert.ok(a.soaked > 0.99, 'a winter wade soaks to the bone');
+  updateHealth(st, a, true, 0.1);
+  updateHealth(st, b, true, 0.1);
+  assert.ok(
+    100 - a.health > 10 * (100 - b.health),
+    `a cold house barely warms a wader (${a.health} against ${b.health})`,
+  );
+  a.health = 0;
+  assert.strictEqual(deathRoll(st, a), 'cold', 'the wader not warmed dies of cold');
+  updateHealth(st, a, true, 0);
+  assert.strictEqual(a.soaked, undefined, 'a day in a warm house clears it');
+}
 console.log('health ok');

@@ -66,7 +66,7 @@ declare module '../types.ts' {
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/levies', {
-  days: {}, // days of work owed lapsed (sim/obligations, VB-462; the alderman's keep, VB-463)
+  days: { keep: 'generation' }, // days of work owed lapsed (sim/obligations, VB-462; the alderman's keep, VB-463)
   levyBreached: { keep: 'short' }, // a household's levied day not worked, booked as goodwill its head owes (VB-1768)
   seasonShort: { keep: 'short' }, // a head reckoned its season's work past its household's labour budget, and how it answered (VB-1778)
 });
@@ -1033,8 +1033,19 @@ function owedHours(st: State, hh: Household, c: Cal) {
   }
   return h;
 }
-function ask(st: State, hh: Household, c: Cal) {
+// The levies household hh's head asks at its season's turn: those owed the household, and, as its village's alderman, the days a debt
+// owes the village's store (its loans: the alderman acts for the village, as he presses them; else they were never asked, named or
+// worked, and were laid again each year)
+function askedBy(st: State, hh: Household) {
   const L = Obligations.due(st, hhRef(hh.id), 'creditor', 'days').filter((o: DaysObligation) => ASKED.has(o.source));
+  const v = hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village;
+  if (v !== null && hh.holder !== null && st.villages[v].alderman === hh.holder)
+    for (const o of Obligations.due(st, { kind: 'village', id: v }, 'creditor', 'days'))
+      if (o.source === 'debt') L.push(o);
+  return L;
+}
+function ask(st: State, hh: Household, c: Cal) {
+  const L = askedBy(st, hh);
   if (!L.length) return;
   const last = c.day - c.sday + SEASON_DAYS - 1,
     summer = c.season === 1,
@@ -1717,11 +1728,12 @@ function relay(st: State, o: DaysObligation) {
     Obligations.lapse(st, o.id, 'what was left goes to the meeting, where land is taken');
     return;
   }
-  const again: { debtor: any; creditor: any; days: number; due: number; source?: string } = {
+  const again: { debtor: any; creditor: any; days: number; due: number; source?: string; debt?: number } = {
     debtor: o.debtor,
     creditor: o.creditor,
     days: n,
     due: o.due + YEAR_DAYS * DAY,
+    ...(o.debt !== undefined ? { debt: o.debt } : {}), // still the same debt's days: worked, they pay it down (sim/enforcement)
   };
   again.source = 'debt';
   const laid =

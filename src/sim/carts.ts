@@ -42,7 +42,7 @@ export interface Cart {
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/carts', {
-  cartBuilt: {}, // a household's new cart (VB-327)
+  cartBuilt: { keep: 'generation' }, // a household's new cart (VB-327)
   cartGone: { keep: 'generation' }, // a cart worn out (VB-327)
 });
 
