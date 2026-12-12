@@ -34,7 +34,7 @@ assert(fd, 'the farm has a field');
 // it on (fallow to rye on the autumn's first day, rye to barley once its crop is in)
 st.villages[f.village].rotation = 'three';
 f.fields.forEach((q, i) => Object.assign(q, { rotation: 'three', step: i % 3, crop: ROTATIONS.three.courses[i % 3] }));
-fd.soil = 0.9;
+fd.nutrients = 0.9;
 Sim.advance(st, DAY - (st.t % DAY) - 0.1); // to the last step before a midnight: each step below is one day, its midnight and its work
 const log = [],
   yearEnd = [],
@@ -59,7 +59,7 @@ for (let d = 1; d < 3 * YEAR_DAYS; d++) {
   }
   const now = `${fd.crop} ${fd.stage} rest ${fd.rest}`;
   if (now !== prev) {
-    log.push({ d, ...c, now, sown: fd.sown, reaped: fd.reaped, held: fd.held, soil: +fd.soil.toFixed(3) });
+    log.push({ d, ...c, now, sown: fd.sown, reaped: fd.reaped, held: fd.held, soil: +fd.nutrients.toFixed(3) });
     if (verbose) console.log(JSON.stringify(log[log.length - 1]));
     prev = now;
   }
@@ -71,7 +71,7 @@ for (let d = 1; d < 3 * YEAR_DAYS; d++) {
   if (fd.crop === 'barley' && fd.sown !== null)
     barley = { sown: fd.sown, reaped: fd.reaped, held: Math.max(fd.held || 0, (barley && barley.held) || 0) };
   if (c.year === 2) ryeMax = Math.max(ryeMax, Stores.grainOf(hh, 'rye'));
-  if (c.season === 3 && c.sday === SEASON_DAYS - 1) yearEnd.push(+fd.soil.toFixed(3));
+  if (c.season === 3 && c.sday === SEASON_DAYS - 1) yearEnd.push(+fd.nutrients.toFixed(3));
   if (c.year === 1 && c.season >= 2 && c.sday === SEASON_DAYS - 1)
     assert.equal(fd.stage, 'growing', 'rye stands the frost and the winter');
   assert.deepStrictEqual(checkState(st), [], `invariants on day ${d}`);
@@ -175,7 +175,7 @@ for (const [soil, tillIt, after] of [
   [0.97, true, 1],
   [1.1, true, 1.1],
 ]) {
-  Object.assign(g, { crop: 'fallow', stage: 'stubble', sown: null, soil });
+  Object.assign(g, { crop: 'fallow', stage: 'stubble', sown: null, nutrients: soil });
   delete g.rest;
   setClock(st2, (2 * YEAR_DAYS + SEASON_DAYS) * DAY);
   fieldsDay(st2, cal(st2.t));
@@ -183,7 +183,10 @@ for (const [soil, tillIt, after] of [
   assert.equal(g.stage, 'stubble', 'a fallow field tilled stays in stubble');
   setClock(st2, (3 * YEAR_DAYS - 1) * DAY);
   fieldsDay(st2, cal(st2.t));
-  assert(near(g.soil, after) && g.rest === undefined, `fallow from ${soil}, tilled ${tillIt}: ${g.soil}, not ${after}`);
+  assert(
+    near(g.nutrients, after) && g.rest === undefined,
+    `fallow from ${soil}, tilled ${tillIt}: ${g.nutrients}, not ${after}`,
+  );
 }
 // a fallow field holds back the seed of the crop its rotation sows on it next (VB-350): in three courses rye, and no barley; fallow is no grain
 Object.assign(g, { rotation: 'three', step: 0, crop: 'fallow', stage: 'stubble', sown: null });

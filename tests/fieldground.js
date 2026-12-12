@@ -26,9 +26,9 @@ const hill = tileAt(w, 5, 4),
 const h = newField(w, 0, hill),
   m = newField(w, 1, marsh),
   g = newField(w, 2, grass);
-check(h.ground === 'hills' && h.fert === GROUND[G.B.HILLS].fert, `hill: ${h.ground} ${h.fert}`);
-check(m.ground === 'marsh' && m.fert === GROUND[G.B.MARSH].fert, `marsh: ${m.ground} ${m.fert}`);
-check(g.ground === 'meadow' && g.fert === GROUND[G.B.MEADOW].fert, `meadow: ${g.ground} ${g.fert}`);
+check(h.ground === 'hills' && h.inherent === GROUND[G.B.HILLS].inherent, `hill: ${h.ground} ${h.inherent}`);
+check(m.ground === 'marsh' && m.inherent === GROUND[G.B.MARSH].inherent, `marsh: ${m.ground} ${m.inherent}`);
+check(g.ground === 'meadow' && g.inherent === GROUND[G.B.MEADOW].inherent, `meadow: ${g.ground} ${g.inherent}`);
 // the plan carries the ground of the project's start, though the tile is meadow by the time it is broken
 const hh = st.households[0],
   plan = fieldProject(st, hh, hill);
@@ -36,8 +36,8 @@ check(plan.ground === 'hills', `plan ground ${plan.ground}`);
 G.setBiome(w, hill, G.B.MEADOW);
 const fd = broken(st, hill, 9, plan.ground);
 check(
-  fd.ground === 'hills' && fd.fert === 0.7,
-  `broken after clearing: ${fd.ground} ${fd.fert} (its ground's fertility, VB-1525)`,
+  fd.ground === 'hills' && fd.inherent === 0.7,
+  `broken after clearing: ${fd.ground} ${fd.inherent} (its ground's fertility, VB-1525)`,
 );
 st.farmsteads[0].fields.push(fd);
 check(!checkState(st).some((b) => /ground/.test(b)), `ground invariant: ${checkState(st).join('; ')}`);

@@ -178,7 +178,7 @@ function rotationWorth(
     hands = targetOf(plan, 'fields') ? targetOf(plan, 'fields').workable : f.fields.length;
   VB.count.rotationWalk += f.fields.length;
   let soil = 0;
-  for (const fd of f.fields) soil += fd.soil;
+  for (const fd of f.fields) soil += fd.nutrients;
   const s = soilAhead(R, soil / f.fields.length),
     sown = Math.min((f.fields.length * crops.length) / R.length, Math.max(1, hands));
   let per = 0;
@@ -236,13 +236,15 @@ function fieldsChoice(st: State, f: Farmstead, hh: Household, c: Cal, head: Head
   for (const fd of f.fields) {
     if (!free(fd)) continue;
     if (inWindow(fd.crop, c) && !resting(fd.crop)) {
-      if (!crop || fd.soil < crop.soil) crop = fd;
-    } else if (resting(fd.crop) && fd.rest === undefined && (!rest || fd.soil > rest.soil)) rest = fd;
+      if (!crop || fd.nutrients < crop.nutrients) crop = fd;
+    } else if (resting(fd.crop) && fd.rest === undefined && (!rest || fd.nutrients > rest.nutrients)) rest = fd;
   }
   const swap =
     crop &&
     rest &&
-    (tier === 'good' ? rest.soil - crop.soil > SOWING.margin : crop.soil < SOWING.worn && rest.soil > crop.soil);
+    (tier === 'good'
+      ? rest.nutrients - crop.nutrients > SOWING.margin
+      : crop.nutrients < SOWING.worn && rest.nutrients > crop.nutrients);
   if (swap && crop && rest) return { verb: 'courses' as const, args: { a: crop.tile, b: rest.tile } };
   return failedChoice(st, f, hh, c);
 }

@@ -860,7 +860,7 @@ const GEN = new Set(['gen', 'gen/rivers', 'gen/climate', 'gen/geology', 'draw/pa
 // A field is its entity and first key; a container whose parts have owners of their own (st.plans: its projects, seasons and due-queue,
 // VB-431) declares each part as a key of three, which a path under it resolves to.
 const fieldOf = (p) => {
-  // a part of a record owned on its own: `farmstead.barn.x`, or of each element of a list, `farmstead.fields[].soil` (VB-1479)
+  // a part of a record owned on its own: `farmstead.barn.x`, or of each element of a list, `farmstead.fields[].nutrients` (VB-1479)
   const m = p.match(/^([A-Za-z]+)\.([A-Za-z_$*][\w$]*)(\[\])?(?:\.([A-Za-z_$][\w$]*))?/);
   if (!m) return p;
   const part = m[4] && `${m[1]}.${m[2]}${m[3] || ''}.${m[4]}`;

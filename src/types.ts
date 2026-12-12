@@ -758,10 +758,10 @@ export interface Field {
   step: number;
   turn?: boolean;
   /** its soil (sim/soil) */
-  soil: number;
+  nutrients: number;
   /** the crop last reaped on it, until a fallow year breaks the run (SOIL.again); absent: none */
   bore?: string;
-  fert: number;
+  inherent: number;
   tilth: number;
   tilthAt: number;
   ditch?: number;
@@ -792,7 +792,7 @@ export interface Meadow {
   mown: number | null;
   /** hay held on it */
   held: number;
-  fert: number;
+  inherent: number;
 }
 
 /** A farm held in trust by kin (sim/trust, @state st.trusts): the record of each one, written only there; see its @state line for each field. */

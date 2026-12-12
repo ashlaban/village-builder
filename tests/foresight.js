@@ -38,7 +38,13 @@ function farm(key, usual, grain, skill) {
   hh.grain = grain;
   f.fields.forEach((fd, i) => {
     const n = ROTATIONS[key].courses.length;
-    Object.assign(fd, { rotation: key, step: i % n, crop: ROTATIONS[key].courses[i % n], stage: 'stubble', soil: 1 });
+    Object.assign(fd, {
+      rotation: key,
+      step: i % n,
+      crop: ROTATIONS[key].courses[i % n],
+      stage: 'stubble',
+      nutrients: 1,
+    });
   });
   const s = { st, f, hh, v, plan: Plans.planOf(st, 'household', hh.id) };
   s.head = () => ({ skill: VB['sim/seasonal'].headSkill(st, hh.id), pawn: hh.holder });
@@ -48,7 +54,7 @@ function farm(key, usual, grain, skill) {
   };
   return s;
 }
-const courses = (f) => f.fields.map((fd) => `${fd.crop}@${fd.soil}`).join();
+const courses = (f) => f.fields.map((fd) => `${fd.crop}@${fd.nutrients}`).join();
 
 // ---- the three heads, by the fifths of skill ----
 assert.strictEqual(R.tierOf(POOR), 'poor');
@@ -78,7 +84,7 @@ assert.strictEqual(R.tierOf(GOOD), 'good');
   // a good head holding rye chooses its own rotation at the year's turn, not the village's: with hands for every field and need well
   // met, barley every year serves best; with need above what its fields give, it keeps what feeds most
   const s = farm('three', 'three', { barley: 400, rye: 100 }, GOOD);
-  s.f.fields.forEach((fd) => (fd.soil = 0.76)); // worn: three courses mends it
+  s.f.fields.forEach((fd) => (fd.nutrients = 0.76)); // worn: three courses mends it
   s.review(at(1, 2));
   assert(
     s.f.fields.every((fd) => fd.rotation === 'three'),
@@ -116,8 +122,8 @@ assert.strictEqual(R.tierOf(GOOD), 'good');
   const s = farm('three', 'three', { barley: 400, rye: 100 }, ORDINARY);
   const [fallow, , barley] = s.f.fields; // steps 0 fallow, 1 rye, 2 barley
   s.f.fields[1].stage = 'growing'; // the rye stands since the autumn
-  barley.soil = 0.8;
-  fallow.soil = 1;
+  barley.nutrients = 0.8;
+  fallow.nutrients = 1;
   s.review(at(0, 0));
   assert.strictEqual(barley.crop, 'fallow', 'the worn field rests');
   assert.strictEqual(fallow.crop, 'barley', 'the better one takes the barley');
@@ -135,8 +141,8 @@ assert.strictEqual(R.tierOf(GOOD), 'good');
     const s = farm('three', 'three', { barley: 400, rye: 100 }, skill);
     const [fallow, , barley] = s.f.fields;
     s.f.fields[1].stage = 'growing';
-    barley.soil = 0.9;
-    fallow.soil = 1.4; // fresh land
+    barley.nutrients = 0.9;
+    fallow.nutrients = 1.4; // fresh land
     s.review(at(0, 0));
     assert.strictEqual(barley.crop === 'fallow', swapped, `skill ${skill}: ${courses(s.f)}`);
     ok(s.st, `skill ${skill} at the fields`);
@@ -147,8 +153,8 @@ assert.strictEqual(R.tierOf(GOOD), 'good');
   const s = farm('three', 'three', { barley: 400, rye: 100 }, GOOD);
   const [fallow, rye, barley] = s.f.fields;
   barley.stage = 'stubble';
-  rye.soil = 0.9;
-  fallow.soil = 1.4;
+  rye.nutrients = 0.9;
+  fallow.nutrients = 1.4;
   s.review(at(2, 1));
   assert.strictEqual(fallow.crop, 'rye', 'the fresh field takes the rye');
   assert.strictEqual(rye.crop, 'fallow', 'the poorer one rests');
@@ -179,7 +185,7 @@ assert.strictEqual(R.tierOf(GOOD), 'good');
   F.fieldsFrost(s.st);
   assert.deepStrictEqual(s.f.failed, { crop: 'barley', year: 1 }, 'the frost took the barley: recorded');
   ok(s.st, 'a failed crop');
-  for (const fd of s.f.fields) Object.assign(fd, { stage: 'stubble', soil: 1 });
+  for (const fd of s.f.fields) Object.assign(fd, { stage: 'stubble', nutrients: 1 });
   s.review(at(0, 0, 2));
   const turned = s.f.fields.filter((fd) => fd.turn);
   assert.strictEqual(turned.length, 1, 'one field out of turn');
@@ -252,7 +258,7 @@ assert.strictEqual(R.tierOf(GOOD), 'good');
   const held = [POOR, GOOD].map((skill) => {
     const s = farm('every', 'every', { barley: 400 }, skill),
       fd = s.f.fields[0];
-    Object.assign(fd, { stage: 'ripe', sown: 3, soil: 0.95, weedMiss: 1 });
+    Object.assign(fd, { stage: 'ripe', sown: 3, nutrients: 0.95, weedMiss: 1 });
     return F.standing(s.st, fd);
   });
   assert.strictEqual(held[0], held[1], `the same crop: ${held}`);

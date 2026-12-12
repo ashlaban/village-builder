@@ -178,7 +178,7 @@ function another(st, a, b, owes) {
   const { st, a, b, o, v } = defaulted(100);
   setPaid(st, v, 'land');
   const f = st.farmsteads[a.farmstead],
-    want = [...f.fields].sort((x, y) => x.soil - y.soil || x.id - y.id)[0],
+    want = [...f.fields].sort((x, y) => x.nutrients - y.nutrients || x.id - y.id)[0],
     g0 = balance(st, a.holder, b.holder),
     n0 = VB.count.fieldsForeclosed;
   assert.strictEqual(press(st, b.holder, o), true);

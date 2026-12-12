@@ -93,7 +93,7 @@ function run(seed) {
       const size = F.dailyNeed(st, hh),
         need = size * Sim.YEAR_DAYS,
         total = SOURCES.reduce((s, k) => s + made[k], 0);
-      const soil = f.fields.length ? f.fields.reduce((s, q) => s + q.soil, 0) / f.fields.length : null;
+      const soil = f.fields.length ? f.fields.reduce((s, q) => s + q.nutrients, 0) / f.fields.length : null;
       const mem = {
         fields: +(booked(hh, 'fields') - b.mem.fields).toFixed(1),
         animals: +(booked(hh, 'animals') - b.mem.animals).toFixed(1),

@@ -34,7 +34,7 @@ for (const [t] of bfs(w, f.house, 6, walkable(w)).dist)
     w.trees[t] = w.treesMax[t] = 20;
     w.stones[t] = 0;
   }
-check(GROUND[B.FOREST].fert === 0.9 && GROUND[B.PINE].fert === 0.6, 'forest 0.9, pine 0.6');
+check(GROUND[B.FOREST].inherent === 0.9 && GROUND[B.PINE].inherent === 0.6, 'forest 0.9, pine 0.6');
 const tile = FieldPlans.pickField(st, f, hh);
 check(tile >= 0 && w.biome[tile] === B.FOREST, `the head picks a forest tile (${tile}, biome ${w.biome[tile]})`);
 check(farmable(w, tile) && !openGround(w, tile), 'a wood is farmable, not open ground');
@@ -76,10 +76,10 @@ check(kinds.join(' ') === 'fell grub clear break', `the steps done in order: ${k
 check(fd !== null, 'the field is made');
 if (fd) {
   check(
-    fd.ground === 'forest' && fd.fert === 0.9 * (VB['sim/crops'].byRiver(w, tile) ? 1.2 : 1),
-    `ground ${fd.ground}, fert ${fd.fert}`,
+    fd.ground === 'forest' && fd.inherent === 0.9 * (VB['sim/crops'].byRiver(w, tile) ? 1.2 : 1),
+    `ground ${fd.ground}, fert ${fd.inherent}`,
   );
-  check(fd.soil === SOIL.fresh, `fresh soil: ${fd.soil}`);
+  check(fd.nutrients === SOIL.fresh, `fresh soil: ${fd.nutrients}`);
 }
 check(
   w.biome[tile] === B.MEADOW && w.trees[tile] === 0 && w.treesMax[tile] === 0,
@@ -89,6 +89,6 @@ check(timber === 20 * ECON.woodPerTrip, `the wood carried home: ${timber} of ${2
 check(!st.lying, 'nothing left lying');
 const bad = checkState(st);
 check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
-console.log(`  steps ${kinds.join(', ')}; timber home ${timber}; field ${fd ? `${fd.ground} ${fd.fert}` : 'none'}`);
+console.log(`  steps ${kinds.join(', ')}; timber home ${timber}; field ${fd ? `${fd.ground} ${fd.inherent}` : 'none'}`);
 if (failed) process.exit(1);
 console.log('forest-field ok');

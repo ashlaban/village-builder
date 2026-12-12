@@ -102,8 +102,8 @@ const trample = (fd: Field, deer = false) => {
 function standing(st: State, fd: Field) {
   return (
     (CROPS[fd.crop].yield ?? NaN) *
-    landFactor(fd.crop, fd.fert, wetNow(st, fd)) * // the crop's answer to rich land and wet ground (sim/crops)
-    soilFactor(fd.crop, fd.soil) * // wheat answers more to the dung (sim/crops)
+    landFactor(fd.crop, fd.inherent, wetNow(st, fd)) * // the crop's answer to rich land and wet ground (sim/crops)
+    soilFactor(fd.crop, fd.nutrients) * // wheat answers more to the dung (sim/crops)
     (fd.bore === fd.crop && fd.stage !== 'stooks' ? 1 - SOIL.again : 1) * // the same crop again on its own stubble
     (1 + tilthOf(st, fd)) *
     cropFactor(st, fd.crop) *

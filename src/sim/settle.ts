@@ -178,7 +178,7 @@ const meanFertility = (st: State, v: Village) => {
     s = 0;
   for (const id of v.farmsteads)
     for (const fd of st.farmsteads[id].fields) {
-      s += fd.fert;
+      s += fd.inherent;
       n++;
     }
   return n ? s / n : 1;
@@ -314,7 +314,7 @@ function settleFarm(
     broken = !!ftr && ftr.i >= ftr.steps.length;
   if (!broken) st.used.delete(field); // the site's mark: the field is the household's project from now
   const f = makeFarmstead(w, st.farmsteads.length, house, broken ? [field] : [], v, st.used);
-  if (broken && ftr.fresh) f.fields[0].soil = SOIL.fresh; // broken on ground never farmed (VB-149)
+  if (broken && ftr.fresh) f.fields[0].nutrients = SOIL.fresh; // broken on ground never farmed (VB-149)
   f.condition = 1;
   f.condAt = st.t;
   f.emptySince = null;

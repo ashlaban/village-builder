@@ -37,8 +37,8 @@ function validMeadows(st, f, hh, what) {
     );
     const H = Sim.HERD.herding; // heath .. wet open meadow, cleared (Kim, 2 Dec)
     check(
-      m.fert >= 0.6 * H.cleared - 1e-9 && m.fert <= H.wet * H.cleared + 1e-9,
-      `${what}: meadow site value ${m.fert}`,
+      m.inherent >= 0.6 * H.cleared - 1e-9 && m.inherent <= H.wet * H.cleared + 1e-9,
+      `${what}: meadow site value ${m.inherent}`,
     );
   }
 }

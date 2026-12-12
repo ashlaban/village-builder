@@ -51,8 +51,8 @@ const reap = (fd, tilth) => {
     stage: 'ripe',
     tilth,
     tilthAt: st.t,
-    soil: 1,
-    fert: 1,
+    nutrients: 1,
+    inherent: 1,
     weedMiss: 0,
     weedOpen: false,
   });
