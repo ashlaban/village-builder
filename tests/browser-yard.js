@@ -42,6 +42,10 @@ assert(html.includes('window.__yardTest'), 'page hook exists');
     await page.evaluate(() => document.querySelector('[data-site="settle"]').click());
     await page.waitForFunction(() => document.querySelector('[data-site="begin"]'));
     await page.evaluate(() => document.querySelector('[data-site="begin"]').click());
+    // the corner's mode buttons come with the game the landing begins: waited for (an Extended run on a loaded machine found none yet)
+    await page.waitForFunction(
+      () => document.querySelector('[data-mode="build"]') && window.__yardTest && window.__yardTest.st,
+    );
     await page.evaluate(() => {
       const st = window.__yardTest.st,
         f = st.farmsteads[st.households[st.pawns[st.player.pawn].household].farmstead];
