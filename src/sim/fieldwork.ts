@@ -262,6 +262,9 @@ function reapWorth(st: State, j: Job) {
 // keep (docs/research/crops-history.md), so the meadows are mown first (VB-2189). Once the hay is in, the barn is threshed as before, and
 // its grain is on hand to eat, sell, lend and give (gifts and loans read threshed grain: a barn left full all autumn starved the poor).
 const THRESH_AHEAD = 12;
+// the hours of each threshing task already turned into grain (its `worked`), so that the several hands' calls of one reckoning count once;
+// not saved: a game loaded counts from the reckoning's own start
+const threshedTo = new WeakMap<Job, number>();
 function threshWaits(st: State, j: Job) {
   const mine = st.jobsBy.get(`household:${j.owner.id}`);
   if (mine) for (const o of mine) if (o.live && (o.kind === 'mow' || o.kind === 'hay')) return true;
@@ -441,6 +444,17 @@ const KINDS = {
       const d = M_sim_hunger.spareDays(st, st.households[j.owner.id]),
         need = d < U.needDays ? U.need * (1 - d / U.needDays) : 0;
       return Math.max(U.other, Value.urgencyOf(w), need);
+    },
+    // the grain comes as the hours are worked (Kim, 12 Dec 2026): the sheaves left in the entry in step with the hours left, once for each
+    // reckoning however many hands (each hand's call sees the same hours done); the task's end threshes what is left
+    // @reads job.done: the hours done as sim/work has just reckoned them, beside the `from` it passes (the kind's worked hook)
+    worked: (st: State, j: Job, dt: number, a: Agent | null, from: number) => {
+      const base = Math.max(from, threshedTo.get(j) ?? from),
+        hours = j.hours ?? HOURS.thresh;
+      if (!(j.done > base) || !(hours > base)) return;
+      threshedTo.set(j, j.done);
+      const hh = st.households[j.owner.id];
+      Stores.threshPart(st, hh, (hh.unthreshed[0] || 0) * Math.min(1, (j.done - base) / (hours - base)));
     },
     done: (st: State, j: Job, hh: Household) => {
       Stores.thresh(st, hh);

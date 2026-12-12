@@ -878,6 +878,16 @@ function thresh(st: State, hh: Household) {
   record(st, hh, 'sheaves', -n, 'thresh');
   put(st, hh, grainGood(crop), n, 'thresh');
 }
+// Part of the barn's first entry threshed (Kim, 12 Dec 2026: threshing gives grain as its hours are worked, so a short session puts food on
+// the table): n rations of its sheaves become grain of its crop, the entry staying first until its task's end threshes what is left.
+function threshPart(st: State, hh: Household, n: number) {
+  type(hh);
+  const k = Math.min(n, hh.unthreshed[0] || 0);
+  if (!(k > 0)) return;
+  hh.unthreshed[0] -= k;
+  record(st, hh, 'sheaves', -k, 'thresh');
+  put(st, hh, grainGood(hh.sheafCrops ? hh.sheafCrops[0] || 'barley' : 'barley'), k, 'thresh');
+}
 // ---- dug goods (VB-359; sim/dig): whole loads of clay and bog iron ore in a household's store, nothing using them until slice 6 ----
 // @state household.clay, household.bogOre: loads of clay and of bog iron ore dug and held (sim/dig), whole numbers, 0 at the start
 const DUG = ['clay', 'bogOre'];
@@ -1197,6 +1207,7 @@ export {
   cook,
   sheaf,
   thresh,
+  threshPart,
   start,
   spoil,
   villageDay,
