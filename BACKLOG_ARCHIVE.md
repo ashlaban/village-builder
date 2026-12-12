@@ -1083,3 +1083,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-1701](backlog/VB-1701.md) | Followers: the medium runs and the cost on the fixtures | - | 3 | S | VB-708 left its medium report and its cost on small-y40 and medium-ref unmeasured |
 | [VB-1673](backlog/VB-1673.md) | The sim's reasons name a farm or a person, never a household's number | - | 3 | S | Reasons a player can read still say 'household 12 ...' in sim/trust, marriage, heirs, hosting, offers and exchange (the plan's and the ladder's were mended by VB-1670). |
 | [VB-1923](backlog/VB-1923.md) | Q10: read displaced hours where windows bind | - | 3 | S | Q10 read where windows bind |
+| [VB-1465](backlog/VB-1465.md) | Measure VB-718 sowing day and late-save counters (owed to VB-662) | - | 3 | S | sowing day and late-save counters |

@@ -73,7 +73,6 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-1354](backlog/VB-1354.md)<a id="VB-1354"></a> | Screenshots and Debug audit for VB-671 | - | 3 | S | screenshots, Debug audit |
 | [VB-1412](backlog/VB-1412.md)<a id="VB-1412"></a> | One order for every due-queue (due, then id), and removal by key | - | 3 | S | All due-queues by (due, id); sim/due shrinks; removals by key search |
 | [VB-1425](backlog/VB-1425.md)<a id="VB-1425"></a> | Report the market town on medium, 40 years | - | 3 | S | the medium reports VB-778 left owed |
-| [VB-1465](backlog/VB-1465.md)<a id="VB-1465"></a> | Measure VB-718 sowing day and late-save counters (owed to VB-662) | - | 3 | S | sowing day and late-save counters |
 | [VB-1483](backlog/VB-1483.md)<a id="VB-1483"></a> | The growing year by band and height: a field's thaw and first frost from its band's curve and the lapse over the land | roads | 3 | S | VB-807 moved the thaw and frost by the world's latitude only; a field's band (a day on the medium map's north and south) and its height (CLIMATE.lapse 8) are left |
 | [VB-1506](backlog/VB-1506.md)<a id="VB-1506"></a> | Owners for w.biome, w.trees and w.stones | - | 3 | S | about ten sim modules write the world's biome, trees and stones, and src/owners.json names no owner for them |
 | [VB-1526](backlog/VB-1526.md)<a id="VB-1526"></a> | Crops by ground: a crop's yield factor by the field's ground | - | 3 | M | An optional ground map on a CROPS row, read once in standing; the head's choice of crop reads it |
