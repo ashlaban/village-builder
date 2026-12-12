@@ -1,0 +1,40 @@
+# THROWAWAY (thread "Investigate how future ideas work together"): measures docs/mocks/together/proto/*.patch on main a5f630e.
+name: Together prototypes
+on:
+  push:
+    branches: [claude/project-thread-v781ne]
+    paths: ['.github/workflows/together-proto.yml']
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 24
+      matrix:
+        arm: [main, boat]
+        case: [f1, f2, f3, f4, f5, f6, f7, f8, p1, p2, p3, p4]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: base
+        run: |
+          git worktree add ../base a5f630e
+          cd ../base && npm ci --ignore-scripts --no-audit --no-fund
+          git apply "$GITHUB_WORKSPACE/docs/mocks/together/proto/boatwood.patch"
+      - name: run
+        working-directory: ../base
+        run: |
+          C=${{ matrix.case }}; S=${C:1}
+          if [ "${C:0:1}" = f ]; then SC=founders; Y=200; else SC=populous; Y=40; fi
+          if [ "${{ matrix.arm }}" = boat ]; then export VB_BOATWOOD=1; fi
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          node "$GITHUB_WORKSPACE/docs/mocks/together/proto/run.js" --scenario $SC --seed $S --map medium --years $Y --out "$GITHUB_WORKSPACE/out/${{ matrix.arm }}-$SC-s$S.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proto-${{ matrix.arm }}-${{ matrix.case }}
+          path: out/

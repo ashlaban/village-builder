@@ -1,0 +1,39 @@
+# THROWAWAY (thread "Investigate how future ideas work together"): what whole tools are worth on today's farms. Main a5f630e unpatched,
+# populous 20 game years, with and without 0.35 bloom of iron a household a game year delivered (docs/mocks/together/proto/run.js --irongift).
+name: Together iron
+on:
+  push:
+    branches: [claude/project-thread-v781ne]
+    paths: ['.github/workflows/together-iron.yml']
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [none, gift]
+        case: [s3, s7, s11, s42, m1, m2, m3, m4]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: base
+        run: |
+          git worktree add ../base a5f630e
+          cd ../base && npm ci --ignore-scripts --no-audit --no-fund
+      - name: run
+        working-directory: ../base
+        run: |
+          C=${{ matrix.case }}; S=${C:1}
+          if [ "${C:0:1}" = s ]; then M=small; else M=medium; fi
+          G=0; if [ "${{ matrix.arm }}" = gift ]; then G=0.35; fi
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          node "$GITHUB_WORKSPACE/docs/mocks/together/proto/run.js" --scenario populous --seed $S --map $M --years 20 --irongift $G --out "$GITHUB_WORKSPACE/out/iron-${{ matrix.arm }}-$M-s$S.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iron-${{ matrix.arm }}-${{ matrix.case }}
+          path: out/

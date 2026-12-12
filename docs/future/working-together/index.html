@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the future ideas work together</title>
+<meta name="claude:search" content="A field report on how a village builder game's planned systems (mine, charcoal, skipper's ship, fishers, merchants, peddler, parish church, estate) work together, tested on real generated islands. It opens with the finding and key figures, then shows the game's own map with the systems drawn in, charts from 2,928 model runs, and a list of every assumption made.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a field report: plain, motivated, conclusion first.
+   PICTURE: the game's own map of a real island (medium, seed 1, year 20), the systems drawn on by hand.
+   COLOUR and TYPE: paper white, charcoal ink, sea-blue accent; Spectral titles, Inter text. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#131517);--ink:light-dark(#1b1a18,#e9e6e0);--mute:light-dark(#655f58,#a7a199);--acc:light-dark(#1f5f8b,#7fb8de);--line:light-dark(#e1ddd5,#33373b);--card:light-dark(#f1eee8,#1d2124)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:880px;margin:0 auto}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(24px,3.4vw,32px);margin-top:1.8em}h3{font-size:19px;margin-top:1.4em}
+p,li{max-width:70ch}.mute{color:var(--mute);font-size:14px}
+a{color:var(--acc)}
+figure{margin:20px 0}figure img{width:100%;height:auto;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:6px}
+.hero{background:#1d2a33;color:#eef1f2;padding:0}.hero img{width:100%;display:block;max-height:68vh;object-fit:cover}
+.hero .cap{padding:18px max(5vw,16px) 30px;max-width:980px;margin:0 auto}.hero h1{color:#f4f1ea}.hero p{color:#cfd8dc}
+.nav{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+.callout{border-left:4px solid #257de0;background:rgba(37,125,224,.07);padding:10px 14px;border-radius:4px}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:18px 0}
+.key div{background:var(--card);border-radius:6px;padding:12px 14px}.key b{display:block;font:600 26px/1.1 Spectral,serif;color:var(--acc)}.key span{font-size:14px}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:7px 9px;border-bottom:1px solid var(--line)}th{font-size:14px;color:var(--mute);font-weight:600}
+td.n{text-align:right;white-space:nowrap}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(46%,180px),1fr));gap:10px}
+.q{background:var(--card);border-left:3px solid var(--acc);padding:12px 16px;border-radius:0 6px 6px 0;margin:12px 0}
+.tag{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:1px 7px;white-space:nowrap}
+.scroll{overflow-x:auto}html{scroll-padding-top:20px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="hero">
+<picture><source media="(max-width:600px)" srcset="phone-overview.jpg"><img src="desk-overview.jpg" alt="The game's map of the south-east of island seed 1: Hallinge with its mine and church in the north-east, Signeböle harbour in the south-west, a dashed sea way between them"></picture>
+<div class="cap">
+<h1>The future ideas only work as a chain: mine, skipper and merchants carry one another, the church carries the fishers</h1>
+<p>Tested on eight real generated islands, measured in today's game and modelled for 100 game years. 12 December 2026, thread "Investigate how future ideas work together". Everything here is Proposed; nothing is decided.</p>
+</div>
+</header>
+<nav class="nav"><a href="#finding">Finding</a><a href="#trade">Trade</a><a href="#today">Today</a><a href="#history">History</a><a href="#mock">Mock</a><a href="#model">Model</a><a href="#real">Real game</a><a href="#seal">Seals</a><a href="#critical">Critical</a><a href="#contrast">Contrast</a><a href="#fit">Fit</a><a href="#assume">Assumptions</a><a href="#files">Files</a></nav>
+<main class="band"><div class="wrap">
+
+<h2 id="finding" style="margin-top:0">The finding</h2>
+<p class="callout"><b>Getting trade going (Kim's question):</b> the game already trades, but only to even out, once a year, with grain as money. A real-game test shows that cutting the grain surplus ends the fair rather than starting trade. What is missing is someone who needs grain and makes something else: widen "make to order" from firewood to other goods, let a household with little land live by it, and let worth learn from deals. The chains below (mine, skipper, church, merchants, seals) only take hold after that. <a href="#trade">The reasoning and the numbers.</a></p>
+<p>None of the prototyped systems makes a town on its own. Each one alone barely moves the island (a lone mine keeps 1.5 miners; a skipper alone makes 0.6 of its 2 calls a game year and runs up debt). Together they form <b>two chains</b> that meet at the harbour:</p>
+<ol>
+<li><b>Iron chain: mine → furnace (with charcoal) → skipper → merchants → farms.</b> The mine gives the skipper something to carry out; without it the skipper's credit runs away (debt 7,600 rations instead of 1,700, 39% of villages bound to him). The merchants carry bar iron to the farms; without them tools fall from 92% to 75% of whole.</li>
+<li><b>Fish chain: church → fast days → herring → fishers → harbour.</b> The church's fast days are the herring market. Without the church only 2 fisher households form instead of 16; without fishing a harbour town appears on 12% of runs instead of 88%.</li>
+</ol>
+<div class="key">
+<div><b>88%</b><span>of runs grow a harbour town (15+ households, half not farming) when every system is on; 0% with none</span></div>
+<div><b>0.50 → 0.92</b><span>farm tools kept whole (share), base against all systems</span></div>
+<div><b>8.2 → 6.7</b><span>hungry share of need (%), base against all</span></div>
+<div><b>0–28</b><span>iron blooms smelted in 20 game years on a whole island today; farms need ~0.35 a household a year</span></div>
+</div>
+<p>Two things matter more than any single system: <b>where the ore is</b> (only about half of generated islands have workable ore on the main island; on the one test island without ore the skipper ends in debt of 10,800) and <b>firewood at the harbour</b>, which becomes the town's first real strain (cold losses 0.02 → 1.7 households a game year), and which firewood by boat removes almost entirely. Peddler and estate change almost nothing in the chain.</p>
+
+<h2 id="trade">How to get trade going, from where the game is now</h2>
+<p>Kim's question: from where we are now, how do we get trade going in the sim? I measured what the game trades today on the 8 islands' year-20 saves, then ran one test in the real game.</p>
+<h3>What the game trades today</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>8 islands, populous, year 20</th><th>range over islands</th></tr></thead>
+<tbody>
+<tr><td>yearly fairs (all at the winter gathering)</td><td class="n">3 to 9 an island</td></tr>
+<tr><td>deals at the fairs in the year</td><td class="n">943 to 3,394</td></tr>
+<tr><td>worth changing hands at the fairs, both sides, a household</td><td class="n">139 to 287 rations</td></tr>
+<tr><td>what was traded (share of worth)</td><td class="n">grain 52–60%, hides 14–23%, tar 2–12%, salt 1–9%</td></tr>
+<tr><td>deals between two villages (not neighbours)</td><td class="n">48–68%</td></tr>
+<tr><td>firewood sold to order, 20 game years</td><td class="n">14 to 1,337</td></tr>
+<tr><td>households living by anything but their fields</td><td class="n">none</td></tr>
+<tr><td>grain a household threshes / eats / lets spoil in a game year</td><td class="n">340–525 / 120–150 / 80–150</td></tr>
+<tr><td>grain a household holds</td><td class="n">550–840 (4 to 6 years' food)</td></tr>
+<tr><td>households with a boat</td><td class="n">0 to 6</td></tr>
+</tbody></table></div>
+<p>So there <b>is</b> trade, and much of it crosses villages. But it is <b>evening out, not making a living</b>: once a year, farms that all grow three times what they eat swap their spare grain for the few things some farms have and others lack (hides, tar, salt). Nobody makes anything <i>in order</i> to sell it, except firewood to order. Grain is the island's money, and it is so plentiful that each household lets as much spoil as it eats.</p>
+<h3>The test: does scarcer grain start trade?</h3>
+<p>The obvious guess is that farms trade little because they have too much. So the real game was run with crop yields cut (populous, small seeds 3, 7, 11, 42, 15 game years, mean of the last 5).</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>crop yields</th><th>as today</th><th>× 0.6</th><th>× 0.4</th></tr></thead>
+<tbody>
+<tr><td>fair deals a household a game year</td><td class="n">9.3</td><td class="n">1.5</td><td class="n">0.2</td></tr>
+<tr><td>fair worth a household a game year (rations)</td><td class="n">203</td><td class="n">38</td><td class="n">4</td></tr>
+<tr><td>grain's share of the fair</td><td class="n">59%</td><td class="n">27%</td><td class="n">0%</td></tr>
+<tr><td>grain loans a game year (island)</td><td class="n">21</td><td class="n">55</td><td class="n">1</td></tr>
+<tr><td>grain spoilt a household a game year</td><td class="n">117</td><td class="n">19</td><td class="n">11</td></tr>
+<tr><td>grain held a household</td><td class="n">812</td><td class="n">302</td><td class="n">202</td></tr>
+<tr><td>hungry days a game year (island)</td><td class="n">2</td><td class="n">434</td><td class="n">950</td></tr>
+<tr><td>living at year 15</td><td class="n">466</td><td class="n">419</td><td class="n">163</td></tr>
+</tbody></table></div>
+<p class="mute">× 0.4: every island lost most of its people to starvation (151 to 197 deaths in 15 game years, against 0 to 11 as today). Starvation deaths at × 0.6: 4 to 30.</p>
+<p><b>The guess is wrong.</b> Scarcer grain does not start trade; it kills the fair. With less grain households keep what they have, lend a little more to neighbours, and stop buying hides and tar. Today's fair runs <i>on</i> the surplus: the spare grain is what pays for everything else. So the grain glut is not the obstacle. It is the fuel, and most of it is wasted because there is <b>nothing more to buy and nobody who needs grain</b>.</p>
+<h3>Why trade stays small: the missing pieces</h3>
+<ol>
+<li><b>Nobody needs grain.</b> Every household farms. A trade needs two sides, and a farm with spare grain can only sell it to someone without enough: a household that does not farm, or not enough. Today there is none, so the surplus spoils. In history that someone was the crofter, the craftsman, the miner, the fisher and the town.</li>
+<li><b>Nobody makes things to sell.</b> Households have spare hours (a third of summer, half of winter) and spare grain, but a head plans for the household's own needs. The only "make to sell" in the game is firewood felled to order (<code>sim/woodsale</code>), and it works: up to 1,300 sales an island.</li>
+<li><b>Worth never moves.</b> A sack of grain is worth 10 rations everywhere and always (<code>sim/norms</code> WORTH, "until norms learn from deals, slice 8"). Nothing tells a household that tar pays better than barley this year, so nobody changes what they do.</li>
+<li><b>One moment a year, and no carriers.</b> Buying happens at the winter gathering or to order. No merchant carries, pawns never cross water, and boats are rare.</li>
+<li><b>Few goods of place.</b> What only some places have (iron ore, the salt spring, whetstones, herring for fast days, seals) is what gives trade a direction. The game has some, but most chains to them are not built.</li>
+</ol>
+<h3>The way forward (Proposed), in order</h3>
+<p>Each step is small, builds on something that already exists, and has a number to watch: the share of food a household buys, and the share of its hours it spends making things for others.</p>
+<ol>
+<li><b>Make to order, for any good.</b> Widen the firewood "fell to order" mechanism (buyer orders, seller makes it in spare hours, buyer pays in goods) to the goods the fair already trades and farms can make: tar, hides, timber, then iron from bog ore and cloth from the loom. This uses the idle hours and the spare grain together, with no new institution. <i>Watch:</i> orders a household a game year; idle hours.</li>
+<li><b>Let a household live by it.</b> A household with little or no land (crofters, younger sons: on medium seed 1 the record holds about 140 "no land" events in its last two game years) may plan its year around making to order and buy its grain, instead of being pushed to farm. This is the pawn controller's open step, valuing means (VB-2174): the head compares what an hour earns on the fields with what it earns making goods. <i>Watch:</i> households that buy more than a third of their food.</li>
+<li><b>Worth learns from deals.</b> The fair's worth drifts towards what deals actually cleared at, by place and season (slice 8 of the norms). Grain gets cheap where it piles up and dear after a bad harvest, herring dear in Lent. This is the signal that steers steps 1 and 2 without any rule saying who should specialise, as Kim wanted ("best-value trade should arise"). <i>Watch:</i> spread of grain's worth between villages.</li>
+<li><b>More moments to meet.</b> Spread the gatherings over the year (VB-2184), then the church's three gatherings. Orders already work between meetings. <i>Watch:</i> deals outside the winter gathering.</li>
+<li><b>Then the chains of this report.</b> Once some households live by selling, the merchant (who buys to sell again), boats on the outer shore (firewood, seals), the mine and the skipper have buyers and sellers to work with. Without steps 1 to 3 the model's chains have no one to trade with in the real game, which is why the iron given to every farm moved firewood sales by only 10%.</li>
+</ol>
+<p><b>What not to do first:</b> do not cut crop yields to "create demand" (the test above shows it ends trade), and do not start with off-map trade (the skipper needs island goods to carry and island buyers to sell to, and today has neither).</p>
+<p class="mute">Runs: local, main a5f630e, <code>proto/run.js --yield K</code> (it scales every crop's yield), populous small, 15 game years. Trade today: <code>st.fair</code>, the record and the households' yearly totals in the year-20 saves of the Together runs.</p>
+
+<h2 id="today">What the game does today</h2>
+<p>Measured on GitHub (runs 48986383201 and 48986471325, main f58bb7c): populous scenario, small maps seeds 3, 7, 11, 42 and medium maps seeds 1 to 4, 20 game years each, accounts report at the end (figures for the last game year unless said).</p>
+<figure><img src="today.png" alt="Bars per island: growth, idle share by season, fish share, iron smelted"><figcaption>Today, eight islands at year 20. Idle labour is large in every season (winter about half); iron is almost not made.</figcaption></figure>
+<div class="scroll"><table class="stack">
+<thead><tr><th>island</th><th>people y0 → y20</th><th>growth /yr</th><th>under need</th><th>fish of food</th><th>salt held y20</th><th>iron smelted, 20 yrs</th><th>wood burnt /hh/yr</th><th>starved, 20 yrs</th></tr></thead>
+<tbody>
+<tr><td>medium 1</td><td class="n">800 → 1,151</td><td class="n">1.6%</td><td class="n">8%</td><td class="n">3.0%</td><td class="n">3,040</td><td class="n">23</td><td class="n">54</td><td class="n">51</td></tr>
+<tr><td>medium 2</td><td class="n">823 → 1,265</td><td class="n">2.0%</td><td class="n">9%</td><td class="n">4.1%</td><td class="n">478</td><td class="n">0</td><td class="n">55</td><td class="n">17</td></tr>
+<tr><td>medium 3</td><td class="n">813 → 1,199</td><td class="n">2.4%</td><td class="n">10%</td><td class="n">3.2%</td><td class="n">4,039</td><td class="n">0</td><td class="n">56</td><td class="n">36</td></tr>
+<tr><td>medium 4</td><td class="n">819 → 1,218</td><td class="n">2.0%</td><td class="n">9%</td><td class="n">3.0%</td><td class="n">3,947</td><td class="n">0</td><td class="n">56</td><td class="n">15</td></tr>
+<tr><td>small 3</td><td class="n">325 → 481</td><td class="n">1.6%</td><td class="n">9%</td><td class="n">3.2%</td><td class="n">1,731</td><td class="n">28</td><td class="n">56</td><td class="n">4</td></tr>
+<tr><td>small 7</td><td class="n">320 → 451</td><td class="n">1.4%</td><td class="n">11%</td><td class="n">3.7%</td><td class="n">2,337</td><td class="n">11</td><td class="n">57</td><td class="n">3</td></tr>
+<tr><td>small 11</td><td class="n">351 → 506</td><td class="n">0.8%</td><td class="n">10%</td><td class="n">2.7%</td><td class="n">1,183</td><td class="n">0</td><td class="n">54</td><td class="n">19</td></tr>
+<tr><td>small 42</td><td class="n">325 → 544</td><td class="n">1.9%</td><td class="n">12%</td><td class="n">3.4%</td><td class="n">2,925</td><td class="n">0</td><td class="n">58</td><td class="n">0</td></tr>
+</tbody></table></div>
+<p>What this says for the chains: farms produce about 2.6 to 3.1 times their need at the median household, so there is surplus to pay specialists. Salt is boiled at the one spring and piles up (it is held, not used: salt herring is small), so <b>salt does not bind today</b>; it binds once fishers salt for sale. Iron is the real gap: only 3 of 8 islands smelt any, and nowhere near the ~0.35 bloom a household needs a game year to keep tools whole. Wood (about 55 units a household a game year) is the other quantity every chain leans on.</p>
+<p>Geography, read from the year-20 saves (extract.js): rock iron ore (IRON deposit) is rare, 0 to 8 tiles a map, often on outlying islands; medium 3 has none. A furnace needs a stream (river flow 40 or more) within 10 steps of the ore: small 11's is 23 steps away, so small 7, 11 and 42 need a new hamlet at the ore. Greens are 7 to 8 travel hours apart at the median, so a parish of 2 travel hours covers only 17 to 25 of ~100 households on a small island: <b>6 to 15 churches</b> arise per island, not one.</p>
+
+<h3>Why so little iron: read from the year-20 saves</h3>
+<p>Every farm can smelt bog ore in a bloomery of its own (sim/ironwork) and mend its tools with the iron. At year 20 almost nobody does:</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>island</th><th>households</th><th>tools at or below the wooden ceiling (0.5)</th><th>median tools</th><th>bloomeries</th><th>hold bog ore</th><th>bog ore within 12 steps</th></tr></thead>
+<tbody>
+<tr><td>medium 1</td><td class="n">283</td><td class="n">240 (85%)</td><td class="n">0.49</td><td class="n">1</td><td class="n">21</td><td class="n">32</td></tr>
+<tr><td>medium 2</td><td class="n">302</td><td class="n">264 (87%)</td><td class="n">0.49</td><td class="n">0</td><td class="n">27</td><td class="n">29</td></tr>
+<tr><td>small 3</td><td class="n">113</td><td class="n">94 (83%)</td><td class="n">0.49</td><td class="n">4</td><td class="n">13</td><td class="n">14</td></tr>
+<tr><td>small 7</td><td class="n">110</td><td class="n">97 (88%)</td><td class="n">0.49</td><td class="n">1</td><td class="n">13</td><td class="n">25</td></tr>
+<tr><td>small 42</td><td class="n">104</td><td class="n">98 (94%)</td><td class="n">0.49</td><td class="n">0</td><td class="n">2</td><td class="n">4</td></tr>
+</tbody></table></div>
+<p>The bog is the binding place: most farms are 17 to 123 steps from the nearest bog ore (median), and a bloomery is an outbuilding few farms raise. Tools settle at the wooden ceiling. This is the same number the model's base case gives (tools 0.50), which is a useful check that the model starts where the game is. It is also the gap the iron chain closes: a mine, and someone to carry its iron to the farms.</p>
+<h3>How often an island has a workable ore site</h3>
+<p>Counted on the generator alone over 30 seeds of each map size (proto/oresites.js): rock iron ore with a stream for the bellows within 10 steps.</p>
+<div class="key">
+<div><b>13 of 30</b><span>small islands have a workable ore site on the main island (19 have one somewhere)</span></div>
+<div><b>15 of 30</b><span>medium islands have one on the main island (24 somewhere)</span></div>
+<div><b>8 / 16</b><span>median rock-ore tiles a small / medium map</span></div>
+</div>
+<p>Every main-island ore tile found also had a stream within reach, so water is not the problem; placement is. About half the islands would have no mining village on the main island and would depend on an outlying island and a boat. If the iron chain is wanted on every map, the generator should place one ore site on the main island, as it does the salt spring.</p>
+
+<h2 id="history">What history gives us</h2>
+<p>No new research was run; this report builds on the earlier prototypes' research (each page names its sources):</p>
+<ul>
+<li><a href="../mining-village/index.html">Mining village</a>: bergsmän farm-and-mine, osmund iron is traded out in bulk, the furnace needs water for bellows; charcoal is the binding cost, forest at map scale is the big problem.</li>
+<li><a href="../natural-harbour/index.html">Natural harbour</a> and <a href="../skipper-credit/index.html">skipper's credit</a>: a skuta calls at a cove, takes hides, seal, iron; brings salt, cloth, iron goods; credit against next year's goods binds households.</li>
+<li><a href="../fair-merchant/index.html">Fair merchant</a> and <a href="../peddler/index.html">peddler</a>: the merchant is VB-769 repeated, lawful at fairs; the harbour is the best base; the peddler is a winter sled round, one per ~50 farms.</li>
+<li><a href="../church-gathering/index.html">Church gathering</a>: the rite moves into a parish church; notices spread ~15 times faster; dealing doubles. Historically fast days (about a third of the year) made herring a staple in the Baltic.</li>
+<li><a href="../big-man-estate/index.html">Big man's estate</a>: estates concentrate surplus rather than add to it, and barely emerge on game yields.</li>
+<li><a href="../fishing-village/index.html">Fishing village</a>: fish are 14 to 24% of food in some runs against ~5% historically; herring keeps only salted.</li>
+</ul>
+
+<h2 id="mock">The mock, in place</h2>
+<p>The game's own painter on a <b>real save</b>: populous, medium map, seed 1, at year 20 of today's game. The land, villages, fields, houses and paths are the game's; the mine, furnace, charcoal woods, church and harbour are laid on by hand exactly where the model puts them (Hallinge: the island's richest ore at 241–242, 80–82, a stream below; Signeböle: the green within 2 steps of open sea that reaches most households by boat). Scene in spring, game day 18.</p>
+<figure><img src="desk-mine.jpg" alt="Hallinge's mine in the hills, the ore way to the furnace on the stream, charcoal stacks in the cut-over woods to the north-east, the village below"><figcaption>Hallinge. The mine in the rock (top left), the ore way down to the furnace on the stream, charcoal stacks and stumps in the woods north-east. The village's farms fill the valley below. This island would need about 48 trees a ton of iron at the honest charcoal yield; the model uses three times that yield.</figcaption></figure>
+<figure><img src="desk-church.jpg" alt="Hallinge green with its farms, and east of it a wooden church with a belfry and graves, the iron's way going down to the beach"><figcaption>Hallinge's wooden church, built in game year 7 by the rich mining village (the first of about 13 on this island), with its belfry and graves. The iron goes down the track on the right to the beach, and by boat (dashed) to the harbour.</figcaption></figure>
+<figure><img src="desk-harbour.jpg" alt="Signeböle on the shore: a skuta at anchor, a quay, boathouses, booths, a merchant's house, fishers' racks and boats"><figcaption>Signeböle harbour. The skipper's skuta at anchor at the end of the sea way from Hallinge, a quay, boathouses, two booths, a merchant's house, herring racks and boats. In the model it becomes a town in game year 32.</figcaption></figure>
+<div class="phones">
+<figure><img src="phone-overview.jpg" alt="Phone view of the overview"><figcaption>Phone, overview</figcaption></figure>
+<figure><img src="phone-mine.jpg" alt="Phone view of the mine"><figcaption>Phone, mine</figcaption></figure>
+<figure><img src="phone-church.jpg" alt="Phone view of the church"><figcaption>Phone, church</figcaption></figure>
+<figure><img src="phone-harbour.jpg" alt="Phone view of the harbour"><figcaption>Phone, harbour</figcaption></figure>
+</div>
+<div class="gal">
+<figure><img src="desk-charcoal.jpg" alt="Charcoal stacks, one burning, one being built, cut stumps and a sledge track in the woods above the furnace"><figcaption>The charcoal woods above the furnace: stacks burning and being built, stumps, a sledge track down to the furnace.</figcaption></figure>
+<figure><img src="desk-landing.jpg" alt="The church by Hallinge and the track to the beach where a boathouse and a boat wait"><figcaption>The landing: the iron's track to the beach, a boathouse, a boat on the sea way to the harbour, and the church.</figcaption></figure>
+</div>
+<div class="gal">
+<figure><img src="desk-mine-winter.jpg" alt="The same mine and furnace under snow with sled ways"><figcaption>Winter, the mining season: the same place under snow (the save's own winter day). Farm work is light, so hands go to the mine and the charcoal woods.</figcaption></figure>
+<figure><img src="desk-charcoal-winter.jpg" alt="Charcoal woods under snow"><figcaption>The charcoal woods in winter, when wood is felled and hauled by sled.</figcaption></figure>
+</div>
+<h3>A second island: small, seed 3</h3>
+<p>Here the ore is on a separate island in the north-east (Gunnarsmark, one household at year 20), a stream below it and a beach two steps away; the harbour is Bergsta on the main island, a day's sail round the north cape. The model founds the mine here in game year 5 and the town at Bergsta in year 18.</p>
+<figure><img src="desk-s3-overview.jpg" alt="Small island seed 3: Gunnarsmark in the north-east, Bergsta in the south, a dashed sea way round the north cape"><figcaption>Small seed 3: the iron goes by boat from Gunnarsmark round the north cape to Bergsta.</figcaption></figure>
+<div class="gal">
+<figure><img src="desk-s3-mine.jpg" alt="Gunnarsmark's mine in the forest, furnace on the stream, charcoal stacks south of it and a boathouse on the beach"><figcaption>Gunnarsmark: pit in the forest, furnace on the stream, charcoal stacks south, boathouse on the beach.</figcaption></figure>
+<figure><img src="desk-s3-harbour.jpg" alt="Bergsta's shore with a skuta, booths, racks and boats below the farms"><figcaption>Bergsta harbour: the skuta, two booths, goods, net racks and boats below the farms.</figcaption></figure>
+</div>
+<figure><img src="map-featured.png" alt="Island medium 1 with each system's site marked"><figcaption>Where each system sits on medium 1 (model output, year 100): mine, harbour, churches, fishers.</figcaption></figure>
+<figure><img src="map-all.png" alt="Eight islands with sites marked"><figcaption>The same for all eight islands. Small 7, 11 and 42 get a new mining hamlet at the ore; medium 3 has no mine; on medium 4 the harbour and the mine are one village.</figcaption></figure>
+
+<h2 id="model">The economy, modelled abstractly</h2>
+<p>A small Python model (model.py) runs each island's real villages, households, forest and travel hours (land and winter walking hours, small and large boat) in steps of one game year for 100 game years. Every system is a switch: <span class="tag">mine</span> <span class="tag">charcoal trade</span> <span class="tag">skipper</span> <span class="tag">fishing</span> <span class="tag">merchant</span> <span class="tag">peddler</span> <span class="tag">church</span> <span class="tag">estate</span>. Goods move only through channels a pawn could use: the yearly gathering within 12 walking hours, the parish church within 2 travel hours, sea and land merchants with a carrying capacity, the peddler's winter round, and the skipper's two calls at the harbour. Specialists form where they earn more than farming, and leave when they do not. 61 scenarios × 8 islands × 6 repeats = 2,928 runs; numbers are means of the last 20 game years.</p>
+<figure><img src="channels.png" alt="Diagram of goods flowing through the channels"><figcaption>The channels and the goods each carries.</figcaption></figure>
+<figure><img src="calendar.png" alt="Gantt chart of a game year: farm work, mining, charcoal, fishing, calls, gatherings"><figcaption>A game year (48 game days, seasons of 12). Mining and charcoal burning fill winter and the slack of summer; herring is autumn; the skuta calls in spring and late summer; fast days are spread through the year.</figcaption></figure>
+<h3>Leave one out: what each system carries</h3>
+<figure><img src="leave-one-out.png" alt="Heatmap: change in each indicator when one system is removed from all"><figcaption>All systems on, then one removed. Red is worse. The mine and the merchants carry tools; skipper, fishing and church carry the town; peddler and estate leave little trace.</figcaption></figure>
+<div class="scroll"><table class="stack">
+<thead><tr><th>scenario</th><th>people</th><th>hungry %</th><th>tools</th><th>miners</th><th>fishers</th><th>skipper debt</th><th>town</th></tr></thead>
+<tbody>
+<tr><td>none (base)</td><td class="n">1,192</td><td class="n">8.2</td><td class="n">0.50</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0%</td></tr>
+<tr><td>all</td><td class="n">1,263</td><td class="n">6.7</td><td class="n">0.92</td><td class="n">7.2</td><td class="n">16.3</td><td class="n">1,735</td><td class="n">88%</td></tr>
+<tr><td>all but mine</td><td class="n">1,216</td><td class="n">8.1</td><td class="n">0.57</td><td class="n">0</td><td class="n">10.3</td><td class="n">7,572</td><td class="n">56%</td></tr>
+<tr><td>all but charcoal trade</td><td class="n">1,261</td><td class="n">6.9</td><td class="n">0.92</td><td class="n">4.4</td><td class="n">15.5</td><td class="n">1,734</td><td class="n">75%</td></tr>
+<tr><td>all but skipper</td><td class="n">1,221</td><td class="n">7.2</td><td class="n">0.89</td><td class="n">5.8</td><td class="n">7.8</td><td class="n">0</td><td class="n">52%</td></tr>
+<tr><td>all but fishing</td><td class="n">1,214</td><td class="n">7.1</td><td class="n">0.92</td><td class="n">7.2</td><td class="n">0</td><td class="n">1,389</td><td class="n">12%</td></tr>
+<tr><td>all but merchants</td><td class="n">1,226</td><td class="n">7.5</td><td class="n">0.75</td><td class="n">4.8</td><td class="n">5.8</td><td class="n">1,025</td><td class="n">25%</td></tr>
+<tr><td>all but peddler</td><td class="n">1,264</td><td class="n">6.8</td><td class="n">0.91</td><td class="n">7.2</td><td class="n">16.8</td><td class="n">1,599</td><td class="n">88%</td></tr>
+<tr><td>all but church</td><td class="n">1,221</td><td class="n">7.1</td><td class="n">0.85</td><td class="n">7.0</td><td class="n">2.0</td><td class="n">1,737</td><td class="n">25%</td></tr>
+<tr><td>all but estate</td><td class="n">1,263</td><td class="n">6.6</td><td class="n">0.92</td><td class="n">7.2</td><td class="n">16.3</td><td class="n">1,735</td><td class="n">88%</td></tr>
+</tbody></table></div>
+<p class="mute">People are the mean over eight islands (small islands ~600, medium ~1,700 at game year 100). Town: share of runs where the harbour reaches 15+ households, half not farming, for 3 game years.</p>
+<h3>One at a time, and in pairs</h3>
+<figure><img src="alone.png" alt="Heatmap: change in each indicator with one system alone"><figcaption>Each system alone, against none. Almost every cell is grey: alone, nothing takes hold.</figcaption></figure>
+<div class="gal">
+<figure><img src="pairs-specialists.png" alt="Pair matrix of non-farm share"><figcaption>Pairs: non-farming share. Mine + merchant (3.3 miners) and mine + church (3.3) are the first pairs that hold miners; fishing + church is the only pair that makes fishers.</figcaption></figure>
+<figure><img src="pairs-tools.png" alt="Pair matrix of tool state"><figcaption>Pairs: tools kept whole. Mine + merchant 0.81, mine + church 0.72 (the church is where iron changes hands), all others ≤0.65.</figcaption></figure>
+</div>
+<figure><img src="pairs-salt.png" alt="Pair matrix of salt shortfall"><figcaption>Pairs: salt short. Merchants and the church spread the spring's salt; the skipper alone adds little salt.</figcaption></figure>
+<p>Pair results worth noting: <b>skipper + merchant without a mine</b> is the worst pair for debt (7,600, a third of villages bound): imports flow, nothing goes out. <b>Mine + skipper</b> halves the skipper's debt (810) but sells only 17 blooms a game year without merchants to reach the farms.</p>
+<h3>One island through 100 game years</h3>
+<figure><img src="featured-series.png" alt="Six panels over 100 game years on medium 1"><figcaption>Medium 1, all systems, mean of 6 runs. Households grow a little faster than base; the first church in year 7, more from year 30; miners settle at about 10; exports start once the mine runs; the forest holds; cold losses appear once the harbour is a town.</figcaption></figure>
+<h3>Island by island (all systems)</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>island</th><th>harbour</th><th>mine</th><th>miners</th><th>fishers</th><th>churches</th><th>debt</th><th>town from year</th></tr></thead>
+<tbody>
+<tr><td>medium 1</td><td>Signeböle</td><td>Hallinge</td><td class="n">10.3</td><td class="n">22.4</td><td class="n">13.5</td><td class="n">0</td><td class="n">32</td></tr>
+<tr><td>medium 2</td><td>Bredvik</td><td>Ängby</td><td class="n">7.1</td><td class="n">28.2</td><td class="n">13.5</td><td class="n">0</td><td class="n">14</td></tr>
+<tr><td>medium 3</td><td>Rödvik</td><td>no ore</td><td class="n">0</td><td class="n">16.0</td><td class="n">15.8</td><td class="n">10,756</td><td class="n">38</td></tr>
+<tr><td>medium 4</td><td>Stenberga</td><td>Stenberga</td><td class="n">10.3</td><td class="n">25.0</td><td class="n">14.8</td><td class="n">0</td><td class="n">10</td></tr>
+<tr><td>small 3</td><td>Bergsta</td><td>Gunnarsmark</td><td class="n">6.0</td><td class="n">8.0</td><td class="n">6.0</td><td class="n">13</td><td class="n">18</td></tr>
+<tr><td>small 7</td><td>Torstensvik</td><td>new hamlet</td><td class="n">10.1</td><td class="n">15.0</td><td class="n">8.0</td><td class="n">0</td><td class="n">36</td></tr>
+<tr><td>small 11</td><td>Olofsvik</td><td>new hamlet</td><td class="n">10.2</td><td class="n">9.0</td><td class="n">6.0</td><td class="n">0</td><td class="n">46</td></tr>
+<tr><td>small 42</td><td>Väsby</td><td>new hamlet</td><td class="n">4.0</td><td class="n">6.8</td><td class="n">6.0</td><td class="n">3,112</td><td class="n">never</td></tr>
+</tbody></table></div>
+<p>The town comes earliest where mine and harbour sit together (medium 4, year 10) and latest or never where the mine is a new hamlet far from the harbour (small 11, small 42).</p>
+
+<h2 id="real">Tested in the real game</h2>
+<p>The model makes claims the game itself can check. Two were run on the game (main a5f630e) on GitHub with throwaway workflows; the scripts are in <code>docs/mocks/together/proto/</code>.</p>
+<h3>What whole tools are worth on today's farms</h3>
+<p>The iron chain's promise to farms is whole tools. To price that without building the chain, every household was given the iron a mine-and-merchant chain would bring: 0.35 bloom a game year, in four parts. Populous, 8 islands (small 3, 7, 11, 42 and medium 1 to 4), 20 game years, with and without.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>8 islands, year 20</th><th>without iron</th><th>with iron delivered</th><th>change</th></tr></thead>
+<tbody>
+<tr><td>median tools</td><td class="n">0.48</td><td class="n">0.86</td><td class="n">+79%</td></tr>
+<tr><td>grain held a household (mean of the last 5 game years)</td><td class="n">771</td><td class="n">812</td><td class="n">+5%</td></tr>
+<tr><td>starvation deaths in 20 game years</td><td class="n">153</td><td class="n">117</td><td class="n">−24%</td></tr>
+<tr><td>living at year 20</td><td class="n">6,926</td><td class="n">6,923</td><td class="n">0%</td></tr>
+<tr><td>firewood loads sold</td><td class="n">7,928</td><td class="n">8,705</td><td class="n">+10%</td></tr>
+</tbody></table></div>
+<p><b>Whole tools are worth less in the game than in the model.</b> Tools only speed work, and today's farms have hours to spare (a third of summer idle, half of winter), so faster work mostly becomes more idle time. Grain rises a little and starvation falls (the starvation numbers are small and vary a lot between islands), but no more people live. The model assumed tools turned straight into food (hunger 8.2% → 6.7%); the game says the effect is about a third of that. So <b>the iron chain's main value is as goods to carry out, not as farm output</b>: what the mine really gives the island is something for the skipper to load, which keeps salt and cloth coming without debt. Iron for farms starts to matter when labour gets short: in a town, or at harvest.</p>
+<p class="mute">Seeds and runs: GitHub workflow "Together iron" run 48996777177; each island one run per arm; the gift arm puts iron in the store, and the game's own mending and forging use it.</p>
+<h3>Firewood by boat</h3>
+<p id="boat-result">Measuring: 24 runs on GitHub (founders 200 game years and populous 40 game years, with and without the prototype). The year-20 saves already show why little is expected: medium seed 1 has 1 household with a boat in 64 villages, small seed 3 none, and no village has run out of wood, because households already fell beyond their allotment (since #844).</p>
+
+<h2 id="seal">Seal hunting (added 12 Dec)</h2>
+<p>Kim asked to add seal hunting to the mix. It is the outer shore's own winter trade, so it was added to the model as one more switch (<code>seal</code> in <code>model.py</code>, run by <code>seals.py</code>: 25 scenarios × 8 islands × 6 runs × 100 game years) and drawn into the mock at Larsmark, a village on the open sea south of the harbour.</p>
+<figure><img src="desk-seal.jpg" alt="Mock: the seal camp at Larsmark on the real island, with the hunters' hut, try-pot, skins on frames, oil casks, boats, and seals hauled out on the skerries"><figcaption>The seal camp at Larsmark (medium seed 1, year 20 of a real run): the hunters' hut by the landing, the try-pot where blubber is boiled into train oil, sealskins drying on frames, oil casks waiting for the skipper, and seals hauled out on the skerries.</figcaption></figure>
+<h3>What history gives</h3>
+<ul>
+<li>On Åland and the outer skerries grey and ringed seals were hunted for <b>blubber (boiled into train oil), skins and meat</b>. Åland's 1500s dues were paid in seal blubber and cod rather than grain, and seal tithes are recorded there from the 1330s (<a href="https://www.sciencedirect.com/science/article/abs/pii/S2352409X19302305">Kivikero, Gustavsson and Storå 2020</a>; earlier research in <code>docs/future/fishing-village/research.md</code>).</li>
+<li>In the Kvarken archipelago sealing and fishing were the main living until the late 1700s. Most men went out on the winter hunt, together from the village; a trip could last two months, and in mild winters with no ice the catch failed (<a href="https://www.uppslagsverket.fi/sv/view-170045-Saelar">Uppslagsverket Finland, Sälar</a>; <a href="https://www.kvarkenguide.org/historiasv.html">Kvarkens naturguide</a>).</li>
+<li><b>The Church counted seal meat as fish</b>, so it could be eaten on fast days, and Lent fell in the best hunting time, late winter. A Swedish castle's accounts from the late 1400s show seal served only before Easter (cited in the Åland study above). In Denmark and Norway seals were not treated as fish.</li>
+<li>Seals also robbed the fishers' nets, sometimes of a whole set.</li>
+</ul>
+<h3>What the game has for it today</h3>
+<ul>
+<li><b>Outer-shore villages</b> (a green within 2 steps of open sea): 5 to 14 an island, of 21 to 71 villages.</li>
+<li><b>Sound ice</b> (<code>sim/climate</code>) bears in the middle world only in hard winters (warmth −0.5 or colder), from about 19 to 28 game days after autumn day 1, so late winter into early spring: exactly the historical season. In a northern world (62° N) it bears every winter.</li>
+<li><b>Boats</b>: 0 to 6 households an island have one, because the boat project is only begun for fishing water. So today a seal hunt could only go out in hard winters.</li>
+</ul>
+<h3>Model results</h3>
+<p>Proposed numbers (no historical catch figures were found): half the outer-shore households hunt, 90 game hours each (two thirds in late winter, a third in early spring); 8 seals a hunting household at a full stock; a seal gives 2 rations of meat and 4 rations' worth of oil and skin; the skerries hold 120 seals a hunting village, regrowing 8% a year, with 3% of a full stock swimming in from the wider sea.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>mean of 8 islands × 6 runs, last 20 game years</th><th>without seals</th><th>with seals</th></tr></thead>
+<tbody>
+<tr><td>seals taken a game year (island)</td><td class="n">0</td><td class="n">49</td></tr>
+<tr><td>hungry share of need, today's systems only (%)</td><td class="n">8.17</td><td class="n">7.88</td></tr>
+<tr><td>skipper alone: debt (rations)</td><td class="n">997</td><td class="n">775</td></tr>
+<tr><td>all but the mine: skipper's debt (rations)</td><td class="n">7,572</td><td class="n">7,571</td></tr>
+<tr><td>all but the mine: runs with a harbour town</td><td class="n">56%</td><td class="n">62%</td></tr>
+<tr><td>all systems: fisher households</td><td class="n">16.3</td><td class="n">15.6</td></tr>
+<tr><td>all systems: runs with a harbour town</td><td class="n">88%</td><td class="n">88%</td></tr>
+</tbody></table></div>
+<figure><img src="seal-stock.png" alt="Charts: seals left and seals taken over 100 game years for five settings"><figcaption>The stock decides the hunt. With seals refilling from the wider sea the stock settles near 60% and about 50 seals a year are taken; a closed stock is hunted down to 15% and 9 seals a year; with today's boats the hunt only goes out in hard winters (about 20 a year).</figcaption></figure>
+<ol>
+<li><b>A side income, not a pillar.</b> About 50 seals an island a year: roughly 200 rations of oil and skins and 100 of meat. It helps a skipper who has little else to load (debt −22%) and tips one more island in eight into a town where there is no mine, but <b>it cannot replace the mine's iron as cargo</b>: the skipper's debt on a mine-less island is the same with or without seals, and doubling the worth of a seal barely changes it. History agrees: in the south seals were a supplement; only in the far north (Kvarken) were they a living.</li>
+<li><b>It joins the fish chain through the church.</b> With a church, seal meat is fast-day food, and the outer villages sell nearly all of it (95 of 97 rations a year) along the same ways as herring. It takes a little of the fishers' market (16.3 → 15.6 households): seal and herring compete for Lent; they do not feed each other.</li>
+<li><b>The stock is the real limit.</b> A hunter's catch above about 4 seals a season changes almost nothing, because the skerries run short first. Without seals coming in from the wider sea the hunt eats its own stock within two generations.</li>
+<li><b>Boats again.</b> Like firewood at the harbour, the seal hunt needs boats on the outer shore, which today's game only builds for fishing. A boat for the hunt (or for carrying firewood) is the shared step.</li>
+</ol>
+<p><b>How it could fit (Proposed):</b> a seal hunt as a winter stay away (<code>sim/away</code>) from an outer-shore village, on foot over sound ice when it bears or from a boat at the ice edge; three goods: seal meat (dried on the rack, counts as fish on fast days), train oil (a new keeping good for lamps, tanning and tar, carried out by the skipper) and sealskin (a kind of hide); and a seal stock for each stretch of open sea that regrows and is refilled from the sea beyond the map.</p>
+
+<h2 id="critical">What else is critical</h2>
+<h3>1. Firewood at the harbour is the town's first wall</h3>
+<p>Once the harbour grows past what its own woods carry, cold losses rise from 0.02 to 1.7 households a game year. Buying firewood from village margins within 9 walking hours is not enough. Letting wood come <b>by boat from 24 hours away, from standing forest too</b>, drops cold losses to 0.07, lifts people to 1,344 (the best of all scenarios) and every island gets its town, while the forest falls only from 0.85 to 0.79 of its full stock. This fits Kim's decision of 11 to 12 December (firewood and timber tradable, bulk trade by boat as a later thread): <b>bulk firewood by boat is the most valuable single next step for a town</b>.</p>
+<h3>2. Charcoal: the honest yield is too low for the map, but not by much</h3>
+<p>Swept from the historical yield (1) to ten times it, with all systems on:</p>
+<figure><img src="sweep-charcoal.png" alt="Six small charts against charcoal yield: miners, blooms sold, skipper's debt, cold losses, town share, tools"><figcaption>Charcoal yield sweep, 8 islands × 6 runs for each point, firewood on foot (blue) and by boat too (green).</figcaption></figure>
+<ul>
+<li>Miners and blooms rise steadily up to about 4 times the yield, then stop: above that the ore and the households, not the charcoal, set the limit.</li>
+<li>At the honest yield the chain still runs, smaller: 2.7 miner households, 89 blooms a game year. Farm tools stay at 0.92 at every yield, so even a small mine keeps the farms' tools whole. What the honest yield breaks is the skipper's books: debt 2,900 against 1,700 from 1.5 times up.</li>
+<li>The town share is 75% at 1 to 1.5 times and 88% from 2 times up. With firewood by boat it is 100% at every yield.</li>
+</ul>
+<p>So the compression needed is about 2 times, not 3. This is a tuning choice under Kim's compression of conversion rates, not a mechanism.</p>
+<h3>3. Fast-day demand decides the fishers</h3>
+<p>With 2 rations of herring a person a game year bought on fast days, 16 fisher households form; with 1, 9; with 0.5, 5 and the town on only half the runs. The church does not make fishers by itself: it makes the <b>market</b> they sell into.</p>
+<figure><img src="sweep-herring.png" alt="Three charts against fast-day herring: fishers, town share, cold losses"><figcaption>Fast-day herring sweep. Fishers grow in line with demand; the town share levels off at 1.5 rations; cold losses grow with the town.</figcaption></figure>
+<h3>4. Ore placement decides the skipper's fate</h3>
+<p>Without iron to carry out, the skipper's books do not balance (medium 3: 10,800 debt). Doubling the skins and seal households sell halves that debt (2,600). Proposed: the generator places at least one workable ore site (ore + stream within 10 steps) per main island, the way the salt spring is placed on the main island.</p>
+<h3>5. Things that did not matter</h3>
+<p>The peddler (the merchants already reach far villages), the estate (0.35 tenant farms on average; the big mill was never built, as in the estate prototype), the skipper's call cost (120 or 240), credit on or off (the chain works without credit; credit only shifts timing), household growth 1% or 2.2%.</p>
+<figure><img src="sensitivity.png" alt="Sensitivity chart"><figcaption>Sensitivity of the all-systems case to each chosen value.</figcaption></figure>
+
+<h2 id="contrast">Contrast: against a farming island, and system against system</h2>
+<ul>
+<li><b>Farming island (base)</b>: no specialists, tools at half, salt short in many villages, hunger 8.2%. Idle labour stays idle: a third of summer, half of winter.</li>
+<li><b>All systems</b>: 12.4% of households live by something other than farming; idle winter labour goes into mining and charcoal, autumn into herring. Hunger falls to 6.7%, mostly through whole tools (more work done a game hour) and salt for keeping.</li>
+<li><b>Mine against fish</b>: the iron chain improves farms (tools); the fish chain makes the town (households at the harbour). The town needs both: removing either drops the town share to 56% (mine) or 12% (fishing).</li>
+<li><b>Skipper against merchants</b>: the skipper is the island's door, the merchants its corridors. A door without corridors (skipper alone) makes 0.6 calls a game year; corridors without a door (merchants alone) only spread salt.</li>
+<li><b>Church against gathering</b>: churches are many and small (6 to 15 an island) because travel is slow; each one becomes a weekly meeting place that carries iron, salt and herring further than the yearly gathering.</li>
+</ul>
+
+<h2 id="fit">How it could fit the game (all proposed)</h2>
+<ol>
+<li><b>Order of building</b>, following the chains: bulk firewood and timber by boat; the church's fast days as a demand for fish (with salt); the mine and furnace with charcoal from the household's own wood; the merchant as an occupation based at the harbour; the skipper's calls last, once there is iron to carry. Peddler and estate can wait.</li>
+<li><b>No new gates.</b> Every specialist in the model forms because it earns more than farming at the prices of its channel; every rule is an act a pawn can do (dig ore, burn charcoal, sail, sell at the church door). This fits "Actions vs goals" and "One logic".</li>
+<li><b>Generator</b>: a workable ore site per main island (ore + stream within 10 steps), as the salt spring.</li>
+<li><b>Tuning</b> (for Kim's tuning runs, not changed here): charcoal yield about ×2 (×3 used in the model; the sweep shows ×2 is enough); fast-day herring 1.5 to 2 rations a person a game year.</li>
+<li><b>Measure</b>: the stats page could add non-farm share, tools whole, iron smelted, salt used (not held), and harbour households.</li>
+</ol>
+
+<h2 id="assume">Assumptions and choices made</h2>
+<p>Kim asked that every question be decided here. Each choice, its value and the reason. All Proposed.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>choice</th><th>value</th><th>reason</th></tr></thead>
+<tbody>
+<tr><td>Harbour site</td><td>green ≤2 steps from open sea, most households reached by boat</td><td>the harbour prototype's cove rule; the fair merchant found the harbour the best base</td></tr>
+<tr><td>Mine site</td><td>rock ore with a stream ≤10 steps; most trees within 10; new hamlet if no village ≤15 steps</td><td>the furnace needs water for its bellows; charcoal is the binding cost</td></tr>
+<tr><td>A bloom</td><td>25 kg, worth 30 rations</td><td>game worth of a bloom; mining prototype</td></tr>
+<tr><td>Farm tool need</td><td>0.35 bloom a household a game year</td><td>today's TOOLS wear and mend rates</td></tr>
+<tr><td>Charcoal yield</td><td>×3 the historical (swept from ×1 to ×10)</td><td>the map's forest cannot carry the honest yield; same compression as the mining prototype</td></tr>
+<tr><td>Mine opens</td><td>game year 5</td><td>the founders need a few years to clear and build</td></tr>
+<tr><td>Skipper</td><td>2 calls a game year, a call costs 120, margin 20%, credit up to 40 a household, iron bought at 0.8 of worth</td><td>harbour and skipper-credit prototypes</td></tr>
+<tr><td>Fast days</td><td>2 rations of herring a person a game year, bought at the church</td><td>about a third of days were fast days; low against history because fish is already a large share of food in the game</td></tr>
+<tr><td>Parish</td><td>2 travel hours; a church costs 1,500 rations and 6 hours a household; built by a rich patron, or voted from year 30 every 5 years by 10+ households</td><td>church prototype; parishes were walking distance</td></tr>
+<tr><td>Serving households</td><td>one a 1,500 rations of trade at the harbour</td><td>a town needs innkeepers, carriers, craftsmen; set so that servers are about a third of non-farmers</td></tr>
+<tr><td>Estate</td><td>a lord from the richest household worth 1,200+; 3% of distressed farms sold a game year at 600; avrad 25%</td><td>estate prototype (Kim: avrad only)</td></tr>
+<tr><td>Firewood trade</td><td>from village margins within 9 walking hours (sensitivity: by boat, 24 h)</td><td>Kim made firewood tradable (11 Dec); bulk by boat is a later thread</td></tr>
+<tr><td>Town</td><td>harbour with 15+ households, half not farming, for 3 game years (strict: fishers not counted)</td><td>a label read from measures, never a switch</td></tr>
+<tr><td>Wealth</td><td>decays 8% a game year; cloth bought with 5% of it</td><td>keeps hoards from growing without bound in a model with no other sinks</td></tr>
+</tbody></table></div>
+<p class="mute">Limits: the model is not the game. It has no pawns, no days, and no plans: households react once a game year. Prices are fixed worths, not bargained. The mock places buildings by hand; the game would place them by the same rules as farms ("One logic").</p>
+
+<h2 id="files">Files</h2>
+<ul>
+<li><code>docs/mocks/together/</code>: <code>extract.js</code> (island geography from a save), <code>model.py</code>, <code>experiments.py</code> (the 61 scenarios), <code>table.py</code>, <code>today.py</code>, <code>figures.py</code>, <code>mock.js</code> + <code>plan.js</code> + <code>extra.js</code> (the screenshots, from a run save that is not committed), <code>README.md</code>.</li>
+<li>Runs: GitHub Actions 48986383201 (small seeds 3, 7, 11, 42) and 48986471325 (medium seeds 1 to 4), 20 game years, populous; saves kept as run artifacts only.</li>
+</ul>
+</div></main>
+</body>
+</html>
