@@ -18,6 +18,7 @@ import * as M_sim_cottageplan from './cottageplan.ts';
 import * as M_sim_expansion from './expansion.ts';
 import * as Value from './value.ts';
 import { roofless } from './building.ts';
+import { jobs, goals } from './tasks.ts';
 //   carry it home (wood; the goal fell), cut it into firewood at the house (firewood) or where it lies (cutpile; the goal firewood, VB-1931),
 //   with the woodpile's reads the other modules take (fuelFree, timberOf, pileOf, fireAmount) and the hours of a load (WOOD_HOURS)
 // Like sim/chores, it takes from the world (sim/forest's trees, sim/lying's piles) and puts into the house (sim/stores' timber and wood), so
@@ -68,7 +69,7 @@ function cuttableAt(st: State, hid: number, tile: number) {
 // The loads a fell task at `tile` of a plan of household hid's members has still to bring home (0 when there is none; the fell goal).
 const plannedLeft = (st: State, hid: number, tile: number) => {
   for (const pp of plansIn(st, hid)) {
-    const t = pp.tasks.find((x) => x.key === undefined && x.kind === 'fell' && x.site === tile);
+    const t = pp.tasks.find((x) => x.key === undefined && x.kind === 'wood' && x.site === tile);
     if (t) return (t.n || 1) - (t.got || 0);
   }
   return 0;
@@ -287,15 +288,16 @@ const KINDS: Record<string, JobKind> = {
     methods: [{ name: 'from the forest', steps: fromWoods('site') }],
     // lived by while the house is cold or the pile will not feed tonight's fire (VB-1547) and no timber is home to cut: a load felled is
     // carried home after work
-    vital: (st: State, j) => {
-      const hh = st.households[j.farm.household];
-      return !timberLoose(st, hh) && fireShort(st, hh);
+    rhythm: {
+      vital: (st: State, j) => {
+        const hh = st.households[j.farm.household];
+        return !timberLoose(st, hh) && fireShort(st, hh);
+      },
     },
     // 3 in a cold house with no timber to cut (VB-327: above cooking's 2.2); 2.2 when the pile and the timber are nearly out; else
     // their shortfall of the goal, and more in autumn
     // its worth (sim/value, Kim 4 Dec): a tree's firewood against the pile and the timber home, over the felling and the cutting
     worth: (st: State, j) => tripWorth(st, st.households[j.farm.household]),
-    urgency: (st: State, j) => Value.urgencyOf(tripWorth(st, st.households[j.farm.household])),
     // a tile drawn from the village's wood, but for a trip the plan sent to a tile of its choosing (`chosen`)
     // the head's choice of the tile (pawn controller step 4c: sim/forest pickWood, the shortest walk as it reckons it), for a
     // household's trip; a village's drawn
@@ -322,7 +324,7 @@ const KINDS: Record<string, JobKind> = {
       for (const pp of plansIn(st, hh.id))
         for (const t of pp.tasks)
           if (
-            t.kind === 'fell' &&
+            t.kind === 'wood' &&
             t.key === undefined &&
             (t.got || 0) < (t.n || 1) &&
             (st.w.trees[t.site] > 0 || leftAtFell(st, hh.id, t.site).wood > 0)
@@ -331,7 +333,6 @@ const KINDS: Record<string, JobKind> = {
     },
   },
   firewood: {
-    daily: true, // its hours reserved before anything authored (VB-1755)
     verb: 'Cutting firewood',
     go: 'Going home to cut firewood',
     name: 'Cut firewood',
@@ -364,11 +365,13 @@ const KINDS: Record<string, JobKind> = {
     ],
     // as the trip to the woods was before the split: lived by while the house is cold or the pile will not feed tonight's fire; and
     // then begun after work too, until MATCH.day.evening (sim/day eveningCall), as the load of the old trip came home with its wood
-    vital: (st: State, j) => fireShort(st, st.households[j.farm.household]),
-    evening: (st: State, j) => fireShort(st, st.households[j.farm.household]),
+    rhythm: {
+      every: 1,
+      vital: (st: State, j) => fireShort(st, st.households[j.farm.household]),
+      evening: (st: State, j) => fireShort(st, st.households[j.farm.household]),
+    },
     // its worth (sim/value, Kim 4 Dec): a load's firewood against the pile, over the cutting
     worth: (st: State, j) => cutWorth(st, st.households[j.farm.household]),
-    urgency: (st: State, j) => Value.urgencyOf(cutWorth(st, st.households[j.farm.household])),
     // at the house: for a firewood task of a member's plan, while timber that no building holds back is home, whatever the pile
     // (VB-1932); else by the head's rule, while timber is home and the pile wants it (fireAmount: below the season's goal, or the house
     // cold); a second job below its woodSecond with more than a load home
@@ -404,7 +407,6 @@ const KINDS: Record<string, JobKind> = {
     hands: 1,
     type: 'wood',
     worth: (st: State, j) => cutWorth(st, st.households[j.owner.id]),
-    urgency: (st: State, j) => Value.urgencyOf(cutWorth(st, st.households[j.owner.id])),
   },
 };
 // the cutting where timber lies: a load of it cut at the tile into the hand (its own first, then nobody's), carried home and stacked
@@ -461,6 +463,14 @@ function leftAtFell(st: State, hid: number, tile: number) {
 }
 const fell: GoalKind = {
   noun: 'felling',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Fell timber',
+    icon: 'act:chop',
+    offer: 'Fell timber here',
+    done: 'timber felled here and carried home',
+    recipe: { at: ['woods'], needs: [], gives: ['timber'] },
+  },
   mark: null,
   kinds: ['wood'],
   which: ['home', 'bare', 'gone'],
@@ -473,7 +483,7 @@ const fell: GoalKind = {
   at: (st: State, hid: number, tile: number) => {
     const f = homeOf(st, hid);
     if (!f || st.households[hid].dissolved || !st.villages[f.village]) return null;
-    const t = taskAt(st, hid, 'fell', tile);
+    const t = taskAt(st, hid, 'wood', tile);
     return { f, tile, n: t ? t.n : 1, got: t ? t.got : 0 };
   },
   none: () => 'the household has no farm to carry timber home to',
@@ -519,7 +529,7 @@ function woodTile(st: State, j: Job) {
 const fellPlanned = (st: State, hid: number) =>
   plansIn(st, hid).some((pp) =>
     pp.tasks.some(
-      (t) => t.key === undefined && t.kind === 'fell' && t.got !== undefined && t.n !== undefined && t.got < t.n,
+      (t) => t.key === undefined && t.kind === 'wood' && t.got !== undefined && t.n !== undefined && t.got < t.n,
     ),
   );
 // The cuttings where timber lies (KINDS.cutpile): one for each firewood task off the house of a plan of the household's members, while
@@ -545,6 +555,14 @@ Lying.keep(
 );
 const firewood: GoalKind = {
   noun: 'firewood',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Cut firewood',
+    icon: 'good:wood',
+    offer: 'Cut firewood',
+    done: 'the timber at home cut into firewood',
+    recipe: { at: ['house'], needs: ['timber'], gives: ['firewood'] },
+  },
   mark: null,
   kinds: ['firewood', 'cutpile'],
   which: ['cut', 'full', 'gone'], // 'full' only in a save from before VB-1932, when the task ended at the season's goal
@@ -600,5 +618,6 @@ const firewood: GoalKind = {
     return timberFree(st, hh) > 0 && !st.jobs.has(`firewood:h${hid}`);
   },
 };
-const GOALS = { fell, firewood };
-export { KINDS, GOALS, WOOD_HOURS, FELL_MAX, fireAmount, fuelFree, timberOf, timberFree, pileOf };
+jobs('sim/wood', KINDS, { wood: [50, ['farmAfterPlans', 40]], firewood: [880, ['farmAfterPlans', 50]], cutpile: 890 });
+goals('sim/wood', { wood: fell, firewood });
+export { KINDS, WOOD_HOURS, FELL_MAX, fireAmount, fuelFree, timberOf, timberFree, pileOf };

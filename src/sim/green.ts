@@ -22,6 +22,7 @@ import * as VB from '../vb.ts';
 import { WELL_KEEP } from './wells.ts';
 import type { Post } from './kinds.ts';
 import { setStones } from './ground.ts';
+import { jobs, sharedRule } from './tasks.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -444,6 +445,8 @@ Object.assign(KINDS.wellstone, {
   places: { well: (st: State, g: Goal) => g.job.dest },
   can: { source: (st: State, g: Goal) => stoneFree(st, g.job) },
 });
+jobs('sim/green', KINDS, { green: [400, ['village', 20]], wellstone: 410, well: 420, sweep: 430 });
+sharedRule('sim/green', 'village', 70, wellWork);
 export {
   KINDS,
   greenWork,

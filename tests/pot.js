@@ -249,7 +249,7 @@ check(ECON.uncooked === 0.75, 'uncooked grain: a ration feeds 0.75');
 }
 
 // --- a run: fish and gathered food go into pots, a cook at work at the end of work finishes, the state keeps its invariants
-check(KINDS.cook.late === true, "the cook's job is finished after the end of work");
+check(KINDS.cook.rhythm?.late === true, "the cook's job is finished after the end of work");
 {
   const st = Sim.seed(world7, 7, 'heirs', null, { spring: true }); // heirs: larger households, where a cook is still at the pot at the end of work (at 12 tiles an hour
   // the founders' cooks are done by then)

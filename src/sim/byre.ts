@@ -16,6 +16,7 @@ import type {
   SheepCull,
 } from '../types.ts';
 import type { Cal } from './rules.ts';
+import { MATCH } from './roles.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce } from './customs.ts';
@@ -40,6 +41,7 @@ import * as M_sim_facilityrecords from './facilityrecords.ts';
 import { trample } from './fields.ts';
 import { isStanding } from './landyear.ts';
 import { fenceCondition } from './belongings.ts';
+import { jobs, goals, sharedRule } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -827,7 +829,7 @@ const cullGoal: GoalKind = {
   gone: (st: State, { hh }: CullWhere) => (marks(st, hh) ? null : 'culled'),
   deadline: () => null,
 };
-const GOALS = { cull: cullGoal };
+goals('sim/byre', { cull: [cullGoal, 2150] });
 // Each household's cattle left by the farm yesterday may stray into a crop (sim/clock, CALENDAR: strays; VB-136).
 function strays(st: State, c: Cal) {
   for (const liveId of st.liveHouseholds || []) {
@@ -858,7 +860,7 @@ const byreStands = (st: State, j: Job) => {
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).
 const KINDS: Record<string, JobKind> = {
   fodder: {
-    daily: true, // its hours reserved before anything authored (VB-1755)
+    rhythm: { every: 1 }, // its hours reserved before anything authored (VB-1755)
     verb: 'Feeding and mucking out in the byre',
     go: 'Going to the byre',
     // VB-1670: on a farm with no byre standing (farmstead.byre, sim/byrehouse) the animals are foddered where they stand
@@ -880,7 +882,12 @@ const KINDS: Record<string, JobKind> = {
     available: byreWork,
   },
   milk: {
-    daily: true, // its hours reserved before anything authored (VB-1755)
+    rhythm: {
+      every: 1, // its hours reserved before anything authored (VB-1755)
+      // a recurring task from the start of work to MATCH.urgency.milkLateHour, while the household has animals in milk
+      recur: { from: WORK[0], to: MATCH.urgency.milkLateHour },
+      while: (st: State, hh: Household, c: Cal) => dayHours(st, hh, 'milk', c) > 0,
+    },
     verb: 'Milking the cows',
     go: 'Going to milk the cows',
     name: 'Milk the cows',
@@ -957,9 +964,10 @@ function cullLoaded(st: State) {
   for (const herd of st.herds) if (herd.cull) for (const e of herd.cull) if ('sheep' in e && e.sheep) e.lot ??= 1;
 }
 VB.migration(100, cullLoaded);
+jobs('sim/byre', KINDS, { fodder: 170, milk: 190, slaughter: 200, shear: 210, salt: 220 });
+sharedRule('sim/byre', 'farm', 30, byreWork);
 export {
   KINDS,
-  GOALS,
   byreWork,
   spoilHay,
   hayLoss,

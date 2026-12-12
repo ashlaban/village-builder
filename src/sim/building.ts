@@ -53,6 +53,7 @@ import { stoneLacking, stoneIn } from './wells.ts';
 import { heldFarms } from './ownership.ts';
 import { fenceCondition, keepFence } from './belongings.ts';
 import { setStones } from './ground.ts';
+import { jobs, sharedRule } from './tasks.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -617,7 +618,7 @@ function buildStep(st: State, plan: HouseholdPlan, hh: Household) {
 // Whether the plan of household hh's head (its controller's, VB-1746; the played pawn's before) holds the foundation task of farm f's
 // house (VB-1663): a step authored, which stands (the raising is posted when the plan says, not in the slack: VB-1753).
 const foundationAsked = (st: State, hh: Household, f: Farmstead | null) => {
-  return !!f && headPlan(st, hh).some((t) => t.key === undefined && t.kind === 'foundation' && t.site === f.house);
+  return !!f && headPlan(st, hh).some((t) => t.key === undefined && t.kind === 'stonebase' && t.site === f.house);
 };
 // The slack of the year, when a house is raised: the first half of summer, and winter.
 const slack = (c: Cal) => (c.season === 1 && c.sday < SEASON_DAYS / 2) || c.season === 3;
@@ -829,7 +830,7 @@ const KINDS: Record<string, JobKind> = {
     hours: Water.WATER.draw,
     hands: 1,
     type: 'household',
-    vital: true,
+    rhythm: { vital: true },
     spot: (st: State, a: Agent, j: Job) => {
       const w = st.w;
       return w.fresh[j.site] === FRESH.WELL
@@ -1093,6 +1094,31 @@ Methods.bring(KINDS.leftGrain, 'leftGrain', {
   },
 });
 const X_PAGE = ['boothCondition'] as const;
+jobs('sim/building', KINDS, {
+  foundation: 250,
+  walls: 260,
+  roof: 270,
+  barnbase: 280,
+  barnwalls: 290,
+  barnroof: 300,
+  timber: 310,
+  booth: 320,
+  shelter: 330,
+  boothwater: [340, ['island', 50]],
+  leftTimber: 350,
+  leftGrain: 360,
+  pick: 370,
+  quarry: 380,
+  raise: 390,
+});
+jobs('sim/building', UPKEEP, {
+  mend: [460, ['farmAfterPlans', 100], ['village', 10]],
+  repair: [470, ['farmAfterPlans', 110]],
+});
+sharedRule('sim/building', 'farmAfterPlans', 20, shelterRule);
+sharedRule('sim/building', 'farmAfterPlans', 140, stoneWork);
+sharedRule('sim/building', 'island', 30, stakedWork);
+sharedRule('sim/building', 'island', 40, timberWork);
 export {
   X_PAGE as PAGE,
   UPKEEP,

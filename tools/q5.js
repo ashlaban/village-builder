@@ -88,7 +88,7 @@ function run(VB, duties) {
       if (c.hour === evening)
         for (const j of st.jobs.values()) {
           const K = KINDS[j.kind];
-          if (K.daily && K.vital === true) unmet += Math.max(0, D.hoursLeft(st, j));
+          if (K.rhythm?.every === 1 && K.rhythm?.vital === true) unmet += Math.max(0, D.hoursLeft(st, j));
         }
     }
     return {

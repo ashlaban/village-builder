@@ -42,7 +42,10 @@ review();
   const T = D.dutyTypes();
   for (const [type, kinds] of T)
     for (const k of kinds)
-      assert.ok(KINDS[k].type === type && (KINDS[k].daily || KINDS[k].vital), `${k} is recurring work of ${type}`);
+      assert.ok(
+        KINDS[k].type === type && (KINDS[k].rhythm?.every === 1 || KINDS[k].rhythm?.vital),
+        `${k} is recurring work of ${type}`,
+      );
   for (const k of ['plow', 'sow', 'reap', 'haul', 'mow', 'hay', 'thresh'])
     assert.ok(!(T.get(KINDS[k].type) || new Set()).has(k), `${k} is never a duty's`);
   assert.ok(T.has(KINDS.wood.type) && T.has(KINDS.water.type), 'the wood and the water are');

@@ -27,6 +27,7 @@
   "sim/roles.ts",
   "sim/house.ts",
   "sim/registry.ts",
+  "sim/tasks.ts",
   "sim/events.ts",
   "sim/steps.ts",
   "sim/commands.ts",

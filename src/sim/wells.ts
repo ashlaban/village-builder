@@ -13,6 +13,7 @@ import { log, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
 import * as Stores from './stores.ts';
+import { jobs } from './tasks.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -221,4 +222,5 @@ function seedWells(st: State) {
       Records.seedOn(st, f, 'well');
 }
 VB.migration(146, seedWells); // an older save's farm wells: facilities of their farms (VB-2137 part 5)
+jobs('sim/wells', KINDS, { housewell: 790 });
 export { KINDS, WELL_KEEP, pays, stoneLacking, siteWell, stoneIn, seedWells };

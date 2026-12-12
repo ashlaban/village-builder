@@ -41,10 +41,13 @@ const waterAt = (d, h) => {
 };
 // the rule's declarations: water and cooking lived by, and the water alone begun in the evening
 check(
-  KINDS.water.vital === true && KINDS.cook.vital === true && !KINDS.reap.vital && !KINDS.clear.vital,
+  KINDS.water.rhythm?.vital === true &&
+    KINDS.cook.rhythm?.vital === true &&
+    !KINDS.reap.rhythm?.vital &&
+    !KINDS.clear.rhythm?.vital,
   'the kinds lived by',
 );
-check(KINDS.water.evening && !KINDS.cook.evening, 'only the water is begun in the evening');
+check(KINDS.water.rhythm?.evening && !KINDS.cook.rhythm?.evening, 'only the water is begun in the evening');
 // the water's rule posts at the end of work's last ask (18:00) and not from the evening's hour
 const posted = [],
   waterWas = hh.waterDay;

@@ -248,7 +248,7 @@ function atRisk(st: State, hh: Household, ctx: Ctx, c: Cal) {
       K = KINDS[j.kind];
     if (!(u > 1e-9) || !(left > 0) || m[1] >= K.hands) continue;
     let R = 0;
-    if (K.late) R = (hh.members.filter((id: number) => st.pawns[id].died === null).length * u) / left;
+    if (K.rhythm?.late) R = (hh.members.filter((id: number) => st.pawns[id].died === null).length * u) / left;
     else if (j.field && CROPS[j.field.crop] && Hands.shortOf(st, [[j, left, m[0]]], c) > 0)
       R = (Estimate.fieldYield(j.field.crop) * u) / left; // sim/estimate's one reckoning of a field's yield
     if (R > 0) out.push([j, u, R]);
@@ -516,23 +516,17 @@ function lapse(st: State, hh: Household, plan: PlanBase, id: number | null = nul
 // The head's review of the days ahead (sim/plans' planReviewed, about 0.7 a household-day): its duties lapsed go, and the default author
 // gives those no member holds (dutiesToGive), while SWITCH.duties is on. What a controller gave through assign stands until its holder is absent.
 // ---- recurring tasks (Kim, 3 Dec 2026: the chores are plan tasks themselves, recurring at a fixed interval, with an optional window) ----
-// @tunable RECUR: a household's recurring tasks as its default author sets them, each {every (days), from, to (the hours of its window)},
-//   from the hours the kinds' rules keep today: the water from the hour before work to the evening's (MATCH.day.evening), the meal in
-//   the evening, from two hours before the end of work to the evening's (it is carried past the end of work, as it is vital: measured
-//   3 Dec, a meal held inside the working day took its hours from the fields, seed 7 hungry ten times as often), milking from the start
-//   of work to MATCH.urgency.milkLateHour (while the household has animals in milk). Kim, 3 Dec: water, cooking and milking first.
-const RECUR: Record<string, { every: number; from: number; to: number }> = {
-  water: { every: 1, from: WORK[0] - 1, to: MATCH.day.evening },
-  cook: { every: 1, from: WORK[1] - 2, to: MATCH.day.evening },
-  milk: { every: 1, from: WORK[0], to: MATCH.urgency.milkLateHour },
-};
-// Household hh's recurring tasks as its default author sets them now (RECUR): milking while it has animals in milk.
+// A household's recurring tasks as its default author sets them: each kind whose rhythm has `recur` (sim/kinds Rhythm: the water, the
+// meal, the milking), {every (days), from, to (the hours of its window)}, while its rhythm's `while` holds (milking: animals in milk).
+let RECURS: string[] | null = null;
+const recurKinds = () => (RECURS ||= Object.keys(KINDS).filter((x) => KINDS[x].rhythm?.recur));
+const recurs = (k: string) => !!(k && KINDS[k] && KINDS[k].rhythm?.recur);
 function recurFor(st: State, hh: Household, c: Cal) {
   const out: Steps.Recur[] = [];
-  for (const k of Object.keys(RECUR)) {
-    if (k === 'milk' && !(Byre.dayHours(st, hh, 'milk', c) > 0)) continue;
-    const R = RECUR[k];
-    out.push({ recur: k, every: R.every, window: { from: R.from, to: R.to } });
+  for (const k of recurKinds()) {
+    const R = KINDS[k].rhythm!;
+    if (R.while && !R.while(st, hh, c)) continue;
+    out.push({ recur: k, every: R.every || 1, window: { from: R.recur!.from, to: R.recur!.to } });
   }
   return out;
 }
@@ -761,7 +755,7 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
       enter(ctx, id, head, j.key, null, had - capOf(ctx, id));
       continue;
     }
-    if ((K.first || pressing(st, j)) && !j.claims.length) {
+    if ((K.rhythm?.first || pressing(st, j)) && !j.claims.length) {
       heads.set(id, head + 1);
       enter(ctx, id, head, j.key, null, had - capOf(ctx, id));
     } else if (dueToday(st, j) && !j.claims.length && !due.has(id)) {
@@ -778,10 +772,10 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
 // pile will not feed tonight's fire. It comes first in the day and heads its hand's list, as the water does, whatever its fit.
 const pressing = (st: State, j: Job) => {
   const K = KINDS[j.kind];
-  return !!K.daily && typeof K.vital === 'function' && carriedOn(st, j);
+  return K.rhythm?.every === 1 && typeof K.rhythm?.vital === 'function' && carriedOn(st, j);
 };
 const dueToday = (st: State, j: Job) => {
-  if (KINDS[j.kind].late) return true;
+  if (KINDS[j.kind].rhythm?.late) return true;
   const c = cal(st.t);
   return j.kind === 'sow' && windowEnd(st, j, c) === doyOf(c);
 };
@@ -1165,7 +1159,7 @@ function eveningCall(st: State, c: Cal) {
     if (!day || !lists) continue;
     for (const j of st.jobsBy.get(`household:${id}`) || none) {
       VB.count.eveningAsk++;
-      const ev = KINDS[j.kind].evening;
+      const ev = KINDS[j.kind].rhythm?.evening;
       if (!ev || (ev !== true && !ev(st, j)) || j.claims.length || !isOpen(st, j)) continue;
       let best = null,
         at = Infinity;
@@ -1414,11 +1408,11 @@ declare module '../types.ts' {
 register('dayOrder', planFacade('dayOrder', 'Order the day', "Set the order of the household's work for the day."));
 // recur({kind, every, from, to}) and unrecur({kind}) (pawn controller step 2b; Kim, 3 Dec: the chores are plan tasks, recurring at a
 // fixed interval with an optional window): the head sets or drops a recurring task of the household's plan, as its own (author 'pawn').
-// kind one of RECUR's; every whole days, 1 or more (1 if absent); from and to the hours of its window, both or neither (no window).
+// kind one whose rhythm has `recur`; every whole days, 1 or more (1 if absent); from and to the hours of its window, both or neither (no window).
 // Planned by hand, a chore's work is posted only while its recurring task stands (sim/jobs, recurHolds).
 function recurWhy(st: State, c: OpCmd) {
   const g = c.args || {};
-  if (!RECUR[g.kind]) return `${g.kind} is not a recurring task (one of ${Object.keys(RECUR).join(', ')})`;
+  if (!recurs(g.kind)) return `${g.kind} is not a recurring task (one of ${recurKinds().join(', ')})`;
   if (g.every !== undefined && !(Number.isInteger(g.every) && g.every >= 1))
     return 'a recurring task comes every whole day or more';
   const hour = (h: unknown) => typeof h === 'number' && h >= 0 && h < 24;
@@ -1455,10 +1449,10 @@ planOp('household', 'unrecur', {
     );
   },
 });
-// Whether household hid's plan lets its rule post a chore of kind k: a kind no recurring task covers (not RECUR's), a household not
+// Whether household hid's plan lets its rule post a chore of kind k: a kind no recurring task covers (no `recur` in its rhythm), a household not
 // planned by hand, or one whose plan holds a recurring task of the kind.
 function recurHolds(st: State, hid: number, k: string) {
-  if (!RECUR[k] || !Steps.byHand(st, hid)) return true;
+  if (!recurs(k) || !Steps.byHand(st, hid)) return true;
   const plan = planOf(st, 'household', hid) as HouseholdPlan | null;
   return !!plan && Steps.recurringOf(plan).some((s) => s.what.recur === k);
 }

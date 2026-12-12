@@ -429,7 +429,7 @@ const UI_CLICKS = {
   cullstep: (d) => cullStep(d.kind, +d.d),
   cullplan: () => cullPlan(),
   fell: (d) =>
-    sayResult(playerPlan('add', { fell: +d.tile, n: +d.n }), `Added to the plan: felling, ${plural(+d.n, 'load')}.`),
+    sayResult(playerPlan('add', { wood: +d.tile, n: +d.n }), `Added to the plan: felling, ${plural(+d.n, 'load')}.`),
   trips: (d) =>
     sayResult(
       playerPlan('add', { [TRIPS[d.of].goal]: +d.tile, n: +d.n }),

@@ -3,6 +3,7 @@ import type { Household, State, Job, Farmstead, OwnerRef, ProjectPlan, PlanStep,
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { emit } from './events.ts';
+import { sharedRule } from './tasks.ts';
 // plans of steps, each opening when the one before is done; sim/plans writes them; what a building site lacks (VB-1407); and who may
 // begin a project of its own and how a step's job ends (VB-1408)
 
@@ -159,6 +160,7 @@ const landProject = (st: State, hh: Household, f: Farmstead, c: Cal, post: Post)
       post(p.side ? `${s.kind}:f${f.id}.p${p.id}` : `${s.kind}:f${f.id}`, s.place, { farm: f, hours: s.hours }, s.kind);
   }
 };
+sharedRule('sim/projects', 'farmAfterPlans', 10, landProject);
 export {
   onProject,
   landProject,

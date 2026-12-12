@@ -17,6 +17,7 @@ import { remember } from './relations.ts';
 import * as Ob from './obligations.ts';
 import * as M_sim_ironwork from './ironwork.ts';
 import { fenceCondition, keepFence } from './belongings.ts';
+import { jobs } from './tasks.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -304,4 +305,5 @@ const KINDS: Record<string, JobKind> = {
 M_sim_methods.labour(KINDS.workfence, { setOut: (st: State, a: Agent) => M_sim_ironwork.takePole(st, a) });
 // Whether the routine is open to a village (VILLAGE_ROUTINES, sim/routines): it has a fence to close.
 const wanted = (st: State, v: Village) => v.fence.length > 0;
+jobs('sim/workdays', KINDS, { workfence: [440, ['village', 30]], workclear: 450 });
 export { WORKDAY, KINDS, dayOf, wanted, judge, isWorkdayJob, households, edgeOf, isDay, begin, workOf, TASK };

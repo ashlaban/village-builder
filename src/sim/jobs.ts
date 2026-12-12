@@ -57,7 +57,7 @@ const changedFor = (owner: OwnerRef | null) => {
 // ---- planning by hand (VB-2090; design.md section 15, Planning by hand): a household whose played head has automatic behaviour off
 // posts the work of its fields, meadows and wood (the kinds the goal kinds plant, harvest, hay, fell and firewood carry) only for a
 // task of its members' plans; its daily chores and the kinds no task carries yet are posted as before (VB-2091: standing orders) ----
-const BY_HAND = ['plant', 'harvest', 'hay', 'fell', 'firewood'];
+const BY_HAND = ['plant', 'harvest', 'hay', 'wood', 'firewood'];
 let CARRIED: Set<string> | null = null;
 const carried = (k: string) => (CARRIED || (CARRIED = new Set(BY_HAND.flatMap((g) => GOALS[g].kinds)))).has(k);
 const carries = (g: string, k: string) => BY_HAND.includes(g) && GOALS[g].kinds.includes(k);
@@ -376,7 +376,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
         if (whole || !j.live || j.owner.type !== 'household' || j.owner.id !== id || !slotIn(st, hh, j, c, true))
           changedFor(j.owner);
       // a task with a deadline today that waits unmanned, opened before: slotted anew, so that its hand is called (slotIn)
-      if (gave && KINDS[K].late && now && !whole)
+      if (gave && KINDS[K].rhythm?.late && now && !whole)
         for (const j of [...now])
           if (j.kind === K && !j.claims.length && !fresh.includes(j) && !slotIn(st, hh, j, c)) changedFor(j.owner);
     }

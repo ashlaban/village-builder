@@ -731,7 +731,7 @@ function goalGot(st: State, hid: number, name: string, tile: number, by = 1) {
 // household's members counts its loads, not its trips (VB-1662: a cart's trip brings several); the first by its pawn's id.
 on('timberHome', (st: State, { household, tile, loads }) => {
   for (const pp of plansIn(st, household)) {
-    const t = pp.tasks.find((x) => x.key === undefined && x.kind === 'fell' && x.site === tile);
+    const t = pp.tasks.find((x) => x.key === undefined && x.kind === 'wood' && x.site === tile);
     if (!t) continue;
     const { n, got } = t; // a fell task's (sim/wood)
     // counted to the part of a load, so a fell task ends with none of its timber left lying (playtest round 5: the rounding ended it
