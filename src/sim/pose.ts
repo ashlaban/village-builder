@@ -81,6 +81,8 @@ function poseOf(st: State, a: Agent, at = workTick(st)) {
   return poseAt(a, l, Math.min(e, l.h.length ? l.h[l.h.length - 1] : 0), i, x, y);
 }
 // ---- the bed (VB-783; design.md, Sleeping away from home): where a pawn's day starts and ends; the stays are sim/away's ----
+// This module is the read side of sim/legs and sim/agents, which load after it and after its readers:
+// @asks agent.leg, agent.face, agent.stride, agent.homeward, agent.journey: their writers load after the modules that ask
 // A pawn on a journey is in agent.journey 'walk' while it walks a leg and 'rest' before its first leg and between legs, when it rests and
 // keeps its route (a.path, a.seg).
 const travelling = (a: Agent) => a.journey === 'walk' || a.journey === 'rest';
