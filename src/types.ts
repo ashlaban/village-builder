@@ -290,6 +290,8 @@ export interface State {
   courtDue?: CourtDue[];
   /** @state src/sim/fair.ts:30 */
   fair?: FairRecord;
+  /** timber and firewood sold at a woodpile since the start, by good (sim/woodsale) */
+  woodSales?: Record<string, { sales: number; units: number; rations: number }>;
   /** @state src/sim/ownership.ts:74 */
   titles?: Map<number, Title>;
   /** @state src/sim/tenancy.ts:25 */
@@ -1231,6 +1233,8 @@ export interface Job {
   shelter?: boolean;
   /** timber fetched to a site of felling (sim/building) */
   onSite?: boolean;
+  /** a building's timber at the farm, set down on its household's timber pile (sim/building drawHome) */
+  toPile?: boolean;
   /** a site's job: the site it works (sim/sites), and the step's place there */
   siteId?: number;
   /** a farm's own site's job, asked at its farm, not the island (sim/sites; sim/jobs islandJob) */
@@ -1500,6 +1504,10 @@ export interface HouseholdPlan extends PlanBase {
   grants: HouseholdGrants | null;
   placed: any;
   want: CowWant | null;
+  /** timber or firewood the household means to buy (sim/woodsale) */
+  buy: import('./sim/woodsale.ts').WoodBuy | null;
+  /** firewood promised to buyers, felled and cut beyond the household's own goal until fetched (sim/woodsale) */
+  sold: number;
   aim: any;
   chosen: any;
 }

@@ -1,0 +1,40 @@
+// @suite fast
+// Timber and firewood bought at a neighbour's woodpile (sim/woodsale; Kim, 11 Dec 2026): two villages on one strip of land, one beside
+// the forest and one beyond a day's walk of it. The far village has no wood of its own and buys firewood from the near one; the near
+// village, whose wood is a short walk away, fells its own and buys none. Every sale moves a back load and its price.
+const assert = require('assert');
+const VB = require('./lib/load.js').loadModules(),
+  Sim = VB.sim;
+const { tinyWorld, tinyState } = require('./lib/tiny.js');
+const { YEAR } = VB['sim/rules'];
+const rows = Array.from({ length: 12 }, () => 'FFFF' + '.'.repeat(36));
+const st = tinyState(
+  tinyWorld(rows),
+  [
+    { at: [8, 6], farms: 3 },
+    { at: [33, 6], farms: 3 },
+  ],
+  { seed: 4 },
+);
+const [near, far] = st.villages;
+assert(near.wood.length > 0, 'the near village has a wood');
+assert.strictEqual(far.wood.length, 0, 'the far village has none within a day');
+const villageOf = (hh) => st.farmsteads[hh.farmstead].village;
+const bought = new Map(); // household id -> units bought, read from the ledgers as the run goes
+const read = () => {
+  for (const hh of st.households)
+    for (const e of (hh.ledger || []).concat(hh.totals || []))
+      if (e.kind === 'sale' && (e.good === 'wood' || e.good === 'timber') && e.n > 0)
+        bought.set(hh.id, Math.max(bought.get(hh.id) || 0, e.n));
+};
+for (let d = 0; d < 96 && !(st.woodSales && st.woodSales.wood && st.woodSales.wood.sales >= 3); d++) {
+  Sim.advance(st, YEAR / 48);
+  read();
+}
+const S = st.woodSales || {};
+const sales = Object.values(S).reduce((n, x) => n + x.sales, 0);
+assert(sales >= 3, `firewood or timber was sold: ${JSON.stringify(S)}`);
+for (const [id] of bought)
+  assert.strictEqual(villageOf(st.households[id]), far.id, `only the far village buys (${id})`);
+for (const x of Object.values(S)) assert(x.units > 0 && x.rations > 0, 'a sale moves a load and its price');
+console.log(`woodsale ok: ${sales} sales, ${JSON.stringify(S)}`);

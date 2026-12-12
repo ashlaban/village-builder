@@ -205,12 +205,15 @@ assert.deepStrictEqual(
       `${what}: timber ${held} against felled ${sum('felling')}, cut ${sum('cutting')}, built ${sum('build')}`,
     );
   };
+  // the shelter's trips set their loads down on the pile (sim/building drawHome): what the shelter did not take stays as timber
+  const held0 = Stores.heldOf(hh, 'timber'),
+    felled0 = sum('felling');
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { fell: tile, n: 3 }), true);
   for (let i = 0; i < 8 * 240 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'fell'); i++)
     Sim.advance(st, 0.1);
   assert.strictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).last.which, 'home', 'the fell task done');
-  assert.strictEqual(Stores.heldOf(hh, 'timber'), 3 * P, 'three loads of timber home, no more');
-  assert.strictEqual(sum('felling'), 3 * P, 'three loads felled');
+  assert.strictEqual(Stores.heldOf(hh, 'timber') - held0, 3 * P, 'three loads of timber home, no more');
+  assert.strictEqual(sum('felling') - felled0, 3 * P, 'three loads felled');
   assert(
     trees0 - st.w.trees[tile] > 2 && trees0 - st.w.trees[tile] < 3 + 1e-6,
     `three trees felled: ${trees0} to ${st.w.trees[tile]}`,
@@ -243,13 +246,15 @@ assert.deepStrictEqual(
     sited++;
     return run(...a);
   };
-  for (let i = 0; i < 20 * 240 && !sited; i++) {
+  // one timber pile (sim/building drawHome): the walls take what they lack from the timber home, so no trip is wanted for them
+  const lacking = () => VB['sim/projects'].lacks(ct.site, ct.need);
+  for (let i = 0; i < 20 * 240 && lacking() > 0; i++) {
     Sim.advance(st, 0.1);
     closes(`hour ${st.t.toFixed(1)}`);
   }
   assert(
-    sum('build') < 0 && sited > 0,
-    `the walls took what timber was home (${sum('build')}) and a trip brought timber to the site`,
+    sum('build') < 0 && lacking() === 0 && sited === 0,
+    `the walls took what they lacked from the timber home (${sum('build')}), with no trip (${sited})`,
   );
   fell.run = run;
   closes('built');
@@ -366,7 +371,7 @@ assert.deepStrictEqual(
           key: 'timber:test',
           site: { wood: 0 },
           need: 2 * P,
-          dest: f.house,
+          dest: f.house + 48, // away from the farm: its timber is held back at home, not drawn into it (sim/building drawHome)
           owner: { type: 'household', id: x.household },
         }
       : farmTimber(s, x);

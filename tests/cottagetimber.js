@@ -18,11 +18,15 @@ while (site() && site().plot.open < 1 && d < 40) (day(), d++);
 assert(site() && site().plot.open === 1, `the foundation laid by day ${d}`);
 const walls = () => site().plot.steps[1];
 const trips = [...st.jobs.values()].filter((j) => j.kind === 'timber' && j.key.startsWith(`timber:s${site().id}`));
-assert(trips.length > 0, "the walls' timber trips are posted");
-assert(
-  trips.every((j) => j.shelter),
-  'the trips rank as the cottage does while it does not wait',
-);
+// one timber pile (sim/building drawHome): the timber felled home before the foundation went into the walls; what they still lack is
+// fetched by trips set down on the pile
+if (walls().wood < 18) {
+  assert(trips.length > 0, "the walls' timber trips are posted");
+  assert(
+    trips.every((j) => j.shelter && j.toPile),
+    'the trips rank as the cottage does while it does not wait, and fill the pile',
+  );
+}
 const from = d;
 (day(), day(), (d += 2));
 // in the slack's days left, two trips of three loads; the rest waits for the next slack, as the cottage does
