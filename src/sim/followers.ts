@@ -9,7 +9,7 @@ import { on, emit } from './events.ts';
 import * as M_sim_commands from './commands.ts';
 import { log, fullName, atHousehold, holdingOf, settlementIdOf } from './records.ts';
 import { SOCIAL } from './ties.ts';
-import { balance, remember } from './relations.ts';
+import { balance, remember, memoryOf, balancesOf } from './relations.ts';
 import * as Obligations from './obligations.ts';
 import { dailyNeed } from './hunger.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
@@ -98,8 +98,7 @@ const followersOf = (st: State, id: number) => index(st).get(id) || EMPTY;
 const byId = (st: State, id: number) => [...followersOf(st, id)].sort((x, y) => x - y);
 // whether id remembers that lord failed it in need (failedUs, not yet faded): it does not look to him again while it does
 const failedBy = (st: State, id: number, lord: number) => {
-  const r = st.pawns[id].rel && st.pawns[id].rel.get(lord),
-    m = r && r.mem.failedUs;
+  const m = memoryOf(st, id, lord, 'failedUs');
   return !!m && st.t - m.t < memories.failedUs.days * DAY;
 };
 const EMPTY = new Set();
@@ -125,7 +124,7 @@ const BONDS = [
       return mark > 0 && owed > mark ? Math.min(PATRON.most, owed / mark) : 0;
     },
     lords: (st: State, id: number) => {
-      const g = st.pawns[id].goodwill,
+      const g = balancesOf(st, id),
         out = [];
       if (g) for (const j of g.keys()) if (balance(st, id, j) < 0) out.push(j);
       VB.count.followerBonds += g ? g.size : 0;
@@ -280,7 +279,7 @@ function review(st: State, lord: number) {
     if (why !== null) end(st, f, why);
   }
   const cands = new Set<number>();
-  const g = st.pawns[lord].goodwill;
+  const g = balancesOf(st, lord);
   if (g) for (const j of g.keys()) if (balance(st, lord, j) > 0) cands.add(j);
   const hh = holdingOf(st, lord);
   if (hh) for (const m of hh.members) if (st.pawns[m].servant) cands.add(m);

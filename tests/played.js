@@ -52,7 +52,7 @@ const KEPT = {
   'player:movedWords': [1, 'audience', "the played pawn's sheet"],
   'player:ailingWords': [1, 'audience', "the played pawn's sheet"],
   'reasons:reasonOf': [2, 'audience', 'the card says "you gave the order" on the played pawn only (VB-1745)'],
-  'sleep:sleepOf': [1, 'frame', "the page's read of the played pawn's sleep"],
+  'sleepers:sleepOf': [1, 'frame', "the page's read of the played pawn's sleep"],
   'stories:notice': [1, 'audience', 'a story the played pawn comes to hold, an event of its life for the skip'],
   'strip:taskFrom': [1, 'frame', "the skip until the played pawn's task ends"],
   'strip:taskStop': [1, 'frame', "the same skip's stop"],
