@@ -323,6 +323,17 @@ function waterFirst(st: State, a: Agent, s: Stay) {
   s.noWater = day;
   return false;
 }
+// The evening (VB-1610): one who sleeps in a booth and has come to its bed after work, free, takes the booth's fetch that stands open, as a
+// household's hand is called to its water then (sim/day eveningCall), and carries it to its end after dark (the kind is lived by). From
+// the end of work to MATCH.day.evening, each hour (sim/clock); a pass over the open stays.
+function eveningWater(st: State) {
+  for (const s of st.away) {
+    if (s.roof !== 'booth' || s.back || s.host !== undefined || s.bed === null) continue;
+    const a = st.agents[s.pawn];
+    if (!a || a.job || a.path || travelling(a) || !st.pawns[s.pawn].alive || tileAt(st, a.x, a.y) !== s.bed) continue;
+    waterFirst(st, a, s);
+  }
+}
 // The working day of the pawns away (sim/clock, before the household's day): of the free pawns `idle`, each lodger takes the first open
 // task of those its stay names, and no other (no chore of its house, no help, no idling about); one with none left, or turned for home,
 // walks home. The others, for the household's day; `idle` itself when none is away.
@@ -483,6 +494,7 @@ export {
   unlodge,
   feedAway,
   dayAway,
+  eveningWater,
   siteLodgers,
   lodgeWhy,
 };

@@ -254,7 +254,38 @@ const raise = (st, hh, site, maker) =>
   a.journey = was;
 }
 
+// ---- 6. those who come to their booth after work take its open fetch that evening, and do not end the day thirsty (VB-1610) ----
+{
+  const { st, hh, site, grown } = scene(),
+    [x, y] = grown;
+  to(st, 5);
+  raise(st, hh, site, x);
+  const b = st.booths[0];
+  keep(st, hh, site);
+  to(st, 15);
+  check(
+    lodge(st, x, site) === true && lodge(st, y, site) === true,
+    'two lodge at the booth at 15:00, a walk of about 3 hours',
+  );
+  const day = cal(st.t).day;
+  let open = false,
+    taken = null;
+  for (let h = 0; h < 6; h += 0.1) {
+    Sim.advance(st, 0.1);
+    const hr = cal(st.t).hour;
+    if (hr >= 18 && st.jobs.has(`boothwater:o${b.id}`) && !st.agents[x].path && !st.agents[y].path) open = true;
+    for (const id of [x, y])
+      if (st.agents[id].job && st.agents[id].job.kind === 'boothwater' && taken === null) taken = hr;
+  }
+  check(open, 'both at the booth after work, its fetch open');
+  check(taken !== null && taken >= 18, `one of them takes the fetch that evening (at ${taken})`);
+  check(b.waterDay === day, "the booth's water is in that day");
+  to(st, 1);
+  check(!Thirst.thirsty(st, st.pawns[x]) && !Thirst.thirsty(st, st.pawns[y]), 'neither ends the day thirsty');
+  check(checkState(st).length === 0, `invariants, the evening's fetch: ${checkState(st)}`);
+}
+
 if (failed) process.exit(1);
 console.log(
-  "boothwater ok: a booth's water is walked for by who sleeps there; a dry booth's day is its sleepers' own thirst; the drink takes the fetch; the open sky drinks each morning; Drink is offered",
+  "boothwater ok: a booth's water is walked for by who sleeps there; a dry booth's day is its sleepers' own thirst; the drink takes the fetch; the open sky drinks each morning; Drink is offered; who comes after work takes the evening's fetch",
 );
