@@ -85,6 +85,8 @@ const paceOf = (st: State, a: Agent) => SPEED * st.w.HW * Carts.pace(st, a);
 // st.legDue's order (sim/due): by the pawn's leg's due, then its id.
 const legAt = (id: number, st: State) => st.agents[id].leg.due,
   pawnId = (id: number) => id;
+// The walk step runs for every pawn on a leg each step of the clock, and sim/agents loads after this module:
+// @reads agent.journey, agent.idleUntil, agent.homeward, agent.basis, agent.opener, agent.carry, st.stepAt: the hot walk step
 // The queue, built from the pawns' state the first time it is needed (a fresh run, an older save).
 function legsOf(st: State) {
   if (!st.legDue) {
