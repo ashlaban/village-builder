@@ -446,8 +446,8 @@ Rules.contribute({
   },
 });
 // A keeping good is worth its customary worth to a taker with no need of it, for the quanta that keep what it holds to pass on within
-// KEEPING.cap rations' worth (one back load; design.md, The fair, Keeping goods).
-const KEEPING = { cap: 30 };
+// KEEPING.cap rations' worth (design.md, The fair, Keeping goods: 100, Kim 12 Dec 2026; was 30: the fair's worth a household +35%).
+const KEEPING = { cap: 100 };
 const needCtx: NeedCtx = {
   hh: null,
   good: null,
