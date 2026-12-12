@@ -576,6 +576,15 @@ if (out !== null && report === 'idle' && !json) {
     for (const [season, v] of Object.entries(bs)) {
       console.log(`  ${role.padEnd(10)} ${season.padEnd(7)} ${v.working} / ${v.walking} / ${v.carrying} / ${v.idle}`);
     }
+  console.log('idle hours by pastime (%), role and season (sim/pastimes; none: waiting, or at none yet):');
+  for (const [role, bs] of Object.entries(out.idlePastimes))
+    for (const [season, v] of Object.entries(bs))
+      console.log(
+        `  ${role.padEnd(10)} ${season.padEnd(7)} ${Object.entries(v)
+          .map(([k, n]) => `${k} ${n}`)
+          .join(', ')}`,
+      );
+  console.log(`visits made a pawn-year: ${out.visitsPerPawnYear}`);
   console.log('idle hours by reason (%):');
   console.table(out.idleReasons);
   console.log('wait from posting to claim (hours):');

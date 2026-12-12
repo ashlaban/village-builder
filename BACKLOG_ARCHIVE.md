@@ -1075,3 +1075,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-465](backlog/VB-465.md) | The alderman's office: the heir follows, and a term of years, as ways of choosing | debt | 3 | S | Two more options of 'How the alderman is chosen': the heir follows him, and elected for a term of 6 years; built after elections, and reported for turnover. |
 | [VB-1364](backlog/VB-1364.md) | The village's loans are made by its alderman | - | 3 | S | Loans of the village (VB-312) made by the alderman, booked as goodwill |
 | [VB-1410](backlog/VB-1410.md) | Measure the alderman's keep (VB-463): each option forced, keepDays 2/4/7, keepShare 0.05/0.1/0.17 | - | 3 | S | Collecting task for VB-463's unmeasured numbers |
+| [VB-1560](backlog/VB-1560.md) | Own time reported: the shares of pastimes by role and season | - | 3 | S | A report of own time by pastime, for tuning PASTIME.weights |

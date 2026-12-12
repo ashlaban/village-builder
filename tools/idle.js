@@ -1,5 +1,8 @@
-// Idle report for tools/sim.js: steps the run one hour at a time and samples every adult during work hours.
+// Idle report for tools/sim.js: steps the run one hour at a time and samples every adult during work hours. Its idle hours are split by the
+// pastime the pawn is at (sim/pastimes `of`; 'none' when at none: waiting, or a pastime not yet begun), by role and season (VB-1560), and
+// the visits made (the pastime `visit`, each choice counted once, read every hour) a pawn-year.
 require('./help.js')(__filename);
+const Pastimes = require('../src/load.js')['sim/pastimes'];
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 // The hour's count: each working pawn (alive, 7 or older, not a child) as working, walking (to its job), carrying (back) or idle, into
 // share[role][season]; onIdle(agent) for each idle one. Also read by tools/accounts.js (its labour lines).
@@ -27,7 +30,9 @@ module.exports = (Sim, st) => {
     seen = new Map(),
     unclaimed = {},
     last = new Map(),
-    switches = { other: 0, cook: 0 };
+    switches = { other: 0, cook: 0 },
+    pastimes = {}, // role -> season -> pastime kind -> idle hours
+    visits = new Set(); // pawn:at of each visit chosen
   let days = 0,
     years = 0,
     first = true,
@@ -36,7 +41,11 @@ module.exports = (Sim, st) => {
     o[k] = (o[k] || 0) + n;
   };
   function sample() {
+    const season = SEASONS[Sim.cal(st.t).season];
     countHour(Sim, st, share, (a) => {
+      const r = Pastimes.of(st, a.id),
+        role = st.pawns[a.id].role;
+      bump(((pastimes[role] ||= {})[season] ||= {}), r ? r.kind : 'none');
       const rows = Sim.explainIdle(st, a.id).filter((r) => r.reason !== 'taken' && r.reason !== 'not their work');
       bump(
         reasons,
@@ -88,6 +97,7 @@ module.exports = (Sim, st) => {
     years++;
     for (let h = 0; h < Sim.YEAR; h++) {
       Sim.advance(st, 1);
+      for (const a of st.agents) if (a.pastime && a.pastime.kind === 'visit') visits.add(a.id + ':' + a.pastime.at);
       const c = Sim.cal(st.t);
       if (c.hour >= W0 && c.hour < W1) sample();
       if (Math.abs(c.hour - W1) < 1e-6) endOfDay();
@@ -114,8 +124,20 @@ module.exports = (Sim, st) => {
     const waitRows = Object.fromEntries(
       Object.entries(waits).map(([k, xs]) => [k, { n: xs.length, median: quant(xs, 0.5), p90: quant(xs, 0.9) }]),
     );
+    const pastimeShare = {};
+    for (const [role, bySeason] of Object.entries(pastimes))
+      for (const [season, by] of Object.entries(bySeason)) {
+        const tot = Object.values(by).reduce((x, y) => x + y, 0);
+        (pastimeShare[role] ||= {})[season] = Object.fromEntries(
+          Object.entries(by)
+            .sort((x, y) => y[1] - x[1])
+            .map(([k, n]) => [k, pct(n, tot)]),
+        );
+      }
     return {
       hoursShare: shares,
+      idlePastimes: pastimeShare,
+      visitsPerPawnYear: +(visits.size / Math.max(1, pawnsSeen) / Math.max(1, years)).toFixed(2),
       idleReasons: Object.fromEntries(Object.entries(reasons).map(([k, n]) => [k, pct(n, idleTot)])),
       waitHours: waitRows,
       switchesPerPawnYear: {
