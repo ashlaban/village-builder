@@ -38,6 +38,13 @@ import * as M_sim_facilityrecords from './facilityrecords.ts';
 import { seedPer } from './hunger.ts';
 import { builtTiles } from './fieldplans.ts';
 import { onField, farmsOf } from './fieldwork.ts';
+// The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
+declare module '../types.ts' {
+  interface Farmstead {
+    meadows: Meadow[];
+    wild?: Meadow[];
+  }
+}
 //   plan of
 // sim/plans), and the meadows of generated farms
 
@@ -68,7 +75,7 @@ const SITE = { [B.MEADOW]: 1, [B.MARSH]: 0.8, [B.HEATH]: 0.6 };
 const siteValue = (w: World, i: number) => (SITE[w.biome[i]] || 0) * (wetBank(w, i) ? HERD.herding.wet : 1);
 const meadowFert = (w: World, i: number) => siteValue(w, i) * HERD.herding.cleared;
 // Hay a farm's meadows give in an ordinary year, before the weather.
-const expectedHay = (f: Farmstead) => f.meadows.reduce((s, m) => s + HAY * m.fert, 0);
+const expectedHay = (f: Farmstead) => f.meadows.reduce((s, m) => s + HAY * m.inherent, 0);
 // Why tile t cannot be a meadow of farm f, beyond its reach (fixed words, so the search allocates nothing), or null: chooseMeadow's checks
 // (VB-253: the head's verb asks the same, meadowWhy).
 const meadowBar = (
@@ -165,7 +172,7 @@ function addMeadow(st: State, f: Farmstead, hh: Household, tile: number) {
     id: f.meadows.length,
     tile,
     stage: 'grass',
-    fert: meadowFert(st.w, tile),
+    inherent: meadowFert(st.w, tile),
     mown: null,
     held: 0,
   });
@@ -453,7 +460,7 @@ function wildWhy(st: State, f: Farmstead, t: number, taken = wildTaken(st), buil
 // A place of the year at tile t for farm f (f.wild).
 function addWild(st: State, f: Farmstead, t: number) {
   const list = (f.wild ??= []);
-  list.push({ id: list.length, tile: t, stage: 'grass', fert: grassCap(st.w, t) / HAY, mown: null, held: 0 });
+  list.push({ id: list.length, tile: t, stage: 'grass', inherent: grassCap(st.w, t) / HAY, mown: null, held: 0 });
 }
 function wildHay(st: State, f: Farmstead, hh: Household) {
   const w = st.w,
@@ -662,7 +669,7 @@ const hay: GoalKind = {
         },
       ];
     const fert = m
-      ? m.fert
+      ? m.inherent
       : where.wild
         ? grassCap(st.w, where.tile) / HAY
         : meadowFert(st.w, where.plan ? where.plan.steps[where.plan.open].place : where.tile);

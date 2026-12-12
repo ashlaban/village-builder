@@ -43,7 +43,8 @@ function checkSeeding(st, label) {
       check(out.length === 0, `${label}: ${v.name} holds outland before its first meeting`);
     else
       check(
-        out.length >= 1 && out.length <= want + 1,
+        // the tiles of its wood within reach count as need though its outland be enough (sim/territory claimOutland)
+        out.length >= 1 && out.length <= want + out.filter((t) => v.wood.includes(t)).length + 1,
         `${label}: ${v.name} holds ${out.length} tiles of outland for ${want} wanted`,
       );
   }

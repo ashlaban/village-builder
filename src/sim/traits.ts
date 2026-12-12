@@ -3,6 +3,15 @@ import type { State, Pawn, Culture } from '../types.ts';
 import { YEAR, TRAITS, HELP } from './rules.ts';
 import { next as rnd } from './rng.ts';
 import { settlementIdOf, spouseOf } from './records.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    traits: number[];
+    leanDays: number | null;
+    diligence?: any;
+    buffer?: any;
+  }
+}
 // temperament, four aptitudes, one number in [0.02, 0.98] per pawn and trait, passed on by one equation (TRAITS, sim/rules) at birth and,
 // for the values and a hungry childhood, once at 15; placed pawns draw from their culture's distribution; all from the stream `traits`.
 // Read through Traits.of, and named by Traits.labelsOf; a head's skill and its bias, as numbers, for sim/plans; a culture's values as the

@@ -16,6 +16,20 @@ import { SOCIAL } from './ties.ts';
 import * as Traits from './traits.ts';
 import { partners, atHome } from './encounters.ts';
 import type { Near } from './encounters.ts';
+// The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
+declare module '../types.ts' {
+  interface Agent {
+    talk: any;
+  }
+}
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    rel: Map<any, any>;
+    bands: Map<any, any>;
+    goodwill?: Map<any, any>;
+  }
+}
 // and the people a pawn knows; owns opinion memories, bands and goodwill
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).

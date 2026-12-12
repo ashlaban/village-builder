@@ -13,6 +13,19 @@ import { claimsOn } from './claims.ts';
 import { wetBank } from './crops.ts';
 import { hayOver } from './windows.ts';
 import { on } from './events.ts';
+import type { Pasture } from '../types.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    droveway?: Droveway;
+  }
+}
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    pasture?: Pasture;
+  }
+}
 //   (VB-709)
 
 /** A village's way out to the outland (@state village.droveway, sim/grazing wayOf): the season it was chosen in, its outland pasture's tile

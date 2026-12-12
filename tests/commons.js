@@ -222,7 +222,7 @@ console.log(
   const w = CROPS.barley.sow,
     sowDay = (y) => ((y - 1) * YEAR_DAYS + w[0] * SEASON_DAYS + w[1]) * DAY + 1;
   u.commonFields = [
-    { id: 0, tile: Commons.site(s2, u), crop: 'barley', stage: 'stubble', sown: null, held: 0, soil: 1 },
+    { id: 0, tile: Commons.site(s2, u), crop: 'barley', stage: 'stubble', sown: null, held: 0, nutrients: 1 },
   ];
   for (const y of s2.weather) y.thaw = 0; // the probes read the window's first day, the ground thawed (sim/weather, VB-354)
   const posted = (t) => {

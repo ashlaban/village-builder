@@ -262,11 +262,11 @@ check(![...st.jobs.values()].some((j) => j.kind === 'herd'), 'a herd job in the 
     delete s.rng.fields.fix;
     return fd.held;
   };
-  const soil = fd.soil,
+  const soil = fd.nutrients,
     plain = yieldOf(0);
-  fd.soil = soil;
+  fd.nutrients = soil;
   const lost = yieldOf(1);
-  fd.soil = soil;
+  fd.nutrients = soil;
   check(
     Math.abs(lost - Math.round(plain * (1 - HD.stray.loss))) <= 1 && lost < plain,
     `reaped ${lost} trampled, ${plain} not`,

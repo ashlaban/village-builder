@@ -18,6 +18,13 @@ import { wearSoil, rested, tilthOf, wetNow } from './soil.ts';
 import * as M_sim_courses from './courses.ts';
 import { nextStep, failed } from './courses.ts';
 import { isOpen, TASKS, doneAt } from './landyear.ts';
+// The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
+declare module '../types.ts' {
+  interface Farmstead {
+    fields: Field[];
+    left?: any;
+  }
+}
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/fields', {
@@ -102,8 +109,8 @@ const trample = (fd: Field, deer = false) => {
 function standing(st: State, fd: Field) {
   return (
     (CROPS[fd.crop].yield ?? NaN) *
-    landFactor(fd.crop, fd.fert, wetNow(st, fd)) * // the crop's answer to rich land and wet ground (sim/crops)
-    soilFactor(fd.crop, fd.soil) * // wheat answers more to the dung (sim/crops)
+    landFactor(fd.crop, fd.inherent, wetNow(st, fd)) * // the crop's answer to rich land and wet ground (sim/crops)
+    soilFactor(fd.crop, fd.nutrients) * // wheat answers more to the dung (sim/crops)
     (fd.bore === fd.crop && fd.stage !== 'stooks' ? 1 - SOIL.again : 1) * // the same crop again on its own stubble
     (1 + tilthOf(st, fd)) *
     cropFactor(st, fd.crop) *

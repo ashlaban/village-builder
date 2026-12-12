@@ -11,6 +11,12 @@ import * as Rules from './registry.ts';
 import { age } from './records.ts';
 import { hasTeam } from './herds.ts';
 import * as Stores from './stores.ts';
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    harness?: number;
+  }
+}
 // the years while it keeps a team; a hide cut and sewn at home into shoes, or into harness to mend the team's; the hide's need term
 // Design: VB-424 (hides from the hunt, wanted for shoes and harness); design.md, Goods, production and animals (Goods of place; Skill and
 // tools); AGENTS.md, Deciding without Kim (7, 9, 16): the wear is the sink, as the tools' iron is (sim/ironwork); nothing is barred by it

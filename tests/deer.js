@@ -121,10 +121,10 @@ if (fd) {
     `browsed ${fd.browsed}, the event ${e && e.kind}`,
   );
   // the crop loses DEER.crop.loss of its yield at the reaping
-  const soil = fd.soil,
+  const soil = fd.nutrients,
     reap = (n) => {
       fd.stage = 'ripe';
-      fd.soil = soil;
+      fd.nutrients = soil;
       if (n) fd.browsed = n;
       else delete fd.browsed;
       st.rng.fields.fix = 0.5;

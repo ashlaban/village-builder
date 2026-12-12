@@ -18,6 +18,13 @@ import { placeAtHome, restOnRoad, walkLeg, turnTo, setDown, stop, waitIndoors, s
 import { askBed } from './hosting.ts';
 import { open, close, provide, packLeft, packHome, nextStay, bedAt, turn, unlodge } from './away.ts';
 import { goingHome } from './standing.ts';
+// The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
+declare module '../types.ts' {
+  interface Agent {
+    fetching?: any;
+    awaits?: any;
+  }
+}
 // setting out, the legs and their rests, arrival and the change of home (moved, a child born away, a small child fetched: VB-1240), a gift carried,
 // fetched or hauled (VB-291, VB-461), the suitor's visit there and back (VB-289), and JOURNEYS, what each kind does of its own (VB-1409); the stays'
 // record, packs and meals are sim/away's; split from sim/away (VB-1474)

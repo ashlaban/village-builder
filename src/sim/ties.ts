@@ -4,6 +4,14 @@ import * as VB from '../vb.ts';
 import { YEAR, DAY, YEAR_DAYS, SEASON_DAYS } from './rules.ts';
 import { emit } from './events.ts';
 import { kinNear } from './records.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    ties: Map<any, any>;
+    tieT: number;
+    homeHours: number;
+  }
+}
 
 // @tunable SOCIAL: relationships (docs/review-relationships.md; VB-240, Kim 10 Nov): one pawn's opinion of another (-1..1) is derived:
 // the bond's value (kin, spouse, housemate), plus affinity, affinity.weight * compatibility * min(1, tie / affinity.known), the pair's

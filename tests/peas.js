@@ -38,7 +38,7 @@ st.villages[f.village].rotation = 'peas';
 f.fields.forEach((q, i) =>
   Object.assign(q, { rotation: 'peas', step: (i + 1) % 2, crop: ROTATIONS.peas.courses[(i + 1) % 2] }),
 );
-fd.soil = 0.9;
+fd.nutrients = 0.9;
 fd.stage = 'stubble'; // to be hoed first
 // the seed for each field at peas (VB-1758): whichever is hoed first is sown first, and the field followed may come after another
 Stores.put(st, hh, Stores.grainGood('peas'), P.seed * f.fields.filter((q) => q.crop === 'peas').length + 5, 'start');
@@ -72,7 +72,7 @@ assert(
   Math.abs(hours.reap - pull) <= 0.12 * pull + 0.5,
   `pulling ${P.hours.reap} by the crop: ${hours.reap}, ${seen.held} reaped`,
 );
-assert(near(fd.soil, 0.94), `the soil mended 0.04: ${fd.soil}`);
+assert(near(fd.nutrients, 0.94), `the soil mended 0.04: ${fd.nutrients}`);
 
 // ---- the soil: to at most 1.0, never lowering a manured field ----
 const st2 = tinyState(w, [{ at: [8, 8], farms: 1, sizes: [6] }], { seed: 7 });
@@ -86,10 +86,10 @@ for (const [soil, after] of [
   [1, 1],
   [1.12, 1.12],
 ]) {
-  Object.assign(g, { crop: 'peas', stage: 'ripe', sown: 0, soil, held: 0 });
+  Object.assign(g, { crop: 'peas', stage: 'ripe', sown: 0, nutrients: soil, held: 0 });
   setClock(st2, 40 * DAY);
   KINDS.reap.done(st2, j, hh2, cal(st2.t));
-  assert(near(g.soil, after), `peas on soil ${soil}: ${g.soil}, not ${after}`);
+  assert(near(g.nutrients, after), `peas on soil ${soil}: ${g.nutrients}, not ${after}`);
 }
 // the frost wears peas in the stook away, as it does barley (VB-2001: a share a day, gone under the quantum)
 Object.assign(g, { crop: 'peas', stage: 'stooks', sown: 0, held: 17 });

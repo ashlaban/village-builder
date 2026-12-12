@@ -14,6 +14,12 @@ import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import { dailyNeed } from './hunger.ts';
 import * as Value from './value.ts';
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    quern: Quern | null;
+  }
+}
 // from when it was made); grinding grain to flour at home, at the grit of the quern's rock; hewing a new quern from a load of sandstone or
 // granite on the heap, of the rock of that load (VB-733); the quern as a good of two kinds
 // Design: design.md, Long work and processing (Milling at home: Decided, Agreed) and The mill and the loom (The quern: Decided, 11 Nov;

@@ -2,6 +2,12 @@
 import type { Household, State, Farmstead } from '../types.ts';
 import { YEAR, BOOTH } from './rules.ts';
 import { wearOf, lastsOf, upkeepArea, structureWorn } from './belongings.ts';
+// The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
+declare module '../types.ts' {
+  interface Farmstead {
+    condAt?: number;
+  }
+}
 // and the standing its term gives; the room each rung of the main building has, a household over it crowded, and a timber house's
 // smaller fire (VB-1664)
 

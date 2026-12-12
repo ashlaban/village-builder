@@ -315,6 +315,8 @@ const grown = (st) =>
 const foundersSeed = 91,
   roomy = () => Sim.seed(island(foundersSeed, ROOMY), foundersSeed, 'founders');
 const founders = () => {
+  // fill's used tiles take the lone village's forest too: the wood's hearths (sim/territory hearthWhy) are not this test's, so off
+  VB['sim/rules'].WOOD.hearths = false;
   const st = roomy();
   st.naturalDeaths = false;
   const v = st.villages[0],

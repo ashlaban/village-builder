@@ -12,6 +12,18 @@ import { SOCIAL } from './ties.ts';
 import { balance, remember } from './relations.ts';
 import * as Obligations from './obligations.ts';
 import { dailyNeed } from './hunger.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    looksTo?: number | null;
+  }
+}
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    clientIn?: number;
+  }
+}
 //   of bonds (goodwill owed above PATRON.above, service; later a tenancy and days owed add rows), the live index of followers by lord, a
 //   tie begun and broken (its bond ended, or the lord failed the follower), and the standing term by followers
 

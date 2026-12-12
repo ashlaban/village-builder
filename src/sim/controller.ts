@@ -10,6 +10,12 @@ import { KINDS, dailyNow, GOALS, goalOf, goalWhy, goalGone, goalSteps, headCmd }
 import { eligible } from './eligibility.ts';
 import { unbound } from './pose.ts';
 import { release } from './agents.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    control?: Control;
+  }
+}
 // which go before that logic; the verbs any pawn issues for itself (auto, queue, unqueue), the queue step for every pawn with a command
 // queued, and the controller's end at the pawn's death. The steps a pawn authors for itself in its plan record (VB-1754: its routine,
 // its sleeping hours, its ordered and dated tasks, sim/steps' pawnPlan) through the verb `plan` (sim/plans; the checks of its ops

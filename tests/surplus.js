@@ -23,7 +23,7 @@ const [a, b, c] = f.fields;
 const set = (tilths) => {
   f.fields.forEach((fd, k) => {
     fd.stage = 'stubble';
-    fd.soil = SOIL.cap;
+    fd.nutrients = SOIL.cap;
     fd.tilth = tilths[k];
     fd.tilthAt = st.t;
     delete fd.surplus;
@@ -62,7 +62,7 @@ check(
   'a field took more than TILTH.surplus',
 );
 set([0.02, 0.05, 0]);
-b.soil = 1.0;
+b.nutrients = 1.0;
 hh.manure = 5;
 let w = VB['sim/soil'].manureWanted(st, f, hh, cal(2));
 check(w && w[0] === b && !w[2], 'a field below the cap is served first, for its soil');

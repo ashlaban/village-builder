@@ -2,6 +2,12 @@
 import type { Household, State } from '../types.ts';
 import { DAY } from './rules.ts';
 import { keepsDays } from './goods.ts';
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    larder: any[];
+  }
+}
 
 // @state household.larder: lots {kind, n (rations), until (game hours)} of stored food (VB-134)
 // A lot of n rations put in now, spoiling by its food's keeping (sim/goods), or in `days` (a lot that has kept part of its time, sim/fair).

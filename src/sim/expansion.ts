@@ -18,7 +18,7 @@ import { setOwner } from './ownership.ts';
 import { log, fullName } from './records.ts';
 import * as Projects from './projects.ts';
 import { workStake } from './claims.ts';
-import { freeFor, woodTaken } from './territory.ts';
+import { freeFor, woodTaken, hearthWhy } from './territory.ts';
 import { clearTile, fellAll, FELL_HOURS, GRUB_HOURS } from './forest.ts';
 import { thick, clearScrub, tended } from './spread.ts';
 import * as Stores from './stores.ts';
@@ -91,6 +91,8 @@ const tilesOf = (p: PlotTiles): SitePlace[] => {
   if (!tiles) throw new Error('sim/expansion: a plot has no tiles');
   return tiles;
 };
+// Why village v has no wood for one more hearth, or null (sim/territory hearthWhy): its households and the plots under way in it.
+const newHearthWhy = (st: State, v: Village) => hearthWhy(st, v, livePlots(st, v).length);
 const activePlots = (st: State, v: Village) => livePlots(st, v).filter((p: ProjectPlan) => p.open < 1);
 const building = (p: ProjectPlan) => p.open >= 1 && p.to !== null;
 // The cottage's stage the plot stands at (as COTTAGE's index; 3 once the roof is on), or -1 while it is cleared.
@@ -121,11 +123,20 @@ const stepHours = (st: State, tr: SitePlace) => {
   const s = tr.steps[tr.i];
   return s === 'fell' ? FELL_HOURS : s === 'grub' ? GRUB_HOURS : s === 'clear' ? clearHours(st, tr.tile) : BREAK_HOURS;
 };
+// Tile t lies in region reg of world w, or touches it.
+function nearRegion(w: World, t: number, reg: number) {
+  if (w.region[t] === reg) return true;
+  for (let k = 0; k < 6; k++) {
+    const n = w.nb[t * 6 + k];
+    if (n >= 0 && w.region[n] === reg) return true;
+  }
+  return false;
+}
 // A house tile and one field tile within REACH steps of the green: the village's outland or wilderness (sim/territory), passable, off the
 // rivers, in the village's region or one touching it. The house stands where the generator would put it (sim/layout, HOUSE: near the
 // green, not crowded, where its field is worth most and its own tile least; Kim, 12 Nov); the field lies 1 to FIELD_REACH steps from it,
 // where farmed land may lie (farmedLand: beside a house, off the ring round the green, no nearer the green than the house); and the
-// farm has room (roomAt). Null when there is no room.
+// farm has room (roomAt). Null when there is no room, or no wood for another hearth (newHearthWhy; Kim, 11 Dec 2026).
 // The site's water is weighed as the round's search weighs it (VB-1596; design.md, Water by the site, The site's access): the score
 // loses SETTLE.perFetch a daily hour of the fetch a house there would make (sim/water plotFetch: the least of fresh water, the
 // village's well and a well of its own), for a household that makes one trip (PLOT_PEOPLE). 2.4 a daily hour is an hour's nearness
@@ -154,6 +165,7 @@ function roomAt(
   return n;
 }
 function findSite(st: State, v: Village, water = true) {
+  if (newHearthWhy(st, v)) return null;
   const w = st.w,
     vreg = w.region[v.center],
     cand = [],
@@ -167,19 +179,11 @@ function findSite(st: State, v: Village, water = true) {
   for (const u of st.villages)
     for (const p of [...(u.plots || []), ...livePlots(st, u)])
       for (const tr of tilesOf(p)) if (tr.kind === 'field') fields.add(tr.tile);
-  const near = (t: number) => {
-    if (w.region[t] === vreg) return true;
-    for (let k = 0; k < 6; k++) {
-      const n = w.nb[t * 6 + k];
-      if (n >= 0 && w.region[n] === vreg) return true;
-    }
-    return false;
-  };
   const reach = bfs(w, v.center, REACH, walkable(w)).dist;
   let fetch = null;
   for (const [t, d] of reach) {
     if (d < 1 || !freeFor(st, t, v.id) || st.used.has(t) || v.wood.includes(t) || w.river[t]) continue;
-    if (w.biome[t] === B.MOUNTAIN || w.biome[t] === B.SNOW || !near(t)) continue;
+    if (w.biome[t] === B.MOUNTAIN || w.biome[t] === B.SNOW || !nearRegion(w, t, vreg)) continue;
     cand.push([t, d]);
   }
   const fieldOk = (t: number) => farmable(w, t) && !wooded(w, t) && !built.has(t);
@@ -549,6 +553,7 @@ export {
   cottageAt,
   roomAt,
   findSite,
+  newHearthWhy,
   splitSite,
   plotJobs,
   plotProgress,

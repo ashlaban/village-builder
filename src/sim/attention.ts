@@ -7,6 +7,14 @@ import { KINDS } from './kinds.ts';
 import { unbound, tileHere, tileAt, endTile } from './pose.ts';
 import { halt, begin } from './legs.ts';
 import { attentionOf, inReach, manning, settle, rerate } from './work.ts';
+// The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
+declare module '../types.ts' {
+  interface Agent {
+    assigned?: any;
+    mind?: any[];
+    side?: any;
+  }
+}
 // and looked at as the holder's leg begins and ends; split from sim/agents (VB-422)
 
 // ---- a held charge (VB-251, VB-1750; design.md section 7, A held charge): a pawn holds one task (a.job), and besides it one charge ----

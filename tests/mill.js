@@ -389,7 +389,7 @@ Mill.KINDS.grindAtMill.make = make0;
     stage: 'grass',
     mown: null,
     held: 0,
-    fert: 1,
+    inherent: 1,
   });
   const { anyNeighbour } = VB['world/grid'];
   const dry = v3.farmsteads.filter(

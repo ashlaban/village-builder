@@ -76,7 +76,8 @@ console.log(
 );
 
 // Beyond reach (VB-421): a village whose reach holds no forest takes its wood beyond it, nearest first, up to WOOD.far steps; with none
-// within WOOD.far it has none. A band of forest starts `gap` columns east of the green.
+// within WOOD.far it takes the nearest beyond it, up to WOOD.beyond (Kim, 11 Dec: fell farther off rather than freeze), and may fell
+// there by hand (woodWhy); with none within WOOD.beyond it has none. A band of forest starts `gap` columns east of the green.
 const { bfs } = VB['sim/hex'],
   { walkable } = VB['sim/walking'],
   { reckonWood } = VB['sim/territory'];
@@ -85,8 +86,9 @@ function beyond(gap) {
   const st = tinyState(tinyWorld(rows2), [{ at: [6, 11], farms: 4, sizes: [4, 4, 4, 4] }], { seed: 3 }),
     v = st.villages[0];
   const dist = bfs(st.w, v.center, 60, walkable(st.w)).dist,
-    steps = reckonWood(st, v).map((t) => dist.get(t));
-  return { v, steps };
+    tiles = reckonWood(st, v),
+    steps = tiles.map((t) => dist.get(t));
+  return { st, v, tiles, steps };
 }
 {
   const { v, steps } = beyond(18);
@@ -102,6 +104,38 @@ function beyond(gap) {
     steps.every((d, i) => i === 0 || d >= steps[i - 1]),
     'nearest first',
   );
-  const none = beyond(WOOD.far + 6);
-  check(none.v.wood.length === 0, `forest beyond WOOD.far: ${none.v.wood.length} tiles of wood`);
+  const out = beyond(WOOD.far + 6);
+  check(
+    out.v.wood.length === WOOD.perHousehold * 4 && out.steps.every((d) => d > WOOD.far && d <= WOOD.beyond),
+    `forest only beyond WOOD.far: ${out.v.wood.length} tiles of wood, ${Math.min(...out.steps)} to ${Math.max(...out.steps)} steps`,
+  );
+  const why = VB['sim/territory'].woodWhy;
+  out.v.wood = [];
+  check(
+    why(out.st, out.v, out.tiles[0]) === null,
+    `an empty wood may fell beyond a day's walk: ${why(out.st, out.v, out.tiles[0])}`,
+  );
+  const none = beyond(WOOD.beyond + 6);
+  check(none.v.wood.length === 0, `forest beyond WOOD.beyond: ${none.v.wood.length} tiles of wood`);
 }
+
+// The wood's hearths (Kim, 11 Dec 2026): a village founds a new hearth (a plot, a torp, settlers, an empty farm taken up) only while its
+// wood's yearly regrowth carries one more hearth's yearly burn. Forest 8 columns east of the green carries some; bare land none.
+{
+  const T = VB['sim/territory'],
+    E = VB['sim/expansion'];
+  const world = (gap) =>
+    tinyWorld(Array.from({ length: 22 }, () => [...Array(60)].map((_, c) => (c < 6 + gap ? '.' : 'F')).join('')));
+  const st = tinyState(world(8), [{ at: [6, 11], farms: 4, sizes: [4, 4, 4, 4] }], { seed: 3, hearths: true }),
+    v = st.villages[0];
+  T.reckonWood(st, v);
+  check(v.hearths > 4, `a wood of forest carries ${v.hearths} hearths, more than its 4`);
+  check(T.hearthWhy(st, v) === null, `room for another hearth: ${T.hearthWhy(st, v)}`);
+  v.hearths = T.occupied(st, v);
+  check(/carries no more hearths/.test(T.hearthWhy(st, v) || ''), 'at its count, none more');
+  check(E.findSite(st, v) === null, 'and no plot is found');
+  const bare = tinyState(world(50), [{ at: [6, 11], farms: 4, sizes: [4, 4, 4, 4] }], { seed: 3, hearths: true });
+  T.reckonWood(bare, bare.villages[0]);
+  check(bare.villages[0].hearths === 0, `bare land carries ${bare.villages[0].hearths} hearths`);
+}
+if (failed) process.exit(1);

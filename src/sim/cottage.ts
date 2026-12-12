@@ -87,7 +87,7 @@ function finishCottage(st: State, plot: ProjectPlan, start: Start = {}) {
   const house = houseTr.tile,
     fieldTr = plot.split ? null : tiles.find((t) => t.kind === 'field'); // a plot begun before VB-1951 has its field; a new one has none (Kim, 27 Nov)
   const f = raiseFarm(st, house, fieldTr ? [fieldTr.tile] : [], v);
-  if (fieldTr && fieldTr.fresh) f.fields[0].soil = SOIL.fresh; // broken on ground never farmed (VB-149)
+  if (fieldTr && fieldTr.fresh) f.fields[0].nutrients = SOIL.fresh; // broken on ground never farmed (VB-149)
   f.name = farmName(st, v, f, holder);
   f.state = 'occupied';
   newHouse(st, f);

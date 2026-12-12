@@ -719,8 +719,8 @@ function checkHerds(st, bad) {
     for (const fd of f.fields) {
       if (!Object.prototype.hasOwnProperty.call(CROPS, fd.crop))
         bad.push(`farmsteads[${f.id}].fields[${fd.id}]: crop ${fd.crop} is not in the table`); // VB-346
-      if (!(fd.soil >= SOIL.floor - 1e-9 && fd.soil <= Math.max(SOIL.cap, SOIL.fresh) + 1e-9))
-        bad.push(`farmsteads[${f.id}].fields[${fd.id}]: soil ${fd.soil}`);
+      if (!(fd.nutrients >= SOIL.floor - 1e-9 && fd.nutrients <= Math.max(SOIL.cap, SOIL.fresh) + 1e-9))
+        bad.push(`farmsteads[${f.id}].fields[${fd.id}]: soil ${fd.nutrients}`);
       if (!(Number.isFinite(fd.tilth) && fd.tilth >= 0 && fd.tilth <= VB['sim/soil'].TILTH.max && fd.tilthAt <= st.t))
         bad.push(`farmsteads[${f.id}].fields[${fd.id}]: tilth ${fd.tilth} at ${fd.tilthAt}`); // VB-717
       if (

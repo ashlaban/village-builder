@@ -37,7 +37,7 @@ function yieldOfTile(i) {
 // from the next crop of its rotation on this field (sim/fields standing, this year's seasons, no strays or deer): {n, crop}, n 0 when
 // the soil keeps (Kim, 11 Dec: show the soil's side of a crop on the overlay, in rations, not per cent).
 function soilAfter(fd) {
-  const after = { crop: fd.crop, soil: fd.soil };
+  const after = { crop: fd.crop, nutrients: fd.nutrients };
   VB['sim/soil'].wearSoil(after);
   const C = VB['sim/crops'],
     R = C.ROTATIONS[fd.rotation]?.courses || [fd.crop];
@@ -50,8 +50,82 @@ function soilAfter(fd) {
     }
   }
   const next = (soil) =>
-    VB['sim/fields'].standing(st, { ...fd, crop: k, soil, stage: 'growing', trampled: 0, browsed: 0 });
-  return { n: after.soil === fd.soil ? 0 : next(after.soil) - next(fd.soil), crop: k };
+    VB['sim/fields'].standing(st, { ...fd, crop: k, nutrients: soil, stage: 'growing', trampled: 0, browsed: 0 });
+  return { n: after.nutrients === fd.nutrients ? 0 : next(after.nutrients) - next(fd.nutrients), crop: k };
+}
+// ---- the ditch hint (Kim, 12 Dec): a warning on a wet field of the played farm where a ditch would pay, by the head's own reckoning
+// (sim/drain drainScore over its bar, the test a head ditches by), and a tap on it unfolds the reckoning. The crop is the field's own
+// (barley on a fallow field, as the head reckons): its yield now (sim/fields standing, this year's seasons), what the wet takes of it,
+// and what a new ditch wins back a year.
+function ditchHint(f, fd) {
+  const C = VB['sim/crops'],
+    S = VB['sim/soil'],
+    D = VB['sim/drain'],
+    loss = C.wetLoss(w, fd.tile);
+  if (!(loss > 0) || S.ditchOf(st, fd) >= D.DRAIN.again) return null;
+  const k = VB['sim/fieldplans'].siteTerms();
+  if (!(D.drainScore(st, f, fd, k) > D.drainBar(k))) return null;
+  const crop = C.CROPS[fd.crop].fallow ? 'barley' : fd.crop,
+    lf = (x) => C.landFactor(crop, fd.inherent, x),
+    now = S.wetNow(st, fd),
+    after = loss * (1 - S.DITCH.share),
+    base = VB['sim/fields'].standing(st, { ...fd, crop, stage: 'growing', trampled: 0, browsed: 0 });
+  if (!(lf(now) > 0) || !(base > 0)) return null;
+  return {
+    crop,
+    base,
+    lost: (base * lf(0)) / lf(now) - base,
+    gain: base * (lf(after) / lf(now) - 1),
+    hours: D.ditchHours(st, fd),
+    loss,
+    wet: C.CROPS[crop].wet ?? 1,
+    share: S.DITCH.share,
+    years: S.DITCH.years,
+  };
+}
+// The hint's marks: a warning's "!" beside the field's label (the alerts' own pin, page/ui2alerts fixPins) and, while ui.dinfo is its
+// tile, its reckoning in the standard anchored panel above it (page/ui2anchor panelHTML, the reckoning's lines and Σ as the stores').
+function ditchMarks(i, d) {
+  const open = ui.dinfo === String(i),
+    crop = goodIcon(GOOD_PATHS[d.crop] ? d.crop : 'grain'),
+    r = (n) => String(Math.round(n)),
+    pin = {
+      id: `d${i}`,
+      tile: i,
+      cls: 'u2-ditch',
+      off: [22, -14],
+      html:
+        `<button type="button" class="u2-round u2-fixpin a1" data-hud="pinfo" data-slot="dinfo" data-k="${i}" aria-pressed="${open}" ` +
+        `aria-label="A ditch would help">${roundIcon('<i class="u2-fixbang">!</i>')}</button>`,
+    };
+  if (!open) return [pin];
+  const u = (icon) => `<i class="u2-unit">${icon}</i>`,
+    lines = [
+      [crop, 'Now', `${r(d.base)}${u(crop)}`],
+      [goodIcon('water'), `${d.loss.toFixed(2)} \u00d7 ${d.wet}`, `\u2212${r(d.lost)}${u(crop)}`],
+      ['<i class="u2-sigma">\u03a3</i>', `\u00d7 ${d.share}`, `+${r(d.gain)}${u(crop)}`, 'sum'],
+      [actIcon('hoe'), '', fmtWork(d.hours, 'icon')],
+    ],
+    words =
+      '<p class="u2-pinfo">Wet ground takes part of this crop. A ditch wins most of it back, ' +
+      `a little less each year as it silts up over ${d.years} years.</p>`,
+    body =
+      words +
+      '<div class="u2-arecs">' +
+      lines
+        .map(([icon, label, v, cls = '']) => `<div class="${cls}"><span>${icon}${label}</span><b>${v}</b></div>`)
+        .join('') +
+      '</div>';
+  return [
+    pin,
+    {
+      id: `panel-ditch-${i}`,
+      tile: i,
+      cls: 'u2-anch ditch',
+      anchor: { over: pin.id, down: false },
+      html: panelHTML({ title: 'A ditch would help', body, words: '' }),
+    },
+  ];
 }
 // The field or the meadow of any farm on tile i, or null.
 function fieldAt(i) {
@@ -166,6 +240,11 @@ function yieldMarks(f) {
         `<span class="dull">(${yieldNumber(y.end)}${icon})</span>` + // two lines (Kim)
         soilLine(y.soil),
     });
+  }
+  for (const fd of f.fields) {
+    if (!yieldNear.tiles.includes(fd.tile)) continue;
+    const d = ditchHint(f, fd);
+    if (d) out.push(...ditchMarks(fd.tile, d));
   }
   return out;
 }

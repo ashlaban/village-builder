@@ -48,6 +48,7 @@ function world(customs = {}, herds = false) {
   [62, 60, 30, 27, 24, 21].forEach((y, id) => aged(id, y));
   aged(8, 22);
   for (const h of st.households) h.grain.barley += 5000;
+  for (const f of st.farmsteads) f.rung = 'timber'; // room for a couple in a house of six (sim/matching homeOk)
   refreshRoles(st);
   const r = issue(st, {
     actor: 0,

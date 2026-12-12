@@ -6,6 +6,13 @@ import { DAY } from './rules.ts';
 import * as M_sim_roles from './roles.ts';
 import { emit } from './events.ts';
 import { age } from './records.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    drank: number;
+    marsh?: number;
+  }
+}
 // which its thirst is read in closed form, so nothing ticks; the day's end of each pawn (the meal's pass asks: did it drink today), who
 // goes for its own drink, and the job kind `drink`, a drink at a source. The verb and the leaving of work are sim/drinking's
 

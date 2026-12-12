@@ -517,6 +517,7 @@ function landMarks(id, hh, f) {
       V.tiles.meadow,
       JSON.stringify(ui.panel || 0),
       ui.ainfo,
+      ui.dinfo,
       overlayOn ? overlayOn.id : '',
       JSON.stringify(alertsNow(hh, f).map((x) => [x.level, x.fix])),
       occOn()

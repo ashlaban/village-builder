@@ -10,6 +10,12 @@ import * as Traits from './traits.ts';
 import { remember, book } from './relations.ts';
 import * as Stores from './stores.ts';
 import { dailyNeed } from './hunger.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    feast?: any;
+  }
+}
 //   it pours and the guests' memory of it, the feast from its grain above the rule 'feast', and what each guest household owes for what it
 //   ate and drank (the gift's booking between the holders)
 

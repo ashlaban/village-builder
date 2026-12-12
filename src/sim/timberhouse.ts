@@ -5,6 +5,12 @@ import { BUILD } from './rules.ts';
 import { log, fullName, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
+// The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
+declare module '../types.ts' {
+  interface Farmstead {
+    rung?: string | null;
+  }
+}
 //   where it cannot be derived; the making `timberhouse` (a project of the household at its house, its stages the job kinds timberframe
 //   and timberroof, the frame waiting for its timber; the household lives in its cottage meanwhile) and its check timberWhy. Its room
 //   and its smaller fire are sim/house's (ROOM); the plan's task and the head's own rule that begin it, sim/upgrade's

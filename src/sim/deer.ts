@@ -23,6 +23,12 @@ import { spareUrgency } from './hunger.ts';
 import { trample } from './fields.ts';
 import { isStanding } from './landyear.ts';
 import { fenceCondition } from './belongings.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    huntNoLeave?: boolean;
+  }
+}
 // forest-edge tiles; their grazing at the edges, their browsing of crops through a broken fence, and hunting them in autumn and winter
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).

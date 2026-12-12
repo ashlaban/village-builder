@@ -2,6 +2,13 @@
 import type { State, Pawn, Craft } from '../types.ts';
 import { YEAR } from './rules.ts';
 import { SKILLS } from './skills.ts';
+import type { PawnHours } from '../types.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    hours?: PawnHours;
+  }
+}
 // over a third of them (a smith, a weaver, a miller), with hysteresis. A view: nothing in the simulation reads it. Design: design.md,
 // Goods, production and animals (The mill and the loom); backlog/VB-185.md.
 

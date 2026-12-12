@@ -72,26 +72,26 @@ const posted = (rule, at) => {
   rule(st, hh, at, VB['sim/rules'].cal(st.t), (key, site, extra) => out.push(extra), f);
   return out[0];
 };
-Object.assign(fd, { stage: 'ripe', crop: 'barley', fert: 1, soil: 1, tilth: 0, weedMiss: 0, weedOpen: false });
+Object.assign(fd, { stage: 'ripe', crop: 'barley', inherent: 1, nutrients: 1, tilth: 0, weedMiss: 0, weedOpen: false });
 const normal = standing(st, fd);
 const hReap = posted(reapRule, fd).hours;
 assert(
   near(hReap, Math.round(CROPS.barley.hours.reap * Math.min(1.5, Math.max(0.5, normal / CROPS.barley.yield)))),
   `reaping a crop of ${normal}: ${hReap} hours`,
 );
-fd.fert = 0.2; // a crop a fifth of normal: half the hours, no less
+fd.inherent = 0.2; // a crop a fifth of normal: half the hours, no less
 assert.strictEqual(
   posted(reapRule, fd).hours,
   Math.round(CROPS.barley.hours.reap * 0.5),
   'a poor crop: at least half the hours',
 );
-fd.fert = 3; // a crop thrice normal: one and a half the hours, no more
+fd.inherent = 3; // a crop thrice normal: one and a half the hours, no more
 assert.strictEqual(
   posted(reapRule, fd).hours,
   Math.round(CROPS.barley.hours.reap * 1.5),
   'a great crop: at most one and a half',
 );
-fd.fert = 1;
+fd.inherent = 1;
 // threshing: the sheaves first in the barn, one field's crop
 hh.unthreshed = [CROPS.barley.yield * 1.2];
 assert.strictEqual(

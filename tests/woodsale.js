@@ -1,6 +1,6 @@
 // @suite fast
 // Timber and firewood bought at a neighbour's woodpile (sim/woodsale; Kim, 11 Dec 2026): two villages on one strip of land, one beside
-// the forest and one beyond a day's walk of it. The far village has no wood of its own and buys firewood from the near one; the near
+// the forest and one beyond a day's walk of it. The far village has no wood within a day (only beyond it) and buys firewood from the near one; the near
 // village, whose wood is a short walk away, fells its own and buys none. Every sale moves a back load and its price.
 const assert = require('assert');
 const VB = require('./lib/load.js').loadModules(),
@@ -18,7 +18,14 @@ const st = tinyState(
 );
 const [near, far] = st.villages;
 assert(near.wood.length > 0, 'the near village has a wood');
-assert.strictEqual(far.wood.length, 0, 'the far village has none within a day');
+// none within a day: what wood it has lies beyond the day's walk, where an empty wood reaches (sim/territory reckonWood)
+{
+  const dist = VB['sim/hex'].bfs(st.w, far.center, 60, VB['sim/walking'].walkable(st.w)).dist;
+  assert(
+    far.wood.every((t) => dist.get(t) > VB['sim/rules'].WOOD.far),
+    'the far village has none within a day',
+  );
+}
 const villageOf = (hh) => st.farmsteads[hh.farmstead].village;
 const bought = new Map(); // household id -> units bought, read from the ledgers as the run goes
 const read = () => {

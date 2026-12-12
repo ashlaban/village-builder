@@ -22,6 +22,56 @@ import {
   kindIn,
 } from './goods.ts';
 import { addFood, takeFood, takeAll } from './larder.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    grain: any;
+    ledger: any[];
+    totals: any[];
+  }
+}
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    stake?: number;
+    stakeAt?: Record<number, number>;
+  }
+}
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    grain: any;
+    meals: number;
+    flour: number;
+    whetstones: any;
+    wood: number;
+    stone: any;
+    ledger: any[];
+    totals: any[];
+    unthreshed: number[];
+    clay: number;
+    bogOre: number;
+    peat: number;
+    rack: number;
+    tar: number;
+    hides: number;
+    ale: any[];
+    poured: number[];
+    wool: number;
+    spoilt: number;
+    shoes?: number;
+    timber?: number;
+    salt?: number;
+    yarn?: number;
+    threshed?: number;
+    poles?: number;
+    sheafCrops?: string[];
+    cloth?: number[];
+    iron?: number;
+    pots?: number;
+    peatCut?: any;
+  }
+}
 // reservations, grain by crop, a good by kind (the stone heap by rock, VB-733) and ale brewed, poured and spoiling (VB-305)
 
 const WOOD_LOW = MATCH.urgency.woodLow;

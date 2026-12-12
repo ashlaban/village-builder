@@ -42,7 +42,7 @@ function drainScore(st: State, f: Farmstead, fd: Field, k: SiteTerms) {
   const loss = wetLoss(st.w, fd.tile),
     d = ditchOf(st, fd);
   if (loss <= 0) return 0;
-  const gain = k.grain * fd.fert * fd.soil * loss * DITCH.share * (1 - d) * (DITCH.years / 2),
+  const gain = k.grain * fd.inherent * fd.nutrients * loss * DITCH.share * (1 - d) * (DITCH.years / 2),
     hours = ditchHours(st, fd);
   return gain / (hours + (hours / DRAIN.day) * ((2 * hexSteps(st.w, f.house, fd.tile)) / SPEED));
 }
@@ -150,4 +150,4 @@ const KINDS = {
     done: (st: State, j: Job, hh: Household) => Projects.stepEnds(st, j, hh, dug),
   },
 };
-export { DRAIN, KINDS, drainScore, bestField, fieldWhy, ditchHours };
+export { DRAIN, KINDS, drainScore, bar as drainBar, bestField, fieldWhy, ditchHours };

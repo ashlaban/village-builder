@@ -46,7 +46,7 @@ const hh = st.households[0],
 assert.strictEqual(head, hh.holder, 'the holder is head');
 for (const fd of f.fields) Object.assign(fd, { stage: 'growing', crop: 'barley', sown: 0 });
 for (const fd of f.fields)
-  Object.assign(fd, { stage: 'ripe', fert: 3, soil: 1, tilth: 0, weedMiss: 0, weedOpen: false });
+  Object.assign(fd, { stage: 'ripe', inherent: 3, nutrients: 1, tilth: 0, weedMiss: 0, weedOpen: false });
 const c = Sim.cal(st.t);
 Jobs.refreshJobs(st, c, true);
 // the spring's hoeing goes from the board (its fields stand under a crop), so that the reaping is the field work of the day

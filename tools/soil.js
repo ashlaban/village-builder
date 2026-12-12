@@ -125,7 +125,7 @@ module.exports = (VB, st, { period = 'decade' } = {}) => {
       let t = 0;
       for (const fd of f.fields) {
         const x = tilthOf(st, fd);
-        s.soil += fd.soil;
+        s.soil += fd.nutrients;
         s.tilth += x;
         t += x;
       }
