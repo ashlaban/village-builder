@@ -22,7 +22,7 @@ import { isOpen, TASKS, doneAt } from './landyear.ts';
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/fields', {
   fieldLeft: {}, // a field a household let go, its tile back to the village (VB-768)
-  frost: { keep: 'generation', notice: 'farm', skip: 'farm' },
+  frost: { keep: 'generation', notice: 'farm', skip: 'farm', alert: { level: 'problem', icon: 'cold' } }, // a crop or a load lost
 });
 
 // A farm's window missed with the task that would have met it still on the board (sim/estimate, VB-476: the head's estimate read against

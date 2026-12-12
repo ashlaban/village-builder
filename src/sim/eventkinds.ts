@@ -13,7 +13,11 @@ const KEEP = { short: 2, generation: 25 };
 //   notice    why it is notable, for the page's toasts (a key of NOTABLE, sim/notable; the rule of that key decides for whom)
 //   skip      the rule by which it stops a skip for the played pawn (a key of STOPS, sim/skip)
 //   word      the page's word for many of them, in a toast that gathers a day's ("3 births in ...")
-const FIELDS = new Set(['keep', 'group', 'personal', 'notice', 'skip', 'word']);
+//   alert     an alert in the column for the played household when one is recorded that names its farm or itself: {level (ALERTS),
+//             icon (a good's icon, page/goodicons)}. Recording the event is all that raises it (page/ui2alerts, raisedAlerts); its words
+//             are the event's sentence, and it stays a while or until dismissed, the newest of its kind only.
+const FIELDS = new Set(['keep', 'group', 'personal', 'notice', 'skip', 'word', 'alert']);
+const ALERTS = ['info', 'warning', 'problem'] as const;
 type EventRecord = {
   keep?: keyof typeof KEEP;
   group?: keyof typeof CHRONICLE;
@@ -21,6 +25,7 @@ type EventRecord = {
   notice?: keyof typeof NOTABLE;
   skip?: keyof typeof STOPS;
   word?: string;
+  alert?: { level: (typeof ALERTS)[number]; icon: string };
 };
 // kind -> its record, with `owner` (the module that declared it); no kind is declared twice.
 const EVENTS: Record<string, EventRecord & { owner: string }> = {};
@@ -31,6 +36,8 @@ function eventKinds(owner: string, table: Record<string, EventRecord>) {
     for (const k of Object.keys(rec))
       if (!FIELDS.has(k)) throw new Error(`event kind ${kind} (${owner}): no field ${k}`);
     if (rec.keep !== undefined && !KEEP[rec.keep]) throw new Error(`event kind ${kind} (${owner}): keep ${rec.keep}`);
+    if (rec.alert !== undefined && (!ALERTS.includes(rec.alert.level) || typeof rec.alert.icon !== 'string'))
+      throw new Error(`event kind ${kind} (${owner}): alert ${JSON.stringify(rec.alert)}`);
     EVENTS[kind] = { ...rec, owner };
   }
 }

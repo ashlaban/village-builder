@@ -13,20 +13,34 @@ const ALERT_FROST_DAYS = 3; // game days before the earliest frost the warning s
 // A warning or a problem stays while its rule holds.
 const ALERT_SHOW = 5 * 60 * 1000;
 const ALERT_LAPSE_DAYS = 3; // game days before a Decision lapses that its alert turns a warning (Kim, 10 Dec)
-// The farm's latest crop lost to the frost: the record read from where it was last read to its end, never again from its start.
-/** @type {{st: object | null, at: number, farm: number, ev: any}} */
-const lostSeen = { st: null, at: 0, farm: -1, ev: null };
-/** @param {{id: number}} f */
-function lostFrost(f) {
-  if (lostSeen.st !== st || lostSeen.farm !== f.id || lostSeen.at > st.record.length)
-    Object.assign(lostSeen, { st, farm: f.id, at: Math.max(0, st.record.length - 500), ev: null });
-  for (; lostSeen.at < st.record.length; lostSeen.at++) {
-    const ev = st.record[lostSeen.at];
-    if (ev && ev.kind === 'frost' && ev.farm === f.id) lostSeen.ev = ev;
-  }
-  return lostSeen.ev;
-}
 const ALERT_LEVEL = ['info', 'warning', 'problem'];
+// ---- the alerts the game raises: an event kind declared with an `alert` (sim/eventkinds), raised by recording one ----
+// Read from the record where it was last read to its end, never again from its start: of each such kind the newest event that names
+// the played farm or household. Each is an event alert: it shows ALERT_SHOW of running play, or until dismissed (Kim, 6 Dec); its key
+// names the event, so a later one shows anew. Its words are the event's sentence; Jump goes to its tile, if it names one.
+/** @type {{st: object | null, at: number, farm: number, last: Map<string, any>}} */
+const raised = { st: null, at: 0, farm: -1, last: new Map() };
+function raisedAlerts(hh, f) {
+  if (raised.st !== st || raised.farm !== f.id || raised.at > st.record.length)
+    Object.assign(raised, { st, farm: f.id, at: Math.max(0, st.record.length - 500), last: new Map() });
+  for (; raised.at < st.record.length; raised.at++) {
+    const ev = st.record[raised.at]; // a folded slot is a number, with no kind
+    if (ev && ev.kind && Sim.EVENTS[ev.kind]?.alert && (ev.farm === f.id || ev.household === hh.id))
+      raised.last.set(ev.kind, ev);
+  }
+  return [...raised.last.values()].map((ev) => {
+    const A = Sim.EVENTS[ev.kind].alert;
+    return {
+      k: `ev-${ev.kind}-${ev.t}`,
+      level: ALERT_LEVEL.indexOf(A.level),
+      event: true,
+      icon: goodIcon(A.icon),
+      n: '!',
+      line: String(Sim.eventLine(st, ev)).replace(/\.$/, ''),
+      go: Number.isInteger(ev.tile) ? { tile: ev.tile, chain: null } : null,
+    };
+  });
+}
 // Whether household hh's food is in sheaves: sheaves held and less than three days' rations of food it can eat (threshed grain above the
 // seed kept, flour, meals); then the thresh suggested to its plan ({key}) or already planned ({planned}), else null.
 function inSheaves(hh) {
@@ -346,33 +360,21 @@ const ALERT_RULES = [
       go: { tile: loc(o.x, o.y, [0, 0]), chain: null, occ: o.id },
     };
   },
-  // problem: a crop lost to the frost (the record's frost line, its words), or the played pawn's harvest ended with its crop not in. An
-  // event: it shows ALERT_SHOW of running play, or until dismissed (Kim, 6 Dec); its key names the loss, so a later one shows anew.
-  (hh, f) => {
-    const ev = lostFrost(f);
-    if (ev)
-      return {
-        k: `lost-${ev.t}`,
-        level: 2,
-        event: true,
-        icon: goodIcon('cold'),
-        n: '!',
-        line: String(Sim.eventLine(st, ev)).replace(/\.$/, ''),
-        go: Number.isInteger(ev.tile) ? { tile: ev.tile, chain: null } : null,
-      };
+  // problem: the played pawn's harvest ended with its crop not in. An event: it shows ALERT_SHOW of running play, or until dismissed
+  // (Kim, 6 Dec); its key names the loss, so a later one shows anew. (A crop lost to the frost is the record's: raisedAlerts.)
+  () => {
     const P = Sim.planView(st, st.player.pawn),
       last = P && P.last; // the played pawn's harvest task ended with its crop not in
-    if (last && last.kind === 'harvest' && last.which !== 'in')
-      return {
-        k: `lost-h${last.t}`,
-        level: 2,
-        event: true,
-        icon: goodIcon('cold'),
-        n: '!',
-        line: 'The harvest was lost',
-        go: { tile: last.site, chain: null },
-      };
-    return null;
+    if (!last || last.kind !== 'harvest' || last.which === 'in') return null;
+    return {
+      k: `lost-h${last.t}`,
+      level: 2,
+      event: true,
+      icon: goodIcon('cold'),
+      n: '!',
+      line: 'The harvest was lost',
+      go: { tile: last.site, chain: null },
+    };
   },
 ];
 // The alerts of the played farm now, the worst first. One rule for all (Kim, 2 Dec: is there a general pattern?): an alert with a fix
@@ -381,6 +383,7 @@ const ALERT_RULES = [
 function alertsNow(hh, f) {
   if (!hh || !f) return [];
   return ALERT_RULES.flatMap((r) => r(hh, f))
+    .concat(raisedAlerts(hh, f))
     .filter(Boolean)
     .map((a) => {
       const all = fixesOf(a),
