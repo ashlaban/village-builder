@@ -1,0 +1,56 @@
+# Temporary (VB-1410): the alderman's keep measured, 30 years a run; removed again before PR 857 merges.
+name: Keep measure
+on:
+  push:
+    branches: [claude/project-thread-isbkd6]
+    paths: [.github/workflows/keep-measure.yml]
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { s: populous, seed: 3, keep: days }
+          - { s: populous, seed: 3, keep: share }
+          - { s: populous, seed: 3, keep: nothing }
+          - { s: populous, seed: 3, keep: drift }
+          - { s: populous, seed: 7, keep: days }
+          - { s: populous, seed: 7, keep: share }
+          - { s: populous, seed: 7, keep: nothing }
+          - { s: populous, seed: 7, keep: drift }
+          - { s: populous, seed: 11, keep: days }
+          - { s: populous, seed: 11, keep: share }
+          - { s: populous, seed: 11, keep: nothing }
+          - { s: populous, seed: 11, keep: drift }
+          - { s: populous, seed: 42, keep: days }
+          - { s: populous, seed: 42, keep: share }
+          - { s: populous, seed: 42, keep: nothing }
+          - { s: populous, seed: 42, keep: drift }
+          - { s: founders, seed: 7, keep: days }
+          - { s: founders, seed: 7, keep: share }
+          - { s: founders, seed: 7, keep: nothing }
+          - { s: founders, seed: 7, keep: drift }
+          - { s: founders, seed: 42, keep: days }
+          - { s: founders, seed: 42, keep: share }
+          - { s: founders, seed: 42, keep: nothing }
+          - { s: founders, seed: 42, keep: drift }
+          - { s: populous, seed: 7, keep: days, extra: '--keepDays 2' }
+          - { s: populous, seed: 7, keep: days, extra: '--keepDays 7' }
+          - { s: populous, seed: 7, keep: share, extra: '--keepShare 0.05' }
+          - { s: populous, seed: 7, keep: share, extra: '--keepShare 0.17' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tools/keep.js --scenario ${{ matrix.s }} --seed ${{ matrix.seed }} --years 30 --keep ${{ matrix.keep }} ${{ matrix.extra }} | tee keep.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: keep-${{ matrix.s }}-${{ matrix.seed }}-${{ matrix.keep }}-${{ strategy.job-index }}
+          path: keep.json
