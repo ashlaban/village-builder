@@ -99,19 +99,21 @@ function ditchMarks(i, d) {
         `aria-label="A ditch would help">${roundIcon('<i class="u2-fixbang">!</i>')}</button>`,
     };
   if (!open) return [pin];
-  const lines = [
-    [crop, 'a year now', r(d.base)],
-    [goodIcon('water'), `wet ${d.loss.toFixed(2)} \u00d7 ${d.crop} ${d.wet}`, `\u2212${r(d.lost)}`],
-    ['<i class="u2-sigma">\u03a3</i>', `a ditch drains ${d.share}`, `+${r(d.gain)}${crop}`, 'sum'],
-    [actIcon('clock'), 'it silts up over', `${d.years} years`],
-    [actIcon('hoe'), 'to dig', fmtWork(d.hours, 'short')],
-  ];
-  const body =
-    '<div class="u2-arecs">' +
-    lines
-      .map(([icon, label, v, cls = '']) => `<div class="${cls}"><span>${icon}${label}</span><b>${v}</b></div>`)
-      .join('') +
-    '</div>';
+  const u = (icon) => `<i class="u2-unit">${icon}</i>`,
+    lines = [
+      [crop, 'Now', `${r(d.base)}${u(crop)}`],
+      [goodIcon('water'), `${d.loss.toFixed(2)} \u00d7 ${d.wet}`, `\u2212${r(d.lost)}${u(crop)}`],
+      ['<i class="u2-sigma">\u03a3</i>', `\u00d7 ${d.share}`, `+${r(d.gain)}${u(crop)}`, 'sum'],
+      [actIcon('hoe'), '', fmtWork(d.hours, 'icon')],
+    ],
+    words = `<p class="u2-pinfo">A ditch drains ${d.share} of the wet. It silts up over ${d.years} years.</p>`,
+    body =
+      words +
+      '<div class="u2-arecs">' +
+      lines
+        .map(([icon, label, v, cls = '']) => `<div class="${cls}"><span>${icon}${label}</span><b>${v}</b></div>`)
+        .join('') +
+      '</div>';
   return [
     pin,
     {
