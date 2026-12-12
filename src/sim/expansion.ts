@@ -37,6 +37,7 @@ import {
   finishCottageStage,
   siteWalls,
 } from './cottageplan.ts';
+import { setStones } from './ground.ts';
 // a plot under way is a project plan of its village (sim/plans, VB-123), a plot built a record in village.plots; who gets a plot, and the
 // moving round's plots, are sim/allotment's; the cottage's stages themselves, a plot's and a settler household's, sim/cottageplan's
 
@@ -420,7 +421,7 @@ function finishStep(st: State, j: Job) {
     walls.wood = (walls.wood ?? 0) + fellAll(st, tr.tile) * ECON.woodPerTrip;
   } else if (step === 'grub') clearTile(st, tr.tile);
   else if (step === 'clear') {
-    w.stones[tr.tile] = 0;
+    setStones(w, tr.tile, 0);
     clearScrub(st, tr.tile); // scrub below half cover goes with the clearing (VB-091)
   } else if (tr.kind === 'field') {
     const was = w.dev[tr.tile];
@@ -470,9 +471,7 @@ function finishOwnClearing(st: State, j: Job, hh: Household) {
     const walls = home ? siteWalls(home) : null;
     if (walls) walls.wood += loads;
     else if (loads > 0) Stores.put(st, hh, 'wood', loads, 'timber');
-    w.trees[tile] = 0;
-    st.regrow.delete(tile);
-    st.treeDirty.add(tile);
+    fellAll(st, tile); // its trees to 0, no regrowth (sim/forest)
     woodTaken(st, tile); // felled bare, it leaves its village's wood as a tile cut bare does (sim/forest; VB-326)
   } else clearTile(st, tile);
   tended(st, tile); // worked on: kept open from the forest a year (sim/spread)

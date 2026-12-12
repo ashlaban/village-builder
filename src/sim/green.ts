@@ -21,6 +21,7 @@ import * as Records from './facilityrecords.ts';
 import * as VB from '../vb.ts';
 import { WELL_KEEP } from './wells.ts';
 import type { Post } from './kinds.ts';
+import { setStones } from './ground.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -265,7 +266,7 @@ function stoneLaid(st: State, j: Job) {
   if (s.brought !== undefined && s.brought < stoneOf(s)) s.brought++;
   else {
     if (s.place === undefined) throw new Error(`green job ${j.key} has no place to lay stone at`);
-    st.w.stones[s.place] = Math.min(255, st.w.stones[s.place] + STONES_PER_LOAD);
+    setStones(st.w, s.place, Math.min(255, st.w.stones[s.place] + STONES_PER_LOAD));
     st.biomeDirty.add(s.place);
   }
 }

@@ -1,14 +1,14 @@
 // @sys sim/spread [material]: forest spread into open land (VB-091): the front of open tiles beside woodland, where scrub grows to forest unless
 import type { ProjectPlan, State, World } from '../types.ts';
 import * as VB from '../vb.ts';
-import { B, treeStage, setBiome, wooded } from '../world/biomes.ts';
+import { B, treeStage, wooded } from '../world/biomes.ts';
 import { fullTrees } from '../gen/cover.ts';
 import { DAY, YEAR_DAYS } from './rules.ts';
 import { on } from './events.ts';
 import { costChanged } from './routes.ts';
 import * as Projects from './projects.ts';
 import { woodTaken } from './territory.ts';
-import { FELL_HOURS, GRUB_HOURS } from './forest.ts';
+import { FELL_HOURS, GRUB_HOURS, treesTo, coverTo, opened, grown } from './forest.ts';
 import { yearScale } from './grazing.ts';
 // farming, work or grazing keeps the land open; the hours scrub adds to clearing; a field let go, wild ground again after its years (VB-1527)
 
@@ -28,6 +28,7 @@ const RATE = 1 / (SPREAD.years * YEAR_DAYS); // of full cover, a game day
 const open = (w: World, t: number) =>
   (w.biome[t] === B.MEADOW || w.biome[t] === B.HEATH) && !w.water[t] && w.dev[t] < 2;
 // Scrub at half cover or more: it seeds its neighbours, is cut for firewood (sim/territory), and is felled and grubbed when cleared.
+// @reads w.treesMax: a tile's full cover, read for each tile of the front once a game day (a hot loop; sim/forest owns and writes it)
 const thick = (w: World, t: number) => !wooded(w, t) && w.treesMax[t] > 0 && w.trees[t] >= SPREAD.half * w.treesMax[t];
 // Whether a neighbour of t seeds it: a forest tile, or thick scrub.
 function seeded(w: World, t: number) {
@@ -63,8 +64,8 @@ function initFront(st: State) {
   for (const f of st.farmsteads)
     for (const fd of f.fields)
       if (fd.stage === 'scrub' && open(w, fd.tile) && w.treesMax[fd.tile] === 0) {
-        w.treesMax[fd.tile] = fullTrees(w.seed, fd.tile, kindAt(w, fd.tile));
-        w.trees[fd.tile] = SPREAD.scrub * w.treesMax[fd.tile];
+        const max = fullTrees(w.seed, fd.tile, kindAt(w, fd.tile));
+        coverTo(w, fd.tile, max, SPREAD.scrub * max);
       }
   st.front = new Set();
   st.lapsed = new Set();
@@ -145,13 +146,11 @@ function clearScrub(st: State, t: number) {
   tended(st, t);
   if (!(w.trees[t] > 0) && !wooded(w, t)) return;
   const wood = wooded(w, t);
+  opened(w, t, wood);
   if (wood) {
-    setBiome(w, t, B.MEADOW);
     st.biomeDirty.add(t);
     st.regrow.delete(t);
   }
-  w.trees[t] = 0;
-  w.treesMax[t] = 0;
   st.treeDirty.add(t);
   if (wood) costChanged(st, t); // told after the tile's writes (VB-1685)
   woodTaken(st, t); // a village whose wood held it reckons its wood again, as for a tile cut bare (sim/forest)
@@ -190,7 +189,7 @@ function setTrees(st: State, t: number, n: number, join: number[]) {
     was = treeStage(w, t),
     wasThick = thick(w, t),
     had = w.trees[t] > 0;
-  w.trees[t] = Math.max(0, Math.min(w.treesMax[t], n));
+  treesTo(w, t, Math.max(0, Math.min(w.treesMax[t], n)));
   if (had && !(w.trees[t] > 0)) woodTaken(st, t); // thinned bare: it leaves a village's wood
   if (!wasThick && thick(w, t)) join.push(t);
   if (treeStage(w, t) !== was) st.treeDirty.add(t);
@@ -199,9 +198,7 @@ function setTrees(st: State, t: number, n: number, join: number[]) {
 function becomeForest(st: State, t: number, join: number[]) {
   const w = st.w,
     b = kindAt(w, t);
-  setBiome(w, t, b);
-  w.treesMax[t] = fullTrees(w.seed, t, b);
-  w.trees[t] = w.treesMax[t];
+  grown(w, t, b);
   if (!st.front) throw new Error('becomeForest: st.front is not set (initFront, sim/spread)');
   st.front.delete(t);
   st.treeDirty.add(t);
@@ -232,7 +229,7 @@ function spreadForest(st: State) {
       continue;
     }
     if (g >= GRAZE.keepsOpen || kept(st, t, day, ctx)) continue;
-    if (w.treesMax[t] === 0) w.treesMax[t] = fullTrees(w.seed, t, kindAt(w, t));
+    if (w.treesMax[t] === 0) coverTo(w, t, fullTrees(w.seed, t, kindAt(w, t)), w.trees[t]);
     const n = w.trees[t] + w.treesMax[t] * RATE;
     if (n >= w.treesMax[t]) becomeForest(st, t, join);
     else setTrees(st, t, n, join);

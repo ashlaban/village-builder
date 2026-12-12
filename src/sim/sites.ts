@@ -43,6 +43,7 @@ import type { TimberSite } from './building.ts';
 import * as M_sim_projectplans from './projectplans.ts';
 import { trailOf } from './trails.ts';
 import { newHouse } from './house.ts';
+import { setStones } from './ground.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -385,7 +386,7 @@ function finish(st: State, j: Job) {
     walls.wood += fellAll(st, tr.tile) * ECON.woodPerTrip; // the trees felled are the walls' (VB-328)
   else if (step === 'grub') clearTile(st, tr.tile);
   else if (step === 'clear') {
-    w.stones[tr.tile] = 0;
+    setStones(w, tr.tile, 0);
     clearScrub(st, tr.tile);
   } else {
     const was = w.dev[tr.tile];

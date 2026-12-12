@@ -22,6 +22,7 @@
   "sim/belongings.ts",
   "sim/methods.ts",
   "sim/crops.ts",
+  "sim/ground.ts",
   "sim/landyear.ts",
   "sim/roles.ts",
   "sim/house.ts",

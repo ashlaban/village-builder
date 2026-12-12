@@ -176,11 +176,11 @@ of section 7 that would give the field its owner: ¹ food, ² membership, ³ the
 | Field | Owner (proposed) | Writers: lines | Other readers |
 | --- | --- | --- | --- |
 | `dev` **4** | fields ⁷ | layout 179,180; fields 78; meadows 47; expansion 161 | draw/paths, gen, routes, paths |
-| `stones` **4** | fields ⁷ | layout 178; fields 68; meadows 65; expansion 160 | gen, names, page |
-| `trees` **2** | forest ⁷ | forest 15,30,40; expansion 158 | gen, page |
+| `stones` | ground (VB-1506) | ground setStones (building, expansion, green, meadows, newground, sites call it); layout at the start; gen/cover set | gen, names, page |
+| `trees` | forest (VB-1506) | forest (felling, regrowth, treesTo, coverTo, opened, grown: sim/spread and sim/expansion call them); gen/cover set | gen, page |
 | `*` | saves (the load) | saves 118,119 | - |
-| `biome` | world/biomes (setBiome) | world/biomes setBiome; gen/cover set | rules, names, routes, layout, territory, herds, fields, meadows, expansion, settle, clock, saves, page |
-| `treesMax` | forest | forest 15 | gen, page |
+| `biome` | forest (VB-1506), through world/biomes setBiome | forest (clearTile, opened, grown); gen/cover set | rules, names, routes, layout, territory, herds, fields, meadows, expansion, settle, clock, saves, page |
+| `treesMax` | forest (VB-1506) | forest (clearTile, coverTo, opened, grown); gen/cover set | gen, spread (a hot loop, permitted), page |
 | `wear` | paths | paths 17,20,28,55 | page |
 | `worn` | paths | paths 17,31,56 | draw/paths, routes, page |
 

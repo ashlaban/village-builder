@@ -51,6 +51,7 @@ import { plotTimber } from './expansion.ts';
 import { stoneLacking, stoneIn } from './wells.ts';
 import { heldFarms } from './ownership.ts';
 import { fenceCondition, keepFence } from './belongings.ts';
+import { setStones } from './ground.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -633,7 +634,7 @@ function stoneWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) {
 // one heap's unit, is the pawn's.
 function stoneTaken(st: State, a: Agent, j: Job) {
   if (j.kind === 'pick') {
-    st.w.stones[j.site] = Math.max(0, st.w.stones[j.site] - STONES_PER_LOAD);
+    setStones(st.w, j.site, Math.max(0, st.w.stones[j.site] - STONES_PER_LOAD));
     st.biomeDirty.add(j.site);
   }
   a.load = 1;
