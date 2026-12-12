@@ -33,6 +33,7 @@ import { OUTER } from './days.ts';
 import * as M_sim_gifts from './gifts.ts';
 import { harvestAfter } from './loans.ts';
 import { avradOf } from './soil.ts';
+import { declare as declareDecision } from './choices.ts';
 // The obligation fields this module owns, declared beside their code (the shared record is src/types.ts's ObligationBase).
 declare module '../types.ts' {
   interface ObligationBase {
@@ -705,4 +706,83 @@ function payRents(st: State) {
     }
   }
 }
-export { CASE, TENANCY, BASIS, hear, isDebt, forgiveWhy, forgiveDebt, daysFor, fieldToTake, foreclose, payRents };
+// ---- forgiving the rent (Kim, 7 Dec 2026: the tenant carries the bad year unless the owner forgives the rent, as a Decision) ----
+// @tunable FORGIVE_RENT: a head not played weighs forgiving a rent its household is owed and its tenant could not pay at the round at
+// base + opinion x its opinion of the tenant's holder (-1 to 1) + generosity x its generosity (0 to 1) + short, where the tenant holds
+// less grain than its reserve; sim/choices takes it from DECIDE.take (0.5). Starting values.
+const FORGIVE_RENT = { base: 0.1, opinion: 0.4, generosity: 0.2, short: 0.3 };
+const headHh = (st: State, id: number): Household | null => {
+  const h = st.pawns[id].household,
+    hh = h === null ? null : st.households[h];
+  return hh && !hh.dissolved && hh.holder === id ? hh : null;
+};
+// The rents household hh is owed that are still unpaid after a rent day and not on a meeting's agenda
+const rentsUnpaid = (st: State, hh: Household) =>
+  Obligations.due(st, { kind: 'household', id: hh.id }, 'creditor', 'rent').filter(
+    (o: Obligation) =>
+      Obligations.isLive(o) && Obligations.left(o) > 0 && !caseOf(st, o.id) && !!st.households[o.debtor.id],
+  );
+VB.counter('rentsForgiven', "Rents forgiven by the owner's Decision (sim/enforcement; Kim, 7 Dec 2026)");
+declareDecision('forgiveRent', {
+  label: 'Forgive the rent',
+  icon: 'grain',
+  title: (st, id, a: any) => {
+    const o = oblOf(st, a.rent);
+    return `Forgive ${hhName(st, st.households[o.debtor.id])} ${Math.round(Obligations.left(o))} grain of rent`;
+  },
+  who: (st, id) => {
+    const hh = headHh(st, id);
+    return !!hh && rentsUnpaid(st, hh).length > 0;
+  },
+  options: (st, id) => rentsUnpaid(st, headHh(st, id)!).map((o: Obligation) => ({ rent: o.id })),
+  prereqs: (st, id, a: any) => {
+    const o = st.obligations && st.obligations[a.rent],
+      hh = headHh(st, id),
+      owed =
+        !!o &&
+        !!hh &&
+        o.kind === 'rent' &&
+        Obligations.isLive(o) &&
+        o.creditor.id === hh.id &&
+        o.creditor.kind === 'household';
+    return [{ k: 'rent unpaid', sort: 'position', have: owed ? 1 : 0, need: 1, unit: '', met: owed }];
+  },
+  weigh: (st, id, a: any) => {
+    const o = oblOf(st, a.rent),
+      th = st.households[o.debtor.id],
+      dh = debtorHolder(st, o),
+      reserve = SHARES.reserveBase + th.members.length * SHARES.reservePerMember;
+    return (
+      FORGIVE_RENT.base +
+      FORGIVE_RENT.opinion * (dh !== null ? opinionOf(st, id, dh) : 0) +
+      FORGIVE_RENT.generosity * Traits.of(st, id, 'generosity') +
+      (M_sim_stores.grainOf(th) < reserve ? FORGIVE_RENT.short : 0)
+    );
+  },
+  take: (st, id, a: any) => {
+    const o = oblOf(st, a.rent),
+      n = Obligations.left(o),
+      dh = debtorHolder(st, o),
+      name = hhName(st, st.households[o.debtor.id]);
+    drop(st, o.id);
+    for (const x of levies(st, o)) Obligations.lapse(st, x.id, 'the rent they worked off was forgiven');
+    Obligations.forgive(st, o.id, id);
+    if (dh !== null && dh !== id && n > 0) book(st, id, dh, n);
+    VB.count.rentsForgiven++;
+    return `Forgave ${name} a rent of ${Math.round(n)} grain`;
+  },
+});
+export {
+  CASE,
+  FORGIVE_RENT,
+  TENANCY,
+  BASIS,
+  hear,
+  isDebt,
+  forgiveWhy,
+  forgiveDebt,
+  daysFor,
+  fieldToTake,
+  foreclose,
+  payRents,
+};
