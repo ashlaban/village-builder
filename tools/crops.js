@@ -128,7 +128,7 @@ function run({ scenario, map, seed, years }) {
         rotation: f.fields.length ? f.fields[0].rotation : null,
         fields: f.fields.length,
         fallow: f.fields.filter((q) => CROPS[q.crop].fallow).length,
-        soil: f.fields.length ? +(f.fields.reduce((s, q) => s + q.soil, 0) / f.fields.length).toFixed(3) : null,
+        soil: f.fields.length ? +(f.fields.reduce((s, q) => s + q.nutrients, 0) / f.fields.length).toFixed(3) : null,
         sown: sown.get(id),
         gross,
         grain,

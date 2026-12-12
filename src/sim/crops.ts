@@ -206,18 +206,18 @@ const SOIL = {
   again: 0.15, // a crop sown on its own stubble (fd.bore) yields this much less: weeds and root disease carried over (take-all in barley)
 };
 // @tunable GROUND: what a farmable ground is worth as a field, by its biome (a tile of a biome with no row cannot be farmed):
-// fert its fertility, clear the hours its clearing adds (VB-1522; estimates, a track's hours over heath and hills; marsh waits for VB-721);
+// inherent its inherent fertility, clear the hours its clearing adds (VB-1522; estimates, a track's hours over heath and hills; marsh waits for VB-721);
 // wood: a wood broken to a field (VB-1525; Kim, 23 Nov), felled and grubbed before its clearing (sim/fieldplans' fieldProject), its trees
 // carted home; the generator's farms and a plot's field keep to open ground (openGround). Forest 0.9, pine 0.6: estimates (leaf mould
 // against the needles' sour ground). Marsh 0.8 (Kim, 11 Dec; was 0.5): its wetness takes its own share by the tile's moisture (WET) and
 // each crop's answer to it (CROPS wet), so the biome no longer counts the wet twice; drained, a marsh was good meadow and field.
 const GROUND = {
-  [B.MEADOW]: { fert: 1, clear: 0 },
-  [B.HEATH]: { fert: 0.65, clear: 3 },
-  [B.HILLS]: { fert: 0.7, clear: 8 },
-  [B.MARSH]: { fert: 0.8, clear: 0 },
-  [B.FOREST]: { fert: 0.9, clear: 0, wood: true },
-  [B.PINE]: { fert: 0.6, clear: 0, wood: true },
+  [B.MEADOW]: { inherent: 1, clear: 0 },
+  [B.HEATH]: { inherent: 0.65, clear: 3 },
+  [B.HILLS]: { inherent: 0.7, clear: 8 },
+  [B.MARSH]: { inherent: 0.8, clear: 0 },
+  [B.FOREST]: { inherent: 0.9, clear: 0, wood: true },
+  [B.PINE]: { inherent: 0.6, clear: 0, wood: true },
 };
 // @tunable RIVER: rivers (src/gen/rivers.ts): no house or field on a river tile; a field next to one is watered from it
 // irrigation: extra fertility of a field next to a river tile; site: added to a village site's score by steps to the nearest river tile (0..3).
@@ -230,7 +230,8 @@ const byRiver = (w: World, i: number) => anyNeighbour(w, i, (j) => !!w.river[j])
 // when a river waters it.
 // Wet ground (VB-132): by a river or beside open water; a meadow's grass grows more there (sim/grazing grassCap).
 const wetBank = (w: World, i: number) => byRiver(w, i) || anyNeighbour(w, i, (j) => !!w.water[j]);
-const fertility = (w: World, i: number, b = w.biome[i]) => GROUND[b]?.fert * (byRiver(w, i) ? 1 + RIVER.irrigation : 1);
+const fertility = (w: World, i: number, b = w.biome[i]) =>
+  GROUND[b]?.inherent * (byRiver(w, i) ? 1 + RIVER.irrigation : 1);
 // @tunable WET: the wetness of a place (VB-721; slice 10's plan, VB-190, 5.1): a tile's moisture w.hm (0 to 1, VB-342), nothing new stored.
 // A field is wet above `from`, set where about a tenth of the fields lie above it (measured, VB-721: 11% at year 15 of populous seeds 7
 // and 42 and founders seed 7, small map; at the start of populous none do, its fields lying on the dry meadow), and loses fertility in
@@ -239,7 +240,7 @@ const fertility = (w: World, i: number, b = w.biome[i]) => GROUND[b]?.fert * (by
 const WET = { from: 0.45, most: 0.4 };
 // The share of a field's fertility tile i's wetness takes, 0 on ground no wetter than WET.from. Allocates nothing.
 const wetLoss = (w: World, i: number) => (w.hm[i] > WET.from ? (WET.most * (w.hm[i] - WET.from)) / (1 - WET.from) : 0);
-// A crop's response to the land (Kim, 11 Dec): of a field's inherent fertility `fert` (GROUND, by a river more) it takes fert ** inherent
+// A crop's response to the land (Kim, 11 Dec): of a field's inherent fertility `fd.inherent` (GROUND, by a river more) it takes that ** the crop's inherent
 // (1 on middling meadow for every crop; above it on rich land, below on poor, the more the higher its `inherent`), and of the wetness's
 // loss `loss` (wetLoss, less a ditch's share) it takes loss * wet. A fallow course and an unknown crop answer as barley. Allocates nothing.
 function landFactor(crop: string, fert: number, loss: number) {

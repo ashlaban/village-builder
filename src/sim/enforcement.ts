@@ -350,7 +350,7 @@ function fieldToTake(st: State, o: Obligation) {
     (fd: Field) => !(st.titles && st.titles.has(fd.tile)) && sameParty(Own.ownerOf(st, fd.tile), o.debtor),
   );
   if (!pool.length) return null;
-  pool.sort((a, b) => a.soil - b.soil || a.id - b.id);
+  pool.sort((a, b) => a.nutrients - b.nutrients || a.id - b.id);
   return { f, fd: pool[0], last: pool.length === 1 };
 }
 VB.counter(

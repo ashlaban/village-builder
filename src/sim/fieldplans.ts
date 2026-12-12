@@ -131,7 +131,8 @@ function fieldToLetGo(st: State, plan: HouseholdPlan, f: Farmstead, hh: Househol
   if (Math.min(f.fields.length, alone(st, plan, hh)) - T.level <= FIELDS.slack) return null;
   let best = null;
   for (const fd of f.fields)
-    if (letGoWhy(st, f, fd) === null && (!best || fd.fert * fd.soil <= best.fert * best.soil)) best = fd;
+    if (letGoWhy(st, f, fd) === null && (!best || fd.inherent * fd.nutrients <= best.inherent * best.nutrients))
+      best = fd;
   return best;
 }
 // Hours of clearing a tile: brush, plus its ground (GROUND.clear), the stones in proportion and the scrub grown on it (sim/spread, VB-091).

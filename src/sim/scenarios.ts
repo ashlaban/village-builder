@@ -722,9 +722,9 @@ function makeState(
   //   tarredUntil, emptySince}
   //   house is a tile index (the field or meadow in the making is its household's project plan, st.plans.projects, and an empty farm's
   //   restoration its claimant's; VB-123); meadows[] {id, tile, stage 'grass'|'mown'|'aftermath',
-  //   fert, mown (day), held} (hay meadows; sim/meadows);
-  //   fields[] {id, tile, crop (key of CROPS), stage, sown, reaped, held, fert, soil (0.75..1.4: worn by harvests, raised by manure to 1.15; a field
-  //   broken on ground never farmed starts at 1.4; VB-137, VB-149)};
+  //   inherent (fertility), mown (day), held} (hay meadows; sim/meadows);
+  //   fields[] {id, tile, crop (key of CROPS), stage, sown, reaped, held, inherent (fertility), nutrients (0.75..1.4: worn by harvests,
+  //   raised by manure to 1.15; a field broken on ground never farmed starts at 1.4; VB-137, VB-149)};
   //   state 'occupied', 'derelict' or 'ruin'; condition 0..1 at condAt (hours; an occupied house wears from it, houseCondition of
   //   sim/house); tarredUntil (hours, VB-301); grade 'ground' or 'stone' (the house raised onto a stone foundation; sim/building, VB-332);
   //   (its rung, sim/timberhouse: 'shelter' while settlers live in a booth until their cottage, the farm's own site of sim/sites, has its roof; VB-1937)

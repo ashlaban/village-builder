@@ -36,8 +36,8 @@ function newField(
     reaped: null,
     held: 0,
     ground,
-    fert: fertility(w, tile, groundBiome(w, tile, ground)), // its ground's, not the meadow a wood is grubbed to (VB-1525)
-    soil,
+    inherent: fertility(w, tile, groundBiome(w, tile, ground)), // its ground's, not the meadow a wood is grubbed to (VB-1525)
+    nutrients: soil,
     tilth: 0,
     tilthAt,
   };
