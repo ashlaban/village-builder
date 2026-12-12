@@ -18,6 +18,13 @@ import * as Sites from './sites.ts';
 import { stayOf, stayIn, travelling, tileAt, placeOf } from './pose.ts';
 import { release, goHome, free, setDown } from './agents.ts';
 import { hostWhy } from './hosting.ts';
+// The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
+declare module '../types.ts' {
+  interface Agent {
+    away?: number;
+    packing?: any;
+  }
+}
 // ends, and a lodger's, a bed at a place or a guest's in another house), their packs and meals; a lodger's stay by the verbs lodge and
 // comeHome, its day away, and its judgement to stake a booth at its bed (VB-1172). A journey's course is sim/journeys'; a guest's bed, sim/hosting's
 

@@ -15,6 +15,12 @@ import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import * as Records from './facilityrecords.ts';
 import * as Whet from './whetstone.ts';
+// The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
+declare module '../types.ts' {
+  interface Agent {
+    pole?: number;
+  }
+}
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {

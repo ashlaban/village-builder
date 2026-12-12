@@ -32,6 +32,13 @@ import { stayOf } from './pose.ts';
 import { pourAle } from './feast.ts';
 import { call, onEnd, VILLAGE_STEPS } from './occasions.ts';
 import type { Gathered } from '../types.ts';
+import type { VillageGathering } from '../types.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    gathering?: VillageGathering | null;
+  }
+}
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {

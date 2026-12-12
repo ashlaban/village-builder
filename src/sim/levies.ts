@@ -53,6 +53,12 @@ import { planOf } from './plans.ts';
 import * as Projects from './projects.ts';
 import { workOfTarget, fieldYield, estimate } from './estimate.ts';
 import { VOICE, grantsOf, inForce, seasonKey, handsOf } from './grants.ts';
+// The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
+declare module '../types.ts' {
+  interface Agent {
+    book?: DayBook;
+  }
+}
 // each member owes its household by custom (sim/customs LEVY) or contract, times its hands, compiled on the household's plan; and the
 // levy left today, the head's day's capacity for a member (sim/day allot). Owns plan.levies; and
 // the booking of a pawn's working hours into the six parts at each leg's end (VB-1761; Own hours, booked; Whose an hour is), the six

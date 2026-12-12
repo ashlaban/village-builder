@@ -12,6 +12,18 @@ import { driven, droveRoute } from './grazing.ts';
 import { workTick } from './progress.ts';
 import * as Carts from './carts.ts';
 import { unbound, tileAt, along, poseAt } from './pose.ts';
+// The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
+declare module '../types.ts' {
+  interface Agent {
+    x: number;
+    y: number;
+    path: any[] | null;
+    seg: number;
+    face: number;
+    stride: number;
+    leg?: any;
+  }
+}
 // told again and ended, its tiles trodden; split from sim/agents (VB-422). What a walk's end means for the pawn is sim/agents'
 
 // ---- legs (VB-471, VB-473; design.md section 7, A leg, and its end; docs/review-blocks.md, step 3): a pawn is touched when its leg is due ----

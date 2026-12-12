@@ -23,6 +23,12 @@ import * as Pot from './pot.ts';
 import { dailyNeed, floorOf, spareDays } from './hunger.ts';
 import * as Value from './value.ts';
 import { stock } from './fish.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    fishing?: any;
+  }
+}
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {

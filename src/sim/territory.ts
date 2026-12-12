@@ -10,6 +10,13 @@ import { walkable } from './walking.ts';
 import { log, practice } from './records.ts';
 import * as CL from './claims.ts';
 import * as Disputes from './disputes.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    wood: number[];
+    hearths?: number;
+  }
+}
 // custom and marked with cairns; land a household or village may take in; the village's wood, the area it cuts its firewood in (VB-326)
 // @state village.wood: described with st.villages[] (sim/scenarios); written here
 // @state village.hearths: the hearths the village's wood carries (hearthsCarried), absent until its wood is first reckoned; written here

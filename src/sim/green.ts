@@ -21,6 +21,12 @@ import * as Records from './facilityrecords.ts';
 import * as VB from '../vb.ts';
 import { WELL_KEEP } from './wells.ts';
 import type { Post } from './kinds.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    center: number;
+  }
+}
 // household's (sim/wells), dug on the green at its alderman's order. A village of two or more occupied farms and no green may choose to
 // found the village as a routine at its meeting (VB-257), or its alderman lays the green out by his own call; its review then makes it
 // a project plan of the village (VB-123): the green's tile chosen and taken, the green cleared; then the village has its green, its

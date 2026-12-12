@@ -3,6 +3,12 @@ import type { State, World, Pawn, Farmstead, LaidVillage } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import * as M_culture from '../culture.ts';
 import { bfs, hexSteps } from './hex.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    name: string;
+  }
+}
 
 // @tunable DIRNAME: the prefixes of a farm named by its direction from the green, by hex direction
 const DIRNAME = ['Öster', 'Norr', 'Norr', 'Väster', 'Söder', 'Söder'];

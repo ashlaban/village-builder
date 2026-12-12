@@ -38,6 +38,13 @@ import * as M_sim_facilityrecords from './facilityrecords.ts';
 import { seedPer } from './hunger.ts';
 import { builtTiles } from './fieldplans.ts';
 import { onField, farmsOf } from './fieldwork.ts';
+// The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
+declare module '../types.ts' {
+  interface Farmstead {
+    meadows: Meadow[];
+    wild?: Meadow[];
+  }
+}
 //   plan of
 // sim/plans), and the meadows of generated farms
 

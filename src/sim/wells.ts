@@ -13,6 +13,12 @@ import { log, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
 import * as Stores from './stores.ts';
+// The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
+declare module '../types.ts' {
+  interface Farmstead {
+    wellMeant?: any;
+  }
+}
 // asks and lined with stone off the household's heap; the head's test of whether a well pays, on its planning day, and the stone it wants
 // on its heap for one; the well a new site was chosen for, which its settlers dig with the booth and the clearing (VB-1587); the well
 // finished is a source on the map (sim/water)

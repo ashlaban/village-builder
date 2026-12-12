@@ -14,6 +14,15 @@ import * as Stores from './stores.ts';
 import { makePlan } from './plans.ts';
 import * as M_sim_heirs from './heirs.ts';
 import { refreshRoles } from './heirs.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    alderman?: number | null;
+    aldermanSince?: number | null;
+    aldermanYear?: number | null;
+    aldermanFarm?: number;
+  }
+}
 // @state village.aldermanSince, aldermanYear, aldermanFarm: see village.alderman
 // @state village.alderman: the pawn (a holder of the village) who holds its office, or null/absent; aldermanSince (hours), aldermanYear (the year
 //   chosen; a term by turns ends with it), aldermanFarm (the farmstead whose holder served last by turns)
