@@ -141,6 +141,8 @@ declare module '../types.ts' {
 }
 // The right to hunt (VB-713): under the culture's rule `leave`, the alderman gives each household of the village leave for the year.
 register('grantHunt', {
+  name: 'Grant the hunt',
+  does: "The alderman gives the village's households leave to hunt this year.",
   check: (st, c) => {
     const v = st.villages[c.target];
     return !v || v.alderman !== c.actor
@@ -547,6 +549,8 @@ const heldThisYear = (st: State, plan: VillagePlan) =>
   plan.routinesBy !== 'founded' && plan.routinesYear === cal(st.t).year;
 // propose(village, {what: 'routine', routine} | {what: 'lots', rule}): a holder of the village puts it on the next meeting's agenda.
 register('propose', {
+  name: 'Propose',
+  does: "Put a routine or a rule on the village meeting's agenda.",
   check: (st, c) => {
     const vid = c.target,
       plan = Number.isInteger(vid) ? st.plans.villages.get(vid) : undefined,

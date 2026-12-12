@@ -189,12 +189,16 @@ declare module '../types.ts' {
 }
 // ---- debug actions (source 'debug') ----
 register('kill', {
+  name: 'Kill',
+  does: "A pawn dies (the debug drawer's hand).",
   sources: ['debug'],
   check: (st: State, c) => living(st, c.actor),
   run: (st: State, c) => killPawn(st, c.actor, 'killed'),
 });
 // retire: a holder hands the farm to the first heir
 register('retire', {
+  name: 'Retire',
+  does: 'A holder hands the farm to the first heir.',
   sources: ['debug'],
   check: (st: State, c) => {
     const dead = living(st, c.actor);

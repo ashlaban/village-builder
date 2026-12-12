@@ -489,6 +489,8 @@ declare module '../types.ts' {
 // Make hay on any grass tile (Kim, 2 Dec): the player's task of hay at a tile of grass that is no meadow of the farm's mows it as a place
 // of the year (f.wild), as the head's own search above would; the verb lays the place out once the haymaking has opened.
 register('mowWild', {
+  name: 'Mow wild grass',
+  does: "Make hay on a tile of grass that is not one of the farm's meadows.",
   check: (st: State, c) => {
     const dead = living(st, c.actor as number);
     if (dead) return dead;

@@ -107,6 +107,8 @@ declare module '../types.ts' {
 // args.until of the day (by default the start of work), or for args.hours; the act lasts until then. The player's, and a pawn's own
 // rule's (ownRule). Refused for the dead, the travelling, one with no place to sleep, or an hour that is none.
 register('sleep', {
+  name: 'Sleep',
+  does: 'Go to bed and sleep until an hour.',
   sources: ['player', 'pawn'],
   check: (st: State, c) => {
     const why = free(st, c.actor);

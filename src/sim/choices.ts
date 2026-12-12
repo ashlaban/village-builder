@@ -105,6 +105,8 @@ declare module '../types.ts' {
 // The verb: the actor takes Decision args.key for args.args. Any pawn, played or not, by the same check: the kind's position, and every
 // prerequisite met. The act is the kind's; the record keeps it as the actor's life event.
 register('choose', {
+  name: 'Take a decision',
+  does: 'Take a Decision whose conditions are met.',
   check: (st, c) => {
     const p = Number.isInteger(c.actor) ? st.pawns[c.actor] : null,
       K = c.args ? kindOf(c.args.key) : null;

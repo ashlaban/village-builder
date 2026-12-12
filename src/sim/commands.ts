@@ -39,8 +39,11 @@ const VERBS: Record<string, any> = {};
 // (plain data, never null), and `active` says, from the reference, whether that act still goes on. The verb is the one authority on
 // its own act: the player's queue asks it (sim/player), and keeps the reference with the command, in the save. `frees`: the pawn
 // leaves the job in hand before the act (a walk, going home, idling); the queue releases it first, only if the verb's check allows.
-// A verb's definition: its check (why a command is refused, or null) and its run, each given the command of its own verb.
+// A verb's definition: its name and a line of what it does (the guide's Deeds chapter reads them, page/guide; VB-1537), its check (why a
+// command is refused, or null) and its run, each given the command of its own verb.
 type VerbDef<V extends Verb> = {
+  name: string;
+  does: string;
   check: (st: State, c: CommandOf<V>) => any;
   run: (st: State, c: CommandOf<V>) => any;
   active?: (...a: any[]) => any;
@@ -52,6 +55,8 @@ function register<V extends Verb>(verb: V, V: VerbDef<V>) {
   if (VERBS[verb]) throw new Error('Duplicate verb: ' + verb);
   if (!V || typeof V.check !== 'function' || typeof V.run !== 'function')
     throw new Error(`Verb ${verb} needs a check and a run`);
+  if (typeof V.name !== 'string' || !V.name || typeof V.does !== 'string' || !V.does)
+    throw new Error(`Verb ${verb} needs a name and a line of what it does`);
   if (V.active !== undefined && typeof V.active !== 'function') throw new Error(`Verb ${verb}: active is a function`);
   for (const s of V.sources || []) if (!SOURCES.includes(s)) throw new Error(`Verb ${verb}: no source ${s}`);
   VERBS[verb] = V;

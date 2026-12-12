@@ -949,6 +949,8 @@ declare module '../types.ts' {
   }
 }
 register('levy', {
+  name: 'Levy',
+  does: 'Lay a levy of days or goods on a household.',
   check: (st: State, c) => levyWhy(st, c.actor, c.args),
   run: (st: State, c) => {
     const a = c.args,
@@ -1184,6 +1186,8 @@ VB.counter(
   "Days of an outer levy named, by the levied head's rule, the verb name or the levier (sim/levies, VB-1767)",
 );
 register('name', {
+  name: 'Name a day',
+  does: 'Name the day a levy is worked.',
   check: (st: State, c) => nameWhy(st, c.actor, c.target, c.args),
   run: (st: State, c) => {
     const o = levyAt(st, c.target),
@@ -1371,6 +1375,8 @@ VB.counter(
 );
 // substitute({day, pawn}): another adult sent on a day named, where the terms allow.
 register('substitute', {
+  name: 'Send another',
+  does: 'Send another adult on a day named, where the terms allow.',
   check: (st: State, c) => {
     const why = leviedWhy(st, c.actor, c.target, c.args);
     if (why) return why;
@@ -1393,6 +1399,8 @@ VB.counter(
 );
 // commute({day}): the day named paid for in goods at the terms' rate, from the household's store to the levier's (a debt's against it).
 register('commute', {
+  name: 'Pay instead',
+  does: "Pay for a day named in goods at the terms' rate.",
   check: (st: State, c) => {
     const why = leviedWhy(st, c.actor, c.target, c.args);
     if (why) return why;
@@ -1478,6 +1486,8 @@ VB.counter(
 );
 // release({day} or {days}): the levier's agent strikes a day named, or n days of what is left (a levy about to lapse, let go).
 register('release', {
+  name: 'Release',
+  does: "The levier's agent strikes a day named, or days left.",
   check: (st: State, c) => {
     const why = levierWhy(st, c.actor, c.target);
     if (why) return why;
@@ -1501,6 +1511,8 @@ VB.counter(
 // transfer({day, to}): the levier's agent lends the day named to household `to` of the levied's village: the day worked there on the
 // basis `owed`, a levy of one day of its own (the alderman lends a day of his keep to a household in need).
 register('transfer', {
+  name: 'Lend a day',
+  does: "The levier's agent lends a day named to another household of the village.",
   check: (st: State, c) => {
     const why = levierWhy(st, c.actor, c.target);
     if (why) return why;
@@ -1554,6 +1566,8 @@ VB.counter('breachForgiven', "Breaches forgiven by the levier's agent through th
 // debt still owes stays owed. On a loan defaulted, its creditor's agent forgives the debt (VB-315, sim/enforcement's rule).
 
 register('forgive', {
+  name: 'Forgive',
+  does: "The levier's agent forgives a day owed, or a creditor a debt.",
   check: (st: State, c) => {
     if (Enforcement.isDebt(st, c.target)) return Enforcement.forgiveWhy(st, c);
     const why = levierWhy(st, c.actor, c.target);

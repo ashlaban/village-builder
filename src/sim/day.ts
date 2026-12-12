@@ -1383,7 +1383,7 @@ declare module '../types.ts' {
     dayOrder: Record<string, any>;
   }
 }
-register('dayOrder', planFacade('dayOrder'));
+register('dayOrder', planFacade('dayOrder', 'Order the day', "Set the order of the household's work for the day."));
 // recur({kind, every, from, to}) and unrecur({kind}) (pawn controller step 2b; Kim, 3 Dec: the chores are plan tasks, recurring at a
 // fixed interval with an optional window): the head sets or drops a recurring task of the household's plan, as its own (author 'pawn').
 // kind one of RECUR's; every whole days, 1 or more (1 if absent); from and to the hours of its window, both or neither (no window).
@@ -1442,6 +1442,8 @@ function recurHolds(st: State, hid: number, k: string) {
 // (dutyTypes), in place of whoever held it, by the controller (author 'pawn'); it stands until its holder is absent. Refused for a type
 // that is not one, or a member too young to work.
 register('assign', {
+  name: 'Assign a duty',
+  does: 'Give a member a recurring duty in place of whoever held it.',
   check: (st: State, c) => {
     const a = c.args || {};
     if (a.duty !== undefined) {
@@ -1524,6 +1526,8 @@ function callPast(st: State, c: CommandOf<'call'>) {
 // (args.urgent) put down where it stands, VB-1893). The cost, its walk home and
 // the load it leaves, is the timetable's callCost (sim/strip), named before the call. Refused for one on the road or away.
 register('call', {
+  name: 'Call home',
+  does: 'Call a member home from work, at once or once the load is in.',
   check: (st: State, c) => {
     const a = c.args || {},
       why = dayWhy(st, c, a.member);
@@ -1583,6 +1587,8 @@ VB.counter('breachTaken', 'Hours of the levy taken by a member for itself, a bre
 //   cleared by sim/levies when its hours are booked past it.
 // With args {levy, day, K}: the levied head's breach of an outer levy's day named (sim/levies breach, VB-1769).
 register('breach', {
+  name: 'Keep the hours',
+  does: "A levied person keeps back hours of the levy for the household's own work.",
   check: (st: State, c) => {
     if (c.args && c.args.levy !== undefined) return Levies.breachWhy(st, c.actor, c.args);
     const why = takeWhy(st, c.actor);

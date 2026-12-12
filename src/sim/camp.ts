@@ -257,6 +257,8 @@ declare module '../types.ts' {
 // placeFarmstead(tile) (VB-1655): the head of a household with a camp places its farmstead on `tile`: the house moved there if it is not
 // the landing's, and its shelter begun on that tile (VB-1666; sim/building stakeShelter), which its household then raises.
 register('placeFarmstead', {
+  name: 'Place the farmstead',
+  does: 'A household in camp places its farmstead and begins its shelter there.',
   check: (st: State, c) => living(st, c.actor) || campWhy(st, c.actor) || tileWhy(st, c.actor, c.target),
   run: (st: State, c) => {
     const h = homeOf(st, c.actor);

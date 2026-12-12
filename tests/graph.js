@@ -75,15 +75,18 @@ assert(
 st.pawns[lars].role = was;
 // a year on: moves, births, deaths and handovers each write their edges with the caches
 st.naturalDeaths = true;
+// ended edges stay, outside the live index, until the year's fold drops those nothing reads (VB-1698): read at each quarter, as the fold
+// at the year's turn may fall within the year; the graph rebuilt from the edges alone (a load) has the same live edges
+let endedSeen = 0;
 for (let q = 0; q < 4; q++) {
   Sim.advance(st, Sim.YEAR / 4);
   ok(`quarter ${q + 1}`);
+  const ended = st.edges.filter((e) => e.until !== null);
+  endedSeen += ended.length;
+  for (const e of ended)
+    assert(!G.liveFrom(st, e.role, e.from).includes(e.id), `edge ${e.id} ended, out of the live index`);
 }
-// ended edges stay, outside the live index; the graph rebuilt from the edges alone (a load) has the same live edges
-const ended = st.edges.filter((e) => e.until !== null);
-assert(ended.length > 0, 'some edges ended in a year');
-for (const e of ended)
-  assert(!G.liveFrom(st, e.role, e.from).includes(e.id), `edge ${e.id} ended, out of the live index`);
+assert(endedSeen > 0, 'some edges ended in a year');
 const live = (role, id) => G.liveFrom(st, role, id).slice();
 const before = st.pawns.map((p) => live('resides', p.id));
 st.graph = null;
@@ -143,5 +146,5 @@ assert.deepStrictEqual(G.check(saved).slice(0, 5), [], 'an older save: the graph
   ok('a quarter after the fold');
 }
 console.log(
-  `graph: ${st.edges.length} edges after a year and its fold (${ended.length} ended); caches agree; scopes on the heirs scenario as expected`,
+  `graph: ${st.edges.length} edges after a year and its fold (${endedSeen} ended seen at the quarters); caches agree; scopes on the heirs scenario as expected`,
 );

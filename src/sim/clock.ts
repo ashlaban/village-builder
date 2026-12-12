@@ -879,6 +879,8 @@ declare module '../types.ts' {
 }
 // skip({hours}): the world goes on for that long (no actor), whole 6-minute steps (VB-244)
 register('skip', {
+  name: 'Let time pass',
+  does: "The world goes on for some hours (no one's act).",
   sources: ['debug'], // the world goes on: no pawn's act (VB-681)
   check: (st: State, c) => {
     const h = c.args && c.args.hours;

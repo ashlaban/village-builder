@@ -781,6 +781,8 @@ declare module '../types.ts' {
 // cull(household, {animals}) (VB-679): the head chooses which animals go to slaughter this autumn; with no list, the count's rule
 // chooses (autumnCount: old animals, males not needed, what the hay cannot carry), which every head makes on the count day.
 register('cull', {
+  name: 'Choose the cull',
+  does: 'The head chooses which animals go to slaughter this autumn.',
   check: (st: State, c) => cullWhy(st, c.actor, c.target, c.args),
   run: (st: State, c) => {
     const hh = st.households[c.target],

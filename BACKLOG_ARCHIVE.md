@@ -1085,3 +1085,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-1923](backlog/VB-1923.md) | Q10: read displaced hours where windows bind | - | 3 | S | Q10 read where windows bind |
 | [VB-1465](backlog/VB-1465.md) | Measure VB-718 sowing day and late-save counters (owed to VB-662) | - | 3 | S | sowing day and late-save counters |
 | [VB-1506](backlog/VB-1506.md) | Owners for w.biome, w.trees and w.stones | - | 3 | S | about ten sim modules write the world's biome, trees and stones, and src/owners.json names no owner for them |
+| [VB-1537](backlog/VB-1537.md) | The guide's second half: the deeds of sim/commands, and the rules reading a kind's at and needs | - | 3 | S | The guide (VB-1124) lists the job kinds from their at, needs and gives; the verbs of sim/commands carry no name to list, and no rule reads the declarations yet: name each verb beside its check for a Deeds chapter, and let a kind's available read its needs. |

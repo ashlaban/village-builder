@@ -479,6 +479,8 @@ declare module '../types.ts' {
 // swap(target, {gives, wants}): the actor gives `gives` ({good, n quanta}) from its load for `wants` from the target's, settling an offer
 // on the basis `swap` both said yes to: everything changes or nothing (target-v2, 4.1)
 register('swap', {
+  name: 'Swap',
+  does: "Give goods from one's load for goods from another's.",
   check: (st: State, c: CommandOf<'swap'>) =>
     living(st, c.actor) ||
     (c.source !== 'offer' ? 'a swap is settled from an offer both said yes to' : null) ||

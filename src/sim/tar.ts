@@ -166,6 +166,8 @@ declare module '../types.ts' {
 // chargeTar(village, {household}) (VB-673): the alderman, at home, charges a household of his village with digging its tar pit; the
 // household's head begins it at its yearly look (the verb project). Refused while the village has a pit, or one being dug, or no pine.
 register('chargeTar', {
+  name: 'Charge with tar',
+  does: "The alderman charges a household with digging the village's tar pit.",
   check: (st: State, c) => {
     const v = st.villages[c.target],
       hh = c.args && Number.isInteger(c.args.household) ? st.households[c.args.household] : null;
@@ -294,6 +296,8 @@ Rules.contribute({
 });
 // ---- the job kinds (sim/kinds registers them; their fields are described there) ----
 const warm = (c: Cal) => c.season !== WINTER;
+// What tarring the house takes from the store, a barrel of each (VB-1537): the kind's `needs` (the guide reads it), and its rule tests it.
+const HOUSE_NEEDS = ['tar'];
 const KINDS: Record<string, JobKind> = {
   tarpit: {
     verb: 'Digging a tar pit',
@@ -343,7 +347,7 @@ const KINDS: Record<string, JobKind> = {
     go: 'Going home to tar the house',
     name: 'Tar the house',
     at: ['house'],
-    needs: ['tar'],
+    needs: HOUSE_NEEDS,
     gives: ['house'],
     label: 'Tarring',
     anim: 'mallet',
@@ -356,7 +360,8 @@ const KINDS: Record<string, JobKind> = {
       tarHouse(st, hh);
     },
     available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      if (Stores.heldOf(hh, 'tar') >= 1 && warm(c) && houseDue(st, f)) post(`tarhouse:h${hh.id}`, f.house, { farm: f });
+      if (HOUSE_NEEDS.every((t) => Stores.heldOf(hh, t) >= 1) && warm(c) && houseDue(st, f))
+        post(`tarhouse:h${hh.id}`, f.house, { farm: f });
     },
   },
   tarboat: {

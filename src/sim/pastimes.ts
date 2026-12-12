@@ -399,6 +399,8 @@ declare module '../types.ts' {
 }
 // pastime(kind, {with, until}): spend the wait at the pastime; pending while it is the pawn's pastime
 register('pastime', {
+  name: 'Pass the time',
+  does: 'Spend free time at a pastime, alone or with another.',
   check: (st: State, c) => why(st, c.actor, c.target, c.args),
   run: begin,
   active: (st: State, c, ref) => {

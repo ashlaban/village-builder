@@ -442,6 +442,8 @@ declare module '../types.ts' {
 // `host`, a guest in that household's house (in its barn with `barn`), with its head's yes (sim/away lodgeWhy); with `until`, at an
 // occasion's bed until that hour (VB-295); `walk`, the hours there by the walker's estimate, else by its route
 register('lodge', {
+  name: 'Lodge away',
+  does: 'Go out to work away from home for some days, on a pack of food, as a guest or in a booth.',
   check: (st: State, c) => free(st, c.actor) || lodgeWhy(st, c.actor, c.target, c.args),
   run: (st: State, c) => {
     const a = st.agents[c.actor];
@@ -456,6 +458,8 @@ register('lodge', {
 });
 // comeHome: a pawn lodging away turns for home, now in the working hours or when it is outdoors, else at 6:00; its stay ends at home
 register('comeHome', {
+  name: 'Come home',
+  does: 'A person lodging away turns for home.',
   check: (st: State, c) => living(st, c.actor) || comeHomeWhy(st, c.actor),
   run: (st: State, c) => {
     const a = st.agents[c.actor],

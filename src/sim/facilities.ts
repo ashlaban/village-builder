@@ -151,6 +151,8 @@ declare module '../types.ts' {
 // found(tile, {kind, owner: {type, id}}): the owner's head (or alderman) founds a facility of `kind` on the tile, its stages the steps
 // of the owner's plan.
 register('found', {
+  name: 'Found',
+  does: 'The head or the alderman founds a facility on a tile.',
   check: (st, c) => {
     const a = c.args || {};
     return actsFor(st, c.actor, a.owner) || foundWhy(st, a.kind, c.target, a.owner);
@@ -179,6 +181,8 @@ function upkeepWhy(st: State, id: number) {
 // upkeep(facility id): its owner's head (or alderman) begins its mending, a small project of one step of the job kind mendfacility, of its
 // kind's upkeep hours for the share worn.
 register('upkeep', {
+  name: 'Mend',
+  does: 'The owner begins mending a worn facility.',
   check: (st, c) => {
     const fac = Number.isInteger(c.target) ? all(st)[c.target] : null;
     return (fac ? actsFor(st, c.actor, fac.owner) : null) || upkeepWhy(st, c.target);
