@@ -161,7 +161,8 @@ const anchorGone = (O) => Sim.cal(O.day * Sim.DAY).sday / Sim.SEASON_DAYS;
 const anchorAhead = (O, s) => (s.own >= 4 ? 4 : Math.max(0, s.own - anchorGone(O)));
 // ---- when a part of the screen is drawn again: one rule for all of them ----
 // Each part keys what it shows (a string of everything it reads); needsDraw(part, key) is false while the key is the one last drawn,
-// and true, the key kept, when it changed. redraw(...parts) forgets the parts' last keys, so they are drawn on the next frame.
+// and true, the key kept, when it changed. redraw(...parts) forgets the parts' last keys, so they are drawn on the next frame ('all':
+// every part).
 const U2_DRAWN = new Map();
 function needsDraw(part, key) {
   if (U2_DRAWN.get(part) === key) return false;
@@ -169,7 +170,36 @@ function needsDraw(part, key) {
   return true;
 }
 function redraw(...parts) {
-  for (const p of parts) U2_DRAWN.delete(p);
+  if (parts.includes('all')) {
+    U2_DRAWN.clear();
+    U2_READ.clear();
+  }
+  for (const p of parts) {
+    U2_DRAWN.delete(p);
+    U2_READ.delete(p);
+  }
+}
+// ---- when a part reads the game again: one rule for the top bar, the plan strip, the Decisions and the pins (Kim, 12 Dec) ----
+// Making a part's key reads the game (the plan, the agenda, the Decisions, the outlook): done every frame it cost about 200 ms of each
+// real second, with nothing on screen changed (thread "Review how game systems are registered and called", 12 Dec 2026). The game
+// changes only as its time runs or the player acts, so needsRead(part) is true only when the quarter game hour turns, the played pawn
+// or the game changes, the player acts anywhere on the page (u2Epoch: a tap, a key, a drag, a field's change or the window resized),
+// the tile, tab or building chosen changes, or redraw(part) asked for it ('all': every part); a test's hook that changes the game by
+// hand calls alertsStale (page/ui2alerts).
+let u2Epoch = 0;
+// (the guard: tests run this file alone, with no page, for its words: tests/plainwords.js)
+if (typeof document !== 'undefined') {
+  for (const ev of ['click', 'pointerup', 'keyup', 'change']) document.addEventListener(ev, () => u2Epoch++, true);
+  window.addEventListener('resize', () => u2Epoch++);
+}
+/** @type {Map<string, {st: object, key: string}>} */
+const U2_READ = new Map();
+function needsRead(part) {
+  const key = `${played()}|${Math.floor(st.t * 4)}|${u2Epoch}|${ui.at}|${ui.tab}|${ui.place}`,
+    last = U2_READ.get(part);
+  if (last && last.st === st && last.key === key) return false;
+  U2_READ.set(part, { st, key });
+  return true;
 }
 // ---- the fact: icons first, the words a tap away (Kim: "informational text should be used sparingly, and only after at least one click"),
 // the plan card's pattern (page/ui2plan planCard) for every surface ----
