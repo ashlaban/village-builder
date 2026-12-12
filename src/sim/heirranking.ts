@@ -196,15 +196,22 @@ function heirRanking(
 }
 // The first of heirRanking(st, hh) alone (undefined when the ranking is empty), the same one, at a fraction of the cost: the other farms'
 // claims are read only for the candidates before the first who stays in its place, and for each only from its own ancestors' lines,
-// which hold every claim it can have (a farm's nested line is its line's descendants to four generations). A direct heir never steps back.
+// which hold every claim it can have (a farm's nested line is its line's descendants to four generations). A direct heir never steps back,
+// so the siblings' and the parents' siblings' lines are read only when no descendant may take the farm.
 function firstHeir(st: State, hh: Household, deps: Set<number> | null = null): number | undefined {
   VB.count.heirFirst++;
   const cu = practice(st, st.farmsteads[hh.farmstead].village);
-  const { f, direct, ok } = lineUp(st, hh, cu, false, deps, () => false);
   const mine = (id: number) => claimsOf(st, hh, [id], deps).filter((e) => e[0] === id);
-  if (cu.ownHeir === 'keeps') return ok.find((id) => !mine(id).some((e) => winsOther(st, f, id, e[1])));
-  const stays = ok.find((id) => direct.has(id) || !mine(id).length);
-  return stays !== undefined ? stays : ok[0];
+  // The line's own descendants come first in it (bloodLine), so they are read first, and the rest only when none of them is the one.
+  const pick = (nested: boolean) => {
+    const { f, direct, ok } = lineUp(st, hh, cu, nested, deps, () => false);
+    if (cu.ownHeir === 'keeps') return ok.find((id) => !mine(id).some((e) => winsOther(st, f, id, e[1])));
+    if (nested) return ok[0];
+    const stays = ok.find((id) => direct.has(id) || !mine(id).length);
+    return stays !== undefined ? stays : ok[0];
+  };
+  const own = pick(true);
+  return own !== undefined ? own : pick(false);
 }
 // [heir, household id] for the first direct heir of each household other than hh (all households when hh is null). Callers that rank many
 // households while nothing changes compute this once and pass it to heirRanking as ownFirstSet. `among`: only these household ids;

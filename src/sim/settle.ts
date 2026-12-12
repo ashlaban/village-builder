@@ -73,6 +73,9 @@ function waitingByVillage(st: State) {
   }
   return out;
 }
+// The same list for village v alone (waitingByVillage(st).get(v)), the village read before the bars: an asking day reads one village.
+const waitingIn = (st: State, v: number) =>
+  st.demand.filter((id) => settlementIdOf(st, st.pawns[id]) === v && mayHoldFarm(st, id, 'waits'));
 // After plots are started: a village is crowded when adults of it wait for land and there is no room for a plot (findSite). v.crowded counts
 // them; each counts the moving rounds waited in a crowded village (p.landWait), 0 for every other living pawn.
 function markCrowded(st: State) {
@@ -559,7 +562,7 @@ function settleRound(st: State) {
 function settleAsk(st: State, id: number) {
   const v = st.villages[settlementIdOf(st, st.pawns[id]) ?? -1];
   if (!v || !v.crowded) return false;
-  const ctx = settleCtx(st, v, waitingByVillage(st).get(v.id) || []);
+  const ctx = settleCtx(st, v, waitingIn(st, v.id));
   if (!ctx.ids.includes(id)) return false;
   return settleOne(st, ctx, id, (felt) => 1 - Math.pow(1 - leaveChance(felt), SEASON_DAYS / YEAR_DAYS));
 }
