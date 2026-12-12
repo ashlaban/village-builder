@@ -181,6 +181,8 @@ export type JobKind = {
   together?: boolean;
   minAge?: number;
   accrues?: boolean;
+  // its job's hours are a whole stock's work (threshing the barn's first entry), worked a share a day as a routine kind (sim/ahead)
+  stock?: boolean;
   reach?: number;
   rate?: number;
   mind?: boolean;

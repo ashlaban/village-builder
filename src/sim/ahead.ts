@@ -19,6 +19,7 @@ import { fodderAhead } from './byre.ts';
 import { tileHere, walkHours } from './pose.ts';
 import { carriesTo } from './doing.ts';
 import { controlOf, waitsOf, asleepAt } from './controller.ts';
+import { doneOf } from './progress.ts';
 import { estimate, handsFor } from './estimate.ts';
 import { workFor } from './opportunities.ts';
 import { cause } from './reasons.ts';
@@ -489,6 +490,19 @@ function opensOf(st: State, hid: number | null, daily: string[]) {
     return w ? d * DAY + w.from : posted.has(k) ? d * DAY : Infinity;
   };
 }
+// A routine kind worked on a stock (KINDS stock: threshing the barn's sheaves; Kim, 11 Dec 2026: on in a new hand plan) is laid by its
+// posted job's hours left, once over the days, and not at all while none is posted: the playtest of 12 Dec saw a 3½-day Plant laid from
+// winter to autumn behind a 30-hour threshing laid afresh every day. The hours left of each such kind of `daily`.
+function stockLeft(st: State, hid: number | null, daily: string[]) {
+  const out = new Map<string, number>();
+  for (const k of daily)
+    if (KINDS[k].stock) {
+      const j = postedJob(st, hid, k),
+        hours = j ? (j.hours ?? KINDS[k].hours ?? 0) : 0;
+      out.set(k, j ? Math.max(0, hours - doneOf(st, j as Job, hours)) : 0);
+    }
+  return out;
+}
 function layout(st: State, id: number, entries: Entry[], who: number | null = id) {
   const a = st.agents[id],
     pp = planOf(st, id),
@@ -607,6 +621,7 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
     }
   const daily = pp ? [...pp.routine, ...vitalKinds(st, id, pp.routine)] : [],
     opens = opensOf(st, hid, daily);
+  const stock = stockLeft(st, hid, daily);
   let day = d0,
     done = new Set([...(pp && pp.day === d0 ? pp.done : []), ...begun]),
     n = 0;
@@ -626,12 +641,14 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
       continue;
     }
     const bed = fixed.stop(t);
-    const k = daily.find((r) => !done.has(r) && opens(r, d) <= t + 1e-9);
+    const k = daily.find((r) => !done.has(r) && (stock.get(r) ?? 1) > 1e-9 && opens(r, d) <= t + 1e-9);
     if (k) {
       done.add(k);
       const j = routineJob(st, hid, k),
         p = piece(st, id, j, at, home, who),
-        to = Math.min(t + p.hours, bed);
+        rest = stock.get(k),
+        to = Math.min(t + (rest === undefined ? p.hours : Math.min(p.hours, rest)), bed);
+      if (rest !== undefined) stock.set(k, Math.max(0, rest - (to - t)));
       put(t, to, 'routine', k, j.key === `${k}:agenda` ? null : j.key, j.site ?? -1);
       t = to;
       at = to < bed ? p.ends : (j.site ?? at);
@@ -662,7 +679,8 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
     if (t >= end - 1e-9) break;
     // nothing to do: free until bed, a routine kind's window opening, the next day's routine, or a waiting task's part
     let to = Math.min(bed, (d + 1) * DAY);
-    for (const r of daily) if (!done.has(r) && opens(r, d) > t) to = Math.min(to, opens(r, d));
+    for (const r of daily)
+      if (!done.has(r) && (stock.get(r) ?? 1) > 1e-9 && opens(r, d) > t) to = Math.min(to, opens(r, d));
     left.forEach((l, n) => {
       if (l > 1e-9 && !away(n)) to = Math.min(to, parts[n][part[n]].from);
     });
