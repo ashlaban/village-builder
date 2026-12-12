@@ -83,28 +83,45 @@ function ditchHint(f, fd) {
     years: S.DITCH.years,
   };
 }
-// The hint's mark: a warning's "!" beside the field's label (the alerts' own pin, page/ui2alerts fixPins), its reckoning unfolded
-// under it while ui.dinfo is its tile.
-function ditchMark(i, d) {
+// The hint's marks: a warning's "!" beside the field's label (the alerts' own pin, page/ui2alerts fixPins) and, while ui.dinfo is its
+// tile, its reckoning in the standard anchored panel above it (page/ui2anchor panelHTML, the reckoning's lines and Σ as the stores').
+function ditchMarks(i, d) {
   const open = ui.dinfo === String(i),
-    cropIcon = goodIcon(GOOD_PATHS[d.crop] ? d.crop : 'grain'),
-    r = (n) => String(Math.round(n));
-  return {
-    id: `d${i}`,
-    tile: i,
-    cls: 'u2-ditch',
-    off: [22, -14],
-    html:
-      `<button type="button" class="u2-round u2-fixpin a1" data-hud="pinfo" data-slot="dinfo" data-k="${i}" aria-pressed="${open}" ` +
-      `aria-label="A ditch would help">${roundIcon('<i class="u2-fixbang">!</i>')}</button>` +
-      (open
-        ? `<div class="u2-dwhy"><b>A ditch would help</b>` +
-          `<span>${cropIcon} ${r(d.base)} a year; the wet takes ${r(d.lost)}</span>` +
-          `<span>wetness ${d.loss.toFixed(2)} \u00d7 ${d.crop} ${d.wet}</span>` +
-          `<span>a ditch drains ${d.share} of it: +${r(d.gain)}${cropIcon} a year</span>` +
-          `<span>silts up over ${d.years} years; ${r(d.hours)} hours to dig</span></div>`
-        : ''),
-  };
+    crop = goodIcon(GOOD_PATHS[d.crop] ? d.crop : 'grain'),
+    r = (n) => String(Math.round(n)),
+    pin = {
+      id: `d${i}`,
+      tile: i,
+      cls: 'u2-ditch',
+      off: [22, -14],
+      html:
+        `<button type="button" class="u2-round u2-fixpin a1" data-hud="pinfo" data-slot="dinfo" data-k="${i}" aria-pressed="${open}" ` +
+        `aria-label="A ditch would help">${roundIcon('<i class="u2-fixbang">!</i>')}</button>`,
+    };
+  if (!open) return [pin];
+  const lines = [
+    [crop, 'a year now', r(d.base)],
+    [goodIcon('water'), `wet ${d.loss.toFixed(2)} \u00d7 ${d.crop} ${d.wet}`, `\u2212${r(d.lost)}`],
+    ['<i class="u2-sigma">\u03a3</i>', `a ditch drains ${d.share}`, `+${r(d.gain)}${crop}`, 'sum'],
+    [actIcon('clock'), 'it silts up over', `${d.years} years`],
+    [actIcon('hoe'), 'to dig', fmtWork(d.hours, 'short')],
+  ];
+  const body =
+    '<div class="u2-arecs">' +
+    lines
+      .map(([icon, label, v, cls = '']) => `<div class="${cls}"><span>${icon}${label}</span><b>${v}</b></div>`)
+      .join('') +
+    '</div>';
+  return [
+    pin,
+    {
+      id: `panel-ditch-${i}`,
+      tile: i,
+      cls: 'u2-anch ditch',
+      anchor: { over: pin.id, down: false },
+      html: panelHTML({ title: 'A ditch would help', body, words: '' }),
+    },
+  ];
 }
 // The field or the meadow of any farm on tile i, or null.
 function fieldAt(i) {
@@ -223,7 +240,7 @@ function yieldMarks(f) {
   for (const fd of f.fields) {
     if (!yieldNear.tiles.includes(fd.tile)) continue;
     const d = ditchHint(f, fd);
-    if (d) out.push(ditchMark(fd.tile, d));
+    if (d) out.push(...ditchMarks(fd.tile, d));
   }
   return out;
 }
