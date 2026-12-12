@@ -373,6 +373,17 @@ body:has(.genscreen:not([hidden])) .editor {
   margin: 0;
   font-size: 30px;
 }
+/* the title lockup (assets/logo, Kim 4 Dec): the painted hex of seed 38 with the wordmark over it, in place of the plain heading */
+.genscreen h1.title-logo {
+  justify-self: center;
+  line-height: 0;
+}
+.title-logo img {
+  display: block;
+  width: min(300px, 100%, 38vh); /* a short phone keeps the menu's links in view */
+  height: auto;
+  filter: drop-shadow(0 2px 6px rgba(8, 24, 36, 0.45));
+}
 .screen-head {
   display: flex;
   align-items: center;
