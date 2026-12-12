@@ -127,6 +127,9 @@ function ditchMarks(i, d) {
     },
   ];
 }
+// Whether field fd may take a Ditch task (Kim, 12 Dec): on wet ground only, its ditch silted below the head's own bar (sim/drain DRAIN.again).
+const ditchable = (fd) =>
+  VB['sim/crops'].wetLoss(w, fd.tile) > 0 && VB['sim/soil'].ditchOf(st, fd) < VB['sim/drain'].DRAIN.again;
 // The field or the meadow of any farm on tile i, or null.
 function fieldAt(i) {
   for (const f of st.farmsteads) for (const fd of f.fields) if (fd.tile === i) return fd;
