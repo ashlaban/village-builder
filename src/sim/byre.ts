@@ -1,5 +1,5 @@
 // @sys sim/byre [material]: daily barn hay and spoilage, fodder, the autumn count and the head's verb cull (VB-679), slaughter, milk where the herd
-import type { JobKind, Post } from './kinds.ts';
+import type { JobKind, Post, GoalKind, GoalStep } from './kinds.ts';
 import type { NeedCtx } from './foodneed.ts';
 import type {
   Household,
@@ -670,12 +670,8 @@ function byreJobs(st: State, hh: Household, c: Cal) {
     const herd = st.herds[id];
     // a lot of sheep stands as up to SLAUGHTER.atOnce jobs, each the slaughter of one (VB-1682)
     for (const e of herd.cull)
-      for (let k = 0; k < ('sheep' in e ? Math.min(e.lot, SLAUGHTER.atOnce) : 1); k++)
-        out.push([
-          `slaughter:h${hh.id}:${herd.id}.${e.id}${k ? `/${k}` : ''}`,
-          'slaughter',
-          { herd, entry: e, hours: HERD.slaughter[herd.species] },
-        ]);
+      for (const key of slaughterKeys(hh, herd, e))
+        out.push([key, 'slaughter', { herd, entry: e, hours: HERD.slaughter[herd.species] }]);
   }
   const meat = hh.larder.length ? larderOf(hh, 'meat') : 0;
   if (meat > 0 && larderOf(hh, 'salt meat') < Targets.target(st, hh, 'salt meat'))
@@ -709,8 +705,9 @@ function autumnCounts(st: State) {
 }
 // ---- the cull, a head's choice (VB-679) ----
 // Why `actor` cannot choose household id's cull now (args.animals the list, or none for the count's rule), or null: it is the head (a
-// household with none, its own act), the household lives with herds, it is autumn from the count day, and each animal named is one of its
-// herds' (cattle by head, sheep by kind, no more of a kind than the flock holds).
+// household with none, its own act), the household lives with herds, and each animal named is one of its herds' (cattle by head, sheep by
+// kind, no more of a kind than the flock holds beside those the short hay already sends). Any time of the year (Kim, 12 Dec 2026: cull
+// any time, the hay alert warning before the winter); the count's rule (no list) is the autumn count's.
 function cullWhy(st: State, actor: number, id: number, args: { animals?: any } | null | undefined) {
   const hh = Number.isInteger(id) ? st.households[id] : null;
   if (!hh || hh.dissolved || hh.farmstead === null) return `there is no household ${id}`;
@@ -719,8 +716,6 @@ function cullWhy(st: State, actor: number, id: number, args: { animals?: any } |
   if (why) return why;
   if (hh.holder !== actor) return `pawn ${actor} is not the head of the household: only its head chooses the cull`;
   if (!hh.herds.length) return `the household has no animals`;
-  const c = cal(st.t);
-  if (c.season !== 2 || c.doy < HERD.countDay) return 'the cull is chosen in autumn, from the day of the count';
   const list = args && args.animals;
   if (list === undefined) return null;
   if (!Array.isArray(list)) return 'the animals to cull are a list';
@@ -732,12 +727,15 @@ function cullWhy(st: State, actor: number, id: number, args: { animals?: any } |
     if (herd.species === 'cattle') {
       if (!herd.head.some((h) => h.id === e.head) || heads.has(e.head))
         return `there is no head ${e.head} to cull in herd ${herd.id}`;
+      if (herd.cull.some((x) => x.lean && x.head === e.head))
+        return `head ${e.head} already goes to slaughter: the hay is short`;
       heads.add(e.head);
     } else {
       if (!['ewe', 'ram', 'lamb'].includes(e.sheep)) return 'a sheep culled is a ewe, a ram or a lamb';
       const k = `${herd.id}.${e.sheep}`;
       sheep.set(k, (sheep.get(k) || 0) + 1);
-      if ((sheep.get(k) ?? 0) > herd[`${e.sheep as Sheep}s` as const])
+      const lean = herd.cull.reduce((t, x) => t + (x.lean && 'sheep' in x && x.sheep === e.sheep ? x.lot : 0), 0);
+      if ((sheep.get(k) ?? 0) + lean > herd[`${e.sheep as Sheep}s` as const])
         return `herd ${herd.id} has no more ${e.sheep}s to cull`;
     }
   }
@@ -763,11 +761,13 @@ function chooseCull(st: State, hh: Household, list: { herd: number; head?: numbe
       word(`a ${e.sheep}`);
     }
   }
+  const c = cal(st.t),
+    what = c.season === 2 && c.doy >= HERD.countDay ? 'The autumn count' : 'The cull';
   log(
     st,
     list.length
-      ? `The autumn count at ${f.name}: ${listWords(names)} ${list.length === 1 ? 'goes' : 'go'} to slaughter.`
-      : `The autumn count at ${f.name}: every animal is kept.`,
+      ? `${what} at ${f.name}: ${listWords(names)} ${list.length === 1 ? 'goes' : 'go'} to slaughter.`
+      : `${what} at ${f.name}: every animal is kept.`,
     { kind: 'slaughter', n: list.length, ...atFarm(f) },
   );
 }
@@ -777,11 +777,11 @@ declare module '../types.ts' {
     cull: { animals?: any };
   }
 }
-// cull(household, {animals}) (VB-679): the head chooses which animals go to slaughter this autumn; with no list, the count's rule
+// cull(household, {animals}) (VB-679): the head chooses which animals go to slaughter, at any time of the year; with no list, the count's rule
 // chooses (autumnCount: old animals, males not needed, what the hay cannot carry), which every head makes on the count day.
 register('cull', {
   name: 'Choose the cull',
-  does: 'The head chooses which animals go to slaughter this autumn.',
+  does: 'The head chooses which animals go to slaughter.',
   check: (st: State, c) => cullWhy(st, c.actor, c.target, c.args),
   run: (st: State, c) => {
     const hh = st.households[c.target],
@@ -790,6 +790,44 @@ register('cull', {
     else chooseCull(st, hh, list);
   },
 });
+// ---- the cull as a task of the plan (Kim, 12 Dec 2026: the Cull act on the house; a household planned by hand does only what it plans) ----
+// cull: the slaughter of every animal marked for it (the head's choice, the count's rule, the short hay's), at the house (the task's tile).
+// Its steps are the slaughter jobs by their keys (byreJobs), so that a hand-planned household's suggested slaughters are planned; it is
+// met when nothing is marked any more.
+const slaughterKeys = (hh: Household, herd: Herd, e: CattleCull | SheepCull) =>
+  Array.from(
+    { length: 'sheep' in e ? Math.min(e.lot, SLAUGHTER.atOnce) : 1 },
+    (_, k) => `slaughter:h${hh.id}:${herd.id}.${e.id}${k ? `/${k}` : ''}`,
+  );
+type CullWhere = { hh: Household; tile: number };
+const marks = (st: State, hh: Household) => {
+  let n = 0;
+  for (const herd of herdsOf(st, hh)) for (const e of herd.cull) n += 'sheep' in e ? e.lot : 1;
+  return n;
+};
+const cullGoal: GoalKind = {
+  noun: 'cull',
+  mark: null,
+  kinds: ['slaughter'],
+  which: ['culled', 'gone'],
+  keyed: true,
+  at: (st: State, hid: number, tile: number): CullWhere | null => {
+    const hh = st.households[hid],
+      f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+    return !f || hh.dissolved || f.house !== tile ? null : { hh, tile };
+  },
+  none: (tile: number) => `animals are culled at the household's house, not at ${tile}`,
+  why: (st: State, { hh }: CullWhere) => (marks(st, hh) ? null : 'no animal is marked for slaughter'),
+  steps: (st: State, _hid: number, { hh }: CullWhere): GoalStep[] => {
+    const n = marks(st, hh);
+    if (!n) return [];
+    const keys = herdsOf(st, hh).flatMap((herd) => herd.cull.flatMap((e) => slaughterKeys(hh, herd, e)));
+    return [{ kind: 'slaughter', n, from: -Infinity, keys }];
+  },
+  gone: (st: State, { hh }: CullWhere) => (marks(st, hh) ? null : 'culled'),
+  deadline: () => null,
+};
+const GOALS = { cull: cullGoal };
 // Each household's cattle left by the farm yesterday may stray into a crop (sim/clock, CALENDAR: strays; VB-136).
 function strays(st: State, c: Cal) {
   for (const liveId of st.liveHouseholds || []) {
@@ -921,6 +959,7 @@ function cullLoaded(st: State) {
 VB.migration(100, cullLoaded);
 export {
   KINDS,
+  GOALS,
   byreWork,
   spoilHay,
   hayLoss,
