@@ -71,7 +71,6 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-1175](backlog/VB-1175.md)<a id="VB-1175"></a> | Teleports found, collected: swept at a slice's wrap-up | physical | 3 | M | The teleports tasks found in the code, a line each; swept together when a slice wraps up |
 | [VB-1240](backlog/VB-1240.md)<a id="VB-1240"></a> | Acts with no pawn, collected: swept at a slice's wrap-up | acts | 3 | M | The acts with no pawn, and the choices only the player has, that tasks found; a line each, swept when a slice wraps up |
 | [VB-1354](backlog/VB-1354.md)<a id="VB-1354"></a> | Screenshots and Debug audit for VB-671 | - | 3 | S | screenshots, Debug audit |
-| [VB-1389](backlog/VB-1389.md)<a id="VB-1389"></a> | Cost: three history targets out at small-y40 (asksWeighed, kinPairs, roundWalk) | - | 3 | S | asksWeighed, kinPairs and roundWalk grow with history at small-y40; find the loops and bound them |
 | [VB-1412](backlog/VB-1412.md)<a id="VB-1412"></a> | One order for every due-queue (due, then id), and removal by key | - | 3 | S | All due-queues by (due, id); sim/due shrinks; removals by key search |
 | [VB-1420](backlog/VB-1420.md)<a id="VB-1420"></a> | Soil report: founders 50 years and the tilth-gain band's first values | - | 3 | S | owed by VB-720, collected by VB-662 |
 | [VB-1425](backlog/VB-1425.md)<a id="VB-1425"></a> | Report the market town on medium, 40 years | - | 3 | S | the medium reports VB-778 left owed |
