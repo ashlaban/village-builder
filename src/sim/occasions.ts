@@ -15,6 +15,12 @@ import { unbound, stayOf, travelling } from './pose.ts';
 import { release, walkTo, idle, free } from './agents.ts';
 import { pourAle, feast, surplus, FEAST } from './feast.ts';
 import { goingHome } from './standing.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    called?: number;
+  }
+}
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {

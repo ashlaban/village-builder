@@ -458,42 +458,10 @@ export interface Pawn {
   fatherName: string;
   patronym: string;
   founder: boolean;
-  /** @state src/sim/records.ts:308 */
-  household: number | null;
-  /** @state src/sim/records.ts:50 */
-  role: string;
-  /** @state src/sim/records.ts:308 */
-  servant: boolean;
-  /** @state src/sim/records.ts:359 */
-  servedSince: number | null;
-  retired: boolean;
   look: number;
-  /** @state src/sim/records.ts:50 */
-  events: number[];
-  pregnantUntil: number | null;
-  pregnantBy: number | null;
-  nursingUntil: number | null;
-  nursling: number | null;
-  hunger: number;
-  hungerLog: number[];
-  health: number;
-  /** @state src/sim/thirst.ts:23 */
-  drank: number;
   kinPush: any;
-  /** @state src/sim/visits.ts:278 */
-  visited: any;
-  /** @state src/sim/gathering.ts:712 */
-  gathered: Gathered | null;
-  /** @state src/sim/dress.ts:15 */
-  dress: any;
   alive: boolean;
   age: number;
-  /** @state src/sim/attitudes.ts:60 */
-  att: Float32Array;
-  /** @state src/sim/attitudes.ts:61 */
-  leans: Uint8Array;
-  /** @state src/sim/attitudes.ts:60 */
-  anc: Float32Array;
   standing: number;
   interest: Float32Array | null;
   /** @state src/culture.ts:68 */
@@ -502,100 +470,8 @@ export interface Pawn {
   causeSince: number | null;
   /** @state src/culture.ts:68 */
   lastCause: LastCause | null;
-  /** @state src/sim/ties.ts:115 */
-  ties: Map<any, any>;
-  /** @state src/sim/ties.ts:115 */
-  tieT: number;
-  homeHours: number;
-  /** @state src/sim/relations.ts:152 */
-  rel: Map<any, any>;
-  /** @state src/sim/relations.ts:154 */
-  bands: Map<any, any>;
-  /** @state src/sim/society.ts:199 */
-  deeds?: any;
-  /** @state src/sim/traits.ts:10 */
-  traits: number[];
-  /** @state src/sim/traits.ts:14 */
-  leanDays: number | null;
-  /** @state src/sim/skills.ts:9 */
-  skill: number[];
-  /** @state src/sim/sleepers.ts:13 */
-  sleep?: any;
-  /** @state src/sim/occupations.ts:27 */
-  hours?: PawnHours;
-  /** @state src/sim/skills.ts:106 */
-  skills?: any;
-  /** @state src/sim/stories.ts:102 */
-  known?: KnownStory[];
-  /** @state src/sim/relations.ts:512 */
-  goodwill?: Map<any, any>;
-  /** @state src/sim/followers.ts:61 */
-  looksTo?: number | null;
-  landWait?: number;
-  /** @state src/sim/mood.ts:51 */
-  mods?: PawnMod[];
-  /** @state src/sim/wishes.ts:26 */
-  wish?: Wish | null;
-  /** @state src/sim/records.ts:613 */
-  minder?: number | null;
-  /** @state src/sim/deaths.ts:66 */
-  ill?: any;
-  /** @state src/sim/workdays.ts:50 */
-  workdays?: any;
-  /** @state src/sim/offers.ts:27 */
-  ask?: number | null;
-  /** @state src/sim/voice.ts:33 */
-  voiced?: number;
-  /** @state src/sim/pastimes.ts:237 */
-  sat?: number;
-  /** @state src/sim/thirst.ts:27 */
-  marsh?: number;
-  /** @state src/sim/terms.ts:15 */
-  morningGift?: number;
-  /** @state src/sim/feast.ts:94 */
-  feast?: any;
-  /** @state src/sim/rotations.ts:127 */
-  cropBias?: any;
-  /** @state src/sim/occasions.ts:20 */
-  called?: number;
-  /** @state src/sim/stores.ts:188 */
-  stake?: number;
-  /** @state src/sim/stores.ts (VB-1696): where the stake lies, {[farmstead]: n}, summing to stake */
-  stakeAt?: Record<number, number>;
-  /** @state src/sim/terms.ts:13 */
-  advance?: any;
-  /** @state src/sim/terms.ts: a child gone to new land who may still be given a portion */
-  portion?: { household: number; t: number };
-  /** @state src/sim/advice.ts:29 */
-  advisedIn?: number;
   // documented by an @state line, not seen in the probe runs
-  /** @state src/sim/memorial.ts:36 */
-  inherited?: any;
-  /** @state src/sim/voice.ts:444 */
-  dutied?: any;
-  /** @state src/sim/voice.ts:444 */
-  dutyAsked?: any;
-  /** @state src/sim/steps.ts:24 */
-  control?: Control;
-  /** @state src/sim/terms.ts:16 */
-  dower?: any;
-  /** @state src/sim/fair.ts:25 */
-  load?: Load | null;
-  /** @state src/sim/player.ts:34 */
-  proposal?: any;
-  /** @state src/sim/births.ts:58 */
-  outside?: any;
-  /** @state src/sim/births.ts:60 */
-  pregnantCourting?: any;
-  /** @state src/sim/courting.ts:41 */
-  courting?: any;
-  /** @state src/sim/courting.ts:43 */
-  courtingSince?: any;
-  /** @state src/sim/courting.ts:44 */
-  courtRefused?: any;
   // read by the code, not seen in the probe runs (VB-382 part 3)
-  diligence?: any;
-  buffer?: any;
 }
 
 /** A household's cart (sim/carts, VB-327): a hand cart or an ox cart. */

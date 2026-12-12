@@ -5,6 +5,12 @@ import { crowded } from './house.ts';
 import { on } from './events.ts';
 import { spouseOf, childrenOf } from './records.ts';
 import { owedBy, tiredMood } from './sleep.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    mods?: PawnMod[];
+  }
+}
 //   written at a wedding, a birth and a death. Read by the pawn's card, and by one rule: the giver's mood in the allowance of a gift
 //   (sim/exchange, VB-875; tests/mood.js holds that no other module reads it)
 

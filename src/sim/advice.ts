@@ -23,6 +23,12 @@ import * as Offers from './offers.ts';
 import { headView } from './plans.ts';
 import { kinOk } from './matching.ts';
 import { askMatch, dueAnswer } from './asking.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    advisedIn?: number;
+  }
+}
 //   of sim/offers, by which a retired member of a household offers its head one of the head's own verbs (a target, the rotation, the
 //   season's order, a crop out of turn, or a grandchild's match), which the head takes by its opinion of the adviser and the adviser's
 //   standing and then carries out itself; and an unplayed retired pawn's own advice, once a year at its head's spring planning day

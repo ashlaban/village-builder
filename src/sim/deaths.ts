@@ -6,6 +6,12 @@ import { emit } from './events.ts';
 import { next as rnd } from './rng.ts';
 import * as Crowding from './crowding.ts';
 import { CROWD } from './crowding.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    ill?: any;
+  }
+}
 
 Rules.declare({
   id: 'death.hazard',

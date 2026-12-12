@@ -23,6 +23,14 @@ import { planOf } from './plans.ts';
 import * as M_sim_estimate from './estimate.ts';
 import * as Grants from './grants.ts';
 import * as Levies from './levies.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    voiced?: number;
+    dutied?: any;
+    dutyAsked?: any;
+  }
+}
 //   member asks its head, the verb ask, an offer answered once by the head: on the basis `leave`, levy hours of a day, from an hour
 //   named (or now) to the end of the working day, or whole days (a stay away of its own); on the basis `lighter`, a standing grant of
 //   VOICE.lighter hours a day for the season. The head says no to leave when its day gave the member hours at a task with a deadline

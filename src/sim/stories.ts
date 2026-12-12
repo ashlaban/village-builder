@@ -10,6 +10,12 @@ import { settlementIdOf, age, fullName, personEvent } from './records.ts';
 import { SOCIAL, tieOf } from './ties.ts';
 import * as Traits from './traits.ts';
 import { remember, opinionOf, bond } from './relations.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    known?: KnownStory[];
+  }
+}
 // to those who were there, told in talk by its salience, believed by trust and fit, sharper at each retelling, forgotten untold; a believed
 // story is remembered of its subject as hearsay (sim/relations); lies about an enemy, by pawns and the player (the verb slander), and
 // their exposure by a hearer who knows better, the source of a counter-story about the liar (VB-554); what a pawn has heard, as its

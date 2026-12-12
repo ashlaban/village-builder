@@ -37,6 +37,12 @@ import * as M_sim_traits from './traits.ts';
 import * as Relations from './relations.ts';
 import { grainOf } from './stores.ts';
 import * as Obligations from './obligations.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    ask?: number | null;
+  }
+}
 //   makes and another answers, yes or no, once, when it falls due, by its basis's rule (the played pawn as it likes, its pawn's judgement
 //   shown as advice); a yes settles by the basis's verbs (the right at once, goods carried by the one who gives), a no is a memory
 // @state st.offers[]: the open offers, sorted by due (after those due at the same time), each {id, from, to (pawn ids; for a gift given
