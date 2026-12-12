@@ -1,6 +1,7 @@
 // @sys sim/clock: the calendar (one ordered table of what runs each step, hour, day, season and year) and Sim.advance
 import type { State, Agent } from '../types.ts';
 import type { Cal } from './rules.ts';
+import * as M_sim_graph from './graph.ts';
 import * as M_sim_gifts from './gifts.ts';
 import * as M_sim_keepown from './keepown.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -627,6 +628,12 @@ const CALENDAR: Entry[] = [
     owner: 'sim/stores',
     note: 'ledgers of dissolved households expire',
     run: (st: State) => Stores.prune(st),
+  },
+  {
+    every: 'year',
+    owner: 'sim/graph',
+    note: "the dead's ended membership edges fold (VB-1698)",
+    run: (st: State) => M_sim_graph.fold(st),
   },
   {
     every: 'year',

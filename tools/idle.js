@@ -2,7 +2,6 @@
 // pastime the pawn is at (sim/pastimes `of`; 'none' when at none: waiting, or a pastime not yet begun), by role and season (VB-1560), and
 // the visits made (the pastime `visit`, each choice counted once, read every hour) a pawn-year.
 require('./help.js')(__filename);
-const Pastimes = require('../src/load.js')['sim/pastimes'];
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 // The hour's count: each working pawn (alive, 7 or older, not a child) as working, walking (to its job), carrying (back) or idle, into
 // share[role][season]; onIdle(agent) for each idle one. Also read by tools/accounts.js (its labour lines).
@@ -22,7 +21,9 @@ function countHour(Sim, st, share, onIdle) {
     }
   }
 }
-module.exports = (Sim, st) => {
+// VB: the loaded modules (tools/sim.js passes them), for sim/pastimes; without it the pastimes are not split.
+module.exports = (Sim, st, VB = null) => {
+  const Pastimes = VB ? VB['sim/pastimes'] : null;
   const [W0, W1] = Sim.WORK;
   const share = {},
     reasons = {},
@@ -43,9 +44,9 @@ module.exports = (Sim, st) => {
   function sample() {
     const season = SEASONS[Sim.cal(st.t).season];
     countHour(Sim, st, share, (a) => {
-      const r = Pastimes.of(st, a.id),
+      const r = Pastimes ? Pastimes.of(st, a.id) : null,
         role = st.pawns[a.id].role;
-      bump(((pastimes[role] ||= {})[season] ||= {}), r ? r.kind : 'none');
+      if (Pastimes) bump(((pastimes[role] ||= {})[season] ||= {}), r ? r.kind : 'none');
       const rows = Sim.explainIdle(st, a.id).filter((r) => r.reason !== 'taken' && r.reason !== 'not their work');
       bump(
         reasons,

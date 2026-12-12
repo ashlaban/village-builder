@@ -170,7 +170,7 @@ say(
   `${scenario} seed ${seedNum} ${map} map (${r.value.N} tiles), ${loaded ? `from the save ${loadFrom} at year ${start}, ` : ''}to year ${last}`,
 );
 say('year  pop  births  deaths(by cause)  marriages  hungry-days  mean-grain  demand  ms/day');
-const idle = report === 'idle' ? require('./idle.js')(Sim, st) : null;
+const idle = report === 'idle' ? require('./idle.js')(Sim, st, VB) : null;
 let perfMs = 0;
 const countsFrom = st.t;
 if (report === 'counts') VB.resetCounts();
