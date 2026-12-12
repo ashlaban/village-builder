@@ -11,17 +11,19 @@ const it = G.generate(seed, { cols: SIZES[map][0], rows: SIZES[map][1] }); let r
 const st = Sim.seed(r.value, seed, scenario, null);
 const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(p * (s.length - 1))] : 0; };
 const rows = []; const t0 = Date.now(); let fairsSeen = 0;
-const forgeLog = []; // {year, hh, village, grade, skill}
+const forgeLog = [];
+const allFairs = new Map(); // every fair held, by host and year, read each quarter (the record keeps the latest year's only) // {year, hh, village, grade, skill}
 const lastForged = new Map();
 // hook the forge job's done to log who forged, at what skill (wrap KINDS via the job registry if reachable)
 const kinds = VB['sim/kinds'];
 const K = kinds.KINDS || kinds.kinds || null;
-if (K && K.forge) { const done = K.forge.done; K.forge.done = (st, j, hh, c, by) => { const s = W.skillFor(st, by, 'smithing'); const g0 = hh.toolGrade; const r = done(st, j, hh, c, by); forgeLog.push({ y: Math.floor(st.t / Sim.YEAR), hh: hh.id, v: st.farmsteads[hh.farmstead].village, skill: +s.toFixed(3), grade: hh.toolGrade, was: g0 ?? null }); return r; }; }
+if (K && K.forge) { const done = K.forge.done; K.forge.done = (st, j, hh, c, by) => { const s = W.skillFor(st, by, 'smithing'); const X = j.client !== undefined ? st.households[j.client] : hh; const g0 = X.toolGrade; const r = done(st, j, hh, c, by); hh = X; forgeLog.push({ y: Math.floor(st.t / Sim.YEAR), hh: hh.id, client: j.client !== undefined, v: st.farmsteads[hh.farmstead].village, skill: +s.toFixed(3), grade: hh.toolGrade, was: g0 ?? null }); return r; }; }
 else console.error('no KINDS.forge hook');
 for (let y = 1; y <= years; y++) {
   for (let s = 0; s < 4; s++) {
     if (gift > 0) for (const hh of st.households) if (!hh.dissolved && hh.farmstead !== null) Stores.put(st, hh, 'iron', gift / 4, 'away');
     Sim.advance(st, Sim.YEAR / 4);
+    for (const f of (st.fair && st.fair.fairs) || []) allFairs.set(f.host + ':' + f.year, { host: f.host, year: f.year, dealers: f.dealers, deals: f.deals, noChange: f.noChange, worth: Object.values(f.worth || {}).reduce((a, b) => a + b, 0) });
   }
   const hhs = st.households.filter((h) => !h.dissolved && h.farmstead !== null && h.members.length);
   const adults = st.pawns.filter((p) => p.alive && p.age >= 14 && p.household !== null);
@@ -49,6 +51,7 @@ for (let y = 1; y <= years; y++) {
     sec: Math.round((Date.now() - t0) / 1000) });
   console.error(`s${seed} y${y} ${JSON.stringify(rows.at(-1))}`);
 }
-const res = { seed, map, years, gift, scenario, rows, forgeLog };
+const byYear = {}; for (const f of allFairs.values()) { const b = (byYear[f.year] = byYear[f.year] || { fairs: 0, dealers: 0, deals: 0, worth: 0 }); b.fairs++; b.dealers += f.dealers; b.deals += f.deals; b.worth += Math.round(f.worth); }
+const res = { seed, map, years, gift, scenario, rows, forgeLog, fairsByYear: byYear };
 if (opt('out')) fs.writeFileSync(opt('out'), JSON.stringify(res));
 if (opt('save')) { const txt = JSON.stringify(Sim.save ? Sim.save(st) : VB['sim/saves'].save(st)); fs.writeFileSync(opt('save'), zlib.gzipSync(txt)); }
