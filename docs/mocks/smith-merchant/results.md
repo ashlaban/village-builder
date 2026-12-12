@@ -37,12 +37,15 @@ Living and hungry days stay within the islands' spread in every arm.
 | Living at year 15 / hungry household-days | 5,232 / 748 | 5,191 / 872 (mixed by island) |
 
 ## GUI
-- With worn tools and a bloom of iron in winter, Mend and Forge are offered at the house but the ring shows three other jobs.
+- With worn tools and a bloom of iron in winter, Forge is reachable at the house only in working hours, folded in the Upkeep group as
+  an act labelled "Now" with the walk icon, the same as the group's other act (fire pots); out of working hours it is not shown at all.
+  Mend was taken by a member before the player saw it. (A first reading, at night, wrongly took them as hidden by the ring's limit.)
 - The build menu offers no bloomery (the automatic head can begin one; the player cannot), so the player cannot smelt.
 - At the fair the left alert column held about 30 marks.
 
 ## Recommendations, in order
-1. Forge and Mend reachable from the house (Crafts group, or a worn-tools alert leading to them); bloomery in the build menu.
+1. Forge and Mend told apart on the house ring (their own icon and name, also as a plan act, not only "Now"), or a worn-tools alert
+   leading to them; bloomery in the build menu.
 2. Make-to-order with the smith first: a household asks another's smith to mend or forge, carries its iron there, pays by an offer; a head
    commissions instead of forging with its own novice when a better smith is within reach; work for others not bound to the slack season.
 3. Iron within reach (PR #872's ore site per main island); need ~0.15..0.2 bloom a household a game year at today's wear.
