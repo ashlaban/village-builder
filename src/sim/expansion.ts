@@ -38,6 +38,7 @@ import {
   siteWalls,
 } from './cottageplan.ts';
 import { setStones } from './ground.ts';
+import { jobs, sharedRule } from './tasks.ts';
 // a plot under way is a project plan of its village (sim/plans, VB-123), a plot built a record in village.plots; who gets a plot, and the
 // moving round's plots, are sim/allotment's; the cottage's stages themselves, a plot's and a settler household's, sim/cottageplan's
 
@@ -538,6 +539,8 @@ const KINDS = {
   },
 };
 const X_PAGE = ['plotProgress'] as const;
+jobs('sim/expansion', KINDS, { fell: 230, grub: 240 });
+sharedRule('sim/expansion', 'island', 10, plotWork);
 export {
   X_PAGE as PAGE,
   KINDS,

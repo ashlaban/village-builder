@@ -23,6 +23,7 @@ import { spareUrgency } from './hunger.ts';
 import { trample } from './fields.ts';
 import { isStanding } from './landyear.ts';
 import { fenceCondition } from './belongings.ts';
+import { jobs } from './tasks.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -312,4 +313,5 @@ M_sim_methods.trip(KIND, 'game', {
     game(st, hh, a.load ?? 0);
   },
 });
+jobs('sim/deer', { hunt: KIND }, { hunt: [590, ['farmAfterPlans', 190]] });
 export { edgeTile, stock, density, recount, initDeer, deerGraze, browseCrops, ground, hunt, KIND, GOALS, HUNTING_MAX };

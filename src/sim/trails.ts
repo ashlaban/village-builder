@@ -11,6 +11,7 @@ import { findRoute } from './routes.ts';
 import { blazeTile } from './paths.ts';
 import { log, living, fullName, atFarm } from './records.ts';
 import { agentOf } from './decisions.ts';
+import { jobs } from './tasks.ts';
 // blazer's household; each tile blazed becomes a path (sim/paths), a worn way kept only by being walked
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -167,4 +168,5 @@ const KINDS: Record<string, JobKind> = {
     available: trailWork,
   },
 };
+jobs('sim/trails', KINDS, { blaze: [810, ['island', 60]] });
 export { KINDS, trailSteps, trailOf, trailWork, trailsEach };

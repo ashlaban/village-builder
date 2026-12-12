@@ -20,6 +20,7 @@ import * as M_sim_methods from './methods.ts';
 import { ROLES, STAND_KEYS } from './roles.ts';
 import { pawnPlan, householdTasks, villagePlan } from './steps.ts';
 import { VERBS } from './commands.ts';
+import { joinJobs, sharedRule } from './tasks.ts';
 import { landProject, projectsOf } from './projects.ts';
 import * as M_sim_grazing from './grazing.ts';
 import * as Lying from './lying.ts';
@@ -189,75 +190,15 @@ export type JobKind = {
   led?: boolean;
   yields?: boolean;
 };
-// Every kind, in a fixed order: the order is part of saved state (st.plans.due holds an index into the windowed kinds, sim/plans) and of
-// the ranks' order, so a new kind is added at the end, whatever its module.
-// The field's kinds, and for a common field the three whose end is the village's (sim/commons).
-const F = Commons.common(Fieldwork.KINDS);
-const KINDS: Record<string, JobKind> = {
-  plow: F.plow,
-  sow: F.sow,
-  reap: F.reap,
-  haul: F.haul,
-  wood: Wood.KINDS.wood,
-  water: Chores.KINDS.water,
-  cook: Chores.KINDS.cook,
-  brew: Chores.KINDS.brew,
-  thresh: F.thresh,
-  clear: F.clear,
-  break: F.break,
-  meadow: Meadows.KINDS.meadow,
-  reclaim: F.reclaim,
-  restore: Farmclaims.KINDS.restore,
-  mow: Meadows.KINDS.mow,
-  hay: Meadows.KINDS.hay, // by the load, as a goal (sim/meadows, VB-1812)
-  fodder: Byre.KINDS.fodder,
-  manure: F.manure,
-  milk: Byre.KINDS.milk,
-  slaughter: Byre.KINDS.slaughter,
-  shear: Byre.KINDS.shear,
-  salt: Byre.KINDS.salt,
-  fell: Expansion.KINDS.fell,
-  grub: Expansion.KINDS.grub,
-  ...Building.KINDS, // the cottage's stages and the timber its walls take (sim/building)
-  ...Green.KINDS, // founding the village: its green, and its well at the alderman's order (sim/green, VB-058)
-  ...Workdays.KINDS, // the village's work days (sim/workdays, VB-120)
-  mend: Building.UPKEEP.mend,
-  repair: Building.UPKEEP.repair,
-  fish: Drying.KINDS.fish,
-  gather: Chores.KINDS.gather,
-};
-KINDS.dig = M_sim_dig.KIND; // digging clay and bog iron (VB-359): its record is sim/dig's
-KINDS.herd = M_sim_grazing.KIND;
-KINDS.lead = M_sim_exchange.KIND;
-KINDS.buy = M_sim_woodsale.KIND; // timber or firewood fetched from a seller's woodpile (sim/woodsale)
-KINDS.drove = M_sim_droving.KIND; // animals that changed household led home from where they stand (VB-674)
-Object.assign(KINDS, M_sim_whetstone.KINDS); // cutting whetstones and hewing a grindstone (VB-743)
-Object.assign(KINDS, M_sim_quern.KINDS); // grinding and hewing a quern (VB-009): their records are sim/quern's
-KINDS.hunt = M_sim_deer.KIND; // hunting roe deer (VB-139): its record is sim/deer's
-Object.assign(KINDS, Drying.KINDS, Carts.KINDS); // herding (VB-136); drying fish and the boat (VB-300): their modules'
-Object.assign(KINDS, M_sim_memorial.KINDS); // a memorial stone for the dead (VB-745)
-Object.assign(KINDS, M_sim_tar.KINDS); // the tar pit, burning tar, tarring the house and the boat (VB-301): sim/tar's
-Object.assign(KINDS, M_sim_drain.KINDS); // ditching a wet field (VB-721): sim/drain's
-Object.assign(KINDS, M_sim_saltpan.KINDS); // boiling salt at a spring (VB-700): sim/saltpan's
-Object.assign(KINDS, M_sim_pottery.KINDS); // firing pots in a pit (VB-366): sim/pottery's
-Object.assign(KINDS, M_sim_ironwork.KINDS); // smelting bog ore and mending the tools (VB-701): sim/ironwork's
-Object.assign(KINDS, M_sim_wells.KINDS); // a household's well, dug by its house (VB-1584): sim/wells's
-// a load left lying where its carrier fell is the stray of its owner's goal that uses it (sim/methods; VB-1814: no fetch kinds); the
-// hay left lying with no meadow mown is its own goal's, where the fetch kinds stood in the order
-KINDS.leftHay = Meadows.KINDS.leftHay;
-KINDS.blaze = M_sim_trails.KINDS.blaze; // blazing a trail (VB-447): sim/trails'
-KINDS.drink = M_sim_thirst.KINDS.drink; // a pawn's drink at a source (VB-1585): sim/thirst's
-Object.assign(KINDS, M_sim_leather.KINDS); // shoes and harness cut from a hide (VB-911): sim/leather's
-Object.assign(KINDS, M_sim_textile.KINDS); // spinning, weaving and the loom (VB-362): sim/textile's
-KINDS.firewood = Wood.KINDS.firewood; // timber cut into firewood at the house (VB-1653): sim/wood's
-KINDS.cutpile = Wood.KINDS.cutpile; // and where timber lies, carried home cut (VB-1931): sim/wood's
-Object.assign(KINDS, M_sim_byrehouse.KINDS); // the byre's walls and roof (VB-1665): sim/byrehouse's
-Object.assign(KINDS, M_sim_storehouse.KINDS); // the storehouse's walls and roof (VB-1898): sim/storehouse's
-Object.assign(KINDS, M_sim_gateturn.KINDS); // moving a farmstead's gate (VB-1951): sim/gateturn's
-Object.assign(KINDS, M_sim_timberhouse.KINDS); // the timber house's frame and roof (VB-1664): sim/timberhouse's
-Object.assign(KINDS, M_sim_rebuild.KINDS); // a house rebuilt in place, its walls and roof (VB-2137): sim/rebuild's
-Object.assign(KINDS, M_sim_facilities.KINDS); // a facility's stages raised and its upkeep (VB-361): sim/facilities'
-Object.assign(KINDS, M_sim_mill.KINDS); // the village mill's millstones and grinding at it (VB-093): sim/mill's
+// Every kind, in the order of the task kinds' declarations (sim/tasks: each module declares its kinds with an order number, beside
+// their records): the order is part of saved state (st.plans.due holds an index into the windowed kinds, sim/plans) and of the ranks'
+// order. The common fields' rule is this registry's own (above); after it, no job kind may be declared.
+sharedRule('sim/kinds', 'village', 40, commonWork);
+const JOINED = joinJobs();
+const KINDS: Record<string, JobKind> = Object.fromEntries(JOINED.kinds);
+// The field's kinds, for a common field the three whose end is the village's (sim/commons): the wrapped records in place of the field's.
+const F: Record<string, JobKind> = Commons.common(Fieldwork.KINDS);
+for (const k of Object.keys(F)) if (KINDS[k]) KINDS[k] = F[k];
 Object.assign(KINDS, Expansion.plotted(KINDS)); // a plot's step ends in its finish, through its kind's `done` (sim/expansion, VB-1821)
 Object.assign(KINDS, M_sim_sites.sited(KINDS)); // a site's step ends in its finish, as a plot's (sim/sites, VB-787)
 // every kind that declares no methods of its own is work done at its site (sim/methods labour, VB-1750: no kind runs on the phases); an
@@ -429,58 +370,10 @@ const rule = (k: string | AskRule[1]): AskRule => {
   return [k, available];
 };
 const ASK = {
-  field: ['plow', 'sow', 'reap', 'haul', 'reclaim'].map(rule),
-  farm: [meadowWork, 'manure', byreWork, 'herd'].map(rule),
-  farmAfterPlans: [
-    landProject,
-    Building.shelterRule,
-    M_sim_sites.farmWork, // a farm's own cottage, its site's (VB-1937)
-    'wood',
-    'firewood',
-    'thresh',
-    'water',
-    'cook',
-    'brew',
-    'mend',
-    'repair',
-    'fish',
-    'gather',
-    Building.stoneWork,
-  ].map(rule),
-  // the green's rule posts each of its kinds (sim/green); the work day's both (sim/workdays); the common fields' (sim/commons, VB-100) the
-  // open step of the one under way and the field kinds of each one's stage, while the meeting chose them
-  village: ['mend', 'green', 'workfence', commonWork].map(rule),
-  island: [plotWork, claimWork, Building.stakedWork, Building.timberWork, 'boothwater'].map(rule), // a booth's water: VB-1601
-  fieldAt: {} as Record<string, ReturnType<typeof rule>[]>,
+  ...JOINED.ask,
+  fieldAt: {} as Record<string, AskRule[]>,
   stages: M_sim_fieldwork.STAGES, // the field stages each field kind is asked at (VB-1820)
 };
-// VB-359, VB-300, sim/carts (a boat or a cart is a project's step), VB-139 (hunting roe deer), VB-390 (a cow led home, sim/exchange)
-ASK.farmAfterPlans.push(
-  rule('dig'),
-  rule('rackfish'),
-  rule('dry'),
-  rule('mendcart'),
-  rule('hunt'),
-  rule('lead'),
-  rule('drove'),
-);
-ASK.farmAfterPlans.push(rule('grind'), rule('hewQuern'), rule('raiseStone')); // the hand quern (VB-009, sim/quern)
-ASK.farmAfterPlans.push(rule('cutWhet'), rule('hewGrind')); // whetstone and grindstone (VB-743, sim/whetstone)
-ASK.farmAfterPlans.push(rule('millgrain'), rule('grindAtMill')); // grain carried to a mill in reach and ground there (VB-093, sim/mill)
-ASK.farmAfterPlans.push(rule('burntar'), rule('tarhouse'), rule('tarboat')); // tar (VB-301, sim/tar)
-ASK.farmAfterPlans.push(rule('boilsalt'), rule('boilaway')); // salt (VB-700, sim/saltpan), and on a salt trip (Kim, 6 Dec)
-ASK.farmAfterPlans.push(rule('fire')); // pots (VB-366, sim/pottery)
-ASK.farmAfterPlans.push(rule('buy')); // timber or firewood fetched from a seller's woodpile (sim/woodsale)
-ASK.farmAfterPlans.push(rule('smelt'), rule('mendtools'), rule('forge'), rule('poles')); // iron, the tools and fence poles (VB-701, VB-121, sim/ironwork)
-ASK.farmAfterPlans.push(rule('cobble'), rule('harness')); // shoes and harness (VB-911, sim/leather)
-ASK.farmAfterPlans.push(rule('spin'), rule('weave')); // wool to cloth (VB-362, sim/textile)
-// the goods left lying with no goal of their own (VB-611), each brought home by a goal of its kind (sim/lying BRING, VB-1814)
-(ASK.farmAfterPlans.push(rule(Lying.bringWork)), ASK.village.push(rule(Lying.bringWork)));
-ASK.village.push(rule(M_sim_facilities.villageWork)); // a village's facilities raised and mended (VB-361)
-ASK.village.push(rule(Green.wellWork)); // the village's well dug or relined at its alderman's order (sim/green; Kim, 2 Dec)
-ASK.village.push(rule(M_sim_mill.villageWork)); // a village's millstones hewn (VB-093)
-ASK.island.push(rule('blaze')); // the trails under way, each its blazer's household's (VB-447, sim/trails)
-ASK.island.push(rule(M_sim_sites.siteWork)); // the sites of new farms under way, each its leader's household's (VB-787, sim/sites)
 for (const e of ASK.field) {
   if (e[0] === null) throw new Error('sim/kinds: a field rule has no kind');
   for (const g of ASK.stages[e[0]]) (ASK.fieldAt[g] ||= []).push(e);

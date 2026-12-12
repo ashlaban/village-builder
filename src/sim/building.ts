@@ -52,6 +52,7 @@ import { stoneLacking, stoneIn } from './wells.ts';
 import { heldFarms } from './ownership.ts';
 import { fenceCondition, keepFence } from './belongings.ts';
 import { setStones } from './ground.ts';
+import { jobs, sharedRule } from './tasks.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -1078,6 +1079,31 @@ Methods.bring(KINDS.leftGrain, 'leftGrain', {
   },
 });
 const X_PAGE = ['boothCondition'] as const;
+jobs('sim/building', KINDS, {
+  foundation: 250,
+  walls: 260,
+  roof: 270,
+  barnbase: 280,
+  barnwalls: 290,
+  barnroof: 300,
+  timber: 310,
+  booth: 320,
+  shelter: 330,
+  boothwater: [340, ['island', 50]],
+  leftTimber: 350,
+  leftGrain: 360,
+  pick: 370,
+  quarry: 380,
+  raise: 390,
+});
+jobs('sim/building', UPKEEP, {
+  mend: [460, ['farmAfterPlans', 100], ['village', 10]],
+  repair: [470, ['farmAfterPlans', 110]],
+});
+sharedRule('sim/building', 'farmAfterPlans', 20, shelterRule);
+sharedRule('sim/building', 'farmAfterPlans', 140, stoneWork);
+sharedRule('sim/building', 'island', 30, stakedWork);
+sharedRule('sim/building', 'island', 40, timberWork);
 export {
   X_PAGE as PAGE,
   UPKEEP,

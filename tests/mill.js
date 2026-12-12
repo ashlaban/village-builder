@@ -84,11 +84,11 @@ const carry = (p) => {
   if (n > 0) Mill.loadLaid(st, j, n);
   return n;
 };
-Mill.villageWork(st, v, v.center, {}, post);
+VB['sim/tasks'].sharedRuleOf('sim/mill', 'villageWork')(st, v, v.center, {}, post);
 check(!posts.length, 'no hewing while the heaps hold no two loads of one rock');
 hhs[0].stone = { granite: 1 };
 hhs[1].stone = { granite: 1, sandstone: 1 };
-Mill.villageWork(st, v, v.center, {}, post);
+VB['sim/tasks'].sharedRuleOf('sim/mill', 'villageWork')(st, v, v.center, {}, post);
 check(
   posts.length === 1 &&
     posts[0][3] === 'millstuff' &&
@@ -99,7 +99,7 @@ check(
 check(!Mill.hewn(st, v, null), 'nothing hewn while the rock lies in the heaps');
 for (let k = 0; k < 2; k++) {
   posts = [];
-  Mill.villageWork(st, v, v.center, {}, post);
+  VB['sim/tasks'].sharedRuleOf('sim/mill', 'villageWork')(st, v, v.center, {}, post);
   check(
     posts[0][1] === st.farmsteads[st.households[posts[0][2].from].farmstead].house,
     'taken up at the household’s house',
@@ -111,7 +111,7 @@ check(
   `two loads of granite carried off the heaps (${JSON.stringify(v.mill.rock)})`,
 );
 posts = [];
-Mill.villageWork(st, v, v.center, {}, post);
+VB['sim/tasks'].sharedRuleOf('sim/mill', 'villageWork')(st, v, v.center, {}, post);
 check(
   posts.length === 1 && posts[0][3] === 'hewMillstones' && posts[0][1] === v.center,
   'the hewing posted at the green once both lie there',
@@ -136,7 +136,7 @@ check(
 );
 for (let k = 0; k < 40; k++) {
   posts = [];
-  Mill.villageWork(st, v, v.center, {}, post);
+  VB['sim/tasks'].sharedRuleOf('sim/mill', 'villageWork')(st, v, v.center, {}, post);
   if (!posts.length) break;
   check(posts[0][3] === 'millstuff' && posts[0][2].dest === v.mill.site, 'each load carried to the site');
   carry(posts[0]);
@@ -194,15 +194,15 @@ check(
     `a year turning: blunt, ${Mill.speedOf(st, fac)} against the sharp ${G}`,
   );
   posts = [];
-  Mill.villageWork(st, v, v.center, {}, post);
+  VB['sim/tasks'].sharedRuleOf('sim/mill', 'villageWork')(st, v, v.center, {}, post);
   check(
     posts.length === 1 && posts[0][3] === 'dressStones' && posts[0][1] === fac.tile,
     `the dressing posted at the mill (${JSON.stringify(posts.map((x) => x[3]))})`,
   );
-  Mill.KINDS.dressStones.done(st, { village: v.id }, hh);
+  VB['sim/kinds'].KINDS.dressStones.done(st, { village: v.id }, hh);
   check(Mill.stonesCond(st, v) === 1 && Math.abs(Mill.speedOf(st, fac) - G) < 1e-9, 'dressed: sharp again');
   posts = [];
-  Mill.villageWork(st, v, v.center, {}, post);
+  VB['sim/tasks'].sharedRuleOf('sim/mill', 'villageWork')(st, v, v.center, {}, post);
   check(!posts.some((x) => x[3] === 'dressStones'), 'sharp: no dressing posted');
   s.condAt = st.t - VB['sim/rules'].YEAR;
   fac.built = st.t;
@@ -225,7 +225,7 @@ hh.flour = 0;
   Quern.KINDS.grind.available(st, hh, f, { season: 1 }, (...a) => out.push(a));
   check(out.length === 1, 'outside the flood the quern turns, a mill in reach or not');
   out.length = 0;
-  Mill.KINDS.millgrain.available(st, hh, f, { season: 1 }, (...a) => out.push(a));
+  VB['sim/kinds'].KINDS.millgrain.available(st, hh, f, { season: 1 }, (...a) => out.push(a));
   check(!out.length, 'outside the flood no grain goes to the mill');
   const to = (Math.floor(st.t / R.YEAR) + 1) * R.YEAR + MILL.turns[0].from * R.DAY + 8,
     dt = to - st.t;
@@ -244,11 +244,11 @@ Quern.KINDS.hewQuern.available(st, hh, f, { season: 3 }, (...a) => hp.push(a));
 check(!hp.length && !Quern.wantsStone(st, hh), 'no quern hewn with a mill in reach');
 hh.quern = q0;
 check(
-  !Mill.KINDS.grindAtMill.available(st, hh, f, {}, (...a) => qp.push(a)) && !qp.length,
+  !VB['sim/kinds'].KINDS.grindAtMill.available(st, hh, f, {}, (...a) => qp.push(a)) && !qp.length,
   'no grinding before the grain is at the mill',
 );
 const mp = [];
-Mill.KINDS.millgrain.available(st, hh, f, { season: 1 }, (...a) => mp.push(a));
+VB['sim/kinds'].KINDS.millgrain.available(st, hh, f, { season: 1 }, (...a) => mp.push(a));
 check(mp.length === 1 && mp[0][1] === f.house && mp[0][2].dest === fac.tile, 'the grain taken up at home for the mill');
 const g0 = Stores.grainOf(hh),
   n0 = mp[0][2].n;
@@ -274,7 +274,7 @@ check(
   'laid at the mill; its own village pays no toll',
 );
 mp.length = 0;
-Mill.KINDS.grindAtMill.available(st, hh, f, {}, (...a) => mp.push(a));
+VB['sim/kinds'].KINDS.grindAtMill.available(st, hh, f, {}, (...a) => mp.push(a));
 check(
   mp.length === 1 && mp[0][1] === fac.tile && mp[0][2].mill === fac.id,
   'grinding posted at the mill once its grain lies there',
@@ -293,12 +293,12 @@ check(Math.abs(n - ld) < 1e-9 && !(hh.id in v.mill.grist), `ground what it carri
     p2 = [];
   const fOf = (x) => st.farmsteads[x.farmstead];
   const H = (id) => st.households[id];
-  Mill.KINDS.grindAtMill.available(st, H(first), fOf(H(first)), {}, (...a) => p1.push(a));
-  Mill.KINDS.grindAtMill.available(st, H(second), fOf(H(second)), {}, (...a) => p2.push(a));
+  VB['sim/kinds'].KINDS.grindAtMill.available(st, H(first), fOf(H(first)), {}, (...a) => p1.push(a));
+  VB['sim/kinds'].KINDS.grindAtMill.available(st, H(second), fOf(H(second)), {}, (...a) => p2.push(a));
   check(p1.length === 1 && !p2.length, 'one grinds at a time: the first in turn');
   Mill.ground(st, H(first), fac);
   p2.length = 0;
-  Mill.KINDS.grindAtMill.available(st, H(second), fOf(H(second)), {}, (...a) => p2.push(a));
+  VB['sim/kinds'].KINDS.grindAtMill.available(st, H(second), fOf(H(second)), {}, (...a) => p2.push(a));
   check(p2.length === 1, 'its grinding done, the next in turn');
   v.mill.grist = {};
   check(n0 <= MILL.batch + 1e-9, `a batch at most MILL.batch (${n0})`);
@@ -329,15 +329,15 @@ check(
 v.mill.held = {};
 // a run with the mill standing: the grain carried there, ground and the flour carried home
 let grinds = 0;
-const make0 = Mill.KINDS.grindAtMill.make;
-Mill.KINDS.grindAtMill.make = (...a) => (grinds++, make0(...a));
+const make0 = VB['sim/kinds'].KINDS.grindAtMill.make;
+VB['sim/kinds'].KINDS.grindAtMill.make = (...a) => (grinds++, make0(...a));
 delete v.mill.grist[oh.id];
 for (const x of hhs) ((x.flour = 0), Stores.put(st, x, 'grain/barley', 100, 'start'));
 for (let d = 0; d < 4; d++) Sim.advance(st, 24);
 check(grinds > 0, `a grinding at the mill in a run (${grinds})`);
 bad = [...checkState(st), ...checkCaches(st)];
 check(!bad.length, `invariants after a run with a mill: ${bad.slice(0, 3).join('; ')}`);
-Mill.KINDS.grindAtMill.make = make0;
+VB['sim/kinds'].KINDS.grindAtMill.make = make0;
 // at the end of its structure the mill falls in at the village's review (VB-2137 part 4): no grinding there; the round wants it again
 // where it stood, its loads gathered again, its millstones kept; founded again, the same record
 {

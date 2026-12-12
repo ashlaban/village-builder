@@ -23,6 +23,7 @@ import * as Pot from './pot.ts';
 import { dailyNeed, floorOf, spareDays } from './hunger.ts';
 import * as Value from './value.ts';
 import { stock } from './fish.ts';
+import { jobs } from './tasks.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -525,6 +526,12 @@ M_sim_methods.trip(KINDS.rackfish, 'fish', {
   },
 });
 const X_PAGE = [['boatUntarred', 'untarred']] as const;
+jobs('sim/drying', KINDS, {
+  fish: [480, ['farmAfterPlans', 120]],
+  rackfish: [600, ['farmAfterPlans', 160]],
+  dry: [610, ['farmAfterPlans', 170]],
+  boat: 620,
+});
 export {
   X_PAGE as PAGE,
   DRY,

@@ -15,6 +15,7 @@ import * as Targets from './targets.ts';
 import { dailyNeed } from './hunger.ts';
 import * as Value from './value.ts';
 import { working } from './belongings.ts';
+import { jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -241,6 +242,7 @@ Goods.declareGood({
 });
 VB.migration(70, quernsLoaded);
 const X_PAGE = [['quernYears', 'yearsLeft']] as const;
+jobs('sim/quern', KINDS, { grind: [570, ['farmAfterPlans', 220]], hewQuern: [580, ['farmAfterPlans', 230]] });
 export {
   X_PAGE as PAGE,
   QUERN,

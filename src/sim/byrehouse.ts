@@ -4,6 +4,7 @@ import { BUILD } from './rules.ts';
 import { declare } from './makings.ts';
 import * as Fac from './facilityrecords.ts';
 import { outbuildingWhy, stageKinds } from './outbuildings.ts';
+import { jobs } from './tasks.ts';
 //   job kinds byrewalls and byreroof, the walls waiting for their timber), its check byreWhy, the byres the run begins with and an older
 //   save's; the byre itself is a facility of its farm (VB-1911: its row in sim/ladder OUTBUILDINGS, its record sim/facilityrecords'); the stall
 //   winter it shelters is sim/byre's (a farm without one winters its animals in the open: HERD.openLean)
@@ -31,4 +32,5 @@ function seedByres(st: State) {
 }
 // A camp landed by hand (sim/scenarios landAlone): nothing stands on it, a byre neither.
 const noByre = (st: State, f: Farmstead) => Fac.raze(st, f, 'byre');
+jobs('sim/byrehouse', KINDS, { byrewalls: 900, byreroof: 910 });
 export { KINDS, byreWhy, seedByres, noByre };

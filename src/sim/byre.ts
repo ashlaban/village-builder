@@ -40,6 +40,7 @@ import * as M_sim_facilityrecords from './facilityrecords.ts';
 import { trample } from './fields.ts';
 import { isStanding } from './landyear.ts';
 import { fenceCondition } from './belongings.ts';
+import { jobs, sharedRule } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -919,6 +920,8 @@ function cullLoaded(st: State) {
   for (const herd of st.herds) if (herd.cull) for (const e of herd.cull) if ('sheep' in e && e.sheep) e.lot ??= 1;
 }
 VB.migration(100, cullLoaded);
+jobs('sim/byre', KINDS, { fodder: 170, milk: 190, slaughter: 200, shear: 210, salt: 220 });
+sharedRule('sim/byre', 'farm', 30, byreWork);
 export {
   KINDS,
   byreWork,

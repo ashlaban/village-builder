@@ -46,6 +46,7 @@ import { keptDone } from './progress.ts';
 import { activePlots, MAX_PLOTS, newHearthWhy } from './expansion.ts';
 import { hasPlot } from './allotment.ts';
 import { keepHouse } from './house.ts';
+import { jobs, sharedRule } from './tasks.ts';
 // "Claims on empty farms" custom, the claim at the moving round, the restoration, and the claimants moving in
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -592,6 +593,8 @@ const KINDS = {
     available: claimWork,
   },
 };
+jobs('sim/farmclaims', KINDS, { restore: 140 });
+sharedRule('sim/farmclaims', 'island', 20, claimWork);
 export {
   KINDS,
   claimWork,

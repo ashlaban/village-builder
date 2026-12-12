@@ -8,6 +8,7 @@ import { GATE, turnGate } from './entrances.ts';
 import { log, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
+import { jobs } from './tasks.ts';
 //   entrance being a general property; not a church's): the small making `gate` (args {side}), a project of the household at its house
 //   whose one step, the job kind turngate, moves the gate to that side when it is done (sim/entrances turnGate)
 
@@ -73,4 +74,5 @@ const KINDS = {
       Projects.stepEnds(st, j, j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null, turned),
   },
 };
+jobs('sim/gateturn', KINDS, { turngate: 940 });
 export { KINDS, gateWhy };

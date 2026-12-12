@@ -18,6 +18,7 @@ import * as M_sim_cottageplan from './cottageplan.ts';
 import * as M_sim_expansion from './expansion.ts';
 import * as Value from './value.ts';
 import { roofless } from './building.ts';
+import { jobs } from './tasks.ts';
 //   carry it home (wood; the goal fell), cut it into firewood at the house (firewood) or where it lies (cutpile; the goal firewood, VB-1931),
 //   with the woodpile's reads the other modules take (fuelFree, timberOf, pileOf, fireAmount) and the hours of a load (WOOD_HOURS)
 // Like sim/chores, it takes from the world (sim/forest's trees, sim/lying's piles) and puts into the house (sim/stores' timber and wood), so
@@ -601,4 +602,5 @@ const firewood: GoalKind = {
   },
 };
 const GOALS = { fell, firewood };
+jobs('sim/wood', KINDS, { wood: [50, ['farmAfterPlans', 40]], firewood: [880, ['farmAfterPlans', 50]], cutpile: 890 });
 export { KINDS, GOALS, WOOD_HOURS, FELL_MAX, fireAmount, fuelFree, timberOf, timberFree, pileOf };

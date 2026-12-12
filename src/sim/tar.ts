@@ -33,6 +33,7 @@ import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import * as Drying from './drying.ts';
 import type { Cal } from './rules.ts';
+import { jobs } from './tasks.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -394,6 +395,12 @@ M_sim_methods.trip(KINDS.burntar, 'tar', {
     if (a.load === undefined) throw new Error('tar: the barrel carried home has no amount');
     Stores.put(st, hh, 'tar', a.load, 'tarburn');
   },
+});
+jobs('sim/tar', KINDS, {
+  tarpit: 670,
+  burntar: [680, ['farmAfterPlans', 290]],
+  tarhouse: [690, ['farmAfterPlans', 300]],
+  tarboat: [700, ['farmAfterPlans', 310]],
 });
 export {
   TAR,

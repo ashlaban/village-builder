@@ -25,6 +25,7 @@ import { householdsIn, log } from './records.ts';
 import * as Facilities from './facilities.ts';
 import { worn, wearOf, belongingOf, working } from './belongings.ts';
 import type { VillageMillstones } from '../types.ts';
+import { jobs, sharedRule } from './tasks.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -668,9 +669,16 @@ function villageWork(st: State, v: Village, at: number, c: Cal, post: Post) {
       own,
     );
 }
+jobs('sim/mill', KINDS, {
+  hewMillstones: 1010,
+  dressStones: 1020,
+  millstuff: 1030,
+  millgrain: [1040, ['farmAfterPlans', 270]],
+  grindAtMill: [1050, ['farmAfterPlans', 280]],
+});
+sharedRule('sim/mill', 'village', 80, villageWork);
 export {
   MILL,
-  KINDS,
   KIND_LIST,
   isMill,
   ownMill,
@@ -685,5 +693,4 @@ export {
   batch,
   loadTaken,
   loadLaid,
-  villageWork,
 };

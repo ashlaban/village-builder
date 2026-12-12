@@ -19,6 +19,7 @@ import { dailyNeed, floorOf, spareDays, spareUrgency } from './hunger.ts';
 import * as Carts from './carts.ts';
 import * as Value from './value.ts';
 import { plansIn, taskAt, goalGot } from './steps.ts';
+import { jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -352,4 +353,10 @@ M_sim_methods.carry(KINDS.water, 'water', {
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 KINDS.water.spills = true;
+jobs('sim/chores', KINDS, {
+  water: [60, ['farmAfterPlans', 70]],
+  cook: [70, ['farmAfterPlans', 80]],
+  brew: [80, ['farmAfterPlans', 90]],
+  gather: [490, ['farmAfterPlans', 130]],
+});
 export { KINDS, GOALS, BREWING_MAX, cookWanted };

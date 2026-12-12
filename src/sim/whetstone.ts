@@ -13,6 +13,7 @@ import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import { villageRock } from './quern.ts';
 import { working } from './belongings.ts';
+import { jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -270,4 +271,5 @@ const KINDS: Record<string, JobKind> = {
 };
 M_sim_methods.labour(KINDS.cutWhet, { inside: true });
 M_sim_methods.labour(KINDS.hewGrind, { inside: true });
+jobs('sim/whetstone', KINDS, { cutWhet: [550, ['farmAfterPlans', 250]], hewGrind: [560, ['farmAfterPlans', 260]] });
 export { WHET, KINDS, inUse, wearFactor, mendFactor, cuttable, hewable, wantsCut, wantsHew, loadOf, cut, hewn };

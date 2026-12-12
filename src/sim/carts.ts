@@ -12,6 +12,7 @@ import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
 import { hasTeam } from './herds.ts';
 import * as Lying from './lying.ts';
+import { jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -394,6 +395,7 @@ function takeUp(st: State, hh: Household, id: number, tile: number) {
   c.by = id;
   return c.kind === 'ox' ? TRAVEL.cart : TRAVEL.hand;
 }
+jobs('sim/carts', KINDS, { leftCart: 630, cart: 640, mendcart: [650, ['farmAfterPlans', 180]] });
 export {
   KINDS,
   CART,

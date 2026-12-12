@@ -6,6 +6,7 @@ import * as VB from '../vb.ts';
 import { TRAVEL, LYING } from './rules.ts';
 import { emit } from './events.ts';
 import { log, atHousehold } from './records.ts';
+import { sharedRule } from './tasks.ts';
 // dissolved, is put down where it was, as a pile with title the stray method of the owner's goal that uses it fetches (sim/methods;
 // the goods with no goal of their own, BRING, VB-1814) and carries home; one nobody fetches loses a share of itself each game day once
 // the autumn frost has come, and is gone under its quantum (decay, VB-1910). A good made where the work is done (VB-1748: the catch,
@@ -389,6 +390,8 @@ function lyingOut(st: State, owner: LyingOwner, good: string, days: number) {
   }
   return { n, lost };
 }
+sharedRule('sim/lying', 'farmAfterPlans', 440, bringWork);
+sharedRule('sim/lying', 'village', 50, bringWork);
 export {
   lay,
   leave,

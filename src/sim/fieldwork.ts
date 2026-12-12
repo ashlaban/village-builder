@@ -31,6 +31,7 @@ import { hoed, sown, reaped, standing, carried, laidDown, binned, reclaimed } fr
 import { isOpen, TASKS, doneAt } from './landyear.ts';
 import { sowSpan, hoursOf } from './windows.ts';
 import * as Value from './value.ts';
+import { jobs } from './tasks.ts';
 //   bringing in, threshing, carting manure, clearing
 // an overgrown field, and the two steps that make a new one (clear, break); each ends in one of sim/fields' transitions (or sim/newground's, sim/soil's)
 // VB-418: the fields' domain in two modules: sim/fields is the field's state and its year, this the work a household does on it. It writes
@@ -789,4 +790,15 @@ const harvest: GoalKind = {
   },
 };
 const GOALS = { plant, harvest };
+jobs('sim/fieldwork', KINDS, {
+  plow: [10, ['field', 10]],
+  sow: [20, ['field', 20]],
+  reap: [30, ['field', 30]],
+  haul: [40, ['field', 40]],
+  thresh: [90, ['farmAfterPlans', 60]],
+  clear: 100,
+  break: 110,
+  reclaim: [130, ['field', 50]],
+  manure: [180, ['farm', 20]],
+});
 export { KINDS, STAGES, GOALS, sowWhy, rowAngle, onField, fieldKey, farmsOf };

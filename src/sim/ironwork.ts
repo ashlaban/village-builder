@@ -18,6 +18,7 @@ import * as Whet from './whetstone.ts';
 import * as Workmanship from './workmanship.ts';
 import * as Norms from './norms.ts';
 import { YEAR } from './rules.ts';
+import { jobs } from './tasks.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -422,12 +423,17 @@ M_sim_methods.trip(KINDS.poles, 'poles', {
 // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
 M_sim_methods.labour(KINDS.mendtools, { inside: true });
 M_sim_methods.labour(KINDS.forge, { inside: true });
+jobs('sim/ironwork', KINDS, {
+  smelt: [750, ['farmAfterPlans', 360]],
+  mendtools: [760, ['farmAfterPlans', 370]],
+  forge: [770, ['farmAfterPlans', 380]],
+  poles: [780, ['farmAfterPlans', 390]],
+});
 export {
   TOOLS,
   IRON,
   BLOOM,
   POLES,
-  KINDS,
   condition,
   ceiling,
   rate,
