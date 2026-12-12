@@ -1,0 +1,20 @@
+diff --git a/src/sim/fair.ts b/src/sim/fair.ts
+index 18e2e53..efff92f 100644
+--- a/src/sim/fair.ts
++++ b/src/sim/fair.ts
+@@ -96,6 +96,7 @@ const FAIR = {
+   answerHours: 1,
+ };
+ const TOLERANCE = 1e-9;
++if (typeof process !== 'undefined' && process.env && process.env.VB_MOREGOODS === '1') FAIR.goods.push('cloth', 'yarn', 'pot'); // PROTOTYPE: wares at the fair
+ const worth = (good: string) => Norms.norm('worth', good);
+ const quantum = (good: string) => Goods.goodOf(good).quantum;
+ const weightOf = (good: string) => FAIR.weight[Goods.goodOf(good).lump as keyof typeof FAIR.weight];
+@@ -164,6 +165,7 @@ function spare(st: State, hh: Household, good: string) {
+     return hh.farmstead !== null && subtype !== null && spares(st, hh, subtype) ? 1 : 0;
+   }
+   if (good === 'tar') return Stores.heldOf(hh, 'tar');
++  if (good === 'cloth' || good === 'yarn' || good === 'pot') return Stores.heldOf(hh, good); // PROTOTYPE (VB_MOREGOODS): wares at the fair
+   if (good === 'hide') return Stores.heldOf(hh, 'hide');
+   if (good === 'salt') return Stores.heldOf(hh, 'salt'); // boiled at a spring (VB-700)
+   if (good === 'iron') return Stores.heldOf(hh, 'iron'); // smelted from bog ore (VB-701)
