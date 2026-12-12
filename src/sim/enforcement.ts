@@ -199,6 +199,16 @@ register('press', {
 });
 // The loan extended a year: due again at the first harvest at least half a year on, defaulted if unpaid there
 function extendLoan(st: State, o: Obligation) {
+  const C = (globalThis as any).process?.env?.DEBT_C; // EXPERIMENT (debt spiral): written off after C extensions
+  if (C) {
+    const n = ((o as any).extensions ?? 0) + 1;
+    (o as any).extensions = n;
+    if (n > +C) {
+      Obligations.lapse(st, o.id, 'written off, given up as lost');
+      VB.count.debtsWrittenOff = (VB.count.debtsWrittenOff ?? 0) + 1;
+      return;
+    }
+  }
   Obligations.extend(st, o.id, harvestAfter(st.t + YEAR / 2));
   VB.count.debtsExtended++;
 }

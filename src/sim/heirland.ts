@@ -1,7 +1,7 @@
 // @sys sim/heirland [social]: land split between heirs (VB-034; design.md, Handover and shares: Splitting land; Land and rights: Splitting between
 import type { Farmstead, Field, Household, ProjectPlan, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { SHARES, cal } from './rules.ts';
+import { SHARES, cal, YEAR } from './rules.ts';
 import { on, emit } from './events.ts';
 import { hexSteps } from './hex.ts';
 import * as Own from './ownership.ts';
@@ -100,6 +100,17 @@ function divide(st: State, hh: Household, heir: number, sibs: number[], wt: (q: 
 on('sheavesIn', (st: State, { hh, field, n }) => {
   const t = st.titles && st.titles.size ? st.titles.get(field.tile) : null;
   if (!t || !(t.rent > 0) || (t.owner.type === 'household' && t.owner.id === hh.id)) return;
+  if ((globalThis as any).process?.env?.DEBT_D) {
+    // EXPERIMENT (debt spiral): one rent a year to an owner, its loads added to it
+    const y0 = Math.floor(st.t / YEAR) * YEAR;
+    const same = Obligations.due(st, { kind: 'household', id: hh.id }, 'debtor', 'rent').find(
+      (o) => o.status === 'open' && o.since >= y0 && o.creditor.kind === t.owner.type && o.creditor.id === t.owner.id,
+    );
+    if (same) {
+      (same.owes as any).rations += n * t.rent;
+      return;
+    }
+  }
   Obligations.create(st, {
     kind: 'rent',
     debtor: { kind: 'household', id: hh.id },

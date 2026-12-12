@@ -100,6 +100,13 @@ function refuses(st: State, from: Party, by: number, to: Household) {
   if (from.dissolved || to.dissolved) return 'the household is gone';
   if (to.holder !== null && opinionOf(st, by, to.holder) < LOAN.enmity) return 'enmity';
   if (st.farmsteads[to.farmstead].fields.length === 0 && unpaid(st, to)) return 'no field, and a loan unpaid';
+  const B = (globalThis as any).process?.env?.DEBT_B; // EXPERIMENT (debt spiral): 1 owes this lender overdue; 2 owes anyone overdue
+  if (B) {
+    const me = isHousehold(from) ? 'household' : 'village';
+    for (const o of Obligations.due(st, { kind: 'household', id: to.id }, 'debtor'))
+      if ((o.kind === 'loan' || o.kind === 'rent') && (o.status === 'overdue' || o.status === 'defaulted'))
+        if (B === '2' || (o.creditor.kind === me && o.creditor.id === from.id)) return 'owes us a debt overdue';
+  }
   return null;
 }
 // What lender `from` lends household `to` of the n it lacks: in whole sacks, at most what it spares; 0 when it refuses. Seed

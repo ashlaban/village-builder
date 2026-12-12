@@ -15,6 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         seed: [1, 2, 3, 4, 5, 6, 7, 8]
+        variant: [fix, B1, C3, B1C3D]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,11 +23,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: node --max-old-space-size=12000 .github/debt/probe.js . ${DEBT_SCEN:-founders} ${{ matrix.seed }} 200 debt-${{ matrix.seed }}.jsonl 100,160,200
+      - run: node --max-old-space-size=12000 .github/debt/probe.js . founders ${{ matrix.seed }} 200 debt-${{ matrix.variant }}-${{ matrix.seed }}.jsonl 100,200
+        env:
+          DEBT_B: ${{ contains(matrix.variant, 'B1') && '1' || '' }}
+          DEBT_C: ${{ contains(matrix.variant, 'C3') && '3' || '' }}
+          DEBT_D: ${{ contains(matrix.variant, 'D') && '1' || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: debt-${{ matrix.seed }}
+          name: debt-${{ matrix.variant }}-${{ matrix.seed }}
           path: |
-            debt-${{ matrix.seed }}.jsonl
+            debt-${{ matrix.variant }}-${{ matrix.seed }}.jsonl
             save-*.json.gz

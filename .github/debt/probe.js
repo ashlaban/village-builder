@@ -1,5 +1,5 @@
 // Temporary (12 Dec 2026, thread "Investigate the debt spiral in long runs"; removed before any PR merges): a long run with a JSON
-// Second run (fix): the re-laid days of a debt keep its id.
+// Third run: fixes 1-2 and the experiment flags DEBT_B, DEBT_C, DEBT_D (env).
 // line a year about debts, loans, rents, cases and tenancies; saves (gzipped) at the years listed.
 // node probe.js REPO scenario seed years out.jsonl [saveYears,comma]
 const [repo, scen, seed, years, out, saveAt] = process.argv.slice(2);
@@ -13,7 +13,7 @@ const st = Sim.seed(r.value, +seed, scen, null, {});
 const C = VB.count;
 const count = () => (C ? { ...C } : {});
 const KEYS = ['loansMade','loanLent','loanRepaid','loanDefaulted','debtsPressed','debtsExtended','debtsForgiven','casesHeard','casesUpheld',
-  'debtDaysOwed','debtDaysGiven','fieldsForeclosed','farmsForeclosed','leviesLaid','dayBreached','debtRelaid','seedLent','keepCasesHeard'];
+  'debtDaysOwed','debtDaysGiven','debtsWrittenOff','fieldsForeclosed','farmsForeclosed','leviesLaid','dayBreached','debtRelaid','seedLent','keepCasesHeard'];
 const LIVE = ['open', 'part', 'overdue', 'defaulted'];
 let prev = count();
 const say = (o) => { fs.appendFileSync(out, JSON.stringify(o) + '\n'); };
