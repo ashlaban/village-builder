@@ -396,7 +396,7 @@ VB.counter(
 function dailyLeft(st: State, hh: Household, c: Cal, s: RecordStep, id: number | null, open: boolean) {
   const k = s.what.routine,
     K = KINDS[k];
-  if (!K || !K.daily) return null;
+  if (!K || K.rhythm?.every !== 1) return null;
   if (s.by === undefined) return null; // no day's end given: no days left (as NaN, below)
   const from = !open && !(DONE_DAY[k] && hh[DONE_DAY[k]] === c.day) ? 0 : 1, // today counted here, or not
     days = s.by - c.day + 1 - from;
@@ -414,7 +414,7 @@ function dailyLeft(st: State, hh: Household, c: Cal, s: RecordStep, id: number |
       VB.count.dailyDay++;
       H += dayHours(st, hh, k, cal(st.t + d * DAY));
     }
-  else if (K.vital === true) H = (K.hours || 0) * days;
+  else if (K.rhythm?.vital === true) H = (K.hours || 0) * days;
   if (!(H > 0)) return null;
   const e =
     id === null

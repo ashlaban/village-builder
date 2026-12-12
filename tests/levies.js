@@ -751,7 +751,7 @@ let fitSeen = '';
     h = s.households[0],
     plan = s.plans.households.get(h.id),
     days = plan.season[0].by - c.day,
-    daily = (x) => !!(x.what.routine && KINDS[x.what.routine].daily),
+    daily = (x) => !!(x.what.routine && KINDS[x.what.routine].rhythm?.every === 1),
     sum = (f) => plan.season.filter(f).reduce((a, x) => a + (x.left ? x.left.mid : 0), 0),
     review = () => VB['sim/plans'].reviewed(s, plan, cal(s.t), 'store');
   const cook = plan.season.find((x) => x.what.routine === 'cook'),

@@ -45,7 +45,9 @@ function arm(share, days, seed) {
     if (Math.abs(h - WORK[0]) < 0.05)
       for (const id of planners) {
         const have = new Set((Steps.taskPlan(s, id) || { tasks: [] }).tasks.map((g) => g.key)),
-          js = [...(s.jobsBy.get('household:0') || [])].filter((j) => !KINDS[j.kind].daily && !have.has(j.key));
+          js = [...(s.jobsBy.get('household:0') || [])].filter(
+            (j) => KINDS[j.kind].rhythm?.every !== 1 && !have.has(j.key),
+          );
         while ((Steps.taskPlan(s, id) || { tasks: [] }).tasks.length < 3 && js.length)
           if (Sim.plan(s, id, 'add', { key: js.splice(Math.floor(draw() * js.length), 1)[0].key }) === true) authored++;
       }

@@ -77,7 +77,7 @@ const KINDS = {
     hours: THIRST.sip,
     hands: 1,
     type: 'household',
-    vital: true,
+    rhythm: { vital: true },
     // by the curb of a well, else at the water's edge
     spot: (st: State, a: Agent, j: Job) => {
       const w = st.w;

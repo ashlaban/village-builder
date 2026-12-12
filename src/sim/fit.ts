@@ -142,7 +142,8 @@ function score(st: State, p: Pawn, j: Job, c: Cal, memo?: Map<Job, number>, stan
   const pr = prioOf(st, p, j, stand);
   if (pr <= 0) return null;
   const here = bed(st, st.agents[p.id]); // the walk from where its day starts (VB-783)
-  const walk = KINDS[j.kind].vital && carriedOn(st, j) ? 0 : hexSteps(st.w, here, j.site) * MATCH.distanceWeight;
+  const walk =
+    KINDS[j.kind].rhythm?.vital && carriedOn(st, j) ? 0 : hexSteps(st.w, here, j.site) * MATCH.distanceWeight;
   return floored(pr, pr * urgency(st, j, c, memo) - walk);
 }
 // ---- a posted job weighed for a pawn (VB-1405): one evaluation, read-only and drawing nothing, for the matcher and the Actions list

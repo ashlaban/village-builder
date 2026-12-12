@@ -376,7 +376,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
         if (whole || !j.live || j.owner.type !== 'household' || j.owner.id !== id || !slotIn(st, hh, j, c, true))
           changedFor(j.owner);
       // a task with a deadline today that waits unmanned, opened before: slotted anew, so that its hand is called (slotIn)
-      if (gave && KINDS[K].late && now && !whole)
+      if (gave && KINDS[K].rhythm?.late && now && !whole)
         for (const j of [...now])
           if (j.kind === K && !j.claims.length && !fresh.includes(j) && !slotIn(st, hh, j, c)) changedFor(j.owner);
     }

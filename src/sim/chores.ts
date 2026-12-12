@@ -128,7 +128,6 @@ const cookWorth = (st: State, hh: Household) =>
   Value.worth(Value.foodDays(st, hh, dailyNeed(st, hh) * (1 / st.ECON.uncooked - 1)), COOK_HOURS);
 const KINDS: Record<string, JobKind> = {
   water: {
-    daily: true, // its hours reserved before anything authored (VB-1755)
     verb: 'Drawing water',
     go: 'Going for water',
     name: 'Fetch water',
@@ -141,9 +140,14 @@ const KINDS: Record<string, JobKind> = {
     hands: 1,
     type: 'household',
     window: { from: WORK[0] - 1 },
-    vital: true, // a dry day costs the meal's cooking and health (VB-331): a fetch begun is finished after work (VB-1547)
-    evening: true, // and one not yet begun may be, until MATCH.day.evening (Kim, 23 November: water after dark)
-    first: true, // water first: it heads the list of the member best fit for it at the allotment (VB-1582)
+    rhythm: {
+      every: 1,
+      // a recurring task from the hour before work to the evening's (Kim, 3 Dec: water, cooking and milking first)
+      recur: { from: WORK[0] - 1, to: EVENING },
+      vital: true, // a dry day costs the meal's cooking and health (VB-331): a fetch begun is finished after work (VB-1547)
+      evening: true, // and one not yet begun may be, until MATCH.day.evening (Kim, 23 November: water after dark)
+      first: true, // water first: it heads the list of the member best fit for it at the allotment (VB-1582)
+    },
     // by the curb of a well of the farm's own; by the sweep of a well on a green; else at the water's edge
     spot: (st: State, a: Agent, j: Job) => {
       const w = st.w;
@@ -193,7 +197,6 @@ const KINDS: Record<string, JobKind> = {
     },
   },
   cook: {
-    daily: true, // its hours reserved before anything authored (VB-1755)
     verb: 'Cooking at the hearth',
     go: 'Going home to cook',
     name: 'Cook',
@@ -206,8 +209,14 @@ const KINDS: Record<string, JobKind> = {
     hands: 1,
     type: 'household',
     window: { from: AFTERNOON },
-    late: true, // the meal's deadline is today: unmanned, it calls its hand (sim/day)
-    vital: true, // the day's meal: a pot under way is finished after the end of work (VB-119; Kim, 11 Nov; VB-1547)
+    rhythm: {
+      every: 1,
+      // in the evening, from two hours before the end of work to the evening's (it is carried past the end of work, as it is vital:
+      // measured 3 Dec, a meal held inside the working day took its hours from the fields, seed 7 hungry ten times as often)
+      recur: { from: WORK[1] - 2, to: EVENING },
+      late: true, // the meal's deadline is today: unmanned, it calls its hand (sim/day)
+      vital: true, // the day's meal: a pot under way is finished after the end of work (VB-119; Kim, 11 Nov; VB-1547)
+    },
     // its worth (sim/value, Kim 4 Dec): the grain the meals save over eating it uncooked; not yet a missed meal's mood nor the health
     // of cooked and varied food (Kim, 4 Dec), so it ranks low, and its deadline (late, vital) sees it done
     worth: (st: State, j) => cookWorth(st, st.households[j.farm.household]),

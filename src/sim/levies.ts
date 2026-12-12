@@ -192,7 +192,7 @@ const DAYWORK = GOODWILL.hour * 8; // a day's work in rations (the worth table's
 // VOICE.closing days, or a member of its household went hungry yesterday; GIVE.open when j is merely open; 0 for no task.
 function needOf(st: State, hh: Household, j: Job | undefined, c = cal(st.t)) {
   if (!j) return 0;
-  if (KINDS[j.kind].late) return 1;
+  if (KINDS[j.kind].rhythm?.late) return 1;
   const end = windowEnd(st, j, c);
   if (end !== null && end - (c.season * SEASON_DAYS + c.sday) < VOICE.closing) return 1;
   for (const id of hh.members) {
@@ -653,7 +653,7 @@ function shortOf(st: State, plan: HouseholdPlan, hh: Household, c: Cal, weeks: n
     VB.count.fitRow++;
     const k = weekOf(s, c, ends),
       R = s.what && s.what.routine;
-    if (R && KINDS[R] && KINDS[R].daily) {
+    if (R && KINDS[R] && KINDS[R].rhythm?.every === 1) {
       // a daily routine's hours are due day by day (VB-1906): spread evenly over the days from today to its last, by game week
       const last = Math.min(SEASON_DAYS - 1, s.by - (c.day - c.sday)),
         n = Math.max(1, last - c.sday + 1);
@@ -1276,7 +1276,7 @@ function costOf(st: State, hh: Household, d: number, id: number | null = null) {
     const left = Math.max(0, (j.hours ?? KINDS[j.kind].hours ?? 0) - (j.done || 0)),
       x = Math.min(taken, Math.max(0, left - (cap * (e - dy + 1) - taken)));
     if (!(x > 0) || !(left > 0)) continue;
-    const R = KINDS[j.kind].late ? mouths : j.field && CROPS[j.field.crop] ? fieldYield(j.field.crop) : 0;
+    const R = KINDS[j.kind].rhythm?.late ? mouths : j.field && CROPS[j.field.crop] ? fieldYield(j.field.crop) : 0;
     K += (R * x) / left;
   }
   return Stores.grainOf(hh) < floorOf(st, hh) ? K * OUTER.hunger : K;

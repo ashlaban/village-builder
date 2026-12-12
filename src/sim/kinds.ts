@@ -86,6 +86,24 @@ function commonWork(st: State, v: Village, at: number, c: Cal, post: Post) {
 // rule shared by kinds, the kind and the owner when not the household's.
 export type Post = (key: string, site: number, extra?: Record<string, any>, kind?: string, owner?: OwnerRef) => void;
 // A kind's record, as the fields above say (one row of KINDS). Its hooks take the state first; `methods` are sim/methods' plans.
+// A kind's rhythm: how its work is timed in the day, in one record (thread "Review how game systems are registered and called", step 3):
+//   every    1: daily work, its hours reserved before anything authored (VB-1755)
+//   recur    {from, to}: the hours of the household's recurring task of the kind, as its default author sets it at a review (sim/day
+//            recurFor; Kim, 3 Dec 2026: the chores are plan tasks themselves, recurring at a fixed interval, with an optional window)
+//   while    (st, hh, c): whether the household keeps that recurring task now (absent: always)
+//   vital    carried on: a task begun is finished after the end of work; true, or a rule (while the house is cold)
+//   evening  begun after work too, until MATCH.day.evening (sim/day eveningCall); true, or a rule
+//   first    it heads the list of the member best fit for it at the allotment (VB-1582)
+//   late     its deadline is today: unmanned, it calls its hand (sim/day)
+export type Rhythm = {
+  every?: number;
+  recur?: { from: number; to: number };
+  while?: (st: State, hh: Household, c: Cal) => boolean;
+  vital?: boolean | ((st: State, j: Job) => boolean);
+  evening?: boolean | ((st: State, j: Job) => boolean);
+  first?: boolean;
+  late?: boolean;
+};
 export type JobKind = {
   verb: string;
   go: string;
@@ -122,18 +140,14 @@ export type JobKind = {
   available?(st: State, holder: any, at: any, c: Cal, post: Post, f?: Farmstead | Village): any;
   norm?(st: State, j: Task): number;
   need?: (...a: any[]) => any;
-  vital?: boolean | ((st: State, j: Job) => boolean);
-  evening?: boolean | ((st: State, j: Job) => boolean);
+  rhythm?: Rhythm;
   draw?: (st: State, j: Job) => any;
   words?: (st: State, j: Job) => any;
   worked?: (st: State, j: Job, dt: number, a: Agent | null, from: number) => any;
   make?: (st: State, a: Agent, j: Job, frac: number, hh: any) => any;
   held?: (st: State, j: Job, a: Agent, c?: any) => any;
   rank?: (st: State, p: Pawn, j: Job, stand?: any) => number;
-  daily?: boolean;
-  first?: boolean;
   spills?: boolean;
-  late?: boolean;
   project?: boolean;
   strayCart?: boolean;
   together?: boolean;
@@ -268,14 +282,14 @@ const isOpen = (st: State, j: Job) =>
 // whose hand is walking to it or at work is carried to its end; any other is let go (sim/clock, at WORK[1]). A load on its way home is
 // brought in whatever its kind (sim/agents release).
 const carriedOn = (st: State, j: Job) => {
-  const v = KINDS[j.kind].vital;
+  const v = KINDS[j.kind].rhythm?.vital;
   return v === true || (!!v && v(st, j));
 };
 // Whether task j is daily work a household lives by now (VB-1755): a `daily` kind, while its `vital` rule, if it has one, holds (the
 // fire: while the house is cold or the pile short, not the woodpile's stocking).
 const dailyNow = (st: State, j: Job) => {
-  const K = KINDS[j.kind];
-  return !!K.daily && (typeof K.vital !== 'function' || !!K.vital(st, j));
+  const R = KINDS[j.kind].rhythm;
+  return !!R && R.every === 1 && (typeof R.vital !== 'function' || !!R.vital(st, j));
 };
 // Each role's rank of every kind: its exception for the kind, else for the good a kind of strays brings (VB-1821: the hay left lying
 // ranked as the hay, VB-611; sim/methods bring), else its rank of the kind's type of work, else 0.
@@ -494,7 +508,7 @@ function dutyTypes() {
   DUTY = new Map();
   for (const k of Object.keys(KINDS)) {
     const K = KINDS[k];
-    if (!K.daily && !K.vital) continue;
+    if (!K.rhythm || (K.rhythm.every !== 1 && !K.rhythm.vital)) continue;
     let set = DUTY.get(K.type);
     if (!set) DUTY.set(K.type, (set = new Set()));
     set.add(k);

@@ -101,7 +101,7 @@ function run(levelled) {
     const open = [];
     for (const id of five)
       for (const j of st.jobsBy.get(`household:${id}`) || [])
-        if (!KINDS[j.kind].daily && !planned.has(j.key)) open.push(j);
+        if (KINDS[j.kind].rhythm?.every !== 1 && !planned.has(j.key)) open.push(j);
     const c = cal(st.t),
       due = (j) => {
         const d = order === 'deadline' && WINDOWED.has(j.kind) ? deadlineOf(st, j, c) : null;

@@ -815,7 +815,7 @@ const KINDS: Record<string, JobKind> = {
     hours: Water.WATER.draw,
     hands: 1,
     type: 'household',
-    vital: true,
+    rhythm: { vital: true },
     spot: (st: State, a: Agent, j: Job) => {
       const w = st.w;
       return w.fresh[j.site] === FRESH.WELL

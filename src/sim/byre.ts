@@ -16,6 +16,7 @@ import type {
   SheepCull,
 } from '../types.ts';
 import type { Cal } from './rules.ts';
+import { MATCH } from './roles.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce } from './customs.ts';
@@ -821,7 +822,7 @@ const byreStands = (st: State, j: Job) => {
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).
 const KINDS: Record<string, JobKind> = {
   fodder: {
-    daily: true, // its hours reserved before anything authored (VB-1755)
+    rhythm: { every: 1 }, // its hours reserved before anything authored (VB-1755)
     verb: 'Feeding and mucking out in the byre',
     go: 'Going to the byre',
     // VB-1670: on a farm with no byre standing (farmstead.byre, sim/byrehouse) the animals are foddered where they stand
@@ -843,7 +844,12 @@ const KINDS: Record<string, JobKind> = {
     available: byreWork,
   },
   milk: {
-    daily: true, // its hours reserved before anything authored (VB-1755)
+    rhythm: {
+      every: 1, // its hours reserved before anything authored (VB-1755)
+      // a recurring task from the start of work to MATCH.urgency.milkLateHour, while the household has animals in milk
+      recur: { from: WORK[0], to: MATCH.urgency.milkLateHour },
+      while: (st: State, hh: Household, c: Cal) => dayHours(st, hh, 'milk', c) > 0,
+    },
     verb: 'Milking the cows',
     go: 'Going to milk the cows',
     name: 'Milk the cows',

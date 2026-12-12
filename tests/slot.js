@@ -137,7 +137,7 @@ const without = (lists, key) =>
   const list = day.lists[hand],
     i = list.indexOf(key);
   assert.ok(
-    list.slice(0, i).every((k) => st.jobs.get(k) && VB['sim/kinds'].KINDS[st.jobs.get(k).kind].first),
+    list.slice(0, i).every((k) => st.jobs.get(k) && VB['sim/kinds'].KINDS[st.jobs.get(k).kind].rhythm?.first),
     'after the fetches alone',
   );
   const a = st.agents[hand];

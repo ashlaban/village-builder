@@ -72,7 +72,7 @@ function wanted(st: State, hh: Household, id: number, c: Cal) {
     if (f !== null && f !== undefined && f <= 0) continue; // the rest of the list, after the hours it was given
     const j = st.jobs.get(list[i]);
     if (!j) continue;
-    if (KINDS[j.kind].late) return j;
+    if (KINDS[j.kind].rhythm?.late) return j;
     const end = windowEnd(st, j, c);
     if (end !== null && end - now < VOICE.closing) return j;
   }

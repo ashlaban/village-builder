@@ -288,9 +288,11 @@ const KINDS: Record<string, JobKind> = {
     methods: [{ name: 'from the forest', steps: fromWoods('site') }],
     // lived by while the house is cold or the pile will not feed tonight's fire (VB-1547) and no timber is home to cut: a load felled is
     // carried home after work
-    vital: (st: State, j) => {
-      const hh = st.households[j.farm.household];
-      return !timberLoose(st, hh) && fireShort(st, hh);
+    rhythm: {
+      vital: (st: State, j) => {
+        const hh = st.households[j.farm.household];
+        return !timberLoose(st, hh) && fireShort(st, hh);
+      },
     },
     // 3 in a cold house with no timber to cut (VB-327: above cooking's 2.2); 2.2 when the pile and the timber are nearly out; else
     // their shortfall of the goal, and more in autumn
@@ -332,7 +334,6 @@ const KINDS: Record<string, JobKind> = {
     },
   },
   firewood: {
-    daily: true, // its hours reserved before anything authored (VB-1755)
     verb: 'Cutting firewood',
     go: 'Going home to cut firewood',
     name: 'Cut firewood',
@@ -365,8 +366,11 @@ const KINDS: Record<string, JobKind> = {
     ],
     // as the trip to the woods was before the split: lived by while the house is cold or the pile will not feed tonight's fire; and
     // then begun after work too, until MATCH.day.evening (sim/day eveningCall), as the load of the old trip came home with its wood
-    vital: (st: State, j) => fireShort(st, st.households[j.farm.household]),
-    evening: (st: State, j) => fireShort(st, st.households[j.farm.household]),
+    rhythm: {
+      every: 1,
+      vital: (st: State, j) => fireShort(st, st.households[j.farm.household]),
+      evening: (st: State, j) => fireShort(st, st.households[j.farm.household]),
+    },
     // its worth (sim/value, Kim 4 Dec): a load's firewood against the pile, over the cutting
     worth: (st: State, j) => cutWorth(st, st.households[j.farm.household]),
     urgency: (st: State, j) => Value.urgencyOf(cutWorth(st, st.households[j.farm.household])),
