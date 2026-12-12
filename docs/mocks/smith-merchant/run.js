@@ -26,7 +26,7 @@ for (let y = 1; y <= years; y++) {
   const hhs = st.households.filter((h) => !h.dissolved && h.farmstead !== null && h.members.length);
   const adults = st.pawns.filter((p) => p.alive && p.age >= 14 && p.household !== null);
   const sk = adults.map((p) => W.skillFor(st, p.id, 'smithing'));
-  const F = ((st.fair && st.fair.fairs) || []).filter((f) => f.year === y);
+  const F = ((st.fair && st.fair.fairs) || []).filter((f) => f.year === Math.floor(st.t / Sim.YEAR) + 1);
   const worth = {}; for (const f of F) for (const [k, v] of Object.entries(f.worth || {})) worth[k] = Math.round((worth[k] || 0) + v);
   const tools = hhs.map((h) => h.tools ?? 1);
   // the fair calendar this winter: each standing host's days, and the longest chain of fairs one walker could deal at (a day at each,

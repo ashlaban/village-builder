@@ -1,0 +1,41 @@
+# THROWAWAY (thread "Playtest toward a smith and fair merchant", 12 Dec 2026): the district smith prototype (
+# docs/mocks/smith-merchant/proto/smith.patch, VB_SMITH=1) and iron delivered (0.35 bloom a household a game year), populous 15 game years, with the smith and fair readings of
+# docs/mocks/smith-merchant/run.js. Removed before any merge.
+name: Smith proto
+on:
+  push:
+    branches: [claude/project-thread-np6cml]
+    paths: ['.github/workflows/smith-proto.yml']
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [smith, gift, smithgift]
+        case: [s3, s7, s11, s42, m1, m2, m3, m4]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: base
+        run: |
+          git worktree add ../base a5f630e
+          cd ../base && npm ci --ignore-scripts --no-audit --no-fund
+          if [ "${{ matrix.arm }}" != gift ]; then git apply "$GITHUB_WORKSPACE/docs/mocks/smith-merchant/proto/smith.patch"; fi
+      - name: run
+        working-directory: ../base
+        run: |
+          C=${{ matrix.case }}; S=${C:1}
+          if [ "${C:0:1}" = s ]; then M=small; else M=medium; fi
+          G=0; case "${{ matrix.arm }}" in *gift) G=0.35;; esac; if [ "${{ matrix.arm }}" != gift ]; then export VB_SMITH=1; fi
+          mkdir -p out
+          node "$GITHUB_WORKSPACE/docs/mocks/smith-merchant/run.js" --seed $S --map $M --years 15 --irongift $G --out out/sm-${{ matrix.arm }}-$M-s$S.json --save out/sm-${{ matrix.arm }}-$M-s$S.json.gz 2>&1 | grep -v -i warning | tail -40
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sm-${{ matrix.arm }}-${{ matrix.case }}
+          path: ../base/out/
