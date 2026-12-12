@@ -150,4 +150,4 @@ const KINDS = {
     done: (st: State, j: Job, hh: Household) => Projects.stepEnds(st, j, hh, dug),
   },
 };
-export { DRAIN, KINDS, drainScore, bestField, fieldWhy, ditchHours };
+export { DRAIN, KINDS, drainScore, bar as drainBar, bestField, fieldWhy, ditchHours };

@@ -5638,3 +5638,37 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   border-radius: 50%;
   object-fit: cover;
 }
+/* the Yield overlay's ditch hint (Kim, 12 Dec): a warning pin beside a wet field's label; a tap unfolds the reckoning under it */
+.u2 .u2-mark.u2-ditch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.u2 .u2-mark.u2-ditch > button.u2-round {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 0;
+}
+.u2 .u2-mark.u2-ditch .u2-dwhy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(250, 245, 230, 0.95);
+  color: #2b2a26;
+  font:
+    500 10px/1.25 system-ui,
+    sans-serif;
+  white-space: nowrap;
+}
+.u2 .u2-mark.u2-ditch .u2-dwhy span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.u2 .u2-mark.u2-ditch .u2-dwhy svg {
+  width: 10px;
+  height: 10px;
+}
