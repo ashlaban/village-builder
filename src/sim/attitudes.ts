@@ -258,14 +258,15 @@ function driftPerson(p: Pawn, hooks: Hooks, dt: number, rand: () => number, { mu
   tgt.fill(0);
   let wsum = 0;
   press.fill(0);
-  for (const [j, w0] of p.ties) {
+  // forEach, not for...of: the entries' pairs were most of the culture's allocation (the same order, the same sums)
+  p.ties.forEach((w0, j) => {
     const q = byId(j);
-    if (!q || !q.alive || q.age < 12) continue;
+    if (!q || !q.alive || q.age < 12) return;
     const wq = WEIGH.tie(w0, q);
     for (let k = 0; k < TOTAL; k++) tgt[k] += wq * q.att[k];
     wsum += wq;
     if (q.advocate) press[OFF[q.advocate.dim] + q.advocate.opt] += wq; // advocates argue, not just exist
-  }
+  });
   if (wsum > 0) for (let k = 0; k < TOTAL; k++) press[k] /= wsum;
   if (wsum > 0) for (let k = 0; k < TOTAL; k++) tgt[k] /= wsum;
   if (M) for (let k = 0; k < TOTAL; k++) tgt[k] = wsum > 0 ? WEIGH.mixed(tgt[k], M[k]) : M[k];
