@@ -298,7 +298,6 @@ const KINDS: Record<string, JobKind> = {
     // their shortfall of the goal, and more in autumn
     // its worth (sim/value, Kim 4 Dec): a tree's firewood against the pile and the timber home, over the felling and the cutting
     worth: (st: State, j) => tripWorth(st, st.households[j.farm.household]),
-    urgency: (st: State, j) => Value.urgencyOf(tripWorth(st, st.households[j.farm.household])),
     // a tile drawn from the village's wood, but for a trip the plan sent to a tile of its choosing (`chosen`)
     // the head's choice of the tile (pawn controller step 4c: sim/forest pickWood, the shortest walk as it reckons it), for a
     // household's trip; a village's drawn
@@ -373,7 +372,6 @@ const KINDS: Record<string, JobKind> = {
     },
     // its worth (sim/value, Kim 4 Dec): a load's firewood against the pile, over the cutting
     worth: (st: State, j) => cutWorth(st, st.households[j.farm.household]),
-    urgency: (st: State, j) => Value.urgencyOf(cutWorth(st, st.households[j.farm.household])),
     // at the house: for a firewood task of a member's plan, while timber that no building holds back is home, whatever the pile
     // (VB-1932); else by the head's rule, while timber is home and the pile wants it (fireAmount: below the season's goal, or the house
     // cold); a second job below its woodSecond with more than a load home
@@ -409,7 +407,6 @@ const KINDS: Record<string, JobKind> = {
     hands: 1,
     type: 'wood',
     worth: (st: State, j) => cutWorth(st, st.households[j.owner.id]),
-    urgency: (st: State, j) => Value.urgencyOf(cutWorth(st, st.households[j.owner.id])),
   },
 };
 // the cutting where timber lies: a load of it cut at the tile into the hand (its own first, then nobody's), carried home and stacked

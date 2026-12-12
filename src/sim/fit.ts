@@ -4,6 +4,7 @@ import { WORK, cal, type Cal } from './rules.ts';
 import { ROLES, CHILD, MATCH, absentMask } from './roles.ts';
 import * as Rules from './registry.ts';
 import { hexSteps } from './hex.ts';
+import * as Value from './value.ts';
 import { villageOf, age } from './records.ts';
 import { claimPrio } from './farmclaims.ts';
 import { commonPrio } from './commons.ts';
@@ -33,9 +34,12 @@ const urgency = (st: State, j: Job, c: Cal, memo?: Map<Job, number>) => {
   if (u === undefined) memo.set(j, (u = urgencyOf(st, j, c)));
   return u;
 };
+// A kind's weight in a bid: its own urgency rule where it has one (a worth with floors, the frost, a need), else its worth read as an
+// urgency (sim/value urgencyOf: one value, the days of survival an hour of it adds), else the weight of other work.
 const urgencyOf = (st: State, j: Job, c: Cal) => {
   const kind = KINDS[j.kind];
-  return kind.urgency ? kind.urgency(st, j, c, MATCH.urgency) : MATCH.urgency.other;
+  if (kind.urgency) return kind.urgency(st, j, c, MATCH.urgency);
+  return kind.worth ? Value.urgencyOf(kind.worth(st, j, c)) : MATCH.urgency.other;
 };
 // A pawn's fit for a job: its role's priority for the kind times the job's urgency, less the walk; a job of a kind the household lives
 // by (`vital`, sim/kinds carriedOn) is weighed with no walk taken off, since it must be done wherever it lies (VB-1582; design.md,

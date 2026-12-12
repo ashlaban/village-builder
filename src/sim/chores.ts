@@ -220,7 +220,6 @@ const KINDS: Record<string, JobKind> = {
     // its worth (sim/value, Kim 4 Dec): the grain the meals save over eating it uncooked; not yet a missed meal's mood nor the health
     // of cooked and varied food (Kim, 4 Dec), so it ranks low, and its deadline (late, vital) sees it done
     worth: (st: State, j) => cookWorth(st, st.households[j.farm.household]),
-    urgency: (st: State, j) => Value.urgencyOf(cookWorth(st, st.households[j.farm.household])),
     // the meals still missing for the coming day, cooked in the pot: fresh food, dried fish in winter, grain, the seed it would eat (sim/pot)
     done: (st: State, j, hh: Household, c: Cal) => {
       Pot.cookMeal(st, hh, dailyNeed(st, hh));

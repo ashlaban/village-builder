@@ -463,7 +463,6 @@ const KINDS: Record<string, JobKind> = {
     spot: byWater,
     // its worth (sim/value, Kim 4 Dec): the catch the water holds now in days of food, over the trip
     worth: (st: State, j: Job) => fishWorth(st, j),
-    urgency: (st: State, j: Job) => Value.urgencyOf(fishWorth(st, j)),
     // the catch (twice the bank's from a boat, VB-300) is fresh food, cooked in the pot (sim/pot, VB-119); beyond it, to the rack (VB-388)
     accrues: true,
     make: (st: State, a: Agent, j: Job, frac) => {

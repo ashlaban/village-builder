@@ -183,8 +183,6 @@ const KINDS: Record<string, JobKind> = {
     craft: 'milling', // VB-360
     spot: onTile('quern'),
     worth: (st: State, j: Job) => grindWorth(st, st.households[j.farm.household], j.hours ?? QUERN.grindHours),
-    urgency: (st: State, j: Job) =>
-      Value.urgencyOf(grindWorth(st, st.households[j.farm.household], j.hours ?? QUERN.grindHours)),
     done: (st: State, j: Job, hh: Household) => {
       ground(st, hh);
     },

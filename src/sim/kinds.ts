@@ -39,7 +39,8 @@ import * as M_sim_sites from './sites.ts';
 //   type: the type of work, which roles rank (ROLES in sim/roles); craft: the craft the work is (SKILLS.crafts, sim/skills; VB-360),
 //   whose level speeds a hand and which its hours practise; field: worked row by row across the tile, at `pace` map units an hour;
 //   inside: worked in the house; carry: what is carried home when the work is done, to the cottage door, the woodpile or the barn (`to`);
-//   spot(st, a, j): where on the site the pawn stands; urgency(st, j, c, U): the job's weight in a bid (U is MATCH.urgency; 1 without it);
+//   spot(st, a, j): where on the site the pawn stands; urgency(st, j, c, U): the job's weight in a bid (U is MATCH.urgency; absent:
+//   read from its worth, sim/fit, else 1);
 //   done(st, j, hh, c): what finishing the work does; deliver(st, j, hh, f, a): what arriving home with a load does;
 //   load(st, a, j, cap): a trip's load from the field; again(j): the job stays open for the next (haul, VB-335);
 //   make(st, a, j, frac, hh): the good made where the work is done, as its work leg ends (VB-1748: the tree felled, the stones taken
