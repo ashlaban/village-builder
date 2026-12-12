@@ -710,8 +710,10 @@ function restOnRoad(st: State, a: Agent) {
 function walkLeg(st: State, a: Agent, to: number) {
   a.journey = 'walk';
   if (!a.path) {
-    const [x, y] = doorSpot(st, a, to);
+    const [x, y] = doorSpot(st, a, to),
+      wet = cutOff(st, a) ? M_sim_routes.wadeHome(st, tileHere(st, a), to) : 0; // cut off from home by the thaw: it wades on
     walkTo(st, a, to, x, y);
+    if (a.path && wet) soak(st, st.pawns[a.id]);
     // no route from where it stands (VB-329: the ice gone, a ferry not running): it rests on the road and tries again at its next leg,
     // never stands on a walk with no leg (VB-2088: founders seed 42, year 27)
     if (!a.path) restOnRoad(st, a);
@@ -720,6 +722,15 @@ function walkLeg(st: State, a: Agent, to: number) {
     a.anim = 'walk';
     begin(st, a); // the walk goes on from where it stopped
   }
+}
+// Whether pawn a is cut off from its household's house by land (the ice gone under a journey: seed 2 of 12 Dec 2026, a carrier stood on
+// an islet all spring with the grain it carried): then it may wade (Kim, 12 Dec 2026: only when cut off). False with no house.
+function cutOff(st: State, a: Agent) {
+  const hid = st.pawns[a.id].household,
+    f = hid === null ? null : st.households[hid].farmstead,
+    home = f === null || f === undefined ? -1 : st.farmsteads[f].house,
+    at = tileHere(st, a);
+  return home >= 0 && at !== home && !M_sim_routes.hasRoute(st, at, home);
 }
 // A journey's pawn turns for tile `to`: walking, from where its walk has come to; resting on the road, its next leg finds its way from
 // where it stopped.

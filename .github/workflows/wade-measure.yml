@@ -1,4 +1,4 @@
-# TEMPORARY (remove before merge): populous small, seeds 1-8, 20 years, main against this branch (wading when cut off, winter chill).
+# TEMPORARY (remove before merge): populous small, seeds 1-8, 20 years, main against this branch (wading when cut off, winter chill). v2
 name: Wade measure
 on:
   push:
