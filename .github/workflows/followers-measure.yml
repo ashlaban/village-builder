@@ -1,0 +1,50 @@
+# Temporary (VB-1701): the followers report on populous medium, 40 years, and the perf report on the fixtures; removed before PR 857 merges.
+name: Followers measure
+on:
+  push:
+    branches: [claude/project-thread-isbkd6]
+    paths: [.github/workflows/followers-measure.yml]
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [3, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tools/sim.js --scenario populous --seed ${{ matrix.seed }} --map medium --years 40 --report followers | tee followers.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: followers-${{ matrix.seed }}
+          path: followers.txt
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        fixture: [small-y40, medium-ref]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tools/fixtures.js make ${{ matrix.fixture }}
+      - run: node tools/sim.js --load $(ls -d tests/fixtures/*/ | head -1)${{ matrix.fixture }}.gz --years 1 --report perf | tee perf.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-${{ matrix.fixture }}
+          path: perf.txt
