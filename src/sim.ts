@@ -19,7 +19,6 @@ import * as M_sim_wishes from './sim/wishes.ts';
 import * as M_sim_prospect from './sim/prospect.ts';
 import * as M_sim_relations from './sim/relations.ts';
 import * as M_sim_stories from './sim/stories.ts';
-import * as M_sim_sleep from './sim/sleep.ts';
 import * as M_sim_mood from './sim/mood.ts';
 import * as M_sim_claims from './sim/claims.ts';
 import * as M_sim_territory from './sim/territory.ts';
@@ -59,6 +58,7 @@ import * as M_sim_work from './sim/work.ts';
 import { describe as doing } from './sim/agents.ts';
 import * as M_sim_controller from './sim/controller.ts';
 import { command } from './sim/controller.ts';
+import * as M_sim_sleepers from './sim/sleepers.ts';
 import * as M_sim_player from './sim/player.ts';
 import * as M_sim_feast from './sim/feast.ts';
 import { occasionLabel } from './sim/occasions.ts';
@@ -109,7 +109,6 @@ const PAGE_MODULES = [
   ['sim/prospect', M_sim_prospect],
   ['sim/relations', M_sim_relations],
   ['sim/stories', M_sim_stories],
-  ['sim/sleep', M_sim_sleep],
   ['sim/mood', M_sim_mood],
   ['sim/claims', M_sim_claims],
   ['sim/territory', M_sim_territory],
@@ -142,6 +141,7 @@ const PAGE_MODULES = [
   ['sim/pastimes', M_sim_pastimes],
   ['sim/work', M_sim_work],
   ['sim/controller', M_sim_controller],
+  ['sim/sleepers', M_sim_sleepers],
   ['sim/player', M_sim_player],
   ['sim/feast', M_sim_feast],
   ['sim/fair', M_sim_fair],
