@@ -12,6 +12,13 @@ import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import { villageRock } from './quern.ts';
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    whetstone: any;
+    grindstone: any;
+  }
+}
 // wear of its tools (sim/ironwork), and its spare ones, counted by kind and dealt at the fair; its grindstone of sandstone, that shortens the
 // winter's mending; both cut or hewn at home from a load of the rock on the heap
 // Design: design.md, The metals and the stones (The whetstone, The grindstone: Decided, 16 Nov; the numbers Proposed); docs/plans/VB-702.md.

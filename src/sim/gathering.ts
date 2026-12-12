@@ -31,6 +31,12 @@ import * as Green from './green.ts';
 import { stayOf } from './pose.ts';
 import { pourAle } from './feast.ts';
 import { call, onEnd, VILLAGE_STEPS } from './occasions.ts';
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    gathering?: HouseholdGathering;
+  }
+}
 //   village ranks the hosts it would walk to, by effective hours; once all have met, each goes to one gathering that stands (three villages
 //   or more, the host among them, lodged by its farms); the district is the villages of one gathering, read from the choice; going there (VB-295): each
 //   household's plan of who goes and who

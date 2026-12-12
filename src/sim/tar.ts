@@ -33,6 +33,12 @@ import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import * as Drying from './drying.ts';
 import type { Cal } from './rules.ts';
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    tarPit: any;
+  }
+}
 // household its alderman charges with it (chargeTar, VB-673),
 // burning tar in the slack of early summer, and a barrel spent on the house (f.tarredUntil) or on the fishing boat; tar's need term
 // Design: design.md, Goods of place and side crafts (Goods of place, First goods, A well-kept house, The fishing boat; What each good is

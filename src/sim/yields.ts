@@ -4,6 +4,12 @@ import * as VB from '../vb.ts';
 import { FIELDS } from './rules.ts';
 import { CROPS } from './crops.ts';
 import * as Traits from './traits.ts';
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    yields?: HouseholdYields;
+  }
+}
 // sim/stores with each food operation, closed at the head's planning day after the harvest into a ring of FIELDS.memory years a source;
 // what the head expects of a source (poor and mean), how cautious it is, and what it trusts its sources other than its fields to bring
 // (trusted, which sim/fieldplans' fieldsWanted takes off the food its fields must grow: VB-768).

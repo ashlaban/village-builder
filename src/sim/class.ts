@@ -9,6 +9,12 @@ import { on, emit } from './events.ts';
 import * as Own from './ownership.ts';
 import { dailyNeed } from './hunger.ts';
 import * as Fields from './fields.ts';
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    livelihood?: Livelihood;
+  }
+}
 // Class): by land (tenant, cottager, peasant: derived at each read from the fields it works and owns) and by livelihood (elite, landed: held
 // with hysteresis, the counts of years running, from the year's income from others and from land against the household's need). It feeds no
 // rule: what elite stood for acts through two rule contributions, each reading the measure behind it (a year's income from others against
