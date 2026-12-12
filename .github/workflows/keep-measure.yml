@@ -1,4 +1,4 @@
-# Temporary (VB-1410): the alderman's keep measured, 30 years a run; removed again before PR 857 merges.
+# Run 2: the option forced through the custom's reading. Temporary (VB-1410): the alderman's keep measured, 30 years a run; removed again before PR 857 merges.
 name: Keep measure
 on:
   push:

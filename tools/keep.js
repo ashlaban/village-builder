@@ -5,19 +5,27 @@
 // other), against its year's need; its grain held at the meeting against that need; the days owed and grain given a village-year
 // (village.keep); the payers' hungry household-days (the households never an alderman's); and the yearly growth of the living.
 // node tools/keep.js --scenario populous --seed 7 --years 30 --keep days|share|nothing|drift [--keepDays N] [--keepShare X]
-// It reads the run each game day and writes nothing to it but the forced practice.
+// It reads the run each game day and writes nothing to it; a forced option is read in place of the custom in force.
 require('./help.js')(__filename);
 const arg = (k, d) => {
   const i = process.argv.indexOf('--' + k);
   return i < 0 ? d : process.argv[i + 1];
 };
-const VB = require('../src/load.js'),
-  Sim = VB.sim,
-  G = VB.gen;
 const scenario = arg('scenario', 'populous'),
   seed = +arg('seed', 7),
   years = +arg('years', 30),
   how = arg('keep', 'drift');
+// the practice keep forced: the custom's reading (sim/customs inForce) answers `how` for it, so a meeting that votes it back changes
+// nothing (forcing the settlements' practice is undone by the meeting's own vote before sim/keep reads it)
+const VB = require('../tests/lib/load.js').loadModules({
+    wrap: {
+      'sim/customs': {
+        inForce: (f) => (st, key, at) => (key === 'keep' && how !== 'drift' ? how : f(st, key, at)),
+      },
+    },
+  }),
+  Sim = VB.sim,
+  G = VB.gen;
 const { OFFICE, DAY, YEAR_DAYS } = VB['sim/rules'];
 if (arg('keepDays')) OFFICE.keepDays = +arg('keepDays');
 if (arg('keepShare')) OFFICE.keepShare = +arg('keepShare');
@@ -27,10 +35,6 @@ const it = G.generate(seed, { cols: 180, rows: 130 });
 let r;
 while (!(r = it.next()).done);
 const st = Sim.seed(r.value, seed, scenario, null, {});
-const force = () => {
-  if (how !== 'drift') for (const c of st.cenv.cultures) c.practices.keep = how;
-};
-force();
 const living = () => st.pawns.filter((p) => p.alive).length;
 const living0 = living();
 const seen = new Map(), // alderman household id -> the livelihood.last last read
@@ -39,7 +43,6 @@ const seen = new Map(), // alderman household id -> the livelihood.last last rea
   aldermen = new Set();
 for (let d = 0; d < YEAR_DAYS * years; d++) {
   Sim.advance(st, DAY);
-  force();
   for (const v of st.villages) {
     if (v.keep) books.set(v.id + ':' + v.keep.year, { ...v.keep });
     const a = v.alderman;
@@ -63,7 +66,9 @@ const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : nu
 const r2 = (x) => (x === null ? null : Math.round(x * 100) / 100);
 const B = [...books.values()];
 const payers = st.households.filter((h) => !aldermen.has(h.id));
-const practices = [...new Set(st.cenv.cultures.map((c) => c.practices.keep))].join('/');
+const practices = [
+  ...new Set(st.cenv.settlements.filter(Boolean).map((s) => VB['sim/customs'].inForce(st, 'keep', s.id))),
+].join('/');
 console.log(
   JSON.stringify({
     scenario,
