@@ -53,7 +53,7 @@ td.n{text-align:right;white-space:nowrap}
 <main class="band"><div class="wrap">
 
 <h2 id="finding" style="margin-top:0">The finding</h2>
-<p class="callout"><b>Getting trade going (Kim's question):</b> the game already trades, but only to even out, once a year, with grain as money. A real-game test shows that cutting the grain surplus ends the fair rather than starting trade. What is missing is someone who needs grain and makes something else: widen "make to order" from firewood to other goods, let a household with little land live by it, and let worth learn from deals. The chains below (mine, skipper, church, merchants, seals) only take hold after that. <a href="#trade">The reasoning and the numbers.</a></p>
+<p class="callout"><b>Getting trade going (Kim's question):</b> the game already trades, but only to even out, once a year, with grain as money. Real-game tests: cutting the grain surplus ends the fair rather than starting trade; adding cloth, yarn and pots to the fair adds nothing (nobody has any spare); letting households save more in keeping goods (cap 30 → 100) adds about a third. What is missing is someone who needs grain and makes something else: raise the cap, widen "make to order" from firewood to other goods, let a household with little land live by it, and let worth learn from deals. The chains below (mine, skipper, church, merchants, seals) only take hold after that. <a href="#trade">The reasoning and the numbers.</a></p>
 <p>None of the prototyped systems makes a town on its own. Each one alone barely moves the island (a lone mine keeps 1.5 miners; a skipper alone makes 0.6 of its 2 calls a game year and runs up debt). Together they form <b>two chains</b> that meet at the harbour:</p>
 <ol>
 <li><b>Iron chain: mine → furnace (with charcoal) → skipper → merchants → farms.</b> The mine gives the skipper something to carry out; without it the skipper's credit runs away (debt 7,600 rations instead of 1,700, 39% of villages bound to him). The merchants carry bar iron to the farms; without them tools fall from 92% to 75% of whole.</li>
@@ -101,10 +101,26 @@ td.n{text-align:right;white-space:nowrap}
 </tbody></table></div>
 <p class="mute">× 0.4: every island lost most of its people to starvation (151 to 197 deaths in 15 game years, against 0 to 11 as today). Starvation deaths at × 0.6: 4 to 30.</p>
 <p><b>The guess is wrong.</b> Scarcer grain does not start trade; it kills the fair. With less grain households keep what they have, lend a little more to neighbours, and stop buying hides and tar. Today's fair runs <i>on</i> the surplus: the spare grain is what pays for everything else. So the grain glut is not the obstacle. It is the fuel, and most of it is wasted because there is <b>nothing more to buy and nobody who needs grain</b>.</p>
+<h3>A second test: more goods at the fair</h3>
+<p>If farms buy little because there is little on offer, letting more goods into the fair should help. Households already spin yarn, weave cloth and fire pots, so these three were added to the fair's goods (<code>proto/wares.patch</code>, same four islands, 15 game years). <b>Not one of them was ever traded</b>: the runs came out deal for deal the same as without. On small seed 3 at year 20, 69 households hold pots and 23 hold yarn, but each makes only what it needs and has none to spare. Nobody makes things in order to sell them, so opening the fair to more goods adds nothing by itself.</p>
+<h3>A third test: let households save in goods</h3>
+<p>At the fair a household takes a good it does not need only as a <i>keeping good</i>, something to hold and pass on (salt, salted meat, butter, salt herring, iron, whetstones, pots), and only up to 30 rations' worth (<code>KEEPING.cap</code> in <code>sim/exchange</code>; the cap the peddler and merchant studies already met). So spare grain can only become savings in a small way. The cap was raised (same four islands, 15 game years, mean of the last 5):</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>keeping cap (rations' worth)</th><th>30 (today)</th><th>100</th><th>300</th></tr></thead>
+<tbody>
+<tr><td>fair worth a household a game year</td><td class="n">203</td><td class="n">278</td><td class="n">276</td></tr>
+<tr><td>fair deals a household a game year</td><td class="n">9.3</td><td class="n">10.9</td><td class="n">10.4</td></tr>
+<tr><td>salt traded (rations' worth, island, game year)</td><td class="n">1,244</td><td class="n">3,615</td><td class="n">3,702</td></tr>
+<tr><td>salt meat, butter and salt herring traded</td><td class="n">1,290</td><td class="n">3,586</td><td class="n">4,871</td></tr>
+<tr><td>grain spoilt a household a game year</td><td class="n">117</td><td class="n">115</td><td class="n">106</td></tr>
+<tr><td>living at year 15</td><td class="n">466</td><td class="n">455</td><td class="n">466</td></tr>
+</tbody></table></div>
+<p><b>This is the first lever that adds trade in the real game</b>: about a third more, mostly salt and keeping food passed on from those who make them to those who save in them. It levels off by 100, and the grain still spoils, because what can be bought with it is still only what farms happen to have spare. Raising the cap is a single number and a sensible first step; it is not enough by itself.</p>
 <h3>Why trade stays small: the missing pieces</h3>
 <ol>
 <li><b>Nobody needs grain.</b> Every household farms. A trade needs two sides, and a farm with spare grain can only sell it to someone without enough: a household that does not farm, or not enough. Today there is none, so the surplus spoils. In history that someone was the crofter, the craftsman, the miner, the fisher and the town.</li>
 <li><b>Nobody makes things to sell.</b> Households have spare hours (a third of summer, half of winter) and spare grain, but a head plans for the household's own needs. The only "make to sell" in the game is firewood felled to order (<code>sim/woodsale</code>), and it works: up to 1,300 sales an island.</li>
+<li><b>Little room to save.</b> A household takes goods it does not need only as savings worth at most 30 rations, so its surplus cannot turn into wealth it keeps. The test above shows this cap costs about a third of the fair.</li>
 <li><b>Worth never moves.</b> A sack of grain is worth 10 rations everywhere and always (<code>sim/norms</code> WORTH, "until norms learn from deals, slice 8"). Nothing tells a household that tar pays better than barley this year, so nobody changes what they do.</li>
 <li><b>One moment a year, and no carriers.</b> Buying happens at the winter gathering or to order. No merchant carries, pawns never cross water, and boats are rare.</li>
 <li><b>Few goods of place.</b> What only some places have (iron ore, the salt spring, whetstones, herring for fast days, seals) is what gives trade a direction. The game has some, but most chains to them are not built.</li>
@@ -112,6 +128,7 @@ td.n{text-align:right;white-space:nowrap}
 <h3>The way forward (Proposed), in order</h3>
 <p>Each step is small, builds on something that already exists, and has a number to watch: the share of food a household buys, and the share of its hours it spends making things for others.</p>
 <ol>
+<li><b>First, one number: raise the keeping cap to about 100.</b> The real-game test gives about a third more trade at no cost. <i>Watch:</i> fair worth a household.</li>
 <li><b>Make to order, for any good.</b> Widen the firewood "fell to order" mechanism (buyer orders, seller makes it in spare hours, buyer pays in goods) to the goods the fair already trades and farms can make: tar, hides, timber, then iron from bog ore and cloth from the loom. This uses the idle hours and the spare grain together, with no new institution. <i>Watch:</i> orders a household a game year; idle hours.</li>
 <li><b>Let a household live by it.</b> A household with little or no land (crofters, younger sons: on medium seed 1 the record holds about 140 "no land" events in its last two game years) may plan its year around making to order and buy its grain, instead of being pushed to farm. This is the pawn controller's open step, valuing means (VB-2174): the head compares what an hour earns on the fields with what it earns making goods. <i>Watch:</i> households that buy more than a third of their food.</li>
 <li><b>Worth learns from deals.</b> The fair's worth drifts towards what deals actually cleared at, by place and season (slice 8 of the norms). Grain gets cheap where it piles up and dear after a bad harvest, herring dear in Lent. This is the signal that steers steps 1 and 2 without any rule saying who should specialise, as Kim wanted ("best-value trade should arise"). <i>Watch:</i> spread of grain's worth between villages.</li>

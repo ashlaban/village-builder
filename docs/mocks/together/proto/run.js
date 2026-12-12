@@ -12,6 +12,8 @@ const SIZES = { tiny: [120, 85], small: [180, 130], medium: [280, 200], large: [
 const gift = +opt('irongift', 0); // blooms of iron put in every household's store each game year, in four parts (the iron chain's delivery)
 const yieldK = +opt('yield', 1); // crop yields scaled (the trade test: farms that grow ~3x what they eat buy nothing)
 if (yieldK !== 1) for (const c of Object.values(VB['sim/crops'].CROPS)) if (c.yield) c.yield *= yieldK;
+const keepCap = +opt('keepcap', 0); // KEEPING.cap (sim/exchange): rations' worth of keeping goods a household takes to hold and pass on (30)
+if (keepCap > 0) VB['sim/exchange'].KEEPING.cap = keepCap;
 const scenario = opt('scenario', 'founders'), seed = +opt('seed', 4), map = opt('map', 'medium'), years = +opt('years', 20);
 const it = G.generate(seed, { cols: SIZES[map][0], rows: SIZES[map][1] }); let r; while (!(r = it.next()).done);
 const st = Sim.seed(r.value, seed, scenario, null);
@@ -56,6 +58,6 @@ for (let y = 1; y <= years; y++) {
   hungry0 = hungry;
   if (y % 10 === 0 || y === years) console.error(`y${y} living ${rows.at(-1).living} cold ${rows.at(-1).cold} unmet ${rows.at(-1).unmet} boat ${rows.at(-1).boatTrips} (${rows.at(-1).sec}s)`);
 }
-const out = { scenario, seed, map, years, boatwood: process.env.VB_BOATWOOD === '1', irongift: gift, yield: yieldK, rows };
+const out = { scenario, seed, map, years, boatwood: process.env.VB_BOATWOOD === '1', irongift: gift, yield: yieldK, keepCap, rows };
 const txt = JSON.stringify(out);
 if (opt('out', null)) fs.writeFileSync(opt('out'), txt); else console.log(txt);
