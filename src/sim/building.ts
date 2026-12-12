@@ -364,6 +364,14 @@ function letInWhy(st: State, actor: number, bid: number | undefined, id: number)
     : st.pawns[id].household === st.pawns[actor].household || (plan !== null && plan.guests.includes(id));
   return open ? `booth ${bid} is open to pawn ${id} already` : null;
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    dropBooth: Record<string, any>;
+    letIn: { pawn?: any };
+    raiseBooth: { guests?: any };
+  }
+}
 // letIn(booth, {pawn}) (VB-984): the maker lets a pawn sleep in its booth; a right, so it holds at once wherever the maker stands.
 register('letIn', {
   check: (st: State, c) =>

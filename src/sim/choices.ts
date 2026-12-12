@@ -96,6 +96,12 @@ function choicesOf(st: State, pawn: number) {
   }
   return out;
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    choose: { key: string; args?: object };
+  }
+}
 // The verb: the actor takes Decision args.key for args.args. Any pawn, played or not, by the same check: the kind's position, and every
 // prerequisite met. The act is the kind's; the record keeps it as the actor's life event.
 register('choose', {

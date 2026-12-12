@@ -920,6 +920,28 @@ function split(
 // By fields, nothing held back: the levy verb's lots of a levy laid on a village.
 const lotsOf = (st: State, vid: number, D: number) => split(st, vid, D)[0];
 VB.counter('leviesLaid', 'Outer levies laid through the verb levy, a record a household (sim/levies, VB-1767)');
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    commute: { day?: any };
+    forgive: { day?: any };
+    levy: {
+      creditor?: any;
+      days?: any;
+      debt?: any;
+      debtor?: any;
+      due?: any;
+      source?: any;
+      terms?: any;
+      why?: any;
+      window?: any;
+    };
+    name: { day?: any; from?: any; pawn?: any };
+    release: { day?: any; days?: any };
+    substitute: { day?: any; pawn?: any };
+    transfer: { day?: any; to?: any };
+  }
+}
 register('levy', {
   check: (st: State, c) => levyWhy(st, c.actor, c.args),
   run: (st: State, c) => {

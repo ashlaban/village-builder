@@ -241,6 +241,12 @@ function moveCost(st: State, id: number, tile: number, frost: number) {
 // The game hour the frost on autumn day `frost` of the year that begins at `y` takes the loads left lying: that day's first step
 // (sim/clock runs sim/lying's frost then). VB-1670: the chain's deadline had read the end of that day's work, after they were lost.
 const frostAt = (y: number, frost: number) => y + (2 * SEASON_DAYS + frost) * DAY;
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    placeFarmstead: Record<string, any>;
+  }
+}
 // placeFarmstead(tile) (VB-1655): the head of a household with a camp places its farmstead on `tile`: the house moved there if it is not
 // the landing's, and its shelter begun on that tile (VB-1666; sim/building stakeShelter), which its household then raises.
 register('placeFarmstead', {

@@ -200,6 +200,15 @@ function routineWhy(st: State, c: CommandOf<'layOut'>, what: string) {
     (plan.routines.includes(what) ? null : `the meeting of ${st.villages[vid].name} did not choose the ${what}`)
   );
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    callWorkday: { day?: any; of?: any };
+    layOut: { what?: any; tile?: number };
+    digWell: Record<string, never>;
+    routines: { by?: any; routines?: any; village: number };
+  }
+}
 // layOut(village, {what, tile}) (VB-673): the alderman lays out the village's green (`found`: founding the village), or a common field
 // (`commons`), where the routine has one to make. Founding is also the alderman's own call (Kim, 2 Dec): in a village of two or more
 // occupied farms he may lay it out though its meeting has not chosen it (the routine then joins the village's), and name its tile

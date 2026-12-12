@@ -65,6 +65,12 @@ function blazeWhy(st: State, id: number, from: number, to: number) {
   if (!steps) return `there is no way by land from tile ${from} to tile ${to}`;
   return steps.length ? null : `no wood lies on the way from tile ${from} to tile ${to}: it wears its own way`;
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    blaze: { from?: any; to?: any; village?: number };
+  }
+}
 // blaze(null, {from, to}) (VB-447): any grown pawn's: it opens a trail from tile `from` to tile `to`, the cheapest route counted as the
 // trail would make it, each tile of wood on it a job of its household's, from `from` outward. A party's leader blazes to the site it
 // staked (VB-787); a village's trail is its alderman's, as a village duty (VB-1494). Taking no time, it may be ordered from

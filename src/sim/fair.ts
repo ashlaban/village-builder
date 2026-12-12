@@ -464,6 +464,12 @@ function swapLoads(st: State, c: CommandOf<'swap'>) {
   personEvent(st, from, 'swap', text(gives, wants, to), { other: to, n: Math.round(wg) });
   personEvent(st, to, 'swap', text(wants, gives, from), false);
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    swap: { gives?: Quanta; wants?: Quanta };
+  }
+}
 // swap(target, {gives, wants}): the actor gives `gives` ({good, n quanta}) from its load for `wants` from the target's, settling an offer
 // on the basis `swap` both said yes to: everything changes or nothing (target-v2, 4.1)
 register('swap', {

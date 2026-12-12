@@ -545,6 +545,12 @@ declare('heirFarm', {
     return null;
   },
 });
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    plotToVillage: { plan?: any; why?: any };
+  }
+}
 // plotToVillage({plan, why}): household target's plot for its heir (project plan `plan`) passes to its village, its tiles and work with
 // it (VB-255; sim/expansion hears it by an event): its head gives it up, the household dissolves, the heir cannot take it
 // The right (VB-681): the head of the household gives it up (Plans.heads), or the plot's own course passes it on (source 'construction':

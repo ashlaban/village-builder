@@ -308,6 +308,13 @@ on('wed', (st: State, d) => {
 on('died', (st: State, d) => {
   st.pawns[d.pawn].visited = null;
 });
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    sendVisit: { village?: any };
+    visit: Record<string, any>;
+  }
+}
 // visit(village) (VB-289; design.md, Between villages: The suitor's visit): an unmarried pawn plans a winter's visit to a village beyond
 // a day's walk, there and back on its household's food; it sets out on its winter morning (sim/visits)
 register('visit', {

@@ -532,6 +532,15 @@ const causeWait = (st: State, p: Pawn) => {
     ? `took up a cause ${(Culture.P.causeEvery - left).toFixed(1)} years ago: ${left.toFixed(1)} more before a new one`
     : null;
 };
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    argue: { dim?: any; option?: any };
+    decide: { dim?: any; option?: any; village: number };
+    dropCause: Record<string, any>;
+    rally: { dim?: any; option?: any };
+  }
+}
 // ---- a settlement's meeting (source 'meeting') ----
 // decide({dim, option, village}): the village's practice of the custom becomes the option, carried out by its alderman (VB-2130)
 register('decide', {
