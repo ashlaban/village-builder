@@ -202,6 +202,12 @@ function payShares(
     ...atHousehold(st, hh),
   });
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    finishCottage: { village?: any; grain?: any; piles?: any };
+  }
+}
 register('finishCottage', {
   check: (st: State, c) => {
     const v = st.villages[c.args && c.args.village],

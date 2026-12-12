@@ -91,6 +91,12 @@ function sleepUntil(st: State, args: VerbArgs['sleep']) {
   if (u <= st.t) u += DAY;
   return u;
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    sleep: { hours?: any; until?: any };
+  }
+}
 // sleep({until | hours}): the pawn leaves the job in hand (which keeps its progress), goes to where it sleeps and sleeps until the hour
 // args.until of the day (by default the start of work), or for args.hours; the act lasts until then. The player's, and a pawn's own
 // rule's (ownRule). Refused for the dead, the travelling, one with no place to sleep, or an hour that is none.

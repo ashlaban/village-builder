@@ -545,6 +545,12 @@ function moveIn(st: State, f: Farmstead) {
     },
   );
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    claim: Record<string, any>;
+  }
+}
 // claim(target): the actor claims the empty farm `target` and sets about restoring it. The right is the village's yes to an offer of
 // land (the land basis, its check landWhy by the claims custom), which the round settles (settleLand): no pawn claims by its own
 // command (VB-681)

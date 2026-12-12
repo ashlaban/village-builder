@@ -97,6 +97,14 @@ function homeAtDark(st: State, id: number) {
 // ---- the verbs: any pawn, for itself (design.md section 15, A controller for any pawn) ----
 const alive = (st: State, c: { actor: number }) =>
   st.pawns[c.actor] ? living(st, c.actor) : `${c.actor} is not a pawn`;
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    auto: { on?: any };
+    queue: { cmd?: any };
+    unqueue: { i?: any };
+  }
+}
 // auto: args {on}, a boolean: its own logic on or off.
 register('auto', {
   check: (st: State, c) =>

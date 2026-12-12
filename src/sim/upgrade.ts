@@ -99,6 +99,12 @@ function beginWhy(st: State, id: number, tile: number) {
   if (f.house !== tile) return `the household's house is not at ${tile}`;
   return rungWhy(st, id, f, 'cottage');
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    beginCottage: Record<string, any>;
+  }
+}
 register('beginCottage', {
   check: (st: State, c) => living(st, c.actor) || beginWhy(st, c.actor, c.target),
   run: (st: State, c) => {

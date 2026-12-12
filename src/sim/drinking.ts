@@ -68,6 +68,12 @@ function sourceFor(st: State, p: Pawn) {
 // on the tile it draws at); any pawn's, and the played pawn's. Refused for one on the road (water on a journey is Open), a child
 // under 7 or one ill in bed (given their drink at home), and where no source is in reach. Pending while the pawn holds the drink.
 const keyOf = (id: number) => `drink:p${id}`;
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    drink: Record<string, any>;
+  }
+}
 register('drink', {
   check: (st: State, c) => {
     const why = free(st, c.actor);

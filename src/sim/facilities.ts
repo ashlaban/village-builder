@@ -141,6 +141,13 @@ function byHolder(st: State, ref: { type: string; id: number }): { type: string;
   const t = trustOf(st, f.household); // a farm held in trust: its trustee keeps it (VB-2137)
   return { type: 'household', id: t ? t.trustee : f.household };
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    found: { kind?: any; owner?: any };
+    upkeep: Record<string, any>;
+  }
+}
 // found(tile, {kind, owner: {type, id}}): the owner's head (or alderman) founds a facility of `kind` on the tile, its stages the steps
 // of the owner's plan.
 register('found', {

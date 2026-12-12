@@ -225,6 +225,12 @@ function grant(st: State, head: number, id: number, terms: GrantTerms, contract 
   if (g && g[1] * DAY <= st.t && g[3] <= st.t) begin(st, id);
   return true;
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    grant: { day?: any; days?: any; from?: any; term?: any };
+  }
+}
 // grant: the verb (3.6): the head lowers a member's levy, a standing grant or a dated one (grantWhy's terms as args).
 register('grant', {
   check: (st: State, c) => grantWhy(st, c.actor, c.target, c.args),
