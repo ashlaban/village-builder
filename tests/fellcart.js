@@ -10,6 +10,7 @@ const assert = require('assert');
 const { bfs } = VB['sim/hex'],
   { walkable } = VB['sim/walking'];
 const st = Sim.seed(island(7), 7, 'solo', null, {}); // a winter start, as the game's
+VB['sim/carts'].seedCarts(st, true); // a hand cart: the lone settler brings no ox cart (no oxen, Kim 12 Dec)
 const id = st.households[0].holder;
 Sim.inhabit(st, id);
 Sim.setAuto(st, id, false);
