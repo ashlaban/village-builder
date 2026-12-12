@@ -1,0 +1,34 @@
+# Temporary (VB-1420): the soil report on founders small, 50 years, and populous small at the bands' seeds; removed before PR 857 merges.
+name: Soil measure
+on:
+  push:
+    branches: [claude/project-thread-isbkd6]
+    paths: [.github/workflows/soil-measure.yml]
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { s: founders, seed: 7, years: 50 }
+          - { s: founders, seed: 42, years: 50 }
+          - { s: populous, seed: 3, years: 30 }
+          - { s: populous, seed: 7, years: 30 }
+          - { s: populous, seed: 11, years: 30 }
+          - { s: populous, seed: 42, years: 30 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tools/sim.js --scenario ${{ matrix.s }} --seed ${{ matrix.seed }} --map small --years ${{ matrix.years }} --report soil | tee soil.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soil-${{ matrix.s }}-${{ matrix.seed }}
+          path: soil.txt
