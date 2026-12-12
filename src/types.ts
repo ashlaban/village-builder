@@ -904,6 +904,8 @@ export interface Village {
   fence: FenceStretch[];
   /** @state src/sim/territory.ts:13 */
   wood: number[];
+  /** @state src/sim/territory.ts:14 */
+  hearths?: number;
   /** @state src/sim/stores.ts:191 */
   grain: any;
   /** @state src/sim/stores.ts:188 */
