@@ -433,6 +433,7 @@ const KINDS = {
     hours: HOURS.thresh,
     hands: Infinity,
     type: 'threshing',
+    stock: true,
     norm: (st: State, j: Job) =>
       CROPS[st.households[j.owner.id].sheafCrops?.[0] || 'barley'].hours.thresh ?? HOURS.thresh,
     window: { from: WORK[0] - 1 },
