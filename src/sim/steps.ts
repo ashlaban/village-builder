@@ -536,6 +536,14 @@ function byHand(st: State, hid: number | null) {
 // The step of household hid's members' plans that carries a job of `key`, of `kind` at `site`: a routine of the kind, a task by that
 // key, or a task at that tile whose goal kind carries the kind (carries(goal kind, kind)); or null. A few plans of at most PLAN_MAX tasks.
 // A task of the household's own (its head's, or one taken back by the default author, takeBack) counts first.
+// The job kinds a routine's kind covers beside itself (Kim, 11 Dec 2026: grinding is one standing chore, at the quern or as a trip to the
+// mill): sim/mill's carrying of grain to the mill and grinding there are the routine `grind`'s. Declared by the kinds' owners at load.
+const COVERS = new Map<string, string>();
+function routineCovers(routine: string, kinds: string[]) {
+  for (const k of kinds) COVERS.set(k, routine);
+}
+// The routine kind that covers job kind k: its own, or the one declared over it.
+const routineOf = (k: string) => COVERS.get(k) ?? k;
 function taskStep(
   st: State,
   hid: number,
@@ -552,7 +560,8 @@ function taskStep(
   if (!st.plans.pawns.size) return null;
   for (const id of plannersIn(st, hid)) {
     for (const s of pawnRecord(st, id)?.ahead ?? NONE) {
-      if (s.what.routine === kind) return s; // its routine's kind, the pawn's own planning too
+      // its routine's kind (or one it covers), the pawn's own planning too
+      if (s.what.routine !== undefined && (s.what.routine === kind || s.what.routine === COVERS.get(kind))) return s;
       if (s.what.goal && carriesIt(s.what.goal)) return s;
     }
   }
@@ -776,6 +785,8 @@ export {
   addTask,
   byHand,
   taskStep,
+  routineCovers,
+  routineOf,
   dropTask,
   moveTask,
   routineBegun,

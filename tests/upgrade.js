@@ -91,7 +91,8 @@ function run(st, days = 40) {
   const st = booth(),
     f = st.farmsteads[0],
     hh = st.households[0];
-  assert.strictEqual(Stores.heldOf(hh, 'timber'), 0);
+  // at most what the shelter's last trip brought beyond its need (sim/building drawHome: the trips fill the pile)
+  assert(Stores.heldOf(hh, 'timber') < BUILD.timber / 6, `little timber at home: ${Stores.heldOf(hh, 'timber')}`);
   assert.strictEqual(add(st, 'cottage'), true);
   // VB-1666: built up in place: the cottage's stages on the house tile itself, worked while the household lives in the shelter there
   for (let i = 0; i < 240 && !cottageOf(st, 0); i++) Sim.advance(st, 0.1);
@@ -132,7 +133,8 @@ function run(st, days = 40) {
 // ---- 3. the timber at home taken first: what it covers fetched by no trip; what is left at home stays ----
 {
   const st = booth(),
-    hh = st.households[0];
+    hh = st.households[0],
+    h0 = Stores.heldOf(hh, 'timber'); // the shelter's trips' leftover (sim/building drawHome)
   Stores.put(st, hh, 'timber', BUILD.timber + 6, 'felling');
   assert.strictEqual(add(st, 'cottage'), true);
   const steps = Sim.planView(st, st.player.pawn).tasks[0];
@@ -140,7 +142,7 @@ function run(st, days = 40) {
   for (let i = 0; i < 240 && !cottageOf(st, 0); i++) Sim.advance(st, 0.1);
   const p = cottageOf(st, 0);
   assert.strictEqual(wallsOf(p).wood, BUILD.timber, 'the walls hold their timber from home');
-  assert.strictEqual(Stores.heldOf(hh, 'timber'), 6, 'the rest stays at home');
+  assert.strictEqual(Stores.heldOf(hh, 'timber'), h0 + 6, 'the rest stays at home');
   const { trips } = run(st);
   assert.strictEqual(trips, 0, 'no trip fetched');
   assert.strictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).last.which, 'roof');
@@ -149,11 +151,12 @@ function run(st, days = 40) {
 // ---- 4. some at home: the walls take it, the trips fetch only the rest ----
 {
   const st = booth(),
-    hh = st.households[0];
+    hh = st.households[0],
+    h0 = Stores.heldOf(hh, 'timber'); // the shelter's trips' leftover (sim/building drawHome)
   Stores.put(st, hh, 'timber', 6, 'felling');
   assert.strictEqual(add(st, 'cottage'), true);
   for (let i = 0; i < 240 && !cottageOf(st, 0); i++) Sim.advance(st, 0.1);
-  assert.strictEqual(wallsOf(cottageOf(st, 0)).wood, 6);
+  assert.strictEqual(wallsOf(cottageOf(st, 0)).wood, h0 + 6);
   assert.strictEqual(Stores.heldOf(hh, 'timber'), 0);
   // a save and a load mid-chain go on the same
   Sim.advance(st, 30);

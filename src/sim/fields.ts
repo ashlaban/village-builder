@@ -4,7 +4,7 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HERD, DEER, DAY, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.ts';
-import { CROPS, landFactor } from './crops.ts';
+import { CROPS, SOIL, landFactor, soilFactor } from './crops.ts';
 import { emit } from './events.ts';
 import { next as rnd } from './rng.ts';
 import * as M_sim_ownership from './ownership.ts';
@@ -103,7 +103,8 @@ function standing(st: State, fd: Field) {
   return (
     (CROPS[fd.crop].yield ?? NaN) *
     landFactor(fd.crop, fd.fert, wetNow(st, fd)) * // the crop's answer to rich land and wet ground (sim/crops)
-    fd.soil *
+    soilFactor(fd.crop, fd.soil) * // wheat answers more to the dung (sim/crops)
+    (fd.bore === fd.crop && fd.stage !== 'stooks' ? 1 - SOIL.again : 1) * // the same crop again on its own stubble
     (1 + tilthOf(st, fd)) *
     cropFactor(st, fd.crop) *
     (1 - HERD.stray.loss) ** (fd.trampled || 0) *
@@ -124,6 +125,7 @@ function reaped(st: State, fd: Field, c: Cal) {
   delete fd.browsed;
   delete fd.bin;
   wearSoil(fd); // the crop takes from the soil (VB-137)
+  fd.bore = fd.crop;
 }
 // Partial reaping (Kim, 8 Dec): a farm field whose crop is lost (the frost, left standing) while its reaping is under way keeps the part
 // reaped: it lies in stooks with that share of the crop standing, the rest lost. True when it did; false when nothing was reaped yet
@@ -143,6 +145,7 @@ function partReaped(st: State, f: FieldHolder, fd: Field, c: Cal) {
   delete fd.browsed;
   delete fd.bin;
   wearSoil(fd);
+  fd.bore = fd.crop;
   log(st, `Part of the ${fd.crop} at ${placeName(f)} was reaped before it was lost.`, { kind: 'frost', ...placeOf(f) });
   return true;
 }
@@ -308,6 +311,7 @@ function rest(st: State, c: Cal) {
       if (end && fd.rest !== undefined) {
         rested(fd);
         delete fd.rest;
+        delete fd.bore; // a fallow year breaks a run of one crop
       }
     }
 }

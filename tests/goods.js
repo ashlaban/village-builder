@@ -48,6 +48,8 @@ const WANT = {
   'whetstone/sandstone': 1,
   grindstone: 8,
   memorial: 10,
+  timber: 1.5, // a back load, sold at home or where felled (Kim, 11 Dec 2026)
+  wood: 2.25, // firewood, likewise
 }; // a load of stone, kept in the heap (VB-733; Proposed) // a bloom (VB-701; Proposed) // salt, a sack of 10 measures (VB-700; Proposed) // the hand quern (VB-009; Proposed)
 assert.deepStrictEqual(
   Goods.goods()

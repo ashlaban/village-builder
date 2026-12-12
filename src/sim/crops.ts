@@ -20,6 +20,7 @@ export type Sown = {
   gain?: number;
   inherent: number;
   wet: number;
+  dung: number;
   fallow?: undefined;
   mend?: undefined;
   hours: { plow: number; sow: number; reap: number; thresh: number };
@@ -31,7 +32,19 @@ export type Fallow = {
   hours: { plow: number; sow?: undefined; reap?: undefined; thresh?: undefined };
 } & {
   [
-    k in 'yield' | 'seed' | 'ripe' | 'wear' | 'weather' | 'ripens' | 'winter' | 'lost' | 'gain' | 'inherent' | 'wet'
+    k in
+      | 'yield'
+      | 'seed'
+      | 'ripe'
+      | 'wear'
+      | 'weather'
+      | 'ripens'
+      | 'winter'
+      | 'lost'
+      | 'gain'
+      | 'inherent'
+      | 'wet'
+      | 'dung'
   ]?: undefined;
 };
 export type Crop = Sown | Fallow;
@@ -49,8 +62,9 @@ type CropTable = { barley: Sown; rye: Sown; peas: Sown; wheat: Sown; oats: Sown;
 // takes k at the driest, 'wet' k at the wettest, 'bare' k when the season is both coldest and driest (the bare frost). ripens: the
 // summer's warmth moves its ripening (sim/weather ripeShift). ----
 // Spring cereal calibration: net rations per field = yield * realized harvest fraction - seed. At FIELDS.expect (0.75), barley gives
-// 100, wheat 120 and oats 89. At equal harvest fractions oats lead below 8/18, barley between 8/18 and 23/44, wheat above 23/44.
-// Weather can shift these crossings. These are household budgets; rotationChoice uses its own score.
+// 100, wheat 105 and oats 89 (oats lead below a fraction of 8/18). Wheat is barley's equal on middling land with an unfed soil; its
+// lead or loss is the land's (inherent, wet) and the dung's (dung), and the weather can shift the crossings. These are household
+// budgets; rotationChoice uses its own score.
 // Ripening (game days, a game day a real week), grounded in the North's own reports (docs/research/crops-history.md): six-row barley
 // was the quickest grain, about 13 to 14 weeks from sowing; oats wanted two or three weeks more, and spring wheat as long or longer;
 // field peas about as long as barley. Each scaled with barley's 15 (Kim, 8 Dec: barley ripens in about 14 to 16 game days).
@@ -71,6 +85,7 @@ const CROPS: CropTable = {
     // the measure of the others' response to the land: rich land (inherent) and wet ground (wet) as the yield and WET reckon them
     inherent: 1,
     wet: 1,
+    dung: 1,
     hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
   // winter rye (VB-348): sown in autumn days 1 to 6, it stands the winter and the frost (winter), and is ripe in summer days 7 to 12; a
@@ -92,6 +107,7 @@ const CROPS: CropTable = {
     // rye gives on poor sandy land near what it gives on good (the poor man's grain), but winter-kills and rots on wet ground
     inherent: 0.6,
     wet: 1.3,
+    dung: 1,
     hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
   // peas (VB-349): a spring crop, the soil mended `gain` a crop (to SOIL.start; a field manured above it keeps its soil) and no wear; hoed
@@ -112,12 +128,13 @@ const CROPS: CropTable = {
     // peas need a dry, warm, limed seedbed: wet ground drowns them, while their nodules make them no hungrier than barley
     inherent: 1,
     wet: 1.5,
+    dung: 1,
     hours: { plow: 40, sow: 4, reap: 20, thresh: 15 },
   },
   // Land is scarce but seed and food until autumn are plentiful: the largest harvest per field, at high upfront cost and soil wear.
   wheat: {
-    yield: 288,
-    seed: 96,
+    yield: 200, // as barley's (Kim, 11 Dec): barley gave more grain than wheat by area; wheat's edge is its worth, not its bulk
+    seed: 45, // medieval wheat was sown thinner than barley, about half by volume (docs/research/crops-history.md)
     sow: [0, 0, 9],
     ripe: 18, // three weeks after barley; was 29, ripe at or past the frost when sown after spring day 4
     wear: 0.1,
@@ -130,6 +147,9 @@ const CROPS: CropTable = {
     // wheat wants the best, heavy land (a farm's in-field, manured) and falls off on poor; heavy clay that lies wet hurts it
     inherent: 1.4,
     wet: 1.2,
+    // wheat's need of nitrogen (a quarter more than barley's) made it the crop of the dunged in-field: it answers to the field's soil
+    // (manure and rest, SOIL) as soil ** dung, more on a field fed above the start and less on one worn below it (Kim, 11 Dec)
+    dung: 2,
     hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
   // A thin granary: little seed tied up and light wear, ripening later than barley. The smaller crop buys fewer meals on productive land.
@@ -147,6 +167,7 @@ const CROPS: CropTable = {
     // oats are the crop of poor, wet and sour land: they give near their best where barley and wheat fail (crops-history.md)
     inherent: 0.5,
     wet: 0.3,
+    dung: 1,
     hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
   // A farm with food in reserve can give up this harvest to restore soil without spending seed.
@@ -182,6 +203,7 @@ const SOIL = {
   sheep: 0.04,
   window: [0, 5],
   rot: 0.5,
+  again: 0.15, // a crop sown on its own stubble (fd.bore) yields this much less: weeds and root disease carried over (take-all in barley)
 };
 // @tunable GROUND: what a farmable ground is worth as a field, by its biome (a tile of a biome with no row cannot be farmed):
 // fert its fertility, clear the hours its clearing adds (VB-1522; estimates, a track's hours over heath and hills; marsh waits for VB-721);
@@ -226,6 +248,11 @@ function landFactor(crop: string, fert: number, loss: number) {
     wet = C && !C.fallow ? C.wet : 1;
   return fert ** inh * Math.max(0, 1 - loss * wet);
 }
+// A crop's answer to a field's soil `soil` (SOIL: worn by crops, fed by manure and fallow): soil ** dung, as barley soil itself.
+function soilFactor(crop: string, soil: number) {
+  const C = CROPS[crop];
+  return soil ** (C && !C.fallow ? C.dung : 1);
+}
 
 // The fields a working hand can till, by hours (Kim, 8 Dec: what a household's hands can work is the work hours they have in the sowing
 // window over a field's hours there): FIELDS.sowDays working days of WORK hours, FIELDS.share of them in the fields, over barley's
@@ -250,6 +277,7 @@ export {
   WET,
   wetLoss,
   landFactor,
+  soilFactor,
   farmable,
   openGround,
   byRiver,

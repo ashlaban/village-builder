@@ -1068,3 +1068,6 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2113](backlog/VB-2113.md) | An old save keeps its springs | - | 3 | S | Old saves lack deposit arrays |
 | [VB-1990](backlog/VB-1990.md) | An animal is not given where its new household cannot lead it home | - | 3 | S | giveAnimal skips a gift beyond a day's walk, which otherwise starves away before the frost |
 | [VB-2166](backlog/VB-2166.md) | An unplayed solo settler never fetches its walls' timber | far | 2 | S | In the building-times survey an unplayed solo settler's cottage was not finished in a year: the walls' timber trips were posted but never taken, and it walked 263 h for water |
+| [VB-1292](backlog/VB-1292.md) | Measure days owed (daysCalled) at small-y40 | debt | 3 | S | owed measure of VB-462's cost criterion |
+| [VB-839](backlog/VB-839.md) | Report: the fullest village's share of the island's maker households | town | 3 | S | The mocks' measure (the fullest village's share of maker households) as a report of a real run, so that slice 9's first run can be read against 10 to 22% |
+| [VB-478](backlog/VB-478.md) | Wrap-up: work as blocks | - | 3 | S | Check the blocks, the estimate and the timetable with long runs: cost early and on medium-ref against the budget, the idle share, households by their head's skill; add the bands and propose tuning. |

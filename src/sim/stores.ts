@@ -80,6 +80,7 @@ KINDS.push('drying', 'raw');
 // VB-287, VB-783: the pack given to a pawn who goes away from home, on a journey or to lodge (sim/away), and what it carried back into its
 // home's meals
 KINDS.push('away');
+KINDS.push('sale'); // timber or firewood sold at a woodpile, and its price paid in grain (sim/woodsale)
 KINDS.push('fair'); // VB-302: a dealer's load, packed from the store for the fair and put back with what it got there (sim/fair)
 ROUTINE.push('drying', 'raw');
 // VB-139: a roe deer's meat, brought home from a hunt (sim/deer), folded as the catch is.
@@ -724,6 +725,24 @@ function takeStakeAt(st: State, p: Pawn, f: number, why: Why, into?: Parts) {
     takeAt = null;
   }
 }
+// A start in life holds a field's seed of each crop (VB-2155; Kim, 4 Dec, VB-356 q1): a stake taken from the house of household hh is of
+// no crop (STAKE_CROP); hh trades it, grain for grain, a field's seed of each other crop it holds above its reservation, so that the new
+// farm keeps the old one's rotation; a field's seed of the stake's own crop stays. The totals of both stay as they were.
+function seedSwap(st: State, hh: Household, into: Parts) {
+  for (const c of CROP_LIST) {
+    if (c === STAKE_CROP) continue;
+    const k = Math.min(
+      (CROPS[c].seed ?? 0) - (into[c] || 0),
+      (hh.grain[c] || 0) - reserved(st, hh, CROP_GOOD[c]),
+      (into[STAKE_CROP] || 0) - (CROPS[STAKE_CROP].seed ?? 0), // its own field's seed kept first
+    );
+    if (!(k > 1e-9)) continue;
+    setGrain(hh, c, hh.grain[c] - k);
+    setGrain(hh, STAKE_CROP, (hh.grain[STAKE_CROP] || 0) + k);
+    into[c] = (into[c] || 0) + k;
+    into[STAKE_CROP] -= k;
+  }
+}
 // The whole of pawn p's stake taken, by crop into `into` ('provisions': a settler's, a founder's): [[household, n]], each part with the
 // household of the house it lies at (sim/gifts layStart lays it there, to be borne or fetched), the pawn's own where none is.
 function takeStakes(st: State, p: Pawn, into: Parts): Array<[number, number]> {
@@ -732,6 +751,7 @@ function takeStakes(st: State, p: Pawn, into: Parts): Array<[number, number]> {
     const n = takeStakeAt(st, p, f, 'provisions', into),
       h = st.farmsteads[f].household,
       at = h !== null && !st.households[h].dissolved ? h : p.household;
+    if (n > 0 && h !== null && !st.households[h].dissolved) seedSwap(st, st.households[h], into);
     if (n > 0 && at !== null) out.push([at, n]);
     else if (n0 > 0 && at === null) throw new Error(`stores: pawn ${p.id}'s stake lies at no household`);
   }

@@ -399,6 +399,26 @@ declareGood({
   material: 'stone',
   kinds: Object.keys(STONE),
 });
+// Timber and firewood (Kim, 11 Dec 2026: "make timber a thing that can be traded", "make firewood tradeable as well, this matters for
+// the town later"): counted in the pile's units (sim/wood: a tree gives ECON.woodPerTrip, 3, a back load of TRAVEL.load), changing hands a
+// back load at a time; 'wood' is the woodpile's firewood (sim/stores). Sold at home or where it was felled, not carried to the fair.
+for (const [id, kind] of [
+  ['timber', 'timber'],
+  ['wood', 'firewood'],
+])
+  declareGood({
+    id,
+    kind,
+    class: 'wares',
+    unit: 'load',
+    quantum: 3,
+    lump: 'back load',
+    rations: 0,
+    perish: null,
+    keeping: false,
+    weight: 70 / 3, // a back load (TRAVEL.load) of 3 units
+    material: 'wood',
+  });
 // The two norms on goods (sim/norms) as rules, so the registry lists and explains them (Norms.norm is the table; norms learn in slice 8):
 // worth, rations a quantum, with the context {good, grade?} (VB-761: a made piece's grade of workmanship multiplies by custom's multiplier
 // for it, sim/norms; none given is sound); proper, the index in Norms.PROPER of what custom calls giving a good of class `from`

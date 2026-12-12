@@ -1,6 +1,6 @@
 // @sys sim/foodneed [material]: how a household values food in exchange, given its stores and the time until harvest
 import type { Household, State } from '../types.ts';
-import { FOODS, DAY, YEAR_DAYS, SEASON_DAYS } from './rules.ts';
+import { FOODS, DAY, YEAR_DAYS, SEASON_DAYS, ECON } from './rules.ts';
 import * as Rules from './registry.ts';
 import { bufferOf } from './traits.ts';
 import * as Goods from './goods.ts';
@@ -41,12 +41,21 @@ const FOOD = { grain: 1, flour: 2, meals: 4, sheaves: 8, larder: 16, fresh: 32 }
 const FOOD_ALL = FOOD.grain | FOOD.flour | FOOD.meals | FOOD.sheaves | FOOD.larder | FOOD.fresh,
   FOOD_LASTING = FOOD_ALL & ~FOOD.fresh;
 // The rations household hh holds in the parts named (FOOD's bits, or one of the sums above), added in FOOD's order.
+// Grain is counted as the pot makes it (Kim, 11 Dec 2026: the estimate counts the flour bonus honestly): a ration a unit where the
+// household can grind it (a working quern, a mill in reach: the rule `grinds`, sim/quern's), else 1 / ECON.unground, as grain cooked
+// whole; the sheaves likewise, grain once threshed. Flour is a ration a unit.
+Rules.declare({ id: 'grinds', owner: 'sim/foodneed', combine: 'sum', base: () => 0 });
+const grindCtx: { hh: Household | null } = { hh: null }; // reused: the read allocates nothing
+const grinds = (st: State, hh: Household) => ((grindCtx.hh = hh), Rules.value(st, 'grinds', grindCtx) > 0);
+// What a unit of household hh's grain gives in the pot, in rations.
+const grainWorth = (st: State | null, hh: Household) => (!st || grinds(st, hh) ? 1 : 1 / ECON.unground);
 function foodSum(st: State, hh: Household, parts: number) {
   let n = 0;
-  if (parts & FOOD.grain) n += grainOf(hh);
+  const g = parts & (FOOD.grain | FOOD.sheaves) ? grainWorth(st, hh) : 1;
+  if (parts & FOOD.grain) n += grainOf(hh) * g;
   if (parts & FOOD.flour) n += flourOf(hh);
   if (parts & FOOD.meals) n += mealsOf(hh);
-  if (parts & FOOD.sheaves) n += sheavesOf(hh);
+  if (parts & FOOD.sheaves) n += sheavesOf(hh) * g;
   if (parts & FOOD.larder) n += larderOf(hh);
   if (parts & FOOD.fresh) n += st ? Pot.freshHeld(st, hh) : 0;
   return n;
@@ -113,4 +122,16 @@ Rules.contribute({
     return worth * (1 + ((NEED.lacking - 1) * filled) / Math.abs(r));
   },
 });
-export { NEED, FOOD, FOOD_ALL, FOOD_LASTING, foodSum, toHarvest, foodHeld, foodReach, daysOfFood, stockWorth };
+export {
+  NEED,
+  FOOD,
+  FOOD_ALL,
+  FOOD_LASTING,
+  foodSum,
+  grainWorth,
+  toHarvest,
+  foodHeld,
+  foodReach,
+  daysOfFood,
+  stockWorth,
+};

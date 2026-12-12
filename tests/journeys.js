@@ -721,6 +721,8 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     assert.strictEqual(Sim.orderVisit(q, q.player.pawn, v1, 0), true, 'the played woman plans a visit to A');
     walked(q, v1, Sim.visitState(q, v1).due);
     assert.deepStrictEqual(q.pawns[v1].visited, { village: 0, year: M.roundYear(q.t) }, 'the visit is hers');
+    // the rule's case: the woman of C has made no visit of her own to A (she may, in the living world, as her household's grain allows)
+    q.pawns[v2].visited = null;
     const pool = M.poolFor(q, 0);
     assert.ok(
       pool.includes(v1) && pool.filter((id) => id === v1).length === 1,

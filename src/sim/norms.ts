@@ -12,6 +12,10 @@ const WORTH: Readonly<Record<string, number>> = Object.freeze({
   'dried fish': 15,
   'salt herring': 15, // as dried fish (Proposed: the salt in it not yet priced)
   tar: 8,
+  // timber and firewood (Kim, 11 Dec 2026: tradable, firewood for the town later; worth from labour, Proposed): a back load (a tree's, 3 of
+  // the pile's units), at tar's ~0.5 rations a game hour of work: felling and carrying 1 hour a unit, cutting 0.5 more for firewood
+  timber: 1.5,
+  wood: 2.25,
   ale: 14,
   'cattle/cow': 40,
   'cattle/ox': 50,
