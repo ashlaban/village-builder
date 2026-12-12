@@ -666,6 +666,16 @@ const loads = (amount: number, per: number) => Math.max(1, Math.ceil(amount / pe
 const frosted = (st: State) => frostSeen(st) !== null;
 const plant: GoalKind = {
   noun: 'field',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Plant a field',
+    short: 'Plant',
+    icon: 'good:field',
+    offer: 'Plant this field',
+    fresh: 'Plant a field here',
+    done: 'the field is carried through to its sowing',
+    recipe: { at: ['land'], needs: ['seed'], gives: ['field'], says: 'a field broken and sown' },
+  },
   mark: 'field',
   project: fieldProject,
   kinds: ['fell', 'grub', 'clear', 'break', 'plow', 'sow'],
@@ -729,6 +739,15 @@ const plant: GoalKind = {
 const ripeDay = (fd: Field) => (fd.sown ?? 0) + (CROPS[fd.crop].ripe ?? NaN);
 const harvest: GoalKind = {
   noun: 'harvest',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Bring in the harvest',
+    short: 'Harvest',
+    icon: 'good:sheaves',
+    offer: 'Bring in this field',
+    done: 'the field is reaped when ripe and carried in',
+    recipe: { at: ['field'], needs: [], gives: ['sheaves', 'grain'] },
+  },
   mark: null,
   kinds: ['reap', 'haul'],
   which: ['in', 'lost', 'gone'],

@@ -409,6 +409,14 @@ function moveWalk(st: State, hh: Household, herds: number[], l: LyingLoad | unde
 }
 const farmstead: GoalKind = {
   noun: 'farmstead',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Build the farmstead',
+    icon: 'act:home',
+    offer: 'Build the farmstead here',
+    done: 'the farmstead placed, its timber carried and its shelter raised',
+    recipe: { at: ['land'], needs: ['timber'], gives: ['house'] },
+  },
   mark: null,
   kinds: ['timber', 'shelter', 'booth', ...MOVE_KINDS],
   which: ['raised', 'gone'],

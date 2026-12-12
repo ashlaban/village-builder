@@ -375,8 +375,21 @@ export type GoalStep = {
   posted?: boolean;
   trip?: any;
 };
+// A goal's act, as the player is offered it on a tile's ring and reads it in the plan (page/ui2land, page/ui2plan): its name, its short
+// label on the ring (absent: the name), its icon ('act:NAME' or 'good:NAME', page/icons), what the ring offers (fresh: on a free tile, a
+// new field or meadow begun), what one task of it does, and its recipe (where it is done, what it takes and gives: page/ui2place).
+export type TileAct = {
+  name: string;
+  short?: string;
+  icon: string;
+  offer: string;
+  fresh?: string;
+  done: string;
+  recipe?: { at: string[]; needs: string[]; gives: string[]; says?: string };
+};
 export type GoalKind = {
   noun: string;
+  tileAct?: TileAct;
   mark: string | null; // 'field' or 'meadow'
   project?: (st: State, hh: Household, tile: number) => any;
   kinds: string[];

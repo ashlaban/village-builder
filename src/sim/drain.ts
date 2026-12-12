@@ -161,6 +161,14 @@ const drainOf = (st: State, hid: number, fd: Field) =>
   Projects.projectsOf(st, 'household', hid).find((p: ProjectPlan) => p.what === 'drain' && p.field === fd.id);
 const drainGoal: GoalKind = {
   noun: 'ditch',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Ditch a wet field',
+    short: 'Ditch',
+    icon: 'act:hoe',
+    offer: 'Ditch this field',
+    done: 'the field ditched against the wet',
+  },
   mark: null,
   kinds: ['ditch'],
   which: ['ditched', 'gone'],

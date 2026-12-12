@@ -191,17 +191,12 @@ const RECIPE_GOOD = {
   tar: 'tar',
   quern: 'quern',
 };
-const RECIPE_CHAIN = {
-  plant: { at: ['land'], needs: ['seed'], gives: ['field'], says: 'a field broken and sown' },
-  hay: { at: ['meadow'], needs: [], gives: ['hay'] },
-  harvest: { at: ['field'], needs: [], gives: ['sheaves', 'grain'] },
-  wood: { at: ['woods'], needs: [], gives: ['timber'] },
-  firewood: { at: ['house'], needs: ['timber'], gives: ['firewood'] },
-  farmstead: { at: ['land'], needs: ['timber'], gives: ['house'] },
-  upgrade: { at: ['house'], needs: ['timber'], gives: ['house'] },
-  stonebase: { at: ['house'], needs: ['stone'], gives: ['house'] },
-  outbuilding: { at: ['farm'], needs: ['timber'], gives: [] },
-};
+// The recipes of the plan's chains: each goal's own (sim/kinds TileAct recipe).
+const RECIPE_CHAIN = Object.fromEntries(
+  Object.entries(TILE_CHAINS)
+    .filter(([, c]) => c.recipe)
+    .map(([k, c]) => [k, c.recipe]),
+);
 const recipeIcon = (k) => (k[0] === '!' ? actIcon(k.slice(1)) : goodIcon(k));
 // The recipe of a job kind or a plan's chain: a fact for factChips (its icons the chip, its sentence behind the tap), or null.
 function recipeFact(kind, k = 'recipe') {
@@ -258,7 +253,6 @@ function farmSites(hh) {
 }
 // Tile i as the place panel and its ring show it (page/ui2place): what it is, how it stands (facts: chips, their words behind a tap),
 // and what the settler can do there (acts, as data). While a building is being placed, the site's reading instead (page/ui2build).
-const CHAIN_SHORT = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest', drain: 'Ditch' };
 /** @returns {PlaceView} */
 function placeView(i, id, hh, f) {
   if (ui.place) return placingView(i);
@@ -469,7 +463,7 @@ function placeView(i, id, hh, f) {
     );
   // a chain of the plan first, the tile's main act; then its jobs, then what else it offers
   const chainActs = chains.map((c, k) =>
-    act({ hud: 'chain', chain: c }, TILE_CHAINS[c].icon(), CHAIN_SHORT[c] || TILE_CHAINS[c].name, {
+    act({ hud: 'chain', chain: c }, TILE_CHAINS[c].icon(), TILE_CHAINS[c].short || TILE_CHAINS[c].name, {
       group: 'land',
       say: `${offer(c)}: one task of the plan, ${TILE_CHAINS[c].done}`,
       go: !k,

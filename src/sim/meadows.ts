@@ -624,6 +624,16 @@ const hayWindow = (st: State) => hoursOf(st, HAYING);
 const loads = (amount: number, per: number) => Math.max(1, Math.ceil(amount / per - 1e-9));
 const hay: GoalKind = {
   noun: 'meadow',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Make hay',
+    short: 'Make hay',
+    icon: 'good:hay',
+    offer: 'Make hay here',
+    fresh: 'Make a hay meadow here',
+    done: 'the meadow is mown and its hay brought home',
+    recipe: { at: ['meadow'], needs: [], gives: ['hay'] },
+  },
   mark: 'meadow',
   project: meadowProject,
   kinds: ['meadow', 'mow', 'hay'],

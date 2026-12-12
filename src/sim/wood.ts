@@ -466,6 +466,14 @@ function leftAtFell(st: State, hid: number, tile: number) {
 }
 const fell: GoalKind = {
   noun: 'felling',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Fell timber',
+    icon: 'act:chop',
+    offer: 'Fell timber here',
+    done: 'timber felled here and carried home',
+    recipe: { at: ['woods'], needs: [], gives: ['timber'] },
+  },
   mark: null,
   kinds: ['wood'],
   which: ['home', 'bare', 'gone'],
@@ -550,6 +558,14 @@ Lying.keep(
 );
 const firewood: GoalKind = {
   noun: 'firewood',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Cut firewood',
+    icon: 'good:wood',
+    offer: 'Cut firewood',
+    done: 'the timber at home cut into firewood',
+    recipe: { at: ['house'], needs: ['timber'], gives: ['firewood'] },
+  },
   mark: null,
   kinds: ['firewood', 'cutpile'],
   which: ['cut', 'full', 'gone'], // 'full' only in a save from before VB-1932, when the task ended at the season's goal

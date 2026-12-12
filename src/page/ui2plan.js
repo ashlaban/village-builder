@@ -30,78 +30,17 @@ const kindName = (k) =>
       : MOVE_STEPS[k] || (Sim.KINDS[k] && Sim.KINDS[k].name) || k;
 // An agenda entry for a job's key, wherever the agenda holds it.
 // A plan task's entry in the agenda: a plant task by its tile, another by its job's key; and its icon.
-// The tasks at a tile that carry a chain of work through (VB-1649, VB-1650): the name, the icon, what the callout offers and says.
-const TILE_CHAINS = {
-  plant: {
-    name: 'Plant a field',
-    icon: () => goodIcon('field'),
-    offer: 'Plant this field',
-    fresh: 'Plant a field here',
-    done: 'the field is carried through to its sowing',
-  },
-  hay: {
-    name: 'Make hay',
-    icon: () => goodIcon('hay'),
-    offer: 'Make hay here',
-    fresh: 'Make a hay meadow here',
-    done: 'the meadow is mown and its hay brought home',
-  },
-  farmstead: {
-    name: 'Build the farmstead',
-    icon: () => actIcon('home'),
-    offer: 'Build the farmstead here',
-    done: 'the farmstead placed, its timber carried and its shelter raised',
-  },
-  wood: {
-    name: 'Fell timber',
-    icon: () => actIcon('chop'),
-    offer: 'Fell timber here',
-    done: 'timber felled here and carried home',
-  },
-  firewood: {
-    name: 'Cut firewood',
-    icon: () => goodIcon('wood'),
-    offer: 'Cut firewood',
-    done: 'the timber at home cut into firewood',
-  },
-  upgrade: {
-    name: 'Build up the house',
-    icon: () => actIcon('build'),
-    offer: 'Build',
-    done: 'the next building raised until it is finished',
-  },
-  stonebase: {
-    name: 'Lay a stone foundation',
-    icon: () => goodIcon('stone'),
-    offer: 'Build',
-    done: 'stone gathered and the house raised onto it',
-  },
-  outbuilding: {
-    name: 'Build an outbuilding',
-    icon: () => actIcon('build'),
-    offer: 'Build',
-    done: 'the storehouse, the barn or the byre built until it stands',
-  },
-  harvest: {
-    name: 'Bring in the harvest',
-    icon: () => goodIcon('sheaves'),
-    offer: 'Bring in this field',
-    done: 'the field is reaped when ripe and carried in',
-  },
-  // a wet field's ditching (Kim, 12 Dec: only on wet ground; the Yield overlay's "!" says where it pays)
-  drain: {
-    name: 'Ditch a wet field',
-    icon: () => actIcon('hoe'),
-    offer: 'Ditch this field',
-    done: 'the field ditched against the wet',
-  },
-  give: {
-    name: 'Give grain',
-    icon: () => actIcon('gift'),
-    offer: 'Give grain',
-    done: 'grain carried to another farm as a gift',
-  },
+// The tasks at a tile that carry a chain of work through (VB-1649, VB-1650): the goals with an act of their own (sim/kinds TileAct: the
+// name, what the callout offers and says, the recipe), each with its icon drawn.
+const chainIcon = (s) => {
+  const [k, n] = s.split(':');
+  return () => (k === 'act' ? actIcon(n) : goodIcon(n));
 };
+const TILE_CHAINS = Object.fromEntries(
+  Object.entries(VB['sim/kinds'].GOALS)
+    .filter(([, g]) => g.tileAct)
+    .map(([k, g]) => [k, { ...g.tileAct, icon: chainIcon(g.tileAct.icon) }]),
+);
 // Why a task of the plan waits (Sim.planView's `waits`, VB-1651), in words; '' while it is worked or next.
 const whenWords = (t) => {
   const d = Math.floor(t / Sim.DAY) - Math.floor(st.t / Sim.DAY);

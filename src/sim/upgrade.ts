@@ -177,6 +177,14 @@ function ownTimber(st: State, hh: Household) {
 const trips = (lack: number) => Math.max(1, Math.ceil(lack / ECON.woodPerTrip - 1e-9));
 const upgrade = {
   noun: 'upgrade',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Build up the house',
+    icon: 'act:build',
+    offer: 'Build',
+    done: 'the next building raised until it is finished',
+    recipe: { at: ['house'], needs: ['timber'], gives: ['house'] },
+  },
   mark: null,
   kinds: ['fell', 'grub', 'foundation', 'timber', 'walls', 'roof', 'timberframe', 'timberroof'],
   which: ['roof', 'gone'],
@@ -258,6 +266,14 @@ goals('sim/upgrade', { upgrade: [upgrade, 2120] }); // declared at load, before 
 // house stands on stone ('raised') or the household or its house is gone ('gone').
 const foundation = {
   noun: 'stone foundation',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Lay a stone foundation',
+    icon: 'good:stone',
+    offer: 'Build',
+    done: 'stone gathered and the house raised onto it',
+    recipe: { at: ['house'], needs: ['stone'], gives: ['house'] },
+  },
   mark: null,
   kinds: ['pick', 'quarry', 'raise'],
   which: ['raised', 'gone'],
@@ -358,6 +374,14 @@ function makingSteps(st: State, f: Farmstead, hh: Household, what: string, p: Pr
 }
 const outbuilding = {
   noun: 'outbuilding',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Build an outbuilding',
+    icon: 'act:build',
+    offer: 'Build',
+    done: 'the storehouse, the barn or the byre built until it stands',
+    recipe: { at: ['farm'], needs: ['timber'], gives: [] },
+  },
   mark: null,
   kinds: ['timber', ...new Set(Object.values(OUTBUILDINGS).flatMap((o) => o.kinds))],
   which: ['built', 'gone'],

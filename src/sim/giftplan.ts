@@ -27,6 +27,13 @@ function walkHours(st: State, a: number, b: number) {
 type Where = { from: Household; to: Household; home: number; tile: number; n: number; got: number };
 const give: GoalKind = {
   noun: 'gift',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Give grain',
+    icon: 'act:gift',
+    offer: 'Give grain',
+    done: 'grain carried to another farm as a gift',
+  },
   mark: null,
   kinds: [],
   which: ['given', 'gone'],
