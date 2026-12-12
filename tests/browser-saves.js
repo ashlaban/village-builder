@@ -104,7 +104,9 @@ const check = (ok, m) => {
       .waitForFunction(
         (k) => document.querySelectorAll('#savesBody .save-arch:first-child [data-load]').length === k,
         n,
-        { timeout: 20000 },
+        // polled by the clock, not by animation frames: on a loaded CI machine the open game's frames can starve rAF polling (the
+        // Extended run of 12 Dec timed out here with the slot already listed)
+        { timeout: 30000, polling: 250 },
       )
       .catch(async (e) => {
         console.error(await body());
