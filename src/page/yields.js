@@ -50,7 +50,7 @@ function soilAfter(fd) {
     }
   }
   const next = (soil) =>
-    VB['sim/fields'].standing(st, { ...fd, crop: k, soil, stage: 'growing', trampled: 0, browsed: 0 });
+    VB['sim/fields'].standing(st, { ...fd, crop: k, nutrients: soil, stage: 'growing', trampled: 0, browsed: 0 });
   return { n: after.nutrients === fd.nutrients ? 0 : next(after.nutrients) - next(fd.nutrients), crop: k };
 }
 // ---- the ditch hint (Kim, 12 Dec): a warning on a wet field of the played farm where a ditch would pay, by the head's own reckoning
