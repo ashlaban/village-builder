@@ -15,7 +15,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
 const rawHTML = builtPage().replace(
   HOOK,
   HOOK +
-    ' window.__storesTest = { get st() { return st; }, get Sim() { return Sim; }, played: () => played(), alerts: () => alertsPlayed() };',
+    ' window.__storesTest = { get st() { return st; }, get Sim() { return Sim; }, played: () => played(), alerts: () => (alertsStale(), alertsPlayed()) };',
 );
 const html = browserHTML(rawHTML);
 assert(html.includes('window.__storesTest'), 'page hook exists');
@@ -94,6 +94,30 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
       assert(/^Hay: none left/.test(hay.line), hay.line);
       assert(!hay.after, 'with the hay back, no empty-store problem');
     } else console.log('browser-stores: no hay needed now, the stores alert not checked');
+    // an alert the game raises by recording an event of a kind declared with `alert` (sim/eventkinds): a crop lost to the frost at the
+    // played farm is a problem, in the event's own words, newest of its kind only; an event at another farm raises none
+    const raisedAlert = await page.evaluate(() => {
+      const { st } = window.__storesTest,
+        hh = st.households[st.pawns[window.__storesTest.played()].household],
+        other = st.farmsteads.find((x) => x.id !== hh.farmstead),
+        n = st.record.length;
+      st.record.push({
+        t: st.t,
+        kind: 'frost',
+        farm: hh.farmstead,
+        household: hh.id,
+        text: 'Frost took the barley, still growing.',
+      });
+      if (other) st.record.push({ t: st.t + 1, kind: 'frost', farm: other.id, text: 'Frost took the rye elsewhere.' });
+      const got = window.__storesTest.alerts().filter((x) => x.k.startsWith('ev-frost-'));
+      st.record.length = n;
+      return got.map((x) => ({ level: x.level, line: x.line, event: !!x.event }));
+    });
+    assert.deepStrictEqual(
+      raisedAlert,
+      [{ level: 2, line: 'Frost took the barley, still growing', event: true }],
+      `a recorded frost at the played farm raises its problem alert: ${JSON.stringify(raisedAlert)}`,
+    );
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log(`browser-stores: the played household's stores, ${rows} goods; a chip unfolds and folds its reckoning`);
   } finally {
