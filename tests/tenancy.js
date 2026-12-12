@@ -192,4 +192,20 @@ const heirOf = (st, hh) =>
   assert(!st.titles.has(key2), 'the orphan title ended at the round');
   assert.strictEqual(VB['sim/ownership'].ownerOf(st, key2).type, 'village', "the tile its village's");
 }
+{
+  // a rent owed to a village (its store's loan foreclosed) is paid at the round as a household's is: hauled to the green (before, the
+  // round paid only households, and such a rent always defaulted and was pressed, year on year)
+  const { st, a } = setup();
+  const v = st.farmsteads[a.farmstead].village,
+    reserve = VB['sim/rules'].SHARES.reserveBase + a.members.length * VB['sim/rules'].SHARES.reservePerMember;
+  const id = Obligations.create(st, {
+    kind: 'rent',
+    debtor: { kind: 'household', id: a.id },
+    creditor: { kind: 'village', id: v },
+    owes: { rations: 10 },
+  });
+  a.grain = { barley: reserve + 50 };
+  Enforcement.payRents(st);
+  assert.strictEqual(st.obligations[id].status, 'met', `the village's rent paid (${st.obligations[id].status})`);
+}
 console.log('tenancy: ok');
