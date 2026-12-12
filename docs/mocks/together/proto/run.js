@@ -10,11 +10,26 @@ const G = VB['gen'], Sim = VB['sim'];
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const SIZES = { tiny: [120, 85], small: [180, 130], medium: [280, 200], large: [380, 270] };
 const gift = +opt('irongift', 0); // blooms of iron put in every household's store each game year, in four parts (the iron chain's delivery)
+const yieldK = +opt('yield', 1); // crop yields scaled (the trade test: farms that grow ~3x what they eat buy nothing)
+if (yieldK !== 1) for (const c of Object.values(VB['sim/crops'].CROPS)) if (c.yield) c.yield *= yieldK;
 const scenario = opt('scenario', 'founders'), seed = +opt('seed', 4), map = opt('map', 'medium'), years = +opt('years', 20);
 const it = G.generate(seed, { cols: SIZES[map][0], rows: SIZES[map][1] }); let r; while (!(r = it.next()).done);
 const st = Sim.seed(r.value, seed, scenario, null);
 const causeOf = (p) => { const e = Sim.recordOf(st, { pawn: p.id, life: true }).find((x) => x.kind === 'died'); return e ? e.cause : null; };
 const rows = [];
+// the year's trade: the fairs' deals and worth (st.fair.fairs of the year), swaps, gifts and loans (st.recordYears tallies), grain spoilt
+function tradeOf(st, y) {
+  const yr = Math.max(0, ...((st.fair && st.fair.fairs) || []).map((f) => f.year));
+  const F = ((st.fair && st.fair.fairs) || []).filter((f) => f.year === yr);
+  const worth = {}; for (const f of F) for (const [k, v] of Object.entries(f.worth || {})) worth[k] = (worth[k] || 0) + v;
+  const tally = {}; for (const e of st.record || []) if (e.t >= st.t - Sim.YEAR && e.other != null) tally[e.kind] = (tally[e.kind] || 0) + 1;
+  const live = st.households.filter((h) => !h.dissolved);
+  let spoil = 0, eat = 0; let ry = 0; for (const h of live) for (const t of h.totals || []) ry = Math.max(ry, t.year);
+  for (const h of live) for (const t of h.totals || []) if (t.good === 'grain' && t.year === ry - 1) { if (t.kind === 'spoilage') spoil -= t.n; if (t.kind === 'grind' || t.kind === 'cooking' || t.kind === 'raw') eat -= t.n; }
+  return { fairs: F.length, deals: F.reduce((a, f) => a + f.deals, 0), fairWorth: Math.round(Object.values(worth).reduce((a, b) => a + b, 0)), fairGoods: worth,
+    swaps: tally.swap || 0, gifts: tally.gift || 0, loans: tally.loan || 0, wages: tally.wage || 0, service: tally.service || 0,
+    spoilPerHH: +(spoil / Math.max(1, live.length)).toFixed(1), eatPerHH: +(eat / Math.max(1, live.length)).toFixed(1) };
+}
 let prevSales = {}, t0 = Date.now();
 const ledger = (good, side, line) => 0;
 const Stores = VB['sim/stores'];
@@ -35,12 +50,12 @@ for (let y = 1; y <= years; y++) {
   rows.push({ y, toolsP50: +(tools[tools.length >> 1] ?? 0).toFixed(3), hungryDays: hungry - hungry0, grain: +grain.toFixed(1), living: st.pawns.filter((p) => p.alive).length, households: live.length, villages: st.villages.filter((v) => !v.gone).length,
     cold: deaths.cold || 0, starvation: deaths.starvation || 0, deaths,
     soldOnFoot: d('wood', 'sales'), unitsOnFoot: +d('wood', 'units').toFixed(1), unmet: d('unmet', 'sales'), boatTrips: d('boat', 'sales'), unitsByBoat: +d('boat', 'units').toFixed(1),
-    iron: (st.ironMade || 0), sec: Math.round((Date.now() - t0) / 1000) });
+    iron: (st.ironMade || 0), ...tradeOf(st, y), sec: Math.round((Date.now() - t0) / 1000) });
   console.error('ROW ' + JSON.stringify(rows.at(-1)));
   prevSales = JSON.parse(JSON.stringify(S));
   hungry0 = hungry;
   if (y % 10 === 0 || y === years) console.error(`y${y} living ${rows.at(-1).living} cold ${rows.at(-1).cold} unmet ${rows.at(-1).unmet} boat ${rows.at(-1).boatTrips} (${rows.at(-1).sec}s)`);
 }
-const out = { scenario, seed, map, years, boatwood: process.env.VB_BOATWOOD === '1', irongift: gift, rows };
+const out = { scenario, seed, map, years, boatwood: process.env.VB_BOATWOOD === '1', irongift: gift, yield: yieldK, rows };
 const txt = JSON.stringify(out);
 if (opt('out', null)) fs.writeFileSync(opt('out'), txt); else console.log(txt);

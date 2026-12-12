@@ -16,3 +16,35 @@ function togetherExtra(P) {
     t.anchor.set(0.5); t.position.set(...at(...n.at)); big.addChild(t);
   }
 }
+// The seal hunt (Kim, 12 Dec): seals hauled out on a skerry, the try-pot where blubber is boiled to train oil, sealskins stretched
+// on frames to dry, and casks of oil for the skipper.
+function sealCanvas(v) {
+  const K = artKit(30, 16, 811 + v), { g, ink } = K;
+  const c = v ? [112, 108, 100] : [138, 134, 126];
+  K.shadow(15, 13, 12, 2.2);
+  g.beginPath(); g.ellipse(14, 10, v ? 10 : 12, 4, -0.08, 0, 7); ink(c, 0.7);
+  g.beginPath(); g.ellipse(v ? 24 : 26, 7.5, 3.4, 2.8, 0, 0, 7); ink(c, 0.7);
+  g.beginPath(); g.moveTo(3, 10); g.lineTo(0.5, 8); g.lineTo(0.8, 12.5); g.closePath(); ink(c, 0.5);
+  for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse(7 + k * 2.6, 8.5 + (k % 2) * 2, 0.9, 0.6, 0, 0, 7); ink([84, 80, 74], 0); }
+  return K.c;
+}
+function trypotCanvas() {
+  const K = artKit(30, 30, 821), { g, ink } = K;
+  K.shadow(15, 26, 12, 3);
+  for (const [x, y] of [[6, 24], [11, 26], [19, 26], [24, 24], [15, 22]]) { g.beginPath(); g.ellipse(x, y, 3, 2, 0, 0, 7); ink([150, 146, 138], 0.5); }
+  g.beginPath(); g.ellipse(15, 23, 5, 2, 0, 0, 7); ink([214, 120, 40], 0);
+  g.beginPath(); g.moveTo(6, 12); g.quadraticCurveTo(6, 22, 15, 22); g.quadraticCurveTo(24, 22, 24, 12); g.closePath(); ink([44, 40, 38], 0.8);
+  g.beginPath(); g.ellipse(15, 12, 9, 2.6, 0, 0, 7); ink([70, 56, 30], 0.6);
+  return K.c;
+}
+function skinframeCanvas() {
+  const K = artKit(30, 34, 831), { g, ink, pole } = K;
+  K.shadow(15, 31, 12, 2.5);
+  pole(4, 31, 6, 4, MP.post, 1.6); pole(26, 31, 24, 4, MP.post, 1.6); pole(5, 6, 25, 6, MP.post, 1.2);
+  g.beginPath(); g.ellipse(15, 16, 8, 9, 0, 0, 7); ink([176, 160, 132], 0.6);
+  for (const [a, b] of [[5, 8], [25, 8], [5, 24], [25, 24]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(15 + (a - 15) * 0.55, 16 + (b - 16) * 0.6); g.strokeStyle = MP.line; g.lineWidth = 0.4; g.stroke(); }
+  return K.c;
+}
+TM_MAKE.seal = (v) => sealCanvas(v);
+TM_MAKE.trypot = () => trypotCanvas();
+TM_MAKE.skinframe = () => skinframeCanvas();

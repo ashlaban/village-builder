@@ -17,6 +17,8 @@ future system switched on or off:
   peddler   a winter sled round from the harbour to the far villages, stock on credit
   church    a parish church: three gatherings a year for every village within 2 travel hours; fast days want herring
   estate    land bought from households in distress by the rich, held for a fixed avrad; big men; the big mill
+  seal      (added at Kim's ask, 12 Dec; not in SYSTEMS, so the 61 scenarios stay as reported; seals.py runs it) the outer shore's
+            seal hunt in late winter and early spring: meat (fish on fast days), train oil and skins out; a stock that can be hunted down
   town      not a switch: whether the harbour becomes a town (15+ households, half the work not farming, 3 years running)
 
 Units: game units throughout. A ration is one adult's food for a game day (a real week); a game year is 48 game days, 4 seasons of 12;
@@ -98,6 +100,19 @@ class P:
     fisher_food_own: float = 0.55    # [proto] share of its food a fisher household fishes and grows itself
     herring_specialist: float = 0.15 # [chosen] share of a non-farming household's food bought as herring
     fast_herring: float = 2.0        # [chosen] rations of herring a person a year once a church keeps the fast days
+    # ---- the seal hunt (docs/future/fishing-village research, island-skins research; added 12 Dec) ----
+    seal_per: float = 8.0            # [chosen] seals a hunting household takes in a season at full stock (no figure found; Kvarken: most men went)
+    seal_meat: float = 2.0           # [chosen] rations of meat a seal (a young grey or a ringed seal, ~30 kg of meat)
+    seal_goods: float = 4.0          # [chosen] rations' worth of train oil and skin a seal (blubber ~20-80 kg; oil, lamps, tanning, tar)
+    seal_hours: float = 90.0         # [chosen] game hours a hunting household gives a season: 2/3 late winter, 1/3 early spring
+    seal_share: float = 0.5          # [chosen] outer-shore households that hunt (Kvarken: the village's crews went out together)
+    seal_boats: float = 1.0          # [chosen] share of hunters with a boat; without one they hunt only when the sound ice bears
+    seal_ice: float = 0.2            # [game] winters the sound ice bears in the middle world (sim/climate: only hard winters, warmth <= -0.5)
+    seal_K: float = 120.0            # [chosen] seals at full stock a hunting village's skerries hold (the wider sea refills: see inflow)
+    seal_r: float = 0.08             # [chosen] the stock's own growth a year (grey seal ~7-10%)
+    seal_inflow: float = 0.03        # [chosen] of K a year swimming in from the wider sea
+    seal_rob: float = 0.15           # [research] seals rob nets: the fishers' catch lost at full stock (relative to today's game)
+    seal_local: float = 0.3          # [chosen] share of the oil and skins' worth the island itself pays when no skipper takes them out
     # ---- trade channels ----
     back_load: float = 30.0          # [game] a back load; at a gathering a household deals about a load's worth
     gathering_reach: float = 12.0    # [game] GATHERING: a village goes to a host within a day's walk
@@ -277,6 +292,9 @@ class Run:
         self.blooms_mined = 0.0
         self.town_run = 0; self.town_year = None; self.strict_run = 0; self.strict_year = None
         self.T = np.array([[travel(d, i, j) for j in range(n)] for i in range(n)])
+        # the seal hunt: villages of the outer shore (green within 2 steps of an ocean shore) and the stock their skerries hold
+        self.outer = np.array([1.0 if (v["landing"] and v["landing"]["ocean"] and v["landing"]["steps"] <= 2) else 0.0 for v in V])
+        self.sealK = p.seal_K * self.outer.sum(); self.sealS = self.sealK
         self.log = []
 
     def _overlap(self):
@@ -354,7 +372,22 @@ class Run:
             blooms[self.mine] = b
         if "fishing" in on and self.fish_at is not None:
             herring_made[self.fish_at] = self.fishers[self.fish_at] * p.fisher_sale
+            herring_made[self.fish_at] *= (1 - p.seal_rob * self.sealS / max(1e-9, self.sealK)) / (1 - p.seal_rob)
             salt_want[self.fish_at] += herring_made[self.fish_at] * p.salt_herring
+        seals = np.zeros(n); seal_meat = np.zeros(n); seal_goods = np.zeros(n); hunters = np.zeros(n); ice = False
+        if "seal" in on and self.sealK > 0:
+            ice = r.random() < p.seal_ice
+            hunters = self.hh * self.outer * p.seal_share
+            hunters = np.minimum(hunters, (spare["winter"] - used["winter"]) / (p.seal_hours * 2 / 3))
+            able = p.seal_boats + (1 - p.seal_boats) * (1.0 if ice else 0.0)
+            seals = hunters * p.seal_per * able * (self.sealS / self.sealK)
+            tot = seals.sum()
+            if tot > self.sealS * 0.5:
+                seals *= self.sealS * 0.5 / tot
+            used["winter"] += hunters * p.seal_hours * 2 / 3; used["spring"] += hunters * p.seal_hours / 3
+            seal_meat = seals * p.seal_meat; seal_goods = seals * p.seal_goods
+        if self.sealK > 0:
+            self.sealS = float(np.clip(self.sealS + p.seal_r * self.sealS * (1 - self.sealS / self.sealK) + p.seal_inflow * self.sealK - seals.sum(), 0, self.sealK))
         # ---- wood: hearths, the bog smelters, charcoal --------------------------------------------------------------------------
         burn = (self.hh + self.miners + self.fishers + self.servers) * p.hearth_trees + bog_self * p.bog_trees
         regrow = np.minimum(self.K - self.S, self.K / p.regrow_years * np.minimum(1, (self.K - self.S) / (0.1 * self.K + 1e-9)))
@@ -457,8 +490,14 @@ class Run:
         hunger_spec = np.maximum(0, food_short - food_got)
         surplus_left = food_sup
         # herring: the fishing hamlet's salted herring
+        meat_sup = seal_meat.copy(); meat_sold = np.zeros(n); meat_got_sum = 0.0
+        hw = herring_want.copy()
+        if "seal" in on and "church" in on and self.church is not None:  # seal meat is fish on fast days (Sweden; the hunt falls in Lent)
+            meat_got = move(meat_sup, hw, p.w_keep, "seal"); meat_got_sum = float(meat_got.sum())
+            meat_sold = seal_meat - meat_sup
+        meat_eaten = meat_sup                                             # the rest is eaten at home (dried on the rack)
         herr_sup = herring_made.copy()
-        herr_got = move(herr_sup, herring_want.copy(), p.w_keep, "herring")
+        herr_got = move(herr_sup, hw, p.w_keep, "herring")
         herring_unsold = herr_sup.sum()
         # iron: the mine's blooms to the farms
         iron_sup = blooms.copy()
@@ -487,7 +526,11 @@ class Run:
                 iron_out = iron_sup.sum() * (reach[self.mine] if self.mine is not None else 0)
                 skins = self.hh * p.skins_hh * reach * p.w_skins
                 used["winter"] += self.hh * p.skins_hh * reach * p.skins_hours
-                seal = np.array([p.seal_hh * self.hh[i] if (V[i]["landing"] and V[i]["landing"]["ocean"] and V[i]["landing"]["steps"] <= 2) else 0 for i in range(n)]) * reach
+                if "seal" in on:   # the organised hunt's oil and skins (replacing the old flat figure)
+                    seal = seal_goods * reach
+                    seal_goods = seal_goods * (1 - reach)
+                else:
+                    seal = np.array([p.seal_hh * self.hh[i] if (V[i]["landing"] and V[i]["landing"]["ocean"] and V[i]["landing"]["steps"] <= 2) else 0 for i in range(n)]) * reach
                 exports = iron_out * p.w_bloom * p.export_bloom + skins.sum() + seal.sum()
                 # imports: salt and iron the island lacks, cloth the well-off want
                 sreach = reach.copy()
@@ -532,6 +575,8 @@ class Run:
                 self.wealth[H] += 0.05 * (exports + imports)          # [chosen] the harbour's porters and lodging
             else:
                 self.skipper_alive = False
+        if "seal" in on:   # oil and skins the skipper did not take: the island's own lamps, tanning and shoes pay a part
+            self.wealth += seal_goods * p.seal_local
         iron_unsold = iron_sup.sum()
         # ---- the iron's effect on tools: whole with tool_need a year, worn back towards wooden without it ------------------------
         have = (iron_got + bog_self) / np.maximum(1e-9, iron_need)
@@ -552,7 +597,7 @@ class Run:
             sold = herring_made[f] - herring_unsold
             income = sold * p.w_keep / max(1, self.fishers[f]) if self.fishers[f] else 0
             salt_ok = salt_left[f] <= 0.2 * max(1e-9, salt_want[f])
-            want_more = herring_want.sum() - herr_got.sum()
+            want_more = herring_want.sum() - herr_got.sum() - meat_got_sum   # fast-day wants left after seal meat and herring
             if (self.fishers[f] == 0 and want_more > p.fisher_sale * 0.6 and salt_ok) or (self.fishers[f] > 0 and income > 0.8 * p.fisher_sale * p.w_keep and salt_ok and want_more > p.fisher_sale * 0.5):
                 self._join(f, "fishers")
             elif self.fishers[f] > 0 and (income < 0.5 * p.fisher_sale * p.w_keep or not salt_ok):
@@ -581,7 +626,7 @@ class Run:
             self._estate(year, under, pon, farm_need, out)
         # ---- people: new hearths where the wood carries them and the room is; otherwise they move where work is ------------------
         total = self.hh + self.miners + self.fishers + self.servers
-        short = (hunger_spec.sum() + np.sum(under * farm_need * 0.35)) / max(1, total.sum())
+        short = (hunger_spec.sum() + np.sum(np.maximum(0, under * farm_need * 0.35 - meat_eaten))) / max(1, total.sum())
         births = total * p.grow * (1 - min(0.9, 2 * short / p.need_person / 4))
         room = carried - total
         newh = 0.0
@@ -622,6 +667,8 @@ class Run:
                    sea_earn=float(sea_earn), land_earn=float(land_earn), flows={k: float(v) for k, v in flows.items()},
                    wood=float(self.S.sum() / self.K.sum()), carried=float(carried.sum()), cold=float(cold.sum()), cold_lost=float(lost.sum()),
                    coal_short=float(max(0.0, charcoal_need - coal_got)),
+                   seals=float(seals.sum()), seal_stock=float(self.sealS / max(1e-9, self.sealK)), hunters=float(hunters.sum()),
+                   seal_meat_sold=float(meat_sold.sum()), seal_meat_eaten=float(meat_eaten.sum()), outer=float((self.hh * self.outer).sum()),
                    church=self.church is not None, churches=len(self.churches), parish=float(np.sum(total * self.parish) / max(1, total.sum())),
                    tenants=float(self.tenants.sum()), lord_rent=float(self.lord_rent), lord_wealth=float(self.lord_wealth),
                    bigmill=self.bigmill is not None, town=self.town_year is not None, harbour_hh=float(allh), harbour_nonfarm=float(nonfarm),
@@ -742,7 +789,8 @@ def run(d, on, p, seed, years):
 SUMMARY = ("churches", "people", "households", "hunger", "under", "miners", "fishers", "servers", "merchants", "blooms", "blooms_sold", "tools",
            "iron_short", "salt_short", "herring", "herring_share", "calls", "exports", "imports", "debt", "bound", "wood", "carried",
            "cold", "cold_lost", "wood_bought", "coal_short", "parish", "tenants", "lord_rent", "harbour_hh", "harbour_nonfarm", "wealth_gini",
-           "spare_winter", "spare_summer", "spare_autumn", "spare_spring", "sea_earn", "land_earn", "charcoal_trees", "charcoal_bought")
+           "spare_winter", "spare_summer", "spare_autumn", "spare_spring", "sea_earn", "land_earn", "charcoal_trees", "charcoal_bought",
+           "seals", "seal_stock", "hunters", "seal_meat_sold", "seal_meat_eaten", "outer")
 
 
 def summarise(R, last=20):
