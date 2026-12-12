@@ -12,7 +12,7 @@ import { issue, register } from './commands.ts';
 import { agentOf } from './decisions.ts';
 import { personEvent, log, fullName, atHousehold, holdingOf, unplanned, kinNear } from './records.ts';
 import { withinDay, byLand } from './villagehours.ts';
-import { opinionOf, remember } from './relations.ts';
+import { opinionOf, remember, balancesOf } from './relations.ts';
 import { CROP_LIST } from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Obligations from './obligations.ts';
@@ -321,7 +321,7 @@ function lenders(st: State, v: number, hh: Household) {
 // The households of the holder's trade partners (those it has a balance of goodwill with, met at a gathering or its fair: sim/relations;
 // at most GOODWILL.cap) of another village within a day's walk by land, in order of what they spare
 function partners(st: State, by: number, hh: Household) {
-  const g = st.pawns[by].goodwill,
+  const g = balancesOf(st, by),
     v = villageOf(st, hh),
     out: [number, Household][] = [];
   if (!g) return [];

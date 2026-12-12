@@ -22,7 +22,7 @@ import { on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
 import { log, personEvent, fullName, living, age, unplanned } from './records.ts';
-import { book, remember } from './relations.ts';
+import { book, remember, balancesOf } from './relations.ts';
 import { herdOf, makeHerd, hasTeam } from './herds.ts';
 import * as Lying from './lying.ts';
 import * as Goods from './goods.ts';
@@ -654,7 +654,7 @@ function dealHour(st: State, fr: FairRecord, slot: number, slots: number) {
     }
     const here = new Set(ids);
     for (const me of mine) {
-      const m = st.pawns[me].goodwill,
+      const m = balancesOf(st, me),
         asked = new Set([me]);
       if (m) for (const b of m.keys()) if (here.has(b) && !asked.has(b)) asked.add(b) && propose(st, fair, me, b);
       for (let k = 0; k < FAIR.others && asked.size < ids.length; k++) {

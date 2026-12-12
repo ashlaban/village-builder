@@ -382,7 +382,7 @@ VB.counter(
 const answerOpinion = Object.assign(
   (st: State, a: number, b: number) => {
     const pa = st.pawns[a];
-    if (Ties.tieOf(st, a, b) > 0 || pa.rel.has(b) || Relations.bond(st, a, b)) {
+    if (Ties.tieOf(st, a, b) > 0 || Relations.recordsOf(st, a)?.has(b) || Relations.bond(st, a, b)) {
       VB.count.answerOpinionTie++;
       return Relations.opinionOf(st, a, b);
     }
