@@ -1033,8 +1033,19 @@ function owedHours(st: State, hh: Household, c: Cal) {
   }
   return h;
 }
-function ask(st: State, hh: Household, c: Cal) {
+// The levies household hh's head asks at its season's turn: those owed the household, and, as its village's alderman, the days a debt
+// owes the village's store (its loans: the alderman acts for the village, as he presses them; else they were never asked, named or
+// worked, and were laid again each year)
+function askedBy(st: State, hh: Household) {
   const L = Obligations.due(st, hhRef(hh.id), 'creditor', 'days').filter((o: DaysObligation) => ASKED.has(o.source));
+  const v = hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village;
+  if (v !== null && hh.holder !== null && st.villages[v].alderman === hh.holder)
+    for (const o of Obligations.due(st, { kind: 'village', id: v }, 'creditor', 'days'))
+      if (o.source === 'debt') L.push(o);
+  return L;
+}
+function ask(st: State, hh: Household, c: Cal) {
+  const L = askedBy(st, hh);
   if (!L.length) return;
   const last = c.day - c.sday + SEASON_DAYS - 1,
     summer = c.season === 1,
