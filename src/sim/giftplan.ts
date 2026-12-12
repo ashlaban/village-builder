@@ -7,6 +7,7 @@ import { findRoute, routeCost } from './routes.ts';
 import { stepsTo } from './hex.ts';
 import { walkable } from './walking.ts';
 import { holdingOf } from './records.ts';
+import { goals } from './tasks.ts';
 
 // give: n rations of grain (1 to a back-load, TRAVEL.load: one carrier's, sim/offers giftOf) carried from the household's store to the
 // household whose house stands at the task's tile. Its one step is its act: the holder's verb give, the task's pawn its carrier, issued
@@ -71,5 +72,4 @@ const give: GoalKind = {
           source: 'player',
         },
 };
-const GOALS = { give };
-export { GOALS };
+goals('sim/giftplan', { give: [give, 2070] });

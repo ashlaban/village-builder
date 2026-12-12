@@ -52,7 +52,7 @@ const TILE_CHAINS = {
     offer: 'Build the farmstead here',
     done: 'the farmstead placed, its timber carried and its shelter raised',
   },
-  fell: {
+  wood: {
     name: 'Fell timber',
     icon: () => actIcon('chop'),
     offer: 'Fell timber here',
@@ -70,7 +70,7 @@ const TILE_CHAINS = {
     offer: 'Build',
     done: 'the next building raised until it is finished',
   },
-  foundation: {
+  stonebase: {
     name: 'Lay a stone foundation',
     icon: () => goodIcon('stone'),
     offer: 'Build',

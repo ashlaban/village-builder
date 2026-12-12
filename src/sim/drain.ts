@@ -12,7 +12,7 @@ import { declare } from './makings.ts';
 import { siteTerms } from './fieldplans.ts';
 import { DITCH, ditchOf, ditchDug } from './soil.ts';
 import { onField } from './fieldwork.ts';
-import { jobs } from './tasks.ts';
+import { jobs, goals } from './tasks.ts';
 // through the verb project, and the ditching, dug by the household's hands at the field
 // Design: design.md, Goods and the farming year (Yield over time); docs/review-yields.md, 2.5. A field's wetness is its tile's moisture
 // (sim/crops' wetLoss, slice 10's plan VB-190, 5.1); its ditch takes away a share of the loss and silts (sim/soil's DITCH, ditchOf). A
@@ -195,6 +195,6 @@ const drainGoal: GoalKind = {
         };
   },
 };
-const GOALS = { drain: drainGoal };
+goals('sim/drain', { drain: [drainGoal, 2110] });
 jobs('sim/drain', KINDS, { ditch: 710 });
-export { DRAIN, KINDS, GOALS, drainScore, bar as drainBar, bestField, fieldWhy, ditchHours };
+export { DRAIN, KINDS, drainScore, bar as drainBar, bestField, fieldWhy, ditchHours };

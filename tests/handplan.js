@@ -55,7 +55,7 @@ const handStart = (seed = 7, play = true) => {
   const f = st.farmsteads[0],
     v = st.villages[f.village],
     tile = v.wood.find((t) => st.w.trees[t] >= 3);
-  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { fell: tile, n: 2 }), true);
+  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { wood: tile, n: 2 }), true);
   let L = Sim.supplyOutlook(st, 0).fuel.parts.left;
   assert(
     L.some((x) => x.what === 'fell' && x.tile === tile),
@@ -185,7 +185,7 @@ for (const seed of [7, 9])
       f = st.farmsteads[0],
       v = st.villages[f.village],
       tile = v.wood.find((t) => st.w.trees[t] >= 3);
-    assert.strictEqual(Sim.plan(st, id, 'add', { fell: tile, n: 2 }), true);
+    assert.strictEqual(Sim.plan(st, id, 'add', { wood: tile, n: 2 }), true);
     assert.strictEqual(Sim.plan(st, id, 'add', { firewood: f.house }), true);
     let home = null,
       at = null;

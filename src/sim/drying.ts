@@ -23,7 +23,7 @@ import * as Pot from './pot.ts';
 import { dailyNeed, floorOf, spareDays } from './hunger.ts';
 import * as Value from './value.ts';
 import { stock } from './fish.ts';
-import { jobs } from './tasks.ts';
+import { jobs, goals } from './tasks.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -193,7 +193,7 @@ const fishingGoal: GoalKind = {
   // the plan asks its head at once for a trip it would post but has not, so a task added is fished the same day
   ask: (st: State, hid: number, task) => !!task && fishing(cal(st.t)) && !st.jobs.has(fishKey(hid, task.site)),
 };
-const GOALS = { fishing: fishingGoal };
+goals('sim/drying', { fishing: [fishingGoal, 2080] });
 // A trip's catch, in rations: the bank's (sim/fish, lowering the stock of water that runs down), BOAT.catch times it from a boat, and
 // BOAT.leaky of that from a boat untarred too long (VB-301).
 // `frac`: the share of the trip's hours fished (VB-1748: a trip cut at its work brings what its hours so far have yielded)
@@ -537,7 +537,6 @@ export {
   DRY,
   BOAT,
   KINDS,
-  GOALS,
   FISHING_MAX,
   herringSalt,
   villageFishes,

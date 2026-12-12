@@ -195,11 +195,11 @@ const RECIPE_CHAIN = {
   plant: { at: ['land'], needs: ['seed'], gives: ['field'], says: 'a field broken and sown' },
   hay: { at: ['meadow'], needs: [], gives: ['hay'] },
   harvest: { at: ['field'], needs: [], gives: ['sheaves', 'grain'] },
-  fell: { at: ['woods'], needs: [], gives: ['timber'] },
+  wood: { at: ['woods'], needs: [], gives: ['timber'] },
   firewood: { at: ['house'], needs: ['timber'], gives: ['firewood'] },
   farmstead: { at: ['land'], needs: ['timber'], gives: ['house'] },
   upgrade: { at: ['house'], needs: ['timber'], gives: ['house'] },
-  foundation: { at: ['house'], needs: ['stone'], gives: ['house'] },
+  stonebase: { at: ['house'], needs: ['stone'], gives: ['house'] },
   outbuilding: { at: ['farm'], needs: ['timber'], gives: [] },
 };
 const recipeIcon = (k) => (k[0] === '!' ? actIcon(k.slice(1)) : goodIcon(k));

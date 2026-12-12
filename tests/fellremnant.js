@@ -18,16 +18,16 @@ const hh = st.households[st.pawns[id].household],
 for (let d = 0; d < 24; d++) Sim.advance(st, Sim.DAY); // into spring, the cart free
 let tile = -1;
 for (const [t, d] of bfs(st.w, f.house, 5, walkable(st.w)).dist)
-  if (d >= 2 && st.w.trees[t] >= 30 && K.goalWhy(st, id, 'fell', t) === null) {
+  if (d >= 2 && st.w.trees[t] >= 30 && K.goalWhy(st, id, 'wood', t) === null) {
     tile = t;
     break;
   }
 assert(tile >= 0, 'a wooded tile to fell');
 const trees = st.w.trees[tile];
-assert.strictEqual(Sim.plan(st, id, 'add', { fell: tile, n: 20 }), true);
-for (let h = 0; h < 24 * 8 && Sim.planView(st, id).tasks.some((t) => t.kind === 'fell'); h++) Sim.advance(st, 1);
+assert.strictEqual(Sim.plan(st, id, 'add', { wood: tile, n: 20 }), true);
+for (let h = 0; h < 24 * 8 && Sim.planView(st, id).tasks.some((t) => t.kind === 'wood'); h++) Sim.advance(st, 1);
 const P = Sim.planView(st, id);
-assert(!P.tasks.some((t) => t.kind === 'fell'), 'the fell task ended');
+assert(!P.tasks.some((t) => t.kind === 'wood'), 'the fell task ended');
 assert.strictEqual(P.last && P.last.which, 'home', `it ended home: ${JSON.stringify(P.last)}`);
 const left = (st.lying || []).filter((l) => l.tile === tile && l.kind === 'wood' && l.owner.id === hh.id);
 assert.strictEqual(left.length, 0, `none of its timber lies at the woods: ${JSON.stringify(left.map((l) => l.n))}`);

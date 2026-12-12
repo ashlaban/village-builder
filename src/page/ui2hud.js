@@ -421,7 +421,7 @@ const UI_CLICKS = {
     sayResult(r, `Offered ${gives.n} ${gives.good} for ${wants.n} ${wants.good} to ${st.pawns[+d.with].given}.`);
   },
   fell: (d) =>
-    sayResult(playerPlan('add', { fell: +d.tile, n: +d.n }), `Added to the plan: felling, ${plural(+d.n, 'load')}.`),
+    sayResult(playerPlan('add', { wood: +d.tile, n: +d.n }), `Added to the plan: felling, ${plural(+d.n, 'load')}.`),
   trips: (d) =>
     sayResult(
       playerPlan('add', { [TRIPS[d.of].goal]: +d.tile, n: +d.n }),

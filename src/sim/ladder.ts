@@ -159,7 +159,7 @@ function planned(st: State, f: Farmstead, what: string) {
 function plannedIn(pp: { tasks: PawnTask[] }, f: Farmstead, what: string) {
   if (what === 'shelter') return pp.tasks.some((t) => t.key === undefined && t.kind === 'farmstead');
   if (what === 'foundation')
-    return pp.tasks.some((t) => t.key === undefined && t.kind === 'foundation' && t.site === f.house);
+    return pp.tasks.some((t) => t.key === undefined && t.kind === 'stonebase' && t.site === f.house);
   const kind = Object.hasOwn(OUTBUILDINGS, what) ? 'outbuilding' : 'upgrade';
   return pp.tasks.some((t) => t.key === undefined && t.kind === kind && t.site === f.house && t.what === what);
 }

@@ -20,20 +20,12 @@ import * as M_sim_methods from './methods.ts';
 import { ROLES, STAND_KEYS } from './roles.ts';
 import { pawnPlan, householdTasks, villagePlan } from './steps.ts';
 import { VERBS } from './commands.ts';
-import { joinJobs, sharedRule } from './tasks.ts';
+import { joinJobs, sharedRule, GOALS as TASK_GOALS } from './tasks.ts';
 import { landProject, projectsOf } from './projects.ts';
 import * as M_sim_fieldwork from './fieldwork.ts';
 import * as Fieldwork from './fieldwork.ts';
-import * as Meadows from './meadows.ts';
-import * as M_sim_deer from './deer.ts';
 import { doneOf } from './progress.ts';
 import * as Expansion from './expansion.ts';
-import * as M_sim_camp from './camp.ts';
-import * as M_sim_giftplan from './giftplan.ts';
-import * as Drying from './drying.ts';
-import * as M_sim_drain from './drain.ts';
-import * as Wood from './wood.ts';
-import * as Chores from './chores.ts';
 import * as Commons from './commons.ts';
 import * as M_sim_sites from './sites.ts';
 // ranks, and holds the order in which sim/jobs asks the kinds' rules (ASK). A kind's record lives with its domain (VB-418). It joins
@@ -344,9 +336,9 @@ for (const e of ASK.field) {
   for (const g of ASK.stages[e[0]]) (ASK.fieldAt[g] ||= []).push(e);
 }
 // ---- goals (VB-1777; docs/plans/four-scales/README.md, 3.2): a task at a tile carried through several steps, for any pawn ----
-// A goal kind is declared as data by the domain whose kinds carry its steps, beside their rules (GOALS): sim/fieldwork's plant and
-// harvest, sim/meadows' hay, sim/wood's fell and firewood, sim/camp's farmstead, joined here in that order; sim/upgrade contributes
-// upgrade, foundation and outbuilding at load, before the first seed. Each step is a job of a kind whose methods carry it (sim/methods,
+// A goal kind is declared as data by the domain whose kinds carry its steps, beside their rules, with sim/tasks goals: a task kind with
+// both parts (hay, wood, firewood) is a goal whose own job is one of its steps; sim/upgrade declares upgrade, stonebase and outbuilding
+// at load, before the first seed. Each step is a job of a kind whose methods carry it (sim/methods,
 // sim/doing). A goal kind's fields: noun; mark (the land project a marked or a free tile begins, 'field' or 'meadow', or null) and
 // project(st, hh, tile) (the project it would make, read only); kinds (the job kinds that carry it: sim/ahead's gaps, sim/outlook's
 // cover); which (why its task leaves); args(g, st, id) (its own args, or why not; optional); at(st, hid, tile, task) (what of the
@@ -390,18 +382,8 @@ export type GoalKind = {
   keyed?: boolean; // its jobs are its own by their keys only, not every job of its kinds (sim/drying's fishing: the rule's own trips are not)
   once?: boolean; // its act done once is the whole task (sim/giftplan): met when begun (sim/controller planBegun)
 };
-const GOALS: Record<string, GoalKind> = {
-  plant: Fieldwork.GOALS.plant,
-  hay: Meadows.GOALS.hay,
-  harvest: Fieldwork.GOALS.harvest,
-  ...Wood.GOALS,
-  ...M_sim_camp.GOALS,
-  ...M_sim_giftplan.GOALS,
-  ...Drying.GOALS,
-  ...M_sim_deer.GOALS,
-  ...Chores.GOALS,
-  ...M_sim_drain.GOALS,
-};
+// The goal kinds, as their modules declare them (sim/tasks goals); sim/upgrade's are declared after this module loads.
+const GOALS: Record<string, GoalKind> = TASK_GOALS;
 // The goal kind of task t (a task at a tile: no key), or null for a task by key.
 const goalOf = (t: PawnTask) => (t.key === undefined && GOALS[t.kind] ? t.kind : null);
 const homeOf = (st: State, hid: number) => {

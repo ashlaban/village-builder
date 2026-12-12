@@ -34,11 +34,11 @@ const LANE_NOUN = {
   hay: 'The haymaking',
   harvest: 'The harvest',
   farmstead: 'The farmstead',
-  fell: 'The felling',
+  wood: 'The felling',
   give: 'The gift',
   firewood: 'The firewood',
   upgrade: 'The building',
-  foundation: 'The foundation',
+  stonebase: 'The foundation',
   outbuilding: 'The outbuilding',
 };
 const laneNoun = (t) =>
@@ -512,11 +512,11 @@ const LANE_SHORT = {
   hay: 'Hay',
   harvest: 'Harvest',
   farmstead: 'Farmstead',
-  fell: 'Felling',
+  wood: 'Felling',
   give: 'Gift',
   firewood: 'Firewood',
   upgrade: 'Build',
-  foundation: 'Foundation',
+  stonebase: 'Foundation',
   outbuilding: 'Outbuilding',
 };
 const laneShort = (t) =>

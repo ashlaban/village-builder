@@ -46,6 +46,21 @@ function jobs(
     task(owner, name, ask.length ? { order, job: kinds[name], ask } : { order, job: kinds[name] });
   }
 }
+// The goal kinds of module `owner`: a bare record is the goal part of the module's own job of that name (a task of the plan whose own
+// job is one of its steps: hay, wood, firewood); [record, order] a kind that is a goal alone.
+function goals(owner: string, at: Record<string, GoalKind | [GoalKind, number]>) {
+  for (const [name, a] of Object.entries(at)) {
+    if (Array.isArray(a)) {
+      task(owner, name, { order: a[1], goal: a[0] });
+      continue;
+    }
+    const t = TASKS.get(name);
+    if (!t || t.owner !== owner || t.goal)
+      throw new Error(`sim/tasks: ${owner} has no job ${name} of its own to make a goal of`);
+    t.goal = a;
+    GOALS[name] = a;
+  }
+}
 // Declares a rule shared by several kinds, placed in group `where` at `order`.
 function sharedRule(owner: string, where: AskWhere, order: number, rule: SharedRule['rule']) {
   atLoad();
@@ -89,4 +104,4 @@ function sharedRuleOf(owner: string, name: string) {
   if (!r) throw new Error(`sim/tasks: ${owner} declares no shared rule ${name}`);
   return r.rule;
 }
-export { task, jobs, sharedRule, joinJobs, taskList, sharedRuleOf, GOALS };
+export { task, jobs, goals, sharedRule, joinJobs, taskList, sharedRuleOf, GOALS };

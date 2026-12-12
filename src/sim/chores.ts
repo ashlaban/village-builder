@@ -19,7 +19,7 @@ import { dailyNeed, floorOf, spareDays, spareUrgency } from './hunger.ts';
 import * as Carts from './carts.ts';
 import * as Value from './value.ts';
 import { plansIn, taskAt, goalGot } from './steps.ts';
-import { jobs } from './tasks.ts';
+import { jobs, goals } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -88,7 +88,7 @@ const brewingGoal: GoalKind = {
   hold: (st: State, hid: number) => (brewGrain(st, st.households[hid]) ? null : ['brewgrain', BREW.grain]),
   ask: (st: State, hid: number, task) => !!task && !st.jobs.has(brewKey(hid)) && brewGrain(st, st.households[hid]),
 };
-const GOALS = { brewing: brewingGoal };
+goals('sim/chores', { brewing: [brewingGoal, 2100] });
 const brewWanted = (st: State, hh: Household) =>
   Stores.aleOf(st, hh) < target(st, hh, 'ale') && Stores.grainOf(hh) - floorOf(st, hh) >= BREW.grain;
 // Gathering: from summer day FORAGE.from + 1 to the end of autumn.
@@ -359,4 +359,4 @@ jobs('sim/chores', KINDS, {
   brew: [80, ['farmAfterPlans', 90]],
   gather: [490, ['farmAfterPlans', 130]],
 });
-export { KINDS, GOALS, BREWING_MAX, cookWanted };
+export { KINDS, BREWING_MAX, cookWanted };

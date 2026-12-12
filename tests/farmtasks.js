@@ -114,7 +114,7 @@ function run(st, kind, days = 80) {
       building: null,
     },
   ]);
-  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { foundation: f.house + 1 })), /house is not at/);
+  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { stonebase: f.house + 1 })), /house is not at/);
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house })), /name the outbuilding/);
   assert.match(
     String(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house, what: 'tower' })),
@@ -122,12 +122,12 @@ function run(st, kind, days = 80) {
   );
   const other = st.farmsteads.find((g) => g.id !== f.id);
   assert.match(
-    String(Sim.plan(st, st.player.pawn, 'add', { foundation: other.house })),
+    String(Sim.plan(st, st.player.pawn, 'add', { stonebase: other.house })),
     /house is not at/,
     "another's house",
   );
-  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { foundation: f.house }), true);
-  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { foundation: f.house })), /planned already/);
+  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { stonebase: f.house }), true);
+  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { stonebase: f.house })), /planned already/);
   v = Sim.farmView(st, f.id, st.player && st.player.pawn);
   assert.strictEqual(v.foundation.planned, true);
   assert.strictEqual(v.foundation.why, 'the stone foundation is planned already');
@@ -147,8 +147,8 @@ function run(st, kind, days = 80) {
 {
   const { st, hh, f } = village();
   const t0 = st.t;
-  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { foundation: f.house }), true);
-  const { waits, laid } = run(st, 'foundation');
+  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { stonebase: f.house }), true);
+  const { waits, laid } = run(st, 'stonebase');
   assert.strictEqual(
     VB['sim/steps'].taskPlan(st, st.player.pawn).last.which,
     'raised',
@@ -162,7 +162,7 @@ function run(st, kind, days = 80) {
   const v = Sim.farmView(st, f.id, st.player && st.player.pawn);
   assert.strictEqual(v.foundation.grade, 'stone');
   assert.strictEqual(v.foundation.why, `the house at ${f.name} stands on stone`);
-  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { foundation: f.house })), /stands on stone/);
+  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { stonebase: f.house })), /stands on stone/);
   assert.strictEqual(v.rung, 'cottage', 'a cottage on stone');
   sound(st, 'raised');
   console.log(
@@ -172,10 +172,10 @@ function run(st, kind, days = 80) {
 // ---- 3. the task authored stands, the switch on or off (VB-1753; it waited for the slack on automatic): the plan says when ----
 {
   const { st, hh, f } = village();
-  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { foundation: f.house }), true);
+  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { stonebase: f.house }), true);
   Stores.put(st, hh, 'stone/granite', BUILD.foundationStone, 'pick');
   Sim.setAuto(st, st.player.pawn, true);
-  const r = chainSteps(st, hh.id, 'foundation', f.house).steps;
+  const r = chainSteps(st, hh.id, 'stonebase', f.house).steps;
   assert.deepStrictEqual(
     r.map((y) => y.kind),
     ['raise'],
@@ -183,7 +183,7 @@ function run(st, kind, days = 80) {
   assert.strictEqual(r[0].from, -Infinity, 'on automatic, in spring, the authored raising does not wait for the slack');
   setAutoOff(st, st.player.pawn);
   assert.strictEqual(
-    chainSteps(st, hh.id, 'foundation', f.house).steps[0].from,
+    chainSteps(st, hh.id, 'stonebase', f.house).steps[0].from,
     -Infinity,
     'by hand, the plan says when',
   );
@@ -255,14 +255,14 @@ function run(st, kind, days = 80) {
     true,
     'a byre beside the barn at the house',
   );
-  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { foundation: f.house }), true, 'the foundation beside both');
+  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { stonebase: f.house }), true, 'the foundation beside both');
   assert.match(
     String(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house, what: 'barn' })),
     /already planned/,
     'one barn',
   );
   assert.match(
-    String(Sim.plan(st, st.player.pawn, 'add', { foundation: f.house })),
+    String(Sim.plan(st, st.player.pawn, 'add', { stonebase: f.house })),
     /planned already/,
     'one foundation',
   );
@@ -283,7 +283,7 @@ function run(st, kind, days = 80) {
   for (
     let i = 0;
     i < 120 * 240 &&
-    VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'outbuilding' || t.kind === 'foundation');
+    VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'outbuilding' || t.kind === 'stonebase');
     i++
   ) {
     Sim.advance(st, 0.1);

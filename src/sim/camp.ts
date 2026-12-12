@@ -21,6 +21,7 @@ import { leaveAt } from './droving.ts';
 import * as Stores from './stores.ts';
 import { stakedEach, stakeShelter } from './building.ts';
 import { LANDING } from './landing.ts';
+import { goals } from './tasks.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -486,12 +487,11 @@ const farmstead: GoalKind = {
     return !!(y && !y.job && y.from <= st.t);
   },
 };
-const GOALS = { farmstead };
+goals('sim/camp', { farmstead: [farmstead, 2060] });
 const X_PAGE = ['placeWhy'] as const;
 export {
   X_PAGE as PAGE,
   BUILDS,
-  GOALS,
   stakedHome,
   makeCamp,
   campAt,

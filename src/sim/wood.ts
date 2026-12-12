@@ -18,7 +18,7 @@ import * as M_sim_cottageplan from './cottageplan.ts';
 import * as M_sim_expansion from './expansion.ts';
 import * as Value from './value.ts';
 import { roofless } from './building.ts';
-import { jobs } from './tasks.ts';
+import { jobs, goals } from './tasks.ts';
 //   carry it home (wood; the goal fell), cut it into firewood at the house (firewood) or where it lies (cutpile; the goal firewood, VB-1931),
 //   with the woodpile's reads the other modules take (fuelFree, timberOf, pileOf, fireAmount) and the hours of a load (WOOD_HOURS)
 // Like sim/chores, it takes from the world (sim/forest's trees, sim/lying's piles) and puts into the house (sim/stores' timber and wood), so
@@ -69,7 +69,7 @@ function cuttableAt(st: State, hid: number, tile: number) {
 // The loads a fell task at `tile` of a plan of household hid's members has still to bring home (0 when there is none; the fell goal).
 const plannedLeft = (st: State, hid: number, tile: number) => {
   for (const pp of plansIn(st, hid)) {
-    const t = pp.tasks.find((x) => x.key === undefined && x.kind === 'fell' && x.site === tile);
+    const t = pp.tasks.find((x) => x.key === undefined && x.kind === 'wood' && x.site === tile);
     if (t) return (t.n || 1) - (t.got || 0);
   }
   return 0;
@@ -323,7 +323,7 @@ const KINDS: Record<string, JobKind> = {
       for (const pp of plansIn(st, hh.id))
         for (const t of pp.tasks)
           if (
-            t.kind === 'fell' &&
+            t.kind === 'wood' &&
             t.key === undefined &&
             (t.got || 0) < (t.n || 1) &&
             (st.w.trees[t.site] > 0 || leftAtFell(st, hh.id, t.site).wood > 0)
@@ -474,7 +474,7 @@ const fell: GoalKind = {
   at: (st: State, hid: number, tile: number) => {
     const f = homeOf(st, hid);
     if (!f || st.households[hid].dissolved || !st.villages[f.village]) return null;
-    const t = taskAt(st, hid, 'fell', tile);
+    const t = taskAt(st, hid, 'wood', tile);
     return { f, tile, n: t ? t.n : 1, got: t ? t.got : 0 };
   },
   none: () => 'the household has no farm to carry timber home to',
@@ -520,7 +520,7 @@ function woodTile(st: State, j: Job) {
 const fellPlanned = (st: State, hid: number) =>
   plansIn(st, hid).some((pp) =>
     pp.tasks.some(
-      (t) => t.key === undefined && t.kind === 'fell' && t.got !== undefined && t.n !== undefined && t.got < t.n,
+      (t) => t.key === undefined && t.kind === 'wood' && t.got !== undefined && t.n !== undefined && t.got < t.n,
     ),
   );
 // The cuttings where timber lies (KINDS.cutpile): one for each firewood task off the house of a plan of the household's members, while
@@ -601,6 +601,6 @@ const firewood: GoalKind = {
     return timberFree(st, hh) > 0 && !st.jobs.has(`firewood:h${hid}`);
   },
 };
-const GOALS = { fell, firewood };
 jobs('sim/wood', KINDS, { wood: [50, ['farmAfterPlans', 40]], firewood: [880, ['farmAfterPlans', 50]], cutpile: 890 });
-export { KINDS, GOALS, WOOD_HOURS, FELL_MAX, fireAmount, fuelFree, timberOf, timberFree, pileOf };
+goals('sim/wood', { wood: fell, firewood });
+export { KINDS, WOOD_HOURS, FELL_MAX, fireAmount, fuelFree, timberOf, timberFree, pileOf };

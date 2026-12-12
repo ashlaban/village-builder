@@ -23,7 +23,7 @@ import { spareUrgency } from './hunger.ts';
 import { trample } from './fields.ts';
 import { isStanding } from './landyear.ts';
 import { fenceCondition } from './belongings.ts';
-import { jobs } from './tasks.ts';
+import { jobs, goals } from './tasks.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -269,7 +269,7 @@ const huntingGoal: GoalKind = {
   ask: (st: State, hid: number, task) =>
     !!task && huntSeason(M_sim_rules.cal(st.t)) && !st.jobs.has(huntKey(hid, task.site)),
 };
-const GOALS = { hunting: huntingGoal };
+goals('sim/deer', { hunting: [huntingGoal, 2090] });
 // The job kind (sim/kinds registers it, with the urgency of the household's spare food, fishing's until it took its worth from
 // sim/value): in autumn and winter, a trip to the house's hunting ground; foraging work for the men alone (ROLES' exceptions), from
 // DEER.hunt.minAge. The pawn comes home with or without a kill.
@@ -314,4 +314,4 @@ M_sim_methods.trip(KIND, 'game', {
   },
 });
 jobs('sim/deer', { hunt: KIND }, { hunt: [590, ['farmAfterPlans', 190]] });
-export { edgeTile, stock, density, recount, initDeer, deerGraze, browseCrops, ground, hunt, KIND, GOALS, HUNTING_MAX };
+export { edgeTile, stock, density, recount, initDeer, deerGraze, browseCrops, ground, hunt, KIND, HUNTING_MAX };
