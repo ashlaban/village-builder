@@ -33,6 +33,12 @@ import { OUTER } from './days.ts';
 import * as M_sim_gifts from './gifts.ts';
 import { harvestAfter } from './loans.ts';
 import { avradOf } from './soil.ts';
+// The obligation fields this module owns, declared beside their code (the shared record is src/types.ts's ObligationBase).
+declare module '../types.ts' {
+  interface ObligationBase {
+    extensions?: number; // the years a defaulted debt was extended, by its creditor or a hearing (CASE.writeOff)
+  }
+}
 // meeting; Remedies; Partial failure; target-v2 4.5): on its planning day the creditor's holder presses, extends a year or forgives it
 // (the verbs press, extend, forgive); a debt pressed is a case on the agenda of the debtor's village's next meeting, heard there by the
 // village's practice (sim/decisions); upheld, the debtor household owes days of work (an outer levy of source `debt`, sim/levies), each
@@ -55,8 +61,19 @@ M_sim_eventkinds.eventKinds('sim/enforcement', {
 // left over its own household's year's need) + ambition × (its ambition − 0.5) − opinion × (its opinion of the debtor's holder): it
 // presses above `press`, forgives below `forgive`, and extends a year between. A voice upholds when base + its opinion of the
 // creditor's holder − its opinion of the debtor's − owing (its household owes a debt itself) + leaning × (its attitude to "land" less
-// that to "labour" on "Debts are paid with") is above 0. The agent's starting values (VB-315), not measured.
-const CASE = { debt: 2, ambition: 1, opinion: 1, press: 0, forgive: -0.3, base: 0.1, owing: 0.3, leaning: 1 };
+// that to "labour" on "Debts are paid with") is above 0. The agent's starting values (VB-315), not measured. `writeOff`: the times a
+// debt may be extended; the next extension writes it off (Kim, 13 Dec 2026).
+const CASE = {
+  debt: 2,
+  ambition: 1,
+  opinion: 1,
+  press: 0,
+  forgive: -0.3,
+  base: 0.1,
+  owing: 0.3,
+  leaning: 1,
+  writeOff: 3,
+};
 // the memory a creditor's holder keeps of a debtor whose debt it was refused at a hearing, or that lapsed with its household
 Object.assign(SOCIAL.memories, {
   debtUnpaid: { label: 'Left a debt to us unpaid', v: -0.15, cap: -0.45, days: 3 * YEAR_DAYS },
@@ -197,10 +214,40 @@ register('press', {
     personEvent(st, c.actor, 'debtPressed', text, at(st, o));
   },
 });
-// The loan extended a year: due again at the first harvest at least half a year on, defaulted if unpaid there
+// The loan extended a year: due again at the first harvest at least half a year on, defaulted if unpaid there. Extended CASE.writeOff
+// times already, it is written off instead (Kim, 13 Dec 2026: debtors' meetings no longer keep a debt alive forever): given up as lost,
+// its worth booked as goodwill to the debtor's holder, as a debt forgiven.
+VB.counter('debtsWrittenOff', 'Debts written off after CASE.writeOff extensions (sim/enforcement; Kim, 13 Dec 2026)');
 function extendLoan(st: State, o: Obligation) {
+  const n = (o.extensions ?? 0) + 1;
+  if (n > CASE.writeOff) return void writeOff(st, o);
+  o.extensions = n;
   Obligations.extend(st, o.id, harvestAfter(st.t + YEAR / 2));
   VB.count.debtsExtended++;
+}
+function writeOff(st: State, o: Obligation) {
+  const by = agentFor(st, o.creditor),
+    dh = debtorHolder(st, o),
+    left = Obligations.left(o),
+    hh = st.households[o.debtor.id];
+  drop(st, o.id);
+  for (const x of levies(st, o)) Obligations.lapse(st, x.id, 'the debt they worked off was written off');
+  if (by !== null) Obligations.forgive(st, o.id, by);
+  else Obligations.lapse(st, o.id, 'written off, with none to act for its creditor');
+  if (by !== null && dh !== null && by !== dh && left > 0) book(st, by, dh, left);
+  VB.count.debtsWrittenOff++;
+  if (by !== null)
+    personEvent(
+      st,
+      by,
+      'debtForgiven',
+      `Wrote off a debt of ${Math.round(left)} grain, extended ${CASE.writeOff} times`,
+      {
+        n: Math.round(left),
+        other: dh,
+        ...atHousehold(st, hh),
+      },
+    );
 }
 // extend(target: a loan defaulted): its creditor's agent gives it a year more
 register('extend', {

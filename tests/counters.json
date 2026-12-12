@@ -143,6 +143,7 @@
   "debtsForgiven": 0,
   "debtsWeighed": 0,
   "keepsPressed": 0,
+  "debtsWrittenOff": 0,
   "casesHeard": 0,
   "casesUpheld": 0,
   "caseBallots": 0,

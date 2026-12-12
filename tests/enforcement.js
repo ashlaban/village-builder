@@ -311,4 +311,25 @@ function another(st, a, b, owes) {
   assert(![...(st.titles ? st.titles.values() : [])].some((t) => t.basis === 'foreclosed'), 'no foreclosed title');
   assert(levyOf(st, o), 'days of work laid instead');
 }
+{
+  // a debt extended CASE.writeOff times is written off at the next extension, its worth booked as goodwill as a debt forgiven (Kim, 13 Dec 2026)
+  const { st, a, b, o } = defaulted(50);
+  const ext = () => issue(st, { actor: b.holder, verb: 'extend', target: o.id, args: {}, source: 'planner' });
+  assert.strictEqual(ext(), true);
+  assert.strictEqual(o.extensions, 1, 'extended once');
+  assert(Obligations.isLive(o), 'still owed');
+  o.extensions = Enforcement.CASE.writeOff;
+  o.status = 'defaulted';
+  const g0 = balance(st, b.holder, a.holder),
+    w0 = VB.count.debtsWrittenOff;
+  assert.strictEqual(ext(), true);
+  assert(!Obligations.isLive(o), 'written off');
+  assert.strictEqual(VB.count.debtsWrittenOff, w0 + 1);
+  assert.strictEqual(o.status, 'forgiven', 'given up, as a debt forgiven');
+  assert(
+    balance(st, b.holder, a.holder) > g0,
+    "its worth booked as goodwill, to the creditor's credit with the debtor",
+  );
+  assert.deepStrictEqual(checkState(st), [], 'invariants written off');
+}
 console.log('enforcement: ok');
