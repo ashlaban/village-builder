@@ -1,0 +1,32 @@
+# Temporary (12 Dec 2026, thread "Investigate the debt spiral in long runs"; removed before any PR merges): 200-year founders runs,
+# seeds 1-8, a line a year on debts, loans, rents, cases and tenancies; saves at years 100, 160 and 200.
+name: Debt runs (temporary)
+on:
+  push:
+    branches: [claude/project-thread-g7eca1]
+    paths: ['.github/debt/**', '.github/workflows/debt.yml']
+permissions:
+  contents: read
+jobs:
+  debt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --max-old-space-size=12000 .github/debt/probe.js . ${DEBT_SCEN:-founders} ${{ matrix.seed }} 200 debt-${{ matrix.seed }}.jsonl 100,160,200
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: debt-${{ matrix.seed }}
+          path: |
+            debt-${{ matrix.seed }}.jsonl
+            save-*.json.gz
