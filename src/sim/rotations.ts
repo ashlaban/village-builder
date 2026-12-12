@@ -182,7 +182,10 @@ function rotationWorth(
   const s = soilAhead(R, soil / f.fields.length),
     sown = Math.min((f.fields.length * crops.length) / R.length, Math.max(1, hands));
   let per = 0;
-  for (const k of crops) per += ((CROPS[k].yield ?? 0) * bias[k] * s * FIELDS.expect) / crops.length;
+  for (const k of crops) {
+    const again = R[(R.indexOf(k) + R.length - 1) % R.length] === k ? 1 - SOIL.again : 1; // sown on its own stubble
+    per += ((CROPS[k].yield ?? 0) * bias[k] * s * again * FIELDS.expect) / crops.length;
+  }
   const food = sown * per;
   return Math.min(food, need) + 0.1 * Math.max(0, food - need);
 }
