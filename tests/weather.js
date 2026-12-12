@@ -49,6 +49,43 @@ console.log(
 for (const k of ['rye', 'peas']) console.log(`${k}: ${fmt(stats(years.map((x) => x[k])))}`);
 assert.ok(Math.abs(b.mean - uniform.mean) < 0.01, `barley's mean ${b.mean} is the old factor's`);
 assert.ok(Math.abs(b.sd - uniform.sd) < 0.015, `barley's spread ${b.sd} is the old factor's`);
+// ---- hard years (WEATHER.hard; Kim, 13 Dec 2026): off at p 0; on, about p of years, more after a hard one, a cold wet summer, an
+// early frost, and barley's factor below the normal year's ----
+{
+  const H = W.WEATHER.hard,
+    was = H.p;
+  const draw = (p, n) => {
+    H.p = p;
+    const st = { rng: { weather: makeStream(11, 'weather') }, weather: [], record: [], t: 0 },
+      out = [];
+    for (let y = 1; y <= n; y++) {
+      for (let s = 0; s < 4; s++) W.seasonBegins(st, { year: y, season: s }, true);
+      const now = st.weather[st.weather.length - 1];
+      out.push({ hard: !!now.hard, frost: now.frost, summer: now.seasons[1], barley: W.cropFactor(st, 'barley') });
+    }
+    return out;
+  };
+  try {
+    assert.ok(!draw(0, 200).some((x) => x.hard), 'p 0: no hard year');
+    const ys = draw(0.1, 2000),
+      hard = ys.filter((x) => x.hard),
+      after = ys.filter((x, i) => i > 0 && ys[i - 1].hard),
+      share = hard.length / ys.length;
+    console.log(
+      `hard years at p 0.1: ${(100 * share).toFixed(1)}%, after a hard one ${((100 * after.filter((x) => x.hard).length) / after.length).toFixed(0)}%`,
+    );
+    assert.ok(share > 0.08 && share < 0.16, `about a tenth of years hard (runs lift it): ${share}`);
+    assert.ok(after.filter((x) => x.hard).length / after.length > 0.2, 'hard years come in runs');
+    for (const x of hard) {
+      assert.ok(x.summer[0] <= -0.4 && x.summer[1] >= 0.3, 'a hard summer is cold and wet');
+      assert.ok(x.frost >= H.frostFrom && x.frost < W.WEATHER.frostFrom, 'its frost falls early');
+    }
+    const mean = (a) => a.reduce((t, x) => t + x.barley, 0) / a.length;
+    assert.ok(mean(hard) < mean(ys.filter((x) => !x.hard)) - 0.15, 'barley reads worse in a hard year');
+  } finally {
+    H.p = was;
+  }
+}
 const corr = (k) => {
   const xs = years.map((x) => x.barley),
     ys = years.map((x) => x[k]),
