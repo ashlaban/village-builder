@@ -253,6 +253,8 @@ function farmSites(hh) {
 }
 // Tile i as the place panel and its ring show it (page/ui2place): what it is, how it stands (facts: chips, their words behind a tap),
 // and what the settler can do there (acts, as data). While a building is being placed, the site's reading instead (page/ui2build).
+// The goals the tile ring offers as chains of the plan, in this order (the others have acts of their own: Fell, Give, Build).
+const RING_CHAINS = ['plant', 'hay', 'harvest', 'drain'];
 /** @returns {PlaceView} */
 function placeView(i, id, hh, f) {
   if (ui.place) return placingView(i);
@@ -421,29 +423,23 @@ function placeView(i, id, hh, f) {
       if (a) acts.push(a);
     }
   }
-  const here = (V.projects || []).find((p) => p.tile === i) || null, // the project under way on this tile, of several (VB-1651)
-    making = !!here && here.what === 'field',
-    unsown = fi >= 0 && !['sown', 'growing', 'ripe', 'stooks'].includes(f.fields[fi].stage);
-  // the chains this tile may take, by what stands on it; the sim says why not when one is pressed and refused
+  const here = (V.projects || []).find((p) => p.tile === i) || null; // the project under way on this tile, of several (VB-1651)
   // a free tile the head's own check takes for a field or a meadow: a task there begins it in its turn, beside any other (VB-1651)
   const none = { field: new Set(), meadow: new Set() },
     free = i !== f.house && fi < 0 && mi < 0 && !here && !placed ? farmSites(hh) : none;
   // any tile of grass the farm may mow (Kim, 2 Dec: Make hay on any grass tile): the sim's hay goal takes it as a place of the year
-  const grassy = fi < 0 && mi < 0 && i !== f.house && !!VB['sim/kinds'].GOALS.hay.at(st, hh.id, i),
+  const K = VB['sim/kinds'],
+    grassy = fi < 0 && mi < 0 && i !== f.house && !!K.GOALS.hay.at(st, hh.id, i),
     offer = (c) =>
       (!(c === 'hay' && grassy) && (free.field.has(i) || free.meadow.has(i)) && TILE_CHAINS[c].fresh) ||
       TILE_CHAINS[c].offer;
+  // the chains of the ring: each where the sim takes it now (sim/kinds goalWhy, the check a press makes); one that applies to what
+  // stands here but is refused now says why behind the tile's "i" (a field whose sowing is over: when it opens again)
   const gap = planGapsShown().find((g) => g.tile === i),
-    marked = V.tiles.field === i ? 'plant' : V.tiles.meadow === i ? 'hay' : null,
-    making2 = !!here && here.what === 'meadow',
-    chains = [
-      (making || unsown || marked === 'plant' || free.field.has(i)) && 'plant',
-      Sim.planGaps && (mi >= 0 || making2 || marked === 'hay' || free.meadow.has(i) || grassy) && 'hay',
-      Sim.planGaps && fi >= 0 && !unsown && 'harvest',
-      fi >= 0 && ditchable(f.fields[fi]) && 'drain',
-    ]
-      .filter((c) => c && P && !P.tasks.some((t) => t.kind === c && t.site === i))
-      // the window's act opened this card (page/ui2hud yearGo): its chain first, the one pressed for
+    open = RING_CHAINS.filter((c) => P && !P.tasks.some((t) => t.kind === c && t.site === i)),
+    why = new Map(open.map((c) => [c, K.goalWhy(st, id, c, i)])),
+    chains = open
+      .filter((c) => why.get(c) === null)
       .sort((a, b) => (ui.goAt && ui.goAt.tile === i ? (b === ui.goAt.chain) - (a === ui.goAt.chain) : 0));
   if (gap)
     say(
@@ -452,6 +448,16 @@ function placeView(i, id, hh, f) {
       `Nothing in the plan sees to it, and ${fmtDays(gap.days)} ${gap.days === 1 ? 'is' : 'are'} left: ${gap.deadline.what}.`,
       { n: String(Math.max(0, gap.days)), cls: 'v2', label: `Nothing planned: ${fmtDays(gap.days)} left` },
     );
+  for (const c of open)
+    if (why.get(c) !== null && K.GOALS[c].at(st, hh.id, i))
+      say(
+        `nochain-${c}`,
+        actIcon('no') + TILE_CHAINS[c].icon(),
+        `${TILE_CHAINS[c].name}: not now, ${plainWords(why.get(c))}.`,
+        {
+          chip: false,
+        },
+      );
   for (const c of chains)
     say(
       `chain-${c}`,
