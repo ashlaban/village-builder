@@ -1249,6 +1249,42 @@ let fitSeen = '';
   );
   O.forgive(st, nd.id, A.holder);
   O.forgive(st, loan, A.holder);
+  // the days a debt owes the village store are asked by its alderman at his household's season turn (before, only the days owed a
+  // household were asked: the village's were never named or worked, and were laid again each year)
+  {
+    const v = st.farmsteads[A.farmstead].village,
+      was = st.villages[v].alderman,
+      Y = VB['sim/rules'].YEAR;
+    st.villages[v].alderman = A.holder;
+    const village = { kind: 'village', id: v },
+      vl = O.create(st, {
+        kind: 'loan',
+        debtor: toB,
+        creditor: village,
+        owes: { rations: 12 },
+        lent: 12,
+        due: st.t + 10 * Y,
+      }),
+      vd =
+        st.obligations[
+          O.create(st, {
+            kind: 'days',
+            debtor: toB,
+            creditor: village,
+            owes: { days: 4 },
+            due: st.t + Y,
+            source: 'debt',
+            terms: { ...TERMS.debt },
+            window: null,
+            debt: vl,
+          })
+        ];
+    VB['sim/events'].emit(st, 'seasonJudged', { hh: A, c: cal(st.t) });
+    assert.ok(vd.window && vd.asked > 0, `the village's debt days asked (${JSON.stringify(vd.window)}, ${vd.asked})`);
+    O.forgive(st, vd.id, A.holder);
+    O.forgive(st, vl, A.holder);
+    st.villages[v].alderman = was;
+  }
   // a day of a debt lent (transfer) is not a debt to the household it is lent to: on its day, its last, it is sent, not relaid (review F1)
   // (the matches open lapse first: answered at any time of year, a wedding's handover would retire the hand meanwhile)
   for (const o of st.offers.filter((x) => x.basis === 'match'))
