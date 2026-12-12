@@ -764,6 +764,12 @@ function chooseCull(st: State, hh: Household, list: { herd: number; head?: numbe
     { kind: 'slaughter', n: list.length, ...atFarm(f) },
   );
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    cull: { animals?: any };
+  }
+}
 // cull(household, {animals}) (VB-679): the head chooses which animals go to slaughter this autumn; with no list, the count's rule
 // chooses (autumnCount: old animals, males not needed, what the hay cannot carry), which every head makes on the count day.
 register('cull', {

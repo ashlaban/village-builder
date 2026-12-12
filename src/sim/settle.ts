@@ -574,6 +574,13 @@ function stakeWhy(st: State, c: CommandOf<'stakeSite'>) {
   if (a.village !== undefined && !st.villages[a.village]) return `there is no village ${a.village}`;
   return null;
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    leave: Record<string, any>;
+    stakeSite: { field?: any; from?: any; house?: any; party?: any; village?: number };
+  }
+}
 // stakeSite({from, party: {all, followers}, house, field, village}) (VB-787; design.md, Settling in steps, 1): the actor stakes the site
 // of its party's new farm, in the small village `village` if given, else a new one: nobody moves, no grain is taken, no household or
 // village is made (sim/sites: the site, its stake and its trail).

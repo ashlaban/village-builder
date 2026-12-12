@@ -379,6 +379,12 @@ function begin(st: State, c: CommandOf<'pastime'>) {
   };
   return { pastime: c.target, at: st.t };
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    pastime: { until?: number; with?: number };
+  }
+}
 // pastime(kind, {with, until}): spend the wait at the pastime; pending while it is the pawn's pastime
 register('pastime', {
   check: (st: State, c) => why(st, c.actor, c.target, c.args),

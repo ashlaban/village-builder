@@ -423,6 +423,13 @@ on('carryAway', carryAway);
 on('homeToPack', packed); // VB-1175: home, with a lodge to pack for
 on('boothGone', unroof); // VB-784: a booth rotted away
 on('boothRaised', roofOver); // VB-1172: a booth raised where pawns lodge
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    comeHome: Record<string, any>;
+    lodge: { barn?: any; days?: any; host?: any; jobs?: string[]; until?: any; walk?: any; why?: any };
+  }
+}
 // lodge(tile, {why, days, jobs, host}) (VB-783; design.md, Sleeping away from home): walk to the tile and sleep there, working only
 // the tasks `jobs` names, on a pack of a ration a day for `days` (at most AWAY.pack) from the household's food above its seed; with
 // `host`, a guest in that household's house (in its barn with `barn`), with its head's yes (sim/away lodgeWhy); with `until`, at an

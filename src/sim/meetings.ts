@@ -124,6 +124,13 @@ defineKind('alderman', {
     return best;
   },
 });
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    grantHunt: { households?: any };
+    propose: Record<string, any>;
+  }
+}
 // The right to hunt (VB-713): under the culture's rule `leave`, the alderman gives each household of the village leave for the year.
 register('grantHunt', {
   check: (st, c) => {

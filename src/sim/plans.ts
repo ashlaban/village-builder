@@ -512,6 +512,17 @@ const planFacade = (op: string) => ({
   run: (st: State, c: Command) => VERBS.plan.run(st, asPlan(c, op)),
 });
 const making = (what: string) => makingOf(what) || `there is no project ${what}`;
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    courses: { a?: any; b?: any };
+    dropProject: { hold?: any; id?: any };
+    letField: { field?: any };
+    plan: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
+    rotation: { rotation?: any; short?: any };
+    sowOutOfTurn: { crop?: any; tile?: any };
+  }
+}
 register(
   'plan',
   planVerb({

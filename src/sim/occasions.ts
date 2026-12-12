@@ -590,6 +590,13 @@ function callAt(st: State, id: number, fid: number) {
   st.pawns[id].called = st.t;
   call(st, 'call', dayOf(st.t) + DAY, yard(st, f), g.ids, g.hours, [id]);
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    attend: Record<string, any>;
+    callAt: Record<string, any>;
+  }
+}
 // callAt(farmstead): walk to another household's farm within a day's walk and stay the evening (VB-1119)
 register('callAt', {
   check: (st: State, c) => free(st, c.actor) || cannotCall(st, c.actor, c.target),

@@ -114,6 +114,12 @@ function foundHousehold(
   st.visualDirty = true;
   return hh;
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    foundHousehold: { grain?: any; members?: any; piles?: any };
+  }
+}
 // A restored farm gains its household; construction keeps plot/farm-specific steps in their owners.
 register('foundHousehold', {
   check: (st: State, c) => {

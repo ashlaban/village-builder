@@ -827,6 +827,16 @@ function jobAt(st: State, key: string): Job {
   if (!j) throw new Error(`there is no job ${key}`);
   return j;
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    goHome: { urgent?: any };
+    haltForTalk: { until?: any };
+    idle: { until?: any };
+    walkTo: { near?: any; x?: any; y?: any };
+    work: { by?: any; call?: any; urgent?: any };
+  }
+}
 register('work', {
   check: (st, c) => free(st, c.actor) || workWhy(st, c.actor, c.target),
   run: (st, c) => {
