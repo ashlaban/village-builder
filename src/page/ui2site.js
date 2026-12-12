@@ -161,7 +161,7 @@ function renderSite() {
       stamp =
         `<span class="u2-stamp s${r.ok ? siteGrade(r) : 'x'}" aria-hidden="true">` +
         `${r.ok ? (k < 0 ? '★' : k + 1) : '×'}</span>`;
-    let body = `<p class="sub">${r.ok ? `${r.stars} of 9 for water, soil and wood` : esc(r.why)}</p>`;
+    let body = `<p class="sub">${r.ok ? `${r.stars} of 9 for water, soil and wood` : esc(cap(plainWords(r.why)))}</p>`;
     if (r.ok) {
       // each of the three in a line, and in words the one that weighs most: the weakest (water first among equals)
       const weak = ['water', 'soil', 'wood'].reduce((a, key) => (r[key].band < r[a].band ? key : a), 'water');

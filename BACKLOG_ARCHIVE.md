@@ -1081,3 +1081,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-1420](backlog/VB-1420.md) | Soil report: founders 50 years and the tilth-gain band's first values | - | 3 | S | owed by VB-720, collected by VB-662 |
 | [VB-1698](backlog/VB-1698.md) | The membership graph: fold the dead's ended edges into the record | debt | 3 | S | Bound the graph's history in saves (rule 9) |
 | [VB-1701](backlog/VB-1701.md) | Followers: the medium runs and the cost on the fixtures | - | 3 | S | VB-708 left its medium report and its cost on small-y40 and medium-ref unmeasured |
+| [VB-1673](backlog/VB-1673.md) | The sim's reasons name a farm or a person, never a household's number | - | 3 | S | Reasons a player can read still say 'household 12 ...' in sim/trust, marriage, heirs, hosting, offers and exchange (the plan's and the ladder's were mended by VB-1670). |
