@@ -139,6 +139,8 @@ export type JobKind = {
   done?: (st: State, j: Job, hh: any, c?: any, aid?: any) => any;
   // a common field's rules are asked with its village as f (sim/commons): method syntax, so the farm kinds' f stays bivariant
   available?(st: State, holder: any, at: any, c: Cal, post: Post, f?: Farmstead | Village): any;
+  // whether `available` is asked at all now (sim/tasks guard): the season of its work, what the holder must hold
+  when?: (st: State, holder: any, c: Cal) => boolean;
   norm?(st: State, j: Task): number;
   need?: (...a: any[]) => any;
   rhythm?: Rhythm;

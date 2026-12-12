@@ -336,9 +336,9 @@ const KINDS: Record<string, JobKind> = {
     },
     // in early summer, at the household's pit, while it holds fewer barrels than its head's target (by default those it keeps, VB-698)
     // and its village's wood holds pine
+    when: (st: State, hh: Household, c) => c.season === SUMMER && c.sday < TAR.burnDays,
     available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      if (c.season !== SUMMER || c.sday >= TAR.burnDays || Stores.heldOf(hh, 'tar') >= Targets.target(st, hh, 'tar'))
-        return;
+      if (Stores.heldOf(hh, 'tar') >= Targets.target(st, hh, 'tar')) return;
       const pit = pitOf(st, hh, f);
       if (pit && villageTar(st, st.villages[f.village])) post(`burntar:h${hh.id}`, pit.tile, { farm: f });
     },

@@ -240,9 +240,9 @@ const KINDS: Record<string, JobKind> = {
       cut(st, hh, by);
     },
     // while a whetstone is wanted and the heap holds a load of a rock it is cut of: in winter, the slack (in other seasons it left the hay late)
+    when: (st: State, hh: Household, c) => c.season === 3,
     available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      if (loadOf(hh, WH) === null || !cutWanted(st, hh)) return;
-      if (c.season === 3) post(`cutWhet:h${hh.id}`, f.house, { farm: f });
+      if (loadOf(hh, WH) !== null && cutWanted(st, hh)) post(`cutWhet:h${hh.id}`, f.house, { farm: f });
     },
   },
   hewGrind: {
@@ -263,9 +263,9 @@ const KINDS: Record<string, JobKind> = {
     done: (st: State, j: Job, hh: Household, c, by) => {
       hewn(st, hh, by);
     },
+    when: (st: State, hh: Household, c) => c.season === 3,
     available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      if (loadOf(hh, GR) !== null && hewWanted(st, hh) && c.season === 3)
-        post(`hewGrind:h${hh.id}`, f.house, { farm: f });
+      if (loadOf(hh, GR) !== null && hewWanted(st, hh)) post(`hewGrind:h${hh.id}`, f.house, { farm: f });
     },
   },
 };

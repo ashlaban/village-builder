@@ -285,8 +285,9 @@ const KINDS: Record<string, JobKind> = {
       a.load = SALT.yield;
     },
     // from spring to autumn, while the household wants salt and a spring in reach has wood beside it
+    when: (st: State, hh: Household, c: Cal) => SALT.seasons.includes(c.season),
     available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (!SALT.seasons.includes(c.season) || !wants(st, hh)) return;
+      if (!wants(st, hh)) return;
       const s = springOf(st, hh, f);
       if (s < 0) return;
       const fuel = fuelTile(st, hh, f, s);

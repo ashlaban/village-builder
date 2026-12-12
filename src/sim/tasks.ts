@@ -67,18 +67,29 @@ function sharedRule(owner: string, where: AskWhere, order: number, rule: SharedR
   if (joined) throw new Error(`sim/tasks: ${owner}'s shared rule is declared after sim/kinds joined the jobs`);
   SHARED.push({ where, order, rule, owner });
 }
+// A kind's `when` (as a calendar row's, sim/clock): whether its rule is asked at all now, read before the rule (the season of its work,
+// what the household must hold); its `available` is asked only while it holds, wherever it is asked (the review, the due-queue).
+function guard(K: JobKind) {
+  const when = K.when,
+    available = K.available;
+  if (!when || !available) return;
+  K.available = (st, holder, at, c, post, f) => {
+    if (when(st, holder, c)) available(st, holder, at, c, post, f);
+  };
+}
 // For sim/kinds alone, once, as it joins the jobs: every kind with a job in order, and the rules of each group in order, each
 // [kind, rule] (kind null for a shared rule). No job may be declared after.
 function joinJobs() {
   if (joined) throw new Error('sim/tasks: the jobs are joined once');
   joined = true;
-  const kinds = [...TASKS.values()].filter((t) => t.job).sort((a, b) => a.order - b.order),
-    asked: { where: AskWhere; order: number; kind: string | null; rule: SharedRule['rule'] }[] = [
-      ...kinds.flatMap((t) =>
-        (t.ask || []).map(([where, order]) => ({ where, order, kind: t.name, rule: t.job!.available! })),
-      ),
-      ...SHARED.map((s) => ({ where: s.where, order: s.order, kind: null, rule: s.rule })),
-    ];
+  const kinds = [...TASKS.values()].filter((t) => t.job).sort((a, b) => a.order - b.order);
+  for (const t of kinds) guard(t.job!);
+  const asked: { where: AskWhere; order: number; kind: string | null; rule: SharedRule['rule'] }[] = [
+    ...kinds.flatMap((t) =>
+      (t.ask || []).map(([where, order]) => ({ where, order, kind: t.name, rule: t.job!.available! })),
+    ),
+    ...SHARED.map((s) => ({ where: s.where, order: s.order, kind: null, rule: s.rule })),
+  ];
   for (const t of kinds)
     if (kinds.some((u) => u !== t && u.order === t.order)) throw new Error(`sim/tasks: two kinds at order ${t.order}`);
   const ask = (where: AskWhere) =>
