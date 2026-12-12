@@ -106,7 +106,7 @@ function ditchMarks(i, d) {
       ['<i class="u2-sigma">\u03a3</i>', `\u00d7 ${d.share}`, `+${r(d.gain)}${u(crop)}`, 'sum'],
       [actIcon('hoe'), '', fmtWork(d.hours, 'icon')],
     ],
-    words = `<p class="u2-pinfo">A ditch drains ${d.share} of the wet. It silts up over ${d.years} years.</p>`,
+    words = `<p class="u2-pinfo">Wet ground takes part of this crop. A ditch wins most of it back, a little less each year as it silts up over ${d.years} years.</p>`,
     body =
       words +
       '<div class="u2-arecs">' +
