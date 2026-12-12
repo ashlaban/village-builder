@@ -9,6 +9,14 @@ import { personEvent, fullName, spouseOf, settlementIdOf, practice, age } from '
 import { tieOf } from './ties.ts';
 import { opinionOf, remember } from './relations.ts';
 import { kinOk } from './matching.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    courting?: any;
+    courtingSince?: any;
+    courtRefused?: any;
+  }
+}
 //   other court, from a good talk (no pass over pairs); it ends when the liking cools, one marries another or dies, or after COURT.years
 //   with no offer of theirs open; a head's refusal of their match is remembered by both, who may ask for service at the next round. The
 //   pair's own offer is made by sim/asking, and answered as a match (sim/marriage)

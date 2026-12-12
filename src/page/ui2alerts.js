@@ -37,8 +37,9 @@ function inSheaves(hh) {
   if (!(sheaves > 0) || eat >= 3 * need) return null;
   const P = planNow(),
     planned = !!P && P.tasks.some((t) => t.kind === 'thresh' || (t.key && t.key.startsWith('thresh:'))),
+    chore = !!P && P.routine.some((r) => r.kind === 'thresh'), // a daily chore (Kim, 11 Dec: on in a new hand plan)
     j = laneSuggested().find((x) => x.kind === 'thresh');
-  return { planned, key: planned || !j ? null : j.key };
+  return { planned, chore, key: planned || chore || !j ? null : j.key };
 }
 // The household's rules that hold a task of the plan back for good (sim/controller HOLDS), warned of; the others lift by waiting (the
 // thaw, the seed, timber on its way home, the woodpile's goal met, the next planning day).
@@ -286,19 +287,26 @@ const ALERT_RULES = [
           icon: goodIcon(icon),
           n: '!',
           line: sheaves
-            ? `${base}: the food is in sheaves, ${sheaves.planned ? 'threshing is in the plan' : 'thresh them'}`
+            ? `${base}: the food is in sheaves, ${sheaves.planned ? 'threshing is in the plan' : sheaves.chore ? 'threshing is a daily chore' : 'thresh them'}`
             : base,
           go:
             icon === 'mood'
               ? { pc: 'sleep', icon: actIcon('idle'), label: 'Sleep', say: 'The sleeping hours' }
-              : sheaves && sheaves.key
+              : sheaves && sheaves.chore && !sheaves.planned
                 ? {
-                    pc: `s:${sheaves.key}`,
+                    pc: 'r:thresh',
                     icon: actIcon(KIND_ICON.thresh || 'hoe'),
                     label: 'Thresh',
-                    say: 'Threshing, suggested',
+                    say: 'Threshing, a daily chore',
                   }
-                : { tile: f.house, chain: null },
+                : sheaves && sheaves.key
+                  ? {
+                      pc: `s:${sheaves.key}`,
+                      icon: actIcon(KIND_ICON.thresh || 'hoe'),
+                      label: 'Thresh',
+                      say: 'Threshing, suggested',
+                    }
+                  : { tile: f.house, chain: null },
         };
       }),
   // the stores (the head's reckoning, Sim.supplyOutlook, as the stores panel's chips): a problem when a store is empty while it is

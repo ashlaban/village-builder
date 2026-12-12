@@ -13,6 +13,12 @@ import { draw } from './workmanship.ts';
 import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
 import * as Stores from './stores.ts';
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    loom?: any;
+  }
+}
 // length of cloth at the household's loom, the loom a small making; the practice "Spinning and weaving are" and the ranks it gives
 // Design: design.md, Goods, production and animals (The mill and the loom, the kiln and the quarry: Wool to cloth, Who spins; Decided
 // 11 Nov, the numbers Proposed); backlog/VB-185.md. The fleeces are shorn at the fold (sim/byre); the cloth waits for dress (VB-363).

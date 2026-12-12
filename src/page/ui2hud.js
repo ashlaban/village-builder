@@ -62,6 +62,7 @@ const ui = {
   days3: false, // the day strip shows three days, not one
   // ---- the open chip of each surface ----
   /** @type {string | null} */ cinfo: null, // a tile's panel
+  /** @type {string | null} */ dinfo: null, // the Yield overlay's ditch hint unfolded: its tile (page/yields)
   /** @type {string | null} */ ainfo: null, // the anchored panel
   /** @type {string | null} */ finfo: null, // the portrait's panel
   ftab: 'sum', // the tab open on the portrait's panel (page/ui2pawn): Summary, where it opens

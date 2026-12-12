@@ -29,6 +29,17 @@ import { initRelations } from './relations.ts';
 import { refreshRoles } from './heirs.ts';
 import { COURT } from './courting.ts';
 import { killPawn } from './lifecycle.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    pregnantUntil: number | null;
+    pregnantBy: number | null;
+    nursingUntil: number | null;
+    nursling: number | null;
+    outside?: any;
+    pregnantCourting?: any;
+  }
+}
 //   unmarried mother is born outside marriage, until its parents marry each other
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).

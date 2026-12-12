@@ -458,42 +458,10 @@ export interface Pawn {
   fatherName: string;
   patronym: string;
   founder: boolean;
-  /** @state src/sim/records.ts:308 */
-  household: number | null;
-  /** @state src/sim/records.ts:50 */
-  role: string;
-  /** @state src/sim/records.ts:308 */
-  servant: boolean;
-  /** @state src/sim/records.ts:359 */
-  servedSince: number | null;
-  retired: boolean;
   look: number;
-  /** @state src/sim/records.ts:50 */
-  events: number[];
-  pregnantUntil: number | null;
-  pregnantBy: number | null;
-  nursingUntil: number | null;
-  nursling: number | null;
-  hunger: number;
-  hungerLog: number[];
-  health: number;
-  /** @state src/sim/thirst.ts:23 */
-  drank: number;
   kinPush: any;
-  /** @state src/sim/visits.ts:278 */
-  visited: any;
-  /** @state src/sim/gathering.ts:712 */
-  gathered: Gathered | null;
-  /** @state src/sim/dress.ts:15 */
-  dress: any;
   alive: boolean;
   age: number;
-  /** @state src/sim/attitudes.ts:60 */
-  att: Float32Array;
-  /** @state src/sim/attitudes.ts:61 */
-  leans: Uint8Array;
-  /** @state src/sim/attitudes.ts:60 */
-  anc: Float32Array;
   standing: number;
   interest: Float32Array | null;
   /** @state src/culture.ts:68 */
@@ -502,100 +470,8 @@ export interface Pawn {
   causeSince: number | null;
   /** @state src/culture.ts:68 */
   lastCause: LastCause | null;
-  /** @state src/sim/ties.ts:115 */
-  ties: Map<any, any>;
-  /** @state src/sim/ties.ts:115 */
-  tieT: number;
-  homeHours: number;
-  /** @state src/sim/relations.ts:152 */
-  rel: Map<any, any>;
-  /** @state src/sim/relations.ts:154 */
-  bands: Map<any, any>;
-  /** @state src/sim/society.ts:199 */
-  deeds?: any;
-  /** @state src/sim/traits.ts:10 */
-  traits: number[];
-  /** @state src/sim/traits.ts:14 */
-  leanDays: number | null;
-  /** @state src/sim/skills.ts:9 */
-  skill: number[];
-  /** @state src/sim/sleepers.ts:13 */
-  sleep?: any;
-  /** @state src/sim/occupations.ts:27 */
-  hours?: PawnHours;
-  /** @state src/sim/skills.ts:106 */
-  skills?: any;
-  /** @state src/sim/stories.ts:102 */
-  known?: KnownStory[];
-  /** @state src/sim/relations.ts:512 */
-  goodwill?: Map<any, any>;
-  /** @state src/sim/followers.ts:61 */
-  looksTo?: number | null;
-  landWait?: number;
-  /** @state src/sim/mood.ts:51 */
-  mods?: PawnMod[];
-  /** @state src/sim/wishes.ts:26 */
-  wish?: Wish | null;
-  /** @state src/sim/records.ts:613 */
-  minder?: number | null;
-  /** @state src/sim/deaths.ts:66 */
-  ill?: any;
-  /** @state src/sim/workdays.ts:50 */
-  workdays?: any;
-  /** @state src/sim/offers.ts:27 */
-  ask?: number | null;
-  /** @state src/sim/voice.ts:33 */
-  voiced?: number;
-  /** @state src/sim/pastimes.ts:237 */
-  sat?: number;
-  /** @state src/sim/thirst.ts:27 */
-  marsh?: number;
-  /** @state src/sim/terms.ts:15 */
-  morningGift?: number;
-  /** @state src/sim/feast.ts:94 */
-  feast?: any;
-  /** @state src/sim/rotations.ts:127 */
-  cropBias?: any;
-  /** @state src/sim/occasions.ts:20 */
-  called?: number;
-  /** @state src/sim/stores.ts:188 */
-  stake?: number;
-  /** @state src/sim/stores.ts (VB-1696): where the stake lies, {[farmstead]: n}, summing to stake */
-  stakeAt?: Record<number, number>;
-  /** @state src/sim/terms.ts:13 */
-  advance?: any;
-  /** @state src/sim/terms.ts: a child gone to new land who may still be given a portion */
-  portion?: { household: number; t: number };
-  /** @state src/sim/advice.ts:29 */
-  advisedIn?: number;
   // documented by an @state line, not seen in the probe runs
-  /** @state src/sim/memorial.ts:36 */
-  inherited?: any;
-  /** @state src/sim/voice.ts:444 */
-  dutied?: any;
-  /** @state src/sim/voice.ts:444 */
-  dutyAsked?: any;
-  /** @state src/sim/steps.ts:24 */
-  control?: Control;
-  /** @state src/sim/terms.ts:16 */
-  dower?: any;
-  /** @state src/sim/fair.ts:25 */
-  load?: Load | null;
-  /** @state src/sim/player.ts:34 */
-  proposal?: any;
-  /** @state src/sim/births.ts:58 */
-  outside?: any;
-  /** @state src/sim/births.ts:60 */
-  pregnantCourting?: any;
-  /** @state src/sim/courting.ts:41 */
-  courting?: any;
-  /** @state src/sim/courting.ts:43 */
-  courtingSince?: any;
-  /** @state src/sim/courting.ts:44 */
-  courtRefused?: any;
   // read by the code, not seen in the probe runs (VB-382 part 3)
-  diligence?: any;
-  buffer?: any;
 }
 
 /** A household's cart (sim/carts, VB-327): a hand cart or an ox cart. */
@@ -624,97 +500,16 @@ export interface Quern {
 export interface Household {
   id: number;
   farmstead: number;
-  /** @state src/sim/records.ts:308 */
-  members: any[];
   holder: number;
-  /** @state src/sim/whetstone.ts:73 */
-  whetstone: any;
-  /** @state src/sim/whetstone.ts:75 */
-  grindstone: any;
-  /** @state src/sim/quern.ts:44 */
-  quern: Quern | null;
-  hungryDays: number;
-  seedSeason: number;
-  hunger: number;
-  /** @state src/sim/hunger.ts:18 */
-  cold: number;
-  coldLog: number[];
-  dry: number;
-  dryLog: number[];
-  waterDay: number;
-  cookDay: number;
-  dissolved: boolean;
   herds: number[];
   hay: number;
-  /** @state src/sim/byre.ts:25 */
-  haySpoilt: number;
-  /** @state src/sim/drying.ts:78 */
-  boat: any;
-  /** @state src/sim/tar.ts:66 */
-  tarPit: any;
-  /** @state src/sim/carts.ts:42 */
-  carts: Cart[];
-  /** @state src/sim/carts.ts:44 */
-  cartMiss: number;
-  /** @state src/sim/larder.ts:5 */
-  larder: any[];
-  /** @state src/sim/pot.ts:24 */
-  fresh: any[];
-  fodderDay: number;
-  milkDay: number;
   manure: number;
-  /** @state src/sim/dig.ts:103 */
-  digAt?: DigAt;
-  /** @state src/sim/saltpan.ts:37 */
-  saltAt?: any;
-  /** @state src/sim/work.ts:164 */
-  workHours?: number[];
-  /** @state src/sim/ironwork.ts:104 */
-  tools?: number;
-  /** @state src/sim/ironwork.ts (VB-762): the grade of the set's ironwork, 0 to 4 (sim/workmanship), absent for sound */
-  toolGrade?: number;
-  /** @state src/sim/ironwork.ts (VB-762): the year a set was last forged or a forging posted */
-  forged?: number;
-  /** @state src/sim/leather.ts:38 */
-  harness?: number;
-  /** @state src/sim/chores.ts:38 */
-  waterFor?: number;
-  /** @state src/sim/yields.ts:27 */
-  yields?: HouseholdYields;
-  /** @state src/sim/grazing.ts:216 */
-  pasture?: Pasture;
-  /** @state src/sim/loans.ts:357 */
-  seedAskedIn?: number;
-  /** @state src/sim/loans.ts:144 */
-  seedLent?: any;
   /** @state src/sim/agents.ts:425 */
   blocked?: Record<string, { kind: string; site: number; why: string; t: number }>;
-  /** @state src/sim/class.ts:18 */
-  livelihood?: Livelihood;
-  /** @state src/sim/loans.ts:283 */
-  borrowedIn?: number;
-  /** @state src/sim/help.ts:66 */
-  askedIn?: number;
-  marshDay?: number;
-  /** @state src/sim/help.ts:255 */
-  giftedIn?: number;
-  /** @state src/sim/textile.ts:41 */
-  loom?: any;
-  /** @state src/sim/occasions.ts:29 */
-  harvestIn?: number;
-  /** @state src/sim/followers.ts:271 */
-  clientIn?: number;
-  /** @state src/sim/help.ts:90 */
-  fellShort?: number;
-  /** @state src/sim/marriage.ts:111 */
-  expected?: any;
   guardian?: number | null;
-  ward?: number | null;
   // documented by an @state line, not seen in the probe runs
   /** @state src/sim/disputes.ts:8 */
   grievance?: any;
-  /** @state src/sim/gathering.ts:36 */
-  gathering?: HouseholdGathering;
 }
 
 /** A person as sim/records person makes one: the pawn without what the systems fill in once the state is built (sim/society, attitudes, traits, skills, ties, relations). */
@@ -829,56 +624,20 @@ export interface Title {
 }
 export interface Farmstead {
   id: number;
-  house: number;
-  /** @state src/sim/rotations.ts:12 */
-  fields: Field[];
   village: number;
   household: number | null;
   name: string;
   rowAngle: number;
   fence: any;
-  meadows: Meadow[];
   /** this year's hay places off its own land (sim/meadows wildHay; Kim, 2 Dec): unclaimed land and its village's outland, mown first come */
-  wild?: Meadow[];
-  /** @state src/sim/building.ts:116 */
-  grade: string;
   line?: number | null;
   state?: string;
-  /** @state src/sim/rotations.ts:22 */
-  firstRotation?: string;
-  /** @state src/sim/rotations.ts:25 */
-  keeps?: string[];
-  /** @state src/sim/water.ts:154 */
-  water?: any;
   condition?: number;
-  condAt?: number;
   structure?: number; // the house's long life at condAt (sim/house houseStructure, VB-2137)
-  /** @state src/sim/courses.ts:101 */
-  failed?: any;
   emptySince?: number | null;
-  /** @state src/sim/fields.ts:170 */
-  left?: any;
-  /** @state src/sim/tar.ts:65 */
-  tarredUntil?: number;
-  /** @state src/sim/timberhouse.ts:10 */
-  rung?: string | null;
   // documented by an @state line, not seen in the probe runs
-  /** @state src/sim/wells.ts:85 */
-  wellMeant?: any;
-  /** @state src/sim/memorial.ts:33 */
-  memorials?: Memorial[];
-  /** @state src/sim/rotations.ts:19 */
-  rotationBy?: any;
-  /** @state src/sim/building.ts:118 */
-  shelter?: Shelter | null;
-  /** @state src/sim/camp.ts:28 */
-  camp?: any;
   // read by the code, not seen in the probe runs (VB-382 part 3)
-  booth?: any;
   // an old save's, moved to st.facilities on load (sim/facilityrecords)
-  barn?: any;
-  byre?: any;
-  storehouse?: any;
 }
 
 // A village as the settlement generator lays it (sim/layout): the scenario adds its plots, crowding and founding after.
@@ -899,64 +658,13 @@ export type LaidVillage = Pick<
 >;
 export interface Village {
   id: number;
-  name: string;
-  /** @state src/sim/green.ts:28 */
-  center: number;
   farmsteads: number[];
-  /** @state src/sim/rotations.ts:14 */
-  rotation: string;
   fence: FenceStretch[];
-  /** @state src/sim/territory.ts:13 */
-  wood: number[];
-  /** @state src/sim/territory.ts:14 */
-  hearths?: number;
-  /** @state src/sim/stores.ts:191 */
-  grain: any;
-  /** @state src/sim/stores.ts:188 */
-  ledger: any[];
-  totals: any[];
   green: boolean;
   well: number | null;
   /** @state src/sim/expansion.ts:58 */
   plots: any[];
   crowded: number;
-  founded: any;
-  /** @state src/sim/venues.ts:21 */
-  riteDays?: number[];
-  /** @state src/sim/drying.ts:52 */
-  fishing?: any;
-  /** @state src/sim/grazing.ts:94 */
-  droveway?: Droveway;
-  /** @state src/sim/gathering.ts:27 */
-  gathering?: VillageGathering | null;
-  /** @state src/sim/membership.ts:16 */
-  alderman?: number | null;
-  /** @state src/sim/membership.ts:16 */
-  aldermanSince?: number | null;
-  aldermanYear?: number | null;
-  aldermanFarm?: number;
-  /** @state src/sim/decisions.ts */
-  acts?: { verb: 'gathering' | 'routines' | 'decide'; args: any }[];
-  /** @state src/sim/keep.ts:17 */
-  keepBy?: number | null;
-  /** @state src/sim/keep.ts:14 */
-  keep?: any;
-  /** @state src/sim/tar.ts:100 */
-  tarBy?: number;
-  /** @state src/sim/mill.ts:96 */
-  mill?: VillageMill;
-  /** @state src/sim/commons.ts:40 */
-  commonFields?: Field[];
-  /** @state src/sim/mill.ts:93 */
-  millstones?: VillageMillstones;
-  /** @state src/sim/workdays.ts:45 */
-  workday?: any;
-  /** @state src/sim/commons.ts:40 */
-  commonSow?: any;
-  /** @state src/sim/meetings.ts:132: the alderman's leave to hunt this year, {year, hh: the households given it} (sim/deer). */
-  huntRights?: { year: number; hh: number[] };
-  /** @state src/sim/deer.ts:154: told once that it has no alderman to give leave to hunt. */
-  huntNoLeave?: boolean;
   // read by sim/mill and sim/levies, never set: no village is dissolved today (VB-383)
   dissolved?: boolean;
 }
@@ -972,73 +680,19 @@ export interface VillageMillstones {
 
 export interface Agent {
   id: number;
-  /** @state src/sim/legs.ts:17 */
-  x: number;
-  /** @state src/sim/legs.ts:17 */
-  y: number;
-  /** @state src/sim/legs.ts:17 */
-  path: any[] | null;
-  seg: number;
-  /** @state src/sim/agents.ts:62 */
-  journey: string | null;
-  job: any;
-  inside: boolean;
-  anim: string;
   carry: any;
-  face: number;
-  stride: number;
   ox: number;
   oy: number;
-  idleUntil: number;
-  /** @state src/sim/relations.ts:398 */
-  talk: any;
-  /** @state src/sim/occasions.ts:32 */
-  occasion: number | null;
-  /** @state src/sim/legs.ts:18 */
-  leg?: any;
-  /** @state src/sim/levies.ts:231 */
-  book?: DayBook;
-  /** @state src/sim/obliged.ts: the windows of the tasks its household's day gave it (Due) */
-  due?: Due[];
   basis?: string | null;
   load?: number;
-  /** @state src/sim/agents.ts:799 */
-  opener?: string;
-  /** @state src/sim/attention.ts:26 */
-  assigned?: any;
-  /** @state src/sim/work.ts:68 */
-  pace?: number;
   /** @state src/sim/doing.ts:174 */
   loadOf?: any;
-  /** @state src/sim/pastimes.ts:234 */
-  pastime?: any;
-  /** @state src/sim/ironwork.ts:213 */
-  pole?: number;
-  /** @state src/sim/away.ts:48 */
-  away?: number;
-  /** @state src/sim/attention.ts:12 */
-  mind?: any[];
-  /** @state src/sim/agents.ts:98 */
-  errand?: boolean;
-  /** @state src/sim/agents.ts:63 */
-  homeward?: boolean;
   // documented by an @state line, not seen in the probe runs
   /** @state src/sim/day.ts:1167 */
   taking?: any;
-  /** @state src/sim/away.ts:249 */
-  packing?: any;
   /** @state src/sim/journeys.ts:130 */
   moving?: any;
-  /** @state src/sim/journeys.ts:458 */
-  fetching?: any;
-  /** @state src/sim/journeys.ts:460 */
-  awaits?: any;
-  /** @state src/sim/agents.ts:793 */
-  calledTo?: any;
-  /** @state src/sim/agents.ts:856 */
-  sentHome?: boolean;
   // read by the code, not seen in the probe runs (VB-382 part 3)
-  side?: any;
 }
 
 // A head of cattle (sim/herds, @state herd.head[]): its kind 'calf' | 'heifer' | 'cow' | 'bull' | 'steer' | 'ox'; calved, the game year a

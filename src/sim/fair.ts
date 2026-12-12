@@ -34,6 +34,12 @@ import { needValue, propriety, spares, KEEPING } from './exchange.ts';
 import * as Carts from './carts.ts';
 import { onDealing } from './gifts.ts';
 import { bed, travelling, placeOf, tileAt } from './pose.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    load?: Load | null;
+  }
+}
 //   household's margin as a load, swaps it in whole quanta with the dealers it meets there (need accepts, customary worth books the
 //   residual as goodwill), and carries what it holds home; the swap (an offer on the basis `swap` of sim/offers, settled by the verb
 //   `swap`), the fair's counts and its log line

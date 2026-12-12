@@ -11,6 +11,25 @@ import * as Stores from './stores.ts';
 import { dailyNeed } from './hunger.ts';
 import { isOpen, underCrop } from './landyear.ts';
 import { sowSpan } from './windows.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    rotation: string;
+  }
+}
+// The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
+declare module '../types.ts' {
+  interface Farmstead {
+    firstRotation?: string;
+    keeps?: string[];
+  }
+}
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    cropBias?: any;
+  }
+}
 
 // ---- rotations (VB-350; design.md, Crops and rotations, The rotation) ----
 // @state farmstead.fields[].rotation @of sim/courses: a key of ROTATIONS (sim/crops), the same on every field of a farm; step: the field's place in it,

@@ -8,6 +8,13 @@ import * as M_sim_commands from './commands.ts';
 import { log, householdsIn } from './records.ts';
 import * as Obligations from './obligations.ts';
 import * as M_sim_help from './help.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    keepBy?: number | null;
+    keep?: any;
+  }
+}
 // practice `keep`, at each autumn meeting every other farm's household owes the alderman's days of work to the next meeting (sim/levies,
 // source 'keep'), or at the moving round sets aside a share of its surplus for him, fetched by a member of his household (the gift's way,
 // sim/gifts: nothing is carried but by a pawn). A vacancy, or a new alderman, ends the days owed the one before.

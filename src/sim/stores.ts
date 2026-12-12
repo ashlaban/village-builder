@@ -22,6 +22,21 @@ import {
   kindIn,
 } from './goods.ts';
 import { addFood, takeFood, takeAll } from './larder.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    grain: any;
+    ledger: any[];
+    totals: any[];
+  }
+}
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    stake?: number;
+    stakeAt?: Record<number, number>;
+  }
+}
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {

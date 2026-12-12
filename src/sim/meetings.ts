@@ -38,6 +38,12 @@ import { refreshRoles } from './heirs.ts';
 import { setAlderman } from './membership.ts';
 import { updateTie, refreshStanding, refreshInterests, hooks } from './society.ts';
 import * as M_sim_class from './class.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    huntRights?: { year: number; hh: number[] };
+  }
+}
 //   of gathering (sim/gathering) made at its meeting, and the night's drift of attitudes, a settlement a step (split from sim/lifecycle, VB-876)
 
 // The shapes this module reads: a line of the meeting's log; a custom's ballot (sim/decisions' decisionLog, kept for a village's meeting

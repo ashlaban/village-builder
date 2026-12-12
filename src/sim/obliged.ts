@@ -18,6 +18,12 @@ import { remember, book } from './relations.ts';
 import { log, fullName, atFarm } from './records.ts';
 import { planners, pawnPlan } from './steps.ts';
 import { KINDS } from './kinds.ts';
+// The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
+declare module '../types.ts' {
+  interface Agent {
+    due?: Due[];
+  }
+}
 
 // A household's day (sim/day, @state plan.day): each member's list of task keys, with the fit and hours each entry was given, its free
 // hours of the horizon; the head's last change (edited), the members called off (off), the tasks at risk (risk).

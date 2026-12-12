@@ -64,6 +64,22 @@ import {
 import * as Doing from './doing.ts';
 import * as Attention from './attention.ts';
 import { minds, mindWhy, hold, unhold, dropMind, reachAfter, mindCheck, assign, inSlot, holds } from './attention.ts';
+// The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
+declare module '../types.ts' {
+  interface Agent {
+    journey: string | null;
+    job: any;
+    inside: boolean;
+    anim: string;
+    idleUntil: number;
+    opener?: string;
+    pace?: number;
+    errand?: boolean;
+    homeward?: boolean;
+    calledTo?: any;
+    sentHome?: boolean;
+  }
+}
 // no phases, VB-1751), home placement, talks, death, a journey's walking, the step that takes the legs and tasks due, and the verbs;
 // its legs are sim/legs', its work sim/work's (VB-422)
 

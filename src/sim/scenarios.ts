@@ -69,6 +69,12 @@ import * as M_sim_settle from './settle.ts';
 import { foundersHouseholds, soloHousehold, FOUNDERS, drawSize, populousHouseholds, handHouseholds } from './people.ts';
 import { seedFences, STRUCTURE } from './belongings.ts';
 import { tileRand } from './names.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    founded: any;
+  }
+}
 
 // What a kit lacks that a State has: the live indexes and caches built after its people. Typed false, so that a test of one narrows a State | Kit to State.
 type Bare = {

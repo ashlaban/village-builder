@@ -6,6 +6,12 @@ import { minHeap } from '../gen/rivers.ts';
 import { SPEED, TRAVEL, YEAR, YEAR_DAYS, WORK, SETTLE } from './rules.ts';
 import { hexSteps } from './hex.ts';
 import { TERRAIN, slopeFactor, stepCost, through } from './walking.ts';
+// The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
+declare module '../types.ts' {
+  interface Farmstead {
+    water?: any;
+  }
+}
 // the nearest source that is not marsh, searched once from the land as generated; and each farm's source (farmstead.water): where its
 // household draws its water, of what class and how long the walk, found by one search outward from the house (VB-1582); the wells the
 // map starts with and a well's entry on the map (w.fresh); and a site's water before a house stands there (siteFetch, siteWater: VB-1583;

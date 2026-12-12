@@ -21,6 +21,13 @@ import { leaveAt } from './droving.ts';
 import * as Stores from './stores.ts';
 import { stakedEach, stakeShelter } from './building.ts';
 import { LANDING } from './landing.ts';
+// The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
+declare module '../types.ts' {
+  interface Farmstead {
+    house: number;
+    camp?: any;
+  }
+}
 //   from the menu"): the farm kept on
 //   the landing tile with nothing on it, roofless (sim/building roofless), until its head places the farmstead (the verb `placeFarmstead`:
 //   the house moved to the tile chosen anywhere reachable on foot, the shelter begun on it, VB-1666, VB-1667) and its shelter stands; the

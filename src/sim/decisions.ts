@@ -2,6 +2,12 @@
 import type { State, OfferSide } from '../types.ts';
 import { atLoad } from './registry.ts';
 import { issue } from './commands.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    acts?: { verb: 'gathering' | 'routines' | 'decide'; args: any }[];
+  }
+}
 //   (a vote, or one pawn deciding), with its ballots kept for the year (VB-313)
 // @state st.decisionLog[]: {t, body, kind, dim, procedure, current, chosen, support[], need, by}; newest first, the last 30 (VB-313)
 

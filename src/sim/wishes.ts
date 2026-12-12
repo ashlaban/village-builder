@@ -8,6 +8,13 @@ import type { EventData } from './events.ts';
 import * as Due from './due.ts';
 import { age, spokesmanOf, spouseOf, holdingOf, personEvent, fullName, settlementIdOf } from './records.ts';
 import { of as traitOf } from './traits.ts';
+import type { Wish } from '../types.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    wish?: Wish | null;
+  }
+}
 // to "where do I live next year", chosen by the pawn before the round (its ambition, its hunger) and by the player for the pawn it plays
 // (the wish verb); wishOf, the one read of it, where the round asks what a pawn itself wants; whose yes a move needs (moveWhy); and
 // the asking day's due-queue, when each pawn who seeks next reviews its wish (VB-823)

@@ -4,6 +4,12 @@ import * as VB from '../vb.ts';
 import { YEAR } from './rules.ts';
 import { WORKMANSHIP } from './workmanship.ts';
 import * as Stores from './stores.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    dress: any;
+  }
+}
 // on the household's planning day a person whose dress is worn takes a length from the store; in rags winter costs more health and
 // standing falls. Design: design.md, Goods, production and animals (The mill and the loom: Dress); backlog/VB-185.md.
 

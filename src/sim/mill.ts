@@ -24,6 +24,14 @@ import { dailyNeed } from './hunger.ts';
 import { householdsIn, log } from './records.ts';
 import * as Facilities from './facilities.ts';
 import { worn, wearOf, belongingOf, working } from './belongings.ts';
+import type { VillageMillstones } from '../types.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    mill?: VillageMill;
+    millstones?: VillageMillstones;
+  }
+}
 // comes with the big mill, design section 8, Two kinds of mill), turning in the spring flood and the autumn rains; decided at its
 // meeting by a vote of a village of MILL.farms farms or more with none; its pair of millstones hewn first as a
 // village job (hewMillstones) from loads of sandstone or granite carried off its households' heaps to the green; its stone, timber and

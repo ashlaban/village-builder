@@ -21,6 +21,12 @@ import { KINDS } from './kinds.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
 import { unbound, atWork as inWork, tileAt, endTile } from './pose.ts';
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    workHours?: number[];
+  }
+}
 // holders minding it), its end in the due-queue st.workDue, a hand's rate and the ox team; split from sim/agents (VB-422)
 
 const HANDS = M_sim_rules.AGES.hands;

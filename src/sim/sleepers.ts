@@ -10,6 +10,12 @@ import { unbound, tileHere, bed } from './pose.ts';
 import { release, free, goHome, idle } from './agents.ts';
 import { controlOf } from './controller.ts';
 import { restingOnRoad, waiting } from './standing.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    sleep?: any;
+  }
+}
 //   the living, the played pawn as any (VB-1776); the verb `sleep`, for the player and a pawn's own rule; and that rule, which sleeps a
 //   pawn that owes a whole night when it is free in the working day
 
