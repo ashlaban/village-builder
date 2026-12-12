@@ -93,7 +93,8 @@ const alertPlanned = (chain, tile) => {
 //   n       (x) => the number or mark beside the icon; default '!'
 //   fix     (x) => the act on a tile's ring that mends it, {tile, hud, chain?, target?}, or a list of them (chainFix for a tile's chain):
 //           the same level is marked on the act, its group and the tile (Kim, 2 Dec), and Jump goes to the first
-//   go      (x) => where Jump or the act leads when there is no fix (page/ui2alerts alertPanel); default none
+//   go      (x) => where its button leads when there is no fix: a target of ALERT_GO ({tile}, {tile, chain}, {pc}, {dec},
+//           {tile, occ}); default none
 //   event   true: a happening, shown ALERT_SHOW of running play or until dismissed; key it by the happening (key)
 //   key     (x) => what follows k in its key, so that each reading is its own entry ('dec-ask'); with `each`, when gives a list of
 //           readings, each its own entry
@@ -502,25 +503,112 @@ function alertColumn(list, room) {
       .join('')
   );
 }
+// ---- where an alert's button leads: one row a target (Kim, 12 Dec: adding an alert is one simple step) ----
+// An alert's go names its target by its fields; the first row whose `is` holds draws the button: data-hud `hud`, its data-* attributes
+// `data`, its icon, label and words (`say`, its aria-label; `title`, its tooltip, default say), and `tap` is what the tap does (joined
+// to the page's clicks, page/ui2hud UI_CLICKS, under `hud`). A new kind of target is one row here.
+// the alert's place (Kim, 2 Dec: Jump, centred on its tile): the map centred on it at once, and its tile's card open, whose first act is
+// the chain (its first button, "go"); the season's act in the top bar uses it too (page/ui2hud)
+const jumpToAlert = (d) => {
+  centreOn(+d.tile);
+  ui.tab = ui.msg = ui.yinfo = null;
+  ui.at = +d.tile;
+  ui.goAt = { tile: +d.tile, chain: d.chain };
+  ui.tapAt = performance.now();
+};
+/** @type {{hud: string, is: (g: any) => boolean, data: (g: any) => object, icon: (g: any) => string, label: (g: any) => string,
+ *   say: (g: any) => string, title?: (g: any) => string, tap: (d: any) => void}[]} */
+const ALERT_GO = [
+  // a card of the plan bar (a lack of sleep: the sleep card, where the sleeping hours are set; hunger with the food in sheaves: the
+  // suggested threshing, page/ui2plan): go {pc, icon, label, say}
+  {
+    hud: 'openPc',
+    is: (g) => g.pc !== undefined,
+    data: (g) => ({ pc: g.pc }),
+    icon: (g) => g.icon,
+    label: (g) => g.label,
+    say: (g) => g.say,
+    tap: (d) => {
+      ui.planOff = false;
+      ui.pc = d.pc;
+      ui.yinfo = ui.msg = ui.pmove = ui.pinfo = null;
+      redraw('plan');
+    },
+  },
+  // a Decision: the list opens at its row (page/ui2dec): go {dec}
+  {
+    hud: 'openDec',
+    is: (g) => g.dec !== undefined,
+    data: (g) => ({ id: g.dec }),
+    icon: () => ICON.signpost,
+    label: () => 'Open',
+    say: () => 'Open the Decision',
+    tap: (d) => {
+      decUI.row = d.id;
+      decUI.pre = null;
+      ui.yinfo = null;
+      u2Fold('dec');
+    },
+  },
+  // a gathering: the map centred on it, and its panel unfolded from its mark (page/ui2occ): go {tile, occ}
+  {
+    hud: 'jumpToOcc',
+    is: (g) => g.occ !== undefined,
+    data: (g) => ({ tile: g.tile, occ: g.occ }),
+    icon: () => actIcon('target'),
+    label: () => 'Show',
+    say: () => 'Show the gathering',
+    tap: (d) => {
+      centreOn(+d.tile);
+      ui.tab = ui.msg = ui.yinfo = ui.swap = null;
+      ui.at = -1;
+      ui.panel = { kind: 'occ', tile: +d.tile, over: `occ${d.occ}`, id: +d.occ };
+      ui.ainfo = null;
+      ui.tapAt = performance.now();
+    },
+  },
+  // a tile's chain: Jump, its card open with the chain first: go {tile, chain}
+  {
+    hud: 'jumpToAlert',
+    is: (g) => !!g.chain,
+    data: (g) => ({ tile: g.tile, chain: g.chain }),
+    icon: (g) => actIcon('target') + TILE_CHAINS[g.chain].icon(),
+    label: (g) => YEAR_GO[g.chain],
+    say: (g) => `${TILE_CHAINS[g.chain].name}: jump there`,
+    title: (g) => TILE_CHAINS[g.chain].name,
+    tap: jumpToAlert,
+  },
+  // a tile: Jump: go {tile}
+  {
+    hud: 'jumpToAlert',
+    is: () => true,
+    data: (g) => ({ tile: g.tile }),
+    icon: () => actIcon('target'),
+    label: () => 'Jump',
+    say: () => 'Jump to the alert',
+    tap: jumpToAlert,
+  },
+];
+for (const r of ALERT_GO) {
+  if (UI_CLICKS[r.hud] && UI_CLICKS[r.hud] !== r.tap)
+    throw new Error(`alert target ${r.hud}: a click of that name exists`);
+  UI_CLICKS[r.hud] = r.tap;
+}
+// An alert's go as its button.
+function alertGoButton(g) {
+  const r = ALERT_GO.find((x) => x.is(g)),
+    say = r.say(g),
+    data = Object.entries(r.data(g))
+      .map(([k, v]) => ` data-${k}="${esc(v)}"`)
+      .join('');
+  return (
+    `<button type="button" class="u2-ygo" data-hud="${r.hud}"${data} aria-label="${esc(say)}" ` +
+    `title="${esc(r.title ? r.title(g) : say)}">${r.icon(g)}<span>${esc(r.label(g))}</span></button>`
+  );
+}
 // The open alert's panel beside its entry: its words and its act.
 function alertPanel(a) {
-  const go = !a.go
-    ? ''
-    : a.go.pc
-      ? `<button type="button" class="u2-ygo" data-hud="openPc" data-pc="${esc(a.go.pc)}" aria-label="${esc(a.go.say)}" ` +
-        `title="${esc(a.go.say)}">${a.go.icon}<span>${esc(a.go.label)}</span></button>`
-      : a.go.dec !== undefined
-        ? `<button type="button" class="u2-ygo" data-hud="openDec" data-id="${esc(a.go.dec)}" aria-label="Open the Decision" ` +
-          `title="Open the Decision">${ICON.signpost}<span>Open</span></button>`
-        : a.go.occ !== undefined
-          ? `<button type="button" class="u2-ygo" data-hud="jumpToOcc" data-tile="${a.go.tile}" data-occ="${a.go.occ}" ` +
-            `aria-label="Show the gathering" title="Show the gathering">${actIcon('target')}<span>Show</span></button>`
-          : a.go.chain
-            ? `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" data-chain="${a.go.chain}" ` +
-              `aria-label="${esc(`${TILE_CHAINS[a.go.chain].name}: jump there`)}" title="${esc(TILE_CHAINS[a.go.chain].name)}">` +
-              `${actIcon('target')}${TILE_CHAINS[a.go.chain].icon()}<span>${YEAR_GO[a.go.chain]}</span></button>`
-            : `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" aria-label="Jump to the alert" title="Jump to the alert">` +
-              `${actIcon('target')}<span>Jump</span></button>`;
+  const go = a.go ? alertGoButton(a.go) : '';
   const gone = a.event
     ? `<button type="button" class="u2-ygo" data-hud="alertGone" data-k="${esc(a.k)}" aria-label="Dismiss">Dismiss</button>`
     : '';

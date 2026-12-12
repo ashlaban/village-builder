@@ -377,20 +377,7 @@ const UI_CLICKS = {
     ui.finfo = null;
     u2Fold('face');
   },
-  openPc: (d) => {
-    // an alert's fix on the plan bar: it opens on that card (a lack of sleep: the sleep card, where the sleeping hours are set; hunger
-    // with the food in sheaves: the suggested threshing, page/ui2plan)
-    ui.planOff = false;
-    ui.pc = d.pc;
-    ui.yinfo = ui.msg = ui.pmove = ui.pinfo = null;
-    redraw('plan');
-  },
-  openDec: (d) => {
-    decUI.row = d.id; // a Decision's alert: the list opens at its row (page/ui2dec)
-    decUI.pre = null;
-    ui.yinfo = null;
-    u2Fold('dec');
-  },
+  // openPc, openDec, jumpToAlert, jumpToOcc: the alerts' button targets, each a row of page/ui2alerts ALERT_GO
   alertGone: (d) => {
     ui.alertGone.add(d.k); // an event dismissed from the column (page/ui2alerts)
     ui.yinfo = null;
@@ -490,24 +477,6 @@ const UI_CLICKS = {
       playerPlan('add', { [d.chain]: d.tile !== undefined ? +d.tile : ui.at }),
       `Added to the plan: ${TILE_CHAINS[d.chain].done}.`,
     ),
-  jumpToAlert: (d) => {
-    // the alert's place (Kim, 2 Dec: Jump, centred on its tile): the map centred on it at once, and its tile's card open, whose first
-    // act is the chain (its first button, "go")
-    centreOn(+d.tile);
-    ui.tab = ui.msg = ui.yinfo = null;
-    ui.at = +d.tile;
-    ui.goAt = { tile: +d.tile, chain: d.chain };
-    ui.tapAt = performance.now();
-  },
-  // a gathering's notice (page/ui2alerts): the map centred on it, and its panel unfolded from its mark (page/ui2occ)
-  jumpToOcc: (d) => {
-    centreOn(+d.tile);
-    ui.tab = ui.msg = ui.yinfo = ui.swap = null;
-    ui.at = -1;
-    ui.panel = { kind: 'occ', tile: +d.tile, over: `occ${d.occ}`, id: +d.occ };
-    ui.ainfo = null;
-    ui.tapAt = performance.now();
-  },
   fly: (d) => centreOn(+d.tile, false),
   follow: (d, b, id) => {
     followPlayed = !followPlayed;
