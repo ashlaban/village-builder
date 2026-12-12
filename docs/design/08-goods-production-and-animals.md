@@ -327,6 +327,7 @@ The old Swedish saying *äng är åkers moder*, “the meadow is the mother of t
 - **The founders' herds:** not every farm keeps animals; at least one farm keeps a bull, since oxen are castrated, and at least one keeps a ram; a farm with sheep keeps 4 ewes (Decided, 30 Oct). Three of the four founders farms keep cattle (2 cows each, the first also a bull) and two keep sheep (4 ewes each, the first also a ram); one keeps neither. One pair of oxen in the group, at the bull's farm; the others hoe until they raise oxen from bull calves (Agreed, 30 Oct).
 - **Food from animals:** a cow in milk gives 0.5 rations a day in summer, part of it kept as butter for winter (Agreed). Slaughter gives meat, a cow 10 rations' worth, an ox 12 and a sheep 2 (about 100 kg of meat and fat from a 200 to 250 kg cow; section 2, Units and scales; Proposed, 8 Dec, was 15, 18 and 3), which a household job salts into food that keeps; stored food spoils after a year (Decided, 30 Oct).
 - **The byre** holds 6 cattle at first and is enlarged later by a building job (Agreed, 30 Oct).
+- **The cull** is the head's choice at any time of the year, not only at the autumn count; the hay alert warns before the winter when the hay cannot carry the herd (Decided, Kim 12 Dec). The player chooses it with the Cull act on the house, and its slaughters are a task of the plan.
 - **Numbers** are starting values to tune.
 
 #### The year

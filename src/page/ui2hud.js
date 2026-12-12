@@ -48,6 +48,8 @@ const ui = {
   tripN: {},
   /** @type {{tile: number, n: number} | null} the rations on Give's slider at another farm's house (page/ui2give) */
   giveAt: null,
+  /** @type {{cut: Record<string, number>} | null} the cull's panel open on the house, how many of each kind go (page/ui2cull) */
+  cull: null,
   /** @type {{with: number, tile: number} | null} the dealer chosen at the fair, its swap's ring at the fair's tile (page/ui2occ) */
   swap: null,
   /** @type {{key: string, n: number} | null} the dealer's lots asked for on the swap's slider, by the act unfolded */
@@ -420,6 +422,12 @@ const UI_CLICKS = {
       });
     sayResult(r, `Offered ${gives.n} ${gives.good} for ${wants.n} ${wants.good} to ${st.pawns[+d.with].given}.`);
   },
+  cull: () => {
+    ui.cull = ui.cull ? null : { cut: {} }; // the house's panel turns into the cull's, or back (page/ui2cull)
+    ui.cinfo = null;
+  },
+  cullstep: (d) => cullStep(d.kind, +d.d),
+  cullplan: () => cullPlan(),
   fell: (d) =>
     sayResult(playerPlan('add', { fell: +d.tile, n: +d.n }), `Added to the plan: felling, ${plural(+d.n, 'load')}.`),
   trips: (d) =>

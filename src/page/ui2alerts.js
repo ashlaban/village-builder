@@ -130,7 +130,9 @@ function alertsNow(hh, f) {
     .map((a) => {
       const all = fixesOf(a),
         fx = (a.go && all.find((x) => x.tile === a.go.tile)) || all[0];
-      return fx ? { ...a, go: { tile: fx.tile, chain: fx.hud === 'chain' ? fx.chain : null } } : a;
+      // a go at the fix's own tile keeps its own target too (the hay's Cull opens the cull's panel there, page/ui2cull)
+      const own = a.go && a.go.tile === fx?.tile ? a.go : {};
+      return fx ? { ...a, go: { ...own, tile: fx.tile, chain: fx.hud === 'chain' ? fx.chain : null } } : a;
     })
     .sort((a, b) => b.level - a.level);
   Object.assign(alertMemo, { key, st, A });
@@ -267,6 +269,20 @@ const ALERT_GO = [
       ui.panel = { kind: 'occ', tile: +d.tile, over: `occ${d.occ}`, id: +d.occ };
       ui.ainfo = null;
       ui.tapAt = performance.now();
+    },
+  },
+  // the cull (page/ui2cull): the map centred on the house, its card open as the cull's: go {tile, cull}
+  {
+    hud: 'openCull',
+    is: (g) => !!g.cull,
+    data: (g) => ({ tile: g.tile }),
+    icon: () => actIcon(KIND_ICON.slaughter || 'sack'),
+    label: () => 'Cull',
+    say: () => 'Cull: choose the animals that go to slaughter',
+    tap: (d) => {
+      jumpToAlert(d);
+      ui.cull = { cut: {} };
+      ui.cinfo = null;
     },
   },
   // a tile's chain: Jump, its card open with the chain first: go {tile, chain}
