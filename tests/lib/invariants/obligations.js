@@ -6,7 +6,7 @@ module.exports = function check(st, bad, $) {
   // due-queue holds exactly the running ones (open, part), by due then id, none past due by a year; the parties' lists exactly the live ones
   if (st.obligations || st.obligationsDue || st.obligationsBy) {
     const O = globalThis.VB['sim/obligations'],
-      all = st.obligations || [],
+      all = Object.values(st.obligations || {}),
       STATUS = ['open', 'part', 'overdue', 'met', 'forgiven', 'lapsed', 'defaulted'];
     const exists = (x) =>
       !!x &&
@@ -17,12 +17,14 @@ module.exports = function check(st, bad, $) {
           : x.kind === 'village'
             ? !!st.villages[x.id]
             : false);
-    all.forEach((o, i) => {
-      const at = `obligation ${i}`,
+    all.forEach((o) => {
+      const i = o.id,
+        at = `obligation ${i}`,
         n =
           o.owes &&
           (o.owes.rations !== undefined ? o.owes.rations : o.owes.days !== undefined ? o.owes.days : o.owes.hours);
-      if (o.id !== i) bad.push(`${at}: id ${o.id}`);
+      if (!(Number.isInteger(i) && i >= 0 && i < st.obligationSeq))
+        bad.push(`${at}: id ${o.id} of ${st.obligationSeq}`);
       if (!O.kind(o.kind) || !STATUS.includes(o.status)) bad.push(`${at}: kind ${o.kind}, status ${o.status}`);
       if (!(n > 0) || !(o.delivered >= 0) || o.delivered > n + 1e-9)
         bad.push(`${at}: delivered ${o.delivered} of ${n}`);

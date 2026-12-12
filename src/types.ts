@@ -259,7 +259,9 @@ export interface State {
   /** @state src/sim/stories.ts:96 */
   storySeq?: number;
   /** @state src/sim/obligations.ts:10 */
-  obligations?: Obligation[];
+  obligations?: Record<number, Obligation>;
+  /** @state src/sim/obligations.ts:10 */
+  obligationSeq?: number;
   /** @state src/sim/obligations.ts:30 */
   obligationsDue?: number[];
   /** @state src/sim/obligations.ts:32 */

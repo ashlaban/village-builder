@@ -89,7 +89,7 @@ assert.ok(/at least 3 days ahead/.test(refused({ day: D2, of: D2 })), 'no call w
 assert.ok(/is called/.test(refused({ day: D2 + 5, of: D2 })), 'once');
 assert.ok(/no work day of the custom/.test(refused({ day: D2 + 9 })), 'a day the custom does not hold');
 // its lots: the day's work over OUTER.hours, rounded up, split by fields, each a levy of the village on a household for that one date
-const lots = st.obligations.filter((o) => o.source === 'routine');
+const lots = Object.values(st.obligations).filter((o) => o.source === 'routine');
 assert.strictEqual(
   lots.reduce((n, o) => n + o.owes.days, 0),
   Math.ceil(W.workOf(st, v, 'fence') / OUTER.hours),

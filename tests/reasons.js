@@ -203,9 +203,9 @@ expect('lent', () => {
 });
 // a day owed to the neighbour: on duty, nothing to take there yet
 const hadObligations = !!st.obligations;
-if (!hadObligations) st.obligations = [];
-const obl = st.obligations.length;
-st.obligations.push({ creditor: { type: 'household', id: neighbour.id } });
+if (!hadObligations) st.obligations = {};
+const obl = st.obligationSeq ?? 0;
+st.obligations[obl] = { creditor: { type: 'household', id: neighbour.id } };
 expect(
   'owed',
   () => {
@@ -213,7 +213,7 @@ expect(
   },
   (r) => assert(/nothing to take at/.test(r.why), r.line),
 );
-st.obligations.pop();
+delete st.obligations[obl];
 if (!hadObligations) delete st.obligations;
 // no work: the idle line is the line
 expect(

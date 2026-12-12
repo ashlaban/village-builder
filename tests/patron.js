@@ -39,8 +39,9 @@ for (const hh of st.households) {
 }
 for (const v of st.villages) v.grain = { barley: 0 };
 const n = (m) =>
-  [...(st.obligations || [])].filter((o) => o.source === 'patron' && o.debtor.id === B.id && o.creditor.id === A.id)
-    .length;
+  Object.values(st.obligations || {}).filter(
+    (o) => o.source === 'patron' && o.debtor.id === B.id && o.creditor.id === A.id,
+  ).length;
 const mark = () => F.PATRON.above * dailyNeed(st, B);
 
 // help beyond kin: B, with nothing, asks A, the one of its village above the feast's threshold; A's holder is booked its credit
@@ -62,7 +63,7 @@ const owed = R.balance(st, a, b);
 F.review(st, a);
 assert.strictEqual(P(b).looksTo, a, 'the client looks to its patron');
 assert.strictEqual(n(), 1, 'days owed to the patron');
-const o = st.obligations.find((x) => x.source === 'patron' && x.debtor.id === B.id);
+const o = Object.values(st.obligations).find((x) => x.source === 'patron' && x.debtor.id === B.id);
 assert.strictEqual(o.kind, 'days');
 assert.strictEqual(o.owes.days, F.PATRON.days, '2 days');
 assert(o.due > st.t && o.due - st.t <= Sim.YEAR, 'to the next autumn');

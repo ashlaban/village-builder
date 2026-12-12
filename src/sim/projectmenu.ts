@@ -47,7 +47,7 @@ import { foodSum, FOOD_LASTING } from './foodneed.ts';
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/projectmenu', {
-  projectTaken: { group: 'land' }, // a head's project taken and finished (VB-255)
+  projectTaken: { group: 'land', keep: 'generation' }, // a head's project taken and finished (VB-255)
   projectDone: { group: 'land' },
   projectPaused: { group: 'land' }, // a torp paused while the surplus is gone, and taken up again
   projectResumed: { group: 'land' },
