@@ -281,4 +281,32 @@ function another(st, a, b, owes) {
   assert(t && t.owner.type === 'village' && t.user.id === a.id, 'the village owns it, the tenant works it');
   assert.deepStrictEqual(checkState(st), [], 'invariants owner gone');
 }
+{
+  // a village store's debt is paid in days of work only (Kim, 13 Dec 2026): under "land" no field is taken, days are laid
+  const { st, a, b, v } = defaulted(100);
+  setPaid(st, v, 'land');
+  st.villages[v].alderman = b.holder; // the store's agent, who calls the days
+  const id = Obligations.create(st, {
+    kind: 'loan',
+    debtor: { kind: 'household', id: a.id },
+    creditor: { kind: 'village', id: v },
+    enforcer: { kind: 'village', id: v },
+    owes: { rations: 100 },
+    lent: 80,
+    due: harvestAfter(st.t),
+  });
+  const o = st.obligations[id];
+  for (let k = 0; k < 2; k++) {
+    setClock(st, o.due);
+    a.grain = { barley: 0 };
+    Obligations.step(st);
+  }
+  assert.strictEqual(o.status, 'defaulted', 'setup: the store loan defaulted');
+  (st.cases || (st.cases = [])).push({ loan: o.id, by: b.holder, since: st.t });
+  const n0 = VB.count.fieldsForeclosed || 0;
+  hearWith(st, v, 5);
+  assert.strictEqual(VB.count.fieldsForeclosed || 0, n0, 'no field taken for a village store');
+  assert(![...(st.titles ? st.titles.values() : [])].some((t) => t.basis === 'foreclosed'), 'no foreclosed title');
+  assert(levyOf(st, o), 'days of work laid instead');
+}
 console.log('enforcement: ok');

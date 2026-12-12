@@ -401,7 +401,8 @@ function foreclose(st: State, o: Obligation) {
 function remedy(st: State, o: Obligation, unworked: boolean) {
   const hh = st.households[o.debtor.id],
     how = inForce(st, 'debtsPaid', villageOfHh(st, hh));
-  if (how === 'land' || (how === 'labourLand' && unworked)) {
+  // A village store's debt is paid in days of work only (Kim, 13 Dec 2026): land taken for a debt goes to households, never a village.
+  if (o.creditor.kind !== 'village' && (how === 'land' || (how === 'labourLand' && unworked))) {
     const field = foreclose(st, o);
     if (field) return { field };
   }
@@ -620,6 +621,7 @@ on('debtUnworked', (st: State, d) => {
   const hh = st.households[o.debtor.id];
   if (!hh || hh.dissolved || villageOfHh(st, hh) === null) return;
   if (inForce(st, 'debtsPaid', villageOfHh(st, hh)) !== 'labourLand') return;
+  if (o.creditor.kind === 'village') return; // a village store's debt takes no land (Kim, 13 Dec 2026)
   if (Obligations.left(o) < TENANCY.least - 1e-9 || !fieldToTake(st, o)) return;
   const by = agentFor(st, o.creditor);
   if (by === null) return;
