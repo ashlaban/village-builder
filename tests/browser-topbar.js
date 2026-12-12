@@ -19,7 +19,7 @@ const html = browserHTML(
     HOOK,
     'window.__topTest = { zoom(z) { cam.z = zt = z; vel.x = vel.y = 0; }, get z() { return cam.z; }, get R() { return w.R; }, ' +
       'get st() { return st; }, age: (ms) => lifeAge(ms), get SHOW() { return ALERT_SHOW; }, get Sim() { return Sim; }, col: (list, room) => alertColumn(list, room), ' +
-      ' pause: () => setSpeed(0), farm: () => playedHouse().f, frostRisk: (e) => frostRisk(e, planNow()), open: (i) => { ui.at = i; redraw("marks"); } };\n' +
+      ' pause: () => setSpeed(0), stale: () => alertsStale(), farm: () => playedHouse().f, frostRisk: (e) => frostRisk(e, planNow()), open: (i) => { ui.at = i; redraw("marks"); } };\n' +
       HOOK,
   ),
 );
@@ -143,6 +143,7 @@ const BAR = () =>
       T.pause();
       f.fields[0].stage = 'ripe';
       st.t = Math.floor(st.t / VB.sim.YEAR) * VB.sim.YEAR + (2 * VB.sim.SEASON_DAYS + 5) * VB.sim.DAY + 9;
+      T.stale(); // the state changed by hand, not by a player's act: the alerts marked out of date
     });
     // (a Decision ready has its own alerts, #790, and a store short its own, #834: they are left out here, the column's order of the
     // field's two is what is checked)
@@ -235,6 +236,7 @@ const BAR = () =>
       f.camp = false;
       hh.timber = (hh.timber || 0) + 30;
       hh.wood = 0.5;
+      T.stale();
       T.open(f.house);
       return f.house;
     });
