@@ -106,7 +106,6 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-1961](backlog/VB-1961.md)<a id="VB-1961"></a> | Split land: a dead heir's plot, and wanting land as a judgement | debt | 3 | M | VB-034 review advisories F3, F7, F8 |
 | [VB-1963](backlog/VB-1963.md)<a id="VB-1963"></a> | The minimap in its season | roads | 3 | S | The minimap keeps its summer picture when the map takes its season (VB-083) |
 | [VB-1976](backlog/VB-1976.md)<a id="VB-1976"></a> | Cloth for households without sheep: dealt at the fair or by gift | - | 3 | S | Cloth reaches households without sheep or loom, so people in rags get a length |
-| [VB-1980](backlog/VB-1980.md)<a id="VB-1980"></a> | Gathering customs measure at 40 years | - | 3 | S | VB-296 before/after at 40 populous years |
 | [VB-2000](backlog/VB-2000.md)<a id="VB-2000"></a> | Wet game days: a share of what lies out lost on each | - | 3 | M | the wet share of VB-1910, waiting for a wet day in the sim |
 | [VB-2088](backlog/VB-2088.md)<a id="VB-2088"></a> | Collected: the night's follow-ups (28 November) | - | 3 | M | Follow-ups from the 28 November night, collected rather than made tasks; deal with later |
 | [VB-2101](backlog/VB-2101.md)<a id="VB-2101"></a> | The levier of a past day's owed hours, kept by the booking | - | 3 | S | The strip names owed hours' levier today only: agent.book keeps none for past days |
