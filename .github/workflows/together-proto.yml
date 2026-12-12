@@ -32,7 +32,7 @@ jobs:
           if [ "${C:0:1}" = f ]; then SC=founders; Y=200; else SC=populous; Y=40; fi
           if [ "${{ matrix.arm }}" = boat ]; then export VB_BOATWOOD=1; fi
           mkdir -p "$GITHUB_WORKSPACE/out"
-          node "$GITHUB_WORKSPACE/docs/mocks/together/proto/run.js" --scenario $SC --seed $S --map medium --years $Y --out "$GITHUB_WORKSPACE/out/${{ matrix.arm }}-$SC-s$S.json
+          node "$GITHUB_WORKSPACE/docs/mocks/together/proto/run.js" --scenario $SC --seed $S --map medium --years $Y --out "$GITHUB_WORKSPACE/out/${{ matrix.arm }}-$SC-s$S.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
