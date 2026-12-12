@@ -10,7 +10,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { SEASON_DAYS, TRAVEL, HERD, BUILD, WORK, DAY, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { wetBank } from './crops.ts';
-import { mow, grassOf, grassCap } from './grazing.ts';
+import { mow, grassOf, grassCap, setGrass } from './grazing.ts';
 import type { Sown } from './crops.ts';
 import { emit } from './events.ts';
 import { targetOf } from './steps.ts';
@@ -282,15 +282,22 @@ const hayDay = (c: Cal) => (haying(c) ? doyOf(c) - HAYING[0] : -1);
 // fed and spoilt under it by the winter's first day): the stall days still to come before it (sim/byre, HERD.stall) and its spoilage until
 // then, as a stack at the target would spoil (sim/goods dayLoss; a barn's BUILD.barn.loss). A household with no animals mows nothing
 // (balance review: a farm whose herds were gone mowed 3,893 hay that nothing would eat).
-function hayWanted(st: State, f: Farmstead, hh: Household) {
+// `scythe`: hay counted as held besides (the grass of meadows whose mowing is begun, underScythe), when a meadow not yet begun is asked of.
+function hayWanted(st: State, f: Farmstead, hh: Household, scythe = 0) {
+  return hayShort(st, f, hh, scythe) > 1e-6; // a part mown to the want leaves only rounding short
+}
+// How much hay the household still wants (hayWanted's reckoning; 0 or less: none), with `scythe` counted as held.
+function hayShort(st: State, f: Farmstead, hh: Household, scythe = 0) {
   const need = winterNeed(st, hh);
-  if (!(need > 0)) return false;
+  if (!(need > 0)) return 0;
   const target = targetOf(st.plans.households.get(hh.id), 'hay').level * need;
   return (
-    hh.hay +
-      f.meadows.reduce((s, m) => s + (m.stage === 'mown' ? m.held : 0), 0) +
-      (f.wild ?? []).reduce((s, m) => s + (m.stage === 'mown' ? m.held : 0), 0) <
-    target + hayLostToWinter(st, f, target, need)
+    target +
+    hayLostToWinter(st, f, target, need) -
+    scythe -
+    hh.hay -
+    f.meadows.reduce((s, m) => s + (m.stage === 'mown' ? m.held : 0), 0) -
+    (f.wild ?? []).reduce((s, m) => s + (m.stage === 'mown' ? m.held : 0), 0)
   );
 }
 // What a stack of `target` hay loses from today to the winter's first day: the stall days before it, fed at the herds' daily hay (a
@@ -324,10 +331,23 @@ const HAY_WEATHER: Sown['weather'] = [
   [1, 'wet', 0.15],
 ];
 // Mown: the meadow holds the grass that stood on it (sim/grazing mow; Kim, 2 Dec), by its reading of the seasons.
-function mowDone(st: State, m: Meadow, c: Cal) {
+// A mowing cuts what is still short when it ends (Kim, 12 Dec), with the other posted mowings' grass counted as held (the grass grew
+// since they were posted, and a part was posted for the last: mowPart), at least PART_LEAST of what stands and at most all; the rest
+// stands on, for the herds or a later mowing.
+function mowDone(st: State, j: Job, hh: Household, c: Cal) {
+  const m: Meadow = j.meadow,
+    f: Farmstead = j.farm,
+    k = factor(st, HAY_WEATHER) * (0.9 + rnd(st.rng.fields) * 0.2);
   m.stage = 'mown';
   m.mown = c.day;
-  m.held = Math.round(mow(st, m.tile) * factor(st, HAY_WEATHER) * (0.9 + rnd(st.rng.fields) * 0.2));
+  let cut: number;
+  if (hh) {
+    const all = grassOf(st, m.tile),
+      short = hayShort(st, f, hh, underScythe(st, f)) / k;
+    cut = Math.min(all, Math.max(PART_LEAST * all, short));
+    setGrass(st, m.tile, all - cut);
+  } else cut = mow(st, m.tile);
+  m.held = Math.round(cut * k);
 }
 // Carried home: the hay goes into the household's barn; once the farm's hay is in, the log says how it stands for the winter.
 // Hay is carried by the load (sim/carts): what a pawn takes of the meadow's lying hay, as a load in rations (TRAVEL.hay units of hay a
@@ -410,10 +430,39 @@ function hayDecay(st: State, days = 1) {
 }
 // A meadow is mown in the haymaking window while the household wants hay; its hay is carried in once dry
 // (sim/meadows). Asked at the farm: whether hay is wanted is the household's, once for all its meadows.
+// The mowing job of meadow m (one of the farm's own, `of` 'm', or a place of the year, 'w'), once posted.
+const mowJob = (st: State, f: Farmstead, m: Meadow, of = 'm') => st.jobs.get(`mow:f${f.id}.${of}${m.id}`);
+// The hay under the scythe (Kim, 12 Dec): the grass standing on the farm's meadows whose mowing is posted, each its part (mowPart), counted
+// as held when a further meadow is asked of, so that none is begun for hay the posted ones will bring.
+const underScythe = (st: State, f: Farmstead) => {
+  let n = 0;
+  for (const [ms, of] of [
+    [f.meadows, 'm'],
+    [f.wild ?? [], 'w'],
+  ] as const)
+    for (const m of ms) {
+      const j = m.stage === 'grass' ? mowJob(st, f, m, of) : undefined;
+      if (j) n += grassOf(st, m.tile) * (j.part ?? 1);
+    }
+  return n;
+};
+// The share of meadow m's grass a mowing posted now is for (Kim, 12 Dec: the last meadow is mown only so far as its hay is wanted): the
+// hay still short, with `scythe` counted as held, over what stands, from PART_LEAST to all; posted with the job as its hours and `part`
+// (mowDone).
+const PART_LEAST = 0.25;
+function mowPart(st: State, hh: Household, f: Farmstead, m: Meadow, scythe: number) {
+  const g = grassOf(st, m.tile),
+    share = g > 0 ? Math.max(PART_LEAST, Math.min(1, hayShort(st, f, hh, scythe) / g)) : 1;
+  return share < 1 ? { hours: KINDS.mow.hours * share, part: share } : {};
+}
 function meadowWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) {
-  // whether hay is wanted, asked once, and only when a meadow could be mown now (VB-227)
-  let hayW: boolean | null = null;
-  const want = () => (hayW === null ? (hayW = hayWanted(st, f, hh)) : hayW);
+  // whether hay is wanted, asked once, and only when a meadow could be mown now (VB-227): for a meadow whose mowing is posted, by the
+  // hay held; for one not yet posted, with the hay under the scythe counted as held, the meadows posted now included
+  let hayW: boolean | null = null,
+    scythe = -1;
+  const begunWant = () => (hayW === null ? (hayW = hayWanted(st, f, hh)) : hayW);
+  const scytheNow = () => (scythe < 0 ? (scythe = underScythe(st, f)) : scythe);
+  const want = () => hayWanted(st, f, hh, scytheNow());
   // a second mowing (Kim, 2 Dec): a meadow mown and carried whose grass has grown again to RECUT of its cap is closed to the herds and
   // mown again, while hay is wanted (m.mown keeps the day of the mowing before, until the next)
   if (haying(c))
@@ -421,8 +470,15 @@ function meadowWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) 
       if (m.stage === 'aftermath' && grassOf(st, m.tile) >= RECUT * grassCap(st.w, m.tile) && want()) {
         m.stage = 'grass'; // m.mown keeps the first mowing's day
       }
-  for (const m of f.meadows)
-    for (const [key, kind] of meadowJobs(f, m, c, want)) post(key, m.tile, { meadow: m, farm: f }, kind);
+  const work = (m: Meadow, of: string) => {
+    const posted = !!mowJob(st, f, m, of);
+    for (const [key, kind] of meadowJobs(f, m, c, posted ? begunWant : want, of)) {
+      const part = kind === 'mow' && !posted ? mowPart(st, hh, f, m, scytheNow()) : {};
+      post(key, m.tile, { meadow: m, farm: f, ...part }, kind);
+      if (kind === 'mow' && !posted) scythe = scytheNow() + grassOf(st, m.tile) * (part.part ?? 1);
+    }
+  };
+  for (const m of f.meadows) work(m, 'm');
   if (
     haying(c) &&
     !f.meadows.some((m) => m.stage === 'grass') &&
@@ -430,8 +486,7 @@ function meadowWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) 
     want()
   )
     wildHay(st, f, hh);
-  for (const m of f.wild ?? [])
-    for (const [key, kind] of meadowJobs(f, m, c, want, 'w')) post(key, m.tile, { meadow: m, farm: f }, kind);
+  for (const m of f.wild ?? []) work(m, 'w');
 }
 // ---- hay off the farm's own land (Kim, 2 Dec): a household still wanting hay with its own meadows mown mows the best tile of grass within
 // REACH steps' walk of the house that it may take in (sim/territory freeFor: unclaimed land, or its village's outland), first come first
@@ -544,7 +599,7 @@ const KINDS: Record<string, JobKind> = {
     field: true,
     spot: onField,
     urgency: (st: State, j: Job, c: Cal, U) => U.mow + Math.max(0, hayDay(c)) / U.mowPerDay,
-    done: (st: State, j: Job, hh: Household, c: Cal) => mowDone(st, j.meadow, c),
+    done: (st: State, j: Job, hh: Household, c: Cal) => mowDone(st, j, hh, c),
     available: meadowWork,
   },
   hay: {
@@ -702,7 +757,16 @@ const hay: GoalKind = {
       : null,
   // the household's rule that holds the mowing back: no hay wanted
   hold: (st: State, hid, where, y) =>
-    where.m && y.kind === 'mow' && !hayWanted(st, where.f, st.households[hid]) ? ['hay'] : null,
+    where.m &&
+    y.kind === 'mow' &&
+    !hayWanted(
+      st,
+      where.f,
+      st.households[hid],
+      mowJob(st, where.f, where.m, where.f.meadows.includes(where.m) ? 'm' : 'w') ? 0 : underScythe(st, where.f),
+    )
+      ? ['hay']
+      : null,
 };
 const GOALS = { hay };
 export {
