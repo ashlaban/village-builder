@@ -1,5 +1,5 @@
 diff --git a/src/sim/ironwork.ts b/src/sim/ironwork.ts
-index f958ac1..08c04ff 100644
+index f958ac1..0b5c761 100644
 --- a/src/sim/ironwork.ts
 +++ b/src/sim/ironwork.ts
 @@ -18,6 +18,7 @@ import * as Whet from './whetstone.ts';
@@ -34,7 +34,7 @@ index f958ac1..08c04ff 100644
 +// of its households, kept until another is ahead by SMITHY.margin (hysteresis). Its household works the forging and the mending of every
 +// household of the district within SMITHY.hours' walk of its village, at its own house, for that household (the job's `client`): the
 +// client's iron is used where it lies (a teleport, accepted for the prototype) and nothing is paid (no offer, no goodwill).
-+const SMITHY = { on: (globalThis as any).process?.env?.VB_SMITH === '1', hours: +((globalThis as any).process?.env?.VB_SMITH_HOURS || 6), margin: 0.05 };
++const SMITHY = { allYear: (globalThis as any).process?.env?.VB_SMITH_YEAR === '1', on: (globalThis as any).process?.env?.VB_SMITH === '1', hours: +((globalThis as any).process?.env?.VB_SMITH_HOURS || 6), margin: 0.05 };
 +const smithOfDistrict = new Map<string, number>();
 +let smithDay = -1;
 +const clientsOf = new Map<number, number[]>(), smithFor = new Map<number, [number, number]>(); // smith household -> clients; client -> [smith hh, smith pawn]
@@ -104,7 +104,7 @@ index f958ac1..08c04ff 100644
 +        districtSmiths(st);
 +        for (const id of clientsOf.get(hh.id) || []) {
 +          const X = st.households[id];
-+          if (X.dissolved || !needsMending(X, c.season)) continue;
++          if (X.dissolved || !needsMending(X, SMITHY.allYear ? TOOLS.seasons[0] : c.season)) continue; // B2: the smith mends in any season
 +          post(`mendtools:h${X.id}`, f.house, { farm: f, client: X.id, hours: TOOLS.mendHours * Whet.mendFactor(st, X) });
 +        }
 +        if (smithFor.has(hh.id)) return; // its smith mends its tools
@@ -126,7 +126,7 @@ index f958ac1..08c04ff 100644
 +        districtSmiths(st);
 +        for (const id of clientsOf.get(hh.id) || []) {
 +          const X = st.households[id], sm = smithFor.get(id);
-+          if (X.dissolved || !sm || !forgeWanted(st, X, c.season, sm[1])) continue;
++          if (X.dissolved || !sm || !forgeWanted(st, X, SMITHY.allYear ? TOOLS.seasons[0] : c.season, sm[1])) continue;
 +          post(`forge:h${X.id}`, f.house, { farm: f, client: X.id });
 +        }
 +        if (smithFor.has(hh.id)) return; // its smith forges its set
