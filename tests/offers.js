@@ -279,13 +279,14 @@ const round = (st) => roll(st, () => Sim.askAll(st));
   const st = scenario('populous', SEED);
   st.naturalDeaths = false;
   for (const h of st.households) h.grain.barley += 5000;
+  for (const f of st.farmsteads) f.rung = 'timber'; // room for couples, as the scene was found (sim/matching homeOk)
   Sim.inhabit(st, man);
   Sim.setAuto(st, man, false); // the player answers for it (VB-1776: on automatic, its pawn's judgement answers at once)
   const from = Sim.skipFrom(st);
   assert.strictEqual(from.offer, st.offerSeq);
   askAll(st);
   let stop;
-  while ((stop = Sim.skipStop(st, from)) && stop.why !== 'offer' && stop.why !== 'round');
+  for (let k = 0; k < 1000 && (stop = Sim.skipStop(st, from)) && stop.why !== 'offer' && stop.why !== 'round'; k++);
   assert.ok(stop && stop.why === 'offer' && N.SKIP.offer, `the skip stops on the offer: ${JSON.stringify(stop)}`);
   const later = Sim.skipFrom(st);
   assert.ok(later.offer > st.offers.find((x) => x.gives && x.gives.man === man).id, 'the open offer is noted');

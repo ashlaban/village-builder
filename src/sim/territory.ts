@@ -401,48 +401,63 @@ function reckonWood(st: State, v: Village) {
     others = new Set(),
     near = (a: number[], b: number[]) => a[1] - b[1] || a[0] - b[0];
   for (const u of st.villages) if (u !== v && u.wood) for (const t of u.wood) others.add(t);
-  // the wooded tiles v may cut, more than `from` and at most `reach` steps away: its own land's first, then free forest, nearest first
-  const search = (from: number, reach: number) => {
+  const nearest = nearestGreen(st, v);
+  // the wooded tiles v may cut, more than `from` and at most `reach` steps away: its own land's first, then free forest nearer its green
+  // than any other's (`any`: beyond the day's walk, any free forest), nearest first
+  const search = (from: number, reach: number, any = false) => {
     const own: number[][] = [],
       free: number[][] = [];
     for (const [t, d] of bfs(w, v.center, reach, walkable(w)).dist) {
       if (d <= from || !woodland(w, t) || w.trees[t] <= 0 || st.used.has(t) || others.has(t) || !freeFor(st, t, v.id))
         continue;
-      (owner[t] === -v.id - 1 ? own : free).push([t, d]);
+      if (owner[t] === -v.id - 1) own.push([t, d]);
+      else if (any || nearest(t)) free.push([t, d]);
     }
     return own.sort(near).concat(free.sort(near));
   };
   let list = search(-1, WOOD.reach);
   if (list.length < size) list = list.concat(search(WOOD.reach, WOOD.far));
-  if (!list.length) list = search(WOOD.far, WOOD.beyond);
+  if (!list.length) list = search(WOOD.far, WOOD.beyond, true);
   const wood = list.slice(0, size).map(([t]) => t);
-  v.hearths = hearthsCarried(st, v);
+  v.hearths = hearthsCarried(st, v, others, nearest);
   if (st.landDirty) for (const t of new Set([...(v.wood || []), ...wood])) st.landDirty.add(t);
   v.wood = wood;
   return wood;
 }
-// The hearths village v's wood carries (Kim, 11 Dec 2026: a new hearth only while the wood carries one more): the trees the woodland
-// reckonWood may ever give it within WOOD.far regrow in a year (a tile's treesMax over WOOD.regrow; whatever the cap), over the trees one
-// hearth burns in a year (ECON.woodUse a day through the seasons, a tree a ECON.woodPerTrip). A tile counts for the village whose green
-// lies nearest it as the crow flies (ties to the lower id), whichever village's wood holds it now, so that two villages never both grow
-// on one forest. Reckoned with its wood (reckonWood); one bounded search within WOOD.far.
-function hearthsCarried(st: State, v: Village) {
+// Whether free tile t lies nearer village v's green than any other lived-in village's, as the crow flies (ties to the lower id): the
+// forest of no village's land that v's wood may take within the day's walk, so that two villages never both grow on one forest.
+function nearestGreen(st: State, v: Village) {
   const w = st.w,
+    rivals = st.villages.filter((u) => u !== v && occupied(st, u) > 0);
+  return (t: number) => {
+    const d = hexSteps(w, v.center, t);
+    return rivals.every((u) => {
+      const e = hexSteps(w, u.center, t);
+      return e > d || (e === d && u.id > v.id);
+    });
+  };
+}
+// The hearths village v's wood carries (Kim, 11 Dec 2026: a new hearth only while the wood carries one more): the trees the woodland
+// reckonWood may give it within WOOD.far regrow in a year (a tile's treesMax over WOOD.regrow; whatever the cap), over the trees one
+// hearth burns in a year (ECON.woodUse a day through the seasons, a tree a ECON.woodPerTrip): its own land's, and free forest nearer its
+// green than another's (`nearest`), none in another village's wood (`others`). Reckoned with its wood; one bounded search within WOOD.far.
+function hearthsCarried(st: State, v: Village, others: Set<unknown>, nearest: (t: number) => boolean) {
+  const w = st.w,
+    owner = st.owner!,
     E = st.ECON,
-    burn = (E.woodUse.reduce((a: number, b: number) => a + b, 0) * SEASON_DAYS) / E.woodPerTrip,
-    rivals = st.villages.filter((u) => u !== v && occupied(st, u) > 0),
-    mine = (t: number) => {
-      const d = hexSteps(w, v.center, t);
-      return rivals.every((u) => {
-        const e = hexSteps(w, u.center, t);
-        return e > d || (e === d && u.id > v.id);
-      });
-    };
+    burn = (E.woodUse.reduce((a: number, b: number) => a + b, 0) * SEASON_DAYS) / E.woodPerTrip;
   let grow = 0;
   for (const [t] of bfs(w, v.center, WOOD.far, walkable(w)).dist)
-    if (w.treesMax[t] > 0 && woodland(w, t) && !st.used.has(t) && freeFor(st, t, v.id) && mine(t))
+    if (
+      w.treesMax[t] > 0 &&
+      woodland(w, t) &&
+      !st.used.has(t) &&
+      !others.has(t) &&
+      freeFor(st, t, v.id) &&
+      (owner[t] === -v.id - 1 || nearest(t))
+    )
       grow += w.treesMax[t] / WOOD.regrow;
-  return Math.floor(grow / burn);
+  return Math.floor((WOOD.carry * grow) / burn);
 }
 // Why village v has no wood for another hearth, or null (a heir's torp, a plot, settlers joining it, an empty farm taken up: Kim, 11
 // Dec 2026): its households, with `coming` more on the way, are as many as its wood carries (v.hearths). A daughter village on new land

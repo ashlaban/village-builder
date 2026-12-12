@@ -97,6 +97,8 @@ assert.strictEqual(Sim.eventLine(st, old), `${Sim.fullName(st.pawns[old.pawn])} 
 
 // a cottage built on a cleared plot is told as a cottage, once, and its holder's move as a move, once (an untouched year of heirs 7)
 {
+  // heirs 7's woods carry no more hearths than it starts with (sim/territory hearthWhy): not this check's, so off
+  VB['sim/rules'].WOOD.hearths = false;
   const s2 = scenario('heirs', 7);
   Sim.advance(s2, 4 * Sim.YEAR); // four years since VB-353: the heirs' farms hold fallow fields, and the plot's cottage comes later
   const built = s2.record.filter((e) => e.kind === 'cottage' && / moves into the new farmstead /.test(e.text));

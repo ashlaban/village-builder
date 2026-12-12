@@ -661,7 +661,7 @@ const ASK = Object.freeze({
 });
 // The village's wood (VB-326; design, Land and ecology, The village's wood; Agreed, Kim, 10 Nov): an allotted area of wooded tiles, v.wood
 // (sim/territory), perHousehold tiles for each live household of the village (a hearth burns about 22 trees a year since #784 and a tile of
-// 60 to 80 regrows 2 to 2.7: 11 tiles, so that the wood's regrowth meets its cutting, as the design has it; 5 before 11 Dec), at least
+// 60 to 80 regrows 2 to 2.7: 11 tiles, so that the regrowth meets the cutting; 5 before 11 Dec), at least
 // `least` and at most `cap`; the nearest within `reach` walking steps of the centre. Where reach holds too few,
 // the rest of the area lies beyond it, up to `far` steps (VB-421). A trip cuts on a tile drawn evenly among those keeping more than `thin`
 // of their trees, else among any (sim/forest). A generated village or a settlers' site needs `least` wooded tiles within `reach`. The two
@@ -671,6 +671,7 @@ const ASK = Object.freeze({
 // forest left within `far` fells on the nearest free forest up to `beyond` steps out, 9 hours on a path, rather than freeze (Kim, 11 Dec).
 // `hearths`: whether a village founds a new hearth only while its wood carries one more (sim/territory hearthWhy; Kim, 11 Dec); a test of
 // something else on a tiny world, whose few trees carry no hearth, turns it off (tests/lib/tiny.js).
+// `carry`: the share of the wood's regrowth counted towards its hearths, the rest a margin for clearing and building timber (Kim, 11 Dec).
 // `regrow`: the game years a partly felled tile takes to regain its trees, linearly (sim/forest); the wood's hearths read it (sim/territory).
 const WOOD = {
   perHousehold: 11,
@@ -681,6 +682,7 @@ const WOOD = {
   beyond: 45,
   thin: 0.25,
   regrow: 30,
+  carry: 0.67,
   hearths: true,
 };
 // Peat (VB-367; design.md, Fuel; Proposed, slice 6's plan, 11 Nov): cut in summer (sim/dig) and burnt in place of wood once dry, from the
