@@ -21,26 +21,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node tools/slice6a.js --seed ${{ matrix.seed }} --years 30 > slice6a.txt; cat slice6a.txt
+      - run: node tools/slice6a.js --seed ${{ matrix.seed }} --years 30 > slice6a.txt; cat slice6a.txt # run 2: cloth counted at the store
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: slice6a-${{ matrix.seed }}
           path: slice6a.txt
-  perf:
-    runs-on: ubuntu-latest
-    timeout-minutes: 200
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: node tools/fixtures.js make medium-ref
-      - run: node tools/sim.js --load $(ls -d tests/fixtures/*/ | head -1)medium-ref.gz --years 1 --report perf | tee perf.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: perf-medium-ref
-          path: perf.txt

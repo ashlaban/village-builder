@@ -1,7 +1,7 @@
 // Slice 6a's report (VB-365 criterion 2, VB-2119): one run, read by the hour and at each year's end.
 // node tools/slice6a.js [--scenario populous] [--seed 7] [--map small] [--years 30] [--json]
 // Printed: the share of the work hours (WORK) of every pawn of 7 or over, not a child, idle, by season (tools/idle.js countHour, the
-// idle report's own count), years from 3 on; cloth woven a household-year (sim/textile woven, wrapped to count); the mills standing at
+// idle report's own count), years from 3 on; cloth woven a household-year (the lengths sim/textile puts in the store); the mills standing at
 // the end, the village and the year each was built, and the grinding they saved: the hours at the mill's jobs (carrying grist there and
 // back, grinding there) against the quern hours the grain ground there would have taken (grindAtMill hours times the mill's speed, as
 // sim/mill grinds: MILL.perHour * MILL.speed an hour at sound stones, an upper bound), beside the hours their building took (raising,
@@ -26,15 +26,16 @@ if (!SIZES[map]) {
   process.exit(2);
 }
 let cloth = 0;
+// cloth woven: sim/textile's woven puts each length into the store (sim/stores put, kind 'weave'); the call is another module's, so the
+// wrap sees it (a module's own calls are not wrapped)
 const VB = loadModules({
   wrap: {
-    'sim/textile': {
-      woven:
+    'sim/stores': {
+      put:
         (f) =>
-        (...a) => {
-          const n = f(...a);
-          cloth += n || 0;
-          return n;
+        (st, holder, good, n, why, ...rest) => {
+          if (good === 'cloth' && why && (why === 'weave' || why.kind === 'weave')) cloth += n;
+          return f(st, holder, good, n, why, ...rest);
         },
     },
   },
