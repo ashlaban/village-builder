@@ -339,12 +339,15 @@ const PRACTICES = Object.freeze({
     base: 'nothing',
   }),
   // How the alderman is chosen (VB-314; design.md, The alderman): at the autumn meeting, when the office is vacant. A practice a culture
-  // holds, not a custom: its malleability (0.3) is how readily a culture changes it, kept with its declaration.
+  // holds, not a custom: its malleability (0.3) is how readily a culture changes it, kept with its declaration. VB-465 (Kim, 15 Nov):
+  // the heir follows (the holder of the old alderman's farm takes the office, else elected), and elected for a term (OFFICE.term years).
   alderman: Object.freeze({
     label: 'How the alderman is chosen',
     opts: Object.freeze([
       ['elected', 'Elected by the meeting'],
       ['byTurns', 'By turns among the farms, a year each'],
+      ['heir', 'The heir follows'],
+      ['term', 'Elected for a term of years'],
     ]),
     base: 'elected',
     malleability: 0.3,

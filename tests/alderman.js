@@ -48,6 +48,42 @@ assert.ok(
   seen.every((f, i) => i === 0 || f !== seen[i - 1]) && seen[2] === seen[0],
   'the others take turns, a farm a year, and round again',
 );
+// VB-465: elected for a term of OFFICE.term years: held through the term, vacant at its end (and chosen again)
+{
+  const { OFFICE } = VB['sim/rules'];
+  for (const c of st.cenv.cultures) c.practices.alderman = 'term';
+  const since = a.aldermanSince;
+  let held = 0;
+  while (a.aldermanSince === since && held < 3 * OFFICE.term) {
+    st.t += Sim.YEAR;
+    holdMeetings(st);
+    held++;
+  }
+  assert.strictEqual(
+    held,
+    OFFICE.term,
+    `the office held ${OFFICE.term} years from its holder's choosing, then filled anew`,
+  );
+  assert.ok(
+    st.record.some((e) => e && e.kind === 'alderman' && /served his term/.test(e.text || '')),
+    'the term served is told',
+  );
+}
+// VB-465: the heir follows: the old alderman dead, his farm's next holder takes the office
+{
+  for (const c of st.cenv.cultures) c.practices.alderman = 'heir';
+  const old = a.alderman,
+    f = st.farmsteads[a.aldermanFarm],
+    hh = st.households[f.household],
+    heir = hh.members.find((id) => id !== old && st.pawns[id].alive);
+  assert.ok(heir !== undefined, 'the alderman has a household member to follow him');
+  st.pawns[old].alive = false;
+  st.pawns[old].died = st.t;
+  hh.holder = heir; // the farm passed to the heir (sim/heirs, not stepped here)
+  st.t += Sim.YEAR;
+  holdMeetings(st);
+  assert.strictEqual(a.alderman, heir, 'the heir follows his father in the office');
+}
 // a game begins with each village's alderman chosen, so that he may give leave from the first day (Kim, 8 Dec 2026), and no line
 // of the log tells it (it was before the start)
 {
