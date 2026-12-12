@@ -245,6 +245,7 @@ const WEIGH = Object.freeze({
   anchor: (kind: string) => P.anchor[kind] || P.anchor.village,
 });
 // A separate per-person function avoids repeated OSR/deoptimization of the nested traversal (VB-195; timed by tests/perf.js --engine).
+// Its ties are read by forEach, not for...of: the entries' pairs were most of the culture's allocation (the same order, the same sums).
 function driftPerson(p: Pawn, hooks: Hooks, dt: number, rand: () => number, { mul, means, tgt, press, sq }: DriftDay) {
   const byId = hooks.byId;
   if (!p.alive || p.age < 12) return;
@@ -258,7 +259,6 @@ function driftPerson(p: Pawn, hooks: Hooks, dt: number, rand: () => number, { mu
   tgt.fill(0);
   let wsum = 0;
   press.fill(0);
-  // forEach, not for...of: the entries' pairs were most of the culture's allocation (the same order, the same sums)
   p.ties.forEach((w0, j) => {
     const q = byId(j);
     if (!q || !q.alive || q.age < 12) return;
