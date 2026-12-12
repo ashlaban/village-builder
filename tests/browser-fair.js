@@ -60,16 +60,27 @@ assert(html.includes('window.__fair'), 'page hook exists');
     );
     assert(fair && fair.kind === 'gathering', 'the played pawn reaches the fair with a load');
     await page.waitForFunction((id) => window.__fair(`u2Anchor.has('occ${id}')`), fair.id);
-    const at = await page.evaluate(
-      (id) =>
-        window.__fair(
-          `{ const q = u2Anchor.get('occ${id}').el.getBoundingClientRect(); [q.left + q.width / 2, q.top + q.height / 2] }`,
-        ),
-      fair.id,
-    );
-    await dismissLife(page); // a life card born of the run lies over the map
-    await page.mouse.click(at[0], at[1]);
-    await page.waitForSelector('.u2-anch.occ');
+    // the tap on the fair's mark, tried again if no panel opens: on a loaded machine a life card born of the run can come up over the map
+    // after it was put away, and take the tap (an Extended run of 12 Dec)
+    for (let tries = 0; ; tries++) {
+      await dismissLife(page);
+      const at = await page.evaluate(
+        (id) =>
+          window.__fair(
+            `{ const q = u2Anchor.get('occ${id}').el.getBoundingClientRect(); [q.left + q.width / 2, q.top + q.height / 2] }`,
+          ),
+        fair.id,
+      );
+      await page.mouse.click(at[0], at[1]);
+      const opened = await page
+        .waitForSelector('.u2-anch.occ', { timeout: tries < 2 ? 20000 : 90000 })
+        .then(() => true)
+        .catch((e) => {
+          if (tries >= 2) throw e;
+          return false;
+        });
+      if (opened) break;
+    }
     assert.strictEqual(await page.locator('.u2-anch.occ h2').innerText(), 'The fair', "the fair's panel");
     await page.waitForTimeout(500); // a tap that soon after the one that opened the panel presses nothing in it
     await page.locator('.u2-anch.occ [data-k="deal"]').click();
