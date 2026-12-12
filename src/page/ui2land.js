@@ -392,7 +392,7 @@ function placeView(i, id, hh, f) {
       jobActs.push(
         act(
           { hud: 'job', target: o.target, site: -1, name: P ? now.toLowerCase() : name },
-          P ? actIcon('walk') : icon,
+          icon, // its kind's icon, so a Now says what it does (the smith playtest of 12 Dec: Forge stood as an unnamed walking Now)
           P ? 'Now' : name,
           { say: P ? now : name, go: !P && !n, group },
         ),
