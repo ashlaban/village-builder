@@ -85,6 +85,12 @@ Promise.all([run('accounts'), run('plain'), run('tiny')])
   .then(([a, plain, tiny]) => {
     check(a, plain);
     goods(a.out, 'heirs');
+    // the hay's account (VB-1706): its herds stalled over the winters, mown hay carried home, fed and spoilt, each through the stores
+    const hay = a.out.goods.hay;
+    assert(
+      hay && hay.lines.in.mow > 0 && hay.lines.out.fodder > 0,
+      `heirs: the hay moves: ${JSON.stringify(hay && hay.lines)}`,
+    );
     goods(tiny.out, 'tiny', 10);
   })
   .catch((e) => {

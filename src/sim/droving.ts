@@ -12,6 +12,7 @@ import { route, routeCost, hasRoute } from './routes.ts';
 import { log, atHousehold, atFarm } from './records.ts';
 import { herdsOf, herdOf, winterNeed, makeHerd, homeTile, hasTeam } from './herds.ts';
 import * as Lying from './lying.ts';
+import * as Stores from './stores.ts';
 // paid in for a share; the owner changes where they stand, a member of the new household leads them home (the kind `drove`), and the hay
 // that goes with them is left lying at the old farm for it to fetch (sim/lying); a herd with nobody to have it stays at its farm until the
 // autumn frost, when the farm's household takes it in or it is lost. Writes st.herds' records that move and st.herdsAway.
@@ -81,7 +82,7 @@ const sameFarm = (a: Household, b: Household) => a.farmstead !== null && a.farms
 // fetchHay), or straight into `to`'s barn when both live on one farm.
 function leaveHay(st: State, from: Household, to: Household, hay: number) {
   if (!(hay > 0)) return;
-  if (sameFarm(from, to)) to.hay = (to.hay || 0) + hay;
+  if (sameFarm(from, to)) Stores.put(st, to, 'hay', hay, 'droving');
   else Lying.leave(st, 'hay', hay / TRAVEL.hay, st.farmsteads[from.farmstead].house, { type: 'household', id: to.id });
 }
 
@@ -109,9 +110,10 @@ function passHerds(st: State, from: Household, to: number | null) {
     if (herd.at === undefined) throw new Error(`herd ${id} stands away with no farm to pass it from`);
     standAway(st, herd, dest, herd.at, herd.tile);
   }
-  if (dest && from.hay > 0) leaveHay(st, from, dest, from.hay);
+  // its hay goes with the herds, or with nobody to take them is left in the barn to no one (out of the stores as droved either way)
+  const hay = Stores.takeHay(st, from, 'droving');
+  if (dest && hay > 0) leaveHay(st, from, dest, hay);
   from.herds = [];
-  from.hay = 0;
   if (goes) dest.harness = harness; // the team's harness goes with the team (VB-2023)
 }
 
@@ -154,8 +156,7 @@ function giveAnimal(st: State, hh: Household, to: Household, kind: string, led?:
   }
   const hay = Math.min(Math.round(need), Math.floor(hh.hay - winterNeed(st, hh))); // winterNeed is now the herd that stays
   if (hay > 0) {
-    hh.hay -= hay;
-    leaveHay(st, hh, to, hay);
+    leaveHay(st, hh, to, Stores.take(st, hh, 'hay', hay, 'droving'));
   }
   return true;
 }

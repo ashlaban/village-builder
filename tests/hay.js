@@ -21,7 +21,7 @@ const meadows = (st) => st.farmsteads.flatMap((f) => f.meadows);
 const { spoilHay, byreDay } = VB['sim/byre'];
 const barnState = { herds: [{ species: 'sheep', ewes: 5, rams: 0, lambs: 0 }] };
 const winter = Sim.winterNeed(barnState, { herds: [0] });
-const barn = (n, herds = [0]) => ({ hay: n, haySpoilt: 0, herds, farmstead: null }); // no farmstead, so no barn building (VB-255)
+const barn = (n, herds = [0]) => ({ hay: n, haySpoilt: 0, herds, farmstead: null, ledger: [], totals: [] }); // no farmstead, so no barn building (VB-255)
 const yearLoss = (hh) => {
   for (let d = 0; d < Sim.YEAR_DAYS; d++) spoilHay(barnState, hh);
   return hh.haySpoilt;

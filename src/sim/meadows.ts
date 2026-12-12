@@ -349,7 +349,7 @@ function hayLaid(m: Meadow, n: number) {
 // A load of hay is in the barn; with the farm's last one, the log tells how the hay stands against the winter.
 function hayIn(st: State, m: Meadow, hh: Household, f: Farmstead, a: Agent) {
   if (a.load === undefined) throw new Error(`${a.id} carries no load of hay`);
-  hh.hay += a.load * TRAVEL.hay;
+  Stores.put(st, hh, 'hay', a.load * TRAVEL.hay, 'mow');
   // the hay is in when no meadow's hay lies mown and none in grass is still to be mown this year: a meadow left in grass once the
   // household has the hay it wants (hayWanted) is not waited for (VB-2128: with no raking's 80%, the target is met before every meadow)
   const c = cal(st.t),

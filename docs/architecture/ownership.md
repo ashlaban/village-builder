@@ -967,7 +967,7 @@ state, so the fields written rose while the unowned share fell.
 | Land use | `w.dev` (layout 3, fields, meadows, expansion), `w.stones` (layout, fields, meadows, expansion, building), `st.used` (layout 9, fields, meadows, expansion), `w.trees` (forest 3, expansion), `st.regrow` (forest 3, expansion) | 7.8 |
 | Farm occupancy | `farmstead.household` (records, heirs, scenarios), `farmstead.state` (records, heirs, scenarios, clock), `farmstead.condition` (farmclaims, building, kinds, heirs, scenarios, clock), `farmstead.condAt` (farmclaims, building, kinds), `farmstead.emptySince` (farmclaims, heirs, scenarios), `farmstead.line` (records, heirs 2, scenarios 4) | 7.7 |
 | Projects and plots | `farmstead.project` (stakes 3, fields 4, meadows 2, settle), `farmstead.meadows` (meadows 12, kinds), `village.plots` (expansion 12, building, agents, cottage 3, scenarios), `village.crowded` (settle 2, scenarios) | new |
-| Stores not yet moved | `household.hay` (herds 5, meadows, byre 3), `household.larder` (hunger 2, byre 2), `household.manure` (fields, byre 2) | 7.6 |
+| Stores not yet moved | `household.larder` (hunger 2, byre 2), `household.manure` (fields, byre 2) | 7.6 |
 | Herds and jobs | `herd.head` (herds 10, byre), `herd.cull` (herds, byre 5), `st.jobs` (agents, jobs), `st.jobsBy` (agents, jobs 4) | 7.9 |
 | Pawn fields | `pawn.alive` (society, lifecycle, births), `pawn.age` (society, lifecycle 2, births), `pawn.standing` and `pawn.interest` (culture, society 2), `pawn.owed` (heirs, cottage), `st.unions` (records, lifecycle) | new |
 | Collections of records | `st.farmsteads` (layout 3, cottage, settle), `village.farmsteads` (cottage, settle), `farmstead.name` (layout 2, settle), `st.demand` (farmclaims 2, heirs 2, settle) | new |
