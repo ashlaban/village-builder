@@ -1078,3 +1078,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-1560](backlog/VB-1560.md) | Own time reported: the shares of pastimes by role and season | - | 3 | S | A report of own time by pastime, for tuning PASTIME.weights |
 | [VB-1404](backlog/VB-1404.md) | Measures owed to VB-775: RITE.spread 3/5/8, hours lost, cross-village marriages | - | 3 | S | RITE.spread runs, hours lost, marriages across villages, greens' share of dealing |
 | [VB-1389](backlog/VB-1389.md) | Cost: three history targets out at small-y40 (asksWeighed, kinPairs, roundWalk) | - | 3 | S | asksWeighed, kinPairs and roundWalk grow with history at small-y40; find the loops and bound them |
+| [VB-1420](backlog/VB-1420.md) | Soil report: founders 50 years and the tilth-gain band's first values | - | 3 | S | owed by VB-720, collected by VB-662 |
