@@ -1,10 +1,14 @@
 // Why meadows stand unmown on autumn day 8 (VB-2189): populous on the small islands of tests/lib/probe.js, one line a meadow left in
 // grass with its reason (no herd, hay enough, never posted, or posted and what the household's members did meanwhile).
 // node tools/unmown.js SEED...
-const VB = require('../src/load.js'), Sim = VB.sim, { scenario } = require('../tests/lib/probe.js');
-const M = VB['sim/meadows'], W = VB['sim/windows'];
+const VB = require('../src/load.js'),
+  Sim = VB.sim,
+  { scenario } = require('../tests/lib/probe.js');
+const M = VB['sim/meadows'],
+  W = VB['sim/windows'];
 const seeds = process.argv.slice(2).map(Number);
-const tot = { meadows: 0, mown: 0 }, reasons = {};
+const tot = { meadows: 0, mown: 0 },
+  reasons = {};
 for (const seed of seeds) {
   const st = scenario('populous', seed);
   st.naturalDeaths = false;
@@ -19,7 +23,7 @@ for (const seed of seeds) {
     for (const f of st.farmsteads) {
       if (f.household === null) continue;
       const hh = st.households[f.household];
-      if (!hh || !hh.alive && hh.alive !== undefined) continue;
+      if (!hh || (!hh.alive && hh.alive !== undefined)) continue;
       for (const m of f.meadows) {
         const k = `f${f.id}.m${m.id}`;
         let I = info.get(k);
@@ -42,19 +46,29 @@ for (const seed of seeds) {
     const hh = st.households[f.household];
     for (const m of f.meadows) {
       tot.meadows++;
-      if (m.mown !== null) { tot.mown++; continue; }
+      if (m.mown !== null) {
+        tot.mown++;
+        continue;
+      }
       const I = info.get(`f${f.id}.m${m.id}`) || { posted: 0, kinds: {} };
       const wanted = M.hayWanted(st, f, hh);
       const need = Sim.winterNeed(st, hh);
       let why;
       if (!I.posted) why = wanted ? 'never posted, hay wanted' : need > 0 ? 'hay enough (never posted)' : 'no herd';
       else {
-        const top = Object.entries(I.kinds).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${k} ${n}`).join(', ');
+        const top = Object.entries(I.kinds)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3)
+          .map(([k, n]) => `${k} ${n}`)
+          .join(', ');
         why = `posted ${I.posted}h claimed ${I.claimed}h${wanted ? '' : ' (now enough)'}: ${top}`;
-        reasons['posted' + (wanted ? '' : ' now enough')] = (reasons['posted' + (wanted ? '' : ' now enough')] || 0) + 1;
+        reasons['posted' + (wanted ? '' : ' now enough')] =
+          (reasons['posted' + (wanted ? '' : ' now enough')] || 0) + 1;
       }
       if (!I.posted) reasons[why] = (reasons[why] || 0) + 1;
-      console.log(`seed ${seed} ${f.name} m${m.id} hh${hh.id} (${hh.members.length} members, hay ${Math.round(hh.hay)}/${Math.round(need)}, fields ${f.fields.length}): ${why}`);
+      console.log(
+        `seed ${seed} ${f.name} m${m.id} hh${hh.id} (${hh.members.length} members, hay ${Math.round(hh.hay)}/${Math.round(need)}, fields ${f.fields.length}): ${why}`,
+      );
     }
   }
 }
