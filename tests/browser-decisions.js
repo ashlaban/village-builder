@@ -33,7 +33,7 @@ const html = browserHTML(
   builtPage().replace(
     HOOK,
     KINDS +
-      'window.__decTest = { get st() { return st; }, played: () => played(), pause: () => setSpeed(0) };\n' +
+      'window.__decTest = { get st() { return st; }, played: () => played(), pause: () => setSpeed(0), stale: () => alertsStale() };\n' +
       HOOK,
   ),
 );
@@ -87,7 +87,7 @@ assert(html.includes('window.__decTest'), 'page hook exists');
     await page.waitForSelector(alertSel);
     const info = await page.evaluate((s) => document.querySelector(s).className, alertSel);
     assert(/\ba0\b/.test(info), `an info alert: ${info}`);
-    await page.evaluate(() => (window.__decLapse = true));
+    await page.evaluate(() => ((window.__decLapse = true), window.__decTest.stale())); // a stub's change, no player act: the alerts marked out of date
     await page.waitForFunction((s) => /\ba1\b/.test(document.querySelector(s)?.className || ''), alertSel);
     await page.evaluate((s) => document.querySelector(s).click(), alertSel);
     await page.waitForSelector('#u2Acol .u2-ygo[data-hud="openDec"]');

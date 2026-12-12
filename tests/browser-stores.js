@@ -15,7 +15,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
 const rawHTML = builtPage().replace(
   HOOK,
   HOOK +
-    ' window.__storesTest = { get st() { return st; }, get Sim() { return Sim; }, played: () => played(), alerts: () => alertsPlayed() };',
+    ' window.__storesTest = { get st() { return st; }, get Sim() { return Sim; }, played: () => played(), alerts: () => (alertsStale(), alertsPlayed()) };',
 );
 const html = browserHTML(rawHTML);
 assert(html.includes('window.__storesTest'), 'page hook exists');

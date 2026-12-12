@@ -87,7 +87,7 @@ const ui = {
   sites: null,
   /** @type {{key: string, set: Set<number>} | null} the tiles that can take what is being placed (page/ui2build) */
   placeTiles: null,
-  /** @type {object | null} the wood nearest the farm, kept by its key (page/ui2wood) */
+  /** @type {{key: string, tile: number, d: number} | null} the wood nearest the farm, kept by its key (page/ui2wood) */
   woodNear: null,
   /** @type {Map<number, number> | null} tile -> the most its stooks held this year (harvestNews) */
   sheaves: null,

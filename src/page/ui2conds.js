@@ -1,0 +1,342 @@
+// @sys page/ui2conds: the condition alerts, one conditionAlert each (Kim, 12 Dec: one list), in the order the column took them; what
+// a condition alert is, and the event alerts beside them, is page/ui2alerts' head
+
+const ALERT_FROST_DAYS = 3; // game days before the earliest frost the warning shows
+const ALERT_LAPSE_DAYS = 3; // game days before a Decision lapses that its alert turns a warning (Kim, 10 Dec)
+// Whether household hh's food is in sheaves: sheaves held and less than three days' rations of food it can eat (threshed grain above the
+// seed kept, flour, meals); then the thresh suggested to its plan ({key}) or already planned ({planned}), else null.
+function inSheaves(hh) {
+  if (!hh) return null;
+  const sheaves = (hh.unthreshed || []).reduce((t, x) => t + (+x || 0), 0),
+    eat = Math.max(0, Sim.grainOf(hh) - Sim.seedReserve(st, hh)) + (hh.flour || 0) + (hh.meals || 0),
+    need = VB['sim/hunger'].dailyNeed(st, hh);
+  if (!(sheaves > 0) || eat >= 3 * need) return null;
+  const P = planNow(),
+    planned = !!P && P.tasks.some((t) => t.kind === 'thresh' || (t.key && t.key.startsWith('thresh:'))),
+    chore = !!P && P.routine.some((r) => r.kind === 'thresh'), // a daily chore (Kim, 11 Dec: on in a new hand plan)
+    j = laneSuggested().find((x) => x.kind === 'thresh');
+  return { planned, chore, key: planned || chore || !j ? null : j.key };
+}
+// The household's rules that hold a task of the plan back for good (sim/controller HOLDS), warned of; the others lift by waiting (the
+// thaw, the seed, timber on its way home, the woodpile's goal met, the next planning day).
+const ALERT_HOLDS = ['window', 'wood', 'stone'];
+// The settler's agenda for the plan P as it stands (Sim.agenda, the plan laid end to end at its own estimate): read once for each moment
+// and plan, not at each of the frame's several reads of the alerts.
+const agendaSeen = { at: -1, sig: '', st: null, A: null };
+function agendaFor(P) {
+  const sig = P.tasks.map((t) => `${t.kind}:${t.site}:${t.key}`).join(',');
+  if (agendaSeen.at !== st.t || agendaSeen.sig !== sig || agendaSeen.st !== st)
+    Object.assign(agendaSeen, { at: st.t, sig, st, A: Sim.agenda(st, st.player.pawn) });
+  return agendaSeen.A;
+}
+// The ails of the house (page/ui2land AILS, by their icon) that are alerts too: hunger and lack of sleep (Kim, 10 Dec); the cold is the
+// fire's alert, water the routine's.
+const ALERT_AILS = ['hunger', 'mood'];
+// A crop out on a field of the farm: sown, growing, ripe or in stooks.
+const ALERT_OUT = ['sown', 'growing', 'ripe', 'stooks'];
+// The plan's task of `chain` at tile, if any.
+const alertPlanned = (chain, tile) => {
+  const P = planNow();
+  return !!P && P.tasks.some((t) => t.kind === chain && t.site === tile);
+};
+
+// info: a Decision ready and not yet seen, one an alert (Kim, 10 Dec: one look at the list clears them all; no pause), its tap opening
+// the list at its row; a warning in the last ALERT_LAPSE_DAYS before it lapses (a portion). One a kind: a kind ready for several
+// (ask for the hand of three) is one entry, its count beside it.
+conditionAlert('dec', {
+  each: true,
+  check: () => {
+    if (played() < 0) return null;
+    const byKind = new Map();
+    for (const d of Sim.choices(st, played()))
+      if (d.band === 'ready' && !ui.decSeen.has(decId(d))) byKind.set(d.key, [...(byKind.get(d.key) || []), d]);
+    return [...byKind.values()];
+  },
+  key: (ds) => ds[0].key,
+  look: (ds) => ({
+    level: ds.some((d) => Number.isFinite(d.lapses) && d.lapses - st.t <= ALERT_LAPSE_DAYS * Sim.DAY)
+      ? 'warning'
+      : 'info',
+    icon: decIcon(ds[0].icon),
+    n: ds.length > 1 ? String(ds.length) : '',
+    line: `Ready: ${ds.length > 1 ? `${ds[0].label} (${ds.length})` : ds[0].title || ds[0].label}`,
+    go: { dec: decId(ds[0]) },
+  }),
+});
+// (the line's news, the played pawn's death and its successor, is the life events' succession badge: page/ui2life)
+// info: fields ripe for harvest; the fix each ripe field's harvest not yet in the plan
+conditionAlert('ripe', {
+  level: 'info',
+  check: (hh, f) => {
+    const ripe = f.fields.filter((fd) => fd.stage === 'ripe');
+    if (!ripe.length) return null;
+    const open = ripe.filter((fd) => !alertPlanned('harvest', fd.tile));
+    return { ripe, open, first: open[0] || ripe[0] };
+  },
+  look: ({ ripe, open, first }) => ({
+    icon: u2CropIcon(first.crop),
+    n: String(ripe.length),
+    line: `${plural(ripe.length, 'field')} ripe for harvest`,
+    go: { tile: first.tile, chain: open.length ? 'harvest' : null },
+    fix: open.map((fd) => chainFix(fd.tile, 'harvest')),
+  }),
+});
+// the fire (sim fireView, the stores' verdict): problem when the house went cold or no firewood is left, warning when the fuel falls
+// short of the year (Kim: when the system warns for firewood); the fix the first act that mends it (page/ui2wood fireView's mend):
+// Cut firewood at the house, or Fell at the nearest wood
+conditionAlert('fire', {
+  icon: goodIcon('wood'),
+  check: (hh, f) => {
+    const F = Sim.fireView ? Sim.fireView(st, st.player.pawn) : null;
+    if (!F || campOf(f) || !(F.cold || F.wood < 1 || F.short)) return null;
+    const k = F.mend[0] || (F.cuttable > 0 ? 'firewood' : 'fell'),
+      planned = !!F.planned[k],
+      near = k === 'fell' ? woodNear(f) : null,
+      fix = planned
+        ? undefined
+        : k === 'firewood'
+          ? { tile: f.house, hud: 'cutwood' }
+          : near && near.tile >= 0
+            ? { tile: near.tile, hud: 'fell' }
+            : undefined;
+    return { F, k, planned, fix, house: f.house };
+  },
+  look: ({ F, k, planned, fix, house }) => ({
+    level: F.cold || F.wood < 1 ? 'problem' : 'warning',
+    line:
+      `${F.cold ? 'The house went cold' : fireTitle(F)}: ` +
+      (planned
+        ? `${k === 'fell' ? 'felling' : 'cutting firewood'} is in the plan`
+        : k === 'firewood'
+          ? 'cut firewood at the house'
+          : 'fell timber in the wood'),
+    go: { tile: fix ? fix.tile : house, chain: null },
+    fix,
+  }),
+});
+// warning: the frost may come within a few days, and a crop is still out; the fix each ripe or stooked field whose harvest is not yet
+// in the plan: what the player can still save (a growing crop cannot be brought in)
+conditionAlert('frost', {
+  level: 'warning',
+  icon: goodIcon('cold'),
+  check: (hh, f) => {
+    const c = Sim.cal(st.t);
+    if (c.season !== 2 || VB['sim/weather'].frostSeen(st) !== null) return null;
+    const out = f.fields.filter((fd) => ALERT_OUT.includes(fd.stage)),
+      n = frostEarliest() - c.doy;
+    if (!out.length || n > ALERT_FROST_DAYS) return null;
+    const open = out.filter(
+      (fd) => (fd.stage === 'ripe' || fd.stage === 'stooks') && !alertPlanned('harvest', fd.tile),
+    );
+    return { out, open, n };
+  },
+  look: ({ out, open, n }) => ({
+    n: n > 0 ? String(n) : '!',
+    line:
+      (n > 0 ? `Frost may come in ${fmtDays(n)}` : 'Frost may come any day') +
+      `: ${plural(out.length, 'field')} still out`,
+    go: open.length ? { tile: open[0].tile, chain: 'harvest' } : { tile: out[0].tile, chain: null },
+    fix: open.map((fd) => chainFix(fd.tile, 'harvest')),
+  }),
+});
+// warning: a window of the crops that presses with nothing in the plan for it (Sim.planGaps, as the land's gap pins): sow or make hay
+// before it shuts (the harvest's are the ripe and frost alerts'); the fix that tile's act of the goal (Kim, 2 Dec: the warnings guide
+// the player for the crops as well)
+conditionAlert('gap', {
+  level: 'warning',
+  check: () => {
+    const gaps = planGapsShown().filter((g) => ['plant', 'hay'].includes(g.goal));
+    return gaps.length ? { gaps, g: gaps.reduce((a, b) => (b.days < a.days ? b : a)) } : null;
+  },
+  look: ({ gaps, g }) => ({
+    icon: TILE_CHAINS[g.goal].icon(),
+    n: String(g.days), // plain text: the column escapes n (fmtDays 'icon' is markup)
+    line:
+      `${cap({ plant: 'sow', hay: 'make hay' }[g.goal])} before ${g.deadline.what}: ${fmtDays(g.days)} left, and nothing in the plan` +
+      (gaps.length > 1 ? ` (${plural(gaps.length, 'place')})` : ''),
+    go: { tile: g.tile, chain: g.goal },
+    fix: gaps.map((x) => chainFix(x.tile, x.goal)),
+  }),
+});
+// warning: loads or a cart of the household lying out while the frost takes a share of them each day, or may come within a few days
+// (the playtest of 2 Dec: timber left in the woods was lost to the frost in winter, unwarned). The fix: the work that fetches a load
+// home, where it is posted (a cart left standing, timber, grain, hay: page/ui2plan MOVE_STEPS' kinds), at a tile where a load lies;
+// fetching already in the plan needs no fix (the playtest of 2 Dec: Show went to a load with no act, and the fetching sat in Upkeep
+// unmarked)
+conditionAlert('lying', {
+  level: 'warning',
+  icon: goodIcon('cold') + actIcon('sack'),
+  check: (hh) => {
+    const c = Sim.cal(st.t),
+      seen = VB['sim/weather'].frostSeen(st) !== null,
+      n = frostEarliest() - c.doy;
+    if (!seen && !(c.season === 2 && n <= ALERT_FROST_DAYS)) return null;
+    const out = (VB['sim/lying'].ownedPiles(st, { type: 'household', id: hh.id }) || []).filter((l) => l.n > 0);
+    if (!out.length) return null;
+    const tiles = new Set(out.map((l) => l.tile)),
+      P = planNow(),
+      fetch = Sim.opportunities(st, played()).filter(
+        (o) => o.verb === 'work' && o.why === null && MOVE_STEPS[o.kind] && tiles.has(o.site),
+      ),
+      open = fetch.filter((o) => !(P && P.tasks.some((t) => t.key === o.target)));
+    return { out, seen, fetch, open };
+  },
+  look: ({ out, seen, fetch, open }) => ({
+    n: String(out.length),
+    line:
+      `${plural(out.length, 'load')} lying out ${seen ? 'spoil a little each day in the frost' : 'may be lost to the frost'}` +
+      (fetch.length && !open.length ? ': fetching is in the plan' : ''),
+    go: { tile: out[0].tile, chain: null },
+    fix: open.map((o) => ({ tile: o.site, hud: 'planadd', target: o.target })),
+  }),
+});
+// warning: a task of the plan held back by a household rule that will not lift by waiting (sim/controller HOLDS: the sowing
+// window's hours left, no wood or stone in reach); the playtest of 10 Dec: a second field cleared and broken was held by
+// "the household's hands till 1 field", its task left the plan at the window's close, and nothing on the screen had said so
+conditionAlert('held', {
+  level: 'warning',
+  check: () => {
+    const P = planNow(),
+      held = P
+        ? P.tasks.filter((t) => t.waits && t.waits.why === 'unposted' && ALERT_HOLDS.includes(t.waits.rule))
+        : [];
+    return held.length ? held : null;
+  },
+  look: (held) => {
+    const t = held[0],
+      C = TILE_CHAINS[t.kind];
+    return {
+      icon: (C ? C.icon() : '') + actIcon('no'),
+      n: alertCount(held),
+      line: `${C ? C.name : cap(t.kind)} is held: ${plainWords(t.waits.text)}` + alertMore(held),
+      go: Number.isInteger(t.site) && t.site >= 0 ? { tile: t.site, chain: null } : undefined,
+    };
+  },
+});
+// warning: a task of the plan the settler's own estimate finishes after its window's deadline (Kim, 10 Dec: a warning, no reordering of
+// its own; the playtest of 10 Dec: Plant tasks queued behind a 13-day cottage would have missed the sowing unwarned). One entry for
+// them all, the first first; Jump to its tile, where its pin and its card (Earlier) are.
+conditionAlert('late', {
+  level: 'warning',
+  check: () => {
+    const P = planNow(),
+      A = P && P.tasks.length ? agendaFor(P) : null;
+    if (!A) return null;
+    const late = P.tasks
+      .map((t) => ({ t, e: taskEntry(A, t) }))
+      .filter(
+        (x) =>
+          x.e &&
+          (x.e.deadline || (x.e.then && x.e.then.deadline)) &&
+          entryVerdict(x.e) === 'late' &&
+          !(x.t.waits && x.t.waits.why === 'unposted'),
+      );
+    return late.length ? { late, first: P.tasks.indexOf(late[0].t) === 0 } : null;
+  },
+  look: ({ late, first }) => {
+    const { t, e } = late[0],
+      C = TILE_CHAINS[t.kind],
+      d = (e.then && e.then.deadline) || e.deadline;
+    return {
+      icon: taskIcon(t) + actIcon('wait'),
+      n: alertCount(late),
+      // first in the plan, there is no earlier place (the playtest of 11 Dec: "move it earlier" on the first task, Earlier greyed out)
+      line:
+        `${C ? C.name : cap(t.kind)} will miss ${d.what || 'its deadline'} ` +
+        (first ? 'even first in the plan' : 'at this place in the plan') +
+        alertMore(late) +
+        (first ? '' : ': move it earlier'),
+      go: Number.isInteger(t.site) && t.site >= 0 ? { tile: t.site, chain: null } : undefined,
+    };
+  },
+});
+// warning: hunger or lack of sleep wore down the settler's health at the last day's reckoning (Kim, 10 Dec: as alerts; the playtest of
+// 10 Dec saw them only as words at the house, "all year"); the house's own ail icons and words (page/ui2land AILS). Each leads to its
+// fix: lack of sleep to the plan's sleep card; hunger with the food in sheaves to threshing (the playtest of 11 Dec: hungry all year
+// with 466 rations of sheaves "in store" and no thresh in the plan), else to the house.
+conditionAlert('ail', {
+  level: 'warning',
+  each: true,
+  check: (hh, f) =>
+    ailsNow()
+      .filter(([icon]) => ALERT_AILS.includes(icon))
+      .map(([icon, words]) => ({
+        icon,
+        base: plainWords(words).replace('its health', 'health').replace(/\.+$/, ''),
+        sheaves: icon === 'hunger' ? inSheaves(hh) : null,
+        house: f.house,
+      })),
+  key: (x) => x.icon,
+  look: ({ icon, base, sheaves, house }) => ({
+    icon: goodIcon(icon),
+    line: sheaves
+      ? `${base}: the food is in sheaves, ${sheaves.planned ? 'threshing is in the plan' : sheaves.chore ? 'threshing is a daily chore' : 'thresh them'}`
+      : base,
+    go:
+      icon === 'mood'
+        ? { pc: 'sleep', icon: actIcon('idle'), label: 'Sleep', say: 'The sleeping hours' }
+        : sheaves && sheaves.chore && !sheaves.planned
+          ? {
+              pc: 'r:thresh',
+              icon: actIcon(KIND_ICON.thresh || 'hoe'),
+              label: 'Thresh',
+              say: 'Threshing, a daily chore',
+            }
+          : sheaves && sheaves.key
+            ? {
+                pc: `s:${sheaves.key}`,
+                icon: actIcon(KIND_ICON.thresh || 'hoe'),
+                label: 'Thresh',
+                say: 'Threshing, suggested',
+              }
+            : { tile: house, chain: null },
+  }),
+});
+// the stores (the head's reckoning, Sim.supplyOutlook, as the stores panel's chips): a problem when a store is empty while it is
+// needed now, a warning when even with the plan it runs short (the playtest of 11 Dec: hay at half a season had no warning till 0);
+// firewood is the fire's alert. The playtest of 11 Dec: the year-2 hay ran out over the winter with nothing in the column. Jump to the
+// house, whose stores mark unfolds the reckoning.
+conditionAlert('store', {
+  each: true,
+  check: () => {
+    const { hh, f } = playedHouse(),
+      O = hh && f ? Sim.supplyOutlook(st, hh.id) : null;
+    if (!O || campOf(f)) return [];
+    return STORE_GOODS.filter(({ k }) => k !== 'fuel' && O[k] && O[k].state !== 'none')
+      .map((g) => ({ ...g, O, house: f.house, empty: O[g.k].parts.store <= 0 && (O[g.k].parts.need[0] || 0) > 0 }))
+      .filter((x) => x.empty || x.O[x.k].state !== 'safe');
+  },
+  key: (x) => x.k,
+  look: ({ empty, name, icon, O, k, house }) => ({
+    level: empty ? 'problem' : 'warning',
+    icon: goodIcon(icon),
+    n: empty ? '0' : '!',
+    line: empty
+      ? `${name}: none left in store, and it is needed now`
+      : `${name} ${lastsWords(O, k)}, even with the plan`,
+    go: { tile: house, chain: null },
+  }),
+});
+// info: a gathering of the played pawn's village is on, or the fair (Kim, 6 Dec: the notice as it begins), the newest; dismissable, by
+// the gathering's id. Its act unfolds the gathering's panel at its mark (page/ui2occ), the map centred on it as Jump does. A condition,
+// not an event: it shows while the gathering is on (and no longer: its panel would be gone).
+conditionAlert('occ', {
+  level: 'info',
+  dismissable: true,
+  check: () => {
+    const me = played(),
+      v = me >= 0 ? Sim.settlementIdOf(st, st.pawns[me]) : null;
+    return (
+      occOn()
+        .filter((x) => x.kind === 'gathering' || x.village === v)
+        .sort((a, b) => b.start - a.start)[0] || null
+    );
+  },
+  key: (o) => String(o.id),
+  look: (o) => ({
+    icon: occasionIcon(o.kind),
+    n: '',
+    line: `${occTitle(o)} has begun`,
+    go: { tile: loc(o.x, o.y, [0, 0]), chain: null, occ: o.id },
+  }),
+});
