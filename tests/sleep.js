@@ -283,6 +283,21 @@ twins(
   (st) => Sim.advance(st, 30),
   'a day and a night',
 );
+// 7. The page reads the hours as of now (VB-1840): at mid-hour, Sim.sleepOf gives what a reckoning now would, and writes nothing.
+{
+  const st = make(1);
+  Sim.inhabit(st, FARMER);
+  until(st, 10);
+  Sim.advance(st, 0.5);
+  const before = JSON.stringify(st.pawns[FARMER].sleep),
+    seen = Sim.sleepOf(st);
+  assert.strictEqual(JSON.stringify(st.pawns[FARMER].sleep), before, 'the read writes nothing');
+  assert.notStrictEqual(st.pawns[FARMER].sleep.at, st.tick, 'mid-hour: not reckoned since the hour');
+  const s = reckoned(st);
+  near(seen.owed, s.owed, 'the owed hours read at mid-hour are those a reckoning now gives');
+  assert.strictEqual(seen.asleep, s.asleep, 'and whether it sleeps');
+  assert.ok(seen.owed > 0, 'at work mid-morning it owes');
+}
 console.log(
   'sleep ok: owed awake, paid asleep, by every pawn (an unplayed one kept out is tired, and sleeps it off by its own rule); the verb leaves the job, sleeps until its hour and the queue goes on; a night worked tires by SLEEP.mood; health past a whole night only; saved',
 );

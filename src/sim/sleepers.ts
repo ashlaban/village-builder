@@ -5,7 +5,7 @@ import * as VB from '../vb.ts';
 import { WORK, DAY, TICKS } from './rules.ts';
 import { register, issue } from './commands.ts';
 import { living } from './records.ts';
-import { SLEEP, AWAKE } from './sleep.ts';
+import { SLEEP, AWAKE, tiredMood, tiredHealth } from './sleep.ts';
 import { unbound, tileHere, bed } from './pose.ts';
 import { release, free, goHome, idle } from './agents.ts';
 import { controlOf } from './controller.ts';
@@ -134,4 +134,24 @@ register('sleep', {
   active: (st: State, c, ref) => st.t < ref.until,
   frees: true,
 });
-export { sleeping, reckon, adopt, hour };
+// The page's read (the Sim facade): the played pawn's hours owed and whether it sleeps, as of now (VB-1840, review of VB-1776 F5: the
+// hourly reckoning lags up to an hour): the time since its last reckoning projected as `reckon` would take it now, without writing; the
+// mood and health terms of those hours (mood as its card shows it, rounded; health what the day's reckoning would take). Null with no
+// pawn played.
+function sleepOf(st: State) {
+  const pl = st.player;
+  if (!pl) return null;
+  const id = pl.pawn,
+    s = st.pawns[id].sleep;
+  let owed = s ? s.owed : 0,
+    asleep = !!(s && s.asleep);
+  if (s && s.at !== st.tick && st.pawns[id].died === null) {
+    asleep = sleeping(st, id);
+    const hours = (st.tick - s.at) / TICKS;
+    owed = Math.min(SLEEP.cap, Math.max(0, owed + (asleep ? -hours : AWAKE * hours)));
+  }
+  return { owed, asleep, mood: Math.round(tiredMood(owed)), health: tiredHealth(owed) };
+}
+// PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
+const X_PAGE = ['sleepOf'] as const;
+export { sleeping, reckon, adopt, hour, sleepOf, X_PAGE as PAGE };
