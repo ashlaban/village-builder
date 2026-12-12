@@ -140,6 +140,7 @@ const agendaEntry = (A, key) =>
       A.open.find((x) => x.key === key)
     : null;
 function renderPlan() {
+  if (!needsRead('plan')) return laneNow();
   const P = planNow();
   u2.plan.hidden = !P;
   if (!P) return (u2.pcard.hidden = u2.days.hidden = u2.ahead.hidden = true);

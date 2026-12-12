@@ -32,7 +32,7 @@ import * as Customs from './customs.ts';
 import { COURT, review, leavers } from './courting.ts';
 import { askPlace, headPlace, servantOf } from './places.ts';
 import { unpaid, unpaidLeave } from './service.ts';
-import { smallVillage, waitingByVillage, reachOf, settleAsk } from './settle.ts';
+import { smallVillage, reachOf, settleAsk } from './settle.ts';
 import { handover, betrothedOf } from './marriage.ts';
 import { declare } from './choices.ts';
 import { heirWhy } from './projectmenu.ts';

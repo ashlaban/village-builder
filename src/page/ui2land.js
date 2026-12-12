@@ -401,6 +401,8 @@ function placeView(i, id, hh, f) {
   if (i === f.house) {
     const brew = tripActs('brew', i, facts);
     if (brew) acts.push(brew);
+    const cull = cullAct(hh); // the animals that go to slaughter, any time of the year (page/ui2cull)
+    if (cull) acts.push(cull);
     // threshing at the farmstead whenever sheaves lie in the barn (Kim 11 Dec): a hand-planned household's thresh is only suggested
     // (sim/fieldwork), so it never reaches the opportunities above; the act puts it into the plan.
     const thresh = st.jobs.get(`thresh:h${hh.id}`),
@@ -491,9 +493,12 @@ function placeView(i, id, hh, f) {
     acts.unshift(first);
   }
   if (fi < 0) body = bandHTML(band) + body; // a field's pin is said by its own group
+  const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
+  if (cv) return { ...cv, acts };
   return { name: title, body: body + placeList(i), facts, acts };
 }
 function landMarks(id, hh, f) {
+  if (!needsRead('marks')) return;
   const O = Sim.supplyOutlook(st, hh.id),
     V = Sim.headView(st, hh.id),
     open = VB['sim/projects'].openOf(st, hh.id),
@@ -517,6 +522,7 @@ function landMarks(id, hh, f) {
       V.tiles.field,
       V.tiles.meadow,
       JSON.stringify(ui.panel || 0),
+      JSON.stringify(ui.cull || 0),
       ui.ainfo,
       ui.dinfo,
       overlayOn ? overlayOn.id : '',
@@ -691,7 +697,7 @@ function mapTap(sx, sy) {
   ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;
   ui.swap = null; // a tap on the map ends the swap's ring (page/ui2occ)
   ui.band = pin && ui.at >= 0 ? pin : null;
-  ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = null;
+  ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = null;
   ui.up = !!ui.band && ui.band.mark === 'up';
   ui.tapAt = performance.now();
   ui.msg = null;

@@ -280,13 +280,14 @@ check(!Sim.supplyOutlook(st, h0.id).stale && p0.outlook.season === 1, 'made anew
     ),
     'low, centre and high in order on the frame',
   );
-  // hay: the doubt on the share of the stall covered, the whisker inside the winter's cell or at the frame
+  // hay: the doubt on the share of the stall covered, the whisker at the winter's cell or at the frame (with the reserve at one and a
+  // half winters, Kim 12 Dec, a poor head's worst case reaches back to the end of autumn: 2.95)
   const hay0 = (() => {
     T[Traits.IDX.wits] = T[Traits.IDX.husbandry] = 0;
     return reckon(st, h0, p0).hay;
   })();
   check(
-    hay0.state === 'none' || (hay0.lo >= 3 && hay0.lo <= hay0.mid && hay0.hi <= FRAME),
+    hay0.state === 'none' || (hay0.lo >= 2.9 && hay0.lo <= hay0.mid && hay0.hi <= FRAME),
     `hay's range in the winter: ${JSON.stringify(hay0)}`,
   );
   T.splice(0, T.length, ...keep);

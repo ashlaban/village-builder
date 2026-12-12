@@ -83,7 +83,10 @@ const IRON = { ore: 4, wood: 6, hours: 10, hands: 2, seasons: [2, 3], urgency: 0
 // household's house (within the plan's 3 steps: at the farmstead, so the ore, the wood and the bloom never leave its stores' place) in one
 // stage of `hours` taking `stone` and `clay` loads; wear: the condition it loses a year (a furnace relined every few years), upkeep: the
 // hours to mend it from nothing (both Proposed, no source: for the tuning run).
-const BLOOM = { hours: 20, stone: 4, clay: 2, wear: 0.1, upkeep: 10 };
+// gather (Proposed, 12 Dec 2026, thread "Investigate how future ideas work together"): whether a household that holds a bloom's ore,
+// wants iron and lacks only the stone of a bloomery gathers it (its building step stays open for the load, as for a quern's; sim/building
+// bloomStone); without it, ore sits beside a farm whose heap holds no stone (a house already on stone gathers none).
+const BLOOM = { hours: 20, stone: 4, clay: 2, wear: 0.1, upkeep: 10, gather: true };
 // ---- the bloomery (VB-364): a farm's facility (sim/facilityrecords, `farm`), where its household smelts ----
 // A farm's own, as its barn and byre are (VB-1911): it goes with the farm to whoever holds it next, and one a farm.
 Records.declare('bloomery', {

@@ -31,7 +31,7 @@ declare module '../types.ts' {
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/journeys', {
-  setOut: {}, // a journey to a new home in another village (VB-287)
+  setOut: { keep: 'generation' }, // a journey to a new home in another village (VB-287)
   arrived: { keep: 'generation' }, // the journey's end (VB-287)
 });
 

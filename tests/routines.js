@@ -302,7 +302,7 @@ function green(st, v, ids) {
   for (const x of v.fence) x.cond = 0.2;
   review(st, 1); // posts the fence's tasks
   review(st, 2); // the season's lots, sized from them
-  const lots = st.obligations.filter((o) => o.source === 'routine'),
+  const lots = Object.values(st.obligations).filter((o) => o.source === 'routine'),
     end = SEASON_DAYS - 1;
   assert.ok(lots.length > 0, 'lots laid');
   for (const o of lots) {
@@ -322,7 +322,11 @@ function green(st, v, ids) {
   assert.deepStrictEqual(plan.lotsOf, ['fence']);
   const once = lots.length;
   review(st, 3);
-  assert.strictEqual(st.obligations.filter((o) => o.source === 'routine').length, once, 'laid once a season');
+  assert.strictEqual(
+    Object.values(st.obligations).filter((o) => o.source === 'routine').length,
+    once,
+    'laid once a season',
+  );
   // the routines set again mid-season (the meeting's day, here by asLastYear): the routine keeps its step, so its lots' why still reach it
   VB['sim/routines'].setRoutines(st, v.id, ['fence'], 'asLastYear');
   const again = VB['sim/steps'].find(st, plan, lots[0].why.step);
@@ -344,7 +348,7 @@ function green(st, v, ids) {
   review(st, SEASON_DAYS);
   review(st, SEASON_DAYS + 1);
   assert.ok(
-    st.obligations.some((o) => o.source === 'routine' && o.window[0] >= SEASON_DAYS),
+    Object.values(st.obligations).some((o) => o.source === 'routine' && o.window[0] >= SEASON_DAYS),
     'laid again in the next season',
   );
   review(st, 2 * SEASON_DAYS);

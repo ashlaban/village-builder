@@ -38,6 +38,8 @@ export interface ObligationBase {
   /** an outer levy's days named and breaches (DaysObligation), emptied as any obligation closes (sim/obligations close) */
   named?: { day: number; pawn: number | null }[];
   breaches?: { day: number; K: number; by: number }[];
+  /** the hour it closed (met, forgiven or lapsed); absent while it lives */
+  ended?: number;
 }
 /** The parties' live obligations (sim/obligations, @state st.obligationsBy): a party's key ('household:3') to its sorted ids. */
 export interface ObligationsBy {
@@ -62,11 +64,14 @@ export interface ObligationDraft {
   debt?: number;
 }
 
-// @state st.obligations: every obligation ever made, by id, never reused: {id, kind (a key of KINDS), debtor, creditor (party refs:
+// @state st.obligations: the obligations by id ({id: record}, an id never reused: st.obligationSeq is the next), each kept while it
+//   lives and for CLOSED_KEPT after it closes, then dropped at a year's turn (prune), unless a live debt's days still name it:
+//   {id, kind (a key of KINDS), debtor, creditor (party refs:
 //   {kind: 'household' | 'village' | 'pawn', id}), owes ({rations: n} or {hours: n}), due (the hour its term ends), every (hours from one
 //   term to the next, or null: a single term), enforcer (a party ref, or null: social only), status ('open', 'part', 'overdue' while it
 //   lives; a loan defaulted ('defaulted', VB-315) lives too, out of the due-queue, until its creditor presses, extends or forgives it
-//   (sim/enforcement); 'met', 'forgiven', 'lapsed' once closed), delivered (of what it owes), since (the hour it was made)}; written
+//   (sim/enforcement); 'met', 'forgiven', 'lapsed' once closed), delivered (of what it owes), since (the hour it was made), ended (the
+//   hour it closed; absent while it lives)}; written
 //   only here; absent until the first. A `days` one, an outer levy (VB-462, VB-1767; design.md, Outer levies), also has source ('debt',
 //   'keep', 'patron', 'torp', 'routine', 'due'), terms ({names: 'levied' | 'levier' | 'together', notice (days), substitute, commute (rations a
 //   day, or null), carry, onBreach}: the draft's, sim/days TERMS by source), window ([first, last] game day the days asked may
@@ -84,6 +89,7 @@ export interface ObligationDraft {
 //   and held (true: the keep of the old holder itself, to whom a hearing may give the farm back; false: its spouse's); saved (grain: the
 //   retired's own in its household's store, KEEP.spare of its ration a day set aside, at most a year's keep and what the store holds,
 //   held back from the household's other spending as a reservation, VB-2097) and giftIn (the game season it last gave from it, or null).
+// @state st.obligationSeq: the id the next obligation made takes (create); absent until the first. Written only here.
 // @state st.obligationsDue @cache: the ids of the obligations whose term runs (status open or part), sorted by due, then id: the due-queue
 //   (Rules for cost, 4). A cache owned here.
 // @state st.obligationsBy @cache: {debtor, creditor}, each a party's key ('household:3') to the sorted ids of its live obligations (open,
@@ -214,11 +220,11 @@ function unindex(st: State, as: Side, party: PartyRef, id: number) {
 }
 // The caches as the records make them: {due, by}, to be compared with st.obligationsDue and st.obligationsBy (tests, the invariants).
 function rebuilt(st: State) {
-  const all = st.obligations || NONE,
+  const all = st.obligations ? Object.values(st.obligations) : NONE,
     by: ObligationsBy = { debtor: {}, creditor: {} };
   const due = all
     .filter(running)
-    .sort((a, b) => a.due - b.due || a.id - b.id)
+    .sort((x, y) => x.due - y.due || x.id - y.id)
     .map((o) => o.id);
   for (const o of all) {
     if (!isLive(o)) continue;
@@ -229,6 +235,7 @@ function rebuilt(st: State) {
 // A closed obligation leaves the queue and both parties' lists; its record stays.
 function close(st: State, o: Obligation, status: string) {
   o.status = status;
+  o.ended = st.t;
   if (o.kind === 'days') {
     o.named = []; // its days named are over with it (Rules for cost, 9)
     o.breaches = [];
@@ -299,12 +306,13 @@ function create(st: State, draft: ObligationDraft) {
   const K = KINDS[draft.kind];
   if (!K) throw new Error(`no obligation kind ${draft.kind}`);
   if (!st.obligations) {
-    st.obligations = [];
+    st.obligations = {};
+    st.obligationSeq = 0;
     st.obligationsDue = [];
     st.obligationsBy = { debtor: {}, creditor: {} };
   }
   const base: ObligationBase = {
-    id: st.obligations.length,
+    id: st.obligationSeq ?? 0,
     kind: draft.kind,
     debtor: { kind: draft.debtor.kind, id: draft.debtor.id },
     creditor: { kind: draft.creditor.kind, id: draft.creditor.id },
@@ -320,7 +328,8 @@ function create(st: State, draft: ObligationDraft) {
     ...(draft.lent !== undefined ? { lent: draft.lent } : {}), // a loan's grain lent, before what custom adds (VB-312)
   };
   const o = ofKind(st, base, draft);
-  st.obligations.push(o);
+  st.obligations[o.id] = o;
+  st.obligationSeq = o.id + 1;
   enqueue(st, o);
   index(st, 'debtor', o.debtor, o.id);
   index(st, 'creditor', o.creditor, o.id);
@@ -451,7 +460,7 @@ Stores.holdBack((st: State, hh: Household) => {
 // An older save's keeps, made before the keep's own (VB-2097): nothing saved, no gift given
 VB.migration(96, (st: State) => {
   if (!st.obligations) return;
-  for (const o of st.obligations)
+  for (const o of Object.values(st.obligations))
     if (o.kind === 'keep' && o.saved === undefined) {
       o.saved = 0;
       o.giftIn = null;
@@ -588,6 +597,37 @@ function step(st: State) {
     }
   }
 }
+// ---- the closed ones dropped (bounded state: Rules for cost, 9) ----
+// How long a closed obligation is kept after it closes: its record is read by id only while what names it lives (a levy's day today,
+// an ask of a day, a loan's case), all of which end with it or within days; a year more is margin.
+const CLOSED_KEPT = 2 * YEAR;
+VB.counter(
+  'obligationsPruned',
+  "Closed obligations dropped at the year's turn, CLOSED_KEPT after they closed (sim/obligations)",
+);
+// At a year's turn: every obligation closed CLOSED_KEPT ago or more is dropped, but a loan whose days owed (a live levy's `debt`) still
+// name it. One walk over the records, once a year (Rules for cost, 5); play never reads a closed one past that (VB-310's records were
+// kept for good until 12 Dec 2026, when a 200-year save held 400,000 of them).
+function prune(st: State) {
+  const all = st.obligations;
+  if (!all) return;
+  const named = new Set<number>(),
+    before = st.t - CLOSED_KEPT;
+  for (const o of Object.values(all)) if (isLive(o) && o.kind === 'days' && o.debt !== undefined) named.add(o.debt);
+  for (const o of Object.values(all))
+    if (o.ended !== undefined && o.ended <= before && !named.has(o.id)) {
+      delete all[o.id]; // lint-allow: owner sim/obligations drops its own closed record
+      VB.count.obligationsPruned++;
+    }
+}
+// An older save's obligations, an array, become the record by id (12 Dec 2026)
+VB.migration(97, (st: State) => {
+  const all: unknown = st.obligations;
+  if (!Array.isArray(all)) return;
+  for (const o of all as Obligation[]) if (!isLive(o) && o.ended === undefined) o.ended = o.since; // closed before 12 Dec: dropped at the next turn
+  st.obligations = Object.fromEntries((all as Obligation[]).map((o) => [o.id, o]));
+  st.obligationSeq = all.length;
+});
 // ---- the heirs' shares (design.md, Handover and shares: Shares still owed) ----
 // Household hh owes pawn id n rations of its share. As pawn.owedFrom did, the farm that owes last owes all: what earlier farms still
 // owe the pawn passes to hh (VB-1155 gives each farm its own debt).
@@ -637,6 +677,7 @@ export {
   onLapsed,
   dissolving,
   step,
+  prune,
   rebuilt,
   left,
   oweShare,

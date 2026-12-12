@@ -37,9 +37,9 @@ declare module '../types.ts' {
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/loans', {
-  loan: {}, // a loan of grain made (VB-312)
-  loanRepaid: {}, // a loan's repayment at the harvest, in whole or in part (VB-312)
-  loanDefaulted: {}, // a loan unpaid after its second harvest (VB-312; VB-315 hears it)
+  loan: { keep: 'generation' }, // a loan of grain made (VB-312)
+  loanRepaid: { keep: 'generation' }, // a loan's repayment at the harvest, in whole or in part (VB-312)
+  loanDefaulted: { keep: 'generation' }, // a loan unpaid after its second harvest (VB-312; VB-315 hears it)
 });
 
 // @tunable LOAN: grain loans (design.md, Grain loans; Interest and due; Overdue and default)

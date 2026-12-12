@@ -1,7 +1,7 @@
 // @sys sim/seasonal [agency]: a household's seasonal plan and its targets (design.md section 7, How a holder chooses: the year, foresight; VB-252,
 import type { Household, State, HouseholdPlan, RecordStep } from '../types.ts';
 import type { Cal } from './rules.ts';
-import { HERD, SEASON_DAYS, YEAR_DAYS, FIELDS, cal } from './rules.ts';
+import { SEASON_DAYS, FIELDS, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { fireOf } from './house.ts';
 import * as Rules from './registry.ts';
@@ -41,9 +41,10 @@ const { targetOf } = Steps;
 // A culture's year as rules of sim/registry, so that a culture, a head's foresight (VB-254) or the player (VB-253) changes one row: for
 // each season the routines in the order the work is done (year.order: a routine's place in the season, -1 when it is not done then), and
 // a target for each store. Its first values are those of the code before it, the same for every culture: the woodpile is laid in for
-// winter from summer on, so its goal is higher in summer and autumn; hay for two winters; a field's seed; FIELDS.perHand fields a hand.
+// winter from summer on, so its goal is higher in summer and autumn; hay for one and a half winters (Kim, 12 Dec: was two; a reserve
+// beyond the coming winter, which a far-seeing head does not add to: project); a field's seed; FIELDS.perHand fields a hand.
 // ctx: {culture (an index of st.cenv.cultures; -1 for a household of none), season, routine (a kind of sim/kinds)}.
-const HAY_WINTERS = 2;
+const HAY_WINTERS = 1.5;
 const ROUTINES = [
   [
     'manure',
@@ -294,8 +295,6 @@ function headSkill(st: State, id: number | null) {
 }
 // Seasons ahead the head looks: 0 (it reacts), 1 (to the season's end) or 2 (a season further).
 const horizonOf = (s: number) => (s < HORIZON[0] ? 0 : s < HORIZON[1] ? 1 : 2);
-// The days from today to the end of the head's horizon (0 for a head that reacts).
-const daysAhead = (c: Cal, hz: number) => (hz ? SEASON_DAYS - c.sday + (hz - 1) * SEASON_DAYS : 0);
 // The head's targets from the template's T, at the making of its season's steps: each times the head's bias, and the fields a hand can
 // till. The review reads them from the plan from then on (VB-252); only what it projects ahead (project, below) is added at each review.
 // The woodpile's are a cottage's times the house's own fire (sim/house fireOf: a timber house burns less, so its household cuts less;
@@ -315,50 +314,37 @@ function biased(st: State, plan: HouseholdPlan, T: Template) {
   H.ahead = 0;
   F.perHand = T.perHand;
 }
-// What the household will burn and feed from today to the end of horizon hz (seasons ahead: 0 none, 1 to the season's end, 2 a season
-// further): the hearth's ECON.woodUse by season times the house's own fire (fire, sim/house fireOf), and the stall days within it over a
-// winter's (in winters' need of hay).
+// What the household will burn from today to the end of horizon hz (seasons ahead: 0 none, 1 to the season's end, 2 a season further):
+// the hearth's ECON.woodUse by season times the house's own fire (fire, sim/house fireOf).
 function burnAhead(st: State, c: Cal, hz: number, fire: number) {
-  const use = st.ECON.woodUse,
-    days = daysAhead(c, hz);
-  let stall = 0;
-  for (let d = 0; d < days; d++) {
-    const doy = (c.doy + d) % YEAR_DAYS;
-    if (doy >= HERD.stall[0] || doy < HERD.stall[1]) stall++;
-  }
-  const wood = hz
+  const use = st.ECON.woodUse;
+  return hz
     ? fire * (use[c.season] * (SEASON_DAYS - c.sday) + (hz > 1 ? use[(c.season + 1) % 4] * SEASON_DAYS : 0))
     : 0;
-  return [wood, stall / HERD.stallDays];
 }
-// What the head projects the household will burn and feed before its horizon ends, at a review (design.md, How a holder chooses:
+// What the head projects the household will burn before its horizon ends, at a review (design.md, How a holder chooses:
 // foresight: a poor head reacts when a store crosses its target, a good one projects ahead): the template's target is the reserve
-// every head keeps; a head that reacts projects nothing, and one that projects lays in besides what the hearth will burn and the herd
-// eat in the stall days to its horizon's end (burnAhead). Kept in the targets' ahead so that the next review takes it off before adding its
-// own; none on a target the head chose (VB-253). The seed is held back from the harvest by every head (Reservations: the seed kept for
-// sowing is the first), so the horizon does not move it; only the bias does. A few multiplications and a walk over the horizon's days;
-// draws nothing. (VB-485 had put the horizon in place of the template's look-ahead; withdrawn by the orchestrator, 16 Nov, as against
-// the Decided mechanism: backlog/VB-485.md.)
+// every head keeps; a head that reacts projects nothing, and one that projects lays in besides what the hearth will burn to its
+// horizon's end (burnAhead; the hay its herd will eat is not added: Kim, 12 Dec, above). Kept in the targets' ahead so that the next
+// review takes it off before adding its own; none on a target the head chose (VB-253). The seed is held back from the harvest by every
+// head (Reservations: the seed kept for sowing is the first), so the horizon does not move it; only the bias does. A few
+// multiplications; draws nothing. (VB-485 had put the horizon in place of the template's look-ahead; withdrawn by the orchestrator,
+// 16 Nov, as against the Decided mechanism: backlog/VB-485.md.)
 function project(st: State, plan: HouseholdPlan, c: Cal) {
   const W = targetOf(plan, 'wood'),
     H = targetOf(plan, 'hay'),
     A = W.ahead,
     C = plan.chosen;
   W.seasons[A.season] -= A.wood;
+  // hay is not projected (Kim, 12 Dec): the template's reserve already holds the coming winter, and the stall days added on autumn's
+  // first day made hay wanted again with the window's last days left, a meadow more mown (a save's projection is taken off)
   H.level -= H.ahead;
-  let [wood, hay] = burnAhead(
-    st,
-    c,
-    horizonOf(headSkill(st, plan.holder.id)),
-    fireOf(st, st.households[plan.holder.id]),
-  );
+  H.ahead = 0;
+  let wood = burnAhead(st, c, horizonOf(headSkill(st, plan.holder.id)), fireOf(st, st.households[plan.holder.id]));
   if (C && C.wood !== null) wood = 0;
-  if (C && C.hay !== null) hay = 0;
   W.seasons[c.season] += wood;
-  H.level += hay;
   A.season = c.season;
   A.wood = wood;
-  H.ahead = hay;
 }
 // The head's bias on the fields its household's food asks (sim/fields' fieldsWanted applies it to the sown fields, whole, before the
 // hands cap them and the fallow ones go on top: VB-485, so that a hands-limited household's head is not cut by a low bias more often

@@ -33,7 +33,7 @@ const fresh = () => {
 const settle = (st) => {
   for (let s = 0; s < 6 * 48 && st.away.some((j) => j.why === 'fetch' || j.why === 'haul'); s++) Sim.advance(st, 0.5);
 };
-const loansOf = (st) => (st.obligations || []).filter((o) => o.kind === 'loan');
+const loansOf = (st) => Object.values(st.obligations || {}).filter((o) => o.kind === 'loan');
 // two households of one village: a borrower and the others, the one with most to spare first
 const pair = (st) => {
   const a = st.households.find((h) => !h.dissolved && h.holder !== null);
