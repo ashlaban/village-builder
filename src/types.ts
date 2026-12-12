@@ -702,6 +702,10 @@ export interface Household {
   workHours?: number[];
   /** @state src/sim/ironwork.ts:104 */
   tools?: number;
+  /** @state src/sim/ironwork.ts (VB-762): the grade of the set's ironwork, 0 to 4 (sim/workmanship), absent for sound */
+  toolGrade?: number;
+  /** @state src/sim/ironwork.ts (VB-762): the year a set was last forged or a forging posted */
+  forged?: number;
   /** @state src/sim/leather.ts:35 */
   shoes?: number;
   /** @state src/sim/leather.ts:38 */

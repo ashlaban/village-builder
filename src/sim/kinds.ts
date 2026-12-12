@@ -469,7 +469,7 @@ ASK.farmAfterPlans.push(rule('burntar'), rule('tarhouse'), rule('tarboat')); // 
 ASK.farmAfterPlans.push(rule('boilsalt'), rule('boilaway')); // salt (VB-700, sim/saltpan), and on a salt trip (Kim, 6 Dec)
 ASK.farmAfterPlans.push(rule('fire')); // pots (VB-366, sim/pottery)
 ASK.farmAfterPlans.push(rule('buy')); // timber or firewood fetched from a seller's woodpile (sim/woodsale)
-ASK.farmAfterPlans.push(rule('smelt'), rule('mendtools'), rule('poles')); // iron, the tools and fence poles (VB-701, VB-121, sim/ironwork)
+ASK.farmAfterPlans.push(rule('smelt'), rule('mendtools'), rule('forge'), rule('poles')); // iron, the tools and fence poles (VB-701, VB-121, sim/ironwork)
 ASK.farmAfterPlans.push(rule('cobble'), rule('harness')); // shoes and harness (VB-911, sim/leather)
 ASK.farmAfterPlans.push(rule('spin'), rule('weave')); // wool to cloth (VB-362, sim/textile)
 // the goods left lying with no goal of their own (VB-611), each brought home by a goal of its kind (sim/lying BRING, VB-1814)
