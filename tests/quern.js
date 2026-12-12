@@ -261,6 +261,9 @@ function days(quern) {
 {
   const st = state(),
     Sim = VB.sim;
+  // grain beyond the seed: the probe's households hold little more than their sowing, and a quern grinds only above the seed reserve, so
+  // which day a short one runs out is the day's allotment's, not the quern's (VB-2187: a hand done early sows sooner)
+  for (const h of st.households) if (!h.dissolved) Stores.put(st, h, 'grain', 60, 'harvest', { barley: 60 });
   Sim.advance(st, 6 * DAY);
   const live = st.households.filter((h) => !h.dissolved);
   check(
