@@ -22,58 +22,23 @@ import { pawnPlan, householdTasks, villagePlan } from './steps.ts';
 import { VERBS } from './commands.ts';
 import { joinJobs, sharedRule } from './tasks.ts';
 import { landProject, projectsOf } from './projects.ts';
-import * as M_sim_grazing from './grazing.ts';
-import * as Lying from './lying.ts';
-import * as M_sim_droving from './droving.ts';
-import * as M_sim_dig from './dig.ts';
-import * as M_sim_thirst from './thirst.ts';
-import * as M_sim_pottery from './pottery.ts';
-import * as M_sim_storehouse from './storehouse.ts';
-import * as M_sim_saltpan from './saltpan.ts';
-import * as M_sim_quern from './quern.ts';
-import * as M_sim_whetstone from './whetstone.ts';
-import * as M_sim_ironwork from './ironwork.ts';
-import * as M_sim_exchange from './exchange.ts';
-import * as M_sim_woodsale from './woodsale.ts';
 import * as M_sim_fieldwork from './fieldwork.ts';
 import * as Fieldwork from './fieldwork.ts';
 import * as Meadows from './meadows.ts';
-import * as Byre from './byre.ts';
 import * as M_sim_deer from './deer.ts';
-import * as M_sim_leather from './leather.ts';
-import * as M_sim_textile from './textile.ts';
 import { doneOf } from './progress.ts';
 import * as Expansion from './expansion.ts';
-import * as Farmclaims from './farmclaims.ts';
-import * as M_sim_wells from './wells.ts';
-import * as Building from './building.ts';
-import * as M_sim_byrehouse from './byrehouse.ts';
-import * as M_sim_gateturn from './gateturn.ts';
-import * as M_sim_timberhouse from './timberhouse.ts';
-import * as M_sim_rebuild from './rebuild.ts';
 import * as M_sim_camp from './camp.ts';
 import * as M_sim_giftplan from './giftplan.ts';
 import * as Drying from './drying.ts';
-import * as M_sim_tar from './tar.ts';
-import * as M_sim_memorial from './memorial.ts';
 import * as M_sim_drain from './drain.ts';
-import * as Carts from './carts.ts';
 import * as Wood from './wood.ts';
 import * as Chores from './chores.ts';
-import * as Green from './green.ts';
-import * as Workdays from './workdays.ts';
 import * as Commons from './commons.ts';
-import * as M_sim_facilities from './facilities.ts';
-import * as M_sim_mill from './mill.ts';
-import * as M_sim_trails from './trails.ts';
 import * as M_sim_sites from './sites.ts';
 // ranks, and holds the order in which sim/jobs asks the kinds' rules (ASK). A kind's record lives with its domain (VB-418). It joins
 //   the goal kinds likewise (GOALS, VB-1777: a task at a tile carried through several steps, for any pawn) and reads them (goalSteps)
 
-const { meadowWork } = Meadows,
-  { byreWork } = Byre,
-  { plotWork } = Expansion,
-  { claimWork } = Farmclaims;
 // A kind's fields:
 //   verb, go, back: what the pawn panel says while working, walking there and carrying home (words(st, j): any of them read from the
 //   state, VB-1670: sim/byre's fodder with no byre standing); name: the job in the settlers panel;

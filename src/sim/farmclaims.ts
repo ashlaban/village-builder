@@ -596,8 +596,6 @@ const KINDS = {
 jobs('sim/farmclaims', KINDS, { restore: 140 });
 sharedRule('sim/farmclaims', 'island', 20, claimWork);
 export {
-  KINDS,
-  claimWork,
   claimOn,
   birthright,
   birthrightOn,
