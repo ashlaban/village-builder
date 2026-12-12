@@ -1,5 +1,6 @@
 // @sys sim/heirland [social]: land split between heirs (VB-034; design.md, Handover and shares: Splitting land; Land and rights: Splitting between
 import type { Farmstead, Field, Household, ProjectPlan, State } from '../types.ts';
+import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, cal } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -10,20 +11,19 @@ import { landed } from './holding.ts';
 import * as Stores from './stores.ts';
 import * as Obligations from './obligations.ts';
 import { passField } from './fields.ts';
+import { avradOf } from './soil.ts';
 import { splitSite, startPlot, newHearthWhy } from './expansion.ts';
 import { hasPlot } from './allotment.ts';
 // heirs): at a handover under "land split between heirs" the farm's fields are divided between the heir and the siblings who want land;
-// a sibling's fields are split off and owned by it (sim/ownership's titles, basis `inherited`), worked by the old household for half their
-// harvest (the obligation `rent`) until the house the village builds by them stands, when its household takes them as its farm's
+// a sibling's fields are split off and owned by it (sim/ownership's titles, basis `inherited`), worked by the old household for their
+// avrad (the obligation `rent`, sim/soil AVRAD: Kim, 13 Dec 2026, one rent rule for every let holding) until the house the village
+// builds by them stands, when its household takes them as its farm's
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/heirland', {
-  rent: {}, // half the harvest of an heir's split fields paid to it (VB-034)
+  rent: {}, // the avrad of an heir's split fields paid to it (VB-034)
 });
 
-// the share of each harvest of an heir's fields owed it while the old household works them (design.md: half the harvest, Agreed 30 Oct;
-// a tenancy's quarter, VB-316, is the same relation with another share)
-const RENT = 0.5;
 const BASIS = 'inherited';
 // A sibling of the heir wants land of farm f: alive, grown (a child founds no household), without a farm or a plot of its own or its
 // spouse's, and living in the farm's village.
@@ -87,7 +87,7 @@ function divide(st: State, hh: Household, heir: number, sibs: number[], wt: (q: 
     for (const fd of mine) {
       Own.split(st, f, fd, why);
       Own.transfer(st, fd.tile, 'own', { type: 'pawn', id: q }, BASIS, why);
-      Own.grant(st, fd.tile, 'use', { type: 'household', id: hh.id }, RENT, why);
+      Own.grant(st, fd.tile, 'use', { type: 'household', id: hh.id }, avradOf(st, [fd]), why);
     }
     startPlot(st, v, q, null, site);
     given.set(q, mine.length);
@@ -95,18 +95,27 @@ function divide(st: State, hh: Household, heir: number, sibs: number[], wt: (q: 
   }
   return given;
 }
-// The rent: a load of sheaves of field fd brought into household hh's barn, on land another owns under a title with a rent, owes that
-// owner its share, an obligation a load (a few a field and year).
-on('sheavesIn', (st: State, { hh, field, n }) => {
-  const t = st.titles && st.titles.size ? st.titles.get(field.tile) : null;
-  if (!t || !(t.rent > 0) || (t.owner.type === 'household' && t.owner.id === hh.id)) return;
-  Obligations.create(st, {
-    kind: 'rent',
-    debtor: { kind: 'household', id: hh.id },
-    creditor: { kind: t.owner.type, id: t.owner.id },
-    owes: { rations: n * t.rent },
-  });
-});
+// The rent day (the year's reckoning, sim/reckoning, before any rent is paid): each let holding owes its owner its avrad (the title's
+// rent, a fixed amount set when it was let: sim/soil AVRAD), one obligation a year whatever the harvest (Kim, 7 Dec 2026: the tenant
+// carries the bad year unless the owner forgives it). A holding worked by its own owner's household owes nothing. A walk over the titles.
+VB.counter('rentsLaid', 'Avrads laid at the reckoning, one a let holding a year (sim/heirland)');
+function layRents(st: State) {
+  if (!st.titles || !st.titles.size) return;
+  for (const t of st.titles.values()) {
+    if (!(t.rent > 0) || t.user.type !== 'household') continue;
+    const hh = st.households[t.user.id];
+    if (!hh || hh.dissolved || (t.owner.type === 'household' && t.owner.id === hh.id)) continue;
+    if (t.owner.type === 'household' && st.households[t.owner.id].dissolved) continue;
+    if (t.owner.type === 'pawn' && !st.pawns[t.owner.id].alive) continue;
+    Obligations.create(st, {
+      kind: 'rent',
+      debtor: { kind: 'household', id: hh.id },
+      creditor: { kind: t.owner.type, id: t.owner.id },
+      owes: { rations: t.rent },
+    });
+    VB.count.rentsLaid++;
+  }
+}
 // An heir who dies before its house stands: its fields go back to the farm they were split from (the title ends), and the rent still
 // owed it lapses. (Who inherits an heir's land in turn is not said by design.md: noted, VB-034.)
 on('died', (st: State, { pawn }) => {
@@ -178,4 +187,4 @@ function settle(st: State, plot: ProjectPlan, f: Farmstead) {
   }
   return moved.length;
 }
-export { RENT, BASIS, wantsLand, apportion, divide, payRent, heldOf, settle };
+export { BASIS, layRents, wantsLand, apportion, divide, payRent, heldOf, settle };

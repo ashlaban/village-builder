@@ -195,7 +195,7 @@ function another(st, a, b, owes) {
       { type: 'household', id: a.id },
     ],
   );
-  assert.strictEqual(t.rent, Enforcement.TENANCY.rent, 'a quarter of its harvest');
+  assert.strictEqual(t.rent, VB['sim/soil'].avradOf(st, [want]), 'its avrad, a fixed rent a year');
   assert.strictEqual(st.owner[want.tile], a.id + 1, 'its use, and so its work, stays with the debtor');
   assert.strictEqual(o.status, 'met', 'the debt is met');
   assert(!levyOf(st, o), 'no days laid');
@@ -204,13 +204,15 @@ function another(st, a, b, owes) {
   const r = st.pawns[a.holder].rel.get(b.holder);
   assert(r && r.mem.tookField, "the debtor's holder remembers: Took our field");
   assert.deepStrictEqual(checkState(st), [], 'invariants foreclosed');
-  // the sheaves of the field come in: a quarter owed its owner as rent
+  // the sheaves of the field come in: no rent on them; the rent day lays its avrad, one obligation a year (Kim, 13 Dec 2026)
   const k0 = st.obligationSeq;
   emit(st, 'sheavesIn', { hh: a, field: want, n: 8 });
+  assert.strictEqual(st.obligationSeq, k0, 'nothing owed by the load');
+  VB['sim/heirland'].layRents(st);
   const rent = Object.values(st.obligations).find((x) => x.id >= k0 && x.kind === 'rent');
   assert(
-    rent && rent.owes.rations === 2 && rent.creditor.id === b.id && rent.debtor.id === a.id,
-    'a quarter of the load as rent',
+    rent && rent.owes.rations === t.rent && rent.creditor.id === b.id && rent.debtor.id === a.id,
+    'its avrad as rent',
   );
   a.grain = { barley: 500 };
   Enforcement.payRents(st);

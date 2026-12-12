@@ -26,7 +26,7 @@ This follows the Northwestern European pattern of household formation (Hajnal 19
 - **Shares:** under “one heir buys out the rest” each sibling receives a share of the farm's value; under *systerlott* a daughter gets half a son's share. Shares can be paid partly in animals. The farm's value for shares counts all of its lasting wealth, land bought as well as inherited, the herd and things of worth, so the payout grows with what the house gained (Kim: a house rises over generations, held back each generation; Vision and scope, A generation; Proposed).
 - **A reserve** of seed, food and winter hay is never paid out; any shortfall is recorded as owed.
 - **Shares still owed** are paid by the farm the sibling came from, at each moving round, from grain above its reserve; the shares become the new household's starting grain (Agreed, 30 Oct).
-- **Splitting land** between heirs is designed as a custom, but behaves like a buy-out until splitting exists. A sibling who gets fields also needs a house next to them; until it is built, the old household works those fields and gives the sibling half the harvest (Agreed, 30 Oct).
+- **Splitting land** between heirs is designed as a custom, but behaves like a buy-out until splitting exists. A sibling who gets fields also needs a house next to them; until it is built, the old household works those fields and owes the sibling their avrad, as any let holding (Agreed, 30 Oct; the avrad, Kim, 13 Dec).
 
 ### The retired (undantag) (VB-1122's plan, 19 November)
 

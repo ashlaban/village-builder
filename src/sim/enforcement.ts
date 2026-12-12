@@ -32,14 +32,14 @@ import { dailyNeed } from './hunger.ts';
 import { OUTER } from './days.ts';
 import * as M_sim_gifts from './gifts.ts';
 import { harvestAfter } from './loans.ts';
+import { avradOf } from './soil.ts';
 // meeting; Remedies; Partial failure; target-v2 4.5): on its planning day the creditor's holder presses, extends a year or forgives it
 // (the verbs press, extend, forgive); a debt pressed is a case on the agenda of the debtor's village's next meeting, heard there by the
 // village's practice (sim/decisions); upheld, the debtor household owes days of work (an outer levy of source `debt`, sim/levies), each
 // day worked or commuted booked against the loan; not upheld, the loan is extended a year and its creditor's holder remembers it. Under
 // "land", or "labour, then land" for days unworked in their year, an upheld case takes a field instead (foreclosure, VB-316; design.md,
-// Land and rights: Foreclosure): its own passes to the creditor, its use stays with the debtor's household, now its tenant, owing rent
-// (a quarter of its harvest, sim/heirland, and 2 days at the owner's harvest, an outer levy of source `due`). Rent unpaid is pressed as
-// a loan is.
+// Land and rights: Foreclosure): its own passes to the creditor, its use stays with the debtor's household, now its tenant, owing its avrad,
+// a fixed rent a year (sim/soil AVRAD, laid at the reckoning by sim/heirland layRents). Rent unpaid is pressed as a loan is.
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/enforcement', {
@@ -66,9 +66,9 @@ Object.assign(SOCIAL.memories, {
   keptShort: { label: 'Kept me short', v: -0.2, cap: -0.4, days: 3 * YEAR_DAYS },
 });
 // @tunable TENANCY: a field foreclosed (VB-316; design.md, Remedies; slices.md 3.5; VB-184's decisions): taken when the debt left is at
-//   least `least` rations (half a field's worth, SHARES.perField / 2); its tenant owes `rent` of each harvest and `days` days of work
-//   at its owner's harvest a year. One case takes one field a hearing.
-const TENANCY = { least: SHARES.perField / 2, rent: 0.25, days: 2 };
+//   least `least` rations (half a field's worth, SHARES.perField / 2); its tenant owes its avrad a year (sim/soil AVRAD; Kim, 13 Dec
+//   2026: the avrad the only rent, no days at the owner's harvest). One case takes one field a hearing.
+const TENANCY = { least: SHARES.perField / 2 };
 const BASIS = 'foreclosed';
 // the kinds of debt pressed and heard: a loan defaulted, and a rent unpaid two moving rounds (VB-316)
 const DEBTS = ['loan', 'rent'];
@@ -271,7 +271,6 @@ VB.reviewStage({
           if (choiceWhy(st, by, o.id) === null)
             issue(st, { actor: by, verb: choose(st, by, o), target: o.id, args: {}, source: 'planner' });
         }
-    rentDays(st, hh, by);
   },
 });
 // ---- the hearing (design.md, Cases at the meeting) ----
@@ -366,7 +365,7 @@ VB.counter(
   'Farms passed to a creditor with their last field, the old family their tenant (sim/enforcement, VB-316)',
 );
 // Debt o is met by a field of its debtor's (design.md, Remedies: Land; Land and rights: Foreclosure): split off its farm (or, the last,
-// the farm with it), its own passed to the creditor, its use kept by the debtor's household at TENANCY.rent of each harvest; the field's
+// the farm with it), its own passed to the creditor, its use kept by the debtor's household at its avrad (sim/soil AVRAD); the field's
 // worth above the debt booked as goodwill to the debtor's holder, its days owed lapsed, the debt met. Returns {f, last}, or null.
 function foreclose(st: State, o: Obligation) {
   const take = fieldToTake(st, o);
@@ -378,7 +377,7 @@ function foreclose(st: State, o: Obligation) {
     why = `foreclosed for a debt of ${Math.round(left)} grain`,
     key = last ? f.house : Own.split(st, f, fd, why);
   Own.transfer(st, key, 'own', partyOf(o.creditor), BASIS, why);
-  Own.grant(st, key, 'use', partyOf(o.debtor), TENANCY.rent, why);
+  Own.grant(st, key, 'use', partyOf(o.debtor), avradOf(st, [fd]), why); // its avrad, a fixed rent a year (sim/fields)
   if (st.farmDirty) st.farmDirty.add(f.id);
   for (const x of levies(st, o)) Obligations.lapse(st, x.id, 'the debt they worked off was met by a field');
   if (by !== null && dh !== null && by !== dh && SHARES.perField - left > 1e-9)
@@ -628,50 +627,6 @@ on('debtUnworked', (st: State, d) => {
   cases(st).push({ loan: o.id, by, since: st.t, unworked: true });
   d.heard = true;
 });
-// ---- the rent's days (design.md: rent a quarter of the harvest and 2 days' labour; VB-184) ----
-// The days of the harvest of year y: summer's second half and autumn's first (the crops ripen from summer day 7, sim/crops), as days.
-const harvestDays = (y: number) => [y * YEAR_DAYS + SEASON_DAYS + 6, y * YEAR_DAYS + 2 * SEASON_DAYS + 5];
-VB.counter(
-  'tenanciesWeighed',
-  "Holdings under a title weighed at their owner's holder's planning day for the rent's days (sim/enforcement, VB-316)",
-);
-// At its planning day, the holder `by` of household hh lays on each household that is its tenant under a foreclosure the rent's
-// TENANCY.days days at this year's harvest, once a year (an outer levy of source `due`, named by the levier: design.md's terms), while
-// the harvest is still to come at the notice. A walk over the titles, tens at most.
-function rentDays(st: State, hh: Household, by: number) {
-  if (!st.titles || !st.titles.size) return;
-  const D = Math.floor(st.t / DAY),
-    y = Math.floor(D / YEAR_DAYS),
-    w = harvestDays(y);
-  if (D + OUTER.notice > w[1]) return;
-  const tenants = new Set<number>();
-  for (const t of st.titles.values()) {
-    VB.count.tenanciesWeighed++;
-    if (t.basis !== BASIS || t.owner.type !== 'household' || t.owner.id !== hh.id || t.user.type !== 'household')
-      continue;
-    if (t.user.id !== hh.id) tenants.add(t.user.id);
-  }
-  if (!tenants.size) return;
-  const laid = new Set<number>();
-  for (const x of Obligations.due(st, { kind: 'household', id: hh.id }, 'creditor', 'days'))
-    if (x.terms.rent === y) laid.add(x.debtor.id);
-  for (const id of [...tenants].sort((a, b) => a - b)) {
-    if (laid.has(id) || st.households[id].dissolved) continue;
-    issue(st, {
-      actor: by,
-      verb: 'levy',
-      source: 'planner',
-      args: {
-        debtor: { kind: 'household', id },
-        creditor: { kind: 'household', id: hh.id },
-        source: 'due',
-        days: TENANCY.days,
-        window: [Math.max(w[0], D + OUTER.notice), w[1]],
-        terms: { rent: y },
-      },
-    });
-  }
-}
 // ---- the rent's grain (design.md, Tenancy: a quarter of the harvest, delivered when it is threshed) ----
 VB.counter('rentsWeighed', 'Rents owed to a household weighed at the moving round (sim/enforcement, VB-316)');
 // At the moving round (sim/round, after sim/heirland's rents to heirs): each rent owed a household is paid from its tenant's grain above
