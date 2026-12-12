@@ -20,7 +20,7 @@ import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { YEAR, SEASON_DAYS } from './rules.ts';
+import { YEAR, SEASON_DAYS, YEAR_DAYS } from './rules.ts';
 import { HOUSE, houseTarred, keepHouse } from './house.ts';
 import * as Rules from './registry.ts';
 import { register, issue } from './commands.ts';
@@ -75,14 +75,17 @@ M_sim_eventkinds.eventKinds('sim/tar', {
 });
 
 // Proposed (VB-301, the task's numbers; the pit's and the tarring's hours are this task's own, for Kim's review): a barrel takes `barrelHours`
-// of work at the pit and one pine tree of the village's wood (a load of pine wood), burnt from summer day 0 to `burnDays` (early summer,
-// between the sowing and the haymaking: the slack); a pit is dug in `pitHours` by `hands` hands; tarring a house or a boat takes
+// of work at the pit and one pine tree of the village's wood (a load of pine wood), burnt for `burnDays` game days from the year's
+// day `burnFrom` (Proposed, 12 Dec 2026, thread "Investigate how future ideas work together": spring day 6 for 12 days, late spring into
+// early summer, real May to July; it was summer days 0-5, which haymaking and reaping now fill, so pits stood idle: 8 islands over 15
+// game years sold 4.3x the tar at the door, asks for tar met 7% -> 26%); a pit is dug in `pitHours` by `hands` hands; tarring a house or a boat takes
 // `tarHours`, in spring, summer or autumn (tar is laid on dry wood); the boat is tarred from `lead` years before it leaks (BOAT.tarYears),
 // so a barrel bought at a summer fair is in time. The pit's household keeps a barrel ready for its house, and one for its boat
 // (`stock`, burnt ahead: a barrel keeps). `urgency`: a side craft's, as ale and digging (the household's slack).
 const TAR = {
   barrelHours: 12,
-  burnDays: SEASON_DAYS / 2,
+  burnDays: SEASON_DAYS,
+  burnFrom: SEASON_DAYS / 2, // the game day of the year the burning opens (spring day 6)
   pitHours: 12,
   hands: 2,
   tarHours: 4,
@@ -297,6 +300,8 @@ Rules.contribute({
 });
 // ---- the job kinds (sim/kinds registers them; their fields are described there) ----
 const warm = (c: Cal) => c.season !== WINTER;
+// Whether day c is in the burning: burnDays game days from the year's day burnFrom.
+const burning = (c: Cal) => (c.doy - TAR.burnFrom + YEAR_DAYS) % YEAR_DAYS < TAR.burnDays;
 // What tarring the house takes from the store, a barrel of each (VB-1537): the kind's `needs` (the guide reads it), and its rule tests it.
 const HOUSE_NEEDS = ['tar'];
 const KINDS: Record<string, JobKind> = {
@@ -336,7 +341,7 @@ const KINDS: Record<string, JobKind> = {
     },
     // in early summer, at the household's pit, while it holds fewer barrels than its head's target (by default those it keeps, VB-698)
     // and its village's wood holds pine
-    when: (st: State, hh: Household, c) => c.season === SUMMER && c.sday < TAR.burnDays,
+    when: (st: State, hh: Household, c) => burning(c),
     available: (st: State, hh: Household, f: Farmstead, c, post) => {
       if (Stores.heldOf(hh, 'tar') >= Targets.target(st, hh, 'tar')) return;
       const pit = pitOf(st, hh, f);

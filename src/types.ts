@@ -829,7 +829,7 @@ export interface Job {
   plot?: any;
   /** a site's job: the pawns of its party (sim/sites, its `party.all`) */
   party?: number[];
-  part?: number; // a hoeing of part of its field (partial sowing, Kim, 7 Dec)
+  part?: number; // a hoeing of part of its field (partial sowing, Kim, 7 Dec); a mowing of part of its meadow (sim/meadows mowPart)
   /** a restoration job: its claimant and when the claim was made (sim/farmclaims) */
   claim?: { by: number; since: number };
   cottage?: boolean;

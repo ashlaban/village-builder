@@ -5,8 +5,9 @@
 // the nearest household that takes the order; a member walks to the seller's woodpile once the load is ready and carries it home, and the
 // household pays at the door in spare grain (the buyer brings goods, as a swap does), else on goodwill. Firewood is felled and cut to
 // order (the seller's pile goal grows by what it has promised, plan.sold); timber is sold from what a household spares. Sold at home
-// only: the felling site waits.
-// @state plan.buy (a household's standing plan): {good ('wood' | 'timber'), from (the selling household), n (units), made (game hours)}
+// only: the felling site waits. Made goods too (BUY.goods; design.md section 8, Made goods at the door, Proposed): a household that lacks
+// tar, iron or salt and cannot make it where it lives fetches a quantum from the nearest neighbour holding it beyond its need, and pays alike.
+// @state plan.buy (a household's standing plan): {good ('wood' | 'timber' | a good of BUY.goods), from (the selling household), n (units), made (game hours)}
 //   while it means to buy a back load, else null. @state plan.sold: the firewood the household has promised buyers and not yet seen
 //   fetched (0 none). Both written only here: at the plan's review (sim/plans calls reviewBuy) and when the load is home (the kind `buy`).
 // @state st.woodSales: absent until the first sale, else {[good]: {sales, units, rations}} since the start. Written only here.
@@ -16,7 +17,7 @@ import type { Post } from './kinds.ts';
 import type { Goal } from './methods.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
-import { TRAVEL, SPEED, cal } from './rules.ts';
+import { TRAVEL, SPEED, cal, YEAR } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Norms from './norms.ts';
 import * as Stores from './stores.ts';
@@ -29,10 +30,12 @@ import { timberOf, timberFree, WOOD_HOURS } from './wood.ts';
 import { homeSites } from './building.ts';
 import * as Projects from './projects.ts';
 import { jobs } from './tasks.ts';
+import * as Targets from './targets.ts';
+import * as Goods from './goods.ts';
 
 /** What a household means to buy (sim/woodsale, @state plan.buy). */
 export interface WoodBuy {
-  good: 'wood' | 'timber';
+  good: string;
   from: number;
   n: number;
   made: number;
@@ -42,10 +45,26 @@ export interface WoodBuy {
 // price against the hours it would spend felling the load itself; margin, the units a seller of timber keeps beyond its own need;
 // orders, the firewood a household promises buyers at once; most, the units one order asks (fetched a back load a trip); lapse,
 // the game hours an order waits before it lapses (a season).
-const BUY = Object.freeze({ reach: 27, perHour: 0.5, margin: 3, orders: 24, most: 12, lapse: 12 * 24 });
+// goods (Proposed, 12 Dec 2026, thread "Investigate how future ideas work together": make to order beyond firewood): the made goods a
+// household that asked for one (sim/asks) fetches at the door of a neighbour who holds it beyond its own need, as timber is fetched, and
+// goodsLapse, the game hours such an order waits for its maker's season (a year: tar is burnt in early summer, salt boiled in summer).
+const BUY = Object.freeze({
+  reach: 27,
+  perHour: 0.5,
+  margin: 3,
+  orders: 24,
+  most: 12,
+  lapse: 12 * 24,
+  goods: Object.freeze(['tar', 'iron', 'salt']),
+  goodsLapse: YEAR,
+});
+const isGood = (good: string) => good !== 'wood' && good !== 'timber';
 const TOLERANCE = 1e-9;
 const load = (st: State) => st.ECON.woodPerTrip; // a back load of timber or firewood, a tree's
 const price = (good: string) => Norms.norm('worth', good); // a quantum is a back load
+// what one trip fetches of a good (a back load of wood; a quantum of a made good, a barrel, a bloom, a sack) and its price a unit
+const tripOf = (st: State, good: string) => (isGood(good) ? Goods.goodOf(good).quantum : load(st));
+const unitPrice = (st: State, good: string) => price(good) / (isGood(good) ? Goods.goodOf(good).quantum : load(st));
 const farmOf = (st: State, hh: Household) =>
   hh.dissolved || hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
 const seasonGoal = (st: State, hh: Household) => {
@@ -55,6 +74,19 @@ const seasonGoal = (st: State, hh: Household) => {
 // What household hh lacks: the fuel its season's goal wants beyond its free fuel and loose timber, and the timber its buildings at the
 // farm lack beyond the timber home.
 const fuelShort = (st: State, hh: Household) => Math.max(0, seasonGoal(st, hh) - fuelFree(st, hh) - timberFree(st, hh));
+// What household hh lacks of a made good of BUY.goods it cannot make where it lives (what makes it ask for it, sim/asks): its need beyond
+// what it holds; 0 where it can make the good, or needs none.
+function goodShort(st: State, hh: Household, good: string) {
+  const M = Targets.MADE.get(good);
+  if (!M) return 0;
+  const need = Targets.need(st, hh, good);
+  if (!Number.isFinite(need) || need <= TOLERANCE) return 0;
+  const lack = need - M.held(st, hh);
+  if (lack <= TOLERANCE) return 0;
+  return M.most(st, hh, farmOf(st, hh), Targets.hands(st, hh) * Targets.TARGET.spareHours) > 0 ? 0 : lack;
+}
+const shortOf = (st: State, hh: Household, good: string) =>
+  good === 'wood' ? fuelShort(st, hh) : good === 'timber' ? timberShort(st, hh) : goodShort(st, hh, good);
 const timberShort = (st: State, hh: Household) => {
   let lack = 0;
   for (const n of homeSites(st, hh)) lack += Projects.lacks(n.site, n.need);
@@ -64,6 +96,7 @@ const timberShort = (st: State, hh: Household) => {
 // own fire wants cut.
 function spare(st: State, hh: Household, good: string) {
   if (!farmOf(st, hh)) return 0;
+  if (isGood(good)) return Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good);
   if (good === 'wood') return fuelFree(st, hh) - seasonGoal(st, hh);
   return timberFree(st, hh) - Math.max(0, seasonGoal(st, hh) - fuelFree(st, hh)) - BUY.margin;
 }
@@ -73,7 +106,7 @@ const soldOf = (st: State, hh: Household) => st.plans.households.get(hh.id)?.sol
 function takes(st: State, hh: Household, good: string) {
   const f = farmOf(st, hh);
   if (!f) return false;
-  if (good === 'timber') return spare(st, hh, good) + TOLERANCE >= load(st);
+  if (good === 'timber' || isGood(good)) return spare(st, hh, good) + TOLERANCE >= tripOf(st, good);
   return st.villages[f.village].wood.length > 0 && soldOf(st, hh) + load(st) <= BUY.orders + TOLERANCE;
 }
 // The firewood promised by buy b let go, or fetched: off its seller's goal.
@@ -92,12 +125,34 @@ function ownHours(st: State, hh: Household, f: Farmstead, good: string) {
   return (2 * near) / SPEED + load(st) * (WOOD_HOURS.fell + (good === 'wood' ? WOOD_HOURS.cut : 0));
 }
 VB.counter(
+  'goodSeek',
+  'Households weighed as sellers of a made good by a household that lacks it and cannot make it (sim/woodsale)',
+);
+// The nearest household within BUY.reach of household hh that spares a quantum of made good `good` now, or null. The buyer cannot make the
+// good where it lives, so there are no own hours to weigh: the reach alone bounds the walk.
+function seekGood(st: State, hh: Household, f: Farmstead, good: string) {
+  let best: Household | null = null,
+    bestD = Infinity;
+  for (const id of st.liveHouseholds ?? []) {
+    if (id === hh.id) continue;
+    VB.count.goodSeek++;
+    const o = st.households[id],
+      g = farmOf(st, o);
+    if (!g) continue;
+    const d = hexSteps(st.w, f.house, g.house);
+    if (d > BUY.reach || d >= bestD || !takes(st, o, good)) continue;
+    best = o;
+    bestD = d;
+  }
+  return best;
+}
+VB.counter(
   'woodSeek',
   'Households weighed as sellers of timber or firewood by a household short of it, on its planning day (sim/woodsale)',
 );
 // The nearest household within BUY.reach of household hh that takes an order of a back load of `good`, and for which buying beats felling:
 // the buyer's walk there and back and the seller's own hours on the load, against the buyer's own hours (ownHours), or null.
-function seek(st: State, hh: Household, f: Farmstead, good: 'wood' | 'timber') {
+function seek(st: State, hh: Household, f: Farmstead, good: string) {
   const own = ownHours(st, hh, f, good);
   let best: Household | null = null,
     bestD = Infinity;
@@ -122,11 +177,11 @@ function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
   const f = farmOf(st, hh);
   const b = plan.buy;
   if (b) {
-    const short = b.good === 'wood' ? fuelShort(st, hh) : timberShort(st, hh),
+    const short = shortOf(st, hh, b.good),
       from = st.households[b.from];
     const gone =
-      from.dissolved || (b.good === 'timber' && spare(st, from, b.good) + TOLERANCE < Math.min(b.n, load(st)));
-    if (!f || short <= TOLERANCE || gone || st.t > b.made + BUY.lapse) {
+      from.dissolved || (b.good !== 'wood' && spare(st, from, b.good) + TOLERANCE < Math.min(b.n, tripOf(st, b.good)));
+    if (!f || short <= TOLERANCE || gone || st.t > b.made + (isGood(b.good) ? BUY.goodsLapse : BUY.lapse)) {
       release(st, b);
       plan.buy = null;
     }
@@ -134,18 +189,28 @@ function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
   if (plan.buy || !f || why !== 'day') return;
   const short = fuelShort(st, hh),
     good = short > TOLERANCE ? 'wood' : timberShort(st, hh) > TOLERANCE ? 'timber' : null;
-  if (!good) return;
-  const from = seek(st, hh, f, good);
-  if (!from) return;
-  // firewood: the shortfall in back loads, up to BUY.most and what the seller may still promise; timber: a back load
-  const P = load(st),
-    room = BUY.orders - soldOf(st, from),
-    n =
-      good === 'wood'
-        ? Math.max(P, Math.min(Math.ceil(short / P - TOLERANCE) * P, BUY.most, Math.floor(room / P) * P))
-        : P;
-  plan.buy = { good, from: from.id, n, made: st.t };
-  if (good === 'wood') st.plans.households.get(from.id)!.sold += n;
+  const from = good ? seek(st, hh, f, good) : null;
+  if (good && from) {
+    // firewood: the shortfall in back loads, up to BUY.most and what the seller may still promise; timber: a back load
+    const P = load(st),
+      room = BUY.orders - soldOf(st, from),
+      n =
+        good === 'wood'
+          ? Math.max(P, Math.min(Math.ceil(short / P - TOLERANCE) * P, BUY.most, Math.floor(room / P) * P))
+          : P;
+    plan.buy = { good, from: from.id, n, made: st.t };
+    if (good === 'wood') st.plans.households.get(from.id)!.sold += n;
+    return;
+  }
+  // no wood to buy: a made good it lacks and cannot make, a quantum fetched from the nearest neighbour that spares one (the first such
+  // good of BUY.goods)
+  for (const g of BUY.goods) {
+    if (goodShort(st, hh, g) <= TOLERANCE) continue;
+    const o = seekGood(st, hh, f, g);
+    if (!o) continue;
+    plan.buy = { good: g, from: o.id, n: tripOf(st, g), made: st.t };
+    return;
+  }
 }
 const salesOf = (st: State, good: string) => {
   const S = st.woodSales || (st.woodSales = {});
@@ -158,11 +223,11 @@ function boughtHome(st: State, j: Job, hh: Household) {
     b = plan ? plan.buy : null;
   if (!plan || !b || b.from !== j.from) return;
   const from = st.households[b.from];
-  const n = Math.min(b.n, load(st));
+  const n = Math.min(b.n, tripOf(st, b.good));
   if (from.dissolved || spare(st, from, b.good) + TOLERANCE < n) return; // not ready: fetched again once it is
   const got = Stores.take(st, from, b.good, n, { kind: 'sale', to: st.farmsteads[hh.farmstead].name });
   Stores.put(st, hh, b.good, got, { kind: 'sale', from: st.farmsteads[from.farmstead].name });
-  const owed = (price(b.good) * got) / load(st),
+  const owed = unitPrice(st, b.good) * got,
     grain = Math.min(owed, Math.max(0, Stores.grainOf(hh) - floorOf(st, hh)));
   if (grain > TOLERANCE) {
     const parts: Record<string, number> = {};
@@ -201,7 +266,11 @@ const KIND = {
       b = plan ? plan.buy : null;
     if (!b) return;
     const from = st.households[b.from];
-    if (from.dissolved || from.farmstead === null || spare(st, from, b.good) + TOLERANCE < Math.min(b.n, load(st)))
+    if (
+      from.dissolved ||
+      from.farmstead === null ||
+      spare(st, from, b.good) + TOLERANCE < Math.min(b.n, tripOf(st, b.good))
+    )
       return; // once ready
     post(`buy:h${hh.id}:${b.from}`, st.farmsteads[from.farmstead].house, { farm: f, from: b.from });
   },
@@ -218,4 +287,4 @@ M_sim_methods.carry(KIND, 'buy', {
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 jobs('sim/woodsale', { buy: KIND }, { buy: [530, ['farmAfterPlans', 350]] });
-export { BUY, KIND, reviewBuy, spare, takes, seek, fuelShort, timberShort };
+export { BUY, KIND, reviewBuy, spare, takes, seek, seekGood, fuelShort, timberShort, goodShort };

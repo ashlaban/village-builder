@@ -244,16 +244,19 @@ assert(held > reach);
 stock(reach - fifth - 1e-9); // stores at the reach again
 near(Rules.value(st, 'need', { hh, good: Goods.goodOf('salt meat'), n: 1, kept: 0 }), 10, 'salt meat the pot has');
 hh.larder = [];
-// a keeping good to a full household: its worth, up to 30 rations' worth held at once
+// a keeping good to a full household: its worth, up to KEEPING.cap rations' worth held at once
 stock(ample + 1000);
-near(needValue(st, hh, 'butter', 1), 15, 'butter beyond need, as a keeping good');
-near(needValue(st, hh, 'butter', 2), 30, 'two lots fill the back load');
-near(needValue(st, hh, 'butter', 3), 30, 'a third lot is beyond the load');
-near(
-  needValue(st, hh, 'butter', 1, 20),
-  10 * NEED.beyond * NEED.lacking,
-  'beyond the load, need alone (the pot lacks milk)',
-);
+{
+  const fit = Math.floor(KEEPING.cap / 15); // butter lots of 15 rations that fit within the limit
+  near(needValue(st, hh, 'butter', 1), 15, 'butter beyond need, as a keeping good');
+  near(needValue(st, hh, 'butter', fit), 15 * fit, 'lots up to the limit');
+  near(needValue(st, hh, 'butter', fit + 1), 15 * fit, 'a lot past the limit is not taken to keep');
+  near(
+    needValue(st, hh, 'butter', 1, KEEPING.cap - 10),
+    10 * NEED.beyond * NEED.lacking,
+    'beyond the limit, need alone (the pot lacks milk)',
+  );
+}
 near(needValue(st, hh, 'grain', 1), 10 * NEED.beyond, 'grain does not keep');
 {
   // tar (VB-301, sim/tar): its worth to a household whose house is due and holds no barrel; with the house tarred, only a keeping good's
