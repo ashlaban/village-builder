@@ -43,9 +43,9 @@ import { harvestAfter } from './loans.ts';
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/enforcement', {
-  debtPressed: {}, // a debt defaulted pressed by its creditor
-  debtExtended: {}, // a debt defaulted extended a year, by its creditor or a hearing
-  debtForgiven: {}, // a debt defaulted forgiven by its creditor
+  debtPressed: { keep: 'generation' }, // a debt defaulted pressed by its creditor
+  debtExtended: { keep: 'generation' }, // a debt defaulted extended a year, by its creditor or a hearing
+  debtForgiven: { keep: 'generation' }, // a debt defaulted forgiven by its creditor
   case: {}, // a case heard at a village's meeting, and its ruling
   foreclosed: {}, // a field (or the farm with its last field) passed to a creditor by a ruling, its old household its tenant (VB-316)
   keepPressed: {}, // a retired pawn's keep pressed, kept short (VB-1315)

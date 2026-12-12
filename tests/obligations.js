@@ -145,7 +145,7 @@ const setGrain = (hh, n) => {
     [[], { debtor: {}, creditor: {} }],
     'nothing live is kept',
   );
-  assert.strictEqual(st.obligations.length, 3, 'the records stay');
+  assert.strictEqual(st.obligationSeq, 3, 'the records stay');
   sound(st, 'closed');
 }
 
@@ -172,7 +172,7 @@ const setGrain = (hh, n) => {
     "set aside for the sibling's household, to be fetched (nothing teleports)",
   );
   assert.deepStrictEqual(
-    st.obligations.map((o) => o.status),
+    Object.values(st.obligations).map((o) => o.status),
     ['open', 'met', 'part'],
     "the oldest of a sibling's shares first",
   );
@@ -248,7 +248,7 @@ const setGrain = (hh, n) => {
       [c.id],
       "an abandoned farm's shares lapse",
     );
-    assert.strictEqual(t.obligations[t.obligations.length - 1].status, 'lapsed');
+    assert.strictEqual(t.obligations[t.obligationSeq - 1].status, 'lapsed');
   }
   // what a dead sibling was owed lapses, told once
   st.pawns[s1].alive = false;
@@ -258,7 +258,9 @@ const setGrain = (hh, n) => {
   assert.ok(
     st.record.length === n + 2 &&
       O.due(st, P(s1)).length === 0 &&
-      st.obligations.slice(-2).every((o) => o.status === 'lapsed'),
+      Object.values(st.obligations)
+        .slice(-2)
+        .every((o) => o.status === 'lapsed'),
     'lapsed at the round',
   );
   sound(st, 'lapsed');

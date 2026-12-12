@@ -61,8 +61,8 @@ declare module '../types.ts' {
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/offers', {
-  offerLapsed: { group: 'marriage' },
-  offerRefused: {}, // goods offered or asked for, refused (VB-690)
+  offerLapsed: { group: 'marriage', keep: 'generation' },
+  offerRefused: { keep: 'generation' }, // goods offered or asked for, refused (VB-690)
   faithBroken: {}, // a debt it could meet refused (VB-707); kept for good
 });
 // The command `offer` describes an offer by (offerOf): a pawn or, for a gift given where no pawn acts, the party itself, as actor and target.

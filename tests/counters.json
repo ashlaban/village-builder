@@ -47,6 +47,7 @@
   "lyingDecay": 0,
   "storeWalk": 0.06705783738474434,
   "obligationsDue": 0,
+  "obligationsPruned": 0,
   "digGround": 2.8488404582285556,
   "saltGround": 2.8488404582285556,
   "saltTrip": 0.08046940486169321,

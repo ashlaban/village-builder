@@ -113,7 +113,7 @@ runs.forEach((st) => Sim.advance(st, 46 * Sim.DAY));
 const natural = carried.size;
 // a loan booked by hand where a run took none, so that `repay` is tried on it (VB-1812: with a held cart walking at its pace the founders
 // no longer borrow by day 50); a test's write, through sim/obligations, from the household that holds the most grain to the next
-const loans = (st) => (st.obligations || []).filter((o) => o.kind === 'loan');
+const loans = (st) => Object.values(st.obligations || {}).filter((o) => o.kind === 'loan');
 for (const st of runs) {
   if (loans(st).length) continue;
   const grain = (h) => VB['sim/stores'].grainOf(h);
@@ -189,7 +189,7 @@ const grow = (st, p) => {
   Heirs.refreshRoles(st);
 }; // a child made a grown pawn of 20
 const levies = (st) =>
-  (st.obligations || []).filter((o) => o.kind === 'days' && o.status !== 'forgiven' && o.status !== 'met');
+  Object.values(st.obligations || {}).filter((o) => o.kind === 'days' && o.status !== 'forgiven' && o.status !== 'met');
 // a holder widowed, its heir grown and in service in another household, played on its own commands: at the holder's death the heir is
 // asked its inheritance (an offer to answer); yes takes it up, no renounces it
 const inheritance = (st, yes) => {

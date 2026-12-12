@@ -33,7 +33,7 @@ import { refreshRoles, setGuardian, extinct } from './heirs.ts';
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/service', {
   guardian: { group: 'land' },
-  wage: {}, // a servant's wage paid, or what was still owed of it lapsed (VB-637)
+  wage: { keep: 'generation' }, // a servant's wage paid, or what was still owed of it lapsed (VB-637)
 });
 
 const adult = (p: Pawn) => p.alive && p.age >= 18;
