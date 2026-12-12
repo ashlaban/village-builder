@@ -115,7 +115,10 @@ for (const health of [100, 50, 0]) {
   assert.ok(a.soaked > 0.99, 'a winter wade soaks to the bone');
   updateHealth(st, a, true, 0.1);
   updateHealth(st, b, true, 0.1);
-  assert.ok(100 - a.health > 10 * (100 - b.health), `a cold house barely warms a wader (${a.health} against ${b.health})`);
+  assert.ok(
+    100 - a.health > 10 * (100 - b.health),
+    `a cold house barely warms a wader (${a.health} against ${b.health})`,
+  );
   a.health = 0;
   assert.strictEqual(deathRoll(st, a), 'cold', 'the wader not warmed dies of cold');
   updateHealth(st, a, true, 0);

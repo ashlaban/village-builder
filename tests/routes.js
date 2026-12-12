@@ -403,7 +403,10 @@ const grid = (COLS, ROWS) => {
   const n = wadeHome(st, islet, home),
     p = route(st, islet, home);
   check(n === 2, `the channel waded is two tiles wide (${n})`);
-  check(p[0] === islet && p[p.length - 1] === home && p.some((t) => w.water[t]), 'the walk home reads the wet route from the cache');
+  check(
+    p[0] === islet && p[p.length - 1] === home && p.some((t) => w.water[t]),
+    'the walk home reads the wet route from the cache',
+  );
   check(routeCost(w, p) > 0 && ROUTE.wade > 1, 'wading is slow');
   w.water[2 * COLS + 5] = 0;
   w.water[2 * COLS + 6] = 0; // a ford at the bottom row: a dry way round
