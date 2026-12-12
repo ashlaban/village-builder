@@ -14,31 +14,9 @@ const FACE_TABS = [
   ['needs', () => goodIcon('health'), 'Needs and health'],
   ['skills', () => actIcon('hoe'), 'Skills'],
   ['att', () => actIcon('cause'), 'Attitudes'],
-  ['stories', () => faceGlyph(FACE_GLYPH.story), 'Stories'],
-  ['dyn', () => svgIcon(24, 24, ICON_STEN.family, ICON_STROKE), 'Dynasty'], // page/ui2dynasty (VB-2157)
+  ['stories', () => goodIcon('story'), 'Stories'],
+  ['dyn', () => ICON.family, 'Dynasty'], // page/ui2dynasty (VB-2157)
 ];
-const faceGlyph = (d) => svgIcon(24, 24, d, ICON_STROKE);
-// glyphs of the panel's own: a story, an illness, a dress, and the twelve traits (values, temperament, aptitudes)
-const FACE_GLYPH = {
-  story: '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
-  ill: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>',
-  dress: '<path d="M8 3l-5 4 3 3 2-1v12h8V9l2 1 3-3-5-4c-1 2-2 3-4 3S9 5 8 3z"/>',
-  generosity: '<path d="M4 14h4l3 3h5a2 2 0 0 0 0-4h-3"/><path d="M8 14l3-3h3"/><circle cx="16" cy="6" r="2.5"/>',
-  piety: '<path d="M12 3v18M6 8h12"/>',
-  ambition: '<path d="M3 20l6-8 4 4 8-11"/><path d="M15 5h6v6"/>',
-  honour: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
-  sociability:
-    '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-4 3-6 6-6s6 2 6 6M10 20c0-4 3-6 6-6s6 2 6 6"/>',
-  temper: '<path d="M12 3c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-5 1-9z"/>',
-  diligence: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>',
-  openness: '<path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/>',
-  body: '<path d="M4 10v4M20 10v4M7 7v10M17 7v10M7 12h10"/>',
-  hands:
-    '<path d="M8 21v-6l-3-4 1.5-1.5L9 12V4.5a1.5 1.5 0 0 1 3 0V11V3.5a1.5 1.5 0 0 1 3 0V11V5a1.5 1.5 0 0 1 3 0v9c0 4-2 7-5 7z"/>',
-  husbandry:
-    '<path d="M5 9c-2 0-3-2-3-3 2 0 3 1 4 2M19 9c2 0 3-2 3-3-2 0-3 1-4 2"/><path d="M6 8h12v6a6 6 0 0 1-12 0z"/>',
-  wits: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c1 1 1.5 2 1.5 3h5c0-1 .5-2 1.5-3A6 6 0 0 0 12 3z"/>',
-};
 const FACE_TRAITS = [
   'generosity',
   'piety',
@@ -258,8 +236,8 @@ function faceStates(p) {
   const tags = [
     p.pregnantUntil !== null && p.pregnantUntil > st.t ? [goodIcon('child'), 'With child', 'v1'] : null,
     p.nursingUntil !== null && p.nursingUntil > st.t ? [goodIcon('child'), 'Nursing', ''] : null,
-    p.ill ? [faceGlyph(FACE_GLYPH.ill), 'Ill', 'v2'] : null,
-    VB['sim/dress'].rags(st, p) ? [faceGlyph(FACE_GLYPH.dress), 'In rags', 'v2'] : null,
+    p.ill ? [goodIcon('ill'), 'Ill', 'v2'] : null,
+    VB['sim/dress'].rags(st, p) ? [goodIcon('dress'), 'In rags', 'v2'] : null,
   ].filter(Boolean);
   return tags.length ? `<div class="u2-fcap">State</div><div class="u2-ftags">${faceTags(tags)}</div>` : '';
 }
@@ -270,7 +248,7 @@ const faceTags = (tags) =>
 // the traits the sim names (those beyond the reference's 15th and 85th percentiles, sim/traits wordOf), each with its glyph
 function faceTraits(id) {
   const T = VB['sim/traits'],
-    tags = FACE_TRAITS.map((k) => [faceGlyph(FACE_GLYPH[k]), T.wordOf(st, id, k), '']).filter((t) => t[1]);
+    tags = FACE_TRAITS.map((k) => [traitIcon(k), T.wordOf(st, id, k), '']).filter((t) => t[1]);
   return tags.length ? `<div class="u2-fcap">Traits</div><div class="u2-ftags">${faceTags(tags)}</div>` : '';
 }
 // Skills: the twelve types of work, the best first, as four pips (Kim's fixed scale of four), the value the pace a hand works at
