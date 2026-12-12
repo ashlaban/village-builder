@@ -80,6 +80,8 @@ for (const rule of ['village', 'labour', 'intended']) {
 // VB-142: founders seed 7, the small island, two years (96 days): no pawn holds two cleared plots.
 let cleared = 0;
 {
+  // the small island's woods carry no more hearths than its founders light (sim/territory hearthWhy): not this test's, so off
+  VB['sim/rules'].WOOD.hearths = false;
   const st = scenario('founders', 7),
     seen = new Set();
   for (let d = 0; d < 2 * 48; d++) {

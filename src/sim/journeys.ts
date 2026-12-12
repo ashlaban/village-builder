@@ -593,6 +593,12 @@ function lead(st: State, b: Agent) {
     issue(st, { actor: id, verb: 'goHome', source: 'pawn' });
   }
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    fetchChild: Record<string, any>;
+  }
+}
 // fetchChild: pawn actor goes for the child `target` of its household, under CHILD.from, and takes it home: the child waits where it is
 // until fetched; one at the child's place leads it home at once
 register('fetchChild', {

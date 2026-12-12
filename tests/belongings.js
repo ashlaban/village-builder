@@ -56,11 +56,17 @@ for (const what of Object.keys(MAKINGS))
 for (const kind of ['hand', 'ox']) assert.strictEqual(belongingOf('cart').group, 'vehicle', `cart ${kind}`);
 
 // 3. Named fields exist in src/types.ts
-const types = fs.readFileSync(path.join(SRC, 'types.ts'), 'utf8');
+// (and in the modules: a module declares the fields it owns beside its code, as its part of the interface)
+const types = fs
+  .readdirSync(SRC, { recursive: true })
+  .filter((f) => f.endsWith('.ts'))
+  .sort()
+  .map((f) => fs.readFileSync(path.join(SRC, f), 'utf8'))
+  .join('\n');
 function fieldsOf(iface) {
-  const m = types.match(new RegExp(`export interface ${iface} \\{([\\s\\S]*?)\\n\\}`));
-  assert.ok(m, `interface ${iface} in src/types.ts`);
-  return new Set([...m[1].matchAll(/^\s{2}(\w+)\??:/gm)].map((x) => x[1]));
+  const parts = [...types.matchAll(new RegExp(`^( *)(?:export )?interface ${iface} \\{\\n([\\s\\S]*?)^\\1\\}`, 'gm'))];
+  assert.ok(parts.length, `interface ${iface} in src`);
+  return new Set(parts.flatMap((m) => [...m[2].matchAll(new RegExp(`^${m[1]}  (\\w+)\\??:`, 'gm'))].map((x) => x[1])));
 }
 const IFACE = { household: 'Household', farmstead: 'Farmstead', village: 'Village', pawn: 'Pawn' };
 const FIELDS = Object.fromEntries(Object.entries(IFACE).map(([k, I]) => [k, fieldsOf(I)]));

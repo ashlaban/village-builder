@@ -43,7 +43,7 @@ import * as Stores from './stores.ts';
 import { reserved } from './stores.ts';
 import * as Offers from './offers.ts';
 import { keptDone } from './progress.ts';
-import { activePlots, MAX_PLOTS } from './expansion.ts';
+import { activePlots, MAX_PLOTS, newHearthWhy } from './expansion.ts';
 import { hasPlot } from './allotment.ts';
 import { keepHouse } from './house.ts';
 // "Claims on empty farms" custom, the claim at the moving round, the restoration, and the claimants moving in
@@ -132,6 +132,7 @@ contribute('claim', (st: State, id: number) => claimOf(st, id) !== null); // a b
 // A vacant tenancy (sim/tenancy, VB-317) is let by its owner as an empty farm is claimed, to those of its own village only, and not to
 // one its owner's holder thinks ill of.
 function claimants(st: State, f: Farmstead, ids = st.demand, rule = practice(st, f.village).claims) {
+  if (newHearthWhy(st, st.villages[f.village])) return []; // no wood for another hearth (Kim, 11 Dec 2026)
   const vid = f.village,
     right = rule === 'kin' ? birthrightOn(st, f) : null,
     lettor = lettorOf(st, f);
@@ -543,6 +544,12 @@ function moveIn(st: State, f: Farmstead) {
       ...atHousehold(st, hh),
     },
   );
+}
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    claim: Record<string, any>;
+  }
 }
 // claim(target): the actor claims the empty farm `target` and sets about restoring it. The right is the village's yes to an offer of
 // land (the land basis, its check landWhy by the claims custom), which the round settles (settleLand): no pawn claims by its own

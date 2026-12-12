@@ -313,6 +313,14 @@ const inheritanceCheck = (st: State, c: CommandOf<'takeUp' | 'renounce'>) => {
     ? `pawn ${c.actor} has no inheritance to answer at household ${c.target}`
     : null;
 };
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    marry: { home?: any };
+    renounce: { from?: any };
+    takeUp: { from?: any };
+  }
+}
 register('takeUp', {
   check: inheritanceCheck,
   run: (st: State, c) => {

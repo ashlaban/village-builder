@@ -345,6 +345,13 @@ function giftOffer(st: State, c: CommandOf<'give'>) {
     to = hh && hh.holder !== null ? hh.holder : Number.isInteger(t) ? { household: t } : t;
   return { actor: c.actor, verb: 'offer', target: to, args: { basis: 'gift', gives: c.args }, source: c.source };
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    deliver: Record<string, any>;
+    give: { carrier?: any; fromKeep?: any; good?: any; keep?: any; n?: any };
+  }
+}
 // give(target, {good, n, carrier}) (source 'help', 'player'; VB-216): the offer of a gift, made by the actor's household, or its village
 // store, to household `target` or the village store (target {village}); refused when it would take the giver below its floor or beyond
 // its allowance (sim/exchange). The receiver's holder answers it; a yes delivers it.

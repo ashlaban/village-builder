@@ -154,6 +154,13 @@ function wishWhy(st: State, c: CommandOf<'wish'>) {
     return `${value} is not one the pawn may marry`;
   return null;
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    match: { partner?: any; terms?: any };
+    wish: { value?: any };
+  }
+}
 register('wish', {
   check: (st, c) => {
     const why = wishWhy(st, c);

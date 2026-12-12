@@ -480,6 +480,12 @@ function repayWhy(st: State, c: CommandOf<'repay'>) {
   return null;
 }
 VB.counter('loanRepaid', 'Grain of loans repaid, in rations (sim/loans, VB-312)');
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    repay: { n?: any };
+  }
+}
 register('repay', {
   check: repayWhy,
   run: (st, c) => {

@@ -291,6 +291,12 @@ function riteEnds(st: State, o: Occasion, led: ReturnType<typeof lead>, present:
 }
 onEnd('ale', { end: (st: State, o, pre, present, far) => aleEnds(st, o, present, far) });
 onEnd('rite', { before: lead, end: riteEnds });
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    callAle: Record<string, any>;
+  }
+}
 // callAle: the actor, its household's holder, opens its house tonight for an ale evening on a barrel no occasion at its farm needs
 // (sim/occasions, VB-522); its village and the villages within reach are asked
 register('callAle', {

@@ -1374,6 +1374,15 @@ planOp('pawn', 'dayOrder', {
   check: (st: State, c) => orderWhy(st, c, true),
   run: (st: State, c) => reorder(st, c, true),
 });
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    assign: { demand?: any; duty?: any; from?: any; key?: any; to?: any };
+    breach: { day?: any; hours?: any; K?: any; levy?: any };
+    call: { demand?: any; key?: any; member?: any; urgent?: any };
+    dayOrder: Record<string, any>;
+  }
+}
 register('dayOrder', planFacade('dayOrder'));
 // recur({kind, every, from, to}) and unrecur({kind}) (pawn controller step 2b; Kim, 3 Dec: the chores are plan tasks, recurring at a
 // fixed interval with an optional window): the head sets or drops a recurring task of the household's plan, as its own (author 'pawn').

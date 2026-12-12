@@ -619,32 +619,20 @@ export interface Quern {
   made: number;
   rock?: string;
 }
+// A module may declare the fields it owns beside its code (`declare module '../types.ts' { interface Household {...} }`; TypeScript
+// merges the parts): sim/stores declares the stores (Kim, 12 Dec 2026). The fields below are shared, or their owner's part is not moved yet.
 export interface Household {
   id: number;
   farmstead: number;
   /** @state src/sim/records.ts:308 */
   members: any[];
   holder: number;
-  /** @state src/sim/stores.ts:191 */
-  grain: any;
-  /** @state src/sim/stores.ts:188 */
-  meals: number;
-  /** @state src/sim/stores.ts:295 */
-  flour: number;
   /** @state src/sim/whetstone.ts:73 */
   whetstone: any;
-  /** @state src/sim/stores.ts:250 */
-  whetstones: any;
   /** @state src/sim/whetstone.ts:75 */
   grindstone: any;
   /** @state src/sim/quern.ts:44 */
   quern: Quern | null;
-  wood: number;
-  /** @state src/sim/stores.ts:243 */
-  stone: any;
-  ledger: any[];
-  totals: any[];
-  unthreshed: number[];
   hungryDays: number;
   seedSeason: number;
   hunger: number;
@@ -660,20 +648,8 @@ export interface Household {
   hay: number;
   /** @state src/sim/byre.ts:25 */
   haySpoilt: number;
-  /** @state src/sim/stores.ts:642 */
-  clay: number;
-  /** @state src/sim/stores.ts:642 */
-  bogOre: number;
-  /** @state src/sim/stores.ts:648 */
-  peat: number;
-  /** @state src/sim/stores.ts:299 */
-  rack: number;
   /** @state src/sim/drying.ts:78 */
   boat: any;
-  /** @state src/sim/stores.ts:303 */
-  tar: number;
-  /** @state src/sim/stores.ts:307 */
-  hides: number;
   /** @state src/sim/tar.ts:66 */
   tarPit: any;
   /** @state src/sim/carts.ts:42 */
@@ -685,15 +661,8 @@ export interface Household {
   /** @state src/sim/pot.ts:24 */
   fresh: any[];
   fodderDay: number;
-  /** @state src/sim/stores.ts:738 */
-  ale: any[];
-  /** @state src/sim/stores.ts:739 */
-  poured: number[];
   milkDay: number;
   manure: number;
-  /** @state src/sim/stores.ts:337 */
-  wool: number;
-  spoilt: number;
   /** @state src/sim/dig.ts:103 */
   digAt?: DigAt;
   /** @state src/sim/saltpan.ts:37 */
@@ -702,14 +671,10 @@ export interface Household {
   workHours?: number[];
   /** @state src/sim/ironwork.ts:104 */
   tools?: number;
-  /** @state src/sim/leather.ts:35 */
-  shoes?: number;
   /** @state src/sim/leather.ts:38 */
   harness?: number;
   /** @state src/sim/chores.ts:38 */
   waterFor?: number;
-  /** @state src/sim/stores.ts:232 */
-  timber?: number;
   /** @state src/sim/yields.ts:27 */
   yields?: HouseholdYields;
   /** @state src/sim/grazing.ts:216 */
@@ -718,45 +683,27 @@ export interface Household {
   seedAskedIn?: number;
   /** @state src/sim/loans.ts:144 */
   seedLent?: any;
-  /** @state src/sim/stores.ts:318 */
-  salt?: number;
   /** @state src/sim/agents.ts:425 */
   blocked?: Record<string, { kind: string; site: number; why: string; t: number }>;
-  /** @state src/sim/stores.ts:341 */
-  yarn?: number;
   /** @state src/sim/class.ts:18 */
   livelihood?: Livelihood;
-  /** @state src/sim/stores.ts:606 */
-  threshed?: number;
   /** @state src/sim/loans.ts:283 */
   borrowedIn?: number;
   /** @state src/sim/help.ts:66 */
   askedIn?: number;
-  /** @state src/sim/stores.ts:332 */
-  poles?: number;
   marshDay?: number;
-  /** @state src/sim/stores.ts:607 */
-  sheafCrops?: string[];
   /** @state src/sim/help.ts:255 */
   giftedIn?: number;
   /** @state src/sim/textile.ts:41 */
   loom?: any;
   /** @state src/sim/occasions.ts:29 */
   harvestIn?: number;
-  /** @state src/sim/stores.ts:345 */
-  cloth?: number[];
-  /** @state src/sim/stores.ts:327 */
-  iron?: number;
   /** @state src/sim/followers.ts:271 */
   clientIn?: number;
-  /** @state src/sim/stores.ts:323 */
-  pots?: number;
   /** @state src/sim/help.ts:90 */
   fellShort?: number;
   /** @state src/sim/marriage.ts:111 */
   expected?: any;
-  /** @state src/sim/stores.ts:649 */
-  peatCut?: any;
   guardian?: number | null;
   ward?: number | null;
   // documented by an @state line, not seen in the probe runs
@@ -957,6 +904,8 @@ export interface Village {
   fence: FenceStretch[];
   /** @state src/sim/territory.ts:13 */
   wood: number[];
+  /** @state src/sim/territory.ts:14 */
+  hearths?: number;
   /** @state src/sim/stores.ts:191 */
   grain: any;
   /** @state src/sim/stores.ts:188 */
@@ -1889,112 +1838,15 @@ export type Store = Household | Village;
 // The verbs and their arguments (VB-383): one row a verb registered with sim/commands, its args' keys as the verbs read them and the
 // callers give them (drafted 30 Nov 2026 from the code; each `any`, all optional, until written out). A misspelt verb, source or
 // argument in a command literal fails tsc; tests/state-types.js checks that the rows are the registered verbs.
+// A verb's row stands beside its handler, in the module that registers it (`declare module '../types.ts' { interface VerbArgs {...} }`:
+// TypeScript merges the rows, Kim, 10 Dec 2026); the rows left here are of verbs registered in a loop, or in a module at its line limit.
 export interface VerbArgs {
-  answer: { yes?: any };
-  argue: { dim?: any; option?: any };
-  ask: { basis?: any; wants?: any; due?: number };
-  assign: { demand?: any; duty?: any; from?: any; key?: any; to?: any };
-  attend: Record<string, any>;
-  auto: { on?: any };
-  beginCottage: Record<string, any>;
-  blaze: { from?: any; to?: any; village?: number };
-  breach: { day?: any; hours?: any; K?: any; levy?: any };
-  call: { demand?: any; key?: any; member?: any; urgent?: any };
-  callAle: Record<string, any>;
-  callAt: Record<string, any>;
-  callWorkday: { day?: any; of?: any };
-  chargeTar: { household?: any };
-  choose: { key: string; args?: object };
-  claim: Record<string, any>;
-  comeHome: Record<string, any>;
-  commute: { day?: any };
-  courses: { a?: any; b?: any };
-  cull: { animals?: any };
-  dayOrder: Record<string, any>;
-  decide: { dim?: any; option?: any; village: number };
-  deliver: Record<string, any>;
-  drink: Record<string, any>;
-  dropBooth: Record<string, any>;
-  dropCause: Record<string, any>;
-  dropProject: { hold?: any; id?: any };
   extend: Record<string, any>;
-  fetchChild: Record<string, any>;
-  fillStore: Record<string, any>;
-  finishCottage: { village?: any; grain?: any; piles?: any };
-  forgive: { day?: any };
-  found: { kind?: any; owner?: any };
-  foundHousehold: { grain?: any; members?: any; piles?: any };
-  gathering: { by: GatheringBy; hosting: boolean; prefs: number[]; village: number };
-  give: { carrier?: any; fromKeep?: any; good?: any; keep?: any; n?: any };
-  goBack: { why?: any };
-  goGathering: Record<string, any>;
-  goHome: { urgent?: any };
-  goToKin: { trustee?: any; ward?: any; why?: any };
-  grant: { day?: any; days?: any; from?: any; term?: any };
-  grantHunt: { households?: any };
-  haltForTalk: { until?: any };
-  handOn: { household?: any; reason?: any };
-  idle: { until?: any };
-  kill: Record<string, any>;
-  layOut: { what?: any; tile?: number };
-  digWell: Record<string, never>;
-  leave: Record<string, any>;
-  letField: { field?: any };
-  letIn: { pawn?: any };
-  levy: {
-    creditor?: any;
-    days?: any;
-    debt?: any;
-    debtor?: any;
-    due?: any;
-    source?: any;
-    terms?: any;
-    why?: any;
-    window?: any;
-  };
-  lodge: { barn?: any; days?: any; host?: any; jobs?: string[]; until?: any; walk?: any; why?: any };
-  marry: { home?: any };
-  match: { partner?: any; terms?: any };
-  move: { reason?: any; text?: any; with?: any; event?: string; line?: string; other?: number };
-  mowWild: Record<string, any>;
-  name: { day?: any; from?: any; pawn?: any };
-  offer: { basis?: any; due?: any; fancy?: any; given?: any; gives?: any; round?: any; wants?: any };
   order: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
-  pastime: { until?: number; with?: number };
-  placeFarmstead: Record<string, any>;
-  plan: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
-  plotToVillage: { plan?: any; why?: any };
   press: Record<string, any>;
   project: { tile?: any; what?: any };
-  propose: Record<string, any>;
-  queue: { cmd?: any };
-  raiseBooth: { guests?: any };
-  rally: { dim?: any; option?: any };
-  release: { day?: any; days?: any };
-  renounce: { from?: any };
-  repay: { n?: any };
-  retire: Record<string, any>;
-  rotation: { rotation?: any; short?: any };
-  routines: { by?: any; routines?: any; village: number };
-  sendVisit: { village?: any };
-  skip: { hours?: any };
-  slander: { kind?: any };
-  sleep: { hours?: any; until?: any };
-  sowOutOfTurn: { crop?: any; tile?: any };
-  stakeSite: { field?: any; from?: any; house?: any; party?: any; village?: number };
-  stayHome: Record<string, any>;
-  substitute: { day?: any; pawn?: any };
-  swap: { gives?: Quanta; wants?: Quanta };
-  takeUp: { from?: any };
   target: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
   tile: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
-  transfer: { day?: any; to?: any };
-  unqueue: { i?: any };
-  upkeep: Record<string, any>;
-  visit: Record<string, any>;
-  walkTo: { near?: any; x?: any; y?: any };
-  wish: { value?: any };
-  work: { by?: any; call?: any; urgent?: any };
 }
 export type Verb = keyof VerbArgs;
 // who chooses an act (sim/commands SOURCES)

@@ -251,6 +251,12 @@ function fillStores(st: State, v: number | null = null) {
     for (const [hh, n] of list) give(st, hh, village, n * k);
   }
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    fillStore: Record<string, any>;
+  }
+}
 // fillStore(village) (VB-673): the village's alderman, at home, calls its households' quarters to its store at the village's round;
 // each household gives by its own holder (fillStores). With no alderman, or one away, the store is not filled that year.
 M_sim_commands.register('fillStore', {

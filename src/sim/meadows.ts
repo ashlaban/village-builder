@@ -472,6 +472,12 @@ function wildHay(st: State, f: Farmstead, hh: Household) {
   if (best < 0) return;
   addWild(st, f, best);
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    mowWild: Record<string, any>;
+  }
+}
 // Make hay on any grass tile (Kim, 2 Dec): the player's task of hay at a tile of grass that is no meadow of the farm's mows it as a place
 // of the year (f.wild), as the head's own search above would; the verb lays the place out once the haymaking has opened.
 register('mowWild', {

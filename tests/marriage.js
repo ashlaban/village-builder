@@ -95,6 +95,7 @@ for (const grain of [0, 5000]) {
       p = r !== undefined ? st.pawns[r] : null;
     if (!p || p.sex !== 'm' || p.age < 20 || p.household !== h.id || R.spouseOf(st, p.id) !== null) continue;
     if (h.members.filter((id) => st.pawns[id].age >= 18).length < 2) continue;
+    if (h.members.length >= VB['sim/house'].roomOf(st.farmsteads[h.farmstead])) continue; // room for his bride (sim/matching homeOk)
     const cu = R.practice(st, R.settlementIdOf(st, p));
     woman = st.pawns.find(
       (q) =>

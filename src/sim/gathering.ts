@@ -846,6 +846,14 @@ on('died', (st: State, d) => {
 on('rehoused', (st: State, d) => {
   if (d.old && !d.old.dissolved && d.old !== d.hh) homeLeft(st, d.old, d.a ? d.a.id : null);
 });
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    gathering: { by: GatheringBy; hosting: boolean; prefs: number[]; village: number };
+    goGathering: Record<string, any>;
+    stayHome: Record<string, any>;
+  }
+}
 // goGathering: go to the village's gathering this winter (VB-295): named among the household's goers, who pack the day before
 register('goGathering', {
   check: (st: State, c) => living(st, c.actor) || goWhy(st, c.actor),
