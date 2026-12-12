@@ -1,0 +1,30 @@
+# Temporary (VB-1701): the work counters on the fixtures, a year from each; removed before PR 857 merges.
+name: Counts measure
+on:
+  push:
+    branches: [claude/project-thread-isbkd6]
+    paths: [.github/workflows/counts-measure.yml]
+permissions:
+  contents: read
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        fixture: [small-y40, medium-ref]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tools/fixtures.js make ${{ matrix.fixture }}
+      - run: node tools/sim.js --load $(ls -d tests/fixtures/*/ | head -1)${{ matrix.fixture }}.gz --years 1 --report counts --json | tee counts.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: counts-${{ matrix.fixture }}
+          path: counts.json
