@@ -42,6 +42,7 @@ import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_thirst from './thirst.ts';
 import * as Fac from './facilityrecords.ts';
+import * as Targets from './targets.ts';
 import { wantsStone as wantsQuern, hewable as hewableQuern } from './quern.ts';
 import * as Whet from './whetstone.ts';
 import * as M_sim_ironwork from './ironwork.ts';
@@ -82,7 +83,21 @@ const isBooth = (plan: ProjectPlan): plan is BoothPlan => plan.what === 'booth';
 
 // The load the household's heap lacks for a thing it wants (VB-743 beside the quern): the quern's first, then a whetstone's, then a
 // grindstone's; `hewable` tells whether a rock is one it can be had of.
-const wantsStone = (st: State, hh: Household) => wantsQuern(st, hh) || Whet.wantsCut(st, hh) || Whet.wantsHew(st, hh);
+const wantsStone = (st: State, hh: Household) =>
+  wantsQuern(st, hh) || Whet.wantsCut(st, hh) || Whet.wantsHew(st, hh) || bloomStone(st, hh);
+// Whether household hh gathers stone for a bloomery (sim/ironwork BLOOM.gather, Proposed): on a farm of its own with none standing or
+// under way, holding the ore of a bloom and wanting iron (its tools worn by half a mending, or a target above the mending's need, as
+// sim/ironwork's own test to begin one), with less stone free than a bloomery takes.
+function bloomStone(st: State, hh: Household) {
+  const I = M_sim_ironwork;
+  if (!I.BLOOM.gather || hh.dissolved || hh.farmstead === null || Stores.heldOf(hh, 'bogOre') < I.IRON.ore)
+    return false;
+  const f = st.farmsteads[hh.farmstead];
+  if (f.household !== hh.id || Fac.standing(st, f, 'bloomery') || Projects.underWay(st, hh.id, 'bloomery'))
+    return false;
+  if (Stores.heldOf(hh, 'stone') - Stores.reserved(st, hh, 'stone') >= I.BLOOM.stone || !I.wants(st, hh)) return false;
+  return I.condition(hh) < 1 - I.TOOLS.mend / 2 || Targets.target(st, hh, 'iron') > I.mendingNeed(hh) + 1e-9;
+}
 // The test of a rock a quarried load is for: the quern's while one is wanted, else the whetstone's, else the grindstone's; null for none.
 const hewTest = (st: State, hh: Household) =>
   wantsQuern(st, hh)

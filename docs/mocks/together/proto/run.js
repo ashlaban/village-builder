@@ -17,6 +17,11 @@ if (keepCap > 0) VB['sim/exchange'].KEEPING.cap = keepCap;
 const fairOthers = +opt('fairothers', 0), fairDays = +opt('fairdays', 0); // FAIR.others (4): dealers met beyond partners; the gathering's days (3)
 if (fairOthers > 0) VB['sim/fair'].FAIR.others = fairOthers;
 if (fairDays > 0) VB['sim/rules'].GATHERING.dates.harvest.days = fairDays;
+// the making of the traded goods: tar's burning window (sim/tar TAR.burnFrom, game day of the year; TAR.burnDays) and stone gathered for a
+// bloomery where ore is held (sim/ironwork BLOOM.gather, 1 or 0)
+if (opt('tarfrom', null) !== null) VB['sim/tar'].TAR.burnFrom = +opt('tarfrom');
+if (opt('tardays', null) !== null) VB['sim/tar'].TAR.burnDays = +opt('tardays');
+if (opt('bloomstone', null) !== null) VB['sim/ironwork'].BLOOM.gather = opt('bloomstone') === '1';
 const scenario = opt('scenario', 'founders'), seed = +opt('seed', 4), map = opt('map', 'medium'), years = +opt('years', 20);
 const it = G.generate(seed, { cols: SIZES[map][0], rows: SIZES[map][1] }); let r; while (!(r = it.next()).done);
 const st = Sim.seed(r.value, seed, scenario, null);
@@ -48,6 +53,13 @@ function goodsOf(st) {
     o['ask_' + g + '_' + k] = ((T[g] && T[g][k]) || 0) - ((prevAsks[g] && prevAsks[g][k]) || 0);
   }
   o.saltHeld = +st.households.filter((h) => !h.dissolved).reduce((a, h) => a + Stores.heldOf(h, 'salt'), 0).toFixed(1);
+  o.bloomeries = st.farmsteads.filter((f) => VB['sim/facilityrecords'].standing(st, f, 'bloomery')).length;
+  o.ironHeld = +st.households.filter((h) => !h.dissolved).reduce((a, h) => a + Stores.heldOf(h, 'iron'), 0).toFixed(2);
+  { let ry = 0; for (const h of st.households) for (const t of h.totals || []) ry = Math.max(ry, t.year);
+    o.tarBurnt = 0; o.ironSmelt = 0;
+    for (const h of st.households) for (const t of h.totals || []) if (t.year === ry - 1) {
+      if (t.good === 'tar' && t.kind === 'tarburn') o.tarBurnt += t.n;
+      if (t.good === 'iron' && t.kind === 'smelt') o.ironSmelt += t.n; } }
   o.tarHeld = +st.households.filter((h) => !h.dissolved).reduce((a, h) => a + Stores.heldOf(h, 'tar'), 0).toFixed(1);
   return o;
 }
