@@ -35,7 +35,22 @@ function tradeOf(st, y) {
     swaps: tally.swap || 0, gifts: tally.gift || 0, loans: tally.loan || 0, wages: tally.wage || 0, service: tally.service || 0,
     spoilPerHH: +(spoil / Math.max(1, live.length)).toFixed(1), eatPerHH: +(eat / Math.max(1, live.length)).toFixed(1) };
 }
-let prevSales = {}, t0 = Date.now();
+let prevSales = {}, t0 = Date.now(), prevAsks = {};
+// made goods fetched to order (sim/woodsale BUY.goods) and the asks of the year (sim/asks tally: asked, met, lapsed)
+function goodsOf(st) {
+  const S = st.woodSales || {}, o = {};
+  for (const g of ['tar', 'iron', 'salt']) {
+    o['buy_' + g] = ((S[g] && S[g].sales) || 0) - ((prevSales[g] && prevSales[g].sales) || 0);
+    o['buyUnits_' + g] = +(((S[g] && S[g].units) || 0) - ((prevSales[g] && prevSales[g].units) || 0)).toFixed(1);
+  }
+  const T = (st.asks && st.asks.tally) || {};
+  for (const g of ['tar', 'iron', 'salt']) for (const k of ['asked', 'met', 'lapsed']) {
+    o['ask_' + g + '_' + k] = ((T[g] && T[g][k]) || 0) - ((prevAsks[g] && prevAsks[g][k]) || 0);
+  }
+  o.saltHeld = +st.households.filter((h) => !h.dissolved).reduce((a, h) => a + Stores.heldOf(h, 'salt'), 0).toFixed(1);
+  o.tarHeld = +st.households.filter((h) => !h.dissolved).reduce((a, h) => a + Stores.heldOf(h, 'tar'), 0).toFixed(1);
+  return o;
+}
 const ledger = (good, side, line) => 0;
 const Stores = VB['sim/stores'];
 let hungry0 = 0;
@@ -55,9 +70,10 @@ for (let y = 1; y <= years; y++) {
   rows.push({ y, toolsP50: +(tools[tools.length >> 1] ?? 0).toFixed(3), hungryDays: hungry - hungry0, grain: +grain.toFixed(1), living: st.pawns.filter((p) => p.alive).length, households: live.length, villages: st.villages.filter((v) => !v.gone).length,
     cold: deaths.cold || 0, starvation: deaths.starvation || 0, deaths,
     soldOnFoot: d('wood', 'sales'), unitsOnFoot: +d('wood', 'units').toFixed(1), unmet: d('unmet', 'sales'), boatTrips: d('boat', 'sales'), unitsByBoat: +d('boat', 'units').toFixed(1),
-    iron: (st.ironMade || 0), ...tradeOf(st, y), sec: Math.round((Date.now() - t0) / 1000) });
+    iron: (st.ironMade || 0), ...tradeOf(st, y), ...goodsOf(st), sec: Math.round((Date.now() - t0) / 1000) });
   console.error('ROW ' + JSON.stringify(rows.at(-1)));
   prevSales = JSON.parse(JSON.stringify(S));
+  prevAsks = JSON.parse(JSON.stringify((st.asks && st.asks.tally) || {}));
   hungry0 = hungry;
   if (y % 10 === 0 || y === years) console.error(`y${y} living ${rows.at(-1).living} cold ${rows.at(-1).cold} unmet ${rows.at(-1).unmet} boat ${rows.at(-1).boatTrips} (${rows.at(-1).sec}s)`);
 }
