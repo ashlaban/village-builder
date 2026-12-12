@@ -9,7 +9,7 @@ import { next as rnd } from './rng.ts';
 import { settlementIdOf, age, fullName, personEvent } from './records.ts';
 import { SOCIAL, tieOf } from './ties.ts';
 import * as Traits from './traits.ts';
-import { remember, opinionOf, bond } from './relations.ts';
+import { remember, opinionOf, bond, recordsOf } from './relations.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -366,7 +366,7 @@ function knowsBetter(st: State, b: number, s: Story) {
     domain = KINDS[s.kind].domain,
     sign = Math.sign(s.v),
     fits = (d: string) => d === '*' || d === domain,
-    r = pb.rel.get(s.subject);
+    r = recordsOf(st, b)?.get(s.subject);
   if (r)
     for (const k in r.mem)
       if (DOMAINS[k] && fits(DOMAINS[k]) && Math.sign(memNow(st, k, r.mem[k])) === -sign) return true;

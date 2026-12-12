@@ -13,6 +13,7 @@ import { bufferOf } from './traits.ts';
 import { reserved, grainOf } from './stores.ts';
 import { dailyNeed, storeRoom } from './hunger.ts';
 import { kinHouseholds, carrierOf, assessGift } from './exchange.ts';
+import { memoryOf } from './relations.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -149,8 +150,7 @@ function askFood(st: State, hh: Household) {
     const g = st.households[k],
       h = g.holder;
     if (h === null || !st.pawns[h].alive) return null;
-    const r = st.pawns[by].rel.get(h),
-      m = r && r.mem.refusedUs;
+    const m = memoryOf(st, by, h, 'refusedUs');
     return m && seasonOf(m.t) === season ? null : h;
   };
   const near = [],
@@ -183,8 +183,8 @@ function askFood(st: State, hh: Household) {
   if (pt) ask(pt.hh, pt.hh.holder, { good: 'grain', n: Math.min(want, pt.over) }); // of its plenty: what is over its keep
   const v = st.villages[st.farmsteads[hh.farmstead].village],
     alderman = agentOf(st, v.id);
-  const refused = alderman !== null && st.pawns[by].rel.get(alderman),
-    no = refused && refused.mem.refusedUs && seasonOf(refused.mem.refusedUs.t) === season;
+  const refused = alderman === null ? undefined : memoryOf(st, by, alderman, 'refusedUs'),
+    no = refused && seasonOf(refused.t) === season;
   if (want >= HELP.askLeast && alderman !== null && !no) ask(v, alderman, { good: 'grain', n: want, store: v.id });
   for (const k of far) {
     if (want < HELP.askLeast) break;

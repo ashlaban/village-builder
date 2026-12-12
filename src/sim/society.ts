@@ -33,7 +33,7 @@ import {
 import { hoursBetween } from './villagehours.ts';
 import { raiseTie, SOCIAL } from './ties.ts';
 import { addValues, act } from './traits.ts';
-import { initRelations } from './relations.ts';
+import { initRelations, recordsOf } from './relations.ts';
 import { herdsOf, winterNeed } from './herds.ts';
 import { aleStanding } from './stores.ts';
 import * as M_sim_obligations from './obligations.ts';
@@ -382,6 +382,16 @@ function debtOf(st: State, id: number) {
   for (const m of hh.members) if (st.pawns[m].alive) need += st.pawns[m].age < 14 ? 0.5 : 1;
   return { net, keep, need: Math.max(1, need * YEAR_DAYS) };
 }
+// Whether pawn id remembers a courting refused, not yet faded (it leans to the couple choosing for themselves).
+function refusedOnce(st: State, id: number) {
+  const recs = recordsOf(st, id);
+  if (recs)
+    for (const r of recs.values()) {
+      const m = r.mem && r.mem.refusedCourting;
+      if (m && st.t - m.t < SOCIAL.memories.refusedCourting.days * DAY) return true;
+    }
+  return false;
+}
 // Self-interest follows position: what would this option do for me, or for my children? For `people` (pawn records; all the living when
 // left out): a village's meeting refreshes its own (VB-278). Each household's first heir is ranked once a call (a memo by household);
 // the dead's interest is cleared at the death (sim/lifecycle, killPawn), so no walk of every pawn ever is made.
@@ -478,11 +488,7 @@ function refreshInterests(st: State, people: Pawn[] | null = null) {
     // memory of it lasts (SOCIAL.memories.refusedCourting), to the couple
     if (holder) set('matchBy', { heads: 1 });
     else if (sp === null && p.age >= 14 && p.age < 30) set('matchBy', { couple: 1 });
-    if (sp === null && p.rel)
-      for (const r of p.rel.values()) {
-        const m = r.mem && r.mem.refusedCourting;
-        if (m && st.t - m.t < SOCIAL.memories.refusedCourting.days * DAY) set('matchBy', { couple: 1 });
-      }
+    if (sp === null && refusedOnce(st, p.id)) set('matchBy', { couple: 1 });
     // children born outside marriage (VB-555; Kim, 30 Oct): one born outside, and the parent of one, lean to their inheriting as others
     if (p.outside === true || childrenOf(st, p.id).some((c) => st.pawns[c].outside === true))
       set('outside', { equal: 1 });

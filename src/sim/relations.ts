@@ -658,6 +658,18 @@ function endGoodwill(st: State, id: number) {
   delete p.goodwill;
 }
 // a pawn's balances not yet forgotten, for the panel and the tools: [{other, balance}], the largest first
+// ---- questions for the other modules (they ask; they do not read pawn.rel or pawn.goodwill) ----
+// The memory a holds of b of one kind ({v, t}: its value at its last event, at game hour t), or undefined.
+const memoryOf = (st: State, a: number, b: number, kind: string): Stamped | undefined => {
+  const r = st.pawns[a].rel && st.pawns[a].rel.get(b);
+  return (r && r.mem[kind]) || undefined;
+};
+// a's relationship records by the other pawn's id, to look through, not to change (undefined for a pawn with none).
+const recordsOf = (st: State, a: number): ReadonlyMap<number, { mem: Record<string, Stamped> }> | undefined =>
+  st.pawns[a].rel;
+// The pawns a has a goodwill balance with, by id, to look through, not to change (undefined before a's first booking); the
+// balance itself is `balance`.
+const balancesOf = (st: State, a: number): ReadonlyMap<number, unknown> | undefined => st.pawns[a].goodwill;
 function goodwillOf(st: State, id: number) {
   const g = st.pawns[id].goodwill,
     out = [];
@@ -743,4 +755,7 @@ export {
   passGoodwill,
   endGoodwill,
   goodwillOf,
+  memoryOf,
+  recordsOf,
+  balancesOf,
 };

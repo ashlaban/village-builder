@@ -22,7 +22,7 @@ import { next as rnd } from './rng.ts';
 import { settlement, age, spouseOf, unplanned, fullName, living, log, practice } from './records.ts';
 import { hoursBetween, withinDay } from './villagehours.ts';
 import * as Traits from './traits.ts';
-import { book, opinionOf } from './relations.ts';
+import { book, opinionOf, recordsOf, balancesOf } from './relations.ts';
 import * as Disputes from './disputes.ts';
 import * as Territory from './territory.ts';
 import * as Stores from './stores.ts';
@@ -108,7 +108,7 @@ function dispositions(st: State, v: Village, holders: number[]) {
   for (const a of holders) {
     const pa = st.pawns[a];
     seen.clear();
-    for (const m of [pa.ties, pa.rel, pa.goodwill])
+    for (const m of [pa.ties, recordsOf(st, a), balancesOf(st, a)])
       if (m)
         for (const b of m.keys()) {
           if (seen.has(b)) continue;
@@ -536,7 +536,7 @@ function lodging(st: State, h: number, at: Ahead) {
   };
   for (const g of guests) for (const k of kinHouseholds(st, g[1])) if (place(g, k, true)) break;
   for (const g of guests) {
-    const m = st.pawns[g[0]].goodwill;
+    const m = balancesOf(st, g[0]);
     if (bed.has(g[0]) || !m) continue;
     for (const b of m.keys()) {
       const q = st.pawns[b];
