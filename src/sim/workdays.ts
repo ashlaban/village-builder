@@ -17,6 +17,12 @@ import { remember } from './relations.ts';
 import * as Ob from './obligations.ts';
 import * as M_sim_ironwork from './ironwork.ts';
 import { fenceCondition, keepFence } from './belongings.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    workdays?: any;
+  }
+}
 // by its alderman (callWorkday, VB-673) at least OUTER.notice days ahead, its levy's lots laid for that one date (VB-1768); on spring's
 // first day the village closes its fence together and on summer's second clears scrub at its wood's edge, every adult at one priority;
 // at the day's end those who turned out gain standing for the year, a household levied that stayed away breaches (goodwill its head owes

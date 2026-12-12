@@ -10,6 +10,17 @@ import * as M_sim_events from './events.ts';
 import * as Crowding from './crowding.ts';
 import * as Graph from './graph.ts';
 import type { Kit } from './scenarios.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    household: number | null;
+    role: string;
+    servant: boolean;
+    servedSince: number | null;
+    events: number[];
+    minder?: number | null;
+  }
+}
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {

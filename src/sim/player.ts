@@ -13,6 +13,12 @@ import { KINDS } from './kinds.ts';
 import type { JobKind } from './kinds.ts';
 import { QUEUE_MAX, controlOf, attach, detach, queueStep, command } from './controller.ts';
 import type { successorOf } from './heirranking.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    proposal?: any;
+  }
+}
 // the page), its pawn's death and whom it goes on as; and the facade's controller calls, keyed by pawn (VB-1746): any pawn's controller
 // (sim/controller) reached through the verbs, its wish, its choices as head, and its plan fed to its queue (the feeder, for every pawn
 // whose controller holds a plan)

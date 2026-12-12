@@ -30,6 +30,12 @@ import { visit, visitDays } from './journeys.ts';
 import { command } from './controller.ts';
 import * as M_sim_gathering from './gathering.ts';
 import { kinOk, matchScore, matchRules, meansOf, roundYear } from './matching.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    visited: any;
+  }
+}
 //   within a day's walk at his village's round chooses the nearest village beyond it that holds a woman he could marry (seekVisit) and
 //   plans a visit there by the verb `visit`; the plans wait in a due-queue and are set out in winter (visitsDue), as journeys of sim/journeys;
 //   the villages any pawn might visit (visitChoices), a visit's state for its sheet and the played pawn's order for one (VB-292)

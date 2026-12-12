@@ -11,6 +11,12 @@ import { log, personEvent, fullName, atHousehold } from './records.ts';
 import * as Workmanship from './workmanship.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    inherited?: any;
+  }
+}
 // dead, at home, from a load on the heap; the stone is set on the farm's tile and gives the heir a term of standing that fades
 // Design: design.md, The metals and the stones (the memorial stone, the one carved good before the church); docs/plans/VB-702.md, 8 and 13 (a graded
 // good: the piece's grade is drawn by the maker's skill at stonework, VB-761); standing as a deed of VB-705 (sim/society).

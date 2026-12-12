@@ -18,6 +18,14 @@ import * as Dress from './dress.ts';
 import * as Pottery from './pottery.ts';
 import * as Storehouse from './storehouse.ts';
 import { isOpen } from './landyear.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    hunger: number;
+    hungerLog: number[];
+    health: number;
+  }
+}
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {

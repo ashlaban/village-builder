@@ -43,6 +43,12 @@ import * as Memorial from './memorial.ts';
 import { WORKDAY } from './workdays.ts';
 import { helpLean } from './commons.ts';
 import { heirRanking } from './heirranking.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    deeds?: any;
+  }
+}
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/society', {

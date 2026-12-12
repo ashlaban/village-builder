@@ -3,6 +3,13 @@ import type { Craft, State } from '../types.ts';
 import { YEAR } from './rules.ts';
 import { next as rnd } from './rng.ts';
 import { pass, of as traitOf } from './traits.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    skill: number[];
+    skills?: any;
+  }
+}
 // at each craft (VB-360: learnt by doing, faster with aptitude, fading unused, read in closed form), and what they do to a hand's rate:
 // skill speeds the work, and a mishap drawn at a work leg's start (the stream `mishap`) slows it, less for a skilled hand; a hand of
 // middling skill works at the norm on average; a craft's level multiplies the rate from a novice's to a master's.

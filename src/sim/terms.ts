@@ -14,6 +14,15 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { opinionOf } from './relations.ts';
 import * as Traits from './traits.ts';
 import { foodReach } from './foodneed.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    morningGift?: number;
+    advance?: any;
+    portion?: { household: number; t: number };
+    dower?: any;
+  }
+}
 //   the couple's home, an advance on her share of its estate, and the morning gift (morgongåva) the groom's side books to her, hers if she
 //   is widowed; both in customary worth (sim/norms), valued once when a match is offered, the dowry led and laid at the close
 // @state pawn.advance: absent, or {household, n, full?}: the dowry a woman was given by household `household`, in rations of customary worth;

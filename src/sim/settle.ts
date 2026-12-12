@@ -33,6 +33,12 @@ import { makePlan } from './plans.ts';
 import { foundHousehold } from './membership.ts';
 import { farmName } from './cottage.ts';
 import { addSettlement } from './society.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    landWait?: number;
+  }
+}
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/settle', {

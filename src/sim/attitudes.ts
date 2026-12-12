@@ -4,6 +4,14 @@ import type { Hooks } from '../culture.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_customs from './customs.ts';
 import { DIMS, OFF, NOPT, TOTAL, optIndex } from './customs.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    att: Float32Array;
+    leans: Uint8Array;
+    anc: Float32Array;
+  }
+}
 // ===== Attitudes (VB-417, out of culture): every person holds a preference over the options of each custom, updated each game day (one
 // game day stands for about a week). The only writer of a pawn's attitude, its anchor and its leanings; culture's causes and meetings move
 // them through pull and hold. =====

@@ -31,6 +31,13 @@ import * as Green from './green.ts';
 import { stayOf } from './pose.ts';
 import { pourAle } from './feast.ts';
 import { call, onEnd, VILLAGE_STEPS } from './occasions.ts';
+import type { Gathered } from '../types.ts';
+// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    gathered: Gathered | null;
+  }
+}
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
