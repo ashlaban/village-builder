@@ -29,7 +29,9 @@ import {
 // 4,028 at medium-ref and 2,779 at small-y40: twice the larger, for a run of quiet days.
 // keepDays: the emptyings a route searched is set aside for, to be taken back if untouched (VB-1563): a bound on the log and on what
 // is set aside; it changes only how many searches are saved (16: tried at 1, 4, 8, 16 and 48, populous small, seed 7, task notes).
-const ROUTE = { cacheMax: 8000, hours: 67, reach: 67 * SPEED, minStep: 1 / PATHS.speed[3], keepDays: 16 };
+// wade: the hours of a step through water by one who stands in it, caught by the thaw on ice that bore it (Kim, 12 Dec 2026: wade ashore,
+// slow and costly; no teleport)
+const ROUTE = { cacheMax: 8000, hours: 67, reach: 67 * SPEED, minStep: 1 / PATHS.speed[3], keepDays: 16, wade: 2 };
 
 const STRAIGHT = 1e-3; // see findRoute: what a tile's width off the straight line adds to a tile's key, in steps
 // ---- the search: A* (Hart, Nilsson and Raphael 1968) with the hex distance times the cheapest step as the bound ----
@@ -125,6 +127,8 @@ VB.counter('routeExpand', 'Tiles removed from the A* heap (including duplicates)
 // its time weighed with its discomfort, VB-448), which with DISCOMFORT.weight 0 is the quickest; maxCost bounds its time, as before,
 // so that what is in reach does not move with the weight (a route is pruned by its time on the way the choice took to each tile).
 // The two ends may be closed tiles (a pawn stands where it stands; a job's site is where it is); every tile between is passable.
+// A route begun in water no ice bears now (a pawn caught on the ice by the thaw, seed 2 of 12 Dec 2026: it stood there all spring and
+// starved) wades: from water to water at ROUTE.wade a step, until it reaches land, where the ground's rules hold again.
 // `step` is a step's time: stepCost, the ground as it stands, or sim/walking's trailStep for the route a trail would take (VB-447: a
 // wooded tile at a path's cost; its least step is a path's, above minStep, so the bound holds).
 function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cls = 0, step = stepCost) {
@@ -136,7 +140,8 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
     run = ++S.run,
     open = S.open || (S.open = heap()),
     lo = ROUTE.minStep,
-    k = DISCOMFORT.weight * DISCOMFORT.load[cls];
+    k = DISCOMFORT.weight * DISCOMFORT.load[cls],
+    wades = w.water[from] === 1 && !through(w, from);
   // Among routes that cost the same (on open ground there are many: every staircase between two tiles), the one nearest the straight
   // line is taken, as people walk: STRAIGHT of a step for each tile's width a tile lies off the line is added to its key, far below
   // any difference in cost. So the trips between two places wear one line, not a fan of them, and the ways look like ways (VB-402).
@@ -171,8 +176,10 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
       gi = g[i];
     for (let d = 0; d < 6; d++) {
       const j = w.nb[i * 6 + d];
-      if (j < 0 || shut[j] === run || (j !== to && !through(w, j)) || gateMiss(w, i, j)) continue; // a house's gate (VB-1951)
-      const t = step(w, i, j),
+      if (j < 0 || shut[j] === run) continue;
+      const wade = wades && w.water[i] === 1 && w.water[j] === 1 && !through(w, i) && !through(w, j);
+      if (!wade && ((j !== to && !through(w, j)) || gateMiss(w, i, j))) continue; // a house's gate (VB-1951)
+      const t = wade ? ROUTE.wade : step(w, i, j),
         tj = ti + t,
         gj = gi + (k ? t * (1 + (k * (di + discomfort(w, j))) / 2) : t) + standingCost(w, i, j, cls);
       if (tj > maxCost || (mark[j] === run && gj >= g[j])) continue;
