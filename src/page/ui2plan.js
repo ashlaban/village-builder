@@ -88,6 +88,13 @@ const TILE_CHAINS = {
     offer: 'Bring in this field',
     done: 'the field is reaped when ripe and carried in',
   },
+  // a wet field's ditching (Kim, 12 Dec: only on wet ground; the Yield overlay's "!" says where it pays)
+  drain: {
+    name: 'Ditch a wet field',
+    icon: () => actIcon('hoe'),
+    offer: 'Ditch this field',
+    done: 'the field ditched against the wet',
+  },
   give: {
     name: 'Give grain',
     icon: () => actIcon('gift'),

@@ -258,7 +258,7 @@ function farmSites(hh) {
 }
 // Tile i as the place panel and its ring show it (page/ui2place): what it is, how it stands (facts: chips, their words behind a tap),
 // and what the settler can do there (acts, as data). While a building is being placed, the site's reading instead (page/ui2build).
-const CHAIN_SHORT = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest' };
+const CHAIN_SHORT = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest', drain: 'Ditch' };
 /** @returns {PlaceView} */
 function placeView(i, id, hh, f) {
   if (ui.place) return placingView(i);
@@ -446,6 +446,7 @@ function placeView(i, id, hh, f) {
       (making || unsown || marked === 'plant' || free.field.has(i)) && 'plant',
       Sim.planGaps && (mi >= 0 || making2 || marked === 'hay' || free.meadow.has(i) || grassy) && 'hay',
       Sim.planGaps && fi >= 0 && !unsown && 'harvest',
+      fi >= 0 && ditchable(f.fields[fi]) && 'drain',
     ]
       .filter((c) => c && P && !P.tasks.some((t) => t.kind === c && t.site === i))
       // the window's act opened this card (page/ui2hud yearGo): its chain first, the one pressed for

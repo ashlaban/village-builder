@@ -1,5 +1,6 @@
 // @sys sim/drain [material]: draining a wet field (VB-721): the head's estimate of a ditch's gain against its hours, the making `drain` it begins
 import type { Field, State, Household, Job, Farmstead, ProjectPlan } from '../types.ts';
+import type { GoalKind, GoalStep } from './kinds.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SEASON_DAYS, SPEED } from './rules.ts';
@@ -150,4 +151,48 @@ const KINDS = {
     done: (st: State, j: Job, hh: Household) => Projects.stepEnds(st, j, hh, dug),
   },
 };
-export { DRAIN, KINDS, drainScore, bar as drainBar, bestField, fieldWhy, ditchHours };
+// ---- the goal (Kim, 12 Dec: a Ditch act on a wet field's ring, only on wet ground): ditching a field as a task of the plan ----
+// At a tile of the household's own farm under a field on wet ground: the drain making on that field, begun by the head's verb project
+// when the plan comes to it (the goal's act), its ditching step then worked as any project's (sim/kinds goalSteps reads `plan`). Met
+// when the field's ditch is sound (DRAIN.again); left when the field is gone or not wet.
+type Where = { f: Farmstead; fd: Field; tile: number; hid: number; plan?: ProjectPlan };
+const drainOf = (st: State, hid: number, fd: Field) =>
+  Projects.projectsOf(st, 'household', hid).find((p: ProjectPlan) => p.what === 'drain' && p.field === fd.id);
+const drainGoal: GoalKind = {
+  noun: 'ditch',
+  mark: null,
+  kinds: ['ditch'],
+  which: ['ditched', 'gone'],
+  at: (st: State, hid: number, tile: number): Where | null => {
+    const hh = st.households[hid],
+      f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null,
+      fd = f && f.fields.find((x) => x.tile === tile);
+    if (!f || !fd || wetLoss(st.w, tile) <= 0) return null;
+    const plan = drainOf(st, hid, fd);
+    return plan ? { f, fd, tile, hid, plan } : { f, fd, tile, hid };
+  },
+  none: (tile: number) => `no field of the farm on wet ground stands at ${tile}`,
+  why: (st: State, where: Where) => (where.plan ? null : fieldWhy(st, where.f, where.fd.id)),
+  // before the making is begun, its one step as the head reckons it; once begun, the making's own (goalSteps)
+  steps: (st: State, _hid: number, where: Where): GoalStep[] =>
+    where.plan || ditchOf(st, where.fd) >= DRAIN.again
+      ? []
+      : [{ kind: 'ditch', hours: ditchHours(st, where.fd), n: 1, from: -Infinity }],
+  gone: (st: State, where: Where) => (ditchOf(st, where.fd) >= DRAIN.again ? 'ditched' : null),
+  deadline: () => null,
+  // the head begins the making on this field, when the plan comes to it and it is not begun
+  act: (st: State, _id: number, where: Where) => {
+    const hh = st.households[where.hid];
+    return where.plan || ditchOf(st, where.fd) >= DRAIN.again || hh.holder === null
+      ? null
+      : {
+          actor: hh.holder,
+          verb: 'project',
+          target: hh.id,
+          args: { what: 'drain', field: where.fd.id },
+          source: 'player',
+        };
+  },
+};
+const GOALS = { drain: drainGoal };
+export { DRAIN, KINDS, GOALS, drainScore, bar as drainBar, bestField, fieldWhy, ditchHours };
