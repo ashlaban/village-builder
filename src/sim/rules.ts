@@ -674,7 +674,7 @@ const ASK = Object.freeze({
 // `carry`: the share of the wood's regrowth counted towards its hearths, the rest a margin for clearing and building timber (Kim, 11 Dec).
 // `regrow`: the game years a partly felled tile takes to regain its trees, linearly (sim/forest); the wood's hearths read it (sim/territory).
 const WOOD = {
-  perHousehold: 15,
+  perHousehold: 11,
   least: 6,
   cap: 400,
   reach: 12,
