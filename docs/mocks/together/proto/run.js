@@ -36,6 +36,7 @@ for (let y = 1; y <= years; y++) {
     cold: deaths.cold || 0, starvation: deaths.starvation || 0, deaths,
     soldOnFoot: d('wood', 'sales'), unitsOnFoot: +d('wood', 'units').toFixed(1), unmet: d('unmet', 'sales'), boatTrips: d('boat', 'sales'), unitsByBoat: +d('boat', 'units').toFixed(1),
     iron: (st.ironMade || 0), sec: Math.round((Date.now() - t0) / 1000) });
+  console.error('ROW ' + JSON.stringify(rows.at(-1)));
   prevSales = JSON.parse(JSON.stringify(S));
   hungry0 = hungry;
   if (y % 10 === 0 || y === years) console.error(`y${y} living ${rows.at(-1).living} cold ${rows.at(-1).cold} unmet ${rows.at(-1).unmet} boat ${rows.at(-1).boatTrips} (${rows.at(-1).sec}s)`);

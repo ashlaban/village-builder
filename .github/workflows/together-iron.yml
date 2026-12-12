@@ -30,10 +30,10 @@ jobs:
           C=${{ matrix.case }}; S=${C:1}
           if [ "${C:0:1}" = s ]; then M=small; else M=medium; fi
           G=0; if [ "${{ matrix.arm }}" = gift ]; then G=0.35; fi
-          mkdir -p out
-          node "$GITHUB_WORKSPACE/docs/mocks/together/proto/run.js" --scenario populous --seed $S --map $M --years 20 --irongift $G --out out/iron-${{ matrix.arm }}-$M-s$S.json
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          node "$GITHUB_WORKSPACE/docs/mocks/together/proto/run.js" --scenario populous --seed $S --map $M --years 20 --irongift $G --out "$GITHUB_WORKSPACE/out/iron-${{ matrix.arm }}-$M-s$S.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: iron-${{ matrix.arm }}-${{ matrix.case }}
-          path: ../base/out/
+          path: out/

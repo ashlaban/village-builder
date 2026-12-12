@@ -29,12 +29,12 @@ jobs:
         working-directory: ../base
         run: |
           C=${{ matrix.case }}; S=${C:1}
-          if [ "${C:0:1}" = f ]; then SC=founders; Y=200; else SC=populous; Y=60; fi
+          if [ "${C:0:1}" = f ]; then SC=founders; Y=200; else SC=populous; Y=40; fi
           if [ "${{ matrix.arm }}" = boat ]; then export VB_BOATWOOD=1; fi
-          mkdir -p out
-          node "$GITHUB_WORKSPACE/docs/mocks/together/proto/run.js" --scenario $SC --seed $S --map medium --years $Y --out out/${{ matrix.arm }}-$SC-s$S.json
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          node "$GITHUB_WORKSPACE/docs/mocks/together/proto/run.js" --scenario $SC --seed $S --map medium --years $Y --out "$GITHUB_WORKSPACE/out/${{ matrix.arm }}-$SC-s$S.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: proto-${{ matrix.arm }}-${{ matrix.case }}
-          path: ../base/out/
+          path: out/
