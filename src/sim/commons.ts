@@ -24,6 +24,13 @@ import { dailyNeed, storeRoom } from './hunger.ts';
 import { clearHours, builtTiles, BREAK_HOURS } from './fieldplans.ts';
 import { clearStones, broken } from './newground.ts';
 import { houses } from './green.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    commonFields?: Field[];
+    commonSow?: any;
+  }
+}
 // occupied farms whose store runs short, with free meadow near its green; the village claims the tile and clears and breaks it as a farm
 // makes a field, then works it through a farm field's stages, its tasks the village's at the priorities its custom `commons` sets; the seed
 // comes from the village store and the harvest goes into it. Help a household was given leans its people towards the commons.

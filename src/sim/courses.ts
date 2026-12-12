@@ -5,6 +5,13 @@ import { CROPS, ROTATIONS } from './crops.ts';
 import { log, atFarm } from './records.ts';
 import { fieldAt, courseFor } from './rotations.ts';
 import { underCrop } from './landyear.ts';
+// The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
+declare module '../types.ts' {
+  interface Farmstead {
+    failed?: any;
+    rotationBy?: any;
+  }
+}
 // two fields' steps swapped, a crop out of turn, and the crop last lost that the next year's choice remembers (VB-350, VB-351, VB-355)
 
 const isVillage = (x: Farmstead | Village): x is Village => 'center' in x; // a village's common field (VB-100) remembers no lost crop

@@ -33,6 +33,18 @@ import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import * as Drying from './drying.ts';
 import type { Cal } from './rules.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    tarBy?: number;
+  }
+}
+// The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
+declare module '../types.ts' {
+  interface Farmstead {
+    tarredUntil?: number;
+  }
+}
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {

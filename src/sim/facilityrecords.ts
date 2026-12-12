@@ -4,6 +4,14 @@ import { tileRand } from './names.ts';
 import type { State, Farmstead, Facility, OwnerRef, ProjectPlan } from '../types.ts';
 import { atLoad } from './registry.ts';
 import * as Projects from './projects.ts';
+// The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
+declare module '../types.ts' {
+  interface Farmstead {
+    barn?: any;
+    byre?: any;
+    storehouse?: any;
+  }
+}
 //   (declare), st.facilities and its index by tile and by owner (at, ofOwner), a new record (make) and the writes to a record's stage and
 //   condition (raiseOn, mend, workedOn); a farm's outbuildings (the barn, the byre and the storehouse, kinds declared `farm`), read by
 //   standing, begun as their household's making (stepsOn, foundOn), seeded (seedOn), razed at a camp's landing and read from an older

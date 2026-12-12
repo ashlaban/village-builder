@@ -624,56 +624,20 @@ export interface Title {
 }
 export interface Farmstead {
   id: number;
-  house: number;
-  /** @state src/sim/rotations.ts:12 */
-  fields: Field[];
   village: number;
   household: number | null;
   name: string;
   rowAngle: number;
   fence: any;
-  meadows: Meadow[];
   /** this year's hay places off its own land (sim/meadows wildHay; Kim, 2 Dec): unclaimed land and its village's outland, mown first come */
-  wild?: Meadow[];
-  /** @state src/sim/building.ts:116 */
-  grade: string;
   line?: number | null;
   state?: string;
-  /** @state src/sim/rotations.ts:22 */
-  firstRotation?: string;
-  /** @state src/sim/rotations.ts:25 */
-  keeps?: string[];
-  /** @state src/sim/water.ts:154 */
-  water?: any;
   condition?: number;
-  condAt?: number;
   structure?: number; // the house's long life at condAt (sim/house houseStructure, VB-2137)
-  /** @state src/sim/courses.ts:101 */
-  failed?: any;
   emptySince?: number | null;
-  /** @state src/sim/fields.ts:170 */
-  left?: any;
-  /** @state src/sim/tar.ts:65 */
-  tarredUntil?: number;
-  /** @state src/sim/timberhouse.ts:10 */
-  rung?: string | null;
   // documented by an @state line, not seen in the probe runs
-  /** @state src/sim/wells.ts:85 */
-  wellMeant?: any;
-  /** @state src/sim/memorial.ts:33 */
-  memorials?: Memorial[];
-  /** @state src/sim/rotations.ts:19 */
-  rotationBy?: any;
-  /** @state src/sim/building.ts:118 */
-  shelter?: Shelter | null;
-  /** @state src/sim/camp.ts:28 */
-  camp?: any;
   // read by the code, not seen in the probe runs (VB-382 part 3)
-  booth?: any;
   // an old save's, moved to st.facilities on load (sim/facilityrecords)
-  barn?: any;
-  byre?: any;
-  storehouse?: any;
 }
 
 // A village as the settlement generator lays it (sim/layout): the scenario adds its plots, crowding and founding after.
@@ -694,64 +658,13 @@ export type LaidVillage = Pick<
 >;
 export interface Village {
   id: number;
-  name: string;
-  /** @state src/sim/green.ts:28 */
-  center: number;
   farmsteads: number[];
-  /** @state src/sim/rotations.ts:14 */
-  rotation: string;
   fence: FenceStretch[];
-  /** @state src/sim/territory.ts:13 */
-  wood: number[];
-  /** @state src/sim/territory.ts:14 */
-  hearths?: number;
-  /** @state src/sim/stores.ts:191 */
-  grain: any;
-  /** @state src/sim/stores.ts:188 */
-  ledger: any[];
-  totals: any[];
   green: boolean;
   well: number | null;
   /** @state src/sim/expansion.ts:58 */
   plots: any[];
   crowded: number;
-  founded: any;
-  /** @state src/sim/venues.ts:21 */
-  riteDays?: number[];
-  /** @state src/sim/drying.ts:52 */
-  fishing?: any;
-  /** @state src/sim/grazing.ts:94 */
-  droveway?: Droveway;
-  /** @state src/sim/gathering.ts:27 */
-  gathering?: VillageGathering | null;
-  /** @state src/sim/membership.ts:16 */
-  alderman?: number | null;
-  /** @state src/sim/membership.ts:16 */
-  aldermanSince?: number | null;
-  aldermanYear?: number | null;
-  aldermanFarm?: number;
-  /** @state src/sim/decisions.ts */
-  acts?: { verb: 'gathering' | 'routines' | 'decide'; args: any }[];
-  /** @state src/sim/keep.ts:17 */
-  keepBy?: number | null;
-  /** @state src/sim/keep.ts:14 */
-  keep?: any;
-  /** @state src/sim/tar.ts:100 */
-  tarBy?: number;
-  /** @state src/sim/mill.ts:96 */
-  mill?: VillageMill;
-  /** @state src/sim/commons.ts:40 */
-  commonFields?: Field[];
-  /** @state src/sim/mill.ts:93 */
-  millstones?: VillageMillstones;
-  /** @state src/sim/workdays.ts:45 */
-  workday?: any;
-  /** @state src/sim/commons.ts:40 */
-  commonSow?: any;
-  /** @state src/sim/meetings.ts:132: the alderman's leave to hunt this year, {year, hh: the households given it} (sim/deer). */
-  huntRights?: { year: number; hh: number[] };
-  /** @state src/sim/deer.ts:154: told once that it has no alderman to give leave to hunt. */
-  huntNoLeave?: boolean;
   // read by sim/mill and sim/levies, never set: no village is dissolved today (VB-383)
   dissolved?: boolean;
 }
@@ -767,73 +680,19 @@ export interface VillageMillstones {
 
 export interface Agent {
   id: number;
-  /** @state src/sim/legs.ts:17 */
-  x: number;
-  /** @state src/sim/legs.ts:17 */
-  y: number;
-  /** @state src/sim/legs.ts:17 */
-  path: any[] | null;
-  seg: number;
-  /** @state src/sim/agents.ts:62 */
-  journey: string | null;
-  job: any;
-  inside: boolean;
-  anim: string;
   carry: any;
-  face: number;
-  stride: number;
   ox: number;
   oy: number;
-  idleUntil: number;
-  /** @state src/sim/relations.ts:398 */
-  talk: any;
-  /** @state src/sim/occasions.ts:32 */
-  occasion: number | null;
-  /** @state src/sim/legs.ts:18 */
-  leg?: any;
-  /** @state src/sim/levies.ts:231 */
-  book?: DayBook;
-  /** @state src/sim/obliged.ts: the windows of the tasks its household's day gave it (Due) */
-  due?: Due[];
   basis?: string | null;
   load?: number;
-  /** @state src/sim/agents.ts:799 */
-  opener?: string;
-  /** @state src/sim/attention.ts:26 */
-  assigned?: any;
-  /** @state src/sim/work.ts:68 */
-  pace?: number;
   /** @state src/sim/doing.ts:174 */
   loadOf?: any;
-  /** @state src/sim/pastimes.ts:234 */
-  pastime?: any;
-  /** @state src/sim/ironwork.ts:213 */
-  pole?: number;
-  /** @state src/sim/away.ts:48 */
-  away?: number;
-  /** @state src/sim/attention.ts:12 */
-  mind?: any[];
-  /** @state src/sim/agents.ts:98 */
-  errand?: boolean;
-  /** @state src/sim/agents.ts:63 */
-  homeward?: boolean;
   // documented by an @state line, not seen in the probe runs
   /** @state src/sim/day.ts:1167 */
   taking?: any;
-  /** @state src/sim/away.ts:249 */
-  packing?: any;
   /** @state src/sim/journeys.ts:130 */
   moving?: any;
-  /** @state src/sim/journeys.ts:458 */
-  fetching?: any;
-  /** @state src/sim/journeys.ts:460 */
-  awaits?: any;
-  /** @state src/sim/agents.ts:793 */
-  calledTo?: any;
-  /** @state src/sim/agents.ts:856 */
-  sentHome?: boolean;
   // read by the code, not seen in the probe runs (VB-382 part 3)
-  side?: any;
 }
 
 // A head of cattle (sim/herds, @state herd.head[]): its kind 'calf' | 'heifer' | 'cow' | 'bull' | 'steer' | 'ox'; calved, the game year a

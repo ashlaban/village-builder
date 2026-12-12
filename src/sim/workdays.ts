@@ -17,6 +17,12 @@ import { remember } from './relations.ts';
 import * as Ob from './obligations.ts';
 import * as M_sim_ironwork from './ironwork.ts';
 import { fenceCondition, keepFence } from './belongings.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    workday?: any;
+  }
+}
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {

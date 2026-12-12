@@ -18,6 +18,12 @@ import * as Stores from './stores.ts';
 import { free } from './agents.ts';
 import { pourAle, owing, bookAll } from './feast.ts';
 import { OCCASIONS, call, yard, dayOf, onEnd } from './occasions.ts';
+// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
+declare module '../types.ts' {
+  interface Village {
+    riteDays?: number[];
+  }
+}
 //   for (its check, its asking, the holder's choice at its planning day, what its end pours and books) and the season's rite on the green
 //   (its day, its asking, its leader and the ties to it); sim/occasions calls, sends and ends them
 // @state village.riteDays: [spring, summer, winter] days (0-based) of a village's own rites, each within RITE.spread days after the season's day;
