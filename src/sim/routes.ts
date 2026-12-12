@@ -131,6 +131,9 @@ VB.counter('routeExpand', 'Tiles removed from the A* heap (including duplicates)
 // starved) wades: from water to water at ROUTE.wade a step, until it reaches land, where the ground's rules hold again.
 // `step` is a step's time: stepCost, the ground as it stands, or sim/walking's trailStep for the route a trail would take (VB-447: a
 // wooded tile at a path's cost; its least step is a path's, above minStep, so the bound holds).
+// A step from water to water, neither borne by ice, on a route begun in such water: a wader's (findRoute; i is known not through).
+const wading = (w: World, from: number, i: number, j: number) =>
+  w.water[from] === 1 && w.water[i] === 1 && w.water[j] === 1 && !through(w, from) && !through(w, j);
 function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cls = 0, step = stepCost) {
   if (from === to) return [from];
   VB.count.routeSearch++;
@@ -140,8 +143,7 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
     run = ++S.run,
     open = S.open || (S.open = heap()),
     lo = ROUTE.minStep,
-    k = DISCOMFORT.weight * DISCOMFORT.load[cls],
-    wades = w.water[from] === 1 && !through(w, from);
+    k = DISCOMFORT.weight * DISCOMFORT.load[cls];
   // Among routes that cost the same (on open ground there are many: every staircase between two tiles), the one nearest the straight
   // line is taken, as people walk: STRAIGHT of a step for each tile's width a tile lies off the line is added to its key, far below
   // any difference in cost. So the trips between two places wear one line, not a fan of them, and the ways look like ways (VB-402).
@@ -176,9 +178,8 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
       gi = g[i];
     for (let d = 0; d < 6; d++) {
       const j = w.nb[i * 6 + d];
-      if (j < 0 || shut[j] === run) continue;
-      const wade = wades && w.water[i] === 1 && w.water[j] === 1 && !through(w, i) && !through(w, j);
-      if (!wade && ((j !== to && !through(w, j)) || gateMiss(w, i, j))) continue; // a house's gate (VB-1951)
+      const wade = j >= 0 && !through(w, i) && wading(w, from, i, j);
+      if (j < 0 || shut[j] === run || (!wade && ((j !== to && !through(w, j)) || gateMiss(w, i, j)))) continue; // a house's gate (VB-1951)
       const t = wade ? ROUTE.wade : step(w, i, j),
         tj = ti + t,
         gj = gi + (k ? t * (1 + (k * (di + discomfort(w, j))) / 2) : t) + standingCost(w, i, j, cls);

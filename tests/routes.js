@@ -316,6 +316,8 @@ const grid = (COLS, ROWS) => {
     st.pathCache.clear();
     w.water.fill(1);
     w.water[0] = 0;
+    w.water[15] = 0; // land, cut off by water from tile 0 (a walk begun in water would wade ashore: findRoute)
+    w.biome[15] = w.biome[0];
     assert.deepStrictEqual(route(st, 0, 15), [15]);
     const fallbacks = st.routeFallbacks,
       misses = VB.count.routeSearch;
