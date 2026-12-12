@@ -101,10 +101,12 @@ defineKind('alderman', {
   procedure: 'vote',
   evaluate: (st: State, q) => {
     const S = q.cands.map(() => 0);
+    const heir = q.by === 'heir' && q.last !== null ? q.farms.indexOf(q.last) : -1; // the old alderman's farm's holder (VB-465)
     if (q.by === 'byTurns') {
       const next = q.last === null ? -1 : q.farms.findIndex((f: number) => f > q.last); // the next farm founded after the last turn's
       S[next < 0 ? 0 : next] = 1;
-    } else
+    } else if (heir >= 0) S[heir] = 1;
+    else
       for (const voice of q.voices) {
         let best = 0,
           top = -Infinity;
@@ -139,6 +141,8 @@ declare module '../types.ts' {
 }
 // The right to hunt (VB-713): under the culture's rule `leave`, the alderman gives each household of the village leave for the year.
 register('grantHunt', {
+  name: 'Grant the hunt',
+  does: "The alderman gives the village's households leave to hunt this year.",
   check: (st, c) => {
     const v = st.villages[c.target];
     return !v || v.alderman !== c.actor
@@ -188,7 +192,12 @@ function aldermanMeeting(st: State, s: Settlement, people: Pawn[]) {
             ? 'left the village'
             : by === 'byTurns' && v.aldermanYear !== cal(st.t).year
               ? 'served his year'
-              : null;
+              : by === 'term' &&
+                  v.aldermanSince !== null &&
+                  v.aldermanSince !== undefined &&
+                  st.t - v.aldermanSince >= OFFICE.term * YEAR - DAY
+                ? 'served his term'
+                : null;
     if (why === null) return;
     if (v.aldermanSince === undefined || v.aldermanSince === null)
       throw new Error(`aldermanMeeting: ${s.name} has an alderman with no year of office`);
@@ -232,7 +241,14 @@ function fillOffice(st: State, s: Settlement, people: Pawn[], told = true) {
     throw new Error(`no alderman was chosen for ${s.name} (its fallback names the best-standing candidate)`);
   setAlderman(st, v, cands[k], farms[k]);
   if (!told) return; // chosen before the game's start: no line of its log
-  const how = by === 'byTurns' ? 'in his turn' : 'by the meeting';
+  const how =
+    by === 'byTurns'
+      ? 'in his turn'
+      : by === 'heir' && last !== null && farms[k] === last
+        ? 'as the heir of the last'
+        : by === 'term'
+          ? `by the meeting, for ${OFFICE.term} years`
+          : 'by the meeting';
   log(st, `${fullName(st.pawns[cands[k]])} is chosen alderman of ${s.name}, ${how}.`, {
     kind: 'alderman',
     pawn: cands[k],
@@ -533,6 +549,8 @@ const heldThisYear = (st: State, plan: VillagePlan) =>
   plan.routinesBy !== 'founded' && plan.routinesYear === cal(st.t).year;
 // propose(village, {what: 'routine', routine} | {what: 'lots', rule}): a holder of the village puts it on the next meeting's agenda.
 register('propose', {
+  name: 'Propose',
+  does: "Put a routine or a rule on the village meeting's agenda.",
   check: (st, c) => {
     const vid = c.target,
       plan = Number.isInteger(vid) ? st.plans.villages.get(vid) : undefined,

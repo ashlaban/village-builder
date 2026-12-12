@@ -66,6 +66,10 @@
   },
   "fields": {
     "w.fresh": "sim/water",
+    "w.stones": "sim/ground",
+    "w.trees": "sim/forest",
+    "w.treesMax": "sim/forest",
+    "w.biome": "sim/forest",
     "st.visualDirty": "signal",
     "st.biomeDirty": "signal",
     "st.rigDirty": "signal",

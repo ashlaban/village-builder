@@ -240,6 +240,8 @@ declare module '../types.ts' {
 // goBack(target, {why}): the actor, holder of household `target`'s farm held in trust by kin (VB-309, sim/trust), goes back to it with
 // its people, and the trust ends: at its marriage, a servant at the round, its coming of age or the trustee's end (args.why)
 register('goBack', {
+  name: 'Go back',
+  does: 'Go back to a farm held in trust by kin.',
   check: (st: State, c) =>
     living(st, c.actor) ||
     (!trustOf(st, c.target)
@@ -277,6 +279,8 @@ function askKin(st: State, c: CommandOf<'goToKin'>) {
   }
 }
 register('goToKin', {
+  name: 'Go to kin',
+  does: 'Ask kin to take one in, with what one brings.',
   check: (st: State, c) =>
     living(st, c.actor) ||
     (!home(st, c.target)

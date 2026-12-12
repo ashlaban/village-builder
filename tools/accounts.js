@@ -34,7 +34,7 @@
 //   ended, died holding), against the change in what households, villages, pawns' stakes and gift grain on its way hold of it:
 //   `unexplained` is 0 when nothing moves the good outside the stores. The run's account of each good (`run`) adds the years' up: the
 //   report reads each year's movements at its turn, before the stores prune them (three years kept), so it holds over any length of run.
-//   Goods outside sim/stores (the hay, sim/byre) have no ledger to read and are not here.
+//   The hay is among them since VB-1706: mown and carried home, fed, spoilt, droved, left at a landing, a start's.
 // --json: the years as data, a record a year ({year, food: {all, villages}, grain, goods, people, spread, goodwill, labour, properties}),
 //   and the run's account of each good (`goods`).
 // Read from the stores' ledgers and yearly totals (src/sim/stores.ts) at each year's turn, and from a closing household's ledger as it
@@ -664,6 +664,7 @@ function hoursShare(share) {
 }
 // The stores' fields of a household that hold a good as one number, by the good the ledger names (sim/stores field)
 const HELD = [
+  ['hay', 'hay'], // the barn's (VB-1706)
   ['flour', 'flour'],
   ['meals', 'meals'],
   ['wood', 'wood'],

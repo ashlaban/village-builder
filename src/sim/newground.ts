@@ -14,6 +14,7 @@ import { clearScrub, tended } from './spread.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import { placeField } from './courses.ts';
+import { setStones } from './ground.ts';
 // broken, and the new field it becomes (VB-149, VB-332)
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -55,7 +56,7 @@ function clearStones(st: State, tile: number, hh: Household) {
   const w = st.w,
     loads = Math.round(w.stones[tile] / STONES_PER_LOAD);
   if (loads > 0 && hh) Stores.put(st, hh, 'stone/granite', loads, 'clear'); // cleared stone is granite (VB-733)
-  w.stones[tile] = 0;
+  setStones(w, tile, 0);
   clearScrub(st, tile); // its scrub too, and it is tended (VB-091)
   st.biomeDirty.add(tile);
 }

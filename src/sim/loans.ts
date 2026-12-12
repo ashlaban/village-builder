@@ -495,6 +495,8 @@ declare module '../types.ts' {
   }
 }
 register('repay', {
+  name: 'Repay',
+  does: 'Pay back a loan.',
   check: repayWhy,
   run: (st, c) => {
     const o = st.obligations?.[c.target];

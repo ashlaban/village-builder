@@ -37,6 +37,13 @@ const SYSTEMS = {
   // VB-205: the agents' six-minute step (walking, working, and who wants work), and the strolls of those the planner found nothing for.
   'agents: walking and working': { 'sim/agents': ['stepAgents'] },
   'agents: idle strolls': { 'sim/pastimes': ['ownTime'] },
+  // Slice 6a (VB-365, VB-2119): the crafts' own entry points, taken out of the lines that call them. Skills and occupations are called
+  // once a working pawn's step (sim/work), so their line carries the timer's own cost of many small calls; textiles and smelting are
+  // mostly reckoned inside their kinds' steps (the agents' line), and only the head's reads that other modules call are timed here.
+  'slice 6a: skills and occupations': { 'sim/occupations': ['worked'], 'sim/skills': ['practise'] },
+  'slice 6a: facilities': { 'sim/facilities': ['villageUpkeep', 'villageWork', 'offerUpkeep'] },
+  'slice 6a: textiles': { 'sim/textile': ['rank'] },
+  'slice 6a: tools and smelting': { 'sim/ironwork': ['wants', 'mended'] },
 };
 const now = () => Number(process.hrtime.bigint()) / 1e6;
 const acc = {},

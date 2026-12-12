@@ -555,6 +555,8 @@ declare module '../types.ts' {
 // land (the land basis, its check landWhy by the claims custom), which the round settles (settleLand): no pawn claims by its own
 // command (VB-681)
 register('claim', {
+  name: 'Claim a farm',
+  does: 'Claim an empty farm and set about restoring it.',
   sources: ['round', 'debug'],
   check: (st: State, c) =>
     living(st, c.actor) ||

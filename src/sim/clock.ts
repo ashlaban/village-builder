@@ -1,6 +1,7 @@
 // @sys sim/clock: the calendar (one ordered table of what runs each step, hour, day, season and year) and Sim.advance
 import type { State, Agent } from '../types.ts';
 import type { Cal } from './rules.ts';
+import * as M_sim_graph from './graph.ts';
 import * as M_sim_gifts from './gifts.ts';
 import * as M_sim_keepown from './keepown.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -55,7 +56,7 @@ import { ownTime } from './pastimes.ts';
 import { reckonAll } from './work.ts';
 import { dropMind } from './attention.ts';
 import { placeByDoor, release, dropJob, stepAgents, rest } from './agents.ts';
-import { feedAway, dayAway, siteLodgers } from './away.ts';
+import { feedAway, dayAway, eveningWater, siteLodgers } from './away.ts';
 import { saltTrips } from './saltpan.ts';
 import { fetchGoesOn } from './journeys.ts';
 import * as M_sim_sleepers from './sleepers.ts';
@@ -245,6 +246,13 @@ const CALENDAR: Entry[] = [
     owner: 'sim/day',
     note: 'the evening: a task that may be begun after work (the water), open and unmanned, calls a hand at home (VB-1547)',
     run: (st: State, c: Cal) => eveningCall(st, c),
+  },
+  {
+    every: 'hour',
+    at: { hour: [WORK[1], MATCH.day.evening] },
+    owner: 'sim/away',
+    note: "the evening: one come to its booth after work takes the booth's open fetch (VB-1610)",
+    run: (st: State) => eveningWater(st),
   },
   // ---- each day, at midnight: the households, the land ----
   {
@@ -630,6 +638,12 @@ const CALENDAR: Entry[] = [
   },
   {
     every: 'year',
+    owner: 'sim/graph',
+    note: "the dead's ended membership edges fold (VB-1698)",
+    run: (st: State) => M_sim_graph.fold(st),
+  },
+  {
+    every: 'year',
     owner: 'sim/records',
     note: "the record's fold of past years begins (VB-199)",
     run: (st: State) => startFold(st),
@@ -872,6 +886,8 @@ declare module '../types.ts' {
 }
 // skip({hours}): the world goes on for that long (no actor), whole 6-minute steps (VB-244)
 register('skip', {
+  name: 'Let time pass',
+  does: "The world goes on for some hours (no one's act).",
   sources: ['debug'], // the world goes on: no pawn's act (VB-681)
   check: (st: State, c) => {
     const h = c.args && c.args.hours;

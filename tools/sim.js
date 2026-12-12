@@ -170,7 +170,7 @@ say(
   `${scenario} seed ${seedNum} ${map} map (${r.value.N} tiles), ${loaded ? `from the save ${loadFrom} at year ${start}, ` : ''}to year ${last}`,
 );
 say('year  pop  births  deaths(by cause)  marriages  hungry-days  mean-grain  demand  ms/day');
-const idle = report === 'idle' ? require('./idle.js')(Sim, st) : null;
+const idle = report === 'idle' ? require('./idle.js')(Sim, st, VB) : null;
 let perfMs = 0;
 const countsFrom = st.t;
 if (report === 'counts') VB.resetCounts();
@@ -576,6 +576,15 @@ if (out !== null && report === 'idle' && !json) {
     for (const [season, v] of Object.entries(bs)) {
       console.log(`  ${role.padEnd(10)} ${season.padEnd(7)} ${v.working} / ${v.walking} / ${v.carrying} / ${v.idle}`);
     }
+  console.log('idle hours by pastime (%), role and season (sim/pastimes; none: waiting, or at none yet):');
+  for (const [role, bs] of Object.entries(out.idlePastimes))
+    for (const [season, v] of Object.entries(bs))
+      console.log(
+        `  ${role.padEnd(10)} ${season.padEnd(7)} ${Object.entries(v)
+          .map(([k, n]) => `${k} ${n}`)
+          .join(', ')}`,
+      );
+  console.log(`visits made a pawn-year: ${out.visitsPerPawnYear}`);
   console.log('idle hours by reason (%):');
   console.table(out.idleReasons);
   console.log('wait from posting to claim (hours):');

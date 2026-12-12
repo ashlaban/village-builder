@@ -440,8 +440,7 @@ function spoilHay(st: State, hh: Household) {
   if (!(lost > 0)) return;
   if (hh.farmstead !== null && M_sim_facilityrecords.standing(st, st.farmsteads[hh.farmstead], 'barn'))
     lost *= BUILD.barn.loss; // a barn halves it (VB-255)
-  hh.hay -= lost;
-  hh.haySpoilt = (hh.haySpoilt || 0) + lost;
+  hh.haySpoilt = (hh.haySpoilt || 0) + Stores.take(st, hh, 'hay', lost, 'spoilage');
 }
 // At the start of each game day: food past its day spoils; in the byre the herds eat their hay (a herd unfed starveDays running loses its
 // least valuable animal each day), a day without fodder is a lean day; an emergency slaughter when hay runs short. The autumn count is the
@@ -523,10 +522,10 @@ function byreDay(st: State, c: Cal) {
         herd.lean += M_sim_facilityrecords.standing(st, st.farmsteads[hh.farmstead], 'byre') ? 1 : HERD.openLean; // in the open: faster (VB-1665)
     const need = herds.reduce((s, hd) => s + dailyHay(hd), 0);
     if (hh.hay >= need) {
-      hh.hay -= need;
+      Stores.take(st, hh, 'hay', need, 'fodder');
       for (const herd of herds) herd.unfed = 0;
     } else {
-      hh.hay = 0;
+      if (hh.hay > 0) Stores.take(st, hh, 'hay', hh.hay, 'fodder');
       for (const herd of herds) {
         herd.unfed++;
         if (herd.unfed < HERD.starveDays) continue;
@@ -781,6 +780,8 @@ declare module '../types.ts' {
 // cull(household, {animals}) (VB-679): the head chooses which animals go to slaughter this autumn; with no list, the count's rule
 // chooses (autumnCount: old animals, males not needed, what the hay cannot carry), which every head makes on the count day.
 register('cull', {
+  name: 'Choose the cull',
+  does: 'The head chooses which animals go to slaughter this autumn.',
   check: (st: State, c) => cullWhy(st, c.actor, c.target, c.args),
   run: (st: State, c) => {
     const hh = st.households[c.target],

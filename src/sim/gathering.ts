@@ -876,11 +876,15 @@ declare module '../types.ts' {
 }
 // goGathering: go to the village's gathering this winter (VB-295): named among the household's goers, who pack the day before
 register('goGathering', {
+  name: 'Go to the gathering',
+  does: "Go to the village's gathering this winter.",
   check: (st: State, c) => living(st, c.actor) || goWhy(st, c.actor),
   run: (st: State, c) => setGoing(st, c.actor, true),
 });
 // stayHome: stay at home from the village's gathering this winter (VB-295), until the household packs
 register('stayHome', {
+  name: 'Stay home',
+  does: "Stay home from the village's gathering this winter.",
   check: (st: State, c) => living(st, c.actor) || stayWhy(st, c.actor),
   run: (st: State, c) => setGoing(st, c.actor, false),
 });
@@ -888,6 +892,8 @@ register('stayHome', {
 // would go to, best first; made by its meeting (by 'meeting') or, when it did not decide, by its culture's practice (sim/gathering)
 // gathering({hosting, prefs, by, village}): the village's choice, carried out by its alderman (VB-2130)
 register('gathering', {
+  name: 'Choose the gathering',
+  does: 'The village chooses whether to host a gathering and where it would go.',
   check: (st: State, c) =>
     (st.villages[c.args.village]
       ? Decisions.agentWhy(st, c.args.village, c.actor)

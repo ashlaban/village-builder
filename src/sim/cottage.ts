@@ -209,6 +209,8 @@ declare module '../types.ts' {
   }
 }
 register('finishCottage', {
+  name: 'Finish the cottage',
+  does: 'A cottage under way is done and the household moves in.',
   check: (st: State, c) => {
     const v = st.villages[c.args && c.args.village],
       plot = v && livePlots(st, v).find((p: ProjectPlan) => p.plot === c.target);

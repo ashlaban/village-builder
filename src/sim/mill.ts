@@ -23,7 +23,7 @@ import * as Records from './facilityrecords.ts';
 import { dailyNeed } from './hunger.ts';
 import { householdsIn, log } from './records.ts';
 import * as Facilities from './facilities.ts';
-import { worn, wearOf, belongingOf } from './belongings.ts';
+import { worn, wearOf, belongingOf, working } from './belongings.ts';
 import type { VillageMillstones } from '../types.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
@@ -192,7 +192,7 @@ function dressWanted(st: State, v: Village) {
   );
 }
 // The speed of a mill's grinding against the sound sandstone quern: MILL.speed times its stones' grit at their grade, times their
-// sharpness: blunt stones grind at MILL.dull of the speed, sharp ones at the whole (VB-2137).
+// sharpness: blunt stones grind at MILL.dull of the speed, sharp ones at the whole (VB-2137; sim/belongings working).
 function speedOf(st: State, fac: Facility) {
   const v = st.villages[fac.owner.id],
     s = v.millstones;
@@ -200,7 +200,7 @@ function speedOf(st: State, fac: Facility) {
   const q = Goods.kindRow('quern', s.kind)?.grades?.[s.grade];
   if (q === undefined || typeof q.grit !== 'number')
     throw new Error(`mill: no grit in the row of quern/${s.kind} at grade ${s.grade}`);
-  return MILL.speed * q.grit * (MILL.dull + (1 - MILL.dull) * stonesCond(st, v));
+  return MILL.speed * q.grit * working(stonesCond(st, v), MILL.dull);
 }
 // ---- where it may stand ----
 // A tile a village may build on: its green's reach, not water, nobody's but its own outland or wilderness, not in use, not its green.

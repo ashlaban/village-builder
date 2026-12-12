@@ -241,6 +241,8 @@ declare module '../types.ts' {
 }
 // grant: the verb (3.6): the head lowers a member's levy, a standing grant or a dated one (grantWhy's terms as args).
 register('grant', {
+  name: 'Grant',
+  does: "The head lowers a member's levy, for good or for a while.",
   check: (st: State, c) => grantWhy(st, c.actor, c.target, c.args),
   run: (st: State, c) => {
     grant(st, c.actor, c.target, c.args, c.args.term === true);

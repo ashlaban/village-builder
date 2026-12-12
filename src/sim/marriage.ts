@@ -328,6 +328,8 @@ declare module '../types.ts' {
   }
 }
 register('takeUp', {
+  name: 'Take up the inheritance',
+  does: 'An heir takes up the farm of a holder who died.',
   check: inheritanceCheck,
   run: (st: State, c) => {
     const touched = [c.target, st.pawns[c.actor].household];
@@ -336,6 +338,8 @@ register('takeUp', {
   },
 });
 register('renounce', {
+  name: 'Renounce',
+  does: 'An heir gives up the inheritance to the next in line.',
   check: inheritanceCheck,
   run: (st: State, c) => {
     const hh = st.households[c.target],
@@ -743,6 +747,8 @@ function overSea(st: State, ids: number[], to: number) {
   return null;
 }
 register('marry', {
+  name: 'Marry',
+  does: 'Marry another, and set up home.',
   sources: ['round', 'debug'],
   check: (st: State, c) =>
     living(st, c.actor) ||

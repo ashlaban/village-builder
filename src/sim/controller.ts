@@ -113,6 +113,8 @@ declare module '../types.ts' {
 }
 // auto: args {on}, a boolean: its own logic on or off.
 register('auto', {
+  name: 'Own logic',
+  does: "Turn a pawn's own judgement on or off.",
   check: (st: State, c) =>
     alive(st, c) || (c.args && typeof c.args.on === 'boolean' ? null : 'automatic behaviour is on or off'),
   run: (st: State, c) => {
@@ -127,6 +129,8 @@ register('auto', {
 // the world's and not a pawn's, VB-681; `skip` would advance time from within a step), or it is one of these three.
 const copy = (v: unknown) => (v === undefined ? null : JSON.parse(JSON.stringify(v))); // the queue keeps its own plain data
 register('queue', {
+  name: 'Queue',
+  does: "Add a command to the pawn's queue.",
   check: (st: State, c) => {
     const cmd = c.args && c.args.cmd,
       V = cmd && VERBS[cmd.verb];
@@ -152,6 +156,8 @@ register('queue', {
 });
 // unqueue: args {i}: command i leaves the queue. The head, once begun, only stops being queued: the pawn goes on with the act as its own.
 register('unqueue', {
+  name: 'Unqueue',
+  does: "Take a command out of the pawn's queue.",
   check: (st: State, c) => {
     const i = c.args && c.args.i;
     return Number.isInteger(i) && i >= 0 && i < controlOf(st, c.actor).queue.length

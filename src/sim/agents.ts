@@ -854,6 +854,8 @@ declare module '../types.ts' {
   }
 }
 register('work', {
+  name: 'Work',
+  does: 'Take up a job and work at it.',
   check: (st, c) => free(st, c.actor) || workWhy(st, c.actor, c.target),
   run: (st, c) => {
     const a = st.agents[c.actor],
@@ -892,6 +894,8 @@ register('work', {
 // the reference: each pawn has one walk at a time.
 // walkTo(tile): walk to the tile, to the spot args {x, y} in map units (the tile's centre if absent), by the cheapest route
 register('walkTo', {
+  name: 'Walk to',
+  does: 'Walk to a tile or a spot.',
   // Not refused on a tile the walking rule closes: an idle walk to company may end on a river tile (twice in a founders year at seed 7),
   // and the walk goes ahead as it always has; refusing it would change behaviour (VB-168). A player's walk should offer open tiles only.
   check: (st, c) =>
@@ -910,6 +914,8 @@ register('walkTo', {
 });
 // goHome: walk home and go in (agent.homeward)
 register('goHome', {
+  name: 'Go home',
+  does: 'Walk home and go in.',
   check: (st, c) =>
     free(st, c.actor) ||
     (st.pawns[c.actor].household === null ? `pawn ${c.actor} has no home` : null) ||
@@ -935,6 +941,8 @@ register('goHome', {
 });
 // idle(until): look for nothing to do until game time args.until
 register('idle', {
+  name: 'Wait',
+  does: 'Look for nothing to do until an hour.',
   check: (st, c) =>
     free(st, c.actor) ||
     (!(c.args && c.args.until >= st.t) ? `idle until ${c.args && c.args.until}, which is past` : null),
@@ -947,6 +955,8 @@ register('idle', {
 });
 // haltForTalk(until): pause an idle outdoor pawn until the talk ends, leaving work and indoor pawns alone
 register('haltForTalk', {
+  name: 'Stop to talk',
+  does: 'An idle person outdoors stops until a talk ends.',
   check: (st, c) =>
     living(st, c.actor) ||
     (!(c.args && c.args.until >= st.t) ? `talk until ${c.args && c.args.until}, which is past` : null),

@@ -737,8 +737,9 @@ const BUILD = {
 // The village's office (VB-314; design.md, The alderman): standing gained while in office, and what the election weighs: a candidate's
 // standing (`standing` the weight of one point of it) against a voice's opinion of him (opinions run -1 to 1).
 // keepDays: the days of work each other farm's household owes the alderman's from one autumn meeting to the next; keepShare: the share of its
-// surplus it sets aside for him at the moving round (the practice `keep`, VB-463; about 0.7 of a household's need, a village's keep in all).
-const OFFICE = { standing: 0.3, weighStanding: 0.25, keepDays: 4, keepShare: 0.1 };
+// surplus it sets aside for him at the moving round (the practice `keep`, VB-463; about 0.7 of a household's need, a village's keep in all);
+// term: the years an alderman elected for a term holds the office before it falls vacant (VB-465; Kim, 15 Nov: Proposed 6).
+const OFFICE = { standing: 0.3, weighStanding: 0.25, keepDays: 4, keepShare: 0.1, term: 6 };
 // Claims on land (sim/claims, sim/territory; claims review, docs/review-claims.md; numbers Proposed): an unrealised claim fades over `years`
 // without work or renewal; a village claims outland within `outReach` walking steps of its green, `outPerFarm` tiles an occupied farm; a
 // household may contest a stake weaker than `contestBelow`; a family's birthright on its empty farm lasts `birthrightYears`; a household

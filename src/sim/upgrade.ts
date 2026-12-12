@@ -106,6 +106,8 @@ declare module '../types.ts' {
   }
 }
 register('beginCottage', {
+  name: 'Begin a cottage',
+  does: "Begin raising a cottage in place of the household's hut.",
   check: (st: State, c) => living(st, c.actor) || beginWhy(st, c.actor, c.target),
   run: (st: State, c) => {
     const hid = st.pawns[c.actor].household;

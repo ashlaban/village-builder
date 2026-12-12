@@ -120,6 +120,16 @@ const posts = (st, hh, f, kind, c = { season: 0, sday: 3, day: 3, hour: 10 }) =>
     p.length === 1 && near(p[0].hours, QUERN.grindHours / 0.8),
     `on granite a fifth slower: ${p[0] && p[0].hours} hours`,
   );
+  // VB-2139: a worn quern grinds slower, in a line to half its speed at its end (sim/belongings WORN.least)
+  const made = hh.quern.made;
+  hh.quern.made = st.t - (QUERN.years / 2) * YEAR; // lint-allow: owner a test's quern
+  p = posts(st, hh, f, 'grind');
+  check(
+    p.length === 1 && near(p[0].hours, QUERN.grindHours / (0.8 * 0.75)),
+    `half worn, three quarters the speed: ${p[0] && p[0].hours} hours`,
+  );
+  check(near(Q.speed(hh.quern), 0.8), 'a quern new grinds at its grit');
+  hh.quern.made = made; // lint-allow: owner a test's quern
   KINDS.grind.done(st, {}, hh);
   check(
     near(hh.flour, 8) && near(Stores.grainOf(hh), 192),
@@ -251,6 +261,9 @@ function days(quern) {
 {
   const st = state(),
     Sim = VB.sim;
+  // grain beyond the seed: the probe's households hold little more than their sowing, and a quern grinds only above the seed reserve, so
+  // which day a short one runs out is the day's allotment's, not the quern's (VB-2187: a hand done early sows sooner)
+  for (const h of st.households) if (!h.dissolved) Stores.put(st, h, 'grain', 60, 'harvest', { barley: 60 });
   Sim.advance(st, 6 * DAY);
   const live = st.households.filter((h) => !h.dissolved);
   check(

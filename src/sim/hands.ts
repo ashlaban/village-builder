@@ -354,23 +354,6 @@ function pay(st: State, id: number, hh: Household, h: number) {
     );
   VB.count.wagesPaidHired += give;
 }
-// The hours of help household hh plans to ask today, its season not fitting its labour budget (sim/levies fit, VB-1778: plan.fit's
-// help): of each short step whose window is open today, its hours spread over the window's days, but never more a day than the
-// step's hours left (its `left`, by the head's estimate at the latest review) spread over the window's days left: a step done asks no
-// more help. 0 where its season fits. Read by the morning's ask (sim/day allot) beside what the day's estimate finds short (shortOf).
-function plannedHelp(st: State, hh: Household, c: Cal) {
-  const plan = st.plans && st.plans.households.get(hh.id),
-    F = plan && plan.fit;
-  if (!F || F.at !== c.year * 4 + c.season || !F.help || !F.help.length || !plan.season) return 0;
-  let h = 0;
-  for (const [id, , from, until, hours] of F.help) {
-    if (c.day < from || c.day > until) continue;
-    const s = plan.season.find((x) => x.id === id),
-      left = s && s.left ? s.left.mid : 0;
-    if (left > 0) h += Math.min(hours / (until - from + 1), left / (until - c.day + 1));
-  }
-  return h;
-}
 // ---- the hands' day ----
 // Lent pawn id worked dt hours on a task of the household it helps (sim/work)
 function worked(st: State, id: number, dt: number) {
@@ -419,4 +402,4 @@ function step(st: State) {
     if (st.pawns[+id].alive) issue(st, { actor: +id, verb: 'goHome', source: 'planner' });
   }
 }
-export { HANDS, on, hired, worked, release, step, askFor, shortOf, spareOf, plannedHelp };
+export { HANDS, on, hired, worked, release, step, askFor, shortOf, spareOf };

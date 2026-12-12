@@ -112,7 +112,7 @@ check(Fac.upkeepWhy(st, fac.id) === 'it is whole' || Fac.conditionOf(st, fac) > 
 Stores.put(st, hh, 'iron', 2, 'smelt');
 check(found(other) === true, `a second shed (${found(other)})`);
 const fac2 = Rec.at(st, other);
-for (let h = 0; h < 24 * 10 && !(fac2.done > 0); h++) Sim.advance(st, 1);
+for (let h = 0; h < 240 * 10 && !(fac2.done > 0); h++) Sim.advance(st, 0.1); // by the tick: several hands may raise a stage within the hour
 const p2 = Projects.projectsOf(st, 'household', hh.id).find((p) => p.facility === fac2.id);
 if (p2) issue(st, { actor: hh.holder, verb: 'dropProject', target: hh.id, args: { id: p2.id }, source: 'player' });
 check(

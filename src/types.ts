@@ -502,7 +502,6 @@ export interface Household {
   farmstead: number;
   holder: number;
   herds: number[];
-  hay: number;
   manure: number;
   /** @state src/sim/agents.ts:425 */
   blocked?: Record<string, { kind: string; site: number; why: string; t: number }>;

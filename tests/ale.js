@@ -170,7 +170,8 @@ assert.deepStrictEqual(
   );
   assert.ok(s2.pawns[guests[0]].rel.get(host.holder).mem.ale, 'a memory of it');
   assert.deepStrictEqual(
-    checkState(s2).filter((x) => /ale|pours|stores|occasion/.test(x)),
+    // the start's hay is booked at the winter start (VB-1706), after the clock this test sets back to 0
+    checkState(s2).filter((x) => /ale|pours|stores|occasion/.test(x) && !/"kind":"start"/.test(x)),
     [],
     'invariants after (the clock was set by hand)',
   );

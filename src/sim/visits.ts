@@ -324,12 +324,16 @@ declare module '../types.ts' {
 // visit(village) (VB-289; design.md, Between villages: The suitor's visit): an unmarried pawn plans a winter's visit to a village beyond
 // a day's walk, there and back on its household's food; it sets out on its winter morning (sim/visits)
 register('visit', {
+  name: 'Go visiting',
+  does: "An unmarried person plans a winter visit to a village beyond a day's walk.",
   check: (st: State, c) => living(st, c.actor) || visitWhy(st, c.actor, c.target),
   run: (st: State, c) => planVisit(st, c.actor, c.target),
 });
 // sendVisit(son or daughter; args.village) (VB-1168): a head sends an unmarried child of its house on a winter's visit: the head's
 // choice, which every head makes at the round (seekVisit); the visit is then planned as the child's own
 register('sendVisit', {
+  name: 'Send on a visit',
+  does: 'A head sends an unmarried child of the house on a winter visit.',
   check: (st: State, c) => living(st, c.actor) || sendWhy(st, c.actor, c.target, c.args.village),
   run: (st: State, c) => planVisit(st, c.target, c.args.village),
 });

@@ -405,7 +405,11 @@ function startHay(st: State, days: number) {
   const doy = Math.floor(st.t / DAY) % YEAR_DAYS,
     left = doy >= 3 * SEASON_DAYS ? YEAR_DAYS - doy : 0;
   for (const hh of st.households)
-    if (!hh.dissolved) hh.hay = Math.round(householdHay(st, hh) * (days + left) * HERD.startMargin);
+    if (!hh.dissolved)
+      emit(st, 'hayStart', {
+        household: hh.id,
+        n: Math.round(householdHay(st, hh) * (days + left) * HERD.startMargin),
+      }); // into the barn by sim/stores (VB-1706)
 }
 
 // Whether the household has a team (team(st, hh) !== null), without making the list: read every step a ploughman works (VB-205).

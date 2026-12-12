@@ -38,6 +38,7 @@ import * as M_sim_facilityrecords from './facilityrecords.ts';
 import { seedPer } from './hunger.ts';
 import { builtTiles } from './fieldplans.ts';
 import { onField, farmsOf } from './fieldwork.ts';
+import { setStones } from './ground.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -218,7 +219,7 @@ function finishMeadow(st: State, f: Farmstead, hh: Household, plan: ProjectPlan)
   realiseStake(st, hh, tile);
   const loads = Math.round(gone / STONES_PER_LOAD);
   if (loads > 0) Stores.put(st, hh, 'stone/granite', loads, 'clear'); // VB-332: through the stores; cleared stone is granite (VB-733)
-  w.stones[tile] -= gone;
+  setStones(w, tile, w.stones[tile] - gone);
   clearScrub(st, tile); // its scrub cleared too, and it is tended (VB-091)
   emit(st, 'stepDone', { type: 'household', id: f.household, plan }); // the project is finished (sim/plans)
   addMeadow(st, f, hh, tile);
@@ -348,7 +349,7 @@ function hayLaid(m: Meadow, n: number) {
 // A load of hay is in the barn; with the farm's last one, the log tells how the hay stands against the winter.
 function hayIn(st: State, m: Meadow, hh: Household, f: Farmstead, a: Agent) {
   if (a.load === undefined) throw new Error(`${a.id} carries no load of hay`);
-  hh.hay += a.load * TRAVEL.hay;
+  Stores.put(st, hh, 'hay', a.load * TRAVEL.hay, 'mow');
   // the hay is in when no meadow's hay lies mown and none in grass is still to be mown this year: a meadow left in grass once the
   // household has the hay it wants (hayWanted) is not waited for (VB-2128: with no raking's 80%, the target is met before every meadow)
   const c = cal(st.t),
@@ -488,6 +489,8 @@ declare module '../types.ts' {
 // Make hay on any grass tile (Kim, 2 Dec): the player's task of hay at a tile of grass that is no meadow of the farm's mows it as a place
 // of the year (f.wild), as the head's own search above would; the verb lays the place out once the haymaking has opened.
 register('mowWild', {
+  name: 'Mow wild grass',
+  does: "Make hay on a tile of grass that is not one of the farm's meadows.",
   check: (st: State, c) => {
     const dead = living(st, c.actor as number);
     if (dead) return dead;

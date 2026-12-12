@@ -591,6 +591,8 @@ declare module '../types.ts' {
 // of its party's new farm, in the small village `village` if given, else a new one: nobody moves, no grain is taken, no household or
 // village is made (sim/sites: the site, its stake and its trail).
 register('stakeSite', {
+  name: 'Stake a site',
+  does: "Stake the site of a party's new farm.",
   check: stakeWhy,
   run: (st: State, c) => {
     Sites.stakeSite(st, c.args);
@@ -611,6 +613,8 @@ function leaveWhy(st: State, c: CommandOf<'leave'>) {
 // leave(site) (VB-787; design.md, Settling in steps, 4): the leader moves its party to the site's finished cottage: the household is
 // founded with it as head, and the village where the site is a new one; provisions to the harvest and seed, as the round reckoned them.
 register('leave', {
+  name: 'Leave for the site',
+  does: 'The party moves to its finished cottage on the new site.',
   check: leaveWhy,
   run: (st: State, c) => {
     const s = Sites.byId(st, c.target),

@@ -306,6 +306,8 @@ declare module '../types.ts' {
 // callAle: the actor, its household's holder, opens its house tonight for an ale evening on a barrel no occasion at its farm needs
 // (sim/occasions, VB-522); its village and the villages within reach are asked
 register('callAle', {
+  name: 'Call an ale evening',
+  does: 'Open the house tonight for an ale evening on a barrel spare.',
   check: (st: State, c) => free(st, c.actor) || cannotCallAle(st, c.actor),
   run: (st: State, c) => callAle(st, c.actor),
 });

@@ -1,10 +1,11 @@
-// @sys page/guide: the game's guide (VB-1124): every kind of work, where it is done, what it needs and what it gives, the things it names
+// @sys page/guide: the game's guide (VB-1124): every kind of work, where it is done, what it needs and what it gives, the deeds beside it
+// (VB-1537, sim/commands), the things it names
 // with what makes and uses each, and the crops; read from what the simulation declares (sim/kinds' records, PLACES and THINGS; the goods
 // registry; FOODS; CROPS), so that a kind added to the game appears here unchanged. Opened from the main menu and from plan mode
 // (the Plan tab's key, the plan tool's banner); it only reads.
 // What it says is what the rules have: an action's place, needs and gifts, and its hours as days of a middling hand's work. What an
 // action would bring on this farm this year is an estimate, a pawn's, and stays in plan mode (principle "The future is someone's estimate").
-const GUIDE_CHAPTERS = { work: 'Work', things: 'Things', crops: 'Crops' };
+const GUIDE_CHAPTERS = { work: 'Work', deeds: 'Deeds', things: 'Things', crops: 'Crops' };
 // A thing's icon in the panels' set (page/goodicons GOOD_PATHS), where its key is not already one.
 const THING_ICON = {
   sheaves: 'sheaves',
@@ -100,6 +101,26 @@ function guideWork() {
     })
     .join('');
 }
+// The deeds (VB-1537): what a pawn, a head or a village may do beside the work, each verb of sim/commands by the name and the line it
+// registers with, in their order; who may issue it where the verb names its sources. Read from the registry: no list is kept here.
+const DEED_WHO = {
+  player: 'the player',
+  pawn: 'a pawn',
+  meeting: 'a village meeting',
+  round: 'the moving round',
+  debug: 'the debug drawer',
+};
+function guideDeeds() {
+  return Object.entries(VB['sim/commands'].VERBS)
+    .map(([v, V]) => {
+      const who = (V.sources || []).map((x) => DEED_WHO[x] || x);
+      return (
+        `<details class="guide-row" data-deed="${esc(v)}"><summary><b>${esc(V.name)}</b></summary>` +
+        `<p class="guide-more">${esc(V.does)}${who.length ? ` ${esc(capital(`by ${who.join(' or ')} only.`))}` : ''}</p></details>`
+      );
+    })
+    .join('');
+}
 // A thing: what it is (the good it is in the registry, the food it is), what makes it and what uses it.
 function guideThings() {
   const { THINGS } = VB['sim/kinds'],
@@ -157,7 +178,13 @@ function drawGuide() {
     )
     .join('');
   $('guideBody').innerHTML =
-    guideChapter === 'work' ? guideWork() : guideChapter === 'things' ? guideThings() : guideCrops();
+    guideChapter === 'work'
+      ? guideWork()
+      : guideChapter === 'deeds'
+        ? guideDeeds()
+        : guideChapter === 'things'
+          ? guideThings()
+          : guideCrops();
 }
 // Open the guide at a chapter, and a row of it opened and shown (a kind's or a thing's key); from: the control to focus on closing.
 function showGuide(on, at = null, from = null) {
