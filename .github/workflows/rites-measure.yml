@@ -1,0 +1,33 @@
+# Temporary (VB-1404): the season's rite on a village's own days measured, 30 years a run; removed again before PR 857 merges.
+name: Rites measure
+on:
+  push:
+    branches: [claude/project-thread-isbkd6]
+    paths: [.github/workflows/rites-measure.yml]
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [3, 7, 11]
+        mode:
+          - '--days common'
+          - '--days own --spread 3'
+          - '--days own --spread 5'
+          - '--days own --spread 8'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tools/rites.js --scenario populous --seed ${{ matrix.seed }} --years 30 ${{ matrix.mode }} | tee rites.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rites-${{ matrix.seed }}-${{ strategy.job-index }}
+          path: rites.json
