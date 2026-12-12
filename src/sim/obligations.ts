@@ -64,8 +64,9 @@ export interface ObligationDraft {
   debt?: number;
 }
 
-// @state st.obligations: the obligations by id ({id: record}, an id never reused: st.obligationSeq is the next), each kept while it lives
-//   and for CLOSED_KEPT after it closes, then dropped at a year's turn (prune), unless a live debt's days still name it: {id, kind (a key of KINDS), debtor, creditor (party refs:
+// @state st.obligations: the obligations by id ({id: record}, an id never reused: st.obligationSeq is the next), each kept while it
+//   lives and for CLOSED_KEPT after it closes, then dropped at a year's turn (prune), unless a live debt's days still name it:
+//   {id, kind (a key of KINDS), debtor, creditor (party refs:
 //   {kind: 'household' | 'village' | 'pawn', id}), owes ({rations: n} or {hours: n}), due (the hour its term ends), every (hours from one
 //   term to the next, or null: a single term), enforcer (a party ref, or null: social only), status ('open', 'part', 'overdue' while it
 //   lives; a loan defaulted ('defaulted', VB-315) lives too, out of the due-queue, until its creditor presses, extends or forgives it
@@ -223,7 +224,7 @@ function rebuilt(st: State) {
     by: ObligationsBy = { debtor: {}, creditor: {} };
   const due = all
     .filter(running)
-    .sort((a, b) => a.due - b.due || a.id - b.id)
+    .sort((x, y) => x.due - y.due || x.id - y.id)
     .map((o) => o.id);
   for (const o of all) {
     if (!isLive(o)) continue;
@@ -614,16 +615,17 @@ function prune(st: State) {
     before = st.t - CLOSED_KEPT;
   for (const o of Object.values(all)) if (isLive(o) && o.kind === 'days' && o.debt !== undefined) named.add(o.debt);
   for (const o of Object.values(all))
-    if (!isLive(o) && (o.ended ?? o.due) <= before && !named.has(o.id)) {
+    if (o.ended !== undefined && o.ended <= before && !named.has(o.id)) {
       delete all[o.id]; // lint-allow: owner sim/obligations drops its own closed record
       VB.count.obligationsPruned++;
     }
 }
 // An older save's obligations, an array, become the record by id (12 Dec 2026)
-VB.migration(151, (st: State) => {
+VB.migration(97, (st: State) => {
   const all: unknown = st.obligations;
   if (!Array.isArray(all)) return;
-  st.obligations = Object.fromEntries(all.map((o: Obligation) => [o.id, o]));
+  for (const o of all as Obligation[]) if (!isLive(o) && o.ended === undefined) o.ended = o.since; // closed before 12 Dec: dropped at the next turn
+  st.obligations = Object.fromEntries((all as Obligation[]).map((o) => [o.id, o]));
   st.obligationSeq = all.length;
 });
 // ---- the heirs' shares (design.md, Handover and shares: Shares still owed) ----
