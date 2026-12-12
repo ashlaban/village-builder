@@ -228,7 +228,7 @@ function alertRoom() {
 }
 function renderYear() {
   const { hh, f } = playedHouse();
-  if (!hh) return;
+  if (!hh || !needsRead('year')) return;
   const Y = seasonView(hh, f),
     A = alertsShown(hh, f), // the alerts at three levels and the life events' badges (page/ui2alerts)
     room = alertRoom(),

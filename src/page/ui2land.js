@@ -494,6 +494,7 @@ function placeView(i, id, hh, f) {
   return { name: title, body: body + placeList(i), facts, acts };
 }
 function landMarks(id, hh, f) {
+  if (!needsRead('marks')) return;
   const O = Sim.supplyOutlook(st, hh.id),
     V = Sim.headView(st, hh.id),
     open = VB['sim/projects'].openOf(st, hh.id),

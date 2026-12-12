@@ -79,11 +79,12 @@ function decListHTML(list) {
   }
   return h;
 }
-// Each frame while a pawn is played: the count on the button, and the list while it is unfolded; written only when they change.
+// While a pawn is played: the count on the button, and the list while it is unfolded; read again per quarter game hour or player act
+// (page/ui2kit needsRead), written only when they change.
 function renderDec() {
   const id = played();
   u2.decwrap.hidden = id < 0;
-  if (id < 0) return;
+  if (id < 0 || !needsRead('dec')) return;
   const list = Sim.choices(st, id),
     ready = list.filter((d) => d.band === 'ready').length,
     key = `${ready}|${!u2.decp.hidden}|${JSON.stringify(decUI)}|${JSON.stringify(list.map((d) => [d.key, d.args, d.band, d.prereqs.map((p) => p.have)]))}`;
