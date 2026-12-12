@@ -12,6 +12,13 @@ import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
 import { hasTeam } from './herds.ts';
 import * as Lying from './lying.ts';
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    carts: Cart[];
+    cartMiss: number;
+  }
+}
 // wear with each trip and are mended; the head counts the loads that found no cart free and begins another through the verb project (VB-678)
 // Design: design.md, Carts. A pawn taking a load from the field takes the household's best free cart: an ox cart if its team is free, else a
 // hand cart, else the load goes on the back (TRAVEL). Today only sheaves are carried by the load (sim/kinds, haul); hay, firewood and manure

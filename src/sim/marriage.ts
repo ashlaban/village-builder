@@ -36,6 +36,12 @@ import { refreshRoles, membersOf, handOn, heirFor, extinct, setGuardian, transfe
 import { goBack } from './trust.ts';
 import { meansOf, sideScore, askerOf, askedOf, askedBy, asksMatch } from './matching.ts';
 import * as Courting from './courting.ts';
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    expected?: any;
+  }
+}
 //   `handover`: the first in line answers, a no passes it on; VB-824), and the basis `match` of sim/offers (VB-690): what may be offered,
 //   who answers, what a yes, a no and a lapse do (split from sim/lifecycle, VB-876)
 

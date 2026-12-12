@@ -624,93 +624,16 @@ export interface Quern {
 export interface Household {
   id: number;
   farmstead: number;
-  /** @state src/sim/records.ts:308 */
-  members: any[];
   holder: number;
-  /** @state src/sim/whetstone.ts:73 */
-  whetstone: any;
-  /** @state src/sim/whetstone.ts:75 */
-  grindstone: any;
-  /** @state src/sim/quern.ts:44 */
-  quern: Quern | null;
-  hungryDays: number;
-  seedSeason: number;
-  hunger: number;
-  /** @state src/sim/hunger.ts:18 */
-  cold: number;
-  coldLog: number[];
-  dry: number;
-  dryLog: number[];
-  waterDay: number;
-  cookDay: number;
-  dissolved: boolean;
   herds: number[];
   hay: number;
-  /** @state src/sim/byre.ts:25 */
-  haySpoilt: number;
-  /** @state src/sim/drying.ts:78 */
-  boat: any;
-  /** @state src/sim/tar.ts:66 */
-  tarPit: any;
-  /** @state src/sim/carts.ts:42 */
-  carts: Cart[];
-  /** @state src/sim/carts.ts:44 */
-  cartMiss: number;
-  /** @state src/sim/larder.ts:5 */
-  larder: any[];
-  /** @state src/sim/pot.ts:24 */
-  fresh: any[];
-  fodderDay: number;
-  milkDay: number;
   manure: number;
-  /** @state src/sim/dig.ts:103 */
-  digAt?: DigAt;
-  /** @state src/sim/saltpan.ts:37 */
-  saltAt?: any;
-  /** @state src/sim/work.ts:164 */
-  workHours?: number[];
-  /** @state src/sim/ironwork.ts:104 */
-  tools?: number;
-  /** @state src/sim/leather.ts:38 */
-  harness?: number;
-  /** @state src/sim/chores.ts:38 */
-  waterFor?: number;
-  /** @state src/sim/yields.ts:27 */
-  yields?: HouseholdYields;
-  /** @state src/sim/grazing.ts:216 */
-  pasture?: Pasture;
-  /** @state src/sim/loans.ts:357 */
-  seedAskedIn?: number;
-  /** @state src/sim/loans.ts:144 */
-  seedLent?: any;
   /** @state src/sim/agents.ts:425 */
   blocked?: Record<string, { kind: string; site: number; why: string; t: number }>;
-  /** @state src/sim/class.ts:18 */
-  livelihood?: Livelihood;
-  /** @state src/sim/loans.ts:283 */
-  borrowedIn?: number;
-  /** @state src/sim/help.ts:66 */
-  askedIn?: number;
-  marshDay?: number;
-  /** @state src/sim/help.ts:255 */
-  giftedIn?: number;
-  /** @state src/sim/textile.ts:41 */
-  loom?: any;
-  /** @state src/sim/occasions.ts:29 */
-  harvestIn?: number;
-  /** @state src/sim/followers.ts:271 */
-  clientIn?: number;
-  /** @state src/sim/help.ts:90 */
-  fellShort?: number;
-  /** @state src/sim/marriage.ts:111 */
-  expected?: any;
   guardian?: number | null;
-  ward?: number | null;
   // documented by an @state line, not seen in the probe runs
   /** @state src/sim/disputes.ts:8 */
   grievance?: any;
-  /** @state src/sim/gathering.ts:36 */
-  gathering?: HouseholdGathering;
 }
 
 /** A person as sim/records person makes one: the pawn without what the systems fill in once the state is built (sim/society, attitudes, traits, skills, ties, relations). */

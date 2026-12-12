@@ -18,6 +18,17 @@ import * as Dress from './dress.ts';
 import * as Pottery from './pottery.ts';
 import * as Storehouse from './storehouse.ts';
 import { isOpen } from './landyear.ts';
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    hungryDays: number;
+    hunger: number;
+    cold: number;
+    coldLog: number[];
+    dry: number;
+    dryLog: number[];
+  }
+}
 // @state household.cold, coldLog: written here
 
 // The seed kept for a field: the standing plan's target (from its culture's template, sim/plans; VB-252), the crop's seed (barley's) before it has one.

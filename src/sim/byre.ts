@@ -40,6 +40,14 @@ import * as M_sim_facilityrecords from './facilityrecords.ts';
 import { trample } from './fields.ts';
 import { isStanding } from './landyear.ts';
 import { fenceCondition } from './belongings.ts';
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    haySpoilt: number;
+    fodderDay: number;
+    milkDay: number;
+  }
+}
 // is, shearing at the fold, and hunger in the byre
 // @state household.haySpoilt: written here
 

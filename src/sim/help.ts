@@ -13,6 +13,14 @@ import { bufferOf } from './traits.ts';
 import { reserved, grainOf } from './stores.ts';
 import { dailyNeed, storeRoom } from './hunger.ts';
 import { kinHouseholds, carrierOf, assessGift } from './exchange.ts';
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    askedIn?: number;
+    giftedIn?: number;
+    fellShort?: number;
+  }
+}
 // further away), for how much and when (at its plan's review, once a season, until the harvest; VB-691), each ask an offer on the basis
 // `ask` (sim/exchange) the one asked answers; and the village store's yearly filling, called by its alderman, each quarter a command
 // `give`; the store gives and is filled only through its alderman at home (VB-673)

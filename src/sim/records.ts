@@ -10,6 +10,12 @@ import * as M_sim_events from './events.ts';
 import * as Crowding from './crowding.ts';
 import * as Graph from './graph.ts';
 import type { Kit } from './scenarios.ts';
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    members: any[];
+  }
+}
 // record of events, a pawn's events as positions in it, and the yearly fold of its routine events (VB-199)
 
 // ---- the record of events (VB-075) ----

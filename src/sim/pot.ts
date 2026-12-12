@@ -6,6 +6,13 @@ import { CROPS } from './crops.ts';
 import { log, atFarm } from './records.ts';
 import { keepsDays } from './goods.ts';
 import * as Stores from './stores.ts';
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    seedSeason: number;
+    fresh: any[];
+  }
+}
 // touched; the pot, where the cook makes the coming day's meals from fresh food, dried fish and grain, and a pot of several foods goes further
 // Design: design.md, Economy and jobs (Goods and the farming year: Mixed meals, Meals); VB-119 (Kim, 30 Oct, 10 and 11 Nov). Beside sim/stores,
 // whose operations it moves food with (record, put, take, takeSpare, cookLarder), as sim/dig: the stores module is at the lint's size.
