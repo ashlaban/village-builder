@@ -15,7 +15,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        seed: [3, 7, 11, 42]
+        map: [medium]
+        seed: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,9 +26,9 @@ jobs:
       - run: npm ci
       - run: |
           mkdir -p out
-          node tools/sim.js --scenario populous --seed ${{ matrix.seed }} --map small --years 20 --report accounts --json --save out/populous-small-s${{ matrix.seed }}-y20.json.gz > out/accounts-s${{ matrix.seed }}.json 2> out/log-s${{ matrix.seed }}.txt
+          node tools/sim.js --scenario populous --seed ${{ matrix.seed }} --map ${{ matrix.map }} --years 20 --report accounts --json --save out/populous-${{ matrix.map }}-s${{ matrix.seed }}-y20.json.gz > out/accounts-${{ matrix.map }}-s${{ matrix.seed }}.json 2> out/log-${{ matrix.map }}-s${{ matrix.seed }}.txt
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: together-s${{ matrix.seed }}
+          name: together-${{ matrix.map }}-s${{ matrix.seed }}
           path: out/
