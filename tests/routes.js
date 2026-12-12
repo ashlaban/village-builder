@@ -316,6 +316,8 @@ const grid = (COLS, ROWS) => {
     st.pathCache.clear();
     w.water.fill(1);
     w.water[0] = 0;
+    w.water[15] = 0; // land, cut off by water from tile 0 (a walk begun in water would wade ashore: findRoute)
+    w.biome[15] = w.biome[0];
     assert.deepStrictEqual(route(st, 0, 15), [15]);
     const fallbacks = st.routeFallbacks,
       misses = VB.count.routeSearch;
@@ -384,6 +386,32 @@ const grid = (COLS, ROWS) => {
     again !== kept && again.includes(wet) && fresh().every((t, i) => again[i] === t),
     'a tile that can now be stood on has the lists searched again',
   );
+}
+// Wading (Kim, 12 Dec 2026): a pawn cut off from home by the thaw wades, slowly; only when cut off. A strip of land, a channel of water,
+// and an islet: the islet has no dry route to the land; wadeHome finds the wet one, puts it in the cache, and counts its wet steps; with a
+// dry way round it wades nothing.
+{
+  const COLS = 12,
+    w = grid(COLS, 3),
+    { wadeHome, hasRoute: dry, ROUTE } = VB['sim/routes'];
+  for (let r = 0; r < 3; r++) for (const c of [5, 6]) w.water[r * COLS + c] = 1; // the channel, from top to bottom
+  const st = { w, pathCache: new Map(), routeFallbacks: 0, routeDirty: new Set() },
+    home = 1 * COLS + 1,
+    islet = 1 * COLS + 10;
+  check(!dry(st, islet, home), 'the islet has no dry route home');
+  check(findRoute(w, islet, home) === null, 'nor does a walk that does not wade');
+  const n = wadeHome(st, islet, home),
+    p = route(st, islet, home);
+  check(n === 2, `the channel waded is two tiles wide (${n})`);
+  check(
+    p[0] === islet && p[p.length - 1] === home && p.some((t) => w.water[t]),
+    'the walk home reads the wet route from the cache',
+  );
+  check(routeCost(w, p) > 0 && ROUTE.wade > 1, 'wading is slow');
+  w.water[2 * COLS + 5] = 0;
+  w.water[2 * COLS + 6] = 0; // a ford at the bottom row: a dry way round
+  st.pathCache.clear();
+  check(wadeHome(st, islet, home) === 0, 'with a dry way, it does not wade');
 }
 if (failed) process.exit(1);
 console.log('routes ok');

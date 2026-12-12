@@ -61,12 +61,13 @@ function deathRoll(st: State, p: Pawn, u = rnd(st.rng.deaths)): string | null {
 // The cause of a death at health 0 (VB-1541, VB-2030): the largest of the drains the household's days kept put on it (hh.dry and hh.cold,
 // the means of the days kept, at HEALTH.dry and HEALTH.cold a day, against hunger's drain now): thirst, cold (a house without wood, with
 // grain in the barn: the pawn froze, not starved), or starvation, which is also the cause when none of them stands out.
+// @reads pawn.soaked: a wader's chill (sim/hunger), read beside the house's cold as hh.cold is; sim/hunger's exports are full (VB-1737)
 function gaveOut(st: State, p: Pawn) {
   const hh = p.household == null || !st.households ? null : st.households[p.household];
   if (!hh) return 'starvation';
   const hungry = HEALTH.drain * p.hunger * p.hunger,
     thirst = hh.dry > 0 ? HEALTH.dry * hh.dry : 0,
-    chill = hh.cold > 0 ? HEALTH.cold * hh.cold : 0;
+    chill = (hh.cold > 0 ? HEALTH.cold * hh.cold : 0) + (p.soaked ? HEALTH.cold * HEALTH.soak * p.soaked : 0); // a wader not warmed
   if (thirst > hungry && thirst >= chill) return 'thirst';
   return chill > hungry ? 'cold' : 'starvation';
 }

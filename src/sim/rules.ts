@@ -204,6 +204,7 @@ const HEALTH = {
   seedBelow: 50, // a household eats its seed only when a member's health is below this (Kim, 8 Dec: seed is eaten last, before starving)
   riskSlope: 25,
   slow: 0.3,
+  soak: 15, // a winter wader not warmed: HEALTH.cold times this a day (sim/hunger soak; Kim, 12 Dec 2026)
 };
 // The scenario "The market town" (VB-778; a test bed, known to decay): `plots` plot households set within 2 steps of each other, at the
 // village with most people within `reach` hex steps (about a day's walk). Read at the start only; no rule reads it afterwards.
