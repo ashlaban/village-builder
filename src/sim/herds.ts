@@ -333,7 +333,10 @@ function foundersHerds(st: State, alone = false) {
       sheep.rams = k === 0 ? 1 : 0;
     }
   });
-  startHay(st, HERD.stall[1] + HERD.stallDays);
+  // the lone settler lands with a winter's hay more (Kim, 12 Dec): its first summer goes to the shelter, the fields and the water, and
+  // a lone hand mows little (solo, 8 seeds, 5 years: hungry days 35 -> 5, a cow kept on 5 farms of 8 against 2); its herd stays the
+  // village's first, whose oxen plough and whose two cows milk (one cow and no oxen cost a third of the grain and a settler starved)
+  startHay(st, HERD.stall[1] + HERD.stallDays * (alone ? 2 : 1));
 }
 // Populous: 3 in 4 farms keep cattle (2 to 4 cows by household size, a heifer at half of them), half keep 4 to 8 ewes; in each village the
 // farm with most cows keeps the bull and the one with most ewes the ram; a farm of 3 or more cows keeps a pair of oxen if the byre has room.
