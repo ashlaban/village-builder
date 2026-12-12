@@ -105,6 +105,8 @@ const BOND_STEN = {
   dislikes: `<path d="${HEART_STEN}"/><path class="c" d="M12.5 6.5l-2.5 4.5 4 2.5-2.5 6"/>`,
   enemy: '<path class="l" d="M4 4l13 13M20 4L7 17M14.5 19.5l5-5M9.5 19.5l-5-5M17 17l3 3M7 17l-3 3"/>',
 };
+// a trait's icon, on the cards and the pawn's panel alike (the icon review, 12 Dec 2026: one drawing a trait)
+const traitIcon = (k) => drawings(svgIcon(24, 24, TRAIT_PATHS[k], ICON_STROKE), { stencil: TRAIT_STEN[k] });
 const bondIcon = (k) => drawings(svgIcon(24, 24, BOND_PATHS[k], ICON_STROKE), { stencil: BOND_STEN[k] });
 // A person's state in its family (VB-1035), where no other person's chip can say it: one ring; the two rings, one of them faded;
 // a figure great with child; a mother with a swaddled child.
@@ -132,7 +134,7 @@ const stateIcon = (k) => drawings(svgIcon(24, 24, STATE_PATHS[k], ICON_STROKE), 
 // The occasions (sim/occasions; VB-1032), one icon a kind, each an icon the interface has already: the two bubbles of who speaks, the
 // cross of piety, the rings, the tear of the grieving, the tankard. The map's mark of a gathering draws the same path (page/gathering).
 // the fair's booth: a roof, its posts and counter, a pennant on top
-const FAIR_PATH = '<path d="M3 10l9-5 9 5z"/><path d="M5 10v10M19 10v10M5 15h14"/><path d="M12 5V2l3 1-3 1"/>';
+const FAIR_PATH = ACT_PATHS.booth;
 const OCCASION_PATHS = {
   meeting: TRAIT_PATHS.sociability,
   rite: TRAIT_PATHS.piety,
@@ -150,7 +152,7 @@ const OCCASION_STEN = {
   funeral: GOOD_STEN.grieving,
   ale: ACT_STEN.ale,
   call: TRAIT_STEN.sociability,
-  gathering: FAIR_PATH,
+  gathering: ACT_STEN.booth,
   harvest: TRAIT_STEN.sociability,
 };
 const occasionIcon = (k) => drawings(svgIcon(24, 24, OCCASION_PATHS[k], ICON_STROKE), { stencil: OCCASION_STEN[k] });

@@ -3,7 +3,8 @@ name: Pages
 # in the repository; the Markdown documents are rendered by the same Jekyll build that "Deploy from a branch" ran, so BACKLOG.html
 # and QUESTIONS.html keep their addresses. docs/roadmap.html is made here by tools/roadmap.js from the backlog and its git history,
 # so the checkout fetches the whole history. docs/usage.html is made by tools/usage-page.js from the measured runs of docs/agents/usage,
-# and docs/agents.html by tools/agents-page.js from the skills and agents of .claude/. docs/design/index.json is made by
+# and docs/agents.html by tools/agents-page.js from the skills and agents of .claude/; docs/icons.html, the icon registry, by
+# tools/icons-page.js from the page's icon files. docs/design/index.json is made by
 # tools/design-index.js for docs/design-page.js, which decorates the design's pages. Needs Settings, Pages, Source: GitHub Actions.
 on:
   push:
@@ -37,6 +38,8 @@ jobs:
         run: node tools/usage-page.js
       - name: The skills and agents page, from .claude/
         run: node tools/agents-page.js
+      - name: The icon registry, from the page's icon files
+        run: node tools/icons-page.js
       - name: The design's index, for its pages' links (docs/design-page.js)
         run: node tools/design-index.js
       - uses: actions/jekyll-build-pages@v1
@@ -51,6 +54,8 @@ jobs:
         run: cmp docs/usage.html _site/docs/usage.html
       - name: The skills and agents page is in the site
         run: cmp docs/agents.html _site/docs/agents.html
+      - name: The icon registry is in the site
+        run: cmp docs/icons.html _site/docs/icons.html
       - name: Check the rendered backlog and its filter
         run: node tests/backlog-page.js
       - name: Check the rendered design pages and their decorations

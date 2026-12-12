@@ -67,6 +67,48 @@ const ACT_PATHS = {
   wall: '<path d="M3 5h18v14H3zM3 9.7h18M3 14.3h18M9 5v4.7M15 9.7v4.6M9 14.3V19"/>',
   roof: '<path d="M2 14L12 4l10 10M6 19h12"/>',
   lock: '<path d="M5.5 10.5h13V21h-13zM8.5 10.5v-3a3.5 3.5 0 0 1 7 0v3"/>',
+  // the icon review (12 Dec 2026): fire, forge, sweep, shear, buy, the fair's booth, a well, a mill; and the places, tools and crafts of
+  // the systems planned (mine, smith, merchant, skipper, church, towns, estate), drawn ahead (tools/icons-page.js marks them planned)
+  flame:
+    '<path d="' +
+    'M12 18c-3 0-5-2-5-4.5 0-2.7 2-4 2.7-7 1.2 1.2 2 2.3 2 3.8.8-.8 1.2-1.9 1.2-3 2.3 1.5 4.1 3.8 4.1 6.2 0 2.5-2 4.5-5 4.5z"/>' +
+    '<path d="M4 21.5l16-3M4 18.5l16 3"/>',
+  anvil:
+    '<path d="M2.5 7.5h15.5V11c-2 0-3.5 1-3.5 2.5H9.5C9.5 10.5 6.5 8.8 2.5 7.5z"/><path d="M10 13.5l-1 4h6l-1-4M6.5 20.5h11v-3h-11z"/>',
+  broom:
+    '<path d="M18 3l-6.5 10.5"/><path d="M8.5 12l5.5 3-2 6.5c-3.2-.4-6-2-8.5-4.5z"/><path d="M7.5 19l2-4M10.3 20.6l1.8-4.2"/>',
+  shears: '<path d="M9 13V7a3 3 0 0 1 6 0v6"/><path d="M9 13l-2 8.5 3.5-8.5M15 13l2 8.5-3.5-8.5"/>',
+  purse:
+    '<path d="M6 8h6l-1 2c2.5 1.2 4 3.5 4 6 0 2.2-2 3.5-6 3.5S3 18.2 3 16c0-2.5 1.5-4.8 4-6z"/><path d="M5 5.5l4 2 4-2"/>' +
+    '<circle cx="17.5" cy="10" r="3.5"/><path d="M17.5 8.5v3"/>',
+  booth: '<path d="M3 10l9-5 9 5z"/><path d="M5 10v10M19 10v10M5 15h14"/><path d="M12 5V2l3 1-3 1"/>',
+  well: '<ellipse cx="7.5" cy="16.5" rx="4.5" ry="1.6"/><path d="M3 16.5V21h9v-4.5M16 21V9.5M3 4.5l18 7.5M5.5 5.5v9"/>',
+  mill:
+    '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/>' +
+    '<path d="M12 4v6M12 14v6M4 12h6M14 12h6M6.3 6.3l4.3 4.3M13.4 13.4l4.3 4.3M17.7 6.3l-4.3 4.3M10.6 13.4l-4.3 4.3"/>',
+  church: '<path d="M4 21V9l3-6 3 6v12M10 21h11v-7l-5.5-4.5L10 13M4 9h6M7 14v3M14.5 21v-3.5h2V21"/>',
+  manor: '<path d="M2.5 21V11.5h19V21M1.5 11.5L6 6h12l4.5 5.5M6.5 21v-5.5H9V21M12 15h2M17 15h2M12 18.3h2M17 18.3h2"/>',
+  townhouses:
+    '<path d="M2 21V9l3.5-4L9 9v12M9 21V7l3-3.5L15 7v14M15 21V11l3.5-4 3.5 4v10M2 21h20M5.5 14v2M12 11v2M18.5 15v2"/>',
+  marketcross: '<path d="M12 3v12M8.5 6.5h7M7 15h10v3H7zM4 18h16v3H4z"/>',
+  guild: '<path d="M3 3v18M3 5h13M8 5v3M14 5v3"/><path d="M7 8h8v7l-4 3-4-3z"/><path d="M11 10.5v4M9 12.5h4"/>',
+  jetty: '<path d="M2 8h14v2.5H2zM5 10.5v10M9.5 10.5v10M14 10.5v10M2 16c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/>',
+  furnace:
+    '<path d="M6 21L8 6h8l2 15zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4M7.3 11h9.4"/><path d="M12 5c-1.5-1.5-1-3 0-4 1 1 1.5 2.5 0 4z"/>',
+  charcoal: '<path d="M2.5 20c1-6 5-9 9.5-9s8.5 3 9.5 9zM12 11V8.5M12.5 6.5c-1.2-1-.3-2.2 1-2.8M8 16.5h8"/>',
+  pick: '<path d="M13 8L6.5 21"/><path d="M3.5 8.5C7 4.5 15 3 20.5 6 15 5.5 8.5 6.5 3.5 8.5z"/>',
+  tongs: '<path d="M4 21L14 7l1-4M10 21L12 9l5-5"/><circle cx="12.7" cy="9" r="1"/>',
+  scales:
+    '<path d="M12 3v17M7 20h10M4 6h16M4 6l-2.5 6M4 6l2.5 6M20 6l-2.5 6M20 6l2.5 6M1.5 12h5a2.5 2 0 0 1-5 0zM17.5 12h5a2.5 2 0 0 1-5 0z"/>',
+  sled: '<path d="M3 17.5h15c2 0 3-1 3-3M5.5 17.5v-3M14.5 17.5v-3M5 8.5h11V14H5zM5 11.2h11"/>',
+  net: '<path d="M4 4h16l-3 16H7zM9 4l1.2 16M15 4l-1.2 16M4.8 9h14.4M5.6 14.5h12.8"/>',
+  anchor:
+    '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 10h8M4.5 14c0 4 3.5 7 7.5 7s7.5-3 7.5-7M2.5 16l2-2.5 2 2.5M17.5 16l2-2.5 2 2.5"/>',
+  spindle:
+    '<path d="M12 2v20M7.5 16h9l-1.3 3H8.8zM9 5h6c.5 2.5.5 6 0 8.5H9c-.5-2.5-.5-6 0-8.5zM9.3 8h5.4M9.3 11h5.4"/>',
+  loom:
+    '<path d="M4 21.5L6 3M20 21.5L18 3M4.5 4h15v2.5h-15zM9 6.5v9M12 6.5v9M15 6.5v9"/><circle cx="9" cy="17.5" r="1.2"/>' +
+    '<circle cx="12" cy="17.5" r="1.2"/><circle cx="15" cy="17.5" r="1.2"/>',
 };
 // The same acts as stencils (VB-1162), by ACT_PATHS' keys.
 const HOUSE_STEN = 'M2.5 11.5l9.5-8.5 9.5 8.5h-2.8V21H5.3v-9.5z';
@@ -147,11 +189,70 @@ const ACT_STEN = {
   wall: '<path d="M3 5h18v14H3z"/><path class="c" d="M3 9.7h18M3 14.3h18M9 5v4.7M15 9.7v4.6M9 14.3V19"/>',
   roof: '<path d="M2 14L12 4l10 10-2 2-8-8-8 8z"/><path class="l" d="M6 19h12"/>',
   lock: '<path d="M5.5 10.5h13V21h-13z"/><path class="l" d="M8.5 10.5v-3a3.5 3.5 0 0 1 7 0v3"/>',
+  // the icon review's (12 Dec 2026), as ACT_PATHS
+  flame:
+    '<path d="' +
+    'M12 18c-3 0-5-2-5-4.5 0-2.7 2-4 2.7-7 1.2 1.2 2 2.3 2 3.8.8-.8 1.2-1.9 1.2-3 2.3 1.5 4.1 3.8 4.1 6.2 0 2.5-2 4.5-5 4.5z"/>' +
+    '<path class="l" d="M4 21.5l16-3M4 18.5l16 3"/>',
+  anvil:
+    '<path d="M2.5 7h16v4.2c-2 0-3.3 1-3.3 2.6H9.2C9.2 10.6 6.3 8.6 2.5 7z"/><path d="M9.8 13.8h4.4l1 3.4H8.8z"/>' +
+    '<rect x="6" y="17.6" width="12" height="3.4" rx=".5"/>',
+  broom:
+    '<path class="l" d="M18 3l-6.5 10.5"/><path d="M8.5 12l5.5 3-2 6.5c-3.2-.4-6-2-8.5-4.5z"/><path class="c" d="M7.5 19l2-4M10.3 20.6l1.8-4.2"/>',
+  shears:
+    '<path class="l" d="M9 13V7a3 3 0 0 1 6 0v6"/><path d="M8.5 12.5H11L7 21.5z"/><path d="M13 12.5h2.5l1.5 9z"/>',
+  purse:
+    '<path d="M6 8h6l-1 2c2.5 1.2 4 3.5 4 6 0 2.2-2 3.5-6 3.5S3 18.2 3 16c0-2.5 1.5-4.8 4-6z"/><path class="l" d="' +
+    'M5 5.5l4 2 4-2"/><circle cx="17.5" cy="10" r="3.8"/><path class="c" d="M17.5 8.3v3.4"/>',
+  booth:
+    '<path d="M3 10l9-5 9 5z"/><path class="l" d="M5 10.5v10M19 10.5v10"/><rect x="4.5" y="14" width="15" height="2.8"/><path d="M12 5V1.8l3.2 1.2L12 4.2z"/>',
+  well: '<path d="M2.8 16.5c0-1 2.1-1.8 4.7-1.8s4.7.8 4.7 1.8V21.5H2.8z"/><path class="l" d="M16 21V9.5M3 4.5l18 7.5M5.5 5.5v8"/>',
+  mill: '<circle class="l" cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.8"/><path class="l" d="M12 4v16M4 12h16M6.3 6.3l11.4 11.4M17.7 6.3L6.3 17.7"/>',
+  church:
+    '<path d="M4 21V9l3-6.5L10 9v12z"/><path d="M10.6 21v-7.8l5-4.2 5.4 4.4V21z"/><path class="c" d="M7 14v3M14.5 21v-3.5H17V21"/>',
+  manor:
+    '<path d="M1.5 11.5L6 6h12l4.5 5.5z"/><path d="M2.5 12.2h19V21h-19z"/><path class="c" d="M6.5 21v-5.5H9V21M12 15h2M17 15h2M12 18.3h2M17 18.3h2"/>',
+  townhouses:
+    '<path d="M2 21V9l3.5-4.2L8.6 9v12z"/><path d="M9.2 21V7L12 3.5 14.8 7v14z"/><path d="M15.4 21V11l3.3-4 3.3 4v10z"/>' +
+    '<path class="c" d="M5.5 14v2.2M12 11v2.2M18.7 15v2.2"/>',
+  marketcross:
+    '<path class="l" d="M12 3v12.5M8.5 6.5h7"/><rect x="7" y="15" width="10" height="3"/><rect x="4" y="18.4" width="16" height="2.8"/>',
+  guild:
+    '<path class="l" d="M3 3v18M3 5h13M8 5v3M14 5v3"/><path d="M6.5 8h9v7.3L11 18.5l-4.5-3.2z"/><path class="c" d="M11 10.3v4.4M8.8 12.5h4.4"/>',
+  jetty:
+    '<rect x="2" y="7.5" width="14" height="3" rx=".5"/><path class="l" d="M5 10.5v10M9.5 10.5v10M14 10.5v10M2 16c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/>',
+  furnace:
+    '<path d="M5.8 21L8 6h8l2.2 15z"/><path class="c" d="M9.5 21v-4a2.5 2.5 0 0 1 5 0v4M7.4 11h9.2"/><path d="M12 5c-1.6-1.5-1.2-3 0-4 1.2 1 1.6 2.5 0 4z"/>',
+  charcoal:
+    '<path d="M2.5 20c1-6 5-9 9.5-9s8.5 3 9.5 9z"/><path class="l" d="M12 10.5V8.5M12.5 6.5c-1.2-1-.3-2.2 1-2.8"/><path class="c" d="M8 16.5h8"/>',
+  pick: '<path class="l" d="M13 8L6.5 21"/><path d="M3 9C6.5 4.5 15 2.6 21 6 15 5.6 8.5 6.6 3 9z"/>',
+  tongs: '<path class="l" d="M4 21L14 7l1-4M10 21L12 9l5-5"/><circle cx="12.7" cy="9" r="1.6"/>',
+  scales:
+    '<path class="l" d="M12 3v17M7 20.5h10M4 6h16M4 6l-2.5 6M4 6l2.5 6M20 6l-2.5 6M20 6l2.5 6"/><path d="' +
+    'M1 12h6a3 2.5 0 0 1-6 0z"/><path d="M17 12h6a3 2.5 0 0 1-6 0z"/>',
+  sled: '<path class="l" d="M3 17.5h15c2 0 3-1 3-3M5.5 17.5v-3M14.5 17.5v-3"/><path d="M5 8h11v6H5z"/><path class="c" d="M5 11h11"/>',
+  net: '<path class="l" d="M4 4h16l-3 16H7zM9 4l1.2 16M15 4l-1.2 16M4.8 9h14.4M5.6 14.5h12.8"/>',
+  anchor:
+    '<circle class="l" cx="12" cy="5" r="2"/><path class="l" d="M12 7v14M8 10h8M4.5 14c0 4 3.5 7 7.5 7s7.5-3 7.5-7"/><path d="' +
+    'M2 16.5l2.5-3.5 2.5 3.5zM17 16.5l2.5-3.5 2.5 3.5z"/>',
+  spindle:
+    '<path class="l" d="M12 2v20"/><path d="M7.5 16h9l-1.3 3H8.8z"/><path d="M9 5h6c.5 2.5.5 6 0 8.5H9c-.5-2.5-.5-6 0-8.5z"/>' +
+    '<path class="c" d="M9.3 8h5.4M9.3 11h5.4"/>',
+  loom:
+    '<path class="l" d="M4 21.5L6 3M20 21.5L18 3"/><rect x="4.5" y="3.8" width="15" height="2.8"/>' +
+    '<path class="l" d="M9 6.5v9M15 6.5v9"/><circle cx="9" cy="17.8" r="1.6"/><circle cx="15" cy="17.8" r="1.6"/>' +
+    '<path class="l" d="M12 6.5v9"/><circle cx="12" cy="17.8" r="1.6"/>',
+  qfront: '<path class="l" d="M10.5 11h9.5M10.5 16h9.5M10.5 21h9.5M5 10V3.5M2 6.5l3-3 3 3"/>',
+  qback: '<path class="l" d="M10.5 3h9.5M10.5 8h9.5M10.5 13h9.5M5 14v6.5M2 17.5l3 3 3-3"/>',
 };
+// an act's icon; a name the acts do not draw but the goods do is the good's (a job shows what it gives: timber, the cart, a boat),
+// and any other takes the hoe
 const actIcon = (k) =>
-  drawings(svgIcon(24, 24, ACT_PATHS[k] || ACT_PATHS.hoe, ICON_STROKE), {
-    stencil: ACT_PATHS[k] ? ACT_STEN[k] : ACT_STEN.hoe,
-  });
+  ACT_PATHS[k]
+    ? drawings(svgIcon(24, 24, ACT_PATHS[k], ICON_STROKE), { stencil: ACT_STEN[k] })
+    : GOOD_PATHS[k]
+      ? goodIcon(k)
+      : drawings(svgIcon(24, 24, ACT_PATHS.hoe, ICON_STROKE), { stencil: ACT_STEN.hoe });
 // a job kind's icon (sim/kinds); a kind not named here takes the hoe
 const KIND_ICON = {
   sow: 'sow',
@@ -181,17 +282,17 @@ const KIND_ICON = {
   milk: 'pail',
   restore: 'build',
   foundation: 'build',
-  walls: 'build',
-  roof: 'build',
+  walls: 'wall',
+  roof: 'roof',
   mend: 'fence',
-  smelt: 'build',
-  mendtools: 'build',
+  smelt: 'furnace',
+  mendtools: 'anvil',
   poles: 'chop',
   cobble: 'build',
   harness: 'build',
-  spin: 'build',
-  weave: 'build',
-  loom: 'build',
+  spin: 'spindle',
+  weave: 'loom',
+  loom: 'loom',
   workfence: 'fence',
   plow: 'hoe',
   repair: 'build',
@@ -203,4 +304,63 @@ const KIND_ICON = {
   break: 'spade',
   reclaim: 'spade',
   meadow: 'spade',
+  // the icon review (12 Dec 2026): every kind its own icon, an act's or a good's (actIcon), none left on the hoe but those of the hoe
+  hunt: 'hunt',
+  shear: 'shears',
+  buy: 'purse',
+  sweep: 'well', // the well's sweep, its long lifting pole
+  fire: 'flame',
+  blaze: 'chop', // a trail blazed: marks cut in the trees
+  forge: 'anvil',
+  booth: 'booth',
+  boothwater: 'water',
+  shelter: 'shelter',
+  green: 'green',
+  well: 'well',
+  wellstone: 'well',
+  housewell: 'well',
+  barnbase: 'barn',
+  barnwalls: 'barn',
+  barnroof: 'barn',
+  byrewalls: 'byre',
+  byreroof: 'byre',
+  storewalls: 'storehouse',
+  storeroof: 'storehouse',
+  rebuildwalls: 'wall',
+  rebuildroof: 'roof',
+  timberroof: 'roof',
+  timberframe: 'timber',
+  turngate: 'fence',
+  firewood: 'wood',
+  cutpile: 'wood',
+  leftTimber: 'timber',
+  leftGrain: 'grain',
+  leftHay: 'hay',
+  leftCart: 'cart',
+  cart: 'cart',
+  mendcart: 'cart',
+  boat: 'boat',
+  tarboat: 'boat',
+  tarpit: 'tar',
+  burntar: 'tar',
+  tarhouse: 'tar',
+  boilsalt: 'salt',
+  boilaway: 'salt',
+  dry: 'driedfish',
+  rackfish: 'driedfish',
+  dig: 'spade',
+  ditch: 'spade',
+  workclear: 'spade',
+  herd: 'beast',
+  lead: 'beast',
+  drove: 'beast',
+  cutWhet: 'whetstone',
+  hewGrind: 'grindstone',
+  hewQuern: 'quern',
+  hewMillstones: 'quern',
+  dressStones: 'quern',
+  millstuff: 'mill',
+  millgrain: 'mill',
+  grindAtMill: 'mill',
+  raiseStone: 'memorial',
 };

@@ -248,5 +248,11 @@ const ICON_STEN = {
   minimap: '<path d="M3 6l6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5z"/><path class="c" d="M9 3.5V18M15 6v14.5"/>',
   close: '<path class="l" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   chevron: '<path class="l" d="M5.5 9l6.5 6.5L18.5 9"/>',
+  // the stencils the icon review found missing (12 Dec 2026): the Decisions' signpost; the Walks mode's footprints
+  signpost:
+    '<path class="l" d="M12 22V3"/><path d="M12 4.5h7.3l2.7 3-2.7 3H12z"/><path d="M12 11.5H4.7L2 14.5l2.7 3H12z"/>',
+  walks:
+    '<ellipse cx="7.2" cy="15.6" rx="2.6" ry="3.7"/><ellipse cx="13.8" cy="9.6" rx="2.6" ry="3.7"/><path class="l" d="M4.8 22h4.8M16.2 3.6h3.6"/>' +
+    '<circle cx="18.6" cy="17.4" r="1.3"/><circle cx="20.4" cy="12.6" r="1.3"/>',
 };
 for (const k of Object.keys(ICON_STEN)) ICON[k] = drawings(ICON[k], { stencil: ICON_STEN[k] });
