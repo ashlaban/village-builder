@@ -16,15 +16,18 @@ const ACT_PATHS = {
   offer: '<path d="M4 5h16v10H10l-4 4v-4H4z"/>',
   cause: '<path d="M4 10v4h3l8 4V6l-8 4zM18 9.5a3.5 3.5 0 0 1 0 5M7 14l1 5h2.5l-1-4.5"/>',
   gift: '<path d="M4 10h16v10H4zM12 10v10M3 7h18v3H3zM12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>',
-  chop: '<path d="M5 20L14 9M12 5l7 7c-2 2-5 2-7 .5l-1.5-1.5C9 9 10 6.5 12 5z"/>',
-  hoe: '<path d="M6 21L16 5M16 5l4.5 1.5-2 5-4.5-3"/>',
+  // the five hand tools each their own shape (Kim, 12 Dec 2026: hoe, scythe, hammer, axe and rake had all been a stick with a head):
+  // an axe's broad head on an upright helve; the hoe's blade turned down at the far end; the scythe's snath and its long low blade;
+  // a mallet's block; the rake's comb
+  chop: '<path d="M15 3v18"/><path d="M15 5c-4-1-8 0-10 2 0 3 1 5 3 6 2-1 5-2 7-2"/>',
+  hoe: '<path d="M4 3l10.5 10.5"/><path d="M11.5 17l6-6 4 4-1.8 5.2-5.2 1.8z"/>',
   target: '<circle cx="12" cy="12" r="7"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/>',
   fence: '<path d="M5 21V8l2-2.5L9 8v13M15 21V8l2-2.5L19 8v13M3 12h18M3 17h18"/>',
   sow: '<path d="M12 21v-9M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 14c0-3 2.5-5 6.5-5 0 3.5-2.5 5-6.5 5z"/>',
-  mow: '<path d="M6 21L15 4M15 4c4 0 6 3 6 7-2-3-5-4-8-3.5"/>',
+  mow: '<path d="M8 3c1 6 1 12-1 18M8 10h3"/><path d="M7 21c4.5-1.2 9.5-1.5 14.5-5-4.5-.5-10 .3-14.3 2.2"/>',
   hay: '<path d="M4 20c0-8 3-14 8-14s8 6 8 14zM9 20c0-4 1-7 3-9"/>',
   sack: '<path d="M9 4h6l-1.5 3c3.5 1.5 5.5 5 5.5 8 0 3-2 5-7 5s-7-2-7-5c0-3 2-6.5 5.5-8zM9.5 7h5"/>',
-  build: '<path d="M6 21l7-9M10 5l8 6-2 3-8-6z"/>',
+  build: '<path d="M12 9.5V21"/><rect x="4.5" y="3.5" width="15" height="6" rx="1"/>',
   fish: '<path d="M3 12c3-4 8-5 12-2l5-3v10l-5-3c-4 3-9 2-12-2z"/><circle cx="8" cy="11.5" r=".6"/>',
   // a bow and its arrow: hunting (Kim, 11 Dec 2026)
   hunt: '<path d="M7 3c6 3.5 6 14.5 0 18M7 3v18"/><path d="M4 12h16M17 9l3 3-3 3"/>',
@@ -38,7 +41,7 @@ const ACT_PATHS = {
   ruin: '<path d="M3 20h18M6 20v-9l3 2.5V9l3 3M18 20v-5l-3-2v7"/>', // broken walls
   green: '<path d="M6 20v-8h12v8M4 12h16M8 12V6h8v6M12 6V3"/>', // the well on the green
   road: '<path d="M8 21l2-18M16 21L14 3M12 5v2.5M12 10.5v3M12 16.5v3"/>', // a way running off: its two edges and a broken middle line
-  rake: '<path d="M6 21L15 6M10 4l10 5M11.5 4.8l-1.3 3M14.5 6.2l-1.3 3M17.5 7.6l-1.3 3M20 9l-1.3 3"/>', // a hay rake: its head and tines
+  rake: '<path d="M12 8.5V21M4 5h16M6 5v3.5M9.3 5v3.5M12 5v3.5M14.7 5v3.5M18 5v3.5"/>', // a hay rake: its head and tines
   quern:
     '<ellipse cx="12" cy="15" rx="8" ry="3.5"/><path d="M4 15v3c0 2 3.5 3.5 8 3.5s8-1.5 8-3.5v-3M6 11.5' +
     'c0-2 2.7-3.5 6-3.5s6 1.5 6 3.5M15 9V4"/>', // two stones and the handle
@@ -131,19 +134,19 @@ const ACT_STEN = {
   gift:
     '<rect x="4" y="11" width="16" height="9.5"/><rect x="2.8" y="6.8" width="18.4" height="3.6"/><path class="c" d="M12 6.8v13.7"/>' +
     '<path class="l" d="M12 6.3c-1.5-3.5-5-3-4.5-.5M12 6.3c1.5-3.5 5-3 4.5-.5"/>',
-  chop: '<path class="l" d="M6 21.5L14.5 7"/><path d="M12 3.5c3.5 0 6.5 1.7 8 4.7l-5 3.3c-1-1.7-2.7-2.8-4.7-3.2z"/>',
+  chop: '<path class="l" d="M15 3v18.5"/><path d="M15 4.5c-4.5-1.3-8.5 0-10.5 2.3 0 3.3 1.2 5.5 3.3 6.7 2.2-1.2 4.8-2 7.2-2z"/>',
   target:
     '<circle cx="12" cy="12" r="2.6"/><path class="l" d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/><circle class="l" cx="12" cy="12" r="7"/>',
   fence:
     '<path class="l" d="M3 12.5h18M3 17.5h18"/><path d="M4.5 21.5v-13l2.5-3 2.5 3v13zM14.5 21.5v-13l2.5-3 2.5 3v13z"/>',
-  hoe: '<path class="l" d="M5.5 21L15.5 6.5"/><path d="M13 4l6.6 3.8-2.4 3.6c-2-.5-4-1.8-5.8-3.8z"/>',
+  hoe: '<path class="l" d="M4 3l10.5 10.5"/><path d="M11.2 17l6-6 4.2 4.2-1.9 5.4-5.4 1.9z"/>',
   sow: `<path class="l" d="M12 21.5v-9"/>${LEAVES_STEN}`,
-  mow: '<path class="l" d="M6 21.5L15 4.5"/><path d="M14.5 3.5c4.5 0 7 3.5 7 8-2.2-3.3-5.5-4.6-9-4z"/>',
+  mow: '<path class="l" d="M8 3c1 6 1 12-1 18M8 10h3"/><path d="M7 21.5c4.5-1.2 9.5-1.5 14.5-5-4.5-.5-10 .3-14.3 2.2z"/>',
   hay: '<path d="M3.5 20.5c0-8.5 3.2-15 8.5-15s8.5 6.5 8.5 15z"/><path class="c" d="M9 20.5c0-4.5 1-7.5 3-10M15 20.5c0-3-.5-5-1.5-7"/>',
   sack:
     '<path d="M9 3.5h6l-1.5 3.2c3.7 1.6 5.8 5.2 5.8 8.3 0 3.3-2.2 5.5-7.3 5.5s-7.3-2.2-7.3-5.5c0-3.1 2.1-6.7 5.8-8.3z"/>' +
     '<path class="c" d="M9.3 7.2h5.4"/>',
-  build: '<path class="l" d="M5.5 21.5l7-9"/><path d="M9.8 4l9 6.8-2.5 3.4-9-6.8z"/>',
+  build: '<path class="l" d="M12 9v12.5"/><rect x="4.5" y="3.5" width="15" height="6" rx="1"/>',
   hunt: '<path class="l" d="M7 3c6 3.5 6 14.5 0 18M7 3v18M4 12h16"/><path d="M16.5 8.5l4 3.5-4 3.5z"/>',
   fish: '<path d="M2.5 12c3.2-4.5 8.5-5.5 12.8-2.2l5.2-3.3v11l-5.2-3.3C11 17.5 5.7 16.5 2.5 12z"/><circle class="c" cx="7.5" cy="11.3" r=".9"/>',
   water:
@@ -161,7 +164,7 @@ const ACT_STEN = {
   green:
     '<path d="M6 12.5h12v8H6z"/><path d="M7 6h10l1.5 3.5h-13z"/><path class="l" d="M8 10v2M16 10v2M12 5.5V3"/><path class="c" d="M6 16.5h12"/>',
   road: '<path d="M7 21.5l3-19h4l3 19z"/><path class="c" d="M12 5v2.5M12 10.5v3M12 16.5v3.5"/>',
-  rake: '<path class="l" d="M5 21L15.5 7M11 5.5L9.5 8M14 7.5L12.5 10M17 9.5L15.5 12"/><path d="M9.8 3.5L20 10l-1 1.7L8.8 5.2z"/>',
+  rake: '<path class="l" d="M12 8.5v13M6 5v4M9.3 5v4M12 5v4M14.7 5v4M18 5v4"/><rect x="3.5" y="3.5" width="17" height="2.6" rx=".6"/>',
   quern:
     '<path d="M4 13.5h16V17c0 2.2-3.6 3.8-8 3.8S4 19.2 4 17z"/><ellipse cx="12" cy="9.3" rx="7.2" ry="3.6"/>' +
     '<path class="l" d="M14.5 8.5l3-5"/>',

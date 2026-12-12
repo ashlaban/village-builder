@@ -311,3 +311,10 @@ const goodIcon = (k) => {
   const g = goodKey(k);
   return drawings(svgIcon(24, 24, GOOD_PATHS[g], ICON_STROKE), { stencil: GOOD_STEN[g] });
 };
+// The Woodland and Grazing lenses' icons are the tree's and the meadow's (Kim, 12 Dec 2026: one drawing each), drawn on the lenses' 20 box
+const lensIcon = (g) =>
+  drawings(svgIcon(20, 20, `<g transform="scale(0.8333)" stroke-width="2.04">${GOOD_PATHS[g]}</g>`, ICON_STROKE), {
+    stencil: GOOD_STEN[g],
+  });
+ICON.woodland = lensIcon('tree');
+ICON.grazing = lensIcon('meadow');
