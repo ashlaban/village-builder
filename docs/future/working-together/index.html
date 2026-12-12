@@ -26,6 +26,7 @@ figcaption{color:var(--mute);font-size:14px;margin-top:6px}
 .hero{background:#1d2a33;color:#eef1f2;padding:0}.hero img{width:100%;display:block;max-height:68vh;object-fit:cover}
 .hero .cap{padding:18px max(5vw,16px) 30px;max-width:980px;margin:0 auto}.hero h1{color:#f4f1ea}.hero p{color:#cfd8dc}
 .nav{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+.callout{border-left:4px solid #257de0;background:rgba(37,125,224,.07);padding:10px 14px;border-radius:4px}
 .key{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:18px 0}
 .key div{background:var(--card);border-radius:6px;padding:12px 14px}.key b{display:block;font:600 26px/1.1 Spectral,serif;color:var(--acc)}.key span{font-size:14px}
 table{border-collapse:collapse;width:100%;margin:14px 0;font-size:15px}
@@ -48,10 +49,11 @@ td.n{text-align:right;white-space:nowrap}
 <p>Tested on eight real generated islands, measured in today's game and modelled for 100 game years. 12 December 2026, thread "Investigate how future ideas work together". Everything here is Proposed; nothing is decided.</p>
 </div>
 </header>
-<nav class="nav"><a href="#finding">Finding</a><a href="#today">Today</a><a href="#history">History</a><a href="#mock">Mock</a><a href="#model">Model</a><a href="#real">Real game</a><a href="#seal">Seals</a><a href="#critical">Critical</a><a href="#contrast">Contrast</a><a href="#fit">Fit</a><a href="#assume">Assumptions</a><a href="#files">Files</a></nav>
+<nav class="nav"><a href="#finding">Finding</a><a href="#trade">Trade</a><a href="#today">Today</a><a href="#history">History</a><a href="#mock">Mock</a><a href="#model">Model</a><a href="#real">Real game</a><a href="#seal">Seals</a><a href="#critical">Critical</a><a href="#contrast">Contrast</a><a href="#fit">Fit</a><a href="#assume">Assumptions</a><a href="#files">Files</a></nav>
 <main class="band"><div class="wrap">
 
 <h2 id="finding" style="margin-top:0">The finding</h2>
+<p class="callout"><b>Getting trade going (Kim's question):</b> the game already trades, but only to even out, once a year, with grain as money. A real-game test shows that cutting the grain surplus ends the fair rather than starting trade. What is missing is someone who needs grain and makes something else: widen "make to order" from firewood to other goods, let a household with little land live by it, and let worth learn from deals. The chains below (mine, skipper, church, merchants, seals) only take hold after that. <a href="#trade">The reasoning and the numbers.</a></p>
 <p>None of the prototyped systems makes a town on its own. Each one alone barely moves the island (a lone mine keeps 1.5 miners; a skipper alone makes 0.6 of its 2 calls a game year and runs up debt). Together they form <b>two chains</b> that meet at the harbour:</p>
 <ol>
 <li><b>Iron chain: mine → furnace (with charcoal) → skipper → merchants → farms.</b> The mine gives the skipper something to carry out; without it the skipper's credit runs away (debt 7,600 rations instead of 1,700, 39% of villages bound to him). The merchants carry bar iron to the farms; without them tools fall from 92% to 75% of whole.</li>
@@ -64,6 +66,60 @@ td.n{text-align:right;white-space:nowrap}
 <div><b>0–28</b><span>iron blooms smelted in 20 game years on a whole island today; farms need ~0.35 a household a year</span></div>
 </div>
 <p>Two things matter more than any single system: <b>where the ore is</b> (only about half of generated islands have workable ore on the main island; on the one test island without ore the skipper ends in debt of 10,800) and <b>firewood at the harbour</b>, which becomes the town's first real strain (cold losses 0.02 → 1.7 households a game year), and which firewood by boat removes almost entirely. Peddler and estate change almost nothing in the chain.</p>
+
+<h2 id="trade">How to get trade going, from where the game is now</h2>
+<p>Kim's question: from where we are now, how do we get trade going in the sim? I measured what the game trades today on the 8 islands' year-20 saves, then ran one test in the real game.</p>
+<h3>What the game trades today</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>8 islands, populous, year 20</th><th>range over islands</th></tr></thead>
+<tbody>
+<tr><td>yearly fairs (all at the winter gathering)</td><td class="n">3 to 9 an island</td></tr>
+<tr><td>deals at the fairs in the year</td><td class="n">943 to 3,394</td></tr>
+<tr><td>worth changing hands at the fairs, both sides, a household</td><td class="n">139 to 287 rations</td></tr>
+<tr><td>what was traded (share of worth)</td><td class="n">grain 52–60%, hides 14–23%, tar 2–12%, salt 1–9%</td></tr>
+<tr><td>deals between two villages (not neighbours)</td><td class="n">48–68%</td></tr>
+<tr><td>firewood sold to order, 20 game years</td><td class="n">14 to 1,337</td></tr>
+<tr><td>households living by anything but their fields</td><td class="n">none</td></tr>
+<tr><td>grain a household threshes / eats / lets spoil in a game year</td><td class="n">340–525 / 120–150 / 80–150</td></tr>
+<tr><td>grain a household holds</td><td class="n">550–840 (4 to 6 years' food)</td></tr>
+<tr><td>households with a boat</td><td class="n">0 to 6</td></tr>
+</tbody></table></div>
+<p>So there <b>is</b> trade, and much of it crosses villages. But it is <b>evening out, not making a living</b>: once a year, farms that all grow three times what they eat swap their spare grain for the few things some farms have and others lack (hides, tar, salt). Nobody makes anything <i>in order</i> to sell it, except firewood to order. Grain is the island's money, and it is so plentiful that each household lets as much spoil as it eats.</p>
+<h3>The test: does scarcer grain start trade?</h3>
+<p>The obvious guess is that farms trade little because they have too much. So the real game was run with crop yields cut (populous, small seeds 3, 7, 11, 42, 15 game years, mean of the last 5).</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>crop yields</th><th>as today</th><th>× 0.6</th><th>× 0.4</th></tr></thead>
+<tbody>
+<tr><td>fair deals a household a game year</td><td class="n">9.3</td><td class="n">1.5</td><td class="n">0.2</td></tr>
+<tr><td>fair worth a household a game year (rations)</td><td class="n">203</td><td class="n">38</td><td class="n">4</td></tr>
+<tr><td>grain's share of the fair</td><td class="n">59%</td><td class="n">27%</td><td class="n">0%</td></tr>
+<tr><td>grain loans a game year (island)</td><td class="n">21</td><td class="n">55</td><td class="n">1</td></tr>
+<tr><td>grain spoilt a household a game year</td><td class="n">117</td><td class="n">19</td><td class="n">11</td></tr>
+<tr><td>grain held a household</td><td class="n">812</td><td class="n">302</td><td class="n">202</td></tr>
+<tr><td>hungry days a game year (island)</td><td class="n">2</td><td class="n">434</td><td class="n">950</td></tr>
+<tr><td>living at year 15</td><td class="n">466</td><td class="n">419</td><td class="n">163</td></tr>
+</tbody></table></div>
+<p class="mute">× 0.4: every island lost most of its people to starvation (151 to 197 deaths in 15 game years, against 0 to 11 as today). Starvation deaths at × 0.6: 4 to 30.</p>
+<p><b>The guess is wrong.</b> Scarcer grain does not start trade; it kills the fair. With less grain households keep what they have, lend a little more to neighbours, and stop buying hides and tar. Today's fair runs <i>on</i> the surplus: the spare grain is what pays for everything else. So the grain glut is not the obstacle. It is the fuel, and most of it is wasted because there is <b>nothing more to buy and nobody who needs grain</b>.</p>
+<h3>Why trade stays small: the missing pieces</h3>
+<ol>
+<li><b>Nobody needs grain.</b> Every household farms. A trade needs two sides, and a farm with spare grain can only sell it to someone without enough: a household that does not farm, or not enough. Today there is none, so the surplus spoils. In history that someone was the crofter, the craftsman, the miner, the fisher and the town.</li>
+<li><b>Nobody makes things to sell.</b> Households have spare hours (a third of summer, half of winter) and spare grain, but a head plans for the household's own needs. The only "make to sell" in the game is firewood felled to order (<code>sim/woodsale</code>), and it works: up to 1,300 sales an island.</li>
+<li><b>Worth never moves.</b> A sack of grain is worth 10 rations everywhere and always (<code>sim/norms</code> WORTH, "until norms learn from deals, slice 8"). Nothing tells a household that tar pays better than barley this year, so nobody changes what they do.</li>
+<li><b>One moment a year, and no carriers.</b> Buying happens at the winter gathering or to order. No merchant carries, pawns never cross water, and boats are rare.</li>
+<li><b>Few goods of place.</b> What only some places have (iron ore, the salt spring, whetstones, herring for fast days, seals) is what gives trade a direction. The game has some, but most chains to them are not built.</li>
+</ol>
+<h3>The way forward (Proposed), in order</h3>
+<p>Each step is small, builds on something that already exists, and has a number to watch: the share of food a household buys, and the share of its hours it spends making things for others.</p>
+<ol>
+<li><b>Make to order, for any good.</b> Widen the firewood "fell to order" mechanism (buyer orders, seller makes it in spare hours, buyer pays in goods) to the goods the fair already trades and farms can make: tar, hides, timber, then iron from bog ore and cloth from the loom. This uses the idle hours and the spare grain together, with no new institution. <i>Watch:</i> orders a household a game year; idle hours.</li>
+<li><b>Let a household live by it.</b> A household with little or no land (crofters, younger sons: on medium seed 1 the record holds about 140 "no land" events in its last two game years) may plan its year around making to order and buy its grain, instead of being pushed to farm. This is the pawn controller's open step, valuing means (VB-2174): the head compares what an hour earns on the fields with what it earns making goods. <i>Watch:</i> households that buy more than a third of their food.</li>
+<li><b>Worth learns from deals.</b> The fair's worth drifts towards what deals actually cleared at, by place and season (slice 8 of the norms). Grain gets cheap where it piles up and dear after a bad harvest, herring dear in Lent. This is the signal that steers steps 1 and 2 without any rule saying who should specialise, as Kim wanted ("best-value trade should arise"). <i>Watch:</i> spread of grain's worth between villages.</li>
+<li><b>More moments to meet.</b> Spread the gatherings over the year (VB-2184), then the church's three gatherings. Orders already work between meetings. <i>Watch:</i> deals outside the winter gathering.</li>
+<li><b>Then the chains of this report.</b> Once some households live by selling, the merchant (who buys to sell again), boats on the outer shore (firewood, seals), the mine and the skipper have buyers and sellers to work with. Without steps 1 to 3 the model's chains have no one to trade with in the real game, which is why the iron given to every farm moved firewood sales by only 10%.</li>
+</ol>
+<p><b>What not to do first:</b> do not cut crop yields to "create demand" (the test above shows it ends trade), and do not start with off-map trade (the skipper needs island goods to carry and island buyers to sell to, and today has neither).</p>
+<p class="mute">Runs: local, main a5f630e, <code>proto/run.js --yield K</code> (it scales every crop's yield), populous small, 15 game years. Trade today: <code>st.fair</code>, the record and the households' yearly totals in the year-20 saves of the Together runs.</p>
 
 <h2 id="today">What the game does today</h2>
 <p>Measured on GitHub (runs 48986383201 and 48986471325, main f58bb7c): populous scenario, small maps seeds 3, 7, 11, 42 and medium maps seeds 1 to 4, 20 game years each, accounts report at the end (figures for the last game year unless said).</p>
@@ -206,7 +262,7 @@ td.n{text-align:right;white-space:nowrap}
 <p><b>Whole tools are worth less in the game than in the model.</b> Tools only speed work, and today's farms have hours to spare (a third of summer idle, half of winter), so faster work mostly becomes more idle time. Grain rises a little and starvation falls (the starvation numbers are small and vary a lot between islands), but no more people live. The model assumed tools turned straight into food (hunger 8.2% → 6.7%); the game says the effect is about a third of that. So <b>the iron chain's main value is as goods to carry out, not as farm output</b>: what the mine really gives the island is something for the skipper to load, which keeps salt and cloth coming without debt. Iron for farms starts to matter when labour gets short: in a town, or at harvest.</p>
 <p class="mute">Seeds and runs: GitHub workflow "Together iron" run 48996777177; each island one run per arm; the gift arm puts iron in the store, and the game's own mending and forging use it.</p>
 <h3>Firewood by boat</h3>
-<p id="boat-result">BOAT-RESULT</p>
+<p id="boat-result">Measuring: 24 runs on GitHub (founders 200 game years and populous 40 game years, with and without the prototype). The year-20 saves already show why little is expected: medium seed 1 has 1 household with a boat in 64 villages, small seed 3 none, and no village has run out of wood, because households already fell beyond their allotment (since #844).</p>
 
 <h2 id="seal">Seal hunting (added 12 Dec)</h2>
 <p>Kim asked to add seal hunting to the mix. It is the outer shore's own winter trade, so it was added to the model as one more switch (<code>seal</code> in <code>model.py</code>, run by <code>seals.py</code>: 25 scenarios × 8 islands × 6 runs × 100 game years) and drawn into the mock at Larsmark, a village on the open sea south of the harbour.</p>
