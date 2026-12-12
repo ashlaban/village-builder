@@ -51,5 +51,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: margin11-${{ matrix.scenario }}-seed-${{ matrix.seed }}
+          name: margin15-${{ matrix.scenario }}-seed-${{ matrix.seed }}
           path: out/
