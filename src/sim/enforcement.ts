@@ -680,12 +680,13 @@ function payRents(st: State) {
   const Stores = M_sim_stores;
   for (const k of Object.keys(st.obligationsBy.creditor)) {
     const [kind, id] = k.split(':');
-    if (kind !== 'household') continue;
-    const to = st.households[+id];
+    // a household's, or a village's (its store's loan foreclosed: the rent is hauled to the green, as a loan repaid to it is)
+    if (kind !== 'household' && kind !== 'village') continue;
+    const to = kind === 'household' ? st.households[+id] : st.villages[+id];
     for (const o of [...Obligations.due(st, { kind, id: +id }, 'creditor', 'rent')]) {
       VB.count.rentsWeighed++;
       const hh = st.households[o.debtor.id];
-      if (!hh || hh.dissolved || to.dissolved) {
+      if (!hh || hh.dissolved || ('farmstead' in to && to.dissolved)) {
         Obligations.lapse(
           st,
           o.id,
