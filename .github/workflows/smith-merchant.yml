@@ -1,6 +1,6 @@
 # THROWAWAY (thread "Playtest toward a smith and fair merchant", 12 Dec 2026): the fair calendar spread (VB-2184's prototype,
 # docs/mocks/smith-merchant/proto/spread.patch) against main unpatched, populous 15 game years, with the smith and fair readings of
-# docs/mocks/smith-merchant/run.js. Removed before any merge.
+# docs/mocks/smith-merchant/run.js. Removed before any merge. (run 2: fair rows by year)
 name: Smith merchant
 on:
   push:
