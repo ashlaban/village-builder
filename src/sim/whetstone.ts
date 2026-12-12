@@ -12,6 +12,7 @@ import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import { villageRock } from './quern.ts';
+import { working } from './belongings.ts';
 // wear of its tools (sim/ironwork), and its spare ones, counted by kind and dealt at the fair; its grindstone of sandstone, that shortens the
 // winter's mending; both cut or hewn at home from a load of the rock on the heap
 // Design: design.md, The metals and the stones (The whetstone, The grindstone: Decided, 16 Nov; the numbers Proposed); docs/plans/VB-702.md.
@@ -90,6 +91,9 @@ function endOf(good: string, q: Piece) {
 //   grade's life after `made`, read in closed form, and replaced from the spares when one is wanted. Written only here.
 // @state household.grindstone: the same, the household's grindstone, or null; written only here
 const live = (st: State, q: Piece | null, good: string) => (q && st.t < endOf(good, q) ? q : null);
+// What a piece's wear leaves of its working at hour t (VB-2139: a worn whetstone saves less; sim/belongings working): its condition falls in
+// a line from 1 when made to 0 at its end.
+const workingOf = (st: State, good: string, q: Piece) => working((endOf(good, q) - st.t) / (endOf(good, q) - q.made));
 // The whetstone in use now: the one set, or, when it is worn out and a spare is held, the spare set in its place (the first kind in the
 // registry's order); null with none.
 function inUse(st: State, hh: Household) {
@@ -103,21 +107,21 @@ function inUse(st: State, hh: Household) {
   }
   return null;
 }
-// The factor on what an hour of work wears a household's tools: 1 less the share its whetstone saves.
+// The factor on what an hour of work wears a household's tools: 1 less the share its whetstone saves, by what its wear leaves.
 function wearFactor(st: State, hh: Household) {
   const q = hh.whetstone || hh.whetstones ? inUse(st, hh) : null;
   if (!q) return 1;
   const row = rowOf(WH, q);
   if (typeof row.saves !== 'number') throw new Error(`whetstone: no saves in the row of ${WH}/${q.kind}`);
-  return 1 - row.saves;
+  return 1 - row.saves * workingOf(st, WH, q);
 }
-// The factor on the hours of the winter's mending: 1 less the share its grindstone saves.
+// The factor on the hours of the winter's mending: 1 less the share its grindstone saves, by what its wear leaves.
 function mendFactor(st: State, hh: Household) {
   const q = live(st, hh.grindstone, GR);
   if (!q) return 1;
   const row = rowOf(GR, q);
   if (typeof row.saves !== 'number') throw new Error(`whetstone: no saves in the row of ${GR}/${q.kind}`);
-  return 1 - row.saves;
+  return 1 - row.saves * workingOf(st, GR, q);
 }
 const farmed = (hh: Household) => hh.farmstead !== null;
 // The first kind of a good that the heap holds a load of (the registry's order), or null.

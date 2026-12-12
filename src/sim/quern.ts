@@ -14,6 +14,7 @@ import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import { dailyNeed } from './hunger.ts';
 import * as Value from './value.ts';
+import { working } from './belongings.ts';
 // from when it was made); grinding grain to flour at home, at the grit of the quern's rock; hewing a new quern from a load of sandstone or
 // granite on the heap, of the rock of that load (VB-733); the quern as a good of two kinds
 // Design: design.md, Long work and processing (Milling at home: Decided, Agreed) and The mill and the loom (The quern: Decided, 11 Nov;
@@ -76,11 +77,14 @@ const endOf = (q: Quern) => q.made + QUERN.years * rowOf(q).life * YEAR;
 const quernOf = (st: State, hh: Household) => (hh.quern && st.t < endOf(hh.quern) ? hh.quern : null);
 // Years left of the household's quern (0 when worn out; null with none).
 const yearsLeft = (st: State, hh: Household) => (hh.quern ? Math.max(0, (endOf(hh.quern) - st.t) / YEAR) : null);
-// The grinding speed of a quern against sound sandstone's: its kind's grit, times its grade's work.
-function speed(q: Quern) {
+// A quern's condition at hour t: 1 when made, falling in a line to 0 at its end (the one wear model, sim/belongings).
+const condOf = (q: Quern, t: number) => Math.max(0, (endOf(q) - t) / (endOf(q) - q.made));
+// The grinding speed of a quern against new sound sandstone's: its kind's grit, times its grade's work, times what its wear leaves of its
+// working (VB-2139: a worn quern grinds slower; sim/belongings working). With no hour given, new.
+function speed(q: Quern, t: number = q.made) {
   const grit = rowOf(q).grit;
   if (typeof grit !== 'number') throw new Error(`quern: no grit in the row of ${q.kind}`);
-  return grit;
+  return grit * working(condOf(q, t));
 }
 // A household of the scenario's start has a sound quern of its village's bedrock where that is sandstone or granite, else granite, of an
 // age below QUERN.startAge years spread by its id, so that the start's querns do not all wear out in one year.
@@ -182,7 +186,7 @@ const KINDS: Record<string, JobKind> = {
     available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       const q = quernOf(st, hh);
       if (!q || !flourWanted(st, hh) || millNear(st, hh)) return; // with a mill in reach it grinds there (VB-093)
-      const s = speed(q);
+      const s = speed(q, st.t);
       post(`grind:h${hh.id}`, f.house, s === 1 ? { farm: f } : { farm: f, hours: QUERN.grindHours / s });
     },
   },
