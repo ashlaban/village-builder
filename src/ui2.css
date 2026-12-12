@@ -5638,3 +5638,10 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   border-radius: 50%;
   object-fit: cover;
 }
+/* the Yield overlay's ditch hint (Kim, 12 Dec): a warning pin beside a wet field's label; a tap unfolds the reckoning in the standard
+   anchored panel (page/ui2anchor) */
+.u2 .u2-mark.u2-ditch > button.u2-round {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 0;
+}
