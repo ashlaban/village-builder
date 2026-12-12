@@ -52,13 +52,13 @@ for (const fd of [fresh, old]) {
   fd.step = 0;
 }
 check(
-  near(fresh.soil, S.fresh) && near(old.soil, S.start),
-  `soil on fresh ground ${fresh.soil}, on old ground ${old.soil}`,
+  near(fresh.nutrients, S.fresh) && near(old.nutrients, S.start),
+  `soil on fresh ground ${fresh.nutrients}, on old ground ${old.nutrients}`,
 );
 check(w.dev[freshTile] === 1, 'the fresh tile is farmed now');
 // the first harvest: the fresh field yields more, in proportion to its soil
 const reap = Sim.KINDS.reap.done,
-  ratio = (fd) => fd.held / (CROPS.barley.yield * fd.fert * VB['sim/weather'].cropFactor(st, 'barley'));
+  ratio = (fd) => fd.held / (CROPS.barley.yield * fd.inherent * VB['sim/weather'].cropFactor(st, 'barley'));
 let rf = 0,
   ro = 0;
 for (let k = 0; k < 9; k++) {
@@ -77,20 +77,20 @@ check(
   `the first harvest of fresh ground (${rf.toFixed(2)}) beats old ground (${ro.toFixed(2)})`,
 );
 check(
-  near(fresh.soil, S.floor) && near(old.soil, S.floor),
-  `both at the floor after 9 crops (${fresh.soil.toFixed(3)}, ${old.soil.toFixed(3)})`,
+  near(fresh.nutrients, S.floor) && near(old.nutrients, S.floor),
+  `both at the floor after 9 crops (${fresh.nutrients.toFixed(3)}, ${old.nutrients.toFixed(3)})`,
 );
 // manure is not carted to a field above the cap, and never lowers its soil
-fresh.soil = 1.3;
+fresh.nutrients = 1.3;
 fresh.stage = 'stubble';
 hh.manure = 10;
-for (const q of f.fields) if (q !== fresh) q.soil = S.cap;
+for (const q of f.fields) if (q !== fresh) q.nutrients = S.cap;
 {
   const w = VB['sim/soil'].manureWanted(st, f, hh, cal(2));
   check(w && w[2] === true, 'a field above the cap is wanted for surplus dung only');
 }
 VB['sim/soil'].manureDone(st, fresh, hh, 2);
-check(near(fresh.soil, 1.3), `manure lowered a fresh field's soil to ${fresh.soil}`);
+check(near(fresh.nutrients, 1.3), `manure lowered a fresh field's soil to ${fresh.nutrients}`);
 // a plot places no field (VB-1951; Kim, 27 Nov): its household breaks its fields as any head does, fresh ground's soil as above
 const X = VB['sim/expansion'];
 const landed = (id) =>

@@ -864,6 +864,12 @@ function freeAct(st: State, a: Agent, c: Cal, onDuty: boolean) {
   return takeDay(st, [a], c).size > 0;
 }
 const advance = (st: State, hours: number) => ticking(st, hours, step);
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    skip: { hours?: any };
+  }
+}
 // skip({hours}): the world goes on for that long (no actor), whole 6-minute steps (VB-244)
 register('skip', {
   sources: ['debug'], // the world goes on: no pawn's act (VB-681)

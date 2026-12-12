@@ -214,18 +214,18 @@ for (const seed of EXT ? [7, 42] : [11, 13]) {
         check(!st.w.river[fd.tile], `seed ${seed} ${scenario}: a field of ${f.name} lies on a river`);
         // its ground's fertility: a wood broken to a field is meadow now (VB-1525)
         const gb = VB['world/biomes'].BIOMES.findIndex((b) => b.key === fd.ground),
-          base = GROUND[gb].fert,
+          base = GROUND[gb].inherent,
           wet = byRiver(st.w, fd.tile);
         check(
-          Math.abs(fd.fert - fertility(st.w, fd.tile, gb)) < 1e-9 &&
-            Math.abs(fd.fert - base * (wet ? 1 + RIVER.irrigation : 1)) < 1e-9,
-          `seed ${seed} ${scenario}: a field of ${f.name} has fertility ${fd.fert}, by the river ${wet}`,
+          Math.abs(fd.inherent - fertility(st.w, fd.tile, gb)) < 1e-9 &&
+            Math.abs(fd.inherent - base * (wet ? 1 + RIVER.irrigation : 1)) < 1e-9,
+          `seed ${seed} ${scenario}: a field of ${f.name} has fertility ${fd.inherent}, by the river ${wet}`,
         );
         if (wet) {
           watered++;
           check(
-            fd.fert > base,
-            `seed ${seed} ${scenario}: a watered field of ${f.name} is no more fertile (${fd.fert})`,
+            fd.inherent > base,
+            `seed ${seed} ${scenario}: a watered field of ${f.name} is no more fertile (${fd.inherent})`,
           );
         }
       }

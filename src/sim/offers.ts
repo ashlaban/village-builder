@@ -549,6 +549,14 @@ const heldBy = (st: State, id: number, basis: string) =>
   st.offers.some(
     (o) => o.basis === basis && (basis === 'match' ? o.gives.man === id || o.wants.woman === id : o.from === id),
   );
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    answer: { yes?: any };
+    ask: { basis?: any; wants?: any; due?: number };
+    offer: { basis?: any; due?: any; fancy?: any; given?: any; gives?: any; round?: any; wants?: any };
+  }
+}
 // ---- offers (VB-690): one pawn offers another a crossing between households, the other answers (sim/offers' BASES) ----
 // offer(target, {basis, gives, wants, due, given}): the actor offers pawn `target` the terms of `basis`; due at args.due (game hours,
 // within a year; at once when absent); `given` (the round only) the answer keys the played pawn's own wish has said yes to

@@ -178,7 +178,7 @@ const meanFertility = (st: State, v: Village) => {
     s = 0;
   for (const id of v.farmsteads)
     for (const fd of st.farmsteads[id].fields) {
-      s += fd.fert;
+      s += fd.inherent;
       n++;
     }
   return n ? s / n : 1;
@@ -314,7 +314,7 @@ function settleFarm(
     broken = !!ftr && ftr.i >= ftr.steps.length;
   if (!broken) st.used.delete(field); // the site's mark: the field is the household's project from now
   const f = makeFarmstead(w, st.farmsteads.length, house, broken ? [field] : [], v, st.used);
-  if (broken && ftr.fresh) f.fields[0].soil = SOIL.fresh; // broken on ground never farmed (VB-149)
+  if (broken && ftr.fresh) f.fields[0].nutrients = SOIL.fresh; // broken on ground never farmed (VB-149)
   f.condition = 1;
   f.condAt = st.t;
   f.emptySince = null;
@@ -573,6 +573,13 @@ function stakeWhy(st: State, c: CommandOf<'stakeSite'>) {
   if (st.used.has(a.house) || st.used.has(a.field)) return 'the site is taken';
   if (a.village !== undefined && !st.villages[a.village]) return `there is no village ${a.village}`;
   return null;
+}
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    leave: Record<string, any>;
+    stakeSite: { field?: any; from?: any; house?: any; party?: any; village?: number };
+  }
 }
 // stakeSite({from, party: {all, followers}, house, field, village}) (VB-787; design.md, Settling in steps, 1): the actor stakes the site
 // of its party's new farm, in the small village `village` if given, else a new one: nobody moves, no grain is taken, no household or

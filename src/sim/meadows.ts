@@ -68,7 +68,7 @@ const SITE = { [B.MEADOW]: 1, [B.MARSH]: 0.8, [B.HEATH]: 0.6 };
 const siteValue = (w: World, i: number) => (SITE[w.biome[i]] || 0) * (wetBank(w, i) ? HERD.herding.wet : 1);
 const meadowFert = (w: World, i: number) => siteValue(w, i) * HERD.herding.cleared;
 // Hay a farm's meadows give in an ordinary year, before the weather.
-const expectedHay = (f: Farmstead) => f.meadows.reduce((s, m) => s + HAY * m.fert, 0);
+const expectedHay = (f: Farmstead) => f.meadows.reduce((s, m) => s + HAY * m.inherent, 0);
 // Why tile t cannot be a meadow of farm f, beyond its reach (fixed words, so the search allocates nothing), or null: chooseMeadow's checks
 // (VB-253: the head's verb asks the same, meadowWhy).
 const meadowBar = (
@@ -165,7 +165,7 @@ function addMeadow(st: State, f: Farmstead, hh: Household, tile: number) {
     id: f.meadows.length,
     tile,
     stage: 'grass',
-    fert: meadowFert(st.w, tile),
+    inherent: meadowFert(st.w, tile),
     mown: null,
     held: 0,
   });
@@ -453,7 +453,7 @@ function wildWhy(st: State, f: Farmstead, t: number, taken = wildTaken(st), buil
 // A place of the year at tile t for farm f (f.wild).
 function addWild(st: State, f: Farmstead, t: number) {
   const list = (f.wild ??= []);
-  list.push({ id: list.length, tile: t, stage: 'grass', fert: grassCap(st.w, t) / HAY, mown: null, held: 0 });
+  list.push({ id: list.length, tile: t, stage: 'grass', inherent: grassCap(st.w, t) / HAY, mown: null, held: 0 });
 }
 function wildHay(st: State, f: Farmstead, hh: Household) {
   const w = st.w,
@@ -471,6 +471,12 @@ function wildHay(st: State, f: Farmstead, hh: Household) {
   }
   if (best < 0) return;
   addWild(st, f, best);
+}
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    mowWild: Record<string, any>;
+  }
 }
 // Make hay on any grass tile (Kim, 2 Dec): the player's task of hay at a tile of grass that is no meadow of the farm's mows it as a place
 // of the year (f.wild), as the head's own search above would; the verb lays the place out once the haymaking has opened.
@@ -656,7 +662,7 @@ const hay: GoalKind = {
         },
       ];
     const fert = m
-      ? m.fert
+      ? m.inherent
       : where.wild
         ? grassCap(st.w, where.tile) / HAY
         : meadowFert(st.w, where.plan ? where.plan.steps[where.plan.open].place : where.tile);

@@ -35,7 +35,7 @@ function hoe(hands) {
       q.stage = 'sown';
       q.sown = 0;
     }
-    for (const q of f.fields) q.soil = Sim.SOIL.cap; // nor manure to cart (VB-137): whether the heap holds a load moves with the random draws
+    for (const q of f.fields) q.nutrients = Sim.SOIL.cap; // nor manure to cart (VB-137): whether the heap holds a load moves with the random draws
     for (const hd of Sim.herdsOf(st, hh)) if (hd.head) hd.head = hd.head.filter((h) => h.kind !== 'ox'); // nor a team (VB-138), which speeds one hoer
     // a full woodpile: the seed's 16 sends the son to the woods first, now that its grain (ECON.startGrain 270) makes the field weigh less
     VB['sim/stores'].put(st, hh, 'wood', 100, 'cutting');

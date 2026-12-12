@@ -229,6 +229,13 @@ on('heirLeaves', (st: State, d) => {
   const t = trustOf(st, d.household);
   if (t) closeTrust(st, t, 'inherited');
 });
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    goBack: { why?: any };
+    goToKin: { trustee?: any; ward?: any; why?: any };
+  }
+}
 // ---- the moving round (source 'round'); what the round weighs to choose stays with it, the verbs check only what makes the act possible ----
 // goBack(target, {why}): the actor, holder of household `target`'s farm held in trust by kin (VB-309, sim/trust), goes back to it with
 // its people, and the trust ends: at its marriage, a servant at the round, its coming of age or the trustee's end (args.why)

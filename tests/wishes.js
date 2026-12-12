@@ -311,7 +311,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
 {
   const YEAR = VB['sim/rules'].YEAR;
   const world = (seed) => {
-    const st = tinyState(tinyWorld(rows), [{ at: [8, 6], farms: 4, sizes: [9, 9, 9, 9] }], { seed });
+    const st = tinyState(tinyWorld(rows), [{ at: [8, 6], farms: 4, sizes: [4, 4, 4, 4] }], { seed }); // room for a couple in each house (sim/matching homeOk)
     for (const h of st.households) h.grain.barley += 5e4; // the homes afford a marriage
     return st;
   };

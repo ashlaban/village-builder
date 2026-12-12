@@ -29,7 +29,7 @@ function morning() {
   }
   hh.members = hh.members.slice(0, 3);
   // no manure to cart (VB-137), which outranks hoeing: whether the heap holds a load moves with the random draws
-  for (const fd of st.farmsteads[hh.farmstead].fields) fd.soil = Sim.SOIL.cap;
+  for (const fd of st.farmsteads[hh.farmstead].fields) fd.nutrients = Sim.SOIL.cap;
   // no ox team (VB-476: the head reckons with the team's rate, and a farmer at the plough with it would cover the hoeing alone)
   for (const id of hh.herds) for (const h of st.herds[id].head || []) if (h.kind === 'ox') h.kind = 'steer';
   // a full woodpile: the seed's 16 sends the son to the woods first, now that its grain (ECON.startGrain 270) makes the field weigh less

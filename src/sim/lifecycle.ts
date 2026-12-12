@@ -180,6 +180,13 @@ function dailyDeaths(st: State) {
     }
   }
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    kill: Record<string, any>;
+    retire: Record<string, any>;
+  }
+}
 // ---- debug actions (source 'debug') ----
 register('kill', {
   sources: ['debug'],

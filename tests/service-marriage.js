@@ -44,7 +44,8 @@ function pair(st) {
       m.age < 20 ||
       m.household !== h.id ||
       R.spouseOf(st, m.id) !== null ||
-      h.members.filter((id) => st.pawns[id].age >= 18).length < 2
+      h.members.filter((id) => st.pawns[id].age >= 18).length < 2 ||
+      h.members.length >= VB['sim/house'].roomOf(st.farmsteads[h.farmstead]) // room for his bride (sim/matching homeOk)
     )
       continue;
     const v = R.settlementIdOf(st, m),

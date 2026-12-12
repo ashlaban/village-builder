@@ -450,6 +450,12 @@ function invent(st: State, teller: number, about: number, kind: string, why: str
   VB.count.lieInvented++;
   return s;
 }
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    slander: { kind?: any };
+  }
+}
 // slander: the actor makes up a story about the target, of args.kind (a pawn's own rule at its talk turn, or the player's Speak ill of)
 register('slander', {
   check: (st: State, c) => slanderWhy(st, c.actor, c.target, c.args && c.args.kind),

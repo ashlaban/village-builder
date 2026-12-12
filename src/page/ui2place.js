@@ -411,8 +411,8 @@ function fieldReckoning(fd) {
     SO = VB['sim/soil'],
     pct = (x) => `×${x.toFixed(2)}`,
     parts = [
-      [actIcon('sow'), 'Fertility', fd.fert],
-      [goodIcon('stone'), 'Soil', fd.soil],
+      [actIcon('sow'), 'Fertility', fd.inherent],
+      [goodIcon('stone'), 'Soil', fd.nutrients],
       [goodIcon('water'), 'Wetness', SO.wetFactor(st, fd)],
       [actIcon('hoe'), 'Tilth', 1 + SO.tilthOf(st, fd)],
       [goodIcon('beast'), 'Trampled', (1 - VB['sim/rules'].HERD.stray.loss) ** (fd.trampled || 0)],

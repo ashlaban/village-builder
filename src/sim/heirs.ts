@@ -915,6 +915,13 @@ on('farmReclaimed', (st: State, d) => {
   transfer(st, hh, d.pawn, 'reclaim');
   refreshRoles(st, hh.members);
 });
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    handOn: { household?: any; reason?: any };
+    move: { reason?: any; text?: any; with?: any; event?: string; line?: string; other?: number };
+  }
+}
 register('handOn', {
   check: (st: State, c) =>
     !home(st, c.args && c.args.household)

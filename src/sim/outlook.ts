@@ -413,8 +413,8 @@ function hay(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numbe
         lying += mown(m);
         ins.push([Math.max(c.day, (m.mown || c.day) + 1), 'mown', mown(m)]);
       } else if (m.stage === 'grass' && c.day <= last) {
-        if (by) grass += HAY * m.fert;
-        else left.push({ good: 'hay', what: 'meadow', tile: m.tile, n: r1(HAY * m.fert) });
+        if (by) grass += HAY * m.inherent;
+        else left.push({ good: 'hay', what: 'meadow', tile: m.tile, n: r1(HAY * m.inherent) });
       }
     }
     const target = targetOf(plan, 'hay') ? targetOf(plan, 'hay').level * W : W,

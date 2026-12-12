@@ -146,8 +146,8 @@ const wooded = (w, t) => w.biome[t] === B.FOREST || w.biome[t] === B.PINE;
         broken = d;
         const fd = f.fields.find((x) => x.tile === fieldTile);
         check(
-          fd && fd.soil === SOIL.fresh && w.biome[fieldTile] === B.MEADOW,
-          `the field broken on the forest is fresh land (${fd && fd.soil})`,
+          fd && fd.nutrients === SOIL.fresh && w.biome[fieldTile] === B.MEADOW,
+          `the field broken on the forest is fresh land (${fd && fd.nutrients})`,
         );
       }
     }

@@ -38,6 +38,7 @@ function scene() {
   const st = scenario('populous', SEED);
   st.naturalDeaths = false;
   for (const h of st.households) h.grain.barley += 5000;
+  for (const f of st.farmsteads) f.rung = 'timber'; // room for couples, as the scene was found (sim/matching homeOk)
   const mark = st.record.length;
   roll(st, () => Sim.askAll(st));
   return { st, mark };

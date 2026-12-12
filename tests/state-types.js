@@ -17,8 +17,12 @@ const text = fs
   .map((f) => fs.readFileSync(path.join(SRC, f), 'utf8'))
   .join('\n');
 const declared = {};
-for (const m of text.matchAll(/^export interface (\w+)(?: extends [\w, ]+)? \{\n([\s\S]*?)^\}/gm))
-  declared[m[1]] = new Set([...m[2].matchAll(/^ {2}("[^"]+"|[\w$]+)\??:/gm)].map((f) => f[1].replace(/"/g, '')));
+// an interface's fields: its own block, and each module's part of it (`declare module '../types.ts' { interface Household {...} }`:
+// a module declares the fields it owns beside its code, Kim, 12 Dec 2026), so the blocks of one name are read together
+for (const m of text.matchAll(/^( *)(?:export )?interface (\w+)(?: extends [\w, ]+)? \{\n([\s\S]*?)^\1\}/gm)) {
+  const set = declared[m[2]] || (declared[m[2]] = new Set());
+  for (const f of m[3].matchAll(new RegExp(`^${m[1]}  ("[^"]+"|[\\w$]+)\\??:`, 'gm'))) set.add(f[1].replace(/"/g, ''));
+}
 const LISTS = {
   pawns: 'Pawn',
   households: 'Household',
@@ -63,10 +67,12 @@ for (const sc of ['founders', 'heirs']) {
 }
 assert.deepStrictEqual([...missing.keys()].sort(), [], 'keys of a seeded state not declared in src/types.ts');
 // the verbs (VB-383): VerbArgs has one row for each verb registered with sim/commands, and no other
-const rows = /^export interface VerbArgs \{\n([\s\S]*?)^\}/m.exec(text)[1];
-const typed = [...rows.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]).sort();
+// its rows stand in src/types.ts or, a verb's beside its handler, in the module that registers it (`declare module '../types.ts'`)
+const typed = [...text.matchAll(/^( *)(?:export )?interface VerbArgs \{\n([\s\S]*?)^\1\}/gm)]
+  .flatMap((b) => [...b[2].matchAll(new RegExp(`^${b[1]}  (\\w+):`, 'gm'))].map((m) => m[1]))
+  .sort();
 const registered = Object.keys(require('../src/load.js')['sim/commands'].VERBS).sort();
-assert.deepStrictEqual(typed, registered, "src/types.ts's VerbArgs rows are the registered verbs");
+assert.deepStrictEqual(typed, registered, 'the VerbArgs rows are the registered verbs, each once');
 console.log(
   `state-types: ok (${Object.keys(declared).length} interfaces; every key of ${records} records declared; ${typed.length} verbs)`,
 );

@@ -55,7 +55,15 @@ check(Soil.ditchOf(st, a) === 0, `after DITCH.years the ditch is silted full (${
 st.t = (5 + DITCH.years / 2) * YEAR;
 // the standing crop reads it: the same field, ditched new and undrained
 const crop = (fd) => {
-  Object.assign(fd, { crop: 'barley', stage: 'ripe', soil: 1, fert: 1, tilth: 0, weedMiss: 0, weedOpen: false });
+  Object.assign(fd, {
+    crop: 'barley',
+    stage: 'ripe',
+    nutrients: 1,
+    inherent: 1,
+    tilth: 0,
+    weedMiss: 0,
+    weedOpen: false,
+  });
   return F.standing(st, fd);
 };
 Soil.ditchDug(st, a);

@@ -139,6 +139,12 @@ const charged = (st: State, v: Village, hh: Household) =>
   hh.farmstead !== null &&
   st.farmsteads[hh.farmstead].village === v.id &&
   Projects.mayBegin(st, hh, 'tarpit');
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    chargeTar: { household?: any };
+  }
+}
 // chargeTar(village, {household}) (VB-673): the alderman, at home, charges a household of his village with digging its tar pit; the
 // household's head begins it at its yearly look (the verb project). Refused while the village has a pit, or one being dug, or no pine.
 register('chargeTar', {

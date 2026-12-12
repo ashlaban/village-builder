@@ -24,6 +24,7 @@ const world = (seed) => {
   if (!made.has(seed)) {
     const st = tinyState(tinyWorld(rows), [{ at: [8, 6], farms: 4, sizes: [9, 9, 9, 9] }], { seed });
     for (const h of st.households) h.grain.barley += 5e4; // the homes afford a marriage, but where a case takes the means away
+    for (const f of st.farmsteads) f.rung = 'timber'; // room for a spouse in a house of nine (sim/matching homeOk)
     made.set(seed, st);
   }
   const { w, ...rest } = made.get(seed);

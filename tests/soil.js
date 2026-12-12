@@ -36,7 +36,7 @@ const S = Sim.SOIL,
 // --- every field starts at 1; the crop yields by its soil and wears it, not below the floor
 let st = scenario('populous', 7);
 check(
-  st.farmsteads.every((f) => f.fields.every((fd) => fd.soil === S.start)),
+  st.farmsteads.every((f) => f.fields.every((fd) => fd.nutrients === S.start)),
   'a field does not start at soil 1',
 );
 const f0 = st.farmsteads.find(
@@ -47,12 +47,12 @@ const hh0 = st.households[f0.household],
   reap = Sim.KINDS.reap.done;
 const ratios = [];
 for (const soil of [1, 0.8, 0.76]) {
-  fd.soil = soil;
+  fd.nutrients = soil;
   fd.weedMiss = 0;
   fd.stage = 'ripe';
   reap(st, { field: fd }, hh0, cal(30)); // a ripe field (VB-356: only one is reaped)
-  ratios.push(fd.held / (CROPS.barley.yield * fd.fert * soil * VB['sim/weather'].cropFactor(st, 'barley')));
-  check(near(fd.soil, Math.max(S.floor, soil - CROPS.barley.wear)), `soil ${soil} after a crop: ${fd.soil}`);
+  ratios.push(fd.held / (CROPS.barley.yield * fd.inherent * soil * VB['sim/weather'].cropFactor(st, 'barley')));
+  check(near(fd.nutrients, Math.max(S.floor, soil - CROPS.barley.wear)), `soil ${soil} after a crop: ${fd.nutrients}`);
 }
 check(
   ratios.every((x) => x > 0.88 && x < 1.12),
@@ -74,7 +74,7 @@ check(hh0.fodderDay === 40, 'fodder does not mark the day');
 // --- carting: spring days 1-6 only, a load or more on the heap, the poorest field not yet sown; a load raises it 0.04 to the cap
 for (const [k, q] of f0.fields.entries()) {
   q.stage = 'stubble';
-  q.soil = [0.9, 0.8, 1.1][k] ?? 1.1;
+  q.nutrients = [0.9, 0.8, 1.1][k] ?? 1.1;
 }
 hh0.manure = 3;
 const w = VB['sim/soil'].manureWanted(st, f0, hh0, cal(2));
@@ -91,7 +91,7 @@ check(VB['sim/soil'].manureWanted(st, f0, hh0, cal(2))[0] === f0.fields[0], 'car
 hh0.manure = 0.5;
 check(!VB['sim/soil'].manureWanted(st, f0, hh0, cal(2)), 'carting with less than a load on the heap');
 hh0.manure = 10;
-f0.fields[0].soil = 1.1;
+f0.fields[0].nutrients = 1.1;
 check(
   near(VB['sim/soil'].manureWanted(st, f0, hh0, cal(2))[1], (S.cap - 1.1) / S.perLoad),
   'carting more than the soil can take',
@@ -99,11 +99,11 @@ check(
 const toCap = (S.cap - 1.1) / S.perLoad;
 VB['sim/soil'].manureDone(st, f0.fields[0], hh0, toCap);
 check(
-  near(f0.fields[0].soil, S.cap) && near(hh0.manure, 10 - toCap),
-  `after ${toCap} loads: soil ${f0.fields[0].soil}, heap ${hh0.manure}`,
+  near(f0.fields[0].nutrients, S.cap) && near(hh0.manure, 10 - toCap),
+  `after ${toCap} loads: soil ${f0.fields[0].nutrients}, heap ${hh0.manure}`,
 );
 VB['sim/soil'].manureDone(st, f0.fields[2], hh0, 100);
-check(near(hh0.manure, 0) && f0.fields[2].soil <= S.cap + 1e-9, 'spreading more than the heap holds');
+check(near(hh0.manure, 0) && f0.fields[2].nutrients <= S.cap + 1e-9, 'spreading more than the heap holds');
 
 // --- founders seed 7, a year on: the heap of a farm that wintered animals is carted onto its fields in spring days 1-6, the poorest first
 st = scenario('founders', 7);
@@ -116,7 +116,7 @@ for (const f of st.farmsteads)
       rotation: 'every',
       step: 0,
       stage: 'stubble',
-      soil: S.start - 0.1 * (k % 3) - 0.01 * k,
+      nutrients: S.start - 0.1 * (k % 3) - 0.01 * k,
     }); // below the cap, the poorest apart
 for (const f of st.farmsteads)
   for (const q of f.fields) {
@@ -130,7 +130,7 @@ const heaps = st.farmsteads
     f,
     h: st.households[f.household],
     heap: st.households[f.household].manure,
-    soils: f.fields.map((q) => q.soil),
+    soils: f.fields.map((q) => q.nutrients),
     // short of food (under FISH.secondDays days of spare food): its food work comes first (sim/hunger, VB-1549), the carting may wait
     lean: VB['sim/hunger'].spareDays(st, st.households[f.household]) < VB['sim/rules'].FISH.secondDays,
   }));
@@ -140,7 +140,7 @@ const fed = heaps.filter((x) => x.heap >= 2),
 check(fed.length >= 2 && bare.length >= 1, `founders: ${fed.length} farms with a heap, ${bare.length} without`);
 // the head's hands may be on a job begun before the test set the fields (a sowing claimed already): one farm in three may cart late
 // carted: a load or more gone from its heap (a field's soil rises by a little from other causes, grazing beasts' dung, too)
-const carted = (x) => x.h.manure < x.heap - 0.5 && x.f.fields.some((q, k) => q.soil - x.soils[k] > 1e-9);
+const carted = (x) => x.h.manure < x.heap - 0.5 && x.f.fields.some((q, k) => q.nutrients - x.soils[k] > 1e-9);
 check(
   // half at least: a village's own works (millstones hewn, stone quarried: VB-093) may hold its hands through the spring window; with
   // herring kept only salted (6 Dec) the run at seed 7 takes another course, and the second village's three farms cart after day 6
@@ -149,7 +149,7 @@ check(
 );
 let richer = 0;
 for (const x of fed.filter(carted)) {
-  const up = x.f.fields.map((q, k) => q.soil - x.soils[k]);
+  const up = x.f.fields.map((q, k) => q.nutrients - x.soils[k]);
   const poorest = x.soils.indexOf(Math.min(...x.soils));
   // the poorest field not yet sown when the carting began: with five or six fields some are sown first (VB-353), so no manured field is
   // richer than an unsown one left bare
@@ -170,7 +170,7 @@ require('./lib/targets.js').target('soil/poorest-field-first', {
 // a reaping begun before the test set the fields may draw on a field (its harvest), but nothing manures it: no field is richer
 for (const x of bare)
   check(
-    x.f.fields.every((q, k) => k >= x.soils.length || q.soil <= x.soils[k] + 1e-9),
+    x.f.fields.every((q, k) => k >= x.soils.length || q.nutrients <= x.soils[k] + 1e-9),
     `${x.f.name}: no heap, yet its soil rose`,
   );
 {
@@ -184,7 +184,7 @@ console.log(
 // --- at night: founders seed 7 (small map), 10 years: the soil of farms with and without cattle
 if (process.argv.includes('--extended')) {
   st = Sim.seed(world(7, [180, 130]), 7, 'founders');
-  const mean = (f) => f.fields.reduce((s, q) => s + q.soil, 0) / Math.max(1, f.fields.length);
+  const mean = (f) => f.fields.reduce((s, q) => s + q.nutrients, 0) / Math.max(1, f.fields.length);
   // VB-1361: founders' fields are broken on ground never farmed, at SOIL.fresh (1.4, VB-149), above the cap that dung can raise a field to:
   // over ten years every farm's soil wears down toward the cap, cattle or none (Vallen 1.39 -> 1.13, the fed farms 1.39 -> 1.10 to 1.13), and
   // the dung is not tested. So after the first year, when the fields are broken, each is set to SOIL.start, and judged by its loss from there.
@@ -197,7 +197,7 @@ if (process.argv.includes('--extended')) {
   for (let y = 0; y < 10; y++) {
     Sim.advance(st, Sim.YEAR);
     if (y === 0) {
-      for (const f of st.farmsteads) for (const q of f.fields) q.soil = S.start;
+      for (const f of st.farmsteads) for (const q of f.fields) q.nutrients = S.start;
       start = st.farmsteads.map(mean);
     }
     const bad = checkState(st);

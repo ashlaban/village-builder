@@ -37,7 +37,7 @@ function yieldOfTile(i) {
 // from the next crop of its rotation on this field (sim/fields standing, this year's seasons, no strays or deer): {n, crop}, n 0 when
 // the soil keeps (Kim, 11 Dec: show the soil's side of a crop on the overlay, in rations, not per cent).
 function soilAfter(fd) {
-  const after = { crop: fd.crop, soil: fd.soil };
+  const after = { crop: fd.crop, nutrients: fd.nutrients };
   VB['sim/soil'].wearSoil(after);
   const C = VB['sim/crops'],
     R = C.ROTATIONS[fd.rotation]?.courses || [fd.crop];
@@ -50,8 +50,8 @@ function soilAfter(fd) {
     }
   }
   const next = (soil) =>
-    VB['sim/fields'].standing(st, { ...fd, crop: k, soil, stage: 'growing', trampled: 0, browsed: 0 });
-  return { n: after.soil === fd.soil ? 0 : next(after.soil) - next(fd.soil), crop: k };
+    VB['sim/fields'].standing(st, { ...fd, crop: k, nutrients: soil, stage: 'growing', trampled: 0, browsed: 0 });
+  return { n: after.nutrients === fd.nutrients ? 0 : next(after.nutrients) - next(fd.nutrients), crop: k };
 }
 // The field or the meadow of any farm on tile i, or null.
 function fieldAt(i) {

@@ -112,7 +112,7 @@ L.farmHooks.push((w, f) => {
     sown: null,
     reaped: null,
     held: 0,
-    fert: 1,
+    inherent: 1,
     marker: true,
   });
 });
