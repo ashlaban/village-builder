@@ -1,4 +1,5 @@
 // Temporary (12 Dec 2026, thread "Investigate the debt spiral in long runs"; removed before any PR merges): a long run with a JSON
+// Second run (fix): the re-laid days of a debt keep its id.
 // line a year about debts, loans, rents, cases and tenancies; saves (gzipped) at the years listed.
 // node probe.js REPO scenario seed years out.jsonl [saveYears,comma]
 const [repo, scen, seed, years, out, saveAt] = process.argv.slice(2);

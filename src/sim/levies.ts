@@ -1717,11 +1717,12 @@ function relay(st: State, o: DaysObligation) {
     Obligations.lapse(st, o.id, 'what was left goes to the meeting, where land is taken');
     return;
   }
-  const again: { debtor: any; creditor: any; days: number; due: number; source?: string } = {
+  const again: { debtor: any; creditor: any; days: number; due: number; source?: string; debt?: number } = {
     debtor: o.debtor,
     creditor: o.creditor,
     days: n,
     due: o.due + YEAR_DAYS * DAY,
+    ...(o.debt !== undefined ? { debt: o.debt } : {}), // still the same debt's days: worked, they pay it down (sim/enforcement)
   };
   again.source = 'debt';
   const laid =
