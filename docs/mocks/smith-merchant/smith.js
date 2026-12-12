@@ -34,7 +34,10 @@ for (const f of process.argv.slice(2)) {
   const tools = hhs.map((h) => h.tools ?? 1);
   // practice hours at smithing: pawn.hours ring
   let smithHours = 0, allHours = 0; for (const p of adults) { const h = p.hours; if (!h) continue; allHours += h.w.reduce((a, b) => a + b, 0); if (h.c && h.c.smithing) smithHours += h.c.smithing.reduce((a, b) => a + b, 0); }
-  const row = { save: f.split('/').pop(), year, households: hhs.length, adults: adults.length, villages: Object.keys(byV).length,
+  const hv = {}, hd = {}; let hi = 0;
+  for (const p of adults) { const h = p.hours; if (!h || !h.c || !h.c.smithing) continue; const x = h.c.smithing.reduce((a, b) => a + b, 0) / 3; const hh = st.households[p.household]; if (hh.farmstead === null) continue; const v = st.farmsteads[hh.farmstead].village; const g = st.villages[v].gathering; const dk = g && g.host !== null ? g.host : 'v' + v; hv[v] = (hv[v] || 0) + x; hd[dk] = (hd[dk] || 0) + x; hi += x; }
+  const hoursBy = { village: Object.values(hv).map(Math.round), district: Object.values(hd).map(Math.round), island: [Math.round(hi)] };
+  const row = { hoursBy, save: f.split('/').pop(), year, households: hhs.length, adults: adults.length, villages: Object.keys(byV).length,
     ironHeld: +hhs.reduce((s, h) => s + Stores.heldOf(h, 'iron'), 0).toFixed(2), holdHalfBloom: hhs.filter((h) => Stores.heldOf(h, 'iron') >= 0.5).length,
     bloomeries: hhs.filter((h) => Records.standing(st, st.farmsteads[h.farmstead], 'bloomery')).length,
     ironByKind: iron, forged: hhs.filter((h) => h.forged !== undefined).length, grades,
