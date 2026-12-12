@@ -1223,8 +1223,17 @@ let fitSeen = '';
   }
   [fB0.stage, fB0.crop] = was0;
   void first;
-  // a debt's days left on the last day of its year are laid again as a new year's levy
-  lay(A.holder, { debtor: toB, source: 'debt', days: 3, due: (today() + 2) * DAY + 10 });
+  // a debt's days left on the last day of its year are laid again as a new year's levy, still working off the same debt (the debt
+  // spiral of long runs: re-laid without it, days worked paid nothing, the debt was pressed again and its days piled up)
+  const loan = O.create(st, {
+    kind: 'loan',
+    debtor: toB,
+    creditor: { kind: 'household', id: A.id },
+    owes: { rations: 9 },
+    lent: 9,
+    due: st.t + 10 * VB['sim/rules'].YEAR,
+  });
+  lay(A.holder, { debtor: toB, source: 'debt', days: 3, due: (today() + 2) * DAY + 10, debt: loan });
   const od = st.obligations[st.obligationSeq - 1];
   Sim.advance(st, 3 * DAY);
   const nd = st.obligations[st.obligationSeq - 1];
@@ -1233,10 +1242,13 @@ let fitSeen = '';
       nd !== od &&
       nd.source === 'debt' &&
       O.left(nd) === 3 &&
-      nd.due === od.due + VB['sim/rules'].YEAR_DAYS * DAY,
-    `relaid for a new year (${od.status}, ${nd.source} ${O.left(nd)})`,
+      nd.due === od.due + VB['sim/rules'].YEAR_DAYS * DAY &&
+      od.debt === loan &&
+      nd.debt === loan,
+    `relaid for a new year, the same debt's (${od.status}, ${nd.source} ${O.left(nd)}, debt ${od.debt} -> ${nd.debt})`,
   );
   O.forgive(st, nd.id, A.holder);
+  O.forgive(st, loan, A.holder);
   // a day of a debt lent (transfer) is not a debt to the household it is lent to: on its day, its last, it is sent, not relaid (review F1)
   // (the matches open lapse first: answered at any time of year, a wedding's handover would retire the hand meanwhile)
   for (const o of st.offers.filter((x) => x.basis === 'match'))
