@@ -50,7 +50,7 @@ function soilAfter(fd) {
     }
   }
   const next = (soil) =>
-    VB['sim/fields'].standing(st, { ...fd, crop: k, soil, stage: 'growing', trampled: 0, browsed: 0 });
+    VB['sim/fields'].standing(st, { ...fd, crop: k, nutrients: soil, stage: 'growing', trampled: 0, browsed: 0 });
   return { n: after.nutrients === fd.nutrients ? 0 : next(after.nutrients) - next(fd.nutrients), crop: k };
 }
 // The field or the meadow of any farm on tile i, or null.
