@@ -321,6 +321,9 @@ const ALERT_RULES = [
       const s = O[k],
         empty = s.parts.store <= 0 && (s.parts.need[0] || 0) > 0;
       if (!empty && s.state === 'safe') return [];
+      // hay short: cull what cannot make it through the winter (Kim, 12 Dec 2026: an important mechanic), the slaughter the count marked
+      // and the household's ways suggest; the playtest of 12 Dec: both hay alerts led to the house, which has no fix
+      const cull = k === 'hay' ? laneSuggested().find((x) => x.kind === 'slaughter') : null;
       return [
         {
           k: `store-${k}`,
@@ -329,8 +332,15 @@ const ALERT_RULES = [
           n: empty ? '0' : '!',
           line: empty
             ? `${name}: none left in store, and it is needed now`
-            : `${name} ${lastsWords(O, k)}, even with the plan`,
-          go: { tile: f.house, chain: null },
+            : `${name} ${lastsWords(O, k)}, even with the plan${cull ? ': cull what the hay cannot carry' : ''}`,
+          go: cull
+            ? {
+                pc: `s:${cull.key}`,
+                icon: actIcon(KIND_ICON.slaughter || 'hoe'),
+                label: 'Cull',
+                say: 'Slaughter, suggested',
+              }
+            : { tile: f.house, chain: null },
         },
       ];
     });
