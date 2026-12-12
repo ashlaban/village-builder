@@ -149,7 +149,7 @@ function allot(st: State, hh: Household, c: Cal, asking: [number, number][] | nu
   if (asking && ctx.est.size) {
     const tasks: [Job, number, number][] = [];
     for (const [j, left] of ctx.est) if (!HELD.has(j)) tasks.push([j, left, (ctx.manned.get(j) || [0])[0]]);
-    const short = Math.max(Hands.shortOf(st, tasks, c), Hands.plannedHelp(st, hh, c)); // and what its season's fit planned (VB-1778)
+    const short = Math.max(Hands.shortOf(st, tasks, c), Levies.plannedHelp(st, hh, c)); // and what its season's fit planned (VB-1778)
     if (short > 0) asking.push([hh.id, short]);
     undone(st, hh, tasks, w.memo, c);
   }

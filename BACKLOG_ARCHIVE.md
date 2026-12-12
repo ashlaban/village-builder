@@ -1089,3 +1089,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-1980](backlog/VB-1980.md) | Gathering customs measure at 40 years | - | 3 | S | VB-296 before/after at 40 populous years |
 | [VB-1610](backlog/VB-1610.md) | A booth's water in the evening: one who comes to its booth after work takes the open fetch | - | 3 | S | the booth's fetch is taken only in the working day (sim/away dayAway); a late arrival ends the day thirsty though the fetch stands open until 20:00 |
 | [VB-1425](backlog/VB-1425.md) | Report the market town on medium, 40 years | - | 3 | S | the medium reports VB-778 left owed |
+| [VB-1907](backlog/VB-1907.md) | A season's fit end to end: the morning ask and the round's servant checked, plan.fit read through one accessor | - | 3 | S | Cause: VB-1778 (review F9, F10); a check of the planned help asked and the servant taken, and plan.fit's readers behind sim/levies |

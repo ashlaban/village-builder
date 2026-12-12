@@ -521,7 +521,32 @@ const copyOf = (o: Record<string, number[]>) => Object.fromEntries(Object.entrie
 //   short: help [[step id, kind, from day, until day (game days), hours]] (the help it plans to ask in each short step's window),
 //   lowered {store: what it gave up, in the store's units}, demand (the hours left to demand day by day)}: judged once, at the season's
 //   first review. Plain data, saved with the plan. Written only here; sim/seasonal lowerTargets applies `lowered` (told by the event
-//   targetsLowered), sim/hands plannedHelp reads `help`, sim/service `servant`; a standing grant (VB-1763) is not renewed while `short`.
+//   targetsLowered), plannedHelp below reads `help` for the morning's ask, sim/places reads `servant` (a lower layer, so not through
+//   servantYear); a standing grant (VB-1763) is not renewed while `short`.
+// The hours of help household hh plans to ask today, its season not fitting its labour budget (sim/levies fit, VB-1778: plan.fit's
+// help): of each short step whose window is open today, its hours spread over the window's days, but never more a day than the
+// step's hours left (its `left`, by the head's estimate at the latest review) spread over the window's days left: a step done asks no
+// more help. 0 where its season fits. Read by the morning's ask (sim/day allot) beside what the day's estimate finds short (sim/hands
+// shortOf). Here beside fit, which writes plan.fit, so that its fields are read by their owner (VB-1907; sim/hands loads before this).
+function plannedHelp(st: State, hh: Household, c: Cal) {
+  const plan = st.plans && st.plans.households.get(hh.id),
+    F = plan && plan.fit;
+  if (!F || F.at !== c.year * 4 + c.season || !F.help || !F.help.length || !plan.season) return 0;
+  let h = 0;
+  for (const [id, , from, until, hours] of F.help) {
+    if (c.day < from || c.day > until) continue;
+    const s = plan.season.find((x) => x.id === id),
+      left = s && s.left ? s.left.mid : 0;
+    if (left > 0) h += Math.min(hours / (until - from + 1), left / (until - c.day + 1));
+  }
+  return h;
+}
+// The game year of the moving round at which household hh would take a servant, its season not fitting its labour budget (plan.fit's
+// servant), or null: read by sim/places' wantsServant (VB-1907: plan.fit's fields through their owner).
+function servantYear(st: State, hh: Household) {
+  const plan = st.plans && st.plans.households.get(hh.id);
+  return plan && plan.fit && plan.fit.servant !== undefined ? plan.fit.servant : null;
+}
 const WEEK = SEASON_DAYS / 3;
 // The levy hours a day member p brings its household's season plan, times its hands: its levy (levyOf); for the head pair, not levied
 // (the plan is theirs), the adult row's hours times their hands, the hours of their own they give the household's work by custom.
@@ -698,7 +723,7 @@ VB.counter(
 // The head of household hh judges its season against its budget, at the season's first review (after its estimate of each step's
 // hours left, sim/estimate setLeft): by each game week, the hours due by its end against the budget's to its end, so a short game week
 // is seen as the season's total is. Where it does not fit, its default author answers in design.md's order, each by its estimate: help
-// asked in each short step's window that help takes (MATCH.help.kinds; sim/day asks it, sim/hands plannedHelp) and a servant at the
+// asked in each short step's window that help takes (MATCH.help.kinds; sim/day asks it, plannedHelp) and a servant at the
 // moving round (sim/service), counted on until given by neither; then a target lowered, the one whose hours buy least first, while an hour of it
 // buys less than a demanded hour costs (DEMAND.weight × GOODWILL.hour); then the rest demanded day by day (sim/day, VB-1779). The
 // answer is said in a line of the record. A head on its own commands (unplanned) is told the shortfall, and answers it itself.
@@ -1973,4 +1998,6 @@ export {
   complies,
   takes,
   demands,
+  plannedHelp,
+  servantYear,
 };
