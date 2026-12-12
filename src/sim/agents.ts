@@ -8,6 +8,7 @@ import { spotOn } from '../world/grid.ts';
 import { on, emit } from './events.ts';
 import { register, issue } from './commands.ts';
 import * as M_sim_routes from './routes.ts';
+import { soak } from './hunger.ts';
 import { living, commanded } from './records.ts';
 import * as Skills from './skills.ts';
 import { worked as prospected } from './prospect.ts';
@@ -419,10 +420,12 @@ function arrived(st: State, a: Agent) {
 // Home, letting go of its side tasks (VB-136).
 function goHome(st: State, a: Agent) {
   const to = bed(st, a),
-    [x, y] = doorSpot(st, a, to);
+    [x, y] = doorSpot(st, a, to),
+    wet = M_sim_routes.wadeHome(st, tileHere(st, a), to); // cut off by the thaw, it wades (Kim, 12 Dec 2026)
   dropMind(st, a);
   walkTo(st, a, to, x, y);
   if (a.path) a.homeward = true; // with no way home it stays where it is, idle (VB-329)
+  if (a.path && wet) soak(st, st.pawns[a.id]); // and comes home cold in the cold seasons
 }
 // A work leg is done: its effect where the pawn stands, if it is still the step the world asks for, and on (VB-1775, VB-1750).
 function ended(st: State, a: Agent) {

@@ -66,7 +66,7 @@ function gaveOut(st: State, p: Pawn) {
   if (!hh) return 'starvation';
   const hungry = HEALTH.drain * p.hunger * p.hunger,
     thirst = hh.dry > 0 ? HEALTH.dry * hh.dry : 0,
-    chill = hh.cold > 0 ? HEALTH.cold * hh.cold : 0;
+    chill = (hh.cold > 0 ? HEALTH.cold * hh.cold : 0) + (p.soaked ? HEALTH.cold * HEALTH.soak * p.soaked : 0); // a wader not warmed
   if (thirst > hungry && thirst >= chill) return 'thirst';
   return chill > hungry ? 'cold' : 'starvation';
 }

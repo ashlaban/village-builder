@@ -128,13 +128,17 @@ VB.counter('routeExpand', 'Tiles removed from the A* heap (including duplicates)
 // so that what is in reach does not move with the weight (a route is pruned by its time on the way the choice took to each tile).
 // The two ends may be closed tiles (a pawn stands where it stands; a job's site is where it is); every tile between is passable.
 // A route begun in water no ice bears now (a pawn caught on the ice by the thaw, seed 2 of 12 Dec 2026: it stood there all spring and
-// starved) wades: from water to water at ROUTE.wade a step, until it reaches land, where the ground's rules hold again.
+// starved) wades: from water to water at ROUTE.wade a step, until it reaches land, where the ground's rules hold again. With `wade`, a
+// pawn cut off from home by the thaw (wadeHome; Kim, 12 Dec 2026: only when cut off) wades any water no ice bears, at ROUTE.wade a step.
 // `step` is a step's time: stepCost, the ground as it stands, or sim/walking's trailStep for the route a trail would take (VB-447: a
 // wooded tile at a path's cost; its least step is a path's, above minStep, so the bound holds).
-// A step from water to water, neither borne by ice, on a route begun in such water: a wader's (findRoute; i is known not through).
-const wading = (w: World, from: number, i: number, j: number) =>
-  w.water[from] === 1 && w.water[i] === 1 && w.water[j] === 1 && !through(w, from) && !through(w, j);
-function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cls = 0, step = stepCost) {
+// A step from i into water j no ice bears, as a wader takes it: with `wade` (cut off) any; else only on a route begun in such water, from
+// water to water.
+const wading = (w: World, from: number, i: number, j: number, wade: boolean) =>
+  w.water[j] === 1 &&
+  !through(w, j) &&
+  (wade || (w.water[from] === 1 && w.water[i] === 1 && !through(w, from) && !through(w, i)));
+function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cls = 0, step = stepCost, wade = false) {
   if (from === to) return [from];
   VB.count.routeSearch++;
   let expanded = 0;
@@ -178,9 +182,9 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
       gi = g[i];
     for (let d = 0; d < 6; d++) {
       const j = w.nb[i * 6 + d];
-      const wade = j >= 0 && !through(w, i) && wading(w, from, i, j);
-      if (j < 0 || shut[j] === run || (!wade && ((j !== to && !through(w, j)) || gateMiss(w, i, j)))) continue; // a house's gate (VB-1951)
-      const t = wade ? ROUTE.wade : step(w, i, j),
+      const wet = j >= 0 && wading(w, from, i, j, wade);
+      if (j < 0 || shut[j] === run || (!wet && ((j !== to && !through(w, j)) || gateMiss(w, i, j)))) continue; // a house's gate (VB-1951)
+      const t = wet ? ROUTE.wade : step(w, i, j),
         tj = ti + t,
         gj = gi + (k ? t * (1 + (k * (di + discomfort(w, j))) / 2) : t) + standingCost(w, i, j, cls);
       if (tj > maxCost || (mark[j] === run && gj >= g[j])) continue;
@@ -526,6 +530,17 @@ function lastAsked(st: State, from: number, to: number) {
 // Whether tile `to` is reached from `from` by land on the summer's ground, the ice of winter no part of it (VB-329; Kim, 29 Nov: a new
 // field's site is chosen where it can be walked to all year), within ROUTE.reach steps: sim/walking's search, which changes no state.
 const byLandAllYear = (st: State, from: number, to: number) => M_sim_walking.summerReach(st.w, from, to, ROUTE.reach);
+// A pawn cut off from home by the thaw wades (Kim, 12 Dec 2026: only when cut off, slow and costly; no teleport): with no dry route from
+// `from` to `to`, the route through water no ice bears (findRoute's `wade`), put in the cache for the walk to read. The number of its wet
+// steps: 0 where a dry route is, or none at all.
+function wadeHome(st: State, from: number, to: number) {
+  if (from === to || hasRoute(st, from, to)) return 0;
+  const p = findRoute(st.w, from, to, ROUTE.reach, 0, stepCost, true);
+  if (!p) return 0;
+  st.pathCache.set(from * st.w.N + to, p);
+  trimRoutes(st);
+  return p.filter((t) => st.w.water[t] === 1 && !through(st.w, t)).length;
+}
 // A walk refused for want of a route: counted (VB-329).
 const refused = (st: State) => st.routeFallbacks++;
 // A tile whose walking cost changed (a felled wood turned meadow, a path that reached another stage): the cache is emptied at the end of
@@ -604,6 +619,7 @@ export {
   trailReach,
   route,
   hasRoute,
+  wadeHome,
   canWalk,
   byLandAllYear,
   refused,
