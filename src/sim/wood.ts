@@ -10,6 +10,7 @@ import { targetOf, plansIn, taskAt } from './steps.ts';
 import * as M_sim_projects from './projects.ts';
 import { woodWhy } from './territory.ts';
 import { fellTree, drawWood, pickWood } from './forest.ts';
+import { hasRoute } from './routes.ts';
 import * as Traits from './traits.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
@@ -310,14 +311,22 @@ const KINDS: Record<string, JobKind> = {
         const b = hh.blocked && hh.blocked[key];
         if (b && b.why === 'no trees standing' && !wood.some((t) => st.w.trees[t] > 0)) return;
         if (b) delete hh.blocked?.[key];
+        // a trip waiting on a tile no longer walkable from the house (a wood over the ice, the thaw come) is drawn afresh
+        const j = st.jobs.get(key);
+        if (j && !j.chosen && !j.claims.length && f.house >= 0 && !hasRoute(st, f.house, j.site)) {
+          const t = woodTile(st, j);
+          if (t >= 0) j.site = t;
+        }
         post0(key, ...rest);
       };
       const T = woodTargets(st, hh);
       const have = woodHave(st, hh);
       if (wood.length && have < goalNow(st, hh, c.season)) {
         const amount = woodAmount(st, hh);
-        post(`wood:h${hh.id}`, wood[0], { farm: f, amount });
-        if (have < T.second) post(`wood:h${hh.id}b`, wood[0], { farm: f, amount });
+        // posted at a tile of the wood that can be walked to from the house (the trip's own tile is drawn when taken: woodTile)
+        const at = wood.find((t) => hasRoute(st, f.house, t)) ?? wood[0];
+        post(`wood:h${hh.id}`, at, { farm: f, amount });
+        if (have < T.second) post(`wood:h${hh.id}b`, at, { farm: f, amount });
       }
       for (const pp of plansIn(st, hh.id))
         for (const t of pp.tasks)

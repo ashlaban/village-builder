@@ -5,7 +5,7 @@ import { fullTrees } from '../gen/cover.ts';
 import { YEAR_DAYS, WOOD } from './rules.ts';
 import { emit } from './events.ts';
 import { next } from './rng.ts';
-import { costChanged, crow } from './routes.ts';
+import { costChanged, crow, hasRoute } from './routes.ts';
 import { woodTaken } from './territory.ts';
 
 // Hours to fell a wooded tile's trees and to grub out its stumps (VB-031; also thick scrub cleared, sim/spread).
@@ -76,17 +76,13 @@ function drawWood(st: State, v: Village) {
 // more often. The value of every trip is one load, so the most per hour is the shortest walk. -1 when the wood has none.
 const PICK = Object.freeze({ sure: 0.1, unseen: 0.4 });
 function pickWood(st: State, v: Village, from: number, skill: number) {
-  const d = PICK.sure + PICK.unseen * (1 - skill);
-  let best = -1,
-    least = Infinity;
-  for (const t of woodTiles(st, v)) {
-    const h = 2 * crow(st, from, t) * (1 + d * (2 * next(st.rng.forest) - 1));
-    if (h < least) {
-      least = h;
-      best = t;
-    }
-  }
-  return best;
+  const d = PICK.sure + PICK.unseen * (1 - skill),
+    seen = woodTiles(st, v).map((t) => ({ t, h: 2 * crow(st, from, t) * (1 + d * (2 * next(st.rng.forest) - 1)) }));
+  // the nearest as reckoned that can be walked to now: a wood across water the thaw opened is passed over (seed 2 of 12 Dec 2026: a
+  // household's trips were all sent to an islet reached over the ice, and it froze); in the order reckoned, so the draws are as before
+  seen.sort((a, b) => a.h - b.h);
+  for (const x of seen) if (hasRoute(st, from, x.t)) return x.t;
+  return -1;
 }
 
 // A completed firewood trip fells one tree on its tile: a forest tile grows it back (st.regrow), scrub as the front grows (sim/spread).
