@@ -72,7 +72,6 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-1240](backlog/VB-1240.md)<a id="VB-1240"></a> | Acts with no pawn, collected: swept at a slice's wrap-up | acts | 3 | M | The acts with no pawn, and the choices only the player has, that tasks found; a line each, swept when a slice wraps up |
 | [VB-1354](backlog/VB-1354.md)<a id="VB-1354"></a> | Screenshots and Debug audit for VB-671 | - | 3 | S | screenshots, Debug audit |
 | [VB-1389](backlog/VB-1389.md)<a id="VB-1389"></a> | Cost: three history targets out at small-y40 (asksWeighed, kinPairs, roundWalk) | - | 3 | S | asksWeighed, kinPairs and roundWalk grow with history at small-y40; find the loops and bound them |
-| [VB-1404](backlog/VB-1404.md)<a id="VB-1404"></a> | Measures owed to VB-775: RITE.spread 3/5/8, hours lost, cross-village marriages | - | 3 | S | RITE.spread runs, hours lost, marriages across villages, greens' share of dealing |
 | [VB-1412](backlog/VB-1412.md)<a id="VB-1412"></a> | One order for every due-queue (due, then id), and removal by key | - | 3 | S | All due-queues by (due, id); sim/due shrinks; removals by key search |
 | [VB-1420](backlog/VB-1420.md)<a id="VB-1420"></a> | Soil report: founders 50 years and the tilth-gain band's first values | - | 3 | S | owed by VB-720, collected by VB-662 |
 | [VB-1425](backlog/VB-1425.md)<a id="VB-1425"></a> | Report the market town on medium, 40 years | - | 3 | S | the medium reports VB-778 left owed |
