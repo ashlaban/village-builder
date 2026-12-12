@@ -113,5 +113,7 @@ module.exports = {
     { name: 'mine', at: [246, 84], zoom: 2.4, zoomPhone: 1.2, atPhone: [243, 82] },
     { name: 'church', at: [248, 90], zoom: 2.8, zoomPhone: 1.6 },
     { name: 'harbour', at: [180, 143], zoom: 3.0, zoomPhone: 1.5 },
+    { name: 'charcoal', at: [249, 80], zoom: 3.4, zoomPhone: 1.9 },
+    { name: 'landing', at: [252, 90], zoom: 3.2, zoomPhone: 1.8 },
   ],
 };

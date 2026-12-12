@@ -5,6 +5,7 @@
 //   on by hand what the abstract model (model.py) puts there: the mine, furnace and charcoal woods at Hallinge, the parish church,
 //   and the harbour at Signeböle with the skipper's skuta, booths and fishers, joined by the iron's way by boat.
 //   Art: the town mock's art (docs/mocks/town/art.js) with the mining, church and harbour mocks' kinds spliced after it.
+//   --winter  the save's own day (year 20 opens in winter) in place of plan.summer's spring day
 //   Writes <desk|phone>-<name>.jpg for each of plan.js's shots, desk 1440 by 900 and phone 390 by 844.
 const path = require('path'), fs = require('fs'), os = require('os'), zlib = require('zlib');
 const root = path.join(__dirname, '..', '..', '..'), M = path.join(__dirname, '..');
@@ -80,7 +81,7 @@ async function main() {
       await page.evaluate(() => window.__vb.clearSky && window.__vb.clearSky());
       await page.evaluate(() => document.getElementById('uiToggle') && document.getElementById('uiToggle').click());
       await page.addStyleTag({ content: 'body > *:not(#stage), #uiToggle, #lod { visibility: hidden !important; } #dayLight { opacity: 0 !important; }' });
-      if (plan.summer !== undefined) await page.evaluate((d) => { const st = window.__vb.st; st.t = Math.floor(st.t / (24 * 48)) * 24 * 48 + 24 * 48 + d * 24 + 12;
+      if (plan.summer !== undefined && !has('winter')) await page.evaluate((d) => { const st = window.__vb.st; st.t = Math.floor(st.t / (24 * 48)) * 24 * 48 + 24 * 48 + d * 24 + 12;
         if (st.climate) for (const b of st.climate.bands) b.state = 'open'; }, plan.summer);
       await page.evaluate((P) => window.__town.draw(P), P);
       for (const s of shots) {
@@ -91,7 +92,7 @@ async function main() {
         await page.waitForTimeout(2500);
         await page.waitForFunction(() => document.getElementById('lod').hidden, null, { timeout: 120000 }).catch(() => console.error('painting not finished for', s.name));
         await page.waitForTimeout(800);
-        const file = path.join(outDir, has('labels') ? 'labels.jpg' : `${dev}-${s.name}${has('tags') ? '-tags' : ''}.jpg`);
+        const file = path.join(outDir, has('labels') ? 'labels.jpg' : `${dev}-${s.name}${has('winter') ? '-winter' : ''}${has('tags') ? '-tags' : ''}.jpg`);
         await page.screenshot({ path: file, type: 'jpeg', quality: 88 });
         console.log(file);
       }

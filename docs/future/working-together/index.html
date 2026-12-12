@@ -63,7 +63,7 @@ td.n{text-align:right;white-space:nowrap}
 <div><b>8.2 → 6.7</b><span>hungry share of need (%), base against all</span></div>
 <div><b>0–28</b><span>iron blooms smelted in 20 game years on a whole island today; farms need ~0.35 a household a year</span></div>
 </div>
-<p>Two things matter more than any single system: <b>where the ore is</b> (one island of eight has none and its skipper ends in debt of 10,800) and <b>firewood at the harbour</b>, which becomes the town's first real strain (cold losses 0.02 → 1.7 households a game year), and which firewood by boat removes almost entirely. Peddler and estate change almost nothing in the chain.</p>
+<p>Two things matter more than any single system: <b>where the ore is</b> (only about half of generated islands have workable ore on the main island; on the one test island without ore the skipper ends in debt of 10,800) and <b>firewood at the harbour</b>, which becomes the town's first real strain (cold losses 0.02 → 1.7 households a game year), and which firewood by boat removes almost entirely. Peddler and estate change almost nothing in the chain.</p>
 
 <h2 id="today">What the game does today</h2>
 <p>Measured on GitHub (runs 48986383201 and 48986471325, main f58bb7c): populous scenario, small maps seeds 3, 7, 11, 42 and medium maps seeds 1 to 4, 20 game years each, accounts report at the end (figures for the last game year unless said).</p>
@@ -82,6 +82,27 @@ td.n{text-align:right;white-space:nowrap}
 </tbody></table></div>
 <p>What this says for the chains: farms produce about 2.6 to 3.1 times their need at the median household, so there is surplus to pay specialists. Salt is boiled at the one spring and piles up (it is held, not used: salt herring is small), so <b>salt does not bind today</b>; it binds once fishers salt for sale. Iron is the real gap: only 3 of 8 islands smelt any, and nowhere near the ~0.35 bloom a household needs a game year to keep tools whole. Wood (about 55 units a household a game year) is the other quantity every chain leans on.</p>
 <p>Geography, read from the year-20 saves (extract.js): rock iron ore (IRON deposit) is rare, 0 to 8 tiles a map, often on outlying islands; medium 3 has none. A furnace needs a stream (river flow 40 or more) within 10 steps of the ore: small 11's is 23 steps away, so small 7, 11 and 42 need a new hamlet at the ore. Greens are 7 to 8 travel hours apart at the median, so a parish of 2 travel hours covers only 17 to 25 of ~100 households on a small island: <b>6 to 15 churches</b> arise per island, not one.</p>
+
+<h3>Why so little iron: read from the year-20 saves</h3>
+<p>Every farm can smelt bog ore in a bloomery of its own (sim/ironwork) and mend its tools with the iron. At year 20 almost nobody does:</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>island</th><th>households</th><th>tools at or below the wooden ceiling (0.5)</th><th>median tools</th><th>bloomeries</th><th>hold bog ore</th><th>bog ore within 12 steps</th></tr></thead>
+<tbody>
+<tr><td>medium 1</td><td class="n">283</td><td class="n">240 (85%)</td><td class="n">0.49</td><td class="n">1</td><td class="n">21</td><td class="n">32</td></tr>
+<tr><td>medium 2</td><td class="n">302</td><td class="n">264 (87%)</td><td class="n">0.49</td><td class="n">0</td><td class="n">27</td><td class="n">29</td></tr>
+<tr><td>small 3</td><td class="n">113</td><td class="n">94 (83%)</td><td class="n">0.49</td><td class="n">4</td><td class="n">13</td><td class="n">14</td></tr>
+<tr><td>small 7</td><td class="n">110</td><td class="n">97 (88%)</td><td class="n">0.49</td><td class="n">1</td><td class="n">13</td><td class="n">25</td></tr>
+<tr><td>small 42</td><td class="n">104</td><td class="n">98 (94%)</td><td class="n">0.49</td><td class="n">0</td><td class="n">2</td><td class="n">4</td></tr>
+</tbody></table></div>
+<p>The bog is the binding place: most farms are 17 to 123 steps from the nearest bog ore (median), and a bloomery is an outbuilding few farms raise. Tools settle at the wooden ceiling. This is the same number the model's base case gives (tools 0.50), which is a useful check that the model starts where the game is. It is also the gap the iron chain closes: a mine, and someone to carry its iron to the farms.</p>
+<h3>How often an island has a workable ore site</h3>
+<p>Counted on the generator alone over 30 seeds of each map size (proto/oresites.js): rock iron ore with a stream for the bellows within 10 steps.</p>
+<div class="key">
+<div><b>13 of 30</b><span>small islands have a workable ore site on the main island (19 have one somewhere)</span></div>
+<div><b>15 of 30</b><span>medium islands have one on the main island (24 somewhere)</span></div>
+<div><b>8 / 16</b><span>median rock-ore tiles a small / medium map</span></div>
+</div>
+<p>Every main-island ore tile found also had a stream within reach, so water is not the problem; placement is. About half the islands would have no mining village on the main island and would depend on an outlying island and a boat. If the iron chain is wanted on every map, the generator should place one ore site on the main island, as it does the salt spring.</p>
 
 <h2 id="history">What history gives us</h2>
 <p>No new research was run; this report builds on the earlier prototypes' research (each page names its sources):</p>
@@ -104,6 +125,21 @@ td.n{text-align:right;white-space:nowrap}
 <figure><img src="phone-mine.jpg" alt="Phone view of the mine"><figcaption>Phone, mine</figcaption></figure>
 <figure><img src="phone-church.jpg" alt="Phone view of the church"><figcaption>Phone, church</figcaption></figure>
 <figure><img src="phone-harbour.jpg" alt="Phone view of the harbour"><figcaption>Phone, harbour</figcaption></figure>
+</div>
+<div class="gal">
+<figure><img src="desk-charcoal.jpg" alt="Charcoal stacks, one burning, one being built, cut stumps and a sledge track in the woods above the furnace"><figcaption>The charcoal woods above the furnace: stacks burning and being built, stumps, a sledge track down to the furnace.</figcaption></figure>
+<figure><img src="desk-landing.jpg" alt="The church by Hallinge and the track to the beach where a boathouse and a boat wait"><figcaption>The landing: the iron's track to the beach, a boathouse, a boat on the sea way to the harbour, and the church.</figcaption></figure>
+</div>
+<div class="gal">
+<figure><img src="desk-mine-winter.jpg" alt="The same mine and furnace under snow with sled ways"><figcaption>Winter, the mining season: the same place under snow (the save's own winter day). Farm work is light, so hands go to the mine and the charcoal woods.</figcaption></figure>
+<figure><img src="desk-charcoal-winter.jpg" alt="Charcoal woods under snow"><figcaption>The charcoal woods in winter, when wood is felled and hauled by sled.</figcaption></figure>
+</div>
+<h3>A second island: small, seed 3</h3>
+<p>Here the ore is on a separate island in the north-east (Gunnarsmark, one household at year 20), a stream below it and a beach two steps away; the harbour is Bergsta on the main island, a day's sail round the north cape. The model founds the mine here in game year 5 and the town at Bergsta in year 18.</p>
+<figure><img src="desk-s3-overview.jpg" alt="Small island seed 3: Gunnarsmark in the north-east, Bergsta in the south, a dashed sea way round the north cape"><figcaption>Small seed 3: the iron goes by boat from Gunnarsmark round the north cape to Bergsta.</figcaption></figure>
+<div class="gal">
+<figure><img src="desk-s3-mine.jpg" alt="Gunnarsmark's mine in the forest, furnace on the stream, charcoal stacks south of it and a boathouse on the beach"><figcaption>Gunnarsmark: pit in the forest, furnace on the stream, charcoal stacks south, boathouse on the beach.</figcaption></figure>
+<figure><img src="desk-s3-harbour.jpg" alt="Bergsta's shore with a skuta, booths, racks and boats below the farms"><figcaption>Bergsta harbour: the skuta, two booths, goods, net racks and boats below the farms.</figcaption></figure>
 </div>
 <figure><img src="map-featured.png" alt="Island medium 1 with each system's site marked"><figcaption>Where each system sits on medium 1 (model output, year 100): mine, harbour, churches, fishers.</figcaption></figure>
 <figure><img src="map-all.png" alt="Eight islands with sites marked"><figcaption>The same for all eight islands. Small 7, 11 and 42 get a new mining hamlet at the ore; medium 3 has no mine; on medium 4 the harbour and the mine are one village.</figcaption></figure>
@@ -157,10 +193,18 @@ td.n{text-align:right;white-space:nowrap}
 <h2 id="critical">What else is critical</h2>
 <h3>1. Firewood at the harbour is the town's first wall</h3>
 <p>Once the harbour grows past what its own woods carry, cold losses rise from 0.02 to 1.7 households a game year. Buying firewood from village margins within 9 walking hours is not enough. Letting wood come <b>by boat from 24 hours away, from standing forest too</b>, drops cold losses to 0.07, lifts people to 1,344 (the best of all scenarios) and every island gets its town, while the forest falls only from 0.85 to 0.79 of its full stock. This fits Kim's decision of 11 to 12 December (firewood and timber tradable, bulk trade by boat as a later thread): <b>bulk firewood by boat is the most valuable single next step for a town</b>.</p>
-<h3>2. Charcoal: the honest yield is too low for the map</h3>
-<p>At the historical charcoal yield (sensitivity "×1") miners fall to 2.7 and blooms sold to 89 a game year; the skipper's debt rises to 2,900. At three times the yield (used here, the same compression the mining prototype used) the chain works. This is a tuning choice, not a mechanism; Kim's compression of conversion rates covers it.</p>
+<h3>2. Charcoal: the honest yield is too low for the map, but not by much</h3>
+<p>Swept from the historical yield (1) to ten times it, with all systems on:</p>
+<figure><img src="sweep-charcoal.png" alt="Six small charts against charcoal yield: miners, blooms sold, skipper's debt, cold losses, town share, tools"><figcaption>Charcoal yield sweep, 8 islands × 6 runs for each point, firewood on foot (blue) and by boat too (green).</figcaption></figure>
+<ul>
+<li>Miners and blooms rise steadily up to about 4 times the yield, then stop: above that the ore and the households, not the charcoal, set the limit.</li>
+<li>At the honest yield the chain still runs, smaller: 2.7 miner households, 89 blooms a game year. Farm tools stay at 0.92 at every yield, so even a small mine keeps the farms' tools whole. What the honest yield breaks is the skipper's books: debt 2,900 against 1,700 from 1.5 times up.</li>
+<li>The town share is 75% at 1 to 1.5 times and 88% from 2 times up. With firewood by boat it is 100% at every yield.</li>
+</ul>
+<p>So the compression needed is about 2 times, not 3. This is a tuning choice under Kim's compression of conversion rates, not a mechanism.</p>
 <h3>3. Fast-day demand decides the fishers</h3>
 <p>With 2 rations of herring a person a game year bought on fast days, 16 fisher households form; with 1, 9; with 0.5, 5 and the town on only half the runs. The church does not make fishers by itself: it makes the <b>market</b> they sell into.</p>
+<figure><img src="sweep-herring.png" alt="Three charts against fast-day herring: fishers, town share, cold losses"><figcaption>Fast-day herring sweep. Fishers grow in line with demand; the town share levels off at 1.5 rations; cold losses grow with the town.</figcaption></figure>
 <h3>4. Ore placement decides the skipper's fate</h3>
 <p>Without iron to carry out, the skipper's books do not balance (medium 3: 10,800 debt). Doubling the skins and seal households sell halves that debt (2,600). Proposed: the generator places at least one workable ore site (ore + stream within 10 steps) per main island, the way the salt spring is placed on the main island.</p>
 <h3>5. Things that did not matter</h3>
@@ -181,7 +225,7 @@ td.n{text-align:right;white-space:nowrap}
 <li><b>Order of building</b>, following the chains: bulk firewood and timber by boat; the church's fast days as a demand for fish (with salt); the mine and furnace with charcoal from the household's own wood; the merchant as an occupation based at the harbour; the skipper's calls last, once there is iron to carry. Peddler and estate can wait.</li>
 <li><b>No new gates.</b> Every specialist in the model forms because it earns more than farming at the prices of its channel; every rule is an act a pawn can do (dig ore, burn charcoal, sail, sell at the church door). This fits "Actions vs goals" and "One logic".</li>
 <li><b>Generator</b>: a workable ore site per main island (ore + stream within 10 steps), as the salt spring.</li>
-<li><b>Tuning</b> (for Kim's tuning runs, not changed here): charcoal yield ×3; fast-day herring 2 rations a person a game year.</li>
+<li><b>Tuning</b> (for Kim's tuning runs, not changed here): charcoal yield about ×2 (×3 used in the model; the sweep shows ×2 is enough); fast-day herring 1.5 to 2 rations a person a game year.</li>
 <li><b>Measure</b>: the stats page could add non-farm share, tools whole, iron smelted, salt used (not held), and harbour households.</li>
 </ol>
 
@@ -194,7 +238,7 @@ td.n{text-align:right;white-space:nowrap}
 <tr><td>Mine site</td><td>rock ore with a stream ≤10 steps; most trees within 10; new hamlet if no village ≤15 steps</td><td>the furnace needs water for its bellows; charcoal is the binding cost</td></tr>
 <tr><td>A bloom</td><td>25 kg, worth 30 rations</td><td>game worth of a bloom; mining prototype</td></tr>
 <tr><td>Farm tool need</td><td>0.35 bloom a household a game year</td><td>today's TOOLS wear and mend rates</td></tr>
-<tr><td>Charcoal yield</td><td>×3 the historical (sensitivity ×1, ×10)</td><td>the map's forest cannot carry the honest yield; same compression as the mining prototype</td></tr>
+<tr><td>Charcoal yield</td><td>×3 the historical (swept from ×1 to ×10)</td><td>the map's forest cannot carry the honest yield; same compression as the mining prototype</td></tr>
 <tr><td>Mine opens</td><td>game year 5</td><td>the founders need a few years to clear and build</td></tr>
 <tr><td>Skipper</td><td>2 calls a game year, a call costs 120, margin 20%, credit up to 40 a household, iron bought at 0.8 of worth</td><td>harbour and skipper-credit prototypes</td></tr>
 <tr><td>Fast days</td><td>2 rations of herring a person a game year, bought at the church</td><td>about a third of days were fast days; low against history because fish is already a large share of food in the game</td></tr>
