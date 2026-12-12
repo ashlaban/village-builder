@@ -37,19 +37,8 @@ function occPeople(o) {
 // The goods of a load as icons and numbers (the dealers' list)
 const occGoods = (side) =>
   side
-    .map(
-      (x) =>
-        `<span class="u2-ogood" title="${esc(`${x.n} ${x.good}`)}">${goodIcon(goodKey(x.good))}<b>${x.n}</b></span>`,
-    )
+    .map((x) => `<span class="u2-ogood" title="${esc(`${x.n} ${x.good}`)}">${goodIcon(x.good)}<b>${x.n}</b></span>`)
     .join('');
-// A good of the fair as the goods' icons draw it: salted and dried fish as fish, salt meat as meat, an animal as a beast
-function goodKey(good) {
-  if (GOOD_PATHS[good]) return good;
-  if (/fish|herring/.test(good)) return 'fish';
-  if (/meat/.test(good)) return 'meat';
-  if (good.includes('/')) return 'beast';
-  return good;
-}
 // The dealers at the fair the played pawn may deal with: a thin list, each one's portrait, name and the goods of its load; a tap on one
 // opens the swap with them on the ring at the fair's mark
 function occDealers(sides) {
@@ -191,16 +180,16 @@ function swapView(i) {
       acts.push(
         act(
           { hud: 'swap', what, with: d.id, give: give.good, want: want.good, k, n: m },
-          goodIcon(goodKey(give.good)),
+          goodIcon(give.good),
           cap(give.good),
           {
             group: `want:${want.good}`,
-            groupIcon: () => goodIcon(goodKey(want.good)),
+            groupIcon: () => goodIcon(want.good),
             groupLabel: cap(want.good),
             say: `Offer ${k} ${give.good} for ${m} ${want.good}`,
             recipe: {
-              needs: [{ icon: goodIcon(goodKey(give.good)), n: k }],
-              gives: [{ icon: goodIcon(goodKey(want.good)), n: m }],
+              needs: [{ icon: goodIcon(give.good), n: k }],
+              gives: [{ icon: goodIcon(want.good), n: m }],
             },
             slider: { tile: i, max: want.n, stops: SWAP_STOPS, of: 'swap' },
           },

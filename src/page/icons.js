@@ -146,19 +146,12 @@ const ICON = {
     '<path d="M10 2.5c2.5 4.2 5 6.7 5 9.3a5 5 0 0 1-10 0c0-2.6 2.5-5.1 5-9.3z"/>',
     ICON_STROKE,
   ), // a drop: the walk to fresh water
-  woodland: svgIcon(20, 20, '<path d="M10 2.5l5.5 9h-11ZM10 11.5v6"/>', ICON_STROKE), // a tree: the woods standing
   wildfood: svgIcon(
     20,
     20,
     '<circle cx="6.5" cy="13" r="3"/><circle cx="13.5" cy="13" r="3"/><path d="M10 10V3.5M10 6.5l3.5-2"/>',
     ICON_STROKE,
   ), // berries on a stem
-  grazing: svgIcon(
-    20,
-    20,
-    '<path d="M3 16.5h14M5 16.5c0-3 1-5 2-6M8.5 16.5c0-4 .5-7 1.5-9M12 16.5c0-3 1-5.5 2.5-7"/>',
-    ICON_STROKE,
-  ), // tufts of grass
   wear: svgIcon(
     20,
     20,
@@ -238,15 +231,19 @@ const ICON_STEN = {
     '<path class="l" d="M12 21V10M3 21h18"/><path d="M12 13C7.5 13 5 10.5 5 6c4.5 0 7 2.5 7 7zM12 11c0-4 2.5-6.5 7-6.5 0 4.5-2.5 6.5-7 6.5z"/>',
   freshwater:
     '<path d="M12 2.5c3.2 5.3 6.5 8.5 6.5 11.8a6.5 6.5 0 0 1-13 0c0-3.3 3.3-6.5 6.5-11.8z"/><path class="c" d="M9 15c.3 1.5 1.3 2.5 2.8 2.8"/>',
-  woodland: '<path d="M12 2.5l7 11.5H5z"/><path class="l" d="M12 14v7.5"/>',
   wildfood:
     '<circle cx="7.5" cy="16" r="4"/><circle cx="16.5" cy="16" r="4"/><path class="l" d="M12 12V3.5M12 7.5l4.5-2.5"/>',
-  grazing: '<path class="l" d="M3 20.5h18M6 20c0-4 1.2-6.5 2.5-8M10.5 20c0-5 .6-9 2-11.5M15 20c0-4 1.2-7 3-9"/>',
   wear: '<path class="l" d="M4.5 21c2.5-5 8.5-3.5 8.5-8.5s5-6 6.5-9.5"/><circle cx="9" cy="20" r="1.3"/><circle cx="14.5" cy="16" r="1.3"/>',
   layers: '<path d="M3 7.5L12 3l9 4.5-9 4.5z"/><path class="l" d="M3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/>',
   bell: '<path d="M6 16.5v-6a6 6 0 0 1 12 0v6l2 2H4z"/><circle cx="12" cy="20.8" r="1.6"/>',
   minimap: '<path d="M3 6l6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5z"/><path class="c" d="M9 3.5V18M15 6v14.5"/>',
   close: '<path class="l" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   chevron: '<path class="l" d="M5.5 9l6.5 6.5L18.5 9"/>',
+  // the stencils the icon review found missing (12 Dec 2026): the Decisions' signpost; the Walks mode's footprints
+  signpost:
+    '<path class="l" d="M12 22V3"/><path d="M12 4.5h7.3l2.7 3-2.7 3H12z"/><path d="M12 11.5H4.7L2 14.5l2.7 3H12z"/>',
+  walks:
+    '<ellipse cx="7.2" cy="15.6" rx="2.6" ry="3.7"/><ellipse cx="13.8" cy="9.6" rx="2.6" ry="3.7"/><path class="l" d="M4.8 22h4.8M16.2 3.6h3.6"/>' +
+    '<circle cx="18.6" cy="17.4" r="1.3"/><circle cx="20.4" cy="12.6" r="1.3"/>',
 };
 for (const k of Object.keys(ICON_STEN)) ICON[k] = drawings(ICON[k], { stencil: ICON_STEN[k] });
