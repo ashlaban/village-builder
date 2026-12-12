@@ -131,6 +131,8 @@ declare module '../types.ts' {
 }
 // A restored farm gains its household; construction keeps plot/farm-specific steps in their owners.
 register('foundHousehold', {
+  name: 'Found a household',
+  does: 'A restored farm gains its household.',
   check: (st: State, c) => {
     const f = st.farmsteads[c.target],
       a = c.args || {};

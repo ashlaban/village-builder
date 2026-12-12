@@ -323,6 +323,17 @@ function waterFirst(st: State, a: Agent, s: Stay) {
   s.noWater = day;
   return false;
 }
+// The evening (VB-1610): one who sleeps in a booth and has come to its bed after work, free, takes the booth's fetch that stands open, as a
+// household's hand is called to its water then (sim/day eveningCall), and carries it to its end after dark (the kind is lived by). From
+// the end of work to MATCH.day.evening, each hour (sim/clock); a pass over the open stays.
+function eveningWater(st: State) {
+  for (const s of st.away) {
+    if (s.roof !== 'booth' || s.back || s.host !== undefined || s.bed === null) continue;
+    const a = st.agents[s.pawn];
+    if (!a || a.job || a.path || travelling(a) || !st.pawns[s.pawn].alive || tileAt(st, a.x, a.y) !== s.bed) continue;
+    waterFirst(st, a, s);
+  }
+}
 // The working day of the pawns away (sim/clock, before the household's day): of the free pawns `idle`, each lodger takes the first open
 // task of those its stay names, and no other (no chore of its house, no help, no idling about); one with none left, or turned for home,
 // walks home. The others, for the household's day; `idle` itself when none is away.
@@ -442,6 +453,8 @@ declare module '../types.ts' {
 // `host`, a guest in that household's house (in its barn with `barn`), with its head's yes (sim/away lodgeWhy); with `until`, at an
 // occasion's bed until that hour (VB-295); `walk`, the hours there by the walker's estimate, else by its route
 register('lodge', {
+  name: 'Lodge away',
+  does: 'Go out to work away from home for some days, on a pack of food, as a guest or in a booth.',
   check: (st: State, c) => free(st, c.actor) || lodgeWhy(st, c.actor, c.target, c.args),
   run: (st: State, c) => {
     const a = st.agents[c.actor];
@@ -456,6 +469,8 @@ register('lodge', {
 });
 // comeHome: a pawn lodging away turns for home, now in the working hours or when it is outdoors, else at 6:00; its stay ends at home
 register('comeHome', {
+  name: 'Come home',
+  does: 'A person lodging away turns for home.',
   check: (st: State, c) => living(st, c.actor) || comeHomeWhy(st, c.actor),
   run: (st: State, c) => {
     const a = st.agents[c.actor],
@@ -479,6 +494,7 @@ export {
   unlodge,
   feedAway,
   dayAway,
+  eveningWater,
   siteLodgers,
   lodgeWhy,
 };

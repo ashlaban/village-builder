@@ -21,7 +21,7 @@ const meadows = (st) => st.farmsteads.flatMap((f) => f.meadows);
 const { spoilHay, byreDay } = VB['sim/byre'];
 const barnState = { herds: [{ species: 'sheep', ewes: 5, rams: 0, lambs: 0 }] };
 const winter = Sim.winterNeed(barnState, { herds: [0] });
-const barn = (n, herds = [0]) => ({ hay: n, haySpoilt: 0, herds, farmstead: null }); // no farmstead, so no barn building (VB-255)
+const barn = (n, herds = [0]) => ({ hay: n, haySpoilt: 0, herds, farmstead: null, ledger: [], totals: [] }); // no farmstead, so no barn building (VB-255)
 const yearLoss = (hh) => {
   for (let d = 0; d < Sim.YEAR_DAYS; d++) spoilHay(barnState, hh);
   return hh.haySpoilt;
@@ -70,8 +70,8 @@ at(st, 31); // autumn day 8: since barley ripens in 15 days (Kim, 8 Dec) its rea
 const ms = meadows(st),
   done = ms.filter((m) => m.mown !== null).length / ms.length,
   lyingMown = ms.filter((m) => m.stage === 'mown').length / ms.length;
-// 80% (Kim, 10 Dec): one of seed 5's five meadows stands with twice the firewood; why a quarter go unmown over the seeds is VB-2189
-check(done >= 0.8, `populous: ${Math.round(done * 100)}% of meadows mown by autumn day 8`);
+// 90% again (VB-2189, 12 Dec: seed 5 mows all five; over seeds 1 to 8, 138 of 154; 80% from Kim's 10 Dec firewood change until then)
+check(done >= 0.9, `populous: ${Math.round(done * 100)}% of meadows mown by autumn day 8`);
 check(lyingMown <= 0.25, `populous: ${Math.round(lyingMown * 100)}% of meadows with hay lying mown on autumn day 8`);
 // hay off the farm's own land (Kim, 2 Dec): unclaimed or the village's outland, open meadow, marsh or heath, one farm a tile at a time
 {

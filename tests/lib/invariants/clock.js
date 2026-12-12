@@ -191,6 +191,7 @@ module.exports = function check(st, bad, $) {
         (e.good !== undefined &&
           ![
             'grain',
+            'hay',
             'meals',
             'sheaves',
             'meat',
@@ -247,7 +248,7 @@ module.exports = function check(st, bad, $) {
           ...FISHES,
           ...WOODS,
         ].includes(x.good) &&
-          !(x.kind === 'lying' && x.good === 'hay')) || // VB-1910: hay lying out lost after the frost, booked as it is worn
+          x.good !== 'hay') || // VB-1910: hay lying out lost after the frost; VB-1706: the barn's hay mown, fed and spoilt
         seen.has(key) ||
         (i && holder.totals[i - 1].year > x.year)
       )

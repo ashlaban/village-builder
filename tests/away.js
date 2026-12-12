@@ -53,6 +53,11 @@ assert.ok(
   'comeHome is refused at home',
 );
 to(st, 16);
+// at its door, whatever its free hour drew (a pawn away from its house walks home to pack first: the case further on)
+VB['sim/agents'].setDown(st, a);
+a.x = st.w.hx[f.house];
+a.y = st.w.hy[f.house];
+a.inside = false;
 const r = issue(st, {
   actor: id,
   verb: 'lodge',

@@ -168,6 +168,8 @@ declare module '../types.ts' {
   }
 }
 register('wish', {
+  name: 'Wish',
+  does: 'The played pawn sets what it wishes for.',
   check: (st, c) => {
     const why = wishWhy(st, c);
     if (why) return why;
@@ -207,6 +209,8 @@ function matchWhy(st: State, c: CommandOf<'match'>) {
   return null;
 }
 register('match', {
+  name: 'Propose a match',
+  does: 'Propose a match with a partner, and the dowry or morning gift.',
   check: matchWhy,
   run: (st, c) => {
     const { partner, terms } = c.args;

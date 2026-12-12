@@ -75,6 +75,8 @@ declare module '../types.ts' {
   }
 }
 register('drink', {
+  name: 'Drink',
+  does: 'Go to the nearest fresh water and drink.',
   check: (st: State, c) => {
     const why = free(st, c.actor);
     if (why) return why;

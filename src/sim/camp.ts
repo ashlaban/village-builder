@@ -152,8 +152,8 @@ function leaveLanding(st: State, hh: Household, f: Farmstead, tile: number, walk
     Lying.leave(st, 'leftTimber', (n / ECON.woodPerTrip) * TRAVEL.load, tile, owner, { of: { ...moving } });
   }
   if (hh.hay > 1e-9) {
-    Lying.leave(st, 'hay', hh.hay / TRAVEL.hay, tile, owner, { of: { ...moving } });
-    hh.hay = 0; // lint-allow: owner the hay left lying at the landing, fetched back (VB-1667), as sim/droving's leaveHay
+    const n = Stores.take(st, hh, 'hay', hh.hay, 'moving'); // left lying at the landing, fetched back (VB-1667), as sim/droving's leaveHay
+    Lying.leave(st, 'hay', n / TRAVEL.hay, tile, owner, { of: { ...moving } });
   }
   leaveAt(st, hh, tile); // its carts: sim/carts hears the house moved
 }
@@ -257,6 +257,8 @@ declare module '../types.ts' {
 // placeFarmstead(tile) (VB-1655): the head of a household with a camp places its farmstead on `tile`: the house moved there if it is not
 // the landing's, and its shelter begun on that tile (VB-1666; sim/building stakeShelter), which its household then raises.
 register('placeFarmstead', {
+  name: 'Place the farmstead',
+  does: 'A household in camp places its farmstead and begins its shelter there.',
   check: (st: State, c) => living(st, c.actor) || campWhy(st, c.actor) || tileWhy(st, c.actor, c.target),
   run: (st: State, c) => {
     const h = homeOf(st, c.actor);

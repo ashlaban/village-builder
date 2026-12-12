@@ -76,6 +76,8 @@ declare module '../types.ts' {
 // staked (VB-787); a village's trail is its alderman's, as a village duty (VB-1494). Taking no time, it may be ordered from
 // anywhere.
 register('blaze', {
+  name: 'Blaze a trail',
+  does: 'Mark a trail through the wood, each wooded tile a job.',
   check: (st: State, c) =>
     living(st, c.actor) ||
     (!c.args

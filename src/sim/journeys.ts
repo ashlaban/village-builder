@@ -609,6 +609,8 @@ declare module '../types.ts' {
 // fetchChild: pawn actor goes for the child `target` of its household, under CHILD.from, and takes it home: the child waits where it is
 // until fetched; one at the child's place leads it home at once
 register('fetchChild', {
+  name: 'Fetch a child',
+  does: 'Go for a young child of the household and bring it home.',
   check: (st: State, c) => {
     const no = living(st, c.actor) || living(st, c.target);
     if (no) return no;

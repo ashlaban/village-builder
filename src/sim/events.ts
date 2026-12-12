@@ -30,6 +30,7 @@ export type EventData = {
   alePoured: { host: number; household: number; barrels: number; present: any };
   tieChanged: { follower: number; lord: number | null | undefined };
   lyingSpoilt: { owner: any; good: string; n: number };
+  hayStart: { household: number; n: number };
   storeShort: { type: string; id: number; good: string };
   workDay: { pawns: number[] };
   timberHome: { household: number; tile: number; loads: number };

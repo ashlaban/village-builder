@@ -936,6 +936,8 @@ declare module '../types.ts' {
   }
 }
 register('handOn', {
+  name: 'Hand on',
+  does: 'The household passes to a new head.',
   check: (st: State, c) =>
     !home(st, c.args && c.args.household)
       ? `there is no household ${c.args && c.args.household}`
@@ -958,6 +960,8 @@ VB.counter(
 // farm's name. Settlers (reason 'settle') walk on their stakes; reason 'service' makes the actor a servant, with the service event and
 // log line (args.event, args.line, args.other: the issuer's words, else the plain ones). Whose yes it needs is moveWhy's (VB-692).
 register('move', {
+  name: 'Move',
+  does: 'Move into another household, with those who follow.',
   check: (st: State, c) => {
     const a = c.args || {},
       dead = living(st, c.actor);

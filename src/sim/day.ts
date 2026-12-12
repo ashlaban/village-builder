@@ -149,7 +149,7 @@ function allot(st: State, hh: Household, c: Cal, asking: [number, number][] | nu
   if (asking && ctx.est.size) {
     const tasks: [Job, number, number][] = [];
     for (const [j, left] of ctx.est) if (!HELD.has(j)) tasks.push([j, left, (ctx.manned.get(j) || [0])[0]]);
-    const short = Math.max(Hands.shortOf(st, tasks, c), Hands.plannedHelp(st, hh, c)); // and what its season's fit planned (VB-1778)
+    const short = Math.max(Hands.shortOf(st, tasks, c), Levies.plannedHelp(st, hh, c)); // and what its season's fit planned (VB-1778)
     if (short > 0) asking.push([hh.id, short]);
     undone(st, hh, tasks, w.memo, c);
   }
@@ -1246,6 +1246,27 @@ function dayDue(st: State, id: number) {
   return false;
 }
 const ok = (st: State, cmd: Command) => VERBS[cmd.verb].check(st, cmd) === null;
+// Member a's task at index i of its day's list, worked, or its levied hours taken instead at the start of a levied leg (sim/levies
+// takes: J < -GIVE.hold); null when neither can be done now
+function takeAt(
+  st: State,
+  a: Agent,
+  hh: Household,
+  p: Pawn,
+  c: Cal,
+  day0: HouseholdDay,
+  i: number,
+  j: Job,
+): Command | null {
+  if (!unplanned(st, a.id) && takeWhy(st, a.id) === null && Levies.takes(st, hh, p, j)) {
+    const left = Levies.capacity(st, hh, p, c),
+      h = day0.hours && day0.hours[a.id][i] > 0 ? Math.min(left, day0.hours[a.id][i]) : left,
+      breach = { actor: a.id, verb: 'breach', target: null, args: { hours: h }, source: 'pawn' } as Command;
+    if (ok(st, breach)) return breach;
+  }
+  const work = workCommand(a.id, day0.lists[a.id][i], 'planner');
+  return ok(st, work) ? work : null;
+}
 function dayCmd(st: State, a: Agent, c: Cal): Command | typeof CALLED | null {
   const p = st.pawns[a.id],
     hh = p.household === null ? null : st.households[p.household],
@@ -1269,25 +1290,32 @@ function dayCmd(st: State, a: Agent, c: Cal): Command | typeof CALLED | null {
   const levied = list.length > 0 && age(st, p) >= CHILD.from && Levies.levied(st, hh, p),
     room = !levied || Levies.capacity(st, hh, p, c) > 1e-9,
     fits = day0.fits && day0.fits[a.id];
-  let past: Job | null = null;
+  let past: Job | null = null,
+    early = -1;
+  const take = (i: number, j: Job) => takeAt(st, a, hh, p, c, day0, i, j);
   for (let i = 0; i < list.length; i++) {
     const key = list[i];
     VB.count.dayTake++;
     const j = st.jobs.get(key);
     if (!j || !canTake(st, a, j) || !reaches(st, a, j, day0)) continue;
-    if (levied && (!room || (fits && (fits[i] ?? 0) < 0))) {
+    const further = !!fits && (fits[i] ?? 0) < 0;
+    // an entry beyond the hours the head gave it (a negative fit: further) is the levy's too while it has room, once nobody works it and
+    // the member's own entries are done: a hand done early goes on to the next open task in its list (Kim, 8 Dec; VB-2187) rather than
+    // to its own time
+    if (levied && room && further && !j.claims.length) {
+      if (early < 0) early = i;
+      continue;
+    }
+    if (levied && (!room || further)) {
       if (!past) past = j;
       continue;
     }
-    // at the start of a levied leg the member may take its hours instead (sim/levies takes: J < -GIVE.hold)
-    if (!unplanned(st, a.id) && takeWhy(st, a.id) === null && Levies.takes(st, hh, p, j)) {
-      const left = Levies.capacity(st, hh, p, c),
-        h = day0.hours && day0.hours[a.id][i] > 0 ? Math.min(left, day0.hours[a.id][i]) : left,
-        breach = { actor: a.id, verb: 'breach', target: null, args: { hours: h }, source: 'pawn' } as Command;
-      if (ok(st, breach)) return breach;
-    }
-    const work = workCommand(a.id, key, 'planner');
-    if (ok(st, work)) return work;
+    const cmd = take(i, j);
+    if (cmd) return cmd;
+  }
+  if (early >= 0) {
+    const cmd = take(early, st.jobs.get(list[early]) as Job);
+    if (cmd) return cmd;
   }
   if (past && Levies.gives(st, hh, p, past)) {
     const given = workCommand(a.id, past.key, 'pawn'); // given: booked levied up to the levy left, the rest given (sim/levies)
@@ -1383,7 +1411,7 @@ declare module '../types.ts' {
     dayOrder: Record<string, any>;
   }
 }
-register('dayOrder', planFacade('dayOrder'));
+register('dayOrder', planFacade('dayOrder', 'Order the day', "Set the order of the household's work for the day."));
 // recur({kind, every, from, to}) and unrecur({kind}) (pawn controller step 2b; Kim, 3 Dec: the chores are plan tasks, recurring at a
 // fixed interval with an optional window): the head sets or drops a recurring task of the household's plan, as its own (author 'pawn').
 // kind one of RECUR's; every whole days, 1 or more (1 if absent); from and to the hours of its window, both or neither (no window).
@@ -1442,6 +1470,8 @@ function recurHolds(st: State, hid: number, k: string) {
 // (dutyTypes), in place of whoever held it, by the controller (author 'pawn'); it stands until its holder is absent. Refused for a type
 // that is not one, or a member too young to work.
 register('assign', {
+  name: 'Assign a duty',
+  does: 'Give a member a recurring duty in place of whoever held it.',
   check: (st: State, c) => {
     const a = c.args || {};
     if (a.duty !== undefined) {
@@ -1524,6 +1554,8 @@ function callPast(st: State, c: CommandOf<'call'>) {
 // (args.urgent) put down where it stands, VB-1893). The cost, its walk home and
 // the load it leaves, is the timetable's callCost (sim/strip), named before the call. Refused for one on the road or away.
 register('call', {
+  name: 'Call home',
+  does: 'Call a member home from work, at once or once the load is in.',
   check: (st: State, c) => {
     const a = c.args || {},
       why = dayWhy(st, c, a.member);
@@ -1583,6 +1615,8 @@ VB.counter('breachTaken', 'Hours of the levy taken by a member for itself, a bre
 //   cleared by sim/levies when its hours are booked past it.
 // With args {levy, day, K}: the levied head's breach of an outer levy's day named (sim/levies breach, VB-1769).
 register('breach', {
+  name: 'Keep the hours',
+  does: "A levied person keeps back hours of the levy for the household's own work.",
   check: (st: State, c) => {
     if (c.args && c.args.levy !== undefined) return Levies.breachWhy(st, c.actor, c.args);
     const why = takeWhy(st, c.actor);

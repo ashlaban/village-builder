@@ -217,8 +217,15 @@ console.log('ale evening and rite ok');
 // 8. Rites on a village's own days (VB-775): two greens 1.75 hours apart with different days; a devout adult attends both villages' rites
 // (the other's by the walk); under 'common' days it attends its own only; a village 3 hours away sends nobody.
 {
-  const { RITE } = VB['sim/rules'],
+  const { RITE, SEASON_DAYS } = VB['sim/rules'],
     V = VB['sim/venues'];
+  // every day a village's own rite may be drawn on lies inside its season (VB-1404): a RITE.spread or RITE.days tuned past it would lose
+  // that season's rite silently
+  for (const [season, day] of RITE.days)
+    assert.ok(
+      day + RITE.spread < SEASON_DAYS,
+      `season ${season}'s rite days ${day} to ${day + RITE.spread} past its ${SEASON_DAYS} days`,
+    );
   const setup = (mode) => {
     const st = state();
     for (const c of Object.values(st.cenv.cultures)) c.practices = { ...(c.practices || {}), riteDays: mode }; // lint-allow: owner a constructed state

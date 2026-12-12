@@ -550,6 +550,8 @@ declare module '../types.ts' {
 // ---- a settlement's meeting (source 'meeting') ----
 // decide({dim, option, village}): the village's practice of the custom becomes the option, carried out by its alderman (VB-2130)
 register('decide', {
+  name: 'Decide a custom',
+  does: "The village meeting sets the village's practice of a custom.",
   check: (st: State, c) =>
     (st.cenv.settlements[c.args.village]
       ? agentWhy(st, c.args.village, c.actor)
@@ -563,6 +565,8 @@ register('decide', {
 // argue({dim, option}): the pawn takes up the cause for Culture.P.causeEvery years (the debug's, and the player's for its pawn: VB-211); it
 // replaces any cause held. A cause is a long agenda: no new one within those years of the last one taken up (the debug's is not held to that).
 register('argue', {
+  name: 'Argue a cause',
+  does: 'Take up a cause: argue for a custom at talk and at meetings for some years.',
   check: (st: State, c) =>
     living(st, c.actor) || option(c) || (c.source === 'debug' ? null : causeWait(st, st.pawns[c.actor])),
   run: (st: State, c) => {
@@ -578,6 +582,8 @@ register('argue', {
 });
 // dropCause: the pawn lays down the cause it argues
 register('dropCause', {
+  name: 'Drop the cause',
+  does: 'Lay down the cause one argues.',
   check: (st: State, c) => living(st, c.actor) || (st.pawns[c.actor].advocate ? null : 'the pawn argues no cause'),
   run: (st: State, c) => {
     const p = st.pawns[c.actor],
@@ -590,6 +596,8 @@ register('dropCause', {
 });
 // rally({dim, option}): a fifth of the settlement's voices, the most esteemed first, take up the cause
 register('rally', {
+  name: 'Rally',
+  does: "A fifth of the village's voices, the most esteemed first, take up a cause.",
   check: (st: State, c) => settlement(st, c) || option(c),
   run: (st: State, c) => {
     const s = st.cenv.settlements[c.actor.settlement];

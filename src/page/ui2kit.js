@@ -114,12 +114,29 @@ const roundIcon = (icon, badge = '', square = '') =>
 /** @type {(data: Record<string, string | number>, icon: string, label: string, more?: Partial<Act>) => Act} */
 const act = (data, icon, label, more = {}) => ({ data, icon, label, ...more });
 // The sim's words for a player (the playtest of 30 Nov: "the meadow at 7865"): a tile's number said as "here" or "this tile" (the
-// refusal is of the tile pressed), a household's number as "the household". A time such as "at 14:00" is left as it is.
-const plainWords = (s) =>
-  String(s)
-    .replace(/ at \d+(?![\d:.])/g, ' here')
+// refusal is of the tile pressed), a household's number as "the household", a job's, task's, booth's or herd's key as "the job" (and so
+// on). A person, a farm or a village named by its number is named by
+// its name (VB-1673): the sim's reasons keep their ids for the tests and tools, and this is the one place the page words them. A time
+// such as "at 14:00" is left as it is.
+const plainWords = (s) => {
+  const S = typeof st === 'undefined' ? null : st,
+    named = (/** @type {{name?: string} | undefined} */ x, /** @type {string} */ m) => (x && x.name ? x.name : m);
+  let out = String(s)
+    .replace(/ at (tile )?\d+(?![\d:.])/g, ' here')
     .replace(/\btile \d+\b/g, 'this tile')
-    .replace(/\bhousehold \d+/g, 'the household');
+    .replace(/\bno (other )?household \d+/g, 'no $1household')
+    .replace(/\bhousehold \d+/g, 'the household')
+    .replace(/\b(job|task|booth|herd) (?=[\w:.-]*\d)[\w:.-]+/g, 'the $1');
+  if (S)
+    out = out
+      .replace(/\bpawn (\d+)/g, (m, id) => {
+        const p = S.pawns[+id];
+        return p ? Sim.fullName(p) : m;
+      })
+      .replace(/\bfarm(?:stead)? (\d+)\b/g, (m, id) => named(S.farmsteads[+id], m))
+      .replace(/\bvillage (\d+)\b/g, (m, id) => named(S.villages[+id], m));
+  return out;
+};
 // ---- a store's seasons (the stores panel, page/ui2anchor, and the house's firewood chip, page/ui2wood) ----
 // Seasons as the chip says them: to the half, ½ for the half; 4+ for a year or more.
 const anchorSeasons = (x) => {

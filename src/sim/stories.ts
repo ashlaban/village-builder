@@ -464,6 +464,8 @@ declare module '../types.ts' {
 }
 // slander: the actor makes up a story about the target, of args.kind (a pawn's own rule at its talk turn, or the player's Speak ill of)
 register('slander', {
+  name: 'Speak ill',
+  does: 'Make up a story about another person.',
   check: (st: State, c) => slanderWhy(st, c.actor, c.target, c.args && c.args.kind),
   run: (st: State, c) => {
     invent(st, c.actor, c.target, c.args.kind, c.source === 'player' ? 'player' : 'enemy');

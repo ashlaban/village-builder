@@ -617,12 +617,16 @@ declare module '../types.ts' {
 }
 // callAt(farmstead): walk to another household's farm within a day's walk and stay the evening (VB-1119)
 register('callAt', {
+  name: 'Call at a farm',
+  does: "Walk to another household's farm and spend the evening.",
   check: (st: State, c) => free(st, c.actor) || cannotCall(st, c.actor, c.target),
   run: (st: State, c) => callAt(st, c.actor, c.target),
 });
 // attend(occasion): set out for the occasion with id `target` (sim/occasions; source 'occasion'), leaving the work in hand, walk to a spot
 // about it and stand there until its end
 register('attend', {
+  name: 'Attend',
+  does: 'Set out for an occasion and stand there until it ends.',
   check: (st: State, c) => free(st, c.actor) || cannotAttend(st, c.actor, c.target),
   run: (st: State, c) => {
     const a = st.agents[c.actor];

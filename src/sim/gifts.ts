@@ -356,6 +356,8 @@ declare module '../types.ts' {
 // store, to household `target` or the village store (target {village}); refused when it would take the giver below its floor or beyond
 // its allowance (sim/exchange). The receiver's holder answers it; a yes delivers it.
 register('give', {
+  name: 'Give',
+  does: 'Offer a gift of goods to another household or the village store.',
   check: (st: State, c) =>
     cannotOffer(st, giftOffer(st, c)) || fetchWhy(st, giftOf(st, c.actor, c.target, c.args, c.source)),
   // help (source 'help') answers a hungry household's ask (sim/help): its receiver said yes in asking
@@ -367,6 +369,8 @@ register('give', {
 // and booked there when he arrives (VB-291); from another farmstead or a village store with none, it is set aside where it lies and
 // fetched by a member of the receiving household (VB-461: fetchWhy). Refused when the goods are no longer there.
 register('deliver', {
+  name: 'Deliver',
+  does: 'A gift agreed is carried to its receiver, or set aside where it lies.',
   check: (st: State, c) => {
     if (c.source !== 'offer') return 'goods are delivered only as an offer settles';
     const g = delivery(st, c);

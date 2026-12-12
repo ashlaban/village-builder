@@ -180,6 +180,8 @@ function pressKeep(st: State, c: CommandOf<'press'>, o: KeepObligation) {
 }
 // press(target: a loan defaulted, or a keep kept short, VB-1315): a case on the agenda of the debtor's village's next meeting
 register('press', {
+  name: 'Press',
+  does: 'Bring a defaulted loan or a keep kept short to the village meeting.',
   check: (st: State, c) => {
     const k = keepOf(st, c.target);
     return k ? keepWhy(st, c.actor, k) : choiceWhy(st, c.actor, c.target);
@@ -202,6 +204,8 @@ function extendLoan(st: State, o: Obligation) {
 }
 // extend(target: a loan defaulted): its creditor's agent gives it a year more
 register('extend', {
+  name: 'Give more time',
+  does: 'A creditor gives a defaulted loan a year more.',
   check: (st: State, c) => choiceWhy(st, c.actor, c.target),
   run: (st: State, c) => {
     const o = oblOf(st, c.target);

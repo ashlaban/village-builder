@@ -567,6 +567,8 @@ declare module '../types.ts' {
 // offer(target, {basis, gives, wants, due, given}): the actor offers pawn `target` the terms of `basis`; due at args.due (game hours,
 // within a year; at once when absent); `given` (the round only) the answer keys the played pawn's own wish has said yes to
 register('offer', {
+  name: 'Offer',
+  does: 'Offer another person terms between households.',
   check: (st: State, c) =>
     living(st, c.actor) ||
     (c.args && c.args.given && c.args.given.length && c.source !== 'round'
@@ -586,6 +588,8 @@ const asOffer = (c: CommandOf<'ask'>) => ({
   args: { basis: askedOf(c.args.basis), wants: c.args.wants, due: c.args.due },
 });
 register('ask', {
+  name: 'Ask',
+  does: 'Ask another household for something.',
   check: (st: State, c) =>
     living(st, c.actor) ||
     (!c.args || typeof c.args.basis !== 'string' || askedOf(c.args.basis) === null
@@ -599,6 +603,8 @@ register('ask', {
 // answer(target, {yes}): the actor answers the open offer `target`, all its answers in it at once; the offer closes at a no, or when
 // all have said yes (an unplayed pawn answers by its own judgement when the offer falls due: sim/offers)
 register('answer', {
+  name: 'Answer',
+  does: 'Answer an open offer, yes or no.',
   check: (st: State, c) =>
     living(st, c.actor) ||
     (!(c.args && typeof c.args.yes === 'boolean')

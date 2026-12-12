@@ -214,6 +214,8 @@ declare module '../types.ts' {
 // occupied farms he may lay it out though its meeting has not chosen it (the routine then joins the village's), and name its tile
 // (`tile`, where a green may lie; else the village's choice).
 register('layOut', {
+  name: 'Lay out',
+  does: "The alderman lays out a village routine's place, such as the green.",
   check: (st, c) => {
     const what = c.args && c.args.what,
       v = st.villages[c.target],
@@ -264,6 +266,8 @@ function wellWhy(st: State, pawn: number) {
 // digWell(village) (Kim, 2 Dec): the alderman orders the village's well dug on its green once the green is cleared, or its silted well
 // relined (sim/green wellProject): the village's own project, as a household's well is its head's; no meeting's routine asked.
 register('digWell', {
+  name: 'Dig the well',
+  does: "The alderman orders the village's well dug or relined.",
   check: (st, c) =>
     agentWhy(st, c.target, c.actor) ||
     (Green.wellProject(st, st.villages[c.target]) ? null : `village ${c.target} has no well to dig`),
@@ -352,6 +356,8 @@ function callWhy(st: State, c: CommandOf<'callWorkday'>) {
   );
 }
 register('callWorkday', {
+  name: 'Call a work day',
+  does: 'The alderman calls the village to a day of work together.',
   check: callWhy,
   run: (st, c) => {
     const v = st.villages[c.target],
@@ -386,6 +392,8 @@ function workdayStep(st: State, plan: VillagePlan, a: number) {
 // routines({routines, by}): the village's routines this year (VB-257) become args.routines, set by the meeting's decision (by
 // 'meeting') or, when it did not decide, by its culture's practice (by 'nothing' or 'asLastYear'; sim/lifecycle)
 register('routines', {
+  name: 'Set the routines',
+  does: "The village's routines for the year are set.",
   check: (st, c) =>
     (st.villages[c.args.village] ? agentWhy(st, c.args.village, c.actor) : `there is no village ${c.args.village}`) ||
     (!st.plans.villages.has(c.args.village)

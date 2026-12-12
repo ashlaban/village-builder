@@ -313,6 +313,18 @@ async function main() {
       fail(
         'firewood in the guide does not say it is made by cutting firewood (VB-1653: at the house, from timber) and used by cooking',
       );
+    // the Deeds chapter (VB-1537): a row for each verb of sim/commands, by the name and line it registers with
+    click(q('#guideTabs [data-guide-tab="deeds"]'), 'the Deeds chapter');
+    const VERBS = win.VB['sim/commands'].VERBS;
+    if (qa('#guideBody [data-deed]').length !== Object.keys(VERBS).length)
+      fail(
+        `the guide lists ${qa('#guideBody [data-deed]').length} deeds, not the ${Object.keys(VERBS).length} verbs of sim/commands`,
+      );
+    else if (
+      !/Give/.test((q('#guideBody [data-deed="give"]') || {}).textContent || '') ||
+      !/gift/.test((q('#guideBody [data-deed="give"]') || {}).textContent || '')
+    )
+      fail("the guide's Give row does not say it offers a gift");
     click(q('#guideTabs [data-guide-tab="crops"]'), 'the Crops chapter');
     if (!q('#guideBody [data-crop="rye"]')) fail("the guide's crops do not list rye");
     $('guideScreen').dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

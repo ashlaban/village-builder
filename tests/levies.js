@@ -697,12 +697,34 @@ let fitSeen = '';
   F.help = [[sow.id, 'sow', c.day, c.day + 3, 40]];
   sow.left = { lo: 40, mid: 40, hi: 40 };
   assert.ok(
-    Math.abs(VB['sim/hands'].plannedHelp(s, h, cal(s.t)) - 10) < 1e-9,
+    Math.abs(VB['sim/levies'].plannedHelp(s, h, cal(s.t)) - 10) < 1e-9,
     'help planned: 40 hours over four days, 10 today',
   );
+  // end to end (VB-1907): the morning's ask (sim/day allot) carries the planned hours, and the household wants a servant at this year's
+  // moving round (sim/places shortOf reads plan.fit.servant, as sim/levies servantYear does)
+  {
+    const asked = [];
+    VB['sim/day'].allot(s, h, cal(s.t), asked);
+    const mine = asked.find(([id]) => id === h.id);
+    assert.ok(mine && mine[1] >= 10 - 1e-9, `the morning's ask carries the help planned (${JSON.stringify(asked)})`);
+    assert.strictEqual(VB['sim/levies'].servantYear(s, h), c.year, "the servant's year read through sim/levies");
+    assert.ok(VB['sim/places'].shortOf(s, h), 'short of hands at the round: it would take a servant');
+    // the round, on a copy: its head's place offer is made (sim/places headPlace, as sim/round's askAll makes them) and a servant comes
+    const t = Sim.load(s.w, JSON.parse(JSON.stringify(Sim.save(s)))),
+      th = t.households[h.id],
+      SERVING = ['maid', 'farmhand'],
+      before = th.members.filter((id) => SERVING.includes(t.pawns[id].role)).length;
+    VB['sim/places'].placeAll(t, t.t);
+    Sim.advance(t, 1);
+    const after = th.members.filter((id) => SERVING.includes(t.pawns[id].role)).length;
+    assert.ok(
+      after > before,
+      `a servant taken at the round (${before} -> ${after}: ${th.members.map((id) => t.pawns[id].role)})`,
+    );
+  }
   // the sowing done within its window (review F2): no help asked for work that no longer exists
   sow.left = { lo: 0, mid: 0, hi: 0 };
-  assert.strictEqual(VB['sim/hands'].plannedHelp(s, h, cal(s.t)), 0, 'a step with no hours left asks no planned help');
+  assert.strictEqual(VB['sim/levies'].plannedHelp(s, h, cal(s.t)), 0, 'a step with no hours left asks no planned help');
   sow.left = sowLeft;
   // one reckoning of a field's yield (review F1): the fit's bar for lowering a field target (sim/levies yieldOf) and the head's demand
   // for a field step (sim/day atRisk) both read sim/estimate fieldYield, FIELDS.expect of the crop's yield

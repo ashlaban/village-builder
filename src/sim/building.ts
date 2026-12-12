@@ -51,6 +51,7 @@ import { plotTimber } from './expansion.ts';
 import { stoneLacking, stoneIn } from './wells.ts';
 import { heldFarms } from './ownership.ts';
 import { fenceCondition, keepFence } from './belongings.ts';
+import { setStones } from './ground.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -381,6 +382,8 @@ declare module '../types.ts' {
 }
 // letIn(booth, {pawn}) (VB-984): the maker lets a pawn sleep in its booth; a right, so it holds at once wherever the maker stands.
 register('letIn', {
+  name: 'Let in',
+  does: 'The maker of a booth lets another person sleep in it.',
   check: (st: State, c) =>
     (st.pawns[c.actor] && st.pawns[c.actor].alive ? null : `pawn ${c.actor} is not living`) ||
     letInWhy(st, c.actor, c.target, c.args && c.args.pawn),
@@ -397,6 +400,8 @@ register('letIn', {
 // guests named: the pawn's project plan, which its household's pawns work (the wood, then BOOTH.hours of work). Staking takes no time, so
 // a pawn on the road or lodging away may stake one.
 register('raiseBooth', {
+  name: 'Raise a booth',
+  does: 'Stake a booth on free ground for the household and its guests, and build it.',
   check: (st: State, c) => living(st, c.actor) || raiseBoothWhy(st, c.actor, c.target),
   run: (st: State, c) => {
     raiseBooth(st, c.actor, c.target, (c.args && c.args.guests) || []);
@@ -411,6 +416,8 @@ function dropBoothWhy(st: State, actor: number, bid: number | undefined) {
 // dropBooth(booth) (VB-1172): its maker gives up a booth staked and not yet raised: its plan is dropped (sim/projectplans' dropProject),
 // the wood brought left lying at its tile for the household to fetch.
 register('dropBooth', {
+  name: 'Drop a booth',
+  does: 'Give up a booth staked and not yet raised.',
   check: (st: State, c) => living(st, c.actor) || dropBoothWhy(st, c.actor, c.target),
   run: (st: State, c) => {
     emit(st, 'projectGivenUp', { plan: stakedId(st, c.target) });
@@ -633,7 +640,7 @@ function stoneWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) {
 // one heap's unit, is the pawn's.
 function stoneTaken(st: State, a: Agent, j: Job) {
   if (j.kind === 'pick') {
-    st.w.stones[j.site] = Math.max(0, st.w.stones[j.site] - STONES_PER_LOAD);
+    setStones(st.w, j.site, Math.max(0, st.w.stones[j.site] - STONES_PER_LOAD));
     st.biomeDirty.add(j.site);
   }
   a.load = 1;

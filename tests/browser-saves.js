@@ -104,7 +104,9 @@ const check = (ok, m) => {
       .waitForFunction(
         (k) => document.querySelectorAll('#savesBody .save-arch:first-child [data-load]').length === k,
         n,
-        { timeout: 20000 },
+        // polled by the clock, not by animation frames: on a loaded CI machine the open game's frames can starve rAF polling (the
+        // Extended run of 12 Dec timed out here with the slot already listed)
+        { timeout: 30000, polling: 250 },
       )
       .catch(async (e) => {
         console.error(await body());
@@ -228,7 +230,7 @@ const check = (ok, m) => {
   await landing();
   await shot('landing-game.png');
   check(
-    (await page.locator('.hud.top').evaluate((e) => getComputedStyle(e).visibility)) === 'hidden',
+    (await page.locator('#u2').evaluate((e) => getComputedStyle(e).display)) === 'none',
     "the game's interface shows behind the main menu",
   );
   await page.click('#landBack');
@@ -269,7 +271,7 @@ const check = (ok, m) => {
   await page.waitForFunction((t) => window.__play.st.t > t, demoT, { timeout: 10000 });
   check(await page.locator('#landBack').isHidden(), 'the showcase island is offered as a game to go back to');
   check(
-    (await page.locator('.hud.top').evaluate((e) => getComputedStyle(e).visibility)) === 'hidden',
+    (await page.locator('#u2').evaluate((e) => getComputedStyle(e).display)) === 'none',
     'the interface shows over the showcase island',
   );
   await shot('landing.png');

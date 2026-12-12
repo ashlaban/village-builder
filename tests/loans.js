@@ -395,4 +395,35 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
     checkState(st);
   }
 }
+{
+  // the village's store lends through its alderman (VB-1364, VB-673): he answers the ask and hands the grain out; the creditor is the
+  // village, and no goodwill is booked between him and the borrower (the debt is explicit); with the office vacant the store lends nothing
+  for (const vacant of [false, true]) {
+    const st = fresh(),
+      { b: a, v } = pair(st), // the first household is the alderman's: another borrows
+      vil = st.villages[v];
+    const al = vil.alderman;
+    assert(al !== null && al !== undefined && al !== a.holder, 'setup: the village has an alderman, not the borrower');
+    if (vacant) vil.alderman = null; // lint-allow: owner a test's vacancy
+    vil.grain = { barley: 500 };
+    a.askedIn = seasonOf(st.t);
+    const want = lack(st, a);
+    assert(want >= LOAN.sack && want < 500, `setup: a lacks ${want}`);
+    assert.strictEqual(borrow(st, a), true, 'it asks');
+    const L = loansOf(st);
+    if (vacant) {
+      assert.strictEqual(L.length, 0, 'no alderman: the store lends nothing');
+      continue;
+    }
+    assert.strictEqual(L.length, 1, 'one loan, from the store');
+    assert.deepStrictEqual(L[0].creditor, { kind: 'village', id: v }, "the village's store is the creditor");
+    assert(
+      st.record.some((e) => e.kind === 'loan' && e.pawn === al),
+      'the alderman lent it (his event)',
+    );
+    assert.strictEqual(balance(st, al, a.holder), 0, 'no goodwill is booked between him and the borrower');
+    assert(Stores.grainOf(vil) < 500, 'the grain left the store');
+    assert.deepStrictEqual(checkState(st), [], 'invariants after a store loan');
+  }
+}
 console.log('loans ok');

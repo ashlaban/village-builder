@@ -390,7 +390,9 @@ function planCard(P, A, S) {
       what === 't'
         ? `<button type="button" class="u2-pico" data-hud="pinfo" data-k="place" aria-pressed="${ui.pinfo === 'place'}" ` +
           `aria-label="Its place in the plan">${icon}</button>`
-        : `<span class="u2-pico">${icon}</span>`;
+        : // the card's own icon folds it, as a second tap on what opened it does (the playtest of 12 Dec: the sleep card opened by the
+          // lack-of-sleep alert would not close by any tap on the card)
+          `<button type="button" class="u2-pico" data-pc="${esc(String(ui.pc))}" aria-label="Close: ${esc(title)}">${icon}</button>`;
   return (
     `<div class="u2-verdict">${head}<h2>${esc(title)}</h2>` +
     (facts.length ? factI('pinfo') : '') + // closed by a tap on its step again: no close button

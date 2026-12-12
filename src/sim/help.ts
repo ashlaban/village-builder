@@ -268,6 +268,8 @@ declare module '../types.ts' {
 // fillStore(village) (VB-673): the village's alderman, at home, calls its households' quarters to its store at the village's round;
 // each household gives by its own holder (fillStores). With no alderman, or one away, the store is not filled that year.
 M_sim_commands.register('fillStore', {
+  name: 'Fill the store',
+  does: "The alderman calls the households' quarters into the village store.",
   check: (st: State, c) =>
     st.villages[c.target] ? agentWhy(st, c.target, c.actor) : `there is no village ${c.target}`,
   run: (st: State, c) => fillStores(st, c.target),

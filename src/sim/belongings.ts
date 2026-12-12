@@ -221,7 +221,7 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     uses: null,
     mend: null,
     graded: true,
-    from: 'sim/whetstone rows (years): works whole until its life ends, then a spare is set',
+    from: 'sim/whetstone rows (years): works by its condition (WORN, VB-2139) until its life ends, then a spare is set',
   }),
   grindstone: row({
     group: 'implement',
@@ -232,7 +232,7 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     uses: null,
     mend: null,
     graded: true,
-    from: 'sim/whetstone rows (years): works whole until its life ends',
+    from: 'sim/whetstone rows (years): works by its condition (WORN, VB-2139) until its life ends',
   }),
   quern: row({
     group: 'implement',
@@ -243,7 +243,7 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     uses: null,
     mend: null,
     graded: true,
-    from: 'sim/quern QUERN.years: works whole until its life ends, then is replaced',
+    from: 'sim/quern QUERN.years: grinds by its condition (WORN, VB-2139) until its life ends, then is replaced',
   }),
   loom: row({
     group: 'implement',
@@ -359,6 +359,12 @@ function lastsOf(kind: string, variant?: string) {
   const y = !B || B.lasts === undefined ? null : typeof B.lasts === 'number' ? B.lasts : B.lasts[variant ?? ''];
   return y ? 1 / y : 0;
 }
+// @tunable WORN: how a worn implement works (VB-2139; Kim, 1 Dec: its working falls gradually with its condition, a worn quern grinds
+// slower, a worn whetstone saves less): `least`, the share of its working left at nothing, rising in a line to the whole at whole (the
+// millstones' MILL.dull, 0.5, the first such share). A starting value.
+const WORN = { least: 0.5 };
+// The share of its working an implement keeps at condition `cond` (0 to 1): `least` at nothing, the whole at whole. Allocates nothing.
+const working = (cond: number, least = WORN.least) => least + (1 - least) * Math.min(1, Math.max(0, cond));
 // @tunable STRUCTURE: a building's structure, its long life (VB-2137 part 2; Kim, 1 Dec: a well-kept house wears slower). It wears at its
 // kind's rate times 1 + neglect * (1 - upkeep): whole upkeep, its row's `lasts`; none, (1 + neglect) times as fast. `seed`: the bounds of
 // a seeded building's structure (houses of every age). Starting values.
@@ -400,6 +406,8 @@ VB.migration(145, (st: State) => {
 export {
   BELONGINGS,
   STRUCTURE,
+  WORN,
+  working,
   belongingOf,
   worn,
   wearOf,

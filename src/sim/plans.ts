@@ -507,7 +507,9 @@ const asPlan = (c: Command, op: string) => ({
   target: { kind: 'household', id: c.target },
   args: { ...(c.args || {}), op },
 });
-const planFacade = (op: string) => ({
+const planFacade = (op: string, name: string, does: string) => ({
+  name,
+  does,
   check: (st: State, c: Command) => VERBS.plan.check(st, asPlan(c, op)),
   run: (st: State, c: Command) => VERBS.plan.run(st, asPlan(c, op)),
 });
@@ -523,9 +525,10 @@ declare module '../types.ts' {
     sowOutOfTurn: { crop?: any; tile?: any };
   }
 }
-register(
-  'plan',
-  planVerb({
+register('plan', {
+  name: 'Plan',
+  does: "Change the household's plan: a target, a tile, the order, a project.",
+  ...planVerb({
     target: {
       check: (st: State, c) =>
         heads(st, c) ||
@@ -581,11 +584,21 @@ register(
       },
     },
   }),
-);
-for (const op of ['target', 'tile', 'order', 'project'] as const) register(op, planFacade(op));
+});
+// the plan's ops as verbs of their own, each with its name and line for the guide
+const FACADES = {
+  target: ['Set a target', 'Set how much of a good the household aims to keep.'],
+  tile: ['Name a tile', 'Name the tile of the next field or meadow.'],
+  order: ['Order the routines', "Set the order of the season's routines."],
+  project: ['Begin a project', 'Begin a new field, meadow or making now.'],
+} as const;
+for (const op of ['target', 'tile', 'order', 'project'] as const)
+  register(op, planFacade(op, FACADES[op][0], FACADES[op][1]));
 // letField({field}) (VB-768): the head lets field `field` (its id) of its farm go, its tile back to the village (sim/fields' letGo): a
 // field with no crop, sheaves or task on it (sim/fieldplans' letGoWhy); the same for every head, played or not.
 register('letField', {
+  name: 'Let a field go',
+  does: 'The head lets a field go back to the village.',
   check: (st: State, c) => {
     const why = heads(st, c) || farmOf(st, c);
     if (why) return why;
@@ -619,6 +632,8 @@ function droppable(st: State, hid: number, id: number | undefined) {
 // dropProject({id, hold}): give up a project of the household's under way (args.id, the plan's id, when given: a field, a meadow, a boat,
 // a tar pit, ...; the others under way stand), and with hold, hold off projects as project 'none' does
 register('dropProject', {
+  name: 'Drop a project',
+  does: 'Give up a project under way, or hold off projects.',
   check: (st: State, c) => {
     const why = heads(st, c);
     if (why) return why;
@@ -639,6 +654,8 @@ register('dropProject', {
 // not). hold: the head keeps it against the village's usual one; rotation null gives the choosing back to its rule, which reaches
 // this verb with source 'pawn' (sim/plans; short: the crop whose seed ran out, when it falls back).
 register('rotation', {
+  name: 'Choose a rotation',
+  does: "The head takes a rotation for the farm's fields.",
   check: (st: State, c) => {
     const why = heads(st, c) || farmOf(st, c);
     if (why || !c.args || !('rotation' in c.args)) return why || 'a rotation is named';
@@ -654,6 +671,8 @@ register('rotation', {
 // (VB-355; sim/fields' outOfTurn, its checks turnWhy: the field free, the crop's window open, a field's seed of it in the store).
 // crop 'fallow' rests it a year; the field's own course puts it back to its turn.
 register('sowOutOfTurn', {
+  name: 'Sow out of turn',
+  does: 'A field bears another crop this year, then goes on in its rotation.',
   check: (st: State, c) => {
     const why = heads(st, c) || farmOf(st, c);
     if (why) return why;
@@ -666,6 +685,8 @@ register('sowOutOfTurn', {
 // courses({a, b}): the fields on tiles a and b exchange their courses (VB-351; sim/fields' swapSteps, its checks swapWhy: two free fields
 // of the farm at different steps), so that the worn field rests first and fresh land takes the crop
 register('courses', {
+  name: 'Swap courses',
+  does: 'Two fields exchange their places in the rotation.',
   check: (st: State, c) => {
     const why = heads(st, c) || farmOf(st, c);
     if (why) return why;

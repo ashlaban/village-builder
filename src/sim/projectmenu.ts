@@ -556,6 +556,8 @@ declare module '../types.ts' {
 // The right (VB-681): the head of the household gives it up (Plans.heads), or the plot's own course passes it on (source 'construction':
 // its heir cannot take it, its household is no more), with no actor.
 register('plotToVillage', {
+  name: 'Give up the plot',
+  does: 'The head gives a plot back to the village.',
   check: (st: State, c) =>
     (c.source === 'construction' || c.source === 'debug'
       ? c.actor === null

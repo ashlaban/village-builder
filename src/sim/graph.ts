@@ -197,6 +197,34 @@ function died(st: State, id: number) {
   end(st, liveFrom(st, 'service', id));
   end(st, liveFrom(st, 'family', id));
 }
+// ---- the fold of ended edges (VB-1698; cost rule 9: history bounded as the record's is) ----
+VB.counter('graphFold', 'Edges passed by the yearly fold of the ended edges (sim/graph fold, VB-1698)');
+// At the year's turn (sim/clock): every ended edge is dropped but each pawn's last residence and last service, which say its household
+// (the last one, for the dead and for one kept on a dissolved household's record) and its service (derive, check; leave reads a living
+// pawn's last residence back). What nothing reads goes: a dead pawn's family and spouse edges, a former holder's, alderman's or line's,
+// earlier residences and service, the village edge of a dissolved household, a village's former culture. Who held what before is kept
+// by the record (sim/records), not here. The kept are renumbered in their order (an edge's id is its place in st.edges) and the live
+// index is rebuilt at its next use; the caches the edges derive are unchanged, so play is. One pass over st.edges a year.
+function fold(st: State) {
+  if (!st.edges) return;
+  const E = st.edges,
+    last = new Map<string, number>(); // `${role}:${pawn}` of a residence or a service to its last edge's place
+  for (let k = 0; k < E.length; k++) {
+    VB.count.graphFold++;
+    const e = E[k];
+    if (e.role === 'resides' || e.role === 'service') last.set(e.role + ':' + e.from, k);
+  }
+  const kept: MemberEdge[] = [];
+  for (let k = 0; k < E.length; k++) {
+    const e = E[k];
+    if (e.until !== null && last.get(e.role + ':' + e.from) !== k) continue;
+    e.id = kept.length;
+    kept.push(e);
+  }
+  if (kept.length === E.length) return;
+  st.edges = kept;
+  st.graph = null;
+}
 // ---- built from the caches: at a seed (the scenario's records), or a save made before VB-043 ----
 // Since: a union's start, a servant's servedSince, a pawn's birth; for the rest the hour of the build (an older save does not say).
 function migrate(st: State) {
@@ -346,4 +374,5 @@ export {
   died,
   migrate,
   check,
+  fold,
 };

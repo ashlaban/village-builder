@@ -267,8 +267,8 @@ const QUANTITIES = [
     fields: ['household.iron'],
     good: 'iron',
     holder: 'household',
-    kinds: ['smelt', 'mendtools'],
-    covers: ['household.tools'],
+    kinds: ['smelt', 'mendtools', 'forge'],
+    covers: ['household.tools', 'household.toolGrade'],
     none: 'the tools are mended only to TOOLS.wooden: ploughing, reaping, mowing and felling go at 1 - TOOLS.share × (1 - TOOLS.wooden) of the rate at best (sim/ironwork, VB-701, VB-121)',
   },
   {

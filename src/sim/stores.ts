@@ -41,6 +41,7 @@ declare module '../types.ts' {
 declare module '../types.ts' {
   interface Household {
     grain: any;
+    hay: number;
     meals: number;
     flour: number;
     whetstones: any;
@@ -151,6 +152,7 @@ KINDS.push('tarburn', 'tarring');
 KINDS.push('saltboil');
 // VB-701: a bloom smelted at the household's pit, out of bog ore and firewood, and the iron a mending of its tools takes (sim/smelting)
 KINDS.push('smelt', 'mendtools');
+KINDS.push('forge'); // VB-762: the iron a forging of the set takes, and the old ironwork's scrap (sim/ironwork)
 KINDS.push('fire', 'breakpots'); // VB-366: pots fired at the household's pit, and the share that break a year (sim/pottery)
 KINDS.push('poles', 'mend'); // VB-121: fence poles cut in the village's wood and carried home, and one used by a mending of the fence (sim/ironwork)
 KINDS.push('leather'); // VB-911: a hide cut into shoes or harness at home (sim/leather)
@@ -160,6 +162,10 @@ KINDS.push('carried'); // VB-1620: the shoes a member takes with them when they 
 KINDS.push('slaughter'); // VB-911: the hide of a slaughtered beast of the cattle (sim/byre)
 KINDS.push('dress'); // VB-363: a length of cloth taken for a person's dress (sim/dress)
 KINDS.push('shear', 'spin', 'weave'); // VB-362: fleeces shorn at the fold (sim/byre), spun to yarn and woven to cloth (sim/textile)
+// VB-1706: hay mown and carried home (sim/meadows), fed to the herds in the stall (sim/byre), both routine totals, and hay left with a
+// herd that goes to another household (sim/droving)
+KINDS.push('mow', 'fodder', 'droving');
+ROUTINE.push('mow', 'fodder');
 // The calendar year (as cal(hour).year) of the hour the clock is working through (sim/clock, st.tick): midnight's work belongs to the day it starts.
 const yearNow = (st: State) => Math.floor(st.tick / (YEAR * TICKS)) + 1;
 // What a holder is, as type tells it.
@@ -172,6 +178,7 @@ type Parts = Record<string, number>;
 type Reserving = { reserved: Record<string, number>; reasons: Record<string, string> };
 // The fields of a household's store that hold one count of a good (field's answer, beside grain, the stores by kind and cloth).
 type CountField =
+  | 'hay'
   | 'meals'
   | 'flour'
   | 'wood'
@@ -258,6 +265,7 @@ function record(st: State, holder: Holder, good: string, n: number, why: Why, ki
 // The household's stores of one count of a good, by the good (field's answer for a household): a new store is a row here, and every view
 // of what a household holds (heldGoods: the stores panel, Kim 10 Dec: each resource stored shown, new ones by themselves) reads this.
 const HOUSEHOLD_COUNTS: Record<string, CountField> = {
+  hay: 'hay', // the barn's (VB-1706): mown and carried home (sim/meadows), fed and spoilt (sim/byre), left with a herd (sim/droving)
   meals: 'meals', // cooked
   flour: 'flour', // ground on the quern (VB-009, sim/quern)
   wood: 'wood', // the woodpile (VB-328)
@@ -428,6 +436,20 @@ const setMeals = (hh: Household, n: number) => {
   hh.meals = n;
 };
 // @state household.flour: rations of flour ground on the household's quern and not yet cooked (VB-009; sim/quern grinds, sim/pot cooks), 0 at the start
+// @state household.hay: hay in the household's barn, in its units (sim/meadows carries it home, sim/byre feeds and spoils it, sim/droving
+//   leaves it with a herd that goes, sim/camp leaves it lying at a landing, sim/herds gives a start's); put and taken here (VB-1706)
+const setHay = (hh: Household, n: number) => {
+  hh.hay = n;
+};
+// All of household hh's hay, out of its barn and returned: taken with a reason while it lives, and from a household already dissolved
+// (its herds passed at its end, sim/droving passHerds) set to none, as its close counted what it held (VB-1706)
+function takeHay(st: State, hh: Household, why: Why) {
+  const n = hh.hay || 0;
+  if (!(n > 0)) return 0;
+  if (!hh.dissolved) return take(st, hh, 'hay', n, why);
+  setHay(hh, 0);
+  return n;
+}
 const setFlour = (hh: Household, n: number) => {
   hh.flour = n;
 };
@@ -514,6 +536,7 @@ function set(holder: Holder, good: string, n: number, kind: string) {
   else if (good === 'pot') setPots(hh, n);
   else if (good === 'poles') setPoles(hh, n);
   else if (DUG.includes(good)) setDug(hh, good, n);
+  else if (good === 'hay') setHay(hh, n);
   else if (good === 'flour') setFlour(hh, n);
   else setMeals(hh, n);
 }
@@ -532,6 +555,12 @@ function wake(st: State, hh: Holder) {
 on('lyingSpoilt', (st: State, { owner, good, n }) => {
   const holder = owner.type === 'village' ? st.villages[owner.id] : st.households[owner.id];
   if (holder && !holder.dissolved) record(st, holder, good, -n, 'lying', owner.type);
+});
+// A start's hay in the barn (sim/herds startHay, VB-1706): what it held before is replaced by the start's.
+on('hayStart', (st: State, { household, n }) => {
+  const hh = st.households[household];
+  if ((hh.hay || 0) > 0) take(st, hh, 'hay', hh.hay, 'start');
+  put(st, hh, 'hay', n, 'start');
 });
 // The player's plan asks its head for work the head's rule posts at a review (sim/controller, the event planAsks: a firewood task's
 // cutting, VB-1661): the plan is woken as by a store crossing a target, the stores it reads having changed since its review.
@@ -886,6 +915,16 @@ function thresh(st: State, hh: Household) {
   record(st, hh, 'sheaves', -n, 'thresh');
   put(st, hh, grainGood(crop), n, 'thresh');
 }
+// Part of the barn's first entry threshed (Kim, 12 Dec 2026: threshing gives grain as its hours are worked, so a short session puts food on
+// the table): n rations of its sheaves become grain of its crop, the entry staying first until its task's end threshes what is left.
+function threshPart(st: State, hh: Household, n: number) {
+  type(hh);
+  const k = Math.min(n, hh.unthreshed[0] || 0);
+  if (!(k > 0)) return;
+  hh.unthreshed[0] -= k;
+  record(st, hh, 'sheaves', -k, 'thresh');
+  put(st, hh, grainGood(hh.sheafCrops ? hh.sheafCrops[0] || 'barley' : 'barley'), k, 'thresh');
+}
 // ---- dug goods (VB-359; sim/dig): whole loads of clay and bog iron ore in a household's store, nothing using them until slice 6 ----
 // @state household.clay, household.bogOre: loads of clay and of bog iron ore dug and held (sim/dig), whole numbers, 0 at the start
 const DUG = ['clay', 'bogOre'];
@@ -1167,6 +1206,7 @@ VB.migration(61, stakesLoaded); // an older save's stakes: lying at their holder
 const X_PAGE = ['grainOf', 'heldGoods'] as const;
 export {
   X_PAGE as PAGE,
+  takeHay,
   passShoes,
   dug,
   peatDry,
@@ -1205,6 +1245,7 @@ export {
   cook,
   sheaf,
   thresh,
+  threshPart,
   start,
   spoil,
   villageDay,
