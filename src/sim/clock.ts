@@ -649,6 +649,13 @@ const CALENDAR: Entry[] = [
     run: (st: State) => startFold(st),
   },
   {
+    every: 'year',
+    when: (st: State) => !!st.obligations,
+    owner: 'sim/obligations',
+    note: 'the obligations closed two years ago or more are dropped (bounded state)',
+    run: (st: State) => M_sim_obligations.prune(st),
+  },
+  {
     every: 'day',
     owner: 'sim/records',
     note: 'the fold goes on, a slice a day (VB-199)',

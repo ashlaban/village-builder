@@ -29,7 +29,7 @@ declare module '../types.ts' {
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/followers', {
-  follower: {}, // a tie of a follower to its lord begun or ended, with why (VB-708)
+  follower: { keep: 'generation' }, // a tie of a follower to its lord begun or ended, with why (VB-708)
 });
 
 // @tunable PATRON: the tie of a follower to its lord (VB-708; design.md, Balance loops and targets, Patronage)

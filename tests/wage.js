@@ -55,7 +55,7 @@ q.servedSince = st.t - YEAR; // lint-allow: owner a year served
   const r = st.record.length,
     stake = q.stake || 0;
   S.oweWages(st);
-  const w = st.obligations.filter((o) => o.kind === 'wage');
+  const w = Object.values(st.obligations).filter((o) => o.kind === 'wage');
   assert.strictEqual(w.length, 1, 'one obligation a servant a year');
   assert.deepStrictEqual(
     [w[0].debtor, w[0].creditor, w[0].owes, w[0].enforcer.kind],
@@ -113,7 +113,10 @@ q.servedSince = st.t - YEAR; // lint-allow: owner a year served
   q.alive = false; // lint-allow: owner a constructed state
   S.payWages(st);
   assert.ok(
-    S.wagesOwed(st, q.id) === 0 && st.obligations.filter((o) => o.kind === 'wage').every((o) => o.status === 'lapsed'),
+    S.wagesOwed(st, q.id) === 0 &&
+      Object.values(st.obligations)
+        .filter((o) => o.kind === 'wage')
+        .every((o) => o.status === 'lapsed'),
     'lapsed',
   );
   q.alive = true; // lint-allow: owner back, for the floor's check

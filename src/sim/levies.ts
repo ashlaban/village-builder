@@ -66,7 +66,7 @@ declare module '../types.ts' {
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/levies', {
-  days: {}, // days of work owed lapsed (sim/obligations, VB-462; the alderman's keep, VB-463)
+  days: { keep: 'generation' }, // days of work owed lapsed (sim/obligations, VB-462; the alderman's keep, VB-463)
   levyBreached: { keep: 'short' }, // a household's levied day not worked, booked as goodwill its head owes (VB-1768)
   seasonShort: { keep: 'short' }, // a head reckoned its season's work past its household's labour budget, and how it answered (VB-1778)
 });

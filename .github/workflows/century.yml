@@ -1,0 +1,38 @@
+# Temporary (12 Dec 2026, thread "Shrink save files in long runs"; removed before the PR merges): 200-year founders runs of main (base)
+# and of this branch (work), seeds 1-8, a digest a year and the save's size every 20 years.
+name: Century runs (temporary)
+on:
+  push:
+    branches: [claude/project-thread-4qnvb6]
+    paths: ['.github/century/**', '.github/workflows/century.yml']
+permissions:
+  contents: read
+jobs:
+  century:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2, 3, 4, 5, 6, 7, 8]
+        side: [base, work]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        if: matrix.side == 'base'
+        with:
+          ref: a5f630e8a081c06e2f7194df5d6ecd059cb3a59e
+          path: base
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: ln -s ../node_modules base/node_modules
+        if: matrix.side == 'base'
+      - run: node --max-old-space-size=12000 .github/century/century.js ${{ matrix.side == 'base' && 'base' || '.' }} founders ${{ matrix.seed }} 200 century-${{ matrix.side }}-${{ matrix.seed }}.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: century-${{ matrix.side }}-${{ matrix.seed }}
+          path: century-${{ matrix.side }}-${{ matrix.seed }}.txt
