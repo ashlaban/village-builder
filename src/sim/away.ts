@@ -136,8 +136,10 @@ function feedAway(st: State) {
   for (const j of st.away) {
     VB.count.awayMeals++;
     const p = st.pawns[j.pawn],
-      need = rationOf(st, p),
-      eat = Math.min(j.food, need);
+      need = rationOf(st, p);
+    // a carrier whose pack is short eats from the grain it carries (Kim, 12 Dec 2026; sim/journeys takes it from the gift)
+    if (j.food < need - 1e-9) emit(st, 'packShort', { stay: j, need: need - j.food, give: (n) => (j.food += n) });
+    const eat = Math.min(j.food, need);
     j.food = Math.max(0, j.food - eat);
     let fire = 0,
       booth = null;

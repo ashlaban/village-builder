@@ -6,7 +6,7 @@ import { CHILD } from './roles.ts';
 import { on, emit } from './events.ts';
 import { issue, register } from './commands.ts';
 import { hexSteps } from './hex.ts';
-import { personEvent, age, living } from './records.ts';
+import { personEvent, age, living, fullName } from './records.ts';
 import { hoursBetween } from './villagehours.ts';
 import { driveHome } from './grazing.ts';
 import * as Lying from './lying.ts';
@@ -33,6 +33,7 @@ declare module '../types.ts' {
 M_sim_eventkinds.eventKinds('sim/journeys', {
   setOut: { keep: 'generation' }, // a journey to a new home in another village (VB-287)
   arrived: { keep: 'generation' }, // the journey's end (VB-287)
+  carrierAte: { keep: 'short' }, // a carrier ate from the grain it carried (Kim, 12 Dec 2026)
 });
 
 // The household of pawn id, which a pawn on a journey has (it walks to it, or for it).
@@ -485,6 +486,34 @@ function delivered(st: State, a: Agent, j: Stay) {
   j.to = home;
   startLeg(st, a, j);
 }
+// A carrier whose pack is short eats from the grain it carries (Kim, 12 Dec 2026: nobody starves with grain on his back): the rations it
+// lacks, taken from the gift as grain eaten uncooked (1 / ECON.uncooked a ration), its crops in their mix; the gift arrives that much
+// lighter, and the giver's head is told. Carried gifts and fetched loads in hand alike.
+function eatFromLoad(
+  st: State,
+  { stay: j, need, give }: { stay: Stay; need: number; give: (rations: number) => void },
+) {
+  const g = j.gift;
+  if (!g) return;
+  const held = fetched(g) ? g.held : g.n,
+    grain = Math.min(held, need * st.ECON.uncooked);
+  if (!(grain > 1e-9)) return;
+  for (const c in g.parts) g.parts[c] -= (g.parts[c] * grain) / held;
+  if (fetched(g)) g.held -= grain;
+  else g.n -= grain;
+  give(grain / st.ECON.uncooked);
+  const gave = j.from === null ? null : st.farmsteads[j.from].household,
+    head = gave === null ? null : st.households[gave].holder;
+  if (head !== null && head !== j.pawn && !living(st, head))
+    personEvent(
+      st,
+      head,
+      'carrierAte',
+      `${fullName(st.pawns[j.pawn])} ate ${Math.round(grain)} of the grain carried, the pack run out`,
+      false,
+    );
+}
+on('packShort', eatFromLoad);
 // ---- a journey's kinds (VB-1409): what each does of its own; sim/kinds' KINDS in spirit ----
 // A journey's kind is its stay's why, and its course is read here, never saved (a stay keeps only the word). Each hook is optional: one
 // a kind does not name, or a hook that answers false, leaves the common course (a move's). arrive(st, a, j): the leg's end, in

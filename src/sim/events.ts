@@ -1,5 +1,5 @@
 // @sys sim/events [kernel]: the channel by which a lower layer's act reaches a higher one (target-v2 3.2): `emit` calls the subscribers at once, in load order
-import type { State, Agent, Household, Farmstead, Village, Field, Obligation, ProjectPlan } from '../types.ts';
+import type { State, Agent, Household, Farmstead, Village, Field, Obligation, ProjectPlan, Stay } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { atLoad } from './registry.ts';
 
@@ -31,6 +31,7 @@ export type EventData = {
   tieChanged: { follower: number; lord: number | null | undefined };
   lyingSpoilt: { owner: any; good: string; n: number };
   hayStart: { household: number; n: number };
+  packShort: { stay: Stay; need: number; give: (rations: number) => void }; // a pack short of the day's meal (sim/away; sim/journeys' carry)
   storeShort: { type: string; id: number; good: string };
   workDay: { pawns: number[] };
   timberHome: { household: number; tile: number; loads: number };
