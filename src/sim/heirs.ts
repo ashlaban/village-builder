@@ -347,7 +347,7 @@ function takeEstate(st: State, hh: Household) {
   return { grain, parts, trips, goods: takeGoods(st, hh) };
 }
 // The goods of a household's stores handed on, by the store's field and the good a take names, as each good declares (sim/goods
-// `store`, `estate`: hay and shoes are not); stone and cloth are by kind and grade, below. `whole`: counted in whole pieces, the frost's
+// `store`, `estate`: shoes are not, each walker carrying its own); stone and cloth are by kind and grade, below. `whole`: counted in whole pieces, the frost's
 // wear put in whole (passEstate).
 type StoreField = Stores.CountField;
 const estateGoods = (): [StoreField, string][] =>
