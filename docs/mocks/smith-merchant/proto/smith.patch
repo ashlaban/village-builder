@@ -1,0 +1,145 @@
+diff --git a/src/sim/ironwork.ts b/src/sim/ironwork.ts
+index f958ac1..0b5c761 100644
+--- a/src/sim/ironwork.ts
++++ b/src/sim/ironwork.ts
+@@ -18,6 +18,7 @@ import * as Whet from './whetstone.ts';
+ import * as Workmanship from './workmanship.ts';
+ import * as Norms from './norms.ts';
+ import { YEAR } from './rules.ts';
++import * as VH from './villagehours.ts';
+ // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
+ declare module '../types.ts' {
+   interface Agent {
+@@ -241,12 +242,12 @@ function smithOf(st: State, hh: Household) {
+ // Whether household hh forges its set anew this winter (at most once a winter; the iron held for it): its ironwork gone (worn below
+ // the wooden ceiling), or its head's estimate (principle "The future is someone's estimate") that its best smith's work is worth more
+ // than the set it has (sim/workmanship expectedWorth against custom's worth of the set's grade) with iron to spare beyond the mending.
+-function forgeWanted(st: State, hh: Household, season: number) {
++function forgeWanted(st: State, hh: Household, season: number, by: number | null = null) {
+   if (!TOOLS.seasons.includes(season) || hh.forged === Math.floor(st.t / YEAR)) return false;
+   const iron = ironOf(hh);
+   if (iron < TOOLS.forgeIron - 1e-9) return false;
+   if (condition(hh) < TOOLS.wooden) return true;
+-  const smith = smithOf(st, hh);
++  const smith = by !== null ? by : smithOf(st, hh);
+   return (
+     smith !== null &&
+     iron >= TOOLS.forgeIron + mendingNeed(hh) - 1e-9 &&
+@@ -265,6 +266,63 @@ function forged(st: State, hh: Household, by: number) {
+   hh.forged = Math.floor(st.t / YEAR);
+   return 1;
+ }
++// ---- PROTOTYPE (thread "Playtest toward a smith and fair merchant", 12 Dec 2026; VB_SMITH=1): the district's smith ----
++// Each gathering district (village.gathering.host; a village with none is its own) keeps one smith: the most skilled adult at smithing
++// of its households, kept until another is ahead by SMITHY.margin (hysteresis). Its household works the forging and the mending of every
++// household of the district within SMITHY.hours' walk of its village, at its own house, for that household (the job's `client`): the
++// client's iron is used where it lies (a teleport, accepted for the prototype) and nothing is paid (no offer, no goodwill).
++const SMITHY = { allYear: (globalThis as any).process?.env?.VB_SMITH_YEAR === '1', on: (globalThis as any).process?.env?.VB_SMITH === '1', hours: +((globalThis as any).process?.env?.VB_SMITH_HOURS || 6), margin: 0.05 };
++const smithOfDistrict = new Map<string, number>();
++let smithDay = -1;
++const clientsOf = new Map<number, number[]>(), smithFor = new Map<number, [number, number]>(); // smith household -> clients; client -> [smith hh, smith pawn]
++function districtSmiths(st: State) {
++  const day = Math.floor(st.t / 24);
++  if (day === smithDay) return;
++  smithDay = day;
++  clientsOf.clear();
++  smithFor.clear();
++  const byD = new Map<string, Household[]>();
++  for (const hh of st.households) {
++    if (hh.dissolved || hh.farmstead === null || !hh.members.length) continue;
++    const v = st.villages[st.farmsteads[hh.farmstead].village];
++    const g = (v as any).gathering;
++    const k = g && g.host !== null && g.host !== undefined ? 'h' + g.host : 'v' + v.id;
++    let a = byD.get(k);
++    if (!a) byD.set(k, (a = []));
++    a.push(hh);
++  }
++  for (const [k, hs] of byD) {
++    let best: number | null = null, top = -1;
++    for (const hh of hs)
++      for (const id of hh.members) {
++        const p = st.pawns[id];
++        if (!p.alive || p.retired || p.age < 14) continue;
++        const sk = Workmanship.skillFor(st, id, 'smithing');
++        if (sk > top) ((top = sk), (best = id));
++      }
++    const was = smithOfDistrict.get(k);
++    if (was !== undefined) {
++      const p = st.pawns[was];
++      if (p.alive && !p.retired && p.household !== null && !st.households[p.household].dissolved && hs.includes(st.households[p.household]) && Workmanship.skillFor(st, was, 'smithing') + SMITHY.margin >= top) best = was;
++    }
++    if (best === null) continue;
++    smithOfDistrict.set(k, best);
++    const S = st.households[st.pawns[best].household as number];
++    const sv = st.farmsteads[S.farmstead as number].village;
++    const cl: number[] = [];
++    for (const hh of hs) {
++      if (hh === S) continue;
++      const v = st.farmsteads[hh.farmstead as number].village;
++      let h = 0;
++      try { h = VH.hoursBetween(st, v, sv, 'land'); } catch (e) { h = Infinity; }
++      if (h > SMITHY.hours) continue;
++      cl.push(hh.id);
++      smithFor.set(hh.id, [S.id, best]);
++    }
++    clientsOf.set(S.id, cl);
++  }
++}
++const SMITH_LOG: any[] = [];
+ // Worn by more than half a mending below its ceiling; in autumn only while below TOOLS.autumnBelow too (VB-121).
+ const needsMending = (hh: Household, season: number) => {
+   const c = condition(hh);
+@@ -345,11 +403,21 @@ const KINDS: Record<string, JobKind> = {
+     spot: onTile('house'),
+     urgency: () => IRON.urgency,
+     done: (st: State, j: Job, hh: Household) => {
+-      mended(st, hh);
++      const cl = (j as any).client;
++      mended(st, cl !== undefined ? st.households[cl] : hh);
+     },
+     // in winter, while the tools are worn by more than half a mending below their ceiling (whole with iron, else wooden); in autumn
+     // only while they are below TOOLS.autumnBelow too
+     available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
++      if (SMITHY.on) {
++        districtSmiths(st);
++        for (const id of clientsOf.get(hh.id) || []) {
++          const X = st.households[id];
++          if (X.dissolved || !needsMending(X, SMITHY.allYear ? TOOLS.seasons[0] : c.season)) continue; // B2: the smith mends in any season
++          post(`mendtools:h${X.id}`, f.house, { farm: f, client: X.id, hours: TOOLS.mendHours * Whet.mendFactor(st, X) });
++        }
++        if (smithFor.has(hh.id)) return; // its smith mends its tools
++      }
+       if (!needsMending(hh, c.season)) return;
+       const k = Whet.mendFactor(st, hh); // a grindstone shortens the mending (VB-743)
+       post(`mendtools:h${hh.id}`, f.house, k === 1 ? { farm: f } : { farm: f, hours: TOOLS.mendHours * k });
+@@ -372,10 +440,20 @@ const KINDS: Record<string, JobKind> = {
+     spot: onTile('house'),
+     urgency: () => IRON.urgency,
+     done: (st: State, j: Job, hh: Household, c: Cal, by: number) => {
+-      forged(st, hh, by);
++      const cl = (j as any).client;
++      forged(st, cl !== undefined ? st.households[cl] : hh, by);
+     },
+     // in winter, at most once a winter (forgeWanted: the year a set was forged)
+     available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
++      if (SMITHY.on) {
++        districtSmiths(st);
++        for (const id of clientsOf.get(hh.id) || []) {
++          const X = st.households[id], sm = smithFor.get(id);
++          if (X.dissolved || !sm || !forgeWanted(st, X, SMITHY.allYear ? TOOLS.seasons[0] : c.season, sm[1])) continue;
++          post(`forge:h${X.id}`, f.house, { farm: f, client: X.id });
++        }
++        if (smithFor.has(hh.id)) return; // its smith forges its set
++      }
+       if (!forgeWanted(st, hh, c.season)) return;
+       post(`forge:h${hh.id}`, f.house, { farm: f });
+     },
+@@ -422,7 +500,7 @@ M_sim_methods.trip(KINDS.poles, 'poles', {
+ // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
+ M_sim_methods.labour(KINDS.mendtools, { inside: true });
+ M_sim_methods.labour(KINDS.forge, { inside: true });
+-export {
++export { SMITHY, smithOfDistrict, clientsOf,
+   TOOLS,
+   IRON,
+   BLOOM,

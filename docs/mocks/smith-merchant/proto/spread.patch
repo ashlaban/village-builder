@@ -1,0 +1,15 @@
+diff --git a/src/sim/gathering.ts b/src/sim/gathering.ts
+index 747ab03..46560de 100644
+--- a/src/sim/gathering.ts
++++ b/src/sim/gathering.ts
+@@ -372,7 +372,9 @@ function gatherings(st: State) {
+ const dateOf = () => G.dates.harvest;
+ function whenHeld(st: State, h: number, year: number): [number, number] {
+   const d = dateOf(),
+-    start = (year - 1) * YEAR + (d.season * SEASON_DAYS + d.from) * DAY;
++    spread = +((globalThis as any).process?.env?.VB_SPREAD || 0), // prototype: each host's own days, drawn from its id
++    off = spread > 0 ? ((h * 7919 + 13) % spread) : 0,
++    start = (year - 1) * YEAR + (d.season * SEASON_DAYS + d.from + off) * DAY;
+   return [start, start + d.days * DAY];
+ }
+ // ---- going there (VB-295; design.md, The gathering: Going there, Who goes, Lodging) ----

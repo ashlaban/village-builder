@@ -208,4 +208,61 @@ const heirOf = (st, hh) =>
   Enforcement.payRents(st);
   assert.strictEqual(st.obligations[id].status, 'met', `the village's rent paid (${st.obligations[id].status})`);
 }
+// ---- the lease and the rent forgiven (Kim, 7 Dec 2026: 6-year leases renewed as a Decision; the owner may forgive the avrad) ----
+const Decisions = VB['sim/decisions'],
+  choose = (st, by, key, args) => issue(st, { actor: by, verb: 'choose', args: { key, args }, source: 'planner' }),
+  offered = (st, by, key) => Decisions.decisionsOf(st, by).filter((c) => c.key === key);
+{
+  // the lease runs 6 years: before, nothing to decide; after, renew (the avrad set anew, 6 years more) or give notice
+  const { st, a, b } = setup();
+  foreclosed(st, a, b);
+  const [key, t] = fieldTitle(st);
+  assert.strictEqual(offered(st, b.holder, 'renewLease').length, 0, 'the lease still runs');
+  setClock(st, t.since + Tenancy.LEASE.years * Sim.YEAR + 1);
+  const [r] = offered(st, b.holder, 'renewLease');
+  assert(r && r.args.key === key && r.band === 'ready', 'renew offered as the lease runs out');
+  assert.strictEqual(offered(st, b.holder, 'endLease').length, 1, 'notice offered beside it');
+  assert.strictEqual(offered(st, a.holder, 'renewLease').length, 0, "not the tenant's to decide");
+  assert.strictEqual(choose(st, b.holder, 'renewLease', { key }), true);
+  assert.strictEqual(st.titles.get(key).since, st.t, 'renewed from now');
+  assert.strictEqual(
+    st.titles.get(key).rent,
+    VB['sim/soil'].avradOf(
+      st,
+      st.farmsteads[t.farm].fields.filter((fd) => fd.tile === key),
+    ),
+  );
+  assert.strictEqual(offered(st, b.holder, 'renewLease').length, 0, 'nothing to decide for 6 years more');
+  assert.deepStrictEqual(checkState(st), [], 'invariants renewed');
+  // 6 years on: notice; the field goes back to its owner at the moving round
+  setClock(st, st.t + Tenancy.LEASE.years * Sim.YEAR + 1);
+  assert.strictEqual(choose(st, b.holder, 'endLease', { key }), true);
+  assert.strictEqual(offered(st, b.holder, 'renewLease').length, 0, 'notice given: nothing more to decide');
+  Tenancy.endTenancies(st);
+  assert(!st.titles.has(key) || st.titles.get(key).user.id !== a.id, 'the tenancy ended at the round');
+  assert.deepStrictEqual(checkState(st), [], 'invariants notice');
+}
+{
+  // the rent unpaid at the rent day: its owner may forgive it, booked as goodwill
+  const { st, a, b } = setup();
+  foreclosed(st, a, b);
+  VB['sim/heirland'].layRents(st);
+  a.grain = { barley: 0 };
+  Enforcement.payRents(st);
+  const [c] = offered(st, b.holder, 'forgiveRent');
+  assert(c && c.band === 'ready', 'forgiving offered: the tenant could not pay');
+  const o = st.obligations[c.args.rent],
+    g0 = VB['sim/relations'].balance(st, b.holder, a.holder);
+  assert.strictEqual(choose(st, b.holder, 'forgiveRent', c.args), true);
+  assert.strictEqual(o.status, 'forgiven');
+  assert(VB['sim/relations'].balance(st, b.holder, a.holder) > g0, 'booked as goodwill');
+  assert.strictEqual(offered(st, b.holder, 'forgiveRent').length, 0, 'nothing more to forgive');
+  // a head not played forgives a tenant short of grain whom it thinks well of, at its season review
+  VB['sim/heirland'].layRents(st);
+  Enforcement.payRents(st);
+  remember(st, b.holder, a.holder, 'worked');
+  const w = VB['sim/decisions'].kindOf('forgiveRent').weigh(st, b.holder, offered(st, b.holder, 'forgiveRent')[0].args);
+  assert(w > 0.3, `weighed ${w}: the tenant is short`);
+  assert.deepStrictEqual(checkState(st), [], 'invariants forgiven');
+}
 console.log('tenancy: ok');
