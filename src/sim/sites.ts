@@ -296,7 +296,7 @@ function hoursLeft(st: State, s: Site) {
 const houseCleared = (s: Site) => s.plot.places[0].i >= s.plot.places[0].steps.length;
 const roofed = (s: Site) => s.plot.open >= COTTAGE.length;
 const wallsOf = siteWalls;
-// The keys of site s's jobs, the ones a lodger there is away for (sim/away): its tiles' steps, the cottage's stage, the timber trips.
+// The keys of site s's jobs, the ones a lodger there is away for (sim/journeys): its tiles' steps, the cottage's stage, the timber trips.
 const jobKeys = (s: Site) => [
   `site:s${s.id}.${s.house}`,
   `site:s${s.id}.${s.field}`,

@@ -290,7 +290,7 @@ function atHome(st: State, p: Pawn) {
   const hh = st.households[p.household];
   return !hh.dissolved && hh.farmstead !== null && bed(st, a) === st.farmsteads[hh.farmstead].house;
 }
-// A dealer who sets out on a stay that is not its gathering's (a lodge, a fetch's journey: sim/away open), or on any once its gathering
+// A dealer who sets out on a stay that is not its gathering's (a lodge, a fetch's journey: sim/journeys open), or on any once its gathering
 // is over, leaves the load at home, set down as it sets out: the goods go to a gathering with their dealer or not at all. Without this a
 // load rode along (the 40-year save, Extended checks 10-11 Dec: a dealer lodged away nine days after its fair; another, loaded at home,
 // went on a fetch of many days in place of the gathering).

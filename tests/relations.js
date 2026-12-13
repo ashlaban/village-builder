@@ -148,7 +148,7 @@ check(checkState(st).length === 0, 'invariants after a death: ' + checkState(st)
 const S = VB['sim/encounters'],
   T = SOCIAL.talk,
   TIES = SOCIAL.ties,
-  free = adults.filter((x) => x.alive && x !== b && x !== c && st.agents[x.id].away === undefined), // not away on a road (sim/away)
+  free = adults.filter((x) => x.alive && x !== b && x !== c && st.agents[x.id].away === undefined), // not away on a road (sim/journeys)
   // two with no memories of each other, so that a memory after the talk is the talk's (VB-446, VB-312: the first two came to have one)
   pair = (() => {
     for (const x of free) for (const y of free) if (x !== y && !x.rel.has(y.id) && !y.rel.has(x.id)) return [x, y];
@@ -197,7 +197,7 @@ stand();
 R.talkHour(st, 3, S.outdoors(st, VB['sim/pose'].placeOf));
 check(st.talks === before, 'no talk at night');
 // in a busy hour each pawn is in one talk at most
-// one away from home (sim/away) is left on its road: standing it still here would break its stay
+// one away from home (sim/journeys) is left on its road: standing it still here would break its stay
 for (const ag of st.agents) {
   ag.talk = null;
   if (st.pawns[ag.id].alive && ag.away === undefined) {
@@ -221,7 +221,7 @@ const A = VB['sim/agents'],
   vill = (p) => Sim.settlementIdOf(st, p);
 SOCIAL.seek = 4; // past the sociability trait's 0.25 to 0.75 (VB-520): it always seeks, whatever the run before drew
 const [x, fr, foe] = (() => {
-  const home = (q) => q.alive && st.agents[q.id].away === undefined; // not away on a road (sim/away)
+  const home = (q) => q.alive && st.agents[q.id].away === undefined; // not away on a road (sim/journeys)
   for (const p of adults) {
     if (!home(p)) continue;
     const same = adults.filter((q) => home(q) && q !== p && vill(q) === vill(p) && R.bond(st, p.id, q.id) === null);
