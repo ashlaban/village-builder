@@ -47,6 +47,14 @@ import { activePlots, MAX_PLOTS, newHearthWhy } from './expansion.ts';
 import { hasPlot } from './allotment.ts';
 import { keepHouse } from './house.ts';
 import { kind, jobs, sharedRule } from './tasks.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    farmMended: { farm: any };
+    plotGranted: { village: number; pawn: number; site: { house: number } | null };
+    rightLost: { type: string; id: number; tile: number; told?: boolean; text?: string; at?: any };
+  }
+}
 // "Claims on empty farms" custom, the claim at the moving round, the restoration, and the claimants moving in
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).

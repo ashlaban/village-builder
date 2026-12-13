@@ -1,168 +1,162 @@
-// @sys sim/decisions [kernel]: questions with several voices (target-v2 4.5): a body's question asked by kind, settled by the body's procedure
-import type { State, OfferSide } from '../types.ts';
+// @sys sim/decisions [kernel]: the Decisions (docs/plans/decisions.md; Kim, 5 Dec 2026): weighty acts with prerequisites, each kind declared at load by
+// the module whose state it changes, offered when every prerequisite holds and taken through the one verb `choose`; it holds no kind's rule
+import type { State } from '../types.ts';
 import { atLoad, afterLoad, byName } from './registry.ts';
-import { issue } from './commands.ts';
-// The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
-declare module '../types.ts' {
-  interface Village {
-    acts?: { verb: 'gathering' | 'routines' | 'decide'; args: any }[];
-  }
-}
-//   (a vote, or one pawn deciding), with its ballots kept for the year (VB-313)
-// @state st.decisionLog[]: {t, body, kind, dim, procedure, current, chosen, support[], need, by}; newest first, the last 30 (VB-313)
+import { register, issue } from './commands.ts';
+import { on } from './events.ts';
+import * as VB from '../vb.ts';
+import { personEvent } from './records.ts';
+import * as M_sim_eventkinds from './eventkinds.ts';
 
-// Who acts: a pawn's id; the settlement itself ({settlement}) only for the debug drawer's rally. A household acts through its head and a
-// village through its alderman (Kim, 4 Dec 2026, VB-2130).
-export type Actor = number | { settlement: number };
+// A Decision is never taken by itself: the player chooses, and a pawn not played decides by its judgement at its review (VB-1793). What
+// a Decision is offered to is read, never stored: the kind's checks over the pawn's position now. (sim/questions is the meeting's
+// procedure for a body's question with several voices; a Decision here is one pawn's act.)
 
-// Code, never saved state: kind -> {procedure, evaluate(st, q) -> {support[], need[]}, choose?(st, q, pawn), fallback(st, q)}. The module
-// that poses a kind of question registers it at load. A question is plain data: {kind, body (a village id), current (the option in
-// force, or null), options (their number), and what its kind's evaluation reads}; `dim` names a custom's question.
-// A question: plain data, with what its kind's evaluation reads besides.
-export type Question = {
-  kind: string;
-  body: number;
-  current: number | null;
-  options: number;
-  dim?: number;
-  [k: string]: any;
+// A prerequisite, read from the world now (VB-2159 section 3): its key within the kind, its sort (for the page's icon and the step an
+// Ambition asks for), how much of it holds against how much is needed, in its unit, and whether it is met.
+export type Prereq = {
+  k: string;
+  sort: 'material' | 'place' | 'social' | 'position';
+  have: number;
+  need: number;
+  unit: string;
+  met: boolean;
 };
-export type QuestionKind = {
-  procedure: string;
-  procedureOf?(st: State, body: number | null): string;
-  evaluate(st: State, q: Question): { support: number[]; need: number[] };
-  choose?(st: State, q: Question, pawn: number): number | null;
-  fallback(st: State, q: Question): number | null;
+// What a Decision taken would bring, as data (Kim, 10 Dec 2026: the presentation may change completely, so the page writes the words):
+// `granted`, pawn is granted the place (a torp, held under the home farm); `given`, pawn is given n of a good, of `due` where it is
+// owed more than can be spared (the rest is not owed); `counted`, n rations of customary worth are counted against pawn's share, with
+// the animals led away at the move added then where `plus` is 'herd'.
+export type Effect =
+  | { k: 'granted'; pawn: number; place: 'torp' }
+  | { k: 'given'; pawn: number; good: string; n: number; due?: number }
+  | { k: 'counted'; pawn: number; n: number; plus?: 'herd' };
+// A kind (decisions.md section 2): `who`, the pawn's position only (a head, the one to marry, a grown member); `options`, what it may be
+// taken for now (which son, which farm), each plain data; `prereqs` for one of them; `take` carries it out once the verb's check holds,
+// and gives the record's words. `weigh` (the judgement of a pawn not played, 0 to 1: taken at its season review from DECIDE.take;
+// reviewDecisions) and `preview` (what a yes would bring, as effects) are optional.
+export type DecisionKind = {
+  label: string; // "Grant the farm"
+  icon: string; // the icon the screen and the alert show (a key of the page's icons)
+  who(st: State, pawn: number): boolean;
+  options(st: State, pawn: number): object[];
+  prereqs(st: State, pawn: number, args: object): Prereq[];
+  take(st: State, pawn: number, args: object): string; // the record's words of the act taken
+  title?(st: State, pawn: number, args: object): string; // the row's words for one option ("Ask for the hand of Karin"), else the label
+  weigh?(st: State, pawn: number, args: object): number;
+  preview?(st: State, pawn: number, args: object): Effect[] | null;
+  lapses?(st: State, pawn: number, args: object): number | null; // when the offer lapses (st.t's hours), where it does (a portion)
 };
-// A procedure's result: the option chosen, the pawn who chose it (null when no pawn did), and the ballots it was settled by.
-type Ballot = { chosen: number | null; by: number | null; support: number[]; need: number; settled?: boolean };
-type Presider = (st: State, body: number) => number | null;
-const KINDS: Record<string, QuestionKind> = {}; // a row a key, declared at load
+const KINDS: Record<string, DecisionKind & { key: string }> = {}; // a row a key, declared at load, in the order declared
 afterLoad('sim/decisions', 0, () => byName(KINDS)); // in the order of the names, never the load order (VB-2123)
-function defineKind(kind: string, K: QuestionKind) {
+function declareDecision(key: string, K: DecisionKind) {
   atLoad();
-  if (KINDS[kind]) throw new Error('Duplicate kind of question: ' + kind);
-  if (!K || !PROCEDURES[K.procedure] || typeof K.evaluate !== 'function' || typeof K.fallback !== 'function')
-    throw new Error(`Question kind ${kind} needs a procedure, an evaluate and a fallback`);
-  KINDS[kind] = K;
+  if (Object.hasOwn(KINDS, key)) throw new Error('Duplicate decision: ' + key);
+  for (const f of ['who', 'options', 'prereqs', 'take'] as const)
+    if (typeof K[f] !== 'function') throw new Error(`Decision ${key} needs ${f}`);
+  if (!K.label || !K.icon) throw new Error(`Decision ${key} needs a label and an icon`);
+  KINDS[key] = Object.freeze({ ...K, key });
 }
-// Who presides over a body: the pawn a tie goes to. No body has one until the alderman (VB-314), which registers its finder here.
-let presider: Presider = () => null;
-function setPresider(f: Presider) {
-  atLoad();
-  presider = f;
-}
-// The body's agent (VB-673): the pawn who carries out what it decided, its presider while at home (not on the road, sim/away); null while
-// the office is vacant or its holder away, and then the body's act waits. agentWhy: why pawn `actor` may not act for body now, or null.
-function agentOf(st: State, body: number) {
-  const p = presider(st, body);
-  return p !== null && st.agents[p] && st.agents[p].away === undefined ? p : null;
-}
-function agentWhy(st: State, body: number, actor: Actor | OfferSide) {
-  const p = presider(st, body);
-  if (p === null) return `village ${body} has no alderman to act for it`;
-  if (actor !== p) return `pawn ${actor} is not the alderman of village ${body}`;
-  return agentOf(st, body) === null ? `the alderman of village ${body} is away` : null;
-}
-// @state village.acts: absent, or the acts its meeting decided that wait for its alderman, away when they were decided ([{verb, args}],
-//   in order; VB-2130): carried out by him through the verbs when he is back (actsWaiting). Written only here; plain data, saved.
-// @notstock village.acts: acts to be done, no goods
-// A body's act (VB-2130; Kim, 4 Dec 2026: a village acts through its head): its alderman carries out what its meeting decided, through
-// the verb, with the village in its args; with him away it waits for him (village.acts). True when done now, 'waits', or why not.
-type BodyAct = { verb: 'gathering' | 'routines' | 'decide'; args: Record<string, unknown> };
-function actFor(st: State, body: number, act: BodyAct): true | string {
-  const p = presider(st, body);
-  if (p === null) return `village ${body} has no alderman to act for it`;
-  const args = { ...act.args, village: body };
-  if (agentOf(st, body) === null) {
-    const v = st.villages[body];
-    (v.acts || (v.acts = [])).push({ verb: act.verb, args });
-    return 'waits';
-  }
-  return issue(st, { actor: p, verb: act.verb, args, source: 'meeting' } as Parameters<typeof issue>[1]);
-}
-// The acts that waited for village v's alderman, carried out once he is back (from the village's review, sim/routines villageSteps).
-function actsWaiting(st: State, body: number) {
-  const v = st.villages[body],
-    p = agentOf(st, body);
-  if (!v.acts || p === null) return;
-  const acts = v.acts;
-  delete v.acts;
-  for (const a of acts)
-    issue(st, { actor: p, verb: a.verb, args: a.args, source: 'meeting' } as Parameters<typeof issue>[1]);
-}
-// The procedure a body settles a kind of question by: its practice of deciding where the kind reads one (procedureOf(st, body): a case,
-// by "Who judges a case", VB-315), else the kind's default.
-const procedureFor = (st: State, body: number | null, kind: string) =>
-  KINDS[kind].procedureOf ? KINDS[kind].procedureOf(st, body) : KINDS[kind].procedure;
-// A tie (two options with equal support where one must be chosen) goes to the presiding pawn, else the question's fallback.
-function escalate(st: State, q: Question, K: QuestionKind) {
-  const p = st ? presider(st, q.body) : null;
-  return p !== null && K.choose ? { chosen: K.choose(st, q, p), by: p } : { chosen: K.fallback(st, q), by: null };
-}
-const PROCEDURES: Record<string, (st: State, q: Question, K: QuestionKind) => Ballot> = {
-  // Voices weighted as the kind weighs them: the best supported option y (the first on equal support) displaces the one in force x only
-  // where its support passes x's by the margin need[y]; with nothing in force, the best is chosen, and a tie at the top escalates.
-  vote(st: State, q: Question, K: QuestionKind): Ballot {
-    const { support: S, need } = K.evaluate(st, q),
-      x = q.current;
-    let y = 0;
-    for (let j = 1; j < S.length; j++) if (S[j] > S[y]) y = j;
-    if (x === null) {
-      for (let j = y + 1; j < S.length; j++) if (S[j] === S[y]) return { ...escalate(st, q, K), support: S, need: 0 };
-      return { chosen: y, by: null, support: S, need: 0 };
-    }
-    if (y === x) return { chosen: x, by: null, support: S, need: 0, settled: true };
-    return { chosen: S[y] > S[x] * (1 + need[y]) ? y : x, by: null, support: S, need: need[y] };
-  },
-  // One pawn decides: the presiding pawn, through the kind's choice; with none, the question's fallback.
-  agent(st: State, q: Question, K: QuestionKind): Ballot {
-    return { ...escalate(st, q, K), support: [], need: 0 };
-  },
+const kindOf = (key: string) => (typeof key === 'string' && Object.hasOwn(KINDS, key) ? KINDS[key] : null);
+
+M_sim_eventkinds.eventKinds('sim/decisions', {
+  decided: { group: 'life', personal: true }, // a Decision taken (decisions.md section 5: the event screen reads it)
+});
+
+// How far a Decision is from being taken: ready (every prerequisite met), close (at least half met), else later (decisions.md section 3).
+export type Band = 'ready' | 'close' | 'later';
+const bandOf = (P: Prereq[]): Band => {
+  const met = P.filter((p) => p.met).length;
+  return met === P.length ? 'ready' : 2 * met >= P.length ? 'close' : 'later';
 };
-// Asks q of its body and returns the option chosen. A contested question (an option other than the one in force put to it) keeps its
-// ballots in st.decisionLog, where a state is given.
-function ask(st: State, q: Question) {
-  const K = KINDS[q.kind];
-  if (!K) throw new Error('There is no kind of question ' + q.kind);
-  const procedure = procedureFor(st, q.body, q.kind),
-    r = PROCEDURES[procedure](st, q, K);
-  if (st && !r.settled) {
-    if (!st.decisionLog) st.decisionLog = [];
-    st.decisionLog.unshift({
-      t: st.t,
-      body: q.body,
-      kind: q.kind,
-      dim: q.dim === undefined ? null : q.dim,
-      procedure,
-      current: q.current,
-      chosen: r.chosen,
-      support: r.support.map((v: number) => Math.round(v * 1000) / 1000),
-      need: Math.round(r.need * 1000) / 1000,
-      by: r.by,
-    });
-    if (st.decisionLog.length > LOG) st.decisionLog.length = LOG;
+// The Decisions open to pawn now, each option of each kind whose `who` holds: {key, label, title, icon, args, prereqs, band, preview,
+// lapses}, in the order
+// the kinds were declared, then their options'. A read: nothing is written.
+function decisionsOf(st: State, pawn: number) {
+  const p = Number.isInteger(pawn) ? st.pawns[pawn] : null;
+  if (!p || !p.alive) return [];
+  const out = [];
+  for (const K of Object.values(KINDS)) {
+    if (!K.who(st, pawn)) continue;
+    for (const args of K.options(st, pawn)) {
+      const prereqs = K.prereqs(st, pawn, args);
+      const preview = K.preview ? K.preview(st, pawn, args) : null; // what a yes would bring, as the pawn reckons it
+      const title = K.title ? K.title(st, pawn, args) : K.label,
+        lapses = K.lapses ? K.lapses(st, pawn, args) : null;
+      out.push({
+        key: K.key,
+        label: K.label,
+        title,
+        icon: K.icon,
+        args,
+        prereqs,
+        band: bandOf(prereqs),
+        preview,
+        lapses,
+      });
+    }
   }
-  return r.chosen;
+  return out;
 }
-const LOG = 30;
-// A pawn's voice put beforehand (VB-297; the door of target-v2 4.5): a question that gives a pawn a ballot reads the answer put here under
-// the question's key; the player answers for the played pawn (the page checks that). @state st.answers: absent, or {pawn id: {key: option}},
-// each kept until its question is put. `answer` returns true or why it cannot be taken; `answered` returns the option kept for the
-// pawn and key (and forgets it), or null.
-function answer(st: State, pawn: number, key: string, option: number) {
-  if (!st.pawns[pawn] || !st.pawns[pawn].alive) return `pawn ${pawn} is not living`;
-  if (!Number.isInteger(option) || option < 0) return `${option} is not an option`;
-  if (!st.answers) st.answers = {};
-  (st.answers[pawn] || (st.answers[pawn] = {}))[key] = option;
-  return true;
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    choose: { key: string; args?: object };
+  }
 }
-function answered(st: State, pawn: string | number, key: string) {
-  const a = st.answers && st.answers[pawn];
-  if (!a || a[key] === undefined) return null;
-  const o = a[key];
-  delete a[key];
-  if (!Object.keys(a).length) delete st.answers[pawn];
-  return o;
+// The verb: the actor takes Decision args.key for args.args. Any pawn, played or not, by the same check: the kind's position, and every
+// prerequisite met. The act is the kind's; the record keeps it as the actor's life event.
+register('choose', {
+  name: 'Take a decision',
+  does: 'Take a Decision whose conditions are met.',
+  check: (st, c) => {
+    const p = Number.isInteger(c.actor) ? st.pawns[c.actor] : null,
+      K = c.args ? kindOf(c.args.key) : null;
+    if (!p || !p.alive) return `there is no living pawn ${c.actor}`;
+    if (!K) return `there is no decision ${c.args && c.args.key}`;
+    if (!K.who(st, c.actor)) return `${K.label} is not this pawn's to decide`;
+    const unmet = K.prereqs(st, c.actor, c.args.args || {}).filter((x) => !x.met);
+    return unmet.length ? `not yet: ${unmet.map((x) => x.k).join(', ')}` : null;
+  },
+  run: (st, c) => {
+    const K = KINDS[c.args.key],
+      words = K.take(st, c.actor, c.args.args || {});
+    const to = (c.args.args as { to?: unknown } | undefined)?.to; // the one it is taken for, where it names one (its face on the event screen)
+    personEvent(st, c.actor, 'decided', words, { reason: K.key, ...(Number.isInteger(to) ? { other: to } : {}) });
+    return null;
+  },
+});
+
+// ---- a head not played (VB-1793; decisions.md section 6): at its household's season review it reads its ready Decisions and, of
+// each kind that weighs, takes the option weighed best when it passes DECIDE.take; below, it waits for the next season. A kind with no
+// `weigh` keeps its own rule (taken at once by its module). Same verb, same check, same event as the player's. ----
+// @tunable DECIDE: take, the least weight (0 to 1, the kind's own scale) at which a head not played takes a Decision
+const DECIDE = { take: 0.5 };
+VB.counter('decisionsWeighed', 'Options weighed by heads not played at their season review (sim/decisions, VB-1793)');
+function reviewDecisions(st: State, pawn: number) {
+  const p = Number.isInteger(pawn) ? st.pawns[pawn] : null;
+  if (!p || !p.alive || p.control) return 0; // a controller's pawn (the player's) decides through it
+  let n = 0;
+  for (const K of Object.values(KINDS)) {
+    if (!K.weigh || !K.who(st, pawn)) continue;
+    let best: object | null = null,
+      top = DECIDE.take;
+    for (const args of K.options(st, pawn)) {
+      if (!K.prereqs(st, pawn, args).every((x) => x.met)) continue;
+      VB.count.decisionsWeighed++;
+      const w = K.weigh(st, pawn, args);
+      if (w >= top) [best, top] = [args, w];
+    }
+    if (
+      best &&
+      issue(st, { actor: pawn, verb: 'choose', args: { key: K.key, args: best }, source: 'planner' }) === true
+    )
+      n++;
+  }
+  return n;
 }
-export { answer, answered, ask, defineKind, setPresider, procedureFor, agentOf, agentWhy, actFor, actsWaiting, LOG };
+on('seasonJudged', 'sim/decisions', (st: State, d) => {
+  if (!d.hh.dissolved && d.hh.holder !== null) reviewDecisions(st, d.hh.holder);
+});
+
+const PAGE = [['decisions', 'decisionsOf']] as const;
+export { KINDS, DECIDE, declareDecision, kindOf, decisionsOf, bandOf, reviewDecisions, PAGE };

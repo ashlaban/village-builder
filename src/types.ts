@@ -19,8 +19,8 @@ import type { Livelihood } from './sim/class.ts';
 export type { Livelihood } from './sim/class.ts';
 import type { ClimateDate, ClimateState } from './sim/climate.ts';
 export type { ClimateDate, ClimateState } from './sim/climate.ts';
-import type { Actor } from './sim/decisions.ts';
-export type { Actor } from './sim/decisions.ts';
+import type { Actor } from './sim/questions.ts';
+export type { Actor } from './sim/questions.ts';
 import type { DigAt } from './sim/dig.ts';
 export type { DigAt } from './sim/dig.ts';
 import type { ThirstDue } from './sim/drinking.ts';
@@ -268,7 +268,7 @@ export interface State {
   obligationsBy?: ObligationsBy;
   /** @state src/sim/days.ts:48 */
   daysToday?: DaysToday;
-  /** @state src/sim/decisions.ts:4 */
+  /** @state src/sim/questions.ts:4 */
   decisionLog?: any[];
   lastMeeting?: number;
   /** @state src/sim/drinking.ts:99 */
@@ -286,7 +286,7 @@ export interface State {
   /** @state src/sim/droving.ts:19 */
   herdsAway?: number[];
   // documented by an @state line, not seen in the probe runs
-  /** @state src/sim/decisions.ts:91 */
+  /** @state src/sim/questions.ts:91 */
   answers?: any;
   /** @state src/sim/asking.ts:211 */
   courtDue?: CourtDue[];
@@ -942,12 +942,14 @@ export interface GiftStop {
   as?: 'rent' | 'share'; // what the grain is booked as when fetched in (VB-1960, VB-1175)
   stake?: number; // a pawn's stake fetched to its home: the pawn (VB-1696)
   farm?: number; // with stake: the farmstead it lay at
+  good?: string; // the good that lies there, absent for grain (sim/deal: every deal's goods are handed over alike)
 }
 // A gift carried to household `to` (sim/gifts; VB-291): n grain by crop.
 export interface CarriedGift {
   to: number;
   n: number;
   parts: Record<string, number>;
+  good?: string; // absent for grain
 }
 // A gift fetched for household `to`, or hauled from it to village `village`'s store (sim/gifts; VB-461, VB-849): the grain on the
 // bearer's back (held) by crop, the places still to fetch from, and what the load in hand was (from, keep, start, loan).
@@ -964,6 +966,7 @@ export interface FetchedGift {
   loan?: boolean;
   as?: 'rent' | 'share';
   stake?: number; // a load of a pawn's stake (VB-1696)
+  good?: string; // the good of the load in hand, absent for grain
 }
 export type Gift = CarriedGift | FetchedGift;
 // A pawn's stay away from home (sim/away, @state st.away[]): a journey (sim/journeys) or a lodging; the fields sim/away describes.

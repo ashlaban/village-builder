@@ -19,7 +19,7 @@ import * as M_sim_norms from './norms.ts';
 import { DAY, YEAR, TRAVEL } from './rules.ts';
 import * as M_sim_events from './events.ts';
 import { register } from './commands.ts';
-import { agentWhy } from './decisions.ts';
+import { agentWhy } from './questions.ts';
 import * as Due from './due.ts';
 import {
   living,
@@ -35,9 +35,16 @@ import {
 import * as Ties from './ties.ts';
 import * as M_sim_traits from './traits.ts';
 import * as Relations from './relations.ts';
-import { grainOf } from './stores.ts';
+import { grainOf, heldOf } from './stores.ts';
+import * as GoodsReg from './goods.ts';
 import * as Obligations from './obligations.ts';
 import { afterLoad, byName } from './registry.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    faithBroken: { by: number; creditor: number; worth: number };
+  }
+}
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -280,9 +287,11 @@ function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | und
         : null;
   if (!to) return `there is no household or village ${JSON.stringify(target)}`;
   if (to === from) return 'one cannot give to oneself';
-  if (!(args && args.good === 'grain')) return 'only grain is given';
+  const good = args ? args.good : undefined;
+  if (!args || typeof good !== 'string' || !GoodsReg.GOODS.has(good)) return `there is no good ${JSON.stringify(good)}`;
+  if (good !== 'grain' && args.crops !== undefined) return 'only grain is given by crop';
   if (!args || n === undefined || n === null || !(Number.isFinite(n) && n > 0)) return `cannot give ${n}`;
-  const g: Goods = { from, to, good: 'grain', n, source };
+  const g: Goods = { from, to, good, n, source };
   if (args.keep === true) g.keep = true; // the alderman's keep (VB-463): a due of custom, answered yes in the making
   if (args.loan === true) g.loan = true; // a loan (VB-312, sim/loans): set aside and fetched, an obligation booked, not goodwill
   if (args.crops !== undefined) g.crops = args.crops; // a seed loan names its crops (VB-2045: sim/loans cropsFor)
@@ -308,7 +317,8 @@ function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | und
 function delivery(st: State, c: CommandOf<'deliver'>) {
   const g = giftOf(st, c.actor, c.target, c.args, c.source);
   if (typeof g === 'string') return g;
-  return grainOf(g.from) < g.n - 1e-9 ? `${nameOf(st, g.from)} has no longer ${Math.round(g.n)} grain` : g;
+  const held = g.good === 'grain' ? grainOf(g.from) : heldOf(g.from, g.good);
+  return held < g.n - 1e-9 ? `${nameOf(st, g.from)} has no longer ${Math.round(g.n)} ${g.good}` : g;
 }
 
 // ---- offers ----

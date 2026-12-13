@@ -22,6 +22,12 @@ import { emit } from './events.ts';
 import { spareDays } from './hunger.ts';
 import { leaves, age } from './records.ts';
 import { kind, jobs } from './tasks.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    carryAway: { stay: Stay; good: string; n: number };
+  }
+}
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -242,6 +248,7 @@ Targets.made({
 Goods.declareGood({
   id: 'salt',
   kind: 'salt',
+  store: 'salt',
   class: 'wares',
   unit: 'measure',
   quantum: 10,

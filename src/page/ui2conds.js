@@ -48,7 +48,7 @@ conditionAlert('dec', {
   check: () => {
     if (played() < 0) return null;
     const byKind = new Map();
-    for (const d of Sim.choices(st, played()))
+    for (const d of Sim.decisions(st, played()))
       if (d.band === 'ready' && !ui.decSeen.has(decId(d))) byKind.set(d.key, [...(byKind.get(d.key) || []), d]);
     return [...byKind.values()];
   },

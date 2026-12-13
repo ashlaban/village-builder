@@ -8,13 +8,14 @@ import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Norms from './norms.ts';
+import * as Deal from './deal.ts';
 import { HELP, GOODWILL, HERD, TRAVEL, YEAR_DAYS, stalled } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
 import { emit } from './events.ts';
 import { householdPlan } from './steps.ts';
 import { issue } from './commands.ts';
-import { agentWhy } from './decisions.ts';
+import { agentWhy } from './questions.ts';
 import { personEvent, atHousehold, holdingOf, age, childrenOf, siblingsOf, log, fullName, leaves } from './records.ts';
 import { withinDay, byLand } from './villagehours.ts';
 import { addTie } from './ties.ts';
@@ -29,6 +30,13 @@ import { floorOf, dailyNeed, servedLast } from './hunger.ts';
 import { daysOfFood } from './foodneed.ts';
 import * as Offers from './offers.ts';
 import { jobs } from './tasks.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    askRefused: { asker: number; by: number };
+    giftGiven: { giver: number; receiver: number; worth: number };
+  }
+}
 // sim/stores and sim/relations, its worth booked as goodwill between the two holders (VB-217); a household's want of a cow, the deal or
 // the start in life that meets it and the job that leads the animal home (VB-390); whom a household deals with first, its kin
 
@@ -116,7 +124,27 @@ type GiftTerms = {
   loan?: boolean;
   fromKeep?: number;
   by?: number;
+  good?: string; // absent: grain
 };
+// A gift is weighed at its size, the customary worth of what is given (rations of grain; design.md, The gift: Acceptance), not by need:
+// the giver's allowance already counts the grain it holds above its floor and reserve (sim/hunger's term), so need would count it twice.
+const giftValue: Deal.LotValue = (st, hh, lot, sign) => sign * lot.n * WORTH.grain;
+const giftLot: Deal.DealLot = { good: 'grain', n: 0 },
+  giftSide: Deal.Side = {
+    hh: null as unknown as Household,
+    gives: [giftLot],
+    gets: [],
+    allowance: 0,
+    floorOk: true,
+    value: giftValue,
+  };
+// Whether household hh gives n rations within its allowance (sim/deal's one check; the floor is assessGift's own, told apart)
+function giftWithin(st: State, hh: Household, n: number, allowance: number) {
+  giftLot.n = n;
+  giftSide.hh = hh;
+  giftSide.allowance = allowance;
+  return Deal.weigh(st, giftSide).accept;
+}
 // Whether a gift goes ahead: a giving household keeps its floor and gives no more than its allowance toward the receiver; a village
 // store has neither and gives what it holds. The player's pawn passes both (The gift: the player's gift; the warning is VB-221's).
 // {floorOk, allowance, accept, why}: why is null when the gift is accepted, else the reason.
@@ -134,8 +162,9 @@ function assessGift(st: State, o: GiftTerms) {
     ctx.to = o.to;
     allowance = Rules.value(st, 'allowance', ctx);
   } else floorOk = o.n <= Stores.grainOf(o.from) + TOLERANCE;
+  // the keep is a due of custom: held to the floor, not the allowance; a village store has no allowance
   const player = o.source === 'player',
-    within = o.keep === true || o.n <= allowance + TOLERANCE; // the keep is a due of custom: held to the floor, not the allowance
+    within = o.keep === true || !isHousehold(o.from) || giftWithin(st, o.from, o.n, allowance);
   const why =
     !floorOk && (!player || !isHousehold(o.from))
       ? `it would take ${nameOf(st, o.from)} below its floor`
@@ -161,10 +190,14 @@ function receive(
   fromName: string,
   parts?: Record<string, number>,
   by?: number,
+  good = 'grain',
 ) {
-  Stores.put(st, to, 'grain', n, { kind: 'gift', from: fromName }, parts);
-  booked(st, from, to, n, fromName, by);
+  Stores.put(st, to, good, n, { kind: 'gift', from: fromName }, good === 'grain' ? parts : undefined);
+  booked(st, from, to, n, fromName, by, good);
 }
+// The customary worth of n of a good, in rations (sim/norms: a quantum's worth over its units): a gift's goodwill
+const goodsWorth = (good: string, n: number) =>
+  good === 'grain' ? n * WORTH.grain : (n * Norms.norm('worth', good)) / Goods.goodOf(good).quantum;
 // A gift's records: the receiving holder's event, then the giver's, the tie between the two holders, and the goodwill booked between
 // them. Rights move at once (AGENTS.md, the hard rule): a gift that is fetched is booked at the ask, its grain at each arrival (VB-461).
 // A village's store gives through its alderman, the village's agent (VB-314): `from` is then the village, and he is the giver booked; with
@@ -172,11 +205,19 @@ function receive(
 const giverOf = (st: State, from: Party) =>
   isHousehold(from) ? from.holder : from.alderman != null && st.pawns[from.alderman].alive ? from.alderman : null;
 // `by`: the pawn who gives, where it is not the giving party's agent (a retired pawn from its keep's own, VB-2097)
-function booked(st: State, from: Party | null, to: Household, n: number, fromName: string, by?: number) {
+function booked(
+  st: State,
+  from: Party | null,
+  to: Household,
+  n: number,
+  fromName: string,
+  by?: number,
+  good = 'grain',
+) {
   const ht = to.holder !== null ? st.pawns[to.holder] : null,
     gid = by !== undefined ? by : from ? giverOf(st, from) : null;
   if (ht)
-    personEvent(st, ht.id, 'gift', `Received ${Math.round(n)} grain from ${fromName}`, {
+    personEvent(st, ht.id, 'gift', `Received ${Math.round(n)} ${good} from ${fromName}`, {
       n: Math.round(n),
       other: gid,
       ...atHousehold(st, to),
@@ -188,7 +229,7 @@ function booked(st: State, from: Party | null, to: Household, n: number, fromNam
         st,
         hf.id,
         'gift',
-        `Gave ${Math.round(n)} grain to ${st.farmsteads[to.farmstead].name}`,
+        `Gave ${Math.round(n)} ${good} to ${st.farmsteads[to.farmstead].name}`,
         ht
           ? false
           : {
@@ -203,9 +244,9 @@ function booked(st: State, from: Party | null, to: Household, n: number, fromNam
         [ht, hf],
       ])
         addTie(st, a.id, b.id, HELP.tieGain);
-    if (two) book(st, hf.id, ht.id, n * WORTH.grain); // the giver is owed the gift's worth (Who books: the two holders)
+    if (two) book(st, hf.id, ht.id, goodsWorth(good, n)); // the giver is owed the gift's worth (Who books: the two holders)
     // a household's gift is a deed the village sees, the grain carried across it (VB-705): its giver's standing (sim/society)
-    if (two && isHousehold(from)) emit(st, 'giftGiven', { giver: hf.id, receiver: ht.id, worth: n * WORTH.grain });
+    if (two && isHousehold(from)) emit(st, 'giftGiven', { giver: hf.id, receiver: ht.id, worth: goodsWorth(good, n) });
   }
 }
 VB.counter(
@@ -230,9 +271,10 @@ function settleGift(st: State, o: GiftTerms) {
   } else {
     // the giver's grain goes in the proportion it holds its crops (VB-347): taken first, then received
     const parts: Record<string, number> = {},
+      good = o.good ?? 'grain',
       fromName = isHousehold(o.from) ? st.farmsteads[o.from.farmstead].name : o.from.name;
-    Stores.take(st, o.from, 'grain', o.n, { kind: 'gift', to: st.farmsteads[o.to.farmstead].name }, parts);
-    receive(st, o.from, o.to, o.n, fromName, parts, o.by);
+    Stores.take(st, o.from, good, o.n, { kind: 'gift', to: st.farmsteads[o.to.farmstead].name }, parts);
+    receive(st, o.from, o.to, o.n, fromName, parts, o.by, good);
   }
 }
 // ---- the goods bases of sim/offers (VB-690): a gift, and an ask ----
@@ -265,6 +307,7 @@ Offers.basis('gift', {
     const t = receiverOf(st, o.to),
       g = typeof t === 'string' ? t : Offers.giftOf(st, o.from, t, o.gives, c.source);
     if (typeof g === 'string') return g;
+    if (g.good !== 'grain') return 'only grain is given as a gift'; // a gift's floor and allowance are reckoned in grain
     if (storeTaker(st, t) === null) return 'the village has no alderman to take it'; // no store takes goods without one (VB-2146)
     const why = assessGift(st, g).why;
     if (why) return why;
@@ -446,31 +489,6 @@ Rules.contribute({
     return c.good.id === 'ale' ? ALE.noOccasion * c.n * Norms.norm('worth', 'ale') : 0;
   },
 });
-// A keeping good is worth its customary worth to a taker with no need of it, for the quanta that keep what it holds to pass on within
-// KEEPING.cap rations' worth (design.md, The fair, Keeping goods: 100, Kim 12 Dec 2026; was 30: the fair's worth a household +35%).
-const KEEPING = { cap: 100 };
-const needCtx: NeedCtx = {
-  hh: null,
-  good: null,
-  n: 0,
-  kept: 0,
-}; // reused, so needValue allocates nothing
-// What n quanta of a good are worth to household hh now, in rations of its welfare (n below 0: what giving them up costs it, as a negative);
-// kept: the customary worth of the keeping goods it already holds to pass on. The greater of its need and, taking a keeping good, its
-// worth as one.
-function needValue(st: State, hh: Household, good: string, n: number, kept = 0) {
-  const g = Goods.goodOf(good);
-  needCtx.hh = hh;
-  needCtx.good = g;
-  needCtx.n = n;
-  needCtx.kept = kept;
-  const v = Rules.value(st, 'need', needCtx);
-  needCtx.hh = null;
-  if (!(n > 0) || !g.keeping) return v;
-  const worth = Norms.norm('worth', good),
-    keep = Math.min(n, Math.floor((KEEPING.cap - kept) / worth + 1e-9));
-  return keep > 0 ? Math.max(v, keep * worth) : v;
-}
 // What custom calls household hh giving a quantum of `give` for one of `take` (a word of Norms.PROPER): within a class ordinary, food
 // for an animal admired, an animal (a ware) given for food while hh holds fewer than Norms.NORMS.hardBelowDays of its need a hard
 // bargain, land in no deal. A deal is called by the worse of its two sides' words.
@@ -688,10 +706,8 @@ export {
   booked,
   explainAllowance,
   giftWarning,
-  needValue,
   propriety,
   spares,
-  KEEPING,
   ALE,
   kinHouseholds,
   askedOf,

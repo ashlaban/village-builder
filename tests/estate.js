@@ -21,7 +21,7 @@ const check = (ok, m) => {
   }
 };
 const near = (a, b) => Math.abs(a - b) < 1e-6;
-// a good of each store (VB-1175's line from VB-650): stone, flour, peat, tar, hides, salt, iron, clay, ore, the rack, and the rest
+// a good of each store (VB-1175's line from VB-650): stone, flour, peat, tar, hides, salt, iron, clay, ore, the rack, hay, and the rest
 const GOODS = [
   ['timber', 2],
   ['stone/granite', 3],
@@ -35,6 +35,7 @@ const GOODS = [
   ['bogOre', 1],
   ['fish', 8],
   ['wool', 3],
+  ['hay', 6], // handed on as the rest (Kim, 13 Dec)
   ['yarn', 2],
   ['cloth', 1],
 ];

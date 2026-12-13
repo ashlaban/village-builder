@@ -342,7 +342,7 @@ VB['sim/kinds'].KINDS.grindAtMill.make = make0;
 // where it stood, its loads gathered again, its millstones kept; founded again, the same record
 {
   const F = VB['sim/facilities'],
-    { agentOf } = VB['sim/decisions'],
+    { agentOf } = VB['sim/questions'],
     stones = v.millstones;
   // its founding plan, left open by this test's write of its stage, closed as the plan's last stage would
   const L = st.plans.projects.village.get(v.id) || [];

@@ -3,6 +3,7 @@
 import type { Farmstead, Household, Pawn, State } from '../src/types.ts';
 import { grainOf, put } from '../src/sim/stores.ts';
 import { issue } from '../src/sim/commands.ts';
+import { emit, on } from '../src/sim/events.ts';
 
 export function misspelt(st: State, hh: Household, pawn: Pawn, farm: Farmstead): number {
   // @ts-expect-error a household has `grain`, not `grian`
@@ -41,4 +42,14 @@ export function fields(farm: Farmstead): number {
   fd.stage = 'plowd';
   // @ts-expect-error a field's sheaves are `held`
   return fd.sheaves;
+}
+
+// An event's kind and its data are declared by the module that emits it (sim/events EventData): a misspelt kind or wrong data fails
+export function events(st: State): void {
+  // @ts-expect-error there is no event 'dide'
+  emit(st, 'dide', { pawn: 1 });
+  // @ts-expect-error a death names its pawn by `pawn`
+  emit(st, 'died', { who: 1 });
+  // @ts-expect-error a subscriber reads only the fields declared
+  on('died', 'tests', (_st, d) => d.cause);
 }

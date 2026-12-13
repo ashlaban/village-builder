@@ -39,6 +39,15 @@ import {
 } from './cottageplan.ts';
 import { setStones } from './ground.ts';
 import { kind, jobs, sharedRule } from './tasks.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    plotCleared: { plot: any };
+    plotPassed: { plot: any };
+    plotReleased: { plan: ProjectPlan };
+    projectHanded: { plan: any; type: string; id: number };
+  }
+}
 // a plot under way is a project plan of its village (sim/plans, VB-123), a plot built a record in village.plots; who gets a plot, and the
 // moving round's plots, are sim/allotment's; the cottage's stages themselves, a plot's and a settler household's, sim/cottageplan's
 

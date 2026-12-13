@@ -36,6 +36,14 @@ import { refreshRoles, membersOf, handOn, heirFor, extinct, setGuardian, transfe
 import { goBack } from './trust.ts';
 import { meansOf, sideScore, askerOf, askedOf, askedBy, asksMatch } from './matching.ts';
 import * as Courting from './courting.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    betrothed: { man: number; woman: number };
+    matchRefused: { by: number; side: number };
+    wed: { a: number; b: number };
+  }
+}
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {

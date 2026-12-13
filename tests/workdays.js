@@ -69,7 +69,7 @@ assert.ok(
   'one holder tied to the lone one, one not',
 );
 // the decision point: a work day to call, the alderman's, OUTER.notice days before the custom's day
-const point = Sim.decisions(st, h0).find((x) => x.point === 'workday');
+const point = Sim.points(st, h0).find((x) => x.point === 'workday');
 assert.ok(
   point && point.day === D2 && point.what === 'fence' && point.deadline === (D2 - OUTER.notice) * DAY,
   JSON.stringify(point),

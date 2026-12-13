@@ -4,7 +4,7 @@ import * as VB from '../vb.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, WORK, cal, TICKS } from './rules.ts';
 import { MATCH } from './roles.ts';
 import { taskPlan as pawnPlan } from './steps.ts';
-import { agentOf } from './decisions.ts';
+import { agentOf } from './questions.ts';
 import * as M_sim_records from './records.ts';
 import * as M_sim_obligations from './obligations.ts';
 import { unbound, travelling } from './pose.ts';
@@ -17,7 +17,7 @@ import { weighDay, dutiesToGive } from './day.ts';
 import { MEETING } from './meetings.ts';
 //   docs/plans/four-scales/README.md, 3.6): where the pawn's own rule, or the default author of a body it is agent of, would next act,
 //   each with its deadline in game hours, past which that rule answers as it does with no controller. A view computed when asked
-//   (Sim.decisions): nothing is stored, no simulation module reads it, and a run whose controllers never ask does no work here
+//   (Sim.points): nothing is stored, no simulation module reads it, and a run whose controllers never ask does no work here
 
 const SEASON = SEASON_DAYS * DAY,
   YEAR = YEAR_DAYS * DAY;
@@ -164,11 +164,11 @@ function levyPoints(st: State, id: number, hh: Household | null, out: Point[]) {
 const unplannedHead = (st: State, id: number) => M_sim_records.unplanned(st, id);
 VB.counter(
   'pointOffer',
-  'Open offers looked at by Sim.decisions: each offer, a call a controller makes for its pawn (sim/points decisions, VB-1757)',
+  'Open offers looked at by Sim.points: each offer, a call a controller makes for its pawn (sim/points decisions, VB-1757)',
 );
 // The review at which the default author would answer a step at risk: the first review hour past the step's by (VB-1892)
 const riskAnswer = (by: number) => (by + 1) * DAY + WORK[0] - 1;
-// Sim.decisions(st, id): the decision points open to pawn id's controller now, by deadline (then as listed), each {point, deadline (a
+// Sim.points(st, id): the decision points open to pawn id's controller now, by deadline (then as listed), each {point, deadline (a
 // game hour; st.t: at once), and its own fields}; none for a pawn that is dead or no pawn. Read only.
 //   year, season, ahead (body {kind, id}): the reviews of a body it is agent of: a household it heads (all three), a village it is the
 //     alderman of (the year's only: its plan's daily review carries out the meeting's routines by rule and asks no choice of him);
@@ -245,5 +245,5 @@ function decisions(st: State, id: number) {
     .map((x) => x[0]);
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['decisions'] as const;
+const X_PAGE = [['points', 'decisions']] as const;
 export { decisions, meetingAfter, X_PAGE as PAGE };

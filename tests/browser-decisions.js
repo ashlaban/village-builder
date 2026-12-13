@@ -2,7 +2,7 @@
 // The Decisions button and its list (VB-2177; Kim, 6 Dec, mock E1): the button stands in the top row right after the calendar, always
 // while a pawn is played, with the count of ready Decisions; a tap unfolds the list under it in three bands, Ready with Decide, Close
 // with its prerequisites as icons (met filled, unmet hollow, each a tap from its words), and Later folded; Decide takes it through the
-// verb `choose` (sim/choices). Three test kinds, declared before the first seed, in place of the game's own (taken out of the registry,
+// verb `choose` (sim/decisions). Three test kinds, declared before the first seed, in place of the game's own (taken out of the registry,
 // so that the counts and the rows are the test's whatever the world offers).
 const { builtPage } = require('./lib/page');
 const assert = require('assert'),
@@ -14,18 +14,18 @@ const root = path.join(__dirname, '..'),
   pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
 const HOOK = 'let st = null,\n';
 const KINDS = `(() => {
-  const C = VB['sim/choices'];
+  const C = VB['sim/decisions'];
   for (const k of Object.keys(C.KINDS)) delete C.KINDS[k];
   const head = (st, id) => st.pawns[id].household !== null && st.households[st.pawns[id].household].holder === id,
     pre = (k, sort, met) => ({ k, sort, have: met ? 1 : 0, need: 1, unit: '', met });
-  C.declare('testgrant', { label: 'Grant the torp to Erik', icon: 'holder', who: head, options: () => [{}],
+  C.declareDecision('testgrant', { label: 'Grant the torp to Erik', icon: 'holder', who: head, options: () => [{}],
     prereqs: () => [pre('field', 'place', true), pre('timber', 'material', true), pre('people', 'social', true)],
     preview: (st, id) => [{ k: 'granted', pawn: id, place: 'torp' }, { k: 'counted', pawn: id, n: 240, plus: 'herd' }], take: () => 'granted the torp to Erik',
     lapses: (st) => (window.__decLapse ? st.t + 2 * 24 : null) });
-  C.declare('testmove', { label: 'Marry and move: Per and Karin', icon: 'married', who: head, options: () => [{}],
+  C.declareDecision('testmove', { label: 'Marry and move: Per and Karin', icon: 'married', who: head, options: () => [{}],
     prereqs: () => [pre('courting', 'social', true), pre('people', 'social', true), pre('timber', 'material', false)],
     take: () => 'married' });
-  C.declare('testlater', { label: 'Give the portion: Sigrid', icon: 'grain', who: head, options: () => [{}],
+  C.declareDecision('testlater', { label: 'Give the portion: Sigrid', icon: 'grain', who: head, options: () => [{}],
     prereqs: () => [pre('grain', 'material', false), pre('people', 'social', false)], take: () => 'gave' });
 })();
 `;

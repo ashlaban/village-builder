@@ -105,6 +105,9 @@ const GOOD_PATHS = {
   story: '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
   ill: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>',
   dress: '<path d="M8 3l-5 4 3 3 2-1v12h8V9l2 1 3-3-5-4c-1 2-2 3-4 3S9 5 8 3z"/>',
+  // a pair of turnshoes (VB-1620, sim/leather): a low leather shoe laced at the ankle
+  shoes:
+    '<path d="M3 18v-3.5c0-1 .8-1.5 1.5-1.5H8l1.5-5h3l.5 3.5c3 1 6 1.8 7 3.5.5.8.5 1.7.5 2.5zM3 21h18M10 11h2.5"/>',
   horseshoe:
     '<path d="M5 20.5V11a7 7 0 0 1 14 0v9.5h-3.5V11a3.5 3.5 0 0 0-7 0v9.5zM7 13v.5M17 13v.5M7.8 8.3v.5M16.2 8.3v.5"/>',
   seal:
@@ -265,6 +268,9 @@ const GOOD_STEN = {
   story: '<path d="M3.5 4.5h17v11H9.2l-5.7 4.5z"/><path class="c" d="M8 9h8M8 12h5"/>',
   ill: '<circle cx="12" cy="12" r="4.8"/><path class="l" d="M12 3v4M12 17v4M3 12h4M17 12h4"/>',
   dress: '<path d="M8 3l-5 4 3 3 2-1v12h8V9l2 1 3-3-5-4c-1 2-2 3-4 3S9 5 8 3z"/>',
+  // a pair of turnshoes (VB-1620, sim/leather): a low leather shoe laced at the ankle
+  shoes:
+    '<path d="M3 18v-3.5c0-1 .8-1.5 1.5-1.5H8l1.5-5h3l.5 3.5c3 1 6 1.8 7 3.5.5.8.5 1.7.5 2.5zM3 21h18M10 11h2.5"/>',
   horseshoe:
     '<path d="M5 20.5V11a7 7 0 0 1 14 0v9.5h-3.5V11a3.5 3.5 0 0 0-7 0v9.5z"/><path class="c" d="M7 13v.5M17 13v.5M7.8 8.3v.5M16.2 8.3v.5"/>',
   seal:

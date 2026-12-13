@@ -18,6 +18,14 @@ import * as Sites from './sites.ts';
 import { stayOf, stayIn, travelling, tileAt, placeOf } from './pose.ts';
 import { release, goHome, free, setDown } from './agents.ts';
 import { hostWhy } from './hosting.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    leftDay: { pawn: number; why?: string }; // why: the stay's, when a stay opened (sim/away open)
+    lodged: Stay;
+    packShort: { stay: Stay; need: number; give: (rations: number) => void }; // a pack short of the day's meal (sim/journeys' carry)
+  }
+}
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -136,8 +144,10 @@ function feedAway(st: State) {
   for (const j of st.away) {
     VB.count.awayMeals++;
     const p = st.pawns[j.pawn],
-      need = rationOf(st, p),
-      eat = Math.min(j.food, need);
+      need = rationOf(st, p);
+    // a carrier whose pack is short eats from the grain it carries (Kim, 12 Dec 2026; sim/journeys takes it from the gift)
+    if (j.food < need - 1e-9) emit(st, 'packShort', { stay: j, need: need - j.food, give: (n) => (j.food += n) });
+    const eat = Math.min(j.food, need);
     j.food = Math.max(0, j.food - eat);
     let fire = 0,
       booth = null;

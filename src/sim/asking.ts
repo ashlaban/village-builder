@@ -34,7 +34,7 @@ import { askPlace, headPlace, servantOf } from './places.ts';
 import { unpaid, unpaidLeave } from './service.ts';
 import { smallVillage, reachOf, settleAsk } from './settle.ts';
 import { handover, betrothedOf } from './marriage.ts';
-import { declare } from './choices.ts';
+import { declareDecision } from './decisions.ts';
 import { heirWhy } from './projectmenu.ts';
 import { hasPlot, awaitsCottage } from './allotment.ts';
 import { siteOf } from './sites.ts';
@@ -48,7 +48,7 @@ import { heldBy } from './offers.ts';
 //   An open offer whose people have died, married or taken a place lapses
 //   where it is next read (staleWhy: an asking, or the round). A holder's own day is its birthday: it considers handing the farm on
 //   (sim/marriage's rule, VB-824), by an offer due at the round. A courting pair with a child on the way makes its offer out of the
-//   round once the pregnancy is known (VB-555: st.courtDue). The player asks by the Decision `ask` (sim/choices).
+//   round once the pregnancy is known (VB-555: st.courtDue). The player asks by the Decision `ask` (sim/decisions).
 
 /** A couple's child-on-the-way offer waiting in st.courtDue (sim/asking, VB-555): its woman and man (pawn ids), the game hour it is made, and the last
  *  time hunger may put it off. */
@@ -300,7 +300,7 @@ function askFors(st: State, pawn: number) {
   });
 }
 type AskArgs = { for?: number; partner?: number };
-declare('ask', {
+declareDecision('ask', {
   label: 'Ask for the hand',
   icon: 'family',
   who: (st, pawn) => askFors(st, pawn).length > 0,

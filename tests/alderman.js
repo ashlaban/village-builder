@@ -7,7 +7,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim;
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { holdMeetings } = VB['sim/meetings'],
-  { setPresider } = VB['sim/decisions'];
+  { setPresider } = VB['sim/questions'];
 const map = Array.from({ length: 10 }, (_, i) => (i === 4 ? '...FF.........' : '..............'));
 const st = tinyState(
   tinyWorld(map),

@@ -16,6 +16,16 @@ import { SOCIAL } from './ties.ts';
 import * as Traits from './traits.ts';
 import { partners, atHome } from './encounters.ts';
 import type { Near } from './encounters.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    courtTouched: { a: number; b: number; o: number };
+    goodTalk: { a: number; b: number; oa: number; ob: number };
+    goodwillBooked: { creditor: any; debtor: any };
+    quarrelled: { a: number; b: number };
+    talked: { a: number; b: number; fresh: boolean };
+  }
+}
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {

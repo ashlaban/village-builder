@@ -336,7 +336,7 @@ text and the code disagree, the code is right.
 - Customs on the page (VB-396 to VB-398): `src/page/customs.js` is the Customs tab of a village's card, the customs as sentences (`SAID`; a
   new custom or option gets its phrase there), who stands by which way, and a voice's note (its pulls from `src/sim/leanings.ts`, a
   read-only view, weighed by `sim/attitudes`' `WEIGH`, the factors the daily drift itself reads, so the note and the drift cannot disagree); `src/page/culture.js` is the dock's Culture pane: a culture's villages, its own charter, the meetings.
-- Decisions (VB-313; target-v2 4.5): `src/sim/decisions.ts` settles a body's question with several voices. The module that poses a kind
+- Decisions (VB-313; target-v2 4.5): `src/sim/questions.ts` settles a body's question with several voices. The module that poses a kind
   registers it at load (`defineKind(kind, {procedure, evaluate, fallback, choose?})`); `ask(st, question)` runs the body's procedure
   (`procedureFor`: `vote` or `agent`) and keeps a contested question's ballots in `st.decisionLog` (the last 30). A tie goes to the presiding
   pawn (`setPresider`, VB-314), else the fallback. The presider at home is the body's agent (`agentOf`, `agentWhy`; VB-673): the one pawn

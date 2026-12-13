@@ -1,5 +1,5 @@
 // @sys sim/class [social]: a household's class, a view the simulation does not store as truth (VB-318; design.md, Households and other bodies:
-import type { Household, PartyRef, State, Village } from '../types.ts';
+import type { Household, PartyRef, State, Village, LoanObligation } from '../types.ts';
 import type { FieldCtx } from './fit.ts';
 import type { LivelihoodCtx } from './society.ts';
 import * as VB from '../vb.ts';
@@ -9,6 +9,12 @@ import { on, emit } from './events.ts';
 import * as Own from './ownership.ts';
 import { dailyNeed } from './hunger.ts';
 import * as Fields from './fields.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    livelihood: { households: Household[] };
+  }
+}
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -116,7 +122,11 @@ on('paid', 'sim/class', (st: State, { o, part }) => {
     const hh = hhOf(st, o.creditor);
     if (!hh) return;
     if (o.kind === 'rent') lv(hh).rent += part;
-    else if (o.lent > 0 && o.owes.rations > o.lent) lv(hh).interest += part * (1 - o.lent / o.owes.rations);
+    else {
+      const lent = (o as LoanObligation).lent,
+        owed = o.owes.rations ?? 0;
+      if (lent > 0 && owed > lent) lv(hh).interest += part * (1 - lent / owed);
+    }
   } else if (o.kind === 'wage') {
     const hh = hhOf(st, o.debtor);
     if (hh) lv(hh).wages += part;

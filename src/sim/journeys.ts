@@ -6,7 +6,7 @@ import { CHILD } from './roles.ts';
 import { on, emit } from './events.ts';
 import { issue, register } from './commands.ts';
 import { hexSteps } from './hex.ts';
-import { personEvent, age, living } from './records.ts';
+import { personEvent, age, living, fullName } from './records.ts';
 import { hoursBetween } from './villagehours.ts';
 import { driveHome } from './grazing.ts';
 import * as Lying from './lying.ts';
@@ -18,6 +18,12 @@ import { placeAtHome, restOnRoad, walkLeg, turnTo, setDown, stop, waitIndoors, s
 import { askBed } from './hosting.ts';
 import { open, close, provide, packLeft, packHome, nextStay, bedAt, turn, unlodge } from './away.ts';
 import { goingHome } from './standing.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    visited: { pawn: number; village: number };
+  }
+}
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -33,6 +39,7 @@ declare module '../types.ts' {
 M_sim_eventkinds.eventKinds('sim/journeys', {
   setOut: { keep: 'generation' }, // a journey to a new home in another village (VB-287)
   arrived: { keep: 'generation' }, // the journey's end (VB-287)
+  carrierAte: { keep: 'short' }, // a carrier ate from the grain it carried (Kim, 12 Dec 2026)
 });
 
 // The household of pawn id, which a pawn on a journey has (it walks to it, or for it).
@@ -92,7 +99,15 @@ function layPack(st: State, a: Agent, j: Stay) {
 // A bearer who dies on the road lays n of grain (by crop, `parts`) down where he fell: the household `to`'s (its village's, if it is gone),
 // a carried or fetched gift's receiver; a quarter hauled to the green is still its giver's (`to`) until it is in the store, but a loan's
 // repayment hauled there is the store's (village `store`) once set aside (VB-1732).
-function layGift(st: State, a: Agent, n: number, parts: Record<string, number>, to: number, store?: number) {
+function layGift(
+  st: State,
+  a: Agent,
+  n: number,
+  parts: Record<string, number>,
+  to: number,
+  store?: number,
+  good = 'grain',
+) {
   const hh = st.households[to],
     [x, y] = placeOf(st, a),
     at = tileAt(st, x, y);
@@ -102,7 +117,9 @@ function layGift(st: State, a: Agent, n: number, parts: Record<string, number>, 
       : hh.dissolved
         ? { type: 'village', id: st.farmsteads[hh.farmstead].village }
         : { type: 'household', id: to };
-  Lying.leave(st, 'leftGrain', n, at, owner, { x, y, of: { parts: { ...parts } } });
+  // another good lies as its own kind (sim/lying: the stray of the goal that brings that good)
+  if (good !== 'grain') Lying.leave(st, good, n, at, owner, { x, y });
+  else Lying.leave(st, 'leftGrain', n, at, owner, { x, y, of: { parts: { ...parts } } });
 }
 // Walking hours from village `from` (null: the village whose centre is nearest tile `at`) to village v, by the table of walking hours
 // (sim/routes); with no table, or no route by land within reach, the straight line from `at` at SPEED.
@@ -329,7 +346,7 @@ function unfetched(st: State, g: FetchedGift) {
     Stores.put(
       st,
       hh && !hh.dissolved ? hh : st.villages[s.village ?? villageOf(st, hh)],
-      'grain',
+      s.good ?? 'grain',
       s.left,
       why,
       s.parts,
@@ -371,7 +388,7 @@ function haulStop(st: State, a: Agent, j: Stay) {
   Stores.put(
     st,
     v,
-    'grain',
+    g.good ?? 'grain',
     g.held,
     { kind: g.loan ? 'loan' : 'gift', from: st.farmsteads[from.farmstead].name },
     g.parts,
@@ -383,6 +400,8 @@ function loadUp(g: FetchedGift) {
   const s = g.stops[0];
   g.held = Math.min(TRAVEL.load, s.left);
   g.parts = takeUp(g, g.held);
+  if (s.good !== undefined) g.good = s.good;
+  else delete g.good;
   if (!(s.left > 1e-9)) g.stops.shift();
   return s;
 }
@@ -449,7 +468,7 @@ function fetchStop(st: State, a: Agent, j: Stay) {
   Stores.put(
     st,
     at,
-    'grain',
+    g.good ?? 'grain',
     g.held,
     { kind: g.start ? 'provisions' : g.keep ? 'keep' : g.as ? g.as : g.loan ? 'loan' : 'gift', from: g.from },
     g.parts,
@@ -477,14 +496,53 @@ function delivered(st: State, a: Agent, j: Stay) {
     f = st.farmsteads[to.farmstead];
   j.gift = null;
   turn(j, true);
-  if (to.dissolved) Stores.put(st, st.villages[f.village], 'grain', g.n, { kind: 'gift', from: f.name }, g.parts);
-  else receive(st, from && !from.dissolved && from !== to ? from : null, to, g.n, st.farmsteads[j.from].name, g.parts);
-  personEvent(st, a.id, 'arrived', `Arrived at ${f.name} with ${Math.round(g.n)} grain`, false);
+  const good = g.good ?? 'grain';
+  if (to.dissolved) Stores.put(st, st.villages[f.village], good, g.n, { kind: 'gift', from: f.name }, g.parts);
+  else
+    receive(
+      st,
+      from && !from.dissolved && from !== to ? from : null,
+      to,
+      g.n,
+      st.farmsteads[j.from].name,
+      g.parts,
+      undefined,
+      good,
+    );
+  personEvent(st, a.id, 'arrived', `Arrived at ${f.name} with ${Math.round(g.n)} ${good}`, false);
   const home = st.farmsteads[homeOf(st, a.id).farmstead].house;
   if (home === f.house) return endJourney(st, a);
   j.to = home;
   startLeg(st, a, j);
 }
+// A carrier whose pack is short eats from the grain it carries (Kim, 12 Dec 2026: nobody starves with grain on his back): the rations it
+// lacks, taken from the gift as grain eaten uncooked (1 / ECON.uncooked a ration), its crops in their mix; the gift arrives that much
+// lighter, and the giver's head is told. Carried gifts and fetched loads in hand alike.
+function eatFromLoad(
+  st: State,
+  { stay: j, need, give }: { stay: Stay; need: number; give: (rations: number) => void },
+) {
+  const g = j.gift;
+  if (!g) return;
+  const held = fetched(g) ? g.held : g.n,
+    grain = Math.min(held, need * st.ECON.uncooked);
+  if (!(grain > 1e-9)) return;
+  for (const c in g.parts) g.parts[c] -= (g.parts[c] * grain) / held;
+  if (fetched(g)) g.held -= grain;
+  else g.n -= grain;
+  give(grain / st.ECON.uncooked);
+  const gave = j.from === null ? null : st.farmsteads[j.from].household,
+    head = gave === null ? null : st.households[gave].holder;
+  if (head !== null && head !== j.pawn && !living(st, head))
+    personEvent(
+      st,
+      head,
+      'carrierAte',
+      `${fullName(st.pawns[j.pawn])} ate ${Math.round(grain)} of the grain carried, the pack run out`,
+      false,
+    );
+}
+on('packShort', 'sim/journeys', eatFromLoad);
 // ---- a journey's kinds (VB-1409): what each does of its own; sim/kinds' KINDS in spirit ----
 // A journey's kind is its stay's why, and its course is read here, never saved (a stay keeps only the word). Each hook is optional: one
 // a kind does not name, or a hook that answers false, leaves the common course (a move's). arrive(st, a, j): the leg's end, in
@@ -501,7 +559,7 @@ const fetching: JourneyKind = {
   fall: (st, a, j) => {
     const g = j.gift;
     if (!fetched(g)) return;
-    if (g.held > 0) layGift(st, a, g.held, g.parts, g.to, g.haul && g.loan ? g.village : undefined);
+    if (g.held > 0) layGift(st, a, g.held, g.parts, g.to, g.haul && g.loan ? g.village : undefined, g.good);
     unfetched(st, g);
   },
   // a fetcher brings his load in first (fetchStop), and then walks to the home he has; on his way out, what lies there is fetched no more

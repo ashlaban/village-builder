@@ -64,10 +64,10 @@ const yes = (st, m, f) =>
   assert.ok(M.betrothedOf(st, m) && R.spouseOf(st, m) === null, 'betrothed, not yet married');
   B.betrothalDay(st);
   assert.ok(M.betrothedOf(st, m), 'the day does not marry a played pair');
-  const d = Sim.choices(st, m).find((x) => x.key === 'wed');
+  const d = Sim.decisions(st, m).find((x) => x.key === 'wed');
   assert.ok(d && d.band === 'ready' && /^Marry /.test(d.title), `the Decision is ready: ${JSON.stringify(d)}`);
   assert.ok(
-    !Sim.choices(st, m).some((x) => x.key === 'ask' && x.args.for === m),
+    !Sim.decisions(st, m).some((x) => x.key === 'ask' && x.args.for === m),
     'one betrothed asks for no other hand',
   );
   assert.strictEqual(issue(st, { actor: m, verb: 'choose', args: { key: 'wed', args: {} }, source: 'player' }), true);

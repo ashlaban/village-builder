@@ -12,7 +12,7 @@ import { next as rnd } from './rng.ts';
 import { log, personEvent, fullName, atHousehold, isHolder } from './records.ts';
 import * as Traits from './traits.ts';
 import * as Projects from './projects.ts';
-import { declare, looks, makingOf } from './makings.ts';
+import { declareMaking, looks, makingOf } from './makings.ts';
 import type { Making } from './makings.ts';
 import * as M_sim_claims from './claims.ts';
 import { winterNeed } from './herds.ts';
@@ -38,6 +38,14 @@ import * as Plans from './plans.ts';
 import * as M_sim_asks from './asks.ts';
 import { heirRanking } from './heirranking.ts';
 import { foodSum, FOOD_LASTING } from './foodneed.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    headTookProject: { hh: Household };
+    heirFarm: { village: number; heir: number; by: number };
+    plotToVillage: { household: any; plan: any; why: any };
+  }
+}
 // year, at its first review after the autumn count, a head whose plan's targets are met, whose store holds food beyond the year's need
 // and the seed and whose hands stood idle over a third of the last season has a surplus, and takes one project from a menu weighed by its
 // values: a field beyond those it needs, a claim on land (a new hay meadow), a farm for its heir, a storehouse, a barn (not while an heir
@@ -530,7 +538,7 @@ function heirWhy(st: State, hh: Household, heir: number) {
 }
 // The barn (VB-255), a making begun through the verb project (VB-678; sim/projects' declare): a project at the house (sim/building's
 // barnSteps: the facility founded at the house), under barnWhy; a large project, offered by the menu.
-declare('barn', {
+declareMaking('barn', {
   why: (st: State, hh: Household) => barnWhy(st, hh),
   begin: (st: State, hh: Household, f: Farmstead) => barnSteps(st, f),
   made: (st: State, hh: Household, f: Farmstead, plan) => Facilities.foundOn(st, 'barn', f, plan),
@@ -538,7 +546,7 @@ declare('barn', {
 // The farm for the heir (VB-255), a making begun through the verb project with args.heir (VB-678): clearing a plot and building its
 // cottage for pawn `heir`, an adult of the household with no farm, as the household's project (sim/expansion's plot, held by the
 // household, which it begins on the event heirFarm), under heirWhy; a large project, offered by the menu.
-declare('heirFarm', {
+declareMaking('heirFarm', {
   why: (st: State, hh: Household, f: Farmstead, args) => heirWhy(st, hh, args && args.heir),
   begin: (st: State, hh: Household, f: Farmstead, args) => {
     emit(st, 'heirFarm', { village: f.village, heir: args.heir, by: hh.id });

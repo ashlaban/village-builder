@@ -11,7 +11,8 @@ const VB = require('../src/load.js'),
 const { bufferOf } = VB['sim/traits']; // VB-520: the floor and the holder's reserve, by its generosity
 const Goods = VB['sim/goods'],
   Stores = VB['sim/stores'],
-  { needValue, propriety, KEEPING } = VB['sim/exchange'];
+  { propriety } = VB['sim/exchange'],
+  { needValue, KEEPING } = VB['sim/deal'];
 const { dailyNeed } = VB['sim/hunger'],
   { toHarvest, NEED } = VB['sim/foodneed'];
 const { HERD, YEAR_DAYS, DAY, SEASON_DAYS } = VB['sim/rules'];
@@ -99,7 +100,10 @@ assert(
   ),
   'perishing',
 );
-assert.throws(() => Goods.goodOf('wool'), /unknown good/); // wool and cheese are not goods yet
+assert.throws(() => Goods.goodOf('cheese'), /unknown good/); // cheese is not a good yet
+// wool is held (a household's stores count it) but never traded: a good of no class, not among the fair's goods
+assert.ok(!Goods.goodOf('wool').traded && Goods.goodOf('wool').store === 'wool', 'wool held, not traded');
+assert.ok(!Goods.goods().some((g) => g.id === 'wool'), 'wool is not among the traded goods');
 assert.throws(() => Goods.declareGood({ id: 'grain' }), /invalid or duplicate/);
 checks += 4;
 

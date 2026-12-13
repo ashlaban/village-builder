@@ -1,5 +1,5 @@
 // @sys sim/heirs [social]: succession: heir ranking, handovers, moving between households, roles
-import type { CommandOf, Household, State, Pawn, Farmstead, VerbArgs } from '../types.ts';
+import type { CommandOf, Household, State, Pawn, Farmstead, VerbArgs, Agent } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, GOODWILL, KEEP, YEAR_DAYS, ECON, TRAVEL } from './rules.ts';
@@ -40,6 +40,7 @@ import { dropStakes } from './stakes.ts';
 import * as Lying from './lying.ts';
 import { passHerds, payInAnimals } from './droving.ts';
 import * as Stores from './stores.ts';
+import * as M_sim_goods from './goods.ts';
 import * as Obligations from './obligations.ts';
 import { abandoned } from './fields.ts';
 import * as M_sim_leather from './leather.ts';
@@ -51,6 +52,15 @@ import * as Terms from './terms.ts';
 import { dropPlan } from './plans.ts';
 import { heirsPlace, heirRanking, ownFirstOf } from './heirranking.ts';
 import { divide } from './heirland.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    heirLeaves: { household: number };
+    householdEnds: { household: number };
+    newHead: { household: number };
+    rehoused: { a: Agent; old: any; hh: Household; carry: any };
+  }
+}
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -336,44 +346,15 @@ function takeEstate(st: State, hh: Household) {
   if (trips > 0) Stores.take(st, hh, 'wood', trips * ECON.woodPerTrip, ESTATE);
   return { grain, parts, trips, goods: takeGoods(st, hh) };
 }
-// The goods of a household's stores, by the store's field and the good a take names (stone and cloth are by kind and grade, below).
-type StoreField =
-  | 'wood'
-  | 'timber'
-  | 'peat'
-  | 'tar'
-  | 'hides'
-  | 'salt'
-  | 'wool'
-  | 'yarn'
-  | 'iron'
-  | 'pots'
-  | 'poles'
-  | 'clay'
-  | 'bogOre'
-  | 'rack'
-  | 'flour'
-  | 'meals';
-const GOODS: [StoreField, string][] = [
-  ['wood', 'wood'],
-  ['timber', 'timber'],
-  ['peat', 'peat'],
-  ['tar', 'tar'],
-  ['hides', 'hide'],
-  ['salt', 'salt'],
-  ['wool', 'wool'],
-  ['yarn', 'yarn'],
-  ['iron', 'iron'],
-  ['pots', 'pot'],
-  ['poles', 'poles'],
-  ['clay', 'clay'],
-  ['bogOre', 'bogOre'],
-  ['rack', 'fish'],
-  ['flour', 'flour'],
-  ['meals', 'meals'],
-];
-// The goods counted in whole numbers (sim/stores' state): what the frost has worn of them is put in whole (passEstate).
-const WHOLE = new Set(['tar', 'hide', 'poles', 'wool', 'yarn', 'pot', 'clay', 'bogOre', 'cloth']);
+// The goods of a household's stores handed on, by the store's field and the good a take names, as each good declares (sim/goods
+// `store`, `estate`: shoes are not, each walker carrying its own); stone and cloth are by kind and grade, below. `whole`: counted in whole pieces, the frost's
+// wear put in whole (passEstate).
+type StoreField = Stores.CountField;
+const estateGoods = (): [StoreField, string][] =>
+  M_sim_goods.stored()
+    .filter((g) => g.estate)
+    .map((g) => [g.store as StoreField, g.id]);
+const isWhole = (good: string) => M_sim_goods.GOODS.get(good)?.whole === true;
 // Everything else a household's stores hold, taken out as handed on: {[good]: n, cloth: [by grade], larder: [lots], ale: [lots]}, only
 // what it holds; null when it holds none of them.
 type EstateLots = ReturnType<typeof Stores.estateLots>;
@@ -386,7 +367,7 @@ type EstateGoods = { [good: string]: number | number[] | EstateLots['larder'] | 
 function takeGoods(st: State, hh: Household) {
   const goods: EstateGoods = {};
   let any = false;
-  for (const [k, good] of GOODS) {
+  for (const [k, good] of estateGoods()) {
     const n = hh[k] || 0;
     if (n > 1e-9) {
       goods[good] = Stores.take(st, hh, good, n, ESTATE);
@@ -417,7 +398,7 @@ function takeGoods(st: State, hh: Household) {
 }
 // The goods of an estate (takeGoods' form, as the frost has left them) put into household `to`'s stores, as handed on.
 function putGoods(st: State, to: Household, goods: EstateGoods) {
-  const whole = (good: string, n: number) => (WHOLE.has(good) ? Math.floor(n + 1e-9) : n);
+  const whole = (good: string, n: number) => (isWhole(good) ? Math.floor(n + 1e-9) : n);
   for (const good in goods) {
     if (good === 'cloth' || good === 'larder' || good === 'ale') continue;
     const held = goods[good];
