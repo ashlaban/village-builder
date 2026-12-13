@@ -36,6 +36,7 @@ import * as Offers from './offers.ts';
 import * as Obligations from './obligations.ts';
 import * as Deal from './deal.ts';
 import { issue } from './commands.ts';
+import { setAside } from './gifts.ts';
 import { eventKinds } from './eventkinds.ts';
 import type { Offer } from '../types.ts';
 
@@ -324,11 +325,9 @@ function boughtHome(st: State, j: Job, hh: Household) {
   Stores.put(st, hh, b.good, got, { kind: 'sale', from: st.farmsteads[from.farmstead].name });
   const owed = unitPrice(st, b.good) * got,
     grain = Math.min(owed, Math.max(0, Stores.grainOf(hh) - floorOf(st, hh)));
-  if (grain > TOLERANCE) {
-    const parts: Record<string, number> = {};
-    const paid = Stores.takeSpare(st, hh, grain, { kind: 'sale', to: st.farmsteads[from.farmstead].name }, parts);
-    Stores.put(st, from, 'grain', paid, { kind: 'sale', from: st.farmsteads[hh.farmstead].name }, parts);
-  }
+  // paid at the fetching: the grain is set aside at the buyer's house as the seller's, and one of the seller's fetches it home (sim/gifts
+  // setAside; nothing teleports)
+  if (grain > TOLERANCE) setAside(st, hh, from, grain, 'sale');
   if (owed - grain > TOLERANCE && from.holder !== null && hh.holder !== null && from.holder !== hh.holder)
     book(st, from.holder, hh.holder, owed - grain);
   if (b.ob !== undefined && owed > TOLERANCE) Obligations.fulfil(st, b.ob, owed, 'sale');

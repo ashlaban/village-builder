@@ -136,7 +136,7 @@ function setAside(
   from: Household,
   to: Household | Village,
   n: number,
-  kind: 'loan' | 'rent' | 'share' = 'loan',
+  kind: 'loan' | 'rent' | 'share' | 'sale' = 'loan',
 ) {
   const f = st.farmsteads[from.farmstead],
     parts: Record<string, number> = {};
