@@ -1,6 +1,6 @@
 // @suite fast
 // A cow for a household with a meadow and none (VB-390): the want of its standing plan, met by a deal with a household of its village that
-// spares one (booked as goodwill) or by a heifer from kin at a marriage (not booked); the animal moves only when a member has walked to the
+// spares one (paid in spare grain, on credit or as goodwill: sim/credit) or by a heifer from kin at a marriage (not booked); the animal moves only when a member has walked to the
 // giver's byre and led it home (the kind `lead`). On the small deliberate village of tests/lib/probe.js; the state invariants hold.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -110,7 +110,11 @@ function leadHome(st, buyer) {
     'the seller keeps a cow',
   );
   check(!plan.want, 'the want is met');
-  check(balance(st, seller.holder, buyer.holder) > 0, 'the cow is booked as goodwill the buyer owes');
+  // bought, not given (sim/credit settle pays it: spare grain, a promise, goodwill; tests/credit.js weighs those)
+  check(
+    st.record.some((e) => e && e.pawn === buyer.holder && new RegExp(`Bought a ${kind} from`).test(e.text || '')),
+    `the buyer's head bought the ${kind}`,
+  );
   check(!checkState(st).length, 'deal: ' + checkState(st).slice(0, 3).join('; '));
 }
 {
@@ -121,11 +125,24 @@ function leadHome(st, buyer) {
   check(plan.want && plan.want.from === null, `no hay to spare: the want stays open (${JSON.stringify(plan.want)})`);
   seller.hay = 200;
   VB['sim/stores'].take(st, seller, VB['sim/stores'].grainGood('barley'), 300, 'harvest');
+  // nor can the buyer pay: no grain above its floor and no credit (sim/credit)
+  const Stores = VB['sim/stores'],
+    C = VB['sim/credit'].CREDIT,
+    share = C.share;
+  Stores.take(st, buyer, 'grain', Stores.grainOf(buyer), 'meal');
+  C.share = 0;
   X.reviewWant(st, plan, buyer, 'day');
+  C.share = share;
   check(
     plan.want && plan.want.from === null,
-    `an allowance under a cow's worth: no deal (${JSON.stringify(plan.want)})`,
+    `an allowance under a cow's worth, and the buyer cannot pay: no deal (${JSON.stringify(plan.want)})`,
   );
+  X.reviewWant(st, plan, buyer, 'day');
+  check(
+    plan.want && plan.want.from === seller.id && plan.want.by === 'deal',
+    `on credit against its fields, a deal: (${JSON.stringify(plan.want)})`,
+  );
+  plan.want.from = null;
   for (const id of buyer.members) if (id !== buyer.holder) st.pawns[id].retired = true;
   X.reviewWant(st, plan, buyer, 'day');
   check(!plan.want, 'one hand: the want is dropped');

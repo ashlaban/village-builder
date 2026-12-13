@@ -100,7 +100,9 @@ function surplusState() {
   hh.workHours = [c.year * 4 + c.season, 0, 0]; // lint-allow: owner idle all the last season
   delete plan.aim; // lint-allow: owner no look at the surplus yet
   const v = st.villages[f.village]; // its alderman, who gives a torp leave (sim/torp)
-  v.alderman = st.households[1].holder; // lint-allow: owner the test seats an alderman
+  // the test seats the household's own head as alderman, who gives himself leave: another head's leave turns on his opinion, and the
+  // opinions a year of play leaves are an outcome (a cow bought rather than given moves them: sim/credit, 13 Dec 2026)
+  v.alderman = hh.holder; // lint-allow: owner the test seats an alderman
   VB['sim/graph'].single(st, 'alderman', v.id, v.alderman);
   return { st, hh, f, plan, c };
 }

@@ -123,9 +123,10 @@ function medianHarvest(st: State, fd: Field) {
   }
   return (FIELDS.expect * sum) / courses.length;
 }
-// The avrad of a holding of fields fds: AVRAD.share of their median year's harvest, in whole rations, at least 1.
-const avradOf = (st: State, fds: Field[]) =>
-  Math.max(1, Math.round(AVRAD.share * fds.reduce((t, fd) => t + medianHarvest(st, fd), 0)));
+// The avrad of a holding of fields fds: AVRAD.share of their median year's harvest, in whole rations, at least 1; or another `share` of
+// it (a creditor's security, sim/credit).
+const avradOf = (st: State, fds: Field[], share = AVRAD.share) =>
+  Math.max(1, Math.round(share * fds.reduce((t, fd) => t + medianHarvest(st, fd), 0)));
 export {
   AVRAD,
   avradOf,

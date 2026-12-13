@@ -3,7 +3,8 @@
 // household short of fuel or of its buildings' timber buys a back load where that costs fewer hours than felling it (the walk to the
 // seller and back and the price in work hours, against the walk to its own wood and the felling: no rule of distance; Kim, 11 Dec), from
 // the nearest household that takes the order; a member walks to the seller's woodpile once the load is ready and carries it home, and the
-// household pays at the door in spare grain (the buyer brings goods, as a swap does), else on goodwill. Firewood is felled and cut to
+// household pays at the door in spare grain (the buyer brings goods, as a swap does), else on credit (sim/credit), else on
+// goodwill. Firewood is felled and cut to
 // order (the seller's pile goal grows by what it has promised, plan.sold); timber is sold from what a household spares. Sold at home
 // only: the felling site waits. Made goods too (BUY.goods; design.md section 8, Made goods at the door, Proposed): a household that lacks
 // tar, iron or salt and cannot make it where it lives fetches a quantum from the nearest neighbour holding it beyond its need, and pays alike.
@@ -22,10 +23,9 @@ import * as M_sim_methods from './methods.ts';
 import * as Norms from './norms.ts';
 import * as Stores from './stores.ts';
 import { fuelFree } from './stores.ts';
-import { floorOf } from './hunger.ts';
 import { hexSteps } from './hex.ts';
 import { targetOf } from './steps.ts';
-import { book } from './relations.ts';
+import { settle } from './credit.ts';
 import { timberOf, timberFree, WOOD_HOURS } from './wood.ts';
 import { homeSites } from './building.ts';
 import * as Projects from './projects.ts';
@@ -36,7 +36,6 @@ import * as Offers from './offers.ts';
 import * as Obligations from './obligations.ts';
 import * as Deal from './deal.ts';
 import { issue } from './commands.ts';
-import * as Lying from './lying.ts';
 import { eventKinds } from './eventkinds.ts';
 import type { Offer } from '../types.ts';
 
@@ -312,16 +311,9 @@ const salesOf = (st: State, good: string) => {
   const S = st.woodSales || (st.woodSales = {});
   return S[good] || (S[good] = { sales: 0, units: 0, rations: 0 });
 };
-// The load is home: taken from the seller's pile into the buyer's, paid at the door in the buyer's spare grain, the rest booked as goodwill
-// owed to the seller's head; the buy closed. A seller that no longer spares it, or is gone, leaves the buy open for the next review.
-// Buyer hh pays seller `to` n grain of its spare at its own door: put straight in on one farmstead, else laid at its house, the seller's.
-function payAtDoor(st: State, hh: Household, to: Household, n: number) {
-  const parts: Record<string, number> = {},
-    f = st.farmsteads[hh.farmstead];
-  const paid = Stores.takeSpare(st, hh, n, { kind: 'sale', to: st.farmsteads[to.farmstead].name }, parts);
-  if (hh.farmstead === to.farmstead) Stores.put(st, to, 'grain', paid, { kind: 'sale', from: f.name }, parts);
-  else Lying.leave(st, 'leftGrain', paid, f.house, { type: 'household', id: to.id }, { of: { parts } });
-}
+// The load is home: taken from the seller's pile into the buyer's, paid at the door in the buyer's spare grain, the rest on credit or
+// goodwill to the seller (sim/credit settle); the order met, the buy closed. A seller that no longer spares it, or is gone, leaves the
+// buy open for the next review.
 function boughtHome(st: State, j: Job, hh: Household) {
   const plan = st.plans.households.get(hh.id),
     b = plan ? plan.buy : null;
@@ -331,14 +323,10 @@ function boughtHome(st: State, j: Job, hh: Household) {
   if (from.dissolved || spare(st, from, b.good) + TOLERANCE < n) return; // not ready: fetched again once it is
   const got = Stores.take(st, from, b.good, n, { kind: 'sale', to: st.farmsteads[hh.farmstead].name });
   Stores.put(st, hh, b.good, got, { kind: 'sale', from: st.farmsteads[from.farmstead].name });
-  const owed = unitPrice(st, b.good) * got,
-    grain = Math.min(owed, Math.max(0, Stores.grainOf(hh) - floorOf(st, hh)));
-  // paid at the fetching: the grain is set down at the buyer's house as the seller's, and the seller's household brings it home as any
-  // grain of its own left lying (sim/lying, the job leftGrain), when its head plans it: nothing teleports, and no one is sent off at once
-  // (a dealer the day before its fair stays home)
-  if (grain > TOLERANCE) payAtDoor(st, hh, from, grain);
-  if (owed - grain > TOLERANCE && from.holder !== null && hh.holder !== null && from.holder !== hh.holder)
-    book(st, from.holder, hh.holder, owed - grain);
+  const owed = unitPrice(st, b.good) * got;
+  // paid at the fetching (sim/credit settle): the grain set down at the buyer's house as the seller's, brought home by the seller's
+  // household as any grain of its own left lying (the job leftGrain) when its head plans it; the rest on credit, else goodwill
+  settle(st, from, hh, owed);
   if (b.ob !== undefined && owed > TOLERANCE) Obligations.fulfil(st, b.ob, owed, 'sale');
   const S = salesOf(st, b.good);
   S.sales++;

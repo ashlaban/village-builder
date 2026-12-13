@@ -63,9 +63,9 @@ const ECON = {
   fenceMendBelow: 0.65,
   // grain in store spoils (mice, damp, mould; balance review): a share a year of the grain up to a year's need, of the next year's worth, and of
   // the rest; the FAO puts losses in traditional stores at about 5% a year, and up to 20% where rats are many
-  storeLoss: [0.05, 0.2, 0.4],
+  storeLoss: [0.05, 0.4, 0.7], // Proposed 13 Dec 2026 (Kim: tune grain stores down): ~1.8 years held by year 60, not 2.6 (was [0.05, 0.2, 0.4])
   // the village store (sim/help) keeps as a household's grain of a second year, all of it (sim/goods dayLoss's flat tier): nobody eats
-  // from it day by day, so it is not turned and aired as a household's daily grain is (VB-683; a fifth a year)
+  // from it day by day, so it is not turned and aired as a household's daily grain is (VB-683; a fifth a year until 13 Dec 2026, 0.4 now)
   villageStoreTier: 1,
   // the pot (VB-119; design.md, Meals; Kim, 30 Oct and 10 Nov): a food is a source of the pot when it gives at least potShare of its rations;
   // a pot of k sources needs pot[k] of the food a pot of one source needs for the same meals (1 / 0.9 and 1 / 0.8 times its rations in
