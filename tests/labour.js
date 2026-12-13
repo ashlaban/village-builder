@@ -67,7 +67,7 @@ function labourCase(st) {
   }
   return null;
 }
-const round = (st) => VB['sim/places'].placeAll(st, st.t, st.demand); // each short head's place offer, answered at once
+const round = (st) => VB['sim/service'].placeAll(st, st.t, st.demand); // each short head's place offer, answered at once
 let report = '';
 // 1. After the moving round one child serves at the old couple's farm, the one its head chose; A takes only one.
 {
@@ -191,7 +191,7 @@ let report = '';
       op(d) > op(c.a) && !kin(c.a),
       `setup: it thinks better of D's head (${op(d).toFixed(2)}) than of A's (${op(c.a).toFixed(2)}), kin of neither`,
     );
-    check(VB['sim/places'].askPlace(st, q.id, st.t) === 'made', 'it asks');
+    check(VB['sim/service'].askPlace(st, q.id, st.t) === 'made', 'it asks');
     check(q.household === d.id, `the one who worked at D goes to D (${q.household}, D ${d.id}, A ${c.a.id})`);
     report += `; one who worked at a farm asked its head first`;
   }

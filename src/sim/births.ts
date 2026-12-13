@@ -165,7 +165,7 @@ function giveBirth(st: State, m: Pawn) {
     talk: null,
     occasion: null,
   });
-  emit(st, 'placeBorn', { a: st.agents[id], mother: m.id, hh }); // at home, or where its mother is (sim/away)
+  emit(st, 'placeBorn', { a: st.agents[id], mother: m.id, hh }); // at home, or where its mother is (sim/journeys)
   m.nursingUntil = st.t + BIRTH.nursingDays * DAY;
   m.nursling = id; // the child she nurses: its death ends the nursing (VB-632)
   lifeEvent(

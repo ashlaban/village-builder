@@ -136,7 +136,7 @@ KINDS.push('well'); // VB-058: a load carried from the heap to the village's wel
 KINDS.push('build');
 // VB-300: a catch hung on the drying rack (sim/drying), out of the rack's store into the larder; VB-119: 'raw', grain eaten uncooked (sim/hunger)
 KINDS.push('drying', 'raw');
-// VB-287, VB-783: the pack given to a pawn who goes away from home, on a journey or to lodge (sim/away), and what it carried back into its
+// VB-287, VB-783: the pack given to a pawn who goes away from home, on a journey or to lodge (sim/journeys), and what it carried back into its
 // home's meals
 KINDS.push('away');
 KINDS.push('sale'); // timber or firewood sold at a woodpile, and its price paid in grain (sim/woodsale)

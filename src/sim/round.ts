@@ -12,7 +12,7 @@ import { countDemand, refreshRoles } from './heirs.ts';
 import * as M_sim_tenancy from './tenancy.ts';
 import { sideScore, matchRules, wishedMatches, matchBar, askerOf, askedOf } from './matching.ts';
 import { seekVisit } from './visits.ts';
-import { placeAll, placeKey } from './places.ts';
+import { placeAll, placeKey } from './service.ts';
 import { markCrowded, settleRound } from './settle.ts';
 import { askFor, staleWhy, freeToMarry, kinPush } from './asking.ts';
 //   (villageYear, autumn day ASK.day, 18:00), the daily matchDay (wished matches, proposals, visits), and askAll, everyone asking at

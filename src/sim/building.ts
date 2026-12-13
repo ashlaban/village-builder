@@ -235,7 +235,7 @@ function shelterRule(st: State, hh: Household, f: Farmstead, c: Cal, post: Post)
 //   {wood (loads brought, BOOTH.wood to raise it), done (hours of its raising, kept while the job is dropped), built (the game hour it was
 //   raised, null while it is being raised), cond, condAt (its condition at condAt, worn as a booth's: boothCondition)}. Written here
 //   (stakeShelter, its timber's loads, the raising, raised again when worn to nothing) and by sim/cottageplan's roofOn, which takes it
-//   down when the cottage built on its tile has its roof. No entry of st.booths: those are the booths away from home (sim/away).
+//   down when the cottage built on its tile has its roof. No entry of st.booths: those are the booths away from home (sim/journeys).
 const shelterStands = (st: State, f: Farmstead) =>
   !!f.shelter && f.shelter.built !== null && boothCondition(st, f.shelter) > 0;
 // The shelter of farm f is begun on its house tile (sim/camp placeFarmstead, sim/settle settleFarm, sim/scenarios landAlone): its
@@ -468,7 +468,7 @@ function burnBooth(st: State, booth: Booth, want: number) {
   return n;
 }
 // The raising is done: the booth stands, whole, from now, for its maker's household and its guests, the wood brought lying at it (its
-// fire); its plan is finished, and the stays that sleep at its tile are under its roof (sim/away).
+// fire); its plan is finished, and the stays that sleep at its tile are under its roof (sim/journeys).
 function finishBooth(st: State, j: Job) {
   const plan = stakedId(st, j.boothId);
   if (!plan || plan.holder.id !== j.boothOf) return;
@@ -504,7 +504,7 @@ function boothSource(st: State, b: Booth) {
   return Water.source(st.w, b.tile, f ? st.villages[f.village] : null);
 }
 // Booth b's fetch for the day of c, as the arguments a rule's post takes ([key, site, extra, kind, owner]: a job of the booth's own,
-// which only those who sleep there are sent to, sim/away), or null: its water is in, the hour is past, or no source is in reach.
+// which only those who sleep there are sent to, sim/journeys), or null: its water is in, the hour is past, or no source is in reach.
 function boothFetch(
   st: State,
   b: Booth,

@@ -204,7 +204,7 @@ function servedLast(st: State, hh: Household) {
 // unsown), uncooked too; when that is not enough, what there is goes by the household's feedOrder, in groups served one after the other.
 // Amounts below are in rations of need; grain is taken at 1 / uncooked a ration. Given the day's season, the day's fire burns first
 // (warmHouse), and its cold reaches each member's health; without it (a meal alone, as tests feed one) the day is warm.
-// A pawn away from home (VB-287, VB-783: on the road or lodging; sim/away's agent.away) eats what it carries, not its household's meal.
+// A pawn away from home (VB-287, VB-783: on the road or lodging; sim/journeys's agent.away) eats what it carries, not its household's meal.
 // A pawn who ate at a feast in the last day (VB-458; sim/occasions writes pawn.feast) has had the day's meal: it is not fed again.
 const feasted = (st: State, p: Pawn) => p.feast !== undefined && st.t - p.feast.t < DAY;
 // `roof` 'none': the household sleeps under the open sky tonight (VB-1544, sim/building roofless, which the clock asks).
@@ -366,7 +366,7 @@ function dryHouse(st: State, hh: Household, people = 1) {
 // roof; a booth, as a heated house when its wood covers the day's fire (`fire`, the booth's, burnt once a day for all in it), else an
 // unheated one; a guest's, its host's today (the last of the host's logs, which its meal wrote before); a barn's, dry and GATHERING.barnCold
 // of the open sky's cold. Returns [cold, dry]. A booth's water is not the roof's: its day's fetch (sim/building, VB-1601), which
-// sim/away reads for each who sleeps there.
+// sim/journeys reads for each who sleeps there.
 function nightCost(st: State, season: string | number, roof: string, host?: Household | null | undefined, fire = 0) {
   const use = st.ECON.woodUse;
   if (roof === 'house' && host && !host.dissolved) {

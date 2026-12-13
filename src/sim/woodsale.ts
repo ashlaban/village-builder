@@ -32,6 +32,13 @@ import * as Projects from './projects.ts';
 import { jobs } from './tasks.ts';
 import * as Targets from './targets.ts';
 import * as Goods from './goods.ts';
+import * as Offers from './offers.ts';
+import * as Obligations from './obligations.ts';
+import * as Deal from './deal.ts';
+import { issue } from './commands.ts';
+import * as Lying from './lying.ts';
+import { eventKinds } from './eventkinds.ts';
+import type { Offer } from '../types.ts';
 
 /** What a household means to buy (sim/woodsale, @state plan.buy). */
 export interface WoodBuy {
@@ -39,6 +46,8 @@ export interface WoodBuy {
   from: number;
   n: number;
   made: number;
+  /** the seller's promise (sim/obligations, kind `order`): what it owes the buyer, in rations of customary worth */
+  ob?: number;
 }
 // @tunable BUY (Proposed, 11 Dec 2026): reach, the walking steps within which a buyer looks for a seller (a day's walk, the wood's `far`);
 // perHour, the rations a game hour of work is worth (tar's, as the goods' worth is reckoned: sim/norms), by which a buyer weighs the
@@ -184,9 +193,10 @@ function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
     if (!f || short <= TOLERANCE || gone || st.t > b.made + (isGood(b.good) ? BUY.goodsLapse : BUY.lapse)) {
       release(st, b);
       plan.buy = null;
+      if (b.ob !== undefined) Obligations.lapse(st, b.ob, 'the order is no longer wanted'); // the promise ends with it
     }
   }
-  if (plan.buy || !f || why !== 'day') return;
+  if (plan.buy || !f || why !== 'day' || asking(st, hh)) return;
   const short = fuelShort(st, hh),
     good = short > TOLERANCE ? 'wood' : timberShort(st, hh) > TOLERANCE ? 'timber' : null;
   const from = good ? seek(st, hh, f, good) : null;
@@ -198,8 +208,7 @@ function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
         good === 'wood'
           ? Math.max(P, Math.min(Math.ceil(short / P - TOLERANCE) * P, BUY.most, Math.floor(room / P) * P))
           : P;
-    plan.buy = { good, from: from.id, n, made: st.t };
-    if (good === 'wood') st.plans.households.get(from.id)!.sold += n;
+    order(st, hh, from, good, n);
     return;
   }
   // no wood to buy: a made good it lacks and cannot make, a quantum fetched from the nearest neighbour that spares one (the first such
@@ -208,16 +217,111 @@ function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
     if (goodShort(st, hh, g) <= TOLERANCE) continue;
     const o = seekGood(st, hh, f, g);
     if (!o) continue;
-    plan.buy = { good: g, from: o.id, n: tripOf(st, g), made: st.t };
+    order(st, hh, o, g, tripOf(st, g));
     return;
   }
 }
+// ---- the basis `sale` (sim/offers; Kim, 13 Dec 2026: every deal is an offer): the buyer's holder wants {good, n} of the seller's holder
+// and gives its grain at the door, a back load's customary worth (paid when it is fetched, boughtHome). The seller weighs it by the one
+// check (sim/deal): its floor is that it takes the order (takes: firewood while it has wood to fell and room to promise; timber or a made
+// good while it spares a trip of it now), and what it gives is spare beyond its own need, so it costs it nothing by need. A yes is the
+// order: the buyer's plan means to buy (plan.buy), and the firewood promised is on the seller's goal (plan.sold). A no is an honest
+// cannot, remembered by no one. ----
+// The open sale offer household hh's holder made, waiting on a played seller's answer: it orders nothing else meanwhile
+const asking = (st: State, hh: Household) => st.offers.some((o) => o.basis === 'sale' && o.from === hh.holder);
+// Household hh orders n of `good` from household `from`, an offer from holder to holder
+function order(st: State, hh: Household, from: Household, good: string, n: number) {
+  if (hh.holder === null || from.holder === null) return;
+  const gives = { good: 'grain', n: unitPrice(st, good) * n };
+  issue(st, {
+    actor: hh.holder,
+    verb: 'offer',
+    target: from.holder,
+    args: { basis: 'sale', wants: { good, n }, gives },
+    source: 'planner',
+  });
+}
+const sold: Deal.LotValue = (st, hh, lot, sign) => (sign < 0 ? 0 : Deal.byNeed(st, hh, lot, sign)),
+  saleLot: Deal.DealLot = { good: '', n: 0 },
+  payLot: Deal.DealLot = { good: 'grain', n: 0 },
+  seller: Deal.Side = {
+    hh: null as unknown as Household,
+    gives: [saleLot],
+    gets: [payLot],
+    allowance: 0,
+    floorOk: true,
+    value: sold,
+  };
+const holderOf = (st: State, id: number) => {
+  const h = st.pawns[id] && st.pawns[id].household;
+  const hh = h === null || h === undefined ? null : st.households[h];
+  return hh && !hh.dissolved && hh.holder === id ? hh : null;
+};
+Offers.basis('sale', {
+  books: 'nothing',
+  wait: () => 1,
+  check: (st: State, o: Offer) => {
+    const buyer = typeof o.from === 'number' ? holderOf(st, o.from) : null,
+      sellerHh = typeof o.to === 'number' ? holderOf(st, o.to) : null;
+    if (!buyer) return "a sale is ordered by a household's holder";
+    if (!sellerHh) return "a sale is made with a household's holder";
+    if (buyer === sellerHh) return "one cannot buy from one's own household";
+    const w = o.wants;
+    if (!w || typeof w.good !== 'string' || !(w.good === 'wood' || w.good === 'timber' || BUY.goods.includes(w.good)))
+      return 'only timber, firewood and the made goods of the door are sold';
+    if (!(Number.isFinite(w.n) && w.n > 0)) return `cannot buy ${w.n}`;
+    if (!(o.gives && o.gives.good === 'grain' && o.gives.n >= 0)) return 'a sale is paid in grain';
+    return { parties: { from: Offers.refOf(buyer), to: Offers.refOf(sellerHh) } };
+  },
+  answers: (st: State, o: Offer) => [{ key: 'to', by: o.to as number, yes: null }],
+  weigh: (st: State, o: Offer) => {
+    const hh = holderOf(st, o.to as number);
+    if (!hh) return false;
+    saleLot.good = o.wants.good;
+    saleLot.n = o.wants.n;
+    payLot.n = o.gives.n;
+    seller.hh = hh;
+    seller.floorOk = takes(st, hh, o.wants.good);
+    return Deal.weigh(st, seller).accept;
+  },
+  refused: () => {}, // an honest cannot: nobody remembers it
+  memory: false,
+  what: (st: State, o: Offer) => `an order of ${Math.round(o.wants.n)} ${o.wants.good}`,
+  settle: (st: State, o: Offer) => {
+    const buyer = holderOf(st, o.from as number),
+      from = holderOf(st, o.to as number);
+    if (!buyer || !from) return 'the buyer or the seller is gone';
+    const plan = st.plans.households.get(buyer.id);
+    if (!plan) return 'the buyer has no plan';
+    const good = o.wants.good,
+      n = o.wants.n;
+    // the yes is the seller's promise, owed to the buyer in the order's customary worth until it lapses (sim/obligations)
+    const ob = Obligations.create(st, {
+      kind: 'order',
+      debtor: { kind: 'household', id: from.id },
+      creditor: { kind: 'household', id: buyer.id },
+      owes: { rations: unitPrice(st, good) * n },
+      due: st.t + (isGood(good) ? BUY.goodsLapse : BUY.lapse) + 1,
+    });
+    plan.buy = { good, from: from.id, n, made: st.t, ob };
+    if (good === 'wood') st.plans.households.get(from.id)!.sold += n;
+    return true;
+  },
+});
 const salesOf = (st: State, good: string) => {
   const S = st.woodSales || (st.woodSales = {});
   return S[good] || (S[good] = { sales: 0, units: 0, rations: 0 });
 };
 // The load is home: taken from the seller's pile into the buyer's, paid at the door in the buyer's spare grain, the rest booked as goodwill
 // owed to the seller's head; the buy closed. A seller that no longer spares it, or is gone, leaves the buy open for the next review.
+// Buyer hh pays seller `to` n grain of its spare at its own door: put straight in on one farmstead, else laid at its house, the seller's.
+function payAtDoor(st: State, hh: Household, to: Household, n: number) {
+  const parts: Record<string, number> = {},
+    f = st.farmsteads[hh.farmstead];
+  const paid = Stores.takeSpare(st, hh, n, { kind: 'sale', to: st.farmsteads[to.farmstead].name }, parts);
+  if (hh.farmstead === to.farmstead) Stores.put(st, to, 'grain', paid, { kind: 'sale', from: f.name }, parts);
+  else Lying.leave(st, 'leftGrain', paid, f.house, { type: 'household', id: to.id }, { of: { parts } });
+}
 function boughtHome(st: State, j: Job, hh: Household) {
   const plan = st.plans.households.get(hh.id),
     b = plan ? plan.buy : null;
@@ -229,13 +333,13 @@ function boughtHome(st: State, j: Job, hh: Household) {
   Stores.put(st, hh, b.good, got, { kind: 'sale', from: st.farmsteads[from.farmstead].name });
   const owed = unitPrice(st, b.good) * got,
     grain = Math.min(owed, Math.max(0, Stores.grainOf(hh) - floorOf(st, hh)));
-  if (grain > TOLERANCE) {
-    const parts: Record<string, number> = {};
-    const paid = Stores.takeSpare(st, hh, grain, { kind: 'sale', to: st.farmsteads[from.farmstead].name }, parts);
-    Stores.put(st, from, 'grain', paid, { kind: 'sale', from: st.farmsteads[hh.farmstead].name }, parts);
-  }
+  // paid at the fetching: the grain is set down at the buyer's house as the seller's, and the seller's household brings it home as any
+  // grain of its own left lying (sim/lying, the job leftGrain), when its head plans it: nothing teleports, and no one is sent off at once
+  // (a dealer the day before its fair stays home)
+  if (grain > TOLERANCE) payAtDoor(st, hh, from, grain);
   if (owed - grain > TOLERANCE && from.holder !== null && hh.holder !== null && from.holder !== hh.holder)
     book(st, from.holder, hh.holder, owed - grain);
+  if (b.ob !== undefined && owed > TOLERANCE) Obligations.fulfil(st, b.ob, owed, 'sale');
   const S = salesOf(st, b.good);
   S.sales++;
   S.units += got;
@@ -286,5 +390,9 @@ M_sim_methods.carry(KIND, 'buy', {
   },
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
+// The kinds of event it writes on the record (sim/eventkinds): what was still owed of an order, lapsed
+eventKinds('sim/woodsale', { order: { keep: 'short' } });
+// the kind of promise a sale's yes makes (sim/obligations): one term, the order's lapse; nothing follows its end but the order's own review
+Obligations.kind('order', { every: null, term: (t: number) => t + BUY.lapse, ended: () => 'lapsed' });
 jobs('sim/woodsale', { buy: KIND }, { buy: [530, ['farmAfterPlans', 350]] });
 export { BUY, KIND, reviewBuy, spare, takes, seek, seekGood, fuelShort, timberShort, goodShort };

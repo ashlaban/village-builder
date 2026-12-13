@@ -565,7 +565,7 @@ function lodging(st: State, h: number, at: Ahead) {
 // The packing (the day before the gathering, from the start of work; sim/clock): at the first step every household not yet planned plans
 // and the goers of each gathering are lodged, the choice made (packed); then a village a step, the farthest first, its lodged goers pack (provisions
 // for the days
-// away, from the household's grain above its seed, sim/away's pack) and walk to their beds, and one whose household cannot spare its
+// away, from the household's grain above its seed, sim/journeys's pack) and walk to their beds, and one whose household cannot spare its
 // pack stays home; at the last step each gathering's days are called on its host's green, for those who go from home and those lodged.
 // The goods a household means to exchange are the fair's (VB-302): its dealer loads them as it sets out ('gatheringSetOut').
 function packStep(st: State, n: number) {
@@ -596,7 +596,7 @@ function packStep(st: State, n: number) {
   }
   for (const g of hosts) callDays(st, g.host, surely(st, g.host));
 }
-// Village v's lodged goers pack and set out for their beds (the verb lodge, sim/away: a guest in the host's house or barn until the
+// Village v's lodged goers pack and set out for their beds (the verb lodge, sim/journeys: a guest in the host's house or barn until the
 // morning after the last day, on a pack for the nights away and the day home).
 // The gathering of host h, held this winter and not yet over (packStep's hosts).
 function surely(st: State, h: number) {
@@ -839,12 +839,12 @@ function report(st: State, h: number, n: number, from: Set<number | null>) {
 onEnd('gathering', {
   end: (st: State, o: { village: number }, pre: unknown, present: number[]) => dayEnd(st, o, present),
 });
-// A goer's stay at the gathering opens (sim/away's lodge, at its house: VB-1175): its dealer loads there (sim/fair, VB-302), until the
+// A goer's stay at the gathering opens (sim/journeys's lodge, at its house: VB-1175): its dealer loads there (sim/fair, VB-302), until the
 // gathering's end (its stay's until is the morning after).
 on('lodged', 'sim/gathering', (st: State, s) => {
   if (s.why !== 'gathering') return;
   emit(st, 'gatheringSetOut', { pawn: s.pawn, household: st.pawns[s.pawn].household, until: s.until! - WORK[0] });
-  // one who packed at home after its household planned (sent home to pack, sim/away packed) may find that the adult who was to stay
+  // one who packed at home after its household planned (sent home to pack, sim/journeys packed) may find that the adult who was to stay
   // has died or left meanwhile: then it turns for home, as homeLeft turns one already lodged (VB-2088: the 40-year save, year 18)
   const hid = st.pawns[s.pawn].household,
     hh = hid === null ? null : st.households[hid];

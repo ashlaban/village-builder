@@ -56,9 +56,8 @@ import { ownTime } from './pastimes.ts';
 import { reckonAll } from './work.ts';
 import { dropMind } from './attention.ts';
 import { placeByDoor, release, dropJob, stepAgents, rest } from './agents.ts';
-import { feedAway, dayAway, eveningWater, siteLodgers } from './away.ts';
 import { saltTrips } from './saltpan.ts';
-import { fetchGoesOn } from './journeys.ts';
+import { fetchGoesOn, feedAway, dayAway, eveningWater, siteLodgers } from './journeys.ts';
 import * as M_sim_sleepers from './sleepers.ts';
 import { playerStep } from './player.ts';
 import { occasionsDue, callMeetings, VILLAGE_STEPS } from './occasions.ts';
@@ -250,7 +249,7 @@ const CALENDAR: Entry[] = [
   {
     every: 'hour',
     at: { hour: [WORK[1], MATCH.day.evening] },
-    owner: 'sim/away',
+    owner: 'sim/journeys',
     note: "the evening: one come to its booth after work takes the booth's open fetch (VB-1610)",
     run: (st: State) => eveningWater(st),
   },
@@ -297,7 +296,7 @@ const CALENDAR: Entry[] = [
   {
     every: 'day',
     when: (st: State) => st.away.length > 0,
-    owner: 'sim/away',
+    owner: 'sim/journeys',
     note: 'those away from home eat what they carry (VB-287, VB-783), and a lodger whose stay is over comes home',
     run: (st: State) => feedAway(st),
   },

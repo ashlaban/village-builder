@@ -358,7 +358,9 @@ function lean(st: State, id: number, q: Question) {
   if (
     !q.keep &&
     p.household !== null &&
-    Obligations.due(st, { kind: 'household', id: p.household }, 'debtor').some((o: Obligation) => o.kind !== 'keep')
+    Obligations.due(st, { kind: 'household', id: p.household }, 'debtor').some(
+      (o: Obligation) => o.kind !== 'keep' && o.kind !== 'order',
+    )
   )
     x -= CASE.owing;
   return x;

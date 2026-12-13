@@ -504,7 +504,7 @@ gone. The table is `node tools/writes.js` of 18 November.
 | sim/kinds | stores, projects, targets, rules, carts, records, forest, spread, hunger, fields, meadows, byre, expansion, claims, progress, farmclaims, building, pot, green, workdays, commons, lying, forage, drying, dig, grazing, exchange, quern, deer, tar | - |
 | sim/eligibility | records, rules | - |
 | sim/agents | records, kinds, commands, rng, rules, routes, paths, hex, eligibility, herds, carts, grazing, relations, events, expansion, prospect, progress, lying | count:556, count:902, count:912, count:988, count:1016 |
-| sim/away | building, records, agents, rules, routes, stores, hunger, exchange, hex, relations, grazing, events, lying, commands | count:100, building:107, building:108, building:145, building:147, building:158 |
+| sim/journeys | building, records, agents, rules, routes, stores, hunger, exchange, hex, relations, grazing, events, lying, commands | count:100, building:107, building:108, building:145, building:147, building:158 |
 | sim/gifts | away, offers, records, exchange, commands | - |
 | sim/controller | agents, records, rules, commands, events, pose | - |
 | sim/player | agents, records, rules, relations, wishes, commands, controller | - |

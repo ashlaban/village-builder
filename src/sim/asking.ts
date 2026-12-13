@@ -30,8 +30,7 @@ import { placeIfMarried, staysWhy } from './heirs.ts';
 import { kinOk, sideScore, matchRules, courts, askerOf, askedOf, askedBy, poolFor } from './matching.ts';
 import * as Customs from './customs.ts';
 import { COURT, review, leavers } from './courting.ts';
-import { askPlace, headPlace, servantOf } from './places.ts';
-import { unpaid, unpaidLeave } from './service.ts';
+import { askPlace, headPlace, servantOf, unpaid, unpaidLeave } from './service.ts';
 import { smallVillage, reachOf, settleAsk } from './settle.ts';
 import { handover, betrothedOf } from './marriage.ts';
 import { declareDecision } from './decisions.ts';
@@ -43,8 +42,8 @@ import { heldBy } from './offers.ts';
 //   a season (the due-queue st.asking of sim/wishes) and, holding no open offer about its future, makes the one its best open rung asks
 //   for: a match, by its spokesman (askMatch), answered within the asked side's days at any time of year (dueAnswer; Kim, 5 Dec
 //   2026), or, due at the moving round, which answers it, an empty farm (the basis land); a plot, at home or (with no site there) of a small village within
-//   reach (VB-697); or a place in service (VB-694, sim/places askPlace); new land is still asked by the round's own walk until VB-696.
-//   A head short of hands offers a place on his own day (his birthday: sim/places headPlace).
+//   reach (VB-697); or a place in service (VB-694, sim/service askPlace); new land is still asked by the round's own walk until VB-696.
+//   A head short of hands offers a place on his own day (his birthday: sim/service headPlace).
 //   An open offer whose people have died, married or taken a place lapses
 //   where it is next read (staleWhy: an asking, or the round). A holder's own day is its birthday: it considers handing the farm on
 //   (sim/marriage's rule, VB-824), by an offer due at the round. A courting pair with a child on the way makes its offer out of the
@@ -141,7 +140,8 @@ function askMatch(st: State, id: number, due: number, opts: AskOpts = {}) {
     }
   }
   if (!best || bs < MARRIAGE.minScore) return 'nobody';
-  const r = offerMatch(st, speaker, best, due, 'asking', best.fancy);
+  const args: AskArgs = { for: id, partner: best.to, fancy: best.fancy, answerBy: due },
+    r = issue(st, { actor: speaker, verb: 'choose', args: { key: 'ask', args }, source: 'asking' });
   return r === true && askOf(st, p.id) !== null ? 'made' : r === true ? 'nobody' : r;
 }
 type Cand = { m: Pawn; f: Pawn; home: number; to: number; promise?: number };
@@ -277,7 +277,8 @@ function askCourted(st: State, id: number, due = dueAnswer(st), round = false) {
 // A spokesman asks a match for one it speaks for (itself, or an unmarried member of its household) with one partner it names, by the
 // same offer as an asking's (offerMatch), answered within the asked side's days (dueAnswer). Its options: for each such member, the best
 // ASK_SHOWN partners of askMatch's gate as the spokesman reads them (no fancy: the middle of its draw). A pawn not played asks on its
-// asking day (askFor), which is its review for this Decision; the player asks here.
+// asking day (askFor), which is its review for this Decision: it weighs the partners with its fancy and takes the Decision through the
+// same verb, check and record as the player (Kim, 13 Dec 2026: one path), its `fancy` and `answerBy` carried in the args.
 const ASK_SHOWN = 3;
 const ofAge = (st: State, p: Pawn) => age(st, p) >= (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
 // The unmarried of age pawn speaks for who hold no open match and court nobody (a courting pair asks for itself, askCourted).
@@ -299,7 +300,7 @@ function askFors(st: State, pawn: number) {
     );
   });
 }
-type AskArgs = { for?: number; partner?: number };
+type AskArgs = { for?: number; partner?: number; fancy?: number; answerBy?: number };
 declareDecision('ask', {
   label: 'Ask for the hand',
   icon: 'family',
@@ -341,7 +342,7 @@ declareDecision('ask', {
   take: (st, pawn, a: AskArgs) => {
     const c = askable(st, pawn, a);
     if (!c || a.for === undefined || a.partner === undefined) return 'asked for a hand, too late';
-    const r = offerMatch(st, pawn, c, dueAnswer(st), 'asking');
+    const r = offerMatch(st, pawn, c, a.answerBy ?? dueAnswer(st), 'asking', a.fancy);
     if (r !== true) return `could not ask for the hand of ${fullName(st.pawns[a.partner])}: ${r}`;
     return (
       `Asked for the hand of ${fullName(st.pawns[a.partner])}` + (a.for === pawn ? '' : ` for ${st.pawns[a.for].given}`)

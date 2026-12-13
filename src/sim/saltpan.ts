@@ -53,7 +53,7 @@ declare module '../types.ts' {
 // (HERD.saltPerRation), a household's year of slaughter at most; seasons: the seasons a household boils in (spring to autumn: the fire
 // is kept outdoors); urgency: a side craft's (MATCH.urgency's scale), as digging's and tar's: done in the household's slack.
 // The salt trip (Kim, 6 Dec: the village nearest the spring boils for the others; option a): a household whose spring lies beyond `reach`
-// but within `far` walking hours of its house (four days' walk, TRAVEL.dayWalk a day) sends one pawn to stay there (sim/away's lodge,
+// but within `far` walking hours of its house (four days' walk, TRAVEL.dayWalk a day) sends one pawn to stay there (sim/journeys's lodge,
 // under a booth it raises), to boil until it carries `trip` measures (a back load is TRAVEL.load) or what its household wants, and
 // carry them home at the stay's end. A trip sets out in `tripSeasons` (summer: the sowing done, the harvest not begun) from a household
 // whose spare food covers `tripSpare` days or more (FISH.secondDays': a household short of food keeps its hands at home) and with no
@@ -189,7 +189,7 @@ function saltTrips(st: State, idle: Agent[], c: Cal) {
       continue;
     }
     const walkDays = Math.ceil(far.walk / TRAVEL.dayWalk),
-      days = 2 * walkDays + Math.ceil(want / SALT.yield) + 2, // the pack is AWAY.pack days at most (sim/away)
+      days = 2 * walkDays + Math.ceil(want / SALT.yield) + 2, // the pack is AWAY.pack days at most (sim/journeys)
       args = { why: 'salt', days, jobs: [`boilaway:h${hh.id}`], walk: far.walk };
     // its bed at the spring, else beside it (another household's booth there is not its to sleep in: it raises its own)
     const beds = [
@@ -352,7 +352,7 @@ const KINDS: Record<string, JobKind> = {
         if (j.fuel !== undefined && j.fuel >= 0 && st.w.trees[j.fuel] > 0) fellTree(st, j.fuel);
         const s = tripOf(st, hh);
         if (!s) return; // its boiler gone home or dead meanwhile: the salt is lost with the fire
-        emit(st, 'carryAway', { stay: s, good: 'salt', n: SALT.yield }); // sim/away keeps it with the stay
+        emit(st, 'carryAway', { stay: s, good: 'salt', n: SALT.yield }); // sim/journeys keeps it with the stay
       },
     },
   }),
