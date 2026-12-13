@@ -43,4 +43,37 @@ function raze(st: State, t: number) {
   costChanged(st, t);
   st.biomeDirty.add(t);
 }
-export { GROUND, take, release, ground, raise, raze };
+// ---- why not here: one answer for every use, the heads' searches and the player's verbs alike (VB-253) ----
+// A use of land (a field, a hay meadow, ...) declared by the module whose land it is: `ground(st, t)` why tile t's own ground cannot
+// serve it (fixed words, so a search allocates nothing), or null.
+type Use = { ground: (st: State, t: number) => string | null };
+const USES: Record<string, Use> = {};
+function use(name: string, row: Use) {
+  if (USES[name]) throw new Error(`land use ${name} is declared twice`);
+  USES[name] = row;
+}
+// Why tile t cannot be taken for `name` by one who may take in `free` tiles, with the houses and greens standing or planned `built` and the
+// block its farmed land may lie in `may` (sim/layout farmedLand), or null: its ground, then claimed, built on, in use, outside the block.
+// Fixed words: a search asks it of every tile in reach.
+function bar(
+  st: State,
+  t: number,
+  name: string,
+  free: (t: number) => boolean,
+  built: Set<number>,
+  may: (t: number) => boolean,
+) {
+  return (
+    USES[name].ground(st, t) ??
+    (!free(t)
+      ? 'the land there is claimed'
+      : built.has(t)
+        ? 'a house or the green is there'
+        : st.used.has(t)
+          ? 'the land there is in use'
+          : !may(t)
+            ? "the land there is outside the farm's block"
+            : null)
+  );
+}
+export { GROUND, take, release, ground, raise, raze, use, bar };
