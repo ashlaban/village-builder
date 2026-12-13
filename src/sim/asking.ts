@@ -141,7 +141,8 @@ function askMatch(st: State, id: number, due: number, opts: AskOpts = {}) {
     }
   }
   if (!best || bs < MARRIAGE.minScore) return 'nobody';
-  const r = offerMatch(st, speaker, best, due, 'asking', best.fancy);
+  const args: AskArgs = { for: id, partner: best.to, fancy: best.fancy, answerBy: due },
+    r = issue(st, { actor: speaker, verb: 'choose', args: { key: 'ask', args }, source: 'asking' });
   return r === true && askOf(st, p.id) !== null ? 'made' : r === true ? 'nobody' : r;
 }
 type Cand = { m: Pawn; f: Pawn; home: number; to: number; promise?: number };
@@ -277,7 +278,8 @@ function askCourted(st: State, id: number, due = dueAnswer(st), round = false) {
 // A spokesman asks a match for one it speaks for (itself, or an unmarried member of its household) with one partner it names, by the
 // same offer as an asking's (offerMatch), answered within the asked side's days (dueAnswer). Its options: for each such member, the best
 // ASK_SHOWN partners of askMatch's gate as the spokesman reads them (no fancy: the middle of its draw). A pawn not played asks on its
-// asking day (askFor), which is its review for this Decision; the player asks here.
+// asking day (askFor), which is its review for this Decision: it weighs the partners with its fancy and takes the Decision through the
+// same verb, check and record as the player (Kim, 13 Dec 2026: one path), its `fancy` and `answerBy` carried in the args.
 const ASK_SHOWN = 3;
 const ofAge = (st: State, p: Pawn) => age(st, p) >= (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
 // The unmarried of age pawn speaks for who hold no open match and court nobody (a courting pair asks for itself, askCourted).
@@ -299,7 +301,7 @@ function askFors(st: State, pawn: number) {
     );
   });
 }
-type AskArgs = { for?: number; partner?: number };
+type AskArgs = { for?: number; partner?: number; fancy?: number; answerBy?: number };
 declareDecision('ask', {
   label: 'Ask for the hand',
   icon: 'family',
@@ -341,7 +343,7 @@ declareDecision('ask', {
   take: (st, pawn, a: AskArgs) => {
     const c = askable(st, pawn, a);
     if (!c || a.for === undefined || a.partner === undefined) return 'asked for a hand, too late';
-    const r = offerMatch(st, pawn, c, dueAnswer(st), 'asking');
+    const r = offerMatch(st, pawn, c, a.answerBy ?? dueAnswer(st), 'asking', a.fancy);
     if (r !== true) return `could not ask for the hand of ${fullName(st.pawns[a.partner])}: ${r}`;
     return (
       `Asked for the hand of ${fullName(st.pawns[a.partner])}` + (a.for === pawn ? '' : ` for ${st.pawns[a.for].given}`)
