@@ -82,13 +82,13 @@ for (let d = 0; d < 10 * LEATHER.shoeDays; d++) L.wearDay(st);
 check(hh.shoes === 0, 'worn to nothing, not below');
 
 // --- cobbling: needs a hide; in winter, or in any season when nearly worn out
-hh.hides = 0;
+hh.goods.hide = 0;
 check(posted(C, 3).length === 0 && L.cobbled(st, hh) === 0 && hh.shoes === 0, 'no hide: no shoes');
-hh.hides = 2;
+hh.goods.hide = 2;
 const p = posted(C, 1);
 check(p.length === 1 && p[0].site === f.house && p[0].key === `cobble:h${hh.id}`, 'worn out: shoes made in summer too');
 check(
-  L.cobbled(st, hh) === 1 && near(hh.shoes, LEATHER.pairs) && hh.hides === 1,
+  L.cobbled(st, hh) === 1 && near(hh.shoes, LEATHER.pairs) && hh.goods.hide === 1,
   `a hide makes ${LEATHER.pairs} pairs`,
 );
 check(
@@ -104,14 +104,14 @@ hh.shoes = L.shoeTarget(st, hh);
 check(posted(C, 3).length === 0, 'at the target: no shoes made');
 
 // --- the harness: a team's, mended by a hide in winter, up to whole
-hh.hides = 1;
+hh.goods.hide = 1;
 hh.harness = 0.6;
 check(
   posted(H, 3).length === (team ? 1 : 0) && posted(H, 1).length === 0,
   `the harness mended in winter, where there is a team (${team})`,
 );
 check(
-  L.harnessed(st, hh) === 1 && near(hh.harness, Math.min(1, 0.6 + LEATHER.harnessMend)) && hh.hides === 0,
+  L.harnessed(st, hh) === 1 && near(hh.harness, Math.min(1, 0.6 + LEATHER.harnessMend)) && hh.goods.hide === 0,
   'a hide mends the harness',
 );
 check(L.harnessed(st, hh) === 0, 'no hide: no mending');
@@ -131,11 +131,11 @@ check(L.harnessed(st, hh) === 0, 'no hide: no mending');
       ),
     `a year's hides: ${due}`,
   );
-  hh.hides = 0;
+  hh.goods.hide = 0;
   check(near(need(1), VB['sim/norms'].norm('worth', 'hide')), 'a hide short is worth its worth');
-  hh.hides = due;
+  hh.goods.hide = due;
   check(need(1) === 0, "a year's hides held: no more wanted");
-  hh.hides = 0;
+  hh.goods.hide = 0;
 }
 
 // --- the slaughter: a beast of the cattle gives a hide
@@ -146,7 +146,7 @@ check(L.harnessed(st, hh) === 0, 'no hide: no mending');
     herd.cull.push(entry);
     KINDS.slaughter.done(st, { herd, entry }, hh);
     check(
-      hh.hides === 1 && hh.ledger.some((e) => e.kind === 'slaughter' && e.good === 'hide'),
+      hh.goods.hide === 1 && hh.ledger.some((e) => e.kind === 'slaughter' && e.good === 'hide'),
       'a slaughtered beast gives its hide',
     );
   } else check(false, 'the household keeps cattle');

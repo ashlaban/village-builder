@@ -35,25 +35,28 @@ const posted = () => {
   K.available(st, hh, f, { season: 0 }, () => n++);
   return n;
 };
-hh.clay = 0;
+hh.goods.clay = 0;
 check(posted() === 0, 'no clay, no firing posted');
-hh.clay = 2;
+hh.goods.clay = 2;
 Stores.put(st, hh, 'wood', 2, 'plot');
 check(posted() === 1, 'clay and wood: posted');
-check(P.fired(st, hh) === POTS.load && hh.pots === POTS.load && hh.clay === 1, 'a firing: 4 pots for a load of clay');
-hh.pots = POTS.want;
+check(
+  P.fired(st, hh) === POTS.load && hh.goods.pot === POTS.load && hh.goods.clay === 1,
+  'a firing: 4 pots for a load of clay',
+);
+hh.goods.pot = POTS.want;
 check(posted() === 0, 'at POTS.want pots none is posted');
-hh.pots = 0;
+hh.goods.pot = 0;
 check(P.saved(st, hh) === 0, 'no pots save nothing');
 for (const k of Object.keys(hh.grain)) hh.grain[k] = 0;
 hh.grain.barley = 600;
-hh.pots = 10;
+hh.goods.pot = 10;
 check(Math.abs(P.saved(st, hh) - POTS.save) < 1e-9, 'pots covering the store save half');
-hh.pots = 5;
+hh.goods.pot = 5;
 check(Math.abs(P.saved(st, hh) - POTS.save * 0.5) < 1e-9, 'half covered, a quarter saved');
-hh.pots = 8;
+hh.goods.pot = 8;
 P.breakAll(st);
-check(hh.pots === 6, 'a quarter of the pots break');
+check(hh.goods.pot === 6, 'a quarter of the pots break');
 check(checkState(st).length === 0, 'the state holds');
 if (failed) process.exit(1);
 console.log('pottery: ok');

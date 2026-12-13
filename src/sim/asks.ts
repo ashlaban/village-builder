@@ -97,7 +97,7 @@ function review(st: State, hh: Household) {
 }
 // The basis an ask is met on: a swap where the household has something to carry to the fair, else a gift.
 function basisOf(st: State, hh: Household) {
-  if ((hh.grain || 0) > 0 || (hh.tar || 0) > 0 || (hh.hides || 0) > 0) return 'swap';
+  if ((hh.grain || 0) > 0 || (hh.goods.tar || 0) > 0 || (hh.goods.hide || 0) > 0) return 'swap';
   for (const x of hh.larder || []) if (x.n > TOLERANCE) return 'swap';
   return 'gift';
 }

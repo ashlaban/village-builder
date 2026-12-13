@@ -252,6 +252,7 @@ function report(VB, st, opts = {}) {
     for (const x of hh.unthreshed || []) sheaves += x;
     into('sheaves', sheaves);
     for (const [g, k] of HELD) into(g, hh[k] || 0);
+    for (const [g, n] of Object.entries(hh.goods || {})) into(g, n || 0);
     for (const k in hh.stone || {}) into('stone', hh.stone[k]); // the heap by rock (heldOf refuses a closing household)
     if (hh.cloth)
       into(
@@ -662,7 +663,8 @@ function hoursShare(share) {
   }
   return out;
 }
-// The stores' fields of a household that hold a good as one number, by the good the ledger names (sim/stores field)
+// The stores' fields of a household that hold a good as one number, by the good the ledger names (sim/stores field); the goods of the one
+// store by name (household.goods) are read beside them
 const HELD = [
   ['hay', 'hay'], // the barn's (VB-1706)
   ['flour', 'flour'],
@@ -670,18 +672,8 @@ const HELD = [
   ['wood', 'wood'],
   ['timber', 'timber'],
   ['peat', 'peat'],
-  ['tar', 'tar'],
-  ['hide', 'hides'],
-  ['salt', 'salt'],
-  ['iron', 'iron'],
-  ['pot', 'pots'],
-  ['clay', 'clay'],
-  ['bogOre', 'bogOre'],
-  ['wool', 'wool'],
-  ['yarn', 'yarn'],
   ['fish', 'rack'],
   ['shoes', 'shoes'],
-  ['poles', 'poles'],
 ];
 // an account's nested lines back to their flat keys ({in: {felling: 3}} -> {'in.felling': 3})
 const flatLines = (tree) => Object.fromEntries(flat(tree));

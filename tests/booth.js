@@ -146,7 +146,7 @@ assert.ok(
       open = t;
   assert.ok(open >= 0 && v.wood.length, `an open tile near the village wood (${hx},${hy})`);
   const who = hg.members.find((m) => g.pawns[m].age >= 14 && g.pawns[m].age < 60);
-  hg.salt = 30; // its year's salt held: no salt trip takes a hand from the raising (sim/saltpan)
+  hg.goods.salt = 30; // its year's salt held: no salt trip takes a hand from the raising (sim/saltpan)
   const bid = g.boothSeq; // its booth (another household's may rise meanwhile: a salt trip's at the spring)
   assert.strictEqual(
     issue(g, { actor: who, verb: 'raiseBooth', target: open, source: 'pawn' }),

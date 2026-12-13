@@ -286,18 +286,18 @@ if (plan) {
   h4.fresh = [];
   h4.larder = [];
   h4.rack = 0;
-  h4.salt = 0;
+  h4.goods.salt = 0;
   check(s4.w.ocean[g4.water] === 1, 'the household fishes the sea');
   check(posts(s4, 'rackfish', h4, f4, cal(1, 3)).length === 0, 'no salt: no fishing the sea to put by');
   Pot.putFresh(s4, h4, 'fish', 4 * n4, 'catch');
   D.potCatch(s4, { water: g4.water, boat: false }, h4, 4 * n4);
   check(h4.rack === 0 && herring() === 0, 'no salt: the herring beyond the pot is not hung, nor salted');
-  h4.salt = FISH.trip * FISH.saltPerHerring; // a trip's catch salted (units and scales, 7 Dec: 1.5 measures a ration)
+  h4.goods.salt = FISH.trip * FISH.saltPerHerring; // a trip's catch salted (units and scales, 7 Dec: 1.5 measures a ration)
   check(posts(s4, 'rackfish', h4, f4, cal(1, 3)).length === 1, 'with salt for a trip: fishing the sea to put by');
   D.potCatch(s4, { water: g4.water, boat: false }, h4, 0);
   check(
-    h4.rack === 0 && near(herring(), FISH.trip) && near(h4.salt, 0),
-    `the catch beyond 3 days salted as far as the salt goes: ${herring()} salted, ${h4.salt} salt left`,
+    h4.rack === 0 && near(herring(), FISH.trip) && near(h4.goods.salt, 0),
+    `the catch beyond 3 days salted as far as the salt goes: ${herring()} salted, ${h4.goods.salt} salt left`,
   );
   const lot = h4.larder.find((l) => l.kind === 'salt herring');
   check(lot && lot.until === s4.t + YEAR_DAYS * DAY, 'salt herring keeps a year');
@@ -314,7 +314,7 @@ if (plan) {
 // year's need and two free hands) and VB-255 (the head's one project at a time) no household of founders or populous at seed 7 begins one in
 // five years on the small island, nor of founders in a year and a half on the small map; the boat's building is the scene above.
 const run = scenario('founders', 7);
-for (const h of run.households) h.salt = 20; // its villages fish the sea: herring put by only with salt
+for (const h of run.households) h.goods.salt = 20; // its villages fish the sea: herring put by only with salt
 Sim.advance(run, (3 * 12 + 6) * DAY); // to winter day 6: the summer's drying, and dried fish in the winter pot
 let dried = 0,
   cooked = 0;

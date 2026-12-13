@@ -124,7 +124,7 @@ check(
 for (const hh of hhs) hh.stone = { granite: 4 };
 hhs[0].timber = 12;
 hhs[1].timber = 8;
-hhs[2].iron = 1;
+hhs[2].goods.iron = 1;
 Mill.meeting(st, v.id);
 check(
   v.mill.lacks === 'stone' && v.mill.site !== null && !Mill.ownMill(st, v),
@@ -148,7 +148,7 @@ check(
 check(
   hhs[0].stone.granite + hhs[1].stone.granite + hhs[2].stone.granite === 2 &&
     hhs[0].timber + hhs[1].timber === 0 &&
-    hhs[2].iron === 1,
+    hhs[2].goods.iron === 1,
   `taken from the stores (${hhs.map((x) => x.stone.granite)})`,
 );
 Mill.meeting(st, v.id);

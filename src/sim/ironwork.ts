@@ -131,7 +131,7 @@ VB.reviewStage({
   run: (st: State, d) => {
     if (d.plan.holder.type !== 'household') return;
     const hh = st.households[d.plan.holder.id];
-    if (hh.dissolved || hh.farmstead === null || hh.holder === null || (hh.bogOre || 0) < IRON.ore) return;
+    if (hh.dissolved || hh.farmstead === null || hh.holder === null || Stores.heldOf(hh, 'bogOre') < IRON.ore) return;
     const f = st.farmsteads[hh.farmstead];
     if (f.household !== hh.id || !ironWanted(st, hh) || !Projects.mayBegin(st, hh, 'bloomery') || bloomWhy(st, hh, f))
       return;
@@ -192,7 +192,7 @@ Targets.made({
 Goods.declareGood({
   id: 'iron',
   kind: 'iron',
-  store: 'iron',
+  store: 'goods',
   class: 'wares',
   unit: 'bloom',
   quantum: 1,
@@ -214,7 +214,7 @@ Rules.contribute({
 });
 // The firewood the household may burn in the pit: its pile less what a project holds back.
 const freeWood = (st: State, hh: Household) => (hh.wood || 0) - Stores.reserved(st, hh, 'wood');
-const canSmelt = (st: State, hh: Household) => (hh.bogOre || 0) >= IRON.ore && freeWood(st, hh) >= IRON.wood;
+const canSmelt = (st: State, hh: Household) => Stores.heldOf(hh, 'bogOre') >= IRON.ore && freeWood(st, hh) >= IRON.wood;
 // A smelting finished: the ore and the wood are taken and a bloom put in the store; none if either was used meanwhile.
 function smelted(st: State, hh: Household) {
   if (!canSmelt(st, hh)) return 0;
@@ -281,8 +281,8 @@ const needsMending = (hh: Household, season: number) => {
   return TOOLS.seasons.includes(season) || (season === TOOLS.autumn && c < TOOLS.autumnBelow);
 };
 // ---- fence poles (VB-121) ----
-// The household's fence poles (household.poles, sim/stores): put by a poles trip, carried out by a mender of the fence (takePole).
-const polesOf = (hh: Household) => hh.poles || 0;
+// The household's fence poles (household.goods.poles, sim/stores): put by a poles trip, carried out by a mender of the fence (takePole).
+const polesOf = (hh: Household) => Stores.heldOf(hh, 'poles');
 // @state agent.pole: 1 while the pawn carries a fence pole out of its household's store to a stretch it mends (VB-121), else absent;
 //   taken as it sets out from its house, used by the mending, put back in its household's store when it is next home (sim/agents)
 // A mender setting out (sim/methods labour's setOut): from inside its house, a pole of its own household's taken into its hand; none

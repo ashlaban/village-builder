@@ -84,7 +84,7 @@ check(
     `the spoilt milk booked (${sum('spoilage', 'milk') - milk0})`,
   );
   addFood(st, hh, 'meat', 4);
-  hh.salt = 4 * Sim.HERD.saltPerRation; // the salt for 4 rations (VB-700)
+  hh.goods.salt = 4 * Sim.HERD.saltPerRation; // the salt for 4 rations (VB-700)
   Byre.saltDone(st, hh);
   check(
     near(sum('salting', 'meat'), -4) && near(sum('salting', 'salt meat'), 4),

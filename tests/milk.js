@@ -60,7 +60,7 @@ const herded = (day) => {
 };
 herded(10);
 hh.larder = [];
-hh.salt = 0; // unsalted first (the founders' island boils salt: Kim, 6 Dec); salted below
+hh.goods.salt = 0; // unsalted first (the founders' island boils salt: Kim, 6 Dec); salted below
 Y.milkDone(st, hh, cal(10));
 const milk = L.larderOf(hh, 'milk'),
   butter = L.larderOf(hh, 'butter');
@@ -86,7 +86,7 @@ check(
   herded(10);
   hh.larder = [];
   hh.milkDay = -1;
-  hh.salt = (butter / 2) * HD.saltPerButter;
+  hh.goods.salt = (butter / 2) * HD.saltPerButter;
   Y.milkDone(st, hh, cal(10));
   const salted = hh.larder.filter(
       (l) => l.kind === 'butter' && Math.abs((l.until - st.t) / Sim.DAY - HD.butterDays) < 1e-9,
@@ -98,8 +98,8 @@ check(
     salted.length === 1 && Math.abs(salted[0].n - butter / 2) < 1e-9 && fresh.length === 1,
     `salted butter ${salted.map((l) => l.n)}, unsalted ${fresh.map((l) => l.n)} of ${butter}`,
   );
-  check(Math.abs(hh.salt) < 1e-9, `salt left ${hh.salt} after salting the butter`);
-  hh.salt = 0;
+  check(Math.abs(hh.goods.salt) < 1e-9, `salt left ${hh.goods.salt} after salting the butter`);
+  hh.goods.salt = 0;
 }
 for (const herd of H.herdsOf(st, hh)) herd.lean = 10;
 herded(10);
@@ -226,7 +226,7 @@ if (sh) {
     hd.herded = 10;
     if (hd.species === 'cattle') hd.head = [];
   }
-  h3.salt = 0; // the clone's stores cannot book a salting; the butter's salt is tested above
+  h3.goods.salt = 0; // the clone's stores cannot book a salting; the butter's salt is tested above
   h3.pasture = null; // the rate itself: no crowded pasture's milk factor (VB-709; VB-351's run left this one grazed down)
   h3.larder = [];
   h3.milkDay = -1;
@@ -238,10 +238,10 @@ if (sh) {
   Y.milkDone(s3, h3, cal(HD.eweEnd + 1));
   check(L.larderOf(h3) === 0, 'ewes milked after the end of summer');
   // wool (VB-679): grown by summer day 1, given only when the flock is shorn at the fold; a fleece unshorn at the end of summer is shed
-  for (const h of s3.households) h.wool = 0;
+  for (const h of s3.households) h.goods.wool = 0;
   Y.shearing(s3);
   check(
-    s3.households.every((h) => h.wool === 0),
+    s3.households.every((h) => h.goods.wool === 0),
     'wool before the shearing',
   );
   const G = VB['sim/grazing'];
@@ -255,8 +255,8 @@ if (sh) {
   }
   for (const h of s3.households) {
     const g = H.herdOf(s3, h, 'sheep');
-    fleeces += h.wool;
-    check(h.wool === (g ? g.ewes + g.rams : 0) && !(g && g.fleece), `household ${h.id}: ${h.wool} fleeces`);
+    fleeces += h.goods.wool;
+    check(h.goods.wool === (g ? g.ewes + g.rams : 0) && !(g && g.fleece), `household ${h.id}: ${h.goods.wool} fleeces`);
   }
   check(fleeces > 0, 'no fleece');
   const g5 = H.herdOf(s3, h3, 'sheep');
@@ -265,16 +265,16 @@ if (sh) {
     G.unshorn(g5, cal(HD.shear)) === 3 && G.unshorn(g5, cal(HD.eweEnd)) === 0,
     'an unshorn fleece is shed at the end of summer',
   );
-  h3.wool = 0;
+  h3.goods.wool = 0;
   Y.shearDone(s3, h3, cal(HD.eweEnd));
-  check(h3.wool === 0, 'a shed fleece gives no wool');
+  check(h3.goods.wool === 0, 'a shed fleece gives no wool');
   // VB-1175 (from VB-674): a flock standing at another farm (sim/droving, herd.at) keeps its fleece when the fold at home is shorn
   g5.fleece = 3;
   g5.herder = null;
   g5.at = 0;
-  h3.wool = 0;
+  h3.goods.wool = 0;
   Y.shearDone(s3, h3, cal(HD.shear));
-  check(h3.wool === 0 && g5.fleece === 3, 'a flock away was shorn at the home fold');
+  check(h3.goods.wool === 0 && g5.fleece === 3, 'a flock away was shorn at the home fold');
   delete g5.at;
   G.driveOut(s3, h3, 0, cal(HD.shear));
   check(g5.herder === null, 'a flock waiting to be shorn stays in');
@@ -284,12 +284,12 @@ if (sh) {
   const s4 = Sim.seed(world(7), 7, 'founders', null, { spring: true });
   Sim.advance(s4, 11.5 * Sim.DAY);
   check(
-    s4.households.every((h) => !h.wool),
+    s4.households.every((h) => !h.goods.wool),
     'wool before summer day 1',
   );
   Sim.advance(s4, 3 * Sim.DAY);
   check(
-    s4.households.some((h) => h.wool > 0),
+    s4.households.some((h) => h.goods.wool > 0),
     'no wool after the shearing',
   );
   const stillIn = (day) => s4.households.some((h) => Y.milkEwes(s4, h, cal(day)) > 0);
