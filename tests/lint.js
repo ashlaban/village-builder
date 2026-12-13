@@ -5,9 +5,11 @@
 // Existing long lines are kept in tests/lint-baseline.json and may only go down; `--update` lowers the baseline.
 // The sources are formatted by Prettier (`npm run format`; tests/format.js checks it), so a line counted here is a formatted line.
 // A module's length is not checked (Kim, 13 Dec 2026: the 700-line split rule is removed).
-// Width the same way (VB-415): a module over 15 exports, counted on its loaded namespace, may add one only with such a task open;
-// tests/width-baseline.json holds the modules over 15 at their counts, which only fall. `sim`, the facade that gathers the others, is not counted,
-// nor a module's PAGE list (VB-1944) and a name in it that only the facade or a registry reads: given to the page alone, it is no interface.
+// Boundaries (Kim, 13 Dec 2026, in place of the 15-export cap of VB-415): how many names a module exports is not counted. A pair of
+// modules is flagged when 5 or more functions of one are used by the other alone (every reader counted: modules, the page, the `sim`
+// facade): a split in the wrong place, or a helper module that should be merged back or give a deeper question (Principle 16).
+// tests/pairs-baseline.json holds today's pairs at their counts, which only fall; a new pair, or one over its count, needs an open line
+// naming its owner module in the boundaries collector (VB-1737). A function used by a registry alone (`REGISTRIES`) is not counted.
 // A function over 60 formatted lines fails (VB-381), unless tests/function-baseline.json holds it ("file:outer.inner": lines, today's
 // long ones), where its length only falls; a new function starts at the limit. A function is any with a block body (functionLengths).
 const { readSource } = require('../tools/lib/source.js');
@@ -19,19 +21,19 @@ const fs = require('fs'),
     counterUses,
     splitTask,
     exportReaders,
-    leftOut,
+    soleUsers,
     functionLengths,
   } = require('./lint-rules.js');
 const root = path.join(__dirname, '..'),
   BASE = path.join(__dirname, 'lint-baseline.json');
 const MAX_COLS = 160,
-  MAX_EXPORTS = 15,
-  WIDTH = path.join(__dirname, 'width-baseline.json'),
+  PAIR_MIN = 5,
+  PAIRS = path.join(__dirname, 'pairs-baseline.json'),
   MAX_FUNCTION = 60,
   FUNCTIONS = path.join(__dirname, 'function-baseline.json'),
-  FACADES = new Set(['sim']);
+  FACADES = new Set();
 // The registries (VB-454): modules that know every domain by design and call back what the others export for them. An export read by
-// registries alone is no interface another domain can lean on, so the width lint leaves it out. A module joins only here, with its reason.
+// a registry alone is used by design, so the boundaries rule leaves it out. A module joins only here, with its reason.
 const REGISTRIES = {
   'sim/kinds': "job kinds: each kind's done, plan and cost callbacks are exported by the domain that owns the kind",
   'sim/clock': "the calendar: each entry's run is exported by the domain that owns it",
@@ -238,45 +240,44 @@ for (const f of files.filter((f) => f !== 'src/vb.ts')) {
     });
 }
 const readers = exportReaders(
-  Object.fromEntries(files.filter((f) => f !== 'src/load.js').map((f) => [key(f), readSource(f)])),
+  Object.fromEntries(
+    files
+      .filter((f) => f !== 'src/load.js')
+      .concat(pageFiles)
+      .map((f) => [key(f), readSource(f)]),
+  ),
   FACADES,
 );
-const width = fs.existsSync(WIDTH) ? JSON.parse(fs.readFileSync(WIDTH, 'utf8')) : {},
-  wide = {};
-for (const f of files) {
-  const k = key(f),
-    ns = VB[k];
-  if (FACADES.has(k) || !ns || typeof ns !== 'object') continue;
-  const names = Object.keys(ns),
-    page = (Array.isArray(ns.PAGE) ? ns.PAGE : []).map((e) => (Array.isArray(e) ? e[1] : e)),
-    out = leftOut(names, readers[k], REGISTRIES, page),
-    n = names.length - Object.keys(out).length,
-    was = width[k] || 0;
-  if (names.length > MAX_EXPORTS) {
-    const by = {};
-    for (const r of Object.values(out)) by[r.join('+')] = (by[r.join('+')] || 0) + 1;
-    const list =
-      Object.entries(by)
-        .map(([r, c]) => `${r} ${c}`)
-        .join(', ') || 'none';
-    console.log(
-      `${f}: ${names.length} exports, ${names.length - n} left out (read by registries alone: ${list}), ${n} counted`,
-    );
-  }
-  if (n > MAX_EXPORTS) wide[k] = was ? Math.min(was, n) : n;
-  if (n <= MAX_EXPORTS || n <= was) {
-    if (n < was) notes.push(`${f}: improved (exports ${was} -> ${n}); run lint.js --update`);
+const pairsBase = fs.existsSync(PAIRS) ? JSON.parse(fs.readFileSync(PAIRS, 'utf8')) : {},
+  pairs = soleUsers(Object.fromEntries(files.map((f) => [key(f), VB[key(f)]])), readers, REGISTRIES);
+const joined = {};
+for (const [p, fns] of Object.entries(pairs)) {
+  const n = fns.length,
+    was = pairsBase[p] || 0,
+    owner = p.split(' -> ')[0];
+  if (n < PAIR_MIN) {
+    if (was)
+      notes.push(
+        `${p}: improved (${was} -> ${n} functions only the second uses, under ${PAIR_MIN}); run lint.js --update`,
+      );
     continue;
   }
-  const id = splitTask(k, openTasks());
-  if (id) notes.push(`${f}: ${n} exports, over ${was || MAX_EXPORTS}; ${id} splits it`);
+  joined[p] = was ? Math.min(was, n) : n;
+  if (n <= was) {
+    if (n < was) notes.push(`${p}: improved (${was} -> ${n} functions only the second uses); run lint.js --update`);
+    continue;
+  }
+  const id = splitTask(owner, openTasks());
+  if (id) notes.push(`${p}: ${n} functions only the second uses; ${id} has its line`);
   else
     errors.push(
-      `${f}: ${n} exports, over ${was ? `its baseline of ${was}` : MAX_EXPORTS}, and no open task splits it. Do not fold several things into one export or export from ` +
-        `another module to make room: collect it (node tools/backlog.js collect split where=${k} what="${n} exports, over ${MAX_EXPORTS}" from=VB-YOURS), ` +
+      `${p}: ${n} functions of ${owner} are used by the other alone (${fns.join(', ')}), over ${was || PAIR_MIN - 1}: ` +
+        'merge them back into their user, or narrow them to a question that hides a decision (Principle 16). If not now, collect it ' +
+        `(node tools/backlog.js collect split where=${owner} what="${n} functions only ${p.split(' -> ')[1]} uses" from=VB-YOURS), ` +
         'name it in the PR, and go on',
     );
 }
+for (const p of Object.keys(pairsBase)) if (!pairs[p]) notes.push(`${p}: no longer joined; run lint.js --update`);
 const longBase = fs.existsSync(FUNCTIONS) ? JSON.parse(fs.readFileSync(FUNCTIONS, 'utf8')) : {},
   long = {};
 for (const f of files)
@@ -328,7 +329,7 @@ for (const f of files.filter((f) => f.startsWith('src/sim/')))
       );
     });
 if (process.argv.includes('--update')) {
-  fs.writeFileSync(WIDTH, JSON.stringify(wide, null, 1) + '\n');
+  fs.writeFileSync(PAIRS, JSON.stringify(joined, null, 1) + '\n');
   fs.writeFileSync(FUNCTIONS, JSON.stringify(long, null, 1) + '\n');
   fs.writeFileSync(
     UNITS_FILE,
@@ -346,7 +347,7 @@ if (process.argv.includes('--update')) {
     if (n) next[f] = { longLines: n };
   }
   fs.writeFileSync(BASE, JSON.stringify(next, null, 1) + '\n');
-  console.log('lint-baseline.json, width-baseline.json and function-baseline.json updated');
+  console.log('lint-baseline.json, pairs-baseline.json and function-baseline.json updated');
   process.exit(0);
 }
 notes.forEach((n) => console.log(n));

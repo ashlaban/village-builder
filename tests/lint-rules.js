@@ -141,22 +141,24 @@ function exportReaders(sources, facades = new Set(['sim'])) {
 }
 module.exports.exportReaders = exportReaders;
 
-// The exports of a module that the width lint leaves out: those read by registries alone. names are the module's exports, readers its entry of
-// exportReaders, registries the list of tests/lint.js. Returns {name: [registry keys that read it]} for each export left out. An export nobody
-// reads is counted; so is one a module reads that is no registry, or a '*' read by a non-registry. The names a module gives the page (page,
-// the export names of its PAGE list, VB-1944) are read by the facade: one read by nobody else, or by registries alone, is left out with 'sim'
-// among its readers, and so is the PAGE list itself.
-function leftOut(names, readers = {}, registries, page = []) {
-  const out = {},
-    given = new Set(page);
-  for (const n of names) {
-    const by = new Set([...(readers[n] || []), ...(readers['*'] || [])]);
-    if (n === 'PAGE' || given.has(n)) by.add('sim');
-    if (by.size && [...by].every((m) => m in registries || m === 'sim')) out[n] = [...by].sort();
+// The module pairs joined by functions only one other module uses (Kim, 13 Dec 2026; Principle 16). namespaces is {key: loaded namespace},
+// readers the result of exportReaders over every reader (the facade and the page included). Returns {"owner -> user": [function names]}
+// for each function of owner read by user alone; one read by nobody, by two or more, by a registry alone, or of a namespace passed whole
+// ('*') is not counted.
+function soleUsers(namespaces, readers, registries = {}) {
+  const pairs = {};
+  for (const [k, ns] of Object.entries(namespaces)) {
+    const r = readers[k] || {};
+    if (!ns || typeof ns !== 'object' || r['*']) continue;
+    for (const n of Object.keys(ns)) {
+      const by = [...(r[n] || [])];
+      if (typeof ns[n] !== 'function' || by.length !== 1 || by[0] in registries) continue;
+      (pairs[`${k} -> ${by[0]}`] ||= []).push(n);
+    }
   }
-  return out;
+  return pairs;
 }
-module.exports.leftOut = leftOut;
+module.exports.soleUsers = soleUsers;
 
 // VB-1685 (the principles review of 24 November, S1): the owner of a cache is told after the write, not before. In each function of src
 // (the source text), a `...Changed(st, key, ...)` notification followed, in the same function and outside its inner functions, by a write

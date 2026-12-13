@@ -24,7 +24,7 @@ const USAGE = `usage: node tools/backlog.js <command> [--root DIR]
   collect KIND where=... what=... [from=VB-NNN] [id=VB-NNN]
                             a line "- [ ] From VB-NNN: <where>: <what>" in the open collecting task of KIND (split, design, teleport, act;
                             tools/lib/collect.js), found by its name; with none open, the next one is opened, ready, and takes the line
-                            (id= a reserved ID for it). split: where= the module's key (sim/stores), what= its size against the line
+                            (id= a reserved ID for it). split: where= the module's key (sim/stores), what= the pair (5 functions only sim/agents uses)
   close-arch KEY            an arch with no open tasks: its row moves to the archive's closed archs
   sync [--dry]              rewrite the tables from the task files, e.g. after editing a header by hand; --dry only reports`;
 

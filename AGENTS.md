@@ -157,10 +157,11 @@ Every tool under `tools/` answers `--help` with its options, without running: re
 - Ids are array indexes (`pawns`, `households`, `farmsteads`, fences) and are never reused.
 - Tunables, a new job kind and a new custom: `docs/architecture/modules.md`, Adding things.
 - A module's length is not capped and not checked (Kim, 13 Dec 2026: the 700-line split rule is removed). Code goes where its
-  concern lives, formatted by Prettier. Over 15 exports the lint asks for an open line that splits the module (VB-414): splits are
-  collected, a line a module, in one open L task, "Refactor: module splits, collected" (Kim, 25 November). The task that takes a
-  module over the line adds its line, `node tools/backlog.js collect split where=<key> what="<n> exports, over 15" from=<its ID>`
-  (the collector is opened if none is), names it in its PR and goes on. Never place code elsewhere to make room.
+  concern lives, formatted by Prettier. How many names a module exports is not counted (Kim, 13 Dec 2026). The lint flags a pair of
+  modules when 5 or more functions of one are used by the other alone (`tests/pairs-baseline.json`, today's pairs, only falls): merge
+  them back into their user, or narrow them to a question that hides a decision. If not now, the task adds a line to the open L task
+  "Refactor: module boundaries, collected", `node tools/backlog.js collect split where=<owner> what="<n> functions only <user> uses"
+  from=<its ID>`, names it in its PR and goes on. Never place code elsewhere to make room.
   A split is where to think hardest (Kim, 18 November): the session that takes a line of the collector says, before any code moves,
   which responsibilities the module holds and where each belongs; the split follows those, not the line count, and the line is ticked.
   Before that, it names the lists in the module that every feature appends to (a table, an export block, an `if` a field), and turns
@@ -170,8 +171,7 @@ Every tool under `tools/` answers `--help` with its options, without running: re
 - What a feature adds to a shared list is declared by its owner, beside its code; a registry or a tool joins it in a declared order,
   never by load order (target-v2, principle 20). Where each kind of thing is declared: `docs/architecture/modules.md`, Adding things.
   The seven modules the sweep left over the line are in `tests/lint-baseline.json` at their lengths, which only fall.
-  Width the same way (VB-415): a module over 15 exports (`tests/width-baseline.json` holds today's 21 at their counts) may add one only
-  with such a line open; the `sim` facade is not counted, nor an export read only by registries (`REGISTRIES` in `tests/lint.js`: `sim/kinds`, `sim/clock`; VB-454).
+  A function used by a registry alone (`REGISTRIES` in `tests/lint.js`: `sim/kinds`, `sim/clock`; VB-454) joins no pair.
   A function is at most 60 formatted lines (VB-381): today's 57 longer ones are in `tests/function-baseline.json` at their lengths, which
   only fall; split a long one into named steps, never pack lines.
 
