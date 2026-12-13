@@ -1,0 +1,38 @@
+# TEMPORARY (remove before merge): which part of PR 885 raises hungry days; populous small, seeds 1-8, 5 years.
+name: Hunger AB
+on:
+  push:
+    paths: ['.github/workflows/hunger-ab.yml']
+permissions:
+  contents: read
+jobs:
+  run:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [main, base, NOCARRY, DRAW, OLDPICK, ALL]
+        seed: [1, 2, 3, 4, 5, 6, 7, 8]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.variant == 'main' && 'main' || 'claude/project-thread-isbkd6' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - if: matrix.variant != 'main'
+        run: git apply .github/abflags.patch
+      - name: run
+        run: |
+          case "${{ matrix.variant }}" in
+            NOCARRY) export VB_NOCARRY=1;; DRAW) export VB_DRAW=1;; OLDPICK) export VB_OLDPICK=1;;
+            ALL) export VB_NOCARRY=1 VB_DRAW=1 VB_OLDPICK=1;;
+          esac
+          node tools/sim.js --scenario populous --seed ${{ matrix.seed }} --map small --years 5 > out.txt 2>&1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ab-${{ matrix.variant }}-seed${{ matrix.seed }}
+          path: out.txt
