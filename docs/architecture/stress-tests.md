@@ -59,6 +59,12 @@ Consumers should not need to know the internal representation of another subsyst
 
 Test: Replace or substantially change one subsystem's internal data representation. Its consumers should continue to work if the public contract remains unchanged.
 
+In this code base (Kim, 10 December 2026): a subsystem's state is read through a question its owner exports, not field by field.
+A field fewer than ten modules read is its owner's; a hot loop may read it directly with a written reason; where the owner loads after
+its readers, a small read-side module holds the questions. The count of direct reads may only fall (`tests/reads.js`,
+`docs/testing.md`). The same fact is then answered in one place: "how much food does this household hold" had five different answers
+before it had one.
+
 ### Principle 3: Coordination does not imply ownership
 
 A workflow can coordinate many domains without owning their state.
@@ -130,6 +136,16 @@ Test: Add a new profession or venue without changing unrelated domain interfaces
 Do not create new subsystems or generic abstractions merely because a future feature might need them.
 
 Test: Every proposed boundary has a current or clearly justified responsibility, state ownership or testability benefit.
+
+### Principle 15: A check of one mechanism does not depend on the whole society
+
+A test of one rule sets its own scene and moves only when that rule moves. What a living society ends up doing is measured, not gated.
+
+In this code base (Kim, 10 December 2026; `docs/testing.md`): a test of one mechanism builds a still world, where households do nothing
+but what the test tells them; it reads tunable numbers from their tables and never copies them; and an outcome of the living village
+(a share of meadows mown, days milked) is an advisory target, with only what must hold under any tuning kept as a gate.
+
+Test: Retune a number in an unrelated subsystem. The tests of this mechanism should still pass unchanged.
 
 ---
 

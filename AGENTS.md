@@ -113,7 +113,18 @@ Every tool under `tools/` answers `--help` with its options, without running: re
 - **Time has two scales** (design.md section 3, Two scales of time): a game day stands for a real week, a game week (4 game days) for a
   real month, a game season (3 game weeks, 12 game days) for a real season, a game year (48 game days) for a real year. There is no game
   month. Name every unit of time with its scale ("game week", "real month"); a bare "day" is a game day; never write a bare "week" or "month".
-- Read owned fields freely; write through the owner: the module whose `@state` line names the field (VB-1942, `tools/lib/stateowners.js`:
+- Ask the owner, do not read its state (Kim, 10 December 2026; `docs/testing.md`, Reads of another module's state): a field fewer than
+  ten modules read is its owner's, and a new read of it goes through a question the owner exports (`Stores.heldOf(hh, 'salt')`,
+  `foodSum`, `Standing.goingHome(a)`). A hot loop may read the field itself with `// @reads FIELD: why` beside it; where the writer loads
+  after its readers a small early module holds the questions and says `// @asks FIELD: why` (`sim/standing`, `sim/pose`).
+  `tests/reads.js` counts the direct reads a module, and the counts may only fall. Fields every system reads (a pawn's household, a
+  household's members) are shared vocabulary and read freely.
+- A module declares what it owns beside its code (Kim, 12 December 2026): a verb's arguments and a field of `Household`, `Pawn`,
+  `Farmstead`, `Agent` or `Village` that one module alone writes go in that module's `declare module '../types.ts' { interface ... }`
+  block, not in `src/types.ts`, which keeps what several modules write.
+- A test of one mechanism builds a still world, reads tunables from their tables, and reports an outcome of the living village as a
+  target, not a gate (`docs/testing.md`, Three rules; `tests/lib/tiny.js` `still`, `tests/table-rows.js`, `tests/lib/targets.js`).
+- Write through the owner: the module whose `@state` line names the field (VB-1942, `tools/lib/stateowners.js`:
   `@cache` marks a cache, which follows the same rule; `@of MODULE` a line kept outside its owner; `@open` a field no module owns yet).
   `src/owners.json` keeps the creators, the exempt, the page flags (signals) and the id-typed fields.
   `tests/ownership.js` checks this; `// lint-allow: owner <reason>` exempts one line. Its schema validates owners against the modules of `src/` and
