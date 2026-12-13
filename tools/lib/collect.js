@@ -13,7 +13,7 @@ const COLLECT = {
     size: 'L',
     ref: "AGENTS.md, Conventions (a module's length and width; VB-413, VB-414, VB-415); BACKLOG.md, Refactor rules",
     goal:
-      "Each module listed is split by its concerns, not by the line count: it falls under the lint's line (700 formatted lines, 15 exports) and " +
+      "Each module listed is split by its concerns, not by the line count: it falls under the lint's line (15 exports) and " +
       "leaves the lint baselines. A session takes one line: it names the module's responsibilities and where each belongs before any code moves, " +
       'splits by them, and ticks the line',
     // taken only in a session with Kim (Kim, 25 November): `backlog.js next --unattended` leaves it out

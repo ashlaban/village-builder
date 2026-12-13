@@ -1,10 +1,4 @@
 {
- "src/sim/records.ts": {
-  "lines": 733
- },
- "src/page/rigs.js": {
-  "lines": 945
- },
  "src/page/treelayout.js": {
   "longLines": 1
  }
