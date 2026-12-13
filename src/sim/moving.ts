@@ -212,19 +212,19 @@ function takeIfUnplayed(st: State, by: number, w: Way) {
   if (!prereqs(st, w, by).every((x) => x.met)) return false;
   return issue(st, { actor: by, verb: 'choose', args: { key: 'move', args: w }, source: 'pawn' }) === true;
 }
-on('farmMended', (st: State, d: { farm: number }) => {
+on('farmMended', 'sim/moving', (st: State, d: { farm: number }) => {
   const f = st.farmsteads[d.farm];
   takeIfUnplayed(st, claimOn(st, f).by, { way: 'farm', farm: f.id });
 });
-on('placePromised', (st: State, d: { servant: number; household: number }) => {
+on('placePromised', 'sim/moving', (st: State, d: { servant: number; household: number }) => {
   takeIfUnplayed(st, d.servant, { way: 'service', household: d.household });
 });
-on('torpGranted', (st: State, d: { plan: ProjectPlan }) => {
+on('torpGranted', 'sim/moving', (st: State, d: { plan: ProjectPlan }) => {
   const p = d.plan;
   if (p.to !== null && p.to !== undefined)
     takeIfUnplayed(st, p.to, { way: 'plot', village: villageOf(p), plot: plotNo(p) });
 });
-on('plotRoofed', (st: State, d: { plan: ProjectPlan }) => {
+on('plotRoofed', 'sim/moving', (st: State, d: { plan: ProjectPlan }) => {
   const p = d.plan;
   if (p.to !== null && p.to !== undefined)
     takeIfUnplayed(st, p.to, { way: 'plot', village: villageOf(p), plot: plotNo(p) });

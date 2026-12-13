@@ -20,6 +20,7 @@ import * as M_sim_methods from './methods.ts';
 import { ROLES, STAND_KEYS } from './roles.ts';
 import { pawnPlan, householdTasks, villagePlan } from './steps.ts';
 import { VERBS } from './commands.ts';
+import { afterLoad } from './registry.ts';
 import { joinJobs, sharedRule, GOALS as TASK_GOALS } from './tasks.ts';
 import { landProject, projectsOf } from './projects.ts';
 import * as M_sim_fieldwork from './fieldwork.ts';
@@ -168,19 +169,7 @@ export type JobKind = {
 // their records): the order is part of saved state (st.plans.due holds an index into the windowed kinds, sim/plans) and of the ranks'
 // order. The common fields' rule is this registry's own (above); after it, no job kind may be declared.
 sharedRule('sim/kinds', 'village', 40, commonWork);
-const JOINED = joinJobs();
-const KINDS: Record<string, JobKind> = Object.fromEntries(JOINED.kinds);
-// The field's kinds, for a common field the three whose end is the village's (sim/commons): the wrapped records in place of the field's.
-const F: Record<string, JobKind> = Commons.common(Fieldwork.KINDS);
-for (const k of Object.keys(F)) if (KINDS[k]) KINDS[k] = F[k];
-Object.assign(KINDS, Expansion.plotted(KINDS)); // a plot's step ends in its finish, through its kind's `done` (sim/expansion, VB-1821)
-Object.assign(KINDS, M_sim_sites.sited(KINDS)); // a site's step ends in its finish, as a plot's (sim/sites, VB-787)
-// every kind that declares no methods of its own is work done at its site (sim/methods labour, VB-1750: no kind runs on the phases); an
-// indoor kind's work stands by the door of its house (as sim/agents' doorSpot)
-for (const k in KINDS) {
-  const K = KINDS[k].methods ? KINDS[k] : M_sim_methods.labour(KINDS[k]);
-  if (!K.spot && (K.methods || []).some((m) => m.steps.some((s) => s.inside))) K.spot = onTile('door');
-}
+const KINDS: Record<string, JobKind> = {};
 // ---- where a kind is worked, what it takes and what it gives (VB-1124): each kind's record declares `at` (the places of PLACES where its
 // work is done), `needs` (the things of THINGS it takes or must find there: a good used up, a tool or a facility) and `gives` (the
 // things it makes or brings home), beside its rule, as its name and hours are. The game's guide (page/guide) reads them, and a kind
@@ -270,13 +259,6 @@ const THINGS: Record<string, { name: string; good?: string; food?: string }> = {
   millstones: { name: 'a pair of millstones' },
   memorial: { name: 'a memorial stone for the dead' },
 };
-for (const [k, K] of Object.entries(KINDS)) {
-  const bad =
-    !Array.isArray(K.at) || !K.at.length || K.at.some((p) => !PLACES[p])
-      ? 'at'
-      : (['needs', 'gives'] as const).find((f) => !Array.isArray(K[f]) || K[f].some((t) => !THINGS[t]));
-  if (bad) throw new Error(`sim/kinds: kind ${k} declares no ${bad} of PLACES or THINGS`);
-}
 // A job is open while it has work left and fewer workers than hands; a carried job whose work is done waits for its carrier.
 const isOpen = (st: State, j: Job) =>
   j.claims.length < KINDS[j.kind].hands &&
@@ -301,35 +283,6 @@ const brings = (K: JobKind) => {
   const stray = K.strays[0];
   return typeof stray === 'string' ? stray : stray.good;
 };
-for (const r of Object.values(ROLES))
-  r.prio = Object.fromEntries(
-    Object.entries(KINDS).map(([k, K]) => {
-      const b = brings(K);
-      return [k, r.except[k] ?? (b === null ? undefined : r.except[b]) ?? r.work[K.type] ?? 0];
-    }),
-  );
-// A holder's ranks with the roles of its household's head pair absent (sim/roles STAND, VB-1545): `ranks[mask]`, for each kind the
-// highest of its own and each absent role's (bit i of the mask for STAND_KEYS[i]); ranks[0] is prio. Made once, at load.
-for (const r of Object.values(ROLES)) {
-  const prio = r.prio;
-  if (!prio) throw new Error('sim/kinds: a role has no prio to rank by');
-  const ranks = [prio];
-  r.ranks = ranks;
-  for (let m = 1; m < 1 << STAND_KEYS.length; m++)
-    ranks.push(
-      Object.fromEntries(
-        Object.keys(KINDS).map((k) => [
-          k,
-          STAND_KEYS.reduce((x, s, i) => {
-            if (!(m & (1 << i))) return x;
-            const standPrio = ROLES[s].prio;
-            if (!standPrio) throw new Error(`sim/kinds: role ${s} has no prio`);
-            return Math.max(x, standPrio[k]);
-          }, prio[k]),
-        ]),
-      ),
-    );
-}
 // Where refreshJobs (sim/jobs) asks, in this order: for each occupied farm in turn, at each of its fields (field), at the farm (farm),
 // and at the farm again after the household's plans for land (farmAfterPlans); then at each village (village), then once for the island
 // (island). An entry is [kind, rule]: a kind's own rule posts that kind; a shared rule (kind null) names its jobs' kinds. A job's id is its
@@ -344,14 +297,14 @@ const rule = (k: string | AskRule[1]): AskRule => {
   return [k, available];
 };
 const ASK = {
-  ...JOINED.ask,
+  field: [] as AskRule[],
+  farm: [] as AskRule[],
+  farmAfterPlans: [] as AskRule[],
+  village: [] as AskRule[],
+  island: [] as AskRule[],
   fieldAt: {} as Record<string, AskRule[]>,
   stages: M_sim_fieldwork.STAGES, // the field stages each field kind is asked at (VB-1820)
 };
-for (const e of ASK.field) {
-  if (e[0] === null) throw new Error('sim/kinds: a field rule has no kind');
-  for (const g of ASK.stages[e[0]]) (ASK.fieldAt[g] ||= []).push(e);
-}
 // ---- goals (VB-1777; docs/plans/four-scales/README.md, 3.2): a task at a tile carried through several steps, for any pawn ----
 // A goal kind is declared as data by the domain whose kinds carry its steps, beside their rules, with sim/tasks goals: a task kind with
 // both parts (hay, wood, firewood) is a goal whose own job is one of its steps; sim/upgrade declares upgrade, stonebase and outbuilding
@@ -531,6 +484,64 @@ function dutyTypes() {
   }
   return DUTY;
 }
+// The join (VB-2123), once every module has loaded (sim/registry afterLoad): every kind, in the order of the task kinds' declarations,
+// wrapped as the commons, plots and sites need; the places and things checked; each role's ranks; the rules sim/jobs asks, in order.
+function joinKinds() {
+  const JOINED = joinJobs();
+  Object.assign(KINDS, Object.fromEntries(JOINED.kinds));
+  const F: Record<string, JobKind> = Commons.common(Fieldwork.KINDS);
+  for (const k of Object.keys(F)) if (KINDS[k]) KINDS[k] = F[k];
+  Object.assign(KINDS, Expansion.plotted(KINDS)); // a plot's step ends in its finish, through its kind's `done` (sim/expansion, VB-1821)
+  Object.assign(KINDS, M_sim_sites.sited(KINDS)); // a site's step ends in its finish, as a plot's (sim/sites, VB-787)
+  // every kind that declares no methods of its own is work done at its site (sim/methods labour, VB-1750: no kind runs on the phases); an
+  // indoor kind's work stands by the door of its house (as sim/agents' doorSpot)
+  for (const k in KINDS) {
+    const K = KINDS[k].methods ? KINDS[k] : M_sim_methods.labour(KINDS[k]);
+    if (!K.spot && (K.methods || []).some((m) => m.steps.some((s) => s.inside))) K.spot = onTile('door');
+  }
+  for (const [k, K] of Object.entries(KINDS)) {
+    const bad =
+      !Array.isArray(K.at) || !K.at.length || K.at.some((p) => !PLACES[p])
+        ? 'at'
+        : (['needs', 'gives'] as const).find((f) => !Array.isArray(K[f]) || K[f].some((t) => !THINGS[t]));
+    if (bad) throw new Error(`sim/kinds: kind ${k} declares no ${bad} of PLACES or THINGS`);
+  }
+  for (const r of Object.values(ROLES))
+    r.prio = Object.fromEntries(
+      Object.entries(KINDS).map(([k, K]) => {
+        const b = brings(K);
+        return [k, r.except[k] ?? (b === null ? undefined : r.except[b]) ?? r.work[K.type] ?? 0];
+      }),
+    );
+  // A holder's ranks with the roles of its household's head pair absent (sim/roles STAND, VB-1545): `ranks[mask]`, for each kind the
+  // highest of its own and each absent role's (bit i of the mask for STAND_KEYS[i]); ranks[0] is prio. Made once, at load.
+  for (const r of Object.values(ROLES)) {
+    const prio = r.prio;
+    if (!prio) throw new Error('sim/kinds: a role has no prio to rank by');
+    const ranks = [prio];
+    r.ranks = ranks;
+    for (let m = 1; m < 1 << STAND_KEYS.length; m++)
+      ranks.push(
+        Object.fromEntries(
+          Object.keys(KINDS).map((k) => [
+            k,
+            STAND_KEYS.reduce((x, s, i) => {
+              if (!(m & (1 << i))) return x;
+              const standPrio = ROLES[s].prio;
+              if (!standPrio) throw new Error(`sim/kinds: role ${s} has no prio`);
+              return Math.max(x, standPrio[k]);
+            }, prio[k]),
+          ]),
+        ),
+      );
+  }
+  for (const g of ['field', 'farm', 'farmAfterPlans', 'village', 'island'] as const) ASK[g].push(...JOINED.ask[g]);
+  for (const e of ASK.field) {
+    if (e[0] === null) throw new Error('sim/kinds: a field rule has no kind');
+    for (const g of ASK.stages[e[0]]) (ASK.fieldAt[g] ||= []).push(e);
+  }
+}
+afterLoad('sim/kinds', 10, joinKinds);
 const X_PAGE = ['KINDS'] as const;
 export {
   X_PAGE as PAGE,

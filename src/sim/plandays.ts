@@ -10,6 +10,7 @@ import { sowOpen, frostSeen, frostExpected } from './weather.ts';
 import * as Traits from './traits.ts';
 import * as Workdays from './workdays.ts';
 import { KINDS } from './kinds.ts';
+import { afterLoad } from './registry.ts';
 import { on } from './events.ts';
 import * as VB from '../vb.ts';
 // diligence, staggered over the days and the hours of work, and out of turn when a window closes on it, its fields are due, a village's
@@ -121,7 +122,11 @@ function reviewWhy(st: State, plan: HouseholdPlan | VillagePlan, hour: number, c
 }
 // ---- the due-queue (Rules for cost, 4): each time-bound kind (its `window`, sim/kinds) is asked for a household from its window's hour,
 // and again the next hour while it gives work and the day's work goes on; else at its next opening ----
-const WINDOWED = Object.keys(KINDS).filter((k) => KINDS[k].window);
+const WINDOWED: string[] = [];
+afterLoad('sim/plandays', 30, () => {
+  WINDOWED.push(...Object.keys(KINDS).filter((k) => KINDS[k].window)); // once sim/kinds has joined the kinds
+  SOW = WINDOWED.indexOf('sow');
+});
 // Its order (sim/due): by hour, then household id, then index (an index is below WINDOWED.length, so the two make one tie).
 const entryHour = (e: DueEntry) => e[0],
   entryTie = (e: DueEntry) => e[1] * WINDOWED.length + e[2];
@@ -153,9 +158,9 @@ function again(st: State, entries: DueEntry[], gave: boolean[], hour: number) {
 }
 // A field of household `household` hoed (sim/fieldwork's fieldHoed): the plant job's next step, its sowing, is asked the next hour, not
 // at the window's next opening, which on the window's last day comes after it (VB-2121; Kim, 2 Dec).
-const SOW = WINDOWED.indexOf('sow');
+let SOW = -1; // WINDOWED's index of the sowing, set once the kinds are joined
 VB.counter('hoedScan', "A hoeing done: the due-queue scanned for its household's sowing entry (sim/plandays, VB-2121)");
-on('fieldHoed', (st: State, d: { household: number }) => {
+on('fieldHoed', 'sim/plandays', (st: State, d: { household: number }) => {
   VB.count.hoedScan++;
   const q = st.plans.due,
     hour = Math.floor(st.tick / TICKS) + 1,

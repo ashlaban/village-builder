@@ -82,6 +82,10 @@ function guard(K: JobKind) {
 function joinJobs() {
   if (joined) throw new Error('sim/tasks: the jobs are joined once');
   joined = true;
+  // the goal kinds in the order of their kinds, never of their declarations (VB-2123)
+  const goals = [...TASKS.values()].filter((t) => t.goal).sort((a, b) => a.order - b.order);
+  for (const t of goals) delete GOALS[t.name];
+  for (const t of goals) GOALS[t.name] = t.goal!;
   const kinds = [...TASKS.values()].filter((t) => t.job).sort((a, b) => a.order - b.order);
   for (const t of kinds) guard(t.job!);
   const asked: { where: AskWhere; order: number; kind: string | null; rule: SharedRule['rule'] }[] = [

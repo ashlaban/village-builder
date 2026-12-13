@@ -300,7 +300,7 @@ VB.counter('visits', 'Visits arrived at the village visited (sim/visits, VB-289)
 //   (sim/matching roundYear at its arrival), so that it counts until the next round is over (sim/matching reads it); overwritten by the
 //   next visit, cleared at its marriage and its death
 // The visitor has arrived at the other village's green (sim/journeys): the visit is his, and on his record.
-on('visited', (st: State, d) => {
+on('visited', 'sim/visits', (st: State, d) => {
   // one married while on the road (the round's match, made while away) arrives a guest, but courts no more (the invariant: no
   // visited kept by one married)
   if (spouseOf(st, d.pawn) === null) st.pawns[d.pawn].visited = { village: d.village, year: roundYear(st.t) };
@@ -308,10 +308,10 @@ on('visited', (st: State, d) => {
   const name = st.villages[d.village].name;
   personEvent(st, d.pawn, 'visited', `Visited ${name}, its guest for a day`, { village: d.village });
 });
-on('wed', (st: State, d) => {
+on('wed', 'sim/visits', (st: State, d) => {
   st.pawns[d.a].visited = st.pawns[d.b].visited = null;
 });
-on('died', (st: State, d) => {
+on('died', 'sim/visits', (st: State, d) => {
   st.pawns[d.pawn].visited = null;
 });
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.

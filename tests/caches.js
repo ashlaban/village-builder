@@ -141,37 +141,39 @@ const ARGS = {
   queue: [{ cmd: { verb: 'goHome' } }],
   unqueue: [{ i: 0 }],
 };
-// each verb not yet carried, by hand: an actor, a target of each kind and the verb's sources, until its check lets one by
-for (const verb of Object.keys(VERBS).filter((v) => !carried.has(v))) {
-  for (const st of runs) {
-    const actors = st.living.slice(0, 10),
-      hhs = st.liveHouseholds.slice(0, 5),
-      tiles = st.farmsteads.slice(0, 3).map((f) => f.house);
-    const targets = [
-      undefined,
-      null,
-      ...hhs,
-      ...actors,
-      ...tiles,
-      ...st.villages.map((v) => v.id),
-      ...hhs.map((id) => ({ type: 'household', id })),
-      ...loans(st).map((o) => o.id),
-    ];
-    for (const source of VERBS[verb].sources || SOURCES)
-      for (const actor of actors)
-        for (const target of targets) {
-          if (carried.has(verb)) break;
-          for (const args of ARGS[verb] || [{}]) {
+// each verb not yet carried, by hand: an actor, a target of each kind and the verb's sources, until its check lets one by; twice, since
+// a verb may need what another makes (a project to drop), whatever their order (VB-2123: the verbs are in the order of their names)
+for (let pass = 0; pass < 2; pass++)
+  for (const verb of Object.keys(VERBS).filter((v) => !carried.has(v))) {
+    for (const st of runs) {
+      const actors = st.living.slice(0, 10),
+        hhs = st.liveHouseholds.slice(0, 5),
+        tiles = st.farmsteads.slice(0, 3).map((f) => f.house);
+      const targets = [
+        undefined,
+        null,
+        ...hhs,
+        ...actors,
+        ...tiles,
+        ...st.villages.map((v) => v.id),
+        ...hhs.map((id) => ({ type: 'household', id })),
+        ...loans(st).map((o) => o.id),
+      ];
+      for (const source of VERBS[verb].sources || SOURCES)
+        for (const actor of actors)
+          for (const target of targets) {
             if (carried.has(verb)) break;
-            try {
-              issue(st, { actor, verb, target, args, source });
-            } catch {
-              /* a check that reads args it was not given: not carried */
+            for (const args of ARGS[verb] || [{}]) {
+              if (carried.has(verb)) break;
+              try {
+                issue(st, { actor, verb, target, args, source });
+              } catch {
+                /* a check that reads args it was not given: not carried */
+              }
             }
           }
-        }
+    }
   }
-}
 // VB-1703: the verbs the runs and the hand above do not reach, each given the state it needs, built by hand on the runs' states (no month
 // is run): an heir away from home asked its inheritance, a booth staked, a site roofed, a levy's days named and broken, a plan's steps.
 // Each issues the first of its commands that its check lets by; a test's writes go through the systems' own functions, or age a child.

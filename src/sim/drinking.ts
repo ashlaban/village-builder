@@ -118,7 +118,7 @@ register('drink', {
 //   taken when due, and none is made again before the pawn's next dry day's end (sim/drinking)
 const atOf = (e: ThirstDue) => e.at;
 const hold = (st: State, e: ThirstDue) => Due.append(st.thirstDue || (st.thirstDue = []), e, e.at, atOf, st);
-on('thirsty', (st: State, id: number) => {
+on('thirsty', 'sim/drinking', (st: State, id: number) => {
   if (st.thirstDue && st.thirstDue.some((e) => e.pawn === id && !e.home)) return;
   hold(st, { pawn: id, at: Math.max(st.t, st.pawns[id].drank + THIRST.leave) });
 });
@@ -127,7 +127,7 @@ on('thirsty', (st: State, id: number) => {
 // rule posts it), the pawn takes the fetch from there: the walk it made is the fetch's first half; and so the fetch of the booth it
 // sleeps in, to the booth. Else, outside the working day,
 // it goes in at the next step.
-on('drank', (st: State, j: Job) => {
+on('drank', 'sim/drinking', (st: State, j: Job) => {
   if (j.pawn === undefined) throw new Error(`drank: a drink job with no pawn, at tile ${j.site}`);
   const p = st.pawns[j.pawn],
     f = homeFarm(st, p),

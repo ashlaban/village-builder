@@ -1,8 +1,8 @@
 // Inline src/ into a single self-contained index.html, a derived file that is not kept in the repository (VB-450): the Pages workflow
 // builds it for the site, `--stdout` prints the page and writes nothing (tests/lib/page.js: the page's tests and tools build their own
 // copy, VB-449), `--check` fails if index.html is not what the sources build. Run it to play locally.
-// VB-374: esbuild bundles the modules of src/manifest.json, in its order and for their effects (the VB namespace is how they meet), into
-// one IIFE; the entry is made here from the manifest, so the list is kept once. The page script is spliced into body.html as before.
+// VB-374: esbuild bundles the modules of src/ for their effects (the VB namespace is how they meet) into one IIFE from src/load.js, the
+// one entry (VB-2123: written from the files of src/, the modules run in the order of their imports). The page script is spliced into body.html as before.
 const fs = require('fs'),
   path = require('path'),
   crypto = require('crypto');
@@ -14,13 +14,8 @@ const read = (name) => fs.readFileSync(path.join(src, name), 'utf8');
 const list = (name) => JSON.parse(read(name));
 
 async function build() {
-  // After the move to ES modules (VB-376), src/load.js is the one entry: it imports the modules in manifest order and builds VB.
-  const esm = fs.existsSync(path.join(src, 'package.json'));
-  const entry = esm
-    ? "import './load.js';"
-    : list('manifest.json')
-        .map((name) => `import ${JSON.stringify('./' + name)};`)
-        .join('\n');
+  // src/load.js is the one entry (VB-376): it imports every module and builds VB.
+  const entry = "import './load.js';";
   const out = await esbuild.build({
     stdin: { contents: entry, resolveDir: src, sourcefile: 'main.js', loader: 'js' },
     bundle: true,

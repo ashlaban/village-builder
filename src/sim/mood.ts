@@ -73,16 +73,16 @@ function feel(st: State, id: number, key: PawnMod['key']) {
   list.push({ key, until: st.t + MOOD[key].days * DAY });
   p.mods = list;
 }
-on('wed', (st: State, e) => {
+on('wed', 'sim/mood', (st: State, e) => {
   feel(st, e.a, 'married');
   feel(st, e.b, 'married');
 });
-on('born', (st: State, e) => {
+on('born', 'sim/mood', (st: State, e) => {
   feel(st, e.mother, 'child');
   if (e.father !== null) feel(st, e.father, 'child');
 });
 // the dead's spouse, children and parents grieve (read before the death ends the union)
-on('died', (st: State, e) => {
+on('died', 'sim/mood', (st: State, e) => {
   const p = st.pawns[e.pawn],
     sp = spouseOf(st, e.pawn);
   if (sp !== null) feel(st, sp, 'grieving');

@@ -89,6 +89,7 @@ function grainGood(crop: string) {
 // tiers[0], the second at tiers[1], the rest at tiers[2], the unit given by the store (a household's year of need for grain, its herds'
 // winter for hay), so that a large store levels off (balance review; VB-159); {never}: it is not lost in store, the reason told. ----
 const KEEPING: Record<string, Keeping> = {}; // a row a key, declared at load
+Rules.afterLoad('sim/goods', 0, () => Rules.byName(KEEPING)); // in the order of the names, never the load order (VB-2123)
 for (const id of Object.keys(FOODS))
   if (FOODS[id].keeps !== null)
     KEEPING[id] = Object.freeze({
@@ -177,6 +178,7 @@ const STONE = Object.freeze({
 });
 const PROPERTIES: Record<string, KindTable> = Object.freeze({ stone: STONE }); // a material's table of kinds; metal, clay, ore and amber join with their goods
 const ROWS: Record<string, Record<string, KindRow>> = {}; // good -> {kind -> its frozen row}; filled at load, never saved
+Rules.afterLoad('sim/goods', 0, () => Rules.byName(ROWS)); // in the order of the names, never the load order (VB-2123)
 const NO_KINDS = Object.freeze([]);
 function compileKinds(spec: GoodSpec): Record<string, KindRow> | null {
   if (!spec.kinds || spec.material === undefined) throw new Error('stores: a good of kinds has none ' + spec.id);
@@ -225,6 +227,7 @@ function gradeRows(spec: GoodSpec, row: KindRow): readonly GradeRow[] {
   );
 }
 const GOODS = new Map<string, Good>();
+Rules.afterLoad('sim/goods', 0, () => Rules.byName(GOODS)); // in the order of the names, never the load order (VB-2123)
 function declareGood(spec: GoodSpec) {
   Rules.atLoad();
   const kinded = !!(spec && spec.kinds),

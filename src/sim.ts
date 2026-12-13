@@ -92,7 +92,7 @@ import * as M_sim_scenarios from './sim/scenarios.ts';
 import * as M_sim_clock from './sim/clock.ts';
 import { advance } from './sim/clock.ts';
 import * as M_sim_saves from './sim/saves.ts';
-// The modules that give the page names (PAGE), in manifest order: what Object.entries(VB) gave before the move to imports (VB-376).
+// The modules that give the page names (PAGE), in this order: the old load order, kept by this list (VB-376, VB-2123).
 const PAGE_MODULES = [
   ['sim/eventkinds', M_sim_eventkinds],
   ['sim/rules', M_sim_rules],
@@ -172,8 +172,8 @@ const PAGE_MODULES = [
   ['sim/saves', M_sim_saves],
 ] as const;
 // Each module names what it gives the page beside its exports (VB-1944): `PAGE: [name, ...]` in its returned namespace, an entry the
-// export's own name or [the name on Sim, the export's name]; `grep -rn "PAGE: \[" src` finds them. Sim joins the lists in the modules'
-// load order (src/manifest.json); a name given twice, or also composed below, throws at load. What is left here composes several
+// export's own name or [the name on Sim, the export's name]; `grep -rn "PAGE: \[" src` finds them. Sim joins the lists in the order
+// of PAGE_MODULES; a name given twice, or also composed below, throws at load. What is left here composes several
 // modules, or wraps one for the page: the skip's aids, the reads through the actor view, the debug list, the replay.
 
 // The joined names as a type (VB-2124): each module's PAGE list, `as const`, read as {name on Sim: the export's type}, so the page's

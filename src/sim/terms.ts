@@ -252,7 +252,7 @@ const dowerOf = (st: State, id: number, hh: Household) => {
 };
 // A husband's death: his widow's morning gift is hers, owed by the household she is widowed in (before the union ends and the farm is
 // divided). A widow's death ends her dower and a wife's her gift: what was hers lies in her household, which is her estate.
-on('died', (st: State, e) => {
+on('died', 'sim/terms', (st: State, e) => {
   const p = st.pawns[e.pawn];
   delete p.dower;
   delete p.morningGift;
@@ -288,7 +288,7 @@ function dissolving(st: State, hh: Household) {
 }
 // A widow who moves to another household takes her dower with her, paid by the one she leaves (after its journey is set out, so that
 // she bears what is laid: sim/journeys subscribes first)
-on('rehoused', (st: State, e) => {
+on('rehoused', 'sim/terms', (st: State, e) => {
   const p = st.pawns[e.a.id],
     n = e.old ? dowerOf(st, p.id, e.old) : 0;
   if (!(n > 0) || e.old.dissolved || e.old === e.hh || e.hh.dissolved) return;
@@ -414,7 +414,7 @@ declare('endow', {
 });
 // A grown son or daughter leaves its household for new land (sim/heirs moveTo, the move for 'settle'): one with a part of its lot due
 // waits for its head's portion: the played head is told; a head not played weighs it at its season review (sim/choices).
-on('rehoused', (st: State, e) => {
+on('rehoused', 'sim/terms', (st: State, e) => {
   const old: Household | null = e.old,
     id = e.a.id,
     p = st.pawns[id];
@@ -430,7 +430,7 @@ on('rehoused', (st: State, e) => {
     });
 });
 // At a household's season review: the portions its head let lapse are no longer offered (the rest is never owed)
-on('seasonJudged', (st: State, d) => {
+on('seasonJudged', 'sim/terms', (st: State, d) => {
   if (d.hh.holder === null) return;
   for (const q of childrenOf(st, d.hh.holder)) {
     const p = st.pawns[q].portion;

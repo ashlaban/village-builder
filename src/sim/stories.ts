@@ -238,20 +238,24 @@ function witness(st: State, kind: string, subject: number, other: number | null,
   if (!s.held) st.stories?.delete(s.id);
   return s.held ? s : null;
 }
-on('claimTaken', (st: State, e) => witness(st, 'claim', e.taker, e.loser, null));
-on('cattleInCrop', (st: State, e) => witness(st, 'crop', e.keeper, e.holder, null));
-on('stayedAway', (st: State, e) => witness(st, 'shirked', e.holder, null, e.came));
-on('matchRefused', (st: State, e) => witness(st, 'refusedMatch', e.by, e.side, null));
-on('quarrelled', (st: State, e) => witness(st, 'quarrel', e.a, e.b, null));
-on('giftGiven', (st: State, e) => e.receiver != null && witness(st, 'helped', e.giver, e.receiver, null));
-on('alePoured', (st: State, e) => witness(st, 'ale', e.host, null, e.present));
+on('claimTaken', 'sim/stories', (st: State, e) => witness(st, 'claim', e.taker, e.loser, null));
+on('cattleInCrop', 'sim/stories', (st: State, e) => witness(st, 'crop', e.keeper, e.holder, null));
+on('stayedAway', 'sim/stories', (st: State, e) => witness(st, 'shirked', e.holder, null, e.came));
+on('matchRefused', 'sim/stories', (st: State, e) => witness(st, 'refusedMatch', e.by, e.side, null));
+on('quarrelled', 'sim/stories', (st: State, e) => witness(st, 'quarrel', e.a, e.b, null));
+on(
+  'giftGiven',
+  'sim/stories',
+  (st: State, e) => e.receiver != null && witness(st, 'helped', e.giver, e.receiver, null),
+);
+on('alePoured', 'sim/stories', (st: State, e) => witness(st, 'ale', e.host, null, e.present));
 
 // ---- telling (design.md, Stories: Telling, Saturation, Sharpening, Belief) ----
 // a's zeal for an audience of pawn b: 0 for its own village, 1 for another
 const audience = (st: State, a: number, b: number) =>
   settlementIdOf(st, st.pawns[a]) === settlementIdOf(st, st.pawns[b]) ? 0 : 1;
 // In a talk of a and b (sim/relations), each side may tell once.
-on('talked', (st: State, e) => {
+on('talked', 'sim/stories', (st: State, e) => {
   lieMaybe(st, e.a); // the talk's starter, at its turn (VB-554)
   tellMaybe(st, e.a, e.b);
   tellMaybe(st, e.b, e.a);
@@ -327,7 +331,7 @@ function heard(st: State, b: number, s: Story, v: number, hops: number) {
   if (x !== 0) remember(st, b, s.subject, x < 0 ? 'heardIll' : 'heardWell', x);
 }
 // ---- said to all: Encounters.said at a rite (sim/venues): the speaker's most salient story is known first-hand to all who heard ----
-on('spoke', (st: State, e) => {
+on('spoke', 'sim/stories', (st: State, e) => {
   const p = st.pawns[e.by];
   if (!p.known || !p.known.length) return;
   let best: KnownStory | null = null,
@@ -543,9 +547,9 @@ function heardBy(st: State, id: number) {
     .map(({ x, ...r }) => ({ ...r, remembered: memoryWord(x) }));
 }
 // ---- forgetting and death ----
-on('tiesRenormalised', (st: State, e) => dropForgotten(st, st.pawns[e.pawn])); // every TIES.renorm years a pawn
+on('tiesRenormalised', 'sim/stories', (st: State, e) => dropForgotten(st, st.pawns[e.pawn])); // every TIES.renorm years a pawn
 // the dead hold none: a story whose last holder dies is dropped
-on('died', (st: State, e) => {
+on('died', 'sim/stories', (st: State, e) => {
   const p = st.pawns[e.pawn];
   if (!p.known) return;
   for (const x of p.known) release(st, x.story);

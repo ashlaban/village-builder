@@ -39,7 +39,8 @@ const REGISTRIES = {
   'sim/kinds': "job kinds: each kind's done, plan and cost callbacks are exported by the domain that owns the kind",
   'sim/clock': "the calendar: each entry's run is exported by the domain that owns it",
 };
-const files = JSON.parse(fs.readFileSync(path.join(root, 'src/manifest.json'), 'utf8'))
+const files = require('../tools/lib/modules.js')
+  .loadOrder()
   .map((f) => 'src/' + f)
   .concat('src/load.js');
 const pageFiles = JSON.parse(fs.readFileSync(path.join(root, 'src/page.json'), 'utf8')).map((f) => 'src/' + f);
@@ -60,8 +61,7 @@ for (const f of files.concat(pageFiles)) {
 for (const entry of fs.readdirSync(path.join(root, 'src'), { recursive: true, withFileTypes: true })) {
   if (!entry.isFile() || !/\.[cm]?[jt]s$/.test(entry.name)) continue;
   const f = path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join('/');
-  if (!listed.has(f) && !TYPES_ONLY.has(f))
-    errors.push(`${f}: source module missing from src/manifest.json or src/page.json`);
+  if (!listed.has(f) && !TYPES_ONLY.has(f)) errors.push(`${f}: source module missing from src/page.json`);
 }
 let tasks = null; // the backlog's tasks, read only when a module is over the line
 const openTasks = () =>

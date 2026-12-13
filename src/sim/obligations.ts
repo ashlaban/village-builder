@@ -16,6 +16,7 @@ import { emit } from './events.ts';
 import * as Due from './due.ts';
 import { personEvent, log, fullName, atHousehold } from './records.ts';
 import * as Stores from './stores.ts';
+import { afterLoad, byName } from './registry.ts';
 // with a due-queue; a kind (KINDS) says when its term ends. The first kind is the heirs' share still owed (design.md, Handover and shares)
 
 /** An obligation's common fields (sim/obligations, @state st.obligations); each kind adds its own below. */
@@ -154,6 +155,7 @@ const KINDS: Record<string, ObligationKind> = {
     term: (t) => (Math.floor(t / YEAR) + 1) * YEAR,
   },
 };
+afterLoad('sim/obligations', 0, () => byName(KINDS)); // in the order of the names, never the load order (VB-2123)
 // A kind contributed by the module whose rules carry it out (a loan: sim/loans, VB-312), before the first seed. Its row may also have
 // ended ((st, o) => what it becomes at its due, 'overdue' or 'lapsed', unless its kind's verbs meet it there), dues (how many times a
 // single-term obligation falls due: one still unpaid at a due before the last is overdue and due again at its next term, `missed`
@@ -381,15 +383,24 @@ function fulfil(st: State, id: number | number[], n: number, why: Why, goods: Go
 // part is booked (sim/enforcement: a debt's day worked is booked against its loan). Code, never saved state.
 type Paid = (st: State, o: any, n: number, why?: any) => void;
 const PAID: Record<string, Paid[]> = {};
-function onPaid(kind: string, f: Paid) {
-  (PAID[kind] || (PAID[kind] = [])).push(f);
+// a kind's contributions in the order of their owners' names (VB-2123: never the load order)
+const OWNERS: Record<string, string[]> = {};
+function placed<F>(list: F[], kind: string, owner: string, f: F) {
+  const by = (OWNERS[kind] ||= []);
+  let i = list.length;
+  while (i > 0 && by[i - 1] > owner) i--;
+  list.splice(i, 0, f);
+  by.splice(i, 0, owner);
+}
+function onPaid(kind: string, owner: string, f: Paid) {
+  placed((PAID[kind] ||= []), 'paid ' + kind, owner, f);
 }
 // What follows a lapse of a kind's obligation, contributed at load by the module whose rule it is: f(st, o), after it is closed
 // (sim/enforcement: a loan's case is dropped, its days owed lapse). Code, never saved state.
 type Lapsed = (st: State, o: any) => void;
 const LAPSED: Record<string, Lapsed[]> = {};
-function onLapsed(kind: string, f: Lapsed) {
-  (LAPSED[kind] || (LAPSED[kind] = [])).push(f);
+function onLapsed(kind: string, owner: string, f: Lapsed) {
+  placed((LAPSED[kind] ||= []), 'lapsed ' + kind, owner, f);
 }
 // A loan defaulted is extended (VB-315, sim/enforcement): overdue again, falling due once more at `due`, and defaulted if unpaid there.
 function extend(st: State, id: number, due: number) {

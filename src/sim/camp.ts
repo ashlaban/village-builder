@@ -270,11 +270,11 @@ register('placeFarmstead', {
   },
 });
 // The shelter on a camp's house tile is raised (VB-1666): the camp is over, its household sleeps under it.
-on('shelterRaised', (st: State, f: Farmstead) => {
+on('shelterRaised', 'sim/camp', (st: State, f: Farmstead) => {
   if (f.camp === true) f.camp = false;
 });
 // A save before VB-1666: the booth beside a camp's house is raised: the camp is over, its household sleeps under the booth.
-on('boothRaised', (st: State, b) => {
+on('boothRaised', 'sim/camp', (st: State, b) => {
   const hh = b.by === null || b.by === undefined ? null : st.households[b.by],
     f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   if (f && f.camp === true && hexSteps(st.w, b.tile, f.house) <= 1) f.camp = false;

@@ -21,6 +21,7 @@ import { trustOf, heldFarms } from './ownership.ts';
 import { onProject, projectsOf } from './projects.ts';
 import { builtTiles } from './fieldplans.ts';
 import { KINDS, ASK, GOALS, rule as ruleOf, goalSteps } from './kinds.ts';
+import { afterLoad } from './registry.ts';
 import type { AskRule } from './kinds.ts';
 import { ownerKey } from './work.ts';
 import { freeHands, dropJob, release } from './agents.ts';
@@ -203,7 +204,7 @@ function handed(st: State, j: Job, s: true | RecordStep | typeof SUGGEST): Job {
 }
 // A suggestion the household's head planned by its key (sim/controller's op add, the event keyPlanned) is open to its hands at once; the
 // review the edit asks for names its hands (handed above).
-on('keyPlanned', (st: State, { household, key }) => {
+on('keyPlanned', 'sim/jobs', (st: State, { household, key }) => {
   const j = st.jobs.get(key);
   if (!j || !j.suggested || !j.owner || j.owner.type !== 'household' || j.owner.id !== household) return;
   delete j.suggested;
@@ -252,7 +253,8 @@ const islandJob = (j: Job) =>
   j.kind === 'booth' ||
   j.kind === 'boothwater';
 // The due-queue's ask of each time-bound kind: its own rule (a shared rule, as the byre's, posts only that kind there).
-const DUE_RULES = WINDOWED.map((k) => [ruleOf(k)]);
+const DUE_RULES: AskRule[][] = [];
+afterLoad('sim/jobs', 35, () => DUE_RULES.push(...WINDOWED.map((k) => [ruleOf(k)]))); // once sim/plandays has its WINDOWED
 // A job no longer posted goes once nobody works it; a land project's at once, its hands freed (its project ended, sim/stakes).
 function sweep(st: State, j: Job) {
   if (j.live || (j.claims.length && !KINDS[j.kind].project)) return;

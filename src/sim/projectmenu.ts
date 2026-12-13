@@ -483,7 +483,7 @@ function lookNow(st: State, what: string, hh: Household) {
 
 // A step of a household's project done (after sim/plans has advanced it): the head's project finished is told, and the head looks
 // again at its next review.
-on('stepDone', (st: State, d) => {
+on('stepDone', 'sim/projectmenu', (st: State, d) => {
   if (d.type !== 'household') return;
   const plan = d.id === null ? undefined : st.plans.households.get(d.id),
     A = plan && plan.aim;
@@ -498,7 +498,7 @@ on('stepDone', (st: State, d) => {
 });
 // The head's project dropped by another rule (a stake lapsed, its goods short: sim/plans' dropProject; VB-1224): the aim ends at once, as
 // its next review would end it, so that a household that reviews no plan meanwhile (its farm held in trust) keeps no aim on a plan gone.
-on('planDropped', (st: State, d) => {
+on('planDropped', 'sim/projectmenu', (st: State, d) => {
   if (d.plan.holder.type !== 'household') return;
   const plan = st.plans.households.get(d.plan.holder.id),
     A = plan && plan.aim;
@@ -507,7 +507,7 @@ on('planDropped', (st: State, d) => {
   A.again = true;
 });
 // A household's plot for its heir passed to its village (sim/expansion): the head's project is over, and it looks again.
-on('projectHanded', (st: State, d) => {
+on('projectHanded', 'sim/projectmenu', (st: State, d) => {
   const plan = d.plan.by !== undefined ? st.plans.households.get(d.plan.by) : null,
     A = plan && plan.aim;
   if (!A || A.project !== d.plan.id) return;

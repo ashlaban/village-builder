@@ -487,7 +487,7 @@ VB.reviewStage({
     if (d.plan.holder.type === 'household') setLeft(st, d.plan, st.households[d.plan.holder.id], d.c);
   },
 });
-on('windowMissed', missed);
+on('windowMissed', 'sim/estimate', missed);
 export {
   ESTIMATE,
   judgement,

@@ -3,7 +3,7 @@
 //                                       writes whose receiver it could not place
 // node tools/writes.js --json           the same as JSON
 // node tools/writes.js --field household.grain    every write site of one field (or of an entity: --field household)
-// It scans every module of src/manifest.json (src/sim, culture, gen); the page script (src/page/*.js) is scanned for reads only and reported as
+// It scans every module of src/ (tools/lib/modules.js: src/sim, culture, gen); the page script (src/page/*.js) is scanned for reads only and reported as
 // `page`, since the lint already limits what it writes. Writes found: assignments (= and compound), ++ and --, delete, and calls of push,
 // splice, set, delete, add, clear, pop, shift, unshift, sort, reverse and fill; `x.f = x.f.filter(...)` is reported as `filter`. An element
 // write (`w.trees[t] = 0`) is a write of the array field. Creating a record (`st.households.push({...})`) is a write of the collection only.
@@ -24,11 +24,13 @@ const { validateOwners } = require('./owner-policy.js');
 const { stateOwners } = require('./lib/stateowners.js');
 const ROOT = path.join(__dirname, '..');
 const { readSource } = require('./lib/source.js');
-const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8')).filter((f) => f !== 'vb.ts');
+const manifest = require('./lib/modules.js')
+  .loadOrder()
+  .filter((f) => f !== 'vb.ts');
 // VB-1942: the owners are read from the @state lines (tools/lib/stateowners.js); src/owners.json adds the creators, the exempt,
 // plannedOwners, the id-typed fields, and any field its line cannot place (its `fields`, which win).
 const OWNERS = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/owners.json'), 'utf8'));
-const LINES = stateOwners(JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8')), {
+const LINES = stateOwners(require('./lib/modules.js').loadOrder(), {
   skip: OWNERS.creators,
 });
 const ownerOf = (field) =>
@@ -174,7 +176,7 @@ const HINTS = {
   'sim/obliged': { w: 'agent.due', x: 'agent.due' }, // a member's windows on its household's day (Kim, 4 Dec)
   'sim/ends': { memo: 'local' }, // a kind's needs read once from the kinds' records (Kim, 6 Dec)
   'sim/territory': { o: 'local' },
-  'sim/obligations': { o: 'st.obligations[]' }, // an obligation found by its id (at, made)
+  'sim/obligations': { o: 'st.obligations[]', by: 'local' }, // an obligation found by its id (at, made); by: a kind's owners (code)
   'sim/stores': { x: 'household.totals[]|village.totals[]' }, // a dispute tally of one pass; a year's total (VB-1910)
   'sim/lying': { l: 'st.lying[]' }, // a lying load, found by its owner's index (VB-1775) or in a copy of the list (decay, VB-1910)
   'sim/voice': { G: 'plan.grants', g: 'plan.grants' },

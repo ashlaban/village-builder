@@ -250,7 +250,7 @@ expect(
   m.clean && m.text === owners('    "st.c": {"owner": "sim/c", "category": "cache"},\n    "st.d": "signal",\n'),
   m.text + m.err,
 );
-for (const f of ['src/owners.json', 'src/layers.json', 'src/page.json', 'src/manifest.json', 'tests/counters.json']) {
+for (const f of ['src/owners.json', 'src/layers.json', 'src/page.json', 'tests/counters.json']) {
   const t = fs.readFileSync(path.join(root, f), 'utf8');
   m = driveJ(t, t, t, f);
   expect(`json: ${f} merged with itself is unchanged`, m.clean && m.text === t, m.err);

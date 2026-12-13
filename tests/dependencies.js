@@ -93,15 +93,22 @@ assert(
   'the dispatcher has no exemption (VB-228)',
 );
 
-// VB-378: src/load.js, the one entry, imports every module of src/manifest.json in its order and nothing else, so the modules run in
-// the manifest's order (with the rule above that a module imports only modules listed before it)
+// VB-2123: src/load.js, the one entry, is written from the files of src/ (`node tools/modules.js --load`) and imports every module; the
+// modules run in the order of their imports alone (tools/lib/modules.js loadOrder), which holds only while the imports form no cycle.
 {
-  const SRC = path.join(__dirname, '..', 'src'),
-    manifest = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'));
-  const imported = [
-    ...fs.readFileSync(path.join(SRC, 'load.js'), 'utf8').matchAll(/^import \* as \w+ from '\.\/([^']+)';$/gm),
-  ].map((m) => m[1]);
-  assert.deepStrictEqual(imported, manifest, 'src/load.js imports the modules of src/manifest.json, in its order');
+  const M = require('../tools/lib/modules.js');
+  assert.strictEqual(
+    fs.readFileSync(path.join(M.SRC, 'load.js'), 'utf8'),
+    M.loadFile(),
+    'src/load.js is not what the files of src/ give: run `node tools/modules.js --load`',
+  );
+  assert.deepStrictEqual(M.cycles(), [], 'the imports of src/ form a cycle');
+  // a subscriber to an event, a contribution to an obligation's kind, names its module: they run in the order of those names
+  for (const f of M.files()) {
+    const text = require('../tools/lib/source.js').readSource(path.join(M.SRC, f));
+    for (const m of text.matchAll(/\b(?:on|onPaid|onLapsed)\(\s*(?:'[^']*'|\w+),\s*'([^']*)'/g))
+      assert.strictEqual(m[1], M.key(f), `${f}: a subscriber names its own module, '${M.key(f)}', not '${m[1]}'`);
+  }
 }
 // VB-230: every module has a layer; upward calls (by pair of modules) are held to a baseline that only falls.
 const L = loadLayers(),
@@ -114,7 +121,7 @@ assert.deepStrictEqual(
   [],
 );
 // VB-1941: the layer is read from the `@sys` line, `src/layers.json` keeps only the names and the roots, and the module map is built from
-// the same lines (tools/modules.js), every module of the manifest in it with a layer or as a root
+// the same lines (tools/modules.js), every module of src/ in it with a layer or as a root
 assert.deepStrictEqual(
   Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'layers.json'), 'utf8'))),
   ['layers', 'roots'],
@@ -128,10 +135,7 @@ assert.strictEqual(L.of['sim/jobs'], L.names.indexOf('agency'), 'sim/jobs is of 
     [],
     'every module is in the map with its layer and purpose',
   );
-  assert.strictEqual(
-    m.rows.length,
-    JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'manifest.json'), 'utf8')).length,
-  );
+  assert.strictEqual(m.rows.length, require('../tools/lib/modules.js').loadOrder().length);
 }
 const found = {};
 for (const u of upward(r.deps, L)) found[`${u.from} -> ${u.to}`] = (found[`${u.from} -> ${u.to}`] || 0) + 1;
@@ -151,8 +155,8 @@ if (process.argv.includes('--update')) {
   if (total < base.total)
     console.log(`dependencies: ${total} upward calls, baseline ${base.total}: run --update to lower it`);
 }
-// VB-1503: the wall. The drawing (presentation) loads after sim.js: a generator or simulation module that names a draw/ module, at load or
-// in a function, is refused twice, as a call upward against the layers and as a lookup of a later module; and the layers place it so.
+// VB-1503: the wall. A generator or simulation module that names a draw/ module, at load or in a function, is refused as a call upward
+// against the layers (VB-2123: the load order follows the imports, so it no longer refuses it a second time); the layers place it so.
 const draws = L.names[L.of['draw/bake']];
 assert.strictEqual(draws, 'presentation', 'the draw/ modules are the presentation layer');
 for (const m of Object.keys(L.of))
@@ -171,11 +175,6 @@ for (const [mod, code] of [
     lookups: edges.filter((d) => !d.atLoad).map((d) => ({ ...d, later: mods.indexOf(d.key) > mods.indexOf(mod) })),
   };
   assert.strictEqual(upward([dep], L).length, 1, `${mod} naming a draw/ module is an upward call`);
-  const order = r.deps.map((d) => (d.mod === mod ? dep : d));
-  assert(
-    violations(order).some((e) => e.startsWith(`src/${mod}.js:2`)),
-    `${mod} naming a draw/ module breaks the load order`,
-  );
 }
 // VB-1686 (design.md, Principles for decisions: the future is someone's estimate): no decision reads an unrealised draw. A field tagged
 // `@drawn` (the year's frost and thaw, the winter drawn ahead, the climate's dates) is read raw only by its owner and the natural processes
@@ -189,7 +188,8 @@ for (const [mod, code] of [
       /^\s*(import|export)\b/m.test(src)
         ? parse(src, { ecmaVersion: 'latest', sourceType: 'module' })
         : parse(src, { ecmaVersion: 'latest', allowReturnOutsideFunction: true, allowAwaitOutsideFunction: true });
-  const files = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'))
+  const files = require('../tools/lib/modules.js')
+    .loadOrder()
     .map((f) => ({ mod: f.replace(/\.[jt]s$/, ''), src: readSource(path.join(SRC, f)) }))
     .concat(
       JSON.parse(fs.readFileSync(path.join(SRC, 'page.json'), 'utf8')).map((f) => ({
