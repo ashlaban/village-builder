@@ -94,6 +94,7 @@
   "handsAsked": 0,
   "handsWeighed": 0,
   "handsHired": 0,
+  "handsHiredProject": 0,
   "wagesHired": 0,
   "wagesPaidHired": 0,
   "walkPlace": 1.1936295054484494,
