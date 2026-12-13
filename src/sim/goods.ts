@@ -11,12 +11,19 @@ import * as Workmanship from './workmanship.ts';
 type Keeping = { keepsDays?: number | null; tiers?: (st: State) => number[]; never?: string };
 // A good's perish as declared: {keepsDays} by date, {tiers} by a share of the stock, or null (it does not perish in store).
 type Perish = { keepsDays?: number; tiers?: boolean };
-// A good as declared to declareGood: its fields, and (for a good of kinds) its material, kinds and the properties its use reads.
+// A good as declared to declareGood: its fields, and (for a good of kinds) its material, kinds and the properties its use reads. Where
+// a household keeps it: `store`, the field of the household's stores that counts it (sim/stores; absent: grain, stone, whetstones and
+// cloth, which stores keeps by crop, rock, kind or grade); `whole`, counted in whole pieces (an estate hands on whole ones, sim/heirs);
+// `estate: false`, not handed on when its household ends (the reason beside it). A good with no `class` is held but never traded: it
+// has no customary worth and is not among goods() (hay, meals, peat ...).
 type GoodSpec = {
   id: string;
   kind: string;
   subtype?: string;
-  class: string;
+  class?: string;
+  store?: string;
+  whole?: boolean;
+  estate?: boolean;
   unit: string;
   quantum: number;
   lump: string;
@@ -38,7 +45,11 @@ export type Good = {
   subtype: string | null;
   source: string | null;
   material: string | null;
-  class: string;
+  class: string; // '' for a good held but never traded (traded false)
+  traded: boolean;
+  store: string | null;
+  whole: boolean;
+  estate: boolean;
   unit: string;
   quantum: number;
   lump: string;
@@ -236,7 +247,8 @@ function declareGood(spec: GoodSpec) {
       typeof spec.id === 'string' &&
       !GOODS.has(spec.id) &&
       typeof spec.kind === 'string' &&
-      Norms.CLASSES.includes(spec.class) &&
+      (spec.class === undefined || Norms.CLASSES.includes(spec.class)) &&
+      (spec.estate === undefined || spec.store !== undefined) &&
       typeof spec.unit === 'string' &&
       typeof spec.lump === 'string' &&
       spec.quantum > 0 &&
@@ -247,7 +259,7 @@ function declareGood(spec: GoodSpec) {
       (!kinded || (Array.isArray(spec.kinds) && spec.material !== undefined)) &&
       (spec.graded === undefined || kinded) && // VB-761: a graded good has kinds, today; one of no kinds would carry its own rows
       (spec.perish === null || (spec.perish.keepsDays ?? 0) > 0 || spec.perish.tiers === true) &&
-      Norms.norm('worth', spec.id) > 0,
+      (spec.class === undefined || Norms.norm('worth', spec.id) > 0),
     rows = ok && kinded ? compileKinds(spec) : null;
   if (!ok || (kinded && !rows)) throw new Error('stores: invalid or duplicate good ' + (spec && spec.id));
   if (rows) ROWS[spec.id] = rows;
@@ -258,6 +270,11 @@ function declareGood(spec: GoodSpec) {
       source: null,
       material: null,
       ...spec,
+      class: spec.class ?? '',
+      traded: spec.class !== undefined,
+      store: spec.store ?? null,
+      whole: spec.whole === true,
+      estate: spec.store !== undefined && spec.estate !== false,
       kinds: kinded ? Object.freeze([...(spec.kinds ?? [])]) : NO_KINDS,
       // the kinds by customary worth, least first, ties in the order declared: what a take of the good, any kind, spends first
       cheapest: rows
@@ -295,7 +312,9 @@ function goodOf(id: string): Good {
   if (!g) throw new Error('stores: unknown good ' + id);
   return g;
 }
-const goods = () => [...GOODS.values()];
+// The goods the fair trades, and the goods a household's stores count in a field of their own (sim/stores, sim/heirs), by name.
+const goods = () => [...GOODS.values()].filter((g) => g.traded);
+const stored = () => [...GOODS.values()].filter((g) => g.store !== null);
 // The goods the fair trades (design.md, Quanta and worth). Wool and cheese are not goods yet (slice 6; yarn and cloth are, VB-362);
 // labour days are promises (slice 5).
 const food = (id: string, lump: string, source: string, keeping: boolean): GoodSpec => ({
@@ -329,6 +348,8 @@ declareGood({
 declareGood({
   id: 'hide',
   kind: 'hide',
+  store: 'hides',
+  whole: true,
   class: 'wares',
   unit: 'hide',
   quantum: 1,
@@ -343,6 +364,8 @@ for (const id of ['yarn', 'cloth'])
   declareGood({
     id,
     kind: id,
+    ...(id === 'yarn' ? { store: 'yarn' } : {}), // cloth is kept by grade (sim/textile)
+    whole: true,
     class: 'wares',
     unit: id === 'yarn' ? 'skein' : 'length',
     quantum: 1,
@@ -354,6 +377,8 @@ for (const id of ['yarn', 'cloth'])
 declareGood({
   id: 'tar',
   kind: 'tar',
+  store: 'tar',
+  whole: true,
   class: 'wares',
   unit: 'barrel',
   quantum: 1,
@@ -412,6 +437,7 @@ for (const [id, kind] of [
   declareGood({
     id,
     kind,
+    store: id, // the woodpile (VB-328); timber felled and carried home, not yet cut (VB-1653)
     class: 'wares',
     unit: 'load',
     quantum: 3,
@@ -426,6 +452,30 @@ for (const [id, kind] of [
 // worth, rations a quantum, with the context {good, grade?} (VB-761: a made piece's grade of workmanship multiplies by custom's multiplier
 // for it, sim/norms; none given is sound); proper, the index in Norms.PROPER of what custom calls giving a good of class `from`
 // for one of class `to`, with the context {from, to, days} (days: the giving side's food, in days of its need).
+// Goods a household holds that never change hands: each counted in its own field of the household's stores.
+const held = (id: string, unit: string, rest: Partial<GoodSpec> = {}) =>
+  declareGood({
+    id,
+    kind: id,
+    unit,
+    quantum: 1,
+    lump: unit,
+    rations: 0,
+    keeping: false,
+    perish: null,
+    store: id,
+    ...rest,
+  });
+held('hay', 'load', { estate: false }); // the barn's (VB-1706): mown and carried home (sim/meadows), fed and spoilt (sim/byre); not handed on (as before)
+held('meals', 'ration'); // cooked
+held('flour', 'ration'); // ground on the quern (VB-009, sim/quern)
+held('peat', 'load'); // the peat stack (VB-367)
+held('shoes', 'pair', { estate: false }); // moved with their wearers (VB-1620, sim/leather), each walker carrying its share
+held('wool', 'fleece', { whole: true }); // VB-362, sim/textile
+held('clay', 'load', { whole: true }); // dug loads, taken by the smelting
+held('bogOre', 'load', { whole: true });
+held('poles', 'pole', { whole: true }); // fence poles cut in winter, used by the fence's mending (VB-121)
+held('fish', 'ration', { store: 'rack' }); // the catch waiting by the drying rack (VB-300)
 export type WorthCtx = { good: Good | null; grade?: number | null };
 type ProperCtx = { from: string; to: string; days: number };
 Rules.declare({
@@ -455,6 +505,7 @@ export {
   declareGood,
   goodOf,
   goods,
+  stored,
   kindRow,
   kindsOf,
   baseOf,

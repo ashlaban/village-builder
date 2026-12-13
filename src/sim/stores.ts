@@ -20,6 +20,8 @@ import {
   kindRow,
   baseOf,
   kindIn,
+  GOODS,
+  stored,
 } from './goods.ts';
 import { addFood, takeFood, takeAll } from './larder.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
@@ -183,7 +185,7 @@ type Parts = Record<string, number>;
 // A plan that holds back goods (a standing plan or a project plan): its reservations and their reasons, by good.
 type Reserving = { reserved: Record<string, number>; reasons: Record<string, string> };
 // The fields of a household's store that hold one count of a good (field's answer, beside grain, the stores by kind and cloth).
-type CountField =
+export type CountField =
   | 'hay'
   | 'meals'
   | 'flour'
@@ -270,31 +272,13 @@ function record(st: State, holder: Holder, good: string, n: number, why: Why, ki
 }
 // The household's stores of one count of a good, by the good (field's answer for a household): a new store is a row here, and every view
 // of what a household holds (heldGoods: the stores panel, Kim 10 Dec: each resource stored shown, new ones by themselves) reads this.
-const HOUSEHOLD_COUNTS: Record<string, CountField> = {
-  hay: 'hay', // the barn's (VB-1706): mown and carried home (sim/meadows), fed and spoilt (sim/byre), left with a herd (sim/droving)
-  meals: 'meals', // cooked
-  flour: 'flour', // ground on the quern (VB-009, sim/quern)
-  wood: 'wood', // the woodpile (VB-328)
-  timber: 'timber', // felled and carried home, not yet cut (VB-1653)
-  peat: 'peat', // the peat stack (VB-367)
-  tar: 'tar', // barrels of tar (VB-301, sim/tar)
-  shoes: 'shoes', // pairs of shoes, moved with their wearers (VB-1620, sim/leather)
-  hide: 'hides', // the hides of the hunt (VB-424, sim/deer)
-  pot: 'pots', // fired pots (VB-366, sim/pottery)
-  salt: 'salt', // salt boiled at a spring (VB-700, sim/saltpan)
-  wool: 'wool', // VB-362, sim/textile
-  yarn: 'yarn',
-  iron: 'iron', // blooms (VB-701)
-  clay: 'clay', // dug loads, taken by the smelting
-  bogOre: 'bogOre',
-  poles: 'poles', // fence poles cut in winter, used by the fence's mending (VB-121, sim/ironwork)
-  fish: 'rack', // the catch waiting by the drying rack (VB-300)
-};
+// The field of a household's stores that counts a good, as the good declares it (sim/goods `store`), or undefined.
+const countField = (good: string) => (GOODS.get(good)?.store ?? undefined) as CountField | undefined;
 // Every good household hh holds in its stores, but its grain (grainOf), each [good, amount] with an amount above 0: its counts
-// (HOUSEHOLD_COUNTS), its heaps by kind (stone, whetstones) and its cloth. For the page's stores (Kim, 10 Dec).
+// (the goods' `store`, sim/goods), its heaps by kind (stone, whetstones) and its cloth. For the page's stores (Kim, 10 Dec).
 function heldGoods(hh: Household) {
   const out: [string, number][] = [];
-  for (const good of [...Object.keys(HOUSEHOLD_COUNTS), 'stone', 'whetstone', 'cloth']) {
+  for (const good of [...stored().map((g) => g.id), 'stone', 'whetstone', 'cloth']) {
     const n = heldOf(hh, good);
     if (n > 0) out.push([good, n]);
   }
@@ -310,7 +294,8 @@ function field(
     if (good === 'stone' || baseOf(good) === 'stone') return 'stone'; // the stone heap (VB-332), by rock (VB-733)
     if (baseOf(good) === 'whetstone') return 'whetstones'; // the spare whetstones, by kind (VB-743)
     if (good === 'cloth') return good; // VB-362, sim/textile: lengths by grade
-    if (Object.hasOwn(HOUSEHOLD_COUNTS, good)) return HOUSEHOLD_COUNTS[good];
+    const f = countField(good);
+    if (f !== undefined) return f;
   }
   throw new Error(`stores: ${kind} cannot hold ${good}`);
 }
