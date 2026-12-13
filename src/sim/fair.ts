@@ -30,7 +30,9 @@ import { takeFood, addFood, larderOf } from './larder.ts';
 import * as Stores from './stores.ts';
 import { floorOf } from './hunger.ts';
 import * as Offers from './offers.ts';
-import { needValue, propriety, spares, KEEPING } from './exchange.ts';
+import { propriety, spares } from './exchange.ts';
+import * as Deal from './deal.ts';
+import { needValue, KEEPING } from './deal.ts';
 import * as Carts from './carts.ts';
 import { onDealing } from './gifts.ts';
 import { bed, travelling, placeOf, tileAt } from './pose.ts';
@@ -386,19 +388,31 @@ VB.counter(
   'fairWeigh',
   'A swap weighed by a dealer at the fair: the dealers present times their proposals, three days a year (sim/fair, VB-302)',
 );
-// How pawn `me` (dealing for its load's household) weighs giving `gives` for `wants` from pawn `other`: {gain (by need), allowance (toward
-// the other: goodwill and opinion, near zero between strangers), floorOk, accept}. The quanta may be fractional, to ask what a deal at
-// an exact ratio would do (the count of deals that failed for want of change).
+// The swap's value of a lot (sim/deal LotValue): by need, but a keeping good is given up at its worth at least, as anyone takes it at its
+// worth (design.md, Keeping goods): it passes for need, not round the green.
+const swapValue: Deal.LotValue = (st, hh, lot, sign) => {
+  const v = Deal.byNeed(st, hh, lot, sign);
+  return sign > 0 || !Goods.goodOf(lot.good).keeping ? v : -Math.max(-v, lot.n * worth(lot.good));
+};
+// reused by weigh, so a swap's weighing allocates only its verdict
+const giveLot: Deal.DealLot = { good: '', n: 0 },
+  getLot: Deal.DealLot = { good: '', n: 0, kept: 0 },
+  side: Deal.Side = {
+    hh: null as unknown as Household,
+    gives: [giveLot],
+    gets: [getLot],
+    allowance: 0,
+    floorOk: true,
+    value: swapValue,
+  };
+// How pawn `me` (dealing for its load's household) weighs giving `gives` for `wants` from pawn `other`: {gain (by need), allowance
+// (toward the other: goodwill and opinion, near zero between strangers), both in days of survival (sim/deal), floorOk, accept}.
+// The quanta may be fractional, to ask what a deal at an exact ratio would do (the count of deals that failed for want of change).
 function weigh(st: State, me: number, other: number, gives: Quanta, wants: Quanta) {
   VB.count.fairWeigh++;
   const l = loadOf(st, me),
     hh = st.households[l.household],
     oh = st.households[loadOf(st, other).household];
-  // a keeping good is given up at its worth at least, as anyone takes it at its worth (design.md, Keeping goods): it passes for need,
-  // not round the green
-  const give = needValue(st, hh, gives.good, -gives.n),
-    cost = Math.max(-give, Goods.goodOf(gives.good).keeping ? gives.n * worth(gives.good) : 0);
-  const gain = needValue(st, hh, wants.good, wants.n, kept(l)) - cost;
   ctx.giver = me;
   ctx.receiver = other;
   ctx.from = hh;
@@ -409,7 +423,15 @@ function weigh(st: State, me: number, other: number, gives: Quanta, wants: Quant
   const floorOk =
     gives.good !== 'grain' ||
     Stores.grainOf(hh) + held(l, 'grain') - gives.n * quantum('grain') >= floorOf(st, hh) - TOLERANCE;
-  return { gain, allowance, floorOk, accept: floorOk && gain + allowance >= -TOLERANCE };
+  giveLot.good = gives.good;
+  giveLot.n = gives.n;
+  getLot.good = wants.good;
+  getLot.n = wants.n;
+  getLot.kept = kept(l);
+  side.hh = hh;
+  side.allowance = allowance;
+  side.floorOk = floorOk;
+  return Deal.weigh(st, side); // gain and allowance in days of survival of hh (sim/deal)
 }
 const words = (t: Quanta) => {
   const g = Goods.goodOf(t.good);
