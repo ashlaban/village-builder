@@ -9,7 +9,7 @@ import { SPEED, FIELDS, YEAR, DAY, SEASON_DAYS } from './rules.ts';
 import { issue } from './commands.ts';
 import * as Obligations from './obligations.ts';
 import { clearable, clearedFertility } from './crops.ts';
-import { bfs, cutsOff } from './hex.ts';
+import { bfs, cutsOff, hexSteps } from './hex.ts';
 import { cutTests, walkable } from './walking.ts';
 import { trailReach } from './routes.ts';
 import { freeFor } from './territory.ts';
@@ -71,13 +71,29 @@ function leaveWhy(st: State, v: Village, hh: Household) {
 // hearth (Kim, 11 Dec 2026), the village's leave, and a site.
 function torpWhy(st: State, hh: Household) {
   if (hh.farmstead === null) return 'the household has no farm';
+  const v = st.villages[st.farmsteads[hh.farmstead].village];
+  return torpVillage(st, hh) === null ? homeWhy(st, hh, v) : null;
+}
+// Why the home village v gives household hh no torp, or null.
+const homeWhy = (st: State, hh: Household, v: Village) =>
+  newHearthWhy(st, v) ||
+  leaveWhy(st, v, hh) ||
+  (torpSite(st, v, st.farmsteads[hh.farmstead!].house) ? null : `no land for a torp within ${TORP.hours} hours`);
+// The village a torp for household hh's child is cleared in, or null: its own village while that has wood for another household, its
+// alderman's leave and a site; else (Kim, 13 Dec 2026: "a head could construct a farm for their children some way off") the nearest
+// other lived-in village, by its green from the home farm's house, that has all three, its own alderman giving leave.
+function torpVillage(st: State, hh: Household): Village | null {
+  if (hh.farmstead === null) return null;
   const f = st.farmsteads[hh.farmstead],
-    v = st.villages[f.village];
-  return (
-    newHearthWhy(st, v) ||
-    leaveWhy(st, v, hh) ||
-    (torpSite(st, v, f.house) ? null : `no land for a torp within ${TORP.hours} hours`)
-  );
+    home = st.villages[f.village];
+  if (homeWhy(st, hh, home) === null) return home;
+  const near = st.villages
+    .filter((u) => u !== home && u.farmsteads.some((id) => st.farmsteads[id].household !== null))
+    .map((u) => [u, hexSteps(st.w, f.house, u.center)] as const)
+    .filter(([, d]) => d <= TORP.hours * SPEED)
+    .sort((a, b) => a[1] - b[1] || a[0].id - b[0].id);
+  for (const [u] of near) if (!newHearthWhy(st, u) && !leaveWhy(st, u, hh) && torpSite(st, u, f.house)) return u;
+  return null;
 }
 // A head's farm for its heir (VB-255; the verb heirFarm, sim/projectmenu, tells it by an event): the alderman's leave told, and the plot
 // begun as the household's project at the torp's site.
@@ -152,4 +168,4 @@ Obligations.onLapsed('days', 'sim/torp', (st: State, o) => {
         return;
       }
 });
-export { TORP, torpSite, torpWhy, oweTorpDays };
+export { TORP, torpSite, torpWhy, torpVillage, oweTorpDays };

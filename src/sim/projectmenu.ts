@@ -29,7 +29,7 @@ import { pickMeadow } from './meadows.ts';
 import { hayLoss } from './byre.ts';
 import * as Obligations from './obligations.ts';
 import { OUTER } from './days.ts';
-import { torpWhy } from './torp.ts';
+import { torpWhy, torpVillage } from './torp.ts';
 import { hasPlot, awaitsCottage } from './allotment.ts';
 import { barnSteps } from './building.ts';
 import * as M_sim_drying from './drying.ts';
@@ -579,7 +579,8 @@ declareMaking('barn', {
 declareMaking('heirFarm', {
   why: (st: State, hh: Household, f: Farmstead, args) => heirWhy(st, hh, args && args.heir),
   begin: (st: State, hh: Household, f: Farmstead, args) => {
-    emit(st, 'heirFarm', { village: f.village, heir: args.heir, by: hh.id });
+    const v = torpVillage(st, hh); // its own village, or one some way off whose wood has room (Kim, 13 Dec 2026)
+    emit(st, 'heirFarm', { village: v ? v.id : f.village, heir: args.heir, by: hh.id });
     return null;
   },
 });

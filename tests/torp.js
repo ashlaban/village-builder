@@ -90,6 +90,45 @@ Obligations.lapse(st, owed()[0].id, "the test's year ended");
 check(plot.carry === 0, 'days never called expire');
 v.plots.pop();
 check(!checkState(st).length, 'invariants: ' + checkState(st).slice(0, 3).join('; '));
+// some way off (Kim, 13 Dec 2026): with its own village's wood full, the torp goes to the nearest other village whose wood has room and
+// whose alderman gives leave
+{
+  const s2 = tinyState(
+    tinyWorld(Array(16).fill('.'.repeat(40)), { seed: 7 }),
+    [
+      { at: [8, 8], farms: 3, sizes: [6, 5, 5] },
+      { at: [28, 8], farms: 2, sizes: [4, 4] },
+    ],
+    { seed: 7, hearths: true },
+  );
+  const [a, b] = s2.villages,
+    h0 = s2.households[a.farmsteads.map((id) => s2.farmsteads[id].household)[0]];
+  for (const u of [a, b]) {
+    u.alderman = s2.households[s2.farmsteads[u.farmsteads[1]].household].holder;
+    VB['sim/graph'].single(s2, 'alderman', u.id, u.alderman);
+  }
+  a.hearths = 99;
+  b.hearths = 99;
+  check(T.torpVillage(s2, h0) === a, 'its own village while its wood has room');
+  a.hearths = 3;
+  check(T.torpVillage(s2, h0) === b, `its own wood full: the neighbour's (${T.torpVillage(s2, h0)?.id})`);
+  check(T.torpWhy(s2, h0) === null, 'a torp is open');
+  const kid = h0.members.find((id) => id !== h0.holder && s2.pawns[id].age >= 18 && s2.pawns[id].alive);
+  const begun = issue(s2, {
+    actor: h0.holder,
+    verb: 'project',
+    target: h0.id,
+    args: { what: 'heirFarm', heir: kid },
+    source: 'pawn',
+  });
+  check(begun === true, `begun (${begun})`);
+  check(
+    s2.record.some((e) => e.kind === 'plotStarted' && e.village === b.id),
+    "begun in the neighbour's village, its alderman's leave told",
+  );
+  b.hearths = 2;
+  check(T.torpVillage(s2, h0) === null && /can warm no more/.test(T.torpWhy(s2, h0)), 'both full: none, and why');
+}
 if (failed) process.exit(1);
 console.log(
   `torp ok: site ${site.hours.toFixed(1)} hours out, by the brook; leave refused without an alderman, given with one; ${TORP.days} days owed a year`,
