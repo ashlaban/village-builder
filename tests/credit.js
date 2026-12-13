@@ -50,10 +50,13 @@ assert.strictEqual(Credit.owing(st, b, c, 5), 0, 'nothing promised');
 const Stores = VB['sim/stores'],
   floor = VB['sim/hunger'].floorOf(st, b);
 Stores.put(st, b, Stores.grainGood('barley'), Math.max(0, floor - Stores.grainOf(b)) + 50, 'harvest');
-const sb0 = Stores.grainOf(c),
+const bb0 = Stores.grainOf(b),
   s = Credit.settle(st, c, b, 30);
 assert.ok(Math.abs(s.paid - 30) < 1e-6 && s.promised === 0, 'paid in grain: ' + JSON.stringify(s));
-assert.ok(Math.abs(Stores.grainOf(c) - sb0 - 30) < 1e-6, 'the seller has it');
+assert.ok(
+  Math.abs(bb0 - Stores.grainOf(b) - 30) < 1e-6,
+  'out of the buyer’s store, set down at its house as the seller’s',
+);
 assert.deepStrictEqual(checkState(st), [], 'invariants');
 console.log(
   `credit: ${fields.length} fields secure ${room.toFixed(0)} rations; ${n} promised (+${adds * 100}%), the rest goodwill`,

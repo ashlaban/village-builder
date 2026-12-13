@@ -124,6 +124,7 @@
   "guestWalk": 0.04246996367700475,
   "handsAsked": 0.0022352612461581448,
   "handsHired": 0,
+  "handsHiredProject": 0,
   "handsLent": 0.0011176306230790724,
   "handsWeighed": 0.003352891869237217,
   "harvestCalled": 0.0011176306230790724,

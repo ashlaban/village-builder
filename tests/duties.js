@@ -88,7 +88,7 @@ review();
   const other = hh.members.find(
     (m) =>
       m !== rule &&
-      age(st, st.pawns[m]) >= CHILD.from &&
+      age(st, st.pawns[m]) >= VB['sim/ages'].AGES.child &&
       VB['sim/eligibility'].eligible(st, j, st.pawns[m]) &&
       given(m) < 0,
   );

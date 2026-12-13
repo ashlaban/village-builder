@@ -10,6 +10,7 @@ import { issue } from './commands.ts';
 import * as Projects from './projects.ts';
 import { declareMaking } from './makings.ts';
 import * as M_sim_forest from './forest.ts';
+import { farmPick } from './woodpick.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
@@ -19,6 +20,7 @@ import * as Workmanship from './workmanship.ts';
 import * as Norms from './norms.ts';
 import { YEAR } from './rules.ts';
 import { kind, jobs } from './tasks.ts';
+import { atLeast } from './ages.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -190,6 +192,7 @@ Targets.made({
 Goods.declareGood({
   id: 'iron',
   kind: 'iron',
+  store: 'iron',
   class: 'wares',
   unit: 'bloom',
   quantum: 1,
@@ -239,7 +242,9 @@ function mended(st: State, hh: Household) {
 // ---- forging the set anew (VB-762) ----
 // The household's best smith, of its members who may work: its most skilled at smithing (sim/workmanship maker), or null.
 function smithOf(st: State, hh: Household) {
-  const ids = hh.members.filter((id) => st.pawns[id].alive && !st.pawns[id].retired && st.pawns[id].age >= 14);
+  const ids = hh.members.filter(
+    (id) => st.pawns[id].alive && !st.pawns[id].retired && atLeast(st, st.pawns[id], 'youth'),
+  );
   return ids.length ? Workmanship.maker(st, ids, 'smithing') : null;
 }
 // Whether household hh forges its set anew this winter (at most once a winter; the iron held for it): its ironwork gone (worn below
@@ -453,7 +458,7 @@ const KINDS: Record<string, JobKind> = {
     },
     ends: {
       // a tile drawn from the village's wood, as a firewood trip's
-      draw: (st: State, j: Job) => M_sim_forest.drawWood(st, st.villages[j.farm.village]),
+      draw: (st: State, j: Job) => farmPick(st, j),
       // the poles cut as the work ends: a tree of the tile felled, POLES.n poles in the hand; none where the tile has no tree left
       make: (st: State, a: Agent, j: Job) => {
         const t = j.site;

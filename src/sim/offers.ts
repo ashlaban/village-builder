@@ -35,9 +35,11 @@ import {
 import * as Ties from './ties.ts';
 import * as M_sim_traits from './traits.ts';
 import * as Relations from './relations.ts';
-import { grainOf } from './stores.ts';
+import { grainOf, heldOf } from './stores.ts';
+import * as GoodsReg from './goods.ts';
 import * as Obligations from './obligations.ts';
 import { afterLoad, byName } from './registry.ts';
+import { isHand } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -286,9 +288,11 @@ function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | und
         : null;
   if (!to) return `there is no household or village ${JSON.stringify(target)}`;
   if (to === from) return 'one cannot give to oneself';
-  if (!(args && args.good === 'grain')) return 'only grain is given';
+  const good = args ? args.good : undefined;
+  if (!args || typeof good !== 'string' || !GoodsReg.GOODS.has(good)) return `there is no good ${JSON.stringify(good)}`;
+  if (good !== 'grain' && args.crops !== undefined) return 'only grain is given by crop';
   if (!args || n === undefined || n === null || !(Number.isFinite(n) && n > 0)) return `cannot give ${n}`;
-  const g: Goods = { from, to, good: 'grain', n, source };
+  const g: Goods = { from, to, good, n, source };
   if (args.keep === true) g.keep = true; // the alderman's keep (VB-463): a due of custom, answered yes in the making
   if (args.loan === true) g.loan = true; // a loan (VB-312, sim/loans): set aside and fetched, an obligation booked, not goodwill
   if (args.crops !== undefined) g.crops = args.crops; // a seed loan names its crops (VB-2045: sim/loans cropsFor)
@@ -302,7 +306,7 @@ function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | und
     const p = st.pawns[args.carrier],
       a = p && st.agents[p.id];
     if (!('farmstead' in from) || !('farmstead' in to)) return 'only a household carries a gift to a household';
-    if (!p || !p.alive || p.household !== from.id || p.age < 14 || p.age >= 60 || !a || onRoad(a) || (a.load ?? 0) > 0)
+    if (!p || !isHand(st, p) || p.household !== from.id || !a || onRoad(a) || (a.load ?? 0) > 0)
       return `pawn ${args.carrier} cannot carry the gift`;
     if (from.farmstead === to.farmstead) return 'nothing is carried within a farmstead';
     if (n > TRAVEL.load + 1e-9) return `one pawn carries at most ${TRAVEL.load} rations: a larger gift is fetched`;
@@ -314,7 +318,8 @@ function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | und
 function delivery(st: State, c: CommandOf<'deliver'>) {
   const g = giftOf(st, c.actor, c.target, c.args, c.source);
   if (typeof g === 'string') return g;
-  return grainOf(g.from) < g.n - 1e-9 ? `${nameOf(st, g.from)} has no longer ${Math.round(g.n)} grain` : g;
+  const held = g.good === 'grain' ? grainOf(g.from) : heldOf(g.from, g.good);
+  return held < g.n - 1e-9 ? `${nameOf(st, g.from)} has no longer ${Math.round(g.n)} ${g.good}` : g;
 }
 
 // ---- offers ----

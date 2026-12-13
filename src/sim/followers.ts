@@ -12,10 +12,11 @@ import { SOCIAL } from './ties.ts';
 import { balance, remember, memoryOf, balancesOf } from './relations.ts';
 import * as Obligations from './obligations.ts';
 import { dailyNeed } from './hunger.ts';
+import { ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
-    tieChanged: { follower: number; lord: number | null | undefined };
+    follower: { follower: number; lord: number | null | undefined };
   }
 }
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
@@ -223,7 +224,7 @@ function begin(st: State, id: number, b: NonNullable<ReturnType<typeof weighties
     `${fullName(p)} now looks to ${fullName(st.pawns[b.lord])} (${b.kind === 'service' ? 'in service' : 'in his debt'}).`,
     { kind: 'follower', pawn: id, other: b.lord, reason: b.kind, ...(hh ? atHousehold(st, hh) : {}) },
   );
-  emit(st, 'tieChanged', { follower: id, lord: b.lord });
+  emit(st, 'follower', { follower: id, lord: b.lord });
   follow(st, id);
 }
 // A tie of id's own ended, `why` a key of WHY: told, and those of its household who followed it through their head go with it
@@ -242,7 +243,7 @@ function end(st: State, id: number, why: keyof typeof WHY) {
       ...(hh ? atHousehold(st, hh) : {}),
     });
   }
-  emit(st, 'tieChanged', { follower: id, lord });
+  emit(st, 'follower', { follower: id, lord });
   if (hh && hh.holder === id)
     for (const m of hh.members) if (m !== id && lordOf(st, m) === lord && !bondTo(st, m, lord)) setLord(st, m, null);
 }
@@ -367,7 +368,7 @@ function clientsOf(st: State, hh: Household) {
 // tie breaks). One that follows its head through no bond of its own takes its own lord when it has a bond.
 function take(st: State, j: number) {
   const p = st.pawns[j];
-  if (!p.alive || p.age < 16) return;
+  if (!p.alive || !ofAge(st, p)) return;
   const l = lordOf(st, j);
   if (l !== null && bondTo(st, j, l)) return;
   const b = weightiest(st, j);

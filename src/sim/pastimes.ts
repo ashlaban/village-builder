@@ -2,7 +2,7 @@
 import type { State, Pawn, Agent, CommandOf, VerbArgs } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
-import { DAY, AGES, cal } from './rules.ts';
+import { DAY, cal } from './rules.ts';
 import { CHILD } from './roles.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
@@ -13,6 +13,7 @@ import { atHome, callerRule } from './encounters.ts';
 import { companyFor, opinionOf } from './relations.ts';
 import { unbound, tileAt, placeOf, travelling } from './pose.ts';
 import { goingHome, waiting } from './standing.ts';
+import { atLeast, stage } from './ages.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -43,11 +44,8 @@ const PASTIME = {
   weights: { visit: 2, green: 1, fire: 1, play: 2 },
   winter: 3,
   old: 2,
-  oldFrom: AGES.hands[1],
   weak: 2,
   weakUnder: 50,
-  play: [CHILD.from, AGES.hands[0]],
-  visit: AGES.hands[0],
   walk: 400,
   yard: 60,
   callers: 6,
@@ -179,7 +177,7 @@ const PASTIMES: Record<string, Pastime> = {
   // its sociability, tried before the draw)
   company: {
     name: 'Keep company',
-    who: (st: State, a, p: Pawn) => (age(st, p) >= PASTIME.play[1] ? null : 'children play'),
+    who: (st: State, a, p: Pawn) => (atLeast(st, p, 'youth') ? null : 'children play'),
     partner: true,
     withWhy(st: State, a, p: Pawn, id: number) {
       const b = st.agents[id];
@@ -200,7 +198,7 @@ const PASTIMES: Record<string, Pastime> = {
   visit: {
     name: 'Visit',
     who: (st: State, a, p: Pawn) =>
-      age(st, p) < PASTIME.visit
+      !atLeast(st, p, 'youth')
         ? 'it is too young to go visiting'
         : villageOf(st, p) === null
           ? 'it has no village'
@@ -228,11 +226,7 @@ const PASTIMES: Record<string, Pastime> = {
   green: {
     name: 'Go to the green',
     who: (st: State, a, p: Pawn) =>
-      age(st, p) < PASTIME.play[1]
-        ? 'children play'
-        : (villageOf(st, p) || {}).green
-          ? null
-          : 'its village has no green',
+      !atLeast(st, p, 'youth') ? 'children play' : (villageOf(st, p) || {}).green ? null : 'its village has no green',
     weight: (st: State, a, p: Pawn) => {
       const v = villageOf(st, p);
       if (!v) throw new Error(`pawn ${p.id} has no village green`);
@@ -254,11 +248,10 @@ const PASTIMES: Record<string, Pastime> = {
     weight: (st: State, a, p: Pawn, c) =>
       PASTIME.weights.fire *
       (c.season === WINTER ? PASTIME.winter : 1) *
-      (age(st, p) >= PASTIME.oldFrom ? PASTIME.old : 1) *
+      (atLeast(st, p, 'old') ? PASTIME.old : 1) *
       (p.health < PASTIME.weakUnder ? PASTIME.weak : 1),
     at: (st: State, a, p: Pawn) => {
-      if (cal(st.t).season === WINTER || age(st, p) >= PASTIME.oldFrom || p.health < PASTIME.weakUnder)
-        return { home: true };
+      if (cal(st.t).season === WINTER || atLeast(st, p, 'old') || p.health < PASTIME.weakUnder) return { home: true };
       const f = farmOf(st, p);
       if (!f) throw new Error(`pawn ${p.id} lives on no farm to sit at`);
       return { ...spot(st, f.house, [26, 12]), farm: f.id };
@@ -276,8 +269,7 @@ const PASTIMES: Record<string, Pastime> = {
   play: {
     name: 'Go and play',
     who: (st: State, a, p: Pawn) => {
-      const y = age(st, p);
-      return y >= PASTIME.play[0] && y < PASTIME.play[1] && farmOf(st, p) ? null : 'it is not of an age to play';
+      return stage(st, p) === 'child' && farmOf(st, p) ? null : 'it is not of an age to play';
     },
     weight: () => PASTIME.weights.play,
     at(st: State, a, p: Pawn) {

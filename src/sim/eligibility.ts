@@ -4,15 +4,17 @@ import * as M_sim_roles from './roles.ts';
 import { villageOf } from './records.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
+import * as Projects from './projects.ts';
 
 const HELP = M_sim_roles.MATCH.help;
 
 // A hand lent to another household today (sim/hands, VB-470) helps with its field work, of the kinds help takes: a gift, nothing owed.
+// A hand hired for the household's project (sim/hands hireForProject) works that project's open step instead.
 const helps = (st: State, t: Asked, p: Pawn) =>
   t.owner.type === 'household' &&
   t.kind !== undefined &&
-  HELP.kinds.includes(t.kind) &&
-  Hands.on(st, p.id) === t.owner.id;
+  Hands.on(st, p.id) === t.owner.id &&
+  (Hands.forProject(st, p.id) ? Projects.onProject(st, t as Job) !== null : HELP.kinds.includes(t.kind));
 // The task a basis is asked of: a job, or the owner alone of a work opportunity not yet posted (sim/opportunities).
 type Asked = Partial<Job> & Pick<Job, 'owner'>;
 // A basis is a check of (st, task, pawn); the first that holds is the answer, so later bases (debtor, hired) are added

@@ -7,7 +7,7 @@ const VB = require('../src/load.js');
 const F = VB['sim/fieldplans'],
   { age } = VB['sim/records'],
   { YEAR } = VB['sim/rules'];
-const st = { pawns: [], t: 0 };
+const st = { pawns: [], t: 0, ECON: VB['sim/rules'].ECON };
 const mk = (years, big) => {
   st.pawns.push({ died: null, born: -years * YEAR });
   const p = st.pawns[st.pawns.length - 1];

@@ -942,12 +942,14 @@ export interface GiftStop {
   as?: 'rent' | 'share'; // what the grain is booked as when fetched in (VB-1960, VB-1175)
   stake?: number; // a pawn's stake fetched to its home: the pawn (VB-1696)
   farm?: number; // with stake: the farmstead it lay at
+  good?: string; // the good that lies there, absent for grain (sim/deal: every deal's goods are handed over alike)
 }
 // A gift carried to household `to` (sim/gifts; VB-291): n grain by crop.
 export interface CarriedGift {
   to: number;
   n: number;
   parts: Record<string, number>;
+  good?: string; // absent for grain
 }
 // A gift fetched for household `to`, or hauled from it to village `village`'s store (sim/gifts; VB-461, VB-849): the grain on the
 // bearer's back (held) by crop, the places still to fetch from, and what the load in hand was (from, keep, start, loan).
@@ -964,6 +966,7 @@ export interface FetchedGift {
   loan?: boolean;
   as?: 'rent' | 'share';
   stake?: number; // a load of a pawn's stake (VB-1696)
+  good?: string; // the good of the load in hand, absent for grain
 }
 export type Gift = CarriedGift | FetchedGift;
 // A pawn's stay away from home (sim/away, @state st.away[]): a journey (sim/journeys) or a lodging; the fields sim/away describes.
@@ -1370,7 +1373,7 @@ export interface LoanObligation extends ObligationBase {
 }
 /** A sibling's share, a wage or a rent: the common fields only. */
 export interface PlainObligation extends ObligationBase {
-  kind: 'share' | 'wage' | 'rent';
+  kind: 'share' | 'wage' | 'rent' | 'order';
 }
 // A lot in a dealer's load at the fair (sim/fair, @state pawn.load): units of a good; grain's rations by crop; a larder good's spoiling
 // hour; an animal's record (the lot one head); got: taken in a swap, to be passed on.

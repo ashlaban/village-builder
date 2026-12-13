@@ -15,6 +15,7 @@ import { avradOf } from './soil.ts';
 import { ownerOf } from './ownership.ts';
 import { book, opinionOf } from './relations.ts';
 import { floorOf } from './hunger.ts';
+import * as Lying from './lying.ts';
 
 // @tunable LOAN: the terms of every loan, of grain (sim/loans) or for goods (design.md, Grain loans; Interest and due; Overdue and
 // default). Grain is lent in whole sacks; a lender refuses one whose holder it holds below `enmity` in opinion; what custom adds to
@@ -86,17 +87,19 @@ function owing(st: State, seller: Household, buyer: Household, n: number) {
   if (rest > TOLERANCE && by !== null && buyer.holder !== null && by !== buyer.holder) book(st, by, buyer.holder, rest);
   return promised;
 }
-// Household `buyer` pays household `seller` n rations for goods (a sale's `why`): in its grain above its floor at once, the rest owing.
-// Returns {paid, promised} in rations; the rest was goodwill.
+// Household `buyer` pays household `seller` n rations for goods: in its grain above its floor at once, set down at its own house as the
+// seller's (put straight in on one farmstead), which the seller's household brings home as grain of its own left lying (sim/lying, the
+// job leftGrain): nothing teleports; the rest owing. Returns {paid, promised} in rations; the rest was goodwill.
 function settle(st: State, seller: Household, buyer: Household, n: number) {
-  const fromName = st.farmsteads[seller.farmstead].name,
-    toName = st.farmsteads[buyer.farmstead].name,
+  const f = st.farmsteads[buyer.farmstead],
     grain = Math.min(n, Math.max(0, Stores.grainOf(buyer) - floorOf(st, buyer)));
   let paid = 0;
   if (grain > TOLERANCE) {
     const parts: Record<string, number> = {};
-    paid = Stores.takeSpare(st, buyer, grain, { kind: 'sale', to: fromName }, parts);
-    Stores.put(st, seller, 'grain', paid, { kind: 'sale', from: toName }, parts);
+    paid = Stores.takeSpare(st, buyer, grain, { kind: 'sale', to: st.farmsteads[seller.farmstead].name }, parts);
+    if (buyer.farmstead === seller.farmstead)
+      Stores.put(st, seller, 'grain', paid, { kind: 'sale', from: f.name }, parts);
+    else Lying.leave(st, 'leftGrain', paid, f.house, { type: 'household', id: seller.id }, { of: { parts } });
   }
   return { paid, promised: owing(st, seller, buyer, n - paid) };
 }

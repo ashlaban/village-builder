@@ -2,6 +2,7 @@
 // and how hands are matched to tasks (MATCH)
 
 import type { Pawn } from '../types.ts';
+import { AGES } from './ages.ts';
 
 // A role's row: its title (and the Swedish word), its rank 0 to 10 of each type of work and its exceptions by job kind; prio (each
 // kind's rank) and ranks (by the head pair's absent roles) are filled in at load by sim/kinds.
@@ -182,9 +183,9 @@ function absentMask(holder: number, ps: Pawn[]) {
 }
 // @tunable CHILD: a child's working rate, by its age
 // Children of 7 to 13 work at a reduced rate: 0.3 at 7, rising 0.1 a year to 0.9 at 13; under 7 they take no jobs.
-const CHILD = { from: 7, base: 0.3, perYear: 0.1 };
+const CHILD = { base: 0.3, perYear: 0.1 }; // from sim/ages AGES.child
 const workRate = (role: string, age: number) =>
-  role === 'child' ? Math.min(1, CHILD.base + CHILD.perYear * (age - CHILD.from)) : 1;
+  role === 'child' ? Math.min(1, CHILD.base + CHILD.perYear * (age - AGES.child)) : 1;
 // @tunable MATCH: the fit of a pawn for a task, the head's day, help between households
 // The fit of a pawn for a job (sim/fit): its role's priority for the kind times the job's urgency, less distanceWeight for each step
 // from home; a good fit (priority above poorFit) never falls under `floor`. The head allots a household's day by it (VB-466); a
@@ -214,7 +215,6 @@ const MATCH = {
   // asked lends its adults of `minAge` or more for work of the `kinds` when `factor`, plus `kin` for near kin of the asker, plus its
   // opinion of the asker, is above nothing. The tie of a helper with each adult helped rises by `tie` for each `tieHours` it gave.
   help: {
-    minAge: 14,
     kinds: ['plow', 'sow', 'reap', 'haul', 'thresh', 'clear', 'break', 'mend'],
     factor: 0.5,
     kin: 1,

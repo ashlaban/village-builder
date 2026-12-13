@@ -49,7 +49,7 @@ const make = () => {
   for (const h of st.households)
     if (h !== B) Stores.put(st, h, Stores.grainGood('barley'), VB['sim/fieldplans'].yearlyRations(st, h), 'harvest');
   const adults = A.members.filter(
-    (id) => st.pawns[id].alive && age(st, st.pawns[id]) >= MATCH.help.minAge && id !== A.holder,
+    (id) => st.pawns[id].alive && age(st, st.pawns[id]) >= VB['sim/ages'].AGES.youth && id !== A.holder,
   );
   st.demand = adults;
   return { st, A, B, j, dropAll };
@@ -114,4 +114,47 @@ const make = () => {
   assert.strictEqual(st.obligations[oid].status, 'overdue', 'overdue like a loan');
   void before;
 }
-console.log('hired ok');
+// ---- hands hired for a project, paid in grain (Kim, 13 Dec 2026: grain buys hours) ----
+{
+  const { st, A, B } = make();
+  Hands.HANDS.asks = 3;
+  const Projects = VB['sim/projects'],
+    { emit } = VB['sim/events'],
+    tile = st.farmsteads[B.farmstead].house;
+  // a project of its own under way (as sim/projectplans makes one on projectBegun): one step of building work at the farm
+  emit(st, 'projectBegun', {
+    type: 'household',
+    id: B.id,
+    project: { what: 'barn', steps: [{ kind: 'booth', place: tile, hours: 40 }] },
+  });
+  const plan = Projects.ownOf(st, B.id),
+    step = plan.steps[plan.open];
+  st.handsToday = undefined;
+  Hands.hireForProject(st, B); // grain at a year's need: nothing to spare beyond the means
+  assert.ok(!st.handsToday || !Object.values(st.handsToday.by).some((e) => e[5]), 'no surplus, no hire');
+  Stores.put(st, B, Stores.grainGood('barley'), 3000, 'harvest');
+  Hands.hireForProject(st, B);
+  const hired = Object.entries(st.handsToday.by).filter(([, e]) => e[5]);
+  assert.ok(hired.length >= 1 && hired.length <= Hands.HIRE.most, `hired for the project ${hired.length}`);
+  const id = +hired[0][0];
+  assert.ok(Hands.forProject(st, id) && st.pawns[id].household === A.id);
+  const pj = Jobs.post(st, `${step.kind}:test`, step.kind, { type: 'household', id: B.id }, step.place, {});
+  assert.strictEqual(eligible(st, pj, st.pawns[id]), 'hired', 'the hand works the project step');
+  const fB = st.farmsteads[B.farmstead],
+    fd = fB.fields[0];
+  assert.strictEqual(
+    eligible(st, { owner: { type: 'household', id: B.id }, kind: 'plow', site: fd.tile }, st.pawns[id]),
+    null,
+    'and not the field work',
+  );
+  // the wage at the day's end, between the customary 3 rations a day and an hour of land work
+  const before = Stores.grainOf(B),
+    e = st.handsToday.by[id];
+  e[2] = 8;
+  Hands.release(st, id);
+  const paid = before - Stores.grainOf(B);
+  assert.ok(paid > 3 && paid < 8, `a day's project wage ${paid}`);
+}
+console.log(
+  'hired ok: hands hired after the asks, the wage paid at the day end, a project hand works the project for grain',
+);

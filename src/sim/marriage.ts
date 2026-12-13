@@ -1,7 +1,7 @@
 // @sys sim/marriage [agency]: a marriage (wed, the marry verb's act), the handover in life (the holder's rule for offering it, and the basis
 import type { Answer, Betrothal, CommandOf, Household, Offer, Source, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { MARRIAGE, ASK, HUNGER, HANDOVER, AGES, ECON, YEAR, YEAR_DAYS } from './rules.ts';
+import { MARRIAGE, ASK, HUNGER, HANDOVER, ECON, YEAR, YEAR_DAYS } from './rules.ts';
 import { emit, on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { trustOfHolder } from './ownership.ts';
@@ -36,12 +36,13 @@ import { refreshRoles, membersOf, handOn, heirFor, extinct, setGuardian, transfe
 import { goBack } from './trust.ts';
 import { meansOf, sideScore, askerOf, askedOf, askedBy, asksMatch } from './matching.ts';
 import * as Courting from './courting.ts';
+import { atLeast, ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
     betrothed: { man: number; woman: number };
     matchRefused: { by: number; side: number };
-    wed: { a: number; b: number };
+    married: { a: number; b: number };
   }
 }
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
@@ -97,7 +98,7 @@ function wed(st: State, mId: number, fId: number, home: number) {
     personEvent(st, id, 'married', `Married ${fullName(st.pawns[id === mId ? fId : mId])}`, false);
     st.rigDirty.add(id); // recorded below
   }
-  emit(st, 'wed', { a: mId, b: fId }); // newly married (sim/mood, VB-062)
+  emit(st, 'married', { a: mId, b: fId }); // newly married (sim/mood, VB-062)
   const fm = st.farmsteads[st.households[home].farmstead],
     away = [m, f].filter((q) => stayOf(st, q.id)); // from another village: and sets out for it (VB-287)
   const out = away.length
@@ -129,7 +130,7 @@ function wed(st: State, mId: number, fId: number, home: number) {
 function lineOf(st: State, hh: Household, passed: number[] | null = null) {
   const asked: { id: number; no: string | null }[] = [];
   heirRanking(st, hh, null, false, null, null, asked);
-  return asked.filter((e) => st.pawns[e.id].age >= 18 && !(passed && passed.includes(e.id)));
+  return asked.filter((e) => ofAge(st, st.pawns[e.id]) && !(passed && passed.includes(e.id)));
 }
 // @state household.expected (VB-1314): absent or null, else {heir (the first in line when the custom's time came), since (game hours)}:
 //   the custom's time has come and the holder holds out. Set at a weighing (handover) that does not offer, cleared at the next that
@@ -185,14 +186,14 @@ function handover(st: State, hh: Household, rank: (id: number) => number[], due:
     old = hh.holder,
     po = st.pawns[old],
     heir = rank(hh.id)[0];
-  if (heir === undefined || st.pawns[heir].age < 18) {
+  if (heir === undefined || !ofAge(st, st.pawns[heir])) {
     if (hh.expected) hh.expected = null; // nobody grown in line: nothing is expected
     return null;
   }
   const ph = st.pawns[heir],
     sp = spouseOf(st, heir),
     married = sp !== null && ph.household === hh.id,
-    time = cu.handover === 'marriage' ? married : cu.handover === 'age60' && po.age >= 60;
+    time = cu.handover === 'marriage' ? married : cu.handover === 'age60' && atLeast(st, po, 'old');
   if (hh.expected && hh.expected.heir !== heir) hh.expected = null; // another first in line
   if (unplanned(st, old)) {
     if (time) expect(st, hh, heir); // an unplanned holder's controller chooses; holding out costs it the same (VB-1776)
@@ -203,7 +204,7 @@ function handover(st: State, hh: Household, rank: (id: number) => number[], due:
     w =
       HANDOVER.custom * (time ? 1 : 0) +
       HANDOVER.years * Math.max(0, po.age - HANDOVER.from) +
-      HANDOVER.weak * (po.age < AGES.hands[1] ? 0 : 1) +
+      HANDOVER.weak * (atLeast(st, po, 'old') ? 1 : 0) +
       HANDOVER.wish * wish +
       HANDOVER.opinion * opinionOf(st, old, heir) -
       HANDOVER.keep * keepShare(st, hh);
@@ -365,7 +366,7 @@ register('renounce', {
       extinct(st, hh);
       return;
     }
-    if (st.pawns[next].age < 18) setGuardian(st, hh, next);
+    if (!ofAge(st, st.pawns[next])) setGuardian(st, hh, next);
     const touched = [hh.id, st.pawns[c.actor].household, st.pawns[next].household];
     transfer(st, hh, next, 'death', dead);
     refreshRoles(st, membersOf(st, [...touched, st.pawns[next].household]));

@@ -24,6 +24,7 @@ import { trample } from './fields.ts';
 import { isStanding } from './landyear.ts';
 import { fenceCondition } from './belongings.ts';
 import { jobs, goals } from './tasks.ts';
+import { AGES } from './ages.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -272,7 +273,7 @@ const huntingGoal: GoalKind = {
 goals('sim/deer', { hunting: [huntingGoal, 2090] });
 // The job kind (sim/kinds registers it, with the urgency of the household's spare food, fishing's until it took its worth from
 // sim/value): in autumn and winter, a trip to the house's hunting ground; foraging work for the men alone (ROLES' exceptions), from
-// DEER.hunt.minAge. The pawn comes home with or without a kill.
+// AGES.youth (sim/ages). The pawn comes home with or without a kill.
 const KIND = {
   verb: 'Hunting roe deer',
   go: 'Going hunting',
@@ -285,7 +286,7 @@ const KIND = {
   hours: DEER.hunt.hours,
   hands: 1,
   type: 'foraging',
-  minAge: DEER.hunt.minAge,
+  minAge: AGES.youth,
   spot: onTile('roaming'),
   // by the household's spare food (sim/hunger; fishing's until it took its worth, sim/value)
   urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => spareUrgency(st, j, U),

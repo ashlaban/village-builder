@@ -14,6 +14,7 @@ import { passField } from './fields.ts';
 import { avradOf } from './soil.ts';
 import { splitSite, startPlot, newHearthWhy } from './expansion.ts';
 import { hasPlot } from './allotment.ts';
+import { ofAge } from './ages.ts';
 // heirs): at a handover under "land split between heirs" the farm's fields are divided between the heir and the siblings who want land;
 // a sibling's fields are split off and owned by it (sim/ownership's titles, basis `inherited`), worked by the old household for their
 // avrad (the obligation `rent`, sim/soil AVRAD: Kim, 13 Dec 2026, one rent rule for every let holding) until the house the village
@@ -29,7 +30,7 @@ const BASIS = 'inherited';
 // spouse's, and living in the farm's village.
 function wantsLand(st: State, q: number, f: Farmstead) {
   const p = st.pawns[q];
-  return p.alive && p.age >= 18 && !landed(st, q) && !hasPlot(st, q) && settlementIdOf(st, p) === f.village;
+  return p.alive && ofAge(st, p) && !landed(st, q) && !hasPlot(st, q) && settlementIdOf(st, p) === f.village;
 }
 type Part = [number, number];
 // The fields each of `parts` ([[pawn id, weight]], the heir first) gets of n, in proportion to the weights by the largest remainders

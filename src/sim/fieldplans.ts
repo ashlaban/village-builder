@@ -23,6 +23,7 @@ import { trusted } from './yields.ts';
 import * as Stores from './stores.ts';
 import { seedPer } from './hunger.ts';
 import { rotationOf, courseFor } from './rotations.ts';
+import { atLeast, rationOf } from './ages.ts';
 
 const REACH = 4,
   SCRUB_HOURS = 10,
@@ -33,7 +34,7 @@ function yearlyRations(st: State, hh: Household) {
   let n = 0;
   for (const id of hh.members) {
     const p = st.pawns[id];
-    if (p.died === null) n += age(st, p) >= 14 ? ECON.ration.adult : ECON.ration.child;
+    if (p.died === null) n += rationOf(st, p);
   }
   return n * YEAR_DAYS;
 }

@@ -73,7 +73,7 @@ function feel(st: State, id: number, key: PawnMod['key']) {
   list.push({ key, until: st.t + MOOD[key].days * DAY });
   p.mods = list;
 }
-on('wed', 'sim/mood', (st: State, e) => {
+on('married', 'sim/mood', (st: State, e) => {
   feel(st, e.a, 'married');
   feel(st, e.b, 'married');
 });

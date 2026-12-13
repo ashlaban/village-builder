@@ -25,7 +25,7 @@ import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
 import * as Norms from './norms.ts';
-import { cal, DAY, WORK, AGES, TICKS, SEASON_DAYS, YEAR_DAYS, GOODWILL, ASK } from './rules.ts';
+import { cal, DAY, WORK, TICKS, SEASON_DAYS, YEAR_DAYS, GOODWILL, ASK } from './rules.ts';
 import { VALUE, foodDays } from './value.ts';
 import { CROPS } from './crops.ts';
 import { CHILD, MATCH } from './roles.ts';
@@ -53,6 +53,7 @@ import { planOf } from './plans.ts';
 import * as Projects from './projects.ts';
 import { workOfTarget, fieldYield, estimate } from './estimate.ts';
 import { VOICE, grantsOf, inForce, seasonKey, handsOf } from './grants.ts';
+import { atLeast, stage } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -93,10 +94,10 @@ const { levyNorm } = Customs;
 // its position, the adult row. A lodger (neither kin nor under contract) has no way in yet (VB-1803), so none is classed one.
 function rowOf(st: State, hh: Household, p: Pawn) {
   if (p.id === hh.holder || (hh.holder !== null && spouseOf(st, hh.holder) === p.id)) return null;
-  const a = age(st, p);
-  if (a < CHILD.from) return null;
+  const s = stage(st, p);
+  if (s === 'small') return null;
   if (p.retired) return 'elder';
-  if (a < AGES.hands[0]) return 'child';
+  if (s === 'child') return 'child';
   return p.servant ? 'servant' : 'adult';
 }
 VB.counter(
@@ -876,7 +877,7 @@ function unnamed(st: State, o: DaysObligation) {
 // An adult of household hh who may be sent: alive, a member, not retired, of the age help takes.
 const able = (st: State, hh: Household, id: number) => {
   const p = st.pawns[id];
-  return !!p && p.alive && p.household === hh.id && !p.retired && age(st, p) >= MATCH.help.minAge;
+  return !!p && p.alive && p.household === hh.id && !p.retired && atLeast(st, p, 'youth');
 };
 // ---- the verb levy: a levier's agent lays a levy with its terms ----
 // args: {debtor (a party: a household, or a village whose lots are its households'), creditor (default: the actor's household), source
@@ -901,11 +902,10 @@ function levyWhy(st: State, actor: number, a: VerbArgs['levy']) {
   return null;
 }
 // A village's levy of D days split into its households' lots (design.md, Lots) by `rule`, the village's custom of lots: 'fields' (the
-// default: in proportion to the fields each holds, so one with none owes none), 'adults' (to its adults of LOT_AGE and over, not
+// default: in proportion to the fields each holds, so one with none owes none), 'adults' (to its members of youth and over (sim/ages), not
 // retired) or 'equal'. Whole days by the largest remainder, ties in turn by the household's id against the year; `room(id)`, where
 // given, the most a household may take more (OUTER.lotMax less its lots this season): the days past it go to the others in the same
 // way, and what none can take is left. [lots ([[household id, days]], by id), rest (days left unplaced)].
-const LOT_AGE = 15;
 VB.counter(
   'routineLots',
   "A routine's levy split into its households' lots, a household weighed a round (sim/levies split, VB-1768)",
@@ -925,7 +925,7 @@ function split(
     let w = 1;
     if (rule === 'fields') w = f.fields.length;
     else if (rule === 'adults')
-      w = hh.members.filter((id: number) => able(st, hh, id) && age(st, st.pawns[id]) >= LOT_AGE).length;
+      w = hh.members.filter((id: number) => able(st, hh, id) && atLeast(st, st.pawns[id], 'youth')).length;
     const r = room ? Math.max(0, room(hh.id)) : Infinity;
     if (w > 0 && r > 0) hs.push({ id: hh.id, w, r, n: 0 });
   }

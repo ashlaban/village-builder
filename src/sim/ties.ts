@@ -80,12 +80,11 @@ const SOCIAL = {
     to: 22,
     every: 4,
     chance: 1,
-    minAge: 4,
     sample: 8,
     good: 0.15,
     cross: 0.08,
     kin: 0.15,
-    young: [16, 30],
+    young: 30, // the young: of age (sim/ages) and up to this age
     youngBonus: 2,
     bubbleHours: 0.5,
     quarrel: 0.05, // a talk of cross words becomes a quarrel at this times the two tempers' sum (VB-520)
@@ -109,10 +108,6 @@ const SOCIAL = {
   // VB-1106: at 0.1 one telling in five was a second telling of the same pair (populous small seed 7, 20 years); at 0.2, one in 75,
   // and a close friendship is left where the two are no longer friends (the friend line)
   back: 0.2,
-  // The age of account (VB-1106): the lawful age of the Norse and Anglo-Saxon laws, 12, below which a child answered for nothing it
-  // did. Between a pawn below it and anyone, chemistry counts only where it is liking (the opinion's affinity is not below 0), and
-  // cross words become no quarrel: no memory, no event. A physical fact of childhood, not a custom.
-  account: 12,
   closeFriend: 0.45,
   enemy: -0.5,
   seek: 0.5,

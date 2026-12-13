@@ -109,7 +109,7 @@ const at = (st, t) => {
     barrel(st, host);
     assert.strictEqual(callAle(st, host), true);
     const asked = ales(st)[0].asked.map((g) => g.id),
-      away = [...other.members, ...other2.members].filter((id) => Sim.age(st, st.pawns[id]) >= 16);
+      away = [...other.members, ...other2.members].filter((id) => VB['sim/ages'].ofAge(st, st.pawns[id]));
     assert.strictEqual(
       away.some((id) => asked.includes(id)),
       far,
@@ -239,7 +239,7 @@ console.log('ale evening and rite ok');
     live(st)
       .filter((h) => st.farmsteads[h.farmstead].village === vid)
       .flatMap((h) => h.members)
-      .filter((m) => st.pawns[m].alive && VB['sim/records'].age(st, st.pawns[m]) >= 16);
+      .filter((m) => st.pawns[m].alive && VB['sim/ages'].ofAge(st, st.pawns[m]));
   const day = (st, season, sday) =>
     at(st, (season * 100 + sday) * 0 + Sim.cal.length * 0 + (season * VB['sim/rules'].SEASON_DAYS + sday) * DAY);
   {

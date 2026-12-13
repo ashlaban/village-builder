@@ -44,6 +44,7 @@ import { score, urgency, bid, matchBar, joined, allotted, workCommand, jobsFor }
 import { windowEnd, doyOf } from './windows.ts';
 import * as Byre from './byre.ts';
 import { callOf } from './standing.ts';
+import { atLeast } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -1147,6 +1148,10 @@ function allotDays(st: State, ids: Iterable<number>, c: Cal) {
   // once every day is allotted, so that the heads asked answer by their own (VB-470)
   if (ask)
     for (const [id, short] of ask) if (!st.households[id].dissolved) Hands.askFor(st, st.households[id], short, c);
+  // then hands hired for projects, paid in grain (Kim, 13 Dec 2026: grain buys hours)
+  if (ask)
+    for (const id of [...ids].sort((x, y) => x - y))
+      if (st.households[id] && !st.households[id].dissolved) Hands.hireForProject(st, st.households[id]);
 }
 VB.counter(
   'eveningAsk',
@@ -1229,7 +1234,7 @@ function dayDue(st: State, id: number) {
   // as dayCmd takes them: a levied member's entries within its levy only (past it, its hours are its own)
   const hh = st.households[p.household],
     c = cal(st.t),
-    levied = list.length > 0 && age(st, p) >= CHILD.from && Levies.levied(st, hh, p);
+    levied = list.length > 0 && atLeast(st, p, 'child') && Levies.levied(st, hh, p);
   if (levied && !(Levies.capacity(st, hh, p, c) > 1e-9)) return false;
   const fits = day.fits && day.fits[id],
     own = Steps.pawnPlan(st, id), // a task of its own plan is the member's own, though its job is on its list
@@ -1287,7 +1292,7 @@ function dayCmd(st: State, a: Agent, c: Cal): Command | typeof CALLED | null {
   // a levied member takes the head's tasks of its list while its levy has room today; past it, and once no such task is left, its
   // hours are its own (VB-1762; design.md section 7, What own hours are for): it weighs giving one leg of the first task past the
   // levy that has room (sim/levies gives), and else goes to its own time. The head pair, not levied, work their own plan's list.
-  const levied = list.length > 0 && age(st, p) >= CHILD.from && Levies.levied(st, hh, p),
+  const levied = list.length > 0 && atLeast(st, p, 'child') && Levies.levied(st, hh, p),
     room = !levied || Levies.capacity(st, hh, p, c) > 1e-9,
     fits = day0.fits && day0.fits[a.id];
   let past: Job | null = null,
@@ -1478,7 +1483,7 @@ register('assign', {
       const why = dayWhy(st, c, a.to);
       if (why) return why;
       if (!dutyTypes().has(a.duty)) return `${a.duty} is not a type of recurring work without a window`;
-      return age(st, st.pawns[a.to]) < CHILD.from ? `pawn ${a.to} is too young for a duty` : null;
+      return !atLeast(st, st.pawns[a.to], 'child') ? `pawn ${a.to} is too young for a duty` : null;
     }
     const why = dayWhy(st, c, a.from) || dayWhy(st, c, a.to);
     if (why) return why;
@@ -1490,7 +1495,7 @@ register('assign', {
     const fk = day.fits && k >= 0 ? day.fits[a.to][k] : null;
     if (k >= 0 && (fk === null || fk > 0)) return `task ${a.key} is given to pawn ${a.to} already`;
     if (!j) return `there is no task ${a.key}`;
-    if (age(st, st.pawns[a.to]) < CHILD.from || !eligible(st, j, st.pawns[a.to]))
+    if (!atLeast(st, st.pawns[a.to], 'child') || !eligible(st, j, st.pawns[a.to]))
       return `task ${a.key} is not pawn ${a.to}'s to take`;
     return demandWhy(st, c, a.to, assignPast(st, c));
   },
@@ -1598,7 +1603,7 @@ function takeWhy(st: State, id: number) {
   const p = st.pawns[id],
     hh = p && p.died === null && p.household !== null ? st.households[p.household] : null;
   if (!hh || hh.dissolved || hh.holder === null || hh.holder === id) return `pawn ${id} owes no household hours`;
-  if (age(st, p) < CHILD.from || !Levies.levied(st, hh, p)) return `pawn ${id} owes no household hours`;
+  if (!atLeast(st, p, 'child') || !Levies.levied(st, hh, p)) return `pawn ${id} owes no household hours`;
   const a = st.agents[id],
     c = cal(st.t);
   if (a.taking > st.tick) return `pawn ${id} is keeping its hours already`;

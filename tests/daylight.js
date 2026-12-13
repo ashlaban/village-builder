@@ -24,8 +24,9 @@ for (let doy = 0; doy < Sim.YEAR_DAYS; doy++) {
     len = (b - a + 24) % 24;
   check(len >= 3.99 && len <= 8.01, `day ${doy}: dark lasts ${len}`);
 }
-// nobody works in the dark: over a founders year, no pawn is out on a job while Sim.dark(c) says it is dark. A pawn may still
-// carry a load home after 18:00 (deliveries are finished first), so the hours just after work are not checked.
+// nobody works in the dark: over a founders year, no pawn is at work on a job (its leg a 'work', sim/legs) while Sim.dark(c) says it
+// is dark. A walk is not work: a pawn may still carry a load home late, or walk back from a long trip (Kim, 13 Dec 2026: a trip ending
+// late is no problem in itself), so only the working itself is checked.
 const inDark = (h, [a, b]) => (a > b ? h >= a || h < b : h >= a && h < b);
 // seed 3 (7 before VB-1951 moved the farms: a peat or clay pit 15 tiles out, 6 hours' walk home with a load)
 const G = VB.gen,
@@ -40,9 +41,9 @@ for (let h = 0; h < 2 * 24 * 12; h++) {
   const c = Sim.cal(st.t);
   if (inDark(c.hour, Sim.dark(c))) {
     hours++;
-    if (st.agents.some((a) => !a.inside && st.pawns[a.id].alive && a.job)) out++;
+    if (st.agents.some((a) => !a.inside && st.pawns[a.id].alive && a.job && a.leg && a.leg.kind === 'work')) out++;
   }
 }
-check(hours > 0 && out === 0, `${out} of ${hours} dark hours had a pawn out on a job`);
+check(hours > 0 && out === 0, `${out} of ${hours} dark hours had a pawn at work on a job`);
 if (failed) process.exit(1);
 console.log('daylight ok');

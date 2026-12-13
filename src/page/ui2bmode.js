@@ -46,7 +46,7 @@ function bRole() {
 function bPawns() {
   const { id, hh } = playedHouse(),
     role = bRole(),
-    workAge = VB['sim/rules'].AGES.hands[0],
+    workAge = VB['sim/ages'].AGES.youth,
     ids = hh ? (hh.members || []).filter((m) => st.pawns[m] && st.pawns[m].alive) : [id];
   if (!ids.includes(id)) ids.unshift(id);
   return ids.map((m) => ({ id: m, ok: m === id || (role === 'household' && st.pawns[m].age >= workAge) }));

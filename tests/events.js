@@ -5,7 +5,7 @@ const assert = require('assert');
 const { scan, problems } = require('../tools/events.js');
 const kinds = scan();
 assert.deepStrictEqual(problems(kinds), []);
-for (const k of ['claimTaken', 'borderLost', 'bullLent'])
+for (const k of ['claimTaken', 'border', 'bullLent'])
   assert(
     kinds[k] && kinds[k].subscribers.every((s) => s.startsWith('sim/relations') || s.startsWith('sim/stories')),
     k,

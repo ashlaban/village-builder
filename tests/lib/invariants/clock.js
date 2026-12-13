@@ -325,7 +325,7 @@ module.exports = function check(st, bad, $) {
       // VB-1693: every dependant (a child under 7, one ill in bed) has a named living minder of 7 or over (sim/records pawn.minder)
       if (VB['sim/records'].dependant(st, p)) {
         const m = p.minder === null || p.minder === undefined ? null : st.pawns[p.minder];
-        if (!m || !m.alive || m.id === p.id || VB['sim/records'].age(st, m) < VB['sim/roles'].CHILD.from)
+        if (!m || !m.alive || m.id === p.id || VB['sim/records'].age(st, m) < VB['sim/ages'].AGES.child)
           bad.push(`pawns[${p.id}]: a dependant whose minder ${p.minder} is not a living pawn of 7 or over`);
       }
     } else {

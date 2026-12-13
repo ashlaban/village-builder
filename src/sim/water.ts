@@ -23,9 +23,9 @@ const yearOf = (t: number) => Math.floor(t / YEAR);
 // @tunable WATER: the fetch (design.md, Water by the site; Proposed, Kim's starting values of 23 November). search: the hours one way
 // beyond which a farm has no water in reach; marshShy: a household draws at a marsh only when no good source lies within this much
 // further walk one way; draw: the hours of drawing a trip's water with a yoke of two buckets. The fetch grows with the household
-// (VB-1586): hand, the people a trip by hand covers for a day; child, those a child under childUnder covers, with its one bucket;
+// (VB-1586): hand, the people a trip by hand covers for a day; child, those a child (under youth, sim/ages) covers, with its one bucket;
 // cart, those a trip with a cart's barrel covers; fill, the hours of filling the barrel.
-const WATER = { search: 8, marshShy: 0.5, draw: 0.1, hand: 6, child: 3, childUnder: 12, cart: 18, fill: 0.3 };
+const WATER = { search: 8, marshShy: 0.5, draw: 0.1, hand: 6, child: 3, cart: 18, fill: 0.3 };
 
 // What tile i costs to cross with no path, no field and no house on it: its biome's cost (sim/walking TERRAIN), a river's tile only at
 // a crossing, as a ford. It reads the generated fields alone, so the walk is the same whatever has been built or worn since.

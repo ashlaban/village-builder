@@ -16,6 +16,7 @@ import { release, walkTo, idle, free } from './agents.ts';
 import { pourAle, feast, surplus, FEAST } from './feast.ts';
 import { goingHome } from './standing.ts';
 import { afterLoad, byName } from './registry.ts';
+import { atLeast } from './ages.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -137,7 +138,6 @@ const villageTurn = (k: number, n: number, year: number) => {
   return n <= VILLAGE_STEPS ? j : Math.floor((j * VILLAGE_STEPS) / n);
 };
 const REACH = 12; // a day's walk, in hours (design.md, Between villages: Near and far): kin further away are not asked
-const MIN_AGE = SOCIAL.talk.minAge; // younger children stay at home
 const dayOf = (t: number) => Math.floor(t / DAY) * DAY;
 // The occasion o goes into the queue at its due time, after those due at the same time.
 function enqueue(st: State, o: Occasion) {
@@ -224,7 +224,7 @@ function guests(st: State, f: Farmstead, ids: number[], skip: number | null = nu
     if (seen.has(id) || id === skip) return null;
     seen.add(id);
     const p = st.pawns[id];
-    if (!p.alive || p.age < MIN_AGE || p.household === null) return null;
+    if (!p.alive || !atLeast(st, p, 'child') || p.household === null) return null;
     return st.households[p.household];
   };
   const rows: [number, Household][] = [];

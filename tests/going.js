@@ -28,7 +28,7 @@ const make = () => {
 };
 const issues = (st) => checkState(st).filter((x) => /gathering|away|lodger/.test(x));
 const hhOf = (st, v) => st.villages[v].farmsteads.map((f) => st.households[st.farmsteads[f].household]);
-const adult = (st, id) => VB['sim/records'].age(st, st.pawns[id]) >= G.adult;
+const adult = (st, id) => VB['sim/records'].age(st, st.pawns[id]) >= VB['sim/ages'].AGES.adult;
 
 // the meetings of autumn choose and settle the gathering; then each household is given grain to spare for its pack, and the host's
 // holders ale to pour

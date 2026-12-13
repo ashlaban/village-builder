@@ -55,7 +55,7 @@ const villageOfPawn = (p) => villageOfHousehold(p.household);
 // a move's reason: the event kind before its setOut, at its hour (the kinds that change a pawn's home)
 const REASON = {
   married: 'spouse',
-  wed: 'spouse',
+  married: 'spouse',
   service: 'servant',
   enteredService: 'servant',
   guardian: 'guardian',

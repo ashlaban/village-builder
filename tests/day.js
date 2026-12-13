@@ -44,8 +44,8 @@ for (const id of st.liveHouseholds) {
   for (const m of h.members) {
     const list = day.lists[m];
     assert.strictEqual(new Set(list).size, list.length, `pawn ${m}: each task once`);
-    if (age(st, st.pawns[m]) < CHILD.from)
-      assert.strictEqual(list.length, 0, `pawn ${m}, under ${CHILD.from}: no tasks`);
+    if (age(st, st.pawns[m]) < VB['sim/ages'].AGES.child)
+      assert.strictEqual(list.length, 0, `pawn ${m}, under ${VB['sim/ages'].AGES.child}: no tasks`);
   }
 }
 
@@ -83,7 +83,7 @@ for (const id of st.liveHouseholds) {
   for (const m of hh.members)
     for (const j of VB['sim/fit'].jobsFor(st, st.pawns[m])) {
       if (
-        age(st, st.pawns[m]) < CHILD.from ||
+        age(st, st.pawns[m]) < VB['sim/ages'].AGES.child ||
         !VB['sim/eligibility'].eligible(st, j, st.pawns[m]) ||
         j.done >= (j.hours ?? KINDS[j.kind].hours)
       )
@@ -127,7 +127,7 @@ for (const id of st.liveHouseholds) {
 // 4b. A member the day left out and free again has its day allotted anew (VB-1597: the rule is fit's allotted).
 {
   const s4 = make(4.5),
-    m = s4.households[0].members.find((id) => s4.agents[id] && age(s4, s4.pawns[id]) >= CHILD.from);
+    m = s4.households[0].members.find((id) => s4.agents[id] && age(s4, s4.pawns[id]) >= VB['sim/ages'].AGES.child);
   const day = dayOf(s4, 0),
     a = s4.agents[m];
   day.lists[m] = [];

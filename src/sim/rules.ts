@@ -121,18 +121,13 @@ const FISH = {
   secondDays: 12,
   saltPerHerring: 1.5,
 };
-// The ages of life, in one table (VB-686): each row says what the age is for; the modules read it, none writes its own.
-//   hands [14, 60): a working hand: strong enough for a season's labour from 14 (a boy at the plough, a girl at the dairy; the
-//     ration of an adult starts there too), and past it at 60, when a body tires; the hands counted for fields, herds, help and service.
-//   major 18: of age: holds a household and goes to law without a guardian or trust; heirs and settlers of a party are counted from it.
-const AGES = Object.freeze({ hands: Object.freeze([14, 60]), major: 18 });
 // ---- roe deer (VB-139; Kim, 30 Oct: the one wild grazer, meat and hides when hunted, forest edges and meadows, can damage crops), starting
 // values with no source but a roe deer's size: a region's stock grows logistically at `growth` a year towards `perEdge` deer for each of
 // its forest-edge tiles (a wood tile beside open land: a tile of land about 150 m across, Two readings of one grid, so about 0.15 deer a
 // hectare of edge). Each day its deer graze `graze` cow-hours of pressure a deer (sim/grazing) over `spots` of its edge tiles in turn. In
 // summer a standing crop beside a wood and a broken stretch of the village fence (below `crop.below`, the cattle's HERD.stray.below) is
 // browsed with `crop.chance` a day times the region's deer against its capacity, losing `crop.loss` of its yield. Hunting (`hunt`): in
-// autumn and winter, men of `minAge` or more, a trip of `hours` to the nearest forest edge within `reach` walking steps whose region holds
+// autumn and winter, youths and men (sim/ages), a trip of `hours` to the nearest forest edge within `reach` walking steps whose region holds
 // `least` deer or more; it kills with `chance` times the deer against the capacity, a kill giving `meat` rations of fresh meat (a sheep's) ----
 const DEER = {
   perEdge: 0.3,
@@ -140,7 +135,7 @@ const DEER = {
   graze: 1.5,
   spots: 3,
   crop: { below: 0.45, chance: 0.04, loss: 0.05 },
-  hunt: { reach: 6, hours: 4, chance: 0.3, least: 1, meat: 3, minAge: 14, hide: 1 }, // a kill's hide: for leather (sim/leather, VB-911)
+  hunt: { reach: 6, hours: 4, chance: 0.3, least: 1, meat: 3, hide: 1 }, // a kill's hide: for leather (sim/leather, VB-911)
 };
 // ---- names ----
 const MALE = [
@@ -268,7 +263,7 @@ const MARRIAGE = {
 // ---- the holder's choice to hand on in life (VB-1314; plan VB-1122, section 5; design.md, Handover and shares: Timing): an unplayed
 // holder hands on when the weighing custom x due + years x max(0, age - from) + weak x (1 - hand) + wish x wish + opinion x op - keep x
 // keepShare reaches `at` (sim/marriage, handover). due: 1 once the custom's time has come (the heir married and living in the house, or
-// the holder at 60); hand: 1 while the holder is a working hand (under AGES.hands[1]); wish: 1 when the heir is married in the house,
+// the holder at 60); hand: 1 while the holder is a working hand (sim/ages: not yet old); wish: 1 when the heir is married in the house,
 // or courts with no place to marry onto; op: the holder's opinion of the heir (-1 to 1); keepShare: the keep of the holder and its
 // spouse (a ration a day each) over what the farm made last year (sheaves and milk), at most 1. A holder who holds out past the
 // custom's time loses its heir's opinion, grudge a year from then up to grudgeMax (sim/relations, derived). First values, Proposed. ----
@@ -414,7 +409,7 @@ const HERD = {
   // the giver's barn to be fetched, and a cow led home the day before the stall starved before it came)
   want: { hands: 2, leadAhead: 4 },
   // herding (VB-136; docs/review-animals.md, G6 and G7): each grazing day a household with a herd posts `herd` from `from` (6:00); a herder
-  // of minAge or more takes the household's herds to a pasture within `steps` steps of the house and keeps them there `hours` hours,
+  // of a child's age or more (sim/ages) takes the household's herds to a pasture within `steps` steps of the house and keeps them there `hours` hours,
   // working at the side (background attention) within `reach` steps of it, then brings them home. Unherded by `by` (10:00), the herds
   // stay by the farm. The pasture: open land or wood, by its grass (`grass`, by biome), less its pressure over `full`, less `perStep` a
   // step from the house. A herd's load: 1 a head of cattle, `sheep` a sheep, an hour on the pasture, `nb` of it on each neighbour; on the
@@ -441,7 +436,6 @@ const HERD = {
     steps: 8,
     reach: 3,
     rate: 1,
-    minAge: 8,
     full: 100,
     perStep: 0.05,
     sheep: 0.25,
@@ -537,8 +531,8 @@ const RITE = {
 // barrel its host poured there (at most `aleMax`); a village goes to the host with the fewest, under TRAVEL.dayWalk. A gathering stands
 // with `least` villages or more; a host lodges `lodge` guests a farm, `goers` from each household of a village beyond `homeHours` of
 // walk. `dates`: when it is held, by the key of its date (`harvest`: winter days 1 to 3, after the threshing; VB-809's custom adds others).
-// Going there (VB-295): a household's goers are its holder, its unmarried of marrying age and, by wish, others of `wishAge` or more, each
-// at `wish` times (0.5 + sociability); at least one of `adult` years or more stays. A goer beyond homeHours lodges at a farm of the
+// Going there (VB-295): a household's goers are its holder, its unmarried of marrying age and, by wish, others of youth (sim/ages) or more, each
+// at `wish` times (0.5 + sociability); at least one of age (sim/ages) stays. A goer beyond homeHours lodges at a farm of the
 // host village, `house` in its house and `barn` in its barn (their sum is `lodge`); the barn is dry and its cold `barnCold` of the open
 // sky's, the beasts' warmth. The days on the green run from `from` to the end of work.
 const GATHERING = {
@@ -554,8 +548,6 @@ const GATHERING = {
   homeHours: 2,
   dates: { harvest: { season: 3, from: 0, days: 3 } },
   wish: 0.3,
-  wishAge: 12,
-  adult: 16,
   house: 4,
   barn: 6,
   barnCold: 0.5,
@@ -768,8 +760,8 @@ const CLAIMS = {
 // A pawn's traits, in the order of `names`: four values, four of temperament, four aptitudes. Every trait passes on by one equation,
 // mean + b × (the two parents' mean − mean) + a normal chance of spread sd × √(1 − b²/2), so its spread stays `sd` from one generation to
 // the next; within `bounds`. b: the share of the parents' departure from the mean a child keeps (twin studies, 0.4 to 0.5, for
-// temperament; values from those who raised it and from the many, Cavalli-Sforza and Feldman 1981). setAge: the age its values set for
-// good. lean: a hungry childhood (stunting) takes up to `body` from body and `wits` from wits, in proportion to the days of `days` the
+// temperament; values from those who raised it and from the many, Cavalli-Sforza and Feldman 1981). Its values set for good at youth (sim/ages).
+// lean: a hungry childhood (stunting) takes up to `body` from body and `wits` from wits, in proportion to the days of `days` the
 // child went hungry (its hunger at `hunger` or more). label: the reference distribution's 15th and 85th percentiles, beyond which a
 // trait is named. culture: the means of the four values an archetype's culture starts with (Old Nordic: a culture of one's word).
 const TRAITS = Object.freeze({
@@ -780,7 +772,6 @@ const TRAITS = Object.freeze({
   ]),
   sd: 0.15,
   b: Object.freeze({ values: 0.6, temperament: 0.45, aptitudes: 0.5 }),
-  setAge: 15,
   lean: Object.freeze({ body: 0.2, wits: 0.1, days: 96, hunger: 0.5 }),
   bounds: Object.freeze([0.02, 0.98]),
   label: Object.freeze({ low: 0.345, high: 0.655 }),
@@ -860,7 +851,6 @@ export {
   ECON,
   FIELDS,
   FISH,
-  AGES,
   DEER,
   MALE,
   FEMALE,

@@ -9,7 +9,7 @@
 //   provisions). A pawn not played takes it as soon as it may, and each day after while it waits; a played one waits for the player.
 import type { State, ProjectPlan } from '../types.ts';
 import * as VB from '../vb.ts';
-import { YEAR, DAY, AGES, SEASON_DAYS } from './rules.ts';
+import { YEAR, DAY, SEASON_DAYS } from './rules.ts';
 import { on } from './events.ts';
 import { issue } from './commands.ts';
 import { declareDecision } from './decisions.ts';
@@ -26,6 +26,7 @@ import { livePlots, cottageAt } from './expansion.ts';
 import { villageOf } from './cottageplan.ts';
 import { CROPS } from './crops.ts';
 import { bookHerd } from './torpgrant.ts';
+import { atLeast, isHand } from './ages.ts';
 
 type Way =
   | { way: 'farm'; farm: number }
@@ -89,9 +90,7 @@ function headYes(st: State, id: number) {
   const goes = goesWith(st, id);
   return hh.members.some((m) => {
     const q = st.pawns[m];
-    return (
-      m !== holder && !goes.includes(m) && q.alive && q.age >= AGES.hands[0] && q.age < AGES.hands[1] && !q.retired
-    );
+    return m !== holder && !goes.includes(m) && isHand(st, q);
   });
 }
 // Why `by` cannot move to its home of `fields` fields now, by prerequisite: the home ready, the head's yes, a winter's food beyond the

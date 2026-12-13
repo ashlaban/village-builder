@@ -3,6 +3,7 @@ import type { State, Pawn, Culture } from '../types.ts';
 import { YEAR, TRAITS, HELP } from './rules.ts';
 import { next as rnd } from './rng.ts';
 import { settlementIdOf, spouseOf } from './records.ts';
+import { atLeast, AGES } from './ages.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -22,7 +23,7 @@ declare module '../types.ts' {
 //   without them (seedTraits), and once at 15, the values and the lean of a hungry childhood (setAtAge). Written only here; read through
 //   Traits.of.
 // @state pawn.leanDays (VB-519): the days a child went hungry (its hunger at TRAITS.lean.hunger or more), counted from birth (or from the
-//   start of a run, or the load of a save without it) until its values set at TRAITS.setAge, then null; null for those past that age
+//   start of a run, or the load of a save without it) until its values set at youth (sim/ages), then null; null for those past that age
 //   at the start, and kept as it was by the dead.
 const NAMES = TRAITS.names,
   N = NAMES.length,
@@ -121,7 +122,7 @@ function raisers(st: State, id: number) {
   if (sp !== null && sp !== id && st.pawns[sp].alive && st.pawns[sp].household === hh.id) out.push(sp);
   return out;
 }
-// At TRAITS.setAge, once (sim/lifecycle's daily walk, where the age rolls over): the values drawn again, for good, from those who raised
+// At youth (sim/ages), once (sim/lifecycle's daily walk, where the age rolls over): the values drawn again, for good, from those who raised
 // it (one of them alone if there is one, its culture's means if none), around its culture's means (four draws, in order); and a hungry
 // childhood takes from body and wits (no draw). The hungry days are dropped.
 function setAtAge(st: State, id: number) {
@@ -148,7 +149,7 @@ function hungryDay(p: Pawn) {
 }
 // Every pawn without the twelve gets them, in id order: at seed, those a scenario places (the living and the dead on record); at the
 // load of a save made before them, keeping the values it has (VB-254's five, or VB-249's diligence) in place of their draws, drawn all
-// the same so the stream advances as for any pawn. Every pawn without leanDays gets them: 0 for a child under TRAITS.setAge, else null.
+// the same so the stream advances as for any pawn. Every pawn without leanDays gets them: 0 for a child under youth (sim/agessetAge, else null.
 function seedTraits(st: State) {
   for (const p of st.pawns) {
     if (!p.traits || p.traits.length !== N) {
@@ -159,7 +160,7 @@ function seedTraits(st: State) {
     }
     if (p.diligence !== undefined) delete p.diligence; // lint-allow: owner VB-249's field becomes the trait of the same name
     if (p.buffer !== undefined) delete p.buffer; // lint-allow: owner VB-216's drawn reserve becomes generosity's (VB-520)
-    if (p.leanDays === undefined) p.leanDays = p.alive && p.age < TRAITS.setAge ? 0 : null;
+    if (p.leanDays === undefined) p.leanDays = p.alive && !atLeast(st, p, 'youth') ? 0 : null;
   }
 }
 // ---- read ----
@@ -219,7 +220,7 @@ function labelsOf(st: State, id: number) {
 // A culture's reckoning (culture's yearly one, and a split; the hook its caller builds): adds pawn p's four values into `sum` (keyed by
 // the values' names) and returns true, if p is a living adult with its traits; else false.
 function addValues(p: Pawn, sum: NonNullable<Culture['values']>) {
-  if (!p.alive || p.age < TRAITS.setAge || !p.traits) return false;
+  if (!p.alive || p.age < AGES.youth || !p.traits) return false; // a culture's hook has no clock
   for (let i = 0; i < VALUES.length; i++) sum[VALUES[i]] += p.traits[i];
   return true;
 }

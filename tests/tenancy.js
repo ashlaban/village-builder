@@ -128,7 +128,11 @@ const heirOf = (st, hh) =>
   assert.strictEqual(FC.lettorOf(st, f), b, 'its owner lets it');
   assert.deepStrictEqual(checkState(st), [], 'invariants vacant');
   // a landless adult of the village: the first claimant of the vacant farm, and with a home to marry onto
-  const id = st.pawns.find((p) => p.alive && FC.barred(st, p.id) === null && p.household !== b.id)?.id;
+  const id = FC.claimants(
+    st,
+    f,
+    st.pawns.filter((p) => p.alive && FC.barred(st, p.id) === null && p.household !== b.id).map((p) => p.id),
+  )[0];
   assert(id !== undefined, 'setup: a landless adult of the village');
   assert(FC.claimable(st, f), 'claimable');
   assert.deepStrictEqual(FC.claimants(st, f, [id]), [id], 'its claimant');

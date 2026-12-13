@@ -218,7 +218,7 @@ const born = (st, hh) => {
     hk = VB['sim/society'].hooks(st),
     C = VB['culture'];
   assert.deepStrictEqual(env.cultures[0].values, TRAITS.culture.oldNordic, 'Old Nordic: 0.5, and 0.6 for honour');
-  const adults = (v) => VB['sim/records'].membersOf(st, v).filter((p) => p.age >= 15);
+  const adults = (v) => VB['sim/records'].membersOf(st, v).filter((p) => p.age >= VB['sim/ages'].AGES.youth);
   const avg = (ps, i) => Math.round((ps.reduce((a, p) => a + p.traits[i], 0) / ps.length) * 1000) / 1000;
   for (const p of adults(1)) p.traits.fill(0.8, 0, 4);
   C.cultureYear(env, hk, env.cultures[0]);

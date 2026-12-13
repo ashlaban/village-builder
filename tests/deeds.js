@@ -39,12 +39,12 @@ near(holder.standing, sum(holder), 'standing is the sum of its parts');
 // a gift of 50 rations: its term, and the sum halving in giftHalf years
 const giver = st.pawns[st.households[1].holder];
 const before = giver.standing;
-emit(st, 'giftGiven', { giver: giver.id, worth: 50 });
+emit(st, 'gift', { giver: giver.id, worth: 50 });
 const term = DEED.gift * (1 - Math.exp(-50 / DEED.giftScale));
 near(part(giver, 'Gifts given'), term, 'a gift of 50 rations');
 near(giver.standing - before, term, 'the giver gains at once');
 assert.ok(term > 0.1 && term < 0.15, `50 rations give about 0.12 (${term})`);
-emit(st, 'giftGiven', { giver: giver.id, worth: 50 });
+emit(st, 'gift', { giver: giver.id, worth: 50 });
 near(part(giver, 'Gifts given'), DEED.gift * (1 - Math.exp(-100 / DEED.giftScale)), 'two gifts sum their worth');
 
 // a holder who retires: held, faded by half in heldHalf years (the clock moved by hand; nothing else runs)

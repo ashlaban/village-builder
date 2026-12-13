@@ -4,6 +4,7 @@
 // round, answered before the round's matcher and married when all say yes; a couple without a place to live waits, and is matched with
 // nobody else; a head's refusal leaves the memory, the couple courting, and one who holds that head ill asks for service at the next
 // round; each ending; a match arranged for one who courts another; the played pawn; the invariants hold throughout.
+const aged = require('./lib/aged.js');
 const assert = require('assert');
 const VB = require('../src/load.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
@@ -48,16 +49,13 @@ function world(eve = false) {
     ],
     { seed: 982 },
   );
-  const aged = (id, years) => {
-    st.pawns[id].born = st.t - years * YEAR - DAY;
-    st.pawns[id].age = years;
-  };
-  aged(2, 21);
-  aged(8, 22);
-  aged(4, 20);
-  aged(10, 21);
-  aged(9, 17);
-  aged(5, 15);
+  const agedId = (id, years) => aged(st, st.pawns[id], years);
+  agedId(2, 21);
+  agedId(8, 22);
+  agedId(4, 20);
+  agedId(10, 21);
+  agedId(9, 18);
+  agedId(5, 15);
   for (const h of st.households) h.grain.barley += 5000;
   if (eve) at(st, dueRound(st) - DAY); // the eve of the moving round: a memory fades little in a day
   VB['sim/heirs'].refreshRoles(st);
@@ -199,10 +197,10 @@ const last = (st, id, kind) =>
   // a couple under the age to marry waits too
   const st2 = world();
   fond(st2, 8, 5);
-  st2.pawns[5].born = st2.t - 17 * YEAR - DAY;
-  st2.pawns[5].age = 17;
+  aged(st2, st2.pawns[5], 18);
+  aged(st2, st2.pawns[8], 19);
   goodTalk(st2, 8, 5);
-  assert.ok(courting(st2, 8, 5), 'they court at 17');
+  assert.ok(courting(st2, 8, 5), 'they court at 18 and 19: of age, he under the age a man marries');
   assert.strictEqual(askCourted(st2, 8), 'wait', 'and wait for the age to marry');
   sound(st2, 'courting under age');
   sound(st, 'waiting');
@@ -239,11 +237,14 @@ const last = (st, id, kind) =>
   assert.ok(st.pawns[8].courtRefused === null && st.pawns[2].courtRefused === null, 'read once');
   // the round's act for service takes him, though his home has no hands to spare: household 2 is short of hands
   const short = st.households[2];
-  for (const id of [...short.members]) if (id !== short.holder) st.pawns[id].age = Math.min(st.pawns[id].age, 10);
+  for (const id of [...short.members]) if (id !== short.holder) aged(st, st.pawns[id], Math.min(st.pawns[id].age, 10));
   st.pawns[short.holder].retired = false;
   // and his own home would be left short of hands without him (VB-694: under SERVICE.short hands a field), so Service is shut to him
   const home = st.households[1];
-  for (const id of home.members) if (id !== home.holder && id !== 8) st.pawns[id].age = Math.min(st.pawns[id].age, 10);
+  for (const id of home.members)
+    if (id !== home.holder && id !== 8) aged(st, st.pawns[id], Math.min(st.pawns[id].age, 10));
+  VB['sim/heirs'].refreshRoles(st); // the test's ages: the roles and the asking queue follow them
+  VB['sim/wishes'].seedAsking(st);
   assert.ok(VB['sim/places'].serviceShut(st, st.pawns[8]) !== null, 'setup: his home cannot spare him');
   VB['sim/places'].placeAll(st, st.t, [8]);
   assert.strictEqual(st.pawns[8].household, 1, 'by the hands alone he stays');
@@ -254,7 +255,7 @@ const last = (st, id, kind) =>
   const row = VB['sim/decisions'].decisionsOf(st, 8).find((x) => x.key === 'move');
   assert.ok(row && row.prereqs.some((x) => x.k === "the head's yes" && !x.met), `the move waits for the head's yes`);
   const brother = home.members.find((id) => id !== home.holder && id !== 8);
-  st.pawns[brother].age = 20;
+  aged(st, st.pawns[brother], 20);
   VB['sim/moving'].movingDay(st);
   if (st.pawns[8].household === 2) {
     assert.ok(st.pawns[8].servant, 'in service in the other village');

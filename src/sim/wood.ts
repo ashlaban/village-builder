@@ -9,8 +9,9 @@ import { fireOf } from './house.ts';
 import { targetOf, plansIn, taskAt } from './steps.ts';
 import * as M_sim_projects from './projects.ts';
 import { woodWhy } from './territory.ts';
-import { fellTree, drawWood, pickWood } from './forest.ts';
-import * as Traits from './traits.ts';
+import { fellTree } from './forest.ts';
+import { farmPick, resite } from './woodpick.ts';
+import { hasRoute } from './routes.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import { fuelFree } from './stores.ts';
@@ -235,7 +236,7 @@ const forestOf = (st: State, j: Job) =>
 const treesAt = (st: State, t: number | null) => t !== null && t >= 0 && st.w.trees[t] > 0;
 // The worth of a felling trip to household hh (sim/value): a tree's timber (ECON.woodPerTrip units of firewood once cut) in days of
 // warmth against its free fuel and the timber home, weighed against the pile its plan wants this season, over the felling and the
-// cutting; the walk is not counted (the head's pick of the tile, sim/forest pickWood, is the pawn controller's). A cutting: a load's
+// cutting; the walk is not counted (the head's pick of the tile, sim/woodpick, is the pawn controller's). A cutting: a load's
 // firewood against the free fuel, over the cutting. Neither is worth anything to a household under the open sky (sim/building
 // roofless, VB-1544): no hearth burns without a roof, and its booth comes first.
 const tripWorth = (st: State, hh: Household) =>
@@ -300,14 +301,22 @@ const KINDS: Record<string, JobKind> = {
           const b = hh.blocked && hh.blocked[key];
           if (b && b.why === 'no trees standing' && !wood.some((t) => st.w.trees[t] > 0)) return;
           if (b) delete hh.blocked?.[key];
+          // a trip waiting on a tile no longer walkable from the house (a wood over the ice, the thaw come) is chosen afresh
+          const j = st.jobs.get(key);
+          if (j && !j.chosen && !j.claims.length && f.house >= 0 && !hasRoute(st, f.house, j.site)) {
+            const t = farmPick(st, j);
+            if (t >= 0) resite(st, j, t);
+          }
           post0(key, ...rest);
         };
         const T = woodTargets(st, hh);
         const have = woodHave(st, hh);
         if (wood.length && have < goalNow(st, hh, c.season)) {
           const amount = woodAmount(st, hh);
-          post(`wood:h${hh.id}`, wood[0], { farm: f, amount });
-          if (have < T.second) post(`wood:h${hh.id}b`, wood[0], { farm: f, amount });
+          // posted at a tile of the wood that can be walked to from the house (the trip's own tile is chosen as it is posted: farmPick)
+          const at = wood.find((t) => hasRoute(st, f.house, t)) ?? wood[0];
+          post(`wood:h${hh.id}`, at, { farm: f, amount });
+          if (have < T.second) post(`wood:h${hh.id}b`, at, { farm: f, amount });
         }
         for (const pp of plansIn(st, hh.id))
           for (const t of pp.tasks)
@@ -339,9 +348,9 @@ const KINDS: Record<string, JobKind> = {
     },
     ends: {
       // a tile drawn from the village's wood, but for a trip the plan sent to a tile of its choosing (`chosen`)
-      // the head's choice of the tile (pawn controller step 4c: sim/forest pickWood, the shortest walk as it reckons it), for a
+      // the head's choice of the tile (pawn controller step 4c: sim/woodpick, the shortest walk as it reckons it), for a
       // household's trip; a village's drawn
-      draw: (st: State, j) => (j.chosen ? -1 : woodTile(st, j)),
+      draw: (st: State, j) => (j.chosen ? -1 : farmPick(st, j)),
     },
   }),
   firewood: kind({
@@ -546,16 +555,6 @@ const pileOf = (st: State, hh: Household) => {
     free = fuelFree(st, hh);
   return { free, goal, short: free < goal };
 };
-// The tile household trip j cuts on: its head's choice from its house (sim/forest pickWood, by the head's skill), or drawn for a farm
-// with no household or house.
-function woodTile(st: State, j: Job) {
-  const f = j.farm,
-    v = st.villages[f.village],
-    plan = f.household === null ? undefined : st.plans.households.get(f.household),
-    H = plan && plan.head;
-  if (!H || !(f.house >= 0)) return drawWood(st, v);
-  return pickWood(st, v, f.house, Traits.skill(st, H.pawn, H.since));
-}
 // Whether a plan of household hid's members holds a fell task with trips left (timber to come home).
 const fellPlanned = (st: State, hid: number) =>
   plansIn(st, hid).some((pp) =>

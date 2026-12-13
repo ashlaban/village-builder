@@ -47,6 +47,8 @@ function breakAll(st: State) {
 Goods.declareGood({
   id: 'pot',
   kind: 'pot',
+  store: 'pots',
+  whole: true,
   class: 'wares',
   unit: 'pot',
   quantum: 1,

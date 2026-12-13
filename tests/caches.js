@@ -677,7 +677,7 @@ const inheritance = (st, yes) => {
   if (first(st, 'goGathering', goers)) first(st, 'stayHome', goers);
   // two dealers of two households, each with a load packed as at its setting out for the gathering (sim/fair's loadUp, on the event
   // gatheringSetOut), called to one meeting on the green and come to it: one swaps from its load for the other's
-  const adults = (hh) => hh.members.filter((m) => age(st, st.pawns[m]) >= GATHERING.adult);
+  const adults = (hh) => hh.members.filter((m) => age(st, st.pawns[m]) >= VB['sim/ages'].AGES.adult);
   const [ha, hb] = [st.households[0], st.households[1]],
     [a] = adults(ha),
     [b] = adults(hb);
