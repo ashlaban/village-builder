@@ -84,7 +84,7 @@ check(
   sheep.ewes === 3 && L.larderOf(hh, 'meat') === Sim.HERD.meat.ewe,
   `slaughter: ${sheep.ewes} ewes, ${L.larderOf(hh, 'meat')} meat`,
 );
-hh.salt = 10; // salt in the store (VB-700; without it the meat is smoked, tests/saltpan.js)
+hh.goods.salt = 10; // salt in the store (VB-700; without it the meat is smoked, tests/saltpan.js)
 Y.saltDone(st, hh);
 check(
   L.larderOf(hh, 'meat') === 0 && L.larderOf(hh, 'salt meat') === Sim.HERD.meat.ewe,

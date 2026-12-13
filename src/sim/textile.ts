@@ -59,7 +59,7 @@ const SPINNERS: { women: Record<string, number>; men: number } = {
 // @state household.loom: absent until the household has built its loom, then {built (game hour)}; it works TEXTILE.loomYears from
 //   `built`, read in closed form (VB-2137: everything wears), and is left in place until a new one replaces it. Written only here
 const hasLoom = (st: State, hh: Household) => !!hh.loom && st.t < hh.loom.built + TEXTILE.loomYears * YEAR;
-const woolOf = (hh: Household) => hh.wool || 0;
+const woolOf = (hh: Household) => Stores.heldOf(hh, 'wool');
 const yarnOf = (hh: Household) => Stores.heldOf(hh, 'yarn');
 const clothOf = (hh: Household) => Stores.heldOf(hh, 'cloth');
 // The practice of household hh's village: 'women' (the default) or 'everyone'.

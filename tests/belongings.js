@@ -85,7 +85,6 @@ const NOT_BELONGINGS = {
   'household.clientIn': 'a memo of a deed (the year a household became a client)',
   'household.gathering': "a household's plan for the gathering",
   'village.gathering': "a village's gathering",
-  'household.hides': 'a material',
   'pawn.goodwill': 'a relation',
   'pawn.looksTo': 'a relation',
   'pawn.sleep': "a pawn's sleep",

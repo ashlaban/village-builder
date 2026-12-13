@@ -248,7 +248,7 @@ Targets.made({
 Goods.declareGood({
   id: 'salt',
   kind: 'salt',
-  store: 'salt',
+  store: 'goods',
   class: 'wares',
   unit: 'measure',
   quantum: 10,

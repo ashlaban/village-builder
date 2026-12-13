@@ -51,7 +51,7 @@ const w = world(SEED),
   st = Sim.seed(w, SEED, 'populous');
 const live = st.liveHouseholds.map((id) => st.households[id]);
 check(
-  live.every((hh) => hh.clay === 0 && hh.bogOre === 0),
+  live.every((hh) => hh.goods.clay === 0 && hh.goods.bogOre === 0),
   'a new household holds no clay and no bog iron ore',
 );
 // a household with clay in reach, and one with bog iron
@@ -95,8 +95,8 @@ if (hc) {
   st.t += DAY;
   trip(K, st, j, hc, f);
   check(
-    w.depositLeft[t] === before - 1 && hc.clay === 1,
-    `a load: the tile ${before} -> ${w.depositLeft[t]}, the store ${hc.clay}`,
+    w.depositLeft[t] === before - 1 && hc.goods.clay === 1,
+    `a load: the tile ${before} -> ${w.depositLeft[t]}, the store ${hc.goods.clay}`,
   );
   const e = hc.ledger[hc.ledger.length - 1];
   check(e.kind === 'dig' && e.good === 'clay' && e.n === 1, `through the ledger: ${JSON.stringify(e)}`);
@@ -108,29 +108,29 @@ if (hc) {
   st.t += 3 * YEAR;
   check(D.left(st, t) === before - 1, 'clay grows nothing back');
   // the stock: at 4 loads of each, nothing is posted, and a load carried home then is not taken
-  const was = [hc.clay, hc.bogOre];
-  hc.clay = DIG.stock;
-  hc.bogOre = DIG.stock;
+  const was = [hc.goods.clay, hc.goods.bogOre];
+  hc.goods.clay = DIG.stock;
+  hc.goods.bogOre = DIG.stock;
   check(posts(hc).length === 0, 'a household with 4 loads of each posts no digging');
   const left = w.depositLeft[t];
   trip(K, st, j, hc, f);
-  check(hc.clay === DIG.stock && w.depositLeft[t] === left, 'a load at the stock is not dug');
-  hc.clay = was[0];
-  hc.bogOre = was[1];
+  check(hc.goods.clay === DIG.stock && w.depositLeft[t] === left, 'a load at the stock is not dug');
+  hc.goods.clay = was[0];
+  hc.goods.bogOre = was[1];
   // a spent tile keeps its kind, and the ground moves on
   w.depositLeft[t] = 1;
   trip(K, st, j, hc, f);
   check(w.depositLeft[t] === 0 && w.deposit[t] === DEPOSIT.CLAY, 'a spent tile keeps its deposit');
   const next = posts(hc);
   check(!next.some((q) => q.site === t), 'a spent tile is not dug again');
-  const got = hc.clay;
+  const got = hc.goods.clay;
   trip(K, st, j, hc, f);
-  check(hc.clay === got, 'a load from a spent tile is none');
+  check(hc.goods.clay === got, 'a load from a spent tile is none');
   // an endless tile stays endless
   w.depositLeft[t] = ENDLESS;
   trip(K, st, j, hc, f);
   check(
-    w.depositLeft[t] === ENDLESS && D.left(st, t) === ENDLESS && hc.clay === got + 1,
+    w.depositLeft[t] === ENDLESS && D.left(st, t) === ENDLESS && hc.goods.clay === got + 1,
     'an endless tile gives a load and stays endless',
   );
   w.depositLeft[t] = 0; // back as it was (no dug tile is made endless)
@@ -183,7 +183,7 @@ if (hc && bog >= 0) {
     'a save keeps the dug tiles',
   );
   check(
-    st2.households[hc.id].clay === hc.clay && D.left(st2, bog) === D.left(st, bog),
+    st2.households[hc.id].goods.clay === hc.goods.clay && D.left(st2, bog) === D.left(st, bog),
     'and the stores and the bog iron grown back',
   );
   const old = JSON.parse(JSON.stringify(data));
@@ -198,17 +198,17 @@ if (hc && bog >= 0) {
   const s = Sim.seed(world(SEED), SEED, 'populous');
   Sim.advance(s, YEAR / 2);
   const hhs = s.liveHouseholds.map((id) => s.households[id]),
-    diggers = hhs.filter((hh) => hh.clay + hh.bogOre > 0);
+    diggers = hhs.filter((hh) => hh.goods.clay + hh.goods.bogOre > 0);
   check(diggers.length > 0, 'in half a year some household digs');
   check(
-    hhs.every((hh) => hh.clay <= DIG.stock && hh.bogOre <= DIG.stock),
+    hhs.every((hh) => hh.goods.clay <= DIG.stock && hh.goods.bogOre <= DIG.stock),
     'no household holds more than the stock',
   );
   const bad = checkState(s);
   check(bad.length === 0, 'invariants after half a year: ' + bad.slice(0, 3).join('; '));
   console.log(
-    `dig ok: ${diggers.length} of ${hhs.length} households dug in half a year, ${hhs.reduce((n, hh) => n + hh.clay, 0)} loads of clay, ` +
-      `${hhs.reduce((n, hh) => n + hh.bogOre, 0)} of bog iron ore`,
+    `dig ok: ${diggers.length} of ${hhs.length} households dug in half a year, ${hhs.reduce((n, hh) => n + hh.goods.clay, 0)} loads of clay, ` +
+      `${hhs.reduce((n, hh) => n + hh.goods.bogOre, 0)} of bog iron ore`,
   );
 }
 if (failed) {

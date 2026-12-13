@@ -332,17 +332,13 @@ function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number
     dissolved: false,
     herds: [],
     hay: 0,
+    goods: { clay: 0, bogOre: 0, tar: 0, hide: 0, wool: 0, fish: 0 }, // the stores' counted goods by name (sim/stores; the others from their first)
     haySpoilt: 0,
-    clay: 0,
-    bogOre: 0,
     peat: 0,
-    rack: 0,
     boat: null,
-    tar: 0,
-    hides: 0,
-    tarPit: null, // tar: barrels held (sim/stores), tarPit: the household's tar pit (sim/tar; VB-301)
+    tarPit: null, // the household's tar pit (sim/tar; VB-301)
     carts: [],
-    cartMiss: 0, // carts, cartMiss: sim/carts; clay, bogOre: loads dug (VB-359); rack, boat: VB-300 (sim/drying)
+    cartMiss: 0, // carts, cartMiss: sim/carts; rack, boat: VB-300 (sim/drying)
     larder: [],
     fresh: [],
     fodderDay: -1,
@@ -350,7 +346,6 @@ function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number
     poured: [],
     milkDay: -1,
     manure: 0,
-    wool: 0,
     spoilt: 0,
   };
   if (R.liveHouseholds) R.liveHouseholds.push(id);

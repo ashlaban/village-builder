@@ -87,7 +87,7 @@ check(PEAT.worth === 0.5 && PEAT.far === 8, 'PEAT.worth 0.5, PEAT.far 8');
     };
     const goal = () => TG(st.plans.households.get(hh.id)).wood[1];
     hh.digAt = undefined;
-    hh.clay = hh.bogOre = D.DIG.stock;
+    hh.goods.clay = hh.goods.bogOre = D.DIG.stock;
     const at = (day) => {
       st.t = (SUMMER * SEASON_DAYS + day) * DAY;
     };
