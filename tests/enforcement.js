@@ -195,7 +195,7 @@ function another(st, a, b, owes) {
       { type: 'household', id: a.id },
     ],
   );
-  assert.strictEqual(t.rent, Enforcement.TENANCY.rent, 'a quarter of its harvest');
+  assert.strictEqual(t.rent, VB['sim/soil'].avradOf(st, [want]), 'its avrad, a fixed rent a year');
   assert.strictEqual(st.owner[want.tile], a.id + 1, 'its use, and so its work, stays with the debtor');
   assert.strictEqual(o.status, 'met', 'the debt is met');
   assert(!levyOf(st, o), 'no days laid');
@@ -204,13 +204,15 @@ function another(st, a, b, owes) {
   const r = st.pawns[a.holder].rel.get(b.holder);
   assert(r && r.mem.tookField, "the debtor's holder remembers: Took our field");
   assert.deepStrictEqual(checkState(st), [], 'invariants foreclosed');
-  // the sheaves of the field come in: a quarter owed its owner as rent
+  // the sheaves of the field come in: no rent on them; the rent day lays its avrad, one obligation a year (Kim, 13 Dec 2026)
   const k0 = st.obligationSeq;
   emit(st, 'sheavesIn', { hh: a, field: want, n: 8 });
+  assert.strictEqual(st.obligationSeq, k0, 'nothing owed by the load');
+  VB['sim/heirland'].layRents(st);
   const rent = Object.values(st.obligations).find((x) => x.id >= k0 && x.kind === 'rent');
   assert(
-    rent && rent.owes.rations === 2 && rent.creditor.id === b.id && rent.debtor.id === a.id,
-    'a quarter of the load as rent',
+    rent && rent.owes.rations === t.rent && rent.creditor.id === b.id && rent.debtor.id === a.id,
+    'its avrad as rent',
   );
   a.grain = { barley: 500 };
   Enforcement.payRents(st);
@@ -280,5 +282,57 @@ function another(st, a, b, owes) {
   const t = [...st.titles.values()].find((x) => x.basis === 'vacant');
   assert(t && t.owner.type === 'village' && t.user.id === a.id, 'the village owns it, the tenant works it');
   assert.deepStrictEqual(checkState(st), [], 'invariants owner gone');
+}
+{
+  // a village store's debt is paid in days of work only (Kim, 13 Dec 2026): under "land" no field is taken, days are laid
+  const { st, a, b, v } = defaulted(100);
+  setPaid(st, v, 'land');
+  st.villages[v].alderman = b.holder; // the store's agent, who calls the days
+  const id = Obligations.create(st, {
+    kind: 'loan',
+    debtor: { kind: 'household', id: a.id },
+    creditor: { kind: 'village', id: v },
+    enforcer: { kind: 'village', id: v },
+    owes: { rations: 100 },
+    lent: 80,
+    due: harvestAfter(st.t),
+  });
+  const o = st.obligations[id];
+  for (let k = 0; k < 2; k++) {
+    setClock(st, o.due);
+    a.grain = { barley: 0 };
+    Obligations.step(st);
+  }
+  assert.strictEqual(o.status, 'defaulted', 'setup: the store loan defaulted');
+  (st.cases || (st.cases = [])).push({ loan: o.id, by: b.holder, since: st.t });
+  const n0 = VB.count.fieldsForeclosed || 0;
+  hearWith(st, v, 5);
+  assert.strictEqual(VB.count.fieldsForeclosed || 0, n0, 'no field taken for a village store');
+  assert(![...(st.titles ? st.titles.values() : [])].some((t) => t.basis === 'foreclosed'), 'no foreclosed title');
+  assert(levyOf(st, o), 'days of work laid instead');
+}
+{
+  // a debt a meeting refused CASE.writeOff times is written off at the next refusal, booked as goodwill as a debt forgiven (Kim, 13 Dec
+  // 2026); the creditor's own year more does not count
+  const { st, a, b, o, v } = defaulted(50);
+  const ext = () => issue(st, { actor: b.holder, verb: 'extend', target: o.id, args: {}, source: 'planner' });
+  assert.strictEqual(ext(), true);
+  assert.strictEqual(o.extensions ?? 0, 0, "the creditor's year more is not counted");
+  assert(Obligations.isLive(o), 'still owed');
+  o.extensions = Enforcement.CASE.writeOff;
+  o.status = 'defaulted';
+  const g0 = balance(st, b.holder, a.holder),
+    w0 = VB.count.debtsWrittenOff;
+  (st.cases || (st.cases = [])).push({ loan: o.id, by: b.holder, since: st.t });
+  const lines = hearWith(st, v, -5);
+  assert(/written off/.test(lines[0]), lines[0]);
+  assert(!Obligations.isLive(o), 'written off');
+  assert.strictEqual(VB.count.debtsWrittenOff, w0 + 1);
+  assert.strictEqual(o.status, 'forgiven', 'given up, as a debt forgiven');
+  assert(
+    balance(st, b.holder, a.holder) > g0,
+    "its worth booked as goodwill, to the creditor's credit with the debtor",
+  );
+  assert.deepStrictEqual(checkState(st), [], 'invariants written off');
 }
 console.log('enforcement: ok');

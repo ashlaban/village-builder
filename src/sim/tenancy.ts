@@ -12,6 +12,9 @@ import { fieldsWorkable } from './fieldplans.ts';
 import { passField } from './fields.ts';
 import * as FC from './farmclaims.ts';
 import * as M_sim_heirs from './heirs.ts';
+import { declare as declareDecision } from './choices.ts';
+import { avradOf } from './soil.ts';
+import * as Obligations from './obligations.ts';
 // its household at the handover if the owner's holder agrees, ends when the tenant household dissolves or is refused, and the owner then
 // works the field itself or lets it again; a vacant farm is let as an empty farm is claimed (sim/farmclaims), and is a home to marry onto
 
@@ -256,4 +259,119 @@ on('wed', 'sim/tenancy', (st: State, { a, b }) => {
     VB.count.tenancyMarriages++;
   }
 });
-export { isTenancy, endTenancies, firstTenants };
+// ---- the lease (Kim, 7 Dec 2026: a tenancy runs 6 years and is renewed as a Decision) ----
+// @tunable LEASE: `years`, the game years a lease runs from its letting or its last renewal; a head not played weighs renewing at base
+// + opinion x its opinion of the tenant's holder (-1 to 1) - unpaid while its tenant owes it rent unpaid, and gives notice when that is
+// below DECIDE.take (sim/choices), weighing notice at 1 less it. Until the owner decides, the old terms hold. Starting values.
+const LEASE = { years: 6, base: 0.6, opinion: 0.4, unpaid: 0.3 };
+const ownHead = (st: State, id: number): Household | null => {
+  const h = st.pawns[id].household,
+    hh = h === null ? null : st.households[h];
+  return hh && !hh.dissolved && hh.holder === id ? hh : null;
+};
+// The leases of household hh's tenancies run out and not yet renewed or ended: [key, title], one a farm's tenancy (its fields follow it)
+function leasesOut(st: State, hh: Household): [number, Title][] {
+  if (!st.titles || !st.titles.size) return [];
+  const out: [number, Title][] = [];
+  for (const [key, t] of st.titles) {
+    if (!isTenancy(st, t) || t.owner.id !== hh.id || followsFarm(st, t) || endOf(st, key)) continue;
+    if (t.user.type !== 'household' || !live(st, t.user.id) || t.user.id === hh.id) continue;
+    if (st.t >= t.since + LEASE.years * M_sim_rules.YEAR) out.push([key, t]);
+  }
+  return out;
+}
+// The holdings a lease covers: its own, and a farm's fields foreclosed to the same owner with it
+function leaseKeys(st: State, key: number, t: Title) {
+  const keys = [key];
+  if (t.kind === 'farm' && st.titles)
+    for (const [k, x] of st.titles)
+      if (k !== key && x.farm === t.farm && isTenancy(st, x) && followsFarm(st, x)) keys.push(k);
+  return keys;
+}
+const fieldsOfHolding = (st: State, key: number, t: Title) => {
+  const f = st.farmsteads[t.farm];
+  return t.kind === 'farm'
+    ? f.fields.filter((fd) => !st.titles!.has(fd.tile) || fd.tile === key)
+    : f.fields.filter((fd) => fd.tile === key);
+};
+function leaseWeight(st: State, id: number, t: Title) {
+  const th = holderOf(st, t.user.id),
+    owes = Obligations.due(st, { kind: 'household', id: t.owner.id }, 'creditor', 'rent').some(
+      (o) => Obligations.isLive(o) && o.debtor.id === t.user.id,
+    );
+  return LEASE.base + LEASE.opinion * (th !== null ? opinionOf(st, id, th) : 0) - (owes ? LEASE.unpaid : 0);
+}
+const leaseTitle = (st: State, a: any) => {
+  const t = st.titles && st.titles.get(a.key);
+  if (!t) return 'the lease';
+  const f = st.farmsteads[t.farm];
+  return `${t.kind === 'farm' ? `the farm ${f.name}` : `a field of ${f.name}`} to ${hhName(st, st.households[t.user.id])}`;
+};
+const leasePrereqs = (st: State, id: number, a: any) => {
+  const hh = ownHead(st, id),
+    out = !!hh && leasesOut(st, hh).some(([k]) => k === a.key);
+  return [{ k: 'lease run out', sort: 'position' as const, have: out ? 1 : 0, need: 1, unit: '', met: out }];
+};
+VB.counter('leasesRenewed', "Leases renewed by the owner's Decision (sim/tenancy; Kim, 7 Dec 2026)");
+VB.counter('leasesEnded', "Leases ended by the owner's notice (sim/tenancy; Kim, 7 Dec 2026)");
+declareDecision('renewLease', {
+  label: 'Renew the lease',
+  icon: 'land',
+  title: (st, id, a) => `Renew the lease of ${leaseTitle(st, a)}`,
+  who: (st, id) => {
+    const hh = ownHead(st, id);
+    return !!hh && leasesOut(st, hh).length > 0;
+  },
+  options: (st, id) => leasesOut(st, ownHead(st, id)!).map(([key]) => ({ key })),
+  prereqs: leasePrereqs,
+  weigh: (st, id, a: any) => leaseWeight(st, id, st.titles!.get(a.key)!),
+  take: (st, id, a: any) => {
+    const t = st.titles!.get(a.key)!,
+      words = leaseTitle(st, a);
+    for (const k of leaseKeys(st, a.key, t)) {
+      const x = st.titles!.get(k)!;
+      Own.grant(
+        st,
+        k,
+        'use',
+        { type: 'household', id: x.user.id },
+        avradOf(st, fieldsOfHolding(st, k, x)),
+        'the lease renewed',
+      );
+    }
+    VB.count.leasesRenewed++;
+    log(st, `${fullName(st.pawns[id])} renews the lease of ${words}, for ${LEASE.years} years.`, {
+      kind: 'tenancyPassed',
+      pawn: id,
+      other: holderOf(st, t.user.id),
+      ...atHousehold(st, st.households[t.user.id]),
+    });
+    return `Renewed the lease of ${words}`;
+  },
+});
+declareDecision('endLease', {
+  label: 'Give notice',
+  icon: 'land',
+  title: (st, id, a) => `Give notice on ${leaseTitle(st, a)}`,
+  who: (st, id) => {
+    const hh = ownHead(st, id);
+    return !!hh && leasesOut(st, hh).length > 0;
+  },
+  options: (st, id) => leasesOut(st, ownHead(st, id)!).map(([key]) => ({ key })),
+  prereqs: leasePrereqs,
+  weigh: (st, id, a: any) => 1 - leaseWeight(st, id, st.titles!.get(a.key)!),
+  take: (st, id, a: any) => {
+    const t = st.titles!.get(a.key)!,
+      words = leaseTitle(st, a);
+    setEnd(st, a.key, 'refused'); // it ends at the moving round, as a tenancy refused at a handover (endTenancies)
+    VB.count.leasesEnded++;
+    log(st, `${fullName(st.pawns[id])} gives notice on ${words}: the tenancy ends at the moving round.`, {
+      kind: 'tenancyEnded',
+      pawn: id,
+      other: holderOf(st, t.user.id),
+      ...atHousehold(st, st.households[t.user.id]),
+    });
+    return `Gave notice on ${words}`;
+  },
+});
+export { LEASE, isTenancy, endTenancies, firstTenants, leasesOut };

@@ -39,6 +39,7 @@ const full = V.foodDays(st, hh, 10);
 hh.flour = 0;
 hh.larder = [];
 hh.fresh = [];
+hh.unthreshed = []; // the sheaves in the barn are food too (sim/foodneed foodSum)
 VB['sim/stores'].take(st, hh, 'grain', VB['sim/stores'].grainOf(hh), 'meal');
 const empty = V.foodDays(st, hh, 10);
 assert.ok(empty > full, `emptier stores value food more: ${empty} vs ${full}`);

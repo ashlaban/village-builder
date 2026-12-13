@@ -55,7 +55,7 @@ module.exports = function check(st, bad, $) {
           e.thaw < 0 ||
           e.thaw > 3 ||
           !Number.isInteger(e.frost) ||
-          e.frost < 7 ||
+          e.frost < (e.hard ? 2 : 7) || // a hard year's frost falls early (sim/weather WEATHER.hard)
           e.frost > 11,
       )
     )
