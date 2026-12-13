@@ -30,8 +30,7 @@ import { placeIfMarried, staysWhy } from './heirs.ts';
 import { kinOk, sideScore, matchRules, courts, askerOf, askedOf, askedBy, poolFor } from './matching.ts';
 import * as Customs from './customs.ts';
 import { COURT, review, leavers } from './courting.ts';
-import { askPlace, headPlace, servantOf } from './places.ts';
-import { unpaid, unpaidLeave } from './service.ts';
+import { askPlace, headPlace, servantOf, unpaid, unpaidLeave } from './service.ts';
 import { smallVillage, reachOf, settleAsk } from './settle.ts';
 import { handover, betrothedOf } from './marriage.ts';
 import { declareDecision } from './decisions.ts';
@@ -43,8 +42,8 @@ import { heldBy } from './offers.ts';
 //   a season (the due-queue st.asking of sim/wishes) and, holding no open offer about its future, makes the one its best open rung asks
 //   for: a match, by its spokesman (askMatch), answered within the asked side's days at any time of year (dueAnswer; Kim, 5 Dec
 //   2026), or, due at the moving round, which answers it, an empty farm (the basis land); a plot, at home or (with no site there) of a small village within
-//   reach (VB-697); or a place in service (VB-694, sim/places askPlace); new land is still asked by the round's own walk until VB-696.
-//   A head short of hands offers a place on his own day (his birthday: sim/places headPlace).
+//   reach (VB-697); or a place in service (VB-694, sim/service askPlace); new land is still asked by the round's own walk until VB-696.
+//   A head short of hands offers a place on his own day (his birthday: sim/service headPlace).
 //   An open offer whose people have died, married or taken a place lapses
 //   where it is next read (staleWhy: an asking, or the round). A holder's own day is its birthday: it considers handing the farm on
 //   (sim/marriage's rule, VB-824), by an offer due at the round. A courting pair with a child on the way makes its offer out of the
