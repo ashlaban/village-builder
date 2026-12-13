@@ -44,6 +44,12 @@ import { score, urgency, bid, matchBar, joined, allotted, workCommand, jobsFor }
 import { windowEnd, doyOf } from './windows.ts';
 import * as Byre from './byre.ts';
 import { callOf } from './standing.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    dayUndone: { hh: Household; urgency: number; hours: number; c: Cal };
+  }
+}
 // their fit (sim/fit), each takes the first of its list it can, the head calls for what is urgent, due today or left for the evening; one
 // on a day owed or lent (sim/days, sim/hands) takes of the tasks of the household it works for; the hours of help a head lacks, asked at
 // the morning's allotment (sim/hands, VB-470). Owns plan.day

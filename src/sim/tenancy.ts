@@ -1,5 +1,5 @@
 // @sys sim/tenancy [social]: tenancies over time (VB-317; design.md, Land and rights: Tenancy): a tenancy made by foreclosure passes with
-import type { State, Household, Farmstead, Title } from '../types.ts';
+import type { State, Household, Farmstead, Title, Field } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
@@ -12,9 +12,15 @@ import { fieldsWorkable } from './fieldplans.ts';
 import { passField } from './fields.ts';
 import * as FC from './farmclaims.ts';
 import * as M_sim_heirs from './heirs.ts';
-import { declare as declareDecision } from './choices.ts';
+import { declareDecision } from './decisions.ts';
 import { avradOf } from './soil.ts';
 import * as Obligations from './obligations.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    fieldPassing: { field: Field };
+  }
+}
 // its household at the handover if the owner's holder agrees, ends when the tenant household dissolves or is refused, and the owner then
 // works the field itself or lets it again; a vacant farm is let as an empty farm is claimed (sim/farmclaims), and is a home to marry onto
 
@@ -262,7 +268,7 @@ on('wed', 'sim/tenancy', (st: State, { a, b }) => {
 // ---- the lease (Kim, 7 Dec 2026: a tenancy runs 6 years and is renewed as a Decision) ----
 // @tunable LEASE: `years`, the game years a lease runs from its letting or its last renewal; a head not played weighs renewing at base
 // + opinion x its opinion of the tenant's holder (-1 to 1) - unpaid while its tenant owes it rent unpaid, and gives notice when that is
-// below DECIDE.take (sim/choices), weighing notice at 1 less it. Until the owner decides, the old terms hold. Starting values.
+// below DECIDE.take (sim/decisions), weighing notice at 1 less it. Until the owner decides, the old terms hold. Starting values.
 const LEASE = { years: 6, base: 0.6, opinion: 0.4, unpaid: 0.3 };
 const ownHead = (st: State, id: number): Household | null => {
   const h = st.pawns[id].household,

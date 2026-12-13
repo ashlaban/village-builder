@@ -8,11 +8,11 @@ import * as M_sim_crops from './sim/crops.ts';
 import * as M_sim_roles from './sim/roles.ts';
 import * as M_sim_house from './sim/house.ts';
 import * as Steps from './sim/steps.ts';
-import * as M_sim_decisions from './sim/decisions.ts';
+import * as M_sim_questions from './sim/questions.ts';
 import * as M_sim_water from './sim/water.ts';
 import * as M_sim_ownership from './sim/ownership.ts';
 import * as M_sim_records from './sim/records.ts';
-import * as M_sim_choices from './sim/choices.ts';
+import * as M_sim_decisions from './sim/decisions.ts';
 import * as M_sim_weather from './sim/weather.ts';
 import * as M_sim_traits from './sim/traits.ts';
 import * as M_sim_wishes from './sim/wishes.ts';
@@ -102,7 +102,7 @@ const PAGE_MODULES = [
   ['sim/water', M_sim_water],
   ['sim/ownership', M_sim_ownership],
   ['sim/records', M_sim_records],
-  ['sim/choices', M_sim_choices],
+  ['sim/decisions', M_sim_decisions],
   ['sim/weather', M_sim_weather],
   ['sim/traits', M_sim_traits],
   ['sim/wishes', M_sim_wishes],
@@ -208,7 +208,7 @@ const describe = (st: State, id: number) => occasionLabel(st, st.agents[id]) || 
 const levies = (st: State, body: PartyRef) => leviesOf(actorView(st), body);
 
 // Sim.command(st, cmd): the one door a controller issues through (VB-1757), keyed by the pawn it acts as (cmd.actor), each command
-// recorded with its game time (sim/controller, st.commanded); Sim.decisions(st, pawn), the points open to its controller (sim/points)
+// recorded with its game time (sim/controller, st.commanded); Sim.points(st, pawn), the points open to its controller (sim/points)
 
 // The skip's stop (VB-1101): sim/skip asks, at the round's eve, for a choice the round will read and for the year's food in brief.
 const skipAids = {
@@ -234,7 +234,7 @@ function plans(st: State, body: PartyRef) {
       body.kind === 'household'
         ? (view.households[body.id].holder ?? null)
         : body.kind === 'village'
-          ? (M_sim_decisions.agentOf(view, body.id) ?? null)
+          ? (M_sim_questions.agentOf(view, body.id) ?? null)
           : body.id;
   // a household's labour budget and its season's fit beside its season's steps (sim/levies, VB-1778)
   const plan = r && body.kind === 'household' ? view.plans.households.get(body.id) : null;

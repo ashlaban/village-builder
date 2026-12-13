@@ -36,6 +36,13 @@ import { transfer, succession, comeOfAge, refreshRoles, setGuardian } from './he
 import { closeTrust, wardsOfAge, inheritedHeld } from './trust.ts';
 import { careForOrphans } from './service.ts';
 import { refreshStanding } from './society.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    died: { pawn: number };
+    holderYear: { pawn: number };
+  }
+}
 //   event holderYear, coming of age, orphans, ties);
 //   the village meetings are sim/meetings, the moving round sim/round, marriage and its offers sim/marriage (VB-876)
 

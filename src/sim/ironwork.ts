@@ -8,7 +8,7 @@ import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
 import { issue } from './commands.ts';
 import * as Projects from './projects.ts';
-import { declare } from './makings.ts';
+import { declareMaking } from './makings.ts';
 import * as M_sim_forest from './forest.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
@@ -90,7 +90,7 @@ const IRON = { ore: 4, wood: 6, hours: 10, hands: 2, seasons: [2, 3], urgency: 0
 const BLOOM = { hours: 20, stone: 4, clay: 2, wear: 0.1, upkeep: 10, gather: true };
 // ---- the bloomery (VB-364): a farm's facility (sim/facilityrecords, `farm`), where its household smelts ----
 // A farm's own, as its barn and byre are (VB-1911): it goes with the farm to whoever holds it next, and one a farm.
-Records.declare('bloomery', {
+Records.declareFacility('bloomery', {
   name: 'bloomery',
   farm: true,
   may: () => null,
@@ -110,7 +110,7 @@ function bloomWhy(st: State, hh: Household, f: Farmstead) {
   return null;
 }
 // The bloomery, a making begun through the verb project (sim/makings): a small construction at the house, beside any other project.
-declare('bloomery', {
+declareMaking('bloomery', {
   small: true,
   why: bloomWhy,
   begin: (st: State, hh: Household, f: Farmstead) => Records.stepsOn(st, 'bloomery', f),

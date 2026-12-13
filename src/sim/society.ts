@@ -10,7 +10,7 @@ import { houseTerm } from './house.ts';
 import * as Rules from './registry.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
-import { ask, actFor, agentWhy } from './decisions.ts';
+import { ask, actFor, agentWhy } from './questions.ts';
 import { next as rnd, drawer } from './rng.ts';
 import { hexSteps } from './hex.ts';
 import * as M_sim_graph from './graph.ts';
@@ -77,7 +77,7 @@ function hooks(st: State): Culture.Hooks {
       return l === null || l === undefined || !st.pawns[l].alive ? null : st.pawns[l];
     },
     lean: Followers.PATRON.lean,
-    ask: (q) => ask(st, q), // a meeting's question, settled by the village's procedure (sim/decisions, VB-313)
+    ask: (q) => ask(st, q), // a meeting's question, settled by the village's procedure (sim/questions, VB-313)
     decide: (s, dim, option) => actFor(st, s.id, { verb: 'decide', args: { dim, option } }) === true, // through its alderman (VB-2130)
     membersOf: (s) => membersOf(st, s.id),
     addValues, // a culture's values, the mean of its living adults' (sim/traits, VB-519)

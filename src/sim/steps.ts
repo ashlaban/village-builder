@@ -16,6 +16,12 @@ import type {
 import * as VB from '../vb.ts';
 import { DAY } from './rules.ts';
 import { on } from './events.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    stepDone: { type: string; id: number | null; plan: any }; // id: a farm's household, null never in practice
+  }
+}
 // every body's plan as lists of steps by horizon, each step with its author and its one link upward; the steps made, found by id, folded
 // and linked to the projects they hold; the step a task is opened by; and the chain of steps above a task, for its card (Reasons shown)
 

@@ -23,6 +23,12 @@ import { WELL_KEEP } from './wells.ts';
 import type { Post } from './kinds.ts';
 import { setStones } from './ground.ts';
 import { kind, jobs, sharedRule } from './tasks.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    centreMoved: { v: Village }; // a village's centre moved (sim/green): its way out is chosen again (sim/grazing)
+  }
+}
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -198,7 +204,7 @@ function wellStands(st: State, v: Village, t: number, again: boolean) {
   );
 }
 // The village's well kept as a household's (sim/facilityrecords): silted up at the end of its structure, no source until relined.
-Records.declare('villagewell', {
+Records.declareFacility('villagewell', {
   name: 'village well',
   stages: [{ hours: bandMid(1), name: 'digging and lining the well' }],
   may: () => 'a village well is dug at the order of its alderman (sim/green)',

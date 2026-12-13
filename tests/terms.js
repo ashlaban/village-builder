@@ -284,11 +284,11 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
       const k = C.IDX.lotPaid;
       for (const s of st.cenv.settlements) s.practice[k] = C.DIMS[k].opts.findIndex((o) => o[0] === v);
     };
-  const Ch = VB['sim/choices'],
+  const Ch = VB['sim/decisions'],
     review = (st, take = 0) => {
       const was = Ch.DECIDE.take;
       Ch.DECIDE.take = take;
-      Ch.reviewChoices(st, 0);
+      Ch.reviewDecisions(st, 0);
       Ch.DECIDE.take = was;
     };
   const settle = (st, id) =>
@@ -331,7 +331,7 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
     const st = world(),
       hh = st.households[0];
     settle(st, 2);
-    const K = VB['sim/choices'].KINDS.endow,
+    const K = VB['sim/decisions'].KINDS.endow,
       fr = VB['sim/foodneed'].foodReach(st, hh);
     hh.grain.barley -= Math.max(0, fr.held - fr.reach - 1);
     assert.strictEqual(K.weigh(st, 0, { to: 2 }), 0, 'short of food: it weighs nothing');
@@ -354,7 +354,7 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
     const g0 = Stores.grainOf(hh);
     settle(st, 2);
     assert.strictEqual(Stores.grainOf(hh), g0, 'played: nothing given before the Decision');
-    const ds = Sim.choices(st, 0).filter((d) => d.key === 'endow');
+    const ds = Sim.decisions(st, 0).filter((d) => d.key === 'endow');
     assert.ok(ds.length === 1 && ds[0].band === 'ready' && ds[0].args.to === 2, `ready (${JSON.stringify(ds)})`);
     const pv = ds[0].preview;
     assert.ok(
@@ -372,14 +372,14 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
       'given',
     );
     assert.ok(Stores.grainOf(hh) < g0 && st.pawns[2].advance.n === g0 - Stores.grainOf(hh), 'given and booked');
-    assert.strictEqual(Sim.choices(st, 0).filter((d) => d.key === 'endow').length, 0, 'given once');
+    assert.strictEqual(Sim.decisions(st, 0).filter((d) => d.key === 'endow').length, 0, 'given once');
     settle(st, 4);
-    assert.strictEqual(Sim.choices(st, 0).filter((d) => d.key === 'endow').length, 1, 'the sister waits too');
+    assert.strictEqual(Sim.decisions(st, 0).filter((d) => d.key === 'endow').length, 1, 'the sister waits too');
     sound(st, 'after the played portion');
     st.t += 13 * DAY;
-    assert.strictEqual(Sim.choices(st, 0).filter((d) => d.key === 'endow').length, 1, 'still open after a season');
+    assert.strictEqual(Sim.decisions(st, 0).filter((d) => d.key === 'endow').length, 1, 'still open after a season');
     st.t += 36 * DAY;
-    assert.strictEqual(Sim.choices(st, 0).filter((d) => d.key === 'endow').length, 0, 'lapsed after a year');
+    assert.strictEqual(Sim.decisions(st, 0).filter((d) => d.key === 'endow').length, 0, 'lapsed after a year');
   }
 }
 

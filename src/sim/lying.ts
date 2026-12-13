@@ -7,6 +7,12 @@ import { TRAVEL, LYING } from './rules.ts';
 import { emit } from './events.ts';
 import { log, atHousehold } from './records.ts';
 import { sharedRule } from './tasks.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    lyingSpoilt: { owner: any; good: string; n: number };
+  }
+}
 // dissolved, is put down where it was, as a pile with title the stray method of the owner's goal that uses it fetches (sim/methods;
 // the goods with no goal of their own, BRING, VB-1814) and carries home; one nobody fetches loses a share of itself each game day once
 // the autumn frost has come, and is gone under its quantum (decay, VB-1910). A good made where the work is done (VB-1748: the catch,

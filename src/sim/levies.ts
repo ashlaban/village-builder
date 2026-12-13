@@ -53,6 +53,15 @@ import { planOf } from './plans.ts';
 import * as Projects from './projects.ts';
 import { workOfTarget, fieldYield, estimate } from './estimate.ts';
 import { VOICE, grantsOf, inForce, seasonKey, handsOf } from './grants.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    dayGiven: { pawn: number };
+    debtUnworked: { levy: DaysObligation; heard: boolean };
+    seasonJudged: { hh: Household; c: Cal };
+    targetsLowered: { plan: any; c: Cal };
+  }
+}
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {

@@ -10,6 +10,12 @@ import { walkable } from './walking.ts';
 import { log, practice } from './records.ts';
 import * as CL from './claims.ts';
 import * as Disputes from './disputes.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    borderLost: { loser: number; winner: number };
+  }
+}
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {

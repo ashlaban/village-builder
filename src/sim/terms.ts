@@ -9,7 +9,7 @@ import { spouseOf, childrenOf, farmPractice, personEvent, fullName, holdingOf, a
 import { herdsOf } from './herds.ts';
 import { payInAnimals } from './droving.ts';
 import * as Stores from './stores.ts';
-import { declare, type Prereq, type Effect } from './choices.ts';
+import { declareDecision, type Prereq, type Effect } from './decisions.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { opinionOf } from './relations.ts';
 import * as Traits from './traits.ts';
@@ -307,13 +307,13 @@ on('rehoused', 'sim/terms', (st: State, e) => {
 // A grown son or daughter who leaves the household for new land (sim/settle's leave: a move for 'settle') may be given a portion by its
 // head: the part of its lot its custom lotPaid pays as a child leaves (as a dowry is: none where the lot waits for the parents' death),
 // in grain only (a settler leads no animals away), and only what the household can spare above its reserve; the rest is never owed. It
-// is booked as an advance on the child's share (addAdvance). A head not played weighs it at its season review (VB-1793, sim/choices)
+// is booked as an advance on the child's share (addAdvance). A head not played weighs it at its season review (VB-1793, sim/decisions)
 // and takes it past DECIDE.take while the offer stands; a head with a controller (the player's) may give it for PORTION.days.
 
 // @tunable PORTION (Kim, 11 Dec 2026): days, the hours after the child left in which its head may still give the portion (a year)
 const PORTION = { days: 48 * DAY };
 // @tunable GIVE (VB-1793; Kim's answers of 11 Dec pending): a head not played weighs a gift to its child (a torp granted, sim/torpgrant;
-// a portion given) at base + opinion x its opinion of the child (-1 to 1) + generosity x its generosity (0 to 1); sim/choices takes it
+// a portion given) at base + opinion x its opinion of the child (-1 to 1) + generosity x its generosity (0 to 1); sim/decisions takes it
 // from DECIDE.take. A portion that would leave the household short of food to the harvest weighs nothing.
 const GIVE = { base: 0.4, opinion: 0.4, generosity: 0.2 };
 const giftWeight = (st: State, head: number, child: number) =>
@@ -351,7 +351,7 @@ const portionOf = (st: State, id: number, to: number) => {
   const hh = headOf(st, id);
   return hh ? Math.min(lotDue(st, hh, to), spare(hh)) : 0;
 };
-declare('endow', {
+declareDecision('endow', {
   label: 'Give a portion',
   icon: 'grain',
   who: (st, id) => waiting(st, id).length > 0,
@@ -413,7 +413,7 @@ declare('endow', {
   },
 });
 // A grown son or daughter leaves its household for new land (sim/heirs moveTo, the move for 'settle'): one with a part of its lot due
-// waits for its head's portion: the played head is told; a head not played weighs it at its season review (sim/choices).
+// waits for its head's portion: the played head is told; a head not played weighs it at its season review (sim/decisions).
 on('rehoused', 'sim/terms', (st: State, e) => {
   const old: Household | null = e.old,
     id = e.a.id,

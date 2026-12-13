@@ -14,6 +14,13 @@ import * as Stores from './stores.ts';
 import { makePlan } from './plans.ts';
 import * as M_sim_heirs from './heirs.ts';
 import { refreshRoles } from './heirs.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    founded: { household: number };
+    startLaid: { hh: Household; piles: [number, number][] }; // [from household, grain] each
+  }
+}
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -93,7 +100,7 @@ function foundHousehold(
       .filter((h): h is number => h !== null && !st.households[h].dissolved),
   );
   if (carry) carryWood(st, hh, homes);
-  const from = piles.map(([h, n]) => [h, n]);
+  const from = piles.map(([h, n]): [number, number] => [h, n]);
   if (stakes)
     for (const id of members) {
       const parts: Record<string, number> = {},

@@ -7,6 +7,12 @@ import { log, practice, atFarm } from './records.ts';
 import * as CL from './claims.ts';
 import * as Disputes from './disputes.ts';
 import { isOutland } from './territory.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    claimTaken: { loser: number; taker: number };
+  }
+}
 // the household's own once made; it lapses unworked, goes with a household that dissolves, and a weakened stake may be contested by custom;
 // a stake lost is told to the project plans (sim/projects) by the event rightLost
 

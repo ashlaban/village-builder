@@ -9,6 +9,12 @@ import { personEvent, fullName, spouseOf, settlementIdOf, practice, age } from '
 import { tieOf } from './ties.ts';
 import { opinionOf, remember } from './relations.ts';
 import { kinOk } from './matching.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    courting: { man: number; woman: number };
+  }
+}
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {

@@ -109,7 +109,7 @@ const OUTBUILDINGS: Record<string, Outbuilding> = {}; // a row an outbuilding
 for (const [what, R] of Object.entries(ROWS)) {
   const B = R.build,
     walls = R.stages.findIndex((job) => job.endsWith('walls'));
-  Facilities.declare(what, {
+  Facilities.declareFacility(what, {
     name: R.name,
     farm: true,
     may: () => null,

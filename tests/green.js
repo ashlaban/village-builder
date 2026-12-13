@@ -158,7 +158,7 @@ assert.ok(!nbOf(other).includes(fieldTile), 'and touches no field');
   const c = structuredClone(st),
     cv = c.villages[0],
     head = c.households[c.farmsteads[cv.farmsteads[0]].household].holder,
-    A = (VB['sim/membership'].setAlderman(c, cv, head), VB['sim/decisions'].agentOf(c, cv.id)),
+    A = (VB['sim/membership'].setAlderman(c, cv, head), VB['sim/questions'].agentOf(c, cv.id)),
     lay = (actor, t) =>
       issue(c, { actor, verb: 'layOut', target: cv.id, args: { what: 'found', tile: t }, source: 'player' });
   assert.ok(

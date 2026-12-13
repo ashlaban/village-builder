@@ -12,7 +12,7 @@ declare module '../types.ts' {
     storehouse?: any;
   }
 }
-//   (declare), st.facilities and its index by tile and by owner (at, ofOwner), a new record (make) and the writes to a record's stage and
+//   (declareFacility), st.facilities and its index by tile and by owner (at, ofOwner), a new record (make) and the writes to a record's stage and
 //   condition (raiseOn, mend, workedOn); a farm's outbuildings (the barn, the byre and the storehouse, kinds declared `farm`), read by
 //   standing, begun as their household's making (stepsOn, foundOn), seeded (seedOn), razed at a camp's landing and read from an older
 //   save (outbuildingsLoaded). Loaded early, before the modules that read a farm's outbuildings (sim/storehouse, sim/byre ...); the verbs
@@ -52,7 +52,7 @@ export type FacilityKind = {
 };
 const FACILITY: Record<string, FacilityKind> = {};
 afterLoad('sim/facilityrecords', 0, () => byName(FACILITY)); // in the order of the names, never the load order (VB-2123)
-function declare(kind: string, F: FacilityKind) {
+function declareFacility(kind: string, F: FacilityKind) {
   atLoad();
   if (FACILITY[kind]) throw new Error('Duplicate facility: ' + kind);
   if (!F || typeof F.name !== 'string' || !Array.isArray(F.stages) || !F.stages.length)
@@ -266,7 +266,7 @@ const X_PAGE = ['standing'] as const;
 export {
   FACILITY,
   fallIn,
-  declare,
+  declareFacility,
   at,
   ofOwner,
   make,

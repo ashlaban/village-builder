@@ -24,10 +24,10 @@ import { YEAR, SEASON_DAYS, YEAR_DAYS } from './rules.ts';
 import { HOUSE, houseTarred, keepHouse } from './house.ts';
 import * as Rules from './registry.ts';
 import { register, issue } from './commands.ts';
-import { agentWhy } from './decisions.ts';
+import { agentWhy } from './questions.ts';
 import { log, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
-import { declare } from './makings.ts';
+import { declareMaking } from './makings.ts';
 import { fellTree } from './forest.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
@@ -205,7 +205,7 @@ function chargeStep(st: State, v: Village, a: ActorOf<'chargeTar'>) {
 // wood and no pit, nor one being dug, on the wood's first pine tile. The head weighs it once a year from the start of summer, the
 // burning ahead, and wants it when its alderman has charged its household with it (chargeTar, VB-673). A small construction, beside any
 // other project and in a booth as in a house (VB-1414).
-declare('tarpit', {
+declareMaking('tarpit', {
   small: true,
   why: (st: State, hh: Household, f: Farmstead) => {
     const v = st.villages[f.village];

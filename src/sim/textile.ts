@@ -11,7 +11,7 @@ import { log, atFarm } from './records.ts';
 import * as Skills from './skills.ts';
 import { draw } from './workmanship.ts';
 import * as Projects from './projects.ts';
-import { declare } from './makings.ts';
+import { declareMaking } from './makings.ts';
 import * as Stores from './stores.ts';
 import { kind, jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
@@ -95,7 +95,7 @@ function woven(st: State, hh: Household, maker: number | null) {
 // to fell its timber in. The head weighs it once a year from the winter's start, and wants it when the household holds the yarn of a
 // length spun and waiting (so settlers build theirs once the spinning is under way, not in their first busy winter). A small
 // construction, beside any other project (VB-1414).
-declare('loom', {
+declareMaking('loom', {
   small: true,
   why: (st: State, hh: Household, f: Farmstead) => {
     if (hasLoom(st, hh)) return `the household has a loom`;

@@ -71,7 +71,7 @@ check(
   X.livePlots(st, v).includes(plot) && m.household !== null && st.farmsteads.length === farms,
   'roofed, it waits for the player',
 );
-const row = VB['sim/choices'].choicesOf(st, m.id).find((x) => x.key === 'move');
+const row = VB['sim/decisions'].decisionsOf(st, m.id).find((x) => x.key === 'move');
 check(
   row && row.args.way === 'plot' && row.band === 'ready' && /^Move to the new cottage/.test(row.title),
   `he is offered the move (${row && JSON.stringify(row.prereqs)})`,

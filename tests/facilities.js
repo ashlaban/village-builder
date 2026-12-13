@@ -21,7 +21,7 @@ const check = (ok, m) => {
     console.error('FACILITIES FAIL:', m);
   }
 };
-Rec.declare('testshed', {
+Rec.declareFacility('testshed', {
   name: 'test shed',
   stages: [{ hours: 6, loads: { iron: 2 }, name: 'the frame' }, { hours: 4 }],
   may: (st, t) => (st.w.water[t] ? 'it stands on land' : null),
@@ -30,10 +30,10 @@ Rec.declare('testshed', {
   wear: 0.2,
   upkeep: 10,
 });
-Rec.declare('testhut', { name: 'test hut', stages: [{ hours: 3 }], may: () => null }); // no loads: a village holds no iron
+Rec.declareFacility('testhut', { name: 'test hut', stages: [{ hours: 3 }], may: () => null }); // no loads: a village holds no iron
 let threw = false;
 try {
-  Rec.declare('testshed', { name: 'again', stages: [{ hours: 1 }], may: () => null });
+  Rec.declareFacility('testshed', { name: 'again', stages: [{ hours: 1 }], may: () => null });
 } catch {
   threw = true;
 }

@@ -115,7 +115,7 @@ for (let d = 0; d < 2 * Sim.YEAR_DAYS && moved === null; d++) {
     // the roof's job ends (sim/sites finish, as sim/kinds joins it): it is roofed and told, and the move is tried
     VB['sim/kinds'].KINDS.roof.done(st, { siteId: s.id, cottage: true, kind: 'roof' });
     Sim.advance(st, 48);
-    const row = VB['sim/choices'].choicesOf(st, m.id).find((x) => x.key === 'move');
+    const row = VB['sim/decisions'].decisionsOf(st, m.id).find((x) => x.key === 'move');
     check(st.sites.length && m.household === home && row && row.args.way === 'land', 'roofed, the played leader waits');
     const r = VB['sim/commands'].issue(st, {
       actor: m.id,
