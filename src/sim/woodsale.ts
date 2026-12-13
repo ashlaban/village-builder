@@ -32,6 +32,10 @@ import * as Projects from './projects.ts';
 import { jobs } from './tasks.ts';
 import * as Targets from './targets.ts';
 import * as Goods from './goods.ts';
+import * as Offers from './offers.ts';
+import * as Deal from './deal.ts';
+import { issue } from './commands.ts';
+import type { Offer } from '../types.ts';
 
 /** What a household means to buy (sim/woodsale, @state plan.buy). */
 export interface WoodBuy {
@@ -186,7 +190,7 @@ function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
       plan.buy = null;
     }
   }
-  if (plan.buy || !f || why !== 'day') return;
+  if (plan.buy || !f || why !== 'day' || asking(st, hh)) return;
   const short = fuelShort(st, hh),
     good = short > TOLERANCE ? 'wood' : timberShort(st, hh) > TOLERANCE ? 'timber' : null;
   const from = good ? seek(st, hh, f, good) : null;
@@ -198,8 +202,7 @@ function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
         good === 'wood'
           ? Math.max(P, Math.min(Math.ceil(short / P - TOLERANCE) * P, BUY.most, Math.floor(room / P) * P))
           : P;
-    plan.buy = { good, from: from.id, n, made: st.t };
-    if (good === 'wood') st.plans.households.get(from.id)!.sold += n;
+    order(st, hh, from, good, n);
     return;
   }
   // no wood to buy: a made good it lacks and cannot make, a quantum fetched from the nearest neighbour that spares one (the first such
@@ -208,10 +211,87 @@ function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
     if (goodShort(st, hh, g) <= TOLERANCE) continue;
     const o = seekGood(st, hh, f, g);
     if (!o) continue;
-    plan.buy = { good: g, from: o.id, n: tripOf(st, g), made: st.t };
+    order(st, hh, o, g, tripOf(st, g));
     return;
   }
 }
+// ---- the basis `sale` (sim/offers; Kim, 13 Dec 2026: every deal is an offer): the buyer's holder wants {good, n} of the seller's holder
+// and gives its grain at the door, a back load's customary worth (paid when it is fetched, boughtHome). The seller weighs it by the one
+// check (sim/deal): its floor is that it takes the order (takes: firewood while it has wood to fell and room to promise; timber or a made
+// good while it spares a trip of it now), and what it gives is spare beyond its own need, so it costs it nothing by need. A yes is the
+// order: the buyer's plan means to buy (plan.buy), and the firewood promised is on the seller's goal (plan.sold). A no is an honest
+// cannot, remembered by no one. ----
+// The open sale offer household hh's holder made, waiting on a played seller's answer: it orders nothing else meanwhile
+const asking = (st: State, hh: Household) => st.offers.some((o) => o.basis === 'sale' && o.from === hh.holder);
+// Household hh orders n of `good` from household `from`, an offer from holder to holder
+function order(st: State, hh: Household, from: Household, good: string, n: number) {
+  if (hh.holder === null || from.holder === null) return;
+  const gives = { good: 'grain', n: unitPrice(st, good) * n };
+  issue(st, {
+    actor: hh.holder,
+    verb: 'offer',
+    target: from.holder,
+    args: { basis: 'sale', wants: { good, n }, gives },
+    source: 'planner',
+  });
+}
+const sold: Deal.LotValue = (st, hh, lot, sign) => (sign < 0 ? 0 : Deal.byNeed(st, hh, lot, sign)),
+  saleLot: Deal.DealLot = { good: '', n: 0 },
+  payLot: Deal.DealLot = { good: 'grain', n: 0 },
+  seller: Deal.Side = {
+    hh: null as unknown as Household,
+    gives: [saleLot],
+    gets: [payLot],
+    allowance: 0,
+    floorOk: true,
+    value: sold,
+  };
+const holderOf = (st: State, id: number) => {
+  const h = st.pawns[id] && st.pawns[id].household;
+  const hh = h === null || h === undefined ? null : st.households[h];
+  return hh && !hh.dissolved && hh.holder === id ? hh : null;
+};
+Offers.basis('sale', {
+  books: 'nothing',
+  wait: () => 1,
+  check: (st: State, o: Offer) => {
+    const buyer = typeof o.from === 'number' ? holderOf(st, o.from) : null,
+      sellerHh = typeof o.to === 'number' ? holderOf(st, o.to) : null;
+    if (!buyer) return "a sale is ordered by a household's holder";
+    if (!sellerHh) return "a sale is made with a household's holder";
+    if (buyer === sellerHh) return "one cannot buy from one's own household";
+    const w = o.wants;
+    if (!w || typeof w.good !== 'string' || !(w.good === 'wood' || w.good === 'timber' || BUY.goods.includes(w.good)))
+      return 'only timber, firewood and the made goods of the door are sold';
+    if (!(Number.isFinite(w.n) && w.n > 0)) return `cannot buy ${w.n}`;
+    if (!(o.gives && o.gives.good === 'grain' && o.gives.n >= 0)) return 'a sale is paid in grain';
+    return { parties: { from: Offers.refOf(buyer), to: Offers.refOf(sellerHh) } };
+  },
+  answers: (st: State, o: Offer) => [{ key: 'to', by: o.to as number, yes: null }],
+  weigh: (st: State, o: Offer) => {
+    const hh = holderOf(st, o.to as number);
+    if (!hh) return false;
+    saleLot.good = o.wants.good;
+    saleLot.n = o.wants.n;
+    payLot.n = o.gives.n;
+    seller.hh = hh;
+    seller.floorOk = takes(st, hh, o.wants.good);
+    return Deal.weigh(st, seller).accept;
+  },
+  refused: () => {}, // an honest cannot: nobody remembers it
+  memory: false,
+  what: (st: State, o: Offer) => `an order of ${Math.round(o.wants.n)} ${o.wants.good}`,
+  settle: (st: State, o: Offer) => {
+    const buyer = holderOf(st, o.from as number),
+      from = holderOf(st, o.to as number);
+    if (!buyer || !from) return 'the buyer or the seller is gone';
+    const plan = st.plans.households.get(buyer.id);
+    if (!plan) return 'the buyer has no plan';
+    plan.buy = { good: o.wants.good, from: from.id, n: o.wants.n, made: st.t };
+    if (o.wants.good === 'wood') st.plans.households.get(from.id)!.sold += o.wants.n;
+    return true;
+  },
+});
 const salesOf = (st: State, good: string) => {
   const S = st.woodSales || (st.woodSales = {});
   return S[good] || (S[good] = { sales: 0, units: 0, rations: 0 });
