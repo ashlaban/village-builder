@@ -3,8 +3,8 @@ import { worn, wearOf } from './belongings.ts';
 import type { Field, Household, State, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
-import { YEAR } from './rules.ts';
-import { CROPS, SOIL, wetLoss } from './crops.ts';
+import { YEAR, FIELDS } from './rules.ts';
+import { CROPS, SOIL, ROTATIONS, wetLoss, landFactor, soilFactor } from './crops.ts';
 import { isOpen } from './landyear.ts';
 //   VB-718)
 
@@ -106,7 +106,29 @@ function ditchDug(st: State, fd: Field) {
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['wetFactor', 'ditchOf', 'tilthOf'] as const;
+// @tunable AVRAD: the rent of a let holding (Kim, 7 Dec 2026: a fixed rent in kind, the only rent; 13 Dec: `share` 0.3 of its harvest in
+// a median year, a starting value): set when the holding is let, owed once a year at the reckoning whatever the year brings.
+const AVRAD = { share: 0.3 };
+// A median year's harvest of field fd, in rations, as a head reckons it (FIELDS.expect of the crop's yield): its rotation's courses by
+// turns (a fallow none), each by the field's fertility, wetness and soil as they are now, at the normal weather (factor 1).
+function medianHarvest(st: State, fd: Field) {
+  // @reads farmstead.fields[].rotation: its courses, as sim/hunger reads them for seed; sim/rotations loads after this module
+  const R = ROTATIONS[fd.rotation],
+    courses = R ? R.courses : [fd.crop];
+  let sum = 0;
+  for (const c of courses) {
+    const C = CROPS[c];
+    if (!C || C.fallow) continue;
+    sum += (C.yield ?? 0) * landFactor(c, fd.inherent, wetNow(st, fd)) * soilFactor(c, fd.nutrients);
+  }
+  return (FIELDS.expect * sum) / courses.length;
+}
+// The avrad of a holding of fields fds: AVRAD.share of their median year's harvest, in whole rations, at least 1.
+const avradOf = (st: State, fds: Field[]) =>
+  Math.max(1, Math.round(AVRAD.share * fds.reduce((t, fd) => t + medianHarvest(st, fd), 0)));
 export {
+  AVRAD,
+  avradOf,
   TILTH,
   DITCH,
   wearSoil,
