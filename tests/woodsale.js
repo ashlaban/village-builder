@@ -44,14 +44,14 @@ assert(sales >= 3, `firewood or timber was sold: ${JSON.stringify(S)}`);
 for (const [id] of bought)
   assert.strictEqual(villageOf(st.households[id]), far.id, `only the far village buys (${id})`);
 for (const x of Object.values(S)) assert(x.units > 0 && x.rations > 0, 'a sale moves a load and its price');
-// paid at the fetching (Kim, 13 Dec 2026): the price is set aside at the buyer's house as the seller's and one of the seller's fetches it
-// home (nothing teleports); each order is the seller's promise (sim/obligations, kind order), met load by load
+// paid at the fetching (Kim, 13 Dec 2026): the price is laid at the buyer's house as the seller's and the seller's household carries it
+// home as grain left lying (nothing teleports); each order is the seller's promise (sim/obligations, kind order), met load by load
 for (let d = 0; d < 8; d++) Sim.advance(st, YEAR / 48);
 let paid = 0;
 for (const hh of st.households)
   if (villageOf(hh) === near.id)
     for (const e of (hh.ledger || []).concat(hh.totals || []))
-      if (e.kind === 'sale' && e.good === 'grain' && e.n > 0) paid += e.n;
+      if (e.good === 'grain' && e.kind === 'gift' && e.from === 'where it lay' && e.n > 0) paid += e.n;
 assert(paid > 0, 'the sellers fetched their pay home');
 const orders = Object.values(st.obligations || {}).filter((o) => o.kind === 'order');
 assert(
