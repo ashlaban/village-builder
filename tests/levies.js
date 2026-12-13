@@ -492,12 +492,12 @@ function handsOf(s, id) {
   assert.ok(m !== undefined && Levies.capacity(s, h, s.pawns[m], cal(s.t)) > 0, 'a levied member with levy left');
   {
     assert.ok(
-      Sim.decisions(s, m).some((d) => d.point === 'take'),
+      Sim.points(s, m).some((d) => d.point === 'take'),
       'a levied member may take hours of its levy',
     );
     assert.strictEqual(issue(s, { actor: m, verb: 'breach', args: { hours: 2 }, source: 'player' }), true, 'a breach');
     assert.ok(s.agents[m].taking > s.tick, 'keeping its hours');
-    assert.ok(!Sim.decisions(s, m).some((d) => d.point === 'take'), 'not while it takes');
+    assert.ok(!Sim.points(s, m).some((d) => d.point === 'take'), 'not while it takes');
     Sim.advance(s, 3);
     assert.deepStrictEqual(checkState(s), [], 'invariants after a breach');
     const o = Sim.hours(s, m, Math.floor(s.t / DAY), Math.floor(s.t / DAY))[0];
@@ -1103,7 +1103,7 @@ let fitSeen = '';
     'the ask for release open for the agent to answer',
   );
   assert.ok(
-    Sim.decisions(st, A.holder).some((x) => x.point === 'ask' && x.basis === 'release'),
+    Sim.points(st, A.holder).some((x) => x.point === 'ask' && x.basis === 'release'),
     'a decision point of the agent',
   );
   O.forgive(st, L.id, A.holder);
@@ -1135,7 +1135,7 @@ let fitSeen = '';
       'each other holder of the village remembers it, more faintly than the agent',
     );
   assert.ok(
-    Sim.decisions(st, A.holder).some((x) => x.point === 'breach' && x.levy === L.id),
+    Sim.points(st, A.holder).some((x) => x.point === 'breach' && x.levy === L.id),
     'a breach to answer: a decision point of the agent',
   );
   assert.ok(

@@ -9,7 +9,7 @@ import { WORK, DAY, SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { emit } from './events.ts';
 import { issue } from './commands.ts';
-import { agentOf } from './decisions.ts';
+import { agentOf } from './questions.ts';
 import { hexSteps } from './hex.ts';
 import { log, age, fullName, unplanned } from './records.ts';
 import { tieOf } from './ties.ts';

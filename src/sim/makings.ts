@@ -22,7 +22,7 @@ export type Making = {
 };
 const MAKINGS: Record<string, Making> = {}; // a row a key, declared at load
 afterLoad('sim/makings', 0, () => byName(MAKINGS)); // in the order of the names, never the load order (VB-2123)
-function declare(what: string, M: Making) {
+function declareMaking(what: string, M: Making) {
   atLoad();
   if (MAKINGS[what] || what === 'field' || what === 'meadow' || what === 'none')
     throw new Error('Duplicate making: ' + what);
@@ -39,4 +39,4 @@ const makingOf = (what: string) => (typeof what === 'string' && Object.hasOwn(MA
 type Looker = Making & { what: string; look: NonNullable<Making['look']> };
 let LOOKS: Looker[] | null = null;
 const looks = (): Looker[] => LOOKS || (LOOKS = Object.values(MAKINGS).filter((M): M is Looker => !!M.look));
-export { MAKINGS, declare, makingOf, looks };
+export { MAKINGS, declareMaking, makingOf, looks };

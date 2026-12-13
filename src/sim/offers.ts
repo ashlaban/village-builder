@@ -19,7 +19,7 @@ import * as M_sim_norms from './norms.ts';
 import { DAY, YEAR, TRAVEL } from './rules.ts';
 import * as M_sim_events from './events.ts';
 import { register } from './commands.ts';
-import { agentWhy } from './decisions.ts';
+import { agentWhy } from './questions.ts';
 import * as Due from './due.ts';
 import {
   living,

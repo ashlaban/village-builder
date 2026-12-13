@@ -3,7 +3,7 @@
 // The button is always there while a pawn is played, its count the Decisions ready now; a tap unfolds the list under it, in three
 // bands: Ready (each with Decide), Close (its prerequisites as icons, met filled, unmet hollow, each a tap from its words), and Later,
 // folded. A tap on a row shows what it would bring (its kind's preview, when it gives one) and its prerequisites in words. All of it
-// reads Sim.choices (sim/choices) and acts through Sim.command, the verb `choose`, as any pawn's head would.
+// reads Sim.decisions (sim/decisions) and acts through Sim.command, the verb `choose`, as any pawn's head would.
 const DEC_BANDS = [
   ['ready', 'Ready'],
   ['close', 'Close'],
@@ -19,7 +19,7 @@ const decIcon = (k) => (GOOD_PATHS[k] ? goodIcon(k) : ICON[k] || goodIcon('tile'
 const decId = (d) => `${d.key}:${JSON.stringify(d.args)}`;
 const decWords = (p) =>
   `${cap(p.k)}: ${p.met ? 'met' : 'not yet'}${p.need > 1 || p.unit ? `, ${p.have} of ${p.need}${p.unit ? ` ${p.unit}` : ''}` : ''}`;
-// What a Decision taken would bring (sim/choices Effect), in the page's words: one line an effect, its good's icon before it
+// What a Decision taken would bring (sim/decisions Effect), in the page's words: one line an effect, its good's icon before it
 function decEffect(e) {
   const who = Sim.fullName(st.pawns[e.pawn]);
   const [icon, words] =
@@ -85,7 +85,7 @@ function renderDec() {
   const id = played();
   u2.decwrap.hidden = id < 0;
   if (id < 0 || !needsRead('dec')) return;
-  const list = Sim.choices(st, id),
+  const list = Sim.decisions(st, id),
     ready = list.filter((d) => d.band === 'ready').length,
     key = `${ready}|${!u2.decp.hidden}|${JSON.stringify(decUI)}|${JSON.stringify(list.map((d) => [d.key, d.args, d.band, d.prereqs.map((p) => p.have)]))}`;
   if (!needsDraw('dec', key)) return;
@@ -114,7 +114,7 @@ function decClick(e) {
     decUI.row = id;
   } else if (what === 'later') decUI.later = !decUI.later;
   else if (what === 'take') {
-    const d = Sim.choices(st, played()).find((x) => decId(x) === id);
+    const d = Sim.decisions(st, played()).find((x) => decId(x) === id);
     const r = d
       ? Sim.command(st, { actor: played(), verb: 'choose', args: { key: d.key, args: d.args }, source: 'player' })
       : 'it is no longer open';

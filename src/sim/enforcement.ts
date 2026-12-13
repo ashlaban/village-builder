@@ -19,8 +19,8 @@ import { YEAR, YEAR_DAYS, SEASON_DAYS, DAY, SHARES, KEEP } from './rules.ts';
 import * as M_sim_registry from './registry.ts';
 import { on, emit } from './events.ts';
 import { register, issue } from './commands.ts';
-import { defineKind, ask } from './decisions.ts';
-import type { Question } from './decisions.ts';
+import { defineKind, ask } from './questions.ts';
+import type { Question } from './questions.ts';
 import * as Own from './ownership.ts';
 import { personEvent, log, fullName, atHousehold, holdingOf, unplanned, voiceOf, spouseOf } from './records.ts';
 import { SOCIAL } from './ties.ts';
@@ -40,7 +40,7 @@ declare module './events.ts' {
 }
 // meeting; Remedies; Partial failure; target-v2 4.5): on its planning day the creditor's holder presses, extends a year or forgives it
 // (the verbs press, extend, forgive); a debt pressed is a case on the agenda of the debtor's village's next meeting, heard there by the
-// village's practice (sim/decisions); upheld, the debtor household owes days of work (an outer levy of source `debt`, sim/levies), each
+// village's practice (sim/questions); upheld, the debtor household owes days of work (an outer levy of source `debt`, sim/levies), each
 // day worked or commuted booked against the loan; not upheld, the loan is extended a year and its creditor's holder remembers it. Under
 // "land", or "labour, then land" for days unworked in their year, an upheld case takes a field instead (foreclosure, VB-316; design.md,
 // Land and rights: Foreclosure): its own passes to the creditor, its use stays with the debtor's household, now its tenant, owing rent

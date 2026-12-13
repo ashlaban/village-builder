@@ -14,7 +14,7 @@ import type {
 import * as VB from '../vb.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
 import { targetOf, planFor } from './steps.ts';
-import { agentOf } from './decisions.ts';
+import { agentOf } from './questions.ts';
 import { fullName } from './records.ts';
 import { winterNeed } from './herds.ts';
 import * as Obligations from './obligations.ts';

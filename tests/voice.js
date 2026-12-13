@@ -344,13 +344,13 @@ const Levies = VB['sim/levies'],
   Sim.setAuto(st, st.player.pawn, false);
   assert.strictEqual(Voice.askLighter(st, m, 1), true);
   assert.ok(
-    Sim.decisions(st, A.holder).some((x) => x.point === 'ask' && x.basis === 'lighter'),
+    Sim.points(st, A.holder).some((x) => x.point === 'ask' && x.basis === 'lighter'),
     'an ask of a lighter levy to answer',
   );
-  assert.ok(Sim.decisions(st, A.holder).every((x) => x.point !== 'ask' || x.basis !== 'leave'));
+  assert.ok(Sim.points(st, A.holder).every((x) => x.point !== 'ask' || x.basis !== 'leave'));
   assert.strictEqual(askOf(st, m, A.holder, { from: st.t, with: null }), true);
   assert.ok(
-    Sim.decisions(st, A.holder).some((x) => x.point === 'ask' && x.basis === 'leave'),
+    Sim.points(st, A.holder).some((x) => x.point === 'ask' && x.basis === 'leave'),
     'an ask of leave to answer',
   );
 }

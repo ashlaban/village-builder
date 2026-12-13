@@ -1280,7 +1280,7 @@ console.log(
   // still called on the state below, a second guard
   const READS = [
     'save',
-    'choices', // the Decisions open to a pawn, in bands (sim/choices, VB-1784)
+    'decisions', // the Decisions open to a pawn, in bands (sim/decisions, VB-1784)
     'levyOf',
     'levies',
     'hours',
@@ -1423,7 +1423,7 @@ console.log(
     'skipStop',
     'gatherings',
     'visitState',
-    'decisions',
+    'points',
   ];
   const lists = { ISSUES, FRAME, WORLD, DEBUG: Sim.DEBUG, CACHES: Object.keys(CACHES), READS },
     { misplaced } = require('./lib/facade.js');

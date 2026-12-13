@@ -2,14 +2,14 @@
 //   head's torp for its child (sim/torp) stands roofed and empty, the home farm's, until the head grants it; the grant passes it to the
 //   child, who moves in by its Decision "Move to the torp" (sim/moving; Kim, 8 Dec 2026), and books its worth as an advance on the
 //   child's share of the granting household's estate (sim/terms, as a dowry is): the house at the grant, the animals led away at the
-//   move. A head not played weighs it at its season review (VB-1793, sim/choices; Terms.giftWeight); a head with a
+//   move. A head not played weighs it at its season review (VB-1793, sim/decisions; Terms.giftWeight); a head with a
 //   controller (the player's) waits for it.
 import type { State, Household, ProjectPlan } from '../types.ts';
 import * as VB from '../vb.ts';
 import { SHARES } from './rules.ts';
 import { on, emit } from './events.ts';
 import { issue } from './commands.ts';
-import { declare, type Prereq, type Effect } from './choices.ts';
+import { declareDecision, type Prereq, type Effect } from './decisions.ts';
 import * as Projects from './projects.ts';
 import { cottageAt } from './expansion.ts';
 import { landed } from './holding.ts';
@@ -33,7 +33,7 @@ M_sim_eventkinds.eventKinds('sim/torpgrant', {
 // @tunable GRANT (Kim, 8 Dec 2026): house, what the torp's house and ground count for against the child's share, in rations of customary
 // worth: two fields' worth (SHARES.perField each). Beside it the animals the child leads away at their customary worth (sim/terms
 // movableWorth, the dowry's measure); the plot's wood has no customary worth and counts nothing.
-// `meant`, what a head not played adds to its weighing of the child the torp was cleared for (sim/choices; Terms.giftWeight); `choices`,
+// `meant`, what a head not played adds to its weighing of the child the torp was cleared for (sim/decisions; Terms.giftWeight); `choices`,
 // the most children offered for one torp
 const GRANT = { house: 2 * SHARES.perField, meant: 0.1, choices: 4 };
 
@@ -67,7 +67,7 @@ function granteesOf(st: State, hh: Household, p: ProjectPlan): number[] {
   return first.concat(others).slice(0, GRANT.choices);
 }
 
-declare('grant', {
+declareDecision('grant', {
   label: 'Grant the torp',
   icon: 'land',
   title: (st, id, a: any) => (Number.isInteger(a.to) ? `Grant the torp to ${st.pawns[a.to].given}` : 'Grant the torp'),
@@ -102,7 +102,7 @@ declare('grant', {
   // @state plan.granted (a household's torp for its child): absent until its head grants it; the game hour of the grant. The torp is
   // then the child's to move into, by the Decision "Move to …" (sim/moving; Kim, 8 Dec 2026: the move chain takes the move over), and
   // the advance gets the animals led away at the move (bookHerd).
-  // a head not played grants by its judgement at its season review (sim/choices): its opinion of the child and its generosity
+  // a head not played grants by its judgement at its season review (sim/decisions): its opinion of the child and its generosity
   weigh: (st, id, a: any) => {
     const hh = headOf(st, id),
       p = hh && torpsOf(st, hh).find((q) => q.id === a.plan);
@@ -142,7 +142,7 @@ function bookHerd(st: State, to: number, from: number) {
 }
 VB.counter('torpsGranted', 'Torps granted by their heads to a child through the Decision grant (sim/torpgrant)');
 
-// A head not played grants by its judgement at its season review (sim/choices reviewChoices, VB-1793): a torp roofed for a child
+// A head not played grants by its judgement at its season review (sim/decisions reviewDecisions, VB-1793): a torp roofed for a child
 // waits until it does. A roofed torp nobody can take is handed on as before (sim/cottage: it passes to the village or stands empty).
 function handOnUntaken(st: State, hh: Household) {
   if (hh.dissolved || hh.holder === null || played(st, hh.holder)) return;
@@ -179,7 +179,7 @@ on('torpRoofed', 'sim/torpgrant', (st: State, d) => {
   }
   handOnUntaken(st, hh);
 });
-// At a household's season review (after sim/choices' review has weighed the grants): a torp nobody can take is handed on.
+// At a household's season review (after sim/decisions' review has weighed the grants): a torp nobody can take is handed on.
 on('seasonJudged', 'sim/torpgrant', (st: State, d) => handOnUntaken(st, d.hh));
 
 export { GRANT, torpsOf, granteesOf, bookHerd };

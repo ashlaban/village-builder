@@ -8,7 +8,7 @@ import * as Trails from './trails.ts';
 import { emit } from './events.ts';
 import * as Steps from './steps.ts';
 import { register, issue, refusal } from './commands.ts';
-import { agentOf, agentWhy, actsWaiting } from './decisions.ts';
+import { agentOf, agentWhy, actsWaiting } from './questions.ts';
 import { log, fullName, settlement, unplanned } from './records.ts';
 import * as Stores from './stores.ts';
 import { seedNeed } from './hunger.ts';

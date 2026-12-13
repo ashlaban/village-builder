@@ -14,7 +14,7 @@ import * as Rules from './registry.ts';
 import { emit } from './events.ts';
 import { householdPlan } from './steps.ts';
 import { issue } from './commands.ts';
-import { agentWhy } from './decisions.ts';
+import { agentWhy } from './questions.ts';
 import { personEvent, atHousehold, holdingOf, age, childrenOf, siblingsOf, log, fullName, leaves } from './records.ts';
 import { withinDay, byLand } from './villagehours.ts';
 import { addTie } from './ties.ts';

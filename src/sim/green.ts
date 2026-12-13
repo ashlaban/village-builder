@@ -204,7 +204,7 @@ function wellStands(st: State, v: Village, t: number, again: boolean) {
   );
 }
 // The village's well kept as a household's (sim/facilityrecords): silted up at the end of its structure, no source until relined.
-Records.declare('villagewell', {
+Records.declareFacility('villagewell', {
   name: 'village well',
   stages: [{ hours: bandMid(1), name: 'digging and lining the well' }],
   may: () => 'a village well is dug at the order of its alderman (sim/green)',

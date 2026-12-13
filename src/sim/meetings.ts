@@ -9,8 +9,8 @@ import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
 import { YEAR_DAYS, YEAR, OFFICE, cal, DAY } from './rules.ts';
 import { issue, register } from './commands.ts';
-import { defineKind, setPresider, ask, actFor } from './decisions.ts';
-import type { Question } from './decisions.ts';
+import { defineKind, setPresider, ask, actFor } from './questions.ts';
+import type { Question } from './questions.ts';
 import { drawer } from './rng.ts';
 import {
   personEvent,
@@ -46,7 +46,7 @@ declare module '../types.ts' {
 }
 //   of gathering (sim/gathering) made at its meeting, and the night's drift of attitudes, a settlement a step (split from sim/lifecycle, VB-876)
 
-// The shapes this module reads: a line of the meeting's log; a custom's ballot (sim/decisions' decisionLog, kept for a village's meeting
+// The shapes this module reads: a line of the meeting's log; a custom's ballot (sim/questions' decisionLog, kept for a village's meeting
 // with a custom's dimension, its index in Customs.DIMS); a dimension of Customs.DIMS; a custom's question, which carries its dimension.
 type MeetingLine = { year: number; text: string; close?: boolean };
 type Ballot = { dim: number; current: number; chosen: number; support: number[]; need: number };
@@ -392,7 +392,7 @@ function noMeeting(st: State, s: Settlement, people: Pawn[]) {
 }
 // A cause's end (VB-1112), told in the pawn's record with the last vote its village's meeting gave it (p.lastCause, Culture.endCause).
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-// The votes on a custom at a meeting, as the log tells them (VB-082): read from the ballots sim/decisions keeps (st.decisionLog), those of
+// The votes on a custom at a meeting, as the log tells them (VB-082): read from the ballots sim/questions keeps (st.decisionLog), those of
 // village v's meeting now (asked on this step, so at st.t), each {dim, current, chosen, support[], need: the share by which the leading
 // way had to pass the practice}. A custom whose leading way came within NEAR of the support it needed (95% of it) came close.
 const NEAR = 0.95;
@@ -522,7 +522,7 @@ function neglected(st: State, v: Village) {
 // @state plan.proposed (a village's): [{by (a holder's pawn), year, what: 'routine' | 'lots', value (a routine's key, or a custom of lots's
 //   option)}], the agenda of the next meeting, one a holder a year; written by the verb `propose` and cleared by the meeting, which tells
 //   each and its fate in the record. plan.lotsRule: the village's custom of lots once its meeting has changed it (sim/customs lotsRule).
-// The meeting weighs a proposal by its procedure (sim/decisions): a routine is taken up where the village has the work (the need and
+// The meeting weighs a proposal by its procedure (sim/questions): a routine is taken up where the village has the work (the need and
 // the work left over, and the holders' words), refused where it has none; the custom of lots by a vote of the households, each for the
 // rule under which its own lot of a reference levy is least (the one in force on a tie). The proposal puts the question; no pawn has a ballot.
 defineKind('routine', {

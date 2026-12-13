@@ -154,14 +154,14 @@ review();
   const T = KINDS.wood.type,
     s = Steps.dutyOf(plan, T);
   Steps.dropDuty(plan, s);
-  const pt = Sim.decisions(st, hh.holder).find((x) => x.point === 'duty' && x.body.id === 0);
+  const pt = Sim.points(st, hh.holder).find((x) => x.point === 'duty' && x.body.id === 0);
   assert.ok(
     pt && pt.give.some(([t]) => t === T) && pt.deadline === plan.nextReview,
     `the point duty: ${JSON.stringify(pt)}`,
   );
   review();
   assert.ok(
-    holder(T) !== null && !Sim.decisions(st, hh.holder).some((x) => x.point === 'duty' && x.body.id === 0),
+    holder(T) !== null && !Sim.points(st, hh.holder).some((x) => x.point === 'duty' && x.body.id === 0),
     'given: no point',
   );
 }

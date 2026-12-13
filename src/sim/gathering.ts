@@ -17,7 +17,7 @@ import * as Customs from './customs.ts';
 import { GATHERING, TRAVEL, YEAR, SEASON_DAYS, DAY, WORK, MARRIAGE, HEALTH, BREW, cal } from './rules.ts';
 import { on, emit } from './events.ts';
 import { issue, register } from './commands.ts';
-import * as Decisions from './decisions.ts';
+import * as Questions from './questions.ts';
 import { next as rnd } from './rng.ts';
 import { settlement, age, spouseOf, unplanned, fullName, living, log, practice } from './records.ts';
 import { hoursBetween, withinDay } from './villagehours.ts';
@@ -214,7 +214,7 @@ function chooseGathering(st: State, s: Settlement, quorum: boolean, people: Pawn
       hosting = g.hosting && canHost(st, v);
     }
   }
-  Decisions.actFor(st, s.id, { verb: 'gathering', args: { hosting, prefs, by } }); // through its alderman (VB-2130)
+  Questions.actFor(st, s.id, { verb: 'gathering', args: { hosting, prefs, by } }); // through its alderman (VB-2130)
 }
 // Why a choice may not be village vid's, or null (the verb's check).
 function choiceWhy(st: State, vid: number, a: VerbArgs['gathering'] | undefined) {
@@ -662,17 +662,17 @@ function callDays(st: State, h: number, at: Ahead) {
 // present from the villages that are not party to a case decide it, a ballot each, under the Disputed claims custom most of the
 // district's villages hold (the first in the custom's order between equals). Under 'meeting' a judge gives his voice to the party whose
 // holders he thinks more of; under the other rules every judge gives it to the claim the rule picks. A tie (no judge present, or the
-// voices split) leaves the tile with the older claim. The played pawn, if a judge, gives the answer put through Decisions.answer under
+// voices split) leaves the tile with the older claim. The played pawn, if a judge, gives the answer put through Questions.answer under
 // the key `border:TILE` (the option is the claim's place among the claims, the oldest first), else his own judgement.
 VB.counter('borderBallots', "Judges' ballots cast at the gathering on border cases (sim/gathering, VB-297)");
-Decisions.defineKind('border', {
+Questions.defineKind('border', {
   procedure: 'vote',
   evaluate: (st: State, q) => {
     const S = q.claims.map(() => 0),
       pick = q.claims.indexOf(Disputes.settle(st, q.claims, q.rule, {}));
     for (const id of q.judges) {
       VB.count.borderBallots++;
-      const said = Decisions.answered(st, id, 'border:' + q.t);
+      const said = Questions.answered(st, id, 'border:' + q.t);
       let k = said !== null && said < S.length ? said : pick;
       if (said === null && q.rule === 'meeting') {
         let best = -Infinity;
@@ -734,7 +734,7 @@ function hearBorders(st: State, h: number, present: number[]) {
         rule,
         judges: judges.filter(([, v]) => !k.villages.includes(v)).map(([id]) => id),
       };
-    const won = Decisions.ask(st, q);
+    const won = Questions.ask(st, q);
     if (won === null) throw new Error('a border case was left undecided (its fallback names the oldest claim)');
     Territory.hearCase(st, k, { win: claims[won], rule }, h);
   }
@@ -866,7 +866,7 @@ function homeLeft(st: State, hh: Household, gone: number | null) {
   if (!home && back !== null) issue(st, { actor: back, verb: 'comeHome', source: 'pawn' });
 }
 on('died', 'sim/gathering', (st: State, d) => {
-  if (st.answers) delete st.answers[d.pawn]; // an answer put for a pawn who has died (sim/decisions, VB-297)
+  if (st.answers) delete st.answers[d.pawn]; // an answer put for a pawn who has died (sim/questions, VB-297)
   const p = st.pawns[d.pawn];
   if (p.household !== null) homeLeft(st, st.households[p.household], d.pawn);
 });
@@ -903,7 +903,7 @@ register('gathering', {
   does: 'The village chooses whether to host a gathering and where it would go.',
   check: (st: State, c) =>
     (st.villages[c.args.village]
-      ? Decisions.agentWhy(st, c.args.village, c.actor)
+      ? Questions.agentWhy(st, c.args.village, c.actor)
       : `there is no village ${c.args.village}`) || choiceWhy(st, c.args.village, c.args),
   run: (st: State, c) => setGathering(st, c.args.village, c.args),
 });
