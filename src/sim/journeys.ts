@@ -446,6 +446,12 @@ function fetchStop(st: State, a: Agent, j: Stay) {
     to = st.households[g.to],
     house = st.farmsteads[to.farmstead].house;
   if (g.held === 0) {
+    // at home empty-handed, or at a stop found empty (what lay there taken up, less than a crumb left): on to the next stop, or the
+    // fetch is over (a 150-year founders run, seed 5, year 141: a stop emptied, then a load taken up at home from none)
+    if (!g.stops.length || !(g.stops[0].left > 1e-9)) {
+      if (g.stops.length) g.stops.shift();
+      return dropped(st, a, j, g, to, j.to);
+    }
     const s = loadUp(g);
     g.from = s.name;
     g.keep = s.keep === true;
