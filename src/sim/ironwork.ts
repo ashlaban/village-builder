@@ -191,6 +191,7 @@ Targets.made({
 Goods.declareGood({
   id: 'iron',
   kind: 'iron',
+  store: 'iron',
   class: 'wares',
   unit: 'bloom',
   quantum: 1,

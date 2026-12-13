@@ -133,7 +133,7 @@ function guideThings() {
         good = T.good && goods.GOODS.get(T.good),
         food = T.food && FOODS[T.food],
         what = [
-          good ? `Changes hands by the ${good.unit} (${good.class}).` : '',
+          good && good.traded ? `Changes hands by the ${good.unit} (${good.class}).` : '',
           food ? `Eaten${food.raw ? ' as it is or' : ''} cooked${food.keeps ? `; keeps ${food.keeps} days` : ''}.` : '',
         ].filter(Boolean);
       return (
