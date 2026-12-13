@@ -27,12 +27,12 @@ for (let doy = 0; doy < Sim.YEAR_DAYS; doy++) {
 // nobody works in the dark: over a founders year, no pawn is out on a job while Sim.dark(c) says it is dark. A pawn may still
 // carry a load home after 18:00 (deliveries are finished first), so the hours just after work are not checked.
 const inDark = (h, [a, b]) => (a > b ? h >= a || h < b : h >= a && h < b);
-// seed 3 (7 before VB-1951 moved the farms: a peat or clay pit 15 tiles out, 6 hours' walk home with a load)
+// seed 4 (3 before the life stages, PR #898: seeds 3 and 7 now send a timber carrier home past dark, VB-2088; 7 before VB-1951)
 const G = VB.gen,
-  it = G.generate(3);
+  it = G.generate(4);
 let r;
 while (!(r = it.next()).done);
-const st = Sim.seed(r.value, 3, 'founders');
+const st = Sim.seed(r.value, 4, 'founders');
 let out = 0,
   hours = 0;
 for (let h = 0; h < 2 * 24 * 12; h++) {
