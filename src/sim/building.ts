@@ -1143,10 +1143,9 @@ M_sim_methods.labour(UPKEEP.mend, { setOut: (st: State, a: Agent) => M_sim_ironw
 // drawn at the source, carried to the booth, spilt if cut.
 
 // The hand who sets out to fell a building's timber chooses its tile afresh, by its own building skill (sim/woodpick; Kim, 13 Dec), while
-// no work is done on the one chosen as the job was posted: a trip felled on its own site (onSite) or for no village keeps its tile.
+// it is the only hand on it: a trip felled on its own site (onSite) or for no village keeps its tile.
 function fetchFrom(st: State, a: Agent, j: Job) {
-  // @reads job.done: a tile already worked on is kept
-  if (j.onSite || j.village === undefined || j.done > 0 || j.claims.length > 1) return;
+  if (j.onSite || j.village === undefined || j.claims.length > 1) return;
   const t = pickWood(st, st.villages[j.village], j.dest ?? j.site, level(st, a.id, 'building'));
   if (t >= 0) resite(st, j, t);
 }
