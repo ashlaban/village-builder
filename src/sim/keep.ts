@@ -1,5 +1,5 @@
 // @sys sim/keep [agency]: what the alderman is kept with (VB-463; design.md, Households and other bodies: The alderman's keep): under the village's
-import type { State, Village, Obligation } from '../types.ts';
+import type { State, Village, Obligation, Household } from '../types.ts';
 import * as VB from '../vb.ts';
 import { inForce } from './customs.ts';
 import { OFFICE, YEAR, DAY, cal } from './rules.ts';
@@ -8,6 +8,12 @@ import * as M_sim_commands from './commands.ts';
 import { log, householdsIn } from './records.ts';
 import * as Obligations from './obligations.ts';
 import * as M_sim_help from './help.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    keepGrain: { hh: Household; n: number };
+  }
+}
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {

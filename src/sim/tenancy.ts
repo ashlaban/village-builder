@@ -1,5 +1,5 @@
 // @sys sim/tenancy [social]: tenancies over time (VB-317; design.md, Land and rights: Tenancy): a tenancy made by foreclosure passes with
-import type { State, Household, Farmstead, Title } from '../types.ts';
+import type { State, Household, Farmstead, Title, Field } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
@@ -12,6 +12,12 @@ import { fieldsWorkable } from './fieldplans.ts';
 import { passField } from './fields.ts';
 import * as FC from './farmclaims.ts';
 import * as M_sim_heirs from './heirs.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    fieldPassing: { field: Field };
+  }
+}
 // its household at the handover if the owner's holder agrees, ends when the tenant household dissolves or is refused, and the owner then
 // works the field itself or lets it again; a vacant farm is let as an empty farm is claimed (sim/farmclaims), and is a home to marry onto
 

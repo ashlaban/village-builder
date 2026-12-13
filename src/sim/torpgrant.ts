@@ -17,6 +17,12 @@ import { childrenOf, farmPractice, fullName, log, personEvent, atHousehold } fro
 import * as Terms from './terms.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    torpGranted: { plan: ProjectPlan };
+  }
+}
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/torpgrant', {

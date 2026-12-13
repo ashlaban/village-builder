@@ -65,6 +65,17 @@ import {
 import * as Doing from './doing.ts';
 import * as Attention from './attention.ts';
 import { minds, mindWhy, hold, unhold, dropMind, reachAfter, mindCheck, assign, inSlot, holds } from './attention.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    atBed: Agent;
+    homeToPack: Agent;
+    legDue: Agent;
+    legEnd: Agent;
+    moveOn: Agent;
+    stillAway: Agent;
+  }
+}
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {

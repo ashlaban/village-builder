@@ -1,5 +1,11 @@
 // @sys sim/projectplans [material]: the project plans' one writer (VB-123; design.md section 7): a project plan made with what its steps spend
 import type { State, ProjectPlan, PlanStep } from '../types.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    planDropped: { plan: any; text?: string; at?: any };
+  }
+}
 // What a project plan is made from: what it makes, its steps, the stock it keeps back for after it, and its own fields.
 export type ProjectSpec = {
   what: string;

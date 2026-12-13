@@ -32,6 +32,14 @@ import { isOpen, TASKS, doneAt } from './landyear.ts';
 import { sowSpan, hoursOf } from './windows.ts';
 import * as Value from './value.ts';
 import { kind, jobs, goals } from './tasks.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    fieldHoed: { household: number };
+    seedSown: { hh: Household; n: number }; // a household's own field (a village's common is never on loan)
+    sheavesIn: { hh: Household; field: any; n: number };
+  }
+}
 //   bringing in, threshing, carting manure, clearing
 // an overgrown field, and the two steps that make a new one (clear, break); each ends in one of sim/fields' transitions (or sim/newground's, sim/soil's)
 // VB-418: the fields' domain in two modules: sim/fields is the field's state and its year, this the work a household does on it. It writes
@@ -387,7 +395,7 @@ const KINDS: Record<'plow' | 'sow' | 'reap' | 'haul' | 'thresh' | 'clear' | 'bre
         const need = (CROPS[j.field.crop].seed ?? 0) * (j.field.part ?? 1); // a part sown takes its part of the seed (Kim, 7 Dec)
         if (Stores.grainOf(from, j.field.crop) < need - 1e-9) return; // the seed eaten since it was posted
         Stores.take(st, from, Stores.grainGood(j.field.crop), need, 'seed');
-        if (!j.common && hh.seedLent) emit(st, 'seedSown', { hh: from, n: need }); // a seed loan's (sim/loans, VB-1973)
+        if (!j.common && hh.seedLent) emit(st, 'seedSown', { hh: from as Household, n: need }); // a seed loan's (sim/loans, VB-1973)
         sown(j.field, c);
       },
     },
@@ -691,7 +699,7 @@ Methods.carry(KINDS.haul, 'haul', {
     // untouched once it is sown anew (VB-1814: as the fetch kinds had it)
     const seq = Stores.sheaf(st, hh, a.load ?? 0, j.bin ?? j.field.bin ?? -1, j.crop ?? j.field.crop);
     if (j.bin === undefined || j.bin === j.field.bin) binned(j.field, seq);
-    if (st.titles && st.titles.size) emit(st, 'sheavesIn', { hh, field: j.field, n: a.load }); // a rent on it (sim/heirland, VB-034)
+    if (st.titles && st.titles.size) emit(st, 'sheavesIn', { hh, field: j.field, n: a.load as number }); // a rent on it (sim/heirland, VB-034)
     if (
       f.fields.every((q) => q.stage !== 'ripe' && q.stage !== 'stooks') &&
       !hh.members.some((id) => id !== a.id && (st.agents[id].load ?? 0) > 0 && (st.agents[id].load ?? 0) > 0)

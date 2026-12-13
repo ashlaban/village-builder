@@ -4,6 +4,13 @@ import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { emit } from './events.ts';
 import { sharedRule } from './tasks.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    projectBegun: { type: string; id: number; project: any }; // the new project, as its maker lays it out (sim/projectplans makeProject)
+    projectGivenUp: { plan: ProjectPlan | null; text?: string | null; at?: any };
+  }
+}
 // plans of steps, each opening when the one before is done; sim/plans writes them; what a building site lacks (VB-1407); and who may
 // begin a project of its own and how a step's job ends (VB-1408)
 

@@ -33,6 +33,13 @@ import { pourAle } from './feast.ts';
 import { call, onEnd, VILLAGE_STEPS } from './occasions.ts';
 import type { Gathered } from '../types.ts';
 import type { VillageGathering } from '../types.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    gatheringEnds: { host: number; present: number[] };
+    gatheringSetOut: { pawn: number; household: number | null; until: number };
+  }
+}
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -834,7 +841,7 @@ onEnd('gathering', {
 // gathering's end (its stay's until is the morning after).
 on('lodged', 'sim/gathering', (st: State, s) => {
   if (s.why !== 'gathering') return;
-  emit(st, 'gatheringSetOut', { pawn: s.pawn, household: st.pawns[s.pawn].household, until: s.until - WORK[0] });
+  emit(st, 'gatheringSetOut', { pawn: s.pawn, household: st.pawns[s.pawn].household, until: s.until! - WORK[0] });
   // one who packed at home after its household planned (sent home to pack, sim/away packed) may find that the adult who was to stay
   // has died or left meanwhile: then it turns for home, as homeLeft turns one already lodged (VB-2088: the 40-year save, year 18)
   const hid = st.pawns[s.pawn].household,

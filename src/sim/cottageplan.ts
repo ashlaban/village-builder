@@ -5,6 +5,13 @@ import { BUILD } from './rules.ts';
 import { emit } from './events.ts';
 import { issue } from './commands.ts';
 import * as Projects from './projects.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    plotRoofed: { plan: ProjectPlan };
+    torpRoofed: { plan: ProjectPlan };
+  }
+}
 // farm's own cottage is its site's, sim/sites, VB-1937): the stages' steps, the walls' timber (VB-328), and a stage finished
 
 const COTTAGE = ['foundation', 'walls', 'roof'],

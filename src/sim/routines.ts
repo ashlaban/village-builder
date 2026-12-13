@@ -21,6 +21,13 @@ import type { ProjectSpec } from './projectplans.ts';
 import * as Facilities from './facilities.ts';
 import * as Days from './days.ts';
 import { fenceCondition } from './belongings.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    routinesReviewed: { plan: VillagePlan; v: Village; a: number };
+    workdayCalled: { v: Village; actor: number; days: number; day: number };
+  }
+}
 // it chooses, the founders' first choice, the meeting's verb that sets them, and the steps the village's review takes for them, each
 // by its alderman at home (VB-673: the green's project and a common field's, verb layOut; the work day's call; the tar pit's charge), and
 // the common fields' seed

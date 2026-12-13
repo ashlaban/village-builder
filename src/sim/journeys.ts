@@ -18,6 +18,12 @@ import { placeAtHome, restOnRoad, walkLeg, turnTo, setDown, stop, waitIndoors, s
 import { askBed } from './hosting.ts';
 import { open, close, provide, packLeft, packHome, nextStay, bedAt, turn, unlodge } from './away.ts';
 import { goingHome } from './standing.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    visited: { pawn: number; village: number };
+  }
+}
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {

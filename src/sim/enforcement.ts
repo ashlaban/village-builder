@@ -32,6 +32,12 @@ import { dailyNeed } from './hunger.ts';
 import { OUTER } from './days.ts';
 import * as M_sim_gifts from './gifts.ts';
 import { harvestAfter } from './loans.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    farmReclaimed: { household: number; pawn: number };
+  }
+}
 // meeting; Remedies; Partial failure; target-v2 4.5): on its planning day the creditor's holder presses, extends a year or forgives it
 // (the verbs press, extend, forgive); a debt pressed is a case on the agenda of the debtor's village's next meeting, heard there by the
 // village's practice (sim/decisions); upheld, the debtor household owes days of work (an outer levy of source `debt`, sim/levies), each

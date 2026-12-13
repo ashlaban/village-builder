@@ -4,6 +4,12 @@ import * as VB from '../vb.ts';
 import { YEAR, DAY, YEAR_DAYS, SEASON_DAYS } from './rules.ts';
 import { emit } from './events.ts';
 import { kinNear } from './records.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    tiesRenormalised: { pawn: number };
+  }
+}
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {

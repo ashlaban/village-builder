@@ -12,6 +12,13 @@ import { KINDS } from './kinds.ts';
 import { afterLoad } from './registry.ts';
 import { tileHere } from './pose.ts';
 import { teamFree } from './work.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    timberHome: { household: number; tile: number; loads: number };
+    yielded: { pawn: number; kind: string; farm: number | null; good: string | null; n: number };
+  }
+}
 // the cart it holds, the piles with title of sim/lying, a household's store), a task's goal read from its job, and the effects of the
 // steps that move goods (a cart taken, a load taken up from a pile, set down in its owner's store or where the pawn stands, a work leg's
 // effect). Walking and the work legs, and the one switch between a kind with methods and one on its phases, are sim/agents'.

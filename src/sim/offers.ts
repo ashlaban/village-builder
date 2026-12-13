@@ -38,6 +38,12 @@ import * as Relations from './relations.ts';
 import { grainOf } from './stores.ts';
 import * as Obligations from './obligations.ts';
 import { afterLoad, byName } from './registry.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    faithBroken: { by: number; creditor: number; worth: number };
+  }
+}
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
