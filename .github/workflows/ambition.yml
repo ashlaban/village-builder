@@ -1,5 +1,5 @@
-# THROWAWAY (thread "Make grain worth earning through ambitions", 13 Dec 2026): savers take project work for their own store and the wage
-# follows the head's ambition, against main 5f6ae1a. Populous small, 10 game years, docs/mocks/grain-hours/hire.js. Removed before merge.
+# THROWAWAY (thread "Make grain worth earning through ambitions", 13 Dec 2026): ambition steps 1-3 (savers, wage by ambition, the heir's farm on
+# follows the head's ambition, against main 5da7496. Populous small, 10 game years, docs/mocks/grain-hours/hire.js. Removed before merge.
 name: Ambition
 on:
   push:
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arm: [base, savers]
+        arm: [base, ambition]
         seed: [1, 2, 3, 5, 7, 9, 11, 42]
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +22,7 @@ jobs:
         with: { node-version: 22 }
       - name: tree
         run: |
-          if [ "${{ matrix.arm }}" = base ]; then git worktree add ../tree 5f6ae1a; else git worktree add ../tree HEAD; fi
+          if [ "${{ matrix.arm }}" = base ]; then git worktree add ../tree 5da749624; else git worktree add ../tree HEAD; fi
           cd ../tree && npm ci --ignore-scripts --no-audit --no-fund
       - name: run
         working-directory: ../tree
