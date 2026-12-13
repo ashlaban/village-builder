@@ -11,7 +11,7 @@ const { readSource } = require('./lib/source.js');
 const ROOT = path.join(__dirname, '..');
 const VB = require('../src/load.js'),
   { DIMS } = VB['sim/customs'];
-const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8'));
+const manifest = require('./lib/modules.js').loadOrder();
 const files = manifest.filter((f) => f.startsWith('sim/') && f !== 'sim/customs.ts');
 const keys = DIMS.map((d) => d.key),
   esc = (k) => k.replace(/[$]/g, '\\$&');

@@ -13,6 +13,7 @@ import { log, atHousehold, atFarm } from './records.ts';
 import { herdsOf, herdOf, winterNeed, makeHerd, homeTile, hasTeam } from './herds.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
+import { jobs } from './tasks.ts';
 // paid in for a share; the owner changes where they stand, a member of the new household leads them home (the kind `drove`), and the hay
 // that goes with them is left lying at the old farm for it to fetch (sim/lying); a herd with nobody to have it stays at its farm until the
 // autumn frost, when the farm's household takes it in or it is lost. Writes st.herds' records that move and st.herdsAway.
@@ -337,4 +338,5 @@ M_sim_methods.carry(KIND, 'drove', {
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 
+jobs('sim/droving', { drove: KIND }, { drove: [540, ['farmAfterPlans', 210]] });
 export { passHerds, startHerd, payInAnimals, leaveAt, frost, emptied, KIND };

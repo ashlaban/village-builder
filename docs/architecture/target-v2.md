@@ -1070,7 +1070,7 @@ VB-173 to VB-180 (`ownership.md` section 7) fit this target unchanged in order. 
 - **VB-178 (ties):** opinion and goodwill as separate quantities in relations (4.4).
 - **VB-179 (the crop's life):** progress on resumable work belongs to the field, not the job (4.5).
 - **VB-1406 (declare beside the owner, principle 20):** the lists every task appends to (`tests/suites.js`, `VB.COUNTERS`,
-  `src/layers.json`, `src/owners.json`, `src/manifest.json`, the `Sim` facade, the save migrations in `sim/saves`, the event kinds'
+  `src/layers.json`, `src/owners.json`, the `Sim` facade, the save migrations in `sim/saves`, the event kinds'
   tables, `sim/rules`' export block, `src/head.html`'s one stylesheet and the cards' rows) become declarations by their owners, joined
   in a fixed order, one task a step (the steps and their order: `docs/plans/VB-1406-overlap.md`, section 5). No Decided mechanism
   moves: `design.md` names `src/sim/rules.ts` as where numbers live ("Households short of people"), a place, not a mechanism.

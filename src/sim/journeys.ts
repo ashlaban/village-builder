@@ -513,7 +513,7 @@ function eatFromLoad(
       false,
     );
 }
-on('packShort', eatFromLoad);
+on('packShort', 'sim/journeys', eatFromLoad);
 // ---- a journey's kinds (VB-1409): what each does of its own; sim/kinds' KINDS in spirit ----
 // A journey's kind is its stay's why, and its course is read here, never saved (a stay keeps only the word). Each hook is optional: one
 // a kind does not name, or a hook that answers false, leaves the common course (a move's). arrive(st, a, j): the leg's end, in
@@ -704,12 +704,12 @@ function endJourney(st: State, a: Agent) {
 }
 // What sim/agents tells of the pawns on a journey (sim/events): a journey's leg has arrived; its rest on the road is over and the next
 // leg sets out; one away has died; a move it was told of with a load in hand is made.
-on('legEnd', endJourney);
-on('legDue', legDue);
-on('stillAway', dropStay);
-on('moveOn', finishMove);
+on('legEnd', 'sim/journeys', endJourney);
+on('legDue', 'sim/journeys', legDue);
+on('stillAway', 'sim/journeys', dropStay);
+on('moveOn', 'sim/journeys', finishMove);
 // A pawn's household changed (sim/heirs' moveTo); a child is born (sim/births).
-on('rehoused', (st: State, d) => moved(st, d.a, d.old, d.hh, d.carry));
-on('placeBorn', (st: State, d) => placeBorn(st, d.a, d.mother, d.hh));
-on('legChanged', fetchLeg);
+on('rehoused', 'sim/journeys', (st: State, d) => moved(st, d.a, d.old, d.hh, d.carry));
+on('placeBorn', 'sim/journeys', (st: State, d) => placeBorn(st, d.a, d.mother, d.hh));
+on('legChanged', 'sim/journeys', fetchLeg);
 export { moved, fetchGoesOn, placeBorn, setOut, addFetchStop, bear, visit, visitDays };

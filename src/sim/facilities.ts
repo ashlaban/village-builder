@@ -16,6 +16,7 @@ import * as R from './facilityrecords.ts';
 import { makeProject } from './projectplans.ts';
 import { trustOf } from './ownership.ts';
 import { lastsOf, upkeepArea, structureWorn } from './belongings.ts';
+import { jobs, sharedRule } from './tasks.ts';
 // the verb `found`, a facility's stages as the steps of its owner's project plan (the job kind raisestage), and its upkeep offered on the
 // owner's planning day (the verb `upkeep`, the job kind mendfacility), and the tile panel's view; the records (st.facilities, the registry
 // FACILITY of the kinds each craft's module declares, a farm's outbuildings) are sim/facilityrecords' (VB-1911).
@@ -405,6 +406,8 @@ function view(st: State, fac: Facility) {
     : `standing, in ${Math.round(conditionOf(st, fac) * 100)}% condition`;
   return { name: F ? F.name : fac.kind, owner: who, stage };
 }
+jobs('sim/facilities', KINDS, { raisestage: 990, mendfacility: 1000 });
+sharedRule('sim/facilities', 'village', 60, villageWork);
 export {
   FACILITIES,
   KINDS,

@@ -35,6 +35,7 @@ type MadeSpec = {
   held(st: State, hh: Household): number;
 };
 const MADE = new Map();
+Rules.afterLoad('sim/targets', 0, () => Rules.byName(MADE)); // in the order of the names, never the load order (VB-2123)
 function made(spec: MadeSpec) {
   Rules.atLoad();
   const ok =

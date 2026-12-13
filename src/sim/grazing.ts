@@ -14,6 +14,7 @@ import { wetBank } from './crops.ts';
 import { hayOver } from './windows.ts';
 import { on } from './events.ts';
 import type { Pasture } from '../types.ts';
+import { jobs } from './tasks.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -197,7 +198,7 @@ VB.counter(
 // @notstock village.droveway: land, buildings and their records (fields, meadows, a site's timber)
 // its centre moved (sim/green: the green laid out, a lone farm's house moved): the way out from the old one is no longer the village's,
 // chosen again at its herds' next going out (VB-2088, small-y40 day 612)
-on('centreMoved', (st: State, { v }) => {
+on('centreMoved', 'sim/grazing', (st: State, { v }) => {
   delete v.droveway;
 });
 function wayOf(st: State, v: Village, c: Cal) {
@@ -439,6 +440,7 @@ const KIND = {
   },
 };
 M_sim_methods.mind(KIND); // the herd minded at the side, a charge held across other legs (VB-1750)
+jobs('sim/grazing', { herd: KIND }, { herd: [510, ['farm', 40]] });
 export {
   yearScale,
   grazeOf,

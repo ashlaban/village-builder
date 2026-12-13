@@ -42,7 +42,7 @@ Every tool run from `tools/` answers `--help` with its options, without running:
   - One script alone: `node tests/NAME.js`. A new check is built on a small constructed state (`tests/tiny.js`, `tests/lib/probe.js`)
     and goes into fast or integration, by its `// @suite` line; only what needs a whole island or years goes to extended.
 - Fixtures, late saves (`small-y5`, `small-y40`, `medium-y5`, `medium-ref`): a local cache, never published or fetched (VB-272). They
-  lie in the gitignored `tests/fixtures/<key>/`, the key a hash of the modules of `src/manifest.json`, so a fixture is made for the
+  lie in the gitignored `tests/fixtures/<key>/`, the key a hash of the modules of `src/`, so a fixture is made for the
   sources as they are and is never stale: `node tools/fixtures.js status|make|clean`. One run a map saves both of its fixtures (small
   about 2 minutes, medium 1.5, side by side); `medium-ref` is saved at the first year's end with 1,000 living (by year 60), and its
   stamp names the year. `npm test` and `npm run verify` load none (they run at night); the extended tier makes the small pair first when the sources

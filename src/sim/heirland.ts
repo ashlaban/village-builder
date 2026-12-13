@@ -97,7 +97,7 @@ function divide(st: State, hh: Household, heir: number, sibs: number[], wt: (q: 
 }
 // The rent: a load of sheaves of field fd brought into household hh's barn, on land another owns under a title with a rent, owes that
 // owner its share, an obligation a load (a few a field and year).
-on('sheavesIn', (st: State, { hh, field, n }) => {
+on('sheavesIn', 'sim/heirland', (st: State, { hh, field, n }) => {
   const t = st.titles && st.titles.size ? st.titles.get(field.tile) : null;
   if (!t || !(t.rent > 0) || (t.owner.type === 'household' && t.owner.id === hh.id)) return;
   Obligations.create(st, {
@@ -109,7 +109,7 @@ on('sheavesIn', (st: State, { hh, field, n }) => {
 });
 // An heir who dies before its house stands: its fields go back to the farm they were split from (the title ends), and the rent still
 // owed it lapses. (Who inherits an heir's land in turn is not said by design.md: noted, VB-034.)
-on('died', (st: State, { pawn }) => {
+on('died', 'sim/heirland', (st: State, { pawn }) => {
   if (st.titles && st.titles.size)
     for (const [key, t] of [...st.titles])
       if (t.owner.type === 'pawn' && t.owner.id === pawn) {

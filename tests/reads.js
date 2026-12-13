@@ -17,7 +17,7 @@ const { build } = require('../tools/writes.js');
 const WIDE = 10; // a field read by this many modules is shared vocabulary
 const BASE = path.join(__dirname, 'reads-baseline.json');
 const base = JSON.parse(fs.readFileSync(BASE, 'utf8'));
-const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'manifest.json'), 'utf8'));
+const manifest = require('../tools/lib/modules.js').loadOrder();
 const fileOf = Object.fromEntries(manifest.map((f) => [f.replace(/\.(ts|js)$/, ''), f]));
 const { fields } = build();
 const known = new Set(fields.map((f) => f.field));

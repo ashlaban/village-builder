@@ -194,7 +194,7 @@ function yardEntries(V) {
       part: true,
     })),
     ...(V.foundation
-      ? [{ what: 'foundation', e: V.foundation, built: V.foundation.grade === 'stone', kind: 'foundation', part: true }]
+      ? [{ what: 'foundation', e: V.foundation, built: V.foundation.grade === 'stone', kind: 'stonebase', part: true }]
       : []),
     ...V.outbuildings.map((o) => ({ what: o.what, e: o, built: o.built, kind: 'outbuilding', part: false })),
   ];
@@ -366,7 +366,7 @@ function yardAct(V) {
 // Build: the next rung (upgrade), the foundation, or an outbuilding, as one task of the plan at the house.
 function ladderAdd(kind, what) {
   const { f } = playedHouse(),
-    args = kind === 'foundation' ? { foundation: f.house } : { [kind]: f.house, what };
+    args = kind === 'stonebase' ? { stonebase: f.house } : { [kind]: f.house, what };
   sayResult(Sim.plan(st, st.player.pawn, 'add', args), `Added to the plan: the ${ladderOf(what).name.toLowerCase()}.`);
 }
 function buildHTML() {

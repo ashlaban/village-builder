@@ -18,6 +18,7 @@ import * as Whet from './whetstone.ts';
 import * as Workmanship from './workmanship.ts';
 import * as Norms from './norms.ts';
 import { YEAR } from './rules.ts';
+import { jobs } from './tasks.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -83,7 +84,10 @@ const IRON = { ore: 4, wood: 6, hours: 10, hands: 2, seasons: [2, 3], urgency: 0
 // household's house (within the plan's 3 steps: at the farmstead, so the ore, the wood and the bloom never leave its stores' place) in one
 // stage of `hours` taking `stone` and `clay` loads; wear: the condition it loses a year (a furnace relined every few years), upkeep: the
 // hours to mend it from nothing (both Proposed, no source: for the tuning run).
-const BLOOM = { hours: 20, stone: 4, clay: 2, wear: 0.1, upkeep: 10 };
+// gather (Proposed, 12 Dec 2026, thread "Investigate how future ideas work together"): whether a household that holds a bloom's ore,
+// wants iron and lacks only the stone of a bloomery gathers it (its building step stays open for the load, as for a quern's; sim/building
+// bloomStone); without it, ore sits beside a farm whose heap holds no stone (a house already on stone gathers none).
+const BLOOM = { hours: 20, stone: 4, clay: 2, wear: 0.1, upkeep: 10, gather: true };
 // ---- the bloomery (VB-364): a farm's facility (sim/facilityrecords, `farm`), where its household smelts ----
 // A farm's own, as its barn and byre are (VB-1911): it goes with the farm to whoever holds it next, and one a farm.
 Records.declare('bloomery', {
@@ -324,8 +328,9 @@ const KINDS: Record<string, JobKind> = {
     },
     // in autumn and winter, while its farm's bloomery stands (VB-364) and the household wants iron and holds the ore and the wood for a
     // bloom
+    when: (st: State, hh: Household, c: Cal) => IRON.seasons.includes(c.season),
     available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (IRON.seasons.includes(c.season) && wants(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'bloomery'))
+      if (wants(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'bloomery'))
         post(`smelt:h${hh.id}`, f.house, { farm: f });
     },
   },
@@ -403,10 +408,10 @@ const KINDS: Record<string, JobKind> = {
       if (a.load) M_sim_forest.fellTree(st, t);
     },
     // in winter, while the household holds fewer than POLES.keep poles and its village has a wood
+    when: (st: State, hh: Household, c: Cal) => POLES.seasons.includes(c.season) && polesOf(hh) < POLES.keep,
     available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       const wood = st.villages[f.village].wood;
-      if (POLES.seasons.includes(c.season) && polesOf(hh) < POLES.keep && wood.length)
-        post(`poles:h${hh.id}`, wood[0], { farm: f });
+      if (wood.length) post(`poles:h${hh.id}`, wood[0], { farm: f });
     },
   },
 };
@@ -422,12 +427,17 @@ M_sim_methods.trip(KINDS.poles, 'poles', {
 // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
 M_sim_methods.labour(KINDS.mendtools, { inside: true });
 M_sim_methods.labour(KINDS.forge, { inside: true });
+jobs('sim/ironwork', KINDS, {
+  smelt: [750, ['farmAfterPlans', 360]],
+  mendtools: [760, ['farmAfterPlans', 370]],
+  forge: [770, ['farmAfterPlans', 380]],
+  poles: [780, ['farmAfterPlans', 390]],
+});
 export {
   TOOLS,
   IRON,
   BLOOM,
   POLES,
-  KINDS,
   condition,
   ceiling,
   rate,

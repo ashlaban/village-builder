@@ -94,7 +94,7 @@ try {
     'design.md',
     "# Design\n\n## 1. Vision\n\n### The game, in Kim's terms (3 November)\n\nAn island of villages.\n\n### Principles for decisions\n\n- **Nothing teleports.**\n\n## 2. Digging\n\nHoles are dug by hand (Decided).\n",
   );
-  put('src/manifest.json', '["sim/commands.js", "sim/a.js"]\n');
+  put('src/sim/commands.js', "VB['sim/commands'] = {};\n");
   put('src/sim/a.js', "VB['sim/a'] = (() => {\n  return {};\n})();\n");
   put('tests/old.js', "require('assert')(true);\n");
   put(

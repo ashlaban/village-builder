@@ -13,6 +13,7 @@ import { draw } from './workmanship.ts';
 import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
 import * as Stores from './stores.ts';
+import { jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -216,4 +217,5 @@ const KINDS: Record<string, JobKind> = {
 M_sim_methods.labour(KINDS.weave, { inside: true });
 M_sim_methods.labour(KINDS.loom, { inside: true });
 M_sim_methods.mind(KINDS.spin); // spinning minded beside other work, a charge held (VB-1750)
+jobs('sim/textile', KINDS, { spin: [850, ['farmAfterPlans', 420]], weave: [860, ['farmAfterPlans', 430]], loom: 870 });
 export { TEXTILE, SPINNERS, KINDS, practice, rank, hasLoom, yarnOf, clothOf, spun, woven, seedLooms, seedFleeces };

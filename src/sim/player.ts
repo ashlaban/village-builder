@@ -254,13 +254,13 @@ function playerStep(st: State) {
 }
 // ---- what the played pawn's acts brought, and what moved its levels (VB-1118) ----
 // A task finished or a load brought home by the played pawn (sim/agents): the last one is kept for its sheet.
-on('yielded', (st, d) => {
+on('yielded', 'sim/player', (st, d) => {
   const pl = st.player;
   if (!pl || pl.pawn !== d.pawn) return;
   pl.last = { kind: d.kind, farm: d.farm, good: d.good, n: d.n, t: st.t };
 });
 // The played pawn's meal (sim/hunger): its health and what moved it, its hunger and its household's food, for its last DAYS_KEPT days.
-on('health', (st, d) => {
+on('health', 'sim/player', (st, d) => {
   const pl = st.player;
   if (!pl || pl.pawn !== d.pawn) return;
   const household = st.pawns[d.pawn].household;

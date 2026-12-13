@@ -187,23 +187,29 @@ const dropAll = (st: State, type: string, id: number) => {
 };
 // A claim lost on a tile (sim/stakes; -1: all; `told`, or `text` and `at`); a store short (sim/stores); a step done (sim/fields,
 // sim/meadows, sim/expansion, sim/cottage: `plan` names it when the holder has several); a plot begun (sim/expansion).
-on('rightLost', (st: State, d) => {
+on('rightLost', 'sim/projectplans', (st: State, d) => {
   for (const plan of [...projectsOf(st, d.type, d.id)]) {
     if (d.tile < 0 || plan.steps.some((s: PlanStep) => s.place === d.tile))
       review(st, plan, !!d.told, d.text || null, d.at || null);
   }
 });
-on('storeShort', (st: State, d) => {
+on('storeShort', 'sim/projectplans', (st: State, d) => {
   for (const plan of [...projectsOf(st, d.type, d.id)]) if (plan.reasons[d.good] === 'build') review(st, plan);
 });
-on('stepDone', (st: State, d) => {
-  if (d.plan) advance(st, d.plan); // every emitter names its plan
-});
-on('projectBegun', (st: State, d) => {
+// first of the subscribers (rank -1): the others read the plan as advanced (sim/projectmenu: the head's project finished)
+on(
+  'stepDone',
+  'sim/projectplans',
+  (st: State, d) => {
+    if (d.plan) advance(st, d.plan); // every emitter names its plan
+  },
+  -1,
+);
+on('projectBegun', 'sim/projectplans', (st: State, d) => {
   makeProject(st, d.type, d.id, d.project);
 });
 // A plan passes to another holder (sim/expansion: a household's plot for its heir, to its village; VB-255), its steps and work with it.
-on('projectHanded', (st: State, d) => {
+on('projectHanded', 'sim/projectplans', (st: State, d) => {
   const P = st.plans.projects,
     plan = d.plan;
   remove(st, plan);
@@ -213,9 +219,9 @@ on('projectHanded', (st: State, d) => {
   Steps.link(st, plan);
 });
 // A village gives up a cleared plot nobody came for (sim/expansion, VB-646): the plan goes, its reservations released.
-on('plotReleased', (st: State, d) => dropProject(st, d.plan));
+on('plotReleased', 'sim/projectplans', (st: State, d) => dropProject(st, d.plan));
 // A plan given up by its holder's own verb or rule (sim/building: a booth staked and not raised, VB-1172), `text` told when given.
-on('projectGivenUp', (st: State, d) => {
+on('projectGivenUp', 'sim/projectplans', (st: State, d) => {
   if (!d.plan) throw new Error('projectplans: a plan given up names no plan');
   dropProject(st, d.plan, d.text || null, d.at || {});
 });

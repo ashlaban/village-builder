@@ -113,7 +113,7 @@ assert.deepStrictEqual(calls, [], `acts called outside a verb: ${calls.join(', '
   const { looks, makingOf } = VB['sim/makings'];
   assert.deepStrictEqual(
     looks().map((M) => M.what),
-    ['loom', 'rebuild', 'boat', 'tarpit', 'drain', 'cart'],
+    ['boat', 'cart', 'drain', 'loom', 'rebuild', 'tarpit'],
     'the heads weigh the four small constructions, ditching a wet field and rebuilding a house near its end (VB-721, VB-362, VB-2137)',
   );
   assert.ok(

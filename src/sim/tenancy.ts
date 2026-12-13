@@ -57,7 +57,7 @@ VB.counter(
   'Tenancies refused at a handover, to end at the next moving round (sim/tenancy, VB-317)',
 );
 VB.counter('tenanciesWeighedAtHandover', 'Titles weighed at a tenant household handover (sim/tenancy, VB-317)');
-on('newHead', (st: State, { household }) => {
+on('newHead', 'sim/tenancy', (st: State, { household }) => {
   if (!st.titles || !st.titles.size) return;
   const hh = st.households[household],
     heir = hh.holder;
@@ -216,7 +216,7 @@ function letFarm(st: State, f: Farmstead, hh: Household) {
     ...atHousehold(st, hh),
   });
 }
-on('stepDone', (st: State, { plan }) => {
+on('stepDone', 'sim/tenancy', (st: State, { plan }) => {
   if (!plan || plan.what !== 'restore') return;
   const f = st.farmsteads[plan.farm];
   if (f.household !== null) letFarm(st, f, st.households[f.household]);
@@ -249,7 +249,7 @@ function firstTenants(st: State) {
   return out;
 }
 VB.counter('tenancyMarriages', 'Marriages made with a vacant tenancy as the home in prospect (sim/tenancy, VB-317)');
-on('wed', (st: State, { a, b }) => {
+on('wed', 'sim/tenancy', (st: State, { a, b }) => {
   if (!st.titles || !st.titles.size) return;
   const first = firstTenants(st);
   if (first.has(a) || first.has(b)) {

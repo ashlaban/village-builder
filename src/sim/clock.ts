@@ -100,7 +100,7 @@ M_sim_eventkinds.eventKinds('sim/clock', {
 //     of season, (day 0 of the year when neither is given).
 //   when: (st, c) => boolean, a guard that is not a place in the calendar: st.cenv, a list that is not empty, or a time that moves
 //     with the date (the dark's end). Left out: always.
-//   owner: the module whose rule the entry runs (a module of src/manifest.json); note: what it is, in a few words.
+//   owner: the module whose rule the entry runs (a module of src/); note: what it is, in a few words.
 //   run: (st, c, n): c is cal() of the step's hour (null for a 'step' entry with no date and no guard, which reads its own time), n
 //     the step of the day (0 to DAY * TICKS - 1).
 // It is code, never saved: compiled and frozen as this module loads (the last module before Sim, so nothing can register later).

@@ -5,6 +5,7 @@ import { BUILD } from './rules.ts';
 import { log, fullName, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
+import { jobs } from './tasks.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -68,4 +69,5 @@ const KINDS = stageKinds(
     ['timberroof', 'Roofing the farmhouse', 'Roof the farmhouse', 'mallet', ['house']],
   ],
 );
+jobs('sim/timberhouse', KINDS, { timberframe: 950, timberroof: 960 });
 export { KINDS, STAGES, timberSteps, timberWhy };

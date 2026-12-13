@@ -42,6 +42,7 @@ import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_thirst from './thirst.ts';
 import * as Fac from './facilityrecords.ts';
+import * as Targets from './targets.ts';
 import { wantsStone as wantsQuern, hewable as hewableQuern } from './quern.ts';
 import * as Whet from './whetstone.ts';
 import * as M_sim_ironwork from './ironwork.ts';
@@ -52,6 +53,7 @@ import { stoneLacking, stoneIn } from './wells.ts';
 import { heldFarms } from './ownership.ts';
 import { fenceCondition, keepFence } from './belongings.ts';
 import { setStones } from './ground.ts';
+import { jobs, sharedRule } from './tasks.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -82,7 +84,21 @@ const isBooth = (plan: ProjectPlan): plan is BoothPlan => plan.what === 'booth';
 
 // The load the household's heap lacks for a thing it wants (VB-743 beside the quern): the quern's first, then a whetstone's, then a
 // grindstone's; `hewable` tells whether a rock is one it can be had of.
-const wantsStone = (st: State, hh: Household) => wantsQuern(st, hh) || Whet.wantsCut(st, hh) || Whet.wantsHew(st, hh);
+const wantsStone = (st: State, hh: Household) =>
+  wantsQuern(st, hh) || Whet.wantsCut(st, hh) || Whet.wantsHew(st, hh) || bloomStone(st, hh);
+// Whether household hh gathers stone for a bloomery (sim/ironwork BLOOM.gather, Proposed): on a farm of its own with none standing or
+// under way, holding the ore of a bloom and wanting iron (its tools worn by half a mending, or a target above the mending's need, as
+// sim/ironwork's own test to begin one), with less stone free than a bloomery takes.
+function bloomStone(st: State, hh: Household) {
+  const I = M_sim_ironwork;
+  if (!I.BLOOM.gather || hh.dissolved || hh.farmstead === null || Stores.heldOf(hh, 'bogOre') < I.IRON.ore)
+    return false;
+  const f = st.farmsteads[hh.farmstead];
+  if (f.household !== hh.id || Fac.standing(st, f, 'bloomery') || Projects.underWay(st, hh.id, 'bloomery'))
+    return false;
+  if (Stores.heldOf(hh, 'stone') - Stores.reserved(st, hh, 'stone') >= I.BLOOM.stone || !I.wants(st, hh)) return false;
+  return I.condition(hh) < 1 - I.TOOLS.mend / 2 || Targets.target(st, hh, 'iron') > I.mendingNeed(hh) + 1e-9;
+}
 // The test of a rock a quarried load is for: the quern's while one is wanted, else the whetstone's, else the grindstone's; null for none.
 const hewTest = (st: State, hh: Household) =>
   wantsQuern(st, hh)
@@ -160,8 +176,8 @@ function drawHome(st: State, hh: Household) {
   }
   return got;
 }
-on('timberHome', (st: State, { household }) => drawHome(st, st.households[household]));
-on('stepDone', (st: State, { type, id }) =>
+on('timberHome', 'sim/building', (st: State, { household }) => drawHome(st, st.households[household]));
+on('stepDone', 'sim/building', (st: State, { type, id }) =>
   type === 'household' && id !== null && st.households[id] ? drawHome(st, st.households[id]) : 0,
 );
 // The walls' timber of farm f's own cottage (farmTimber), ranked as the cottage's stages are (sim/sites farmWork: before other work once
@@ -426,7 +442,7 @@ register('dropBooth', {
 });
 // A booth plan dropped (given up, or its maker gone): the loads brought to its tile lie there, its household's to fetch home as firewood
 // (sim/lying's leftTimber), or to rot at the frost; with no household, they lie for the frost.
-on('planDropped', (st: State, d) => {
+on('planDropped', 'sim/building', (st: State, d) => {
   const plan = d.plan;
   if (plan.what !== 'booth' || !(plan.steps[0].wood > 0)) return;
   const p = st.pawns[plan.holder.id],
@@ -602,7 +618,7 @@ function buildStep(st: State, plan: HouseholdPlan, hh: Household) {
 // Whether the plan of household hh's head (its controller's, VB-1746; the played pawn's before) holds the foundation task of farm f's
 // house (VB-1663): a step authored, which stands (the raising is posted when the plan says, not in the slack: VB-1753).
 const foundationAsked = (st: State, hh: Household, f: Farmstead | null) => {
-  return !!f && headPlan(st, hh).some((t) => t.key === undefined && t.kind === 'foundation' && t.site === f.house);
+  return !!f && headPlan(st, hh).some((t) => t.key === undefined && t.kind === 'stonebase' && t.site === f.house);
 };
 // The slack of the year, when a house is raised: the first half of summer, and winter.
 const slack = (c: Cal) => (c.season === 1 && c.sday < SEASON_DAYS / 2) || c.season === 3;
@@ -814,7 +830,7 @@ const KINDS: Record<string, JobKind> = {
     hours: Water.WATER.draw,
     hands: 1,
     type: 'household',
-    vital: true,
+    rhythm: { vital: true },
     spot: (st: State, a: Agent, j: Job) => {
       const w = st.w;
       return w.fresh[j.site] === FRESH.WELL
@@ -1078,6 +1094,31 @@ Methods.bring(KINDS.leftGrain, 'leftGrain', {
   },
 });
 const X_PAGE = ['boothCondition'] as const;
+jobs('sim/building', KINDS, {
+  foundation: 250,
+  walls: 260,
+  roof: 270,
+  barnbase: 280,
+  barnwalls: 290,
+  barnroof: 300,
+  timber: 310,
+  booth: 320,
+  shelter: 330,
+  boothwater: [340, ['island', 50]],
+  leftTimber: 350,
+  leftGrain: 360,
+  pick: 370,
+  quarry: 380,
+  raise: 390,
+});
+jobs('sim/building', UPKEEP, {
+  mend: [460, ['farmAfterPlans', 100], ['village', 10]],
+  repair: [470, ['farmAfterPlans', 110]],
+});
+sharedRule('sim/building', 'farmAfterPlans', 20, shelterRule);
+sharedRule('sim/building', 'farmAfterPlans', 140, stoneWork);
+sharedRule('sim/building', 'island', 30, stakedWork);
+sharedRule('sim/building', 'island', 40, timberWork);
 export {
   X_PAGE as PAGE,
   UPKEEP,

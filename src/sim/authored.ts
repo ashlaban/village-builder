@@ -36,7 +36,8 @@ const onOwn = (st: State, id: number) => {
   return !!c && !c.auto && !!Steps.pawnPlan(st, id);
 };
 let every: string[] | null = null;
-const EVERY = () => every || (every = Object.keys(KINDS).filter((k) => KINDS[k].daily && KINDS[k].vital === true));
+const EVERY = () =>
+  every || (every = Object.keys(KINDS).filter((k) => KINDS[k].rhythm?.every === 1 && KINDS[k].rhythm?.vital === true));
 // The expected hours a day of household hh's daily kinds by its head's judgement H: of each such task open now, its work left and its
 // trip; of a daily kind the household lives by every day (`vital` true: the water, the meal) with none open, the kind's hours. A pass
 // over the household's open tasks.
@@ -66,7 +67,7 @@ function ownHours(st: State, hh: Household, id: number, H = Estimate.headOf(st, 
   }
   const pp = Steps.pawnPlan(st, id);
   let routine = 0;
-  if (pp) for (const k of pp.routine) if (!KINDS[k].daily) routine += KINDS[k].hours || 0;
+  if (pp) for (const k of pp.routine) if (KINDS[k].rhythm?.every !== 1) routine += KINDS[k].hours || 0;
   return Math.max(0, SPAN - Math.max(0, reserveOf(st, hh, H) - others) / Math.max(1, own) - routine);
 }
 // The hours a pawn with `per` own hours a day has from now to the end of day `by`.
@@ -395,8 +396,8 @@ function giveBack(st: State, id: number, why: string, dead: boolean) {
     if (!dead) Steps.atRisk(st, s, { short: 0, since: s.risk ? s.risk.since : hour, why });
   }
 }
-on('fellIll', (st: State, d) => giveBack(st, d.pawn, 'fell ill', false));
-on('leftDay', (st: State, d) => giveBack(st, d.pawn, 'was called away', false));
+on('fellIll', 'sim/authored', (st: State, d) => giveBack(st, d.pawn, 'fell ill', false));
+on('leftDay', 'sim/authored', (st: State, d) => giveBack(st, d.pawn, 'was called away', false));
 Steps.onGone((st: State, id: number) => giveBack(st, id, 'died', true));
 VB.reviewStage({
   at: 220,

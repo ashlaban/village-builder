@@ -67,7 +67,7 @@ const posts = (fn) => {
   return out;
 };
 const lp = posts(Projects.landProject),
-  fw = posts(Sites.farmWork);
+  fw = posts(VB['sim/tasks'].sharedRuleOf('sim/sites', 'farmWork'));
 check(
   lp.length === 1 && lp[0].key === `break:f${f.id}` && lp[0].site === field,
   `landProject posts the field's step alone (${lp.map((p) => p.key)})`,
@@ -83,7 +83,7 @@ check(
   `farmWork posts the cottage's open stage as the household's (${fw.map((p) => p.key)})`,
 );
 const island = [];
-Sites.siteWork(st, null, null, cal(st.t), (key) => island.push(key));
+VB['sim/tasks'].sharedRuleOf('sim/sites', 'siteWork')(st, null, null, cal(st.t), (key) => island.push(key));
 check(island.length === 0, `the island's site work posts none of a farm's own (${island})`);
 
 // timber: from the start, to the site's walls
@@ -111,7 +111,7 @@ check(
   s.plot.open === 1 && Projects.projectsOf(st, 'household', hh.id).includes(land) && land.open === 0,
   'the foundation laid: the walls open, the field untouched',
 );
-check(posts(Sites.farmWork).length === 0, 'the walls wait for their timber');
+check(posts(VB['sim/tasks'].sharedRuleOf('sim/sites', 'farmWork')).length === 0, 'the walls wait for their timber');
 const nf = f.fields.length;
 KINDS.break.done(st, job('break', field), hh);
 check(
@@ -120,7 +120,7 @@ check(
 );
 walls.wood = BUILD.timber + 2 * ECON.woodPerTrip;
 check(
-  posts(Sites.farmWork)[0].kind === 'walls' && trips().length === 0,
+  posts(VB['sim/tasks'].sharedRuleOf('sim/sites', 'farmWork'))[0].kind === 'walls' && trips().length === 0,
   'its timber brought: the walls posted, no trip',
 );
 KINDS.walls.done(st, job('walls', f.house, { siteId: s.id, cottage: true }), hh);

@@ -432,17 +432,17 @@ function atBed(st: State, a: Agent) {
   driveHome(st, hh, a.id);
 }
 // What sim/agents tells of the pawns away (sim/events): one away is at its bed; a booth over beds is gone or raised.
-on('atBed', atBed);
+on('atBed', 'sim/away', atBed);
 // A pawn away made a good there (sim/saltpan: a salt trip's boiling): it carries it, to bring home at its stay's end.
 function carryAway(st: State, e: { stay: Stay; good: string; n: number }) {
   const stay = e.stay;
   if (!stay.carry) stay.carry = {};
   stay.carry[e.good] = (stay.carry[e.good] || 0) + e.n;
 }
-on('carryAway', carryAway);
-on('homeToPack', packed); // VB-1175: home, with a lodge to pack for
-on('boothGone', unroof); // VB-784: a booth rotted away
-on('boothRaised', roofOver); // VB-1172: a booth raised where pawns lodge
+on('carryAway', 'sim/away', carryAway);
+on('homeToPack', 'sim/away', packed); // VB-1175: home, with a lodge to pack for
+on('boothGone', 'sim/away', unroof); // VB-784: a booth rotted away
+on('boothRaised', 'sim/away', roofOver); // VB-1172: a booth raised where pawns lodge
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
 declare module '../types.ts' {
   interface VerbArgs {

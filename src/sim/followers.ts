@@ -382,7 +382,7 @@ VB.reviewStage({
   },
 });
 // A death: its followers look to nobody, the dead to nobody.
-on('died', (st: State, d) => {
+on('died', 'sim/followers', (st: State, d) => {
   const id = d.pawn;
   for (const f of byId(st, id)) {
     const own = !!bondTo(st, f, id) || headOf(st, st.pawns[f]) === null;
@@ -398,14 +398,14 @@ on('died', (st: State, d) => {
   }
 });
 // Where a bond ends (VB-708): a follower that pays its lord back, at once, not at his next planning day.
-on('goodwillBooked', (st: State, d) => {
+on('goodwillBooked', 'sim/followers', (st: State, d) => {
   if (lordOf(st, d.creditor) !== d.debtor) return;
   const why = broken(st, d.creditor, d.debtor);
   if (why !== null) end(st, d.creditor, why);
 });
 VB.counter('followerFailed', 'Ties broken by a lord who refused his follower in need (sim/followers, VB-708)');
 // A lord who refuses his follower what he could give above his floor fails it: the tie breaks, and the follower remembers a breach.
-on('askRefused', (st: State, d) => {
+on('askRefused', 'sim/followers', (st: State, d) => {
   if (lordOf(st, d.asker) !== d.by) return;
   VB.count.followerFailed++;
   remember(st, d.asker, d.by, 'failedUs');

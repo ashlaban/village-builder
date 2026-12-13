@@ -174,7 +174,7 @@ const USAGE = `usage: node tools/fixtures.js <command>
                  tests/fixtures.js fails on
   make-missing name...  make those of the named fixtures that the current key lacks (the extended tier's first step)
   clean          remove every key but the current one
-  The key hashes the modules of src/manifest.json: a fixture is made for the sources as they are and is never stale. Nothing is
+  The key hashes the modules of src/: a fixture is made for the sources as they are and is never stale. Nothing is
   fetched or published. In a test or a tool, require('./lib/fixtures.js').loadFixture(name) gives {st, stamp}, making a missing one
   first; node tests/run.js extended makes the small pair first, npm run nightly all four.`;
 async function main(args) {

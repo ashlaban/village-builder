@@ -19,6 +19,7 @@ import { dailyNeed, floorOf, spareDays, spareUrgency } from './hunger.ts';
 import * as Carts from './carts.ts';
 import * as Value from './value.ts';
 import { plansIn, taskAt, goalGot } from './steps.ts';
+import { jobs, goals } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -87,7 +88,7 @@ const brewingGoal: GoalKind = {
   hold: (st: State, hid: number) => (brewGrain(st, st.households[hid]) ? null : ['brewgrain', BREW.grain]),
   ask: (st: State, hid: number, task) => !!task && !st.jobs.has(brewKey(hid)) && brewGrain(st, st.households[hid]),
 };
-const GOALS = { brewing: brewingGoal };
+goals('sim/chores', { brewing: [brewingGoal, 2100] });
 const brewWanted = (st: State, hh: Household) =>
   Stores.aleOf(st, hh) < target(st, hh, 'ale') && Stores.grainOf(hh) - floorOf(st, hh) >= BREW.grain;
 // Gathering: from summer day FORAGE.from + 1 to the end of autumn.
@@ -127,7 +128,6 @@ const cookWorth = (st: State, hh: Household) =>
   Value.worth(Value.foodDays(st, hh, dailyNeed(st, hh) * (1 / st.ECON.uncooked - 1)), COOK_HOURS);
 const KINDS: Record<string, JobKind> = {
   water: {
-    daily: true, // its hours reserved before anything authored (VB-1755)
     verb: 'Drawing water',
     go: 'Going for water',
     name: 'Fetch water',
@@ -140,9 +140,14 @@ const KINDS: Record<string, JobKind> = {
     hands: 1,
     type: 'household',
     window: { from: WORK[0] - 1 },
-    vital: true, // a dry day costs the meal's cooking and health (VB-331): a fetch begun is finished after work (VB-1547)
-    evening: true, // and one not yet begun may be, until MATCH.day.evening (Kim, 23 November: water after dark)
-    first: true, // water first: it heads the list of the member best fit for it at the allotment (VB-1582)
+    rhythm: {
+      every: 1,
+      // a recurring task from the hour before work to the evening's (Kim, 3 Dec: water, cooking and milking first)
+      recur: { from: WORK[0] - 1, to: EVENING },
+      vital: true, // a dry day costs the meal's cooking and health (VB-331): a fetch begun is finished after work (VB-1547)
+      evening: true, // and one not yet begun may be, until MATCH.day.evening (Kim, 23 November: water after dark)
+      first: true, // water first: it heads the list of the member best fit for it at the allotment (VB-1582)
+    },
     // by the curb of a well of the farm's own; by the sweep of a well on a green; else at the water's edge
     spot: (st: State, a: Agent, j: Job) => {
       const w = st.w;
@@ -192,7 +197,6 @@ const KINDS: Record<string, JobKind> = {
     },
   },
   cook: {
-    daily: true, // its hours reserved before anything authored (VB-1755)
     verb: 'Cooking at the hearth',
     go: 'Going home to cook',
     name: 'Cook',
@@ -205,12 +209,17 @@ const KINDS: Record<string, JobKind> = {
     hands: 1,
     type: 'household',
     window: { from: AFTERNOON },
-    late: true, // the meal's deadline is today: unmanned, it calls its hand (sim/day)
-    vital: true, // the day's meal: a pot under way is finished after the end of work (VB-119; Kim, 11 Nov; VB-1547)
+    rhythm: {
+      every: 1,
+      // in the evening, from two hours before the end of work to the evening's (it is carried past the end of work, as it is vital:
+      // measured 3 Dec, a meal held inside the working day took its hours from the fields, seed 7 hungry ten times as often)
+      recur: { from: WORK[1] - 2, to: EVENING },
+      late: true, // the meal's deadline is today: unmanned, it calls its hand (sim/day)
+      vital: true, // the day's meal: a pot under way is finished after the end of work (VB-119; Kim, 11 Nov; VB-1547)
+    },
     // its worth (sim/value, Kim 4 Dec): the grain the meals save over eating it uncooked; not yet a missed meal's mood nor the health
     // of cooked and varied food (Kim, 4 Dec), so it ranks low, and its deadline (late, vital) sees it done
     worth: (st: State, j) => cookWorth(st, st.households[j.farm.household]),
-    urgency: (st: State, j) => Value.urgencyOf(cookWorth(st, st.households[j.farm.household])),
     // the meals still missing for the coming day, cooked in the pot: fresh food, dried fish in winter, grain, the seed it would eat (sim/pot)
     done: (st: State, j, hh: Household, c: Cal) => {
       Pot.cookMeal(st, hh, dailyNeed(st, hh));
@@ -352,4 +361,10 @@ M_sim_methods.carry(KINDS.water, 'water', {
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 KINDS.water.spills = true;
-export { KINDS, GOALS, BREWING_MAX, cookWanted };
+jobs('sim/chores', KINDS, {
+  water: [60, ['farmAfterPlans', 70]],
+  cook: [70, ['farmAfterPlans', 80]],
+  brew: [80, ['farmAfterPlans', 90]],
+  gather: [490, ['farmAfterPlans', 130]],
+});
+export { KINDS, BREWING_MAX, cookWanted };

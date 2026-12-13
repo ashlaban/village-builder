@@ -79,7 +79,7 @@ function detach(st: State, id: number) {
   if (st.queued) mark(st.queued, id, false);
 }
 // At a death the controller ends, with its queue (the played pawn's death: sim/player playerDied notes the rest).
-on('died', (st: State, d) => detach(st, d.pawn));
+on('died', 'sim/controller', (st: State, d) => detach(st, d.pawn));
 // ---- the queue's writes, for the plan's feeder (feed, below) ----
 // Pawn id's commands for which keep(cmd) is false leave its queue.
 function keepOnly(st: State, id: number, keep: (cmd: QueuedCommand) => boolean) {

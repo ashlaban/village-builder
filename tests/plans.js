@@ -41,7 +41,7 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
     [st.ECON.woodTarget, st.ECON.woodWinter, st.ECON.woodWinter, st.ECON.woodTarget],
     'wood by season',
   );
-  assert.strictEqual(TG(plan).hayWinters, 2, 'hay for two winters');
+  assert.strictEqual(TG(plan).hayWinters, 1.5, 'hay for one and a half winters');
   assert.strictEqual(TG(plan).fields, F.fieldsWanted(st, hh), 'the fields wanted');
   assert.strictEqual(plan.reasons['grain/barley'], 'seed', 'the standing plan reserves seed');
   const held = () => (VB['sim/projects'].ownOf(st, hh.id) ? CROPS.barley.seed : 0); // a land project holds its field's seed (VB-123)
@@ -345,7 +345,7 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
       [0, 1, 2, 3].map((s) => at('wood', culture, s)),
       [st.ECON.woodTarget, st.ECON.woodWinter, st.ECON.woodWinter, st.ECON.woodTarget],
     );
-    assert.strictEqual(at('hayWinters', culture, 0), 2);
+    assert.strictEqual(at('hayWinters', culture, 0), 1.5);
     assert.strictEqual(at('seed', culture, 0), CROPS.barley.seed);
     assert.strictEqual(at('perHand', culture, 0), VB['sim/rules'].FIELDS.perHand);
     assert(at('order', culture, 0, 'plow') < at('order', culture, 0, 'sow'), 'hoeing before sowing');

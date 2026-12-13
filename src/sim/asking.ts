@@ -32,7 +32,7 @@ import * as Customs from './customs.ts';
 import { COURT, review, leavers } from './courting.ts';
 import { askPlace, headPlace, servantOf } from './places.ts';
 import { unpaid, unpaidLeave } from './service.ts';
-import { smallVillage, waitingByVillage, reachOf, settleAsk } from './settle.ts';
+import { smallVillage, reachOf, settleAsk } from './settle.ts';
 import { handover, betrothedOf } from './marriage.ts';
 import { declare } from './choices.ts';
 import { heirWhy } from './projectmenu.ts';
@@ -357,7 +357,7 @@ function askable(st: State, pawn: number, a: AskArgs) {
 }
 VB.counter('asksMade', 'Offers made at an asking (sim/asking, VB-823)');
 // The courtship begins (sim/courting): their offer is made at once, if the gate allows them
-on('courting', (st: State, d) => {
+on('courting', 'sim/asking', (st: State, d) => {
   if (askCourted(st, d.man) === 'made') {
     VB.count.asksMade++;
   }
@@ -367,7 +367,7 @@ on('courting', (st: State, d) => {
 //   hours: when the pregnancy is known and their offer made), until (the last time hunger may put it off)}, sorted by t. An entry a
 //   pregnancy while courting; written here only. Plain data, saved.
 const tOf = (e: CourtDue) => e.t;
-on('conceivedCourting', (st: State, d) => {
+on('conceivedCourting', 'sim/asking', (st: State, d) => {
   const t = st.t + COURT.known * DAY;
   Due.append(st.courtDue || (st.courtDue = []), { woman: d.woman, man: d.man, t, until: t + COURT.wait * DAY }, t, tOf);
 });
@@ -625,7 +625,7 @@ function kinPush(st: State, id: number) {
 }
 // A wedding the next stricter kin limit would also allow pulls each of the two back towards it, at half the weight (VB-277; at the
 // wedding: Kim, 10 Dec 2026).
-on('wed', (st: State, d: { a: number; b: number }) => {
+on('wed', 'sim/asking', (st: State, d: { a: number; b: number }) => {
   for (const [a, b] of [
     [d.a, d.b],
     [d.b, d.a],
@@ -646,7 +646,7 @@ VB.counter(
 // among those present asks a woman of another village there by the round's acts (askMatch, with the round's rules and score, of those
 // present only), and the offer is answered there and then (sim/offers conclude, early), since the round is past. The men by id. The
 // matches made are marriages of st.unions, which the gathering counts.
-on('gatheringEnds', (st: State, d) => {
+on('gatheringEnds', 'sim/asking', (st: State, d) => {
   const among = new Map(),
     men = [];
   for (const id of d.present) {
@@ -672,7 +672,7 @@ on('gatheringEnds', (st: State, d) => {
 });
 // A holder's own day, its birthday (sim/lifecycle): it considers handing the farm on (sim/marriage's rule), by an offer answered within
 // its days (VB-824; when asked, not at the round: Kim, 9 Dec 2026). One call a holder a year.
-on('holderYear', (st: State, d) => {
+on('holderYear', 'sim/asking', (st: State, d) => {
   const hh = holdingOf(st, d.pawn);
   if (hh === null) return;
   handover(st, hh, (h: number) => heirRanking(st, st.households[h]), dueAnswer(st), false);

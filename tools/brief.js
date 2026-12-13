@@ -142,7 +142,7 @@ if (phase === 'plan') {
 } else if (refactor) {
   rules.push(
     'Behaviour may change where that makes the separation of responsibilities clearer: name each change in a line of your result. If you claim none, `node tools/same.js --base REF` prints `same`, REF the commit you start from.',
-    'A move, a rename and a change are separate commits; a new module has an `@sys` header and its place in src/manifest.json (BACKLOG.md, How this backlog works, Refactor rules).',
+    'A move, a rename and a change are separate commits; a new module has an `@sys` header and is imported by src/load.js (`node tools/modules.js --load`) (BACKLOG.md, How this backlog works, Refactor rules).',
     'Say what fell: lines, couplings, duplicated rules.',
   );
 } else {

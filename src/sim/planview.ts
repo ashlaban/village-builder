@@ -123,7 +123,7 @@ function fireView(st: State, id: number) {
     below: p.short,
     mend,
     planned: {
-      fell: tasks.some((t) => t.key === undefined && t.kind === 'fell'),
+      fell: tasks.some((t) => t.key === undefined && t.kind === 'wood'),
       firewood: tasks.some((t) => t.key === undefined && t.kind === 'firewood'),
     },
   };

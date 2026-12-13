@@ -44,6 +44,7 @@ import * as M_sim_projectplans from './projectplans.ts';
 import { trailOf } from './trails.ts';
 import { newHouse } from './house.ts';
 import { setStones } from './ground.ts';
+import { sharedRule } from './tasks.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -598,6 +599,8 @@ function lapsedSites(st: State, dropped: [number, Claim][]) {
   }
 }
 VB.migration(90, sitesLoaded); // an older save has no sites under way (VB-787)
+sharedRule('sim/sites', 'farmAfterPlans', 30, farmWork);
+sharedRule('sim/sites', 'island', 70, siteWork);
 export {
   worked,
   lapsedSites,
@@ -605,11 +608,9 @@ export {
   siteOf,
   ofFarm,
   farmSite,
-  farmWork,
   houseSteps,
   byId,
   stakeSite,
-  siteWork,
   sited,
   hoursLeft,
   jobKeys,

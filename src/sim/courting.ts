@@ -77,7 +77,7 @@ function barred(st: State, a: number, b: number, oa = opinionOf(st, a, b), ob = 
 VB.counter('courtCheck', 'Good talks read for the start of a courtship: one check a good talk (sim/courting, VB-036)');
 // A good talk of a and b (sim/relations' talk): one check, and they court if the gate allows. A life event of both; `courting` is
 // emitted for the pair's own offer (sim/asking).
-on('goodTalk', (st: State, d) => {
+on('goodTalk', 'sim/courting', (st: State, d) => {
   VB.count.courtCheck++;
   if (barred(st, d.a, d.b, d.oa, d.ob) !== null) return;
   const [m, f] = st.pawns[d.a].sex === 'm' ? [d.a, d.b] : [d.b, d.a];
@@ -146,18 +146,18 @@ function ran(st: State, p: Pawn, o = opinionOf(st, p.id, p.courting)) {
   return overdue(st, m) ? 'years' : null;
 }
 // The pair is touched (sim/relations' touch: a's opinion of b, the one it courts, read as o)
-on('courtTouched', (st: State, d) => {
+on('courtTouched', 'sim/courting', (st: State, d) => {
   const why = ran(st, st.pawns[d.a], d.o);
   if (why) end(st, d.a, why);
 });
-on('wed', (st: State, d) => {
+on('wed', 'sim/courting', (st: State, d) => {
   for (const [id, sp] of [
     [d.a, d.b],
     [d.b, d.a],
   ])
     end(st, id, courts(st.pawns[id]) === sp ? null : 'married');
 });
-on('died', (st: State, d) => end(st, d.pawn, 'died'));
+on('died', 'sim/courting', (st: State, d) => end(st, d.pawn, 'died'));
 VB.counter(
   'courtWalk',
   'Courting couples walked at the moving round: its review, and those a head refused (sim/courting, VB-036)',

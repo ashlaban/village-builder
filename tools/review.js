@@ -151,9 +151,14 @@ function change(root, id, base, head) {
     after = show(root, head, taskFile);
   const src = names.filter((n) => /^src\/.*\.[cm]?[jt]s$/.test(n.f));
   const added = { modules: [], state: [], owners: [], verbs: [], kinds: [], counters: [], reads: [] };
+  // the modules at a commit: src/**/*.ts outside src/page/ (VB-2123: no list is kept; tools/lib/modules.js files)
   const manifest = (ref) => {
     try {
-      return JSON.parse(show(root, ref, 'src/manifest.json') || '[]');
+      return require('child_process')
+        .execFileSync('git', ['ls-tree', '-r', '--name-only', ref, 'src'], { cwd: root, encoding: 'utf8' })
+        .split('\n')
+        .filter((f) => /^src\/.*\.[jt]s$/.test(f) && !/^src\/(page\/|load\.js$|types\.ts$)/.test(f))
+        .map((f) => f.slice(4));
     } catch {
       return [];
     }
@@ -441,7 +446,7 @@ async function packet(root, id, base, head) {
       list = (k, label) => (a[k].length ? `- ${label}: ${a[k].join(', ')}` : null);
     ev.push(
       ...[
-        list('modules', 'modules added (src/manifest.json)'),
+        list('modules', 'modules added (src/)'),
         list('state', '@state fields added'),
         list('owners', 'src/owners.json entries added or changed'),
         list('verbs', 'verbs registered'),

@@ -33,6 +33,34 @@ let sealed = false;
 function atLoad() {
   if (sealed) throw new Error('Rules may only be registered at load time');
 }
+// The joins (VB-2123): a registry that reads what every module declares (sim/kinds' job kinds) joins it once all have loaded, not when
+// it loads itself, so the order modules load in, which follows their imports, never decides what is joined. src/load.js, the one entry,
+// calls loaded() after its imports; the joins run in their declared order (by owner's name at one order), once. Nothing may be declared to
+// a joined registry after. A table of named rows declared by many modules is put in the order of its names first (order 0, byName).
+const joins: { owner: string; order: number; fn: () => void }[] = [];
+let joinsDone = false;
+function afterLoad(owner: string, order: number, fn: () => void) {
+  if (joinsDone) throw new Error(`${owner}: afterLoad once every module has loaded`);
+  joins.push({ owner, order, fn });
+}
+function loaded() {
+  if (joinsDone) return;
+  joinsDone = true;
+  for (const j of [...joins].sort((a, b) => a.order - b.order || (a.owner < b.owner ? -1 : a.owner > b.owner ? 1 : 0)))
+    j.fn();
+}
+// Puts the rows of a table (a record or a Map, keyed by name) in the order of their names, in place.
+function byName(table: Record<string, unknown> | Map<string, unknown>) {
+  if (table instanceof Map) {
+    const rows = [...table].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    table.clear();
+    for (const [k, v] of rows) table.set(k, v);
+    return;
+  }
+  const rows = Object.entries(table).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  for (const [k] of rows) delete table[k];
+  for (const [k, v] of rows) table[k] = v;
+}
 function ruleOf(id: string): Rule {
   const rule = rules.get(id);
   if (!rule) throw new Error('Unknown rule: ' + id);
@@ -120,6 +148,7 @@ function attach(rule: Rule, c: Contribution) {
 function seal() {
   if (sealed) return;
   if (waiting.size) throw new Error('Contributions to rules never declared: ' + [...waiting.keys()].join(', '));
+  byName(rules); // listed in the order of their names (VB-2123)
   for (const { spec, contributions } of rules.values()) {
     if (spec.baseCause) {
       // a rule that names causes: a product of factors that never fall below 1, each naming its cause
@@ -131,19 +160,18 @@ function seal() {
         if (!c.cause) throw new Error(`Rule ${spec.id}: ${c.key} names no cause`);
       }
     }
-    const { order } = spec;
-    if (order) {
-      // the declared order puts the keys it names first, in its order; others follow as registered (a module may add a term)
-      const keys = contributions.map((c) => c.key);
-      if (!order.every((k) => keys.includes(k)) || new Set(order).size !== order.length) {
-        throw new Error(`Rule ${spec.id}: order [${order}] names a key that is not a contribution [${keys}]`);
-      }
-      const at = (c: Contribution) => {
-        const i = order.indexOf(c.key);
-        return i < 0 ? order.length : i;
-      };
-      contributions.sort((a: Contribution, b) => at(a) - at(b));
+    // the declared order puts the keys it names first, in its order; the others follow in the order of their keys (a module may add a
+    // term; VB-2123: never the load order)
+    const order = spec.order || [];
+    const keys = contributions.map((c) => c.key);
+    if (!order.every((k) => keys.includes(k)) || new Set(order).size !== order.length) {
+      throw new Error(`Rule ${spec.id}: order [${order}] names a key that is not a contribution [${keys}]`);
     }
+    const at = (c: Contribution) => {
+      const i = order.indexOf(c.key);
+      return i < 0 ? order.length : i;
+    };
+    contributions.sort((a: Contribution, b) => at(a) - at(b) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
     Object.freeze(contributions);
   }
   sealed = true;
@@ -246,4 +274,4 @@ function list() {
   );
 }
 // atLoad: other load-time tables (sim/stores' goods) close with the rules.
-export { declare, contribute, value, draw, explain, list, seal, atLoad };
+export { declare, contribute, value, draw, explain, list, seal, atLoad, afterLoad, loaded, byName };

@@ -5645,3 +5645,27 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   cursor: pointer;
   padding: 0;
 }
+/* the cull's rows (page/ui2cull): how many of a kind go, between − and +, or Keep / Cull for one */
+.u2-cull .u2-cctl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.u2-cull .u2-cstep {
+  min-width: 30px;
+  padding: 0 6px;
+  justify-content: center;
+}
+.u2-cull .u2-cctl b {
+  min-width: 22px;
+  padding: 0 2px;
+  text-align: center;
+}
+.u2-cull .u2-ckeep.gone {
+  background: var(--red);
+  color: #fff7ec;
+}
+.u2-cull li.gone > span:not(.u2-cctl) {
+  opacity: 0.55;
+}
