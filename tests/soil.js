@@ -108,6 +108,22 @@ check(near(hh0.manure, 0) && f0.fields[2].nutrients <= S.cap + 1e-9, 'spreading 
 // --- founders seed 7, a year on: the heap of a farm that wintered animals is carted onto its fields in spring days 1-6, the poorest first
 st = scenario('founders', 7);
 Sim.advance(st, Sim.YEAR);
+// a farm without a heap to compare: since a cow is bought on credit (sim/credit, 13 Dec 2026) every farm of seed 7 keeps cattle by now,
+// so the one with the least dung has its animals gone (as a farm that sold them) and its heap spread elsewhere
+{
+  const hs = st.households.filter(
+    (h) => !h.dissolved && h.farmstead !== null && st.farmsteads[h.farmstead].household === h.id,
+  );
+  const least = hs.reduce((a, b) => (b.manure < a.manure ? b : a));
+  for (const id of least.herds) {
+    const hd = st.herds[id];
+    if (hd.species === 'cattle') hd.head = [];
+    else hd.ewes = hd.rams = hd.lambs = 0;
+    hd.household = null;
+  }
+  least.herds = [];
+  least.manure = 0;
+}
 // the carting test is of barley land in stubble (the scenarios' crops, VB-353, give fields other courses): every field is made so
 for (const f of st.farmsteads)
   for (const [k, q] of f.fields.entries())
