@@ -1335,11 +1335,8 @@ export interface CowWant {
   kind: 'heifer' | 'cow' | null;
   by: 'kin' | 'deal' | null;
 }
-/** A party to an obligation: a household, a village or a pawn (sim/obligations). */
-export interface PartyRef {
-  kind: string;
-  id: number;
-}
+/** A party to an obligation: a household, a village or a pawn; declared by sim/party, which answers what it stands for. */
+export type { PartyRef } from './sim/party.ts';
 /** An outer levy, kind `days` (sim/levies; VB-462, VB-1767). */
 export interface DaysObligation extends ObligationBase {
   kind: 'days';

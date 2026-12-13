@@ -9,6 +9,7 @@ import { on, emit } from './events.ts';
 import * as Own from './ownership.ts';
 import { dailyNeed } from './hunger.ts';
 import * as Fields from './fields.ts';
+import { party } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -114,8 +115,7 @@ function classOf(st: State, hh: Household) {
   };
 }
 // ---- the year's income, booked as it comes (events: the payments, the sheaves, the keep) ----
-const hhOf = (st: State, party: PartyRef) =>
-  party.kind === 'household' && !st.households[party.id].dissolved ? st.households[party.id] : null;
+const hhOf = (st: State, ref: PartyRef) => party(st, ref).household;
 // A rent paid, the interest of a loan repaid, and a wage paid: the part of a payment that is income (the loan's grain lent is not).
 on('paid', 'sim/class', (st: State, { o, part }) => {
   if (o.kind === 'rent' || o.kind === 'loan') {

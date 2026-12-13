@@ -35,6 +35,7 @@ import * as M_sim_gifts from './gifts.ts';
 import { harvestAfter } from './loans.ts';
 import { avradOf } from './soil.ts';
 import { declareDecision } from './decisions.ts';
+import { toRef, party } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -120,18 +121,8 @@ const keepOf = (st: State, id: number): KeepObligation | null => {
   const o = st.obligations && st.obligations[id];
   return o && o.kind === 'keep' ? o : null;
 };
-// The pawn who acts for a party: a household's holder, a village's alderman; null for none living
-function agentFor(st: State, party: PartyRef) {
-  const id =
-    party.kind === 'household'
-      ? st.households[party.id] && !st.households[party.id].dissolved
-        ? st.households[party.id].holder
-        : null
-      : party.kind === 'village' && st.villages[party.id] && st.villages[party.id].alderman !== undefined
-        ? st.villages[party.id].alderman
-        : null;
-  return id !== null && id !== undefined && st.pawns[id].alive ? id : null;
-}
+// The pawn who acts for a party (sim/party): a household's holder, a village's alderman, a pawn itself; null for none living
+const agentFor = (st: State, ref: PartyRef) => party(st, ref).actor;
 const nameOfParty = (st: State, party: PartyRef) =>
   party.kind === 'village' ? `${st.villages[party.id].name}'s store` : hhName(st, st.households[party.id]);
 // The debtor household's holder, or null
@@ -326,8 +317,8 @@ VB.reviewStage({
       by = hh.holder;
     if (hh.dissolved || by === null || !st.pawns[by].alive || unplanned(st, by)) return;
     const v = villageOfHh(st, hh),
-      owed = [{ kind: 'household', id: hh.id }];
-    if (v !== null && st.villages[v].alderman === by) owed.push({ kind: 'village', id: v });
+      owed = [toRef('household', hh.id)];
+    if (v !== null && st.villages[v].alderman === by) owed.push(toRef('village', v));
     for (const party of owed)
       for (const kind of DEBTS)
         for (const o of Obligations.due(st, party, 'creditor', kind)) {
