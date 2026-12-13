@@ -175,8 +175,9 @@ type Why = string | { kind: string; [detail: string]: any };
 type Parts = Record<string, number>;
 // A plan that holds back goods (a standing plan or a project plan): its reservations and their reasons, by good.
 type Reserving = { reserved: Record<string, number>; reasons: Record<string, string> };
-// The fields of a household's store that hold one count of a good (field's answer, beside grain, the stores by kind and cloth).
-export type CountField = 'hay' | 'meals' | 'flour' | 'wood' | 'timber' | 'peat' | 'shoes' | 'rack' | 'goods'; // the counted goods by name (household.goods), each declaring store 'goods' (sim/goods)
+// The fields of a household's store that hold one count of a good (field's answer, beside grain, the stores by kind and cloth); 'goods':
+// the counted goods by name (household.goods), each declaring store 'goods' (sim/goods).
+export type CountField = 'hay' | 'meals' | 'flour' | 'wood' | 'timber' | 'peat' | 'shoes' | 'rack' | 'goods';
 // Adds to the year's total; this year's totals are the last ones, so the search stops at the first earlier year.
 function fold(holder: Store, year: number, kind: string, good: string, n: number) {
   const T = holder.totals;
