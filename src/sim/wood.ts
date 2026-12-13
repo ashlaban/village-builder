@@ -1,6 +1,6 @@
 // @sys sim/wood [material]: the wood of the household (VB-2011, split from sim/chores): the job kinds and goals that fell timber in the woods and
 import type { JobKind, Post, GoalKind, GoalStep } from './kinds.ts';
-import type { Household, State, Agent, Farmstead, Job, LyingLoad } from '../types.ts';
+import type { Household, State, Agent, Farmstead, Job, LyingLoad, Village } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import { TRAVEL, cal } from './rules.ts';
@@ -9,8 +9,9 @@ import { fireOf } from './house.ts';
 import { targetOf, plansIn, taskAt } from './steps.ts';
 import * as M_sim_projects from './projects.ts';
 import { woodWhy } from './territory.ts';
-import { fellTree, drawWood, pickWood } from './forest.ts';
-import { hasRoute } from './routes.ts';
+import { fellTree, drawWood, woodTiles } from './forest.ts';
+import { hasRoute, crow } from './routes.ts';
+import { next } from './rng.ts';
 import * as Traits from './traits.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
@@ -236,7 +237,7 @@ const forestOf = (st: State, j: Job) =>
 const treesAt = (st: State, t: number | null) => t !== null && t >= 0 && st.w.trees[t] > 0;
 // The worth of a felling trip to household hh (sim/value): a tree's timber (ECON.woodPerTrip units of firewood once cut) in days of
 // warmth against its free fuel and the timber home, weighed against the pile its plan wants this season, over the felling and the
-// cutting; the walk is not counted (the head's pick of the tile, sim/forest pickWood, is the pawn controller's). A cutting: a load's
+// cutting; the walk is not counted (the head's pick of the tile, pickWood, is the pawn controller's). A cutting: a load's
 // firewood against the free fuel, over the cutting. Neither is worth anything to a household under the open sky (sim/building
 // roofless, VB-1544): no hearth burns without a roof, and its booth comes first.
 const tripWorth = (st: State, hh: Household) =>
@@ -300,7 +301,7 @@ const KINDS: Record<string, JobKind> = {
     // its worth (sim/value, Kim 4 Dec): a tree's firewood against the pile and the timber home, over the felling and the cutting
     worth: (st: State, j) => tripWorth(st, st.households[j.farm.household]),
     // a tile drawn from the village's wood, but for a trip the plan sent to a tile of its choosing (`chosen`)
-    // the head's choice of the tile (pawn controller step 4c: sim/forest pickWood, the shortest walk as it reckons it), for a
+    // the head's choice of the tile (pawn controller step 4c: pickWood, the shortest walk as it reckons it), for a
     // household's trip; a village's drawn
     draw: (st: State, j) => (j.chosen ? -1 : woodTile(st, j)),
     // while the village has a wood and the pile's free wood (VB-123) with the timber home is below the plan's goal for the season; a
@@ -524,7 +525,22 @@ const pileOf = (st: State, hh: Household) => {
     free = fuelFree(st, hh);
   return { free, goal, short: free < goal };
 };
-// The tile household trip j cuts on: its head's choice from its house (sim/forest pickWood, by the head's skill), or drawn for a farm
+// @tunable PICK (Proposed, 4 Dec; pawn controller step 4c, Kim's answers pending): the head's choice of the tile a felling trip of its
+// household cuts on: of village v's woodTiles, the one whose walk there and back from `from` (its house) it reckons shortest, each walk
+// as a head reckons it (sim/routes crow) times 1 + d × (2u - 1), u drawn from rng.forest, d = `sure` + `unseen` × (1 - its skill) (the
+// spread of sim/outlook's DOUBT: a tenth either way under the best head, half under the worst), so that a poor head picks a worse tile
+// more often. The value of every trip is one load, so the most per hour is the shortest walk. -1 when the wood has none.
+const PICK = Object.freeze({ sure: 0.1, unseen: 0.4 });
+function pickWood(st: State, v: Village, from: number, skill: number) {
+  const d = PICK.sure + PICK.unseen * (1 - skill),
+    seen = woodTiles(st, v).map((t) => ({ t, h: 2 * crow(st, from, t) * (1 + d * (2 * next(st.rng.forest) - 1)) }));
+  // the nearest as reckoned that can be walked to now: a wood across water the thaw opened is passed over (seed 2 of 12 Dec 2026: a
+  // household's trips were all sent to an islet reached over the ice, and it froze); in the order reckoned, so the draws are as before
+  seen.sort((a, b) => a.h - b.h);
+  for (const x of seen) if (hasRoute(st, from, x.t)) return x.t;
+  return -1;
+}
+// The tile household trip j cuts on: its head's choice from its house (pickWood, by the head's skill), or drawn for a farm
 // with no household or house.
 function woodTile(st: State, j: Job) {
   const f = j.farm,
@@ -629,4 +645,4 @@ const firewood: GoalKind = {
 };
 jobs('sim/wood', KINDS, { wood: [50, ['farmAfterPlans', 40]], firewood: [880, ['farmAfterPlans', 50]], cutpile: 890 });
 goals('sim/wood', { wood: fell, firewood });
-export { KINDS, WOOD_HOURS, FELL_MAX, fireAmount, fuelFree, timberOf, timberFree, pileOf };
+export { KINDS, WOOD_HOURS, FELL_MAX, fireAmount, fuelFree, timberOf, timberFree, pileOf, pickWood, PICK };

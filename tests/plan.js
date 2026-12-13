@@ -132,7 +132,7 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
   }
   const day = (d) => begun.filter((b) => b[0] === d && b[1] === 'routine').map((b) => b[2]);
   // no water is posted on the first morning: wood at most once (another member may take it first: a trip worth its days of warmth,
-  // sim/value, is given to whoever has the hours; and the next day too, a short trip to the head's nearest tile, sim/forest pickWood)
+  // sim/value, is given to whoever has the hours; and the next day too, a short trip to the head's nearest tile, sim/wood pickWood)
   // (the next day's water only where the barrel calls for it: the day's list calls idle members, so it may be full; Kim, 11 Dec)
   assert.ok(day(0).every((k) => k === 'wood') && day(0).length <= 1, `no water on the first morning: ${day(0)}`);
   const d1 = day(1);
