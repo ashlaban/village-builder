@@ -163,6 +163,16 @@ function world(playHead) {
   const n = VB['sim/droving'].startHerd(st, hh, other);
   check(n === 2, `no cow, two ewes given (${n})`);
 }
+{
+  // a torp begun for a youth (Kim, 13 Dec 2026: from 14) waits roofed until the child is grown: not granted to a 15-year-old
+  const { st, hh, heir, p } = world(true);
+  const aged = require('./lib/aged.js');
+  finishCottageStage(st, p);
+  aged(st, st.pawns[heir], 15);
+  check(!VB['sim/torpgrant'].granteesOf(st, hh, p).includes(heir), 'a youth is not granted the torp');
+  aged(st, st.pawns[heir], 18);
+  check(VB['sim/torpgrant'].granteesOf(st, hh, p)[0] === heir, 'grown, it is the first offered');
+}
 if (failed) {
   console.error(`torpgrant: ${failed} failed`);
   process.exit(1);

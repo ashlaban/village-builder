@@ -13,6 +13,7 @@ import { declareDecision, type Prereq, type Effect } from './decisions.ts';
 import * as Projects from './projects.ts';
 import { cottageAt } from './expansion.ts';
 import { landed } from './holding.ts';
+import { ofAge } from './ages.ts';
 import { childrenOf, farmPractice, fullName, log, personEvent, atHousehold } from './records.ts';
 import * as Terms from './terms.ts';
 import * as Stores from './stores.ts';
@@ -55,10 +56,11 @@ const torpsOf = (st: State, hh: Household): ProjectPlan[] =>
 const roofed = (p: ProjectPlan) => cottageAt(p) >= 3;
 // Who may be granted torp p of household hh: the child it was cleared for (plot.to, else its intended) first, then any other grown
 // child of the head living in the household (Kim, 11 Dec 2026: a torp held back from one may go to a third or fourth child); each one
-// alive, neither it nor its spouse holding a farm (sim/holding).
+// alive and of age (a torp begun for a youth waits roofed until it is grown: Kim, 13 Dec 2026), neither it nor its spouse holding a farm
+// (sim/holding).
 const meantOf = (p: ProjectPlan) => p.to ?? p.intended;
 function granteesOf(st: State, hh: Household, p: ProjectPlan): number[] {
-  const free = (id: number) => st.pawns[id].alive && !landed(st, id);
+  const free = (id: number) => st.pawns[id].alive && ofAge(st, st.pawns[id]) && !landed(st, id);
   const meant = meantOf(p),
     first = meant !== undefined && meant !== null && free(meant) ? [meant] : [];
   const others = childrenOf(st, hh.holder).filter(

@@ -39,7 +39,7 @@ import * as Plans from './plans.ts';
 import * as M_sim_asks from './asks.ts';
 import { heirRanking } from './heirranking.ts';
 import { foodSum, FOOD_LASTING } from './foodneed.ts';
-import { ofAge } from './ages.ts';
+import { atLeast } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -151,7 +151,8 @@ function surplusOf(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, 
     idle = idleShare(st, hh, c) + torpShare(st, hh) > MENU.idle;
   return { met, food, idle, all: met && food && idle };
 }
-// The heir a farm would be built for: an adult of the household at home, holding no farm nor to have a plot, among those the custom of
+// The heir a farm would be built for: a youth or adult of the household at home (Kim, 13 Dec 2026: begun from 14, so that it stands
+// ready when the child is grown), holding no farm nor to have a plot, among those the custom of
 // inheritance ranks, past the first, who has the home farm (Kim, 8 Dec 2026: a torp is for the other grown children); null for none.
 // With the ranking's length.
 function heirOf(st: State, hh: Household): [number | null, number] {
@@ -161,7 +162,7 @@ function heirOf(st: State, hh: Household): [number | null, number] {
       p = st.pawns[id];
     if (
       p.alive &&
-      ofAge(st, p) &&
+      atLeast(st, p, 'youth') &&
       p.household === hh.id &&
       !isHolder(st, id) &&
       !hasPlot(st, id) &&
@@ -534,7 +535,8 @@ function heirWhy(st: State, hh: Household, heir: number) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
   const p = st.pawns[heir];
-  if (!p || !p.alive || p.household !== hh.id || !ofAge(st, p)) return `pawn ${heir} is no adult of the household`;
+  if (!p || !p.alive || p.household !== hh.id || !atLeast(st, p, 'youth'))
+    return `pawn ${heir} is no youth or adult of the household`;
   if (isHolder(st, heir) || hasPlot(st, heir) || awaitsCottage(st, heir)) return `pawn ${heir} has a farm or a plot`;
   return torpWhy(st, hh); // the village's leave, and a torp's site (sim/torp)
 }
