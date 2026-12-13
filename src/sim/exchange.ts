@@ -8,6 +8,7 @@ import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Norms from './norms.ts';
+import * as Deal from './deal.ts';
 import { HELP, GOODWILL, HERD, TRAVEL, YEAR_DAYS, stalled } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
@@ -117,6 +118,25 @@ type GiftTerms = {
   fromKeep?: number;
   by?: number;
 };
+// A gift is weighed at its size, the customary worth of what is given (rations of grain; design.md, The gift: Acceptance), not by need:
+// the giver's allowance already counts the grain it holds above its floor and reserve (sim/hunger's term), so need would count it twice.
+const giftValue: Deal.LotValue = (st, hh, lot, sign) => sign * lot.n * WORTH.grain;
+const giftLot: Deal.DealLot = { good: 'grain', n: 0 },
+  giftSide: Deal.Side = {
+    hh: null as unknown as Household,
+    gives: [giftLot],
+    gets: [],
+    allowance: 0,
+    floorOk: true,
+    value: giftValue,
+  };
+// Whether household hh gives n rations within its allowance (sim/deal's one check; the floor is assessGift's own, told apart)
+function giftWithin(st: State, hh: Household, n: number, allowance: number) {
+  giftLot.n = n;
+  giftSide.hh = hh;
+  giftSide.allowance = allowance;
+  return Deal.weigh(st, giftSide).accept;
+}
 // Whether a gift goes ahead: a giving household keeps its floor and gives no more than its allowance toward the receiver; a village
 // store has neither and gives what it holds. The player's pawn passes both (The gift: the player's gift; the warning is VB-221's).
 // {floorOk, allowance, accept, why}: why is null when the gift is accepted, else the reason.
@@ -134,8 +154,9 @@ function assessGift(st: State, o: GiftTerms) {
     ctx.to = o.to;
     allowance = Rules.value(st, 'allowance', ctx);
   } else floorOk = o.n <= Stores.grainOf(o.from) + TOLERANCE;
+  // the keep is a due of custom: held to the floor, not the allowance; a village store has no allowance
   const player = o.source === 'player',
-    within = o.keep === true || o.n <= allowance + TOLERANCE; // the keep is a due of custom: held to the floor, not the allowance
+    within = o.keep === true || !isHousehold(o.from) || giftWithin(st, o.from, o.n, allowance);
   const why =
     !floorOk && (!player || !isHousehold(o.from))
       ? `it would take ${nameOf(st, o.from)} below its floor`
@@ -446,31 +467,6 @@ Rules.contribute({
     return c.good.id === 'ale' ? ALE.noOccasion * c.n * Norms.norm('worth', 'ale') : 0;
   },
 });
-// A keeping good is worth its customary worth to a taker with no need of it, for the quanta that keep what it holds to pass on within
-// KEEPING.cap rations' worth (design.md, The fair, Keeping goods: 100, Kim 12 Dec 2026; was 30: the fair's worth a household +35%).
-const KEEPING = { cap: 100 };
-const needCtx: NeedCtx = {
-  hh: null,
-  good: null,
-  n: 0,
-  kept: 0,
-}; // reused, so needValue allocates nothing
-// What n quanta of a good are worth to household hh now, in rations of its welfare (n below 0: what giving them up costs it, as a negative);
-// kept: the customary worth of the keeping goods it already holds to pass on. The greater of its need and, taking a keeping good, its
-// worth as one.
-function needValue(st: State, hh: Household, good: string, n: number, kept = 0) {
-  const g = Goods.goodOf(good);
-  needCtx.hh = hh;
-  needCtx.good = g;
-  needCtx.n = n;
-  needCtx.kept = kept;
-  const v = Rules.value(st, 'need', needCtx);
-  needCtx.hh = null;
-  if (!(n > 0) || !g.keeping) return v;
-  const worth = Norms.norm('worth', good),
-    keep = Math.min(n, Math.floor((KEEPING.cap - kept) / worth + 1e-9));
-  return keep > 0 ? Math.max(v, keep * worth) : v;
-}
 // What custom calls household hh giving a quantum of `give` for one of `take` (a word of Norms.PROPER): within a class ordinary, food
 // for an animal admired, an animal (a ware) given for food while hh holds fewer than Norms.NORMS.hardBelowDays of its need a hard
 // bargain, land in no deal. A deal is called by the worse of its two sides' words.
@@ -688,10 +684,8 @@ export {
   booked,
   explainAllowance,
   giftWarning,
-  needValue,
   propriety,
   spares,
-  KEEPING,
   ALE,
   kinHouseholds,
   askedOf,
