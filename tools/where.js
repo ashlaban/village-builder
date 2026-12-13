@@ -37,15 +37,6 @@ function timed(f, group, name) {
     }
   };
 }
-// The module of the first frame of src/ outside sim/events: who subscribed.
-function caller() {
-  const lines = new Error().stack.split('\n');
-  for (const l of lines) {
-    const m = /src\/([\w/]+)\.[jt]s/.exec(l);
-    if (m && m[1] !== 'sim/events') return m[1];
-  }
-  return '?';
-}
 const rowName = (e) => `${e.owner}: ${e.note.length > 70 ? e.note.slice(0, 67) + '...' : e.note}`;
 function load() {
   const step = (name) => (fn) => timed(fn, 'step', name);
@@ -53,7 +44,7 @@ function load() {
   try {
     return loadModules({
       wrap: {
-        'sim/events': { on: (on) => (kind, fn) => on(kind, timed(fn, 'event', `${kind} <- ${caller()}`)) },
+        'sim/events': { on: (on) => (kind, owner, fn) => on(kind, owner, timed(fn, 'event', `${kind} <- ${owner}`)) },
         'sim/commands': {
           register: (register) => (verb, V) =>
             register(verb, {

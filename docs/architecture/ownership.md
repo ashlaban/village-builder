@@ -13,7 +13,7 @@ movement), VB-178 (ties), VB-179 (the crop's life) and VB-180 (wrap-up).
 VB-173 (4 November 2026) declares those first boundaries in `src/owners.json`. `fields` maps each field to its owner (or `signal`);
 an object with `owner` and `category: "cache"` declares a derived cache, enforced by the same rule. `creators` names the seeding
 modules and `exempt` names the save codec. `plannedOwners` declares modules not yet implemented (`sim/stores` until VB-174);
-all other module names must exist in the manifest. Invalid fields, owner values, categories, keys and exemptions fail validation.
+all other module names must be modules of `src/`. Invalid fields, owner values, categories, keys and exemptions fail validation.
 `node tests/ownership.js` checks the table with this document's scanner; normal checks reject stale allowances and require `--update`
 to remove fixed sites from `tests/ownership-baseline.json`. Updates refuse new sites or increases. Baseline entries group tokenized receivers and operations by field
 and module, count repeated sites, and survive changes in line numbers or whitespace. A new site or an additional copy fails with
@@ -424,9 +424,8 @@ All five are writes to local objects. They are listed so that a rerun shows when
 
 ### Current map (VB-228, 18 November 2026)
 
-Imports follow the load order in `src/manifest.json`. The dependency check in `npm test` uses the writes map's
-AST-derived edges and rejects later imports and later lookups, except access to `sim/commands.issue`; dynamic lookups are
-rejected everywhere. The policy is kept apart from extraction so layer ranks can replace load order later.
+The load order follows the imports (VB-2123; `src/manifest.json` is gone). The dependency check in `npm test` uses the writes map's
+AST-derived edges and rejects import cycles; dynamic lookups are rejected everywhere; the layer ranks check calls upward.
 
 Until VB-228 `sim/commands` held every verb's body: it imported ten modules at load and looked up 22 later ones through a
 `later()` dispatcher at 74 sites, and every cycle of the map (14 witnesses on 7 November, a strongly connected component of 21

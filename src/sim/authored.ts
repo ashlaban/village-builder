@@ -396,8 +396,8 @@ function giveBack(st: State, id: number, why: string, dead: boolean) {
     if (!dead) Steps.atRisk(st, s, { short: 0, since: s.risk ? s.risk.since : hour, why });
   }
 }
-on('fellIll', (st: State, d) => giveBack(st, d.pawn, 'fell ill', false));
-on('leftDay', (st: State, d) => giveBack(st, d.pawn, 'was called away', false));
+on('fellIll', 'sim/authored', (st: State, d) => giveBack(st, d.pawn, 'fell ill', false));
+on('leftDay', 'sim/authored', (st: State, d) => giveBack(st, d.pawn, 'was called away', false));
 Steps.onGone((st: State, id: number) => giveBack(st, id, 'died', true));
 VB.reviewStage({
   at: 220,

@@ -37,6 +37,7 @@ import * as M_sim_traits from './traits.ts';
 import * as Relations from './relations.ts';
 import { grainOf } from './stores.ts';
 import * as Obligations from './obligations.ts';
+import { afterLoad, byName } from './registry.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -166,6 +167,7 @@ export type OfferBasis = {
   together?(st: State, o: Offer): Offer[]; // when o falls due: the open offers answered with it, in order (o among them)
 };
 const BASES: Record<string, OfferBasis> = {}; // a row a key, declared at load
+afterLoad('sim/offers', 0, () => byName(BASES)); // in the order of the names, never the load order (VB-2123)
 function basis(name: string, row: OfferBasis) {
   if (BASES[name]) throw new Error(`basis ${name} is declared twice`);
   BASES[name] = row;

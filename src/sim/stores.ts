@@ -552,19 +552,19 @@ function wake(st: State, hh: Holder) {
 // A share of a load lying out lost after the frost (sim/lying decay, VB-1910): booked to its owner as a store's spoilage is, a routine
 // total, under its own reason (lying: nothing is taken from a store, it was never in one, so the food account reads no movement of
 // a store in it). Nobody's, once its household is gone.
-on('lyingSpoilt', (st: State, { owner, good, n }) => {
+on('lyingSpoilt', 'sim/stores', (st: State, { owner, good, n }) => {
   const holder = owner.type === 'village' ? st.villages[owner.id] : st.households[owner.id];
   if (holder && !holder.dissolved) record(st, holder, good, -n, 'lying', owner.type);
 });
 // A start's hay in the barn (sim/herds startHay, VB-1706): what it held before is replaced by the start's.
-on('hayStart', (st: State, { household, n }) => {
+on('hayStart', 'sim/stores', (st: State, { household, n }) => {
   const hh = st.households[household];
   if ((hh.hay || 0) > 0) take(st, hh, 'hay', hh.hay, 'start');
   put(st, hh, 'hay', n, 'start');
 });
 // The player's plan asks its head for work the head's rule posts at a review (sim/controller, the event planAsks: a firewood task's
 // cutting, VB-1661): the plan is woken as by a store crossing a target, the stores it reads having changed since its review.
-on('planAsks', (st: State, { household }) => {
+on('planAsks', 'sim/stores', (st: State, { household }) => {
   const hh = household === null ? null : st.households[household];
   if (hh && !hh.dissolved) wake(st, hh);
 });

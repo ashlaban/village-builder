@@ -9,6 +9,7 @@ import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import * as Carts from './carts.ts';
 import { KINDS } from './kinds.ts';
+import { afterLoad } from './registry.ts';
 import { tileHere } from './pose.ts';
 import { teamFree } from './work.ts';
 // the cart it holds, the piles with title of sim/lying, a household's store), a task's goal read from its job, and the effects of the
@@ -46,7 +47,8 @@ const GOODS: Record<string, GoodSpec> = {
 // delivered by the kind of the task that carries it
 const goodOf = (good: string): GoodSpec => GOODS[good] || { lying: good, trip: true };
 const byKind = (good: string) => !!goodOf(good).trip || !!goodOf(good).kind;
-const plans = Methods.compile(KINDS);
+const plans: ReturnType<typeof Methods.compile> = {};
+afterLoad('sim/doing', 20, () => Object.assign(plans, Methods.compile(KINDS))); // once sim/kinds has joined the kinds
 // A kind's plan, compiled on its first ask when the kind was added after load, or its record replaced (a test's kind, declared with its
 // methods as a module's are; VB-1750): the plan is the record's, never a stale one of the same name
 const planOf = (k: string) => {

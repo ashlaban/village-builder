@@ -1,6 +1,6 @@
 // @sys sim/commands [kernel]: commands, the one way an actor acts: plain data {actor, verb, target, args, source}, checked, then carried out; each
 import type { Command, CommandOf, State, Verb } from '../types.ts';
-import { atLoad } from './registry.ts';
+import { atLoad, afterLoad, byName } from './registry.ts';
 // module registers the verbs of the acts it carries out (target-v2 3.2), so this one knows no domain
 
 // Actors (VB-2130): an actor is a pawn id, but six sites act as a household with no holder ({household}) or as a settlement's meeting
@@ -35,6 +35,7 @@ const SOURCES = [
   'debug', // the world's hand: the page's debug drawer and the tests
 ];
 const VERBS: Record<string, any> = {};
+afterLoad('sim/commands', 0, () => byName(VERBS)); // in the order of the names, never the load order (VB-2123)
 // A verb whose act lasts beyond its step (a walk, work) gives `active(st, cmd, ref)`: its `run` returns a reference to what it began
 // (plain data, never null), and `active` says, from the reference, whether that act still goes on. The verb is the one authority on
 // its own act: the player's queue asks it (sim/player), and keeps the reference with the command, in the save. `frees`: the pawn

@@ -198,7 +198,7 @@ VB.counter(
 // @notstock village.droveway: land, buildings and their records (fields, meadows, a site's timber)
 // its centre moved (sim/green: the green laid out, a lone farm's house moved): the way out from the old one is no longer the village's,
 // chosen again at its herds' next going out (VB-2088, small-y40 day 612)
-on('centreMoved', (st: State, { v }) => {
+on('centreMoved', 'sim/grazing', (st: State, { v }) => {
   delete v.droveway;
 });
 function wayOf(st: State, v: Village, c: Cal) {

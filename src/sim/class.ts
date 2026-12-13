@@ -111,7 +111,7 @@ function classOf(st: State, hh: Household) {
 const hhOf = (st: State, party: PartyRef) =>
   party.kind === 'household' && !st.households[party.id].dissolved ? st.households[party.id] : null;
 // A rent paid, the interest of a loan repaid, and a wage paid: the part of a payment that is income (the loan's grain lent is not).
-on('paid', (st: State, { o, part }) => {
+on('paid', 'sim/class', (st: State, { o, part }) => {
   if (o.kind === 'rent' || o.kind === 'loan') {
     const hh = hhOf(st, o.creditor);
     if (!hh) return;
@@ -123,12 +123,12 @@ on('paid', (st: State, { o, part }) => {
   }
 });
 // The alderman's household was given its keep in grain (sim/keep).
-on('keepGrain', (st: State, { hh, n }) => {
+on('keepGrain', 'sim/class', (st: State, { hh, n }) => {
   if (!hh.dissolved) lv(hh).keep += n;
 });
 // A load of sheaves into a barn: on a field the household owns and works, the share of the year's work hours that hands not of its own gave
 // (sim/fields' hoursOther against hoursOwn) is income from others, and from land.
-on('sheavesIn', (st: State, { hh, field, n }) => {
+on('sheavesIn', 'sim/class', (st: State, { hh, field, n }) => {
   const total = (field.hoursOwn || 0) + (field.hoursOther || 0);
   if (!(field.hoursOther > 0) || !(total > 0)) return;
   const o = Own.ownerOf(st, field.tile);

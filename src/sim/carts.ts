@@ -135,7 +135,7 @@ function strand(st: State, hh: Household, id: number, { tile, x, y }: Stand) {
 }
 // The house of household hh moved from `from` (sim/camp's placing, VB-1667): each cart not out stands there (`kept`), with a lying
 // leftCart, marked moving and kept, for its hands to fetch (sim/lying keeps it at the frost; cartsFrost below).
-on('houseMoved', (st: State, { f, from, walk }) => {
+on('houseMoved', 'sim/carts', (st: State, { f, from, walk }) => {
   const hh = f.household === null ? null : st.households[f.household];
   if (!hh) return;
   for (const c of hh.carts)

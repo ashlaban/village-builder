@@ -1,4 +1,4 @@
-// The profile report (VB-143): milliseconds per system per game day. Nothing is added to src/: this loader requires the manifest modules in
+// The profile report (VB-143): milliseconds per system per game day. Nothing is added to src/: this loader requires the modules in
 // load.js's order and, right after each registers, wraps the coarse entry points listed in SYSTEMS in a timer, so the modules loaded after it
 // destructure the wrapped functions. Time is exclusive (a wrapped call inside another counts for the inner one). Per-pawn steps (moving,
 // working) are far too many to time one by one: the agents' step is timed whole, once a step (VB-205), and what is left of Sim.advance (the

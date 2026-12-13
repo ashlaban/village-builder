@@ -550,7 +550,7 @@ VB.counter(
   'keepShortDays',
   'Days a retired pawn went short while its store held its ration (sim/enforcement, VB-1315)',
 );
-on('keepShort', (st: State, d) => {
+on('keepShort', 'sim/enforcement', (st: State, d) => {
   const o = Obligations.due(st, { kind: 'pawn', id: d.pawn }, 'creditor', 'keep').find(
     (x) => x.debtor.id === d.household,
   );
@@ -574,7 +574,7 @@ M_sim_registry.contribute({
   value: (st: State, p: Pawn) => (Obligations.keepOrdered(st, p.id) ? 1 : 0),
 });
 // The keep ends at its pawn's death
-on('died', (st: State, d) => {
+on('died', 'sim/enforcement', (st: State, d) => {
   if (!st.obligationsBy) return;
   for (const o of [...Obligations.due(st, { kind: 'pawn', id: d.pawn }, 'creditor', 'keep')]) {
     drop(st, o.id);
@@ -583,7 +583,7 @@ on('died', (st: State, d) => {
 });
 // ---- the days worked off (design.md, Remedies: each hour is booked against the debt) ----
 VB.counter('debtDaysGiven', 'Days of work given against a debt, worked or commuted, in days (sim/enforcement, VB-315)');
-Obligations.onPaid('days', (st: State, x, n: number, why: string) => {
+Obligations.onPaid('days', 'sim/enforcement', (st: State, x, n: number, why: string) => {
   if (x.debt === undefined) return;
   const o = oblOf(st, x.debt);
   VB.count.debtDaysGiven += n;
@@ -607,14 +607,14 @@ const lapsed = (st: State, o: Obligation) => {
   for (const x of levies(st, o)) Obligations.lapse(st, x.id, 'the debt they worked off lapsed');
 };
 for (const kind of DEBTS) {
-  Obligations.onPaid(kind, paidDown);
-  Obligations.onLapsed(kind, lapsed);
+  Obligations.onPaid(kind, 'sim/enforcement', paidDown);
+  Obligations.onLapsed(kind, 'sim/enforcement', lapsed);
 }
 // ---- labour, then land: a debt's days unworked in their year (design.md, Remedies; Outer levies, A debt's days unworked) ----
 // sim/levies, at a debt levy's last day with days left: under "labour, then land", a debt left of half a field's worth that can take a
 // field goes to the debtor's village's next meeting as a case (`unworked`: land is taken there); d.heard says so, and the levy is not
 // laid again.
-on('debtUnworked', (st: State, d) => {
+on('debtUnworked', 'sim/enforcement', (st: State, d) => {
   const o = d.levy.debt !== undefined ? oblOf(st, d.levy.debt) : null;
   if (!o || !Obligations.isLive(o) || caseOf(st, o.id)) return;
   const hh = st.households[o.debtor.id];

@@ -99,10 +99,12 @@ const fs = require('fs'),
 const SYS = /^\/\/ @sys (\S+)(?: \[([a-z]+)\])?: /;
 function sysLines() {
   const { readSource } = require('./lib/source.js');
-  return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'manifest.json'), 'utf8')).map((f) => {
-    const m = SYS.exec(readSource('src/' + f).split('\n', 1)[0]) || [];
-    return { file: 'src/' + f, key: f.slice(0, -path.extname(f).length), sys: m[1] || null, layer: m[2] || null };
-  });
+  return require('./lib/modules.js')
+    .loadOrder()
+    .map((f) => {
+      const m = SYS.exec(readSource('src/' + f).split('\n', 1)[0]) || [];
+      return { file: 'src/' + f, key: f.slice(0, -path.extname(f).length), sys: m[1] || null, layer: m[2] || null };
+    });
 }
 function loadLayers(lines = sysLines()) {
   const l = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'layers.json'), 'utf8'));

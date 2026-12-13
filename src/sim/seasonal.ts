@@ -104,7 +104,9 @@ const ROUTINES = [
   ['thresh', 'wood', 'slaughter', 'salt', 'mend', 'water', 'cook', 'fodder', 'milk', 'brew'],
 ];
 const ROUTINE_KINDS = [...new Set(ROUTINES.flat())];
-for (const k of ROUTINE_KINDS) if (!KINDS[k]) throw new Error('The template names an unknown kind: ' + k);
+Rules.afterLoad('sim/seasonal', 40, () => {
+  for (const k of ROUTINE_KINDS) if (!KINDS[k]) throw new Error('The template names an unknown kind: ' + k);
+});
 // A template rule's context (see CTX below): the culture, season and routine it is read for.
 type Ctx = { culture: number; season: number; routine: string };
 // A culture's template of the year, compiled at a season's turn (templateOf): the woodpile's goal by season and the rest of its season's values.
@@ -281,7 +283,7 @@ function startHeads(st: State) {
     retarget(st, plan);
   }
 }
-on('newHead', (st: State, d) => {
+on('newHead', 'sim/seasonal', (st: State, d) => {
   const plan = st.plans && st.plans.households.get(d.household);
   if (!plan) return;
   newHead(st, plan);
@@ -430,7 +432,7 @@ function lowerTargets(plan: HouseholdPlan, c: Cal) {
     G.level = Math.max(0, whole ? Math.floor(G.level - n + 1e-9) : G.level - n);
   }
 }
-on('targetsLowered', (st: State, d) => lowerTargets(d.plan, d.c));
+on('targetsLowered', 'sim/seasonal', (st: State, d) => lowerTargets(d.plan, d.c));
 // Whether household plan `plan`'s season steps are of the season of c (made in it: `by` is its last day).
 const seasonNow = (plan: HouseholdPlan, c: Cal) => {
   const S = plan.season;

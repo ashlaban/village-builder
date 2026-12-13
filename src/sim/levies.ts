@@ -432,7 +432,7 @@ function spanTaking(st: State, p: Pawn, r: DayBook, from: number, to: number, by
   span(st, p, r, from, Math.min(to, tk), 'taken');
   if (tk < to) span(st, p, r, tk, to, by);
 }
-on('legOver', book);
+on('legOver', 'sim/levies', book);
 // A day's six parts as Sim.hours shows them, and its sovereignty: by right 1 less the levy over H, as lived the hours demanded, given
 // and kept over H, beside those taken (Sovereignty). A measure read, never a switch: no rule reads it.
 function dayOf(day: number, hands: number, levy: number | null, P: number[] | null, state: string) {
@@ -1079,12 +1079,12 @@ function ask(st: State, hh: Household, c: Cal) {
     });
   }
 }
-on('seasonJudged', (st: State, d) => ask(st, d.hh, d.c));
+on('seasonJudged', 'sim/levies', (st: State, d) => ask(st, d.hh, d.c));
 // The morning's work left undone at home (sim/day undone; Kim, 7 Dec: the hands owed are part of the head's planning): the head of
 // household hh calls one more day of each torp levy owed it, where every day it called is named, days are left uncalled (a summer's
 // capped), and a day of that work is worth more to it, in days of survival (the task's urgency over VALUE.scale, its hours up to a day's),
 // than keeping the day would cost the torp, the day after the notice (costOf, as days of its food). The torp names it at the notice.
-on('dayUndone', (st: State, d) => {
+on('dayUndone', 'sim/levies', (st: State, d) => {
   const c = d.c,
     last = c.day - c.sday + SEASON_DAYS - 1,
     gain = (d.urgency / VALUE.scale) * Math.min(d.hours, OUTER.hours);
@@ -1105,7 +1105,7 @@ VB.counter(
   "Torp days called one at a time by the home farm's morning, for work its hands leave undone (sim/levies)",
 );
 // A head's project taken (sim/projectmenu, Kim 6 Dec): its household's torp days still uncalled are called at once, to the season's end.
-on('headTookProject', (st: State, d) => {
+on('headTookProject', 'sim/levies', (st: State, d) => {
   const c = cal(st.t),
     cap = (o: DaysObligation) => (c.season === 1 ? summerCap(o) : Infinity),
     last = c.day - c.sday + SEASON_DAYS - 1;
@@ -1945,14 +1945,16 @@ function releaseDone(st: State, plan: VillagePlan, v: Village, a: number) {
     if (n > 1e-9) issue(st, { actor: a, verb: 'release', target: o.id, args: { days: n }, source: 'planner' });
   }
 }
-on('routinesReviewed', (st: State, { plan, v, a }) => {
+on('routinesReviewed', 'sim/levies', (st: State, { plan, v, a }) => {
   seasonLots(st, plan, v, a);
   releaseDone(st, plan, v, a);
 });
 // A work day called (sim/workdays callWorkday): its D days laid in lots on its one date, terms `together`.
-on('workdayCalled', (st: State, { v, actor, days, day }) => layLots(st, v, actor, 'workdays', days, [day, day], true));
+on('workdayCalled', 'sim/levies', (st: State, { v, actor, days, day }) =>
+  layLots(st, v, actor, 'workdays', days, [day, day], true),
+);
 // A household levied for a work day that stayed away (sim/workdays judge): its breach.
-on('workdayMissed', (st: State, { o, day, why, n }) => missedDay(st, o, day, why, n));
+on('workdayMissed', 'sim/levies', (st: State, { o, day, why, n }) => missedDay(st, o, day, why, n));
 // The levies body party lays and bears (VB-1767), read through the actor view: {lays, bears}, each a copy with its terms.
 function leviesOf(st: State, party: PartyRef) {
   const copy = (o: DaysObligation) => ({

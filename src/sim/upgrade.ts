@@ -83,7 +83,7 @@ function homeTimber(st: State, hh: Household, s: FarmSite) {
 }
 // A trip of timber is home (sim/wood' wood): the household's cottage begun by an upgrade task of its members' plans takes it while
 // its walls lack it.
-on('timberHome', (st: State, { household }) => {
+on('timberHome', 'sim/upgrade', (st: State, { household }) => {
   const f = plansIn(st, household).length ? farmOf(st, household) : null,
     p = f && f.rung === 'shelter' ? M_sim_sites.ofFarm(st, f.id) : null;
   if (f && p && taskAt(st, household, 'upgrade', f.house)) homeTimber(st, st.households[household], p);
@@ -442,6 +442,8 @@ function outTimber(st: State, hid: number) {
   }
   return got;
 }
-on('timberHome', (st: State, { household }) => outTimber(st, household));
-on('stepDone', (st: State, { type, id }) => (type === 'household' && id !== null ? outTimber(st, id) : 0));
+on('timberHome', 'sim/upgrade', (st: State, { household }) => outTimber(st, household));
+on('stepDone', 'sim/upgrade', (st: State, { type, id }) =>
+  type === 'household' && id !== null ? outTimber(st, id) : 0,
+);
 export { homeTimber, ownRung };

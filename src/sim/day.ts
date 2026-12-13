@@ -1109,11 +1109,11 @@ function lostHolder(st: State, id: number, c = cal(st.t)) {
     if (j && !slotIn(st, hh, j, c, true)) return allot(st, hh, c);
   }
 }
-on('died', (st: State, d) => lostHolder(st, d.pawn));
-on('leftDay', (st: State, d) => lostHolder(st, d.pawn));
+on('died', 'sim/day', (st: State, d) => lostHolder(st, d.pawn));
+on('leftDay', 'sim/day', (st: State, d) => lostHolder(st, d.pawn));
 // An illness keeps its pawn from work (sim/fit allotted): it lets its task go and goes home, where it keeps to bed (abed), and its
 // tasks go to the pool.
-on('fellIll', (st: State, d) => {
+on('fellIll', 'sim/day', (st: State, d) => {
   const a = st.agents[d.pawn]; // none for a pawn made bare in a test
   if (a && a.job) issue(st, { actor: d.pawn, verb: 'goHome', args: { urgent: true }, source: 'planner' }); // cannot walk on: load put down (VB-1893)
   lostHolder(st, d.pawn);

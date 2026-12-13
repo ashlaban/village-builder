@@ -259,7 +259,7 @@ function loadUp(st: State, d: { pawn: number; household: number | null; until: n
   p.load = { household: hh.id, until: d.until, lots, cap };
   f.loads.push(p.id);
 }
-on('gatheringSetOut', loadUp);
+on('gatheringSetOut', 'sim/fair', loadUp);
 // The load goes home: its lots into the household's store (the one it was packed for, else the dealer's own), or lost with nobody to
 // take them; the dealer carries none. The swaps it offered or was offered that are still open lapse with the load they were to be
 // made from (VB-1598: the played pawn's answer was waited for; the question leaves its prompt with the offer), before the goods go.
@@ -293,13 +293,13 @@ function atHome(st: State, p: Pawn) {
 // went on a fetch of many days in place of the gathering).
 // A dealer with its load packed is sent on no haul nor fetch before the fair (sim/gifts haulerOf): the trip set its load down.
 onDealing((st: State, id: number) => !!st.pawns[id].load);
-on('leftDay', (st: State, s: { pawn: number; why?: string }) => {
+on('leftDay', 'sim/fair', (st: State, s: { pawn: number; why?: string }) => {
   const p = st.pawns[s.pawn];
   if (s.why !== undefined && p && p.alive && p.load && (st.t >= p.load.until || s.why !== 'gathering')) unload(st, p);
 });
 // A dealer who dies: at home its load goes into the store; on the road its grain lies where it fell, for its household to fetch
 // (sim/lying), and the rest is lost (counted)
-on('died', (st: State, d: { pawn: number }) => {
+on('died', 'sim/fair', (st: State, d: { pawn: number }) => {
   const p = st.pawns[d.pawn],
     l = p.load;
   if (!l) return;

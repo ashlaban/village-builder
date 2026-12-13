@@ -832,7 +832,7 @@ onEnd('gathering', {
 });
 // A goer's stay at the gathering opens (sim/away's lodge, at its house: VB-1175): its dealer loads there (sim/fair, VB-302), until the
 // gathering's end (its stay's until is the morning after).
-on('lodged', (st: State, s) => {
+on('lodged', 'sim/gathering', (st: State, s) => {
   if (s.why !== 'gathering') return;
   emit(st, 'gatheringSetOut', { pawn: s.pawn, household: st.pawns[s.pawn].household, until: s.until - WORK[0] });
   // one who packed at home after its household planned (sent home to pack, sim/away packed) may find that the adult who was to stay
@@ -858,12 +858,12 @@ function homeLeft(st: State, hh: Household, gone: number | null) {
   }
   if (!home && back !== null) issue(st, { actor: back, verb: 'comeHome', source: 'pawn' });
 }
-on('died', (st: State, d) => {
+on('died', 'sim/gathering', (st: State, d) => {
   if (st.answers) delete st.answers[d.pawn]; // an answer put for a pawn who has died (sim/decisions, VB-297)
   const p = st.pawns[d.pawn];
   if (p.household !== null) homeLeft(st, st.households[p.household], d.pawn);
 });
-on('rehoused', (st: State, d) => {
+on('rehoused', 'sim/gathering', (st: State, d) => {
   if (d.old && !d.old.dissolved && d.old !== d.hh) homeLeft(st, d.old, d.a ? d.a.id : null);
 });
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.

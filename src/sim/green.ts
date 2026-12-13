@@ -54,7 +54,7 @@ M_sim_eventkinds.eventKinds('sim/green', {
 // A lone farm's village follows its house (VB-1667): in a village of one farm and no green, its centre is that farm's house (sim/layout
 // seeds it so); when the house moves (sim/camp's placing), the centre moves with it, the old tile free to graze and farm again, the
 // village's wood reckoned again from the new centre, and its next meeting claims outland round it (sim/territory claimOutland).
-on('houseMoved', (st: State, { f, from }) => {
+on('houseMoved', 'sim/green', (st: State, { f, from }) => {
   const v = st.villages[f.village];
   if (v.green || v.farmsteads.length !== 1 || v.center !== from) return;
   v.center = f.house;

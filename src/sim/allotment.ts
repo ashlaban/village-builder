@@ -125,7 +125,7 @@ function allot(st: State, v: Village, plot: ProjectPlan) {
 }
 // A plot's tiles are cleared (sim/expansion): a household's goes to the heir it was cleared for, or passes to the village; the village's
 // as it allots.
-on('plotCleared', (st: State, { plot }) => {
+on('plotCleared', 'sim/allotment', (st: State, { plot }) => {
   const v = st.villages[villageOf(plot)];
   if (plot.split)
     plot.to = heirOpen(st, plot); // a house by an heir's fields (VB-034): its, or nobody's
@@ -137,7 +137,7 @@ on('plotCleared', (st: State, { plot }) => {
 });
 // A household's plot passed to its village (sim/expansion, handToVillage): cleared, it goes to the pawn it was to go to while that one can
 // still take it, else as the village allots its plots.
-on('plotPassed', (st: State, { plot }) => {
+on('plotPassed', 'sim/allotment', (st: State, { plot }) => {
   const v = st.villages[villageOf(plot)];
   if (plot.open >= 1 && !(plot.to !== null && st.pawns[plot.to].alive && !landed(st, plot.to))) {
     plot.to = null;

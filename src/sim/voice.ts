@@ -481,7 +481,7 @@ function lighter(st: State, hh: Household, c: Cal) {
     askLighter(st, pid, VOICE.lighter);
   }
 }
-on('seasonJudged', (st: State, d) => lighter(st, d.hh, d.c));
+on('seasonJudged', 'sim/voice', (st: State, d) => lighter(st, d.hh, d.c));
 VB.counter('lighterAsked', 'Asks of a lighter levy made by a member of its head (sim/voice, VB-1763)');
 // Pawn id asks its head a lighter levy of `hours` a day for the rest of the season: the verb ask, by its own rule (source 'pawn').
 function askLighter(st: State, id: number, hours: number) {

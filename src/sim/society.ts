@@ -306,25 +306,25 @@ function refreshStanding(st: State) {
 // The standing of the holders of a village's households follows its meeting's reckoning of their livelihood (sim/class, VB-318).
 export type LivelihoodCtx = { hh: Household };
 Rules.declare({ id: 'standing.livelihood', owner: 'sim/society', combine: 'sum', base: () => 0 });
-on('livelihood', (st: State, e) => {
+on('livelihood', 'sim/society', (st: State, e) => {
   for (const hh of e.households) {
     const p = hh.holder === null ? null : st.pawns[hh.holder];
     if (p && p.alive) p.standing = sumOf(standingParts(st, p));
   }
 });
 // A host poured ale (sim/occasions): its holder's standing gains at once, not at the year's round.
-on('alePoured', (st: State, e) => {
+on('alePoured', 'sim/society', (st: State, e) => {
   const p = st.pawns[e.host];
   if (p.alive) p.standing = sumOf(standingParts(st, p));
 });
 // A stone raised for the dead (sim/memorial, VB-745): its heir's standing, at once.
-on('memorialRaised', (st: State, e) => {
+on('memorialRaised', 'sim/society', (st: State, e) => {
   const p = st.pawns[e.heir];
   if (p.alive) p.standing = sumOf(standingParts(st, p));
 });
 // A tie of a follower begun or ended (sim/followers, VB-708): its lord's standing, at once.
 // Its lords' lords too, whose terms count it at a discount (no cap on depth; a cycle is refused, so the walk ends).
-on('tieChanged', (st: State, e) => {
+on('tieChanged', 'sim/society', (st: State, e) => {
   for (
     let id = e.lord, n = 0;
     id !== null && id !== undefined && n <= st.pawns.length;
@@ -335,7 +335,7 @@ on('tieChanged', (st: State, e) => {
   }
 });
 // A gift of food went from one household to another (sim/exchange): the giver's sum of gifts grows by its worth, at once.
-on('giftGiven', (st: State, e) => {
+on('giftGiven', 'sim/society', (st: State, e) => {
   const p = st.pawns[e.giver];
   if (!p.alive) return;
   const given = deedNow(st, p, 'gift') + e.worth;
@@ -344,7 +344,7 @@ on('giftGiven', (st: State, e) => {
   p.standing = sumOf(standingParts(st, p));
 });
 // A debtor refused an ask it owed and could meet (sim/offers breakFaith, VB-707): its sum of breaches grows by the worth refused, at once.
-on('faithBroken', (st: State, e) => {
+on('faithBroken', 'sim/society', (st: State, e) => {
   const p = st.pawns[e.by];
   if (!p.alive) return;
   if (!p.deeds) p.deeds = {};
@@ -352,7 +352,7 @@ on('faithBroken', (st: State, e) => {
   p.standing = sumOf(standingParts(st, p));
 });
 // A village's work day ended (sim/workdays): the standing of those who turned out, and of the holders who stayed away, at once.
-on('workDay', (st: State, e) => {
+on('workDay', 'sim/society', (st: State, e) => {
   for (const id of e.pawns) {
     const p = st.pawns[id];
     if (p.alive) p.standing = sumOf(standingParts(st, p));
