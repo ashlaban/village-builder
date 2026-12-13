@@ -10,6 +10,7 @@ import { issue } from './commands.ts';
 import * as Projects from './projects.ts';
 import { declareMaking } from './makings.ts';
 import * as M_sim_forest from './forest.ts';
+import { farmPick } from './woodpick.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
@@ -454,7 +455,7 @@ const KINDS: Record<string, JobKind> = {
     },
     ends: {
       // a tile drawn from the village's wood, as a firewood trip's
-      draw: (st: State, j: Job) => M_sim_forest.drawWood(st, st.villages[j.farm.village]),
+      draw: (st: State, j: Job) => farmPick(st, j),
       // the poles cut as the work ends: a tree of the tile felled, POLES.n poles in the hand; none where the tile has no tree left
       make: (st: State, a: Agent, j: Job) => {
         const t = j.site;

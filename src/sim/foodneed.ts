@@ -12,7 +12,7 @@ import { dailyNeed } from './hunger.ts';
 // ---- need (VB-299; design.md, The fair: Need; target-v2 5.1): what a quantity of a good is worth to the household taking it now, in rations of
 // its welfare; the sum of each good's term, by the module that knows the need (food here, animals sim/byre, tar and ale sim/exchange). The
 // context is {hh, good (a good of sim/goods), n (quanta; below 0, what giving them up costs), kept (rations' worth of keeping goods it
-// holds to pass on)}; sim/exchange's needValue reads it. A term allocates nothing. ----
+// holds to pass on)}; sim/deal's needValue reads it. A term allocates nothing. ----
 // The context of need: the household taking (null between reads), the good (of sim/goods), the quanta, the keeping goods' worth held.
 export type NeedCtx = { hh: Household | null; good: Goods.Good | null; n: number; kept: number };
 Rules.declare({ id: 'need', owner: 'sim/foodneed', combine: 'sum', base: () => 0 });
