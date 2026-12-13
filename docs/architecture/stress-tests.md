@@ -147,6 +147,22 @@ but what the test tells them; it reads tunable numbers from their tables and nev
 
 Test: Retune a number in an unrelated subsystem. The tests of this mechanism should still pass unchanged.
 
+### Principle 16: Interfaces are deep
+
+A subsystem's interface is small beside what it does. What a consumer must know to use it (names, arguments, order of calls,
+special cases) is its cost; what it does for the consumer is its benefit. A deep interface asks little and hides much; a shallow one
+makes the consumer learn nearly as much as the code behind it holds.
+
+In this code base (Kim, 13 December 2026): a module exports a few questions and acts in the caller's terms, each of which hides a
+decision. `foodSum(st, hh, FOOD_ALL)` answers "how much food does this household hold" and hides which stocks count and how;
+five modules that each added the stocks up themselves gave five answers. A question that only returns a field under another name,
+a function that passes its arguments on, and a set of calls the consumer must make in the right order are shallow: fold them into
+the question the consumer was really asking. Complexity is pulled down into the owner, not pushed up to every caller. The lint's
+limit on exports a module is the same rule seen from the other side.
+
+Test: Write down what a new consumer must know to use the subsystem correctly. It should be much shorter than what the subsystem
+does, and it should not change when the subsystem's inner representation or rules change.
+
 ---
 
 ## 3. Interface contract tests

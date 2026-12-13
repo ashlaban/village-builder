@@ -124,6 +124,9 @@ Every tool under `tools/` answers `--help` with its options, without running: re
   block, not in `src/types.ts`, which keeps what several modules write.
 - A test of one mechanism builds a still world, reads tunables from their tables, and reports an outcome of the living village as a
   target, not a gate (`docs/testing.md`, Three rules; `tests/lib/tiny.js` `still`, `tests/table-rows.js`, `tests/lib/targets.js`).
+- Interfaces are deep (Kim, 13 December 2026; `docs/architecture/stress-tests.md`, Principle 16): a module exports a few questions
+  and acts that each hide a lot, in the caller's terms (`foodSum` gives days of food; the caller does not add grain, flour and
+  sheaves). Do not export one getter a field, a pass-through, or a function whose caller must know the order of steps inside.
 - Write through the owner: the module whose `@state` line names the field (VB-1942, `tools/lib/stateowners.js`:
   `@cache` marks a cache, which follows the same rule; `@of MODULE` a line kept outside its owner; `@open` a field no module owns yet).
   `src/owners.json` keeps the creators, the exempt, the page flags (signals) and the id-typed fields.
