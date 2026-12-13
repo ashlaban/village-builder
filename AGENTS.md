@@ -144,12 +144,11 @@ Every tool under `tools/` answers `--help` with its options, without running: re
 - Time is in game hours: `DAY`, `SEASON_DAYS`, `YEAR_DAYS` and `YEAR` are defined once, in `src/sim/rules.ts`.
 - Ids are array indexes (`pawns`, `households`, `farmsteads`, fences) and are never reused.
 - Tunables, a new job kind and a new custom: `docs/architecture/modules.md`, Adding things.
-- A module's length is not capped (VB-413). Code goes where its concern lives, formatted by Prettier. Over 700 formatted lines (the
-  400 of the packed sources, rescaled by the sweep of 13 November) the lint asks
-  for an open line that splits the module (VB-414): splits are collected, a line a module, in one open L task, "Refactor: module
-  splits, collected" (Kim, 25 November). The task that takes a module over the line adds its line,
-  `node tools/backlog.js collect split where=<key> what="<size>, over <line>" from=<its ID>` (the collector is opened if none is),
-  names it in its PR and goes on. Never place code elsewhere to make room.
+- A module's length is not capped and not checked (Kim, 13 Dec 2026: the 700-line split rule is removed). Code goes where its
+  concern lives, formatted by Prettier. Over 15 exports the lint asks for an open line that splits the module (VB-414): splits are
+  collected, a line a module, in one open L task, "Refactor: module splits, collected" (Kim, 25 November). The task that takes a
+  module over the line adds its line, `node tools/backlog.js collect split where=<key> what="<n> exports, over 15" from=<its ID>`
+  (the collector is opened if none is), names it in its PR and goes on. Never place code elsewhere to make room.
   A split is where to think hardest (Kim, 18 November): the session that takes a line of the collector says, before any code moves,
   which responsibilities the module holds and where each belongs; the split follows those, not the line count, and the line is ticked.
   Before that, it names the lists in the module that every feature appends to (a table, an export block, an `if` a field), and turns

@@ -46,7 +46,7 @@ import { keptDone } from './progress.ts';
 import { activePlots, MAX_PLOTS, newHearthWhy } from './expansion.ts';
 import { hasPlot } from './allotment.ts';
 import { keepHouse } from './house.ts';
-import { jobs, sharedRule } from './tasks.ts';
+import { kind, jobs, sharedRule } from './tasks.ts';
 // "Claims on empty farms" custom, the claim at the moving round, the restoration, and the claimants moving in
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -574,24 +574,34 @@ function claimWork(st: State, holder: unknown, at: number, c: Cal, post: Post) {
 }
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).
 const KINDS = {
-  restore: {
-    // an empty farm's house mended by its claimant (sim/farmclaims); its hours by the condition when claimed
-    verb: 'Mending an empty farm',
-    go: 'Going to mend an empty farm',
-    name: 'Mend an empty farm',
-    at: ['farm'],
-    needs: [],
-    gives: ['house'],
-    label: 'Mending a farm',
-    anim: 'mallet',
-    hours: 20,
-    hands: Infinity,
-    type: 'wood',
-    project: true,
-    worked: workClaim,
-    done: restored,
-    available: claimWork,
-  },
+  restore: kind({
+    words: {
+      // an empty farm's house mended by its claimant (sim/farmclaims); its hours by the condition when claimed
+      verb: 'Mending an empty farm',
+      go: 'Going to mend an empty farm',
+      name: 'Mend an empty farm',
+      label: 'Mending a farm',
+    },
+    where: {
+      at: ['farm'],
+      needs: [],
+      gives: ['house'],
+      anim: 'mallet',
+    },
+    work: {
+      hours: 20,
+      hands: Infinity,
+      type: 'wood',
+      project: true,
+    },
+    find: {
+      available: claimWork,
+    },
+    ends: {
+      worked: workClaim,
+      done: restored,
+    },
+  }),
 };
 jobs('sim/farmclaims', KINDS, { restore: 140 });
 sharedRule('sim/farmclaims', 'island', 20, claimWork);

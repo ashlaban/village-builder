@@ -13,7 +13,7 @@ import { draw } from './workmanship.ts';
 import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
 import * as Stores from './stores.ts';
-import { jobs } from './tasks.ts';
+import { kind, jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -140,78 +140,110 @@ function loomBuilt(st: State, j: Job, hh: Household) {
 }
 // The job kinds (sim/kinds registers them; their fields are described there).
 const KINDS: Record<string, JobKind> = {
-  spin: {
-    verb: 'Spinning',
-    go: 'Going home to spin',
-    name: 'Spin the wool',
-    at: ['house'],
-    needs: ['fleece'],
-    gives: ['yarn'],
-    label: 'Spinning',
-    anim: null,
-    hours: TEXTILE.spinHours,
-    hands: 1,
-    type: 'household',
-    craft: 'spinning',
-    yields: true,
-    reach: TEXTILE.reach,
-    rate: TEXTILE.rate,
-    rank,
-    spot: onTile('spinning'),
-    urgency: () => TEXTILE.urgency,
-    // the hours spun are practice at the craft for each holder minding it (a background task's hands are reckoned once, sim/work)
-    worked: (st: State, j: Job, dt: number) => {
-      for (const id of j.claims) Skills.practise(st, id, 'spinning', dt * TEXTILE.rate);
+  spin: kind({
+    words: {
+      verb: 'Spinning',
+      go: 'Going home to spin',
+      name: 'Spin the wool',
+      label: 'Spinning',
     },
-    done: (st: State, j: Job, hh: Household) => {
-      spun(st, hh);
+    where: {
+      at: ['house'],
+      needs: ['fleece'],
+      gives: ['yarn'],
+      anim: null,
+      reach: TEXTILE.reach,
+      spot: onTile('spinning'),
     },
-    // while the household holds a fleece and fewer skeins than its stock
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (woolOf(hh) >= 1 && yarnOf(hh) < TEXTILE.yarnStock) post(`spin:h${hh.id}`, f.house, { farm: f });
+    work: {
+      hours: TEXTILE.spinHours,
+      hands: 1,
+      type: 'household',
+      craft: 'spinning',
+      yields: true,
+      rate: TEXTILE.rate,
     },
-  },
-  weave: {
-    verb: 'Weaving',
-    go: 'Going home to weave',
-    name: 'Weave cloth',
-    at: ['house'],
-    needs: ['yarn', 'loom'],
-    gives: ['cloth'],
-    label: 'Weaving',
-    anim: null,
-    hours: TEXTILE.weaveHours,
-    hands: 1,
-    type: 'household',
-    craft: 'weaving',
-    rank,
-    spot: onTile('loom'),
-    urgency: () => TEXTILE.urgency,
-    done: (st: State, j: Job, hh: Household, c: Cal, maker) => {
-      woven(st, hh, maker);
+    find: {
+      // while the household holds a fleece and fewer skeins than its stock
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+        if (woolOf(hh) >= 1 && yarnOf(hh) < TEXTILE.yarnStock) post(`spin:h${hh.id}`, f.house, { farm: f });
+      },
     },
-    // while the household has its loom and the skeins of a length
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (hasLoom(st, hh) && yarnOf(hh) >= TEXTILE.skeins) post(`weave:h${hh.id}`, f.house, { farm: f });
+    value: {
+      rank,
+      urgency: () => TEXTILE.urgency,
     },
-  },
-  loom: {
-    verb: 'Building a loom',
-    go: 'Going to build the loom',
-    name: 'Build a loom',
-    at: ['house'],
-    needs: ['timber'],
-    gives: ['loom'],
-    label: 'Loom',
-    anim: 'mallet',
-    hours: TEXTILE.loomHours,
-    hands: 1,
-    type: 'upkeep',
-    craft: 'building',
-    project: true,
-    spot: onTile('loom'),
-    done: (st: State, j: Job, hh: Household) => Projects.stepEnds(st, j, hh, loomBuilt),
-  },
+    ends: {
+      // the hours spun are practice at the craft for each holder minding it (a background task's hands are reckoned once, sim/work)
+      worked: (st: State, j: Job, dt: number) => {
+        for (const id of j.claims) Skills.practise(st, id, 'spinning', dt * TEXTILE.rate);
+      },
+      done: (st: State, j: Job, hh: Household) => {
+        spun(st, hh);
+      },
+    },
+  }),
+  weave: kind({
+    words: {
+      verb: 'Weaving',
+      go: 'Going home to weave',
+      name: 'Weave cloth',
+      label: 'Weaving',
+    },
+    where: {
+      at: ['house'],
+      needs: ['yarn', 'loom'],
+      gives: ['cloth'],
+      anim: null,
+      spot: onTile('loom'),
+    },
+    work: {
+      hours: TEXTILE.weaveHours,
+      hands: 1,
+      type: 'household',
+      craft: 'weaving',
+    },
+    find: {
+      // while the household has its loom and the skeins of a length
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+        if (hasLoom(st, hh) && yarnOf(hh) >= TEXTILE.skeins) post(`weave:h${hh.id}`, f.house, { farm: f });
+      },
+    },
+    value: {
+      rank,
+      urgency: () => TEXTILE.urgency,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household, c: Cal, maker) => {
+        woven(st, hh, maker);
+      },
+    },
+  }),
+  loom: kind({
+    words: {
+      verb: 'Building a loom',
+      go: 'Going to build the loom',
+      name: 'Build a loom',
+      label: 'Loom',
+    },
+    where: {
+      at: ['house'],
+      needs: ['timber'],
+      gives: ['loom'],
+      anim: 'mallet',
+      spot: onTile('loom'),
+    },
+    work: {
+      hours: TEXTILE.loomHours,
+      hands: 1,
+      type: 'upkeep',
+      craft: 'building',
+      project: true,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household) => Projects.stepEnds(st, j, hh, loomBuilt),
+    },
+  }),
 };
 // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
 M_sim_methods.labour(KINDS.weave, { inside: true });

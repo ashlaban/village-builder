@@ -23,7 +23,7 @@ import * as Pot from './pot.ts';
 import { dailyNeed, floorOf, spareDays } from './hunger.ts';
 import * as Value from './value.ts';
 import { stock } from './fish.ts';
-import { jobs, goals } from './tasks.ts';
+import { kind, jobs, goals } from './tasks.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -371,121 +371,166 @@ const byWater = (st: State, a: Agent, j: Job) => {
   return [x + (w.hx[j.water] - x) * 0.4 + a.ox * 0.15, y + (w.hy[j.water] - y) * 0.4 + a.oy * 0.1];
 };
 const KINDS: Record<string, JobKind> = {
-  rackfish: {
-    verb: 'Fishing for the drying rack',
-    go: 'Going fishing for the rack',
-    name: 'Fish for the rack',
-    at: ['shore'],
-    needs: [],
-    gives: ['fish'],
-    label: 'Fishing',
-    anim: 'fish',
-    hours: 3,
-    hands: 1,
-    type: 'foraging',
-    spot: byWater,
-    urgency: () => DRY.urgency,
-    // the catch, made as the fishing ends (VB-1748), is laid by the rack, to be split and hung
-    accrues: true,
-    make: (st: State, a: Agent, j: Job, frac) => {
-      a.load = catchOf(st, j, frac);
+  rackfish: kind({
+    words: {
+      verb: 'Fishing for the drying rack',
+      go: 'Going fishing for the rack',
+      name: 'Fish for the rack',
+      label: 'Fishing',
     },
-    // in the drying season, in a village by fishing water, while the household holds less dried fish than its head's target (by default
-    // the dried fish wanted, VB-698) and no catch waits; from the sea, only with the salt for a trip's herring (Kim, 6 Dec)
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (
-        !drying(c) ||
-        hh.rack > 0 ||
-        kept(hh) >= Targets.target(st, hh, 'dried fish') ||
-        !villageFishes(st, st.villages[f.village])
-      )
-        return;
-      const g = fishingPlace(st, hh, f);
-      if (
-        g &&
-        isSea(st, g.water) &&
-        Stores.heldOf(hh, 'salt') < FISH.trip * (g.boat ? BOAT.catch : 1) * FISH.saltPerHerring
-      )
-        return;
-      if (g) post(`rackfish:h${hh.id}:${g.shore}`, g.shore, { farm: f, water: g.water, boat: g.boat, leaky: g.leaky });
+    where: {
+      at: ['shore'],
+      needs: [],
+      gives: ['fish'],
+      anim: 'fish',
+      spot: byWater,
     },
-  },
-  dry: {
-    verb: 'Splitting and hanging fish to dry',
-    go: 'Going to the drying rack',
-    name: 'Hang fish to dry',
-    at: ['shore'],
-    needs: ['fish'],
-    gives: ['dried fish'],
-    label: 'Drying',
-    anim: 'gather',
-    hours: DRY.hours,
-    hands: 1,
-    type: 'household',
-    spot: nearHouse(18, 4),
-    urgency: () => DRY.hang,
-    done: (st: State, j: Job, hh: Household) => {
-      Stores.dry(st, hh);
+    work: {
+      hours: 3,
+      hands: 1,
+      type: 'foraging',
+      // the catch, made as the fishing ends (VB-1748), is laid by the rack, to be split and hung
+      accrues: true,
     },
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (hh.rack > 0) post(`dry:h${hh.id}`, f.house, { farm: f });
+    find: {
+      // in the drying season, in a village by fishing water, while the household holds less dried fish than its head's target (by default
+      // the dried fish wanted, VB-698) and no catch waits; from the sea, only with the salt for a trip's herring (Kim, 6 Dec)
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+        if (
+          !drying(c) ||
+          hh.rack > 0 ||
+          kept(hh) >= Targets.target(st, hh, 'dried fish') ||
+          !villageFishes(st, st.villages[f.village])
+        )
+          return;
+        const g = fishingPlace(st, hh, f);
+        if (
+          g &&
+          isSea(st, g.water) &&
+          Stores.heldOf(hh, 'salt') < FISH.trip * (g.boat ? BOAT.catch : 1) * FISH.saltPerHerring
+        )
+          return;
+        if (g)
+          post(`rackfish:h${hh.id}:${g.shore}`, g.shore, { farm: f, water: g.water, boat: g.boat, leaky: g.leaky });
+      },
     },
-  },
-  boat: {
-    verb: 'Building a fishing boat',
-    go: 'Going to the boat on the shore',
-    name: 'Build a fishing boat',
-    at: ['shore'],
-    needs: ['timber'],
-    gives: ['boat'],
-    label: 'Boat',
-    anim: 'mallet',
-    hours: BOAT.hours,
-    hands: 2,
-    type: 'wood',
-    craft: 'building', // VB-360
-    project: true,
-    spot: onTile('site'),
-    done: (st: State, j: Job, hh: Household) => Projects.stepEnds(st, j, hh, boatBuilt),
-  },
-  fish: {
-    verb: 'Fishing',
-    go: 'Going fishing',
-    name: 'Go fishing',
-    at: ['shore'],
-    needs: [],
-    gives: ['fish'],
-    label: 'Fishing',
-    anim: 'fish',
-    hours: 3,
-    hands: 1,
-    type: 'foraging',
-    spot: byWater,
-    // its worth (sim/value, Kim 4 Dec): the catch the water holds now in days of food, over the trip
-    worth: (st: State, j: Job) => fishWorth(st, j),
-    // the catch (twice the bank's from a boat, VB-300) is fresh food, cooked in the pot (sim/pot, VB-119); beyond it, to the rack (VB-388)
-    accrues: true,
-    make: (st: State, a: Agent, j: Job, frac) => {
-      a.load = catchOf(st, j, frac); // the catch made as the fishing ends (VB-1748)
+    value: {
+      urgency: () => DRY.urgency,
     },
-    // in the fishing season, from its boat or the house's fishing ground (sim/drying): one trip, two while spare food is under FISH.secondDays
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (!fishing(c)) return;
-      // the trips of the fishing tasks of its plans, whatever the pot holds (the plan says so), from the bank of each task's water
-      for (const t of fishingTasks(st, hh.id)) {
-        const g = bankFor(st, hh, f, t.site);
-        if (g && stock(st, t.site) >= FISH.least)
-          post(fishKey(hh.id, t.site), g.shore, { farm: f, water: t.site, boat: g.boat, leaky: g.leaky });
-      }
-      if (Pot.fishCovered(st, hh, dailyNeed(st, hh))) return; // none while fresh fish covers 2 days (VB-388)
-      const g = fishingPlace(st, hh, f);
-      if (!g) return;
-      // the key names the bank, so a ground fished out is left for the next one at the following review
-      post(`fish:h${hh.id}:${g.shore}`, g.shore, { farm: f, water: g.water, boat: g.boat, leaky: g.leaky });
-      if (spareDays(st, hh) < FISH.secondDays)
-        post(`fish:h${hh.id}:${g.shore}b`, g.shore, { farm: f, water: g.water, boat: g.boat, leaky: g.leaky });
+    ends: {
+      make: (st: State, a: Agent, j: Job, frac) => {
+        a.load = catchOf(st, j, frac);
+      },
     },
-  },
+  }),
+  dry: kind({
+    words: {
+      verb: 'Splitting and hanging fish to dry',
+      go: 'Going to the drying rack',
+      name: 'Hang fish to dry',
+      label: 'Drying',
+    },
+    where: {
+      at: ['shore'],
+      needs: ['fish'],
+      gives: ['dried fish'],
+      anim: 'gather',
+      spot: nearHouse(18, 4),
+    },
+    work: {
+      hours: DRY.hours,
+      hands: 1,
+      type: 'household',
+    },
+    find: {
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+        if (hh.rack > 0) post(`dry:h${hh.id}`, f.house, { farm: f });
+      },
+    },
+    value: {
+      urgency: () => DRY.hang,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household) => {
+        Stores.dry(st, hh);
+      },
+    },
+  }),
+  boat: kind({
+    words: {
+      verb: 'Building a fishing boat',
+      go: 'Going to the boat on the shore',
+      name: 'Build a fishing boat',
+      label: 'Boat',
+    },
+    where: {
+      at: ['shore'],
+      needs: ['timber'],
+      gives: ['boat'],
+      anim: 'mallet',
+      spot: onTile('site'),
+    },
+    work: {
+      hours: BOAT.hours,
+      hands: 2,
+      type: 'wood',
+      craft: 'building', // VB-360
+      project: true,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household) => Projects.stepEnds(st, j, hh, boatBuilt),
+    },
+  }),
+  fish: kind({
+    words: {
+      verb: 'Fishing',
+      go: 'Going fishing',
+      name: 'Go fishing',
+      label: 'Fishing',
+    },
+    where: {
+      at: ['shore'],
+      needs: [],
+      gives: ['fish'],
+      anim: 'fish',
+      spot: byWater,
+    },
+    work: {
+      hours: 3,
+      hands: 1,
+      type: 'foraging',
+      // the catch (twice the bank's from a boat, VB-300) is fresh food, cooked in the pot (sim/pot, VB-119); beyond it, to the rack (VB-388)
+      accrues: true,
+    },
+    find: {
+      // in the fishing season, from its boat or the house's fishing ground (sim/drying): one trip, two while spare food is under FISH.secondDays
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+        if (!fishing(c)) return;
+        // the trips of the fishing tasks of its plans, whatever the pot holds (the plan says so), from the bank of each task's water
+        for (const t of fishingTasks(st, hh.id)) {
+          const g = bankFor(st, hh, f, t.site);
+          if (g && stock(st, t.site) >= FISH.least)
+            post(fishKey(hh.id, t.site), g.shore, { farm: f, water: t.site, boat: g.boat, leaky: g.leaky });
+        }
+        if (Pot.fishCovered(st, hh, dailyNeed(st, hh))) return; // none while fresh fish covers 2 days (VB-388)
+        const g = fishingPlace(st, hh, f);
+        if (!g) return;
+        // the key names the bank, so a ground fished out is left for the next one at the following review
+        post(`fish:h${hh.id}:${g.shore}`, g.shore, { farm: f, water: g.water, boat: g.boat, leaky: g.leaky });
+        if (spareDays(st, hh) < FISH.secondDays)
+          post(`fish:h${hh.id}:${g.shore}b`, g.shore, { farm: f, water: g.water, boat: g.boat, leaky: g.leaky });
+      },
+    },
+    value: {
+      // its worth (sim/value, Kim 4 Dec): the catch the water holds now in days of food, over the trip
+      worth: (st: State, j: Job) => fishWorth(st, j),
+    },
+    ends: {
+      make: (st: State, a: Agent, j: Job, frac) => {
+        a.load = catchOf(st, j, frac); // the catch made as the fishing ends (VB-1748)
+      },
+    },
+  }),
 };
 // Dried fish as a made good (VB-698): its default target the dried fish wanted; its top bound, in a village by fishing water (as last
 // tested: the view reads no new test), what the household's spare hours bring at a bank's catch a trip (twice from a boat), each trip

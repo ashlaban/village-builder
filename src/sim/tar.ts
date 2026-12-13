@@ -33,7 +33,7 @@ import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import * as Drying from './drying.ts';
 import type { Cal } from './rules.ts';
-import { jobs } from './tasks.ts';
+import { kind, jobs } from './tasks.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -305,93 +305,137 @@ const burning = (c: Cal) => (c.doy - TAR.burnFrom + YEAR_DAYS) % YEAR_DAYS < TAR
 // What tarring the house takes from the store, a barrel of each (VB-1537): the kind's `needs` (the guide reads it), and its rule tests it.
 const HOUSE_NEEDS = ['tar'];
 const KINDS: Record<string, JobKind> = {
-  tarpit: {
-    verb: 'Digging a tar pit',
-    go: 'Going to dig the tar pit',
-    name: 'Dig a tar pit',
-    at: ['woods'],
-    needs: [],
-    gives: ['tar pit'],
-    label: 'Tar pit',
-    anim: 'hoe',
-    hours: TAR.pitHours,
-    hands: TAR.hands,
-    type: 'wood',
-    project: true,
-    spot: onTile('site'),
-    done: (st: State, j: Job, hh: Household) => Projects.stepEnds(st, j, hh, pitDug),
-  },
-  burntar: {
-    verb: 'Burning tar',
-    go: 'Going to the tar pit',
-    name: 'Burn tar',
-    at: ['woods'],
-    needs: ['tar pit', 'firewood'],
-    gives: ['tar'],
-    label: 'Tar',
-    anim: 'axe',
-    hours: TAR.barrelHours,
-    hands: TAR.hands,
-    type: 'wood',
-    spot: onTile('tarKiln'),
-    urgency: () => TAR.urgency,
-    // the barrel burnt, in the hand, carried home
-    make: (st: State, a: Agent, j: Job, n: number, hh: Household) => {
-      a.load = hh && burnt(st, hh) ? 1 : 0;
+  tarpit: kind({
+    words: {
+      verb: 'Digging a tar pit',
+      go: 'Going to dig the tar pit',
+      name: 'Dig a tar pit',
+      label: 'Tar pit',
     },
-    // in early summer, at the household's pit, while it holds fewer barrels than its head's target (by default those it keeps, VB-698)
-    // and its village's wood holds pine
-    when: (st: State, hh: Household, c) => burning(c),
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      if (Stores.heldOf(hh, 'tar') >= Targets.target(st, hh, 'tar')) return;
-      const pit = pitOf(st, hh, f);
-      if (pit && villageTar(st, st.villages[f.village])) post(`burntar:h${hh.id}`, pit.tile, { farm: f });
+    where: {
+      at: ['woods'],
+      needs: [],
+      gives: ['tar pit'],
+      anim: 'hoe',
+      spot: onTile('site'),
     },
-  },
-  tarhouse: {
-    verb: 'Tarring the house',
-    go: 'Going home to tar the house',
-    name: 'Tar the house',
-    at: ['house'],
-    needs: HOUSE_NEEDS,
-    gives: ['house'],
-    label: 'Tarring',
-    anim: 'mallet',
-    hours: TAR.tarHours,
-    hands: 1,
-    type: 'upkeep',
-    spot: onTile('tarring'),
-    urgency: () => TAR.urgency,
-    done: (st: State, j: Job, hh: Household) => {
-      tarHouse(st, hh);
+    work: {
+      hours: TAR.pitHours,
+      hands: TAR.hands,
+      type: 'wood',
+      project: true,
     },
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      if (HOUSE_NEEDS.every((t) => Stores.heldOf(hh, t) >= 1) && warm(c) && houseDue(st, f))
-        post(`tarhouse:h${hh.id}`, f.house, { farm: f });
+    ends: {
+      done: (st: State, j: Job, hh: Household) => Projects.stepEnds(st, j, hh, pitDug),
     },
-  },
-  tarboat: {
-    verb: 'Tarring the boat',
-    go: 'Going to tar the boat',
-    name: 'Tar the boat',
-    at: ['shore'],
-    needs: ['tar', 'boat'],
-    gives: ['boat'],
-    label: 'Tarring',
-    anim: 'mallet',
-    hours: TAR.tarHours,
-    hands: 1,
-    type: 'upkeep',
-    spot: onTile('site'),
-    urgency: () => TAR.urgency,
-    done: (st: State, j: Job, hh: Household) => {
-      tarBoat(st, hh);
+  }),
+  burntar: kind({
+    words: {
+      verb: 'Burning tar',
+      go: 'Going to the tar pit',
+      name: 'Burn tar',
+      label: 'Tar',
     },
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      if (Stores.heldOf(hh, 'tar') >= 1 && warm(c) && Drying.boatDue(st, hh, f, TAR.lead))
-        post(`tarboat:h${hh.id}`, hh.boat.tile, { farm: f });
+    where: {
+      at: ['woods'],
+      needs: ['tar pit', 'firewood'],
+      gives: ['tar'],
+      anim: 'axe',
+      spot: onTile('tarKiln'),
     },
-  },
+    work: {
+      hours: TAR.barrelHours,
+      hands: TAR.hands,
+      type: 'wood',
+    },
+    find: {
+      // in early summer, at the household's pit, while it holds fewer barrels than its head's target (by default those it keeps, VB-698)
+      // and its village's wood holds pine
+      when: (st: State, hh: Household, c) => burning(c),
+      available: (st: State, hh: Household, f: Farmstead, c, post) => {
+        if (Stores.heldOf(hh, 'tar') >= Targets.target(st, hh, 'tar')) return;
+        const pit = pitOf(st, hh, f);
+        if (pit && villageTar(st, st.villages[f.village])) post(`burntar:h${hh.id}`, pit.tile, { farm: f });
+      },
+    },
+    value: {
+      urgency: () => TAR.urgency,
+    },
+    ends: {
+      // the barrel burnt, in the hand, carried home
+      make: (st: State, a: Agent, j: Job, n: number, hh: Household) => {
+        a.load = hh && burnt(st, hh) ? 1 : 0;
+      },
+    },
+  }),
+  tarhouse: kind({
+    words: {
+      verb: 'Tarring the house',
+      go: 'Going home to tar the house',
+      name: 'Tar the house',
+      label: 'Tarring',
+    },
+    where: {
+      at: ['house'],
+      needs: HOUSE_NEEDS,
+      gives: ['house'],
+      anim: 'mallet',
+      spot: onTile('tarring'),
+    },
+    work: {
+      hours: TAR.tarHours,
+      hands: 1,
+      type: 'upkeep',
+    },
+    find: {
+      available: (st: State, hh: Household, f: Farmstead, c, post) => {
+        if (HOUSE_NEEDS.every((t) => Stores.heldOf(hh, t) >= 1) && warm(c) && houseDue(st, f))
+          post(`tarhouse:h${hh.id}`, f.house, { farm: f });
+      },
+    },
+    value: {
+      urgency: () => TAR.urgency,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household) => {
+        tarHouse(st, hh);
+      },
+    },
+  }),
+  tarboat: kind({
+    words: {
+      verb: 'Tarring the boat',
+      go: 'Going to tar the boat',
+      name: 'Tar the boat',
+      label: 'Tarring',
+    },
+    where: {
+      at: ['shore'],
+      needs: ['tar', 'boat'],
+      gives: ['boat'],
+      anim: 'mallet',
+      spot: onTile('site'),
+    },
+    work: {
+      hours: TAR.tarHours,
+      hands: 1,
+      type: 'upkeep',
+    },
+    find: {
+      available: (st: State, hh: Household, f: Farmstead, c, post) => {
+        if (Stores.heldOf(hh, 'tar') >= 1 && warm(c) && Drying.boatDue(st, hh, f, TAR.lead))
+          post(`tarboat:h${hh.id}`, hh.boat.tile, { farm: f });
+      },
+    },
+    value: {
+      urgency: () => TAR.urgency,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household) => {
+        tarBoat(st, hh);
+      },
+    },
+  }),
 };
 M_sim_methods.trip(KINDS.burntar, 'tar', {
   look: 'logs',
