@@ -46,6 +46,14 @@ for (const fd of fc.fields)
   Own.transfer(st, Own.split(st, fc, fd, 'a test'), 'own', { type: 'household', id: b.id }, 'foreclosed', 'a test');
 assert.strictEqual(Credit.creditOf(st, c), 0, 'no field owned, no credit');
 assert.strictEqual(Credit.owing(st, b, c, 5), 0, 'nothing promised');
+// settle: a buyer with grain above its floor pays in it at once, and owes nothing more
+const Stores = VB['sim/stores'],
+  floor = VB['sim/hunger'].floorOf(st, b);
+Stores.put(st, b, Stores.grainGood('barley'), Math.max(0, floor - Stores.grainOf(b)) + 50, 'harvest');
+const sb0 = Stores.grainOf(c),
+  s = Credit.settle(st, c, b, 30);
+assert.ok(Math.abs(s.paid - 30) < 1e-6 && s.promised === 0, 'paid in grain: ' + JSON.stringify(s));
+assert.ok(Math.abs(Stores.grainOf(c) - sb0 - 30) < 1e-6, 'the seller has it');
 assert.deepStrictEqual(checkState(st), [], 'invariants');
 console.log(
   `credit: ${fields.length} fields secure ${room.toFixed(0)} rations; ${n} promised (+${adds * 100}%), the rest goodwill`,

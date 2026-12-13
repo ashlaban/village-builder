@@ -1,22 +1,33 @@
-// @sys sim/credit [agency]: buy now, pay at harvest (Kim, 13 Dec 2026: credit beyond food, one general system for any want; design doc
-// "Credit beyond food", Decided 13 Dec): what a buyer cannot pay at once in spare grain, the seller (a household, never a village's store)
-// takes as a promise, a loan of kind `loan` repaid at the end of autumn as a grain loan is, with what the practice "Loans of grain are
-// repaid" adds; overdue, defaulted, pressed and heard as any loan (sim/enforcement), so a debt for goods can end in days owed or a field
-// taken. A seller trusts a buyer up to its security: CREDIT.share of a median year's harvest of the fields it owns (a field let to it
-// counts nothing), less what it owes on loans already; a buyer it holds in enmity (LOAN.enmity) gets none. What is beyond that is
-// booked as goodwill, as before (sim/relations book). Reads the shared check's terms nowhere: the sale itself is weighed where it is
-// made (sim/woodsale; sim/deal once door sales are offers).
+// @sys sim/credit [agency]: paying for goods, and buying now to pay at harvest (Kim, 13 Dec 2026: credit beyond food, one general system
+// for any want; design doc "Credit beyond food", Decided 13 Dec): a buyer pays what it owes a seller in spare grain at once (settle);
+// what it cannot, the seller (a household, never a village's store) takes as a promise, a loan of kind `loan` (source `credit`) repaid
+// at the end of autumn as a grain loan is (sim/loans), with what the practice "Loans of grain are repaid" adds; overdue, defaulted,
+// pressed and heard as any loan (sim/enforcement), so a debt for goods can end in days owed or a field taken. A seller trusts a buyer up
+// to its security: CREDIT.share of a median year's harvest of the fields it owns (a field let to it counts nothing), less what it owes
+// on loans already; a buyer it holds in enmity (LOAN.enmity) gets none. What is beyond that is booked as goodwill (sim/relations book).
+// Every sale that is paid goes through settle: the door (sim/woodsale), an animal in a deal (sim/exchange).
 import type { Field, Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as Obligations from './obligations.ts';
+import * as Stores from './stores.ts';
 import { inForce } from './customs.ts';
-import { LOAN, refuses } from './loans.ts';
 import { avradOf } from './soil.ts';
 import { ownerOf } from './ownership.ts';
-import { book } from './relations.ts';
+import { book, opinionOf } from './relations.ts';
+import { floorOf } from './hunger.ts';
 
+// @tunable LOAN: the terms of every loan, of grain (sim/loans) or for goods (design.md, Grain loans; Interest and due; Overdue and
+// default). Grain is lent in whole sacks; a lender refuses one whose holder it holds below `enmity` in opinion; what custom adds to
+// what is repaid, by the practice "Loans of grain are repaid" (Kim, 13 Dec 2026: goods' credit too); the harvests a loan falls due at
+// before it is defaulted.
+const LOAN: { sack: number; enmity: number; adds: Record<string, number>; dues: number } = {
+  sack: 10,
+  enmity: -0.3,
+  adds: { quarter: 0.25, asLent: 0 },
+  dues: 2,
+};
 // @tunable CREDIT (Proposed, 13 Dec 2026): share, the part of a median year's harvest of the fields a buyer owns that a seller trusts it
-// for (its security; Kim, 13 Dec: lend more against owned fields); least, the least a promise is taken for (less is goodwill).
+// for (its security; Kim, 13 Dec: lend more against owned fields); least, the rations below which no promise is taken (goodwill).
 const CREDIT = { share: 0.5, least: 1 };
 VB.counter('creditSales', 'Sales paid in part with a promise, a loan for goods (sim/credit)');
 VB.counter('creditRations', 'Rations of goods bought on credit, before interest (sim/credit)');
@@ -37,17 +48,24 @@ function ownedFields(st: State, hh: Household): Field[] {
 }
 // What household hh may still be trusted for, in rations: CREDIT.share of its owned fields' median harvest, less its loans' unpaid.
 function creditOf(st: State, hh: Household) {
+  if (hh.dissolved) return 0;
   const fds = ownedFields(st, hh);
   if (!fds.length) return 0;
   const owes = Obligations.owed(st, { kind: 'household', id: hh.id }, 'debtor', 'loan');
   return Math.max(0, avradOf(st, fds, CREDIT.share) - owes);
 }
-// Household `buyer` owes household `seller` n rations for goods it could not pay at once: the seller takes a
-// promise for what it trusts the buyer for, and the rest is goodwill to its credit (between the holders). Returns the rations promised.
+// What household `seller` trusts household `buyer` for now: its credit, or 0 when the seller's holder holds it in enmity.
+function trusts(st: State, seller: Household, buyer: Household) {
+  const by = seller.holder;
+  if (by === null || seller.dissolved || seller.id === buyer.id) return 0;
+  if (buyer.holder !== null && opinionOf(st, by, buyer.holder) < LOAN.enmity) return 0;
+  return creditOf(st, buyer);
+}
+// Household `buyer` owes household `seller` n rations for goods it could not pay at once: the seller takes a promise for what it trusts
+// the buyer for, and the rest is goodwill to its credit (between the holders). Returns the rations promised.
 function owing(st: State, seller: Household, buyer: Household, n: number) {
   if (!(n > TOLERANCE) || seller.id === buyer.id) return 0;
-  const by = seller.holder,
-    trusted = by === null || refuses(st, seller, by, buyer) ? 0 : creditOf(st, buyer),
+  const trusted = trusts(st, seller, buyer),
     promised = trusted >= CREDIT.least ? Math.min(n, trusted) : 0;
   if (promised > TOLERANCE) {
     const village = st.farmsteads[buyer.farmstead].village;
@@ -63,8 +81,23 @@ function owing(st: State, seller: Household, buyer: Household, n: number) {
     VB.count.creditSales++;
     VB.count.creditRations += promised;
   }
-  const rest = n - promised;
+  const rest = n - promised,
+    by = seller.holder;
   if (rest > TOLERANCE && by !== null && buyer.holder !== null && by !== buyer.holder) book(st, by, buyer.holder, rest);
   return promised;
 }
-export { CREDIT, owing, creditOf, ownedFields };
+// Household `buyer` pays household `seller` n rations for goods (a sale's `why`): in its grain above its floor at once, the rest owing.
+// Returns {paid, promised} in rations; the rest was goodwill.
+function settle(st: State, seller: Household, buyer: Household, n: number) {
+  const fromName = st.farmsteads[seller.farmstead].name,
+    toName = st.farmsteads[buyer.farmstead].name,
+    grain = Math.min(n, Math.max(0, Stores.grainOf(buyer) - floorOf(st, buyer)));
+  let paid = 0;
+  if (grain > TOLERANCE) {
+    const parts: Record<string, number> = {};
+    paid = Stores.takeSpare(st, buyer, grain, { kind: 'sale', to: fromName }, parts);
+    Stores.put(st, seller, 'grain', paid, { kind: 'sale', from: toName }, parts);
+  }
+  return { paid, promised: owing(st, seller, buyer, n - paid) };
+}
+export { LOAN, CREDIT, settle, owing, creditOf, trusts, ownedFields };

@@ -1,0 +1,38 @@
+# Temporary (13 Dec 2026, thread "Check readiness for foreclosures and debt tenants"; removed before the PR merges): 150-year founders
+# runs, seeds 1-8, main against this branch (credit beyond food); a line a year; saves at years 60 and 150.
+name: Credit (temporary)
+on:
+  push:
+    branches: [claude/project-thread-d7youp]
+    paths: ['.github/credit/**', '.github/workflows/credit.yml']
+permissions:
+  contents: read
+jobs:
+  credit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2, 3, 4, 5, 6, 7, 8]
+        ref: [main, branch]
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.ref == 'main'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: base
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --max-old-space-size=12000 .github/credit/probe.js ${{ matrix.ref == 'main' && 'base' || '.' }} founders ${{ matrix.seed }} 150 cr-${{ matrix.ref }}-${{ matrix.seed }}.jsonl 60,150
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cr-${{ matrix.ref }}-${{ matrix.seed }}
+          path: |
+            cr-${{ matrix.ref }}-${{ matrix.seed }}.jsonl
+            save-*.json.gz

@@ -23,10 +23,9 @@ import * as M_sim_methods from './methods.ts';
 import * as Norms from './norms.ts';
 import * as Stores from './stores.ts';
 import { fuelFree } from './stores.ts';
-import { floorOf } from './hunger.ts';
 import { hexSteps } from './hex.ts';
 import { targetOf } from './steps.ts';
-import { owing } from './credit.ts';
+import { settle } from './credit.ts';
 import { timberOf, timberFree, WOOD_HOURS } from './wood.ts';
 import { homeSites } from './building.ts';
 import * as Projects from './projects.ts';
@@ -229,14 +228,8 @@ function boughtHome(st: State, j: Job, hh: Household) {
   if (from.dissolved || spare(st, from, b.good) + TOLERANCE < n) return; // not ready: fetched again once it is
   const got = Stores.take(st, from, b.good, n, { kind: 'sale', to: st.farmsteads[hh.farmstead].name });
   Stores.put(st, hh, b.good, got, { kind: 'sale', from: st.farmsteads[from.farmstead].name });
-  const owed = unitPrice(st, b.good) * got,
-    grain = Math.min(owed, Math.max(0, Stores.grainOf(hh) - floorOf(st, hh)));
-  if (grain > TOLERANCE) {
-    const parts: Record<string, number> = {};
-    const paid = Stores.takeSpare(st, hh, grain, { kind: 'sale', to: st.farmsteads[from.farmstead].name }, parts);
-    Stores.put(st, from, 'grain', paid, { kind: 'sale', from: st.farmsteads[hh.farmstead].name }, parts);
-  }
-  owing(st, from, hh, owed - grain); // the rest on a promise, as far as the seller trusts the buyer, else goodwill (sim/credit)
+  const owed = unitPrice(st, b.good) * got;
+  settle(st, from, hh, owed); // in spare grain, the rest on credit or goodwill (sim/credit)
   const S = salesOf(st, b.good);
   S.sales++;
   S.units += got;
