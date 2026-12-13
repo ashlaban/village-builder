@@ -40,7 +40,7 @@ const WEATHER = Object.freeze({
   // sday drawn from `frost` (weights from `frostFrom`, early): a crop still standing then is lost (sim/fields fieldsFrost). Starting
   // values.
   hard: {
-    p: 0, // off until measured over 8 seeds and set by Kim (proposed 0.1); 0 draws nothing, so play is unchanged
+    p: 0.1, // Kim, 13 Dec 2026 (0 draws nothing: no hard years)
     again: 0.3,
     summer: Object.freeze({ warmth: Object.freeze([-1, -0.4]), wetness: Object.freeze([0.3, 1]) }),
     autumn: Object.freeze({ warmth: Object.freeze([-1, 0]), wetness: Object.freeze([0.3, 1]) }),
@@ -56,7 +56,8 @@ const pick = (r: Stream, weights: readonly number[]) => {
 };
 const round2 = (x: number) => Math.round(x * 100) / 100;
 const tri = (r: Stream) => round2(rnd(r) + rnd(r) - 1);
-const within = (r: Stream, [lo, hi]: readonly number[]) => round2(lo + (hi - lo) * rnd(r));
+// within [lo, hi], peaked at its middle like tri, and of tri's two draws (a hard season leaves the stream where a normal one would)
+const within = (r: Stream, [lo, hi]: readonly number[]) => round2(lo + ((hi - lo) * (rnd(r) + rnd(r))) / 2);
 // A season's [warmth, wetness]: about the normal, or a hard year's summer and autumn (WEATHER.hard)
 function drawSeason(r: Stream, hard: boolean | undefined, season: number): [number, number] {
   const H = hard ? (season === 1 ? WEATHER.hard.summer : season === 2 ? WEATHER.hard.autumn : null) : null;
@@ -74,7 +75,7 @@ function newYear(st: State, year: number) {
   const r = st.rng.weather,
     H = WEATHER.hard,
     last = st.weather[st.weather.length - 1],
-    hard = H.p > 0 && rnd(r) < (last && last.hard ? H.again : H.p);
+    hard = H.p > 0 && rnd(st.rng.hardYears) < (last && last.hard ? H.again : H.p);
   st.weather.push({
     year,
     seasons: [],

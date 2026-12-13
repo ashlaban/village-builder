@@ -11,6 +11,7 @@ import type {
   OwnerRef,
   Party,
   Village,
+  Farmstead,
 } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -37,7 +38,7 @@ import { declare as declareDecision } from './choices.ts';
 // The obligation fields this module owns, declared beside their code (the shared record is src/types.ts's ObligationBase).
 declare module '../types.ts' {
   interface ObligationBase {
-    extensions?: number; // the years a defaulted debt was extended, by its creditor or a hearing (CASE.writeOff)
+    extensions?: number; // the hearings that would not uphold a defaulted debt, each extending it a year (CASE.writeOff)
   }
 }
 // meeting; Remedies; Partial failure; target-v2 4.5): on its planning day the creditor's holder presses, extends a year or forgives it
@@ -63,7 +64,7 @@ M_sim_eventkinds.eventKinds('sim/enforcement', {
 // presses above `press`, forgives below `forgive`, and extends a year between. A voice upholds when base + its opinion of the
 // creditor's holder − its opinion of the debtor's − owing (its household owes a debt itself) + leaning × (its attitude to "land" less
 // that to "labour" on "Debts are paid with") is above 0. The agent's starting values (VB-315), not measured. `writeOff`: the times a
-// debt may be extended; the next extension writes it off (Kim, 13 Dec 2026).
+// meeting may refuse a debt; the next refusal writes it off (Kim, 13 Dec 2026).
 const CASE = {
   debt: 2,
   ambition: 1,
@@ -215,16 +216,26 @@ register('press', {
     personEvent(st, c.actor, 'debtPressed', text, at(st, o));
   },
 });
-// The loan extended a year: due again at the first harvest at least half a year on, defaulted if unpaid there. Extended CASE.writeOff
-// times already, it is written off instead (Kim, 13 Dec 2026: debtors' meetings no longer keep a debt alive forever): given up as lost,
-// its worth booked as goodwill to the debtor's holder, as a debt forgiven.
-VB.counter('debtsWrittenOff', 'Debts written off after CASE.writeOff extensions (sim/enforcement; Kim, 13 Dec 2026)');
-function extendLoan(st: State, o: Obligation) {
-  const n = (o.extensions ?? 0) + 1;
-  if (n > CASE.writeOff) return void writeOff(st, o);
-  o.extensions = n;
+// The loan extended a year: due again at the first harvest at least half a year on, defaulted if unpaid there. A meeting that would
+// not uphold it (`refused`) counts against it: refused CASE.writeOff times already, it is written off instead (Kim, 13 Dec 2026:
+// debtors' meetings no longer keep a debt alive forever; a creditor's own year more does not count): given up as lost, its worth booked
+// as goodwill as a debt forgiven. True when written off.
+VB.counter(
+  'debtsWrittenOff',
+  'Debts written off after CASE.writeOff refusals at a hearing (sim/enforcement; Kim, 13 Dec 2026)',
+);
+function extendLoan(st: State, o: Obligation, refused = false) {
+  if (refused) {
+    const n = (o.extensions ?? 0) + 1;
+    if (n > CASE.writeOff) {
+      writeOff(st, o);
+      return true;
+    }
+    o.extensions = n;
+  }
   Obligations.extend(st, o.id, harvestAfter(st.t + YEAR / 2));
   VB.count.debtsExtended++;
+  return false;
 }
 function writeOff(st: State, o: Obligation) {
   const by = agentFor(st, o.creditor),
@@ -242,7 +253,7 @@ function writeOff(st: State, o: Obligation) {
       st,
       by,
       'debtForgiven',
-      `Wrote off a debt of ${Math.round(left)} grain, extended ${CASE.writeOff} times`,
+      `Wrote off a debt of ${Math.round(left)} grain, refused at ${CASE.writeOff} hearings`,
       {
         n: Math.round(left),
         other: dh,
@@ -456,6 +467,37 @@ function remedy(st: State, o: Obligation, unworked: boolean) {
   const days = labour(st, o);
   return days ? { days } : false;
 }
+// The line for a case upheld by taking a field (remedy's `field`), and the creditor's event of it.
+type CaseWords = {
+  who: string;
+  against: string;
+  votes: string;
+  unpaid: number;
+  creditor: number | null;
+  debtor: number | null;
+};
+function foreclosed(st: State, s: Village, o: Obligation, field: { f: Farmstead; last: boolean }, w: CaseWords) {
+  const hh = st.households[o.debtor.id];
+  VB.count.casesUpheld++;
+  const to = nameOfParty(st, o.creditor),
+    what = field.last ? `the farm of ${field.f.name}, with its last field,` : 'a field';
+  if (w.creditor !== null)
+    personEvent(
+      st,
+      w.creditor,
+      'foreclosed',
+      `Took ${field.last ? 'the farm' : 'a field'} of ${hhName(st, hh)} for a debt`,
+      {
+        other: w.debtor,
+        n: w.unpaid,
+        ...atHousehold(st, hh),
+      },
+    );
+  return (
+    `At the ${s.name} meeting: ${w.who} case against ${w.against} was upheld${w.votes}; ` +
+    `${what} passes to ${to} for the ${w.unpaid} grain unpaid, and ${hhName(st, hh)} farms it as tenants.`
+  );
+}
 // Village s's cases, at its meeting (sim/meetings, before its alderman's office is settled): each debt pressed whose debtor lives in
 // it, put to its voices (those of `people` with a voice, the parties' households standing aside unless "One's own cause" lets them
 // vote) or to its alderman. The lines for the meeting log.
@@ -495,34 +537,18 @@ function hear(st: State, s: Village, people: Pawn[]) {
       days = r && r.days ? r.days : 0;
     let txt;
     if (r && r.field) {
-      VB.count.casesUpheld++;
-      const to = nameOfParty(st, o.creditor),
-        what = r.field.last ? `the farm of ${r.field.f.name}, with its last field,` : 'a field';
-      txt =
-        `At the ${s.name} meeting: ${who} case against ${against} was upheld${votes}; ` +
-        `${what} passes to ${to} for the ${unpaid} grain unpaid, and ${hhName(st, hh)} farms it as tenants.`;
-      if (creditor !== null)
-        personEvent(
-          st,
-          creditor,
-          'foreclosed',
-          `Took ${r.field.last ? 'the farm' : 'a field'} of ${hhName(st, hh)} for a debt`,
-          {
-            other: debtor,
-            n: unpaid,
-            ...atHousehold(st, hh),
-          },
-        );
+      txt = foreclosed(st, s, o, r.field, { who, against, votes, unpaid, creditor, debtor });
     } else if (days) {
       VB.count.casesUpheld++;
       txt =
         `At the ${s.name} meeting: ${who} case against ${against} was upheld${votes}; ` +
         `${hhName(st, hh)} owes ${days} days of work for the ${unpaid} grain unpaid.`;
     } else {
-      extendLoan(st, o);
+      const gone = extendLoan(st, o, !upheld);
       if (creditor !== null && debtor !== null && creditor !== debtor) remember(st, creditor, debtor, 'debtUnpaid'); // not of itself (VB-2088)
       const ruled = upheld ? 'upheld, with none to call the days' : 'not upheld';
-      txt = `At the ${s.name} meeting: ${who} case against ${against} was ${ruled}${votes}; the debt is extended a year.`;
+      const then = gone ? 'the debt is written off' : 'the debt is extended a year';
+      txt = `At the ${s.name} meeting: ${who} case against ${against} was ${ruled}${votes}; ${then}.`;
     }
     log(st, txt, { kind: 'case', pawn: creditor, other: debtor, n: days, ...atHousehold(st, hh) });
     out.push(txt);

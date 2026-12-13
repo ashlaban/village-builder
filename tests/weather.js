@@ -2,7 +2,7 @@
 // The seasons' weather (VB-354; design.md, Crops and the weather), on drawn years and a small constructed state: barley's factor over
 // 1,000 drawn years has the mean and spread of the yearly factor it replaced (0.75 to 1.2 evenly: mean 0.975, deviation 0.13), both
 // printed; each crop reads its own seasons (a dry summer leaves rye whole, a hard snowless winter touches only rye); the thaw falls on
-// spring days 1 to 4 and nothing is sown before it; the frost on autumn days 8 to 12, most often the last; a cold summer ripens barley
+// spring days 1 to 4 and nothing is sown before it; the frost on autumn days 8 to 12, most often the last (but in a hard year); a cold summer ripens barley
 // up to 2 days later and a warm one a day earlier; two years are kept, plain data, and a season's line is told once as it begins.
 const assert = require('assert');
 const VB = require('../src/load.js'),
@@ -56,7 +56,12 @@ assert.ok(Math.abs(b.sd - uniform.sd) < 0.015, `barley's spread ${b.sd} is the o
     was = H.p;
   const draw = (p, n) => {
     H.p = p;
-    const st = { rng: { weather: makeStream(11, 'weather') }, weather: [], record: [], t: 0 },
+    const st = {
+        rng: { weather: makeStream(11, 'weather'), hardYears: makeStream(11, 'hardYears') },
+        weather: [],
+        record: [],
+        t: 0,
+      },
       out = [];
     for (let y = 1; y <= n; y++) {
       for (let s = 0; s < 4; s++) W.seasonBegins(st, { year: y, season: s }, true);
@@ -67,10 +72,16 @@ assert.ok(Math.abs(b.sd - uniform.sd) < 0.015, `barley's spread ${b.sd} is the o
   };
   try {
     assert.ok(!draw(0, 200).some((x) => x.hard), 'p 0: no hard year');
-    const ys = draw(0.1, 2000),
+    const calm = draw(0, 2000),
+      ys = draw(0.1, 2000),
       hard = ys.filter((x) => x.hard),
       after = ys.filter((x, i) => i > 0 && ys[i - 1].hard),
       share = hard.length / ys.length;
+    // the hard coin has its own stream: a year that is not hard has the weather it has with hard years off
+    assert.ok(
+      ys.every((x, i) => x.hard || (x.frost === calm[i].frost && String(x.summer) === String(calm[i].summer))),
+      'years not hard are drawn as with p 0',
+    );
     console.log(
       `hard years at p 0.1: ${(100 * share).toFixed(1)}%, after a hard one ${((100 * after.filter((x) => x.hard).length) / after.length).toFixed(0)}%`,
     );
@@ -166,12 +177,17 @@ assert.strictEqual(W.ripeShift(bare, 'peas'), -1, 'a warm summer: peas a day ear
 
 // ---- the days, over the 1,000 years' draws ----
 const days = { thaw: {}, frost: {} };
-const st0 = { rng: { weather: makeStream(11, 'weather') }, weather: [], record: [], t: 0 };
+const st0 = {
+  rng: { weather: makeStream(11, 'weather'), hardYears: makeStream(11, 'hardYears') },
+  weather: [],
+  record: [],
+  t: 0,
+};
 for (let y = 1; y <= 1000; y++) {
   W.seasonBegins(st0, { year: y, season: 0 }, true);
   const now = st0.weather[st0.weather.length - 1];
   days.thaw[now.thaw] = (days.thaw[now.thaw] || 0) + 1;
-  days.frost[now.frost] = (days.frost[now.frost] || 0) + 1;
+  if (!now.hard) days.frost[now.frost] = (days.frost[now.frost] || 0) + 1; // a hard year's early frost: below
 }
 console.log(`thaw (spring sday): ${JSON.stringify(days.thaw)}; frost (autumn sday): ${JSON.stringify(days.frost)}`);
 assert.deepStrictEqual(
