@@ -209,9 +209,9 @@ const heirOf = (st, hh) =>
   assert.strictEqual(st.obligations[id].status, 'met', `the village's rent paid (${st.obligations[id].status})`);
 }
 // ---- the lease and the rent forgiven (Kim, 7 Dec 2026: 6-year leases renewed as a Decision; the owner may forgive the avrad) ----
-const Choices = VB['sim/choices'],
+const Decisions = VB['sim/decisions'],
   choose = (st, by, key, args) => issue(st, { actor: by, verb: 'choose', args: { key, args }, source: 'planner' }),
-  offered = (st, by, key) => Choices.choicesOf(st, by).filter((c) => c.key === key);
+  offered = (st, by, key) => Decisions.decisionsOf(st, by).filter((c) => c.key === key);
 {
   // the lease runs 6 years: before, nothing to decide; after, renew (the avrad set anew, 6 years more) or give notice
   const { st, a, b } = setup();
@@ -261,7 +261,7 @@ const Choices = VB['sim/choices'],
   VB['sim/heirland'].layRents(st);
   Enforcement.payRents(st);
   remember(st, b.holder, a.holder, 'worked');
-  const w = VB['sim/choices'].kindOf('forgiveRent').weigh(st, b.holder, offered(st, b.holder, 'forgiveRent')[0].args);
+  const w = VB['sim/decisions'].kindOf('forgiveRent').weigh(st, b.holder, offered(st, b.holder, 'forgiveRent')[0].args);
   assert(w > 0.3, `weighed ${w}: the tenant is short`);
   assert.deepStrictEqual(checkState(st), [], 'invariants forgiven');
 }

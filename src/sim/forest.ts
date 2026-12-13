@@ -7,6 +7,12 @@ import { emit } from './events.ts';
 import { next } from './rng.ts';
 import { costChanged, crow } from './routes.ts';
 import { woodTaken } from './territory.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    cutBare: { tile: number };
+  }
+}
 
 // Hours to fell a wooded tile's trees and to grub out its stumps (VB-031; also thick scrub cleared, sim/spread).
 const FELL_HOURS = 10,

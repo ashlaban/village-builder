@@ -20,8 +20,8 @@ import { YEAR, YEAR_DAYS, SEASON_DAYS, DAY, SHARES, KEEP } from './rules.ts';
 import * as M_sim_registry from './registry.ts';
 import { on, emit } from './events.ts';
 import { register, issue } from './commands.ts';
-import { defineKind, ask } from './decisions.ts';
-import type { Question } from './decisions.ts';
+import { defineKind, ask } from './questions.ts';
+import type { Question } from './questions.ts';
 import * as Own from './ownership.ts';
 import { personEvent, log, fullName, atHousehold, holdingOf, unplanned, voiceOf, spouseOf } from './records.ts';
 import { SOCIAL } from './ties.ts';
@@ -34,7 +34,13 @@ import { OUTER } from './days.ts';
 import * as M_sim_gifts from './gifts.ts';
 import { harvestAfter } from './loans.ts';
 import { avradOf } from './soil.ts';
-import { declare as declareDecision } from './choices.ts';
+import { declareDecision } from './decisions.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    farmReclaimed: { household: number; pawn: number };
+  }
+}
 // The obligation fields this module owns, declared beside their code (the shared record is src/types.ts's ObligationBase).
 declare module '../types.ts' {
   interface ObligationBase {
@@ -43,7 +49,7 @@ declare module '../types.ts' {
 }
 // meeting; Remedies; Partial failure; target-v2 4.5): on its planning day the creditor's holder presses, extends a year or forgives it
 // (the verbs press, extend, forgive); a debt pressed is a case on the agenda of the debtor's village's next meeting, heard there by the
-// village's practice (sim/decisions); upheld, the debtor household owes days of work (an outer levy of source `debt`, sim/levies), each
+// village's practice (sim/questions); upheld, the debtor household owes days of work (an outer levy of source `debt`, sim/levies), each
 // day worked or commuted booked against the loan; not upheld, the loan is extended a year and its creditor's holder remembers it. Under
 // "land", or "labour, then land" for days unworked in their year, an upheld case takes a field instead (foreclosure, VB-316; design.md,
 // Land and rights: Foreclosure): its own passes to the creditor, its use stays with the debtor's household, now its tenant, owing its avrad,
@@ -735,7 +741,7 @@ function payRents(st: State) {
 // ---- forgiving the rent (Kim, 7 Dec 2026: the tenant carries the bad year unless the owner forgives the rent, as a Decision) ----
 // @tunable FORGIVE_RENT: a head not played weighs forgiving a rent its household is owed and its tenant could not pay at the round at
 // base + opinion x its opinion of the tenant's holder (-1 to 1) + generosity x its generosity (0 to 1) + short, where the tenant holds
-// less grain than its reserve; sim/choices takes it from DECIDE.take (0.5). Starting values.
+// less grain than its reserve; sim/decisions takes it from DECIDE.take (0.5). Starting values.
 const FORGIVE_RENT = { base: 0.1, opinion: 0.4, generosity: 0.2, short: 0.3 };
 const headHh = (st: State, id: number): Household | null => {
   const h = st.pawns[id].household,

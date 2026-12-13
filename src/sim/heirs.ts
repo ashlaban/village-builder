@@ -1,5 +1,5 @@
 // @sys sim/heirs [social]: succession: heir ranking, handovers, moving between households, roles
-import type { CommandOf, Household, State, Pawn, Farmstead, VerbArgs } from '../types.ts';
+import type { CommandOf, Household, State, Pawn, Farmstead, VerbArgs, Agent } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, GOODWILL, KEEP, YEAR_DAYS, ECON, TRAVEL } from './rules.ts';
@@ -51,6 +51,15 @@ import * as Terms from './terms.ts';
 import { dropPlan } from './plans.ts';
 import { heirsPlace, heirRanking, ownFirstOf } from './heirranking.ts';
 import { divide } from './heirland.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    heirLeaves: { household: number };
+    householdEnds: { household: number };
+    newHead: { household: number };
+    rehoused: { a: Agent; old: any; hh: Household; carry: any };
+  }
+}
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {

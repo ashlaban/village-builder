@@ -2,7 +2,7 @@
 import type { Household, State, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import { BUILD } from './rules.ts';
-import { declare } from './makings.ts';
+import { declareMaking } from './makings.ts';
 import { dayLoss, GRAIN } from './goods.ts';
 import { grainOf } from './stores.ts';
 import * as M_sim_facilityrecords from './facilityrecords.ts';
@@ -22,7 +22,7 @@ import { jobs } from './tasks.ts';
 // Why household hh may not begin a storehouse now, or null: a farm of its own with none, its cottage built, a village wood to fell its
 // timber in, none under way; beside any other project (VB-1668), as the byre.
 const storehouseWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'storehouse');
-declare('storehouse', {
+declareMaking('storehouse', {
   why: (st: State, hh: Household) => storehouseWhy(st, hh),
   begin: (st: State, hh: Household, f: Farmstead) => Fac.stepsOn(st, 'storehouse', f),
   made: (st: State, hh: Household, f: Farmstead, plan) => Fac.foundOn(st, 'storehouse', f, plan),

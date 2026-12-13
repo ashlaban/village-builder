@@ -15,7 +15,7 @@ import { reachTiles } from './walking.ts';
 import { plansIn, taskAt, goalGot } from './steps.ts';
 import { age, log, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
-import { declare } from './makings.ts';
+import { declareMaking } from './makings.ts';
 import { larderOf, addFood } from './larder.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
@@ -314,7 +314,7 @@ VB.counter(
 // one under way, a village wood to fell its timber in, fishing water in the village's reach and a shore by the sea or a large lake in
 // the house's; the head weighs it once a year from the start of the drying season, when the fishing is ahead, and wants it with grain
 // and hands to spare (boatable). A small construction, beside any other project (VB-1414).
-declare('boat', {
+declareMaking('boat', {
   small: true,
   why: (st: State, hh: Household, f: Farmstead) => {
     const v = st.villages[f.village];

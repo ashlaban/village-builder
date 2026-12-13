@@ -1,7 +1,7 @@
 // @sys sim/byrehouse [material]: the byre as a building (VB-1665): the making `byre` (a project of the household at its house, its stages the
 import type { Household, State, Farmstead } from '../types.ts';
 import { BUILD } from './rules.ts';
-import { declare } from './makings.ts';
+import { declareMaking } from './makings.ts';
 import * as Fac from './facilityrecords.ts';
 import { outbuildingWhy, stageKinds } from './outbuildings.ts';
 import { jobs } from './tasks.ts';
@@ -16,7 +16,7 @@ import { jobs } from './tasks.ts';
 // Why household hh may not begin a byre now, or null: a farm of its own with none, its cottage built, a village wood to fell its timber
 // in, none under way; beside any other project (VB-1668; the byre is a large project, as the barn is).
 const byreWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'byre');
-declare('byre', {
+declareMaking('byre', {
   why: (st: State, hh: Household) => byreWhy(st, hh),
   begin: (st: State, hh: Household, f: Farmstead) => Fac.stepsOn(st, 'byre', f),
   made: (st: State, hh: Household, f: Farmstead, plan) => Fac.foundOn(st, 'byre', f, plan),

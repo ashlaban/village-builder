@@ -15,7 +15,7 @@ import * as Rules from './registry.ts';
 import { emit } from './events.ts';
 import { householdPlan } from './steps.ts';
 import { issue } from './commands.ts';
-import { agentWhy } from './decisions.ts';
+import { agentWhy } from './questions.ts';
 import { personEvent, atHousehold, holdingOf, age, childrenOf, siblingsOf, log, fullName, leaves } from './records.ts';
 import { withinDay, byLand } from './villagehours.ts';
 import { addTie } from './ties.ts';
@@ -30,6 +30,13 @@ import { floorOf, dailyNeed, servedLast } from './hunger.ts';
 import { daysOfFood } from './foodneed.ts';
 import * as Offers from './offers.ts';
 import { jobs } from './tasks.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    askRefused: { asker: number; by: number };
+    giftGiven: { giver: number; receiver: number; worth: number };
+  }
+}
 // sim/stores and sim/relations, its worth booked as goodwill between the two holders (VB-217); a household's want of a cow, the deal or
 // the start in life that meets it and the job that leads the animal home (VB-390); whom a household deals with first, its kin
 

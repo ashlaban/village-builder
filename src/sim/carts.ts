@@ -9,7 +9,7 @@ import * as M_sim_methods from './methods.ts';
 import { on } from './events.ts';
 import { log, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
-import { declare } from './makings.ts';
+import { declareMaking } from './makings.ts';
 import { hasTeam } from './herds.ts';
 import * as Lying from './lying.ts';
 import { kind, jobs } from './tasks.ts';
@@ -259,7 +259,7 @@ function cartsFrost(st: State) {
 type CartArgs = { kind?: CartKind };
 const kindOf = (st: State, hh: Household, args: CartArgs | null | undefined) =>
   (args && args.kind) || (hasTeam(st, hh) && !hh.carts.some((c) => c.kind === 'ox') ? 'ox' : 'hand');
-declare('cart', {
+declareMaking('cart', {
   small: true,
   why: (st: State, hh: Household, f: Farmstead, args) => {
     const v = st.villages[f.village];

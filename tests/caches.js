@@ -100,7 +100,7 @@ assert.deepStrictEqual(
 // VB-2051: a facility kind of the test's, declared before the first seed seals the registry (as tests/facilities.js does; none is in the
 // game yet, VB-361): one stage of no loads, worn and mended as a shed
 const Fac = VB['sim/facilities'];
-VB['sim/facilityrecords'].declare('cacheshed', {
+VB['sim/facilityrecords'].declareFacility('cacheshed', {
   name: 'test shed',
   stages: [{ hours: 2 }],
   may: () => null,
@@ -791,7 +791,7 @@ const inheritance = (st, yes) => {
   );
 }
 {
-  // a Decision taken (sim/choices, verb choose): the played head grants its roofed torp to its child (sim/torpgrant; tests/torpgrant.js)
+  // a Decision taken (sim/decisions, verb choose): the played head grants its roofed torp to its child (sim/torpgrant; tests/torpgrant.js)
   const { tinyWorld, tinyState } = require('./lib/tiny.js');
   const st = tinyState(
     tinyWorld(Array(16).fill('.'.repeat(40)), { seed: 7 }),

@@ -10,6 +10,13 @@ import { bfs, hexSteps } from './hex.ts';
 import { walkable } from './walking.ts';
 import { log, atFarm } from './records.ts';
 import * as M_sim_grazing from './grazing.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    bullLent: { borrower: number; lender: number };
+    hayStart: { household: number; n: number };
+  }
+}
 //   sim/droving)
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).

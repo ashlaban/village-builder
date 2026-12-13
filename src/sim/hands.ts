@@ -1,5 +1,5 @@
 // @sys sim/hands [agency]: help asked for (VB-470; design.md section 7, Help between households): a head whose estimate says its field work will
-import type { Household, Job, State, Offer, OfferSide, Answer } from '../types.ts';
+import type { Household, Job, State, Offer, OfferSide, Answer, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { DAY, WORK, SEASON_DAYS, TICKS } from './rules.ts';
@@ -17,6 +17,12 @@ import * as Offers from './offers.ts';
 import { isOpen } from './kinds.ts';
 import * as Days from './days.ts';
 import { goingHome, onJourney, waiting } from './standing.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    helped: { helpers: number[]; household: number; farm: Farmstead | null; hours: number };
+  }
+}
 //   not be done in its window with its own hands asks the heads of its village, nearest kin and best friends first, for hands and hours
 //   today: an offer on the basis `help` (VB-690), "two hands for six hours". The head asked answers by kinship, its opinion of the asker
 //   and its own day (the hours its allotment gave its members no task; sim/day plan.day.free), and may give fewer hours than asked. A

@@ -17,6 +17,12 @@ import * as Due from './due.ts';
 import { personEvent, log, fullName, atHousehold } from './records.ts';
 import * as Stores from './stores.ts';
 import { afterLoad, byName } from './registry.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    paid: { o: Obligation; part: number };
+  }
+}
 // with a due-queue; a kind (KINDS) says when its term ends. The first kind is the heirs' share still owed (design.md, Handover and shares)
 
 /** An obligation's common fields (sim/obligations, @state st.obligations); each kind adds its own below. */

@@ -1,5 +1,5 @@
 // @sys sim/births [social]: conception, pregnancy, childbirth and nursing of married women, and of courting ones (VB-555): a child born to an
-import type { Household, Pawn, State } from '../types.ts';
+import type { Household, Pawn, State, Agent } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
@@ -29,6 +29,14 @@ import { initRelations } from './relations.ts';
 import { refreshRoles } from './heirs.ts';
 import { COURT } from './courting.ts';
 import { killPawn } from './lifecycle.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    born: { child: number; mother: number; father: number | null };
+    conceivedCourting: { woman: number; man: number };
+    placeBorn: { a: Agent; mother: number; hh: Household };
+  }
+}
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {

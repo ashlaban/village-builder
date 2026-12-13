@@ -18,6 +18,12 @@ import * as Stores from './stores.ts';
 import { free } from './agents.ts';
 import { pourAle, owing, bookAll } from './feast.ts';
 import { OCCASIONS, call, yard, dayOf, onEnd } from './occasions.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    spoke: { by: number; heard: number[] };
+  }
+}
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {

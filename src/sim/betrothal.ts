@@ -9,7 +9,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, HUNGER } from './rules.ts';
 import { on } from './events.ts';
 import { issue } from './commands.ts';
-import { declare } from './choices.ts';
+import { declareDecision } from './decisions.ts';
 import { fullName, spouseOf, unplanned, personEvent, holdingOf } from './records.ts';
 import { betrothedOf, wedBetrothed, unbetroth } from './marriage.ts';
 import { meansOf } from './matching.ts';
@@ -55,7 +55,7 @@ function livesThere(st: State, b: Betrothal) {
   if (!torp || torp.farmstead === null || !st.farmsteads[torp.farmstead].fields.length) return false;
   return meansOf(st, torp.id, [b.man, b.woman]).held >= BETROTH.winter;
 }
-declare('wed', {
+declareDecision('wed', {
   label: 'Marry and move',
   icon: 'family',
   who: (st, pawn) => betrothedOf(st, pawn) !== null,

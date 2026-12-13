@@ -6,7 +6,7 @@ const assert = require('assert');
 const VB = require('../src/load.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const Customs = VB['sim/customs'];
-const { ask } = VB['sim/decisions'];
+const { ask } = VB['sim/questions'];
 
 const map = Array.from({ length: 10 }, () => '..............');
 const st = tinyState(tinyWorld(map), [{ at: [3, 5], farms: 3 }], { seed: 7 });

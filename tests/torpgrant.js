@@ -2,7 +2,7 @@
 // Grant the torp (Kim, 7 Dec 2026; sim/torpgrant): a household's torp for its child, once roofed, waits for its head's Decision `grant`;
 // the grant books the house (two fields' worth) as an advance on the child's share, and the child moves in by its Decision "Move to
 // the torp" (sim/moving), the animals taken along added to the advance. A head not played weighs the grant at its season review
-// (VB-1793, sim/choices: its opinion of the child and its generosity, Terms.giftWeight) and holds it back below DECIDE.take. On a small
+// (VB-1793, sim/decisions: its opinion of the child and its generosity, Terms.giftWeight) and holds it back below DECIDE.take. On a small
 // constructed state, the torp test's village.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -57,7 +57,7 @@ function world(playHead) {
   // the played head: the roof makes the Decision ready, nothing moves until it is taken
   const { st, v, hh, heir, p } = world(true);
   const farms = st.farmsteads.length;
-  const before = Sim.choices(st, hh.holder).filter((d) => d.key === 'grant');
+  const before = Sim.decisions(st, hh.holder).filter((d) => d.key === 'grant');
   check(
     before.length >= 1 && before.every((d) => d.band === 'close'),
     `under the roof: Close (${JSON.stringify(before.map((d) => d.band))})`,
@@ -65,7 +65,7 @@ function world(playHead) {
   finishCottageStage(st, p);
   check(st.farmsteads.length === farms, 'the roof on: no farm raised before the grant');
   check(Projects.projectsOf(st, 'household', hh.id).includes(p), 'the torp waits, still the household’s');
-  const ds = Sim.choices(st, hh.holder).filter((d) => d.key === 'grant');
+  const ds = Sim.decisions(st, hh.holder).filter((d) => d.key === 'grant');
   check(
     ds.length >= 1 && ds[0].band === 'ready' && ds[0].args.to === heir && ds.slice(1).every((d) => d.args.to !== heir),
     `ready, for the heir (${JSON.stringify(ds)})`,
@@ -87,7 +87,7 @@ function world(playHead) {
   );
   // the heir moves by the Decision "Move to the torp" (sim/moving), once it has a winter's food: its home has none to spare yet
   check(st.pawns[heir].household === hh.id, 'granted, the heir has not moved: no food to bring');
-  const mv = Sim.choices(st, heir).find((d) => d.key === 'move');
+  const mv = Sim.decisions(st, heir).find((d) => d.key === 'move');
   check(
     mv && mv.title === 'Move to the torp' && mv.band !== 'ready',
     `the move waits (${mv && JSON.stringify(mv.prereqs)})`,
@@ -105,7 +105,7 @@ function world(playHead) {
     "the Decision on the head's record",
   );
   check(
-    Sim.choices(st, hh.holder).every((d) => d.key !== 'grant'),
+    Sim.decisions(st, hh.holder).every((d) => d.key !== 'grant'),
     'nothing left to grant',
   );
   const bad = checkState(st);
@@ -115,16 +115,16 @@ function world(playHead) {
   // a head not played: nothing at the roof; at its season review it weighs the grant: held back below DECIDE.take, granted past it,
   // and the heir, with a winter's food to bring, moves in at once
   const { st, hh, heir, p } = world(false),
-    Ch = VB['sim/choices'],
+    Ch = VB['sim/decisions'],
     take = Ch.DECIDE.take;
   hh.grain = { barley: 2000 };
   finishCottageStage(st, p);
   check(!st.pawns[heir].advance, 'not granted at the roof');
   Ch.DECIDE.take = 2;
-  Ch.reviewChoices(st, hh.holder);
+  Ch.reviewDecisions(st, hh.holder);
   check(!st.pawns[heir].advance, 'held back below the threshold');
   Ch.DECIDE.take = 0;
-  Ch.reviewChoices(st, hh.holder);
+  Ch.reviewDecisions(st, hh.holder);
   Ch.DECIDE.take = take;
   check(
     st.pawns[st.pawns[heir].household] !== undefined && st.households[st.pawns[heir].household].holder === heir,
@@ -136,14 +136,14 @@ function world(playHead) {
 {
   // a head not played may give the torp to another grown child when it weighs that child higher (Kim, 11 Dec 2026)
   const { st, hh, heir, p } = world(false),
-    Ch = VB['sim/choices'],
+    Ch = VB['sim/decisions'],
     take = Ch.DECIDE.take,
     meant = GRANT.meant;
   hh.grain = { barley: 2000 };
   finishCottageStage(st, p);
   GRANT.meant = -1;
   Ch.DECIDE.take = 0;
-  Ch.reviewChoices(st, hh.holder);
+  Ch.reviewDecisions(st, hh.holder);
   Ch.DECIDE.take = take;
   GRANT.meant = meant;
   const other = hh.members
