@@ -34,3 +34,18 @@ Populous small, seeds 1 2 3 5 7 9 11 42, 10 game years, totals over 8 islands at
 
 Steps 1-3 double the hand-days hired for projects; nothing else moves beyond noise. Step 4 (a servant for the year, paid more, when a
 child's farm is late) barely fires: a probe on seed 7 found 0-5 households building a farm for a child at any year end, 0-2 of them late.
+
+## A farm for each child: begun from 14, and some way off (13 Dec 2026)
+
+Same 8 islands, 10 game years, on main 9593b74 (grain spoils beyond a year). GitHub runs 49153357868, 49153821240. Totals at year 10.
+
+| | main | from 14 | + some way off |
+|---|---|---|---|
+| torps moved into (10 yrs) | 51 | 146 | 350 |
+| torps under way | 6 | 5 | 60 |
+| households | 707 | 734 | 780 |
+| living | 3,332 | 3,342 | 3,351 |
+| fields | 2,606 | 2,637 | 2,731 |
+| hungry days | 662 | 808 | 939 |
+| married couples | 670 | 661 | 674 |
+| villages lived in | 136 | 137 | 113 |
