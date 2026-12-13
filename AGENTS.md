@@ -115,15 +115,15 @@ Every tool under `tools/` answers `--help` with its options, without running: re
   month. Name every unit of time with its scale ("game week", "real month"); a bare "day" is a game day; never write a bare "week" or "month".
 - Ask the owner, do not read its state (Kim, 10 December 2026; `docs/testing.md`): a field fewer than
   ten modules read is its owner's, and a new read of it goes through a question the owner exports (`Stores.heldOf(hh, 'salt')`, `foodSum`). A hot loop may read the field itself with `// @reads FIELD: why` beside it; where the writer loads
-  after its readers a small early module holds the questions and says `// @asks FIELD: why` (`sim/standing`, `sim/pose`).
-  `tests/reads.js` counts the direct reads a module, and the counts may only fall. Fields every system reads (a pawn's household, a
+  after its readers a small early module holds the questions and says `// @asks FIELD: why` (`sim/standing`).
+  `tests/reads.js` counts the direct reads a module, and counts may only fall. Fields every system reads (a pawn's household, a
   household's members) are shared vocabulary and read freely.
 - A module declares what it owns beside its code (Kim, 12 December 2026): a verb's arguments and a field of `Household`, `Pawn`,
   `Farmstead`, `Agent` or `Village` that one module alone writes go in that module's `declare module '../types.ts' { interface ... }`
   block, not in `src/types.ts`, which keeps what several modules write.
 - A test of one mechanism builds a still world, reads tunables from their tables, and reports an outcome of the living village as a
-  target, not a gate (`docs/testing.md`, Three rules).
-- Interfaces are deep (Kim, 13 December 2026; `docs/architecture/stress-tests.md`, Principle 16): export a few questions and acts
+  target, not a gate (`docs/testing.md`).
+- Interfaces are deep (Kim, 13 December 2026; stress-tests Principle 16): export a few questions and acts
   in the caller's terms that each hide a lot (`foodSum`), not a getter a field, a pass-through, or calls to make in order.
 - Write through the owner: the module whose `@state` line names the field (VB-1942, `tools/lib/stateowners.js`:
   `@cache` marks a cache, which follows the same rule; `@of MODULE` a line kept outside its owner; `@open` a field no module owns yet).
