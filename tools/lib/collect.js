@@ -8,20 +8,20 @@ const fs = require('fs'),
 
 const COLLECT = {
   split: {
-    name: "Refactor: module splits, collected: each over the lint's line, split by its concerns",
+    name: 'Refactor: module boundaries, collected: each line a module to split by concern or a pair to merge back',
     arch: '-',
     size: 'L',
-    ref: "AGENTS.md, Conventions (a module's length and width; VB-413, VB-414, VB-415); BACKLOG.md, Refactor rules",
+    ref: 'AGENTS.md, Conventions (module boundaries; Kim, 13 Dec 2026); docs/architecture/stress-tests.md, Principle 16; BACKLOG.md, Refactor rules',
     goal:
-      "Each module listed is split by its concerns, not by the line count: it falls under the lint's line (15 exports) and " +
-      "leaves the lint baselines. A session takes one line: it names the module's responsibilities and where each belongs before any code moves, " +
-      'splits by them, and ticks the line',
+      'Each pair the lint flags (5 or more functions of one module used by one other module alone, tests/pairs-baseline.json) is merged ' +
+      'back into its user or narrowed to questions that hide a decision, and leaves the baseline; each module listed for a split is split ' +
+      'by its concerns. A session takes one line, says before any code moves what each function is for and where it belongs, and ticks the line',
     // taken only in a session with Kim (Kim, 25 November): `backlog.js next --unattended` leaves it out
     notes: [
       '- Flag: Kim takes part (Kim, 25 November): every split is taken in a session with Kim, not by an unattended run.',
     ],
     summary:
-      "The modules over the lint's line of length or width, a line each; a session splits one by its concerns and ticks it",
+      'The pairs the lint flags (5+ functions only one other module uses) and the splits planned, a line each; a session takes one with Kim and ticks it',
   },
   // a rule the code built that design.md does not say: a worker never edits design.md, so a design pass with Kim writes them (VB-1126)
   design: {

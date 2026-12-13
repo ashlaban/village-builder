@@ -62,7 +62,7 @@ of VB-1406 has landed (`docs/plans/VB-1406-overlap.md`, section 5); until then, 
   in `src/sim/notable.ts`, its icon and its word on the page; after VB-1946 one record declared by the module that emits it.
 - **A `Sim` name**: the module names what it gives the page in its namespace, `PAGE: ['name', ['nameOnSim', 'exportName']]` (VB-1944;
   `grep -rn "PAGE: \[" src`); `src/sim.ts` joins the lists in load order, throws on a name given twice, and keeps only what it composes
-  itself (the skip's aids, the reads through the actor view, `DEBUG`, `replay`). The width lint does not count a name given to the page alone.
+  itself (the skip's aids, the reads through the actor view, `DEBUG`, `replay`).
 - **A card's row** (a line of a person's, a farm's house or an open tile's card, a stat of a household on its farm's card): one
   `cardRow(card, place, row)` at load, in the feature's page file beside the code it shows (VB-1948; `page/cardrows`, which joins
   them by place, never by the order of `src/page.json`; `grep -rn "cardRow('" src/page`). The places are numbers with room between them;
@@ -77,8 +77,7 @@ of VB-1406 has landed (`docs/plans/VB-1406-overlap.md`, section 5); until then, 
 To time or count a function in Node, call `loadModules({ wrap })` from `tests/lib/load.js` before loading the simulation. Key each wrapper factory by module and export name, as in `tools/perf.js`.
 - Put the module in its load list and name what it owns or supplies in the first-line `@sys` declaration. Describe the boundary
   in terms of the work and state the module handles. A module that changes another's state calls the owner's operations.
-- A module has no cap on its length (VB-413): over 700 formatted lines (`src/` is formatted by Prettier, `npm run format`) the lint asks for an open line naming it in the split collector, "Refactor: module splits, collected", added by the task that
-  takes it there with `node tools/backlog.js collect split where=<key> what=...` (VB-414; Kim, 25 November). The same line is asked for when a module over 15 exports gains one (VB-415; the `sim` facade is not counted, nor an export read only by a registry: a job kind's `done`, a calendar entry's `run`, a verb's body; the list is `REGISTRIES` in `tests/lint.js`, VB-454). Put code where its concern lives, not where there is room.
+- A module has no cap on its length or on how many names it exports (Kim, 13 Dec 2026). The lint flags a pair of modules when 5 or more functions of one are used by the other alone (the page and the `Sim` facade count as users; a registry such as `sim/kinds` does not, `REGISTRIES` in `tests/lint.js`, VB-454): merge them back into their user, or narrow them to questions that hide a decision (Principle 16). If not now, the task adds a line with `node tools/backlog.js collect split where=<owner> what=...` to "Refactor: module boundaries, collected" (VB-1737). Put code where its concern lives, not where there is room.
 - A function is at most 60 formatted lines (VB-381; today's longer ones in `tests/function-baseline.json`, which only falls): split it into named steps.
 - Tunables: a table one domain reads lives in that domain's module with a `// @tunable NAME: meaning` line above it (VB-419;
   `grep -rn "@tunable" src`, the lint holds it for each table that left `sim/rules`); the tables several domains read (the calendar, `ECON`,

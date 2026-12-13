@@ -1,0 +1,16 @@
+{
+ "sim/graph -> sim/records": 8,
+ "sim/fields -> sim/fieldwork": 7,
+ "sim/green -> sim/routines": 5,
+ "sim/legs -> sim/agents": 11,
+ "sim/doing -> sim/agents": 11,
+ "sim/attention -> sim/agents": 8,
+ "sim/agents -> sim/journeys": 6,
+ "sim/away -> sim/journeys": 9,
+ "sim/seasonal -> sim/plans": 9,
+ "sim/farmclaims -> sim/moving": 5,
+ "sim/terms -> sim/heirs": 7,
+ "sim/terms -> sim/marriage": 5,
+ "sim/service -> sim/places": 6,
+ "sim/people -> sim/scenarios": 5
+}

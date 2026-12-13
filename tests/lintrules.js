@@ -67,39 +67,27 @@ for (const line of [
   assert.deepStrictEqual(counterUses(line, names), []);
 }
 
-// The width lint leaves out an export read by registries alone (VB-454).
-const { exportReaders, leftOut } = require('./lint-rules.js');
+// The boundaries lint (Kim, 13 Dec 2026): functions of a module used by one other module alone, by pair; a registry alone, two readers,
+// none, or a namespace passed whole do not count (VB-454 for the registries).
+const { exportReaders, soleUsers } = require('./lint-rules.js');
 const REG = { 'sim/kinds': 'job kinds', 'sim/clock': 'the calendar' };
+const fn = () => 0,
+  ns = { 'sim/fields': { hoed: fn, shared: fn, idle: fn, sown: fn, LIMIT: 3 } };
 const srcs = {
-  'sim/fields': "VB['sim/fields'] = (() => { return { hoed, shared, idle }; })();",
-  'sim/kinds': "const { hoed, shared } = VB['sim/fields'];",
-  'sim/clock': "const F = VB['sim/fields']; F.hoed(st); // VB['sim/fields'].idle",
-  'sim/plans': "const { shared } = VB['sim/fields'];",
-  sim: "const { idle } = VB['sim/fields'];",
+  'sim/fields': "VB['sim/fields'] = (() => { return { hoed, shared, idle, sown, LIMIT }; })();",
+  'sim/kinds': "const { hoed } = VB['sim/fields'];",
+  'sim/plans': "const { shared, sown, LIMIT } = VB['sim/fields'];",
+  sim: "const { shared } = VB['sim/fields'];",
 };
-const rd = exportReaders(srcs)['sim/fields'];
 assert.deepStrictEqual(
-  leftOut(['hoed', 'shared', 'idle'], rd, REG),
-  { hoed: ['sim/clock', 'sim/kinds'] },
-  'registries alone: left out; a second module or none: counted',
-);
-const whole = { 'sim/clock': "const A = VB['m']; run(A);" };
-assert.deepStrictEqual(
-  Object.keys(leftOut(['x'], exportReaders(whole).m, REG)),
-  ['x'],
-  'a namespace passed whole is read in full, by a registry here',
+  soleUsers(ns, exportReaders(srcs, new Set()), REG),
+  { 'sim/fields -> sim/plans': ['sown'] },
+  'one other reader: counted; a registry alone, two readers (the facade among them), none, or a constant: not',
 );
 assert.deepStrictEqual(
-  leftOut(['x'], exportReaders({ ...whole, p: "VB['m'].x" }).m, REG),
+  soleUsers(ns, exportReaders({ ...srcs, p: "const A = VB['sim/fields']; run(A);" }, new Set()), REG),
   {},
-  'a non-registry reader counts',
-);
-// VB-1944: a name given to the page (its module's PAGE list) and read by no other module, or by registries alone, is left out, and so is
-// the PAGE list; a given name another module reads counts
-assert.deepStrictEqual(
-  leftOut(['hoed', 'shared', 'idle', 'PAGE'], rd, REG, ['idle', 'shared', 'hoed']),
-  { hoed: ['sim', 'sim/clock', 'sim/kinds'], idle: ['sim'], PAGE: ['sim'] },
-  'given to the facade alone: left out',
+  'a namespace passed whole is read in full',
 );
 {
   // the split collector: an unticked line naming the key splits it; a ticked line, or a line of another collector, does not
