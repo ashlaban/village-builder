@@ -466,7 +466,7 @@ const held = (id: string, unit: string, rest: Partial<GoodSpec> = {}) =>
     store: id,
     ...rest,
   });
-held('hay', 'load', { estate: false }); // the barn's (VB-1706): mown and carried home (sim/meadows), fed and spoilt (sim/byre); not handed on (as before)
+held('hay', 'load'); // the barn's (VB-1706): mown and carried home (sim/meadows), fed and spoilt (sim/byre); handed on as other goods (Kim, 13 Dec)
 held('meals', 'ration'); // cooked
 held('flour', 'ration'); // ground on the quern (VB-009, sim/quern)
 held('peat', 'load'); // the peat stack (VB-367)
