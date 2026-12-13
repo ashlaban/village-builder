@@ -1,0 +1,111 @@
+diff --git a/src/sim/fair.ts b/src/sim/fair.ts
+index 18e2e53..0d07f2e 100644
+--- a/src/sim/fair.ts
++++ b/src/sim/fair.ts
+@@ -96,7 +96,10 @@ const FAIR = {
+   answerHours: 1,
+ };
+ const TOLERANCE = 1e-9;
+-const worth = (good: string) => Norms.norm('worth', good);
++const worth = (good: string) => (good === 'grain' && priceAt !== null && curSt ? Stores.grainPrice(curSt, priceAt) : Norms.norm('worth', good));
++// PROTOTYPE (VB_GRAINPRICE): the village whose grain price the fair's reckoning reads now, set around a packing and a swap
++let priceAt: number | null = null,
++  curSt: State | null = null;
+ const quantum = (good: string) => Goods.goodOf(good).quantum;
+ const weightOf = (good: string) => FAIR.weight[Goods.goodOf(good).lump as keyof typeof FAIR.weight];
+ const isAnimal = (good: string) => Goods.goodOf(good).unit === 'head';
+@@ -177,7 +180,11 @@ VB.counter(
+ // What giving up a quantum of `good` costs household hh by need, against its customary worth; null when it has none to spare
+ function cost(st: State, hh: Household, good: string) {
+   VB.count.fairPack++;
+-  return spare(st, hh, good) + TOLERANCE < quantum(good) ? null : -needValue(st, hh, good, -1) / worth(good);
++  curSt = st;
++  priceAt = Stores.villageOfHh(st, hh);
++  const r = spare(st, hh, good) + TOLERANCE < quantum(good) ? null : -needValue(st, hh, good, -1) / worth(good);
++  priceAt = null;
++  return r;
+ }
+ // A quantum of `good` taken from household hh's store into a lot, through sim/stores with the reason 'fair'
+ function packLot(st: State, hh: Household, good: string): Lot {
+@@ -444,7 +451,11 @@ function swapLoads(st: State, c: CommandOf<'swap'>) {
+     b = takeOut(ql, wants.good, wants.n * quantum(wants.good));
+   for (const x of a) ql.lots.push({ ...x, got: true });
+   for (const x of b) pl.lots.push({ ...x, got: true });
++  const occ = st.occasions.find((o) => o.id === st.agents[from].occasion);
++  curSt = st;
++  priceAt = occ ? occ.village : null; // the host's price books the residual
+   const { give: wg, get: wt } = worthOf(gives, wants);
++  priceAt = null;
+   if (wg > wt) book(st, from, to, wg - wt);
+   else if (wt > wg) book(st, to, from, wt - wg);
+   const hp = st.households[pl.household],
+diff --git a/src/sim/stores.ts b/src/sim/stores.ts
+index 710151c..bf4cec6 100644
+--- a/src/sim/stores.ts
++++ b/src/sim/stores.ts
+@@ -1204,7 +1204,42 @@ function short(st: State, holder: Holder, kind: HolderKind, good: string, left:
+ VB.migration(60, heapsLoaded); // an older save's heap of no rock, and its quern's `rock` (VB-733)
+ VB.migration(61, stakesLoaded); // an older save's stakes: lying at their holders' homes (VB-1696)
+ const X_PAGE = ['grainOf', 'heldGoods'] as const;
++// ---- PROTOTYPE (thread "Playtest toward a smith and fair merchant", 13 Dec 2026; VB_GRAINPRICE=1): grain of variable worth ----
++// A village's price of a sack of grain, in rations of customary worth (custom's 10 when off): 10 x (GP.ref / years)^GP.e within
++// [GP.lo, GP.hi] x 10, where `years` is the grain its households hold (threshed and in sheaves) a head, in years of eating a ration a game
++// day. Read once a game day for every village. Not saved: a reading of the stores.
++const ENV = ((globalThis as any).process?.env || {}) as Record<string, string>;
++const GP = { on: ENV.VB_GRAINPRICE === '1', ref: +(ENV.VB_GP_REF || 1), e: +(ENV.VB_GP_E || 0.5), lo: +(ENV.VB_GP_LO || 0.25), hi: +(ENV.VB_GP_HI || 3) };
++let gpDay = -1;
++const gpByV = new Map<number, number>();
++function grainPrice(st: State, vid: number | null | undefined): number {
++  if (!GP.on || vid === null || vid === undefined) return 10;
++  const day = Math.floor(st.t / 24);
++  if (day !== gpDay) {
++    gpDay = day;
++    gpByV.clear();
++    const g = new Map<number, number>(), n = new Map<number, number>();
++    for (const hh of st.households) {
++      if (hh.dissolved || hh.farmstead === null || !hh.members.length) continue;
++      const v = st.farmsteads[hh.farmstead].village;
++      let sh = 0;
++      for (const x of hh.unthreshed || []) sh += +x || 0;
++      g.set(v, (g.get(v) || 0) + grainOf(hh) + sh);
++      n.set(v, (n.get(v) || 0) + hh.members.length);
++    }
++    for (const [v, heads] of n) {
++      const years = Math.max(1e-3, (g.get(v) || 0) / Math.max(1, heads) / 48);
++      gpByV.set(v, 10 * Math.min(GP.hi, Math.max(GP.lo, Math.pow(GP.ref / years, GP.e))));
++    }
++  }
++  return gpByV.get(vid) ?? 10;
++}
++const villageOfHh = (st: State, hh: Household) => (hh.dissolved || hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village);
++
+ export {
++  GP,
++  grainPrice,
++  villageOfHh,
+   X_PAGE as PAGE,
+   takeHay,
+   passShoes,
+diff --git a/src/sim/woodsale.ts b/src/sim/woodsale.ts
+index 87e44f0..b206b6e 100644
+--- a/src/sim/woodsale.ts
++++ b/src/sim/woodsale.ts
+@@ -227,14 +227,15 @@ function boughtHome(st: State, j: Job, hh: Household) {
+   const got = Stores.take(st, from, b.good, n, { kind: 'sale', to: st.farmsteads[hh.farmstead].name });
+   Stores.put(st, hh, b.good, got, { kind: 'sale', from: st.farmsteads[from.farmstead].name });
+   const owed = unitPrice(st, b.good) * got,
+-    grain = Math.min(owed, Math.max(0, Stores.grainOf(hh) - floorOf(st, hh)));
++    perRation = Stores.grainPrice(st, Stores.villageOfHh(st, hh)) / 10, // PROTOTYPE: worth of a ration of grain where the buyer lives
++    grain = Math.min(owed / perRation, Math.max(0, Stores.grainOf(hh) - floorOf(st, hh)));
+   if (grain > TOLERANCE) {
+     const parts: Record<string, number> = {};
+     const paid = Stores.takeSpare(st, hh, grain, { kind: 'sale', to: st.farmsteads[from.farmstead].name }, parts);
+     Stores.put(st, from, 'grain', paid, { kind: 'sale', from: st.farmsteads[hh.farmstead].name }, parts);
+   }
+-  if (owed - grain > TOLERANCE && from.holder !== null && hh.holder !== null && from.holder !== hh.holder)
+-    book(st, from.holder, hh.holder, owed - grain);
++  if (owed - grain * perRation > TOLERANCE && from.holder !== null && hh.holder !== null && from.holder !== hh.holder)
++    book(st, from.holder, hh.holder, owed - grain * perRation);
+   const S = salesOf(st, b.good);
+   S.sales++;
+   S.units += got;
