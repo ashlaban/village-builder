@@ -17,6 +17,7 @@ import type { Making } from './makings.ts';
 import * as M_sim_claims from './claims.ts';
 import { winterNeed } from './herds.ts';
 import * as Stores from './stores.ts';
+import * as Hands from './hands.ts';
 import * as Targets from './targets.ts';
 import * as Facilities from './facilityrecords.ts';
 import { outbuildingWhy } from './outbuildings.ts';
@@ -138,7 +139,11 @@ function targetsMet(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead,
 function surplusOf(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, c: Cal) {
   const met = targetsMet(st, plan, hh, f, c),
     food = foodSpare(st, hh) >= 0,
-    idle = idleShare(st, hh, c) + torpShare(st, hh) > MENU.idle;
+    // hands idle, or grain to hire them with: a season of HIRE.most hands' working days at the project wage (Kim, 13 Dec 2026: grain
+    // buys hours; sim/hands hireForProject)
+    idle =
+      idleShare(st, hh, c) + torpShare(st, hh) > MENU.idle ||
+      Hands.spareForHire(st, hh) >= Hands.projectWageFor(WORK[1] - WORK[0]) * Hands.HIRE.most * SEASON_DAYS;
   return { met, food, idle, all: met && food && idle };
 }
 // The heir a farm would be built for: an adult of the household at home, holding no farm nor to have a plot, among those the custom of

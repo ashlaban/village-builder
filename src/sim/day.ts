@@ -1141,6 +1141,10 @@ function allotDays(st: State, ids: Iterable<number>, c: Cal) {
   // once every day is allotted, so that the heads asked answer by their own (VB-470)
   if (ask)
     for (const [id, short] of ask) if (!st.households[id].dissolved) Hands.askFor(st, st.households[id], short, c);
+  // then hands hired for projects, paid in grain (Kim, 13 Dec 2026: grain buys hours)
+  if (ask)
+    for (const id of [...ids].sort((x, y) => x - y))
+      if (st.households[id] && !st.households[id].dissolved) Hands.hireForProject(st, st.households[id]);
 }
 VB.counter(
   'eveningAsk',

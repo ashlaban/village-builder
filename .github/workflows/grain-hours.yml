@@ -1,0 +1,41 @@
+# THROWAWAY (thread "Playtest toward a smith and fair merchant", 13 Dec 2026): hands hired for projects, paid in grain, against main
+# 68e413c; arm nogate = hiring without the project menu's grain gate. Populous small, 10 game years, docs/mocks/grain-hours/hire.js.
+# Removed before any merge.
+name: Grain hours
+on:
+  push:
+    branches: [claude/project-thread-np6cml]
+    paths: ['.github/workflows/grain-hours.yml']
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [base, hire, nogate]
+        seed: [1, 2, 3, 5, 7, 9, 11, 42]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: tree
+        run: |
+          if [ "${{ matrix.arm }}" = base ]; then git worktree add ../tree 68e413c; else git worktree add ../tree HEAD; fi
+          cd ../tree && npm ci --ignore-scripts --no-audit --no-fund
+          if [ "${{ matrix.arm }}" = nogate ]; then
+            perl -0pi -e 's/\|\|\s*Hands\.spareForHire\(st, hh\) >= [^;]*;/;/' src/sim/projectmenu.ts
+            grep -n "spareForHire" src/sim/projectmenu.ts || echo "gate removed"
+          fi
+      - name: run
+        working-directory: ../tree
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          VBROOT=$PWD node "$GITHUB_WORKSPACE/docs/mocks/grain-hours/hire.js" ${{ matrix.seed }} 10 small 2>/dev/null | tee "$GITHUB_WORKSPACE/out/${{ matrix.arm }}-${{ matrix.seed }}.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gh-${{ matrix.arm }}-${{ matrix.seed }}
+          path: out/
