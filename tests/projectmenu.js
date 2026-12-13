@@ -233,9 +233,28 @@ function surplusState() {
   }
   hh.workHours = [c.year * 4 + c.season, 0, hands * (WORK[1] - WORK[0]) * SEASON_DAYS * 0.8]; // lint-allow: owner busy four fifths
   assert.strictEqual(A.surplusOf(st, plan, hh, f, c).idle, false);
+  // grain enough to hire hands opens the menu to the heir's farm alone (Kim, 13 Dec 2026: an ambitious head hires to get it done)
+  assert.strictEqual(VB['sim/hands'].canHire(st, hh), true);
   P.reviewed(st, plan, c);
-  assert.strictEqual(Projects.ownOf(st, hh.id), null, 'no project without idle hands');
+  const p = Projects.ownOf(st, hh.id);
+  assert.ok(p === null || p.what === 'plot', `busy hands with grain to hire: only the heir's farm (${p && p.what})`);
   assert.strictEqual(plan.aim.surplus, false);
+}
+// ... and without grain to hire with, none
+{
+  const { st, hh, f, plan, c } = surplusState();
+  let hands = 0;
+  for (const id of hh.members) {
+    const q = st.pawns[id];
+    if (q.alive && !q.retired && q.age >= 14 && q.age < 60) hands++;
+  }
+  hh.workHours = [c.year * 4 + c.season, 0, hands * (WORK[1] - WORK[0]) * SEASON_DAYS * 0.8]; // lint-allow: owner busy four fifths
+  // grain only a little beyond the floor and the means to marry: food to spare, but not a season of hands' wages
+  const keep = VB['sim/hunger'].floorOf(st, hh) + 1.5 * VB['sim/fieldplans'].yearlyRations(st, hh) + 20;
+  Stores.take(st, hh, 'grain', Stores.grainOf(hh) - keep, 'spoilage');
+  assert.strictEqual(VB['sim/hands'].canHire(st, hh), false);
+  P.reviewed(st, plan, c);
+  assert.strictEqual(Projects.ownOf(st, hh.id), null, 'no project without idle hands or grain to hire');
 }
 
 // a member betrothed on the promise of a torp (Kim, 8 Dec 2026): its farm is the one project offered
@@ -269,7 +288,10 @@ function surplusState() {
       `no storehouse nor barn while an heir waits for a farm (Kim, 7 Dec 2026): ${all.map((x) => x.what)}`,
     );
     {
-      assert.ok(near(o.weight, (ranked >= 2 ? 2 : 1) * 1.5), `the heir's farm weighs ${o.weight}`);
+      // generosity 1.5 x ambition (1 + trait) x the children who will need a farm (Kim, 13 Dec 2026: trait and situation)
+      const amb = 1 + Traits.of(st, hh.holder, 'ambition'),
+        kids = Math.max(1, A.waitingChildren(st, hh));
+      assert.ok(near(o.weight, (ranked >= 2 ? 2 : 1) * 1.5 * amb * kids), `the heir's farm weighs ${o.weight}`);
       assert.strictEqual(
         issue(st, {
           actor: hh.holder,
@@ -290,6 +312,19 @@ function surplusState() {
         "among the village's plots under way",
       );
       assert.deepStrictEqual(checkState(st), [], 'invariants with a plot for the heir');
+      // its farm late for the heir's marriage (heir 20 or older), with grain to spare: the head takes a servant even with hands enough
+      // (Kim, 13 Dec 2026: an ambitious head hires to get its projects done)
+      {
+        const Service = VB['sim/service'],
+          q = st.pawns[heir],
+          was = q.age;
+        q.age = 19; // lint-allow: owner the heir not yet of the age its farm is planned for
+        const before = Service.handsPerField(st, hh) < Service.SERVICE.short;
+        if (!before) assert.strictEqual(Service.shortOf(st, hh), false, 'not short while the heir is under 20');
+        q.age = 22; // lint-allow: owner the heir two years past it: the farm late
+        assert.strictEqual(Service.shortOf(st, hh), true, 'a servant wanted: the farm is late');
+        q.age = was; // lint-allow: owner
+      }
       // its tasks are the plot's, posted as every plot's are, on tiles of the map (none of the household's land project's)
       // (the tasks seen over two days: a quick plot's foundation may be done, its walls waiting on timber, by the second day's end)
       const jobs = new Set();

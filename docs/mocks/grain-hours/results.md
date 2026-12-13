@@ -15,3 +15,22 @@ Reading: heads with surplus hire about 20 hand-days a year per island for their 
 households unchanged, hungry days +0.01 a household-year (within the runs' spread: islands differ by up to 5% either way). The gate added
 nothing, so it is left out. The bound is the pool: only the landless and households short of a year's grain work for grain, about 10
 adults an island, since grain is worth little to the rest (96% hold more than two years). Grain held stays ~4.5 years a head.
+
+## Ambition: hands and servants for a child's farm (13 Dec 2026, PR 907)
+
+Populous small, seeds 1 2 3 5 7 9 11 42, 10 game years, totals over 8 islands at year 10 (GitHub runs 49100638089, 49102157663).
+
+| | main | steps 1-3 | + step 4 |
+|---|---|---|---|
+| living | 3,379 | 3,401 | 3,412 |
+| households | 705 | 719 | 721 |
+| hungry days | 506 | 508 | 506 |
+| fields | 2,685 | 2,679 | 2,681 |
+| project hand-days (10 yrs) | 1,580 | 3,290 | 3,312 |
+| field hand-days | 651 | 580 | 573 |
+| wages paid (rations) | 5,047 | 8,230 | 8,345 |
+| young adults' own stores | 76,026 | 83,990 | 78,684 |
+| married couples | 685 | 682 | 691 |
+
+Steps 1-3 double the hand-days hired for projects; nothing else moves beyond noise. Step 4 (a servant for the year, paid more, when a
+child's farm is late) barely fires: a probe on seed 7 found 0-5 households building a farm for a child at any year end, 0-2 of them late.
