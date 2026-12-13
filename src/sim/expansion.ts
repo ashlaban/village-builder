@@ -38,7 +38,7 @@ import {
   siteWalls,
 } from './cottageplan.ts';
 import { setStones } from './ground.ts';
-import { jobs, sharedRule } from './tasks.ts';
+import { kind, jobs, sharedRule } from './tasks.ts';
 // a plot under way is a project plan of its village (sim/plans, VB-123), a plot built a record in village.plots; who gets a plot, and the
 // moving round's plots, are sim/allotment's; the cottage's stages themselves, a plot's and a settler household's, sim/cottageplan's
 
@@ -487,56 +487,76 @@ function plotWork(st: State, holder: unknown, at: number, c: Cal, post: Post) {
 }
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).
 const KINDS = {
-  fell: {
-    verb: 'Felling trees',
-    go: 'Going to fell trees',
-    name: 'Fell trees',
-    at: ['woods'],
-    needs: [],
-    gives: ['timber'],
-    label: 'Fell',
-    anim: 'chop',
-    hours: 10,
-    hands: Infinity,
-    type: 'wood',
-    // also a household's step, on a wood broken to a field (VB-1525; sim/projects' landProject posts it, sim/newground ends it) or on a
-    // settler's forest site while it lives in its booth (VB-786: finishOwnClearing); a plot's step ends in finishStep (plotted)
-    project: true,
-    worked: (st: State, j: Job) => j.farm && workStake(st, j),
-    done: (st: State, j: Job, hh: Household) => {
-      const plan = Projects.onProject(st, j);
-      if (!plan) return;
-      if (plan.what === 'field' && j.farm && hh && !homeSite(st, hh)) finishFell(st, j.farm, hh, plan);
-      else finishOwnClearing(st, j, hh);
+  fell: kind({
+    words: {
+      verb: 'Felling trees',
+      go: 'Going to fell trees',
+      name: 'Fell trees',
+      label: 'Fell',
     },
-    available: plotWork,
-  },
-  grub: {
-    verb: 'Grubbing out stumps',
-    go: 'Going to grub out stumps',
-    name: 'Grub out stumps',
-    at: ['land'],
-    needs: [],
-    gives: [],
-    label: 'Grub',
-    anim: 'hoe',
-    hours: 6,
-    hands: Infinity,
-    type: 'tilling',
-    field: true,
-    spot: onField,
-    // also a household's step, on a wood broken to a field (VB-1525; sim/projects' landProject posts it, sim/newground ends it) or on a
-    // settler's forest site while it lives in its booth (VB-786: finishOwnClearing); a plot's step ends in finishStep (plotted)
-    project: true,
-    worked: (st: State, j: Job) => j.farm && workStake(st, j),
-    done: (st: State, j: Job, hh: Household) => {
-      const plan = Projects.onProject(st, j);
-      if (!plan) return;
-      if (plan.what === 'field' && j.farm && hh && !homeSite(st, hh)) finishGrub(st, j.farm, hh, plan);
-      else finishOwnClearing(st, j, hh);
+    where: {
+      at: ['woods'],
+      needs: [],
+      gives: ['timber'],
+      anim: 'chop',
     },
-    available: plotWork,
-  },
+    work: {
+      hours: 10,
+      hands: Infinity,
+      type: 'wood',
+      // also a household's step, on a wood broken to a field (VB-1525; sim/projects' landProject posts it, sim/newground ends it) or on a
+      // settler's forest site while it lives in its booth (VB-786: finishOwnClearing); a plot's step ends in finishStep (plotted)
+      project: true,
+    },
+    find: {
+      available: plotWork,
+    },
+    ends: {
+      worked: (st: State, j: Job) => j.farm && workStake(st, j),
+      done: (st: State, j: Job, hh: Household) => {
+        const plan = Projects.onProject(st, j);
+        if (!plan) return;
+        if (plan.what === 'field' && j.farm && hh && !homeSite(st, hh)) finishFell(st, j.farm, hh, plan);
+        else finishOwnClearing(st, j, hh);
+      },
+    },
+  }),
+  grub: kind({
+    words: {
+      verb: 'Grubbing out stumps',
+      go: 'Going to grub out stumps',
+      name: 'Grub out stumps',
+      label: 'Grub',
+    },
+    where: {
+      at: ['land'],
+      needs: [],
+      gives: [],
+      anim: 'hoe',
+      field: true,
+      spot: onField,
+    },
+    work: {
+      hours: 6,
+      hands: Infinity,
+      type: 'tilling',
+      // also a household's step, on a wood broken to a field (VB-1525; sim/projects' landProject posts it, sim/newground ends it) or on a
+      // settler's forest site while it lives in its booth (VB-786: finishOwnClearing); a plot's step ends in finishStep (plotted)
+      project: true,
+    },
+    find: {
+      available: plotWork,
+    },
+    ends: {
+      worked: (st: State, j: Job) => j.farm && workStake(st, j),
+      done: (st: State, j: Job, hh: Household) => {
+        const plan = Projects.onProject(st, j);
+        if (!plan) return;
+        if (plan.what === 'field' && j.farm && hh && !homeSite(st, hh)) finishGrub(st, j.farm, hh, plan);
+        else finishOwnClearing(st, j, hh);
+      },
+    },
+  }),
 };
 const X_PAGE = ['plotProgress'] as const;
 jobs('sim/expansion', KINDS, { fell: 230, grub: 240 });

@@ -21,7 +21,7 @@ import { issue } from './commands.ts';
 import { emit } from './events.ts';
 import { spareDays } from './hunger.ts';
 import { leaves, age } from './records.ts';
-import { jobs } from './tasks.ts';
+import { kind, jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -264,67 +264,91 @@ Rules.contribute({
 });
 // The job kind (sim/kinds registers it; its fields are described there): a boiling at the spring, its salt carried home in a basket.
 const KINDS: Record<string, JobKind> = {
-  boilsalt: {
-    verb: 'Boiling salt',
-    go: 'Going to the salt spring',
-    name: 'Boil salt at the spring',
-    at: ['spring'],
-    needs: ['firewood'],
-    gives: ['salt'],
-    label: 'Salt',
-    anim: 'axe',
-    hours: SALT.hours,
-    hands: 1,
-    type: 'upkeep',
-    spot: onTile('pit'),
-    urgency: () => SALT.urgency,
-    // the boiling done (VB-1748: made where the work is done): the tree its fire burnt is felled (none if it was cut meanwhile: the pan
-    // was fed with brush), and its measures are the basket's
-    make: (st: State, a: Agent, j: Job) => {
-      if (j.fuel !== undefined && j.fuel >= 0 && st.w.trees[j.fuel] > 0) fellTree(st, j.fuel);
-      a.load = SALT.yield;
+  boilsalt: kind({
+    words: {
+      verb: 'Boiling salt',
+      go: 'Going to the salt spring',
+      name: 'Boil salt at the spring',
+      label: 'Salt',
     },
-    // from spring to autumn, while the household wants salt and a spring in reach has wood beside it
-    when: (st: State, hh: Household, c: Cal) => SALT.seasons.includes(c.season),
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (!wants(st, hh)) return;
-      const s = springOf(st, hh, f);
-      if (s < 0) return;
-      const fuel = fuelTile(st, hh, f, s);
-      if (fuel >= 0) post(`boilsalt:h${hh.id}`, s, { farm: f, fuel });
+    where: {
+      at: ['spring'],
+      needs: ['firewood'],
+      gives: ['salt'],
+      anim: 'axe',
+      spot: onTile('pit'),
     },
-  },
+    work: {
+      hours: SALT.hours,
+      hands: 1,
+      type: 'upkeep',
+    },
+    find: {
+      // from spring to autumn, while the household wants salt and a spring in reach has wood beside it
+      when: (st: State, hh: Household, c: Cal) => SALT.seasons.includes(c.season),
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+        if (!wants(st, hh)) return;
+        const s = springOf(st, hh, f);
+        if (s < 0) return;
+        const fuel = fuelTile(st, hh, f, s);
+        if (fuel >= 0) post(`boilsalt:h${hh.id}`, s, { farm: f, fuel });
+      },
+    },
+    value: {
+      urgency: () => SALT.urgency,
+    },
+    ends: {
+      // the boiling done (VB-1748: made where the work is done): the tree its fire burnt is felled (none if it was cut meanwhile: the pan
+      // was fed with brush), and its measures are the basket's
+      make: (st: State, a: Agent, j: Job) => {
+        if (j.fuel !== undefined && j.fuel >= 0 && st.w.trees[j.fuel] > 0) fellTree(st, j.fuel);
+        a.load = SALT.yield;
+      },
+    },
+  }),
   // a boiling on a salt trip: as boilsalt, its salt kept by the pawn at the spring (its stay's carry) and brought home at the stay's end
-  boilaway: {
-    verb: 'Boiling salt',
-    go: 'Going to the salt spring',
-    name: 'Boil salt on a salt trip',
-    at: ['spring'],
-    needs: ['firewood'],
-    gives: ['salt'],
-    label: 'Salt',
-    anim: 'axe',
-    hours: SALT.hours,
-    hands: 1,
-    type: 'upkeep',
-    spot: onTile('pit'),
-    urgency: () => SALT.urgency,
-    done: (st: State, j: Job, hh: Household) => {
-      if (j.fuel !== undefined && j.fuel >= 0 && st.w.trees[j.fuel] > 0) fellTree(st, j.fuel);
-      const s = tripOf(st, hh);
-      if (!s) return; // its boiler gone home or dead meanwhile: the salt is lost with the fire
-      emit(st, 'carryAway', { stay: s, good: 'salt', n: SALT.yield }); // sim/away keeps it with the stay
+  boilaway: kind({
+    words: {
+      verb: 'Boiling salt',
+      go: 'Going to the salt spring',
+      name: 'Boil salt on a salt trip',
+      label: 'Salt',
     },
-    // while a pawn of the household stays at the spring for salt and carries less than the trip's want; a tree beside it to burn
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      const s = tripOf(st, hh),
-        spring = hh.saltAt ? hh.saltAt.far : -1;
-      if (!s || s.back || spring === undefined || spring < 0 || carried(s) >= Math.max(SALT.yield, tripWant(st, hh)))
-        return;
-      const fuel = fuelTile(st, hh, f, spring);
-      if (fuel >= 0) post(`boilaway:h${hh.id}`, spring, { farm: f, fuel });
+    where: {
+      at: ['spring'],
+      needs: ['firewood'],
+      gives: ['salt'],
+      anim: 'axe',
+      spot: onTile('pit'),
     },
-  },
+    work: {
+      hours: SALT.hours,
+      hands: 1,
+      type: 'upkeep',
+    },
+    find: {
+      // while a pawn of the household stays at the spring for salt and carries less than the trip's want; a tree beside it to burn
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+        const s = tripOf(st, hh),
+          spring = hh.saltAt ? hh.saltAt.far : -1;
+        if (!s || s.back || spring === undefined || spring < 0 || carried(s) >= Math.max(SALT.yield, tripWant(st, hh)))
+          return;
+        const fuel = fuelTile(st, hh, f, spring);
+        if (fuel >= 0) post(`boilaway:h${hh.id}`, spring, { farm: f, fuel });
+      },
+    },
+    value: {
+      urgency: () => SALT.urgency,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household) => {
+        if (j.fuel !== undefined && j.fuel >= 0 && st.w.trees[j.fuel] > 0) fellTree(st, j.fuel);
+        const s = tripOf(st, hh);
+        if (!s) return; // its boiler gone home or dead meanwhile: the salt is lost with the fire
+        emit(st, 'carryAway', { stay: s, good: 'salt', n: SALT.yield }); // sim/away keeps it with the stay
+      },
+    },
+  }),
 };
 M_sim_methods.labour(KINDS.boilaway);
 // the trips that make their good at the work go on from the world (VB-1749: sim/methods trip)

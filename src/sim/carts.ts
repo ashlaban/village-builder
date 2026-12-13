@@ -12,7 +12,7 @@ import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
 import { hasTeam } from './herds.ts';
 import * as Lying from './lying.ts';
-import { jobs } from './tasks.ts';
+import { kind, jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -319,61 +319,89 @@ const worst = (st: State, hh: Household) =>
 const KINDS: Record<string, JobKind> = {
   // A cart left standing on the road (VB-649): a goal of the household's while one stands (sim/lying BRING, VB-1814), its lying carts
   // the stray method's. A hand walks to it, takes it up with the team and leads both home; it is free (and the team) once at the house.
-  leftCart: {
-    verb: 'Taking up the cart',
-    go: 'Going for a cart left standing',
-    name: 'Fetch a cart left standing',
-    at: ['road'],
-    needs: [],
-    gives: ['cart'],
-    hours: 0.5,
-    label: 'Cart',
-    type: 'upkeep',
-    hands: 1,
-    urgency: (st: State, j, c, U) => U.haul,
-  },
-  cart: {
-    verb: 'Building a cart',
-    go: 'Going to build the cart',
-    name: 'Build a cart',
-    at: ['farm'],
-    needs: ['timber'],
-    gives: ['cart'],
-    label: 'Cart',
-    anim: 'mallet',
-    hours: CART.hours.hand,
-    hands: 2,
-    type: 'wood',
-    craft: 'building', // VB-360
-    project: true,
-    spot: atHouse,
-    done: (st: State, j, hh: Household) => Projects.stepEnds(st, j, hh, cartBuilt),
-  },
-  mendcart: {
-    verb: 'Mending the cart',
-    go: 'Going to mend the cart',
-    name: 'Mend the cart',
-    at: ['farm'],
-    needs: ['cart'],
-    gives: ['cart'],
-    label: 'Cart',
-    anim: 'mallet',
-    hours: CART.mendHours,
-    hands: 1,
-    type: 'upkeep',
-    spot: atHouse,
-    urgency: (st: State, j, c, U) => U.repair,
-    done: (st: State, j, hh: Household) => {
-      const w = worst(st, hh),
-        i = w ? hh.carts.indexOf(w) : -1,
-        c = hh.carts[i];
-      if (c && c.cond < CART.mendAt) keepCart(st, c, 1);
+  leftCart: kind({
+    words: {
+      verb: 'Taking up the cart',
+      go: 'Going for a cart left standing',
+      name: 'Fetch a cart left standing',
+      label: 'Cart',
     },
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      const w = f.household === hh.id ? worst(st, hh) : null;
-      if (w && w.cond < CART.mendAt) post(`mendcart:f${f.id}`, f.house, { farm: f });
+    where: {
+      at: ['road'],
+      needs: [],
+      gives: ['cart'],
     },
-  },
+    work: {
+      hours: 0.5,
+      type: 'upkeep',
+      hands: 1,
+    },
+    value: {
+      urgency: (st: State, j, c, U) => U.haul,
+    },
+  }),
+  cart: kind({
+    words: {
+      verb: 'Building a cart',
+      go: 'Going to build the cart',
+      name: 'Build a cart',
+      label: 'Cart',
+    },
+    where: {
+      at: ['farm'],
+      needs: ['timber'],
+      gives: ['cart'],
+      anim: 'mallet',
+      spot: atHouse,
+    },
+    work: {
+      hours: CART.hours.hand,
+      hands: 2,
+      type: 'wood',
+      craft: 'building', // VB-360
+      project: true,
+    },
+    ends: {
+      done: (st: State, j, hh: Household) => Projects.stepEnds(st, j, hh, cartBuilt),
+    },
+  }),
+  mendcart: kind({
+    words: {
+      verb: 'Mending the cart',
+      go: 'Going to mend the cart',
+      name: 'Mend the cart',
+      label: 'Cart',
+    },
+    where: {
+      at: ['farm'],
+      needs: ['cart'],
+      gives: ['cart'],
+      anim: 'mallet',
+      spot: atHouse,
+    },
+    work: {
+      hours: CART.mendHours,
+      hands: 1,
+      type: 'upkeep',
+    },
+    find: {
+      available: (st: State, hh: Household, f: Farmstead, c, post) => {
+        const w = f.household === hh.id ? worst(st, hh) : null;
+        if (w && w.cond < CART.mendAt) post(`mendcart:f${f.id}`, f.house, { farm: f });
+      },
+    },
+    value: {
+      urgency: (st: State, j, c, U) => U.repair,
+    },
+    ends: {
+      done: (st: State, j, hh: Household) => {
+        const w = worst(st, hh),
+          i = w ? hh.carts.indexOf(w) : -1,
+          c = hh.carts[i];
+        if (c && c.cond < CART.mendAt) keepCart(st, c, 1);
+      },
+    },
+  }),
 };
 M_sim_methods.bring(KINDS.leftCart, 'leftCart', {
   look: 'sack',

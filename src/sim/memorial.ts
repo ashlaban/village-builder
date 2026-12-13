@@ -11,7 +11,7 @@ import { log, personEvent, fullName, atHousehold } from './records.ts';
 import * as Workmanship from './workmanship.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
-import { jobs } from './tasks.ts';
+import { kind, jobs } from './tasks.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -146,31 +146,43 @@ function raise(st: State, hh: Household, by = null) {
   return true;
 }
 const KINDS: Record<string, JobKind> = {
-  raiseStone: {
-    verb: 'Carving a memorial stone',
-    go: 'Going home to carve the stone',
-    name: 'Carve a memorial stone',
-    at: ['house'],
-    needs: ['stone'],
-    gives: ['memorial'],
-    label: 'Memorial stone',
-    anim: 'mallet',
-    hours: MEMORIAL.hours.granite,
-    hands: 1,
-    type: 'upkeep',
-    craft: 'stonework',
-    spot: onTile('memorial'),
-    urgency: () => MEMORIAL.urgency,
-    done: (st: State, j: Job, hh: Household, c: Cal, by) => {
-      raise(st, hh, by);
+  raiseStone: kind({
+    words: {
+      verb: 'Carving a memorial stone',
+      go: 'Going home to carve the stone',
+      name: 'Carve a memorial stone',
+      label: 'Memorial stone',
     },
-    // while an heir within MEMORIAL.within years of taking over holds a free load of stone on the heap (the kind sets the hours)
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (hh.dissolved || hh.stone === undefined || heirOf(st, hh, f) === null) return;
-      const kind = loadOf(st, hh);
-      if (kind !== null) post(`raiseStone:h${hh.id}`, f.house, { farm: f, hours: MEMORIAL.hours[kind] });
+    where: {
+      at: ['house'],
+      needs: ['stone'],
+      gives: ['memorial'],
+      anim: 'mallet',
+      spot: onTile('memorial'),
     },
-  },
+    work: {
+      hours: MEMORIAL.hours.granite,
+      hands: 1,
+      type: 'upkeep',
+      craft: 'stonework',
+    },
+    find: {
+      // while an heir within MEMORIAL.within years of taking over holds a free load of stone on the heap (the kind sets the hours)
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+        if (hh.dissolved || hh.stone === undefined || heirOf(st, hh, f) === null) return;
+        const kind = loadOf(st, hh);
+        if (kind !== null) post(`raiseStone:h${hh.id}`, f.house, { farm: f, hours: MEMORIAL.hours[kind] });
+      },
+    },
+    value: {
+      urgency: () => MEMORIAL.urgency,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household, c: Cal, by) => {
+        raise(st, hh, by);
+      },
+    },
+  }),
 };
 // The memorial stone as a good, graded (VB-761), its kinds the stones of the plan; custom's worth (norms) is its labour in rations.
 Goods.declareGood({

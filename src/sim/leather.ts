@@ -11,7 +11,7 @@ import * as Rules from './registry.ts';
 import { age } from './records.ts';
 import { hasTeam } from './herds.ts';
 import * as Stores from './stores.ts';
-import { jobs } from './tasks.ts';
+import { kind, jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -147,53 +147,77 @@ Rules.contribute({
 });
 // The job kinds (sim/kinds registers them; their fields are described there). A pawn takes them as any job, by the verb `work`.
 const KINDS: Record<string, JobKind> = {
-  cobble: {
-    verb: 'Making shoes',
-    go: 'Going home to make shoes',
-    name: 'Make shoes',
-    at: ['house'],
-    needs: ['hide'],
-    gives: ['shoes'],
-    label: 'Shoes',
-    anim: null,
-    hours: LEATHER.shoeHours,
-    hands: 1,
-    type: 'upkeep',
-    spot: onTile('cobbling'),
-    urgency: () => LEATHER.urgency,
-    done: (st: State, j: Job, hh: Household) => {
-      cobbled(st, hh);
+  cobble: kind({
+    words: {
+      verb: 'Making shoes',
+      go: 'Going home to make shoes',
+      name: 'Make shoes',
+      label: 'Shoes',
     },
-    // while the household holds a hide and fewer shoes than its target: in winter, or in any season when they are nearly worn out
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      if (hidesOf(hh) < 1 || !shoesWanted(st, hh)) return;
-      if (LEATHER.seasons.includes(c.season) || shoesPressing(st, hh)) post(`cobble:h${hh.id}`, f.house, { farm: f });
+    where: {
+      at: ['house'],
+      needs: ['hide'],
+      gives: ['shoes'],
+      anim: null,
+      spot: onTile('cobbling'),
     },
-  },
-  harness: {
-    verb: 'Mending the harness',
-    go: 'Going home to mend the harness',
-    name: 'Mend the harness',
-    at: ['house'],
-    needs: ['hide'],
-    gives: ['harness'],
-    label: 'Harness',
-    anim: null,
-    hours: LEATHER.harnessHours,
-    hands: 1,
-    type: 'upkeep',
-    spot: onTile('harness'),
-    urgency: () => LEATHER.urgency,
-    done: (st: State, j: Job, hh: Household) => {
-      harnessed(st, hh);
+    work: {
+      hours: LEATHER.shoeHours,
+      hands: 1,
+      type: 'upkeep',
     },
-    // while the household keeps a team, its harness is worn and it holds a hide: in winter, or in any season when nearly worn out
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      if (hidesOf(hh) < 1 || !harnessWanted(st, hh)) return;
-      if (LEATHER.seasons.includes(c.season) || harnessPressing(st, hh))
-        post(`harness:h${hh.id}`, f.house, { farm: f });
+    find: {
+      // while the household holds a hide and fewer shoes than its target: in winter, or in any season when they are nearly worn out
+      available: (st: State, hh: Household, f: Farmstead, c, post) => {
+        if (hidesOf(hh) < 1 || !shoesWanted(st, hh)) return;
+        if (LEATHER.seasons.includes(c.season) || shoesPressing(st, hh)) post(`cobble:h${hh.id}`, f.house, { farm: f });
+      },
     },
-  },
+    value: {
+      urgency: () => LEATHER.urgency,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household) => {
+        cobbled(st, hh);
+      },
+    },
+  }),
+  harness: kind({
+    words: {
+      verb: 'Mending the harness',
+      go: 'Going home to mend the harness',
+      name: 'Mend the harness',
+      label: 'Harness',
+    },
+    where: {
+      at: ['house'],
+      needs: ['hide'],
+      gives: ['harness'],
+      anim: null,
+      spot: onTile('harness'),
+    },
+    work: {
+      hours: LEATHER.harnessHours,
+      hands: 1,
+      type: 'upkeep',
+    },
+    find: {
+      // while the household keeps a team, its harness is worn and it holds a hide: in winter, or in any season when nearly worn out
+      available: (st: State, hh: Household, f: Farmstead, c, post) => {
+        if (hidesOf(hh) < 1 || !harnessWanted(st, hh)) return;
+        if (LEATHER.seasons.includes(c.season) || harnessPressing(st, hh))
+          post(`harness:h${hh.id}`, f.house, { farm: f });
+      },
+    },
+    value: {
+      urgency: () => LEATHER.urgency,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household) => {
+        harnessed(st, hh);
+      },
+    },
+  }),
 };
 // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
 M_sim_methods.labour(KINDS.cobble, { inside: true });

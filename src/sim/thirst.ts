@@ -6,7 +6,7 @@ import { DAY } from './rules.ts';
 import * as M_sim_roles from './roles.ts';
 import { emit } from './events.ts';
 import { age } from './records.ts';
-import { jobs } from './tasks.ts';
+import { kind, jobs } from './tasks.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -65,33 +65,41 @@ function line(st: State, id: number) {
 const KINDS = {
   // a drink at a source (the verb `drink`, sim/drinking, posts it for its pawn, j.pawn, on the tile it draws at): the walk there, the
   // drink; lived by, so the end of work does not take it from a pawn on its way
-  drink: {
-    verb: 'Drinking',
-    go: 'Going to drink',
-    name: 'Drink',
-    at: ['water'],
-    needs: [],
-    gives: [],
-    label: 'Drink',
-    anim: 'draw',
-    hours: THIRST.sip,
-    hands: 1,
-    type: 'household',
+  drink: kind({
+    words: {
+      verb: 'Drinking',
+      go: 'Going to drink',
+      name: 'Drink',
+      label: 'Drink',
+    },
+    where: {
+      at: ['water'],
+      needs: [],
+      gives: [],
+      anim: 'draw',
+      // by the curb of a well, else at the water's edge
+      spot: (st: State, a: Agent, j: Job) => {
+        const w = st.w;
+        return w.fresh[j.site] === FRESH.WELL
+          ? [w.hx[j.site] - 10 + a.ox * 0.2, w.hy[j.site] + 8]
+          : [w.hx[j.site] + a.ox * 0.2, w.hy[j.site] + 4];
+      },
+    },
+    work: {
+      hours: THIRST.sip,
+      hands: 1,
+      type: 'household',
+    },
     rhythm: { vital: true },
-    // by the curb of a well, else at the water's edge
-    spot: (st: State, a: Agent, j: Job) => {
-      const w = st.w;
-      return w.fresh[j.site] === FRESH.WELL
-        ? [w.hx[j.site] - 10 + a.ox * 0.2, w.hy[j.site] + 8]
-        : [w.hx[j.site] + a.ox * 0.2, w.hy[j.site] + 4];
+    ends: {
+      // the pawn has drunk; what it does next (its household's fetch, from there) is sim/drinking's, told by 'drank'
+      done: (st: State, j: Job) => {
+        if (j.pawn === undefined) throw new Error(`drink job ${j.id} has no pawn`);
+        drank(st, st.pawns[j.pawn], st.t, !!j.poor);
+        emit(st, 'drank', j);
+      },
     },
-    // the pawn has drunk; what it does next (its household's fetch, from there) is sim/drinking's, told by 'drank'
-    done: (st: State, j: Job) => {
-      if (j.pawn === undefined) throw new Error(`drink job ${j.id} has no pawn`);
-      drank(st, st.pawns[j.pawn], st.t, !!j.poor);
-      emit(st, 'drank', j);
-    },
-  },
+  }),
 };
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 VB.migration(40, loaded); // a save from before a pawn's own thirst loads as having drunk (VB-1585)
