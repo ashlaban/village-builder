@@ -1,7 +1,7 @@
 // @sys sim/moving [agency]: the Decision "Move to …" (docs/plans/move-chain.md, `move`; Kim, 5 and 8 Dec 2026): a pawn whose new home is
 //   ready moves there by this Decision, not at once. Its ways today: `farm`, an empty farm its claimant has mended (sim/farmclaims); `plot`,
 //   a cottage roofed on a plot for the one who is to have it (sim/expansion, sim/allotment: a village's plot, or a house by an heir's own
-//   fields); `service`, a place promised (sim/places); `land`, a party's site of a new farm roofed (sim/sites, sim/settle's verb leave,
+//   fields); `service`, a place promised (sim/service); `land`, a party's site of a new farm roofed (sim/sites, sim/settle's verb leave,
 //   the provisions its check). Its prerequisites: the home ready; the head's yes for an unmarried child of the head leaving its household (Kim: a head may
 //   refuse a grown child leaving; a married couple, a sibling or a servant leaves on its own), which a head gives unless it would be
 //   left with no other grown hand at home; and a winter's food for those who go, from what they bring and their homes can
@@ -17,7 +17,7 @@ import type { Prereq } from './decisions.ts';
 import { spouseOf, unplanned, childrenOf } from './records.ts';
 import { goesWith, landed } from './holding.ts';
 import { BETROTH } from './betrothal.ts';
-import { promisedOf, takePlace, dropPlace } from './places.ts';
+import { promisedOf, takePlace, dropPlace } from './service.ts';
 import * as Sites from './sites.ts';
 import { provisions as partyProvisions } from './settle.ts';
 import * as CL from './claims.ts';

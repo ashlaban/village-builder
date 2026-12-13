@@ -16,6 +16,7 @@ import { opinionOf, remember, balancesOf } from './relations.ts';
 import { CROP_LIST } from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Obligations from './obligations.ts';
+import { LOAN } from './credit.ts'; // the terms of every loan, of grain or for goods
 import { floorOf, dailyNeed, sownNext, seedPer } from './hunger.ts';
 import * as Offers from './offers.ts';
 import { askDaysAt, seasonOf } from './help.ts';
@@ -42,15 +43,6 @@ M_sim_eventkinds.eventKinds('sim/loans', {
   loanDefaulted: { keep: 'generation' }, // a loan unpaid after its second harvest (VB-312; VB-315 hears it)
 });
 
-// @tunable LOAN: grain loans (design.md, Grain loans; Interest and due; Overdue and default)
-// A loan is lent in whole sacks; a lender refuses one whose holder it holds below `enmity` in opinion; what custom adds to what is
-// repaid, by the practice "Loans of grain are repaid"; the harvests a loan falls due at before it is defaulted.
-const LOAN: { sack: number; enmity: number; adds: Record<string, number>; dues: number } = {
-  sack: 10,
-  enmity: -0.3,
-  adds: { quarter: 0.25, asLent: 0 },
-  dues: 2,
-};
 const AUTUMN = 2;
 type Party = Household | Village;
 const isHousehold = (x: Party): x is Household => 'farmstead' in x;

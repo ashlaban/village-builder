@@ -55,8 +55,8 @@ check(
     'three tiers',
   );
   check(
-    near(Goods.dayLoss(st, 'grain', 800, Infinity, ECON.villageStoreTier), 800 * daily(0.2)),
-    'the village store: a fifth a year, flat',
+    near(Goods.dayLoss(st, 'grain', 800, Infinity, ECON.villageStoreTier), 800 * daily(L[ECON.villageStoreTier])),
+    "the village store: flat, as a household's grain of a second year",
   );
   check(Goods.dayLoss(st, 'grain', 0, year) === 0, 'nothing held, nothing lost');
   check(

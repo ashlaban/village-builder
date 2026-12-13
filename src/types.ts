@@ -1485,7 +1485,7 @@ export interface Offer {
   household?: number;
   /** a gift's or a loan's parties, {from, to} as refs (sim/exchange, sim/loans: their basis's check) */
   parties?: { from: OfferSide; to: OfferSide };
-  /** a place's (sim/places): one who leaves whatever the hands at home; one for help */
+  /** a place's (sim/service): one who leaves whatever the hands at home; one for help */
   anyHands?: boolean;
   help?: boolean;
 }

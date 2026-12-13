@@ -17,6 +17,7 @@ import type { Making } from './makings.ts';
 import * as M_sim_claims from './claims.ts';
 import { winterNeed } from './herds.ts';
 import * as Stores from './stores.ts';
+import * as Hands from './hands.ts';
 import * as Targets from './targets.ts';
 import * as Facilities from './facilityrecords.ts';
 import { outbuildingWhy } from './outbuildings.ts';
@@ -206,8 +207,14 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
   const [heir, ranked] = heirOf(st, hh);
   if (heir !== null) {
     VB.count.projectMenu++; // a search for the torp's site (sim/torp torpSite), counted with the menus
+    // weighed by the head's generosity and ambition, and by how many children will need a farm (Kim, 13 Dec 2026: ambition from the
+    // head's trait and its situation)
     if (heirWhy(st, hh, heir) === null)
-      out.push({ what: 'heir', weight: (ranked >= 2 ? MENU.heirs : MENU.base) * generosity, heir });
+      out.push({
+        what: 'heir',
+        weight: (ranked >= 2 ? MENU.heirs : MENU.base) * generosity * ambition * Math.max(1, waitingChildren(st, hh)),
+        heir,
+      });
   }
   // the storehouse by the grain it would save, the barn by the hay (VB-1898): a farm that leans on crops builds the one first, a farm
   // that leans on animals the other; each under its own check; neither while a grown child waits for the farm it could be given (Kim,
@@ -400,25 +407,19 @@ function reviewed(st: State, plan: HouseholdPlan, c: Cal) {
   const B = aimOf(plan);
   if (yearly) B.year = c.year;
   B.again = false;
-  B.surplus = surplusOf(st, plan, hh, f, c).all;
+  const S = surplusOf(st, plan, hh, f, c);
+  B.surplus = S.all;
   if (yearly && B.fair) {
     delete B.fair; // each year's look takes the head's fair project again or lets it go
     Seasonal.goodTargets(st, plan, hh);
   }
   // the head's prudence, its own choice and not a refusal (VB-1668): its yearly look begins a large project only with none under way
-  if (!B.surplus || Projects.ownOf(st, hh.id) || Projects.heldOff(st, hh.id)) return;
-  const o = choose(st, menu(st, plan, hh, f));
-  if (o && o.what === 'fair') {
-    B.fair = o.n;
-    Seasonal.goodTargets(st, plan, hh);
-    tell(
-      st,
-      hh,
-      'projectTaken',
-      `${fullName(st.pawns[hh.holder])} of ${f.name} sets out to dry ${o.n} rations of fish for the fair.`,
-    );
-    return;
-  }
+  if ((!B.surplus && !heirByHire(st, hh, S)) || Projects.ownOf(st, hh.id) || Projects.heldOff(st, hh.id)) return;
+  const o = choose(
+    st,
+    menu(st, plan, hh, f).filter((x) => B.surplus || x.what === 'heir'),
+  );
+  if (o && o.what === 'fair') return takeFair(st, plan, hh, f, B, o.n ?? 0);
   if (!o || !begin(st, hh, o)) return;
   if (o.what === 'trial') {
     Object.assign(B, { trial: o.crop, what: 'trial', since: st.t });
@@ -537,6 +538,32 @@ function heirWhy(st: State, hh: Household, heir: number) {
   if (isHolder(st, heir) || hasPlot(st, heir) || awaitsCottage(st, heir)) return `pawn ${heir} has a farm or a plot`;
   return torpWhy(st, hh); // the village's leave, and a torp's site (sim/torp)
 }
+// The head's fair project taken: n rations of fish dried for the fair, its targets laid again
+function takeFair(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, B: Aim, n: number) {
+  B.fair = n;
+  Seasonal.goodTargets(st, plan, hh);
+  tell(
+    st,
+    hh,
+    'projectTaken',
+    `${fullName(st.pawns[hh.holder])} of ${f.name} sets out to dry ${n} rations of fish for the fair.`,
+  );
+}
+// A farm for each child (Kim, 13 Dec 2026: an ambitious head hires to get it done): with the targets met and food to spare but no idle
+// hands, grain enough to hire hands (sim/hands canHire) opens the menu to the heir's farm alone
+const heirByHire = (st: State, hh: Household, S: { all: boolean; met: boolean; food: boolean }) =>
+  !S.all && S.met && S.food && Hands.canHire(st, hh);
+// The children of the household's head who will need a farm of their own: alive, at home, 12 or older, past the first of the custom's
+// ranking (who has the home farm), holding no farm nor plot
+function waitingChildren(st: State, hh: Household) {
+  const ranking = heirRanking(st, hh);
+  let n = 0;
+  for (let i = 1; i < ranking.length; i++) {
+    const p = st.pawns[ranking[i]];
+    if (p.alive && p.age >= 12 && p.household === hh.id && !isHolder(st, p.id) && !hasPlot(st, p.id)) n++;
+  }
+  return n;
+}
 // The barn (VB-255), a making begun through the verb project (VB-678; sim/projects' declare): a project at the house (sim/building's
 // barnSteps: the facility founded at the house), under barnWhy; a large project, offered by the menu.
 declareMaking('barn', {
@@ -581,4 +608,4 @@ register('plotToVillage', {
   run: (st: State, c) =>
     emit(st, 'plotToVillage', { household: c.target, plan: c.args.plan, why: c.args.why || 'given up' }),
 });
-export { MENU, KIND, lookNow, idleShare, surplusOf, menu, choose, heirOf, barnWhy, heirWhy };
+export { MENU, KIND, lookNow, idleShare, surplusOf, menu, choose, heirOf, barnWhy, heirWhy, waitingChildren };

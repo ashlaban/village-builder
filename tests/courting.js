@@ -245,10 +245,10 @@ const last = (st, id, kind) =>
     if (id !== home.holder && id !== 8) aged(st, st.pawns[id], Math.min(st.pawns[id].age, 10));
   VB['sim/heirs'].refreshRoles(st); // the test's ages: the roles and the asking queue follow them
   VB['sim/wishes'].seedAsking(st);
-  assert.ok(VB['sim/places'].serviceShut(st, st.pawns[8]) !== null, 'setup: his home cannot spare him');
-  VB['sim/places'].placeAll(st, st.t, [8]);
+  assert.ok(VB['sim/service'].serviceShut(st, st.pawns[8]) !== null, 'setup: his home cannot spare him');
+  VB['sim/service'].placeAll(st, st.t, [8]);
   assert.strictEqual(st.pawns[8].household, 1, 'by the hands alone he stays');
-  VB['sim/places'].askPlace(st, 8, st.t, { anyHands: true });
+  VB['sim/service'].askPlace(st, 8, st.t, { anyHands: true });
   // the place is promised, but his father would be left with no grown hand at home: the head's yes holds him (sim/moving; Kim, 8 Dec
   // 2026); once another grown hand is at home, he goes
   assert.strictEqual(st.pawns[8].household, 1, "promised a place, he waits for his father's yes");
