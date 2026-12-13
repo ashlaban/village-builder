@@ -99,7 +99,10 @@ assert(
   ),
   'perishing',
 );
-assert.throws(() => Goods.goodOf('wool'), /unknown good/); // wool and cheese are not goods yet
+assert.throws(() => Goods.goodOf('cheese'), /unknown good/); // cheese is not a good yet
+// wool is held (a household's stores count it) but never traded: a good of no class, not among the fair's goods
+assert.ok(!Goods.goodOf('wool').traded && Goods.goodOf('wool').store === 'wool', 'wool held, not traded');
+assert.ok(!Goods.goods().some((g) => g.id === 'wool'), 'wool is not among the traded goods');
 assert.throws(() => Goods.declareGood({ id: 'grain' }), /invalid or duplicate/);
 checks += 4;
 
