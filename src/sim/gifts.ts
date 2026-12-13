@@ -18,6 +18,8 @@ import { setOut, addFetchStop, bear } from './journeys.ts';
 // hauled or fetched (sim/journeys) between places, booked at once within one farmstead (sim/exchange); and a new household's start in life,
 // laid at the homes it was taken from and borne or fetched (VB-675, layStart)
 
+// A stop's or a load's good: absent for grain, so what grain lies and is carried keeps its old shape (sim/deal: any good is handed over)
+const goodOf = (good: string) => (good === 'grain' ? {} : { good });
 const HANDS = M_sim_rules.AGES.hands,
   CHILD_FROM = M_sim_roles.CHILD.from;
 
@@ -29,10 +31,10 @@ function carryGift(st: State, o: Goods) {
     throw new Error('carryGift: a gift carried goes from one household to another, with its carrier (VB-291)');
   const a = st.agents[o.carrier],
     parts: Record<string, number> = {};
-  Stores.take(st, o.from, 'grain', o.n, { kind: 'gift', to: st.farmsteads[o.to.farmstead].name }, parts);
+  Stores.take(st, o.from, o.good, o.n, { kind: 'gift', to: st.farmsteads[o.to.farmstead].name }, parts);
   setDown(st, a);
   const hours = hoursBetween(st, st.farmsteads[o.from.farmstead].village, st.farmsteads[o.to.farmstead].village);
-  setOut(st, a, o.from, o.to, false, hours, { to: o.to.id, n: o.n, parts });
+  setOut(st, a, o.from, o.to, false, hours, { to: o.to.id, n: o.n, parts, ...goodOf(o.good) });
 }
 // ---- a gift fetched (VB-461; AGENTS.md, the hard rule: a gift changes owner where it lies and waits there until someone fetches it) ----
 // A gift to household hh from another farmstead, or from a village store, is set aside where it lies (the giver's house, the green where
@@ -96,8 +98,8 @@ function fetchGift(st: State, o: Goods & { to: Household; fetcher: number }) {
   if (o.crops)
     // a seed loan: the crop short where the lender holds it (VB-2045), the rest in its proportion
     for (const c in o.crops) left -= Stores.take(st, from, 'grain/' + c, Math.min(left, o.crops[c]), why, parts);
-  if (left > 1e-9) Stores.take(st, from, 'grain', left, why, parts);
-  if (!o.loan) booked(st, from, o.to, o.n, name, o.by); // a loan books an obligation, not goodwill (sim/loans, VB-312)
+  if (left > 1e-9) Stores.take(st, from, o.good, left, why, parts);
+  if (!o.loan) booked(st, from, o.to, o.n, name, o.by, o.good); // a loan books an obligation, not goodwill (sim/loans, VB-312)
   const stop: GiftStop = {
     at: store ? from.center : st.farmsteads[from.farmstead].house,
     from: store ? null : from.id,
@@ -106,6 +108,7 @@ function fetchGift(st: State, o: Goods & { to: Household; fetcher: number }) {
     keep: o.keep === true,
     left: o.n,
     parts,
+    ...goodOf(o.good),
   };
   if (o.loan) stop.loan = true;
   goFetch(st, o.fetcher, o.to, stop, store ? from.id : st.farmsteads[from.farmstead].village);
@@ -204,7 +207,7 @@ function fetchStakes(st: State) {
 function haulGift(st: State, o: Goods & { from: Household; hauler: number }) {
   const parts: Record<string, number> = {},
     house = st.farmsteads[o.from.farmstead];
-  Stores.take(st, o.from, 'grain', o.n, { kind: 'gift', to: 'the village store' }, parts);
+  Stores.take(st, o.from, o.good, o.n, { kind: 'gift', to: 'the village store' }, parts);
   const a = st.agents[o.hauler];
   setDown(st, a);
   setOut(st, a, o.from, o.from, false, 1, {
@@ -213,7 +216,7 @@ function haulGift(st: State, o: Goods & { from: Household; hauler: number }) {
     haul: true,
     held: 0,
     parts: {},
-    stops: [{ at: house.house, from: o.from.id, village: null, name: house.name, left: o.n, parts }],
+    stops: [{ at: house.house, from: o.from.id, village: null, name: house.name, left: o.n, parts, ...goodOf(o.good) }],
   });
 }
 // ---- a start in life laid where it was taken (VB-675; AGENTS.md, the hard rule: nothing is in the new store before someone brought it) ----
