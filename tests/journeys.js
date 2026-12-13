@@ -285,6 +285,36 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     'arrived in his record',
   );
 }
+// ---- a carrier whose pack runs out eats from the grain it carries (Kim, 12 Dec 2026): the gift arrives that much lighter, the giver told
+{
+  const s = far(),
+    rec = s.households[0],
+    giv = s.households[1],
+    id = adultOf(s, giv);
+  to(s, 8);
+  Stores.put(s, giv, 'grain', 200, 'harvest', { barley: 200 });
+  VB['sim/commands'].issue(s, {
+    actor: giv.holder,
+    verb: 'give',
+    target: rec.id,
+    args: { good: 'grain', n: 25, carrier: id },
+    source: 'player',
+  });
+  const j = s.away.find((x) => x.pawn === id);
+  j.food = 0; // the pack is gone
+  const need = VB['sim/hunger'].rationOf(s, s.pawns[id]);
+  VB['sim/away'].feedAway(s);
+  const ate = 25 - j.gift.n;
+  assert.ok(Math.abs(ate - need * s.ECON.uncooked) < 1e-9, `a day's ration eaten from the gift, uncooked (${ate})`);
+  assert.ok(Math.abs(j.gift.parts.barley - j.gift.n) < 1e-9, 'its crops in their mix');
+  const log = s.pawns[id].hungerLog;
+  assert.strictEqual(log[log.length - 1], 0, 'and the carrier is fed');
+  assert.ok(
+    giv.holder === id || s.pawns[giv.holder].events.some((k) => s.record[k].kind === 'carrierAte'),
+    'the giver is told',
+  );
+  assert.deepStrictEqual(checkState(s), [], 'invariants after a meal from the load');
+}
 // ---- the player's gift is carried (VB-1111): the giver's store falls when the load is taken up, the receiver's rises when the carrier
 // sets it down at its door, and not a step before; a back-load at most; nothing is carried within a farmstead ----
 {
