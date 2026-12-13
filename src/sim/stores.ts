@@ -772,6 +772,8 @@ const setStakeAt = (p: Pawn, f: number, n: number) => {
   if (n > 1e-9) p.stakeAt[f] = n;
   else delete p.stakeAt[f];
 };
+// The grain pawn p holds as its own stake (a servant's wages, a share paid out, a project wage), in rations
+const stakeOf = (p: Pawn) => p.stake || 0;
 function stakeIn(st: State, p: Pawn, n: number) {
   const f = putAt ?? homeFarm(st, p);
   if (f === null) throw new Error(`stores: pawn ${p.id}'s stake lies at no house`);
@@ -1215,6 +1217,7 @@ export {
   partsOk,
   partsSum,
   takeSpare,
+  stakeOf,
   CROP_LIST,
   STAKE_CROP,
   KINDS,

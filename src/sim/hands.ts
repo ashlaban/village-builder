@@ -320,7 +320,7 @@ function saver(st: State, id: number) {
   const p = st.pawns[id];
   if (!p.alive || p.household === null || p.age < HIRE.saveAges[0] || p.age > HIRE.saveAges[1]) return false;
   if (st.households[p.household].holder === id || spouseOf(st, id) !== null) return false;
-  return (p.stake || 0) < HIRE.saveYears * 2 * st.ECON.ration.adult * SEASON_DAYS * 4;
+  return Stores.stakeOf(p) < HIRE.saveYears * 2 * st.ECON.ration.adult * SEASON_DAYS * 4;
 }
 // The food an hour of land work brings, in rations: a barley field's expected net yield over its hours (plowing, sowing, reaping, threshing)
 const landRate = () => {
@@ -340,6 +340,10 @@ const projectWageFor = (st: State, hh: Household, h: number) => {
 // The grain household hh holds beyond its floor and HIRE.means years of its need: what it may spend on hands
 const spareForHire = (st: State, hh: Household) =>
   Stores.grainOf(hh) - floorOf(st, hh) - HIRE.means * yearlyRations(st, hh);
+// Whether household hh has grain to hire hands for a project: beyond its floor and HIRE.means years of need, a season of HIRE.most hands'
+// working days at its project wage (sim/projectmenu reads it to begin the heir's farm without idle hands of its own)
+const canHire = (st: State, hh: Household) =>
+  hh.holder !== null && spareForHire(st, hh) >= projectWageFor(st, hh, WORK[1] - WORK[0]) * HIRE.most * SEASON_DAYS;
 VB.counter(
   'handsHiredProject',
   'Hands hired for a household project, paid in grain, a pawn a day (sim/hands hireForProject)',
@@ -503,4 +507,4 @@ function step(st: State) {
     if (st.pawns[+id].alive) issue(st, { actor: +id, verb: 'goHome', source: 'planner' });
   }
 }
-export { HANDS, HIRE, on, hired, forProject, worked, release, step, askFor, hireForProject, shortOf, spareOf };
+export { HANDS, HIRE, canHire, on, hired, forProject, worked, release, step, askFor, hireForProject, shortOf, spareOf };
