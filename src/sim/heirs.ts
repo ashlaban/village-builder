@@ -52,6 +52,7 @@ import * as Terms from './terms.ts';
 import { dropPlan } from './plans.ts';
 import { heirsPlace, heirRanking, ownFirstOf } from './heirranking.ts';
 import { divide } from './heirland.ts';
+import { ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -180,7 +181,7 @@ function transfer(st: State, hh: Household, heir: number, reason: string, from =
     const from = hp.household !== null ? st.households[hp.household] : null,
       sp = spouseOf(st, heir);
     const kids = childrenOf(st, heir).filter(
-      (c) => st.pawns[c].alive && st.pawns[c].age < 18 && st.pawns[c].household === hp.household && !isHolder(st, c),
+      (c) => st.pawns[c].alive && !ofAge(st, st.pawns[c]) && st.pawns[c].household === hp.household && !isHolder(st, c),
     ); // a child who holds a farm of their own stays on it
     // the spouse who lives with the heir comes, and their minor children after them
     if (sp !== null && st.pawns[sp].alive && from && st.pawns[sp].household === from.id) {
@@ -318,7 +319,13 @@ function kinHomeFor(st: State, id: number, hh: Household) {
     bk = 0;
   for (const liveId of st.living ?? []) {
     const q = st.pawns[liveId];
-    if (!q.alive || q.age < 18 || q.household === null || q.household === hh.id || st.households[q.household].dissolved)
+    if (
+      !q.alive ||
+      !ofAge(st, q) ||
+      q.household === null ||
+      q.household === hh.id ||
+      st.households[q.household].dissolved
+    )
       continue;
     if (!reachable(st, hh, st.households[q.household])) continue;
     const k = kinship(st, id, q.id, memo);
@@ -491,7 +498,7 @@ function extinct(st: State, hh: Household, why = 'no heir would take it') {
   if (left.length && serviceHome(st, hh) === null) {
     const eldest = left[0];
     if (hh.holder !== eldest) {
-      if (st.pawns[eldest].age < 18) setGuardian(st, hh, eldest);
+      if (!ofAge(st, st.pawns[eldest])) setGuardian(st, hh, eldest);
       transfer(st, hh, eldest, 'claim');
     }
     log(
@@ -551,7 +558,7 @@ function extinct(st: State, hh: Household, why = 'no heir would take it') {
       const g = st.households[k.household];
       if (!g.dissolved && g.holder !== null && reachable(st, hh, g)) homes.push(g.id); // within walking reach only (VB-290, VB-436)
     }
-    if (!homes.length && p.age < 18) {
+    if (!homes.length && !ofAge(st, p)) {
       const k = kinHomeFor(st, id, hh);
       if (k !== null && st.households[k].holder !== null) homes.push(k);
     }
@@ -578,7 +585,7 @@ function firstNewHome(st: State, hh: Household, people: number[]) {
 // The guardian of a minor: the surviving parent in the house, else the nearest adult relative there (the oldest on a tie), else the oldest adult.
 function guardianOf(st: State, hh: Household, ward: number) {
   const w = st.pawns[ward],
-    adults = hh.members.map((q) => st.pawns[q]).filter((q) => q.alive && q.age >= 18 && q.id !== ward);
+    adults = hh.members.map((q) => st.pawns[q]).filter((q) => q.alive && ofAge(st, q) && q.id !== ward);
   const parent = adults.filter((q) => q.id === w.father || q.id === w.mother).sort((x, y) => x.born - y.born)[0];
   if (parent) return parent.id;
   const memo = new Map<string, number>(),
@@ -600,7 +607,7 @@ function comeOfAge(st: State) {
     if (hh.ward === undefined || hh.ward === null)
       throw new Error(`comeOfAge: household ${hh.id} has a guardian and no ward`);
     const ward = st.pawns[hh.ward];
-    if (ward.alive && ward.age < 18) continue;
+    if (ward.alive && !ofAge(st, ward)) continue;
     hh.guardian = null;
     if (ward.alive && hh.holder === ward.id)
       personEvent(
@@ -630,10 +637,10 @@ function heirFor(
   });
   if (!ranking.length) return null;
   const grown = hh.members.some(
-    (id) => id !== leaving && id !== companion && id !== hh.holder && st.pawns[id].alive && st.pawns[id].age >= 18,
+    (id) => id !== leaving && id !== companion && id !== hh.holder && st.pawns[id].alive && ofAge(st, st.pawns[id]),
   );
-  if (grown || st.pawns[ranking[0]].age >= 18) return ranking[0];
-  const adultHeir = ranking.find((id: number) => st.pawns[id].age >= 18);
+  if (grown || ofAge(st, st.pawns[ranking[0]])) return ranking[0];
+  const adultHeir = ranking.find((id: number) => ofAge(st, st.pawns[id]));
   return adultHeir !== undefined ? adultHeir : ranking[0];
 }
 // When pawn p died (a succession's holder has).
@@ -649,8 +656,9 @@ function succession(st: State, hh: Household, reason: string) {
   const spouse = sp !== null && st.pawns[sp].alive && st.pawns[sp].household === hh.id ? sp : null;
   const asked: { id: number; no: string | null }[] = [],
     ranking = heirRanking(st, hh, cu, false, null, null, asked),
-    heir = heirFor(st, hh, ranking, dead.id);
-  if (spouse !== null && (cu.widow === 'life' || cu.widow === 'outright' || heir === null || st.pawns[heir].age < 18)) {
+    heir = heirFor(st, hh, ranking, dead.id),
+    minor = heir !== null && !ofAge(st, st.pawns[heir]);
+  if (spouse !== null && (cu.widow === 'life' || cu.widow === 'outright' || heir === null || minor)) {
     hh.holder = spouse;
     noteHolder(st, hh);
     emit(st, 'newHead', { household: hh.id });
@@ -659,7 +667,7 @@ function succession(st: State, hh: Household, reason: string) {
       noteLine(st, f);
     }
     passGoodwill(st, dead.id, spouse, GOODWILL.share); // the widow takes over as at any holder's death
-    if (heir !== null && st.pawns[heir].age < 18) setGuardian(st, hh, heir);
+    if (minor) setGuardian(st, hh, heir);
     // under "a right to her keep" the spouse holds only for a minor heir, or, with no heir at all, as the one left on the farm
     const how =
       cu.widow === 'outright'
@@ -690,7 +698,7 @@ function succession(st: State, hh: Household, reason: string) {
   // minor is not asked.
   for (const e of asked) {
     if (e.id === heir) break;
-    if (e.no === null || st.pawns[e.id].age < 18) continue;
+    if (e.no === null || !ofAge(st, st.pawns[e.id])) continue;
     log(st, `${fullName(st.pawns[e.id])} renounces ${f.name}: ${e.no}.`, {
       kind: 'renounced',
       pawn: e.id,
@@ -702,13 +710,10 @@ function succession(st: State, hh: Household, reason: string) {
     extinct(st, hh);
     return;
   }
-  if (st.pawns[heir].age < 18) {
-    // a minor heir holds in name, with a guardian until 18
-    setGuardian(st, hh, heir);
-  }
+  if (minor) setGuardian(st, hh, heir); // a minor heir holds in name, with a guardian until it is of age
   const hp = st.pawns[heir];
   const none = st.offers.length;
-  if (unplanned(st, heir) && hp.alive && hp.age >= 18 && hp.household !== hh.id) {
+  if (unplanned(st, heir) && hp.alive && ofAge(st, hp) && hp.household !== hh.id) {
     // An unplanned heir is asked, its controller to answer (VB-1142, VB-1776): the farm is its own at once, a right (its holder, its
     // goodwill), and it takes it up by walking there, or renounces it (sim/marriage, the basis `inheritance`). The line stays the
     // dead holder's, so that a renounced farm falls to the next. Meanwhile the household's other members work its fields, as for any
@@ -762,9 +767,9 @@ function handOnNow(...[st, hh, giver, home, reason, spouse, follows]: HandOnArgs
     heir = heirFor(st, hh, ranking, giver, follows ? spouse : null);
   const keeps =
     heir !== null &&
-    (st.pawns[heir].age >= 18 ||
+    (ofAge(st, st.pawns[heir]) ||
       hh.members.some(
-        (id) => id !== giver && (!follows || id !== spouse) && st.pawns[id].alive && st.pawns[id].age >= 18,
+        (id) => id !== giver && (!follows || id !== spouse) && st.pawns[id].alive && ofAge(st, st.pawns[id]),
       ));
   const v = st.farmsteads[hh.farmstead].village,
     at = (id: number) => st.pawns[id];
@@ -776,7 +781,7 @@ function handOnNow(...[st, hh, giver, home, reason, spouse, follows]: HandOnArgs
             sp = spouseOf(st, id);
           return (
             q.alive &&
-            q.age >= 18 &&
+            ofAge(st, q) &&
             q.household !== null &&
             q.household !== hh.id &&
             st.farmsteads[st.households[q.household].farmstead].village === v &&
@@ -792,7 +797,7 @@ function handOnNow(...[st, hh, giver, home, reason, spouse, follows]: HandOnArgs
     ...new Set([...childrenOf(st, giver), ...(follows && spouse !== null ? childrenOf(st, spouse) : [])]),
   ].filter((c) => {
     const k = st.pawns[c];
-    return c !== stays && k.alive && k.age < 18 && k.household === hh.id && !isHolder(st, c);
+    return c !== stays && k.alive && !ofAge(st, k) && k.household === hh.id && !isHolder(st, c);
   });
   // the giver goes with its minor children
   if (st.pawns[giver].household === hh.id) move(st, giver, home, { reason, with: kids });
@@ -800,7 +805,7 @@ function handOnNow(...[st, hh, giver, home, reason, spouse, follows]: HandOnArgs
   if (follows && spouse !== null) move(st, spouse, home, { reason });
   if (hh.ward === giver) hh.guardian = hh.ward = null; // a minor holder's guardian here guards it no longer
   if (stays !== null) {
-    if (st.pawns[stays].age < 18) setGuardian(st, hh, stays);
+    if (!ofAge(st, st.pawns[stays])) setGuardian(st, hh, stays);
     transfer(st, hh, stays, reason === 'heir' ? 'inherited away' : 'married away');
     return;
   }
@@ -865,7 +870,7 @@ function staysWhy(
   own: ReturnType<typeof ownFirstOf> | null = null,
   wish = wishOf(st, p.id, 'out'),
 ) {
-  if (!p.alive || p.age < 18 || p.retired) return p.retired ? 'retired' : 'under 18';
+  if (!p.alive || !ofAge(st, p) || p.retired) return p.retired ? 'retired' : 'under 18';
   if (landed(st, p.id)) return 'holds a farm, or is married to its holder'; // a bar of sim/holding's table
   if (wish !== true && placeIfMarried(st, p.id, own) !== null) return 'heir to the farm at home';
   if (claimOf(st, p.id)) return 'restoring a farm it claimed'; // (sim/farmclaims)
@@ -894,7 +899,7 @@ function countDemand(st: State) {
 // child or its ward, under 18.
 const MOVE_REASONS = ['marriage', 'heir', 'service', 'guardian', 'care', 'home', 'settle', 'found'];
 const keeps = (st: State, id: number, m: number) => {
-  if (m === id || !(st.pawns[m].age < 18)) return false;
+  if (m === id || ofAge(st, st.pawns[m])) return false;
   const sp = spouseOf(st, id);
   return (
     childrenOf(st, id).includes(m) ||

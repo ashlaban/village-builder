@@ -33,6 +33,7 @@ import { makePlan } from './plans.ts';
 import { foundHousehold } from './membership.ts';
 import { farmName } from './cottage.ts';
 import { addSettlement } from './society.ts';
+import { rationOf, ofAge } from './ages.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -120,8 +121,7 @@ const wedThisRound = (st: State, hh: Household) =>
 // (HELP) or until the harvest, whichever is longer, as kin keep theirs before giving (sim/help). {grain, gifts: [[household, grain]]}, or
 // null when it is not enough (and nothing is taken).
 
-const rationsOf = (st: State, ids: number[]) =>
-  ids.reduce((s, id: number) => s + (st.pawns[id].age >= 14 ? ECON.ration.adult : ECON.ration.child), 0);
+const rationsOf = (st: State, ids: number[]) => ids.reduce((s, id: number) => s + rationOf(st, st.pawns[id]), 0);
 function provisions(st: State, all: number[]): Provisions | null {
   const need = Math.ceil(SETTLE.provisionDays * rationsOf(st, all)) + CROPS.barley.seed,
     gifts: [number, number][] = [];
@@ -417,7 +417,7 @@ const partyAnswers = (st: State, o: Offer) => [
     .map((a) => ({ key: a.key, by: a.by, yes: null })),
   ...o.gives.all
     .slice(1)
-    .filter((id: number) => st.pawns[id].age >= 18)
+    .filter((id: number) => ofAge(st, st.pawns[id]))
     .map((id: number) => ({ key: `with${id}`, by: id, yes: null })),
 ];
 Offers.basis('party', {
@@ -479,7 +479,7 @@ function settleOne(st: State, ctx: SettleCtx, id: number, chance: (felt: number)
   if (
     ctx.taken.has(id) ||
     !p.alive ||
-    p.age < SETTLE.ages[0] ||
+    !ofAge(st, p) ||
     p.age > SETTLE.ages[1] ||
     !mayHoldFarm(st, id, 'settle') ||
     Offers.askOf(st, id) !== null
@@ -524,7 +524,7 @@ function stakeFor(
   issue(st, {
     actor: p.id,
     verb: 'offer',
-    target: party.all.slice(1).find((q) => st.pawns[q].age >= 18) ?? p.id,
+    target: party.all.slice(1).find((q) => ofAge(st, st.pawns[q])) ?? p.id,
     args: {
       basis: 'party',
       gives: { from: v.id, all: party.all, followers: party.followers, house: site.house, field: site.field },
@@ -536,7 +536,7 @@ function stakeFor(
   for (const t of [site.house, site.field]) markUsed(st.w, u, t);
   for (const q of party.all) ctx.taken.add(q);
   const others = party.all.slice(1),
-    adults = others.filter((q) => st.pawns[q].age >= 18),
+    adults = others.filter((q) => ofAge(st, st.pawns[q])),
     kids = others.length - adults.length;
   const company = [
     ...adults.map((q) => fullName(st.pawns[q])),

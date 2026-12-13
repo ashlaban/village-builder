@@ -39,6 +39,7 @@ import { grainOf, heldOf } from './stores.ts';
 import * as GoodsReg from './goods.ts';
 import * as Obligations from './obligations.ts';
 import { afterLoad, byName } from './registry.ts';
+import { isHand } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -305,7 +306,7 @@ function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | und
     const p = st.pawns[args.carrier],
       a = p && st.agents[p.id];
     if (!('farmstead' in from) || !('farmstead' in to)) return 'only a household carries a gift to a household';
-    if (!p || !p.alive || p.household !== from.id || p.age < 14 || p.age >= 60 || !a || onRoad(a) || (a.load ?? 0) > 0)
+    if (!p || !isHand(st, p) || p.household !== from.id || !a || onRoad(a) || (a.load ?? 0) > 0)
       return `pawn ${args.carrier} cannot carry the gift`;
     if (from.farmstead === to.farmstead) return 'nothing is carried within a farmstead';
     if (n > TRAVEL.load + 1e-9) return `one pawn carries at most ${TRAVEL.load} rations: a larger gift is fetched`;

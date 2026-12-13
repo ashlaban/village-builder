@@ -38,6 +38,7 @@ import { refreshRoles } from './heirs.ts';
 import { setAlderman } from './membership.ts';
 import { updateTie, refreshStanding, refreshInterests, hooks } from './society.ts';
 import * as M_sim_class from './class.ts';
+import { ofAge } from './ages.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -597,7 +598,7 @@ function holdersPropose(st: State, s: Settlement) {
   let lots: ReturnType<typeof lotsUnder> | null = null;
   for (const hh of holdersOf(st, s.id)) {
     if ((plan.proposed || []).some((x) => x.by === hh.holder && x.year === y)) continue;
-    const adults = hh.members.filter((id: number) => st.pawns[id].died === null && st.pawns[id].age >= 18).length,
+    const adults = hh.members.filter((id: number) => st.pawns[id].died === null && ofAge(st, st.pawns[id])).length,
       fields = hh.farmstead === null ? 0 : st.farmsteads[hh.farmstead].fields.length;
     let best: [number, string] | null = null;
     if (fields > 2 * adults)

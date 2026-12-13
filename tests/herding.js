@@ -28,8 +28,8 @@ const check = (ok, m) => {
 const K = KINDS.herd,
   prio = (role) => Sim.ROLES[role].prio.herd;
 check(
-  K.mind && K.minAge === 8 && K.hours === 9 && K.window.from === 6 && K.reach > 0,
-  'herd is not a background kind of 9 hours from 8',
+  K.mind && K.minAge === VB['sim/ages'].AGES.child && K.hours === 9 && K.window.from === 6 && K.reach > 0,
+  "herd is not a background kind of 9 hours from a child's age (sim/ages)",
 );
 check(
   prio('child') === 8 &&
@@ -77,7 +77,7 @@ for (const j of herdJobs) {
     const p = st.pawns[id],
       a = st.agents[id];
     check(
-      p.household === hh.id && Sim.age(st, p) >= H.minAge,
+      p.household === hh.id && Sim.age(st, p) >= VB['sim/ages'].AGES.child,
       `${j.key}: herder ${id} of household ${p.household}, aged ${Sim.age(st, p)}`,
     );
     check(a.mind && a.mind.includes(j), `${j.key}: herder ${id} does not hold it at the side`);
@@ -86,7 +86,10 @@ for (const j of herdJobs) {
   }
 }
 // nobody under 8 herds, and after 10:00 no herd job is posted that nobody took
-check(!held.some((j) => j.claims.some((id) => Sim.age(st, st.pawns[id]) < H.minAge)), 'a child under 8 herds');
+check(
+  !held.some((j) => j.claims.some((id) => Sim.age(st, st.pawns[id]) < VB['sim/ages'].AGES.child)),
+  'a small child herds',
+);
 Sim.advance(st, 1);
 check(
   [...st.jobs.values()].every((j) => j.kind !== 'herd' || j.claims.length || j.done > 0),

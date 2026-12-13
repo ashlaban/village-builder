@@ -26,6 +26,7 @@ import * as Stores from './stores.ts';
 import { kinHouseholds, shortOfPeople } from './help.ts';
 import { freeHands, dropJob } from './agents.ts';
 import { refreshRoles, handOn } from './heirs.ts';
+import { ofAge } from './ages.ts';
 // fields and takes their harvest while the owner, holder and line stay the same; the trust ends at the holder's marriage, a servant, a
 // ward's coming of age, the trustee's end or the holder's death
 
@@ -72,7 +73,7 @@ function trusteesFor(st: State, hh: Household, ward: number | null = null): numb
   VB.count.takeInWeighed += st.living.length;
   for (const id of st.living) {
     const q = st.pawns[id];
-    if (!q.alive || q.age < 18 || q.household === null || q.household === hh.id) continue;
+    if (!q.alive || !ofAge(st, q) || q.household === null || q.household === hh.id) continue;
     const g = st.households[q.household];
     if (g.dissolved || shortOfPeople(st, g) || !inReach(st, g, hh)) continue;
     const k = kinship(st, ward, id, memo);
@@ -115,7 +116,7 @@ function holdInTrust(
     id: st.trusts.length,
     household: hh.id,
     trustee,
-    ward: holder.age < 18 ? holder.id : null,
+    ward: !ofAge(st, holder) ? holder.id : null,
     people: hh.members.filter((id) => st.pawns[id].alive),
     told: [],
     start: st.t,
@@ -165,7 +166,7 @@ function endTrust(st: State, t: Trust, why: string) {
     k = st.households[t.trustee],
     holder = hh.holder,
     sp = spouseOf(st, holder);
-  const minor = (id: number) => st.pawns[id].age < 18 && !isHolder(st, id);
+  const minor = (id: number) => !ofAge(st, st.pawns[id]) && !isHolder(st, id);
   const going = [
     holder,
     ...(sp !== null ? [sp] : []),
@@ -201,7 +202,7 @@ function wardsOfAge(st: State) {
   if (!st.trusts) throw new Error('wardsOfAge: st.liveTrusts lists trusts, but st.trusts is not built');
   for (const id of st.liveTrusts.slice()) {
     const t = st.trusts[id];
-    if (t.ward !== null && st.pawns[t.ward].alive && st.pawns[t.ward].age >= 18) goBack(st, t, 'of age', 'trust');
+    if (t.ward !== null && st.pawns[t.ward].alive && ofAge(st, st.pawns[t.ward])) goBack(st, t, 'of age', 'trust');
   }
 }
 // After a death or a retirement hands a farm on (sim/lifecycle): when the trustee's new holder is the holder of the farm it holds, that

@@ -32,7 +32,8 @@ const days = () =>
   st.record.filter(
     (e) => typeof e === 'object' && e.kind === 'workday' && e.village === v.id && e.t >= YEAR_DAYS * DAY,
   );
-const adultsOf = (hh) => hh.members.filter((m) => st.pawns[m].alive && age(st, st.pawns[m]) >= WORKDAY.minAge);
+const adultsOf = (hh) =>
+  hh.members.filter((m) => st.pawns[m].alive && age(st, st.pawns[m]) >= VB['sim/ages'].AGES.youth);
 
 // every adult at 8 whatever the role, children not at all
 for (const [r, R] of Object.entries(ROLES)) {

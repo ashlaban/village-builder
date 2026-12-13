@@ -10,6 +10,7 @@ import * as Traits from './traits.ts';
 import { remember, book } from './relations.ts';
 import * as Stores from './stores.ts';
 import { dailyNeed } from './hunger.ts';
+import { atLeast, rationOf } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -99,7 +100,6 @@ function bookAll(st: State, hh: Household, owed: Map<Household, number>) {
   }
   return booked;
 }
-const ration = (st: State, p: Pawn) => (age(st, p) >= 14 ? st.ECON.ration.adult : st.ECON.ration.child); // as sim/hunger's day's need
 VB.counter(
   'feastServed',
   'Pawns served at a feast, each eating its portion and its household booked at most once (sim/occasions, VB-458)',
@@ -123,7 +123,7 @@ function feast(st: State, f: Farmstead, present: number[], barrels: number) {
     return p.alive && (p.feast === undefined || st.t - p.feast.t >= DAY); // one feast a day
   });
   let need = 0;
-  for (const id of eaters) need += ration(st, st.pawns[id]);
+  for (const id of eaters) need += rationOf(st, st.pawns[id]);
   const ale = barrels * BREW.grain,
     offered = FEAST.share * Traits.act(st, hh.holder, 'generosity', 'feast') * excess,
     served = Math.min(offered, FEAST.perGuest * need - ale);
@@ -133,7 +133,7 @@ function feast(st: State, f: Farmstead, present: number[], barrels: number) {
     aleEach = ale / present.length;
   for (const id of eaters) {
     const p = st.pawns[id],
-      n = (served * ration(st, p)) / need;
+      n = (served * rationOf(st, p)) / need;
     VB.count.feastServed++;
     p.feast = { t: st.t, n, host: hh.id };
     const g = owing(st, hh, p);

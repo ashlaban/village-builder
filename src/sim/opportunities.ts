@@ -38,6 +38,7 @@ import { staysWhy } from './heirs.ts';
 import { matchBar, matchRules, kinOk } from './matching.ts';
 import { visitChoices, visitWhy, sendWhy } from './visits.ts';
 import { serviceShut } from './places.ts';
+import { ofAge, atLeast } from './ages.ts';
 // whom the player may go on as after its pawn's death (VB-213)
 
 const HELP_KINDS = MATCH.help.kinds;
@@ -205,12 +206,12 @@ function own(view: View, p: Pawn, near: number | null | undefined, out: Opportun
 // the party and the kind are the form's, each checked by the verb when queued ----
 const SLANDER_PARTIES = 12;
 function slander(view: View, p: Pawn, out: Opportunity[]) {
-  if (p.age < SOCIAL.account) return;
+  if (!atLeast(view, p, 'youth')) return;
   const { STORY, TALES } = M_sim_stories,
     parties: { id: number; name: string }[] = [];
   for (const r of relationsOf(view, p.id)) {
     if (parties.length >= SLANDER_PARTIES) break;
-    if (view.pawns[r.id].age >= 16) parties.push({ id: r.id, name: fullName(view.pawns[r.id]) });
+    if (ofAge(view, view.pawns[r.id])) parties.push({ id: r.id, name: fullName(view.pawns[r.id]) });
   }
   const said: Record<string, { words: string }> = STORY.kinds, // the tales' words, by kind
     kinds = TALES.map((k) => ({ kind: k, words: said[k].words.replace('%', 'someone') }));
@@ -229,7 +230,7 @@ function handOn(view: View, p: Pawn, hh: Household, out: Opportunity[]) {
   const asked: { id: number; no: string | null }[] = [];
   heirRanking(view, hh, null, false, null, null, asked);
   const line = asked
-      .filter((e) => view.pawns[e.id].age >= 18)
+      .filter((e) => ofAge(view, view.pawns[e.id]))
       .map((e) => ({ id: e.id, name: fullName(view.pawns[e.id]), no: e.no })),
     first = line[0] || null,
     next = first && first.no ? line.find((e) => !e.no) || null : null,
@@ -358,7 +359,7 @@ function round(view: View, p: Pawn, out: Opportunity[]) {
   for (const k of v.farmsteads) {
     const f = view.farmsteads[k],
       hh = f.household === null ? null : view.households[f.household];
-    if (!hh || hh.dissolved || hh.members.length !== 1 || hh.id === p.household || view.pawns[hh.holder].age < 18)
+    if (!hh || hh.dissolved || hh.members.length !== 1 || hh.id === p.household || !ofAge(view, view.pawns[hh.holder]))
       continue;
     lone++;
     out.push(

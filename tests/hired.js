@@ -49,7 +49,7 @@ const make = () => {
   for (const h of st.households)
     if (h !== B) Stores.put(st, h, Stores.grainGood('barley'), VB['sim/fieldplans'].yearlyRations(st, h), 'harvest');
   const adults = A.members.filter(
-    (id) => st.pawns[id].alive && age(st, st.pawns[id]) >= MATCH.help.minAge && id !== A.holder,
+    (id) => st.pawns[id].alive && age(st, st.pawns[id]) >= VB['sim/ages'].AGES.youth && id !== A.holder,
   );
   st.demand = adults;
   return { st, A, B, j, dropAll };

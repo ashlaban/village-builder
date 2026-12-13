@@ -21,6 +21,7 @@ import { KINDS } from './kinds.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
 import { unbound, atWork as inWork, tileAt, endTile } from './pose.ts';
+import { atLeast, isHand } from './ages.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -28,8 +29,6 @@ declare module '../types.ts' {
   }
 }
 // holders minding it), its end in the due-queue st.workDue, a hand's rate and the ox team; split from sim/agents (VB-422)
-
-const HANDS = M_sim_rules.AGES.hands;
 
 const carted = (K: JobKind) => !!says(K, 'carted'); // a kind whose work goes faster with a cart in hand: its method's work step says it (VB-1821)
 const { workTick } = Progress;
@@ -185,7 +184,7 @@ const workedToday = (st: State, id: number, day: number) => {
 function countWork(st: State, id: number, dt: number, t: number) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
-  if (!hh || p.retired || p.age < HANDS[0] || p.age >= HANDS[1]) return;
+  if (!hh || !isHand(st, p)) return;
   const c = cal(t / TICKS),
     key = c.year * 4 + c.season,
     W = hh.workHours;

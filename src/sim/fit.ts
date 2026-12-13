@@ -19,6 +19,7 @@ import { planOf } from './plans.ts';
 import * as Grants from './grants.ts';
 import * as Levies from './levies.ts';
 import { goingHome } from './standing.ts';
+import { atLeast } from './ages.ts';
 // less the walk, the bars to taking it, the bid; why an idle pawn has no work. Read-only, drawing nothing: read by the head's day and the
 // pawn on duty (sim/day) and by the Actions list (sim/opportunities), which choose by it and take with the one command (workCommand)
 
@@ -70,7 +71,7 @@ function holderField(st: State, p: Pawn, j: Job, pr: number) {
 const sitePrio = (st: State, p: Pawn, j: Job) => {
   const party = j.party;
   if (!party) throw new Error(`fit: site job ${j.key} has no party`);
-  return party.includes(p.id) && p.age >= 14 && !((p.nursingUntil ?? 0) > st.t) ? PLOT_PRIO.waiting : 0;
+  return party.includes(p.id) && atLeast(st, p, 'youth') && !((p.nursingUntil ?? 0) > st.t) ? PLOT_PRIO.waiting : 0;
 };
 const plotPrio = (st: State, p: Pawn) => (st.demand.includes(p.id) ? PLOT_PRIO.waiting : PLOT_PRIO[p.role] || 0);
 // The holder's rank of job j with the absent roles' ranks (`stand`): the ranks sim/kinds makes at load; none before that.
@@ -115,7 +116,7 @@ const ownDay = (st: State, p: Pawn) => {
   );
 };
 const allotted = (st: State, p: Pawn) =>
-  age(st, p) >= CHILD.from &&
+  atLeast(st, p, 'child') &&
   st.agents[p.id].away === undefined &&
   !ownDay(st, p) &&
   Days.on(st, p.id) === null &&
@@ -139,7 +140,7 @@ const floored = (pr: number, v: number) => (pr > MATCH.poorFit ? Math.max(v, MAT
 // minAge (VB-136: herding from 8), or not its work.
 const tooYoung = (st: State, p: Pawn, j: Job) => {
   const minAge = KINDS[j.kind].minAge;
-  return (p.role === 'child' && age(st, p) < CHILD.from) || (minAge && age(st, p) < minAge);
+  return (p.role === 'child' && !atLeast(st, p, 'child')) || (minAge && age(st, p) < minAge);
 };
 function score(st: State, p: Pawn, j: Job, c: Cal, memo?: Map<Job, number>, stand = 0) {
   if (tooYoung(st, p, j)) return null;
@@ -229,7 +230,7 @@ function explainIdle(st: State, id: number) {
     out = [],
     stand = standOf(st, p),
     hh = p.household === null ? null : st.households[p.household],
-    levied = !!hh && !hh.dissolved && age(st, p) >= CHILD.from && Levies.levied(st, hh, p),
+    levied = !!hh && !hh.dissolved && atLeast(st, p, 'child') && Levies.levied(st, hh, p),
     own = levied && !(Levies.capacity(st, hh, p, c) > 1e-9),
     past = pastLevy(st, hh, p, levied);
   for (const j of st.jobs.values())
@@ -251,7 +252,7 @@ function idleLine(st: State, id: number) {
   const a = st.agents[id],
     p = st.pawns[id],
     c = cal(st.t);
-  if (!p.alive || a.job || goingHome(a) || c.hour < WORK[0] || c.hour >= WORK[1] || age(st, p) < CHILD.from)
+  if (!p.alive || a.job || goingHome(a) || c.hour < WORK[0] || c.hour >= WORK[1] || !atLeast(st, p, 'child'))
     return null;
   const rows = explainIdle(st, id).filter((r) => r.reason !== 'taken' && r.reason !== 'not their work');
   if (!rows.length) {

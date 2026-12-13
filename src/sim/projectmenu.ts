@@ -38,6 +38,7 @@ import * as Plans from './plans.ts';
 import * as M_sim_asks from './asks.ts';
 import { heirRanking } from './heirranking.ts';
 import { foodSum, FOOD_LASTING } from './foodneed.ts';
+import { ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -159,7 +160,7 @@ function heirOf(st: State, hh: Household): [number | null, number] {
       p = st.pawns[id];
     if (
       p.alive &&
-      p.age >= 18 &&
+      ofAge(st, p) &&
       p.household === hh.id &&
       !isHolder(st, id) &&
       !hasPlot(st, id) &&
@@ -532,7 +533,7 @@ function heirWhy(st: State, hh: Household, heir: number) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
   const p = st.pawns[heir];
-  if (!p || !p.alive || p.household !== hh.id || p.age < 18) return `pawn ${heir} is no adult of the household`;
+  if (!p || !p.alive || p.household !== hh.id || !ofAge(st, p)) return `pawn ${heir} is no adult of the household`;
   if (isHolder(st, heir) || hasPlot(st, heir) || awaitsCottage(st, heir)) return `pawn ${heir} has a farm or a plot`;
   return torpWhy(st, hh); // the village's leave, and a torp's site (sim/torp)
 }

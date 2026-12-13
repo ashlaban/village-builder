@@ -49,7 +49,7 @@ for (const [a, r] of [
   [13, 0.9],
 ])
   check(Math.abs(workRate('child', a) - r) < 1e-9, `rate at ${a} is ${workRate('child', a)}, wanted ${r}`);
-check(workRate('son', 15) === 1 && CHILD.from === 7, 'adults do not work at full rate');
+check(workRate('son', 15) === 1 && VB['sim/ages'].AGES.child === 7, 'adults do not work at full rate');
 const st = Sim.seed(world(7), 7, 'founders');
 moveClock(st, 100 * Sim.DAY); // some summer day
 const hh = st.households[0],

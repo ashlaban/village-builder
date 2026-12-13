@@ -11,6 +11,7 @@ import { seedReserve } from './hunger.ts';
 import { heirRanking, ownFirstOf } from './heirranking.ts';
 import { refreshRoles } from './heirs.ts';
 import { careForOrphans } from './service.ts';
+import { atLeast, rationOf } from './ages.ts';
 //   offer is settled on a copy of the state by its basis's own rules (sim/offers' answer, the match's marry and handOn, sim/heirs, the
 //   next day's care for a farm left with no grown member, sim/service and sim/trust), and the copy is read against the state: who moves,
 //   each farm's holder after, the first heir of the home and its food. Read when the page shows an offer, never in a step; writes
@@ -22,7 +23,7 @@ function foodDays(st: State, hh: Household) {
   let need = 0;
   for (const m of hh.members) {
     const q = st.pawns[m];
-    if (q.died === null) need += q.age >= 14 ? ECON.ration.adult : ECON.ration.child;
+    if (q.died === null) need += rationOf(st, q);
   }
   const food = Math.max(0, grainOf(hh) - seedReserve(st, hh)) + mealsOf(hh) + larderOf(hh);
   return need > 0 ? Math.floor(food / need) : null;

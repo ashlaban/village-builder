@@ -2,6 +2,7 @@
 import type { Farmstead, Household } from '../types.ts';
 import type { Kit } from './scenarios.ts';
 import { person, marry, makeHousehold, joinHousehold } from './records.ts';
+import { AGES } from './ages.ts';
 
 // @tunable FOUNDERS: the founders' ages and their villages' sizes
 // The founders' ages (VB-635; design.md, Starting scenarios): each couple's man is manMin to manMin+manSpan-1 years old, his wife
@@ -131,7 +132,7 @@ function handHouseholds(
   let refused = -1;
   people.forEach((p: HandPawn, k: number) => {
     const f = farmsteads[p.farm];
-    if (refused >= 0 || !f || fill[f.id] === 'ruin' || (f.household === null && p.age < 18)) {
+    if (refused >= 0 || !f || fill[f.id] === 'ruin' || (f.household === null && p.age < AGES.adult)) {
       if (refused < 0) refused = k;
       return;
     }

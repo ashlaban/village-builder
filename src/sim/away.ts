@@ -12,12 +12,13 @@ import { living } from './records.ts';
 import { driveHome } from './grazing.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_thirst from './thirst.ts';
-import { ate, rationOf, nightCost } from './hunger.ts';
+import { ate, nightCost } from './hunger.ts';
 import * as M_sim_building from './building.ts';
 import * as Sites from './sites.ts';
 import { stayOf, stayIn, travelling, tileAt, placeOf } from './pose.ts';
 import { release, goHome, free, setDown } from './agents.ts';
 import { hostWhy } from './hosting.ts';
+import { rationOf } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {

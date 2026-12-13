@@ -9,6 +9,7 @@ import * as Due from './due.ts';
 import { age, spokesmanOf, spouseOf, holdingOf, personEvent, fullName, settlementIdOf } from './records.ts';
 import { of as traitOf } from './traits.ts';
 import type { Wish } from '../types.ts';
+import { AGES, ofAge } from './ages.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -216,7 +217,7 @@ function moveWhy(
 function moveWhy(st: State, id: number, hh: number | null, reason: string): string | MoveAsk[];
 function moveWhy(st: State, id: number, hh: number | null, reason: string): string | MoveAsk[] {
   const p = st.pawns[id],
-    minor = !(p.age >= 18),
+    minor = !ofAge(st, p),
     out: MoveAsk[] = [];
   if (minor && reason === 'service' && kept(st, p))
     return 'a minor goes into service only with the grown pawn who keeps it';
@@ -243,8 +244,7 @@ function moveWhy(st: State, id: number, hh: number | null, reason: string): stri
 //   at its birth, so that nothing polls for its coming of age: Rules for cost, 4). Written at the birth, a widowing, a marriage, a new
 //   head and a move (the events below), and by each asking for the next season (nextAsking); dropped where the pawn dies, or marries or
 //   moves into a place. Plain data, saved; read only at its head (sim/asking).
-const SEASON = SEASON_DAYS * DAY,
-  GROWN = 18;
+const SEASON = SEASON_DAYS * DAY;
 // Pawn id's first asking day after time t
 function askingAfter(id: number, t: number) {
   const s = Math.floor(t / SEASON) * SEASON + (id % SEASON_DAYS) * DAY + ASK.hour;
@@ -314,7 +314,7 @@ function seek(st: State, id: number, widowed = false) {
     return;
   }
   if (p.retired) return;
-  enqueue(st, id, age(st, p) >= GROWN ? askingAfter(id, st.t) : askingAfter(id, p.born + GROWN * YEAR - 1e-6));
+  enqueue(st, id, ofAge(st, p) ? askingAfter(id, st.t) : askingAfter(id, p.born + AGES.adult * YEAR - 1e-6));
 }
 // The pawn whose asking is due by now, taken from the head of the queue, and written for its next season if it still seeks; or null.
 function nextAsking(st: State) {

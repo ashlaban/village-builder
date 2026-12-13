@@ -3,6 +3,7 @@
 // and drops it when the surplus is gone a whole season; a storehouse halves the grain the farm loses to spoilage, a barn the barn hay (VB-1898,
 // the barn kept both before), the menu weighing each by what it saves. On a tiny
 // village.
+const aged = require('./lib/aged.js');
 const assert = require('assert');
 const { targets: TG, season: SP } = require('./lib/season.js');
 const VB = require('../src/load.js'),
@@ -114,7 +115,9 @@ function surplusState() {
     withHeir.includes('heir') && !withHeir.includes('barn'),
     `no barn while an heir waits for a farm (Kim, 7 Dec 2026): ${withHeir}`,
   );
-  for (const id of hh.members) if (id !== hh.holder) st.pawns[id].age = Math.min(st.pawns[id].age, 10); // no grown child at home
+  // no grown child at home, while the head reads its menu and takes a project (the roles and the asking stay the grown children's)
+  const was = hh.members.filter((id) => id !== hh.holder).map((id) => [id, st.pawns[id].born, st.pawns[id].age]);
+  for (const [id] of was) aged(st, st.pawns[id], Math.min(st.pawns[id].age, 10));
   const menu = A.menu(st, plan, hh, f),
     by = Object.fromEntries(menu.map((o) => [o.what, o]));
   assert.ok(by.field && by.claim && by.barn, `field, claim and barn open: ${menu.map((o) => o.what)}`);
@@ -142,6 +145,7 @@ function surplusState() {
   const n = st.record.length;
   P.reviewed(st, plan, c);
   delete st.rng.plans.fix;
+  for (const [id, born, age] of was) Object.assign(st.pawns[id], { born, age }); // lint-allow: owner the test's write undone
   const p = Projects.ownOf(st, hh.id);
   assert.ok(p && p.what === 'barn', 'the head takes the barn');
   assert.deepStrictEqual(

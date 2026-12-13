@@ -14,6 +14,7 @@ import { reserved, grainOf } from './stores.ts';
 import { dailyNeed, storeRoom } from './hunger.ts';
 import { kinHouseholds, carrierOf, assessGift } from './exchange.ts';
 import { memoryOf } from './relations.ts';
+import { ofAge } from './ages.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -99,7 +100,7 @@ const shortOfPeople = (st: State, hh: Household) =>
   st.farmsteads[hh.farmstead].fields.length > 0 &&
   hh.members.filter((id) => {
     const p = st.pawns[id];
-    return p.alive && p.age >= 18;
+    return p.alive && ofAge(st, p);
   }).length <= 1;
 // @state household.fellShort: the game day on which the household, short of people (shortOfPeople), last asked for food and was given
 //   less than it asked, or absent; written only here, read by sim/service's takeIn at the next midnight (VB-308, VB-691)

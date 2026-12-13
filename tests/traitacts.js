@@ -347,11 +347,11 @@ const AT = [0, 0.5, 1];
     `opinions ${R.opinionOf(st, father, son)}, ${R.opinionOf(st, son, father)}`,
   );
   assert.ok(!st.pawns[father].bands.has(son) && !p.bands.has(father), 'no enemy of a small child');
-  aged(SOCIAL.account);
+  aged(VB['sim/ages'].AGES.youth);
   const c12 = R.compat(st, father, son);
   assert.ok(
     near(R.opinionOf(st, father, son), SOCIAL.situational.child + AF.weight * c12),
-    `at ${SOCIAL.account} chemistry counts: ${R.opinionOf(st, father, son)}`,
+    `at ${VB['sim/ages'].AGES.youth} chemistry counts: ${R.opinionOf(st, father, son)}`,
   );
   R.quarrelMaybe(st, father, son);
   assert.strictEqual(st.record[st.record.length - 1].kind, 'quarrel', 'and cross words may be a quarrel');

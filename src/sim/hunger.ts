@@ -18,6 +18,7 @@ import * as Dress from './dress.ts';
 import * as Pottery from './pottery.ts';
 import * as Storehouse from './storehouse.ts';
 import { isOpen } from './landyear.ts';
+import { atLeast, rationOf } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -128,12 +129,10 @@ const seedKept = (st: State, hh: Household, held: number) =>
   hh.seedLent && st.t < hh.seedLent.until ? Math.max(0, Math.min(hh.seedLent.lent - hh.seedLent.sown, held)) : 0;
 // What the household's living members eat in a day, in rations.
 function dailyNeed(st: State, hh: Household) {
-  const adult = st.ECON.ration.adult,
-    child = st.ECON.ration.child;
   let s = 0; // a loop, not map, filter and reduce: the job review asks it every hour from 14:00 for every household (VB-227)
   for (const id of hh.members) {
     const p = st.pawns[id];
-    if (p.died === null) s += age(st, p) >= 14 ? adult : child;
+    if (p.died === null) s += rationOf(st, p);
   }
   return s;
 }
@@ -184,7 +183,7 @@ function feedGroups(st: State, hh: Household, mem: Pawn[]) {
     const a = age(st, p);
     return a >= 14 && a < 60 && !p.retired;
   };
-  const by = order === 'children' ? (p: Pawn) => age(st, p) < 14 : order === 'workers' ? worker : null,
+  const by = order === 'children' ? (p: Pawn) => !atLeast(st, p, 'youth') : order === 'workers' ? worker : null,
     // a retired member whose keep a hearing ordered given is served with the first (VB-1315, contributed by sim/enforcement)
     first = by && ((p: Pawn) => by(p) || (p.retired && Rules.value(st, 'meal.first', p) > 0));
   return first ? [mem.filter(first), mem.filter((p: Pawn) => !first(p))] : [mem];
@@ -221,7 +220,7 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
     dry = season === undefined ? 0 : dryHouse(st, hh, people),
     // the day's water was a marsh's (hh.marshDay, sim/chores): poor water, which costs those it covers HEALTH.marsh (VB-1582)
     poor = season !== undefined && dry < 1 && hh.marshDay !== undefined && hh.marshDay >= Math.floor(st.t / DAY) - 1;
-  const need = new Map(mem.map((p) => [p, age(st, p) >= 14 ? E.ration.adult : E.ration.child])),
+  const need = new Map(mem.map((p) => [p, rationOf(st, p)])),
     total = [...need.values()].reduce((s, n) => s + n, 0);
   const eaten = new Map(mem.map((p) => [p, need.get(p)]));
   if (hh.fresh.length) Pot.settle(st, hh);
@@ -395,7 +394,6 @@ function ate(st: State, p: Pawn, eaten: number, need: number, cold = 0, dry = 0,
   updateHealth(st, p, eaten >= need, cold, dry, poor);
 }
 // A pawn's day's need in rations.
-const rationOf = (st: State, p: Pawn) => (age(st, p) >= 14 ? st.ECON.ration.adult : st.ECON.ration.child);
 // The seed a meal eats (VB-282): taken through the stores with its own reason, and the fields it leaves unsown told once a season at most
 // (sim/pot, which the cook's seed tells too, VB-388).
 function eatSeed(st: State, hh: Household, n: number) {
@@ -476,7 +474,6 @@ export {
   feedHousehold,
   ate,
   nightCost,
-  rationOf,
   feedGroups,
   servedLast,
   dailyNeed,

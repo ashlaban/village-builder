@@ -22,6 +22,7 @@ import { KINDS, goalSteps } from './kinds.ts';
 import { atWork } from './pose.ts';
 import { doneOf, attentionOf, teamKind } from './work.ts';
 import { headSkill } from './seasonal.ts';
+import { isHand } from './ages.ts';
 //   the causes the estimating pawn's judgement reckons with, the others at their norm, leaned by the head's lean, with an honest range; read
 //   by the head's day (sim/day allot) and told on the record when a window is missed and the truth lay outside the range
 // Principle (principle "The future is someone's estimate"): what is shown of the future is some pawn's estimate. Nothing is stored here: the estimate is
@@ -272,7 +273,7 @@ function missed(st: State, d: EventData['windowMissed']) {
   const id = plan.head.pawn,
     lists = plan.day ? plan.day.lists : {};
   let hands = hh.members.filter((m) => st.pawns[m].alive && (lists[m] || []).includes(j.key));
-  if (!hands.length) hands = hh.members.filter((m) => st.pawns[m].alive && age(st, st.pawns[m]) >= 16);
+  if (!hands.length) hands = hh.members.filter((m) => isHand(st, st.pawns[m]));
   if (!hands.length) return;
   const e = estimate(st, id, j, hands);
   let rate = 0;

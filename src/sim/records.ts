@@ -10,6 +10,7 @@ import * as M_sim_events from './events.ts';
 import * as Crowding from './crowding.ts';
 import * as Graph from './graph.ts';
 import type { Kit } from './scenarios.ts';
+import { atLeast, AGES, ofAge } from './ages.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -236,6 +237,7 @@ function person(R: Maker, o: PersonIn) {
     given,
     sex: o.sex,
     born: -(o.age * YEAR + ((R.rand() * YEAR_DAYS) | 0) * DAY),
+    age: o.age, // read by sim/ages before the first day sets it (sim/lifecycle dailyLife)
     died: o.diedYearsAgo !== undefined ? -o.diedYearsAgo * YEAR - ((R.rand() * YEAR_DAYS) | 0) * DAY : null,
     father: father ? father.id : null,
     mother: o.mother !== undefined ? o.mother : null,
@@ -387,7 +389,7 @@ function joinHousehold(R: State | Kit, hh: Household, id: number, servant = R.pa
     Graph.link(R, id, hh.id, 'resides');
     Crowding.moved(R, hh, 1);
   }
-  if (R.pawns[id].age < 18) notePeopleCheck(R, hh); // a minor may be all a household has
+  if (R.pawns[id].age < AGES.adult) notePeopleCheck(R, hh); // a minor may be all a household has
   R.pawns[id].household = hh.id;
   setServant(R, id, servant);
   if (R.agents && R.living) nameMinder(R, id); // a dependant joining a household is in the charge of its keeper (VB-1693)
@@ -634,13 +636,12 @@ const frailOf = (st: State, p: Pawn) => {
 const hungerLoss = (st: State, p: Pawn) => (p.hunger > 0 ? HEALTH.drain * p.hunger * p.hunger * frailOf(st, p) : 0);
 const thirstLoss = (st: State, p: Pawn) => HEALTH.dry * frailOf(st, p);
 // ---- a dependant's charge (VB-1693; design.md, Principles: Whoever cannot keep itself is someone's charge) ----
-// A dependant: a living child under CHILD.from (7), who cannot draw its water, cook nor go for its own drink, or a pawn ill in bed
+// A dependant: a living child under AGES.child (7, sim/ages), who cannot draw its water, cook nor go for its own drink, or a pawn ill in bed
 // (pawn.ill, sim/deaths). A keeper: living, of 7 or over, not ill. Every dependant has a named minder, a keeper: by custom its mother,
 // else its father, if they keep and live in its household; else its household's eldest keeper; with none, its nearest kin that keeps
 // (a parent elsewhere, a grandparent, then a sibling), else the eldest keeper of its village, else of the island.
-const dependant = (st: State, p: Pawn) =>
-  p.died === null && (age(st, p) < M_sim_roles.CHILD.from || p.ill !== undefined);
-const keeps = (st: State, q: Pawn) => q.died === null && q.ill === undefined && age(st, q) >= M_sim_roles.CHILD.from;
+const dependant = (st: State, p: Pawn) => p.died === null && (!atLeast(st, p, 'child') || p.ill !== undefined);
+const keeps = (st: State, q: Pawn) => q.died === null && q.ill === undefined && atLeast(st, q, 'child');
 function minderFor(st: State, id: number) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],
@@ -845,7 +846,7 @@ function membersOf(st: State, sid: number | null) {
 }
 // How much p's voice counts at the meeting of settlement s, by its practice of the custom "voice": 0 or 1.
 function voiceOf(st: State, p: Pawn, s: { id: number }) {
-  if (!p.alive || p.age < 18) return 0;
+  if (!p.alive || !ofAge(st, p)) return 0;
   const v = inForce(st, 'voice', s.id);
   if (v === 'adults') return 1;
   const holder = isHolder(st, p.id);

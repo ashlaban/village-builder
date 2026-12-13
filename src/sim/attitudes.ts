@@ -4,6 +4,7 @@ import type { Hooks } from '../culture.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_customs from './customs.ts';
 import { DIMS, OFF, NOPT, TOTAL, optIndex } from './customs.ts';
+import { AGES } from './ages.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -123,7 +124,7 @@ function inherit(mother: Float32Array, father: Float32Array, members: Pawn[] | n
   const m = new Float32Array(TOTAL);
   let n = 0;
   for (const q of members) {
-    if (!q.alive || q.age < 12) continue;
+    if (!q.alive || q.age < AGES.youth) continue;
     for (let k = 0; k < TOTAL; k++) m[k] += q.att[k];
     n++;
   }
@@ -174,7 +175,7 @@ function dailyStep(env: CultureEnv, hooks: Hooks, dt: number, rand: () => number
     let n = 0;
     for (const p of hooks.membersOf(s)) {
       walked++;
-      if (!p.alive || p.age < 12) continue;
+      if (!p.alive || p.age < AGES.youth) continue;
       for (let k = 0; k < TOTAL; k++) m[k] += p.att[k];
       n++;
     }
@@ -206,7 +207,7 @@ function settlementStep(env: CultureEnv, hooks: Hooks, dt: number, rand: () => n
     let n = 0;
     for (const p of people) {
       walked++;
-      if (!p.alive || p.age < 12) continue;
+      if (!p.alive || p.age < AGES.youth) continue;
       for (let k = 0; k < TOTAL; k++) m[k] += p.att[k];
       n++;
     }
@@ -248,7 +249,7 @@ const WEIGH = Object.freeze({
 // Its ties are read by forEach, not for...of: the entries' pairs were most of the culture's allocation (the same order, the same sums).
 function driftPerson(p: Pawn, hooks: Hooks, dt: number, rand: () => number, { mul, means, tgt, press, sq }: DriftDay) {
   const byId = hooks.byId;
-  if (!p.alive || p.age < 12) return;
+  if (!p.alive || p.age < AGES.youth) return;
   const s = hooks.settlementOf(p),
     local = s ? means.get(s.id) : null,
     M = local ? local.mean : null;
@@ -261,7 +262,7 @@ function driftPerson(p: Pawn, hooks: Hooks, dt: number, rand: () => number, { mu
   press.fill(0);
   p.ties.forEach((w0, j) => {
     const q = byId(j);
-    if (!q || !q.alive || q.age < 12) return;
+    if (!q || !q.alive || q.age < AGES.youth) return;
     const wq = WEIGH.tie(w0, q);
     for (let k = 0; k < TOTAL; k++) tgt[k] += wq * q.att[k];
     wsum += wq;

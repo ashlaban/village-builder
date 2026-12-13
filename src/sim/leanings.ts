@@ -2,6 +2,7 @@
 import type { Pawn } from '../types.ts';
 import { OFF, NOPT, DIMS } from './customs.ts';
 import { P, WEIGH } from './attitudes.ts';
+import { AGES } from './ages.ts';
 //   differ from the practice in force (VB-082); no state
 
 // What draws a person towards option j of custom d, each pull as the daily drift weighs it (sim/attitudes' WEIGH, which driftPerson reads too):
@@ -31,7 +32,7 @@ function pulls(p: Pawn, d: number, j: number, byId: ById, mean: Mean = null, kin
     aw = 0;
   for (const [id, w0] of p.ties) {
     const q = byId(id);
-    if (!q || !q.alive || q.age < 12) continue;
+    if (!q || !q.alive || q.age < AGES.youth) continue;
     const wq = WEIGH.tie(w0, q);
     t += wq * q.att[k];
     wsum += wq;

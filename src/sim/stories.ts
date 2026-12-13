@@ -10,6 +10,7 @@ import { settlementIdOf, age, fullName, personEvent } from './records.ts';
 import { SOCIAL, tieOf } from './ties.ts';
 import * as Traits from './traits.ts';
 import { remember, opinionOf, bond, recordsOf } from './relations.ts';
+import { atLeast, ofAge } from './ages.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -144,7 +145,7 @@ Object.assign(SOCIAL.memories, {
 //   (the pawn it last heard it from, VB-554; null or absent first-hand)}], at most STORY.keep; absent before the pawn's first story;
 //   none for the dead.
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
-const holds = (p: Pawn) => p.alive && p.age >= SOCIAL.account; // below the age of account a child neither holds nor tells a story
+const holds = (st: State, p: Pawn) => p.alive && atLeast(st, p, 'youth'); // a child neither holds nor tells a story
 // A held story's strength now, in closed form (rule 3): s halved every `half` days (`halfFirst` first-hand) / (0.5 + the pawn's wits).
 function strength(st: State, id: number, e: KnownStory) {
   const days = (st.t - e.t) / DAY,
@@ -230,10 +231,10 @@ function witness(st: State, kind: string, subject: number, other: number | null,
   if (other !== null && other !== undefined) knowers.push(other);
   for (const party of [subject, other]) {
     const hid = party === null || party === undefined ? null : st.pawns[party].household;
-    if (hid !== null) for (const m of st.households[hid].members) if (age(st, st.pawns[m]) >= 16) knowers.push(m);
+    if (hid !== null) for (const m of st.households[hid].members) if (ofAge(st, st.pawns[m])) knowers.push(m);
   }
   if (present) for (const id of present) knowers.push(id);
-  for (const id of knowers) if (holds(st.pawns[id])) hold(st, id, s, K.v, 0, true);
+  for (const id of knowers) if (holds(st, st.pawns[id])) hold(st, id, s, K.v, 0, true);
   VB.count.storyMade++;
   if (!s.held) st.stories?.delete(s.id);
   return s.held ? s : null;
@@ -266,7 +267,7 @@ VB.counter('storyWeighed', 'Held stories weighed by a teller at its telling in a
 // Nobody tells a pawn of itself but its close friend, and nobody tells of itself. Forgotten entries are dropped as they are weighed.
 function tellMaybe(st: State, a: number, b: number) {
   const pa = st.pawns[a];
-  if (!pa.known || !pa.known.length || !holds(pa) || !holds(st.pawns[b])) return;
+  if (!pa.known || !pa.known.length || !holds(st, pa) || !holds(st, st.pawns[b])) return;
   if (rnd(st.rng.stories) >= STORY.tell * (0.5 + Traits.of(st, a, 'sociability'))) return;
   const aud = audience(st, a, b),
     friend = pa.bands.get(b) === 1;
@@ -349,7 +350,7 @@ on('spoke', 'sim/stories', (st: State, e) => {
   restore(st, best);
   s.by ??= e.by;
   for (const id of e.heard) {
-    if (!holds(st.pawns[id]) || find(st.pawns[id], s.id) >= 0) continue;
+    if (!holds(st, st.pawns[id]) || find(st.pawns[id], s.id) >= 0) continue;
     if (s.lie && knowsBetter(st, id, s)) expose(st, e.by, id, s, best.v, best);
     else if (hold(st, id, s, best.v, best.hops + 1, true, e.by)) {
       heard(st, id, s, best.v, best.hops + 1);
@@ -418,7 +419,7 @@ function expose(st: State, a: number, b: number, s: Story, v: number, e: KnownSt
   hold(st, b, c, x, 0, true);
   if (b !== liar) remember(st, b, liar, 'lied', x);
   notice(st, b, c, b);
-  if (a !== b && holds(st.pawns[a])) {
+  if (a !== b && holds(st, st.pawns[a])) {
     const mine = a === liar;
     if (hold(st, a, c, x, mine ? 0 : 1, mine, b) && !mine) heard(st, a, c, x, 1);
     notice(st, a, c, b);
@@ -438,9 +439,9 @@ function slanderWhy(st: State, teller: number, about: unknown, kind: string) {
   if (!TALES.includes(kind)) return 'there is no such tale to tell';
   if (!p || !p.alive) return 'there is no one living of that name';
   if (about === teller) return 'nobody speaks ill of itself';
-  if (age(st, p) < 16) return 'not of a child under 16';
+  if (!ofAge(st, p)) return 'not of a child';
   const pt = st.pawns[teller];
-  if (!holds(pt)) return 'a child tells no tales';
+  if (!holds(st, pt)) return 'a child tells no tales';
   if (pt.known)
     for (const x of pt.known) {
       const s = storyOf(st, x.story);
@@ -481,7 +482,7 @@ const TALE_W = TALES.reduce((n, k) => n + Math.abs(KINDS[k].v), 0);
 VB.counter('lieChance', 'Talk turns of a pawn with an enemy, a chance to make up a story each (sim/stories, VB-554)');
 function lieMaybe(st: State, a: number) {
   const pa = st.pawns[a];
-  if (!pa.bands.size || !holds(pa)) return;
+  if (!pa.bands.size || !holds(st, pa)) return;
   let n = 0;
   for (const band of pa.bands.values()) if (band === -1) n++;
   if (!n) return;

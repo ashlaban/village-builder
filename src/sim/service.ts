@@ -2,7 +2,7 @@
 import type { Household, State, Pawn, Obligation, Offer, VerbArgs, Source } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { MARRIAGE, AGES, SHARES, YEAR, DAY, cal, YEAR_DAYS, SEASON_DAYS, ASK, HUNGER } from './rules.ts';
+import { MARRIAGE, SHARES, YEAR, DAY, cal, YEAR_DAYS, SEASON_DAYS, ASK, HUNGER } from './rules.ts';
 import { issue } from './commands.ts';
 import { trustOf } from './ownership.ts';
 import {
@@ -27,6 +27,7 @@ import { floorOf } from './hunger.ts';
 import * as Offers from './offers.ts';
 import { hasPlot } from './allotment.ts';
 import { refreshRoles, setGuardian, extinct } from './heirs.ts';
+import { atLeast, isHand, ofAge } from './ages.ts';
 // servant for a household of at most one grown member whose ask for food fell short (VB-308), and with nobody to come, kin who hold its farm
 // in trust (VB-309); service where labour is short (VB-090)
 
@@ -36,7 +37,7 @@ M_sim_eventkinds.eventKinds('sim/service', {
   wage: { keep: 'generation' }, // a servant's wage paid, or what was still owed of it lapsed (VB-637)
 });
 
-const adult = (p: Pawn) => p.alive && p.age >= 18;
+const adult = (st: State, p: Pawn) => p.alive && ofAge(st, p);
 // @tunable SERVICE: service: who takes in a servant, and where labour is short
 // Service (sim/service; stability review, a slice of VB-090): a holder who lives alone takes in an unmarried adult of ages[0]..ages[1] who
 // wants land, if that adult's household keeps keepHands working hands (14 to 59) without them; from the holder's village, or one within
@@ -64,11 +65,11 @@ const isGuardian = (st: State, id: number) => {
 const hands = (st: State, hh: Household) =>
   hh.members.filter((id) => {
     const p = st.pawns[id];
-    return p.alive && p.age >= AGES.hands[0] && p.age < AGES.hands[1] && !p.retired;
+    return isHand(st, p);
   }).length;
 // An adult who wants land (st.demand, refreshed at each moving round) and can move: alive, landless still, with no plot coming, not a guardian.
 const free = (st: State, p: Pawn) =>
-  adult(p) &&
+  adult(st, p) &&
   !p.retired &&
   p.household !== null &&
   !isHolder(st, p.id) &&
@@ -90,7 +91,7 @@ function familyOf(st: State, id: number) {
   for (const q of out.slice())
     for (const c of childrenOf(st, q)) {
       const k = st.pawns[c];
-      if (k.alive && k.age < 18 && k.household === p.household && !out.includes(c) && !isHolder(st, c)) out.push(c);
+      if (k.alive && !ofAge(st, k) && k.household === p.household && !out.includes(c) && !isHolder(st, c)) out.push(c);
     }
   return out;
 }
@@ -108,7 +109,7 @@ function careForOrphans(st: State) {
   // The households whose membership changed since the last round (VB-323); extinction may dissolve one while this round is in progress.
   for (const liveId of takePeopleCheck(st)) {
     const hh = st.households[liveId];
-    if (hh.dissolved || !hh.members.length || hh.members.some((id) => adult(st.pawns[id]))) continue;
+    if (hh.dissolved || !hh.members.length || hh.members.some((id) => adult(st, st.pawns[id]))) continue;
     const ward = st.pawns[hh.holder],
       f = farmOf(st, hh),
       memo = new Map();
@@ -201,7 +202,7 @@ function offerPlace(st: State, from: number, id: number, hhId: number) {
 // as it was chosen and at enmity (SOCIAL.enemy) with none of the household's grown members; a kin head no only when his household's
 // mean hunger is HUNGER.marryBelow or more, or when he is at enmity with the asker and their kin degree is over 2. A no is
 // SOCIAL.memories.refusedKin, a yes tookUsIn, held of the one asked by each grown member of the household in need and by its child
-// holder (a ward) of SOCIAL.account (12) or more. ----
+// holder (a ward) of youth (sim/ages) or more. ----
 const CARE_KINDS = ['guardian', 'join', 'trust', 'home'];
 const careHome = (st: State, o: Offer) => {
   const h = o.gives && st.households[o.gives.household];
@@ -232,19 +233,19 @@ function kinRefusal(st: State, head: number, asker: number) {
 function relativeRefusal(st: State, q: Pawn, hh: Household | null, kind: string) {
   if (!fitToCome(st, q, kind)) return 'not free';
   if (!hh) throw new Error(`there is no household for ${fullName(q)} to come to`);
-  return hh.members.some((id) => adult(st.pawns[id]) && enemies(st, q.id, id)) ? 'enemy' : null;
+  return hh.members.some((id) => adult(st, st.pawns[id]) && enemies(st, q.id, id)) ? 'enemy' : null;
 }
 // Those who hold the memory of the answer to care offer o
 function careHolders(st: State, o: Offer) {
   if (o.gives.kind === 'home') {
     const from = Offers.pawnSide(o.from, 'care');
-    return st.pawns[from].age >= SOCIAL.account ? [from] : [];
+    return atLeast(st, st.pawns[from], 'youth') ? [from] : [];
   }
   const hh = careHome(st, o);
   if (!hh) return [];
   return hh.members.filter((id: number) => {
     const p = st.pawns[id];
-    return p.alive && (p.age >= 18 || (id === hh.holder && p.age >= SOCIAL.account));
+    return p.alive && (ofAge(st, p) || (id === hh.holder && atLeast(st, p, 'youth')));
   });
 }
 const careMemory = (st: State, o: Offer, key: string, holders = careHolders(st, o)) => {
@@ -268,7 +269,7 @@ function careWhy(st: State, o: Offer) {
     return {};
   }
   if (q.household === hh.id) return `pawn ${o.to} lives there already`;
-  if (g.kind === 'guardian' && !(hh.holder !== null && st.pawns[hh.holder].age < 18)) return 'its holder is grown';
+  if (g.kind === 'guardian' && !(hh.holder !== null && !ofAge(st, st.pawns[hh.holder]))) return 'its holder is grown';
   return {};
 }
 function careWhat(st: State, o: Offer) {
@@ -284,20 +285,20 @@ function careWhat(st: State, o: Offer) {
         : `the ask of ${by} for a home at ${at}`;
 }
 // The minors pawn id keeps in its own household: its children and its spouse's under 18 who live with it, holding nothing
-const keptMinors = (st: State, id: number) => familyOf(st, id).filter((m) => m !== id && st.pawns[m].age < 18);
+const keptMinors = (st: State, id: number) => familyOf(st, id).filter((m) => m !== id && !ofAge(st, st.pawns[m]));
 // A yes: the moves, by verbs (move, reasons guardian and care; goToKin). True, or why it did not hold.
 function careSettle(st: State, o: Offer, hh: Household) {
   const k = o.gives.kind,
     asker = Offers.pawnSide(o.from, 'care'),
     q = st.pawns[Offers.pawnSide(o.to, 'care')];
   if (k === 'trust') {
-    const ward = hh.holder !== null && st.pawns[hh.holder].age < 18 ? hh.holder : null,
+    const ward = hh.holder !== null && !ofAge(st, st.pawns[hh.holder]) ? hh.holder : null,
       args = { why: o.gives.why || 'needs kin to take it in', ward, trustee: q.household };
     return issue(st, { actor: asker, verb: 'goToKin', target: hh.id, args, source: 'help' });
   }
   if (k === 'home') {
     const p = st.pawns[asker],
-      kids = p.age >= 18 ? keptMinors(st, p.id) : [],
+      kids = ofAge(st, p) ? keptMinors(st, p.id) : [],
       args = { reason: 'care', ...(kids.length ? { with: kids } : {}) };
     return issue(st, { actor: p.id, verb: 'move', target: hh.id, args, source: 'succession' });
   }
@@ -394,7 +395,7 @@ function askTrust(st: State, hh: Household, why: string, ward: number | null = n
 // Why q may not go into service at all, or null: it must be free to move, unmarried and of serving age.
 function unfit(st: State, q: Pawn) {
   if (!free(st, q))
-    return !adult(q)
+    return !adult(st, q)
       ? 'under 18'
       : q.retired
         ? 'retired'
@@ -406,7 +407,7 @@ function unfit(st: State, q: Pawn) {
               ? 'keeps a ward'
               : 'holds a farm, or is married to its holder';
   if (spouseOf(st, q.id) !== null) return 'married';
-  return q.age > SERVICE.ages[1] || q.age < SERVICE.ages[0]
+  return q.age > SERVICE.ages[1] || !ofAge(st, q)
     ? `service is for those of ${SERVICE.ages[0]} to ${SERVICE.ages[1]}`
     : null;
 }
@@ -416,7 +417,7 @@ function handsLeft(st: State, q: Pawn) {
   const from = st.households[q.household];
   return from.dissolved || from.members.length < 2
     ? -1
-    : hands(st, from) - (q.age >= AGES.hands[0] && q.age < AGES.hands[1] ? 1 : 0);
+    : hands(st, from) - (atLeast(st, q, 'youth') && !atLeast(st, q, 'old') ? 1 : 0);
 }
 // Those who would serve now, in demand order: fit (unfit null), and not declining by the player's wish (VB-212).
 // One who holds an open offer about its future takes part only in that offer's step (VB-692).
@@ -594,7 +595,7 @@ function unpaidLeave(st: State, ids: number[]) {
 // household, through the `serve` command. People come to the farm: its owner, holder and fields are unchanged. With nobody to come, its
 // people go to kin who hold the farm in trust (trusteeFor, sim/trust; VB-309), else nothing happens. Only a household named searches:
 // st.demand once with a kinship memo, then the servants' list, then its kin households.
-const grown = (st: State, hh: Household) => hh.members.filter((id) => adult(st.pawns[id])).length;
+const grown = (st: State, hh: Household) => hh.members.filter((id) => adult(st, st.pawns[id])).length;
 VB.counter(
   'takeInWeighed',
   'Pawns of st.demand weighed for a household short of people whose ask for food fell short, as kin and then as servants ' +

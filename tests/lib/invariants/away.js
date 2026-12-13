@@ -30,7 +30,7 @@ module.exports = function check(st, bad, $) {
       )
         bad.push(`gathering: household ${hh.id}'s beds ${JSON.stringify(g.beds)}`);
       if (hh.dissolved || !lodged.size) continue;
-      const adults = hh.members.filter((m) => st.pawns[m].alive && ageOf(st.pawns[m]) >= G.adult);
+      const adults = hh.members.filter((m) => st.pawns[m].alive && ageOf(st.pawns[m]) >= VB['sim/ages'].AGES.adult);
       if (adults.length && adults.every((m) => lodged.has(m)))
         bad.push(`gathering: household ${hh.id} has every adult lodged at the gathering`);
     }

@@ -18,6 +18,7 @@ import * as Stores from './stores.ts';
 import { free } from './agents.ts';
 import { pourAle, owing, bookAll } from './feast.ts';
 import { OCCASIONS, call, yard, dayOf, onEnd } from './occasions.ts';
+import { atLeast, ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -42,9 +43,7 @@ M_sim_eventkinds.eventKinds('sim/venues', {
   rite: { keep: 'generation', group: 'custom' }, // the season's rite on a village green, and who led it (VB-522)
 });
 
-const MIN_AGE = SOCIAL.talk.minAge; // younger children stay at home
 // ---- the ale evening (VB-522; design.md, Where pawns meet: The ale evening) ----
-const ADULT = 16; // who is asked to an ale evening or comes to the rite: the adults
 // The barrels household hh holds that no occasion called at its farm needs: those called keep a barrel for each BREW.guests asked or
 // come (at least one). The occasions called are few (live only), so the walk is short.
 function spareAle(st: State, hh: Household) {
@@ -114,7 +113,7 @@ function callAle(st: State, id: number) {
   const ids: number[] = [],
     hours: number[] = [];
   for (const m of host.members)
-    if (st.pawns[m].alive && age(st, st.pawns[m]) >= MIN_AGE) {
+    if (st.pawns[m].alive && atLeast(st, st.pawns[m], 'child')) {
       ids.push(m);
       hours.push(0);
     }
@@ -126,7 +125,7 @@ function callAle(st: State, id: number) {
       for (const m of hh.members) {
         if (yes >= E.guests) break;
         const p = st.pawns[m];
-        if (!p.alive || age(st, p) < ADULT) continue;
+        if (!p.alive || !ofAge(st, p)) continue;
         VB.count.occasionAsked++;
         if (p.hunger >= 0.5 || st.agents[m].away !== undefined) continue;
         const chance =
@@ -225,7 +224,7 @@ function callRites(st: State) {
     going = new Set();
   const ask = (g: number, m: number, h: number, scale: number) => {
     const p = st.pawns[m];
-    if (!p.alive || age(st, p) < ADULT || going.has(m)) return;
+    if (!p.alive || !ofAge(st, p) || going.has(m)) return;
     VB.count.occasionAsked++;
     if (!(rnd(st.rng.occasions) < (RITE.come + RITE.piety * Traits.of(st, m, 'piety')) * scale)) return;
     going.add(m);

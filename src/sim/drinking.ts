@@ -18,6 +18,7 @@ import { holds, reachAfter } from './attention.ts';
 import { free, start, release, freeHands, dropJob } from './agents.ts';
 import { workCommand } from './fit.ts';
 import { post } from './jobs.ts';
+import { atLeast } from './ages.ts';
 // may draw at and drinks, and where its household's water is not in takes the household's fetch from there; and the pawns that ended a
 // day without a drink, held due (st.thirstDue) until THIRST.leave hours without one, when each leaves whatever it does to drink
 
@@ -82,7 +83,7 @@ register('drink', {
     if (why) return why;
     const p = st.pawns[c.actor];
     if (!Thirst.goes(st, p))
-      return age(st, p) < M_sim_roles.CHILD.from
+      return !atLeast(st, p, 'child')
         ? `pawn ${c.actor} is too young to go for its drink`
         : `pawn ${c.actor} is ill in bed`;
     return sourceFor(st, p).tile < 0

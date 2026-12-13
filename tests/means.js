@@ -1,6 +1,7 @@
 // @suite integration
 // VB-631: the means to marry is a rule of the registry (marriage.means) and one formula, Sim.meansOf, serves the gate (affords), matchBar's
 // reason and the pawn panel's words (marryBar): a home just under and just over, the exempt home, the explanation.
+const aged = require('./lib/aged.js');
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim,
@@ -87,6 +88,6 @@ console.log(
   `means ok: ${n} households agree` + (ff ? '' : ' (no woman for the reason)') + (solo ? '' : ' (no exempt home)'),
 );
 // the exempt home, made: all but one of a home's adults are children now
-for (const i of h.members.slice(1)) st.pawns[i].age = 5;
-st.pawns[h.members[0]].age = 30;
+for (const i of h.members.slice(1)) aged(st, st.pawns[i], 5);
+aged(st, st.pawns[h.members[0]], 30);
 assert(Sim.meansOf(st, h.id).exempt && matchRules(st).affords(h.id), 'exempt');
