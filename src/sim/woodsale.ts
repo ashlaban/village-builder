@@ -33,8 +33,10 @@ import { jobs } from './tasks.ts';
 import * as Targets from './targets.ts';
 import * as Goods from './goods.ts';
 import * as Offers from './offers.ts';
+import * as Obligations from './obligations.ts';
 import * as Deal from './deal.ts';
 import { issue } from './commands.ts';
+import { eventKinds } from './eventkinds.ts';
 import type { Offer } from '../types.ts';
 
 /** What a household means to buy (sim/woodsale, @state plan.buy). */
@@ -43,6 +45,8 @@ export interface WoodBuy {
   from: number;
   n: number;
   made: number;
+  /** the seller's promise (sim/obligations, kind `order`): what it owes the buyer, in rations of customary worth */
+  ob?: number;
 }
 // @tunable BUY (Proposed, 11 Dec 2026): reach, the walking steps within which a buyer looks for a seller (a day's walk, the wood's `far`);
 // perHour, the rations a game hour of work is worth (tar's, as the goods' worth is reckoned: sim/norms), by which a buyer weighs the
@@ -188,6 +192,7 @@ function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
     if (!f || short <= TOLERANCE || gone || st.t > b.made + (isGood(b.good) ? BUY.goodsLapse : BUY.lapse)) {
       release(st, b);
       plan.buy = null;
+      if (b.ob !== undefined) Obligations.lapse(st, b.ob, 'the order is no longer wanted'); // the promise ends with it
     }
   }
   if (plan.buy || !f || why !== 'day' || asking(st, hh)) return;
@@ -287,8 +292,18 @@ Offers.basis('sale', {
     if (!buyer || !from) return 'the buyer or the seller is gone';
     const plan = st.plans.households.get(buyer.id);
     if (!plan) return 'the buyer has no plan';
-    plan.buy = { good: o.wants.good, from: from.id, n: o.wants.n, made: st.t };
-    if (o.wants.good === 'wood') st.plans.households.get(from.id)!.sold += o.wants.n;
+    const good = o.wants.good,
+      n = o.wants.n;
+    // the yes is the seller's promise, owed to the buyer in the order's customary worth until it lapses (sim/obligations)
+    const ob = Obligations.create(st, {
+      kind: 'order',
+      debtor: { kind: 'household', id: from.id },
+      creditor: { kind: 'household', id: buyer.id },
+      owes: { rations: unitPrice(st, good) * n },
+      due: st.t + (isGood(good) ? BUY.goodsLapse : BUY.lapse) + 1,
+    });
+    plan.buy = { good, from: from.id, n, made: st.t, ob };
+    if (good === 'wood') st.plans.households.get(from.id)!.sold += n;
     return true;
   },
 });
@@ -316,6 +331,7 @@ function boughtHome(st: State, j: Job, hh: Household) {
   }
   if (owed - grain > TOLERANCE && from.holder !== null && hh.holder !== null && from.holder !== hh.holder)
     book(st, from.holder, hh.holder, owed - grain);
+  if (b.ob !== undefined && owed > TOLERANCE) Obligations.fulfil(st, b.ob, owed, 'sale');
   const S = salesOf(st, b.good);
   S.sales++;
   S.units += got;
@@ -366,5 +382,9 @@ M_sim_methods.carry(KIND, 'buy', {
   },
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
+// The kinds of event it writes on the record (sim/eventkinds): what was still owed of an order, lapsed
+eventKinds('sim/woodsale', { order: { keep: 'short' } });
+// the kind of promise a sale's yes makes (sim/obligations): one term, the order's lapse; nothing follows its end but the order's own review
+Obligations.kind('order', { every: null, term: (t: number) => t + BUY.lapse, ended: () => 'lapsed' });
 jobs('sim/woodsale', { buy: KIND }, { buy: [530, ['farmAfterPlans', 350]] });
 export { BUY, KIND, reviewBuy, spare, takes, seek, seekGood, fuelShort, timberShort, goodShort };
