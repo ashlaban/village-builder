@@ -781,7 +781,7 @@ function makeState(
   // @state st.player: null, or the frame of the pawn the player inhabits (see sim/player; its controller, sim/controller)
   // @state st.offers, st.offerSeq: the open offers and the next offer's id (see sim/offers)
   // @state st.occasions, st.occasionSeq: the occasions called and not over, and the next one's id (see sim/occasions)
-  // @state st.away, st.awaySeq: the open stays away from home, journeys among them, and the next one's id (see sim/away, VB-783)
+  // @state st.away, st.awaySeq: the open stays away from home, journeys among them, and the next one's id (see sim/journeys, VB-783)
   // @state st.booths, st.boothSeq: the booths raised or being raised, and the next one's id (see sim/building, VB-784)
   // @state st.given: the house tiles of sites given up with hours of work done, for the search to count (see sim/sites, VB-789)
   // @state st.sites, st.siteSeq: the sites of new farms under way, and the next one's id (see sim/sites, VB-787)

@@ -422,8 +422,8 @@ function arrived(st: State, a: Agent) {
     unbind(a);
     if (a.away === undefined) {
       driveHome(st, homeOf(st, a), a.id); // the herds it brought home are by the farm (VB-136)
-      if (a.packing) emit(st, 'homeToPack', a); // home to pack for a stay (sim/away, VB-1175)
-    } else emit(st, 'atBed', a); // at the bed of its stay, or home from it (sim/away)
+      if (a.packing) emit(st, 'homeToPack', a); // home to pack for a stay (sim/journeys, VB-1175)
+    } else emit(st, 'atBed', a); // at the bed of its stay, or home from it (sim/journeys)
   } else if (a.journey === 'walk') emit(st, 'legEnd', a); // a journey's leg has arrived (sim/journeys)
   if (!a.leg && !a.path && unbound(a) && st.pawns[a.id].alive) waitLeg(st, a, st.tick + 1);
   mindCheck(st, a);
@@ -525,7 +525,7 @@ function onward(st: State, a: Agent, depth = 0) {
   }
   const carrying = s.rule || s.prim === 'haul' || s.prim === 'unload' || s.prim === 'return';
   if (a.moving && !carrying) {
-    // told to move while on the road (VB-581): its load set down, it lets the goal go and moves on (sim/away's moved; VB-1812)
+    // told to move while on the road (VB-581): its load set down, it lets the goal go and moves on (sim/journeys's moved; VB-1812)
     release(st, a);
     emit(st, 'moveOn', a);
     return;
@@ -676,7 +676,7 @@ function loaded(st: State) {
   st.stepAt = { moving: st.tick, walked: st.tick };
   Attention.loaded(st); // a charge held as a side task before VB-1750 is minded
   for (const a of st.agents) if ('work' in a) delete a.work;
-  for (const stay of st.away || []) delete stay.due; // lint-allow: owner a stay of sim/away in a save made before VB-473 loses its due
+  for (const stay of st.away || []) delete stay.due; // lint-allow: owner a stay of sim/journeys in a save made before VB-473 loses its due
   legsOf(st);
   // a task of a kind this build has no more (VB-1775, VB-1814: the fetch kinds; their piles are the stray method's) is taken down, its hands
   // freed where they stand, a load in hand set down there as its owner's pile
@@ -705,8 +705,8 @@ function loaded(st: State) {
     else if ((j.rate ?? 0) > 0 && attentionOf(j) === 'mind' && !(st.workDue || []).includes(j)) rerate(st, j, false);
   }
 }
-// ---- away from home (VB-783; design.md, Sleeping away from home): the stays are sim/away's (st.away, agent.away); what is left here is
-// the walking of a journey's legs (the bed, which every walk home reads, is sim/pose's). sim/away loads after this module, and hears
+// ---- away from home (VB-783; design.md, Sleeping away from home): the stays are sim/journeys's (st.away, agent.away); what is left here is
+// the walking of a journey's legs (the bed, which every walk home reads, is sim/pose's). sim/journeys loads after this module, and hears
 // by sim/events of a leg's end, a rest's end on the road, a death, a move made once a load is in, and an arrival at the bed of one
 // away ----
 // A journey's pawn rests on the road where it stands until its next leg, at the next 6:00.

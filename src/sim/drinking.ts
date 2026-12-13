@@ -46,7 +46,7 @@ function homeFarm(st: State, p: Pawn) {
     f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   return f && hh && f.household === hh.id && st.agents[p.id].away === undefined ? f : null;
 }
-// The booth pawn p sleeps in, away from home (its stay's roof, sim/away), or null.
+// The booth pawn p sleeps in, away from home (its stay's roof, sim/journeys), or null.
 function boothOf(st: State, p: Pawn) {
   const s = st.agents[p.id].away === undefined ? null : stayOf(st, p.id);
   return s && s.roof === 'booth' && s.bed !== null ? Building.boothAt(st, s.bed) : null;

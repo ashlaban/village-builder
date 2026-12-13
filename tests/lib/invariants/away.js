@@ -1,9 +1,9 @@
-// State invariants owned by sim/away (VB-1949: tests/lib/invariants.js joins every owner's checks in its declared order). Each check
+// State invariants owned by sim/journeys (VB-1949: tests/lib/invariants.js joins every owner's checks in its declared order). Each check
 // pushes its violations, each naming the record, onto `bad`; `$` holds what the checks share (tests/lib/invariants.js checkState).
 module.exports = function check(st, bad, $) {
   // going to the gathering (VB-295): a household's plan names its own members once each, and its beds are of a host household and only
   // until it has packed; a goer lodged at the gathering waits for a day of it, is home or dead two days after it ends, and sleeps under
-  // a host's roof (sim/away's stays, below); and no household has all its living adults lodged at the gathering
+  // a host's roof (sim/journeys's stays, below); and no household has all its living adults lodged at the gathering
   {
     const R = globalThis.VB['sim/rules'],
       G = R.GATHERING,
@@ -117,7 +117,7 @@ module.exports = function check(st, bad, $) {
           const haul = j.why === 'haul',
             house = haul ? st.villages[g.village].center : st.farmsteads[st.households[g.to].farmstead].house,
             sum = (o) => Object.values(o || {}).reduce((x, y) => x + y, 0);
-          // a fetcher whose household changed on the road brings in the load he holds first (sim/away, retarget), then walks to his own
+          // a fetcher whose household changed on the road brings in the load he holds first (sim/journeys, retarget), then walks to his own
           if (!p || (p.household !== g.to && !(g.held > 0)))
             bad.push(`${at}: a fetch for household ${g.to} by pawn ${j.pawn} of ${p && p.household}`);
           if (!(g.held >= 0) || Math.abs(sum(g.parts) - g.held) > 1e-6 * Math.max(1, g.held) || !Array.isArray(g.stops))

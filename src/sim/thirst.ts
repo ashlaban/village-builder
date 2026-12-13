@@ -45,7 +45,7 @@ function drank(st: State, p: Pawn, t = st.t, poor = false) {
 }
 // Who goes for its own drink: not a child under 7 nor one ill in bed (the bedridden), who are given their drink at home.
 const goes = (st: State, p: Pawn) => p.died === null && atLeast(st, p, 'child') && p.ill === undefined;
-// The day that ends for pawn p, asked by the meal's pass (sim/hunger feedHousehold, sim/away feedAway), which visits it already:
+// The day that ends for pawn p, asked by the meal's pass (sim/hunger feedHousehold, sim/journeys feedAway), which visits it already:
 // `given`, its household's water was in (or its host's, or its booth's), so it drank at the day's meal (`poor`: a booth's water of a
 // marsh, charged to the pawn as its own drink of it is; a household's marsh water is its meal's to charge). Returns [dry, poor]: 1 if it
 // ended the day without a drink (thirsty: HEALTH.dry is its own), and whether it drank marsh water by itself that day. One that ended

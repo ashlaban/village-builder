@@ -4,7 +4,7 @@ import * as Kin from './records.ts';
 import * as M_sim_wishes from './wishes.ts';
 import { opinionOf } from './relations.ts';
 // a pawn as a guest (hostWhy, the rule of the verb lodge's guest), the households a visitor asks for a bed at the village he visits
-// (askBed); split from sim/away (VB-1474)
+// (askBed); split from sim/journeys (VB-1474)
 
 // @tunable HOSTING: a guest's bed (VB-1151): asks, the households a visitor asks for a bed, one after the other, before he sleeps at the green
 const HOSTING = { asks: 3 };

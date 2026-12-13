@@ -240,7 +240,7 @@ console.log(`  moved on day ${moved}; at most ${lodged} lodged; saves at ${Objec
   );
   const { WORK } = VB['sim/rules'],
     idle = hh6.members.map((id) => t.st.pawns[id]).filter((p) => p.alive);
-  const left = VB['sim/away'].siteLodgers(t.st, idle, { hour: WORK[0] });
+  const left = VB['sim/journeys'].siteLodgers(t.st, idle, { hour: WORK[0] });
   check(
     left.length === idle.length && !(t.st.away || []).some((x) => hh6.members.includes(x.pawn)),
     'none of them lodges at it',

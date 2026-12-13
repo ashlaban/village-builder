@@ -72,7 +72,7 @@ function dueOf(st: State, hh: Household) {
   const day = Math.floor(st.t / DAY) * DAY + WORK[0];
   return day >= st.t ? day : day + DAY;
 }
-// Whether household hh can give `rations` for a visit: from its grain above its seed (the pack is taken there, sim/away provide), and
+// Whether household hh can give `rations` for a visit: from its grain above its seed (the pack is taken there, sim/journeys provide), and
 // keeping the means to marry (sim/matching meansOf: a home of fewer than two adults is asked for none).
 function spares(st: State, hh: Household, rations: number) {
   const grain = rations / st.ECON.uncooked;
