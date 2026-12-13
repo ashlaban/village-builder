@@ -18,6 +18,14 @@ import * as Sites from './sites.ts';
 import { stayOf, stayIn, travelling, tileAt, placeOf } from './pose.ts';
 import { release, goHome, free, setDown } from './agents.ts';
 import { hostWhy } from './hosting.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    leftDay: { pawn: number; why?: string }; // why: the stay's, when a stay opened (sim/away open)
+    lodged: Stay;
+    packShort: { stay: Stay; need: number; give: (rations: number) => void }; // a pack short of the day's meal (sim/journeys' carry)
+  }
+}
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {

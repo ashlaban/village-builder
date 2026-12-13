@@ -7,7 +7,7 @@ import * as M_sim_entrances from './entrances.ts';
 import { GATE, turnGate } from './entrances.ts';
 import { log, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
-import { declare } from './makings.ts';
+import { declareMaking } from './makings.ts';
 import { kind, jobs } from './tasks.ts';
 //   entrance being a general property; not a church's): the small making `gate` (args {side}), a project of the household at its house
 //   whose one step, the job kind turngate, moves the gate to that side when it is done (sim/entrances turnGate)
@@ -27,7 +27,7 @@ function gateWhy(st: State, hh: Household, f: Farmstead, side: number) {
   if (n < 0 || !through(st.w, n)) return 'that side opens onto nothing a walk may cross';
   return Projects.underWay(st, hh.id, 'gate') ? `${f.name}'s gate is being turned` : null;
 }
-declare('gate', {
+declareMaking('gate', {
   small: true,
   why: (st: State, hh: Household, f: Farmstead, args) => gateWhy(st, hh, f, args && args.side),
   begin: (st: State, hh: Household, f: Farmstead, args) => ({

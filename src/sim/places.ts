@@ -17,6 +17,12 @@ import * as Offers from './offers.ts';
 import { refreshRoles } from './heirs.ts';
 import { siteOf } from './sites.ts';
 import { SERVICE, unfit, handsLeft, hands, handsPerField, serve, reachHours } from './service.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    placePromised: { servant: number; household: number };
+  }
+}
 //   short of hands offers a place on his own day, an adult whose best open rung is Service asks one; each answers by its own judgement at
 //   the moving round, which makes the move, reason service (sim/service serve)
 

@@ -5,7 +5,7 @@ import * as VB from '../vb.ts';
 import { HELP, YEAR, DAY, SEASON_DAYS, YEAR_DAYS, TRAVEL, cal } from './rules.ts';
 import * as Rules from './registry.ts';
 import * as M_sim_commands from './commands.ts';
-import { agentOf, agentWhy } from './decisions.ts';
+import { agentOf, agentWhy } from './questions.ts';
 import { unplanned, holdingOf } from './records.ts';
 import { hoursBetween, withinDay, byLand } from './villagehours.ts';
 import { tieOf } from './ties.ts';

@@ -19,8 +19,8 @@ import type { Livelihood } from './sim/class.ts';
 export type { Livelihood } from './sim/class.ts';
 import type { ClimateDate, ClimateState } from './sim/climate.ts';
 export type { ClimateDate, ClimateState } from './sim/climate.ts';
-import type { Actor } from './sim/decisions.ts';
-export type { Actor } from './sim/decisions.ts';
+import type { Actor } from './sim/questions.ts';
+export type { Actor } from './sim/questions.ts';
 import type { DigAt } from './sim/dig.ts';
 export type { DigAt } from './sim/dig.ts';
 import type { ThirstDue } from './sim/drinking.ts';
@@ -268,7 +268,7 @@ export interface State {
   obligationsBy?: ObligationsBy;
   /** @state src/sim/days.ts:48 */
   daysToday?: DaysToday;
-  /** @state src/sim/decisions.ts:4 */
+  /** @state src/sim/questions.ts:4 */
   decisionLog?: any[];
   lastMeeting?: number;
   /** @state src/sim/drinking.ts:99 */
@@ -286,7 +286,7 @@ export interface State {
   /** @state src/sim/droving.ts:19 */
   herdsAway?: number[];
   // documented by an @state line, not seen in the probe runs
-  /** @state src/sim/decisions.ts:91 */
+  /** @state src/sim/questions.ts:91 */
   answers?: any;
   /** @state src/sim/asking.ts:211 */
   courtDue?: CourtDue[];

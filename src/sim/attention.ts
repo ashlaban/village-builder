@@ -7,6 +7,12 @@ import { KINDS } from './kinds.ts';
 import { unbound, tileHere, tileAt, endTile } from './pose.ts';
 import { halt, begin } from './legs.ts';
 import { attentionOf, inReach, manning, settle, rerate } from './work.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    mindAway: Agent;
+  }
+}
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {

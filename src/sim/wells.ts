@@ -11,7 +11,7 @@ import * as Records from './facilityrecords.ts';
 import * as VB from '../vb.ts';
 import { log, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
-import { declare } from './makings.ts';
+import { declareMaking } from './makings.ts';
 import * as Stores from './stores.ts';
 import { kind, jobs } from './tasks.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
@@ -38,7 +38,7 @@ const WELL_KEEP = { reline: 0.5 };
 // A farm's well, once dug, is a facility of its farm (sim/facilityrecords): it wears and is cleaned out as its upkeep (sim/facilities
 // offerUpkeep, the household's planning day) and at the end of its structure silts up (fallIn): no source until it is relined. Dug by
 // its own work (housewell), never founded by stages (declared `farm`, so the verb found refuses it); drawn as the map's source, not as a building.
-Records.declare('well', {
+Records.declareFacility('well', {
   name: 'well',
   stages: [{ hours: bandMid(1), name: 'digging and lining the well' }],
   may: () => 'a well is dug by its household (sim/wells)',
@@ -135,7 +135,7 @@ function stoneIn(st: State, hh: Household) {
 // step gathers them (sim/building: picked or quarried, as the foundation's), since a heap holds little that no work asked for.
 const stoneLacking = (st: State, hh: Household, f: Farmstead) =>
   means(st, hh, f) ? Math.max(0, lining(st, f) - Math.floor(free(st, hh) + 1e-9)) : 0;
-declare('well', {
+declareMaking('well', {
   small: true,
   why,
   begin: (st: State, hh: Household, f: Farmstead) => ({

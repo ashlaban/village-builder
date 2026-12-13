@@ -471,7 +471,7 @@ const P = (id) => ({ type: 'pawn', id });
   for (let d = 0; d < SEASON_DAYS + 8 && !(FC.claimOn(st, f) && FC.mended(FC.claimOn(st, f))); d++)
     Sim.advance(st, DAY);
   const c = FC.claimOn(st, f),
-    row = c && VB['sim/choices'].choicesOf(st, c.by).find((x) => x.key === 'move'),
+    row = c && VB['sim/decisions'].decisionsOf(st, c.by).find((x) => x.key === 'move'),
     food = row && row.prereqs.find((x) => x.k === "a winter's food");
   check(
     f.household === null && c && FC.mended(c) && row && row.title === `Move to ${f.name}` && food && !food.met,

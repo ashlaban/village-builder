@@ -12,6 +12,12 @@ import { SOCIAL } from './ties.ts';
 import { balance, remember, memoryOf, balancesOf } from './relations.ts';
 import * as Obligations from './obligations.ts';
 import { dailyNeed } from './hunger.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    tieChanged: { follower: number; lord: number | null | undefined };
+  }
+}
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {

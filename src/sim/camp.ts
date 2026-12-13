@@ -23,6 +23,12 @@ import * as Stores from './stores.ts';
 import { stakedEach, stakeShelter } from './building.ts';
 import { LANDING } from './landing.ts';
 import { goals } from './tasks.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    houseMoved: { f: Farmstead; from: number; walk: any };
+  }
+}
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {

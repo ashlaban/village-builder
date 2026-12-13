@@ -14,7 +14,7 @@ import { cutTests, walkable } from './walking.ts';
 import { trailReach } from './routes.ts';
 import { freeFor } from './territory.ts';
 import { opinionOf } from './relations.ts';
-import { agentOf } from './decisions.ts';
+import { agentOf } from './questions.ts';
 import { builtTiles } from './fieldplans.ts';
 import { FIELD_REACH } from './layout.ts';
 import { on } from './events.ts';

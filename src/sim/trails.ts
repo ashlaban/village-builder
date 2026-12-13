@@ -10,7 +10,7 @@ import { PATHS, trailStep, unblazed } from './walking.ts';
 import { findRoute } from './routes.ts';
 import { blazeTile } from './paths.ts';
 import { log, living, fullName, atFarm } from './records.ts';
-import { agentOf } from './decisions.ts';
+import { agentOf } from './questions.ts';
 import { kind, jobs } from './tasks.ts';
 // blazer's household; each tile blazed becomes a path (sim/paths), a worn way kept only by being walked
 

@@ -10,6 +10,12 @@ import * as Traits from './traits.ts';
 import { remember, book } from './relations.ts';
 import * as Stores from './stores.ts';
 import { dailyNeed } from './hunger.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    alePoured: { host: number; household: number; barrels: number; present: any };
+  }
+}
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {

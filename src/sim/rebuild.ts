@@ -5,7 +5,7 @@ import { BUILD, SEASON_DAYS } from './rules.ts';
 import { log, fullName, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
 import * as Stores from './stores.ts';
-import { declare } from './makings.ts';
+import { declareMaking } from './makings.ts';
 import { houseStructure, newHouse } from './house.ts';
 import { jobs } from './tasks.ts';
 // end of its structure a lived-in house is built anew where it stands: the making `rebuild` (a project of the household at its house,
@@ -44,7 +44,7 @@ function rebuildWhy(st: State, hh: Household) {
   if (!st.villages[f.village].wood.length) return `${st.villages[f.village].name} has no wood to fell its timber in`;
   return null;
 }
-declare('rebuild', {
+declareMaking('rebuild', {
   why: (st: State, hh: Household) => rebuildWhy(st, hh),
   begin: (st: State, hh: Household, f: Farmstead) => ({ steps: rebuildSteps(f) }),
   look: {

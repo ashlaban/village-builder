@@ -4,7 +4,7 @@ import { stageKinds } from './outbuildings.ts';
 import { BUILD } from './rules.ts';
 import { log, fullName, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
-import { declare } from './makings.ts';
+import { declareMaking } from './makings.ts';
 import { jobs } from './tasks.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
@@ -41,7 +41,7 @@ function timberWhy(st: State, hh: Household) {
   if (!st.villages[f.village].wood.length) return `${st.villages[f.village].name} has no wood to fell its timber in`;
   return null;
 }
-declare('timberhouse', {
+declareMaking('timberhouse', {
   why: (st: State, hh: Household) => timberWhy(st, hh),
   begin: (st: State, hh: Household, f: Farmstead) => ({ steps: timberSteps(f.house) }),
 });

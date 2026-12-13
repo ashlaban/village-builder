@@ -9,7 +9,7 @@ import { CROPS } from './crops.ts';
 import { on } from './events.ts';
 import { targetOf } from './steps.ts';
 import { issue, register } from './commands.ts';
-import { agentOf } from './decisions.ts';
+import { agentOf } from './questions.ts';
 import { personEvent, log, fullName, atHousehold, holdingOf, unplanned, kinNear } from './records.ts';
 import { withinDay, byLand } from './villagehours.ts';
 import { opinionOf, remember, balancesOf } from './relations.ts';

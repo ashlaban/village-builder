@@ -12,8 +12,8 @@ import * as VB from '../vb.ts';
 import { YEAR, DAY, AGES, SEASON_DAYS } from './rules.ts';
 import { on } from './events.ts';
 import { issue } from './commands.ts';
-import { declare } from './choices.ts';
-import type { Prereq } from './choices.ts';
+import { declareDecision } from './decisions.ts';
+import type { Prereq } from './decisions.ts';
 import { spouseOf, unplanned, childrenOf } from './records.ts';
 import { goesWith, landed } from './holding.ts';
 import { BETROTH } from './betrothal.ts';
@@ -162,7 +162,7 @@ const nameOf = (st: State, w: Way) =>
         ? 'the new land'
         : `service at ${st.farmsteads[st.households[w.household].farmstead].name}`;
 const same = (a: Way, b: Way) => JSON.stringify(a) === JSON.stringify(b);
-declare('move', {
+declareDecision('move', {
   label: 'Move',
   icon: 'home',
   who: (st, pawn) => waysOf(st, pawn).length > 0,

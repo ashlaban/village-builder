@@ -17,7 +17,7 @@ const HOOK = 'let st = null,\n';
 const html = browserHTML(
   builtPage().replace(
     HOOK,
-    "VB['sim/choices'].declare('testdecide', { label: 'Test the card', icon: 'land', who: (st, id) => st.pawns[id].alive, " +
+    "VB['sim/decisions'].declareDecision('testdecide', { label: 'Test the card', icon: 'land', who: (st, id) => st.pawns[id].alive, " +
       "options: () => [{}], prereqs: () => [], take: () => 'Granted the torp to the test' });\n" +
       'window.__lifeTest = { get st() { return st; }, get Sim() { return Sim; }, get speed() { return speed; }, ' +
       'setSpeed: (v) => setSpeed(v), played: () => played(), off: (k) => { lifeOff.add(k); }, on: (k) => { lifeOff.delete(k); } };\n' +

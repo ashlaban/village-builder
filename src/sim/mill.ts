@@ -12,7 +12,7 @@ import * as M_sim_methods from './methods.ts';
 import * as M_sim_registry from './registry.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { issue } from './commands.ts';
-import { agentOf, ask, defineKind } from './decisions.ts';
+import { agentOf, ask, defineKind } from './questions.ts';
 import { bfs, hexSteps } from './hex.ts';
 import { routineCovers } from './steps.ts';
 import * as Workmanship from './workmanship.ts';
@@ -228,13 +228,13 @@ const mayWind = (st: State, t: number, ref: OwnerRef) =>
     : freeFor(st, t, ref.id)
       ? null
       : 'the tile is claimed');
-Records.declare('mill', {
+Records.declareFacility('mill', {
   name: 'water mill',
   stages: [{ hours: MILL.water, name: 'raising the water mill' }],
   may: mayWater,
   can: ['grind'],
 });
-Records.declare('windmill', {
+Records.declareFacility('windmill', {
   name: 'windmill',
   stages: [{ hours: MILL.wind, name: 'raising the windmill' }],
   may: mayWind,

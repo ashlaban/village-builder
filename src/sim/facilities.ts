@@ -8,7 +8,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR } from './rules.ts';
 import { emit } from './events.ts';
 import { register, issue } from './commands.ts';
-import { agentWhy } from './decisions.ts';
+import { agentWhy } from './questions.ts';
 import { log, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
 import * as Stores from './stores.ts';

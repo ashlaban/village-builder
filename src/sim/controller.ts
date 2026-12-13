@@ -10,6 +10,13 @@ import { KINDS, dailyNow, GOALS, goalOf, goalWhy, goalGone, goalSteps, headCmd }
 import { eligible } from './eligibility.ts';
 import { unbound } from './pose.ts';
 import { release } from './agents.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    keyPlanned: { household: number; key: string };
+    planAsks: { household: number | null };
+  }
+}
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {

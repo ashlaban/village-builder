@@ -18,6 +18,25 @@ import * as Dress from './dress.ts';
 import * as Pottery from './pottery.ts';
 import * as Storehouse from './storehouse.ts';
 import { isOpen } from './landyear.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    health: {
+      pawn: number;
+      before: number;
+      after: number;
+      hungerLevel: number;
+      hunger: number;
+      cold: number;
+      dry: number;
+      damp: number;
+      ill: number;
+      tired: number;
+      rest: number;
+    };
+    keepShort: { pawn: number; household: number };
+  }
+}
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
