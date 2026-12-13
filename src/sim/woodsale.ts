@@ -3,7 +3,8 @@
 // household short of fuel or of its buildings' timber buys a back load where that costs fewer hours than felling it (the walk to the
 // seller and back and the price in work hours, against the walk to its own wood and the felling: no rule of distance; Kim, 11 Dec), from
 // the nearest household that takes the order; a member walks to the seller's woodpile once the load is ready and carries it home, and the
-// household pays at the door in spare grain (the buyer brings goods, as a swap does), else on goodwill. Firewood is felled and cut to
+// household pays at the door in spare grain (the buyer brings goods, as a swap does), else on credit (sim/credit), else on
+// goodwill. Firewood is felled and cut to
 // order (the seller's pile goal grows by what it has promised, plan.sold); timber is sold from what a household spares. Sold at home
 // only: the felling site waits. Made goods too (BUY.goods; design.md section 8, Made goods at the door, Proposed): a household that lacks
 // tar, iron or salt and cannot make it where it lives fetches a quantum from the nearest neighbour holding it beyond its need, and pays alike.
@@ -25,7 +26,7 @@ import { fuelFree } from './stores.ts';
 import { floorOf } from './hunger.ts';
 import { hexSteps } from './hex.ts';
 import { targetOf } from './steps.ts';
-import { book } from './relations.ts';
+import { owing } from './credit.ts';
 import { timberOf, timberFree, WOOD_HOURS } from './wood.ts';
 import { homeSites } from './building.ts';
 import * as Projects from './projects.ts';
@@ -216,8 +217,9 @@ const salesOf = (st: State, good: string) => {
   const S = st.woodSales || (st.woodSales = {});
   return S[good] || (S[good] = { sales: 0, units: 0, rations: 0 });
 };
-// The load is home: taken from the seller's pile into the buyer's, paid at the door in the buyer's spare grain, the rest booked as goodwill
-// owed to the seller's head; the buy closed. A seller that no longer spares it, or is gone, leaves the buy open for the next review.
+// The load is home: taken from the seller's pile into the buyer's, paid at the door in the buyer's spare grain, the rest on credit or
+// goodwill to the seller (sim/credit owing); the buy closed. A seller that no longer spares it, or is gone, leaves the buy open for the
+// next review.
 function boughtHome(st: State, j: Job, hh: Household) {
   const plan = st.plans.households.get(hh.id),
     b = plan ? plan.buy : null;
@@ -234,8 +236,7 @@ function boughtHome(st: State, j: Job, hh: Household) {
     const paid = Stores.takeSpare(st, hh, grain, { kind: 'sale', to: st.farmsteads[from.farmstead].name }, parts);
     Stores.put(st, from, 'grain', paid, { kind: 'sale', from: st.farmsteads[hh.farmstead].name }, parts);
   }
-  if (owed - grain > TOLERANCE && from.holder !== null && hh.holder !== null && from.holder !== hh.holder)
-    book(st, from.holder, hh.holder, owed - grain);
+  owing(st, from, hh, owed - grain); // the rest on a promise, as far as the seller trusts the buyer, else goodwill (sim/credit)
   const S = salesOf(st, b.good);
   S.sales++;
   S.units += got;
