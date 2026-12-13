@@ -2,7 +2,7 @@
 //   of land; docs/design 06 "One owner of land"). A tile taken for a field, meadow, house, green, plot or site is in use until released; the
 //   ground's mark says how it walks and is drawn: wild (its terrain), worked (a field's or meadow's developed ground), the green, a house.
 //   The generator lays its first villages before play (sim/layout finishLand, makeFarmstead's `used`) and marks them there.
-import type { State } from '../types.ts';
+import type { State, PartyRef } from '../types.ts';
 import { costChanged } from './routes.ts';
 import { woodTaken } from './territory.ts';
 import { faceGate, clearGate } from './entrances.ts';
@@ -76,4 +76,27 @@ function bar(
             : null)
   );
 }
-export { GROUND, take, release, ground, raise, raze, use, bar };
+// ---- what a holder holds ----
+// The land party `ref` holds in use (the party lookup's land): a household its farm's house, fields and meadows; a village its green, its
+// common fields and the plots it has cleared; a pawn none of its own. Tiles, read where the records lie.
+type Held = { house: number | null; green: number | null; fields: number[]; meadows: number[]; plots: number[] };
+const NOTHING = (): Held => ({ house: null, green: null, fields: [], meadows: [], plots: [] });
+function held(st: State, ref: PartyRef): Held {
+  const out = NOTHING();
+  if (ref.kind === 'household') {
+    const hh = st.households[ref.id];
+    if (!hh || hh.dissolved || hh.farmstead === null) return out;
+    const f = st.farmsteads[hh.farmstead];
+    out.house = f.house;
+    for (const fd of f.fields) out.fields.push(fd.tile);
+    for (const m of f.meadows) out.meadows.push(m.tile);
+  } else if (ref.kind === 'village') {
+    const v = st.villages[ref.id];
+    if (!v) return out;
+    if (v.green) out.green = v.center;
+    for (const fd of v.commonFields || []) out.fields.push(fd.tile);
+    for (const p of v.plots || []) for (const tr of p.tiles) out.plots.push(tr.tile);
+  }
+  return out;
+}
+export { GROUND, take, release, ground, raise, raze, use, bar, held };
