@@ -25,7 +25,7 @@ import { householdsIn, log } from './records.ts';
 import * as Facilities from './facilities.ts';
 import { worn, wearOf, belongingOf, working } from './belongings.ts';
 import type { VillageMillstones } from '../types.ts';
-import { jobs, sharedRule } from './tasks.ts';
+import { kind, jobs, sharedRule } from './tasks.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -501,120 +501,170 @@ const carried = (K: JobKind, key: string, words: string, look: string) =>
     met: (st: State, g: Goal) => (g.job.made || 0) > 0,
   });
 const KINDS: Record<string, JobKind> = {
-  hewMillstones: {
-    verb: 'Hewing millstones',
-    go: 'Going to hew the millstones',
-    name: 'Hew a pair of millstones',
-    at: ['site'],
-    needs: ['stone'],
-    gives: ['millstones'],
-    label: 'Millstones',
-    anim: 'mallet',
-    hours: MILL.hewHours,
-    hands: 2,
-    type: 'upkeep',
-    craft: 'stonework',
-    spot: onTile('millstones'),
-    urgency: () => MILL.urgency.hew,
-    done: (st: State, j, hh: Household, c, by) => {
-      if (j.village === undefined) throw new Error('mill: a millstones job names no village');
-      hewn(st, st.villages[j.village], by);
+  hewMillstones: kind({
+    words: {
+      verb: 'Hewing millstones',
+      go: 'Going to hew the millstones',
+      name: 'Hew a pair of millstones',
+      label: 'Millstones',
     },
-  },
-  dressStones: {
-    verb: 'Dressing the millstones',
-    go: 'Going to dress the millstones',
-    name: 'Dress the millstones',
-    at: ['site'],
-    needs: [],
-    gives: [],
-    label: 'Millstones',
-    anim: 'mallet',
-    hours: MILL.dressHours,
-    hands: 1,
-    type: 'upkeep',
-    craft: 'stonework',
-    spot: onTile('millstones'),
-    urgency: () => MILL.urgency.hew,
-    done: (st: State, j) => {
-      if (j.village === undefined) throw new Error('mill: a dressing job names no village');
-      dressed(st, st.villages[j.village]);
+    where: {
+      at: ['site'],
+      needs: ['stone'],
+      gives: ['millstones'],
+      anim: 'mallet',
+      spot: onTile('millstones'),
     },
-  },
-  millstuff: {
-    verb: 'Loading for the mill',
-    go: 'Going for loads for the mill',
-    name: 'Carry loads for the mill',
-    at: ['site'],
-    needs: ['stone', 'timber', 'iron'],
-    gives: [],
-    label: 'Mill loads',
-    anim: 'gather',
-    hours: 0.25,
-    hands: 1,
-    type: 'upkeep',
-    urgency: () => MILL.urgency.hew,
-  },
-  millgrain: {
-    verb: 'Taking up grain for the mill',
-    go: 'Going home for grain for the mill',
-    name: 'Carry grain to the mill',
-    at: ['site'],
-    needs: ['grain', 'facility'],
-    gives: [],
-    label: 'Mill grain',
-    anim: 'gather',
-    hours: 0.25,
-    hands: 1,
-    type: 'household',
-    urgency: () => MILL.urgency.grind,
-    // while the household has a mill in reach, grain above its seed reserve, none lying at the mill and flour for less than MILL.low
-    // of the days it keeps (a trip to the mill grinds a batch, not the day's top-up of the quern at home)
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      const fac = turning(st) ? millFor(st, hh, f) : null;
-      if (!fac || !flourLow(st, hh) || Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain') <= 1e-9) return;
-      const m = st.villages[fac.owner.id].mill;
-      if (m && m.grist && m.grist[hh.id] > 1e-9) return;
-      const n = batch(st, hh, fac);
-      if (n > 1e-9)
-        post(`millgrain:h${hh.id}`, f.house, {
-          village: fac.owner.id,
-          from: hh.id,
-          good: 'grain',
-          dest: fac.tile,
-          use: 'grind',
-          n,
-        });
+    work: {
+      hours: MILL.hewHours,
+      hands: 2,
+      type: 'upkeep',
+      craft: 'stonework',
     },
-  },
-  grindAtMill: {
-    verb: 'Grinding grain at the mill',
-    go: 'Going to grind at the mill',
-    name: 'Grind grain at the mill',
-    at: ['site'],
-    needs: ['grain', 'facility'],
-    gives: ['flour'],
-    label: 'Mill',
-    anim: null,
-    hours: MILL.grindHours,
-    hands: 1,
-    type: 'household',
-    craft: 'milling',
-    spot: onTile('mill'),
-    urgency: () => MILL.urgency.grind,
-    // the grain carried there ground: the flour in the hand, carried home
-    make: (st: State, a: Agent, j, n, hh: Household) => {
-      const fac = j.mill === undefined ? undefined : st.facilities[j.mill];
-      a.load = fac && hh ? ground(st, hh, fac) : 0;
+    value: {
+      urgency: () => MILL.urgency.hew,
     },
-    // while the household's grain lies at its mill and it is its turn (one household grinds at a time)
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      const fac = millFor(st, hh, f),
-        m = fac && st.villages[fac.owner.id].mill;
-      if (fac && m && m.grist && m.grist[hh.id] > 1e-9 && inTurn(st, fac) === hh.id)
-        post(`grindAtMill:h${hh.id}`, fac.tile, { farm: f, mill: fac.id });
+    ends: {
+      done: (st: State, j, hh: Household, c, by) => {
+        if (j.village === undefined) throw new Error('mill: a millstones job names no village');
+        hewn(st, st.villages[j.village], by);
+      },
     },
-  },
+  }),
+  dressStones: kind({
+    words: {
+      verb: 'Dressing the millstones',
+      go: 'Going to dress the millstones',
+      name: 'Dress the millstones',
+      label: 'Millstones',
+    },
+    where: {
+      at: ['site'],
+      needs: [],
+      gives: [],
+      anim: 'mallet',
+      spot: onTile('millstones'),
+    },
+    work: {
+      hours: MILL.dressHours,
+      hands: 1,
+      type: 'upkeep',
+      craft: 'stonework',
+    },
+    value: {
+      urgency: () => MILL.urgency.hew,
+    },
+    ends: {
+      done: (st: State, j) => {
+        if (j.village === undefined) throw new Error('mill: a dressing job names no village');
+        dressed(st, st.villages[j.village]);
+      },
+    },
+  }),
+  millstuff: kind({
+    words: {
+      verb: 'Loading for the mill',
+      go: 'Going for loads for the mill',
+      name: 'Carry loads for the mill',
+      label: 'Mill loads',
+    },
+    where: {
+      at: ['site'],
+      needs: ['stone', 'timber', 'iron'],
+      gives: [],
+      anim: 'gather',
+    },
+    work: {
+      hours: 0.25,
+      hands: 1,
+      type: 'upkeep',
+    },
+    value: {
+      urgency: () => MILL.urgency.hew,
+    },
+  }),
+  millgrain: kind({
+    words: {
+      verb: 'Taking up grain for the mill',
+      go: 'Going home for grain for the mill',
+      name: 'Carry grain to the mill',
+      label: 'Mill grain',
+    },
+    where: {
+      at: ['site'],
+      needs: ['grain', 'facility'],
+      gives: [],
+      anim: 'gather',
+    },
+    work: {
+      hours: 0.25,
+      hands: 1,
+      type: 'household',
+    },
+    find: {
+      // while the household has a mill in reach, grain above its seed reserve, none lying at the mill and flour for less than MILL.low
+      // of the days it keeps (a trip to the mill grinds a batch, not the day's top-up of the quern at home)
+      available: (st: State, hh: Household, f: Farmstead, c, post) => {
+        const fac = turning(st) ? millFor(st, hh, f) : null;
+        if (!fac || !flourLow(st, hh) || Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain') <= 1e-9) return;
+        const m = st.villages[fac.owner.id].mill;
+        if (m && m.grist && m.grist[hh.id] > 1e-9) return;
+        const n = batch(st, hh, fac);
+        if (n > 1e-9)
+          post(`millgrain:h${hh.id}`, f.house, {
+            village: fac.owner.id,
+            from: hh.id,
+            good: 'grain',
+            dest: fac.tile,
+            use: 'grind',
+            n,
+          });
+      },
+    },
+    value: {
+      urgency: () => MILL.urgency.grind,
+    },
+  }),
+  grindAtMill: kind({
+    words: {
+      verb: 'Grinding grain at the mill',
+      go: 'Going to grind at the mill',
+      name: 'Grind grain at the mill',
+      label: 'Mill',
+    },
+    where: {
+      at: ['site'],
+      needs: ['grain', 'facility'],
+      gives: ['flour'],
+      anim: null,
+      spot: onTile('mill'),
+    },
+    work: {
+      hours: MILL.grindHours,
+      hands: 1,
+      type: 'household',
+      craft: 'milling',
+    },
+    find: {
+      // while the household's grain lies at its mill and it is its turn (one household grinds at a time)
+      available: (st: State, hh: Household, f: Farmstead, c, post) => {
+        const fac = millFor(st, hh, f),
+          m = fac && st.villages[fac.owner.id].mill;
+        if (fac && m && m.grist && m.grist[hh.id] > 1e-9 && inTurn(st, fac) === hh.id)
+          post(`grindAtMill:h${hh.id}`, fac.tile, { farm: f, mill: fac.id });
+      },
+    },
+    value: {
+      urgency: () => MILL.urgency.grind,
+    },
+    ends: {
+      // the grain carried there ground: the flour in the hand, carried home
+      make: (st: State, a: Agent, j, n, hh: Household) => {
+        const fac = j.mill === undefined ? undefined : st.facilities[j.mill];
+        a.load = fac && hh ? ground(st, hh, fac) : 0;
+      },
+    },
+  }),
 };
 // grinding at the mill is the routine `grind`'s, as at the quern (Kim, 11 Dec 2026: one standing chore, the place the household's)
 routineCovers('grind', ['millgrain', 'grindAtMill']);

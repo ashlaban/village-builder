@@ -4,9 +4,7 @@
 // (src/page/*.js, listed in src/page.json; VB-053) get the structure checks and the page rule, not the clock rule: the page may read the clock.
 // Existing long lines are kept in tests/lint-baseline.json and may only go down; `--update` lowers the baseline.
 // The sources are formatted by Prettier (`npm run format`; tests/format.js checks it), so a line counted here is a formatted line.
-// Length is no cap (VB-413, VB-414): a module over 700 formatted lines (the 400 of the packed sources, rescaled) needs an open
-// line naming its key in the split collector (`node tools/backlog.js collect split`);
-// with one it may grow. A module kept over the line without a task is in the baseline at its length, which only falls.
+// A module's length is not checked (Kim, 13 Dec 2026: the 700-line split rule is removed).
 // Width the same way (VB-415): a module over 15 exports, counted on its loaded namespace, may add one only with such a task open;
 // tests/width-baseline.json holds the modules over 15 at their counts, which only fall. `sim`, the facade that gathers the others, is not counted,
 // nor a module's PAGE list (VB-1944) and a name in it that only the facade or a registry reads: given to the page alone, it is no interface.
@@ -26,8 +24,7 @@ const fs = require('fs'),
   } = require('./lint-rules.js');
 const root = path.join(__dirname, '..'),
   BASE = path.join(__dirname, 'lint-baseline.json');
-const SPLIT_LINES = 700,
-  MAX_COLS = 160,
+const MAX_COLS = 160,
   MAX_EXPORTS = 15,
   WIDTH = path.join(__dirname, 'width-baseline.json'),
   MAX_FUNCTION = 60,
@@ -87,18 +84,8 @@ for (const f of files.concat(pageFiles)) {
   const headOk =
     sys[1] === key(f) && /^\S/.test(head.slice(sys[0].length)) && (layered ? layers.layers.includes(sys[2]) : !sys[2]);
   if (!headOk) errors.push(`${f}:1 line 1 must be "${want}"`);
-  cur[f] = { lines: lines.length, longLines: long.length };
-  const b = { lines: 0, longLines: 0, ...base[f] };
-  if (lines.length > SPLIT_LINES && lines.length > b.lines) {
-    const id = splitTask(key(f), openTasks());
-    if (id) notes.push(`${f}: ${lines.length} lines, over ${SPLIT_LINES}; ${id} splits it`);
-    else
-      errors.push(
-        `${f}:${lines.length} ${lines.length} lines, over ${b.lines > SPLIT_LINES ? `its baseline of ${b.lines}` : SPLIT_LINES}, and no open task splits it. Do not pack lines or move code to make room: ` +
-          `collect it (node tools/backlog.js collect split where=${key(f)} what="${lines.length} lines, over ${SPLIT_LINES}" from=VB-YOURS), name it in the PR, and go on`,
-      );
-  }
-  if (lines.length < b.lines) notes.push(`${f}: improved (lines ${b.lines} -> ${lines.length}); run lint.js --update`);
+  cur[f] = { longLines: long.length };
+  const b = { longLines: 0, ...base[f] };
   if (long.length > b.longLines)
     errors.push(
       ...long.map(
@@ -355,10 +342,8 @@ if (process.argv.includes('--update')) {
   for (const f of files.concat(pageFiles)) {
     const c = cur[f],
       b = base[f];
-    const n = Math.min((b && b.longLines) || 0, c.longLines),
-      kept = Math.min((b && b.lines) || 0, c.lines);
-    if (n || kept > SPLIT_LINES)
-      next[f] = { ...(kept > SPLIT_LINES ? { lines: kept } : {}), ...(n ? { longLines: n } : {}) };
+    const n = Math.min((b && b.longLines) || 0, c.longLines);
+    if (n) next[f] = { longLines: n };
   }
   fs.writeFileSync(BASE, JSON.stringify(next, null, 1) + '\n');
   console.log('lint-baseline.json, width-baseline.json and function-baseline.json updated');

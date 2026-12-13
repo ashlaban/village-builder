@@ -12,7 +12,7 @@ import { declare } from './makings.ts';
 import { siteTerms } from './fieldplans.ts';
 import { DITCH, ditchOf, ditchDug } from './soil.ts';
 import { onField } from './fieldwork.ts';
-import { jobs, goals } from './tasks.ts';
+import { kind, jobs, goals } from './tasks.ts';
 // through the verb project, and the ditching, dug by the household's hands at the field
 // Design: design.md, Goods and the farming year (Yield over time); docs/review-yields.md, 2.5. A field's wetness is its tile's moisture
 // (sim/crops' wetLoss, slice 10's plan VB-190, 5.1); its ditch takes away a share of the loss and silts (sim/soil's DITCH, ditchOf). A
@@ -134,23 +134,31 @@ function dug(st: State, j: Job, hh: Household, plan: ProjectPlan) {
 }
 // ---- the job kind (sim/kinds registers it; its fields are described there) ----
 const KINDS = {
-  ditch: {
-    verb: 'Ditching a wet field',
-    go: 'Going to ditch a field',
-    name: 'Ditch a wet field',
-    at: ['field'],
-    needs: [],
-    gives: ['field'],
-    label: 'Ditch',
-    anim: 'hoe',
-    hours: DITCH.hours,
-    hands: Infinity,
-    type: 'tilling',
-    field: true,
-    project: true,
-    spot: onField,
-    done: (st: State, j: Job, hh: Household) => Projects.stepEnds(st, j, hh, dug),
-  },
+  ditch: kind({
+    words: {
+      verb: 'Ditching a wet field',
+      go: 'Going to ditch a field',
+      name: 'Ditch a wet field',
+      label: 'Ditch',
+    },
+    where: {
+      at: ['field'],
+      needs: [],
+      gives: ['field'],
+      anim: 'hoe',
+      field: true,
+      spot: onField,
+    },
+    work: {
+      hours: DITCH.hours,
+      hands: Infinity,
+      type: 'tilling',
+      project: true,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household) => Projects.stepEnds(st, j, hh, dug),
+    },
+  }),
 };
 // ---- the goal (Kim, 12 Dec: a Ditch act on a wet field's ring, only on wet ground): ditching a field as a task of the plan ----
 // At a tile of the household's own farm under a field on wet ground: the drain making on that field, begun by the head's verb project

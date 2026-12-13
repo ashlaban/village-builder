@@ -22,7 +22,7 @@ import * as VB from '../vb.ts';
 import { WELL_KEEP } from './wells.ts';
 import type { Post } from './kinds.ts';
 import { setStones } from './ground.ts';
-import { jobs, sharedRule } from './tasks.ts';
+import { kind, jobs, sharedRule } from './tasks.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -361,69 +361,107 @@ const spot = (dy: number) => (st: State, a: Agent, j: Job) => [
 ];
 // The job kinds (sim/kinds takes them in), a village duty (ROLES' `duty`, sim/roles).
 const KINDS = {
-  green: {
-    verb: 'Clearing the village green',
-    go: 'Going to clear the green',
-    name: 'Clear the green',
-    at: ['green'],
-    needs: [],
-    gives: ['green'],
-    label: 'Green',
-    anim: 'hoe',
-    hours: BUILD.greenHours,
-    hands: 3,
-    type: 'duty',
-    spot: spot(0),
-    done: cleared,
-    available: greenWork,
-  },
-  wellstone: {
-    verb: 'Loading stone for the well',
-    go: 'Going for stone for the well',
-    name: 'Carry stone to the well',
-    at: ['green'],
-    needs: ['stone'],
-    gives: [],
-    label: 'Stone',
-    anim: 'gather',
-    hours: 0.25,
-    hands: 1,
-    type: 'duty',
-    available: wellWork,
-  },
-  well: {
-    verb: 'Digging and lining the well',
-    go: 'Going to dig the well',
-    name: 'Dig the well',
-    at: ['green'],
-    needs: ['stone'],
-    gives: ['well'],
-    label: 'Well',
-    anim: 'hoe',
-    hours: bandMid(1), // a job's are its step's, by the depth
-    hands: 2,
-    type: 'duty',
-    spot: spot(10),
-    done: dug,
-    available: wellWork,
-  },
-  sweep: {
-    verb: 'Raising the well sweep',
-    go: 'Going to raise the well sweep',
-    name: 'Raise the well sweep',
-    at: ['green'],
-    needs: [],
-    gives: ['well'],
-    label: 'Sweep',
-    anim: 'mallet',
-    hours: BUILD.sweepHours,
-    hands: 3,
-    type: 'duty',
-    craft: 'building', // VB-360
-    spot: spot(10),
-    done: raised,
-    available: wellWork,
-  },
+  green: kind({
+    words: {
+      verb: 'Clearing the village green',
+      go: 'Going to clear the green',
+      name: 'Clear the green',
+      label: 'Green',
+    },
+    where: {
+      at: ['green'],
+      needs: [],
+      gives: ['green'],
+      anim: 'hoe',
+      spot: spot(0),
+    },
+    work: {
+      hours: BUILD.greenHours,
+      hands: 3,
+      type: 'duty',
+    },
+    find: {
+      available: greenWork,
+    },
+    ends: {
+      done: cleared,
+    },
+  }),
+  wellstone: kind({
+    words: {
+      verb: 'Loading stone for the well',
+      go: 'Going for stone for the well',
+      name: 'Carry stone to the well',
+      label: 'Stone',
+    },
+    where: {
+      at: ['green'],
+      needs: ['stone'],
+      gives: [],
+      anim: 'gather',
+    },
+    work: {
+      hours: 0.25,
+      hands: 1,
+      type: 'duty',
+    },
+    find: {
+      available: wellWork,
+    },
+  }),
+  well: kind({
+    words: {
+      verb: 'Digging and lining the well',
+      go: 'Going to dig the well',
+      name: 'Dig the well',
+      label: 'Well',
+    },
+    where: {
+      at: ['green'],
+      needs: ['stone'],
+      gives: ['well'],
+      anim: 'hoe',
+      spot: spot(10),
+    },
+    work: {
+      hours: bandMid(1), // a job's are its step's, by the depth
+      hands: 2,
+      type: 'duty',
+    },
+    find: {
+      available: wellWork,
+    },
+    ends: {
+      done: dug,
+    },
+  }),
+  sweep: kind({
+    words: {
+      verb: 'Raising the well sweep',
+      go: 'Going to raise the well sweep',
+      name: 'Raise the well sweep',
+      label: 'Sweep',
+    },
+    where: {
+      at: ['green'],
+      needs: [],
+      gives: ['well'],
+      anim: 'mallet',
+      spot: spot(10),
+    },
+    work: {
+      hours: BUILD.sweepHours,
+      hands: 3,
+      type: 'duty',
+      craft: 'building', // VB-360
+    },
+    find: {
+      available: wellWork,
+    },
+    ends: {
+      done: raised,
+    },
+  }),
 };
 // The stone for the well as a goal (VB-1812; design.md section 7, The task as a plan): a load taken off the household's heap at its
 // house, carried to the well (`j.dest`) and laid there; one that falls lies as the village's pile, which the stray method fetches.

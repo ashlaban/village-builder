@@ -13,7 +13,7 @@ import { log, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
 import * as Stores from './stores.ts';
-import { jobs } from './tasks.ts';
+import { kind, jobs } from './tasks.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -197,22 +197,30 @@ const byHouse = (st: State, a: Agent, j: Job) => [
 ];
 // The job kind (sim/kinds registers it): the open step of the household's well, posted with its hours by sim/projects' landProject.
 const KINDS = {
-  housewell: {
-    verb: 'Digging and lining a well',
-    go: 'Going to dig the well',
-    name: 'Dig a well by the house',
-    at: ['farm'],
-    needs: ['stone'],
-    gives: ['well'],
-    label: 'Well',
-    anim: 'hoe',
-    hours: bandMid(1),
-    hands: 2,
-    type: 'wood', // as a cart's building and a tar pit's digging
-    project: true,
-    spot: byHouse,
-    done: (st: State, j: Job, hh: Household) => Projects.stepEnds(st, j, hh, struck),
-  },
+  housewell: kind({
+    words: {
+      verb: 'Digging and lining a well',
+      go: 'Going to dig the well',
+      name: 'Dig a well by the house',
+      label: 'Well',
+    },
+    where: {
+      at: ['farm'],
+      needs: ['stone'],
+      gives: ['well'],
+      anim: 'hoe',
+      spot: byHouse,
+    },
+    work: {
+      hours: bandMid(1),
+      hands: 2,
+      type: 'wood', // as a cart's building and a tar pit's digging
+      project: true,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household) => Projects.stepEnds(st, j, hh, struck),
+    },
+  }),
 };
 // The farms' wells standing at the start (sim/water startWells: a farm far from water has one on its house's tile), each a facility of
 // its farm of an age of its own (sim/facilityrecords seedOn); also an older save's (VB-2137 part 5).

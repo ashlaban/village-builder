@@ -41,7 +41,7 @@ import * as M_sim_facilityrecords from './facilityrecords.ts';
 import { trample } from './fields.ts';
 import { isStanding } from './landyear.ts';
 import { fenceCondition } from './belongings.ts';
-import { jobs, goals, sharedRule } from './tasks.ts';
+import { kind, jobs, goals, sharedRule } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -859,103 +859,163 @@ const byreStands = (st: State, j: Job) => {
 };
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).
 const KINDS: Record<string, JobKind> = {
-  fodder: {
+  fodder: kind({
+    words: {
+      verb: 'Feeding and mucking out in the byre',
+      go: 'Going to the byre',
+      // VB-1670: on a farm with no byre standing (farmstead.byre, sim/byrehouse) the animals are foddered where they stand
+      of: (st: State, j: Job) =>
+        byreStands(st, j) ? {} : { verb: 'Foddering the animals', go: 'Going to the animals' },
+      name: 'Fodder the animals',
+      label: 'Byre',
+    },
+    where: {
+      at: ['byre'],
+      needs: ['hay'],
+      gives: ['manure'],
+      anim: 'gather',
+      spot: byreSpot,
+    },
+    work: {
+      hours: 1,
+      hands: 1,
+      type: 'husbandry',
+    },
+    find: {
+      window: { from: WORK[0] - 1 },
+      available: byreWork,
+    },
+    value: {
+      urgency: (st: State, j: Job, c, U) => U.fodder,
+    },
     rhythm: { every: 1 }, // its hours reserved before anything authored (VB-1755)
-    verb: 'Feeding and mucking out in the byre',
-    go: 'Going to the byre',
-    // VB-1670: on a farm with no byre standing (farmstead.byre, sim/byrehouse) the animals are foddered where they stand
-    words: (st: State, j: Job) =>
-      byreStands(st, j) ? {} : { verb: 'Foddering the animals', go: 'Going to the animals' },
-    name: 'Fodder the animals',
-    at: ['byre'],
-    needs: ['hay'],
-    gives: ['manure'],
-    label: 'Byre',
-    anim: 'gather',
-    hours: 1,
-    hands: 1,
-    type: 'husbandry',
-    spot: byreSpot,
-    window: { from: WORK[0] - 1 },
-    urgency: (st: State, j: Job, c, U) => U.fodder,
-    done: (st: State, j: Job, hh: Household, c) => fodderDone(st, hh, c),
-    available: byreWork,
-  },
-  milk: {
+    ends: {
+      done: (st: State, j: Job, hh: Household, c) => fodderDone(st, hh, c),
+    },
+  }),
+  milk: kind({
+    words: {
+      verb: 'Milking the cows',
+      go: 'Going to milk the cows',
+      name: 'Milk the cows',
+      label: 'Milking',
+    },
+    where: {
+      at: ['byre'],
+      needs: ['cattle'],
+      gives: ['milk', 'butter'],
+      anim: 'milk',
+      spot: byreSpot,
+    },
+    work: {
+      hours: 0.5,
+      hands: 1,
+      type: 'husbandry',
+    },
+    find: {
+      window: { from: WORK[0] },
+      available: byreWork,
+    },
+    value: {
+      urgency: (st: State, j: Job, c, U) => (c.hour < U.milkLateHour ? U.milk : U.milkLate),
+    },
     rhythm: {
       every: 1, // its hours reserved before anything authored (VB-1755)
       // a recurring task from the start of work to MATCH.urgency.milkLateHour, while the household has animals in milk
       recur: { from: WORK[0], to: MATCH.urgency.milkLateHour },
       while: (st: State, hh: Household, c: Cal) => dayHours(st, hh, 'milk', c) > 0,
     },
-    verb: 'Milking the cows',
-    go: 'Going to milk the cows',
-    name: 'Milk the cows',
-    at: ['byre'],
-    needs: ['cattle'],
-    gives: ['milk', 'butter'],
-    label: 'Milking',
-    anim: 'milk',
-    hours: 0.5,
-    hands: 1,
-    type: 'husbandry',
-    spot: byreSpot,
-    window: { from: WORK[0] },
-    urgency: (st: State, j: Job, c, U) => (c.hour < U.milkLateHour ? U.milk : U.milkLate),
-    done: (st: State, j: Job, hh: Household, c) => milkDone(st, hh, c, j),
-    available: byreWork,
-  },
-  shear: {
-    verb: 'Shearing the sheep',
-    go: 'Going to the fold to shear',
-    name: 'Shear the sheep',
-    at: ['byre'],
-    needs: ['sheep'],
-    gives: ['fleece'],
-    label: 'Shearing',
-    anim: 'gather',
-    hours: 1,
-    hands: 2,
-    type: 'husbandry',
-    spot: byreSpot,
-    window: { from: WORK[0] },
-    urgency: (st: State, j: Job, c, U) => U.shear,
-    done: (st: State, j: Job, hh: Household, c) => shearDone(st, hh, c),
-    available: byreWork,
-  },
-  slaughter: {
-    verb: 'Slaughtering',
-    go: 'Going to slaughter',
-    name: 'Slaughter an animal',
-    at: ['byre'],
-    needs: ['cattle'],
-    gives: ['meat', 'hide'],
-    label: 'Slaughter',
-    anim: 'mallet',
-    hours: 3,
-    hands: 2,
-    type: 'husbandry',
-    spot: byreSpot,
-    urgency: (st: State, j: Job, c, U) => (j.entry.lean ? U.slaughterNow : U.slaughter),
-    done: (st: State, j: Job, hh: Household) => slaughterDone(st, j.herd, j.entry, hh),
-    available: byreWork,
-  },
-  salt: {
-    verb: 'Salting meat',
-    go: 'Going home to salt the meat',
-    name: 'Salt the meat',
-    at: ['house'],
-    needs: ['meat', 'salt'],
-    gives: ['salt meat'],
-    label: 'Salting',
-    anim: null,
-    hours: 1,
-    hands: 1,
-    type: 'household',
-    urgency: (st: State, j: Job, c, U) => U.salt,
-    done: (st: State, j: Job, hh: Household) => saltDone(st, hh),
-    available: byreWork,
-  },
+    ends: {
+      done: (st: State, j: Job, hh: Household, c) => milkDone(st, hh, c, j),
+    },
+  }),
+  shear: kind({
+    words: {
+      verb: 'Shearing the sheep',
+      go: 'Going to the fold to shear',
+      name: 'Shear the sheep',
+      label: 'Shearing',
+    },
+    where: {
+      at: ['byre'],
+      needs: ['sheep'],
+      gives: ['fleece'],
+      anim: 'gather',
+      spot: byreSpot,
+    },
+    work: {
+      hours: 1,
+      hands: 2,
+      type: 'husbandry',
+    },
+    find: {
+      window: { from: WORK[0] },
+      available: byreWork,
+    },
+    value: {
+      urgency: (st: State, j: Job, c, U) => U.shear,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household, c) => shearDone(st, hh, c),
+    },
+  }),
+  slaughter: kind({
+    words: {
+      verb: 'Slaughtering',
+      go: 'Going to slaughter',
+      name: 'Slaughter an animal',
+      label: 'Slaughter',
+    },
+    where: {
+      at: ['byre'],
+      needs: ['cattle'],
+      gives: ['meat', 'hide'],
+      anim: 'mallet',
+      spot: byreSpot,
+    },
+    work: {
+      hours: 3,
+      hands: 2,
+      type: 'husbandry',
+    },
+    find: {
+      available: byreWork,
+    },
+    value: {
+      urgency: (st: State, j: Job, c, U) => (j.entry.lean ? U.slaughterNow : U.slaughter),
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household) => slaughterDone(st, j.herd, j.entry, hh),
+    },
+  }),
+  salt: kind({
+    words: {
+      verb: 'Salting meat',
+      go: 'Going home to salt the meat',
+      name: 'Salt the meat',
+      label: 'Salting',
+    },
+    where: {
+      at: ['house'],
+      needs: ['meat', 'salt'],
+      gives: ['salt meat'],
+      anim: null,
+    },
+    work: {
+      hours: 1,
+      hands: 1,
+      type: 'household',
+    },
+    find: {
+      available: byreWork,
+    },
+    value: {
+      urgency: (st: State, j: Job, c, U) => U.salt,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household) => saltDone(st, hh),
+    },
+  }),
 };
 // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
 M_sim_methods.labour(KINDS.salt, { inside: true });

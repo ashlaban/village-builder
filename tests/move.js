@@ -96,7 +96,8 @@ function move(st, t, placed = () => {}, days = 60) {
   const c = Sim.moveCost(st, st.player.pawn, t);
   assert.deepStrictEqual(Object.keys(c), ['steps', 'trips', 'hours', 'frost']);
   assert.strictEqual(c.steps, 12);
-  assert(c.trips.cart > 0 && c.trips.back > c.trips.cart && c.hours > 0, JSON.stringify(c));
+  // the lone settler brings no oxen (Kim, 12 Dec), so nothing goes by ox cart
+  assert(c.trips.cart === 0 && c.trips.back > 0 && c.hours > 0, JSON.stringify(c));
   assert.deepStrictEqual(Sim.moveCost(st, st.player.pawn, f.house), {
     steps: 0,
     trips: { cart: 0, back: 0 },
@@ -153,7 +154,8 @@ for (const n of [2, 10, 24]) {
     const left = st.lying.filter((l) => l.tile === land).map((l) => l.kind);
     assert.deepStrictEqual(
       left.sort(),
-      ['hay', 'leftCart', 'leftGrain', 'leftTimber'],
+      // the lone settler brings no oxen and so no ox cart (Kim, 12 Dec): a cart is left only where one is held
+      (hh.carts.length ? ['hay', 'leftCart', 'leftGrain', 'leftTimber'] : ['hay', 'leftGrain', 'leftTimber']).sort(),
       'the loads and the cart at the landing',
     );
     assert(
@@ -172,7 +174,7 @@ for (const n of [2, 10, 24]) {
   assert.strictEqual(first.step, 'drove', `the first step: the herds driven (${JSON.stringify(first)})`);
   assert(r.raised !== null, `the shelter raised ${n} steps off`);
   assert.strictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).last.which, 'raised');
-  for (const k of ['drove', 'leftCart', 'leftGrain', 'leftHay', 'leftTimber', 'shelter'])
+  for (const k of ['drove', ...(hh.carts.length ? ['leftCart'] : []), 'leftGrain', 'leftHay', 'leftTimber', 'shelter'])
     assert(r.seen.has(k), `the view named ${k}: ${[...r.seen]}`);
   assert(!st.lying && !st.herdsAway, 'everything fetched');
   assert(
@@ -246,6 +248,7 @@ for (const n of [2, 10, 24]) {
   const st = seed(),
     hh = st.households[0],
     f = st.farmsteads[0];
+  VB['sim/carts'].seedCarts(st, true); // a hand cart: the lone settler brings none (no oxen, Kim 12 Dec), and the frost keeps carts
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { farmstead: tileAt(st, 4) }), true);
   Sim.plan(st, st.player.pawn, 'keep', { i: VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length - 1 }); // VB-1842: not taken back as late
   for (let i = 0; i < 2400 && !f.shelter; i++) Sim.advance(st, 0.1);

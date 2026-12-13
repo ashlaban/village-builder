@@ -5,7 +5,7 @@ import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
-import { jobs } from './tasks.ts';
+import { kind, jobs } from './tasks.ts';
 // loss they halve in proportion to the store they cover, and the quarter of them that breaks a year
 // Design: design.md, Goods, production and animals (The mill and the loom, the kiln and the quarry); backlog/VB-185.md (slice 6's plan, 11 Nov).
 // Peasant ware is fired in a pit, so there is no facility; clay is dug (sim/dig). Pots are not graded yet (VB-761's grades wait for a
@@ -57,29 +57,41 @@ Goods.declareGood({
   keeping: true,
 });
 const KINDS: Record<string, JobKind> = {
-  fire: {
-    verb: 'Firing pots',
-    go: 'Going to the firing pit',
-    name: 'Fire pots',
-    at: ['farm'],
-    needs: ['clay', 'firewood'],
-    gives: ['pots'],
-    label: 'Pots',
-    anim: 'mallet',
-    hours: POTS.hours,
-    hands: 1,
-    type: 'upkeep',
-    craft: 'pottery',
-    spot: onTile('kiln'),
-    urgency: () => POTS.urgency,
-    done: (st: State, j: Job, hh: Household) => {
-      fired(st, hh);
+  fire: kind({
+    words: {
+      verb: 'Firing pots',
+      go: 'Going to the firing pit',
+      name: 'Fire pots',
+      label: 'Pots',
     },
-    // while the household holds a load of clay and one of wood and fewer than POTS.want pots
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (wants(hh) && canFire(st, hh)) post(`fire:h${hh.id}`, f.house, { farm: f });
+    where: {
+      at: ['farm'],
+      needs: ['clay', 'firewood'],
+      gives: ['pots'],
+      anim: 'mallet',
+      spot: onTile('kiln'),
     },
-  },
+    work: {
+      hours: POTS.hours,
+      hands: 1,
+      type: 'upkeep',
+      craft: 'pottery',
+    },
+    find: {
+      // while the household holds a load of clay and one of wood and fewer than POTS.want pots
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+        if (wants(hh) && canFire(st, hh)) post(`fire:h${hh.id}`, f.house, { farm: f });
+      },
+    },
+    value: {
+      urgency: () => POTS.urgency,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household) => {
+        fired(st, hh);
+      },
+    },
+  }),
 };
 jobs('sim/pottery', KINDS, { fire: [740, ['farmAfterPlans', 340]] });
 export { POTS, KINDS, saved, fired, breakAll, wants };

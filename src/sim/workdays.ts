@@ -17,7 +17,7 @@ import { remember } from './relations.ts';
 import * as Ob from './obligations.ts';
 import * as M_sim_ironwork from './ironwork.ts';
 import { fenceCondition, keepFence } from './belongings.ts';
-import { jobs } from './tasks.ts';
+import { kind, jobs } from './tasks.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -255,51 +255,71 @@ const clearSpot = onTile('clearing');
 // The job kinds (sim/kinds takes them in): the work day's own type of work, `workday` (ROLES: 8 for every adult), unlimited hands, all
 // together (no hand's bid falls for those already at it, sim/fit).
 const KINDS: Record<string, JobKind> = {
-  workfence: {
-    verb: 'Closing the village fence on the work day',
-    go: 'Going to the work day at the fence',
-    name: 'Close the village fence (work day)',
-    at: ['fence'],
-    needs: [],
-    gives: ['fence'],
-    label: 'Work day',
-    anim: 'mallet',
-    hours: WORKDAY.fenceHours,
-    hands: Infinity,
-    together: true,
-    type: 'workday',
-    minAge: WORKDAY.minAge,
-    spot: fenceSpot,
-    worked,
-    // closed whole with the pole its worker carried from its house, else patched (VB-121, sim/ironwork)
-    done: (st: State, j: Job, hh: Household, c: Cal, aid) => {
-      keepFence(st, j.stretch, M_sim_ironwork.mendTo(st, st.agents[aid], fenceCondition(st, j.stretch)));
+  workfence: kind({
+    words: {
+      verb: 'Closing the village fence on the work day',
+      go: 'Going to the work day at the fence',
+      name: 'Close the village fence (work day)',
+      label: 'Work day',
     },
-    available: workdayWork,
-  },
-  workclear: {
-    verb: 'Clearing the commons on the work day',
-    go: 'Going to the work day on the commons',
-    name: 'Clear the commons (work day)',
-    at: ['commons'],
-    needs: [],
-    gives: [],
-    label: 'Work day',
-    anim: 'hoe',
-    hours: WORKDAY.clearHours,
-    hands: Infinity,
-    together: true,
-    type: 'workday',
-    minAge: WORKDAY.minAge,
-    spot: clearSpot,
-    worked,
-    done: (st: State, j: Job) => {
-      if (j.village === undefined) throw new Error(`the work day's job ${j.key} has no village (sim/workdays)`);
-      const v = st.villages[j.village];
-      if (called(v, cal(st.t))) v.workday.cleared = true;
+    where: {
+      at: ['fence'],
+      needs: [],
+      gives: ['fence'],
+      anim: 'mallet',
+      spot: fenceSpot,
     },
-    available: workdayWork,
-  },
+    work: {
+      hours: WORKDAY.fenceHours,
+      hands: Infinity,
+      together: true,
+      type: 'workday',
+      minAge: WORKDAY.minAge,
+    },
+    find: {
+      available: workdayWork,
+    },
+    ends: {
+      worked,
+      // closed whole with the pole its worker carried from its house, else patched (VB-121, sim/ironwork)
+      done: (st: State, j: Job, hh: Household, c: Cal, aid) => {
+        keepFence(st, j.stretch, M_sim_ironwork.mendTo(st, st.agents[aid], fenceCondition(st, j.stretch)));
+      },
+    },
+  }),
+  workclear: kind({
+    words: {
+      verb: 'Clearing the commons on the work day',
+      go: 'Going to the work day on the commons',
+      name: 'Clear the commons (work day)',
+      label: 'Work day',
+    },
+    where: {
+      at: ['commons'],
+      needs: [],
+      gives: [],
+      anim: 'hoe',
+      spot: clearSpot,
+    },
+    work: {
+      hours: WORKDAY.clearHours,
+      hands: Infinity,
+      together: true,
+      type: 'workday',
+      minAge: WORKDAY.minAge,
+    },
+    find: {
+      available: workdayWork,
+    },
+    ends: {
+      worked,
+      done: (st: State, j: Job) => {
+        if (j.village === undefined) throw new Error(`the work day's job ${j.key} has no village (sim/workdays)`);
+        const v = st.villages[j.village];
+        if (called(v, cal(st.t))) v.workday.cleared = true;
+      },
+    },
+  }),
 };
 // its worker sets out with a fence pole from its house, if its household has one (VB-121, sim/ironwork)
 M_sim_methods.labour(KINDS.workfence, { setOut: (st: State, a: Agent) => M_sim_ironwork.takePole(st, a) });

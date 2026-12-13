@@ -39,7 +39,7 @@ import { seedPer } from './hunger.ts';
 import { builtTiles } from './fieldplans.ts';
 import { onField, farmsOf } from './fieldwork.ts';
 import { setStones } from './ground.ts';
-import { jobs, sharedRule, goals } from './tasks.ts';
+import { kind, jobs, sharedRule, goals } from './tasks.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -563,79 +563,119 @@ register('mowWild', {
 });
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).
 const KINDS: Record<string, JobKind> = {
-  meadow: {
-    verb: 'Clearing a hay meadow',
-    go: 'Going to clear a meadow',
-    name: 'Clear a hay meadow',
-    at: ['land'],
-    needs: [],
-    gives: ['meadow', 'stone'],
-    label: 'Meadow',
-    anim: 'hoe',
-    hours: 4,
-    hands: Infinity,
-    type: 'tilling',
-    field: true,
-    spot: onField,
-    project: true,
-    worked: workStake,
-    done: (st: State, j: Job, hh: Household) => {
-      const plan = onProject(st, j);
-      if (plan) finishMeadow(st, j.farm, hh, plan);
+  meadow: kind({
+    words: {
+      verb: 'Clearing a hay meadow',
+      go: 'Going to clear a meadow',
+      name: 'Clear a hay meadow',
+      label: 'Meadow',
     },
-    available: landProject,
-  },
-  mow: {
-    verb: 'Mowing hay',
-    go: 'Going to mow a meadow',
-    name: 'Mow a meadow',
-    at: ['meadow'],
-    needs: [],
-    gives: ['hay'],
-    label: 'Mowing',
-    anim: 'mow',
-    hours: 16,
-    hands: Infinity,
-    type: 'harvest',
-    field: true,
-    spot: onField,
-    urgency: (st: State, j: Job, c: Cal, U) => U.mow + Math.max(0, hayDay(c)) / U.mowPerDay,
-    done: (st: State, j: Job, hh: Household, c: Cal) => mowDone(st, j, hh, c),
-    available: meadowWork,
-  },
-  hay: {
-    verb: 'Gathering the hay',
-    go: 'Going for the hay',
-    name: 'Bring in hay',
-    at: ['meadow'],
-    needs: ['hay'],
-    gives: ['hay'],
-    label: 'Hauling hay',
-    anim: 'gather',
-    hours: 1.5,
-    hands: Infinity,
-    type: 'harvest',
-    spot: onTile('field'),
-    urgency: (st: State, j: Job, c: Cal, U) => U.haul,
-    available: meadowWork,
-  },
+    where: {
+      at: ['land'],
+      needs: [],
+      gives: ['meadow', 'stone'],
+      anim: 'hoe',
+      field: true,
+      spot: onField,
+    },
+    work: {
+      hours: 4,
+      hands: Infinity,
+      type: 'tilling',
+      project: true,
+    },
+    find: {
+      available: landProject,
+    },
+    ends: {
+      worked: workStake,
+      done: (st: State, j: Job, hh: Household) => {
+        const plan = onProject(st, j);
+        if (plan) finishMeadow(st, j.farm, hh, plan);
+      },
+    },
+  }),
+  mow: kind({
+    words: {
+      verb: 'Mowing hay',
+      go: 'Going to mow a meadow',
+      name: 'Mow a meadow',
+      label: 'Mowing',
+    },
+    where: {
+      at: ['meadow'],
+      needs: [],
+      gives: ['hay'],
+      anim: 'mow',
+      field: true,
+      spot: onField,
+    },
+    work: {
+      hours: 16,
+      hands: Infinity,
+      type: 'harvest',
+    },
+    find: {
+      available: meadowWork,
+    },
+    value: {
+      urgency: (st: State, j: Job, c: Cal, U) => U.mow + Math.max(0, hayDay(c)) / U.mowPerDay,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household, c: Cal) => mowDone(st, j, hh, c),
+    },
+  }),
+  hay: kind({
+    words: {
+      verb: 'Gathering the hay',
+      go: 'Going for the hay',
+      name: 'Bring in hay',
+      label: 'Hauling hay',
+    },
+    where: {
+      at: ['meadow'],
+      needs: ['hay'],
+      gives: ['hay'],
+      anim: 'gather',
+      spot: onTile('field'),
+    },
+    work: {
+      hours: 1.5,
+      hands: Infinity,
+      type: 'harvest',
+    },
+    find: {
+      available: meadowWork,
+    },
+    value: {
+      urgency: (st: State, j: Job, c: Cal, U) => U.haul,
+    },
+  }),
   // The hay left lying (a carrier fallen on the road, a moving house's left at its landing, sim/camp; VB-1814): a goal of the household's
   // while any lies (sim/lying BRING), its piles the stray method's (the hay's goal takes them up too while its meadow is mown), brought
   // to the barn on a cart where one is free and the pile is more than a back load; delivered as every load of hay (the hay's `deliver`).
-  leftHay: {
-    verb: 'Taking up hay',
-    go: 'Going for hay left lying',
-    name: 'Fetch hay left lying',
-    at: ['road'],
-    needs: [],
-    gives: ['hay'],
-    label: 'Hay',
-    anim: 'gather',
-    hours: 0.5,
-    hands: 1,
-    type: 'harvest',
-    urgency: (st: State, j: Job, c: Cal, U) => U.haul,
-  },
+  leftHay: kind({
+    words: {
+      verb: 'Taking up hay',
+      go: 'Going for hay left lying',
+      name: 'Fetch hay left lying',
+      label: 'Hay',
+    },
+    where: {
+      at: ['road'],
+      needs: [],
+      gives: ['hay'],
+      anim: 'gather',
+    },
+    work: {
+      hours: 0.5,
+      hands: 1,
+      type: 'harvest',
+    },
+    value: {
+      urgency: (st: State, j: Job, c: Cal, U) => U.haul,
+    },
+  }),
 };
 M_sim_methods.bring(KINDS.leftHay, 'hay', {
   cart: true,
