@@ -1,4 +1,4 @@
-// Duplicated functions in the simulation (VB-2125): every function of the manifest's modules (src/manifest.json; not the page), read
+// Duplicated functions in the simulation (VB-2125): every function of the modules of src/ (tools/lib/modules.js; not the page), read
 // through readSource (VB-373) and parsed by acorn, in three ranked lists of clusters:
 //   exact  the same syntax tree once names and literals are blanked (a function nested in an exact clone is not listed again)
 //   near   the share of 5-token runs (names and literals blanked) two functions have in common, over the larger one's runs, is at
@@ -253,7 +253,7 @@ function scan(files) {
 }
 
 function manifestFiles() {
-  const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8'));
+  const man = require('./lib/modules.js').loadOrder();
   return man.map((f) => [f.replace(/\.[jt]s$/, ''), readSource(path.join('src', f))]);
 }
 

@@ -1,6 +1,6 @@
 // @sys sim/decisions [kernel]: questions with several voices (target-v2 4.5): a body's question asked by kind, settled by the body's procedure
 import type { State, OfferSide } from '../types.ts';
-import { atLoad } from './registry.ts';
+import { atLoad, afterLoad, byName } from './registry.ts';
 import { issue } from './commands.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
@@ -38,6 +38,7 @@ export type QuestionKind = {
 type Ballot = { chosen: number | null; by: number | null; support: number[]; need: number; settled?: boolean };
 type Presider = (st: State, body: number) => number | null;
 const KINDS: Record<string, QuestionKind> = {}; // a row a key, declared at load
+afterLoad('sim/decisions', 0, () => byName(KINDS)); // in the order of the names, never the load order (VB-2123)
 function defineKind(kind: string, K: QuestionKind) {
   atLoad();
   if (KINDS[kind]) throw new Error('Duplicate kind of question: ' + kind);

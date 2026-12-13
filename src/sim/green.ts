@@ -22,6 +22,7 @@ import * as VB from '../vb.ts';
 import { WELL_KEEP } from './wells.ts';
 import type { Post } from './kinds.ts';
 import { setStones } from './ground.ts';
+import { jobs, sharedRule } from './tasks.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -53,7 +54,7 @@ M_sim_eventkinds.eventKinds('sim/green', {
 // A lone farm's village follows its house (VB-1667): in a village of one farm and no green, its centre is that farm's house (sim/layout
 // seeds it so); when the house moves (sim/camp's placing), the centre moves with it, the old tile free to graze and farm again, the
 // village's wood reckoned again from the new centre, and its next meeting claims outland round it (sim/territory claimOutland).
-on('houseMoved', (st: State, { f, from }) => {
+on('houseMoved', 'sim/green', (st: State, { f, from }) => {
   const v = st.villages[f.village];
   if (v.green || v.farmsteads.length !== 1 || v.center !== from) return;
   v.center = f.house;
@@ -444,6 +445,8 @@ Object.assign(KINDS.wellstone, {
   places: { well: (st: State, g: Goal) => g.job.dest },
   can: { source: (st: State, g: Goal) => stoneFree(st, g.job) },
 });
+jobs('sim/green', KINDS, { green: [400, ['village', 20]], wellstone: 410, well: 420, sweep: 430 });
+sharedRule('sim/green', 'village', 70, wellWork);
 export {
   KINDS,
   greenWork,

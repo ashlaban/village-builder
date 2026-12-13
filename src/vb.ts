@@ -2,12 +2,12 @@
 import type { State } from './types.ts';
 // ===== Modules =====
 // src/<path>.js is an ES module, read as VB['<path>'] by the tests, the tools and the page (src/load.js builds VB). A module imports what
-// it needs: import { bfs } from './hex.ts'; and only modules listed before it in src/manifest.json, which src/load.js imports in that
-// order, so the modules run in the manifest's order (VB-378; Kim, VB-1943). Grep `from './hex.ts'` or `'sim/hex'` to find its users.
+// it needs: import { bfs } from './hex.ts'; the modules run in the order of their imports (VB-2123: src/load.js, written by
+// `node tools/modules.js --load`, imports them all), so the imports may form no cycle. Grep `from './hex.ts'` or `'sim/hex'` for users.
 // This module: the work counters and the migrations, which the others read as `import * as VB from './vb.ts'`.
 // Work measurements only: never part of st or an input to a simulation decision. A module declares each counter at load, beside
 // the loop it counts: VB.counter(name, meaning) (VB-1934; `grep -rn "VB.counter('" src`). VB.COUNTERS is the joined list, name to
-// meaning, in the order declared: the modules' load order (src/manifest.json), then each module's own order. Loading the modules
+// meaning, in the order of the names (sim/registry loaded, VB-2123). Loading the modules
 // again (tools/q5.js) starts from this file, so the list is made anew.
 export const COUNTERS: Record<string, string> = {};
 export const count: Record<string, number> = {};
@@ -15,6 +15,12 @@ export const counter = (name: string, meaning: string) => {
   if (Object.hasOwn(COUNTERS, name)) throw new Error(`counter ${name} declared twice`);
   COUNTERS[name] = meaning;
   count[name] = 0;
+  for (const t of [COUNTERS, count] as Record<string, unknown>[]) {
+    // both kept in the order of the names, never the load order (VB-2123)
+    const rows = Object.entries(t).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    for (const [k] of rows) delete t[k];
+    for (const [k, v] of rows) t[k] = v;
+  }
 };
 export const resetCounts = () => {
   for (const name of Object.keys(COUNTERS)) count[name] = 0;
@@ -30,6 +36,7 @@ export const MIGRATIONS: Migration[] = [];
 export const migration = (at: number, fn: Migration['fn']) => {
   if (MIGRATIONS.some((m) => m.at === at)) throw new Error(`migration at ${at} declared twice`);
   MIGRATIONS.push({ at, fn });
+  MIGRATIONS.sort((a, b) => a.at - b.at);
 };
 // The stages of a household's review (Kim, 10 Dec 2026: the AI's step A, docs/architecture/modules.md, Adding things): what the head
 // does at the review of its plan after sim/plans' own part (sim/plans reviewed), each declared at load by the module whose state it

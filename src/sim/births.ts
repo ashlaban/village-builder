@@ -223,7 +223,7 @@ function dailyBirths(st: State) {
 }
 // The parents of a child born outside marriage marry each other: it counts as born in marriage from that day (legitimation by the
 // later marriage, as medieval law had it; VB-555). A walk of the two's children.
-on('wed', (st: State, d) => {
+on('wed', 'sim/births', (st: State, d) => {
   for (const c of childrenOf(st, d.a)) {
     const p = st.pawns[c];
     if (p.outside !== true || (p.father !== d.b && p.mother !== d.b)) continue;

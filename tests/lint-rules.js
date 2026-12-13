@@ -51,7 +51,7 @@ function splitTask(key, tasks) {
 }
 module.exports.splitTask = splitTask;
 
-// Who reads each export (VB-454). sources is {key: text} of the modules of src/manifest.json; the result maps a module key to a map of
+// Who reads each export (VB-454). sources is {key: text} of the modules of src/; the result maps a module key to a map of
 // export name to the set of module keys that read it, found in the text: `const { a, b: c } = VB['m']`, `VB['m'].a`, and `A.a` for an
 // alias `A = VB['m']`. A use that cannot be followed (the namespace passed whole) counts as reading every export of it: the set holds '*'.
 // A module's own file and the facades (the `sim` facade is not a reader, as it is not counted) are skipped.

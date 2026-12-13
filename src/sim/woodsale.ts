@@ -29,6 +29,7 @@ import { book } from './relations.ts';
 import { timberOf, timberFree, WOOD_HOURS } from './wood.ts';
 import { homeSites } from './building.ts';
 import * as Projects from './projects.ts';
+import { jobs } from './tasks.ts';
 import * as Targets from './targets.ts';
 import * as Goods from './goods.ts';
 
@@ -285,4 +286,5 @@ M_sim_methods.carry(KIND, 'buy', {
   },
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
+jobs('sim/woodsale', { buy: KIND }, { buy: [530, ['farmAfterPlans', 350]] });
 export { BUY, KIND, reviewBuy, spare, takes, seek, seekGood, fuelShort, timberShort, goodShort };

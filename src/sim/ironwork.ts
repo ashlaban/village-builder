@@ -18,6 +18,7 @@ import * as Whet from './whetstone.ts';
 import * as Workmanship from './workmanship.ts';
 import * as Norms from './norms.ts';
 import { YEAR } from './rules.ts';
+import { jobs } from './tasks.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -327,8 +328,9 @@ const KINDS: Record<string, JobKind> = {
     },
     // in autumn and winter, while its farm's bloomery stands (VB-364) and the household wants iron and holds the ore and the wood for a
     // bloom
+    when: (st: State, hh: Household, c: Cal) => IRON.seasons.includes(c.season),
     available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (IRON.seasons.includes(c.season) && wants(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'bloomery'))
+      if (wants(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'bloomery'))
         post(`smelt:h${hh.id}`, f.house, { farm: f });
     },
   },
@@ -406,10 +408,10 @@ const KINDS: Record<string, JobKind> = {
       if (a.load) M_sim_forest.fellTree(st, t);
     },
     // in winter, while the household holds fewer than POLES.keep poles and its village has a wood
+    when: (st: State, hh: Household, c: Cal) => POLES.seasons.includes(c.season) && polesOf(hh) < POLES.keep,
     available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       const wood = st.villages[f.village].wood;
-      if (POLES.seasons.includes(c.season) && polesOf(hh) < POLES.keep && wood.length)
-        post(`poles:h${hh.id}`, wood[0], { farm: f });
+      if (wood.length) post(`poles:h${hh.id}`, wood[0], { farm: f });
     },
   },
 };
@@ -425,12 +427,17 @@ M_sim_methods.trip(KINDS.poles, 'poles', {
 // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
 M_sim_methods.labour(KINDS.mendtools, { inside: true });
 M_sim_methods.labour(KINDS.forge, { inside: true });
+jobs('sim/ironwork', KINDS, {
+  smelt: [750, ['farmAfterPlans', 360]],
+  mendtools: [760, ['farmAfterPlans', 370]],
+  forge: [770, ['farmAfterPlans', 380]],
+  poles: [780, ['farmAfterPlans', 390]],
+});
 export {
   TOOLS,
   IRON,
   BLOOM,
   POLES,
-  KINDS,
   condition,
   ceiling,
   rate,

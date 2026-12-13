@@ -2,7 +2,7 @@
 import { belongingOf, wearOf, STRUCTURE } from './belongings.ts';
 import { tileRand } from './names.ts';
 import type { State, Farmstead, Facility, OwnerRef, ProjectPlan } from '../types.ts';
-import { atLoad } from './registry.ts';
+import { atLoad, afterLoad, byName } from './registry.ts';
 import * as Projects from './projects.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
@@ -51,6 +51,7 @@ export type FacilityKind = {
   fell?: (st: State, fac: Facility) => void;
 };
 const FACILITY: Record<string, FacilityKind> = {};
+afterLoad('sim/facilityrecords', 0, () => byName(FACILITY)); // in the order of the names, never the load order (VB-2123)
 function declare(kind: string, F: FacilityKind) {
   atLoad();
   if (FACILITY[kind]) throw new Error('Duplicate facility: ' + kind);

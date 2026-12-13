@@ -47,10 +47,7 @@ function parseHeader(line) {
 }
 // { fields: {field: owner | {owner, category: 'cache'} | 'signal'}, where: {field: 'src/x.js:N'}, errors: [...] }
 // skip: modules whose unmarked lines name no owner (src/owners.json's creators: sim/scenarios lists what a fresh state holds)
-function stateOwners(
-  manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8')),
-  { skip = [] } = {},
-) {
+function stateOwners(manifest = require('./modules.js').loadOrder(), { skip = [] } = {}) {
   const claims = new Map(),
     errors = [];
   for (const f of manifest) {

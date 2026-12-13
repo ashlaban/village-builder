@@ -46,7 +46,8 @@ function woodNear(f) {
     if (d < best.d && w.trees[j] > 0 && woodWhy(j, f) === null) best = { key, tile: j, d };
   return (ui.woodNear = best);
 }
-const fellTask = (i) => (planNow() || { tasks: [] }).tasks.find((t) => t.kind === 'fell' && t.site === i) || null;
+const fellTask = (i) =>
+  (planNow() || { tasks: [] }).tasks.find((t) => t.key === undefined && t.kind === 'wood' && t.site === i) || null;
 // The most trees one fell task at tile i may take: the trees standing, and no more than a task plans (sim/wood FELL_MAX).
 const fellMax = (i) => Math.max(1, Math.min(VB['sim/wood'].FELL_MAX, Math.floor(w.trees[i])));
 // The amount of trees to fell at tile i: the one chosen on its slider (ui.fellAt), else `n`; never past `max`.
@@ -59,7 +60,7 @@ const fellAct = (i, n, max, say) =>
     say,
     go: true,
     plan: true,
-    recipe: actRecipe('fell', { timber: n }, n * Sim.KINDS.wood.hours, tripLegs(i, n)), // a load a tree, carried home
+    recipe: actRecipe('wood', { timber: n }, n * Sim.KINDS.wood.hours, tripLegs(i, n)), // a load a tree, carried home
     slider: { tile: i, max },
   });
 // Cutting the timber at home into firewood: the timber it takes, the firewood it gives, its hours (a load at a time).
@@ -100,7 +101,7 @@ function woodActs(i, f, facts) {
   const one = 'A tree felled and its timber carried home, a load a tree. One task of the plan.',
     max = fellMax(i),
     n = fellAmount(i, max, ui.fellN || 1); // the amount on the slider, else the one last chosen
-  facts.push(recipeFact('fell', 'fellr'));
+  facts.push(recipeFact('wood', 'fellr'));
   facts.push({
     k: 'fellhow',
     chip: false,

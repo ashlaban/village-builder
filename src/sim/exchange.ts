@@ -28,6 +28,7 @@ import * as Stores from './stores.ts';
 import { floorOf, dailyNeed, servedLast } from './hunger.ts';
 import { daysOfFood } from './foodneed.ts';
 import * as Offers from './offers.ts';
+import { jobs } from './tasks.ts';
 // sim/stores and sim/relations, its worth booked as goodwill between the two holders (VB-217); a household's want of a cow, the deal or
 // the start in life that meets it and the job that leads the animal home (VB-390); whom a household deals with first, its kin
 
@@ -677,6 +678,7 @@ M_sim_methods.carry(KIND, 'lead', {
 });
 
 const X_PAGE = ['explainAllowance', 'giftWarning'] as const;
+jobs('sim/exchange', { lead: KIND }, { lead: [520, ['farmAfterPlans', 200]] });
 export {
   X_PAGE as PAGE,
   carrierOf,
@@ -696,5 +698,4 @@ export {
   cowWanted,
   reviewWant,
   startInLife,
-  KIND,
 };

@@ -7,6 +7,7 @@ import { findRoute, routeCost } from './routes.ts';
 import { stepsTo } from './hex.ts';
 import { walkable } from './walking.ts';
 import { holdingOf } from './records.ts';
+import { goals } from './tasks.ts';
 
 // give: n rations of grain (1 to a back-load, TRAVEL.load: one carrier's, sim/offers giftOf) carried from the household's store to the
 // household whose house stands at the task's tile. Its one step is its act: the holder's verb give, the task's pawn its carrier, issued
@@ -26,6 +27,13 @@ function walkHours(st: State, a: number, b: number) {
 type Where = { from: Household; to: Household; home: number; tile: number; n: number; got: number };
 const give: GoalKind = {
   noun: 'gift',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Give grain',
+    icon: 'act:gift',
+    offer: 'Give grain',
+    done: 'grain carried to another farm as a gift',
+  },
   mark: null,
   kinds: [],
   which: ['given', 'gone'],
@@ -71,5 +79,4 @@ const give: GoalKind = {
           source: 'player',
         },
 };
-const GOALS = { give };
-export { GOALS };
+goals('sim/giftplan', { give: [give, 2070] });

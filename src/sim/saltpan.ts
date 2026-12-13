@@ -21,6 +21,7 @@ import { issue } from './commands.ts';
 import { emit } from './events.ts';
 import { spareDays } from './hunger.ts';
 import { leaves, age } from './records.ts';
+import { jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -284,8 +285,9 @@ const KINDS: Record<string, JobKind> = {
       a.load = SALT.yield;
     },
     // from spring to autumn, while the household wants salt and a spring in reach has wood beside it
+    when: (st: State, hh: Household, c: Cal) => SALT.seasons.includes(c.season),
     available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (!SALT.seasons.includes(c.season) || !wants(st, hh)) return;
+      if (!wants(st, hh)) return;
       const s = springOf(st, hh, f);
       if (s < 0) return;
       const fuel = fuelTile(st, hh, f, s);
@@ -335,4 +337,5 @@ M_sim_methods.trip(KINDS.boilsalt, 'salt', {
     return Stores.put(st, hh, 'salt', a.load, 'saltboil');
   },
 });
+jobs('sim/saltpan', KINDS, { boilsalt: [720, ['farmAfterPlans', 320]], boilaway: [730, ['farmAfterPlans', 330]] });
 export { SALT, KINDS, isSpring, springOf, wants, farSpring, saltTrips, tripOf };

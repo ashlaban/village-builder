@@ -347,7 +347,7 @@ function fuel(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numb
     const T = timberFree(st, hh); // the timber a firewood task would cut: none a building holds back (VB-1932)
     if (!cut && T > 0) left.push({ good: 'fuel', what: 'timber', n: r1(T) });
     for (const t of tasksOf(st, hh))
-      if (t.key === undefined && t.kind === 'fell' && (t.got || 0) < (t.n || 1)) {
+      if (t.key === undefined && t.kind === 'wood' && (t.got || 0) < (t.n || 1)) {
         const n = ((t.n || 1) - (t.got || 0)) * st.ECON.woodPerTrip;
         if (cut) planned += n;
         else left.push({ good: 'fuel', what: 'fell', tile: t.site, n: r1(n) });

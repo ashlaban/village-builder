@@ -8,6 +8,7 @@ import { grainOf } from './stores.ts';
 import * as M_sim_facilityrecords from './facilityrecords.ts';
 import * as Fac from './facilityrecords.ts';
 import { outbuildingWhy, stageKinds } from './outbuildings.ts';
+import { jobs } from './tasks.ts';
 //   the making `storehouse` (a project of the household at its house, its stages the job kinds storewalls and
 //   storeroof, the walls waiting for their timber), its check storehouseWhy, the storehouses the run begins with and an older save's; the
 //   grain it keeps (a farm with one loses BUILD.storehouse.loss as much grain to spoilage: storeLoss; the day's loss, grainLoss, one
@@ -61,4 +62,5 @@ const storehouseHad = (f: Farmstead) => f.camp === undefined;
 const outbuildingsLoaded = (st: State) =>
   M_sim_facilityrecords.outbuildingsLoaded(st, (f, kind: string) => kind === 'storehouse' && storehouseHad(f));
 VB.migration(80, outbuildingsLoaded);
+jobs('sim/storehouse', KINDS, { storewalls: 920, storeroof: 930 });
 export { KINDS, storehouseWhy, grainLoss, storeLoss, seedStorehouses, noStorehouse, storehouseHad };

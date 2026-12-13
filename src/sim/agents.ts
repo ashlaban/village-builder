@@ -804,7 +804,7 @@ function describe(st: State, id: number) {
 // A pawn on a day owed has given its day's hours (sim/days step, VB-1749): its working day is over, as at the day's end (sim/clock): a
 // trip cut at its work carries its yield home, a load in hand goes on to the creditor's store (onward, the rule for a load in hand), and
 // one free goes home. sim/days sends nobody home itself.
-on('dayGiven', (st: State, d) => {
+on('dayGiven', 'sim/agents', (st: State, d) => {
   const a = st.agents[d.pawn];
   if (!a || !st.pawns[a.id].alive || held(a) > 0 || commanded(st, a.id) || travelling(a)) return;
   if (a.occasion !== null || a.homeward || a.away !== undefined) return;
@@ -813,7 +813,7 @@ on('dayGiven', (st: State, d) => {
 });
 // Field fd passes to another farm (VB-034: an heir's field, as its house stands; sim/heirland): the tasks on it go, and those working
 // them stop, a load in hand put down where its carrier stands, as at a household's end (stopWorkFor).
-on('fieldPassing', (st: State, { field }) => {
+on('fieldPassing', 'sim/agents', (st: State, { field }) => {
   for (const j of [...st.jobs.values()]) {
     if (j.field !== field) continue;
     for (const id of [...j.claims]) {
@@ -828,7 +828,7 @@ on('fieldPassing', (st: State, { field }) => {
   }
 });
 // A charge held out of reach, with no task in hand (sim/attention hold): the pawn sets out for it (the last taken up).
-on('mindAway', (st: State, a: Agent) => {
+on('mindAway', 'sim/agents', (st: State, a: Agent) => {
   const m = a.mind;
   if (!m || !m.length) return; // held out of reach: it holds one
   const j = m[m.length - 1],

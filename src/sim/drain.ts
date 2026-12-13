@@ -12,6 +12,7 @@ import { declare } from './makings.ts';
 import { siteTerms } from './fieldplans.ts';
 import { DITCH, ditchOf, ditchDug } from './soil.ts';
 import { onField } from './fieldwork.ts';
+import { jobs, goals } from './tasks.ts';
 // through the verb project, and the ditching, dug by the household's hands at the field
 // Design: design.md, Goods and the farming year (Yield over time); docs/review-yields.md, 2.5. A field's wetness is its tile's moisture
 // (sim/crops' wetLoss, slice 10's plan VB-190, 5.1); its ditch takes away a share of the loss and silts (sim/soil's DITCH, ditchOf). A
@@ -160,6 +161,14 @@ const drainOf = (st: State, hid: number, fd: Field) =>
   Projects.projectsOf(st, 'household', hid).find((p: ProjectPlan) => p.what === 'drain' && p.field === fd.id);
 const drainGoal: GoalKind = {
   noun: 'ditch',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Ditch a wet field',
+    short: 'Ditch',
+    icon: 'act:hoe',
+    offer: 'Ditch this field',
+    done: 'the field ditched against the wet',
+  },
   mark: null,
   kinds: ['ditch'],
   which: ['ditched', 'gone'],
@@ -194,5 +203,6 @@ const drainGoal: GoalKind = {
         };
   },
 };
-const GOALS = { drain: drainGoal };
-export { DRAIN, KINDS, GOALS, drainScore, bar as drainBar, bestField, fieldWhy, ditchHours };
+goals('sim/drain', { drain: [drainGoal, 2110] });
+jobs('sim/drain', KINDS, { ditch: 710 });
+export { DRAIN, KINDS, drainScore, bar as drainBar, bestField, fieldWhy, ditchHours };

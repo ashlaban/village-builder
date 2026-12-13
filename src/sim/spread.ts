@@ -71,7 +71,7 @@ function initFront(st: State) {
   st.lapsed = new Set();
   for (let t = 0; t < w.N; t++) if (open(w, t) && (w.trees[t] > 0 || seeded(w, t))) st.front.add(t);
 }
-on('cutBare', (st: State, e) => {
+on('cutBare', 'sim/spread', (st: State, e) => {
   if (st.front && open(st.w, e.tile) && seeded(st.w, e.tile)) st.front.add(e.tile);
 });
 // Work on tile t today keeps it open (a clearing step, a field or meadow made, a field reclaimed).

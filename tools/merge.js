@@ -9,7 +9,7 @@
 //             for Kim and Blocked come out in the order "How this backlog works" sets (tools/backlog.js); Done tasks keeps our
 //             order and appends theirs. A row changed differently on both sides, a row removed on one side and changed on the
 //             other, and one ID added differently on both sides (two branches took the same new ID) stay conflicts.
-//   json      the JSON lists and tables (src/owners.json, src/page.json, src/manifest.json, src/layers.json, tests/counters.json):
+//   json      the JSON lists and tables (src/owners.json, src/page.json, src/layers.json, tests/counters.json):
 //             objects merge key by key, arrays of names element by element (an element added on one side goes after the element
 //             it followed there; ours before theirs at the same place), and the result is printed in the file's own layout (the
 //             printer that reproduces ours: two-space JSON, or Prettier with the repository's settings). A value changed two ways

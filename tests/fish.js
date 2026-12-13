@@ -107,7 +107,7 @@ if (f) {
   );
   const j = { farm: f, water: g.water, owner: { type: 'household', id: hh.id } };
   // the urgency is the trip's worth (sim/value, Kim 4 Dec): VALUE.scale times its catch's days of food an hour, more the less food is held
-  const u = () => K.urgency(st, j, cal(1, 0), MATCH.urgency),
+  const u = () => VB['sim/fit'].urgency(st, { ...j, kind: 'fish' }, cal(1, 0)), // read from its worth (sim/fit)
     u30 = u();
   check(
     near(u30, VB['sim/value'].VALUE.scale * K.worth(st, j, cal(1, 0)).perHour),

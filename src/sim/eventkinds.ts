@@ -2,6 +2,7 @@
 
 import type { CHRONICLE, NOTABLE } from './notable.ts';
 import type { STOPS } from './skip.ts';
+import { afterLoad, byName } from './registry.ts';
 
 // How many years a kind stays on the record in full (Kim, 10 November 2026; QUESTION_ARCHIVE.md, "VB-199"): a kind with no `keep` is
 // notable and kept for good; the routine ones are folded by sim/records into one count per kind, village and year once that old.
@@ -29,6 +30,7 @@ type EventRecord = {
 };
 // kind -> its record, with `owner` (the module that declared it); no kind is declared twice.
 const EVENTS: Record<string, EventRecord & { owner: string }> = {};
+afterLoad('sim/eventkinds', 0, () => byName(EVENTS)); // in the order of the names, never the load order (VB-2123)
 function eventKinds(owner: string, table: Record<string, EventRecord>) {
   for (const [kind, rec] of Object.entries(table)) {
     if (Object.hasOwn(EVENTS, kind))

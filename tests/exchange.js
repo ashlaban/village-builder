@@ -200,7 +200,7 @@ let checks = 0;
   for (const dead of [hh, from]) {
     plan.want = { what: 'cow', from: from.id, kind: 'cow', by: 'deal' };
     st.pawns[dead.holder].alive = false;
-    Ex.KIND.methods[0].steps.find((s) => s.prim === 'unload').deliver(st, { from: from.id }, hh);
+    VB['sim/kinds'].KINDS.lead.methods[0].steps.find((s) => s.prim === 'unload').deliver(st, { from: from.id }, hh);
     assert(plan.want.from === null && plan.want.by === null, 'the deal lapses with a dead holder');
     st.pawns[dead.holder].alive = true;
   }

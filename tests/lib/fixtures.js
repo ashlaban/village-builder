@@ -24,9 +24,9 @@ const hash = (data) => crypto.createHash('sha256').update(data).digest('hex');
 function key() {
   const h = crypto.createHash('sha256'),
     src = path.join(root, 'src'),
-    manifest = fs.readFileSync(path.join(src, 'manifest.json'));
-  h.update(JSON.stringify([SEED, SCENARIO, FIXTURES])).update(manifest);
-  for (const f of JSON.parse(manifest)) h.update('\0' + f + '\0').update(fs.readFileSync(path.join(src, f)));
+    modules = require('../../tools/lib/modules.js').files();
+  h.update(JSON.stringify([SEED, SCENARIO, FIXTURES])).update(JSON.stringify(modules));
+  for (const f of modules) h.update('\0' + f + '\0').update(fs.readFileSync(path.join(src, f)));
   return h.digest('hex').slice(0, 16);
 }
 const keyDir = (dir = DIR) => path.join(dir, key());

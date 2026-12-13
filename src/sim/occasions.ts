@@ -15,6 +15,7 @@ import { unbound, stayOf, travelling } from './pose.ts';
 import { release, walkTo, idle, free } from './agents.ts';
 import { pourAle, feast, surplus, FEAST } from './feast.ts';
 import { goingHome } from './standing.ts';
+import { afterLoad, byName } from './registry.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -183,7 +184,7 @@ function call(
 VB.counter('gatherMet', 'New contacts made at the gathering (sim/encounters, VB-296)');
 // A talk of two strangers on the green at a day of the gathering (VB-296) is a new contact for each, counted in o.fresh against the day's
 // cap (GATHERING.contacts; sim/encounters takes strangers out of the draw at the cap).
-on('talked', (st: State, e) => {
+on('talked', 'sim/occasions', (st: State, e) => {
   const x = st.agents[e.a].occasion;
   if (!e.fresh || x === null || x !== st.agents[e.b].occasion) return;
   const o = st.occasions.find((y) => y.id === x);
@@ -482,6 +483,7 @@ type End = {
   end: (st: State, o: Occasion, pre: any, present: number[], far: number) => void;
 };
 const ENDS: Partial<Record<OccasionKind, End>> = {};
+afterLoad('sim/occasions', 0, () => byName(ENDS)); // in the order of the names, never the load order (VB-2123)
 const onEnd = (kind: OccasionKind, h: End) => {
   if (!OCCASIONS[kind]) throw new Error(`sim/occasions: no occasion kind ${kind}`);
   ENDS[kind] = h;

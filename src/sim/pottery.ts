@@ -5,6 +5,7 @@ import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
+import { jobs } from './tasks.ts';
 // loss they halve in proportion to the store they cover, and the quarter of them that breaks a year
 // Design: design.md, Goods, production and animals (The mill and the loom, the kiln and the quarry); backlog/VB-185.md (slice 6's plan, 11 Nov).
 // Peasant ware is fired in a pit, so there is no facility; clay is dug (sim/dig). Pots are not graded yet (VB-761's grades wait for a
@@ -80,4 +81,5 @@ const KINDS: Record<string, JobKind> = {
     },
   },
 };
+jobs('sim/pottery', KINDS, { fire: [740, ['farmAfterPlans', 340]] });
 export { POTS, KINDS, saved, fired, breakAll, wants };

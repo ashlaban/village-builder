@@ -390,5 +390,5 @@ register('deliver', {
     else settleGift(st, g);
   },
 });
-on('startLaid', (st: State, e) => layStart(st, e.hh, e.piles));
+on('startLaid', 'sim/gifts', (st: State, e) => layStart(st, e.hh, e.piles));
 export { setAside, startShares, fetchStakes, onDealing };

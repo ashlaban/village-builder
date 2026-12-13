@@ -81,7 +81,7 @@ function torpWhy(st: State, hh: Household) {
 }
 // A head's farm for its heir (VB-255; the verb heirFarm, sim/projectmenu, tells it by an event): the alderman's leave told, and the plot
 // begun as the household's project at the torp's site.
-on('heirFarm', (st: State, d) => {
+on('heirFarm', 'sim/torp', (st: State, d) => {
   const hh = st.households[d.by],
     f = st.farmsteads[hh.farmstead!],
     v = st.villages[d.village],
@@ -141,7 +141,7 @@ function oweTorpDays(st: State) {
     }
 }
 // A torp's levy ended with days called and not worked (Kim, 5 Dec 2026): they go to its carry, owed on; days never called expire.
-Obligations.onLapsed('days', (st: State, o) => {
+Obligations.onLapsed('days', 'sim/torp', (st: State, o) => {
   if (o.source !== 'torp') return;
   const unworked = Math.min(o.asked || 0, Obligations.left(o));
   if (!(unworked > 1e-9)) return;

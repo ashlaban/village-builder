@@ -11,6 +11,7 @@ import { log, personEvent, fullName, atHousehold } from './records.ts';
 import * as Workmanship from './workmanship.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
+import { jobs } from './tasks.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -188,6 +189,7 @@ Goods.declareGood({
   graded: { work: [] },
 });
 const X_PAGE = ['memorialsOf'] as const;
+jobs('sim/memorial', KINDS, { raiseStone: [660, ['farmAfterPlans', 240]] });
 export {
   X_PAGE as PAGE,
   MEMORIAL,

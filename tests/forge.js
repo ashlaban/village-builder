@@ -16,7 +16,7 @@ const winter = { season: 3, day: 0, hour: 8 },
   autumn = { season: 2, day: 0, hour: 8 };
 const posted = (c) => {
   const out = [];
-  Iron.KINDS.forge.available(st, hh, f, c, (key) => out.push(key));
+  VB['sim/kinds'].KINDS.forge.available(st, hh, f, c, (key) => out.push(key));
   return out;
 };
 // a set worn below the wooden ceiling, iron held: forged in winter, not in autumn
@@ -29,7 +29,7 @@ assert.deepStrictEqual(
   'a forging posted in winter for a set with its ironwork gone',
 );
 const iron0 = Stores.heldOf(hh, 'iron');
-Iron.KINDS.forge.done(st, null, hh, winter, hh.holder);
+VB['sim/kinds'].KINDS.forge.done(st, null, hh, winter, hh.holder);
 assert.strictEqual(hh.tools, 1, 'the set whole');
 assert(
   Number.isInteger(hh.toolGrade) && hh.toolGrade >= 0 && hh.toolGrade < WORKMANSHIP.grades.length,

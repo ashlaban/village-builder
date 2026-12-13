@@ -1,7 +1,7 @@
 // @sys sim/choices [kernel]: the Decisions (docs/plans/decisions.md; Kim, 5 Dec 2026): weighty acts with prerequisites, each kind declared at load by
 // the module whose state it changes, offered when every prerequisite holds and taken through the one verb `choose`; it holds no kind's rule
 import type { State } from '../types.ts';
-import { atLoad } from './registry.ts';
+import { atLoad, afterLoad, byName } from './registry.ts';
 import { register, issue } from './commands.ts';
 import { on } from './events.ts';
 import * as VB from '../vb.ts';
@@ -47,6 +47,7 @@ export type DecisionKind = {
   lapses?(st: State, pawn: number, args: object): number | null; // when the offer lapses (st.t's hours), where it does (a portion)
 };
 const KINDS: Record<string, DecisionKind & { key: string }> = {}; // a row a key, declared at load, in the order declared
+afterLoad('sim/choices', 0, () => byName(KINDS)); // in the order of the names, never the load order (VB-2123)
 function declare(key: string, K: DecisionKind) {
   atLoad();
   if (Object.hasOwn(KINDS, key)) throw new Error('Duplicate decision: ' + key);
@@ -153,7 +154,7 @@ function reviewChoices(st: State, pawn: number) {
   }
   return n;
 }
-on('seasonJudged', (st: State, d) => {
+on('seasonJudged', 'sim/choices', (st: State, d) => {
   if (!d.hh.dissolved && d.hh.holder !== null) reviewChoices(st, d.hh.holder);
 });
 

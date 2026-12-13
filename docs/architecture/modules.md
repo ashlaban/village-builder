@@ -3,7 +3,7 @@
 Moved from `AGENTS.md` (7 November 2026), which keeps the rules these systems impose (Conventions there), with where the
 tunables live and how a job kind or a custom is added (Adding things, below). The module map is
 `node tools/modules.js` (by layer, from the `@sys` lines; or `grep -rn "^// @sys" src`), the state schema `grep -rn "@state" src`, and who writes each field `docs/architecture/ownership.md` and
-`node tools/writes.js`. Every source module is listed once in the build manifests, or is the Node loader, and has a first-line
+`node tools/writes.js`. Every source module is a file of `src/` (the page script also listed in `src/page.json`), or is the Node loader, and has a first-line
 `@sys` declaration naming its responsibility and its layer. `npm test` checks that coverage. No list of the modules or of the
 systems is kept here (VB-1941): a module's entry is its `@sys` line, and a new module or system adds nothing to this file. The notes
 this file kept until then, how the systems that span modules fit together, are `docs/architecture/systems-2026-11.md`, a snapshot of
@@ -16,10 +16,12 @@ Each module's layer is the tag of its first line, `// @sys key [layer]: what it 
 or `grep -rln "^// @sys [^ ]* \[agency\]" src`; no list of them is kept here. target-v2 3.1 gives the rule: calls go downward, reads are
 free, influence goes upward by a command, an event or a hook.
 The check (`tools/dependencies.js`) reads a module's edges from its `VB['key']` lookups or, as ES modules, from its imports: a named
-import is read at load, a namespace's name where it is used; `src/manifest.json` keeps the order, and a module imports only modules listed
-before it, so the modules run in the manifest's order (VB-379; Kim, VB-1943).
+import is read at load, a namespace's name where it is used. The modules run in the order of their imports (VB-2123): `src/load.js`
+imports them all, by path, and each runs after what it imports, so the imports may form no cycle (`tests/dependencies.js`); what joins
+the declarations of many modules joins them once all have loaded (`sim/registry` afterLoad), in a declared order, and a load in
+another order gives the same game (`tests/loadorder.js`).
 - Presentation (VB-1503): `draw/*`, the map's drawing, listed after `sim.js`. They read the world, and the bake a world's paint (VB-1504);
-  no generator or simulation module names them (`tests/dependencies.js` refuses it, as an upward call and as a lookup of a later module).
+  no generator or simulation module names them (`tests/dependencies.js` refuses it as an upward call).
   The page reads them by key.
 
 ## Adding things
@@ -28,9 +30,12 @@ Each kind of thing has one declaration, by the module that owns it, beside its c
 a declared order, never by load order (target-v2, principle 20; VB-1406). Where that one declaration goes, today and once its step
 of VB-1406 has landed (`docs/plans/VB-1406-overlap.md`, section 5); until then, the list named "today" is still edited:
 - **A module**: its `// @sys key [layer]: what it owns` line, which gives its layer (VB-1941) and its line in the module map
-  (`node tools/modules.js`). It is an ES module in a `.ts` file (VB-378, VB-380): it imports what it reads, only from modules listed before it, and its line in
-  `src/manifest.json` and its `import` in `src/load.js`, at the same place, set its turn in the load order (`tests/dependencies.js` checks
-  both); VB-2123 may let the imports decide the order. Find them: `grep -rn "^// @sys" src`.
+  (`node tools/modules.js`). It is an ES module in a `.ts` file (VB-378, VB-380): it imports what it reads, and its imports alone set its
+  turn in the load order (VB-2123). `node tools/modules.js --load` writes its import into `src/load.js`, which is generated and checked
+  (`tests/dependencies.js`); no list is edited by hand. Find them: `grep -rn "^// @sys" src`.
+- **A subscriber to an event**: `on(kind, 'its module', fn)` (`sim/events`): subscribers run in the order of their modules' names, a
+  `rank` (fourth argument) only where one must run before the others. A table of named rows many modules declare to (goods, verbs,
+  Decisions, makings) is read in the order of its names (`sim/registry` byName), never the order of declaring.
 - **A state field**: its `@state` line in the owning module (`grep -rn "@state" src`): the module that carries the line is the
   field's owner (VB-1942; `tools/lib/stateowners.js` reads the lines, `tests/ownership.js` checks the writes). Mark a cache
   `@state st.x @cache:`; a line kept outside its owner (sim/scenarios' list of a fresh state is not read for owners) `@of MODULE`.

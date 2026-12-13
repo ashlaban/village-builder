@@ -337,13 +337,13 @@ function seedAsking(st: State) {
   if (!st.living) throw new Error('seedAsking: st.living is not built');
   for (const id of st.living) seek(st, id);
 }
-on('born', (st: State, d) => seek(st, d.child));
-on('died', (st: State, d) => {
+on('born', 'sim/wishes', (st: State, d) => seek(st, d.child));
+on('died', 'sim/wishes', (st: State, d) => {
   seek(st, d.pawn);
   const sp = spouseOf(st, d.pawn);
   if (sp !== null) seek(st, sp, true);
 });
-on('wed', (st: State, d) => {
+on('wed', 'sim/wishes', (st: State, d) => {
   seek(st, d.a);
   seek(st, d.b);
 });
@@ -354,9 +354,9 @@ const holderSeeks = (st: State, d: EventData['newHead']) => {
   if (h !== null) seek(st, h);
   if (sp !== null) seek(st, sp);
 };
-on('newHead', holderSeeks);
-on('founded', holderSeeks);
-on('rehoused', (st: State, d) => seek(st, d.a.id));
+on('newHead', 'sim/wishes', holderSeeks);
+on('founded', 'sim/wishes', holderSeeks);
+on('rehoused', 'sim/wishes', (st: State, d) => seek(st, d.a.id));
 const X_PAGE = ['wishesOf'] as const;
 export {
   X_PAGE as PAGE,

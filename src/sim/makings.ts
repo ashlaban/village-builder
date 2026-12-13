@@ -1,7 +1,7 @@
 // @sys sim/makings [material]: the makings (VB-678), the registry of what a head may begin through the verb `project` (sim/plans) beyond a field and
 import type { State, Household, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
-import { atLoad } from './registry.ts';
+import { atLoad, afterLoad, byName } from './registry.ts';
 // a meadow: each declared at load by the module that carries it out (a boat by sim/drying, a cart by sim/carts, a tar pit by sim/tar, a
 // barn and a farm for the heir by sim/projectmenu), as sim/kinds and sim/commands are; it holds no domain's rule and no state
 
@@ -21,6 +21,7 @@ export type Making = {
   what?: string;
 };
 const MAKINGS: Record<string, Making> = {}; // a row a key, declared at load
+afterLoad('sim/makings', 0, () => byName(MAKINGS)); // in the order of the names, never the load order (VB-2123)
 function declare(what: string, M: Making) {
   atLoad();
   if (MAKINGS[what] || what === 'field' || what === 'meadow' || what === 'none')
