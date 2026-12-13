@@ -109,14 +109,14 @@ out.push('service home by hours, none with none in reach');
     } // lint-allow: owner a constructed state
     const q = o.members
       .map((id) => st.pawns[id])
-      .find((p) => p.id !== o.holder && VB['sim/places'].serviceShut(st, p) === null);
+      .find((p) => p.id !== o.holder && VB['sim/service'].serviceShut(st, p) === null);
     if (!q) return null;
     for (const id of lone.members.filter((m) => m !== lone.holder)) H.moveTo(st, id, hhOfVillage(st, 1)[1].id);
     for (const hh of [...hhOfVillage(st, 1), ...hhOfVillage(st, 0)])
       if (hh !== lone) for (const id of hh.members) if (S.unfit(st, st.pawns[id]) === null) st.pawns[id].retired = true;
     set(st, 1, 2, h);
     st.demand = [q.id];
-    VB['sim/places'].placeAll(st, st.t, st.demand);
+    VB['sim/service'].placeAll(st, st.t, st.demand);
     return q.household === lone.id;
   };
   const yes = run(SERVICE.hours),

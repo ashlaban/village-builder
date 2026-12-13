@@ -37,7 +37,7 @@ import { heirRanking, successorOf } from './heirranking.ts';
 import { staysWhy } from './heirs.ts';
 import { matchBar, matchRules, kinOk } from './matching.ts';
 import { visitChoices, visitWhy, sendWhy } from './visits.ts';
-import { serviceShut } from './places.ts';
+import { serviceShut } from './service.ts';
 import { ofAge, atLeast } from './ages.ts';
 // whom the player may go on as after its pawn's death (VB-213)
 
@@ -354,7 +354,7 @@ function round(view: View, p: Pawn, out: Opportunity[]) {
     out.push(item('claim', f.id, null, why || check(view, p.id, 'claim', f.id, null), atRound));
   }
   // service with a holder of its village who lives alone
-  const spare = stays || serviceShut(view, p); // Service open (sim/places, VB-694)
+  const spare = stays || serviceShut(view, p); // Service open (sim/service, VB-694)
   let lone = 0;
   for (const k of v.farmsteads) {
     const f = view.farmsteads[k],

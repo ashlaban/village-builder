@@ -531,7 +531,7 @@ const copyOf = (o: Record<string, number[]>) => Object.fromEntries(Object.entrie
 //   short: help [[step id, kind, from day, until day (game days), hours]] (the help it plans to ask in each short step's window),
 //   lowered {store: what it gave up, in the store's units}, demand (the hours left to demand day by day)}: judged once, at the season's
 //   first review. Plain data, saved with the plan. Written only here; sim/seasonal lowerTargets applies `lowered` (told by the event
-//   targetsLowered), plannedHelp below reads `help` for the morning's ask, sim/places reads `servant` (a lower layer, so not through
+//   targetsLowered), plannedHelp below reads `help` for the morning's ask, sim/service reads `servant` (a lower layer, so not through
 //   servantYear); a standing grant (VB-1763) is not renewed while `short`.
 // The hours of help household hh plans to ask today, its season not fitting its labour budget (sim/levies fit, VB-1778: plan.fit's
 // help): of each short step whose window is open today, its hours spread over the window's days, but never more a day than the
@@ -552,7 +552,7 @@ function plannedHelp(st: State, hh: Household, c: Cal) {
   return h;
 }
 // The game year of the moving round at which household hh would take a servant, its season not fitting its labour budget (plan.fit's
-// servant), or null: read by sim/places' wantsServant (VB-1907: plan.fit's fields through their owner).
+// servant), or null: read by sim/service' wantsServant (VB-1907: plan.fit's fields through their owner).
 function servantYear(st: State, hh: Household) {
   const plan = st.plans && st.plans.households.get(hh.id);
   return plan && plan.fit && plan.fit.servant !== undefined ? plan.fit.servant : null;

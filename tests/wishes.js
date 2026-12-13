@@ -51,7 +51,7 @@ const castOf = () => {
   const heir = st.living.find((id) => H.staysWhy(st, st.pawns[id]) === 'heir to the farm at home');
   const holder = st.households[2].holder,
     child = st.living.find((id) => st.pawns[id].age < 18);
-  VB['sim/places'].placeAll(st, st.t, st.demand);
+  VB['sim/service'].placeAll(st, st.t, st.demand);
   const servant = lone.members.find((id) => id !== lone.holder);
   return { claimant, heir, holder, child, servant, single };
 };
@@ -257,7 +257,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
   const plain = scene(),
     { st, lone } = scene(),
     id = cast.servant;
-  VB['sim/places'].placeAll(plain.st, plain.st.t, plain.st.demand);
+  VB['sim/service'].placeAll(plain.st, plain.st.t, plain.st.demand);
   assert.strictEqual(
     plain.st.pawns[id].household,
     plain.lone.id,
@@ -271,7 +271,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
   Sim.wish(st, st.player.pawn, 'serve', false);
   assert.ok(/no service/.test(serve().why), serve().why);
   const home = st.pawns[id].household;
-  VB['sim/places'].placeAll(st, st.t, st.demand);
+  VB['sim/service'].placeAll(st, st.t, st.demand);
   assert.ok(
     st.pawns[id].household === home && !st.pawns[id].servant && st.demand.includes(id),
     'declining, it stays at home and still wants land',
@@ -512,8 +512,8 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     other = scene(),
     id = cast.servant;
   Wi.setWish(other.st, id, 'serve', false);
-  VB['sim/places'].placeAll(plain.st, plain.st.t, plain.st.demand);
-  VB['sim/places'].placeAll(other.st, other.st.t, other.st.demand);
+  VB['sim/service'].placeAll(plain.st, plain.st.t, plain.st.demand);
+  VB['sim/service'].placeAll(other.st, other.st.t, other.st.demand);
   assert.ok(
     plain.st.pawns[id].servant && !other.st.pawns[id].servant,
     'an unplayed pawn who declines service is passed by',

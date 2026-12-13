@@ -138,7 +138,7 @@ q.servedSince = st.t - YEAR; // lint-allow: owner a year served
     t.demand = [c.id]; // lint-allow: owner it wants land
     setGrain(lone, g);
     assert.strictEqual(
-      (VB['sim/places'].placeAll(t, t.t, t.demand), t.pawns[c.id].household === lone.id),
+      (VB['sim/service'].placeAll(t, t.t, t.demand), t.pawns[c.id].household === lone.id),
       takes,
       takes ? 'above its floor: a servant' : 'below its floor: no servant',
     );
