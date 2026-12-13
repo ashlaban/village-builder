@@ -477,19 +477,4 @@ function step(st: State) {
     if (st.pawns[+id].alive) issue(st, { actor: +id, verb: 'goHome', source: 'planner' });
   }
 }
-export {
-  HANDS,
-  HIRE,
-  spareForHire,
-  projectWageFor,
-  on,
-  hired,
-  forProject,
-  worked,
-  release,
-  step,
-  askFor,
-  hireForProject,
-  shortOf,
-  spareOf,
-};
+export { HANDS, HIRE, on, hired, forProject, worked, release, step, askFor, hireForProject, shortOf, spareOf };
