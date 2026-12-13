@@ -18,6 +18,7 @@ import { wearSoil, rested, tilthOf, wetNow } from './soil.ts';
 import * as M_sim_courses from './courses.ts';
 import { nextStep, failed } from './courses.ts';
 import { isOpen, TASKS, doneAt } from './landyear.ts';
+import * as Land from './land.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -215,7 +216,7 @@ function letGo(st: State, f: Farmstead, fd: Field, c: Cal) {
   L.gone++;
   L.year = c.year;
   L.inYear++;
-  st.used.delete(fd.tile);
+  Land.release(st, fd.tile);
   M_sim_ownership.end(st, fd.tile, 'let go'); // a title over it (split off, let) ends with the field (VB-2118)
   setOwner(st, fd.tile, { type: 'village', id: f.village });
   lapse(st, fd.tile, fd.used); // developed ground until LAPSE.years from its last use, then its terrain again (sim/spread, VB-1527)
@@ -267,7 +268,7 @@ function lapseFields(st: State, c: Cal) {
       M_sim_courses.fieldsGone(f);
       const L = f.left || (f.left = { gone: 0, year: c.year, inYear: 0 });
       L.gone++; // its id is not used again (VB-768)
-      st.used.delete(fd.tile);
+      Land.release(st, fd.tile);
       M_sim_ownership.end(st, fd.tile, 'gone back to the land'); // its title ends with the field (VB-2118)
       setOwner(st, fd.tile, { type: 'village', id: f.village });
       wild(st, fd.tile);

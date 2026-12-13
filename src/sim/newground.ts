@@ -4,7 +4,6 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, ECON, TRAVEL } from './rules.ts';
 import { SOIL } from './crops.ts';
 import { emit } from './events.ts';
-import { costChanged } from './routes.ts';
 import { newField } from './fieldrec.ts';
 import { log, atFarm } from './records.ts';
 import { woodTaken } from './territory.ts';
@@ -15,6 +14,7 @@ import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import { placeField } from './courses.ts';
 import { setStones } from './ground.ts';
+import * as Land from './land.ts';
 // broken, and the new field it becomes (VB-149, VB-332)
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -82,12 +82,10 @@ function broken(st: State, tile: number, id: number, ground: string | undefined)
     fd = newField(w, id, tile, w.dev[tile] ? SOIL.start : SOIL.fresh, st.t, ground);
   fd.used = Math.floor(st.t / DAY); // broken today: its years unused count from now (sim/fields, VB-1527)
   tended(st, tile); // VB-091
-  st.used.add(tile);
-  woodTaken(st, tile); // a wood tile broken to a field leaves its village's wood (VB-326)
+  Land.take(st, tile); // a wood tile broken to a field leaves its village's wood (VB-326)
   const fresh = !w.dev[tile];
-  const was = w.dev[tile];
-  w.dev[tile] = 1;
-  if (was !== 1) costChanged(st, tile); // developed ground walks as open ground (sim/routes, tileCost), also from a given-up site's house (VB-2088)
+  // developed ground walks as open ground (sim/routes, tileCost), also from a given-up site's house (VB-2088)
+  Land.ground(st, tile, Land.GROUND.worked);
   st.biomeDirty.add(tile);
   return fd;
 }

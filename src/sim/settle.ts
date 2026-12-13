@@ -34,6 +34,7 @@ import { foundHousehold } from './membership.ts';
 import { farmName } from './cottage.ts';
 import { addSettlement } from './society.ts';
 import { rationOf, ofAge } from './ages.ts';
+import * as Land from './land.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -326,7 +327,7 @@ function settleFarm(
     settler = st.pawns[party.all[0]];
   const ftr = site ? site.plot.places.find((tr: { kind: string }) => tr.kind === 'field') : null,
     broken = !!ftr && ftr.i >= ftr.steps.length;
-  if (!broken) st.used.delete(field); // the site's mark: the field is the household's project from now
+  if (!broken) Land.release(st, field); // the site's mark: the field is the household's project from now
   const f = makeFarmstead(w, st.farmsteads.length, house, broken ? [field] : [], v, st.used);
   if (broken && ftr.fresh) f.fields[0].nutrients = SOIL.fresh; // broken on ground never farmed (VB-149)
   f.condition = 1;

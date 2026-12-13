@@ -66,6 +66,7 @@
   },
   "fields": {
     "w.fresh": "sim/water",
+    "w.dev": "sim/land",
     "w.stones": "sim/ground",
     "w.trees": "sim/forest",
     "w.treesMax": "sim/forest",
@@ -77,6 +78,7 @@
     "st.villageDirty": "signal",
     "st.treeDirty": "signal",
     "st.pathDirty": "signal",
-    "st.landDirty": "signal"
+    "st.landDirty": "signal",
+    "st.used": "sim/land"
   }
 }

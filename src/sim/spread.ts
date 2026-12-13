@@ -10,6 +10,7 @@ import * as Projects from './projects.ts';
 import { woodTaken } from './territory.ts';
 import { FELL_HOURS, GRUB_HOURS, treesTo, coverTo, opened, grown } from './forest.ts';
 import { yearScale } from './grazing.ts';
+import * as Land from './land.ts';
 // farming, work or grazing keeps the land open; the hours scrub adds to clearing; a field let go, wild ground again after its years (VB-1527)
 
 // @tunable GRAZE: grazing pressure (VB-136; read by forest spread, VB-091): a tile at or above keepsOpen stays open; at or above thins, its trees
@@ -126,9 +127,7 @@ function revert(st: State, day: number) {
 function wild(st: State, t: number) {
   const w = st.w;
   if (w.dev[t] !== 1) return;
-  w.dev[t] = 0;
-  costChanged(st, t);
-  st.biomeDirty.add(t);
+  Land.ground(st, t, Land.GROUND.wild);
   st.treeDirty.add(t);
   if (st.front && open(w, t) && seeded(w, t)) st.front.add(t);
 }

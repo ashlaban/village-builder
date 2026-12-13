@@ -17,7 +17,6 @@ import { targetOf } from './steps.ts';
 import { next as rnd } from './rng.ts';
 import { bfs, hexSteps } from './hex.ts';
 import { walkable } from './walking.ts';
-import { costChanged } from './routes.ts';
 import { nextTo, farmedLand } from './layout.ts';
 import { HAND_REACH } from './byhand.ts';
 import { setOwner } from './ownership.ts';
@@ -27,7 +26,7 @@ import { factor, frostSeen } from './weather.ts';
 import { HAYING, doyOf, haying, hayOver, hoursOf } from './windows.ts';
 import * as Projects from './projects.ts';
 import { workStake } from './claims.ts';
-import { freeFor, woodTaken } from './territory.ts';
+import { freeFor } from './territory.ts';
 import { stake, realiseStake, contestable, contest } from './stakes.ts';
 import { scrubHours, clearScrub } from './spread.ts';
 import { winterNeed } from './herds.ts';
@@ -40,6 +39,7 @@ import { builtTiles } from './fieldplans.ts';
 import { onField, farmsOf } from './fieldwork.ts';
 import { setStones } from './ground.ts';
 import { kind, jobs, sharedRule, goals } from './tasks.ts';
+import * as Land from './land.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -178,11 +178,9 @@ function addMeadow(st: State, f: Farmstead, hh: Household, tile: number) {
     mown: null,
     held: 0,
   });
-  st.used.add(tile);
-  woodTaken(st, tile); // a wood tile made a meadow leaves its village's wood (VB-326)
-  const was = st.w.dev[tile];
-  st.w.dev[tile] = 1;
-  if (was !== 1) costChanged(st, tile); // developed ground walks as open ground (sim/routes, tileCost), also from a given-up site's house (VB-2088)
+  Land.take(st, tile); // a wood tile made a meadow leaves its village's wood (VB-326)
+  // developed ground walks as open ground (sim/routes, tileCost), also from a given-up site's house (VB-2088)
+  Land.ground(st, tile, Land.GROUND.worked);
   st.biomeDirty.add(tile);
 }
 // A household with animals and no land project, short of meadow for its herds' winter, stakes a tile and starts clearing it (sim/stakes);

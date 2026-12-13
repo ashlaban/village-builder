@@ -30,7 +30,6 @@ import * as M_sim_ownership from './ownership.ts';
 import { log, fullName, isHolder, spouseOf, childrenOf, atFarm, unplanned } from './records.ts';
 import * as M_sim_projects from './projects.ts';
 import * as CL from './claims.ts';
-import { woodTaken } from './territory.ts';
 import { clearTile, fellAll } from './forest.ts';
 import { clearScrub, tended } from './spread.ts';
 import * as M_sim_stores from './stores.ts';
@@ -46,6 +45,7 @@ import { newHouse } from './house.ts';
 import { setStones } from './ground.ts';
 import { sharedRule } from './tasks.ts';
 import { atLeast, ofAge } from './ages.ts';
+import * as Land from './land.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -184,12 +184,10 @@ function stakeSite(st: State, a: VerbArgs['stakeSite']) {
     };
   st.given = st.given.filter((g) => g.house !== s.house); // a site given up is taken up again
   for (const t of [s.house, s.field]) {
-    st.used.add(t);
-    woodTaken(st, t);
+    Land.take(st, t);
     CL.addClaim(st, t, leaderClaim(s), 'site');
   }
-  w.dev[s.house] = 3;
-  costChanged(st, s.house);
+  Land.ground(st, s.house, Land.GROUND.house);
   st.sites.push(s);
   for (const id of s.party.all) index(st).by.set(id, s);
   const home = st.villages[s.from].center;
@@ -391,11 +389,9 @@ function finish(st: State, j: Job) {
     setStones(w, tr.tile, 0);
     clearScrub(st, tr.tile);
   } else {
-    const was = w.dev[tr.tile];
-    tr.fresh = !was;
-    w.dev[tr.tile] = 1;
-    if (was !== 1) costChanged(st, tr.tile); // developed ground walks as open ground (sim/routes, tileCost): from wild ground, or from a
-    // given-up site's house (dev 3, VB-789) that a later plot breaks for a field (VB-2088: the 40-year save, year 10)
+    // developed ground walks as open ground (sim/routes, tileCost): from wild ground, or from a given-up site's house (dev 3, VB-789)
+    // that a later plot breaks for a field (VB-2088: the 40-year save, year 10)
+    tr.fresh = !Land.ground(st, tr.tile, Land.GROUND.worked);
   }
   tended(st, tr.tile);
   delete tr.done; // lint-allow: owner the hours kept of a loaded open step, spent
@@ -490,7 +486,7 @@ function end(st: State, s: Site, why: string | null = null) {
   st.sites.splice(st.sites.indexOf(s), 1);
   IX.delete(st);
   if (why === null) return;
-  for (const t of tilesOf(s)) st.used.delete(t);
+  for (const t of tilesOf(s)) Land.release(st, t);
   const hours = Object.values(s.hours).reduce((a, h) => a + h, 0),
     v = st.villages[s.village === null ? s.from : s.village];
   let kept = '';
@@ -512,7 +508,7 @@ function end(st: State, s: Site, why: string | null = null) {
 function emptyFarm(st: State, s: StakedSite, v: Village) {
   const ftr = s.plot.places.find((tr) => tr.kind === 'field'),
     broken = !!ftr && ftr.i >= ftr.steps.length;
-  if (broken) st.used.add(s.field);
+  if (broken) Land.take(st, s.field);
   const f = M_sim_layout.makeFarmstead(st.w, st.farmsteads.length, s.house, broken ? [s.field] : [], v, st.used);
   if (broken && ftr.fresh) f.fields[0].nutrients = M_sim_crops.SOIL.fresh; // lint-allow: owner as sim/settle settleFarm: broken on ground never farmed
   newHouse(st, f);

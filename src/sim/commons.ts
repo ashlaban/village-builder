@@ -24,6 +24,7 @@ import { dailyNeed, storeRoom } from './hunger.ts';
 import { clearHours, builtTiles, BREAK_HOURS } from './fieldplans.ts';
 import { clearStones, broken } from './newground.ts';
 import { houses } from './green.ts';
+import * as Land from './land.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -141,7 +142,7 @@ function begun(st: State, v: Village, plan: ProjectPlan) {
   const t = plan.steps[0].place;
   if (t === undefined) throw new Error(`${v.name}'s common field plan has no tile for its first step`);
   addClaim(st, t, VILLAGE(v), 'field');
-  st.used.add(t);
+  Land.take(st, t);
   log(st, `${v.name} sets out to clear a common field for the village store.`, { kind: 'field', village: v.id });
 }
 // The open step of the village's common field, on its tile, is the job's.
