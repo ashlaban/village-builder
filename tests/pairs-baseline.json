@@ -6,7 +6,6 @@
  "sim/doing -> sim/agents": 11,
  "sim/attention -> sim/agents": 8,
  "sim/agents -> sim/journeys": 6,
- "sim/away -> sim/journeys": 9,
  "sim/seasonal -> sim/plans": 9,
  "sim/farmclaims -> sim/moving": 5,
  "sim/terms -> sim/heirs": 7,

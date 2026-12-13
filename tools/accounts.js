@@ -125,6 +125,8 @@ function lineOf(holder, d) {
     return d.to === 'the village store' ? 'out.given.toStore' : 'out.given.toHouseholds';
   }
   if (k === 'loan') return n > 0 ? 'in.loans' : 'out.loans'; // VB-312: grain lent, and repaid (sim/loans)
+  // a door sale's price (sim/woodsale): paid out at the buyer's door, laid there and brought in by the seller as grain that lay (a gift)
+  if (k === 'sale') return n > 0 ? 'in.sales' : 'out.sales';
   if (k === 'away') return n > 0 ? 'in.packsHome' : 'out.packed';
   if (k === 'share' || k === 'wage' || k === 'handingOn' || k === 'provisions' || k === 'start')
     return n > 0 ? 'in.handedOn' : 'out.handedOn';
@@ -754,6 +756,7 @@ const LABELS = {
   gifts: 'gifts into households',
   store: 'gifts into the village store',
   packsHome: 'packs brought home',
+  sales: 'paid for goods bought at a door, or received on one farmstead',
 };
 function flat(o, pre = '') {
   const out = [];

@@ -434,7 +434,7 @@ const QUANTITIES = [
     kinds: [],
     none:
       'the pawn on the road goes hungry (its hunger log), slow and loses health, until it arrives and eats at its new home (VB-287); a lodger ' +
-      "comes home when its pack is down to the walk home's ration, and a household with nothing to spare sends nobody (sim/away, VB-783)",
+      "comes home when its pack is down to the walk home's ration, and a household with nothing to spare sends nobody (sim/journeys, VB-783)",
   },
   {
     id: 'booth',
@@ -472,7 +472,7 @@ const QUANTITIES = [
     unit: 'rations',
     fields: ['st.away'],
     kinds: [],
-    none: "nothing is on its way: the gift has come in, or what was left lying went back to its giver's store when its fetcher died or left the household (sim/away, VB-291, VB-461)",
+    none: "nothing is on its way: the gift has come in, or what was left lying went back to its giver's store when its fetcher died or left the household (sim/journeys, VB-291, VB-461)",
   },
   {
     id: 'lying',

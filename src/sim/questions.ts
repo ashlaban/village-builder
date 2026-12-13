@@ -52,7 +52,7 @@ function setPresider(f: Presider) {
   atLoad();
   presider = f;
 }
-// The body's agent (VB-673): the pawn who carries out what it decided, its presider while at home (not on the road, sim/away); null while
+// The body's agent (VB-673): the pawn who carries out what it decided, its presider while at home (not on the road, sim/journeys); null while
 // the office is vacant or its holder away, and then the body's act waits. agentWhy: why pawn `actor` may not act for body now, or null.
 function agentOf(st: State, body: number) {
   const p = presider(st, body);

@@ -123,7 +123,7 @@ const pawnSide = (side: number | OfferSide, why: string): number => {
   if (typeof side !== 'number') throw new Error(`${why}: ${JSON.stringify(side)} is no pawn`);
   return side;
 };
-const onRoad = (a: Agent) => a.away !== undefined; // away from home (sim/away's agent.away, VB-783), as on the road
+const onRoad = (a: Agent) => a.away !== undefined; // away from home (sim/journeys's agent.away, VB-783), as on the road
 // The party a ref names ({household} or {village}), or null
 const partyOf = (st: State, ref: OfferSide | undefined): Household | Village | null =>
   ref && 'household' in ref

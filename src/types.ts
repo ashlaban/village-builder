@@ -178,9 +178,9 @@ export interface State {
   occasions: Occasion[];
   /** @state src/sim/occasions.ts:28 */
   occasionSeq: number;
-  /** @state src/sim/away.ts:30 */
+  /** @state src/sim/journeys.ts:81 */
   away: Stay[];
-  /** @state src/sim/away.ts:47 */
+  /** @state src/sim/journeys.ts:99 */
   awaySeq: number;
   /** @state src/sim/visits.ts:46 */
   visits: VisitPlan[];
@@ -691,7 +691,7 @@ export interface Agent {
   // documented by an @state line, not seen in the probe runs
   /** @state src/sim/day.ts:1167 */
   taking?: any;
-  /** @state src/sim/journeys.ts:130 */
+  /** @state src/sim/journeys.ts:685 */
   moving?: any;
   // read by the code, not seen in the probe runs (VB-382 part 3)
 }
@@ -969,7 +969,7 @@ export interface FetchedGift {
   good?: string; // the good of the load in hand, absent for grain
 }
 export type Gift = CarriedGift | FetchedGift;
-// A pawn's stay away from home (sim/away, @state st.away[]): a journey (sim/journeys) or a lodging; the fields sim/away describes.
+// A pawn's stay away from home (sim/journeys, @state st.away[]): a journey or a lodging; the fields sim/journeys describes.
 export interface Stay {
   id: number;
   pawn: number;
@@ -1373,7 +1373,7 @@ export interface LoanObligation extends ObligationBase {
 }
 /** A sibling's share, a wage or a rent: the common fields only. */
 export interface PlainObligation extends ObligationBase {
-  kind: 'share' | 'wage' | 'rent';
+  kind: 'share' | 'wage' | 'rent' | 'order';
 }
 // A lot in a dealer's load at the fair (sim/fair, @state pawn.load): units of a good; grain's rations by crop; a larder good's spoiling
 // hour; an animal's record (the lot one head); got: taken in a swap, to be passed on.
@@ -1549,7 +1549,7 @@ export type Source =
 /** The verb issued as the settlement, `{settlement}`: rally, from the page's debug drawer only. A meeting's acts (gathering, routines,
  * decide) are its alderman's, with the village in their args (VB-2130; Kim, 4 Dec 2026: a village acts through its head). */
 export type SettlementVerb = 'rally';
-/** The verbs issued with no args at some site (sim/away, sim/clock, sim/byre, sim/pastimes, ...): their handlers must not assume args. */
+/** The verbs issued with no args at some site (sim/journeys, sim/clock, sim/byre, sim/pastimes, ...): their handlers must not assume args. */
 export type BareVerb = 'goHome' | 'work' | 'raiseBooth' | 'cull' | 'pastime';
 // A command. Every verb with a row of args is issued with them, so its handlers may read c.args; a verb with no args, or a BareVerb,
 // may come without.

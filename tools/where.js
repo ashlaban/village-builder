@@ -64,7 +64,7 @@ function load() {
           abed: step('the ill keep to bed (abed)'),
         },
         'sim/pastimes': { ownTime: step('pawns in their own time (ownTime)') },
-        'sim/away': { siteLodgers: step('lodgers at a site (siteLodgers)'), dayAway: step('pawns away (dayAway)') },
+        'sim/journeys': { siteLodgers: step('lodgers at a site (siteLodgers)'), dayAway: step('pawns away (dayAway)') },
       },
       source: {
         'sim/clock': (js) => {

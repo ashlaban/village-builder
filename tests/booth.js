@@ -262,7 +262,7 @@ assert.ok(
   const idle = h3.members.map((m) => s3.pawns[m]);
   const { WORK } = VB['sim/rules'];
   assert.strictEqual(
-    VB['sim/away'].siteLodgers(s3, idle, { hour: WORK[0] }).length,
+    VB['sim/journeys'].siteLodgers(s3, idle, { hour: WORK[0] }).length,
     idle.length,
     'nobody lodges at it',
   );

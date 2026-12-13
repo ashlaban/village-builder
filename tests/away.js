@@ -16,7 +16,7 @@ const { issue } = VB['sim/commands'],
 const { feedHousehold } = VB['sim/hunger'],
   { rationOf } = VB['sim/ages'];
 const { DAY, WORK } = VB['sim/rules'],
-  { AWAY } = VB['sim/away'];
+  { AWAY } = VB['sim/journeys'];
 const hourOf = (st) => st.t - Math.floor(st.t / DAY) * DAY;
 const to = (st, h) => Sim.advance(st, (((h - hourOf(st)) % DAY) + DAY) % DAY || DAY); // to the next h:00
 const W = 60,
@@ -315,7 +315,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants once home');
 // to the household's day as a pawn on the road (the extended tier's bands, 27 Nov 2026: market tiny seed 7 threw on its jobs)
 {
   const s7 = make(),
-    A = VB['sim/away'],
+    A = VB['sim/journeys'],
     hh = s7.households[0],
     id = adultOf(s7, hh),
     a = s7.agents[id];
