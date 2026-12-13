@@ -506,7 +506,7 @@ on('stepDone', 'sim/projectmenu', (st: State, d) => {
 });
 // The head's project dropped by another rule (a stake lapsed, its goods short: sim/plans' dropProject; VB-1224): the aim ends at once, as
 // its next review would end it, so that a household that reviews no plan meanwhile (its farm held in trust) keeps no aim on a plan gone.
-on('planDropped', 'sim/projectmenu', (st: State, d) => {
+on('projectDropped', 'sim/projectmenu', (st: State, d) => {
   if (d.plan.holder.type !== 'household') return;
   const plan = st.plans.households.get(d.plan.holder.id),
     A = plan && plan.aim;

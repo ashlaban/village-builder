@@ -22,7 +22,7 @@ declare module './events.ts' {
     courtTouched: { a: number; b: number; o: number };
     goodTalk: { a: number; b: number; oa: number; ob: number };
     goodwillBooked: { creditor: any; debtor: any };
-    quarrelled: { a: number; b: number };
+    quarrel: { a: number; b: number };
     talked: { a: number; b: number; fresh: boolean };
   }
 }
@@ -276,7 +276,7 @@ function remember(st: State, a: number, b: number, kind: string, gain?: number) 
   touch(st, a, b);
 }
 on('claimTaken', 'sim/relations', (st: State, e) => remember(st, e.loser, e.taker, 'claim'));
-on('borderLost', 'sim/relations', (st: State, e) => remember(st, e.loser, e.winner, 'border'));
+on('border', 'sim/relations', (st: State, e) => remember(st, e.loser, e.winner, 'border'));
 on('bullLent', 'sim/relations', (st: State, e) => remember(st, e.borrower, e.lender, 'bull'));
 on('cattleInCrop', 'sim/relations', (st: State, e) => remember(st, e.holder, e.keeper, 'crop'));
 on('helped', 'sim/relations', (st: State, e) => helped(st, e));
@@ -498,7 +498,7 @@ function quarrelMaybe(st: State, i: number, j: number) {
   if (rnd(st.rng.talk) >= T.quarrel * (Traits.of(st, i, 'temper') + Traits.of(st, j, 'temper'))) return;
   remember(st, i, j, 'quarrel');
   remember(st, j, i, 'quarrel');
-  emit(st, 'quarrelled', { a: i, b: j }); // a story (sim/stories)
+  emit(st, 'quarrel', { a: i, b: j }); // a story (sim/stories)
   personEvent(st, i, 'quarrel', `Quarrelled with ${fullName(st.pawns[j])}`, {
     other: j,
     village: settlementIdOf(st, st.pawns[i]),

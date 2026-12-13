@@ -41,7 +41,7 @@ declare module './events.ts' {
   interface EventData {
     betrothed: { man: number; woman: number };
     matchRefused: { by: number; side: number };
-    wed: { a: number; b: number };
+    married: { a: number; b: number };
   }
 }
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
@@ -97,7 +97,7 @@ function wed(st: State, mId: number, fId: number, home: number) {
     personEvent(st, id, 'married', `Married ${fullName(st.pawns[id === mId ? fId : mId])}`, false);
     st.rigDirty.add(id); // recorded below
   }
-  emit(st, 'wed', { a: mId, b: fId }); // newly married (sim/mood, VB-062)
+  emit(st, 'married', { a: mId, b: fId }); // newly married (sim/mood, VB-062)
   const fm = st.farmsteads[st.households[home].farmstead],
     away = [m, f].filter((q) => stayOf(st, q.id)); // from another village: and sets out for it (VB-287)
   const out = away.length

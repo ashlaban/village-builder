@@ -625,7 +625,7 @@ function kinPush(st: State, id: number) {
 }
 // A wedding the next stricter kin limit would also allow pulls each of the two back towards it, at half the weight (VB-277; at the
 // wedding: Kim, 10 Dec 2026).
-on('wed', 'sim/asking', (st: State, d: { a: number; b: number }) => {
+on('married', 'sim/asking', (st: State, d: { a: number; b: number }) => {
   for (const [a, b] of [
     [d.a, d.b],
     [d.b, d.a],

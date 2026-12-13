@@ -156,7 +156,7 @@ on('courtTouched', 'sim/courting', (st: State, d) => {
   const why = ran(st, st.pawns[d.a], d.o);
   if (why) end(st, d.a, why);
 });
-on('wed', 'sim/courting', (st: State, d) => {
+on('married', 'sim/courting', (st: State, d) => {
   for (const [id, sp] of [
     [d.a, d.b],
     [d.b, d.a],

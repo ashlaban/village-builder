@@ -3,7 +3,7 @@ import type { State, ProjectPlan, PlanStep } from '../types.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
-    planDropped: { plan: any; text?: string; at?: any };
+    projectDropped: { plan: any; text?: string; at?: any };
   }
 }
 // What a project plan is made from: what it makes, its steps, the stock it keeps back for after it, and its own fields.
@@ -110,7 +110,7 @@ function dropProject(st: State, plan: ProjectPlan, text: string | null = null, a
   remove(st, plan);
   leftWood(st, plan);
   if (text) log(st, text, { kind: 'projectDropped', ...at });
-  emit(st, 'planDropped', { plan }); // a head's aim on it ends at once (sim/projectmenu, VB-1224), not at its next review
+  emit(st, 'projectDropped', { plan }); // a head's aim on it ends at once (sim/projectmenu, VB-1224), not at its next review
 }
 // Timber carried to a step at its household's house and not yet built in (a barn's walls, a cart's: VB-255) goes onto that farm's
 // woodpile as the plan is dropped: the farmstead is one place, so nothing is carried, and nothing vanishes. Only the dropped plan's own

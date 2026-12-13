@@ -15,7 +15,7 @@ import { kind, jobs } from './tasks.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
-    memorialRaised: { heir: number; farm: number };
+    memorial: { heir: number; farm: number };
   }
 }
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
@@ -147,7 +147,7 @@ function raise(st: State, hh: Household, by = null) {
     ...atHousehold(st, hh),
   });
   personEvent(st, c.dead, 'memorial', `A ${kind} stone was raised for them at ${f.name} by ${fullName(hp)}`, false);
-  emit(st, 'memorialRaised', { heir, farm: f.id });
+  emit(st, 'memorial', { heir, farm: f.id });
   st.visualDirty = true;
   return true;
 }

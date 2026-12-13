@@ -34,7 +34,7 @@ import { jobs } from './tasks.ts';
 declare module './events.ts' {
   interface EventData {
     askRefused: { asker: number; by: number };
-    giftGiven: { giver: number; receiver: number; worth: number };
+    gift: { giver: number; receiver: number; worth: number };
   }
 }
 // sim/stores and sim/relations, its worth booked as goodwill between the two holders (VB-217); a household's want of a cow, the deal or
@@ -246,7 +246,7 @@ function booked(
         addTie(st, a.id, b.id, HELP.tieGain);
     if (two) book(st, hf.id, ht.id, goodsWorth(good, n)); // the giver is owed the gift's worth (Who books: the two holders)
     // a household's gift is a deed the village sees, the grain carried across it (VB-705): its giver's standing (sim/society)
-    if (two && isHousehold(from)) emit(st, 'giftGiven', { giver: hf.id, receiver: ht.id, worth: goodsWorth(good, n) });
+    if (two && isHousehold(from)) emit(st, 'gift', { giver: hf.id, receiver: ht.id, worth: goodsWorth(good, n) });
   }
 }
 VB.counter(

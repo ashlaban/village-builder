@@ -95,8 +95,8 @@ const STORY = {
     crop: { event: 'cattleInCrop', domain: 'law', v: -0.3, words: "let cattle into %'s crop" }, // cattle let into a crop (sim/byre)
     shirked: { event: 'stayedAway', domain: 'law', v: -0.2, words: 'stayed away from the work day' }, // a work day shirked (sim/workdays)
     refusedMatch: { event: 'matchRefused', domain: 'kin', v: -0.3, words: 'refused the match % offered' }, // a match refused (sim/marriage)
-    quarrel: { event: 'quarrelled', domain: 'kin', v: -0.2, words: 'quarrelled with %' }, // a quarrel (sim/relations, VB-520)
-    helped: { event: 'giftGiven', domain: 'dealings', v: 0.4, words: 'gave % grain in hunger' }, // help given in hunger (sim/exchange)
+    quarrel: { event: 'quarrel', domain: 'kin', v: -0.2, words: 'quarrelled with %' }, // a quarrel (sim/relations, VB-520)
+    helped: { event: 'gift', domain: 'dealings', v: 0.4, words: 'gave % grain in hunger' }, // help given in hunger (sim/exchange)
     ale: { event: 'alePoured', domain: 'dealings', v: 0.3, words: 'poured ale for the neighbours' }, // ale poured, a feast (sim/feast)
     lied: { event: 'lieExposed', domain: '*', v: -0.5, words: 'lied about %' }, // a lie exposed (below; VB-554)
   },
@@ -242,12 +242,8 @@ on('claimTaken', 'sim/stories', (st: State, e) => witness(st, 'claim', e.taker, 
 on('cattleInCrop', 'sim/stories', (st: State, e) => witness(st, 'crop', e.keeper, e.holder, null));
 on('stayedAway', 'sim/stories', (st: State, e) => witness(st, 'shirked', e.holder, null, e.came));
 on('matchRefused', 'sim/stories', (st: State, e) => witness(st, 'refusedMatch', e.by, e.side, null));
-on('quarrelled', 'sim/stories', (st: State, e) => witness(st, 'quarrel', e.a, e.b, null));
-on(
-  'giftGiven',
-  'sim/stories',
-  (st: State, e) => e.receiver != null && witness(st, 'helped', e.giver, e.receiver, null),
-);
+on('quarrel', 'sim/stories', (st: State, e) => witness(st, 'quarrel', e.a, e.b, null));
+on('gift', 'sim/stories', (st: State, e) => e.receiver != null && witness(st, 'helped', e.giver, e.receiver, null));
 on('alePoured', 'sim/stories', (st: State, e) => witness(st, 'ale', e.host, null, e.present));
 
 // ---- telling (design.md, Stories: Telling, Saturation, Sharpening, Belief) ----
