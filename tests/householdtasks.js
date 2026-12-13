@@ -42,20 +42,20 @@ const woodTile = (st) => {
     id = st.player.pawn,
     hid = st.pawns[id].household,
     tile = woodTile(st);
-  assert.strictEqual(hhOp(st, id, hid, 'add', { fell: tile, n: 2 }), true);
+  assert.strictEqual(hhOp(st, id, hid, 'add', { wood: tile, n: 2 }), true);
   const hp = Steps.householdTasks(st, hid);
   assert(
-    hp && hp.tasks.length === 1 && hp.tasks[0].kind === 'fell' && hp.tasks[0].site === tile,
+    hp && hp.tasks.length === 1 && hp.tasks[0].kind === 'wood' && hp.tasks[0].site === tile,
     'the household holds the task',
   );
   assert.strictEqual(hp.steps[0].author, 'pawn', 'authored through the verb');
   assert.strictEqual(Steps.pawnPlan(st, id).tasks.length, 0, "not the head's own plan's");
-  assert.notStrictEqual(hhOp(st, id, hid, 'add', { fell: tile, n: 2 }), true, 'one fell task a tile');
+  assert.notStrictEqual(hhOp(st, id, hid, 'add', { wood: tile, n: 2 }), true, 'one fell task a tile');
   Sim.advance(st, 30);
-  const fell = GOALS.fell.kinds,
+  const fell = GOALS.wood.kinds,
     posted = [...st.jobs.values()].some((j) => fell.includes(j.kind) && j.owner && j.owner.id === hid),
     took =
-      st.pawns[id].control.queue.some((c) => c.plan && c.plan.goal === 'fell') ||
+      st.pawns[id].control.queue.some((c) => c.plan && c.plan.goal === 'wood') ||
       (st.agents[id].job && fell.includes(st.agents[id].job.kind));
   assert(posted || took, 'its work is posted for the household planned by hand');
   assert(took || Steps.householdTasks(st, hid) === null, 'the head works it (or it is done)');
@@ -70,8 +70,8 @@ const woodTile = (st) => {
     other = st.pawns.find((p) => p.alive !== false && p.died === null && p.household !== hid),
     tile = woodTile(st);
   assert(other, 'a pawn of another household');
-  assert.notStrictEqual(hhOp(st, other.id, hid, 'add', { fell: tile }), true, 'not its head: refused');
-  assert.strictEqual(hhOp(st, id, hid, 'add', { fell: tile }), true);
+  assert.notStrictEqual(hhOp(st, other.id, hid, 'add', { wood: tile }), true, 'not its head: refused');
+  assert.strictEqual(hhOp(st, id, hid, 'add', { wood: tile }), true);
   assert.notStrictEqual(hhOp(st, id, hid, 'hand', { i: 0, hand: other.id }), true, 'no member of the household');
   assert.strictEqual(hhOp(st, id, hid, 'hand', { i: 0, hand: id }), true);
   assert.deepStrictEqual(Steps.householdTasks(st, hid).steps[0].who, [id]);
@@ -88,15 +88,15 @@ const woodTile = (st) => {
     hh = st.households[hid];
   const q = hh.members.find((m) => m !== id && st.pawns[m].died === null);
   assert(q !== undefined, 'a second member');
-  assert.strictEqual(hhOp(st, id, hid, 'add', { fell: tile, hand: q }), true);
+  assert.strictEqual(hhOp(st, id, hid, 'add', { wood: tile, hand: q }), true);
   const C = VB['sim/controller'],
     next = C.nextOf(st, id);
-  assert(!next || !(next.plan && next.plan.goal === 'fell'), "the head's feeder passes the task named for another");
+  assert(!next || !(next.plan && next.plan.goal === 'wood'), "the head's feeder passes the task named for another");
   const w = C.waitsOf(st, id);
   assert.strictEqual(w.tasks.length, 1, "a head's tasks are its household's");
   assert.strictEqual(w.tasks[0].why, 'refused', `whose it is: ${JSON.stringify(w.tasks[0])}`);
   Sim.advance(st, 2);
-  const fell = GOALS.fell.kinds,
+  const fell = GOALS.wood.kinds,
     j = [...st.jobs.values()].find((x) => fell.includes(x.kind) && x.owner && x.owner.id === hid);
   assert.strictEqual(
     Steps.householdTasks(st, hid).steps[0].by,

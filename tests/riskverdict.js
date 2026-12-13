@@ -19,10 +19,10 @@ const hh = st.households[st.pawns[id].household],
   f = st.farmsteads[hh.farmstead];
 const tiles = [];
 for (const [t, d] of bfs(st.w, f.house, 6, walkable(st.w)).dist)
-  if (d >= 3 && st.w.trees[t] >= 30 && K.goalWhy(st, id, 'fell', t) === null) tiles.push(t);
+  if (d >= 3 && st.w.trees[t] >= 30 && K.goalWhy(st, id, 'wood', t) === null) tiles.push(t);
 assert(tiles.length >= 3, 'three wooded tiles to fell');
 const steps = () => VB['sim/steps'].householdTasks(st, hh.id, false).steps;
-for (const t of tiles.slice(0, 3)) assert.strictEqual(Sim.plan(st, id, 'add', { fell: t, n: 20 }), true);
+for (const t of tiles.slice(0, 3)) assert.strictEqual(Sim.plan(st, id, 'add', { wood: t, n: 20 }), true);
 assert(
   steps().every((s) => s.byAuto),
   'each reckoned its `by` at its adding',

@@ -21,6 +21,7 @@ import { leaveAt } from './droving.ts';
 import * as Stores from './stores.ts';
 import { stakedEach, stakeShelter } from './building.ts';
 import { LANDING } from './landing.ts';
+import { goals } from './tasks.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -269,11 +270,11 @@ register('placeFarmstead', {
   },
 });
 // The shelter on a camp's house tile is raised (VB-1666): the camp is over, its household sleeps under it.
-on('shelterRaised', (st: State, f: Farmstead) => {
+on('shelterRaised', 'sim/camp', (st: State, f: Farmstead) => {
   if (f.camp === true) f.camp = false;
 });
 // A save before VB-1666: the booth beside a camp's house is raised: the camp is over, its household sleeps under the booth.
-on('boothRaised', (st: State, b) => {
+on('boothRaised', 'sim/camp', (st: State, b) => {
   const hh = b.by === null || b.by === undefined ? null : st.households[b.by],
     f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   if (f && f.camp === true && hexSteps(st.w, b.tile, f.house) <= 1) f.camp = false;
@@ -408,6 +409,14 @@ function moveWalk(st: State, hh: Household, herds: number[], l: LyingLoad | unde
 }
 const farmstead: GoalKind = {
   noun: 'farmstead',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Build the farmstead',
+    icon: 'act:home',
+    offer: 'Build the farmstead here',
+    done: 'the farmstead placed, its timber carried and its shelter raised',
+    recipe: { at: ['land'], needs: ['timber'], gives: ['house'] },
+  },
   mark: null,
   kinds: ['timber', 'shelter', 'booth', ...MOVE_KINDS],
   which: ['raised', 'gone'],
@@ -486,12 +495,11 @@ const farmstead: GoalKind = {
     return !!(y && !y.job && y.from <= st.t);
   },
 };
-const GOALS = { farmstead };
+goals('sim/camp', { farmstead: [farmstead, 2060] });
 const X_PAGE = ['placeWhy'] as const;
 export {
   X_PAGE as PAGE,
   BUILDS,
-  GOALS,
   stakedHome,
   makeCamp,
   campAt,

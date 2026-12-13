@@ -109,12 +109,11 @@ const alertMore = (list) => (list.length > 1 ? ` (and ${list.length - 1} more)` 
 
 // ---- worked out once per game hour or player act (Kim, 12 Dec) ----
 // The alerts are read each frame by the column, its clock, the ring and the pins; worked out anew only when the game hour turns, the
-// played pawn or the game changes, or the player acts (alertEpoch: a tap, a key, a drag or a field's change anywhere on the page).
+// played pawn or the game changes, or the player acts (u2Epoch, page/ui2kit: a tap, a key, a drag or a field's change on the page).
 // Later (Kim, 12 Dec): each condition names what it reads (stores, plan, fields), and the game marks what changed (VB-2198).
-let alertEpoch = 0;
-for (const ev of ['click', 'pointerup', 'keyup', 'change']) document.addEventListener(ev, () => alertEpoch++, true);
-// Marks the alerts out of date: for code that changes what they read outside a player's act (a test's hook).
-const alertsStale = () => alertEpoch++;
+// Marks the alerts and every part that reads the game out of date (page/ui2kit needsRead): for code that changes what they read outside
+// a player's act (a test's hook).
+const alertsStale = () => u2Epoch++;
 /** @type {{key: string, st: object | null, A: Alert[]}} */
 const alertMemo = { key: '', st: null, A: [] };
 // The alerts of the played farm now, the worst first. One rule for all (Kim, 2 Dec: is there a general pattern?): an alert with a fix
@@ -122,7 +121,7 @@ const alertMemo = { key: '', st: null, A: [] };
 /** @returns {Alert[]} */
 function alertsNow(hh, f) {
   if (!hh || !f) return [];
-  const key = `${played()}|${hh.id}|${f.id}|${Math.floor(st.t)}|${alertEpoch}`;
+  const key = `${played()}|${hh.id}|${f.id}|${Math.floor(st.t)}|${u2Epoch}`;
   if (alertMemo.st === st && alertMemo.key === key) return alertMemo.A;
   const A = [...CONDITIONS]
     .flatMap(([k, spec]) => conditionAlerts(k, spec, hh, f))
@@ -130,7 +129,9 @@ function alertsNow(hh, f) {
     .map((a) => {
       const all = fixesOf(a),
         fx = (a.go && all.find((x) => x.tile === a.go.tile)) || all[0];
-      return fx ? { ...a, go: { tile: fx.tile, chain: fx.hud === 'chain' ? fx.chain : null } } : a;
+      // a go at the fix's own tile keeps its own target too (the hay's Cull opens the cull's panel there, page/ui2cull)
+      const own = a.go && a.go.tile === fx?.tile ? a.go : {};
+      return fx ? { ...a, go: { ...own, tile: fx.tile, chain: fx.hud === 'chain' ? fx.chain : null } } : a;
     })
     .sort((a, b) => b.level - a.level);
   Object.assign(alertMemo, { key, st, A });
@@ -154,7 +155,12 @@ function alertTick(hh, f) {
     ms = alertClock && speed > 0 && !document.hidden ? Math.min(1000, now - alertClock) : 0;
   alertClock = now;
   if (!ms || !hh || !f) return;
-  for (const a of alertsNow(hh, f)) if (a.event) ui.alertAge.set(a.k, (ui.alertAge.get(a.k) || 0) + ms);
+  for (const a of alertsNow(hh, f))
+    if (a.event) {
+      const was = ui.alertAge.get(a.k) || 0;
+      ui.alertAge.set(a.k, was + ms);
+      if (was < ALERT_SHOW && was + ms >= ALERT_SHOW) redraw('year'); // its time is up: the column drawn again without it
+    }
   lifeAge(ms);
 }
 // The alerts as one column at the left edge, under the portrait (Kim, 6 Dec; VB-2176): an inverted stack, read from its foot up, problems
@@ -267,6 +273,20 @@ const ALERT_GO = [
       ui.panel = { kind: 'occ', tile: +d.tile, over: `occ${d.occ}`, id: +d.occ };
       ui.ainfo = null;
       ui.tapAt = performance.now();
+    },
+  },
+  // the cull (page/ui2cull): the map centred on the house, its card open as the cull's: go {tile, cull}
+  {
+    hud: 'openCull',
+    is: (g) => !!g.cull,
+    data: (g) => ({ tile: g.tile }),
+    icon: () => actIcon(KIND_ICON.slaughter || 'sack'),
+    label: () => 'Cull',
+    say: () => 'Cull: choose the animals that go to slaughter',
+    tap: (d) => {
+      jumpToAlert(d);
+      ui.cull = { cut: {} };
+      ui.cinfo = null;
     },
   },
   // a tile's chain: Jump, its card open with the chain first: go {tile, chain}

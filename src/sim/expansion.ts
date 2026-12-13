@@ -38,6 +38,7 @@ import {
   siteWalls,
 } from './cottageplan.ts';
 import { setStones } from './ground.ts';
+import { jobs, sharedRule } from './tasks.ts';
 // a plot under way is a project plan of its village (sim/plans, VB-123), a plot built a record in village.plots; who gets a plot, and the
 // moving round's plots, are sim/allotment's; the cottage's stages themselves, a plot's and a settler household's, sim/cottageplan's
 
@@ -336,14 +337,14 @@ function handToVillage(st: State, plot: ProjectPlan, why: string) {
 }
 // The verb plotToVillage (sim/commands, below this module, tells it by an event): household d.household's plot d.plan passes to its
 // village (the head gives it up, the household dissolves, its heir cannot take it).
-on('plotToVillage', (st: State, d) => {
+on('plotToVillage', 'sim/expansion', (st: State, d) => {
   const plot = Projects.projectsOf(st, 'household', d.household).find((p: ProjectPlan) => p.id === d.plan);
   if (plot) handToVillage(st, plot, d.why);
 });
 // A head's farm for its heir (VB-255) is a torp: sim/torp hears the verb heirFarm and begins the plot at the torp's site.
 // A plot asked for at the moving round and granted (the basis `land`, sim/farmclaims; VB-692): begun for the asker at the site the
 // round found, or, with none named, at one found now.
-on('plotGranted', (st: State, d) => {
+on('plotGranted', 'sim/expansion', (st: State, d) => {
   const v = st.villages[d.village];
   startPlot(st, v, d.pawn, null, d.site || findSite(st, v));
 });
@@ -538,6 +539,8 @@ const KINDS = {
   },
 };
 const X_PAGE = ['plotProgress'] as const;
+jobs('sim/expansion', KINDS, { fell: 230, grub: 240 });
+sharedRule('sim/expansion', 'island', 10, plotWork);
 export {
   X_PAGE as PAGE,
   KINDS,

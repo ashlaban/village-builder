@@ -73,6 +73,9 @@ function waitingByVillage(st: State) {
   }
   return out;
 }
+// The same list for village v alone (waitingByVillage(st).get(v)), the village read before the bars: an asking day reads one village.
+const waitingIn = (st: State, v: number) =>
+  st.demand.filter((id) => settlementIdOf(st, st.pawns[id]) === v && mayHoldFarm(st, id, 'waits'));
 // After plots are started: a village is crowded when adults of it wait for land and there is no room for a plot (findSite). v.crowded counts
 // them; each counts the moving rounds waited in a crowded village (p.landWait), 0 for every other living pawn.
 function markCrowded(st: State) {
@@ -147,7 +150,9 @@ function landInUse(st: State) {
   const w = st.w,
     use: Use = { taken: new Set(st.used), near: new Set() },
     marks = builtTiles(st);
-  for (let t = 0; t < w.N; t++) if ((st.owner?.[t] ?? 0) !== 0 || st.claims.has(t)) use.taken.add(t);
+  const owner = st.owner,
+    claims = st.claims;
+  for (let t = 0; t < w.N; t++) if ((owner?.[t] ?? 0) !== 0 || claims.has(t)) use.taken.add(t);
   for (const f of st.farmsteads) {
     for (const fd of f.fields) marks.add(fd.tile);
     if (f.household !== null)
@@ -159,17 +164,20 @@ function landInUse(st: State) {
   // A multi-source search computes the union of the same radius searches. Each tile is visited once,
   // even where hundreds of fields overlap; source order and BFS order cannot affect set membership.
   const queue = [...marks],
-    depth = new Map(queue.map((t) => [t, 0]));
-  for (const t of marks) use.taken.add(t);
+    depth = new Int8Array(w.N).fill(-1); // a tile's steps from the nearest mark, -1 not reached (scratch, typed: one per tile)
+  for (const t of marks) {
+    use.taken.add(t);
+    depth[t] = 0;
+  }
   for (let head = 0; head < queue.length; head++) {
     const t = queue[head],
-      d = depth.get(t) ?? 0;
+      d = depth[t];
     use.near.add(t);
     if (d >= SETTLE.apart - 1) continue;
     for (let k = 0; k < 6; k++) {
       const j = w.nb[t * 6 + k];
-      if (j < 0 || depth.has(j)) continue;
-      depth.set(j, d + 1);
+      if (j < 0 || depth[j] >= 0) continue;
+      depth[j] = d + 1;
       queue.push(j);
     }
   }
@@ -559,7 +567,7 @@ function settleRound(st: State) {
 function settleAsk(st: State, id: number) {
   const v = st.villages[settlementIdOf(st, st.pawns[id]) ?? -1];
   if (!v || !v.crowded) return false;
-  const ctx = settleCtx(st, v, waitingByVillage(st).get(v.id) || []);
+  const ctx = settleCtx(st, v, waitingIn(st, v.id));
   if (!ctx.ids.includes(id)) return false;
   return settleOne(st, ctx, id, (felt) => 1 - Math.pow(1 - leaveChance(felt), SEASON_DAYS / YEAR_DAYS));
 }

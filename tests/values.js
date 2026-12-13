@@ -24,10 +24,8 @@ for (let d = 0; d < 30; d++) {
       const j = { kind: k, farm: f },
         w = KINDS[k].worth(st, j, c);
       assert.ok(Number.isFinite(w.days) && w.days >= 0 && w.perHour >= 0, `${k}: ${JSON.stringify(w)}`);
-      assert.ok(
-        Math.abs(KINDS[k].urgency(st, j, c, MATCH.urgency) - V.VALUE.scale * w.perHour) < 1e-9,
-        `${k}: urgency`,
-      );
+      // one value: the kind declares its worth alone, and sim/fit reads its urgency from it (VALUE.scale × perHour)
+      assert.strictEqual(KINDS[k].urgency, undefined, `${k}: no urgency of its own`);
     }
     assert.strictEqual(sha(canon(kept(st))), before, 'read only');
     read++;

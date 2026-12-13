@@ -154,17 +154,16 @@ check(
     j = { farm: f },
     c = Sim.cal(st.t);
   hh.wood = 20;
-  const full = KINDS.wood.urgency(st, j, c, MATCH.urgency);
+  // a kind's urgency as sim/fit reads it (the wood's and the meal's from their worth)
+  const U = (kind) => VB['sim/fit'].urgency(st, { ...j, kind }, c);
+  const full = U('wood');
   hh.wood = 2;
-  const low = KINDS.wood.urgency(st, j, c, MATCH.urgency);
+  const low = U('wood');
   check(low > full, `a low pile's trip is more urgent: ${low} against ${full}`);
   hh.wood = 0;
   feedHousehold(st, hh, WINTER);
-  const cold = KINDS.wood.urgency(st, j, c, MATCH.urgency);
-  check(
-    cold >= low && cold > KINDS.cook.urgency(st, j, c, MATCH.urgency),
-    `a cold house's trip: ${cold}, above cooking`,
-  );
+  const cold = U('wood');
+  check(cold >= low && cold > U('cook'), `a cold house's trip: ${cold}, above cooking`);
 }
 // --- a save without the cold loads warm
 {
@@ -204,7 +203,8 @@ check(
   check(HEALTH.dry === 1, 'HEALTH.dry 1');
   const jc = { farm: st.farmsteads[hh.farmstead] };
   check(
-    KINDS.water.urgency(st, {}, { hour: 14 }, MATCH.urgency) > KINDS.cook.urgency(st, jc, { hour: 15 }, MATCH.urgency),
+    KINDS.water.urgency(st, {}, { hour: 14 }, MATCH.urgency) >
+      VB['sim/fit'].urgency(st, { ...jc, kind: 'cook' }, { hour: 15 }),
     'from 14:00 the water outranks the cooking',
   );
   hh.wood = 50;

@@ -154,7 +154,7 @@ function mindCheck(st: State, a: Agent) {
     }
   }
 }
-on('legChanged', mindCheck);
+on('legChanged', 'sim/attention', mindCheck);
 export {
   charges,
   chargeOf,

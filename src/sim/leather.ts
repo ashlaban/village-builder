@@ -11,6 +11,7 @@ import * as Rules from './registry.ts';
 import { age } from './records.ts';
 import { hasTeam } from './herds.ts';
 import * as Stores from './stores.ts';
+import { jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -197,6 +198,7 @@ const KINDS: Record<string, JobKind> = {
 // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
 M_sim_methods.labour(KINDS.cobble, { inside: true });
 M_sim_methods.labour(KINDS.harness, { inside: true });
+jobs('sim/leather', KINDS, { cobble: [830, ['farmAfterPlans', 400]], harness: [840, ['farmAfterPlans', 410]] });
 export {
   LEATHER,
   KINDS,

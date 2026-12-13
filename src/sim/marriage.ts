@@ -132,7 +132,7 @@ function lineOf(st: State, hh: Household, passed: number[] | null = null) {
 const expect = (st: State, hh: Household, heir: number) => {
   if (!hh.expected || hh.expected.heir !== heir) hh.expected = { heir, since: st.t };
 };
-on('newHead', (st: State, d) => {
+on('newHead', 'sim/marriage', (st: State, d) => {
   const hh = st.households[d.household];
   if (hh.expected) hh.expected = null;
 });

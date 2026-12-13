@@ -20,9 +20,10 @@ import { byreWhy } from './byrehouse.ts';
 import { timberWhy } from './timberhouse.ts';
 import * as Camp from './camp.ts';
 import * as M_sim_sites from './sites.ts';
-import { KINDS, GOALS, headCmd } from './kinds.ts';
+import { KINDS, headCmd } from './kinds.ts';
 import { rungWhy, foundationWhy, outWhy, OUTBUILDINGS } from './ladder.ts';
-//   possible to upgrade the main building"): the goal `upgrade` (the shelter to a cottage today), contributed to sim/kinds' GOALS (the goal kinds, VB-1777) at
+import { goals } from './tasks.ts';
+//   possible to upgrade the main building"): the goal `upgrade` (the shelter to a cottage today), declared as goal kinds (sim/tasks goals, VB-1777) at
 //   load; the head's verb that begins the cottage (beginCottage: its plan made as sim/settle and sim/scenarios make it); and the timber
 //   held at home taken into the walls of a cottage so begun before any is fetched; a camp's household left to itself placing its
 //   farmstead and beginning its cottage by its head's own rule (ownRung, VB-1658); the house set on stone and an outbuilding built as
@@ -82,7 +83,7 @@ function homeTimber(st: State, hh: Household, s: FarmSite) {
 }
 // A trip of timber is home (sim/wood' wood): the household's cottage begun by an upgrade task of its members' plans takes it while
 // its walls lack it.
-on('timberHome', (st: State, { household }) => {
+on('timberHome', 'sim/upgrade', (st: State, { household }) => {
   const f = plansIn(st, household).length ? farmOf(st, household) : null,
     p = f && f.rung === 'shelter' ? M_sim_sites.ofFarm(st, f.id) : null;
   if (f && p && taskAt(st, household, 'upgrade', f.house)) homeTimber(st, st.households[household], p);
@@ -166,7 +167,7 @@ function ownTimber(st: State, hh: Household) {
   if (timberWhy(st, hh) !== null) return;
   issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'timberhouse' }, source: 'pawn' });
 }
-// ---- the goal: upgrade (GOALS.upgrade) ----
+// ---- the goal: upgrade ----
 // At the house's tile of the household's farm: {f, hh, tile, what (the task's rung, 'cottage' before it is planned), cottage (its plan
 // once begun, or null), project (the timber house's, once begun, or null)}. Its act begins the cottage (beginCottage); then its stages
 // at the house, the walls' timber trips before the walls while they lack it (their jobs stand at the wood: found by their keys); it
@@ -176,6 +177,14 @@ function ownTimber(st: State, hh: Household) {
 const trips = (lack: number) => Math.max(1, Math.ceil(lack / ECON.woodPerTrip - 1e-9));
 const upgrade = {
   noun: 'upgrade',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Build up the house',
+    icon: 'act:build',
+    offer: 'Build',
+    done: 'the next building raised until it is finished',
+    recipe: { at: ['house'], needs: ['timber'], gives: ['house'] },
+  },
   mark: null,
   kinds: ['fell', 'grub', 'foundation', 'timber', 'walls', 'roof', 'timberframe', 'timberroof'],
   which: ['roof', 'gone'],
@@ -246,8 +255,8 @@ const upgrade = {
         ? { actor: id, verb: 'beginCottage', target: tile, args: null, source: 'player' }
         : null,
 };
-GOALS.upgrade = upgrade; // contributed at load, before the first seed (VB-1660)
-// ---- the goal: foundation (GOALS.foundation; VB-1663) ----
+goals('sim/upgrade', { upgrade: [upgrade, 2120] }); // declared at load, before the first seed (VB-1660)
+// ---- the goal: stonebase, the house set on stone (VB-1663) ----
 // The house set on stone as a task of the plan: the head's own building step (sim/building buildStep, opened at a review of its plan),
 // which a head holding off projects opens for this task alone; the plan asks its head for that review at once (askFoundation,
 // the event planAsks), as a firewood task asks for its cutting (VB-1661). Then the stone's loads as the step posts them (stoneWork:
@@ -257,6 +266,14 @@ GOALS.upgrade = upgrade; // contributed at load, before the first seed (VB-1660)
 // house stands on stone ('raised') or the household or its house is gone ('gone').
 const foundation = {
   noun: 'stone foundation',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Lay a stone foundation',
+    icon: 'good:stone',
+    offer: 'Build',
+    done: 'stone gathered and the house raised onto it',
+    recipe: { at: ['house'], needs: ['stone'], gives: ['house'] },
+  },
   mark: null,
   kinds: ['pick', 'quarry', 'raise'],
   which: ['raised', 'gone'],
@@ -298,7 +315,7 @@ const foundation = {
   hold: (st: State, hid: number, where: FoundationWhere, y: GoalStep) =>
     y.kind !== 'raise' && where.step && where.step.tile < 0 ? ['stone'] : null,
 };
-GOALS.foundation = foundation;
+goals('sim/upgrade', { stonebase: [foundation, 2130] });
 // A foundation task of a pawn's plan (VB-1746: the played pawn's before) with no building step open: the plan asks its household's
 // head for a review (at most one a day, sim/stores).
 function askFoundation(st: State) {
@@ -306,12 +323,12 @@ function askFoundation(st: State) {
     const hid = st.pawns[id].household;
     if (hid === null) continue;
     const f = farmOf(st, hid);
-    if (!f || f.rung === 'shelter' || f.grade !== 'ground' || !taskAt(st, hid, 'foundation', f.house)) continue;
+    if (!f || f.rung === 'shelter' || f.grade !== 'ground' || !taskAt(st, hid, 'stonebase', f.house)) continue;
     const plan = st.plans.households.get(hid);
     if (plan && !plan.build && !plan.dirty) emit(st, 'planAsks', { household: hid });
   }
 }
-// ---- the goal: outbuilding (GOALS.outbuilding; VB-1663) ----
+// ---- the goal: outbuilding (VB-1663) ----
 // Any outbuilding of sim/ladder's OUTBUILDINGS (`what`, the task's: a storehouse, a barn, a byre) built as a task of the plan: its act begins it by the
 // head's verb `project` and the making of its name (sim/makings; a barn: sim/projectmenu, under barnWhy), as the head's own rule would; then its
 // stages at the house, the timber trips a stage that carries timber lacks before it (their jobs at the wood, found by their keys), the
@@ -357,6 +374,14 @@ function makingSteps(st: State, f: Farmstead, hh: Household, what: string, p: Pr
 }
 const outbuilding = {
   noun: 'outbuilding',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Build an outbuilding',
+    icon: 'act:build',
+    offer: 'Build',
+    done: 'the storehouse, the barn or the byre built until it stands',
+    recipe: { at: ['farm'], needs: ['timber'], gives: [] },
+  },
   mark: null,
   kinds: ['timber', ...new Set(Object.values(OUTBUILDINGS).flatMap((o) => o.kinds))],
   which: ['built', 'gone'],
@@ -389,7 +414,7 @@ const outbuilding = {
   hold: (st: State, hid: number, where: OutWhere, y: GoalStep) =>
     y.kind === 'timber' && !st.villages[where.f.village].wood.length ? ['wood', where.what] : null,
 };
-GOALS.outbuilding = outbuilding;
+goals('sim/upgrade', { outbuilding: [outbuilding, 2140] });
 // The timber household hid holds at home taken into the open step of each outbuilding its members' plans name (VB-1746: the played
 // pawn's plan before), in the plans' order, while that step carries timber and lacks it (through sim/stores, the reason 'build'); the
 // loads taken. At each trip of timber home, and as a stage ends (the walls open).
@@ -417,6 +442,8 @@ function outTimber(st: State, hid: number) {
   }
   return got;
 }
-on('timberHome', (st: State, { household }) => outTimber(st, household));
-on('stepDone', (st: State, { type, id }) => (type === 'household' && id !== null ? outTimber(st, id) : 0));
+on('timberHome', 'sim/upgrade', (st: State, { household }) => outTimber(st, household));
+on('stepDone', 'sim/upgrade', (st: State, { type, id }) =>
+  type === 'household' && id !== null ? outTimber(st, id) : 0,
+);
 export { homeTimber, ownRung };

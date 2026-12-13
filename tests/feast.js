@@ -56,7 +56,7 @@ const threshold = (st, hh) => S.grainOf(hh) - Sim.explainFeast(st, hh).value; //
   assert.ok(Sim.explainFeast(st, host).value < 0, 'the rule says it is below');
   assert.deepStrictEqual(
     Sim.explainFeast(st, host).parts.map((x) => x.key),
-    ['seed', 'keep'],
+    ['keep', 'seed'],
     'the threshold explained by its parts',
   );
   const e = hold(st, host, [...host.members, ...guest.members]);

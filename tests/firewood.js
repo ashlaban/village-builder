@@ -79,11 +79,11 @@ assert.deepStrictEqual(
   assert(tile !== undefined, 'a wooded tile to choose');
   // refusals
   assert.match(
-    String(Sim.plan(st, st.player.pawn, 'add', { fell: f.fields[0] ? f.fields[0].tile : f.house })),
+    String(Sim.plan(st, st.player.pawn, 'add', { wood: f.fields[0] ? f.fields[0].tile : f.house })),
     /no trees stand at/,
   );
-  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { fell: tile, n: 0 })), /cannot plan 0 loads/);
-  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { fell: tile, n: 2.5 })), /cannot plan 2.5 loads/);
+  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { wood: tile, n: 0 })), /cannot plan 0 loads/);
+  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { wood: tile, n: 2.5 })), /cannot plan 2.5 loads/);
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { firewood: tile })), /house is not at/);
   Stores.take(st, hh, 'wood', hh.wood, 'burn');
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { firewood: f.house })), /no timber is home to cut/);
@@ -95,12 +95,12 @@ assert.deepStrictEqual(
   );
   assert.deepStrictEqual(fire.planned, { fell: false, firewood: false });
   // planned: two trips at the tile, then the cutting (accepted, the felling planned brings the timber)
-  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { fell: tile, n: 2, hand: FARMER }), true); // its own hand: by hand, an unnamed task is whoever's fits best (VB-2090)
-  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { fell: tile })), /already planned/);
+  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { wood: tile, n: 2, hand: FARMER }), true); // its own hand: by hand, an unnamed task is whoever's fits best (VB-2090)
+  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { wood: tile })), /already planned/);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { firewood: f.house }), true);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'keep', { i: 1 }), true); // kept: not taken back past its by (VB-1892)
   assert.deepStrictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).tasks, [
-    { kind: 'fell', site: tile, n: 2, got: 0 },
+    { kind: 'wood', site: tile, n: 2, got: 0 },
     { kind: 'firewood', site: f.house },
   ]);
   assert.deepStrictEqual(Sim.fireView(st, st.player.pawn).planned, { fell: true, firewood: true });
@@ -111,12 +111,12 @@ assert.deepStrictEqual(
   for (let i = 0; i < 6 * 24 * 10 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length; i++) {
     Sim.advance(st, 0.1);
     const c = Sim.controlOf(st, st.player.pawn).queue[0];
-    if (c && c.plan && c.plan.goal === 'fell' && c.begun !== null)
+    if (c && c.plan && c.plan.goal === 'wood' && c.begun !== null)
       onTile = Math.max(onTile, st.jobs.get(c.target) ? +(st.jobs.get(c.target).site === tile) : 0);
     if (!saved && hh.timber > 0) saved = JSON.parse(JSON.stringify(Sim.save(st)));
     if (
       VB['sim/steps'].taskPlan(st, st.player.pawn).last &&
-      VB['sim/steps'].taskPlan(st, st.player.pawn).last.kind === 'fell'
+      VB['sim/steps'].taskPlan(st, st.player.pawn).last.kind === 'wood'
     )
       lastFell = lastFell || VB['sim/steps'].taskPlan(st, st.player.pawn).last;
   }
@@ -210,8 +210,8 @@ assert.deepStrictEqual(
   // the shelter's trips set their loads down on the pile (sim/building drawHome): what the shelter did not take stays as timber
   const held0 = Stores.heldOf(hh, 'timber'),
     felled0 = sum('felling');
-  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { fell: tile, n: 3 }), true);
-  for (let i = 0; i < 8 * 240 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'fell'); i++)
+  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { wood: tile, n: 3 }), true);
+  for (let i = 0; i < 8 * 240 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'wood'); i++)
     Sim.advance(st, 0.1);
   assert.strictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).last.which, 'home', 'the fell task done');
   assert.strictEqual(Stores.heldOf(hh, 'timber') - held0, 3 * P, 'three loads of timber home, no more');
@@ -424,11 +424,11 @@ assert.deepStrictEqual(
     fillPile();
     seasons.add(cal(st.t).season);
     assert.strictEqual(
-      Sim.plan(st, me, 'add', { fell: tile }),
+      Sim.plan(st, me, 'add', { wood: tile }),
       true,
       `a felling accepted in season ${cal(st.t).season}`,
     );
-    const i = VB['sim/steps'].taskPlan(st, me).tasks.findIndex((t) => t.kind === 'fell');
+    const i = VB['sim/steps'].taskPlan(st, me).tasks.findIndex((t) => t.kind === 'wood');
     assert.strictEqual(Sim.plan(st, me, 'remove', { i }), true);
     Sim.advance(st, SEASON_DAYS * DAY);
   }

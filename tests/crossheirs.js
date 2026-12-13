@@ -20,7 +20,7 @@ const T = VB['sim/trust'],
 
 // handOns: the households handed on (each 'heirLeaves' names one), counted
 const handed = new Map();
-on('heirLeaves', (st, d) => handed.set(d.household, (handed.get(d.household) || 0) + 1));
+on('heirLeaves', 'test', (st, d) => handed.set(d.household, (handed.get(d.household) || 0) + 1));
 
 // Village of three farms (seed 5): household 0 is pawns 0 (husband, 28) and 1 (wife, 26) with three minor children 2 to 4; household 1
 // is pawns 5 and 6 with children 7 to 9; household 2 is pawns 10 and 11 with children 12 to 14. A is household 0, B 1, C 2.

@@ -923,7 +923,7 @@ const keeps = (st: State, id: number, m: number) => {
 };
 // handOn(target, {household, reason}): the actor, holding household args.household, hands it to the heir `target`
 // a farm given back to its old holder by a hearing of its keep (VB-1315, sim/enforcement)
-on('farmReclaimed', (st: State, d) => {
+on('farmReclaimed', 'sim/heirs', (st: State, d) => {
   const hh = st.households[d.household];
   transfer(st, hh, d.pawn, 'reclaim');
   refreshRoles(st, hh.members);

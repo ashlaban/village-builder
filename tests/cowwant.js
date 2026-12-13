@@ -180,7 +180,7 @@ function leadHome(st, buyer) {
     posted = (doy, hay) => {
       buyer.hay = hay;
       const out = [];
-      X.KIND.available(st, buyer, f, { doy }, (key) => out.push(key));
+      VB['sim/kinds'].KINDS.lead.available(st, buyer, f, { doy }, (key) => out.push(key));
       return out.length;
     };
   check(

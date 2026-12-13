@@ -4,6 +4,7 @@
 // node tools/modules.js                 the map, a heading a layer, a line a module
 // node tools/modules.js --layer NAME    one layer only (kernel, material, social, agency, derived, presentation, or roots)
 // node tools/modules.js --json          [{key, layer, purpose, file}], in load order
+// node tools/modules.js --load          write src/load.js, the one entry, from the files of src/ (VB-2123); run it after adding a module
 require('./help.js')(__filename);
 const fs = require('fs'),
   path = require('path'),
@@ -33,7 +34,11 @@ function markdown({ order, rows }, only = null) {
   return out.join('\n');
 }
 module.exports = { map, markdown };
-if (require.main === module) {
+if (require.main === module && process.argv.includes('--load')) {
+  const { loadFile, SRC } = require('./lib/modules.js');
+  fs.writeFileSync(path.join(SRC, 'load.js'), loadFile());
+  console.log('src/load.js written');
+} else if (require.main === module) {
   const m = map(),
     at = process.argv.indexOf('--layer'),
     only = at > 0 ? process.argv[at + 1] : null;

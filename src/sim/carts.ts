@@ -12,6 +12,7 @@ import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
 import { hasTeam } from './herds.ts';
 import * as Lying from './lying.ts';
+import { jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -134,7 +135,7 @@ function strand(st: State, hh: Household, id: number, { tile, x, y }: Stand) {
 }
 // The house of household hh moved from `from` (sim/camp's placing, VB-1667): each cart not out stands there (`kept`), with a lying
 // leftCart, marked moving and kept, for its hands to fetch (sim/lying keeps it at the frost; cartsFrost below).
-on('houseMoved', (st: State, { f, from, walk }) => {
+on('houseMoved', 'sim/carts', (st: State, { f, from, walk }) => {
   const hh = f.household === null ? null : st.households[f.household];
   if (!hh) return;
   for (const c of hh.carts)
@@ -394,6 +395,7 @@ function takeUp(st: State, hh: Household, id: number, tile: number) {
   c.by = id;
   return c.kind === 'ox' ? TRAVEL.cart : TRAVEL.hand;
 }
+jobs('sim/carts', KINDS, { leftCart: 630, cart: 640, mendcart: [650, ['farmAfterPlans', 180]] });
 export {
   KINDS,
   CART,

@@ -177,7 +177,7 @@ function lendSeed(st: State, hh: Household, n: number, until: number) {
   VB.count.seedLent += n;
 }
 // A field of household hh sown with n of seed: the loan's seed is sown first
-on('seedSown', (st: State, { hh, n }) => {
+on('seedSown', 'sim/loans', (st: State, { hh, n }) => {
   const r = hh.seedLent;
   if (!r || st.t >= r.until) return;
   const k = Math.min(n, r.lent - r.sown);

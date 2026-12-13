@@ -13,6 +13,7 @@ import { passable } from './walking.ts';
 import { isOutland } from './territory.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
+import { jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -213,4 +214,5 @@ M_sim_methods.trip(KIND, 'earth', {
 });
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = [['depositLeftNow', 'left']] as const;
+jobs('sim/dig', { dig: KIND }, { dig: [500, ['farmAfterPlans', 150]] });
 export { DIG, KIND, GOODS, DUG, goodOf, left, digLoad, mayDig, wants, digSite, X_PAGE as PAGE };

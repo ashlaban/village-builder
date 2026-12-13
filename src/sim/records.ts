@@ -696,7 +696,7 @@ function nameAll(st: State) {
     if (dependant(st, p) && !(m !== undefined && m !== null && m >= 0 && keeps(st, st.pawns[m]))) nameMinder(st, p.id);
   }
 }
-M_sim_events.on('fellIll', (st: State, d) => {
+M_sim_events.on('fellIll', 'sim/records', (st: State, d) => {
   if (st.pawns[d.pawn] === undefined) return;
   nameMinder(st, d.pawn);
   passCharges(st, d.pawn);

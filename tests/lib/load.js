@@ -1,4 +1,4 @@
-// Node tools install probes before later manifest entries capture their dependencies, and tests replace a module's function for a while
+// Node tools install probes before later modules capture their dependencies, and tests replace a module's function for a while
 // (VB-375, VB-377). loadModules({ wrap }) decorates named exports as each module finishes loading, before the modules after it run;
 // loadModules({ patchable: true }) makes VB['sim/x'].f = g work after load. Both work on the modules as IIFEs on the VB object and,
 // after the move to ES modules (VB-376), on real modules: there an ES module's exports cannot be set from outside, so a load hook
@@ -37,7 +37,7 @@ function loadIIFE(wrap) {
   };
   try {
     const VB = require(SRC);
-    for (const key of Object.keys(wrap)) if (!seen.has(key)) throw new Error(key + ' is not a manifest module');
+    for (const key of Object.keys(wrap)) if (!seen.has(key)) throw new Error(key + ' is not a module of src/');
     return VB;
   } finally {
     delete globalThis.VB_AFTER_MODULE;
@@ -81,14 +81,16 @@ function patchableSource(text, key) {
 function loadPatchable(wrap, source = {}) {
   const { registerHooks, stripTypeScriptTypes } = require('module'),
     { fileURLToPath } = require('url');
-  const manifest = new Set(
-    JSON.parse(fs.readFileSync(path.join(SRC_DIR, 'manifest.json'), 'utf8')).map((f) => f.slice(0, -3)),
+  const modules = new Set(
+    require('../../tools/lib/modules.js')
+      .files()
+      .map((f) => f.slice(0, -3)),
   );
   const keyOf = (url) => {
     if (!url.startsWith('file:')) return null;
     const rel = path.relative(SRC_DIR, fileURLToPath(url)).split(path.sep).join('/');
     const key = rel.replace(/\.[jt]s$/, '');
-    return manifest.has(key) && key !== 'vb' ? key : null;
+    return modules.has(key) && key !== 'vb' ? key : null;
   };
   const hooks = registerHooks({
     load(url, context, next) {
@@ -114,8 +116,8 @@ function loadPatchable(wrap, source = {}) {
   };
   try {
     const VB = require(SRC);
-    for (const key of Object.keys(wrap)) if (!seen.has(key)) throw new Error(key + ' is not a manifest module');
-    for (const key of Object.keys(source)) if (!setters.has(key)) throw new Error(key + ' is not a manifest module');
+    for (const key of Object.keys(wrap)) if (!seen.has(key)) throw new Error(key + ' is not a module of src/');
+    for (const key of Object.keys(source)) if (!setters.has(key)) throw new Error(key + ' is not a module of src/');
     // VB['sim/x'].f = g sets the module's binding; reading goes to the module as before.
     for (const [key, set] of setters)
       if (Object.prototype.toString.call(VB[key]) === '[object Module]')

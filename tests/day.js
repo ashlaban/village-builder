@@ -207,7 +207,8 @@ for (const id of st.liveHouseholds) {
     { doneOf } = VB['sim/work'],
     { isOpen } = VB['sim/kinds'];
   const vital = (s, j) =>
-    KINDS[j.kind].vital === true || (typeof KINDS[j.kind].vital === 'function' && KINDS[j.kind].vital(s, j));
+    KINDS[j.kind].rhythm?.vital === true ||
+    (typeof KINDS[j.kind].rhythm?.vital === 'function' && KINDS[j.kind].rhythm.vital(s, j));
   const reaping = (announced) => {
     const s = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 });
     s.makeFields = false;

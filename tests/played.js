@@ -138,7 +138,7 @@ function village(play, auto) {
   const runs = [true, false].map((play) => {
     const v = village(play, false);
     assert.strictEqual(
-      Sim.plan(v.st, 0, 'add', { foundation: v.f.house }),
+      Sim.plan(v.st, 0, 'add', { stonebase: v.f.house }),
       true,
       `the foundation authored (${play ? 'played' : 'unplayed'})`,
     );

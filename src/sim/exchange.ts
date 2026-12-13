@@ -28,6 +28,7 @@ import * as Stores from './stores.ts';
 import { floorOf, dailyNeed, servedLast } from './hunger.ts';
 import { daysOfFood } from './foodneed.ts';
 import * as Offers from './offers.ts';
+import { jobs } from './tasks.ts';
 // sim/stores and sim/relations, its worth booked as goodwill between the two holders (VB-217); a household's want of a cow, the deal or
 // the start in life that meets it and the job that leads the animal home (VB-390); whom a household deals with first, its kin
 
@@ -446,8 +447,8 @@ Rules.contribute({
   },
 });
 // A keeping good is worth its customary worth to a taker with no need of it, for the quanta that keep what it holds to pass on within
-// KEEPING.cap rations' worth (one back load; design.md, The fair, Keeping goods).
-const KEEPING = { cap: 30 };
+// KEEPING.cap rations' worth (design.md, The fair, Keeping goods: 100, Kim 12 Dec 2026; was 30: the fair's worth a household +35%).
+const KEEPING = { cap: 100 };
 const needCtx: NeedCtx = {
   hh: null,
   good: null,
@@ -677,6 +678,7 @@ M_sim_methods.carry(KIND, 'lead', {
 });
 
 const X_PAGE = ['explainAllowance', 'giftWarning'] as const;
+jobs('sim/exchange', { lead: KIND }, { lead: [520, ['farmAfterPlans', 200]] });
 export {
   X_PAGE as PAGE,
   carrierOf,
@@ -696,5 +698,4 @@ export {
   cowWanted,
   reviewWant,
   startInLife,
-  KIND,
 };

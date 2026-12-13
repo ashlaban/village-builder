@@ -118,7 +118,7 @@ function layRents(st: State) {
 }
 // An heir who dies before its house stands: its fields go back to the farm they were split from (the title ends), and the rent still
 // owed it lapses. (Who inherits an heir's land in turn is not said by design.md: noted, VB-034.)
-on('died', (st: State, { pawn }) => {
+on('died', 'sim/heirland', (st: State, { pawn }) => {
   if (st.titles && st.titles.size)
     for (const [key, t] of [...st.titles])
       if (t.owner.type === 'pawn' && t.owner.id === pawn) {

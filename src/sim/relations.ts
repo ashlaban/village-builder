@@ -265,11 +265,11 @@ function remember(st: State, a: number, b: number, kind: string, gain?: number) 
   } else r.mem[kind] = { v, t: st.t };
   touch(st, a, b);
 }
-on('claimTaken', (st: State, e) => remember(st, e.loser, e.taker, 'claim'));
-on('borderLost', (st: State, e) => remember(st, e.loser, e.winner, 'border'));
-on('bullLent', (st: State, e) => remember(st, e.borrower, e.lender, 'bull'));
-on('cattleInCrop', (st: State, e) => remember(st, e.holder, e.keeper, 'crop'));
-on('helped', (st: State, e) => helped(st, e));
+on('claimTaken', 'sim/relations', (st: State, e) => remember(st, e.loser, e.taker, 'claim'));
+on('borderLost', 'sim/relations', (st: State, e) => remember(st, e.loser, e.winner, 'border'));
+on('bullLent', 'sim/relations', (st: State, e) => remember(st, e.borrower, e.lender, 'bull'));
+on('cattleInCrop', 'sim/relations', (st: State, e) => remember(st, e.holder, e.keeper, 'crop'));
+on('helped', 'sim/relations', (st: State, e) => helped(st, e));
 // Helpers gave e.hours of help to household e.household (sim/hands; VB-106, VB-470): each knows each adult there better, by
 // MATCH.help.tie for each tieHours given, and both remember working together; the helper's life tells of the farm helped, once a day for a farm.
 // Credit follows the pawn who acted (VB-704; Kim, 16 Nov): the hours' worth (GOODWILL.hour a work hour) is booked to the helper, owed

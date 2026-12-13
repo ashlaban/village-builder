@@ -126,7 +126,7 @@ for (const src of [
 }
 // A malformed declaration must never turn an owned field into a freely writable field.
 const { validateOwners } = require('../tools/owner-policy.js');
-const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/manifest.json'), 'utf8'));
+const manifest = require('../tools/lib/modules.js').loadOrder();
 const context = {
   modules: new Set(manifest.map((f) => f.replace(/\.[jt]s$/, ''))),
   entities: new Set(Object.keys(OWNERS.fields).map((f) => f.split('.')[0])),

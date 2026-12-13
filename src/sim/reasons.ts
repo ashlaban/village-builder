@@ -60,7 +60,7 @@ function windowLeft(st: State, j: Job, c: Cal) {
 // a kind that falls due each day (`window`). Read from the kind's record and the head's own figures.
 function cause(st: State, j: Job, c: Cal) {
   const K = KINDS[j.kind];
-  if (K.late) return 'to be done before the day is out';
+  if (K.rhythm?.late) return 'to be done before the day is out';
   const left = windowLeft(st, j, c);
   if (left !== null && left <= REASONS.closing) {
     const W = WINDOWS[j.kind],
@@ -177,7 +177,7 @@ function reasonOf(st: State, id: number): Reason | null {
       return { by: 'village', ...(head !== null && place ? { head, place } : {}), why: why || null };
     if (!place) return { by: played && unplanned(st, id) ? 'player' : 'self', why: why || 'taken without the plan' };
     // a task with a deadline today put first in its hand's list is the head's call (sim/jobs allot)
-    if (K.late && i === 0) return { by: 'call', head, place, why: why || 'due today' };
+    if (K.rhythm?.late && i === 0) return { by: 'call', head, place, why: why || 'due today' };
     return { by: 'day', head, place, why: why || planned(st, j) };
   }
   if (a.occasion !== null && a.occasion !== undefined) {

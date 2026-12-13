@@ -229,7 +229,7 @@ console.log(`  moved on day ${moved}; at most ${lodged} lodged; saves at ${Objec
     "the farm's own site stands beside the staked one",
   );
   const keys = [];
-  Sites.siteWork(t.st, null, null, { hour: 8 }, (key) => keys.push(key));
+  VB['sim/tasks'].sharedRuleOf('sim/sites', 'siteWork')(t.st, null, null, { hour: 8 }, (key) => keys.push(key));
   check(
     keys.some((k) => k.startsWith(`site:s${t.s.id}.`)) && !keys.some((k) => k.startsWith(`site:s${own.id}.`)),
     `the island's site work posts nothing for a farm's own site (${keys})`,

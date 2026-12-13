@@ -29,6 +29,7 @@ const base = {
   available: undefined,
   stages: undefined,
   urgency: undefined,
+  worth: undefined,
   again: undefined,
 };
 Object.assign(KINDS, {

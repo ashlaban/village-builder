@@ -85,7 +85,7 @@ function takeIfUnplayed(st: State, b: Betrothal) {
     spouseOf(st, b.man) === b.woman
   );
 }
-on('betrothed', (st: State, d: { man: number; woman: number }) => {
+on('betrothed', 'sim/betrothal', (st: State, d: { man: number; woman: number }) => {
   const b = betrothedOf(st, d.man);
   if (b) takeIfUnplayed(st, b);
 });

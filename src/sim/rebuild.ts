@@ -7,6 +7,7 @@ import * as Projects from './projects.ts';
 import * as Stores from './stores.ts';
 import { declare } from './makings.ts';
 import { houseStructure, newHouse } from './house.ts';
+import { jobs } from './tasks.ts';
 // end of its structure a lived-in house is built anew where it stands: the making `rebuild` (a project of the household at its house,
 // its stages the job kinds rebuildwalls and rebuildroof, the walls waiting for their timber; the household lives in the old house
 // meanwhile), weighed by the head once a year (its look); with the roof on, the house is whole again (both conditions, sim/house
@@ -81,4 +82,5 @@ const KINDS = stageKinds(
     ['rebuildroof', 'Roofing the rebuilt house', 'Roof the house', 'mallet', ['house']],
   ],
 );
+jobs('sim/rebuild', KINDS, { rebuildwalls: 970, rebuildroof: 980 });
 export { REBUILD, KINDS, STAGES, rebuildWhy };

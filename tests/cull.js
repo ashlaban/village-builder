@@ -1,7 +1,7 @@
 // @suite integration
-// The cull is the head's (VB-679): the verb `cull` chooses which animals go this autumn. With no list the count's rule chooses, as every
+// The cull is the head's (VB-679): the verb `cull` chooses which animals go to slaughter. With no list the count's rule chooses, as every
 // head does on the count day (sim/clock's autumn counts issue it); a played head may choose otherwise, its list replacing the count's.
-// Only the head, in autumn from the count day, and only its own animals. On the small island of tests/lib/probe.js.
+// Only the head, at any time of the year, and only its own animals. On the small island of tests/lib/probe.js.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -19,8 +19,8 @@ const cattle = H.herdOf(st, hh, 'cattle'),
 const cull = (actor, args, target = hh.id, source = 'player') =>
   issue(st, { actor, verb: 'cull', target, args, source });
 const marked = () => H.herdsOf(st, hh).reduce((s, hd) => s + hd.cull.length, 0);
-// out of season: refused
-assert.ok(/autumn/.test(cull(head)), 'refused before the count day');
+// out of the autumn: chosen too (Kim, 12 Dec 2026: cull any time), then the count's rule again on the count day
+assert.strictEqual(cull(head, { animals: [] }), true, 'chosen before the count day');
 // to the count day (the clock's counts run at its start): every head's count is the verb's, by the rule
 Sim.advance(st, HERD.countDay * DAY + 1 - st.t);
 const ruled = marked();

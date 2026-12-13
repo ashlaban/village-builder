@@ -13,7 +13,7 @@ const { tinyWorld } = require('./lib/tiny.js'),
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
 const st = Sim.seed(tinyWorld(rows), 7, 'founders');
 st.naturalDeaths = false;
-const CARRIED = ['plant', 'harvest', 'hay', 'fell', 'firewood'];
+const CARRIED = ['plant', 'harvest', 'hay', 'wood', 'firewood'];
 const seen = new Set();
 let most = 0;
 for (let d = 0; d < 120; d++) {

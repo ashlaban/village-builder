@@ -75,7 +75,7 @@ const raise = (st, hh, site, maker) =>
   const { st, hh, site, brook, grown } = scene();
   const [x, y] = grown;
   check(
-    KINDS.boothwater && KINDS.boothwater.vital && VB['sim/doing'].carriesTo('boothwater') === 'booth',
+    KINDS.boothwater && KINDS.boothwater.rhythm?.vital && VB['sim/doing'].carriesTo('boothwater') === 'booth',
     'the kind boothwater, lived by, carried to its site',
   );
   to(st, 5);

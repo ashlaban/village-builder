@@ -584,7 +584,7 @@ const BLOCK = { 'st.households[]': 'household', 'st.farmsteads[]': 'farmstead', 
 let writesMap = null;
 const writes = () => writesMap || (writesMap = Writes.build());
 function stateFields(known = null) {
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8'));
+  const manifest = require('./lib/modules.js').loadOrder();
   known = known || new Set(writes().fields.map((f) => f.field));
   const out = new Map();
   for (const f of manifest) {
@@ -780,9 +780,9 @@ function grainReads(ast, src) {
 const ADD = new Set(['+=', '++', 'push', 'unshift']),
   TAKE = new Set(['-=', '--', 'filter', 'splice', 'shift', 'pop']);
 function build() {
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8')).filter(
-    (f) => f !== 'vb.ts',
-  );
+  const manifest = require('./lib/modules.js')
+    .loadOrder()
+    .filter((f) => f !== 'vb.ts');
   const keyOf = (f) => f.replace(/\.[jt]s$/, ''),
     map = writes(),
     byField = new Map(map.fields.map((f) => [f.field, f]));
@@ -932,7 +932,7 @@ if (require.main === module) {
 // module that has the line (VB-1941; it was the table NOT_STOCKS here): [{field, why, where}], from every module of the manifest.
 function notStocks() {
   const out = [];
-  for (const f of JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8')))
+  for (const f of require('./lib/modules.js').loadOrder())
     readSource('src/' + f)
       .split('\n')
       .forEach((line, i) => {

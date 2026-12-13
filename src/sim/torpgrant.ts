@@ -151,7 +151,7 @@ function handOnUntaken(st: State, hh: Household) {
       });
 }
 // The roof on a household's torp (sim/cottageplan): its head decides; a head not played at its season review.
-on('torpRoofed', (st: State, d) => {
+on('torpRoofed', 'sim/torpgrant', (st: State, d) => {
   const hh = d.plan.by === undefined ? null : st.households[d.plan.by];
   if (!hh || hh.dissolved || hh.holder === null) {
     issue(st, {
@@ -174,6 +174,6 @@ on('torpRoofed', (st: State, d) => {
   handOnUntaken(st, hh);
 });
 // At a household's season review (after sim/choices' review has weighed the grants): a torp nobody can take is handed on.
-on('seasonJudged', (st: State, d) => handOnUntaken(st, d.hh));
+on('seasonJudged', 'sim/torpgrant', (st: State, d) => handOnUntaken(st, d.hh));
 
 export { GRANT, torpsOf, granteesOf, bookHerd };

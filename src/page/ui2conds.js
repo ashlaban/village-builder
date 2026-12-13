@@ -306,9 +306,9 @@ conditionAlert('store', {
       STORE_GOODS.filter(({ k }) => k !== 'fuel' && O[k] && O[k].state !== 'none')
         .map((g) => ({ ...g, O, house: f.house, empty: O[g.k].parts.store <= 0 && (O[g.k].parts.need[0] || 0) > 0 }))
         .filter((x) => x.empty || x.O[x.k].state !== 'safe')
-        // hay short: cull what cannot make it through the winter (Kim, 12 Dec 2026: an important mechanic), the slaughter the count
-        // marked and the household's ways suggest; the playtest of 12 Dec: both hay alerts led to the house, which has no fix
-        .map((x) => ({ ...x, cull: x.k === 'hay' ? laneSuggested().find((j) => j.kind === 'slaughter') : null }))
+        // hay short: cull what cannot make it through the winter (Kim, 12 Dec 2026: an important mechanic; cull any time, the warning
+        // before the winter): the Cull act on the house's ring is its fix, and its button opens the cull's panel (page/ui2cull)
+        .map((x) => ({ ...x, cull: x.k === 'hay' && cullable(hh) }))
     );
   },
   key: (x) => x.k,
@@ -319,9 +319,8 @@ conditionAlert('store', {
     line: empty
       ? `${name}: none left in store, and it is needed now`
       : `${name} ${lastsWords(O, k)}, even with the plan${cull ? ': cull what the hay cannot carry' : ''}`,
-    go: cull
-      ? { pc: `s:${cull.key}`, icon: actIcon(KIND_ICON.slaughter || 'hoe'), label: 'Cull', say: 'Slaughter, suggested' }
-      : { tile: house, chain: null },
+    go: cull ? { tile: house, cull: true } : { tile: house, chain: null },
+    ...(cull ? { fix: { tile: house, hud: 'cull' } } : {}),
   }),
 });
 // info: a gathering of the played pawn's village is on, or the fair (Kim, 6 Dec: the notice as it begins), the newest; dismissable, by

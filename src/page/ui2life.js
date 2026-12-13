@@ -328,6 +328,7 @@ function lifeTick() {
   for (const id of [me, dead]) if (id >= 0 && st.pawns[id].household !== null) hhs.add(st.pawns[id].household);
   const begun = me >= 0 ? Sim.gatherings(st, me, life.gseen) : []; // its own list of those seen, apart from the toasts'
   if (!fresh.length && !begun.length) return;
+  redraw('year'); // their badges in the column at once, though the card pauses the game (page/ui2kit needsRead)
   for (const g of begun) {
     const row = lifeGatheringRow(g, me, hhs);
     if (lifeOff.has('gathering')) continue;
@@ -571,8 +572,10 @@ function lifeBadgeDismiss(e) {
 function lifeAge(ms) {
   if (life.st !== st) return;
   for (const r of life.recent) r.shown = (r.shown || 0) + ms;
-  if (life.recent.some((r) => r.shown >= ALERT_SHOW && !(life.open && life.open.rows.includes(r))))
+  if (life.recent.some((r) => r.shown >= ALERT_SHOW && !(life.open && life.open.rows.includes(r)))) {
     life.recent = life.recent.filter((r) => r.shown < ALERT_SHOW || (life.open && life.open.rows.includes(r)));
+    redraw('year'); // the column, which reads the game again only per quarter game hour or player act (page/ui2kit needsRead)
+  }
 }
 // Options: a switch a kind (Kim: every kind can be turned off), kept in this browser as the theme is.
 function drawLifeOptions() {

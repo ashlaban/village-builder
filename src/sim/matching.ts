@@ -21,7 +21,7 @@ import { reserved } from './stores.ts';
 import { dailyNeed } from './hunger.ts';
 import * as M_sim_offers from './offers.ts';
 import { heldBy } from './offers.ts';
-import { heirRanking } from './heirranking.ts';
+import { heirRanking, firstHeir } from './heirranking.ts';
 import { heirFor } from './heirs.ts';
 import * as M_sim_tenancy from './tenancy.ts';
 import { foodSum, FOOD_LASTING } from './foodneed.ts';
@@ -203,6 +203,19 @@ function homeOk(st: State, h: number, m: Pawn, f: Pawn) {
   const coming = (m.household === h ? 0 : 1) + (f.household === h ? 0 : 1);
   return hh.members.length + coming <= roomOf(st.farmsteads[hh.farmstead]);
 }
+// A ranking read for household h by `read(deps)`, kept in `memo`, the pawns it read noted in `readers` (matchRules touched clears by them).
+function kept<T>(readers: Map<number, Set<number>>, memo: Map<number, T>, h: number, read: (deps: Set<number>) => T) {
+  if (!memo.has(h)) {
+    const deps = new Set<number>();
+    memo.set(h, read(deps));
+    for (const id of deps) {
+      const r = readers.get(id);
+      if (r) r.add(h);
+      else readers.set(id, new Set([h]));
+    }
+  }
+  return memo.get(h) as T;
+}
 // Where each pawn would live if married (placeIfMarried), memoized with the heir rankings it reads (`rank(h)`, heirRanking ranked afresh,
 // VB-277) until `clear()`, which a village's round calls after each marriage or handover it makes: ranking every farm's heirs for every
 // pair of candidates made the round cost about a second at populous medium. `homeFor(m, f, cu)`: where a couple would
@@ -216,27 +229,24 @@ function homeOk(st: State, h: number, m: Pawn, f: Pawn) {
 // marriages fall after a bad harvest (the preventive check). A home with fewer than two adults needs no means: a lone holder, or a
 // widow with small children, needs the spouse's hands. Memoized per household until clear().
 function matchRules(st: State) {
-  const ranks = new Map(),
+  const ranks = new Map<number, number[]>(),
+    firsts = new Map<number, number | undefined>(),
     places = new Map(),
     handed = new Map(),
     means = new Map();
-  const readers = new Map(); // pawn id -> the households whose cached ranking read that pawn
+  const readers = new Map<number, Set<number>>(); // pawn id -> the households whose cached ranking read that pawn
   // the pawns first in line for a vacant tenancy (sim/tenancy, VB-317): a home under 'land', where they live until it is mended
   let tenants: ReturnType<typeof M_sim_tenancy.firstTenants> | null = null;
   const tenant = (id: number) => (tenants || (tenants = M_sim_tenancy.firstTenants(st))).has(id);
-  const rank = (h: number) => {
-    if (!ranks.has(h)) {
-      const deps = new Set<number>();
-      ranks.set(h, heirRanking(st, st.households[h], null, false, null, deps));
-      for (const id of deps) {
-        if (readers.has(id)) readers.get(id).add(h);
-        else readers.set(id, new Set([h]));
-      }
-    }
-    return ranks.get(h);
-  };
+  const rank = (h: number) =>
+    kept(readers, ranks, h, (deps) => heirRanking(st, st.households[h], null, false, null, deps));
+  // the first of rank(h) alone (firstHeir: the same one, cheaper), read where only the first counts (place, homeBy)
+  const first = (h: number) =>
+    ranks.has(h)
+      ? (ranks.get(h) as number[])[0]
+      : kept(readers, firsts, h, (deps) => firstHeir(st, st.households[h], deps));
   const clear = () => {
-    for (const m of [ranks, places, handed, means, readers]) m.clear();
+    for (const m of [ranks, firsts, places, handed, means, readers]) m.clear();
     tenants = null;
   };
   // After a marriage that moved only `pawns` (neither holds a farm) between households `homes`: the rankings of those homes and of every
@@ -244,7 +254,10 @@ function matchRules(st: State) {
   const touched = (pawns: number[], homes: number[]) => {
     const hs = new Set(homes);
     for (const id of pawns) for (const h of readers.get(id) || []) hs.add(h);
-    for (const h of hs) ranks.delete(h);
+    for (const h of hs) {
+      ranks.delete(h);
+      firsts.delete(h);
+    }
     for (const id of pawns) places.delete(id);
     for (const id of [...places.keys()]) {
       const q = st.pawns[id].household;
@@ -263,7 +276,7 @@ function matchRules(st: State) {
         id,
         held
           ? held.household
-          : hh && !hh.dissolved && (hh.holder === id || rank(hh.id)[0] === id || tenant(id))
+          : hh && !hh.dissolved && (hh.holder === id || first(hh.id) === id || tenant(id))
             ? hh.id
             : null,
       );
@@ -295,8 +308,8 @@ function matchRules(st: State) {
   // A place that is only a vacant tenancy in prospect yields to the other's farm.
   const homeBy = (m: Pawn, f: Pawn, cu: Practice, pm: number | null = place(m.id), pf: number | null = place(f.id)) => {
     if (cu.residence === 'land' && pm !== null && pf !== null) {
-      const lm = tenant(m.id) && st.households[pm].holder !== m.id && rank(pm)[0] !== m.id,
-        lf = tenant(f.id) && st.households[pf].holder !== f.id && rank(pf)[0] !== f.id;
+      const lm = tenant(m.id) && st.households[pm].holder !== m.id && first(pm) !== m.id,
+        lf = tenant(f.id) && st.households[pf].holder !== f.id && first(pf) !== f.id;
       if (lm !== lf) return lm ? pf : pm;
     }
     if (cu.residence === 'land') return pm !== null && pf !== null ? both(m, f, pm, pf) : pm !== null ? pm : pf;

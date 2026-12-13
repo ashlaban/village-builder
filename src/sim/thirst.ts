@@ -6,6 +6,7 @@ import { DAY } from './rules.ts';
 import * as M_sim_roles from './roles.ts';
 import { emit } from './events.ts';
 import { age } from './records.ts';
+import { jobs } from './tasks.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -76,7 +77,7 @@ const KINDS = {
     hours: THIRST.sip,
     hands: 1,
     type: 'household',
-    vital: true,
+    rhythm: { vital: true },
     // by the curb of a well, else at the water's edge
     spot: (st: State, a: Agent, j: Job) => {
       const w = st.w;
@@ -95,4 +96,5 @@ const KINDS = {
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 VB.migration(40, loaded); // a save from before a pawn's own thirst loads as having drunk (VB-1585)
 const X_PAGE = [['thirstLine', 'line']] as const;
+jobs('sim/thirst', KINDS, { drink: 820 });
 export { THIRST, KINDS, thirst, thirsty, drank, goes, dayEnd, loaded, line, X_PAGE as PAGE };

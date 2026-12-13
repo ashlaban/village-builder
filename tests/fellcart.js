@@ -17,12 +17,12 @@ const hh = st.households[st.pawns[id].household],
   f = st.farmsteads[hh.farmstead];
 let tile = -1;
 for (const [t, d] of bfs(st.w, f.house, 5, walkable(st.w)).dist)
-  if (d >= 2 && st.w.trees[t] >= 20 && K.goalWhy(st, id, 'fell', t) === null) {
+  if (d >= 2 && st.w.trees[t] >= 20 && K.goalWhy(st, id, 'wood', t) === null) {
     tile = t;
     break;
   }
 assert(tile >= 0, 'a wooded tile to fell');
-assert.strictEqual(Sim.plan(st, id, 'add', { fell: tile, n: 8 }), true);
+assert.strictEqual(Sim.plan(st, id, 'add', { wood: tile, n: 8 }), true);
 // on to the first moment its pawn is at the woods with the household's cart out and timber felled there
 const at = () => (st.lying || []).some((l) => l.tile === tile && l.kind === 'wood' && l.owner.id === hh.id);
 let k = 0;
@@ -32,15 +32,15 @@ assert(k < 600, 'the pawn took the cart to the woods and felled');
 VB['sim/agents'].release(st, st.agents[id]);
 const left = () => hh.carts.some((c) => c.at && c.at.tile === tile);
 assert(left(), 'its cart stands at the woods');
-const S = K.goalSteps(st, hh.id, 'fell', tile);
+const S = K.goalSteps(st, hh.id, 'wood', tile);
 assert.deepStrictEqual(
   S.steps.map((s) => s.kind),
   ['leftCart', 'wood'],
   `the fell task lists the cart's fetching first: ${S.steps.map((s) => s.kind)}`,
 );
-for (let d = 0; d < 8 && Sim.planView(st, id).tasks.some((t) => t.kind === 'fell'); d++) Sim.advance(st, Sim.DAY);
+for (let d = 0; d < 8 && Sim.planView(st, id).tasks.some((t) => t.kind === 'wood'); d++) Sim.advance(st, Sim.DAY);
 const P = Sim.planView(st, id);
-assert(!P.tasks.some((t) => t.kind === 'fell'), 'the fell task ended');
+assert(!P.tasks.some((t) => t.kind === 'wood'), 'the fell task ended');
 assert.strictEqual(P.last && P.last.which, 'home', `it ended home: ${JSON.stringify(P.last)}`);
 assert(!left(), 'and the cart is home');
 console.log(`fellcart: the cart left at ${tile} fetched as the fell task's own step; the task ended home`);

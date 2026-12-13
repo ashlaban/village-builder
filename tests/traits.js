@@ -10,7 +10,7 @@ const T = VB['sim/traits'],
   P = VB['sim/plans'],
   { dailyBirths } = VB['sim/births'],
   { killPawn } = VB['sim/lifecycle'];
-const { YEAR, DAY, SEASON_DAYS, HERD, cal } = VB['sim/rules'];
+const { YEAR, DAY, SEASON_DAYS, cal } = VB['sim/rules'];
 const { tinyWorld, tinyState } = require('./lib/tiny.js'),
   { checkState } = require('./lib/invariants.js'),
   { templateHeads } = require('./lib/heads.js');
@@ -333,7 +333,7 @@ const born = (st, hh) => {
     return [Tg.wood[c.season], Tg.hayWinters];
   };
   const c = cal(st.t);
-  assert.deepStrictEqual(at(0.1, c), [goal(c), 2], 'a head that reacts plans by the template');
+  assert.deepStrictEqual(at(0.1, c), [goal(c), 1.5], 'a head that reacts plans by the template');
   const left = SEASON_DAYS - c.sday;
   const [w1] = at(0.5, c);
   assert.ok(near(w1, goal(c) + E.woodUse[c.season] * left), `to the season's end: ${w1}`);
@@ -343,18 +343,13 @@ const born = (st, hh) => {
     `a season further: ${w2}`,
   );
   const back = at(0.1, c);
-  assert.ok(near(back[0], goal(c)) && near(back[1], 2), 'and back: the projection is taken off at the next review');
-  // in autumn, a far-seeing head looks into the winter's stall days
+  assert.ok(near(back[0], goal(c)) && near(back[1], 1.5), 'and back: the projection is taken off at the next review');
+  // in autumn, a far-seeing head adds nothing to the hay for the winter's stall days: the reserve holds the coming winter (Kim, 12 Dec)
   st.t = (2 * SEASON_DAYS + 1) * DAY + 8;
   const au = cal(st.t);
   P.reviewed(st, plan, au, 'store');
   const [, hay] = at(0.9, au);
-  let stall = 0;
-  for (let d = 0; d < 2 * SEASON_DAYS - au.sday; d++) {
-    const doy = (au.doy + d) % 48;
-    if (doy >= HERD.stall[0] || doy < HERD.stall[1]) stall++;
-  }
-  assert.ok(stall > 0 && near(hay, 2 + stall / HERD.stallDays), `the hay for the stall days ahead: ${hay}`);
+  assert.ok(near(hay, 1.5), `no hay projected for the stall days ahead: ${hay}`);
   // the bias multiplies the plan's targets, not the template's, from the next season's plan
   plan.head.bias = { wood: 0.8, hay: 1.2, seed: 0.9, fields: 1 };
   setSkill(st, hh.holder, 0.1);
@@ -363,7 +358,7 @@ const born = (st, hh) => {
   P.reviewed(st, plan, wi, 'store');
   assert.ok(
     near(Tg.wood[wi.season], 0.8 * goal(wi)) &&
-      near(Tg.hayWinters, 2.4) &&
+      near(Tg.hayWinters, 1.8) &&
       near(Tg.seed, 0.9 * VB['sim/crops'].CROPS.barley.seed),
     "the head's targets",
   );
@@ -371,16 +366,16 @@ const born = (st, hh) => {
   P.reviewed(st, other, wi, 'store');
   const V = Sim.headView(st, hh.id);
   assert.ok(
-    near(V.targets.wood.custom, goal(wi)) && V.targets.hay.custom === 2,
+    near(V.targets.wood.custom, goal(wi)) && V.targets.hay.custom === 1.5,
     "the custom's targets beside the head's",
   );
   assert.ok(V.head.horizon === 0 && V.head.keepsOrder, "the head's horizon in the view");
 }
 // the horizon on a season's first day, worked by hand (VB-254, as Decided: a poor head reacts, a good one projects ahead; VB-485's
 // replacement withdrawn): ECON.woodUse is u loads a day by season, 12 days a season; the stall is from day 32 to day 5 of the year, 21
-// days a winter. Spring's first day (day 0): a head that reacts wants the template's woodTarget loads and 2 winters; one to the season's
-// end woodTarget + u[0] × 12 and 2 + 5/21 (days 0 to 4 stalled); one a season further + u[1] × 12 and the same hay (summer has no stall).
-// Autumn's first day (day 24): woodWinter; + u[2] × 12 and 2 + 4/21 (days 32 to 35); + u[3] × 12 and 2 + 16/21 (days 32 to 47).
+// days a winter. Spring's first day (day 0): a head that reacts wants the template's woodTarget loads; one to the season's end
+// woodTarget + u[0] × 12; one a season further + u[1] × 12. Autumn's first day (day 24): woodWinter; + u[2] × 12; + u[3] × 12. Hay is
+// the template's 1.5 winters for every head: the stall days ahead are not projected (Kim, 12 Dec).
 {
   const st = templateHeads(VB, make()),
     hh = st.households[0],
@@ -396,15 +391,15 @@ const born = (st, hh) => {
   st.t = YEAR + 8;
   assert.strictEqual(cal(st.t).doy, 0);
   const { woodTarget: T0, woodWinter: W0, woodUse: u } = st.ECON;
-  same(at(0.1), [T0, 2], 'spring: a head that reacts wants the template');
-  same(at(0.5), [T0 + u[0] * 12, 2 + 5 / 21], "spring: to the season's end");
-  same(at(0.9), [T0 + (u[0] + u[1]) * 12, 2 + 5 / 21], 'spring: a season further');
+  same(at(0.1), [T0, 1.5], 'spring: a head that reacts wants the template');
+  same(at(0.5), [T0 + u[0] * 12, 1.5], "spring: to the season's end");
+  same(at(0.9), [T0 + (u[0] + u[1]) * 12, 1.5], 'spring: a season further');
   st.t = YEAR + 24 * DAY + 8;
   assert.strictEqual(cal(st.t).doy, 24);
-  same(at(0.1), [W0, 2], 'autumn: a head that reacts wants the template');
-  same(at(0.5), [W0 + u[2] * 12, 2 + 4 / 21], "autumn: to the season's end");
-  same(at(0.9), [W0 + (u[2] + u[3]) * 12, 2 + 16 / 21], 'autumn: a season further, into the winter');
-  same(at(0.1), [W0, 2], 'and back: the projection is taken off at the next review');
+  same(at(0.1), [W0, 1.5], 'autumn: a head that reacts wants the template');
+  same(at(0.5), [W0 + u[2] * 12, 1.5], "autumn: to the season's end");
+  same(at(0.9), [W0 + (u[2] + u[3]) * 12, 1.5], 'autumn: a season further, into the winter, the hay not');
+  same(at(0.1), [W0, 1.5], 'and back: the projection is taken off at the next review');
 }
 
 // a new head's bias reaches its targets at once, at the succession, not at the next seasonal plan (VB-485)
