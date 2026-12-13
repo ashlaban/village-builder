@@ -636,7 +636,7 @@ const frailOf = (st: State, p: Pawn) => {
 const hungerLoss = (st: State, p: Pawn) => (p.hunger > 0 ? HEALTH.drain * p.hunger * p.hunger * frailOf(st, p) : 0);
 const thirstLoss = (st: State, p: Pawn) => HEALTH.dry * frailOf(st, p);
 // ---- a dependant's charge (VB-1693; design.md, Principles: Whoever cannot keep itself is someone's charge) ----
-// A dependant: a living child under CHILD.from (7), who cannot draw its water, cook nor go for its own drink, or a pawn ill in bed
+// A dependant: a living child under AGES.child (7, sim/ages), who cannot draw its water, cook nor go for its own drink, or a pawn ill in bed
 // (pawn.ill, sim/deaths). A keeper: living, of 7 or over, not ill. Every dependant has a named minder, a keeper: by custom its mother,
 // else its father, if they keep and live in its household; else its household's eldest keeper; with none, its nearest kin that keeps
 // (a parent elsewhere, a grandparent, then a sibling), else the eldest keeper of its village, else of the island.

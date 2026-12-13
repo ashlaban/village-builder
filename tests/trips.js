@@ -172,15 +172,18 @@ for (const n of [3, 6]) {
   );
   check(r.hh.waterFor >= 19 && r.hh.dry === 0, `all 19 are covered (${r.hh.waterFor})`);
 }
-// ---- 4. a well by the door: the cart is not the cheaper, 12 people make two trips by hand of the drawing alone ----
+// ---- 4. a well by the door: the cart is not the cheaper, 12 people make trips by hand of the drawing alone ----
 {
   const r = fetchDay(12, 0, [handCart()]);
   check(r.f.water.tile === r.f.house && r.f.water.walk === 0, `the well by the door (${JSON.stringify(r.f.water)})`);
+  // a grown hand's trip covers WATER.hand, a child's (under youth, sim/ages) WATER.child: as many trips by hand as the 12 need
+  const covered = r.trips.reduce((s, t) => s + t.cover, 0),
+    n = r.trips.length;
   check(
-    r.trips.length === 2 && r.by('hand') === 2 && r.hh.carts[0].cond === 1,
-    `12 at a well by the door: two trips by hand (${JSON.stringify(r.trips)})`,
+    n >= 2 && r.by('hand') === n && covered >= 12 && covered - r.trips[n - 1].cover < 12 && r.hh.carts[0].cond === 1,
+    `12 at a well by the door: trips by hand until all are covered (${JSON.stringify(r.trips)})`,
   );
-  check(r.hours <= 2 * WATER.draw + 0.5, `in about ${2 * WATER.draw} hours (${r.hours})`);
+  check(r.hours <= n * WATER.draw + 0.5, `in about ${n * WATER.draw} hours (${r.hours})`);
 }
 // ---- 5. one of two trips made: the meal is cooked, and the day is dry by the part not covered ----
 {

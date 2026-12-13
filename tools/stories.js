@@ -19,7 +19,7 @@ function collector(VB, st) {
     { SOCIAL, tieOf } = VB['sim/ties'],
     R = VB['sim/relations'];
   const settlement = (p) => Sim.settlementIdOf(st, p),
-    adultOf = (p) => p.alive && p.age >= SOCIAL.account;
+    adultOf = (p) => p.alive && p.age >= VB['sim/ages'].AGES.youth;
   const from = st.t,
     count0 = { storyMade: VB.count.storyMade, storyWeighed: VB.count.storyWeighed, storyTold: VB.count.storyTold };
   let seen = st.storySeq ?? 0;

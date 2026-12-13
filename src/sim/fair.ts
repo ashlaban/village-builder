@@ -34,6 +34,7 @@ import { needValue, propriety, spares, KEEPING } from './exchange.ts';
 import * as Carts from './carts.ts';
 import { onDealing } from './gifts.ts';
 import { bed, travelling, placeOf, tileAt } from './pose.ts';
+import { ofAge } from './ages.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -220,14 +221,14 @@ function unpackLot(st: State, hh: Household, x: Lot) {
   tally(st, x.good).home += x.n;
 }
 // The dealer of household hh sets out for the gathering (sim/gathering's 'gatheringSetOut', as it takes its pack): the household's first
-// goer of GATHERING.adult or more loads its margin, the goods that cost it least by need against their worth first, a quantum while
+// goer of age (sim/ages) loads its margin, the goods that cost it least by need against their worth first, a quantum while
 // giving it up costs no more than FAIR.bring times its worth, up to a back load (TRAVEL.load) less FAIR.room for what it takes. One with
 // nothing to spare carries none.
 function loadUp(st: State, d: { pawn: number; household: number | null; until: number }) {
   if (d.household === null) return; // a pawn of no household deals for none
   const p = st.pawns[d.pawn],
     hh = st.households[d.household];
-  if (!p.alive || p.load || age(st, p) < GATHERING.adult || hh.dissolved) return;
+  if (!p.alive || p.load || !ofAge(st, p) || hh.dissolved) return;
   const f = fairOf(st);
   if (f.loads.some((id: number) => st.pawns[id].load?.household === hh.id)) return;
   const order: [number, string][] = [];

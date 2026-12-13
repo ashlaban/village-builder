@@ -1,6 +1,7 @@
 // @sys sim/ages [kernel]: the stages of life (Kim, 13 December 2026): which stage a pawn is in, whether it is a working hand, and the ration
 // it eats; every age limit of the game is one of these stages, so a module asks here rather than compare an age with a number of its own
 import type { Pawn, State } from '../types.ts';
+import { YEAR } from './rules.ts';
 
 // @tunable AGES: the stages of life, each from the age it starts at (VB-686; Kim, 13 December 2026: one table, the modules ask it).
 //   small child under `child`: takes no work, walks barefoot, is fetched when it moves, draws no water of its own.
@@ -11,11 +12,10 @@ import type { Pawn, State } from '../types.ts';
 //   old from `old` (60): no longer a working hand; a body tires.
 const AGES = Object.freeze({ child: 7, youth: 14, adult: 18, old: 60 });
 type Stage = 'small' | 'child' | keyof typeof AGES;
-type Aged = Pick<Pawn, 'age'>; // a pawn, or a view of one (sim/opportunities), or a pawn being made (sim/people)
+type Aged = Pick<Pawn, 'born'>; // a pawn, or a view of one (sim/opportunities), or a pawn being made (sim/people)
 type Now = Pick<State, 't'>;
-// The age of pawn p in whole years: pawn.age, set when it is made (sim/records person, sim/births) and once a day after
-// (sim/lifecycle dailyLife), so that every rule reads the same age through the day. st is asked for so that the reading may change here.
-const ageOf = (st: Now, p: Aged) => p.age;
+// The age of pawn p in whole years at the clock's hour, worked out from its birth: pawn.age is the day's copy (sim/lifecycle).
+const ageOf = (st: Now, p: Aged) => Math.floor((st.t - p.born) / YEAR);
 
 // The stage of pawn p now.
 function stage(st: Now, p: Aged): Stage {

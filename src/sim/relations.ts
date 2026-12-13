@@ -16,7 +16,7 @@ import { SOCIAL } from './ties.ts';
 import * as Traits from './traits.ts';
 import { partners, atHome } from './encounters.ts';
 import type { Near } from './encounters.ts';
-import { atLeast } from './ages.ts';
+import { atLeast, ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -191,9 +191,9 @@ const bondWord = (st: State, a: number, b: number) => {
 //   event. kind is a key of SOCIAL.memories; v the memory's value at its last event, at game hour t. Empty for the dead.
 // @state pawn.bands: Map of other pawn id to a's band towards it as last checked, 1 (close friend) or -1 (enemy), only for pairs in one,
 //   so reaching one is told once. Checked for the pair touched (touch), never by a pass over pairs; empty for the dead.
-// A pair with one below the age of account (SOCIAL.account; VB-1106): chemistry counts between them only where it is liking, and
+// A pair with one still a child (under youth, sim/ages; VB-1106): chemistry counts between them only where it is liking, and
 // cross words with the child are a scolding or a squabble, no quarrel. What happened between them is remembered as between any two.
-const small = (pa: Pawn, pb: Pawn) => pa.age < SOCIAL.account || pb.age < SOCIAL.account;
+const small = (st: State, pa: Pawn, pb: Pawn) => !atLeast(st, pa, 'youth') || !atLeast(st, pb, 'youth');
 const memNow = (st: State, kind: string, m: Stamped) => m.v * Math.max(0, 1 - (st.t - m.t) / (M[kind].days * DAY));
 const A = SOCIAL.affinity,
   affinity = (st: State, a: number, b: number, tie: number) => A.weight * compat(st, a, b) * Math.min(1, tie / A.known);
@@ -204,7 +204,7 @@ function opinionAt(st: State, a: number, b: number, tie: number) {
     k = bond(st, a, b),
     r = pa.rel.get(b);
   let o = affinity(st, a, b, tie);
-  if (o < 0 && small(pa, st.pawns[b])) o = 0; // nobody holds a small child's nature against it, nor does it yet hold another's (VB-1106)
+  if (o < 0 && small(st, pa, st.pawns[b])) o = 0; // nobody holds a small child's nature against it, nor does it yet hold another's (VB-1106)
   if (k) o += SOCIAL.situational[k];
   if (r) for (const kind in r.mem) o += memNow(st, kind, r.mem[kind]);
   if (GOODWILL.acts) o += gratitude(st, pa, b);
@@ -349,10 +349,10 @@ function forget(st: State, id: number) {
 
 // ---- talk: at its turn in the waking hours a pawn may start one talk, with a partner sim/encounters finds for it (VB-061, VB-521) ----
 const T = SOCIAL.talk;
-const young = (st: State, p: Pawn) => p.age >= T.young[0] && p.age <= T.young[1] && spouseOf(st, p.id) === null;
+const young = (st: State, p: Pawn) => ofAge(st, p) && p.age <= T.young && spouseOf(st, p.id) === null;
 const able = (st: State, a: Agent) => {
   const p = st.pawns[a.id];
-  return p.alive && p.age >= T.minAge && !a.carry;
+  return p.alive && atLeast(st, p, 'child') && !a.carry;
 };
 // Scratch for the hourly round (derived, not state): busy[id] === round marks a pawn talking this hour; found holds the partners of
 // one pawn (sim/encounters fills it).
@@ -493,9 +493,9 @@ function talk(st: State, a: Agent, b: Agent) {
 
 // Cross words become a quarrel (VB-520; design.md, The twelve traits: temper) at T.quarrel × the two tempers' sum, one draw of the talk
 // stream: both remember it (SOCIAL.memories.quarrel) and it is an event of the record, of i with j where i lives, for the stories to come.
-// Not with a child below the age of account (SOCIAL.account, VB-1106): cross words with one stay cross words, remembered by neither.
+// Not with a child (under youth, sim/ages; VB-1106): cross words with one stay cross words, remembered by neither.
 function quarrelMaybe(st: State, i: number, j: number) {
-  if (small(st.pawns[i], st.pawns[j])) return; // no draw
+  if (small(st, st.pawns[i], st.pawns[j])) return; // no draw
   if (rnd(st.rng.talk) >= T.quarrel * (Traits.of(st, i, 'temper') + Traits.of(st, j, 'temper'))) return;
   remember(st, i, j, 'quarrel');
   remember(st, j, i, 'quarrel');

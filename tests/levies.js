@@ -68,12 +68,12 @@ for (const id of hh.members) {
   if (id === hh.holder || id === spouse) {
     assert.strictEqual(L, null, `pawn ${id}, of the head pair: not levied`);
     seen.head++;
-  } else if (a < CHILD.from) {
+  } else if (a < VB['sim/ages'].AGES.child) {
     assert.strictEqual(L, null, `pawn ${id}, under 7: not levied`);
     seen.young++;
   } else if (p.retired) assert.strictEqual(L, 0, `pawn ${id}, an elder: no hours`);
   else if (a < 14) {
-    const hands = Math.min(1, CHILD.base + CHILD.perYear * (a - CHILD.from));
+    const hands = Math.min(1, CHILD.base + CHILD.perYear * (a - VB['sim/ages'].AGES.child));
     assert.ok(L > 0 && L <= 6 * hands + 1e-9, `pawn ${id}, a child of ${a}: 6 hours times its hands (${L})`);
     seen.child++;
   } else {
@@ -853,7 +853,8 @@ let fitSeen = '';
     }
     dropAll(`village:${fA.village}`);
   };
-  const adults = (hh) => hh.members.filter((id) => st.pawns[id].alive && age(st, st.pawns[id]) >= MATCH.help.minAge);
+  const adults = (hh) =>
+    hh.members.filter((id) => st.pawns[id].alive && age(st, st.pawns[id]) >= VB['sim/ages'].AGES.youth);
   const hand = adults(B)[0],
     today = () => Math.floor(st.t / DAY);
   quiet();
@@ -1418,7 +1419,7 @@ let fitSeen = '';
           owes: { days: 2 },
           source: 'debt',
         });
-      const h = CB.members.find((m) => s.pawns[m].alive && age(s, s.pawns[m]) >= MATCH.help.minAge),
+      const h = CB.members.find((m) => s.pawns[m].alive && age(s, s.pawns[m]) >= VB['sim/ages'].AGES.youth),
         ag = s.agents[h];
       const site = s.villages[fa.village].wood[0];
       assert.ok(site >= 0, `${kind}: a site`);

@@ -12,6 +12,7 @@ import { SOCIAL } from './ties.ts';
 import { balance, remember, memoryOf, balancesOf } from './relations.ts';
 import * as Obligations from './obligations.ts';
 import { dailyNeed } from './hunger.ts';
+import { ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -367,7 +368,7 @@ function clientsOf(st: State, hh: Household) {
 // tie breaks). One that follows its head through no bond of its own takes its own lord when it has a bond.
 function take(st: State, j: number) {
   const p = st.pawns[j];
-  if (!p.alive || p.age < 16) return;
+  if (!p.alive || !ofAge(st, p)) return;
   const l = lordOf(st, j);
   if (l !== null && bondTo(st, j, l)) return;
   const b = weightiest(st, j);

@@ -902,11 +902,10 @@ function levyWhy(st: State, actor: number, a: VerbArgs['levy']) {
   return null;
 }
 // A village's levy of D days split into its households' lots (design.md, Lots) by `rule`, the village's custom of lots: 'fields' (the
-// default: in proportion to the fields each holds, so one with none owes none), 'adults' (to its adults of LOT_AGE and over, not
+// default: in proportion to the fields each holds, so one with none owes none), 'adults' (to its members of youth and over (sim/ages), not
 // retired) or 'equal'. Whole days by the largest remainder, ties in turn by the household's id against the year; `room(id)`, where
 // given, the most a household may take more (OUTER.lotMax less its lots this season): the days past it go to the others in the same
 // way, and what none can take is left. [lots ([[household id, days]], by id), rest (days left unplaced)].
-const LOT_AGE = 15;
 VB.counter(
   'routineLots',
   "A routine's levy split into its households' lots, a household weighed a round (sim/levies split, VB-1768)",
@@ -926,7 +925,7 @@ function split(
     let w = 1;
     if (rule === 'fields') w = f.fields.length;
     else if (rule === 'adults')
-      w = hh.members.filter((id: number) => able(st, hh, id) && age(st, st.pawns[id]) >= LOT_AGE).length;
+      w = hh.members.filter((id: number) => able(st, hh, id) && atLeast(st, st.pawns[id], 'youth')).length;
     const r = room ? Math.max(0, room(hh.id)) : Infinity;
     if (w > 0 && r > 0) hs.push({ id: hh.id, w, r, n: 0 });
   }

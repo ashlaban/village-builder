@@ -164,7 +164,7 @@ function dailyLife(st: State) {
     const p = st.pawns[id];
     p.age = age(st, p);
     if (p.role === 'child' && atLeast(st, p, 'youth')) (grown || (grown = [])).push(id); // a child's role ends on its birthday (VB-1685)
-    if (typeof p.leanDays === 'number' && p.age >= TRAITS.setAge) setAtAge(st, id); // its values set for good (sim/traits, VB-519)
+    if (typeof p.leanDays === 'number' && atLeast(st, p, 'youth')) setAtAge(st, id); // its values set for good (sim/traits, VB-519)
     if ((st.t - p.born) % YEAR < DAY && isHolder(st, id)) (holders || (holders = [])).push(id);
   }
   // a holder's birthday: its day to consider handing the farm on (sim/asking, VB-824)

@@ -91,7 +91,7 @@ function dayOf(c: Cal) {
   for (const [season, sday, what] of WORKDAY.days) if (c.season === season && c.sday === sday) return what;
   return null;
 }
-// The households of the occupied farms of village v, and their adults (living members from WORKDAY.minAge).
+// The households of the occupied farms of village v, and their adults (living members from youth, sim/ages).
 function households(st: State, v: Village) {
   const out = [];
   for (const id of v.farmsteads) {

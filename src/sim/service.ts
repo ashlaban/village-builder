@@ -202,7 +202,7 @@ function offerPlace(st: State, from: number, id: number, hhId: number) {
 // as it was chosen and at enmity (SOCIAL.enemy) with none of the household's grown members; a kin head no only when his household's
 // mean hunger is HUNGER.marryBelow or more, or when he is at enmity with the asker and their kin degree is over 2. A no is
 // SOCIAL.memories.refusedKin, a yes tookUsIn, held of the one asked by each grown member of the household in need and by its child
-// holder (a ward) of SOCIAL.account (12) or more. ----
+// holder (a ward) of youth (sim/ages) or more. ----
 const CARE_KINDS = ['guardian', 'join', 'trust', 'home'];
 const careHome = (st: State, o: Offer) => {
   const h = o.gives && st.households[o.gives.household];
@@ -239,13 +239,13 @@ function relativeRefusal(st: State, q: Pawn, hh: Household | null, kind: string)
 function careHolders(st: State, o: Offer) {
   if (o.gives.kind === 'home') {
     const from = Offers.pawnSide(o.from, 'care');
-    return st.pawns[from].age >= SOCIAL.account ? [from] : [];
+    return atLeast(st, st.pawns[from], 'youth') ? [from] : [];
   }
   const hh = careHome(st, o);
   if (!hh) return [];
   return hh.members.filter((id: number) => {
     const p = st.pawns[id];
-    return p.alive && (ofAge(st, p) || (id === hh.holder && p.age >= SOCIAL.account));
+    return p.alive && (ofAge(st, p) || (id === hh.holder && atLeast(st, p, 'youth')));
   });
 }
 const careMemory = (st: State, o: Offer, key: string, holders = careHolders(st, o)) => {

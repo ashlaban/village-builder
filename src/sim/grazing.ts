@@ -15,6 +15,7 @@ import { hayOver } from './windows.ts';
 import { on } from './events.ts';
 import type { Pasture } from '../types.ts';
 import { jobs } from './tasks.ts';
+import { AGES } from './ages.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -402,7 +403,7 @@ const KIND = {
   hours: HERD.herding.hours,
   hands: 1,
   type: 'herding',
-  minAge: HERD.herding.minAge,
+  minAge: AGES.child,
   reach: HERD.herding.reach,
   rate: HERD.herding.rate,
   window: { from: HERD.herding.from },

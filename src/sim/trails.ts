@@ -12,6 +12,7 @@ import { blazeTile } from './paths.ts';
 import { log, living, fullName, atFarm } from './records.ts';
 import { agentOf } from './questions.ts';
 import { kind, jobs } from './tasks.ts';
+import { ofAge } from './ages.ts';
 // blazer's household; each tile blazed becomes a path (sim/paths), a worn way kept only by being walked
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -56,7 +57,7 @@ const tileWhy = (st: State, t: number, what: string) =>
 // hands do the work), has no trail under way, and wood with no path lies on the way the trail would take.
 function blazeWhy(st: State, id: number, from: number, to: number) {
   const p = st.pawns[id];
-  if (p.age < 16) return `${fullName(p)} is not grown`;
+  if (!ofAge(st, p)) return `${fullName(p)} is not grown`;
   const hh = p.household === null ? null : st.households[p.household];
   if (!hh || hh.dissolved || hh.farmstead === null) return `${fullName(p)} has no farm to go out from`;
   if (trailOf(st, id)) return `${fullName(p)} is blazing a trail already`;

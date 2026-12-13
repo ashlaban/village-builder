@@ -52,7 +52,8 @@ const make = () => {
 };
 const ask = (st, from, to, wants, source = 'planner') =>
   issue(st, { actor: from, verb: 'ask', target: to, args: { basis: 'hands', wants }, source });
-const adults = (st, hh) => hh.members.filter((id) => st.pawns[id].alive && age(st, st.pawns[id]) >= MATCH.help.minAge);
+const adults = (st, hh) =>
+  hh.members.filter((id) => st.pawns[id].alive && age(st, st.pawns[id]) >= VB['sim/ages'].AGES.youth);
 
 // ---- the ask, the answer, the hands' work ----
 {

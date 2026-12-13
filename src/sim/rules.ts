@@ -409,7 +409,7 @@ const HERD = {
   // the giver's barn to be fetched, and a cow led home the day before the stall starved before it came)
   want: { hands: 2, leadAhead: 4 },
   // herding (VB-136; docs/review-animals.md, G6 and G7): each grazing day a household with a herd posts `herd` from `from` (6:00); a herder
-  // of minAge or more takes the household's herds to a pasture within `steps` steps of the house and keeps them there `hours` hours,
+  // of a child's age or more (sim/ages) takes the household's herds to a pasture within `steps` steps of the house and keeps them there `hours` hours,
   // working at the side (background attention) within `reach` steps of it, then brings them home. Unherded by `by` (10:00), the herds
   // stay by the farm. The pasture: open land or wood, by its grass (`grass`, by biome), less its pressure over `full`, less `perStep` a
   // step from the house. A herd's load: 1 a head of cattle, `sheep` a sheep, an hour on the pasture, `nb` of it on each neighbour; on the
@@ -436,7 +436,6 @@ const HERD = {
     steps: 8,
     reach: 3,
     rate: 1,
-    minAge: 8,
     full: 100,
     perStep: 0.05,
     sheep: 0.25,
@@ -532,8 +531,8 @@ const RITE = {
 // barrel its host poured there (at most `aleMax`); a village goes to the host with the fewest, under TRAVEL.dayWalk. A gathering stands
 // with `least` villages or more; a host lodges `lodge` guests a farm, `goers` from each household of a village beyond `homeHours` of
 // walk. `dates`: when it is held, by the key of its date (`harvest`: winter days 1 to 3, after the threshing; VB-809's custom adds others).
-// Going there (VB-295): a household's goers are its holder, its unmarried of marrying age and, by wish, others of `wishAge` or more, each
-// at `wish` times (0.5 + sociability); at least one of `adult` years or more stays. A goer beyond homeHours lodges at a farm of the
+// Going there (VB-295): a household's goers are its holder, its unmarried of marrying age and, by wish, others of youth (sim/ages) or more, each
+// at `wish` times (0.5 + sociability); at least one of age (sim/ages) stays. A goer beyond homeHours lodges at a farm of the
 // host village, `house` in its house and `barn` in its barn (their sum is `lodge`); the barn is dry and its cold `barnCold` of the open
 // sky's, the beasts' warmth. The days on the green run from `from` to the end of work.
 const GATHERING = {
@@ -549,8 +548,6 @@ const GATHERING = {
   homeHours: 2,
   dates: { harvest: { season: 3, from: 0, days: 3 } },
   wish: 0.3,
-  wishAge: 12,
-  adult: 16,
   house: 4,
   barn: 6,
   barnCold: 0.5,
@@ -763,8 +760,8 @@ const CLAIMS = {
 // A pawn's traits, in the order of `names`: four values, four of temperament, four aptitudes. Every trait passes on by one equation,
 // mean + b × (the two parents' mean − mean) + a normal chance of spread sd × √(1 − b²/2), so its spread stays `sd` from one generation to
 // the next; within `bounds`. b: the share of the parents' departure from the mean a child keeps (twin studies, 0.4 to 0.5, for
-// temperament; values from those who raised it and from the many, Cavalli-Sforza and Feldman 1981). setAge: the age its values set for
-// good. lean: a hungry childhood (stunting) takes up to `body` from body and `wits` from wits, in proportion to the days of `days` the
+// temperament; values from those who raised it and from the many, Cavalli-Sforza and Feldman 1981). Its values set for good at youth (sim/ages).
+// lean: a hungry childhood (stunting) takes up to `body` from body and `wits` from wits, in proportion to the days of `days` the
 // child went hungry (its hunger at `hunger` or more). label: the reference distribution's 15th and 85th percentiles, beyond which a
 // trait is named. culture: the means of the four values an archetype's culture starts with (Old Nordic: a culture of one's word).
 const TRAITS = Object.freeze({
@@ -775,7 +772,6 @@ const TRAITS = Object.freeze({
   ]),
   sd: 0.15,
   b: Object.freeze({ values: 0.6, temperament: 0.45, aptitudes: 0.5 }),
-  setAge: 15,
   lean: Object.freeze({ body: 0.2, wits: 0.1, days: 96, hunger: 0.5 }),
   bounds: Object.freeze([0.02, 0.98]),
   label: Object.freeze({ low: 0.345, high: 0.655 }),

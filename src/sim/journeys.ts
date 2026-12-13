@@ -561,15 +561,15 @@ const JOURNEYS: Record<string, JourneyKind> = {
 const NONE: JourneyKind = {};
 const kindOf = (j: Stay) => (Object.hasOwn(JOURNEYS, j.why) ? JOURNEYS[j.why] : NONE);
 // ---- a small child taken to its new home (VB-1240: an act with no pawn, sim/journeys moved): within a day's walk a child under
-// CHILD.from does not walk to its new home alone; one of its new household of that age or over fetches it, and they walk home together ----
+// AGES.child (sim/ages) does not walk to its new home alone; one of its new household of that age or over fetches it, and they walk home together ----
 // @state agent.fetching: absent, or {at (the tile it walks to for a child), led (true from when it has the child: it walks it home)}:
 //   the pawn fetches the children of its household who await it (the verb fetchChild); cleared when it is home. Written here only.
-// @state agent.awaits: absent, or the pawn id of the one of its household fetching it, or -1 (none yet: the first of CHILD.from or over to
-//   join its household fetches it): a child under CHILD.from waits where it is until fetched; cleared when it is led home, or at the
+// @state agent.awaits: absent, or the pawn id of the one of its household fetching it, or -1 (none yet: the first of AGES.child or over to
+//   join its household fetches it): a child under AGES.child waits where it is until fetched; cleared when it is led home, or at the
 //   day's end when nobody came (it goes home alone). Written here only.
 const young = (st: State, a: Agent) => !atLeast(st, st.pawns[a.id], 'child');
 const tileOf = (st: State, a: Agent) => tileAt(st, ...placeOf(st, a));
-// Who of household hh fetches child k: of CHILD.from or over, alive, at home in the village (on no road, away at no bed, at no
+// Who of household hh fetches child k: of AGES.child or over, alive, at home in the village (on no road, away at no bed, at no
 // occasion), not leading another child home; one where the child is first, else the nearest. Null when none can.
 function fetcherFor(st: State, k: Agent, hh: Household) {
   const at = tileOf(st, k);
@@ -612,7 +612,7 @@ declare module '../types.ts' {
     fetchChild: Record<string, any>;
   }
 }
-// fetchChild: pawn actor goes for the child `target` of its household, under CHILD.from, and takes it home: the child waits where it is
+// fetchChild: pawn actor goes for the child `target` of its household, under AGES.child, and takes it home: the child waits where it is
 // until fetched; one at the child's place leads it home at once
 register('fetchChild', {
   name: 'Fetch a child',

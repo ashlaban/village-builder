@@ -33,6 +33,7 @@ import { pourAle } from './feast.ts';
 import { call, onEnd, VILLAGE_STEPS } from './occasions.ts';
 import type { Gathered } from '../types.ts';
 import type { VillageGathering } from '../types.ts';
+import { atLeast, ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -401,13 +402,13 @@ const planFor = (hh: Household, year: number) => (hh.gathering && hh.gathering.y
 function planOf(hh: Household, year: number): HouseholdGathering {
   return planFor(hh, year) || (hh.gathering = { year, planned: false, packed: false, go: [], beds: [] });
 }
-// Whether one of household hh's adults (GATHERING.adult or more) stays at home, with `go` going and pawn `also` with them: the animals
+// Whether one of household hh's adults (of age, sim/ages) stays at home, with `go` going and pawn `also` with them: the animals
 // are tended and the fire kept (design.md, Who goes: never everyone).
 function adultStays(st: State, hh: Household, go: number[], also: number | null) {
   for (const m of hh.members) {
     if (m === also || go.includes(m)) continue;
     const q = st.pawns[m];
-    if (q.alive && age(st, q) >= G.adult) return true;
+    if (q.alive && ofAge(st, q)) return true;
   }
   return false;
 }
@@ -424,7 +425,7 @@ function goWhy(st: State, id: number) {
   const plan = planFor(hh, at.year),
     go = plan ? plan.go : [];
   if (plan && plan.packed) return `${fullName(p)}'s household has packed for the gathering`;
-  if (age(st, p) < G.wishAge) return `${fullName(p)} is too young to go`;
+  if (!atLeast(st, p, 'youth')) return `${fullName(p)} is too young to go`;
   if (p.health < HEALTH.riskBelow) return `${fullName(p)} is too ill to go`;
   if (go.includes(id)) return `${fullName(p)} goes already`;
   if (!adultStays(st, hh, go, id)) return 'an adult of the household stays with the animals and the fire';
@@ -457,7 +458,7 @@ VB.counter(
   "Members read by a household's plan of who goes to the gathering, once a year (sim/gathering, VB-295)",
 );
 // The head plans who goes (design.md, Who goes), on its planning day between the meetings and the packing: the holder, its unmarried
-// of marrying age (the eldest first), and by wish the others of GATHERING.wishAge or more, at `wish` times (0.5 + sociability), each
+// of marrying age (the eldest first), and by wish the others of youth (sim/ages) or more, at `wish` times (0.5 + sociability), each
 // through the verb, whose check keeps an adult at home and the lodged to `goers`. A party to a border case goes too once such a case
 // waits for the gathering (VB-297). The played pawn chooses for itself. Members of the household once.
 function planGoing(st: State, hh: Household, at: Ahead) {
@@ -473,7 +474,8 @@ function planGoing(st: State, hh: Household, at: Ahead) {
     const a = age(st, q);
     if (spouseOf(st, m) === null && !q.retired && a >= (q.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom))
       unwed.push(m);
-    else if (a >= G.wishAge && rnd(st.rng.gathering) < G.wish * (0.5 + Traits.of(st, m, 'sociability'))) wish.push(m);
+    else if (atLeast(st, q, 'youth') && rnd(st.rng.gathering) < G.wish * (0.5 + Traits.of(st, m, 'sociability')))
+      wish.push(m);
   }
   unwed.sort((x, y) => st.pawns[x].born - st.pawns[y].born || x - y);
   const ids = hh.holder !== null && st.pawns[hh.holder].alive ? [hh.holder, ...unwed, ...wish] : [...unwed, ...wish];
@@ -858,7 +860,7 @@ function homeLeft(st: State, hh: Household, gone: number | null) {
     back: number | null = null;
   for (const m of hh.members) {
     const q = st.pawns[m];
-    if (m === gone || !q.alive || age(st, q) < G.adult) continue;
+    if (m === gone || !q.alive || !ofAge(st, q)) continue;
     const s = stayOf(st, m);
     if (!s || s.why !== 'gathering' || s.back) home = true;
     else if (back === null) back = m;

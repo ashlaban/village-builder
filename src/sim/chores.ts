@@ -20,6 +20,7 @@ import * as Carts from './carts.ts';
 import * as Value from './value.ts';
 import { plansIn, taskAt, goalGot } from './steps.ts';
 import { kind, jobs, goals } from './tasks.ts';
+import { atLeast } from './ages.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -371,7 +372,7 @@ M_sim_methods.carry(KINDS.water, 'water', {
     if (!s || s.tile !== j.site) return 0;
     return j.cart ? (2 * s.walk) / TRAVEL.pace[j.cart] : Water.dayFetch(s.walk, 1).hours - WATER.draw;
   },
-  // As its hand sets out (sim/agents start): what the trip will cover (j.cover: a child under WATER.childUnder carries one
+  // As its hand sets out (sim/agents start): what the trip will cover (j.cover: a child (under youth, sim/ages) carries one
   // bucket), and, where more people are still without water than a trip by hand covers, the cart: the head takes the household's
   // free cart when its barrel is the cheaper in hours (j.cart, its kind; the filling, j.hours), and the hand goes out and comes
   // home at the cart's pace, the cart out until it is home and worn as by any trip (sim/carts). With no cart free where one
@@ -380,7 +381,7 @@ M_sim_methods.carry(KINDS.water, 'water', {
     const p = st.pawns[a.id],
       hh = st.households[j.owner.id],
       s = j.farm.water,
-      young = age(st, p) < WATER.childUnder;
+      young = !atLeast(st, p, 'youth');
     delete j.cart;
     delete j.hours;
     j.cover = young ? WATER.child : WATER.hand;

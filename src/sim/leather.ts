@@ -12,6 +12,7 @@ import { age } from './records.ts';
 import { hasTeam } from './herds.ts';
 import * as Stores from './stores.ts';
 import { kind, jobs } from './tasks.ts';
+import { atLeast } from './ages.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -23,8 +24,8 @@ declare module '../types.ts' {
 // tools); AGENTS.md, Deciding without Kim (7, 9, 16): the wear is the sink, as the tools' iron is (sim/ironwork); nothing is barred by it
 // yet. A hide comes from the hunt (sim/deer) and from a slaughtered beast of the cattle (sim/byre).
 
-// @tunable LEATHER: shoes and harness (VB-911; named estimates with no source but the reckoning here, rows of docs/tuning.md). shodAge:
-// from this age a member walks shod (a small child goes barefoot); shoeDays: the GAME days a walker wears a pair of turnshoes through
+// @tunable LEATHER: shoes and harness (VB-911; named estimates with no source but the reckoning here, rows of docs/tuning.md); a
+// small child goes barefoot (sim/ages). shoeDays: the GAME days a walker wears a pair of turnshoes through
 // (a game day stands for a week, YEAR_DAYS 48 a year: 32 is some eight months of wear); pairs:
 // the pairs a hide is cut into (a roe deer's gives two, a cow's many more, most of it to other uses); keep: the pairs a walker's
 // household keeps in hand, its target; shoeHours: the work of cutting and sewing a hide into shoes, one hand in the house;
@@ -32,7 +33,6 @@ declare module '../types.ts' {
 // seasons: when leather is worked (winter, the slack); low: below this part of the target (shoes) or of a whole harness the work is
 // done in any season; urgency: a side craft's (MATCH.urgency's scale), as the tools' mending.
 const LEATHER = {
-  shodAge: 3,
   shoeDays: 32,
   pairs: 4,
   keep: 1,
@@ -51,7 +51,7 @@ const LEATHER = {
 //   household keeps a team (sim/herds hasTeam); written only here
 const walkers = (st: State, hh: Household) => {
   let n = 0;
-  for (const id of hh.members) if (age(st, st.pawns[id]) >= LEATHER.shodAge) n++;
+  for (const id of hh.members) if (atLeast(st, st.pawns[id], 'child')) n++;
   return n;
 };
 const shoesOf = (hh: Household) => hh.shoes || 0;
@@ -75,14 +75,14 @@ function wearDay(st: State) {
   }
 }
 // The shoes a member takes with them (VB-1620): a walker leaving household `old` for `hh` takes their share of its pairs, the pairs
-// divided by its walkers; a child below shodAge takes none. Once the old household is dissolved (sim/heirs extinct) its ledger is shut
+// divided by its walkers; a small child (sim/ages) takes none. Once the old household is dissolved (sim/heirs extinct) its ledger is shut
 // and the pairs pass by hand; none leave the world but by wear. Called before the member leaves.
 const counted = (st: State, hh: Household) => {
   // a household placed at the start is shod as placed
   if (hh.shoes === undefined && !hh.dissolved) Stores.put(st, hh, 'shoes', walkers(st, hh) * LEATHER.keep, 'start');
 };
 function carry(st: State, from: Household | null, hh: Household, id: number) {
-  if (!from || from === hh || age(st, st.pawns[id]) < LEATHER.shodAge) return 0;
+  if (!from || from === hh || !atLeast(st, st.pawns[id], 'child')) return 0;
   counted(st, from);
   counted(st, hh);
   const n = walkers(st, from);

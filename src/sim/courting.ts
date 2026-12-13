@@ -9,6 +9,7 @@ import { personEvent, fullName, spouseOf, settlementIdOf, practice, age } from '
 import { tieOf } from './ties.ts';
 import { opinionOf, remember } from './relations.ts';
 import { kinOk } from './matching.ts';
+import { ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -34,7 +35,7 @@ M_sim_eventkinds.eventKinds('sim/courting', {
 });
 
 // @tunable COURT: courting: who courts, how it grows and how it ends
-// Courting (VB-036; design.md, Traits, talk and stories: Courting): two unmarried pawns of `minAge` or more court once each holds the
+// Courting (VB-036; design.md, Traits, talk and stories: Courting): two unmarried pawns of age (sim/ages) court once each holds the
 // other at an opinion of `opinion` with a tie of `tie`, read when the two have a good talk; it ends when either's opinion of the other
 // falls under `end`, or `years` after it began with no offer of theirs open. A refusal sends one of the two to ask for service at the
 // next round when it holds the head who refused at an opinion under `leaveBelow` (a threshold on what the pawn feels, in place of
@@ -44,7 +45,6 @@ M_sim_eventkinds.eventKinds('sim/courting', {
 // pregnancy is known `known` days after, and the couple's offer is made then (sim/asking), postponed a day at a time while either
 // is too hungry to marry, for at most `wait` days.
 const COURT = Object.freeze({
-  minAge: 16,
   opinion: 0.4,
   tie: 1.5,
   end: 0.2,
@@ -64,7 +64,7 @@ const COURT = Object.freeze({
 const courts = (p: Pawn) => (Number.isInteger(p.courting) ? p.courting : null);
 const village = (st: State, p: Pawn) => settlementIdOf(st, p);
 // Why pawns a and b may not start to court, or null (the gate; design.md, Courting: Starting): two living, unmarried pawns of
-// opposite sex and COURT.minAge or more, courting nobody, no closer kin than the marriage limit in force in the man's village, each
+// opposite sex and of age (sim/ages) or more, courting nobody, no closer kin than the marriage limit in force in the man's village, each
 // holding the other at an opinion of COURT.opinion (oa, ob: as the talk read them) with a tie of COURT.tie.
 function barred(st: State, a: number, b: number, oa = opinionOf(st, a, b), ob = opinionOf(st, b, a)) {
   const pa = st.pawns[a],
@@ -73,7 +73,7 @@ function barred(st: State, a: number, b: number, oa = opinionOf(st, a, b), ob = 
   if (courts(pa) !== null || courts(pb) !== null) return 'one of them courts already';
   if (pa.sex === pb.sex) return 'two of one sex do not court';
   if (!pa.alive || !pb.alive) return 'one of them is dead';
-  if (age(st, pa) < COURT.minAge || age(st, pb) < COURT.minAge) return 'one of them is too young';
+  if (!ofAge(st, pa) || !ofAge(st, pb)) return 'one of them is too young';
   if (spouseOf(st, a) !== null || spouseOf(st, b) !== null) return 'one of them is married';
   if (!(tieOf(st, a, b) >= COURT.tie && tieOf(st, b, a) >= COURT.tie)) return 'they do not know each other well enough';
   const m = pa.sex === 'm' ? pa : pb;

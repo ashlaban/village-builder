@@ -405,7 +405,7 @@ function refreshInterests(st: State, people: Pawn[] | null = null) {
     return first.get(hh.id);
   };
   for (const p of people || livingIds(st).map((id) => st.pawns[id])) {
-    if (!p.alive || p.age < 12) {
+    if (!p.alive || !atLeast(st, p, 'youth')) {
       p.interest = null;
       continue;
     }
@@ -421,7 +421,7 @@ function refreshInterests(st: State, people: Pawn[] | null = null) {
       spHolder = sp !== null && isHolder(st, sp);
     const heirOfHome =
       p.household !== null && !st.households[p.household].dissolved && firstHeir(st.households[p.household]) === p.id;
-    const landless = !holder && !spHolder && !heirOfHome && p.age >= 16;
+    const landless = !holder && !spHolder && !heirOfHome && ofAge(st, p);
     const sibs = siblingsOf(st, p.id).filter((q) => st.pawns[q].alive),
       sisters = sibs.filter((q) => st.pawns[q].sex === 'f').length,
       brothers = sibs.length - sisters;
@@ -464,7 +464,7 @@ function refreshInterests(st: State, people: Pawn[] | null = null) {
     if (landless) set('dispute', { strongest: 0.5, meeting: 0.5 });
     if (holder) set('dispute', { first: 0.6, kin: 0.4 });
     const gr = p.household !== null ? st.households[p.household].grievance : null;
-    if (gr && st.t < gr.until && p.age >= 16)
+    if (gr && st.t < gr.until && ofAge(st, p))
       set('dispute', Object.fromEntries(gr.rules.map((r: string) => [r, 1 / gr.rules.length])));
     // the commons (VB-100; Kim, 10 Nov): help its household was given leans a person towards the next higher option than its village's
     const hl = helpLean(st, p, settlementIdOf(st, p));
@@ -499,7 +499,7 @@ function refreshInterests(st: State, people: Pawn[] | null = null) {
     // known direction (a debtor and a creditor each may stand a party). The office likewise: a household paying the alderman's keep leans
     // to the next lesser keep (share, then days, then nothing), his own to the next heavier. "How the alderman is chosen" is a practice no
     // pawn votes on, so it is no interest here (VB-2117).
-    if (p.household !== null && p.age >= 16) {
+    if (p.household !== null && ofAge(st, p)) {
       const dh = debtOf(st, p.household),
         vid = settlementIdOf(st, p),
         vil = st.villages && vid !== null && vid !== undefined ? st.villages[vid] : null;

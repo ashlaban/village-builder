@@ -34,7 +34,7 @@ function arm(share, days, seed) {
   let r = seed >>> 0;
   const draw = () => (r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 2 ** 32;
   const hh = s.households[0],
-    planners = share ? hh.members.filter((m) => age(s, s.pawns[m]) >= CHILD.from && draw() < share) : [];
+    planners = share ? hh.members.filter((m) => age(s, s.pawns[m]) >= VB['sim/ages'].AGES.child && draw() < share) : [];
   for (const id of planners) assert.strictEqual(setAutoOff(s, id), true);
   const r0 = VB.count.riskCheck,
     end = s.t + days * DAY;
