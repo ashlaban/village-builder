@@ -302,7 +302,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
   });
   const j = s.away.find((x) => x.pawn === id);
   j.food = 0; // the pack is gone
-  const need = VB['sim/hunger'].rationOf(s, s.pawns[id]);
+  const need = VB['sim/ages'].rationOf(s, s.pawns[id]);
   VB['sim/away'].feedAway(s);
   const ate = 25 - j.gift.n;
   assert.ok(Math.abs(ate - need * s.ECON.uncooked) < 1e-9, `a day's ration eaten from the gift, uncooked (${ate})`);
