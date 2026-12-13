@@ -15,7 +15,7 @@ import * as Targets from './targets.ts';
 import { dailyNeed } from './hunger.ts';
 import * as Value from './value.ts';
 import { working } from './belongings.ts';
-import { jobs } from './tasks.ts';
+import { kind, jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -168,57 +168,81 @@ function hewn(st: State, hh: Household, by: number | null = null) {
 }
 // The job kinds (sim/kinds registers them; their fields are described there).
 const KINDS: Record<string, JobKind> = {
-  grind: {
-    verb: 'Grinding grain at the quern',
-    go: 'Going home to grind',
-    name: 'Grind grain',
-    at: ['house'],
-    needs: ['grain', 'quern'],
-    gives: ['flour'],
-    label: 'Grinding',
-    anim: null,
-    hours: QUERN.grindHours,
-    hands: 1,
-    type: 'household',
-    craft: 'milling', // VB-360
-    spot: onTile('quern'),
-    worth: (st: State, j: Job) => grindWorth(st, st.households[j.farm.household], j.hours ?? QUERN.grindHours),
-    done: (st: State, j: Job, hh: Household) => {
-      ground(st, hh);
+  grind: kind({
+    words: {
+      verb: 'Grinding grain at the quern',
+      go: 'Going home to grind',
+      name: 'Grind grain',
+      label: 'Grinding',
     },
-    // while the household has a working quern and no mill in reach, grain above its seed reserve and too little flour; on granite the
-    // job takes longer
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      const q = quernOf(st, hh);
-      if (!q || !flourWanted(st, hh) || millNear(st, hh)) return; // with a mill in reach it grinds there (VB-093)
-      const s = speed(q, st.t);
-      post(`grind:h${hh.id}`, f.house, s === 1 ? { farm: f } : { farm: f, hours: QUERN.grindHours / s });
+    where: {
+      at: ['house'],
+      needs: ['grain', 'quern'],
+      gives: ['flour'],
+      anim: null,
+      spot: onTile('quern'),
     },
-  },
-  hewQuern: {
-    verb: 'Hewing a quern stone',
-    go: 'Going home to hew a quern',
-    name: 'Hew a quern',
-    at: ['house'],
-    needs: ['stone'],
-    gives: ['quern'],
-    label: 'Quern',
-    anim: 'mallet',
-    hours: QUERN.hewHours,
-    hands: 1,
-    type: 'upkeep',
-    craft: 'stonework', // VB-360
-    spot: onTile('quernHewing'),
-    urgency: () => QUERN.urgency.hew,
-    done: (st: State, j: Job, hh: Household, c: Cal, by) => {
-      hewn(st, hh, by);
+    work: {
+      hours: QUERN.grindHours,
+      hands: 1,
+      type: 'household',
+      craft: 'milling', // VB-360
     },
-    // while a new quern is wanted and the heap holds a load it can be hewn of: in winter, or at once with none working
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (hewLoad(hh) === null || !hewWanted(st, hh) || !canHew(st, hh)) return;
-      if (c.season === 3 || !quernOf(st, hh)) post(`hewQuern:h${hh.id}`, f.house, { farm: f });
+    find: {
+      // while the household has a working quern and no mill in reach, grain above its seed reserve and too little flour; on granite the
+      // job takes longer
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+        const q = quernOf(st, hh);
+        if (!q || !flourWanted(st, hh) || millNear(st, hh)) return; // with a mill in reach it grinds there (VB-093)
+        const s = speed(q, st.t);
+        post(`grind:h${hh.id}`, f.house, s === 1 ? { farm: f } : { farm: f, hours: QUERN.grindHours / s });
+      },
     },
-  },
+    value: {
+      worth: (st: State, j: Job) => grindWorth(st, st.households[j.farm.household], j.hours ?? QUERN.grindHours),
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household) => {
+        ground(st, hh);
+      },
+    },
+  }),
+  hewQuern: kind({
+    words: {
+      verb: 'Hewing a quern stone',
+      go: 'Going home to hew a quern',
+      name: 'Hew a quern',
+      label: 'Quern',
+    },
+    where: {
+      at: ['house'],
+      needs: ['stone'],
+      gives: ['quern'],
+      anim: 'mallet',
+      spot: onTile('quernHewing'),
+    },
+    work: {
+      hours: QUERN.hewHours,
+      hands: 1,
+      type: 'upkeep',
+      craft: 'stonework', // VB-360
+    },
+    find: {
+      // while a new quern is wanted and the heap holds a load it can be hewn of: in winter, or at once with none working
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+        if (hewLoad(hh) === null || !hewWanted(st, hh) || !canHew(st, hh)) return;
+        if (c.season === 3 || !quernOf(st, hh)) post(`hewQuern:h${hh.id}`, f.house, { farm: f });
+      },
+    },
+    value: {
+      urgency: () => QUERN.urgency.hew,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household, c: Cal, by) => {
+        hewn(st, hh, by);
+      },
+    },
+  }),
 };
 // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
 M_sim_methods.labour(KINDS.grind, { inside: true });

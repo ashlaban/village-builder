@@ -284,9 +284,9 @@ const common = (K: typeof FieldKinds & { haul: { methods?: MethodDecl[] } }) => 
     },
     clear: {
       ...K.clear,
-      done: (st: State, j: Job, hh: Household) => (j.common ? cleared(st, j, hh) : K.clear.done(st, j, hh)),
+      done: (st: State, j: Job, hh: Household) => (j.common ? cleared(st, j, hh) : K.clear.done!(st, j, hh)),
     },
-    break: { ...K.break, done: (st: State, j: Job) => (j.common ? brokenUp(st, j) : K.break.done(st, j)) },
+    break: { ...K.break, done: (st: State, j: Job) => (j.common ? brokenUp(st, j) : K.break.done!(st, j, undefined)) },
   };
 };
 export {

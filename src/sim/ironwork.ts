@@ -19,7 +19,7 @@ import * as Whet from './whetstone.ts';
 import * as Workmanship from './workmanship.ts';
 import * as Norms from './norms.ts';
 import { YEAR } from './rules.ts';
-import { jobs } from './tasks.ts';
+import { kind, jobs } from './tasks.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -309,112 +309,160 @@ function mendTo(st: State, a: Agent, cond: number) {
 }
 // The job kinds (sim/kinds registers them; their fields are described there).
 const KINDS: Record<string, JobKind> = {
-  smelt: {
-    verb: 'Smelting bog ore',
-    go: 'Going to the bloomery',
-    name: 'Smelt bog ore',
-    at: ['farm'],
-    needs: ['ore', 'firewood', 'bloomery'],
-    gives: ['iron'],
-    label: 'Smelting',
-    anim: 'mallet',
-    hours: IRON.hours,
-    hands: IRON.hands,
-    type: 'upkeep',
-    craft: 'smelting',
-    spot: onTile('smelter'),
-    urgency: () => IRON.urgency,
-    done: (st: State, j: Job, hh: Household) => {
-      smelted(st, hh);
+  smelt: kind({
+    words: {
+      verb: 'Smelting bog ore',
+      go: 'Going to the bloomery',
+      name: 'Smelt bog ore',
+      label: 'Smelting',
     },
-    // in autumn and winter, while its farm's bloomery stands (VB-364) and the household wants iron and holds the ore and the wood for a
-    // bloom
-    when: (st: State, hh: Household, c: Cal) => IRON.seasons.includes(c.season),
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (wants(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'bloomery'))
-        post(`smelt:h${hh.id}`, f.house, { farm: f });
+    where: {
+      at: ['farm'],
+      needs: ['ore', 'firewood', 'bloomery'],
+      gives: ['iron'],
+      anim: 'mallet',
+      spot: onTile('smelter'),
     },
-  },
-  mendtools: {
-    verb: 'Mending the tools',
-    go: 'Going home to mend the tools',
-    name: 'Mend the tools',
-    at: ['house'],
-    needs: [],
-    gives: ['tools'],
-    label: 'Mending',
-    anim: 'mallet',
-    hours: TOOLS.mendHours,
-    hands: 1,
-    type: 'crafts',
-    craft: 'smithing',
-    spot: onTile('house'),
-    urgency: () => IRON.urgency,
-    done: (st: State, j: Job, hh: Household) => {
-      mended(st, hh);
+    work: {
+      hours: IRON.hours,
+      hands: IRON.hands,
+      type: 'upkeep',
+      craft: 'smelting',
     },
-    // in winter, while the tools are worn by more than half a mending below their ceiling (whole with iron, else wooden); in autumn
-    // only while they are below TOOLS.autumnBelow too
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (!needsMending(hh, c.season)) return;
-      const k = Whet.mendFactor(st, hh); // a grindstone shortens the mending (VB-743)
-      post(`mendtools:h${hh.id}`, f.house, k === 1 ? { farm: f } : { farm: f, hours: TOOLS.mendHours * k });
+    find: {
+      // in autumn and winter, while its farm's bloomery stands (VB-364) and the household wants iron and holds the ore and the wood for a
+      // bloom
+      when: (st: State, hh: Household, c: Cal) => IRON.seasons.includes(c.season),
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+        if (wants(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'bloomery'))
+          post(`smelt:h${hh.id}`, f.house, { farm: f });
+      },
     },
-  },
+    value: {
+      urgency: () => IRON.urgency,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household) => {
+        smelted(st, hh);
+      },
+    },
+  }),
+  mendtools: kind({
+    words: {
+      verb: 'Mending the tools',
+      go: 'Going home to mend the tools',
+      name: 'Mend the tools',
+      label: 'Mending',
+    },
+    where: {
+      at: ['house'],
+      needs: [],
+      gives: ['tools'],
+      anim: 'mallet',
+      spot: onTile('house'),
+    },
+    work: {
+      hours: TOOLS.mendHours,
+      hands: 1,
+      type: 'crafts',
+      craft: 'smithing',
+    },
+    find: {
+      // in winter, while the tools are worn by more than half a mending below their ceiling (whole with iron, else wooden); in autumn
+      // only while they are below TOOLS.autumnBelow too
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+        if (!needsMending(hh, c.season)) return;
+        const k = Whet.mendFactor(st, hh); // a grindstone shortens the mending (VB-743)
+        post(`mendtools:h${hh.id}`, f.house, k === 1 ? { farm: f } : { farm: f, hours: TOOLS.mendHours * k });
+      },
+    },
+    value: {
+      urgency: () => IRON.urgency,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household) => {
+        mended(st, hh);
+      },
+    },
+  }),
   // VB-762: the set's ironwork forged anew by the household's smith (the grade drawn by its skill)
-  forge: {
-    verb: 'Forging the tools',
-    go: 'Going home to forge the tools',
-    name: 'Forge the tools',
-    at: ['house'],
-    needs: ['iron'],
-    gives: ['tools'],
-    label: 'Forging',
-    anim: 'mallet',
-    hours: TOOLS.forgeHours,
-    hands: 1,
-    type: 'crafts',
-    craft: 'smithing',
-    spot: onTile('house'),
-    urgency: () => IRON.urgency,
-    done: (st: State, j: Job, hh: Household, c: Cal, by: number) => {
-      forged(st, hh, by);
+  forge: kind({
+    words: {
+      verb: 'Forging the tools',
+      go: 'Going home to forge the tools',
+      name: 'Forge the tools',
+      label: 'Forging',
     },
-    // in winter, at most once a winter (forgeWanted: the year a set was forged)
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (!forgeWanted(st, hh, c.season)) return;
-      post(`forge:h${hh.id}`, f.house, { farm: f });
+    where: {
+      at: ['house'],
+      needs: ['iron'],
+      gives: ['tools'],
+      anim: 'mallet',
+      spot: onTile('house'),
     },
-  },
-  poles: {
-    verb: 'Cutting fence poles',
-    go: 'Going to the woods for fence poles',
-    name: 'Cut fence poles',
-    at: ['woods'],
-    needs: [],
-    gives: ['poles'],
-    label: 'Poles',
-    anim: 'chop',
-    hours: POLES.hours,
-    hands: 1,
-    type: 'wood',
-    spot: onTile('felling'),
-    urgency: () => IRON.urgency,
-    // a tile of the village's wood, chosen as a firewood trip's is: by the household's head, from its house (sim/woodpick)
-    draw: (st: State, j: Job) => farmPick(st, j),
-    // the poles cut as the work ends: a tree of the tile felled, POLES.n poles in the hand; none where the tile has no tree left
-    make: (st: State, a: Agent, j: Job) => {
-      const t = j.site;
-      a.load = t >= 0 && st.w.trees[t] > 0 ? POLES.n : 0;
-      if (a.load) M_sim_forest.fellTree(st, t);
+    work: {
+      hours: TOOLS.forgeHours,
+      hands: 1,
+      type: 'crafts',
+      craft: 'smithing',
     },
-    // in winter, while the household holds fewer than POLES.keep poles and its village has a wood
-    when: (st: State, hh: Household, c: Cal) => POLES.seasons.includes(c.season) && polesOf(hh) < POLES.keep,
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      const wood = st.villages[f.village].wood;
-      if (wood.length) post(`poles:h${hh.id}`, wood[0], { farm: f });
+    find: {
+      // in winter, at most once a winter (forgeWanted: the year a set was forged)
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+        if (!forgeWanted(st, hh, c.season)) return;
+        post(`forge:h${hh.id}`, f.house, { farm: f });
+      },
     },
-  },
+    value: {
+      urgency: () => IRON.urgency,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household, c: Cal, by: number) => {
+        forged(st, hh, by);
+      },
+    },
+  }),
+  poles: kind({
+    words: {
+      verb: 'Cutting fence poles',
+      go: 'Going to the woods for fence poles',
+      name: 'Cut fence poles',
+      label: 'Poles',
+    },
+    where: {
+      at: ['woods'],
+      needs: [],
+      gives: ['poles'],
+      anim: 'chop',
+      spot: onTile('felling'),
+    },
+    work: {
+      hours: POLES.hours,
+      hands: 1,
+      type: 'wood',
+    },
+    find: {
+      // in winter, while the household holds fewer than POLES.keep poles and its village has a wood
+      when: (st: State, hh: Household, c: Cal) => POLES.seasons.includes(c.season) && polesOf(hh) < POLES.keep,
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+        const wood = st.villages[f.village].wood;
+        if (wood.length) post(`poles:h${hh.id}`, wood[0], { farm: f });
+      },
+    },
+    value: {
+      urgency: () => IRON.urgency,
+    },
+    ends: {
+      // a tile drawn from the village's wood, as a firewood trip's
+      draw: (st: State, j: Job) => farmPick(st, j),
+      // the poles cut as the work ends: a tree of the tile felled, POLES.n poles in the hand; none where the tile has no tree left
+      make: (st: State, a: Agent, j: Job) => {
+        const t = j.site;
+        a.load = t >= 0 && st.w.trees[t] > 0 ? POLES.n : 0;
+        if (a.load) M_sim_forest.fellTree(st, t);
+      },
+    },
+  }),
 };
 // carried home from the wood (sim/methods trip): the poles into the store
 M_sim_methods.trip(KINDS.poles, 'poles', {

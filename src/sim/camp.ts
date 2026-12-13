@@ -2,7 +2,8 @@
 import type { GoalKind, GoalStep } from './kinds.ts';
 import type { Household, State, Farmstead, LyingLoad } from '../types.ts';
 import type { BoothPlan } from './building.ts';
-import { TRAVEL, SPEED, ECON, DAY, YEAR, SEASON_DAYS, WORK, BOOTH } from './rules.ts';
+import { TRAVEL, SPEED, ECON, DAY, YEAR, SEASON_DAYS, WORK, BOOTH, LYING, YEAR_DAYS } from './rules.ts';
+import { frostSeen } from './weather.ts';
 import { on, emit } from './events.ts';
 import { taskPlan as planOf, headTasks } from './steps.ts';
 import { register, issue } from './commands.ts';
@@ -195,22 +196,75 @@ const tripOf = (walk: number, lift: number, pace: number, out = 1): Trip => ({
   lift,
   back: walk / pace,
 });
+const hoursOf = (steps: Move[]) =>
+  steps.reduce((s, x) => s + x.trips.reduce((u, t) => u + t.go + t.lift + t.back, 0), 0);
+// The game days left this year in which loads lying out wear by the frost (sim/clock runs sim/lying decay from the frost's day to the
+// year's end): 0 before this year's frost.
+const rotDays = (st: State) => (frostSeen(st) === null ? 0 : YEAR_DAYS - (Math.floor(st.t / DAY) % YEAR_DAYS));
+// The sleeping hours [from, until] of pawn id's plan (sim/steps), the evening's 21 to the morning's 6 where it has none (Kim, 11 Dec).
+const bedOf = (st: State, id: number | null): [number, number] => {
+  const s = id === null ? null : planOf(st, id)?.sleep;
+  return s ? [s.from, s.until] : [21, 6];
+};
 // The trips of a move: herds (driven, sim/droving), carts (fetched, sim/carts), and the loads [{n, hay}] on `carrier`, in the order the
 // farmstead chain takes them: [{kind, trips: [{go, lift, back}]}], the kinds its steps (moveSteps).
-function moveTrips(walk: number, herds: number, carts: number, loads: MoveLoad[], carrier: Carrier): Move[] {
+// `rot`: the game days left this year in which what lies at the landing wears by the frost (sim/lying lossOver: LYING.frostLoss at each
+// day's turn, gone under LYING.quantum), 0 before the frost; with it the loads are reckoned trip by trip on the move's clock from `hour`
+// (today's): a step (one kind's trips) goes on through the night once begun, the next waits for the end of the pawn's sleeping hours `bed`
+// (sim/controller WHOLE), and each trip takes from the pile as the frost has left it (Kim, 12 Dec: with no ox cart the lone settler's
+// move takes days, and its hay wears meanwhile; measured: tests/move.js).
+function moveTrips(
+  walk: number,
+  herds: number,
+  carts: number,
+  loads: MoveLoad[],
+  carrier: Carrier,
+  rot = 0,
+  hour = 0,
+  bed: [number, number] = [21, 6],
+): Move[] {
   const cap = capOfCarrier(carrier),
-    pace = TRAVEL.pace[carrier],
+    // a load on the back is at most TRAVEL.load, which goes at a walker's own pace (sim/carts pace: the back's only above it)
+    pace = carrier === 'back' ? 1 : TRAVEL.pace[carrier],
     out: Move[] = [],
     add = (kind: string, n: number, lift: number, p: number, o?: number) => {
       if (n > 0) out.push({ kind, trips: Array.from({ length: n }, () => tripOf(walk, lift, p, o)) });
     };
   add('drove', herds, HERD_LIFT, 1);
   add('leftCart', carts, 0, TRAVEL.pace.back);
-  for (const l of loads) add(l.kind, tripsOf(l.n, cap, l.hay), 0, pace, carrier === 'back' ? 1 : pace);
+  const back = carrier === 'back' ? 1 : pace;
+  if (!(rot > 0)) {
+    for (const l of loads) add(l.kind, tripsOf(l.n, cap, l.hay), 0, pace, back);
+    return out;
+  }
+  const trip = tripOf(walk, 0, pace, back),
+    each = trip.go + trip.lift + trip.back;
+  let t = hour + hoursOf(out);
+  const begin = () => {
+    const h = t % DAY,
+      [from, until] = bed;
+    if (from > until ? h >= from || h < until : h >= from && h < until) t += (until - h + DAY) % DAY;
+  };
+  for (const l of loads) {
+    const per = capOf(cap, l.hay);
+    let n = 0;
+    begin();
+    // the pile at the landing: what is taken goes, what is left wears at each day's turn (sim/lying lossOver)
+    let day = Math.floor(t / DAY),
+      left = l.n * (1 - LYING.frostLoss) ** Math.min(rot, day);
+    for (;;) {
+      const d = Math.floor(t / DAY);
+      if (d > day) left *= (1 - LYING.frostLoss) ** Math.max(0, Math.min(rot, d) - Math.min(rot, day));
+      day = d;
+      if (left < LYING.quantum || left <= 1e-9) break;
+      left -= Math.min(per, left);
+      t += each;
+      n++;
+    }
+    add(l.kind, n, 0, pace, back);
+  }
   return out;
 }
-const hoursOf = (steps: Move[]) =>
-  steps.reduce((s, x) => s + x.trips.reduce((u, t) => u + t.go + t.lift + t.back, 0), 0);
 // Sim.moveCost(st, pawn, tile) (VB-1667): what placing the farmstead of the head `id` (the page asks for the played pawn) on `tile`
 // costs in carrying and droving: {steps (walking steps from the landing), trips: {cart, back} (the loads' trips on the household's
 // best cart, 0 with none, and on the back), hours (the work of the move: each trip's walks by the route, wayHours, and its
@@ -233,7 +287,16 @@ function moveCost(st: State, id: number, tile: number, frost: number) {
     ].filter((l) => l.n > 1e-9),
     carrier = carrierOf(hh),
     count = (k: Carrier) => loads.reduce((s, l) => s + tripsOf(l.n, capOfCarrier(k), l.hay), 0),
-    m = moveTrips(wayHours(st, f.house, tile), hh.herds.length, hh.carts.length, loads, carrier);
+    m = moveTrips(
+      wayHours(st, f.house, tile),
+      hh.herds.length,
+      hh.carts.length,
+      loads,
+      carrier,
+      rotDays(st),
+      st.t % DAY,
+      bedOf(st, id),
+    );
   if (m.length) m[0].trips[0].go = 0; // the head stands at the landing
   const hours = hoursOf(m),
     y = Math.floor(st.t / YEAR) * YEAR,
@@ -387,6 +450,9 @@ function moveSteps(st: State, hid: number) {
     carts.length,
     ls.map((x) => ({ kind: x.kind, n: x.of.reduce((s, l) => s + l.n, 0), hay: x.kind === 'leftHay' })),
     carrierOf(hh),
+    rotDays(st),
+    st.t % DAY,
+    bedOf(st, hh.holder),
   );
   for (const x of m) {
     const t = x.trips[0];

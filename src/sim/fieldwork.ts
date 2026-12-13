@@ -1,6 +1,6 @@
 // @sys sim/fieldwork [material]: the job kinds of a farm's fields and their goals (plant, harvest; VB-1777): hoeing, sowing, reaping,
 import type { Goal, MethodView } from './methods.ts';
-import type { GoalKind } from './kinds.ts';
+import type { GoalKind, JobKind } from './kinds.ts';
 import type { Farmstead, Field, Household, Job, State, Agent, Village } from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
@@ -31,7 +31,7 @@ import { hoed, sown, reaped, standing, carried, laidDown, binned, reclaimed } fr
 import { isOpen, TASKS, doneAt } from './landyear.ts';
 import { sowSpan, hoursOf } from './windows.ts';
 import * as Value from './value.ts';
-import { jobs, goals } from './tasks.ts';
+import { kind, jobs, goals } from './tasks.ts';
 //   bringing in, threshing, carting manure, clearing
 // an overgrown field, and the two steps that make a new one (clear, break); each ends in one of sim/fields' transitions (or sim/newground's, sim/soil's)
 // VB-418: the fields' domain in two modules: sim/fields is the field's state and its year, this the work a household does on it. It writes
@@ -289,280 +289,387 @@ const lyingFor = (st: State, hh: Household, fd: Field) => {
   const o = M_sim_lying.ownedPiles(st, { type: 'household', id: hh.id });
   return !!o && o.some((l) => l.kind === 'haul' && l.of.field === fd);
 };
-const KINDS = {
-  plow: {
-    verb: 'Hoeing a field',
-    go: 'Going to hoe a field',
-    name: 'Hoe a field',
-    at: ['field'],
-    needs: [],
-    gives: [],
-    label: 'Hoeing',
-    anim: 'hoe',
-    hours: HOURS.plow,
-    hands: Infinity,
-    type: 'tilling',
-    field: true,
-    spot: onField,
-    worth: (st: State, j: Job) => plantWorth(st, j) ?? Value.worth(0, 0),
-    urgency: plantUrgency,
-    // the plant job's next step, its sowing, is asked of the household's plan within the hour (VB-2121; Kim, 2 Dec)
-    done: (st: State, j: Job) => {
-      hoed(j.field, j.part ?? 1); // the part hoed is the part sown
-      if (!j.common && j.owner?.type === 'household') emit(st, 'fieldHoed', { household: j.owner.id });
+const KINDS: Record<'plow' | 'sow' | 'reap' | 'haul' | 'thresh' | 'clear' | 'break' | 'reclaim' | 'manure', JobKind> = {
+  plow: kind({
+    words: {
+      verb: 'Hoeing a field',
+      go: 'Going to hoe a field',
+      name: 'Hoe a field',
+      label: 'Hoeing',
     },
-    // a field in stubble, in the sowing window (a fallow field: in its tilling window, once a year; VB-348)
-    available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f?: Farmstead) => {
-      if (!f) throw new Error('a field kind is asked with its farm, or the village of a common field (sim/fieldwork)');
-      if (
-        sowing(st, fd, c) &&
-        (CROPS[fd.crop].fallow || plantFits(st, hh, fd, homeOf(st, hh, f))) &&
-        (CROPS[fd.crop].fallow || seedInSight(st, hh, fd, homeOf(st, hh, f)) > 0) &&
-        doneAt('plow', fd) &&
-        !(CROPS[fd.crop].fallow && fd.rest === 1) &&
-        (CROPS[fd.crop].fallow || handsAllow(st, hh, fd, c, f))
-      )
-        post('plow:' + fieldKey(f, fd), fd.tile, plowJob(st, hh, f, fd));
+    where: {
+      at: ['field'],
+      needs: [],
+      gives: [],
+      anim: 'hoe',
+      field: true,
+      spot: onField,
     },
-  },
-  sow: {
-    verb: 'Sowing',
-    go: 'Going to sow',
-    name: 'Sow a field',
-    at: ['field'],
-    needs: ['seed'],
-    gives: [],
-    label: 'Sowing',
-    anim: 'sow',
-    hours: HOURS.sow,
-    hands: Infinity,
-    type: 'tending',
-    field: true,
-    pace: 9,
-    spot: onField,
-    worth: (st: State, j: Job) => plantWorth(st, j) ?? Value.worth(0, 0),
-    urgency: plantUrgency,
-    // asked from the morning, and the hour after a field of the household's is hoed (the event fieldHoed, sim/plandays; VB-2121)
-    window: { from: WORK[0] - 1 },
-    done: (st: State, j: Job, hh: Household, c: Cal) => {
-      let from: Household | Village = hh; // a common field's seed is the village store's (VB-100)
-      if (j.common) {
-        if (j.village === undefined)
-          throw new Error('a common field is sown with no village to hold its seed (VB-100)');
-        from = st.villages[j.village];
-      }
-      // the window shut while it was sown: the field went on to its next course (a fallow one has no seed), and is not sown now
-      if (j.field.stage !== 'plowed' || !((CROPS[j.field.crop].seed ?? 0) > 0)) return;
-      const need = (CROPS[j.field.crop].seed ?? 0) * (j.field.part ?? 1); // a part sown takes its part of the seed (Kim, 7 Dec)
-      if (Stores.grainOf(from, j.field.crop) < need - 1e-9) return; // the seed eaten since it was posted
-      Stores.take(st, from, Stores.grainGood(j.field.crop), need, 'seed');
-      if (!j.common && hh.seedLent) emit(st, 'seedSown', { hh: from, n: need }); // a seed loan's (sim/loans, VB-1973)
-      sown(j.field, c);
+    work: {
+      hours: HOURS.plow,
+      hands: Infinity,
+      type: 'tilling',
     },
-    // a hoed field, in the sowing window, while the household has the seed for it (sowWhy)
-    available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f?: Farmstead) => {
-      if (!f) throw new Error('a field kind is asked with its farm, or the village of a common field (sim/fieldwork)');
-      if (doneAt('sow', fd) && sowWhy(st, hh, fd, c) === null && handsAllow(st, hh, fd, c, f))
-        post('sow:' + fieldKey(f, fd), fd.tile, fieldJob(f, fd, 'sow'));
+    find: {
+      // a field in stubble, in the sowing window (a fallow field: in its tilling window, once a year; VB-348)
+      available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f?: Farmstead) => {
+        if (!f)
+          throw new Error('a field kind is asked with its farm, or the village of a common field (sim/fieldwork)');
+        if (
+          sowing(st, fd, c) &&
+          (CROPS[fd.crop].fallow || plantFits(st, hh, fd, homeOf(st, hh, f))) &&
+          (CROPS[fd.crop].fallow || seedInSight(st, hh, fd, homeOf(st, hh, f)) > 0) &&
+          doneAt('plow', fd) &&
+          !(CROPS[fd.crop].fallow && fd.rest === 1) &&
+          (CROPS[fd.crop].fallow || handsAllow(st, hh, fd, c, f))
+        )
+          post('plow:' + fieldKey(f, fd), fd.tile, plowJob(st, hh, f, fd));
+      },
     },
-  },
-  reap: {
-    verb: 'Reaping',
-    go: 'Going to reap',
-    name: 'Reap a field',
-    at: ['field'],
-    needs: [],
-    gives: ['sheaves'],
-    label: 'Reaping',
-    anim: 'reap',
-    hours: HOURS.reap,
-    hands: Infinity,
-    type: 'harvest',
-    field: true,
-    spot: onField,
-    norm: (st: State, j: Job) => CROPS[j.field.crop].hours.reap ?? HOURS.reap, // a normal crop's hours (the head's estimate, VB-476)
-    worth: (st: State, j: Job) => reapWorth(st, j) ?? Value.worth(0, 0),
-    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
-      harvestUrgency(st, j, Math.max(U.reap + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01)),
-    done: (st: State, j: Job, hh: Household, c: Cal) => reaped(st, j.field, c),
-    // a ripe field
-    available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f?: Farmstead) => {
-      if (!f) throw new Error('a field kind is asked with its farm, or the village of a common field (sim/fieldwork)');
-      if (doneAt('reap', fd)) post('reap:' + fieldKey(f, fd), fd.tile, reapJob(st, f, fd));
+    value: {
+      worth: (st: State, j: Job) => plantWorth(st, j) ?? Value.worth(0, 0),
+      urgency: plantUrgency,
     },
-  },
-  haul: {
-    verb: 'Bringing in the sheaves',
-    go: 'Going for the sheaves',
-    name: 'Bring in sheaves',
-    at: ['field'],
-    needs: ['sheaves'],
-    gives: ['sheaves'],
-    label: 'Hauling sheaves',
-    anim: 'gather',
-    hours: 0.7,
-    hands: Infinity,
-    type: 'harvest',
-    window: { from: WORK[0] - 1 }, // dry by the morning
-    spot: onTile('field'),
-    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
-      harvestUrgency(st, j, Math.max(U.haul + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01)),
-    available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f?: Farmstead) => {
-      if (!f) throw new Error('a field kind is asked with its farm, or the village of a common field (sim/fieldwork)');
-      if (fd.stage === 'stooks' && c.day >= fd.reaped + st.ECON.dryDays)
-        post('haul:' + fieldKey(f, fd), fd.tile, { field: fd, farm: f, crop: fd.crop });
-      // the last load cut on the road lies beside the stubble: the goal is posted again to carry it home before the frost (VB-1815)
-      else if (fd.stage === 'stubble' && lyingFor(st, hh, fd))
-        post('haul:' + fieldKey(f, fd), fd.tile, { field: fd, farm: f, crop: fd.crop });
+    ends: {
+      // the plant job's next step, its sowing, is asked of the household's plan within the hour (VB-2121; Kim, 2 Dec)
+      done: (st: State, j: Job) => {
+        hoed(j.field, j.part ?? 1); // the part hoed is the part sown
+        if (!j.common && j.owner?.type === 'household') emit(st, 'fieldHoed', { household: j.owner.id });
+      },
     },
-  },
-  thresh: {
-    verb: 'Threshing in the barn',
-    go: 'Going to the barn to thresh',
-    name: 'Thresh the grain',
-    at: ['barn', 'storehouse'],
-    needs: ['sheaves'],
-    gives: ['grain'],
-    // the grain threshed in the barn is carried to the storehouse that keeps it (VB-2027), or the house of a farm without one
-    words: (st: State, j: Job) => ({
-      verb: M_sim_facilityrecords.standing(st, j.farm, 'storehouse')
-        ? 'Threshing in the barn, the grain for the storehouse'
-        : 'Threshing in the barn, the grain for the house',
-    }),
-    label: 'Threshing',
-    anim: null,
-    hours: HOURS.thresh,
-    hands: Infinity,
-    type: 'threshing',
-    stock: true,
-    norm: (st: State, j: Job) =>
-      CROPS[st.households[j.owner.id].sheafCrops?.[0] || 'barley'].hours.thresh ?? HOURS.thresh,
-    window: { from: WORK[0] - 1 },
-    worth: threshWorth,
-    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => {
-      const w = threshWorth(st, j);
-      if (!(w.days > 0)) return U.threshLater;
-      // a household at the end of its ready food threshes first, as it reaps first (VB-1549): the need's line under needDays
-      const d = M_sim_hunger.spareDays(st, st.households[j.owner.id]),
-        need = d < U.needDays ? U.need * (1 - d / U.needDays) : 0;
-      return Math.max(U.other, Value.urgencyOf(w), need);
+  }),
+  sow: kind({
+    words: {
+      verb: 'Sowing',
+      go: 'Going to sow',
+      name: 'Sow a field',
+      label: 'Sowing',
     },
-    // the grain comes as the hours are worked (Kim, 12 Dec 2026): the sheaves left in the entry in step with the hours left, once for each
-    // reckoning however many hands (each hand's call sees the same hours done); the task's end threshes what is left
-    // @reads job.done: the hours done as sim/work has just reckoned them, beside the `from` it passes (the kind's worked hook)
-    worked: (st: State, j: Job, dt: number, a: Agent | null, from: number) => {
-      const base = Math.max(from, threshedTo.get(j) ?? from),
-        hours = j.hours ?? HOURS.thresh;
-      if (!(j.done > base) || !(hours > base)) return;
-      threshedTo.set(j, j.done);
-      const hh = st.households[j.owner.id];
-      Stores.threshPart(st, hh, (hh.unthreshed[0] || 0) * Math.min(1, (j.done - base) / (hours - base)));
+    where: {
+      at: ['field'],
+      needs: ['seed'],
+      gives: [],
+      anim: 'sow',
+      field: true,
+      spot: onField,
     },
-    done: (st: State, j: Job, hh: Household) => {
-      Stores.thresh(st, hh);
+    work: {
+      hours: HOURS.sow,
+      hands: Infinity,
+      type: 'tending',
+      pace: 9,
     },
-    // while the barn holds unthreshed sheaves, one field's crop at a time
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
-      if (hh.unthreshed.length) post(`thresh:h${hh.id}`, f.house, threshJob(hh, f));
+    find: {
+      // asked from the morning, and the hour after a field of the household's is hoed (the event fieldHoed, sim/plandays; VB-2121)
+      window: { from: WORK[0] - 1 },
+      // a hoed field, in the sowing window, while the household has the seed for it (sowWhy)
+      available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f?: Farmstead) => {
+        if (!f)
+          throw new Error('a field kind is asked with its farm, or the village of a common field (sim/fieldwork)');
+        if (doneAt('sow', fd) && sowWhy(st, hh, fd, c) === null && handsAllow(st, hh, fd, c, f))
+          post('sow:' + fieldKey(f, fd), fd.tile, fieldJob(f, fd, 'sow'));
+      },
     },
-  },
-  clear: {
-    verb: 'Clearing scrub and stones',
-    go: 'Going to clear land',
-    name: 'Clear a new field',
-    at: ['land'],
-    needs: [],
-    gives: ['stone'],
-    label: 'Clear',
-    anim: 'hoe',
-    hours: 10,
-    hands: Infinity,
-    type: 'tilling',
-    field: true,
-    spot: onField,
-    project: true,
-    worked: workStake,
-    done: (st: State, j: Job, hh: Household) => {
-      const plan = onProject(st, j); // a common field's: sim/commons' (common)
-      if (plan) finishClear(st, j.farm, hh, plan);
+    value: {
+      worth: (st: State, j: Job) => plantWorth(st, j) ?? Value.worth(0, 0),
+      urgency: plantUrgency,
     },
-    worth: (st: State, j: Job) => groundWorth(st, j) ?? Value.worth(0, 0),
-    urgency: groundUrgency,
-    available: landProject, // also a plot's step (plotWork)
-  },
-  break: {
-    verb: 'Breaking new ground',
-    go: 'Going to break new ground',
-    name: 'Break new ground',
-    at: ['land'],
-    needs: [],
-    gives: ['field'],
-    label: 'Break',
-    anim: 'hoe',
-    hours: 30,
-    hands: Infinity,
-    type: 'tilling',
-    field: true,
-    spot: onField,
-    project: true,
-    worked: workStake,
-    done: (st: State, j: Job) => {
-      const plan = onProject(st, j); // a common field's: sim/commons' (common)
-      if (plan) finishBreak(st, j.farm, plan);
+    ends: {
+      done: (st: State, j: Job, hh: Household, c: Cal) => {
+        let from: Household | Village = hh; // a common field's seed is the village store's (VB-100)
+        if (j.common) {
+          if (j.village === undefined)
+            throw new Error('a common field is sown with no village to hold its seed (VB-100)');
+          from = st.villages[j.village];
+        }
+        // the window shut while it was sown: the field went on to its next course (a fallow one has no seed), and is not sown now
+        if (j.field.stage !== 'plowed' || !((CROPS[j.field.crop].seed ?? 0) > 0)) return;
+        const need = (CROPS[j.field.crop].seed ?? 0) * (j.field.part ?? 1); // a part sown takes its part of the seed (Kim, 7 Dec)
+        if (Stores.grainOf(from, j.field.crop) < need - 1e-9) return; // the seed eaten since it was posted
+        Stores.take(st, from, Stores.grainGood(j.field.crop), need, 'seed');
+        if (!j.common && hh.seedLent) emit(st, 'seedSown', { hh: from, n: need }); // a seed loan's (sim/loans, VB-1973)
+        sown(j.field, c);
+      },
     },
-    worth: (st: State, j: Job) => groundWorth(st, j) ?? Value.worth(0, 0),
-    urgency: groundUrgency,
-    available: landProject, // also a plot's step (plotWork)
-  },
-  reclaim: {
-    verb: 'Clearing an overgrown field',
-    go: 'Going to clear an overgrown field',
-    name: 'Clear an overgrown field',
-    at: ['field'],
-    needs: [],
-    gives: ['field'],
-    label: 'Reclaim',
-    anim: 'hoe',
-    hours: 10,
-    hands: Infinity,
-    type: 'tilling',
-    field: true,
-    spot: onField,
-    done: (st: State, j: Job) => reclaimed(st, j.field),
-    // a field gone to grass or scrub while the farm stood empty is cleared again (VB-033)
-    available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f?: Farmstead) => {
-      if (!f) throw new Error('a field kind is asked with its farm, or the village of a common field (sim/fieldwork)');
-      if (doneAt('reclaim', fd))
-        post('reclaim:' + fieldKey(f, fd), fd.tile, { field: fd, farm: f, hours: reclaimHours(st, fd) });
+  }),
+  reap: kind({
+    words: {
+      verb: 'Reaping',
+      go: 'Going to reap',
+      name: 'Reap a field',
+      label: 'Reaping',
     },
-  },
-  manure: {
-    verb: 'Spreading manure on the field',
-    go: 'Carting manure to the field',
-    name: 'Cart manure',
-    at: ['field'],
-    needs: ['manure'],
-    gives: [],
-    label: 'Manure',
-    anim: 'gather',
-    hours: 1,
-    hands: Infinity,
-    type: 'tilling',
-    field: true,
-    spot: onField,
-    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (j.spare ? U.manureSurplus : U.manure),
-    // in spring, while the heap holds a load: the farm's poorest field not yet sown, for the loads it takes (manureWanted, VB-137)
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
-      const dung = manureWanted(st, f, hh, c);
-      if (dung && dung[1] > 0)
-        post(`manure:f${f.id}.${dung[0].id}`, dung[0].tile, {
-          field: dung[0],
-          farm: f,
-          hours: dung[1],
-          spare: dung[2],
-        });
+    where: {
+      at: ['field'],
+      needs: [],
+      gives: ['sheaves'],
+      anim: 'reap',
+      field: true,
+      spot: onField,
     },
-  },
+    work: {
+      hours: HOURS.reap,
+      hands: Infinity,
+      type: 'harvest',
+    },
+    find: {
+      // a ripe field
+      available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f?: Farmstead) => {
+        if (!f)
+          throw new Error('a field kind is asked with its farm, or the village of a common field (sim/fieldwork)');
+        if (doneAt('reap', fd)) post('reap:' + fieldKey(f, fd), fd.tile, reapJob(st, f, fd));
+      },
+    },
+    value: {
+      norm: (st: State, j: Job) => CROPS[j.field.crop].hours.reap ?? HOURS.reap, // a normal crop's hours (the head's estimate, VB-476)
+      worth: (st: State, j: Job) => reapWorth(st, j) ?? Value.worth(0, 0),
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
+        harvestUrgency(st, j, Math.max(U.reap + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01)),
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household, c: Cal) => reaped(st, j.field, c),
+    },
+  }),
+  haul: kind({
+    words: {
+      verb: 'Bringing in the sheaves',
+      go: 'Going for the sheaves',
+      name: 'Bring in sheaves',
+      label: 'Hauling sheaves',
+    },
+    where: {
+      at: ['field'],
+      needs: ['sheaves'],
+      gives: ['sheaves'],
+      anim: 'gather',
+      spot: onTile('field'),
+    },
+    work: {
+      hours: 0.7,
+      hands: Infinity,
+      type: 'harvest',
+    },
+    find: {
+      window: { from: WORK[0] - 1 }, // dry by the morning
+      available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f?: Farmstead) => {
+        if (!f)
+          throw new Error('a field kind is asked with its farm, or the village of a common field (sim/fieldwork)');
+        if (fd.stage === 'stooks' && c.day >= fd.reaped + st.ECON.dryDays)
+          post('haul:' + fieldKey(f, fd), fd.tile, { field: fd, farm: f, crop: fd.crop });
+        // the last load cut on the road lies beside the stubble: the goal is posted again to carry it home before the frost (VB-1815)
+        else if (fd.stage === 'stubble' && lyingFor(st, hh, fd))
+          post('haul:' + fieldKey(f, fd), fd.tile, { field: fd, farm: f, crop: fd.crop });
+      },
+    },
+    value: {
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
+        harvestUrgency(st, j, Math.max(U.haul + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01)),
+    },
+  }),
+  thresh: kind({
+    words: {
+      verb: 'Threshing in the barn',
+      go: 'Going to the barn to thresh',
+      name: 'Thresh the grain',
+      // the grain threshed in the barn is carried to the storehouse that keeps it (VB-2027), or the house of a farm without one
+      of: (st: State, j: Job) => ({
+        verb: M_sim_facilityrecords.standing(st, j.farm, 'storehouse')
+          ? 'Threshing in the barn, the grain for the storehouse'
+          : 'Threshing in the barn, the grain for the house',
+      }),
+      label: 'Threshing',
+    },
+    where: {
+      at: ['barn', 'storehouse'],
+      needs: ['sheaves'],
+      gives: ['grain'],
+      anim: null,
+    },
+    work: {
+      hours: HOURS.thresh,
+      hands: Infinity,
+      type: 'threshing',
+      stock: true,
+    },
+    find: {
+      window: { from: WORK[0] - 1 },
+      // while the barn holds unthreshed sheaves, one field's crop at a time
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
+        if (hh.unthreshed.length) post(`thresh:h${hh.id}`, f.house, threshJob(hh, f));
+      },
+    },
+    value: {
+      norm: (st: State, j: Job) =>
+        CROPS[st.households[j.owner.id].sheafCrops?.[0] || 'barley'].hours.thresh ?? HOURS.thresh,
+      worth: threshWorth,
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => {
+        const w = threshWorth(st, j);
+        if (!(w.days > 0)) return U.threshLater;
+        // a household at the end of its ready food threshes first, as it reaps first (VB-1549): the need's line under needDays
+        const d = M_sim_hunger.spareDays(st, st.households[j.owner.id]),
+          need = d < U.needDays ? U.need * (1 - d / U.needDays) : 0;
+        return Math.max(U.other, Value.urgencyOf(w), need);
+      },
+    },
+    ends: {
+      // the grain comes as the hours are worked (Kim, 12 Dec 2026): the sheaves left in the entry in step with the hours left, once for each
+      // reckoning however many hands (each hand's call sees the same hours done); the task's end threshes what is left
+      // @reads job.done: the hours done as sim/work has just reckoned them, beside the `from` it passes (the kind's worked hook)
+      worked: (st: State, j: Job, dt: number, a: Agent | null, from: number) => {
+        const base = Math.max(from, threshedTo.get(j) ?? from),
+          hours = j.hours ?? HOURS.thresh;
+        if (!(j.done > base) || !(hours > base)) return;
+        threshedTo.set(j, j.done);
+        const hh = st.households[j.owner.id];
+        Stores.threshPart(st, hh, (hh.unthreshed[0] || 0) * Math.min(1, (j.done - base) / (hours - base)));
+      },
+      done: (st: State, j: Job, hh: Household) => {
+        Stores.thresh(st, hh);
+      },
+    },
+  }),
+  clear: kind({
+    words: {
+      verb: 'Clearing scrub and stones',
+      go: 'Going to clear land',
+      name: 'Clear a new field',
+      label: 'Clear',
+    },
+    where: {
+      at: ['land'],
+      needs: [],
+      gives: ['stone'],
+      anim: 'hoe',
+      field: true,
+      spot: onField,
+    },
+    work: {
+      hours: 10,
+      hands: Infinity,
+      type: 'tilling',
+      project: true,
+    },
+    find: {
+      available: landProject, // also a plot's step (plotWork)
+    },
+    value: {
+      worth: (st: State, j: Job) => groundWorth(st, j) ?? Value.worth(0, 0),
+      urgency: groundUrgency,
+    },
+    ends: {
+      worked: workStake,
+      done: (st: State, j: Job, hh: Household) => {
+        const plan = onProject(st, j); // a common field's: sim/commons' (common)
+        if (plan) finishClear(st, j.farm, hh, plan);
+      },
+    },
+  }),
+  break: kind({
+    words: {
+      verb: 'Breaking new ground',
+      go: 'Going to break new ground',
+      name: 'Break new ground',
+      label: 'Break',
+    },
+    where: {
+      at: ['land'],
+      needs: [],
+      gives: ['field'],
+      anim: 'hoe',
+      field: true,
+      spot: onField,
+    },
+    work: {
+      hours: 30,
+      hands: Infinity,
+      type: 'tilling',
+      project: true,
+    },
+    find: {
+      available: landProject, // also a plot's step (plotWork)
+    },
+    value: {
+      worth: (st: State, j: Job) => groundWorth(st, j) ?? Value.worth(0, 0),
+      urgency: groundUrgency,
+    },
+    ends: {
+      worked: workStake,
+      done: (st: State, j: Job) => {
+        const plan = onProject(st, j); // a common field's: sim/commons' (common)
+        if (plan) finishBreak(st, j.farm, plan);
+      },
+    },
+  }),
+  reclaim: kind({
+    words: {
+      verb: 'Clearing an overgrown field',
+      go: 'Going to clear an overgrown field',
+      name: 'Clear an overgrown field',
+      label: 'Reclaim',
+    },
+    where: {
+      at: ['field'],
+      needs: [],
+      gives: ['field'],
+      anim: 'hoe',
+      field: true,
+      spot: onField,
+    },
+    work: {
+      hours: 10,
+      hands: Infinity,
+      type: 'tilling',
+    },
+    find: {
+      // a field gone to grass or scrub while the farm stood empty is cleared again (VB-033)
+      available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f?: Farmstead) => {
+        if (!f)
+          throw new Error('a field kind is asked with its farm, or the village of a common field (sim/fieldwork)');
+        if (doneAt('reclaim', fd))
+          post('reclaim:' + fieldKey(f, fd), fd.tile, { field: fd, farm: f, hours: reclaimHours(st, fd) });
+      },
+    },
+    ends: {
+      done: (st: State, j: Job) => reclaimed(st, j.field),
+    },
+  }),
+  manure: kind({
+    words: {
+      verb: 'Spreading manure on the field',
+      go: 'Carting manure to the field',
+      name: 'Cart manure',
+      label: 'Manure',
+    },
+    where: {
+      at: ['field'],
+      needs: ['manure'],
+      gives: [],
+      anim: 'gather',
+      field: true,
+      spot: onField,
+    },
+    work: {
+      hours: 1,
+      hands: Infinity,
+      type: 'tilling',
+    },
+    find: {
+      // in spring, while the heap holds a load: the farm's poorest field not yet sown, for the loads it takes (manureWanted, VB-137)
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
+        const dung = manureWanted(st, f, hh, c);
+        if (dung && dung[1] > 0)
+          post(`manure:f${f.id}.${dung[0].id}`, dung[0].tile, {
+            field: dung[0],
+            farm: f,
+            hours: dung[1],
+            spare: dung[2],
+          });
+      },
+    },
+    value: {
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (j.spare ? U.manureSurplus : U.manure),
+    },
+  }),
 };
 // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
 M_sim_methods.labour(KINDS.thresh, { inside: true });

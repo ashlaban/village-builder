@@ -112,6 +112,72 @@ function joinJobs() {
     },
   };
 }
+// ---- a job kind's record in facets (Kim, 13 Dec 2026: the record read in parts): kind({words, where, work, find, value, rhythm, ends})
+// gives the flat record sim/kinds describes field by field, each field in the one facet it belongs to; a field in the wrong facet, or
+// in none, is refused at load. The facets:
+//   words   what is said of it: name, label, verb, go, back; `of` (st, j): words read from the state (the flat record's `words`)
+//   where   where it is done, with what: at, needs, gives (the guide's recipe), spot, anim, places, stages, field, reach
+//   work    how it is worked: hours, hands, type, craft, pace, minAge, methods, met, ops, can, rate, together, mind, led, yields,
+//           accrues, stock, spills, strayCart, project
+//   find    when and where the household finds it: when, available, window, held
+//   value   what it is worth: worth (days of survival an hour), urgency (a rule of its own), norm, rank, need
+//   rhythm  how it is timed in the day (sim/kinds Rhythm), as it stands
+//   ends    what its work does: done, worked, make, draw, strays
+const FACETS = {
+  words: ['name', 'label', 'verb', 'go', 'back', 'of'],
+  where: ['at', 'needs', 'gives', 'spot', 'anim', 'places', 'stages', 'field', 'reach'],
+  work: [
+    'hours',
+    'hands',
+    'type',
+    'craft',
+    'pace',
+    'minAge',
+    'methods',
+    'met',
+    'ops',
+    'can',
+    'rate',
+    'together',
+    'mind',
+    'led',
+    'yields',
+    'accrues',
+    'stock',
+    'spills',
+    'strayCart',
+    'project',
+  ],
+  find: ['when', 'available', 'window', 'held'],
+  value: ['worth', 'urgency', 'norm', 'rank', 'need'],
+  ends: ['done', 'worked', 'make', 'draw', 'strays'],
+} as const;
+type Of<F extends keyof typeof FACETS> = Pick<JobKind, Exclude<(typeof FACETS)[F][number], 'of'> & keyof JobKind>;
+export type KindFacets = {
+  words: Of<'words'> & { of?: JobKind['words'] };
+  where: Of<'where'>;
+  work: Of<'work'>;
+  find?: Of<'find'>;
+  value?: Of<'value'>;
+  ends?: Of<'ends'>;
+  rhythm?: JobKind['rhythm'];
+};
+function kind(f: KindFacets): JobKind {
+  const out: Record<string, unknown> = {};
+  for (const [facet, v] of Object.entries(f)) {
+    if (facet === 'rhythm') {
+      out.rhythm = v;
+      continue;
+    }
+    const keys: readonly string[] | undefined = FACETS[facet as keyof typeof FACETS];
+    if (!keys) throw new Error(`sim/tasks kind: no facet ${facet}`);
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+      if (!keys.includes(k)) throw new Error(`sim/tasks kind: ${k} is not of the facet ${facet}`);
+      out[k === 'of' ? 'words' : k] = x;
+    }
+  }
+  return out as JobKind;
+}
 // The declared task kinds, in order, and a module's shared rule by its function's name: for tools and tests.
 const taskList = () => [...TASKS.values()].sort((a, b) => a.order - b.order);
 function sharedRuleOf(owner: string, name: string) {
@@ -119,4 +185,4 @@ function sharedRuleOf(owner: string, name: string) {
   if (!r) throw new Error(`sim/tasks: ${owner} declares no shared rule ${name}`);
   return r.rule;
 }
-export { task, jobs, goals, sharedRule, joinJobs, taskList, sharedRuleOf, GOALS };
+export { kind, task, jobs, goals, sharedRule, joinJobs, taskList, sharedRuleOf, GOALS };

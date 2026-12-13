@@ -324,8 +324,11 @@ function foundersHerds(st: State, alone = false) {
     for (let c = 0; c < 2; c++) addHead(st, cattle, 'f', bornAgo(4 + ((rnd(st.rng.herds) * 5) | 0)), 'cow');
     if (k === 0) {
       addHead(st, cattle, 'm', bornAgo(4), 'bull');
-      addHead(st, cattle, 'm', bornAgo(5), 'ox');
-      addHead(st, cattle, 'm', bornAgo(6), 'ox');
+      // the lone settler brings no oxen (Kim, 12 Dec)
+      if (!alone) {
+        addHead(st, cattle, 'm', bornAgo(5), 'ox');
+        addHead(st, cattle, 'm', bornAgo(6), 'ox');
+      }
     }
     if (k < 2) {
       const sheep = makeHerd(st, hh, 'sheep');
@@ -334,8 +337,7 @@ function foundersHerds(st: State, alone = false) {
     }
   });
   // the lone settler lands with a winter's hay more (Kim, 12 Dec): its first summer goes to the shelter, the fields and the water, and
-  // a lone hand mows little (solo, 8 seeds, 5 years: hungry days 35 -> 5, a cow kept on 5 farms of 8 against 2); its herd stays the
-  // village's first, whose oxen plough and whose two cows milk (one cow and no oxen cost a third of the grain and a settler starved)
+  // a lone hand mows little; its herd is the village's first without the oxen (Kim, 12 Dec)
   startHay(st, HERD.stall[1] + HERD.stallDays * (alone ? 2 : 1));
 }
 // Populous: 3 in 4 farms keep cattle (2 to 4 cows by household size, a heifer at half of them), half keep 4 to 8 ewes; in each village the

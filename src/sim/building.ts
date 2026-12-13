@@ -55,7 +55,7 @@ import { stoneLacking, stoneIn } from './wells.ts';
 import { heldFarms } from './ownership.ts';
 import { fenceCondition, keepFence } from './belongings.ts';
 import { setStones } from './ground.ts';
-import { jobs, sharedRule } from './tasks.ts';
+import { kind, jobs, sharedRule } from './tasks.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -765,166 +765,261 @@ const KINDS: Record<string, JobKind> = {
     ['barn'],
     barnStage_('Roofing the barn', 'Going to build the barn', 'Roof the barn', 'Barn', 'mallet', 2),
   ),
-  timber: {
-    verb: 'Felling timber',
-    go: 'Heading to the woods for timber',
-    name: 'Fell timber',
-    at: ['woods'],
-    needs: [],
-    gives: ['timber'],
-    label: 'Timber',
-    anim: 'chop',
-    hours: 3,
-    hands: 1,
-    type: 'wood',
-    spot: onTile('felling'),
-    // a tile of the village's wood nearest the building site as one of no skill reckons it, chosen again by the hand who fetches it (fetchFrom)
-    draw: (st: State, j: Job) =>
-      j.onSite || j.village === undefined ? j.site : pickWood(st, st.villages[j.village], j.dest ?? j.site, 0),
-    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (j.shelter ? U.shelter : U.other),
-    available: timberWork,
-  },
+  timber: kind({
+    words: {
+      verb: 'Felling timber',
+      go: 'Heading to the woods for timber',
+      name: 'Fell timber',
+      label: 'Timber',
+    },
+    where: {
+      at: ['woods'],
+      needs: [],
+      gives: ['timber'],
+      anim: 'chop',
+      spot: onTile('felling'),
+    },
+    work: {
+      hours: 3,
+      hands: 1,
+      type: 'wood',
+    },
+    find: {
+      available: timberWork,
+    },
+    value: {
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (j.shelter ? U.shelter : U.other),
+    },
+    ends: {
+      draw: (st: State, j: Job) =>
+        j.onSite || j.village === undefined ? j.site : pickWood(st, st.villages[j.village], j.dest ?? j.site, 0),
+    },
+  }),
   // A booth's raising (VB-784): BOOTH.hours at its tile once its wood lies there
-  booth: {
-    verb: 'Raising a booth',
-    go: 'Going to raise a booth',
-    name: 'Raise a booth',
-    at: ['site'],
-    needs: [],
-    gives: ['booth'],
-    label: 'Booth',
-    anim: 'mallet',
-    hours: BOOTH.hours,
-    hands: Infinity,
-    type: 'wood',
-    craft: 'building', // VB-360
-    done: finishBooth,
-    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (j.shelter ? U.shelter : U.other),
-    available: stakedWork,
-  },
+  booth: kind({
+    words: {
+      verb: 'Raising a booth',
+      go: 'Going to raise a booth',
+      name: 'Raise a booth',
+      label: 'Booth',
+    },
+    where: {
+      at: ['site'],
+      needs: [],
+      gives: ['booth'],
+      anim: 'mallet',
+    },
+    work: {
+      hours: BOOTH.hours,
+      hands: Infinity,
+      type: 'wood',
+      craft: 'building', // VB-360
+    },
+    find: {
+      available: stakedWork,
+    },
+    value: {
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (j.shelter ? U.shelter : U.other),
+    },
+    ends: {
+      done: finishBooth,
+    },
+  }),
   // The shelter's raising (VB-1666): BOOTH.hours on the house tile once its wood lies there
-  shelter: {
-    verb: 'Raising the shelter',
-    go: 'Going to raise the shelter',
-    name: 'Raise the shelter',
-    at: ['site'],
-    needs: [],
-    gives: ['house'],
-    label: 'Shelter',
-    anim: 'mallet',
-    hours: BOOTH.hours,
-    hands: Infinity,
-    type: 'wood',
-    craft: 'building',
-    done: finishShelter,
-    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.shelter,
-    available: shelterRule,
-  },
+  shelter: kind({
+    words: {
+      verb: 'Raising the shelter',
+      go: 'Going to raise the shelter',
+      name: 'Raise the shelter',
+      label: 'Shelter',
+    },
+    where: {
+      at: ['site'],
+      needs: [],
+      gives: ['house'],
+      anim: 'mallet',
+    },
+    work: {
+      hours: BOOTH.hours,
+      hands: Infinity,
+      type: 'wood',
+      craft: 'building',
+    },
+    find: {
+      available: shelterRule,
+    },
+    value: {
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.shelter,
+    },
+    ends: {
+      done: finishShelter,
+    },
+  }),
   // A booth's water (VB-1601): drawn at the booth's source and carried to its tile, the farm's fetch for those who sleep away; a job
   // of the booth's own, lived by, so the end of work does not take it from a hand on its way
-  boothwater: {
-    verb: 'Drawing water',
-    go: 'Going for water',
-    name: 'Fetch water for a booth',
-    at: ['water'],
-    needs: [],
-    gives: ['water'],
-    label: 'Water',
-    anim: 'draw',
-    hours: Water.WATER.draw,
-    hands: 1,
-    type: 'household',
-    rhythm: { vital: true },
-    spot: (st: State, a: Agent, j: Job) => {
-      const w = st.w;
-      return w.fresh[j.site] === FRESH.WELL
-        ? [w.hx[j.site] - 10 + a.ox * 0.2, w.hy[j.site] + 8]
-        : [w.hx[j.site] + a.ox * 0.2, w.hy[j.site] + 4];
+  boothwater: kind({
+    words: {
+      verb: 'Drawing water',
+      go: 'Going for water',
+      name: 'Fetch water for a booth',
+      label: 'Water',
     },
-    spills: true, // a load cut on the way is spilt: nothing lies (VB-1604)
-    available: boothWaterWork,
-  },
+    where: {
+      at: ['water'],
+      needs: [],
+      gives: ['water'],
+      anim: 'draw',
+      spot: (st: State, a: Agent, j: Job) => {
+        const w = st.w;
+        return w.fresh[j.site] === FRESH.WELL
+          ? [w.hx[j.site] - 10 + a.ox * 0.2, w.hy[j.site] + 8]
+          : [w.hx[j.site] + a.ox * 0.2, w.hy[j.site] + 4];
+      },
+    },
+    work: {
+      hours: Water.WATER.draw,
+      hands: 1,
+      type: 'household',
+      spills: true, // a load cut on the way is spilt: nothing lies (VB-1604)
+    },
+    find: {
+      available: boothWaterWork,
+    },
+    rhythm: { vital: true },
+  }),
   // Timber left lying at a boat's shore when its plan was given up (sim/plans' leftWood, VB-645), and the firewood a house left at its
   // landing: a goal of the owner's while any lies (sim/lying BRING, VB-1814), its piles the stray method's, home to the woodpile.
-  leftTimber: {
-    verb: 'Taking up timber',
-    go: 'Going for timber left lying',
-    name: 'Fetch timber left lying',
-    at: ['road'],
-    needs: [],
-    gives: ['timber'],
-    hours: 0.5,
-    label: 'Timber',
-    type: 'wood',
-    hands: 1,
-    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.haul,
-  },
+  leftTimber: kind({
+    words: {
+      verb: 'Taking up timber',
+      go: 'Going for timber left lying',
+      name: 'Fetch timber left lying',
+      label: 'Timber',
+    },
+    where: {
+      at: ['road'],
+      needs: [],
+      gives: ['timber'],
+    },
+    work: {
+      hours: 0.5,
+      type: 'wood',
+      hands: 1,
+    },
+    value: {
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.haul,
+    },
+  }),
   // The grain of a gift whose bearer died on the road (sim/journeys' dropStay, VB-850): lying where he fell, fetched home to the store of
   // the household it was set aside for (its village's, if that is gone), by crop as it was: a goal of the owner's while any lies
   // (sim/lying BRING, VB-1814), its piles the stray method's.
-  leftGrain: {
-    verb: 'Taking up grain',
-    go: 'Going for grain left lying',
-    name: 'Fetch grain left lying',
-    at: ['road'],
-    needs: [],
-    gives: ['grain'],
-    hours: 0.5,
-    label: 'Grain',
-    type: 'tilling',
-    hands: 1,
-    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.haul,
-  },
-  pick: {
-    verb: 'Picking stones',
-    go: 'Going to pick stones',
-    name: 'Pick stones',
-    at: ['land'],
-    needs: [],
-    gives: ['stone'],
-    label: 'Stones',
-    anim: 'hoe',
-    hours: BUILD.pickHours,
-    hands: 1,
-    type: 'tilling',
-    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.repair,
-    make: stoneTaken,
-    available: stoneWork,
-  },
-  quarry: {
-    verb: 'Breaking stone',
-    go: 'Going to the quarry',
-    name: 'Quarry stone',
-    at: ['hills'],
-    needs: [],
-    gives: ['stone'],
-    label: 'Quarry',
-    anim: 'mallet',
-    hours: BUILD.quarryHours,
-    hands: 1,
-    type: 'tilling',
-    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.repair,
-    make: stoneTaken,
-    available: stoneWork,
-  },
-  raise: {
-    verb: 'Laying a stone foundation',
-    go: 'Going to raise the house',
-    name: 'Raise the house onto stone',
-    at: ['house'],
-    needs: ['stone'],
-    gives: ['house'],
-    label: 'Foundation',
-    anim: 'mallet',
-    hours: BUILD.foundationHours,
-    hands: 2,
-    type: 'upkeep',
-    craft: 'building', // VB-360
-    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.repair,
-    spot: onTile('foundation'),
-    done: (st: State, j: Job) => raised(st, j, st.households[j.farm.household]),
-    available: stoneWork,
-  },
+  leftGrain: kind({
+    words: {
+      verb: 'Taking up grain',
+      go: 'Going for grain left lying',
+      name: 'Fetch grain left lying',
+      label: 'Grain',
+    },
+    where: {
+      at: ['road'],
+      needs: [],
+      gives: ['grain'],
+    },
+    work: {
+      hours: 0.5,
+      type: 'tilling',
+      hands: 1,
+    },
+    value: {
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.haul,
+    },
+  }),
+  pick: kind({
+    words: {
+      verb: 'Picking stones',
+      go: 'Going to pick stones',
+      name: 'Pick stones',
+      label: 'Stones',
+    },
+    where: {
+      at: ['land'],
+      needs: [],
+      gives: ['stone'],
+      anim: 'hoe',
+    },
+    work: {
+      hours: BUILD.pickHours,
+      hands: 1,
+      type: 'tilling',
+    },
+    find: {
+      available: stoneWork,
+    },
+    value: {
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.repair,
+    },
+    ends: {
+      make: stoneTaken,
+    },
+  }),
+  quarry: kind({
+    words: {
+      verb: 'Breaking stone',
+      go: 'Going to the quarry',
+      name: 'Quarry stone',
+      label: 'Quarry',
+    },
+    where: {
+      at: ['hills'],
+      needs: [],
+      gives: ['stone'],
+      anim: 'mallet',
+    },
+    work: {
+      hours: BUILD.quarryHours,
+      hands: 1,
+      type: 'tilling',
+    },
+    find: {
+      available: stoneWork,
+    },
+    value: {
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.repair,
+    },
+    ends: {
+      make: stoneTaken,
+    },
+  }),
+  raise: kind({
+    words: {
+      verb: 'Laying a stone foundation',
+      go: 'Going to raise the house',
+      name: 'Raise the house onto stone',
+      label: 'Foundation',
+    },
+    where: {
+      at: ['house'],
+      needs: ['stone'],
+      gives: ['house'],
+      anim: 'mallet',
+      spot: onTile('foundation'),
+    },
+    work: {
+      hours: BUILD.foundationHours,
+      hands: 2,
+      type: 'upkeep',
+      craft: 'building', // VB-360
+    },
+    find: {
+      available: stoneWork,
+    },
+    value: {
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.repair,
+    },
+    ends: {
+      done: (st: State, j: Job) => raised(st, j, st.households[j.farm.household]),
+    },
+  }),
 };
 // The wood a given plot leaves once its new household has had its share (`left` loads): to the woodpiles of the households that worked
 // the plot, most hours first, each up to its winter goal (ECON.woodWinter); the rest is burnt where it lies. Returns the loads burnt.
@@ -950,71 +1045,95 @@ function shareWood(st: State, plot: ProjectPlan, left: number) {
 // The upkeep of built things, the fence and the house: job kinds too, joined by sim/kinds after the green's and the work day's, where
 // they stood (the order of the kinds is part of saved state: sim/plans' due-queue holds an index into the windowed ones).
 const UPKEEP = {
-  mend: {
-    verb: 'Mending the fence',
-    go: 'Going to mend the fence',
-    name: 'Mend the fence',
-    at: ['fence'],
-    needs: [],
-    gives: ['fence'],
-    label: 'Mending',
-    anim: 'mallet',
-    hours: 2.5,
-    hands: 1,
-    type: 'upkeep',
-    spot: (st: State, a: Agent, j: Job) => {
-      const w = st.w,
-        s = j.stretch;
-      return [s.mx + (w.hx[j.site] - s.mx) * 0.25, s.my + (w.hy[j.site] - s.my) * 0.25 + 3];
+  mend: kind({
+    words: {
+      verb: 'Mending the fence',
+      go: 'Going to mend the fence',
+      name: 'Mend the fence',
+      label: 'Mending',
     },
-    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
-      (1 - fenceCondition(st, j.stretch)) * U.mendPerCond,
-    // mended whole with the fence pole its mender carried from its house, else patched (VB-121, sim/ironwork)
-    done: (st: State, j: Job, hh: Household, c: Cal, aid: number) => {
-      keepFence(st, j.stretch, M_sim_ironwork.mendTo(st, st.agents[aid], fenceCondition(st, j.stretch)));
+    where: {
+      at: ['fence'],
+      needs: [],
+      gives: ['fence'],
+      anim: 'mallet',
+      spot: (st: State, a: Agent, j: Job) => {
+        const w = st.w,
+          s = j.stretch;
+        return [s.mx + (w.hx[j.site] - s.mx) * 0.25, s.my + (w.hy[j.site] - s.my) * 0.25 + 3];
+      },
     },
-    // a stretch worn below fenceMendBelow: of the farm's fence, the household's; asked at a village (no farm), of the village's own
-    available: (st: State, holder: unknown, at: Village, c: Cal, post: Post, f?: Farmstead) => {
-      const E = st.ECON;
-      if (f) {
-        if (f.fence)
-          for (const s of f.fence)
-            if (fenceCondition(st, s) < E.fenceMendBelow)
-              post(`mend:f${f.id}.${s.id}`, s.tile, { stretch: s, farm: f });
-        return;
-      }
-      for (const s of at.fence)
-        if (fenceCondition(st, s) < E.fenceMendBelow)
-          post(`mend:v${at.id}.${s.id}`, s.tile, { stretch: s }, 'mend', { type: 'village', id: at.id });
+    work: {
+      hours: 2.5,
+      hands: 1,
+      type: 'upkeep',
     },
-  },
-  repair: {
-    // the house's upkeep (VB-306): 4 work hours raise its condition 0.1, offered once it is under 0.8
-    verb: 'Mending the house',
-    go: 'Going to mend the house',
-    name: 'Mend the house',
-    at: ['house'],
-    needs: [],
-    gives: ['house'],
-    label: 'House',
-    anim: 'mallet',
-    hours: HOUSE.hours,
-    hands: 1,
-    type: 'upkeep',
-    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.repair,
-    done: (st: State, j: Job) => {
-      const f = j.farm;
-      keepHouse(st, f, Math.min(1, houseCondition(st, f) + HOUSE.raise));
+    find: {
+      // a stretch worn below fenceMendBelow: of the farm's fence, the household's; asked at a village (no farm), of the village's own
+      available: (st: State, holder: unknown, at: Village, c: Cal, post: Post, f?: Farmstead) => {
+        const E = st.ECON;
+        if (f) {
+          if (f.fence)
+            for (const s of f.fence)
+              if (fenceCondition(st, s) < E.fenceMendBelow)
+                post(`mend:f${f.id}.${s.id}`, s.tile, { stretch: s, farm: f });
+          return;
+        }
+        for (const s of at.fence)
+          if (fenceCondition(st, s) < E.fenceMendBelow)
+            post(`mend:v${at.id}.${s.id}`, s.tile, { stretch: s }, 'mend', { type: 'village', id: at.id });
+      },
     },
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
-      if (f.household === hh.id && f.rung !== 'shelter' && houseCondition(st, f) < HOUSE.mendBelow)
-        post(`repair:f${f.id}`, f.house, { farm: f });
-      // the houses of the farms it holds in trust, once they get really bad (VB-2137; Kim, 1 Dec)
-      for (const g of heldFarms(st, hh.id))
-        if (g.rung !== 'shelter' && houseCondition(st, g) < HOUSE.heldMendBelow)
-          post(`repair:f${g.id}`, g.house, { farm: g });
+    value: {
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
+        (1 - fenceCondition(st, j.stretch)) * U.mendPerCond,
     },
-  },
+    ends: {
+      // mended whole with the fence pole its mender carried from its house, else patched (VB-121, sim/ironwork)
+      done: (st: State, j: Job, hh: Household, c: Cal, aid: number) => {
+        keepFence(st, j.stretch, M_sim_ironwork.mendTo(st, st.agents[aid], fenceCondition(st, j.stretch)));
+      },
+    },
+  }),
+  repair: kind({
+    words: {
+      // the house's upkeep (VB-306): 4 work hours raise its condition 0.1, offered once it is under 0.8
+      verb: 'Mending the house',
+      go: 'Going to mend the house',
+      name: 'Mend the house',
+      label: 'House',
+    },
+    where: {
+      at: ['house'],
+      needs: [],
+      gives: ['house'],
+      anim: 'mallet',
+    },
+    work: {
+      hours: HOUSE.hours,
+      hands: 1,
+      type: 'upkeep',
+    },
+    find: {
+      available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
+        if (f.household === hh.id && f.rung !== 'shelter' && houseCondition(st, f) < HOUSE.mendBelow)
+          post(`repair:f${f.id}`, f.house, { farm: f });
+        // the houses of the farms it holds in trust, once they get really bad (VB-2137; Kim, 1 Dec)
+        for (const g of heldFarms(st, hh.id))
+          if (g.rung !== 'shelter' && houseCondition(st, g) < HOUSE.heldMendBelow)
+            post(`repair:f${g.id}`, g.house, { farm: g });
+      },
+    },
+    value: {
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.repair,
+    },
+    ends: {
+      done: (st: State, j: Job) => {
+        const f = j.farm;
+        keepHouse(st, f, Math.min(1, houseCondition(st, f) + HOUSE.raise));
+      },
+    },
+  }),
 };
 // the mender sets out with a fence pole from its house, if its household has one (VB-121, sim/ironwork)
 M_sim_methods.labour(UPKEEP.mend, { setOut: (st: State, a: Agent) => M_sim_ironwork.takePole(st, a) });
@@ -1024,7 +1143,7 @@ M_sim_methods.labour(UPKEEP.mend, { setOut: (st: State, a: Agent) => M_sim_ironw
 // drawn at the source, carried to the booth, spilt if cut.
 
 // The hand who sets out to fell a building's timber chooses its tile afresh, by its own building skill (sim/woodpick; Kim, 13 Dec), while
-// no work is done on the one drawn as the job was posted: a trip felled on its own site (onSite) or for no village keeps its tile.
+// no work is done on the one chosen as the job was posted: a trip felled on its own site (onSite) or for no village keeps its tile.
 function fetchFrom(st: State, a: Agent, j: Job) {
   // @reads job.done: a tile already worked on is kept
   if (j.onSite || j.village === undefined || j.done > 0 || j.claims.length > 1) return;

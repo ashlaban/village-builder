@@ -13,7 +13,7 @@ import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import { villageRock } from './quern.ts';
 import { working } from './belongings.ts';
-import { jobs } from './tasks.ts';
+import { kind, jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -221,53 +221,77 @@ const slate = Goods.kindRow(WH, 'slate'),
 if (typeof slate?.hours !== 'number' || typeof sandstone?.hours !== 'number')
   throw new Error('whetstone: no hours in the rows of slate and sandstone');
 const KINDS: Record<string, JobKind> = {
-  cutWhet: {
-    verb: 'Cutting whetstones',
-    go: 'Going home to cut whetstones',
-    name: 'Cut whetstones',
-    at: ['house'],
-    needs: ['stone'],
-    gives: ['whetstone'],
-    label: 'Whetstones',
-    anim: 'mallet',
-    hours: slate.hours,
-    hands: 1,
-    type: 'upkeep',
-    craft: 'stonework',
-    spot: onTile('whetstones'),
-    urgency: () => WHET.urgency,
-    done: (st: State, j: Job, hh: Household, c, by) => {
-      cut(st, hh, by);
+  cutWhet: kind({
+    words: {
+      verb: 'Cutting whetstones',
+      go: 'Going home to cut whetstones',
+      name: 'Cut whetstones',
+      label: 'Whetstones',
     },
-    // while a whetstone is wanted and the heap holds a load of a rock it is cut of: in winter, the slack (in other seasons it left the hay late)
-    when: (st: State, hh: Household, c) => c.season === 3,
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      if (loadOf(hh, WH) !== null && cutWanted(st, hh)) post(`cutWhet:h${hh.id}`, f.house, { farm: f });
+    where: {
+      at: ['house'],
+      needs: ['stone'],
+      gives: ['whetstone'],
+      anim: 'mallet',
+      spot: onTile('whetstones'),
     },
-  },
-  hewGrind: {
-    verb: 'Hewing a grindstone',
-    go: 'Going home to hew a grindstone',
-    name: 'Hew a grindstone',
-    at: ['house'],
-    needs: ['stone'],
-    gives: ['grindstone'],
-    label: 'Grindstone',
-    anim: 'mallet',
-    hours: sandstone.hours,
-    hands: 1,
-    type: 'upkeep',
-    craft: 'stonework',
-    spot: onTile('grindstone'),
-    urgency: () => WHET.urgency,
-    done: (st: State, j: Job, hh: Household, c, by) => {
-      hewn(st, hh, by);
+    work: {
+      hours: slate.hours,
+      hands: 1,
+      type: 'upkeep',
+      craft: 'stonework',
     },
-    when: (st: State, hh: Household, c) => c.season === 3,
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
-      if (loadOf(hh, GR) !== null && hewWanted(st, hh)) post(`hewGrind:h${hh.id}`, f.house, { farm: f });
+    find: {
+      // while a whetstone is wanted and the heap holds a load of a rock it is cut of: in winter, the slack (in other seasons it left the hay late)
+      when: (st: State, hh: Household, c) => c.season === 3,
+      available: (st: State, hh: Household, f: Farmstead, c, post) => {
+        if (loadOf(hh, WH) !== null && cutWanted(st, hh)) post(`cutWhet:h${hh.id}`, f.house, { farm: f });
+      },
     },
-  },
+    value: {
+      urgency: () => WHET.urgency,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household, c, by) => {
+        cut(st, hh, by);
+      },
+    },
+  }),
+  hewGrind: kind({
+    words: {
+      verb: 'Hewing a grindstone',
+      go: 'Going home to hew a grindstone',
+      name: 'Hew a grindstone',
+      label: 'Grindstone',
+    },
+    where: {
+      at: ['house'],
+      needs: ['stone'],
+      gives: ['grindstone'],
+      anim: 'mallet',
+      spot: onTile('grindstone'),
+    },
+    work: {
+      hours: sandstone.hours,
+      hands: 1,
+      type: 'upkeep',
+      craft: 'stonework',
+    },
+    find: {
+      when: (st: State, hh: Household, c) => c.season === 3,
+      available: (st: State, hh: Household, f: Farmstead, c, post) => {
+        if (loadOf(hh, GR) !== null && hewWanted(st, hh)) post(`hewGrind:h${hh.id}`, f.house, { farm: f });
+      },
+    },
+    value: {
+      urgency: () => WHET.urgency,
+    },
+    ends: {
+      done: (st: State, j: Job, hh: Household, c, by) => {
+        hewn(st, hh, by);
+      },
+    },
+  }),
 };
 M_sim_methods.labour(KINDS.cutWhet, { inside: true });
 M_sim_methods.labour(KINDS.hewGrind, { inside: true });

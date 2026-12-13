@@ -11,7 +11,7 @@ import { findRoute } from './routes.ts';
 import { blazeTile } from './paths.ts';
 import { log, living, fullName, atFarm } from './records.ts';
 import { agentOf } from './decisions.ts';
-import { jobs } from './tasks.ts';
+import { kind, jobs } from './tasks.ts';
 // blazer's household; each tile blazed becomes a path (sim/paths), a worn way kept only by being walked
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -150,23 +150,33 @@ function blazed(st: State, j: Job) {
 // The job kind (sim/kinds joins it; a kind's fields are described there). Two hands to a tile: one marks and cuts, one clears.
 const atSite = onTile('site');
 const KINDS: Record<string, JobKind> = {
-  blaze: {
-    verb: 'Blazing a trail',
-    go: 'Going to blaze the trail',
-    name: 'Blaze a trail',
-    at: ['woods'],
-    needs: [],
-    gives: ['trail'],
-    label: 'Trail',
-    anim: 'chop',
-    hours: PATHS.blaze.hours,
-    hands: 2,
-    type: 'wood',
-    project: true, // a trail given up takes its job with it, its hands freed (sim/jobs)
-    spot: atSite,
-    done: (st: State, j) => blazed(st, j),
-    available: trailWork,
-  },
+  blaze: kind({
+    words: {
+      verb: 'Blazing a trail',
+      go: 'Going to blaze the trail',
+      name: 'Blaze a trail',
+      label: 'Trail',
+    },
+    where: {
+      at: ['woods'],
+      needs: [],
+      gives: ['trail'],
+      anim: 'chop',
+      spot: atSite,
+    },
+    work: {
+      hours: PATHS.blaze.hours,
+      hands: 2,
+      type: 'wood',
+      project: true, // a trail given up takes its job with it, its hands freed (sim/jobs)
+    },
+    find: {
+      available: trailWork,
+    },
+    ends: {
+      done: (st: State, j) => blazed(st, j),
+    },
+  }),
 };
 jobs('sim/trails', KINDS, { blaze: [810, ['island', 60]] });
 export { KINDS, trailSteps, trailOf, trailWork, trailsEach };

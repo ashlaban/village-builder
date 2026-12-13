@@ -16,6 +16,12 @@ Sim.setAuto(st, id, false);
 const hh = st.households[st.pawns[id].household],
   f = st.farmsteads[hh.farmstead];
 assert.strictEqual(hh.members.length, 1, 'a lone settler');
+// a team, as the lone settler had before it came with no oxen (Kim, 12 Dec): hoeing by hand alone sows one field a spring, so the cap's
+// test needs the plough's pace to sow past it
+{
+  const cattle = hh.herds.map((h) => st.herds[h]).find((h) => h.species === 'cattle');
+  for (let k = 0; k < 2; k++) VB['sim/herds'].addHead(st, cattle, 'm', st.t - 5 * Sim.YEAR, 'ox');
+}
 const tiles = [];
 for (const [t, d] of bfs(st.w, f.house, 4, walkable(st.w)).dist)
   if (d >= 1 && tiles.length < 3 && !(st.w.trees[t] > 0) && K.goalWhy(st, id, 'plant', t) === null) tiles.push(t);
