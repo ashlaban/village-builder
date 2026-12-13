@@ -674,8 +674,6 @@ const HELD = [
   ['wood', 'wood'],
   ['timber', 'timber'],
   ['peat', 'peat'],
-  ['fish', 'rack'],
-  ['shoes', 'shoes'],
 ];
 // an account's nested lines back to their flat keys ({in: {felling: 3}} -> {'in.felling': 3})
 const flatLines = (tree) => Object.fromEntries(flat(tree));

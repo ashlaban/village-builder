@@ -332,10 +332,9 @@ function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number
     dissolved: false,
     herds: [],
     hay: 0,
-    goods: { clay: 0, bogOre: 0, tar: 0, hide: 0, wool: 0 }, // the stores' counted goods by name (sim/stores; the others from their first)
+    goods: { clay: 0, bogOre: 0, tar: 0, hide: 0, wool: 0, fish: 0 }, // the stores' counted goods by name (sim/stores; the others from their first)
     haySpoilt: 0,
     peat: 0,
-    rack: 0,
     boat: null,
     tarPit: null, // the household's tar pit (sim/tar; VB-301)
     carts: [],

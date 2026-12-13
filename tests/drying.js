@@ -102,17 +102,17 @@ st.t = 2 * DAY;
 const j = { ...p[0], owner: { type: 'household', id: hh.id } },
   s0 = VB['sim/fish'].stock(st, j.water);
 trip(KINDS.rackfish, st, j, hh, f);
-check(near(hh.rack, FISH.trip * s0), `the catch waits by the rack: ${hh.rack}, not ${FISH.trip * s0}`);
+check(near(hh.goods.fish, FISH.trip * s0), `the catch waits by the rack: ${hh.goods.fish}, not ${FISH.trip * s0}`);
 check(
   posts(st, 'rackfish', hh, f, cal(0, 2)).length === 0 && posts(st, 'dry', hh, f, cal(0, 2)).length === 1,
   'a catch waits: hang it, fish no more',
 );
 const lots = hh.larder.length,
-  caught = hh.rack;
+  caught = hh.goods.fish;
 KINDS.dry.done(st, { farm: f, owner: j.owner }, hh, cal(0, 2));
 const lot = hh.larder[hh.larder.length - 1];
 check(
-  hh.rack === 0 &&
+  hh.goods.fish === 0 &&
     hh.larder.length === lots + 1 &&
     lot.kind === 'dried fish' &&
     near(lot.n, caught) &&
@@ -160,7 +160,7 @@ check(r1.dried === 0 && r1.k === 2 && near(r1.meals, 8), 'fresh fish 0.8 of the 
   s3.t = (12 + 3) * DAY + 8;
   h3.fresh = [];
   h3.larder = [];
-  h3.rack = 0;
+  h3.goods.fish = 0;
   check(posts(s3, 'fish', h3, f3, cal(1, 3)).length >= 1, 'no fresh fish: fishing for the pot is posted');
   Pot.putFresh(s3, h3, 'fish', 2 * n3, 'catch');
   check(posts(s3, 'fish', h3, f3, cal(1, 3)).length === 0, 'two days of fresh fish held: no fishing for the pot');
@@ -170,16 +170,16 @@ check(r1.dried === 0 && r1.k === 2 && near(r1.meals, 8), 'fresh fish 0.8 of the 
   Pot.putFresh(s3, h3, 'fish', 4 * n3, 'catch'); // six days of need held, and a catch on top
   trip(KINDS.fish, s3, j3, h3, f3);
   const fresh3 = Pot.freshHeld(s3, h3, 'fish'),
-    total = fresh3 + h3.rack,
+    total = fresh3 + h3.goods.fish,
     room = D.wanted(s3, h3);
   check(
-    h3.rack > 0 && near(h3.rack, Math.min(room, total - 3 * n3)) && near(fresh3, total - h3.rack),
-    `beyond 3 days of need to the rack: ${h3.rack} by the rack, ${fresh3} fresh, ${room} wanted`,
+    h3.goods.fish > 0 && near(h3.goods.fish, Math.min(room, total - 3 * n3)) && near(fresh3, total - h3.goods.fish),
+    `beyond 3 days of need to the rack: ${h3.goods.fish} by the rack, ${fresh3} fresh, ${room} wanted`,
   );
-  const racked = h3.rack;
+  const racked = h3.goods.fish;
   s3.t += 2;
   KINDS.dry.done(s3, { farm: f3, owner: j3.owner }, h3, cal(1, 3));
-  check(h3.rack === 0 && near(larderOf(h3, 'dried fish'), racked), 'hung: dried fish');
+  check(h3.goods.fish === 0 && near(larderOf(h3, 'dried fish'), racked), 'hung: dried fish');
   const spoilt = () => h3.totals.filter((x) => x.kind === 'spoilage' && x.good === 'fish').reduce((a, x) => a - x.n, 0),
     sp0 = spoilt();
   h3.grain = { barley: 0 };
@@ -197,9 +197,9 @@ check(r1.dried === 0 && r1.k === 2 && near(r1.meals, 8), 'fresh fish 0.8 of the 
   s3.t = (3 * 12 + 1) * DAY + 8;
   h3.fresh = [];
   Pot.putFresh(s3, h3, 'fish', 10 * n3, 'catch');
-  const r0 = h3.rack;
+  const r0 = h3.goods.fish;
   D.potCatch(s3, { water: g3.water, boat: false }, h3);
-  check(h3.rack === r0, 'out of the drying season nothing goes to the rack');
+  check(h3.goods.fish === r0, 'out of the drying season nothing goes to the rack');
 }
 
 // --- the boat: begun by a household by the sea, its timber, its work, its catch
@@ -285,18 +285,18 @@ if (plan) {
   s4.t = (12 + 3) * DAY + 8;
   h4.fresh = [];
   h4.larder = [];
-  h4.rack = 0;
+  h4.goods.fish = 0;
   h4.goods.salt = 0;
   check(s4.w.ocean[g4.water] === 1, 'the household fishes the sea');
   check(posts(s4, 'rackfish', h4, f4, cal(1, 3)).length === 0, 'no salt: no fishing the sea to put by');
   Pot.putFresh(s4, h4, 'fish', 4 * n4, 'catch');
   D.potCatch(s4, { water: g4.water, boat: false }, h4, 4 * n4);
-  check(h4.rack === 0 && herring() === 0, 'no salt: the herring beyond the pot is not hung, nor salted');
+  check(h4.goods.fish === 0 && herring() === 0, 'no salt: the herring beyond the pot is not hung, nor salted');
   h4.goods.salt = FISH.trip * FISH.saltPerHerring; // a trip's catch salted (units and scales, 7 Dec: 1.5 measures a ration)
   check(posts(s4, 'rackfish', h4, f4, cal(1, 3)).length === 1, 'with salt for a trip: fishing the sea to put by');
   D.potCatch(s4, { water: g4.water, boat: false }, h4, 0);
   check(
-    h4.rack === 0 && near(herring(), FISH.trip) && near(h4.goods.salt, 0),
+    h4.goods.fish === 0 && near(herring(), FISH.trip) && near(h4.goods.salt, 0),
     `the catch beyond 3 days salted as far as the salt goes: ${herring()} salted, ${h4.goods.salt} salt left`,
   );
   const lot = h4.larder.find((l) => l.kind === 'salt herring');
@@ -331,7 +331,9 @@ check(!bad.length, 'invariants: ' + bad.slice(0, 3).join('; '));
 const back = Sim.load(island(7), JSON.parse(JSON.stringify(Sim.save(run))));
 check(
   back.households.every(
-    (h, i) => JSON.stringify(h.boat) === JSON.stringify(run.households[i].boat) && h.rack === run.households[i].rack,
+    (h, i) =>
+      JSON.stringify(h.boat) === JSON.stringify(run.households[i].boat) &&
+      h.goods.fish === run.households[i].goods.fish,
   ),
   'a save keeps the boats and the racks',
 );

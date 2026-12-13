@@ -244,7 +244,7 @@ function potCatch(st: State, j: Job, hh: Household, n = catchOf(st, j)) {
 // `sea`: the catch is herring, salted as it comes in (as far as the salt goes) and not hung
 function toRack(st: State, hh: Household, sea = false) {
   const need = dailyNeed(st, hh),
-    room = Targets.target(st, hh, 'dried fish') - kept(hh) - (hh.rack || 0);
+    room = Targets.target(st, hh, 'dried fish') - kept(hh) - Stores.heldOf(hh, 'fish');
   let n = Math.min(room, Pot.freshHeld(st, hh, 'fish') - need * FOODS.fish.keeps);
   if (sea) n = Math.min(n, Stores.heldOf(hh, 'salt') / FISH.saltPerHerring);
   if (!(n > 1e-9)) return 0;
@@ -398,7 +398,7 @@ const KINDS: Record<string, JobKind> = {
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
         if (
           !drying(c) ||
-          hh.rack > 0 ||
+          Stores.heldOf(hh, 'fish') > 0 ||
           kept(hh) >= Targets.target(st, hh, 'dried fish') ||
           !villageFishes(st, st.villages[f.village])
         )
@@ -444,7 +444,7 @@ const KINDS: Record<string, JobKind> = {
     },
     find: {
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        if (hh.rack > 0) post(`dry:h${hh.id}`, f.house, { farm: f });
+        if (Stores.heldOf(hh, 'fish') > 0) post(`dry:h${hh.id}`, f.house, { farm: f });
       },
     },
     value: {

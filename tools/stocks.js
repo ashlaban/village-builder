@@ -104,7 +104,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'fish by the drying rack',
     unit: 'rations',
-    fields: ['household.rack'],
+    fields: ['household.goods'],
     good: 'fish',
     holder: 'household',
     kinds: ['rackfish', 'fish'], // fish: the catch for the pot beyond what is eaten before it spoils (sim/drying, VB-388)
@@ -296,7 +296,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'shoes',
     unit: 'pairs (by the wear left)',
-    fields: ['household.shoes'],
+    fields: ['household.goods'],
     good: 'shoes',
     holder: 'household',
     kinds: ['cobble', 'wear'],

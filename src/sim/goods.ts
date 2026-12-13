@@ -470,12 +470,12 @@ held('hay', 'load'); // the barn's (VB-1706): mown and carried home (sim/meadows
 held('meals', 'ration'); // cooked
 held('flour', 'ration'); // ground on the quern (VB-009, sim/quern)
 held('peat', 'load'); // the peat stack (VB-367)
-held('shoes', 'pair', { estate: false }); // moved with their wearers (VB-1620, sim/leather), each walker carrying its share
+held('shoes', 'pair', { store: 'goods', estate: false }); // moved with their wearers (VB-1620, sim/leather), each walker carrying its share
 held('wool', 'fleece', { store: 'goods', whole: true }); // VB-362, sim/textile
 held('clay', 'load', { store: 'goods', whole: true }); // dug loads, taken by the smelting
 held('bogOre', 'load', { store: 'goods', whole: true });
 held('poles', 'pole', { store: 'goods', whole: true }); // fence poles cut in winter, used by the fence's mending (VB-121)
-held('fish', 'ration', { store: 'rack' }); // the catch waiting by the drying rack (VB-300)
+held('fish', 'ration', { store: 'goods' }); // the catch waiting by the drying rack (VB-300)
 export type WorthCtx = { good: Good | null; grade?: number | null };
 type ProperCtx = { from: string; to: string; days: number };
 Rules.declare({

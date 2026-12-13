@@ -276,7 +276,8 @@ function checkState(st) {
     )
       bad.push(`households[${h.id}]: workHours ${JSON.stringify(Wh)}`);
     // the catch waiting by the drying rack, and the household's boat: a shore tile next to water of the sea or a large lake (VB-300)
-    if (h.rack !== undefined && !within(h.rack, 0, 1e6)) bad.push(`households[${h.id}]: rack is ${h.rack}`);
+    if (h.goods.fish !== undefined && !within(h.goods.fish, 0, 1e6))
+      bad.push(`households[${h.id}]: rack is ${h.goods.fish}`);
     const b = h.boat;
     if (
       b &&
@@ -304,8 +305,8 @@ function checkState(st) {
     if (h.loom !== undefined && !(h.loom && h.loom.built <= st.t))
       bad.push(`households[${h.id}]: loom is ${JSON.stringify(h.loom)}`);
     // shoes and harness (VB-911): pairs held, a finite number not below 0; the harness's condition in [0, 1]
-    if (h.shoes !== undefined && !(Number.isFinite(h.shoes) && h.shoes >= 0))
-      bad.push(`households[${h.id}]: shoes is ${h.shoes}`);
+    if (h.goods.shoes !== undefined && !(Number.isFinite(h.goods.shoes) && h.goods.shoes >= 0))
+      bad.push(`households[${h.id}]: shoes is ${h.goods.shoes}`);
     if (h.harness !== undefined && !within(h.harness, 0, 1)) bad.push(`households[${h.id}]: harness is ${h.harness}`);
     // tar (VB-301): whole barrels; the pit null or on a tile of the map, in a village, dug at a time not after now
     if (h.goods.tar !== undefined && !(Number.isInteger(h.goods.tar) && h.goods.tar >= 0 && h.goods.tar <= 100))
@@ -1138,14 +1139,12 @@ const STORE_FIELDS = [
   'peat',
   'cloth',
   'goods',
-  'rack',
   'hay',
   'manure',
   'ale',
   'larder',
   'fresh',
   'unthreshed',
-  'shoes',
   'quern',
   'whetstones',
 ];
