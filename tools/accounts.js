@@ -266,7 +266,7 @@ function report(VB, st, opts = {}) {
     for (const l of hh.larder || []) into(l.kind, l.n);
   }
   function householdFood(hh) {
-    let n = Stores.grainOf(hh) + (hh.flour || 0) + (hh.rack || 0);
+    let n = Stores.grainOf(hh) + (hh.flour || 0) + (hh.goods.fish || 0);
     for (const b of hh.fresh || []) n += b.qty;
     for (const l of hh.larder || []) n += l.n;
     for (const x of hh.unthreshed || []) n += x;
@@ -535,7 +535,7 @@ function spread(VB, st, hungry0, produce) {
     const need = dailyNeed(st, h);
     if (!(need > 0)) continue;
     ratio.push((produce.get(h.id) || 0) / (need * YEAR_DAYS));
-    let held = Stores.grainOf(h) + (h.flour || 0) + (h.rack || 0) + (h.meals || 0);
+    let held = Stores.grainOf(h) + (h.flour || 0) + (h.goods.fish || 0) + (h.meals || 0);
     for (const b of h.fresh || []) held += b.qty;
     for (const l of h.larder || []) held += l.n;
     for (const x of h.unthreshed || []) held += x;
