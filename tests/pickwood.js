@@ -1,11 +1,12 @@
 // @suite fast
-// The head's choice of its felling tile (pawn controller step 4c; sim/forest pickWood): of the village's wood, the tile whose walk it
+// The head's choice of its felling tile (pawn controller step 4c; sim/woodpick pickWood): of the village's wood, the tile whose walk it
 // reckons shortest; the best head nearly always the nearest, a poor one further off more often, never a tile without trees; -1 with
 // no wood.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
-const { pickWood, woodTiles } = VB['sim/forest'],
+const { pickWood } = VB['sim/woodpick'],
+  { woodTiles } = VB['sim/forest'],
   { crow } = VB['sim/routes'];
 const { tinyWorld } = require('./lib/tiny.js');
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));

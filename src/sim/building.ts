@@ -37,7 +37,9 @@ import { findRoute } from './routes.ts';
 import { log, atFarm, living } from './records.ts';
 import * as Projects from './projects.ts';
 import { freeFor } from './territory.ts';
-import { fellTree, drawWood } from './forest.ts';
+import { fellTree } from './forest.ts';
+import { pickWood, resite } from './woodpick.ts';
+import { level } from './skills.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_thirst from './thirst.ts';
@@ -798,7 +800,7 @@ const KINDS: Record<string, JobKind> = {
     },
     ends: {
       draw: (st: State, j: Job) =>
-        j.onSite || j.village === undefined ? j.site : drawWood(st, st.villages[j.village]),
+        j.onSite || j.village === undefined ? j.site : pickWood(st, st.villages[j.village], j.dest ?? j.site, 0),
     },
   }),
   // A booth's raising (VB-784): BOOTH.hours at its tile once its wood lies there
@@ -1148,8 +1150,16 @@ M_sim_methods.labour(UPKEEP.mend, { setOut: (st: State, a: Agent) => M_sim_ironw
 // lying as the household's timber, which the stray method of its next timber goal carries to that goal's site. The booth's water:
 // drawn at the source, carried to the booth, spilt if cut.
 
+// The hand who sets out to fell a building's timber chooses its tile afresh, by its own building skill (sim/woodpick; Kim, 13 Dec), while
+// it is the only hand on it: a trip felled on its own site (onSite) or for no village keeps its tile.
+function fetchFrom(st: State, a: Agent, j: Job) {
+  if (j.onSite || j.village === undefined || j.claims.length > 1) return;
+  const t = pickWood(st, st.villages[j.village], j.dest ?? j.site, level(st, a.id, 'building'));
+  if (t >= 0) resite(st, j, t);
+}
 Methods.carry(KINDS.timber, 'timber', {
   look: 'logs',
+  setOut: fetchFrom,
   words: 'Carrying timber to the building site',
   // its load lies at the site, not in the store: no ledger books it (VB-1705), the site's wood counts it
   // a building's at the farm: set down on its household's timber pile, which the building draws on (drawHome)
@@ -1165,7 +1175,12 @@ Methods.carry(KINDS.timber, 'timber', {
   op: 'fell',
   to: 'dest',
   run: (st: State, j: Job, g: Goal, at: number, a: Agent) => {
-    fellTree(st, st.w.trees[j.site] > 0 || j.village === undefined ? j.site : drawWood(st, st.villages[j.village]));
+    fellTree(
+      st,
+      st.w.trees[j.site] > 0 || j.village === undefined
+        ? j.site
+        : pickWood(st, st.villages[j.village], j.site, level(st, a.id, 'building')),
+    );
     a.load = TRAVEL.load;
   },
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
