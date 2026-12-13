@@ -63,6 +63,10 @@ const COMMONS = {
 const NONE: Field[] = [];
 const VILLAGE = (v: Village): OwnerRef => ({ type: 'village', id: v.id });
 const fieldsOf = (v: Village) => v.commonFields || NONE;
+// a village holds its common fields (sim/land held)
+Land.holds('sim/commons', (st, ref) =>
+  ref.kind === 'village' && st.villages[ref.id] ? { fields: fieldsOf(st.villages[ref.id]).map((fd) => fd.tile) } : null,
+);
 // The village's common field under way, or null.
 function underWay(st: State, v: Village) {
   for (const p of Projects.projectsOf(st, 'village', v.id)) if (p.what === 'commons') return p;

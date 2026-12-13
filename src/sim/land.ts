@@ -2,7 +2,7 @@
 //   of land; docs/design 06 "One owner of land"). A tile taken for a field, meadow, house, green, plot or site is in use until released; the
 //   ground's mark says how it walks and is drawn: wild (its terrain), worked (a field's or meadow's developed ground), the green, a house.
 //   The generator lays its first villages before play (sim/layout finishLand, makeFarmstead's `used`) and marks them there.
-import type { State } from '../types.ts';
+import type { State, PartyRef } from '../types.ts';
 import { costChanged } from './routes.ts';
 import { woodTaken } from './territory.ts';
 import { faceGate, clearGate } from './entrances.ts';
@@ -43,4 +43,73 @@ function raze(st: State, t: number) {
   costChanged(st, t);
   st.biomeDirty.add(t);
 }
-export { GROUND, take, release, ground, raise, raze };
+// ---- why not here: one answer for every use, the heads' searches and the player's verbs alike (VB-253) ----
+// A use of land (a field, a hay meadow, ...) declared by the module whose land it is: `ground(st, t)` why tile t's own ground cannot
+// serve it (fixed words, so a search allocates nothing), or null.
+type Use = { ground: (st: State, t: number) => string | null };
+const USES: Record<string, Use> = {};
+function use(name: string, row: Use) {
+  if (USES[name]) throw new Error(`land use ${name} is declared twice`);
+  USES[name] = row;
+}
+// Why tile t cannot be taken for `name` by one who may take in `free` tiles, with the houses and greens standing or planned `built` and the
+// block its farmed land may lie in `may` (sim/layout farmedLand), or null: its ground, then claimed, built on, in use, outside the block.
+// Fixed words: a search asks it of every tile in reach.
+function bar(
+  st: State,
+  t: number,
+  name: string,
+  free: (t: number) => boolean,
+  built: Set<number>,
+  may: (t: number) => boolean,
+) {
+  return (
+    USES[name].ground(st, t) ??
+    (!free(t)
+      ? 'the land there is claimed'
+      : built.has(t)
+        ? 'a house or the green is there'
+        : st.used.has(t)
+          ? 'the land there is in use'
+          : !may(t)
+            ? "the land there is outside the farm's block"
+            : null)
+  );
+}
+// ---- what a holder holds ----
+// The land party `ref` holds in use (the party lookup's land): a household its farm's house, fields and meadows; a village its green, its
+// common fields and the plots it has cleared; a pawn none of its own. Tiles, read where the records lie.
+type Held = { house: number | null; green: number | null; fields: number[]; meadows: number[]; plots: number[] };
+// What another module's records say a party holds, contributed at load by the module whose records they are (sim/green: a village's
+// green; sim/commons: its common fields): a part of Held, or null. In the order of the owners' names.
+type Holds = (st: State, ref: PartyRef) => Partial<Held> | null;
+const HOLDS: [string, Holds][] = [];
+function holds(owner: string, f: Holds) {
+  let i = HOLDS.length;
+  while (i > 0 && HOLDS[i - 1][0] > owner) i--;
+  HOLDS.splice(i, 0, [owner, f]);
+}
+function held(st: State, ref: PartyRef): Held {
+  const out: Held = { house: null, green: null, fields: [], meadows: [], plots: [] };
+  if (ref.kind === 'household') {
+    const hh = st.households[ref.id];
+    if (hh && !hh.dissolved && hh.farmstead !== null) {
+      const f = st.farmsteads[hh.farmstead];
+      out.house = f.house;
+      for (const fd of f.fields) out.fields.push(fd.tile);
+      for (const m of f.meadows) out.meadows.push(m.tile);
+    }
+  } else if (ref.kind === 'village') {
+    const v = st.villages[ref.id];
+    if (v) for (const p of v.plots || []) for (const tr of p.tiles) out.plots.push(tr.tile);
+  }
+  for (const [, f] of HOLDS) {
+    const part = f(st, ref);
+    if (!part) continue;
+    if (part.green !== undefined) out.green = part.green;
+    if (part.house !== undefined) out.house = part.house;
+    for (const k of ['fields', 'meadows', 'plots'] as const) for (const t of part[k] || []) out[k].push(t);
+  }
+  return out;
+}
+export { GROUND, take, release, ground, raise, raze, use, bar, holds, held };

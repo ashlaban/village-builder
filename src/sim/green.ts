@@ -232,6 +232,11 @@ function stepOf(j: Job): PlanStep {
   if (!isStep(s)) throw new Error(`green job ${j.key} has no plan step`);
   return s;
 }
+// a village holds its green once laid out (sim/land held)
+Land.holds('sim/green', (st, ref) => {
+  const v = ref.kind === 'village' ? st.villages[ref.id] : null;
+  return v && v.green ? { green: v.center } : null;
+});
 // The plan made: its tile is the village's and in use from now, and the village's log tells it.
 function laidOut(st: State, v: Village, plan: ProjectPlan) {
   const t = plan.steps[0].place;
