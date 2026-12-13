@@ -124,6 +124,7 @@ type GiftTerms = {
   loan?: boolean;
   fromKeep?: number;
   by?: number;
+  good?: string; // absent: grain
 };
 // A gift is weighed at its size, the customary worth of what is given (rations of grain; design.md, The gift: Acceptance), not by need:
 // the giver's allowance already counts the grain it holds above its floor and reserve (sim/hunger's term), so need would count it twice.
@@ -189,10 +190,14 @@ function receive(
   fromName: string,
   parts?: Record<string, number>,
   by?: number,
+  good = 'grain',
 ) {
-  Stores.put(st, to, 'grain', n, { kind: 'gift', from: fromName }, parts);
-  booked(st, from, to, n, fromName, by);
+  Stores.put(st, to, good, n, { kind: 'gift', from: fromName }, good === 'grain' ? parts : undefined);
+  booked(st, from, to, n, fromName, by, good);
 }
+// The customary worth of n of a good, in rations (sim/norms: a quantum's worth over its units): a gift's goodwill
+const goodsWorth = (good: string, n: number) =>
+  good === 'grain' ? n * WORTH.grain : (n * Norms.norm('worth', good)) / Goods.goodOf(good).quantum;
 // A gift's records: the receiving holder's event, then the giver's, the tie between the two holders, and the goodwill booked between
 // them. Rights move at once (AGENTS.md, the hard rule): a gift that is fetched is booked at the ask, its grain at each arrival (VB-461).
 // A village's store gives through its alderman, the village's agent (VB-314): `from` is then the village, and he is the giver booked; with
@@ -200,11 +205,19 @@ function receive(
 const giverOf = (st: State, from: Party) =>
   isHousehold(from) ? from.holder : from.alderman != null && st.pawns[from.alderman].alive ? from.alderman : null;
 // `by`: the pawn who gives, where it is not the giving party's agent (a retired pawn from its keep's own, VB-2097)
-function booked(st: State, from: Party | null, to: Household, n: number, fromName: string, by?: number) {
+function booked(
+  st: State,
+  from: Party | null,
+  to: Household,
+  n: number,
+  fromName: string,
+  by?: number,
+  good = 'grain',
+) {
   const ht = to.holder !== null ? st.pawns[to.holder] : null,
     gid = by !== undefined ? by : from ? giverOf(st, from) : null;
   if (ht)
-    personEvent(st, ht.id, 'gift', `Received ${Math.round(n)} grain from ${fromName}`, {
+    personEvent(st, ht.id, 'gift', `Received ${Math.round(n)} ${good} from ${fromName}`, {
       n: Math.round(n),
       other: gid,
       ...atHousehold(st, to),
@@ -216,7 +229,7 @@ function booked(st: State, from: Party | null, to: Household, n: number, fromNam
         st,
         hf.id,
         'gift',
-        `Gave ${Math.round(n)} grain to ${st.farmsteads[to.farmstead].name}`,
+        `Gave ${Math.round(n)} ${good} to ${st.farmsteads[to.farmstead].name}`,
         ht
           ? false
           : {
@@ -231,9 +244,9 @@ function booked(st: State, from: Party | null, to: Household, n: number, fromNam
         [ht, hf],
       ])
         addTie(st, a.id, b.id, HELP.tieGain);
-    if (two) book(st, hf.id, ht.id, n * WORTH.grain); // the giver is owed the gift's worth (Who books: the two holders)
+    if (two) book(st, hf.id, ht.id, goodsWorth(good, n)); // the giver is owed the gift's worth (Who books: the two holders)
     // a household's gift is a deed the village sees, the grain carried across it (VB-705): its giver's standing (sim/society)
-    if (two && isHousehold(from)) emit(st, 'giftGiven', { giver: hf.id, receiver: ht.id, worth: n * WORTH.grain });
+    if (two && isHousehold(from)) emit(st, 'giftGiven', { giver: hf.id, receiver: ht.id, worth: goodsWorth(good, n) });
   }
 }
 VB.counter(
@@ -258,9 +271,10 @@ function settleGift(st: State, o: GiftTerms) {
   } else {
     // the giver's grain goes in the proportion it holds its crops (VB-347): taken first, then received
     const parts: Record<string, number> = {},
+      good = o.good ?? 'grain',
       fromName = isHousehold(o.from) ? st.farmsteads[o.from.farmstead].name : o.from.name;
-    Stores.take(st, o.from, 'grain', o.n, { kind: 'gift', to: st.farmsteads[o.to.farmstead].name }, parts);
-    receive(st, o.from, o.to, o.n, fromName, parts, o.by);
+    Stores.take(st, o.from, good, o.n, { kind: 'gift', to: st.farmsteads[o.to.farmstead].name }, parts);
+    receive(st, o.from, o.to, o.n, fromName, parts, o.by, good);
   }
 }
 // ---- the goods bases of sim/offers (VB-690): a gift, and an ask ----
@@ -293,6 +307,7 @@ Offers.basis('gift', {
     const t = receiverOf(st, o.to),
       g = typeof t === 'string' ? t : Offers.giftOf(st, o.from, t, o.gives, c.source);
     if (typeof g === 'string') return g;
+    if (g.good !== 'grain') return 'only grain is given as a gift'; // a gift's floor and allowance are reckoned in grain
     if (storeTaker(st, t) === null) return 'the village has no alderman to take it'; // no store takes goods without one (VB-2146)
     const why = assessGift(st, g).why;
     if (why) return why;

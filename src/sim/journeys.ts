@@ -99,7 +99,15 @@ function layPack(st: State, a: Agent, j: Stay) {
 // A bearer who dies on the road lays n of grain (by crop, `parts`) down where he fell: the household `to`'s (its village's, if it is gone),
 // a carried or fetched gift's receiver; a quarter hauled to the green is still its giver's (`to`) until it is in the store, but a loan's
 // repayment hauled there is the store's (village `store`) once set aside (VB-1732).
-function layGift(st: State, a: Agent, n: number, parts: Record<string, number>, to: number, store?: number) {
+function layGift(
+  st: State,
+  a: Agent,
+  n: number,
+  parts: Record<string, number>,
+  to: number,
+  store?: number,
+  good = 'grain',
+) {
   const hh = st.households[to],
     [x, y] = placeOf(st, a),
     at = tileAt(st, x, y);
@@ -109,7 +117,9 @@ function layGift(st: State, a: Agent, n: number, parts: Record<string, number>, 
       : hh.dissolved
         ? { type: 'village', id: st.farmsteads[hh.farmstead].village }
         : { type: 'household', id: to };
-  Lying.leave(st, 'leftGrain', n, at, owner, { x, y, of: { parts: { ...parts } } });
+  // another good lies as its own kind (sim/lying: the stray of the goal that brings that good)
+  if (good !== 'grain') Lying.leave(st, good, n, at, owner, { x, y });
+  else Lying.leave(st, 'leftGrain', n, at, owner, { x, y, of: { parts: { ...parts } } });
 }
 // Walking hours from village `from` (null: the village whose centre is nearest tile `at`) to village v, by the table of walking hours
 // (sim/routes); with no table, or no route by land within reach, the straight line from `at` at SPEED.
@@ -336,7 +346,7 @@ function unfetched(st: State, g: FetchedGift) {
     Stores.put(
       st,
       hh && !hh.dissolved ? hh : st.villages[s.village ?? villageOf(st, hh)],
-      'grain',
+      s.good ?? 'grain',
       s.left,
       why,
       s.parts,
@@ -378,7 +388,7 @@ function haulStop(st: State, a: Agent, j: Stay) {
   Stores.put(
     st,
     v,
-    'grain',
+    g.good ?? 'grain',
     g.held,
     { kind: g.loan ? 'loan' : 'gift', from: st.farmsteads[from.farmstead].name },
     g.parts,
@@ -390,6 +400,8 @@ function loadUp(g: FetchedGift) {
   const s = g.stops[0];
   g.held = Math.min(TRAVEL.load, s.left);
   g.parts = takeUp(g, g.held);
+  if (s.good !== undefined) g.good = s.good;
+  else delete g.good;
   if (!(s.left > 1e-9)) g.stops.shift();
   return s;
 }
@@ -456,7 +468,7 @@ function fetchStop(st: State, a: Agent, j: Stay) {
   Stores.put(
     st,
     at,
-    'grain',
+    g.good ?? 'grain',
     g.held,
     { kind: g.start ? 'provisions' : g.keep ? 'keep' : g.as ? g.as : g.loan ? 'loan' : 'gift', from: g.from },
     g.parts,
@@ -484,9 +496,20 @@ function delivered(st: State, a: Agent, j: Stay) {
     f = st.farmsteads[to.farmstead];
   j.gift = null;
   turn(j, true);
-  if (to.dissolved) Stores.put(st, st.villages[f.village], 'grain', g.n, { kind: 'gift', from: f.name }, g.parts);
-  else receive(st, from && !from.dissolved && from !== to ? from : null, to, g.n, st.farmsteads[j.from].name, g.parts);
-  personEvent(st, a.id, 'arrived', `Arrived at ${f.name} with ${Math.round(g.n)} grain`, false);
+  const good = g.good ?? 'grain';
+  if (to.dissolved) Stores.put(st, st.villages[f.village], good, g.n, { kind: 'gift', from: f.name }, g.parts);
+  else
+    receive(
+      st,
+      from && !from.dissolved && from !== to ? from : null,
+      to,
+      g.n,
+      st.farmsteads[j.from].name,
+      g.parts,
+      undefined,
+      good,
+    );
+  personEvent(st, a.id, 'arrived', `Arrived at ${f.name} with ${Math.round(g.n)} ${good}`, false);
   const home = st.farmsteads[homeOf(st, a.id).farmstead].house;
   if (home === f.house) return endJourney(st, a);
   j.to = home;
@@ -536,7 +559,7 @@ const fetching: JourneyKind = {
   fall: (st, a, j) => {
     const g = j.gift;
     if (!fetched(g)) return;
-    if (g.held > 0) layGift(st, a, g.held, g.parts, g.to, g.haul && g.loan ? g.village : undefined);
+    if (g.held > 0) layGift(st, a, g.held, g.parts, g.to, g.haul && g.loan ? g.village : undefined, g.good);
     unfetched(st, g);
   },
   // a fetcher brings his load in first (fetchStop), and then walks to the home he has; on his way out, what lies there is fetched no more
