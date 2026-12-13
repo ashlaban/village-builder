@@ -24,7 +24,8 @@ import {
 import { hoursBetween } from './villagehours.ts';
 import { wishOf, askingIn } from './wishes.ts';
 import * as Stores from './stores.ts';
-import { dailyNeed, rationOf } from './hunger.ts';
+import { dailyNeed } from './hunger.ts';
+import { rationOf } from './ages.ts';
 import { travelling, stayOf, placeOf, tileAt } from './pose.ts';
 import { visit, visitDays } from './journeys.ts';
 import { command } from './controller.ts';

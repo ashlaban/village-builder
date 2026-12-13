@@ -25,7 +25,7 @@ import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
 import * as Norms from './norms.ts';
-import { cal, DAY, WORK, AGES, TICKS, SEASON_DAYS, YEAR_DAYS, GOODWILL, ASK } from './rules.ts';
+import { cal, DAY, WORK, TICKS, SEASON_DAYS, YEAR_DAYS, GOODWILL, ASK } from './rules.ts';
 import { VALUE, foodDays } from './value.ts';
 import { CROPS } from './crops.ts';
 import { CHILD, MATCH } from './roles.ts';
@@ -53,6 +53,7 @@ import { planOf } from './plans.ts';
 import * as Projects from './projects.ts';
 import { workOfTarget, fieldYield, estimate } from './estimate.ts';
 import { VOICE, grantsOf, inForce, seasonKey, handsOf } from './grants.ts';
+import { atLeast, stage } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -93,10 +94,10 @@ const { levyNorm } = Customs;
 // its position, the adult row. A lodger (neither kin nor under contract) has no way in yet (VB-1803), so none is classed one.
 function rowOf(st: State, hh: Household, p: Pawn) {
   if (p.id === hh.holder || (hh.holder !== null && spouseOf(st, hh.holder) === p.id)) return null;
-  const a = age(st, p);
-  if (a < CHILD.from) return null;
+  const s = stage(st, p);
+  if (s === 'small') return null;
   if (p.retired) return 'elder';
-  if (a < AGES.hands[0]) return 'child';
+  if (s === 'child') return 'child';
   return p.servant ? 'servant' : 'adult';
 }
 VB.counter(
@@ -876,7 +877,7 @@ function unnamed(st: State, o: DaysObligation) {
 // An adult of household hh who may be sent: alive, a member, not retired, of the age help takes.
 const able = (st: State, hh: Household, id: number) => {
   const p = st.pawns[id];
-  return !!p && p.alive && p.household === hh.id && !p.retired && age(st, p) >= MATCH.help.minAge;
+  return !!p && p.alive && p.household === hh.id && !p.retired && atLeast(st, p, 'youth');
 };
 // ---- the verb levy: a levier's agent lays a levy with its terms ----
 // args: {debtor (a party: a household, or a village whose lots are its households'), creditor (default: the actor's household), source

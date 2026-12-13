@@ -2,11 +2,12 @@
 import type { Household, State, Farmstead } from '../types.ts';
 import type { NeedCtx } from './foodneed.ts';
 import type { WorthCtx } from './goods.ts';
-import { BREW, AGES } from './rules.ts';
+import { BREW } from './rules.ts';
 import * as Rules from './registry.ts';
 import { targetOf } from './steps.ts';
 import { age } from './records.ts';
 import * as Stores from './stores.ts';
+import { isHand } from './ages.ts';
 // module that makes each; the target a household's plan holds for a good (sim/plans compiles it at the head's review), its default (the
 // household's need, as the maker's rule sets it) and its bounds (what the place and the hands allow); the working hands of a household
 // Design: AGENTS.md, Deciding without Kim (7, 9, 16); design.md, Goods, production and animals. What a household makes of each good is its
@@ -57,9 +58,7 @@ const farmOf = (st: State, hh: Household) => (hh.farmstead === null ? null : st.
 function hands(st: State, hh: Household) {
   let n = 0;
   for (const id of hh.members) {
-    const p = st.pawns[id],
-      a = age(st, p);
-    if (p.died === null && a >= AGES.hands[0] && a < AGES.hands[1] && !p.retired) n++;
+    if (isHand(st, st.pawns[id])) n++;
   }
   return n;
 }

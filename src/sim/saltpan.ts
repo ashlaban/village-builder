@@ -5,7 +5,7 @@ import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { DEPOSIT } from '../world/geology.ts';
-import { YEAR_DAYS, DAY, WORK, TRAVEL, AGES, SPEED } from './rules.ts';
+import { YEAR_DAYS, DAY, WORK, TRAVEL, SPEED } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
 import { bfs } from './hex.ts';
@@ -22,6 +22,7 @@ import { emit } from './events.ts';
 import { spareDays } from './hunger.ts';
 import { leaves, age } from './records.ts';
 import { kind, jobs } from './tasks.ts';
+import { atLeast } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -165,8 +166,7 @@ function saltTrips(st: State, idle: Agent[], c: Cal) {
       keep();
       continue;
     }
-    const y = age(st, p);
-    if (y < AGES.hands[0] || y >= AGES.hands[1]) {
+    if (!atLeast(st, p, 'youth') || atLeast(st, p, 'old')) {
       keep();
       continue;
     }

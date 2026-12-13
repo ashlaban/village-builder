@@ -121,18 +121,13 @@ const FISH = {
   secondDays: 12,
   saltPerHerring: 1.5,
 };
-// The ages of life, in one table (VB-686): each row says what the age is for; the modules read it, none writes its own.
-//   hands [14, 60): a working hand: strong enough for a season's labour from 14 (a boy at the plough, a girl at the dairy; the
-//     ration of an adult starts there too), and past it at 60, when a body tires; the hands counted for fields, herds, help and service.
-//   major 18: of age: holds a household and goes to law without a guardian or trust; heirs and settlers of a party are counted from it.
-const AGES = Object.freeze({ hands: Object.freeze([14, 60]), major: 18 });
 // ---- roe deer (VB-139; Kim, 30 Oct: the one wild grazer, meat and hides when hunted, forest edges and meadows, can damage crops), starting
 // values with no source but a roe deer's size: a region's stock grows logistically at `growth` a year towards `perEdge` deer for each of
 // its forest-edge tiles (a wood tile beside open land: a tile of land about 150 m across, Two readings of one grid, so about 0.15 deer a
 // hectare of edge). Each day its deer graze `graze` cow-hours of pressure a deer (sim/grazing) over `spots` of its edge tiles in turn. In
 // summer a standing crop beside a wood and a broken stretch of the village fence (below `crop.below`, the cattle's HERD.stray.below) is
 // browsed with `crop.chance` a day times the region's deer against its capacity, losing `crop.loss` of its yield. Hunting (`hunt`): in
-// autumn and winter, men of `minAge` or more, a trip of `hours` to the nearest forest edge within `reach` walking steps whose region holds
+// autumn and winter, youths and men (sim/ages), a trip of `hours` to the nearest forest edge within `reach` walking steps whose region holds
 // `least` deer or more; it kills with `chance` times the deer against the capacity, a kill giving `meat` rations of fresh meat (a sheep's) ----
 const DEER = {
   perEdge: 0.3,
@@ -140,7 +135,7 @@ const DEER = {
   graze: 1.5,
   spots: 3,
   crop: { below: 0.45, chance: 0.04, loss: 0.05 },
-  hunt: { reach: 6, hours: 4, chance: 0.3, least: 1, meat: 3, minAge: 14, hide: 1 }, // a kill's hide: for leather (sim/leather, VB-911)
+  hunt: { reach: 6, hours: 4, chance: 0.3, least: 1, meat: 3, hide: 1 }, // a kill's hide: for leather (sim/leather, VB-911)
 };
 // ---- names ----
 const MALE = [
@@ -268,7 +263,7 @@ const MARRIAGE = {
 // ---- the holder's choice to hand on in life (VB-1314; plan VB-1122, section 5; design.md, Handover and shares: Timing): an unplayed
 // holder hands on when the weighing custom x due + years x max(0, age - from) + weak x (1 - hand) + wish x wish + opinion x op - keep x
 // keepShare reaches `at` (sim/marriage, handover). due: 1 once the custom's time has come (the heir married and living in the house, or
-// the holder at 60); hand: 1 while the holder is a working hand (under AGES.hands[1]); wish: 1 when the heir is married in the house,
+// the holder at 60); hand: 1 while the holder is a working hand (sim/ages: not yet old); wish: 1 when the heir is married in the house,
 // or courts with no place to marry onto; op: the holder's opinion of the heir (-1 to 1); keepShare: the keep of the holder and its
 // spouse (a ration a day each) over what the farm made last year (sheaves and milk), at most 1. A holder who holds out past the
 // custom's time loses its heir's opinion, grudge a year from then up to grudgeMax (sim/relations, derived). First values, Proposed. ----
@@ -860,7 +855,6 @@ export {
   ECON,
   FIELDS,
   FISH,
-  AGES,
   DEER,
   MALE,
   FEMALE,

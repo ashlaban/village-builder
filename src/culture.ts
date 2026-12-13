@@ -3,6 +3,7 @@ import type { Pawn, Culture as CultureRecord, Settlement, CultureEnv } from './t
 import * as VB from './vb.ts';
 import { DIMS, OFF, NOPT, TOTAL, PRACTICES } from './sim/customs.ts';
 import * as A from './sim/attitudes.ts';
+import { AGES } from './sim/ages.ts';
 // ===== Customs: one culture-wide set, local practice per settlement =====
 // A settlement's practice changes only at its yearly meeting; the culture's customs change only at the yearly reckoning after all
 // meetings. What each person holds, and its daily drift, is sim/attitudes' (VB-417); the causes argued here move it through pull and hold.
@@ -192,7 +193,7 @@ function entrepreneurs(env: CultureEnv, hooks: Hooks, rand: () => number) {
     out: Pawn[] & { lapsed: Pawn[] } = Object.assign([], { lapsed });
   for (const id of hooks.living || (env.people ?? []).map((p: Pawn) => p.id)) {
     const p = hooks.byId(id);
-    if (!p.alive || p.age < 18) continue;
+    if (!p.alive || p.age < AGES.adult) continue;
     if (p.advocate && p.advocate.until !== undefined && p.advocate.until <= env.t) {
       if (!p.advocate.won) {
         endCause(env, hooks, p, p.advocate, 'lapsed');

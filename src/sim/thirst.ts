@@ -7,6 +7,7 @@ import * as M_sim_roles from './roles.ts';
 import { emit } from './events.ts';
 import { age } from './records.ts';
 import { kind, jobs } from './tasks.ts';
+import { atLeast } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -23,8 +24,6 @@ declare module '../types.ts' {
 }
 // which its thirst is read in closed form, so nothing ticks; the day's end of each pawn (the meal's pass asks: did it drink today), who
 // goes for its own drink, and the job kind `drink`, a drink at a source. The verb and the leaving of work are sim/drinking's
-
-const CHILD_FROM = M_sim_roles.CHILD.from;
 
 // @tunable THIRST: a pawn's thirst (design.md, Water by the site, The thirsty pawn; Proposed, Kim's starting values of 23 November).
 // thirsty: the hours without a drink from which a pawn is thirsty, and a day that ends so costs it the dry day's health; leave: the
@@ -45,7 +44,7 @@ function drank(st: State, p: Pawn, t = st.t, poor = false) {
   if (poor) p.marsh = Math.floor(t / DAY);
 }
 // Who goes for its own drink: not a child under 7 nor one ill in bed (the bedridden), who are given their drink at home.
-const goes = (st: State, p: Pawn) => p.died === null && age(st, p) >= CHILD_FROM && p.ill === undefined;
+const goes = (st: State, p: Pawn) => p.died === null && atLeast(st, p, 'child') && p.ill === undefined;
 // The day that ends for pawn p, asked by the meal's pass (sim/hunger feedHousehold, sim/away feedAway), which visits it already:
 // `given`, its household's water was in (or its host's, or its booth's), so it drank at the day's meal (`poor`: a booth's water of a
 // marsh, charged to the pawn as its own drink of it is; a household's marsh water is its meal's to charge). Returns [dry, poor]: 1 if it

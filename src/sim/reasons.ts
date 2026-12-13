@@ -17,6 +17,7 @@ import * as M_sim_pastimes from './pastimes.ts';
 import { carriesTo } from './doing.ts';
 import { idleLine } from './fit.ts';
 import { goingHome, callOf } from './standing.ts';
+import { atLeast } from './ages.ts';
 // and its place in the member's list, the head's call, a day lent or owed, the village's work, the player's order, its own choosing, or
 // none) and one line of why, from the day's lists, the task's basis and what its kind declares; what presses is the head's estimate.
 // A view computed when a card asks: it writes nothing, draws nothing, and no simulation module reads it (tests/reasons.js)
@@ -224,7 +225,7 @@ function blockedOf(st: State, hid: number | null) {
 }
 // Why a pawn with no work has none: too young, the working day over, else the idle line (sim/jobs idleLine).
 function noWork(st: State, id: number, p: Pawn, a: Agent, c: Cal) {
-  if (age(st, p) < CHILD.from) return 'too young to work';
+  if (!atLeast(st, p, 'child')) return 'too young to work';
   if (c.hour < WORK[0] || c.hour >= WORK[1]) return 'the working day is over';
   if (goingHome(a)) return 'going home';
   const stuck = blockedOf(st, p.household)[0];

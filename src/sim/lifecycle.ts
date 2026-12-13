@@ -36,6 +36,7 @@ import { transfer, succession, comeOfAge, refreshRoles, setGuardian } from './he
 import { closeTrust, wardsOfAge, inheritedHeld } from './trust.ts';
 import { careForOrphans } from './service.ts';
 import { refreshStanding } from './society.ts';
+import { atLeast, ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -76,7 +77,7 @@ function replaceGuardian(st: State, id: number) {
   for (const hid of st.liveHouseholds) {
     const g = st.households[hid];
     if (g.guardian !== id) continue;
-    if (g.ward != null && st.pawns[g.ward]?.alive && st.pawns[g.ward].age < 18) setGuardian(st, g, g.ward);
+    if (g.ward != null && st.pawns[g.ward]?.alive && !ofAge(st, st.pawns[g.ward])) setGuardian(st, g, g.ward);
     else g.guardian = null;
   }
 }
@@ -162,7 +163,7 @@ function dailyLife(st: State) {
   for (const id of st.living) {
     const p = st.pawns[id];
     p.age = age(st, p);
-    if (p.role === 'child' && p.age >= 14) (grown || (grown = [])).push(id); // a child's role ends on its birthday (VB-1685)
+    if (p.role === 'child' && atLeast(st, p, 'youth')) (grown || (grown = [])).push(id); // a child's role ends on its birthday (VB-1685)
     if (typeof p.leanDays === 'number' && p.age >= TRAITS.setAge) setAtAge(st, id); // its values set for good (sim/traits, VB-519)
     if ((st.t - p.born) % YEAR < DAY && isHolder(st, id)) (holders || (holders = [])).push(id);
   }

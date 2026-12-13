@@ -15,11 +15,9 @@ import { booked, settleGift } from './exchange.ts';
 import { stayOf } from './pose.ts';
 import { setDown } from './agents.ts';
 import { setOut, addFetchStop, bear } from './journeys.ts';
+import { atLeast } from './ages.ts';
 // hauled or fetched (sim/journeys) between places, booked at once within one farmstead (sim/exchange); and a new household's start in life,
 // laid at the homes it was taken from and borne or fetched (VB-675, layStart)
-
-const HANDS = M_sim_rules.AGES.hands,
-  CHILD_FROM = M_sim_roles.CHILD.from;
 
 // A gift of n grain from household `from` to household `to`, further than a day's walk (VB-291; Kim, 10 Nov: carried, not sent): the
 // grain leaves the giver's store as the carrier, one of its adults, sets out; the receiver books it when he arrives (delivered).
@@ -71,7 +69,7 @@ function haulerOf(st: State, hh: Household, worth = 0) {
   for (const id of hh.members) {
     const p = st.pawns[id],
       a = st.agents[id];
-    if (!p.alive || age(st, p) < HANDS[0] || a.away !== undefined || (a.load ?? 0) > 0) continue;
+    if (!p.alive || !atLeast(st, p, 'youth') || a.away !== undefined || (a.load ?? 0) > 0) continue;
     if (heldFor(st, id) || a.fetching !== undefined) continue; // nor one going for a child of its household (VB-1240)
     if (dealing(st, id)) continue; // nor its dealer with the fair's load packed (sim/fair: the load set down on the way, no fair dealt)
     const free = leaveCost(st, id) === 0;
@@ -256,11 +254,11 @@ function layStart(st: State, hh: Household, piles: Array<[number, number]>) {
   Stores.take(st, hh, 'grain', n, { kind: 'provisions', laid: true }, parts);
   const going = hh.members.filter((id) => {
     const j = stayOf(st, id);
-    return age(st, st.pawns[id]) >= HANDS[0] && j && j.why === 'move' && !j.back && !heldFor(st, id);
+    return atLeast(st, st.pawns[id], 'youth') && j && j.why === 'move' && !j.back && !heldFor(st, id);
   });
   // with a child under 7 in the household and more than one grown on the way, the eldest bears nothing (VB-1602): it walks straight
   // to the new home and is there with the child, while the others bear the start, load by load
-  if (going.length > 1 && hh.members.some((id) => st.pawns[id].alive && age(st, st.pawns[id]) < CHILD_FROM)) {
+  if (going.length > 1 && hh.members.some((id) => st.pawns[id].alive && !atLeast(st, st.pawns[id], 'child'))) {
     let eldest = 0;
     for (let i = 1; i < going.length; i++) if (st.pawns[going[i]].born < st.pawns[going[eldest]].born) eldest = i;
     going.splice(eldest, 1);
@@ -269,8 +267,8 @@ function layStart(st: State, hh: Household, piles: Array<[number, number]>) {
   // no one of 7 or over; the start lies for the farm's hands (sim/lying, leftGrain) and is fetched by day, when fetcherOf weighs it
   else if (
     going.length === 1 &&
-    hh.members.every((id) => id === going[0] || !st.pawns[id].alive || age(st, st.pawns[id]) < HANDS[0]) &&
-    hh.members.some((id) => st.pawns[id].alive && age(st, st.pawns[id]) < CHILD_FROM)
+    hh.members.every((id) => id === going[0] || !st.pawns[id].alive || !atLeast(st, st.pawns[id], 'youth')) &&
+    hh.members.some((id) => st.pawns[id].alive && !atLeast(st, st.pawns[id], 'child'))
   )
     going.splice(0);
   const borne = new Map<number, GiftStop[]>(); // bearer -> its stops

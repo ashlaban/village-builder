@@ -45,6 +45,7 @@ import { trailOf } from './trails.ts';
 import { newHouse } from './house.ts';
 import { setStones } from './ground.ts';
 import { sharedRule } from './tasks.ts';
+import { atLeast, ofAge } from './ages.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -306,7 +307,7 @@ const jobKeys = (s: Site) => [
 // Whether member id of site s works there: of 14 and over, and not a mother who nurses (design.md, Settling in steps, 3).
 const worksAt = (st: State, s: Site, id: number) => {
   const p = st.pawns[id];
-  return p.alive && p.age >= 14 && !((p.nursingUntil ?? 0) > st.t);
+  return p.alive && atLeast(st, p, 'youth') && !((p.nursingUntil ?? 0) > st.t);
 };
 // The nearest tile with trees within 4 steps of the house, for the walls' timber where the site's own felling gave too little.
 function woodFor(st: State, s: Site) {
@@ -449,7 +450,7 @@ const stays = (st: State, id: number) => {
 function prune(st: State, s: StakedSite) {
   if (s.party.all.every((id: number) => stays(st, id))) return true;
   const gone = new Set<number>(s.party.all.filter((id: number) => !stays(st, id)));
-  for (const id of [...gone]) for (const c of childrenOf(st, id)) if (st.pawns[c].age < 18) gone.add(c);
+  for (const id of [...gone]) for (const c of childrenOf(st, id)) if (!ofAge(st, st.pawns[c])) gone.add(c);
   s.party.followers = s.party.followers.filter((id: number) => !gone.has(id));
   const leaderGone = gone.has(s.leader);
   s.party.all = s.party.all.filter((id: number) => !gone.has(id) || (leaderGone && id === s.leader));
@@ -460,7 +461,7 @@ function prune(st: State, s: StakedSite) {
 function follow(st: State, s: StakedSite) {
   s.party.all = s.party.all.filter((id: number) => id !== s.leader && stays(st, id));
   s.party.followers = s.party.followers.filter((id: number) => stays(st, id));
-  const next = s.party.all.find((id: number) => st.pawns[id].age >= 18 && st.pawns[id].household !== null);
+  const next = s.party.all.find((id: number) => ofAge(st, st.pawns[id]) && st.pawns[id].household !== null);
   const old = leaderClaim(s);
   if (next === undefined) {
     end(st, s, 'nobody of the party is left to lead it');

@@ -26,6 +26,7 @@ import { heirFor } from './heirs.ts';
 import * as M_sim_tenancy from './tenancy.ts';
 import { foodSum, FOOD_LASTING } from './foodneed.ts';
 import { roomOf } from './house.ts';
+import { ofAge } from './ages.ts';
 //   what
 // the asking (sim/asking), the offer's answers (sim/marriage) and the player's wish for a match (VB-274) are both checked against
 
@@ -58,7 +59,7 @@ function meansOf(st: State, h: number, ids = NONE) {
   for (const id of ids) if (st.pawns[id].alive) portion += st.pawns[id].stake || 0;
   store += portion;
   let grown = 0;
-  for (const id of hh.members) if (st.pawns[id].alive && st.pawns[id].age >= 18) grown++;
+  for (const id of hh.members) if (st.pawns[id].alive && ofAge(st, st.pawns[id])) grown++;
   return {
     held: (store - reserved(st, hh, 'grain')) / (YEAR_DAYS * (dailyNeed(st, hh) + st.ECON.ration.adult)),
     asked: Rules.value(st, 'marriage.means', hh),
@@ -290,7 +291,7 @@ function matchRules(st: State) {
         v = st.farmsteads[hh.farmstead].village;
       const grown =
         heir !== null &&
-        (st.pawns[heir].age >= 18 || hh.members.some((id) => id !== hh.holder && st.pawns[id].age >= 18));
+        (ofAge(st, st.pawns[heir]) || hh.members.some((id) => id !== hh.holder && ofAge(st, st.pawns[id])));
       handed.set(
         h,
         grown ? 2 : st.demand.some((id) => st.pawns[id].alive && settlementIdOf(st, st.pawns[id]) === v) ? 1 : 0,

@@ -17,6 +17,7 @@ import { planOp } from './plans.ts';
 import * as Estimate from './estimate.ts';
 import { allotted } from './fit.ts';
 import { slotIn } from './day.ts';
+import { atLeast } from './ages.ts';
 // risk, and the take-back): the expected hours of a household's daily work reserved before anything authored (reserveOf, ownHours), the
 // check of the verb plan's add and date on a pawn's own plan that refuses a task that cannot be done by its `by`, the `by` an undated task
 // is given, and at the household's review the at-risk check of its members' authored tasks and the take-back
@@ -61,7 +62,7 @@ function ownHours(st: State, hh: Household, id: number, H = Estimate.headOf(st, 
     own = 0;
   for (const m of hh.members) {
     const p = st.pawns[m];
-    if (p.died !== null || age(st, p) < CHILD.from) continue;
+    if (p.died !== null || !atLeast(st, p, 'child')) continue;
     if (m === id || onOwn(st, m)) own++;
     else if (allotted(st, p)) others += SPAN;
   }

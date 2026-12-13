@@ -47,6 +47,7 @@ import { activePlots, MAX_PLOTS, newHearthWhy } from './expansion.ts';
 import { hasPlot } from './allotment.ts';
 import { keepHouse } from './house.ts';
 import { kind, jobs, sharedRule } from './tasks.ts';
+import { atLeast, rationOf } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -486,8 +487,7 @@ function lapsedFarmClaims(st: State, dropped: [number, Claim][]) {
 }
 // ---- moving in (the roof mended): a new household, as a new plot's (Kim, 1 Nov) ----
 
-const rationsOf = (st: State, ids: number[]) =>
-  ids.reduce((s, id: number) => s + (st.pawns[id].age >= 14 ? st.ECON.ration.adult : st.ECON.ration.child), 0);
+const rationsOf = (st: State, ids: number[]) => ids.reduce((s, id: number) => s + rationOf(st, st.pawns[id]), 0);
 // The claimants' grain: their stakes, made up to seed for the farm's fields and CLAIMS.farmFood days of their food from their old households'
 // grain above the seed and food (the holder's buffer) of those who stay, as far as it goes. {n, grain (by crop, VB-347), piles ([household,
 // n]: where each part was taken, where it lies for the new household to fetch, VB-675)}.

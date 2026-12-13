@@ -29,6 +29,7 @@ import { floorOf, dailyNeed, servedLast } from './hunger.ts';
 import { daysOfFood } from './foodneed.ts';
 import * as Offers from './offers.ts';
 import { jobs } from './tasks.ts';
+import { isHand } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -308,7 +309,7 @@ function carrierOf(st: State, hh: Household) {
   let best = -1;
   for (const id of hh.members) {
     const p = st.pawns[id];
-    if (!p.alive || p.age < 14 || p.age >= 60 || st.agents[id].away !== undefined) continue;
+    if (!isHand(st, p) || st.agents[id].away !== undefined) continue;
     if (!leaves(st, id)) continue;
     if (best < 0 || p.age < st.pawns[best].age) best = id;
   }

@@ -19,6 +19,7 @@ import * as Workmanship from './workmanship.ts';
 import * as Norms from './norms.ts';
 import { YEAR } from './rules.ts';
 import { kind, jobs } from './tasks.ts';
+import { atLeast } from './ages.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -239,7 +240,9 @@ function mended(st: State, hh: Household) {
 // ---- forging the set anew (VB-762) ----
 // The household's best smith, of its members who may work: its most skilled at smithing (sim/workmanship maker), or null.
 function smithOf(st: State, hh: Household) {
-  const ids = hh.members.filter((id) => st.pawns[id].alive && !st.pawns[id].retired && st.pawns[id].age >= 14);
+  const ids = hh.members.filter(
+    (id) => st.pawns[id].alive && !st.pawns[id].retired && atLeast(st, st.pawns[id], 'youth'),
+  );
   return ids.length ? Workmanship.maker(st, ids, 'smithing') : null;
 }
 // Whether household hh forges its set anew this winter (at most once a winter; the iron held for it): its ironwork gone (worn below

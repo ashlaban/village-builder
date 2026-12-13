@@ -23,6 +23,7 @@ import { planOf } from './plans.ts';
 import * as M_sim_estimate from './estimate.ts';
 import * as Grants from './grants.ts';
 import * as Levies from './levies.ts';
+import { atLeast } from './ages.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -272,7 +273,7 @@ function check(st: State, o: Offer) {
     hh = homeOf(st, from);
   if (!hh || hh.holder !== o.to) return `pawn ${o.to} is not the head of pawn ${from}'s household`;
   const p = st.pawns[from];
-  if (age(st, p) < CHILD.from) return `${fullName(p)} is too young to be given work, or leave`;
+  if (!atLeast(st, p, 'child')) return `${fullName(p)} is too young to be given work, or leave`;
   const w = o.wants;
   if (!w || !Number.isFinite(w.from)) return 'a leave names the hour it begins';
   if (w.with !== undefined && w.with !== null && !Number.isInteger(w.with)) return `cannot visit ${w.with}`;
@@ -422,7 +423,7 @@ function morning(st: State) {
       VB.count.leaveLook++;
       const p = st.pawns[pid];
       if (pid === hh.holder || unplanned(st, pid) || p.died !== null || !lists[pid] || !lists[pid].length) continue;
-      if (age(st, p) < Pastimes.PASTIME.visit) continue;
+      if (!atLeast(st, p, 'youth')) continue;
       const target = reason(st, p, day);
       if (target === null) continue;
       p.voiced = day;
@@ -506,7 +507,7 @@ function dutyCheck(st: State, o: Offer) {
   const from = Offers.pawnSide(o.from, 'duty'),
     hh = homeOf(st, from);
   if (!hh || hh.holder !== o.to) return `pawn ${o.to} is not the head of pawn ${from}'s household`;
-  if (age(st, st.pawns[from]) < CHILD.from) return `${fullName(st.pawns[from])} is too young for a duty`;
+  if (!atLeast(st, st.pawns[from], 'child')) return `${fullName(st.pawns[from])} is too young for a duty`;
   if (!o.wants || !dutyTypes().has(o.wants.duty)) return 'a duty is of a type of recurring work without a window';
   return { household: hh.id };
 }
@@ -576,7 +577,7 @@ function dutyLook(st: State, hh: Household, day: number) {
   for (const pid of hh.members) {
     VB.count.dutyLook++;
     const p = st.pawns[pid];
-    if (pid === hh.holder || p.died !== null || unplanned(st, pid) || age(st, p) < CHILD.from) continue;
+    if (pid === hh.holder || p.died !== null || unplanned(st, pid) || !atLeast(st, p, 'child')) continue;
     if (Number.isInteger(p.dutied) && day - p.dutied < VOICE.dutyDays) continue;
     if (Number.isInteger(p.dutyAsked) && day - p.dutyAsked < VOICE.dutyDays) continue;
     let best = null;

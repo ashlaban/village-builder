@@ -17,6 +17,7 @@ import * as Offers from './offers.ts';
 import { isOpen } from './kinds.ts';
 import * as Days from './days.ts';
 import { goingHome, onJourney, waiting } from './standing.ts';
+import { atLeast } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -126,7 +127,7 @@ function spareOf(st: State, hh: Household) {
   for (const id of hh.members) {
     const f = day.free[id],
       p = st.pawns[id];
-    if (!(f > 0) || !p.alive || p.retired || age(st, p) < HELP.minAge || unplanned(st, id)) continue;
+    if (!(f > 0) || !p.alive || p.retired || !atLeast(st, p, 'youth') || unplanned(st, id)) continue;
     const prio = ROLES[p.role].prio;
     if (!prio) throw new Error(`role ${p.role} has no priorities (sim/kinds)`);
     if (!HELP.kinds.some((k) => (prio[k] || 0) > 0)) continue; // not one for field work

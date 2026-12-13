@@ -17,6 +17,7 @@ import * as Seasonal from './seasonal.ts';
 import { heirRanking } from './heirranking.ts';
 import * as M_sim_outlook from './outlook.ts';
 import * as M_sim_matching from './matching.ts';
+import { atLeast } from './ages.ts';
 type Ids = number[]; // household ids
 type Warnings = Record<'food' | 'hunger' | 'heir' | 'hands' | 'match' | 'kin', Ids>;
 type Sex = Pawn['sex'];
@@ -216,7 +217,7 @@ function villageSummary(st: State, vid: number, viewer: number | null = null): V
     }
     if (est && need > 0 && food < need * est.days) out.warnings.food.push(hh.id);
     const holder = hh.holder === null ? null : st.pawns[hh.holder];
-    if (holder && holder.alive && age(st, holder) >= OVERVIEW.old) {
+    if (holder && holder.alive && atLeast(st, holder, 'old')) {
       const heir = heirRanking(st, hh).some(
         (id) => id !== holder.id && st.pawns[id].alive && st.pawns[id].household === hh.id,
       );

@@ -38,6 +38,7 @@ import { staysWhy } from './heirs.ts';
 import { matchBar, matchRules, kinOk } from './matching.ts';
 import { visitChoices, visitWhy, sendWhy } from './visits.ts';
 import { serviceShut } from './places.ts';
+import { ofAge } from './ages.ts';
 // whom the player may go on as after its pawn's death (VB-213)
 
 const HELP_KINDS = MATCH.help.kinds;
@@ -229,7 +230,7 @@ function handOn(view: View, p: Pawn, hh: Household, out: Opportunity[]) {
   const asked: { id: number; no: string | null }[] = [];
   heirRanking(view, hh, null, false, null, null, asked);
   const line = asked
-      .filter((e) => view.pawns[e.id].age >= 18)
+      .filter((e) => ofAge(view, view.pawns[e.id]))
       .map((e) => ({ id: e.id, name: fullName(view.pawns[e.id]), no: e.no })),
     first = line[0] || null,
     next = first && first.no ? line.find((e) => !e.no) || null : null,
@@ -358,7 +359,7 @@ function round(view: View, p: Pawn, out: Opportunity[]) {
   for (const k of v.farmsteads) {
     const f = view.farmsteads[k],
       hh = f.household === null ? null : view.households[f.household];
-    if (!hh || hh.dissolved || hh.members.length !== 1 || hh.id === p.household || view.pawns[hh.holder].age < 18)
+    if (!hh || hh.dissolved || hh.members.length !== 1 || hh.id === p.household || !ofAge(view, view.pawns[hh.holder]))
       continue;
     lone++;
     out.push(

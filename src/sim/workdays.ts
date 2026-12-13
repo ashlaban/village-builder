@@ -18,6 +18,7 @@ import * as Ob from './obligations.ts';
 import * as M_sim_ironwork from './ironwork.ts';
 import { fenceCondition, keepFence } from './belongings.ts';
 import { kind, jobs } from './tasks.ts';
+import { atLeast, AGES } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -64,7 +65,6 @@ const WORKDAY = {
   fenceHours: 2.5,
   clearHours: 3,
   prio: 8,
-  minAge: 14,
   hours: 2,
   came: 0.05,
 };
@@ -98,7 +98,7 @@ function households(st: State, v: Village) {
     const f = st.farmsteads[id],
       hh = f.household === null ? null : st.households[f.household];
     if (!hh || hh.dissolved) continue;
-    const adults = hh.members.filter((m) => st.pawns[m].alive && age(st, st.pawns[m]) >= WORKDAY.minAge);
+    const adults = hh.members.filter((m) => st.pawns[m].alive && atLeast(st, st.pawns[m], 'youth'));
     out.push({ hh, adults });
   }
   return out;
@@ -282,7 +282,7 @@ const KINDS: Record<string, JobKind> = {
       hands: Infinity,
       together: true,
       type: 'workday',
-      minAge: WORKDAY.minAge,
+      minAge: AGES.youth,
     },
     find: {
       available: workdayWork,
@@ -314,7 +314,7 @@ const KINDS: Record<string, JobKind> = {
       hands: Infinity,
       together: true,
       type: 'workday',
-      minAge: WORKDAY.minAge,
+      minAge: AGES.youth,
     },
     find: {
       available: workdayWork,

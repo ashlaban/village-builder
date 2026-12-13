@@ -1,6 +1,7 @@
 // @sys sim/holding [material]: who may come to hold a farm, and who goes with a new holder (VB-688): one table of the bars, named in a fixed order, and
 import type { State } from '../types.ts';
 import { spouseOf, childrenOf, isHolder } from './records.ts';
+import { ofAge } from './ages.ts';
 // each way to a farm (a claim, a plot, settling, the ask for land, wanting out) as the list of the bars it reads; the bars whose state another
 // module owns (a claim under way, a plot coming) are contributed by it at load
 
@@ -20,7 +21,7 @@ type Bar = [string, string, Check | null];
 // The bars to holding a farm, in the order a pawn is told why: [name, why, check (st, id) true when it bars]. `claim` (sim/farmclaims)
 // and `plot` (sim/expansion) are contributed by their owners.
 const BARS: Bar[] = [
-  ['grown', 'under 18', (st: State, id: number) => !st.pawns[id].alive || st.pawns[id].age < 18],
+  ['grown', 'under 18', (st: State, id: number) => !st.pawns[id].alive || !ofAge(st, st.pawns[id])],
   ['home', 'has no home', (st: State, id: number) => st.pawns[id].household === null],
   ['landed', 'holds a farm, or is married to its holder', landed],
   ['claim', 'restoring a farm it claimed', null],
@@ -70,7 +71,7 @@ function goesWith(st: State, holder: number, followers: number[] = []) {
   for (const id of [...all])
     for (const c of childrenOf(st, id)) {
       const q = st.pawns[c];
-      if (!q.alive || q.age >= 18 || !from.has(q.household) || all.includes(c) || isHolder(st, c)) continue;
+      if (!q.alive || ofAge(st, q) || !from.has(q.household) || all.includes(c) || isHolder(st, c)) continue;
       if (q.household !== null && st.households[q.household].ward === c) continue;
       all.push(c);
     }

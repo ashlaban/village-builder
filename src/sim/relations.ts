@@ -16,6 +16,7 @@ import { SOCIAL } from './ties.ts';
 import * as Traits from './traits.ts';
 import { partners, atHome } from './encounters.ts';
 import type { Near } from './encounters.ts';
+import { atLeast } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -293,7 +294,7 @@ function helped(st: State, e: EventData['helped']) {
     if (head !== null && h !== head && st.pawns[h].alive && e.hours > 0) book(st, h, head, e.hours * GOODWILL.hour);
     for (const m of hh.members) {
       const q = st.pawns[m];
-      if (m === h || !q.alive || age(st, q) < H.minAge) continue;
+      if (m === h || !q.alive || !atLeast(st, q, 'youth')) continue;
       grow(st, h, m, (H.tie * e.hours) / H.tieHours);
       remember(st, h, m, 'worked');
       remember(st, m, h, 'worked');

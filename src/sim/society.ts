@@ -43,6 +43,7 @@ import * as Memorial from './memorial.ts';
 import { WORKDAY } from './workdays.ts';
 import { helpLean } from './commons.ts';
 import { heirRanking } from './heirranking.ts';
+import { atLeast, rationOf, ofAge } from './ages.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -379,7 +380,7 @@ function debtOf(st: State, id: number) {
       else if (o.kind === 'days' && o.source === 'keep') keep += sign * one(o);
     }
   let need = 0;
-  for (const m of hh.members) if (st.pawns[m].alive) need += st.pawns[m].age < 14 ? 0.5 : 1;
+  for (const m of hh.members) if (st.pawns[m].alive) need += rationOf(st, st.pawns[m]);
   return { net, keep, need: Math.max(1, need * YEAR_DAYS) };
 }
 // Whether pawn id remembers a courting refused, not yet faded (it leans to the couple choosing for themselves).
@@ -438,7 +439,7 @@ function refreshInterests(st: State, people: Pawn[] | null = null) {
       set('voice', { landholders: 1 });
     }
     if (holder || heirOfHome) set('heirCount', { one: 1 });
-    if (heirOfHome && p.age >= 18) set('handover', { marriage: 1 });
+    if (heirOfHome && ofAge(st, p)) set('handover', { marriage: 1 });
     if (holder && p.age >= 50) set('handover', { death: 1 });
     if (p.sex === 'f') set('daughterShare', { equal: 1 });
     else if (sisters) set('daughterShare', { half: 1 });
@@ -454,7 +455,7 @@ function refreshInterests(st: State, people: Pawn[] | null = null) {
     }
     if (holder && childrenOf(st, p.id).length >= 2) set('birthOrder', { chosen: 1 });
     const young = childrenOf(st, p.id).filter(
-      (c) => st.pawns[c].alive && st.pawns[c].age < 14 && st.pawns[c].household === p.household,
+      (c) => st.pawns[c].alive && !atLeast(st, st.pawns[c], 'youth') && st.pawns[c].household === p.household,
     );
     if (young.length) set('feedOrder', { children: 1 });
     if (p.kinPush) set('kinLimit', { [p.kinPush.to]: p.kinPush.w });
@@ -487,7 +488,7 @@ function refreshInterests(st: State, people: Pawn[] | null = null) {
     // who makes a match (VB-826): the unmarried young lean to the couple, holders to the heads; one refused with its courting pair, while the
     // memory of it lasts (SOCIAL.memories.refusedCourting), to the couple
     if (holder) set('matchBy', { heads: 1 });
-    else if (sp === null && p.age >= 14 && p.age < 30) set('matchBy', { couple: 1 });
+    else if (sp === null && atLeast(st, p, 'youth') && p.age < 30) set('matchBy', { couple: 1 });
     if (sp === null && refusedOnce(st, p.id)) set('matchBy', { couple: 1 });
     // children born outside marriage (VB-555; Kim, 30 Oct): one born outside, and the parent of one, lean to their inheriting as others
     if (p.outside === true || childrenOf(st, p.id).some((c) => st.pawns[c].outside === true))

@@ -17,6 +17,7 @@ import * as Offers from './offers.ts';
 import { refreshRoles } from './heirs.ts';
 import { siteOf } from './sites.ts';
 import { SERVICE, unfit, handsLeft, hands, handsPerField, serve, reachHours } from './service.ts';
+import { ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -33,7 +34,7 @@ M_sim_eventkinds.eventKinds('sim/places', {
 
 const { answerOpinion } = Offers;
 
-const adult = (p: Pawn) => p.alive && p.age >= 18;
+const adult = (st: State, p: Pawn) => p.alive && ofAge(st, p);
 const farmOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead];
 const fieldsOf = (st: State, hh: Household) => Math.max(1, farmOf(st, hh).fields.length);
 // A household below its floor (its seed and HELP.floorDays of food) could not pay a wage (VB-637).
@@ -239,7 +240,7 @@ const wantsServant = (st: State, hh: Household) => {
 const parentIn = (st: State, q: Pawn, hh: Household) =>
   [q.father, q.mother].some((id) => id !== null && st.pawns[id].alive && st.pawns[id].household === hh.id);
 function shortOf(st: State, hh: Household) {
-  if (!hh || hh.dissolved || hh.holder === null || !adult(st.pawns[hh.holder])) return false;
+  if (!hh || hh.dissolved || hh.holder === null || !adult(st, st.pawns[hh.holder])) return false;
   if (trustOf(st, hh.id)) return true;
   if (belowFloor(st, hh)) return false;
   if (hh.members.length === 1) return true;
