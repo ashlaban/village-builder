@@ -4,7 +4,6 @@ import { B, treeStage, setBiome, wooded } from '../world/biomes.ts';
 import { fullTrees } from '../gen/cover.ts';
 import { YEAR_DAYS, WOOD } from './rules.ts';
 import { emit } from './events.ts';
-import { next } from './rng.ts';
 import { costChanged } from './routes.ts';
 import { woodTaken } from './territory.ts';
 
@@ -63,12 +62,6 @@ function woodTiles(st: State, v: Village) {
     thick = v.wood.filter((t) => w.trees[t] > WOOD.thin * w.treesMax[t]);
   return thick.length ? thick : v.wood.filter((t) => w.trees[t] > 0);
 }
-// The tile a firewood trip of village v cuts on (VB-326), drawn when its job is posted from the stream rng.forest: evenly among its
-// woodTiles; -1 when it has none.
-function drawWood(st: State, v: Village) {
-  const ts = woodTiles(st, v);
-  return ts.length ? ts[Math.floor(next(st.rng.forest) * ts.length)] : -1;
-}
 
 // A completed firewood trip fells one tree on its tile: a forest tile grows it back (st.regrow), scrub as the front grows (sim/spread).
 function fellTree(st: State, tile: number) {
@@ -112,7 +105,6 @@ export {
   wooded,
   fellAll,
   fellTree,
-  drawWood,
   woodTiles,
   growTrees,
   clearTile,

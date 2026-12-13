@@ -5,6 +5,7 @@
 // felling and regrowth only (sim/forest), the trips counted rather than walked.
 const VB = require('../src/load.js'),
   F = VB['sim/forest'],
+  P = VB['sim/woodpick'],
   { WOOD, YEAR_DAYS } = VB['sim/rules'];
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
@@ -39,7 +40,7 @@ function run(perHousehold) {
     for (let y = 0; y < YEARS; y++) {
       for (let d = 0; d < YEAR_DAYS; d++) {
         for (due += (TREES_A_YEAR * HOUSEHOLDS) / YEAR_DAYS; due >= 1; due--) {
-          const t = F.drawWood(st, v);
+          const t = P.pickWood(st, v, v.center, 0);
           if (t < 0) break;
           F.fellTree(st, t);
           if (w.treesMax[t] === 0) bare++;

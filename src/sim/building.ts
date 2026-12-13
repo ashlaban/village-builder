@@ -37,7 +37,9 @@ import { findRoute } from './routes.ts';
 import { log, atFarm, living } from './records.ts';
 import * as Projects from './projects.ts';
 import { freeFor } from './territory.ts';
-import { fellTree, drawWood } from './forest.ts';
+import { fellTree } from './forest.ts';
+import { pickWood, resite } from './woodpick.ts';
+import { level } from './skills.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_thirst from './thirst.ts';
@@ -776,7 +778,9 @@ const KINDS: Record<string, JobKind> = {
     hands: 1,
     type: 'wood',
     spot: onTile('felling'),
-    draw: (st: State, j: Job) => (j.onSite || j.village === undefined ? j.site : drawWood(st, st.villages[j.village])),
+    // a tile of the village's wood nearest the building site as one of no skill reckons it, chosen again by the hand who fetches it (fetchFrom)
+    draw: (st: State, j: Job) =>
+      j.onSite || j.village === undefined ? j.site : pickWood(st, st.villages[j.village], j.dest ?? j.site, 0),
     urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (j.shelter ? U.shelter : U.other),
     available: timberWork,
   },
@@ -1019,8 +1023,17 @@ M_sim_methods.labour(UPKEEP.mend, { setOut: (st: State, a: Agent) => M_sim_ironw
 // lying as the household's timber, which the stray method of its next timber goal carries to that goal's site. The booth's water:
 // drawn at the source, carried to the booth, spilt if cut.
 
+// The hand who sets out to fell a building's timber chooses its tile afresh, by its own building skill (sim/woodpick; Kim, 13 Dec), while
+// no work is done on the one drawn as the job was posted: a trip felled on its own site (onSite) or for no village keeps its tile.
+function fetchFrom(st: State, a: Agent, j: Job) {
+  // @reads job.done: a tile already worked on is kept
+  if (j.onSite || j.village === undefined || j.done > 0 || j.claims.length > 1) return;
+  const t = pickWood(st, st.villages[j.village], j.dest ?? j.site, level(st, a.id, 'building'));
+  if (t >= 0) resite(st, j, t);
+}
 Methods.carry(KINDS.timber, 'timber', {
   look: 'logs',
+  setOut: fetchFrom,
   words: 'Carrying timber to the building site',
   // its load lies at the site, not in the store: no ledger books it (VB-1705), the site's wood counts it
   // a building's at the farm: set down on its household's timber pile, which the building draws on (drawHome)
@@ -1036,7 +1049,12 @@ Methods.carry(KINDS.timber, 'timber', {
   op: 'fell',
   to: 'dest',
   run: (st: State, j: Job, g: Goal, at: number, a: Agent) => {
-    fellTree(st, st.w.trees[j.site] > 0 || j.village === undefined ? j.site : drawWood(st, st.villages[j.village]));
+    fellTree(
+      st,
+      st.w.trees[j.site] > 0 || j.village === undefined
+        ? j.site
+        : pickWood(st, st.villages[j.village], j.site, level(st, a.id, 'building')),
+    );
     a.load = TRAVEL.load;
   },
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
