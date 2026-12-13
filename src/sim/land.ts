@@ -80,23 +80,36 @@ function bar(
 // The land party `ref` holds in use (the party lookup's land): a household its farm's house, fields and meadows; a village its green, its
 // common fields and the plots it has cleared; a pawn none of its own. Tiles, read where the records lie.
 type Held = { house: number | null; green: number | null; fields: number[]; meadows: number[]; plots: number[] };
-const NOTHING = (): Held => ({ house: null, green: null, fields: [], meadows: [], plots: [] });
+// What another module's records say a party holds, contributed at load by the module whose records they are (sim/green: a village's
+// green; sim/commons: its common fields): a part of Held, or null. In the order of the owners' names.
+type Holds = (st: State, ref: PartyRef) => Partial<Held> | null;
+const HOLDS: [string, Holds][] = [];
+function holds(owner: string, f: Holds) {
+  let i = HOLDS.length;
+  while (i > 0 && HOLDS[i - 1][0] > owner) i--;
+  HOLDS.splice(i, 0, [owner, f]);
+}
 function held(st: State, ref: PartyRef): Held {
-  const out = NOTHING();
+  const out: Held = { house: null, green: null, fields: [], meadows: [], plots: [] };
   if (ref.kind === 'household') {
     const hh = st.households[ref.id];
-    if (!hh || hh.dissolved || hh.farmstead === null) return out;
-    const f = st.farmsteads[hh.farmstead];
-    out.house = f.house;
-    for (const fd of f.fields) out.fields.push(fd.tile);
-    for (const m of f.meadows) out.meadows.push(m.tile);
+    if (hh && !hh.dissolved && hh.farmstead !== null) {
+      const f = st.farmsteads[hh.farmstead];
+      out.house = f.house;
+      for (const fd of f.fields) out.fields.push(fd.tile);
+      for (const m of f.meadows) out.meadows.push(m.tile);
+    }
   } else if (ref.kind === 'village') {
     const v = st.villages[ref.id];
-    if (!v) return out;
-    if (v.green) out.green = v.center;
-    for (const fd of v.commonFields || []) out.fields.push(fd.tile);
-    for (const p of v.plots || []) for (const tr of p.tiles) out.plots.push(tr.tile);
+    if (v) for (const p of v.plots || []) for (const tr of p.tiles) out.plots.push(tr.tile);
+  }
+  for (const [, f] of HOLDS) {
+    const part = f(st, ref);
+    if (!part) continue;
+    if (part.green !== undefined) out.green = part.green;
+    if (part.house !== undefined) out.house = part.house;
+    for (const k of ['fields', 'meadows', 'plots'] as const) for (const t of part[k] || []) out[k].push(t);
   }
   return out;
 }
-export { GROUND, take, release, ground, raise, raze, use, bar, held };
+export { GROUND, take, release, ground, raise, raze, use, bar, holds, held };
