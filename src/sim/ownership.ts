@@ -86,7 +86,7 @@ function heldFarms(st: State, hhId: number | null): Farmstead[] {
 // @state st.titles: Map of holding to title, only for the holdings split off their farm or whose own and use lie with different parties;
 //   absent until the first. A holding is named by its tile: a farm by its house (with its fields and meadows not split off), a field or a
 //   meadow by its own. A title: {kind 'farm'|'field'|'meadow', farm (farmstead id), owner, user ({type, id}; the owner may be a pawn,
-//   type 'pawn': an heir's fields before its household, VB-034), since (hour), basis, rent (the share of each harvest owed the owner),
+//   type 'pawn': an heir's fields before its household, VB-034), since (hour), basis, rent (its avrad: rations a year owed the owner, sim/soil AVRAD),
 //   why}. st.owner[t] is the title's user on each of its holding's tiles.
 const titlesOf = (st: State): Map<number, Title> | null => (st.titles && st.titles.size ? st.titles : null);
 // The tiles of holding `key` under title t: a field or meadow its own; a farm its house and the fields and meadows not split off.

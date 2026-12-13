@@ -691,7 +691,7 @@ Methods.carry(KINDS.haul, 'haul', {
     // untouched once it is sown anew (VB-1814: as the fetch kinds had it)
     const seq = Stores.sheaf(st, hh, a.load ?? 0, j.bin ?? j.field.bin ?? -1, j.crop ?? j.field.crop);
     if (j.bin === undefined || j.bin === j.field.bin) binned(j.field, seq);
-    if (st.titles && st.titles.size) emit(st, 'sheavesIn', { hh, field: j.field, n: a.load }); // a rent on it (sim/heirland, VB-034)
+    if (st.titles && st.titles.size) emit(st, 'sheavesIn', { hh, field: j.field, n: a.load }); // others' hours on it are income (sim/class)
     if (
       f.fields.every((q) => q.stage !== 'ripe' && q.stage !== 'stooks') &&
       !hh.members.some((id) => id !== a.id && (st.agents[id].load ?? 0) > 0 && (st.agents[id].load ?? 0) > 0)

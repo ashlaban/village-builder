@@ -34,6 +34,19 @@ const WEATHER = Object.freeze({
   frostFrom: 7,
   frost: Object.freeze([1, 1, 1, 2, 10]),
   ripen: Object.freeze({ late: 2, early: 1 }),
+  // A hard year (Kim, 13 Dec 2026: bad-year shocks, so debt comes earlier): drawn as the year begins, `p` of years, `again` of those
+  // after a hard one (they came in runs: 1596-1603 in Sweden). Its summer comes in cold and wet and its autumn wet (warmth and wetness
+  // drawn evenly within `summer` and `autumn`), so crops ripen late and read badly at reaping, and its first frost falls on an autumn
+  // sday drawn from `frost` (weights from `frostFrom`, early): a crop still standing then is lost (sim/fields fieldsFrost). Starting
+  // values.
+  hard: {
+    p: 0.1, // Kim, 13 Dec 2026 (0 draws nothing: no hard years)
+    again: 0.3,
+    summer: Object.freeze({ warmth: Object.freeze([-1, -0.4]), wetness: Object.freeze([0.3, 1]) }),
+    autumn: Object.freeze({ warmth: Object.freeze([-1, 0]), wetness: Object.freeze([0.3, 1]) }),
+    frostFrom: 2,
+    frost: Object.freeze([1, 1, 1, 1]),
+  }, // p and again may be set by a test or a run (WEATHER.hard.p = 0: no hard years)
 });
 type Stream = ReturnType<typeof fromState>;
 const pick = (r: Stream, weights: readonly number[]) => {
@@ -43,8 +56,15 @@ const pick = (r: Stream, weights: readonly number[]) => {
 };
 const round2 = (x: number) => Math.round(x * 100) / 100;
 const tri = (r: Stream) => round2(rnd(r) + rnd(r) - 1);
-// @state st.weather: [{year, seasons: [[warmth, wetness] for each season drawn so far], thaw, frost}]: this year's weather, and last
-//   year's (rye stands across two), oldest first, nothing older; warmth and wetness from -1 to 1, thaw a spring sday, frost an autumn
+// within [lo, hi], peaked at its middle like tri, and of tri's two draws (a hard season leaves the stream where a normal one would)
+const within = (r: Stream, [lo, hi]: readonly number[]) => round2(lo + ((hi - lo) * (rnd(r) + rnd(r))) / 2);
+// A season's [warmth, wetness]: about the normal, or a hard year's summer and autumn (WEATHER.hard)
+function drawSeason(r: Stream, hard: boolean | undefined, season: number): [number, number] {
+  const H = hard ? (season === 1 ? WEATHER.hard.summer : season === 2 ? WEATHER.hard.autumn : null) : null;
+  return H ? [within(r, H.warmth), within(r, H.wetness)] : [tri(r), tri(r)];
+}
+// @state st.weather: [{year, seasons: [[warmth, wetness] for each season drawn so far], thaw, frost, hard (WEATHER.hard)}]: this
+//   year's weather, and last year's (rye stands across two), oldest first, nothing older; warmth and wetness from -1 to 1, thaw a spring sday, frost an autumn
 //   sday. Plain data; written only here.
 // @drawn st.weather frost (the year's first frost, drawn in spring for a day of autumn): frostDay, .weather
 // @drawn st.weather thaw (drawn as spring begins, for a day of it): thawDay
@@ -52,12 +72,16 @@ const tri = (r: Stream) => round2(rnd(r) + rnd(r) - 1);
 //   (VB-1686) Read only by this module and the natural processes that realise them (tests/dependencies.js, DRAWN); a decider reads
 //   frostExpected, or frostSeen once the frost has fallen.
 function newYear(st: State, year: number) {
-  const r = st.rng.weather;
+  const r = st.rng.weather,
+    H = WEATHER.hard,
+    last = st.weather[st.weather.length - 1],
+    hard = H.p > 0 && rnd(st.rng.hardYears) < (last && last.hard ? H.again : H.p);
   st.weather.push({
     year,
     seasons: [],
     thaw: pick(r, WEATHER.thaw),
-    frost: WEATHER.frostFrom + pick(r, WEATHER.frost),
+    frost: hard ? H.frostFrom + pick(r, H.frost) : WEATHER.frostFrom + pick(r, WEATHER.frost),
+    hard,
   });
   while (st.weather.length > 2) st.weather.shift();
 }
@@ -71,7 +95,7 @@ function seasonBegins(st: State, c: Pick<Cal, 'year' | 'season'>, quiet = false)
     return void log(st, `${words(c.season, y.seasons[c.season])}.`, said(c)); // drawn ahead
   if (y.seasons.length !== c.season) return;
   const r = st.rng.weather,
-    s = [tri(r), tri(r)];
+    s = drawSeason(r, y.hard, c.season);
   y.seasons.push(s);
   if (!quiet) log(st, `${words(c.season, s)}.`, said(c));
 }
@@ -83,7 +107,7 @@ function winterAhead(st: State) {
   const y = st.weather[st.weather.length - 1];
   if (y.seasons.length === 3) {
     const r = st.rng.weather;
-    y.seasons.push([tri(r), tri(r)]);
+    y.seasons.push(drawSeason(r, y.hard, 3));
   }
   return y.seasons[3][0];
 }

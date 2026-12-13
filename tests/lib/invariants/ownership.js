@@ -35,7 +35,8 @@ module.exports = function check(st, bad, $) {
           );
         if (!liveParty(t.user))
           bad.push(`titles[${key}]: user ${JSON.stringify(t.user)} is not a live household or a village`);
-        if (!Number.isFinite(t.since) || t.since > st.t || !(t.rent >= 0 && t.rent <= 1))
+        if (!Number.isFinite(t.since) || t.since > st.t || !(t.rent >= 0 && Number.isFinite(t.rent)))
+          // rent: its avrad in rations a year (sim/soil AVRAD)
           bad.push(`titles[${key}]: since ${t.since} or rent ${t.rent} out of bounds`);
       }
   }
