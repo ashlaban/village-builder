@@ -80,4 +80,4 @@ function weigh(st: State, s: Side): Verdict {
   return { gain, allowance, floorOk: s.floorOk, accept: s.floorOk && gain + allowance >= -TOLERANCE };
 }
 
-export { weigh, daysOf, byNeed, needValue, KEEPING, TOLERANCE };
+export { weigh, byNeed, needValue, KEEPING };
