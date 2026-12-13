@@ -8,7 +8,6 @@ import { CROPS, ROTATIONS, GROUND, SOIL, farmable, fertility, wetLoss, landFacto
 import { targetOf } from './steps.ts';
 import { bfs } from './hex.ts';
 import { walkable } from './walking.ts';
-import * as M_sim_routes from './routes.ts';
 import { gateSteps } from './entrances.ts';
 import { groundKey } from './fieldrec.ts';
 import { nextTo, farmedLand, useFieldScore } from './layout.ts';
@@ -247,13 +246,9 @@ function chooseTile(st: State, f: Farmstead, free = (t: number) => freeFor(st, t
   }
   // the best that its makers can walk to by land all year (VB-329): asked best first, so one search is made as a rule
   scored.sort((a, b) => b[1] - a[1]); // stable: of equal scores the first found, as before
-  for (const [t] of scored) if (reachable(st, f, t)) return t;
+  for (const [t] of scored) if (Land.byLand(st, f.village, t)) return t;
   return -1;
 }
-// Whether tile t is reached by land all year from farm f's village green, the open ground its makers come from (sim/routes
-// byLandAllYear; from the house alone a pocket would pass); a world with no run yet (the generator's {w}) is not asked.
-const reachable = (st: State, f: Farmstead, t: number) =>
-  !st.pathCache || M_sim_routes.byLandAllYear(st, st.villages[f.village].center, t);
 // May household hh, whose farm is f, take tile t in: free, or a stake of its village left unworked that it may contest (sim/stakes).
 const mayTake = (st: State, f: Farmstead, hh: Household) => (t: number) =>
   freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
@@ -273,7 +268,7 @@ function fieldWhy(st: State, f: Farmstead, hh: Household, t: number, built = bui
       mayTake(st, f, hh),
       built,
       farmedLand(st.w, st.villages, st.villages[f.village], f.house, st),
-    ) || (reachable(st, f, t) ? null : 'there is no way there by land')
+    ) || (Land.byLand(st, f.village, t) ? null : 'there is no way there by land')
   );
 }
 // The holder's own choice of its next field's tile (VB-248's land step): the best free tile, or with none, the best stake it may contest;
