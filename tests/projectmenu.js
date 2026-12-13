@@ -312,6 +312,19 @@ function surplusState() {
         "among the village's plots under way",
       );
       assert.deepStrictEqual(checkState(st), [], 'invariants with a plot for the heir');
+      // its farm late for the heir's marriage (heir 20 or older), with grain to spare: the head takes a servant even with hands enough
+      // (Kim, 13 Dec 2026: an ambitious head hires to get its projects done)
+      {
+        const Service = VB['sim/service'],
+          q = st.pawns[heir],
+          was = q.age;
+        q.age = 19; // lint-allow: owner the heir not yet of the age its farm is planned for
+        const before = Service.handsPerField(st, hh) < Service.SERVICE.short;
+        if (!before) assert.strictEqual(Service.shortOf(st, hh), false, 'not short while the heir is under 20');
+        q.age = 22; // lint-allow: owner the heir two years past it: the farm late
+        assert.strictEqual(Service.shortOf(st, hh), true, 'a servant wanted: the farm is late');
+        q.age = was; // lint-allow: owner
+      }
       // its tasks are the plot's, posted as every plot's are, on tiles of the map (none of the household's land project's)
       // (the tasks seen over two days: a quick plot's foundation may be done, its walls waiting on timber, by the second day's end)
       const jobs = new Set();
