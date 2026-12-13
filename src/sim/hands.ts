@@ -5,10 +5,11 @@ import * as VB from '../vb.ts';
 import { DAY, WORK, SEASON_DAYS, TICKS, MARRIAGE, FIELDS } from './rules.ts';
 import { CROPS } from './crops.ts';
 import * as Projects from './projects.ts';
+import * as Traits from './traits.ts';
 import { MATCH, ROLES } from './roles.ts';
 import { emit } from './events.ts';
 import { issue } from './commands.ts';
-import { kinNear, villageOf, age, fullName, unplanned, log, atHousehold } from './records.ts';
+import { kinNear, villageOf, age, fullName, unplanned, log, atHousehold, spouseOf } from './records.ts';
 import { windowEnd } from './windows.ts';
 import { opinionOf, remember } from './relations.ts';
 import * as Stores from './stores.ts';
@@ -311,17 +312,29 @@ const wageFor = (h: number) => (h > 1e-9 ? Math.ceil((h * HANDS.wage) / HANDS.da
 // pool as for field work (the landless and the poor), for the working day left. The wage settles between the two sides' worth of an hour:
 // the worker's the customary wage (HANDS.wage for HANDS.day hours: what a hand gives up, the opening ask), the hirer's the food an hour
 // of its own land work brings (a barley field's net yield over its hours, as expected); `share` of the way from the first to the second.
-const HIRE = Object.freeze({ most: 2, means: MARRIAGE.means, share: 0.5 });
+const HIRE = Object.freeze({ most: 2, means: MARRIAGE.means, share: 0.5, saveYears: 1, saveAges: [18, 40] });
+// A saver (Kim, 13 Dec 2026: who takes the work is above all the unmarried short of the means to marry, the wage into its own store): an
+// unmarried adult of HIRE.saveAges, not its household's holder, whose stake is under HIRE.saveYears of food for two adults (a start for a
+// household of its own: provisions for new land, a portion to bring to a home).
+function saver(st: State, id: number) {
+  const p = st.pawns[id];
+  if (!p.alive || p.household === null || p.age < HIRE.saveAges[0] || p.age > HIRE.saveAges[1]) return false;
+  if (st.households[p.household].holder === id || spouseOf(st, id) !== null) return false;
+  return (p.stake || 0) < HIRE.saveYears * 2 * st.ECON.ration.adult * SEASON_DAYS * 4;
+}
 // The food an hour of land work brings, in rations: a barley field's expected net yield over its hours (plowing, sowing, reaping, threshing)
 const landRate = () => {
   const C = CROPS.barley,
     hours = Object.values(C.hours as Record<string, number>).reduce((a, b) => a + b, 0);
   return (FIELDS.expect * C.yield - C.seed) / hours;
 };
-// The project wage for h hours worked, in whole rations rounded up
-const projectWageFor = (h: number) => {
+// The project wage household hh pays for h hours worked, in whole rations rounded up: `share` of the way from the customary wage to the
+// food an hour of land work brings, the share its head's ambition (Kim, 13 Dec 2026: an ambitious farmer pays well so that its projects
+// get done; 0.5, the middle of the trait, is HIRE.share)
+const projectWageFor = (st: State, hh: Household, h: number) => {
   const lo = HANDS.wage / HANDS.day,
-    rate = lo + HIRE.share * Math.max(0, landRate() - lo);
+    share = hh.holder === null ? HIRE.share : Traits.of(st, hh.holder, 'ambition') * 2 * HIRE.share,
+    rate = lo + Math.min(1, share) * Math.max(0, landRate() - lo);
   return h > 1e-9 ? Math.ceil(h * rate - 1e-9) : 0;
 };
 // The grain household hh holds beyond its floor and HIRE.means years of its need: what it may spend on hands
@@ -343,7 +356,7 @@ function hireForProject(st: State, hh: Household) {
   const d = todays(st),
     left = Math.floor(hoursLeft(st));
   let spare = spareForHire(st, hh);
-  if (spare < projectWageFor(left)) return;
+  if (spare < projectWageFor(st, hh, left)) return;
   const v = st.farmsteads[hh.farmstead].village,
     demand = new Set(st.demand || []),
     pool: [number, number][] = [];
@@ -353,15 +366,15 @@ function hireForProject(st: State, hh: Household) {
     if (!o || o === hh || o.dissolved) continue;
     const poor = o.farmstead !== null && Stores.grainOf(o) < yearlyRations(st, o);
     for (const [id, hrs] of spareOf(st, o))
-      if ((poor || (demand.has(id) && o.holder !== id)) && !d.by[id]) pool.push([id, hrs]);
+      if ((poor || (demand.has(id) && o.holder !== id) || saver(st, id)) && !d.by[id]) pool.push([id, hrs]);
   }
   pool.sort((x, y) => y[1] - x[1] || x[0] - y[0]);
   for (let i = 0, n = 0; i < pool.length && n < HIRE.most; i++) {
     const [id, hrs] = pool[i],
       hours = Math.min(hrs, left);
-    if (hours < HANDS.least || spare < projectWageFor(hours)) continue;
+    if (hours < HANDS.least || spare < projectWageFor(st, hh, hours)) continue;
     d.by[id] = [hh.id, hours, 0, 0, 1, 1];
-    spare -= projectWageFor(hours);
+    spare -= projectWageFor(st, hh, hours);
     n++;
     VB.count.handsHiredProject++;
     emit(st, 'leftDay', { pawn: id });
@@ -410,7 +423,7 @@ VB.counter('wagesPaidHired', 'Rations of wage paid hired hands at the end of a d
 // the household's grain above nothing it cannot spare (what is short stays owed, overdue like a loan), to the pawn's household if it has
 // a farm, else to the pawn
 function pay(st: State, id: number, hh: Household, h: number, project = false) {
-  const n = project ? projectWageFor(h) : wageFor(h);
+  const n = project ? projectWageFor(st, hh, h) : wageFor(h);
   if (!n) return;
   const p = st.pawns[id],
     oid = Obligations.create(st, {
@@ -431,10 +444,16 @@ function pay(st: State, id: number, hh: Household, h: number, project = false) {
       oid,
       give,
       { kind: 'wage', pawn: id },
-      { from: hh, to: home && home.farmstead !== null ? home : p, good: 'grain' },
+      { from: hh, to: home && home.farmstead !== null && !(project && ownWage(st, id)) ? home : p, good: 'grain' },
     );
   VB.count.wagesPaidHired += give;
 }
+// A project wage goes into the worker's own store (Kim, 13 Dec 2026) unless it is its household's holder or the holder's spouse
+const ownWage = (st: State, id: number) => {
+  const p = st.pawns[id],
+    hh = p.household === null ? null : st.households[p.household];
+  return !hh || (hh.holder !== id && (hh.holder === null || spouseOf(st, hh.holder) !== id));
+};
 // ---- the hands' day ----
 // Lent pawn id worked dt hours on a task of the household it helps (sim/work)
 function worked(st: State, id: number, dt: number) {

@@ -17,6 +17,6 @@ for (let y = 1; y <= years; y++) {
     grainYrs: +(hhs.reduce((a, h) => a + Stores.grainOf(h), 0) / Math.max(1, hhs.reduce((a, h) => a + need(h), 0))).toFixed(2),
     rich: hhs.filter((h) => Stores.grainOf(h) > 2 * need(h)).length, poor: hhs.filter((h) => Stores.grainOf(h) < need(h)).length,
     hiredField: C.handsHired || 0, hiredProject: C.handsHiredProject || 0, wages: C.wagesHired || 0, fields: st.farmsteads.reduce((a, f) => a + f.fields.length, 0),
-    projectsOpen: [...st.plans.projects.household.values()].reduce((a, l) => a + l.filter((p) => p.what !== 'cottage' && !p.small).length, 0), landless: (st.demand || []).length, tally });
+    projectsOpen: [...st.plans.projects.household.values()].reduce((a, l) => a + l.filter((p) => p.what !== 'cottage' && !p.small).length, 0), landless: (st.demand || []).length, stakes: Math.round(st.pawns.reduce((a, p) => a + (p.alive ? p.stake || 0 : 0), 0)), married: st.pawns.filter((p) => p.alive && VB['sim/records'].spouseOf(st, p.id) !== null).length / 2, adults: st.pawns.filter((p) => p.alive && p.age >= 18).length, tally });
   console.log(JSON.stringify({ seed, ...out.at(-1) }));
 }
