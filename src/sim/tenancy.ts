@@ -258,7 +258,7 @@ function firstTenants(st: State) {
   return out;
 }
 VB.counter('tenancyMarriages', 'Marriages made with a vacant tenancy as the home in prospect (sim/tenancy, VB-317)');
-on('wed', 'sim/tenancy', (st: State, { a, b }) => {
+on('married', 'sim/tenancy', (st: State, { a, b }) => {
   if (!st.titles || !st.titles.size) return;
   const first = firstTenants(st);
   if (first.has(a) || first.has(b)) {

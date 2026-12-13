@@ -452,7 +452,7 @@ register('dropBooth', {
 });
 // A booth plan dropped (given up, or its maker gone): the loads brought to its tile lie there, its household's to fetch home as firewood
 // (sim/lying's leftTimber), or to rot at the frost; with no household, they lie for the frost.
-on('planDropped', 'sim/building', (st: State, d) => {
+on('projectDropped', 'sim/building', (st: State, d) => {
   const plan = d.plan;
   if (plan.what !== 'booth' || !(plan.steps[0].wood > 0)) return;
   const p = st.pawns[plan.holder.id],

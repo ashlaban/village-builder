@@ -23,7 +23,7 @@ import { atLeast, AGES } from './ages.ts';
 declare module './events.ts' {
   interface EventData {
     stayedAway: { holder: number; came: any };
-    workDay: { pawns: number[] };
+    workday: { pawns: number[] };
     workdayMissed: { o: any; day: number; why: string; n: number };
   }
 }
@@ -248,7 +248,7 @@ function judge(st: State, v: Village, c: Cal) {
     { kind: 'workday', village: v.id, n: turned },
   );
   const changed = [...came, ...away.map((hh) => hh.holder)];
-  emit(st, 'workDay', { pawns: changed });
+  emit(st, 'workday', { pawns: changed });
   return changed;
 }
 // The day's jobs left standing at its end: the village's, of the work day's kinds.

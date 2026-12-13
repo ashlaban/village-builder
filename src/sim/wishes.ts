@@ -343,7 +343,7 @@ on('died', 'sim/wishes', (st: State, d) => {
   const sp = spouseOf(st, d.pawn);
   if (sp !== null) seek(st, sp, true);
 });
-on('wed', 'sim/wishes', (st: State, d) => {
+on('married', 'sim/wishes', (st: State, d) => {
   seek(st, d.a);
   seek(st, d.b);
 });

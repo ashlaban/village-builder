@@ -199,7 +199,7 @@ function byPeriods(years, span = 20) {
         n: 0,
         servants: 0,
         fates: Object.fromEntries(FATES.map((f) => [f, 0])),
-        wed: 0,
+        married: 0,
         died: 0,
         ages: { f: [0, 0], m: [0, 0] },
         reached45: 0,
@@ -240,7 +240,7 @@ function byPeriods(years, span = 20) {
     ...Object.fromEntries(CAUSES.map((c) => [c, r3(r.n ? r.counts[c] / r.n : NaN)])),
     servants: r.servants,
     // the free pawns' fates: those married by the round's end, and of the rest (stayed) the share by fate
-    wed: r.wed,
+    married: r.wed,
     stayed: FATES.reduce((a, f) => a + r.fates[f], 0),
     ...Object.fromEntries(FATES.map((f) => [f, r3(r.fates[f] / (FATES.reduce((a, g) => a + r.fates[g], 0) || NaN))])),
     living: r.living,

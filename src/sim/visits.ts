@@ -309,7 +309,7 @@ on('visited', 'sim/visits', (st: State, d) => {
   const name = st.villages[d.village].name;
   personEvent(st, d.pawn, 'visited', `Visited ${name}, its guest for a day`, { village: d.village });
 });
-on('wed', 'sim/visits', (st: State, d) => {
+on('married', 'sim/visits', (st: State, d) => {
   st.pawns[d.a].visited = st.pawns[d.b].visited = null;
 });
 on('died', 'sim/visits', (st: State, d) => {

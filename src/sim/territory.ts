@@ -13,7 +13,7 @@ import * as Disputes from './disputes.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
-    borderLost: { loser: number; winner: number };
+    border: { loser: number; winner: number };
   }
 }
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
@@ -252,7 +252,7 @@ function afterBorders(st: State, out: Map<string, Outcome>) {
       if (o.rules.length) hb.grievance = { rules: o.rules, until: st.t + CLAIMS.grievanceYears * YEAR };
       for (const ha of homes(a)) {
         if (st.pawns[hb.holder].alive && st.pawns[ha.holder].alive)
-          emit(st, 'borderLost', { loser: hb.holder, winner: ha.holder });
+          emit(st, 'border', { loser: hb.holder, winner: ha.holder });
       }
     }
   }
