@@ -23,8 +23,8 @@ assert.strictEqual(Sim.plan(st, w, 'sleep', { from: 22, until: 6 }), true, 'she 
 const D = Math.floor(st.t / Sim.DAY) + 1;
 const oid = O.create(st, {
   kind: 'days',
-  debtor: { kind: 'household', id: B.id },
-  creditor: { kind: 'household', id: A.id },
+  debtor: { type: 'household', id: B.id },
+  creditor: { type: 'household', id: A.id },
   owes: { days: 1 },
   due: (D + 1) * Sim.DAY,
   source: 'debt',

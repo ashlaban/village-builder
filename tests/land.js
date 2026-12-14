@@ -11,7 +11,7 @@ const hh = st.households.find(
   (h) => !h.dissolved && h.farmstead !== null && st.farmsteads[h.farmstead].fields.length > 0,
 );
 const f = st.farmsteads[hh.farmstead];
-const H = Land.held(st, { kind: 'household', id: hh.id });
+const H = Land.held(st, { type: 'household', id: hh.id });
 assert.strictEqual(H.house, f.house, "a household holds its farm's house");
 assert.deepStrictEqual(
   H.fields,
@@ -24,9 +24,9 @@ assert.deepStrictEqual(
   'and its meadows',
 );
 const v = st.villages[f.village];
-const V = Land.held(st, { kind: 'village', id: v.id });
+const V = Land.held(st, { type: 'village', id: v.id });
 assert.strictEqual(V.green, v.green ? v.center : null, 'a village holds its green');
-assert.deepStrictEqual(Land.held(st, { kind: 'pawn', id: hh.holder }).fields, [], 'a pawn holds no land of its own');
+assert.deepStrictEqual(Land.held(st, { type: 'pawn', id: hh.holder }).fields, [], 'a pawn holds no land of its own');
 
 const all = () => true,
   none = new Set();

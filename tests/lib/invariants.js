@@ -1188,7 +1188,7 @@ function idBreaches(st) {
       let kind = d.kind,
         id = v;
       if (kind === 'party') {
-        kind = v && typeof v === 'object' ? v.type || v.kind : null; // an obligation's party is {kind, id} (sim/obligations)
+        kind = v && typeof v === 'object' ? v.type : null; // an obligation's party is {type, id} (sim/obligations)
         if (!exists[kind]) return out.push(`${where}: ${JSON.stringify(v)} is no party`);
         id = v.id;
       }

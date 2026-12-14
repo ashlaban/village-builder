@@ -9,7 +9,7 @@ module.exports = (VB) => {
     const hid = Steps.headOf(st, id);
     if (hid === null) return;
     const hp = Steps.householdTasks(st, hid);
-    for (let i = hp ? hp.tasks.length - 1 : -1; i >= 0; i--) Steps.dropTask(st, { kind: 'household', id: hid }, i);
+    for (let i = hp ? hp.tasks.length - 1 : -1; i >= 0; i--) Steps.dropTask(st, { type: 'household', id: hid }, i);
     if (!had && st.plans) st.plans.pawns.delete(id);
   }
   function setAutoOff(st, id) {

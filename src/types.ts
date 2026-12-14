@@ -998,7 +998,7 @@ export interface Stay {
 // for itself (absent before).
 export interface PawnPlanRecord {
   reviewed: number | null;
-  body: { kind: string; id: number };
+  body: PartyRef;
   year: RecordStep[];
   ahead: RecordStep[];
   season?: RecordStep[] | null;
@@ -1047,7 +1047,7 @@ export interface PlanBase {
   reserved: Record<string, number>;
   reasons: Record<string, string>;
   reviewed: number | null;
-  body: { kind: string; id: number };
+  body: PartyRef;
   year: RecordStep[];
   ahead: RecordStep[];
 }
@@ -1336,7 +1336,8 @@ export interface CowWant {
   by: 'kin' | 'deal' | null;
 }
 /** A party to an obligation: a household, a village or a pawn; declared by sim/party, which answers what it stands for. */
-export type { PartyRef } from './sim/party.ts';
+import type { PartyRef } from './sim/party.ts';
+export type { PartyRef };
 /** An outer levy, kind `days` (sim/levies; VB-462, VB-1767). */
 export interface DaysObligation extends ObligationBase {
   kind: 'days';

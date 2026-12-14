@@ -134,15 +134,15 @@ const askHome = (st: State, id: number, k: number) =>
 // at the table (the farmstead is one place): nothing moves. One a pawn: a keep it has already is kept.
 VB.counter('keepsBooked', 'Keeps booked for a retired pawn at a handover (sim/heirs, VB-1315)');
 function bookKeep(st: State, hh: Household, id: number, held = false) {
-  if (Obligations.due(st, { kind: 'pawn', id }, 'creditor', 'keep').length) return;
+  if (Obligations.due(st, { type: 'pawn', id }, 'creditor', 'keep').length) return;
   const cow = hh.herds.some((k) => {
     const hd = st.herds[k];
     return 'head' in hd && hd.head.some((h) => h.kind === 'cow');
   });
   Obligations.create(st, {
     kind: 'keep',
-    debtor: { kind: 'household', id: hh.id },
-    creditor: { kind: 'pawn', id },
+    debtor: { type: 'household', id: hh.id },
+    creditor: { type: 'pawn', id },
     owes: { rations: st.ECON.ration.adult * YEAR_DAYS, wood: KEEP.wood, milk: cow ? 1 : 0 },
     held,
   });

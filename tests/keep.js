@@ -38,7 +38,7 @@ assert.strictEqual(Customs.fromArchetype('oldNordic')[Customs.IDX.keep], 0, 'day
 {
   const { st, v, s } = world('days');
   const hhA = st.pawns[v.alderman].household;
-  const owedTo = () => Ob.due(st, { kind: 'household', id: hhA }, 'creditor', 'days');
+  const owedTo = () => Ob.due(st, { type: 'household', id: hhA }, 'creditor', 'days');
   Keep.meeting(st, s);
   assert.strictEqual(owedTo().length, v.farmsteads.length - 1, 'each other farm owes');
   assert(owedTo().every((o) => o.source === 'keep' && o.owes.days === OFFICE.keepDays));

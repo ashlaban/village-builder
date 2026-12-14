@@ -843,7 +843,7 @@ function SOWN(fd) {
   const TASK = ['add', 'remove', 'move', 'keep', 'hand', 'date'],
     verb = (st, id, op, args) => {
       const h = TASK.includes(op) ? VB['sim/steps'].taskHolder(st, id) : id,
-        target = typeof h === 'number' ? { kind: 'pawn', id } : h;
+        target = typeof h === 'number' ? { type: 'pawn', id } : h;
       return Sim.command(st, { actor: id, verb: 'plan', target, args: { ...args, op }, source: 'pawn' });
     };
   const ops = (st, id) => {
@@ -901,7 +901,7 @@ function SOWN(fd) {
       Sim.command(theirs, {
         actor: other,
         verb: 'plan',
-        target: { kind: 'pawn', id: FARMER },
+        target: { type: 'pawn', id: FARMER },
         args: { op: 'sleep' },
         source: 'pawn',
       }),
@@ -914,7 +914,7 @@ function SOWN(fd) {
         Sim.command(theirs, {
           actor: other,
           verb: 'plan',
-          target: { kind: 'household', id: 0 },
+          target: { type: 'household', id: 0 },
           args: { op: 'target', store: 'wood', n: 1 },
           source: 'pawn',
         }),

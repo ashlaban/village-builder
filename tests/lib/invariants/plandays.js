@@ -334,12 +334,12 @@ module.exports = function check(st, bad, $) {
       const within = (body, p) => {
         const q = st.pawns[p];
         if (!q || !q.alive) return false;
-        return body.kind === 'pawn' ? p === body.id : body.kind === 'household' ? q.household === body.id : true;
+        return body.type === 'pawn' ? p === body.id : body.type === 'household' ? q.household === body.id : true;
       };
       // VB-2090: a pawn's task step names one hand, a member of the pawn's household (the head's plan is the household's); one who
       // has died or left since stands until the task leaves
       const handOk = (body, s, p) =>
-        body.kind === 'pawn' && !!s.what && !!s.what.goal && s.who.length === 1 && Number.isInteger(p) && !!st.pawns[p];
+        body.type === 'pawn' && !!s.what && !!s.what.goal && s.who.length === 1 && Number.isInteger(p) && !!st.pawns[p];
       const step = (body, s, where) => {
         const duty = !!s.what && s.what.duty !== undefined;
         if (
@@ -353,7 +353,7 @@ module.exports = function check(st, bad, $) {
           // VB-1771: a duty, of a household's days ahead, of a type of recurring work without a window, one holder, at most one a type;
           // a holder that has left the household since stands until the next allotment or review lapses it
           (duty &&
-            (body.kind !== 'household' ||
+            (body.type !== 'household' ||
               where !== 'ahead' ||
               !VB['sim/day'].dutyTypes().has(s.what.duty) ||
               s.who.length !== 1 ||
@@ -362,7 +362,7 @@ module.exports = function check(st, bad, $) {
           !s.who.every((p) => within(body, p) || (duty && st.pawns[p] && st.pawns[p].alive) || handOk(body, s, p))
         )
           bad.push(
-            `plans: ${body.kind} ${body.id}'s step ${s.id} (${where}) ${JSON.stringify({ why: s.why, who: s.who, author: s.author, state: s.state })}`,
+            `plans: ${body.type} ${body.id}'s step ${s.id} (${where}) ${JSON.stringify({ why: s.why, who: s.who, author: s.author, state: s.state })}`,
           );
         seen.add(s.id);
       };
@@ -375,7 +375,7 @@ module.exports = function check(st, bad, $) {
         for (const [id, plan] of map) {
           if (
             !plan.body ||
-            plan.body.kind !== kind ||
+            plan.body.type !== kind ||
             plan.body.id !== id ||
             !Array.isArray(plan.year) ||
             !Array.isArray(plan.ahead)

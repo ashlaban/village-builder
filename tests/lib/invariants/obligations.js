@@ -10,11 +10,11 @@ module.exports = function check(st, bad, $) {
       STATUS = ['open', 'part', 'overdue', 'met', 'forgiven', 'lapsed', 'defaulted'];
     const exists = (x) =>
       !!x &&
-      (x.kind === 'pawn'
+      (x.type === 'pawn'
         ? !!st.pawns[x.id]
-        : x.kind === 'household'
+        : x.type === 'household'
           ? !!st.households[x.id]
-          : x.kind === 'village'
+          : x.type === 'village'
             ? !!st.villages[x.id]
             : false);
     all.forEach((o) => {
@@ -70,11 +70,11 @@ module.exports = function check(st, bad, $) {
       // VB-637: a servant's wage is owed by a household to a pawn, in rations, its master's village the enforcer
       if (
         o.kind === 'wage' &&
-        (o.debtor.kind !== 'household' ||
-          o.creditor.kind !== 'pawn' ||
+        (o.debtor.type !== 'household' ||
+          o.creditor.type !== 'pawn' ||
           o.owes.rations === undefined ||
           !o.enforcer ||
-          o.enforcer.kind !== 'village')
+          o.enforcer.type !== 'village')
       )
         bad.push(`${at}: a wage of ${JSON.stringify([o.debtor, o.creditor, o.owes, o.enforcer])}`);
       if (!(o.since <= st.t) || !Number.isFinite(o.due)) bad.push(`${at}: since ${o.since}, due ${o.due}`);
@@ -97,7 +97,7 @@ module.exports = function check(st, bad, $) {
     for (const o of all) {
       if (o.kind !== 'keep') continue;
       const at = `obligation ${o.id} (keep)`;
-      if (o.debtor.kind !== 'household' || o.creditor.kind !== 'pawn') bad.push(`${at}: parties`);
+      if (o.debtor.type !== 'household' || o.creditor.type !== 'pawn') bad.push(`${at}: parties`);
       if (!(o.owes.wood >= 0) || ![0, 1].includes(o.owes.milk)) bad.push(`${at}: owes ${JSON.stringify(o.owes)}`);
       if (!o.short || !Number.isInteger(o.short.year) || !Number.isInteger(o.short.days) || o.short.days < 0)
         bad.push(`${at}: short ${JSON.stringify(o.short)}`);

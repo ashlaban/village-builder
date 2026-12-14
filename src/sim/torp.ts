@@ -118,7 +118,7 @@ function oweTorpDays(st: State) {
       const hh = st.households[home];
       if (hh.dissolved || hh.holder === null || st.households[own].dissolved) continue;
       if (
-        Obligations.due(st, { kind: 'household', id: home }, 'creditor', 'days').some(
+        Obligations.due(st, { type: 'household', id: home }, 'creditor', 'days').some(
           (o) => o.source === 'torp' && o.debtor.id === own,
         )
       )
@@ -128,7 +128,7 @@ function oweTorpDays(st: State) {
           actor: hh.holder,
           verb: 'levy',
           args: {
-            debtor: { kind: 'household', id: own },
+            debtor: { type: 'household', id: own },
             source: 'torp',
             days: TORP.days + back,
             due: nextAutumn(st.t),

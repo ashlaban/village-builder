@@ -200,7 +200,7 @@ function judge(st: State, v: Village, c: Cal) {
   const share = Math.min(WORKDAY.hours, total / Math.max(1, adults)),
     done = rec.what === 'fence' ? worn(st, v).length === 0 : rec.cleared,
     lots = new Map();
-  for (const o of Ob.due(st, { kind: 'village', id: v.id }, 'creditor', 'days'))
+  for (const o of Ob.due(st, { type: 'village', id: v.id }, 'creditor', 'days'))
     if (o.source === 'routine' && o.terms.names === 'together' && o.window && o.window[0] === c.day)
       lots.set(o.debtor.id, o);
   const came = [],

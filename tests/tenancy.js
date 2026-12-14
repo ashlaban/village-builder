@@ -27,9 +27,9 @@ function foreclosed(st, a, b, owes = 100) {
   st.cenv.settlements[v].practice[C.IDX.debtsPaid] = C.optIndex('debtsPaid', 'land');
   const id = Obligations.create(st, {
     kind: 'loan',
-    debtor: { kind: 'household', id: a.id },
-    creditor: { kind: 'household', id: b.id },
-    enforcer: { kind: 'village', id: v },
+    debtor: { type: 'household', id: a.id },
+    creditor: { type: 'household', id: b.id },
+    enforcer: { type: 'village', id: v },
     owes: { rations: owes },
     lent: owes,
     due: harvestAfter(st.t),
@@ -204,8 +204,8 @@ const heirOf = (st, hh) =>
     reserve = VB['sim/rules'].SHARES.reserveBase + a.members.length * VB['sim/rules'].SHARES.reservePerMember;
   const id = Obligations.create(st, {
     kind: 'rent',
-    debtor: { kind: 'household', id: a.id },
-    creditor: { kind: 'village', id: v },
+    debtor: { type: 'household', id: a.id },
+    creditor: { type: 'village', id: v },
     owes: { rations: 10 },
   });
   a.grain = { barley: reserve + 50 };
