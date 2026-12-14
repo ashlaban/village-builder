@@ -988,7 +988,12 @@ let fitSeen = '';
   }
   Sim.advance(st, 0.2);
   assert.strictEqual(st.daysToday.day, D);
-  assert.deepStrictEqual(o.named, [], 'the day come, it leaves the days named');
+  // the day come, it leaves the days named (the levier's morning may have called and the levied named more since, its work undone)
+  assert.deepStrictEqual(
+    o.named.filter((e) => e.day <= D),
+    [],
+    'the day come, it leaves the days named',
+  );
   assert.strictEqual(eligible(st, j, p), 'owed', "on duty: the levier's tasks, on the basis owed");
   const mine = Jobs.post(
     st,
@@ -1032,7 +1037,8 @@ let fitSeen = '';
   }
   assert.ok(o.delivered > 0.3 && o.delivered <= 1 + 1e-9, `the day worked comes out of the levy (${o.delivered})`);
   assert.ok(
-    Math.abs(o.worked - o.delivered) < 1e-9 && o.asked <= 1 - o.delivered + 1e-9,
+    // never more asked than is left (the levier's morning may call a day more, its work undone: Kim, 12 Dec 2026)
+    Math.abs(o.worked - o.delivered) < 1e-9 && o.asked <= o.owes.days - o.delivered + 1e-9,
     `booked as days worked (${o.worked}, asked ${o.asked})`,
   );
   assert.ok(fd.hoursOther >= o.delivered * OUTER.hours - 1e-6, `booked as others' hours (${fd.hoursOther})`);
