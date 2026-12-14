@@ -77,6 +77,9 @@ import * as M_sim_sites from './sites.ts';
 //   first: a kind that heads the list of the member best fit for it when the day is allotted (the water; VB-1582). The hours of its
 //   trip besides its work and what its hand takes as it sets out are its method's go step's (`trip`, `setOut`: sim/methods, VB-1821).
 //   together: worked by all together (VB-120: a work day): a bid does not fall for the hands already at the job (MATCH.join, sim/fit).
+//   loads(st, j): the loads a job that goes on load after load until its goal is met still wants, the one under way counted: each its
+//   kind's hours of work, and for a kind that carries home a walk home laden and out again (sim/estimate; Kim, 14 Dec: the plan counts
+//   every step). Absent: one.
 //   norm(st, j): the job's hours for a normal crop, where its hours go by the crop's size (reap, thresh): what a head that does not
 //   reckon with the size estimates (sim/estimate, VB-476).
 // ---- the rules shared by the kinds a module posts together; each names its jobs' kinds ----
@@ -144,6 +147,7 @@ export type JobKind = {
   when?: (st: State, holder: any, c: Cal) => boolean;
   norm?(st: State, j: Task): number;
   need?: (...a: any[]) => any;
+  loads?(st: State, j: Job): number;
   rhythm?: Rhythm;
   draw?: (st: State, j: Job) => any;
   words?: (st: State, j: Job) => any;

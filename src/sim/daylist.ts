@@ -116,14 +116,15 @@ function entryOf(
     const h = who === head ? r : Estimate.estimate(st, head, j, hands);
     if (Number.isFinite(h.mid) && given < h.mid - 1e-9) f = given / h.mid;
   }
-  // the walk home laden after the work is the task's last step (Kim, 3 Dec), in its hours
-  const back = Estimate.homeLeg(st, j, walkHours).hours;
+  // the walks home laden after the work, and out again between its loads, are the task's steps too (Kim, 3 Dec), in its hours; a part
+  // given has its share of them
+  const back = Estimate.legsHours(Estimate.homeLeg(st, j, walkHours));
   return {
     ...head0,
     walk: walkHours(st, at, j.site),
-    lo: r.lo * f + back,
-    mid: r.mid * f + back,
-    hi: r.hi * f + back,
+    lo: (r.lo + back) * f,
+    mid: (r.mid + back) * f,
+    hi: (r.hi + back) * f,
     part: f < 1,
     side: false,
     unseen: r.unseen,

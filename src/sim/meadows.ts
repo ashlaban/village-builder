@@ -706,6 +706,9 @@ M_sim_methods.carry(KINDS.hay, 'hay', {
   },
   met: (st: State, g: Goal) => g.job.meadow.stage !== 'mown',
 });
+// the trips the cocks still standing want, a back load each (TRAVEL.load of hay; a cart's are fewer): the plan's reckoning
+KINDS.hay.loads = (st: State, j: Job) =>
+  j.meadow.stage === 'mown' ? Math.ceil(j.meadow.held / (TRAVEL.load * TRAVEL.hay) - 1e-9) : 1;
 KINDS.hay.can = {
   source: (st: State, g) => cocks(g) > 1e-9,
   cartPays: (st: State, g) => cocks(g) > TRAVEL.load * TRAVEL.hay,

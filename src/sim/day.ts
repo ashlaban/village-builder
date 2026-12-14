@@ -737,12 +737,12 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
     // the walk to it from where the member's last task given leaves it (Kim, 3 Dec: the day is never over-scheduled)
     const isHeld = HELD.has(j),
       w = full ? M_sim_routes.crow(st, ctx.at.get(id), j.site) : 0,
-      // the hours of the walk home laden after the work (the water's trip, a load carried home) are hours of its hand's day too
-      // (VB-1582; Kim, 14 Dec: the plan counts every step), and it ends at home
-      back = full ? Estimate.homeLeg(st, j) : { hours: 0, home: null };
+      // the walks home laden after the work, and out again between its loads (the water's trip, loads carried home), are hours of its
+      // hand's day too (VB-1582; Kim, 14 Dec: the plan counts every step), and it ends at home
+      L = full ? Estimate.homeLeg(st, j) : null;
     if (
       m[1] >= KINDS[j.kind].hands ||
-      (full && (capOf(ctx, id) - w - back.hours <= 1e-9 || m[0] >= left)) ||
+      (full && (capOf(ctx, id) - w - (L ? L.back : 0) <= 1e-9 || m[0] >= left)) ||
       (!full && m[1] > 0)
     ) {
       if (!isHeld) spare.push(pair); // a recurring task's hours are held by one hand, or none
@@ -754,10 +754,10 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
       continue;
     }
     const r = full ? Estimate.rateFor(st, H, id, j, m[1] === 0) : 0,
-      h = r > 0 ? Math.min(capOf(ctx, id) - w - back.hours, (left - m[0]) / r) : 0;
+      [h, walks] = r > 0 && L ? loadsIn(L, capOf(ctx, id) - w, (left - m[0]) / r) : [0, 0];
     const had = capOf(ctx, id);
-    cap.set(id, Math.max(0, had - h - w - back.hours));
-    if (full && !isHeld && j.site !== null && j.site !== undefined && j.site >= 0) ctx.at.set(id, back.home ?? j.site);
+    cap.set(id, Math.max(0, had - h - w - walks));
+    if (full && !isHeld && j.site !== null && j.site !== undefined && j.site >= 0) ctx.at.set(id, L?.home ?? j.site);
     manned.set(j, [m[0] + h * r, m[1] + 1]);
     // water first (VB-1582): the fetch heads the list of the member best fit for it. A task with a deadline today that waits
     // unmanned goes first in its hand's list too, after a fetch, whatever its fit, and calls it (call)
@@ -778,6 +778,18 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
     if (full && !first.has(id)) first.set(id, [s, j]);
   }
   for (const [s, id, j] of spare) further(ctx, id, j.key, s);
+}
+// The work hours and the walks beside them a member gives task j in `free` hours of its day, its walk out already counted, when its
+// work left is `work` hours of this hand (Kim, 14 Dec: never over-scheduled; the plan counts every step): a load at a time, each its
+// share of the work and its walk home laden, and out again for the next (sim/estimate homeLeg L); [work hours, walk hours]. A task of
+// one load, or none carried, gives what fits before its walk home.
+function loadsIn(L: ReturnType<typeof Estimate.homeLeg>, free: number, work: number): [number, number] {
+  if (L.n <= 1) return [Math.max(0, Math.min(free - L.back, work)), L.back];
+  const per = work / L.n,
+    cycle = per + L.back + L.out,
+    k = Math.min(L.n, Math.max(1, Math.floor((free + L.out + 1e-9) / cycle))),
+    h = Math.max(0, Math.min(k * per, free - k * L.back - (k - 1) * L.out));
+  return [h, k * L.back + (k - 1) * L.out];
 }
 // A task with a deadline today, whose hand is called: a kind due before the day is out (`late`, the cook), or a sowing whose season window
 // closes today (sim/windows windowEnd; VB-2121), which waits for no morning.

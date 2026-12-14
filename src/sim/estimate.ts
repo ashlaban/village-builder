@@ -107,12 +107,19 @@ const normOf = (st: State, j: Task) => {
 // The task's work left as the judgement r of lean l sees it, in hours of a hand at the norm, and the share of it seen done: its hours as
 // reckoned (the crop's size, or a normal crop's), times the lean, the centre moving to the truth as the work goes on in proportion to
 // the share done (progress so far is seen, and exact).
+// A job that goes on load after load (its kind's `loads`) wants as many loads again after the one under way (Kim, 14 Dec: the plan
+// counts every step).
 function workLeft(st: State, j: Task, r: Record<string, boolean>, l: number) {
   const done = doneOf(st, j),
     believed = (r.size ? hoursOf(j) : normOf(st, j)) * l,
     f = believed > 0 ? Math.min(1, done / believed) : 1,
     total = believed * (1 - f) + hoursOf(j) * f;
-  return { work: Math.max(0, total - done), f };
+  return { work: Math.max(0, total - done) + (loadsOf(st, j) - 1) * believed, f };
+}
+// The loads job j still wants, the one under way counted (its kind's `loads`; one where the kind does not say, or for a task not posted).
+function loadsOf(st: State, j: Task) {
+  const L = KINDS[j.kind].loads;
+  return L && j.key !== undefined && st.jobs.get(j.key) === j ? Math.max(1, L(st, j as Job)) : 1;
 }
 // The rate a judgement r believes hand id works task j at, an hour: its role and age; its hunger and health, if reckoned; its skill at
 // the kind's type, if reckoned; and what every judgement knows (known).
@@ -232,24 +239,32 @@ function goalEstimate(st: State, id: number | null, hid: number, tk: PawnTask, h
   return out;
 }
 // ---- the legs beside the work: the walk home laden ----
-// The hours task j's hand spends after its work carrying a load home, and the tile it ends at (the owner's house), or {hours: 0, home:
-// null} where it ends at the site (Kim, 3 Dec: a task's steps are the walk, the work, and the carry home when there is a load): a kind
-// whose method hauls a load home (sim/methods, a `haul` step), at a laden pace (TRAVEL.pace.back); a kind whose own `trip` counts its
-// walks (the water: out and home laden) gives the part of it past the walk out from the house, which the caller counts as any walk.
-// `way`: the caller's measure of a walk's hours between two tiles (the head's day: the crow's; the timetable: the route's), the same it
-// counts the walk out by. Every judgement reckons with the walk. Nothing written.
+// The walks of task j beside its work, a load at a time (Kim, 3 Dec: a task's steps are the walk, the work, and the carry home when there
+// is a load; Kim, 14 Dec: the plan counts every step): {back (each load's walk home laden), out (the walk out again for the next), n (the
+// loads it still wants, its kind's `loads`), home (the tile its hand ends at, the owner's house), or null where it ends at the site}. A
+// kind whose method hauls a load home (sim/methods, a `haul` step) walks home at a laden pace (TRAVEL.pace.back); a kind whose own `trip`
+// counts its walks (the water: out and home laden) gives the part of it past the walk out from the house, which the caller counts as
+// any walk. `way`: the caller's measure of a walk's hours between two tiles (the head's day: the crow's; the timetable: the route's), the
+// same it counts the walk out by. Every judgement reckons with the walk. Nothing written.
 function homeLeg(st: State, j: Job, way: (st: State, a: number, b: number) => number = crow) {
   const K = KINDS[j.kind],
-    none = { hours: 0, home: null as number | null };
+    none = { back: 0, out: 0, n: 1, home: null as number | null };
   if (!j.owner || j.owner.type !== 'household' || j.site === null || j.site === undefined || j.site < 0) return none;
   const hh = st.households[j.owner.id],
     f = hh && hh.farmstead !== null && hh.farmstead !== undefined ? st.farmsteads[hh.farmstead] : null;
   if (!f || f.house === j.site) return none;
   const trip = says(K, 'trip');
-  if (trip) return { hours: Math.max(0, trip(st, j) - way(st, f.house, j.site)), home: f.house };
+  if (trip) return { back: Math.max(0, trip(st, j) - way(st, f.house, j.site)), out: 0, n: 1, home: f.house };
   if (!K.methods || !K.methods.some((m) => m.steps.some((s) => s.prim === 'haul'))) return none;
-  return { hours: way(st, j.site, f.house) / TRAVEL.pace.back, home: f.house };
+  return {
+    back: way(st, j.site, f.house) / TRAVEL.pace.back,
+    out: way(st, f.house, j.site),
+    n: loadsOf(st, j),
+    home: f.house,
+  };
 }
+// The hours of all the walks beside task j's work, its loads home and out again between them (homeLeg).
+const legsHours = (L: ReturnType<typeof homeLeg>) => L.n * L.back + (L.n - 1) * L.out;
 // For the head's day (sim/day allot): the head's judgement of its household, once an allotment; the work it sees left of task j; the
 // hours of work it believes member id does in an hour at j (first: its first hand).
 const headOf = (st: State, hh: Household) => {
@@ -511,6 +526,7 @@ VB.reviewStage({
 on('windowMissed', 'sim/estimate', missed);
 export {
   homeLeg,
+  legsHours,
   ESTIMATE,
   judgement,
   reckoned,

@@ -719,6 +719,9 @@ Methods.carry(KINDS.haul, 'haul', {
   met: (st: State, g: Goal) =>
     g.job.field.stage !== 'stooks' && !lyingFor(st, st.households[g.job.owner.id], g.job.field),
 });
+// the trips the stooks still standing want, a back load each (a cart's are fewer): the plan's reckoning
+KINDS.haul.loads = (st: State, j: Job) =>
+  j.field.stage === 'stooks' ? Math.ceil(j.field.held / TRAVEL.load - 1e-9) : 1;
 Object.assign(KINDS.haul, {
   places: { barn: (st: State, g: Goal, v: MethodView) => (g.job.common ? g.job.dest : v.storeOf(st, g.owner)) },
   can: { source: (st: State, g: Goal) => stooks(g) > 0, cartPays: (st: State, g: Goal) => stooks(g) > TRAVEL.load },
