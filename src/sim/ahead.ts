@@ -424,6 +424,70 @@ function layAway(
     for (const n of named(i)) turn.set(n, Math.max(u, turn.get(n) ?? after(n)));
   }
 }
+// A household's plan as its head sets it, automatic behaviour on (Kim, 14 Dec: every task of the plan laid at its planned start, for
+// its expected hours, automatic or not): each task on the member the page's strip draws it for, its step's first named, else the member
+// whose list of the household's day is given hours of it (as page/ui2ahead laneFor reads it); laid where that list puts it today (one
+// timetable with the day, as layAway), else end to end after the member's list in the plan's order, in working hours (sim/rules WORK:
+// the household's members keep no sleeping hours of a plan of their own). A task no member is given yet is laid end to end from now on
+// a row of its own, in the plan's order: when it would be done if one pair of hands took the unassigned work in turn. Each part waits for
+// its own opening (a hoeing for its sowing window). A task with no hours reckoned (its job not posted) is left unlaid.
+function layHousehold(
+  st: State,
+  id: number,
+  entries: PlanEntry[],
+  parts: Part[][],
+  named: (i: number) => number[],
+  who: number | null,
+) {
+  const hid = st.pawns[id].household,
+    hp = hid === null ? null : st.plans.households.get(hid),
+    day = hp ? hp.day : null,
+    head = hp && hp.head ? hp.head.pawn : null,
+    lists = new Map<number, ReturnType<typeof listOf> | null>(),
+    turn = new Map<number | 'u', number>();
+  const listFor = (m: number) => {
+    if (!lists.has(m)) lists.set(m, day && day.lists[m] && st.pawns[m] ? listOf(st, day, head, who, m) : null);
+    return lists.get(m) ?? null;
+  };
+  // the member given hours of key in the day's lists (a key kept for later, or its fit below nothing, is not given)
+  const givenTo = (key: string | null | undefined) => {
+    if (!day || !day.lists || !day.hours || key === null || key === undefined) return null;
+    for (const k of Object.keys(day.lists)) {
+      const m = Number(k),
+        i = day.lists[m].indexOf(key);
+      if (i < 0 || !st.pawns[m] || st.pawns[m].died !== null) continue;
+      if (day.hours[m][i] > 0 && !(day.fits && day.fits[m][i] !== null && day.fits[m][i] < 0)) return m;
+    }
+    return null;
+  };
+  // where member m is free from today: after its list's last entry with hours
+  const freeFrom = (m: number | 'u') => {
+    if (turn.has(m)) return turn.get(m) as number;
+    const L = m === 'u' ? null : listFor(m),
+      last = L ? L.entries.filter((e) => !e.side).pop() : undefined;
+    return last ? st.t + last.end.mid : st.t;
+  };
+  for (let i = 0; i < entries.length; i++) {
+    const E = entries[i];
+    if (E.hours === null || !parts[i].length || E.starts !== null) continue;
+    const keys = new Set(parts[i].flatMap((x) => (x.key ? [x.key] : []))),
+      by = named(i)[0] ?? [...keys].map(givenTo).find((m) => m !== null) ?? null,
+      L = by === null ? null : listFor(by),
+      laid = L ? L.entries.filter((x) => !x.side && keys.has(x.key)) : [];
+    // laid today by the member's list: from there, its parts not in the list (a field's sowing after its hoeing) after it
+    const row = by ?? 'u',
+      inList = new Set(laid.map((x) => x.key));
+    let u = laid.length
+      ? st.t + laid[laid.length - 1].end.mid
+      : Math.max(freeFrom(row), Number.isFinite(parts[i][0].from) ? after(parts[i][0].from, 0) : st.t);
+    E.starts = laid.length ? st.t + laid[0].start.mid : u;
+    for (const P of parts[i]) if (!inList.has(P.key ?? '')) u = after(Math.max(u, P.from), P.e.mid);
+    E.ends = u;
+    E.verdict = verdict(E.deadline, u, after(u, E.hours.hi - E.hours.mid));
+    if (laid.length && parts[i].every((P) => inList.has(P.key ?? ''))) continue; // all in today's list: the member's time is its list's
+    turn.set(row, Math.max(u, freeFrom(row)));
+  }
+}
 // The plan laid from now: {days (NDAYS lists of segments {from, to, what, kind, key, site}; a task at a tile's by the kind and key of
 // its step), plan (each task's entry where the layout puts it; a task at a tile's with its steps left, as `then` lays a project's), owed (the
 // hours of sleep owed at each day's end), routine ([{kind, hours}]: a day's work of each routine kind, from home)}.
@@ -468,6 +532,22 @@ function dayBlocks(st: State, id: number, who: number | null, pp: NonNullable<Re
   return L.entries
     .filter((e) => !e.side && e.end.mid > e.start.mid && !mine(e.kind, e.key, e.site))
     .map((e) => ({ from: st.t + e.start.mid, to: st.t + e.end.mid, kind: e.kind, key: e.key, site: e.site }));
+}
+// A day's work of each kind of plan pp's routine, as `who` reckons it for pawn id begun from home (or from tile `at` with none):
+// [{kind, hours}] (layout's `routine`).
+function routineHours(
+  st: State,
+  id: number,
+  pp: ReturnType<typeof planOf>,
+  home: number,
+  at: number | null,
+  who: number | null,
+) {
+  const hid = st.pawns[id].household;
+  return (pp ? pp.routine : []).map((k) => ({
+    kind: k,
+    hours: piece(st, id, routineJob(st, hid, k), home >= 0 ? home : at, home, who).hours,
+  }));
 }
 // The daily kinds laid as routine kinds besides pawn id's own routine: the foddering a head on its own plan takes each morning of the
 // stall season when no member of its household's day is there to (sim/controller vitalJob: a daily task left unmanned), its herds
@@ -568,12 +648,9 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
     if (!q.plan && e.site >= 0) at = e.site;
     t = Math.max(t, Number.isFinite(to) ? to : far);
   });
-  const routine: { kind: string; hours: number }[] = [],
+  const routine = routineHours(st, id, pp, home, at, who),
     plan: PlanEntry[] = [],
     left: number[] = [];
-  if (pp)
-    for (const k of pp.routine)
-      routine.push({ kind: k, hours: piece(st, id, routineJob(st, hid, k), home >= 0 ? home : at, home, who).hours });
   // the tasks: their work left at the pawn's estimate, laid in order; the one under way is begun where the pawn is
   const head = ctl.queue[0],
     mark = !hand && head && head.plan && head.plan.from === 'task' && head.begun !== null ? head.plan : null,
@@ -689,6 +766,7 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
   }
   if (t < end) put(t, end, 'free', null, null, -1);
   if (followed && pp) layAway(st, plan, parts, named, away, barred, sl, who);
+  if (!followed && pp) layHousehold(st, id, plan, parts, named, who);
   // the tasks' ends and verdicts; one not ended within the days searched is reckoned on past them, the routine aside
   for (let i = 0; pp && i < plan.length; i++) {
     const e = plan[i];
