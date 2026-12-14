@@ -19,7 +19,6 @@ import type { Command } from '../types.ts';
 import { agentOf, agentWhy, actsWaiting } from './questions.ts';
 import { log, fullName, settlement, unplanned } from './records.ts';
 import * as Stores from './stores.ts';
-import * as Tar from './tar.ts';
 import { makeProject } from './projectplans.ts';
 import type { ProjectSpec } from './projectplans.ts';
 import * as Facilities from './facilities.ts';
@@ -27,7 +26,6 @@ import { fenceCondition, belongingOf } from './belongings.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
-    routinesReviewed: { plan: VillagePlan; v: Village; a: number };
     workdayCalled: { v: Village; actor: number; days: number; day: number };
   }
 }
@@ -327,23 +325,40 @@ register('routines', {
         : routinesWhy(c.args.routines)),
   run: (st, c) => setRoutines(st, c.args.village, c.args.routines, c.args.by),
 });
-// A village's review: the steps of its routines (founding's, sim/green; commonsStep, workdayStep), taken by its alderman, and his charge of the
-// tar pit to a household (sim/tar, VB-673).
-function villageSteps(st: State, plan: VillagePlan) {
-  const v = st.villages[plan.holder.id],
-    a = actorFor(st, v);
-  actsWaiting(st, v.id); // what the meeting decided while its alderman was away, carried out now he is back (VB-2130)
-  if (a !== null) emit(st, 'routinesReviewed', { plan, v, a }); // the season's lots of its routines, and those done released (sim/levies, VB-1768)
-  // each routine's own step, in their order (founding's: its green laid out, its well dug, sim/green; work days called, sim/workdays;
-  // a common field laid out and its seed held back, sim/commons)
-  for (const k of Object.keys(VILLAGE_ROUTINES)) {
-    const R = VILLAGE_ROUTINES[k];
-    if (R.review) R.review(st, Steps.holdsRoutine(plan, k), plan, v, a);
-  }
-  if (a !== null) Tar.chargeStep(st, v, a);
-  if (a !== null) Facilities.villageUpkeep(st, v, a); // its facilities' upkeep (VB-361)
-  if (a !== null) trailStep(st, v, a);
-}
+// A village's review (one review for every body, Kim 14 Dec 2026): its stages, declared by their owners (VB.reviewStage, body village),
+// run by sim/plans with the pawn acting for it (actorFor): what the meeting decided while its alderman was away carried out now he is
+// back (VB-2130); the season's lots of its routines, and those done released (sim/levies, VB-1768); each routine's own step (founding's
+// green and well, sim/green; a common field and its seed, sim/commons; work days called); the tar pit's charge (sim/tar); the
+// facilities' upkeep (sim/facilities, VB-361); a trail to its kin.
+VB.reviewStage({
+  at: 1000,
+  owner: 'sim/routines',
+  body: ['village'],
+  note: 'what the meeting decided while the alderman was away, carried out now he is back',
+  run: (st, { plan }) => actsWaiting(st, plan.holder.id),
+});
+VB.reviewStage({
+  at: 1020,
+  owner: 'sim/routines',
+  body: ['village'],
+  note: "each routine's own step, in the routines' order (founding, work days, a common field)",
+  run: (st, { plan, actor }) => {
+    const v = st.villages[plan.holder.id];
+    for (const k of Object.keys(VILLAGE_ROUTINES)) {
+      const R = VILLAGE_ROUTINES[k];
+      if (R.review) R.review(st, Steps.holdsRoutine(plan, k), plan, v, actor ?? null);
+    }
+  },
+});
+VB.reviewStage({
+  at: 1050,
+  owner: 'sim/routines',
+  body: ['village'],
+  note: 'a trail blazed to the nearest village it has kin in',
+  run: (st, { plan, actor }) => {
+    if (actor !== null && actor !== undefined) trailStep(st, st.villages[plan.holder.id], actor);
+  },
+});
 VB.counter('trailKin', "Kin households read for a village's trail to its kin, at its review (sim/routines, VB-1494)");
 // A village's trail to its kin (VB-1494; design.md, Moving to new land, Settling in steps): at the village's review its alderman, for the
 // village, blazes a trail (verb blaze with `village`, sim/trails) to the nearest village it has kin in (parents, children, siblings of
@@ -428,7 +443,7 @@ export {
   setRoutines,
   routineAsks,
   founded,
-  villageSteps,
+  actorFor,
   routineWhy,
   stepOf,
   owns,

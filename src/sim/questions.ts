@@ -81,7 +81,7 @@ function actFor(st: State, body: number, act: BodyAct): true | string {
   }
   return issue(st, { actor: p, verb: act.verb, args, source: 'meeting' } as Parameters<typeof issue>[1]);
 }
-// The acts that waited for village v's alderman, carried out once he is back (from the village's review, sim/routines villageSteps).
+// The acts that waited for village v's alderman, carried out once he is back (a stage of the village's review, sim/routines).
 function actsWaiting(st: State, body: number) {
   const v = st.villages[body],
     p = agentOf(st, body);
