@@ -365,9 +365,9 @@ function chosenTargets(plan: HouseholdPlan) {
   if (C.wood !== null) W.ahead.wood = 0;
   if (C.fields !== null) F.level = Math.min(C.fields, F.workable);
 }
-// The head's target on each good its household makes (VB-698): its choice, else its rule's need now (sim/targets), a target step of
-// the season's (made at its first compiling, after the other targets). On the head's planning day, at a retarget and when one is
-// chosen: a few reads a made good, never in a step.
+// The head's target on each good its household makes (VB-698): its choice, else its rule's level now (sim/targets levelOf: the need,
+// or the maker's own), a target step of the season's (made at its first compiling, after the other targets). On the head's planning
+// day, at a retarget and when one is chosen: a few reads a made good, never in a step.
 function goodTargets(st: State, plan: HouseholdPlan, hh: Household) {
   const C = plan.chosen && plan.chosen.goods,
     S = plan.season;
@@ -375,7 +375,7 @@ function goodTargets(st: State, plan: HouseholdPlan, hh: Household) {
     const n = C ? C[good] : undefined,
       // beyond the need, what the head reckons it can place of the asks it read (sim/asks, VB-699: plan.placed)
       level =
-        (n === undefined || n === null ? Targets.need(st, hh, good) : n) +
+        (n === undefined || n === null ? Targets.levelOf(st, hh, good) : n) +
         ((plan.placed && plan.placed.goods[good]) || 0) +
         // and, for dried fish, what its head took for the fair as a project of its own surplus (sim/projectmenu, VB-644)
         (good === 'dried fish' && plan.aim && plan.aim.fair ? plan.aim.fair : 0),
