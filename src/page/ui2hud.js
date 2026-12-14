@@ -67,6 +67,7 @@ const ui = {
   /** @type {string | null} */ dinfo: null, // the Yield overlay's ditch hint unfolded: its tile (page/yields)
   /** @type {string | null} */ ainfo: null, // the anchored panel
   /** @type {string | null} */ finfo: null, // the portrait's panel
+  repay: null, // the Obligations tab's repayment being chosen: {id (the loan), n} (page/ui2pawn faceDebts)
   ftab: 'sum', // the tab open on the portrait's panel (page/ui2pawn): Summary, where it opens
   /** @type {string | null} */ pinfo: null, // the plan bar
   /** @type {string | null} */ binfo: null, // the Build sheet
@@ -427,6 +428,13 @@ const UI_CLICKS = {
     ui.cinfo = null;
   },
   cullstep: (d) => cullStep(d.kind, +d.d),
+  // the Obligations tab (page/ui2pawn faceDebts): how much to repay, a sack at a time, and the repayment, the holder's verb repay
+  repaystep: (d) => (ui.repay = { id: +d.k, n: Math.max(1, Math.min(+d.most, +d.n)) }),
+  repay: (d, b, id) => {
+    const r = Sim.queue(st, st.player.pawn, { actor: id, verb: 'repay', target: +d.k, args: { n: +d.n } });
+    ui.repay = null;
+    sayResult(r, `Repaid ${plural(+d.n, 'ration')} of grain: it is set down at the house for the lender to fetch.`);
+  },
   cullplan: () => cullPlan(),
   fell: (d) =>
     sayResult(playerPlan('add', { wood: +d.tile, n: +d.n }), `Added to the plan: felling, ${plural(+d.n, 'load')}.`),

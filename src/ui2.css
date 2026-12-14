@@ -3192,7 +3192,8 @@ p.u2-pinfo {
   --ico-bg: var(--paper);
   display: grid;
   place-items: center;
-  width: 44px;
+  flex: 0 1 44px; /* eight tabs share a phone's width (the Obligations tab, 14 Dec 2026) */
+  min-width: 30px;
   height: 38px;
   padding: 0;
   margin-bottom: -1.5px;
@@ -5668,4 +5669,10 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2-cull li.gone > span:not(.u2-cctl) {
   opacity: 0.55;
+}
+/* the Obligations tab's repayment under its loan (page/ui2pawn faceDebts): −, Repay n, + */
+.u2-fpawn li.u2-row2 {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
 }
