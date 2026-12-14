@@ -597,7 +597,7 @@ VB.reviewStage({
 // @notstock household.debtsPaidIn: ledgers and statistics of what moved (sim/stores, sim/hunger)
 VB.counter(
   'defaultedRepaid',
-  'Grain of loans defaulted paid down from spare grain after a harvest, in rations (sim/loans)',
+  'Loans defaulted paid down after a harvest, from spare goods or grain, in rations of worth (sim/loans)',
 );
 // Refusing to pay is not being unable to pay (Kim, 14 Dec 2026): a loan the played debtor leaves unpaid at a harvest with n it could
 // pay is withheld, and a debt withheld is never written off at a hearing (sim/enforcement extendLoan); unable, it is not.
@@ -620,15 +620,22 @@ function payDefaulted(st: State, hh: Household) {
     if (o.status !== 'defaulted') continue;
     const n = canPay(st, hh, o);
     if (played) {
-      withhold(o, n);
+      withhold(o, n + canPayGrain(st, hh, o));
       continue;
     }
     delete o.withheld;
-    if (!(n > 0)) break;
-    if (issue(st, { actor: by, verb: 'repay', target: o.id, args: { n }, source: 'pawn' }) === true) {
-      VB.count.defaultedRepaid += n;
-      paid = true;
-    }
+    // a loan of goods: what it spares of the good, then what it can of the rest in grain at the premium (as at the harvest)
+    const m =
+        n > 0 && issue(st, { actor: by, verb: 'repay', target: o.id, args: { n }, source: 'pawn' }) === true ? n : 0,
+      g = canPayGrain(st, hh, o),
+      k =
+        g > 0 &&
+        issue(st, { actor: by, verb: 'repay', target: o.id, args: { n: g, grain: true }, source: 'pawn' }) === true
+          ? g
+          : 0;
+    if (!(m + k > 0)) break;
+    VB.count.defaultedRepaid += (m + k) * (o.each ?? 1);
+    paid = true;
   }
   return paid;
 }
@@ -727,14 +734,6 @@ function successor(st: State, o: Obligation) {
   }
   return true;
 }
-// A loan of goods defaulted becomes a debt of grain (Proposed, 14 Dec 2026): what is left of the good at its worth and the premium, so
-// that it is pressed, worked off in days, written off or forgiven as every debt is (sim/enforcement), and paid down from spare grain.
-// Its lent is counted in rations of worth, beside what is owed (sim/class reads the interest from them).
-function toGrain(st: State, o: Obligation) {
-  const rations = Math.ceil(Obligations.left(o) * grainEach(o) - 1e-9),
-    lent = 'lent' in o && typeof o.lent === 'number' ? o.lent * (o.each ?? 1) : undefined;
-  Obligations.rebook(st, o.id, { rations }, lent);
-}
 VB.counter('loanDefaulted', 'Grain of loans defaulted, in rations unpaid after the second harvest (sim/loans, VB-312)');
 Obligations.kind('loan', {
   every: null,
@@ -775,13 +774,11 @@ Obligations.kind('loan', {
   },
   // at the second harvest unpaid: told; it stays live, for its creditor to press, extend or forgive (sim/enforcement, VB-315)
   defaulted: (st: State, o) => {
-    const owed = o.good ? ` (${Math.round(Obligations.left(o))} ${o.good})` : '';
-    if (o.good) toGrain(st, o);
     const hh = st.households[o.debtor.id],
       left = Math.round(Obligations.left(o)),
       to = creditorOf(st, o),
-      text = `efaulted on a loan from ${to ? nameOf(st, to) : 'another'}: ${left} grain${owed} unpaid after two harvests`;
-    VB.count.loanDefaulted += left;
+      text = `efaulted on a loan from ${to ? nameOf(st, to) : 'another'}: ${left} ${goodOfLoan(o)} unpaid after two harvests`;
+    VB.count.loanDefaulted += Math.round(Obligations.left(o) * (o.each ?? 1)); // in rations of worth
     if (hh.holder !== null)
       personEvent(st, hh.holder, 'loanDefaulted', `D${text}`, { n: left, ...atHousehold(st, hh) });
     else log(st, `${nameOf(st, hh)} d${text}.`, { kind: 'loanDefaulted', pawn: null, ...atHousehold(st, hh) });

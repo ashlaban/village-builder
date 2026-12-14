@@ -692,18 +692,7 @@ function openShares(st: State, kind = 'share') {
   return out.sort((a, b) => a[0] - b[0]);
 }
 const X_PAGE = ['shareOwed'] as const;
-// What obligation id owes, counted afresh (a loan of goods defaulted becomes a debt of grain at its good's worth, sim/loans): owes
-// replaced, nothing yet delivered of it, its good dropped; lent (a loan's) in the new measure.
-function rebook(st: State, id: number, owes: ObligationBase['owes'], lent?: number) {
-  const o = at(st, id);
-  o.owes = { ...owes };
-  o.delivered = 0;
-  delete o.good;
-  delete o.each;
-  if (lent !== undefined && 'lent' in o) o.lent = lent;
-}
 export {
-  rebook,
   X_PAGE as PAGE,
   measureOf,
   kind,

@@ -2,7 +2,7 @@
 // Loans of goods (Kim, 14 Dec 2026: all kinds of goods can be borrowed or lent, repaid in the same good and custom's extra; lacking it,
 // in grain at a premium): a household asks another for a loan of tar; the lender lends what it spares above its own need, fetched by the
 // borrower; the obligation is counted in tar. At the harvest the debtor repays the tar it spares, and the rest in grain at tar's worth and
-// LEND.premium; a loan of goods defaulted becomes a debt of grain at the same price. A village's store lends only grain.
+// LEND.premium; a loan of goods defaulted stays a debt of the good, paid down after the harvest the same way. A village's store lends only grain.
 // On the small island of tests/lib/probe.js.
 const assert = require('assert');
 const VB = require('./lib/load.js').loadModules({ patchable: true }),
@@ -109,10 +109,25 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the repayment');
   }
   assert.strictEqual(o2.status, 'defaulted', 'unpaid two harvests');
   assert.deepStrictEqual(
-    [o2.good, o2.owes.goods, o2.owes.rations, o2.delivered],
-    [undefined, undefined, Math.ceil(2 * (1 + LOAN.adds.quarter) * each - 1e-9), 0],
-    'it became a debt of grain at worth and the premium',
+    [o2.good, o2.owes.goods, o2.owes.rations],
+    ['tar', 2 * (1 + LOAN.adds.quarter), undefined],
+    'it stays a debt of tar (Kim, 14 Dec 2026: no difference between a grain debt and a good debt)',
   );
+  // paid down after the next harvest: the tar it spares, the rest in grain at the premium
+  setTar(st2, a2, Targets.need(st2, a2, 'tar') + 1);
+  a2.grain = { barley: floorOf(st2, a2) + 100 };
+  setClock(st2, VB['sim/loans'].harvestAfter(st2.t) + 1);
+  const g2 = Stores.grainOf(a2);
+  assert.strictEqual(VB['sim/loans'].payDefaulted(st2, a2), true, 'it pays down the debt of tar');
+  assert(Obligations.left(o2) < 1e-9, `met: ${Obligations.left(o2)} left`);
+  assert.strictEqual(
+    g2 - Stores.grainOf(a2),
+    Math.ceil((2 * (1 + LOAN.adds.quarter) - 1) * each - 1e-9),
+    'the rest in grain',
+  );
+  // days of work reckon a debt of goods by its worth (sim/enforcement)
+  const { daysFor } = VB['sim/enforcement'];
+  if (daysFor) assert.strictEqual(daysFor(24), daysFor(3 * Norms.norm('worth', 'tar')), 'by worth');
   assert(Number.isFinite(na));
   assert.deepStrictEqual(checkState(st2), [], 'invariants after the default');
 }
