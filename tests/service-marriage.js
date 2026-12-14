@@ -27,7 +27,7 @@ const roll = (st, f) => {
   }
 };
 const fresh = () => {
-  const st = Sim.seed(world(7), 7, 'populous');
+  const st = Sim.seed(world(3), 3, 'populous'); // seed 3: seed 7's island has no such pair since house sites were scored as whole farms
   st.naturalDeaths = false;
   return st;
 };

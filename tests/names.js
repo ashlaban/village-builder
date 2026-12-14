@@ -23,8 +23,9 @@ const labels = (st) =>
   );
 const dupes = (xs) => xs.filter((x, i) => xs.indexOf(x) !== i);
 const out = [];
-// 1. Seeding: populous at seeds 7 and 13 (42 until VB-1951 laid its biggest village at 5 farms)
-for (const seed of [7, 13]) {
+// 1. Seeding: populous at seeds 7 and 4 (42 until VB-1951 laid its biggest village at 5 farms, 13 until house sites were scored as
+// whole farms: its two biggest at 5)
+for (const seed of [7, 4]) {
   const st = Sim.seed(world(seed), seed, 'populous'),
     tag = `populous seed ${seed}`;
   let biggest = null;
@@ -187,7 +188,7 @@ for (const seed of [7, 13]) {
 }
 // 3. Village names (VB-399): one function by the site, from a stream of the centre tile's own
 {
-  const st = Sim.seed(world(13), 13, 'populous'),
+  const st = Sim.seed(world(4), 4, 'populous'),
     many = st.villages.filter((v) => v.farmsteads.length >= 2);
   const vctx = (v) => ({ w: st.w, site: v.center, founder: null, mother: null });
   // joining: the link -e-, no vowel against a vowel, no part joined to itself, three of a letter made two

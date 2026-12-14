@@ -85,32 +85,37 @@ function setUp(grain) {
 }
 // 2b. A first heir who lives with grown kin and an unmarried woman of his village: with no food in store they put it off, and the log says so;
 // with food, they marry.
+// (the first island of seeds 7, 3, 5 that has such a pair: who lives where is drawn with the villages)
 for (const grain of [0, 5000]) {
-  const st = Sim.seed(world(7), 7, 'populous');
-  st.naturalDeaths = false;
-  let man = null,
+  let st = null,
+    man = null,
     woman = null;
-  for (const h of st.households) {
-    const r = VB['sim/heirranking'].heirRanking(st, h)[0],
-      p = r !== undefined ? st.pawns[r] : null;
-    if (!p || p.sex !== 'm' || p.age < 20 || p.household !== h.id || R.spouseOf(st, p.id) !== null) continue;
-    if (h.members.filter((id) => st.pawns[id].age >= 18).length < 2) continue;
-    if (h.members.length >= VB['sim/house'].roomOf(st.farmsteads[h.farmstead])) continue; // room for his bride (sim/matching homeOk)
-    const cu = R.practice(st, R.settlementIdOf(st, p));
-    woman = st.pawns.find(
-      (q) =>
-        q.alive &&
-        q.sex === 'f' &&
-        q.age >= 18 &&
-        R.spouseOf(st, q.id) === null &&
-        !R.isHolder(st, q.id) &&
-        H.placeIfMarried(st, q.id) === null &&
-        R.settlementIdOf(st, q) === R.settlementIdOf(st, p) &&
-        VB['sim/matching'].kinOk(st, p.id, q.id, cu),
-    );
-    if (woman) {
-      man = p;
-      break;
+  for (const seed of [7, 3, 5]) {
+    if (man) break;
+    st = Sim.seed(world(seed), seed, 'populous');
+    st.naturalDeaths = false;
+    for (const h of st.households) {
+      const r = VB['sim/heirranking'].heirRanking(st, h)[0],
+        p = r !== undefined ? st.pawns[r] : null;
+      if (!p || p.sex !== 'm' || p.age < 20 || p.household !== h.id || R.spouseOf(st, p.id) !== null) continue;
+      if (h.members.filter((id) => st.pawns[id].age >= 18).length < 2) continue;
+      if (h.members.length >= VB['sim/house'].roomOf(st.farmsteads[h.farmstead])) continue; // room for his bride (sim/matching homeOk)
+      const cu = R.practice(st, R.settlementIdOf(st, p));
+      woman = st.pawns.find(
+        (q) =>
+          q.alive &&
+          q.sex === 'f' &&
+          q.age >= 18 &&
+          R.spouseOf(st, q.id) === null &&
+          !R.isHolder(st, q.id) &&
+          H.placeIfMarried(st, q.id) === null &&
+          R.settlementIdOf(st, q) === R.settlementIdOf(st, p) &&
+          VB['sim/matching'].kinOk(st, p.id, q.id, cu),
+      );
+      if (woman) {
+        man = p;
+        break;
+      }
     }
   }
   if (!man) {

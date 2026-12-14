@@ -286,7 +286,11 @@ hh.goods.iron = 0;
     h4.goods.bogOre = Math.min(h4.goods.bogOre, IRON.ore - 1);
     Sim.advance(st2, Sim.DAY);
   }
-  check(fac(h2) && begun(h2), 'with the ore, iron wanted, stone and clay: the bloomery is begun at the farm');
+  // begun, or begun and built within the day (a small making, by hands near at hand)
+  check(
+    fac(h2) && (begun(h2) || fac(h2).built !== null),
+    'with the ore, iron wanted, stone and clay: the bloomery is begun at the farm',
+  );
   check(
     !fac(h3) && !begun(h3),
     `sound tools: none begun (${h3.tools} ${VB['sim/targets'].target(st2, h3, 'iron')} ${h3.goods.iron})`,

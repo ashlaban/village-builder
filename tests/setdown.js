@@ -27,7 +27,10 @@ const ours = () =>
       [hh.id, other.id].includes(x.owner.id),
   ); // and a cart left with it
 const live = st.households.filter(
-  (h) => !h.dissolved && st.farmsteads[h.farmstead].fields.length >= 1 && h.members.length >= 2,
+  (h) =>
+    !h.dissolved &&
+    st.farmsteads[h.farmstead].fields.length >= 1 &&
+    h.members.filter((id) => st.pawns[id].age >= 14).length >= 3, // a hand outlives parts 5 and 6
 );
 const hh = live[0],
   other = live[1];
@@ -201,6 +204,8 @@ const fetchJob = () => {
   const Stores = VB['sim/stores'],
     v = st.villages[f.village],
     step = { kind: 'well', place: v.center, hours: 1, stone: 6, brought: 0 };
+  // on to the morning: a carry begun in the evening waits for the day (the hour here hangs on the parts above)
+  while (Math.floor(st.t + 1e-9) % 24 !== 7) Sim.advance(st, 0.1);
   Stores.put(st, hh, 'stone/granite', 3, 'clear');
   const stone0 = Stores.heldOf(hh, 'stone');
   const grown = hh.members.filter((id) => st.pawns[id].alive && st.pawns[id].age >= 14);

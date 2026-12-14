@@ -1449,7 +1449,12 @@ console.log(
   for (const k of READS)
     assert.ok(typeof Sim[k] === 'function', `Sim.${k} is listed as a read and no function of the facade`);
   const reads = READS;
-  const saved = (st) => JSON.stringify(Sim.save(st));
+  // the route cache aside: a read may find and keep a route (st.pathCache is saved so that play goes on alike, sim/saves)
+  const saved = (st) => {
+    const o = Sim.save(st);
+    delete o.state.pathCache;
+    return JSON.stringify(o);
+  };
   const tries = [
     [s],
     [s, mem],

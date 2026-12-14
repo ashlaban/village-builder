@@ -61,8 +61,9 @@ for (const id of [...lone.members]) if (id !== lone.holder) Sim.killPawn(st, id,
 Sim.refreshRoles(st);
 Sim.inhabit(st, lone.holder);
 Sim.setAuto(st, st.player.pawn, false);
-// the other holders: holder 0 is tied to the lone holder, holder 1 is not
-const [h0, h1] = [st.households[0].holder, st.households[1].holder];
+// the other holders: holder 0 is tied to the lone holder, household 2's is not (household 1's, as the houses stand now, is tied
+// to it again in the hour the day ends, before the tie is read)
+const [h0, h1] = [st.households[0].holder, st.households[2].holder];
 addTie(st, h0, lone.holder, 0.5);
 st.pawns[h1].ties.delete(lone.holder);
 assert.ok(

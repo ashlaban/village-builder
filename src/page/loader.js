@@ -41,7 +41,7 @@ let demo = false,
 // on the forested island (VB-780) the heirs' two villages fit at four of them
 const DEMO = {
   seeds: [18, 19, 29, 32, 33, 45, 93, 114, 128],
-  start: [19, 29, 93, 114, 128],
+  start: [19, 93, 114, 128], // 29 left when house sites were scored as whole farms (the heirs' villages no longer fit there)
   cols: 56,
   rows: 40,
   speed: 3,
