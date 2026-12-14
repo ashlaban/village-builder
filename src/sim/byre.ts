@@ -350,9 +350,9 @@ function slaughterDone(st: State, herd: Herd, entry: CattleCull | SheepCull, hh:
 }
 // Milked (VB-135): each cow in milk gives HERD.milk rations, less for the lean days of the winter, and half after a grazing day by the
 // farm with no herder (VB-136: milked in the morning, the cows give what yesterday's grazing made); part is churned to butter that keeps,
-// the rest is drunk fresh within the day; no more is churned than brings the butter held to its head's target (VB-698; by default all).
-// Butter keeps only salted (Kim, 6 Dec): what the household's salt goes to, HERD.saltPerButter a ration, keeps HERD.butterDays; the rest
-// HERD.freshButterDays.
+// the rest is drunk fresh within the day; no more is churned than brings the butter held to its head's chosen level (VB-698; by default
+// all). Butter keeps only salted (Kim, 6 Dec): it is churned as far as the household's salt goes, HERD.saltPerButter a ration; without
+// salt the milk is drunk fresh (Kim, 14 Dec 2026: unsalted butter is not stored).
 function milkDone(st: State, hh: Household, c: Cal, j: Job | null = null) {
   let cows = 0,
     lost = 0,
@@ -375,35 +375,58 @@ function milkDone(st: State, hh: Household, c: Cal, j: Job | null = null) {
   if (!elsewhere) hh.milkDay = c.day;
   if (lost > 0) Stores.record(st, hh, 'milk', lost * HERD.milk, 'milkbite');
   const r = cows * HERD.milk,
-    butter = Math.max(0, Math.min(r * HERD.butter, Targets.target(st, hh, 'butter') - larderOf(hh, 'butter')));
+    level = Targets.target(st, hh, 'butter'),
+    butter = Math.max(
+      0,
+      Math.min(r * HERD.butter, level - Stores.heldOf(hh, 'butter'), Stores.heldOf(hh, 'salt') / HERD.saltPerButter),
+    );
   if (r <= 0) return;
   addFood(st, hh, 'milk', r - butter);
   Stores.record(st, hh, 'milk', r - butter, 'milk');
   if (!(butter > 0)) return;
-  const salted = Math.min(butter, Stores.heldOf(hh, 'salt') / HERD.saltPerButter);
-  if (salted > 0) Stores.take(st, hh, 'salt', salted * HERD.saltPerButter, 'salting');
-  addFood(st, hh, 'butter', salted);
-  addFood(st, hh, 'butter', butter - salted, HERD.freshButterDays);
-  Stores.record(st, hh, 'butter', butter, 'butter');
+  Stores.take(st, hh, 'salt', butter * HERD.saltPerButter, 'salting');
+  Stores.put(st, hh, 'butter', butter, 'butter');
 }
-// Butter and salt meat as made goods (VB-698): what the milk and the meat give, with no cap by default (Infinity); a head's target caps
-// the churning, the rest drunk fresh, and the salting, the fresh meat left to be eaten or spoil. Their top bound: what is held, and
-// what the cows give over the butter's keeping days, or the fresh meat and the herds' carcasses.
+// Butter and salt meat as made goods (VB-698). Butter's need (Kim, 14 Dec 2026): HERD.butterNeed a member put by for the winter, while
+// the cows are in the byre falling in a line to nothing at the spring's turn-out (butterNeedOf), so that the winter eats it (sim/hunger);
+// the churning is not capped by it (its level: all the milk gives, as far as the salt goes), but by the head's chosen level. Salt meat is what the
+// meat gives, with no cap by default (Infinity); a head's target caps the salting, the fresh meat left to be eaten or spoil. Their top
+// bound: what is held, and what the cows give over a summer as far as the salt goes, or the fresh meat and the herds' carcasses.
+// The stall's days, from autumn's housing to spring's turn-out (HERD.stall).
+const STALL_DAYS = (HERD.stall[1] - HERD.stall[0] + YEAR_DAYS) % YEAR_DAYS;
+// The butter household hh wants put by: HERD.butterNeed a living member, whole until the herds are housed (`full`: always whole, the
+// tier of its keeping), then falling with the days of the stall left.
+function butterNeedOf(st: State, hh: Household, full = false) {
+  const n = HERD.butterNeed * hh.members.filter((id) => st.pawns[id].died === null).length;
+  if (full) return n;
+  const c = cal(st.t);
+  return stalled(c) ? (n * (stallLeft(c) + 1)) / STALL_DAYS : n;
+}
+// Salted butter in store loses a yearly share by tiers of its whole need (sim/goods keeping; Kim, 14 Dec 2026: one keeping rule).
+function spoilButter(st: State, hh: Household) {
+  const held = Stores.heldOf(hh, 'butter');
+  if (!(held > 0)) return;
+  const lost = dayLoss(st, 'butter', held, Math.max(HERD.butterNeed, butterNeedOf(st, hh, true)));
+  if (lost > 0) Stores.take(st, hh, 'butter', lost, 'spoilage');
+}
 const cattleOf = (hd: Herd) => (hd.species === 'cattle' ? hd.head : []);
 Targets.made({
   good: 'butter',
   unit: 'ration',
   whole: false,
-  need: () => Infinity,
+  need: (st: State, hh: Household) => butterNeedOf(st, hh),
   most: (st: State, hh: Household) => {
     let cows = 0;
     for (const id of hh.herds) for (const h of cattleOf(st.herds[id])) if (h.kind === 'cow') cows++;
-    // over the days it keeps: salted as far as the salt held goes, the rest unsalted
-    const a = cows * HERD.milk * HERD.butter,
-      salted = Math.min(a * HERD.butterDays, Stores.heldOf(hh, 'salt') / HERD.saltPerButter);
-    return Math.ceil(larderOf(hh, 'butter') + Math.max(salted, a * HERD.freshButterDays));
+    // over a summer's milking, as far as the salt held goes
+    const a = cows * HERD.milk * HERD.butter;
+    return Math.ceil(
+      Stores.heldOf(hh, 'butter') +
+        Math.min(a * (YEAR_DAYS - STALL_DAYS), Stores.heldOf(hh, 'salt') / HERD.saltPerButter),
+    );
   },
-  held: (st: State, hh: Household) => larderOf(hh, 'butter'),
+  held: (st: State, hh: Household) => Stores.heldOf(hh, 'butter'),
+  level: () => Infinity, // all the milk gives, as far as the salt goes
 });
 Targets.made({
   good: 'salt meat',
@@ -521,6 +544,7 @@ function byreDay(st: State, c: Cal) {
     }
     if (hh.manure > 0) hh.manure *= Math.pow(1 - SOIL.rot, 1 / YEAR_DAYS); // the heap rots and washes away (balance review)
     spoilHay(st, hh);
+    spoilButter(st, hh);
     if (!hh.herds.length) continue;
     const herds = herdsOf(st, hh);
     for (const herd of herds) tidy(herd);
@@ -1034,9 +1058,11 @@ VB.migration(100, cullLoaded);
 jobs('sim/byre', KINDS, { fodder: 170, milk: 190, slaughter: 200, shear: 210, salt: 220 });
 sharedRule('sim/byre', 'farm', 30, byreWork);
 export {
+  butterNeedOf,
   KINDS,
   byreWork,
   spoilHay,
+  spoilButter,
   hayLoss,
   autumnCounts,
   strays,

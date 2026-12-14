@@ -40,7 +40,9 @@ for (const id of ['meals', 'flour', 'rack', 'stake'])
 for (const id of Object.keys(FOODS))
   if (FOODS[id].keeps !== null) check(Goods.keepsDays(id) === FOODS[id].keeps, `${id}: its FOODS days`);
 check(
-  Goods.goodOf('butter').perish.keepsDays === FOODS.butter.keeps && Goods.goodOf('grain').perish.tiers === true,
+  Goods.goodOf('salt meat').perish.keepsDays === FOODS['salt meat'].keeps &&
+    Goods.goodOf('butter').perish.tiers === true && // kept like grain (Kim, 14 Dec 2026)
+    Goods.goodOf('grain').perish.tiers === true,
   "the goods' perish is the row",
 );
 

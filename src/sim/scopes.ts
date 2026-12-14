@@ -4,8 +4,7 @@ import { FOODS } from './rules.ts';
 import { ownedCodes } from './ownership.ts';
 import { liveFrom, liveTo } from './graph.ts';
 import { childrenOf, kinNear } from './records.ts';
-import { larderOf } from './larder.ts';
-import { grainOf, heldOf } from './stores.ts';
+import { grainOf, heldOf, larderFood } from './stores.ts';
 import { owed } from './obligations.ts';
 import { dailyNeed, seedReserve } from './hunger.ts';
 // entities chosen and a dimension, and the pawns, households, villages, tiles and stores it covers; read-only, no state
@@ -122,7 +121,7 @@ function householdStores(st: State, hh: Household): StoreRow {
   };
   r.flour = heldOf(hh, 'flour');
   r.meals = heldOf(hh, 'meals');
-  for (const k of LARDER) r[k] = larderOf(hh, k);
+  for (const k of LARDER) r[k] = larderFood(hh, k);
   r.sheaves = hh.unthreshed.reduce((s, x) => s + x, 0);
   r.wood = heldOf(hh, 'wood') || 0;
   r.peat = heldOf(hh, 'peat');

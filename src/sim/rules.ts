@@ -382,16 +382,19 @@ const HERD = {
   eatSoonDays: 6,
   starveDays: 2,
   // milk (VB-135): a cow that calved this spring is in milk while the herds are out; milking hours (base, a cow in milk); rations a cow
-  // a day, less leanPer a lean day of the winter, at most leanMax; the share churned to butter, which keeps butterDays salted (saltPerButter
-  // measures of salt a ration, worked in as it is churned: Kim, 6 Dec, butter keeps only salted) and freshButterDays unsalted, about three
-  // real weeks before it turns rancid (Proposed, no source but the reckoning); fresh milk keeps a day
+  // a day, less leanPer a lean day of the winter, at most leanMax; the share churned to butter, as far as the salt goes (saltPerButter
+  // measures of salt a ration, worked in as it is churned: Kim, 6 Dec, butter keeps only salted; unsalted, the milk is drunk fresh);
+  // butterNeed, the rations of butter a household wants put by for each member to last the winter until the cows milk again (Kim,
+  // 14 Dec 2026; Proposed: ~15 kg a person a year, a ration ~2.8 kg of butter, half of it for the winter); butterLoss, the yearly shares
+  // lost in store by tiers of that need, as grain's (Kim, 14 Dec 2026: one keeping rule for the larder and the grain; Proposed: grain's
+  // numbers); fresh milk keeps a day
   milkHours: [0.3, 0.2],
   milk: 0.5,
   leanPer: 0.02,
   leanMax: 0.4,
   butter: 0.4,
-  butterDays: 48,
-  freshButterDays: 3,
+  butterNeed: 2.5,
+  butterLoss: [0.05, 0.4, 0.7],
   saltPerButter: 0.04,
   // ewes' milk and wool (VB-144; Walter of Henley): a ewe that lambed this spring gives eweMilk rations a day from turn-out to the end of
   // summer (day `eweEnd`, a doy), eweHours more milking hours a ewe; each sheep of a year or more grows a fleece by summer day 1 (doy
@@ -486,7 +489,7 @@ const FOODS: FoodTable = {
   'salt meat': { worth: 1, keeps: HERD.saltDays, source: 'meat', held: 'larder', raw: true },
   'smoked meat': { worth: 1, keeps: HERD.smokeDays, source: 'meat', held: 'larder', raw: true }, // salting without salt (VB-700)
   milk: { worth: 1, keeps: 1, source: 'milk', held: 'larder', raw: true }, // fresh milk keeps a day
-  butter: { worth: 1, keeps: HERD.butterDays, source: 'milk', held: 'larder', raw: true },
+  butter: { worth: 1, keeps: null, source: 'milk', held: 'larder', raw: true }, // salted, one count, lost by tiers (HERD.butterLoss)
   'dried fish': { worth: 1, keeps: YEAR_DAYS, source: 'fish', held: 'larder', raw: true }, // hung on the rack (VB-300); also cooked in the winter's pot
   'salt herring': { worth: 1, keeps: YEAR_DAYS, source: 'fish', held: 'larder', raw: true }, // the sea's catch salted (Kim, 6 Dec); as dried fish in the pot
   fish: { worth: 1, keeps: 3, source: 'fish', held: 'fresh', raw: false }, // the catch (VB-117), cooked

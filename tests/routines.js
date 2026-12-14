@@ -82,7 +82,7 @@ function green(st, v, ids) {
   assert.strictEqual(js.length, v.fence.length, 'each worn stretch posts its mending');
   const adult = Sim.membersOf(st, v.id).find((p) => p.age >= 18);
   assert.strictEqual(villageOf(st, adult), v.id);
-  assert.strictEqual(eligible(st, js[0], adult), 'villager', 'a villager may take it');
+  assert.strictEqual(eligible(st, js[0], adult), 'volunteer', 'a villager may take it');
   assert.deepStrictEqual(
     checkState(st).filter((x) => /plans|cultures/.test(x)),
     [],

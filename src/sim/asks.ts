@@ -8,6 +8,7 @@ import * as Targets from './targets.ts';
 import { district } from './gathering.ts';
 import { FAIR } from './fair.ts';
 import { headSkill, goodTargets } from './seasonal.ts';
+import { larderFood } from './stores.ts';
 //   pawn's"):
 //   a household that lacks a good it needs and
 //   cannot make where it lives asks for it, an ask open until met or a year old; a head whose place gives the good reads, once a year after
@@ -69,11 +70,12 @@ const stale = (st: State, a: AskOpen) => !live(st, a.household) || a.made + YEAR
 // At household hh's review: its asks that are met (it holds its need) or a year old close; then it asks for each traded good it needs,
 // lacks and cannot make, one ask a good, up to ASKS.cap. A few reads a made good.
 function review(st: State, hh: Household) {
+  // first its open asks, closed or counted, so that the cap counts all it holds whatever the goods' order
   let mine = 0;
+  const asked = new Set<string>();
   for (const good of Targets.MADE.keys()) {
     if (!traded(good)) continue;
     const L = st.asks && st.asks.open[good];
-    let open = false;
     if (L)
       for (let i = L.length - 1; i >= 0; i--) {
         const a = L[i];
@@ -81,13 +83,15 @@ function review(st: State, hh: Household) {
         if (heldOf(st, hh, good) >= needOf(st, hh, good) - TOLERANCE) close(st, good, i, 'met');
         else if (a.made + YEAR <= st.t) close(st, good, i, 'lapsed');
         else {
-          open = true;
+          asked.add(good);
           mine++;
         }
       }
-    if (open) continue;
+  }
+  for (const good of Targets.MADE.keys()) {
+    if (!traded(good) || asked.has(good) || mine >= ASKS.cap) continue;
     const need = needOf(st, hh, good);
-    if (!Number.isFinite(need) || need <= 0 || mine >= ASKS.cap) continue;
+    if (!Number.isFinite(need) || need <= 0) continue;
     const lack = need - heldOf(st, hh, good);
     if (lack <= TOLERANCE || canMake(st, hh, good)) continue;
     listOf(st, good).push({ household: hh.id, n: lack, made: st.t, basis: basisOf(st, hh) });
@@ -98,7 +102,7 @@ function review(st: State, hh: Household) {
 // The basis an ask is met on: a swap where the household has something to carry to the fair, else a gift.
 function basisOf(st: State, hh: Household) {
   if ((hh.grain || 0) > 0 || (hh.goods.tar || 0) > 0 || (hh.goods.hide || 0) > 0) return 'swap';
-  for (const x of hh.larder || []) if (x.n > TOLERANCE) return 'swap';
+  if (larderFood(hh) > TOLERANCE) return 'swap';
   return 'gift';
 }
 // The villages whose asks household hh's head hears of: its own, and, from a skill of ASKS.hears, those its village gathers with (the

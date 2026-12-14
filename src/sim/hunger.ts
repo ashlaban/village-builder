@@ -11,6 +11,8 @@ import { age, farmPractice, frailOf, hungerLoss, thirstLoss } from './records.ts
 import { hungryDay, act } from './traits.ts';
 import { owedBy, tiredHealth } from './sleep.ts';
 import { takeFood } from './larder.ts';
+import { need as needOf } from './targets.ts';
+import { stalled } from './herds.ts';
 import * as Stores from './stores.ts';
 import * as Pot from './pot.ts';
 import * as Thirst from './thirst.ts';
@@ -207,6 +209,26 @@ function servedLast(st: State, hh: Household) {
 // A pawn away from home (VB-287, VB-783: on the road or lodging; sim/journeys's agent.away) eats what it carries, not its household's meal.
 // A pawn who ate at a feast in the last day (VB-458; sim/occasions writes pawn.feast) has had the day's meal: it is not fed again.
 const feasted = (st: State, p: Pawn) => p.feast !== undefined && st.t - p.feast.t < DAY;
+// The winter eats the butter put by for it (Kim, 14 Dec 2026): while the herds are in the byre, what household hh holds above the need
+// still to come (sim/byre butterNeedOf, falling to nothing at the turn-out) is eaten first, up to the day's `total`; returns it.
+function winterButter(st: State, hh: Household, total: number) {
+  const butter = Stores.heldOf(hh, 'butter');
+  if (!(butter > 0) || !stalled(cal(st.t))) return 0;
+  const n = Math.min(total, butter - needOf(st, hh, 'butter'));
+  return n > 0 ? Stores.take(st, hh, 'butter', n, 'meal') : 0;
+}
+// The meal takes up to `want` rations from household hh's larder: its lots within `soon` hours of spoiling, the soonest first (sim/larder
+// takeFood), booked in the ledger by food (VB-683); with no limit (soon Infinity), then its counted foods (salted butter, sim/stores).
+function larderMeal(st: State, hh: Household, want: number, soon: number) {
+  let got = 0;
+  if (hh.larder.length) {
+    const by: Record<string, number> = {};
+    got = takeFood(st, hh, want, soon, undefined, by);
+    for (const k in by) Stores.record(st, hh, k, -by[k], 'meal');
+  }
+  if (soon === Infinity && got < want) got += Stores.takeCounted(st, hh, want - got, 'meal');
+  return got;
+}
 // `roof` 'none': the household sleeps under the open sky tonight (VB-1544, sim/building roofless, which the clock asks).
 function feedHousehold(st: State, hh: Household, season: number | undefined, roof: string | undefined) {
   const E = st.ECON;
@@ -224,16 +246,15 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
     total = [...need.values()].reduce((s, n) => s + n, 0);
   const eaten = new Map(mem.map((p) => [p, need.get(p)]));
   if (hh.fresh.length) Pot.settle(st, hh);
-  const by: Record<string, number> | null = hh.larder.length ? {} : null; // the larder's takes by food, for the ledger (VB-683)
-  const early = by ? takeFood(st, hh, total, HERD.eatSoonDays * DAY, undefined, by) : 0,
+  const wintered = winterButter(st, hh, total),
+    early = wintered + larderMeal(st, hh, total - wintered, HERD.eatSoonDays * DAY),
     rest = total - early;
   const R = 1 / E.uncooked,
     wild = hh.fresh.length ? Pot.freshHeld(st, hh, null, true) : 0;
   const spare = Math.max(0, grainOf(hh) - reserved(st, hh, 'grain')),
     flour = Stores.flourOf(hh),
     avail = Stores.mealsOf(hh) + wild + (flour + spare) / R; // meals, then uncooked food
-  const late = avail < rest && hh.larder.length ? takeFood(st, hh, rest - avail, Infinity, undefined, by) : 0;
-  if (by) for (const k in by) Stores.record(st, hh, k, -by[k], 'meal');
+  const late = avail < rest ? larderMeal(st, hh, rest - avail, Infinity) : 0;
   const seed = (grainOf(hh) - spare - seedKept(st, hh, grainOf(hh) - spare)) / R, // the seed lent for the sowing is not eaten (VB-1973)
     lack = rest - late - avail,
     dip = lack > 1e-9 && seed > 0 && Pot.seedLast(st, hh) ? Math.min(lack, seed) : 0; // the seed the meal needs, only near starving (Kim, 8 Dec)

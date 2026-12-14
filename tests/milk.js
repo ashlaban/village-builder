@@ -6,7 +6,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   H = VB['sim/herds'],
   Y = VB['sim/byre'],
-  L = VB['sim/larder'],
+  L = { larderOf: VB['sim/stores'].larderFood }, // the larder's lots and counted foods (salted butter)
   { dailyNeed } = VB['sim/hunger'];
 const { checkState } = require('./lib/invariants.js');
 let failed = 0;
@@ -61,45 +61,45 @@ const herded = (day) => {
 herded(10);
 hh.larder = [];
 hh.goods.salt = 0; // unsalted first (the founders' island boils salt: Kim, 6 Dec); salted below
+hh.goods.butter = 0;
 Y.milkDone(st, hh, cal(10));
-const milk = L.larderOf(hh, 'milk'),
-  butter = L.larderOf(hh, 'butter');
+const all = cows * HD.milk + ewesNow * HD.eweMilk,
+  butter = all * HD.butter;
+// without salt no butter is stored (Kim, 14 Dec 2026): the milk is drunk fresh, and keeps a day
 check(
-  Math.abs(milk + butter - cows * HD.milk - ewesNow * HD.eweMilk) < 1e-9,
-  `milk ${milk} + butter ${butter} for ${cows} cows`,
-);
-check(
-  Math.abs(butter - (cows * HD.milk + ewesNow * HD.eweMilk) * HD.butter) < 1e-9,
-  `butter ${butter}, wanted ${HD.butter} of the milk`,
+  Math.abs(L.larderOf(hh, 'milk') - all) < 1e-9 && L.larderOf(hh, 'butter') === 0,
+  `unsalted: milk ${L.larderOf(hh, 'milk')} of ${all}, butter ${L.larderOf(hh, 'butter')}`,
 );
 check(
   Y.byreJobs(st, hh, cal(10)).every((j) => j[1] !== 'milk'),
   'milked twice in a day',
 );
-const lots = hh.larder.map((l) => (l.until - st.t) / Sim.DAY).sort((a, b) => a - b);
-check(
-  Math.abs(lots[0] - 1) < 1e-9 && Math.abs(lots[1] - HD.freshButterDays) < 1e-9,
-  `milk keeps ${lots[0]} days, unsalted butter ${lots[1]}`,
-);
-// butter keeps only salted (Kim, 6 Dec): with salt for half of it, half keeps HERD.butterDays, the salt used up
+check(hh.larder.length === 1 && Math.abs((hh.larder[0].until - st.t) / Sim.DAY - 1) < 1e-9, 'fresh milk keeps a day');
+// butter keeps only salted (Kim, 6 Dec), churned as far as the salt goes, one count in the stores with no date (Kim, 14 Dec 2026)
 {
   herded(10);
   hh.larder = [];
   hh.milkDay = -1;
   hh.goods.salt = (butter / 2) * HD.saltPerButter;
   Y.milkDone(st, hh, cal(10));
-  const salted = hh.larder.filter(
-      (l) => l.kind === 'butter' && Math.abs((l.until - st.t) / Sim.DAY - HD.butterDays) < 1e-9,
-    ),
-    fresh = hh.larder.filter(
-      (l) => l.kind === 'butter' && Math.abs((l.until - st.t) / Sim.DAY - HD.freshButterDays) < 1e-9,
-    );
   check(
-    salted.length === 1 && Math.abs(salted[0].n - butter / 2) < 1e-9 && fresh.length === 1,
-    `salted butter ${salted.map((l) => l.n)}, unsalted ${fresh.map((l) => l.n)} of ${butter}`,
+    Math.abs(hh.goods.butter - butter / 2) < 1e-9 && hh.larder.every((l) => l.kind !== 'butter'),
+    `salted butter ${hh.goods.butter} of ${butter}, as a count`,
   );
+  check(Math.abs(L.larderOf(hh) - all) < 1e-9, `milk and butter ${L.larderOf(hh)} of ${all}`);
   check(Math.abs(hh.goods.salt) < 1e-9, `salt left ${hh.goods.salt} after salting the butter`);
+  // salted butter in store loses a yearly share by tiers of its need (HERD.butterLoss, as grain): a day at one need held loses the
+  // first tier's daily share
+  const need = Y.butterNeedOf(st, hh, true),
+    q = 1 - Math.pow(1 - HD.butterLoss[0], 1 / Sim.YEAR_DAYS);
+  hh.goods.butter = need;
+  Y.spoilButter(st, hh);
+  check(
+    Math.abs(hh.goods.butter - need * (1 - q)) < 1e-9,
+    `butter after a day's keeping ${hh.goods.butter} of ${need}`,
+  );
   hh.goods.salt = 0;
+  hh.goods.butter = 0;
 }
 for (const herd of H.herdsOf(st, hh)) herd.lean = 10;
 herded(10);
@@ -169,7 +169,8 @@ require('./lib/targets.js').target('milk/days-milked', {
   target: outDays - 2,
   measured: milked,
 });
-check(Math.abs(churned / (fresh + churned) - HD.butter) < 1e-6, 'butter share');
+// churned as far as the salt goes (Kim, 14 Dec 2026: unsalted, the milk is drunk fresh): at most the butter share
+check(churned / (fresh + churned) <= HD.butter + 1e-6, `butter share ${churned / (fresh + churned)}`);
 // the meal drinks the day's milk first: across a summer midnight the milk goes and grain and meals fall by the rest of the need
 const s2 = Sim.seed(world(7), 7, 'founders', null, { spring: true });
 Sim.advance(s2, 15 * Sim.DAY + 20 - s2.t); // day 15 (summer), 20:00
@@ -230,6 +231,7 @@ if (sh) {
   h3.goods.salt = 0; // the clone's stores cannot book a salting; the butter's salt is tested above
   h3.pasture = null; // the rate itself: no crowded pasture's milk factor (VB-709; VB-351's run left this one grazed down)
   h3.larder = [];
+  h3.goods.butter = 0;
   h3.milkDay = -1;
   Y.milkDone(s3, h3, cal(10));
   eweRations = L.larderOf(h3);
