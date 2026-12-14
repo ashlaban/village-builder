@@ -15,7 +15,6 @@ import type {
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS, DAY, cal } from './rules.ts';
-import { says } from './methods.ts';
 import { CROPS } from './crops.ts';
 import { CHILD, MATCH, absentMask } from './roles.ts';
 import { on, emit } from './events.ts';
@@ -735,8 +734,15 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
     }
     // the walk to it from where the member's last task given leaves it (Kim, 3 Dec: the day is never over-scheduled)
     const isHeld = HELD.has(j),
-      w = full ? M_sim_routes.crow(st, ctx.at.get(id), j.site) : 0;
-    if (m[1] >= KINDS[j.kind].hands || (full && (capOf(ctx, id) - w <= 1e-9 || m[0] >= left)) || (!full && m[1] > 0)) {
+      w = full ? M_sim_routes.crow(st, ctx.at.get(id), j.site) : 0,
+      // the hours of the walk home laden after the work (the water's trip, a load carried home) are hours of its hand's day too
+      // (VB-1582; Kim, 14 Dec: the plan counts every step), and it ends at home
+      back = full ? Estimate.homeLeg(st, j) : { hours: 0, home: null };
+    if (
+      m[1] >= KINDS[j.kind].hands ||
+      (full && (capOf(ctx, id) - w - back.hours <= 1e-9 || m[0] >= left)) ||
+      (!full && m[1] > 0)
+    ) {
       if (!isHeld) spare.push(pair); // a recurring task's hours are held by one hand, or none
       continue;
     }
@@ -746,12 +752,10 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
       continue;
     }
     const r = full ? Estimate.rateFor(st, H, id, j, m[1] === 0) : 0,
-      h = r > 0 ? Math.min(capOf(ctx, id) - w, (left - m[0]) / r) : 0;
-    // the hours of a trip beside its work (the water's walk) are hours of its hand's day too (VB-1582)
+      h = r > 0 ? Math.min(capOf(ctx, id) - w - back.hours, (left - m[0]) / r) : 0;
     const had = capOf(ctx, id);
-    const trip = says(K, 'trip'); // its method's go step's (VB-1821)
-    cap.set(id, Math.max(0, had - h - w - (trip ? trip(st, j) : 0)));
-    if (full && !isHeld && j.site !== null && j.site !== undefined && j.site >= 0) ctx.at.set(id, j.site);
+    cap.set(id, Math.max(0, had - h - w - back.hours));
+    if (full && !isHeld && j.site !== null && j.site !== undefined && j.site >= 0) ctx.at.set(id, back.home ?? j.site);
     manned.set(j, [m[0] + h * r, m[1] + 1]);
     // water first (VB-1582): the fetch heads the list of the member best fit for it. A task with a deadline today that waits
     // unmanned goes first in its hand's list too, after a fetch, whatever its fit, and calls it (call)

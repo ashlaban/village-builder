@@ -3,7 +3,8 @@ import type { Household, Job, State, HouseholdPlan, PawnTask, RecordStep, Task }
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { HUNGER, HEALTH, HERD, FIELDS, DAY, cal } from './rules.ts';
+import { HUNGER, HEALTH, HERD, FIELDS, DAY, TRAVEL, cal } from './rules.ts';
+import { crow } from './routes.ts';
 import { says } from './methods.ts';
 import { CROPS } from './crops.ts';
 import { workRate } from './roles.ts';
@@ -229,6 +230,25 @@ function goalEstimate(st: State, id: number | null, hid: number, tk: PawnTask, h
     out.hi += e.hi;
   }
   return out;
+}
+// ---- the legs beside the work: the walk home laden ----
+// The hours task j's hand spends after its work carrying a load home, and the tile it ends at (the owner's house), or {hours: 0, home:
+// null} where it ends at the site (Kim, 3 Dec: a task's steps are the walk, the work, and the carry home when there is a load): a kind
+// whose method hauls a load home (sim/methods, a `haul` step), at a laden pace (TRAVEL.pace.back); a kind whose own `trip` counts its
+// walks (the water: out and home laden) gives the part of it past the walk out from the house, which the caller counts as any walk.
+// `way`: the caller's measure of a walk's hours between two tiles (the head's day: the crow's; the timetable: the route's), the same it
+// counts the walk out by. Every judgement reckons with the walk. Nothing written.
+function homeLeg(st: State, j: Job, way: (st: State, a: number, b: number) => number = crow) {
+  const K = KINDS[j.kind],
+    none = { hours: 0, home: null as number | null };
+  if (!j.owner || j.owner.type !== 'household' || j.site === null || j.site === undefined || j.site < 0) return none;
+  const hh = st.households[j.owner.id],
+    f = hh && hh.farmstead !== null && hh.farmstead !== undefined ? st.farmsteads[hh.farmstead] : null;
+  if (!f || f.house === j.site) return none;
+  const trip = says(K, 'trip');
+  if (trip) return { hours: Math.max(0, trip(st, j) - way(st, f.house, j.site)), home: f.house };
+  if (!K.methods || !K.methods.some((m) => m.steps.some((s) => s.prim === 'haul'))) return none;
+  return { hours: way(st, j.site, f.house) / TRAVEL.pace.back, home: f.house };
 }
 // For the head's day (sim/day allot): the head's judgement of its household, once an allotment; the work it sees left of task j; the
 // hours of work it believes member id does in an hour at j (first: its first hand).
@@ -490,6 +510,7 @@ VB.reviewStage({
 });
 on('windowMissed', 'sim/estimate', missed);
 export {
+  homeLeg,
   ESTIMATE,
   judgement,
   reckoned,

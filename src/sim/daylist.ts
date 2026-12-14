@@ -61,8 +61,9 @@ VB.counter(
 // Member id's list in household day `day`, as pawn `who` reckons it (head: the head's pawn, whose share of hours a part is given by):
 // {now (the key of the task in hand, or null), entries, rest (the keys of its list it was given no hours of: taken when the others are
 // done or closed), free (its hours of the horizon given no task)}. An entry: {key, kind, label, site, walk (hours from the last place),
-// lo, mid, hi (its hours, the looker's range, with the hands the day gives it: sim/estimate handsFor), start and end ({lo, mid, hi},
-// hours from now, laid end to end), part (the member is given a part of it: its range is the share of the head's hours), side (a task
+// lo, mid, hi (its hours, the looker's range, with the hands the day gives it: sim/estimate handsFor, and the walk home laden:
+// homeLeg), start and end ({lo, mid, hi}, hours from now, laid end to end), part (the member is given a part of it: its range is
+// the share of the head's hours), side (a task
 // held beside its work: no hours of its own), done (the share done, exact), unseen (the causes the looker's judgement does not reckon
 // with)}.
 function listOf(st: State, day: HouseholdDay, head: number | null, who: number | null, id: number) {
@@ -85,7 +86,7 @@ function listOf(st: State, day: HouseholdDay, head: number | null, who: number |
       continue;
     }
     const e = entryOf(st, day, head, who, id, i, j, at);
-    if (!e.side) at = j.site;
+    if (!e.side) at = Estimate.homeLeg(st, j).home ?? j.site; // a load carried home leaves it at home
     entries.push(e);
   }
   const all = layAround(entries, fixed);
@@ -115,12 +116,14 @@ function entryOf(
     const h = who === head ? r : Estimate.estimate(st, head, j, hands);
     if (Number.isFinite(h.mid) && given < h.mid - 1e-9) f = given / h.mid;
   }
+  // the walk home laden after the work is the task's last step (Kim, 3 Dec), in its hours
+  const back = Estimate.homeLeg(st, j, walkHours).hours;
   return {
     ...head0,
     walk: walkHours(st, at, j.site),
-    lo: r.lo * f,
-    mid: r.mid * f,
-    hi: r.hi * f,
+    lo: r.lo * f + back,
+    mid: r.mid * f + back,
+    hi: r.hi * f + back,
     part: f < 1,
     side: false,
     unseen: r.unseen,
