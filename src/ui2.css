@@ -2712,6 +2712,72 @@ p.u2-pinfo {
   flex-wrap: wrap;
   gap: 6px;
 }
+/* a panel's icon buttons (page/ui2anchor panelInner; Kim, 14 Dec: the pills took too much of the panel): one quiet bar at its foot
+   under a thin rule, each button an icon and its number with no outline of its own, short dividers between them; a toned one keeps
+   its colour, a tapped one turns ink. The button is 28 px, its tap 36 px (::before); a panel opened downward has the bar at its top */
+.u2 .u2-abody > .u2-facts {
+  gap: 0;
+  margin-top: 0;
+  padding-top: 3px;
+  border-top: 1px solid color-mix(in srgb, var(--ink2) 20%, transparent);
+}
+.u2 .u2-abody.down > .u2-facts {
+  padding: 0 0 3px;
+  border-top: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink2) 20%, transparent);
+}
+.u2 .u2-abody > .u2-facts > .u2-fact {
+  position: relative;
+  min-height: 28px;
+  min-width: 30px;
+  padding: 0 6px;
+  gap: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 14px;
+}
+.u2 .u2-abody > .u2-facts > .u2-fact::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+.u2 .u2-abody > .u2-facts > .u2-fact + .u2-fact::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  border-left: 1px solid color-mix(in srgb, var(--ink2) 25%, transparent);
+}
+.u2 .u2-abody > .u2-facts > :is(.v0, .v1, .v2, [aria-pressed='true'])::after,
+.u2 .u2-abody > .u2-facts > :is(.v0, .v1, .v2, [aria-pressed='true']) + .u2-fact::after {
+  display: none;
+}
+.u2 .u2-abody > .u2-facts > .u2-fact.v0 {
+  background: var(--pine);
+}
+.u2 .u2-abody > .u2-facts > .u2-fact.v1 {
+  background: var(--gold2);
+}
+.u2 .u2-abody > .u2-facts > .u2-fact.v2 {
+  background: var(--red);
+}
+.u2 .u2-abody > .u2-facts > .u2-fact.risk {
+  color: var(--red2);
+}
+.u2 .u2-abody > .u2-facts > .u2-fact svg {
+  width: 17px;
+  height: 17px;
+}
+.u2 .u2-abody > .u2-facts > .u2-fact > s {
+  width: 16px;
+  height: 16px;
+  font-size: 11px;
+}
+.u2 .u2-abody > .u2-facts > .u2-fact[aria-pressed='true'] {
+  box-shadow: none;
+}
 .u2-abody .u2-pinfo {
   margin: 0;
 }
