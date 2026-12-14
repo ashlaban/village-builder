@@ -48,7 +48,7 @@ const HELP_KINDS = MATCH.help.kinds;
 const actorView = (st: State, id?: number): View => st;
 type View = State;
 // An opportunity is a command the pawn could be given, with who it would be for and why it may not be taken now:
-//   {verb, target, args, holder ({type: 'household' | 'village', id}, or null for its own acts), basis ('member', 'servant', 'villager',
+//   {verb, target, args, holder ({type: 'household' | 'village', id}, or null for its own acts), basis ('member', 'servant', 'volunteer',
 //   'helper' or 'self'), fit (the planner's noise-free bid for work, else null), why (null when the command would be accepted now), kind (a job's
 //   kind, for work), site (the tile its work is done on, for work, else absent), when ('now', or 'round': an act the moving round carries
 //   out, by its rules, for a pawn that wishes it; 'winter': a visit, planned now and set out on its winter morning)}.

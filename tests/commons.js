@@ -131,8 +131,8 @@ while (st.t < start + 2 * YEAR && !harvest) {
 }
 assert.ok(made, 'a common field is begun');
 assert.ok(
-  jobSeen && took.every(([, b]) => b === 'villager'),
-  `its tasks taken by its adults as villagers: ${JSON.stringify(took)}`,
+  jobSeen && took.every(([, b]) => b === 'volunteer'),
+  `its tasks taken by its adults as volunteers: ${JSON.stringify(took)}`,
 );
 assert.ok(
   took.every(([r]) => r !== 'child' && r !== 'retired'),

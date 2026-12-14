@@ -1136,6 +1136,8 @@ export interface DayBook {
   past: (number | null)[][];
   gw?: number;
   gwTo?: number;
+  vgw?: number;
+  vgwTo?: number;
 }
 // A household's season's tally of hours by member ([demanded, taken, given]), the year's count and the season before (sim/levies,
 // @state plan.tally).
