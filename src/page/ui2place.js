@@ -243,6 +243,7 @@ function ringSteady(rest, tile) {
 // an act's group is its `group` (a job's: its kind's type, GROUP_OF_TYPE), else 'more'.
 const RING_GROUPS = {
   land: [() => goodIcon('field'), 'Land'],
+  crop: [() => goodIcon('seed'), 'Crop'], // what a field bears this year (page/ui2land cropActs)
   wood: [() => goodIcon('timber'), 'Wood'],
   home: [() => goodIcon('meals'), 'Home'],
   beasts: [() => goodIcon('beast'), 'Animals'],

@@ -301,6 +301,46 @@ function ownerFact(i, hh, f) {
     fact: { k: 'owner', icon: ICON.land, n: '', why, label: tag, cls },
   };
 }
+// The crops field i may bear this year out of its turn, as acts of the ring's Crop group (Kim, 14 Dec: the head chooses the crop, fallow
+// too): the head's verb sowOutOfTurn (sim/rotations turnWhy: the field free, the crop's sowing open today, a field's seed of it; fallow
+// at any time). A crop whose sowing is open but refused (its seed) says why behind the tile's "i".
+function cropActs(i, facts) {
+  const id = st.player.pawn,
+    hh = st.households[st.pawns[id].household],
+    FV = Sim.fieldView ? Sim.fieldView(st, i) : null;
+  if (!FV || !hh || hh.holder !== id) return [];
+  const CROPS = VB['sim/crops'].CROPS,
+    c = Sim.cal(st.t),
+    out = [];
+  for (const { crop, why } of FV.crops) {
+    const C = CROPS[crop],
+      name = C.fallow ? 'Rest' : cap(crop),
+      icon = C.fallow ? goodIcon('fallow') : u2CropIcon(crop);
+    if (why === null)
+      out.push(
+        act({ hud: 'sowturn', tile: i, what: crop }, icon, name, {
+          group: 'crop',
+          say: C.fallow ? 'Let the field rest this year' : `Sow ${crop} here this year`,
+        }),
+      );
+    else if (
+      !C.fallow &&
+      C.sow &&
+      c.season === C.sow[0] &&
+      c.sday >= C.sow[1] &&
+      c.sday <= C.sow[2] &&
+      !/bears|under|untended/.test(why)
+    )
+      facts.push({
+        k: `crop-${crop}`,
+        icon: actIcon('no') + icon,
+        n: '',
+        why: `${name}: not now, ${plainWords(why)}.`,
+        chip: false,
+      });
+  }
+  return out;
+}
 // The goals the tile ring offers as chains of the plan, in this order (the others have acts of their own: Fell, Give, Build).
 const RING_CHAINS = ['plant', 'hay', 'harvest', 'drain'];
 /** @returns {PlaceView} */
@@ -386,6 +426,7 @@ function placeView(i, id, hh, f) {
   } else if (fi >= 0) {
     title = fieldName(f.fields[fi]);
     body += placeField(f.fields[fi]); // the field's own group says its state
+    acts.push(...cropActs(i, facts));
   } else if (mi >= 0) {
     title = 'Hay meadow';
     say('meadow', actIcon('hay'), 'Mown in summer for the winter’s hay.', { label: 'Mown in summer' });

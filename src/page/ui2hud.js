@@ -547,6 +547,12 @@ const UI_CLICKS = {
       `Queued: ${(d.name || b.textContent.trim()).toLowerCase()}.`,
     ),
   drop: (d) => sayResult(Sim.head(st, st.player.pawn, 'dropProject', { id: +d.id }), 'Given up.'),
+  // a field's crop this year, out of its turn (page/ui2land cropActs)
+  sowturn: (d) =>
+    sayResult(
+      Sim.head(st, st.player.pawn, 'sowOutOfTurn', { tile: +d.tile, crop: d.what }),
+      VB['sim/crops'].CROPS[d.what].fallow ? 'The field rests this year.' : `The field bears ${d.what} this year.`,
+    ),
 };
 function uiClick(b) {
   const act = UI_CLICKS[b.dataset.hud];
