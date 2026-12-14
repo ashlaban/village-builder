@@ -340,7 +340,9 @@ function faceDebts(id, p, me) {
   const head = id === me && hh.holder === id,
     rows = Sim.debtsOf(st, hh).map((x) => {
       const owe = x.as === 'debtor',
-        unit = x.unit === 'rations' ? goodIcon('grain') : actIcon('day'),
+        goods = x.unit !== 'rations' && x.unit !== 'days' && x.unit !== 'hours',
+        unit = x.unit === 'rations' ? goodIcon('grain') : goods ? goodIcon(x.unit) : actIcon('day'),
+        step = goods ? 1 : Sim.LOAN.sack,
         n = Math.ceil(x.left - 1e-9),
         what = x.kind === 'loan' && x.source === 'credit' ? 'Credit' : DEBT_WORDS[x.kind] || x.kind,
         rec = [
@@ -352,11 +354,20 @@ function faceDebts(id, p, me) {
         const most = Math.min(n, Math.floor(x.pay)),
           at = ui.repay && ui.repay.id === x.id ? Math.max(1, Math.min(most, ui.repay.n)) : most;
         pay =
-          `<li class="u2-row2"><button type="button" class="u2-chip" data-hud="repaystep" data-k="${x.id}" data-n="${at - Sim.LOAN.sack}" ` +
+          `<li class="u2-row2"><button type="button" class="u2-chip" data-hud="repaystep" data-k="${x.id}" data-n="${at - step}" ` +
           `data-most="${most}"${at <= 1 ? ' disabled' : ''}>${actIcon('minus')}</button>` +
-          `<button type="button" class="u2-chip" data-hud="repay" data-k="${x.id}" data-n="${at}">${actIcon('purse')} Repay ${at}</button>` +
-          `<button type="button" class="u2-chip" data-hud="repaystep" data-k="${x.id}" data-n="${at + Sim.LOAN.sack}" ` +
+          `<button type="button" class="u2-chip" data-hud="repay" data-k="${x.id}" data-n="${at}"${goods ? ` data-good="${esc(x.unit)}"` : ''}>` +
+          `${actIcon('purse')} Repay ${at}</button>` +
+          `<button type="button" class="u2-chip" data-hud="repaystep" data-k="${x.id}" data-n="${at + step}" ` +
           `data-most="${most}"${at >= most ? ' disabled' : ''}>${actIcon('plus')}</button></li>`;
+      }
+      // a loan of goods lacked: all it can of it in grain at the good's worth and the premium (sim/loans grainEach)
+      if (head && owe && goods && x.payGrain > 0) {
+        const k = x.payGrain,
+          g = Math.ceil(k * x.each - 1e-9);
+        pay +=
+          `<li class="u2-row2"><button type="button" class="u2-chip" data-hud="repay" data-k="${x.id}" data-n="${k}" data-g="${g}">` +
+          `${actIcon('purse')} ${Math.round(k * 10) / 10}${goodIcon(x.unit)} for ${g}${goodIcon('grain')}</button></li>`;
       }
       return (
         faceRow(

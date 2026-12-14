@@ -117,6 +117,8 @@
   "giveJudged": 0.2067616652696284,
   "giveLeg": 0.0022352612461581448,
   "goodSeek": 1.6820340877340039,
+  "goodsLent": 0,
+  "goodsRepaidInGrain": 0,
   "grantGiven": 0.0011176306230790724,
   "grantLook": 0,
   "graphBuild": 0,

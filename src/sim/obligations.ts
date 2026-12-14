@@ -32,7 +32,11 @@ export interface ObligationBase {
   kind: string;
   debtor: PartyRef;
   creditor: PartyRef;
-  owes: { rations?: number; hours?: number; days?: number; wood?: number; milk?: number };
+  owes: { rations?: number; hours?: number; days?: number; wood?: number; milk?: number; goods?: number };
+  /** what a loan of goods is counted in (owes.goods): the good, its units (sim/loans; absent on a loan of grain) */
+  good?: string;
+  /** a loan of goods: the rations of customary worth of a unit of its good (sim/norms), as it was lent */
+  each?: number;
   due: number;
   every: number | null;
   enforcer: PartyRef | null;
@@ -65,6 +69,8 @@ export interface ObligationDraft {
   enforcer?: PartyRef | null;
   source?: string;
   lent?: number;
+  good?: string;
+  each?: number;
   held?: boolean;
   terms?: DaysObligation['terms'];
   window?: [number, number] | null;
@@ -180,9 +186,15 @@ const running = (o: Obligation) =>
   o.status === 'open' ||
   o.status === 'part' ||
   (o.status === 'overdue' && o.missed !== undefined && o.missed < (KINDS[o.kind].dues || 0));
-// What an obligation owes is counted in: rations, days or hours.
+// What an obligation owes is counted in: rations, days, units of a good (a loan of goods: o.good) or hours.
 const measureOf = (o: Obligation) =>
-  o.owes.rations !== undefined ? 'rations' : o.owes.days !== undefined ? 'days' : 'hours';
+  o.owes.rations !== undefined
+    ? 'rations'
+    : o.owes.days !== undefined
+      ? 'days'
+      : o.owes.goods !== undefined
+        ? 'goods'
+        : 'hours';
 const amount = (o: Obligation) => o.owes[measureOf(o)] ?? 0;
 const left = (o: Obligation) => amount(o) - o.delivered;
 const NONE: never[] = [];
@@ -261,7 +273,13 @@ function tell(st: State, o: Obligation, text: string) {
   else log(st, `${text}.`, { kind: o.kind, pawn: null, ...place });
 }
 const unit = (o: Obligation) =>
-  o.owes.rations !== undefined ? 'rations' : o.owes.days !== undefined ? 'days of work' : 'hours of work';
+  o.owes.rations !== undefined
+    ? 'rations'
+    : o.owes.days !== undefined
+      ? 'days of work'
+      : o.owes.goods !== undefined
+        ? (o.good ?? 'goods')
+        : 'hours of work';
 // ---- the operations ----
 // An obligation of its kind: a keep's, a levy's and a loan's own fields after the common ones, the others as they are.
 function ofKind(st: State, base: ObligationBase, draft: ObligationDraft): Obligation {
@@ -334,6 +352,7 @@ function create(st: State, draft: ObligationDraft) {
     ...(draft.source ? { source: draft.source } : {}),
     ...(K.dues ? { missed: 0 } : {}), // dues missed (a loan, VB-312)
     ...(draft.lent !== undefined ? { lent: draft.lent } : {}), // a loan's grain lent, before what custom adds (VB-312)
+    ...(draft.good !== undefined ? { good: draft.good, each: draft.each ?? 1 } : {}), // a loan of goods (sim/loans)
   };
   const o = ofKind(st, base, draft);
   st.obligations[o.id] = o;
@@ -673,7 +692,18 @@ function openShares(st: State, kind = 'share') {
   return out.sort((a, b) => a[0] - b[0]);
 }
 const X_PAGE = ['shareOwed'] as const;
+// What obligation id owes, counted afresh (a loan of goods defaulted becomes a debt of grain at its good's worth, sim/loans): owes
+// replaced, nothing yet delivered of it, its good dropped; lent (a loan's) in the new measure.
+function rebook(st: State, id: number, owes: ObligationBase['owes'], lent?: number) {
+  const o = at(st, id);
+  o.owes = { ...owes };
+  o.delivered = 0;
+  delete o.good;
+  delete o.each;
+  if (lent !== undefined && 'lent' in o) o.lent = lent;
+}
 export {
+  rebook,
   X_PAGE as PAGE,
   measureOf,
   kind,

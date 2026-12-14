@@ -437,10 +437,17 @@ const UI_CLICKS = {
   cullstep: (d) => cullStep(d.kind, +d.d),
   // the Obligations tab (page/ui2pawn faceDebts): how much to repay, a sack at a time, and the repayment, the holder's verb repay
   repaystep: (d) => (ui.repay = { id: +d.k, n: Math.max(1, Math.min(+d.most, +d.n)) }),
+  // a loan of goods is repaid in its good, or (data-g, the grain it costs) in grain at the good's worth and the premium
   repay: (d, b, id) => {
-    const r = Sim.queue(st, st.player.pawn, { actor: id, verb: 'repay', target: +d.k, args: { n: +d.n } });
+    const args = d.g ? { n: +d.n, grain: true } : { n: +d.n },
+      r = Sim.queue(st, st.player.pawn, { actor: id, verb: 'repay', target: +d.k, args });
     ui.repay = null;
-    sayResult(r, `Repaid ${plural(+d.n, 'ration')} of grain: it is set down at the house for the lender to fetch.`);
+    const what = d.g
+      ? `${plural(+d.g, 'ration')} of grain`
+      : d.good
+        ? `${d.n} ${d.good}`
+        : `${plural(+d.n, 'ration')} of grain`;
+    sayResult(r, `Repaid ${what}: it is set down at the house for the lender to fetch.`);
   },
   cullplan: () => cullPlan(),
   fell: (d) =>
