@@ -66,7 +66,8 @@ declare module '../types.ts' {
   }
 }
 // house tile and first field cleared and its cottage built by the party's members from their old households, until the move founds the
-// household (the Decision "Move to …", sim/moving, into its plot as into any plot's); the site's jobs, their ends, the leader's stake on its tiles, and the leader who follows a dead one
+// household (the Decision "Move to …", sim/moving, into its plot as into any plot's); the site's jobs, their ends, the leader's stake
+// on its tiles, and the leader who follows a dead one
 
 // A site's plot: its tiles' steps and the cottage's stages, the open stage's index.
 interface SitePlot {
