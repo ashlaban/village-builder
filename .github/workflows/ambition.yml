@@ -2,7 +2,8 @@
 name: ambition
 on:
   push:
-    paths: ['.github/workflows/ambition.yml']
+    paths:
+      - '.github/workflows/ambition.yml'
 permissions:
   contents: read
 jobs:
@@ -16,12 +17,18 @@ jobs:
         arm: [main, branch]
     steps:
       - uses: actions/checkout@v4
-        with: { path: branch }
+        with:
+          path: branch
       - uses: actions/checkout@v4
-        with: { ref: main, path: main }
+        with:
+          ref: main
+          path: main
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with:
+          node-version: 22
       - run: cd ${{ matrix.arm }} && npm ci --silent
       - run: VBROOT=$PWD/${{ matrix.arm }} node branch/docs/mocks/grain-hours/sites.js ${{ matrix.seed }} 10 > out-${{ matrix.arm }}-${{ matrix.seed }}.json
       - uses: actions/upload-artifact@v4
-        with: { name: out-${{ matrix.arm }}-${{ matrix.seed }}, path: out-*.json }
+        with:
+          name: out-${{ matrix.arm }}-${{ matrix.seed }}
+          path: out-*.json
