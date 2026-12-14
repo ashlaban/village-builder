@@ -104,7 +104,27 @@ function surplusState() {
   // opinions a year of play leaves are an outcome (a cow bought rather than given moves them: sim/credit, 13 Dec 2026)
   v.alderman = hh.holder; // lint-allow: owner the test seats an alderman
   VB['sim/graph'].single(st, 'alderman', v.id, v.alderman);
+  betrothKids(st, hh);
   return { st, hh, f, plan, c };
+}
+// the grown children at home betrothed, each to an outsider: a head begins a torp for a child once betrothed (Kim, 14 Dec 2026)
+function betrothKids(st, hh) {
+  const used = new Set();
+  st.betrothals = [];
+  for (const id of VB['sim/records'].childrenOf(st, hh.holder)) {
+    const k = st.pawns[id];
+    if (!k.alive || k.household !== hh.id || k.age < 14) continue;
+    const m = st.pawns.find(
+      (q) => q.alive && q.age >= 18 && q.sex !== k.sex && q.household !== hh.id && !used.has(q.id),
+    );
+    if (!m) continue;
+    used.add(m.id);
+    st.betrothals.push(
+      k.sex === 'm'
+        ? { man: id, woman: m.id, home: hh.id, terms: {}, courted: false, since: st.t }
+        : { man: m.id, woman: id, home: hh.id, terms: {}, courted: false, since: st.t },
+    );
+  }
 }
 {
   const { st, hh, f, plan, c } = surplusState();
@@ -257,6 +277,14 @@ function surplusState() {
   assert.strictEqual(VB['sim/hands'].canHire(st, hh), false);
   P.reviewed(st, plan, c);
   assert.strictEqual(Projects.ownOf(st, hh.id), null, 'no project without idle hands or grain to hire');
+}
+
+// a grown child neither married nor betrothed waits: no torp begun for it yet (Kim, 14 Dec 2026)
+{
+  const { st, hh } = surplusState();
+  assert.ok(A.heirOf(st, hh)[0] !== null, 'betrothed: an heir for a torp');
+  st.betrothals = [];
+  assert.strictEqual(A.heirOf(st, hh)[0], null, 'unpromised: none yet');
 }
 
 // a member betrothed on the promise of a torp (Kim, 8 Dec 2026): its farm is the one project offered

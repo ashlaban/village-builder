@@ -9,7 +9,7 @@ import { emit, on } from './events.ts';
 import { targetOf } from './steps.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
-import { log, personEvent, fullName, atHousehold, isHolder } from './records.ts';
+import { log, personEvent, fullName, atHousehold, isHolder, spouseOf } from './records.ts';
 import * as Traits from './traits.ts';
 import * as Projects from './projects.ts';
 import { declareMaking, looks, makingOf } from './makings.ts';
@@ -155,6 +155,13 @@ function surplusOf(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, 
 // ready when the child is grown), holding no farm nor to have a plot, among those the custom of
 // inheritance ranks, past the first, who has the home farm (Kim, 8 Dec 2026: a torp is for the other grown children); null for none.
 // With the ranking's length.
+// Married (a living spouse) or betrothed: a head begins a torp for a child once it is promised in marriage (Kim, 14 Dec 2026: "try
+// betrothal"), so that it does not stand empty for years. heirWhy does not ask it: a betrothal on the promise of a torp reads heirWhy.
+// @reads st.betrothals: its owner sim/marriage (betrothedOf) is a layer above this module
+const wedOrBetrothed = (st: State, id: number) => {
+  const sp = spouseOf(st, id);
+  return (sp !== null && st.pawns[sp].alive) || (st.betrothals || []).some((b) => b.man === id || b.woman === id);
+};
 function heirOf(st: State, hh: Household): [number | null, number] {
   const ranking = heirRanking(st, hh);
   for (let i = 1; i < ranking.length; i++) {
@@ -163,6 +170,7 @@ function heirOf(st: State, hh: Household): [number | null, number] {
     if (
       p.alive &&
       atLeast(st, p, 'youth') &&
+      wedOrBetrothed(st, id) &&
       p.household === hh.id &&
       !isHolder(st, id) &&
       !hasPlot(st, id) &&
