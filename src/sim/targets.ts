@@ -77,6 +77,12 @@ function target(st: State, hh: Household, good: string) {
   const n = G ? G.level : undefined;
   return n === undefined ? need(st, hh, good) : n;
 }
+// The level household hh's head chose for a good in its plan, or undefined where it chose none (the maker's own default then holds).
+function chosen(st: State, hh: Household, good: string): number | undefined {
+  const P = st.plans && st.plans.households,
+    G = targetOf(P && P.get && P.get(hh.id), good);
+  return G ? G.level : undefined;
+}
 // The bounds of a good's target for household hh, [least, most]: 0 to its need (where finite) and what the place and the hands allow
 // beyond it; null for a good no household makes. Read by the head's verb and the page's view, never in a step.
 function bounds(st: State, hh: Household, good: string) {
@@ -225,6 +231,7 @@ export {
   hands,
   need,
   target,
+  chosen,
   lackWorth,
   bounds,
   view,

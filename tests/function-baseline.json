@@ -11,7 +11,7 @@
  "src/gen.ts:generate": 390,
  "src/sim/territory.ts:claimOutland": 69,
  "src/sim/herds.ts:spring": 89,
- "src/sim/hunger.ts:feedHousehold": 98,
+ "src/sim/hunger.ts:feedHousehold": 97,
  "src/sim/help.ts:askFood": 70,
  "src/sim/layout.ts:buildVillage": 94,
  "src/sim/expansion.ts:findSite": 62,
