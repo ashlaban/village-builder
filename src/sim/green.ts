@@ -23,6 +23,9 @@ import type { Post } from './kinds.ts';
 import { setStones } from './ground.ts';
 import { kind, jobs, sharedRule } from './tasks.ts';
 import * as Land from './land.ts';
+import { register, issue } from './commands.ts';
+import { agentWhy } from './questions.ts';
+import { makeProject } from './projectplans.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -182,7 +185,7 @@ function wellProject(st: State, v: Village) {
   if (!again) steps.push({ kind: 'sweep', place: t, hours: BUILD.sweepHours });
   return { what: 'villagewell', started: st.t, steps };
 }
-// The well's plan made (sim/routines, the alderman's order): told on the village's log.
+// The well's plan made (the alderman's order, digWell): told on the village's log.
 function wellBegun(st: State, v: Village, plan: ProjectPlan) {
   const again = plan.steps.length === 1;
   log(st, `${v.name} sets out to ${again ? 'rebuild its silted-up well' : 'dig a well on its green'}.`, {
@@ -495,6 +498,51 @@ Object.assign(KINDS.wellstone, {
   can: { source: (st: State, g: Goal) => stoneFree(st, g.job) },
 });
 jobs('sim/green', KINDS, { green: [400, ['village', 20]], wellstone: 410, well: 420, sweep: 430 });
+// ---- founding the village: the routine its meeting may choose (sim/routines' table holds it), and the well the alderman orders ----
+// found the village (Kim, 2 Dec: the meeting chooses to found the village, not "the green and well"): its green laid out and cleared
+// (VB-058), while the village has two or more occupied farms and no green, or its green is under way; weighed by the farms that would
+// gather there. The alderman may lay it out though the meeting has not chosen it (`ownCall`: the routine then joins the village's).
+// `review`: the village's review, its alderman acting: he lays out its green where a tile is found while its routines hold founding,
+// and, the green cleared, orders its well dug (or its silted-up well rebuilt) by the verb digWell, no routine asked.
+const FOUND = Object.freeze({
+  label: 'Found the village',
+  kinds: Object.freeze(['green']),
+  available: (st: State, v: Village) => wanted(st, v),
+  need: (st: State, v: Village) => houses(st, v).length,
+  ownCall: (st: State, v: Village) => wanted(st, v),
+  layout: {
+    name: 'green',
+    project: (st: State, v: Village, at = -1) => greenProject(st, v, at),
+    made: (st: State, v: Village, plan: ProjectPlan) => laidOut(st, v, plan),
+  },
+  review: (st: State, routines: string[], v: Village, a: number) => {
+    if (routines.includes('found') && greenProject(st, v))
+      issue(st, { actor: a, verb: 'layOut', target: v.id, args: { what: 'found' }, source: 'pawn' });
+    if (wellProject(st, v)) issue(st, { actor: a, verb: 'digWell', target: v.id, args: {}, source: 'pawn' });
+  },
+});
+// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
+declare module '../types.ts' {
+  interface VerbArgs {
+    digWell: Record<string, never>;
+  }
+}
+// digWell(village) (Kim, 2 Dec): the alderman orders the village's well dug on its green once the green is cleared, or its silted well
+// rebuilt (wellProject): the village's own project, as a household's well is its head's; no meeting's routine asked.
+register('digWell', {
+  name: 'Dig the well',
+  does: "The alderman orders the village's well dug or rebuilt.",
+  check: (st, c) =>
+    agentWhy(st, c.target, c.actor) ||
+    (wellProject(st, st.villages[c.target]) ? null : `village ${c.target} has no well to dig`),
+  run: (st, c) => {
+    const v = st.villages[c.target],
+      spec = wellProject(st, v);
+    if (!spec) throw new Error(`digWell: ${v.name} has no well to dig`);
+    const made = makeProject(st, 'village', v.id, spec);
+    if (made) wellBegun(st, v, made);
+  },
+});
 sharedRule('sim/green', 'village', 70, wellWork);
 export {
   KINDS,
@@ -503,11 +551,9 @@ export {
   greenOf,
   greenSite,
   greenProject,
-  laidOut,
-  wanted,
   houses,
   wellProject,
   dugOnce as wellOf,
-  wellBegun,
+  FOUND,
   seedVillageWells,
 };

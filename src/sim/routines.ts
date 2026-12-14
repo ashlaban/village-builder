@@ -68,15 +68,8 @@ const VILLAGE_ROUTINES: Readonly<Record<string, VillageRoutine>> = Object.freeze
       return n;
     },
   }),
-  // found the village (Kim, 2 Dec: the meeting chooses to found the village, not "the green and well"): its green laid out and cleared
-  // (VB-058), while the village has two or more occupied farms and no green, or its green is under way; weighed by the farms that would
-  // gather there. Its well is the alderman's own order once the green is cleared (sim/green wellProject, digWell below)
-  found: Object.freeze({
-    label: 'Found the village',
-    kinds: Object.freeze(['green']),
-    available: (st: State, v: Village) => Green.wanted(st, v),
-    need: (st: State, v: Village) => Green.houses(st, v).length,
-  }),
+  // found the village: sim/green's (its green laid out and cleared; its well the alderman's own order, digWell)
+  found: Green.FOUND,
   // work days (VB-120): while the village has a fence to close; weighed, as the green, by the farms that would turn out. Set only by a
   // meeting, for the coming year (Kim, 10 Nov): the founders' first routines hold none
   workdays: Object.freeze({
@@ -189,11 +182,7 @@ type Layout = {
   made: (st: State, v: Village, plan: ProjectPlan) => void;
 };
 const LAYOUTS: Record<string, Layout> = {
-  found: {
-    name: 'green',
-    project: (st: State, v: Village, at = -1) => Green.greenProject(st, v, at),
-    made: (st: State, v: Village, plan: ProjectPlan) => Green.laidOut(st, v, plan),
-  },
+  found: Green.FOUND.layout,
   commons: {
     name: 'common field',
     project: (st: State, v: Village) => Commons.project(st, v),
@@ -215,7 +204,6 @@ declare module '../types.ts' {
   interface VerbArgs {
     callWorkday: { day?: any; of?: any };
     layOut: { what?: any; tile?: number };
-    digWell: Record<string, never>;
     routines: { by?: any; routines?: any; village: number };
   }
 }
@@ -232,7 +220,9 @@ register('layOut', {
       at = c.args && typeof c.args.tile === 'number' ? c.args.tile : -1;
     if (!LAYOUTS[what]) return `there is nothing to lay out called ${what}`;
     return (
-      (what === 'found' && v && Green.wanted(st, v) ? agentWhy(st, c.target, c.actor) : routineWhy(st, c, what)) ||
+      (what === 'found' && v && Green.FOUND.ownCall(st, v)
+        ? agentWhy(st, c.target, c.actor)
+        : routineWhy(st, c, what)) ||
       (LAYOUTS[what].project(st, v, at)
         ? null
         : `there is no ${LAYOUTS[what].name} to lay out ${at >= 0 ? `at ${at}` : `in village ${c.target}`}`)
@@ -273,35 +263,11 @@ function wellWhy(st: State, pawn: number) {
   if (!f) return 'no farm';
   return refusal(st, { actor: pawn, verb: 'digWell', target: f.village, args: {}, source: 'player' });
 }
-// digWell(village) (Kim, 2 Dec): the alderman orders the village's well dug on its green once the green is cleared, or its silted well
-// rebuilt (sim/green wellProject): the village's own project, as a household's well is its head's; no meeting's routine asked.
-register('digWell', {
-  name: 'Dig the well',
-  does: "The alderman orders the village's well dug or rebuilt.",
-  check: (st, c) =>
-    agentWhy(st, c.target, c.actor) ||
-    (Green.wellProject(st, st.villages[c.target]) ? null : `village ${c.target} has no well to dig`),
-  run: (st, c) => {
-    const v = st.villages[c.target],
-      spec = Green.wellProject(st, v);
-    if (!spec) throw new Error(`digWell: ${v.name} has no well to dig`);
-    const made = makeProject(st, 'village', v.id, spec);
-    if (made) Green.wellBegun(st, v, made);
-  },
-});
 // The pawn who acts for village v now by its own rule: its alderman, at home and planned (VB-673), or null.
 const actorFor = (st: State, v: Village) => {
   const a = agentOf(st, v.id);
   return a !== null && !unplanned(st, a) ? a : null;
 };
-// A village's review while its routines hold founding and it has no green under way: its alderman lays out its green where a
-// tile is found (sim/green, VB-058).
-function greenStep(st: State, plan: VillagePlan, a: number) {
-  if (!plan.routines.includes('found')) return;
-  const v = st.villages[plan.holder.id];
-  if (Green.greenProject(st, v))
-    issue(st, { actor: a, verb: 'layOut', target: v.id, args: { what: 'found' }, source: 'pawn' });
-}
 // A village's review while its routines hold the commons (VB-100): its alderman lays out a common field where the village would make
 // one (sim/commons); the village store holds back the seed of its common fields not yet sown, alderman or none (the store's own rule).
 function commonsStep(st: State, plan: VillagePlan, a: number | null) {
@@ -413,16 +379,14 @@ register('routines', {
         : routinesWhy(c.args.routines)),
   run: (st, c) => setRoutines(st, c.args.village, c.args.routines, c.args.by),
 });
-// A village's review: the steps of its routines (greenStep, commonsStep, workdayStep), taken by its alderman, and his charge of the
+// A village's review: the steps of its routines (founding's, sim/green; commonsStep, workdayStep), taken by its alderman, and his charge of the
 // tar pit to a household (sim/tar, VB-673).
 function villageSteps(st: State, plan: VillagePlan) {
   const v = st.villages[plan.holder.id],
     a = actorFor(st, v);
   actsWaiting(st, v.id); // what the meeting decided while its alderman was away, carried out now he is back (VB-2130)
   if (a !== null) emit(st, 'routinesReviewed', { plan, v, a }); // the season's lots of its routines, and those done released (sim/levies, VB-1768)
-  if (a !== null) greenStep(st, plan, a);
-  if (a !== null && Green.wellProject(st, v))
-    issue(st, { actor: a, verb: 'digWell', target: v.id, args: {}, source: 'pawn' });
+  if (a !== null) Green.FOUND.review(st, plan.routines, v, a); // its green laid out, its well dug (sim/green)
   commonsStep(st, plan, a);
   if (a !== null) workdayStep(st, plan, a);
   if (a !== null) Tar.chargeStep(st, v, a);
