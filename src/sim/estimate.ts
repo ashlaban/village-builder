@@ -13,7 +13,7 @@ import * as Water from './water.ts';
 import { age, fullName, log, atFarm } from './records.ts';
 import * as Traits from './traits.ts';
 import * as Skills from './skills.ts';
-import { hasTeam, winterNeed } from './herds.ts';
+import { hasTeam, winterNeed, hayHeld } from './herds.ts';
 import * as Targets from './targets.ts';
 import * as Iron from './ironwork.ts';
 import { fieldKey } from './fieldwork.ts';
@@ -353,8 +353,7 @@ function workOfTarget(st: State, hh: Household, c: Cal, T: RecordStep) {
   }
   if (k.store === 'hay' && hh.farmstead !== null) {
     const need = Math.max(0, winterNeed(st, hh));
-    let held = hh.hay || 0;
-    for (const m of st.farmsteads[hh.farmstead].meadows) if (m.stage === 'mown') held += m.held;
+    const held = hayHeld(st, hh);
     const lack = k.level * need - held;
     if (!(lack > 0)) return null;
     return { kind: 'mow', lack, hours: (lack / 30) * (KINDS.mow.hours + KINDS.hay.hours) };

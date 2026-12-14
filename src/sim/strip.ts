@@ -16,7 +16,7 @@ import { DAY, SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
 import { targetOf, planFor } from './steps.ts';
 import { agentOf } from './questions.ts';
 import { fullName } from './records.ts';
-import { winterNeed } from './herds.ts';
+import { winterNeed, hayWinters } from './herds.ts';
 import * as Obligations from './obligations.ts';
 import { KINDS } from './kinds.ts';
 import * as Stores from './stores.ts';
@@ -445,7 +445,7 @@ function aboveTargets(st: State, hh: Household) {
   const need = winterNeed(st, hh),
     wood = W.seasons[cal(st.t).season];
   return [
-    need > 0 ? hh.hay / need >= targetOf(plan, 'hay').level : null,
+    need > 0 ? hayWinters(st, hh) >= targetOf(plan, 'hay').level : null,
     wood === null ? null : Stores.fuelFree(st, hh) >= wood,
   ];
 }

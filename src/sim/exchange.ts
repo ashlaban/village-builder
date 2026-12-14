@@ -22,7 +22,7 @@ import { addTie } from './ties.ts';
 import * as M_sim_traits from './traits.ts';
 import { book, balance, remember } from './relations.ts';
 import { MOOD, level as moodOf, word as moodWord } from './mood.ts';
-import { herdsOf, winterNeed } from './herds.ts';
+import { herdsOf, hayHeld, canSpare } from './herds.ts';
 import { payInAnimals } from './droving.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
@@ -549,17 +549,9 @@ function cowWanted(st: State, hh: Household) {
 // is met, and its winter's hay); giveAnimal checks it again when the animal is led away.
 function spares(st: State, hh: Household, kind: string) {
   if (hh.dissolved) return false;
-  let has = false,
-    cows = 0;
-  for (const hd of herdsOf(st, hh))
-    if (hd.species === 'cattle')
-      for (const h of hd.head) {
-        if (h.kind === kind) has = true;
-        if (h.kind === 'cow') cows++;
-      }
-  return (
-    has && (kind === 'cow' ? cows - 1 : cows) >= 1 && hh.hay >= winterNeed(st, hh) - HERD.hay[kind] * HERD.stallDays
-  );
+  let has = false;
+  for (const hd of herdsOf(st, hh)) if (hd.species === 'cattle' && hd.head.some((h) => h.kind === kind)) has = true;
+  return has && canSpare(st, hh, kind);
 }
 const worthOf = (kind: string) => Norms.norm('worth', 'cattle/' + kind); // the one table of customary worth (VB-299)
 VB.counter(
@@ -682,7 +674,7 @@ const KIND = {
     const w = wantOf(st, hh);
     if (!w || w.from === null || stalled(c)) return;
     const soon = stalled({ doy: (c.doy + HERD.want.leadAhead) % YEAR_DAYS });
-    if (soon && w.kind !== null && hh.hay < HERD.hay[w.kind] * HERD.stallDays) return;
+    if (soon && w.kind !== null && hayHeld(st, hh) < HERD.hay[w.kind] * HERD.stallDays) return;
     const from = st.households[w.from];
     if (from.dissolved || from.farmstead === null) return;
     post(`lead:h${hh.id}:${w.from}`, st.farmsteads[from.farmstead].house, { farm: f, from: w.from });

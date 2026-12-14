@@ -34,7 +34,7 @@ import { hoursBetween } from './villagehours.ts';
 import { raiseTie, SOCIAL } from './ties.ts';
 import { addValues, act } from './traits.ts';
 import { initRelations, recordsOf } from './relations.ts';
-import { herdsOf, winterNeed } from './herds.ts';
+import { herdsOf, hayWinters } from './herds.ts';
 import { aleStanding } from './stores.ts';
 import * as M_sim_obligations from './obligations.ts';
 import * as Dress from './dress.ts';
@@ -479,7 +479,7 @@ function refreshInterests(st: State, people: Pawn[] | null = null) {
         herds = herdsOf(st, hh);
       if (herds.length) {
         const full = herds.reduce((n, h) => n + (h.species === 'cattle' ? h.head.length : 0), 0) >= HERD.byre,
-          stacked = hh.hay > 2 * winterNeed(st, hh),
+          stacked = hayWinters(st, hh) > 2,
           lean = herds.some((h) => h.lean > 0);
         if (lean) set('stocking', { hay: 1 });
         else if (full || stacked) set('stocking', { herd: 1 });
