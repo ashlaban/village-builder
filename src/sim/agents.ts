@@ -204,6 +204,9 @@ function start(st: State, a: Agent, j: Job) {
   j.claims.push(a.id);
   a.job = j;
   delete a.homeward; // a task begun is no walk home
+  // a task begun ends the pawn's wait (a pastime, an idle pause): a head's call to one at its own time would otherwise leave the wait
+  // standing, and the pawn, its task done, waited it out against the rest of its day (founders seed 7, winter day 5: 2.5 h)
+  if (a.idleUntil > st.t) a.idleUntil = st.t;
   assign(a, 'full');
   rerate(st, j);
   const setOut = Methods.says(KINDS[j.kind], 'setOut'); // its method's (VB-1821)

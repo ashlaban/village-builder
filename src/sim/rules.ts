@@ -797,6 +797,8 @@ const TRAITS = Object.freeze({
   // judge: times the counter-story
   // a lie it knew better than gives of the liar (0.5 + honour; sim/stories). talk: times the chance to start a talk at
   // its turn (SOCIAL.talk.chance), at most 1; seek: times SOCIAL.seek. idleWait: times IDLE.wait (the design's 4 to 2 hours about its 3).
+  // ahead: times AHEAD, the chance a member through its day's list early gets ahead (the next task the head would give it, else
+  // practice at its craft; Kim, 14 Dec; sim/day getAhead).
   // malleability: times a custom's malleability in its attitudes' drift; cause: times the chance to take up a cause. recover: times
   // HEALTH.recover (2.5 to 3.5). Temper acts through chemistry and the quarrel (SOCIAL.chemistry, SOCIAL.talk.quarrel); wits and
   // husbandry through a head's skill (sim/traits).
@@ -810,7 +812,7 @@ const TRAITS = Object.freeze({
       judge: Object.freeze([0.5, 1.5]),
     }),
     sociability: Object.freeze({ talk: Object.freeze([0.5, 1.5]), seek: Object.freeze([0.5, 1.5]) }),
-    diligence: Object.freeze({ idleWait: Object.freeze([4 / 3, 2 / 3]) }),
+    diligence: Object.freeze({ idleWait: Object.freeze([4 / 3, 2 / 3]), ahead: Object.freeze([0.4, 1.6]) }),
     openness: Object.freeze({ malleability: Object.freeze([0.5, 1.5]), cause: Object.freeze([0, 2]) }),
     body: Object.freeze({ recover: Object.freeze([2.5 / 3, 3.5 / 3]) }),
   }),

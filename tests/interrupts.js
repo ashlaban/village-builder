@@ -1,6 +1,6 @@
 // @suite integration
 // More urgent work interrupts a job (VB-107; VB-466: when the head allots the day anew): a son hoeing leaves the field for the woods when the woodpile nearly runs out
-// (the wood trip's worth, sim/value), and the field keeps its progress; the farmer keeps hoeing (his firewood bid stays under 1.5 × his hoeing + 1);
+// (the wood trip's worth, sim/value), and the field keeps its progress; the farmer keeps hoeing, or goes to the task heading his list;
 // a job the pawn would finish within the hour is not left.
 const VB = require('../src/load.js'),
   G = VB.gen,
@@ -64,7 +64,13 @@ function morning() {
     st.jobs.get(field.key) === field && field.done >= done && !field.claims.includes(son.id),
     'the field job lost its place or progress',
   );
-  check(farmer.job && farmer.job.kind === 'plow', `the farmer left hoeing (${farmer.job && farmer.job.kind})`);
+  // the farmer keeps hoeing, or goes to the task heading his list (the head's plan; since the plan counts a task's loads and the
+  // household's cart, 14 Dec, the head may give the second wood trip to the farmer): never to work the plan did not give him
+  const flist = st.plans.households.get(hh.id).day.lists[farmer.id] || [];
+  check(
+    farmer.job && (farmer.job.kind === 'plow' || farmer.job.key === flist[0]),
+    `the farmer left hoeing for work his list does not head (${farmer.job && farmer.job.key}; list ${flist.join(',')})`,
+  );
 }
 {
   const { st, hh, son } = morning(),

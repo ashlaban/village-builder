@@ -123,6 +123,13 @@ const holds = (st: State, hh: Household, id: number) => {
   const c = cartOf(st, hh, id);
   return c ? (c.kind === 'ox' ? TRAVEL.cart : TRAVEL.hand) : 0;
 };
+// What household hh's best cart carries a trip and its pace, as its head reckons a task's trips (sim/estimate tripsOf; Kim, 14 Dec): an
+// ox cart's TRAVEL.cart at the ox's pace, else a hand cart's TRAVEL.hand; {load: 0, pace: TRAVEL.pace.back} with none (a back load).
+function bestCart(hh: Household) {
+  const ox = hh.carts.some((c) => c.kind === 'ox');
+  if (ox) return { load: TRAVEL.cart, pace: TRAVEL.pace.ox };
+  return hh.carts.length ? { load: TRAVEL.hand, pace: TRAVEL.pace.hand } : { load: 0, pace: TRAVEL.pace.back };
+}
 // The pawn is released on the road with its load: the cart it has out stands where it is (tile, x, y), with the team that drew it (VB-649);
 // that cart, or null when it had none. Its fetching is the lying load the caller puts down.
 type Stand = { tile: number; x: number; y: number };
@@ -427,6 +434,7 @@ jobs('sim/carts', KINDS, { leftCart: 630, cart: 640, mendcart: [650, ['farmAfter
 export {
   KINDS,
   CART,
+  bestCart,
   takeUp,
   loads,
   take,

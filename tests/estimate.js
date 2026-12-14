@@ -51,8 +51,8 @@ const c = Sim.cal(st.t);
 Jobs.refreshJobs(st, c, true);
 // the spring's hoeing goes from the board (its fields stand under a crop), so that the reaping is the field work of the day
 for (const x of [...st.jobs.values()]) if (x.kind === 'plow') VB['sim/agents'].dropJob(st, x);
-const reaps = [...st.jobs.values()].filter((x) => x.kind === 'reap'),
-  j = reaps[0];
+const reaps = [...st.jobs.values()].filter((x) => x.kind === 'reap');
+let j = reaps[0];
 assert.ok(reaps.length >= 2, 'the ripe fields are to be reaped');
 const norm = CROPS.barley.hours.reap;
 assert.strictEqual(j.hours, Math.round(norm * 1.5), `a heavy crop: ${j.hours} hours, a normal one's ${norm}`);
@@ -69,8 +69,21 @@ const as = (s) => {
 const poor = 0.2,
   good = 0.9;
 as(poor);
+// the reaping the poor head's own miss (ESTIMATE.miss, drawn from the task, the head and the day; Kim, 14 Dec) moves least, so that what
+// it does not reckon with stands out: the mechanism under test here is the causes reckoned with, not the miss
+j = reaps.reduce((a, b) =>
+  Math.abs(E.estimate(st, head, a, [head]).miss - 1) <= Math.abs(E.estimate(st, head, b, [head]).miss - 1) ? a : b,
+);
+assert.ok(
+  Math.abs(E.estimate(st, head, j, [head]).miss - 1) < 0.05,
+  'a reaping the poor head misjudges little on its own',
+);
 const ep = E.estimate(st, head, j, [head]);
-assert.ok(near(ep.work, norm), `the poor head sees a normal crop: ${ep.work}`);
+// a poor head's own miss on the task (ESTIMATE.miss; Kim, 14 Dec) is a factor on the work it sees, drawn from the task, the head and the day
+assert.ok(
+  ep.miss > 0 && near(ep.work / ep.miss, norm),
+  `the poor head sees a normal crop: ${ep.work} (miss ${ep.miss})`,
+);
 assert.deepStrictEqual(ep.unseen, ['health', 'size', 'skill'], 'and reckons with none of the three');
 as(good);
 const eg = E.estimate(st, head, j, [head]);
@@ -91,8 +104,13 @@ plan.head.bias.hours = 1;
 as(poor);
 j.done = norm;
 const seen = E.estimate(st, head, j, [head]);
-assert.ok(near(seen.work, j.hours - norm), `past what it reckoned, the head sees the rest: ${seen.work}`);
-assert.ok(near(seen.lo, seen.mid) && near(seen.hi, seen.mid), 'and is no longer in doubt');
+{
+  const b = norm * ep.miss,
+    f = Math.min(1, norm / b),
+    want = b * (1 - f) + j.hours * f - norm;
+  assert.ok(near(seen.work, want), `past what it reckoned, the head sees the rest: ${seen.work} (${want})`);
+  if (f === 1) assert.ok(near(seen.lo, seen.mid) && near(seen.hi, seen.mid), 'and is no longer in doubt');
+}
 j.done = 0;
 // nothing written by reading
 const before = JSON.stringify([st.rng, plan]);
@@ -133,7 +151,7 @@ const handsFor = (s) => {
 const dp = handsFor(poor),
   dg = handsFor(good);
 assert.ok(
-  near(dp.work, norm) && near(dg.work, j.hours),
+  near(dp.work, norm * ep.miss) && near(dg.work, j.hours),
   `the day sees ${dp.work} hours (poor head) and ${dg.work} (good head)`,
 );
 const nPoor = dp.n,
@@ -149,7 +167,7 @@ const miss = (s) => {
   as(s);
   VB['sim/day'].allot(st, hh, c);
   const n = st.record.length;
-  emit(st, 'windowMissed', { farm: f, field: f.fields[0], kind: 'reap', why: 'frost took the barley' });
+  emit(st, 'windowMissed', { farm: f, field: j.field, kind: 'reap', why: 'frost took the barley' });
   return st.record.slice(n).filter((e) => e.kind === 'misjudged');
 };
 const told = miss(poor);

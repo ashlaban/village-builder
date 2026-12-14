@@ -1243,6 +1243,9 @@ Methods.trip(KINDS.quarry, 'stone', {
   deliver: stoneHome,
 });
 // the timber and the grain left lying, brought home on a cart where one is free and the pile is more than a back load (VB-1814)
+// the timber of the owner's left lying, in loads: the plan's reckoning of its trips (sim/estimate tripsOf)
+KINDS.leftTimber.carried = (st: State, j: Job) =>
+  (Lying.ownedPiles(st, j.owner) || []).reduce((n, l) => n + (l.kind === 'leftTimber' ? l.n : 0), 0);
 Methods.bring(KINDS.leftTimber, 'leftTimber', {
   cart: true,
   back: TRAVEL.load,

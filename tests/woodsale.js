@@ -14,7 +14,9 @@ const st = tinyState(
     { at: [8, 6], farms: 3 },
     { at: [33, 6], farms: 3 },
   ],
-  { seed: 1 }, // 4 before house sites were scored from the 3 best fields around them (its far farms spread out and no order was met)
+  // 3 since members through their list get ahead (Kim, 14 Dec): seeds 1-8 meet an order on 3 of 8 before and after (1 before, 3 both);
+  // 1 before that, 4 before house sites were scored from the 3 best fields around them (its far farms spread out and no order was met)
+  { seed: 3 },
 );
 const [near, far] = st.villages;
 assert(near.wood.length > 0, 'the near village has a wood');
