@@ -15,7 +15,7 @@ import {
   landFactor,
 } from './crops.ts';
 import { bfs, hexSteps, cutsOff, rimFull } from './hex.ts';
-import { siteFetch } from './water.ts';
+import { siteCarry, carryRank } from './carry.ts';
 import { drawnName, nameVillages, nameFarms, loneFarmName } from './names.ts';
 import * as M_sim_walking from './walking.ts';
 import { PATHS, walkable } from './walking.ts';
@@ -120,65 +120,6 @@ function houseScore(w: World, t: number, d: number, touch: number) {
     (1.5 * w.stones[t]) / 255 -
     (b === B.MARSH ? 2 : b === B.HILLS ? 0.5 : b === B.FOREST || b === B.PINE ? 0.5 : 0)
   );
-}
-// @tunable FARM_SITE (Kim, 14 Dec 2026: a house site scored in days of survival per hour, as a field's and a meadow's; values Proposed):
-// the walks out and back to each field a year (`trips`, as sim/fieldplans SITE.trips); `fields`, the block a site is scored by where no
-// fields are laid yet (siteWorth: a new farm's three, as the generator's), and `people`, those its water is fetched for (a couple).
-const FARM_SITE = { trips: 10, fields: 3, people: 2 };
-const sitePeople = () => FARM_SITE.people;
-const REF = CROPS.barley; // the reference crop, as a field's site is reckoned before the crops are drawn (sim/fieldplans siteScore)
-let refWork = 0;
-for (const h of Object.values(REF.hours)) refWork += h;
-const grainOf = (w: World, t: number) => REF.yield * landFactor('barley', fertility(w, t), wetLoss(w, t));
-// What a farm whose house is h and whose fields are `block` gives and costs a year: {grain, hours}, the grain its fields give (the
-// reference crop, on their land) and the hours: their work, the walks out to them, and the day's water, `fetch` hours a day (the
-// green's well; plotFetch). The house's own tile counts for nothing (Kim, 14 Dec 2026: a site is scored from its surroundings).
-function farmWorth(w: World, h: number, block: number[], fetch: number) {
-  let grain = 0,
-    hours = YEAR_DAYS * fetch;
-  for (const t of block) {
-    grain += grainOf(w, t);
-    hours += refWork + (2 * FARM_SITE.trips * hexSteps(w, h, t)) / SPEED;
-  }
-  return { grain, hours };
-}
-// A farm's worth in rations an hour (farmWorth's grain over its hours); a household's days a ration (sim/value foodDays) is the same for
-// every site it weighs, so the order is that of days of survival an hour. The generator's and a plot's, alike (Kim: one logic).
-function farmScore(w: World, h: number, block: number[], fetch: number) {
-  const { grain, hours } = farmWorth(w, h, block, fetch);
-  return Math.max(grain, 1e-6) / hours; // where the land gives nothing, the fewer hours the better
-}
-// The worth of a farm whose fields may lie on `near` ([tile, steps out to it]): the FARM_SITE.fields of them best by grain an hour of
-// their own work and walk, a full farm reckoned where fewer lie (Kim, 14 Dec 2026: where free land is scarce the site is the worse): each
-// field missing is a field's work and the walk to the edge of reach (FIELD_REACH) for no grain. With the day's water, `fetch` hours.
-// {grain, hours, score, block}: farmWorth's and farmScore's, and the fields counted, best first.
-function blockWorth(near: [number, number][], w: World, fetch: number) {
-  const walk = (d: number) => refWork + (2 * FARM_SITE.trips * d) / SPEED,
-    ranked = near.map(([t, d]) => [t, d, grainOf(w, t) / walk(d)]).sort((a, b) => b[2] - a[2] || a[0] - b[0]),
-    block = ranked.slice(0, FARM_SITE.fields);
-  let grain = 0,
-    hours = YEAR_DAYS * fetch + (FARM_SITE.fields - block.length) * walk(FIELD_REACH);
-  for (const [t, d] of block) {
-    grain += grainOf(w, t);
-    hours += walk(d);
-  }
-  return { grain, hours, score: Math.max(grain, 1e-6) / hours, block: block.map(([t]) => t) };
-}
-// Tile h as a house site, scored from the land round it (the Site overlay, page/sitescore): the tiles within FIELD_REACH steps, not h,
-// that a field may lie on and `free` allows (blockWorth), and the water a couple fetches there, `fetch` hours a day (by default sim/water
-// siteFetch: fresh water by the land's walk, or a well of its own; a caller that knows of a village's well gives the less). blockWorth's
-// {grain, hours, score, block}, or null where no house can stand or no field lies within reach. Cost: the tiles within FIELD_REACH steps (61).
-function siteWorth(
-  w: World,
-  h: number,
-  free: (t: number) => boolean = () => true,
-  fetch = siteFetch(w, h, FARM_SITE.people),
-) {
-  if (!farmable(w, h) || !free(h)) return null;
-  const near: [number, number][] = [];
-  for (const [t, d] of bfs(w, h, FIELD_REACH, () => true).dist)
-    if (d > 0 && farmable(w, t) && free(t)) near.push([t, d]);
-  return near.length ? blockWorth(near, w, fetch) : null; // no field within reach: no site
 }
 // cleared: a wooded site, and the wooded land round it, read as the meadow it becomes when grubbed (a new village's site, VB-786).
 function siteScore(w: World, c: number, cleared = false) {
@@ -364,8 +305,8 @@ function findSite(
 // tile one of its fields, so the village grows out past the fields of its first farms); it keeps off
 // stony and wet ground, and would rather have open ground on most sides than neighbours on all: touching one house costs nothing,
 // each one more costs `crowd` (houseScore orders the sites to try). Of the `tries` best such sites, the house stands where its farm is
-// worth most, in days of survival an hour (farmScore: the grain of the block of fields it would take, placeFields, for their work, the
-// walks out to them and the day's water from the green's well, less its own tile's grain; Kim, 14 Dec 2026). Its fields lie
+// carries its household with the fewest hours a person a year (sim/carry siteCarry, Kim, 14 Dec 2026: the fields within FIELD_REACH
+// best first, the fishing, the walk to them and the day's water from the green's well; the meadows come later, in play). Its fields lie
 // no nearer the green than the house, so the green stays the village's centre, and off the ring round the green, which stays open;
 // a site whose fields find no room, or only ground too poor to feed a household (`land`), is no site. The village has no laid
 // street: its lanes wear in where its people walk (sim/paths). fieldsAt, yards (the ground kept open: the tiles round a green) and
@@ -384,6 +325,9 @@ const outwardOf = (fromGreen: Map<number, number>, h: number) => (t: number) => 
   const g = fromGreen.get(h); // a site is within reach of the green
   return g !== undefined && (fromGreen.get(t) ?? Infinity) >= g;
 };
+// What house site t carries among the land `used` so far, as sim/carry ranks it; its water `fetch` hours a day (the green's well).
+const siteRank = (w: World, t: number, used: Set<number>, fetch: number) =>
+  carryRank(siteCarry(w, t, FIELD_REACH, (j) => j === t || !used.has(j), fetch));
 function buildVillage(
   w: World,
   used: Set<number>,
@@ -459,7 +403,7 @@ function buildVillage(
         const fields = placeFields(w, used, t, 3, yards, outward(t), false, center);
         used.delete(t);
         if (!fields || worth(fields) < HOUSE.land) continue;
-        const sc = farmScore(w, t, fields, (2 * (reach.get(t) ?? HOUSE.reach)) / SPEED);
+        const sc = siteRank(w, t, used, (2 * (reach.get(t) ?? HOUSE.reach)) / SPEED);
         if (sc > bs) {
           bs = sc;
           best = [t, fields];
@@ -725,10 +669,6 @@ export {
   placeFields,
   siteScore,
   houseScore,
-  farmScore,
-  siteWorth,
-  blockWorth,
-  sitePeople,
   nameVillages,
   makeFarmstead,
   findSite,

@@ -13,7 +13,7 @@ require('./help.js')(__filename);
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim,
-  C = VB['sim/carry'];
+  C = VB['sim/livelihood'];
 const SIZES = { probe: [36, 26], tiny: [120, 85], small: [180, 130], medium: [280, 200], large: [380, 270] };
 const args = process.argv.slice(2),
   opt = (name, dflt) => {

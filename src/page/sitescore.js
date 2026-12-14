@@ -1,12 +1,13 @@
-// @sys page/sitescore: the Site overlay (Kim, 14 Dec 2026): each tile shaded by its worth as a house site, scored from the land round it
-// (sim/layout siteWorth), with a small label per tile near the played farm: the grain a year its farm would give and, greyed, the hours a
-// year it would cost
-// ---- the Site overlay ----
-// A tile's worth is sim/layout siteWorth's: the best three tiles a field may lie on within a farm's reach (FIELD_REACH), not the house's
-// own, their grain a year (barley on their land) over the hours a year (their work, the walks out to them, a couple's day's water). Land
-// in use (a house, a field, a meadow, the green) is no site and lends no field. The shade is a place on one ramp (viridis, poor to good)
-// by the worth's place between the poorest and the best site on the map. The worths change only with the land in use, so the map is
-// scored again at most every HSSITE_EVERY seconds and drawn again only when a tile's band changed.
+// @sys page/sitescore: the House sites overlay (Kim, 14 Dec 2026): each tile shaded by what it carries as a house site (sim/livelihood
+// siteCarried: the hours a person a year that feeding a household takes there), with a small label per tile near the played farm
+// ---- the House sites overlay ----
+// A tile's worth is sim/carry's: the household of CARRY.people fed from the ways to food round the site (its fields within reach, not the
+// house's own tile, the fishing, the meadows it could make) filled best first, with the day's water. The label: the hours a person a
+// year, and greyed the ways it fills (fields, fish, meadow); a site that cannot carry the household is labelled with why (no land,
+// more fields than two hands can till, more hours than they can work) and shaded the poorest. Land in use (a house, a field, a meadow,
+// the green) is no site and lends nothing. The shade is a place on one ramp (viridis, poor to good) between the most hours and the
+// fewest on the map. Scoring the map takes a few hundred milliseconds on a small map, so it is scored again only when the land in use
+// changed (checked every HSSITE_EVERY seconds), and drawn again only when a tile's band changed.
 const HSSITE_RAMP = [0x440154, 0x46327e, 0x365c8d, 0x277f8e, 0x1fa187, 0x4ac16d, 0xa0da39, 0xfde725], // poor to good (viridis)
   HSSITE_EVERY = 5,
   HSSITE_STEPS = 6;
@@ -16,12 +17,14 @@ let hsSiteG = null,
   hsSiteFor = null,
   hsSiteBand = null,
   hsSiteWorths = null,
-  hsSiteRange = [0, 0];
-// Every tile's worth as a house site: [tile, {grain, hours, score}] for the tiles where a house may stand, with the map's least and most.
-// The day's water of a couple at tile i: the less of the land's own (sim/water siteFetch) and the walk to a village's well, by the steps.
+  hsSiteRange = [0, 0],
+  hsSiteUsed = -1;
+// Every tile's worth as a house site: [tile, Carry] for the tiles where a house may stand, with the map's least and most hours a person.
+// The day's water of the household at tile i: the less of the land's own (sim/water siteFetch) and the walk to a village's well.
 function hsSiteFetch(i, wells) {
   const Wa = VB['sim/water'],
-    n = VB['sim/layout'].sitePeople(),
+    P = VB['sim/carry'].CARRY.people,
+    n = P.adults + P.children,
     { hexSteps } = VB['sim/hex'],
     speed = VB['sim/rules'].SPEED;
   let f = Wa.siteFetch(w, i, n);
@@ -29,7 +32,7 @@ function hsSiteFetch(i, wells) {
   return f;
 }
 function hsSiteScores() {
-  const L = VB['sim/layout'],
+  const Lv = VB['sim/livelihood'],
     free = (t) => !st || !st.used.has(t),
     wells = st
       ? st.villages
@@ -40,22 +43,29 @@ function hsSiteScores() {
   let lo = Infinity,
     hi = -Infinity;
   for (let i = 0; i < w.N; i++) {
-    const s = L.siteWorth(w, i, free, hsSiteFetch(i, wells));
+    const s = st ? Lv.siteCarried(st, i, free, hsSiteFetch(i, wells)) : null;
     if (!s) continue;
     out.set(i, s);
-    lo = Math.min(lo, s.score);
-    hi = Math.max(hi, s.score);
+    if (s.perPerson === null) continue;
+    lo = Math.min(lo, s.perPerson);
+    hi = Math.max(hi, s.perPerson);
   }
   return { out, lo, hi };
 }
+// fewer hours the better: the fewest at the ramp's top; a site that carries nobody at its foot
 const hsSiteBandOf = (v, lo, hi) =>
-  Math.max(0, Math.min(HSSITE_RAMP.length - 1, Math.floor(((v - lo) / (hi - lo || 1)) * HSSITE_RAMP.length)));
+  v === null
+    ? 0
+    : Math.max(0, Math.min(HSSITE_RAMP.length - 1, Math.floor(((hi - v) / (hi - lo || 1)) * HSSITE_RAMP.length)));
 function hsDrawSites() {
   if (!w) return;
   hsSiteAt = time;
+  const usedNow = st ? st.used.size : 0;
+  if (hsSiteFor === w && hsSiteWorths && usedNow === hsSiteUsed) return;
+  hsSiteUsed = usedNow;
   const { out, lo, hi } = hsSiteScores(),
     band = new Uint8Array(w.N).fill(255);
-  for (const [i, s] of out) band[i] = hsSiteBandOf(s.score, lo, hi);
+  for (const [i, s] of out) band[i] = hsSiteBandOf(s.perPerson, lo, hi);
   hsSiteWorths = out;
   hsSiteRange = [lo, hi];
   if (hsSiteFor === w && hsSiteBand && band.every((b, i) => b === hsSiteBand[i])) return;
@@ -76,16 +86,16 @@ function hsDrawSites() {
   });
   hsSiteKey();
 }
-// The worth as the key and the labels give it: rations of grain an hour.
-const hsSiteNumber = (v) => (v >= 10 ? String(Math.round(v)) : v.toFixed(1));
+// Why a site carries nobody, in a word.
+const HSSITE_SHORT = { land: 'no land', fields: 'few hands', hands: 'few hands' };
 function hsSiteKey() {
   const [lo, hi] = hsSiteRange,
     sw = (c) => `<i class="rock" style="background:${hex6(c)};opacity:0.6"></i>`;
   $('siteKey').innerHTML =
     '<h2 class="menu-label">House sites</h2><ul>' +
-    `<li>${sw(HSSITE_RAMP[0])} poorest, ${hsSiteNumber(lo)} ${goodIcon('grain')} an hour</li>` +
-    `<li>${sw(HSSITE_RAMP[HSSITE_RAMP.length - 1])} best, ${hsSiteNumber(hi)} ${goodIcon('grain')} an hour</li></ul>` +
-    '<p>A farm here: its three best fields within reach, not the house tile. Label: grain a year, (hours a year).</p>';
+    `<li>${sw(HSSITE_RAMP[HSSITE_RAMP.length - 1])} best, ${Math.round(lo)}h a person a year</li>` +
+    `<li>${sw(HSSITE_RAMP[0])} poorest, ${Math.round(hi)}h, or feeds nobody</li></ul>` +
+    '<p>Hours a person a year to feed a household of five here. Label: hours, (what feeds it).</p>';
 }
 function hsSetSites(on) {
   hsSiteOn = on;
@@ -99,9 +109,13 @@ function hsRefreshSites() {
 function hsResetSites() {
   hsSiteFor = null;
   hsSiteWorths = null;
+  hsSiteUsed = -1;
   if (hsSiteG) hsSiteG.clear();
   if (hsSiteOn) hsDrawSites();
 }
+// The ways a site's food comes from, as icons: grain for fields, fish, and butter for the meadows' herd.
+const HSSITE_ICON = { field: 'grain', fish: 'fish', meadow: 'butter' };
+const hsSiteWays = (s) => s.used.map((u) => goodIcon(HSSITE_ICON[u.kind] || u.kind)).join('');
 // ---- the labels: the tiles within HSSITE_STEPS steps of the played farm's house, as marks on the land (page/ui2land landMarks) ----
 let hsSiteNear = { house: -1, tiles: [] };
 function hsSiteMarks(f) {
@@ -118,7 +132,10 @@ function hsSiteMarks(f) {
       id: `s${i}`,
       tile: i,
       cls: 'u2-ylab',
-      html: `<span>${Math.round(s.grain)}${goodIcon('grain')}</span><span class="dull">(${Math.round(s.hours)}h)</span>`,
+      html:
+        s.perPerson === null
+          ? `<span class="dull">${HSSITE_SHORT[s.short] || s.short}</span>`
+          : `<span>${Math.round(s.perPerson)}h</span><span class="dull">(${hsSiteWays(s)})</span>`,
     });
   }
   return out;
