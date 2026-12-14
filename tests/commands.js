@@ -1394,6 +1394,7 @@ console.log(
     'placeWhy',
     'greenWhy', // why the played alderman may not lay out the village's green at a tile (sim/routines; the build mode)
     'wellWhy', // why the played alderman may not order the village's well (sim/routines; the build mode)
+    'wellCare', // the played household's well: its silt and the command that keeps it, with why not (sim/routines; page/ui2well)
     'moveCost',
     'farmView',
     'boatUntarred',
