@@ -198,6 +198,16 @@ function world(playHead) {
   check(!VB['sim/torpgrant'].granteesOf(st, hh, p).includes(heir), 'grown but neither married nor betrothed: not yet');
   st.betrothals = was;
 }
+{
+  // a head not played keeps a roofed torp while its child may yet take it, grown and wed: not handed on meanwhile (Kim, 14 Dec 2026)
+  const { st, hh, heir, p } = world(false);
+  st.betrothals = [];
+  finishCottageStage(st, p);
+  const homes = st.households.length;
+  VB['sim/decisions'].reviewDecisions(st, hh.holder);
+  check(Projects.projectsOf(st, 'household', hh.id).includes(p), 'the torp waits for its child to wed');
+  check(st.households.length === homes && st.pawns[heir].household === hh.id, 'no household founded for it meanwhile');
+}
 if (failed) {
   console.error(`torpgrant: ${failed} failed`);
   process.exit(1);

@@ -57,8 +57,7 @@ const roofed = (p: ProjectPlan) => cottageAt(p) >= 3;
 // Who may be granted torp p of household hh: the child it was cleared for (plot.to, else its intended) first, then any other grown
 // child of the head living in the household (Kim, 11 Dec 2026: a torp held back from one may go to a third or fourth child); each one
 // alive, of age and married or betrothed (a torp begun for a youth waits roofed until it is grown and wed: Kim, 13-14 Dec 2026), neither it
-// nor its spouse holding a farm
-// (sim/holding).
+// nor its spouse holding a farm (sim/holding). `now` false: also the children who may take it once grown and wed, for whom it waits.
 const meantOf = (p: ProjectPlan) => p.to ?? p.intended;
 // Married (a living spouse), or betrothed: a torp is granted to a couple, not to one alone (Kim, 14 Dec 2026: the grant waits); the
 // betrothed on the promise of a torp marry once it is theirs (sim/betrothal), so their betrothal counts.
@@ -67,13 +66,13 @@ const wedOrPromised = (st: State, id: number) => {
   const sp = spouseOf(st, id);
   return (sp !== null && st.pawns[sp].alive) || (st.betrothals || []).some((b) => b.man === id || b.woman === id);
 };
-function granteesOf(st: State, hh: Household, p: ProjectPlan): number[] {
+function granteesOf(st: State, hh: Household, p: ProjectPlan, now = true): number[] {
   const free = (id: number) =>
-    st.pawns[id].alive && ofAge(st, st.pawns[id]) && wedOrPromised(st, id) && !landed(st, id);
+    st.pawns[id].alive && (!now || (ofAge(st, st.pawns[id]) && wedOrPromised(st, id))) && !landed(st, id);
   const meant = meantOf(p),
     first = meant !== undefined && meant !== null && free(meant) ? [meant] : [];
   const others = childrenOf(st, hh.holder).filter(
-    (id) => id !== meant && st.pawns[id].household === hh.id && st.pawns[id].role !== 'child' && free(id),
+    (id) => id !== meant && st.pawns[id].household === hh.id && (!now || st.pawns[id].role !== 'child') && free(id),
   );
   return first.concat(others).slice(0, GRANT.choices);
 }
@@ -154,11 +153,12 @@ function bookHerd(st: State, to: number, from: number) {
 VB.counter('torpsGranted', 'Torps granted by their heads to a child through the Decision grant (sim/torpgrant)');
 
 // A head not played grants by its judgement at its season review (sim/decisions reviewDecisions, VB-1793): a torp roofed for a child
-// waits until it does. A roofed torp nobody can take is handed on as before (sim/cottage: it passes to the village or stands empty).
+// waits until it does, and while a child of the head may yet take it once grown and wed. A roofed torp nobody can take is handed
+// on as before (sim/cottage: it passes to the village or stands empty).
 function handOnUntaken(st: State, hh: Household) {
   if (hh.dissolved || hh.holder === null || played(st, hh.holder)) return;
   for (const p of [...torpsOf(st, hh)])
-    if (roofed(p) && granteesOf(st, hh, p).length === 0)
+    if (roofed(p) && granteesOf(st, hh, p, false).length === 0)
       issue(st, {
         actor: null,
         verb: 'finishCottage',
