@@ -184,8 +184,9 @@ const fetchOf = (steps) => {
   // the farm has stood for years, so it starts with a well of its own where its ground has one (At the start)
   check(w.fresh[f.house] === FRESH.WELL, 'a farm that has stood far from water starts with a well on its house tile');
   check(
-    Water.sourceOf(st, f).tile === f.house && near(Sim.waterOf(st, f).hours, WATER.draw),
-    'and draws there, in the drawing alone',
+    Water.sourceOf(st, f).tile === f.house &&
+      near(Sim.waterOf(st, f).hours, WATER.draw * Water.drawSlow(st, f.house, f)),
+    'and draws there, in the drawing alone (the slower as a well of its age has silted: sim/wells WELL_KEEP.slow)',
   );
   // without it: none in reach
   w.fresh[f.house] = FRESH.NONE; // a test's write
