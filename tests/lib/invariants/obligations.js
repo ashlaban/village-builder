@@ -20,9 +20,7 @@ module.exports = function check(st, bad, $) {
     all.forEach((o) => {
       const i = o.id,
         at = `obligation ${i}`,
-        n =
-          o.owes &&
-          (o.owes.rations !== undefined ? o.owes.rations : o.owes.days !== undefined ? o.owes.days : o.owes.hours);
+        n = o.owes && o.owes[O.measureOf(o)];
       if (!(Number.isInteger(i) && i >= 0 && i < st.obligationSeq))
         bad.push(`${at}: id ${o.id} of ${st.obligationSeq}`);
       if (!O.kind(o.kind) || !STATUS.includes(o.status)) bad.push(`${at}: kind ${o.kind}, status ${o.status}`);
@@ -30,6 +28,8 @@ module.exports = function check(st, bad, $) {
         bad.push(`${at}: delivered ${o.delivered} of ${n}`);
       if ((o.status === 'met') !== o.delivered >= n - 1e-9)
         bad.push(`${at}: ${o.status} with ${o.delivered} of ${n} delivered`);
+      if ((o.owes && o.owes.goods !== undefined) !== (typeof o.good === 'string'))
+        bad.push(`${at}: owes goods without its good, or a good without goods owed`); // a loan of goods (sim/loans)
       if (o.kind === 'days') {
         // VB-462: days owed: a source
         if (!['debt', 'keep', 'patron', 'torp', 'routine', 'due'].includes(o.source))

@@ -36,6 +36,7 @@ function chainView(st: State, hid: number | null, t: PawnTask) {
     step: x ? x.kind : null,
     stands: !!(x && x.job),
     ...(t.n !== undefined ? { n: t.n, got: t.got } : {}), // a fell task's trips planned and home (VB-1653)
+    ...(t.what !== undefined ? { what: t.what } : {}), // which of a kind at its tile: a building's, a loan's good (sim/borrowplan)
   };
 }
 // The routine, each kind with whether it is done today and whether a job of it is posted for the household; the sleeping hours; the

@@ -120,14 +120,19 @@ module.exports = function check(st, bad, $) {
           // a fetcher whose household changed on the road brings in the load he holds first (sim/journeys, retarget), then walks to his own
           if (!p || (p.household !== g.to && !(g.held > 0)))
             bad.push(`${at}: a fetch for household ${g.to} by pawn ${j.pawn} of ${p && p.household}`);
-          if (!(g.held >= 0) || Math.abs(sum(g.parts) - g.held) > 1e-6 * Math.max(1, g.held) || !Array.isArray(g.stops))
+          if (
+            !(g.held >= 0) ||
+            (g.good === undefined && Math.abs(sum(g.parts) - g.held) > 1e-6 * Math.max(1, g.held)) ||
+            !Array.isArray(g.stops)
+          )
             bad.push(`${at}: a fetch holding ${g.held}, parts ${JSON.stringify(g.parts)}`);
           else if (g.held > 0 ? j.to !== house : !g.stops.length || j.to !== g.stops[0].at)
             bad.push(`${at}: a fetch holding ${g.held} bound for ${j.to}`);
           for (const s of g.stops || [])
             if (
               !(s.left > 0) ||
-              Math.abs(sum(s.parts) - s.left) > 1e-6 * Math.max(1, s.left) ||
+              // a stop's crops (parts) are grain's; a good's stop holds none (sim/gifts goodOf)
+              (s.good === undefined && Math.abs(sum(s.parts) - s.left) > 1e-6 * Math.max(1, s.left)) ||
               // a stake's stop (VB-1696) names its pawn and the farmstead it lay at, and neither a household nor a store
               (s.stake !== undefined
                 ? s.from !== null || s.village !== null || !st.pawns[s.stake] || !st.farmsteads[s.farm]

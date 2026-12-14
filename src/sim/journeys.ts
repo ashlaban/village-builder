@@ -846,6 +846,12 @@ function unfetched(st: State, g: FetchedGift) {
       continue;
     }
     // a loan's grain, lent or repaid, is no longer the one's it lies at (VB-312): it lies there for the fetcher's household's hands
+    // a loan of goods (sim/loans): no pile of a good other than grain lies yet, so it is the owed household's in its own store (a short
+    // cut of an interrupted fetch, until goods can lie for its hands)
+    if (s.loan && s.good !== undefined && s.good !== 'grain' && !st.households[g.to].dissolved) {
+      Stores.put(st, st.households[g.to], s.good, s.left, why, s.parts);
+      continue;
+    }
     if (s.loan && !st.households[g.to].dissolved) {
       Lying.leave(st, 'leftGrain', s.left, s.at, { type: 'household', id: g.to }, { of: { parts: s.parts } });
       continue;

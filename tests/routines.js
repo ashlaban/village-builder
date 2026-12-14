@@ -520,6 +520,38 @@ function green(st, v, ids) {
     'invariants after the meetings',
   );
 }
+// the played alderman edits the village's year by hand (Kim, 14 Dec 2026, Q3): verb plan, op routine, target the village; the meeting's
+// choice is the default, his edit a step authored `alderman`; another pawn is refused, as is a routine unknown, held twice or past 4
+{
+  const { st, v, plan } = setUp(),
+    edit = (actor, routine, on) =>
+      issue(st, {
+        actor,
+        verb: 'plan',
+        target: { type: 'village', id: v.id },
+        args: { op: 'routine', routine, on },
+        source: 'player',
+      });
+  VB['sim/routines'].setRoutines(st, v.id, [], 'meeting');
+  const other = Sim.membersOf(st, v.id).find((p) => p.id !== v.alderman);
+  assert.ok(
+    /alderman|agent|acts for/.test(String(edit(other.id, 'fence', true))),
+    'only its alderman edits the village plan',
+  );
+  assert.ok(/no routine/.test(String(edit(v.alderman, 'well', true))), 'an unknown routine refused');
+  assert.ok(/does not keep/.test(String(edit(v.alderman, 'fence', false))), 'a routine not held is not dropped');
+  assert.ok(!(typeof edit(v.alderman, 'fence', true) === 'string'), 'the fence added by hand');
+  const step = plan.year.find((s) => s.what.kinds && s.what.routine === 'fence');
+  assert.ok(
+    step && step.why.custom === 'alderman' && plan.replan,
+    "the fence's step, the alderman's, and the plan to be reviewed",
+  );
+  assert.ok(/already/.test(String(edit(v.alderman, 'fence', true))), 'not added twice');
+  review(st, Math.floor(st.t / DAY) + 1);
+  assert.ok(vmends(st, v.id).length > 0, 'its work posted at the review');
+  assert.ok(!(typeof edit(v.alderman, 'fence', false) === 'string'), 'and dropped by hand');
+  assert.ok(!routinesOf(plan).includes('fence'), 'the fence gone from the year');
+}
 console.log(
-  "routines ok: founded, chosen by the meeting, posted on the villager basis; no quorum with nothing and asLastYear; ties; the verb's refusals; the routines' lots laid, released and their work left told",
+  "routines ok: founded, chosen by the meeting, posted on the volunteer basis; edited by the alderman by hand; no quorum with nothing and asLastYear; ties; the verb's refusals; the routines' lots laid, released and their work left told",
 );
