@@ -2,11 +2,12 @@
 // household takes there. Its ways to food within reach are options, each giving so many rations an hour (walks counted) and taking at
 // most so many hours a year; they are filled best first until the household's year of rations is met. The score is the hours they
 // take over its people; a place whose options run out first, or whose hands cannot work them, does not carry the household (null).
-// The ways so far: fields (its own, and free farmable land within FIELD_REACH it may break) and fishing (each water a bank within
-// FISH.reach borders). Meadows and herds, crafts, mining and trade come later as further options (Kim: skills may scale them).
+// The ways so far: fields (its own, and free farmable land within FIELD_REACH it may break), hay meadows and the herd they feed
+// (sim/meadows meadowOptions) and fishing (each water a bank within FISH.reach borders). Crafts, mining and trade come later as further
+// options (Kim: skills may scale them).
 // Reads only; nothing calls it in play yet: the household's estimate (tools/carry.js, beside what each year took) and, later, the
 // house sites. Cost: the tiles within FIELD_REACH and FISH.reach of the house (about 60 and 130), a few hundred microseconds.
-import type { Household, State } from '../types.ts';
+import type { Farmstead, Household, State } from '../types.ts';
 import { FIELDS, FISH, SPEED, WORK, YEAR_DAYS } from './rules.ts';
 import { siteFetch } from './water.ts';
 import { workRate } from './roles.ts';
@@ -19,6 +20,7 @@ import { FIELD_REACH } from './layout.ts';
 import { isWater, runsDown, stock } from './fish.ts';
 import { KINDS as FISH_KINDS, BOAT, fishingPlace } from './drying.ts';
 import { yearlyRations, fieldsWorkable } from './fieldplans.ts';
+import { meadowOptions, MEADOW_MAX } from './meadows.ts';
 
 // @tunable CARRY (Proposed, 14 Dec 2026): `trips`, the walks out and back to a field a year (as sim/layout FARM_SITE); `people`, the
 // household a free site is reckoned for (two adults and three children); `hands`, its working hands.
@@ -27,7 +29,13 @@ const REF = CROPS.barley; // the reference crop: every field reckoned as barley 
 let fieldWork = 0;
 for (const h of Object.values(REF.hours)) fieldWork += h;
 
-export type CarryOption = { kind: 'field' | 'fish'; tile: number; perHour: number; hours: number; own: boolean };
+export type CarryOption = {
+  kind: 'field' | 'fish' | 'meadow';
+  tile: number;
+  perHour: number;
+  hours: number;
+  own: boolean;
+};
 export type Carry = {
   need: number; // rations a year
   people: number;
@@ -77,6 +85,15 @@ function fishOptions(st: State, house: number, boatWater = -1): CarryOption[] {
   }
   return out;
 }
+// The hay meadows of farm f (or of a site's house): sim/meadows' options, as rations an hour.
+const meadowsOf = (st: State, f: Farmstead | null, house: number): CarryOption[] =>
+  meadowOptions(st, f, house).map((m) => ({
+    kind: 'meadow',
+    tile: m.tile,
+    perHour: m.rations / m.hours,
+    hours: m.hours,
+    own: m.own,
+  }));
 // The houses within FISH.reach steps of water tile j (at least 1): those that share what it bears.
 function sharers(st: State, j: number) {
   const w = st.w;
@@ -92,6 +109,7 @@ function fill(options: CarryOption[], need: number, people: number, fields: numb
   let left = need,
     hours = 0,
     tilled = 0,
+    mown = 0,
     short: string | null = null;
   for (const o of options) {
     if (left <= 0) break;
@@ -102,6 +120,7 @@ function fill(options: CarryOption[], need: number, people: number, fields: numb
       }
       tilled++;
     }
+    if (o.kind === 'meadow' && mown++ >= MEADOW_MAX) continue;
     const h = Math.min(o.hours, left / o.perHour),
       u = used.get(o.kind) ?? { kind: o.kind, hours: 0, rations: 0 };
     u.hours += h;
@@ -153,6 +172,7 @@ function carryOf(st: State, hh: Household): Carry | null {
     const o = fieldOption(st, t, d, own.has(t));
     if (o) options.push(o);
   }
+  options.push(...meadowsOf(st, f, f.house));
   const place = fishingPlace(st, hh, f);
   options.push(...fishOptions(st, f.house, place && place.boat ? place.water : -1));
   const people = hh.members.filter((id) => st.pawns[id].died === null).length;
@@ -169,7 +189,7 @@ function siteCarry(st: State, h: number): Carry | null {
     const o = fieldOption(st, t, d, false);
     if (o) options.push(o);
   }
-  options.push(...fishOptions(st, h));
+  options.push(...meadowsOf(st, null, h), ...fishOptions(st, h));
   const { adults, children } = CARRY.people,
     need = YEAR_DAYS * (adults * st.ECON.ration.adult + children * st.ECON.ration.child);
   const labour = CARRY.hands * (WORK[1] - WORK[0]) * YEAR_DAYS - YEAR_DAYS * siteFetch(w, h, adults + children);

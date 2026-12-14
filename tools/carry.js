@@ -3,12 +3,12 @@
 //   --from Y   the first year compared (default 2: the first year's households are still breaking their fields); earlier years run unsampled
 // For each household that lives through a whole year: at the year's start, sim/carry carryOf: hours a person a year its food takes there
 // (null: the place does not carry it), and the hours and rations it reckons by way (fields, fishing); over the year, measured: the
-// hours its members spent on field work (plough, sow, reap, haul, thresh; work and the walks of those jobs) and on fishing (fish,
-// rackfish), sampled at every 6-minute step as tools/hours.js does, and what they brought: grain harvested less seed sown, and the
-// catch (its ledger and yearly totals, as tools/accounts.js reads them). Printed: a line a household-year, then by year the medians,
+// hours its members spent on field work (plough, sow, reap, haul, thresh; work and the walks of those jobs), on fishing (fish,
+// rackfish) and on the meadows and herd (mow, hay, leftHay, fodder, milk, slaughter), sampled at every 6-minute step as tools/hours.js does, and what they brought: grain harvested less seed sown, and the
+// catch, and the herd's milk, butter and meat (its ledger and yearly totals, as tools/accounts.js reads them). Printed: a line a household-year, then by year the medians,
 // and how the estimate's hours a person stand to the measured (their ratio, p10 / p50 / p90).
-// It reads only (nothing in st changes; a seed is the same run with or without it). Breaking new land, meadows and herds are not in
-// the estimate yet, so they are left out of the measured hours too.
+// It reads only (nothing in st changes; a seed is the same run with or without it). Breaking new land is not in the estimate, so it is
+// left out of the measured hours too.
 require('./help.js')(__filename);
 const VB = require('../src/load.js'),
   G = VB.gen,
@@ -33,17 +33,19 @@ const st = Sim.seed(r.value, seed, scenario);
 const { YEAR } = VB['sim/rules'],
   TICKS = VB['sim/rules'].TICKS,
   FIELD = new Set(['plow', 'sow', 'reap', 'haul', 'thresh']),
-  FISH = new Set(['fish', 'rackfish']);
+  FISH = new Set(['fish', 'rackfish']),
+  MEADOW = new Set(['mow', 'hay', 'leftHay', 'fodder', 'milk', 'slaughter']);
 
 const yearOf = (t) => Math.floor(t / YEAR) + 1;
 // what household hh brought in year y: grain harvested less seed sown, and fish caught (rations)
 function brought(hh, y) {
-  const out = { grain: 0, fish: 0 };
+  const out = { grain: 0, fish: 0, herd: 0 };
   const take = (k, n) => {
     if (k === 'harvest') out.grain += n;
     else if (k === 'seed')
       out.grain += n; // seed entries are negative movements out of the store
     else if (k === 'catch') out.fish += n;
+    else if (k === 'milk' || k === 'butter' || k === 'meat') out.herd += n;
   };
   for (const e of hh.ledger || []) if (yearOf(e.t) === y) take(e.kind, e.n);
   for (const x of hh.totals || []) if (x.year === y) take(x.kind, x.n);
@@ -65,7 +67,7 @@ for (let y = from; y < from + years; y++) {
     const hh = st.households[id],
       c = C.carryOf(st, hh);
     if (c) est.set(id, c);
-    hours.set(id, { field: 0, fish: 0 });
+    hours.set(id, { field: 0, fish: 0, meadow: 0 });
     people.set(id, 0);
   }
   const step = 1 / TICKS,
@@ -80,6 +82,7 @@ for (let y = from; y < from + years; y++) {
       const h = hours.get(p.household);
       if (FIELD.has(a.job.kind)) h.field += step;
       else if (FISH.has(a.job.kind)) h.fish += step;
+      else if (MEADOW.has(a.job.kind)) h.meadow += step;
     }
   }
   for (const [id, c] of est) {
@@ -100,15 +103,26 @@ for (let y = from; y < from + years; y++) {
         labour: Math.round(c.labour),
         fieldHours: Math.round(used.field?.hours ?? 0),
         fishHours: Math.round(used.fish?.hours ?? 0),
+        meadowHours: Math.round(used.meadow?.hours ?? 0),
+        // the best option of each way, rations an hour
+        best: Object.fromEntries(
+          ['field', 'fish', 'meadow'].map((k) => {
+            const o = c.options.find((q) => q.kind === k);
+            return [k, o ? Math.round(o.perHour * 100) / 100 : null];
+          }),
+        ),
       },
       got: {
-        perPerson: n > 0 ? r1((h.field + h.fish) / n) : null,
+        perPerson: n > 0 ? r1((h.field + h.fish + h.meadow) / n) : null,
         fieldHours: Math.round(h.field),
         fishHours: Math.round(h.fish),
+        meadowHours: Math.round(h.meadow),
         grain: Math.round(b.grain),
         fish: Math.round(b.fish),
+        herd: Math.round(b.herd),
         grainPerHour: h.field > 0 ? Math.round((100 * b.grain) / h.field) / 100 : null,
         fishPerHour: h.fish > 0 ? Math.round((100 * b.fish) / h.fish) / 100 : null,
+        herdPerHour: h.meadow > 0 ? Math.round((100 * b.herd) / h.meadow) / 100 : null,
       },
     });
   }
@@ -147,6 +161,19 @@ for (let y = from; y < from + years; y++) {
     fishPerHour: pct(
       R.map((x) => x.got.fishPerHour ?? NaN),
       0.5,
+    ),
+    herdPerHour: pct(
+      R.map((x) => x.got.herdPerHour ?? NaN),
+      0.5,
+    ),
+    estPerHour: Object.fromEntries(
+      ['field', 'fish', 'meadow'].map((k) => [
+        k,
+        pct(
+          R.map((x) => x.est.best[k] ?? NaN),
+          0.5,
+        ),
+      ]),
     ),
   });
 }
