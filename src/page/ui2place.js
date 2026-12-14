@@ -543,20 +543,24 @@ function fellMove(e) {
     was =
       of === 'borrow'
         ? ui.borrowAt
-        : of === 'swap'
-          ? ui.swapN
-            ? { tile: +svg.dataset.tile, n: ui.swapN.n }
-            : null
-          : give
-            ? ui.giveAt
-            : TRIPS[of]
-              ? ui.tripAt && ui.tripAt.of === of
-                ? ui.tripAt
-                : null
-              : ui.fellAt;
+        : of === 'lend'
+          ? ui.lendAt
+          : of === 'swap'
+            ? ui.swapN
+              ? { tile: +svg.dataset.tile, n: ui.swapN.n }
+              : null
+            : give
+              ? ui.giveAt
+              : TRIPS[of]
+                ? ui.tripAt && ui.tripAt.of === of
+                  ? ui.tripAt
+                  : null
+                : ui.fellAt;
   if (n === null || (was && was.tile === +svg.dataset.tile && was.n === n)) return;
   if (of === 'borrow')
     ui.borrowAt = { tile: +svg.dataset.tile, n }; // the rations Borrow asks there (page/ui2give borrowView)
+  else if (of === 'lend')
+    ui.lendAt = { tile: +svg.dataset.tile, n }; // the units Lend offers there (page/ui2give lendView)
   else if (of === 'swap')
     ui.swapN = { key: ui.ract || '', n }; // the dealer's lots asked for by the unfolded act (page/ui2occ)
   else if (give)

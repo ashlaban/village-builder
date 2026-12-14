@@ -94,12 +94,13 @@ const spareOf = (st: State, x: Party) =>
   );
 // ---- loans of goods (Kim, 14 Dec 2026: all kinds of goods can be borrowed or lent; a loan of a good is repaid in the same good and
 // custom's extra, or, lacking it, in grain at a premium: a value split that gives a reason to trade) ----
-// @tunable LEND (Proposed, 14 Dec 2026): goods, the goods lent beside grain (those a household reckons a need of, so that what it spares
-// and lacks is known: firewood, timber and the made goods; animals, tools and cloth not yet); premium, the share above customary worth
+// @tunable LEND (Proposed, 14 Dec 2026): goods, the goods lent beside grain (those a household reckons a need of and keeps in its own
+// stores, so that what it spares and lacks is known and it can be handed over: firewood, timber, tar, iron and salt; the larder's food
+// and ale, animals, tools and cloth not yet); premium, the share above customary worth
 // a debtor pays in grain for each unit of a good it owes and does not hold (at the harvest, or as a debt of goods defaulted becomes one
 // of grain).
 const LEND = Object.freeze({
-  goods: Object.freeze(['wood', 'timber', 'tar', 'iron', 'salt', 'butter', 'dried fish', 'salt meat', 'ale']),
+  goods: Object.freeze(['wood', 'timber', 'tar', 'iron', 'salt']),
   premium: 0.5,
 });
 const lendable = (good: unknown): good is string =>
@@ -823,10 +824,70 @@ function debtsOf(st: State, hh: Household) {
     }
   return out;
 }
-const PAGE = ['debtsOf', 'LOAN', 'LEND', ['loanLack', 'lack']] as const;
+// ---- the loans one could make, for the page's Borrow and Lend lists (Kim, 14 Dec 2026: a list of potential trades, who with, how much,
+// at what cost; a tap goes to that household's tile and its act) ----
+// Household hh's loans to be had (side 'borrow': of each good it lacks, each household within reach that spares it, and its village's
+// store for grain) or to be made (side 'lend': of each good it spares, each household within reach that lacks it): [{side, hh (the
+// other household's id, or null for a store), village (the store's, or null), with (its name), tile (its house, or the green), good, n
+// (what it would lend or take: the least of the spare and the lack, in whole sacks of grain or units), back (what would be repaid at the
+// harvest, custom's extra on it), opinion (the other holder's of hh's holder: who says yes and no is the lender's or the short one's
+// weighing), refuses (the lender's reason it would say no, or null)}], the greatest worth first, at most `most`.
+function loanChances(st: State, hh: Household, side: 'borrow' | 'lend', most = 12) {
+  if (!hh || hh.dissolved || hh.farmstead === null || hh.holder === null) return [];
+  const v = villageOf(st, hh),
+    me = hh.holder,
+    extra = 1 + LOAN.adds[inForce(st, 'loans', v)],
+    out = [];
+  const others: Party[] = [];
+  for (const k of st.households) {
+    if (k === hh || k.dissolved || k.holder === null || k.farmstead === null || !st.pawns[k.holder].alive) continue;
+    const a = villageOf(st, k);
+    if (a === v || (withinDay(st, a, v) && byLand(st, a, v))) others.push(k);
+  }
+  if (side === 'borrow' && agentOf(st, v) !== null) others.push(st.villages[v]);
+  for (const good of ['grain', ...LEND.goods]) {
+    const unit = good === 'grain' ? LOAN.sack : 1,
+      each = unitPrice(st, good),
+      mine = side === 'borrow' ? shortIn(st, hh, good) : spareIn(st, hh, good);
+    if (mine < unit - 1e-9) continue;
+    for (const x of others) {
+      if (!isHousehold(x) && good !== 'grain') continue;
+      const theirs = side === 'borrow' ? spareIn(st, x, good) : isHousehold(x) ? shortIn(st, x, good) : 0;
+      const n =
+        side === 'borrow'
+          ? Math.min(Math.floor(theirs / unit + 1e-9), Math.ceil(mine / unit - 1e-9)) * unit
+          : Math.min(Math.floor(mine / unit + 1e-9), Math.ceil(theirs / unit - 1e-9)) * unit;
+      if (!(n >= unit)) continue;
+      const house = isHousehold(x),
+        by = house ? x.holder : agentOf(st, (x as Village).id),
+        lenderBy = side === 'borrow' ? by : me;
+      out.push({
+        side,
+        hh: house ? x.id : null,
+        village: house ? null : (x as Village).id,
+        with: nameOf(st, x),
+        tile: house ? st.farmsteads[(x as Household).farmstead].house : (x as Village).center,
+        good,
+        n,
+        back: n * extra,
+        worth: n * each,
+        opinion: by === null || by === undefined ? 0 : opinionOf(st, by, me),
+        refuses:
+          side === 'borrow'
+            ? refuses(st, x, lenderBy as number, hh)
+            : isHousehold(x) && x.holder !== null && opinionOf(st, x.holder, me) < LOAN.enmity
+              ? 'enmity'
+              : null,
+      });
+    }
+  }
+  return out.sort((a, b) => b.worth - a.worth || a.tile - b.tile).slice(0, most);
+}
+const PAGE = ['debtsOf', 'loanChances', 'LOAN', 'LEND', ['loanLack', 'lack']] as const;
 export {
   PAGE,
   debtsOf,
+  loanChances,
   LOAN,
   LEND,
   lendable,

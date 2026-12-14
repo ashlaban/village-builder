@@ -8,6 +8,7 @@ import { agentOf } from './questions.ts';
 import { goals } from './tasks.ts';
 import { LOAN } from './credit.ts';
 import { walkHours } from './giftplan.ts';
+import { lendable } from './loans.ts';
 
 // borrow: n rations of grain (whole sacks, LOAN.sack, at least one) asked of the lender at the task's tile: another farm's house, or a
 // village's green (its store, answered by its alderman). Its one step is its act: the holder's verb offer on the basis `loan`, issued as
@@ -21,11 +22,30 @@ type Where = {
   tile: number;
   n: number;
   got: number;
+  good: string;
 };
 const homeOf = (st: State, hid: number) => {
   const hh = st.households[hid];
   return hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
 };
+// A loan's args {what, n}: the good lent (sim/loans LEND; grain, by default, has none; `what`, so that loans of two goods at one tile
+// are two tasks, sim/controller), n of it: grain in whole sacks, another good in whole units
+function loanArgs(g: { what?: any; n?: any }) {
+  const good = g.what === undefined || g.what === null ? 'grain' : g.what;
+  if (!lendable(good)) return `${good} is not lent`;
+  const unit = good === 'grain' ? LOAN.sack : 1,
+    n = g.n === undefined || g.n === null ? unit : g.n;
+  return Number.isInteger(n) && n >= unit && n % unit === 0
+    ? { n, got: 0, ...(good === 'grain' ? {} : { what: good }) }
+    : `cannot plan a loan of ${g.n} ${good}${unit > 1 ? ` (whole sacks of ${unit})` : ''}`;
+}
+// The living household whose house stands at tile, other than farm f's
+function otherAt(st: State, f: { house: number }, tile: number) {
+  const g = st.farmsteads.find((x) => x.house === tile);
+  if (!g || g === f || g.household === null) return null;
+  const to = st.households[g.household];
+  return to && !to.dissolved ? to : null;
+}
 const borrow: GoalKind = {
   noun: 'loan',
   tileAct: {
@@ -38,26 +58,19 @@ const borrow: GoalKind = {
   kinds: [],
   which: ['asked', 'gone'],
   once: true,
-  args: (g) => {
-    const n = g.n === undefined || g.n === null ? LOAN.sack : g.n;
-    return Number.isInteger(n) && n >= LOAN.sack && n % LOAN.sack === 0
-      ? { n, got: 0 }
-      : `cannot plan a loan of ${g.n} rations (whole sacks of ${LOAN.sack})`;
-  },
+  args: (g) => loanArgs(g),
   // the borrowing household and the lender at the tile: another living household's house, or a village's green (its store)
   at: (st: State, hid: number, tile: number, task): Where | null => {
     const f = homeOf(st, hid),
       hh = st.households[hid];
     if (!f || hh.dissolved) return null;
-    const n = task && task.n ? task.n : LOAN.sack,
+    const good = task && task.what ? task.what : 'grain',
+      n = task && task.n ? task.n : good === 'grain' ? LOAN.sack : 1,
       got = task && task.got ? task.got : 0,
       v = st.villages.find((x) => x.center === tile); // its centre, the green
-    if (v) return { from: hh, to: null, store: v, home: f.house, tile, n, got };
-    const g = st.farmsteads.find((x) => x.house === tile);
-    if (!g || g === f || g.household === null) return null;
-    const to = st.households[g.household];
-    if (!to || to.dissolved) return null;
-    return { from: hh, to, store: null, home: f.house, tile, n, got };
+    if (v) return good === 'grain' ? { from: hh, to: null, store: v, home: f.house, tile, n, got, good } : null;
+    const to = otherAt(st, f, tile);
+    return to ? { from: hh, to, store: null, home: f.house, tile, n, got, good } : null;
   },
   none: (tile: number) => `neither another farm's house nor a village green stands at ${tile}`,
   // only the holder borrows for the household (the basis loan's check): the planner holds it; a store lends through its alderman
@@ -79,9 +92,56 @@ const borrow: GoalKind = {
     if (where.got >= where.n || where.from.holder === null) return null;
     const target = where.store ? agentOf(st, where.store.id) : where.to ? where.to.holder : null;
     if (target === null || target === undefined) return null;
-    const wants: { good: string; n: number; store?: number } = { good: 'grain', n: where.n };
+    const wants: { good: string; n: number; store?: number } = { good: where.good, n: where.n };
     if (where.store) wants.store = where.store.id;
     return { actor: where.from.holder, verb: 'offer', target, args: { basis: 'loan', wants }, source: 'player' };
   },
 };
-goals('sim/borrowplan', { borrow: [borrow, 2071] });
+// lend (Kim, 14 Dec 2026: Lend beside Borrow): n of a good offered as a loan to the household whose house stands at the task's tile, by
+// the basis `lend` (sim/loans): its holder says yes only when short of it. As borrow: one step, its act the offer, met once begun.
+const lend: GoalKind = {
+  noun: 'loan offered',
+  tileAct: {
+    name: 'Lend',
+    icon: 'act:give',
+    offer: 'Lend',
+    done: 'a loan offered to a neighbour',
+  },
+  mark: null,
+  kinds: [],
+  which: ['asked', 'gone'],
+  once: true,
+  args: (g) => loanArgs(g),
+  at: (st: State, hid: number, tile: number, task): Where | null => {
+    const f = homeOf(st, hid),
+      hh = st.households[hid];
+    if (!f || hh.dissolved) return null;
+    const good = task && task.what ? task.what : 'grain',
+      n = task && task.n ? task.n : good === 'grain' ? LOAN.sack : 1,
+      to = otherAt(st, f, tile);
+    return to
+      ? { from: hh, to, store: null, home: f.house, tile, n, got: task && task.got ? task.got : 0, good }
+      : null;
+  },
+  none: (tile: number) => `no other farm's house stands at ${tile}`,
+  why: (st: State, where: Where, _tile: number, id: number) =>
+    holdingOf(st, id) !== where.from ? "only the household's holder lends for it" : null,
+  steps: (st: State, _hid: number, where: Where): GoalStep[] => {
+    if (where.got >= where.n) return [];
+    const h = walkHours(st, where.home, where.tile);
+    return [{ kind: 'lend', hours: 0, n: 1, from: -Infinity, trip: { go: h, lift: 0, back: h } }];
+  },
+  gone: (_st: State, where: Where) => (where.got >= where.n ? 'asked' : null),
+  deadline: () => null,
+  act: (st: State, _id: number, where: Where) => {
+    if (where.got >= where.n || where.from.holder === null || !where.to || where.to.holder === null) return null;
+    return {
+      actor: where.from.holder,
+      verb: 'offer',
+      target: where.to.holder,
+      args: { basis: 'lend', gives: { good: where.good, n: where.n } },
+      source: 'player',
+    };
+  },
+};
+goals('sim/borrowplan', { borrow: [borrow, 2071], lend: [lend, 2072] });

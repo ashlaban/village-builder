@@ -33,4 +33,41 @@ const loans = Object.values(st.obligations || {}).filter((o) => o.kind === 'loan
 assert.strictEqual(loans.length, 1, 'one loan asked and made');
 assert.strictEqual(loans[0].lent, 30, 'of the sacks asked');
 assert.deepStrictEqual(loans[0].creditor, { type: 'household', id: lender.id }, 'of the farm at the tile');
-console.log('borrowplan ok: Borrow at a farm planned, asked and lent, 30 grain');
+// a loan of tar beside it at the same farm (Kim, 14 Dec 2026: any good), and Lend: tar offered to a farm short of it
+const S = VB['sim/stores'],
+  T = VB['sim/targets'];
+const setTar = (h, n) => {
+  const have = S.heldOf(h, 'tar');
+  if (n > have) S.put(st, h, 'tar', n - have, { kind: 'gift' });
+  else if (n < have) S.take(st, h, 'tar', have - n, { kind: 'gift' });
+};
+setTar(lender, T.need(st, lender, 'tar') + 2);
+assert.match(
+  String(Sim.plan(st, hh.holder, 'add', { borrow: house, n: 1, what: 'cattle/cow' })),
+  /not lent/,
+  'no cows',
+);
+assert.strictEqual(Sim.plan(st, hh.holder, 'add', { borrow: house, n: 2, what: 'tar' }), true, 'a loan of tar planned');
+for (let k = 0; k < 12; k++) Sim.advance(st, R.DAY / 4);
+const tar = Object.values(st.obligations).filter((o) => o.kind === 'loan' && o.good === 'tar');
+assert.deepStrictEqual(
+  tar.map((o) => [o.debtor.id, o.creditor.id, o.lent]),
+  [[hh.id, lender.id, 2]],
+  'tar borrowed of the farm at the tile',
+);
+const third = st.households.find((h) => !h.dissolved && h.holder !== null && h !== hh && h !== lender);
+setTar(third, 0);
+setTar(hh, T.need(st, hh, 'tar') + 3);
+const at = st.farmsteads[third.farmstead].house;
+assert.strictEqual(
+  Sim.plan(st, hh.holder, 'add', { lend: at, n: 3, what: 'tar' }),
+  true,
+  'a loan of tar offered, planned',
+);
+for (let k = 0; k < 12; k++) Sim.advance(st, R.DAY / 4);
+const lent = Object.values(st.obligations).filter(
+  (o) => o.kind === 'loan' && o.good === 'tar' && o.creditor.id === hh.id,
+);
+assert.strictEqual(lent.length, 1, 'the farm short of tar said yes');
+assert.strictEqual(lent[0].lent, Math.ceil(T.need(st, third, 'tar') - 1e-9), 'and took what it lacked');
+console.log('borrowplan ok: Borrow at a farm planned, asked and lent, 30 grain; tar borrowed and lent');

@@ -378,7 +378,55 @@ function faceDebts(id, p, me) {
         ) + pay
       );
     });
-  return rows.length ? faceList(rows) : '';
+  // Borrow and Lend (Kim, 14 Dec 2026): shortcuts to the loans to be had or made, a list of who with, how much and what comes back; a
+  // line goes to that household's tile with its act (page/ui2hud loango)
+  const top = head ? loanButtons(hh) : '';
+  return top || rows.length ? top + (rows.length ? faceList(rows) : '') : '';
+}
+const LOAN_SIDES = [
+  ['borrow', 'purse', 'Borrow', 'Nobody near spares what your household lacks.'],
+  ['lend', 'give', 'Lend', 'Nobody near lacks what your household spares.'],
+];
+function loanButtons(hh) {
+  const side = ui.loanList,
+    bar =
+      '<div class="u2-row2 u2-loanbar">' +
+      LOAN_SIDES.map(
+        ([k, icon, label]) =>
+          `<button type="button" class="u2-chip" data-hud="loanlist" data-k="${k}" aria-pressed="${side === k}">` +
+          `${actIcon(icon)} ${label}</button>`,
+      ).join('') +
+      '</div>';
+  if (!side) return bar;
+  const rows = Sim.loanChances(st, hh, side),
+    none = LOAN_SIDES.find((x) => x[0] === side)[3];
+  if (!rows.length) return bar + `<p class="u2-fnone">${none}</p>`;
+  return (
+    bar +
+    '<ul class="u2-loans">' +
+    rows
+      .map((x) => {
+        const g = goodIcon(x.good),
+          n = Math.round(x.n),
+          back = Math.round(x.back * 10) / 10,
+          op = Math.round(x.opinion),
+          face = `${goodIcon('friend')}${op > 0 ? `+${op}` : op}`,
+          tone = op > 0 ? 'o1' : op < 0 ? 'o-1' : 'o0',
+          no = x.refuses ? ` ${actIcon('no')}` : '',
+          say =
+            x.side === 'borrow'
+              ? `Borrow ${n} ${x.good} of ${x.with}, repaid with ${back} at the harvest`
+              : `Lend ${n} ${x.good} to ${x.with}, repaid with ${back} at the harvest`;
+        return (
+          `<li><button type="button" class="u2-loanrow" data-hud="loango" data-side="${x.side}" data-tile="${x.tile}" ` +
+          `data-good="${esc(x.good)}" data-n="${n}" aria-label="${esc(say)}" title="${esc(say)}">` +
+          `<span>${g}<b>${n}</b></span><span class="u2-loanwho">${esc(x.with)}${no}</span>` +
+          `<span>${actIcon('back')}${g}<b>${back}</b></span><span class="u2-loanop ${tone}">${face}</span></button></li>`
+        );
+      })
+      .join('') +
+    '</ul>'
+  );
 }
 const FACE_BODY = {
   sum: faceSummary,
@@ -408,7 +456,7 @@ function faceRender(me) {
   }
   if (u2.facep.hidden) return;
   const tab = FACE_BODY[ui.ftab] ? ui.ftab : 'sum',
-    key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}|${ui.repay ? `${ui.repay.id}:${ui.repay.n}` : ''}`;
+    key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}|${ui.repay ? `${ui.repay.id}:${ui.repay.n}` : ''}|${ui.loanList || ''}`;
   if (!needsDraw('facep', key)) return;
   const occ = VB['sim/occupations'].occupationName(st, p),
     kin = id !== me && me >= 0 ? Sim.bond(st, me, id) : null;
