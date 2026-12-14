@@ -50,7 +50,7 @@ declare module '../types.ts' {
 //   walks, waits and the legs of journeys (Rules for cost 4), bounded by the living; plain data, saved; built from the pawns' state when
 //   absent (a fresh run, an older save). A step takes what is due (stepAgents) and nothing else.
 // The legs as agent.leg holds them (above); `by` is who opened a task's leg (stamp).
-type Who = 'owed' | 'head' | 'pawn';
+type Who = 'owed' | 'head' | 'pawn' | 'gift';
 export type Walk = {
   kind: 'walk';
   t: number;
@@ -125,6 +125,7 @@ function whose(a: Agent): Who | undefined {
     o = j && j.owner;
   if (!o || (o.type !== 'household' && o.type !== 'village')) return undefined;
   if (a.basis === 'owed' || a.basis === 'helper' || a.basis === 'hired') return 'owed';
+  if (a.basis === 'volunteer') return 'gift'; // its own hours given to its village (sim/levies)
   return a.opener === 'head' ? 'head' : 'pawn';
 }
 function stamp(a: Agent, l: Leg): Leg {
