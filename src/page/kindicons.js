@@ -322,8 +322,6 @@ const KIND_ICON = {
   well: 'well',
   wellstone: 'well',
   housewell: 'well',
-  maintainwell: 'well',
-  maintainvillagewell: 'well',
   barnbase: 'barn',
   barnwalls: 'barn',
   barnroof: 'barn',

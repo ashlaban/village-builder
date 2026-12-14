@@ -4,7 +4,7 @@
 // house and then fetches in the drawing alone; a household beside a brook does not dig, and one of twelve at the same walk does (VB-1604);
 // no well is begun on ground with none, and the verb says why not; a village's green lies where the water is reckoned shallowest, its well's step by the depth, and a green whose
 // ground has no well is laid out without one; village.well is the well's tile, and a save with the boolean loads. Gradual wear
-// (Kim, 14 Dec): a well silts as it wears and is drawn the slower; a head or alderman maintains it standing, half silted, no new stone.
+// (Kim, 14 Dec): a well silts as it wears and is drawn the slower; its upkeep (maintaining) is offered half silted; a well silted up is rebuilt with its own stone.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   Water = VB['sim/water'],
@@ -64,7 +64,6 @@ const lone = (steps, depth, n = 4) => {
 const project = (st, hh, what = 'well') =>
   issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what }, source: 'player' });
 const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p) => p.what === 'well') || null;
-const keepPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p) => p.what === 'maintainwell') || null;
 // ---- 2. a household inland digs: the stone gathered, the well by the house in its depth's hours, the fetch the drawing alone ----
 {
   const { st, w, hh, f } = lone(7, 2);
@@ -112,7 +111,7 @@ const keepPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
   const bad = checkState(st);
   check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
   // ---- 2b. the well kept (VB-2137 part 5; Kim, 2 Dec): a facility of its farm, whole as it is dug; at the end of its structure it
-  // silts up on the household's planning day (no source), and the head maintains it in half the digging's hours ----
+  // silts up on the household's planning day (no source), and the head rebuilds it in half the digging's hours ----
   const Rec = VB['sim/facilityrecords'],
     well = Rec.ofFarm(st, f, 'well');
   check(
@@ -128,70 +127,53 @@ const keepPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
     'the silting told',
   );
   let again = null;
-  check(/maintained, not dug again/.test(project(st, hh)), `silted up: not dug again (${project(st, hh)})`);
   for (let h = 0; h < 400 * 24 && w.fresh[f.house] !== FRESH.WELL; h++) {
-    Sim.advance(st, DAY / 24); // by the hour: with no stone to gather the maintaining may be begun and ended in a day
-    const p = keepPlan(st, hh);
+    Sim.advance(st, DAY / 24); // by the hour: with no stone to gather the rebuilding may be begun and ended in a day
+    const p = wellPlan(st, hh);
     if (p && !again) again = { ...p.steps[0] };
   }
-  check(
-    again && again.kind === 'maintainwell' && again.hours === 12 && !again.spends,
-    `silted up, the head has it maintained at once, an act of its own: half the digging's hours, no stone (${JSON.stringify(again)})`,
-  );
+  check(again && again.hours === 12, `rebuilt in half the digging's hours (${JSON.stringify(again)})`);
   check(
     w.fresh[f.house] === FRESH.WELL &&
       Rec.ofFarm(st, f, 'well') === well &&
       well.built !== null &&
       well.structure === 1,
-    'maintained: the same record, whole, a source again',
+    'rebuilt: the same record, whole, a source again',
   );
   const bad2 = checkState(st);
-  check(!bad2.length, `invariants after the maintenance: ${bad2.slice(0, 3).join('; ')}`);
-  // ---- 2c. gradual wear (Kim, 14 Dec): a well silts as its structure wears, and its water is drawn the slower; no upkeep of
-  // its own (no cleaning out), kept by maintaining alone: from WELL_KEEP.may silted it may be maintained standing, its silt's share of
-  // the hours, no new stone; the head maintains it at WELL_KEEP.at, before it runs dry ----
-  const K = Wells.WELL_KEEP;
-  check(
-    VB['sim/facilities'].upkeepWhy(st, well.id) === 'it asks no upkeep',
-    `no other upkeep (${VB['sim/facilities'].upkeepWhy(st, well.id)})`,
-  );
-  const keep = (what) =>
-    VB['sim/commands'].refusal(st, {
-      actor: hh.holder,
-      verb: 'project',
-      target: hh.id,
-      args: { what },
-      source: 'player',
-    });
-  Object.assign(well, { condition: 1, condAt: st.t, structure: 0.9 });
+  check(!bad2.length, `invariants after the rebuilding: ${bad2.slice(0, 3).join('; ')}`);
+  // ---- 2c. gradual wear (Kim, 14 Dec): a well wears and is kept as every building is: its condition is how far it has silted, and
+  // its water is drawn the slower; its upkeep (maintaining) is offered half silted (its row's mend), no stone ----
+  const K = Wells.WELL_KEEP,
+    Fa = VB['sim/facilities'];
+  Object.assign(well, { condition: 0.9, condAt: st.t, structure: 1 });
   check(near(Wells.siltOf(st, well), 0.1, 1e-6), `a tenth silted (${Wells.siltOf(st, well)})`);
-  check(/silted less/.test(keep('maintainwell')), `a little silted: not maintained yet (${keep('maintainwell')})`);
-  Object.assign(well, { condition: 1, condAt: st.t, structure: 0.6 });
+  Object.assign(well, { condition: 0.6, condAt: st.t });
   const slow = 1 + K.slow * 0.4;
   check(
     near(Sim.waterOf(st, f).slow, slow, 1e-6) && near(Sim.waterOf(st, f).hours, WATER.draw * slow, 1e-6),
     `four tenths silted: the drawing ${slow.toFixed(1)} times as long (${JSON.stringify(Sim.waterOf(st, f))})`,
   );
-  check(keep('maintainwell') === null, `from ${K.may} silted it may be maintained (${keep('maintainwell')})`);
-  check(/has a well/.test(keep('well')), `and not dug (${keep('well')})`);
+  check(/has a well/.test(project(st, hh)), `a standing well is not dug again (${project(st, hh)})`);
+  check(Fa.upkeepWhy(st, well.id) === null, `it may be maintained, the one upkeep act (${Fa.upkeepWhy(st, well.id)})`);
   const stone0 = Stores.heldOf(hh, 'stone');
-  Object.assign(well, { condition: 1, condAt: st.t, structure: 1 - K.at - 0.02 });
-  let rel = null;
-  for (let h = 0; h < 400 * 24 && Wells.siltOf(st, well) > 0.1; h++) {
+  Object.assign(well, { condition: 0.48, condAt: st.t });
+  let kept = null;
+  for (let h = 0; h < 60 * 24 && Wells.siltOf(st, well) > 0.1; h++) {
     Sim.advance(st, DAY / 24);
-    const p = keepPlan(st, hh);
-    if (p && !rel) rel = { ...p.steps[0], src: w.fresh[f.house] === FRESH.WELL };
+    const p = Projects.projectsOf(st, 'household', hh.id).find((x) => x.what === 'upkeep' && x.facility === well.id);
+    if (p && !kept) kept = { ...p.steps[0], src: w.fresh[f.house] === FRESH.WELL };
   }
   check(
-    rel && near(rel.hours, 24 * K.maintain * (K.at + 0.02), 0.05) && !rel.spends && rel.src,
-    `half silted, the head maintains it standing: its silt's share of the hours, no stone, water drawn meanwhile (${JSON.stringify(rel)})`,
+    kept && kept.kind === 'mendfacility' && !kept.spends && kept.src,
+    `half silted, the head has it maintained by the upkeep act, no stone, water drawn meanwhile (${JSON.stringify(kept)})`,
   );
   check(
-    well.built !== null && Wells.siltOf(st, well) < 0.01 && Stores.heldOf(hh, 'stone') >= stone0,
-    `maintained whole, the heap's stone untouched (${Wells.siltOf(st, well)}, ${stone0} -> ${Stores.heldOf(hh, 'stone')})`,
+    well.built !== null && Wells.siltOf(st, well) < 0.05 && Stores.heldOf(hh, 'stone') >= stone0,
+    `maintained, the heap's stone untouched (${Wells.siltOf(st, well)}, ${stone0} -> ${Stores.heldOf(hh, 'stone')})`,
   );
   const bad3 = checkState(st);
-  check(!bad3.length, `invariants after the standing maintenance: ${bad3.slice(0, 3).join('; ')}`);
+  check(!bad3.length, `invariants after the maintaining: ${bad3.slice(0, 3).join('; ')}`);
 }
 // ---- 3. a household beside a brook does not dig ----
 {
@@ -343,44 +325,37 @@ const keepPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
     st.record.some((e) => e.kind === 'green' && /sweep is raised/.test(e.text || '')),
     'the sweep raised, told',
   );
-  // at the end of its structure it silts up at the village's review, and the alderman has it maintained in half the hours, no sweep
+  // at the end of its structure it silts up at the village's review, and the alderman has it rebuilt in half the hours, no sweep
   Object.assign(rec, { condition: 0, condAt: st.t, structure: 0.001 });
   let re = null;
   for (let d = 0; d < 60 && !(re && w.fresh[v.well] === FRESH.WELL); d++) {
     Sim.advance(st, DAY);
-    const p = Projects.projectsOf(st, 'village', v.id).find((x) => x.what === 'maintainvillagewell');
+    const p = Projects.projectsOf(st, 'village', v.id).find((x) => x.what === 'villagewell');
     if (p && !re) re = p.steps.map((x) => `${x.kind}:${x.hours}`).join();
   }
   check(
     st.record.some((e) => e.kind === 'facilityFell' && /silted up/.test(e.text || '')),
     'the village well silted up, told',
   );
-  check(re === 'maintainvillagewell:12', `maintained, an act of its own, in half the hours, no sweep (${re})`);
+  check(re === 'well:12', `rebuilt in half the hours, no sweep (${re})`);
   check(
     w.fresh[v.well] === FRESH.WELL && R.at(st, v.well) === rec && rec.built !== null && F.structureOf(st, rec) > 0.99,
-    'maintained: a source again, the same record, whole',
+    'rebuilt: a source again, the same record, whole',
   );
   const bad = checkState(st);
-  check(!bad.length, `invariants after the village's maintenance: ${bad.slice(0, 3).join('; ')}`);
-  // gradual wear (Kim, 14 Dec): no stone on any heap, the alderman maintains the well standing once half silted, before it runs dry
+  check(!bad.length, `invariants after the village's rebuilding: ${bad.slice(0, 3).join('; ')}`);
+  // gradual wear (Kim, 14 Dec): no stone on any heap, the alderman has the well maintained by the upkeep act once half silted
   for (const hh of st.households) Stores.take(st, hh, 'stone', Stores.heldOf(hh, 'stone'), 'build');
-  check(
-    Green.wellProject(st, v) === null && Green.maintainProject(st, v) === null,
-    `whole: nothing to dig or maintain`,
-  );
-  Object.assign(rec, { condition: 1, condAt: st.t, structure: 1 - Wells.WELL_KEEP.at - 0.02 });
+  check(Green.wellProject(st, v) === null, `standing: nothing to dig or rebuild`);
+  Object.assign(rec, { condition: 0.48, condAt: st.t });
   let half = null;
-  for (let d = 0; d < 120 && F.structureOf(st, rec) < 0.9; d++) {
+  for (let d = 0; d < 120 && F.conditionOf(st, rec) < 0.9; d++) {
     Sim.advance(st, DAY);
-    const p = Projects.projectsOf(st, 'village', v.id).find((x) => x.what === 'maintainvillagewell');
-    if (p && !half)
-      half = `${p.steps.map((x) => `${x.kind}:${Math.round(x.hours * 10) / 10}:${x.stone ?? 0}`).join()}:${w.fresh[v.well] === FRESH.WELL}`;
+    const p = Projects.projectsOf(st, 'village', v.id).find((x) => x.what === 'upkeep');
+    if (p && !half) half = `${p.steps.map((x) => x.kind).join()}:${w.fresh[v.well] === FRESH.WELL}`;
   }
-  check(
-    half === 'maintainvillagewell:6.2:0:true',
-    `maintained standing: its silt's share of the hours, no stone, the farms drawing meanwhile (${half})`,
-  );
-  check(F.structureOf(st, rec) > 0.99 && w.fresh[v.well] === FRESH.WELL, 'maintained whole');
+  check(half === 'mendfacility:true', `maintained by the alderman's upkeep, the farms drawing meanwhile (${half})`);
+  check(F.conditionOf(st, rec) > 0.9 && w.fresh[v.well] === FRESH.WELL, 'maintained');
   for (let i = 0; i < w.N; i++) w.waterDepth[i] = NO_WELL;
   Object.assign(v, { green: false, well: null });
   const none = Green.greenProject(st, v);

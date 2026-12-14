@@ -504,12 +504,9 @@ module.exports = function check(st, bad, $) {
           if (type === 'household')
             for (const p of list) {
               // a facility's upkeep is small too (sim/facilities upkeep), one a facility
-              if (
-                p.small &&
-                !['cart', 'boat', 'tarpit', 'well', 'maintainwell', 'loom', 'bloomery', 'upkeep'].includes(p.what)
-              )
+              if (p.small && !['cart', 'boat', 'tarpit', 'well', 'loom', 'bloomery', 'upkeep'].includes(p.what))
                 bad.push(`plans: household ${id}'s ${p.what} is marked small`);
-              if (!p.small && ['cart', 'boat', 'tarpit', 'well', 'maintainwell', 'bloomery'].includes(p.what))
+              if (!p.small && ['cart', 'boat', 'tarpit', 'well', 'bloomery'].includes(p.what))
                 bad.push(`plans: household ${id}'s ${p.what} is not marked small`);
               if (p.small && list.filter((q) => q.what === p.what && q.facility === p.facility).length > 1)
                 bad.push(`plans: household ${id} has two ${p.what} plans`);
@@ -592,7 +589,7 @@ module.exports = function check(st, bad, $) {
     // clearing on a tile of the village's, in use, open ground off any river
     // VB-1584: the well is its tile, on the green (the village's centre), a source on the map, in ground that has one; null for none
     if (v.well !== null && !v.green) bad.push(`villages[${v.id}]: a well without a green`);
-    // VB-2137 part 5b: a silted well (its facility fallen in) is no source until maintained
+    // VB-2137 part 5b: a silted well (its facility fallen in) is no source until rebuilt
     const vwell =
         v.well === null ? null : (st.facilities || []).find((x) => x.tile === v.well && x.kind === 'villagewell'),
       siltedWell = !!vwell && vwell.built === null;
@@ -604,10 +601,7 @@ module.exports = function check(st, bad, $) {
     const greens = projects.filter((pl) => pl.what === 'green');
     if (
       projects.some(
-        (pl) =>
-          !['plot', 'green', 'villagewell', 'maintainvillagewell', 'commons', 'facility', 'upkeep', 'cottage'].includes(
-            pl.what,
-          ),
+        (pl) => !['plot', 'green', 'villagewell', 'commons', 'facility', 'upkeep', 'cottage'].includes(pl.what),
       )
     )
       bad.push(`villages[${v.id}]: a project of an unknown kind`);
@@ -634,8 +628,7 @@ module.exports = function check(st, bad, $) {
         bad.push(`villages[${v.id}]: green under way on tile ${t}, not its own open ground`);
     }
     // the village's well under way (Kim, 2 Dec: the alderman's order once the green is cleared): at most one, with the green, on its
-    // tile, dug ('well,sweep', its hours and stone by the depth); its maintaining (Kim, 14 Dec) a project of its own, at most one, one
-    // step on its well, no stone, at most WELL_KEEP.maintain of the digging's hours
+    // tile; dug ('well,sweep', its stone by the depth) or rebuilt ('well' alone, at WELL_KEEP.rebuild of the hours, with its own stone)
     const vwells = projects.filter((pl) => pl.what === 'villagewell');
     if (vwells.length > 1 || (vwells.length && !v.green))
       bad.push(`villages[${v.id}]: ${vwells.length} wells under way`);
@@ -644,28 +637,15 @@ module.exports = function check(st, bad, $) {
         t = s0.place,
         { wellHours, wellStone } = VB['world/water'],
         depth = st.w.waterDepth[t],
-        hours = wellHours(depth);
-      if (pl.steps.map((x) => x.kind).join() !== 'well,sweep' || pl.steps.some((x) => x.place !== t))
+        again = pl.steps.length === 1,
+        hours = wellHours(depth) * (again ? VB['sim/wells'].WELL_KEEP.rebuild : 1);
+      if (pl.steps.map((x) => x.kind).join() !== (again ? 'well' : 'well,sweep') || pl.steps.some((x) => x.place !== t))
         bad.push(`villages[${v.id}]: well under way, shape`);
       if (t !== (v.well ?? v.center)) bad.push(`villages[${v.id}]: well under way on ${t}, not its green or its well`);
       if (!Number.isInteger(s0.brought) || s0.brought < 0 || s0.brought > s0.stone)
         bad.push(`villages[${v.id}]: the well's stone ${s0.brought}`);
-      if (s0.stone !== wellStone(depth) || Math.abs(s0.hours - hours) > 1e-9)
+      if (s0.stone !== (again ? 0 : wellStone(depth)) || Math.abs(s0.hours - hours) > 1e-9)
         bad.push(`villages[${v.id}]: the well's hours ${s0.hours} and stone ${s0.stone} are not its depth's`);
-    }
-    const keeps = projects.filter((pl) => pl.what === 'maintainvillagewell');
-    if (keeps.length > 1) bad.push(`villages[${v.id}]: ${keeps.length} well maintainings under way`);
-    for (const pl of keeps) {
-      const s0 = pl.steps[0],
-        most = VB['world/water'].wellHours(st.w.waterDepth[s0.place]) * VB['sim/wells'].WELL_KEEP.maintain;
-      if (
-        pl.steps.length !== 1 ||
-        s0.kind !== 'maintainvillagewell' ||
-        s0.place !== v.well ||
-        s0.stone ||
-        !(s0.hours <= most + 1e-9)
-      )
-        bad.push(`villages[${v.id}]: well maintaining under way, shape (${JSON.stringify(s0)})`);
     }
     // the last work day (VB-120): called at most a year ahead (VB-1768: at least the notice ahead, in the season of the custom's day it
     // stands for), of a kind there is, hours worked by pawns that were born, none negative, and no

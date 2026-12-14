@@ -15,7 +15,7 @@ import * as Stores from './stores.ts';
 import * as R from './facilityrecords.ts';
 import { makeProject } from './projectplans.ts';
 import { trustOf } from './ownership.ts';
-import { lastsOf, upkeepArea, structureWorn } from './belongings.ts';
+import { lastsOf, upkeepArea, structureWorn, belongingOf } from './belongings.ts';
 import { jobs, sharedRule } from './tasks.ts';
 // the verb `found`, a facility's stages as the steps of its owner's project plan (the job kind raisestage), and its upkeep offered on the
 // owner's planning day (the verb `upkeep`, the job kind mendfacility), and the tile panel's view; the records (st.facilities, the registry
@@ -35,8 +35,9 @@ M_sim_eventkinds.eventKinds('sim/facilities', {
 });
 
 const { FACILITY, at, ofOwner, make } = R;
-// @tunable FACILITIES: a built facility's upkeep (VB-361). `mend`: below this condition its owner is offered its upkeep on its planning
-// day; a kind's own `wear` (condition lost a year) and `upkeep` (hours to mend it from nothing) are its record's. `held`: below this a
+// @tunable FACILITIES: a built facility's upkeep (VB-361). `mend`: below this condition (or its belongings row's `mend`) its owner is
+// offered its upkeep on its planning day; a kind's own `wear` (condition lost a year) and `upkeep` (hours to mend it from nothing)
+// are its record's. `held`: below this a
 // trustee mends the outbuildings of a farm it holds in trust (Kim, 1 Dec: told of their state, it acts only when it gets really bad).
 const FACILITIES = { mend: 0.6, held: 0.3 };
 const ownerKey = (ref: { type: string; id: number }) => `${ref.type}:${ref.id}`;
@@ -207,11 +208,13 @@ VB.counter(
 );
 // The owner's planning day: each of its facilities worn below `below` (FACILITIES.mend; a trustee's FACILITIES.held) is offered to its
 // head, who begins the upkeep through the verb. The owner's few facilities, by the index.
-function offerUpkeep(st: State, ref: OwnerRef, actor: number, below = FACILITIES.mend) {
+function offerUpkeep(st: State, ref: OwnerRef, actor: number, below?: number) {
   for (const id of ofOwner(st, ref)) {
     VB.count.facilityAsk++;
     const fac = st.facilities[id];
-    if (fac.built === null || conditionOf(st, fac) >= below || upkeepWhy(st, id)) continue;
+    // below its kind's row's `mend` (sim/belongings; FACILITIES.mend for a kind with none), or the caller's bound (a trustee's)
+    const at = below ?? belongingOf(fac.kind)?.mend ?? FACILITIES.mend;
+    if (fac.built === null || conditionOf(st, fac) >= at || upkeepWhy(st, id)) continue;
     issue(st, { actor, verb: 'upkeep', target: id, args: {}, source: 'pawn' });
   }
 }
