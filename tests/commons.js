@@ -82,7 +82,8 @@ assert.ok(
   'the village would make a common field',
 );
 assert.ok(
-  VB['sim/routines'].VILLAGE_ROUTINES.commons.available(st, v) && VB['sim/routines'].VILLAGE_ROUTINES.commons.meeting,
+  VB['sim/routinekinds'].VILLAGE_ROUTINES.commons.available(st, v) &&
+    VB['sim/routinekinds'].VILLAGE_ROUTINES.commons.meeting,
 );
 assert.ok(!routinesOf(plan).includes('commons'), "not among the founders' routines: only a meeting sets it");
 const tile = Commons.site(st, v);

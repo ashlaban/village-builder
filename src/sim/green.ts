@@ -1,6 +1,17 @@
 // @sys sim/green [material]: founding the village (VB-058; Kim, 30 Oct and 2 Dec): its green laid out and cleared, and its well, a well as a
 import type { Goal } from './methods.ts';
-import type { State, Agent, Village, ProjectPlan, Job, PlanStep, OwnerRef, Party } from '../types.ts';
+import type {
+  State,
+  Agent,
+  Village,
+  VillagePlan,
+  ProjectPlan,
+  Job,
+  PlanStep,
+  OwnerRef,
+  Party,
+  Command,
+} from '../types.ts';
 import type { Cal } from './rules.ts';
 import { B } from '../world/biomes.ts';
 import { FRESH, NO_WELL, band, bandMid, wellHours, wellStone } from '../world/water.ts';
@@ -24,6 +35,7 @@ import { setStones } from './ground.ts';
 import { kind, jobs, sharedRule } from './tasks.ts';
 import * as Land from './land.ts';
 import { register, issue } from './commands.ts';
+import { declareRoutine } from './routinekinds.ts';
 import { agentWhy } from './questions.ts';
 import { makeProject } from './projectplans.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
@@ -498,13 +510,13 @@ Object.assign(KINDS.wellstone, {
   can: { source: (st: State, g: Goal) => stoneFree(st, g.job) },
 });
 jobs('sim/green', KINDS, { green: [400, ['village', 20]], wellstone: 410, well: 420, sweep: 430 });
-// ---- founding the village: the routine its meeting may choose (sim/routines' table holds it), and the well the alderman orders ----
+// ---- founding the village: the routine its meeting may choose (declared to sim/routines), and the well the alderman orders ----
 // found the village (Kim, 2 Dec: the meeting chooses to found the village, not "the green and well"): its green laid out and cleared
 // (VB-058), while the village has two or more occupied farms and no green, or its green is under way; weighed by the farms that would
 // gather there. The alderman may lay it out though the meeting has not chosen it (`ownCall`: the routine then joins the village's).
 // `review`: the village's review, its alderman acting: he lays out its green where a tile is found while its routines hold founding,
 // and, the green cleared, orders its well dug (or its silted-up well rebuilt) by the verb digWell, no routine asked.
-const FOUND = Object.freeze({
+declareRoutine('found', 20, {
   label: 'Found the village',
   kinds: Object.freeze(['green']),
   available: (st: State, v: Village) => wanted(st, v),
@@ -515,7 +527,8 @@ const FOUND = Object.freeze({
     project: (st: State, v: Village, at = -1) => greenProject(st, v, at),
     made: (st: State, v: Village, plan: ProjectPlan) => laidOut(st, v, plan),
   },
-  review: (st: State, chosen: boolean, v: Village, a: number) => {
+  review: (st: State, chosen: boolean, plan: VillagePlan, v: Village, a: number | null) => {
+    if (a === null) return;
     if (chosen && greenProject(st, v))
       issue(st, { actor: a, verb: 'layOut', target: v.id, args: { what: 'found' }, source: 'pawn' });
     if (wellProject(st, v)) issue(st, { actor: a, verb: 'digWell', target: v.id, args: {}, source: 'pawn' });
@@ -554,6 +567,5 @@ export {
   houses,
   wellProject,
   dugOnce as wellOf,
-  FOUND,
   seedVillageWells,
 };

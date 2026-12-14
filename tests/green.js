@@ -75,7 +75,7 @@ assert.ok(
 {
   // a one-farm village: no green, no well, the work not offered to its meeting, and nothing begun even with the routine forced
   assert.ok(!v.green && !v.well && v.farmsteads.length === 1);
-  assert.ok(!VB['sim/routines'].VILLAGE_ROUTINES.found.available(st, v), 'not available');
+  assert.ok(!VB['sim/routinekinds'].VILLAGE_ROUTINES.found.available(st, v), 'not available');
   assert.ok(!(VB['sim/routines'].chooseRoutines(st, v) || []).includes('found'), 'not chosen');
   VB['sim/routines'].setRoutines(st, v.id, ['found'], 'meeting');
   review();
@@ -105,7 +105,7 @@ const joined = st.t,
   oldCentre = v.center;
 assert.strictEqual(Green.houses(st, v).length, 2, 'two occupied farms');
 assert.ok(
-  VB['sim/routines'].VILLAGE_ROUTINES.found.available(st, v) &&
+  VB['sim/routinekinds'].VILLAGE_ROUTINES.found.available(st, v) &&
     VB['sim/routines'].chooseRoutines(st, v).includes('found'),
   'the meeting may choose it',
 );
@@ -225,7 +225,10 @@ assert.ok(
   Sim.chronicle(st, { village: v.id }, 'land').some((x) => greens().includes(x.ev)),
   "in the village's history",
 );
-assert.ok(!VB['sim/routines'].VILLAGE_ROUTINES.found.available(st, v), 'no more founding once the green is laid out');
+assert.ok(
+  !VB['sim/routinekinds'].VILLAGE_ROUTINES.found.available(st, v),
+  'no more founding once the green is laid out',
+);
 // the well is a source on the map from now (VB-1582): the village's farms have found their sources again, and each draws at the
 // green unless a source of its own (a well by its door, water nearer by) is the shorter walk
 review();

@@ -49,6 +49,7 @@ import { workedToday } from './work.ts';
 import { setAside } from './gifts.ts';
 import * as Enforcement from './enforcement.ts';
 import * as Routines from './routines.ts';
+import { VILLAGE_ROUTINES } from './routinekinds.ts';
 import { planOf } from './plans.ts';
 import * as Projects from './projects.ts';
 import { workOfTarget, fieldYield, estimate } from './estimate.ts';
@@ -1852,7 +1853,7 @@ VB.counter(
   "Village tasks weighed for a routine's hours left, at its lots and at its work done (sim/routines, VB-1768)",
 );
 function hoursLeft(st: State, v: Village, k: string | number, a: number | null) {
-  const R = Routines.VILLAGE_ROUTINES[k];
+  const R = VILLAGE_ROUTINES[k];
   let h = 0;
   for (const j of st.jobsBy.get(`village:${v.id}`) || []) {
     VB.count.routineWeighed++;
@@ -1903,7 +1904,7 @@ function seasonLots(st: State, plan: VillagePlan, v: Village, a: number) {
   const window: [number, number] = [c.day, c.day - c.sday + SEASON_DAYS - 1],
     given = plan.lotsOf ?? (plan.lotsOf = []); // begun by turnLots
   for (const k of Steps.routinesOf(plan)) {
-    if (Routines.VILLAGE_ROUTINES[k].together || given.includes(k)) continue;
+    if (VILLAGE_ROUTINES[k].together || given.includes(k)) continue;
     const D = Math.ceil(hoursLeft(st, v, k, a) / OUTER.hours - 1e-9);
     if (D > 0) {
       given.push(k);

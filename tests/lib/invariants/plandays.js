@@ -82,7 +82,7 @@ module.exports = function check(st, bad, $) {
               !Number.isInteger(x.by) ||
               !Number.isInteger(x.year) ||
               !(x.what === 'routine'
-                ? Object.hasOwn(VB['sim/routines'].VILLAGE_ROUTINES, x.value)
+                ? Object.hasOwn(VB['sim/routinekinds'].VILLAGE_ROUTINES, x.value)
                 : x.what === 'lots' && LOTS.includes(x.value))
             )
               bad.push(`plans: village ${id} has a proposal ${JSON.stringify(x)}`);
@@ -91,7 +91,7 @@ module.exports = function check(st, bad, $) {
           if (plan.lotsRule !== null && plan.lotsRule !== undefined && !LOTS.includes(plan.lotsRule))
             bad.push(`plans: village ${id} has the custom of lots ${plan.lotsRule}`);
           for (const [k, n] of Object.entries((plan.routineLeft && plan.routineLeft.days) || {}))
-            if (!VB['sim/routines'].VILLAGE_ROUTINES[k] || !Number.isInteger(n) || n < 0)
+            if (!VB['sim/routinekinds'].VILLAGE_ROUTINES[k] || !Number.isInteger(n) || n < 0)
               bad.push(`plans: village ${id} left ${n} days of ${k}`);
           continue;
         }

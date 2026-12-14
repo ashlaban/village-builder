@@ -436,8 +436,11 @@ function green(st, v, ids) {
     'invariants',
   );
   const Rt = VB['sim/routines'];
-  assert.ok(Rt.VILLAGE_ROUTINES.workdays.available(st, v), 'work days have work');
-  assert.ok(!Rt.VILLAGE_ROUTINES.found.available(st, v), 'founding has none (its green is laid out)');
+  assert.ok(VB['sim/routinekinds'].VILLAGE_ROUTINES.workdays.available(st, v), 'work days have work');
+  assert.ok(
+    !VB['sim/routinekinds'].VILLAGE_ROUTINES.found.available(st, v),
+    'founding has none (its green is laid out)',
+  );
   plan.year = plan.year.filter((s) => !s.what.kinds); // lint-allow: owner the test starts from a year without village work
   L.routinesMeeting(
     st,
