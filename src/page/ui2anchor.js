@@ -337,32 +337,114 @@ function anchorPeople(list) {
     })
     .join('')}</ul>`;
 }
+// A village's panel (Kim, 14 Dec 2026): the facts true (its farms, its people, its alderman), what is ahead the played pawn's own estimate
+// (Sim.villageSummary with it as the viewer: the food's colour, who is short). Chips: food (days it lasts), trouble (the households a
+// warning names, only when there is one), farms, people, alderman, well; a tap on food, trouble, farms or the alderman lists them.
+const VILLAGE_TROUBLE = [
+  // the summary's warnings a household's row marks, by the alert system's levels (2 problem, 1 warning, 0 info)
+  { k: 'hunger', level: 2, icon: () => goodIcon('hunger'), word: 'hungry' },
+  { k: 'food', level: 1, icon: () => goodIcon('meals'), word: 'short of food' },
+  { k: 'heir', level: 1, icon: () => goodIcon('heir'), word: 'no heir' },
+  { k: 'hands', level: 0, icon: () => goodIcon('field'), word: 'more fields than hands' },
+  { k: 'kin', level: 0, icon: () => actIcon('gift'), word: 'lives on help' },
+];
 function anchorGreen(v) {
   if (!v) return null;
-  let farms = 0,
-    people = 0;
+  const me = played(),
+    S = Sim.villageSummary(st, v.id, me >= 0 && st.pawns[me] && st.pawns[me].alive ? me : null),
+    est = S.viewer,
+    hhs = [];
   for (const fid of v.farmsteads) {
     const fs = st.farmsteads[fid],
       h = fs && fs.household !== null && fs.household !== undefined ? st.households[fs.household] : null;
     if (!h || h.dissolved) continue;
-    farms++;
-    people += h.members.filter((id) => st.pawns[id] && st.pawns[id].died === null).length;
+    const alive = h.members.filter((id) => st.pawns[id] && st.pawns[id].died === null),
+      marks = VILLAGE_TROUBLE.filter((T) => S.warnings[T.k].includes(h.id));
+    hhs.push({ h, f: fs, people: alive.length, marks });
   }
+  const troubled = hhs.filter((x) => x.marks.length),
+    worst = troubled.reduce((m, x) => Math.max(m, ...x.marks.map((T) => T.level)), -1),
+    days = Math.floor(S.food.days),
+    tone = !est ? '' : S.food.short ? (days < Sim.SEASON_DAYS ? 'v2' : 'v1') : 'v0',
+    al = v.alderman !== null && v.alderman !== undefined ? st.pawns[v.alderman] : null,
+    since = v.aldermanSince !== null && v.aldermanSince !== undefined ? v.aldermanSince : null,
+    years = since === null ? null : Math.floor((st.t - since) / Sim.YEAR);
+  const face = (id) => {
+    const url = faceOf(id);
+    return url ? `<img class="u2-aface" src="${url}" alt="">` : '<span class="u2-aface"></span>';
+  };
+  // a farm's row: its head's portrait (a tap opens the head), the farm's name, its people and the marks of its troubles
+  const farmRow = ({ h, f, people, marks }) =>
+    `<li${h.holder !== null ? ` data-hud="faceof" data-pawn="${h.holder}"` : ''}>${h.holder !== null ? face(h.holder) : '<span class="u2-aface"></span>'}` +
+    `<span>${esc(f.name)}</span><span class="u2-anum">${people}${goodIcon('people')}</span>` +
+    `<span class="u2-amarks">${marks.map((T) => `<i class="a${T.level}" title="${esc(cap(T.word))}">${T.icon()}</i>`).join('')}</span></li>`;
+  const list = (rows) => `<ul class="u2-alist u2-apeople u2-avill">${rows}</ul>`;
+  // the food's reckoning: what the households hold, the village's store, a day's need; the days it lasts, and the days you look ahead
+  const foodList =
+    '<div class="u2-arecs">' +
+    [
+      [goodIcon('meals'), 'Households', Math.round(S.food.rations - S.food.store)],
+      [goodIcon('grain'), 'Village store', Math.round(S.food.store)],
+      [goodIcon('people'), 'Eaten a day', Math.round(S.food.need)],
+      [goodIcon('meals'), 'Lasts', fmtDays(days, 'short'), 'sum'],
+      est ? [actIcon('me'), 'You look ahead', fmtDays(Math.ceil(est.days), 'short')] : null,
+    ]
+      .filter(Boolean)
+      .map(([icon, label, n, cls = '']) => `<div class="${cls}"><span>${icon}${label}</span><b>${n}</b></div>`)
+      .join('') +
+    '</div>';
   const facts = [
+    S.food.need > 0
+      ? {
+          k: 'food',
+          icon: goodIcon('meals'),
+          n: fmtDays(days, 'short'),
+          cls: tone,
+          label: `Food for ${plural(days, 'day')}`,
+          list: foodList,
+        }
+      : null,
+    troubled.length
+      ? {
+          k: 'trouble',
+          icon: troubled
+            .flatMap((x) => x.marks)
+            .sort((a, b) => b.level - a.level)[0]
+            .icon(),
+          n: String(troubled.length),
+          cls: ['', 'v1', 'v2'][worst] || '',
+          label: `${plural(troubled.length, 'farm')} in trouble`,
+          list: list(troubled.map(farmRow).join('')),
+        }
+      : null,
     {
       k: 'farms',
       icon: actIcon('home'),
-      n: String(farms),
-      label: plural(farms, 'farm'),
-      why: `${plural(farms, 'farm')} lived in.`,
+      n: String(hhs.length),
+      label: plural(hhs.length, 'farm'),
+      list: list(hhs.map(farmRow).join('')),
     },
     {
       k: 'people',
       icon: goodIcon('people'),
-      n: String(people),
-      label: `${people} people`,
-      why: `${plural(people, 'person lives', 'people live')} in ${v.name}.`,
+      n: String(S.people),
+      label: `${S.people} people`,
+      why: `${plural(S.people, 'person lives', 'people live')} in ${v.name}.`,
     },
+    al
+      ? {
+          k: 'alderman',
+          icon: face(al.id),
+          cls: 'u2-fface',
+          n: years ? `${years}y` : '',
+          label: `Alderman: ${al.given}`,
+          list: list(
+            `<li data-hud="faceof" data-pawn="${al.id}">${face(al.id)}<span>${esc(al.given)}</span>` +
+              `<span class="u2-anum">${Math.floor(al.age)}</span>` +
+              `<span class="u2-anum" title="${esc(`Alderman for ${plural(years || 0, 'year')}`)}">${years || 0}y</span></li>`,
+          ),
+        }
+      : null,
     Number.isInteger(v.well) && v.well >= 0
       ? { k: 'well', icon: actIcon('water'), n: '', label: 'A well', why: 'The green has its well.' }
       : null,
