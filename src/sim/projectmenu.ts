@@ -139,7 +139,7 @@ function targetsMet(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead,
     A = W.ahead;
   if (
     f.fields.length < targetOf(plan, 'fields').level ||
-    hh.wood < W.seasons[c.season] - (A.season === c.season ? A.wood : 0)
+    Stores.fuelFree(st, hh) < W.seasons[c.season] - (A.season === c.season ? A.wood : 0)
   )
     return false;
   return !hh.herds.length || hh.hay >= (H.level - H.ahead) * winterNeed(st, hh);

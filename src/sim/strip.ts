@@ -19,6 +19,7 @@ import { fullName } from './records.ts';
 import { winterNeed } from './herds.ts';
 import * as Obligations from './obligations.ts';
 import { KINDS } from './kinds.ts';
+import * as Stores from './stores.ts';
 import { attentionOf } from './work.ts';
 import { planOf } from './plans.ts';
 import * as Estimate from './estimate.ts';
@@ -443,7 +444,10 @@ function aboveTargets(st: State, hh: Household) {
   if (!W) return null;
   const need = winterNeed(st, hh),
     wood = W.seasons[cal(st.t).season];
-  return [need > 0 ? hh.hay / need >= targetOf(plan, 'hay').level : null, wood === null ? null : hh.wood >= wood];
+  return [
+    need > 0 ? hh.hay / need >= targetOf(plan, 'hay').level : null,
+    wood === null ? null : Stores.fuelFree(st, hh) >= wood,
+  ];
 }
 // Where a run until the inhabited pawn's task ends begins: {pawn, key (its task in hand, or null: the next it takes is adopted), leg,
 // hid, edited (the hour of the head's last change of the day), offer (the next offer's id), above (aboveTargets)}; null when no pawn is

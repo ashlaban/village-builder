@@ -323,7 +323,7 @@ function fuel(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numb
     cut = !hand || covered(st, hh, 'firewood'),
     left: LeftOut[] = [],
     keep =
-      Math.max(0, hh.farmstead === null ? (hh.wood || 0) + PEAT.worth * (hh.peat || 0) : fuelFree(st, hh)) +
+      Math.max(0, hh.farmstead === null ? Stores.heldOf(hh, 'wood') + PEAT.worth * (hh.peat || 0) : fuelFree(st, hh)) +
       (cut ? timberOf(hh) : 0),
     goal = targetOf(plan, 'wood')?.seasons,
     wood = f && st.villages[f.village] && st.villages[f.village].wood,

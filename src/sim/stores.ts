@@ -371,6 +371,10 @@ function sheavesOf(hh: Household) {
 }
 // The fuel pile in wood loads: the woodpile less what a project plan holds back, and the peat held at PEAT.worth (VB-367). The one
 // reading of fuel on hand: sim/wood, sim/dig, sim/outlook and sim/reasons ask it.
+// What a household may use of a good now: what it holds less what its plans hold back (a project's wood, the seed).
+const freeOf = (st: State, hh: Household, good: string) => heldOf(hh, good) - reserved(st, hh, good);
+// The fuel a household may burn, in firewood's units: its free wood and its peat at PEAT.worth (Kim 14 Dec: peat is a resource like all
+// others). Every 'enough firewood?' question reads this (the season's target, the project menu, the plan strip, the peat diggers).
 const fuelFree = (st: State, hh: Household) => hh.wood - reserved(st, hh, 'wood') + PEAT.worth * (hh.peat || 0);
 // What a holder's single store holds of a good: of a good with kinds, of one kind ('stone/granite') or of all ('stone'). Grain is read by
 // grainOf. Allocates nothing.
@@ -1135,6 +1139,7 @@ export {
   heldGoods,
   heldOf,
   fuelFree,
+  freeOf,
   flourOf,
   mealsOf,
   sheavesOf,

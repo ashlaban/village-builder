@@ -151,8 +151,8 @@ function leaveLanding(st: State, hh: Household, f: Farmstead, tile: number, walk
       n = Stores.take(st, hh, 'grain', grain, 'moving', parts);
     Lying.leave(st, 'leftGrain', n, tile, owner, { of: { ...moving, parts } });
   }
-  if (hh.wood > 1e-9) {
-    const n = Stores.take(st, hh, 'wood', hh.wood, 'moving');
+  if (Stores.heldOf(hh, 'wood') > 1e-9) {
+    const n = Stores.take(st, hh, 'wood', Stores.heldOf(hh, 'wood'), 'moving');
     Lying.leave(st, 'leftTimber', (n / ECON.woodPerTrip) * TRAVEL.load, tile, owner, { of: { ...moving } });
   }
   if (hh.hay > 1e-9) {
@@ -285,7 +285,7 @@ function moveCost(st: State, id: number, tile: number, frost: number) {
     loads = [
       { kind: 'leftGrain', n: grain, hay: false },
       { kind: 'leftHay', n: hh.hay / TRAVEL.hay, hay: true },
-      { kind: 'leftTimber', n: (hh.wood / ECON.woodPerTrip) * TRAVEL.load, hay: false },
+      { kind: 'leftTimber', n: (Stores.heldOf(hh, 'wood') / ECON.woodPerTrip) * TRAVEL.load, hay: false },
     ].filter((l) => l.n > 1e-9),
     carrier = carrierOf(hh),
     count = (k: Carrier) => loads.reduce((s, l) => s + tripsOf(l.n, capOfCarrier(k), l.hay), 0),

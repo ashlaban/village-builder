@@ -349,7 +349,7 @@ function kinHomeFor(st: State, id: number, hh: Household) {
 function takeEstate(st: State, hh: Household) {
   const parts: Record<string, number> = {},
     grain = Stores.grainOf(hh) > 1e-9 ? Stores.take(st, hh, 'grain', Stores.grainOf(hh), ESTATE, parts) : 0,
-    trips = Math.floor((hh.wood || 0) / ECON.woodPerTrip);
+    trips = Math.floor(Stores.heldOf(hh, 'wood') / ECON.woodPerTrip);
   if (trips > 0) Stores.take(st, hh, 'wood', trips * ECON.woodPerTrip, ESTATE);
   return { grain, parts, trips, goods: takeGoods(st, hh) };
 }
