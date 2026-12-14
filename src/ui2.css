@@ -2778,6 +2778,11 @@ p.u2-pinfo {
 .u2 .u2-abody > .u2-facts > .u2-fact[aria-pressed='true'] {
   box-shadow: none;
 }
+/* a face in the bar is the size of an icon (Kim, 14 Dec) */
+.u2 .u2-abody > .u2-facts > .u2-fact > .u2-aface {
+  width: 20px;
+  height: 20px;
+}
 .u2-abody .u2-pinfo {
   margin: 0;
 }
