@@ -310,4 +310,14 @@ console.log(
   `milk ok: founders 7, year 1: ${inMilk} cows in milk, ${milked.toFixed(0)} of ${outDays} days milked, ${(fresh + churned).toFixed(1)} rations ` +
     `(${churned.toFixed(1)} butter), ${perCow.toFixed(1)} a cow; ewes: 4 ewes give ${eweRations.toFixed(2)} a day to the end of summer, ${fleeces} fleeces on summer day 1`,
 );
+// salted butter, a count since Kim's 14 Dec 2026 keeping rule, still goes to the fair: a dealer packs the butter beyond the winter's need
+{
+  const s5 = Sim.seed(world(7), 7, 'founders'),
+    h5 = s5.households.find((h) => h.members.length > 0);
+  VB['sim/stores'].put(s5, h5, 'butter', Y.butterNeedOf(s5, h5, true) + 40, 'butter');
+  const dealer = h5.members.find((id) => VB['sim/records'].age(s5, s5.pawns[id]) >= 14);
+  VB['sim/events'].emit(s5, 'gatheringSetOut', { pawn: dealer, household: h5.id, until: s5.t + 3 * Sim.DAY });
+  const load = s5.pawns[dealer].load;
+  check(!!load && VB['sim/fair'].held(load, 'butter') > 0, 'the dealer packs the spare butter for the fair');
+}
 if (failed) process.exit(1);
