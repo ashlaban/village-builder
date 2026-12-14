@@ -51,11 +51,13 @@ module.exports = function check(st, bad, $) {
         for (const t of [x.house, x.field])
           if (!(st.claims.get(t) || []).some((c) => c.by.type === 'pawn' && c.by.id === x.leader && c.why === 'site'))
             bad.push(`${at}: tile ${t} not staked by its leader`);
-      if (!STAGES.includes(x.stage) || (x.stage === 'roofed') !== Sites.roofed(x))
-        bad.push(`${at}: stage ${x.stage} against its cottage's ${x.plot.open}`);
+      // its plot a plot plan of its leader's household (step 4 of "One way to a new farm")
+      const plot = Sites.plotOf(st, x);
+      if (!STAGES.includes(x.stage) || (x.stage === 'roofed') !== Sites.roofed(st, x))
+        bad.push(`${at}: stage ${x.stage} against its cottage's ${plot.open}`);
       if (
-        !(x.plot.open >= 0 && x.plot.open <= VB['sim/cottageplan'].COTTAGE.length) ||
-        x.plot.places.some((tr) => !(tr.i >= 0 && tr.i <= tr.steps.length))
+        !(plot.open >= 0 && plot.open <= VB['sim/cottageplan'].COTTAGE.length) ||
+        plot.places.some((tr) => !(tr.i >= 0 && tr.i <= tr.steps.length))
       )
         bad.push(`${at}: its steps out of range`);
     });

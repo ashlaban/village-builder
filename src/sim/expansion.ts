@@ -121,7 +121,8 @@ const cottageAt = (p: ProjectPlan) => {
 // plot's (the village's, or a household's for its heir, VB-255), its wood on its walls step.
 const plotTimber = (st: State, v: Village) =>
   livePlots(st, v)
-    .filter((p: ProjectPlan) => building(p) && p.paused === undefined) // a paused torp's walls wait (sim/projectmenu)
+    // a paused torp's walls wait (sim/projectmenu); a settlers' plot fetches its own timber (sim/sites)
+    .filter((p: ProjectPlan) => building(p) && p.paused === undefined && p.siteNo === undefined)
     .map((plot: ProjectPlan) => ({
       key: `timber:v${v.id}.${plot.plot}`,
       site: wallsOf(plot),
@@ -389,6 +390,7 @@ function plotJobs(st: State) {
   for (const v of st.villages)
     for (const plot of activePlots(st, v)) {
       if (plot.paused !== undefined) continue; // a torp paused while its household's surplus is gone (sim/projectmenu)
+      if (plot.siteNo !== undefined) continue; // a settlers' plot is posted for its party (sim/sites siteWork)
       for (const tr of tilesOf(plot)) {
         if (tr.i >= tr.steps.length) continue;
         out.push([
@@ -401,7 +403,7 @@ function plotJobs(st: State) {
     }
   for (const v of st.villages)
     for (const plot of livePlots(st, v).filter(building)) {
-      if (plot.paused !== undefined) continue;
+      if (plot.paused !== undefined || plot.siteNo !== undefined) continue;
       const k = plot.steps[plot.open],
         key = `plot:v${v.id}.${plot.plot}.cottage`;
       if (cottageAt(plot) >= COTTAGE.length) continue; // the roof is on
@@ -610,6 +612,7 @@ export {
   activePlots,
   MAX_PLOTS,
   plotTimber,
+  plotNumber,
   stepsFor,
   stepHours,
 };

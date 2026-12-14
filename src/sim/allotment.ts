@@ -126,6 +126,7 @@ function allot(st: State, v: Village, plot: ProjectPlan) {
 // A plot's tiles are cleared (sim/expansion): a household's goes to the heir it was cleared for, or passes to the village; the village's
 // as it allots.
 on('plotCleared', 'sim/allotment', (st: State, { plot }) => {
+  if (plot.siteNo !== undefined) return; // a settlers' plot is its party's from the stake (sim/sites)
   const v = st.villages[villageOf(plot)];
   if (plot.split)
     plot.to = heirOpen(st, plot); // a house by an heir's fields (VB-034): its, or nobody's

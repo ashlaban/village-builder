@@ -113,7 +113,11 @@ const wooded = (w, t) => w.biome[t] === B.FOREST || w.biome[t] === B.PINE;
   if (site) {
     const fieldTile = site.field,
       house = site.house,
-      steps = (k) => site.plot.places.find((tr) => tr.kind === k).steps.join();
+      steps = (k) =>
+        VB['sim/sites']
+          .plotOf(st, site)
+          .places.find((tr) => tr.kind === k)
+          .steps.join();
     check(wooded(w, house) && wooded(w, fieldTile), 'the house and the first field stand on wooded tiles');
     check(
       steps('field') === 'fell,grub,clear,break',

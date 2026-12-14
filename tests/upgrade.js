@@ -141,7 +141,7 @@ function run(st, days = 40) {
   assert.strictEqual(steps.step, 'foundation');
   for (let i = 0; i < 240 && !cottageOf(st, 0); i++) Sim.advance(st, 0.1);
   const p = cottageOf(st, 0);
-  assert.strictEqual(wallsOf(p).wood, BUILD.timber, 'the walls hold their timber from home');
+  assert.strictEqual(wallsOf(st, p).wood, BUILD.timber, 'the walls hold their timber from home');
   assert.strictEqual(Stores.heldOf(hh, 'timber'), h0 + 6, 'the rest stays at home');
   const { trips } = run(st);
   assert.strictEqual(trips, 0, 'no trip fetched');
@@ -156,7 +156,7 @@ function run(st, days = 40) {
   Stores.put(st, hh, 'timber', 6, 'felling');
   assert.strictEqual(add(st, 'cottage'), true);
   for (let i = 0; i < 240 && !cottageOf(st, 0); i++) Sim.advance(st, 0.1);
-  assert.strictEqual(wallsOf(cottageOf(st, 0)).wood, h0 + 6);
+  assert.strictEqual(wallsOf(st, cottageOf(st, 0)).wood, h0 + 6);
   assert.strictEqual(Stores.heldOf(hh, 'timber'), 0);
   // a save and a load mid-chain go on the same
   Sim.advance(st, 30);

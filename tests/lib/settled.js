@@ -6,13 +6,14 @@ module.exports = function settleNow(VB, st, actor, args) {
   const n = st.siteSeq,
     r = issue(st, { actor, verb: 'stakeSite', args, source: 'round' });
   if (r !== true) return r;
-  const s = Sites.byId(st, n);
-  for (const tr of s.plot.places) {
+  const s = Sites.byId(st, n),
+    plan = Sites.planOf(st, s); // its plot plan (step 4 of "One way to a new farm")
+  for (const tr of plan.steps[0].places) {
     tr.i = tr.steps.length;
     if (tr.kind === 'field') st.w.dev[tr.tile] = 1; // broken, as the site's last step leaves it
   }
-  for (const k of s.plot.steps) k.done = k.hours;
-  s.plot.open = s.plot.steps.length;
+  for (const k of plan.steps.slice(1)) k.done = k.hours;
+  plan.open = plan.steps.length - 1; // the roof's stage, done: as a roofed plot waits
   s.stage = 'roofed';
   return issue(st, { actor, verb: 'leave', target: s.id, source: 'pawn' });
 };
