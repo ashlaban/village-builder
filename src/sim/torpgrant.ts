@@ -14,7 +14,7 @@ import * as Projects from './projects.ts';
 import { cottageAt } from './expansion.ts';
 import { landed } from './holding.ts';
 import { ofAge } from './ages.ts';
-import { childrenOf, farmPractice, fullName, log, personEvent, atHousehold } from './records.ts';
+import { childrenOf, farmPractice, fullName, log, personEvent, atHousehold, spouseOf } from './records.ts';
 import * as Terms from './terms.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -56,11 +56,20 @@ const torpsOf = (st: State, hh: Household): ProjectPlan[] =>
 const roofed = (p: ProjectPlan) => cottageAt(p) >= 3;
 // Who may be granted torp p of household hh: the child it was cleared for (plot.to, else its intended) first, then any other grown
 // child of the head living in the household (Kim, 11 Dec 2026: a torp held back from one may go to a third or fourth child); each one
-// alive and of age (a torp begun for a youth waits roofed until it is grown: Kim, 13 Dec 2026), neither it nor its spouse holding a farm
+// alive, of age and married or betrothed (a torp begun for a youth waits roofed until it is grown and wed: Kim, 13-14 Dec 2026), neither it
+// nor its spouse holding a farm
 // (sim/holding).
 const meantOf = (p: ProjectPlan) => p.to ?? p.intended;
+// Married (a living spouse), or betrothed: a torp is granted to a couple, not to one alone (Kim, 14 Dec 2026: the grant waits); the
+// betrothed on the promise of a torp marry once it is theirs (sim/betrothal), so their betrothal counts.
+// @reads st.betrothals: its owner sim/marriage (betrothedOf) is a layer above this module
+const wedOrPromised = (st: State, id: number) => {
+  const sp = spouseOf(st, id);
+  return (sp !== null && st.pawns[sp].alive) || (st.betrothals || []).some((b) => b.man === id || b.woman === id);
+};
 function granteesOf(st: State, hh: Household, p: ProjectPlan): number[] {
-  const free = (id: number) => st.pawns[id].alive && ofAge(st, st.pawns[id]) && !landed(st, id);
+  const free = (id: number) =>
+    st.pawns[id].alive && ofAge(st, st.pawns[id]) && wedOrPromised(st, id) && !landed(st, id);
   const meant = meantOf(p),
     first = meant !== undefined && meant !== null && free(meant) ? [meant] : [];
   const others = childrenOf(st, hh.holder).filter(

@@ -35,6 +35,10 @@ function world(playHead) {
   const heir = hh.members.find(
     (id) => st.pawns[id].age >= 18 && VB['sim/records'].childrenOf(st, hh.holder).includes(id),
   );
+  // betrothed: a torp is granted to a couple (Kim, 14 Dec 2026)
+  const mate = st.pawns.find((q) => q.alive && q.age >= 18 && q.sex !== st.pawns[heir].sex && q.household !== hh.id);
+  const [man, woman] = st.pawns[heir].sex === 'm' ? [heir, mate.id] : [mate.id, heir];
+  st.betrothals = [{ man, woman, home: hh.id, terms: {}, courted: false, since: st.t }];
   if (playHead) VB['sim/player'].inhabit(st, hh.holder);
   const r = issue(st, {
     actor: hh.holder,
@@ -140,6 +144,23 @@ function world(playHead) {
     take = Ch.DECIDE.take,
     meant = GRANT.meant;
   hh.grain = { barley: 2000 };
+  // another grown child of the head, betrothed too
+  const kid = VB['sim/records']
+      .childrenOf(st, hh.holder)
+      .find((id) => id !== heir && st.pawns[id].alive && st.pawns[id].age >= 18 && st.pawns[id].household === hh.id),
+    mate2 = st.pawns.find(
+      (q) =>
+        q.alive &&
+        q.age >= 18 &&
+        q.sex !== st.pawns[kid].sex &&
+        q.household !== hh.id &&
+        !st.betrothals.some((b) => b.man === q.id || b.woman === q.id),
+    );
+  st.betrothals.push(
+    st.pawns[kid].sex === 'm'
+      ? { man: kid, woman: mate2.id, home: hh.id, terms: {}, courted: false, since: st.t }
+      : { man: mate2.id, woman: kid, home: hh.id, terms: {}, courted: false, since: st.t },
+  );
   finishCottageStage(st, p);
   GRANT.meant = -1;
   Ch.DECIDE.take = 0;
@@ -171,7 +192,11 @@ function world(playHead) {
   aged(st, st.pawns[heir], 15);
   check(!VB['sim/torpgrant'].granteesOf(st, hh, p).includes(heir), 'a youth is not granted the torp');
   aged(st, st.pawns[heir], 18);
-  check(VB['sim/torpgrant'].granteesOf(st, hh, p)[0] === heir, 'grown, it is the first offered');
+  check(VB['sim/torpgrant'].granteesOf(st, hh, p)[0] === heir, 'grown and betrothed, it is the first offered');
+  const was = st.betrothals;
+  st.betrothals = [];
+  check(!VB['sim/torpgrant'].granteesOf(st, hh, p).includes(heir), 'grown but neither married nor betrothed: not yet');
+  st.betrothals = was;
 }
 if (failed) {
   console.error(`torpgrant: ${failed} failed`);
