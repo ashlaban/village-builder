@@ -1,5 +1,5 @@
 // @sys sim/commons [social]: common fields worked by the village (VB-100; Kim, 10 Nov): a routine its meeting may choose for a village of three or more
-import type { Household, State, Job, Pawn, Agent, Farmstead, Village, Field, ProjectPlan, OwnerRef } from '../types.ts';
+import type { Household, State, Job, Pawn, Agent, Farmstead, Village, Field, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import type { AskRule, Post } from './kinds.ts';
 import type { MethodDecl } from './methods.ts';
@@ -25,6 +25,7 @@ import { clearHours, builtTiles, BREAK_HOURS } from './fieldplans.ts';
 import { clearStones, broken } from './newground.ts';
 import { houses } from './green.ts';
 import * as Land from './land.ts';
+import { toRef } from './party.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -61,7 +62,7 @@ const COMMONS = {
 //   village.commonSow: absent, or {year, sow}: the year's decision to sow the common fields (VB-457), taken on the first review of the village
 //   in the crop's sowing window: sow only while its store lacks of its target (HELP.storeTarget); written only here.
 const NONE: Field[] = [];
-const VILLAGE = (v: Village): OwnerRef => ({ type: 'village', id: v.id });
+const VILLAGE = (v: Village) => toRef('village', v.id);
 const fieldsOf = (v: Village) => v.commonFields || NONE;
 // a village holds its common fields (sim/land held)
 Land.holds('sim/commons', (st, ref) =>

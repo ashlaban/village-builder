@@ -17,6 +17,8 @@ import { makeProject } from './projectplans.ts';
 import { trustOf } from './ownership.ts';
 import { lastsOf, upkeepArea, structureWorn } from './belongings.ts';
 import { jobs, sharedRule } from './tasks.ts';
+import { toRef } from './party.ts';
+import type { PartyRef } from './party.ts';
 // the verb `found`, a facility's stages as the steps of its owner's project plan (the job kind raisestage), and its upkeep offered on the
 // owner's planning day (the verb `upkeep`, the job kind mendfacility), and the tile panel's view; the records (st.facilities, the registry
 // FACILITY of the kinds each craft's module declares, a farm's outbuildings) are sim/facilityrecords' (VB-1911).
@@ -108,7 +110,7 @@ function foundWhy(st: State, kind: string, tile: number, ref: { type: string; id
 }
 // `kind` founded on `tile` for owner {type, id}: the facility (or the half-built one there, taken up again) and its owner's project
 // plan of its stages, whose loads are reserved now. The facility, or why not (foundWhy; the plan refused by the stores).
-function found(st: State, kind: string, tile: number, ref: OwnerRef) {
+function found(st: State, kind: string, tile: number, ref: PartyRef) {
   const why = foundWhy(st, kind, tile, ref);
   if (why) return why;
   const F = FACILITY[kind];
@@ -135,8 +137,8 @@ function actsFor(st: State, actor: number, ref: { type: string; id: number }) {
 }
 // Who keeps facilities of owner ref, as a project's holder: a farm's outbuildings its household on the farm (fixed property is kept by
 // whoever lives on the land; its trustee while the farm is held in trust; null on an empty farm), else the owner itself.
-function byHolder(st: State, ref: { type: string; id: number }): { type: string; id: number } | null {
-  if (ref.type !== 'farm') return ref;
+function byHolder(st: State, ref: { type: string; id: number }): PartyRef | null {
+  if (ref.type !== 'farm') return toRef(ref.type, ref.id);
   const f = st.farmsteads[ref.id];
   if (!f || f.household === null) return null;
   const t = trustOf(st, f.household); // a farm held in trust: its trustee keeps it (VB-2137)

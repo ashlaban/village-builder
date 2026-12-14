@@ -13,15 +13,17 @@ import type {
   HolderRef,
   LastTask,
   PartyRef,
+  OwnerRef,
 } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY } from './rules.ts';
 import { on } from './events.ts';
 import { toRef } from './party.ts';
+import type { PartyKind } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
-    stepDone: { type: string; id: number | null; plan: any }; // id: a farm's household, null never in practice
+    stepDone: { type: PartyKind; id: number | null; plan: any }; // id: a farm's household, null never in practice
   }
 }
 // every body's plan as lists of steps by horizon, each step with its author and its one link upward; the steps made, found by id, folded
@@ -195,7 +197,7 @@ function setRoutines(st: State, plan: VillagePlan, whats: { routine: string | nu
 // ---- a task's step ----
 // The id of the step that opens a task of `kind` at `site` for `owner`, or null: the open step of the owner's project of that kind (at
 // the site, else any), else its season's routine of that kind. At a task's posting (sim/jobs post). Allocates nothing.
-function stepFor(st: State, owner: HolderRef | null | undefined, kind: string, site: number) {
+function stepFor(st: State, owner: OwnerRef | null | undefined, kind: string, site: number) {
   if (!owner || !st.plans) return null;
   const P = st.plans.projects,
     list = P && P[owner.type] && P[owner.type].get(owner.id);

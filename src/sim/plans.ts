@@ -55,6 +55,7 @@ import {
 } from './seasonal.ts';
 import { founded, villageSteps } from './routines.ts';
 import { reviewAfter, cadence, nextSlot, enqueue, dequeue } from './plandays.ts';
+import type { PartyKind } from './party.ts';
 // made, reviewed (its seasonal plan and targets, sim/seasonal; its rotation and sowing; its land step; the seed it holds back; a
 // village's routines' steps, sim/routines) and dropped; and the head's choices of its plan, each through a verb of sim/commands
 
@@ -112,7 +113,7 @@ function reserveSeed(st: State, hh: Household, plan: HouseholdPlan) {
 }
 // A holder's standing plan, made when the household is founded or the village is (and for every holder at seed and load). Its first
 // review is at the next review hour, whatever its planning day.
-function makePlan(st: State, type: string, id: number) {
+function makePlan(st: State, type: PartyKind, id: number) {
   const base = Steps.record(
     {
       holder: { type, id },
@@ -166,7 +167,7 @@ const HOUSEHOLD_EMPTY = {
 };
 const VILLAGE_EMPTY = { proposed: null, lotsAt: null, lotsOf: null, lotsHad: null, routineLeft: null, lotsRule: null };
 // A dissolved household's plan goes with it, its reservations with the plan, and its entries leave the due-queue.
-function dropPlan(st: State, type: string, id: number) {
+function dropPlan(st: State, type: PartyKind, id: number) {
   mapOf(st, type).delete(id);
   dropAll(st, type, id); // its project plans with it
   if (type === 'household') dequeue(st, id);
@@ -174,8 +175,8 @@ function dropPlan(st: State, type: string, id: number) {
 // The standing plan of holder {type, id}, undefined for none (a dissolved household's).
 function planOf(st: State, type: 'household', id: number): HouseholdPlan | undefined;
 function planOf(st: State, type: 'village', id: number): VillagePlan | undefined;
-function planOf(st: State, type: string, id: number): HouseholdPlan | VillagePlan | undefined;
-function planOf(st: State, type: string, id: number) {
+function planOf(st: State, type: PartyKind, id: number): HouseholdPlan | VillagePlan | undefined;
+function planOf(st: State, type: PartyKind, id: number) {
   return type === 'household' ? st.plans.households.get(id) : st.plans.villages.get(id);
 }
 // The plans of every live holder, at seed, and at the load of a save made before plans (VB-258).

@@ -1,6 +1,7 @@
 // @sys sim/jobs [agency]: the job board: a task posted and taken down; each review hour the due-queue's and the reviews' asks of the kinds' rules
 import { on } from './events.ts';
 import type { OwnerRef, State, Job, Household, Farmstead, RecordStep } from '../types.ts';
+import type { PartyKind } from './party.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS } from './rules.ts';
@@ -389,7 +390,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   // The houses and greens no field or meadow is made next to, once an hour for the farms' looks for land, when one looks: no house is
   // built during the review (VB-227: each farm built the set anew, farms times farms a day).
   let built: Set<number> | null = null;
-  const review = (type: string, id: number) => {
+  const review = (type: PartyKind, id: number) => {
     const plan = planOf(st, type, id),
       why = plan && (everyone ? 'day' : reviewWhy(st, plan, hour, c) || (edited(plan) ? 'edit' : null));
     if (!why) return null;
