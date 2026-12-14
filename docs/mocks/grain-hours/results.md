@@ -84,3 +84,23 @@ main d6153fc against the branch.
 
 Fewer sites staked (a site now counts among its village's plots under way), more of them finished and moved into, fewer given
 up; the rest within noise.
+
+## One move-in for every new farm (14 Dec 2026)
+
+Step 4, PR 3 of "One way to a new farm". GitHub run 49373542151: populous small, seeds 1 2 3 5 7 9 11 42, 10 years, summed;
+main 25006bb against the branch.
+
+| | main | branch |
+|---|---|---|
+| living | 3,412 | 3,354 |
+| households | 693 | 716 |
+| hungry days | 485 | 435 |
+| villages lived in | 149 | 149 |
+| sites staked | 125 | 125 |
+| parties moved (left) | 74 | 78 |
+| sites given up | 30 | 28 |
+| new cottages moved into (cottage) | 1,091 | 1,111 |
+| village.plots records (settled farms now kept too) | 231 | 325 |
+
+Plots now ask food to the harvest (42 days) rather than a winter's (12 days), which they meet from stakes and gifts; settlers
+now take a cow and two ewes when the old home can spare them. Households +3%, living -1.7%, hunger -10%.
