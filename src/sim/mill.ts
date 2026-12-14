@@ -488,7 +488,7 @@ const batch = (st: State, hh: Household, fac: Facility) =>
   Math.min(
     MILL.batch,
     MILL.perHour * MILL.grindHours * speedOf(st, fac),
-    Math.max(0, MILL.flourDays * dailyNeed(st, hh) - Stores.flourOf(hh)),
+    Math.max(0, MILL.flourDays * dailyNeed(st, hh) - Stores.heldOf(hh, 'flour')),
   );
 // A grinding at the mill fac for household hh: the grain it carried there, ground. The flour.
 function ground(st: State, hh: Household, fac: Facility) {
@@ -497,7 +497,8 @@ function ground(st: State, hh: Household, fac: Facility) {
   if (v.mill && v.mill.grist && n > 0) delete v.mill.grist[hh.id];
   return n;
 }
-const flourLow = (st: State, hh: Household) => Stores.flourOf(hh) < MILL.low * MILL.flourDays * dailyNeed(st, hh);
+const flourLow = (st: State, hh: Household) =>
+  Stores.heldOf(hh, 'flour') < MILL.low * MILL.flourDays * dailyNeed(st, hh);
 const carried = (K: JobKind, key: string, words: string, look: string) =>
   M_sim_methods.carry(K, key, {
     look,

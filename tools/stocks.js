@@ -770,7 +770,7 @@ function grainReads(ast, src) {
       if (text === 'o.from') out.push({ field: 'household.grain', line: node.loc.start.line }); // a gift's giver: either
     }
     // a household's goods (household.goods, by name) read as household.goods.<good>: through sim/stores' questions (heldOf/freeOf(…,
-    // 'good'), flourOf, mealsOf, fuelFree the wood and the peat) or by name (hh.goods.wood)
+    // 'good'), fuelFree the wood and the peat) or by name (hh.goods.wood)
     const fn = node.type === 'CallExpression' && c ? (c.type === 'MemberExpression' ? c.property.name : c.name) : null,
       at = node.loc && node.loc.start.line,
       read = (g) => out.push({ field: 'household.goods.' + g, line: at });
@@ -778,7 +778,6 @@ function grainReads(ast, src) {
       const g = node.arguments[fn === 'heldOf' ? 1 : 2];
       if (g && g.type === 'Literal' && typeof g.value === 'string') read(g.value);
     } else if (fn === 'fuelFree') ['wood', 'peat'].forEach(read);
-    else if (fn === 'flourOf' || fn === 'mealsOf') read(fn.slice(0, -2));
     else if (
       node.type === 'MemberExpression' &&
       !node.computed &&

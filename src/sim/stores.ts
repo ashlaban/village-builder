@@ -345,8 +345,6 @@ function heapsLoaded(st: State) {
 // What a household's store holds of its food beside the threshed grain (grainOf), in rations: its flour, its cooked meals, and the
 // sheaves in its barn (grain once threshed). sim/foodneed's foodSum adds them, with the larder and the fresh food, into the one reading
 // of a household's food; nobody else reads the fields.
-const flourOf = (hh: Household) => hh.goods.flour || 0;
-const mealsOf = (hh: Household) => hh.goods.meals || 0;
 function sheavesOf(hh: Household) {
   let n = 0;
   if (hh.unthreshed) for (let i = 0; i < hh.unthreshed.length; i++) n += +hh.unthreshed[i] || 0;
@@ -1130,8 +1128,6 @@ export {
   heldOf,
   fuelFree,
   freeOf,
-  flourOf,
-  mealsOf,
   sheavesOf,
   heapsLoaded,
   grainGood,

@@ -28,9 +28,9 @@ assert(
 );
 hh.quern = q;
 // the routine with grinding in it: planned work
-Stores.take(st, hh, 'flour', Stores.flourOf(hh), 'grind');
+Stores.take(st, hh, 'flour', Stores.heldOf(hh, 'flour'), 'grind');
 assert.strictEqual(Sim.plan(st, id, 'routine', { kinds: ['water', 'cook', 'grind'] }), true);
-const flour0 = Stores.flourOf(hh);
+const flour0 = Stores.heldOf(hh, 'flour');
 let suggested = false;
 for (let h = 0; h < 24 * 2; h++) {
   Sim.advance(st, 1);
@@ -38,7 +38,7 @@ for (let h = 0; h < 24 * 2; h++) {
   if (j && j.suggested) suggested = true;
 }
 assert(!suggested, 'grinding in the routine is planned work, not a suggestion');
-assert(Stores.flourOf(hh) > flour0, `flour ground: ${flour0} -> ${Stores.flourOf(hh)}`);
+assert(Stores.heldOf(hh, 'flour') > flour0, `flour ground: ${flour0} -> ${Stores.heldOf(hh, 'flour')}`);
 console.log(
-  `grinding-chore: grain ${withQuern.toFixed(1)} with a quern, ${without.toFixed(1)} without; flour ${Stores.flourOf(hh).toFixed(1)}`,
+  `grinding-chore: grain ${withQuern.toFixed(1)} with a quern, ${without.toFixed(1)} without; flour ${Stores.heldOf(hh, 'flour').toFixed(1)}`,
 );
