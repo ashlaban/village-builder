@@ -29,7 +29,7 @@ import { pickMeadow } from './meadows.ts';
 import { hayLoss } from './byre.ts';
 import * as Obligations from './obligations.ts';
 import { OUTER } from './days.ts';
-import { torpWhy, torpVillage } from './torp.ts';
+import { torpWhy, torpPlace } from './torp.ts';
 import { hasPlot, awaitsCottage } from './allotment.ts';
 import { barnSteps } from './building.ts';
 import * as M_sim_drying from './drying.ts';
@@ -44,7 +44,7 @@ import { atLeast } from './ages.ts';
 declare module './events.ts' {
   interface EventData {
     headTookProject: { hh: Household };
-    heirFarm: { village: number; heir: number; by: number };
+    heirFarm: { village: number; found: boolean; heir: number; by: number };
     plotToVillage: { household: any; plan: any; why: any };
   }
 }
@@ -579,8 +579,13 @@ declareMaking('barn', {
 declareMaking('heirFarm', {
   why: (st: State, hh: Household, f: Farmstead, args) => heirWhy(st, hh, args && args.heir),
   begin: (st: State, hh: Household, f: Farmstead, args) => {
-    const v = torpVillage(st, hh); // its own village, or one some way off whose wood has room (Kim, 13 Dec 2026)
-    emit(st, 'heirFarm', { village: v ? v.id : f.village, heir: args.heir, by: hh.id });
+    const at = torpPlace(st, hh); // its own village, one some way off whose wood has room, or new land (Kim, 13 Dec 2026)
+    emit(st, 'heirFarm', {
+      village: at ? at.village.id : f.village,
+      found: !!at && at.found,
+      heir: args.heir,
+      by: hh.id,
+    });
     return null;
   },
 });
