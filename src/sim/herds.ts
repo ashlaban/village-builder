@@ -38,7 +38,7 @@ M_sim_eventkinds.eventKinds('sim/herds', {
 //   head[]: {id, name, sex 'f'|'m', born (game hours), kind 'calf'|'heifer'|'cow'|'bull'|'steer'|'ox', calved (game year a cow last
 //   calved, 1 first; absent before her first calf; VB-135)}
 // @state st.headSeq: number; counter for the ids of cattle heads
-// A household's herds are listed in hh.herds (herd ids); hh.hay is its hay in units, hh.larder its stored food (sim/larder).
+// A household's herds are listed in hh.herds (herd ids); hh.goods.hay its hay in units (sim/stores), hh.larder its stored food (sim/larder).
 const COWS = [
   'Stjärna',
   'Rosa',
