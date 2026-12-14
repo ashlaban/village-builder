@@ -75,6 +75,13 @@ function fmtWork(h, as = 'long') {
       : `${n} ${d === 1 ? 'day' : 'days'}`;
 }
 
+// A task's progress as a green ring round its icon (Kim, 14 Dec: on the plan's pins on the map, and the same in the plan strip's panel):
+// frac the share done, 0..1; '' with nothing done yet.
+/** @param {number} frac @returns {string} HTML */
+const progRing = (frac) =>
+  frac > 0.005
+    ? `<i class="u2-prog" style="--p:${(Math.min(1, frac) * 100).toFixed(1)}%" aria-label="${Math.round(Math.min(1, frac) * 100)}% done"></i>`
+    : '';
 /**
  * The round icon with a small badge: the interface's one display element for a status on the land (a pin) and wherever a round icon
  * carries a count (Kim). The inner HTML of an element of class `u2-round` (its tone a class beside it, toneCls: v1 gold, v2 red,

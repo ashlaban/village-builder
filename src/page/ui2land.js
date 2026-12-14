@@ -529,6 +529,7 @@ function landMarks(id, hh, f) {
       ui.dinfo,
       ui.planOff ? 'off' : 'on', // the plan's pins follow the plan strip's button (Kim, 14 Dec)
       ui.lpop || '',
+      ui.lanePins ? [...ui.lanePins.map.values()].map((p) => Math.round(p.frac * 100)).join() : '', // the pins' progress rings
       overlayOn ? overlayOn.id : '',
       JSON.stringify(alertsNow(hh, f).map((x) => [x.level, x.fix])),
       occOn()
@@ -579,6 +580,11 @@ function landMarks(id, hh, f) {
         : A
           ? A.queue.map((e) => ({ ...e, e }))
           : [];
+  // a task's share done, as the plan strip's pin of it holds it (page/ui2pins): a green ring round the pin (Kim, 14 Dec)
+  const done = (t) => {
+    const p = ui.lanePins && ui.lanePins.map.get(lanePinId(t));
+    return p ? p.frac : 0;
+  };
   // the pin of the task whose panel is open in the strip is ringed as its bar is
   const sel = (k) => (ui.lpop && (ui.lpop === `t:${k}` || ui.lpop.startsWith(`t:${k}@`)) ? ' sel' : '');
   list.forEach((t, k) => {
@@ -593,25 +599,25 @@ function landMarks(id, hh, f) {
     if (d) {
       const left = daysTo(d.t);
       planned.set(t.site, {
-        why: `${kindName(t.kind)} is number ${k + 1} in the plan (the square); ${fmtDays(left)} left to sow (the round number).`,
+        why: `${kindName(t.kind)} is number ${k + 1} in the plan; ${fmtDays(left)} left to sow (the round number).`,
         id: `q${t.site}`,
         tile: t.site,
         task: P && P.tasks.length ? k : undefined,
         cls: `u2-round plan ${v === 'late' ? 'v2' : 'v1'}${sel(k)}`,
-        html: roundIcon(taskIcon(t), fmtDays(left, 'icon'), k + 1),
+        html: progRing(done(t)) + roundIcon(taskIcon(t), fmtDays(left, 'icon')), // the ring under the badge
       });
       return;
     }
     planned.set(t.site, {
       why:
-        `${kindName(t.kind)} is number ${k + 1} in the plan (the square).` +
+        `${kindName(t.kind)} is number ${k + 1} in the plan; the green ring is its share done.` +
         (days === '' ? '' : ` It is done in about ${fmtDays(days)} (the round number).`) +
         (v ? ` It is ${v === 'late' ? 'too late' : v} for what it must be ready for.` : ''),
       id: `q${t.site}`,
       tile: t.site,
       task: P && P.tasks.length ? k : undefined,
       cls: `u2-round plan ${toneCls(t.e && VERDICT_TONE[entryVerdict(t.e)])}${sel(k)}`,
-      html: roundIcon(taskIcon(t), days === '' ? '' : fmtDays(days, 'icon'), k + 1),
+      html: progRing(done(t)) + roundIcon(taskIcon(t), days === '' ? '' : fmtDays(days, 'icon')),
     });
   });
   // a window that presses with nothing in the plan for it: a red pin with the days left, before the field's own

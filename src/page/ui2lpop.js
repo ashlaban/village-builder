@@ -192,7 +192,10 @@ function lanePopHTML(key) {
   const W = Number.isFinite(X.t0) && Number.isFinite(X.t1) ? laneWhen(X.t0, X.t1) : null,
     hours = X.hours !== undefined ? X.hours : W && W.work,
     fact = (icon, n) => `<span class="u2-fact">${icon}<b>${esc(n)}</b></span>`;
-  let h = `<header>${X.icon}<b>${esc(X.name)}</b></header><div class="u2-facts">`;
+  let h = `<header><span class="u2-lpicon">${X.icon}${progRing(X.frac || 0)}</span><b>${esc(X.name)}</b></header><div class="u2-facts">`;
+  // its share done, as the ring says: a ring of its own, the number beside it
+  if (X.frac > 0.005)
+    h += fact(`<span class="u2-lpicon">${progRing(X.frac)}</span>`, `${Math.round(Math.min(1, X.frac) * 100)}%`);
   if (hours) h += fact(actIcon('clock'), fmtWork(Math.max(1, Math.round(hours)), 'short'));
   if (W) h += fact(actIcon(W.days ? 'day' : 'clock'), W.when);
   h += '</div>' + laneStepsHTML(X);
