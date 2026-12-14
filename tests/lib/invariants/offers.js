@@ -127,10 +127,7 @@ module.exports = function check(st, bad, $) {
         } else {
           const t = o.gives || o.wants,
             party = (r) =>
-              r &&
-              (r.household !== undefined
-                ? !!st.households[r.household]
-                : r.village !== undefined && !!st.villages[r.village]);
+              r && (r.type === 'household' ? !!st.households[r.id] : r.type === 'village' && !!st.villages[r.id]);
           if (!!o.gives === !!o.wants || !t || typeof t.good !== 'string' || !(t.n > 0))
             bad.push(`${at}: gives ${JSON.stringify(o.gives)}, wants ${JSON.stringify(o.wants)}`);
           if (!o.parties || !party(o.parties.from) || !party(o.parties.to))

@@ -209,10 +209,12 @@ if (a !== undefined && b !== undefined) {
   const terms = { basis: 'swap', gives: { good: 'grain', n: 2 }, wants: { good: 'hide', n: 1 } };
   assert.strictEqual(issue(st, { actor: a, verb: 'offer', target: b, args: terms, source: 'player' }), true);
   assert.ok(F.held(st.pawns[b].load, 'grain') >= 20, 'the other took the grain');
-  assert.ok(balance(st, a, b) > 0, 'the residual is booked: the other owes the player');
+  // (the balance before may be the other way from an earlier deal of the run: what is booked is the change)
+  assert.ok(balance(st, a, b) - owedBefore > 0, 'the residual is booked: the other owes the player');
   // F4 (review): the residual the dialog showed is what was booked, sign and all
   assert.ok(
-    Math.abs(balance(st, a, b) - owedBefore - shown.residual) < 1e-6,
+    // (within the balance a pair forgets, sim/relations GW.forget: a residual that settles an old debt to near nothing books it to 0)
+    Math.abs(balance(st, a, b) - owedBefore - shown.residual) < Math.max(1e-6, VB['sim/rules'].GOODWILL.forget),
     `booked ${balance(st, a, b) - owedBefore}, shown ${shown.residual}`,
   );
   // far above its floor by construction (VB-329: with the fields passable the run's walks moved, and this household fell near its floor)

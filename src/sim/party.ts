@@ -45,7 +45,7 @@ function party(st: State, ref: PartyRef): PartyNow {
   return { ref, household: null, village: null, store: null, actor: alive ? ref.id : null, ended: !alive };
 }
 // The ref of a household or village record.
-const refOf = (x: Household | Village): PartyRef =>
+const refOf = (x: Household | Village): PartyRef & { type: 'household' | 'village' } =>
   'farmstead' in x ? { type: 'household', id: x.id } : { type: 'village', id: x.id };
 // Whether two refs name the same party.
 const same = (a: PartyRef | null | undefined, b: PartyRef | null | undefined) =>

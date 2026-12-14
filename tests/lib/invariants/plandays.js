@@ -591,7 +591,7 @@ module.exports = function check(st, bad, $) {
     // clearing on a tile of the village's, in use, open ground off any river
     // VB-1584: the well is its tile, on the green (the village's centre), a source on the map, in ground that has one; null for none
     if (v.well !== null && !v.green) bad.push(`villages[${v.id}]: a well without a green`);
-    // VB-2137 part 5b: a silted well (its facility fallen in) is no source until relined
+    // VB-2137 part 5b: a silted well (its facility fallen in) is no source until rebuilt
     const vwell =
         v.well === null ? null : (st.facilities || []).find((x) => x.tile === v.well && x.kind === 'villagewell'),
       siltedWell = !!vwell && vwell.built === null;
@@ -630,7 +630,7 @@ module.exports = function check(st, bad, $) {
         bad.push(`villages[${v.id}]: green under way on tile ${t}, not its own open ground`);
     }
     // the village's well under way (Kim, 2 Dec: the alderman's order once the green is cleared): at most one, with the green, on its
-    // tile; dug ('well,sweep') or a silted one relined ('well' alone, at WELL_KEEP.reline of the hours), its stone by the depth
+    // tile; dug ('well,sweep', its stone by the depth) or rebuilt ('well' alone, at WELL_KEEP.rebuild of the hours, with its own stone)
     const vwells = projects.filter((pl) => pl.what === 'villagewell');
     if (vwells.length > 1 || (vwells.length && !v.green))
       bad.push(`villages[${v.id}]: ${vwells.length} wells under way`);
@@ -640,13 +640,13 @@ module.exports = function check(st, bad, $) {
         { wellHours, wellStone } = VB['world/water'],
         depth = st.w.waterDepth[t],
         again = pl.steps.length === 1,
-        hours = wellHours(depth) * (again ? VB['sim/wells'].WELL_KEEP.reline : 1);
+        hours = wellHours(depth) * (again ? VB['sim/wells'].WELL_KEEP.rebuild : 1);
       if (pl.steps.map((x) => x.kind).join() !== (again ? 'well' : 'well,sweep') || pl.steps.some((x) => x.place !== t))
         bad.push(`villages[${v.id}]: well under way, shape`);
       if (t !== (v.well ?? v.center)) bad.push(`villages[${v.id}]: well under way on ${t}, not its green or its well`);
       if (!Number.isInteger(s0.brought) || s0.brought < 0 || s0.brought > s0.stone)
         bad.push(`villages[${v.id}]: the well's stone ${s0.brought}`);
-      if (s0.stone !== wellStone(depth) || Math.abs(s0.hours - hours) > 1e-9)
+      if (s0.stone !== (again ? 0 : wellStone(depth)) || Math.abs(s0.hours - hours) > 1e-9)
         bad.push(`villages[${v.id}]: the well's hours ${s0.hours} and stone ${s0.stone} are not its depth's`);
     }
     // the last work day (VB-120): called at most a year ahead (VB-1768: at least the notice ahead, in the season of the custom's day it

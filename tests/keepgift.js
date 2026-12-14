@@ -79,7 +79,7 @@ assert.match(
     issue(st, {
       actor: 0,
       verb: 'give',
-      target: { village: 0 },
+      target: { type: 'village', id: 0 },
       args: { good: 'grain', n: 5, fromKeep: true },
       source: 'player',
     }),

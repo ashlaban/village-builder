@@ -76,7 +76,7 @@ M_sim_eventkinds.eventKinds('sim/offers', {
 });
 // The command `offer` describes an offer by (offerOf): a pawn or, for a gift given where no pawn acts, the party itself, as actor and target.
 export type OfferCommand = {
-  actor: number | { household: number };
+  actor: number | OfferSide;
   target?: Command['target']; // untyped in Command: a pawn or a party, or none
   args?: VerbArgs['offer'] | null;
   source: Source;
@@ -108,8 +108,8 @@ type GoodsArgs = {
   fromKeep?: boolean;
 } | null;
 // Who gives (a pawn, or a household with no holder: giftOf), and to whom (a household, or {village} for the yearly filling).
-type Giver = number | { household?: number; village?: number; settlement?: number } | null;
-type Receiver = number | { village?: number } | null;
+type Giver = number | OfferSide | { settlement: number } | null;
+type Receiver = number | OfferSide | null;
 const dueKey = (e: Offer) => e.due; // its order (sim/due): by due, after those due at the same time
 
 const { remember } = Relations,
@@ -124,12 +124,12 @@ const pawnSide = (side: number | OfferSide, why: string): number => {
   return side;
 };
 const onRoad = (a: Agent) => a.away !== undefined; // away from home (sim/journeys's agent.away, VB-783), as on the road
-// The party a ref names ({household} or {village}), or null
+// The household or village a side names, or null
 const partyOf = (st: State, ref: OfferSide | undefined): Household | Village | null =>
-  ref && 'household' in ref
-    ? st.households[ref.household] || null
-    : ref && 'village' in ref
-      ? st.villages[ref.village] || null
+  ref && ref.type === 'household'
+    ? st.households[ref.id] || null
+    : ref && ref.type === 'village'
+      ? st.villages[ref.id] || null
       : null;
 // The two sides of goods offer o (an ask's, a loan's; its check set them): the party asked (a household, or a village's store) and
 // the asking household.
@@ -140,7 +140,6 @@ function sidesOf(st: State, o: Offer) {
     throw new Error(`sidesOf: offer ${o.id} has no parties`);
   return { asked, asker };
 }
-const refOf = (x: Household | Village): OfferSide => ('farmstead' in x ? { household: x.id } : { village: x.id });
 const nameOf = (st: State, x: Household | Village | null) =>
   x ? ('farmstead' in x ? st.farmsteads[x.farmstead].name : x.name) : 'no one';
 
@@ -275,7 +274,7 @@ function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | und
     if (!alive(st, actor) || !st.agents[actor]) return `pawn ${actor} is not a living pawn`;
     from = holdingOf(st, actor);
     if (!from || from.dissolved) return `pawn ${actor} holds no household`;
-  } else if (actor && typeof actor === 'object' && actor.village !== undefined)
+  } else if (actor && typeof actor === 'object' && 'type' in actor && actor.type === 'village')
     return 'a village gives through its alderman';
   else return 'there is no giver';
   const to =
@@ -283,8 +282,8 @@ function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | und
       ? home(st, target)
         ? st.households[target]
         : null
-      : target && target.village !== undefined && st.villages[target.village]
-        ? st.villages[target.village]
+      : target && target.type === 'village' && st.villages[target.id]
+        ? st.villages[target.id]
         : null;
   if (!to) return `there is no household or village ${JSON.stringify(target)}`;
   if (to === from) return 'one cannot give to oneself';
@@ -645,7 +644,6 @@ export {
   delivery,
   partyOf,
   sidesOf,
-  refOf,
   what,
   pawnSide,
 };
