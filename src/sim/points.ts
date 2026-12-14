@@ -15,6 +15,7 @@ import * as Levies from './levies.ts';
 import { allotted } from './fit.ts';
 import { weighDay, dutiesToGive } from './day.ts';
 import { MEETING } from './meetings.ts';
+import { toRef } from './party.ts';
 //   docs/plans/four-scales/README.md, 3.6): where the pawn's own rule, or the default author of a body it is agent of, would next act,
 //   each with its deadline in game hours, past which that rule answers as it does with no controller. A view computed when asked
 //   (Sim.points): nothing is stored, no simulation module reads it, and a run whose controllers never ask does no work here
@@ -120,7 +121,7 @@ function levyPoints(st: State, id: number, hh: Household | null, out: Point[]) {
     D = Math.floor(st.t / DAY);
   if (!st.obligationsBy) return;
   if (hh && hh.holder === id && !hh.dissolved) {
-    const body = { kind: 'household', id: hh.id };
+    const body = toRef('household', hh.id);
     for (const o of Ob.due(st, body, 'debtor', 'days')) {
       VB.count.pointLevy++;
       const n = o.window && D <= o.window[1] ? Levies.unnamed(st, o) : 0;
@@ -143,8 +144,8 @@ function levyPoints(st: State, id: number, hh: Household | null, out: Point[]) {
     }
   }
   const parties = [];
-  if (hh && hh.holder === id && !hh.dissolved) parties.push({ kind: 'household', id: hh.id });
-  for (const v of st.villages) if (agentOf(st, v.id) === id) parties.push({ kind: 'village', id: v.id });
+  if (hh && hh.holder === id && !hh.dissolved) parties.push(toRef('household', hh.id));
+  for (const v of st.villages) if (agentOf(st, v.id) === id) parties.push(toRef('village', v.id));
   for (const party of parties) {
     const plan = st.plans && (party.kind === 'household' ? st.plans.households : st.plans.villages).get(party.id);
     for (const o of Ob.due(st, party, 'creditor', 'days')) {
