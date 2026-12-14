@@ -86,8 +86,13 @@ function across(w, st) {
     f = st.farmsteads[0],
     H = f.house,
     fd = f.fields[0];
+  // a neighbour no other farm tills and not the green (where the houses stand is the generator's: sim/layout farmScore)
+  const others = new Set(st.farmsteads.filter((g) => g !== f).flatMap((g) => g.fields.map((q) => q.tile)));
   let k = -1;
-  for (let d = 0; d < 6; d++) if (w.nb[H * 6 + d] >= 0 && k < 0) k = d;
+  for (let d = 0; d < 6; d++) {
+    const j = w.nb[H * 6 + d];
+    if (j >= 0 && k < 0 && !others.has(j) && j !== st.villages[0].center) k = d;
+  }
   const F = w.nb[H * 6 + k];
   for (let d = 0; d < 6; d++) {
     const j = w.nb[H * 6 + d];

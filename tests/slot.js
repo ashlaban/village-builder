@@ -119,8 +119,10 @@ const without = (lists, key) =>
   // a grinding for every member, so that each who may work is at work when the meal is posted
   for (const m of hh.members) Jobs.post(st, `grind:test:${m}`, 'grind', owner(hh), fm.house, { farm: fm });
   Day.allot(st, hh, Sim.cal(st.t));
-  for (let n = 0; n < 20 && !hh.members.some((m) => st.agents[m].leg && st.agents[m].leg.kind === 'work'); n++)
-    Sim.advance(st, 0.1);
+  // until every member given a grinding is at it (the walk to the house is longer for some: where the house stands is the generator's)
+  const atWork = (m) => st.agents[m].leg && st.agents[m].leg.kind === 'work',
+    given = () => hh.members.filter((m) => st.agents[m].job);
+  for (let n = 0; n < 40 && !(given().length && given().every(atWork)); n++) Sim.advance(st, 0.1);
   const working = hh.members.filter((m) => st.agents[m].leg && st.agents[m].leg.kind === 'work');
   assert.ok(working.length > 0, 'members are at work');
   const f = st.farmsteads[hh.farmstead],

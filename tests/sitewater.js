@@ -207,13 +207,7 @@ const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.r
   const { w, st, v } = world();
   lay(w, NO_WELL); // no fresh water and no well of a site's own: the village's well is all the water there is
   w.worn.fill(0);
-  const perFetch = SETTLE.perFetch,
-    unweighed = () => {
-      SETTLE.perFetch = 0;
-      const s = X.findSite(st, v);
-      SETTLE.perFetch = perFetch;
-      return s;
-    },
+  const unweighed = () => X.findSite(st, v, false), // the walk to the green stands in for the water (sim/layout farmScore)
     walk = (t) => siteWater(st, t, 2, v).village.walk;
   let plain = unweighed();
   const even = X.findSite(st, v);
@@ -247,8 +241,9 @@ const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.r
       w.worn[a] = w.worn[b] = 3;
       const s = unweighed(),
         t = X.findSite(st, v);
-      if (s && s.house === plain.house && t && t.house === b) {
-        other = b;
+      // the walk out to the field counts too (sim/layout farmScore): the site chosen is the worn way's, near it if not on it
+      if (s && s.house === plain.house && t && t.house !== plain.house && walk(t.house) < walk(plain.house)) {
+        other = t.house;
         by = a;
         break;
       }
