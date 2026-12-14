@@ -7,7 +7,11 @@
 // Reads only; nothing calls it in play yet: the household's estimate (tools/carry.js, beside what each year took) and, later, the
 // house sites. Cost: the tiles within FIELD_REACH and FISH.reach of the house (about 60 and 130), a few hundred microseconds.
 import type { Household, State } from '../types.ts';
-import { FIELDS, FISH, SPEED, YEAR_DAYS } from './rules.ts';
+import { FIELDS, FISH, SPEED, WORK, YEAR_DAYS } from './rules.ts';
+import { siteFetch } from './water.ts';
+import { workRate } from './roles.ts';
+import { AGES } from './ages.ts';
+import { age } from './records.ts';
 import { CROPS, openGround as farmable, fertility, wetLoss, landFactor } from './crops.ts';
 import { bfs } from './hex.ts';
 import { passable } from './walking.ts';
@@ -30,9 +34,11 @@ export type Carry = {
   options: CarryOption[]; // best first
   used: { kind: string; hours: number; rations: number }[]; // by kind, what filling took
   hours: number; // hours a year the need takes, or what the options give when they run out
+  labour: number; // the most its people can work at it a year: their working hours, less the day's water
   rations: number; // what the options filled give (need, or less)
   perPerson: number | null; // hours a person a year; null: the place does not carry the household
-  short: string | null; // why not: 'land' (options run out) or 'hands' (more fields than its hands can till)
+  // why not: 'land' (options run out), 'fields' (more fields than its hands can till in the sowing), 'hands' (more hours than its labour)
+  short: string | null;
 };
 
 // A field on tile t, d steps from the house: barley's net rations at FIELDS.expect of its yield, over its work and walks.
@@ -80,7 +86,7 @@ function sharers(st: State, j: number) {
   return Math.max(1, n);
 }
 // Fill the options best first to `need` rations, with at most `fields` fields.
-function fill(options: CarryOption[], need: number, people: number, fields: number): Carry {
+function fill(options: CarryOption[], need: number, people: number, fields: number, labour: number): Carry {
   options.sort((a, b) => b.perHour - a.perHour);
   const used = new Map<string, { kind: string; hours: number; rations: number }>();
   let left = need,
@@ -91,7 +97,7 @@ function fill(options: CarryOption[], need: number, people: number, fields: numb
     if (left <= 0) break;
     if (o.kind === 'field') {
       if (tilled >= fields) {
-        short = 'hands';
+        short = 'fields';
         continue;
       }
       tilled++;
@@ -104,17 +110,36 @@ function fill(options: CarryOption[], need: number, people: number, fields: numb
     hours += h;
     left -= h * o.perHour;
   }
-  const carried = left <= 1e-9;
+  if (left <= 1e-9 && hours > labour) short = 'hands';
+  else if (left > 1e-9) short = short ?? 'land';
+  else short = null;
+  const carried = short === null;
   return {
     need,
     people,
     options,
     used: [...used.values()],
     hours,
+    labour,
     rations: need - Math.max(0, left),
     perPerson: carried && people > 0 ? hours / people : null,
-    short: carried ? null : (short ?? 'land'),
+    short,
   };
+}
+// The most a household's people can work a year (Kim, 14 Dec 2026): the working day (sim/rules WORK) every day of the year for each
+// member of AGES.child and over, not retired, at its rate (sim/roles workRate: a hand 1, a child less), less the day's water for them
+// all (sim/water siteFetch, the land's walk to fresh water from the house). Other chores (firewood, cooking) are not taken off yet.
+function labourOf(st: State, hh: Household, house: number) {
+  let hours = 0,
+    n = 0;
+  for (const id of hh.members) {
+    const p = st.pawns[id];
+    if (p.died !== null) continue;
+    n++;
+    const y = age(st, p);
+    if (y >= AGES.child && !p.retired) hours += workRate(p.role, y) * (WORK[1] - WORK[0]) * YEAR_DAYS;
+  }
+  return Math.max(0, hours - YEAR_DAYS * siteFetch(st.w, house, n));
 }
 // What household hh's place carries: its own fields and the free farmable land within FIELD_REACH of its house, and its fishing; its
 // year's rations (sim/fieldplans yearlyRations); as many fields as its hands can till (fieldsWorkable). Null without a farm.
@@ -131,7 +156,7 @@ function carryOf(st: State, hh: Household): Carry | null {
   const place = fishingPlace(st, hh, f);
   options.push(...fishOptions(st, f.house, place && place.boat ? place.water : -1));
   const people = hh.members.filter((id) => st.pawns[id].died === null).length;
-  return fill(options, yearlyRations(st, hh), people, fieldsWorkable(st, hh));
+  return fill(options, yearlyRations(st, hh), people, fieldsWorkable(st, hh), labourOf(st, hh, f.house));
 }
 // What a free site h carries for a household of CARRY.people (CARRY.hands hands): the free farmable land within FIELD_REACH, and the
 // fishing. Null where no house may stand.
@@ -147,7 +172,8 @@ function siteCarry(st: State, h: number): Carry | null {
   options.push(...fishOptions(st, h));
   const { adults, children } = CARRY.people,
     need = YEAR_DAYS * (adults * st.ECON.ration.adult + children * st.ECON.ration.child);
-  return fill(options, need, adults + children, Math.floor(CARRY.hands * FIELDS.perHand));
+  const labour = CARRY.hands * (WORK[1] - WORK[0]) * YEAR_DAYS - YEAR_DAYS * siteFetch(w, h, adults + children);
+  return fill(options, need, adults + children, Math.floor(CARRY.hands * FIELDS.perHand), labour);
 }
 
 export { CARRY, carryOf, siteCarry };

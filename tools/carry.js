@@ -97,6 +97,7 @@ for (let y = from; y < from + years; y++) {
       est: {
         perPerson: r1(c.perPerson),
         short: c.short,
+        labour: Math.round(c.labour),
         fieldHours: Math.round(used.field?.hours ?? 0),
         fishHours: Math.round(used.fish?.hours ?? 0),
       },
@@ -120,6 +121,12 @@ for (let y = from; y < from + years; y++) {
     year: y,
     households: R.length,
     notCarried: R.filter((x) => x.est.perPerson === null).length,
+    labourPerPerson: r1(
+      pct(
+        R.map((x) => x.est.labour / x.people),
+        0.5,
+      ),
+    ),
     estPerPerson: r1(
       pct(
         R.map((x) => x.est.perPerson ?? NaN),
