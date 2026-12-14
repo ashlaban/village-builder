@@ -21,7 +21,7 @@ const make = (hours = 0) => {
 const hash = (st) => sha(canon(kept(st)));
 const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invariants, ${what}`);
 const of = (list, point, body) =>
-  list.filter((x) => x.point === point && (!body || (x.body && x.body.kind === body.kind && x.body.id === body.id)));
+  list.filter((x) => x.point === point && (!body || (x.body && x.body.type === body.type && x.body.id === body.id)));
 
 // 1. A head's points: the year's, the season's and the days-ahead reviews of its household, and the next allotment; the alderman's year.
 // Asked, nothing is written; past each deadline the default author has answered, as with no controller.
@@ -29,7 +29,7 @@ const of = (list, point, body) =>
   const st = make(4.5),
     hh = st.households[0],
     head = hh.holder,
-    body = { kind: 'household', id: hh.id },
+    body = { type: 'household', id: hh.id },
     plan = st.plans.households.get(hh.id);
   // the allotment is a point only where the day would change (VB-1884): a task struck from the day standing makes it so
   const day = plan.day.lists,
@@ -88,13 +88,13 @@ const of = (list, point, body) =>
   VB['sim/meetings'].holdMeetings(st);
   const ald = VB['sim/questions'].agentOf(st, v.id);
   assert.ok(ald !== null && ald !== undefined, 'the meeting chose an alderman');
-  const year = of(Sim.points(st, ald), 'year', { kind: 'village', id: v.id });
+  const year = of(Sim.points(st, ald), 'year', { type: 'village', id: v.id });
   assert.ok(
     year.length === 1 && year[0].deadline === VB['sim/points'].meetingAfter(st.t),
     "the alderman's year, the meeting's",
   );
   const other = st.living.find((id) => id !== ald);
-  assert.strictEqual(of(Sim.points(st, other), 'year', { kind: 'village', id: v.id }).length, 0, 'no one else has it');
+  assert.strictEqual(of(Sim.points(st, other), 'year', { type: 'village', id: v.id }).length, 0, 'no one else has it');
 }
 
 // 2. A leg's end with automatic behaviour off is a point at once, the queue first; a step at risk is its author's, until the first review
@@ -116,7 +116,7 @@ const of = (list, point, body) =>
   const plan = st.plans.households.get(hh.id),
     s = Steps.taskPlan(st, id).steps[0];
   assert.strictEqual(
-    of(Sim.points(st, id), 'ahead', { kind: 'pawn', id })[0].deadline,
+    of(Sim.points(st, id), 'ahead', { type: 'pawn', id })[0].deadline,
     plan.nextReview,
     'its own days ahead',
   );
@@ -288,7 +288,7 @@ console.log(
   const st = make(4.5),
     hh = st.households[0],
     head = hh.holder,
-    body = { kind: 'household', id: hh.id },
+    body = { type: 'household', id: hh.id },
     c = VB['sim/rules'].cal(st.t),
     others = hh.members.filter((m) => m !== head && st.pawns[m].died === null);
   assert.ok(others.length >= 1, 'a household of more than the head');

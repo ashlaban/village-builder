@@ -70,10 +70,10 @@ const twoOff = (st) => {
     !st.villages[f.village].fence.some((s) => s.edges.some((e) => e.tile === f.house)),
     'no fence round the landing (VB-1658)',
   );
-  const wood = hh.wood;
+  const wood = hh.goods.wood;
   Sim.advance(st, 30);
   assert(roofless(st, hh), 'still roofless: placed, its shelter begun, not raised');
-  assert.strictEqual(hh.wood, wood, 'the open sky: no fire lit at the camp');
+  assert.strictEqual(hh.goods.wood, wood, 'the open sky: no fire lit at the camp');
   const staked = Sim.stakedBooths(st); // VB-1658: a head not played places the farmstead by its own rule at its first working hour
   assert.deepStrictEqual(
     staked,

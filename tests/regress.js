@@ -22,7 +22,7 @@ for (const seed of [7, 12]) {
   for (const h of st.households)
     for (const [k, n] of [
       ['grain', Sim.grainOf(h)],
-      ['wood', h.wood],
+      ['wood', h.goods.wood],
     ])
       if (!(n >= 0)) fail(`seed ${seed}: household ${h.id} ${k} is ${n}`);
   console.log(

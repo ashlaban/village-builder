@@ -1,9 +1,11 @@
 // @sys sim/facilityrecords [material]: the records of the built things on sites (VB-361, VB-1911): the registry FACILITY of the kinds
 import { belongingOf, wearOf, STRUCTURE } from './belongings.ts';
 import { tileRand } from './names.ts';
-import type { State, Farmstead, Facility, OwnerRef, ProjectPlan } from '../types.ts';
+import type { State, Farmstead, Facility, ProjectPlan } from '../types.ts';
 import { atLoad, afterLoad, byName } from './registry.ts';
 import * as Projects from './projects.ts';
+import { key } from './party.ts';
+import type { PartyRef } from './party.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -24,7 +26,7 @@ declare module '../types.ts' {
 // is done, reserved from its founding), name (what the stage is called, optional)}], may(st, tile, owner): why the kind may not stand on
 // the tile for the owner, or null; can: its capabilities (['grind'], ['smelt'] ...), capacity (what it does at once, in its own unit),
 // wear (condition lost a year once built), upkeep (hours to mend it from nothing), small (a small construction, VB-1414: built beside any
-// other project), farm (VB-1911: it stands at a farm's house and goes with the farm, owned by {type: 'farm', id}, one of the kind a
+// other project), farm (VB-1911: it stands at a farm's house and goes with the farm, its `farm` that farm and owner null, one of the kind a
 // farm; founded by foundOn as its household's making, not by the verb `found`, and kept out of the index by tile, as several stand on
 // the house tile)}. A stage may name its job kind (`job`, its module's; raisestage by default) and the timber it waits for at its site
 // (`timber`, felled in the village's wood, as a building step's). No kind is declared here: each craft's task declares its own, and
@@ -79,7 +81,8 @@ function declareFacility(kind: string, F: FacilityKind) {
   });
 }
 // @state st.facilities[]: the built things on sites (VB-361), ids their indexes, never reused: {id, kind (of FACILITY), tile, owner
-//   ({type: 'household' | 'village', id}; {type: 'farm', id} for a farm's outbuilding, VB-1911), stage (the index of the stage being
+//   (a party ref, household or village; null for a farm's outbuilding, whose `farm` is the farm it goes with, VB-1911: buildings own
+//   nothing, Kim 13 Dec 2026), stage (the index of the stage being
 //   raised; its kind's stages.length once built), done (hours worked on that stage, kept while its plan is dropped), condition (0..1
 //   at condAt, worn in closed form by its kind's wear; 1 while
 //   it is being built), condAt, built (the game hour it was finished, null while it is being built)}. Absent in a save from before it
@@ -87,9 +90,9 @@ function declareFacility(kind: string, F: FacilityKind) {
 const NONE: never[] = [];
 const all = (st: State) => st.facilities || NONE;
 // @state st.facilityIdx @cache: the cache of st.facilities by tile and by owner, {tile: Map of a tile to its facility's id (but a farm's
-//   outbuildings'), owner: Map of 'type:id' to its facilities' ids in the order founded}; left out of a save and built again at its
+//   outbuildings'), owner: Map of 'type:id' (a farm's: 'farm:id') to its facilities' ids in the order founded}; left out of a save and built again at its
 //   first read. Written only here.
-const ownerKey = (ref: OwnerRef) => `${ref.type}:${ref.id}`;
+const keyOf = (fac: Facility) => (fac.farm !== undefined ? `farm:${fac.farm}` : key(fac.owner as PartyRef));
 type FacilityIndex = { tile: Map<number, number>; owner: Map<string, number[]> };
 function idx(st: State): FacilityIndex {
   if (st.facilityIdx) return st.facilityIdx;
@@ -98,8 +101,8 @@ function idx(st: State): FacilityIndex {
   return (st.facilityIdx = I);
 }
 function index(I: FacilityIndex, fac: Facility) {
-  if (fac.owner.type !== 'farm') I.tile.set(fac.tile, fac.id);
-  const k = ownerKey(fac.owner);
+  if (fac.farm === undefined) I.tile.set(fac.tile, fac.id);
+  const k = keyOf(fac);
   if (!I.owner.has(k)) I.owner.set(k, []);
   const ids = I.owner.get(k);
   if (!ids) throw new Error('Facility index has no owner list for ' + k);
@@ -111,14 +114,24 @@ const at = (st: State, t: number) => {
   const id = idx(st).tile.get(t);
   return id === undefined ? null : st.facilities[id];
 };
-const ofOwner = (st: State, ref: OwnerRef) => idx(st).owner.get(ownerKey(ref)) || NONE;
-// A new facility of `kind` on `tile` for owner ref, at its first stage (`built`: standing since that hour, whole; its structure of an age
-// of its own, between STRUCTURE.seed's bounds by its tile and id, no draw: VB-2137 part 2).
-function make(st: State, kind: string, tile: number, ref: OwnerRef, built: number | null = null) {
+const ofOwner = (st: State, ref: PartyRef) => idx(st).owner.get(key(ref)) || NONE;
+// The village that owns facility fac (a mill, a village well), or an error: a farm's or a household's is no village's.
+function villageOf(st: State, fac: Facility) {
+  if (!fac.owner || fac.owner.type !== 'village') throw new Error(`facility ${fac.id} (${fac.kind}) is no village's`);
+  return st.villages[fac.owner.id];
+}
+// The ids of farm f's outbuildings, as ofOwner.
+const onFarm = (st: State, f: Farmstead) => idx(st).owner.get(`farm:${f.id}`) || NONE;
+// A new facility of `kind` on `tile` for owner ref, or farm f's outbuilding, at its first stage (`built`: standing since that hour,
+// whole; its structure of an age of its own, between STRUCTURE.seed's bounds by its tile and id, no draw: VB-2137 part 2).
+function make(st: State, kind: string, tile: number, of: PartyRef | Farmstead, built: number | null = null) {
   st.facilities ||= [];
   const id = st.facilities.length,
     [s0, s1] = STRUCTURE.seed;
-  const fac = { id, kind, tile, owner: { type: ref.type, id: ref.id }, stage: 0, done: 0 };
+  const fac: Facility =
+    'house' in of
+      ? { id, kind, tile, owner: null, farm: of.id, stage: 0, done: 0 }
+      : { id, kind, tile, owner: { type: of.type, id: of.id }, stage: 0, done: 0 };
   const structure = built === null ? 1 : s0 + (s1 - s0) * tileRand(tile, 0x2137 + id)();
   Object.assign(fac, { condition: 1, condAt: st.t, structure, built: null });
   if (built !== null) Object.assign(fac, { stage: FACILITY[kind].stages.length, built });
@@ -134,12 +147,12 @@ function raiseOn(st: State, plan: ProjectPlan) {
   if (!fac || fac.built !== null) return false;
   fac.stage++;
   fac.done = 0;
-  const farm = fac.owner.type === 'farm';
+  const farm = fac.farm !== undefined;
   if (!farm) st.visualDirty = true;
   if (fac.stage < FACILITY[fac.kind].stages.length) return false;
   Object.assign(fac, { built: st.t, condition: 1, condAt: st.t, structure: 1 });
-  if (farm) {
-    const f = st.farmsteads[fac.owner.id];
+  if (fac.farm !== undefined) {
+    const f = st.farmsteads[fac.farm];
     st.biomeDirty.add(f.house);
     st.farmDirty.add(f.id);
   }
@@ -170,8 +183,7 @@ const stepsFor = (F: FacilityKind, fac: Pick<Facility, 'tile' | 'stage' | 'done'
 // Farm f's facility of `kind`, standing or half-built, or null; `standing`: the one that stands (how sim/byre, sim/storehouse, sim/projectmenu,
 // sim/ladder and the page read a farm's barn, byre and storehouse). A farm's few facilities, by the index.
 function ofFarm(st: State, f: Farmstead, kind: string) {
-  for (const id of ofOwner(st, { type: 'farm', id: f.id }))
-    if (st.facilities[id].kind === kind) return st.facilities[id];
+  for (const id of onFarm(st, f)) if (st.facilities[id].kind === kind) return st.facilities[id];
   return null;
 }
 const standing = (st: State, f: Farmstead, kind: string) => {
@@ -184,9 +196,9 @@ const standing = (st: State, f: Farmstead, kind: string) => {
 function fallIn(st: State, fac: Facility) {
   Object.assign(fac, { built: null, stage: 0, done: 0, condition: 1, condAt: st.t, structure: 1 });
   FACILITY[fac.kind].fell?.(st, fac);
-  if (fac.owner.type === 'farm') {
+  if (fac.farm !== undefined) {
     st.biomeDirty.add(fac.tile);
-    st.farmDirty.add(fac.owner.id);
+    st.farmDirty.add(fac.farm);
   } else st.visualDirty = true;
 }
 // The steps of a plan building `kind` from the open stage of fac: by default farm f's (sim/makings begin, also asked for what is left to
@@ -203,13 +215,13 @@ function stepsOn(st: State, kind: string, f: Farmstead | null, fac = stageFrom(s
 // The making's plan made (sim/makings made): farm f's `kind` founded at its house, or the half-built one taken up again, and the plan
 // names it.
 function foundOn(st: State, kind: string, f: Farmstead, plan: ProjectPlan) {
-  plan.facility = (ofFarm(st, f, kind) || make(st, kind, f.house, { type: 'farm', id: f.id })).id;
+  plan.facility = (ofFarm(st, f, kind) || make(st, kind, f.house, f)).id;
 }
-// The owner's `kind` on `tile` made by its own work, not by stages (a well dug or relined, sim/wells, sim/green): it stands from now,
-// whole, the record it had (fallen in) or a new one. A farm's stands at its house.
-function standsWhole(st: State, kind: string, tile: number, ref: OwnerRef) {
-  const had = ref.type === 'farm' ? ofFarm(st, st.farmsteads[ref.id], kind) : at(st, tile),
-    fac = had && had.kind === kind ? had : make(st, kind, tile, ref);
+// The owner's `kind` on `tile` made by its own work, not by stages (a well dug or rebuilt, sim/wells, sim/green): it stands from now,
+// whole, the record it had (fallen in) or a new one. A farm's (of: the farm) stands at its house.
+function standsWhole(st: State, kind: string, tile: number, of: PartyRef | Farmstead) {
+  const had = 'house' in of ? ofFarm(st, of, kind) : at(st, tile),
+    fac = had && had.kind === kind ? had : make(st, kind, tile, of);
   Object.assign(fac, {
     stage: FACILITY[kind].stages.length,
     done: 0,
@@ -222,7 +234,7 @@ function standsWhole(st: State, kind: string, tile: number, ref: OwnerRef) {
 }
 // Farm f's `kind` standing since hour `built` (the farms at seeding, sim/scenarios; an older save's, outbuildingsLoaded).
 const seedOn = (st: State, f: Farmstead, kind: string, built = st.t) =>
-  ofFarm(st, f, kind) || make(st, kind, f.house, { type: 'farm', id: f.id }, built);
+  ofFarm(st, f, kind) || make(st, kind, f.house, f, built);
 // Farm f's `kind` gone (a camp landed by hand, sim/scenarios landAlone: nothing stands on it): the record taken out, the ids after it
 // moved down, the index built again. Rare: at the landing, before any plan names a facility.
 function raze(st: State, f: Farmstead, kind: string) {
@@ -256,7 +268,7 @@ function outbuildingsLoaded(st: State, had: (f: Farmstead, kind: string) => bool
     for (const p of f ? Projects.projectsOf(st, 'household', hh.id) : NONE) {
       const F = OLD.includes(p.what) ? FACILITY[p.what] : null;
       if (!f || !F || p.facility !== undefined || ofFarm(st, f, p.what)) continue;
-      const fac = make(st, p.what, f.house, { type: 'farm', id: f.id });
+      const fac = make(st, p.what, f.house, f);
       fac.stage = Math.min(p.open, F.stages.length - 1);
       p.facility = fac.id;
     }
@@ -269,6 +281,8 @@ export {
   declareFacility,
   at,
   ofOwner,
+  onFarm,
+  villageOf,
   make,
   raiseOn,
   workedOn,

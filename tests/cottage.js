@@ -47,11 +47,8 @@ VB['sim/controller'].attach(st, m.id).auto = false; // the player has him: the r
 // the walls wait for BUILD.timber loads at the site (VB-328): the plot's felled trees, or timber felled in the village's wood
 const TIMBER = VB['sim/rules'].BUILD.timber,
   felled = plot.steps[2].wood;
-for (const [i, kind, hours] of [
-  [0, 'foundation', 30],
-  [1, 'walls', 60],
-  [2, 'roof', 30],
-]) {
+const { COTTAGE, COTTAGE_HOURS } = VB['sim/cottageplan'];
+for (const [i, kind, hours] of COTTAGE.map((k, i) => [i, k, COTTAGE_HOURS[k]])) {
   if (kind === 'walls' && felled < TIMBER) {
     check(
       !X.plotJobs(st).some((j) => j[3].cottage && j[3].plot === plot),
@@ -99,8 +96,8 @@ const fm = st.farmsteads[rec.farmstead],
 const left = Math.max(felled, TIMBER + 6) - TIMBER,
   want = Math.min(left, VB['sim/rules'].ECON.woodWinter);
 check(
-  plot.steps[2].wood === 0 && hh.wood >= want && hh.wood <= Math.max(want, 16),
-  `the new household's first wood: ${hh.wood} (${left} left by the walls)`,
+  plot.steps[2].wood === 0 && hh.goods.wood >= want && hh.goods.wood <= Math.max(want, 16),
+  `the new household's first wood: ${hh.goods.wood} (${left} left by the walls)`,
 );
 check(
   hh && hh.holder === m.id && hh.members.includes(m.id) && hh.members.includes(f.id),

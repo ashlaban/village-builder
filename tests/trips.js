@@ -183,7 +183,9 @@ for (const n of [3, 6]) {
     n >= 2 && r.by('hand') === n && covered >= 12 && covered - r.trips[n - 1].cover < 12 && r.hh.carts[0].cond === 1,
     `12 at a well by the door: trips by hand until all are covered (${JSON.stringify(r.trips)})`,
   );
-  check(r.hours <= n * WATER.draw + 0.5, `in about ${n * WATER.draw} hours (${r.hours})`);
+  // the drawing the slower as the well of its age has silted (sim/wells WELL_KEEP.slow)
+  const draw = WATER.draw * VB['sim/water'].drawSlow(r.st, r.f.house, r.f);
+  check(r.hours <= n * draw + 0.5, `in about ${(n * draw).toFixed(2)} hours (${r.hours})`);
 }
 // ---- 5. one of two trips made: the meal is cooked, and the day is dry by the part not covered ----
 {
@@ -198,8 +200,8 @@ for (const n of [3, 6]) {
   );
   VB['sim/doing'].said('water').deliver(st, { cover: WATER.hand }, hh, f, null);
   check(hh.waterDay === 1 && hh.waterFor === WATER.hand, `one load in: water for ${hh.waterFor}`);
-  hh.wood = 50;
-  hh.meals = 0;
+  hh.goods.wood = 50;
+  hh.goods.meals = 0;
   hh.cookDay = -1;
   check(VB['sim/chores'].cookWanted(st, hh, cal(st.t)), 'the household cooks once the first load is in');
   const health = mem.map((p) => (p.health = 50)); // a test's write

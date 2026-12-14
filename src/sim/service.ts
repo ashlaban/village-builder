@@ -33,6 +33,7 @@ import { refreshRoles, setGuardian, extinct } from './heirs.ts';
 import { atLeast, isHand, ofAge } from './ages.ts';
 import { emit } from './events.ts';
 import { siteOf } from './sites.ts';
+import { toRef } from './party.ts';
 // servant for a household of at most one grown member whose ask for food fell short (VB-308), and with nobody to come, kin who hold its farm
 // in trust (VB-309); service where labour is short (VB-090), offered and taken as the basis `place` of sim/offers (VB-694)
 
@@ -474,7 +475,6 @@ const handsPerField = (st: State, hh: Household) => hands(st, hh) / fieldsOf(st,
 // ---- the servant's wage (VB-637; design.md, Marriage, nursing and growth: The portion; Exchange, Obligations) ----
 // A household below its floor (its seed and HELP.floorDays of food: what it keeps back from any gift) could not pay a wage.
 const belowFloor = (st: State, hh: Household) => Stores.grainOf(hh) < floorOf(st, hh);
-const party = (kind: string, id: number) => ({ kind, id });
 VB.counter(
   'wagesWeighed',
   'Members of the households weighed for a servant who has served a year, owed its wage at the moving round (sim/service, ' +
@@ -496,10 +496,10 @@ function oweWages(st: State) {
         continue;
       Obligations.create(st, {
         kind: 'wage',
-        debtor: party('household', hh.id),
-        creditor: party('pawn', id),
+        debtor: toRef('household', hh.id),
+        creditor: toRef('pawn', id),
         owes: { rations: wageOf(st, hh) },
-        enforcer: party('village', farmOf(st, hh).village),
+        enforcer: toRef('village', farmOf(st, hh).village),
       });
       freeDay(st, id); // its contract renewed for the year to come
     }
@@ -549,7 +549,7 @@ function payWages(st: State) {
 }
 // The rations of wages pawn id is owed by household hh (or by any household), still to deliver.
 const wagesOwed = (st: State, id: number, hh: number | null = null) =>
-  Obligations.due(st, party('pawn', id), 'creditor', 'wage')
+  Obligations.due(st, toRef('pawn', id), 'creditor', 'wage')
     .filter((o: Obligation) => hh === null || o.debtor.id === hh)
     .reduce((n: number, o: Obligation) => n + Obligations.left(o), 0);
 // The servants whose master owes them more than SERVICE.unpaid years' wages, by id: they leave at the round (they ask for a place

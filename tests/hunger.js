@@ -14,7 +14,7 @@ const { feedHousehold } = VB['sim/hunger'],
 const { scenario } = require('./lib/probe.js');
 const fresh = (name = 'founders') => {
   const st = scenario(name);
-  for (const hh of st.households) hh.meals = 0; // these checks run on grain alone (tests/meals.js covers meals)
+  for (const hh of st.households) hh.goods.meals = 0; // these checks run on grain alone (tests/meals.js covers meals)
   return st;
 };
 

@@ -85,7 +85,7 @@ const handStart = (seed = 7, play = true) => {
     p0 = st.plans.households.get(h0.id),
     p1 = st.plans.households.get(h1.id),
     f0 = st.farmsteads[h0.farmstead];
-  h0.hay = 0;
+  h0.goods.hay = 0;
   const herd = H.makeHerd(st, h0, 'cattle');
   for (let k = 0; k < 2; k++) H.addHead(st, herd, 'f', st.t - 5 * YEAR, 'cow');
   for (let k = 0; k < 2; k++) M.addMeadow(st, f0, h0, M.chooseMeadow(st, f0));
@@ -191,7 +191,7 @@ for (const seed of [7, 9])
       at = null;
     for (let i = 0; i < 8 * 240 && at === null; i++) {
       Sim.advance(st, 0.1);
-      if (home === null && hh.timber > 0) home = st.t;
+      if (home === null && hh.goods.timber > 0) home = st.t;
       if (home !== null && st.jobs.has(`firewood:h${hh.id}`)) at = st.t;
     }
     assert(home !== null && at !== null, `seed ${seed}: timber home and its cutting posted`);

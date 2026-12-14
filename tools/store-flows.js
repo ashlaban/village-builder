@@ -41,8 +41,8 @@ if (args.includes('--target')) HELP.storeTarget = +opt('target', HELP.storeTarge
 const issue = Commands.issue; // sim/help reads the command module at each call, so this cap reaches the yearly filling
 if (target !== null)
   Commands.issue = (st, cmd) => {
-    if (cmd.source === 'help' && cmd.target && cmd.target.village !== undefined) {
-      const v = st.villages[cmd.target.village],
+    if (cmd.source === 'help' && cmd.target && cmd.target.type === 'village') {
+      const v = st.villages[cmd.target.id],
         room = Math.max(0, target * need(st, v) - Stores.grainOf(v));
       cmd = { ...cmd, args: { ...cmd.args, n: Math.min(cmd.args.n, room) } };
       if (cmd.args.n <= 1e-9) return false;

@@ -14,7 +14,7 @@ const { setClock } = require('./lib/clock.js'),
 const setPractice = (st, v, c) => {
   for (const [k, o] of Object.entries(c)) st.cenv.settlements[v].practice[Customs.IDX[k]] = Customs.optIndex(k, o);
 };
-const { borrow, lack, spareOf, LOAN, harvestAfter } = VB['sim/loans'],
+const { borrow, lack, spareOf, LOAN, harvestAfter, payDefaulted } = VB['sim/loans'],
   { seasonOf } = VB['sim/help'];
 const { seedReserve, floorOf } = VB['sim/hunger'],
   Obligations = VB['sim/obligations'],
@@ -25,7 +25,7 @@ const fresh = () => {
   for (const hh of st.households) VB['sim/projectplans'].dropAll(st, 'household', hh.id);
   for (const hh of st.households) {
     hh.grain = { barley: seedReserve(st, hh) };
-    hh.meals = 0;
+    hh.goods.meals = 0;
   }
   for (const v of st.villages) v.grain = { barley: 0 };
   return st;
@@ -74,9 +74,9 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
   assert.deepStrictEqual(
     [o.debtor, o.creditor, o.enforcer, o.lent, o.owes.rations, o.status, o.missed],
     [
-      { kind: 'household', id: a.id },
-      { kind: 'household', id: c.id },
-      { kind: 'village', id: v },
+      { type: 'household', id: a.id },
+      { type: 'household', id: c.id },
+      { type: 'village', id: v },
       lent,
       lent * 1.25,
       'open',
@@ -169,8 +169,8 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
   f.fields = [0];
   Obligations.create(st, {
     kind: 'loan',
-    debtor: { kind: 'household', id: a.id },
-    creditor: { kind: 'household', id: c.id },
+    debtor: { type: 'household', id: a.id },
+    creditor: { type: 'household', id: c.id },
     owes: { rations: 10 },
     lent: 10,
   });
@@ -238,11 +238,11 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
     { a, c } = pair(st);
   const id = Obligations.create(st, {
       kind: 'loan',
-      debtor: { kind: 'household', id: a.id },
-      creditor: { kind: 'household', id: c.id },
+      debtor: { type: 'household', id: a.id },
+      creditor: { type: 'household', id: c.id },
       owes: { rations: 20 },
       lent: 16,
-      enforcer: { kind: 'village', id: st.farmsteads[a.farmstead].village },
+      enforcer: { type: 'village', id: st.farmsteads[a.farmstead].village },
     }),
     o = st.obligations[id];
   VB.sim.inhabit(st, a.holder);
@@ -287,7 +287,7 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
     for (const hh of st.households) VB['sim/projectplans'].dropAll(st, 'household', hh.id);
     for (const hh of st.households) {
       hh.grain = { barley: seedReserve(st, hh) };
-      hh.meals = 0;
+      hh.goods.meals = 0;
     }
     for (const v of st.villages) v.grain = { barley: 0 };
     setClock(st, windowOf(st.t, CROPS.barley.sow).from + YEAR + DAY); // the winter before the next spring sowing
@@ -332,8 +332,8 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
   assert.deepStrictEqual(checkState(st), [], 'invariants with a seed loan held');
   // the meal does not eat it: the household goes hungry, its seed whole
   a.grain = { barley: lent };
-  a.meals = 0;
-  a.flour = 0;
+  a.goods.meals = 0;
+  a.goods.flour = 0;
   a.larder = [];
   a.fresh = []; // what help brought meanwhile eaten
   assert(lent <= Stores.reserved(st, a, 'grain') + 1e-9, 'setup: all of it seed');
@@ -416,7 +416,7 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
       continue;
     }
     assert.strictEqual(L.length, 1, 'one loan, from the store');
-    assert.deepStrictEqual(L[0].creditor, { kind: 'village', id: v }, "the village's store is the creditor");
+    assert.deepStrictEqual(L[0].creditor, { type: 'village', id: v }, "the village's store is the creditor");
     assert(
       st.record.some((e) => e.kind === 'loan' && e.pawn === al),
       'the alderman lent it (his event)',
@@ -424,6 +424,58 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
     assert.strictEqual(balance(st, al, a.holder), 0, 'no goodwill is booked between him and the borrower');
     assert(Stores.grainOf(vil) < 500, 'the grain left the store');
     assert.deepStrictEqual(checkState(st), [], 'invariants after a store loan');
+  }
+}
+{
+  // a debt defaulted is still paid down from spare grain once a year after the harvest, in part, oldest first (Kim, 14 Dec 2026); the
+  // played holder is not made to pay; a debt so met ends its case
+  for (const played of [false, true]) {
+    const st = fresh(),
+      { a, c } = pair(st);
+    rich(st, c, 500);
+    a.askedIn = seasonOf(st.t);
+    borrow(st, a);
+    settle(st);
+    const o = loansOf(st)[0];
+    for (let k = 0; k < 2; k++) {
+      setClock(st, o.due);
+      a.grain = { barley: 0 };
+      Obligations.step(st);
+    }
+    assert.strictEqual(o.status, 'defaulted', 'setup: defaulted');
+    st.cases = [{ loan: o.id, by: c.holder, since: st.t }]; // pressed, waiting for the meeting
+    if (played) Sim.setAuto(st, a.holder, false);
+    const owed = Obligations.left(o);
+    a.grain = { barley: floorOf(st, a) + 10.5 };
+    assert.strictEqual(payDefaulted(st, a), !played, 'paid down at the first review after the harvest');
+    if (played) {
+      assert.strictEqual(Obligations.left(o), owed, 'the played holder repays by the verb, as it chooses');
+      assert.strictEqual(o.withheld, true, 'with grain to spare it withheld it');
+      const E = VB['sim/enforcement'];
+      E.extendLoan(st, o, true);
+      assert.strictEqual(
+        o.extensions ?? 0,
+        0,
+        'a refusal at the meeting does not count toward the write-off: it withheld',
+      );
+      setClock(st, o.due);
+      a.grain = { barley: 0 };
+      Obligations.step(st);
+      assert.strictEqual(o.withheld, undefined, 'unable to pay at the next harvest: not withheld');
+      E.extendLoan(st, o, true);
+      assert.strictEqual(o.extensions, 1, 'now a refusal counts');
+      continue;
+    }
+    assert.strictEqual(Obligations.left(o), owed - 10, 'in part: what is above its floor, whole rations');
+    assert.strictEqual(o.status, 'defaulted', 'still defaulted, still owed');
+    assert.strictEqual(payDefaulted(st, a), false, 'once a year');
+    setClock(st, harvestAfter(st.t));
+    a.grain = { barley: floorOf(st, a) + 1000 };
+    assert.strictEqual(payDefaulted(st, a), true, 'the next harvest');
+    assert.strictEqual(o.status, 'met', 'met in full');
+    assert(!st.cases.some((x) => x.loan === o.id), 'its case dropped');
+    Sim.advance(st, 0.1);
+    assert.deepStrictEqual(checkState(st), [], 'invariants after a debt paid down');
   }
 }
 console.log('loans ok');

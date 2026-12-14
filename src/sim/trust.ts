@@ -4,7 +4,7 @@ import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HOUSE, keepHouse, houseCondition } from './house.ts';
 import { FACILITIES, conditionOf, offerUpkeep } from './facilities.ts';
-import { ofOwner } from './facilityrecords.ts';
+import { onFarm } from './facilityrecords.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { trustOf, heldFarms } from './ownership.ts';
@@ -315,7 +315,7 @@ VB.reviewStage({
       if (!t) continue;
       const worn: string[] = [];
       if (g.rung !== 'shelter' && houseCondition(st, g) < HOUSE.mendBelow) worn.push('house');
-      for (const id of st.facilities ? ofOwner(st, { type: 'farm', id: g.id }) : [])
+      for (const id of st.facilities ? onFarm(st, g) : [])
         if (st.facilities[id].built !== null && conditionOf(st, st.facilities[id]) < FACILITIES.mend)
           worn.push(String(id));
       for (const w of worn)
@@ -327,7 +327,7 @@ VB.reviewStage({
           });
         }
       t.told = worn; // a thing mended above its mark is forgotten, told of again when it wears below
-      if (k.holder !== null) offerUpkeep(st, { type: 'farm', id: g.id }, k.holder, FACILITIES.held); // through the trustee's head (VB-2130)
+      if (k.holder !== null) offerUpkeep(st, g, k.holder, FACILITIES.held); // through the trustee's head (VB-2130)
     }
   },
 });

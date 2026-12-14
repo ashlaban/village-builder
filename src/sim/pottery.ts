@@ -15,10 +15,9 @@ import { kind, jobs } from './tasks.ts';
 // one of wood; hours: a firing's work by one hand; want: pots a household fires up to; per: rations of grain in store a pot covers;
 // save: the part of the store's yearly loss a covering pot saves; breakage: the share of pots that break a year; urgency: a side craft's.
 const POTS = { load: 4, hours: 4, want: 8, per: 60, save: 0.5, breakage: 0.25, urgency: 0.5 };
-const held = (hh: Household) => hh.pots || 0;
-const freeWood = (st: State, hh: Household) => (hh.wood || 0) - Stores.reserved(st, hh, 'wood');
+const held = (hh: Household) => Stores.heldOf(hh, 'pot');
 const wants = (hh: Household) => held(hh) < POTS.want;
-const canFire = (st: State, hh: Household) => (hh.clay || 0) >= 1 && freeWood(st, hh) >= 1;
+const canFire = (st: State, hh: Household) => Stores.heldOf(hh, 'clay') >= 1 && Stores.freeOf(st, hh, 'wood') >= 1;
 // The part of household hh's grain loss the pots save: POTS.save by the share of its store they cover (POTS.per rations a pot), 0 to POTS.save.
 function saved(st: State, hh: Household) {
   const n = held(hh);
@@ -47,7 +46,7 @@ function breakAll(st: State) {
 Goods.declareGood({
   id: 'pot',
   kind: 'pot',
-  store: 'pots',
+  store: 'goods',
   whole: true,
   class: 'wares',
   unit: 'pot',

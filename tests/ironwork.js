@@ -126,16 +126,16 @@ check(
   "the bloomery: a farm's, one stage of its hours, stone and clay",
 );
 check(M2 && M2.small, 'begun as a small making');
-hh.clay = 0;
+hh.goods.clay = 0;
 VB['sim/stores'].put(st, hh, 'stone/granite', B.stone, 'start');
 check(/clay/.test(M2.why(st, hh, f) || ''), 'beginning it wants the clay free in the stores');
 // --- smelting: at the farm's standing bloomery, needs the ore and the wood, in autumn and winter, while iron is wanted
-hh.bogOre = IRON.ore;
-hh.wood = 50;
+hh.goods.bogOre = IRON.ore;
+hh.goods.wood = 50;
 check(posted(S, 2).length === 0, 'no bloomery: no smelting');
 const bloomery = Records.seedOn(st, f, 'bloomery');
 check(
-  bloomery.owner.type === 'farm' && bloomery.owner.id === f.id && bloomery.tile === f.house,
+  bloomery.owner === null && bloomery.farm === f.id && bloomery.tile === f.house,
   "it stands at the house, the farm's own (it passes with the farm)",
 );
 check(/has a bloomery/.test(M2.why(st, hh, f) || ''), 'one a farm');
@@ -146,18 +146,18 @@ check(/has a bloomery/.test(M2.why(st, hh, f) || ''), 'one a farm');
   bloomery.condAt = t;
   check(c < 1 && near(c, 1 - B.wear), `it wears: ${c} a year after it is built`);
 }
-hh.bogOre = IRON.ore - 1;
+hh.goods.bogOre = IRON.ore - 1;
 check(posted(S, 2).length === 0, 'too little ore: no smelting');
-hh.bogOre = IRON.ore;
+hh.goods.bogOre = IRON.ore;
 check(posted(S, 0).length === 0, 'no smelting in spring');
 const p = posted(S, 2);
 check(
   p.length === 1 && p[0].site === f.house && p[0].key === `smelt:h${hh.id}`,
   "smelting at the farm's bloomery in autumn",
 );
-const wood0 = hh.wood;
+const wood0 = hh.goods.wood;
 check(
-  I.smelted(st, hh) === 1 && hh.iron === 1 && hh.bogOre === 0 && near(hh.wood, wood0 - IRON.wood),
+  I.smelted(st, hh) === 1 && hh.goods.iron === 1 && hh.goods.bogOre === 0 && near(hh.goods.wood, wood0 - IRON.wood),
   `a bloom from ${IRON.ore} ore and ${IRON.wood} wood`,
 );
 check(
@@ -165,8 +165,8 @@ check(
     hh.ledger.some((e) => e.kind === 'smelt' && e.good === 'bogOre' && e.n === -IRON.ore),
   'through the ledger',
 );
-check(I.smelted(st, hh) === 0 && hh.iron === 1, 'no ore left: nothing smelted');
-hh.bogOre = IRON.ore;
+check(I.smelted(st, hh) === 0 && hh.goods.iron === 1, 'no ore left: nothing smelted');
+hh.goods.bogOre = IRON.ore;
 check(posted(S, 2).length === 0, 'holding its need, the household smelts no more');
 
 // --- mending: in winter, a tenth of a bloom for a tenth of condition above the wooden ceiling, up to whole; in autumn below autumnBelow
@@ -176,7 +176,7 @@ check(
 );
 const t0 = hh.tools;
 check(
-  I.mended(st, hh) === 1 && near(hh.tools, t0 + TOOLS.mend) && near(hh.iron, 1 - TOOLS.mendIron),
+  I.mended(st, hh) === 1 && near(hh.tools, t0 + TOOLS.mend) && near(hh.goods.iron, 1 - TOOLS.mendIron),
   `a mending: ${t0} to ${hh.tools}`,
 );
 hh.tools = 0.7;
@@ -186,39 +186,39 @@ I.mended(st, hh);
 check(hh.tools === 1, 'mended to whole, not beyond');
 check(posted(M, 3).length === 0, 'sound tools are not mended');
 hh.tools = 0.5;
-hh.iron = 0;
+hh.goods.iron = 0;
 check(
   posted(M, 3).length === 0 && I.mended(st, hh) === 0 && hh.tools === 0.5,
   'no iron: no mending above the wooden ceiling',
 );
 hh.tools = 0.2;
 check(
-  posted(M, 3).length === 1 && I.mended(st, hh) === 1 && near(hh.tools, 0.3) && hh.iron === 0,
+  posted(M, 3).length === 1 && I.mended(st, hh) === 1 && near(hh.tools, 0.3) && hh.goods.iron === 0,
   'no iron: mended in wood up to the ceiling',
 );
 hh.tools = 0.45;
 I.mended(st, hh);
 check(near(hh.tools, TOOLS.wooden) && I.ceiling(hh) === TOOLS.wooden, `and no further: ${hh.tools}`);
-hh.iron = 0.02;
+hh.goods.iron = 0.02;
 hh.tools = 0.45;
 I.mended(st, hh);
 check(
-  near(hh.tools, 0.55 - 0.05 * (1 - 0.02 / 0.05)) && near(hh.iron, 0),
+  near(hh.tools, 0.55 - 0.05 * (1 - 0.02 / 0.05)) && near(hh.goods.iron, 0),
   `across the ceiling, as far as the iron goes: ${hh.tools}`,
 );
-hh.iron = 0;
+hh.goods.iron = 0;
 // --- fence poles: cut in winter below the keep, brought home; a mending of the fence uses one, a village's from its households
 {
   const P = I.POLES,
     wood = st.villages[f.village].wood;
-  hh.poles = undefined;
+  hh.goods.poles = undefined;
   const pp = (season) => {
     const o = [];
     Pk.available(st, hh, f, { season }, (key, site) => o.push(key));
     return o;
   };
   check(!wood.length || (pp(0).length === 0 && pp(3).length === 1), 'poles posted in winter');
-  hh.poles = P.keep;
+  hh.goods.poles = P.keep;
   check(pp(3).length === 0, 'enough poles: none cut');
   // the pole is carried: taken into the hand as the mender sets out from inside its house, used by the mending, else put back at home
   const s = { cond: 0.5 },
@@ -227,21 +227,21 @@ hh.iron = 0;
   a.inside = true;
   delete a.pole;
   I.takePole(st, a);
-  check(a.pole === 1 && hh.poles === P.keep - 1, 'the mender sets out from its house with a pole');
+  check(a.pole === 1 && hh.goods.poles === P.keep - 1, 'the mender sets out from its house with a pole');
   s.cond = I.mendTo(st, a, s.cond);
-  check(s.cond === 1 && !a.pole && hh.poles === P.keep - 1, 'a stretch mended whole with the pole carried');
+  check(s.cond === 1 && !a.pole && hh.goods.poles === P.keep - 1, 'a stretch mended whole with the pole carried');
   s.cond = 0.5;
   s.cond = I.mendTo(st, a, s.cond);
   check(s.cond === P.patch, 'without a pole in hand it is patched');
   a.inside = false;
   I.takePole(st, a);
-  check(!a.pole && hh.poles === P.keep - 1, 'no pole taken out of the store from away from the house');
+  check(!a.pole && hh.goods.poles === P.keep - 1, 'no pole taken out of the store from away from the house');
   a.inside = true;
   I.takePole(st, a);
   I.homePole(st, a);
-  check(!a.pole && hh.poles === P.keep - 1, 'a pole not used goes back into the store at home');
+  check(!a.pole && hh.goods.poles === P.keep - 1, 'a pole not used goes back into the store at home');
   a.inside = inside;
-  hh.poles = undefined;
+  hh.goods.poles = undefined;
 }
 
 // --- the need term: a bloom short is worth the good's worth, beyond the target nothing
@@ -249,7 +249,7 @@ hh.iron = 0;
   compiled();
   const Rules = VB['sim/registry'],
     need = (n) => Rules.value(st, 'need', { hh, good: G, n, kept: 0 });
-  hh.iron = 0;
+  hh.goods.iron = 0;
   hh.tools = 0;
   check(near(need(1), 15), `half a bloom short is worth ${need(1)}`);
   hh.tools = 1;
@@ -267,33 +267,33 @@ hh.iron = 0;
     [h2, h3, h4] = hhs;
   const give = (h, ore, tools) => {
     h.tools = tools;
-    h.bogOre = ore;
-    h.clay = B.clay;
-    h.wood = 80;
+    h.goods.bogOre = ore;
+    h.goods.clay = B.clay;
+    h.goods.wood = 80;
     if (Stores.heldOf(h, 'stone') < B.stone) Stores.put(st2, h, 'stone/granite', B.stone, 'start');
   };
   give(h2, IRON.ore, 0.3);
   give(h3, IRON.ore, 1);
   give(h4, IRON.ore - 1, 0.3);
   const fac = (h) =>
-    Records.ofOwner(st2, { type: 'farm', id: h.farmstead })
+    Records.onFarm(st2, st2.farmsteads[h.farmstead])
       .map((id) => st2.facilities[id])
       .find((x) => x.kind === 'bloomery');
   const begun = (h) => VB['sim/projects'].projectsOf(st2, 'household', h.id).some((x) => x.what === 'bloomery');
   for (let d = 0; d < 20 && !fac(h2); d++) {
-    h2.bogOre = Math.max(h2.bogOre, IRON.ore);
+    h2.goods.bogOre = Math.max(h2.goods.bogOre, IRON.ore);
     h3.tools = 1;
-    h4.bogOre = Math.min(h4.bogOre, IRON.ore - 1);
+    h4.goods.bogOre = Math.min(h4.goods.bogOre, IRON.ore - 1);
     Sim.advance(st2, Sim.DAY);
   }
   check(fac(h2) && begun(h2), 'with the ore, iron wanted, stone and clay: the bloomery is begun at the farm');
   check(
     !fac(h3) && !begun(h3),
-    `sound tools: none begun (${h3.tools} ${VB['sim/targets'].target(st2, h3, 'iron')} ${h3.iron})`,
+    `sound tools: none begun (${h3.tools} ${VB['sim/targets'].target(st2, h3, 'iron')} ${h3.goods.iron})`,
   );
   check(!fac(h4) && !begun(h4), 'short of ore: none begun');
   for (let d = 0; d < 48 && !(fac(h2) && fac(h2).built !== null); d++) {
-    h2.bogOre = Math.max(h2.bogOre, IRON.ore);
+    h2.goods.bogOre = Math.max(h2.goods.bogOre, IRON.ore);
     Sim.advance(st2, Sim.DAY);
   }
   check(fac(h2) && fac(h2).built !== null, `raised by the household's hands: ${fac(h2) && fac(h2).built}`);
@@ -317,10 +317,10 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
 // an estate (sim/heirs takeEstate, VB-1697) takes the poles out with the rest of the stores (VB-121)
 {
   const h = st.households.find((x) => !x.dissolved && x.farmstead !== null);
-  h.poles = 5;
+  h.goods.poles = 5;
   const est = VB['sim/heirs'].takeEstate(st, h);
   check(
-    est.goods && est.goods.poles === 5 && !(h.poles > 0),
+    est.goods && est.goods.poles === 5 && !(h.goods.poles > 0),
     `an estate takes the poles: ${JSON.stringify(est.goods)}`,
   );
 }

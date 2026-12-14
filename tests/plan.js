@@ -826,7 +826,7 @@ function SOWN(fd) {
   // the hay: in the haymaking (its first day at noon; sim/windows HAYING), with the barn full
   Sim.advance(st, VB['sim/windows'].HAYING[0] * DAY + 12 - st.t);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { hay: m.tile }), true);
-  hh.hay = 1e6;
+  hh.goods.hay = 1e6;
   review(st);
   const h = Sim.planView(st, st.player.pawn).tasks[0].waits;
   assert.deepStrictEqual([h.why, h.kind, h.rule], ['unposted', 'mow', 'hay'], JSON.stringify(h));
@@ -843,7 +843,7 @@ function SOWN(fd) {
   const TASK = ['add', 'remove', 'move', 'keep', 'hand', 'date'],
     verb = (st, id, op, args) => {
       const h = TASK.includes(op) ? VB['sim/steps'].taskHolder(st, id) : id,
-        target = typeof h === 'number' ? { kind: 'pawn', id } : h;
+        target = typeof h === 'number' ? { type: 'pawn', id } : h;
       return Sim.command(st, { actor: id, verb: 'plan', target, args: { ...args, op }, source: 'pawn' });
     };
   const ops = (st, id) => {
@@ -901,7 +901,7 @@ function SOWN(fd) {
       Sim.command(theirs, {
         actor: other,
         verb: 'plan',
-        target: { kind: 'pawn', id: FARMER },
+        target: { type: 'pawn', id: FARMER },
         args: { op: 'sleep' },
         source: 'pawn',
       }),
@@ -914,7 +914,7 @@ function SOWN(fd) {
         Sim.command(theirs, {
           actor: other,
           verb: 'plan',
-          target: { kind: 'household', id: 0 },
+          target: { type: 'household', id: 0 },
           args: { op: 'target', store: 'wood', n: 1 },
           source: 'pawn',
         }),

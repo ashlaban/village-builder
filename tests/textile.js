@@ -59,21 +59,21 @@ const posted = (K) => {
 };
 
 // --- spinning: a fleece to a skein, through the stores, while there are fleeces and fewer skeins than the stock
-hh.wool = 0;
+hh.goods.wool = 0;
 check(posted(S).length === 0 && T.spun(st, hh) === 0, 'no fleece: nothing spun');
-hh.wool = 2;
+hh.goods.wool = 2;
 const p = posted(S);
 check(
   p.length === 1 && p[0].site === f.house && p[0].key === `spin:h${hh.id}`,
   'a fleece: spinning posted at the house',
 );
-check(T.spun(st, hh) === 1 && hh.wool === 1 && T.yarnOf(hh) === 1, 'a fleece makes a skein');
+check(T.spun(st, hh) === 1 && hh.goods.wool === 1 && T.yarnOf(hh) === 1, 'a fleece makes a skein');
 check(
   hh.ledger.some((e) => e.kind === 'spin' && e.good === 'wool' && e.n === -1) &&
     hh.ledger.some((e) => e.kind === 'spin' && e.good === 'yarn' && e.n === 1),
   'both through the ledger',
 );
-hh.yarn = TEXTILE.yarnStock;
+hh.goods.yarn = TEXTILE.yarnStock;
 check(posted(S).length === 0, 'at the stock of skeins: no more spun');
 
 // --- weaving: needs the loom and two skeins; a length of a drawn grade
@@ -85,7 +85,7 @@ hh.loom = { built: st.t };
 check(posted(W).length === 1 && T.hasLoom(st, hh), 'a loom and the skeins: weaving posted');
 const maker = hh.members[0];
 check(
-  T.woven(st, hh, maker) === 1 && hh.yarn === TEXTILE.yarnStock - TEXTILE.skeins && T.clothOf(hh) === 1,
+  T.woven(st, hh, maker) === 1 && hh.goods.yarn === TEXTILE.yarnStock - TEXTILE.skeins && T.clothOf(hh) === 1,
   'two skeins make a length',
 );
 check(
@@ -94,7 +94,7 @@ check(
 );
 Stores.put(st, hh, 'cloth', 2, { kind: 'weave', grade: 4 });
 check(Stores.take(st, hh, 'cloth', 2, 'weave') === 2 && hh.cloth[4] === 1, 'a take spends the least worth first');
-hh.yarn = 1;
+hh.goods.yarn = 1;
 check(posted(W).length === 0 && T.woven(st, hh, maker) === 0, 'one skein: nothing woven');
 
 // --- who spins: by the practice, the role and the sex
@@ -144,7 +144,7 @@ check(
 );
 
 // --- run: a year from the start, under the invariants: fleeces shorn and spun
-hh.yarn = 0;
+hh.goods.yarn = 0;
 hh.cloth = [0, 0, 0, 0, 0];
 {
   const bad = checkState(st);

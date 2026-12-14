@@ -1024,7 +1024,7 @@ console.log(
     { verb: 'give', target: s2.pawns[holders[0]].household, args: { good: 'grain', n: 1, store: v.id } },
   ];
   const tryAs = (actor) => acts.map((c) => issue(s2, { ...c, actor, source: 'debug' }));
-  for (const r of tryAs({ village: v.id })) assert.ok(typeof r === 'string', `the village itself: ${r}`);
+  for (const r of tryAs({ type: 'village', id: v.id })) assert.ok(typeof r === 'string', `the village itself: ${r}`);
   Membership.setAlderman(s2, v, null); // the office vacant (a game begins with it filled, Kim 8 Dec 2026)
   for (const r of tryAs(holders[1])) assert.ok(/has no alderman/.test(r), `a vacant office: ${r}`);
   Membership.setAlderman(s2, v, holders[1]);
@@ -1162,7 +1162,7 @@ console.log(
   for (const verb of Object.keys(VERBS)) {
     const source = (VERBS[verb].sources || ['pawn'])[0];
     for (const actor of [0, 2, 6, 11])
-      for (const target of [null, 0, 2, 6, 8, 'out', 'claim', { kind: 'pawn', id: actor }])
+      for (const target of [null, 0, 2, 6, 8, 'out', 'claim', { type: 'pawn', id: actor }])
         for (const args of argsets) {
           const c = { actor, verb, target, args, source };
           s.player = null;
@@ -1241,7 +1241,7 @@ console.log(
         issue(s, {
           actor: mem,
           verb: 'plan',
-          target: { kind: 'pawn', id: mem },
+          target: { type: 'pawn', id: mem },
           args: { op: 'dayOrder', from: 0, to: 99 },
           source: 'pawn',
         }),
@@ -1281,6 +1281,8 @@ console.log(
   const READS = [
     'save',
     'decisions', // the Decisions open to a pawn, in bands (sim/decisions, VB-1784)
+    'debtsOf', // what a household owes and is owed, for the Obligations tab (sim/loans; Kim, 14 Dec 2026)
+    'loanLack', // the grain a household lacks to reach the harvest, what a lender lends at most (sim/loans lack)
     'levyOf',
     'levies',
     'hours',
@@ -1394,6 +1396,7 @@ console.log(
     'placeWhy',
     'greenWhy', // why the played alderman may not lay out the village's green at a tile (sim/routines; the build mode)
     'wellWhy', // why the played alderman may not order the village's well (sim/routines; the build mode)
+    'wellCare', // the played household's well: its silt and the command that keeps it, with why not (sim/routines; page/ui2well)
     'moveCost',
     'farmView',
     'boatUntarred',
@@ -1458,7 +1461,7 @@ console.log(
     [s, mem, mem],
     [s, hh, mem],
     [s, mem, 0],
-    [s, { kind: 'household', id: hh.id }],
+    [s, { type: 'household', id: hh.id }],
   ];
   const changed = [];
   for (const k of reads.filter((x) => !CACHES[x])) {

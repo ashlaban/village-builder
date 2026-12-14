@@ -132,22 +132,22 @@ const [p3] = plots.filter((p) => p.intended === 3),
   avrad3 = st.titles.get(fd3.tile).rent;
 assert.strictEqual(avrad3, VB['sim/soil'].avradOf(st, [fd3]), "the title's rent is the field's avrad");
 assert.ok(avrad3 > 1 && avrad3 < 100, `an avrad of ${avrad3} rations a year`);
-for (const o of Ob.due(st, { kind: 'pawn', id: 5 }, 'creditor', 'rent')) Ob.lapse(st, o.id, 'test');
+for (const o of Ob.due(st, { type: 'pawn', id: 5 }, 'creditor', 'rent')) Ob.lapse(st, o.id, 'test');
 L.layRents(st);
-const rents = Ob.due(st, { kind: 'pawn', id: 3 }, 'creditor', 'rent');
+const rents = Ob.due(st, { type: 'pawn', id: 3 }, 'creditor', 'rent');
 assert.deepStrictEqual(
   rents.map((o) => o.owes.rations),
   [avrad3],
   'one avrad a year',
 );
-assert.strictEqual(Ob.due(st, { kind: 'pawn', id: 5 }, 'creditor', 'rent').length, 1, 'the other sibling its own');
-for (const o of Ob.due(st, { kind: 'pawn', id: 5 }, 'creditor', 'rent'))
+assert.strictEqual(Ob.due(st, { type: 'pawn', id: 5 }, 'creditor', 'rent').length, 1, 'the other sibling its own');
+for (const o of Ob.due(st, { type: 'pawn', id: 5 }, 'creditor', 'rent'))
   Ob.lapse(st, o.id, 'test: one sibling at a time');
 hh.grain = { barley: 1000 };
 const stake0 = st.pawns[3].stake || 0;
 L.payRent(st, carry);
 assert.strictEqual((st.pawns[3].stake || 0) - stake0, avrad3, 'paid to the sibling, who has no household of its own');
-assert.strictEqual(Ob.due(st, { kind: 'pawn', id: 3 }, 'creditor', 'rent').length, 0, 'met');
+assert.strictEqual(Ob.due(st, { type: 'pawn', id: 3 }, 'creditor', 'rent').length, 0, 'met');
 clean(st, 'rent paid');
 // the house stands: sibling 3 moves in, its household holds the field as its farm's, the title ended
 p3.to = 3;
@@ -155,7 +155,7 @@ for (const s of p3.steps) s.done = s.hours; // the clearing and the cottage's st
 p3.open = p3.steps.length - 1;
 const farms0 = st.farmsteads.length;
 L.layRents(st); // a rent owed when the house stands
-for (const o of Ob.due(st, { kind: 'pawn', id: 5 }, 'creditor', 'rent'))
+for (const o of Ob.due(st, { type: 'pawn', id: 5 }, 'creditor', 'rent'))
   Ob.lapse(st, o.id, 'test: one sibling at a time');
 finishCottage(st, p3);
 assert.strictEqual(st.farmsteads.length, farms0 + 1, 'a farmstead founded');
@@ -170,7 +170,7 @@ assert.strictEqual(gh.holder, 3, 'the sibling holds it');
   L.payRent(st, carry);
   assert.strictEqual(Stores.grainOf(hh), old0 - avrad3, 'set aside from the old barn');
   assert.strictEqual(Stores.grainOf(gh), new0, 'no grain lands in the new barn uncarried (Nothing teleports)');
-  assert.strictEqual(Ob.due(st, { kind: 'pawn', id: 3 }, 'creditor', 'rent').length, 0, 'the rent met');
+  assert.strictEqual(Ob.due(st, { type: 'pawn', id: 3 }, 'creditor', 'rent').length, 0, 'the rent met');
   const fetch = () => st.away.find((j) => j.why === 'fetch' && st.pawns[j.pawn].household === gh.id);
   const j = fetch();
   assert.ok(
@@ -221,11 +221,11 @@ assert.deepStrictEqual(O.ownerOf(st2, tile5), { type: 'pawn', id: 5 }, 'the heir
 const [p5] = plots.filter((p) => p.intended === 5),
   fd5 = f.fields.find((fd) => fd.tile === p5.split[0]);
 L.layRents(st);
-assert.ok(Ob.due(st, { kind: 'pawn', id: 5 }, 'creditor', 'rent').length >= 1);
+assert.ok(Ob.due(st, { type: 'pawn', id: 5 }, 'creditor', 'rent').length >= 1);
 killPawn(st, 5);
 assert.ok(!st.titles.has(fd5.tile), 'its title ended');
 assert.deepStrictEqual(O.ownerOf(st, fd5.tile), { type: 'household', id: hh.id }, "the farm's again");
-assert.strictEqual(Ob.due(st, { kind: 'pawn', id: 5 }, 'creditor', 'rent').length, 0, 'the rent lapsed');
+assert.strictEqual(Ob.due(st, { type: 'pawn', id: 5 }, 'creditor', 'rent').length, 0, 'the rent lapsed');
 assert.strictEqual(O.fieldsOwned(st, hh.id), 3);
 clean(st, 'sibling died');
 // under "buyout" no land is divided, and the share is paid in goods as before

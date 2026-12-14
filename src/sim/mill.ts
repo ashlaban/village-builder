@@ -195,7 +195,7 @@ function dressWanted(st: State, v: Village) {
 // The speed of a mill's grinding against the sound sandstone quern: MILL.speed times its stones' grit at their grade, times their
 // sharpness: blunt stones grind at MILL.dull of the speed, sharp ones at the whole (VB-2137; sim/belongings working).
 function speedOf(st: State, fac: Facility) {
-  const v = st.villages[fac.owner.id],
+  const v = Records.villageOf(st, fac),
     s = v.millstones;
   if (!s) return MILL.speed;
   const q = Goods.kindRow('quern', s.kind)?.grades?.[s.grade];
@@ -359,7 +359,7 @@ function millFor(st: State, hh: Household, f: Farmstead) {
     if (!isMill(fac) || fac.built === null) continue;
     const d = hexSteps(st.w, f.house, fac.tile);
     if (d > MILL.use) continue;
-    if (fac.owner.id === f.village) {
+    if (Records.villageOf(st, fac).id === f.village) {
       best = fac;
       break;
     }
@@ -461,7 +461,7 @@ function loadLaid(st: State, j: Job, n: number) {
 // The household whose turn it is to grind at mill fac (Kim, 7 Dec 2026: one at a time): of those whose grain lies there, the lowest id;
 // or null.
 function inTurn(st: State, fac: Facility) {
-  const m = st.villages[fac.owner.id].mill;
+  const m = Records.villageOf(st, fac).mill;
   if (!m || !m.grist) return null;
   for (const id in m.grist) if (m.grist[id] > 1e-9) return +id;
   return null;
@@ -476,9 +476,9 @@ const batch = (st: State, hh: Household, fac: Facility) =>
   );
 // A grinding at the mill fac for household hh: the grain it carried there, ground. The flour.
 function ground(st: State, hh: Household, fac: Facility) {
-  const m = st.villages[fac.owner.id].mill,
-    n = (m && m.grist && m.grist[hh.id]) || 0;
-  if (m && m.grist && n > 0) delete m.grist[hh.id];
+  const v = Records.villageOf(st, fac),
+    n = (v.mill && v.mill.grist && v.mill.grist[hh.id]) || 0;
+  if (v.mill && v.mill.grist && n > 0) delete v.mill.grist[hh.id];
   return n;
 }
 const flourLow = (st: State, hh: Household) => Stores.flourOf(hh) < MILL.low * MILL.flourDays * dailyNeed(st, hh);
@@ -607,12 +607,12 @@ const KINDS: Record<string, JobKind> = {
       available: (st: State, hh: Household, f: Farmstead, c, post) => {
         const fac = turning(st) ? millFor(st, hh, f) : null;
         if (!fac || !flourLow(st, hh) || Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain') <= 1e-9) return;
-        const m = st.villages[fac.owner.id].mill;
+        const m = Records.villageOf(st, fac).mill;
         if (m && m.grist && m.grist[hh.id] > 1e-9) return;
         const n = batch(st, hh, fac);
         if (n > 1e-9)
           post(`millgrain:h${hh.id}`, f.house, {
-            village: fac.owner.id,
+            village: Records.villageOf(st, fac).id,
             from: hh.id,
             good: 'grain',
             dest: fac.tile,
@@ -649,7 +649,7 @@ const KINDS: Record<string, JobKind> = {
       // while the household's grain lies at its mill and it is its turn (one household grinds at a time)
       available: (st: State, hh: Household, f: Farmstead, c, post) => {
         const fac = millFor(st, hh, f),
-          m = fac && st.villages[fac.owner.id].mill;
+          m = fac && Records.villageOf(st, fac).mill;
         if (fac && m && m.grist && m.grist[hh.id] > 1e-9 && inTurn(st, fac) === hh.id)
           post(`grindAtMill:h${hh.id}`, fac.tile, { farm: f, mill: fac.id });
       },

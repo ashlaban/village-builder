@@ -26,7 +26,7 @@ const hhOp = (st, actor, hid, op, args) =>
   Sim.command(st, {
     actor,
     verb: 'plan',
-    target: { kind: 'household', id: hid },
+    target: { type: 'household', id: hid },
     args: { op, ...args },
     source: 'player',
   });

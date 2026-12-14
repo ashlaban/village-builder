@@ -476,7 +476,7 @@ type FoodTable = { fish: Food & { keeps: number }; [food: string]: Food };
 // 'fresh', batches by the day they came in, sim/pot putFresh) and raw (it may be eaten uncooked, at no penalty: the larder's foods always,
 // fresh food on a day without meals). Grain, fresh food and dried fish are cooked into meals (sim/pot); grain eaten uncooked costs
 // 1 / ECON.uncooked a ration. Grain cooked unground gives 1 / ECON.unground a ration; flour, ground on the hand quern (sim/quern, VB-009),
-// is held as 'flour' (household.flour) and cooks 1 to 1, one source with grain. ----
+// is held as 'flour' (household.goods.flour) and cooks 1 to 1, one source with grain. ----
 const FOODS: FoodTable = {
   grain: { worth: 1 / ECON.unground, keeps: null, source: 'grain', held: 'grain', raw: false },
   // peas, held as grain of their crop (stores) and so spoiling and eaten uncooked as grain; in the pot a source of their own (VB-349)
@@ -694,7 +694,14 @@ const PEAT = { worth: 0.5, far: 8, late: 6 };
 // quarryOn: the biomes stone is quarried on, each with the rocks quarried there (null: any) (VB-733, the plan of VB-702's D7; Proposed):
 // any rock on the hills and mountains of VB-332, and on heath, thin soil over rock, the bedded building stones, limestone and sandstone,
 // as limestone was quarried on flat ground (Gotland, Öland); flat granite lies under till.
+// house: the hours of a house's phases, a row a rung (VB-2164; Kim, 14 Dec 2026: history's split of a cottage's 120 hours, project files
+// spreading-out/historical-building-times.md): `timber` the felling of its walls' timber (the hours of all its timber trips, BUILD.timber
+// loads at ECON.woodPerTrip a trip), then the stages at the house in order, foundation, walls, hearth (and door), roof. The only place
+// these hours live: the stages (sim/building), the plan (sim/cottageplan), a rebuild (sim/rebuild: the row without the ground), a
+// restoration (sim/farmclaims: a share of walls, hearth and roof) and the menu (sim/ladder) read it.
+const HOUSE_ROW = Object.freeze({ timber: 24, foundation: 6, walls: 48, hearth: 12, roof: 30 });
 const BUILD = {
+  house: Object.freeze({ cottage: HOUSE_ROW }),
   quarryOn: Object.freeze({
     [B.HILLS]: null,
     [B.MOUNTAIN]: null,

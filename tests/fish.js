@@ -97,7 +97,7 @@ if (f) {
   );
   const need = dailyNeed(st, hh),
     spare = (days) => {
-      hh.meals = 0;
+      hh.goods.meals = 0;
       hh.grain = { barley: Stores.reserved(st, hh, 'grain') + days * need };
     };
   spare(30);

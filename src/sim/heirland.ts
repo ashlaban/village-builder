@@ -15,6 +15,7 @@ import { avradOf } from './soil.ts';
 import { splitSite, startPlot, newHearthWhy } from './expansion.ts';
 import { hasPlot } from './allotment.ts';
 import { ofAge } from './ages.ts';
+import { fromKey } from './party.ts';
 // heirs): at a handover under "land split between heirs" the farm's fields are divided between the heir and the siblings who want land;
 // a sibling's fields are split off and owned by it (sim/ownership's titles, basis `inherited`), worked by the old household for their
 // avrad (the obligation `rent`, sim/soil AVRAD: Kim, 13 Dec 2026, one rent rule for every let holding) until the house the village
@@ -110,8 +111,8 @@ function layRents(st: State) {
     if (t.owner.type === 'pawn' && !st.pawns[t.owner.id].alive) continue;
     Obligations.create(st, {
       kind: 'rent',
-      debtor: { kind: 'household', id: hh.id },
-      creditor: { kind: t.owner.type, id: t.owner.id },
+      debtor: { type: 'household', id: hh.id },
+      creditor: { type: t.owner.type, id: t.owner.id },
       owes: { rations: t.rent },
     });
     VB.count.rentsLaid++;
@@ -126,7 +127,7 @@ on('died', 'sim/heirland', (st: State, { pawn }) => {
         Own.end(st, key, 'its owner died');
         st.farmDirty.add(t.farm);
       }
-  for (const o of [...Obligations.due(st, { kind: 'pawn', id: pawn }, 'creditor', 'rent')])
+  for (const o of [...Obligations.due(st, { type: 'pawn', id: pawn }, 'creditor', 'rent')])
     Obligations.lapse(st, o.id, 'the one owed has died');
 });
 // At the moving round: each rent is paid from its debtor's grain above its reserve (the seed and the winter's food), as a share is
@@ -138,8 +139,8 @@ on('died', 'sim/heirland', (st: State, { pawn }) => {
 function payRent(st: State, carry: (from: Household, to: Household, n: number) => true | string) {
   if (!st.obligationsBy) return;
   for (const k of Object.keys(st.obligationsBy.creditor)) {
-    const [kind, id] = k.split(':');
-    for (const o of [...Obligations.due(st, { kind, id: +id }, 'creditor', 'rent')]) {
+    const creditor = fromKey(k);
+    for (const o of [...Obligations.due(st, creditor, 'creditor', 'rent')]) {
       const hh = st.households[o.debtor.id];
       if (!hh || hh.dissolved) {
         Obligations.lapse(st, o.id, 'the household that owed it is gone');
@@ -148,7 +149,7 @@ function payRent(st: State, carry: (from: Household, to: Household, n: number) =
       const reserve = SHARES.reserveBase + hh.members.length * SHARES.reservePerMember,
         pay = Math.floor(Math.min(Obligations.left(o), Math.max(0, Stores.grainOf(hh) - reserve)));
       if (pay <= 0) continue;
-      const p = kind === 'pawn' ? st.pawns[+id] : null;
+      const p = creditor.type === 'pawn' ? st.pawns[creditor.id] : null;
       if (!p || p.household === null) continue;
       if (p.household === hh.id)
         Obligations.fulfil(st, o.id, pay, { kind: 'rent', pawn: p.id }, { from: hh, to: p, good: 'grain' });

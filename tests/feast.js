@@ -116,10 +116,13 @@ for (const surplus of [10000, null]) {
   );
   // 3. The guest household's meal is not eaten twice: all its members ate at the feast, so its day's meal takes nothing from its stores
   const grain = S.grainOf(guest),
-    meals = guest.meals,
-    flour = guest.flour;
+    meals = guest.goods.meals,
+    flour = guest.goods.flour;
   H.feedHousehold(st, guest);
-  assert.ok(S.grainOf(guest) === grain && guest.meals === meals && guest.flour === flour, 'nothing eaten at home');
+  assert.ok(
+    S.grainOf(guest) === grain && guest.goods.meals === meals && guest.goods.flour === flour,
+    'nothing eaten at home',
+  );
   assert.ok(
     guest.members.every((id) => st.pawns[id].hungerLog[st.pawns[id].hungerLog.length - 1] === 0),
     'and each fed full',
@@ -127,7 +130,10 @@ for (const surplus of [10000, null]) {
   // a day on, it is fed at home again
   st.t += DAY;
   H.feedHousehold(st, guest);
-  assert.ok(S.grainOf(guest) + guest.meals + guest.flour < grain + meals + flour, 'the next day it eats at home');
+  assert.ok(
+    S.grainOf(guest) + guest.goods.meals + guest.goods.flour < grain + meals + flour,
+    'the next day it eats at home',
+  );
   // one feast a day: a second feast the same day feeds no one who ate at the first
   if (surplus) {
     st.t -= DAY;

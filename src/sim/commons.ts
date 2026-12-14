@@ -1,5 +1,16 @@
 // @sys sim/commons [social]: common fields worked by the village (VB-100; Kim, 10 Nov): a routine its meeting may choose for a village of three or more
-import type { Household, State, Job, Pawn, Agent, Farmstead, Village, Field, ProjectPlan, OwnerRef } from '../types.ts';
+import type {
+  Household,
+  State,
+  Job,
+  Pawn,
+  Agent,
+  Farmstead,
+  Village,
+  VillagePlan,
+  Field,
+  ProjectPlan,
+} from '../types.ts';
 import type { Cal } from './rules.ts';
 import type { AskRule, Post } from './kinds.ts';
 import type { MethodDecl } from './methods.ts';
@@ -14,16 +25,20 @@ import { bfs } from './hex.ts';
 import { walkable } from './walking.ts';
 import { groundKey } from './fieldrec.ts';
 import { log } from './records.ts';
-import { villagePlan } from './steps.ts';
+import { villagePlan, holdsRoutine } from './steps.ts';
 import * as Projects from './projects.ts';
 import { goodwillOf } from './relations.ts';
 import { addClaim, realise } from './claims.ts';
 import { freeFor } from './territory.ts';
 import * as Stores from './stores.ts';
-import { dailyNeed, storeRoom } from './hunger.ts';
+import { dailyNeed, storeRoom, seedNeed } from './hunger.ts';
+import { issue } from './commands.ts';
+import { declareRoutine } from './routinekinds.ts';
 import { clearHours, builtTiles, BREAK_HOURS } from './fieldplans.ts';
 import { clearStones, broken } from './newground.ts';
 import { houses } from './green.ts';
+import * as Land from './land.ts';
+import { toRef } from './party.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -60,8 +75,12 @@ const COMMONS = {
 //   village.commonSow: absent, or {year, sow}: the year's decision to sow the common fields (VB-457), taken on the first review of the village
 //   in the crop's sowing window: sow only while its store lacks of its target (HELP.storeTarget); written only here.
 const NONE: Field[] = [];
-const VILLAGE = (v: Village): OwnerRef => ({ type: 'village', id: v.id });
+const VILLAGE = (v: Village) => toRef('village', v.id);
 const fieldsOf = (v: Village) => v.commonFields || NONE;
+// a village holds its common fields (sim/land held)
+Land.holds('sim/commons', (st, ref) =>
+  ref.type === 'village' && st.villages[ref.id] ? { fields: fieldsOf(st.villages[ref.id]).map((fd) => fd.tile) } : null,
+);
 // The village's common field under way, or null.
 function underWay(st: State, v: Village) {
   for (const p of Projects.projectsOf(st, 'village', v.id)) if (p.what === 'commons') return p;
@@ -115,7 +134,7 @@ const chosen = (st: State, v: Village) => {
   return (
     plan.routinesBy === 'meeting' &&
     plan.routinesYear === cal(st.t).year &&
-    plan.routines.includes('commons') &&
+    holdsRoutine(plan, 'commons') &&
     farms >= COMMONS.minFarms &&
     room(st, v, farms) &&
     site(st, v) >= 0
@@ -141,7 +160,7 @@ function begun(st: State, v: Village, plan: ProjectPlan) {
   const t = plan.steps[0].place;
   if (t === undefined) throw new Error(`${v.name}'s common field plan has no tile for its first step`);
   addClaim(st, t, VILLAGE(v), 'field');
-  st.used.add(t);
+  Land.take(st, t);
   log(st, `${v.name} sets out to clear a common field for the village store.`, { kind: 'field', village: v.id });
 }
 // The open step of the village's common field, on its tile, is the job's.
@@ -289,6 +308,36 @@ const common = (K: typeof FieldKinds & { haul: { methods?: MethodDecl[] } }) => 
     break: { ...K.break, done: (st: State, j: Job) => (j.common ? brokenUp(st, j) : K.break.done!(st, j, undefined)) },
   };
 };
+// the common fields' seed
+
+const SEED_CROP = 'barley',
+  SEED = Stores.grainGood(SEED_CROP);
+// A village's review while its routines hold the commons (VB-100): its alderman lays out a common field where the village would make
+// one (sim/commons); the village store holds back the seed of its common fields not yet sown, alderman or none (the store's own rule).
+function commonsStep(st: State, chosen: boolean, plan: VillagePlan, v: Village, a: number | null) {
+  if (!chosen) return;
+  if (a !== null && project(st, v))
+    issue(st, { actor: a, verb: 'layOut', target: v.id, args: { what: 'commons' }, source: 'pawn' });
+  if (fieldsOf(v).length) Stores.reserve(st, v, plan, SEED, seedNeed(st, v, SEED_CROP), 'seed');
+}
+// a common field (VB-100; Kim, 10 Nov), the village's routine (sim/routines): while the village has common fields to work, one under way,
+// or would make one (three or more farms, its store short, meadow near the green); weighed, as the green, by its farms. Set only by a
+// meeting. Its jobs are posted by one shared rule (sim/kinds' commonWork), which asks the routine itself (`common`: its tasks, the
+// village's on its common fields); its alderman lays the field out (verb layOut).
+declareRoutine('commons', 40, {
+  label: 'A common field for the village store',
+  meeting: true,
+  common: true,
+  kinds: Object.freeze([]),
+  available: (st: State, v: Village) => available(st, v),
+  need: (st: State, v: Village) => houses(st, v).length,
+  layout: {
+    name: 'common field',
+    project: (st: State, v: Village) => project(st, v),
+    made: (st: State, v: Village, plan: ProjectPlan) => begun(st, v, plan),
+  },
+  review: commonsStep,
+});
 export {
   COMMONS,
   common,

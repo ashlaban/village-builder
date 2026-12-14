@@ -10,6 +10,7 @@ import { walkable } from './walking.ts';
 import { log, practice } from './records.ts';
 import * as CL from './claims.ts';
 import * as Disputes from './disputes.ts';
+import { toRef } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -54,7 +55,7 @@ const woodland = (w: World, t: number) => wooded(w, t) || (w.treesMax[t] > 0 && 
 const holdable = (w: World, t: number) => !w.water[t] && !w.river[t] && w.biome[t] !== B.SNOW;
 const occupied = (st: State, v: Village) =>
   v.farmsteads.reduce((n, id) => n + (st.farmsteads[id].household !== null ? 1 : 0), 0);
-const VILLAGE = (id: number) => ({ type: 'village', id });
+const VILLAGE = (id: number) => toRef('village', id);
 // Tile t is outland of village vid: its land, not in use and not its green.
 const isOutland = (st: State, t: number, vid: number) => {
   if (!st.owner) throw new Error(NO_OWNER);

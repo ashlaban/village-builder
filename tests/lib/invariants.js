@@ -169,10 +169,12 @@ function checkState(st) {
     )
       bad.push(`households[${h.id}]: holder ${h.holder} is not a member`);
     if (grainBad(h.grain)) bad.push(`households[${h.id}]: grain ${JSON.stringify(h.grain)}`);
-    for (const k of ['wood', 'peat', 'meals', 'flour', 'hungryDays'])
-      if (!within(h[k], 0, 1e6)) bad.push(`households[${h.id}]: ${k} is ${h[k]}`);
+    for (const k of ['wood', 'peat', 'meals', 'flour'])
+      if (!within(h.goods[k], 0, 1e6)) bad.push(`households[${h.id}]: ${k} is ${h.goods[k]}`);
+    if (!within(h.hungryDays, 0, 1e6)) bad.push(`households[${h.id}]: hungryDays is ${h.hungryDays}`);
     // timber home and not yet cut (VB-1653): absent, or loads, a finite number not negative
-    if (h.timber !== undefined && !within(h.timber, 0, 1e6)) bad.push(`households[${h.id}]: timber is ${h.timber}`);
+    if (h.goods.timber !== undefined && !within(h.goods.timber, 0, 1e6))
+      bad.push(`households[${h.id}]: timber is ${h.goods.timber}`);
     // the stone heap by rock (VB-733): loads of the stone's kinds, each a finite number, none negative
     const rocks = globalThis.VB['sim/goods'].kindsOf('stone');
     if (
@@ -237,20 +239,20 @@ function checkState(st) {
         bad.push(`households[${h.id}]: whetstones ${k} is ${h.whetstones[k]}`);
     // dug loads (VB-359): whole loads, and no more than the stock a household digs to; its digging ground's tiles on the map
     for (const k of ['clay', 'bogOre'])
-      if (!Number.isInteger(h[k]) || h[k] < 0 || h[k] > globalThis.VB['sim/dig'].DIG.stock)
-        bad.push(`households[${h.id}]: ${k} is ${h[k]}`);
+      if (!Number.isInteger(h.goods[k]) || h.goods[k] < 0 || h.goods[k] > globalThis.VB['sim/dig'].DIG.stock)
+        bad.push(`households[${h.id}]: ${k} is ${h.goods[k]}`);
     // salt (VB-700): measures held, none or a finite amount; its spring, when searched, a tile of the map or -1
-    if (h.salt !== undefined && !(Number.isFinite(h.salt) && h.salt >= 0 && h.salt <= 1e4))
-      bad.push(`households[${h.id}]: salt is ${h.salt}`);
+    if (h.goods.salt !== undefined && !(Number.isFinite(h.goods.salt) && h.goods.salt >= 0 && h.goods.salt <= 1e4))
+      bad.push(`households[${h.id}]: salt is ${h.goods.salt}`);
     // iron and the tools (VB-701): blooms held, none or a finite amount; the tools' condition, when worn, from 0 to 1
-    if (h.iron !== undefined && !(Number.isFinite(h.iron) && h.iron >= 0 && h.iron <= 1e4))
-      bad.push(`households[${h.id}]: iron is ${h.iron}`);
+    if (h.goods.iron !== undefined && !(Number.isFinite(h.goods.iron) && h.goods.iron >= 0 && h.goods.iron <= 1e4))
+      bad.push(`households[${h.id}]: iron is ${h.goods.iron}`);
     // pots (VB-366): whole, none negative
-    if (h.pots !== undefined && !(Number.isInteger(h.pots) && h.pots >= 0 && h.pots <= 1e4))
-      bad.push(`households[${h.id}]: pots are ${h.pots}`);
+    if (h.goods.pot !== undefined && !(Number.isInteger(h.goods.pot) && h.goods.pot >= 0 && h.goods.pot <= 1e4))
+      bad.push(`households[${h.id}]: pots are ${h.goods.pot}`);
     // fence poles (VB-121): none, or a whole number held
-    if (h.poles !== undefined && !(Number.isInteger(h.poles) && h.poles >= 0 && h.poles <= 1e3))
-      bad.push(`households[${h.id}]: poles is ${h.poles}`);
+    if (h.goods.poles !== undefined && !(Number.isInteger(h.goods.poles) && h.goods.poles >= 0 && h.goods.poles <= 1e3))
+      bad.push(`households[${h.id}]: poles is ${h.goods.poles}`);
     if (h.tools !== undefined && !(Number.isFinite(h.tools) && h.tools >= 0 && h.tools <= 1))
       bad.push(`households[${h.id}]: tools are ${h.tools}`);
     if (
@@ -276,7 +278,8 @@ function checkState(st) {
     )
       bad.push(`households[${h.id}]: workHours ${JSON.stringify(Wh)}`);
     // the catch waiting by the drying rack, and the household's boat: a shore tile next to water of the sea or a large lake (VB-300)
-    if (h.rack !== undefined && !within(h.rack, 0, 1e6)) bad.push(`households[${h.id}]: rack is ${h.rack}`);
+    if (h.goods.fish !== undefined && !within(h.goods.fish, 0, 1e6))
+      bad.push(`households[${h.id}]: rack is ${h.goods.fish}`);
     const b = h.boat;
     if (
       b &&
@@ -290,12 +293,12 @@ function checkState(st) {
       )
     )
       bad.push(`households[${h.id}]: boat ${JSON.stringify(b)}`);
-    if (h.hides !== undefined && !(Number.isInteger(h.hides) && h.hides >= 0))
-      bad.push(`households[${h.id}]: hides is ${h.hides}`); // VB-424
+    if (h.goods.hide !== undefined && !(Number.isInteger(h.goods.hide) && h.goods.hide >= 0))
+      bad.push(`households[${h.id}]: hides is ${h.goods.hide}`); // VB-424
     // wool to cloth (VB-362): fleeces and skeins whole, not below 0; cloth five whole counts by grade; the loom built at a time not after now
     for (const k of ['wool', 'yarn'])
-      if (h[k] !== undefined && !(Number.isInteger(h[k]) && h[k] >= 0))
-        bad.push(`households[${h.id}]: ${k} is ${h[k]}`);
+      if (h.goods[k] !== undefined && !(Number.isInteger(h.goods[k]) && h.goods[k] >= 0))
+        bad.push(`households[${h.id}]: ${k} is ${h.goods[k]}`);
     if (
       h.cloth !== undefined &&
       !(Array.isArray(h.cloth) && h.cloth.length === 5 && h.cloth.every((n) => Number.isInteger(n) && n >= 0))
@@ -304,12 +307,12 @@ function checkState(st) {
     if (h.loom !== undefined && !(h.loom && h.loom.built <= st.t))
       bad.push(`households[${h.id}]: loom is ${JSON.stringify(h.loom)}`);
     // shoes and harness (VB-911): pairs held, a finite number not below 0; the harness's condition in [0, 1]
-    if (h.shoes !== undefined && !(Number.isFinite(h.shoes) && h.shoes >= 0))
-      bad.push(`households[${h.id}]: shoes is ${h.shoes}`);
+    if (h.goods.shoes !== undefined && !(Number.isFinite(h.goods.shoes) && h.goods.shoes >= 0))
+      bad.push(`households[${h.id}]: shoes is ${h.goods.shoes}`);
     if (h.harness !== undefined && !within(h.harness, 0, 1)) bad.push(`households[${h.id}]: harness is ${h.harness}`);
     // tar (VB-301): whole barrels; the pit null or on a tile of the map, in a village, dug at a time not after now
-    if (h.tar !== undefined && !(Number.isInteger(h.tar) && h.tar >= 0 && h.tar <= 100))
-      bad.push(`households[${h.id}]: tar is ${h.tar}`);
+    if (h.goods.tar !== undefined && !(Number.isInteger(h.goods.tar) && h.goods.tar >= 0 && h.goods.tar <= 100))
+      bad.push(`households[${h.id}]: tar is ${h.goods.tar}`);
     if (
       h.tarPit !== undefined &&
       h.tarPit !== null &&
@@ -702,7 +705,7 @@ function checkHerds(st, bad) {
         bad.push(`households[${hh.id}]: lists herd ${id}, not its own`);
     if (!(Number.isFinite(hh.haySpoilt) && hh.haySpoilt >= 0))
       bad.push(`households[${hh.id}]: haySpoilt is ${hh.haySpoilt}`);
-    if (!(hh.hay >= 0)) bad.push(`households[${hh.id}]: hay is ${hh.hay}`);
+    if (!(hh.goods.hay >= 0)) bad.push(`households[${hh.id}]: hay is ${hh.goods.hay}`);
     const KINDS = ['meat', 'salt meat', 'smoked meat', 'milk', 'butter', 'dried fish', 'salt herring'];
     for (const l of hh.larder || [])
       if (!(l.n > 0 && KINDS.includes(l.kind) && Number.isFinite(l.until)))
@@ -710,7 +713,7 @@ function checkHerds(st, bad) {
     if (hh.milkDay !== undefined && !(Number.isInteger(hh.milkDay) && hh.milkDay >= -1 && hh.milkDay <= st.t / 24))
       bad.push(`households[${hh.id}]: milkDay ${hh.milkDay}`);
     if (hh.manure !== undefined && !(hh.manure >= 0)) bad.push(`households[${hh.id}]: manure ${hh.manure}`); // VB-137
-    if (hh.wool !== undefined && !(hh.wool >= 0)) bad.push(`households[${hh.id}]: wool ${hh.wool}`); // VB-144
+    if (hh.goods.wool !== undefined && !(hh.goods.wool >= 0)) bad.push(`households[${hh.id}]: wool ${hh.goods.wool}`); // VB-144
     if (hh.spoilt !== undefined && !(hh.spoilt >= 0)) bad.push(`households[${hh.id}]: spoilt ${hh.spoilt}`); // grain lost in store (balance review)
   }
   // a field's soil (VB-137) between the floor that harvests wear it to and the cap manure raises it to
@@ -1130,30 +1133,14 @@ const IDS = Object.entries(require('../../src/owners.json').ids).map(([path, spe
 // a household's stores (sim/stores field, sim/larder, sim/pot, sim/leather, sim/quern), and the sheaves not yet threshed
 const STORE_FIELDS = [
   'grain',
-  'meals',
-  'flour',
-  'wood',
-  'timber',
   'stone',
-  'peat',
-  'tar',
-  'hides',
-  'salt',
-  'wool',
-  'yarn',
   'cloth',
-  'iron',
-  'pots',
-  'clay',
-  'bogOre',
-  'rack',
-  'hay',
+  'goods',
   'manure',
   'ale',
   'larder',
   'fresh',
   'unthreshed',
-  'shoes',
   'quern',
   'whetstones',
 ];
@@ -1197,7 +1184,7 @@ function idBreaches(st) {
       let kind = d.kind,
         id = v;
       if (kind === 'party') {
-        kind = v && typeof v === 'object' ? v.type || v.kind : null; // an obligation's party is {kind, id} (sim/obligations)
+        kind = v && typeof v === 'object' ? v.type : null; // an obligation's party is {type, id} (sim/obligations)
         if (!exists[kind]) return out.push(`${where}: ${JSON.stringify(v)} is no party`);
         id = v.id;
       }

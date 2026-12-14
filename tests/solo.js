@@ -37,7 +37,7 @@ for (const seed of [3, 5, 7, 11, 42]) {
     `${tag}: household ${JSON.stringify(hh.members)}, holder ${hh.holder}`,
   );
   check(!st.unions.length && p.father === null && p.mother === null, `${tag}: a union or kin on record`);
-  check(hh.grain.barley > 0 && hh.herds.length > 0 && hh.wood > 0, `${tag}: landed without grain, herd or wood`);
+  check(hh.grain.barley > 0 && hh.herds.length > 0 && hh.goods.wood > 0, `${tag}: landed without grain, herd or wood`);
   const again = scenario('solo', seed).pawns[0];
   check(again.sex === p.sex && again.born === p.born && again.given === p.given, `${tag}: seeded differently twice`);
 }

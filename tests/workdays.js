@@ -7,6 +7,7 @@
 // household levied with no adult at it, the work not done, breaches its lot (goodwill its head owes the alderman, told in the record), and
 // each other holder of the village tied to that holder remembers "Stayed away from the work day"; the lots of the others are released.
 const assert = require('assert');
+const routinesOf = (plan) => VB['sim/steps'].routinesOf(plan); // a village's routines, its year's steps
 const VB = require('../src/load.js'),
   Sim = VB.sim;
 const { keepFence } = VB['sim/belongings'];
@@ -41,7 +42,7 @@ for (const [r, R] of Object.entries(ROLES)) {
   assert.strictEqual(R.prio.workclear, R.prio.workfence);
 }
 assert.ok(v.fence.length > 0 && v.wood.length > 0, 'the scene: a village with a fence and a wood');
-assert.ok(!plan.routines.includes('workdays'), 'the founders call no work days');
+assert.ok(!routinesOf(plan).includes('workdays'), 'the founders call no work days');
 assert.ok(VB['sim/routines'].chooseRoutines(st, v).includes('workdays'), 'a meeting may choose them');
 // the meeting chose them; the first year's routines stand otherwise
 VB['sim/routines'].setRoutines(st, v.id, ['fence', 'workdays'], 'meeting');
@@ -99,8 +100,8 @@ assert.strictEqual(
 const yearStep = VB['sim/routines'].stepOf(plan, 'workdays');
 for (const o of lots) {
   assert.deepStrictEqual(
-    [o.kind, o.debtor.kind, o.creditor, o.enforcer, o.window, o.terms.names, o.terms.commute],
-    ['days', 'household', { kind: 'village', id: v.id }, { kind: 'village', id: v.id }, [D2, D2], 'together', null],
+    [o.kind, o.debtor.type, o.creditor, o.enforcer, o.window, o.terms.names, o.terms.commute],
+    ['days', 'household', { type: 'village', id: v.id }, { type: 'village', id: v.id }, [D2, D2], 'together', null],
     JSON.stringify(o),
   );
   assert.ok(o.owes.days <= OUTER.lotMax);

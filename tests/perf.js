@@ -73,7 +73,7 @@ function yearCost(animals) {
   if (!animals) {
     for (const h of s2.households) {
       h.herds = [];
-      h.hay = 0;
+      h.goods.hay = 0;
     }
     s2.herds = [];
     for (const f of s2.farmsteads) f.meadows = [];

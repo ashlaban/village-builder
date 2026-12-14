@@ -3,11 +3,11 @@ import type { Field, Household, State, World, Farmstead, HouseholdPlan } from '.
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { ECON, FIELDS, SPEED, cal, YEAR_DAYS } from './rules.ts';
+import * as Land from './land.ts';
 import { CROPS, ROTATIONS, GROUND, SOIL, farmable, fertility, wetLoss, landFactor } from './crops.ts';
 import { targetOf } from './steps.ts';
 import { bfs } from './hex.ts';
 import { walkable } from './walking.ts';
-import * as M_sim_routes from './routes.ts';
 import { gateSteps } from './entrances.ts';
 import { groundKey } from './fieldrec.ts';
 import { nextTo, farmedLand, useFieldScore } from './layout.ts';
@@ -163,27 +163,9 @@ function builtTiles(st: State) {
       for (const tr of p.steps[0].places) if (tr.kind === 'house') out.add(tr.tile);
   return out;
 }
-// Why tile t cannot be a field of farm f, beyond its reach (one of a few fixed words, so the search allocates nothing), or null:
-// farmable, `free` (the household may take it in), no house or green on or planned for it (`built`), not in use, and where farmed land
-// may lie (`may`, sim/layout's farmedLand). The one list of checks of chooseTile's search and of the head's verb (fieldWhy; VB-253).
-const fieldBar = (
-  st: State,
-  t: number,
-  free: (t: number) => boolean,
-  built: Set<number>,
-  may: (t: number) => boolean,
-) =>
-  !farmable(st.w, t)
-    ? 'the land there cannot be tilled'
-    : !free(t)
-      ? 'the land there is claimed'
-      : built.has(t)
-        ? 'a house or the green is there'
-        : st.used.has(t)
-          ? 'the land there is in use'
-          : !may(t)
-            ? "the land there is outside the farm's block"
-            : null;
+// A field's ground: farmable (sim/land bar asks it first, then the common checks: claimed, built on, in use, outside the farm's block).
+// The one list of checks of chooseTile's search and of the head's verb (fieldWhy; VB-253).
+Land.use('field', { ground: (st, t) => (farmable(st.w, t) ? null : 'the land there cannot be tilled') });
 // @tunable SITE: how a head reckons a site for a new field (VB-1524; Kim, 23 Nov: no rule mandates the order of land use): the field's
 // grain a year against the hours it costs a year, the making spread over `years`, the walk out and back `trips` times a year at
 // SPEED; a tile touching the farm's fields counts `together` times, so the fields grow as one block (VB-109); `wood` the hours a unit of a
@@ -259,22 +241,18 @@ function chooseTile(st: State, f: Farmstead, free = (t: number) => freeFor(st, t
     crops = sownCourses(st, f),
     scored = [];
   for (const [t, d] of gateSteps(w, f.house, REACH)) {
-    if (d < 1 || mown.has(t) || fieldBar(st, t, free, built, may) !== null) continue;
+    if (d < 1 || mown.has(t) || Land.bar(st, t, 'field', free, built, may) !== null) continue;
     scored.push([t, siteScore(st, t, d, k, crops) * (nextTo(w, t, own) ? SITE.together : 1)]);
   }
   // the best that its makers can walk to by land all year (VB-329): asked best first, so one search is made as a rule
   scored.sort((a, b) => b[1] - a[1]); // stable: of equal scores the first found, as before
-  for (const [t] of scored) if (reachable(st, f, t)) return t;
+  for (const [t] of scored) if (Land.byLand(st, f.village, t)) return t;
   return -1;
 }
-// Whether tile t is reached by land all year from farm f's village green, the open ground its makers come from (sim/routes
-// byLandAllYear; from the house alone a pocket would pass); a world with no run yet (the generator's {w}) is not asked.
-const reachable = (st: State, f: Farmstead, t: number) =>
-  !st.pathCache || M_sim_routes.byLandAllYear(st, st.villages[f.village].center, t);
 // May household hh, whose farm is f, take tile t in: free, or a stake of its village left unworked that it may contest (sim/stakes).
 const mayTake = (st: State, f: Farmstead, hh: Household) => (t: number) =>
   freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
-// Why tile t cannot be the next field of household hh, whose farm is f, or null: the checks of chooseTile (fieldBar), and within REACH
+// Why tile t cannot be the next field of household hh, whose farm is f, or null: the checks of chooseTile (sim/land bar), and within REACH
 // steps' walk of the house. The check of the head's verb, the player's and the holder's alike (sim/commands, VB-253).
 function fieldWhy(st: State, f: Farmstead, hh: Household, t: number, built = builtTiles(st)) {
   if (!(Number.isInteger(t) && t >= 0 && t < st.w.N)) return `there is no tile ${t}`;
@@ -283,8 +261,14 @@ function fieldWhy(st: State, f: Farmstead, hh: Household, t: number, built = bui
   if (d < 1) return 'the house stands there';
   if (mownByOthers(st, f).has(t)) return 'another farm mows the grass there this year';
   return (
-    fieldBar(st, t, mayTake(st, f, hh), built, farmedLand(st.w, st.villages, st.villages[f.village], f.house, st)) ||
-    (reachable(st, f, t) ? null : 'there is no way there by land')
+    Land.bar(
+      st,
+      t,
+      'field',
+      mayTake(st, f, hh),
+      built,
+      farmedLand(st.w, st.villages, st.villages[f.village], f.house, st),
+    ) || (Land.byLand(st, f.village, t) ? null : 'there is no way there by land')
   );
 }
 // The holder's own choice of its next field's tile (VB-248's land step): the best free tile, or with none, the best stake it may contest;

@@ -103,17 +103,20 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     ...facility(),
     years: 5,
     hours: 10,
+    mend: 0.5,
     from:
-      "sim/wells: a farm's well, a facility of its farm once dug (VB-2137 part 5; Kim, 2 Dec): cleaned out as its upkeep, silted up at " +
-      "the end of its structure and relined at WELL_KEEP.reline of the digging's hours and the same stone; the village's well is villagewell's",
+      "sim/wells: a farm's well, a facility of its farm once dug (VB-2137 part 5; Kim, 2 and 14 Dec): its condition is how far it has " +
+      'silted (drawn the slower, WELL_KEEP.slow), maintained (cleaned out, its lining laid again) as its upkeep, offered half silted; ' +
+      "silted up at the end of its structure, rebuilt at WELL_KEEP.rebuild of the digging's hours with its own stone; the village's well is villagewell's",
   }),
   villagewell: row({
     ...facility(),
     years: 5,
     hours: 10,
+    mend: 0.5,
     from:
       "sim/green: the village's well, a well as a household's, dug on its green by the alderman's order after the green is cleared " +
-      '(Kim, 2 Dec): cleaned out as its upkeep, silted up at the end of its structure and relined at sim/wells WELL_KEEP.reline',
+      "(Kim, 2 and 14 Dec): silting, maintained and rebuilt as a farm's well (sim/wells WELL_KEEP)",
   }),
   tarpit: row({
     group: 'building',
@@ -273,7 +276,7 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     group: 'ware',
     owner: 'body',
     fixed: false,
-    at: ['household.pots'],
+    at: ['household.goods'],
     years: 4,
     uses: null,
     mend: null,
@@ -284,7 +287,7 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     group: 'ware',
     owner: 'body',
     fixed: false,
-    at: ['household.shoes'],
+    at: ['household.goods'],
     years: null,
     uses: 32,
     use: 'game day walked',

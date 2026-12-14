@@ -31,7 +31,7 @@ const maker = st.households.find((h) => st.farmsteads[h.farmstead].village === A
 const asker = st.households.find((h) => h !== maker && st.farmsteads[h.farmstead].village === A.id); // a neighbour with no pit
 const far = st.households.find((h) => st.farmsteads[h.farmstead].village === B.id); // of the village with no pine
 maker.tarPit = { tile: A.wood.find((t) => T.villageTar(st, A) && t >= 0), village: A.id, built: 0 }; // lint-allow: owner a test gives the pit
-for (const h of st.households) h.tar = 0; // lint-allow: owner a test empties the stores
+for (const h of st.households) h.goods.tar = 0; // lint-allow: owner a test empties the stores
 const sound = (label) => {
   Sim.refreshRoles(st);
   assert.deepStrictEqual(checkState(st).slice(0, 3), [], `${label}: invariants`);
@@ -99,10 +99,10 @@ assert.deepStrictEqual(back.asks, st.asks, 'the asks saved');
 assert.deepStrictEqual(back.plans.households.get(maker.id).placed, plan.placed, 'the reckoning saved');
 
 // met: the asker holds its need at its next review; a new ask a year old lapses
-asker.tar = Targets.need(st, asker, 'tar'); // lint-allow: owner a test fills the store
+asker.goods.tar = Targets.need(st, asker, 'tar'); // lint-allow: owner a test fills the store
 review(asker);
 assert.deepStrictEqual([st.asks.open.tar.length, st.asks.tally.tar.met], [1, 1], 'met when it holds its need');
-asker.tar = 0; // lint-allow: owner a test empties the store
+asker.goods.tar = 0; // lint-allow: owner a test empties the store
 review(asker);
 assert.strictEqual(st.asks.open.tar.length, 2, 'asked again when it lacks');
 at(st.t + YEAR);

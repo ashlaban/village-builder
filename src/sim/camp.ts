@@ -10,12 +10,12 @@ import { register, issue } from './commands.ts';
 import { bfs, hexSteps, stepsTo } from './hex.ts';
 import { walkable, partOf } from './walking.ts';
 import * as Water from './water.ts';
-import { costChanged, findRoute, routeCost } from './routes.ts';
-import { faceGate, clearGate, sansGate } from './entrances.ts';
+import { findRoute, routeCost } from './routes.ts';
+import { sansGate } from './entrances.ts';
 import { setOwner } from './ownership.ts';
 import { living } from './records.ts';
 import { lacks } from './projects.ts';
-import { freeFor, woodTaken } from './territory.ts';
+import { freeFor } from './territory.ts';
 import { homeTile } from './herds.ts';
 import * as Lying from './lying.ts';
 import { leaveAt } from './droving.ts';
@@ -23,6 +23,7 @@ import * as Stores from './stores.ts';
 import { stakedEach, stakeShelter } from './building.ts';
 import { LANDING } from './landing.ts';
 import { goals } from './tasks.ts';
+import * as Land from './land.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -113,18 +114,13 @@ function moveHouse(st: State, hh: Household, f: Farmstead, tile: number) {
   const old = f.house,
     walk = wayHours(st, old, tile);
   leaveLanding(st, hh, f, old, walk);
-  st.used.delete(old);
-  st.used.add(tile);
-  st.w.dev[old] = 0;
-  st.w.dev[tile] = 3;
+  Land.release(st, old);
+  Land.take(st, tile); // no longer its village's wood (VB-326)
   setOwner(st, old, null);
   setOwner(st, tile, { type: 'household', id: hh.id });
   f.house = tile; // lint-allow: owner the farm placed from its camp (VB-1655)
-  clearGate(st.w, old);
-  faceGate(st.w, tile, f.village === null ? -1 : st.villages[f.village].center); // VB-1951
-  costChanged(st, old);
-  costChanged(st, tile);
-  woodTaken(st, tile);
+  Land.raze(st, old);
+  Land.raise(st, tile, f.village === null ? -1 : st.villages[f.village].center); // VB-1951
   for (const id of hh.herds) st.herds[id].home = homeTile(st, f);
   if (f.water) Water.find(st, f);
   emit(st, 'houseMoved', { f, from: old, walk }); // a lone farm's village follows its house (sim/green)
@@ -155,12 +151,12 @@ function leaveLanding(st: State, hh: Household, f: Farmstead, tile: number, walk
       n = Stores.take(st, hh, 'grain', grain, 'moving', parts);
     Lying.leave(st, 'leftGrain', n, tile, owner, { of: { ...moving, parts } });
   }
-  if (hh.wood > 1e-9) {
-    const n = Stores.take(st, hh, 'wood', hh.wood, 'moving');
+  if (Stores.heldOf(hh, 'wood') > 1e-9) {
+    const n = Stores.take(st, hh, 'wood', Stores.heldOf(hh, 'wood'), 'moving');
     Lying.leave(st, 'leftTimber', (n / ECON.woodPerTrip) * TRAVEL.load, tile, owner, { of: { ...moving } });
   }
-  if (hh.hay > 1e-9) {
-    const n = Stores.take(st, hh, 'hay', hh.hay, 'moving'); // left lying at the landing, fetched back (VB-1667), as sim/droving's leaveHay
+  if (Stores.heldOf(hh, 'hay') > 1e-9) {
+    const n = Stores.take(st, hh, 'hay', Stores.heldOf(hh, 'hay'), 'moving'); // left lying at the landing, fetched back (VB-1667), as sim/droving's leaveHay
     Lying.leave(st, 'hay', n / TRAVEL.hay, tile, owner, { of: { ...moving } });
   }
   leaveAt(st, hh, tile); // its carts: sim/carts hears the house moved
@@ -288,8 +284,8 @@ function moveCost(st: State, id: number, tile: number, frost: number) {
   const grain = Stores.grainOf(hh) - Math.min(TRAVEL.load, Stores.grainOf(hh)),
     loads = [
       { kind: 'leftGrain', n: grain, hay: false },
-      { kind: 'leftHay', n: hh.hay / TRAVEL.hay, hay: true },
-      { kind: 'leftTimber', n: (hh.wood / ECON.woodPerTrip) * TRAVEL.load, hay: false },
+      { kind: 'leftHay', n: Stores.heldOf(hh, 'hay') / TRAVEL.hay, hay: true },
+      { kind: 'leftTimber', n: (Stores.heldOf(hh, 'wood') / ECON.woodPerTrip) * TRAVEL.load, hay: false },
     ].filter((l) => l.n > 1e-9),
     carrier = carrierOf(hh),
     count = (k: Carrier) => loads.reduce((s, l) => s + tripsOf(l.n, capOfCarrier(k), l.hay), 0),

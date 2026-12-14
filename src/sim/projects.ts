@@ -4,10 +4,11 @@ import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { emit } from './events.ts';
 import { sharedRule } from './tasks.ts';
+import type { PartyKind } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
-    projectBegun: { type: string; id: number; project: any }; // the new project, as its maker lays it out (sim/projectplans makeProject)
+    projectBegun: { type: PartyKind; id: number; project: any }; // the new project, as its maker lays it out (sim/projectplans makeProject)
     projectGivenUp: { plan: ProjectPlan | null; text?: string | null; at?: any };
   }
 }
@@ -32,7 +33,7 @@ declare module './events.ts' {
 //   Written only by sim/plans (which hears the lower modules' changes by events: a step done, a right lost, a store short); read here.
 // The plans a holder has (an empty list for none; never written to).
 const NONE: never[] = [];
-function projectsOf(st: State, type: string, id: number) {
+function projectsOf(st: State, type: PartyKind, id: number) {
   const P = st.plans && st.plans.projects,
     list = P && P[type].get(id);
   return list || NONE;
@@ -54,7 +55,7 @@ const openOf = (st: State, id: number) => {
 };
 // The plan of the holder whose open step is of `kind`, at `place` unless place is undefined, or null: the plan a job belongs to (by its
 // kind and place). Allocates nothing.
-function planAt(st: State, type: string, id: number, kind: string, place: number | undefined) {
+function planAt(st: State, type: PartyKind, id: number, kind: string, place: number | undefined) {
   for (const plan of projectsOf(st, type, id)) {
     const s = plan.steps[plan.open];
     if (s && s.kind === kind && (place === undefined || s.place === place)) return plan;

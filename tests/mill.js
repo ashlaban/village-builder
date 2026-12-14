@@ -122,9 +122,9 @@ check(
 );
 // the site chosen, the loads carried to it, then the mill founded: a water mill on the brook
 for (const hh of hhs) hh.stone = { granite: 4 };
-hhs[0].timber = 12;
-hhs[1].timber = 8;
-hhs[2].iron = 1;
+hhs[0].goods.timber = 12;
+hhs[1].goods.timber = 8;
+hhs[2].goods.iron = 1;
 Mill.meeting(st, v.id);
 check(
   v.mill.lacks === 'stone' && v.mill.site !== null && !Mill.ownMill(st, v),
@@ -147,8 +147,8 @@ check(
 );
 check(
   hhs[0].stone.granite + hhs[1].stone.granite + hhs[2].stone.granite === 2 &&
-    hhs[0].timber + hhs[1].timber === 0 &&
-    hhs[2].iron === 1,
+    hhs[0].goods.timber + hhs[1].goods.timber === 0 &&
+    hhs[2].goods.iron === 1,
   `taken from the stores (${hhs.map((x) => x.stone.granite)})`,
 );
 Mill.meeting(st, v.id);
@@ -211,7 +211,7 @@ check(
   fac.built = keep.built;
 }
 Stores.put(st, hh, 'grain/barley', 200, 'start');
-hh.flour = 0;
+hh.goods.flour = 0;
 // the brook mill turns only in the spring flood and the autumn rains (Kim, 5 Dec 2026): outside them the household grinds on its quern
 // and takes no grain to the mill; then into the spring flood (season 0, MILL.turns[0].from)
 {

@@ -15,7 +15,7 @@ import type {
 import type { Cal } from './rules.ts';
 import type { Post } from './kinds.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { YEAR, CLAIMS, MARRIAGE } from './rules.ts';
+import { YEAR, CLAIMS, MARRIAGE, BUILD } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { emit } from './events.ts';
 import { issue, register } from './commands.ts';
@@ -48,12 +48,14 @@ import { hasPlot } from './allotment.ts';
 import { keepHouse } from './house.ts';
 import { kind, jobs, sharedRule } from './tasks.ts';
 import { atLeast, rationOf } from './ages.ts';
+import { toRef } from './party.ts';
+import type { PartyKind } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
     farmMended: { farm: any };
     plotGranted: { village: number; pawn: number; site: { house: number } | null };
-    rightLost: { type: string; id: number; tile: number; told?: boolean; text?: string; at?: any };
+    rightLost: { type: PartyKind; id: number; tile: number; told?: boolean; text?: string; at?: any };
   }
 }
 // "Claims on empty farms" custom, the claim at the moving round, the restoration, and the claimants moving in
@@ -87,7 +89,7 @@ const claimOn = (st: State, f: Farmstead) => {
   return p && { by: p.holder.id, since: p.since, hours: p.steps[0].hours, done: p.steps[0].done, plan: p };
 };
 // ---- the birthright (bördsrätt; Kim, 1 Nov): when a farm empties, its last holder's family keeps a realised claim on its house ----
-const PAWN = (id: number) => ({ type: 'pawn', id });
+const PAWN = (id: number) => toRef('pawn', id);
 // Farm f has emptied (at `since`, game hours) after `holder` held it: a realised birthright claim by that pawn on its house, until
 // CLAIMS.birthrightYears after; none once that has passed (a scenario's farm empty longer).
 function birthright(st: State, f: Farmstead, holder: number | null | undefined, since = st.t) {
@@ -97,12 +99,14 @@ function birthright(st: State, f: Farmstead, holder: number | null | undefined, 
 }
 // The birthright standing on farm f, or null.
 const birthrightOn = (st: State, f: Farmstead) => CL.claimsOn(st, f.house).find((c) => c.why === 'birthright') || null;
-// ---- restoration (Kim, 30 Oct): hours along straight lines through 0 h at condition 1, 20 h at 0.4, 60 h at 0.15 and 120 h at 0 ----
+// ---- restoration (Kim, 30 Oct): hours along straight lines through 0 at condition 1, a sixth of a cottage's hours at 0.4 (20 h), half at
+// 0.15 (60 h) and the whole at 0 (120 h): the cottage's row of BUILD.house, VB-2164 ----
+const WHOLE = Object.values(BUILD.house.cottage).reduce((a, h) => a + h, 0);
 const CURVE = [
   [1, 0],
-  [0.4, 20],
-  [0.15, 60],
-  [0, 120],
+  [0.4, WHOLE / 6],
+  [0.15, WHOLE / 2],
+  [0, WHOLE],
 ];
 function restoreHours(c: number) {
   c = Math.max(0, Math.min(1, c));

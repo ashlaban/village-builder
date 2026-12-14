@@ -31,7 +31,7 @@ module.exports = function check(st, bad, $) {
         if (x.booth !== null || x.stage !== 'building' || x.plot.places.length !== 1 || Sites.ofFarm(st, x.farm) !== x)
           bad.push(`${at}: a farm's own site with a booth, stage ${x.stage}, or not in the index`);
         if (
-          !(x.plot.open >= 0 && x.plot.open < 3) ||
+          !(x.plot.open >= 0 && x.plot.open < VB['sim/cottageplan'].COTTAGE.length) ||
           x.plot.places.some((tr) => !(tr.i >= 0 && tr.i <= tr.steps.length))
         )
           bad.push(`${at}: its steps out of range`);
@@ -54,7 +54,7 @@ module.exports = function check(st, bad, $) {
       if (!STAGES.includes(x.stage) || (x.stage === 'roofed') !== Sites.roofed(x))
         bad.push(`${at}: stage ${x.stage} against its cottage's ${x.plot.open}`);
       if (
-        !(x.plot.open >= 0 && x.plot.open <= 3) ||
+        !(x.plot.open >= 0 && x.plot.open <= VB['sim/cottageplan'].COTTAGE.length) ||
         x.plot.places.some((tr) => !(tr.i >= 0 && tr.i <= tr.steps.length))
       )
         bad.push(`${at}: its steps out of range`);

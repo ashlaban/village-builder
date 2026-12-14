@@ -50,15 +50,15 @@ for (const id of [8, 9, 10]) {
 }
 // stores: h0 holds its grain, 8 meals and 20 in sheaves; h1 holds nothing; the village store nothing
 for (const hh of [h0, h1]) {
-  hh.flour = 0;
+  hh.goods.flour = 0;
   hh.larder = [];
   hh.fresh = [];
   hh.ledger = [];
 }
-h0.meals = 8;
+h0.goods.meals = 8;
 h0.unthreshed = [20];
 h1.grain = {};
-h1.meals = 0;
+h1.goods.meals = 0;
 h1.unthreshed = [];
 v.grain = {};
 v.ledger = [];

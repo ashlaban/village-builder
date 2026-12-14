@@ -93,8 +93,8 @@ function fieldsDue(st: State, plan: PlanBase, c: Cal) {
 // A village whose meeting chose work days, at the first review hour of a work day: it calls its village out (VB-120).
 const workdayDue = (plan: HouseholdPlan | VillagePlan, c: Cal) => {
   if (plan.holder.type !== 'village' || c.hour !== FIRST || !Workdays.dayOf(c)) return false;
-  if (!('routines' in plan)) throw new Error(`workdayDue: village ${plan.holder.id} has a plan with no routines`);
-  return plan.routines.includes('workdays');
+  if (!('routinesBy' in plan)) throw new Error(`workdayDue: village ${plan.holder.id} has a plan with no routines`);
+  return M_sim_steps.holdsRoutine(plan, 'workdays');
 };
 // A household with a member on its own plan, one of whose open steps has its `by` today or yesterday, at the first review hour: its
 // authored step is weighed on its `by` day and the day after, whatever its head's cadence (VB-1892). Walks planners only.

@@ -22,6 +22,7 @@ import { log } from './records.ts';
 import * as Projects from './projects.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
+import type { PartyKind } from './party.ts';
 // reserved, its open step advanced as done, reviewed when a store or a right of its holder changes, handed on, and dropped (its timber
 // left where it was carried); their record and reads are sim/projects'
 // @state st.plans.projectSeq: the next project plan's id (see st.plans.projects, sim/projects)
@@ -56,7 +57,7 @@ function besideKind(st: State, id: number, what: string, steps: PlanStep[]) {
 }
 // A project plan for holder {type, id}, from {what, steps, hold, ...its own fields} (sim/fields' fieldProject, sim/meadows', a plot): what
 // its steps spend is reserved from the holder's free stock (null, and no plan, when another plan holds it), `hold` kept back for after it.
-function makeProject(st: State, type: string, id: number, { what, steps, hold = null, ...own }: ProjectSpec) {
+function makeProject(st: State, type: PartyKind, id: number, { what, steps, hold = null, ...own }: ProjectSpec) {
   const holder = holderOf(st, { type, id }),
     P = st.plans.projects,
     spend: Record<string, number> = {},
@@ -179,7 +180,7 @@ function review(
 // Every plan of a holder that ends (a household dissolved), without a word: the end of its holder is told.
 // A household's plot for its heir is not dropped but passes to its village (the verb plotToVillage; VB-255), its tiles and work with it;
 // a farm's own cottage is its site's (sim/sites, VB-1937), kept with the farm for the household that comes.
-const dropAll = (st: State, type: string, id: number) => {
+const dropAll = (st: State, type: PartyKind, id: number) => {
   for (const plan of [...projectsOf(st, type, id)])
     if (plan.what === 'plot' && type === 'household')
       issue(st, {

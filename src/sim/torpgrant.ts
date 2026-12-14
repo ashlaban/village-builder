@@ -12,6 +12,7 @@ import { issue } from './commands.ts';
 import { declareDecision, type Prereq, type Effect } from './decisions.ts';
 import * as Projects from './projects.ts';
 import { cottageAt } from './expansion.ts';
+import { COTTAGE } from './cottageplan.ts';
 import { landed } from './holding.ts';
 import { ofAge } from './ages.ts';
 import { childrenOf, farmPractice, fullName, log, personEvent, atHousehold, spouseOf } from './records.ts';
@@ -53,7 +54,7 @@ const torpsOf = (st: State, hh: Household): ProjectPlan[] =>
   Projects.projectsOf(st, 'household', hh.id).filter(
     (p: ProjectPlan) => p.what === 'plot' && p.by === hh.id && !p.split && p.granted === undefined,
   );
-const roofed = (p: ProjectPlan) => cottageAt(p) >= 3;
+const roofed = (p: ProjectPlan) => cottageAt(p) >= COTTAGE.length;
 // Who may be granted torp p of household hh: the child it was cleared for (plot.to, else its intended) first, then any other grown
 // child of the head living in the household (Kim, 11 Dec 2026: a torp held back from one may go to a third or fourth child); each one
 // alive, of age and married or betrothed (a torp begun for a youth waits roofed until it is grown and wed: Kim, 13-14 Dec 2026), neither it

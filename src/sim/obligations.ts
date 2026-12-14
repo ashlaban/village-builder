@@ -17,6 +17,7 @@ import * as Due from './due.ts';
 import { personEvent, log, fullName, atHousehold } from './records.ts';
 import * as Stores from './stores.ts';
 import { afterLoad, byName } from './registry.ts';
+import { key as keyOf, toRef } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -74,7 +75,7 @@ export interface ObligationDraft {
 // @state st.obligations: the obligations by id ({id: record}, an id never reused: st.obligationSeq is the next), each kept while it
 //   lives and for CLOSED_KEPT after it closes, then dropped at a year's turn (prune), unless a live debt's days still name it:
 //   {id, kind (a key of KINDS), debtor, creditor (party refs:
-//   {kind: 'household' | 'village' | 'pawn', id}), owes ({rations: n} or {hours: n}), due (the hour its term ends), every (hours from one
+//   {type: 'household' | 'village' | 'pawn', id}), owes ({rations: n} or {hours: n}), due (the hour its term ends), every (hours from one
 //   term to the next, or null: a single term), enforcer (a party ref, or null: social only), status ('open', 'part', 'overdue' while it
 //   lives; a loan defaulted ('defaulted', VB-315) lives too, out of the due-queue, until its creditor presses, extends or forgives it
 //   (sim/enforcement); 'met', 'forgiven', 'lapsed' once closed), delivered (of what it owes), since (the hour it was made), ended (the
@@ -179,7 +180,6 @@ const running = (o: Obligation) =>
   o.status === 'open' ||
   o.status === 'part' ||
   (o.status === 'overdue' && o.missed !== undefined && o.missed < (KINDS[o.kind].dues || 0));
-const keyOf = (party: PartyRef) => `${party.kind}:${party.id}`;
 // What an obligation owes is counted in: rations, days or hours.
 const measureOf = (o: Obligation) =>
   o.owes.rations !== undefined ? 'rations' : o.owes.days !== undefined ? 'days' : 'hours';
@@ -254,8 +254,8 @@ function close(st: State, o: Obligation, status: string) {
 }
 // Told once in the record, at the pawn who is a party to it (the creditor first), at the household that is.
 function tell(st: State, o: Obligation, text: string) {
-  const pawn = o.creditor.kind === 'pawn' ? o.creditor.id : o.debtor.kind === 'pawn' ? o.debtor.id : null,
-    body = [o.debtor, o.creditor].find((x) => x.kind === 'household'),
+  const pawn = o.creditor.type === 'pawn' ? o.creditor.id : o.debtor.type === 'pawn' ? o.debtor.id : null,
+    body = [o.debtor, o.creditor].find((x) => x.type === 'household'),
     place = body ? atHousehold(st, st.households[body.id]) : {};
   if (pawn !== null) personEvent(st, pawn, o.kind, text, { n: 0, ...place });
   else log(st, `${text}.`, { kind: o.kind, pawn: null, ...place });
@@ -322,12 +322,12 @@ function create(st: State, draft: ObligationDraft) {
   const base: ObligationBase = {
     id: st.obligationSeq ?? 0,
     kind: draft.kind,
-    debtor: { kind: draft.debtor.kind, id: draft.debtor.id },
-    creditor: { kind: draft.creditor.kind, id: draft.creditor.id },
+    debtor: { type: draft.debtor.type, id: draft.debtor.id },
+    creditor: { type: draft.creditor.type, id: draft.creditor.id },
     owes: { ...draft.owes },
     due: draft.due !== undefined ? draft.due : K.term(st.t),
     every: draft.every !== undefined ? draft.every : K.every,
-    enforcer: draft.enforcer ? { kind: draft.enforcer.kind, id: draft.enforcer.id } : null,
+    enforcer: draft.enforcer ? { type: draft.enforcer.type, id: draft.enforcer.id } : null,
     status: 'open',
     delivered: 0,
     since: st.t,
@@ -544,7 +544,7 @@ function transfer(st: State, id: number, to: Partial<Record<Side, PartyRef>>) {
     const party = to[as];
     if (!party) continue;
     unindex(st, as, o[as], o.id);
-    o[as] = { kind: party.kind, id: party.id };
+    o[as] = { type: party.type, id: party.id };
     index(st, as, o[as], o.id);
   }
   return null;
@@ -554,13 +554,13 @@ function transfer(st: State, id: number, to: Partial<Record<Side, PartyRef>>) {
 // would owe itself. Returns the number passed and lapsed.
 function dissolving(st: State, hh: Household, to: number | null | undefined) {
   if (!st.obligationsBy) return { passed: 0, lapsed: 0 };
-  const me = { kind: 'household', id: hh.id },
+  const me = toRef('household', hh.id),
     out = { passed: 0, lapsed: 0 };
   for (const as of SIDES) {
     const other = as === 'debtor' ? 'creditor' : 'debtor';
     for (const id of [...(st.obligationsBy[as][keyOf(me)] || [])]) {
       const o = at(st, id);
-      if (to === null || to === undefined || (o[other].kind === 'household' && o[other].id === to)) {
+      if (to === null || to === undefined || (o[other].type === 'household' && o[other].id === to)) {
         lapse(
           st,
           id,
@@ -570,7 +570,7 @@ function dissolving(st: State, hh: Household, to: number | null | undefined) {
         );
         out.lapsed++;
       } else {
-        transfer(st, id, { [as]: { kind: 'household', id: to } });
+        transfer(st, id, { [as]: { type: 'household', id: to } });
         out.passed++;
       }
     }
@@ -652,14 +652,14 @@ function oweShare(st: State, hh: Household, id: number, n: number) {
   // each share keeps its debtor: a sibling owed by two farms is paid by each (VB-1155)
   return create(st, {
     kind: 'share',
-    debtor: { kind: 'household', id: hh.id },
-    creditor: { kind: 'pawn', id },
+    debtor: { type: 'household', id: hh.id },
+    creditor: { type: 'pawn', id },
     owes: { rations: n },
   });
 }
 // The rations of shares pawn id is still owed.
 const shareOwed = (st: State, id: number) =>
-  st.obligationsBy ? owed(st, { kind: 'pawn', id }, 'creditor', 'share') : 0;
+  st.obligationsBy ? owed(st, { type: 'pawn', id }, 'creditor', 'share') : 0;
 // The open obligations of a kind owed to pawns (the siblings' shares, unless another kind is named: a servant's wages), grouped by the
 // pawn owed, in the order of the pawns' ids: [[pawn id, its obligations, the oldest first], ...].
 function openShares(st: State, kind = 'share') {
@@ -667,7 +667,7 @@ function openShares(st: State, kind = 'share') {
   for (const k of Object.keys(st.obligationsBy ? st.obligationsBy.creditor : {})) {
     if (!k.startsWith('pawn:')) continue;
     const id = +k.slice(5),
-      list = due(st, { kind: 'pawn', id }, 'creditor', kind);
+      list = due(st, { type: 'pawn', id }, 'creditor', kind);
     if (list.length) out.push([id, list]);
   }
   return out.sort((a, b) => a[0] - b[0]);
@@ -675,6 +675,7 @@ function openShares(st: State, kind = 'share') {
 const X_PAGE = ['shareOwed'] as const;
 export {
   X_PAGE as PAGE,
+  measureOf,
   kind,
   create,
   isLive,

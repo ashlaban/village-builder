@@ -3,7 +3,7 @@ import type { State, Household, HouseholdPlan, HouseholdDay, PlanBase } from '..
 import * as VB from '../vb.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, WORK, cal, TICKS } from './rules.ts';
 import { MATCH } from './roles.ts';
-import { taskPlan as pawnPlan } from './steps.ts';
+import { taskPlan as pawnPlan, holdsRoutine } from './steps.ts';
 import { agentOf } from './questions.ts';
 import * as M_sim_records from './records.ts';
 import * as M_sim_obligations from './obligations.ts';
@@ -15,6 +15,7 @@ import * as Levies from './levies.ts';
 import { allotted } from './fit.ts';
 import { weighDay, dutiesToGive } from './day.ts';
 import { MEETING } from './meetings.ts';
+import { toRef } from './party.ts';
 //   docs/plans/four-scales/README.md, 3.6): where the pawn's own rule, or the default author of a body it is agent of, would next act,
 //   each with its deadline in game hours, past which that rule answers as it does with no controller. A view computed when asked
 //   (Sim.points): nothing is stored, no simulation module reads it, and a run whose controllers never ask does no work here
@@ -87,7 +88,7 @@ function headPoints(st: State, hid: number, out: Point[]) {
   const hh = st.households[hid],
     plan = st.plans && st.plans.households.get(hid);
   if (!plan || hh.dissolved) return;
-  const body = { kind: 'household', id: hid };
+  const body = toRef('household', hid);
   out.push({ point: 'year', body, deadline: meetingAfter(st.t) });
   out.push({ point: 'season', body, deadline: seasonReview(st, plan) });
   out.push({ point: 'ahead', body, deadline: plan.nextReview });
@@ -120,7 +121,7 @@ function levyPoints(st: State, id: number, hh: Household | null, out: Point[]) {
     D = Math.floor(st.t / DAY);
   if (!st.obligationsBy) return;
   if (hh && hh.holder === id && !hh.dissolved) {
-    const body = { kind: 'household', id: hh.id };
+    const body = toRef('household', hh.id);
     for (const o of Ob.due(st, body, 'debtor', 'days')) {
       VB.count.pointLevy++;
       const n = o.window && D <= o.window[1] ? Levies.unnamed(st, o) : 0;
@@ -143,10 +144,10 @@ function levyPoints(st: State, id: number, hh: Household | null, out: Point[]) {
     }
   }
   const parties = [];
-  if (hh && hh.holder === id && !hh.dissolved) parties.push({ kind: 'household', id: hh.id });
-  for (const v of st.villages) if (agentOf(st, v.id) === id) parties.push({ kind: 'village', id: v.id });
+  if (hh && hh.holder === id && !hh.dissolved) parties.push(toRef('household', hh.id));
+  for (const v of st.villages) if (agentOf(st, v.id) === id) parties.push(toRef('village', v.id));
   for (const party of parties) {
-    const plan = st.plans && (party.kind === 'household' ? st.plans.households : st.plans.villages).get(party.id);
+    const plan = st.plans && (party.type === 'household' ? st.plans.households : st.plans.villages).get(party.id);
     for (const o of Ob.due(st, party, 'creditor', 'days')) {
       VB.count.pointLevy++;
       if (o.breaches.length)
@@ -170,7 +171,7 @@ VB.counter(
 const riskAnswer = (by: number) => (by + 1) * DAY + WORK[0] - 1;
 // Sim.points(st, id): the decision points open to pawn id's controller now, by deadline (then as listed), each {point, deadline (a
 // game hour; st.t: at once), and its own fields}; none for a pawn that is dead or no pawn. Read only.
-//   year, season, ahead (body {kind, id}): the reviews of a body it is agent of: a household it heads (all three), a village it is the
+//   year, season, ahead (body {type, id}): the reviews of a body it is agent of: a household it heads (all three), a village it is the
 //     alderman of (the year's only: its plan's daily review carries out the meeting's routines by rule and asks no choice of him);
 //   allot (body, which: 'morning' | 'afternoon'): the head's next allotment of its household's day;
 //   ahead (body the pawn's own): a pawn that plans for itself (sim/steps pawnPlan), at its household's next review, which weighs its steps;
@@ -194,18 +195,18 @@ function decisions(st: State, id: number) {
   if (hid !== null && hh && hh.holder === id) headPoints(st, hid, out);
   for (const v of st.villages)
     if (agentOf(st, v.id) === id) {
-      const body = { kind: 'village', id: v.id },
+      const body = toRef('village', v.id),
         plan = st.plans && st.plans.villages.get(v.id);
       out.push({ point: 'year', body, deadline: meetingAfter(st.t) });
       // a work day to call (VB-1768): OUTER.notice days before the custom's day, when his review calls it by rule
-      const call = plan && plan.routines.includes('workdays') ? Routines.nextCall(st, v) : null;
+      const call = plan && holdsRoutine(plan, 'workdays') ? Routines.nextCall(st, v) : null;
       if (call)
         out.push({ point: 'workday', body, day: call.day, what: call.what, deadline: Math.max(st.t, call.at * DAY) });
     }
   const pp = pawnPlan(st, id),
     plan = hh && !hh.dissolved && st.plans ? (hid === null ? undefined : st.plans.households.get(hid)) : null;
   if (pp && plan) {
-    out.push({ point: 'ahead', body: { kind: 'pawn', id }, deadline: plan.nextReview });
+    out.push({ point: 'ahead', body: toRef('pawn', id), deadline: plan.nextReview });
     for (const s of pp.steps)
       if (s.state === 'at-risk') {
         if (!s.risk || s.by === undefined)

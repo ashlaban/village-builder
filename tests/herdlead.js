@@ -42,7 +42,7 @@ const withCattle = (st) =>
     to = st.households.find((h) => !h.dissolved && h.farmstead !== from.farmstead);
   const n = own(st, from),
     mine = own(st, to);
-  from.hay = 300;
+  from.goods.hay = 300;
   HO.passHerds(st, from, to.id);
   const away = awayOf(st, to);
   check(
@@ -54,7 +54,7 @@ const withCattle = (st) =>
     'passHerds: they stand at the old farm, listed by nobody',
   );
   check(
-    Math.abs(hayLying(st, to) * Sim.TRAVEL.hay - 300) < 1e-9 && from.hay === 0,
+    Math.abs(hayLying(st, to) * Sim.TRAVEL.hay - 300) < 1e-9 && from.goods.hay === 0,
     `passHerds: the hay lies in the old barn (${hayLying(st, to)})`,
   );
   ok(st, 'passHerds, standing');
@@ -95,7 +95,7 @@ const withCattle = (st) =>
   const st = state();
   const [old] = withCattle(st),
     nw = st.households.find((h) => !h.dissolved && h.farmstead !== old.farmstead && h !== old);
-  old.hay = H.winterNeed(st, old) + 500;
+  old.goods.hay = H.winterNeed(st, old) + 500;
   const n0 = own(st, nw),
     given = HO.startHerd(st, old, nw);
   check(
@@ -108,7 +108,7 @@ const withCattle = (st) =>
   check(days >= 0 && own(st, nw) === n0 + given, `start: led home in ${days} days`);
   ok(st, 'start, led home');
   // a share paid in animals
-  old.hay = H.winterNeed(st, old) + 500;
+  old.goods.hay = H.winterNeed(st, old) + 500;
   const before = own(st, nw),
     paid = HO.payInAnimals(st, old, nw, 70);
   check(
@@ -120,7 +120,7 @@ const withCattle = (st) =>
   const s2 = state(),
     [o2] = withCattle(s2),
     n2 = s2.households.find((h) => !h.dissolved && h.farmstead !== o2.farmstead);
-  o2.hay = H.winterNeed(s2, o2) + 500;
+  o2.goods.hay = H.winterNeed(s2, o2) + 500;
   const b2 = own(s2, n2),
     p2 = HO.payInAnimals(s2, o2, n2, 1000, ['cow'], true);
   check(p2 > 0 && own(s2, n2) > b2 && !s2.herdsAway, `led: the cow is home at once (${own(s2, n2) - b2})`);

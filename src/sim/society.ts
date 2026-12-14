@@ -34,7 +34,7 @@ import { hoursBetween } from './villagehours.ts';
 import { raiseTie, SOCIAL } from './ties.ts';
 import { addValues, act } from './traits.ts';
 import { initRelations, recordsOf } from './relations.ts';
-import { herdsOf, winterNeed } from './herds.ts';
+import { herdsOf, hayWinters } from './herds.ts';
 import { aleStanding } from './stores.ts';
 import * as M_sim_obligations from './obligations.ts';
 import * as Dress from './dress.ts';
@@ -44,6 +44,7 @@ import { WORKDAY } from './workdays.ts';
 import { helpLean } from './commons.ts';
 import { heirRanking } from './heirranking.ts';
 import { atLeast, rationOf, ofAge } from './ages.ts';
+import { toRef } from './party.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -365,7 +366,7 @@ on('workday', 'sim/society', (st: State, e) => {
 function debtOf(st: State, id: number) {
   const Ob = M_sim_obligations,
     hh = st.households[id],
-    P = { kind: 'household', id },
+    P = toRef('household', id),
     one = (o: Obligation) =>
       o.owes.days !== undefined ? 3 * Ob.left(o) : o.owes.hours !== undefined ? (3 / 8) * Ob.left(o) : Ob.left(o);
   let net = 0,
@@ -479,7 +480,7 @@ function refreshInterests(st: State, people: Pawn[] | null = null) {
         herds = herdsOf(st, hh);
       if (herds.length) {
         const full = herds.reduce((n, h) => n + (h.species === 'cattle' ? h.head.length : 0), 0) >= HERD.byre,
-          stacked = hh.hay > 2 * winterNeed(st, hh),
+          stacked = hayWinters(st, hh) > 2,
           lean = herds.some((h) => h.lean > 0);
         if (lean) set('stocking', { hay: 1 });
         else if (full || stacked) set('stocking', { herd: 1 });

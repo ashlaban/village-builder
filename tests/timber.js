@@ -120,12 +120,12 @@ check(
 // what is left: those who worked the plot, most hours first, each up to its winter goal; the rest burnt
 const p1 = h1.members[0];
 plot.hours = { [holder]: 5, [p1]: 20 };
-h0.wood = ECON.woodWinter - 10;
-h1.wood = ECON.woodWinter - 5;
+h0.goods.wood = ECON.woodWinter - 10;
+h1.goods.wood = ECON.woodWinter - 5;
 const burnt = Bld.shareWood(st, plot, 30);
 check(
-  h1.wood === ECON.woodWinter && h0.wood === ECON.woodWinter && burnt === 30 - 5 - 10 && site.wood === 0,
-  `shared: ${h1.wood}, ${h0.wood}; burnt ${burnt}`,
+  h1.goods.wood === ECON.woodWinter && h0.goods.wood === ECON.woodWinter && burnt === 30 - 5 - 10 && site.wood === 0,
+  `shared: ${h1.goods.wood}, ${h0.goods.wood}; burnt ${burnt}`,
 );
 check(
   h1.ledger.some((e) => e.kind === 'plot' && e.good === 'wood'),
@@ -141,26 +141,26 @@ const M = VB['sim/membership'],
 const fA = VB['sim/layout'].makeFarmstead(w, st.farmsteads.length, tileAt(w, 3, 13), [], v, st.used);
 st.farmsteads.push(fA);
 v.farmsteads.push(fA.id);
-h1.wood = MATCH.urgency.woodLow + 2 * ECON.woodPerTrip + 1;
+h1.goods.wood = MATCH.urgency.woodLow + 2 * ECON.woodPerTrip + 1;
 const mover = h1.members.find((id) => id !== h1.holder);
 const nh = M.foundHousehold(st, empty(fA.id), [mover], mover);
 // VB-675: it lies at the old home as the new household's, in whole trips, for its hands to fetch
 const laid = (st.lying || []).find((l) => l.kind === 'leftTimber' && l.owner.id === nh.id);
 check(
-  nh.wood === 0 &&
+  nh.goods.wood === 0 &&
     laid &&
     laid.n === 2 * TRAVEL.load &&
     laid.tile === st.farmsteads[h1.farmstead].house &&
-    h1.wood === MATCH.urgency.woodLow + 1,
-  `the first wood lies at the old home: ${laid && laid.n}, the old pile keeps ${h1.wood}`,
+    h1.goods.wood === MATCH.urgency.woodLow + 1,
+  `the first wood lies at the old home: ${laid && laid.n}, the old pile keeps ${h1.goods.wood}`,
 );
 const fB = VB['sim/layout'].makeFarmstead(w, st.farmsteads.length, tileAt(w, 3, 2), [], v, st.used);
 st.farmsteads.push(fB);
 v.farmsteads.push(fB.id);
-h0.wood = 40;
+h0.goods.wood = 40;
 const settler = h0.members.find((id) => id !== h0.holder && st.pawns[id].household === h0.id);
 const sh = M.foundHousehold(st, empty(fB.id), [settler], settler, { carry: false });
-check(sh.wood === 0 && h0.wood === 40, `settlers bring no wood (${sh.wood})`);
+check(sh.goods.wood === 0 && h0.goods.wood === 40, `settlers bring no wood (${sh.goods.wood})`);
 for (const f of [fA, fB]) VB['sim/territory'].reckonWood(st, st.villages[f.village]);
 const bad = checkState(st).filter((m) => !/plot|farmstead|fence|line|booth/.test(m));
 check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);

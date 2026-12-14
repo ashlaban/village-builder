@@ -45,7 +45,7 @@ check(
   "the farm's own site: no leader, no field, no booth, being built",
 );
 check(
-  s.plot.steps.map((k) => k.kind).join() === 'foundation,walls,roof' &&
+  s.plot.steps.map((k) => k.kind).join() === 'foundation,walls,hearth,roof' &&
     Sites.wallsOf(s).wood === 0 &&
     s.plot.places[0].steps.length === 0,
   `the site: the three stages, the walls with their wood, the meadow house tile with no step (${s.plot.places[0].steps})`,
@@ -125,14 +125,16 @@ check(
 );
 KINDS.walls.done(st, job('walls', f.house, { siteId: s.id, cottage: true }), hh);
 check(s.plot.open === 2 && walls.wood === 2 * ECON.woodPerTrip, 'the walls raised take their timber');
-const wood = hh.wood,
+const wood = hh.goods.wood,
   n = st.households.length;
+KINDS.hearth.done(st, job('hearth', f.house, { siteId: s.id, cottage: true }), hh);
+check(s.plot.open === 3, 'the hearth laid: the roof opens');
 KINDS.roof.done(st, job('roof', f.house, { siteId: s.id, cottage: true }), hh);
 check(
   !f.rung && Sites.ofFarm(st, f.id) === null && !st.sites.includes(s) && st.households.length === n,
   'the roof on: the farm has its cottage, the site ends, nothing is founded',
 );
-check(hh.wood === wood + 2 * ECON.woodPerTrip, 'the timber left over goes to the woodpile');
+check(hh.goods.wood === wood + 2 * ECON.woodPerTrip, 'the timber left over goes to the woodpile');
 check(!checkState(st).length, `invariants after the roof: ${checkState(st).slice(0, 3)}`);
 
 // a household dissolved: its farm's site stays with the farm, its work with it, for the household that comes

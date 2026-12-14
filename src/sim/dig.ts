@@ -42,7 +42,7 @@ export interface DigAt {
 // a year, up to its first amount; urgency, the job's weight in a bid (MATCH.urgency's scale): the house's upkeep's, so that it is
 // done in the household's slack.
 const DIG = { hours: 3, reach: 12, stock: 4, regrow: 1, urgency: 0.5 };
-// The goods dug, by deposit: the household's store (hh[good]) and the ledger's good.
+// The goods dug, by deposit: the household's store (sim/stores: goods by name, peat its own field) and the ledger's good.
 const GOODS = { [DEPOSIT.CLAY]: 'clay', [DEPOSIT.BOG_IRON]: 'bogOre', [DEPOSIT.PEAT]: 'peat' } as const;
 type Good = (typeof GOODS)[keyof typeof GOODS];
 const DUG = Object.values(GOODS); // peat last
@@ -106,7 +106,7 @@ function peatTrips(st: State, hh: Household) {
 // default none of its own: the fuel pile's goal is the woodpile's, sim/plans).
 function wants(st: State, hh: Household, good: Good) {
   const T = Targets.target(st, hh, good),
-    held = hh[good] || 0;
+    held = Stores.heldOf(hh, good);
   if (good !== 'peat' || held >= T) return held < T;
   return peatTrips(st, hh) > 0 || (T < Infinity && cal(st.t).season === 1);
 }
@@ -123,7 +123,7 @@ for (const good of DUG)
     need: (st: State, hh: Household) => (good === 'peat' ? Infinity : DIG.stock),
     most: (st: State, hh: Household, f: Farmstead, spare: number) =>
       inReach(hh, f, good) ? Math.floor(spare / DIG.hours) * (good === 'peat' ? st.ECON.woodPerTrip : 1) : 0,
-    held: (st: State, hh: Household) => hh[good] || 0,
+    held: (st: State, hh: Household) => Stores.heldOf(hh, good),
   });
 VB.counter(
   'digGround',
@@ -163,7 +163,8 @@ function digSite(st: State, hh: Household, f: Farmstead): { tile: number; good: 
   if (want.includes('peat') && at.peat >= 0 && (at.far || cal(st.t).sday >= PEAT.late))
     return { tile: at.peat, good: 'peat' };
   let best: Good | null = null;
-  for (const g of want) if (g !== 'peat' && at[g] >= 0 && (!best || (hh[g] || 0) < (hh[best] || 0))) best = g;
+  for (const g of want)
+    if (g !== 'peat' && at[g] >= 0 && (!best || Stores.heldOf(hh, g) < Stores.heldOf(hh, best))) best = g;
   return best ? { tile: at[best], good: best } : null;
 }
 // The job kind (sim/kinds registers it as KINDS.dig; its fields are described there): a load a trip, carried home, in the slack.

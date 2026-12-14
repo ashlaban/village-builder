@@ -49,11 +49,13 @@ import { workedToday } from './work.ts';
 import { setAside } from './gifts.ts';
 import * as Enforcement from './enforcement.ts';
 import * as Routines from './routines.ts';
+import { VILLAGE_ROUTINES } from './routinekinds.ts';
 import { planOf } from './plans.ts';
 import * as Projects from './projects.ts';
 import { workOfTarget, fieldYield, estimate } from './estimate.ts';
 import { VOICE, grantsOf, inForce, seasonKey, handsOf } from './grants.ts';
 import { atLeast, stage } from './ages.ts';
+import { toRef, party } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -575,7 +577,7 @@ function outerDays(st: State, hh: Household, c: Cal, from: number): [number[], n
   const first = c.day - c.sday,
     w = [0, 0, 0];
   let n = 0;
-  for (const o of Obligations.due(st, { kind: 'household', id: hh.id }, 'debtor', 'days')) {
+  for (const o of Obligations.due(st, { type: 'household', id: hh.id }, 'debtor', 'days')) {
     if (!o.window) continue;
     for (const e of o.named) {
       const d = e.day - first;
@@ -602,7 +604,7 @@ function sigOf(st: State, hh: Household) {
     for (const g of G.dated) s += `d${g[0]}.${g[1]}.${g[2]}.${g[3]}`;
     for (const id of Object.keys(G.season)) s += `s${id}.${G.season[id][0]}.${G.season[id][1]}`;
   }
-  for (const o of Obligations.due(st, { kind: 'household', id: hh.id }, 'debtor', 'days'))
+  for (const o of Obligations.due(st, { type: 'household', id: hh.id }, 'debtor', 'days'))
     if (Obligations.isLive(o))
       s += `o${o.id}.${Math.round(Obligations.left(o) * 100)}.${Math.round(o.asked * 100)}.${o.named.length}`;
   return s;
@@ -853,19 +855,9 @@ type OnDuty = DaysToday['by'] | null | undefined;
 type BreachArgs = VerbArgs['breach'];
 // The sources whose levier asks their days season by season (design.md's table); a routine's and a due's are laid with their window.
 const ASKED = new Set(['keep', 'debt', 'patron', 'torp']);
-const hhRef = (id: number) => ({ kind: 'household', id });
-// The pawn who acts for body party: a household's holder, a village's alderman; null for none.
-function agentOf(st: State, party: PartyRef) {
-  if (party.kind === 'household') {
-    const hh = st.households[party.id];
-    return hh && !hh.dissolved ? hh.holder : null;
-  }
-  if (party.kind === 'village') {
-    const v = st.villages[party.id];
-    return v && v.alderman !== undefined ? v.alderman : null;
-  }
-  return null;
-}
+const hhRef = (id: number) => toRef('household', id);
+// The pawn who acts for body party (sim/party): a household's holder, a village's alderman, a pawn itself; null for none living.
+const agentOf = (st: State, ref: PartyRef) => party(st, ref).actor;
 // The days of levy o still to be named: those asked (whole days, a day part worked counted whole) less those named and those on
 // duty today.
 function unnamed(st: State, o: DaysObligation) {
@@ -895,9 +887,9 @@ function levyWhy(st: State, actor: number, a: VerbArgs['levy']) {
   const cr = creditorOf(st, actor, a);
   if (!cr || agentOf(st, cr) !== actor) return 'only the one who acts for the body owed lays its levy';
   const db = a.debtor,
-    body = db && (db.kind === 'household' ? st.households[db.id] : db.kind === 'village' ? st.villages[db.id] : null);
+    body = db && (db.type === 'household' ? st.households[db.id] : db.type === 'village' ? st.villages[db.id] : null);
   if (!body || body.dissolved) return 'there is no such household or village to levy';
-  if (db.kind === cr.kind && db.id === cr.id) return 'a body does not levy itself';
+  if (db.type === cr.type && db.id === cr.id) return 'a body does not levy itself';
   if (a.window && !(a.window[0] <= a.window[1] && a.window[1] >= today(st))) return 'its window is past';
   return null;
 }
@@ -1007,7 +999,7 @@ register('levy', {
       });
     // on a village, on top of the levies already laid on its households (design.md, An estate's levy): each lot its own record
     const parts: [PartyRef, number][] =
-      a.debtor.kind === 'village'
+      a.debtor.type === 'village'
         ? lotsOf(st, a.debtor.id, a.days).map(([id, n]): [PartyRef, number] => [hhRef(id), n])
         : [[a.debtor, a.days]];
     for (const [debtor, n] of parts) {
@@ -1049,7 +1041,7 @@ function askedBy(st: State, hh: Household) {
   const L = Obligations.due(st, hhRef(hh.id), 'creditor', 'days').filter((o: DaysObligation) => ASKED.has(o.source));
   const v = hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village;
   if (v !== null && hh.holder !== null && st.villages[v].alderman === hh.holder)
-    for (const o of Obligations.due(st, { kind: 'village', id: v }, 'creditor', 'days'))
+    for (const o of Obligations.due(st, { type: 'village', id: v }, 'creditor', 'days'))
       if (o.source === 'debt') L.push(o);
   return L;
 }
@@ -1311,7 +1303,7 @@ const CANNOT = 1e6;
 // household's own plan (costOf, on his household); a routine's, a debt's, a patron's, a due's, the day's worth (a routine's lots
 // weighed against its work left wait for VB-1768).
 function worthTo(st: State, o: DaysObligation, d: number) {
-  if (o.source === 'keep' && o.creditor.kind === 'household') {
+  if (o.source === 'keep' && o.creditor.type === 'household') {
     const cr = st.households[o.creditor.id];
     return cr && !cr.dissolved ? costOf(st, cr, d) : 0;
   }
@@ -1408,7 +1400,7 @@ const without = (o: DaysObligation, day: number) => o.named.filter((e) => e.day 
 function leviedWhy(st: State, actor: number, id: number, a: { day?: number } | undefined) {
   const o = st.obligations && (st.obligations[id] as DaysObligation);
   if (!o || o.kind !== 'days' || !Obligations.isLive(o)) return `there are no days owed under ${id}`;
-  const hh = o.debtor.kind === 'household' ? st.households[o.debtor.id] : null;
+  const hh = o.debtor.type === 'household' ? st.households[o.debtor.id] : null;
   if (!hh || hh.dissolved || hh.holder !== actor) return 'only the levied head acts on its days';
   if (!a || typeof a.day !== 'number' || !Number.isInteger(a.day) || !namedOn(o, a.day))
     return 'no adult is named for that day';
@@ -1452,7 +1444,7 @@ register('commute', {
     const o = levyAt(st, c.target),
       rate = o.terms.commute;
     if (rate === null || rate === undefined) return 'its terms take the day, not goods for it';
-    const cr = o.creditor.kind === 'household' ? st.households[o.creditor.id] : null;
+    const cr = o.creditor.type === 'household' ? st.households[o.creditor.id] : null;
     if (!cr || cr.dissolved) return 'there is no store of the levier to pay into';
     return Stores.grainOf(st.households[o.debtor.id]) >= rate ? null : `the household does not hold ${rate} rations`;
   },
@@ -1506,7 +1498,7 @@ function breach(st: State, actor: number, a: BreachArgs) {
     bookGoodwill(st, agent, actor, OUTER.worth);
     remember(st, agent, actor, 'keptBack'); // its agent thinks less of the head (Kim, 4 Dec), felt by honour
   }
-  if (o.creditor.kind === 'village') thinkLess(st, o.creditor.id, hh.id, actor, agent);
+  if (o.creditor.type === 'village') thinkLess(st, o.creditor.id, hh.id, actor, agent);
   if (live) Obligations.setLevy(st, o.id, { breaches: [...o.breaches, { day: a.day, K, by: actor }] });
   if (hh.farmstead !== null) {
     const f = st.farmsteads[hh.farmstead],
@@ -1571,7 +1563,7 @@ register('transfer', {
       to.dissolved ||
       !from ||
       to.id === from.id ||
-      (o.creditor.kind === 'household' && to.id === o.creditor.id)
+      (o.creditor.type === 'household' && to.id === o.creditor.id)
     )
       return 'a day is lent to another household';
     return from.farmstead !== null &&
@@ -1640,7 +1632,7 @@ VB.reviewStage({
   run: (st: State, d) => {
     const H = d.plan.holder;
     if (H.type !== 'household' && H.type !== 'village') return;
-    for (const o of Obligations.due(st, { kind: H.type, id: H.id }, 'creditor', 'days')) {
+    for (const o of Obligations.due(st, toRef(H.type, H.id), 'creditor', 'days')) {
       if (!o.breaches.length) continue;
       const agent = agentOf(st, o.creditor);
       for (const b of o.breaches.slice()) {
@@ -1658,7 +1650,7 @@ function askCheck(st: State, o: Offer) {
   const w = o.wants,
     L = w && st.obligations && st.obligations[w.levy];
   if (!L || L.kind !== 'days' || !Obligations.isLive(L)) return 'an ask for a day names a levy';
-  const hh = L.debtor.kind === 'household' ? st.households[L.debtor.id] : null;
+  const hh = L.debtor.type === 'household' ? st.households[L.debtor.id] : null;
   if (!hh || hh.holder !== o.from) return 'only the levied head asks for its days';
   if (agentOf(st, L.creditor) !== o.to) return "the day is asked of its levier's agent";
   if (!Number.isInteger(w.day) || !namedOn(L, w.day)) return 'no adult is named for that day';
@@ -1728,7 +1720,7 @@ VB.counter('debtRelaid', "A debt's days left at its year's end laid again as a n
 function relay(st: State, o: DaysObligation) {
   const n = Obligations.left(o),
     agent = agentOf(st, o.creditor),
-    debtor = o.debtor.kind === 'household' ? st.households[o.debtor.id] : null;
+    debtor = o.debtor.type === 'household' ? st.households[o.debtor.id] : null;
   if (!(n > 1e-9) || agent === null || agent === undefined || !debtor || debtor.dissolved) return;
   // under "labour, then land" a debt left of half a field's worth goes to the next meeting instead (sim/enforcement, VB-316)
   const d = { levy: o, heard: false };
@@ -1861,7 +1853,7 @@ VB.counter(
   "Village tasks weighed for a routine's hours left, at its lots and at its work done (sim/routines, VB-1768)",
 );
 function hoursLeft(st: State, v: Village, k: string | number, a: number | null) {
-  const R = Routines.VILLAGE_ROUTINES[k];
+  const R = VILLAGE_ROUTINES[k];
   let h = 0;
   for (const j of st.jobsBy.get(`village:${v.id}`) || []) {
     VB.count.routineWeighed++;
@@ -1889,8 +1881,8 @@ function layLots(st: State, v: Village, a: number, k: string, D: number, window:
     why = step ? { step: step.id, of: `village:${v.id}` } : null;
   for (const [id, n] of lots) {
     const args = {
-      debtor: { kind: 'household', id },
-      creditor: { kind: 'village', id: v.id },
+      debtor: { type: 'household', id },
+      creditor: { type: 'village', id: v.id },
       source: 'routine',
       days: n,
       window,
@@ -1911,8 +1903,8 @@ function seasonLots(st: State, plan: VillagePlan, v: Village, a: number) {
   if (plan.lotsAt !== at) turnLots(st, plan, v, a, at);
   const window: [number, number] = [c.day, c.day - c.sday + SEASON_DAYS - 1],
     given = plan.lotsOf ?? (plan.lotsOf = []); // begun by turnLots
-  for (const k of plan.routines) {
-    if (Routines.VILLAGE_ROUTINES[k].together || given.includes(k)) continue;
+  for (const k of Steps.routinesOf(plan)) {
+    if (VILLAGE_ROUTINES[k].together || given.includes(k)) continue;
     const D = Math.ceil(hoursLeft(st, v, k, a) / OUTER.hours - 1e-9);
     if (D > 0) {
       given.push(k);
@@ -1926,7 +1918,7 @@ function turnLots(st: State, plan: VillagePlan, v: Village, a: number, at: numbe
     const by = plan.routinesBy + plan.routinesYear;
     if (!plan.routineLeft || plan.routineLeft.by !== by) plan.routineLeft = { by, days: {} };
     for (const k of plan.lotsOf || []) {
-      const n = plan.routines.includes(k) ? Math.ceil(hoursLeft(st, v, k, a) / OUTER.hours - 1e-9) : 0;
+      const n = Steps.holdsRoutine(plan, k) ? Math.ceil(hoursLeft(st, v, k, a) / OUTER.hours - 1e-9) : 0;
       if (n > 0) plan.routineLeft.days[k] = (plan.routineLeft.days[k] || 0) + n;
     }
   }
@@ -1938,7 +1930,7 @@ function turnLots(st: State, plan: VillagePlan, v: Village, a: number, at: numbe
 // At a village's review: a routine whose work is done (no hours of its tasks left) has its lots' days left released by the alderman,
 // and those of its households on duty today go home (design.md, Lots).
 function releaseDone(st: State, plan: VillagePlan, v: Village, a: number) {
-  const L = Obligations.due(st, { kind: 'village', id: v.id }, 'creditor', 'days');
+  const L = Obligations.due(st, { type: 'village', id: v.id }, 'creditor', 'days');
   if (!L.length) return;
   const done = new Map();
   for (const o of L) {
@@ -1946,7 +1938,7 @@ function releaseDone(st: State, plan: VillagePlan, v: Village, a: number) {
     const s = Steps.find(st, plan, o.why.step),
       k = s && s.what.routine;
     // a routine no longer set (its step gone) has nothing left to work
-    if (k && !done.has(k)) done.set(k, !plan.routines.includes(k) || hoursLeft(st, v, k, a) <= 0);
+    if (k && !done.has(k)) done.set(k, !Steps.holdsRoutine(plan, k) || hoursLeft(st, v, k, a) <= 0);
     if (k && !done.get(k)) continue;
     const d = st.daysToday;
     if (d) for (const id in d.by) if (d.by[id][0] === o.id) Days.release(st, +id);

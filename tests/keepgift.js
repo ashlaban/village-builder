@@ -79,7 +79,7 @@ assert.match(
     issue(st, {
       actor: 0,
       verb: 'give',
-      target: { village: 0 },
+      target: { type: 'village', id: 0 },
       args: { good: 'grain', n: 5, fromKeep: true },
       source: 'player',
     }),
@@ -98,8 +98,8 @@ st.idx = null;
 // the son's household falls below its floor: each unplayed retired gives from its keep, once a season, what the household still
 // lacks counting what is on its way to it; the son (unplayed) says yes at once, and the gift is set aside where it lies and fetched
 kin.grain = { barley: 0 };
-kin.meals = 0;
-kin.flour = 0;
+kin.goods.meals = 0;
+kin.goods.flour = 0;
 const lack = VB['sim/hunger'].floorOf(st, kin) - Stores.grainOf(kin);
 const g0 = Stores.grainOf(hh),
   free0 = g0 - Stores.reserved(st, hh, 'grain'),

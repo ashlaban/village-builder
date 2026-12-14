@@ -210,7 +210,7 @@ function laneDayBars(S, pins, iv, segs) {
 // else what its household's day gives it, laid end to end from now (Sim.strip's today, VB-477's timetable, as the played pawn reckons
 // it), its working hours carried past the nights; else its own agenda.
 function laneBars(L, S, pins = null, iv = [], mine = new Set()) {
-  const T = Sim.strip(st, { kind: 'household', id: L.hid }, 'today', played()),
+  const T = Sim.strip(st, { type: 'household', id: L.hid }, 'today', played()),
     row = T && T.rows.find((r) => r.id === L.id),
     sleep = (planNow() || {}).sleep || null,
     at = (h) => VB['sim/ahead'].past(st.t, h, sleep),
@@ -349,6 +349,7 @@ function laneHTML(A, P) {
       hours: e && e.hours ? e.hours.mid : undefined,
       t0: pin ? pin.t0 : undefined,
       t1: pin ? pin.t1 : e ? e.ends : undefined,
+      frac: pin ? pin.frac : 0, // its share done: the green ring round its icon, as its pin's on the map
       steps: laneTaskSteps(t, e, lanePinId(t)), // its steps in order, done ones too (page/ui2lpop)
     };
     let r = '';

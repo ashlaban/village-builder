@@ -67,7 +67,7 @@ function setUp() {
     f = st.farmsteads[buyer.farmstead];
   check(!X.cowWanted(st, buyer), 'no meadow: no cow wanted');
   M.addMeadow(st, f, buyer, M.chooseMeadow(st, f));
-  seller.hay = 600; // enough to spare a cow and its winter's hay, and grain for an allowance over a cow's worth
+  seller.goods.hay = 600; // enough to spare a cow and its winter's hay, and grain for an allowance over a cow's worth
   VB['sim/stores'].put(st, seller, VB['sim/stores'].grainGood('barley'), 300, 'harvest');
   return { st, buyer, seller, away, plan: st.plans.households.get(buyer.id) };
 }
@@ -120,10 +120,10 @@ function leadHome(st, buyer) {
 {
   // a seller that cannot spare: no deal; a lone hand: no want
   const { st, buyer, seller, plan } = setUp();
-  seller.hay = 0;
+  seller.goods.hay = 0;
   X.reviewWant(st, plan, buyer, 'day');
   check(plan.want && plan.want.from === null, `no hay to spare: the want stays open (${JSON.stringify(plan.want)})`);
-  seller.hay = 200;
+  seller.goods.hay = 200;
   VB['sim/stores'].take(st, seller, VB['sim/stores'].grainGood('barley'), 300, 'harvest');
   // nor can the buyer pay: no grain above its floor and no credit (sim/credit)
   const Stores = VB['sim/stores'],
@@ -195,7 +195,7 @@ function leadHome(st, buyer) {
   const { HERD } = VB['sim/rules'],
     f = st.farmsteads[buyer.farmstead],
     posted = (doy, hay) => {
-      buyer.hay = hay;
+      buyer.goods.hay = hay;
       const out = [];
       VB['sim/kinds'].KINDS.lead.available(st, buyer, f, { doy }, (key) => out.push(key));
       return out.length;

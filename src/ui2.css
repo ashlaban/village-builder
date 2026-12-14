@@ -682,6 +682,40 @@ body:not(.ui2) .u2 {
 .u2-round.plan {
   border-width: 2.5px;
 }
+/* a task's share done: a green ring round its icon (Kim, 14 Dec), on its pin on the map and in the plan strip's panel */
+.u2-prog {
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  pointer-events: none;
+  /* the share done green from the bottom (clear of the badge at the top right), the rest a pale track */
+  background: conic-gradient(from 180deg, #2f9a3e var(--p), rgba(247, 240, 223, 0.8) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px));
+}
+.u2-lpicon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.u2-lpicon .u2-prog {
+  inset: -3px;
+  background: conic-gradient(from 180deg, #2f9a3e var(--p), rgba(31, 42, 38, 0.18) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+}
+/* the pin of the task whose panel is open in the plan strip, ringed as its bar is */
+.u2-round.plan.sel {
+  box-shadow: 0 0 0 3px var(--ink2);
+}
+.u2-round b,
+.u2-round s {
+  z-index: 1; /* over the progress ring */
+}
 .u2-round s {
   position: absolute;
   left: -9px;
@@ -3192,7 +3226,8 @@ p.u2-pinfo {
   --ico-bg: var(--paper);
   display: grid;
   place-items: center;
-  width: 44px;
+  flex: 0 1 44px; /* eight tabs share a phone's width (the Obligations tab, 14 Dec 2026) */
+  min-width: 30px;
   height: 38px;
   padding: 0;
   margin-bottom: -1.5px;
@@ -5668,4 +5703,10 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2-cull li.gone > span:not(.u2-cctl) {
   opacity: 0.55;
+}
+/* the Obligations tab's repayment under its loan (page/ui2pawn faceDebts): −, Repay n, + */
+.u2-fpawn li.u2-row2 {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
 }

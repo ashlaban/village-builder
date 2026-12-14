@@ -1,3 +1,4 @@
+const routinesOf = (plan) => plan.year.filter((s) => s.what.kinds).map((s) => s.what.routine); // a village's routines, its year's steps
 // State invariants owned by sim/plandays (VB-1949: tests/lib/invariants.js joins every owner's checks in its declared order). Each check
 // pushes its violations, each naming the record, onto `bad`; `$` holds what the checks share (tests/lib/invariants.js checkState).
 module.exports = function check(st, bad, $) {
@@ -55,7 +56,7 @@ module.exports = function check(st, bad, $) {
           // VB-257: a village's routines this year: at most MAX_ROUTINES, each a known routine, once; set by the founders, the meeting or a
           // practice of what follows a meeting that did not decide
           const PL = globalThis.VB['sim/plans'],
-            R = plan.routines;
+            R = routinesOf(plan);
           if (
             VB['sim/routines'].routinesWhy(R) ||
             !['founded', 'meeting', 'nothing', 'asLastYear'].includes(plan.routinesBy) ||
@@ -81,7 +82,7 @@ module.exports = function check(st, bad, $) {
               !Number.isInteger(x.by) ||
               !Number.isInteger(x.year) ||
               !(x.what === 'routine'
-                ? Object.hasOwn(VB['sim/routines'].VILLAGE_ROUTINES, x.value)
+                ? Object.hasOwn(VB['sim/routinekinds'].VILLAGE_ROUTINES, x.value)
                 : x.what === 'lots' && LOTS.includes(x.value))
             )
               bad.push(`plans: village ${id} has a proposal ${JSON.stringify(x)}`);
@@ -90,7 +91,7 @@ module.exports = function check(st, bad, $) {
           if (plan.lotsRule !== null && plan.lotsRule !== undefined && !LOTS.includes(plan.lotsRule))
             bad.push(`plans: village ${id} has the custom of lots ${plan.lotsRule}`);
           for (const [k, n] of Object.entries((plan.routineLeft && plan.routineLeft.days) || {}))
-            if (!VB['sim/routines'].VILLAGE_ROUTINES[k] || !Number.isInteger(n) || n < 0)
+            if (!VB['sim/routinekinds'].VILLAGE_ROUTINES[k] || !Number.isInteger(n) || n < 0)
               bad.push(`plans: village ${id} left ${n} days of ${k}`);
           continue;
         }
@@ -334,12 +335,12 @@ module.exports = function check(st, bad, $) {
       const within = (body, p) => {
         const q = st.pawns[p];
         if (!q || !q.alive) return false;
-        return body.kind === 'pawn' ? p === body.id : body.kind === 'household' ? q.household === body.id : true;
+        return body.type === 'pawn' ? p === body.id : body.type === 'household' ? q.household === body.id : true;
       };
       // VB-2090: a pawn's task step names one hand, a member of the pawn's household (the head's plan is the household's); one who
       // has died or left since stands until the task leaves
       const handOk = (body, s, p) =>
-        body.kind === 'pawn' && !!s.what && !!s.what.goal && s.who.length === 1 && Number.isInteger(p) && !!st.pawns[p];
+        body.type === 'pawn' && !!s.what && !!s.what.goal && s.who.length === 1 && Number.isInteger(p) && !!st.pawns[p];
       const step = (body, s, where) => {
         const duty = !!s.what && s.what.duty !== undefined;
         if (
@@ -353,7 +354,7 @@ module.exports = function check(st, bad, $) {
           // VB-1771: a duty, of a household's days ahead, of a type of recurring work without a window, one holder, at most one a type;
           // a holder that has left the household since stands until the next allotment or review lapses it
           (duty &&
-            (body.kind !== 'household' ||
+            (body.type !== 'household' ||
               where !== 'ahead' ||
               !VB['sim/day'].dutyTypes().has(s.what.duty) ||
               s.who.length !== 1 ||
@@ -362,7 +363,7 @@ module.exports = function check(st, bad, $) {
           !s.who.every((p) => within(body, p) || (duty && st.pawns[p] && st.pawns[p].alive) || handOk(body, s, p))
         )
           bad.push(
-            `plans: ${body.kind} ${body.id}'s step ${s.id} (${where}) ${JSON.stringify({ why: s.why, who: s.who, author: s.author, state: s.state })}`,
+            `plans: ${body.type} ${body.id}'s step ${s.id} (${where}) ${JSON.stringify({ why: s.why, who: s.who, author: s.author, state: s.state })}`,
           );
         seen.add(s.id);
       };
@@ -375,7 +376,7 @@ module.exports = function check(st, bad, $) {
         for (const [id, plan] of map) {
           if (
             !plan.body ||
-            plan.body.kind !== kind ||
+            plan.body.type !== kind ||
             plan.body.id !== id ||
             !Array.isArray(plan.year) ||
             !Array.isArray(plan.ahead)
@@ -547,8 +548,10 @@ module.exports = function check(st, bad, $) {
               const n = pl.reserved[good],
                 why = pl.reasons[good];
               if (!(n >= 0) || !['field', 'build'].includes(why)) bad.push(`${where} reserves ${n} ${good} for ${why}`);
-              if (why === 'build' && n > (h[good] || 0) + 1e-6)
-                bad.push(`${where} reserves ${n} ${good}, more than its holder's ${h[good] || 0}`);
+              if (why === 'build' && n > ((h.goods && good in h.goods ? h.goods[good] : h[good]) || 0) + 1e-6)
+                bad.push(
+                  `${where} reserves ${n} ${good}, more than its holder's ${(h.goods && good in h.goods ? h.goods[good] : h[good]) || 0}`,
+                );
               const sp =
                   type === 'pawn' ? null : (type === 'household' ? st.plans.households : st.plans.villages).get(id),
                 why0 = sp && sp.reasons[good];
@@ -589,7 +592,7 @@ module.exports = function check(st, bad, $) {
     // clearing on a tile of the village's, in use, open ground off any river
     // VB-1584: the well is its tile, on the green (the village's centre), a source on the map, in ground that has one; null for none
     if (v.well !== null && !v.green) bad.push(`villages[${v.id}]: a well without a green`);
-    // VB-2137 part 5b: a silted well (its facility fallen in) is no source until relined
+    // VB-2137 part 5b: a silted well (its facility fallen in) is no source until rebuilt
     const vwell =
         v.well === null ? null : (st.facilities || []).find((x) => x.tile === v.well && x.kind === 'villagewell'),
       siltedWell = !!vwell && vwell.built === null;
@@ -628,7 +631,7 @@ module.exports = function check(st, bad, $) {
         bad.push(`villages[${v.id}]: green under way on tile ${t}, not its own open ground`);
     }
     // the village's well under way (Kim, 2 Dec: the alderman's order once the green is cleared): at most one, with the green, on its
-    // tile; dug ('well,sweep') or a silted one relined ('well' alone, at WELL_KEEP.reline of the hours), its stone by the depth
+    // tile; dug ('well,sweep', its stone by the depth) or rebuilt ('well' alone, at WELL_KEEP.rebuild of the hours, with its own stone)
     const vwells = projects.filter((pl) => pl.what === 'villagewell');
     if (vwells.length > 1 || (vwells.length && !v.green))
       bad.push(`villages[${v.id}]: ${vwells.length} wells under way`);
@@ -638,13 +641,13 @@ module.exports = function check(st, bad, $) {
         { wellHours, wellStone } = VB['world/water'],
         depth = st.w.waterDepth[t],
         again = pl.steps.length === 1,
-        hours = wellHours(depth) * (again ? VB['sim/wells'].WELL_KEEP.reline : 1);
+        hours = wellHours(depth) * (again ? VB['sim/wells'].WELL_KEEP.rebuild : 1);
       if (pl.steps.map((x) => x.kind).join() !== (again ? 'well' : 'well,sweep') || pl.steps.some((x) => x.place !== t))
         bad.push(`villages[${v.id}]: well under way, shape`);
       if (t !== (v.well ?? v.center)) bad.push(`villages[${v.id}]: well under way on ${t}, not its green or its well`);
       if (!Number.isInteger(s0.brought) || s0.brought < 0 || s0.brought > s0.stone)
         bad.push(`villages[${v.id}]: the well's stone ${s0.brought}`);
-      if (s0.stone !== wellStone(depth) || Math.abs(s0.hours - hours) > 1e-9)
+      if (s0.stone !== (again ? 0 : wellStone(depth)) || Math.abs(s0.hours - hours) > 1e-9)
         bad.push(`villages[${v.id}]: the well's hours ${s0.hours} and stone ${s0.stone} are not its depth's`);
     }
     // the last work day (VB-120): called at most a year ahead (VB-1768: at least the notice ahead, in the season of the custom's day it
@@ -671,7 +674,12 @@ module.exports = function check(st, bad, $) {
     if (!nums.every((n, i) => Number.isInteger(n) && n >= 0 && (i === 0 || n !== nums[i - 1])))
       bad.push(`villages[${v.id}]: plots numbered ${nums}`);
     for (const pl of live) {
-      if (pl.what !== 'plot' || pl.steps.length !== 4 || !pl.steps[0].places || !within(pl.steps[2].wood, -1e5, 1e5))
+      if (
+        pl.what !== 'plot' ||
+        pl.steps.length !== 1 + VB['sim/cottageplan'].COTTAGE.length ||
+        !pl.steps[0].places ||
+        !within(pl.steps[2].wood, -1e5, 1e5)
+      )
         bad.push(`villages[${v.id}]: plot ${pl.plot} shape`);
       if (pl.to !== null && !st.pawns[pl.to]) bad.push(`villages[${v.id}]: plot ${pl.plot} allotted to nobody`);
     }

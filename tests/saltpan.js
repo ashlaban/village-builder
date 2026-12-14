@@ -105,14 +105,14 @@ if (p.length) {
     j = { kind: 'boilsalt', site: spring, fuel: p[0].fuel, farm: f, owner: { type: 'household', id: hh.id } };
   st.t += DAY;
   const got = trip(K, st, j, hh, f);
-  check(got === SALT.yield && hh.salt === SALT.yield, `a boiling gives ${hh.salt} measures`);
+  check(got === SALT.yield && hh.goods.salt === SALT.yield, `a boiling gives ${hh.goods.salt} measures`);
   check(w.trees[p[0].fuel] < trees, 'the boiling burnt a tree');
   check(w.depositLeft[spring] === ENDLESS, 'the spring flows on');
   const e = hh.ledger[hh.ledger.length - 1];
   check(e.kind === 'saltboil' && e.good === 'salt' && e.n === SALT.yield, `through the ledger: ${JSON.stringify(e)}`);
   check(posts().length === 0, 'at its target the household posts no boiling');
   check(
-    trip(K, st, j, hh, f) === SALT.yield && hh.salt === 2 * SALT.yield,
+    trip(K, st, j, hh, f) === SALT.yield && hh.goods.salt === 2 * SALT.yield,
     'a boiling carried home at the target is put still: the salt in hand is a good (VB-1748)',
   );
 }
@@ -120,17 +120,17 @@ if (p.length) {
 {
   const Rules = VB['sim/registry'],
     need = (n) => Rules.value(st, 'need', { hh, good: G, n, kept: 0 }),
-    was = hh.salt;
-  hh.salt = SALT.stock - 2;
+    was = hh.goods.salt;
+  hh.goods.salt = SALT.stock - 2;
   check(Math.abs(need(1) - 2) < 1e-9 && Math.abs(need(5) - 4) < 1e-9, `short of the target: ${need(1)}, ${need(5)}`);
-  hh.salt = SALT.stock;
+  hh.goods.salt = SALT.stock;
   check(need(1) === 0, 'at the target a measure is worth nothing by need');
   check(VB['sim/fair'].FAIR.goods.includes('salt'), 'salt is a good of the fair');
-  hh.salt = was;
+  hh.goods.salt = was;
 }
 // --- the salting: by the salt held, HERD.saltPerRation a ration; the rest smoked
 hh.larder = [];
-hh.salt = 3;
+hh.goods.salt = 3;
 L.addFood(st, hh, 'meat', 50);
 Byre.saltDone(st, hh);
 const salted = L.larderOf(hh, 'salt meat'),
@@ -141,11 +141,11 @@ check(
     L.larderOf(hh, 'meat') === 0,
   `3 measures salt ${salted} of 50 rations, ${smoked} smoked`,
 );
-check(Math.abs(hh.salt) < 1e-9, `the salt is used up: ${hh.salt} left`);
+check(Math.abs(hh.goods.salt) < 1e-9, `the salt is used up: ${hh.goods.salt} left`);
 const lot = hh.larder.find((l) => l.kind === 'smoked meat');
 check(lot && Math.abs(lot.until - (st.t + HERD.smokeDays * DAY)) < 1e-6, 'smoked meat keeps smokeDays');
 hh.larder = [];
-delete hh.salt;
+delete hh.goods.salt;
 L.addFood(st, hh, 'meat', 10);
 Byre.saltDone(st, hh);
 check(
@@ -176,7 +176,7 @@ if (far) {
   const g = st.farmsteads[far.farmstead],
     F = S.farSpring(st, far, g);
   check(S.isSpring(w, F.tile) && F.walk > 0 && F.walk <= SALT.far, `its far spring: ${JSON.stringify(F)}`);
-  far.salt = 0;
+  far.goods.salt = 0;
   w.trees[F.tile] = Math.max(w.trees[F.tile], 3); // wood for the fire beside the brine
   const hands = far.members.filter((m) => {
     const y = VB['sim/records'].age(st, st.pawns[m]);
@@ -206,12 +206,12 @@ if (far) {
     if (o.length)
       KINDS.boilaway.done(st, { ...o[0], kind: 'boilaway', owner: { type: 'household', id: far.id } }, far, c);
     check(
-      s.carry && s.carry.salt === SALT.yield && far.salt === 0,
+      s.carry && s.carry.salt === SALT.yield && far.goods.salt === 0,
       'a boiling: its salt carried by the pawn, not yet home',
     );
     s.back = true;
     VB['sim/events'].emit(st, 'atBed', a);
-    check(!S.tripOf(st, far) && far.salt === SALT.yield, `home: the salt in its store (${far.salt})`);
+    check(!S.tripOf(st, far) && far.goods.salt === SALT.yield, `home: the salt in its store (${far.goods.salt})`);
   }
 }
 // --- half a year: the state keeps its invariants
@@ -224,4 +224,6 @@ if (failed) {
   console.error(`saltpan: ${failed} failed`);
   process.exit(1);
 }
-console.log(`saltpan ok: spring at ${spring}, ${hh.salt ?? 0} measures held after half a year by household ${hh.id}`);
+console.log(
+  `saltpan ok: spring at ${spring}, ${hh.goods.salt ?? 0} measures held after half a year by household ${hh.id}`,
+);

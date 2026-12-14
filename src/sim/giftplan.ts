@@ -80,3 +80,4 @@ const give: GoalKind = {
         },
 };
 goals('sim/giftplan', { give: [give, 2070] });
+export { walkHours };

@@ -15,6 +15,7 @@ import { dailyNeed, storeRoom } from './hunger.ts';
 import { kinHouseholds, carrierOf, assessGift } from './exchange.ts';
 import { memoryOf } from './relations.ts';
 import { ofAge } from './ages.ts';
+import { toRef } from './party.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -67,7 +68,7 @@ function give(st: State, from: Store, to: Store, n: number, carrier?: number) {
     issue(st, {
       actor,
       verb: 'give',
-      target: 'farmstead' in to ? to.id : { village: to.id },
+      target: 'farmstead' in to ? to.id : toRef('village', to.id),
       args,
       source: 'help',
     }) === true

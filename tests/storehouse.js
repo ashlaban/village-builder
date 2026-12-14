@@ -96,18 +96,18 @@ const close = (a, b, what) => assert(Math.abs(a - b) < 1e-9 * Math.max(1, Math.a
   const hh = st.households.find((h) => h.herds.length),
     f = st.farmsteads[hh.farmstead];
   hh.grain = { barley: 2000 };
-  hh.hay = 5000;
+  hh.goods.hay = 5000;
   const grainDay = grainLoss(st, hh),
     hayDay = hayLoss(st, hh);
   assert(grainDay > 0 && hayDay > 0, 'a large store loses some');
   const lose = () => {
     const g = Stores.grainOf(hh),
-      h = hh.hay;
+      h = hh.goods.hay;
     spoilGrain(st, hh);
     spoilHay(st, hh);
-    const out = [g - Stores.grainOf(hh), h - hh.hay];
+    const out = [g - Stores.grainOf(hh), h - hh.goods.hay];
     hh.grain = { barley: 2000 };
-    hh.hay = h;
+    hh.goods.hay = h;
     return out;
   };
   close(lose()[0], grainDay * BUILD.storehouse.loss, 'with both: the grain at the storehouse loss');
@@ -127,7 +127,7 @@ const close = (a, b, what) => assert(Math.abs(a - b) < 1e-9 * Math.max(1, Math.a
     f = st.farmsteads[hh.farmstead],
     plan = st.plans.households.get(hh.id);
   hh.grain = { barley: 2000 };
-  hh.hay = 5000;
+  hh.goods.hay = 5000;
   for (const id of hh.members) if (id !== hh.holder) st.pawns[id].age = Math.min(st.pawns[id].age, 10); // no heir waits (Kim, 7 Dec 2026: heirs first)
   const offered = (what) => menu(st, plan, hh, f).find((o) => o.what === what);
   assert(!offered('storehouse') && !offered('barn'), 'none offered where both stand');
@@ -141,7 +141,7 @@ const close = (a, b, what) => assert(Math.abs(a - b) < 1e-9 * Math.max(1, Math.a
     'the storehouse by the grain it saves',
   );
   close(offered('barn').weight, want(hayLoss(st, hh), BUILD.barn), 'the barn by the hay it saves');
-  hh.hay = 0;
+  hh.goods.hay = 0;
   assert(!offered('barn'), 'no hay: no barn offered');
   assert(offered('storehouse'), 'the storehouse still');
 }

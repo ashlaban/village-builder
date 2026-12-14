@@ -56,7 +56,7 @@ function scene() {
   setClock(st, DAY + WORK[0]);
   st.makeFields = false;
   VB['sim/projectplans'].dropAll(st, 'household', hh.id);
-  Stores.take(st, hh, 'wood', hh.wood, 'burn');
+  Stores.take(st, hh, 'wood', hh.goods.wood, 'burn');
   Stores.put(st, hh, 'wood', 100, 'firewood');
   return { st, hh, f };
 }
@@ -85,7 +85,7 @@ const woodTaken = (hh) => hh.ledger.filter((e) => e.kind === 'build' && e.good =
   assert(
     VB['sim/projectplans'].makeProject(st, 'household', other.id, {
       what: 'shed',
-      steps: [{ kind: 'testbuild', place: f.house, hours: 6, spends: { wood: other.wood + 1 } }],
+      steps: [{ kind: 'testbuild', place: f.house, hours: 6, spends: { wood: other.goods.wood + 1 } }],
     }) === null,
     "nor beyond its own holder's stock",
   );
@@ -140,7 +140,7 @@ const woodTaken = (hh) => hh.ledger.filter((e) => e.kind === 'build' && e.good =
     plan && plan.open === 1 && Stores.reserved(st, hh, 'wood') === 27,
     'the first step done: 27 loads still reserved',
   );
-  Stores.take(st, hh, 'wood', hh.wood - 20, 'burn');
+  Stores.take(st, hh, 'wood', hh.goods.wood - 20, 'burn');
   assert(!VB['sim/projects'].ownOf(st, hh.id), 'the plan is dropped at once when its timber is lost');
   assert.strictEqual(Stores.reserved(st, hh, 'wood'), 0, 'its reservation released');
   const told = st.record.slice(n).filter((e) => e.kind === 'projectDropped');
@@ -194,7 +194,7 @@ const woodTaken = (hh) => hh.ledger.filter((e) => e.kind === 'build' && e.good =
   assert(
     plan &&
       plan.what === 'plot' &&
-      plan.steps.map((s) => s.kind).join() === 'clear,foundation,walls,roof' &&
+      plan.steps.map((s) => s.kind).join() === 'clear,foundation,walls,hearth,roof' &&
       plan.steps[0].places.length === 1,
     "a plot: its house tile's clearing, then the cottage",
   );

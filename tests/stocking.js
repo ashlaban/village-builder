@@ -36,7 +36,7 @@ function scene(option, hay) {
   for (let k = 0; k < 6; k++) H.addHead(st, herd, 'f', st.t - 4 * Sim.YEAR, 'cow');
   for (const hd of H.herdsOf(st, hh)) if (hd.species === 'sheep') hd.ewes = hd.rams = hd.lambs = 0;
   setPractice(st, st.farmsteads[hh.farmstead].village, { stocking: option });
-  hh.hay = hay;
+  hh.goods.hay = hay;
   for (const m of st.farmsteads[hh.farmstead].meadows) m.held = 0;
   return { st, hh };
 }
@@ -60,13 +60,13 @@ for (const [option, kept] of [
       1,
     );
   assert.strictEqual(cows(st, hh), 5);
-  hh.hay = Math.round(0.6 * 5 * Sim.HERD.stallDays);
+  hh.goods.hay = Math.round(0.6 * 5 * Sim.HERD.stallDays);
   const store = JSON.stringify(st.villages ? st.villages.map((v) => v.store) : null),
     before = cows(st, hh);
   for (let d = Sim.HERD.stall[0]; d < Sim.HERD.stall[0] + 14; d++) Y.byreDay(st, cal(d % 48, d));
   assert.ok(herd.lean > 0, 'the herd had lean days');
   assert.ok(cows(st, hh) < before || herd.cull.length, 'past starveDays a head is lost or slaughtered');
-  assert.strictEqual(hh.hay, 0, 'the hay is gone');
+  assert.strictEqual(hh.goods.hay, 0, 'the hay is gone');
   assert.strictEqual(
     JSON.stringify(st.villages ? st.villages.map((v) => v.store) : null),
     store,

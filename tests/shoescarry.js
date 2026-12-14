@@ -34,18 +34,18 @@ const total = (st) => st.households.reduce((n, h) => n + L.shoesOf(h), 0);
   const st = scene(),
     hh = st.households[0],
     n = L.walkers(st, hh);
-  check(hh.shoes === undefined, 'a placed household has no count before its first day');
+  check(hh.goods.shoes === undefined, 'a placed household has no count before its first day');
   L.wearDay(st);
   check(
-    n > 0 && near(hh.shoes, n * L.LEATHER.keep - n / L.LEATHER.shoeDays),
-    `a placed household is shod as placed: ${hh.shoes}`,
+    n > 0 && near(hh.goods.shoes, n * L.LEATHER.keep - n / L.LEATHER.shoeDays),
+    `a placed household is shod as placed: ${hh.goods.shoes}`,
   );
 }
 // a household formed after the start brings what its members carry, and no more
 {
   const st = withEmpty(),
     a = st.households[0];
-  a.shoes = 4;
+  a.goods.shoes = 4;
   const walkers = L.walkers(st, a),
     id = a.members.find((m) => st.pawns[m].age >= 18);
   const empty = st.farmsteads.find((f) => f.household === null);
@@ -55,12 +55,12 @@ const total = (st) => st.households.reduce((n, h) => n + L.shoesOf(h), 0);
     const hh = M.foundHousehold(st, empty, [id], id, { carry: false });
     check(near(total(st), before), `no shoes from nothing: ${total(st)} of ${before}`);
     check(
-      near(hh.shoes, 4 / walkers) && near(a.shoes, 4 - 4 / walkers),
-      `the walker takes their share: ${hh.shoes}, ${a.shoes}`,
+      near(hh.goods.shoes, 4 / walkers) && near(a.goods.shoes, 4 - 4 / walkers),
+      `the walker takes their share: ${hh.goods.shoes}, ${a.goods.shoes}`,
     );
-    const now = hh.shoes;
+    const now = hh.goods.shoes;
     L.wearDay(st);
-    check(hh.shoes <= now + 1e-9, 'a new household is not shod up to the target by its first day');
+    check(hh.goods.shoes <= now + 1e-9, 'a new household is not shod up to the target by its first day');
   }
 }
 // a household formed after the start from people who carry none starts barefoot
@@ -68,12 +68,12 @@ const total = (st) => st.households.reduce((n, h) => n + L.shoesOf(h), 0);
   const st = withEmpty(),
     a = st.households[0];
   L.wearDay(st);
-  a.shoes = 0;
+  a.goods.shoes = 0;
   const id = a.members.find((m) => st.pawns[m].age >= 18),
     empty = st.farmsteads.find((f) => f.household === null);
   const hh = M.foundHousehold(st, empty, [id], id, { carry: false });
   L.wearDay(st);
-  check(hh.shoes === 0, `barefoot: ${hh.shoes}`);
+  check(hh.goods.shoes === 0, `barefoot: ${hh.goods.shoes}`);
 }
 // a dissolved household's pairs go with its people
 {
@@ -81,13 +81,13 @@ const total = (st) => st.households.reduce((n, h) => n + L.shoesOf(h), 0);
     a = st.households[0],
     b = st.households[1];
   L.wearDay(st);
-  a.shoes = 5;
-  b.shoes = 1;
+  a.goods.shoes = 5;
+  b.goods.shoes = 1;
   const before = total(st);
   H.extinct(st, a);
-  check(a.dissolved && near(L.shoesOf(a), 0), `the dissolved household holds none: ${a.shoes}`);
+  check(a.dissolved && near(L.shoesOf(a), 0), `the dissolved household holds none: ${a.goods.shoes}`);
   check(near(total(st), before), `none leave but by wear: ${total(st)} of ${before}`);
-  check(near(b.shoes, 6), `they reach the household its people joined: ${b.shoes}`);
+  check(near(b.goods.shoes, 6), `they reach the household its people joined: ${b.goods.shoes}`);
   const bad = checkState(st);
   check(!bad.length, `invariants: ${bad.slice(0, 2).join('; ')}`);
 }

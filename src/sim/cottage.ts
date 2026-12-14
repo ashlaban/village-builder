@@ -8,7 +8,7 @@ import { issue, register } from './commands.ts';
 import * as names from './names.ts';
 import { makeFarmstead } from './layout.ts';
 import { personEvent, log, fullName, atHousehold } from './records.ts';
-import { wallsOf } from './cottageplan.ts';
+import { wallsOf, COTTAGE } from './cottageplan.ts';
 import { landed, goesWith } from './holding.ts';
 import { reckonWood } from './territory.ts';
 import { startHerd, payInAnimals } from './droving.ts';
@@ -170,7 +170,7 @@ function payShares(
     const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
       heir = f && f.household !== null && f.household !== hh.id ? st.households[f.household] : null;
     if (heir && !heir.dissolved)
-      for (const o of list) Obligations.transfer(st, o.id, { debtor: { kind: 'household', id: heir.id } });
+      for (const o of list) Obligations.transfer(st, o.id, { debtor: { type: 'household', id: heir.id } });
     else if (!f || f.state === 'derelict')
       for (const o of list) Obligations.lapse(st, o.id, 'the farm that owed it was abandoned');
     return; // paid by the farm's new household from the next round
@@ -222,7 +222,7 @@ register('finishCottage', {
   check: (st: State, c) => {
     const v = st.villages[c.args && c.args.village],
       plot = v && livePlots(st, v).find((p: ProjectPlan) => p.plot === c.target);
-    return plot && cottageAt(plot) >= 3 ? null : 'there is no finished cottage';
+    return plot && cottageAt(plot) >= COTTAGE.length ? null : 'there is no finished cottage';
   },
   run: (st: State, c) =>
     finishCottage(

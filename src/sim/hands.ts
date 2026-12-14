@@ -432,12 +432,12 @@ function pay(st: State, id: number, hh: Household, h: number, project = false) {
   const p = st.pawns[id],
     oid = Obligations.create(st, {
       kind: 'wage',
-      debtor: { kind: 'household', id: hh.id },
-      creditor: { kind: 'pawn', id },
+      debtor: { type: 'household', id: hh.id },
+      creditor: { type: 'pawn', id },
       owes: { rations: n },
       due: st.t,
       every: null,
-      enforcer: { kind: 'village', id: st.farmsteads[hh.farmstead].village },
+      enforcer: { type: 'village', id: st.farmsteads[hh.farmstead].village },
     });
   VB.count.wagesHired += n;
   const home = p.household !== null && !st.households[p.household].dissolved ? st.households[p.household] : null,

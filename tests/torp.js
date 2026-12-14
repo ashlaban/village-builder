@@ -62,7 +62,7 @@ const other = st.households[2],
 // its home farm read from the household that built it (by)
 v.plots.push({ id: 99, village: v.id, intended: other.holder, holder: other.holder, started: 0, farmstead: other.farmstead, tiles: [], by: hh.id }); // prettier-ignore
 const owed = () =>
-  Obligations.due(st, { kind: 'household', id: hh.id }, 'creditor', 'days').filter(
+  Obligations.due(st, { type: 'household', id: hh.id }, 'creditor', 'days').filter(
     (o) => o.source === 'torp' && o.debtor.id === other.id,
   );
 T.oweTorpDays(st);

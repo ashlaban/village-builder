@@ -8,7 +8,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   A = VB['sim/agents'],
   J = VB['sim/jobs'];
-const { TRAVEL, SPEED } = VB['sim/rules'],
+const { TRAVEL, SPEED, cal } = VB['sim/rules'],
   { checkState } = require('./lib/invariants.js');
 const it = G.generate(7, { cols: 120, rows: 85 });
 let r;
@@ -25,7 +25,7 @@ function run(kind, carts, what, hours = 72) {
   while (Math.floor(st.t + 1e-9) % 24 !== 8) Sim.advance(st, 0.1);
   const a = st.agents[hh.members.find((id) => id !== hh.holder && st.pawns[id].alive && st.pawns[id].age >= 14)];
   hh.carts = carts; // a test's write
-  hh.wood = 4 * st.ECON.woodWinter; // a test's write: a full pile, so no other hand of the household goes for wood meanwhile
+  hh.goods.wood = 4 * st.ECON.woodWinter; // a test's write: a full pile, so no other hand of the household goes for wood meanwhile
   const [site, extra] = what(st, hh, f);
   A.release(st, a);
   A.placeAtHome(st, a);
@@ -41,6 +41,8 @@ function run(kind, carts, what, hours = 72) {
       pace = a.leg.pace / (SPEED * st.w.HW);
       by = hh.carts.length ? hh.carts[0].by : null;
     }
+    hh.waterDay = cal(st.t).day; // a test's write: the day's water is in, so no other hand goes for it (its barrel's misses are not this hand's)
+    hh.waterFor = Infinity;
     for (const id of hh.members) if (id !== a.id && st.agents[id] && st.agents[id].job) A.release(st, st.agents[id]); // the others idle: their loads are not this hand's misses
     Sim.advance(st, 0.1);
     if (a.job === j && a.load > 0 && !(was > 0) && !hh.carts.some((c) => c.by === a.id)) back++;
@@ -69,7 +71,7 @@ const cocks = (held) => (st, hh, f) => {
 };
 const trees = (loads) => (st, hh, f) => [
   st.villages[f.village].wood[0],
-  { farm: f, chosen: false, amount: (hh.wood || 0) + (hh.timber || 0) + loads * st.ECON.woodPerTrip },
+  { farm: f, chosen: false, amount: (hh.goods.wood || 0) + (hh.goods.timber || 0) + loads * st.ECON.woodPerTrip },
 ];
 {
   const o = run('haul', [hand()], stooks(90), 3);

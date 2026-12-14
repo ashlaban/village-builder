@@ -24,7 +24,7 @@ const adds = LOAN.adds[VB['sim/customs'].inForce(st, 'loans', st.farmsteads[a.fa
 // within its credit: all on a promise, a loan of kind `loan` from seller to buyer, with what custom adds
 const n = Math.min(10, Math.floor(room / 2));
 assert.strictEqual(Credit.owing(st, b, a, n), n, 'all promised');
-const [o] = Obligations.due(st, { kind: 'household', id: a.id }, 'debtor', 'loan');
+const [o] = Obligations.due(st, { type: 'household', id: a.id }, 'debtor', 'loan');
 assert.ok(
   o && o.creditor.id === b.id && o.source === 'credit' && o.lent === n,
   'a loan to the seller: ' + JSON.stringify(o),

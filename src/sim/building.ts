@@ -56,6 +56,8 @@ import { heldFarms } from './ownership.ts';
 import { fenceCondition, keepFence } from './belongings.ts';
 import { setStones } from './ground.ts';
 import { kind, jobs, sharedRule } from './tasks.ts';
+import { toRef } from './party.ts';
+import type { PartyRef } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -503,19 +505,20 @@ function boothSource(st: State, b: Booth) {
     f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   return Water.source(st.w, b.tile, f ? st.villages[f.village] : null);
 }
-// Booth b's fetch for the day of c, as the arguments a rule's post takes ([key, site, extra, kind, owner]: a job of the booth's own,
-// which only those who sleep there are sent to, sim/journeys), or null: its water is in, the hour is past, or no source is in reach.
+// Booth b's fetch for the day of c, as the arguments a rule's post takes ([key, site, extra, kind, owner]: a job of its maker's, as the
+// booth's raising was, which only those who sleep there are sent to, sim/journeys; a booth owns nothing, Kim 13 Dec 2026), or null: its
+// water is in, the hour is past, or no source is in reach.
 function boothFetch(
   st: State,
   b: Booth,
   c: Cal,
-): [key: string, site: number, extra: Record<string, unknown>, kind: string, owner: OwnerRef] | null {
+): [key: string, site: number, extra: Record<string, unknown>, kind: string, owner: PartyRef] | null {
   if (b.waterDay === c.day || c.hour < WORK[0] - 1 || c.hour >= EVENING) return null;
   const s = b.water || (st.booths[st.booths.indexOf(b)].water = boothSource(st, b));
   if (s.tile < 0) return null;
   const extra: Record<string, unknown> = { dest: b.tile, boothId: b.id };
   if (s.cls === FRESH.MARSH) extra.poor = true;
-  return [`boothwater:o${b.id}`, s.tile, extra, 'boothwater', { type: 'booth', id: b.id }];
+  return [`boothwater:o${b.id}`, s.tile, extra, 'boothwater', toRef('pawn', b.maker)];
 }
 VB.counter(
   'boothWater',
@@ -721,6 +724,9 @@ const barnStage_ = (verb: string, go: string, name: string, label: string, anim:
 });
 // The job kinds of building (sim/kinds takes them in). The cottage's stages: a plot's (j.plot) posted by sim/kinds' plotWork and
 // finished by sim/expansion's plotted, a site's (j.siteId) posted by sim/sites (siteWork, farmWork: a farm's own, VB-1937) and finished there.
+// the cottage's row of hours (BUILD.house, VB-2164), and the hours of one timber trip: its timber phase over its trips
+const ROW = BUILD.house.cottage,
+  TRIP_HOURS = ROW.timber / (BUILD.timber / ECON.woodPerTrip);
 const stage = (verb: string, go: string, name: string, label: string, anim: string, hours: number) => ({
   verb,
   go,
@@ -730,6 +736,7 @@ const stage = (verb: string, go: string, name: string, label: string, anim: stri
   hours,
   hands: Infinity,
   type: 'wood',
+  craft: 'building', // every phase of a house alike (Kim, 14 Dec 2026; VB-360's skill)
   done: () => {}, // a site's (j.siteId) ends in sim/sites' finish, a plot's in sim/expansion's plotted
   urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (j.shelter ? U.shelter : U.other),
   available: () => {}, // posted by sim/sites (farmWork, siteWork) and sim/expansion (plotWork)
@@ -741,19 +748,33 @@ const KINDS: Record<string, JobKind> = {
     ['site'],
     [],
     [],
-    stage('Laying the foundation', 'Going to lay a foundation', 'Lay the foundation', 'Foundation', 'mallet', 30),
+    stage(
+      'Laying the foundation',
+      'Going to lay a foundation',
+      'Lay the foundation',
+      'Foundation',
+      'mallet',
+      ROW.foundation,
+    ),
   ),
   walls: info(
     ['site'],
     ['timber'],
     [],
-    stage('Raising the log walls', 'Going to raise the walls', 'Raise the walls', 'Walls', 'chop', 60),
+    stage('Raising the log walls', 'Going to raise the walls', 'Raise the walls', 'Walls', 'chop', ROW.walls),
+  ),
+  // the hearth and the door (VB-2164): the fireplace of stones laid on the floor, the door hung, before the roof closes the house
+  hearth: info(
+    ['site'],
+    [],
+    [],
+    stage('Laying the hearth', 'Going to lay the hearth', 'Lay the hearth', 'Hearth', 'mallet', ROW.hearth),
   ),
   roof: info(
     ['site'],
     [],
     ['house'],
-    stage('Laying the turf roof', 'Going to lay the roof', 'Lay the roof', 'Roof', 'mallet', 30),
+    stage('Laying the turf roof', 'Going to lay the roof', 'Lay the roof', 'Roof', 'mallet', ROW.roof),
   ),
   barnbase: info(
     ['farm'],
@@ -787,10 +808,13 @@ const KINDS: Record<string, JobKind> = {
       anim: 'chop',
       spot: onTile('felling'),
     },
+    // a trip's share of the cottage's timber phase (BUILD.house: its hours over its trips), any building's trip alike; building skill
+    // speeds it as it does every phase of a house (Kim, 14 Dec 2026)
     work: {
-      hours: 3,
+      hours: TRIP_HOURS,
       hands: 1,
       type: 'wood',
+      craft: 'building',
     },
     find: {
       available: timberWork,
@@ -1040,7 +1064,7 @@ function shareWood(st: State, plot: ProjectPlan, left: number) {
   }
   for (const [hh] of [...by].sort((a, b) => b[1] - a[1] || a[0].id - b[0].id)) {
     if (left <= 0) break;
-    const n = Math.min(left, Math.max(0, ECON.woodWinter - hh.wood));
+    const n = Math.min(left, Math.max(0, ECON.woodWinter - Stores.heldOf(hh, 'wood')));
     if (n > 0) {
       Stores.put(st, hh, 'wood', n, 'plot');
       left -= n;
@@ -1241,6 +1265,7 @@ const X_PAGE = ['boothCondition'] as const;
 jobs('sim/building', KINDS, {
   foundation: 250,
   walls: 260,
+  hearth: 265,
   roof: 270,
   barnbase: 280,
   barnwalls: 290,

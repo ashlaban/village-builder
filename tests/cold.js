@@ -32,7 +32,7 @@ const E = make().ECON,
 function setup(st) {
   const hh = st.households[0];
   hh.grain = { barley: 1e4 };
-  hh.meals = 0;
+  hh.goods.meals = 0;
   hh.larder = [];
   hh.fresh = [];
   const [a, b, c] = hh.members.map((id) => st.pawns[id]);
@@ -64,7 +64,7 @@ check(
   const st = make(),
     { hh, a, b, c } = setup(st);
   check(hh.cold === 0 && Array.isArray(hh.coldLog) && hh.coldLog.length === 0, 'a household starts warm');
-  hh.wood = 0;
+  hh.goods.wood = 0;
   feedHousehold(st, hh, WINTER);
   check(
     near(hh.coldLog[0], 1) && near(hh.cold, 1 / HUNGER.days),
@@ -97,17 +97,20 @@ check(
 {
   const st = make(),
     { hh, a } = setup(st);
-  hh.wood = 0;
+  hh.goods.wood = 0;
   feedHousehold(st, hh, SUMMER);
   check(
     near(hh.coldLog[0], U[SUMMER] / U[WINTER]) && near(a.health, 80 - (2 * U[SUMMER]) / U[WINTER]),
     `summer: cold ${hh.coldLog[0]}, health ${a.health}`,
   );
-  hh.wood = U[WINTER] / 2;
+  hh.goods.wood = U[WINTER] / 2;
   feedHousehold(st, hh, WINTER);
-  check(near(hh.coldLog[1], 0.5) && hh.wood === 0, `half a winter day's wood: cold ${hh.coldLog[1]}, pile ${hh.wood}`);
+  check(
+    near(hh.coldLog[1], 0.5) && hh.goods.wood === 0,
+    `half a winter day's wood: cold ${hh.coldLog[1]}, pile ${hh.goods.wood}`,
+  );
   // warm days: the log keeps the cold 12 days, then empties
-  hh.wood = 1e3;
+  hh.goods.wood = 1e3;
   for (let d = 0; d < HUNGER.days - 1; d++) feedHousehold(st, hh, WINTER);
   check(hh.cold > 0 && hh.coldLog.length === HUNGER.days, `11 warm days: still cold ${hh.cold}`);
   const h0 = a.health;
@@ -120,15 +123,15 @@ check(
 {
   const st = make(),
     { hh, a } = setup(st);
-  hh.wood = 10;
+  hh.goods.wood = 10;
   feedHousehold(st, hh, WINTER);
   check(
-    near(hh.wood, 10 - U[WINTER]) && hh.cold === 0 && hh.coldLog.length === 0 && a.health === 83,
-    `with wood: pile ${hh.wood}, health ${a.health}`,
+    near(hh.goods.wood, 10 - U[WINTER]) && hh.cold === 0 && hh.coldLog.length === 0 && a.health === 83,
+    `with wood: pile ${hh.goods.wood}, health ${a.health}`,
   );
   // a meal alone (no season given) burns nothing
   feedHousehold(st, hh);
-  check(near(hh.wood, 10 - U[WINTER]), 'a meal alone burns nothing');
+  check(near(hh.goods.wood, 10 - U[WINTER]), 'a meal alone burns nothing');
 }
 // --- no cooking without wood: no cook job, and the grain is eaten uncooked, at ECON.uncooked a ration
 {
@@ -137,9 +140,9 @@ check(
     c = { day: 99 },
     need = dailyNeed(st, hh);
   hh.waterDay = 99;
-  hh.wood = 5;
+  hh.goods.wood = 5;
   check(cookWanted(st, hh, c), 'with wood and grain the cook is wanted');
-  hh.wood = 0;
+  hh.goods.wood = 0;
   check(!cookWanted(st, hh, c), 'an empty pile: no cook job');
   const g0 = Sim.grainOf(hh);
   feedHousehold(st, hh, WINTER);
@@ -153,14 +156,14 @@ check(
     f = st.farmsteads[hh.farmstead],
     j = { farm: f },
     c = Sim.cal(st.t);
-  hh.wood = 20;
+  hh.goods.wood = 20;
   // a kind's urgency as sim/fit reads it (the wood's and the meal's from their worth)
   const U = (kind) => VB['sim/fit'].urgency(st, { ...j, kind }, c);
   const full = U('wood');
-  hh.wood = 2;
+  hh.goods.wood = 2;
   const low = U('wood');
   check(low > full, `a low pile's trip is more urgent: ${low} against ${full}`);
-  hh.wood = 0;
+  hh.goods.wood = 0;
   feedHousehold(st, hh, WINTER);
   const cold = U('wood');
   check(cold >= low && cold > U('cook'), `a cold house's trip: ${cold}, above cooking`);
@@ -207,12 +210,12 @@ check(
       VB['sim/fit'].urgency(st, { ...jc, kind: 'cook' }, { hour: 15 }),
     'from 14:00 the water outranks the cooking',
   );
-  hh.wood = 50;
+  hh.goods.wood = 50;
   hh.waterDay = 5;
   check(!cookWanted(st, hh, { day: 6 }) && cookWanted(st, hh, { day: 5 }), "no cook job until the day's water is in");
   day(7);
   hh.waterDay = 6;
-  hh.wood = 1e4; // day 6 ends: its water was fetched
+  hh.goods.wood = 1e4; // day 6 ends: its water was fetched
   feedHousehold(st, hh, SUMMER);
   check(hh.dry === 0 && a.health === 83 && b.health === 83, `with water: health ${a.health}, ${b.health}`);
   day(8); // day 7 ends with no water fetched

@@ -26,6 +26,7 @@ import * as M_sim_herds from './sim/herds.ts';
 import * as M_sim_larder from './sim/larder.ts';
 import * as M_sim_stores from './sim/stores.ts';
 import * as M_sim_obligations from './sim/obligations.ts';
+import * as M_sim_loans from './sim/loans.ts';
 import * as M_sim_dig from './sim/dig.ts';
 import * as M_sim_thirst from './sim/thirst.ts';
 import * as M_sim_facilityrecords from './sim/facilityrecords.ts';
@@ -143,6 +144,7 @@ const PAGE_MODULES = [
   ['sim/controller', M_sim_controller],
   ['sim/sleepers', M_sim_sleepers],
   ['sim/player', M_sim_player],
+  ['sim/loans', M_sim_loans],
   ['sim/feast', M_sim_feast],
   ['sim/fair', M_sim_fair],
   ['sim/plans', M_sim_plans],
@@ -204,7 +206,7 @@ for (const [key, ns] of PAGE_MODULES) {
 // its pastime and with whom (sim/pastimes, VB-1552),
 const describe = (st: State, id: number) => occasionLabel(st, st.agents[id]) || pastimeLine(st, id) || doing(st, id);
 
-// The outer levies body ({kind, id}) lays and bears, with their terms and days named, read through the actor view (VB-1767).
+// The outer levies body ({type, id}) lays and bears, with their terms and days named, read through the actor view (VB-1767).
 const levies = (st: State, body: PartyRef) => leviesOf(actorView(st), body);
 
 // Sim.command(st, cmd): the one door a controller issues through (VB-1757), keyed by the pawn it acts as (cmd.actor), each command
@@ -223,7 +225,7 @@ const skipStop = (st: State, from: Parameters<typeof skipStopWith>[1]) => skipSt
 // What a pawn may do here (and at tile `near`), read through its actor view (sim/opportunities).
 const opportunities = (st: State, id: number, near = null) => forPawn(st, actorView(st, id), id, near);
 // The plan record (VB-1752; sim/steps), read through the actor view: why(st, task), the chain of steps above a task, the one that
-// opened it first; plans(st, {kind, id}), a body's record, a copy, with its agent (the head, the alderman, the pawn itself).
+// opened it first; plans(st, {type, id}), a body's record, a copy, with its agent (the head, the alderman, the pawn itself).
 
 const why = (st: State, j: Job) => Steps.chain(actorView(st), j);
 function plans(st: State, body: PartyRef) {
@@ -231,13 +233,13 @@ function plans(st: State, body: PartyRef) {
     r = Steps.recordOf(view, body);
   if (r)
     r.agent =
-      body.kind === 'household'
+      body.type === 'household'
         ? (view.households[body.id].holder ?? null)
-        : body.kind === 'village'
+        : body.type === 'village'
           ? (M_sim_questions.agentOf(view, body.id) ?? null)
           : body.id;
   // a household's labour budget and its season's fit beside its season's steps (sim/levies, VB-1778)
-  const plan = r && body.kind === 'household' ? view.plans.households.get(body.id) : null;
+  const plan = r && body.type === 'household' ? view.plans.households.get(body.id) : null;
   if (r && plan) {
     r.budget = plan.budget ? { ...plan.budget, weeks: plan.budget.weeks.slice() } : null;
     r.fit = plan.fit ? JSON.parse(JSON.stringify(plan.fit)) : null;
@@ -300,12 +302,12 @@ const composed = {
       h = TASK_OPS.includes(op)
         ? Steps.taskHolder(st, id)
         : hid !== null
-          ? { kind: 'household' as const, id: hid }
+          ? { type: 'household' as const, id: hid }
           : id;
     return command(st, {
       actor: id,
       verb: 'plan',
-      target: typeof h === 'number' ? { kind: 'pawn', id } : h,
+      target: typeof h === 'number' ? { type: 'pawn', id } : h,
       args: { ...(args || {}), op },
       source: 'player',
     });

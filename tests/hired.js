@@ -83,7 +83,7 @@ const make = () => {
   assert.strictEqual(tieOf(st, id, B.holder), tie0, 'a hired hand books no tie: the wage is the payment');
   assert.strictEqual(VB['sim/relations'].opinionOf(st, id, B.holder), op0, 'nor goodwill');
   assert.ok(!st.record.slice(ev0).some((x) => x.kind === 'helped' && x.pawn === id), 'nor a Helped life event');
-  assert.ok(Obligations.due(st, { kind: 'pawn', id }, 'creditor', 'wage').length === 0, 'paid, nothing owed');
+  assert.ok(Obligations.due(st, { type: 'pawn', id }, 'creditor', 'wage').length === 0, 'paid, nothing owed');
 }
 // ---- below the floor: no hire ----
 {
@@ -102,14 +102,14 @@ const make = () => {
   const before = VB.count.wagesPaidHired;
   const oid = Obligations.create(st, {
     kind: 'wage',
-    debtor: { kind: 'household', id: B.id },
-    creditor: { kind: 'pawn', id: p },
+    debtor: { type: 'household', id: B.id },
+    creditor: { type: 'pawn', id: p },
     owes: { rations: 3 },
     due: st.t,
     every: null,
   });
   Obligations.fulfil(st, oid, 1, { kind: 'wage', pawn: p }, { from: B, to: st.pawns[p], good: 'grain' });
-  assert.strictEqual(Obligations.owed(st, { kind: 'pawn', id: p }, 'creditor', 'wage'), 2, 'two rations stay owed');
+  assert.strictEqual(Obligations.owed(st, { type: 'pawn', id: p }, 'creditor', 'wage'), 2, 'two rations stay owed');
   Obligations.step(st);
   assert.strictEqual(st.obligations[oid].status, 'overdue', 'overdue like a loan');
   void before;

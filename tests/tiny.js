@@ -174,7 +174,7 @@ check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
   const rec = s2.obligations[id];
   check(a.dissolved, 'the household died out');
   check(
-    rec.status !== 'open' || (rec.debtor.kind === 'household' && !s2.households[rec.debtor.id].dissolved),
+    rec.status !== 'open' || (rec.debtor.type === 'household' && !s2.households[rec.debtor.id].dissolved),
     `its share passed or closed: ${rec.status} ${JSON.stringify(rec.debtor)}`,
   );
   check(!(s2.obligationsBy.debtor['household:' + a.id] || []).length, 'none left to the dissolved debtor');

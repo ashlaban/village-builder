@@ -36,7 +36,7 @@ const st = tinyState(tinyWorld(map), [{ at: [3, 4], farms: 2, sizes: [6, 4] }], 
 const hh = st.households[0],
   v = st.farmsteads[hh.farmstead].village;
 assert.strictEqual(hh.holder, 0, 'setup: pawn 0 holds household 0');
-const keepOf = (id) => Obligations.due(st, { kind: 'pawn', id }, 'creditor', 'keep')[0];
+const keepOf = (id) => Obligations.due(st, { type: 'pawn', id }, 'creditor', 'keep')[0];
 
 // the handover books a keep for the old holder and his wife, of the new holder's household
 // its grain its seed and no more, so that the handover hands no share of a surplus to the daughters (a new household's grain, 270, is above it)
@@ -55,7 +55,7 @@ assert(st.pawns[0].retired && st.pawns[1].retired, 'the old holder and his wife 
 for (const id of [0, 1]) {
   const o = keepOf(id);
   assert(o, `a keep for pawn ${id}`);
-  assert.deepStrictEqual(o.debtor, { kind: 'household', id: 0 }, 'owed by the new holder household');
+  assert.deepStrictEqual(o.debtor, { type: 'household', id: 0 }, 'owed by the new holder household');
   assert.strictEqual(o.owes.rations, st.ECON.ration.adult * VB['sim/rules'].YEAR_DAYS, "one adult's rations a year");
   assert.strictEqual(o.owes.wood, KEEP.wood, 'KEEP.wood loads of firewood');
   assert.strictEqual(o.held, id === 0, 'the old holder keep is marked his own');
@@ -66,12 +66,12 @@ sound(st, 'the keep booked');
 // a short meal: the workers eat first, the retired go hungry while the store held their ration
 const o = keepOf(0);
 const shortMeal = () => {
-  hh.meals = 0;
-  hh.flour = 0;
+  hh.goods.meals = 0;
+  hh.goods.flour = 0;
   hh.larder = [];
   hh.fresh = [];
   hh.grain = { barley: 0 };
-  hh.meals = 4; // four workers' rations: the retired are served last, and the store held a ration for each
+  hh.goods.meals = 4; // four workers' rations: the retired are served last, and the store held a ration for each
   feedHousehold(st, hh);
 };
 for (let d = 0; d < KEEP.shortDays - 1; d++) shortMeal();

@@ -230,8 +230,8 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
   const R = 1 / E.uncooked,
     wild = hh.fresh.length ? Pot.freshHeld(st, hh, null, true) : 0;
   const spare = Math.max(0, grainOf(hh) - reserved(st, hh, 'grain')),
-    flour = hh.flour,
-    avail = hh.meals + wild + (flour + spare) / R; // meals, then uncooked food
+    flour = Stores.flourOf(hh),
+    avail = Stores.mealsOf(hh) + wild + (flour + spare) / R; // meals, then uncooked food
   const late = avail < rest && hh.larder.length ? takeFood(st, hh, rest - avail, Infinity, undefined, by) : 0;
   if (by) for (const k in by) Stores.record(st, hh, k, -by[k], 'meal');
   const seed = (grainOf(hh) - spare - seedKept(st, hh, grainOf(hh) - spare)) / R, // the seed lent for the sowing is not eaten (VB-1973)
@@ -241,7 +241,7 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
   if (avail + dip >= rest - late) {
     // the larder's pieces may sum past what was asked by a rounding error, so what is left to eat is never below 0 (populous 3, year 15)
     const left = Math.max(0, rest - late),
-      cooked = Math.min(hh.meals, left),
+      cooked = Math.min(Stores.mealsOf(hh), left),
       uncooked = Math.min(wild, left - cooked);
     const raw = Math.max(0, left - cooked - uncooked) * R,
       fl = Math.min(raw, flour),
@@ -260,7 +260,7 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
       for (const p of group) eaten.set(p, gneed > 0 ? (need.get(p) * give) / gneed : 0);
       left -= give;
     }
-    Stores.take(st, hh, 'meals', hh.meals, 'meal');
+    Stores.take(st, hh, 'meals', Stores.mealsOf(hh), 'meal');
     if (wild > 0) Pot.takeFresh(st, hh, wild, 'meal', null, true);
     if (flour > 0) Stores.take(st, hh, 'flour', flour, 'raw');
     if (spare > 0) Stores.takeSpare(st, hh, spare, 'raw');
@@ -321,7 +321,7 @@ function warmHouse(st: State, hh: Household, season: string | number, roof: stri
     want = use[season] * fireOf(st, hh),
     burnt = Stores.take(st, hh, 'wood', want, 'burn'); // the day's fire, what the pile holds of it (VB-328: through the stores)
   let lack = want - burnt;
-  if (lack > 1e-9 && hh.peat > 0) {
+  if (lack > 1e-9 && Stores.heldOf(hh, 'peat') > 0) {
     // then dry peat (VB-367): a unit burns as PEAT.worth of wood
     const dry = Stores.peatDry(st, hh);
     if (dry > 0) lack -= Stores.take(st, hh, 'peat', Math.min(dry, lack / PEAT.worth), 'burn') * PEAT.worth;

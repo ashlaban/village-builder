@@ -55,6 +55,7 @@ import {
 } from './seasonal.ts';
 import { founded, villageSteps } from './routines.ts';
 import { reviewAfter, cadence, nextSlot, enqueue, dequeue } from './plandays.ts';
+import type { PartyKind } from './party.ts';
 // made, reviewed (its seasonal plan and targets, sim/seasonal; its rotation and sowing; its land step; the seed it holds back; a
 // village's routines' steps, sim/routines) and dropped; and the head's choices of its plan, each through a verb of sim/commands
 
@@ -112,7 +113,7 @@ function reserveSeed(st: State, hh: Household, plan: HouseholdPlan) {
 }
 // A holder's standing plan, made when the household is founded or the village is (and for every holder at seed and load). Its first
 // review is at the next review hour, whatever its planning day.
-function makePlan(st: State, type: string, id: number) {
+function makePlan(st: State, type: PartyKind, id: number) {
   const base = Steps.record(
     {
       holder: { type, id },
@@ -137,7 +138,7 @@ function makePlan(st: State, type: string, id: number) {
     enqueue(st, id);
     return plan;
   }
-  const plan: VillagePlan = { ...base, routines: [], routinesBy: '', routinesYear: 0, ...VILLAGE_EMPTY }; // routines set at once
+  const plan: VillagePlan = { ...base, routinesBy: '', routinesYear: 0, ...VILLAGE_EMPTY }; // routines set at once
   st.plans.villages.set(id, plan);
   for (const p of projectsOf(st, type, id)) Steps.link(st, p);
   founded(st, plan);
@@ -166,7 +167,7 @@ const HOUSEHOLD_EMPTY = {
 };
 const VILLAGE_EMPTY = { proposed: null, lotsAt: null, lotsOf: null, lotsHad: null, routineLeft: null, lotsRule: null };
 // A dissolved household's plan goes with it, its reservations with the plan, and its entries leave the due-queue.
-function dropPlan(st: State, type: string, id: number) {
+function dropPlan(st: State, type: PartyKind, id: number) {
   mapOf(st, type).delete(id);
   dropAll(st, type, id); // its project plans with it
   if (type === 'household') dequeue(st, id);
@@ -174,8 +175,8 @@ function dropPlan(st: State, type: string, id: number) {
 // The standing plan of holder {type, id}, undefined for none (a dissolved household's).
 function planOf(st: State, type: 'household', id: number): HouseholdPlan | undefined;
 function planOf(st: State, type: 'village', id: number): VillagePlan | undefined;
-function planOf(st: State, type: string, id: number): HouseholdPlan | VillagePlan | undefined;
-function planOf(st: State, type: string, id: number) {
+function planOf(st: State, type: PartyKind, id: number): HouseholdPlan | VillagePlan | undefined;
+function planOf(st: State, type: PartyKind, id: number) {
   return type === 'household' ? st.plans.households.get(id) : st.plans.villages.get(id);
 }
 // The plans of every live holder, at seed, and at the load of a save made before plans (VB-258).
@@ -458,7 +459,7 @@ function landTile(st: State, hh: Household, args: VerbArgs['project']) {
 // ---- the verb `plan` (VB-1754; design.md section 7, The player's plan; docs/plans/four-scales/README.md, 3.6): the agent of a body
 // writes steps of the body's plan, checked by the actor's position, never by whether it is played: any pawn its own (target {kind:
 // 'pawn', id}: its routine, sleeping hours and ordered or dated tasks, the ops of sim/controller's PLAN_OPS), the head of a household
-// the household's ({kind: 'household', id}: the ops below, and sim/day's dayOrder by planOp). args {op, ...the op's own}. The verbs
+// the household's ({type: 'household', id}: the ops below, and sim/day's dayOrder by planOp). args {op, ...the op's own}. The verbs
 // target, tile, order, project and dayOrder are its facades (planFacade), as Sim.plan(st, pawn, op, args) is (sim/player) ----
 // A household's tasks (add, remove, move, keep, hand, date: sim/controller's, on the household's own; Kim, 3 Dec) beside the ops below.
 const OPS: Record<string, Record<string, PlanOp>> = { pawn: { ...PLAN_OPS }, household: { ...HOUSEHOLD_TASK_OPS } };
@@ -472,18 +473,18 @@ const opCmd = (c: CommandOf<'plan'>) => {
 };
 function bodyWhy(st: State, c: CommandOf<'plan'>) {
   const b = c.target;
-  if (!b || !OPS[b.kind] || !Number.isInteger(b.id)) return "a plan is a pawn's or a household's: {kind, id}";
-  if (!c.args || !OPS[b.kind][c.args.op]) return `there is no plan op ${c.args && c.args.op}`;
-  if (b.kind === 'household') return heads(st, opCmd(c));
+  if (!b || !OPS[b.type] || !Number.isInteger(b.id)) return "a plan is a pawn's or a household's: {type, id}";
+  if (!c.args || !OPS[b.type][c.args.op]) return `there is no plan op ${c.args && c.args.op}`;
+  if (b.type === 'household') return heads(st, opCmd(c));
   if (!st.pawns[b.id]) return `there is no pawn ${b.id}`;
   return c.actor !== b.id ? `pawn ${c.actor} plans its own plan only, not pawn ${b.id}'s` : living(st, b.id);
 }
 const planVerb = (household: Record<string, PlanOp>) => {
   Object.assign(OPS.household, household);
   return {
-    check: (st: State, c: CommandOf<'plan'>) => bodyWhy(st, c) || OPS[c.target.kind][c.args.op].check(st, opCmd(c)),
+    check: (st: State, c: CommandOf<'plan'>) => bodyWhy(st, c) || OPS[c.target.type][c.args.op].check(st, opCmd(c)),
     run: (st: State, c: CommandOf<'plan'>) => {
-      const out = OPS[c.target.kind][c.args.op].run(st, opCmd(c));
+      const out = OPS[c.target.type][c.args.op].run(st, opCmd(c));
       if (c.source === 'player' && EDITS.includes(c.args.op)) replan(st, c.actor);
       return out;
     },
@@ -504,7 +505,7 @@ function replan(st: State, id: number) {
 const asPlan = (c: Command, op: string) => ({
   ...c,
   verb: 'plan',
-  target: { kind: 'household', id: c.target },
+  target: { type: 'household', id: c.target },
   args: { ...(c.args || {}), op },
 });
 const planFacade = (op: string, name: string, does: string) => ({
