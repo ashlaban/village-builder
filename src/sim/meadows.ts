@@ -296,7 +296,7 @@ function hayShort(st: State, f: Farmstead, hh: Household, scythe = 0) {
     target +
     hayLostToWinter(st, f, target, need) -
     scythe -
-    hh.hay -
+    Stores.heldOf(hh, 'hay') -
     f.meadows.reduce((s, m) => s + (m.stage === 'mown' ? m.held : 0), 0) -
     (f.wild ?? []).reduce((s, m) => s + (m.stage === 'mown' ? m.held : 0), 0)
   );
@@ -385,13 +385,13 @@ function hayIn(st: State, m: Meadow, hh: Household, f: Farmstead, a: Agent) {
   )
     return;
   const need = winterNeed(st, hh),
-    short = need > hh.hay;
+    short = need > Stores.heldOf(hh, 'hay');
   log(
     st,
-    `${f.name} has its hay in: ${Math.round(hh.hay)} for a winter's need of ${Math.round(need)}${short ? '; it is short' : ''}.`,
+    `${f.name} has its hay in: ${Math.round(Stores.heldOf(hh, 'hay'))} for a winter's need of ${Math.round(need)}${short ? '; it is short' : ''}.`,
     {
       kind: 'hay',
-      n: Math.round(hh.hay),
+      n: Math.round(Stores.heldOf(hh, 'hay')),
       ...atHousehold(st, hh),
     },
   );

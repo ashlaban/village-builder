@@ -44,7 +44,10 @@ const { WATER, atHome } = Water;
 // wood in the pile (VB-327: an empty pile cannot cook; the pot burns no wood of its own, the day's use is the hearth's) and the day's water
 // in (VB-331: a dry day's meal is eaten uncooked).
 const cookWanted = (st: State, hh: Household, c: Cal) =>
-  hh.cookDay !== c.day && hh.waterDay === c.day && hh.wood > 0 && Pot.cookable(st, hh, dailyNeed(st, hh));
+  hh.cookDay !== c.day &&
+  hh.waterDay === c.day &&
+  Stores.heldOf(hh, 'wood') > 0 &&
+  Pot.cookable(st, hh, dailyNeed(st, hh));
 // Ale is wanted (VB-305) while the household holds fewer barrels than its head's target (VB-698; BREW.stock by default) and has the grain
 // for one above its floor (which holds the seed reserve): a household never brews grain it needs.
 // ---- brewing as a task of the plan (Kim, 11 Dec 2026: an act on the homestead, "brew 2 barrels", that ends when they are brewed) ----

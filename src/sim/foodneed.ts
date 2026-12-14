@@ -78,7 +78,7 @@ function foodReach(st: State, hh: Household) {
 }
 // The food a household holds of one source of the pot (FOODS' source; dried fish 'fish').
 function sourceHeld(st: State, hh: Household, source: string) {
-  let s = source === 'grain' ? grainOf(hh) + hh.flour : 0;
+  let s = source === 'grain' ? grainOf(hh) + flourOf(hh) : 0;
   for (const l of hh.larder) {
     const f = FOODS[l.kind],
       g = Goods.GOODS.get(l.kind),

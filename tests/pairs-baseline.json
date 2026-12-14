@@ -10,6 +10,6 @@
  "sim/farmclaims -> sim/moving": 5,
  "sim/terms -> sim/heirs": 7,
  "sim/terms -> sim/marriage": 5,
- "sim/people -> sim/scenarios": 5,
- "sim/service -> sim/asking": 5
+ "sim/service -> sim/asking": 5,
+ "sim/people -> sim/scenarios": 5
 }

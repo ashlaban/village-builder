@@ -15,7 +15,7 @@ import * as Projects from './projects.ts';
 import { declareMaking, looks, makingOf } from './makings.ts';
 import type { Making } from './makings.ts';
 import * as M_sim_claims from './claims.ts';
-import { winterNeed } from './herds.ts';
+import { hayWinters } from './herds.ts';
 import * as Stores from './stores.ts';
 import * as Hands from './hands.ts';
 import * as Targets from './targets.ts';
@@ -139,10 +139,10 @@ function targetsMet(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead,
     A = W.ahead;
   if (
     f.fields.length < targetOf(plan, 'fields').level ||
-    hh.wood < W.seasons[c.season] - (A.season === c.season ? A.wood : 0)
+    Stores.fuelFree(st, hh) < W.seasons[c.season] - (A.season === c.season ? A.wood : 0)
   )
     return false;
-  return !hh.herds.length || hh.hay >= (H.level - H.ahead) * winterNeed(st, hh);
+  return !hh.herds.length || hayWinters(st, hh) >= H.level - H.ahead;
 }
 // Does the household have a surplus now ({met, food, idle}: each part, and all).
 function surplusOf(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, c: Cal) {

@@ -9,6 +9,7 @@ import { frostExpected } from './weather.ts';
 import { hayWanted } from './meadows.ts';
 import { haying, sowSpan, doyOf } from './windows.ts';
 import { timberOf, timberFree, pileOf } from './wood.ts';
+import { heldOf } from './stores.ts';
 import { GOALS, goalOf, goalSteps } from './kinds.ts';
 import { controlOf, nextOf, waitsOf } from './controller.ts';
 import { supplyOutlook, reckon } from './outlook.ts';
@@ -108,7 +109,7 @@ function fireView(st: State, id: number) {
     if (!cut) mend.push('firewood');
   }
   return {
-    wood: hh.wood,
+    wood: heldOf(hh, 'wood'),
     timber,
     cuttable,
     peat: hh.peat || 0,

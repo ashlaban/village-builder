@@ -31,7 +31,7 @@ import { next as rnd } from './rng.ts';
 import { hexSteps } from './hex.ts';
 import { log, atFarm, atHousehold, living } from './records.ts';
 import { unherded, milkFactor, unshorn } from './grazing.ts';
-import { herdsOf, dailyHay, winterNeed, stalled, years, bullsNear, inMilk, milkCows } from './herds.ts';
+import { herdsOf, dailyHay, winterNeed, hayHeld, stalled, years, bullsNear, inMilk, milkCows } from './herds.ts';
 import * as M_sim_droving from './droving.ts';
 import { dayLoss } from './goods.ts';
 import { addFood, larderOf, takeAll, spoilFood } from './larder.ts';
@@ -123,7 +123,7 @@ Rules.contribute({
     let v = 0;
     for (let i = 0; i < k; i++) {
       const after = c.n > 0 ? daily + (i + 1) * hay : daily - i * hay; // the herd's day of hay with this head
-      if (c.hh.hay < after * left) break; // hay short: this head, and every further one, is worth nothing to keep
+      if (hayHeld(st, c.hh) < after * left) break; // hay short: this head, and every further one, is worth nothing to keep
       v += (c.n > 0 ? heads + i === 0 : heads - 1 - i === 0) ? ANIMAL.none * worth : worth;
     }
     return sign * v;
@@ -255,7 +255,7 @@ function autumnCount(st: State, hh: Household) {
     if (males && !herd.rams && !otherRam(st, herd, house)) males--; // a ram lamb is kept to serve the ewes
     if (males > 0) go({ herd, sheep: 'lamb' }, 'a ram lamb', males);
   }
-  const hay = hh.hay + f.meadows.reduce((s, m) => s + (m.stage === 'mown' ? m.held : 0), 0);
+  const hay = hayHeld(st, hh);
   list = animals(st, hh);
   const margin = HERD.margins[marginOf(st, hh)];
   let need = list.reduce((s, a) => s + a.hay * a.n, 0) * HERD.stallDays * margin,
@@ -286,9 +286,9 @@ function emergency(st: State, hh: Household, c: Cal) {
   const list = animals(st, hh);
   let need = list.reduce((s, a) => s + a.hay * a.n, 0) * left,
     n = 0;
-  for (let i = 0; i < list.length && need > hh.hay; i++) {
+  for (let i = 0; i < list.length && need > Stores.heldOf(hh, 'hay'); i++) {
     const a = list[i],
-      k = enough(a, need, hh.hay, a.hay * left); // a lot of sheep by its count (VB-1682), not one entry an animal
+      k = enough(a, need, Stores.heldOf(hh, 'hay'), a.hay * left); // a lot of sheep by its count (VB-1682), not one entry an animal
     need -= a.hay * left * k;
     cullOne(a, true, k);
     n += k;
@@ -441,7 +441,8 @@ function saltDone(st: State, hh: Household) {
 }
 // The hay household hh's barn would lose today with no barn standing: by hay's keeping (sim/goods), tiers of the herds' winter; mown hay
 // still on a meadow is untouched (VB-159). One reckoning for the doing (spoilHay) and the head's weighing of a barn (sim/projectmenu).
-const hayLoss = (st: State, hh: Household) => (hh.hay > 0 ? dayLoss(st, 'hay', hh.hay, winterNeed(st, hh)) : 0);
+const hayLoss = (st: State, hh: Household) =>
+  Stores.heldOf(hh, 'hay') > 0 ? dayLoss(st, 'hay', Stores.heldOf(hh, 'hay'), winterNeed(st, hh)) : 0;
 // Barn hay spoils by winters of the animals now; BUILD.barn.loss as much on a farm with a barn (VB-255; the hay only, VB-1898).
 function spoilHay(st: State, hh: Household) {
   let lost = hayLoss(st, hh);
@@ -529,11 +530,11 @@ function byreDay(st: State, c: Cal) {
       for (const herd of herds)
         herd.lean += M_sim_facilityrecords.standing(st, st.farmsteads[hh.farmstead], 'byre') ? 1 : HERD.openLean; // in the open: faster (VB-1665)
     const need = herds.reduce((s, hd) => s + dailyHay(hd), 0);
-    if (hh.hay >= need) {
+    if (Stores.heldOf(hh, 'hay') >= need) {
       Stores.take(st, hh, 'hay', need, 'fodder');
       for (const herd of herds) herd.unfed = 0;
     } else {
-      if (hh.hay > 0) Stores.take(st, hh, 'hay', hh.hay, 'fodder');
+      if (Stores.heldOf(hh, 'hay') > 0) Stores.take(st, hh, 'hay', Stores.heldOf(hh, 'hay'), 'fodder');
       for (const herd of herds) {
         herd.unfed++;
         if (herd.unfed < HERD.starveDays) continue;

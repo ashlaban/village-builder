@@ -323,7 +323,7 @@ function fuel(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numb
     cut = !hand || covered(st, hh, 'firewood'),
     left: LeftOut[] = [],
     keep =
-      Math.max(0, hh.farmstead === null ? (hh.wood || 0) + PEAT.worth * (hh.peat || 0) : fuelFree(st, hh)) +
+      Math.max(0, hh.farmstead === null ? Stores.heldOf(hh, 'wood') + PEAT.worth * (hh.peat || 0) : fuelFree(st, hh)) +
       (cut ? timberOf(hh) : 0),
     goal = targetOf(plan, 'wood')?.seasons,
     wood = f && st.villages[f.village] && st.villages[f.village].wood,
@@ -418,7 +418,7 @@ function hay(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numbe
       }
     }
     const target = targetOf(plan, 'hay') ? targetOf(plan, 'hay').level * W : W,
-      mow = Math.min(grass, Math.max(0, target - hh.hay - lying));
+      mow = Math.min(grass, Math.max(0, target - Stores.heldOf(hh, 'hay') - lying));
     if (mow > 0) ins.push([Math.max(c.day, Math.floor(mid)) + 1, 'meadows', mow]);
   }
   ins.sort((a, b) => a[0] - b[0]);
@@ -430,7 +430,7 @@ function hay(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numbe
       to,
       F,
       keep: 0,
-      rot: Math.max(0, hh.hay || 0),
+      rot: Math.max(0, Stores.heldOf(hh, 'hay') || 0),
       need: (d: number) => (stall(d) ? H : 0),
       loss,
       intoRot: true,
@@ -483,7 +483,7 @@ function hay(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numbe
     season: none ? null : b.season,
     seasons: [3],
     parts: {
-      store: r1(Math.max(0, hh.hay || 0)),
+      store: r1(Math.max(0, Stores.heldOf(hh, 'hay') || 0)),
       ...stallNeed(own),
       intakes: rows(ins, F),
       spoilt: r1(w.spoilt),

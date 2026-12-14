@@ -62,10 +62,12 @@ type FoundOpts = {
 // The old homes carry wood to new household hh up to ECON.startWood, each what it spares above its low mark, in whole trips: it is
 // taken from their stores and lies as timber at their houses for the new household to fetch.
 function carryWood(st: State, hh: Household, homes: Set<number>) {
-  let laid = hh.wood;
+  let laid = Stores.heldOf(hh, 'wood');
   for (const h of homes) {
     const old = st.households[h],
-      trips = Math.floor(Math.min(ECON.startWood - laid, old.wood - MATCH.urgency.woodLow) / ECON.woodPerTrip);
+      trips = Math.floor(
+        Math.min(ECON.startWood - laid, Stores.heldOf(old, 'wood') - MATCH.urgency.woodLow) / ECON.woodPerTrip,
+      );
     if (!(trips > 0)) continue;
     Stores.take(st, old, 'wood', trips * ECON.woodPerTrip, 'start');
     Lying.leave(st, 'leftTimber', trips * TRAVEL.load, st.farmsteads[old.farmstead].house, {
