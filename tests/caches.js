@@ -641,7 +641,7 @@ const inheritance = (st, yes) => {
 }
 {
   // the village's well silted up at the end of its structure (by the test's hand on its record): its alderman orders it maintained
-  // (digWell, sim/routines; Kim, 2 Dec)
+  // (maintainWell, sim/routines; Kim, 2 and 14 Dec)
   const { tinyWorld, tinyState } = require('./lib/tiny.js');
   const st = tinyState(
       tinyWorld(Array(9).fill('.'.repeat(30)), { seed: 7 }),
@@ -655,6 +655,13 @@ const inheritance = (st, yes) => {
   if (rec) {
     VB['sim/facilityrecords'].fallIn(st, rec);
     VB['sim/membership'].setAlderman(st, v, st.households[0].holder, st.households[0].farm);
+    assert(
+      first(st, 'maintainWell', [{ actor: v.alderman, target: v.id, source: 'player' }]),
+      'a maintainWell is carried',
+    );
+    // a village with its green and no well (a test's write): the alderman orders one dug
+    st.w.fresh[v.well] = VB['world/water'].FRESH.NONE;
+    Object.assign(v, { well: null, green: true });
     assert(first(st, 'digWell', [{ actor: v.alderman, target: v.id, source: 'player' }]), 'a digWell is carried');
   }
 }

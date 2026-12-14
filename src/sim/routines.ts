@@ -213,6 +213,7 @@ declare module '../types.ts' {
     callWorkday: { day?: any; of?: any };
     layOut: { what?: any; tile?: number };
     digWell: Record<string, never>;
+    maintainWell: Record<string, never>;
     routines: { by?: any; routines?: any; village: number };
   }
 }
@@ -270,11 +271,11 @@ function wellWhy(st: State, pawn: number) {
   if (!f) return 'no farm';
   return refusal(st, { actor: pawn, verb: 'digWell', target: f.village, args: {}, source: 'player' });
 }
-// digWell(village) (Kim, 2 Dec): the alderman orders the village's well dug on its green once the green is cleared, or its silted well
-// maintained (sim/green wellProject): the village's own project, as a household's well is its head's; no meeting's routine asked.
+// digWell(village) (Kim, 2 Dec): the alderman orders the village's well dug on its green once the green is cleared (sim/green
+// wellProject): the village's own project, as a household's well is its head's; no meeting's routine asked.
 register('digWell', {
   name: 'Dig the well',
-  does: "The alderman orders the village's well dug or maintained.",
+  does: "The alderman orders the village's well dug.",
   check: (st, c) =>
     agentWhy(st, c.target, c.actor) ||
     (Green.wellProject(st, st.villages[c.target]) ? null : `village ${c.target} has no well to dig`),
@@ -283,7 +284,32 @@ register('digWell', {
       spec = Green.wellProject(st, v);
     if (!spec) throw new Error(`digWell: ${v.name} has no well to dig`);
     const made = makeProject(st, 'village', v.id, spec);
-    if (made) Green.wellBegun(st, v, made);
+    if (made) Green.wellBegun(st, v);
+  },
+});
+// Why pawn may not order its village's well maintained now (the verb maintainWell), or null (the act, batch 2).
+function maintainWhy(st: State, pawn: number) {
+  const h = st.pawns[pawn].household,
+    hh = h === null ? null : st.households[h],
+    f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
+  if (!f) return 'no farm';
+  return refusal(st, { actor: pawn, verb: 'maintainWell', target: f.village, args: {}, source: 'player' });
+}
+// maintainWell(village) (Kim, 14 Dec): the alderman orders the village's well maintained, an act of its own apart from any other
+// upkeep: once silted WELL_KEEP.may, or silted up (sim/green maintainProject); his own rule waits for half silted (maintainDue).
+register('maintainWell', {
+  name: 'Maintain the well',
+  does: "The alderman orders the village's well maintained: cleaned out and its lining laid again.",
+  check: (st, c) =>
+    agentWhy(st, c.target, c.actor) ||
+    (Green.maintainProject(st, st.villages[c.target])
+      ? null
+      : `village ${c.target} has no well silted enough to maintain`),
+  run: (st, c) => {
+    const v = st.villages[c.target],
+      spec = Green.maintainProject(st, v);
+    if (!spec) throw new Error(`maintainWell: ${v.name} has no well to maintain`);
+    if (makeProject(st, 'village', v.id, spec)) Green.maintainBegun(st, v);
   },
 });
 // The pawn who acts for village v now by its own rule: its alderman, at home and planned (VB-673), or null.
@@ -418,8 +444,10 @@ function villageSteps(st: State, plan: VillagePlan) {
   actsWaiting(st, v.id); // what the meeting decided while its alderman was away, carried out now he is back (VB-2130)
   if (a !== null) emit(st, 'routinesReviewed', { plan, v, a }); // the season's lots of its routines, and those done released (sim/levies, VB-1768)
   if (a !== null) greenStep(st, plan, a);
-  if (a !== null && Green.wellDue(st, v))
+  if (a !== null && Green.wellProject(st, v))
     issue(st, { actor: a, verb: 'digWell', target: v.id, args: {}, source: 'pawn' });
+  if (a !== null && Green.maintainDue(st, v))
+    issue(st, { actor: a, verb: 'maintainWell', target: v.id, args: {}, source: 'pawn' });
   commonsStep(st, plan, a);
   if (a !== null) workdayStep(st, plan, a);
   if (a !== null) Tar.chargeStep(st, v, a);
@@ -468,6 +496,7 @@ export {
   X_PAGE as PAGE,
   greenWhy,
   wellWhy,
+  maintainWhy,
   VILLAGE_ROUTINES,
   MAX_ROUTINES,
   rankRoutines,

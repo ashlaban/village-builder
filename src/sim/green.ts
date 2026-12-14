@@ -18,7 +18,7 @@ import { freeFor, reckonWood } from './territory.ts';
 import * as Stores from './stores.ts';
 import * as Records from './facilityrecords.ts';
 import * as VB from '../vb.ts';
-import { WELL_KEEP, siltOf } from './wells.ts';
+import { WELL_KEEP, siltOf, maintainHours } from './wells.ts';
 import type { Post } from './kinds.ts';
 import { setStones } from './ground.ts';
 import { kind, jobs, sharedRule } from './tasks.ts';
@@ -75,9 +75,14 @@ function greenOf(st: State, v: Village) {
   for (const p of Projects.projectsOf(st, 'village', v.id)) if (p.what === 'green') return p;
   return null;
 }
-// The village's well under way (dug, or maintained), or null.
+// The village's well under way (dug), or null.
 function wellPlanOf(st: State, v: Village) {
   for (const p of Projects.projectsOf(st, 'village', v.id)) if (p.what === 'villagewell') return p;
+  return null;
+}
+// The village's well being maintained, or null.
+function keepPlanOf(st: State, v: Village) {
+  for (const p of Projects.projectsOf(st, 'village', v.id)) if (p.what === 'maintainvillagewell') return p;
   return null;
 }
 // The occupied farms' houses of the village.
@@ -153,46 +158,51 @@ function greenProject(st: State, v: Village, at = -1) {
 }
 // ---- the village's well (Kim, 2 Dec): a well as a household's (sim/wells), dug on the green by the village through its alderman, who
 // orders it at his first review after the green is cleared; its hours and stone by the depth (world/water's one rule); a facility of
-// the village once dug (villagewell): cleaned out as its upkeep, silting as its structure wears (sim/wells siltOf: its water drawn the
-// slower), silted up at the end of its structure; maintained at WELL_KEEP.maintain of the hours with its own lining's stone, standing once
-// silted WELL_KEEP.may, or silted up. The village has no heap: its households carry the first lining's stone to the green. The first
-// digging ends with the sweep ----
+// the village once dug (villagewell): silting as its structure wears (sim/wells siltOf: its water drawn the slower), silted up at the
+// end of its structure, and kept by maintaining alone, an act of its own (Kim, 14 Dec: the alderman's order maintainWell): its silt's
+// share of WELL_KEEP.maintain of the digging's hours, its own lining's stone laid again. The village has no heap: its households
+// carry the lining's stone to the green. The digging ends with the sweep ----
 // The village's well, dug once (standing, or silted up), or null.
 function dugOnce(st: State, v: Village) {
   const fac = v.well === null ? null : Records.at(st, v.well);
   return fac && fac.kind === 'villagewell' ? fac : null;
 }
-// The village's well project, as sim/plans makes it, or null: none before its green, where its ground has no well, while one stands
-// silted less than `from` (WELL_KEEP.may: the act; the alderman's rule waits for WELL_KEEP.at, wellDue) or one is under way. On the
-// green's tile (laid out where the water was reckoned shallowest), or where its well is.
-function wellProject(st: State, v: Village, from = WELL_KEEP.may) {
-  if (!v.green || wellPlanOf(st, v) || greenOf(st, v)) return null;
+// The village's well project, as sim/plans makes it, or null: none before its green, where its ground has no well, once one was dug
+// (it is maintained, maintainProject) or while one is under way. On the green's tile, laid out where the water was reckoned shallowest.
+function wellProject(st: State, v: Village) {
+  if (!v.green || wellPlanOf(st, v) || greenOf(st, v) || dugOnce(st, v)) return null;
   const t = v.well ?? v.center,
-    depth = st.w.waterDepth[t],
-    had = dugOnce(st, v);
-  if (!(depth < NO_WELL)) return null;
-  if (v.well !== null && st.w.fresh[t] === FRESH.WELL && !(had && had.built !== null && siltOf(st, had) >= from))
-    return null;
-  const again = !!had,
-    steps: PlanStep[] = [
-      {
-        kind: 'well',
-        place: t,
-        hours: wellHours(depth) * (again ? WELL_KEEP.maintain : 1),
-        stone: again ? 0 : wellStone(depth), // maintained with its own lining's stone (gradual wear, Kim 14 Dec)
-        brought: 0,
-      },
-    ];
-  if (!again) steps.push({ kind: 'sweep', place: t, hours: BUILD.sweepHours });
+    depth = st.w.waterDepth[t];
+  if (!(depth < NO_WELL) || (v.well !== null && st.w.fresh[t] === FRESH.WELL)) return null;
+  const steps: PlanStep[] = [
+    { kind: 'well', place: t, hours: wellHours(depth), stone: wellStone(depth), brought: 0 },
+    { kind: 'sweep', place: t, hours: BUILD.sweepHours },
+  ];
   return { what: 'villagewell', started: st.t, steps };
 }
-// Whether the alderman's rule orders the village's well now (sim/routines): dug, maintained once silted up, or maintained standing once
-// silted WELL_KEEP.at (half: before it runs dry).
-const wellDue = (st: State, v: Village) => !!wellProject(st, v, WELL_KEEP.at);
+// The village's well's maintaining, as sim/plans makes it, or null: none while it has none, one silted less than `from`
+// (WELL_KEEP.may: the act; the alderman's rule waits for WELL_KEEP.at, maintainDue) or its maintaining under way. No stone.
+function maintainProject(st: State, v: Village, from = WELL_KEEP.may) {
+  const fac = dugOnce(st, v);
+  if (!fac || v.well === null || keepPlanOf(st, v)) return null;
+  const silt = siltOf(st, fac);
+  if (fac.built !== null && silt < from) return null;
+  return {
+    what: 'maintainvillagewell',
+    started: st.t,
+    steps: [{ kind: 'maintainvillagewell', place: v.well, hours: maintainHours(st.w.waterDepth[v.well], silt) }],
+  };
+}
+// Whether the alderman's rule orders the village's well maintained now (sim/routines): at once once silted up, standing once silted
+// WELL_KEEP.at (half: before it runs dry).
+const maintainDue = (st: State, v: Village) => !!maintainProject(st, v, WELL_KEEP.at);
+// The maintaining's plan made (sim/routines, the alderman's order): told on the village's log.
+function maintainBegun(st: State, v: Village) {
+  log(st, `${v.name} sets out to maintain its well.`, { kind: 'green', village: v.id });
+}
 // The well's plan made (sim/routines, the alderman's order): told on the village's log.
-function wellBegun(st: State, v: Village, plan: ProjectPlan) {
-  const again = plan.steps.length === 1;
-  log(st, `${v.name} sets out to ${again ? 'maintain its well' : 'dig a well on its green'}.`, {
+function wellBegun(st: State, v: Village) {
+  log(st, `${v.name} sets out to dig a well on its green.`, {
     kind: 'green',
     village: v.id,
   });
@@ -207,7 +217,7 @@ function wellStands(st: State, v: Village, t: number, again: boolean) {
   log(
     st,
     again
-      ? `${v.name} has maintained its well: the farms draw their water at it again.`
+      ? `${v.name} has maintained its well: the farms draw it at full speed again.`
       : `The well sweep is raised on the green of ${v.name}: the farms draw their water at one well.`,
     { kind: 'green', village: v.id },
   );
@@ -312,13 +322,21 @@ function planOfJob(st: State, v: Village, j: Job) {
     plan = wellPlanOf(st, v);
   return plan && plan.steps[plan.open] === step ? plan : null;
 }
-// The well dug and lined with its stone; a maintenance, its plan's last step, and the well stands again.
+// The well dug and lined with its stone: the sweep is raised next.
 function dug(st: State, j: Job) {
   if (j.village === undefined) throw new Error(`green job ${j.key} has no village`);
   const v = st.villages[j.village],
     plan = planOfJob(st, v, j);
   if (!plan) return;
-  if (plan.open === plan.steps.length - 1) wellStands(st, v, j.site, true);
+  stepDone(st, v, plan);
+}
+// The well maintained: whole again, a source on the map.
+function kept(st: State, j: Job) {
+  if (j.village === undefined) throw new Error(`green job ${j.key} has no village`);
+  const v = st.villages[j.village],
+    plan = keepPlanOf(st, v);
+  if (!plan || plan.steps[plan.open] !== j.step) return;
+  wellStands(st, v, j.site, true);
   stepDone(st, v, plan);
 }
 // The sweep raised: the village has its well from now (its farms may draw there, sim/water; the map draws the sweep on the green).
@@ -348,8 +366,10 @@ function greenWork(st: State, v: Village, at: number, c: Cal, post: Post) {
 }
 // Asked at every village's review, whatever its routines (the alderman's order, not the meeting's): the open step of its well's plan.
 function wellWork(st: State, v: Village, at: number, c: Cal, post: Post) {
-  const plan = wellPlanOf(st, v);
+  const plan = wellPlanOf(st, v),
+    keep = keepPlanOf(st, v);
   if (plan) stepWork(st, v, plan, post);
+  if (keep) stepWork(st, v, keep, post);
 }
 // The open step of plan, the village's, posted; while the well lacks stone, a trip to carry a load to the green from each of the two
 // fullest heaps (one when one load is lacking), in place of the digging. Nothing while no heap holds stone: the well waits for it.
@@ -453,6 +473,32 @@ const KINDS = {
       done: dug,
     },
   }),
+  maintainvillagewell: kind({
+    words: {
+      verb: 'Maintaining the well',
+      go: 'Going to maintain the well',
+      name: 'Maintain the well',
+      label: 'Well',
+    },
+    where: {
+      at: ['green'],
+      needs: [],
+      gives: ['well'],
+      anim: 'hoe',
+      spot: spot(10),
+    },
+    work: {
+      hours: bandMid(1) * WELL_KEEP.maintain, // a job's are its step's, by the depth and the silt
+      hands: 2,
+      type: 'duty',
+    },
+    find: {
+      available: wellWork,
+    },
+    ends: {
+      done: kept,
+    },
+  }),
   sweep: kind({
     words: {
       verb: 'Raising the well sweep',
@@ -501,7 +547,13 @@ Object.assign(KINDS.wellstone, {
   places: { well: (st: State, g: Goal) => g.job.dest },
   can: { source: (st: State, g: Goal) => stoneFree(st, g.job) },
 });
-jobs('sim/green', KINDS, { green: [400, ['village', 20]], wellstone: 410, well: 420, sweep: 430 });
+jobs('sim/green', KINDS, {
+  green: [400, ['village', 20]],
+  wellstone: 410,
+  well: 420,
+  sweep: 430,
+  maintainvillagewell: 425,
+});
 sharedRule('sim/green', 'village', 70, wellWork);
 export {
   KINDS,
@@ -514,7 +566,9 @@ export {
   wanted,
   houses,
   wellProject,
-  wellDue,
+  maintainProject,
+  maintainDue,
+  maintainBegun,
   wellBegun,
   seedVillageWells,
 };
