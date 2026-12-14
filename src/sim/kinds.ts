@@ -18,7 +18,7 @@ import type { Goal, MethodDecl } from './methods.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import { ROLES, STAND_KEYS } from './roles.ts';
-import { pawnPlan, householdTasks, villagePlan } from './steps.ts';
+import { pawnPlan, householdTasks, villagePlan, holdsRoutine } from './steps.ts';
 import { VERBS } from './commands.ts';
 import { afterLoad } from './registry.ts';
 import { joinJobs, sharedRule, GOALS as TASK_GOALS } from './tasks.ts';
@@ -82,7 +82,7 @@ import * as M_sim_sites from './sites.ts';
 // ---- the rules shared by the kinds a module posts together; each names its jobs' kinds ----
 // The village's common fields (VB-100): their kinds, as at a farm's fields, while its meeting chose the routine.
 function commonWork(st: State, v: Village, at: number, c: Cal, post: Post) {
-  if (villagePlan(st, v.id).routines.includes('commons')) Commons.work(st, v, c, post, ASK.fieldAt);
+  if (holdsRoutine(villagePlan(st, v.id), 'commons')) Commons.work(st, v, c, post, ASK.fieldAt);
 }
 // What a kind's `available` calls for each job it would post (sim/jobs' put): its key and site, what the job carries, and, for a
 // rule shared by kinds, the kind and the owner when not the household's.

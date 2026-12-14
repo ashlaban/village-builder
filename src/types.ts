@@ -1176,7 +1176,6 @@ export interface Proposal {
 export interface VillagePlan extends PlanBase {
   /** none until one is planned (sim/steps record) */
   season?: RecordStep[] | null;
-  routines: string[];
   routinesBy: string;
   routinesYear: number;
   proposed: Proposal[] | null;

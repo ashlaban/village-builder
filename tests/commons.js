@@ -6,6 +6,7 @@
 // of its tasks is the village's custom `commons`: the village duty's less 2, as it, or plus 2. Help a household was given leans its people
 // towards the next higher option. On a small constructed state; the invariants hold, and a save keeps it.
 const assert = require('assert');
+const routinesOf = (plan) => VB['sim/steps'].routinesOf(plan); // a village's routines, its year's steps
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   C = VB.culture,
@@ -81,9 +82,10 @@ assert.ok(
   'the village would make a common field',
 );
 assert.ok(
-  VB['sim/routines'].VILLAGE_ROUTINES.commons.available(st, v) && VB['sim/routines'].VILLAGE_ROUTINES.commons.meeting,
+  VB['sim/routinekinds'].VILLAGE_ROUTINES.commons.available(st, v) &&
+    VB['sim/routinekinds'].VILLAGE_ROUTINES.commons.meeting,
 );
-assert.ok(!plan.routines.includes('commons'), "not among the founders' routines: only a meeting sets it");
+assert.ok(!routinesOf(plan).includes('commons'), "not among the founders' routines: only a meeting sets it");
 const tile = Commons.site(st, v);
 // households that will have a surplus to give the store at the moving round (sim/help, fillStores): its seed comes from there
 for (const id of v.farmsteads) st.households[st.farmsteads[id].household].grain.barley += 500; // VB-2121: its fields sown in time take more of it as seed
@@ -105,7 +107,7 @@ while (st.t < start + 2 * YEAR && !harvest) {
   if (p && !made) {
     made = st.t;
     assert.ok(
-      plan.routines.includes('commons') && plan.routinesBy === 'meeting',
+      routinesOf(plan).includes('commons') && plan.routinesBy === 'meeting',
       'begun as a routine its meeting chose',
     );
     assert.ok(

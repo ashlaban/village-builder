@@ -1,7 +1,6 @@
 {
  "sim/graph -> sim/records": 8,
  "sim/fields -> sim/fieldwork": 7,
- "sim/green -> sim/routines": 5,
  "sim/legs -> sim/agents": 11,
  "sim/doing -> sim/agents": 11,
  "sim/attention -> sim/agents": 8,

@@ -138,7 +138,7 @@ function makePlan(st: State, type: PartyKind, id: number) {
     enqueue(st, id);
     return plan;
   }
-  const plan: VillagePlan = { ...base, routines: [], routinesBy: '', routinesYear: 0, ...VILLAGE_EMPTY }; // routines set at once
+  const plan: VillagePlan = { ...base, routinesBy: '', routinesYear: 0, ...VILLAGE_EMPTY }; // routines set at once
   st.plans.villages.set(id, plan);
   for (const p of projectsOf(st, type, id)) Steps.link(st, p);
   founded(st, plan);

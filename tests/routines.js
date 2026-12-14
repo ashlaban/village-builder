@@ -4,6 +4,7 @@
 // the village's adults on the `villager` basis, one not chosen posts nothing; a meeting that does not decide (no quorum, a tie) leaves it
 // to its culture's practice, `nothing` (the default, every generated culture's) or `asLastYear`, told as a notable event of the village.
 const assert = require('assert');
+const routinesOf = (plan) => VB['sim/steps'].routinesOf(plan); // a village's routines, its year's steps
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim;
@@ -73,7 +74,7 @@ function green(st, v, ids) {
   const { st, v, plan } = setUp();
   for (const x of st.villages) {
     const p = Plans.planOf(st, 'village', x.id);
-    assert.deepStrictEqual(p.routines, x.fence.length ? ['fence'] : [], `village ${x.id}'s first routines`);
+    assert.deepStrictEqual(routinesOf(p), x.fence.length ? ['fence'] : [], `village ${x.id}'s first routines`);
     assert.strictEqual(p.routinesBy, 'founded');
   }
   review(st, 1);
@@ -92,7 +93,7 @@ function green(st, v, ids) {
 {
   // a meeting with a quorum decides: the fence, by the meeting
   const { st, v, s, plan, voices } = setUp();
-  plan.routines = []; // lint-allow: owner the test starts from a year without village work
+  plan.year = plan.year.filter((s) => !s.what.kinds); // lint-allow: owner the test starts from a year without village work
   L.routinesMeeting(
     st,
     s,
@@ -103,7 +104,7 @@ function green(st, v, ids) {
     ),
   );
   // the work days too (VB-120), which only a meeting sets; and a common field (VB-100): the village's store is empty at the start
-  assert.deepStrictEqual([...plan.routines].sort(), ['commons', 'fence', 'workdays']); // in the order of their need (VB-2093: a village of 6 farms needs its work days most) assert.strictEqual(plan.routinesBy, 'meeting');
+  assert.deepStrictEqual([...routinesOf(plan)].sort(), ['commons', 'fence', 'workdays']); // in the order of their need (VB-2093: a village of 6 farms needs its work days most) assert.strictEqual(plan.routinesBy, 'meeting');
   assert.strictEqual(failures(st).length, 0);
   review(st, 1);
   assert.strictEqual(vmends(st, v.id).length, v.fence.length, 'the chosen routine posts');
@@ -114,7 +115,7 @@ function green(st, v, ids) {
   review(st, 1);
   assert.ok(vmends(st, v.id).length, 'posted before');
   L.routinesMeeting(st, s, voices.length > 1 ? green(st, v, []) : undefined);
-  assert.deepStrictEqual(plan.routines, []);
+  assert.deepStrictEqual(routinesOf(plan), []);
   assert.strictEqual(plan.routinesBy, 'nothing');
   review(st, 2);
   assert.strictEqual(vmends(st, v.id).length, 0, 'a routine not chosen posts nothing, and its tasks are taken down');
@@ -143,7 +144,7 @@ function green(st, v, ids) {
   const { st, v, s, plan } = setUp();
   st.cenv.cultures[s.culture].practices.noDecision = 'asLastYear';
   L.routinesMeeting(st, s, undefined);
-  assert.deepStrictEqual(plan.routines, ['fence']);
+  assert.deepStrictEqual(routinesOf(plan), ['fence']);
   assert.strictEqual(plan.routinesBy, 'asLastYear');
   assert.ok(/keeps last year's work/.test(failures(st)[0].text), failures(st)[0].text);
   review(st, 1);
@@ -175,7 +176,7 @@ function green(st, v, ids) {
 {
   // the verb checks the list: known routines, once, at most four, and how they were set
   const { st, v, plan } = setUp(),
-    before = JSON.stringify(plan.routines);
+    before = JSON.stringify(routinesOf(plan));
   for (const [args, why] of [
     [{ routines: ['well'], by: 'meeting' }, /no routine well/],
     [{ routines: ['fence', 'fence'], by: 'meeting' }, /twice/],
@@ -194,7 +195,7 @@ function green(st, v, ids) {
     }).includes('no village'),
     true,
   );
-  assert.strictEqual(JSON.stringify(plan.routines), before, 'refusals change nothing');
+  assert.strictEqual(JSON.stringify(routinesOf(plan)), before, 'refusals change nothing');
 }
 {
   // a year of play: each meeting decides, the fence and the work days chosen where there is one (and a common field where it may), or,
@@ -211,23 +212,23 @@ function green(st, v, ids) {
         failures(st).some((e) => e.village === x.id && /no quorum/.test(e.text)),
         `village ${x.id}'s meeting decided, or failed for want of quorum (${p.routinesBy})`,
       );
-      assert.deepStrictEqual(p.routines, [], `village ${x.id}: its practice, nothing`);
+      assert.deepStrictEqual(routinesOf(p), [], `village ${x.id}: its practice, nothing`);
       continue;
     }
     decided++;
     assert.deepStrictEqual(
-      [...p.routines].filter((r) => r !== 'commons').sort(),
+      [...routinesOf(p)].filter((r) => r !== 'commons').sort(),
       x.fence.length ? ['fence', 'workdays'] : [],
     );
     // a common field (VB-100) only where the village has three farms or more
-    if (p.routines.includes('commons'))
+    if (routinesOf(p).includes('commons'))
       assert.ok(VB['sim/green'].houses(st, x).length >= VB['sim/commons'].COMMONS.minFarms);
   }
   assert.ok(decided > 0, 'a meeting decides');
   const back = Sim.load(st.w, JSON.parse(JSON.stringify(Sim.save(st))));
   assert.deepStrictEqual(
-    [...back.plans.villages.values()].map((p) => p.routines),
-    [...st.plans.villages.values()].map((p) => p.routines),
+    [...back.plans.villages.values()].map((p) => routinesOf(p)),
+    [...st.plans.villages.values()].map((p) => routinesOf(p)),
   );
   assert.deepStrictEqual(
     checkState(st).filter((x) => /plans|cultures/.test(x)),
@@ -371,7 +372,7 @@ function green(st, v, ids) {
     told && told.text.includes(`${plan.routineLeft.days.fence} day`) && /fence/i.test(told.text),
     told && told.text,
   );
-  assert.ok(plan.routines.includes('fence'), 'the fence chosen again');
+  assert.ok(routinesOf(plan).includes('fence'), 'the fence chosen again');
   {
     // the work left weighs in the choice: a routine ranked last comes first with many days of it left
     const R = VB['sim/routines'],
@@ -435,9 +436,12 @@ function green(st, v, ids) {
     'invariants',
   );
   const Rt = VB['sim/routines'];
-  assert.ok(Rt.VILLAGE_ROUTINES.workdays.available(st, v), 'work days have work');
-  assert.ok(!Rt.VILLAGE_ROUTINES.found.available(st, v), 'founding has none (its green is laid out)');
-  plan.routines = []; // lint-allow: owner the test starts from a year without village work
+  assert.ok(VB['sim/routinekinds'].VILLAGE_ROUTINES.workdays.available(st, v), 'work days have work');
+  assert.ok(
+    !VB['sim/routinekinds'].VILLAGE_ROUTINES.found.available(st, v),
+    'founding has none (its green is laid out)',
+  );
+  plan.year = plan.year.filter((s) => !s.what.kinds); // lint-allow: owner the test starts from a year without village work
   L.routinesMeeting(
     st,
     s,
@@ -450,11 +454,11 @@ function green(st, v, ids) {
   const fates = st.record.filter((e) => typeof e === 'object' && e.kind === 'proposal');
   assert.strictEqual(fates.length, 2, 'the record tells each proposal');
   assert.ok(
-    plan.routines.includes('workdays') && /took it up/.test(fates.find((e) => /work days/.test(e.text)).text),
+    routinesOf(plan).includes('workdays') && /took it up/.test(fates.find((e) => /work days/.test(e.text)).text),
     'weighed highest: chosen',
   );
   assert.ok(
-    !plan.routines.includes('found') && /refused/.test(fates.find((e) => /Found the village/i.test(e.text)).text),
+    !routinesOf(plan).includes('found') && /refused/.test(fates.find((e) => /Found the village/i.test(e.text)).text),
     'no such work: refused',
   );
   assert.deepStrictEqual(plan.proposed, [], 'the agenda cleared');
@@ -468,7 +472,7 @@ function green(st, v, ids) {
   assert.strictEqual(Rt.chooseRoutines(st, v, false, { [last]: 1000 })[0], last, "the holders' words weigh");
   // the custom of lots: put to the households, each for the rule that lightens its own lot
   const st2 = setUp();
-  st2.plan.routines = []; // lint-allow: owner the test starts from a year without village work
+  st2.plan.year = st2.plan.year.filter((s) => !s.what.kinds); // lint-allow: owner the test starts from a year without village work
   const vid = st2.v.id,
     hs = st2.st.households.filter(
       (h) => !h.dissolved && h.holder !== null && villageOf(st2.st, st2.st.pawns[h.holder]) === vid,
