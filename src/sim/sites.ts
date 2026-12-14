@@ -66,7 +66,7 @@ declare module '../types.ts' {
   }
 }
 // house tile and first field cleared and its cottage built by the party's members from their old households, until the move founds the
-// household (sim/settle's verb leave); the site's jobs, their ends, the leader's stake on its tiles, and the leader who follows a dead one
+// household (the Decision "Move to …", sim/moving, into its plot as into any plot's); the site's jobs, their ends, the leader's stake on its tiles, and the leader who follows a dead one
 
 // A site's plot: its tiles' steps and the cottage's stages, the open stage's index.
 interface SitePlot {
@@ -462,11 +462,11 @@ function finish(st: State, j: Job) {
   workTile(st, tr, () => wallsOf(st, s)); // one rule with a plot's (sim/expansion)
   st.villageDirty.add(s.from);
 }
-// The move is tried (the verb leave, its check the provisions): when the roof's job ends, and on the leader's household's planning day.
+// The move is tried (the Decision "Move to …" as into any plot, its prerequisites the provisions): when the roof's job ends, and on the leader's household's planning day.
 // Short of it, the log says why once a season.
 function tryMove(st: State, s: StakedSite) {
   if (!roofed(st, s) || !prune(st, s)) return;
-  // the party moves by its leader's Decision "Move to the new land" (sim/moving; Kim, 8 Dec 2026): a leader not played takes it now,
+  // the party moves by its leader's Decision "Move to …" (sim/moving; Kim, 8 Dec 2026): a leader not played takes it now,
   // a played one when the player does
   if (unplanned(st, s.leader)) return;
   const plan = planOf(st, s),

@@ -25,8 +25,6 @@ const WRAPPED = [
     'wed',
     'startClaim',
     'raiseBooth',
-    'settleFarm',
-    'found',
     'finishCottage',
     'settleGift',
     'carryGift',
@@ -412,7 +410,9 @@ for (const [cmd, why] of R3) {
 assert.strictEqual(snap3(), before4, 'refused round commands change nothing');
 // leave: a settler founds a village on a site the round would choose
 const S3 = VB['sim/settle'],
-  settler = st3.pawns.find((p) => p.died === null && p.age >= 18 && !Sim.isHolder(st3, p.id) && p.household !== null);
+  settler = st3.pawns.find(
+    (p) => p.died === null && p.age >= 18 && !VB['sim/holding'].landed(st3, p.id) && p.household !== null,
+  );
 st3.households[settler.household].grain.barley += 2000; // a family that can spare the provisions
 assert.ok(S3.provisions(st3, [settler.id]), 'provisions for the settler');
 const fromV = st3.villages[Sim.settlementIdOf(st3, settler)],
