@@ -10,7 +10,7 @@ import { HERD, SHARES, TRAVEL, WORK, SPEED } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { route, routeCost, hasRoute } from './routes.ts';
 import { log, atHousehold, atFarm } from './records.ts';
-import { herdsOf, herdOf, winterNeed, makeHerd, homeTile, hasTeam } from './herds.ts';
+import { herdsOf, herdOf, winterNeed, makeHerd, homeTile, hasTeam, canSpare } from './herds.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import { jobs } from './tasks.ts';
@@ -131,8 +131,8 @@ function giveAnimal(st: State, hh: Household, to: Household, kind: string, led?:
   if (!src) return false;
   const idx = src.species === 'sheep' ? (src.ewes > 0 ? 0 : -1) : src.head.findIndex((h) => h.kind === kind);
   if (idx < 0) return false;
-  const need = HERD.hay[kind] * HERD.stallDays;
-  if ((kind === 'cow' && cowsOf(st, hh) - 1 < 1) || hh.hay < winterNeed(st, hh) - need) return false;
+  if (!canSpare(st, hh, kind)) return false;
+  const need = HERD.hay[kind] * HERD.stallDays; // its winter's hay goes with it, out of the barn
   const home = led || sameFarm(hh, to) || hh.farmstead === null;
   // one left standing at the giver's farm only where its new household can lead it home in a working day (VB-1990): else it is not
   // given, and the share or start is paid otherwise (grain, or still owed)
@@ -155,7 +155,7 @@ function giveAnimal(st: State, hh: Household, to: Household, kind: string, led?:
     dest.head.push(...src.head.splice(idx, 1));
     src.cull = src.cull.filter((e) => src.head.some((h) => h.id === e.head));
   }
-  const hay = Math.min(Math.round(need), Math.floor(hh.hay - winterNeed(st, hh))); // winterNeed is now the herd that stays
+  const hay = Math.min(Math.round(need), Math.floor(Stores.heldOf(hh, 'hay') - winterNeed(st, hh))); // winterNeed is now the herd that stays
   if (hay > 0) {
     leaveHay(st, hh, to, Stores.take(st, hh, 'hay', hay, 'droving'));
   }

@@ -2,6 +2,7 @@
 import type { Beast, Herd, CattleHerd, Household, State, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { B } from '../world/biomes.ts';
+import { heldOf } from './stores.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, YEAR, YEAR_DAYS, SEASON_DAYS, TICKS, HERD, stalled } from './rules.ts';
 import { emit } from './events.ts';
@@ -37,7 +38,7 @@ M_sim_eventkinds.eventKinds('sim/herds', {
 //   head[]: {id, name, sex 'f'|'m', born (game hours), kind 'calf'|'heifer'|'cow'|'bull'|'steer'|'ox', calved (game year a cow last
 //   calved, 1 first; absent before her first calf; VB-135)}
 // @state st.headSeq: number; counter for the ids of cattle heads
-// A household's herds are listed in hh.herds (herd ids); hh.hay is its hay in units, hh.larder its stored food (sim/larder).
+// A household's herds are listed in hh.herds (herd ids); hh.goods.hay its hay in units (sim/stores), hh.larder its stored food (sim/larder).
 const COWS = [
   'Stjärna',
   'Rosa',
@@ -89,6 +90,36 @@ function dailyHay(herd: Herd) {
 const herdsOf = (st: State, hh: Household) => hh.herds.map((id) => st.herds[id]);
 const householdHay = (st: State, hh: Household) => herdsOf(st, hh).reduce((s, hd) => s + dailyHay(hd), 0);
 const winterNeed = (st: State, hh: Household) => householdHay(st, hh) * HERD.stallDays;
+// The hay household hh holds: its barn's and the mown hay still lying on its farm's meadows and the wild meadows it mowed, which is
+// carried home (Kim 14 Dec: hay mown counts as held; the stores panel shows it as coming). Every 'how much hay?' rule reads this.
+// @asks farmstead.wild: the mown wild meadows' hay, sim/meadows' record, which loads after this
+function hayHeld(st: State, hh: Household) {
+  let n = heldOf(hh, 'hay');
+  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+  if (!f) return n;
+  for (const m of f.meadows) if (m.stage === 'mown') n += m.held || 0;
+  for (const m of f.wild ?? []) if (m.stage === 'mown') n += m.held || 0;
+  return n;
+}
+// Winters of hay household hh holds against its herds' need (hayHeld / winterNeed); Infinity with no beasts to feed.
+function hayWinters(st: State, hh: Household) {
+  const need = winterNeed(st, hh);
+  return need > 0 ? hayHeld(st, hh) / need : Infinity;
+}
+// Whether household hh may part with a beast of `kind` (given, sold, led away): a cow is never its last, and the hay held still feeds
+// the beasts that stay through the winter (one rule for sim/droving's gift and sim/exchange's offer); a household with no cow may still
+// part with a ewe or a young beast (Kim, 8 Dec 2026).
+function canSpare(st: State, hh: Household, kind: string) {
+  if (
+    kind === 'cow' &&
+    herdsOf(st, hh).reduce(
+      (n, hd) => n + (hd.species === 'cattle' ? hd.head.filter((h) => h.kind === 'cow').length : 0),
+      0,
+    ) < 2
+  )
+    return false;
+  return hayHeld(st, hh) >= winterNeed(st, hh) - HERD.hay[kind] * HERD.stallDays;
+}
 // Room the cattle take in the byre: a calf half a place.
 const byreRoom = (herd: Herd) =>
   herd.species === 'cattle' ? herd.head.reduce((s, h) => s + (h.kind === 'calf' ? 0.5 : 1), 0) : 0;
@@ -487,7 +518,7 @@ function herdReport(st: State, hh: Household) {
   return {
     household: hh.id,
     farm: st.farmsteads[hh.farmstead].name,
-    hay: Math.round(hh.hay),
+    hay: Math.round(heldOf(hh, 'hay')),
     winterNeed: Math.round(winterNeed(st, hh)),
     herds: herdsOf(st, hh).map((hd) =>
       hd.species === 'cattle'
@@ -545,6 +576,9 @@ export {
   herdsOf,
   householdHay,
   winterNeed,
+  hayHeld,
+  hayWinters,
+  canSpare,
   stalled,
   byreRoom,
   herdOf,

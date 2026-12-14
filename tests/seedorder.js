@@ -32,8 +32,8 @@ assert(
 put(2 * B, 2 * R);
 const kept = [];
 for (let d = 0; d < 400 && Sim_grain() > 0; d++) {
-  hh.meals = 0;
-  hh.flour = 0;
+  hh.goods.meals = 0;
+  hh.goods.flour = 0;
   hh.fresh = [];
   hh.larder = [];
   feedHousehold(st, hh);

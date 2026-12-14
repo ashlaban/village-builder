@@ -234,8 +234,8 @@ const BAR = () =>
         f = T.farm(),
         hh = T.st.households[T.st.pawns[T.st.player.pawn].household];
       f.camp = false;
-      hh.timber = (hh.timber || 0) + 30;
-      hh.wood = 0.5;
+      hh.goods.timber = (hh.goods.timber || 0) + 30;
+      hh.goods.wood = 0.5;
       T.stale();
       T.open(f.house);
       return f.house;

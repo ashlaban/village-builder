@@ -1,5 +1,5 @@
 // @suite fast
-// Who a party is (sim/party; Kim, 13 December 2026): a household, a village or a pawn, named by {kind, id}; what it stands for now
+// Who a party is (sim/party; Kim, 13 December 2026): a household, a village or a pawn, named by {type, id}; what it stands for now
 // (its record, its store, the living pawn who acts for it, whether it has ended); a building is no party.
 const assert = require('assert');
 const VB = require('../src/load.js');
@@ -18,7 +18,7 @@ assert.strictEqual(H.actor, hh.holder, 'its holder acts for it');
 assert.strictEqual(H.ended, false);
 
 const V = party(st, refOf(v));
-assert.deepStrictEqual(V.ref, { kind: 'village', id: v.id });
+assert.deepStrictEqual(V.ref, { type: 'village', id: v.id });
 assert.strictEqual(V.store, v, "a village's store is the village's");
 assert.strictEqual(V.actor, v.alderman ?? null, 'its alderman acts for it, or none');
 
@@ -30,9 +30,9 @@ st.pawns[hh.holder].alive = false; // lint-allow: owner a constructed state
 assert.strictEqual(party(st, refOf(hh)).actor, null, 'a dead holder acts for nobody');
 assert.strictEqual(party(st, toRef('pawn', hh.holder)).ended, true, 'a dead pawn has ended');
 
-assert.ok(same(toRef('household', 3), { kind: 'household', id: 3 }));
+assert.ok(same(toRef('household', 3), { type: 'household', id: 3 }));
 assert.ok(!same(toRef('household', 3), toRef('village', 3)), 'the kind counts');
-assert.deepStrictEqual(fromKey(key(toRef('village', 2))), { kind: 'village', id: 2 }, 'a key gives back its ref');
+assert.deepStrictEqual(fromKey(key(toRef('village', 2))), { type: 'village', id: 2 }, 'a key gives back its ref');
 assert.throws(() => toRef('farm', 1), /no party/, 'a building is no party');
 assert.throws(() => toRef('booth', 1), /no party/);
 console.log('party ok');

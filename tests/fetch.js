@@ -149,7 +149,7 @@ console.log(
     issue(st, {
       actor: giver.holder,
       verb: 'give',
-      target: { village: 0 },
+      target: { type: 'village', id: 0 },
       args: { good: 'grain', n },
       source: 'help',
     }),
@@ -173,7 +173,7 @@ console.log(
     issue(st, {
       actor: giver.holder,
       verb: 'give',
-      target: { village: 0 },
+      target: { type: 'village', id: 0 },
       args: { good: 'grain', n: 5 },
       source: 'help',
     }),

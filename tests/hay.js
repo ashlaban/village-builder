@@ -21,7 +21,7 @@ const meadows = (st) => st.farmsteads.flatMap((f) => f.meadows);
 const { spoilHay, byreDay } = VB['sim/byre'];
 const barnState = { herds: [{ species: 'sheep', ewes: 5, rams: 0, lambs: 0 }] };
 const winter = Sim.winterNeed(barnState, { herds: [0] });
-const barn = (n, herds = [0]) => ({ hay: n, haySpoilt: 0, herds, farmstead: null, ledger: [], totals: [] }); // no farmstead, so no barn building (VB-255)
+const barn = (n, herds = [0]) => ({ goods: { hay: n }, haySpoilt: 0, herds, farmstead: null, ledger: [], totals: [] }); // no farmstead, so no barn building (VB-255)
 const yearLoss = (hh) => {
   for (let d = 0; d < Sim.YEAR_DAYS; d++) spoilHay(barnState, hh);
   return hh.haySpoilt;
@@ -38,17 +38,17 @@ check(
 hh = barn(4 * winter);
 // The tiers are reassessed daily as the barn empties, just as grain is: roughly 1.3 winters lost, slightly less as stocks fall.
 check(Math.abs(yearLoss(hh) / winter - 1.3) < 0.1, 'four winters lose about 5% + 25% + twice 50% of a winter');
-check(Math.abs(hh.hay + hh.haySpoilt - 4 * winter) < 1e-9, 'hay plus cumulative loss is conserved');
+check(Math.abs(hh.goods.hay + hh.haySpoilt - 4 * winter) < 1e-9, 'hay plus cumulative loss is conserved');
 hh = barn(100, []);
 check(Math.abs(yearLoss(hh) - 50) < 1e-9, 'without animals, stored hay halves in a year');
 hh = barn(0);
 spoilHay(barnState, hh);
-check(hh.hay === 0 && hh.haySpoilt === 0, 'empty barn stays empty');
+check(hh.goods.hay === 0 && hh.haySpoilt === 0, 'empty barn stays empty');
 // The daily hook must also spoil barns without a herd; it never touches mown hay outside.
 hh = { ...barn(100, []), larder: [], manure: 0 };
 const lying = { stage: 'mown', held: 25 };
 byreDay({ ...barnState, liveHouseholds: [0], households: [hh], farmsteads: [{ meadows: [lying] }] }, { doy: 10 });
-check(hh.hay < 100 && hh.haySpoilt > 0, 'daily hook spoils hay even without animals');
+check(hh.goods.hay < 100 && hh.haySpoilt > 0, 'daily hook spoils hay even without animals');
 check(lying.held === 25, 'barn spoilage leaves mown meadow hay alone');
 
 let st = scenario('populous', 5);
@@ -63,7 +63,7 @@ for (const invalid of [NaN, Infinity, -1]) {
   );
 }
 st.households[0].haySpoilt = savedLoss;
-const start = new Map(st.households.map((h) => [h.id, h.hay]));
+const start = new Map(st.households.map((h) => [h.id, h.goods.hay]));
 at(st, 31); // autumn day 8: since barley ripens in 15 days (Kim, 8 Dec) its reaping falls in summer, amid the haymaking, which ends later
 // mown by autumn day 8 (a meadow mown once may be grown again and closed for a second mowing, or lie mown a second time: Kim, 2 Dec),
 // and of them, most carried in: at most a quarter with hay lying mown
@@ -87,8 +87,8 @@ check(lyingMown <= 0.25, `populous: ${Math.round(lyingMown * 100)}% of meadows w
   console.log(`  wild hay: ${wild.length} places, ${wild.filter(([, m]) => m.stage !== 'grass').length} mown`);
 }
 const fed = st.households.filter((h) => h.herds.length);
-for (const h of fed) check(h.hay > start.get(h.id), `populous: household ${h.id} brought in no hay`);
-const ratio = fed.map((h) => h.hay / Sim.winterNeed(st, h)).sort((a, b) => a - b);
+for (const h of fed) check(h.goods.hay > start.get(h.id), `populous: household ${h.id} brought in no hay`);
+const ratio = fed.map((h) => h.goods.hay / Sim.winterNeed(st, h)).sort((a, b) => a - b);
 check(!checkState(st).length, 'populous: ' + checkState(st).slice(0, 3).join('; '));
 
 // the frost: hay still lying loses a share a day, and rots under the quantum (VB-2001); the next spring every meadow is grass again
@@ -99,7 +99,7 @@ m0.mown = Math.floor(st.t / Sim.DAY);
 st.jobs.forEach((j) => {
   if (j.meadow === m0) VB['sim/agents'].dropJob(st, j);
 });
-const hayBefore = st.households.reduce((s, h) => s + h.hay, 0);
+const hayBefore = st.households.reduce((s, h) => s + h.goods.hay, 0);
 const { LYING, TRAVEL } = VB['sim/rules'];
 VB['sim/meadows'].hayDecay(st);
 check(
@@ -108,7 +108,7 @@ check(
 );
 VB['sim/meadows'].hayDecay(st, 60);
 check(m0.stage === 'aftermath' && m0.held === 0, 'frost: hay lying was not lost');
-check(st.households.reduce((s, h) => s + h.hay, 0) === hayBefore, 'frost: rotted hay reached a barn');
+check(st.households.reduce((s, h) => s + h.goods.hay, 0) === hayBefore, 'frost: rotted hay reached a barn');
 at(st, Sim.YEAR_DAYS + 1);
 check(
   meadows(st).every((m) => m.stage === 'grass' && !m.mown),

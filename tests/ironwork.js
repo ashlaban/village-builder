@@ -131,11 +131,11 @@ VB['sim/stores'].put(st, hh, 'stone/granite', B.stone, 'start');
 check(/clay/.test(M2.why(st, hh, f) || ''), 'beginning it wants the clay free in the stores');
 // --- smelting: at the farm's standing bloomery, needs the ore and the wood, in autumn and winter, while iron is wanted
 hh.goods.bogOre = IRON.ore;
-hh.wood = 50;
+hh.goods.wood = 50;
 check(posted(S, 2).length === 0, 'no bloomery: no smelting');
 const bloomery = Records.seedOn(st, f, 'bloomery');
 check(
-  bloomery.owner.type === 'farm' && bloomery.owner.id === f.id && bloomery.tile === f.house,
+  bloomery.owner === null && bloomery.farm === f.id && bloomery.tile === f.house,
   "it stands at the house, the farm's own (it passes with the farm)",
 );
 check(/has a bloomery/.test(M2.why(st, hh, f) || ''), 'one a farm');
@@ -155,9 +155,9 @@ check(
   p.length === 1 && p[0].site === f.house && p[0].key === `smelt:h${hh.id}`,
   "smelting at the farm's bloomery in autumn",
 );
-const wood0 = hh.wood;
+const wood0 = hh.goods.wood;
 check(
-  I.smelted(st, hh) === 1 && hh.goods.iron === 1 && hh.goods.bogOre === 0 && near(hh.wood, wood0 - IRON.wood),
+  I.smelted(st, hh) === 1 && hh.goods.iron === 1 && hh.goods.bogOre === 0 && near(hh.goods.wood, wood0 - IRON.wood),
   `a bloom from ${IRON.ore} ore and ${IRON.wood} wood`,
 );
 check(
@@ -269,14 +269,14 @@ hh.goods.iron = 0;
     h.tools = tools;
     h.goods.bogOre = ore;
     h.goods.clay = B.clay;
-    h.wood = 80;
+    h.goods.wood = 80;
     if (Stores.heldOf(h, 'stone') < B.stone) Stores.put(st2, h, 'stone/granite', B.stone, 'start');
   };
   give(h2, IRON.ore, 0.3);
   give(h3, IRON.ore, 1);
   give(h4, IRON.ore - 1, 0.3);
   const fac = (h) =>
-    Records.ofOwner(st2, { type: 'farm', id: h.farmstead })
+    Records.onFarm(st2, st2.farmsteads[h.farmstead])
       .map((id) => st2.facilities[id])
       .find((x) => x.kind === 'bloomery');
   const begun = (h) => VB['sim/projects'].projectsOf(st2, 'household', h.id).some((x) => x.what === 'bloomery');

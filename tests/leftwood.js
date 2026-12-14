@@ -37,9 +37,9 @@ assert(
 {
   // given up: the timber lies at the shore, and the plan is gone
   const { st, hh, shore, plan } = make();
-  const wood = hh.wood;
+  const wood = hh.goods.wood;
   VB['sim/projectplans'].drop(st, plan);
-  assert.strictEqual(hh.wood, wood, 'the timber is not at the house');
+  assert.strictEqual(hh.goods.wood, wood, 'the timber is not at the house');
   assert(st.lying && st.lying.length === 1, 'one load lies');
   const l = st.lying[0];
   assert(l.kind === 'leftTimber' && l.tile === shore && l.owner.id === hh.id, "it lies at the shore, its household's");
@@ -51,7 +51,7 @@ assert(
   assert.strictEqual(n, had);
   assert(!st.lying, 'the list empties');
   VB['sim/doing'].said('leftTimber').deliver(st, {}, hh, st.farmsteads[hh.farmstead], { load: n });
-  assert(Math.abs(hh.wood - wood - 9) < 1e-6, `${hh.wood - wood} of wood home`);
+  assert(Math.abs(hh.goods.wood - wood - 9) < 1e-6, `${hh.goods.wood - wood} of wood home`);
 }
 {
   // fetched by its goal: posted at the shore, a hand of the household walks there, takes it up a load at a time and carries it home

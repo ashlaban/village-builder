@@ -13,12 +13,13 @@ import * as Water from './water.ts';
 import { age, fullName, log, atFarm } from './records.ts';
 import * as Traits from './traits.ts';
 import * as Skills from './skills.ts';
-import { hasTeam, winterNeed } from './herds.ts';
+import { hasTeam, winterNeed, hayHeld } from './herds.ts';
 import * as Targets from './targets.ts';
 import * as Iron from './ironwork.ts';
 import { fieldKey } from './fieldwork.ts';
 import { dayHours } from './byre.ts';
 import { KINDS, goalSteps } from './kinds.ts';
+import { fuelFree } from './stores.ts';
 import { atWork } from './pose.ts';
 import { doneOf, attentionOf, teamKind } from './work.ts';
 import { headSkill } from './seasonal.ts';
@@ -346,14 +347,13 @@ const fieldYield = (crop: string) => FIELDS.expect * (CROPS[crop].yield ?? NaN);
 function workOfTarget(st: State, hh: Household, c: Cal, T: RecordStep) {
   const k = T.what.target;
   if (k.store === 'wood') {
-    const lack = k.seasons[c.season] - (hh.wood || 0);
+    const lack = k.seasons[c.season] - fuelFree(st, hh); // the fuel the household may burn: peat counts, a project's wood does not
     if (!(lack > 0)) return null;
     return { kind: 'wood', lack, hours: Math.ceil(lack / st.ECON.woodPerTrip) * (KINDS.wood.hours || 3) };
   }
   if (k.store === 'hay' && hh.farmstead !== null) {
     const need = Math.max(0, winterNeed(st, hh));
-    let held = hh.hay || 0;
-    for (const m of st.farmsteads[hh.farmstead].meadows) if (m.stage === 'mown') held += m.held;
+    const held = hayHeld(st, hh);
     const lack = k.level * need - held;
     if (!(lack > 0)) return null;
     return { kind: 'mow', lack, hours: (lack / 30) * (KINDS.mow.hours + KINDS.hay.hours) };

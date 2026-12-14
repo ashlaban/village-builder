@@ -103,9 +103,9 @@ const owner = report.fields.find((f) => f.field === 'st.owner');
 assert(owner.writes.some((w) => w.mod === mod && w.outsideOwner));
 assert(markdown(report).includes('ownership (cache)') && markdown(report).includes('! past owner'));
 // An additional declared field needs no scanner/check changes.
-OWNERS.fields['household.wood'] = 'sim/stores';
-assert.strictEqual(audit(writes('hh.wood += 1;'), {}).length, 1);
-delete OWNERS.fields['household.wood'];
+OWNERS.fields['household.goods.wood'] = 'sim/stores';
+assert.strictEqual(audit(writes('hh.goods.wood += 1;'), {}).length, 1);
+delete OWNERS.fields['household.goods.wood'];
 assert.strictEqual(ownerOf(fieldOf('farmstead.fields[].stage')), 'sim/fields');
 assert.strictEqual(
   ownerOf(fieldOf('st.plans.projects[][]')),

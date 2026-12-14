@@ -259,7 +259,7 @@ const hhRow = (h) => ({
   members: h.members.length,
   holder: h.holder,
   grain: Math.round(Sim.grainOf(h)),
-  wood: Math.round(h.wood),
+  wood: Math.round(h.goods.wood),
   hungryDays: h.hungryDays,
   dissolved: h.dissolved,
   ...classCols(h),

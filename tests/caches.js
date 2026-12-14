@@ -124,10 +124,10 @@ for (const st of runs) {
   if (d && c)
     VB['sim/obligations'].create(st, {
       kind: 'loan',
-      debtor: { kind: 'household', id: d.id },
-      creditor: { kind: 'household', id: c.id },
+      debtor: { type: 'household', id: d.id },
+      creditor: { type: 'household', id: c.id },
       owes: { rations: 10 },
-      enforcer: { kind: 'village', id: st.farmsteads[d.farmstead].village },
+      enforcer: { type: 'village', id: st.farmsteads[d.farmstead].village },
       lent: 10,
     });
 }
@@ -613,8 +613,8 @@ const inheritance = (st, yes) => {
   const loan = () => {
     const id = Ob.create(st, {
       kind: 'loan',
-      debtor: { kind: 'household', id: a.id },
-      creditor: { kind: 'household', id: b.id },
+      debtor: { type: 'household', id: a.id },
+      creditor: { type: 'household', id: b.id },
       owes: { rations: 5000 },
       due: st.t,
       lent: 4000,
@@ -650,7 +650,7 @@ const inheritance = (st, yes) => {
   }
 }
 {
-  // the village's well silted up at the end of its structure (by the test's hand on its record): its alderman orders it relined
+  // the village's well silted up at the end of its structure (by the test's hand on its record): its alderman orders it rebuilt
   // (digWell, sim/routines; Kim, 2 Dec)
   const { tinyWorld, tinyState } = require('./lib/tiny.js');
   const st = tinyState(

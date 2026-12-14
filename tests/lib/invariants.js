@@ -169,10 +169,12 @@ function checkState(st) {
     )
       bad.push(`households[${h.id}]: holder ${h.holder} is not a member`);
     if (grainBad(h.grain)) bad.push(`households[${h.id}]: grain ${JSON.stringify(h.grain)}`);
-    for (const k of ['wood', 'peat', 'meals', 'flour', 'hungryDays'])
-      if (!within(h[k], 0, 1e6)) bad.push(`households[${h.id}]: ${k} is ${h[k]}`);
+    for (const k of ['wood', 'peat', 'meals', 'flour'])
+      if (!within(h.goods[k], 0, 1e6)) bad.push(`households[${h.id}]: ${k} is ${h.goods[k]}`);
+    if (!within(h.hungryDays, 0, 1e6)) bad.push(`households[${h.id}]: hungryDays is ${h.hungryDays}`);
     // timber home and not yet cut (VB-1653): absent, or loads, a finite number not negative
-    if (h.timber !== undefined && !within(h.timber, 0, 1e6)) bad.push(`households[${h.id}]: timber is ${h.timber}`);
+    if (h.goods.timber !== undefined && !within(h.goods.timber, 0, 1e6))
+      bad.push(`households[${h.id}]: timber is ${h.goods.timber}`);
     // the stone heap by rock (VB-733): loads of the stone's kinds, each a finite number, none negative
     const rocks = globalThis.VB['sim/goods'].kindsOf('stone');
     if (
@@ -295,8 +297,8 @@ function checkState(st) {
       bad.push(`households[${h.id}]: hides is ${h.goods.hide}`); // VB-424
     // wool to cloth (VB-362): fleeces and skeins whole, not below 0; cloth five whole counts by grade; the loom built at a time not after now
     for (const k of ['wool', 'yarn'])
-      if (h[k] !== undefined && !(Number.isInteger(h[k]) && h[k] >= 0))
-        bad.push(`households[${h.id}]: ${k} is ${h[k]}`);
+      if (h.goods[k] !== undefined && !(Number.isInteger(h.goods[k]) && h.goods[k] >= 0))
+        bad.push(`households[${h.id}]: ${k} is ${h.goods[k]}`);
     if (
       h.cloth !== undefined &&
       !(Array.isArray(h.cloth) && h.cloth.length === 5 && h.cloth.every((n) => Number.isInteger(n) && n >= 0))
@@ -703,7 +705,7 @@ function checkHerds(st, bad) {
         bad.push(`households[${hh.id}]: lists herd ${id}, not its own`);
     if (!(Number.isFinite(hh.haySpoilt) && hh.haySpoilt >= 0))
       bad.push(`households[${hh.id}]: haySpoilt is ${hh.haySpoilt}`);
-    if (!(hh.hay >= 0)) bad.push(`households[${hh.id}]: hay is ${hh.hay}`);
+    if (!(hh.goods.hay >= 0)) bad.push(`households[${hh.id}]: hay is ${hh.goods.hay}`);
     const KINDS = ['meat', 'salt meat', 'smoked meat', 'milk', 'butter', 'dried fish', 'salt herring'];
     for (const l of hh.larder || [])
       if (!(l.n > 0 && KINDS.includes(l.kind) && Number.isFinite(l.until)))
@@ -1131,15 +1133,9 @@ const IDS = Object.entries(require('../../src/owners.json').ids).map(([path, spe
 // a household's stores (sim/stores field, sim/larder, sim/pot, sim/leather, sim/quern), and the sheaves not yet threshed
 const STORE_FIELDS = [
   'grain',
-  'meals',
-  'flour',
-  'wood',
-  'timber',
   'stone',
-  'peat',
   'cloth',
   'goods',
-  'hay',
   'manure',
   'ale',
   'larder',
@@ -1188,7 +1184,7 @@ function idBreaches(st) {
       let kind = d.kind,
         id = v;
       if (kind === 'party') {
-        kind = v && typeof v === 'object' ? v.type || v.kind : null; // an obligation's party is {kind, id} (sim/obligations)
+        kind = v && typeof v === 'object' ? v.type : null; // an obligation's party is {type, id} (sim/obligations)
         if (!exists[kind]) return out.push(`${where}: ${JSON.stringify(v)} is no party`);
         id = v.id;
       }

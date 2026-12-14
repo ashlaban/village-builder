@@ -41,7 +41,7 @@ const youngAt = (st, p, years) => {
 const starve = (st, h) => {
   const hh = st.households[h];
   hh.grain = { barley: 0 };
-  hh.meals = 0;
+  hh.goods.meals = 0;
   hh.unthreshed = [];
   hh.larder = [];
 };

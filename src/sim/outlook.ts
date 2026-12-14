@@ -316,15 +316,15 @@ function food(st: State, hh: Household, f: FarmOf, c: Cal, F: number, end: numbe
 // (automatic behaviour off) only while a `firewood` task of the plan covers it (sim/steps, VB-1754).
 // For a household planned by hand (VB-1661; Kim, 24 Nov: "Stores count what is in the plan"), the head's own cutting to the goal is
 // left out, and a fell task's loads still to come home are counted, today, only with a `firewood` task to cut them.
+// A farmless household's fuel: its wood and its peat at PEAT.worth, nothing held back.
+const fuelHeld = (hh: Household) => Stores.heldOf(hh, 'wood') + PEAT.worth * Stores.heldOf(hh, 'peat');
 function fuel(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: number, end: number, dz: Doubt = null) {
   const fire = fireOf(st, hh),
     use = st.ECON.woodUse.map((u: number) => u * fire),
     hand = handOf(st, hh),
     cut = !hand || covered(st, hh, 'firewood'),
     left: LeftOut[] = [],
-    keep =
-      Math.max(0, hh.farmstead === null ? (hh.wood || 0) + PEAT.worth * (hh.peat || 0) : fuelFree(st, hh)) +
-      (cut ? timberOf(hh) : 0),
+    keep = Math.max(0, hh.farmstead === null ? fuelHeld(hh) : fuelFree(st, hh)) + (cut ? timberOf(hh) : 0),
     goal = targetOf(plan, 'wood')?.seasons,
     wood = f && st.villages[f.village] && st.villages[f.village].wood,
     cap = hands(st, hh) * OUTLOOK.woodTrips * st.ECON.woodPerTrip,
@@ -418,7 +418,7 @@ function hay(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numbe
       }
     }
     const target = targetOf(plan, 'hay') ? targetOf(plan, 'hay').level * W : W,
-      mow = Math.min(grass, Math.max(0, target - hh.hay - lying));
+      mow = Math.min(grass, Math.max(0, target - Stores.heldOf(hh, 'hay') - lying));
     if (mow > 0) ins.push([Math.max(c.day, Math.floor(mid)) + 1, 'meadows', mow]);
   }
   ins.sort((a, b) => a[0] - b[0]);
@@ -430,7 +430,7 @@ function hay(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numbe
       to,
       F,
       keep: 0,
-      rot: Math.max(0, hh.hay || 0),
+      rot: Math.max(0, Stores.heldOf(hh, 'hay') || 0),
       need: (d: number) => (stall(d) ? H : 0),
       loss,
       intoRot: true,
@@ -483,7 +483,7 @@ function hay(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numbe
     season: none ? null : b.season,
     seasons: [3],
     parts: {
-      store: r1(Math.max(0, hh.hay || 0)),
+      store: r1(Math.max(0, Stores.heldOf(hh, 'hay') || 0)),
       ...stallNeed(own),
       intakes: rows(ins, F),
       spoilt: r1(w.spoilt),

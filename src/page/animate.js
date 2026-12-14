@@ -459,7 +459,7 @@ function updateSettlement(dt) {
     const hh = st.households[h.f.household];
     if (!hh) continue;
     const cooking = cooks.has(hh.id);
-    const fireLit = cooking || (hh.wood > 0.5 && (winter || fireHours));
+    const fireLit = cooking || (VB['sim/stores'].heldOf(hh, 'wood') > 0.5 && (winter || fireHours));
     h.smoke += ((fireLit ? 0.55 + (cooking ? 0.3 : 0) + (winter ? 0.15 : 0) : 0) - h.smoke) * ease;
     h.fire += ((fireLit ? night : 0) - h.fire) * ease;
     const smoking = near && h.smoke > 0.02;
@@ -479,11 +479,13 @@ function updateSettlement(dt) {
     }
     h.glow.visible = glowing;
     h.glow.alpha = h.fire * 0.75 * flicker;
-    const level = hh.wood <= 0.5 ? 0 : hh.wood < 10 ? 1 : hh.wood < 22 ? 2 : 3;
+    const pile = VB['sim/stores'].heldOf(hh, 'wood'),
+      level = pile <= 0.5 ? 0 : pile < 10 ? 1 : pile < 22 ? 2 : 3;
     if (h.wood.texture !== art.wood[level]) h.wood.texture = art.wood[level];
     if (h.stack) {
       const need = Sim.winterNeed(st, hh),
-        k = hh.hay <= 0.5 ? 0 : !need || hh.hay >= 0.75 * need ? 3 : hh.hay >= 0.33 * need ? 2 : 1;
+        barn = VB['sim/stores'].heldOf(hh, 'hay'),
+        k = barn <= 0.5 ? 0 : !need || barn >= 0.75 * need ? 3 : barn >= 0.33 * need ? 2 : 1;
       if (h.stack.texture !== art.haystack[k]) h.stack.texture = art.haystack[k];
     }
     if (h.heap) {

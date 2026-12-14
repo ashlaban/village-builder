@@ -56,6 +56,8 @@ import { heldFarms } from './ownership.ts';
 import { fenceCondition, keepFence } from './belongings.ts';
 import { setStones } from './ground.ts';
 import { kind, jobs, sharedRule } from './tasks.ts';
+import { toRef } from './party.ts';
+import type { PartyRef } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -503,19 +505,20 @@ function boothSource(st: State, b: Booth) {
     f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   return Water.source(st.w, b.tile, f ? st.villages[f.village] : null);
 }
-// Booth b's fetch for the day of c, as the arguments a rule's post takes ([key, site, extra, kind, owner]: a job of the booth's own,
-// which only those who sleep there are sent to, sim/journeys), or null: its water is in, the hour is past, or no source is in reach.
+// Booth b's fetch for the day of c, as the arguments a rule's post takes ([key, site, extra, kind, owner]: a job of its maker's, as the
+// booth's raising was, which only those who sleep there are sent to, sim/journeys; a booth owns nothing, Kim 13 Dec 2026), or null: its
+// water is in, the hour is past, or no source is in reach.
 function boothFetch(
   st: State,
   b: Booth,
   c: Cal,
-): [key: string, site: number, extra: Record<string, unknown>, kind: string, owner: OwnerRef] | null {
+): [key: string, site: number, extra: Record<string, unknown>, kind: string, owner: PartyRef] | null {
   if (b.waterDay === c.day || c.hour < WORK[0] - 1 || c.hour >= EVENING) return null;
   const s = b.water || (st.booths[st.booths.indexOf(b)].water = boothSource(st, b));
   if (s.tile < 0) return null;
   const extra: Record<string, unknown> = { dest: b.tile, boothId: b.id };
   if (s.cls === FRESH.MARSH) extra.poor = true;
-  return [`boothwater:o${b.id}`, s.tile, extra, 'boothwater', { type: 'booth', id: b.id }];
+  return [`boothwater:o${b.id}`, s.tile, extra, 'boothwater', toRef('pawn', b.maker)];
 }
 VB.counter(
   'boothWater',
@@ -1040,7 +1043,7 @@ function shareWood(st: State, plot: ProjectPlan, left: number) {
   }
   for (const [hh] of [...by].sort((a, b) => b[1] - a[1] || a[0].id - b[0].id)) {
     if (left <= 0) break;
-    const n = Math.min(left, Math.max(0, ECON.woodWinter - hh.wood));
+    const n = Math.min(left, Math.max(0, ECON.woodWinter - Stores.heldOf(hh, 'wood')));
     if (n > 0) {
       Stores.put(st, hh, 'wood', n, 'plot');
       left -= n;

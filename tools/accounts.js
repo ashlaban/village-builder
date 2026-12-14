@@ -243,7 +243,7 @@ function report(VB, st, opts = {}) {
     return s;
   }
   function householdGrain(hh) {
-    let n = Stores.grainOf(hh) + (hh.flour || 0);
+    let n = Stores.grainOf(hh) + (hh.goods.flour || 0);
     for (const x of hh.unthreshed || []) n += x;
     return n;
   }
@@ -253,7 +253,6 @@ function report(VB, st, opts = {}) {
     let sheaves = 0;
     for (const x of hh.unthreshed || []) sheaves += x;
     into('sheaves', sheaves);
-    for (const [g, k] of HELD) into(g, hh[k] || 0);
     for (const [g, n] of Object.entries(hh.goods || {})) into(g, n || 0);
     for (const k in hh.stone || {}) into('stone', hh.stone[k]); // the heap by rock (heldOf refuses a closing household)
     if (hh.cloth)
@@ -266,7 +265,7 @@ function report(VB, st, opts = {}) {
     for (const l of hh.larder || []) into(l.kind, l.n);
   }
   function householdFood(hh) {
-    let n = Stores.grainOf(hh) + (hh.flour || 0) + (hh.goods.fish || 0);
+    let n = Stores.grainOf(hh) + (hh.goods.flour || 0) + (hh.goods.fish || 0);
     for (const b of hh.fresh || []) n += b.qty;
     for (const l of hh.larder || []) n += l.n;
     for (const x of hh.unthreshed || []) n += x;
@@ -535,7 +534,7 @@ function spread(VB, st, hungry0, produce) {
     const need = dailyNeed(st, h);
     if (!(need > 0)) continue;
     ratio.push((produce.get(h.id) || 0) / (need * YEAR_DAYS));
-    let held = Stores.grainOf(h) + (h.flour || 0) + (h.goods.fish || 0) + (h.meals || 0);
+    let held = Stores.grainOf(h) + (h.goods.flour || 0) + (h.goods.fish || 0) + (h.goods.meals || 0);
     for (const b of h.fresh || []) held += b.qty;
     for (const l of h.larder || []) held += l.n;
     for (const x of h.unthreshed || []) held += x;
@@ -665,16 +664,6 @@ function hoursShare(share) {
   }
   return out;
 }
-// The stores' fields of a household that hold a good as one number, by the good the ledger names (sim/stores field); the goods of the one
-// store by name (household.goods) are read beside them
-const HELD = [
-  ['hay', 'hay'], // the barn's (VB-1706)
-  ['flour', 'flour'],
-  ['meals', 'meals'],
-  ['wood', 'wood'],
-  ['timber', 'timber'],
-  ['peat', 'peat'],
-];
 // an account's nested lines back to their flat keys ({in: {felling: 3}} -> {'in.felling': 3})
 const flatLines = (tree) => Object.fromEntries(flat(tree));
 function sumLines(list) {

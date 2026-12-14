@@ -79,7 +79,7 @@ function kindOn(st: State, id: number) {
   const d = st.daysToday;
   if (!d || d.day !== today(st)) return null;
   const e = d.by[id];
-  return e && e[1] < OUTER.hours - 1e-9 ? obligationAt(st, e[0]).creditor.kind : null;
+  return e && e[1] < OUTER.hours - 1e-9 ? obligationAt(st, e[0]).creditor.type : null;
 }
 // Pawn id's duty today is over before its hours (a routine's work done, its days released, VB-1768): nothing more is booked.
 function release(st: State, id: number) {

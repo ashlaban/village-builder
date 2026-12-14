@@ -25,9 +25,9 @@ function defaulted(owes = 50) {
   const [a, b] = st.households.filter((h) => !h.dissolved && h.holder !== null);
   const id = Obligations.create(st, {
     kind: 'loan',
-    debtor: { kind: 'household', id: a.id },
-    creditor: { kind: 'household', id: b.id },
-    enforcer: { kind: 'village', id: st.farmsteads[a.farmstead].village },
+    debtor: { type: 'household', id: a.id },
+    creditor: { type: 'household', id: b.id },
+    enforcer: { type: 'village', id: st.farmsteads[a.farmstead].village },
     owes: { rations: owes },
     lent: 40,
     due: harvestAfter(st.t),
@@ -158,9 +158,9 @@ const setPaid = (st, v, how) => (st.cenv.settlements[v].practice[C.IDX.debtsPaid
 function another(st, a, b, owes) {
   const id = Obligations.create(st, {
     kind: 'loan',
-    debtor: { kind: 'household', id: a.id },
-    creditor: { kind: 'household', id: b.id },
-    enforcer: { kind: 'village', id: st.farmsteads[a.farmstead].village },
+    debtor: { type: 'household', id: a.id },
+    creditor: { type: 'household', id: b.id },
+    enforcer: { type: 'village', id: st.farmsteads[a.farmstead].village },
     owes: { rations: owes },
     lent: owes,
     due: harvestAfter(st.t),
@@ -290,9 +290,9 @@ function another(st, a, b, owes) {
   st.villages[v].alderman = b.holder; // the store's agent, who calls the days
   const id = Obligations.create(st, {
     kind: 'loan',
-    debtor: { kind: 'household', id: a.id },
-    creditor: { kind: 'village', id: v },
-    enforcer: { kind: 'village', id: v },
+    debtor: { type: 'household', id: a.id },
+    creditor: { type: 'village', id: v },
+    enforcer: { type: 'village', id: v },
     owes: { rations: 100 },
     lent: 80,
     due: harvestAfter(st.t),

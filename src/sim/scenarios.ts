@@ -891,7 +891,7 @@ function makeState(
   seedOwners(st);
   refreshRoles(st);
   buildHours(st); // VB-286: the walking hours between the villages' greens
-  for (const hh of st.households) hh.meals = 2 * dailyNeed(st, hh); // two days of meals to start with
+  for (const hh of st.households) hh.goods.meals = 2 * dailyNeed(st, hh); // two days of meals to start with
   for (const hh of st.households) startQuern(st, hh); // each with its hand quern (VB-009)
   for (const a of st.agents) if (!st.pawns[a.id].died) placeAtHome(st, a);
   recordBefore(st);

@@ -46,6 +46,7 @@ import { setStones } from './ground.ts';
 import { sharedRule } from './tasks.ts';
 import { atLeast, ofAge } from './ages.ts';
 import * as Land from './land.ts';
+import { toRef } from './party.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -144,7 +145,7 @@ const staked = (s: Site): s is StakedSite => s.farm === undefined;
 const byId = (st: State, id: number) => (st.sites || []).find((s) => s.id === id) || null;
 // The tiles of a site a stake or a house move holds: its house, and its field where it has one.
 const tilesOf = (s: Site): number[] => (s.field === null ? [s.house] : [s.house, s.field]);
-const leaderClaim = (s: StakedSite) => ({ type: 'pawn', id: s.leader });
+const leaderClaim = (s: StakedSite) => toRef('pawn', s.leader);
 const ownerOf = (st: State, s: Site): OwnerRef | null => {
   if (!staked(s)) {
     const f = st.farmsteads[s.farm];

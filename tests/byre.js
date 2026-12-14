@@ -28,7 +28,7 @@ const culled = (st, hh) =>
 // --- short hay: hay for the cattle but not the sheep; the 4 ewes go, then the oldest cow; the bull, the ram and the oxen stay
 let st = fresh(),
   hh = st.households[0];
-hh.hay = 120;
+hh.goods.hay = 120;
 Y.autumnCount(st, hh);
 let c = culled(st, hh).sort().join(',');
 check(c === 'cow,ewe,ewe,ewe,ewe', `short hay: culled ${c}, wanted 4 ewes and a cow`);
@@ -39,7 +39,7 @@ check(
   'short hay: not the oldest cow',
 );
 const kept = Y.animals(st, hh).reduce((s, a) => s + a.hay * a.n, 0) * Sim.HERD.stallDays * Sim.HERD.margins.hay;
-check(kept <= hh.hay, `short hay: the kept animals need ${kept.toFixed(1)}, more than the hay ${hh.hay}`);
+check(kept <= hh.goods.hay, `short hay: the kept animals need ${kept.toFixed(1)}, more than the hay ${hh.goods.hay}`);
 check(!checkState(st).length, 'short hay: ' + checkState(st).slice(0, 3).join('; '));
 
 // --- the byre's room: 8 cattle with plenty of hay; the two heifers go, nobody else
@@ -47,7 +47,7 @@ st = fresh();
 hh = st.households[0];
 const herd = H.herdOf(st, hh, 'cattle');
 for (let k = 0; k < 3; k++) H.addHead(st, herd, 'f', st.t - 1.5 * Sim.YEAR, 'heifer');
-hh.hay = 1000;
+hh.goods.hay = 1000;
 Y.autumnCount(st, hh);
 c = culled(st, hh)
   .filter((k) => k !== 'ewe')
@@ -58,7 +58,7 @@ check(c === 'heifer,heifer', `byre: culled ${c}, wanted 2 heifers to bring 8 cat
 // --- no hay in the byre: an emergency slaughter, lean; unslaughtered, an animal dies on the second unfed day
 st = fresh();
 hh = st.households[2];
-hh.hay = 0;
+hh.goods.hay = 0;
 const before = H.herdOf(st, hh, 'cattle').head.length;
 Y.byreDay(st, cal(40));
 check(
@@ -101,7 +101,7 @@ check(
 st = fresh();
 hh = st.households[3];
 hh.grain = { barley: 0 };
-hh.meals = 0;
+hh.goods.meals = 0;
 hh.larder = [];
 L.addFood(st, hh, 'salt meat', 10, 40);
 const hungry = hh.hungryDays;
@@ -203,7 +203,7 @@ check(!checkState(st).length, 'founders after 3 years: ' + checkState(st).slice(
     flock = H.herdOf(s, h0, 'sheep');
   flock.ewes = 200000;
   flock.lambs = 100000;
-  h0.hay = 50;
+  h0.goods.hay = 50;
   Y.emergency(s, h0, cal(40));
   const left = Y.animals(s, h0).reduce((n, a) => n + a.hay * a.n, 0) * (47 - 40 + Sim.HERD.stall[1]),
     lots = flock.cull.length; // the stall days left after doy 40
@@ -212,14 +212,14 @@ check(!checkState(st).length, 'founders after 3 years: ' + checkState(st).slice(
     `emergency: ${lots} cull entries for a flock of 300,000, wanted a lot a kind`,
   );
   check(
-    left <= h0.hay + 1e-6 &&
+    left <= h0.goods.hay + 1e-6 &&
       culled(s, h0).filter((k) => k === 'ewe' || k === 'lamb').length ===
         300000 +
           flock.rams -
           Y.animals(s, h0)
             .filter((a) => a.sheep)
             .reduce((n, a) => n + a.n, 0),
-    `emergency: what is kept needs ${left}, the hay is ${h0.hay}`,
+    `emergency: what is kept needs ${left}, the hay is ${h0.goods.hay}`,
   );
   check(!checkState(s).length, 'emergency by lots: ' + checkState(s).slice(0, 3).join('; '));
   const jobs = Y.byreJobs(s, h0, cal(40)).filter((j) => j[1] === 'slaughter' && j[2].herd === flock);
@@ -232,7 +232,7 @@ check(!checkState(st).length, 'founders after 3 years: ' + checkState(st).slice(
     e.lot === n - 1 && flock.cull.includes(e) && flock.ewes + flock.lambs === ewes - 1,
     'slaughter of one of a lot: the lot is one fewer',
   );
-  s.households[0].hay = 0;
+  s.households[0].goods.hay = 0;
   flock.cull = [];
   Y.autumnCount(s, h0);
   check(flock.cull.length <= 5, `autumn count: ${flock.cull.length} cull entries for a flock past its hay`);

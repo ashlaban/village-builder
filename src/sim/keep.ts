@@ -51,7 +51,7 @@ function meeting(st: State, s: Village) {
     by = optOf(st, s.id);
   const last = v.keep && v.keep.year < cal(st.t).year ? v.keep : null;
   if (v.keepBy !== undefined && v.keepBy !== null && (v.keepBy !== hhA || by !== 'days'))
-    for (const o of Obligations.due(st, { kind: 'household', id: v.keepBy }, 'creditor', 'days'))
+    for (const o of Obligations.due(st, { type: 'household', id: v.keepBy }, 'creditor', 'days'))
       if (o.source === 'keep') Obligations.lapse(st, o.id, 'the alderman is not kept with days any more');
   v.keepBy = by === 'days' ? hhA : null;
   if (last) {
@@ -62,7 +62,7 @@ function meeting(st: State, s: Village) {
   if (hhA === null || by !== 'days') return;
   const b = bookOf(st, v);
   for (const hh of payers(st, v, hhA)) {
-    const live = Obligations.due(st, { kind: 'household', id: hhA }, 'creditor', 'days').some(
+    const live = Obligations.due(st, { type: 'household', id: hhA }, 'creditor', 'days').some(
       (o: Obligation) => o.source === 'keep' && o.debtor.id === hh.id,
     );
     if (live) continue;
@@ -73,7 +73,7 @@ function meeting(st: State, s: Village) {
       actor: holder,
       verb: 'levy',
       args: {
-        debtor: { kind: 'household', id: hh.id },
+        debtor: { type: 'household', id: hh.id },
         source: 'keep',
         days: OFFICE.keepDays,
         due: st.t + YEAR - DAY,

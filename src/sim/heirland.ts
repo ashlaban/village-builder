@@ -111,8 +111,8 @@ function layRents(st: State) {
     if (t.owner.type === 'pawn' && !st.pawns[t.owner.id].alive) continue;
     Obligations.create(st, {
       kind: 'rent',
-      debtor: { kind: 'household', id: hh.id },
-      creditor: { kind: t.owner.type, id: t.owner.id },
+      debtor: { type: 'household', id: hh.id },
+      creditor: { type: t.owner.type, id: t.owner.id },
       owes: { rations: t.rent },
     });
     VB.count.rentsLaid++;
@@ -127,7 +127,7 @@ on('died', 'sim/heirland', (st: State, { pawn }) => {
         Own.end(st, key, 'its owner died');
         st.farmDirty.add(t.farm);
       }
-  for (const o of [...Obligations.due(st, { kind: 'pawn', id: pawn }, 'creditor', 'rent')])
+  for (const o of [...Obligations.due(st, { type: 'pawn', id: pawn }, 'creditor', 'rent')])
     Obligations.lapse(st, o.id, 'the one owed has died');
 });
 // At the moving round: each rent is paid from its debtor's grain above its reserve (the seed and the winter's food), as a share is
@@ -149,7 +149,7 @@ function payRent(st: State, carry: (from: Household, to: Household, n: number) =
       const reserve = SHARES.reserveBase + hh.members.length * SHARES.reservePerMember,
         pay = Math.floor(Math.min(Obligations.left(o), Math.max(0, Stores.grainOf(hh) - reserve)));
       if (pay <= 0) continue;
-      const p = creditor.kind === 'pawn' ? st.pawns[creditor.id] : null;
+      const p = creditor.type === 'pawn' ? st.pawns[creditor.id] : null;
       if (!p || p.household === null) continue;
       if (p.household === hh.id)
         Obligations.fulfil(st, o.id, pay, { kind: 'rent', pawn: p.id }, { from: hh, to: p, good: 'grain' });

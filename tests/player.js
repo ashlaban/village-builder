@@ -116,7 +116,7 @@ const FARMER = 0,
     VB['sim/steps'].giveDuty(st, st.plans.households.get(0), 'wood', SON);
     // the woodpile out and the grain plenty: the trip's worth (sim/value) above the hoeing's (food counts above warmth)
     VB['sim/stores'].put(st, hh, 'grain', 2000, { kind: 'harvest' }, { barley: 2000 });
-    VB['sim/stores'].take(st, hh, 'wood', hh.wood, 'burn');
+    VB['sim/stores'].take(st, hh, 'wood', hh.goods.wood, 'burn');
     Sim.advance(st, 0.6);
   };
   assert.ok(SON !== undefined && hoes(st, SON), 'a grown child hoes');
@@ -136,7 +136,7 @@ const FARMER = 0,
 // next cook is called.
 {
   const hungry = (st) => {
-    st.households[0].meals = 0;
+    st.households[0].goods.meals = 0;
     Sim.advance(st, 0.6);
   };
   const plain = make(7.5),

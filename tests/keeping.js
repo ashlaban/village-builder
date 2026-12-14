@@ -96,9 +96,9 @@ check(
       hh.larder[0].until === st.t + FOODS['salt meat'].keeps * DAY,
     'salt meat keeps',
   );
-  hh.meals = 0;
+  hh.goods.meals = 0;
   hh.fresh = [];
-  hh.flour = 0;
+  hh.goods.flour = 0;
   hh.grain = {}; // nothing else to eat: the salt meat is eaten
   const eaten0 = sum('meal', 'salt meat');
   feedHousehold(st, hh);

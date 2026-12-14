@@ -225,7 +225,7 @@ const unctl = (st) => {
     // that list (Kim, 3 Dec: one timetable; sim/ahead layAway)
     Sim.plan(c, head, 'hand', { i: 1, hand: wife });
     const e = Sim.agenda(c, head).plan[1],
-      row = Sim.strip(c, { kind: 'household', id: hh.id }, 'today', head).rows.find((r) => r.id === wife),
+      row = Sim.strip(c, { type: 'household', id: hh.id }, 'today', head).rows.find((r) => r.id === wife),
       L = row && row.list ? row.list.entries.filter((x) => !x.side) : [],
       hers = L.find((x) => x.key === e.key),
       from = hers ? hers.start.mid : L.length ? L[L.length - 1].end.mid : 0,

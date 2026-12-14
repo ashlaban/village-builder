@@ -106,13 +106,13 @@ for (let d = 0; d <= days + 1 && st.away.length; d++) {
   if (save.at === null) save.at = JSON.parse(JSON.stringify(Sim.save(st)));
   // at midnight she eats from what she carries, and her new household's meal leaves her out
   to(st, 0);
-  home.meals = 0;
+  home.goods.meals = 0;
   Stores.put(st, home, 'meals', 40, 'cooking');
   const others = home.members.filter((id) => id !== bride).reduce((s, id) => s + (st.pawns[id].age >= 14 ? 1 : 0.5), 0);
   feedHousehold(st, home);
   assert.ok(
-    Math.abs(40 - home.meals - others) < 1e-9,
-    `the household's meal is the others' (${40 - home.meals} of ${others})`,
+    Math.abs(40 - home.goods.meals - others) < 1e-9,
+    `the household's meal is the others' (${40 - home.goods.meals} of ${others})`,
   );
   assert.strictEqual(
     st.pawns[bride].hungerLog[st.pawns[bride].hungerLog.length - 1],

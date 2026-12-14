@@ -82,10 +82,10 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
         hh = st.households[st.pawns[window.__storesTest.played()].household],
         O = Sim.supplyOutlook(st, hh.id);
       if (!O.hay || O.hay.state === 'none' || !(O.hay.parts.need[0] > 0)) return null;
-      const keep = hh.hay;
-      hh.hay = 0;
+      const keep = hh.goods.hay;
+      hh.goods.hay = 0;
       const a = window.__storesTest.alerts().find((x) => x.k === 'store-hay');
-      hh.hay = keep;
+      hh.goods.hay = keep;
       const b = window.__storesTest.alerts().find((x) => x.k === 'store-hay' && x.level === 2);
       return { level: a ? a.level : -1, line: a ? a.line : '', after: !!b };
     });

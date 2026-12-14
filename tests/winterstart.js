@@ -74,11 +74,11 @@ for (const sc of ['founders', 'solo', 'heirs', 'populous']) {
     );
     for (const k of Object.keys(hs.grain))
       if (k !== 'barley') assert.strictEqual(hh.grain[k], hs.grain[k], `${sc}: household ${id}'s ${k}`);
-    assert.strictEqual(hh.wood, hs.wood, `${sc}: household ${id}'s wood`);
+    assert.strictEqual(hh.goods.wood, hs.goods.wood, `${sc}: household ${id}'s wood`);
     const hay = Math.round(Herds.householdHay(st, hh) * DAYS * HERD.startMargin);
     assert(
-      Math.abs(hh.hay - (hs.hay + hay)) <= 1,
-      `${sc}: household ${id}'s hay, 8 stall days more (${hs.hay} to ${hh.hay})`,
+      Math.abs(hh.goods.hay - (hs.goods.hay + hay)) <= 1,
+      `${sc}: household ${id}'s hay, 8 stall days more (${hs.goods.hay} to ${hh.goods.hay})`,
     );
   }
   assert.deepStrictEqual(checkState(st), [], `${sc}: sound at the start`);

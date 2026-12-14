@@ -159,7 +159,7 @@ function world(playHead) {
   for (const hd of H.herdsOf(st, hh)) if ('head' in hd) hd.head = hd.head.filter((h) => h.kind !== 'cow');
   const sheep = H.herdOf(st, hh, 'sheep') || H.makeHerd(st, hh, 'sheep');
   sheep.ewes = 4;
-  hh.hay = 1e6;
+  hh.goods.hay = 1e6;
   const n = VB['sim/droving'].startHerd(st, hh, other);
   check(n === 2, `no cow, two ewes given (${n})`);
 }

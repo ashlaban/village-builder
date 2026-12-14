@@ -212,9 +212,9 @@ Rules.contribute({
   tunables: ['TOOLS.mendIron', 'TOOLS.mend'],
   value: Targets.lackWorth('iron', ironOf),
 });
-// The firewood the household may burn in the pit: its pile less what a project holds back.
-const freeWood = (st: State, hh: Household) => (hh.wood || 0) - Stores.reserved(st, hh, 'wood');
-const canSmelt = (st: State, hh: Household) => Stores.heldOf(hh, 'bogOre') >= IRON.ore && freeWood(st, hh) >= IRON.wood;
+// Ore and free firewood (the pile less what a project holds back, sim/stores freeOf) enough for a smelting.
+const canSmelt = (st: State, hh: Household) =>
+  Stores.heldOf(hh, 'bogOre') >= IRON.ore && Stores.freeOf(st, hh, 'wood') >= IRON.wood;
 // A smelting finished: the ore and the wood are taken and a bloom put in the store; none if either was used meanwhile.
 function smelted(st: State, hh: Household) {
   if (!canSmelt(st, hh)) return 0;

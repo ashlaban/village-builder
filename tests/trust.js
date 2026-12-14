@@ -74,7 +74,7 @@ function loneCase(st) {
 const starve = (st) => {
   for (const hh of st.households) {
     if (!hh.dissolved) hh.grain = { barley: seedReserve(st, hh) };
-    hh.meals = 0;
+    hh.goods.meals = 0;
   }
   for (const v of st.villages) v.grain = {};
 };

@@ -35,7 +35,7 @@ import * as M_sim_gifts from './gifts.ts';
 import { harvestAfter } from './loans.ts';
 import { avradOf } from './soil.ts';
 import { declareDecision } from './decisions.ts';
-import { toRef, party } from './party.ts';
+import { toRef, party, fromKey } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -124,7 +124,7 @@ const keepOf = (st: State, id: number): KeepObligation | null => {
 // The pawn who acts for a party (sim/party): a household's holder, a village's alderman, a pawn itself; null for none living
 const agentFor = (st: State, ref: PartyRef) => party(st, ref).actor;
 const nameOfParty = (st: State, party: PartyRef) =>
-  party.kind === 'village' ? `${st.villages[party.id].name}'s store` : hhName(st, st.households[party.id]);
+  party.type === 'village' ? `${st.villages[party.id].name}'s store` : hhName(st, st.households[party.id]);
 // The debtor household's holder, or null
 const debtorHolder = (st: State, o: Obligation) => {
   const hh = st.households[o.debtor.id];
@@ -222,7 +222,8 @@ VB.counter(
   'Debts written off after CASE.writeOff refusals at a hearing (sim/enforcement; Kim, 13 Dec 2026)',
 );
 function extendLoan(st: State, o: Obligation, refused = false) {
-  if (refused) {
+  // a hearing's refusal counts toward the write-off only for a debtor unable to pay, never one that withheld what it could (sim/loans)
+  if (refused && !o.withheld) {
     const n = (o.extensions ?? 0) + 1;
     if (n > CASE.writeOff) {
       writeOff(st, o);
@@ -349,7 +350,7 @@ function lean(st: State, id: number, q: Question) {
   if (
     !q.keep &&
     p.household !== null &&
-    Obligations.due(st, { kind: 'household', id: p.household }, 'debtor').some(
+    Obligations.due(st, { type: 'household', id: p.household }, 'debtor').some(
       (o: Obligation) => o.kind !== 'keep' && o.kind !== 'order',
     )
   )
@@ -393,17 +394,17 @@ function labour(st: State, o: Obligation) {
   return days;
 }
 const partyOf = (ref: PartyRef): Party => {
-  if (ref.kind !== 'household' && ref.kind !== 'village' && ref.kind !== 'pawn')
-    throw new Error(`partyOf: a ${ref.kind} cannot own land`);
-  return { type: ref.kind, id: ref.id };
+  if (ref.type !== 'household' && ref.type !== 'village' && ref.type !== 'pawn')
+    throw new Error(`partyOf: a ${ref.type} cannot own land`);
+  return { type: ref.type, id: ref.id };
 };
-const sameParty = (p: OwnerRef | null | undefined, ref: PartyRef) => !!p && p.type === ref.kind && p.id === ref.id;
+const sameParty = (p: OwnerRef | null | undefined, ref: PartyRef) => !!p && p.type === ref.type && p.id === ref.id;
 // The field debt o may take of its debtor's farm, or null: the fields the debtor owns and works there and not split off (a field
 // already let or taken has its own title), the one of least worth (soil, then id); `last` when it is the farm's last, which passes with
 // the house and yard (the farm's own title).
 function fieldToTake(st: State, o: Obligation) {
   const hh = st.households[o.debtor.id];
-  if (!hh || hh.dissolved || hh.farmstead === null || o.creditor.kind === 'pawn') return null;
+  if (!hh || hh.dissolved || hh.farmstead === null || o.creditor.type === 'pawn') return null;
   const f = st.farmsteads[hh.farmstead],
     farm = st.titles && st.titles.get(f.house);
   if (farm && !sameParty(farm.owner, o.debtor)) return null;
@@ -459,7 +460,7 @@ function remedy(st: State, o: Obligation, unworked: boolean) {
   const hh = st.households[o.debtor.id],
     how = inForce(st, 'debtsPaid', villageOfHh(st, hh));
   // A village store's debt is paid in days of work only (Kim, 13 Dec 2026): land taken for a debt goes to households, never a village.
-  if (o.creditor.kind !== 'village' && (how === 'land' || (how === 'labourLand' && unworked))) {
+  if (o.creditor.type !== 'village' && (how === 'land' || (how === 'labourLand' && unworked))) {
     const field = foreclose(st, o);
     if (field) return { field };
   }
@@ -520,7 +521,7 @@ function hear(st: State, s: Village, people: Pawn[]) {
     const creditor = agentFor(st, o.creditor),
       debtor = debtorHolder(st, o),
       aside = inForce(st, 'ownCause', s.id) === 'aside',
-      parties = new Set([o.debtor.id, o.creditor.kind === 'household' ? o.creditor.id : -1]),
+      parties = new Set([o.debtor.id, o.creditor.type === 'household' ? o.creditor.id : -1]),
       voices = people
         .filter((p: Pawn) => voiceOf(st, p, s) > 0 && !(aside && p.household !== null && parties.has(p.household)))
         .map((p: Pawn) => p.id);
@@ -596,7 +597,7 @@ function hearKeep(st: State, s: Village, people: Pawn[], o: KeepObligation) {
       VB.count.farmsReclaimed++;
       txt = `${head} upheld${votes}; pressed ${o.pressed} years running, ${hhName(st, hh)} is given back to ${fullName(st.pawns[back])}.`;
       const sp = spouseOf(st, back);
-      for (const k of [...Obligations.due(st, { kind: 'household', id: hh.id }, 'debtor', 'keep')])
+      for (const k of [...Obligations.due(st, { type: 'household', id: hh.id }, 'debtor', 'keep')])
         if (k.creditor.id === back || k.creditor.id === sp) {
           drop(st, k.id);
           Obligations.lapse(st, k.id, 'the farm was given back to its old holder');
@@ -624,7 +625,7 @@ VB.counter(
   'Days a retired pawn went short while its store held its ration (sim/enforcement, VB-1315)',
 );
 on('keepShort', 'sim/enforcement', (st: State, d) => {
-  const o = Obligations.due(st, { kind: 'pawn', id: d.pawn }, 'creditor', 'keep').find(
+  const o = Obligations.due(st, { type: 'pawn', id: d.pawn }, 'creditor', 'keep').find(
     (x) => x.debtor.id === d.household,
   );
   if (!o) return;
@@ -649,7 +650,7 @@ M_sim_registry.contribute({
 // The keep ends at its pawn's death
 on('died', 'sim/enforcement', (st: State, d) => {
   if (!st.obligationsBy) return;
-  for (const o of [...Obligations.due(st, { kind: 'pawn', id: d.pawn }, 'creditor', 'keep')]) {
+  for (const o of [...Obligations.due(st, { type: 'pawn', id: d.pawn }, 'creditor', 'keep')]) {
     drop(st, o.id);
     Obligations.lapse(st, o.id, 'the one kept has died');
   }
@@ -693,7 +694,7 @@ on('debtUnworked', 'sim/enforcement', (st: State, d) => {
   const hh = st.households[o.debtor.id];
   if (!hh || hh.dissolved || villageOfHh(st, hh) === null) return;
   if (inForce(st, 'debtsPaid', villageOfHh(st, hh)) !== 'labourLand') return;
-  if (o.creditor.kind === 'village') return; // a village store's debt takes no land (Kim, 13 Dec 2026)
+  if (o.creditor.type === 'village') return; // a village store's debt takes no land (Kim, 13 Dec 2026)
   if (Obligations.left(o) < TENANCY.least - 1e-9 || !fieldToTake(st, o)) return;
   const by = agentFor(st, o.creditor);
   if (by === null) return;
@@ -709,11 +710,11 @@ function payRents(st: State) {
   if (!st.obligationsBy) return;
   const Stores = M_sim_stores;
   for (const k of Object.keys(st.obligationsBy.creditor)) {
-    const [kind, id] = k.split(':');
+    const creditor = fromKey(k);
     // a household's, or a village's (its store's loan foreclosed: the rent is hauled to the green, as a loan repaid to it is)
-    if (kind !== 'household' && kind !== 'village') continue;
-    const to = kind === 'household' ? st.households[+id] : st.villages[+id];
-    for (const o of [...Obligations.due(st, { kind, id: +id }, 'creditor', 'rent')]) {
+    if (creditor.type !== 'household' && creditor.type !== 'village') continue;
+    const to = creditor.type === 'household' ? st.households[creditor.id] : st.villages[creditor.id];
+    for (const o of [...Obligations.due(st, creditor, 'creditor', 'rent')]) {
       VB.count.rentsWeighed++;
       const hh = st.households[o.debtor.id];
       if (!hh || hh.dissolved || ('farmstead' in to && to.dissolved)) {
@@ -743,7 +744,7 @@ const headHh = (st: State, id: number): Household | null => {
 };
 // The rents household hh is owed that are still unpaid after a rent day and not on a meeting's agenda
 const rentsUnpaid = (st: State, hh: Household) =>
-  Obligations.due(st, { kind: 'household', id: hh.id }, 'creditor', 'rent').filter(
+  Obligations.due(st, { type: 'household', id: hh.id }, 'creditor', 'rent').filter(
     (o: Obligation) =>
       Obligations.isLive(o) && Obligations.left(o) > 0 && !caseOf(st, o.id) && !!st.households[o.debtor.id],
   );
@@ -769,7 +770,7 @@ declareDecision('forgiveRent', {
         o.kind === 'rent' &&
         Obligations.isLive(o) &&
         o.creditor.id === hh.id &&
-        o.creditor.kind === 'household';
+        o.creditor.type === 'household';
     return [{ k: 'rent unpaid', sort: 'position', have: owed ? 1 : 0, need: 1, unit: '', met: owed }];
   },
   weigh: (st, id, a: any) => {
@@ -810,4 +811,5 @@ export {
   fieldToTake,
   foreclose,
   payRents,
+  extendLoan,
 };

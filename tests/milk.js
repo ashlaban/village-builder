@@ -178,12 +178,12 @@ check(h2, 'no household with milk in the larder on a summer evening');
 if (h2) {
   const m0 = L.larderOf(h2, 'milk'),
     b0 = L.larderOf(h2, 'butter'),
-    g0 = Sim.grainOf(h2) + h2.meals,
+    g0 = Sim.grainOf(h2) + h2.goods.meals,
     need = dailyNeed(s2, h2),
     sp0 = h2.spoilt || 0,
-    meals0 = h2.meals;
+    meals0 = h2.goods.meals;
   Sim.advance(s2, 4.5);
-  const used = g0 - (Sim.grainOf(h2) + h2.meals) - ((h2.spoilt || 0) - sp0); // grain that spoiled in store overnight is not eaten
+  const used = g0 - (Sim.grainOf(h2) + h2.goods.meals) - ((h2.spoilt || 0) - sp0); // grain that spoiled in store overnight is not eaten
   check(L.larderOf(h2, 'milk') < 1e-9, 'fresh milk left after the meal');
   // what meals do not cover is grain eaten uncooked, at 1 / ECON.uncooked a ration (VB-119, VB-327)
   const rest = need - m0 - b0, // the larder's butter is eaten with it

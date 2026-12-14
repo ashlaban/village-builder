@@ -46,11 +46,11 @@ const QUANTITIES = [
     of: 'household',
     name: 'meals',
     unit: 'rations',
-    fields: ['household.meals'],
+    fields: ['household.goods.meals'],
     good: 'meals',
     holder: 'household',
     kinds: ['cook'],
-    covers: ['household.cookDay'],
+    covers: ['household.cookDay', 'household.goods'], // the goods' one record, its rows by good below
     none: 'the household eats its gathered food as it is, then its grain uncooked, a ration of it feeding ECON.uncooked (0.75; sim/hunger, VB-119, VB-327)',
   },
   {
@@ -58,7 +58,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'flour',
     unit: 'rations',
-    fields: ['household.flour'],
+    fields: ['household.goods.flour'],
     good: 'flour',
     holder: 'household',
     kinds: ['grind'],
@@ -104,7 +104,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'fish by the drying rack',
     unit: 'rations',
-    fields: ['household.goods'],
+    fields: ['household.goods.fish'],
     good: 'fish',
     holder: 'household',
     kinds: ['rackfish', 'fish'], // fish: the catch for the pot beyond what is eaten before it spoils (sim/drying, VB-388)
@@ -115,7 +115,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'the woodpile',
     unit: 'loads',
-    fields: ['household.wood'],
+    fields: ['household.goods.wood'],
     good: 'wood',
     holder: 'household',
     kinds: ['firewood'],
@@ -126,7 +126,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'timber home, not yet cut',
     unit: 'loads',
-    fields: ['household.timber'],
+    fields: ['household.goods.timber'],
     good: 'timber',
     holder: 'household',
     kinds: ['wood', 'firewood'],
@@ -172,7 +172,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'clay and bog iron ore',
     unit: 'loads',
-    fields: ['household.goods'],
+    fields: ['household.goods.clay', 'household.goods.bogOre'],
     good: 'clay',
     goods: ['clay', 'bogOre'],
     holder: 'household',
@@ -185,7 +185,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'the peat stack',
     unit: 'units',
-    fields: ['household.peat', 'household.peatCut'],
+    fields: ['household.goods.peat', 'household.peatCut'],
     good: 'peat',
     holder: 'household',
     kinds: ['dig'],
@@ -196,7 +196,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'tar',
     unit: 'barrels',
-    fields: ['household.goods'],
+    fields: ['household.goods.tar'],
     good: 'tar',
     holder: 'household',
     kinds: ['tarburn'],
@@ -221,7 +221,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'hay in the barn',
     unit: 'units',
-    fields: ['household.hay'],
+    fields: ['household.goods.hay'],
     kinds: ['hay'],
     losses: ['sim/byre:spoilHay'],
     covers: ['household.haySpoilt', 'household.fodderDay'],
@@ -241,7 +241,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'salt',
     unit: 'measures',
-    fields: ['household.goods'],
+    fields: ['household.goods.salt'],
     good: 'salt',
     holder: 'household',
     kinds: ['saltboil'],
@@ -253,7 +253,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'pots',
     unit: 'pots',
-    fields: ['household.goods'],
+    fields: ['household.goods.pot'],
     good: 'pot',
     holder: 'household',
     kinds: ['fire', 'breakpots'],
@@ -264,7 +264,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'iron',
     unit: 'blooms',
-    fields: ['household.goods'],
+    fields: ['household.goods.iron'],
     good: 'iron',
     holder: 'household',
     kinds: ['smelt', 'mendtools', 'forge'],
@@ -276,7 +276,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'fence poles',
     unit: 'poles',
-    fields: ['household.goods'],
+    fields: ['household.goods.poles'],
     kinds: ['poles', 'mend'],
     none: 'a fence stretch is patched to POLES.patch, not mended whole, and wears below its mending mark again sooner (sim/ironwork mendTo, VB-121)',
   },
@@ -285,7 +285,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'hides',
     unit: 'hides',
-    fields: ['household.goods'],
+    fields: ['household.goods.hide'],
     good: 'hide',
     holder: 'household',
     kinds: ['hunt', 'slaughter'],
@@ -296,7 +296,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'shoes',
     unit: 'pairs (by the wear left)',
-    fields: ['household.goods'],
+    fields: ['household.goods.shoes'],
     good: 'shoes',
     holder: 'household',
     kinds: ['cobble', 'wear'],
@@ -316,7 +316,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'fleeces',
     unit: 'fleeces',
-    fields: ['household.goods'],
+    fields: ['household.goods.wool'],
     kinds: ['shear', 'spin'],
     none: 'nothing is spun: the yarn and the cloth are not made (sim/textile, VB-362)',
   },
@@ -325,7 +325,7 @@ const QUANTITIES = [
     of: 'household',
     name: 'yarn',
     unit: 'skeins',
-    fields: ['household.goods'],
+    fields: ['household.goods.yarn'],
     good: 'yarn',
     holder: 'household',
     kinds: ['spin', 'weave'],
@@ -769,6 +769,24 @@ function grainReads(ast, src) {
       });
       if (text === 'o.from') out.push({ field: 'household.grain', line: node.loc.start.line }); // a gift's giver: either
     }
+    // a household's goods (household.goods, by name) read as household.goods.<good>: through sim/stores' questions (heldOf/freeOf(…,
+    // 'good'), flourOf, mealsOf, fuelFree the wood and the peat) or by name (hh.goods.wood)
+    const fn = node.type === 'CallExpression' && c ? (c.type === 'MemberExpression' ? c.property.name : c.name) : null,
+      at = node.loc && node.loc.start.line,
+      read = (g) => out.push({ field: 'household.goods.' + g, line: at });
+    if (fn === 'heldOf' || fn === 'freeOf') {
+      const g = node.arguments[fn === 'heldOf' ? 1 : 2];
+      if (g && g.type === 'Literal' && typeof g.value === 'string') read(g.value);
+    } else if (fn === 'fuelFree') ['wood', 'peat'].forEach(read);
+    else if (fn === 'flourOf' || fn === 'mealsOf') read(fn.slice(0, -2));
+    else if (
+      node.type === 'MemberExpression' &&
+      !node.computed &&
+      node.object.type === 'MemberExpression' &&
+      !node.object.computed &&
+      node.object.property.name === 'goods'
+    )
+      read(node.property.name);
     for (const [k, v] of Object.entries(node)) {
       if (k === 'loc') continue;
       if (Array.isArray(v)) v.forEach(walk);
@@ -956,7 +974,10 @@ function unlisted(fields = stateFields(), tags = notStocks()) {
   const file = (where) => where.split(':')[0];
   return {
     missing: [...fields.keys()].filter((f) => !listed.has(f)).map((f) => `${f} (${fields.get(f)})`),
-    stale: [...listed].filter((f) => ENTITY[f.split('.')[0]] && !fields.has(f)),
+    // a good of household.goods (household.goods.<good>) stands under that record's @state line
+    stale: [...listed].filter(
+      (f) => ENTITY[f.split('.')[0]] && !fields.has(f.replace(/^household\.goods\..*/, 'household.goods')),
+    ),
     apart: tags
       .filter((t) => fields.has(t.field) && file(fields.get(t.field)) !== file(t.where))
       .map((t) => `${t.field} (${t.where}; its @state at ${fields.get(t.field)})`),

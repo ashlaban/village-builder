@@ -476,7 +476,7 @@ type FoodTable = { fish: Food & { keeps: number }; [food: string]: Food };
 // 'fresh', batches by the day they came in, sim/pot putFresh) and raw (it may be eaten uncooked, at no penalty: the larder's foods always,
 // fresh food on a day without meals). Grain, fresh food and dried fish are cooked into meals (sim/pot); grain eaten uncooked costs
 // 1 / ECON.uncooked a ration. Grain cooked unground gives 1 / ECON.unground a ration; flour, ground on the hand quern (sim/quern, VB-009),
-// is held as 'flour' (household.flour) and cooks 1 to 1, one source with grain. ----
+// is held as 'flour' (household.goods.flour) and cooks 1 to 1, one source with grain. ----
 const FOODS: FoodTable = {
   grain: { worth: 1 / ECON.unground, keeps: null, source: 'grain', held: 'grain', raw: false },
   // peas, held as grain of their crop (stores) and so spoiling and eaten uncooked as grain; in the pot a source of their own (VB-349)

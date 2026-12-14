@@ -12,14 +12,18 @@ import type {
   PlanStep,
   HolderRef,
   LastTask,
+  PartyRef,
+  OwnerRef,
 } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY } from './rules.ts';
 import { on } from './events.ts';
+import { toRef } from './party.ts';
+import type { PartyKind } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
-    stepDone: { type: string; id: number | null; plan: any }; // id: a farm's household, null never in practice
+    stepDone: { type: PartyKind; id: number | null; plan: any }; // id: a farm's household, null never in practice
   }
 }
 // every body's plan as lists of steps by horizon, each step with its author and its one link upward; the steps made, found by id, folded
@@ -28,7 +32,7 @@ declare module './events.ts' {
 // @state st.plans.stepSeq: the next step's id (see st.plans, sim/plans)
 // @state plan.season @of sim/seasonal, plan.reviewed @of sim/plans: fields of the plan record described below
 // @state plan.body, plan.year, plan.ahead (VB-1752; with plan.season and plan.reviewed): the plan record of a household's and a village's
-//   standing plan (sim/plans) and of a pawn's (st.plans.pawns): body {kind: 'household' | 'village' | 'pawn', id}; its agent (the pawn
+//   standing plan (sim/plans) and of a pawn's (st.plans.pawns): body {type: 'household' | 'village' | 'pawn', id}; its agent (the pawn
 //   that plans for it: the head, the alderman, the pawn itself) is not kept but read from the body when the record is shown (Sim.plans),
 //   so that no copy of it goes stale; year, season, ahead: its steps by horizon, in the
 //   order the planner set them (saved behaviour); reviewed (the game hour of its last review, null before it). A step is {id (of
@@ -55,12 +59,12 @@ const STATES = Object.freeze(['planned', 'open', 'at-risk', 'done', 'failed', 'd
   AUTHORS = Object.freeze(['custom', 'pawn']),
   LISTS: readonly List[] = Object.freeze(['year', 'season', 'ahead']);
 type List = 'year' | 'season' | 'ahead';
-// A body whose plan holds steps: {kind: 'household' | 'village' | 'pawn', id}.
-type Body = { kind: string; id: number };
+// A body whose plan holds steps: {type: 'household' | 'village' | 'pawn', id}.
+type Body = PartyRef;
 // A step as a view reads it: a record's step or a project plan's (its goal kind and place).
 type AnyStep = Partial<RecordStep> & Partial<Pick<PlanStep, 'kind' | 'place'>>;
 
-const keyOf = (body: Body) => `${body.kind}:${body.id}`;
+const keyOf = (body: Body) => `${body.type}:${body.id}`;
 const mapOf = (st: State, kind: string) => {
   const P = st.plans;
   if (!P) return null;
@@ -78,7 +82,7 @@ function villagePlan(st: State, id: number): VillagePlan {
   if (!plan) throw new Error(`village ${id} has no plan`);
   return plan;
 }
-// The plan of body {kind, id}, or null. Allocates nothing.
+// The plan of body {type, id}, or null. Allocates nothing.
 function planFor(st: State, kind: string, id: number): PlanRecord | null {
   const map = mapOf(st, kind);
   return (map && map.get(id)) || null;
@@ -101,10 +105,10 @@ function planByKey(st: State, key: string) {
   return planFor(st, key.slice(0, i), Number(key.slice(i + 1)));
 }
 const NONE: never[] = [];
-// The record's lists on a plan made for body {kind, id} (its agent and review are its maker's, sim/plans; a household's season list
+// The record's lists on a plan made for body {type, id} (its agent and review are its maker's, sim/plans; a household's season list
 // sim/seasonal's: a village's and a pawn's plan has none until one is planned).
-function record<T extends object>(plan: T, kind: string, id: number) {
-  return Object.assign(plan, { body: { kind, id }, year: [] as RecordStep[], ahead: [] as RecordStep[] });
+function record<T extends object>(plan: T, type: string, id: number) {
+  return Object.assign(plan, { body: toRef(type, id), year: [] as RecordStep[], ahead: [] as RecordStep[] });
 }
 VB.counter(
   'planSteps',
@@ -120,7 +124,7 @@ function find(st: State, plan: PlanRecord | null, id: number | null | undefined)
   if (!plan || id === null || id === undefined) return null;
   for (const k of LISTS) for (const s of plan[k] || NONE) if (s.id === id) return s;
   const P = st.plans.projects,
-    list = P && P[plan.body.kind] && P[plan.body.kind].get(plan.body.id);
+    list = P && P[plan.body.type] && P[plan.body.type].get(plan.body.id);
   if (list) for (const p of list) for (const s of p.steps) if (s.id === id) return s;
   return null;
 }
@@ -193,7 +197,7 @@ function setRoutines(st: State, plan: VillagePlan, whats: { routine: string | nu
 // ---- a task's step ----
 // The id of the step that opens a task of `kind` at `site` for `owner`, or null: the open step of the owner's project of that kind (at
 // the site, else any), else its season's routine of that kind. At a task's posting (sim/jobs post). Allocates nothing.
-function stepFor(st: State, owner: HolderRef | null | undefined, kind: string, site: number) {
+function stepFor(st: State, owner: OwnerRef | null | undefined, kind: string, site: number) {
   if (!owner || !st.plans) return null;
   const P = st.plans.projects,
     list = P && P[owner.type] && P[owner.type].get(owner.id);
@@ -244,7 +248,7 @@ function chain(st: State, j: Job) {
   }
   return out;
 }
-// The plan record of body {kind, id} as a view shows it, a copy; null for a body with none.
+// The plan record of body {type, id} as a view shows it, a copy; null for a body with none.
 // The record as a view shows it; sim.ts plans adds its agent, and a household's labour budget and season's fit.
 type RecordView = {
   body: Body;
@@ -258,7 +262,7 @@ type RecordView = {
 };
 type Shown = ReturnType<typeof shown>;
 function recordOf(st: State, body: Body | null | undefined): RecordView | null {
-  const plan = body && planFor(st, body.kind, body.id);
+  const plan = body && planFor(st, body.type, body.id);
   if (!plan || !plan.body) return null;
   const list = (k: List) => (plan[k] || NONE).map((s) => shown(s, plan.body));
   return {
@@ -352,8 +356,8 @@ function own(st: State, id: number) {
 // ---- a household's tasks (Kim, 3 Dec: the head's tasks are the household's plan, its pawn's plan its own hours): the task steps of a
 // household's `ahead` ({goal}, the same steps as a pawn's own), written through the verb `plan` on the household by its head, or taken
 // back by the default author (tookBack) ----
-// Whose task list a write is on: a pawn's own (its id), or a household's ({kind: 'household', id}).
-type Holder = number | { kind: 'household'; id: number };
+// Whose task list a write is on: a pawn's own (its id), or a household's ({type: 'household', id}).
+type Holder = number | { type: 'household'; id: number };
 const rec = (st: State, h: Holder) => (typeof h === 'number' ? own(st, h) : householdPlan(st, h.id));
 // Household hid's tasks as a pawn's plan reads (pawnPlan's shape: no routine, sleep nor last), or null for a household with no plan or
 // no task. Allocates a few arrays: read where a plan is asked of.
@@ -390,7 +394,7 @@ function headOf(st: State, id: number) {
 // plan), else its own.
 const taskHolder = (st: State, id: number): Holder => {
   const hid = headOf(st, id);
-  return hid === null ? id : { kind: 'household', id: hid };
+  return hid === null ? id : { type: 'household', id: hid };
 };
 // Pawn id's plan as its planner reads it (pawnPlan's shape): its own routine, sleep and last, with the tasks of where its tasks are
 // written (taskHolder): a head's, its household's; null with neither.

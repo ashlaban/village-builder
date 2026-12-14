@@ -51,8 +51,8 @@ const h = st.households.find(
 );
 const set = (years) => {
   // meals so that the home holds `years` of food
-  h.meals = 0;
-  h.meals = (years - Sim.meansOf(st, h.id).held) * YEAR_DAYS * (dailyNeed(st, h) + st.ECON.ration.adult);
+  h.goods.meals = 0;
+  h.goods.meals = (years - Sim.meansOf(st, h.id).held) * YEAR_DAYS * (dailyNeed(st, h) + st.ECON.ration.adult);
   return Sim.meansOf(st, h.id);
 };
 let m = set(MARRIAGE.means - 0.05);
@@ -86,7 +86,7 @@ assert.strictEqual(Sim.marryBar(st, mm.id).kind, 'means');
 // 4. the exempt home: fewer than two adults
 const solo = st.households.find((x) => !x.dissolved && adults(x) < 2);
 if (solo) {
-  solo.meals = 0;
+  solo.goods.meals = 0;
   assert(Sim.meansOf(st, solo.id).exempt);
   assert(matchRules(st).affords(solo.id));
 }

@@ -1,6 +1,6 @@
 // @suite fast
 // VB-1601: water at a site (design.md, Water by the site, The thirsty pawn: a pawn working away drinks and fetches at the site's source in
-// the same way). On drawn maps (tests/lib/tiny.js): a booth's water is a job of the booth's own, posted each day at the booth's source
+// the same way). On drawn maps (tests/lib/tiny.js): a booth's water is a job of its maker's (as its raising), posted each day at the booth's source
 // (found once) and walked by one who sleeps there, before its tasks; the day it is not in, those who sleep there end their day by their
 // own thirst; one of the booth that drinks at the source by the verb takes the booth's fetch from there; a lodger under the open sky goes
 // to drink each morning, and where no source is in reach goes on with its tasks; the pawn's opportunities offer Drink, with the verb's
@@ -104,8 +104,8 @@ const raise = (st, hh, site, maker) =>
     `its source found once, the brook (${JSON.stringify(b.water)})`,
   );
   check(
-    sawJob && sawJob.owner === 'booth' && sawJob.site === brook && sawJob.dest === site,
-    `a job of the booth's, at the source, to its tile (${JSON.stringify(sawJob)})`,
+    sawJob && sawJob.owner === 'pawn' && sawJob.site === brook && sawJob.dest === site,
+    `a job of the booth's maker (a booth owns nothing), at the source, to its tile (${JSON.stringify(sawJob)})`,
   );
   check(
     fetcher !== null && st.pawns[fetcher].drank >= day * DAY,

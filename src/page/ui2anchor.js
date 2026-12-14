@@ -181,8 +181,8 @@ const STORE_LEFT = {
 function foodKinds(hh, store) {
   const rows = [
     ['grain', 'Grain', Math.max(0, Sim.grainOf(hh) - Sim.seedReserve(st, hh))],
-    ['flour', 'Flour', hh.flour],
-    ['meals', 'Meals', hh.meals],
+    ['flour', 'Flour', VB['sim/stores'].heldOf(hh, 'flour')],
+    ['meals', 'Meals', VB['sim/stores'].heldOf(hh, 'meals')],
     ['sheaves', 'Sheaves', (hh.unthreshed || []).reduce((t, x) => t + (+x || 0), 0)],
     ...FOOD_LARDER.map(([kind, label, icon]) => [icon, label, Sim.larderOf(hh, kind)]),
   ].filter((r) => Math.round(r[2] || 0) >= 1);

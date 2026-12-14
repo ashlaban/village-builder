@@ -38,6 +38,7 @@ import * as Deal from './deal.ts';
 import { issue } from './commands.ts';
 import { eventKinds } from './eventkinds.ts';
 import type { Offer } from '../types.ts';
+import { refOf } from './party.ts';
 
 /** What a household means to buy (sim/woodsale, @state plan.buy). */
 export interface WoodBuy {
@@ -270,7 +271,7 @@ Offers.basis('sale', {
       return 'only timber, firewood and the made goods of the door are sold';
     if (!(Number.isFinite(w.n) && w.n > 0)) return `cannot buy ${w.n}`;
     if (!(o.gives && o.gives.good === 'grain' && o.gives.n >= 0)) return 'a sale is paid in grain';
-    return { parties: { from: Offers.refOf(buyer), to: Offers.refOf(sellerHh) } };
+    return { parties: { from: refOf(buyer), to: refOf(sellerHh) } };
   },
   answers: (st: State, o: Offer) => [{ key: 'to', by: o.to as number, yes: null }],
   weigh: (st: State, o: Offer) => {
@@ -297,8 +298,8 @@ Offers.basis('sale', {
     // the yes is the seller's promise, owed to the buyer in the order's customary worth until it lapses (sim/obligations)
     const ob = Obligations.create(st, {
       kind: 'order',
-      debtor: { kind: 'household', id: from.id },
-      creditor: { kind: 'household', id: buyer.id },
+      debtor: { type: 'household', id: from.id },
+      creditor: { type: 'household', id: buyer.id },
       owes: { rations: unitPrice(st, good) * n },
       due: st.t + (isGood(good) ? BUY.goodsLapse : BUY.lapse) + 1,
     });

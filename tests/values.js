@@ -36,7 +36,7 @@ assert.ok(read > 0, 'some household read');
 const hh = st.households.find((h) => !h.dissolved);
 const full = V.foodDays(st, hh, 10);
 
-hh.flour = 0;
+hh.goods.flour = 0;
 hh.larder = [];
 hh.fresh = [];
 hh.unthreshed = []; // the sheaves in the barn are food too (sim/foodneed foodSum)

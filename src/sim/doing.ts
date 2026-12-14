@@ -12,6 +12,7 @@ import { KINDS } from './kinds.ts';
 import { afterLoad } from './registry.ts';
 import { tileHere } from './pose.ts';
 import { teamFree } from './work.ts';
+import { toRef } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -84,7 +85,7 @@ const carriesTo = (k: string) => {
 };
 const hhOf = (st: State, owner: number | null | undefined): Household | null =>
   owner === null || owner === undefined ? null : st.households[owner];
-const titled = (owner: number) => ({ type: 'household', id: owner });
+const titled = (owner: number) => toRef('household', owner);
 // A pile's title for a task: a village's task keeps its own (its timber, its well stone lie as the village's: title moves at once, design.md
 // section 1), a household's, or one with no owner, the household's (VB-1812 revision)
 const titleOf = (j: Job, owner: number) => (j && j.owner && j.owner.type !== 'household' ? j.owner : titled(owner));
@@ -167,7 +168,7 @@ const VIEW = {
   store: (st: State, owner: number | null, good: string) => {
     const hh = hhOf(st, owner),
       key = GOODS[good]?.store,
-      n = hh && key ? hh[key] || 0 : 0;
+      n = hh && key ? Stores.heldOf(hh, key) : 0;
     return n > 1e-9 ? n : 0;
   },
   storeOf,

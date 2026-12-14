@@ -608,10 +608,7 @@ export interface Trust {
   why: string | null;
 }
 /** A party that owns or works land (sim/ownership): a household, a village, or a pawn that holds land only under a title (VB-034). */
-export interface Party {
-  type: 'household' | 'village' | 'pawn';
-  id: number;
-}
+export type Party = PartyRef;
 /** A title over a holding (sim/ownership, @state st.titles): its kind and farm, who owns and who uses it, since which hour, its basis (null for a farm's own), its rent and why. */
 export interface Title {
   kind: 'farm' | 'field' | 'meadow';
@@ -764,7 +761,8 @@ export interface Facility {
   id: number;
   kind: string;
   tile: number;
-  owner: any;
+  owner: PartyRef | null; // null for a farm's outbuilding: it goes with the farm, kept by who holds it (sim/facilities keeper)
+  farm?: number; // a farm's outbuilding: the farm it stands at (VB-1911)
   stage: number;
   done: number;
   condition?: number;
@@ -899,10 +897,8 @@ export interface Claim {
   seq: number;
   until: number | null;
 }
-export interface HolderRef {
-  type: string;
-  id: number;
-}
+/** Who holds a plan (sim/plans): a party. */
+export type HolderRef = PartyRef;
 /** A step of a project plan (sim/steps, sim/projects). */
 export interface PlanStep {
   // given by sim/steps link (VB-1752): a project plan's steps have none until linked into their holder's plan
@@ -998,7 +994,7 @@ export interface Stay {
 // for itself (absent before).
 export interface PawnPlanRecord {
   reviewed: number | null;
-  body: { kind: string; id: number };
+  body: PartyRef;
   year: RecordStep[];
   ahead: RecordStep[];
   season?: RecordStep[] | null;
@@ -1047,7 +1043,7 @@ export interface PlanBase {
   reserved: Record<string, number>;
   reasons: Record<string, string>;
   reviewed: number | null;
-  body: { kind: string; id: number };
+  body: PartyRef;
   year: RecordStep[];
   ahead: RecordStep[];
 }
@@ -1327,7 +1323,8 @@ export interface CultureEnv {
   people?: Pawn[];
 }
 /** A side of a goods offer (sim/offers refOf): a household, or a village's store. */
-export type OfferSide = { household: number } | { village: number };
+/** A side of an offer that is no pawn: a household or a village (sim/party). */
+export type OfferSide = PartyRef & { type: 'household' | 'village' };
 /** A household's want of a cow (sim/exchange, VB-390): the household that gives it, the animal and how, each null while none is found. */
 export interface CowWant {
   what: 'cow';
@@ -1336,7 +1333,8 @@ export interface CowWant {
   by: 'kin' | 'deal' | null;
 }
 /** A party to an obligation: a household, a village or a pawn; declared by sim/party, which answers what it stands for. */
-export type { PartyRef } from './sim/party.ts';
+import type { PartyRef } from './sim/party.ts';
+export type { PartyRef };
 /** An outer levy, kind `days` (sim/levies; VB-462, VB-1767). */
 export interface DaysObligation extends ObligationBase {
   kind: 'days';
@@ -1456,7 +1454,7 @@ export interface AsksState {
 }
 export interface Offer {
   /** a pawn id, or the giving household itself for a gift given where no pawn acts (sim/keep, sim/help); a village gives through its alderman */
-  from: number | { household: number };
+  from: number | OfferSide;
   /** a pawn id, or the receiving household or village itself for a gift received where no pawn acts */
   to: number | OfferSide;
   basis: string;
@@ -1579,7 +1577,8 @@ export interface Control {
 export type CommandOf<V extends Verb> = Extract<Command, { verb: V }>;
 
 // Who owns a job, a claim or a built thing: a reference by kind and id (sim/jobs post, sim/claims, sim/facilities).
-export type OwnerRef = { type: 'pawn' | 'household' | 'village' | 'booth' | 'farm'; id: number };
+/** Who owns a job, a claim or a facility: a party (buildings own nothing, Kim 13 Dec 2026). */
+export type OwnerRef = PartyRef;
 // A load lying where it was put down (sim/lying, @state st.lying): its kind, amount, place and what its delivery reads of its task.
 export interface LyingLoad {
   id: number;

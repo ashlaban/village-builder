@@ -117,7 +117,7 @@ expect(
   () => {
     a.job = wood;
     plan.day.lists[id] = [wood.key];
-    hh.wood = 0;
+    hh.goods.wood = 0;
   },
   (r) => assert(/the woodpile holds 0 of the \d+ the head wants/.test(r.why), r.line),
 );

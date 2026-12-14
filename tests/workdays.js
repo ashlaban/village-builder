@@ -100,8 +100,8 @@ assert.strictEqual(
 const yearStep = VB['sim/routines'].stepOf(plan, 'workdays');
 for (const o of lots) {
   assert.deepStrictEqual(
-    [o.kind, o.debtor.kind, o.creditor, o.enforcer, o.window, o.terms.names, o.terms.commute],
-    ['days', 'household', { kind: 'village', id: v.id }, { kind: 'village', id: v.id }, [D2, D2], 'together', null],
+    [o.kind, o.debtor.type, o.creditor, o.enforcer, o.window, o.terms.names, o.terms.commute],
+    ['days', 'household', { type: 'village', id: v.id }, { type: 'village', id: v.id }, [D2, D2], 'together', null],
     JSON.stringify(o),
   );
   assert.ok(o.owes.days <= OUTER.lotMax);

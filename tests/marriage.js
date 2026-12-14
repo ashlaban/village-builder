@@ -51,7 +51,7 @@ function setUp(grain) {
     hh.grain = { barley: grain };
     hh.unthreshed = [];
     hh.larder = [];
-    hh.meals = 0;
+    hh.goods.meals = 0;
   }
   return { st, a, b, man: st.pawns[a.holder], woman: st.pawns[woman] };
 }
@@ -127,7 +127,7 @@ for (const grain of [0, 5000]) {
   hh.grain = { barley: grain };
   hh.unthreshed = [];
   hh.larder = [];
-  hh.meals = 0;
+  hh.goods.meals = 0;
   roll(st, () => askAll(st));
   if (grain) check(R.spouseOf(st, man.id) === woman.id, 'with food in store the heir marries');
   else {

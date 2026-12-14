@@ -11,8 +11,8 @@
 //   - crops lost to frost: the record's `frost` events a year that name a farm's crops (its fields or stooks), apart from those of a
 //     load left lying (sim/lying, 'A load ...'), reported as loads lost a year
 //   - hungry household-days: a household-year's days hungry (household.hungryDays), the mean and the worst household-year
-//   - wood and hay run out: household-days with an empty woodpile (household.wood <= 0) and, of households that held hay that year,
-//     winter household-days with none (household.hay <= 0)
+//   - wood and hay run out: household-days with an empty woodpile (household.goods.wood <= 0) and, of households that held hay that year,
+//     winter household-days with none (household.goods.hay <= 0)
 //   - projects taken and finished by kind (what): a household's project plans (st.plans.projects.household) seen opening, and of
 //     those, finished (removed while on its last step at the day before) or dropped (removed earlier; registering a planDropped
 //     subscriber after load is refused, so a plan dropped on its last step counts as finished); none before slice 3
@@ -151,8 +151,8 @@ function run({ root, scenario, map, seed, years }) {
         f = st.farmsteads[hh.farmstead],
         H = hhYear.get(id);
       if (H) {
-        if (!((hh.wood || 0) > 0)) H.noWood++;
-        if ((hh.hay || 0) > 0) H.hadHay = true;
+        if (!((hh.goods.wood || 0) > 0)) H.noWood++;
+        if ((hh.goods.hay || 0) > 0) H.hadHay = true;
         else if (c.season === 3 && H.hadHay) H.noHay++;
       }
     }

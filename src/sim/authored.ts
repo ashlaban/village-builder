@@ -170,7 +170,7 @@ function byOf(st: State, id: number, tasks: PawnTask[], from: unknown, at: numbe
 // the pawn whose hours weigh it, and where its writes go.
 type Side = 'pawn' | 'household';
 const judgeOf = (k: Side, c: OpCmd): number => (k === 'pawn' ? c.target : c.actor);
-const holderOf = (k: Side, c: OpCmd) => (k === 'pawn' ? c.target : { kind: 'household' as const, id: c.target });
+const holderOf = (k: Side, c: OpCmd) => (k === 'pawn' ? c.target : { type: 'household' as const, id: c.target });
 function listOf(st: State, k: Side, c: OpCmd): PawnTask[] {
   const pp = k === 'pawn' ? Steps.pawnPlan(st, c.target) : Steps.householdTasks(st, c.target);
   return pp ? pp.tasks : [];

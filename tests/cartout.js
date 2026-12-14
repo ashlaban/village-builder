@@ -25,7 +25,7 @@ function run(kind, carts, what, hours = 72) {
   while (Math.floor(st.t + 1e-9) % 24 !== 8) Sim.advance(st, 0.1);
   const a = st.agents[hh.members.find((id) => id !== hh.holder && st.pawns[id].alive && st.pawns[id].age >= 14)];
   hh.carts = carts; // a test's write
-  hh.wood = 4 * st.ECON.woodWinter; // a test's write: a full pile, so no other hand of the household goes for wood meanwhile
+  hh.goods.wood = 4 * st.ECON.woodWinter; // a test's write: a full pile, so no other hand of the household goes for wood meanwhile
   const [site, extra] = what(st, hh, f);
   A.release(st, a);
   A.placeAtHome(st, a);
@@ -71,7 +71,7 @@ const cocks = (held) => (st, hh, f) => {
 };
 const trees = (loads) => (st, hh, f) => [
   st.villages[f.village].wood[0],
-  { farm: f, chosen: false, amount: (hh.wood || 0) + (hh.timber || 0) + loads * st.ECON.woodPerTrip },
+  { farm: f, chosen: false, amount: (hh.goods.wood || 0) + (hh.goods.timber || 0) + loads * st.ECON.woodPerTrip },
 ];
 {
   const o = run('haul', [hand()], stooks(90), 3);

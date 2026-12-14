@@ -99,8 +99,8 @@ const fm = st.farmsteads[rec.farmstead],
 const left = Math.max(felled, TIMBER + 6) - TIMBER,
   want = Math.min(left, VB['sim/rules'].ECON.woodWinter);
 check(
-  plot.steps[2].wood === 0 && hh.wood >= want && hh.wood <= Math.max(want, 16),
-  `the new household's first wood: ${hh.wood} (${left} left by the walls)`,
+  plot.steps[2].wood === 0 && hh.goods.wood >= want && hh.goods.wood <= Math.max(want, 16),
+  `the new household's first wood: ${hh.goods.wood} (${left} left by the walls)`,
 );
 check(
   hh && hh.holder === m.id && hh.members.includes(m.id) && hh.members.includes(f.id),

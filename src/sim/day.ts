@@ -1377,7 +1377,7 @@ const edited = (st: State, day: HouseholdDay, c: { actor: unknown }) =>
 const index = (n: number, len: number) => Number.isInteger(n) && n >= 0 && n < len;
 // dayOrder({member, from, to}): the entry at `from` of the member's list goes to `to`, its fit and hours with it: an op of the verb
 // `plan` on the household's plan (sim/plans), the verb dayOrder its facade (VB-1754). A pawn's own day's order (VB-1756): the op
-// dayOrder({from, to}) on its own plan (target {kind: 'pawn', id}) reorders its own list of its household's day, for any member with
+// dayOrder({from, to}) on its own plan (target {type: 'pawn', id}) reorders its own list of its household's day, for any member with
 // one, head or not: `own` skips the head's check, the pawn its own member. It stands, as the head's change does, until the next allotment.
 function orderWhy(st: State, c: OpCmd, own: boolean) {
   const a = c.args || {},

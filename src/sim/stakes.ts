@@ -7,6 +7,7 @@ import { log, practice, atFarm } from './records.ts';
 import * as CL from './claims.ts';
 import * as Disputes from './disputes.ts';
 import { isOutland } from './territory.ts';
+import { toRef } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -25,7 +26,7 @@ M_sim_eventkinds.eventKinds('sim/stakes', {
 // Claims review, Decided 1 Nov: a project stakes an unrealised claim on its tile instead of owning it; breaking the ground (or finishing the
 // meadow) makes it the household's. Other households take in no staked tile (sim/territory, freeFor). The work renews the claim (the job
 // kinds' `worked`, sim/kinds), so a stake weakens only while its project stands still.
-const HH = (id: number) => ({ type: 'household', id });
+const HH = (id: number) => toRef('household', id);
 const STAKE = new Set(['field', 'meadow']);
 const stake = (st: State, hh: Household, tile: number, why: string) => CL.addClaim(st, tile, HH(hh.id), why);
 const realiseStake = (st: State, hh: Household, tile: number) => CL.realise(st, tile, HH(hh.id));
