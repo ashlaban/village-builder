@@ -117,3 +117,42 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the repayment');
   assert.deepStrictEqual(checkState(st2), [], 'invariants after the default');
 }
 console.log('goodsloans ok');
+
+// a loan offered (the basis lend): the other head says yes only when its household is short of the good, and takes what it lacks
+{
+  const st3 = fresh();
+  const a3 = st3.households.find((h) => !h.dissolved && h.holder !== null),
+    v3 = st3.farmsteads[a3.farmstead].village,
+    b3 = st3.households.find(
+      (h) => h !== a3 && !h.dissolved && h.holder !== null && st3.farmsteads[h.farmstead].village === v3,
+    );
+  const { shortIn } = VB['sim/loans'];
+  const lend = (gives) =>
+    issue(st3, {
+      actor: b3.holder,
+      verb: 'offer',
+      target: a3.holder,
+      args: { basis: 'lend', gives },
+      source: 'player',
+    });
+  setTar(st3, b3, Targets.need(st3, b3, 'tar') + 4);
+  setTar(st3, a3, Targets.need(st3, a3, 'tar'));
+  assert.strictEqual(shortIn(st3, a3, 'tar'), 0, 'setup: a holds its need of tar');
+  lend({ good: 'tar', n: 2 });
+  assert.strictEqual(loansOf(st3).length, 0, 'not short: it says no');
+  setTar(st3, a3, Math.max(0, Targets.need(st3, a3, 'tar') - 1));
+  const short = shortIn(st3, a3, 'tar');
+  assert(short > 0 && short <= 1, `setup: a lacks ${short} tar`);
+  assert.strictEqual(lend({ good: 'tar', n: 3 }), true, 'the offer is made');
+  const o3 = loansOf(st3)[0];
+  assert(o3, 'short: it said yes');
+  assert.deepStrictEqual(
+    [o3.good, o3.lent, o3.debtor.id, o3.creditor.id],
+    ['tar', 1, a3.id, b3.id],
+    'it takes what it lacks, not what was offered',
+  );
+  assert.notStrictEqual(lend({ good: 'cattle/cow', n: 1 }), true, 'animals are not lent yet');
+  settle(st3);
+  assert.deepStrictEqual(checkState(st3), [], 'invariants after a loan offered');
+}
+console.log('lend ok');

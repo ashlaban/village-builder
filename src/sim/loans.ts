@@ -303,47 +303,121 @@ Offers.basis('loan', {
       short = seed ? seedShort(st, to) : null,
       n = lendsOf(st, from, lender, to, good, wantOf(st, o, to), seed); // at most what it lacks now (a later yes: others lent meanwhile)
     if (!(n > 0)) return `${nameOf(st, from)} has nothing to lend now`;
-    const args: { good: string; n: number; loan: boolean; crops?: Record<string, number>; store?: number } = {
-      good,
-      n,
-      loan: true,
-    };
-    if (short) args.crops = cropsFor(short.by, n); // the crop short, where the lender holds it (VB-2045)
-    if (!isHousehold(from)) args.store = from.id;
-    const r = issue(st, {
-      actor: !isHousehold(from) ? lender : Offers.pawnSide(from.holder ?? lender, 'loan'),
-      verb: 'deliver',
-      target: to.id,
-      args,
-      source: 'offer',
-    });
-    if (r !== true) return r;
-    const back = n * (1 + LOAN.adds[inForce(st, 'loans', villageOf(st, to))]);
-    Obligations.create(st, {
-      kind: 'loan',
-      debtor: { type: 'household', id: to.id },
-      creditor: isHousehold(from) ? { type: 'household', id: from.id } : { type: 'village', id: from.id },
-      owes: good === 'grain' ? { rations: back } : { goods: back },
-      enforcer: { type: 'village', id: villageOf(st, to) },
-      lent: n,
-      ...(good === 'grain' ? {} : { good, each: unitPrice(st, good) }),
-    });
-    if (good !== 'grain') {
-      VB.count.goodsLent++;
-    } else {
-      VB.count.loansMade++;
-      VB.count.loanLent += n;
-    }
-    if (short) lendSeed(st, to, n, short.until); // kept as seed for the sowing (sim/hunger)
-    personEvent(
-      st,
-      borrower,
-      'loan',
-      `Borrowed ${n} ${seed ? 'seed corn' : good} from ${nameOf(st, from)}, to repay ${Math.round(back)} at the harvest`,
-      { n, other: lender, ...atHousehold(st, to) },
-    );
-    personEvent(st, lender, 'loan', `Lent ${n} ${good} to ${nameOf(st, to)}`, false);
-    return true;
+    return makeLoan(st, from, to, lender, borrower, good, n, short);
+  },
+});
+// A loan made (a yes to a loan asked, or to one offered: sim/loans lend): n of good lent by `from` (a household, or a village's store:
+// grain) to household `to`, its pawns `lender` and `borrower` acting; delivered (the verb deliver, args.loan: set aside and fetched), and
+// the obligation booked, custom's extra on it, in its good. A seed loan's short (seedShort) is kept for the sowing. True, or why not.
+function makeLoan(
+  st: State,
+  from: Party,
+  to: Household,
+  lender: number,
+  borrower: number,
+  good: string,
+  n: number,
+  short: ReturnType<typeof seedShort> | null = null,
+) {
+  const args: { good: string; n: number; loan: boolean; crops?: Record<string, number>; store?: number } = {
+    good,
+    n,
+    loan: true,
+  };
+  if (short) args.crops = cropsFor(short.by, n); // the crop short, where the lender holds it (VB-2045)
+  if (!isHousehold(from)) args.store = from.id;
+  const r = issue(st, {
+    actor: !isHousehold(from) ? lender : Offers.pawnSide(from.holder ?? lender, 'loan'),
+    verb: 'deliver',
+    target: to.id,
+    args,
+    source: 'offer',
+  });
+  if (r !== true) return r;
+  const back = n * (1 + LOAN.adds[inForce(st, 'loans', villageOf(st, to))]);
+  Obligations.create(st, {
+    kind: 'loan',
+    debtor: { type: 'household', id: to.id },
+    creditor: isHousehold(from) ? { type: 'household', id: from.id } : { type: 'village', id: from.id },
+    owes: good === 'grain' ? { rations: back } : { goods: back },
+    enforcer: { type: 'village', id: villageOf(st, to) },
+    lent: n,
+    ...(good === 'grain' ? {} : { good, each: unitPrice(st, good) }),
+  });
+  if (good !== 'grain') {
+    VB.count.goodsLent++;
+  } else {
+    VB.count.loansMade++;
+    VB.count.loanLent += n;
+  }
+  if (short) lendSeed(st, to, n, short.until); // kept as seed for the sowing (sim/hunger)
+  personEvent(
+    st,
+    borrower,
+    'loan',
+    `Borrowed ${n} ${short ? 'seed corn' : good} from ${nameOf(st, from)}, to repay ${Math.round(back)} at the harvest`,
+    { n, other: lender, ...atHousehold(st, to) },
+  );
+  personEvent(st, lender, 'loan', `Lent ${n} ${good} to ${nameOf(st, to)}`, false);
+  return true;
+}
+// ---- the basis `lend` (Kim, 14 Dec 2026: a loan offered; the other head says yes only when short of the good): the lender's holder
+// gives {good, n} and wants the borrower's promise; the borrower's holder answers, yes when its household lacks the good. A yes lends
+// what it lacks of it, at most what was offered and what the lender spares now: grain in whole sacks, another good in whole units. ----
+// What household `to` takes of n of good offered by household `from` (its holder `by` answering): what it lacks, in whole sacks of grain
+// or units of a good, at most n; 0 in enmity with the lender's holder
+function takesLoan(st: State, from: Household, to: Household, by: number, good: string, n: number) {
+  if (from.dissolved || to.dissolved) return 0;
+  if (from.holder !== null && opinionOf(st, by, from.holder) < LOAN.enmity) return 0;
+  const short = shortIn(st, to, good),
+    unit = good === 'grain' ? LOAN.sack : 1;
+  return Math.min(Math.floor(n / unit + 1e-9), Math.ceil(short / unit - 1e-9)) * unit;
+}
+VB.counter('lendsOffered', 'Loans offered by a lender (the basis lend; Kim, 14 Dec 2026)');
+Offers.basis('lend', {
+  books: 'an obligation',
+  wait: () => HELP.answerDays,
+  check: (st: State, o: Offer) => {
+    const p = typeof o.from === 'number' && Number.isInteger(o.from) && st.pawns[o.from],
+      give = o.gives,
+      hh = p && p.died === null ? holdingOf(st, Offers.pawnSide(o.from, 'lend')) : null;
+    if (!hh || hh.dissolved) return `pawn ${o.from} holds no household`;
+    if (o.wants) return 'a loan is offered for a promise only';
+    if (!(give && lendable(give.good))) return `${give && give.good} is not lent`;
+    const unit = give.good === 'grain' ? LOAN.sack : 1;
+    if (!(Number.isFinite(give.n) && give.n >= unit))
+      return `cannot lend ${give.n}: ${unit === 1 ? 'one' : 'a sack'} at least`;
+    if (spareIn(st, hh, give.good) < unit - 1e-9) return `${nameOf(st, hh)} has no ${give.good} to spare`;
+    const q = typeof o.to === 'number' && st.pawns[o.to],
+      to = q && q.died === null ? holdingOf(st, o.to as number) : null;
+    if (!to || to.dissolved || to.farmstead === null) return 'a loan is offered to the holder of a household';
+    if (to.id === hh.id) return "one cannot lend to one's own household";
+    const a = villageOf(st, hh),
+      b = villageOf(st, to);
+    if (a !== b && !(withinDay(st, a, b) && byLand(st, a, b))) return `${nameOf(st, to)} is beyond a day's walk`;
+    return { parties: { from: toRef('household', hh.id), to: toRef('household', to.id) } };
+  },
+  answers: (st: State, o) => [{ key: 'to', by: Offers.pawnSide(o.to, 'lend'), yes: null }],
+  memory: false, // a no to a loan not needed is told, and nobody remembers it
+  weigh: (st: State, o: Offer) => {
+    const { asked: to, asker: from } = Offers.sidesOf(st, o);
+    if (!isHousehold(to)) return false;
+    return takesLoan(st, from, to, Offers.pawnSide(o.to, 'lend'), o.gives.good, o.gives.n) > 0;
+  },
+  what: (st: State, o: Offer) =>
+    `a loan of ${Math.round(o.gives.n)} ${o.gives.good} from ${fullName(st.pawns[Offers.pawnSide(o.from, 'lend')])}`,
+  settle: (st: State, o: Offer) => {
+    const { asked: to, asker: from } = Offers.sidesOf(st, o);
+    if (!isHousehold(to)) return 'a loan is offered to a household';
+    const lender = Offers.pawnSide(o.from, 'lend'),
+      borrower = Offers.pawnSide(o.to, 'lend'),
+      good: string = o.gives.good,
+      unit = good === 'grain' ? LOAN.sack : 1,
+      most = Math.floor(spareIn(st, from, good) / unit + 1e-9) * unit,
+      n = Math.min(most, takesLoan(st, from, to, borrower, good, o.gives.n));
+    if (!(n > 0)) return `${nameOf(st, to)} lacks no ${good} now, or ${nameOf(st, from)} spares none`;
+    VB.count.lendsOffered++;
+    return makeLoan(st, from, to, lender, borrower, good, n);
   },
 });
 VB.counter(
