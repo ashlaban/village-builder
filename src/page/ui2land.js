@@ -253,6 +253,54 @@ function farmSites(hh) {
 }
 // Tile i as the place panel and its ring show it (page/ui2place): what it is, how it stands (facts: chips, their words behind a tap),
 // and what the settler can do there (acts, as data). While a building is being placed, the site's reading instead (page/ui2build).
+// Whose land tile i is, as the place panel shows it on a tap (Kim, 14 Dec: make ownership clear when the tile is tapped): a short tag
+// beside the title, and a chip whose words say what it means for a field there (st.owner: 0 wilderness, n > 0 household n-1, n < 0
+// village -n-1; st.claims: the claims on it; the farm's block: sim/layout farmedLand, read through the head's own check).
+function ownerFact(i, hh, f) {
+  const n = st.owner ? st.owner[i] : 0,
+    bodyName = (by) =>
+      by.type === 'village'
+        ? st.villages[by.id].name
+        : by.type === 'household'
+          ? by.id === hh.id
+            ? 'your household'
+            : st.households[by.id].farmstead !== null
+              ? st.farmsteads[st.households[by.id].farmstead].name
+              : 'a household'
+          : st.pawns[by.id].given;
+  let tag, why;
+  if (n > 0) {
+    const h = st.households[n - 1],
+      g = h.farmstead === null ? null : st.farmsteads[h.farmstead];
+    if (h.id === hh.id) [tag, why] = ['Your land', 'Your household holds this land.'];
+    else
+      [tag, why] = [
+        `${g ? g.name : 'A farm'}’s land`,
+        `${g ? g.name : 'Another farm'} holds this land${h.holder !== null ? ` (${st.pawns[h.holder].given}’s household)` : ''}: it is not yours to farm.`,
+      ];
+  } else if (n < 0) {
+    const v = st.villages[-n - 1];
+    [tag, why] =
+      v.id === f.village
+        ? ['Village land', `Common land of ${v.name}: yours to take in unless staked.`]
+        : [`${v.name}’s land`, `Land of ${v.name}, another village: not yours to farm.`];
+  } else [tag, why] = ['Unclaimed', 'Nobody holds it: anyone may take it in.'];
+  const claims = (st.claims.get(i) || []).filter((c) => !(c.by.type === 'household' && c.by.id === hh.id));
+  if (claims.length) {
+    const by = [...new Set(claims.map((c) => bodyName(c.by)))];
+    why += ` Claimed by ${by.join(' and ')}.`;
+    if (n === 0) tag = `Claimed by ${by[0]}`;
+  }
+  const field = i !== f.house ? VB['sim/fieldplans'].fieldWhy(st, f, hh, i) : null,
+    block = field === "the land there is outside the farm's block";
+  if (block) why += ' Too near the green for your fields, which lie outward from the village.';
+  const theirs = (n > 0 && n - 1 !== hh.id) || (n < 0 && -n - 1 !== f.village) || claims.length > 0 || block,
+    cls = theirs ? 'v1' : ''; // gold where it is not yours to take in
+  return {
+    aside: `<span class="u2-owner ${cls}">${esc(tag)}</span>`,
+    fact: { k: 'owner', icon: ICON.land, n: '', why, label: tag, cls },
+  };
+}
 // The goals the tile ring offers as chains of the plan, in this order (the others have acts of their own: Fell, Give, Build).
 const RING_CHAINS = ['plant', 'hay', 'harvest', 'drain'];
 /** @returns {PlaceView} */
@@ -278,6 +326,7 @@ function placeView(i, id, hh, f) {
         seen.add(o.kind),
     );
   let title,
+    aside = '', // beside the title: whose land the tile is (ownerFact)
     build = null, // Build: the camp's build menu, or the yard's open card
     body = ''; // the panel's own rows, above its words
   /** @type {Act[]} */
@@ -354,6 +403,11 @@ function placeView(i, id, hh, f) {
     if (lend) acts.push(lend);
   } else {
     title = VB['world/biomes'].BIOMES[w.biome[i]].name;
+    if (!w.water[i]) {
+      const own = ownerFact(i, hh, f);
+      aside = own.aside;
+      facts.push(own.fact);
+    }
     if (V.tiles.field === i || V.tiles.meadow === i)
       say(
         'marked',
@@ -503,7 +557,7 @@ function placeView(i, id, hh, f) {
   if (fi < 0) body = bandHTML(band) + body; // a field's pin is said by its own group
   const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
   if (cv) return { ...cv, acts };
-  return { name: title, body: body + placeList(i, f.village), facts, acts };
+  return { name: title, aside, body: body + placeList(i, f.village), facts, acts };
 }
 function landMarks(id, hh, f) {
   if (!needsRead('marks')) return;
