@@ -48,6 +48,7 @@ import * as Targets from './targets.ts';
 import { wantsStone as wantsQuern, hewable as hewableQuern } from './quern.ts';
 import * as Whet from './whetstone.ts';
 import * as M_sim_ironwork from './ironwork.ts';
+import * as Memorial from './memorial.ts';
 import { keptDone } from './progress.ts';
 import { farmTimber, wallsOf } from './cottageplan.ts';
 import { plotTimber } from './expansion.ts';
@@ -95,9 +96,13 @@ export type BoothPlan = ProjectPlan & { booth: number; tile: number; guests: num
 const isBooth = (plan: ProjectPlan): plan is BoothPlan => plan.what === 'booth';
 
 // The load the household's heap lacks for a thing it wants (VB-743 beside the quern): the quern's first, then a whetstone's, then a
-// grindstone's; `hewable` tells whether a rock is one it can be had of.
+// grindstone's, a bloomery's, a memorial stone's (any rock: sim/memorial); `hewable` tells whether a rock is one it can be had of.
 const wantsStone = (st: State, hh: Household) =>
-  wantsQuern(st, hh) || Whet.wantsCut(st, hh) || Whet.wantsHew(st, hh) || bloomStone(st, hh);
+  wantsQuern(st, hh) ||
+  Whet.wantsCut(st, hh) ||
+  Whet.wantsHew(st, hh) ||
+  bloomStone(st, hh) ||
+  Memorial.wantsLoad(st, hh);
 // Whether household hh gathers stone for a bloomery (sim/ironwork BLOOM.gather, Proposed): on a farm of its own with none standing or
 // under way, holding the ore of a bloom and wanting iron (its tools worn by half a mending, or a target above the mending's need, as
 // sim/ironwork's own test to begin one), with less stone free than a bloomery takes.

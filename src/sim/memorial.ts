@@ -3,11 +3,13 @@ import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Pawn, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
+import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Norms from './norms.ts';
 import { YEAR } from './rules.ts';
-import { emit } from './events.ts';
-import { log, personEvent, fullName, atHousehold } from './records.ts';
+import { emit, on } from './events.ts';
+import { log, personEvent, fullName, atHousehold, villageOf } from './records.ts';
+import { atLeast, ofAge } from './ages.ts';
 import * as Workmanship from './workmanship.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
@@ -30,7 +32,9 @@ declare module '../types.ts' {
     inherited?: any;
   }
 }
-// dead, at home, from a load on the heap; the stone is set on the farm's tile and gives the heir a term of standing that fades
+// dead, at home, from a load on the heap; the stone is set on the farm's tile and gives the heir a term of standing that fades. Since
+// Kim's 12 Dec 2026 answer, for a notable death only (a head or an old member of standing, notable), and the head of a household whose
+// notable old member died has the claim too; a heap with no load gets one fetched (sim/building wantsStone, wantsLoad).
 // Design: design.md, The metals and the stones (the memorial stone, the one carved good before the church); docs/plans/VB-702.md, 8 and 13 (a graded
 // good: the piece's grade is drawn by the maker's skill at stonework, VB-761); standing as a deed of VB-705 (sim/society).
 // Cost (docs/cost.md, rule 3): the term is read in closed form from when the stone was raised, nothing is walked; a farm keeps at most
@@ -74,10 +78,43 @@ const MEMORIAL = {
 //   claim to raise a stone for the dead for MEMORIAL.within years, ended when the stone is raised. Written by sim/heirs (inherit) and here.
 const NONE = Object.freeze([]);
 const memorialsOf = (f: Farmstead) => f.memorials || NONE;
-// An heir's claim: set when pawn heir takes over farm f at the death of pawn dead (sim/heirs, transfer).
-function inherit(st: State, heir: number, f: Farmstead, dead: number) {
-  if (dead !== heir) st.pawns[heir].inherited = { t: st.t, farm: f.id, dead };
+// Whether dead pawn p was notable (Kim, 12 Dec 2026: stones for notable deaths): its household's head (`head`: it held the farm handed
+// on), or old (sim/ages), and of a standing at least the middle of its village's living adults' (its last standing, as it died).
+// @reads pawn.standing: the last standing of the dead and of its village's adults, once a death (sim/society, which owns it, loads after)
+function notable(st: State, p: Pawn, head = false) {
+  if (p.household === null) return false;
+  const hh = st.households[p.household];
+  if (hh.dissolved || hh.farmstead === null || (!head && hh.holder !== p.id && !atLeast(st, p, 'old'))) return false;
+  const v = villageOf(st, p),
+    S: number[] = [];
+  for (const q of st.pawns)
+    if (q && q.alive && q.household !== null && ofAge(st, q) && !st.households[q.household].dissolved) {
+      const h = st.households[q.household];
+      if (h.farmstead !== null && st.farmsteads[h.farmstead].village === v) S.push(q.standing);
+    }
+  if (!S.length) return true;
+  S.sort((a, b) => a - b);
+  return p.standing >= S[Math.floor((S.length - 1) / 2)];
 }
+// A claim to raise a stone: pawn heir's, for the dead pawn dead, on farm f, where it holds none already.
+function claim(st: State, heir: number, f: Farmstead, dead: number) {
+  const h = st.pawns[heir];
+  if (dead === heir || !h.alive || claimOf(st, h)) return;
+  h.inherited = { t: st.t, farm: f.id, dead };
+  VB.count.memorialClaims++;
+}
+// An heir's claim: set when pawn heir takes over farm f at the death of pawn dead, a notable (sim/heirs, transfer).
+function inherit(st: State, heir: number, f: Farmstead, dead: number) {
+  if (notable(st, st.pawns[dead], true)) claim(st, heir, f, dead);
+}
+// A notable old member's death (not the head's: its heir's claim is set at the handover, inherit): its household's head's claim.
+on('died', 'sim/memorial', (st: State, d) => {
+  const p = st.pawns[d.pawn],
+    hh = p.household === null ? null : st.households[p.household];
+  if (!hh || hh.holder === null || hh.holder === p.id || hh.farmstead === null || !notable(st, p)) return;
+  claim(st, hh.holder, st.farmsteads[hh.farmstead], p.id);
+});
+VB.counter('memorialClaims', 'Claims to raise a memorial stone, for a notable death (sim/memorial; Kim, 12 Dec 2026)');
 const claimOf = (st: State, p: Pawn) => {
   const c = p.inherited;
   return c && p.alive && st.t - c.t <= MEMORIAL.within * YEAR ? c : null;
@@ -120,6 +157,11 @@ function heirOf(st: State, hh: Household, f: Farmstead) {
     if (c && c.farm === f.id) return id;
   }
   return null;
+}
+// Whether household hh's heap lacks the load of stone a stone its heir may raise wants (sim/building gathers one, as for a quern).
+function wantsLoad(st: State, hh: Household) {
+  if (hh.dissolved || hh.farmstead === null) return false;
+  return heirOf(st, hh, st.farmsteads[hh.farmstead]) !== null && loadOf(st, hh) === null;
 }
 // The stone raised (by pawn `by`, whose skill at stonework draws its grade): the load off the heap, the record on the farm, the log and
 // the dead pawn's history; the heir's standing at once (sim/society). False with no heir, no load or no room.
@@ -221,4 +263,6 @@ export {
   loadOf,
   heirOf,
   raise,
+  notable,
+  wantsLoad,
 };

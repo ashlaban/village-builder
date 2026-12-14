@@ -1,3 +1,4 @@
+// @suite fast
 // The creditor calls a debt's days in (Kim, 12 Dec 2026: a head with work at risk calls the days owed it before it asks for help): a
 // debt's days count among the days owed a household whose season does not fit its labour budget, called a day at a time on top of a
 // debt's quarter at the season's turn; and the morning's work left undone calls one more day of a debt owed, as of a torp's. A still
@@ -15,7 +16,12 @@ const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 2 }], { seed: 4, sti
 const [A, B] = st.households;
 const toB = { kind: 'household', id: B.id };
 const debt = (days) => {
-  const ok = issue(st, { actor: A.holder, verb: 'levy', args: { debtor: toB, source: 'debt', days }, source: 'player' });
+  const ok = issue(st, {
+    actor: A.holder,
+    verb: 'levy',
+    args: { debtor: toB, source: 'debt', days },
+    source: 'player',
+  });
   assert.strictEqual(ok, true, "a debt's days laid");
   return st.obligations[st.obligationSeq - 1];
 };

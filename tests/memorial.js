@@ -56,6 +56,11 @@ hh.stone = { marble: 1, granite: 2 }; // lint-allow: owner a test's heap
 check(posts().length === 0, 'no claim: no stone');
 dead.died = 0;
 dead.alive = false; // lint-allow: owner a test's pawn
+dead.household = hh.id; // lint-allow: owner a test's pawn
+dead.standing = 0; // lint-allow: owner a test's pawn
+Mem.inherit(st, heir.id, f, dead.id);
+check(!heir.inherited, 'a head of low standing: no claim (Kim, 12 Dec 2026: stones for notable deaths)');
+dead.standing = 99; // lint-allow: owner a test's pawn
 Mem.inherit(st, heir.id, f, dead.id);
 check(posts().length === 1 && posts()[0].hours === 30, 'an heir with marble on the heap: 30 hours');
 hh.stone = { granite: 2 };
@@ -106,6 +111,27 @@ f.memorials.pop();
 f.memorials.pop();
 f.memorials[0].dead = 99999;
 check(mine().length > 0, 'a stone for no pawn is refused');
+// A notable old member's death (not the head's): its household's head's claim; and the heap with no load wants one fetched
+const hh2 = st.households.find((h) => !h.dissolved && h.holder !== null && h.id !== hh.id && h.farmstead !== null),
+  f2 = st.farmsteads[hh2.farmstead],
+  head2 = st.pawns[hh2.holder],
+  old = st.pawns.find((p) => p.alive && p.household === hh2.id && p.id !== hh2.holder) || dead;
+old.household = hh2.id; // lint-allow: owner a test's pawn
+old.born = st.t - 70 * YEAR; // lint-allow: owner a test's pawn
+old.standing = 0; // lint-allow: owner a test's pawn
+delete head2.inherited;
+VB['sim/events'].emit(st, 'died', { pawn: old.id });
+check(!head2.inherited, 'an old member of low standing: no claim');
+old.standing = 99; // lint-allow: owner a test's pawn
+VB['sim/events'].emit(st, 'died', { pawn: old.id });
+check(
+  head2.inherited && head2.inherited.dead === old.id && head2.inherited.farm === f2.id,
+  "a notable old member: the head's claim",
+);
+hh2.stone = {}; // lint-allow: owner a test's heap
+check(Mem.wantsLoad(st, hh2), 'no load on the heap: one wanted (sim/building fetches it)');
+hh2.stone = { granite: 1 }; // lint-allow: owner a test's heap
+check(!Mem.wantsLoad(st, hh2), 'a load held: none wanted');
 if (failed) {
   console.error(`memorial: ${failed} failed`);
   process.exit(1);
