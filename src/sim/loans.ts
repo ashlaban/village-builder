@@ -30,6 +30,10 @@ declare module '../types.ts' {
     seedAskedIn?: number;
     seedLent?: any;
     borrowedIn?: number;
+    debtsPaidIn?: number;
+  }
+  interface ObligationBase {
+    withheld?: boolean; // a loan its played debtor did not repay at its last harvest though it had grain to spare (Kim, 14 Dec 2026)
   }
 }
 // household still short of the next harvest after help has gone round borrows, once a season, an offer on the basis `loan` (Kim,
@@ -455,8 +459,51 @@ VB.reviewStage({
     if (hh.seedLent) seedFreed(st, hh);
     borrowSeed(st, hh); // the seed first: what is lent for the sowing is kept for it, and counts in what it lacks
     borrow(st, hh);
+    payDefaulted(st, hh);
   },
 });
+// ---- a debt defaulted, paid down from spare grain (Kim, 14 Dec 2026: a debt left unpaid after two harvests is still paid from grain
+// when there is grain to spare; repayments may be partial) ----
+// @state household.debtsPaidIn: the year (whole years since the start) in which its holder last paid down its loans defaulted, or
+//   absent; written only here. It pays them down once a year, at its first plan review after the harvest (the end of autumn).
+// @notstock household.debtsPaidIn: ledgers and statistics of what moved (sim/stores, sim/hunger)
+VB.counter(
+  'defaultedRepaid',
+  'Grain of loans defaulted paid down from spare grain after a harvest, in rations (sim/loans)',
+);
+// Refusing to pay is not being unable to pay (Kim, 14 Dec 2026): a loan the played debtor leaves unpaid at a harvest with n it could
+// pay is withheld, and a debt withheld is never written off at a hearing (sim/enforcement extendLoan); unable, it is not.
+function withhold(o: Obligation, n: number) {
+  if (n > 0) o.withheld = true;
+  else delete o.withheld;
+}
+// Household hh's holder pays down its loans defaulted, oldest first, each with what it can of its grain above its floor (canPay), once a
+// year after the harvest; a debt so met ends its case and its days owed (sim/enforcement paidDown). The played holder repays by the verb
+// as it chooses: what it could pay and did not is withheld. True when it paid any.
+function payDefaulted(st: State, hh: Household) {
+  const year = Math.floor(st.t / YEAR),
+    by = hh.holder;
+  if (hh.dissolved || hh.debtsPaidIn === year || by === null || !st.pawns[by].alive) return false;
+  if (st.t < harvestAfter(year * YEAR)) return false; // before this year's harvest is in (the end of autumn)
+  hh.debtsPaidIn = year;
+  const played = unplanned(st, by);
+  let paid = false;
+  for (const o of Obligations.due(st, toRef('household', hh.id), 'debtor', 'loan')) {
+    if (o.status !== 'defaulted') continue;
+    const n = canPay(st, hh, o);
+    if (played) {
+      withhold(o, n);
+      continue;
+    }
+    delete o.withheld;
+    if (!(n > 0)) break;
+    if (issue(st, { actor: by, verb: 'repay', target: o.id, args: { n }, source: 'pawn' }) === true) {
+      VB.count.defaultedRepaid += n;
+      paid = true;
+    }
+  }
+  return paid;
+}
 // ---- repayment, overdue and default (design.md, Interest and due; Overdue and default) ----
 // The debtor's actor: its holder (a household acts through its head, VB-2130)
 const actorOf = (hh: Household) => hh.holder;
@@ -535,7 +582,11 @@ Obligations.kind('loan', {
     const hh = st.households[o.debtor.id],
       n = canPay(st, hh, o);
     // the played holder repays by the verb as it chooses (design.md, Every act is a pawn): unpaid now, it is overdue
-    if (hh.holder !== null && unplanned(st, hh.holder)) return 'overdue';
+    if (hh.holder !== null && unplanned(st, hh.holder)) {
+      withhold(o, n);
+      return 'overdue';
+    }
+    delete o.withheld;
     if (n > 0) issue(st, { actor: actorOf(hh), verb: 'repay', target: o.id, args: { n }, source: 'pawn' });
     return 'overdue';
   },
@@ -566,4 +617,17 @@ Obligations.kind('loan', {
     else log(st, `${nameOf(st, hh)} d${text}.`, { kind: 'loanDefaulted', pawn: null, ...atHousehold(st, hh) });
   },
 });
-export { LOAN, borrow, borrowSeed, seedShort, windowOf, lack, spareOf, lends, refuses, harvestAfter, coming };
+export {
+  LOAN,
+  borrow,
+  borrowSeed,
+  payDefaulted,
+  seedShort,
+  windowOf,
+  lack,
+  spareOf,
+  lends,
+  refuses,
+  harvestAfter,
+  coming,
+};
