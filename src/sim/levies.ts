@@ -278,7 +278,8 @@ const TD = DAY * TICKS;
 //   (its hands at the day's first booking: the day's H is 12 times them), levy (its levy that day in hours times hands; null for the head
 //   pair, who are not levied, and one in no household), p: [owed, levied, demanded, given, kept, taken] (hours times hands so far
 //   today), past: up to six [day, hands, levy, ...the six parts] of the days before, the latest first; gw, gwTo (VB-1779): absent, or
-//   the goodwill in rations gathered toward its head gwTo and not yet booked, under a ration}. Everything from `at` on is
+//   the goodwill in rations gathered toward its head gwTo and not yet booked, under a ration; vgw, vgwTo: absent, or the gift of its own
+//   hours to its village vgwTo, in rations, gathered and not yet booked to the village's heads (giveGift, at the day's turn)}. Everything from `at` on is
 //   unbooked; each working hour (06:00 to 18:00) of a day is booked once, at a leg's end, so a day closed sums to 12 times its hands;
 //   the night is unbooked. Of the parts nothing older than the six days behind is kept: they are what Sim.hours shows of the past (the
 //   strip's days behind), and the season's count is the tally's. Written only here; plain data, saved.
@@ -313,7 +314,8 @@ function leftToday(st: State, p: Pawn) {
   return Math.max(0, row - workedToday(st, p.id, day) - owedToday(st, p.id, day) - takenToday(st, p.id, day));
 }
 // The day `day`'s record begins: the one before goes into the days behind (the oldest's array reused).
-function roll(st: State, p: Pawn, r: DayBook, day: number) {
+function roll(st: State, p: Pawn, r: DayBook, day: number, tallied = true) {
+  if (tallied && p.alive) giveGift(st, p, r); // a view's copy (hours) books nothing
   if (r.day !== null) {
     const old = (r.past.length >= BEHIND ? r.past.pop() : undefined) ?? [];
     old.length = 0;
@@ -358,6 +360,13 @@ function put(st: State, p: Pawn, r: DayBook, h: number, by: string | undefined, 
     day = r.day,
     hh = p.household === null ? null : st.households[p.household];
   if (P === null || day === null) return; // never: span begins the day's record first
+  if (by === 'gift') {
+    // its own hours given to its village's work (Kim, 14 Dec 2026): given, past the levy and never of it; the gift gathered toward
+    // the village, owed back by its heads at the day's turn (giftBooked)
+    P[3] += h;
+    if (tallied) gift(st, p, r, h);
+    return;
+  }
   if (!by || !hh || hh.dissolved) {
     P[4] += h;
     return;
@@ -403,11 +412,44 @@ function owe(st: State, hh: Household, p: Pawn, r: DayBook, h: number) {
   else bookGoodwill(st, head, p.id, -gw);
   r.gw = 0;
 }
+VB.counter(
+  'giftBooked',
+  "A volunteer's gift to its village booked to the village's heads, at a day's turn (sim/levies)",
+);
+// h hours times hands of pawn p's own given to its village's work, gathered on its record (r.vgw, in rations: GOODWILL.hour an hour,
+// as the household's help) toward its village (r.vgwTo); a move to another village forgets what was gathered toward the old.
+function gift(st: State, p: Pawn, r: DayBook, h: number) {
+  const v = villageOf(st, p);
+  if (v === null || v === undefined) return;
+  if (r.vgwTo !== v) [r.vgw, r.vgwTo] = [0, v];
+  r.vgw = (r.vgw ?? 0) + h * GOODWILL.hour;
+}
+// At the turn of pawn p's day (roll), the gift gathered toward its village is booked: split evenly among the heads of the village's
+// households other than p, once each share comes to a ration (GOODWILL.forget: less would be forgotten as it is booked); kept
+// gathering till then.
+function giveGift(st: State, p: Pawn, r: DayBook) {
+  if (!(r.vgw && r.vgw > 0) || r.vgwTo === undefined) return;
+  const v = st.villages[r.vgwTo];
+  if (!v) return;
+  const heads: number[] = [];
+  for (const fid of v.farmsteads) {
+    const hid = st.farmsteads[fid].household,
+      hh = hid === null ? null : st.households[hid];
+    const head = hh && !hh.dissolved ? hh.holder : null;
+    if (head !== null && head !== p.id && st.pawns[head].alive) heads.push(head);
+  }
+  if (!heads.length) return;
+  const share = r.vgw / heads.length;
+  if (share < GOODWILL.forget) return;
+  VB.count.giftBooked++;
+  for (const head of heads) bookGoodwill(st, p.id, head, share);
+  r.vgw = 0;
+}
 // The ticks [from, to) booked to `by` in record r: each day's working hours in it, a day's record begun as the span passes into it.
 function span(st: State, p: Pawn, r: DayBook, from: number, to: number, by: string | undefined, tallied = true) {
   while (from < to) {
     const d = Math.floor(from / TD);
-    if (r.day === null || d > r.day) roll(st, p, r, d);
+    if (r.day === null || d > r.day) roll(st, p, r, d, tallied);
     const e = Math.min(to, (d + 1) * TD),
       lo = Math.max(from, d * TD + WORK[0] * TICKS),
       hi = Math.min(e, d * TD + WORK[1] * TICKS);

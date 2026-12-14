@@ -56,10 +56,10 @@ const ask = (st, id, near) => O.forPawn(st, O.actorView(st, id), id, near);
         assert.ok(bids.has(k), `${c.hour.toFixed(1)}: pawn ${id} is offered ${k}, which it would not bid for`);
       for (const o of works) {
         assert.ok(
-          ['member', 'servant', 'villager', 'helper'].includes(o.basis) && o.holder && o.kind && o.when === 'now',
+          ['member', 'servant', 'volunteer', 'helper'].includes(o.basis) && o.holder && o.kind && o.when === 'now',
           JSON.stringify(o),
         );
-        assert.strictEqual(o.basis === 'villager', o.holder.type === 'village');
+        assert.strictEqual(o.basis === 'volunteer', o.holder.type === 'village');
         if (o.why === null) {
           may++;
           assert.ok(o.fit > 0, `fit ${o.fit}`);
