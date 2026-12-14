@@ -1,39 +1,48 @@
 // @suite fast
-// The stages of a household's review run in the order of `at`, declared by their owners (VB.reviewStage; Kim, 10 Dec 2026: the AI's step
+// The stages of a body's review (a household's or a village's, `body`) run in the order of `at`, declared by their owners (VB.reviewStage; Kim, 10 Dec 2026: the AI's step
 // A, in place of the 26 listeners of the event planReviewed, which ran in load order). ORDER holds that order: a stage added, moved or
 // removed is re-recorded here on purpose, as tests/clock.js holds the calendar's.
 const assert = require('assert');
 const VB = require('../src/load.js');
 
 const ORDER = [
-  '10 sim/water day',
-  '20 sim/yields day',
-  '30 sim/dress day',
-  '40 sim/ironwork day',
-  '50 sim/help day,store',
-  '60 sim/help day',
-  '70 sim/followers day',
-  '80 sim/wells day',
-  '90 sim/facilities day',
-  '100 sim/sites day',
-  '110 sim/occasions day',
-  '120 sim/venues day',
-  '130 sim/gathering every',
-  '140 sim/loans day,store',
-  '150 sim/enforcement day',
-  '160 sim/asks every',
-  '170 sim/estimate every',
-  '180 sim/levies every',
-  '190 sim/levies every',
-  '200 sim/voice every',
-  '210 sim/day every',
-  '220 sim/authored every',
-  '230 sim/projectmenu every',
-  '240 sim/outlook every',
-  '250 sim/trust day',
-  '260 sim/advice day',
+  '5 sim/plans household every',
+  '10 sim/water household day',
+  '20 sim/yields household day',
+  '30 sim/dress household day',
+  '40 sim/ironwork household day',
+  '50 sim/help household day,store',
+  '60 sim/help household day',
+  '70 sim/followers household day',
+  '80 sim/wells household day',
+  '90 sim/facilities household day',
+  '100 sim/sites household day',
+  '110 sim/occasions household day',
+  '120 sim/venues household day',
+  '130 sim/gathering household every',
+  '140 sim/loans household day,store',
+  '150 sim/enforcement household day',
+  '160 sim/asks household every',
+  '170 sim/estimate household every',
+  '180 sim/levies household every',
+  '190 sim/levies household every',
+  '200 sim/voice household every',
+  '210 sim/day household every',
+  '220 sim/authored household every',
+  '230 sim/projectmenu household every',
+  '240 sim/outlook household every',
+  '250 sim/trust household day',
+  '260 sim/advice household day',
+  '1000 sim/routines village every',
+  '1010 sim/levies village every',
+  '1020 sim/routines village every',
+  '1030 sim/tar village every',
+  '1040 sim/facilities village every',
+  '1050 sim/routines village every',
 ];
-const got = VB.REVIEW_STAGES.map((s) => `${s.at} ${s.owner} ${s.on ? s.on.join(',') : 'every'}`);
+const got = VB.REVIEW_STAGES.map(
+  (s) => `${s.at} ${s.owner} ${(s.body || ['household']).join(',')} ${s.on ? s.on.join(',') : 'every'}`,
+);
 assert.deepStrictEqual(got, ORDER, 'the review stages in their recorded order');
 for (const s of VB.REVIEW_STAGES) {
   assert.ok(typeof s.note === 'string' && s.note.length > 0, `stage ${s.at} says what it does`);

@@ -187,7 +187,7 @@ register('chargeTar', {
     st.villages[c.target].tarBy = c.args.household;
   },
 });
-// The alderman's rule at his village's review (sim/routines): while the village wants a pit and no household it can dig stands charged,
+// The alderman's rule at his village's review (a stage of it, below): while the village wants a pit and no household it can dig stands charged,
 // he charges the one with the most working hands (mostHands); true when he did.
 function chargeStep(st: State, v: Village, a: ActorOf<'chargeTar'>) {
   if (
@@ -466,3 +466,12 @@ export {
   tarHouse,
   tarBoat,
 };
+VB.reviewStage({
+  at: 1030,
+  owner: 'sim/tar',
+  body: ['village'],
+  note: 'the tar pit charged to the household with the most working hands, while the village wants one',
+  run: (st, { plan, actor }) => {
+    if (actor !== null && actor !== undefined) chargeStep(st, st.villages[plan.holder.id], actor);
+  },
+});
