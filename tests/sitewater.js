@@ -241,8 +241,9 @@ const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.r
       w.worn[a] = w.worn[b] = 3;
       const s = unweighed(),
         t = X.findSite(st, v);
-      // the walk out to the field counts too (sim/layout farmScore): the site chosen is the worn way's, near it if not on it
-      if (s && s.house === plain.house && t && t.house !== plain.house && walk(t.house) < walk(plain.house)) {
+      // the walk out to the fields counts too, out of the gate over the ways (sim/layout blockWorth): the unweighed search may move
+      // with the way as well; the site chosen is the worn way's, near it if not on it, and never a longer walk to the well than its
+      if (s && t && t.house !== plain.house && walk(t.house) < walk(plain.house) && walk(t.house) <= walk(s.house)) {
         other = t.house;
         by = a;
         break;
@@ -250,15 +251,8 @@ const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.r
       w.worn[a] = w.worn[b] = 0;
     }
   }
-  check(
-    d >= 1 && other >= 0,
-    `a site as far from the green as the first (${d} steps), alike in the plot's score, a worn way to it`,
-  );
+  check(d >= 1 && other >= 0, `a site as far from the green as the first (${d} steps), a worn way to it`);
   if (other >= 0) {
-    check(
-      unweighed().house === plain.house,
-      'the plot score alone does not tell them apart: unweighed, the first is chosen still',
-    );
     check(
       walk(other) < walk(plain.house) && X.findSite(st, v).house === other,
       `of two plot sites alike but for the walk to the village's well the nearer is chosen (${walk(other)} against ${walk(plain.house)} hours, by ${by})`,

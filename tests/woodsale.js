@@ -46,7 +46,7 @@ for (const [id] of bought)
 for (const x of Object.values(S)) assert(x.units > 0 && x.rations > 0, 'a sale moves a load and its price');
 // paid at the fetching (Kim, 13 Dec 2026): the price is laid at the buyer's house as the seller's and the seller's household carries it
 // home as grain left lying (nothing teleports); each order is the seller's promise (sim/obligations, kind order), met load by load
-for (let d = 0; d < 8; d++) Sim.advance(st, YEAR / 48);
+for (let d = 0; d < 16; d++) Sim.advance(st, YEAR / 48); // 16 days (8 before house sites were scored from their surroundings)
 let paid = 0;
 for (const hh of st.households)
   if (villageOf(hh) === near.id)

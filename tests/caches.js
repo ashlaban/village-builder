@@ -421,10 +421,16 @@ const inheritance = (st, yes) => {
   const [a] = st.living,
     hs = held(st),
     f0 = st.farmsteads[hs[0].farmstead];
+  // to a wooded tile near the farm (one with wood on the way: where the houses stand is the generator's)
+  const woods = [...VB['sim/hex'].bfs(st.w, f0.house, 6, () => true).dist.keys()]
+    .filter((t) => VB['sim/forest'].wooded(st.w, t))
+    .slice(0, 8);
   first(
     st,
     'blaze',
-    st.living.map((id) => ({ actor: id, args: { from: f0.house, to: f0.house + 4 }, source: 'player' })),
+    [f0.house + 4, ...woods].flatMap((to) =>
+      st.living.map((id) => ({ actor: id, args: { from: f0.house, to }, source: 'player' })),
+    ),
   );
   first(st, 'wish', [{ actor: a, target: 'out', args: { value: true }, source: 'player' }]);
   first(st, 'match', [{ actor: a, target: a, args: { partner: null }, source: 'player' }]);
