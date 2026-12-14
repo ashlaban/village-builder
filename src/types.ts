@@ -1013,6 +1013,7 @@ export interface PawnTask {
   what?: string;
   from?: number;
   by?: number;
+  sowBy?: number; // a plant task planned after its year's sowing shut: the end of the next sowing it waits for (game hours; sim/fieldwork)
 }
 export interface RecordStep {
   id: number;

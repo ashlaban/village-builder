@@ -388,11 +388,18 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
     [fd.tile, 'closed'],
     'its window shut, the field unsown',
   );
-  assert.match(
-    String(Sim.plan(st, st.player.pawn, 'add', { plant: fd.tile })),
-    /barley sowing is over/,
-    'refused once its window has shut',
+  // planned again once its window has shut (Kim, 14 Dec: Plant on stubble at any time): it waits for the next sowing, and stays
+  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { plant: fd.tile }), true, 'planned once its window has shut');
+  const again = VB['sim/steps']
+    .taskPlan(st, st.player.pawn)
+    .tasks.find((t) => t.kind === 'plant' && t.site === fd.tile);
+  assert(again && again.sowBy > st.t, 'it aims at the next sowing');
+  Sim.advance(st, 24);
+  assert(
+    VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'plant' && t.site === fd.tile),
+    'it waits in the plan, not closed',
   );
+  Sim.plan(st, st.player.pawn, 'remove', { i: VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.indexOf(again) });
   fd.crop = 'fallow';
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { plant: fd.tile })), /lies fallow/);
 }

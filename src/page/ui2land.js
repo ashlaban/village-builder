@@ -444,7 +444,7 @@ function placeView(i, id, hh, f) {
       (!(c === 'hay' && grassy) && (free.field.has(i) || free.meadow.has(i)) && TILE_CHAINS[c].fresh) ||
       TILE_CHAINS[c].offer;
   // the chains of the ring: each where the sim takes it now (sim/kinds goalWhy, the check a press makes); one that applies to what
-  // stands here but is refused now says why behind the tile's "i" (a field whose sowing is over: when it opens again)
+  // stands here but is refused now says why behind the tile's "i" (a field lying fallow, or sown)
   const gap = planGapsShown().find((g) => g.tile === i),
     open = RING_CHAINS.filter((c) => P && !P.tasks.some((t) => t.kind === c && t.site === i)),
     why = new Map(open.map((c) => [c, K.goalWhy(st, id, c, i)])),
