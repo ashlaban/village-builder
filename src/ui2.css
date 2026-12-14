@@ -2882,6 +2882,15 @@ p.u2-pinfo {
 .u2-aplace .u2-anum {
   font-size: 13px;
 }
+.u2-amakes {
+  display: inline-flex;
+  gap: 2px;
+}
+.u2-amakes svg {
+  width: 15px;
+  height: 15px;
+  vertical-align: -3px;
+}
 .u2-aface {
   width: 26px;
   height: 26px;

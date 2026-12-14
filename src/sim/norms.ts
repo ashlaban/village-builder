@@ -50,6 +50,10 @@ const WORTH: Readonly<Record<string, number>> = Object.freeze({
   'whetstone/sandstone': 1,
   grindstone: 8,
   'grindstone/sandstone': 8,
+  // a pair of millstones by its rock (Kim, 14 Dec 2026: a tool, and so a good; worth Proposed): about the two loads and 30 hours of
+  // hewing, against the quern's 25, granite's slower grit worth less; held by the village at its mill, not traded (no class)
+  'millstones/sandstone': 60,
+  'millstones/granite': 50,
   stone: 2,
   'stone/granite': 2,
   'stone/limestone': 2,
