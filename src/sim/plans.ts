@@ -53,7 +53,7 @@ import {
   reviewTargets,
   setOrder,
 } from './seasonal.ts';
-import { founded, actorFor } from './routines.ts';
+import { founded, actorFor, editWhy, editRoutine } from './routines.ts';
 import { reviewAfter, cadence, nextSlot, enqueue, dequeue } from './plandays.ts';
 import type { PartyKind } from './party.ts';
 // made, reviewed (its seasonal plan and targets, sim/seasonal; its rotation and sowing; its land step; the seed it holds back; a
@@ -473,7 +473,19 @@ function landTile(st: State, hh: Household, args: VerbArgs['project']) {
 // the household's ({type: 'household', id}: the ops below, and sim/day's dayOrder by planOp). args {op, ...the op's own}. The verbs
 // target, tile, order, project and dayOrder are its facades (planFacade), as Sim.plan(st, pawn, op, args) is (sim/player) ----
 // A household's tasks (add, remove, move, keep, hand, date: sim/controller's, on the household's own; Kim, 3 Dec) beside the ops below.
-const OPS: Record<string, Record<string, PlanOp>> = { pawn: { ...PLAN_OPS }, household: { ...HOUSEHOLD_TASK_OPS } };
+// A village's (Kim, 14 Dec 2026: the played alderman edits the village plan by hand): routine({routine, on}) adds or drops a routine
+// step of its year (sim/routines editWhy, editRoutine), by its alderman.
+const VILLAGE_OPS: Record<string, PlanOp> = {
+  routine: {
+    check: (st: State, c) => editWhy(st, c.actor, c.target, c.args && c.args.routine, c.args && c.args.on),
+    run: (st: State, c) => editRoutine(st, c.target, c.args.routine, c.args.on),
+  },
+};
+const OPS: Record<string, Record<string, PlanOp>> = {
+  pawn: { ...PLAN_OPS },
+  household: { ...HOUSEHOLD_TASK_OPS },
+  village: VILLAGE_OPS,
+};
 // Op `op` of the plans of bodies of `kind`: {check(st, c), run(st, c)}, c with the body's id as its target and the op's own args.
 // At load (sim/day's dayOrder).
 const planOp = (kind: string, op: string, spec: PlanOp) => (OPS[kind][op] = spec);
@@ -484,9 +496,11 @@ const opCmd = (c: CommandOf<'plan'>) => {
 };
 function bodyWhy(st: State, c: CommandOf<'plan'>) {
   const b = c.target;
-  if (!b || !OPS[b.type] || !Number.isInteger(b.id)) return "a plan is a pawn's or a household's: {type, id}";
+  if (!b || !OPS[b.type] || !Number.isInteger(b.id))
+    return "a plan is a pawn's, a household's or a village's: {type, id}";
   if (!c.args || !OPS[b.type][c.args.op]) return `there is no plan op ${c.args && c.args.op}`;
   if (b.type === 'household') return heads(st, opCmd(c));
+  if (b.type === 'village') return null; // its op's check asks for the alderman (sim/routines editWhy)
   if (!st.pawns[b.id]) return `there is no pawn ${b.id}`;
   return c.actor !== b.id ? `pawn ${c.actor} plans its own plan only, not pawn ${b.id}'s` : living(st, b.id);
 }
@@ -496,7 +510,8 @@ const planVerb = (household: Record<string, PlanOp>) => {
     check: (st: State, c: CommandOf<'plan'>) => bodyWhy(st, c) || OPS[c.target.type][c.args.op].check(st, opCmd(c)),
     run: (st: State, c: CommandOf<'plan'>) => {
       const out = OPS[c.target.type][c.args.op].run(st, opCmd(c));
-      if (c.source === 'player' && EDITS.includes(c.args.op)) replan(st, c.actor);
+      if (c.source === 'player' && c.target.type === 'village') villageReplan(st, c.target.id);
+      else if (c.source === 'player' && EDITS.includes(c.args.op)) replan(st, c.actor);
       return out;
     },
   };
@@ -507,6 +522,11 @@ const planVerb = (household: Record<string, PlanOp>) => {
 const EDITS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'routine', 'recur', 'unrecur'];
 // Whether the player edited plan's work since its last review (replan): it is reviewed at the next review hour (sim/jobs).
 const edited = (plan: HouseholdPlan | VillagePlan) => plan.replan;
+// A village's plan edited by its alderman by hand: reviewed at the next review hour, its routines' work posted or taken down then.
+function villageReplan(st: State, vid: number) {
+  const plan = st.plans.villages.get(vid);
+  if (plan) plan.replan = true;
+}
 function replan(st: State, id: number) {
   const hid = st.pawns[id] ? st.pawns[id].household : null,
     plan = hid === null ? undefined : st.plans.households.get(hid);
@@ -532,7 +552,7 @@ declare module '../types.ts' {
     courses: { a?: any; b?: any };
     dropProject: { hold?: any; id?: any };
     letField: { field?: any };
-    plan: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
+    plan: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any; routine?: any; on?: any };
     rotation: { rotation?: any; short?: any };
     sowOutOfTurn: { crop?: any; tile?: any };
   }
