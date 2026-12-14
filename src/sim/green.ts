@@ -18,7 +18,7 @@ import { freeFor, reckonWood } from './territory.ts';
 import * as Stores from './stores.ts';
 import * as Records from './facilityrecords.ts';
 import * as VB from '../vb.ts';
-import { WELL_KEEP } from './wells.ts';
+import { WELL_KEEP, siltOf } from './wells.ts';
 import type { Post } from './kinds.ts';
 import { setStones } from './ground.ts';
 import { kind, jobs, sharedRule } from './tasks.ts';
@@ -153,37 +153,46 @@ function greenProject(st: State, v: Village, at = -1) {
 }
 // ---- the village's well (Kim, 2 Dec): a well as a household's (sim/wells), dug on the green by the village through its alderman, who
 // orders it at his first review after the green is cleared; its hours and stone by the depth (world/water's one rule); a facility of
-// the village once dug (villagewell): cleaned out as its upkeep, silted up at the end of its structure, relined at WELL_KEEP.reline of
-// the hours. The village has no heap: its households carry the lining's stone to the green. The first digging ends with the sweep ----
-// The village's well silted up, to be relined (its record half-built), or null.
-function silted(st: State, v: Village) {
+// the village once dug (villagewell): cleaned out as its upkeep, silting as its structure wears (sim/wells siltOf: its water drawn the
+// slower), silted up at the end of its structure; relined at WELL_KEEP.reline of the hours with its own lining's stone, standing once
+// silted WELL_KEEP.may, or silted up. The village has no heap: its households carry the first lining's stone to the green. The first
+// digging ends with the sweep ----
+// The village's well, dug once (standing, or silted up), or null.
+function dugOnce(st: State, v: Village) {
   const fac = v.well === null ? null : Records.at(st, v.well);
-  return fac && fac.kind === 'villagewell' && fac.built === null ? fac : null;
+  return fac && fac.kind === 'villagewell' ? fac : null;
 }
 // The village's well project, as sim/plans makes it, or null: none before its green, where its ground has no well, while one stands
-// or is under way. On the green's tile (laid out where the water was reckoned shallowest), or where its silted well is.
-function wellProject(st: State, v: Village) {
+// silted less than `from` (WELL_KEEP.may: the act; the alderman's rule waits for WELL_KEEP.at, wellDue) or one is under way. On the
+// green's tile (laid out where the water was reckoned shallowest), or where its well is.
+function wellProject(st: State, v: Village, from = WELL_KEEP.may) {
   if (!v.green || wellPlanOf(st, v) || greenOf(st, v)) return null;
   const t = v.well ?? v.center,
-    depth = st.w.waterDepth[t];
-  if (!(depth < NO_WELL) || (v.well !== null && st.w.fresh[t] === FRESH.WELL)) return null;
-  const again = !!silted(st, v),
+    depth = st.w.waterDepth[t],
+    had = dugOnce(st, v);
+  if (!(depth < NO_WELL)) return null;
+  if (v.well !== null && st.w.fresh[t] === FRESH.WELL && !(had && had.built !== null && siltOf(st, had) >= from))
+    return null;
+  const again = !!had,
     steps: PlanStep[] = [
       {
         kind: 'well',
         place: t,
         hours: wellHours(depth) * (again ? WELL_KEEP.reline : 1),
-        stone: wellStone(depth),
+        stone: again ? 0 : wellStone(depth), // relined with its own lining's stone (gradual wear, proposed 14 Dec)
         brought: 0,
       },
     ];
   if (!again) steps.push({ kind: 'sweep', place: t, hours: BUILD.sweepHours });
   return { what: 'villagewell', started: st.t, steps };
 }
+// Whether the alderman's rule orders the village's well now (sim/routines): dug, relined once silted up, or relined standing once
+// silted WELL_KEEP.at (half: before it runs dry).
+const wellDue = (st: State, v: Village) => !!wellProject(st, v, WELL_KEEP.at);
 // The well's plan made (sim/routines, the alderman's order): told on the village's log.
 function wellBegun(st: State, v: Village, plan: ProjectPlan) {
   const again = plan.steps.length === 1;
-  log(st, `${v.name} sets out to ${again ? 'reline its silted well' : 'dig a well on its green'}.`, {
+  log(st, `${v.name} sets out to ${again ? 'reline its well' : 'dig a well on its green'}.`, {
     kind: 'green',
     village: v.id,
   });
@@ -505,6 +514,7 @@ export {
   wanted,
   houses,
   wellProject,
+  wellDue,
   wellBegun,
   seedVillageWells,
 };

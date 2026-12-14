@@ -106,8 +106,8 @@ const coverOf = (j: Job) => j.cover ?? WATER.hand;
 // The head's choice (Above the first): for `need` people still without water a cart of `kind` is the cheaper in hours than the trips
 // by hand its barrel saves; never for those one trip by hand covers. The reckoning is sim/water's (dayFetch, VB-1604): the trip is
 // the cart's when the day's fetch of those people would begin with one.
-const cartPays = (walk: number, need: number, kind: CartKind) =>
-  need > WATER.hand && Water.dayFetch(walk, need, kind).cart > 0;
+const cartPays = (walk: number, need: number, kind: CartKind, slow = 1) =>
+  need > WATER.hand && Water.dayFetch(walk, need, kind, slow).cart > 0;
 // The cart a barrel would go on now: a free hand cart, the faster with the same barrel, else the ox cart if its team is free
 // (design.md, Carts, Taking a cart; `team`: as sim/work's teamFree says when a hand sets out, and as the head reckons before: it
 // keeps a team and its ox cart is in); null with none. A cart goes where a walker does, until carts mind the ground (VB-810).
@@ -178,8 +178,9 @@ const KINDS: Record<string, JobKind> = {
           }
         }
         let cart = need > WATER.hand ? barrelCart(st, hh) : null;
+        const slow = cart ? Water.drawSlow(st, s.tile, f) : 1;
         for (let k = 0, i = 0; need > 0; k++) {
-          if (cart && cartPays(s.walk, need, cart.kind)) need -= WATER.cart;
+          if (cart && cartPays(s.walk, need, cart.kind, slow)) need -= WATER.cart;
           else need -= WATER.hand;
           cart = null;
           if (k < open.length) {
@@ -384,19 +385,22 @@ M_sim_methods.carry(KINDS.water, 'water', {
       young = !atLeast(st, p, 'youth');
     delete j.cart;
     delete j.hours;
+    // a silting well's water seeps in the slower: the drawing takes the longer (sim/wells WELL_KEEP.slow; gradual wear, proposed 14 Dec)
+    const slow = Water.drawSlow(st, j.site, j.farm);
+    if (slow > 1) j.hours = WATER.draw * slow;
     j.cover = young ? WATER.child : WATER.hand;
     if (young || p.household !== hh.id || !s || s.tile !== j.site) return 0;
     let need = atHome(st, hh) - waterIn(hh, cal(st.t).day);
     for (const q of waterTrips(st, hh)) if (q !== j && q.claims.length) need -= coverOf(q);
     if (need <= WATER.hand) return 0;
     const c = barrelCart(st, hh, !!teamFree && teamFree(st, hh));
-    if (!c || !cartPays(s.walk, need, c.kind)) {
-      if (!c && cartPays(s.walk, need, 'hand')) Carts.missed(st, hh);
+    if (!c || !cartPays(s.walk, need, c.kind, slow)) {
+      if (!c && cartPays(s.walk, need, 'hand', slow)) Carts.missed(st, hh);
       return 0;
     }
     Carts.take(st, hh, a.id, c.kind === 'ox');
     j.cart = c.kind;
-    j.hours = WATER.fill;
+    j.hours = WATER.fill * slow;
     j.cover = WATER.cart;
     return TRAVEL.hand; // the barrel: three back loads, as a hand cart carries
   },

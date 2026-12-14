@@ -628,7 +628,7 @@ module.exports = function check(st, bad, $) {
         bad.push(`villages[${v.id}]: green under way on tile ${t}, not its own open ground`);
     }
     // the village's well under way (Kim, 2 Dec: the alderman's order once the green is cleared): at most one, with the green, on its
-    // tile; dug ('well,sweep') or a silted one relined ('well' alone, at WELL_KEEP.reline of the hours), its stone by the depth
+    // tile; dug ('well,sweep', its stone by the depth) or relined ('well' alone, at WELL_KEEP.reline of the hours, with its own stone)
     const vwells = projects.filter((pl) => pl.what === 'villagewell');
     if (vwells.length > 1 || (vwells.length && !v.green))
       bad.push(`villages[${v.id}]: ${vwells.length} wells under way`);
@@ -644,7 +644,7 @@ module.exports = function check(st, bad, $) {
       if (t !== (v.well ?? v.center)) bad.push(`villages[${v.id}]: well under way on ${t}, not its green or its well`);
       if (!Number.isInteger(s0.brought) || s0.brought < 0 || s0.brought > s0.stone)
         bad.push(`villages[${v.id}]: the well's stone ${s0.brought}`);
-      if (s0.stone !== wellStone(depth) || Math.abs(s0.hours - hours) > 1e-9)
+      if (s0.stone !== (again ? 0 : wellStone(depth)) || Math.abs(s0.hours - hours) > 1e-9)
         bad.push(`villages[${v.id}]: the well's hours ${s0.hours} and stone ${s0.stone} are not its depth's`);
     }
     // the last work day (VB-120): called at most a year ahead (VB-1768: at least the notice ahead, in the season of the custom's day it

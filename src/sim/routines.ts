@@ -418,7 +418,7 @@ function villageSteps(st: State, plan: VillagePlan) {
   actsWaiting(st, v.id); // what the meeting decided while its alderman was away, carried out now he is back (VB-2130)
   if (a !== null) emit(st, 'routinesReviewed', { plan, v, a }); // the season's lots of its routines, and those done released (sim/levies, VB-1768)
   if (a !== null) greenStep(st, plan, a);
-  if (a !== null && Green.wellProject(st, v))
+  if (a !== null && Green.wellDue(st, v))
     issue(st, { actor: a, verb: 'digWell', target: v.id, args: {}, source: 'pawn' });
   commonsStep(st, plan, a);
   if (a !== null) workdayStep(st, plan, a);

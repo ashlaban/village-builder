@@ -167,18 +167,26 @@ function find(st: State, f: Farmstead) {
 }
 const sourceOf = (st: State, f: Farmstead) => f.water || find(st, f);
 // ---- the day's fetch (VB-1604; design.md, Water by the site, The fetch grows with the household, The daily cost at a site) ----
-// The hours of one trip by hand to a source `walk` hours off: out with empty buckets, the drawing, home laden (TRAVEL.pace.back).
-const tripHours = (walk: number) => walk * (1 + 1 / TRAVEL.pace.back) + WATER.draw;
-// A cart's trip: the walk both ways at the pace of a cart of `kind` ('hand' or 'ox'), and the barrel's filling.
-const cartHours = (walk: number, kind: CartKind) => (2 * walk) / TRAVEL.pace[kind] + WATER.fill;
+// How much longer the drawing takes at a source tile for farm f's household than WATER.draw says (1: as long): a silting well's
+// (sim/wells registers it: gradual wear, proposed 14 Dec); the layer that knows the well tells it, as this kernel knows only the map.
+let slowAt: (st: State, tile: number, f: Farmstead | null) => number = () => 1;
+const slowsDrawing = (fn: typeof slowAt) => {
+  slowAt = fn;
+};
+const drawSlow = (st: State, tile: number, f: Farmstead | null) => (tile < 0 ? 1 : slowAt(st, tile, f));
+// The hours of one trip by hand to a source `walk` hours off: out with empty buckets, the drawing (`slow` times as long at a silting
+// well), home laden (TRAVEL.pace.back).
+const tripHours = (walk: number, slow = 1) => walk * (1 + 1 / TRAVEL.pace.back) + WATER.draw * slow;
+// A cart's trip: the walk both ways at the pace of a cart of `kind` ('hand' or 'ox'), and the barrel's filling (`slow` times as long).
+const cartHours = (walk: number, kind: CartKind, slow = 1) => (2 * walk) / TRAVEL.pace[kind] + WATER.fill * slow;
 // The day's fetch of `people` at a source `walk` hours off, with a cart of kind `cart` to take or none (null): {hand, cart, hours},
 // the trips by hand and with the cart and their hours together. The one reckoning (the panel, the well's test, the site search; and
 // the choice a trip makes, sim/chores, asks it of those still without water as the trip sets out): a trip by hand covers WATER.hand
 // people and a cart's barrel WATER.cart; trip by trip the cart goes for those still uncovered where they are more than one trip by
 // hand covers and it is the cheaper in hours than the trips by hand its barrel saves (Above the first). One trip at the least.
-function dayFetch(walk: number, people: number, cart: null | CartKind = null) {
-  const by = tripHours(walk),
-    barrel = cart ? cartHours(walk, cart) : Infinity;
+function dayFetch(walk: number, people: number, cart: null | CartKind = null, slow = 1) {
+  const by = tripHours(walk, slow),
+    barrel = cart ? cartHours(walk, cart, slow) : Infinity;
   let hand = 0,
     carts = 0;
   for (let need = Math.max(1, people); need > 0;)
@@ -211,14 +219,16 @@ function waterOf(st: State, f: Farmstead) {
     people = hh ? atHome(st, hh) : 1,
     kind = hh ? cartOf(hh) : null;
   if (s.tile < 0) return { none: true as const, search: WATER.search, people, kind };
+  const slow = drawSlow(st, s.tile, f);
   return {
     name: FRESHES[s.cls].name,
     poor: !!FRESHES[s.cls].poor,
     walk: s.walk,
     people,
     kind,
-    ...dayFetch(s.walk, people, kind),
-    byHand: dayFetch(s.walk, people).hours,
+    slow,
+    ...dayFetch(s.walk, people, kind, slow),
+    byHand: dayFetch(s.walk, people, null, slow).hours,
   };
 }
 // ---- a site's water, before a house stands there (VB-1583; design.md, Water by the site, The site's access, shown before placing) ----
@@ -386,6 +396,8 @@ export {
   find,
   sourceOf,
   dayFetch,
+  slowsDrawing,
+  drawSlow,
   atHome,
   waterOf,
   siteFetch,

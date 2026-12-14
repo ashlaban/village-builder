@@ -3,7 +3,8 @@
 // household's and a village's (2 m: 24 hours and 2 loads; 10 m: 56 and 6); a household inland gathers the lining's stone, digs by its
 // house and then fetches in the drawing alone; a household beside a brook does not dig, and one of twelve at the same walk does (VB-1604);
 // no well is begun on ground with none, and the verb says why not; a village's green lies where the water is reckoned shallowest, its well's step by the depth, and a green whose
-// ground has no well is laid out without one; village.well is the well's tile, and a save with the boolean loads.
+// ground has no well is laid out without one; village.well is the well's tile, and a save with the boolean loads. Gradual wear
+// (proposed 14 Dec): a well silts as it wears and is drawn the slower; a head or alderman relines it standing, half silted, no new stone.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   Water = VB['sim/water'],
@@ -126,8 +127,8 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
     'the silting told',
   );
   let again = null;
-  for (let d = 0; d < 400 && w.fresh[f.house] !== FRESH.WELL; d++) {
-    Sim.advance(st, DAY);
+  for (let h = 0; h < 400 * 24 && w.fresh[f.house] !== FRESH.WELL; h++) {
+    Sim.advance(st, DAY / 24); // by the hour: with no stone to gather the relining may be begun and ended in a day
     const p = wellPlan(st, hh);
     if (p && !again) again = { ...p.steps[0] };
   }
@@ -141,6 +142,44 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
   );
   const bad2 = checkState(st);
   check(!bad2.length, `invariants after the relining: ${bad2.slice(0, 3).join('; ')}`);
+  // ---- 2c. gradual wear (proposed 14 Dec): a well silts as its structure wears, and its water is drawn the slower; from
+  // WELL_KEEP.may silted it may be relined standing, with no new stone; the head relines it at WELL_KEEP.at, before it runs dry ----
+  const K = Wells.WELL_KEEP;
+  Object.assign(well, { condition: 1, condAt: st.t, structure: 0.9 });
+  check(near(Wells.siltOf(st, well), 0.1, 1e-6), `a tenth silted (${Wells.siltOf(st, well)})`);
+  check(/has a well/.test(project(st, hh)), `a little silted: not relined yet (${project(st, hh)})`);
+  Object.assign(well, { condition: 1, condAt: st.t, structure: 0.6 });
+  const slow = 1 + K.slow * 0.4;
+  check(
+    near(Sim.waterOf(st, f).slow, slow, 1e-6) && near(Sim.waterOf(st, f).hours, WATER.draw * slow, 1e-6),
+    `four tenths silted: the drawing ${slow.toFixed(1)} times as long (${JSON.stringify(Sim.waterOf(st, f))})`,
+  );
+  const may = VB['sim/commands'].refusal(st, {
+    actor: hh.holder,
+    verb: 'project',
+    target: hh.id,
+    args: { what: 'well' },
+    source: 'player',
+  });
+  check(may === null, `from ${K.may} silted it may be relined (${may})`);
+  const stone0 = Stores.heldOf(hh, 'stone');
+  Object.assign(well, { condition: 1, condAt: st.t, structure: 1 - K.at - 0.02 });
+  let rel = null;
+  for (let h = 0; h < 400 * 24 && Wells.siltOf(st, well) > 0.1; h++) {
+    Sim.advance(st, DAY / 24);
+    const p = wellPlan(st, hh);
+    if (p && !rel) rel = { ...p.steps[0], src: w.fresh[f.house] === FRESH.WELL };
+  }
+  check(
+    rel && rel.hours === 12 && !rel.spends && rel.src,
+    `half silted, the head relines it standing: half the hours, no stone, water drawn meanwhile (${JSON.stringify(rel)})`,
+  );
+  check(
+    well.built !== null && Wells.siltOf(st, well) < 0.01 && Stores.heldOf(hh, 'stone') >= stone0,
+    `relined whole, the heap's stone untouched (${Wells.siltOf(st, well)}, ${stone0} -> ${Stores.heldOf(hh, 'stone')})`,
+  );
+  const bad3 = checkState(st);
+  check(!bad3.length, `invariants after the standing relining: ${bad3.slice(0, 3).join('; ')}`);
 }
 // ---- 3. a household beside a brook does not dig ----
 {
@@ -311,6 +350,19 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
   );
   const bad = checkState(st);
   check(!bad.length, `invariants after the village's relining: ${bad.slice(0, 3).join('; ')}`);
+  // gradual wear (proposed 14 Dec): no stone on any heap, the alderman relines the well standing once half silted, before it runs dry
+  for (const hh of st.households) Stores.take(st, hh, 'stone', Stores.heldOf(hh, 'stone'), 'build');
+  check(Green.wellProject(st, v) === null, `whole: nothing to reline`);
+  Object.assign(rec, { condition: 1, condAt: st.t, structure: 1 - Wells.WELL_KEEP.at - 0.02 });
+  let half = null;
+  for (let d = 0; d < 120 && F.structureOf(st, rec) < 0.9; d++) {
+    Sim.advance(st, DAY);
+    const p = Projects.projectsOf(st, 'village', v.id).find((x) => x.what === 'villagewell');
+    if (p && !half)
+      half = `${p.steps.map((x) => `${x.kind}:${x.hours}:${x.stone}`).join()}:${w.fresh[v.well] === FRESH.WELL}`;
+  }
+  check(half === 'well:12:0:true', `relined standing: half the hours, no stone, the farms drawing meanwhile (${half})`);
+  check(F.structureOf(st, rec) > 0.99 && w.fresh[v.well] === FRESH.WELL, 'relined whole');
   for (let i = 0; i < w.N; i++) w.waterDepth[i] = NO_WELL;
   Object.assign(v, { green: false, well: null });
   const none = Green.greenProject(st, v);
