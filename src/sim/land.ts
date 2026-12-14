@@ -3,7 +3,7 @@
 //   ground's mark says how it walks and is drawn: wild (its terrain), worked (a field's or meadow's developed ground), the green, a house.
 //   The generator lays its first villages before play (sim/layout finishLand, makeFarmstead's `used`) and marks them there.
 import type { State, PartyRef } from '../types.ts';
-import { costChanged } from './routes.ts';
+import { costChanged, byLandAllYear } from './routes.ts';
 import { woodTaken } from './territory.ts';
 import { faceGate, clearGate } from './entrances.ts';
 
@@ -76,6 +76,12 @@ function bar(
             : null)
   );
 }
+// Whether farm f's makers reach tile t by land all year from their village's green, the open ground they come from (sim/routes
+// byLandAllYear; from the house alone a pocket would pass); a world with no run yet (the generator's {w}) is not asked. A field's and a
+// meadow's site alike.
+// @reads st.pathCache: whether a run is under way (the generator's world has none), as sim/fieldplans read it before
+const byLand = (st: State, village: number, t: number) =>
+  !st.pathCache || byLandAllYear(st, st.villages[village].center, t);
 // ---- what a holder holds ----
 // The land party `ref` holds in use (the party lookup's land): a household its farm's house, fields and meadows; a village its green, its
 // common fields and the plots it has cleared; a pawn none of its own. Tiles, read where the records lie.
@@ -112,4 +118,4 @@ function held(st: State, ref: PartyRef): Held {
   }
   return out;
 }
-export { GROUND, take, release, ground, raise, raze, use, bar, holds, held };
+export { GROUND, take, release, ground, raise, raze, use, bar, byLand, holds, held };
