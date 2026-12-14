@@ -5,8 +5,9 @@
 // firewood. Tapping the warning gives you text 'No firewood' and a path to resolve it, 'Fell timber, then cut to firewood at the
 // farmstead')." All of it reads Sim.fireView and acts through Sim.plan.
 const WOOD_PATH = 'Fell timber, then cut to firewood at the farmstead.';
+// A load on screen is one unit (Kim, 14 Dec 2026: what an adult carries); the trips that carry them are counted apart, a tree a trip
 const woodLoads = (u) => Math.max(1, Math.ceil(u / Sim.ECON.woodPerTrip - 1e-9));
-const woodTimber = (u) => (u <= 0 ? 'no timber' : `${Math.round(u)} timber (${plural(woodLoads(u), 'load')})`);
+const woodTimber = (u) => (u <= 0 ? 'no timber' : `${Math.round(u)} timber (${plural(woodLoads(u), 'trip')})`);
 // The fire, when it wants seeing to: short of the season's goal, or the house cold; else null.
 const fireWarn = () => {
   const F = Sim.fireView ? Sim.fireView(st, st.player.pawn) : null;
@@ -52,15 +53,15 @@ const fellTask = (i) =>
 const fellMax = (i) => Math.max(1, Math.min(VB['sim/wood'].FELL_MAX, Math.floor(w.trees[i])));
 // The amount of trees to fell at tile i: the one chosen on its slider (ui.fellAt), else `n`; never past `max`.
 const fellAmount = (i, max, n) => Math.max(1, Math.min(max, ui.fellAt && ui.fellAt.tile === i ? ui.fellAt.n : n));
-// Fell n trees at tile i (of max standing): the act, its recipe (the forest tile; n timber, a load a tree; the felling's hours) and
-// its slider.
+// Fell n trees at tile i (of max standing): the act, its recipe (the forest tile; a tree's timber, ECON.woodPerTrip units, a trip a
+// tree; the felling's hours) and its slider.
 const fellAct = (i, n, max, say) =>
   act({ hud: 'fell', tile: i, n }, actIcon('chop'), `Fell ${n}`, {
     group: 'wood',
     say,
     go: true,
     plan: true,
-    recipe: actRecipe('wood', { timber: n }, n * Sim.KINDS.wood.hours, tripLegs(i, n)), // a load a tree, carried home
+    recipe: actRecipe('wood', { timber: n * Sim.ECON.woodPerTrip }, n * Sim.KINDS.wood.hours, tripLegs(i, n)), // a trip a tree, carried home
     slider: { tile: i, max },
   });
 // Cutting the timber at home into firewood: the timber it takes, the firewood it gives, its hours (a load at a time).
