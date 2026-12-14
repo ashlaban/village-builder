@@ -307,8 +307,8 @@ function green(st, v, ids) {
   assert.ok(lots.length > 0, 'lots laid');
   for (const o of lots) {
     assert.deepStrictEqual(
-      [o.kind, o.debtor.kind, o.creditor, o.enforcer, o.window],
-      ['days', 'household', { kind: 'village', id: v.id }, { kind: 'village', id: v.id }, [2, end]],
+      [o.kind, o.debtor.type, o.creditor, o.enforcer, o.window],
+      ['days', 'household', { type: 'village', id: v.id }, { type: 'village', id: v.id }, [2, end]],
       JSON.stringify(o),
     );
     assert.deepStrictEqual(

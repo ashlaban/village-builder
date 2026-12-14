@@ -302,7 +302,7 @@ const fieldsOfHolding = (st: State, key: number, t: Title) => {
 };
 function leaseWeight(st: State, id: number, t: Title) {
   const th = holderOf(st, t.user.id),
-    owes = Obligations.due(st, { kind: 'household', id: t.owner.id }, 'creditor', 'rent').some(
+    owes = Obligations.due(st, { type: 'household', id: t.owner.id }, 'creditor', 'rent').some(
       (o) => Obligations.isLive(o) && o.debtor.id === t.user.id,
     );
   return LEASE.base + LEASE.opinion * (th !== null ? opinionOf(st, id, th) : 0) - (owes ? LEASE.unpaid : 0);

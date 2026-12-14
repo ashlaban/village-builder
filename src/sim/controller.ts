@@ -239,7 +239,7 @@ function queueStep(st: State) {
     planDay(st, id);
     const hid = Steps.headOf(st, id),
       hp = hid === null ? null : Steps.householdTasks(st, hid);
-    if (hp && hid !== null) tidy(st, { kind: 'household', id: hid }, hp, hid); // a head's tasks are its household's: tidied as its own are
+    if (hp && hid !== null) tidy(st, { type: 'household', id: hid }, hp, hid); // a head's tasks are its household's: tidied as its own are
     if (!controlOf(st, id).auto) feed(st, id);
   }
   if (!st.queued || !st.queued.length) return;
@@ -355,7 +355,7 @@ const dated = (g: TaskArgs) => ({ ...(given(g.from) ? { from: g.from } : {}), ..
 // it), and the household's tasks (sim/steps householdTasks).
 type Side = 'pawn' | 'household';
 const judge = (k: Side, c: OpCmd): number => (k === 'pawn' ? c.target : c.actor);
-const holderOf = (k: Side, c: OpCmd) => (k === 'pawn' ? c.target : { kind: 'household' as const, id: c.target });
+const holderOf = (k: Side, c: OpCmd) => (k === 'pawn' ? c.target : { type: 'household' as const, id: c.target });
 const listOf = (st: State, k: Side, c: OpCmd) =>
   k === 'pawn' ? ownPlan(st, c.target) : Steps.householdTasks(st, c.target) || NO_PLAN;
 function addWhy(st: State, k: Side, c: OpCmd) {
@@ -586,11 +586,11 @@ function householdDay(st: State) {
   for (const hid of st.liveHouseholds ?? []) {
     if (Steps.byHand(st, hid)) Steps.keepProposed(st, hid); // a head become hand-planned keeps what it adopted as its own (step 3)
     const hp = Steps.householdTasks(st, hid);
-    if (hp) tidy(st, { kind: 'household', id: hid }, hp, hid);
+    if (hp) tidy(st, { type: 'household', id: hid }, hp, hid);
   }
 }
 // The housekeeping of the tasks pp of holder h (a pawn's own, or household hid's), of household hid.
-function tidy(st: State, h: number | { kind: 'household'; id: number }, pp: PawnPlan, hid: number | null) {
+function tidy(st: State, h: number | { type: 'household'; id: number }, pp: PawnPlan, hid: number | null) {
   for (let i = pp.tasks.length - 1; i >= 0; i--) {
     const t = pp.tasks[i];
     const name = goalOf(t);

@@ -86,7 +86,7 @@ const spareOf = (st: State, x: Party) =>
       : Stores.grainOf(x) - Stores.reserved(st, x, 'grain'),
   );
 const unpaid = (st: State, hh: Household) =>
-  Obligations.due(st, { kind: 'household', id: hh.id }, 'debtor', 'loan').length > 0;
+  Obligations.due(st, { type: 'household', id: hh.id }, 'debtor', 'loan').length > 0;
 // Why lender `from` (answered for by pawn `by`) lends nothing to household `to`, or null
 function refuses(st: State, from: Party, by: number, to: Household) {
   if (from.dissolved || to.dissolved) return 'the household is gone';
@@ -268,10 +268,10 @@ Offers.basis('loan', {
     const back = n * (1 + LOAN.adds[inForce(st, 'loans', villageOf(st, to))]);
     Obligations.create(st, {
       kind: 'loan',
-      debtor: { kind: 'household', id: to.id },
-      creditor: isHousehold(from) ? { kind: 'household', id: from.id } : { kind: 'village', id: from.id },
+      debtor: { type: 'household', id: to.id },
+      creditor: isHousehold(from) ? { type: 'household', id: from.id } : { type: 'village', id: from.id },
       owes: { rations: back },
-      enforcer: { kind: 'village', id: villageOf(st, to) },
+      enforcer: { type: 'village', id: villageOf(st, to) },
       lent: n,
     });
     VB.count.loansMade++;
@@ -460,7 +460,7 @@ VB.reviewStage({
 // The debtor's actor: its holder (a household acts through its head, VB-2130)
 const actorOf = (hh: Household) => hh.holder;
 const creditorOf = (st: State, o: Obligation) =>
-  o.creditor.kind === 'village' ? st.villages[o.creditor.id] : st.households[o.creditor.id];
+  o.creditor.type === 'village' ? st.villages[o.creditor.id] : st.households[o.creditor.id];
 // What household hh can repay now of loan o: its grain above its floor, in whole rations, at most what is left
 const canPay = (st: State, hh: Household, o: Obligation) =>
   Math.min(Obligations.left(o), Math.max(0, Math.floor(Stores.grainOf(hh) - floorOf(st, hh) + 1e-9)));
@@ -511,11 +511,11 @@ register('repay', {
 // when it still stands.
 function successor(st: State, o: Obligation) {
   for (const as of ['debtor', 'creditor'] as const) {
-    if (o[as].kind !== 'household' || !st.households[o[as].id].dissolved) continue;
+    if (o[as].type !== 'household' || !st.households[o[as].id].dissolved) continue;
     const old = st.households[o[as].id],
       f = old.farmstead === null ? null : st.farmsteads[old.farmstead],
       heir = f && f.household !== null && f.household !== old.id ? st.households[f.household] : null;
-    if (heir && !heir.dissolved) Obligations.transfer(st, o.id, { [as]: { kind: 'household', id: heir.id } });
+    if (heir && !heir.dissolved) Obligations.transfer(st, o.id, { [as]: { type: 'household', id: heir.id } });
     else {
       Obligations.lapse(st, o.id, `the household that ${as === 'debtor' ? 'owed' : 'was owed'} it is gone`);
       return false;

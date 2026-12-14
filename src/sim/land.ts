@@ -97,7 +97,7 @@ function holds(owner: string, f: Holds) {
 }
 function held(st: State, ref: PartyRef): Held {
   const out: Held = { house: null, green: null, fields: [], meadows: [], plots: [] };
-  if (ref.kind === 'household') {
+  if (ref.type === 'household') {
     const hh = st.households[ref.id];
     if (hh && !hh.dissolved && hh.farmstead !== null) {
       const f = st.farmsteads[hh.farmstead];
@@ -105,7 +105,7 @@ function held(st: State, ref: PartyRef): Held {
       for (const fd of f.fields) out.fields.push(fd.tile);
       for (const m of f.meadows) out.meadows.push(m.tile);
     }
-  } else if (ref.kind === 'village') {
+  } else if (ref.type === 'village') {
     const v = st.villages[ref.id];
     if (v) for (const p of v.plots || []) for (const tr of p.tiles) out.plots.push(tr.tile);
   }

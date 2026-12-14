@@ -17,7 +17,7 @@ const { SERVICE } = S;
 const setGrain = (hh, n) => {
   hh.grain = { barley: n };
 }; // lint-allow: owner a constructed state's store
-const P = (id) => ({ kind: 'pawn', id });
+const P = (id) => ({ type: 'pawn', id });
 const sound = (st, when) =>
   assert.deepStrictEqual(
     checkState(st).filter((b) => /obligation|stake/.test(b)),
@@ -58,8 +58,8 @@ q.servedSince = st.t - YEAR; // lint-allow: owner a year served
   const w = Object.values(st.obligations).filter((o) => o.kind === 'wage');
   assert.strictEqual(w.length, 1, 'one obligation a servant a year');
   assert.deepStrictEqual(
-    [w[0].debtor, w[0].creditor, w[0].owes, w[0].enforcer.kind],
-    [{ kind: 'household', id: a.id }, P(q.id), { rations: SERVICE.wage }, 'village'],
+    [w[0].debtor, w[0].creditor, w[0].owes, w[0].enforcer.type],
+    [{ type: 'household', id: a.id }, P(q.id), { rations: SERVICE.wage }, 'village'],
   );
   assert.ok(
     Math.abs(q.stake - stake - 5) < 1e-9 && Math.abs(Sim.grainOf(a) - reserve()) < 1e-9,

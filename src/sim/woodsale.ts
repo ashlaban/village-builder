@@ -297,8 +297,8 @@ Offers.basis('sale', {
     // the yes is the seller's promise, owed to the buyer in the order's customary worth until it lapses (sim/obligations)
     const ob = Obligations.create(st, {
       kind: 'order',
-      debtor: { kind: 'household', id: from.id },
-      creditor: { kind: 'household', id: buyer.id },
+      debtor: { type: 'household', id: from.id },
+      creditor: { type: 'household', id: buyer.id },
       owes: { rations: unitPrice(st, good) * n },
       due: st.t + (isGood(good) ? BUY.goodsLapse : BUY.lapse) + 1,
     });

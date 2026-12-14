@@ -52,7 +52,7 @@ function creditOf(st: State, hh: Household) {
   if (hh.dissolved) return 0;
   const fds = ownedFields(st, hh);
   if (!fds.length) return 0;
-  const owes = Obligations.owed(st, { kind: 'household', id: hh.id }, 'debtor', 'loan');
+  const owes = Obligations.owed(st, { type: 'household', id: hh.id }, 'debtor', 'loan');
   return Math.max(0, avradOf(st, fds, CREDIT.share) - owes);
 }
 // What household `seller` trusts household `buyer` for now: its credit, or 0 when the seller's holder holds it in enmity.
@@ -72,10 +72,10 @@ function owing(st: State, seller: Household, buyer: Household, n: number) {
     const village = st.farmsteads[buyer.farmstead].village;
     Obligations.create(st, {
       kind: 'loan',
-      debtor: { kind: 'household', id: buyer.id },
-      creditor: { kind: 'household', id: seller.id },
+      debtor: { type: 'household', id: buyer.id },
+      creditor: { type: 'household', id: seller.id },
       owes: { rations: promised * (1 + LOAN.adds[inForce(st, 'loans', village)]) },
-      enforcer: { kind: 'village', id: village },
+      enforcer: { type: 'village', id: village },
       lent: promised,
       source: 'credit', // a loan for goods, not grain lent (sim/loans' own have none)
     });

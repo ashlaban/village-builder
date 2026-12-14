@@ -458,7 +458,7 @@ function landTile(st: State, hh: Household, args: VerbArgs['project']) {
 // ---- the verb `plan` (VB-1754; design.md section 7, The player's plan; docs/plans/four-scales/README.md, 3.6): the agent of a body
 // writes steps of the body's plan, checked by the actor's position, never by whether it is played: any pawn its own (target {kind:
 // 'pawn', id}: its routine, sleeping hours and ordered or dated tasks, the ops of sim/controller's PLAN_OPS), the head of a household
-// the household's ({kind: 'household', id}: the ops below, and sim/day's dayOrder by planOp). args {op, ...the op's own}. The verbs
+// the household's ({type: 'household', id}: the ops below, and sim/day's dayOrder by planOp). args {op, ...the op's own}. The verbs
 // target, tile, order, project and dayOrder are its facades (planFacade), as Sim.plan(st, pawn, op, args) is (sim/player) ----
 // A household's tasks (add, remove, move, keep, hand, date: sim/controller's, on the household's own; Kim, 3 Dec) beside the ops below.
 const OPS: Record<string, Record<string, PlanOp>> = { pawn: { ...PLAN_OPS }, household: { ...HOUSEHOLD_TASK_OPS } };
@@ -472,18 +472,18 @@ const opCmd = (c: CommandOf<'plan'>) => {
 };
 function bodyWhy(st: State, c: CommandOf<'plan'>) {
   const b = c.target;
-  if (!b || !OPS[b.kind] || !Number.isInteger(b.id)) return "a plan is a pawn's or a household's: {kind, id}";
-  if (!c.args || !OPS[b.kind][c.args.op]) return `there is no plan op ${c.args && c.args.op}`;
-  if (b.kind === 'household') return heads(st, opCmd(c));
+  if (!b || !OPS[b.type] || !Number.isInteger(b.id)) return "a plan is a pawn's or a household's: {type, id}";
+  if (!c.args || !OPS[b.type][c.args.op]) return `there is no plan op ${c.args && c.args.op}`;
+  if (b.type === 'household') return heads(st, opCmd(c));
   if (!st.pawns[b.id]) return `there is no pawn ${b.id}`;
   return c.actor !== b.id ? `pawn ${c.actor} plans its own plan only, not pawn ${b.id}'s` : living(st, b.id);
 }
 const planVerb = (household: Record<string, PlanOp>) => {
   Object.assign(OPS.household, household);
   return {
-    check: (st: State, c: CommandOf<'plan'>) => bodyWhy(st, c) || OPS[c.target.kind][c.args.op].check(st, opCmd(c)),
+    check: (st: State, c: CommandOf<'plan'>) => bodyWhy(st, c) || OPS[c.target.type][c.args.op].check(st, opCmd(c)),
     run: (st: State, c: CommandOf<'plan'>) => {
-      const out = OPS[c.target.kind][c.args.op].run(st, opCmd(c));
+      const out = OPS[c.target.type][c.args.op].run(st, opCmd(c));
       if (c.source === 'player' && EDITS.includes(c.args.op)) replan(st, c.actor);
       return out;
     },
@@ -504,7 +504,7 @@ function replan(st: State, id: number) {
 const asPlan = (c: Command, op: string) => ({
   ...c,
   verb: 'plan',
-  target: { kind: 'household', id: c.target },
+  target: { type: 'household', id: c.target },
   args: { ...(c.args || {}), op },
 });
 const planFacade = (op: string, name: string, does: string) => ({

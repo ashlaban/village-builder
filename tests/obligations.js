@@ -23,8 +23,8 @@ const sound = (st, when) => {
     `${when}: invariants`,
   );
 };
-const H = (id) => ({ kind: 'household', id }),
-  P = (id) => ({ kind: 'pawn', id });
+const H = (id) => ({ type: 'household', id }),
+  P = (id) => ({ type: 'pawn', id });
 const setGrain = (hh, n) => {
   hh.grain = { barley: n };
 };

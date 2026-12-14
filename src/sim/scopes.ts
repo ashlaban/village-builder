@@ -127,7 +127,7 @@ function householdStores(st: State, hh: Household): StoreRow {
   r.wood = hh.wood || 0;
   r.peat = hh.peat || 0;
   r.stone = sum(hh.stone);
-  r.owed = owed(st, { kind: 'household', id: hh.id }, 'debtor', 'share');
+  r.owed = owed(st, { type: 'household', id: hh.id }, 'debtor', 'share');
   return r;
 }
 // storesOf(st, scope): {columns, rows, total, villages}. rows: a row a household in scope, by id ({type, id, need: its rations a day,

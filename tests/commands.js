@@ -1162,7 +1162,7 @@ console.log(
   for (const verb of Object.keys(VERBS)) {
     const source = (VERBS[verb].sources || ['pawn'])[0];
     for (const actor of [0, 2, 6, 11])
-      for (const target of [null, 0, 2, 6, 8, 'out', 'claim', { kind: 'pawn', id: actor }])
+      for (const target of [null, 0, 2, 6, 8, 'out', 'claim', { type: 'pawn', id: actor }])
         for (const args of argsets) {
           const c = { actor, verb, target, args, source };
           s.player = null;
@@ -1241,7 +1241,7 @@ console.log(
         issue(s, {
           actor: mem,
           verb: 'plan',
-          target: { kind: 'pawn', id: mem },
+          target: { type: 'pawn', id: mem },
           args: { op: 'dayOrder', from: 0, to: 99 },
           source: 'pawn',
         }),
@@ -1458,7 +1458,7 @@ console.log(
     [s, mem, mem],
     [s, hh, mem],
     [s, mem, 0],
-    [s, { kind: 'household', id: hh.id }],
+    [s, { type: 'household', id: hh.id }],
   ];
   const changed = [];
   for (const k of reads.filter((x) => !CACHES[x])) {

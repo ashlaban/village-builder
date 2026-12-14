@@ -74,9 +74,9 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
   assert.deepStrictEqual(
     [o.debtor, o.creditor, o.enforcer, o.lent, o.owes.rations, o.status, o.missed],
     [
-      { kind: 'household', id: a.id },
-      { kind: 'household', id: c.id },
-      { kind: 'village', id: v },
+      { type: 'household', id: a.id },
+      { type: 'household', id: c.id },
+      { type: 'village', id: v },
       lent,
       lent * 1.25,
       'open',
@@ -169,8 +169,8 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
   f.fields = [0];
   Obligations.create(st, {
     kind: 'loan',
-    debtor: { kind: 'household', id: a.id },
-    creditor: { kind: 'household', id: c.id },
+    debtor: { type: 'household', id: a.id },
+    creditor: { type: 'household', id: c.id },
     owes: { rations: 10 },
     lent: 10,
   });
@@ -238,11 +238,11 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
     { a, c } = pair(st);
   const id = Obligations.create(st, {
       kind: 'loan',
-      debtor: { kind: 'household', id: a.id },
-      creditor: { kind: 'household', id: c.id },
+      debtor: { type: 'household', id: a.id },
+      creditor: { type: 'household', id: c.id },
       owes: { rations: 20 },
       lent: 16,
-      enforcer: { kind: 'village', id: st.farmsteads[a.farmstead].village },
+      enforcer: { type: 'village', id: st.farmsteads[a.farmstead].village },
     }),
     o = st.obligations[id];
   VB.sim.inhabit(st, a.holder);
@@ -416,7 +416,7 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
       continue;
     }
     assert.strictEqual(L.length, 1, 'one loan, from the store');
-    assert.deepStrictEqual(L[0].creditor, { kind: 'village', id: v }, "the village's store is the creditor");
+    assert.deepStrictEqual(L[0].creditor, { type: 'village', id: v }, "the village's store is the creditor");
     assert(
       st.record.some((e) => e.kind === 'loan' && e.pawn === al),
       'the alderman lent it (his event)',

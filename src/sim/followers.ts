@@ -334,7 +334,7 @@ function owePatronDays(st: State, lord: number) {
     if (!hh) throw new Error(`followers: client pawn ${f} has no household`);
     if (hh.clientIn === year) continue;
     hh.clientIn = year;
-    const live = Obligations.due(st, { kind: 'household', id: lh.id }, 'creditor', 'days').some(
+    const live = Obligations.due(st, { type: 'household', id: lh.id }, 'creditor', 'days').some(
       (o: Obligation) => o.source === 'patron' && o.debtor.id === hh.id,
     );
     if (live) continue;
@@ -343,7 +343,7 @@ function owePatronDays(st: State, lord: number) {
     const done = M_sim_commands.issue(st, {
       actor: lh.holder,
       verb: 'levy',
-      args: { debtor: { kind: 'household', id: hh.id }, source: 'patron', days: PATRON.days, due: nextAutumn(st.t) },
+      args: { debtor: { type: 'household', id: hh.id }, source: 'patron', days: PATRON.days, due: nextAutumn(st.t) },
       source: 'planner',
     });
     if (done !== true) continue;

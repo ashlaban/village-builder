@@ -173,7 +173,7 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
         issue(st, {
           actor,
           verb: 'plan',
-          target: { kind: 'pawn', id },
+          target: { type: 'pawn', id },
           args: { op: 'dayOrder', ...args },
           source: 'pawn',
         });
@@ -903,17 +903,17 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
       save = JSON.stringify(Sim.save(st));
     for (const zoom of Sim.ZOOMS || VB['sim/strip'].ZOOMS)
       for (const body of [
-        { kind: 'pawn', id: member },
-        { kind: 'household', id: hh.id },
-        { kind: 'village', id: vid },
+        { type: 'pawn', id: member },
+        { type: 'household', id: hh.id },
+        { type: 'village', id: vid },
       ])
-        assert.ok(Sim.strip(st, body, zoom), `${body.kind} at ${zoom}`);
+        assert.ok(Sim.strip(st, body, zoom), `${body.type} at ${zoom}`);
     assert.strictEqual(canon(st), before, 'the strip writes nothing');
     assert.strictEqual(JSON.stringify(Sim.save(st)), save, 'the save is the same after the strip');
   }
   // 2. today: a row a living member, its hours by the six parts and its list by the looker's estimate; the timetable is its facade
   {
-    const S = Sim.strip(st, { kind: 'household', id: hh.id }, 'today', member);
+    const S = Sim.strip(st, { type: 'household', id: hh.id }, 'today', member);
     assert.deepStrictEqual(
       S.rows.map((r) => r.id),
       living(hh),
@@ -932,11 +932,11 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
       'the timetable is the strip of today',
     );
     assert.strictEqual(
-      Sim.strip(st, { kind: 'household', id: hh.id }, 'today').reckoner,
+      Sim.strip(st, { type: 'household', id: hh.id }, 'today').reckoner,
       st.plans.households.get(hh.id).head.pawn,
       'none looking: the head reckons',
     );
-    const P = Sim.strip(st, { kind: 'pawn', id: member }, 'today', member);
+    const P = Sim.strip(st, { type: 'pawn', id: member }, 'today', member);
     assert.strictEqual(P.rows.length, 1);
     assert.deepStrictEqual(P.rows[0].agenda, Sim.agenda(st, member), 'the agenda is the pawn’s own strip of today');
     assert.deepStrictEqual(
@@ -947,7 +947,7 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
   }
   // 3. the days ahead: six ahead by the levy in force, the days behind exact, named days and dated steps in range
   {
-    const S = Sim.strip(st, { kind: 'household', id: hh.id }, 'ahead');
+    const S = Sim.strip(st, { type: 'household', id: hh.id }, 'ahead');
     const d0 = Math.floor(st.t / DAY);
     for (const r of S.rows) {
       assert.deepStrictEqual(
@@ -969,7 +969,7 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
   }
   // 4. the season: the targets with their hours left, summed, against the labour budget; 5. the year: each member's levy by season
   {
-    const S = Sim.strip(st, { kind: 'household', id: hh.id }, 'season');
+    const S = Sim.strip(st, { type: 'household', id: hh.id }, 'season');
     assert.ok(S.targets.length > 0 && S.targets.every((t) => t.store), 'the season’s targets');
     const mid = S.targets.reduce((n, t) => n + (t.left ? t.left.mid : 0), 0);
     assert.ok(Math.abs(S.left.mid - mid) < 1e-9, 'their hours left, summed');
@@ -977,12 +977,12 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
       'budget' in S && S.levies && Array.isArray(S.levies.bears),
       'the budget and the outer levies beside them',
     );
-    const Y = Sim.strip(st, { kind: 'household', id: hh.id }, 'year');
+    const Y = Sim.strip(st, { type: 'household', id: hh.id }, 'year');
     for (const r of Y.rows)
       assert.ok(r.levy.length === 4 && r.levy.every((h) => h >= 0), `pawn ${r.id}: its levy by season`);
-    const V = Sim.strip(st, { kind: 'village', id: vid }, 'year');
+    const V = Sim.strip(st, { type: 'village', id: vid }, 'year');
     assert.ok(
-      V.rows.length >= 1 && V.rows.every((r) => r.kind === 'household' && r.seasons.length === 4),
+      V.rows.length >= 1 && V.rows.every((r) => r.type === 'household' && r.seasons.length === 4),
       'a row a household, a column a season',
     );
     assert.ok(
@@ -994,27 +994,27 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
   // 6. the actor view: a pawn reads its own, its household's and its village's strip, the head its members'; not another household's
   {
     const stranger = living(other)[0];
-    assert.ok(Sim.strip(st, { kind: 'household', id: hh.id }, 'today', member), 'a member reads its household');
-    assert.ok(Sim.strip(st, { kind: 'village', id: vid }, 'year', member), 'and its village');
-    assert.ok(Sim.strip(st, { kind: 'pawn', id: member }, 'ahead', head), 'the head reads its member');
+    assert.ok(Sim.strip(st, { type: 'household', id: hh.id }, 'today', member), 'a member reads its household');
+    assert.ok(Sim.strip(st, { type: 'village', id: vid }, 'year', member), 'and its village');
+    assert.ok(Sim.strip(st, { type: 'pawn', id: member }, 'ahead', head), 'the head reads its member');
     const sib = living(hh).find((m) => m !== member && m !== head);
     if (sib !== undefined)
-      assert.strictEqual(Sim.strip(st, { kind: 'pawn', id: sib }, 'today', member), null, 'not a fellow member');
+      assert.strictEqual(Sim.strip(st, { type: 'pawn', id: sib }, 'today', member), null, 'not a fellow member');
     assert.strictEqual(
-      Sim.strip(st, { kind: 'household', id: hh.id }, 'today', stranger),
+      Sim.strip(st, { type: 'household', id: hh.id }, 'today', stranger),
       null,
       'not a household that does not levy it',
     );
     // the facade reads what the page read before the strip, until VB-1765 (review F1): another household's day by the played pawn's estimate
     const TS = Sim.timetable(st, hh, stranger);
     assert.ok(TS && TS.viewer === stranger && TS.members.length, 'the timetable facade keeps its reading');
-    assert.strictEqual(Sim.strip(st, { kind: 'household', id: hh.id }, 'week'), null, 'no such zoom');
+    assert.strictEqual(Sim.strip(st, { type: 'household', id: hh.id }, 'week'), null, 'no such zoom');
   }
   // 6b. one reckoning (review F4, F6): the task in hand's hours left on the card are the Today entry's, with the hands the day gives it
   // and the pawn's own; the season's hours left say whose estimate they are (F5)
   {
     const { handsFor } = VB['sim/estimate'];
-    const S = Sim.strip(st, { kind: 'household', id: hh.id }, 'today', head);
+    const S = Sim.strip(st, { type: 'household', id: hh.id }, 'today', head);
     for (const r of S.rows) {
       const L = Sim.taskLeft(st, r.id, head),
         e = r.list && L && r.list.entries.find((x) => x.key === L.key && !x.part && !x.side);
@@ -1027,7 +1027,7 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
       j = key && st.jobs.get(key);
     if (j) for (const m of living(hh)) assert.ok(handsFor(st, j, m).includes(m), `pawn ${m}: its own hands counted`);
     assert.strictEqual(
-      Sim.strip(st, { kind: 'household', id: hh.id }, 'season', member).leftBy,
+      Sim.strip(st, { type: 'household', id: hh.id }, 'season', member).leftBy,
       st.plans.households.get(hh.id).head.pawn,
       "the head's estimate, named",
     );
@@ -1035,10 +1035,10 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
   // 7. cost: for the body looked at only: a row a member, a row a household for the village (none for its members)
   {
     let n = VB.count.stripRow;
-    Sim.strip(st, { kind: 'household', id: hh.id }, 'season');
+    Sim.strip(st, { type: 'household', id: hh.id }, 'season');
     assert.strictEqual(VB.count.stripRow - n, living(hh).length, 'a row a living member');
     n = VB.count.stripRow;
-    const V = Sim.strip(st, { kind: 'village', id: vid }, 'today');
+    const V = Sim.strip(st, { type: 'village', id: vid }, 'today');
     assert.strictEqual(VB.count.stripRow - n, V.rows.length, 'a row a household, no member’s');
   }
   console.log(

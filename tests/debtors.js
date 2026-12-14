@@ -25,8 +25,8 @@ const baseLand = at(pb, 'debtsPaid', 'land'),
   baseOwn = at(pa, 'ownCause', 'vote');
 Obligations.create(st, {
   kind: 'loan',
-  debtor: { kind: 'household', id: a.id },
-  creditor: { kind: 'household', id: b.id },
+  debtor: { type: 'household', id: a.id },
+  creditor: { type: 'household', id: b.id },
   owes: { rations: 400 },
   lent: 320,
 });

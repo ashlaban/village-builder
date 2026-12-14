@@ -27,11 +27,11 @@ const [A, B, C, D] = st.households;
 const need = (hh) => dailyNeed(st, hh) * YEAR_DAYS;
 const keep = (hh, x) => emit(st, 'keepGrain', { hh, n: x * need(hh) });
 const interest = (hh, x) => {
-  const o = { kind: 'loan', creditor: { kind: 'household', id: hh.id }, lent: 100, owes: { rations: 200 } };
+  const o = { kind: 'loan', creditor: { type: 'household', id: hh.id }, lent: 100, owes: { rations: 200 } };
   emit(st, 'paid', { o, part: 2 * x * need(hh) }); // half of what is repaid is interest
 };
 const rent = (hh, x) =>
-  emit(st, 'paid', { o: { kind: 'rent', creditor: { kind: 'household', id: hh.id } }, part: x * need(hh) });
+  emit(st, 'paid', { o: { kind: 'rent', creditor: { type: 'household', id: hh.id } }, part: x * need(hh) });
 // a load of sheaves of the household's own field, two hours in three worked by hands not its own: x of its need is income from others
 const hired = (hh, x) => {
   const fd = st.farmsteads[hh.farmstead].fields[0];

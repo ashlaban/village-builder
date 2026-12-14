@@ -643,8 +643,8 @@ let fitSeen = '';
     const id = O.create(s, {
       kind: 'days',
       source: 'debt',
-      debtor: { kind: 'household', id: h.id },
-      creditor: { kind: 'household', id: cr.id },
+      debtor: { type: 'household', id: h.id },
+      creditor: { type: 'household', id: cr.id },
       owes: { days: 4 },
       terms: TE.debt,
     });
@@ -657,7 +657,7 @@ let fitSeen = '';
       `the days asked come off the budget (${plan.budget.outer}, ${B0.total} -> ${plan.budget.total})`,
     );
     O.forgive(s, id, cr.holder);
-    assert.ok(!O.due(s, { kind: 'household', id: h.id }, 'debtor', 'days').length, 'closed: out of the live index');
+    assert.ok(!O.due(s, { type: 'household', id: h.id }, 'debtor', 'days').length, 'closed: out of the live index');
     review();
     assert.ok(plan.budget.outer === 0 && plan.budget.total === B0.total, 'and off the budget');
   }
@@ -736,7 +736,7 @@ let fitSeen = '';
   );
   assert.deepStrictEqual(checkState(s), [], 'invariants with a season that does not fit');
   assert.ok(
-    Sim.plans(s, { kind: 'household', id: h.id }).fit.short > 0,
+    Sim.plans(s, { type: 'household', id: h.id }).fit.short > 0,
     'Sim.plans reads the budget and the fit beside the steps',
   );
   fitSeen = `; the labour budget ${Math.round(B.total)} hours, a season ${Math.round(F.short)} hours short answered`;
@@ -872,10 +872,10 @@ let fitSeen = '';
   A.grain = { barley: 4000 };
   B.grain = { barley: 4000 };
   const lay = (actor, args) => issue(st, { actor, verb: 'levy', args, source: 'player' });
-  const toB = { kind: 'household', id: B.id };
+  const toB = { type: 'household', id: B.id };
   assert.ok(
     /only the one who acts/.test(
-      lay(hand, { creditor: { kind: 'household', id: A.id }, debtor: toB, source: 'debt', days: 2 }),
+      lay(hand, { creditor: { type: 'household', id: A.id }, debtor: toB, source: 'debt', days: 2 }),
     ),
     "only the levier's agent lays a levy",
   );
@@ -884,7 +884,7 @@ let fitSeen = '';
     'a levy has a source of the table',
   );
   assert.ok(
-    /does not levy itself/.test(lay(A.holder, { debtor: { kind: 'household', id: A.id }, source: 'debt', days: 2 })),
+    /does not levy itself/.test(lay(A.holder, { debtor: { type: 'household', id: A.id }, source: 'debt', days: 2 })),
   );
   assert.strictEqual(lay(A.holder, { debtor: toB, source: 'debt', days: 2 }), true, "the verb levy lays a debt's days");
   const oid = st.obligationSeq - 1,
@@ -930,7 +930,7 @@ let fitSeen = '';
     seen.bears.some((x) => x.id === oid && x.terms.names === 'levied' && x.named.length === 1) && !seen.lays.length,
   );
   assert.ok(
-    Sim.levies(st, { kind: 'household', id: A.id }).lays.some((x) => x.id === oid),
+    Sim.levies(st, { type: 'household', id: A.id }).lays.some((x) => x.id === oid),
     'and the levier lays it',
   );
   // the hand is on duty only on the day, and takes tasks of the levier's plan only
@@ -1229,7 +1229,7 @@ let fitSeen = '';
   const loan = O.create(st, {
     kind: 'loan',
     debtor: toB,
-    creditor: { kind: 'household', id: A.id },
+    creditor: { type: 'household', id: A.id },
     owes: { rations: 9 },
     lent: 9,
     due: st.t + 10 * VB['sim/rules'].YEAR,
@@ -1257,7 +1257,7 @@ let fitSeen = '';
       was = st.villages[v].alderman,
       Y = VB['sim/rules'].YEAR;
     st.villages[v].alderman = A.holder;
-    const village = { kind: 'village', id: v },
+    const village = { type: 'village', id: v },
       vl = O.create(st, {
         kind: 'loan',
         debtor: toB,
@@ -1296,7 +1296,7 @@ let fitSeen = '';
         O.create(st, {
           kind: 'days',
           debtor: toB,
-          creditor: { kind: 'household', id: A.id },
+          creditor: { type: 'household', id: A.id },
           owes: { days: 1 },
           due: (today() + 2) * DAY,
           source: 'debt',
@@ -1339,8 +1339,8 @@ let fitSeen = '';
     routine = [A, B].map((h) =>
       O.create(st, {
         kind: 'days',
-        debtor: { kind: 'household', id: h.id },
-        creditor: { kind: 'village', id: vid },
+        debtor: { type: 'household', id: h.id },
+        creditor: { type: 'village', id: vid },
         owes: { days: 2 },
         source: 'routine',
         terms: TERMS.routine,
@@ -1350,12 +1350,12 @@ let fitSeen = '';
   const before = JSON.stringify(routine.map((id) => st.obligations[id]));
   const n1 = st.obligationSeq;
   assert.strictEqual(
-    lay(A.holder, { debtor: { kind: 'village', id: vid }, source: 'due', days: 3, window: [today(), today() + 20] }),
+    lay(A.holder, { debtor: { type: 'village', id: vid }, source: 'due', days: 3, window: [today(), today() + 20] }),
     true,
   );
   const dues = Object.values(st.obligations).filter((o) => o.id >= n1);
   assert.ok(
-    dues.every((x) => x.source === 'due' && x.debtor.kind === 'household' && x.terms.names === 'levier'),
+    dues.every((x) => x.source === 'due' && x.debtor.type === 'household' && x.terms.names === 'levier'),
     'lots of the due',
   );
   assert.strictEqual(
@@ -1370,7 +1370,7 @@ let fitSeen = '';
   );
   for (const h of [A, B])
     assert.ok(
-      Sim.levies(st, { kind: 'household', id: h.id }).bears.length >=
+      Sim.levies(st, { type: 'household', id: h.id }).bears.length >=
         1 + dues.filter((x) => x.debtor.id === h.id).length,
     );
   for (const id of [...routine, ...dues.map((x) => x.id)]) O.forgive(st, id, A.holder);
@@ -1414,8 +1414,8 @@ let fitSeen = '';
         fa = s.farmsteads[CA.farmstead],
         ob = O.create(s, {
           kind: 'days',
-          debtor: { kind: 'household', id: CB.id },
-          creditor: { kind: 'household', id: CA.id },
+          debtor: { type: 'household', id: CB.id },
+          creditor: { type: 'household', id: CA.id },
           owes: { days: 2 },
           source: 'debt',
         });

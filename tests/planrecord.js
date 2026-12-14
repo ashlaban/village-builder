@@ -14,10 +14,10 @@ Sim.advance(st, DAY + (WORK[0] + 2 - (st.t % DAY)));
 // every live body has its record
 for (const id of st.liveHouseholds) {
   const plan = st.plans.households.get(id);
-  assert.deepStrictEqual(plan.body, { kind: 'household', id }, `household ${id}'s plan names its body`);
+  assert.deepStrictEqual(plan.body, { type: 'household', id }, `household ${id}'s plan names its body`);
   assert(Array.isArray(plan.year) && Array.isArray(plan.ahead), `household ${id}'s plan has its lists`);
 }
-for (const v of st.villages) assert.deepStrictEqual(st.plans.villages.get(v.id).body, { kind: 'village', id: v.id });
+for (const v of st.villages) assert.deepStrictEqual(st.plans.villages.get(v.id).body, { type: 'village', id: v.id });
 // a project made for a household is a year step of its plan, its steps linked under it; done steps marked, the open one open
 const hh = st.households.find(
     (h) => !h.dissolved && h.farmstead !== null && st.farmsteads[h.farmstead].household === h.id,
@@ -67,11 +67,11 @@ assert.strictEqual(y.left.mid, 4);
 VB['sim/projectplans'].advance(st, p);
 assert(!plan.year.some((s) => s.what.project === p.id), 'a finished project leaves the live list');
 // Sim.plans: the record, a copy, with its agent
-const R = Sim.plans(st, { kind: 'household', id: hh.id });
+const R = Sim.plans(st, { type: 'household', id: hh.id });
 assert.strictEqual(R.agent, hh.holder);
 R.year.push('x');
 assert(!plan.year.includes('x'), 'the record shown is a copy');
-assert.strictEqual(Sim.plans(st, { kind: 'pawn', id: 0 }), null, 'a pawn that holds no step has no record');
+assert.strictEqual(Sim.plans(st, { type: 'pawn', id: 0 }), null, 'a pawn that holds no step has no record');
 // the season: its targets first, steps by the default author, then its routines in order, each serving its target or the template; a
 // routine's task names its step, and its chain runs up to the target; the head's order keeps the steps, its author the head's verb; at
 // the season's turn its steps are made again (the last folded), the fields' target carried; a store's target read by Steps.targetOf

@@ -120,7 +120,7 @@ function idleShare(st: State, hh: Household, c: Cal) {
 function torpShare(st: State, hh: Household) {
   const hands = Targets.hands(st, hh);
   let days = 0;
-  for (const o of Obligations.due(st, { kind: 'household', id: hh.id }, 'creditor', 'days'))
+  for (const o of Obligations.due(st, { type: 'household', id: hh.id }, 'creditor', 'days'))
     if (o.source === 'torp') days += Obligations.left(o);
   return hands ? (days * OUTER.hours) / (hands * (WORK[1] - WORK[0]) * SEASON_DAYS) : 0;
 }
