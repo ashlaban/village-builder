@@ -125,7 +125,13 @@ let checks = 0;
     issue(st, { actor, verb: 'give', target: a.id, args: { good: 'grain', n, store: v.id }, source: 'help' });
   // VB-673: the store gives through its alderman, at home; never by the village itself, nor by another pawn
   assert.strictEqual(
-    issue(st, { actor: { village: v.id }, verb: 'give', target: a.id, args: { good: 'grain', n: 5 }, source: 'help' }),
+    issue(st, {
+      actor: { type: 'village', id: v.id },
+      verb: 'give',
+      target: a.id,
+      args: { good: 'grain', n: 5 },
+      source: 'help',
+    }),
     'a village gives through its alderman',
   );
   VB['sim/membership'].setAlderman(st, v, null); // the office vacant (a game begins with it filled, Kim 8 Dec 2026)
@@ -143,7 +149,7 @@ let checks = 0;
     issue(st, {
       actor: b.holder,
       verb: 'give',
-      target: { village: v.id },
+      target: { type: 'village', id: v.id },
       args: { good: 'grain', n: 5 },
       source: 'help',
     }),
@@ -156,7 +162,7 @@ let checks = 0;
     { actor: b.holder, verb: 'give', target: a.id, args: { good: 'meals', n: 5 } },
     { actor: b.holder, verb: 'give', target: a.id, args: { good: 'grain', n: -5 } },
     { actor: b.holder, verb: 'give', target: b.id, args: { good: 'grain', n: 5 } },
-    { actor: { household: b.id }, verb: 'give', target: a.id, args: { good: 'grain', n: 5 } },
+    { actor: { type: 'household', id: b.id }, verb: 'give', target: a.id, args: { good: 'grain', n: 5 } },
     { actor: a.members.find((m) => m !== a.holder) ?? -1, verb: 'give', target: b.id, args: { good: 'grain', n: 5 } },
   ];
   for (const c of bad) assert(typeof issue(st, { ...c, source: 'help' }) === 'string', `refused: ${JSON.stringify(c)}`);

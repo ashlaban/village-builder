@@ -147,7 +147,7 @@ assert(term2(b, l) && term2(b, l).factor > 0, "the follower's yes");
     basis: 'ask',
     from: e,
     to: lord,
-    parties: { from: { household: E.id }, to: { village: v0 } },
+    parties: { from: { type: 'household', id: E.id }, to: { type: 'village', id: v0 } },
     wants: { good: 'grain', n: 40, store: v0 },
     answers: [{ key: 'to', by: lord, yes: false }],
   };

@@ -1,7 +1,18 @@
 // @sys sim/exchange [agency]: deals between parties, the gift for now (VB-216): whether one goes ahead (the floor, allowance), and settling it through
 import type { Goal } from './methods.ts';
 import type { NeedCtx } from './foodneed.ts';
-import type { Household, State, Job, Agent, Offer, HouseholdPlan, Village, CowWant, Farmstead } from '../types.ts';
+import type {
+  Household,
+  State,
+  Job,
+  Agent,
+  Offer,
+  HouseholdPlan,
+  Village,
+  CowWant,
+  Farmstead,
+  OfferSide,
+} from '../types.ts';
 import type { Cal } from './rules.ts';
 import type { Post } from './kinds.ts';
 import { onTile } from '../world/grid.ts';
@@ -32,6 +43,7 @@ import * as Offers from './offers.ts';
 import * as Credit from './credit.ts';
 import { jobs } from './tasks.ts';
 import { isHand } from './ages.ts';
+import { toRef, refOf } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -281,22 +293,21 @@ function settleGift(st: State, o: GiftTerms) {
 }
 // ---- the goods bases of sim/offers (VB-690): a gift, and an ask ----
 // The receiving party a gift's `to` names, as giftOf's target: the household a pawn holds, or a village; or why there is none
-type ToOf = number | { household?: number; village?: number } | null;
+type ToOf = number | OfferSide | null;
 function receiverOf(st: State, to: ToOf) {
   if (typeof to === 'number' && Number.isInteger(to)) {
     const hh = st.pawns[to] && st.pawns[to].died === null ? holdingOf(st, to) : null;
     return hh ? hh.id : `pawn ${to} holds no household`;
   }
   // a household takes through its head (Kim, 4 Dec 2026, VB-2130): one with none takes nothing
-  if (to && typeof to === 'object' && to.household !== undefined)
-    return `household ${to.household} has no head to take it`;
+  if (to && typeof to === 'object' && to.type === 'household') return `household ${to.id} has no head to take it`;
   return to;
 }
 // Who takes a gift into village store `to` ({village}): its alderman (VB-2146; Kim, 4 Dec 2026), or null with the office vacant; a
 // household's gift (`to` a household id) is taken by its holder, who answers as the offer's `to`, and is no store's (undefined).
 function storeTaker(st: State, to: ToOf | number | string) {
-  if (!to || typeof to !== 'object' || to.village === undefined) return undefined;
-  return st.villages[to.village]?.alderman ?? null;
+  if (!to || typeof to !== 'object' || to.type !== 'village') return undefined;
+  return st.villages[to.id]?.alderman ?? null;
 }
 // gift: {gives: {good, n, carrier?}}: a household (its holder), or the village store, gives goods; the receiver's holder answers, and
 // takes a gift (no rule refuses one yet). The giver weighs it before making it: its floor and its allowance (assessGift; the player's
@@ -313,7 +324,7 @@ Offers.basis('gift', {
     if (storeTaker(st, t) === null) return 'the village has no alderman to take it'; // no store takes goods without one (VB-2146)
     const why = assessGift(st, g).why;
     if (why) return why;
-    return { parties: { from: Offers.refOf(g.from), to: Offers.refOf(g.to) } };
+    return { parties: { from: refOf(g.from), to: refOf(g.to) } };
   },
   // the receiver's holder answers, and for a village's store its alderman (VB-2146)
   answers: (st: State, o) => {
@@ -327,7 +338,7 @@ Offers.basis('gift', {
     return issue(st, {
       actor: Offers.pawnSide(o.from, 'gift'), // a household gives through its head (VB-2130)
       verb: 'deliver',
-      target: 'household' in to ? to.household : to,
+      target: to.type === 'household' ? to.id : to,
       args: o.gives,
       source: 'offer',
     });
@@ -408,7 +419,7 @@ Offers.basis('ask', {
       if (to.id === p.household) return "one cannot ask one's own household";
       if (farOf(st, to, st.households[p.household]) === null) return `${nameOf(st, to)} is beyond reach by land`;
     }
-    return { parties: { from: { household: p.household }, to: Offers.refOf(to) } };
+    return { parties: { from: toRef('household', p.household), to: refOf(to) } };
   },
   answers: (st: State, o) => [{ key: 'to', by: o.to, yes: null }],
   // a debtor who could meet the ask above its floor (VB-707) and whose honour weighs the breach meets it, the allowance aside

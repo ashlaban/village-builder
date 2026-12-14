@@ -1024,7 +1024,7 @@ console.log(
     { verb: 'give', target: s2.pawns[holders[0]].household, args: { good: 'grain', n: 1, store: v.id } },
   ];
   const tryAs = (actor) => acts.map((c) => issue(s2, { ...c, actor, source: 'debug' }));
-  for (const r of tryAs({ village: v.id })) assert.ok(typeof r === 'string', `the village itself: ${r}`);
+  for (const r of tryAs({ type: 'village', id: v.id })) assert.ok(typeof r === 'string', `the village itself: ${r}`);
   Membership.setAlderman(s2, v, null); // the office vacant (a game begins with it filled, Kim 8 Dec 2026)
   for (const r of tryAs(holders[1])) assert.ok(/has no alderman/.test(r), `a vacant office: ${r}`);
   Membership.setAlderman(s2, v, holders[1]);
