@@ -49,3 +49,18 @@ Same 8 islands, 10 game years, on main 9593b74 (grain spoils beyond a year). Git
 | hungry days | 662 | 808 | 939 | 1,012 |
 | married couples | 670 | 661 | 674 | 668 |
 | villages lived in | 136 | 137 | 113 | 118 |
+
+### When the torp is begun and granted (14 Dec 2026)
+
+Same 8 islands, 10 game years, on main 9593b74. GitHub runs 49219961927, 49221127526, 49225498893.
+
+| | main | from 14, waits for the wedding | + new land | begun at betrothal |
+|---|---|---|---|---|
+| torps moved into (10 yrs) | 51 | 89 | 109 | 50 |
+| people per torp household | ~2.3 | 2.2 | 2.2 | 2.6 |
+| torps under way at year 10 | 6 | 198 | 208 | 24 |
+| households | 707 | 712 | 717 | 721 |
+| living | 3,332 | 3,351 | 3,332 | 3,387 |
+| fields | 2,606 | 2,538 | 2,545 | 2,645 |
+| hungry days | 662 | 670 | 664 | 685 |
+| villages lived in | 136 | 129 | 132 | 137 |
