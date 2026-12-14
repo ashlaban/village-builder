@@ -43,11 +43,11 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
         const O = VB['sim/obligations'], me = st.households[st.pawns[played()].household],
           v = st.farmsteads[me.farmstead].village,
           other = st.households.find((h) => !h.dissolved && h.id !== me.id && h.holder !== null && h.farmstead !== null);
-        const a = O.create(st, { kind: 'loan', debtor: { kind: 'household', id: me.id }, creditor: { kind: 'household', id: other.id },
-          enforcer: { kind: 'village', id: v }, owes: { rations: 60 }, lent: 48, due: st.t + 1 });
+        const a = O.create(st, { kind: 'loan', debtor: { type: 'household', id: me.id }, creditor: { type: 'household', id: other.id },
+          enforcer: { type: 'village', id: v }, owes: { rations: 60 }, lent: 48, due: st.t + 1 });
         st.obligations[a].status = 'defaulted';
-        const b = O.create(st, { kind: 'loan', debtor: { kind: 'household', id: other.id }, creditor: { kind: 'household', id: me.id },
-          enforcer: { kind: 'village', id: v }, owes: { rations: 25 }, lent: 20, due: st.t + 24 * Sim.DAY });
+        const b = O.create(st, { kind: 'loan', debtor: { type: 'household', id: other.id }, creditor: { type: 'household', id: me.id },
+          enforcer: { type: 'village', id: v }, owes: { rations: 25 }, lent: 20, due: st.t + 24 * Sim.DAY });
         me.grain = { barley: VB['sim/hunger'].floorOf(st, me) + 35 };
         return [a, b];
       })()`),

@@ -32,5 +32,5 @@ for (let k = 0; k < 12; k++) Sim.advance(st, R.DAY / 4);
 const loans = Object.values(st.obligations || {}).filter((o) => o.kind === 'loan' && o.debtor.id === hh.id);
 assert.strictEqual(loans.length, 1, 'one loan asked and made');
 assert.strictEqual(loans[0].lent, 30, 'of the sacks asked');
-assert.deepStrictEqual(loans[0].creditor, { kind: 'household', id: lender.id }, 'of the farm at the tile');
+assert.deepStrictEqual(loans[0].creditor, { type: 'household', id: lender.id }, 'of the farm at the tile');
 console.log('borrowplan ok: Borrow at a farm planned, asked and lent, 30 grain');
