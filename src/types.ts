@@ -1322,7 +1322,8 @@ export interface CultureEnv {
   people?: Pawn[];
 }
 /** A side of a goods offer (sim/offers refOf): a household, or a village's store. */
-export type OfferSide = { household: number } | { village: number };
+/** A side of an offer that is no pawn: a household or a village (sim/party). */
+export type OfferSide = PartyRef & { type: 'household' | 'village' };
 /** A household's want of a cow (sim/exchange, VB-390): the household that gives it, the animal and how, each null while none is found. */
 export interface CowWant {
   what: 'cow';
@@ -1452,7 +1453,7 @@ export interface AsksState {
 }
 export interface Offer {
   /** a pawn id, or the giving household itself for a gift given where no pawn acts (sim/keep, sim/help); a village gives through its alderman */
-  from: number | { household: number };
+  from: number | OfferSide;
   /** a pawn id, or the receiving household or village itself for a gift received where no pawn acts */
   to: number | OfferSide;
   basis: string;

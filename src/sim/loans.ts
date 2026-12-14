@@ -23,6 +23,7 @@ import { askDaysAt, seasonOf } from './help.ts';
 import { setAside } from './gifts.ts';
 import { askedOf, kinHouseholds } from './exchange.ts';
 import { isOpen } from './landyear.ts';
+import { toRef, refOf } from './party.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -218,7 +219,7 @@ Offers.basis('loan', {
         b = villageOf(st, hh);
       if (a !== b && !(withinDay(st, a, b) && byLand(st, a, b))) return `${nameOf(st, from)} is beyond a day's walk`;
     }
-    return { parties: { from: { household: hh.id }, to: Offers.refOf(from) } };
+    return { parties: { from: toRef('household', hh.id), to: refOf(from) } };
   },
   answers: (st: State, o) => [{ key: 'to', by: Offers.pawnSide(o.to, 'loan'), yes: null }],
   weigh: (st: State, o: Offer) => {

@@ -16,6 +16,7 @@ import { stayOf } from './pose.ts';
 import { setDown } from './agents.ts';
 import { setOut, addFetchStop, bear } from './journeys.ts';
 import { atLeast } from './ages.ts';
+import { toRef } from './party.ts';
 // hauled or fetched (sim/journeys) between places, booked at once within one farmstead (sim/exchange); and a new household's start in life,
 // laid at the homes it was taken from and borne or fetched (VB-675, layStart)
 
@@ -344,7 +345,7 @@ function fetchWhy(st: State, g: string | Goods) {
 function giftOffer(st: State, c: CommandOf<'give'>) {
   const t = c.target,
     hh = Number.isInteger(t) && home(st, t) ? st.households[t] : null,
-    to = hh && hh.holder !== null ? hh.holder : Number.isInteger(t) ? { household: t } : t;
+    to = hh && hh.holder !== null ? hh.holder : Number.isInteger(t) ? toRef('household', t) : t;
   return { actor: c.actor, verb: 'offer', target: to, args: { basis: 'gift', gives: c.args }, source: c.source };
 }
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.

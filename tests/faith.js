@@ -26,7 +26,7 @@ const ask = (n) => ({
   basis: 'ask',
   from: a,
   to: d,
-  parties: { from: { household: A.id }, to: { household: D.id } },
+  parties: { from: { type: 'household', id: A.id }, to: { type: 'household', id: D.id } },
   wants: { good: 'grain', n },
   answers: [{ key: 'to', by: d, yes: null }],
 });
