@@ -359,10 +359,12 @@ const HERD = {
   openLean: 2,
   startMargin: 1.1,
   // the byre and the autumn count (sim/byre, VB-134): the count on autumn day 8 (doy 31) keeps what hay × margin feeds; old ages; meat a head
-  // (Kim, 31 Oct); fodder hours (base, a head of cattle, a sheep); slaughter hours; fresh meat keeps freshDays, salt meat saltDays; salting
-  // makes saltPerHour rations an hour; emergency meat is lean (half); a herd unfed starveDays running loses an animal a day; smokeDays
-  // (VB-700): meat a household has no salt for is hung in the smoke under the roof and dried, and keeps two seasons, from the autumn
-  // slaughter into spring, against salt meat's year (Proposed, no source: smoked and dried meat keeps months, not a year, in a damp house);
+  // (Kim, 31 Oct); fodder hours (base, a head of cattle, a sheep); slaughter hours; fresh meat keeps freshDays; salting makes saltPerHour
+  // rations an hour; emergency meat is lean (half); a herd unfed starveDays running loses an animal a day; salt meat and smoked meat are
+  // counts kept like grain (Kim, 14 Dec 2026): meatNeed, the rations of salt meat a household wants put by for each member for the
+  // winter (Proposed: ~15-20 kg of meat a person a year), meatLoss its yearly shares lost by tiers of that need (Proposed: grain's);
+  // smokeLoss (VB-700: meat a household has no salt for is hung in the smoke under the roof and dried) the smoked meat's, which
+  // keeps worse (Proposed: smoked and dried meat keeps months, not a year, in a damp house);
   // saltPerRation (VB-700): measures of salt a ration of meat takes, dry-salted (a part of salt to ten of meat by weight; sim/saltpan)
   countDay: 31,
   // margins by the village's custom `stocking` (VB-711): the count keeps the animals whose winter's need times the margin the hay covers;
@@ -374,8 +376,9 @@ const HERD = {
   fodder: [0.5, 0.15, 0.03],
   slaughter: HERD_SLAUGHTER,
   freshDays: 3,
-  saltDays: 48,
-  smokeDays: 24,
+  meatNeed: 2,
+  meatLoss: [0.05, 0.4, 0.7],
+  smokeLoss: [0.3, 0.6, 0.8],
   saltPerRation: 0.17,
   saltPerHour: 8,
   lean: 0.5,
@@ -486,8 +489,8 @@ const FOODS: FoodTable = {
   pulses: { worth: 1, keeps: null, source: 'pulses', held: 'grain', raw: false },
   flour: { worth: 1, keeps: null, source: 'grain', held: 'flour', raw: false }, // a few days' stock: its keeping is not modelled
   meat: { worth: 1, keeps: HERD.freshDays, source: 'meat', held: 'larder', raw: true }, // fresh, from the slaughter
-  'salt meat': { worth: 1, keeps: HERD.saltDays, source: 'meat', held: 'larder', raw: true },
-  'smoked meat': { worth: 1, keeps: HERD.smokeDays, source: 'meat', held: 'larder', raw: true }, // salting without salt (VB-700)
+  'salt meat': { worth: 1, keeps: null, source: 'meat', held: 'larder', raw: true }, // one count, lost by tiers (HERD.meatLoss)
+  'smoked meat': { worth: 1, keeps: null, source: 'meat', held: 'larder', raw: true }, // salting without salt (VB-700; HERD.smokeLoss)
   milk: { worth: 1, keeps: 1, source: 'milk', held: 'larder', raw: true }, // fresh milk keeps a day
   butter: { worth: 1, keeps: null, source: 'milk', held: 'larder', raw: true }, // salted, one count, lost by tiers (HERD.butterLoss)
   'dried fish': { worth: 1, keeps: YEAR_DAYS, source: 'fish', held: 'larder', raw: true }, // hung on the rack (VB-300); also cooked in the winter's pot

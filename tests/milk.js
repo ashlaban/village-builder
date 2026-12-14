@@ -93,7 +93,7 @@ check(hh.larder.length === 1 && Math.abs((hh.larder[0].until - st.t) / Sim.DAY -
   const need = Y.butterNeedOf(st, hh, true),
     q = 1 - Math.pow(1 - HD.butterLoss[0], 1 / Sim.YEAR_DAYS);
   hh.goods.butter = need;
-  Y.spoilButter(st, hh);
+  Y.spoilStores(st, hh);
   check(
     Math.abs(hh.goods.butter - need * (1 - q)) < 1e-9,
     `butter after a day's keeping ${hh.goods.butter} of ${need}`,
@@ -231,6 +231,8 @@ if (sh) {
   h3.pasture = null; // the rate itself: no crowded pasture's milk factor (VB-709; VB-351's run left this one grazed down)
   h3.larder = [];
   h3.goods.butter = 0;
+  h3.goods['salt meat'] = 0;
+  h3.goods['smoked meat'] = 0;
   h3.milkDay = -1;
   Y.milkDone(s3, h3, cal(10));
   eweRations = L.larderOf(h3);

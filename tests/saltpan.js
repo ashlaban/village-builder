@@ -2,7 +2,7 @@
 // Salt (VB-700, sim/saltpan): boiled at a salt spring within 12 walking steps, a boiling of 10 hours by one hand giving 10 measures, its
 // wood a tree of the spring's tile or a neighbour's, the salt carried home into the household's store through the ledger (reason
 // 'saltboil'); a household with animals keeps a boiling's worth by default (its head's target); the spring does not run out. The salting
-// (sim/byre) takes HERD.saltPerRation a ration of meat; the meat it has no salt for is smoked and keeps HERD.smokeDays, not a year.
+// (sim/byre) takes HERD.saltPerRation a ration of meat; the meat it has no salt for is smoked and keeps worse (HERD.smokeLoss).
 // Populous at seed 9 (8 before the grass of sim/grazing shifted the draws: the household by the spring had no herd) on the small island of
 // tests/lib/probe.js, a spring laid by hand beside a household's house.
 const VB = require('../src/load.js'),
@@ -14,7 +14,7 @@ const trip = require('./lib/trip.js');
 const { KINDS, ASK } = VB['sim/kinds'],
   { DAY, HERD, FOODS } = VB['sim/rules'],
   Byre = VB['sim/byre'],
-  L = VB['sim/larder'];
+  L = { ...VB['sim/larder'], larderOf: VB['sim/stores'].larderFood }; // the lots and the counted foods
 const Targets = VB['sim/targets'],
   Goods = VB['sim/goods'];
 const { checkState } = require('./lib/invariants.js');
@@ -50,9 +50,7 @@ check(
   'salt: a keeping good of the fair, a sack of 10 measures',
 );
 check(
-  FOODS['smoked meat'].keeps === HERD.smokeDays &&
-    HERD.smokeDays < HERD.saltDays &&
-    FOODS['smoked meat'].source === 'meat',
+  HERD.smokeLoss.every((q, i) => q > HERD.meatLoss[i]) && FOODS['smoked meat'].source === 'meat',
   'smoked meat keeps less than salt meat',
 );
 
@@ -142,9 +140,13 @@ check(
   `3 measures salt ${salted} of 50 rations, ${smoked} smoked`,
 );
 check(Math.abs(hh.goods.salt) < 1e-9, `the salt is used up: ${hh.goods.salt} left`);
-const lot = hh.larder.find((l) => l.kind === 'smoked meat');
-check(lot && Math.abs(lot.until - (st.t + HERD.smokeDays * DAY)) < 1e-6, 'smoked meat keeps smokeDays');
+check(
+  hh.larder.every((l) => l.kind !== 'smoked meat' && l.kind !== 'salt meat'),
+  'salt and smoked meat are counts, kept like grain (Kim, 14 Dec 2026)',
+);
 hh.larder = [];
+hh.goods['salt meat'] = 0;
+hh.goods['smoked meat'] = 0;
 delete hh.goods.salt;
 L.addFood(st, hh, 'meat', 10);
 Byre.saltDone(st, hh);
