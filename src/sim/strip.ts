@@ -13,7 +13,7 @@ import type {
 } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
-import { targetOf, planFor } from './steps.ts';
+import { targetOf, planFor, routinesOf } from './steps.ts';
 import { agentOf } from './questions.ts';
 import { fullName } from './records.ts';
 import { winterNeed, hayWinters } from './herds.ts';
@@ -330,7 +330,7 @@ function stripOf(st: State, body: PartyRef | null, zoom: string, looker: number 
     const V = planOf(st, 'village', id),
       L = Levies.leviesOf(st, { type: 'village', id });
     if (zoom === 'season' || zoom === 'year') out.levies = L.lays;
-    if (zoom === 'year') out.routines = V && V.routines ? V.routines.slice() : [];
+    if (zoom === 'year') out.routines = V ? routinesOf(V) : [];
     return out;
   }
   const hh = st.households[id],

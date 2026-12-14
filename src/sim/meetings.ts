@@ -1,6 +1,6 @@
 // @sys sim/meetings [agency]: the year's meetings (a village a step, then the cultures and the land meeting), the village's routines and its choice
 import { reckonIsland, reckonVillage } from './reckoning.ts';
-import { villagePlan } from './steps.ts';
+import { villagePlan, holdsRoutine, routinesOf } from './steps.ts';
 import type { Pawn, State, Village, VillagePlan, Settlement, Occasion, Proposal, CultureEnv } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -604,7 +604,7 @@ function holdersPropose(st: State, s: Settlement) {
     if (fields > 2 * adults)
       for (const k of Object.keys(VILLAGE_ROUTINES)) {
         const R = VILLAGE_ROUTINES[k];
-        if (plan.routines.includes(k) || !R.available(st, v)) continue;
+        if (holdsRoutine(plan, k) || !R.available(st, v)) continue;
         const n = R.need(st, v);
         if (n > 0 && (best === null || n > best[0])) best = [n, k];
       }
@@ -704,7 +704,7 @@ function routinesMeeting(st: State, s: Settlement, o: Occasion | undefined, peop
   }
   const by = Customs.practiceOf(st.cenv.cultures[s.culture], 'noDecision'),
     plan = villagePlan(st, s.id);
-  const kept = by === 'asLastYear' ? plan.routines : [];
+  const kept = by === 'asLastYear' ? routinesOf(plan) : [];
   actFor(st, s.id, { verb: 'routines', args: { routines: kept, by } });
   const why = quorum
     ? "was split evenly over the village's work"

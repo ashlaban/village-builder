@@ -515,8 +515,8 @@ const FOUND = Object.freeze({
     project: (st: State, v: Village, at = -1) => greenProject(st, v, at),
     made: (st: State, v: Village, plan: ProjectPlan) => laidOut(st, v, plan),
   },
-  review: (st: State, routines: string[], v: Village, a: number) => {
-    if (routines.includes('found') && greenProject(st, v))
+  review: (st: State, chosen: boolean, v: Village, a: number) => {
+    if (chosen && greenProject(st, v))
       issue(st, { actor: a, verb: 'layOut', target: v.id, args: { what: 'found' }, source: 'pawn' });
     if (wellProject(st, v)) issue(st, { actor: a, verb: 'digWell', target: v.id, args: {}, source: 'pawn' });
   },

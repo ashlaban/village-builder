@@ -1,3 +1,4 @@
+const routinesOf = (plan) => plan.year.filter((s) => s.what.kinds).map((s) => s.what.routine); // a village's routines, its year's steps
 // State invariants owned by sim/plandays (VB-1949: tests/lib/invariants.js joins every owner's checks in its declared order). Each check
 // pushes its violations, each naming the record, onto `bad`; `$` holds what the checks share (tests/lib/invariants.js checkState).
 module.exports = function check(st, bad, $) {
@@ -55,7 +56,7 @@ module.exports = function check(st, bad, $) {
           // VB-257: a village's routines this year: at most MAX_ROUTINES, each a known routine, once; set by the founders, the meeting or a
           // practice of what follows a meeting that did not decide
           const PL = globalThis.VB['sim/plans'],
-            R = plan.routines;
+            R = routinesOf(plan);
           if (
             VB['sim/routines'].routinesWhy(R) ||
             !['founded', 'meeting', 'nothing', 'asLastYear'].includes(plan.routinesBy) ||

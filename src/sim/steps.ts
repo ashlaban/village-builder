@@ -194,6 +194,22 @@ function setRoutines(st: State, plan: VillagePlan, whats: { routine: string | nu
     plan.year.push(s || make(st, what, { custom: by }, { state: 'open' }));
   }
 }
+// The routines a village's year holds (each a step {routine, kinds}, VB-1768), in their order: the village's plan.routines is no list of
+// its own (one plan structure for every body, Kim 14 Dec 2026). A new list.
+function routinesOf(plan: VillagePlan): string[] {
+  const out: string[] = [];
+  for (const s of plan.year) if (s.what.kinds) out.push(s.what.routine);
+  return out;
+}
+// Whether a village's year holds routine k. Allocates nothing.
+function holdsRoutine(plan: VillagePlan, k: string | number) {
+  for (const s of plan.year) if (s.what.kinds && s.what.routine === k) return true;
+  return false;
+}
+// Routine `what` added to a village's year, if it holds it not (the alderman founding the village by his own call: sim/routines layOut).
+function addRoutine(st: State, plan: VillagePlan, what: { routine: string | number; kinds: string[] }, by: string) {
+  if (!holdsRoutine(plan, what.routine)) plan.year.push(make(st, what, { custom: by }, { state: 'open' }));
+}
 // ---- a task's step ----
 // The id of the step that opens a task of `kind` at `site` for `owner`, or null: the open step of the owner's project of that kind (at
 // the site, else any), else its season's routine of that kind. At a task's posting (sim/jobs post). Allocates nothing.
@@ -827,6 +843,9 @@ export {
   unlink,
   stepFor,
   setRoutines,
+  routinesOf,
+  holdsRoutine,
+  addRoutine,
   chain,
   recordOf,
   targetOf,

@@ -14,7 +14,7 @@ import { bfs } from './hex.ts';
 import { walkable } from './walking.ts';
 import { groundKey } from './fieldrec.ts';
 import { log } from './records.ts';
-import { villagePlan } from './steps.ts';
+import { villagePlan, holdsRoutine } from './steps.ts';
 import * as Projects from './projects.ts';
 import { goodwillOf } from './relations.ts';
 import { addClaim, realise } from './claims.ts';
@@ -121,7 +121,7 @@ const chosen = (st: State, v: Village) => {
   return (
     plan.routinesBy === 'meeting' &&
     plan.routinesYear === cal(st.t).year &&
-    plan.routines.includes('commons') &&
+    holdsRoutine(plan, 'commons') &&
     farms >= COMMONS.minFarms &&
     room(st, v, farms) &&
     site(st, v) >= 0

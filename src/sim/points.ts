@@ -3,7 +3,7 @@ import type { State, Household, HouseholdPlan, HouseholdDay, PlanBase } from '..
 import * as VB from '../vb.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, WORK, cal, TICKS } from './rules.ts';
 import { MATCH } from './roles.ts';
-import { taskPlan as pawnPlan } from './steps.ts';
+import { taskPlan as pawnPlan, holdsRoutine } from './steps.ts';
 import { agentOf } from './questions.ts';
 import * as M_sim_records from './records.ts';
 import * as M_sim_obligations from './obligations.ts';
@@ -199,7 +199,7 @@ function decisions(st: State, id: number) {
         plan = st.plans && st.plans.villages.get(v.id);
       out.push({ point: 'year', body, deadline: meetingAfter(st.t) });
       // a work day to call (VB-1768): OUTER.notice days before the custom's day, when his review calls it by rule
-      const call = plan && plan.routines.includes('workdays') ? Routines.nextCall(st, v) : null;
+      const call = plan && holdsRoutine(plan, 'workdays') ? Routines.nextCall(st, v) : null;
       if (call)
         out.push({ point: 'workday', body, day: call.day, what: call.what, deadline: Math.max(st.t, call.at * DAY) });
     }
