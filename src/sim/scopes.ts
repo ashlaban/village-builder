@@ -120,12 +120,12 @@ function householdStores(st: State, hh: Household): StoreRow {
     grain: grainOf(hh),
     seed: seedReserve(st, hh),
   };
-  r.flour = hh.flour || 0;
-  r.meals = hh.meals || 0;
+  r.flour = heldOf(hh, 'flour');
+  r.meals = heldOf(hh, 'meals');
   for (const k of LARDER) r[k] = larderOf(hh, k);
   r.sheaves = hh.unthreshed.reduce((s, x) => s + x, 0);
   r.wood = heldOf(hh, 'wood') || 0;
-  r.peat = hh.peat || 0;
+  r.peat = heldOf(hh, 'peat');
   r.stone = sum(hh.stone);
   r.owed = owed(st, { type: 'household', id: hh.id }, 'debtor', 'share');
   return r;

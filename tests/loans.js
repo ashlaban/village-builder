@@ -25,7 +25,7 @@ const fresh = () => {
   for (const hh of st.households) VB['sim/projectplans'].dropAll(st, 'household', hh.id);
   for (const hh of st.households) {
     hh.grain = { barley: seedReserve(st, hh) };
-    hh.meals = 0;
+    hh.goods.meals = 0;
   }
   for (const v of st.villages) v.grain = { barley: 0 };
   return st;
@@ -287,7 +287,7 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
     for (const hh of st.households) VB['sim/projectplans'].dropAll(st, 'household', hh.id);
     for (const hh of st.households) {
       hh.grain = { barley: seedReserve(st, hh) };
-      hh.meals = 0;
+      hh.goods.meals = 0;
     }
     for (const v of st.villages) v.grain = { barley: 0 };
     setClock(st, windowOf(st.t, CROPS.barley.sow).from + YEAR + DAY); // the winter before the next spring sowing
@@ -332,8 +332,8 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
   assert.deepStrictEqual(checkState(st), [], 'invariants with a seed loan held');
   // the meal does not eat it: the household goes hungry, its seed whole
   a.grain = { barley: lent };
-  a.meals = 0;
-  a.flour = 0;
+  a.goods.meals = 0;
+  a.goods.flour = 0;
   a.larder = [];
   a.fresh = []; // what help brought meanwhile eaten
   assert(lent <= Stores.reserved(st, a, 'grain') + 1e-9, 'setup: all of it seed');

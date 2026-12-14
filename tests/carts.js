@@ -152,7 +152,7 @@ check(
 // each load on the cart (VB-1775: the wood's unload step, sim/doing)
 {
   const v = st.villages[0],
-    w0 = hh.timber || 0,
+    w0 = hh.goods.timber || 0,
     Doing = VB['sim/doing'];
   p.job = {
     key: 'test',
@@ -164,10 +164,10 @@ check(
   };
   Object.assign(p, { load: TRAVEL.load, carry: 'logs' });
   Doing.unload(st, p, { prim: 'unload', good: 'timber' }, 0, 0);
-  check(near(hh.timber - w0, st.ECON.woodPerTrip) && p.load === 0 && p.carry === null, 'a back load of timber');
+  check(near(hh.goods.timber - w0, st.ECON.woodPerTrip) && p.load === 0 && p.carry === null, 'a back load of timber');
   Object.assign(p, { load: 3 * TRAVEL.load, carry: 'logs' });
   Doing.unload(st, p, { prim: 'unload', good: 'timber' }, 0, 0);
-  check(near(hh.timber - w0, 4 * st.ECON.woodPerTrip), "three loads on a cart are three trips' timber");
+  check(near(hh.goods.timber - w0, 4 * st.ECON.woodPerTrip), "three loads on a cart are three trips' timber");
   p.job = null;
 }
 // --- dung: carted faster with a cart

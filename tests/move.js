@@ -44,8 +44,8 @@ const holdings = (st) => {
     herds = st.herds.filter((h) => h.household === 0);
   return {
     grain: Stores.grainOf(hh) + sum('leftGrain'),
-    wood: hh.wood + (sum('leftTimber') * ECON.woodPerTrip) / TRAVEL.load,
-    hay: hh.hay + sum('hay') * TRAVEL.hay,
+    wood: hh.goods.wood + (sum('leftTimber') * ECON.woodPerTrip) / TRAVEL.load,
+    hay: hh.goods.hay + sum('hay') * TRAVEL.hay,
     carts: hh.carts.length,
     animals: herds.reduce((s, h) => s + (h.species === 'cattle' ? h.head.length : h.ewes + h.rams + h.lambs), 0),
   };
@@ -149,8 +149,8 @@ for (const n of [2, 10, 24]) {
       Math.abs(Stores.grainOf(hh) - Math.min(TRAVEL.load, before.grain)) < 1e-6,
       'the head carries one back load of grain',
     );
-    assert.strictEqual(hh.wood, 0);
-    assert.strictEqual(hh.hay, 0);
+    assert.strictEqual(hh.goods.wood, 0);
+    assert.strictEqual(hh.goods.hay, 0);
     const left = st.lying.filter((l) => l.tile === land).map((l) => l.kind);
     assert.deepStrictEqual(
       left.sort(),

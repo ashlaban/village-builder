@@ -112,7 +112,7 @@ function fireView(st: State, id: number) {
     wood: heldOf(hh, 'wood'),
     timber,
     cuttable,
-    peat: hh.peat || 0,
+    peat: heldOf(hh, 'peat'),
     free: p.free,
     goal: p.goal,
     nights: use > 0 ? Math.floor(Math.max(0, p.free) / use + 1e-9) : Infinity,

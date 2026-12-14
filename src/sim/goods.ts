@@ -437,7 +437,7 @@ for (const [id, kind] of [
   declareGood({
     id,
     kind,
-    store: id, // the woodpile (VB-328); timber felled and carried home, not yet cut (VB-1653)
+    store: 'goods', // the woodpile (VB-328); timber felled and carried home, not yet cut (VB-1653)
     class: 'wares',
     unit: 'load',
     quantum: 3,
@@ -463,7 +463,7 @@ const held = (id: string, unit: string, rest: Partial<GoodSpec> = {}) =>
     rations: 0,
     keeping: false,
     perish: null,
-    store: id,
+    store: 'goods',
     ...rest,
   });
 held('hay', 'load'); // the barn's (VB-1706): mown and carried home (sim/meadows), fed and spoilt (sim/byre); handed on as other goods (Kim, 13 Dec)

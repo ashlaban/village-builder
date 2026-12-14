@@ -168,7 +168,7 @@ const VIEW = {
   store: (st: State, owner: number | null, good: string) => {
     const hh = hhOf(st, owner),
       key = GOODS[good]?.store,
-      n = hh && key ? hh[key] || 0 : 0;
+      n = hh && key ? Stores.heldOf(hh, key) : 0;
     return n > 1e-9 ? n : 0;
   },
   storeOf,

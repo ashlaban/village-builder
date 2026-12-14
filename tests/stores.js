@@ -20,11 +20,11 @@ assert.strictEqual(S.grainOf(b), 10);
 const worth = VB['sim/rules'].FOODS.grain.worth;
 S.cook(st, b, 'grain', 4);
 assert.strictEqual(S.grainOf(b), 6);
-assert(Math.abs(b.meals - 4 * worth) < 1e-12, `meals ${b.meals}`);
+assert(Math.abs(b.goods.meals - 4 * worth) < 1e-12, `meals ${b.goods.meals}`);
 S.sheaf(st, b, 8);
 S.thresh(st, b);
 assert.strictEqual(S.grainOf(b), 14);
-assert(Math.abs(b.meals - 4 * worth) < 1e-12);
+assert(Math.abs(b.goods.meals - 4 * worth) < 1e-12);
 for (const n of [-1, NaN, Infinity])
   for (const op of ['put', 'take']) assert.throws(() => S[op](st, b, 'grain', n, 'gift'), /amount/);
 assert.throws(() => S.move(st, b, { ...a, dissolved: true }, 'grain', 1, 'gift'), /dissolved/);
@@ -77,7 +77,8 @@ assert.throws(() => S.put(st, b, 'grain/barley', 1, 'unknown'), /reason/);
   S.close(c, h);
   assert(!h.ledger.length && !h.totals.length, "a dissolved household's ledger is emptied");
 }
-const quantity = (h) => S.grainOf(h) + (h.meals || 0) + (h.unthreshed || []).reduce((n, x) => n + x, 0);
+const quantity = (h) =>
+  S.grainOf(h) + ((h.goods ? h.goods.meals : h.meals) || 0) + (h.unthreshed || []).reduce((n, x) => n + x, 0);
 // what lay out and was lost there ('lying': a load lying, stooks and mown hay after the frost; VB-1910, VB-2001) moved no store
 const isFood = (e) => !e.stake && e.kind !== 'lying' && ['grain', 'meals', 'sheaves'].includes(e.good);
 // Every holder's food since the seed equals its entries plus its yearly totals, checked at noon on each new year's first day, away

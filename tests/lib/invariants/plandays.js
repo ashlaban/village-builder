@@ -547,8 +547,10 @@ module.exports = function check(st, bad, $) {
               const n = pl.reserved[good],
                 why = pl.reasons[good];
               if (!(n >= 0) || !['field', 'build'].includes(why)) bad.push(`${where} reserves ${n} ${good} for ${why}`);
-              if (why === 'build' && n > (h[good] || 0) + 1e-6)
-                bad.push(`${where} reserves ${n} ${good}, more than its holder's ${h[good] || 0}`);
+              if (why === 'build' && n > ((h.goods && good in h.goods ? h.goods[good] : h[good]) || 0) + 1e-6)
+                bad.push(
+                  `${where} reserves ${n} ${good}, more than its holder's ${(h.goods && good in h.goods ? h.goods[good] : h[good]) || 0}`,
+                );
               const sp =
                   type === 'pawn' ? null : (type === 'household' ? st.plans.households : st.plans.villages).get(id),
                 why0 = sp && sp.reasons[good];

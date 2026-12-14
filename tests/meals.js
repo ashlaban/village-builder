@@ -20,7 +20,7 @@ const setup = (st, hh) => {
 for (const sc of ['founders', 'heirs', 'populous']) {
   const st = scenario(sc);
   for (const hh of st.households)
-    assert(Math.abs(hh.meals - 2 * dailyNeed(st, hh)) < 1e-9 && hh.meals > 0, `${sc}: two days of meals`);
+    assert(Math.abs(hh.goods.meals - 2 * dailyNeed(st, hh)) < 1e-9 && hh.goods.meals > 0, `${sc}: two days of meals`);
 }
 {
   // meals are eaten before grain; a household whose cook was busy all day still eats from grain; with nothing it is short
@@ -28,11 +28,11 @@ for (const sc of ['founders', 'heirs', 'populous']) {
     hh = st.households[0];
   setup(st, hh);
   const need = dailyNeed(st, hh);
-  hh.meals = need;
+  hh.goods.meals = need;
   hh.grain = { barley: 50 };
   feedHousehold(st, hh);
-  assert(Math.abs(hh.meals) < 1e-9 && Sim.grainOf(hh) === 50 && hh.hungryDays === 0, 'meals first');
-  hh.meals = 0;
+  assert(Math.abs(hh.goods.meals) < 1e-9 && Sim.grainOf(hh) === 50 && hh.hungryDays === 0, 'meals first');
+  hh.goods.meals = 0;
   hh.cookDay = -1;
   feedHousehold(st, hh);
   assert(
@@ -51,7 +51,7 @@ for (const sc of ['founders', 'heirs', 'populous']) {
   setup(st, hh);
   const need = dailyNeed(st, hh),
     cook = st.agents[hh.members.find((m) => st.pawns[m].role === 'wife')];
-  hh.meals = need / 2;
+  hh.goods.meals = need / 2;
   hh.grain = { barley: 100 };
   hh.cookDay = -1;
   const c = cal(st.t),
@@ -60,19 +60,19 @@ for (const sc of ['founders', 'heirs', 'populous']) {
   cook.job = j;
   complete(st, cook);
   assert(
-    Math.abs(hh.meals - need) < 1e-9 &&
+    Math.abs(hh.goods.meals - need) < 1e-9 &&
       Math.abs(Sim.grainOf(hh) - (100 - (need / 2) * st.ECON.unground)) < 1e-9 &&
       hh.cookDay === c.day,
     'cooked up to the next meal, from grain unground (VB-009)',
   );
-  hh.meals = 0;
+  hh.goods.meals = 0;
   hh.grain = { barley: 0.2 };
   hh.cookDay = -1;
   st.jobs.set('k', j);
   complete(st, cook);
-  assert(Math.abs(hh.meals - 0.2 / st.ECON.unground) < 1e-9 && Sim.grainOf(hh) === 0, 'only the grain there is');
+  assert(Math.abs(hh.goods.meals - 0.2 / st.ECON.unground) < 1e-9 && Sim.grainOf(hh) === 0, 'only the grain there is');
   VB['sim/projectplans'].makeProject(st, 'household', hh.id, VB['sim/fieldplans'].fieldProject(st, hh, f.house));
-  hh.meals = 0;
+  hh.goods.meals = 0;
   hh.grain = { barley: seedReserve(st, hh) };
   st.pawns[hh.members[0]].health = VB['sim/rules'].HEALTH.seedBelow - 1; // Kim 8 Dec: seed is eaten only when someone is starving
   st.jobs.set('k', j);
@@ -83,16 +83,16 @@ for (const sc of ['founders', 'heirs', 'populous']) {
     want = Math.max(0, need - other);
   assert(
     seed > need &&
-      Math.abs(hh.meals - want) < 1e-9 &&
+      Math.abs(hh.goods.meals - want) < 1e-9 &&
       Math.abs(Sim.grainOf(hh) - (seed - want * st.ECON.unground)) < 1e-9,
-    `the seed the meal would eat is cooked: ${hh.meals} of ${want}`,
+    `the seed the meal would eat is cooked: ${hh.goods.meals} of ${want}`,
   );
-  hh.meals = 0;
+  hh.goods.meals = 0;
   hh.grain = { barley: seed };
   hh.larder.push({ kind: 'salt meat', n: need, until: st.t + 40 * DAY });
   st.jobs.set('k', j);
   complete(st, cook);
-  assert.strictEqual(hh.meals, 0, 'seed is not cooked while the larder covers the day');
+  assert.strictEqual(hh.goods.meals, 0, 'seed is not cooked while the larder covers the day');
 }
 {
   // from 14:00 a household short of meals calls its best cook off other work; the job it leaves keeps its progress
@@ -106,7 +106,7 @@ for (const sc of ['founders', 'heirs', 'populous']) {
   const c = cal(st.t),
     mate = hh.members.filter((m) => st.pawns[m].role === 'wife')[0],
     a = st.agents[mate];
-  hh.meals = 0;
+  hh.goods.meals = 0;
   hh.grain = { barley: 100 };
   hh.cookDay = -1;
   const wood = {
@@ -139,7 +139,7 @@ for (const sc of ['founders', 'heirs', 'populous']) {
   setup(st, hh);
   const adults = hh.members.filter((id) => VB['sim/records'].age(st, st.pawns[id]) >= 14).length;
   st.ECON = { ...st.ECON, ration: { adult: 4 / adults, child: 0 } }; // a need of 4 rations, so 0.1 early leaves 3.9
-  hh.meals = 0;
+  hh.goods.meals = 0;
   hh.grain = { barley: seedReserve(st, hh) };
   hh.larder = [
     { kind: 'fresh meat', n: 0.1, until: st.t + 2 * DAY },
@@ -162,7 +162,7 @@ for (const sc of ['founders', 'heirs', 'populous']) {
   const st = fresh(),
     hh = st.households[0],
     worth = FOODS.grain.worth;
-  hh.meals = 0;
+  hh.goods.meals = 0;
   hh.grain = { barley: 10 };
   try {
     FOODS.grain.worth = 2;
@@ -171,8 +171,8 @@ for (const sc of ['founders', 'heirs', 'populous']) {
     FOODS.grain.worth = worth;
   }
   assert(
-    Sim.grainOf(hh) === 7 && hh.meals === 6,
-    `cooking reads the table: ${Sim.grainOf(hh)} grain, ${hh.meals} meals`,
+    Sim.grainOf(hh) === 7 && hh.goods.meals === 6,
+    `cooking reads the table: ${Sim.grainOf(hh)} grain, ${hh.goods.meals} meals`,
   );
   assert.throws(() => S.cook(st, hh, 'milk', 1), /cannot hold/, 'only stored foods are cooked');
 }

@@ -55,11 +55,11 @@ const scene = () => {
   const hh = st.households[st.farmsteads[st.villages[0].farmsteads[1]].household],
     f = st.farmsteads[hh.farmstead];
   const P = ECON.woodPerTrip;
-  S.put(st, hh, 'wood', 3 * P + 1 + ((P - ((hh.wood || 0) % P)) % P), 'plot'); // whole trips and a load over, what it had counted
+  S.put(st, hh, 'wood', 3 * P + 1 + ((P - ((hh.goods.wood || 0) % P)) % P), 'plot'); // whole trips and a load over, what it had counted
   for (const [good, n] of GOODS) S.put(st, hh, good, n, good === 'cloth' ? { kind: 'plot', grade: 2 } : 'plot');
   hh.larder.push({ kind: 'dried fish', n: 6, until: st.t + 40 * DAY });
   hh.ale.push({ n: 2, until: st.t + 10 * DAY });
-  return { st, hh, f, grain: S.grainOf(hh), wood: hh.wood };
+  return { st, hh, f, grain: S.grainOf(hh), wood: hh.goods.wood };
 };
 const out = [];
 
@@ -87,8 +87,8 @@ const out = [];
   );
   const trips = Math.floor(wood / ECON.woodPerTrip);
   check(
-    w && near(w.n, trips * TRAVEL.load) && w.owner.id === heir.id && hh.wood === 0,
-    `its wood lies in whole trips, the load over with the estate: ${JSON.stringify(w)}, ${hh.wood}`,
+    w && near(w.n, trips * TRAVEL.load) && w.owner.id === heir.id && hh.goods.wood === 0,
+    `its wood lies in whole trips, the load over with the estate: ${JSON.stringify(w)}, ${hh.goods.wood}`,
   );
   // the rest lies at its house as its estate, its own, and is out of its closed record
   const e = lying.find((l) => l.kind === 'estate');
@@ -114,13 +114,13 @@ const out = [];
   check(!bad.length, `invariants after: ${bad.slice(0, 2).join('; ')}`);
   // its hands fetch it: the lying loads shrink and the heir's barn and woodpile take them in
   const g0 = S.grainOf(heir),
-    w0 = heir.wood;
+    w0 = heir.goods.wood;
   Sim.advance(st, 6 * DAY);
   const left = (st.lying || [])
     .filter((l) => l.kind === 'leftGrain' || l.kind === 'leftTimber')
     .reduce((n, l) => n + l.n, 0);
   check(left < grain + trips * TRAVEL.load, `fetched within six days: ${left} still lies`);
-  check(heir.wood > w0 - 1e-9 || S.grainOf(heir) > g0, "and taken into the heir's store");
+  check(heir.goods.wood > w0 - 1e-9 || S.grainOf(heir) > g0, "and taken into the heir's store");
   out.push(
     `${grain.toFixed(1)} rations and ${trips} trips of wood laid for household ${heir.id}, ${left.toFixed(1)} left lying after six days`,
   );
@@ -210,9 +210,9 @@ const out = [];
     p.died = st.t;
   }
   for (const k of Object.keys(hh.grain)) hh.grain[k] = 0;
-  hh.wood = 0;
-  hh.meals = 0;
-  hh.flour = 0;
+  hh.goods.wood = 0;
+  hh.goods.meals = 0;
+  hh.goods.flour = 0;
   hh.larder = [];
   S.put(st, hh, 'iron', 6, 'plot');
   S.put(st, hh, 'cloth', 3, { kind: 'plot', grade: 2 });

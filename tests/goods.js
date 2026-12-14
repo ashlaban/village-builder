@@ -215,7 +215,7 @@ const need = dailyNeed(st, hh),
 const reach = Stores.reserved(st, hh, 'grain') + (days + buffer) * need,
   ample = Math.max(reach, 2 * YEAR_DAYS * need);
 hh.larder = [{ kind: 'meat', n: 1e-9, until: st.t + DAY }]; // no butter, salt meat or dried fish: those sources the pot lacks
-hh.meals = 0; // and nothing cooked or in the barn: the grain is the whole store
+hh.goods.meals = 0; // and nothing cooked or in the barn: the grain is the whole store
 hh.unthreshed = [];
 const stock = (g) => {
   hh.grain = { barley: g };
@@ -300,20 +300,20 @@ const cows = (h) =>
 const any = st.households.filter((h) => !h.dissolved && h.herds.length);
 const withCow = any.find((h) => cows(h) > 0);
 assert(withCow, 'a founders household with a cow');
-withCow.hay = 1e6;
+withCow.goods.hay = 1e6;
 near(needValue(st, withCow, 'cattle/cow', 1), 40, 'a cow to a household with cows');
 near(
   needValue(st, withCow, 'cattle/ox', 1),
   withCow.herds.some((id) => st.herds[id].head && st.herds[id].head.some((x) => x.kind === 'ox')) ? 50 : 75,
   'an ox, by whether it has one',
 );
-withCow.hay = 0;
+withCow.goods.hay = 0;
 near(needValue(st, withCow, 'cattle/cow', 1), 0, 'no hay for the winter');
 near(needValue(st, withCow, 'cattle/cow', -1), 0, 'hay short: giving one up costs nothing');
 const empty = st.households.find((h) => !h.dissolved && h.holder !== null);
 const saveHerds = empty.herds;
 empty.herds = [];
-empty.hay = 1e6;
+empty.goods.hay = 1e6;
 near(needValue(st, empty, 'cattle/cow', 1), 60, 'a first cow');
 near(needValue(st, empty, 'cattle/cow', 2), 100, 'a first and a second cow');
 near(needValue(st, empty, 'sheep', 1), 9, 'a first sheep');
@@ -324,10 +324,10 @@ const left =
     : doy >= HERD.stall[0]
       ? YEAR_DAYS - 1 - doy + HERD.stall[1]
       : HERD.stallDays;
-empty.hay = 1.5 * left * HERD.hay.cow;
+empty.goods.hay = 1.5 * left * HERD.hay.cow;
 near(needValue(st, empty, 'cattle/cow', 2), 60, 'hay for one cow only');
 empty.herds = saveHerds;
-withCow.hay = 1e6;
+withCow.goods.hay = 1e6;
 const n0 = cows(withCow);
 near(needValue(st, withCow, 'cattle/cow', -n0), -(40 * (n0 - 1) + 60), 'giving up every cow: the last costs the most');
 // propriety from a household's stores

@@ -146,7 +146,7 @@ assert.strictEqual(Sim.plans(st, { type: 'pawn', id: 0 }), null, 'a pawn that ho
     W = Steps.targetOf(pl, 'wood');
   const c = VB['sim/rules'].cal(st.t);
   const left = () => pl.season.find((s) => s.what.target && s.what.target.store === 'wood').left;
-  W.seasons[c.season] = hh2.wood + 5 * st.ECON.woodPerTrip;
+  W.seasons[c.season] = hh2.goods.wood + 5 * st.ECON.woodPerTrip;
   VB['sim/plans'].reviewed(st, pl, c);
   const l = left();
   assert(l.lo <= l.mid && l.mid <= l.hi && l.mid > 0, 'a wood target below its level has hours left');

@@ -668,8 +668,8 @@ console.log(
       f = st.farmsteads[hh.farmstead],
       forest = st.villages[f.village].wood[0];
     hh.carts = cart ? [{ kind: 'hand', cond: 1, built: st.t, by: null }] : [];
-    hh.timber = timber;
-    hh.wood = 0;
+    hh.goods.timber = timber;
+    hh.goods.wood = 0;
     const a = members(st, hh)[0];
     Object.assign(a, { load: 0, carry: null });
     setAt(st, a, from === 'house' ? f.house : from === 'forest' ? forest : from);
@@ -727,7 +727,10 @@ console.log(
       'a tree a fell leg',
     );
     assert(Math.abs(t0 - st.w.trees[forest] - 2) < 1e-9, 'two trees fewer');
-    assert(Math.abs(hh.wood - 2 * P(st)) < 1e-9 && !(hh.timber > 1e-9), `two loads cut: ${hh.wood}, ${hh.timber}`);
+    assert(
+      Math.abs(hh.goods.wood - 2 * P(st)) < 1e-9 && !(hh.goods.timber > 1e-9),
+      `two loads cut: ${hh.goods.wood}, ${hh.goods.timber}`,
+    );
     assert(
       hh.carts[0].by === null && !Lying.amountAt(st, forest, 'wood', title(hh)),
       'the cart left at home, nothing lying',
@@ -739,7 +742,7 @@ console.log(
     const r = play(st, a);
     assert(r.done, `row 2 met: ${r.legs.join(', ')}`);
     same(r.legs, ['fell', 'load', 'haul', 'unload', 'cut', 'go', 'fell', 'load', 'haul', 'unload', 'cut'], 'row 2');
-    assert(Math.abs(hh.wood - 2 * P(st)) < 1e-9, 'two loads cut');
+    assert(Math.abs(hh.goods.wood - 2 * P(st)) < 1e-9, 'two loads cut');
   }
   // row 3: timber lies at the tile (the night cut the task): fetch the cart, go, load, haul, unload, cut; no tree felled
   {
@@ -766,7 +769,7 @@ console.log(
     const s2 = M.next(st, null, a, Doing.VIEW);
     assert(s2 === M.RULE.unload, 'at home: unload');
     Doing.unload(st, a, s2, a.x, a.y);
-    assert(Math.abs(hh.timber - P(st)) < 1e-9 && a.load === 0, 'the load in the store');
+    assert(Math.abs(hh.goods.timber - P(st)) < 1e-9 && a.load === 0, 'the load in the store');
     const b = members(st, hh)[1];
     Object.assign(b, { load: 0, carry: null });
     setAt(st, b, forest);
@@ -785,7 +788,7 @@ console.log(
   {
     const { st, hh, a } = row('firewood', { timber: 3 });
     same(play(st, a).legs, ['cut'], 'row 5');
-    assert(Math.abs(hh.wood - P(st)) < 1e-9, 'a load cut');
+    assert(Math.abs(hh.goods.wood - P(st)) < 1e-9, 'a load cut');
   }
   // timber felled lies at the tile as a pile with title, the household's, and is taken up by any of its hands
   {
@@ -885,7 +888,7 @@ console.log(
       chosen: false,
       amount: 9 * P(st),
     });
-    const t0 = hh.timber || 0;
+    const t0 = hh.goods.timber || 0;
     Agents.start(st, a, j);
     assert(a.load > 0 && a.path && a.job === j, `past the working day, it hauls home (${a.leg && a.leg.kind})`);
     if (dies) {
@@ -896,11 +899,11 @@ console.log(
         Lying.amountAt(st, at, 'wood', title(hh)) === TRAVEL.load,
         "its load set down where it died, the household's",
       );
-      assert((hh.timber || 0) === t0, 'none of it home');
+      assert((hh.goods.timber || 0) === t0, 'none of it home');
     } else {
       for (let i = 0; i < 40 && a.load > 0; i++) Sim.advance(st, 0.1);
       // (at least: another member may bring a load of its own meanwhile, the wood trip worth its days of warmth, sim/value)
-      assert(a.load === 0 && (hh.timber || 0) - t0 >= P(st) - 1e-9, `the load home: ${hh.timber}`);
+      assert(a.load === 0 && (hh.goods.timber || 0) - t0 >= P(st) - 1e-9, `the load home: ${hh.goods.timber}`);
       const h = cal(st.t).hour;
       assert(h >= WORK[1] || h < WORK[0], 'after the working day');
       assert(!(st.lying || []).some((l) => l.owner.id === hh.id && l.kind === 'wood'), 'nothing set down on the way');
@@ -924,7 +927,7 @@ console.log(
       chosen: false,
       amount: 9 * P(st),
     });
-    const t0 = hh.timber || 0;
+    const t0 = hh.goods.timber || 0;
     Agents.start(st, a, j);
     assert(a.load > 0 && a.path && a.job === j, 'hauls home');
     Sim.advance(st, 0.1);
@@ -945,7 +948,7 @@ console.log(
       assert(a.load > 0 && a.sentHome && !a.homeward, 'not urgent: the load first');
       for (let i = 0; i < 60 && !(a.inside && a.load === 0); i++) Sim.advance(st, 0.1);
       // (at least: another member may bring a load of its own meanwhile, the wood trip worth its days of warmth, sim/value)
-      assert(a.load === 0 && (hh.timber || 0) - t0 >= P(st) - 1e-9, `the load home: ${hh.timber}`);
+      assert(a.load === 0 && (hh.goods.timber || 0) - t0 >= P(st) - 1e-9, `the load home: ${hh.goods.timber}`);
       assert(a.inside && !a.job && !a.sentHome, 'and the hand is then off, at home');
       assert(!(st.lying || []).some((l) => l.owner.id === hh.id && l.kind === 'wood'), 'nothing set down on the way');
     }
@@ -974,7 +977,7 @@ console.log(
       fd = f.fields[0];
     fd.stage = 'stubble';
     const to = Jobs.post(st, `test:plow:h${hh.id}`, 'plow', title(hh), fd.tile, { field: fd, farm: f });
-    const t0 = hh.timber || 0;
+    const t0 = hh.goods.timber || 0;
     Agents.start(st, a, j);
     Sim.advance(st, 0.1);
     const at = tileHere(st, a),
@@ -1009,7 +1012,7 @@ console.log(
     let home = null;
     for (let i = 0; i < 80 && !(a.job === to && VB['sim/pose'].atWork(a)); i++) {
       Sim.advance(st, 0.1);
-      if (home === null && (hh.timber || 0) > t0) home = st.t;
+      if (home === null && (hh.goods.timber || 0) > t0) home = st.t;
     }
     assert(a.job === to && VB['sim/pose'].atWork(a), `at the task called (urgent ${urgent})`);
     came[urgent] = st.t - t1;

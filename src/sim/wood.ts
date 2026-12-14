@@ -36,7 +36,10 @@ const soldOf = (st: State, hh: Household) => st.plans.households.get(hh.id)?.sol
 const goalNow = (st: State, hh: Household, season = cal(st.t).season) =>
   woodTargets(st, hh).seasons[season] + soldOf(st, hh);
 // The timber the household holds, felled and home, not yet cut (VB-1653; absent: none), in the woodpile's loads.
-const timberOf = (hh: Household) => (hh.timber !== undefined && hh.timber > 1e-9 ? hh.timber : 0);
+const timberOf = (hh: Household) => {
+  const n = Stores.heldOf(hh, 'timber');
+  return n > 1e-9 ? n : 0; // none below a rounding's crumb
+};
 // ---- firewood cut wherever timber lies (VB-1931; Kim, 27 Nov 2026: "cut should be possible on any tile with timber that you or
 // nobody owns") ----
 // The timber lying as felled ('wood') or left ('leftTimber'); a building's timber on its way to its site is the building's, not cut.

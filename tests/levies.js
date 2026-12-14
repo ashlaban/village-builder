@@ -1432,7 +1432,9 @@ let fitSeen = '';
       ag.basis = 'owed';
       Agents.start(s, ag, jj);
       const held = (hh) =>
-          kind === 'gather' ? hh.fresh.reduce((x, b) => x + b.qty, 0) : Stores.heldOf(hh, 'timber') + (hh.wood || 0),
+          kind === 'gather'
+            ? hh.fresh.reduce((x, b) => x + b.qty, 0)
+            : Stores.heldOf(hh, 'timber') + (hh.goods.wood || 0),
         stone = () => held(CA),
         mine = () => held(CB),
         was = [stone(), mine()];

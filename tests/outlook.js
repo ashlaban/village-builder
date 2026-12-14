@@ -32,14 +32,14 @@ const at = (st, t) => {
 };
 const empty = (hh) => {
   hh.grain = {};
-  hh.meals = 0;
-  hh.flour = 0;
+  hh.goods.meals = 0;
+  hh.goods.flour = 0;
   hh.larder = [];
   hh.fresh = [];
   hh.unthreshed = [];
-  hh.wood = 0;
-  hh.peat = 0;
-  hh.hay = 0;
+  hh.goods.wood = 0;
+  hh.goods.peat = 0;
+  hh.goods.hay = 0;
 };
 
 const st = probe.state();
@@ -102,7 +102,7 @@ check(o1.food.with === o1.food.own, `the crop to come does not reach the summer:
 // fuel: a pile that burns through spring, summer and autumn and half the winter, with no goal to cut towards
 const use = st.ECON.woodUse,
   goal = TG(p0).wood.slice();
-h0.wood = SEASON_DAYS * (use[0] + use[1] + use[2] + use[3] * 0.55);
+h0.goods.wood = SEASON_DAYS * (use[0] + use[1] + use[2] + use[3] * 0.55);
 TG(p0).wood = [0, 0, 0, 0];
 o0 = reckon(st, h0, p0);
 check(
@@ -118,7 +118,7 @@ check(
   'a winter season costs several summers',
 );
 // the plan's goal brings wood in, at most the trips the hands allow in a season
-h0.wood = 0;
+h0.goods.wood = 0;
 TG(p0).wood = [1000, 1000, 1000, 1000];
 const v0 = st.villages[0],
   trees = v0.wood;
@@ -144,7 +144,7 @@ at(st, YEAR + 6 * DAY + 8);
 const herd = H.makeHerd(st, h0, 'cattle');
 for (let k = 0; k < 2; k++) H.addHead(st, herd, 'f', st.t - 5 * YEAR, 'cow');
 const W = H.winterNeed(st, h0);
-h0.hay = 0.6 * W;
+h0.goods.hay = 0.6 * W;
 for (let k = 0; k < 2; k++) M.addMeadow(st, f0, h0, M.chooseMeadow(st, f0));
 o0 = reckon(st, h0, p0);
 check(
@@ -161,7 +161,7 @@ check(
 );
 const mow = o0.hay.parts.intakes.find((x) => x.what === 'meadows');
 check(
-  mow && mow.season === 1 && near(mow.n, Math.min(M.expectedHay(f0), TG(p0).hayWinters * W - h0.hay), 0.1),
+  mow && mow.season === 1 && near(mow.n, Math.min(M.expectedHay(f0), TG(p0).hayWinters * W - h0.goods.hay), 0.1),
   `the meadows mown in summer: ${JSON.stringify(mow)}`,
 );
 check(

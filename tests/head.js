@@ -419,8 +419,8 @@ for (const raise of [false, true]) {
     wanted = 0; // wanted: the most the head's rule asked for in the haymaking (the target and the stack's loss to winter)
   while (cal(st.t).season !== 3) {
     Sim.advance(st, DAY);
-    if (hh.hay > peak) {
-      peak = hh.hay;
+    if (hh.goods.hay > peak) {
+      peak = hh.goods.hay;
       need = winterNeed(st, hh);
     }
     const c = cal(st.t),
@@ -434,7 +434,7 @@ for (const raise of [false, true]) {
     need,
     wanted,
     winters: peak / need,
-    atWinter: hh.hay / winterNeed(st, hh),
+    atWinter: hh.goods.hay / winterNeed(st, hh),
     meadows: f.meadows.length,
     expected: M.expectedHay(f),
   });

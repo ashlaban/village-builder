@@ -53,7 +53,7 @@ for (const v of st.villages) {
 }
 for (const h of hhs) {
   const want = Math.round(H.householdHay(st, h) * (Sim.HERD.stall[1] + Sim.HERD.stallDays) * Sim.HERD.startMargin);
-  check(h.hay === want, `founders: household ${h.id} starts with ${h.hay} hay, wanted ${want}`);
+  check(h.goods.hay === want, `founders: household ${h.id} starts with ${h.goods.hay} hay, wanted ${want}`);
 }
 check(!checkState(st).length, 'founders at the start: ' + checkState(st).slice(0, 3).join('; '));
 // a year and spring day 3: calves and lambs. Cattle do not die over this winter, so the bull's yearly chance of dying (3%, which fell on it
@@ -106,7 +106,7 @@ const standing = (st.herdsAway || []).map((id) => st.herds[id]).filter((hd) => h
 check(
   H.herdOf(st, to, 'cattle').head.length + standing.reduce((n, hd) => n + hd.head.length, 0) === before &&
     !from.herds.length &&
-    from.hay === 0,
+    from.goods.hay === 0,
   'passHerds: the cattle did not all move',
 );
 check(!checkState(st).length, 'after passHerds: ' + checkState(st).slice(0, 3).join('; '));
@@ -156,8 +156,8 @@ check(!checkState(st).length, 'populous in the byre: ' + checkState(st).slice(0,
     'start: the new household has a cow, at the old farm',
   );
   check(
-    old.hay >= H.winterNeed(s2, old),
-    `start: the old household keeps its winter hay (${old.hay} of ${H.winterNeed(s2, old)})`,
+    old.goods.hay >= H.winterNeed(s2, old),
+    `start: the old household keeps its winter hay (${old.goods.hay} of ${H.winterNeed(s2, old)})`,
   );
   check(
     oc.head.some((h) => h.kind === 'cow'),
@@ -167,7 +167,7 @@ check(!checkState(st).length, 'populous in the byre: ' + checkState(st).slice(0,
   const s3 = scenario('founders', 7),
     o3 = live(s3)[1],
     n3 = live(s3)[2];
-  o3.hay = 0;
+  o3.goods.hay = 0;
   check(HO.startHerd(s3, o3, n3) === 0, 'start: no hay, no animals');
   const s4 = scenario('founders', 7),
     o4 = live(s4)[1],
@@ -259,7 +259,7 @@ check(!checkState(st).length, 'populous in the byre: ' + checkState(st).slice(0,
   );
   const far = hh(1),
     [a, b] = near;
-  for (const h of [a, b, far]) h.hay = 10000; // every one keeps its winter hay and has animals to give
+  for (const h of [a, b, far]) h.goods.hay = 10000; // every one keeps its winter hay and has animals to give
   const give = (from, to) => {
     HO.payInAnimals(s, from, to, 1000, ['cow'], false);
     return (s.herdsAway || [])

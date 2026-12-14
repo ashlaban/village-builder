@@ -1040,7 +1040,7 @@ function shareWood(st: State, plot: ProjectPlan, left: number) {
   }
   for (const [hh] of [...by].sort((a, b) => b[1] - a[1] || a[0].id - b[0].id)) {
     if (left <= 0) break;
-    const n = Math.min(left, Math.max(0, ECON.woodWinter - hh.wood));
+    const n = Math.min(left, Math.max(0, ECON.woodWinter - Stores.heldOf(hh, 'wood')));
     if (n > 0) {
       Stores.put(st, hh, 'wood', n, 'plot');
       left -= n;

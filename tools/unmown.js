@@ -67,7 +67,7 @@ for (const seed of seeds) {
       }
       if (!I.posted) reasons[why] = (reasons[why] || 0) + 1;
       console.log(
-        `seed ${seed} ${f.name} m${m.id} hh${hh.id} (${hh.members.length} members, hay ${Math.round(hh.hay)}/${Math.round(need)}, fields ${f.fields.length}): ${why}`,
+        `seed ${seed} ${f.name} m${m.id} hh${hh.id} (${hh.members.length} members, hay ${Math.round(hh.goods.hay)}/${Math.round(need)}, fields ${f.fields.length}): ${why}`,
       );
     }
   }

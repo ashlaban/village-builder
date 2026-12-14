@@ -307,7 +307,7 @@ for (const id of st.liveHouseholds) {
   const at = (id) => dayOf(s, H).lists[id].indexOf(key),
     fit = (id) => dayOf(s, H).fits[id][at(id)];
   const before = Object.fromEntries(Object.keys(day.lists).map((id) => [id, [at(id), at(id) >= 0 ? fit(id) : null]]));
-  Stores.take(s, hh8, 'wood', hh8.wood, 'burn');
+  Stores.take(s, hh8, 'wood', hh8.goods.wood, 'burn');
   assert.ok(s.plans.households.get(H).dirty, 'the pile under its low mark wakes the head');
   VB.resetCounts();
   Jobs.refreshJobs(s, c8);

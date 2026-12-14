@@ -41,8 +41,8 @@ const plow = { kind: 'plow', farm: f, field: fd, owner: own },
 const empty = () => {
   const g = Stores.grainOf(hh);
   if (g > 0) Stores.take(st, hh, 'grain', g, 'meal');
-  hh.flour = 0;
-  hh.meals = 0;
+  hh.goods.flour = 0;
+  hh.goods.meals = 0;
   hh.fresh = [];
 };
 empty();

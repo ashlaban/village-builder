@@ -25,7 +25,7 @@ declare module '../types.ts' {
 // from when it was made); grinding grain to flour at home, at the grit of the quern's rock; hewing a new quern from a load of sandstone or
 // granite on the heap, of the rock of that load (VB-733); the quern as a good of two kinds
 // Design: design.md, Long work and processing (Milling at home: Decided, Agreed) and The mill and the loom (The quern: Decided, 11 Nov;
-// Proposed numbers); The metals and the stones (The heap by its rock, VB-733). Flour is a store of sim/stores (household.flour) that the
+// Proposed numbers); The metals and the stones (The heap by its rock, VB-733). Flour is a store of sim/stores (household.goods.flour) that the
 // cook puts in the pot at 1:1 (sim/pot); grain cooked unground gives 1 / ECON.unground a ration.
 
 const { grainOf, reserved } = Stores;

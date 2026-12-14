@@ -59,7 +59,7 @@ function run(seed) {
         h.id,
         {
           hungry: h.hungryDays,
-          grain: Stores.grainOf(h) + h.meals,
+          grain: Stores.grainOf(h) + h.goods.meals,
           cattle: cattleOf(st, h),
           sheep: sheepOf(st, h),
           mem: { fields: booked(h, 'fields'), animals: booked(h, 'animals') },
@@ -118,8 +118,8 @@ function run(seed) {
         need,
         gifts: +gifts.toFixed(1),
         hungryDays: hh.hungryDays - b.hungry,
-        store: Math.round(Stores.grainOf(hh) + hh.meals),
-        storeChange: Math.round(Stores.grainOf(hh) + hh.meals - b.grain),
+        store: Math.round(Stores.grainOf(hh) + hh.goods.meals),
+        storeChange: Math.round(Stores.grainOf(hh) + hh.goods.meals - b.grain),
       });
     }
   }
