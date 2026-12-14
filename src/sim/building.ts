@@ -116,7 +116,8 @@ function bloomStone(st: State, hh: Household) {
   if (Stores.heldOf(hh, 'stone') - Stores.reserved(st, hh, 'stone') >= I.BLOOM.stone || !I.wants(st, hh)) return false;
   return I.condition(hh) < 1 - I.TOOLS.mend / 2 || Targets.target(st, hh, 'iron') > I.mendingNeed(hh) + 1e-9;
 }
-// The test of a rock a quarried load is for: the quern's while one is wanted, else the whetstone's, else the grindstone's; null for none.
+// The test of a rock a quarried load is for: the quern's while one is wanted, else the whetstone's, else the grindstone's, else a memorial
+// stone's (sim/memorial carvable); null for none.
 const hewTest = (st: State, hh: Household) =>
   wantsQuern(st, hh)
     ? hewableQuern
@@ -124,7 +125,9 @@ const hewTest = (st: State, hh: Household) =>
       ? Whet.cuttable
       : Whet.wantsHew(st, hh)
         ? Whet.hewable
-        : null;
+        : Memorial.wantsLoad(st, hh)
+          ? Memorial.carvable
+          : null;
 
 // Design (Land and ecology, Timber; Agreed, Kim, 10 Nov): a cottage's walls take BUILD.timber loads (six trees, 3 loads a tree as a firewood
 // trip's); a plot's felled tiles give their trees as its wood (sim/expansion, plot.wood); a cottage or booth short of it fells the rest in

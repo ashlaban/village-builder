@@ -149,15 +149,15 @@ function loadOf(st: State, hh: Household): StoneKind | null {
   }
   return best;
 }
-// The heir of household hh who may raise a stone now, or null: a living member with a claim for this farm, the farm holding fewer than most.
+// The heir of household hh who may raise a stone now, or null: a living member with a claim, the farm holding fewer than most. The
+// stone is raised where the household lives now: a household moved since the death keeps its claim (the claim's farm is where it began).
 function heirOf(st: State, hh: Household, f: Farmstead) {
   if (memorialsOf(f).length >= MEMORIAL.most) return null;
-  for (const id of hh.members) {
-    const c = claimOf(st, st.pawns[id]);
-    if (c && c.farm === f.id) return id;
-  }
+  for (const id of hh.members) if (claimOf(st, st.pawns[id])) return id;
   return null;
 }
+// Whether a rock can be carved into a memorial stone (a kind of the good 'memorial'): the test of the load sim/building fetches for one.
+const carvable = (rock: string) => (STONE_KINDS as string[]).includes(rock);
 // Whether household hh's heap lacks the load of stone a stone its heir may raise wants (sim/building gathers one, as for a quern).
 function wantsLoad(st: State, hh: Household) {
   if (hh.dissolved || hh.farmstead === null) return false;
@@ -265,4 +265,5 @@ export {
   raise,
   notable,
   wantsLoad,
+  carvable,
 };
