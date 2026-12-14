@@ -149,7 +149,7 @@ const FACETS = {
     'project',
   ],
   find: ['when', 'available', 'window', 'held'],
-  value: ['worth', 'urgency', 'norm', 'rank', 'need', 'loads'],
+  value: ['worth', 'urgency', 'norm', 'rank', 'need', 'loads', 'carried', 'tripMost'],
   ends: ['done', 'worked', 'make', 'draw', 'strays'],
 } as const;
 type Of<F extends keyof typeof FACETS> = Pick<JobKind, Exclude<(typeof FACETS)[F][number], 'of'> & keyof JobKind>;
