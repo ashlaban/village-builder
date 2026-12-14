@@ -384,4 +384,4 @@ eventKinds('sim/woodsale', { order: { keep: 'short' } });
 // the kind of promise a sale's yes makes (sim/obligations): one term, the order's lapse; nothing follows its end but the order's own review
 Obligations.kind('order', { every: null, term: (t: number) => t + BUY.lapse, ended: () => 'lapsed' });
 jobs('sim/woodsale', { buy: KIND }, { buy: [530, ['farmAfterPlans', 350]] });
-export { BUY, KIND, reviewBuy, spare, takes, seek, seekGood, fuelShort, timberShort, goodShort };
+export { BUY, KIND, reviewBuy, spare, takes, seek, seekGood, fuelShort, timberShort, goodShort, unitPrice };
