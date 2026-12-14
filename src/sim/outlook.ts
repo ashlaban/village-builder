@@ -135,11 +135,6 @@ function walk(o: Walking) {
   }
   return { at, met, need, spoilt, left: keep + rot };
 }
-// A day's loss of a store spoiling by tiers, by its good's keeping (sim/goods: grain by years of need, hay by winters): `unit` held a tier,
-// times its building's (BUILD.storehouse.loss with one for grain, BUILD.barn.loss for hay); q: the good's daily shares (Goods.shares),
-// reckoned once a supply.
-const tierLoss = (x: number, unit: number, q: ReturnType<typeof Goods.shares>, barn: number) =>
-  unit > 0 ? Goods.tierLoss(x, unit, q) * barn : 0;
 // A supply's value and state from a walk on the seasons scale: when it first ran short, capped at the frame, and how much of that season's
 // need it covered.
 function reading(w: ReturnType<typeof walk>) {
@@ -290,9 +285,8 @@ function food(st: State, hh: Household, f: FarmOf, c: Cal, F: number, end: numbe
   }
   ins.sort((a, b) => a[0] - b[0]);
   const barn = f && M_sim_facilityrecords.standing(st, f, 'storehouse') ? BUILD.storehouse.loss : 1, // the storehouse keeps the grain (VB-1898)
-    year = D * YEAR_DAYS,
-    q = Goods.shares(st, 'grain'),
-    loss = (g: number) => (g > 0 ? (tierLoss(g + seed, year, q, barn) * g) / (g + seed) : 0);
+    q = Goods.dailyShare(st, 'grain') * barn, // a day's share of all held, by grain's keeping (sim/goods)
+    loss = (g: number) => (g > 0 ? g * q : 0);
   const base = { from: c.day, to: end, F, keep, rot, need: () => D, loss, intoRot: true };
   let j = 0;
   const own = walk(base),
@@ -423,8 +417,8 @@ function hay(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numbe
   }
   ins.sort((a, b) => a[0] - b[0]);
   const barn = f && M_sim_facilityrecords.standing(st, f, 'barn') ? BUILD.barn.loss : 1,
-    q = Goods.shares(st, 'hay'),
-    loss = (x: number) => tierLoss(x, W, q, barn),
+    q = Goods.dailyShare(st, 'hay') * barn,
+    loss = (x: number) => (x > 0 ? x * q : 0),
     base = {
       from: c.day,
       to,
@@ -613,7 +607,7 @@ function giftOutlook(st: State, id: number, less = 0) {
   };
 }
 // The village store's outlook (VB-966), made when asked and kept nowhere: how long its grain lasts, on the household's scale, at the daily need
-// of the village's households, the store losing grain's share of tier ECON.villageStoreTier a year (sim/goods); no intake is reckoned
+// of the village's households, the store losing grain's share a year (sim/goods); no intake is reckoned
 // (what the households give in and what the common fields bring is not promised: VB-849's filling is hauled to the green), so own and
 // with are the same. Its target
 // (HELP.storeTarget years of need, VB-457) is in parts.target. Shaped as a household's outlook (food only; fuel and hay 'none'), with
@@ -632,7 +626,7 @@ function villageOutlook(st: State, vid: number, head: number | null = null) {
     if (f.household !== null && !st.households[f.household].dissolved) D += dailyNeed(st, st.households[f.household]);
   }
   const store = Math.max(0, Stores.grainOf(v) - Stores.reserved(st, v, 'grain')),
-    share = Goods.dayLoss(st, 'grain', 1, Infinity, st.ECON.villageStoreTier); // the day's share (grain's keeping)
+    share = Goods.dailyShare(st, 'grain'); // the day's share (grain's keeping)
   const w = walk({
     from: c.day,
     to: end,

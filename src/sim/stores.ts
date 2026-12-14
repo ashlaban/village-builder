@@ -891,7 +891,7 @@ function villageDay(st: State) {
   VB.count.storeWalk += st.villages.length;
   for (const v of st.villages) {
     const g = grainOf(v);
-    if (g > 0) take(st, v, GRAIN, dayLoss(st, GRAIN, g, Infinity, st.ECON.villageStoreTier), 'spoilage'); // grain's keeping (sim/goods)
+    if (g > 0) take(st, v, GRAIN, dayLoss(st, GRAIN, g), 'spoilage'); // grain's keeping (sim/goods)
   }
 }
 // At the new year: entries and totals older than three years go. Only live holders are walked (rule 1); a dissolved household's
