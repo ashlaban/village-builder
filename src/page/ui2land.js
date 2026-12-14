@@ -347,7 +347,10 @@ function placeView(i, id, hh, f) {
     const give = giveView(i, g, id, hh, facts);
     if (give) acts.push(give);
     const to = st.households[g.household],
-      lend = borrowView(i, g.name, id, hh, facts, to.holder !== null ? st.pawns[to.holder].given : 'they');
+      other = to.holder !== null ? st.pawns[to.holder].given : 'they',
+      borrow = borrowView(i, g.name, id, hh, facts, other);
+    if (borrow) acts.push(borrow);
+    const lend = lendView(i, g.name, id, hh, facts, other); // Lend (Kim, 14 Dec 2026), beside Borrow
     if (lend) acts.push(lend);
   } else {
     title = VB['world/biomes'].BIOMES[w.biome[i]].name;

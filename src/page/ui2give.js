@@ -103,9 +103,100 @@ function giveView(i, g, id, hh, facts) {
 // ordinary task (sim/borrowplan): a pawn walks there and the holder asks, as a head's loan is asked (sim/loans). The lender lends no more
 // than the household lacks to reach the harvest, so Borrow is offered only when it lacks a sack or more.
 const BORROW_STOPS = [10, 20, 30, 40, 50, 60, 80, 100];
-const borrowTask = (i) => (planNow() || { tasks: [] }).tasks.find((t) => t.kind === 'borrow' && t.site === i) || null;
+// The loan of `good` (any, when null) in the plan at tile i: Borrow's (kind 'borrow') or Lend's
+const borrowTask = (i, kind = 'borrow', good = 'grain') =>
+  (planNow() || { tasks: [] }).tasks.find(
+    (t) => t.kind === kind && t.site === i && (good === null || (t.what || 'grain') === good),
+  ) || null;
+// Whole units of a good, one to `most`, at most ten stops
+function unitStops(most) {
+  const out = [];
+  for (let k = 1; k <= most; k += Math.max(1, Math.floor(most / 10))) out.push(k);
+  if (out[out.length - 1] !== most) out.push(most);
+  return out;
+}
+// Borrow or Lend of a good on the ring at another farm's house (Kim, 14 Dec 2026: any good is borrowed or lent; a line of the Obligations
+// tab's list brings its act here): `most`, what the list found the lender spares and the borrower lacks, on the slider in whole units
+// (sacks of grain); a tap adds the task to the plan (sim/borrowplan borrow, lend), a pawn walks there and the holder asks or offers.
+function goodLoanView(side, i, name, id, facts, other, good, most) {
+  const borrow = side === 'borrow',
+    t = borrowTask(i, side, good),
+    icon = actIcon(borrow ? 'purse' : 'give'),
+    unit = good === 'grain' ? Sim.LOAN.sack : 1;
+  if (t) {
+    facts.push({
+      k: side,
+      icon: icon + actIcon('queue'),
+      n: String(t.n),
+      label: borrow ? 'A loan is in the plan' : 'A loan offered is in the plan',
+      why: `${borrow ? 'Asking' : 'Offering'} ${name} a loan of ${t.n} ${t.what || 'grain'} is in the plan.`,
+    });
+    return null;
+  }
+  const why = VB['sim/kinds'].goalWhy(st, id, side, i);
+  if (why || !(most >= unit)) {
+    facts.push({
+      k: side,
+      icon: actIcon('no') + icon,
+      n: '',
+      label: 'No loan',
+      why: why
+        ? `${cap(plainWords(why))}.`
+        : borrow
+          ? `${name} spares nothing your household lacks.`
+          : `${name} lacks nothing your household spares.`,
+    });
+    return null;
+  }
+  const stops = unit > 1 ? BORROW_STOPS.filter((x) => x <= most) : unitStops(Math.floor(most)),
+    max = stops[stops.length - 1],
+    at = borrow ? ui.borrowAt : ui.lendAt,
+    n = Math.max(unit, Math.min(max, at && at.tile === i ? at.n : max)),
+    back = Math.round(n * (1 + Sim.LOAN.adds.quarter) * 10) / 10;
+  facts.push({
+    k: `${side}how`,
+    chip: false,
+    icon,
+    why: borrow
+      ? `Ask ${name} for a loan of ${good}: one of yours walks there to ask, and ${other} answers. Repaid at the harvest with what ` +
+        `custom adds, about ${back}; what you lack of it then is paid in grain at a premium. Hold Borrow to choose how much.`
+      : `Offer ${name} a loan of ${good}: one of yours walks there, and ${other} says yes only if short of it, taking what it lacks. ` +
+        `Repaid at the harvest with what custom adds, about ${back}. Hold Lend to choose how much.`,
+  });
+  const walk = walkHours(playedHouse().f.house, i);
+  return act({ hud: side, tile: i, n, good }, icon, `${borrow ? 'Borrow' : 'Lend'} ${n}`, {
+    group: 'home',
+    say: `${borrow ? 'Ask' : 'Offer'} ${name} ${borrow ? 'for ' : ''}a loan of ${n} ${good}`,
+    go: true,
+    plan: true,
+    recipe: {
+      needs: borrow
+        ? [{ icon: actIcon('walk'), n: '' }]
+        : [
+            { icon: actIcon('walk'), n: '' },
+            { icon: goodIcon(good), n: String(n) },
+          ],
+      gives: borrow ? [{ icon: goodIcon(good), n }] : [{ icon: actIcon('back') + goodIcon(good), n: back }],
+      hours: 0,
+      ...(walk === undefined ? {} : { walk }),
+    },
+    slider: { tile: i, max, stops, of: side },
+  });
+}
+// Lend on the ring at another farm's house: the good the Obligations tab's line chose there, or what that household lacks most of
+// that yours spares (sim/loans loanChances); else why none.
+function lendView(i, name, id, hh, facts, other) {
+  if (!planNow()) return null;
+  const pick = ui.loanPick && ui.loanPick.side === 'lend' && ui.loanPick.tile === i ? ui.loanPick : null,
+    rows = Sim.loanChances(st, hh, 'lend', 100).filter((x) => x.tile === i),
+    row = (pick && rows.find((x) => x.good === pick.good)) || rows[0] || null;
+  if (!row && !borrowTask(i, 'lend', null)) return null; // nothing to lend there: no act, no fact
+  return goodLoanView('lend', i, name, id, facts, other, row ? row.good : 'grain', row ? row.n : 0);
+}
 function borrowView(i, name, id, hh, facts, lender) {
   if (!planNow()) return null;
+  const pick = ui.loanPick && ui.loanPick.side === 'borrow' && ui.loanPick.tile === i ? ui.loanPick : null;
+  if (pick && pick.good !== 'grain') return goodLoanView('borrow', i, name, id, facts, lender, pick.good, pick.n);
   const sack = Sim.LOAN.sack,
     t = borrowTask(i);
   if (t) {

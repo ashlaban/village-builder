@@ -131,15 +131,18 @@ function goFetch(st: State, by: number, to: Household, stop: GiftStop, v: number
 // within one farmstead it changes owner where it lies. Only the verb `repay` (sim/loans) calls it. True, or why not (no one to carry it
 // to the green: nothing is set aside). `kind` 'rent' (VB-1960, sim/heirland payRent): a rent owed to an heir who lives in household `to`,
 // set aside and fetched the same way, booked as rent; 'share' (sim/cottage payOwed), a sibling's share to its household, as a share.
+// A loan of goods (sim/loans) is repaid the same way in its good, to a household only, and only where one of it can fetch it.
 function setAside(
   st: State,
   from: Household,
   to: Household | Village,
   n: number,
   kind: 'loan' | 'rent' | 'share' = 'loan',
+  good = 'grain',
 ) {
   const f = st.farmsteads[from.farmstead],
     parts: Record<string, number> = {};
+  if (good !== 'grain' && !('farmstead' in to)) return "a village's store is repaid only in grain";
   if (!('farmstead' in to)) {
     const by = haulerOf(st, from);
     if (by < 0) return noneWhy(st, from, 'no one of the household can carry it');
@@ -157,15 +160,27 @@ function setAside(
     });
     return true;
   }
+  if (good !== 'grain' && from.farmstead !== to.farmstead && fetcherOf(st, to) < 0)
+    return 'no one of the household owed can fetch it';
   const name = st.farmsteads[to.farmstead].name;
-  Stores.take(st, from, 'grain', n, { kind, to: name }, parts);
+  Stores.take(st, from, good, n, { kind, to: name }, parts);
   if (from.farmstead === to.farmstead) {
-    Stores.put(st, to, 'grain', n, { kind, from: f.name }, parts);
+    Stores.put(st, to, good, n, { kind, from: f.name }, parts);
     return true;
   }
   const stop: GiftStop =
     kind === 'loan'
-      ? { at: f.house, from: from.id, village: null, name: f.name, keep: false, loan: true, left: n, parts }
+      ? {
+          at: f.house,
+          from: from.id,
+          village: null,
+          name: f.name,
+          keep: false,
+          loan: true,
+          left: n,
+          parts,
+          ...goodOf(good),
+        }
       : { at: f.house, from: from.id, village: null, name: f.name, keep: false, as: kind, left: n, parts };
   const by = fetcherOf(st, to);
   if (by >= 0) goFetch(st, by, to, stop, f.village);

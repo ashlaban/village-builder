@@ -1282,6 +1282,7 @@ console.log(
     'save',
     'decisions', // the Decisions open to a pawn, in bands (sim/decisions, VB-1784)
     'debtsOf', // what a household owes and is owed, for the Obligations tab (sim/loans; Kim, 14 Dec 2026)
+    'loanChances', // the loans to be had or made, for the Obligations tab's Borrow and Lend lists (sim/loans; Kim, 14 Dec 2026)
     'loanLack', // the grain a household lacks to reach the harvest, what a lender lends at most (sim/loans lack)
     'levyOf',
     'levies',
