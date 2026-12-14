@@ -54,6 +54,7 @@ import * as Projects from './projects.ts';
 import { workOfTarget, fieldYield, estimate } from './estimate.ts';
 import { VOICE, grantsOf, inForce, seasonKey, handsOf } from './grants.ts';
 import { atLeast, stage } from './ages.ts';
+import { toRef, party } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -853,19 +854,9 @@ type OnDuty = DaysToday['by'] | null | undefined;
 type BreachArgs = VerbArgs['breach'];
 // The sources whose levier asks their days season by season (design.md's table); a routine's and a due's are laid with their window.
 const ASKED = new Set(['keep', 'debt', 'patron', 'torp']);
-const hhRef = (id: number) => ({ kind: 'household', id });
-// The pawn who acts for body party: a household's holder, a village's alderman; null for none.
-function agentOf(st: State, party: PartyRef) {
-  if (party.kind === 'household') {
-    const hh = st.households[party.id];
-    return hh && !hh.dissolved ? hh.holder : null;
-  }
-  if (party.kind === 'village') {
-    const v = st.villages[party.id];
-    return v && v.alderman !== undefined ? v.alderman : null;
-  }
-  return null;
-}
+const hhRef = (id: number) => toRef('household', id);
+// The pawn who acts for body party (sim/party): a household's holder, a village's alderman, a pawn itself; null for none living.
+const agentOf = (st: State, ref: PartyRef) => party(st, ref).actor;
 // The days of levy o still to be named: those asked (whole days, a day part worked counted whole) less those named and those on
 // duty today.
 function unnamed(st: State, o: DaysObligation) {

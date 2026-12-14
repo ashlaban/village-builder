@@ -8,7 +8,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   A = VB['sim/agents'],
   J = VB['sim/jobs'];
-const { TRAVEL, SPEED } = VB['sim/rules'],
+const { TRAVEL, SPEED, cal } = VB['sim/rules'],
   { checkState } = require('./lib/invariants.js');
 const it = G.generate(7, { cols: 120, rows: 85 });
 let r;
@@ -41,6 +41,8 @@ function run(kind, carts, what, hours = 72) {
       pace = a.leg.pace / (SPEED * st.w.HW);
       by = hh.carts.length ? hh.carts[0].by : null;
     }
+    hh.waterDay = cal(st.t).day; // a test's write: the day's water is in, so no other hand goes for it (its barrel's misses are not this hand's)
+    hh.waterFor = Infinity;
     for (const id of hh.members) if (id !== a.id && st.agents[id] && st.agents[id].job) A.release(st, st.agents[id]); // the others idle: their loads are not this hand's misses
     Sim.advance(st, 0.1);
     if (a.job === j && a.load > 0 && !(was > 0) && !hh.carts.some((c) => c.by === a.id)) back++;

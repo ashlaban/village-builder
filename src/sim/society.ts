@@ -44,6 +44,7 @@ import { WORKDAY } from './workdays.ts';
 import { helpLean } from './commons.ts';
 import { heirRanking } from './heirranking.ts';
 import { atLeast, rationOf, ofAge } from './ages.ts';
+import { toRef } from './party.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -365,7 +366,7 @@ on('workday', 'sim/society', (st: State, e) => {
 function debtOf(st: State, id: number) {
   const Ob = M_sim_obligations,
     hh = st.households[id],
-    P = { kind: 'household', id },
+    P = toRef('household', id),
     one = (o: Obligation) =>
       o.owes.days !== undefined ? 3 * Ob.left(o) : o.owes.hours !== undefined ? (3 / 8) * Ob.left(o) : Ob.left(o);
   let net = 0,
