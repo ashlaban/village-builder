@@ -244,14 +244,14 @@ function potCatch(st: State, j: Job, hh: Household, n = catchOf(st, j)) {
 // `sea`: the catch is herring, salted as it comes in (as far as the salt goes) and not hung
 function toRack(st: State, hh: Household, sea = false) {
   const need = dailyNeed(st, hh),
-    room = Targets.target(st, hh, 'dried fish') - kept(hh) - Stores.heldOf(hh, 'fish');
+    room = Targets.target(st, hh, 'dried fish') - kept(hh) - Stores.heldOf(hh, 'rackFish');
   let n = Math.min(room, Pot.freshHeld(st, hh, 'fish') - need * FOODS.fish.keeps);
   if (sea) n = Math.min(n, Stores.heldOf(hh, 'salt') / FISH.saltPerHerring);
   if (!(n > 1e-9)) return 0;
   const got = Pot.takeFresh(st, hh, n, sea ? 'salting' : 'drying', 'fish').fish || 0;
   if (!(got > 0)) return 0;
   if (sea) saltHerring(st, hh, got);
-  else Stores.put(st, hh, 'fish', got, 'drying');
+  else Stores.put(st, hh, 'rackFish', got, 'drying');
   return got;
 }
 // ---- the boat's project (VB-123's project plan: one step at the shore, which waits for its timber; sim/building fells it) ----
@@ -398,7 +398,7 @@ const KINDS: Record<string, JobKind> = {
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
         if (
           !drying(c) ||
-          Stores.heldOf(hh, 'fish') > 0 ||
+          Stores.heldOf(hh, 'rackFish') > 0 ||
           kept(hh) >= Targets.target(st, hh, 'dried fish') ||
           !villageFishes(st, st.villages[f.village])
         )
@@ -444,7 +444,7 @@ const KINDS: Record<string, JobKind> = {
     },
     find: {
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        if (Stores.heldOf(hh, 'fish') > 0) post(`dry:h${hh.id}`, f.house, { farm: f });
+        if (Stores.heldOf(hh, 'rackFish') > 0) post(`dry:h${hh.id}`, f.house, { farm: f });
       },
     },
     value: {
@@ -563,7 +563,7 @@ M_sim_methods.trip(KINDS.rackfish, 'fish', {
   // herring is salted as it is landed, what the salt does not reach eaten fresh; other fish wait by the rack to be hung
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
     if (!(a.load !== undefined && a.load > 0)) return;
-    if (!isSea(st, j.water)) return Stores.put(st, hh, 'fish', a.load, 'catch');
+    if (!isSea(st, j.water)) return Stores.put(st, hh, 'rackFish', a.load, 'catch');
     Pot.putFresh(st, hh, 'fish', a.load, 'catch');
     const n = Math.min(a.load, Stores.heldOf(hh, 'salt') / FISH.saltPerHerring);
     if (n > 1e-9) saltHerring(st, hh, Pot.takeFresh(st, hh, n, 'salting', 'fish').fish || 0);

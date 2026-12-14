@@ -760,7 +760,7 @@ function cook(st: State, hh: Household, food: string, n: number) {
 // The fish waiting by the rack are split and hung: they leave the rack's store and are dried fish from now (the weeks on the rack are not
 // told apart: fish hanging is food in store). Returns the rations hung.
 function dry(st: State, hh: Household) {
-  const n = take(st, hh, 'fish', hh.goods.fish || 0, 'drying');
+  const n = take(st, hh, 'rackFish', hh.goods.rackFish || 0, 'drying');
   if (!(n > 0)) return 0;
   record(st, hh, 'dried fish', n, 'drying');
   addFood(st, hh, 'dried fish', n);

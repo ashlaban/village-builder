@@ -278,8 +278,8 @@ function checkState(st) {
     )
       bad.push(`households[${h.id}]: workHours ${JSON.stringify(Wh)}`);
     // the catch waiting by the drying rack, and the household's boat: a shore tile next to water of the sea or a large lake (VB-300)
-    if (h.goods.fish !== undefined && !within(h.goods.fish, 0, 1e6))
-      bad.push(`households[${h.id}]: rack is ${h.goods.fish}`);
+    if (h.goods.rackFish !== undefined && !within(h.goods.rackFish, 0, 1e6))
+      bad.push(`households[${h.id}]: rack is ${h.goods.rackFish}`);
     const b = h.boat;
     if (
       b &&
@@ -491,7 +491,7 @@ function checkState(st) {
   const ledgerKinds = globalThis.VB['sim/stores'].KINDS;
   const WOODS = ['wood', 'timber', 'stone'];
   // the woodpile and timber at a building site (VB-328), the stone heap (VB-332)
-  const FISHES = ['fish', 'dried fish', 'salt herring', 'gathered'];
+  const FISHES = ['fish', 'rackFish', 'dried fish', 'salt herring', 'gathered'];
   // the catch by the drying rack and the fish hung on it (VB-300), fresh food (VB-119)
   FISHES.push('flour');
   // VB-100: a village's common fields: each on its own tile, the village's, in use, with a stage a field has, its ids in order; and no farm's

@@ -104,8 +104,8 @@ const QUANTITIES = [
     of: 'household',
     name: 'fish by the drying rack',
     unit: 'rations',
-    fields: ['household.goods.fish'],
-    good: 'fish',
+    fields: ['household.goods.rackFish'],
+    good: 'rackFish',
     holder: 'household',
     kinds: ['rackfish', 'fish'], // fish: the catch for the pot beyond what is eaten before it spoils (sim/drying, VB-388)
     none: 'nothing to split and hang: the drying job is not posted, and another catch for the rack may be (sim/drying, VB-300)',

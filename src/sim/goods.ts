@@ -476,7 +476,7 @@ held('wool', 'fleece', { store: 'goods', whole: true }); // VB-362, sim/textile
 held('clay', 'load', { store: 'goods', whole: true }); // dug loads, taken by the smelting
 held('bogOre', 'load', { store: 'goods', whole: true });
 held('poles', 'pole', { store: 'goods', whole: true }); // fence poles cut in winter, used by the fence's mending (VB-121)
-held('fish', 'ration', { store: 'goods' }); // the catch waiting by the drying rack (VB-300)
+held('rackFish', 'ration', { store: 'goods' }); // the catch waiting by the drying rack (VB-300)
 export type WorthCtx = { good: Good | null; grade?: number | null };
 type ProperCtx = { from: string; to: string; days: number };
 Rules.declare({

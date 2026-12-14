@@ -22,7 +22,7 @@ const f0 = sum('fields');
 Stores.put(st, hh, 'grain/barley', 10, { kind: 'harvest', crop: 'barley' }, undefined);
 Stores.record(st, hh, 'milk', 4, 'milk');
 Stores.record(st, hh, 'meat', 3, 'meat');
-Stores.put(st, hh, 'fish', 2, 'catch');
+Stores.put(st, hh, 'rackFish', 2, 'catch');
 Stores.put(st, hh, 'grain/barley', 5, { kind: 'gift', from: 'a neighbour' });
 Stores.put(st, hh, 'wood', 5, 'start'); // no food
 Stores.record(st, hh, 'milk', -1, 'cooking'); // taken out: no yield
