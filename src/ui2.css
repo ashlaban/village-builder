@@ -682,6 +682,40 @@ body:not(.ui2) .u2 {
 .u2-round.plan {
   border-width: 2.5px;
 }
+/* a task's share done: a green ring round its icon (Kim, 14 Dec), on its pin on the map and in the plan strip's panel */
+.u2-prog {
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  pointer-events: none;
+  /* the share done green from the bottom (clear of the badge at the top right), the rest a pale track */
+  background: conic-gradient(from 180deg, #2f9a3e var(--p), rgba(247, 240, 223, 0.8) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px));
+}
+.u2-lpicon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.u2-lpicon .u2-prog {
+  inset: -3px;
+  background: conic-gradient(from 180deg, #2f9a3e var(--p), rgba(31, 42, 38, 0.18) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+}
+/* the pin of the task whose panel is open in the plan strip, ringed as its bar is */
+.u2-round.plan.sel {
+  box-shadow: 0 0 0 3px var(--ink2);
+}
+.u2-round b,
+.u2-round s {
+  z-index: 1; /* over the progress ring */
+}
 .u2-round s {
   position: absolute;
   left: -9px;

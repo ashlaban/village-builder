@@ -82,7 +82,8 @@ const ui = {
   decSeen: new Set(),
   // ---- read off the state and kept between frames ----
   buildCall: false, // something can be built that is called for: the mode button's mark (page/ui2modes)
-  /** @type {{mark: string, tile: number, cls: string, html: string, why: string}[] | null} the marks on the land, for a tap */
+  // the marks on the land, for a tap (task: a plan pin's task, its index in the plan)
+  /** @type {{mark: string, tile: number, cls: string, html: string, why: string, task?: number}[] | null} */
   pins: null,
   tapAt: 0, // when the last tap opened something: a second tap that soon presses nothing in it
   /** @type {object | null} the household's sites, reckoned once an hour (farmSites) */
