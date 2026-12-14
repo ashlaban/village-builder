@@ -26,21 +26,15 @@ const yearLoss = (hh) => {
   for (let d = 0; d < Sim.YEAR_DAYS; d++) spoilHay(barnState, hh);
   return hh.haySpoilt;
 };
+// One flat share a year of all held, whatever the herds need (Kim, 14 Dec 2026: one rule for all; HERD.hayLoss).
+const L = VB['sim/rules'].HERD.hayLoss;
 let hh = barn(winter);
-check(Math.abs(yearLoss(hh) - winter * 0.05) < 1e-9, 'one winter loses 5% in a year');
+check(Math.abs(yearLoss(hh) - winter * L) < 1e-9, 'one winter loses the yearly share in a year');
 hh = barn(4 * winter);
-spoilHay(barnState, hh);
-const daily = (rate) => 1 - Math.pow(1 - rate, 1 / Sim.YEAR_DAYS);
-check(
-  Math.abs(hh.haySpoilt - winter * (daily(0.05) + daily(0.25) + 2 * daily(0.5))) < 1e-9,
-  'daily loss uses all three tiers',
-);
-hh = barn(4 * winter);
-// The tiers are reassessed daily as the barn empties, just as grain is: roughly 1.3 winters lost, slightly less as stocks fall.
-check(Math.abs(yearLoss(hh) / winter - 1.3) < 0.1, 'four winters lose about 5% + 25% + twice 50% of a winter');
+check(Math.abs(yearLoss(hh) - 4 * winter * L) < 1e-9, 'four winters lose the same share');
 check(Math.abs(hh.goods.hay + hh.haySpoilt - 4 * winter) < 1e-9, 'hay plus cumulative loss is conserved');
 hh = barn(100, []);
-check(Math.abs(yearLoss(hh) - 50) < 1e-9, 'without animals, stored hay halves in a year');
+check(Math.abs(yearLoss(hh) - 100 * L) < 1e-9, 'without animals, stored hay loses the same share');
 hh = barn(0);
 spoilHay(barnState, hh);
 check(hh.goods.hay === 0 && hh.haySpoilt === 0, 'empty barn stays empty');
