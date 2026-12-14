@@ -1946,9 +1946,18 @@ function releaseDone(st: State, plan: VillagePlan, v: Village, a: number) {
     if (n > 1e-9) issue(st, { actor: a, verb: 'release', target: o.id, args: { days: n }, source: 'planner' });
   }
 }
-on('routinesReviewed', 'sim/levies', (st: State, { plan, v, a }) => {
-  seasonLots(st, plan, v, a);
-  releaseDone(st, plan, v, a);
+// A village's review (VB.reviewStage, body village), its alderman acting: the season's lots of its routines, and those done released.
+VB.reviewStage({
+  at: 1010,
+  owner: 'sim/levies',
+  body: ['village'],
+  note: "the season's lots of the village's routines laid, and those done released",
+  run: (st, { plan, actor }) => {
+    if (actor === null || actor === undefined) return;
+    const v = st.villages[plan.holder.id];
+    seasonLots(st, plan, v, actor);
+    releaseDone(st, plan, v, actor);
+  },
 });
 // A work day called (sim/workdays callWorkday): its D days laid in lots on its one date, terms `together`.
 on('workdayCalled', 'sim/levies', (st: State, { v, actor, days, day }) =>

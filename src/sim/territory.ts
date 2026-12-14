@@ -478,7 +478,7 @@ function hearthsCarried(st: State, v: Village, others: Set<unknown>, nearest: (t
 // reckons its own wood.
 function hearthWhy(st: State, v: Village, coming = 0) {
   if (!WOOD.hearths || v.hearths === undefined || occupied(st, v) + coming < v.hearths) return null;
-  return `${v.name}'s wood carries no more hearths (${occupied(st, v) + coming} of ${v.hearths})`;
+  return `${v.name}'s wood can warm no more households (${occupied(st, v) + coming} of ${v.hearths})`;
 }
 // Tile t was cut bare, or built on: each village whose wood held it reckons its wood again.
 function woodTaken(st: State, t: number) {

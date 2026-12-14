@@ -133,7 +133,7 @@ function beyond(gap) {
   check(v.hearths > 4, `a wood of forest carries ${v.hearths} hearths, more than its 4`);
   check(T.hearthWhy(st, v) === null, `room for another hearth: ${T.hearthWhy(st, v)}`);
   v.hearths = T.occupied(st, v);
-  check(/carries no more hearths/.test(T.hearthWhy(st, v) || ''), 'at its count, none more');
+  check(/can warm no more households/.test(T.hearthWhy(st, v) || ''), 'at its count, none more');
   check(E.findSite(st, v) === null, 'and no plot is found');
   const bare = tinyState(world(50), [{ at: [6, 11], farms: 4, sizes: [4, 4, 4, 4] }], { seed: 3, hearths: true });
   T.reckonWood(bare, bare.villages[0]);

@@ -53,7 +53,7 @@ import {
   reviewTargets,
   setOrder,
 } from './seasonal.ts';
-import { founded, villageSteps } from './routines.ts';
+import { founded, actorFor } from './routines.ts';
 import { reviewAfter, cadence, nextSlot, enqueue, dequeue } from './plandays.ts';
 import type { PartyKind } from './party.ts';
 // made, reviewed (its seasonal plan and targets, sim/seasonal; its rotation and sowing; its land step; the seed it holds back; a
@@ -200,10 +200,9 @@ VB.counter(
   'planReview',
   "Plans reviewed: on each holder's planning day, when a window closes or a store crosses a target (sim/plans; VB-258, VB-249)",
 );
-// A plan reviewed now, for `why` (reviewWhy): on its planning day its next is set by its cadence; a review out of turn leaves it. The
-// flag of a store is cleared. A household's first review in a season makes its seasonal plan from the template (VB-252); every review
-// reads the targets from the plan, writes those of today's values (the fields wanted, which the land step reads), notes the year's count
-// of its herds once it is held, and reserves the seed its unsown fields and its land project need (sim/stores counts it again when read).
+// A plan reviewed now, for `why` (reviewWhy), a household's or a village's alike (one review for every body, Kim 14 Dec 2026): on its
+// planning day its next is set by its cadence; a review out of turn leaves it. The flag of a store is cleared. Then its body's stages run
+// (VB.reviewStage), each declared by its owner: a household's head's own part first (headStage), a village's alderman's (sim/routines).
 function reviewed(st: State, plan: HouseholdPlan | VillagePlan, c: Cal, why = 'day') {
   const hour = Math.floor(st.tick / TICKS);
   VB.count.planReview++;
@@ -213,10 +212,17 @@ function reviewed(st: State, plan: HouseholdPlan | VillagePlan, c: Cal, why = 'd
   if (why === 'store') plan.woke = c.day;
   plan.dirty = false; // lint-allow: owner the review has read the stores whose crossing sim/stores flagged
   plan.replan = false; // lint-allow: owner the review has read the tasks the head edited (sim/controller)
-  if (!isHouseholdPlan(plan)) {
-    villageSteps(st, plan);
-    return;
-  }
+  // its stages (VB.reviewStage), for its body: a household's head's (its land, targets and stores first, headStage below), a village's
+  // alderman's (sim/routines), acting when at home and planned
+  const actor = isHouseholdPlan(plan)
+    ? st.households[plan.holder.id].holder
+    : actorFor(st, st.villages[plan.holder.id]);
+  VB.runReviewStages(st, { plan, c, why: why as VB.ReviewWhy, actor });
+}
+// A household's review, its head's own part, before the other stages: its seasonal plan made in a season's first review, its rotation
+// and what it sows where, its targets, a field let go after the harvest, its herds counted, its seed reserved, a cow wanted, timber or
+// firewood bought, the building step.
+function headStage(st: State, plan: HouseholdPlan, c: Cal, why: string) {
   const hh = st.households[plan.holder.id];
   if (!seasonNow(plan, c)) seasonal(st, plan, c);
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
@@ -243,8 +249,13 @@ function reviewed(st: State, plan: HouseholdPlan | VillagePlan, c: Cal, why = 'd
   reviewWant(st, plan, hh, why); // a cow wanted (VB-390): plan.want, sim/exchange's
   reviewBuy(st, plan, hh, why); // timber or firewood bought at a neighbour's woodpile: plan.buy, sim/woodsale's
   plan.build = buildStep(st, plan, hh); // the building step (VB-332): open while the house is to be raised onto stone, and where its stone comes from
-  VB.runReviewStages(st, { plan, c, why: why as VB.ReviewWhy }); // the head's projects (sim/projectmenu, VB-255), its outlook (sim/outlook, VB-666), ...
 }
+VB.reviewStage({
+  at: 5,
+  owner: 'sim/plans',
+  note: "the head's land and stores: seasonal plan, rotation, sowing, targets, a field let go, seed, a cow, wood bought, the house",
+  run: (st, { plan, c, why }) => headStage(st, plan, c, why),
+});
 // The land step (at each review of a household's plan): a new field while the household has fewer than the plan's target, else a hay
 // meadow while it is short of one; none while its head holds off projects (VB-253; sim/projects' heldOff: also the played head with
 // automatic behaviour off, VB-1651). The tile is the one the plan names, while it still
