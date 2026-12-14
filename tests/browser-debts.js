@@ -25,7 +25,7 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
       }),
       errors = [];
     page.setDefaultTimeout(90000);
-    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('pageerror', (e) => errors.push(e.message + (process.env.VB_STACK ? e.stack : '')));
     await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())
@@ -101,6 +101,65 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
       /data-hud="borrow"|alderman|in the plan/.test(green) || green === '',
       `the green offers Borrow or says why not: ${green}`,
     );
+    // Borrow and Lend on the Obligations tab (Kim, 14 Dec 2026): a list of loans to be had; a line goes to that farm with its act
+    const tile = await page.evaluate(() =>
+      window.__dbt(`(() => {
+        const me = st.households[st.pawns[played()].household], f = st.farmsteads[me.farmstead], T = VB['sim/targets'],
+          S = VB['sim/stores'];
+        const g = st.farmsteads.find((x) => x !== f && x.village === f.village && x.household !== null),
+          other = st.households[g.household];
+        const set = (hh, n) => { const h = S.heldOf(hh, 'tar'); if (n > h) S.put(st, hh, 'tar', n - h, { kind: 'gift' });
+          else if (n < h) S.take(st, hh, 'tar', h - n, { kind: 'gift' }); };
+        set(me, 0); set(other, T.need(st, other, 'tar') + 3);
+        ui.at = -1; ui.loanPick = null; u2Fold('face'); ui.ftab = 'debts'; ui.loanList = null; redraw('all');
+        return g.house; })()`),
+    );
+    await page.waitForSelector('[data-hud="loanlist"][data-k="borrow"]');
+    await page.click('[data-hud="loanlist"][data-k="borrow"]');
+    const line = page.locator(`.u2-loanrow[data-good="tar"][data-tile="${tile}"]`);
+    await line.waitFor();
+    await page.waitForTimeout(600);
+    if (shot) await page.screenshot({ path: path.join(shot, 'borrow-list.png') });
+    await line.click();
+    await page.waitForTimeout(500);
+    if (shot) await page.screenshot({ path: path.join(shot, 'borrow-after-tap.png') });
+    const tarAct = page.locator('.u2-ract', { hasText: 'Borrow' }).first();
+    assert.match(await tarAct.innerText(), /Borrow \d+/, 'the line opened that farm with Borrow');
+    await tarAct.click();
+    await page.waitForSelector('.u2-fslider[data-of="borrow"]');
+    if (shot) await page.screenshot({ path: path.join(shot, 'borrow-tar-ring.png') });
+    await page.locator('.u2-ract', { hasText: 'Borrow' }).first().click();
+    const B = JSON.parse(
+      await page.evaluate(() =>
+        window.__dbt(
+          `JSON.stringify((planNow() || { tasks: [] }).tasks.filter((t) => t.kind === 'borrow' && t.what === 'tar'))`,
+        ),
+      ),
+    );
+    assert.strictEqual(B.length, 1, `a loan of tar is a task of the plan: ${JSON.stringify(B)}`);
+    // Lend: the neighbour short of tar, the played household sparing it
+    await page.evaluate(() =>
+      window.__dbt(`(() => {
+        const me = st.households[st.pawns[played()].household], f = st.farmsteads[me.farmstead], T = VB['sim/targets'],
+          S = VB['sim/stores'];
+        const g = st.farmsteads.find((x) => x !== f && x.village === f.village && x.household !== null),
+          other = st.households[g.household];
+        const set = (hh, n) => { const h = S.heldOf(hh, 'tar'); if (n > h) S.put(st, hh, 'tar', n - h, { kind: 'gift' });
+          else if (n < h) S.take(st, hh, 'tar', h - n, { kind: 'gift' }); };
+        set(other, 0); set(me, T.need(st, me, 'tar') + 4);
+        ui.at = -1; ui.loanPick = null; u2Fold('face'); ui.ftab = 'debts'; ui.loanList = 'lend'; redraw('all'); })()`),
+    );
+    const lline = page.locator(`.u2-loanrow[data-side="lend"][data-good="tar"][data-tile="${tile}"]`);
+    await lline.waitFor();
+    await page.waitForTimeout(600);
+    if (shot) await page.screenshot({ path: path.join(shot, 'lend-list.png') });
+    await lline.click();
+    await page.waitForTimeout(500);
+    const lendAct = page.locator('.u2-ract', { hasText: 'Lend' }).first();
+    assert.match(await lendAct.innerText(), /Lend \d+/, 'the line opened that farm with Lend');
+    await lendAct.click();
+    await page.waitForSelector('.u2-fslider[data-of="lend"]');
+    if (shot) await page.screenshot({ path: path.join(shot, 'lend-tar-ring.png') });
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log('browser-debts ok');
   } finally {

@@ -26,8 +26,11 @@ const roll = (st, f) => {
     });
   }
 };
+// the first seed of SEEDS whose island has a pair (pair, below): who lives where is drawn with the villages
+const SEEDS = [7, 3, 5, 1, 2, 4, 6, 8];
+let SEED = null;
 const fresh = () => {
-  const st = Sim.seed(world(7), 7, 'populous');
+  const st = Sim.seed(world(SEED), SEED, 'populous');
   st.naturalDeaths = false;
   return st;
 };
@@ -67,6 +70,16 @@ function pair(st) {
   }
   throw new Error('no pair');
 }
+for (const seed of SEEDS) {
+  SEED = seed;
+  try {
+    pair(fresh());
+    break;
+  } catch {
+    SEED = null;
+  }
+}
+if (SEED === null) throw new Error('no pair on any seed');
 // 1. Under each residence custom, two servants of two masters cannot marry into either master's house.
 for (const residence of ['husband', 'wife', 'land']) {
   const st = fresh(),

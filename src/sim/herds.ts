@@ -2,7 +2,7 @@
 import type { Beast, Herd, CattleHerd, Household, State, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { B } from '../world/biomes.ts';
-import { heldOf } from './stores.ts';
+import { heldOf, larderFood } from './stores.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, YEAR, YEAR_DAYS, SEASON_DAYS, TICKS, HERD, stalled } from './rules.ts';
 import { emit } from './events.ts';
@@ -541,7 +541,7 @@ function herdReport(st: State, hh: Household) {
     larder: Object.fromEntries(
       ['meat', 'salt meat', 'smoked meat', 'milk', 'butter', 'dried fish', 'salt herring'].map((k) => [
         k,
-        Math.round(hh.larder.reduce((s, l) => s + (l.kind === k ? l.n : 0), 0)),
+        Math.round(larderFood(hh, k)),
       ]),
     ),
     // rations of fresh milk and of butter made since the start of this game year (VB-135), from the stores' yearly totals (VB-204)

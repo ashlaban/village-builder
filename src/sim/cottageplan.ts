@@ -10,6 +10,7 @@ declare module './events.ts' {
   interface EventData {
     plotRoofed: { plan: ProjectPlan };
     torpRoofed: { plan: ProjectPlan };
+    settlersRoofed: { plan: ProjectPlan };
   }
 }
 // farm's own cottage is its site's, sim/sites, VB-1937): the stages' steps, the walls' timber (VB-328), and a stage finished
@@ -43,13 +44,17 @@ const cottageSteps = (house: number) =>
     done: 0,
     ...(kind === 'walls' ? { wood: 0 } : {}),
   }));
+// Cottage stage k is built, a plot's or a settlers' site's (sim/sites): one rule for both. The walls take their timber (VB-328); its
+// house is drawn anew.
+function stageBuilt(st: State, k: { kind: string; place?: number; wood?: number }) {
+  if (k.kind === 'walls') k.wood = (k.wood ?? 0) - BUILD.timber;
+  if (k.place !== undefined) st.biomeDirty.add(k.place);
+}
 // A cottage stage of plot `plan` is done: the walls take their timber; the last stage hands the plot to sim/cottage, which makes the
 // farmstead and household.
 function finishCottageStage(st: State, plan: ProjectPlan) {
   const k = plan.steps[plan.open];
-
-  if (k.kind === 'walls') k.wood = (k.wood ?? 0) - BUILD.timber; // the walls took their timber (VB-328)
-  st.biomeDirty.add(k.place);
+  stageBuilt(st, k);
   // a plot's stages are drawn with its village (page/settlement, VB-442)
   st.villageDirty.add(villageOf(plan));
   if (plan.open < plan.steps.length - 1) {
@@ -57,6 +62,10 @@ function finishCottageStage(st: State, plan: ProjectPlan) {
     return;
   }
   k.done = k.hours; // the roof is on: the household moves in, and the plan is finished (sim/cottage)
+  if (plan.siteNo !== undefined) {
+    emit(st, 'settlersRoofed', { plan }); // a settlers' party moves by its leader's Decision (sim/sites tryMove)
+    return;
+  }
   if (plan.by !== undefined && !plan.split) {
     emit(st, 'torpRoofed', { plan }); // a household's torp for its child waits for its head's grant (sim/torpgrant)
     return;
@@ -94,6 +103,7 @@ function farmTimber(st: State, f: Farmstead) {
   return { key: `timber:s${s.id}`, site: siteWalls(s), need: timberNeed(s.plot.open), dest: f.house, owner };
 }
 export {
+  stageBuilt,
   homeSite,
   siteWalls,
   farmTimber,

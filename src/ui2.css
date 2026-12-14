@@ -5833,3 +5833,57 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   gap: 6px;
   justify-content: flex-end;
 }
+/* the Obligations tab's Borrow and Lend (Kim, 14 Dec 2026): the two shortcuts, and the list of loans to be had or made */
+.u2-facep .u2-loanbar {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 6px;
+}
+.u2-facep ul.u2-loans {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.u2-facep .u2-loanrow {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.u2-facep .u2-loanrow > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.u2-facep .u2-loanrow svg {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+.u2-facep .u2-loanwho {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.u2-facep .u2-loanop {
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+.u2-facep .u2-loanop.o1 {
+  color: var(--pine);
+}
+.u2-facep .u2-loanop.o-1 {
+  color: var(--red);
+}
+.u2-facep .u2-loanop.o0 {
+  color: var(--soft);
+}

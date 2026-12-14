@@ -10,14 +10,18 @@ const VB = require('../src/load.js'),
   J = VB['sim/jobs'];
 const { TRAVEL, SPEED, cal } = VB['sim/rules'],
   { checkState } = require('./lib/invariants.js');
-const it = G.generate(7, { cols: 120, rows: 85 });
-let r;
-while (!(r = it.next()).done);
+// a world of its own each run: seeding and play write to the world (its soil, its wells), and the generator reads it
+const world = () => {
+  const it = G.generate(7, { cols: 120, rows: 85 });
+  let r;
+  while (!(r = it.next()).done);
+  return r.value;
+};
 // A household's grown hand, at home at 8:00, set out for a task of `kind` (`what` gives its site and extra, and the stooks, cocks or
 // trees it stands on), with the carts given; run until the task is done (or `hours`): the walk out's pace and the cart's holder, the
 // loads it took up on the back, and the misses counted.
 function run(kind, carts, what, hours = 72) {
-  const st = Sim.seed(r.value, 7, 'populous');
+  const st = Sim.seed(world(), 7, 'populous');
   const hh = st.households.find(
     (h) => !h.dissolved && st.farmsteads[h.farmstead].fields.length >= 1 && h.members.length >= 3,
   );

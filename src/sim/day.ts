@@ -86,6 +86,7 @@ type Ctx = Lists & {
   due: Map<number, Job>;
   heads: Map<number, number>;
   at: Map<number, number>;
+  levied: Set<number>; // the levied members: their village's tasks are their own hours' to give, never the levy's
 };
 const capOf = (ctx: Ctx, id: number) => ctx.cap.get(id) ?? 0; // every member weighed has its hours
 // The household's day where a verb's check has found one (dayWhy, ownDay).
@@ -232,6 +233,7 @@ function weighDay(st: State, hh: Household, c: Cal) {
       due: new Map(), // pawn -> the task with a deadline today it is the hand for
       heads: new Map(), // pawn -> the tasks that come first at the head of its list (`first`: the water, each of the day's trips)
       at: new Map(members.map((p: Pawn) => [p.id, tileHere(st, st.agents[p.id])])), // pawn -> where its last task given leaves it
+      levied: new Set(members.filter((p: Pawn) => Levies.levied(st, hh, p)).map((p: Pawn) => p.id)),
     };
   man(st, H, pairs, ctx);
   const free: HouseholdDay['free'] = {};
@@ -735,6 +737,11 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
       else left = e;
     }
     // the walk to it from where the member's last task given leaves it (Kim, 3 Dec: the day is never over-scheduled)
+    // a village's task is no levied member's to be given the levy's hours: its own to give (Kim, 14 Dec 2026), past the levy
+    if (j.owner.type === 'village' && ctx.levied.has(id)) {
+      spare.push(pair);
+      continue;
+    }
     const isHeld = HELD.has(j),
       w = full ? M_sim_routes.crow(st, ctx.at.get(id), j.site) : 0,
       // the walks home laden after the work, and out again between its loads (the water's trip, loads carried home), are hours of its
@@ -917,8 +924,20 @@ function slotCtx(st: State, day: HouseholdDay, members: Pawn[], cap: (id: number
     given: new Map(),
     due: new Map(),
     heads: new Map(),
-    at: new Map(members.map((p) => [p.id, tileHere(st, st.agents[p.id])])),
+    at: new Map(members.map((p) => [p.id, lastSite(st, day.lists[p.id]) ?? tileHere(st, st.agents[p.id])])),
+    levied: new Set(
+      members.filter((p) => p.household !== null && Levies.levied(st, st.households[p.household], p)).map((p) => p.id),
+    ),
   };
+}
+// Where a member's list leaves it: the site of the last task of full attention in it with one (as man sets ctx.at), or null.
+function lastSite(st: State, list: string[] | undefined) {
+  for (let i = (list?.length ?? 0) - 1; i >= 0; i--) {
+    const t = st.jobs.get(list![i]);
+    if (t && !HELD.has(t) && attentionOf(t) === 'full' && t.site !== null && t.site !== undefined && t.site >= 0)
+      return t.site;
+  }
+  return null;
 }
 function slotIn(st: State, hh: Household, j: Job, c: Cal, force = false) {
   const plan = planOf(st, 'household', hh.id),
@@ -1321,15 +1340,17 @@ function dayCmd(st: State, a: Agent, c: Cal): Command | typeof CALLED | null {
     VB.count.dayTake++;
     const j = st.jobs.get(key);
     if (!j || !canTake(st, a, j) || !reaches(st, a, j, day0)) continue;
-    const further = !!fits && (fits[i] ?? 0) < 0;
+    // the village's task: its own hours' to give, never the levy's (Kim, 14 Dec 2026: volunteering, a gift of own hours)
+    const further = !!fits && (fits[i] ?? 0) < 0,
+      own = levied && j.owner.type === 'village';
     // an entry beyond the hours the head gave it (a negative fit: further) is the levy's too while it has room, once nobody works it and
     // the member's own entries are done: a hand done early goes on to the next open task in its list (Kim, 8 Dec; VB-2187) rather than
     // to its own time
-    if (levied && room && further && !j.claims.length) {
+    if (levied && room && further && !j.claims.length && !own) {
       if (early < 0) early = i;
       continue;
     }
-    if (levied && (!room || further)) {
+    if (levied && (!room || further || own)) {
       if (!past) past = j;
       continue;
     }

@@ -182,7 +182,7 @@ const woodTaken = (hh) => hh.ledger.filter((e) => e.kind === 'build' && e.good =
 {
   // a plot: one project plan of its village, its house tile cleared in its first step (a plot places no field: VB-1951; Kim, 27 Nov), then the cottage's stages
   const X = VB['sim/expansion'],
-    st = Sim.seed(world7, 7, 'heirs', null, { spring: true }),
+    st = Sim.seed(island(7, ROOMY), 7, 'heirs', null, { spring: true }), // a world of its own: a run above dug in world7's ground
     v = st.villages[0];
   st.demand = st.pawns
     .filter((p) => p.alive && p.age >= 18 && Sim.settlementIdOf(st, p) === 0 && !Sim.isHolder(st, p.id))

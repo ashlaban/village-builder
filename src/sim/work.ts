@@ -158,7 +158,7 @@ function settle(st: State, j: Job, t = workTick(st)) {
     if (j.field && j.farm) bookHours(j.field, st.pawns[id].household === j.farm.household, dt); // VB-462: the class reads it
     if (st.agents[id].basis === 'owed') Days.worked(st, id, dt);
     else if (st.agents[id].basis === 'helper' || st.agents[id].basis === 'hired') Hands.worked(st, id, dt);
-    else countToday(st, id, dt, t);
+    else if (st.agents[id].basis !== 'volunteer') countToday(st, id, dt, t); // a gift to the village is no hour of the household's levy
   }
 }
 // @state st.workToday (VB-1760): absent until the first hour worked, then {day (game day), by: {pawn id: hours}}: the clock hours each

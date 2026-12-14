@@ -110,6 +110,7 @@ for (const id of Object.keys(FOODS))
     });
 KEEPING.grain = Object.freeze({ tiers: (st: State) => st.ECON.storeLoss }); // pulses are grain of their crop (sim/stores)
 KEEPING.hay = Object.freeze({ tiers: () => HERD.hayLoss });
+KEEPING.butter = Object.freeze({ tiers: () => HERD.butterLoss }); // tiers of its need to the spring (sim/byre; Kim, 14 Dec 2026)
 KEEPING.ale = Object.freeze({ keepsDays: SEASON_DAYS }); // a barrel keeps its season (VB-305)
 KEEPING.meals = Object.freeze({ never: 'cooked for the coming day and eaten within it' });
 KEEPING.flour = Object.freeze({ never: 'a few days of the pot ground at a time (sim/quern)' });
@@ -330,7 +331,7 @@ const food = (id: string, lump: string, source: string, keeping: boolean): GoodS
   keeping,
 });
 declareGood(food('grain', 'sack', 'grain', false));
-declareGood(food('butter', 'lot', 'milk', true));
+declareGood({ ...food('butter', 'lot', 'milk', true), store: 'goods' }); // one count in the stores, not lots (Kim, 14 Dec 2026)
 declareGood(food('salt meat', 'lot', 'meat', true));
 declareGood(food('dried fish', 'lot', 'fish', true)); // through winter and spring (VB-300 makes it)
 declareGood(food('salt herring', 'lot', 'fish', true)); // the sea's catch salted (Kim, 6 Dec; sim/drying)

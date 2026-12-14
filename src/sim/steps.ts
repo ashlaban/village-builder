@@ -210,6 +210,10 @@ function holdsRoutine(plan: VillagePlan, k: string | number) {
 function addRoutine(st: State, plan: VillagePlan, what: { routine: string | number; kinds: string[] }, by: string) {
   if (!holdsRoutine(plan, what.routine)) plan.year.push(make(st, what, { custom: by }, { state: 'open' }));
 }
+// Routine k's step taken from a village's year, if it holds it (the played alderman's edit: sim/routines editRoutine).
+function dropRoutine(plan: VillagePlan, k: string | number) {
+  plan.year = plan.year.filter((s) => !(s.what.kinds && s.what.routine === k));
+}
 // ---- a task's step ----
 // The id of the step that opens a task of `kind` at `site` for `owner`, or null: the open step of the owner's project of that kind (at
 // the site, else any), else its season's routine of that kind. At a task's posting (sim/jobs post). Allocates nothing.
@@ -846,6 +850,7 @@ export {
   routinesOf,
   holdsRoutine,
   addRoutine,
+  dropRoutine,
   chain,
   recordOf,
   targetOf,

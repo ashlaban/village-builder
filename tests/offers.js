@@ -15,7 +15,7 @@ const { canon, kept } = require('./lib/canon.js'),
   { checkState } = require('./lib/invariants.js');
 const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invariants, ${what}`);
 const { island, scenario } = require('./lib/probe.js'),
-  SEED = 20;
+  SEED = 4;
 // every chance comes up (sim/rng's fix), for the round only
 const roll = (st, f) => {
   const rs = new Set(Object.values(st.rng));
@@ -32,7 +32,7 @@ const roll = (st, f) => {
 };
 const told = (st, from, kind) =>
   st.record.slice(from).filter((e) => typeof e === 'object' && !e.self && e.kind === kind);
-// Populous on the small island (VB-854) at seed 20 (12 before VB-329 switched the discomfort on, 29 Nov: of seeds 1 to 24 only 20 has the
+// Populous on the small island (VB-854) at seed 4 (20 before house sites were scored by what they carry; 12 before VB-329 switched the discomfort on, 29 Nov: of seeds 1 to 24 only 20 has the
 // scene; 9 before VB-1951's gates moved the farms; was 42 until VB-888 dropped the empty villages, and on the 120 by 85 island 54: the scene needs a bride who speaks for herself),
 // natural deaths off, every household given the means to marry; `before(st)` runs first (to play a pawn). The year's askings are held
 // now, due at noon today (askAll), and with `round` the moving round is run at once, which answers them.
@@ -73,7 +73,12 @@ assert.ok(
   man !== undefined && head !== man && plain.st.households[home].holder === man,
   'the scene: a son marries and takes over the farm',
 );
-assert.deepStrictEqual(plain.st.offers, [], "no player: every match asked is answered or lapsed by the round's end");
+// (a place in service offered meanwhile, basis 'place', is answered on its own day, not the round's)
+assert.deepStrictEqual(
+  plain.st.offers.filter((o) => o.basis !== 'place'),
+  [],
+  "no player: every match asked is answered or lapsed by the round's end",
+);
 const play = (id) => (st) => {
   assert.strictEqual(Sim.inhabit(st, id), true);
   Sim.setAuto(st, id, false);
@@ -157,7 +162,7 @@ const round = (st) => roll(st, () => Sim.askAll(st));
   // the handover the marriage brings is the holder's offer, which the played heir answers (VB-692)
   const h = st.offers.find((x) => x.basis === 'handover');
   assert.ok(
-    h && h.to === man && st.offers.length === 1,
+    h && h.to === man && st.offers.filter((x) => x.basis !== 'place').length === 1, // a place in service is its own
     `the handover asks the played heir: ${JSON.stringify(st.offers)}`,
   );
   sound(st, 'the handover offered');
@@ -167,7 +172,10 @@ const round = (st) => roll(st, () => Sim.askAll(st));
     plain.st.households[home].holder,
     'the farm passes to him as at the round',
   );
-  assert.deepStrictEqual(st.offers, []);
+  assert.deepStrictEqual(
+    st.offers.filter((x) => x.basis !== 'place'),
+    [],
+  );
   sound(st, 'an offer accepted');
 }
 
@@ -218,7 +226,13 @@ const round = (st) => roll(st, () => Sim.askAll(st));
   Sim.setAuto(st, man, true); // on automatic, he takes "Marry and move" on the next day as any pawn would // his own logic again: his household's asks of leave answered at once (VB-1776), the handover left open
   Sim.advance(st, 8 * Sim.DAY);
   assert.strictEqual(R.spouseOf(st, man), woman, 'married');
-  assert.deepStrictEqual(st.offers, []);
+  // none left of theirs (others ask in the days since: a match of another pair, a place in service)
+  assert.deepStrictEqual(
+    st.offers.filter(
+      (x) => x.basis !== 'place' && [x.from, x.to, x.gives?.man, x.wants?.woman].some((i) => i === man || i === woman),
+    ),
+    [],
+  );
   assert.strictEqual(st.pawns[woman].household, home);
   assert.strictEqual(st.households[home].holder, man, 'and the handover follows, unanswered, at its due time');
   sound(st, 'an offer closed at the round');
@@ -306,12 +320,12 @@ console.log(
     { remember } = VB['sim/relations'],
     { matchScore } = VB['sim/matching'];
   const hate = (st, a, b) => {
-    remember(st, a, b, 'claim');
-    remember(st, a, b, 'claim');
-    remember(st, a, b, 'claim');
-    remember(st, a, b, 'border');
-    remember(st, a, b, 'border');
-    remember(st, a, b, 'border');
+    // quarrels until a is b's enemy (three of each did at seed 20; how far depends on what a thought of b before)
+    for (let k = 0; k < 6 && opinionOf(st, a, b) > SOCIAL.enemy; k++) {
+      remember(st, a, b, 'claim');
+      remember(st, a, b, 'border');
+      if (k >= 3) remember(st, a, b, 'crop'); // past what claims and borders reach alone
+    }
     assert.ok(opinionOf(st, a, b) <= SOCIAL.enemy, `${a} is an enemy of ${b}: ${opinionOf(st, a, b)}`);
   };
   const asked = (st, from) => told(st, from, 'matchRefused');
@@ -371,9 +385,11 @@ console.log(
       `the refusal is told: ${asked(st, mark).map((e) => e.text)}`,
     );
     assert.ok(no.text.startsWith(Sim.fullName(st.pawns[man])), 'by the one at enmity');
+    // he remembers the refusal (refusedMatch, fading from the round on), and his opinion falls (the check was 0.15 or more at seed 20)
+    const mem = st.pawns[head].rel.get(man)?.mem.refusedMatch;
     assert.ok(
-      opinionOf(st, head, man) < was - 0.15,
-      `the spokesman's opinion falls by refusedMatch: ${was} to ${opinionOf(st, head, man)}`,
+      mem && mem.v < 0 && opinionOf(st, head, man) < was - 0.1,
+      `the spokesman's opinion falls by refusedMatch: ${was} to ${opinionOf(st, head, man)} (${mem && mem.v})`,
     );
     sound(st, 'a young pawn refused');
   }

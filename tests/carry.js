@@ -1,0 +1,52 @@
+// @suite fast
+// What a place carries (sim/carry; Kim, 14 Dec 2026): the hours a person a year that feeding a household takes there, its ways to food
+// filled best first. On the probe's small state: a household with fields is carried, its fields filled before poorer ways; the hours
+// are the need over the rations an hour of what was filled; a free site is reckoned for CARRY's household; a tile in use is no site;
+// the state is not changed.
+const assert = require('assert'),
+  VB = require('../src/load.js');
+const probe = require('./lib/probe.js');
+const C = VB['sim/livelihood'],
+  K = VB['sim/carry'];
+
+const st = probe.state();
+const before = JSON.stringify(st.households.map((h) => [h.members, h.goods]));
+const hh = st.households.find(
+  (h) => !h.dissolved && h.farmstead !== null && st.farmsteads[h.farmstead].fields.length > 0,
+);
+assert(hh, 'the probe has a household with fields');
+const c = C.carryOf(st, hh);
+assert(
+  c && c.perPerson > 0 && c.short === null,
+  `its place carries it: ${JSON.stringify(c && { ...c, options: undefined })}`,
+);
+for (let i = 1; i < c.options.length; i++)
+  assert(c.options[i - 1].perHour >= c.options[i].perHour, 'the options are ordered best first');
+const filled = c.used.reduce((s, u) => s + u.rations, 0),
+  hours = c.used.reduce((s, u) => s + u.hours, 0);
+assert(Math.abs(filled - c.need) < 1e-6, 'what was filled meets the need');
+assert(Math.abs(hours / c.people - c.perPerson) < 1e-9, 'the hours a person are the hours over its people');
+assert(c.labour > c.hours, 'its labour covers the hours');
+// a household with too little labour is not carried; ranks: a carried site above one that is not, fewer hours above more
+const lame = C.carryOf(st, { ...hh, members: [] });
+assert(lame === null || lame.perPerson === null, 'a household with no members is not carried');
+// a free site, and a tile in use
+const f = st.farmsteads[hh.farmstead];
+assert.strictEqual(C.siteCarried(st, f.house), null, 'a house stands there: no site');
+let site = null;
+for (let t = 0; t < st.w.N && !site; t++) {
+  const s = C.siteCarried(st, t);
+  if (s && s.perPerson !== null) site = s;
+}
+assert(site, 'some free tile carries a household');
+assert(
+  K.carryRank(site) > K.carryRank({ ...site, perPerson: null, rations: 0 }),
+  'a site that carries ranks above one that does not',
+);
+assert(K.carryRank({ ...site, perPerson: 10 }) > K.carryRank({ ...site, perPerson: 20 }), 'fewer hours rank higher');
+const { adults, children } = K.CARRY.people;
+assert.strictEqual(site.people, adults + children, "a site is reckoned for CARRY's household");
+assert.strictEqual(JSON.stringify(st.households.map((h) => [h.members, h.goods])), before, 'reading changes nothing');
+console.log(
+  `carry ok: household ${hh.id} ${c.perPerson.toFixed(1)} h a person a year (${c.used.map((u) => u.kind).join(', ')})`,
+);

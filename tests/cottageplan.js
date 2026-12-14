@@ -46,7 +46,7 @@ check(
 );
 check(
   s.plot.steps.map((k) => k.kind).join() === 'foundation,walls,hearth,roof' &&
-    Sites.wallsOf(s).wood === 0 &&
+    Sites.wallsOf(st, s).wood === 0 &&
     s.plot.places[0].steps.length === 0,
   `the site: the three stages, the walls with their wood, the meadow house tile with no step (${s.plot.places[0].steps})`,
 );
@@ -92,7 +92,7 @@ const trips = () => {
   Bld.timberWork(st, null, null, cal(st.t), (key, site, extra) => out.push({ key, extra }));
   return out;
 };
-const walls = Sites.wallsOf(s);
+const walls = Sites.wallsOf(st, s);
 let t = trips();
 check(
   v.wood.length > 0 &&
@@ -143,10 +143,10 @@ const g = st.farmsteads[v.farmsteads[1]],
 g.rung = 'shelter';
 const gs = Sites.farmSite(st, g);
 gs.plot.open = 1;
-Sites.wallsOf(gs).wood = 6;
+Sites.wallsOf(st, gs).wood = 6;
 VB['sim/projectplans'].dropAll(st, 'household', gh.id);
 check(
-  Sites.ofFarm(st, g.id) === gs && gs.plot.open === 1 && Sites.wallsOf(gs).wood === 6,
+  Sites.ofFarm(st, g.id) === gs && gs.plot.open === 1 && Sites.wallsOf(st, gs).wood === 6,
   'its household dissolved: the site stays with the farm',
 );
 const prev = g.household;

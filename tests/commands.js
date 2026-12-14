@@ -102,12 +102,13 @@ assert.deepStrictEqual(calls, [], `acts called outside a verb: ${calls.join(', '
 // VB-678: no project by the calendar. A household's boat, cart, tar pit, barn and farm for its heir are makings (sim/makings), begun only
 // through the verb project; the only emitters of projectBegun left are a plot (sim/expansion: an heir's, through the making heirFarm, or
 // a village's, VB-673), a claimant's restoration (sim/farmclaims' startClaim, a wrapped act) and a staked booth (sim/building's
-// raiseBooth, the verb raiseBooth's act, VB-1172) and a trail (sim/trails, the verb blaze's act, VB-447); and the clock begins none.
+// raiseBooth, the verb raiseBooth's act, VB-1172), a trail (sim/trails, the verb blaze's act, VB-447) and a settlers' plot (sim/sites
+// beginPlot, the verb stakeSite's act); and the clock begins none.
 {
   const emitters = files.filter((f) => /emit\(st, 'projectBegun'/.test(text[f])).sort();
   assert.deepStrictEqual(
     emitters,
-    ['src/sim/building.ts', 'src/sim/expansion.ts', 'src/sim/farmclaims.ts', 'src/sim/trails.ts'],
+    ['src/sim/building.ts', 'src/sim/expansion.ts', 'src/sim/farmclaims.ts', 'src/sim/sites.ts', 'src/sim/trails.ts'],
     "projectBegun is emitted by a verb's act alone",
   );
   const { looks, makingOf } = VB['sim/makings'];
@@ -1282,6 +1283,7 @@ console.log(
     'save',
     'decisions', // the Decisions open to a pawn, in bands (sim/decisions, VB-1784)
     'debtsOf', // what a household owes and is owed, for the Obligations tab (sim/loans; Kim, 14 Dec 2026)
+    'loanChances', // the loans to be had or made, for the Obligations tab's Borrow and Lend lists (sim/loans; Kim, 14 Dec 2026)
     'loanLack', // the grain a household lacks to reach the harvest, what a lender lends at most (sim/loans lack)
     'levyOf',
     'levies',
@@ -1452,7 +1454,12 @@ console.log(
   for (const k of READS)
     assert.ok(typeof Sim[k] === 'function', `Sim.${k} is listed as a read and no function of the facade`);
   const reads = READS;
-  const saved = (st) => JSON.stringify(Sim.save(st));
+  // the route cache aside: a read may find and keep a route (st.pathCache is saved so that play goes on alike, sim/saves)
+  const saved = (st) => {
+    const o = Sim.save(st);
+    delete o.state.pathCache;
+    return JSON.stringify(o);
+  };
   const tries = [
     [s],
     [s, mem],
