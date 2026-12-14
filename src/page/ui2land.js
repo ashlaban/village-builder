@@ -422,7 +422,7 @@ function placeView(i, id, hh, f) {
   if (i !== f.house) {
     const fell = woodActs(i, f, facts);
     if (fell) acts.push(fell);
-    for (const of of ['fish', 'hunt']) {
+    for (const of of ['fish', 'hunt', 'dig']) {
       const a = tripActs(of, i, facts);
       if (a) acts.push(a);
     }

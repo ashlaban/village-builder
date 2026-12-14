@@ -458,27 +458,35 @@ function placeList(i, v = null) {
 // The field stones (w.stones, in the loads clearing and picking carry), the bedrock by its kind with the icons of what can be hewn of it
 // (every good of stone whose kinds name the rock, sim/goods: slate only whetstones, soapstone and marble memorials), a deposit with its
 // loads left (∞ for a source that does not run out; a hidden ore only once village v knows it, sim/prospect), the wild food of a wood
-// or heath and the fish of a water (each its module's own stock today, as the Wild food overlay reads it).
+// or heath and the fish of a water as the rations still to be had (each its module's own stock today).
 const STONES_LOAD = 25; // stones a load, as clearing and picking load them (sim/newground, sim/building)
 const DEPOSIT_ICON = { clay: 'clay', bogIron: 'bogOre', peat: 'peat', salt: 'salt', flint: 'stone' };
 const madeOfRock = (rock) =>
   [...VB['sim/goods'].GOODS.values()].filter(
     (g) => g.material === 'stone' && g.id !== 'stone' && (g.kinds || []).includes(rock),
   );
+// The rations still to be had from a stock s (0 to 1) by trips that each bring `trip` times the stock and lower it by `take`, while it
+// holds a trip's least (sim/forage gather, sim/fish landCatch and their grounds): an amount, never a share (Kim).
+function rationsLeft(s, R) {
+  let n = 0;
+  for (; s >= R.least - 1e-6; s -= R.take) n += R.trip * s;
+  return Math.round(n);
+}
 function placeResources(i, v) {
   const G = VB['world/geology'],
     row = (icon, name, val, say = '') =>
-      `<li${say ? ` title="${esc(say)}"` : ''}><span class="u2-aico">${goodIcon(icon)}</span><span>${name}</span>` +
+      `<li${say ? ` title="${esc(say)}"` : ''}><span class="u2-aico">${icon}</span><span>${name}</span>` +
       `<span class="u2-anum">${val}</span></li>`,
-    pct = (x) => `${Math.round(x * 100)}%`;
+    meals = (n) => `${n}<span class="u2-amakes">${goodIcon('meals')}</span>`;
   let rows = '';
   const loads = w.stones ? Math.floor(w.stones[i] / STONES_LOAD) : 0;
-  if (!w.water[i] && loads > 0) rows += row('stone', 'Field stones', `${loads}`, `${plural(loads, 'load')} to pick`);
+  if (!w.water[i] && loads > 0)
+    rows += row(goodIcon('stone'), 'Field stones', `${loads}`, `${plural(loads, 'load')} to pick`);
   const rock = G.rockKey(w, i);
   if (rock) {
     const makes = madeOfRock(rock);
     rows += row(
-      'stone',
+      goodIcon('stone'),
       G.ROCKS[w.rock[i]].name,
       `<span class="u2-amakes">${makes.map((g) => goodIcon(g.id)).join('')}</span>`,
       makes.length ? `Can be hewn into: ${makes.map((g) => g.id).join(', ')}` : 'Building stone only',
@@ -488,14 +496,29 @@ function placeResources(i, v) {
   if (d && (v == null ? Sim.depositKnown(st, i) : Sim.knowsDeposit(st, v, i))) {
     const D = G.DEPOSITS[d],
       n = Sim.depositLeftNow(st, i);
-    rows += row(DEPOSIT_ICON[D.key] || 'ore', D.name, n === G.ENDLESS ? '∞' : `${n}`, `${D.name}: loads left`);
+    rows += row(
+      goodIcon(DEPOSIT_ICON[D.key] || 'ore'),
+      D.name,
+      n === G.ENDLESS ? '∞' : `${n}`,
+      `${D.name}: loads left`,
+    );
   }
   const Fo = VB['sim/forage'],
     Fi = VB['sim/fish'];
   if (w.forage && Fo.wild(w, i))
-    rows += row('meals', 'Wild food', pct(Fo.stock(st, i)), 'Berries, mushrooms and nuts left');
+    rows += row(
+      ICON.wildfood,
+      'Forage',
+      meals(rationsLeft(Fo.stock(st, i), Fo.FORAGE)),
+      'Rations of berries, mushrooms and nuts left this year',
+    );
   if (w.fish && Fi.isWater(w, i))
-    rows += row('fish', 'Fish', Fi.runsDown(w, i) ? pct(Fi.stock(st, i)) : '∞', 'Fish left to catch');
+    rows += row(
+      goodIcon('fish'),
+      'Fish',
+      Fi.runsDown(w, i) ? meals(rationsLeft(Fi.stock(st, i), VB['sim/rules'].FISH)) : '∞',
+      'Rations of fish to catch now; the stock grows back',
+    );
   return rows;
 }
 

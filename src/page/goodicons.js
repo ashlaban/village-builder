@@ -93,6 +93,10 @@ const GOOD_PATHS = {
   whetstone: '<path d="M7.8 2.5h5.4l2 17.5c0 1.2-1.2 1.8-4.2 1.8S7 21.2 7 20z"/><circle cx="10.5" cy="5.5" r="1"/>',
   grindstone:
     '<circle cx="12" cy="10" r="6.5"/><circle cx="12" cy="10" r="1.2"/><path d="M12 10h7.5v3M5 21.5l3-5.5M19 21.5l-3-5.5"/>',
+  // a pair of millstones, side on: the runner over the bed stone, the runner's eye on top
+  millstones:
+    '<ellipse cx="12" cy="7" rx="9" ry="3"/><ellipse cx="12" cy="7" rx="2" ry=".8"/>' +
+    '<path d="M3 7v3.5c0 1.7 4 3 9 3s9-1.3 9-3V7M3 14.5V18c0 1.7 4 3 9 3s9-1.3 9-3v-3.5"/>',
   iron: '<path d="M3 19.5l2.5-4.5h13l2.5 4.5zM6.5 14.5L9 10h6l2.5 4.5"/>',
   bogOre:
     '<path d="M5.5 14.5l2.3-4.6 4.2-1.6 4.2 1.6 2.3 4.6zM9 10.5l2 3.5M14 10l1 4M3 17.5c3-1.5 6-1.5 9 0s6 1.5 9 0M3 21c3-1.5 6-1.5 9 0s6 1.5 9 0"/>',
@@ -252,6 +256,9 @@ const GOOD_STEN = {
     '<path d="M7.8 2.5h5.4l2 17.5c0 1.2-1.2 1.8-4.2 1.8S7 21.2 7 20z"/><circle class="c" cx="10.5" cy="5.5" r="1"/>',
   grindstone:
     '<path class="l" d="M12 10h7.5v3M5 21.5l3-5.5M19 21.5l-3-5.5"/><circle cx="12" cy="10" r="7"/><circle class="c" cx="12" cy="10" r="1.4"/>',
+  millstones:
+    '<path d="M3 7c0-1.7 4-3 9-3s9 1.3 9 3v3.5c0 1.7-4 3-9 3s-9-1.3-9-3z"/>' +
+    '<path d="M3 14.5c1.5 1.3 5 2 9 2s7.5-.7 9-2V18c0 1.7-4 3-9 3s-9-1.3-9-3z"/><ellipse class="c" cx="12" cy="7" rx="2" ry=".8"/>',
   iron: '<path d="M2.5 20l2.7-4.8h13.6l2.7 4.8z"/><path d="M6 14.4l2.7-4.9h6.6l2.7 4.9z"/>',
   bogOre:
     '<path d="M5.5 14.5l2.3-4.6 4.2-1.6 4.2 1.6 2.3 4.6z"/><path class="c" d="M9 10.5l2 3.5M14 10l1 4"/><path class="l" d="' +

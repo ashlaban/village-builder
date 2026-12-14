@@ -132,14 +132,14 @@ function fullest(st: State, hhs: Household[], good: string): Household | null {
   return best;
 }
 // The rock a pair of millstones can be hewn of from the loads laid at the green (village.mill.rock) and the households' heaps together
-// (the quern's kinds, the best grit first), or null.
+// (the millstones' kinds, the best grit first), or null.
 const laid = (m: VillageMill, rock: string) => (m && m.rock && m.rock[rock]) || 0;
 function stonesRock(st: State, hhs: Household[], m: VillageMill) {
-  for (const rock of Goods.kindsOf('quern'))
+  for (const rock of Goods.kindsOf('millstones'))
     if (laid(m, rock) + freeOf(st, hhs, 'stone/' + rock) + 1e-9 >= MILL.stones) return rock;
   return null;
 }
-// @state village.millstones: {kind (a kind of the good 'quern': 'sandstone' | 'granite'), grade (0 to 4, VB-761),
+// @state village.millstones: {kind (a kind of the good 'millstones': 'sandstone' | 'granite'), grade (0 to 4, VB-761),
 //   cond, condAt (their sharpness when last dressed and its game hour, VB-2137)} or absent: the pair of
 //   millstones hewn for the village's mill (VB-093), set in it when it is founded and kept as its stones. Written only here.
 // @notstock village.millstones: land, buildings and their records (fields, meadows, a site's timber)
@@ -198,9 +198,9 @@ function speedOf(st: State, fac: Facility) {
   const v = Records.villageOf(st, fac),
     s = v.millstones;
   if (!s) return MILL.speed;
-  const q = Goods.kindRow('quern', s.kind)?.grades?.[s.grade];
+  const q = Goods.kindRow('millstones', s.kind)?.grades?.[s.grade];
   if (q === undefined || typeof q.grit !== 'number')
-    throw new Error(`mill: no grit in the row of quern/${s.kind} at grade ${s.grade}`);
+    throw new Error(`mill: no grit in the row of millstones/${s.kind} at grade ${s.grade}`);
   return MILL.speed * q.grit * working(stonesCond(st, v), MILL.dull);
 }
 // ---- where it may stand ----
@@ -379,13 +379,29 @@ M_sim_registry.contribute({
   tunables: ['MILL.use'],
   value: (st: State, c: NearCtx) => (turning(st) && inReach(st, c.hh) ? 1 : 0),
 });
+// A pair of millstones is a good (Kim, 14 Dec 2026: "they are a tool, no? And thus a good?"): of the rock it was hewn from, grinding at
+// its grit and grade as a quern does; held by the village as its mill's stones (village.millstones), never traded (no class), so far.
+Goods.declareGood({
+  id: 'millstones',
+  kind: 'millstones',
+  unit: 'pair',
+  quantum: 1,
+  lump: 'millstones',
+  rations: 0,
+  perish: null,
+  keeping: true,
+  material: 'stone',
+  kinds: ['sandstone', 'granite'], // the best grit first, as the quern's
+  reads: ['grit'],
+  graded: { work: ['grit'] },
+});
 // ---- the jobs ----
 // The millstones hewn (by pawn `by`, whose skill at stonework draws their grade) at the green: of MILL.stones loads of one rock carried
 // there (village.mill.rock), the best grit first; none if they do not lie there or the village has its pair.
 function hewn(st: State, v: Village, by: number | null | undefined) {
   const m = v.mill;
   if (!m || v.millstones) return false;
-  const rock = Goods.kindsOf('quern').find((r: string) => laid(m, r) + 1e-9 >= MILL.stones);
+  const rock = Goods.kindsOf('millstones').find((r: string) => laid(m, r) + 1e-9 >= MILL.stones);
   if (rock === undefined) return false;
   m.rock[rock] -= MILL.stones;
   v.millstones = {
