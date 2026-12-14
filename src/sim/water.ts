@@ -168,7 +168,7 @@ function find(st: State, f: Farmstead) {
 const sourceOf = (st: State, f: Farmstead) => f.water || find(st, f);
 // ---- the day's fetch (VB-1604; design.md, Water by the site, The fetch grows with the household, The daily cost at a site) ----
 // How much longer the drawing takes at a source tile for farm f's household than WATER.draw says (1: as long): a silting well's
-// (sim/wells registers it: gradual wear, proposed 14 Dec); the layer that knows the well tells it, as this kernel knows only the map.
+// (sim/wells registers it: gradual wear, Kim 14 Dec); the layer that knows the well tells it, as this kernel knows only the map.
 let slowAt: (st: State, tile: number, f: Farmstead | null) => number = () => 1;
 const slowsDrawing = (fn: typeof slowAt) => {
   slowAt = fn;
@@ -350,7 +350,7 @@ function siteWater(st: State, i: number, people = WATER.hand, v = joins(st, i)) 
 }
 // A well stands on `tile` from now: a source on the map, and the farms it changes find their sources again: those of village v (its
 // own well, sim/green), or farm f alone (a household's, at its house: sim/wells), each with a source found. `stands` false: the well
-// there has silted up (VB-2137 part 5, sim/wells), no source until it is relined, and the same farms find theirs again.
+// there has silted up (VB-2137 part 5, sim/wells), no source until it is maintained, and the same farms find theirs again.
 function wellDug(st: State, tile: number, v: Village | null, f: Farmstead | null = null, stands = true) {
   st.w.fresh[tile] = stands ? FRESH.WELL : FRESH.NONE;
   if (v) for (const id of v.farmsteads) if (st.farmsteads[id].water) find(st, st.farmsteads[id]);

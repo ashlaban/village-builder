@@ -640,7 +640,7 @@ const inheritance = (st, yes) => {
   }
 }
 {
-  // the village's well silted up at the end of its structure (by the test's hand on its record): its alderman orders it relined
+  // the village's well silted up at the end of its structure (by the test's hand on its record): its alderman orders it maintained
   // (digWell, sim/routines; Kim, 2 Dec)
   const { tinyWorld, tinyState } = require('./lib/tiny.js');
   const st = tinyState(

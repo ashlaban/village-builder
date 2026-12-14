@@ -385,7 +385,7 @@ M_sim_methods.carry(KINDS.water, 'water', {
       young = !atLeast(st, p, 'youth');
     delete j.cart;
     delete j.hours;
-    // a silting well's water seeps in the slower: the drawing takes the longer (sim/wells WELL_KEEP.slow; gradual wear, proposed 14 Dec)
+    // a silting well's water seeps in the slower: the drawing takes the longer (sim/wells WELL_KEEP.slow; gradual wear, Kim 14 Dec)
     const slow = Water.drawSlow(st, j.site, j.farm);
     if (slow > 1) j.hours = WATER.draw * slow;
     j.cover = young ? WATER.child : WATER.hand;

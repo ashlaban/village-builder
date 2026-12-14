@@ -589,7 +589,7 @@ module.exports = function check(st, bad, $) {
     // clearing on a tile of the village's, in use, open ground off any river
     // VB-1584: the well is its tile, on the green (the village's centre), a source on the map, in ground that has one; null for none
     if (v.well !== null && !v.green) bad.push(`villages[${v.id}]: a well without a green`);
-    // VB-2137 part 5b: a silted well (its facility fallen in) is no source until relined
+    // VB-2137 part 5b: a silted well (its facility fallen in) is no source until maintained
     const vwell =
         v.well === null ? null : (st.facilities || []).find((x) => x.tile === v.well && x.kind === 'villagewell'),
       siltedWell = !!vwell && vwell.built === null;
@@ -628,7 +628,7 @@ module.exports = function check(st, bad, $) {
         bad.push(`villages[${v.id}]: green under way on tile ${t}, not its own open ground`);
     }
     // the village's well under way (Kim, 2 Dec: the alderman's order once the green is cleared): at most one, with the green, on its
-    // tile; dug ('well,sweep', its stone by the depth) or relined ('well' alone, at WELL_KEEP.reline of the hours, with its own stone)
+    // tile; dug ('well,sweep', its stone by the depth) or maintained ('well' alone, at WELL_KEEP.maintain of the hours, with its own stone)
     const vwells = projects.filter((pl) => pl.what === 'villagewell');
     if (vwells.length > 1 || (vwells.length && !v.green))
       bad.push(`villages[${v.id}]: ${vwells.length} wells under way`);
@@ -638,7 +638,7 @@ module.exports = function check(st, bad, $) {
         { wellHours, wellStone } = VB['world/water'],
         depth = st.w.waterDepth[t],
         again = pl.steps.length === 1,
-        hours = wellHours(depth) * (again ? VB['sim/wells'].WELL_KEEP.reline : 1);
+        hours = wellHours(depth) * (again ? VB['sim/wells'].WELL_KEEP.maintain : 1);
       if (pl.steps.map((x) => x.kind).join() !== (again ? 'well' : 'well,sweep') || pl.steps.some((x) => x.place !== t))
         bad.push(`villages[${v.id}]: well under way, shape`);
       if (t !== (v.well ?? v.center)) bad.push(`villages[${v.id}]: well under way on ${t}, not its green or its well`);

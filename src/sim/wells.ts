@@ -33,13 +33,13 @@ M_sim_eventkinds.eventKinds('sim/wells', {
   wellDug: {}, // a household's well dug by its house (VB-1584)
 });
 
-// @tunable WELL_KEEP: a well kept (VB-2137 part 5; Kim, 2 Dec; gradual wear, proposed 14 Dec): `reline`, the share of the digging's hours that
-//   relining takes (its shaft stands; the lining's own stone laid again, no new stone); a well silts as its structure wears (its silt,
+// @tunable WELL_KEEP: a well kept (VB-2137 part 5; Kim, 2 Dec; gradual wear, Kim 14 Dec): `maintain`, the share of the digging's hours that
+//   maintenance takes (its shaft stands; the lining's own stone laid again, no new stone); a well silts as its structure wears (its silt,
 //   1 - structure: the belongings row's long life, slowed by its cleaning out), and its water seeps in the slower: a trip's drawing
 //   takes 1 + `slow` times its silt as long (six minutes whole, about an hour nearly silted); `may`, the silt from which a standing well
-//   may be relined (the act); `at`, the silt at which a head's rule relines it (and the household is warned: half silted). Its upkeep
+//   may be maintained (the act); `at`, the silt at which a head's rule maintains it (and the household is warned: half silted). Its upkeep
 //   and its life are its belongings row's (sim/belongings well, villagewell). Starting values.
-const WELL_KEEP = { reline: 0.5, slow: 9, may: 0.25, at: 0.5 };
+const WELL_KEEP = { maintain: 0.5, slow: 9, may: 0.25, at: 0.5 };
 // The silt of well facility fac (a farm's or the village's): 1 less its structure while it stands, 1 once it has silted up.
 const siltOf = (st: State, fac: Facility) => (fac.built === null ? 1 : 1 - structureOf(st, fac));
 // The well a household of farm f draws at on `tile`: its own, on its house's tile, or its village's; null where `tile` holds none.
@@ -54,7 +54,7 @@ slowsDrawing((st: State, tile: number, f: Farmstead | null) => {
   return fac && fac.built !== null ? 1 + WELL_KEEP.slow * siltOf(st, fac) : 1;
 });
 // A farm's well, once dug, is a facility of its farm (sim/facilityrecords): it wears and is cleaned out as its upkeep (sim/facilities
-// offerUpkeep, the household's planning day) and at the end of its structure silts up (fallIn): no source until it is relined. Dug by
+// offerUpkeep, the household's planning day) and at the end of its structure silts up (fallIn): no source until it is maintained. Dug by
 // its own work (housewell), never founded by stages (declared `farm`, so the verb found refuses it); drawn as the map's source, not as a building.
 Records.declareFacility('well', {
   name: 'well',
@@ -62,29 +62,29 @@ Records.declareFacility('well', {
   may: () => 'a well is dug by its household (sim/wells)',
   farm: true,
   unseen: true,
-  fallsAs: 'has silted up; it gives no water until it is relined',
+  fallsAs: 'has silted up; it gives no water until it is maintained',
   fell: (st: State, fac) => {
     wellDug(st, fac.tile, null, st.farmsteads[fac.owner.id], false);
     st.visualDirty = true;
   },
 });
-// Farm f's well, dug once (standing by its house, or silted up), to be relined, or null: none was ever dug.
+// Farm f's well, dug once (standing by its house, or silted up), to be maintained, or null: none was ever dug.
 const dugOnce = (st: State, f: Farmstead) => {
   const fac = Records.ofFarm(st, f, 'well');
   return fac && (fac.built === null || hasWell(st, f)) ? fac : null;
 };
-// Farm f's well standing and silted at least WELL_KEEP.may (`from`), which may be relined, or null.
+// Farm f's well standing and silted at least WELL_KEEP.may (`from`), which may be maintained, or null.
 const silting = (st: State, f: Farmstead, from = WELL_KEEP.may) => {
   const fac = dugOnce(st, f);
   return fac && fac.built !== null && hasWell(st, f) && siltOf(st, fac) >= from ? fac : null;
 };
-// The hours of digging farm f's well: its ground's depth's (sim/world water wellHours), WELL_KEEP.reline of them to reline one dug once.
-const digHours = (st: State, f: Farmstead, hours: number) => hours * (dugOnce(st, f) ? WELL_KEEP.reline : 1);
+// The hours of digging farm f's well: its ground's depth's (sim/world water wellHours), WELL_KEEP.maintain of them to maintain one dug once.
+const digHours = (st: State, f: Farmstead, hours: number) => hours * (dugOnce(st, f) ? WELL_KEEP.maintain : 1);
 // The loads of stone on household hh's heap that no plan holds.
 const free = (st: State, hh: Household) => Stores.heldOf(hh, 'stone') - Stores.reserved(st, hh, 'stone');
 // Whether farm f has a well of its own, on its house's tile.
 const hasWell = (st: State, f: Farmstead) => st.w.fresh[f.house] === FRESH.WELL;
-// Why household hh, holding farm f, may not begin a well (or its relining) now, but for its stone; or null. The ground has none
+// Why household hh, holding farm f, may not begin a well (or its maintenance) now, but for its stone; or null. The ground has none
 // (mountain, snow, water deeper than WELL.deepest), the farm has one silted less than WELL_KEEP.may, or one is being dug; beside any
 // other project (VB-1668).
 function ground(st: State, hh: Household, f: Farmstead) {
@@ -93,7 +93,7 @@ function ground(st: State, hh: Household, f: Farmstead) {
   return Projects.underWay(st, hh.id, 'well') ? `${f.name} has a well under way` : null;
 }
 // The stone a well on farm f's ground is begun with: the most its band may take, since the depth is not known before the digging;
-// none to reline one dug once (its own lining's stone is laid again).
+// none to maintain one dug once (its own lining's stone is laid again).
 const lining = (st: State, f: Farmstead) => (dugOnce(st, f) ? 0 : bandStone(band(st.w.waterDepth[f.house])));
 // The verb's one check, for every head (sim/makings): the ground's, and the lining's stone free on the heap.
 function why(st: State, hh: Household, f: Farmstead) {
@@ -191,9 +191,9 @@ VB.reviewStage({
       f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
     if (!f || (!f.wellMeant && !slack(d.c))) return; // a site's well waits for no season
     if (hh.holder === null || hh.holder === undefined || why(st, hh, f) !== null) return;
-    // a well to dig (or one silted up, to reline) that pays; or its own well half silted (WELL_KEEP.at), relined before it runs dry
-    const reline = f.household === hh.id && Projects.mayBegin(st, hh, 'well') && !!silting(st, f, WELL_KEEP.at);
-    if (!reline && !means(st, hh, f)) return;
+    // a well to dig (or one silted up, to maintain) that pays; or its own well half silted (WELL_KEEP.at), maintained before it runs dry
+    const maintain = f.household === hh.id && Projects.mayBegin(st, hh, 'well') && !!silting(st, f, WELL_KEEP.at);
+    if (!maintain && !means(st, hh, f)) return;
     issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'well' }, source: 'pawn' });
   },
 });
@@ -204,7 +204,7 @@ function struck(st: State, j: Job, hh: Household, plan: ProjectPlan, s: PlanStep
   if (s.place === undefined) throw new Error(`well plan ${plan.id}'s lining step has no place`);
   const depth = st.w.waterDepth[s.place];
   // the depth met: what the lining takes of the stone set aside, which sim/projectplans spends as the step ends
-  const spends = plan.steps[plan.open].spends; // none to reline (its own lining's stone)
+  const spends = plan.steps[plan.open].spends; // none to maintain (its own lining's stone)
   if (spends) spends.stone = Math.min(spends.stone, wellStone(depth)); // lint-allow: owner the step's own module names its spend
   const site = !!f.wellMeant;
   delete f.wellMeant; // the well its site was chosen for is dug
@@ -212,7 +212,7 @@ function struck(st: State, j: Job, hh: Household, plan: ProjectPlan, s: PlanStep
   wellDug(st, s.place, null, f);
   Records.standsWhole(st, 'well', f.house, { type: 'farm', id: f.id }); // a facility of its farm from now: it wears and is kept (VB-2137 part 5)
   st.visualDirty = true;
-  log(st, `${f.name} has ${again ? 'relined its well' : 'struck water and lined a well by its house'}.`, {
+  log(st, `${f.name} has ${again ? 'maintained its well' : 'struck water and lined a well by its house'}.`, {
     kind: 'wellDug',
     ...atFarm(f),
     ...(site ? { site: true, hours: s.hours } : {}),

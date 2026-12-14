@@ -105,7 +105,7 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     hours: 10,
     from:
       "sim/wells: a farm's well, a facility of its farm once dug (VB-2137 part 5; Kim, 2 Dec): cleaned out as its upkeep, silting as " +
-      'its structure wears (drawn the slower, WELL_KEEP.slow), silted up at the end of its structure; relined at WELL_KEEP.reline of the ' +
+      'its structure wears (drawn the slower, WELL_KEEP.slow), silted up at the end of its structure; maintained at WELL_KEEP.maintain of the ' +
       "digging's hours with its own stone, standing from WELL_KEEP.may silted; the village's well is villagewell's",
   }),
   villagewell: row({
@@ -114,7 +114,7 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     hours: 10,
     from:
       "sim/green: the village's well, a well as a household's, dug on its green by the alderman's order after the green is cleared " +
-      "(Kim, 2 Dec): cleaned out as its upkeep, silting and relined as a farm's well (sim/wells WELL_KEEP)",
+      "(Kim, 2 Dec): cleaned out as its upkeep, silting and maintained as a farm's well (sim/wells WELL_KEEP)",
   }),
   tarpit: row({
     group: 'building',

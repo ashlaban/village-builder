@@ -271,10 +271,10 @@ function wellWhy(st: State, pawn: number) {
   return refusal(st, { actor: pawn, verb: 'digWell', target: f.village, args: {}, source: 'player' });
 }
 // digWell(village) (Kim, 2 Dec): the alderman orders the village's well dug on its green once the green is cleared, or its silted well
-// relined (sim/green wellProject): the village's own project, as a household's well is its head's; no meeting's routine asked.
+// maintained (sim/green wellProject): the village's own project, as a household's well is its head's; no meeting's routine asked.
 register('digWell', {
   name: 'Dig the well',
-  does: "The alderman orders the village's well dug or relined.",
+  does: "The alderman orders the village's well dug or maintained.",
   check: (st, c) =>
     agentWhy(st, c.target, c.actor) ||
     (Green.wellProject(st, st.villages[c.target]) ? null : `village ${c.target} has no well to dig`),

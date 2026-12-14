@@ -4,7 +4,7 @@
 // house and then fetches in the drawing alone; a household beside a brook does not dig, and one of twelve at the same walk does (VB-1604);
 // no well is begun on ground with none, and the verb says why not; a village's green lies where the water is reckoned shallowest, its well's step by the depth, and a green whose
 // ground has no well is laid out without one; village.well is the well's tile, and a save with the boolean loads. Gradual wear
-// (proposed 14 Dec): a well silts as it wears and is drawn the slower; a head or alderman relines it standing, half silted, no new stone.
+// (Kim, 14 Dec): a well silts as it wears and is drawn the slower; a head or alderman maintains it standing, half silted, no new stone.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   Water = VB['sim/water'],
@@ -111,7 +111,7 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
   const bad = checkState(st);
   check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
   // ---- 2b. the well kept (VB-2137 part 5; Kim, 2 Dec): a facility of its farm, whole as it is dug; at the end of its structure it
-  // silts up on the household's planning day (no source), and the head relines it in half the digging's hours ----
+  // silts up on the household's planning day (no source), and the head maintains it in half the digging's hours ----
   const Rec = VB['sim/facilityrecords'],
     well = Rec.ofFarm(st, f, 'well');
   check(
@@ -128,26 +128,26 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
   );
   let again = null;
   for (let h = 0; h < 400 * 24 && w.fresh[f.house] !== FRESH.WELL; h++) {
-    Sim.advance(st, DAY / 24); // by the hour: with no stone to gather the relining may be begun and ended in a day
+    Sim.advance(st, DAY / 24); // by the hour: with no stone to gather the maintenance may be begun and ended in a day
     const p = wellPlan(st, hh);
     if (p && !again) again = { ...p.steps[0] };
   }
-  check(again && again.hours === 12, `relined in half the digging's hours (${JSON.stringify(again)})`);
+  check(again && again.hours === 12, `maintained in half the digging's hours (${JSON.stringify(again)})`);
   check(
     w.fresh[f.house] === FRESH.WELL &&
       Rec.ofFarm(st, f, 'well') === well &&
       well.built !== null &&
       well.structure === 1,
-    'relined: the same record, whole, a source again',
+    'maintained: the same record, whole, a source again',
   );
   const bad2 = checkState(st);
-  check(!bad2.length, `invariants after the relining: ${bad2.slice(0, 3).join('; ')}`);
-  // ---- 2c. gradual wear (proposed 14 Dec): a well silts as its structure wears, and its water is drawn the slower; from
-  // WELL_KEEP.may silted it may be relined standing, with no new stone; the head relines it at WELL_KEEP.at, before it runs dry ----
+  check(!bad2.length, `invariants after the maintenance: ${bad2.slice(0, 3).join('; ')}`);
+  // ---- 2c. gradual wear (Kim, 14 Dec): a well silts as its structure wears, and its water is drawn the slower; from
+  // WELL_KEEP.may silted it may be maintained standing, with no new stone; the head maintains it at WELL_KEEP.at, before it runs dry ----
   const K = Wells.WELL_KEEP;
   Object.assign(well, { condition: 1, condAt: st.t, structure: 0.9 });
   check(near(Wells.siltOf(st, well), 0.1, 1e-6), `a tenth silted (${Wells.siltOf(st, well)})`);
-  check(/has a well/.test(project(st, hh)), `a little silted: not relined yet (${project(st, hh)})`);
+  check(/has a well/.test(project(st, hh)), `a little silted: not maintained yet (${project(st, hh)})`);
   Object.assign(well, { condition: 1, condAt: st.t, structure: 0.6 });
   const slow = 1 + K.slow * 0.4;
   check(
@@ -161,7 +161,7 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
     args: { what: 'well' },
     source: 'player',
   });
-  check(may === null, `from ${K.may} silted it may be relined (${may})`);
+  check(may === null, `from ${K.may} silted it may be maintained (${may})`);
   const stone0 = Stores.heldOf(hh, 'stone');
   Object.assign(well, { condition: 1, condAt: st.t, structure: 1 - K.at - 0.02 });
   let rel = null;
@@ -172,14 +172,14 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
   }
   check(
     rel && rel.hours === 12 && !rel.spends && rel.src,
-    `half silted, the head relines it standing: half the hours, no stone, water drawn meanwhile (${JSON.stringify(rel)})`,
+    `half silted, the head maintains it standing: half the hours, no stone, water drawn meanwhile (${JSON.stringify(rel)})`,
   );
   check(
     well.built !== null && Wells.siltOf(st, well) < 0.01 && Stores.heldOf(hh, 'stone') >= stone0,
-    `relined whole, the heap's stone untouched (${Wells.siltOf(st, well)}, ${stone0} -> ${Stores.heldOf(hh, 'stone')})`,
+    `maintained whole, the heap's stone untouched (${Wells.siltOf(st, well)}, ${stone0} -> ${Stores.heldOf(hh, 'stone')})`,
   );
   const bad3 = checkState(st);
-  check(!bad3.length, `invariants after the standing relining: ${bad3.slice(0, 3).join('; ')}`);
+  check(!bad3.length, `invariants after the standing maintenance: ${bad3.slice(0, 3).join('; ')}`);
 }
 // ---- 3. a household beside a brook does not dig ----
 {
@@ -331,7 +331,7 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
     st.record.some((e) => e.kind === 'green' && /sweep is raised/.test(e.text || '')),
     'the sweep raised, told',
   );
-  // at the end of its structure it silts up at the village's review, and the alderman has it relined in half the hours, no sweep
+  // at the end of its structure it silts up at the village's review, and the alderman has it maintained in half the hours, no sweep
   Object.assign(rec, { condition: 0, condAt: st.t, structure: 0.001 });
   let re = null;
   for (let d = 0; d < 60 && !(re && w.fresh[v.well] === FRESH.WELL); d++) {
@@ -343,16 +343,16 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
     st.record.some((e) => e.kind === 'facilityFell' && /silted up/.test(e.text || '')),
     'the village well silted up, told',
   );
-  check(re === 'well:12', `relined in half the hours, no sweep (${re})`);
+  check(re === 'well:12', `maintained in half the hours, no sweep (${re})`);
   check(
     w.fresh[v.well] === FRESH.WELL && R.at(st, v.well) === rec && rec.built !== null && F.structureOf(st, rec) > 0.99,
-    'relined: a source again, the same record, whole',
+    'maintained: a source again, the same record, whole',
   );
   const bad = checkState(st);
-  check(!bad.length, `invariants after the village's relining: ${bad.slice(0, 3).join('; ')}`);
-  // gradual wear (proposed 14 Dec): no stone on any heap, the alderman relines the well standing once half silted, before it runs dry
+  check(!bad.length, `invariants after the village's maintenance: ${bad.slice(0, 3).join('; ')}`);
+  // gradual wear (Kim, 14 Dec): no stone on any heap, the alderman maintains the well standing once half silted, before it runs dry
   for (const hh of st.households) Stores.take(st, hh, 'stone', Stores.heldOf(hh, 'stone'), 'build');
-  check(Green.wellProject(st, v) === null, `whole: nothing to reline`);
+  check(Green.wellProject(st, v) === null, `whole: nothing to maintain`);
   Object.assign(rec, { condition: 1, condAt: st.t, structure: 1 - Wells.WELL_KEEP.at - 0.02 });
   let half = null;
   for (let d = 0; d < 120 && F.structureOf(st, rec) < 0.9; d++) {
@@ -361,8 +361,11 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
     if (p && !half)
       half = `${p.steps.map((x) => `${x.kind}:${x.hours}:${x.stone}`).join()}:${w.fresh[v.well] === FRESH.WELL}`;
   }
-  check(half === 'well:12:0:true', `relined standing: half the hours, no stone, the farms drawing meanwhile (${half})`);
-  check(F.structureOf(st, rec) > 0.99 && w.fresh[v.well] === FRESH.WELL, 'relined whole');
+  check(
+    half === 'well:12:0:true',
+    `maintained standing: half the hours, no stone, the farms drawing meanwhile (${half})`,
+  );
+  check(F.structureOf(st, rec) > 0.99 && w.fresh[v.well] === FRESH.WELL, 'maintained whole');
   for (let i = 0; i < w.N; i++) w.waterDepth[i] = NO_WELL;
   Object.assign(v, { green: false, well: null });
   const none = Green.greenProject(st, v);
