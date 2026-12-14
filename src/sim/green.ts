@@ -157,7 +157,7 @@ function greenProject(st: State, v: Village, at = -1) {
 // its upkeep (sim/facilities villageUpkeep, the alderman's), silted up at the end of its structure and rebuilt at WELL_KEEP.rebuild of
 // the hours with its own lining's stone. The village has no heap: its households carry the first lining's stone to the green. The
 // first digging ends with the sweep ----
-// The village's well, dug once (standing, or silted up), or null.
+// The village's well, dug once (standing, or silted up), or null (the page's wellCare asks it too, sim/routines).
 function dugOnce(st: State, v: Village) {
   const fac = v.well === null ? null : Records.at(st, v.well);
   return fac && fac.kind === 'villagewell' ? fac : null;
@@ -507,6 +507,7 @@ export {
   wanted,
   houses,
   wellProject,
+  dugOnce as wellOf,
   wellBegun,
   seedVillageWells,
 };

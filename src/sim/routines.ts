@@ -20,7 +20,10 @@ import { makeProject } from './projectplans.ts';
 import type { ProjectSpec } from './projectplans.ts';
 import * as Facilities from './facilities.ts';
 import * as Days from './days.ts';
-import { fenceCondition } from './belongings.ts';
+import { fenceCondition, belongingOf } from './belongings.ts';
+import * as Records from './facilityrecords.ts';
+import { siltOf } from './wells.ts';
+import type { Command } from '../types.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -463,11 +466,46 @@ function trailStep(st: State, v: Village, a: number) {
     return;
   }
 }
-const X_PAGE = ['greenWhy', 'wellWhy'] as const;
+// ---- the well a pawn's household draws at, for the page (gradual wear, Kim 14 Dec): its silt, and the one act that keeps it ----
+// The well of pawn's household: its farm's own (dug once), else its village's; null with none. {tile, village (true: the village's),
+// silt (0 whole, 1 silted up), dry (silted up: no water), due (silted to its row's `mend`, half: the alert's warning), act (maintain:
+// the upkeep act of every building; rebuild: one silted up, dug again where it stood), cmd (the command), why (why the pawn may not
+// give it now, or null)}. A few reads; nothing searched.
+function wellCare(st: State, pawn: number) {
+  const h = st.pawns[pawn].household,
+    hh = h === null ? null : st.households[h],
+    f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
+  if (!hh || !f) return null;
+  const v = st.villages[f.village],
+    own = Records.ofFarm(st, f, 'well'),
+    fac = own || (v ? Green.wellOf(st, v) : null);
+  if (!fac) return null;
+  const village = fac !== own,
+    dry = fac.built === null,
+    silt = siltOf(st, fac),
+    mend = belongingOf(fac.kind)?.mend ?? Facilities.FACILITIES.mend,
+    cmd: Command = !dry
+      ? { actor: pawn, verb: 'upkeep', target: fac.id, args: {}, source: 'player' }
+      : village
+        ? { actor: pawn, verb: 'digWell', target: v.id, args: {}, source: 'player' }
+        : { actor: pawn, verb: 'project', target: hh.id, args: { what: 'well' }, source: 'player' };
+  return {
+    tile: village ? fac.tile : f.house,
+    village,
+    silt,
+    dry,
+    due: dry || 1 - silt < mend,
+    act: dry ? 'rebuild' : 'maintain',
+    cmd,
+    why: refusal(st, cmd),
+  };
+}
+const X_PAGE = ['greenWhy', 'wellWhy', 'wellCare'] as const;
 export {
   X_PAGE as PAGE,
   greenWhy,
   wellWhy,
+  wellCare,
   VILLAGE_ROUTINES,
   MAX_ROUTINES,
   rankRoutines,
