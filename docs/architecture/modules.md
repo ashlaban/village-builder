@@ -58,6 +58,10 @@ of VB-1406 has landed (`docs/plans/VB-1406-overlap.md`, section 5); until then, 
   `grep -rn "VB.reviewStage(" src`), in place of a listener of the event `planReviewed`, which ran in load order. `at` sets its place
   (numbers with room between them), `on` the reviews it runs at (`'day'`, `'store'`, `'window'`; absent: every one). `node
   tools/review-stages.js` prints the list; `tests/review-stages.js` holds its order, re-recorded on purpose.
+- **A village routine** (work a village's meeting may choose for its year, a recurring step of its plan): declared at load by the
+  module that owns its work, beside its code, `declareRoutine(key, order, {label, kinds, available, need, layout?, review?, ...})`
+  (`sim/routinekinds`, kernel; Kim, 14 Dec 2026, one plan structure at every level). `order` places it (numbers with room between
+  them): weighed and reviewed in that order, a tie at the meeting going to the earlier. `grep -rn "declareRoutine(" src` lists them.
 - **An event kind**: today its years in `HISTORY` (`src/sim/records.ts`), its group in `CHRONICLE` and `PERSONAL` and its skip stop
   in `src/sim/notable.ts`, its icon and its word on the page; after VB-1946 one record declared by the module that emits it.
 - **A `Sim` name**: the module names what it gives the page in its namespace, `PAGE: ['name', ['nameOnSim', 'exportName']]` (VB-1944;

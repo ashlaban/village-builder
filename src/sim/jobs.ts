@@ -432,7 +432,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   // a village's review asks only the kinds of the routines its meeting chose this year (VB-257); the others post nothing
   for (const v of st.villages) {
     const plan = review('village', v.id);
-    if (!plan || !('routines' in plan)) continue;
+    if (!plan || !('routinesBy' in plan)) continue;
     proposing = new Set();
     VB.count.oppAsk += ASK.village.length;
     for (let i = 0; i < ASK.village.length; i++) {
