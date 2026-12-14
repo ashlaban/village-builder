@@ -273,7 +273,7 @@ u2.ahead.addEventListener('click', (e) => {
   ui.lhands = ui.lstep = null;
   ui.pc = null;
   ui.aheadHTML = '';
-  redraw('plan');
+  redraw('plan', 'marks'); // the task's pin on the map is ringed with its bar
 });
 u2.ahead.addEventListener('pointerdown', (e) => {
   const b = e.target.closest('.u2-lbar.mine');
