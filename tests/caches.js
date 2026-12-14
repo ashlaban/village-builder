@@ -346,7 +346,9 @@ const inheritance = (st, yes) => {
       })),
   );
   // a child grown to settle: its site staked on open ground, worked and roofed as if done (tests/lib/settled.js), then left for
-  const settler = st.living.map((id) => st.pawns[id]).find((p) => p.age < 14 && p.household !== null);
+  const settler = st.living // one who holds no household (a ward holding its own goes to no new farm: sim/holding landed)
+    .map((id) => st.pawns[id])
+    .find((p) => p.age < 14 && p.household !== null && !VB['sim/records'].isHolder(st, p.id));
   grow(st, settler);
   fill(st, st.households[settler.household], 2000);
   const open = [];
@@ -354,13 +356,14 @@ const inheritance = (st, yes) => {
     if (!st.w.water[t] && !st.w.river[t] && !st.used.has(t) && st.w.trees[t] === 0) open.push(t);
   const lent = levies(st).find((o) => o.named.length),
     village = st.farmsteads[st.households[lent.debtor.id].farmstead].village;
-  require('./lib/settled.js')(VB, st, settler.id, {
+  const settledR = require('./lib/settled.js')(VB, st, settler.id, {
     from: Sim.settlementIdOf(st, settler),
     party: { all: [settler.id], followers: [] },
     house: open[0],
     field: open[1],
     village,
   });
+  assert.strictEqual(settledR, true, 'the settler moves into its new farm');
   // a levy's day lent by its levier to the settler's new household, of the levied's village
   first(
     st,

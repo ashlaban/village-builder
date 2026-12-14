@@ -1,8 +1,8 @@
 // @sys sim/moving [agency]: the Decision "Move to …" (docs/plans/move-chain.md, `move`; Kim, 5 and 8 Dec 2026): a pawn whose new home is
 //   ready moves there by this Decision, not at once. Its ways today: `farm`, an empty farm its claimant has mended (sim/farmclaims); `plot`,
 //   a cottage roofed on a plot for the one who is to have it (sim/expansion, sim/allotment: a village's plot, or a house by an heir's own
-//   fields); `service`, a place promised (sim/service); `land`, a party's site of a new farm roofed (sim/sites, sim/settle's verb leave,
-//   the provisions its check). Its prerequisites: the home ready; the head's yes for an unmarried child of the head leaving its household (Kim: a head may
+//   fields; a settlers' party's site, its plot plan, sim/sites: one move-in for every new farm, Kim 14 Dec 2026); `service`, a place
+//   promised (sim/service). Its prerequisites: the home ready; the head's yes for an unmarried child of the head leaving its household (Kim: a head may
 //   refuse a grown child leaving; a married couple, a sibling or a servant leaves on its own), which a head gives unless it would be
 //   left with no other grown hand at home; and a winter's food for those who go, from what they bring and their homes can
 //   spare (Kim, 8 Dec 2026: they move only when they can survive; the start in grain is one rule for every way, sim/farmclaims
@@ -19,7 +19,7 @@ import { goesWith, landed } from './holding.ts';
 import { BETROTH } from './betrothal.ts';
 import { promisedOf, takePlace, dropPlace } from './service.ts';
 import * as Sites from './sites.ts';
-import { provisions as partyProvisions } from './settle.ts';
+import { provisions as partyProvisions, takeProvisions } from './settle.ts';
 import * as CL from './claims.ts';
 import { claimOn, claimOf, mended, provisions, holds, moveIn } from './farmclaims.ts';
 import { livePlots, cottageAt } from './expansion.ts';
@@ -31,8 +31,7 @@ import { atLeast, isHand } from './ages.ts';
 type Way =
   | { way: 'farm'; farm: number }
   | { way: 'plot'; village: number; plot: number }
-  | { way: 'service'; household: number }
-  | { way: 'land'; site: number };
+  | { way: 'service'; household: number };
 
 // The mended farm pawn id (or its spouse) has claimed, waiting for them to move in, or null.
 function mendedOf(st: State, id: number) {
@@ -47,13 +46,8 @@ function plotNo(p: ProjectPlan) {
 }
 // A plot whose cottage is roofed, waiting for its one to move in: a torp once its head has granted it (sim/torpgrant).
 const isTorp = (p: ProjectPlan) => p.by !== undefined && !p.split;
-// A settlers' plot moves by the way `land` (its site, sim/sites), not as a plot.
 const waiting = (p: ProjectPlan) =>
-  p.siteNo === undefined &&
-  cottageAt(p) === COTTAGE.length &&
-  p.to !== null &&
-  p.to !== undefined &&
-  (!isTorp(p) || p.granted !== undefined);
+  cottageAt(p) === COTTAGE.length && p.to !== null && p.to !== undefined && (!isTorp(p) || p.granted !== undefined);
 // The roofed plot pawn id (or its spouse) is to have, or null.
 function roofedOf(st: State, id: number) {
   const sp = spouseOf(st, id);
@@ -64,14 +58,19 @@ function roofedOf(st: State, id: number) {
 function waysOf(st: State, id: number): Way[] {
   const f = mendedOf(st, id),
     p = roofedOf(st, id),
-    e = promisedOf(st, id),
-    s = st.sites && st.sites.length ? st.sites.find((x) => x.leader === id && Sites.roofed(st, x)) : undefined;
+    e = promisedOf(st, id);
   return [
     ...(f ? [{ way: 'farm' as const, farm: f.id }] : []),
     ...(p ? [{ way: 'plot' as const, village: villageOf(p), plot: plotNo(p) }] : []),
     ...(e ? [{ way: 'service' as const, household: e.household }] : []),
-    ...(s ? [{ way: 'land' as const, site: s.id }] : []),
   ];
+}
+// Who goes to plot p's new farm: a settlers' party (sim/sites), else its one and their own (goesWith; Kim 14 Dec 2026: every new farm has
+// a party, by default the couple and their children).
+function partyOf(st: State, p: ProjectPlan): { all: number[]; followers: number[] } {
+  const s = p.siteNo === undefined ? null : Sites.byId(st, p.siteNo);
+  if (s) return { all: s.party.all, followers: s.party.followers };
+  return { all: goesWith(st, p.to as number), followers: [] };
 }
 const plotOf = (st: State, w: { village: number; plot: number }) =>
   livePlots(st, st.villages[w.village]).find((p: ProjectPlan) => p.plot === w.plot && waiting(p)) || null;
@@ -120,16 +119,6 @@ const atBreast = (st: State, id: number) =>
     return k.alive && k.mother === id && k.born > st.t - YEAR && k.household === st.pawns[id].household;
   });
 function prereqs(st: State, w: Way, by: number) {
-  if (w.way === 'land') {
-    // a party's site of a new farm (sim/sites, sim/settle): its cottage roofed, the head's yes, the provisions to the harvest and seed
-    // that the family can spare (sim/settle provisions, the verb leave's check)
-    const site = Sites.byId(st, w.site);
-    return [
-      one('the cottage roofed', 'place', site && Sites.roofed(st, site) ? 1 : 0, 1),
-      one("the head's yes", 'social', headYes(st, by) ? 1 : 0, 1),
-      one('provisions to the harvest', 'material', site && partyProvisions(st, site.party.all) ? 1 : 0, 1),
-    ];
-  }
   if (w.way === 'service') {
     // a place: the master's household still stands; its master feeds the servant, so no food is brought (sim/service)
     const hh = st.households[w.household];
@@ -147,10 +136,14 @@ function prereqs(st: State, w: Way, by: number) {
       : [one('the house mended', 'place', 0, 1)];
   }
   const p = plotOf(st, w);
-  // one who came to hold a household meanwhile (took over its own, married a holder) moves into no cottage: it stands empty (movingDay)
+  // one who came to hold a household meanwhile (took over its own, married a holder) moves into no cottage: it stands empty (movingDay);
+  // food to the next harvest and seed for all who go, from their stakes and what their homes can spare (sim/settle provisions: one rule
+  // for every new farm, Kim 14 Dec 2026)
   return p && p.to !== null && p.to !== undefined
     ? [
-        ...prereqsOf(st, p.to, true, 'the cottage roofed', 0),
+        one('the cottage roofed', 'place', 1, 1),
+        one("the head's yes", 'social', headYes(st, p.to) ? 1 : 0, 1),
+        one('provisions to the harvest', 'material', partyProvisions(st, partyOf(st, p).all) ? 1 : 0, 1),
         one('no household of its own', 'social', landed(st, p.to) ? 0 : 1, 1),
       ]
     : [one('the cottage roofed', 'place', 0, 1)];
@@ -161,10 +154,10 @@ const nameOf = (st: State, w: Way) =>
     : w.way === 'plot'
       ? plotOf(st, w) && isTorp(plotOf(st, w)!)
         ? 'the torp'
-        : `the new cottage in ${st.villages[w.village].name}`
-      : w.way === 'land'
-        ? 'the new land'
-        : `service at ${st.farmsteads[st.households[w.household].farmstead].name}`;
+        : plotOf(st, w) && plotOf(st, w)!.newLand !== undefined
+          ? 'the new land'
+          : `the new cottage in ${st.villages[w.village].name}`
+      : `service at ${st.farmsteads[st.households[w.household].farmstead].name}`;
 const same = (a: Way, b: Way) => JSON.stringify(a) === JSON.stringify(b);
 declareDecision('move', {
   label: 'Move',
@@ -178,10 +171,6 @@ declareDecision('move', {
       : [one('a home', 'place', 0, 1)],
   take: (st, pawn, args) => {
     const w = args as Way;
-    if (w.way === 'land') {
-      const r = issue(st, { actor: pawn, verb: 'leave', target: w.site, source: 'pawn' });
-      return r === true ? 'Moved to the new land' : `could not move to the new land: ${r}`;
-    }
     if (w.way === 'service') {
       const e = promisedOf(st, pawn),
         r = e ? takePlace(st, e) : 'no place is promised';
@@ -196,12 +185,15 @@ declareDecision('move', {
     if (!p || p.to === null || p.to === undefined) return 'could not move: the cottage is gone';
     const to = p.to,
       torp = isTorp(p) ? p.by : undefined,
-      { grain, piles } = provisions(st, 0, goesWith(st, to)),
+      party = partyOf(st, p),
+      prov = partyProvisions(st, party.all);
+    if (!prov) return `could not move to ${nameOf(st, w)}: the family cannot spare the grain`;
+    const { grain, piles } = takeProvisions(st, party.all, prov),
       r = issue(st, {
         actor: null,
         verb: 'finishCottage',
         target: plotNo(p),
-        args: { village: w.village, grain, piles },
+        args: { village: w.village, grain, piles, members: party.all, followers: party.followers },
         source: 'construction',
       });
     if (r === true && torp !== undefined) bookHerd(st, to, torp); // the animals led away, on the advance
@@ -252,7 +244,10 @@ function movingDay(st: State) {
     for (const p of livePlots(st, v).filter(waiting)) {
       VB.count.movingWalk++;
       const to = p.to as number;
-      if (!st.pawns[to].alive || landed(st, to))
+      if (p.siteNo !== undefined) {
+        const s = Sites.byId(st, p.siteNo); // a settlers' party, its leader followed if gone (sim/sites)
+        if (s && s.farm === undefined) Sites.tryMove(st, s);
+      } else if (!st.pawns[to].alive || landed(st, to))
         issue(st, {
           actor: null,
           verb: 'finishCottage',

@@ -1,5 +1,5 @@
 // A party settled at once (VB-787): the verb stakeSite, the site's work done as if worked (its tiles cleared and broken, its cottage
-// roofed), then the verb leave. The leave's answer (true, or why not), or the stake's refusal.
+// roofed), then the Decision "Move to …". Its answer (true, or why not), or the stake's refusal.
 module.exports = function settleNow(VB, st, actor, args) {
   const { issue } = VB['sim/commands'],
     Sites = VB['sim/sites'];
@@ -15,5 +15,11 @@ module.exports = function settleNow(VB, st, actor, args) {
   for (const k of plan.steps.slice(1)) k.done = k.hours;
   plan.open = plan.steps.length - 1; // the roof's stage, done: as a roofed plot waits
   s.stage = 'roofed';
-  return issue(st, { actor, verb: 'leave', target: s.id, source: 'pawn' });
+  // the party moves by the Decision "Move to …", as into any plot (sim/moving; one move-in, step 4 of "One way to a new farm")
+  return issue(st, {
+    actor,
+    verb: 'choose',
+    args: { key: 'move', args: { way: 'plot', village: plan.village, plot: plan.plot } },
+    source: 'pawn',
+  });
 };

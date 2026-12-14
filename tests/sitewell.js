@@ -39,7 +39,11 @@ function settle(at, brook, depth) {
   const st = tinyState(w, [{ at: [7, 7], farms: 2, sizes: [6, 4] }], { seed: 7 });
   Water.layWalk(w);
   const home = st.households[0],
-    grown = home.members.filter((id) => st.pawns[id].age >= 18 && id !== home.holder).slice(0, 2);
+    grown = home.members // the holder's spouse goes to no new farm (sim/holding landed)
+      .filter(
+        (id) => st.pawns[id].age >= 18 && id !== home.holder && VB['sim/records'].spouseOf(st, id) !== home.holder,
+      )
+      .slice(0, 2);
   home.grain.barley += 3000; // a family that can spare the provisions
   const n = st.farmsteads.length,
     res = require('./lib/settled.js')(VB, st, grown[0], {
