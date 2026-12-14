@@ -462,8 +462,8 @@ function finish(st: State, j: Job) {
   workTile(st, tr, () => wallsOf(st, s)); // one rule with a plot's (sim/expansion)
   st.villageDirty.add(s.from);
 }
-// The move is tried (the Decision "Move to …" as into any plot, its prerequisites the provisions): when the roof's job ends, and on the leader's household's planning day.
-// Short of it, the log says why once a season.
+// The move is tried (the Decision "Move to …" as into any plot, its prerequisites the provisions): when the roof's job ends, on the
+// leader's household's planning day, and each day while it waits (sim/moving). Short of it, the log says why once a season.
 function tryMove(st: State, s: StakedSite) {
   if (!roofed(st, s) || !prune(st, s)) return;
   // the party moves by its leader's Decision "Move to …" (sim/moving; Kim, 8 Dec 2026): a leader not played takes it now,
