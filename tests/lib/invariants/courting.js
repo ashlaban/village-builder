@@ -45,8 +45,8 @@ module.exports = function check(st, bad, $) {
     if (st.facilityIdx) {
       const want = { tile: new Map(), owner: new Map() };
       for (const fac of st.facilities || []) {
-        if (fac.owner.type !== 'farm') want.tile.set(fac.tile, fac.id);
-        const k = `${fac.owner.type}:${fac.owner.id}`;
+        if (fac.farm === undefined) want.tile.set(fac.tile, fac.id);
+        const k = fac.farm !== undefined ? `farm:${fac.farm}` : `${fac.owner.type}:${fac.owner.id}`;
         if (!want.owner.has(k)) want.owner.set(k, []);
         want.owner.get(k).push(fac.id);
       }

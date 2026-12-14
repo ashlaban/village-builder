@@ -135,7 +135,7 @@ hh.wood = 50;
 check(posted(S, 2).length === 0, 'no bloomery: no smelting');
 const bloomery = Records.seedOn(st, f, 'bloomery');
 check(
-  bloomery.owner.type === 'farm' && bloomery.owner.id === f.id && bloomery.tile === f.house,
+  bloomery.owner === null && bloomery.farm === f.id && bloomery.tile === f.house,
   "it stands at the house, the farm's own (it passes with the farm)",
 );
 check(/has a bloomery/.test(M2.why(st, hh, f) || ''), 'one a farm');
@@ -276,7 +276,7 @@ hh.goods.iron = 0;
   give(h3, IRON.ore, 1);
   give(h4, IRON.ore - 1, 0.3);
   const fac = (h) =>
-    Records.ofOwner(st2, { type: 'farm', id: h.farmstead })
+    Records.onFarm(st2, st2.farmsteads[h.farmstead])
       .map((id) => st2.facilities[id])
       .find((x) => x.kind === 'bloomery');
   const begun = (h) => VB['sim/projects'].projectsOf(st2, 'household', h.id).some((x) => x.what === 'bloomery');
