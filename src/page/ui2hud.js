@@ -48,6 +48,7 @@ const ui = {
   tripN: {},
   /** @type {{tile: number, n: number} | null} the rations on Give's slider at another farm's house (page/ui2give) */
   giveAt: null,
+  borrowAt: null, // the rations Borrow asks at a tile: {tile, n} (page/ui2give borrowView)
   /** @type {{cut: Record<string, number>} | null} the cull's panel open on the house, how many of each kind go (page/ui2cull) */
   cull: null,
   /** @type {{with: number, tile: number} | null} the dealer chosen at the fair, its swap's ring at the fair's tile (page/ui2occ) */
@@ -399,6 +400,11 @@ const UI_CLICKS = {
     ui.yardShow = !!ui.yard;
     ui.binfo = ui.cinfo = null;
   },
+  borrow: (d) =>
+    sayResult(
+      playerPlan('add', { borrow: +d.tile, n: +d.n }),
+      `Added to the plan: ask ${borrowName(+d.tile)} for a loan of ${plural(+d.n, 'ration')} of grain.`,
+    ),
   give: (d) =>
     sayResult(
       playerPlan('add', { give: +d.tile, n: +d.n }),

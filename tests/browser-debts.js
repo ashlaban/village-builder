@@ -69,6 +69,38 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     await page.evaluate(() => window.__dbt('Sim.advance(st, 0.2)'));
     const left = await page.evaluate((a) => window.__dbt(`VB['sim/obligations'].left(st.obligations[${a}])`), ids[0]);
     assert.strictEqual(left, 35, `repaid in part: ${left} left`);
+    // Borrow on the ring at another farm's house: the household made short of the harvest, one sack-step less than it lacks asked
+    const name = await page.evaluate(() =>
+      window.__dbt(`(() => {
+        const me = st.households[st.pawns[played()].household], f = st.farmsteads[me.farmstead];
+        me.grain = { barley: VB['sim/hunger'].floorOf(st, me) };
+        const g = st.farmsteads.find((x) => x !== f && x.village === f.village && x.household !== null);
+        u2Fold(null); ui.at = g.house; centreOn(g.house); redraw('all'); return g.name; })()`),
+    );
+    await page.waitForTimeout(500);
+    const lend = page.locator('.u2-ract', { hasText: 'Borrow' }).first();
+    assert.match(await lend.innerText(), /Borrow \d+/, 'Borrow on the ring at another farm');
+    await lend.click();
+    await page.waitForSelector('.u2-fslider[data-of="borrow"]');
+    if (shot) await page.screenshot({ path: path.join(shot, 'borrow-ring.png') });
+    await page.locator('.u2-ract', { hasText: 'Borrow' }).first().click();
+    const T = JSON.parse(
+      await page.evaluate(() =>
+        window.__dbt(`JSON.stringify((planNow() || { tasks: [] }).tasks.filter((t) => t.kind === 'borrow'))`),
+      ),
+    );
+    assert.strictEqual(T.length, 1, `the loan asked is a task of the plan: ${JSON.stringify(T)}`);
+    assert(T[0].n >= 10 && T[0].n % 10 === 0, `whole sacks: ${T[0].n} (${name})`);
+    // the green's panel: Borrow of the village store
+    const green = await page.evaluate(() =>
+      window.__dbt(
+        `greenBorrow(st.villages[st.farmsteads[st.households[st.pawns[played()].household].farmstead].village])`,
+      ),
+    );
+    assert(
+      /data-hud="borrow"|alderman|in the plan/.test(green) || green === '',
+      `the green offers Borrow or says why not: ${green}`,
+    );
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log('browser-debts ok');
   } finally {

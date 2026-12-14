@@ -98,3 +98,68 @@ function giveView(i, g, id, hh, facts) {
     slider: { tile: i, max, stops: GIVE_STOPS, of: 'give' },
   });
 }
+// ======== borrowing: a loan of grain asked of another farm, or of the village store at its green (Kim, 14 Dec 2026) ========
+// Borrow on the ring at another farm's house: the walk there and the sacks asked, on the slider in sacks; a tap adds it to the plan, an
+// ordinary task (sim/borrowplan): a pawn walks there and the holder asks, as a head's loan is asked (sim/loans). The lender lends no more
+// than the household lacks to reach the harvest, so Borrow is offered only when it lacks a sack or more.
+const BORROW_STOPS = [10, 20, 30, 40, 50, 60, 80, 100];
+const borrowTask = (i) => (planNow() || { tasks: [] }).tasks.find((t) => t.kind === 'borrow' && t.site === i) || null;
+function borrowView(i, name, id, hh, facts, lender) {
+  if (!planNow()) return null;
+  const sack = Sim.LOAN.sack,
+    t = borrowTask(i);
+  if (t) {
+    facts.push({
+      k: 'borrow',
+      icon: actIcon('purse') + actIcon('queue'),
+      n: String(t.n),
+      label: 'A loan is in the plan',
+      why: `Asking ${name} for a loan of ${plural(t.n, 'ration')} of grain is in the plan.`,
+    });
+    return null;
+  }
+  const why = VB['sim/kinds'].goalWhy(st, id, 'borrow', i),
+    lack = Math.floor(Sim.loanLack(st, hh) / sack) * sack;
+  if (why || lack < sack) {
+    facts.push({
+      k: 'borrow',
+      icon: actIcon('no') + actIcon('purse'),
+      n: '',
+      label: 'No loan',
+      why: why
+        ? `${cap(plainWords(why))}.`
+        : 'Your household has enough grain to reach the harvest: nobody lends beyond that.',
+    });
+    return null;
+  }
+  const stops = BORROW_STOPS.filter((x) => x <= lack),
+    max = stops[stops.length - 1],
+    n = Math.max(sack, Math.min(max, ui.borrowAt && ui.borrowAt.tile === i ? ui.borrowAt.n : max));
+  facts.push({
+    k: 'borrowhow',
+    chip: false,
+    icon: actIcon('purse'),
+    why:
+      `Ask ${name} for a loan of grain: one of yours walks there to ask, and ${lender} answers. Repaid at the harvest with what ` +
+      `custom adds. Your household lacks ${plural(lack, 'ration')} to reach the harvest. Hold Borrow to choose how much.`,
+  });
+  const walk = walkHours(playedHouse().f.house, i);
+  return act({ hud: 'borrow', tile: i, n }, actIcon('purse'), `Borrow ${n}`, {
+    group: 'home',
+    say: `Ask ${name} for a loan of ${plural(n, 'ration')} of grain`,
+    go: true,
+    plan: true,
+    recipe: {
+      needs: [{ icon: actIcon('walk'), n: '' }],
+      gives: [{ icon: goodIcon('grain'), n }],
+      hours: 0,
+      ...(walk === undefined ? {} : { walk }),
+    },
+    slider: { tile: i, max, stops, of: 'borrow' },
+  });
+}
+// The lender's name at tile i: a farm's, or a village's store at its green.
+const borrowName = (i) => {
+  const v = st.villages.find((x) => x.green && x.center === i);
+  return v ? `${v.name}'s store` : giveName(i);
+};

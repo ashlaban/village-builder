@@ -651,7 +651,7 @@ function debtsOf(st: State, hh: Household) {
     }
   return out;
 }
-const PAGE = ['debtsOf', 'LOAN'] as const;
+const PAGE = ['debtsOf', 'LOAN', ['loanLack', 'lack']] as const;
 export {
   PAGE,
   debtsOf,
