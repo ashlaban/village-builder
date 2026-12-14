@@ -156,12 +156,12 @@ check(
   const bad = checkState(st).filter((m) => /salt|smoked|larder|ledger/.test(m));
   check(bad.length === 0, 'invariants: ' + bad.slice(0, 3).join('; '));
 }
-// a household with no spring in reach: nothing posted, searched once a year
+// a household with no spring in reach (and a herd, so it wants salt): nothing posted, searched once a year
 const far = st.liveHouseholds
   .map((id) => st.households[id])
   .find((h) => {
     const g = st.farmsteads[h.farmstead];
-    return g && VB['sim/hex'].hexSteps(w, g.house, spring) > SALT.reach + 2;
+    return g && h.herds.length > 0 && VB['sim/hex'].hexSteps(w, g.house, spring) > SALT.reach + 2;
   });
 if (far) {
   const g = st.farmsteads[far.farmstead],

@@ -143,7 +143,9 @@ const fetchJob = () => {
   A.start(st, b, j);
   let carried = false;
   for (let k = 0; k < 400 && sheaves() === b0; k++) {
-    if (b.job === j && b.load === n && !ours().some((x) => x.id === l.id)) carried = true;
+    // b, or another hand of the household on the field's haul goal posted again above (a household of three hands or more)
+    const by = hh.members.map((id) => st.agents[id]).find((x) => x && x.job && x.job.kind === 'haul' && x.load === n);
+    if (by && !ours().some((x) => x.id === l.id)) carried = true;
     Sim.advance(st, 0.1);
   }
   assert(carried, 'nobody carried the load from where it lay');
