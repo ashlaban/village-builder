@@ -349,6 +349,7 @@ function laneHTML(A, P) {
       hours: e && e.hours ? e.hours.mid : undefined,
       t0: pin ? pin.t0 : undefined,
       t1: pin ? pin.t1 : e ? e.ends : undefined,
+      frac: pin ? pin.frac : 0, // its share done: the green ring round its icon, as its pin's on the map
       steps: laneTaskSteps(t, e, lanePinId(t)), // its steps in order, done ones too (page/ui2lpop)
     };
     let r = '';

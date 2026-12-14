@@ -1,19 +1,19 @@
 // @sys sim/dig [material]: digging clay, bog iron and peat (VB-359, VB-367): the loads a deposit tile has left, bog iron growing back, and a household's
 import type { Household, State, World, Job, Agent, Farmstead } from '../types.ts';
-import type { Post } from './kinds.ts';
+import type { Post, GoalKind } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { DEPOSIT, ENDLESS } from '../world/geology.ts';
 import { YEAR_DAYS, DAY, PEAT, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
-import { targetOf } from './steps.ts';
+import { targetOf, plansIn, taskAt, goalGot } from './steps.ts';
 import { bfs } from './hex.ts';
-import { passable } from './walking.ts';
+import { passable, reachTiles } from './walking.ts';
 import { isOutland } from './territory.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
-import { jobs } from './tasks.ts';
+import { jobs, goals } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -167,6 +167,55 @@ function digSite(st: State, hh: Household, f: Farmstead): { tile: number; good: 
     if (g !== 'peat' && at[g] >= 0 && (!best || Stores.heldOf(hh, g) < Stores.heldOf(hh, best))) best = g;
   return best ? { tile: at[best], good: best } : null;
 }
+// ---- digging as a task of the plan (Kim, 14 Dec 2026: "Fix it!", an act on any tile with clay, bog iron or peat, as Fell is on any
+// forest: the action always there, the want the head's; n loads dug there, each a trip of the kind dig, carried home) ----
+const DIGGING_MAX = 20;
+const digKey = (hid: number, tile: number) => `dig:h${hid}:${tile}`; // the rule's own key at that tile: one job, whoever posts it
+// Why household hh of farm f may not dig at tile t, or null: a deposit it digs with loads left, ground it may dig, within DIG.reach steps.
+function digWhy(st: State, hh: Household, f: Farmstead, t: number) {
+  if (!goodOf(st.w, t)) return 'there is no clay, bog iron or peat here';
+  if (left(st, t) <= 0) return 'it is dug out';
+  if (!mayDig(st, hh, f, t)) return "it is another's land";
+  if (!reachTiles(st.w, f.house, DIG.reach).includes(t)) return `it lies beyond ${DIG.reach} steps of the house`;
+  return null;
+}
+// The digging tasks of household hid's members' plans with loads left.
+const diggingTasks = (st: State, hid: number) =>
+  plansIn(st, hid).flatMap((pp) =>
+    pp.tasks.filter(
+      (t) => t.key === undefined && t.kind === 'digging' && t.n !== undefined && t.got !== undefined && t.got < t.n,
+    ),
+  );
+const diggingGoal: GoalKind = {
+  noun: 'digging',
+  mark: null,
+  kinds: ['dig'],
+  which: ['dug', 'gone'],
+  keyed: true,
+  args: (g) => {
+    const n = g.n === undefined || g.n === null ? 1 : g.n;
+    return Number.isInteger(n) && n >= 1 && n <= DIGGING_MAX
+      ? { n, got: 0 }
+      : `cannot plan ${g.n} loads of digging (1 to ${DIGGING_MAX})`;
+  },
+  at: (st: State, hid: number, tile: number, task) => {
+    const hh = st.households[hid],
+      f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+    if (!f || hh.dissolved || !goodOf(st.w, tile)) return null;
+    const t = task || taskAt(st, hid, 'digging', tile);
+    return { f, hh, tile, n: t ? t.n : 1, got: t ? t.got : 0 };
+  },
+  none: (tile: number) => `there is no clay, bog iron or peat at ${tile}`,
+  why: (st: State, { f, hh, tile }) => digWhy(st, hh, f, tile),
+  steps: (st: State, hid: number, { tile, n, got }) =>
+    got < n ? [{ kind: 'dig', n: n - got, from: -Infinity, keys: [digKey(hid, tile)] }] : [],
+  gone: (st: State, { n, got, tile }) => (got >= n ? 'dug' : left(st, tile) <= 0 ? 'gone' : null),
+  deadline: () => null,
+  hold: () => null,
+  // the plan asks its head at once for a trip it would post but has not, so a task added is dug the same day
+  ask: (st: State, hid: number, task) => !!task && !st.jobs.has(digKey(hid, task.site)),
+};
+goals('sim/dig', { digging: [diggingGoal, 2095] });
 // The job kind (sim/kinds registers it as KINDS.dig; its fields are described there): a load a trip, carried home, in the slack.
 const KIND = {
   verb: 'Digging',
@@ -193,10 +242,17 @@ const KIND = {
   // meanwhile, or the stock is full); a trip of peat brings ECON.woodPerTrip units, as a firewood trip does
   make: (st: State, a: Agent, j: Job, frac: number, hh: Household) => {
     if (!dugGood(j.good)) throw new Error('sim/dig: a digging job names no dug good');
-    a.load = wants(st, hh, j.good) && digLoad(st, j.site) ? (j.good === 'peat' ? st.ECON.woodPerTrip : 1) : 0;
+    const planned = !!taskAt(st, hh.id, 'digging', j.site); // a task of the plan digs whatever the stock (Kim: the want is the head's)
+    a.load =
+      (planned || wants(st, hh, j.good)) && digLoad(st, j.site) ? (j.good === 'peat' ? st.ECON.woodPerTrip : 1) : 0;
   },
   // the household's digging ground: the nearest tile within reach of the good it holds fewest loads of, while it wants one
   available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
+    // the trips of the digging tasks of its plans, at each task's tile while it may be dug
+    for (const x of diggingTasks(st, hh.id)) {
+      const good = goodOf(st.w, x.site);
+      if (good && digWhy(st, hh, f, x.site) === null) post(digKey(hh.id, x.site), x.site, { farm: f, good });
+    }
     const at = digSite(st, hh, f);
     if (at) post(`dig:h${hh.id}:${at.tile}`, at.tile, { farm: f, good: at.good });
   },
@@ -211,9 +267,10 @@ M_sim_methods.trip(KIND, 'earth', {
       if (!dugGood(j.good)) throw new Error('sim/dig: a digging job names no dug good');
       Stores.dug(st, hh, j.good, a.load);
     }
+    if (j.key === digKey(hh.id, j.site)) goalGot(st, hh.id, 'digging', j.site); // a load of a digging task counted on it
   },
 });
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = [['depositLeftNow', 'left']] as const;
 jobs('sim/dig', { dig: KIND }, { dig: [500, ['farmAfterPlans', 150]] });
-export { DIG, KIND, GOODS, DUG, goodOf, left, digLoad, mayDig, wants, digSite, X_PAGE as PAGE };
+export { DIG, DIGGING_MAX, KIND, GOODS, DUG, goodOf, left, digLoad, mayDig, wants, digSite, X_PAGE as PAGE };

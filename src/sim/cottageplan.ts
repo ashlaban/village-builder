@@ -1,4 +1,4 @@
-// @sys sim/cottageplan [material]: the cottage as stages of a plan (foundation, walls, roof), a plot's after its clearing (sim/expansion; a
+// @sys sim/cottageplan [material]: the cottage as stages of a plan (foundation, walls, hearth, roof), a plot's after its clearing (sim/expansion; a
 import type { State, Farmstead, ProjectPlan, OwnerRef, PlanStep, SiteStage } from '../types.ts';
 import type { FarmSite } from './sites.ts';
 import { BUILD } from './rules.ts';
@@ -14,8 +14,11 @@ declare module './events.ts' {
 }
 // farm's own cottage is its site's, sim/sites, VB-1937): the stages' steps, the walls' timber (VB-328), and a stage finished
 
-const COTTAGE = ['foundation', 'walls', 'roof'],
-  COTTAGE_HOURS: Record<string, number> = { foundation: 30, walls: 60, roof: 30 }; // stages in order; hours as in KINDS
+// the stages at the house in order, and their hours, from the cottage's row of BUILD.house (VB-2164: one table)
+const COTTAGE = ['foundation', 'walls', 'hearth', 'roof'],
+  COTTAGE_HOURS: Record<string, number> = Object.fromEntries(
+    COTTAGE.map((k) => [k, BUILD.house.cottage[k as 'walls']]),
+  );
 // The village a plot lies in (sim/expansion: `village` on every plot made since VB-255; a village's plot without it, its holder's).
 const villageOf = (p: ProjectPlan) => (p.village !== undefined ? p.village : p.holder.id);
 // A plan's walls step, by its kind (a plot's clearing, then COTTAGE's stages, each a step of that kind):
@@ -44,6 +47,7 @@ const cottageSteps = (house: number) =>
 // farmstead and household.
 function finishCottageStage(st: State, plan: ProjectPlan) {
   const k = plan.steps[plan.open];
+
   if (k.kind === 'walls') k.wood = (k.wood ?? 0) - BUILD.timber; // the walls took their timber (VB-328)
   st.biomeDirty.add(k.place);
   // a plot's stages are drawn with its village (page/settlement, VB-442)

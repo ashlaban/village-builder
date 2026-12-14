@@ -674,7 +674,12 @@ module.exports = function check(st, bad, $) {
     if (!nums.every((n, i) => Number.isInteger(n) && n >= 0 && (i === 0 || n !== nums[i - 1])))
       bad.push(`villages[${v.id}]: plots numbered ${nums}`);
     for (const pl of live) {
-      if (pl.what !== 'plot' || pl.steps.length !== 4 || !pl.steps[0].places || !within(pl.steps[2].wood, -1e5, 1e5))
+      if (
+        pl.what !== 'plot' ||
+        pl.steps.length !== 1 + VB['sim/cottageplan'].COTTAGE.length ||
+        !pl.steps[0].places ||
+        !within(pl.steps[2].wood, -1e5, 1e5)
+      )
         bad.push(`villages[${v.id}]: plot ${pl.plot} shape`);
       if (pl.to !== null && !st.pawns[pl.to]) bad.push(`villages[${v.id}]: plot ${pl.plot} allotted to nobody`);
     }

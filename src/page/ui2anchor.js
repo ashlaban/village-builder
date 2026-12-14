@@ -86,6 +86,7 @@ function anchorMark(hh, f) {
         facts: body.facts || [],
         slot: 'ainfo',
         words: listed ? listed.list : undefined,
+        body: body.extra || '',
         down: P.down,
       });
   return {
@@ -100,7 +101,8 @@ function anchorMark(hh, f) {
 // its icon, its name, its unit's icon (Kim: units as small icons) and the unit's name for the screen reader and the words.
 const STORE_GOODS = [
   { k: 'food', icon: 'grain', name: 'Food', unitIcon: () => goodIcon('meals'), unit: 'rations' },
-  { k: 'fuel', icon: 'wood', name: 'Firewood', unitIcon: () => goodIcon('wood'), unit: 'measures' }, // a load home is Sim.ECON.woodPerTrip
+  // a load is one unit (Kim, 14 Dec 2026); a trip home brings Sim.ECON.woodPerTrip
+  { k: 'fuel', icon: 'wood', name: 'Firewood', unitIcon: () => goodIcon('wood'), unit: 'loads' },
   { k: 'hay', icon: 'hay', name: 'Hay', unitIcon: () => goodIcon('cart'), unit: 'loads' },
 ];
 // The year's four seasons as one icon: a wheel in quarters, the unit a store's chip counts in.
@@ -449,5 +451,22 @@ function anchorGreen(v) {
       ? { k: 'well', icon: actIcon('water'), n: '', label: 'A well', why: 'The green has its well.' }
       : null,
   ].filter(Boolean);
-  return { title: v.name, facts };
+  return { title: v.name, facts, extra: greenBorrow(v) };
+}
+// Borrow of the village's store at its green (Kim, 14 Dec 2026: Borrow on the village's tile), for the played holder of a farm of this
+// village: the sacks it lacks to reach the harvest, at most BORROW_STOPS' last, a task of the plan (sim/borrowplan); or why not, or ''.
+function greenBorrow(v) {
+  const id = st.player && st.player.pawn,
+    hh = id !== null && id !== undefined ? playedHouse().hh : null;
+  if (!hh || hh.holder !== id || !planNow() || st.farmsteads[hh.farmstead].village !== v.id) return '';
+  if (borrowTask(v.center)) return `<p class="u2-anote">${actIcon('purse')} A loan of the store is in the plan.</p>`;
+  const why = VB['sim/kinds'].goalWhy(st, id, 'borrow', v.center),
+    sack = Sim.LOAN.sack,
+    n = Math.min(BORROW_STOPS[BORROW_STOPS.length - 1], Math.floor(Sim.loanLack(st, hh) / sack) * sack);
+  if (why) return `<p class="u2-anote">${actIcon('no')} ${esc(cap(plainWords(why)))}.</p>`;
+  if (n < sack) return '';
+  return (
+    `<div class="u2-row2"><button type="button" class="u2-chip" data-hud="borrow" data-tile="${v.center}" data-n="${n}">` +
+    `${actIcon('purse')} Borrow ${n}</button></div>`
+  );
 }

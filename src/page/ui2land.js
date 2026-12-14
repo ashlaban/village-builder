@@ -346,6 +346,9 @@ function placeView(i, id, hh, f) {
     title = g.name;
     const give = giveView(i, g, id, hh, facts);
     if (give) acts.push(give);
+    const to = st.households[g.household],
+      lend = borrowView(i, g.name, id, hh, facts, to.holder !== null ? st.pawns[to.holder].given : 'they');
+    if (lend) acts.push(lend);
   } else {
     title = VB['world/biomes'].BIOMES[w.biome[i]].name;
     if (V.tiles.field === i || V.tiles.meadow === i)
@@ -422,7 +425,7 @@ function placeView(i, id, hh, f) {
   if (i !== f.house) {
     const fell = woodActs(i, f, facts);
     if (fell) acts.push(fell);
-    for (const of of ['fish', 'hunt']) {
+    for (const of of ['fish', 'hunt', 'dig']) {
       const a = tripActs(of, i, facts);
       if (a) acts.push(a);
     }
@@ -497,7 +500,7 @@ function placeView(i, id, hh, f) {
   if (fi < 0) body = bandHTML(band) + body; // a field's pin is said by its own group
   const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
   if (cv) return { ...cv, acts };
-  return { name: title, body: body + placeList(i), facts, acts };
+  return { name: title, body: body + placeList(i, f.village), facts, acts };
 }
 function landMarks(id, hh, f) {
   if (!needsRead('marks')) return;
@@ -527,6 +530,9 @@ function landMarks(id, hh, f) {
       JSON.stringify(ui.cull || 0),
       ui.ainfo,
       ui.dinfo,
+      ui.planOff ? 'off' : 'on', // the plan's pins follow the plan strip's button (Kim, 14 Dec)
+      ui.lpop || '',
+      ui.lanePins ? [...ui.lanePins.map.values()].map((p) => Math.round(p.frac * 100)).join() : '', // the pins' progress rings
       overlayOn ? overlayOn.id : '',
       JSON.stringify(alertsNow(hh, f).map((x) => [x.level, x.fix])),
       occOn()
@@ -565,16 +571,25 @@ function landMarks(id, hh, f) {
         why: `Marked for the next ${what === 'field' ? 'field' : 'hay meadow'}: nothing is begun here yet.`,
       });
   // the plan's pins: each queued job at its tile, its place in the queue at one shoulder and the days until it is done at the other;
-  // a tile shows one pin, the plan's before the field's
+  // a tile shows one pin, the plan's before the field's. Shown while the plan strip is (Kim, 14 Dec: "the plan as shown in the landscape
+  // should be easily toggleable; show it when the plan is shown"), put away with it by its button; a tap opens the task's panel in the strip.
   const A = Sim.agenda(st, st.player.pawn),
     planned = new Map();
   const P = planNow(),
-    list =
-      P && P.tasks.length
+    list = ui.planOff
+      ? []
+      : P && P.tasks.length
         ? P.tasks.map((t) => ({ ...t, e: taskEntry(A, t) }))
         : A
           ? A.queue.map((e) => ({ ...e, e }))
           : [];
+  // a task's share done, as the plan strip's pin of it holds it (page/ui2pins): a green ring round the pin (Kim, 14 Dec)
+  const done = (t) => {
+    const p = ui.lanePins && ui.lanePins.map.get(lanePinId(t));
+    return p ? p.frac : 0;
+  };
+  // the pin of the task whose panel is open in the strip is ringed as its bar is
+  const sel = (k) => (ui.lpop && (ui.lpop === `t:${k}` || ui.lpop.startsWith(`t:${k}@`)) ? ' sel' : '');
   list.forEach((t, k) => {
     if (t.site < 0 || !t.kind || planned.has(t.site) || t.site === ui.at) return;
     const days = t.e && Number.isFinite(t.e.ends) ? daysTo(t.e.ends) : '',
@@ -587,23 +602,25 @@ function landMarks(id, hh, f) {
     if (d) {
       const left = daysTo(d.t);
       planned.set(t.site, {
-        why: `${kindName(t.kind)} is number ${k + 1} in the plan (the square); ${fmtDays(left)} left to sow (the round number).`,
+        why: `${kindName(t.kind)} is number ${k + 1} in the plan; ${fmtDays(left)} left to sow (the round number).`,
         id: `q${t.site}`,
         tile: t.site,
-        cls: `u2-round plan ${v === 'late' ? 'v2' : 'v1'}`,
-        html: roundIcon(taskIcon(t), fmtDays(left, 'icon'), k + 1),
+        task: P && P.tasks.length ? k : undefined,
+        cls: `u2-round plan ${v === 'late' ? 'v2' : 'v1'}${sel(k)}`,
+        html: progRing(done(t)) + roundIcon(taskIcon(t), fmtDays(left, 'icon')), // the ring under the badge
       });
       return;
     }
     planned.set(t.site, {
       why:
-        `${kindName(t.kind)} is number ${k + 1} in the plan (the square).` +
+        `${kindName(t.kind)} is number ${k + 1} in the plan; the green ring is its share done.` +
         (days === '' ? '' : ` It is done in about ${fmtDays(days)} (the round number).`) +
         (v ? ` It is ${v === 'late' ? 'too late' : v} for what it must be ready for.` : ''),
       id: `q${t.site}`,
       tile: t.site,
-      cls: `u2-round plan ${toneCls(t.e && VERDICT_TONE[entryVerdict(t.e)])}`,
-      html: roundIcon(taskIcon(t), days === '' ? '' : fmtDays(days, 'icon'), k + 1),
+      task: P && P.tasks.length ? k : undefined,
+      cls: `u2-round plan ${toneCls(t.e && VERDICT_TONE[entryVerdict(t.e)])}${sel(k)}`,
+      html: progRing(done(t)) + roundIcon(taskIcon(t), days === '' ? '' : fmtDays(days, 'icon')),
     });
   });
   // a window that presses with nothing in the plan for it: a red pin with the days left, before the field's own
@@ -660,7 +677,7 @@ function landMarks(id, hh, f) {
       })(),
     });
   marks.push(...occPins()); // a gathering's event mark, over its people (page/ui2occ)
-  ui.pins = marks.map(({ id: mark, tile, cls, html, why }) => ({ mark, tile, cls, html, why: why || '' }));
+  ui.pins = marks.map(({ id: mark, tile, cls, html, why, task }) => ({ mark, tile, cls, html, why: why || '', task }));
   const panel = anchorMark(hh, f);
   if (panel) marks.push(panel);
   // the Yield overlay's labels, under the pins (page/yields)
@@ -681,6 +698,21 @@ function ringNear(sx, sy) {
     sy <= Math.max(...bs.map((r) => r.bottom)) + m
   );
 }
+// A tap on a plan task's pin (Kim, 14 Dec): the task's panel unfolds in the plan strip, at its bar on the lane it is drawn on (the
+// played pawn's or the unassigned row first, else the first member's it is given to), the strip scrolled to the bar if need be; a second
+// tap shuts it. The map stays where it is (Kim: it moves only on a drag or a zoom), and the tile's callout is not opened: a tap on the
+// tile beside the pin opens that. false when the strip shows no bar of it.
+function planPinTap(i) {
+  const bars = u2.ahead.hidden ? [] : [...u2.ahead.querySelectorAll(`[data-lp="t:${i}"], [data-lp^="t:${i}@"]`)];
+  if (!bars.length) return false;
+  const key = bars[0].dataset.lp;
+  ui.lpop = ui.lpop === key ? null : key;
+  ui.lhands = ui.lstep = ui.pc = null;
+  ui.aheadHTML = '';
+  if (ui.lpop) bars[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  redraw('plan', 'marks');
+  return true;
+}
 // A tap on the map, in play: the tile's callout opens at it; the same tile again, or water far from land, shuts it.
 function mapTap(sx, sy) {
   const { id, f } = playedHouse();
@@ -694,6 +726,7 @@ function mapTap(sx, sy) {
   // among the open ring's acts, a mark under the ring is not tapped (the playtest of 30 Nov: a near miss on the ring opened the stores
   // gauge under it); the tile under the finger is
   if (pin && ui.at >= 0 && pin.tile !== ui.at && ringNear(sx, sy)) pin = null;
+  if (pin && pin.task !== undefined && planPinTap(pin.task)) return true;
   const i = pin ? pin.tile : loc(...toWorld(sx, sy), [0, 0]);
   if (anchorTap(pin, i, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
   ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;

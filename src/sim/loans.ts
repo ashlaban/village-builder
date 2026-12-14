@@ -617,7 +617,44 @@ Obligations.kind('loan', {
     else log(st, `${nameOf(st, hh)} d${text}.`, { kind: 'loanDefaulted', pawn: null, ...atHousehold(st, hh) });
   },
 });
+// ---- the household's obligations, for the page's Obligations tab (Kim, 14 Dec 2026: repaid from an "Obligations" tab of the pawn menu) ----
+// What household hh owes and is owed, live: [{id, kind, as ('debtor' | 'creditor'), with (the other party's name), left, unit ('rations' |
+// 'days' | 'hours'), status, due (the hour, or null once defaulted), pay (for a loan it owes: what it can repay now, its grain above its
+// floor; else 0)}], what it owes first, then the oldest first.
+function debtsOf(st: State, hh: Household) {
+  if (!hh || hh.dissolved) return [];
+  const out = [];
+  for (const as of ['debtor', 'creditor'] as const)
+    for (const o of Obligations.due(st, { type: 'household', id: hh.id }, as)) {
+      if (!Obligations.isLive(o) || Obligations.left(o) <= 1e-9) continue;
+      const other = as === 'debtor' ? o.creditor : o.debtor,
+        name =
+          other.type === 'village'
+            ? `${st.villages[other.id].name}'s store`
+            : other.type === 'household'
+              ? st.households[other.id].farmstead === null
+                ? 'a household'
+                : st.farmsteads[st.households[other.id].farmstead].name
+              : st.pawns[other.id].given;
+      out.push({
+        id: o.id,
+        kind: o.kind,
+        source: o.source ?? null,
+        as,
+        with: name,
+        left: Obligations.left(o),
+        unit: Obligations.measureOf(o),
+        status: o.status,
+        due: o.status === 'defaulted' ? null : o.due,
+        pay: as === 'debtor' && o.kind === 'loan' ? canPay(st, hh, o) : 0,
+      });
+    }
+  return out;
+}
+const PAGE = ['debtsOf', 'LOAN', ['loanLack', 'lack']] as const;
 export {
+  PAGE,
+  debtsOf,
   LOAN,
   borrow,
   borrowSeed,
