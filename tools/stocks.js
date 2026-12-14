@@ -749,6 +749,8 @@ function storeCalls(mod, src, fns) {
   })(fns.ast);
   return calls;
 }
+// The goods a household keeps in a field of their own (the rest in household.goods, by name; sim/goods `store`).
+const OWN_FIELD = new Set(['wood', 'timber', 'peat', 'hay', 'meals', 'flour']);
 // Reads of grain through Stores.grainOf (VB-347: the one reader of a store's grain): a village's when its argument names a village.
 function grainReads(ast, src) {
   const out = [];
@@ -769,6 +771,14 @@ function grainReads(ast, src) {
       });
       if (text === 'o.from') out.push({ field: 'household.grain', line: node.loc.start.line }); // a gift's giver: either
     }
+    // a household's store read through sim/stores' questions: heldOf/freeOf(…, 'good') its good's field, fuelFree the wood and the peat
+    const fn = node.type === 'CallExpression' && c ? (c.type === 'MemberExpression' ? c.property.name : c.name) : null;
+    if (fn === 'heldOf' || fn === 'freeOf') {
+      const g = node.arguments[fn === 'heldOf' ? 1 : 2];
+      if (g && g.type === 'Literal' && typeof g.value === 'string')
+        out.push({ field: 'household.' + (OWN_FIELD.has(g.value) ? g.value : 'goods'), line: node.loc.start.line });
+    } else if (fn === 'fuelFree')
+      for (const f of ['household.wood', 'household.peat']) out.push({ field: f, line: node.loc.start.line });
     for (const [k, v] of Object.entries(node)) {
       if (k === 'loc') continue;
       if (Array.isArray(v)) v.forEach(walk);
