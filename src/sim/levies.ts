@@ -1023,12 +1023,13 @@ VB.counter(
 // season, whatever is still owed. The window: from today to the season's last day, within the levy's term.
 // The most days of levy o its levier calls at summer's turn (its terms' summer: a torp's, its own harvest; else no cap).
 const summerCap = (o: DaysObligation) => (o.terms.summer ?? Infinity) as number;
-// The hours the outer levies owed household hh (the sources asked by season, ASKED) can still bring its season of c: their whole days
-// not yet called, a day OUTER.hours, a summer's capped (summerCap). Called first where its season does not fit (ask, below; fit counts them).
+// The hours the outer levies owed household hh (the sources asked by season, ASKED, a debt's days among them: Kim, 12 Dec 2026, the
+// creditor calls them in) can still bring its season of c: their whole days not yet called, a day OUTER.hours, a summer's capped
+// (summerCap). Called first where its season does not fit, before help is asked or a servant taken (ask, below; fit counts them).
 function owedHours(st: State, hh: Household, c: Cal) {
   let h = 0;
   for (const o of Obligations.due(st, hhRef(hh.id), 'creditor', 'days') as DaysObligation[]) {
-    if (!ASKED.has(o.source) || o.source === 'debt') continue;
+    if (!ASKED.has(o.source)) continue;
     const free = Math.ceil(Obligations.left(o) - 1e-9) - Math.min(o.asked || 0, Obligations.left(o));
     h += Math.max(0, Math.min(free, c.season === 1 ? summerCap(o) : free)) * OUTER.hours;
   }
@@ -1062,7 +1063,10 @@ function ask(st: State, hh: Household, c: Cal) {
       n.set(o.id, Math.min(whole(o), summer ? summerCap(o) : Infinity)); // a torp's: a project under way (Kim, 5 Dec), a harvest capped (7 Dec)
     else if (o.source === 'debt') n.set(o.id, Math.min(whole(o), Math.ceil(o.owes.days / 4 - 1e-9)));
   }
-  const shared = L.filter((o: DaysObligation) => o.source !== 'debt');
+  // the days owed the household itself, a debt's too, called a day at a time while its season is short (a village store's debts, which
+  // the alderman asks for the village, are not his household's to call); a debt's quarter already called counts against the shortfall
+  const shared = L.filter((o: DaysObligation) => o.creditor.kind === 'household' && o.creditor.id === hh.id);
+  if (!summer) for (const o of shared) if (o.source === 'debt') short -= got(o);
   while (!summer && short > 0) {
     let best = null;
     for (const o of shared) if (got(o) < whole(o) && (!best || whole(o) - got(o) > whole(best) - got(best))) best = o;
@@ -1082,28 +1086,37 @@ function ask(st: State, hh: Household, c: Cal) {
 }
 on('seasonJudged', 'sim/levies', (st: State, d) => ask(st, d.hh, d.c));
 // The morning's work left undone at home (sim/day undone; Kim, 7 Dec: the hands owed are part of the head's planning): the head of
-// household hh calls one more day of each torp levy owed it, where every day it called is named, days are left uncalled (a summer's
-// capped), and a day of that work is worth more to it, in days of survival (the task's urgency over VALUE.scale, its hours up to a day's),
-// than keeping the day would cost the torp, the day after the notice (costOf, as days of its food). The torp names it at the notice.
+// household hh calls one more day of each torp or debt levy owed it, where every day it called is named and days are left uncalled (a
+// summer's capped). A torp's where a day of that work is worth more to it, in days of survival (the task's urgency over VALUE.scale,
+// its hours up to a day's), than keeping the day would cost the torp, the day after the notice (costOf, as days of its food); a debt's
+// whatever the day costs the debtor, as owed (Kim, 12 Dec 2026: work at risk, the creditor calls them in). Named at the notice.
 on('dayUndone', 'sim/levies', (st: State, d) => {
   const c = d.c,
     last = c.day - c.sday + SEASON_DAYS - 1,
     gain = (d.urgency / VALUE.scale) * Math.min(d.hours, OUTER.hours);
   for (const o of Obligations.due(st, hhRef(d.hh.id), 'creditor', 'days') as DaysObligation[]) {
-    if (o.source !== 'torp' || (o.asked || 0) > o.named.length) continue;
+    if ((o.source !== 'torp' && o.source !== 'debt') || (o.asked || 0) > o.named.length) continue;
     const whole = Math.ceil(Obligations.left(o) - 1e-9),
       n = Math.min(whole, c.season === 1 ? summerCap(o) : whole),
       end = Math.min(last, Math.floor((o.due - 1) / DAY));
     if ((o.asked || 0) >= n || end < c.day + OUTER.notice) continue;
     const them = st.households[o.debtor.id];
-    if (!(gain > foodDays(st, them, costOf(st, them, c.day + OUTER.notice)))) continue;
-    VB.count.torpCalled++;
+    if (o.source === 'torp' && !(gain > foodDays(st, them, costOf(st, them, c.day + OUTER.notice)))) continue;
+    if (o.source === 'torp') {
+      VB.count.torpCalled++;
+    } else {
+      VB.count.debtCalled++;
+    }
     Obligations.setLevy(st, o.id, { window: [c.day, end], asked: (o.asked || 0) + 1 });
   }
 });
 VB.counter(
   'torpCalled',
   "Torp days called one at a time by the home farm's morning, for work its hands leave undone (sim/levies)",
+);
+VB.counter(
+  'debtCalled',
+  "Debt days called one at a time by the creditor's morning, for work its hands leave undone (sim/levies; Kim, 12 Dec 2026)",
 );
 // A head's project taken (sim/projectmenu, Kim 6 Dec): its household's torp days still uncalled are called at once, to the season's end.
 on('headTookProject', 'sim/levies', (st: State, d) => {
