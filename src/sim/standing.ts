@@ -14,6 +14,9 @@ const onJourney = (a: Agent) => !!a.journey;
 const restingOnRoad = (a: Agent) => a.journey === 'rest';
 // Its wait (a pastime, a talk, a rest) still runs: nothing new is offered it before the wait ends.
 const waiting = (st: State, a: Agent) => a.idleUntil > st.t;
+// Its wait runs to game time `until` or past it (a talk may lengthen a wait, never shorten it): the wait is still the one set to end
+// then, not a shorter one set since (a rest abed after an illness).
+const waitsTill = (a: Agent, until: number) => a.idleUntil >= until - 1e-9;
 // The head's call it is answering (the task's key and the hour it was called), or undefined.
 const callOf = (a: Agent) => a.calledTo;
-export { goingHome, onJourney, restingOnRoad, waiting, callOf };
+export { goingHome, onJourney, restingOnRoad, waiting, waitsTill, callOf };

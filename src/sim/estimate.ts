@@ -3,7 +3,9 @@ import type { Household, Job, State, HouseholdPlan, PawnTask, RecordStep, Task }
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { HUNGER, HEALTH, HERD, FIELDS, DAY, cal } from './rules.ts';
+import { HUNGER, HEALTH, HERD, FIELDS, DAY, TRAVEL, cal } from './rules.ts';
+import { crow } from './routes.ts';
+import { bestCart } from './carts.ts';
 import { says } from './methods.ts';
 import { CROPS } from './crops.ts';
 import { workRate } from './roles.ts';
@@ -46,6 +48,10 @@ M_sim_eventkinds.eventKinds('sim/estimate', {
 //   The range's spread either way is the root of the sum of each part's square over 3 (each part read as uniform within its reach): the
 //   mishaps no judgement foresees, the lean's reach (Traits.HEAD.bias × (1 - skill): the head does not know its own lean), and the
 //   parts of the causes not reckoned with.
+//   miss (Kim, 14 Dec): the spread of a head's miss on a task of 2 hours, normal, growing with the root of the hours: at2h hours for a
+//   middling head (75% of tasks within half an hour), twice that for the poorest, half for the best (times 2^(1 - 2 skill)). The work's
+//   own luck (mishaps, hunger, a hand's pace) already makes `floor` (measured 14 Dec: founders, 4 seeds, about 70% within half an hour),
+//   so a head's own error adds only what its spread lacks above the floor: none for a middling head or a better one (docs/tuning.md).
 const ESTIMATE = Object.freeze({
   reckons: Object.freeze([
     Object.freeze(['health', 0.25] as const),
@@ -59,6 +65,7 @@ const ESTIMATE = Object.freeze({
   }),
   claims: 0.8,
   z: 1.28,
+  miss: Object.freeze({ at2h: 26 / 60, floor: 26 / 60 }),
 });
 // The words a cause is told by, when it was not reckoned with (the record's line).
 const WORDS = Object.freeze({
@@ -106,12 +113,61 @@ const normOf = (st: State, j: Task) => {
 // The task's work left as the judgement r of lean l sees it, in hours of a hand at the norm, and the share of it seen done: its hours as
 // reckoned (the crop's size, or a normal crop's), times the lean, the centre moving to the truth as the work goes on in proportion to
 // the share done (progress so far is seen, and exact).
-function workLeft(st: State, j: Task, r: Record<string, boolean>, l: number) {
+// A job that goes on load after load (its kind's `loads`) wants as many loads again after the one under way (Kim, 14 Dec: the plan
+// counts every step).
+function workLeft(st: State, j: Task, r: Record<string, boolean>, l: number, who: number | null = null, s = 0.5) {
   const done = doneOf(st, j),
-    believed = (r.size ? hoursOf(j) : normOf(st, j)) * l,
+    once = (r.size ? hoursOf(j) : normOf(st, j)) * l,
+    miss = missOf(st, who, s, j, once * loadsOf(st, j)),
+    believed = once * miss,
     f = believed > 0 ? Math.min(1, done / believed) : 1,
     total = believed * (1 - f) + hoursOf(j) * f;
-  return { work: Math.max(0, total - done), f };
+  return { work: Math.max(0, total - done) + (loadsOf(st, j) - 1) * believed, f, miss };
+}
+// ---- the head's own miss (Kim, 14 Dec) ----
+// The share of its spread a head of skill s adds to the work's own luck (ESTIMATE.miss), in hours on a task of 2 hours: the root of what
+// its spread lacks above the floor.
+const addedMiss = (s: number) => {
+  const M = ESTIMATE.miss,
+    spread = M.at2h * 2 ** (1 - 2 * s);
+  return Math.sqrt(Math.max(0, spread * spread - M.floor * M.floor));
+};
+// A whole number from a string (FNV-1a), for the miss below: the same task, looker and game day give the same number.
+function hashOf(text: string) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+// The factor pawn `who` of skill s misjudges task j's `hours` of work by: 1 + a normal draw times its added spread (addedMiss) at the
+// root of the hours over 2, over the hours; at least a quarter. Drawn from the task's key, the looker and the game day, not from a stream
+// (principle "The future is someone's estimate": a view writes nothing), so the head's day and its timetable read the same miss all day.
+function missOf(st: State, who: number | null, s: number, j: Task, hours: number) {
+  const add = addedMiss(s);
+  if (!(add > 0) || who === null || !(hours > 0) || j.key === undefined) return 1;
+  const h = hashOf(`${j.key}|${who}|${Math.floor(st.t / DAY)}`),
+    u1 = ((h & 0xffff) + 0.5) / 65536,
+    u2 = ((h >>> 16) + 0.5) / 65536,
+    z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  return Math.max(0.25, 1 + (z * add * Math.sqrt(hours / 2)) / hours);
+}
+// The loads job j still wants, the one under way counted (its kind's `loads`; one where the kind does not say, or for a task not posted);
+// a kind that says only what it carries works a load a trip (tripsOf).
+function loadsOf(st: State, j: Task) {
+  const K = KINDS[j.kind];
+  if (j.key === undefined || st.jobs.get(j.key) !== j) return 1;
+  if (K.loads) return Math.max(1, K.loads(st, j as Job));
+  return K.carried ? tripsOf(st, j as Job).trips : 1;
+}
+// The trips job j still takes home and their pace laden, as its head reckons them (Kim, 14 Dec): what its kind says it carries over the
+// household's best cart's load (an ox cart's TRAVEL.cart, else a hand cart's TRAVEL.hand; no more than the kind's tripMost), else a back
+// load (TRAVEL.load), at the cart's pace or a laden walker's (TRAVEL.pace); a kind that does not say what it carries, a trip a load.
+function tripsOf(st: State, j: Job) {
+  const K = KINDS[j.kind],
+    hh = j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null,
+    { load: cart, pace } = hh ? bestCart(hh) : { load: 0, pace: TRAVEL.pace.back };
+  if (!K.carried) return { trips: K.loads ? Math.max(1, K.loads(st, j)) : 1, pace };
+  const cap = Math.max(TRAVEL.load, Math.min(cart || TRAVEL.load, K.tripMost ?? Infinity));
+  return { trips: Math.max(1, Math.ceil(K.carried(st, j) / cap - 1e-9)), pace };
 }
 // The rate a judgement r believes hand id works task j at, an hour: its role and age; its hunger and health, if reckoned; its skill at
 // the kind's type, if reckoned; and what every judgement knows (known).
@@ -159,11 +215,12 @@ const unseenOf = (r: Record<string, boolean>) => ESTIMATE.reckons.filter(([k]) =
 // ---- read ----
 // Pawn id's estimate of task j (principle "The future is someone's estimate": whose estimate it is): the hours its work left takes with `hands`
 // (pawn ids; by default its hands at work, else id alone), {lo, mid, hi, unseen (the causes not reckoned with, in the order of
-// ESTIMATE.reckons), work (the work left, in hours of a hand at the norm)}. Nothing written.
+// ESTIMATE.reckons), work (the work left, in hours of a hand at the norm), miss (the factor its own miss puts on the work: missOf)}.
+// Nothing written.
 function estimate(st: State, id: number | null | undefined, j: Task, hands?: number[]) {
   const J = judgement(st, id),
     r = reckoned(J.skill),
-    { work, f } = workLeft(st, j, r, J.lean);
+    { work, f, miss } = workLeft(st, j, r, J.lean, id ?? null, J.skill);
   if (!hands) {
     hands = (j.claims || []).filter((h: number) => st.agents[h].job === j && atWork(st.agents[h]));
     if (!hands.length && id !== null && id !== undefined) hands = [id];
@@ -172,7 +229,7 @@ function estimate(st: State, id: number | null | undefined, j: Task, hands?: num
   hands.forEach((h: number, i: number) => (rate += rateBelieved(st, r, h, j, i === 0)));
   const mid = rate > 0 ? work / rate : Infinity,
     [dn, up] = reach(J.skill, r, f);
-  return { lo: mid * (1 - dn), mid, hi: mid * (1 + up), unseen: unseenOf(r), work };
+  return { lo: mid * (1 - dn), mid, hi: mid * (1 + up), unseen: unseenOf(r), work, miss };
 }
 // The hands task j is reckoned with for pawn id's view of it (VB-1764; the review of 25 Nov: one reckoning, the timetable's and the
 // agenda's alike): the members of id's household whose list in its day holds j with hours given it (a fit null or above 0), id
@@ -230,15 +287,39 @@ function goalEstimate(st: State, id: number | null, hid: number, tk: PawnTask, h
   }
   return out;
 }
+// ---- the legs beside the work: the walk home laden ----
+// The walks of task j beside its work, a load at a time (Kim, 3 Dec: a task's steps are the walk, the work, and the carry home when there
+// is a load; Kim, 14 Dec: the plan counts every step): {back (each load's walk home laden), out (the walk out again for the next), n (the
+// loads it still wants, its kind's `loads`), home (the tile its hand ends at, the owner's house), or null where it ends at the site}. A
+// kind whose method hauls a load home (sim/methods, a `haul` step) walks home laden, its trips and pace by the household's carts
+// (tripsOf); a kind whose own `trip`
+// counts its walks (the water: out and home laden) gives the part of it past the walk out from the house, which the caller counts as
+// any walk. `way`: the caller's measure of a walk's hours between two tiles (the head's day: the crow's; the timetable: the route's), the
+// same it counts the walk out by. Every judgement reckons with the walk. Nothing written.
+function homeLeg(st: State, j: Job, way: (st: State, a: number, b: number) => number = crow) {
+  const K = KINDS[j.kind],
+    none = { back: 0, out: 0, n: 1, home: null as number | null };
+  if (!j.owner || j.owner.type !== 'household' || j.site === null || j.site === undefined || j.site < 0) return none;
+  const hh = st.households[j.owner.id],
+    f = hh && hh.farmstead !== null && hh.farmstead !== undefined ? st.farmsteads[hh.farmstead] : null;
+  if (!f || f.house === j.site) return none;
+  const trip = says(K, 'trip');
+  if (trip) return { back: Math.max(0, trip(st, j) - way(st, f.house, j.site)), out: 0, n: 1, home: f.house };
+  if (!K.methods || !K.methods.some((m) => m.steps.some((s) => s.prim === 'haul'))) return none;
+  const T = st.jobs.get(j.key) === j ? tripsOf(st, j) : { trips: 1, pace: TRAVEL.pace.back };
+  return { back: way(st, j.site, f.house) / T.pace, out: way(st, f.house, j.site), n: T.trips, home: f.house };
+}
+// The hours of all the walks beside task j's work, its loads home and out again between them (homeLeg).
+const legsHours = (L: ReturnType<typeof homeLeg>) => L.n * L.back + (L.n - 1) * L.out;
 // For the head's day (sim/day allot): the head's judgement of its household, once an allotment; the work it sees left of task j; the
 // hours of work it believes member id does in an hour at j (first: its first hand).
 const headOf = (st: State, hh: Household) => {
   const plan = st.plans.households.get(hh.id),
     id = plan && plan.head ? plan.head.pawn : null,
     J = judgement(st, id);
-  return { id, lean: J.lean, r: reckoned(J.skill) };
+  return { id, lean: J.lean, r: reckoned(J.skill), skill: J.skill };
 };
-const workFor = (st: State, H: ReturnType<typeof headOf>, j: Task) => workLeft(st, j, H.r, H.lean).work;
+const workFor = (st: State, H: ReturnType<typeof headOf>, j: Task) => workLeft(st, j, H.r, H.lean, H.id, H.skill).work;
 const rateFor = (st: State, H: ReturnType<typeof headOf>, id: number, j: Task, first: boolean) =>
   rateBelieved(st, H.r, id, j, first);
 // For the honesty measure (tools/estimates.js): whether a task is one the measure reads (full attention, not carted), pawn id's work
@@ -246,7 +327,7 @@ const rateFor = (st: State, H: ReturnType<typeof headOf>, id: number, j: Task, f
 const attended = (j: Job) => attentionOf(j) === 'full' && !says(KINDS[j.kind], 'carted');
 const workOf = (st: State, id: number, j: Job) => {
   const J = judgement(st, id);
-  return workLeft(st, j, reckoned(J.skill), J.lean).work;
+  return workLeft(st, j, reckoned(J.skill), J.lean, id, J.skill).work;
 };
 function span(st: State, id: number, j: Task, work: number, hours: Map<number, number>) {
   const J = judgement(st, id),
@@ -490,6 +571,8 @@ VB.reviewStage({
 });
 on('windowMissed', 'sim/estimate', missed);
 export {
+  homeLeg,
+  legsHours,
   ESTIMATE,
   judgement,
   reckoned,
