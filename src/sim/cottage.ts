@@ -20,6 +20,12 @@ import { heldOf, settle } from './heirland.ts';
 import { foundHousehold } from './membership.ts';
 import { newHouse } from './house.ts';
 import { costChanged } from './routes.ts';
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    founding: { plot: ProjectPlan };
+  }
+}
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/cottage', {
@@ -44,7 +50,9 @@ const canMoveIn = (st: State, id: number | null) => id !== null && st.pawns[id].
 // Their stakes (shares already paid out, VB-032) become the household's grain; shares still owed stay a debt of the farm they came from.
 // `plot`: the plot's project plan (sim/plans), finished here and kept as the village's record of the plot (village.plots, sim/expansion).
 // a household's plot whose heir can no longer take it passes to the village, which allots it (VB-255)
+// A torp on new land that its holder moves into founds its village first (sim/torp, the event founding).
 function plotToVillage(st: State, plot: ProjectPlan, to: number | null) {
+  if (plot.newLand !== undefined && to !== null && canMoveIn(st, to)) emit(st, 'founding', { plot });
   if (plot.by !== undefined && !canMoveIn(st, to))
     issue(st, {
       actor: null,
