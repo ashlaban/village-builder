@@ -222,7 +222,8 @@ VB.counter(
   'Debts written off after CASE.writeOff refusals at a hearing (sim/enforcement; Kim, 13 Dec 2026)',
 );
 function extendLoan(st: State, o: Obligation, refused = false) {
-  if (refused) {
+  // a hearing's refusal counts toward the write-off only for a debtor unable to pay, never one that withheld what it could (sim/loans)
+  if (refused && !o.withheld) {
     const n = (o.extensions ?? 0) + 1;
     if (n > CASE.writeOff) {
       writeOff(st, o);
@@ -810,4 +811,5 @@ export {
   fieldToTake,
   foreclose,
   payRents,
+  extendLoan,
 };
