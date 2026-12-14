@@ -432,30 +432,38 @@ function plotProgress(st: State, plot: ProjectPlan) {
 // stones, breaking turns the soil.
 function finishStep(st: State, j: Job) {
   if (j.cottage) return finishCottageStage(st, j.plot);
-  const w = st.w,
-    { plot, tr } = j,
-    step = tr.steps[tr.i],
+  const { plot, tr } = j,
     v = st.villages[villageOf(plot)];
-  if (step === 'fell') {
-    // the trees felled are the plot's wood, 3 loads a tree, kept for its walls (VB-328)
-    const walls = wallsOf(plot);
-    walls.wood = (walls.wood ?? 0) + fellAll(st, tr.tile) * ECON.woodPerTrip;
-  } else if (step === 'grub') clearTile(st, tr.tile);
-  else if (step === 'clear') {
-    setStones(w, tr.tile, 0);
-    clearScrub(st, tr.tile); // scrub below half cover goes with the clearing (VB-091)
-  } else if (tr.kind === 'field') {
-    // developed ground walks as open ground (sim/routes, tileCost): from wild ground, or from a given-up site's house (dev 3, VB-789)
-    // that a later plot breaks for a field (VB-2088: the 40-year save, year 10)
-    tr.fresh = !Land.ground(st, tr.tile, Land.GROUND.worked);
-  } // ground never farmed starts fresh (VB-149)
-  tended(st, tr.tile); // worked on: kept open from the forest a year (sim/spread)
-  tr.i++;
-  st.biomeDirty.add(tr.tile);
+  workTile(st, tr, () => wallsOf(plot));
   st.villageDirty.add(v.id);
   if (!tilesOf(plot).every((q) => q.i >= q.steps.length)) return;
   emit(st, 'stepDone', { type: plot.holder.type, id: plot.holder.id, plan: plot }); // its tiles cleared: the cottage's first stage opens (sim/plans)
   emit(st, 'plotCleared', { plot }); // who is to have it (sim/allotment)
+}
+// The open step of tile tr of a new farm is done, a plot's or a settlers' site's (sim/sites): one rule for both; wallsOf, where the
+// felled trees go. Stumps stay after felling,
+// its trees the walls' wood (3 loads a tree, VB-328); grubbing turns the wood into meadow; clearing takes the stones and the scrub below
+// half cover (VB-091); breaking turns the soil, ground never farmed starting fresh (VB-149). Worked on, the tile is kept open from the
+// forest a year (sim/spread); the next step opens.
+function workTile(st: State, tr: SitePlace, wallsOf: () => { wood?: number }) {
+  const w = st.w,
+    step = tr.steps[tr.i];
+  if (step === 'fell') {
+    const walls = wallsOf(); // read only on felling: a plan without walls throws (sim/cottageplan)
+    walls.wood = (walls.wood ?? 0) + fellAll(st, tr.tile) * ECON.woodPerTrip;
+  } else if (step === 'grub') clearTile(st, tr.tile);
+  else if (step === 'clear') {
+    setStones(w, tr.tile, 0);
+    clearScrub(st, tr.tile);
+  } else if (tr.kind === 'field') {
+    // developed ground walks as open ground (sim/routes, tileCost): from wild ground, or from a given-up site's house (dev 3, VB-789)
+    // that a later plot breaks for a field (VB-2088: the 40-year save, year 10)
+    tr.fresh = !Land.ground(st, tr.tile, Land.GROUND.worked);
+  }
+  tended(st, tr.tile);
+  delete tr.done; // the hours kept of a loaded farm site's open step, spent
+  tr.i++;
+  st.biomeDirty.add(tr.tile);
 }
 // A plot's steps are kinds of their own (fell and grub here, sim/fieldwork's clear and break, sim/building's cottage stages), posted for a
 // plot too (plotWork): a job of a plot (`j.plot`) ends in its step's finish (finishStep), any other as its kind says. sim/kinds joins
@@ -580,6 +588,7 @@ const X_PAGE = ['plotProgress'] as const;
 jobs('sim/expansion', KINDS, { fell: 230, grub: 240 });
 sharedRule('sim/expansion', 'island', 10, plotWork);
 export {
+  workTile,
   X_PAGE as PAGE,
   KINDS,
   plotWork,
