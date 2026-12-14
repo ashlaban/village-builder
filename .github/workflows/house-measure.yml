@@ -1,0 +1,30 @@
+# TEMPORARY (remove before merge): populous small, seeds 1-8, 20 years, main against this branch (house phases).
+name: House measure
+on:
+  push:
+    paths: ['.github/workflows/house-measure.yml']
+permissions:
+  contents: read
+jobs:
+  run:
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [main, claude/project-thread-isbkd6]
+        seed: [1, 2, 3, 4, 5, 6, 7, 8]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tools/sim.js --scenario populous --seed ${{ matrix.seed }} --map small --years 20 > out.txt 2>&1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: house-${{ strategy.job-index }}-seed${{ matrix.seed }}
+          path: out.txt
