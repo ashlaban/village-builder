@@ -57,8 +57,9 @@ check(
 );
 
 // --- a spring beside a household's house
-const w = island(SEED),
-  live0 = Sim.seed(w, SEED, 'populous');
+// a world of its own for the look and for the run: seeding writes to the world (its wells, gates, wear), and the generator reads it
+const live0 = Sim.seed(island(SEED), SEED, 'populous'),
+  w = island(SEED);
 const hh0 = live0.liveHouseholds.map((id) => live0.households[id]).find((h) => h.herds.length && h.farmstead !== null);
 const f0 = live0.farmsteads[hh0.farmstead];
 const { dist } = VB['sim/hex'].bfs(w, f0.house, 4, (j) => VB['sim/walking'].passable(w, j));

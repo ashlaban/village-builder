@@ -14,7 +14,7 @@ import { plotFetch } from './water.ts';
 import { gateSide, gateSteps } from './entrances.ts';
 import { FIELD_REACH, farmedLand } from './layout.ts';
 import { carryFrom, carryRank, fieldOption, type CarryOption } from './carry.ts';
-import { siteMeadows } from './livelihood.ts';
+import { siteMeadows, housesOf } from './livelihood.ts';
 import { stock } from './fish.ts';
 import { setOwner } from './ownership.ts';
 import { log, fullName } from './records.ts';
@@ -208,6 +208,7 @@ function findSite(st: State, v: Village, water = true) {
   const { shut, end: house } = cutTests(w); // a closed field counts as a house does (VB-816)
   let best = null,
     bs = -Infinity;
+  const houses = housesOf(st);
   for (const [h, d] of cand) {
     const may = farmedLand(w, st.villages, v, h, st);
     // a house may not close a way, since no route crosses one, nor close the green in (VB-402)
@@ -226,7 +227,7 @@ function findSite(st: State, v: Village, water = true) {
     // what the site carries (sim/carry: hours a person a year to feed a household; Kim, 14 Dec 2026), its fields by the walk out of the
     // gate; the water plotFetch's when weighed, else the walk to the green's well, as the generator's
     const fetchHours = water ? (fetch ||= plotFetch(w, v, reach, PLOT_PEOPLE)).get(h) : (2 * d) / SPEED,
-      c = carryFrom(w, h, fieldsAt(w, near), fetchHours, siteMeadows(st, h), (j) => stock(st, j)),
+      c = carryFrom(w, h, fieldsAt(w, near), fetchHours, siteMeadows(st, h), (j) => stock(st, j), {}, houses),
       s = carryRank(c),
       f = (c.options.find((o) => o.kind === 'field') ?? { tile: -1 }).tile;
     if (f < 0 || roomAt(st, h, (t) => t === f || t === h || fields.has(t) || built.has(t), v.id) < FIELDS.room)
@@ -267,6 +268,8 @@ function splitSite(st: State, v: Village, fields: number[]) {
         (2 * hexSteps(w, v.center, h)) / SPEED,
         siteMeadows(st, h),
         (j) => stock(st, j),
+        {},
+        housesOf(st),
       ),
     ); // as findSite's
     if (s > bs) {

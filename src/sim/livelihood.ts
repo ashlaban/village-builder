@@ -31,6 +31,11 @@ function labourOf(st: State, hh: Household, house: number) {
   }
   return Math.max(0, hours - YEAR_DAYS * siteFetch(st.w, house, n));
 }
+// The houses standing, as a test of a tile (what a water's fish are shared by).
+function housesOf(st: State) {
+  const at = new Set(st.farmsteads.map((f) => f.house));
+  return (t: number) => at.has(t);
+}
 // The hay meadows of a farm (or of a site's house before a farm stands there): sim/meadows' options, as rations an hour.
 function meadowsOf(st: State, hh: Household | null, house: number): CarryOption[] {
   const f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
@@ -64,6 +69,7 @@ function carryOf(st: State, hh: Household): Carry | null {
       f.house,
       (j) => stock(st, j),
       (j) => (j === boatWater ? BOAT.catch : 1),
+      housesOf(st),
     ),
   );
   const people = hh.members.filter((id) => st.pawns[id].died === null).length;
@@ -82,4 +88,4 @@ function siteCarried(st: State, h: number, free = (t: number) => !st.used.has(t)
 // The meadows a free site h could make, as sim/carry options (a plot's site).
 const siteMeadows = (st: State, h: number) => meadowsOf(st, null, h);
 
-export { carryOf, labourOf, siteCarried, siteMeadows };
+export { carryOf, labourOf, siteCarried, siteMeadows, housesOf };

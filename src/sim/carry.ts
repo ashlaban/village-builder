@@ -54,15 +54,16 @@ function fieldOptions(w: World, h: number, reach: number, ok: (t: number) => boo
   return out;
 }
 // The fishing options of a house: each water tile beside a bank within FISH.reach steps, from its nearest bank; a trip's catch at its
-// stock (`stockOf`: sim/fish stock in play; the generated world's full stocks by default) times `boat(j)` (sim/drying BOAT.catch from
+// stock (`stockOf`: sim/fish stock in play; full by default, as a generated world's are) times `boat(j)` (sim/drying BOAT.catch from
 // the household's boat), over the trip and the walk. Its hours: a sea's or large lake's all the fishing season (bounded by hands, not
-// water); water that runs down, the trips its recovery bears a year, shared by the `houses` within FISH.reach of it.
+// water); water that runs down, the trips its recovery bears a year, shared by the `houses` within FISH.reach of it (none known by
+// default: the generator's world, whatever a run before it marked on it).
 function fishOptions(
   w: World,
   house: number,
-  stockOf = (j: number) => (runsDown(w, j) && w.fish ? w.fish[j] : 1),
+  stockOf = (j: number) => 1,
   boat = (j: number) => 1,
-  houses = (t: number) => !!w.dev && w.dev[t] === 3,
+  houses = (t: number) => false,
 ) {
   const { dist } = bfs(w, house, FISH.reach, (j: number) => passable(w, j)),
     near = new Map<number, number>();
@@ -147,8 +148,9 @@ function carryFrom(
   more: CarryOption[] = [],
   stockOf?: (j: number) => number,
   most: Record<string, number> = {},
+  houses?: (t: number) => boolean,
 ): Carry {
-  const options = [...fields, ...fishOptions(w, h, stockOf), ...more];
+  const options = [...fields, ...fishOptions(w, h, stockOf, undefined, houses), ...more];
   const { adults, children } = CARRY.people,
     need = YEAR_DAYS * (adults * ECON.ration.adult + children * ECON.ration.child),
     labour = CARRY.hands * (WORK[1] - WORK[0]) * YEAR_DAYS - YEAR_DAYS * fetch;

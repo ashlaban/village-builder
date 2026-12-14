@@ -118,7 +118,12 @@ function green(st, v, ids) {
   assert.deepStrictEqual(routinesOf(plan), []);
   assert.strictEqual(plan.routinesBy, 'nothing');
   review(st, 2);
-  assert.strictEqual(vmends(st, v.id).length, 0, 'a routine not chosen posts nothing, and its tasks are taken down');
+  // (a stretch a villager is at already is finished: its job stays while claimed)
+  assert.strictEqual(
+    vmends(st, v.id).filter((j) => !j.claims.length).length,
+    0,
+    'a routine not chosen posts nothing, and its tasks are taken down',
+  );
   const f = failures(st);
   assert.strictEqual(f.length, 1);
   assert.strictEqual(f[0].village, v.id);

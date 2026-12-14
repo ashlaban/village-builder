@@ -207,7 +207,7 @@ const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.r
   const { w, st, v } = world();
   lay(w, NO_WELL); // no fresh water and no well of a site's own: the village's well is all the water there is
   w.worn.fill(0);
-  const unweighed = () => X.findSite(st, v, false), // the walk to the green stands in for the water (sim/layout farmScore)
+  const unweighed = () => X.findSite(st, v, false), // the walk to the green stands in for the water (sim/carry)
     walk = (t) => siteWater(st, t, 2, v).village.walk;
   let plain = unweighed();
   const even = X.findSite(st, v);
@@ -241,7 +241,7 @@ const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.r
       w.worn[a] = w.worn[b] = 3;
       const s = unweighed(),
         t = X.findSite(st, v);
-      // the walk out to the fields counts too, out of the gate over the ways (sim/layout blockWorth): the unweighed search may move
+      // the walk out to the fields counts too, out of the gate over the ways (sim/carry): the unweighed search may move
       // with the way as well; the site chosen is the worn way's, near it if not on it, and never a longer walk to the well than its
       if (s && t && t.house !== plain.house && walk(t.house) < walk(plain.house) && walk(t.house) <= walk(s.house)) {
         other = t.house;
