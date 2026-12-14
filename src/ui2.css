@@ -5755,6 +5755,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2 .u2-fact.u2-fface .u2-aface {
   width: 22px;
   height: 22px;
+}
 /* the Obligations tab's repayment under its loan (page/ui2pawn faceDebts): −, Repay n, + */
 .u2-fpawn li.u2-row2 {
   display: flex;
