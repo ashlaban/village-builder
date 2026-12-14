@@ -625,13 +625,13 @@ function debtsOf(st: State, hh: Household) {
   if (!hh || hh.dissolved) return [];
   const out = [];
   for (const as of ['debtor', 'creditor'] as const)
-    for (const o of Obligations.due(st, { kind: 'household', id: hh.id }, as)) {
+    for (const o of Obligations.due(st, { type: 'household', id: hh.id }, as)) {
       if (!Obligations.isLive(o) || Obligations.left(o) <= 1e-9) continue;
       const other = as === 'debtor' ? o.creditor : o.debtor,
         name =
-          other.kind === 'village'
+          other.type === 'village'
             ? `${st.villages[other.id].name}'s store`
-            : other.kind === 'household'
+            : other.type === 'household'
               ? st.households[other.id].farmstead === null
                 ? 'a household'
                 : st.farmsteads[st.households[other.id].farmstead].name
