@@ -194,7 +194,7 @@ const woodTaken = (hh) => hh.ledger.filter((e) => e.kind === 'build' && e.good =
   assert(
     plan &&
       plan.what === 'plot' &&
-      plan.steps.map((s) => s.kind).join() === 'clear,foundation,walls,roof' &&
+      plan.steps.map((s) => s.kind).join() === 'clear,foundation,walls,hearth,roof' &&
       plan.steps[0].places.length === 1,
     "a plot: its house tile's clearing, then the cottage",
   );

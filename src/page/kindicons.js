@@ -329,6 +329,7 @@ const KIND_ICON = {
   byreroof: 'byre',
   storewalls: 'storehouse',
   storeroof: 'storehouse',
+  hearth: 'flame', // a cottage's hearth and door (VB-2164)
   rebuildwalls: 'wall',
   rebuildroof: 'roof',
   timberroof: 'roof',

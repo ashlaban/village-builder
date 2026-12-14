@@ -23,7 +23,7 @@ import { provisions as partyProvisions } from './settle.ts';
 import * as CL from './claims.ts';
 import { claimOn, claimOf, mended, provisions, holds, moveIn } from './farmclaims.ts';
 import { livePlots, cottageAt } from './expansion.ts';
-import { villageOf } from './cottageplan.ts';
+import { villageOf, COTTAGE } from './cottageplan.ts';
 import { CROPS } from './crops.ts';
 import { bookHerd } from './torpgrant.ts';
 import { atLeast, isHand } from './ages.ts';
@@ -48,7 +48,7 @@ function plotNo(p: ProjectPlan) {
 // A plot whose cottage is roofed, waiting for its one to move in: a torp once its head has granted it (sim/torpgrant).
 const isTorp = (p: ProjectPlan) => p.by !== undefined && !p.split;
 const waiting = (p: ProjectPlan) =>
-  cottageAt(p) === 3 && p.to !== null && p.to !== undefined && (!isTorp(p) || p.granted !== undefined);
+  cottageAt(p) === COTTAGE.length && p.to !== null && p.to !== undefined && (!isTorp(p) || p.granted !== undefined);
 // The roofed plot pawn id (or its spouse) is to have, or null.
 function roofedOf(st: State, id: number) {
   const sp = spouseOf(st, id);

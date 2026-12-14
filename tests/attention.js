@@ -142,6 +142,7 @@ try {
   // task out of the herd's reach is not offered, while the spinning bars nothing
   const b = st.agents.find((x) => x !== a && st.pawns[x.id].died === null && st.pawns[x.id].household !== null);
   A.release(st, b);
+  A.stop(st, b); // standing where it is (it may have been walking home)
   const bHere = VB['sim/pose'].tileAt(st, ...VB['sim/pose'].placeOf(st, b));
   let pasture = -1,
     away = -1;

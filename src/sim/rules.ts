@@ -694,7 +694,14 @@ const PEAT = { worth: 0.5, far: 8, late: 6 };
 // quarryOn: the biomes stone is quarried on, each with the rocks quarried there (null: any) (VB-733, the plan of VB-702's D7; Proposed):
 // any rock on the hills and mountains of VB-332, and on heath, thin soil over rock, the bedded building stones, limestone and sandstone,
 // as limestone was quarried on flat ground (Gotland, Öland); flat granite lies under till.
+// house: the hours of a house's phases, a row a rung (VB-2164; Kim, 14 Dec 2026: history's split of a cottage's 120 hours, project files
+// spreading-out/historical-building-times.md): `timber` the felling of its walls' timber (the hours of all its timber trips, BUILD.timber
+// loads at ECON.woodPerTrip a trip), then the stages at the house in order, foundation, walls, hearth (and door), roof. The only place
+// these hours live: the stages (sim/building), the plan (sim/cottageplan), a rebuild (sim/rebuild: the row without the ground), a
+// restoration (sim/farmclaims: a share of walls, hearth and roof) and the menu (sim/ladder) read it.
+const HOUSE_ROW = Object.freeze({ timber: 24, foundation: 6, walls: 48, hearth: 12, roof: 30 });
 const BUILD = {
+  house: Object.freeze({ cottage: HOUSE_ROW }),
   quarryOn: Object.freeze({
     [B.HILLS]: null,
     [B.MOUNTAIN]: null,

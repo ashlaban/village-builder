@@ -15,7 +15,7 @@ import type {
 import type { Cal } from './rules.ts';
 import type { Post } from './kinds.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { YEAR, CLAIMS, MARRIAGE } from './rules.ts';
+import { YEAR, CLAIMS, MARRIAGE, BUILD } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { emit } from './events.ts';
 import { issue, register } from './commands.ts';
@@ -97,12 +97,14 @@ function birthright(st: State, f: Farmstead, holder: number | null | undefined, 
 }
 // The birthright standing on farm f, or null.
 const birthrightOn = (st: State, f: Farmstead) => CL.claimsOn(st, f.house).find((c) => c.why === 'birthright') || null;
-// ---- restoration (Kim, 30 Oct): hours along straight lines through 0 h at condition 1, 20 h at 0.4, 60 h at 0.15 and 120 h at 0 ----
+// ---- restoration (Kim, 30 Oct): hours along straight lines through 0 at condition 1, a sixth of a cottage's hours at 0.4 (20 h), half at
+// 0.15 (60 h) and the whole at 0 (120 h): the cottage's row of BUILD.house, VB-2164 ----
+const WHOLE = Object.values(BUILD.house.cottage).reduce((a, h) => a + h, 0);
 const CURVE = [
   [1, 0],
-  [0.4, 20],
-  [0.15, 60],
-  [0, 120],
+  [0.4, WHOLE / 6],
+  [0.15, WHOLE / 2],
+  [0, WHOLE],
 ];
 function restoreHours(c: number) {
   c = Math.max(0, Math.min(1, c));

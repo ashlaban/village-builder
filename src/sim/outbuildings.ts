@@ -45,6 +45,7 @@ function stageKinds(
       hours: o.hours[i],
       hands: Infinity,
       type: 'wood',
+      craft: 'building', // every phase of a building alike (Kim, 14 Dec 2026)
       project: true,
       spot: onTile(o.spot),
       done: o.done || raised,

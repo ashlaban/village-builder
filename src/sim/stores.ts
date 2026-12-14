@@ -238,7 +238,9 @@ function record(st: State, holder: Holder, good: string, n: number, why: Why, ki
   else if (good.indexOf('/') > 0) good = baseOf(good); // and a good of kinds whatever its kind (VB-733)
   const detail = typeof why === 'string' ? { kind: why } : why;
   if (!detail || !KINDS.includes(detail.kind)) throw new Error('stores: unknown reason');
-  const hh = 'given' in holder ? (holder.household === null ? null : st.households[holder.household]) : holder; // kind === 'pawn'
+  const of = 'given' in holder ? (holder.household === null ? null : st.households[holder.household]) : holder, // kind === 'pawn'
+    // a pawn's own stake put back while its household is dissolved (rehomed on a journey, sim/journeys): no ledger of a household gone
+    hh = of && 'dissolved' in of && of.dissolved && 'given' in holder ? null : of;
   if ('farmstead' in holder) Yields.book(holder, good, n, detail); // kind === 'household' // the head's remembered yield of each source (VB-767)
   if (hh && kind !== 'pawn' && ROUTINE.includes(detail.kind)) fold(hh, yearNow(st), detail.kind, good, n);
   else if (hh) {

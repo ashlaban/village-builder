@@ -139,6 +139,7 @@ for (const [label, make, restore, before, after] of [
     { kind: 'grub', place: f.house, hours: 6, done: 0 },
     { kind: 'foundation', place: f.house, hours: 30, done: 30 },
     { kind: 'walls', place: f.house, hours: 60, done: 12, wood: 7 },
+    { kind: 'hearth', place: f.house, hours: 12, done: 0 },
     { kind: 'roof', place: f.house, hours: 30, done: 0 },
   ];
   const before = Sim.load(tinyWorld(rows), JSON.parse(JSON.stringify(data)));
@@ -208,6 +209,7 @@ for (const [label, make, restore, before, after] of [
     { kind: 'grub', place: f.house, hours: 6, done: 3 },
     { kind: 'foundation', place: f.house, hours: 30, done: 0 },
     { kind: 'walls', place: f.house, hours: 60, done: 0, wood: 7 },
+    { kind: 'hearth', place: f.house, hours: 12, done: 0 },
     { kind: 'roof', place: f.house, hours: 30, done: 0 },
   ];
   VB['sim/projectplans'].makeProject(before, 'village', f.village, { what: 'cottage', farmstead: f.id, steps }).open =
