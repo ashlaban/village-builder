@@ -488,7 +488,7 @@ function payDefaulted(st: State, hh: Household) {
   hh.debtsPaidIn = year;
   const played = unplanned(st, by);
   let paid = false;
-  for (const o of Obligations.due(st, { kind: 'household', id: hh.id }, 'debtor', 'loan')) {
+  for (const o of Obligations.due(st, toRef('household', hh.id), 'debtor', 'loan')) {
     if (o.status !== 'defaulted') continue;
     const n = canPay(st, hh, o);
     if (played) {

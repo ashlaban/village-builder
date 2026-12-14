@@ -213,7 +213,7 @@ Records.declareFacility('villagewell', {
   unseen: true,
   fallsAs: 'has silted up; it gives no water until it is rebuilt',
   fell: (st: State, fac) => {
-    wellDug(st, fac.tile, st.villages[fac.owner.id], null, false);
+    wellDug(st, fac.tile, Records.villageOf(st, fac), null, false);
     st.visualDirty = true;
   },
 });

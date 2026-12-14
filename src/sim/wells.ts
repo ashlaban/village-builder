@@ -66,7 +66,7 @@ Records.declareFacility('well', {
   unseen: true,
   fallsAs: 'has silted up; it gives no water until it is rebuilt',
   fell: (st: State, fac) => {
-    wellDug(st, fac.tile, null, st.farmsteads[fac.owner.id], false);
+    wellDug(st, fac.tile, null, st.farmsteads[fac.farm as number], false);
     st.visualDirty = true;
   },
 });
@@ -205,7 +205,7 @@ function struck(st: State, j: Job, hh: Household, plan: ProjectPlan, s: PlanStep
   delete f.wellMeant; // the well its site was chosen for is dug
   const again = !!dugOnce(st, f);
   wellDug(st, s.place, null, f);
-  Records.standsWhole(st, 'well', f.house, { type: 'farm', id: f.id }); // a facility of its farm from now: it wears and is kept (VB-2137 part 5)
+  Records.standsWhole(st, 'well', f.house, f); // a facility of its farm from now: it wears and is kept (VB-2137 part 5)
   st.visualDirty = true;
   log(st, `${f.name} has ${again ? 'rebuilt its silted-up well' : 'struck water and lined a well by its house'}.`, {
     kind: 'wellDug',

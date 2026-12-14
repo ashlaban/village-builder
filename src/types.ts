@@ -761,7 +761,8 @@ export interface Facility {
   id: number;
   kind: string;
   tile: number;
-  owner: any;
+  owner: PartyRef | null; // null for a farm's outbuilding: it goes with the farm, kept by who holds it (sim/facilities keeper)
+  farm?: number; // a farm's outbuilding: the farm it stands at (VB-1911)
   stage: number;
   done: number;
   condition?: number;
@@ -1576,7 +1577,8 @@ export interface Control {
 export type CommandOf<V extends Verb> = Extract<Command, { verb: V }>;
 
 // Who owns a job, a claim or a built thing: a reference by kind and id (sim/jobs post, sim/claims, sim/facilities).
-export type OwnerRef = { type: 'pawn' | 'household' | 'village' | 'booth' | 'farm'; id: number };
+/** Who owns a job, a claim or a facility: a party (buildings own nothing, Kim 13 Dec 2026). */
+export type OwnerRef = PartyRef;
 // A load lying where it was put down (sim/lying, @state st.lying): its kind, amount, place and what its delivery reads of its task.
 export interface LyingLoad {
   id: number;

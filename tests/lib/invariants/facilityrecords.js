@@ -176,13 +176,15 @@ module.exports = function check(st, bad, $) {
         bad.push(`${at}: no kind ${fac.kind}`);
         return;
       }
-      const farm = fac.owner && fac.owner.type === 'farm';
-      if (farm !== K.farm) bad.push(`${at}: kind ${fac.kind} owned by ${JSON.stringify(fac.owner)}`);
+      // a farm's outbuilding stands with its farm and is owned by nobody (buildings own nothing: Kim, 13 Dec 2026)
+      const farm = fac.farm !== undefined;
+      if (farm !== !!K.farm || (farm && fac.owner !== null))
+        bad.push(`${at}: kind ${fac.kind} of farm ${fac.farm}, owned by ${JSON.stringify(fac.owner)}`);
       if (farm) {
-        const f = st.farmsteads[fac.owner.id],
-          k = `${fac.owner.id}:${fac.kind}`;
+        const f = st.farmsteads[fac.farm],
+          k = `${fac.farm}:${fac.kind}`;
         if (!f || fac.tile !== f.house || outs.has(k))
-          bad.push(`${at}: ${fac.kind} of farm ${fac.owner.id} at ${fac.tile}`);
+          bad.push(`${at}: ${fac.kind} of farm ${fac.farm} at ${fac.tile}`);
         outs.add(k);
       } else {
         if (!tileOk(fac.tile) || tiles.has(fac.tile)) bad.push(`${at}: tile ${fac.tile}`);
