@@ -103,11 +103,11 @@ const roundIcon = (icon, badge = '', square = '') =>
  * there takes `groupIcon` and `groupLabel` from its first act: the fair's swap, a group a good), and any
  * other aria-* (`aria`).
  * An act with a `recipe` unfolds on its first tap (what it takes, an arrow with its work above, what it gives) and is done on the
- * second; `slider` adds the amount's slider to the unfold (Fell, Give: up to `max`, by its `stops`).
+ * second; `slider` adds the amount's slider to the unfold (Fell, Give, Borrow: up to `max`, by its `stops`).
  * @typedef {{data: Record<string, string | number>, icon: string, label: string, say?: string, go?: boolean, plan?: boolean,
  *   walk?: boolean, keep?: boolean, group?: string, aria?: Record<string, string>, recipe?: Recipe | null,
  *   groupIcon?: () => string, groupLabel?: string,
- *   slider?: {tile: number, max: number, stops?: number[], of?: 'fell' | 'give' | 'swap' | 'fish' | 'hunt' | 'brew'}}} Act
+ *   slider?: {tile: number, max: number, stops?: number[], of?: 'fell' | 'give' | 'borrow' | 'swap' | 'fish' | 'hunt' | 'brew'}}} Act
  */
 /**
  * What an act takes and gives, as icons with an amount (n: absent for a place or a thing without a count), its work in hours, and

@@ -15,6 +15,7 @@ const FACE_TABS = [
   ['skills', () => actIcon('hoe'), 'Skills'],
   ['att', () => actIcon('cause'), 'Attitudes'],
   ['stories', () => goodIcon('story'), 'Stories'],
+  ['debts', () => actIcon('scales'), 'Obligations'], // what the household owes and is owed (Kim, 14 Dec 2026)
   ['dyn', () => ICON.family, 'Dynasty'], // page/ui2dynasty (VB-2157)
 ];
 const FACE_TRAITS = [
@@ -326,6 +327,48 @@ function faceStories(id) {
     });
   return rows.length ? faceList(rows) : '';
 }
+// Obligations (Kim, 14 Dec 2026: debts repaid from an "Obligations" tab of the pawn menu): what the pawn's household owes, then what it
+// is owed, each a row of whom, how much is left and its state, its due a tap away; a loan it owes carries Repay for its head, played,
+// with what it can pay now above its floor, less in steps of a sack (repayments may be partial).
+const DEBT_WORDS = { loan: 'Loan', rent: 'Rent', days: 'Days of work', keep: 'Keep', share: 'Share', wage: 'Wage' },
+  DEBT_TONE = { open: 'v0', part: 'v0', overdue: 'v1', defaulted: 'v2' },
+  DEBT_STATE = { open: 'Due', part: 'Part paid', overdue: 'Overdue', defaulted: 'Unpaid after two harvests' };
+function faceDebts(id, p, me) {
+  const hid = p.household,
+    hh = hid === null ? null : st.households[hid];
+  if (!hh) return '';
+  const head = id === me && hh.holder === id,
+    rows = Sim.debtsOf(st, hh).map((x) => {
+      const owe = x.as === 'debtor',
+        unit = x.unit === 'rations' ? goodIcon('grain') : actIcon('day'),
+        n = Math.ceil(x.left - 1e-9),
+        what = x.kind === 'loan' && x.source === 'credit' ? 'Credit' : DEBT_WORDS[x.kind] || x.kind,
+        rec = [
+          ['', owe ? `Owed to ${esc(x.with)}` : `${esc(x.with)} owes it`, ''],
+          ['', DEBT_STATE[x.status] || x.status, x.due === null ? '' : whenWords(x.due)],
+        ];
+      let pay = '';
+      if (head && owe && x.kind === 'loan' && x.pay > 0) {
+        const most = Math.min(n, Math.floor(x.pay)),
+          at = ui.repay && ui.repay.id === x.id ? Math.max(1, Math.min(most, ui.repay.n)) : most;
+        pay =
+          `<li class="u2-row2"><button type="button" class="u2-chip" data-hud="repaystep" data-k="${x.id}" data-n="${at - Sim.LOAN.sack}" ` +
+          `data-most="${most}"${at <= 1 ? ' disabled' : ''}>${actIcon('minus')}</button>` +
+          `<button type="button" class="u2-chip" data-hud="repay" data-k="${x.id}" data-n="${at}">${actIcon('purse')} Repay ${at}</button>` +
+          `<button type="button" class="u2-chip" data-hud="repaystep" data-k="${x.id}" data-n="${at + Sim.LOAN.sack}" ` +
+          `data-most="${most}"${at >= most ? ' disabled' : ''}>${actIcon('plus')}</button></li>`;
+      }
+      return (
+        faceRow(
+          owe ? actIcon('back') : actIcon('next'),
+          `${what}: ${esc(x.with)}`,
+          '<span></span>',
+          faceVal(`debt-${x.id}`, `${unit}${owe ? '−' : '+'}${n}`, DEBT_TONE[x.status] || 'v0', rec),
+        ) + pay
+      );
+    });
+  return rows.length ? faceList(rows) : '';
+}
 const FACE_BODY = {
   sum: faceSummary,
   rel: faceRelations,
@@ -333,6 +376,7 @@ const FACE_BODY = {
   skills: faceSkills,
   att: faceAttitudes,
   stories: faceStories,
+  debts: faceDebts,
   dyn: faceDynasty,
 };
 // ---- the panel ----
@@ -353,7 +397,7 @@ function faceRender(me) {
   }
   if (u2.facep.hidden) return;
   const tab = FACE_BODY[ui.ftab] ? ui.ftab : 'sum',
-    key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}`;
+    key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}|${ui.repay ? `${ui.repay.id}:${ui.repay.n}` : ''}`;
   if (!needsDraw('facep', key)) return;
   const occ = VB['sim/occupations'].occupationName(st, p),
     kin = id !== me && me >= 0 ? Sim.bond(st, me, id) : null;
