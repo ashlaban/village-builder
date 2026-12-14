@@ -1065,7 +1065,7 @@ function ask(st: State, hh: Household, c: Cal) {
   }
   // the days owed the household itself, a debt's too, called a day at a time while its season is short (a village store's debts, which
   // the alderman asks for the village, are not his household's to call); a debt's quarter already called counts against the shortfall
-  const shared = L.filter((o: DaysObligation) => o.creditor.kind === 'household' && o.creditor.id === hh.id);
+  const shared = L.filter((o: DaysObligation) => o.creditor.type === 'household' && o.creditor.id === hh.id);
   if (!summer) for (const o of shared) if (o.source === 'debt') short -= got(o);
   while (!summer && short > 0) {
     let best = null;

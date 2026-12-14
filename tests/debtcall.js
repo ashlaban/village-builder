@@ -14,7 +14,7 @@ const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
 const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 2 }], { seed: 4, still: true });
 const [A, B] = st.households;
-const toB = { kind: 'household', id: B.id };
+const toB = { type: 'household', id: B.id };
 const debt = (days) => {
   const ok = issue(st, {
     actor: A.holder,
