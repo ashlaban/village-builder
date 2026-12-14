@@ -183,7 +183,7 @@ function houseWood(F) {
     }),
   };
 }
-// ---- fishing and hunting: an act on a water tile or on a forest edge with deer near, n trips (sim/drying's fishing, sim/deer's hunting
+// ---- fishing, hunting and digging: an act on a water tile, on a forest edge with deer near or on a deposit, n trips (sim/drying's fishing, sim/deer's hunting
 // goal; Kim, 11 Dec 2026), with the same slider as Fell ----
 const TRIP_STOPS = [1, 2, 3, 5, 10, 20];
 const TRIPS = {
@@ -206,6 +206,17 @@ const TRIPS = {
     unit: 'trip',
     verb: 'Hunt',
     words: 'a trip to the edge of the wood, home with a deer or none (in autumn and winter)',
+  },
+  // Kim, 14 Dec 2026: an act on any tile with clay, bog iron or peat (sim/dig's digging goal)
+  dig: {
+    goal: 'digging',
+    icon: 'spade',
+    max: () => VB['sim/dig'].DIGGING_MAX,
+    place: (i) => !!VB['sim/dig'].goodOf(w, i),
+    noun: 'Digging',
+    unit: 'load',
+    verb: 'Dig',
+    words: 'a load dug and carried home',
   },
   brew: {
     goal: 'brewing',

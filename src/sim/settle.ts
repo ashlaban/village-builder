@@ -374,11 +374,19 @@ function found(
   site: { house: number; field: number; site?: Site },
   prov: Provisions,
 ) {
+  const v = newVillage(st, home, p, site.house);
+  const f = settleFarm(st, v, home, party, site.house, site.field, prov, site.site || null);
+  villageAdded(st); // VB-286: its row of the table of walking hours, at once
+  return f;
+}
+// A new village on tile `center`, founded by pawn p of village `home`, with no farm yet: it keeps the mother village's culture and
+// practice. A settler's (found) and a head's torp on new land (sim/torp) are founded so.
+function newVillage(st: State, home: Village, p: Pawn, center: number): Village {
   const hs = st.cenv.settlements[home.id];
   const v = {
     id: st.villages.length,
-    name: foundedName(st, p, home, site.house),
-    center: site.house,
+    name: foundedName(st, p, home, center),
+    center,
     farmsteads: [],
     rotation: home.rotation, // the mother village's usual rotation, as its practice (VB-350)
     fence: [],
@@ -395,9 +403,7 @@ function found(
   st.villages.push(v);
   makePlan(st, 'village', v.id);
   addSettlement(st, v, hs.culture, hs.practice, hs.tie);
-  const f = settleFarm(st, v, home, party, site.house, site.field, prov, site.site || null);
-  villageAdded(st); // VB-286: its row of the table of walking hours, at once
-  return f;
+  return v;
 }
 // ---- the basis `party` of sim/offers (VB-692; plan VB-682, sections 2 and 4.5): {from (the one who would leave), to (the first grown
 // one of the party after it, else itself), gives {from (the village left), all (the party, the caller first), followers, house, field,
@@ -659,6 +665,7 @@ export {
   smallVillage,
   settleFarm,
   found,
+  newVillage,
   leaveChance,
   settleRound,
   settleAsk,

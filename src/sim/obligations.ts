@@ -675,6 +675,7 @@ function openShares(st: State, kind = 'share') {
 const X_PAGE = ['shareOwed'] as const;
 export {
   X_PAGE as PAGE,
+  measureOf,
   kind,
   create,
   isLive,

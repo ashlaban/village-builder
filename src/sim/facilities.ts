@@ -274,7 +274,7 @@ function villageFallen(st: State, v: Village) {
     );
   }
 }
-// A village's review (sim/routines villageSteps), its alderman acting: its facilities fallen in at the end of their structure, and their
+// A village's review (a stage of it, below), its alderman acting: its facilities fallen in at the end of their structure, and their
 // upkeep.
 function villageUpkeep(st: State, v: Village, a: number) {
   if (!st.facilities || !st.facilities.length) return;
@@ -429,3 +429,12 @@ export {
   villageWork,
   view,
 };
+VB.reviewStage({
+  at: 1040,
+  owner: 'sim/facilities',
+  body: ['village'],
+  note: "the village's facilities fallen in at the end of their structure, and their upkeep",
+  run: (st, { plan, actor }) => {
+    if (actor !== null && actor !== undefined) villageUpkeep(st, st.villages[plan.holder.id], actor);
+  },
+});

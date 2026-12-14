@@ -198,6 +198,51 @@ function handsOf(s, id) {
   );
 }
 
+// 6b. A gift to the village (Kim, 14 Dec 2026: volunteering, a gift of own hours): a levied member's leg of its village's work, taken
+// unasked (basis volunteer, leg `gift`), is given, never levied, however much levy is left; its worth (GOODWILL.hour an hour) is gathered
+// toward the village and booked at the day's turn, split evenly among the heads of the village's other households, once a share
+// comes to a ration.
+{
+  const { emit } = VB['sim/events'],
+    { TICKS, GOODWILL } = VB['sim/rules'],
+    { balance } = VB['sim/relations'];
+  const s = make(4.5),
+    h = s.households[0],
+    sp = spouseOf(s, h.holder),
+    m = h.members.find((id) => id !== h.holder && id !== sp && age(s, s.pawns[id]) >= 14 && !s.pawns[id].retired);
+  const day = Math.floor(s.t / DAY) + 2,
+    at = (hour) => (day * DAY + hour) * TICKS;
+  const leg = (a, from, to, by) => {
+    a.leg = { kind: 'work', t: at(from), ...(by ? { by } : {}) };
+    s.tick = to < 24 ? at(to) : (day + 1) * DAY * TICKS + (to - 24) * TICKS;
+    s.t = s.tick / TICKS;
+    emit(s, 'legOver', a);
+  };
+  const heads = s.households.filter((x) => x.id !== h.id && !x.dissolved).map((x) => x.holder),
+    own = heads.concat(h.holder).filter((x) => x !== m);
+  const g0 = own.map((x) => balance(s, m, x)),
+    vol = { id: m, leg: null };
+  leg(vol, 6, 6, 'gift');
+  const r = vol.book,
+    hands = r.hands;
+  leg(vol, 6, 14, 'gift'); // eight hours of its own given to the village, the levy left untouched
+  assert.ok(Math.abs(r.p[3] - 8 * hands) < 1e-9 && r.p[1] === 0, `given, not levied (${r.p})`);
+  assert.ok(Math.abs(r.vgw - 8 * hands * GOODWILL.hour) < 1e-9, 'its worth gathered toward the village');
+  assert.ok(
+    own.every((x, i) => balance(s, m, x) === g0[i]),
+    'nothing booked before the day turns',
+  );
+  leg(vol, 14, 31, undefined); // the day turns
+  const share = (8 * hands * GOODWILL.hour) / own.length;
+  if (share >= GOODWILL.forget) {
+    assert.ok(
+      own.every((x, i) => Math.abs(balance(s, m, x) - g0[i] - share) < 1e-6),
+      "at the day's turn each head of the village owes its share",
+    );
+    assert.ok(!r.vgw, 'the gift booked');
+  } else assert.ok(r.vgw > 0, 'a share under a ration keeps gathering');
+}
+
 // 7. Own hours, booked (VB-1761): at each leg's end its working hours, a clock hour times the pawn's hands, fall into one of six parts by
 // who opened it and the levy left today. A constructed leg of each opening, on a levied member and on the head.
 {

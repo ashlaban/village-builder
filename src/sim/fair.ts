@@ -103,7 +103,9 @@ const worth = (good: string) => Norms.norm('worth', good);
 const quantum = (good: string) => Goods.goodOf(good).quantum;
 const weightOf = (good: string) => FAIR.weight[Goods.goodOf(good).lump as keyof typeof FAIR.weight];
 const isAnimal = (good: string) => Goods.goodOf(good).unit === 'head';
-const inLarder = (good: string) => good !== 'grain' && Goods.goodOf(good).class === 'food';
+// a larder food kept in lots by date; a counted one (salted butter, Kim 14 Dec 2026) is in the stores' counts
+const inLarder = (good: string) =>
+  good !== 'grain' && Goods.goodOf(good).class === 'food' && Goods.goodOf(good).store === null;
 // The load dealer id carries: read where a swap's check has already found both carry one (swapWhy).
 function loadOf(st: State, id: number): Load {
   const l = st.pawns[id].load;
