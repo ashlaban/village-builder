@@ -167,7 +167,7 @@ function blockWorth(near: [number, number][], w: World, fetch: number) {
 // Tile h as a house site, scored from the land round it (the Site overlay, page/sitescore): the tiles within FIELD_REACH steps, not h,
 // that a field may lie on and `free` allows (blockWorth), and the water a couple fetches there, `fetch` hours a day (by default sim/water
 // siteFetch: fresh water by the land's walk, or a well of its own; a caller that knows of a village's well gives the less). blockWorth's
-// {grain, hours, score, block}, or null where no house can stand. Cost: the tiles within FIELD_REACH steps (61).
+// {grain, hours, score, block}, or null where no house can stand or no field lies within reach. Cost: the tiles within FIELD_REACH steps (61).
 function siteWorth(
   w: World,
   h: number,
@@ -178,7 +178,7 @@ function siteWorth(
   const near: [number, number][] = [];
   for (const [t, d] of bfs(w, h, FIELD_REACH, () => true).dist)
     if (d > 0 && farmable(w, t) && free(t)) near.push([t, d]);
-  return blockWorth(near, w, fetch);
+  return near.length ? blockWorth(near, w, fetch) : null; // no field within reach: no site
 }
 // cleared: a wooded site, and the wooded land round it, read as the meadow it becomes when grubbed (a new village's site, VB-786).
 function siteScore(w: World, c: number, cleared = false) {
