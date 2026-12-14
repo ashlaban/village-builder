@@ -1,5 +1,5 @@
 // @suite integration
-// Peat (VB-367; design.md, Fuel): a trip of dig cuts ECON.woodPerTrip units of peat in summer into hh.peat; a unit burns as PEAT.worth (0.5) of
+// Peat (VB-367; design.md, Fuel): a trip of dig cuts ECON.woodPerTrip units of peat in summer into hh.goods.peat; a unit burns as PEAT.worth (0.5) of
 // wood, after the wood, from the season after it was cut (it dries); a household cuts when the village's wood lies over PEAT.far steps off,
 // or from day PEAT.late of summer, while its fuel pile (wood and peat) is under the winter's goal, up to the shortfall; peat does not grow back.
 // On a tiny village, with a peat tile placed by hand.
@@ -35,31 +35,34 @@ check(PEAT.worth === 0.5 && PEAT.far === 8, 'PEAT.worth 0.5, PEAT.far 8');
     hh = st.households[0],
     U = st.ECON.woodUse;
   hh.grain = { barley: 1e4 };
-  hh.meals = 0;
+  hh.goods.meals = 0;
   hh.larder = [];
   hh.fresh = [];
-  hh.wood = U[WINTER] / 2;
-  hh.peat = 10;
+  hh.goods.wood = U[WINTER] / 2;
+  hh.goods.peat = 10;
   feedHousehold(st, hh, WINTER);
   check(
-    hh.wood === 0 && near(hh.peat, 10 - U[WINTER] / 2 / PEAT.worth) && hh.cold === 0,
-    `wood then peat: wood ${hh.wood}, peat ${hh.peat}, cold ${hh.cold}`,
+    hh.goods.wood === 0 && near(hh.goods.peat, 10 - U[WINTER] / 2 / PEAT.worth) && hh.cold === 0,
+    `wood then peat: wood ${hh.goods.wood}, peat ${hh.goods.peat}, cold ${hh.cold}`,
   );
-  hh.wood = 0;
-  hh.peat = 0.5;
+  hh.goods.wood = 0;
+  hh.goods.peat = 0.5;
   feedHousehold(st, hh, WINTER);
-  check(hh.peat === 0 && hh.cold > 0, `peat short of the fire leaves the house cold by the rest: cold ${hh.cold}`);
-  hh.peat = 0;
+  check(
+    hh.goods.peat === 0 && hh.cold > 0,
+    `peat short of the fire leaves the house cold by the rest: cold ${hh.cold}`,
+  );
+  hh.goods.peat = 0;
   hh.peatCut = undefined;
-  hh.wood = 0;
+  hh.goods.wood = 0;
   Stores.dug(st, hh, 'peat', 3);
-  check(hh.peat === 3 && Stores.peatDry(st, hh) === 0, 'a load cut today is wet');
+  check(hh.goods.peat === 3 && Stores.peatDry(st, hh) === 0, 'a load cut today is wet');
   feedHousehold(st, hh, SUMMER);
-  check(hh.peat === 3, 'wet peat is not burnt');
+  check(hh.goods.peat === 3, 'wet peat is not burnt');
   st.t += SEASON_DAYS * DAY;
   check(Stores.peatDry(st, hh) === 3, 'it burns from the next season');
   feedHousehold(st, hh, 2);
-  check(near(hh.peat, 3 - st.ECON.woodUse[2] / PEAT.worth), `burnt: ${hh.peat}`);
+  check(near(hh.goods.peat, 3 - st.ECON.woodUse[2] / PEAT.worth), `burnt: ${hh.goods.peat}`);
   {
     const bad = checkState(st).filter((m) => !/not tick/.test(m));
     check(bad.length === 0, 'invariants: ' + bad.slice(0, 3));
@@ -92,8 +95,8 @@ check(PEAT.worth === 0.5 && PEAT.far === 8, 'PEAT.worth 0.5, PEAT.far 8');
       st.t = (SUMMER * SEASON_DAYS + day) * DAY;
     };
     at(0);
-    hh.wood = 0;
-    hh.peat = 0;
+    hh.goods.wood = 0;
+    hh.goods.peat = 0;
     hh.peatCut = undefined;
     st.villages[f.village].wood = [f.house]; // wood at the door
     check(posts().length === 0, 'early summer, wood near: no peat');
@@ -101,13 +104,13 @@ check(PEAT.worth === 0.5 && PEAT.far === 8, 'PEAT.worth 0.5, PEAT.far 8');
     hh.digAt = undefined;
     const p = posts();
     check(p.length === 1 && p[0].good === 'peat' && p[0].site === t[0], 'late summer and short: peat is cut');
-    hh.wood = goal();
+    hh.goods.wood = goal();
     check(posts().length === 0, 'a full pile cuts none');
-    hh.wood = 0;
-    hh.peat = goal() / PEAT.worth;
+    hh.goods.wood = 0;
+    hh.goods.peat = goal() / PEAT.worth;
     check(posts().length === 0, 'a pile full of peat cuts no more');
     at(0);
-    hh.peat = 0;
+    hh.goods.peat = 0;
     hh.digAt = undefined;
     st.villages[f.village].wood = [];
     check(posts().length === 1, 'no wood in reach: peat from the first day of summer');
@@ -121,8 +124,8 @@ check(PEAT.worth === 0.5 && PEAT.far === 8, 'PEAT.worth 0.5, PEAT.far 8');
     const j = { kind: 'dig', site: t[0], good: 'peat', farm: f, owner: { type: 'household', id: hh.id } };
     trip(K, st, j, hh, f);
     check(
-      w.depositLeft[t[0]] === 99 && hh.peat === ECON.woodPerTrip,
-      `a trip: tile ${w.depositLeft[t[0]]}, peat ${hh.peat}`,
+      w.depositLeft[t[0]] === 99 && hh.goods.peat === ECON.woodPerTrip,
+      `a trip: tile ${w.depositLeft[t[0]]}, peat ${hh.goods.peat}`,
     );
     const e = hh.ledger[hh.ledger.length - 1];
     check(

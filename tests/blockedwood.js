@@ -17,7 +17,7 @@ const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 2, sizes: [5, 4] }],
 const wood = st.villages[0].wood;
 check(wood.length > 0, 'the village has a wood');
 for (const t of wood) st.w.trees[t] = 0; // a bare wood
-for (const id of st.liveHouseholds) st.households[id].wood = 0;
+for (const id of st.liveHouseholds) st.households[id].goods.wood = 0;
 for (let d = 0; d < 6; d++) Sim.advance(st, Sim.DAY);
 const blocked = st.liveHouseholds
   .map((id) => VB['sim/reasons'].blockedOf(st, id))

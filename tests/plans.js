@@ -99,7 +99,7 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
   const K = VB['sim/kinds'].KINDS,
     c = cal(st.t),
     posted = [];
-  hh.wood = 1000;
+  hh.goods.wood = 1000;
   K.wood.available(st, hh, f, c, (key) => posted.push(key));
   assert.strictEqual(posted.length, 0, 'a full woodpile posts no wood');
   TG(plan).wood[c.season] = 2000;

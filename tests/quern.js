@@ -75,7 +75,7 @@ check(
   const st = state(),
     live = st.households.filter((h) => !h.dissolved);
   check(
-    live.every((h) => h.quern && h.quern.kind === 'granite' && h.flour === 0 && Q.quernOf(st, h)),
+    live.every((h) => h.quern && h.quern.kind === 'granite' && h.goods.flour === 0 && Q.quernOf(st, h)),
     'each household of the start has a working quern, no flour',
   );
   check(new Set(live.map((h) => h.quern.made)).size === live.length, 'of different ages');
@@ -92,7 +92,7 @@ function home(grain) {
   VB['sim/projectplans'].dropAll(st, 'household', hh.id);
   hh.larder = [];
   hh.fresh = [];
-  hh.meals = 0;
+  hh.goods.meals = 0;
   hh.grain = { barley: grain };
   hh.hungryDays = 0;
   hh.cookDay = -1;
@@ -132,14 +132,14 @@ const posts = (st, hh, f, kind, c = { season: 0, sday: 3, day: 3, hour: 10 }) =>
   hh.quern.made = made; // lint-allow: owner a test's quern
   KINDS.grind.done(st, {}, hh);
   check(
-    near(hh.flour, 8) && near(Stores.grainOf(hh), 192),
-    `a job: 8 grain to 8 flour (${hh.flour}, ${Stores.grainOf(hh)})`,
+    near(hh.goods.flour, 8) && near(Stores.grainOf(hh), 192),
+    `a job: 8 grain to 8 flour (${hh.goods.flour}, ${Stores.grainOf(hh)})`,
   );
   const t = hh.totals.find((x) => x.kind === 'grind' && x.good === 'flour');
   check(t && near(t.n, 8), 'through the ledger, as a routine kind');
-  hh.flour = QUERN.flourDays * need; // lint-allow: owner a test's store
+  hh.goods.flour = QUERN.flourDays * need; // lint-allow: owner a test's store
   check(posts(st, hh, f, 'grind').length === 0, 'not with 10 days of flour');
-  hh.flour = 0;
+  hh.goods.flour = 0;
   hh.grain = { barley: 0 };
   check(posts(st, hh, f, 'grind').length === 0, 'not without grain above the reserve');
   hh.grain = { barley: 200 };
@@ -174,17 +174,17 @@ function days(quern) {
   Stores.put(st, hh, 'flour', need / 2, 'grind');
   Pot.cookMeal(st, hh, need);
   check(
-    near(hh.meals, need) && near(hh.flour, 0) && near(Stores.grainOf(hh), 100 - (need / 2) * 1.25),
-    `half flour, half grain: ${hh.meals} meals, ${Stores.grainOf(hh)} grain`,
+    near(hh.goods.meals, need) && near(hh.goods.flour, 0) && near(Stores.grainOf(hh), 100 - (need / 2) * 1.25),
+    `half flour, half grain: ${hh.goods.meals} meals, ${Stores.grainOf(hh)} grain`,
   );
-  hh.meals = 0;
+  hh.goods.meals = 0;
   Stores.put(st, hh, 'flour', need, 'grind');
   feedHousehold(st, hh); // no meals: flour eaten as grain is, uncooked
   check(
     hh.hungryDays === 0 &&
-      near(hh.flour, 0) &&
+      near(hh.goods.flour, 0) &&
       near(Stores.grainOf(hh), 100 - (need / 2) * 1.25 - (need / ECON.uncooked - need)),
-    `no meals: flour first, then grain, at the uncooked rate (${hh.flour}, ${Stores.grainOf(hh)})`,
+    `no meals: flour first, then grain, at the uncooked rate (${hh.goods.flour}, ${Stores.grainOf(hh)})`,
   );
 }
 
@@ -267,8 +267,8 @@ function days(quern) {
   Sim.advance(st, 6 * DAY);
   const live = st.households.filter((h) => !h.dissolved);
   check(
-    live.some((h) => h.flour > 0) && live.every((h) => h.hungryDays === 0),
-    `6 days: flour ${live.map((h) => Math.round(h.flour)).join(', ')}, none hungry`,
+    live.some((h) => h.goods.flour > 0) && live.every((h) => h.hungryDays === 0),
+    `6 days: flour ${live.map((h) => Math.round(h.goods.flour)).join(', ')}, none hungry`,
   );
   check(
     live.some((h) => h.totals.some((x) => x.kind === 'cooking' && x.good === 'flour')),

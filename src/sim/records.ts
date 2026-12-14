@@ -302,6 +302,12 @@ function nameKit(rand: () => number) {
     pickFather: () => take(MALE, usedFather),
   };
 }
+// A new household's counted goods by name (household.goods, sim/stores): its woodpile's start and none of the rest (the others absent
+// until their first put).
+const startGoods = (): Record<string, number> => ({
+  ...{ meals: 0, flour: 0, wood: ECON.startWood, hay: 0, peat: 0 },
+  ...{ clay: 0, bogOre: 0, tar: 0, hide: 0, wool: 0, fish: 0 },
+});
 function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number[], holder: number) {
   const hh = {
     id,
@@ -309,13 +315,10 @@ function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number
     members: [...members],
     holder,
     grain: { barley: ECON.startGrain },
-    meals: 0,
-    flour: 0, // ground on the quern (VB-009; sim/stores holds it, sim/quern grinds it)
     whetstone: null, // the whetstone in use, {kind, grade, made} (VB-743, sim/whetstone)
     whetstones: {}, // the spare whetstones by kind (VB-743; sim/stores)
     grindstone: null, // the grindstone (VB-743, sim/whetstone)
     quern: null, // the hand quern (VB-009, sim/quern); a household of the scenario's start is given one there
-    wood: ECON.startWood,
     stone: {}, // the stone heap by rock (VB-332, VB-733; sim/stores)
     ledger: [],
     totals: [],
@@ -331,10 +334,8 @@ function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number
     cookDay: -1,
     dissolved: false,
     herds: [],
-    hay: 0,
-    goods: { clay: 0, bogOre: 0, tar: 0, hide: 0, wool: 0, fish: 0 }, // the stores' counted goods by name (sim/stores; the others from their first)
+    goods: startGoods(),
     haySpoilt: 0,
-    peat: 0,
     boat: null,
     tarPit: null, // the household's tar pit (sim/tar; VB-301)
     carts: [],

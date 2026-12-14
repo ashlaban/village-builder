@@ -93,7 +93,7 @@ for (const residence of ['husband', 'land']) {
   hh.grain = { barley: 5000 };
   hh.unthreshed = [];
   hh.larder = [];
-  hh.meals = 0;
+  hh.goods.meals = 0;
   roll(st, () => askAll(st));
   assert.strictEqual(R.spouseOf(st, m.id), f.id, `${residence}: the maid and the heir marry`);
   assert(!f.servant && f.servedSince === null, `${residence}: she leaves service`);

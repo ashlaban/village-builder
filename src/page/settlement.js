@@ -593,7 +593,7 @@ function drawFarm(wd, f) {
   const byre = !!Sim.standing(st, f, 'byre');
   if (byre) roofSprite(place(art.byre, hx + YARD.byre[0], hy + YARD.byre[1], 0.5, 0.92), f.house);
   const stack =
-    herds || (!empty && st.households[f.household].hay > 0)
+    herds || (!empty && VB['sim/stores'].heldOf(st.households[f.household], 'hay') > 0)
       ? place(art.haystack[0], hx + YARD.stack[0], hy + YARD.stack[1], 0.5, 0.93)
       : null;
   const heap = herds && byre ? place(art.manure[0], hx + YARD.heap[0], hy + YARD.heap[1], 0.5, 0.88) : null; // the dung heap by the byre (VB-137)

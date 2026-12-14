@@ -826,7 +826,7 @@ function SOWN(fd) {
   // the hay: in the haymaking (its first day at noon; sim/windows HAYING), with the barn full
   Sim.advance(st, VB['sim/windows'].HAYING[0] * DAY + 12 - st.t);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { hay: m.tile }), true);
-  hh.hay = 1e6;
+  hh.goods.hay = 1e6;
   review(st);
   const h = Sim.planView(st, st.player.pawn).tasks[0].waits;
   assert.deepStrictEqual([h.why, h.kind, h.rule], ['unposted', 'mow', 'hay'], JSON.stringify(h));

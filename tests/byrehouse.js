@@ -78,16 +78,16 @@ const byre = (st, f) => Fac.standing(st, f, 'byre'); // VB-1911: a facility of t
   const [a, b] = withHerds;
   unbuild(st, st.farmsteads[b.farmstead]);
   for (const hh of [a, b]) {
-    hh.hay = 1e4;
+    hh.goods.hay = 1e4;
     hh.fodderDay = -5; // not foddered yesterday: a lean day
     for (const herd of herdsOf(st, hh)) herd.lean = 0;
   }
-  const hayA = a.hay,
-    hayB = b.hay;
+  const hayA = a.goods.hay,
+    hayB = b.goods.hay;
   byreDay(st, { doy: HERD.stall[0] + 2, day: 100 });
   for (const herd of herdsOf(st, a)) assert.strictEqual(herd.lean, 1, 'under a roof: a lean day counts one');
   for (const herd of herdsOf(st, b)) assert.strictEqual(herd.lean, HERD.openLean, 'in the open: openLean');
-  assert(hayA - a.hay > 0 && hayB - b.hay > 0, 'both herds eat their hay');
+  assert(hayA - a.goods.hay > 0 && hayB - b.goods.hay > 0, 'both herds eat their hay');
   sound(st, 'lean');
 }
 // ---- 3. by the plan: the view, the refusals, the timber at home first, a save and a load mid-chain ----
@@ -141,7 +141,7 @@ const byre = (st, f) => Fac.standing(st, f, 'byre'); // VB-1911: a facility of t
   );
   assert.strictEqual(
     before[0].n,
-    Math.ceil((BUILD.byre.timber - (hh.timber || 0)) / st.ECON.woodPerTrip - 1e-9),
+    Math.ceil((BUILD.byre.timber - (hh.goods.timber || 0)) / st.ECON.woodPerTrip - 1e-9),
     'trips for what home does not cover',
   );
   for (let i = 0; i < 240 && !projectsOf(st, 'household', hh.id).some((p) => p.what === 'byre'); i++)

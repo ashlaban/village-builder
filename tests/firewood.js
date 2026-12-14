@@ -59,8 +59,8 @@ assert.deepStrictEqual(
     if (hh.dissolved) continue;
     // (VB-1750: a household founded in the year whose people are all gone from it, none to fell, is not asked for wood)
     if (hh.id >= n0 && !hh.members.length) continue;
-    assert(hh.wood > 0, `household ${hh.id} has wood at the year's end`);
-    assert(hh.timber === undefined || hh.timber >= 0);
+    assert(hh.goods.wood > 0, `household ${hh.id} has wood at the year's end`);
+    assert(hh.goods.timber === undefined || hh.goods.timber >= 0);
   }
   sound(st, 'a year of two steps');
 }
@@ -85,7 +85,7 @@ assert.deepStrictEqual(
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { wood: tile, n: 0 })), /cannot plan 0 loads/);
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { wood: tile, n: 2.5 })), /cannot plan 2.5 loads/);
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { firewood: tile })), /house is not at/);
-  Stores.take(st, hh, 'wood', hh.wood, 'burn');
+  Stores.take(st, hh, 'wood', hh.goods.wood, 'burn');
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { firewood: f.house })), /no timber is home to cut/);
   // the read with an empty pile and no timber: short, fell then cut
   let fire = Sim.fireView(st, st.player.pawn);
@@ -113,7 +113,7 @@ assert.deepStrictEqual(
     const c = Sim.controlOf(st, st.player.pawn).queue[0];
     if (c && c.plan && c.plan.goal === 'wood' && c.begun !== null)
       onTile = Math.max(onTile, st.jobs.get(c.target) ? +(st.jobs.get(c.target).site === tile) : 0);
-    if (!saved && hh.timber > 0) saved = JSON.parse(JSON.stringify(Sim.save(st)));
+    if (!saved && hh.goods.timber > 0) saved = JSON.parse(JSON.stringify(Sim.save(st)));
     if (
       VB['sim/steps'].taskPlan(st, st.player.pawn).last &&
       VB['sim/steps'].taskPlan(st, st.player.pawn).last.kind === 'wood'
@@ -132,9 +132,9 @@ assert.deepStrictEqual(
     'cut',
     'the firewood task left with the timber cut',
   );
-  assert(hh.wood > 0, 'firewood cut at home');
+  assert(hh.goods.wood > 0, 'firewood cut at home');
   fire = Sim.fireView(st, st.player.pawn);
-  assert(fire.wood === hh.wood && fire.nights >= 1 && Array.isArray(fire.mend));
+  assert(fire.wood === hh.goods.wood && fire.nights >= 1 && Array.isArray(fire.mend));
   sound(st, 'felled and cut by the plan');
   // a save and a load go on the same
   const back = Sim.load(tinyWorld(rows), saved),
@@ -148,7 +148,7 @@ assert.deepStrictEqual(
     was = JSON.stringify(old).length;
   const strip = (o) => {
     if (o && typeof o === 'object') {
-      if ('timber' in o && 'wood' in o && 'members' in o) delete o.timber;
+      if ('members' in o && o.goods && 'timber' in o.goods) delete o.goods.timber;
       for (const k in o) strip(o[k]);
     }
   };
@@ -223,7 +223,7 @@ assert.deepStrictEqual(
   closes('felled');
   // the cottage under way, the woodpile below the season's goal: a firewood task leaves the timber its walls count on (VB-1808), so that
   // none is cut; the cottage then fetches what its walls lack to the site, the timber home first
-  hh.wood = 0; // below the season's goal
+  hh.goods.wood = 0; // below the season's goal
   const { fireAmount, fuelFree } = VB['sim/wood'];
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { upgrade: f.house, what: 'cottage' }), true);
   for (let i = 0; i < 2 * 240 && !VB['sim/sites'].ofFarm(st, f.id); i++) Sim.advance(st, 0.1);
@@ -231,7 +231,7 @@ assert.deepStrictEqual(
   const ct = VB['sim/cottageplan'].farmTimber(st, f),
     lack = ct ? VB['sim/projects'].lacks(ct.site, ct.need) : 0;
   Stores.put(st, hh, 'timber', 3, 'felling');
-  hh.wood = 0;
+  hh.goods.wood = 0;
   assert(lack > 3, `the walls lack timber: ${lack}`);
   assert.strictEqual(
     fireAmount(st, hh),
@@ -283,7 +283,7 @@ assert.deepStrictEqual(
   Lying.leave(st, 'leftTimber', TRAVEL.load, theirs, { type: 'household', id: other.id });
   Lying.leave(st, 'wood', 2 * TRAVEL.load, nobody, { type: 'household', id: gone.id });
   VB['sim/heirs'].extinct(st, gone, 'a test');
-  Stores.take(st, hh, 'wood', hh.wood, 'burn'); // the pile short
+  Stores.take(st, hh, 'wood', hh.goods.wood, 'burn'); // the pile short
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { firewood: theirs })), /timber at \d+ is another's/);
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { firewood: f.house + 9 })), /house is not at/);
   assert.strictEqual(
@@ -329,13 +329,13 @@ assert.deepStrictEqual(
   // (the review's F6) a cutting's load set down on its way home lies as the household's, and a goal of its brings it home
   const before = cutSum();
   Lying.leave(st, 'cutpile', TRAVEL.load, f.house + 4, { type: 'household', id: hid });
-  Stores.take(st, hh, 'wood', hh.wood, 'burn');
+  Stores.take(st, hh, 'wood', hh.goods.wood, 'burn');
   Sim.setAuto(st, st.player.pawn, true); // the household's own rule takes it up: by hand only the plan posts (VB-2090), and no task names a set-down load yet
   for (let i = 0; i < 2 * 240 && Lying.pilesAt(st, f.house + 4).length; i++) Sim.advance(st, 0.1);
   for (let i = 0; i < 240 && st.agents.some((a) => a.job && a.job.kind === 'cutpile' && a.load > 0); i++)
     Sim.advance(st, 0.1);
   assert(!Lying.pilesAt(st, f.house + 4).length, 'the firewood set down on the road is taken up');
-  assert(hh.wood > 0 && cutSum() > before, `and brought home to the woodpile (${hh.wood})`);
+  assert(hh.goods.wood > 0 && cutSum() > before, `and brought home to the woodpile (${hh.goods.wood})`);
   sound(st, 'firewood set down on the road brought home');
 }
 // 6. VB-1932 (Kim, 27 Nov 2026: "The task to cut trees should always be available. The task to cut timber to firewood should always be
@@ -361,7 +361,7 @@ assert.deepStrictEqual(
     assert(!pileOf(st, hh).short, "the pile holds the season's goal");
   };
   fillPile();
-  if (hh.timber > 0) Stores.take(st, hh, 'timber', hh.timber, 'cutting');
+  if (hh.goods.timber > 0) Stores.take(st, hh, 'timber', hh.goods.timber, 'cutting');
   assert.match(String(Sim.plan(st, me, 'add', { firewood: f.house })), /no timber is home to cut: fell timber first/);
   // timber a building holds back (a cottage's walls lacking 2 loads): not to cut
   const CP = VB['sim/cottageplan'],
@@ -412,7 +412,10 @@ assert.deepStrictEqual(
     'cut',
     `the task left with the unreserved timber cut, not at the goal: ${pp.last.which}`,
   );
-  assert(Math.abs(hh.timber - 2 * P) < 1e-6, `the timber the building holds back is left uncut (${hh.timber})`);
+  assert(
+    Math.abs(hh.goods.timber - 2 * P) < 1e-6,
+    `the timber the building holds back is left uncut (${hh.goods.timber})`,
+  );
   assert(cutSum() - cut0 >= 2 * P - 1e-6, `the unreserved timber cut into firewood (${cutSum() - cut0})`);
   CP.farmTimber = farmTimber;
   sound(st, "cut above the season's goal");

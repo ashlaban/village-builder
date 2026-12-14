@@ -16,7 +16,7 @@ const fresh = () => {
   for (const hh of st.households) VB['sim/projectplans'].dropAll(st, 'household', hh.id);
   for (const hh of st.households) {
     hh.grain = { barley: seedReserve(st, hh) };
-    hh.meals = 0;
+    hh.goods.meals = 0;
   }
   // the store gives through its alderman (VB-673): the holder of the village's last farm
   for (const v of st.villages) {

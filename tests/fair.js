@@ -323,7 +323,7 @@ console.log(
           for (const fd of s2.farmsteads[hh.farmstead].fields)
             if (fd.stage === 'ripe' || fd.stage === 'stooks') Object.assign(fd, { stage: 'stubble', held: 0 });
         }
-        hh.hay = 100000;
+        hh.goods.hay = 100000;
       }
     });
   const total = heads();

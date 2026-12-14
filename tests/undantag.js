@@ -66,12 +66,12 @@ sound(st, 'the keep booked');
 // a short meal: the workers eat first, the retired go hungry while the store held their ration
 const o = keepOf(0);
 const shortMeal = () => {
-  hh.meals = 0;
-  hh.flour = 0;
+  hh.goods.meals = 0;
+  hh.goods.flour = 0;
   hh.larder = [];
   hh.fresh = [];
   hh.grain = { barley: 0 };
-  hh.meals = 4; // four workers' rations: the retired are served last, and the store held a ration for each
+  hh.goods.meals = 4; // four workers' rations: the retired are served last, and the store held a ration for each
   feedHousehold(st, hh);
 };
 for (let d = 0; d < KEEP.shortDays - 1; d++) shortMeal();

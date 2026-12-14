@@ -130,11 +130,11 @@ check(posts(st, 'rackfish', hh, f, cal(0, 3)).length === 0, 'enough dried fish i
 const Pot = VB['sim/pot'],
   pot = (doy, want) => {
     st.t = doy * DAY + 15;
-    hh.meals = 0;
+    hh.goods.meals = 0;
     hh.grain = { barley: 1000 };
     const held = larderOf(hh, 'dried fish'),
       k = Pot.pot(st, hh, want);
-    return { k, dried: held - larderOf(hh, 'dried fish'), meals: hh.meals };
+    return { k, dried: held - larderOf(hh, 'dried fish'), meals: hh.goods.meals };
   };
 let r1 = pot(1 * 12 + 3, 8);
 check(r1.dried === 0 && r1.k === 1 && near(r1.meals, 8), 'no dried fish in the pot in the fishing season');
@@ -183,7 +183,7 @@ check(r1.dried === 0 && r1.k === 2 && near(r1.meals, 8), 'fresh fish 0.8 of the 
   const spoilt = () => h3.totals.filter((x) => x.kind === 'spoilage' && x.good === 'fish').reduce((a, x) => a - x.n, 0),
     sp0 = spoilt();
   h3.grain = { barley: 0 };
-  h3.meals = 0;
+  h3.goods.meals = 0;
   for (let d = 0; d < 5; d++) {
     Pot.cookMeal(s3, h3, n3);
     feedHousehold(s3, h3);
@@ -303,7 +303,7 @@ if (plan) {
   check(lot && lot.until === s4.t + YEAR_DAYS * DAY, 'salt herring keeps a year');
   s4.t = (3 * 12 + 4) * DAY + 15;
   h4.fresh = [];
-  h4.meals = 0;
+  h4.goods.meals = 0;
   h4.grain = { barley: 1000 };
   const before = herring();
   Pot.pot(s4, h4, 8);

@@ -105,7 +105,7 @@ const home = (grain) => {
   VB['sim/projectplans'].dropAll(s2, 'household', h.id);
   for (const fld of s2.farmsteads[0].fields) fld.stage = 'growing'; // no seed to hold back
   h.larder = [];
-  h.meals = 0;
+  h.goods.meals = 0;
   h.grain = grain;
   return { s: s2, h };
 };
@@ -113,7 +113,7 @@ const home = (grain) => {
   const { s: s3, h } = home({ barley: 500, peas: 500 });
   const need = 10;
   assert.equal(Pot.pot(s3, h, need), 2, 'barley and peas count two sources');
-  assert(near(h.meals, need), `meals ${h.meals}`);
+  assert(near(h.goods.meals, need), `meals ${h.goods.meals}`);
   const eatenPeas = 500 - Stores.grainOf(h, 'peas'),
     eatenBarley = 500 - Stores.grainOf(h, 'barley');
   // 10 meals at the factor 0.9: 9 rations of food, peas at 1 a unit, barley unground at 1 / unground

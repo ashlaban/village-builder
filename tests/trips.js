@@ -198,8 +198,8 @@ for (const n of [3, 6]) {
   );
   VB['sim/doing'].said('water').deliver(st, { cover: WATER.hand }, hh, f, null);
   check(hh.waterDay === 1 && hh.waterFor === WATER.hand, `one load in: water for ${hh.waterFor}`);
-  hh.wood = 50;
-  hh.meals = 0;
+  hh.goods.wood = 50;
+  hh.goods.meals = 0;
   hh.cookDay = -1;
   check(VB['sim/chores'].cookWanted(st, hh, cal(st.t)), 'the household cooks once the first load is in');
   const health = mem.map((p) => (p.health = 50)); // a test's write

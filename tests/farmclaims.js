@@ -337,7 +337,7 @@ const P = (id) => ({ type: 'pawn', id });
   check(CL.strength(st, CL.claimOf(st, f.house, P(who.gunhild))) === 1, 'work on the farm renews the claim');
   // the roof mended: they move in, their old household able to spare their start
   st.households[A0].grain = { barley: 2000 };
-  st.households[A0].wood = 40; // and its first wood (VB-328)
+  st.households[A0].goods.wood = 40; // and its first wood (VB-328)
   const before = st.households.length;
   KINDS.restore.done(st, job2);
   const hh = st.households[f.household];
@@ -372,12 +372,12 @@ const P = (id) => ({ type: 'pawn', id });
   const wood = (st.lying || []).filter((l) => l.kind === 'leftTimber' && l.owner.id === hh.id && l.tile === A0h);
   // VB-1175 (from VB-675): no cooked food from nothing either; the household eats what is fetched
   check(
-    hh.meals === 0 &&
-      hh.wood === 0 &&
+    hh.goods.meals === 0 &&
+      hh.goods.wood === 0 &&
       wood.length === 1 &&
       wood[0].n === trips * TRAVEL.load &&
-      st.households[A0].wood === 40 - trips * st.ECON.woodPerTrip,
-    `stores: ${hh.meals} meals, ${hh.wood} wood; ${wood.length} loads of wood lying at the old home`,
+      st.households[A0].goods.wood === 40 - trips * st.ECON.woodPerTrip,
+    `stores: ${hh.goods.meals} meals, ${hh.goods.wood} wood; ${wood.length} loads of wood lying at the old home`,
   );
   // the fields gone to grass and scrub are cleared again by the new household
   J.refreshJobs(st, cal(st.t));

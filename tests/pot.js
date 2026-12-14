@@ -33,7 +33,7 @@ function home(grain = 1000) {
   for (const fd of f.fields) fd.stage = 'growing';
   VB['sim/projectplans'].dropAll(st, 'household', hh.id);
   hh.larder = [];
-  hh.meals = 0;
+  hh.goods.meals = 0;
   hh.grain = { barley: grain };
   hh.hungryDays = 0;
   return { st, hh };
@@ -79,11 +79,11 @@ function run(fishShare) {
       Pot.putFresh(st, hh, 'fish', n, 'catch');
       fish += n;
     }
-    sources = Pot.pot(st, hh, need - hh.meals);
+    sources = Pot.pot(st, hh, need - hh.goods.meals);
     feedHousehold(st, hh);
     moveClock(st, DAY);
   }
-  check(hh.hungryDays === 0 && near(hh.meals, 0, 1e-6), `${fishShare}: fed every day from meals`);
+  check(hh.hungryDays === 0 && near(hh.goods.meals, 0, 1e-6), `${fishShare}: fed every day from meals`);
   return { food: (g0 - grain(hh)) / U + fish - Pot.freshHeld(st, hh), need, sources }; // in rations: grain at U a ration
 }
 const plain = run(0),
@@ -106,7 +106,10 @@ check(
   const g0 = grain(hh),
     k = Pot.pot(st, hh, need);
   check(
-    k === 3 && near(hh.meals, need) && near(g0 - grain(hh), 0.4 * 0.8 * need * U) && near(Pot.freshHeld(st, hh), 0),
+    k === 3 &&
+      near(hh.goods.meals, need) &&
+      near(g0 - grain(hh), 0.4 * 0.8 * need * U) &&
+      near(Pot.freshHeld(st, hh), 0),
     `3 sources: ${k}, a fifth less food`,
   );
 }
@@ -117,7 +120,7 @@ check(
   const g0 = grain(hh),
     k = Pot.pot(st, hh, need);
   check(
-    k === 1 && near(hh.meals, need) && near(g0 - grain(hh), 0.9 * need * U),
+    k === 1 && near(hh.goods.meals, need) && near(g0 - grain(hh), 0.9 * need * U),
     `fish at a tenth is not a source (${k})`,
   );
 }
@@ -131,7 +134,7 @@ check(
   Pot.putFresh(st, hh, 'fish', 1, 'catch');
   check(hh.fresh.length === 2 && hh.fresh[1].qty === 3, "a day's catches are one batch");
   Pot.pot(st, hh, 0); // nothing wanted: nothing cooked
-  check(near(Pot.freshHeld(st, hh), 4) && hh.meals === 0, 'a pot of nothing takes nothing');
+  check(near(Pot.freshHeld(st, hh), 4) && hh.goods.meals === 0, 'a pot of nothing takes nothing');
   Pot.takeFresh(st, hh, 1.5, 'cooking');
   check(hh.fresh.length === 1 && near(hh.fresh[0].qty, 2.5), 'the oldest batch first');
   moveClock(st, 3 * DAY);
@@ -182,7 +185,7 @@ check(ECON.uncooked === 0.75, 'uncooked grain: a ration feeds 0.75');
   check(raw && raw.count === 3, 'each day eaten raw is counted');
   const g1 = grain(hh);
   for (let d = 0; d < 3; d++) {
-    Pot.pot(st, hh, need - hh.meals);
+    Pot.pot(st, hh, need - hh.goods.meals);
     feedHousehold(st, hh);
     moveClock(st, DAY);
   }
@@ -231,8 +234,8 @@ check(ECON.uncooked === 0.75, 'uncooked grain: a ration feeds 0.75');
   check(seed > need && asked.length === 1, `a household with only its seed posts a cook (${asked.length})`);
   KINDS.cook.done(st, { day: c.day }, hh, c);
   check(
-    near(hh.meals, need) && near(grain(hh), seed - need * U),
-    `the cook cooks the day's seed: ${hh.meals} meals, ${seed - grain(hh)} seed`,
+    near(hh.goods.meals, need) && near(grain(hh), seed - need * U),
+    `the cook cooks the day's seed: ${hh.goods.meals} meals, ${seed - grain(hh)} seed`,
   );
   const told = st.record.filter((e) => e.kind === 'seedEaten').length;
   feedHousehold(st, hh);
@@ -241,7 +244,7 @@ check(ECON.uncooked === 0.75, 'uncooked grain: a ration feeds 0.75');
     'eaten cooked: no seed at the raw rate, the unsown fields told',
   );
   hh.cookDay = -1;
-  hh.meals = 0;
+  hh.goods.meals = 0;
   hh.larder = [{ kind: 'salt meat', n: 2 * need, until: st.t + 40 * DAY }];
   asked.length = 0;
   KINDS.cook.available(st, hh, f, c, (key) => asked.push(key));
@@ -280,7 +283,7 @@ check(KINDS.cook.rhythm?.late === true, "the cook's job is finished after the en
             hh.members.find((m) => st.pawns[m].alive && st.pawns[m].role === 'wife' && !st.agents[m].job);
           if (cook === undefined || cook === false || cook === null || st.jobs.has(`cook:h${id}:${c.day}`)) continue;
           hh.cookDay = -1;
-          hh.meals = 0;
+          hh.goods.meals = 0;
           let key = null;
           KINDS.cook.available(st, hh, f, c, (k, site, extra) => {
             key = k;

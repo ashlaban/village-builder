@@ -31,15 +31,15 @@ const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
   VB['sim/facilityrecords'].raze(st, f, 'storehouse'); // VB-1898: a seeded farm has both; this one is made without
   VB['sim/facilityrecords'].raze(st, f, 'barn');
   Stores.put(st, hh, Stores.grainGood('barley'), 3000, 'harvest');
-  hh.hay = 40;
+  hh.goods.hay = 40;
   const lose = () => {
     const g = Stores.grainOf(hh),
-      h = hh.hay;
+      h = hh.goods.hay;
     spoilGrain(st, hh);
     spoilHay(st, hh);
-    const out = [g - Stores.grainOf(hh), h - hh.hay];
+    const out = [g - Stores.grainOf(hh), h - hh.goods.hay];
     Stores.put(st, hh, Stores.grainGood('barley'), out[0], 'harvest');
-    hh.hay = h;
+    hh.goods.hay = h;
     return out;
   };
   const [g0, h0] = lose();
@@ -94,7 +94,7 @@ function surplusState() {
   for (const p of [...Projects.projectsOf(st, 'household', hh.id)]) VB['sim/projectplans'].drop(st, p);
   Stores.put(st, hh, Stores.grainGood('barley'), 5000, 'harvest');
   Stores.put(st, hh, 'wood', 200, 'firewood');
-  hh.hay = TG(plan).hayWinters * VB['sim/herds'].winterNeed(st, hh) + 5;
+  hh.goods.hay = TG(plan).hayWinters * VB['sim/herds'].winterNeed(st, hh) + 5;
   TG(plan).fields = f.fields.length; // lint-allow: owner the test meets the fields' target
   TG(plan).workable = f.fields.length + 2; // lint-allow: owner and gives hands for more
   hh.workHours = [c.year * 4 + c.season, 0, 0]; // lint-allow: owner idle all the last season
@@ -485,9 +485,9 @@ const roofOn = (st, hh, p) => {
   );
   const p = Projects.ownOf(st, hh.id);
   p.steps[1].wood = 21; // lint-allow: owner timber carried to the site
-  const w0 = hh.wood;
+  const w0 = hh.goods.wood;
   VB['sim/projectplans'].drop(st, p);
-  assert.ok(near(hh.wood, w0 + 21), `the walls' timber on the woodpile: ${w0} -> ${hh.wood}`);
+  assert.ok(near(hh.goods.wood, w0 + 21), `the walls' timber on the woodpile: ${w0} -> ${hh.goods.wood}`);
 }
 // VB-1224: the head's project dropped by another rule (a stake lapsed) ends its aim at once, with no review between (a farm held in trust)
 {
@@ -528,7 +528,7 @@ console.log(
     for (const p of [...Projects.projectsOf(st, 'household', hh.id)]) VB['sim/projectplans'].drop(st, p);
     Stores.put(st, hh, Stores.grainGood('barley'), 5000, 'harvest');
     Stores.put(st, hh, 'wood', 200, 'firewood');
-    hh.hay = TG(plan).hayWinters * VB['sim/herds'].winterNeed(st, hh) + 5;
+    hh.goods.hay = TG(plan).hayWinters * VB['sim/herds'].winterNeed(st, hh) + 5;
     TG(plan).fields = f.fields.length; // lint-allow: owner the test meets the fields' target
     TG(plan).workable = f.fields.length + 2; // lint-allow: owner and gives hands for more
     hh.workHours = [c.year * 4 + c.season, 0, 0]; // lint-allow: owner idle all the last season

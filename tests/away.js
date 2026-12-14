@@ -114,14 +114,14 @@ for (let d = 1; d <= 2; d++) {
   );
   // the household's meal leaves it out: the meals taken are the others' needs alone
   Stores.put(st, hh, 'meals', 100, 'cooking');
-  const m0 = hh.meals,
+  const m0 = hh.goods.meals,
     others = hh.members
       .filter((x) => x !== id && st.pawns[x].died === null)
       .reduce((n, x) => n + rationOf(st, st.pawns[x]), 0);
   feedHousehold(st, hh);
   assert.ok(
-    Math.abs(m0 - hh.meals - others) < 1e-9,
-    `day ${d}: the household's meal is the others' (${m0 - hh.meals} against ${others})`,
+    Math.abs(m0 - hh.goods.meals - others) < 1e-9,
+    `day ${d}: the household's meal is the others' (${m0 - hh.goods.meals} against ${others})`,
   );
   to(st, 20);
   assert.ok(
