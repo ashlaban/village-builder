@@ -1,3 +1,4 @@
+const routinesOf = (plan) => plan.year.filter((s) => s.what.kinds).map((s) => s.what.routine); // a village's routines, its year's steps
 // State invariants owned by sim/plandays (VB-1949: tests/lib/invariants.js joins every owner's checks in its declared order). Each check
 // pushes its violations, each naming the record, onto `bad`; `$` holds what the checks share (tests/lib/invariants.js checkState).
 module.exports = function check(st, bad, $) {
@@ -55,7 +56,7 @@ module.exports = function check(st, bad, $) {
           // VB-257: a village's routines this year: at most MAX_ROUTINES, each a known routine, once; set by the founders, the meeting or a
           // practice of what follows a meeting that did not decide
           const PL = globalThis.VB['sim/plans'],
-            R = plan.routines;
+            R = routinesOf(plan);
           if (
             VB['sim/routines'].routinesWhy(R) ||
             !['founded', 'meeting', 'nothing', 'asLastYear'].includes(plan.routinesBy) ||
@@ -81,7 +82,7 @@ module.exports = function check(st, bad, $) {
               !Number.isInteger(x.by) ||
               !Number.isInteger(x.year) ||
               !(x.what === 'routine'
-                ? Object.hasOwn(VB['sim/routines'].VILLAGE_ROUTINES, x.value)
+                ? Object.hasOwn(VB['sim/routinekinds'].VILLAGE_ROUTINES, x.value)
                 : x.what === 'lots' && LOTS.includes(x.value))
             )
               bad.push(`plans: village ${id} has a proposal ${JSON.stringify(x)}`);
@@ -90,7 +91,7 @@ module.exports = function check(st, bad, $) {
           if (plan.lotsRule !== null && plan.lotsRule !== undefined && !LOTS.includes(plan.lotsRule))
             bad.push(`plans: village ${id} has the custom of lots ${plan.lotsRule}`);
           for (const [k, n] of Object.entries((plan.routineLeft && plan.routineLeft.days) || {}))
-            if (!VB['sim/routines'].VILLAGE_ROUTINES[k] || !Number.isInteger(n) || n < 0)
+            if (!VB['sim/routinekinds'].VILLAGE_ROUTINES[k] || !Number.isInteger(n) || n < 0)
               bad.push(`plans: village ${id} left ${n} days of ${k}`);
           continue;
         }
@@ -673,7 +674,12 @@ module.exports = function check(st, bad, $) {
     if (!nums.every((n, i) => Number.isInteger(n) && n >= 0 && (i === 0 || n !== nums[i - 1])))
       bad.push(`villages[${v.id}]: plots numbered ${nums}`);
     for (const pl of live) {
-      if (pl.what !== 'plot' || pl.steps.length !== 4 || !pl.steps[0].places || !within(pl.steps[2].wood, -1e5, 1e5))
+      if (
+        pl.what !== 'plot' ||
+        pl.steps.length !== 1 + VB['sim/cottageplan'].COTTAGE.length ||
+        !pl.steps[0].places ||
+        !within(pl.steps[2].wood, -1e5, 1e5)
+      )
         bad.push(`villages[${v.id}]: plot ${pl.plot} shape`);
       if (pl.to !== null && !st.pawns[pl.to]) bad.push(`villages[${v.id}]: plot ${pl.plot} allotted to nobody`);
     }

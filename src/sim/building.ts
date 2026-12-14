@@ -724,6 +724,9 @@ const barnStage_ = (verb: string, go: string, name: string, label: string, anim:
 });
 // The job kinds of building (sim/kinds takes them in). The cottage's stages: a plot's (j.plot) posted by sim/kinds' plotWork and
 // finished by sim/expansion's plotted, a site's (j.siteId) posted by sim/sites (siteWork, farmWork: a farm's own, VB-1937) and finished there.
+// the cottage's row of hours (BUILD.house, VB-2164), and the hours of one timber trip: its timber phase over its trips
+const ROW = BUILD.house.cottage,
+  TRIP_HOURS = ROW.timber / (BUILD.timber / ECON.woodPerTrip);
 const stage = (verb: string, go: string, name: string, label: string, anim: string, hours: number) => ({
   verb,
   go,
@@ -733,6 +736,7 @@ const stage = (verb: string, go: string, name: string, label: string, anim: stri
   hours,
   hands: Infinity,
   type: 'wood',
+  craft: 'building', // every phase of a house alike (Kim, 14 Dec 2026; VB-360's skill)
   done: () => {}, // a site's (j.siteId) ends in sim/sites' finish, a plot's in sim/expansion's plotted
   urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (j.shelter ? U.shelter : U.other),
   available: () => {}, // posted by sim/sites (farmWork, siteWork) and sim/expansion (plotWork)
@@ -744,19 +748,33 @@ const KINDS: Record<string, JobKind> = {
     ['site'],
     [],
     [],
-    stage('Laying the foundation', 'Going to lay a foundation', 'Lay the foundation', 'Foundation', 'mallet', 30),
+    stage(
+      'Laying the foundation',
+      'Going to lay a foundation',
+      'Lay the foundation',
+      'Foundation',
+      'mallet',
+      ROW.foundation,
+    ),
   ),
   walls: info(
     ['site'],
     ['timber'],
     [],
-    stage('Raising the log walls', 'Going to raise the walls', 'Raise the walls', 'Walls', 'chop', 60),
+    stage('Raising the log walls', 'Going to raise the walls', 'Raise the walls', 'Walls', 'chop', ROW.walls),
+  ),
+  // the hearth and the door (VB-2164): the fireplace of stones laid on the floor, the door hung, before the roof closes the house
+  hearth: info(
+    ['site'],
+    [],
+    [],
+    stage('Laying the hearth', 'Going to lay the hearth', 'Lay the hearth', 'Hearth', 'mallet', ROW.hearth),
   ),
   roof: info(
     ['site'],
     [],
     ['house'],
-    stage('Laying the turf roof', 'Going to lay the roof', 'Lay the roof', 'Roof', 'mallet', 30),
+    stage('Laying the turf roof', 'Going to lay the roof', 'Lay the roof', 'Roof', 'mallet', ROW.roof),
   ),
   barnbase: info(
     ['farm'],
@@ -790,10 +808,13 @@ const KINDS: Record<string, JobKind> = {
       anim: 'chop',
       spot: onTile('felling'),
     },
+    // a trip's share of the cottage's timber phase (BUILD.house: its hours over its trips), any building's trip alike; building skill
+    // speeds it as it does every phase of a house (Kim, 14 Dec 2026)
     work: {
-      hours: 3,
+      hours: TRIP_HOURS,
       hands: 1,
       type: 'wood',
+      craft: 'building',
     },
     find: {
       available: timberWork,
@@ -1244,6 +1265,7 @@ const X_PAGE = ['boothCondition'] as const;
 jobs('sim/building', KINDS, {
   foundation: 250,
   walls: 260,
+  hearth: 265,
   roof: 270,
   barnbase: 280,
   barnwalls: 290,

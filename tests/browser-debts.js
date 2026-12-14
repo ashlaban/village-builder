@@ -1,0 +1,112 @@
+// @suite extended
+// The pawn panel's Obligations tab (Kim, 14 Dec 2026: debts repaid from an "Obligations" tab of the pawn menu): what the played household
+// owes and is owed, a row each; a loan it owes carries Repay with what it can pay above its floor, a sack less at a time; Repay pays it
+// in part by the holder's verb.
+const { builtPage } = require('./lib/page');
+const assert = require('assert'),
+  fs = require('fs'),
+  path = require('path');
+const { chromium } = require('playwright');
+const { browserHTML } = require('./lib/browser');
+const root = path.join(__dirname, '..');
+const pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
+const HOOK = 'let st = null,\n';
+const html = browserHTML(builtPage().replace(HOOK, 'window.__dbt = (s) => eval(s);\n' + HOOK));
+assert(html.includes('window.__dbt'), 'page hook exists');
+const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });
+  try {
+    const page = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        deviceScaleFactor: shot ? 2 : 1,
+      }),
+      errors = [];
+    page.setDefaultTimeout(90000);
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
+    await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
+      /pixi(\.min)?\.js/.test(r.request().url())
+        ? r.fulfill({ contentType: 'application/javascript', body: pixi })
+        : r.fulfill({ contentType: 'text/css', body: '' }),
+    );
+    await page.goto('https://village.test/#pt7');
+    await page.waitForSelector('#choose:not([hidden])');
+    await page.locator('button', { hasText: 'Play as' }).first().click();
+    await page.waitForFunction(() => !document.getElementById('u2').hidden);
+    // a loan of 60 the played household owes a neighbour, defaulted, and 25 a neighbour owes it; grain 35 above its floor
+    const ids = await page.evaluate(() =>
+      window.__dbt(`(() => {
+        setSpeed(0);
+        const O = VB['sim/obligations'], me = st.households[st.pawns[played()].household],
+          v = st.farmsteads[me.farmstead].village,
+          other = st.households.find((h) => !h.dissolved && h.id !== me.id && h.holder !== null && h.farmstead !== null);
+        const a = O.create(st, { kind: 'loan', debtor: { type: 'household', id: me.id }, creditor: { type: 'household', id: other.id },
+          enforcer: { type: 'village', id: v }, owes: { rations: 60 }, lent: 48, due: st.t + 1 });
+        st.obligations[a].status = 'defaulted';
+        const b = O.create(st, { kind: 'loan', debtor: { type: 'household', id: other.id }, creditor: { type: 'household', id: me.id },
+          enforcer: { type: 'village', id: v }, owes: { rations: 25 }, lent: 20, due: st.t + 24 * Sim.DAY });
+        me.grain = { barley: VB['sim/hunger'].floorOf(st, me) + 35 };
+        return [a, b];
+      })()`),
+    );
+    await page.click('#u2Face');
+    await page.click('.u2-ftab[data-k="debts"]');
+    await page.waitForSelector('.u2-fpawn li');
+    const rows = await page.locator('.u2-fpawn li:not(.u2-row2)').allInnerTexts();
+    assert.strictEqual(rows.length, 2, `a row for each: ${JSON.stringify(rows)}`);
+    assert(/Loan/.test(rows[0]) && /60/.test(rows[0]), `what it owes first: ${rows[0]}`);
+    assert(/25/.test(rows[1]), `then what it is owed: ${rows[1]}`);
+    const btn = page.locator('[data-hud="repay"]');
+    assert.strictEqual(await btn.count(), 1, 'Repay only on the loan it owes');
+    assert.strictEqual(await btn.getAttribute('data-n'), '35', 'what it can pay above its floor');
+    await page.click('[data-hud="repaystep"][data-n="25"]');
+    await page.waitForSelector('[data-hud="repay"][data-n="25"]');
+    if (shot) await page.screenshot({ path: path.join(shot, 'obligations-tab.png') });
+    await page.click('[data-hud="repay"]');
+    await page.evaluate(() => window.__dbt('Sim.advance(st, 0.2)'));
+    const left = await page.evaluate((a) => window.__dbt(`VB['sim/obligations'].left(st.obligations[${a}])`), ids[0]);
+    assert.strictEqual(left, 35, `repaid in part: ${left} left`);
+    // Borrow on the ring at another farm's house: the household made short of the harvest, one sack-step less than it lacks asked
+    const name = await page.evaluate(() =>
+      window.__dbt(`(() => {
+        const me = st.households[st.pawns[played()].household], f = st.farmsteads[me.farmstead];
+        me.grain = { barley: VB['sim/hunger'].floorOf(st, me) };
+        const g = st.farmsteads.find((x) => x !== f && x.village === f.village && x.household !== null);
+        u2Fold(null); ui.at = g.house; centreOn(g.house); redraw('all'); return g.name; })()`),
+    );
+    await page.waitForTimeout(500);
+    const lend = page.locator('.u2-ract', { hasText: 'Borrow' }).first();
+    assert.match(await lend.innerText(), /Borrow \d+/, 'Borrow on the ring at another farm');
+    await lend.click();
+    await page.waitForSelector('.u2-fslider[data-of="borrow"]');
+    if (shot) await page.screenshot({ path: path.join(shot, 'borrow-ring.png') });
+    await page.locator('.u2-ract', { hasText: 'Borrow' }).first().click();
+    const T = JSON.parse(
+      await page.evaluate(() =>
+        window.__dbt(`JSON.stringify((planNow() || { tasks: [] }).tasks.filter((t) => t.kind === 'borrow'))`),
+      ),
+    );
+    assert.strictEqual(T.length, 1, `the loan asked is a task of the plan: ${JSON.stringify(T)}`);
+    assert(T[0].n >= 10 && T[0].n % 10 === 0, `whole sacks: ${T[0].n} (${name})`);
+    // the green's panel: Borrow of the village store
+    const green = await page.evaluate(() =>
+      window.__dbt(
+        `greenBorrow(st.villages[st.farmsteads[st.households[st.pawns[played()].household].farmstead].village])`,
+      ),
+    );
+    assert(
+      /data-hud="borrow"|alderman|in the plan/.test(green) || green === '',
+      `the green offers Borrow or says why not: ${green}`,
+    );
+    assert.deepStrictEqual(errors, [], 'no page errors');
+    console.log('browser-debts ok');
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

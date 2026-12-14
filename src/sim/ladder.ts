@@ -12,7 +12,6 @@ import * as Stores from './stores.ts';
 import * as Facilities from './facilityrecords.ts';
 import { storehouseWhy } from './storehouse.ts';
 import { doneOf } from './progress.ts';
-import { COTTAGE, COTTAGE_HOURS } from './cottageplan.ts';
 import { roofless } from './building.ts';
 import { byreWhy } from './byrehouse.ts';
 import { timberWhy } from './timberhouse.ts';
@@ -48,7 +47,7 @@ const RUNGS: Readonly<Record<string, Rung>> = Object.freeze({
   },
   cottage: {
     from: 'shelter',
-    needs: { timber: BUILD.timber, stone: 0, hours: sum(COTTAGE.map((k) => COTTAGE_HOURS[k])) },
+    needs: { timber: BUILD.timber, stone: 0, hours: sum(Object.values(BUILD.house.cottage)) }, // its timber felled too (VB-2164)
     gives: { roof: 'house', sleeps: ROOM.cottage, fire: 1, wear: HOUSE.wear, standing: HOUSE.term },
   },
   // the timber house (VB-1664): built up from the cottage by a project of its own (the making `timberhouse`, sim/timberhouse), more room

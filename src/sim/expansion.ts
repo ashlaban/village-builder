@@ -110,7 +110,7 @@ const tilesOf = (p: PlotTiles): SitePlace[] => {
 const newHearthWhy = (st: State, v: Village) => hearthWhy(st, v, livePlots(st, v).length);
 const activePlots = (st: State, v: Village) => livePlots(st, v).filter((p: ProjectPlan) => p.open < 1);
 const building = (p: ProjectPlan) => p.open >= 1 && p.to !== null;
-// The cottage's stage the plot stands at (as COTTAGE's index; 3 once the roof is on), or -1 while it is cleared.
+// The cottage's stage the plot stands at (as COTTAGE's index; COTTAGE.length once the roof is on), or -1 while it is cleared.
 const cottageAt = (p: ProjectPlan) => {
   if (p.open < 1) return -1;
   const k = p.steps[p.open];

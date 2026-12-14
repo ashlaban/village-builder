@@ -18,7 +18,8 @@ import { jobs } from './tasks.ts';
 //   firewood; `from`: the day of the year of the head's look (summer, the building season). Starting values.
 const REBUILD = { below: 0.2, firewood: 0.5, from: SEASON_DAYS };
 const STAGES = ['rebuildwalls', 'rebuildroof'];
-const REBUILD_HOURS = Object.freeze([60, 30]); // a cottage's walls and roof (sim/cottageplan COTTAGE_HOURS); its foundation stands
+// a cottage's row without the ground (BUILD.house, VB-2164): its walls, then its hearth relaid with the roof; its foundation stands
+const REBUILD_HOURS = Object.freeze([BUILD.house.cottage.walls, BUILD.house.cottage.hearth + BUILD.house.cottage.roof]);
 // The timber and hours of farm f's house built anew: a farmhouse's as its rung (sim/timberhouse), else a cottage's walls and roof.
 const plan = (f: Farmstead) =>
   f.rung === 'timber'
