@@ -5,14 +5,17 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { FIELDS, ECON, SETTLE } from './rules.ts';
-import { fertility, openGround as farmable, clearable } from './crops.ts';
+import { FIELDS, ECON, SETTLE, SPEED } from './rules.ts';
+import { openGround as farmable, clearable } from './crops.ts';
 import { emit, on } from './events.ts';
 import { bfs, hexSteps, cutsOff, rimFull } from './hex.ts';
 import { walkable, cutTests } from './walking.ts';
 import { plotFetch } from './water.ts';
 import { gateSide, gateSteps } from './entrances.ts';
-import { FIELD_REACH, FIELD_RULE, HOUSE, farmedLand, houseScore } from './layout.ts';
+import { FIELD_REACH, farmedLand } from './layout.ts';
+import { carryFrom, carryRank, fieldOption, type CarryOption } from './carry.ts';
+import { siteMeadows, housesOf } from './livelihood.ts';
+import { stock } from './fish.ts';
 import { setOwner } from './ownership.ts';
 import { log, fullName } from './records.ts';
 import * as Projects from './projects.ts';
@@ -62,6 +65,7 @@ const homeSite = (st: State, hh: Household) => (hh.farmstead === null ? null : h
 
 const MAX_PLOTS = 2,
   REACH = 6,
+  CROWDED = 2, // the most houses a plot's house may touch: open ground on most sides (as the generator's crowd; Kim, 14 Dec 2026)
   PLOT_PEOPLE = 2; // whom a plot's water is weighed for: the couple a plot is cleared for (one trip a day at any size until VB-1586)
 VB.counter(
   'plotWalk',
@@ -148,14 +152,13 @@ function nearRegion(w: World, t: number, reg: number) {
 // green, not crowded, where its field is worth most and its own tile least; Kim, 12 Nov); the field lies 1 to FIELD_REACH steps from it,
 // where farmed land may lie (farmedLand: beside a house, off the ring round the green, no nearer the green than the house); and the
 // farm has room (roomAt). Null when there is no room, or no wood for another hearth (newHearthWhy; Kim, 11 Dec 2026).
-// The site's water is weighed as the round's search weighs it (VB-1596; design.md, Water by the site, The site's access): the score
-// loses SETTLE.perFetch a daily hour of the fetch a house there would make (sim/water plotFetch: the least of fresh water, the
-// village's well and a well of its own), for a household that makes one trip (PLOT_PEOPLE). 2.4 a daily hour is an hour's nearness
-// to the green (8 steps at HOUSE.far), so a step further from the village's well costs 0.63 beside the step's 0.3, and all the water
-// can move, from a house on the green's rim to a well of its own, is about HOUSE.offGreen. No site is refused for its water. Cost:
-// the walks to the village's well are one search outward from the green within the reach, shared by all the sites and made when
-// the first is scored; none for a caller that asks only whether the village has room (water false: no site is refused for its
-// water, so the answer is the same).
+// The site is scored as the generator scores a house's (sim/carry: the hours a person a year feeding a household takes there; Kim, 14 Dec
+// 2026): its fields within reach by the walk out of the gate, the fishing and the meadows it could make, and the day's water, the
+// hours a house there would fetch it (VB-1596; sim/water plotFetch: the least of fresh water, the village's well and a well of its own)
+// for the couple it is cleared for (PLOT_PEOPLE). A house touches at most
+// CROWDED others. No site is refused for its water. Cost: the walks to the village's well are one search outward from the green within
+// the reach, shared by all the sites and made when the first is scored; none for a caller that asks only whether the village has room
+// (water false: the walk to the green stands in, and no site is refused for its water, so the answer is the same).
 // Room for a farm whose house is h (VB-154): free farmable tiles within FIELD_REACH walking steps of h, unused and free for village vid
 // (its outland or wilderness; vid null: wilderness only, for a new village; sim/territory), that `taken` does not exclude; counted up to
 // FIELDS.room. A farm needs FIELDS.room of them besides its first field for more fields, meadow and pasture.
@@ -175,6 +178,9 @@ function roomAt(
   }
   return n;
 }
+// The field options of [tile, steps out] pairs (sim/carry fieldOption).
+const fieldsAt = (w: World, near: [number, number][]) =>
+  near.map(([t, d]) => fieldOption(w, t, d)).filter((o): o is CarryOption => o !== null);
 function findSite(st: State, v: Village, water = true) {
   if (newHearthWhy(st, v)) return null;
   const w = st.w,
@@ -202,34 +208,30 @@ function findSite(st: State, v: Village, water = true) {
   const { shut, end: house } = cutTests(w); // a closed field counts as a house does (VB-816)
   let best = null,
     bs = -Infinity;
+  const houses = housesOf(st);
   for (const [h, d] of cand) {
     const may = farmedLand(w, st.villages, v, h, st);
     // a house may not close a way, since no route crosses one, nor close the green in (VB-402)
     if (cutsOff(w, h, shut, house) || (v.green && rimFull(w, v.center, h, house))) continue;
-    // the land it would farm, its best field site as the generator and a head score one (FIELD_RULE), by the walk out of the gate the
-    // house would have (VB-1951): it weighs the site, and no field is placed (Kim, 27 Nov)
-    const out = gateSteps(w, h, FIELD_REACH, gateSide(w, h, v.center));
-    let f = -1,
-      fs = -Infinity;
+    // the land it would farm, by the walk out of the gate the house would have (VB-1951): it weighs the site, and no field is placed
+    // (Kim, 27 Nov); its best field is the plot's land
+    const out = gateSteps(w, h, FIELD_REACH, gateSide(w, h, v.center)),
+      near: [number, number][] = [];
     for (const t of fieldCandidates) {
       const steps = out.get(t);
-      if (steps === undefined || !(steps >= 1) || fields.has(t) || !may(t)) continue;
-      const sc = FIELD_RULE.score(w, t, steps);
-      if (sc > fs) {
-        fs = sc;
-        f = t;
-      }
+      if (steps !== undefined && steps >= 1 && !fields.has(t) && may(t)) near.push([t, steps]);
     }
-    if (f >= 0 && roomAt(st, h, (t) => t === f || t === h || fields.has(t) || built.has(t), v.id) < FIELDS.room)
-      continue;
     let touch = 0;
     for (let k = 0; k < 6; k++) if (built.has(w.nb[h * 6 + k])) touch++;
-    // the generator's score of a house site (sim/layout houseScore), where its field is worth most and its own tile least
-    // the house's own score as the generator's: its land's fertility, not the field's site score (sim/layout settlementGenerator)
-    let s =
-      houseScore(w, h, d, touch) +
-      (f >= 0 ? HOUSE.byLand * fertility(w, f) - HOUSE.spare * fertility(w, h) : -Infinity);
-    if (water && s > bs) s -= SETTLE.perFetch * (fetch ||= plotFetch(w, v, reach, PLOT_PEOPLE)).get(h);
+    if (touch > CROWDED || !near.length) continue; // crowding a rule, not a score (Kim, 14 Dec 2026); and a field found
+    // what the site carries (sim/carry: hours a person a year to feed a household; Kim, 14 Dec 2026), its fields by the walk out of the
+    // gate; the water plotFetch's when weighed, else the walk to the green's well, as the generator's
+    const fetchHours = water ? (fetch ||= plotFetch(w, v, reach, PLOT_PEOPLE)).get(h) : (2 * d) / SPEED,
+      c = carryFrom(w, h, fieldsAt(w, near), fetchHours, siteMeadows(st, h), (j) => stock(st, j), {}, houses),
+      s = carryRank(c),
+      f = (c.options.find((o) => o.kind === 'field') ?? { tile: -1 }).tile;
+    if (f < 0 || roomAt(st, h, (t) => t === f || t === h || fields.has(t) || built.has(t), v.id) < FIELDS.room)
+      continue;
     if (s > bs) {
       bs = s;
       best = { house: h, land: f };
@@ -239,8 +241,8 @@ function findSite(st: State, v: Village, water = true) {
 }
 // A house site for fields split off a farm to an heir (VB-034; design.md, Handover and shares: a sibling who gets fields needs a house
 // next to them): a tile of village v's land within FIELD_REACH steps of every one of `fields` (tiles), free and buildable as findSite's,
-// not closing a way or the green in, the best by the generator's house score (sim/layout houseScore). {house, fields}, or null. Cost:
-// one walk of FIELD_REACH steps from the first field.
+// not closing a way or the green in, touching at most CROWDED houses, the best by what it carries with those fields (sim/carry).
+// {house, fields}, or null. Cost: one walk of FIELD_REACH steps from the first field.
 function splitSite(st: State, v: Village, fields: number[]) {
   const w = st.w,
     built = builtTiles(st),
@@ -254,7 +256,22 @@ function splitSite(st: State, v: Village, fields: number[]) {
     if (cutsOff(w, h, shut, house) || (v.green && rimFull(w, v.center, h, house))) continue;
     let touch = 0;
     for (let k = 0; k < 6; k++) if (built.has(w.nb[h * 6 + k])) touch++;
-    const s = houseScore(w, h, hexSteps(w, v.center, h), touch) - HOUSE.spare * fertility(w, h);
+    if (touch > CROWDED) continue; // crowding a rule, not a score (Kim, 14 Dec 2026): open ground on most sides
+    const s = carryRank(
+      carryFrom(
+        w,
+        h,
+        fieldsAt(
+          w,
+          fields.map((t) => [t, hexSteps(w, h, t)]),
+        ),
+        (2 * hexSteps(w, v.center, h)) / SPEED,
+        siteMeadows(st, h),
+        (j) => stock(st, j),
+        {},
+        housesOf(st),
+      ),
+    ); // as findSite's
     if (s > bs) {
       bs = s;
       best = { house: h, fields: [...fields] };

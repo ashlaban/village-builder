@@ -254,9 +254,10 @@ console.log('ale evening and rite ok');
       guests.length && guests.every((m) => r[0].asked.some((a) => a.id === m)),
       "the other village's adults are asked, by the walk",
     );
+    const between = VB['sim/villagehours'].hoursBetween(st, 1, 0); // about 1.8 (by the ways between, as the villages are laid out)
     assert.ok(
-      r[0].asked.every((a) => a.hours === 0 || Math.abs(a.hours - 1.75) < 0.1),
-      'those who walk, walk the hours between the greens',
+      r[0].asked.every((a) => a.hours === 0 || Math.abs(a.hours - between) < 0.1),
+      `those who walk, walk the hours between the greens (${between})`,
     );
     day(st, 0, 2);
     st.occasions.length = 0;

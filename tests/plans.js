@@ -200,6 +200,9 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
   const id0 = st.liveHouseholds[0],
     k = W.indexOf('water');
   st.households[id0].waterDay = day;
+  // a trip a hand has taken up stands (sim/chores): its hand let go, as when the water came in by another's trip
+  for (const j of [...st.jobs.values()].filter((x) => x.key.startsWith(`water:h${id0}:`)))
+    for (const a of [...j.claims]) VB['sim/agents'].release(st, st.agents[a]);
   setClock(st, DAY + WORK[0]);
   refreshJobs(st, cal(st.t));
   assert(!st.jobs.has(`water:h${id0}:${day}`), 'water drawn: its task taken down');

@@ -17,9 +17,16 @@ const world = (seed) => {
   while (!(r = it.next()).done);
   return r.value;
 };
-const st = Sim.seed(world(7), 7, 'populous');
+// the first seed whose villages hold the home part 3 asks for (7 before house sites were scored by what they carry)
+let st;
+for (const seed of [7, 3, 5, 1, 2, 4, 6, 8]) {
+  st = Sim.seed(world(seed), seed, 'populous');
+  if (homeOf()) break;
+}
 st.naturalDeaths = false;
-const adults = (x) => x.members.filter((i) => st.pawns[i].alive && st.pawns[i].age >= 18).length;
+function adults(x) {
+  return x.members.filter((i) => st.pawns[i].alive && st.pawns[i].age >= 18).length;
+}
 // 1. the rule: base MARRIAGE.means, no parts
 const hh0 = st.households.find((x) => !x.dissolved);
 const e = Rules.explain(st, 'marriage.means', hh0);
@@ -36,13 +43,25 @@ for (const x of st.households) {
 }
 // 3. just under and just over, in a home of two adults
 // a single man of 20 or more who would live on his own home's land when married: its holder or its heir (matching's place)
-const single = (i) =>
-  st.pawns[i].sex === 'm' &&
-  st.pawns[i].age >= 20 &&
-  !st.pawns[i].servant &&
-  R.spouseOf(st, i) === null &&
-  matchRules(st).place(i) !== null;
-const h = st.households.find((x) => !x.dissolved && adults(x) >= 2 && x.members.some(single));
+function single(i) {
+  return (
+    st.pawns[i].sex === 'm' &&
+    st.pawns[i].age >= 20 &&
+    !st.pawns[i].servant &&
+    R.spouseOf(st, i) === null &&
+    matchRules(st).place(i) !== null
+  );
+}
+function homeOf() {
+  return st.households.find(
+    (x) =>
+      !x.dissolved &&
+      adults(x) >= 2 &&
+      x.members.some(single) &&
+      x.members.length < VB['sim/house'].roomOf(st.farmsteads[x.farmstead]), // room for a bride (sim/matching homeOk)
+  );
+}
+const h = homeOf();
 const set = (years) => {
   // meals so that the home holds `years` of food
   h.goods.meals = 0;

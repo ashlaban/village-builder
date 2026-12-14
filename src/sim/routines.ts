@@ -311,6 +311,31 @@ declareRoutine('workdays', 30, {
   need: (st: State, v: Village) => Green.houses(st, v).length,
   review: workdayStep,
 });
+// ---- the alderman's own edit of the village's year (one plan structure for every body, Kim 14 Dec 2026, Q3: a played alderman edits
+// the village plan by hand, as a head edits its household's; the meeting stays the default author, and its next decision sets the year
+// anew). Through the verb plan, op routine, target {type: 'village', id} (sim/plans), the same for every alderman, played or not ----
+// Why the actor may not add (on) or drop routine k in village vid's year now, or null: he is its agent (agentWhy), k is a declared
+// routine, an added one has work in the village this year and the year holds fewer than MAX_ROUTINES, a dropped one is held.
+function editWhy(st: State, actor: number, vid: number, k: unknown, on: unknown) {
+  const plan = Number.isInteger(vid) ? st.plans.villages.get(vid) : undefined;
+  if (!plan) return `village ${vid} has no plan`;
+  const why = agentWhy(st, vid, actor);
+  if (why) return why;
+  if (typeof k !== 'string' || !Object.hasOwn(VILLAGE_ROUTINES, k)) return `there is no routine ${k}`;
+  if (typeof on !== 'boolean') return 'a routine is added (on true) or dropped (on false)';
+  const held = Steps.holdsRoutine(plan, k);
+  if (!on) return held ? null : `the village does not keep ${VILLAGE_ROUTINES[k].label.toLowerCase()}`;
+  if (held) return `the village keeps ${VILLAGE_ROUTINES[k].label.toLowerCase()} already`;
+  if (Steps.routinesOf(plan).length >= MAX_ROUTINES) return `at most ${MAX_ROUTINES} routines`;
+  return VILLAGE_ROUTINES[k].available(st, st.villages[vid]) ? null : `the village has no work for ${k} this year`;
+}
+// Routine k added to (on) or dropped from village vid's year, by its alderman's own hand: its step's author `alderman`. Its work is
+// posted, or taken down, at the village's next review.
+function editRoutine(st: State, vid: number, k: string, on: boolean) {
+  const plan = Steps.villagePlan(st, vid);
+  if (on) Steps.addRoutine(st, plan, { routine: k, kinds: [...VILLAGE_ROUTINES[k].kinds] }, 'alderman');
+  else Steps.dropRoutine(plan, k);
+}
 // routines({routines, by}): the village's routines this year (VB-257) become args.routines, set by the meeting's decision (by
 // 'meeting') or, when it did not decide, by its culture's practice (by 'nothing' or 'asLastYear'; sim/lifecycle)
 register('routines', {
@@ -444,6 +469,8 @@ export {
   routineAsks,
   founded,
   actorFor,
+  editWhy,
+  editRoutine,
   routineWhy,
   stepOf,
   owns,

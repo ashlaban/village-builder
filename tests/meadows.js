@@ -60,6 +60,7 @@ for (const seed of [7, 42]) {
   // to the end of year 1 (VB-353: five or six fields to break first, for the courses). It was the end of autumn, in time for the first
   // winter's hay; on the forested island (VB-780) open ground near the village is scarce, the first farm's meadows are poor heath and marsh
   // and take more tiles, and at seeds 7 and 42 the second farm with animals makes its first meadow in winter (a shortfall, docs/tuning.md)
+  const founded = new Set(st.households.map((hh) => hh.id)); // the founders' farms; a household set up in the year breaks its fields later
   Sim.advance(st, 24 * Sim.SEASON_DAYS * 4);
   for (const hh of st.households) {
     const f = st.farmsteads[hh.farmstead];
@@ -67,7 +68,7 @@ for (const seed of [7, 42]) {
     if (keeps(st, hh) && !f.meadows.length) noSite.push(`founders ${seed} ${f.name}`);
     // a wood broken to a field (VB-1525) is felled, grubbed and its timber carried home before the next field opens, so a farm breaking
     // its courses' fields in forest may come to its meadow in the spring of year 2 (a shortfall, docs/tuning.md): checked a season on
-    if (keeps(st, hh) && !f.meadows.length && M.chooseMeadow(st, f) >= 0) late.push([st, f]);
+    if (founded.has(hh.id) && keeps(st, hh) && !f.meadows.length && M.chooseMeadow(st, f) >= 0) late.push([st, f]);
     // a household without animals may make a first meadow, for a cow it wants (VB-428), by the rule of tests/cowwant.js
     validMeadows(st, f, hh, `founders ${seed}`);
   }

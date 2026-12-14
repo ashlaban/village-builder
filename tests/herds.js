@@ -129,7 +129,11 @@ for (const v of st.villages) {
       `populous: village ${v.name} has sheep but no ram`,
     );
 }
-const share = st.households.filter((h) => H.herdOf(st, h, 'cattle')).length / st.households.length;
+// the share over four small islands (one has 3 to 15 households: by chance alone all of one may keep cattle)
+const pooled = [st, ...[3, 4, 5].map((seed) => scenario('populous', seed))],
+  share =
+    pooled.reduce((n, s) => n + s.households.filter((h) => H.herdOf(s, h, 'cattle')).length, 0) /
+    pooled.reduce((n, s) => n + s.households.length, 0);
 check(share > 0.55 && share < 0.95, `populous: ${Math.round(share * 100)}% of farms keep cattle`);
 check(!checkState(st).length, 'populous at the start: ' + checkState(st).slice(0, 3).join('; '));
 Sim.advance(st, (Sim.HERD.stall[0] + 2) * Sim.DAY); // into the byre season, past the autumn count (the spring's births are founders')
@@ -198,7 +202,14 @@ check(!checkState(st).length, 'populous in the byre: ' + checkState(st).slice(0,
     HH = Sim.HERD.herding;
   Sim.advance(s, (Sim.HERD.springDay + 20) * Sim.DAY);
   const hh = s.households.find((h) => !h.dissolved && Hd.herdOf(s, h, 'cattle')),
-    tile = hh.pasture ? hh.pasture.tile : s.farmsteads[hh.farmstead].house;
+    home = s.farmsteads[hh.farmstead].house,
+    // its pasture, or the grassiest tile within 3 steps of the house where that has not two days' grass
+    near = [...VB['sim/hex'].bfs(s.w, home, 3, () => true).dist.keys()],
+    picked = hh.pasture ? hh.pasture.tile : home,
+    tile =
+      G.grassOf(s, picked) >= 2 * G.herdLoad(s, hh)
+        ? picked
+        : near.reduce((a, b) => (G.grassOf(s, b) > G.grassOf(s, a) ? b : a), picked);
   hh.pasture = { tile, since: 0 };
   // the grass the herds got yesterday, as a share of a day's need (Kim, 2 Dec: the grass a stock)
   const need = G.herdLoad(s, hh),

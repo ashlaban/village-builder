@@ -82,6 +82,8 @@ Every tool run from `tools/` answers `--help` with its options, without running:
 - Review tools (VB-337): `node tools/sim.js --report hours [--from Y] [--fields N] [--team] [--household N] [--json]` (pawn-hours a
   household-year by job kind, work and walking, against its hands' and workers' working hours, and the farming year's days, and by season the
   fields' work, all jobs and idle (VB-356); `tools/hours.js`);
+  `node tools/carry.js [--seed N] [--map M] [--years N] [--from Y] [--json]` (sim/carry: each household's estimate at a year's start of the
+  hours a person a year its food takes, beside the hours its field work and fishing took and what they brought);
   `node tools/stocks.js [--json]` (each stored quantity's adders, takers and readers, and what happens at none; marks those read by nothing).
   `node tools/modules.js [--layer NAME] [--json]` (VB-1941): the module map, by layer in load order, from the modules' `// @sys key [layer]:` lines.
   `node tools/contact.js [--seed 7,11,13] [--years 40] [--json]` (VB-834): by village and year, distinct people its adults met at venues against the drift of its attitudes; read-only.

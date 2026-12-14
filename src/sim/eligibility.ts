@@ -25,7 +25,9 @@ const BASES: [string, (st: State, t: Asked, p: Pawn) => boolean][] = [
   ['owed', (st: State, t, p: Pawn) => Days.on(st, p.id) === t.owner.id && Days.kindOn(st, p.id) === t.owner.type],
   ['servant', (st: State, t, p: Pawn) => t.owner.type === 'household' && t.owner.id === p.household && p.servant],
   ['member', (st: State, t, p: Pawn) => t.owner.type === 'household' && t.owner.id === p.household],
-  ['villager', (st: State, t, p: Pawn) => t.owner.type === 'village' && villageOf(st, p) === t.owner.id],
+  // a pawn's village's task, taken unasked: a gift of its own hours (Kim, 14 Dec 2026: volunteering at every level), past its household's
+  // levy, owed back as goodwill by the village's heads (sim/levies)
+  ['volunteer', (st: State, t, p: Pawn) => t.owner.type === 'village' && villageOf(st, p) === t.owner.id],
   ['helper', helps], // (a hired hand, VB-319, is lent the same way: its basis is `hired`, its wage paid at the day's end)
   ['self', (st: State, t: Asked) => t.owner.type !== 'household' && t.owner.type !== 'village'],
 ];

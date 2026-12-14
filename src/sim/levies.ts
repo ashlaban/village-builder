@@ -278,7 +278,8 @@ const TD = DAY * TICKS;
 //   (its hands at the day's first booking: the day's H is 12 times them), levy (its levy that day in hours times hands; null for the head
 //   pair, who are not levied, and one in no household), p: [owed, levied, demanded, given, kept, taken] (hours times hands so far
 //   today), past: up to six [day, hands, levy, ...the six parts] of the days before, the latest first; gw, gwTo (VB-1779): absent, or
-//   the goodwill in rations gathered toward its head gwTo and not yet booked, under a ration}. Everything from `at` on is
+//   the goodwill in rations gathered toward its head gwTo and not yet booked, under a ration; vgw, vgwTo: absent, or the gift of its own
+//   hours to its village vgwTo, in rations, gathered and not yet booked to the village's heads (giveGift, at the day's turn)}. Everything from `at` on is
 //   unbooked; each working hour (06:00 to 18:00) of a day is booked once, at a leg's end, so a day closed sums to 12 times its hands;
 //   the night is unbooked. Of the parts nothing older than the six days behind is kept: they are what Sim.hours shows of the past (the
 //   strip's days behind), and the season's count is the tally's. Written only here; plain data, saved.
@@ -313,7 +314,8 @@ function leftToday(st: State, p: Pawn) {
   return Math.max(0, row - workedToday(st, p.id, day) - owedToday(st, p.id, day) - takenToday(st, p.id, day));
 }
 // The day `day`'s record begins: the one before goes into the days behind (the oldest's array reused).
-function roll(st: State, p: Pawn, r: DayBook, day: number) {
+function roll(st: State, p: Pawn, r: DayBook, day: number, tallied = true) {
+  if (tallied && p.alive) giveGift(st, p, r); // a view's copy (hours) books nothing
   if (r.day !== null) {
     const old = (r.past.length >= BEHIND ? r.past.pop() : undefined) ?? [];
     old.length = 0;
@@ -358,6 +360,13 @@ function put(st: State, p: Pawn, r: DayBook, h: number, by: string | undefined, 
     day = r.day,
     hh = p.household === null ? null : st.households[p.household];
   if (P === null || day === null) return; // never: span begins the day's record first
+  if (by === 'gift') {
+    // its own hours given to its village's work (Kim, 14 Dec 2026): given, past the levy and never of it; the gift gathered toward
+    // the village, owed back by its heads at the day's turn (giftBooked)
+    P[3] += h;
+    if (tallied) gift(st, p, r, h);
+    return;
+  }
   if (!by || !hh || hh.dissolved) {
     P[4] += h;
     return;
@@ -403,11 +412,44 @@ function owe(st: State, hh: Household, p: Pawn, r: DayBook, h: number) {
   else bookGoodwill(st, head, p.id, -gw);
   r.gw = 0;
 }
+VB.counter(
+  'giftBooked',
+  "A volunteer's gift to its village booked to the village's heads, at a day's turn (sim/levies)",
+);
+// h hours times hands of pawn p's own given to its village's work, gathered on its record (r.vgw, in rations: GOODWILL.hour an hour,
+// as the household's help) toward its village (r.vgwTo); a move to another village forgets what was gathered toward the old.
+function gift(st: State, p: Pawn, r: DayBook, h: number) {
+  const v = villageOf(st, p);
+  if (v === null || v === undefined) return;
+  if (r.vgwTo !== v) [r.vgw, r.vgwTo] = [0, v];
+  r.vgw = (r.vgw ?? 0) + h * GOODWILL.hour;
+}
+// At the turn of pawn p's day (roll), the gift gathered toward its village is booked: split evenly among the heads of the village's
+// households other than p, once each share comes to a ration (GOODWILL.forget: less would be forgotten as it is booked); kept
+// gathering till then.
+function giveGift(st: State, p: Pawn, r: DayBook) {
+  if (!(r.vgw && r.vgw > 0) || r.vgwTo === undefined) return;
+  const v = st.villages[r.vgwTo];
+  if (!v) return;
+  const heads: number[] = [];
+  for (const fid of v.farmsteads) {
+    const hid = st.farmsteads[fid].household,
+      hh = hid === null ? null : st.households[hid];
+    const head = hh && !hh.dissolved ? hh.holder : null;
+    if (head !== null && head !== p.id && st.pawns[head].alive) heads.push(head);
+  }
+  if (!heads.length) return;
+  const share = r.vgw / heads.length;
+  if (share < GOODWILL.forget) return;
+  VB.count.giftBooked++;
+  for (const head of heads) bookGoodwill(st, p.id, head, share);
+  r.vgw = 0;
+}
 // The ticks [from, to) booked to `by` in record r: each day's working hours in it, a day's record begun as the span passes into it.
 function span(st: State, p: Pawn, r: DayBook, from: number, to: number, by: string | undefined, tallied = true) {
   while (from < to) {
     const d = Math.floor(from / TD);
-    if (r.day === null || d > r.day) roll(st, p, r, d);
+    if (r.day === null || d > r.day) roll(st, p, r, d, tallied);
     const e = Math.min(to, (d + 1) * TD),
       lo = Math.max(from, d * TD + WORK[0] * TICKS),
       hi = Math.min(e, d * TD + WORK[1] * TICKS);
@@ -1023,12 +1065,13 @@ VB.counter(
 // season, whatever is still owed. The window: from today to the season's last day, within the levy's term.
 // The most days of levy o its levier calls at summer's turn (its terms' summer: a torp's, its own harvest; else no cap).
 const summerCap = (o: DaysObligation) => (o.terms.summer ?? Infinity) as number;
-// The hours the outer levies owed household hh (the sources asked by season, ASKED) can still bring its season of c: their whole days
-// not yet called, a day OUTER.hours, a summer's capped (summerCap). Called first where its season does not fit (ask, below; fit counts them).
+// The hours the outer levies owed household hh (the sources asked by season, ASKED, a debt's days among them: Kim, 12 Dec 2026, the
+// creditor calls them in) can still bring its season of c: their whole days not yet called, a day OUTER.hours, a summer's capped
+// (summerCap). Called first where its season does not fit, before help is asked or a servant taken (ask, below; fit counts them).
 function owedHours(st: State, hh: Household, c: Cal) {
   let h = 0;
   for (const o of Obligations.due(st, hhRef(hh.id), 'creditor', 'days') as DaysObligation[]) {
-    if (!ASKED.has(o.source) || o.source === 'debt') continue;
+    if (!ASKED.has(o.source)) continue;
     const free = Math.ceil(Obligations.left(o) - 1e-9) - Math.min(o.asked || 0, Obligations.left(o));
     h += Math.max(0, Math.min(free, c.season === 1 ? summerCap(o) : free)) * OUTER.hours;
   }
@@ -1062,7 +1105,10 @@ function ask(st: State, hh: Household, c: Cal) {
       n.set(o.id, Math.min(whole(o), summer ? summerCap(o) : Infinity)); // a torp's: a project under way (Kim, 5 Dec), a harvest capped (7 Dec)
     else if (o.source === 'debt') n.set(o.id, Math.min(whole(o), Math.ceil(o.owes.days / 4 - 1e-9)));
   }
-  const shared = L.filter((o: DaysObligation) => o.source !== 'debt');
+  // the days owed the household itself, a debt's too, called a day at a time while its season is short (a village store's debts, which
+  // the alderman asks for the village, are not his household's to call); a debt's quarter already called counts against the shortfall
+  const shared = L.filter((o: DaysObligation) => o.creditor.type === 'household' && o.creditor.id === hh.id);
+  if (!summer) for (const o of shared) if (o.source === 'debt') short -= got(o);
   while (!summer && short > 0) {
     let best = null;
     for (const o of shared) if (got(o) < whole(o) && (!best || whole(o) - got(o) > whole(best) - got(best))) best = o;
@@ -1082,28 +1128,37 @@ function ask(st: State, hh: Household, c: Cal) {
 }
 on('seasonJudged', 'sim/levies', (st: State, d) => ask(st, d.hh, d.c));
 // The morning's work left undone at home (sim/day undone; Kim, 7 Dec: the hands owed are part of the head's planning): the head of
-// household hh calls one more day of each torp levy owed it, where every day it called is named, days are left uncalled (a summer's
-// capped), and a day of that work is worth more to it, in days of survival (the task's urgency over VALUE.scale, its hours up to a day's),
-// than keeping the day would cost the torp, the day after the notice (costOf, as days of its food). The torp names it at the notice.
+// household hh calls one more day of each torp or debt levy owed it, where every day it called is named and days are left uncalled (a
+// summer's capped). A torp's where a day of that work is worth more to it, in days of survival (the task's urgency over VALUE.scale,
+// its hours up to a day's), than keeping the day would cost the torp, the day after the notice (costOf, as days of its food); a debt's
+// whatever the day costs the debtor, as owed (Kim, 12 Dec 2026: work at risk, the creditor calls them in). Named at the notice.
 on('dayUndone', 'sim/levies', (st: State, d) => {
   const c = d.c,
     last = c.day - c.sday + SEASON_DAYS - 1,
     gain = (d.urgency / VALUE.scale) * Math.min(d.hours, OUTER.hours);
   for (const o of Obligations.due(st, hhRef(d.hh.id), 'creditor', 'days') as DaysObligation[]) {
-    if (o.source !== 'torp' || (o.asked || 0) > o.named.length) continue;
+    if ((o.source !== 'torp' && o.source !== 'debt') || (o.asked || 0) > o.named.length) continue;
     const whole = Math.ceil(Obligations.left(o) - 1e-9),
       n = Math.min(whole, c.season === 1 ? summerCap(o) : whole),
       end = Math.min(last, Math.floor((o.due - 1) / DAY));
     if ((o.asked || 0) >= n || end < c.day + OUTER.notice) continue;
     const them = st.households[o.debtor.id];
-    if (!(gain > foodDays(st, them, costOf(st, them, c.day + OUTER.notice)))) continue;
-    VB.count.torpCalled++;
+    if (o.source === 'torp' && !(gain > foodDays(st, them, costOf(st, them, c.day + OUTER.notice)))) continue;
+    if (o.source === 'torp') {
+      VB.count.torpCalled++;
+    } else {
+      VB.count.debtCalled++;
+    }
     Obligations.setLevy(st, o.id, { window: [c.day, end], asked: (o.asked || 0) + 1 });
   }
 });
 VB.counter(
   'torpCalled',
   "Torp days called one at a time by the home farm's morning, for work its hands leave undone (sim/levies)",
+);
+VB.counter(
+  'debtCalled',
+  "Debt days called one at a time by the creditor's morning, for work its hands leave undone (sim/levies; Kim, 12 Dec 2026)",
 );
 // A head's project taken (sim/projectmenu, Kim 6 Dec): its household's torp days still uncalled are called at once, to the season's end.
 on('headTookProject', 'sim/levies', (st: State, d) => {

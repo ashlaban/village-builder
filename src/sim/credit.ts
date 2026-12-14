@@ -52,7 +52,9 @@ function creditOf(st: State, hh: Household) {
   if (hh.dissolved) return 0;
   const fds = ownedFields(st, hh);
   if (!fds.length) return 0;
-  const owes = Obligations.owed(st, { type: 'household', id: hh.id }, 'debtor', 'loan');
+  let owes = 0; // in rations: a loan of goods at its good's worth (sim/loans)
+  for (const o of Obligations.due(st, { type: 'household', id: hh.id }, 'debtor', 'loan'))
+    owes += Obligations.left(o) * (o.each ?? 1);
   return Math.max(0, avradOf(st, fds, CREDIT.share) - owes);
 }
 // What household `seller` trusts household `buyer` for now: its credit, or 0 when the seller's holder holds it in enmity.
