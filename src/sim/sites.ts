@@ -30,19 +30,16 @@ import * as M_sim_ownership from './ownership.ts';
 import { log, fullName, isHolder, spouseOf, childrenOf, atFarm, unplanned } from './records.ts';
 import * as M_sim_projects from './projects.ts';
 import * as CL from './claims.ts';
-import { clearTile, fellAll } from './forest.ts';
-import { clearScrub, tended } from './spread.ts';
 import * as M_sim_stores from './stores.ts';
 import { fellSteps } from './fieldplans.ts';
 import { keptDone } from './progress.ts';
-import { COTTAGE, cottageSteps, waitsForTimber, siteWalls, farmTimber } from './cottageplan.ts';
-import { stepsFor, stepHours } from './expansion.ts';
+import { COTTAGE, cottageSteps, waitsForTimber, siteWalls, farmTimber, stageBuilt } from './cottageplan.ts';
+import { stepsFor, stepHours, workTile } from './expansion.ts';
 import { fetchTimber, cottageWaits } from './building.ts';
 import type { TimberSite } from './building.ts';
 import * as M_sim_projectplans from './projectplans.ts';
 import { trailOf } from './trails.ts';
 import { newHouse } from './house.ts';
-import { setStones } from './ground.ts';
 import { sharedRule } from './tasks.ts';
 import { atLeast, ofAge } from './ages.ts';
 import * as Land from './land.ts';
@@ -361,11 +358,10 @@ function finish(st: State, j: Job) {
   if (j.cottage) {
     const k = s.plot.steps[s.plot.open];
     if (!k || k.kind !== j.kind) return;
-    if (k.kind === 'walls') k.wood = (k.wood ?? 0) - BUILD.timber;
+    stageBuilt(st, k); // one rule with a plot's (sim/cottageplan)
     k.done = k.hours;
     s.plot.open++;
     if (staked(s)) CL.renewClaim(st, s.house, leaderClaim(s));
-    st.biomeDirty.add(s.house);
     st.villageDirty.add(s.from);
     if (!staked(s)) st.farmDirty.add(s.farm);
     if (!roofed(s)) return;
@@ -381,24 +377,8 @@ function finish(st: State, j: Job) {
   }
   const tr: SitePlace | undefined = j.tr;
   if (!tr || tr.i >= tr.steps.length || s.plot.places.indexOf(tr) < 0) return;
-  const step = tr.steps[tr.i];
-  const walls = wallsOf(s);
-  if (step === 'fell')
-    walls.wood += fellAll(st, tr.tile) * ECON.woodPerTrip; // the trees felled are the walls' (VB-328)
-  else if (step === 'grub') clearTile(st, tr.tile);
-  else if (step === 'clear') {
-    setStones(w, tr.tile, 0);
-    clearScrub(st, tr.tile);
-  } else {
-    // developed ground walks as open ground (sim/routes, tileCost): from wild ground, or from a given-up site's house (dev 3, VB-789)
-    // that a later plot breaks for a field (VB-2088: the 40-year save, year 10)
-    tr.fresh = !Land.ground(st, tr.tile, Land.GROUND.worked);
-  }
-  tended(st, tr.tile);
-  delete tr.done; // lint-allow: owner the hours kept of a loaded open step, spent
-  tr.i++;
+  workTile(st, tr, () => wallsOf(s)); // one rule with a plot's (sim/expansion)
   if (staked(s)) CL.renewClaim(st, tr.tile, leaderClaim(s));
-  st.biomeDirty.add(tr.tile);
   st.villageDirty.add(s.from);
 }
 // The move is tried (the verb leave, its check the provisions): when the roof's job ends, and on the leader's household's planning day.
