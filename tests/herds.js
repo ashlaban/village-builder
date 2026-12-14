@@ -202,7 +202,14 @@ check(!checkState(st).length, 'populous in the byre: ' + checkState(st).slice(0,
     HH = Sim.HERD.herding;
   Sim.advance(s, (Sim.HERD.springDay + 20) * Sim.DAY);
   const hh = s.households.find((h) => !h.dissolved && Hd.herdOf(s, h, 'cattle')),
-    tile = hh.pasture ? hh.pasture.tile : s.farmsteads[hh.farmstead].house;
+    home = s.farmsteads[hh.farmstead].house,
+    // its pasture, or the grassiest tile within 3 steps of the house where that has not two days' grass
+    near = [...VB['sim/hex'].bfs(s.w, home, 3, () => true).dist.keys()],
+    picked = hh.pasture ? hh.pasture.tile : home,
+    tile =
+      G.grassOf(s, picked) >= 2 * G.herdLoad(s, hh)
+        ? picked
+        : near.reduce((a, b) => (G.grassOf(s, b) > G.grassOf(s, a) ? b : a), picked);
   hh.pasture = { tile, since: 0 };
   // the grass the herds got yesterday, as a share of a day's need (Kim, 2 Dec: the grass a stock)
   const need = G.herdLoad(s, hh),

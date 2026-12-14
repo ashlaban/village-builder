@@ -42,7 +42,13 @@ const single = (i) =>
   !st.pawns[i].servant &&
   R.spouseOf(st, i) === null &&
   matchRules(st).place(i) !== null;
-const h = st.households.find((x) => !x.dissolved && adults(x) >= 2 && x.members.some(single));
+const h = st.households.find(
+  (x) =>
+    !x.dissolved &&
+    adults(x) >= 2 &&
+    x.members.some(single) &&
+    x.members.length < VB['sim/house'].roomOf(st.farmsteads[x.farmstead]), // room for a bride (sim/matching homeOk)
+);
 const set = (years) => {
   // meals so that the home holds `years` of food
   h.meals = 0;

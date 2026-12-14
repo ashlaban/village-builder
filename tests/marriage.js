@@ -85,12 +85,12 @@ function setUp(grain) {
 }
 // 2b. A first heir who lives with grown kin and an unmarried woman of his village: with no food in store they put it off, and the log says so;
 // with food, they marry.
-// (the first island of seeds 7, 3, 5 that has such a pair: who lives where is drawn with the villages)
+// (the first island of seeds 7, 3, 5, 1, 2, 4, 6, 8 that has such a pair: who lives where is drawn with the villages)
 for (const grain of [0, 5000]) {
   let st = null,
     man = null,
     woman = null;
-  for (const seed of [7, 3, 5]) {
+  for (const seed of [7, 3, 5, 1, 2, 4, 6, 8]) {
     if (man) break;
     st = Sim.seed(world(seed), seed, 'populous');
     st.naturalDeaths = false;
