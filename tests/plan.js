@@ -282,8 +282,8 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
     site = st.jobs.get('clear:f0').site,
     broken = f.fields[0].tile;
   assert.match(
-    String(Sim.plan(st, st.player.pawn, 'add', { plant: 5 })),
-    /no field of the household's nor a field project at 5/,
+    String(Sim.plan(st, st.player.pawn, 'add', { plant: f.house })),
+    /no field of the household's nor a field project at \d+ \(the house stands there\)/,
   );
   const theirs = st.farmsteads[1].fields[0].tile;
   assert.match(
@@ -619,7 +619,9 @@ function SOWN(fd) {
   const may = (what, tile, source = 'player', actor = FARMER, target = 0) =>
     VERBS.project.check(st, { actor, verb: 'project', target, args: { what, tile }, source });
   const pick = (what, not) => {
-    for (let t = 0; t < st.w.N; t++) if (!not.includes(t) && may(what, t) === null) return t;
+    // the nearest first (Kim, 14 Dec: the verb has no reach of its own, so the first tile by number may lie far off)
+    for (const t of VB['sim/hex'].bfs(st.w, f.house, 6, () => true).dist.keys())
+      if (!not.includes(t) && may(what, t) === null) return t;
     return -1;
   };
   const a = pick('field', [site]),

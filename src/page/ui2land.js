@@ -221,8 +221,8 @@ function recipeFact(kind, k = 'recipe') {
   return { k, icon, n: '', cls: 'recipe', label: why.slice(0, -1), why };
 }
 // The tiles that would take the next field or meadow, read once an hour by the land marks below (moved from the old Plan tab): those
-// within the farm's reach (the walk of the rule,
-// REACH_FIELD or REACH_MEADOW steps) that the rule's own check (fieldWhy, meadowWhy) lets through, the same as the verb's. With them, for
+// within the automatic head's reach (its walk, REACH_FIELD or REACH_MEADOW steps; the player may plant further, Kim 14 Dec) that the
+// rule's own check (fieldWhy, meadowWhy) lets through, the same as the verb's. With them, for
 // when there is none, why: the rule's reason that refuses the most tiles within reach (the house's own tile aside), in the rule's words.
 const PLAN_REACH = { field: 4, meadow: 6 };
 function planSites(what, hh) {

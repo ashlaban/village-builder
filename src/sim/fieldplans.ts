@@ -252,13 +252,12 @@ function chooseTile(st: State, f: Farmstead, free = (t: number) => freeFor(st, t
 // May household hh, whose farm is f, take tile t in: free, or a stake of its village left unworked that it may contest (sim/stakes).
 const mayTake = (st: State, f: Farmstead, hh: Household) => (t: number) =>
   freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
-// Why tile t cannot be the next field of household hh, whose farm is f, or null: the checks of chooseTile (sim/land bar), and within REACH
-// steps' walk of the house. The check of the head's verb, the player's and the holder's alike (sim/commands, VB-253).
+// Why tile t cannot be the next field of household hh, whose farm is f, or null: the checks of chooseTile (sim/land bar) and a way there
+// by land. The check of the head's verb, the player's and the holder's alike (sim/commands, VB-253). How far from the house is the
+// automatic head's choice (chooseTile's REACH), not a rule of the verb (Kim, 14 Dec): a far field costs its walk.
 function fieldWhy(st: State, f: Farmstead, hh: Household, t: number, built = builtTiles(st)) {
   if (!(Number.isInteger(t) && t >= 0 && t < st.w.N)) return `there is no tile ${t}`;
-  const d = gateSteps(st.w, f.house, REACH).get(t); // out by the house's gate (VB-1951)
-  if (d === undefined) return `the tile is not within ${REACH} steps' walk of the house`;
-  if (d < 1) return 'the house stands there';
+  if (t === f.house) return 'the house stands there';
   if (mownByOthers(st, f).has(t)) return 'another farm mows the grass there this year';
   return (
     Land.bar(
