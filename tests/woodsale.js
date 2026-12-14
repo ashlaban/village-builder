@@ -14,7 +14,7 @@ const st = tinyState(
     { at: [8, 6], farms: 3 },
     { at: [33, 6], farms: 3 },
   ],
-  { seed: 4 },
+  { seed: 1 }, // 4 before house sites were scored from the 3 best fields around them (its far farms spread out and no order was met)
 );
 const [near, far] = st.villages;
 assert(near.wood.length > 0, 'the near village has a wood');

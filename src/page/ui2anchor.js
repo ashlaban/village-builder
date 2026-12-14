@@ -278,6 +278,43 @@ function anchorReckoning(s, O, unitIcon, ahead, aheadPlan) {
     ...(plan.length ? [...spoils(spoiltPlan), sigma(sumPlan)] : []),
   ]);
 }
+// What the household's place carries (sim/livelihood carryOf, Kim 14 Dec 2026: the house-site score shown and tracked per household):
+// the hours a person a year that feeding the household takes, as a chip; its words the reckoning, way by way, and the most its people
+// can work. Reckoned once a game day (the land and the household change slowly); tools/carry.js sets it beside what they worked.
+const CARRY_WAY = { field: 'fields', fish: 'fishing', meadow: 'meadows and herd' };
+let carryMemo = { key: '', c: null };
+function anchorCarry(hh) {
+  const key = `${hh.id}|${Math.floor(st.t / Sim.DAY)}`;
+  if (carryMemo.key !== key) carryMemo = { key, c: VB['sim/livelihood'].carryOf(st, hh) };
+  const c = carryMemo.c;
+  if (!c) return null;
+  const ways = c.used
+      .filter((u) => u.hours > 0)
+      .map((u) => `${CARRY_WAY[u.kind] || u.kind} ${Math.round(u.hours)} h`)
+      .join(', '),
+    feed = `${plural(c.people, 'person', 'people')} eat ${Math.round(c.need)} rations a year`,
+    most = `At most ${Math.round(c.labour)} h of work a year.`;
+  if (c.perPerson === null) {
+    const why =
+      c.short === 'hands' ? 'too few hands' : c.short === 'fields' ? 'too few hands to sow' : 'too little land';
+    return {
+      k: 'carry',
+      icon: actIcon('clock'),
+      n: '–',
+      cls: 'v2',
+      label: 'Cannot feed itself here',
+      why: `${feed}: ${why}. ${most}`,
+    };
+  }
+  const n = Math.round(c.perPerson);
+  return {
+    k: 'carry',
+    icon: actIcon('clock'),
+    n: `${n}h`,
+    label: `${n} hours a person a year`,
+    why: `${feed}: ${ways}, ${n} h a person. ${most}`,
+  };
+}
 function anchorFarm(hh, f) {
   const alive = hh.members.map((id) => st.pawns[id]).filter((p) => p && p.died === null),
     meadows = (f.meadows || []).length,
@@ -310,6 +347,7 @@ function anchorFarm(hh, f) {
       label: plural(meadows, 'meadow'),
       why: `${meadows} hay ${meadows === 1 ? 'meadow' : 'meadows'} of the farm.`,
     },
+    camp ? null : anchorCarry(hh),
   ].filter(Boolean);
   return { title: f.name, facts };
 }

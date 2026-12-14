@@ -2,9 +2,20 @@
 import type { Field, State, Village, World, Farmstead, ProjectPlan, LaidVillage } from '../types.ts';
 import { anyNeighbour } from '../world/grid.ts';
 import { B } from '../world/biomes.ts';
-import { WOOD } from './rules.ts';
-import { RIVER, openGround as farmable, byRiver, fertility, clearable, clearedFertility } from './crops.ts';
+import { WOOD, SPEED, YEAR_DAYS } from './rules.ts';
+import {
+  RIVER,
+  CROPS,
+  openGround as farmable,
+  byRiver,
+  fertility,
+  clearable,
+  clearedFertility,
+  wetLoss,
+  landFactor,
+} from './crops.ts';
 import { bfs, hexSteps, cutsOff, rimFull } from './hex.ts';
+import { siteCarry, carryRank } from './carry.ts';
 import { drawnName, nameVillages, nameFarms, loneFarmName } from './names.ts';
 import * as M_sim_walking from './walking.ts';
 import { PATHS, walkable } from './walking.ts';
@@ -293,9 +304,9 @@ function findSite(
 // a tile touching the green or hanging together with the village so far (its tile or a neighbour touches one of its houses, or its
 // tile one of its fields, so the village grows out past the fields of its first farms); it keeps off
 // stony and wet ground, and would rather have open ground on most sides than neighbours on all: touching one house costs nothing,
-// each one more costs `crowd`. Of the `tries` best such sites, the house stands where the land round it is best: its site's score,
-// plus `byLand` times the worth of the block of fields it would take (placeFields), less `spare` times the house tile's own fertility,
-// since a house stands on the poorer ground and spares the good (the stony rise beside the clay of a Swedish village). Its fields lie
+// each one more costs `crowd` (houseScore orders the sites to try). Of the `tries` best such sites, the house stands where its farm is
+// carries its household with the fewest hours a person a year (sim/carry siteCarry, Kim, 14 Dec 2026: the fields within FIELD_REACH
+// best first, the fishing, the walk to them and the day's water from the green's well; the meadows come later, in play). Its fields lie
 // no nearer the green than the house, so the green stays the village's centre, and off the ring round the green, which stays open;
 // a site whose fields find no room, or only ground too poor to feed a household (`land`), is no site. The village has no laid
 // street: its lanes wear in where its people walk (sim/paths). fieldsAt, yards (the ground kept open: the tiles round a green) and
@@ -308,14 +319,15 @@ const HOUSE = {
   wander: 1.6,
   land: 2.4,
   tries: 16,
-  byLand: 1.5,
-  spare: 1,
 };
 // The test of a field tile for the house at h: no nearer the green than the house, by the steps from it (fromGreen).
 const outwardOf = (fromGreen: Map<number, number>, h: number) => (t: number) => {
   const g = fromGreen.get(h); // a site is within reach of the green
   return g !== undefined && (fromGreen.get(t) ?? Infinity) >= g;
 };
+// What house site t carries among the land `used` so far, as sim/carry ranks it; its water `fetch` hours a day (the green's well).
+const siteRank = (w: World, t: number, used: Set<number>, fetch: number) =>
+  carryRank(siteCarry(w, t, FIELD_REACH, (j) => j === t || !used.has(j), fetch));
 function buildVillage(
   w: World,
   used: Set<number>,
@@ -386,12 +398,12 @@ function buildVillage(
     const open = sites();
     // the best of the first `tries` sites; where none of them finds its fields, of the next `tries`, and so on
     for (let k = 0; k < open.length && !best; k += HOUSE.tries)
-      for (const [t, base] of open.slice(k, k + HOUSE.tries)) {
+      for (const [t] of open.slice(k, k + HOUSE.tries)) {
         used.add(t); // placeFields takes no used tile
         const fields = placeFields(w, used, t, 3, yards, outward(t), false, center);
         used.delete(t);
         if (!fields || worth(fields) < HOUSE.land) continue;
-        const sc = base + HOUSE.byLand * worth(fields) - HOUSE.spare * fertility(w, t);
+        const sc = siteRank(w, t, used, (2 * (reach.get(t) ?? HOUSE.reach)) / SPEED);
         if (sc > bs) {
           bs = sc;
           best = [t, fields];

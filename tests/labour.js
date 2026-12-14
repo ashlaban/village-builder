@@ -19,14 +19,15 @@ const check = (ok, m) => {
     console.error('LABOUR FAIL:', m);
   }
 };
+// seed 5 (7 until house sites were scored from their surroundings: its other short farms took all four children)
 const world = (() => {
-  const it = G.generate(7, { cols: 120, rows: 85 });
+  const it = G.generate(5, { cols: 120, rows: 85 });
   let r;
   while (!(r = it.next()).done);
   return r.value;
 })();
 const fresh = () => {
-  const st = Sim.seed(world, 7, 'populous');
+  const st = Sim.seed(world, 5, 'populous');
   st.naturalDeaths = false;
   return st;
 };

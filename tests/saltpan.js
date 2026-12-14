@@ -57,8 +57,9 @@ check(
 );
 
 // --- a spring beside a household's house
-const w = island(SEED),
-  live0 = Sim.seed(w, SEED, 'populous');
+// a world of its own for the look and for the run: seeding writes to the world (its wells, gates, wear), and the generator reads it
+const live0 = Sim.seed(island(SEED), SEED, 'populous'),
+  w = island(SEED);
 const hh0 = live0.liveHouseholds.map((id) => live0.households[id]).find((h) => h.herds.length && h.farmstead !== null);
 const f0 = live0.farmsteads[hh0.farmstead];
 const { dist } = VB['sim/hex'].bfs(w, f0.house, 4, (j) => VB['sim/walking'].passable(w, j));
@@ -156,12 +157,12 @@ check(
   const bad = checkState(st).filter((m) => /salt|smoked|larder|ledger/.test(m));
   check(bad.length === 0, 'invariants: ' + bad.slice(0, 3).join('; '));
 }
-// a household with no spring in reach: nothing posted, searched once a year
+// a household with no spring in reach (and a herd, so it wants salt): nothing posted, searched once a year
 const far = st.liveHouseholds
   .map((id) => st.households[id])
   .find((h) => {
     const g = st.farmsteads[h.farmstead];
-    return g && VB['sim/hex'].hexSteps(w, g.house, spring) > SALT.reach + 2;
+    return g && h.herds.length > 0 && VB['sim/hex'].hexSteps(w, g.house, spring) > SALT.reach + 2;
   });
 if (far) {
   const g = st.farmsteads[far.farmstead],

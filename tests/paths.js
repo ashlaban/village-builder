@@ -104,6 +104,7 @@ check(
 // a populous run: wear where pawns walk, never on houses, greens or water, on fields and meadows too; stages agree with the counts
 const ran = extended ? 'a populous year' : 'a populous season';
 Sim.advance(pop, extended ? Sim.YEAR : Sim.YEAR / 4);
+P.fadeWear(pop); // the day's fade: a house raised since the last one (a plot's) keeps its tile's wear till then (sim/paths fadeWear)
 let worn = 0,
   onBuilt = 0,
   bad = 0,

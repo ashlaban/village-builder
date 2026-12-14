@@ -99,8 +99,8 @@ const landless = (u) =>
   st.pawns
     .filter((p) => p.alive && p.age >= 18 && Sim.settlementIdOf(st, p) === u.id && !landed(p.id))
     .map((p) => p.id);
-const v = st.villages.find((u) => landless(u).length) || st.villages[0],
-  ids = landless(v); // the first village with an adult without land
+const v = st.villages.find((u) => landless(u).length && X.findSite(st, u)) || st.villages[0],
+  ids = landless(v); // the first village with an adult without land and room for a plot
 st.demand = ids.slice(0, 1);
 VB['sim/allotment'].startPlots(st);
 const plot = X.livePlots(st, v).slice(-1)[0]; // its village's project plan (VB-123)

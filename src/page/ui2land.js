@@ -684,7 +684,7 @@ function landMarks(id, hh, f) {
   const panel = anchorMark(hh, f);
   if (panel) marks.push(panel);
   // the Yield overlay's labels, under the pins (page/yields)
-  marks.unshift(...yieldMarks(f));
+  marks.unshift(...yieldMarks(f), ...hsSiteMarks(f)); // and the Site overlay's (page/sitescore)
   if (ui.at >= 0) marks.push(...placeMarks(placeView(ui.at, id, hh, f), ui.at));
   u2Marks(marks);
 }

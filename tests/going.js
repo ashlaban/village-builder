@@ -50,19 +50,20 @@ for (const hh of hhOf(st, H)) for (let k = 0; k < 3; k++) Stores.brew(st, hh);
 
 {
   // the verbs: an adult stays; the lodged send G.goers at most; one who goes may stay home; nothing is chosen for a far-off gathering
-  const hh = hhOf(
-      st,
-      [0, 1, 2, 3].find((v) => v !== H && hoursBetween(st, v, H) > G.homeHours),
-    )[0],
+  // a household of three adults or more, so that one still goes when the first stays home
+  const hh = [0, 1, 2, 3]
+      .filter((v) => v !== H && hoursBetween(st, v, H) > G.homeHours)
+      .flatMap((v) => hhOf(st, v))
+      .find((h) => h.members.filter((m) => adult(st, m)).length >= 3),
     adults = hh.members.filter((m) => adult(st, m));
-  assert.ok(adults.length >= 2, 'two adults in the first household');
+  assert.ok(adults.length >= 3, 'three adults in the household');
   hh.gathering = undefined; // its head planned at the review after the meetings: the test chooses for it
   const n = Math.min(adults.length - 1, G.goers);
   for (const m of adults.slice(0, n))
     assert.strictEqual(issue(st, { actor: m, verb: 'goGathering', source: 'player' }), true);
   assert.match(
     String(issue(st, { actor: adults[n], verb: 'goGathering', source: 'player' })),
-    n < G.goers ? /adult of the household stays/ : /at most/,
+    adults.length > G.goers + 1 ? /at most/ : /adult of the household stays/, // with goers + 1 adults both hold: the stay is told
   );
   assert.strictEqual(issue(st, { actor: adults[0], verb: 'stayHome', source: 'player' }), true);
   assert.ok(!hh.gathering.go.includes(adults[0]));

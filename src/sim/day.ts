@@ -906,11 +906,20 @@ function slotCtx(st: State, day: HouseholdDay, members: Pawn[], cap: (id: number
     given: new Map(),
     due: new Map(),
     heads: new Map(),
-    at: new Map(members.map((p) => [p.id, tileHere(st, st.agents[p.id])])),
+    at: new Map(members.map((p) => [p.id, lastSite(st, day.lists[p.id]) ?? tileHere(st, st.agents[p.id])])),
     levied: new Set(
       members.filter((p) => p.household !== null && Levies.levied(st, st.households[p.household], p)).map((p) => p.id),
     ),
   };
+}
+// Where a member's list leaves it: the site of the last task of full attention in it with one (as man sets ctx.at), or null.
+function lastSite(st: State, list: string[] | undefined) {
+  for (let i = (list?.length ?? 0) - 1; i >= 0; i--) {
+    const t = st.jobs.get(list![i]);
+    if (t && !HELD.has(t) && attentionOf(t) === 'full' && t.site !== null && t.site !== undefined && t.site >= 0)
+      return t.site;
+  }
+  return null;
 }
 function slotIn(st: State, hh: Household, j: Job, c: Cal, force = false) {
   const plan = planOf(st, 'household', hh.id),
