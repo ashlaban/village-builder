@@ -722,14 +722,13 @@ function leave(ctx: Lists, id: number | string, i: number) {
 // turn again; a task is given hands until they cover its work left as the head estimates it, each member up to its hours left (`cap`);
 // the pairs left over go on each member's list after.
 function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
-  const { est, cap, manned, given: first, due, heads } = ctx,
+  const { est, cap, manned } = ctx,
     spare: Pair[] = [];
   for (let i = 0; i < pairs.length; i++) {
     const pair = pairs[i],
       [s, id, j, k = 0] = pair,
       full = attentionOf(j) === 'full',
-      m = manned.get(j) || [0, 0],
-      K = KINDS[j.kind];
+      m = manned.get(j) || [0, 0];
     let left = 0;
     if (full) {
       const e = est.get(j);
@@ -766,25 +765,30 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
     cap.set(id, Math.max(0, had - h - w - walks));
     if (full && !isHeld && j.site !== null && j.site !== undefined && j.site >= 0) ctx.at.set(id, L?.home ?? j.site);
     manned.set(j, [m[0] + h * r, m[1] + 1]);
-    // water first (VB-1582): the fetch heads the list of the member best fit for it. A task with a deadline today that waits
-    // unmanned goes first in its hand's list too, after a fetch, whatever its fit, and calls it (call)
-    const head = heads.get(id) || 0;
-    if (isHeld) {
-      // a recurring task's hours held at the list's head, before what is given by fit: it calls no one, and its window places it
-      heads.set(id, head + 1);
-      enter(ctx, id, head, j.key, null, had - capOf(ctx, id));
-      continue;
-    }
-    if ((K.rhythm?.first || pressing(st, j)) && !j.claims.length) {
-      heads.set(id, head + 1);
-      enter(ctx, id, head, j.key, null, had - capOf(ctx, id));
-    } else if (dueToday(st, j) && !j.claims.length && !due.has(id)) {
-      due.set(id, j);
-      enter(ctx, id, head, j.key, null, had - capOf(ctx, id));
-    } else given(ctx, id, j.key, s, had - capOf(ctx, id));
-    if (full && !first.has(id)) first.set(id, [s, j]);
+    place(st, ctx, id, j, s, had - capOf(ctx, id), isHeld, full);
   }
   for (const [s, id, j] of spare) further(ctx, id, j.key, s);
+}
+// Task j given member id for h hours, at fit s, placed on its list (man's last step): water first (VB-1582): the fetch heads the list of
+// the member best fit for it. A task with a deadline today that waits unmanned goes first in its hand's list too, after a fetch, whatever
+// its fit, and calls it (call); a recurring task's hours held at the list's head, before what is given by fit: it calls no one, and its
+// window places it. Else by its fit.
+function place(st: State, ctx: Ctx, id: number, j: Job, s: number, h: number, isHeld: boolean, full: boolean) {
+  const { heads, due, given: first } = ctx,
+    head = heads.get(id) || 0;
+  if (isHeld) {
+    heads.set(id, head + 1);
+    enter(ctx, id, head, j.key, null, h);
+    return;
+  }
+  if ((KINDS[j.kind].rhythm?.first || pressing(st, j)) && !j.claims.length) {
+    heads.set(id, head + 1);
+    enter(ctx, id, head, j.key, null, h);
+  } else if (dueToday(st, j) && !j.claims.length && !due.has(id)) {
+    due.set(id, j);
+    enter(ctx, id, head, j.key, null, h);
+  } else given(ctx, id, j.key, s, h);
+  if (full && !first.has(id)) first.set(id, [s, j]);
 }
 // The work hours and the walks beside them a member gives task j in `free` hours of its day, its walk out already counted, when its
 // work left is `work` hours of this hand (Kim, 14 Dec: never over-scheduled; the plan counts every step): a load at a time, each its
