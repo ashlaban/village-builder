@@ -47,8 +47,13 @@ function plotNo(p: ProjectPlan) {
 }
 // A plot whose cottage is roofed, waiting for its one to move in: a torp once its head has granted it (sim/torpgrant).
 const isTorp = (p: ProjectPlan) => p.by !== undefined && !p.split;
+// A settlers' plot moves by the way `land` (its site, sim/sites), not as a plot.
 const waiting = (p: ProjectPlan) =>
-  cottageAt(p) === COTTAGE.length && p.to !== null && p.to !== undefined && (!isTorp(p) || p.granted !== undefined);
+  p.siteNo === undefined &&
+  cottageAt(p) === COTTAGE.length &&
+  p.to !== null &&
+  p.to !== undefined &&
+  (!isTorp(p) || p.granted !== undefined);
 // The roofed plot pawn id (or its spouse) is to have, or null.
 function roofedOf(st: State, id: number) {
   const sp = spouseOf(st, id);
@@ -60,7 +65,7 @@ function waysOf(st: State, id: number): Way[] {
   const f = mendedOf(st, id),
     p = roofedOf(st, id),
     e = promisedOf(st, id),
-    s = st.sites && st.sites.length ? st.sites.find((x) => x.leader === id && Sites.roofed(x)) : undefined;
+    s = st.sites && st.sites.length ? st.sites.find((x) => x.leader === id && Sites.roofed(st, x)) : undefined;
   return [
     ...(f ? [{ way: 'farm' as const, farm: f.id }] : []),
     ...(p ? [{ way: 'plot' as const, village: villageOf(p), plot: plotNo(p) }] : []),
@@ -120,7 +125,7 @@ function prereqs(st: State, w: Way, by: number) {
     // that the family can spare (sim/settle provisions, the verb leave's check)
     const site = Sites.byId(st, w.site);
     return [
-      one('the cottage roofed', 'place', site && Sites.roofed(site) ? 1 : 0, 1),
+      one('the cottage roofed', 'place', site && Sites.roofed(st, site) ? 1 : 0, 1),
       one("the head's yes", 'social', headYes(st, by) ? 1 : 0, 1),
       one('provisions to the harvest', 'material', site && partyProvisions(st, site.party.all) ? 1 : 0, 1),
     ];

@@ -215,7 +215,9 @@ module.exports = function check(st, bad, $) {
         for (const q of st.plans.projects.household.get(id) || [])
           if (
             q.what === 'plot' &&
-            (!st.plans.projects.heirPlots.includes(q) || q.by !== id || (q.open >= 1 && q.to === null))
+            (!st.plans.projects.heirPlots.includes(q) ||
+              (q.siteNo === undefined ? q.by !== id : !st.sites.some((x) => x.id === q.siteNo)) || // a settlers' plot: its site's (sim/sites)
+              (q.open >= 1 && q.to === null))
           )
             bad.push(
               `plans: household ${id}'s plot ${q.id} (by ${q.by}, open ${q.open}, to ${q.to}) is not a plot for its heir under way`,

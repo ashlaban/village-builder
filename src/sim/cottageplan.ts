@@ -10,6 +10,7 @@ declare module './events.ts' {
   interface EventData {
     plotRoofed: { plan: ProjectPlan };
     torpRoofed: { plan: ProjectPlan };
+    settlersRoofed: { plan: ProjectPlan };
   }
 }
 // farm's own cottage is its site's, sim/sites, VB-1937): the stages' steps, the walls' timber (VB-328), and a stage finished
@@ -61,6 +62,10 @@ function finishCottageStage(st: State, plan: ProjectPlan) {
     return;
   }
   k.done = k.hours; // the roof is on: the household moves in, and the plan is finished (sim/cottage)
+  if (plan.siteNo !== undefined) {
+    emit(st, 'settlersRoofed', { plan }); // a settlers' party moves by its leader's Decision (sim/sites tryMove)
+    return;
+  }
   if (plan.by !== undefined && !plan.split) {
     emit(st, 'torpRoofed', { plan }); // a household's torp for its child waits for its head's grant (sim/torpgrant)
     return;

@@ -1248,6 +1248,8 @@ export interface ProjectPlan {
   by?: number;
   /** a head's torp on new land: the village it was begun from; a new village is founded at the move-in (sim/torp) */
   newLand?: number;
+  /** a settlers' plot: the id of its site, whose party builds it and moves in (sim/sites, VB-787) */
+  siteNo?: number;
   /** a plot for a head's heir paused while the household's surplus is gone: the game hour it was paused at (sim/projectmenu) */
   paused?: number;
   granted?: number;

@@ -325,7 +325,7 @@ function settleFarm(
 ) {
   const w = st.w,
     settler = st.pawns[party.all[0]];
-  const ftr = site ? site.plot.places.find((tr: { kind: string }) => tr.kind === 'field') : null,
+  const ftr = site ? M_sim_sites.plotOf(st, site).places.find((tr: { kind: string }) => tr.kind === 'field') : null,
     broken = !!ftr && ftr.i >= ftr.steps.length;
   if (!broken) Land.release(st, field); // the site's mark: the field is the household's project from now
   const f = makeFarmstead(w, st.farmsteads.length, house, broken ? [field] : [], v, st.used);
@@ -347,7 +347,7 @@ function settleFarm(
     piles.push([h, n]);
   }
   const text = `Left ${home.name} to settle at ${f.name}, ${v.name}`;
-  const wood = site ? Math.min(ECON.woodWinter, Math.max(0, M_sim_sites.wallsOf(site).wood || 0)) : 0; // the rest burnt where it lies, as a plot's
+  const wood = site ? Math.min(ECON.woodWinter, Math.max(0, M_sim_sites.wallsOf(st, site).wood || 0)) : 0; // the rest burnt where it lies, as a plot's
   if (site) M_sim_sites.end(st, site); // the site is the farm now: the leader's stake ends, the household's own begin
   const hh = foundHousehold(st, f, party.all, settler.id, {
     grain,
@@ -618,7 +618,7 @@ function leaveWhy(st: State, c: CommandOf<'leave'>) {
   const s = Sites.byId(st, c.target);
   if (!s) return `there is no site ${c.target}`;
   if (s.leader !== c.actor) return 'the party must be led by the actor';
-  if (!Sites.roofed(s)) return 'its cottage has no roof yet';
+  if (!Sites.roofed(st, s)) return 'its cottage has no roof yet';
   for (const id of s.party.all) {
     const dead = living(st, id);
     if (dead) return dead;

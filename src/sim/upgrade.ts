@@ -74,7 +74,7 @@ const farmOf = (st: State, hid: number | null) => {
 // home is its firewood, cut at the house as before.
 function homeTimber(st: State, hh: Household, s: FarmSite) {
   if (s.plot.open > WALLS) return 0;
-  const walls = M_sim_sites.wallsOf(s),
+  const walls = M_sim_sites.wallsOf(st, s),
     n = Math.min(Stores.heldOf(hh, 'timber'), Projects.lacks(walls, BUILD.timber));
   if (!(n > 0)) return 0;
   const got = Stores.take(st, hh, 'timber', n, 'build');
@@ -226,7 +226,7 @@ const upgrade = {
       lack = p
         ? p.plot.open > WALLS
           ? 0
-          : Projects.lacks(Sites.wallsOf(p), BUILD.timber)
+          : Projects.lacks(Sites.wallsOf(st, p), BUILD.timber)
         : Math.max(0, BUILD.timber - Stores.heldOf(hh, 'timber')),
       key = `timber:s${p ? p.id : st.siteSeq}`,
       out: GoalStep[] = [];
