@@ -24,10 +24,11 @@ import {
   stored,
 } from './goods.ts';
 import { addFood, takeFood, takeAll } from './larder.ts';
+import type { PartyKind } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
-    storeShort: { type: string; id: number; good: string };
+    storeShort: { type: PartyKind; id: number; good: string };
   }
 }
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).

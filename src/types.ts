@@ -608,10 +608,7 @@ export interface Trust {
   why: string | null;
 }
 /** A party that owns or works land (sim/ownership): a household, a village, or a pawn that holds land only under a title (VB-034). */
-export interface Party {
-  type: 'household' | 'village' | 'pawn';
-  id: number;
-}
+export type Party = PartyRef;
 /** A title over a holding (sim/ownership, @state st.titles): its kind and farm, who owns and who uses it, since which hour, its basis (null for a farm's own), its rent and why. */
 export interface Title {
   kind: 'farm' | 'field' | 'meadow';
@@ -899,10 +896,8 @@ export interface Claim {
   seq: number;
   until: number | null;
 }
-export interface HolderRef {
-  type: string;
-  id: number;
-}
+/** Who holds a plan (sim/plans): a party. */
+export type HolderRef = PartyRef;
 /** A step of a project plan (sim/steps, sim/projects). */
 export interface PlanStep {
   // given by sim/steps link (VB-1752): a project plan's steps have none until linked into their holder's plan

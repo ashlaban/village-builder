@@ -48,12 +48,14 @@ import { hasPlot } from './allotment.ts';
 import { keepHouse } from './house.ts';
 import { kind, jobs, sharedRule } from './tasks.ts';
 import { atLeast, rationOf } from './ages.ts';
+import { toRef } from './party.ts';
+import type { PartyKind } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
     farmMended: { farm: any };
     plotGranted: { village: number; pawn: number; site: { house: number } | null };
-    rightLost: { type: string; id: number; tile: number; told?: boolean; text?: string; at?: any };
+    rightLost: { type: PartyKind; id: number; tile: number; told?: boolean; text?: string; at?: any };
   }
 }
 // "Claims on empty farms" custom, the claim at the moving round, the restoration, and the claimants moving in
@@ -87,7 +89,7 @@ const claimOn = (st: State, f: Farmstead) => {
   return p && { by: p.holder.id, since: p.since, hours: p.steps[0].hours, done: p.steps[0].done, plan: p };
 };
 // ---- the birthright (bördsrätt; Kim, 1 Nov): when a farm empties, its last holder's family keeps a realised claim on its house ----
-const PAWN = (id: number) => ({ type: 'pawn', id });
+const PAWN = (id: number) => toRef('pawn', id);
 // Farm f has emptied (at `since`, game hours) after `holder` held it: a realised birthright claim by that pawn on its house, until
 // CLAIMS.birthrightYears after; none once that has passed (a scenario's farm empty longer).
 function birthright(st: State, f: Farmstead, holder: number | null | undefined, since = st.t) {
