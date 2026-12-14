@@ -137,6 +137,7 @@ for (const st of runs) {
 const ARGS = {
   give: [{ good: 'grain', n: 1 }],
   repay: [{ n: 1 }],
+  release: [{ days: 1 }],
   auto: [{ on: true }],
   queue: [{ cmd: { verb: 'goHome' } }],
   unqueue: [{ i: 0 }],
@@ -158,6 +159,9 @@ for (let pass = 0; pass < 2; pass++)
         ...st.villages.map((v) => v.id),
         ...hhs.map((id) => ({ type: 'household', id })),
         ...loans(st).map((o) => o.id),
+        ...Object.values(st.obligations || {}) // days owed, released by their creditor's agent (release)
+          .filter((o) => o.kind !== 'loan')
+          .map((o) => o.id),
       ];
       for (const source of VERBS[verb].sources || SOURCES)
         for (const actor of actors)

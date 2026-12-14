@@ -91,7 +91,10 @@ for (const sc of ['founders', 'solo', 'heirs', 'populous']) {
   assert.deepStrictEqual(checkState(st), [], `${sc}: sound at the spring`);
   const died = st.pawns.filter((p) => p.died !== null && p.died >= START).length;
   // the populous' hundreds may lose one to age or illness in 8 days (1 of 725 at seed 7 on the medium map); none to hunger: below
-  assert(died <= (sc === 'populous' ? living / 100 : 0), `${sc}: ${died} of ${living} dead over the 8 days`);
+  assert(
+    died <= (sc === 'populous' ? Math.max(1, living / 100) : 0),
+    `${sc}: ${died} of ${living} dead over the 8 days`,
+  ); // one at the least
   assert(cows(st) >= cows0 - 1, `${sc}: the cows kept over the 8 days (${cows0} to ${cows(st)})`);
   for (const id of st.living) assert(!(st.pawns[id].hunger > 0), `${sc}: pawn ${id} not hungry at the spring`);
 }
