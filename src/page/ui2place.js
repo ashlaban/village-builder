@@ -519,6 +519,23 @@ function placeResources(i, v) {
       Fi.runsDown(w, i) ? meals(rationsLeft(Fi.stock(st, i), VB['sim/rules'].FISH)) : '∞',
       'Rations of fish to catch now; the stock grows back',
     );
+  // the roe deer of the tile's region (sim/deer: counted a region, not a tile; Kim, 14 Dec 2026: option A), on a forest edge where
+  // they are hunted: how many, and the meat a hunting trip brings on average (a kill's chance times its meat; none below the least)
+  const De = VB['sim/deer'],
+    DR = VB['sim/rules'].DEER;
+  if (st.deer && De.edgeTile(w, i)) {
+    const r = w.region[i],
+      n = De.stock(st, r),
+      per = n < DR.hunt.least ? 0 : DR.hunt.chance * De.density(st, r) * DR.hunt.meat;
+    rows +=
+      row(
+        actIcon('hunt'),
+        'Deer',
+        `${Math.round(n)}`,
+        'Roe deer of this stretch of country, hunted at the edge of the wood',
+      ) +
+      row(actIcon('hunt'), 'A hunt', meals(per.toFixed(1)), 'Meat a hunting trip brings on average, autumn and winter');
+  }
   return rows;
 }
 

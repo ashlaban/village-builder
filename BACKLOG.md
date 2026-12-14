@@ -228,6 +228,7 @@ By arch, in the order of the Archs table, then priority and ID. Each waits for t
 | [VB-2204](backlog/VB-2204.md)<a id="VB-2204"></a> | Camps: a household's members away together at one bed place | - | 3 | M | Kim | A household's members who sleep at one place away (a booth, a road camp, later a pasture hut or fishing camp) share a pack, a fire, water and chores as one camp of their household; it owns nothing. Waits for a second case besides the booth (Kim, 14 Dec 2026). |
 | [VB-2207](backlog/VB-2207.md)<a id="VB-2207"></a> | Show rent and what notice brings on the lease Decisions | - | 3 | S | Kim | The renew/notice cards (page/ui2dec) say the rent, how the tenant stands (grain, people) and what notice leads to (rich pawn playtest, 13 Dec). Waits for the strategy thread's order. |
 | [VB-2208](backlog/VB-2208.md)<a id="VB-2208"></a> | Crafts need a workshop | - | 3 | L | Kim | A specialised craft needs a workshop most farms do not build (forge, kiln, lathe), so a few practise it and others buy; apprenticeship as a head's Decision (Proposed). Design 08 A craft needs a workshop (Kim, 14 Dec). Waits for the strategy thread's order. |
+| [VB-2209](backlog/VB-2209.md)<a id="VB-2209"></a> | Deer herds per connected wood | - | 3 | M | Kim | Count roe deer per connected wood (its forest edges), not per generator hex region, so a wood is one herd and region borders stop splitting it (Kim 14 Dec: option C, later) |
 
 </details>
 
