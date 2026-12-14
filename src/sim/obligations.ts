@@ -17,6 +17,7 @@ import * as Due from './due.ts';
 import { personEvent, log, fullName, atHousehold } from './records.ts';
 import * as Stores from './stores.ts';
 import { afterLoad, byName } from './registry.ts';
+import { key as keyOf, toRef } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -179,7 +180,6 @@ const running = (o: Obligation) =>
   o.status === 'open' ||
   o.status === 'part' ||
   (o.status === 'overdue' && o.missed !== undefined && o.missed < (KINDS[o.kind].dues || 0));
-const keyOf = (party: PartyRef) => `${party.kind}:${party.id}`;
 // What an obligation owes is counted in: rations, days or hours.
 const measureOf = (o: Obligation) =>
   o.owes.rations !== undefined ? 'rations' : o.owes.days !== undefined ? 'days' : 'hours';
@@ -554,7 +554,7 @@ function transfer(st: State, id: number, to: Partial<Record<Side, PartyRef>>) {
 // would owe itself. Returns the number passed and lapsed.
 function dissolving(st: State, hh: Household, to: number | null | undefined) {
   if (!st.obligationsBy) return { passed: 0, lapsed: 0 };
-  const me = { kind: 'household', id: hh.id },
+  const me = toRef('household', hh.id),
     out = { passed: 0, lapsed: 0 };
   for (const as of SIDES) {
     const other = as === 'debtor' ? 'creditor' : 'debtor';
