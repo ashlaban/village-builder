@@ -176,7 +176,7 @@ const HINTS = {
   'sim/ends': { memo: 'local' }, // a kind's needs read once from the kinds' records (Kim, 6 Dec)
   'sim/territory': { o: 'local' },
   'sim/obligations': { o: 'st.obligations[]', by: 'local' }, // an obligation found by its id (at, made); by: a kind's owners (code)
-  'sim/stores': { x: 'household.totals[]|village.totals[]' }, // a dispute tally of one pass; a year's total (VB-1910)
+  'sim/stores': { x: 'household.totals[]|village.totals[]', from: 'household' }, // a dispute tally of one pass; a year's total (VB-1910)
   'sim/lying': { l: 'st.lying[]' }, // a lying load, found by its owner's index (VB-1775) or in a copy of the list (decay, VB-1910)
   'sim/voice': { G: 'plan.grants', g: 'plan.grants' },
   'sim/levies': {

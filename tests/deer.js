@@ -194,7 +194,7 @@ for (const r of ['farmer', 'farmhand', 'son'])
     D.hunt(st, hh, j.site) === 1 && near(D.stock(st, 0), n - 1) && near(larderOf(hh, 'meat'), meat + DEER.hunt.meat),
     'a kill: meat and a deer fewer',
   );
-  check(hh.hides === DEER.hunt.hide, 'a kill brings one hide home');
+  check(hh.goods.hide === DEER.hunt.hide, 'a kill brings one hide home');
   check(
     hh.ledger.some((e) => e.good === 'hide') || hh.totals.some((x) => x.kind === 'hunt' && x.good === 'hide'),
     'the hide is in the ledger',
@@ -203,17 +203,17 @@ for (const r of ['farmer', 'farmhand', 'son'])
     hideGood = VB['sim/goods'].goodOf('hide'),
     Cul = VB['culture'];
   const want = VB['sim/leather'].hidesWanted(st, hh); // a year's shoes and harness (VB-911)
-  hh.hides = 0;
+  hh.goods.hide = 0;
   check(
     near(Rules.value(st, 'need', { hh, good: hideGood, n: 1, kept: 0 }), VB['sim/norms'].norm('worth', 'hide')),
     'a household with no hide values one at its worth',
   );
-  hh.hides = want;
+  hh.goods.hide = want;
   check(
     Rules.value(st, 'need', { hh, good: hideGood, n: 1, kept: 0 }) === 0,
     'a household with hides enough values no more',
   );
-  hh.hides = DEER.hunt.hide;
+  hh.goods.hide = DEER.hunt.hide;
   check(
     hh.larder.some((l) => l.kind === 'meat' && near(l.until, st.t + HERD.freshDays * DAY)),
     'the meat is fresh, to be salted',

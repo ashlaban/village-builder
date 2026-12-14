@@ -39,7 +39,7 @@ for (let v = 0; v < 4; v++)
       Stores.put(st, hh, 'hide', 2, { kind: 'harvest' });
     }
   }
-const before = new Map(st.households.map((hh) => [hh.id, [Stores.grainOf(hh), hh.tar || 0, hh.hides || 0]]));
+const before = new Map(st.households.map((hh) => [hh.id, [Stores.grainOf(hh), hh.goods.tar || 0, hh.goods.hide || 0]]));
 
 // the day before: each household's dealer has packed its margin, within a back load less a sack's room, through the stores
 Sim.advance(st, start - DAY + WORK[0] + 13 - st.t);
@@ -265,7 +265,8 @@ for (const g in st.fair.goods) {
 // the grain villages hold tar and hides now, which they had none of
 let wares = 0;
 for (const v of [0, 2])
-  for (const hh of hhOf(v)) wares += (hh.tar || 0) + (hh.hides || 0) - before.get(hh.id)[1] - before.get(hh.id)[2];
+  for (const hh of hhOf(v))
+    wares += (hh.goods.tar || 0) + (hh.goods.hide || 0) - before.get(hh.id)[1] - before.get(hh.id)[2];
 assert.ok(wares > 0, 'tar and hides went to the grain villages');
 assert.deepStrictEqual(issues(st), []);
 const { twins } = require('./lib/twins.js');

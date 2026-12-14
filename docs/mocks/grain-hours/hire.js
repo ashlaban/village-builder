@@ -11,12 +11,12 @@ for (let y = 1; y <= years; y++) {
   const hhs = st.households.filter((h) => !h.dissolved && h.farmstead !== null && h.members.length);
   const need = (h) => VB['sim/fieldplans'].yearlyRations(st, h);
   const C = VB.count;
-  const tally = {}; for (const e of st.log || []) if (e.kind && /^project|married|founded|torp|cottage/i.test(e.kind)) tally[e.kind] = (tally[e.kind] || 0) + 1;
+  const tally = {}; for (const e of st.log || []) if (e.kind && /^project|married|founded|torp|cottage|serv|wage/i.test(e.kind)) tally[e.kind] = (tally[e.kind] || 0) + 1;
   const bld = st.farmsteads.reduce((a, f) => a + ((f.buildings && f.buildings.length) || 0), 0);
   out.push({ y, living: st.pawns.filter((p) => p.alive).length, hh: hhs.length, hungry: st.households.reduce((s, h) => s + (h.hungryDays || 0), 0),
     grainYrs: +(hhs.reduce((a, h) => a + Stores.grainOf(h), 0) / Math.max(1, hhs.reduce((a, h) => a + need(h), 0))).toFixed(2),
     rich: hhs.filter((h) => Stores.grainOf(h) > 2 * need(h)).length, poor: hhs.filter((h) => Stores.grainOf(h) < need(h)).length,
     hiredField: C.handsHired || 0, hiredProject: C.handsHiredProject || 0, wages: C.wagesHired || 0, fields: st.farmsteads.reduce((a, f) => a + f.fields.length, 0),
-    projectsOpen: [...st.plans.projects.household.values()].reduce((a, l) => a + l.filter((p) => p.what !== 'cottage' && !p.small).length, 0), landless: (st.demand || []).length, tally });
+    projectsOpen: [...st.plans.projects.household.values()].reduce((a, l) => a + l.filter((p) => p.what !== 'cottage' && !p.small).length, 0), landless: (st.demand || []).length, stakes: Math.round(st.pawns.reduce((a, p) => a + (p.alive ? p.stake || 0 : 0), 0)), married: st.pawns.filter((p) => p.alive && VB['sim/records'].spouseOf(st, p.id) !== null).length / 2, adults: st.pawns.filter((p) => p.alive && p.age >= 18).length, tally });
   console.log(JSON.stringify({ seed, ...out.at(-1) }));
 }

@@ -44,8 +44,9 @@ const LEATHER = {
   low: 0.25,
   urgency: 0.5,
 };
-// household.shoes (@state in sim/stores): the pairs of shoes the household holds, counted by the wear left in them (a pair half worn is half a pair),
-//   undefined for a household placed at the start until its first day's wear, when its members' own are counted (LEATHER.keep a walker);
+// household.goods.shoes (@state household.goods in sim/stores): the pairs of shoes the household holds, counted by the wear left in them
+//   (a pair half worn is half a pair), undefined for a household placed
+//   at the start until its first day's wear, when its members' own are counted (LEATHER.keep a walker);
 //   a household formed later starts at 0 (sim/membership) and gets pairs only by a hide cut or a member's carry; written here and in sim/stores
 // @state household.harness: the condition of the team's harness, 0 (worn out) to 1 (sound), undefined for sound; worn only while the
 //   household keeps a team (sim/herds hasTeam); written only here
@@ -54,7 +55,7 @@ const walkers = (st: State, hh: Household) => {
   for (const id of hh.members) if (atLeast(st, st.pawns[id], 'child')) n++;
   return n;
 };
-const shoesOf = (hh: Household) => hh.shoes || 0;
+const shoesOf = (hh: Household) => hh.goods.shoes || 0; // read as they lie: a dissolved household's too (passShoes)
 const harnessOf = (hh: Household) => (hh.harness === undefined ? 1 : hh.harness);
 const hidesOf = (hh: Household) => Stores.heldOf(hh, 'hide');
 const shoeTarget = (st: State, hh: Household) => walkers(st, hh) * LEATHER.keep;
@@ -79,7 +80,8 @@ function wearDay(st: State) {
 // and the pairs pass by hand; none leave the world but by wear. Called before the member leaves.
 const counted = (st: State, hh: Household) => {
   // a household placed at the start is shod as placed
-  if (hh.shoes === undefined && !hh.dissolved) Stores.put(st, hh, 'shoes', walkers(st, hh) * LEATHER.keep, 'start');
+  if (hh.goods.shoes === undefined && !hh.dissolved)
+    Stores.put(st, hh, 'shoes', walkers(st, hh) * LEATHER.keep, 'start');
 };
 function carry(st: State, from: Household | null, hh: Household, id: number) {
   if (!from || from === hh || !atLeast(st, st.pawns[id], 'child')) return 0;
@@ -102,7 +104,8 @@ function passShoes(st: State, from: Household, hh: Household | null) {
 }
 // The work wanted: shoes below the target, or the harness worn by more than half a hide's mending while the household keeps a team;
 // `pressing` when below LEATHER.low of it, when the work is done in any season.
-const shoesWanted = (st: State, hh: Household) => hh.shoes !== undefined && shoesOf(hh) < shoeTarget(st, hh) - 1e-9;
+const shoesWanted = (st: State, hh: Household) =>
+  hh.goods.shoes !== undefined && shoesOf(hh) < shoeTarget(st, hh) - 1e-9;
 const shoesPressing = (st: State, hh: Household) => shoesOf(hh) < LEATHER.low * shoeTarget(st, hh);
 const harnessWanted = (st: State, hh: Household) => hasTeam(st, hh) && harnessOf(hh) < 1 - LEATHER.harnessMend / 2;
 const harnessPressing = (st: State, hh: Household) => harnessWanted(st, hh) && harnessOf(hh) < LEATHER.low;

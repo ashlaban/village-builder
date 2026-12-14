@@ -17,7 +17,6 @@ import { targetOf } from './steps.ts';
 import { next as rnd } from './rng.ts';
 import { bfs, hexSteps } from './hex.ts';
 import { walkable } from './walking.ts';
-import { costChanged } from './routes.ts';
 import { nextTo, farmedLand } from './layout.ts';
 import { HAND_REACH } from './byhand.ts';
 import { setOwner } from './ownership.ts';
@@ -27,7 +26,7 @@ import { factor, frostSeen } from './weather.ts';
 import { HAYING, doyOf, haying, hayOver, hoursOf } from './windows.ts';
 import * as Projects from './projects.ts';
 import { workStake } from './claims.ts';
-import { freeFor, woodTaken } from './territory.ts';
+import { freeFor } from './territory.ts';
 import { stake, realiseStake, contestable, contest } from './stakes.ts';
 import { scrubHours, clearScrub } from './spread.ts';
 import { winterNeed } from './herds.ts';
@@ -40,6 +39,7 @@ import { builtTiles } from './fieldplans.ts';
 import { onField, farmsOf } from './fieldwork.ts';
 import { setStones } from './ground.ts';
 import { kind, jobs, sharedRule, goals } from './tasks.ts';
+import * as Land from './land.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -78,28 +78,16 @@ const siteValue = (w: World, i: number) => (SITE[w.biome[i]] || 0) * (wetBank(w,
 const meadowFert = (w: World, i: number) => siteValue(w, i) * HERD.herding.cleared;
 // Hay a farm's meadows give in an ordinary year, before the weather.
 const expectedHay = (f: Farmstead) => f.meadows.reduce((s, m) => s + HAY * m.inherent, 0);
-// Why tile t cannot be a meadow of farm f, beyond its reach (fixed words, so the search allocates nothing), or null: chooseMeadow's checks
-// (VB-253: the head's verb asks the same, meadowWhy).
-const meadowBar = (
-  st: State,
-  t: number,
-  free: (t: number) => boolean,
-  built: Set<number>,
-  may: (t: number) => boolean,
-) =>
-  !SITE[st.w.biome[t]]
-    ? 'only open meadow, marsh or heath makes a hay meadow'
-    : st.w.river[t] || st.w.water[t]
-      ? 'the tile is water'
-      : !free(t)
-        ? 'the land there is claimed'
-        : st.used.has(t)
-          ? 'the land there is in use'
-          : built.has(t)
-            ? 'a house or the green is there'
-            : !may(t)
-              ? "the land there is outside the farm's block"
-              : null;
+// A hay meadow's ground: open meadow, marsh or heath, not water (sim/land bar asks it first, then the common checks). chooseMeadow's
+// checks and the head's verb's alike (VB-253: meadowWhy).
+Land.use('meadow', {
+  ground: (st, t) =>
+    !SITE[st.w.biome[t]]
+      ? 'only open meadow, marsh or heath makes a hay meadow'
+      : st.w.river[t] || st.w.water[t]
+        ? 'the tile is water'
+        : null,
+});
 // The best free tile for a hay meadow within REACH of the house, or -1: open meadow, marsh or heath, not a river or water tile, its
 // village's outland or wilderness (sim/territory) and unused, where farmed land may lie (sim/layout, farmedLand); by site value, near, few stones, beside the
 // farm's meadows, and away from its fields' block. `free`: whether the household may take a tile in (as for chooseTile, sim/fields).
@@ -116,7 +104,7 @@ function chooseMeadow(
   let best = -1,
     bs = -Infinity;
   for (const [t, d] of bfs(w, f.house, REACH, walkable(w)).dist) {
-    if (d < 1 || meadowBar(st, t, free, built, may) !== null) continue;
+    if (d < 1 || Land.bar(st, t, 'meadow', free, built, may) !== null) continue;
     const s =
       siteValue(w, t) -
       0.06 * d -
@@ -140,9 +128,10 @@ function meadowWhy(st: State, f: Farmstead, hh: Household, t: number, built = bu
   const d = bfs(st.w, f.house, REACH, walkable(st.w)).dist.get(t);
   if (d === undefined) return `the tile is not within ${REACH} steps' walk of the house`;
   if (d < 1) return 'the house stands there';
-  return meadowBar(
+  return Land.bar(
     st,
     t,
+    'meadow',
     mayTake(st, f, hh),
     built,
     farmedLand(st.w, st.villages, st.villages[f.village], f.house, st),
@@ -178,11 +167,9 @@ function addMeadow(st: State, f: Farmstead, hh: Household, tile: number) {
     mown: null,
     held: 0,
   });
-  st.used.add(tile);
-  woodTaken(st, tile); // a wood tile made a meadow leaves its village's wood (VB-326)
-  const was = st.w.dev[tile];
-  st.w.dev[tile] = 1;
-  if (was !== 1) costChanged(st, tile); // developed ground walks as open ground (sim/routes, tileCost), also from a given-up site's house (VB-2088)
+  Land.take(st, tile); // a wood tile made a meadow leaves its village's wood (VB-326)
+  // developed ground walks as open ground (sim/routes, tileCost), also from a given-up site's house (VB-2088)
+  Land.ground(st, tile, Land.GROUND.worked);
   st.biomeDirty.add(tile);
 }
 // A household with animals and no land project, short of meadow for its herds' winter, stakes a tile and starts clearing it (sim/stakes);

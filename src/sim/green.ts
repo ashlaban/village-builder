@@ -11,7 +11,6 @@ import { emit, on } from './events.ts';
 import { bfs } from './hex.ts';
 import { walkable } from './walking.ts';
 import { wellDug } from './water.ts';
-import { costChanged } from './routes.ts';
 import { setOwner } from './ownership.ts';
 import { log } from './records.ts';
 import * as Projects from './projects.ts';
@@ -23,6 +22,7 @@ import { WELL_KEEP } from './wells.ts';
 import type { Post } from './kinds.ts';
 import { setStones } from './ground.ts';
 import { kind, jobs, sharedRule } from './tasks.ts';
+import * as Land from './land.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -232,12 +232,17 @@ function stepOf(j: Job): PlanStep {
   if (!isStep(s)) throw new Error(`green job ${j.key} has no plan step`);
   return s;
 }
+// a village holds its green once laid out (sim/land held)
+Land.holds('sim/green', (st, ref) => {
+  const v = ref.kind === 'village' ? st.villages[ref.id] : null;
+  return v && v.green ? { green: v.center } : null;
+});
 // The plan made: its tile is the village's and in use from now, and the village's log tells it.
 function laidOut(st: State, v: Village, plan: ProjectPlan) {
   const t = plan.steps[0].place;
   if (t === undefined) throw new Error(`village ${v.id}'s green is laid out with no tile`);
   setOwner(st, t, VILLAGE(v));
-  st.used.add(t);
+  Land.take(st, t);
   st.visualDirty = true;
   log(st, `${v.name} sets out to lay out a green between its farms.`, { kind: 'green', village: v.id });
 }
@@ -251,9 +256,7 @@ function cleared(st: State, j: Job) {
     plan = greenOf(st, v);
   const step: unknown = j.step;
   if (!plan || plan.steps[plan.open] !== step) return;
-  st.w.dev[j.site] = 2;
-  costChanged(st, j.site);
-  st.biomeDirty.add(j.site);
+  Land.ground(st, j.site, Land.GROUND.green);
   // the green cleared: the village has its green from now, its centre on it; its well is the alderman's next order (wellProject)
   v.center = j.site;
   v.green = true;

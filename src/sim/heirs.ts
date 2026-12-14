@@ -375,7 +375,7 @@ function takeGoods(st: State, hh: Household) {
   const goods: EstateGoods = {};
   let any = false;
   for (const [k, good] of estateGoods()) {
-    const n = hh[k] || 0;
+    const n = (k === 'goods' ? Stores.heldOf(hh, good) : hh[k]) || 0;
     if (n > 1e-9) {
       goods[good] = Stores.take(st, hh, good, n, ESTATE);
       any = true;

@@ -102,12 +102,12 @@ refused(
 assert.strictEqual(G.clay, Dig.DIG.stock, 'refusals change nothing');
 
 // digging reads the target: clay beyond the stock it kept, and none at a target of 0
-st.households[0].clay = Dig.DIG.stock; // lint-allow: owner a test sets the store
+st.households[0].goods.clay = Dig.DIG.stock; // lint-allow: owner a test sets the store
 assert.ok(!Dig.wants(st, hh, 'clay'), 'at its stock it digs no more clay');
 assert.strictEqual(Sim.head(st, st.player.pawn, 'target', { store: 'clay', n: Dig.DIG.stock + 2 }), true);
 assert.ok(G.clay === Dig.DIG.stock + 2 && Dig.wants(st, hh, 'clay'), 'a target above it: it digs on, at once');
 assert.strictEqual(Sim.head(st, st.player.pawn, 'target', { store: 'clay', n: 0 }), true);
-st.households[0].clay = 0; // lint-allow: owner a test sets the store
+st.households[0].goods.clay = 0; // lint-allow: owner a test sets the store
 assert.ok(!Dig.wants(st, hh, 'clay'), 'a target of none: it digs none');
 
 // salting reads the target: fresh meat is salted while the salt meat is below it

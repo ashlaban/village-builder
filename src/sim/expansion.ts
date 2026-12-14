@@ -11,8 +11,7 @@ import { emit, on } from './events.ts';
 import { bfs, hexSteps, cutsOff, rimFull } from './hex.ts';
 import { walkable, cutTests } from './walking.ts';
 import { plotFetch } from './water.ts';
-import { costChanged } from './routes.ts';
-import { gateSide, gateSteps, faceGate, clearGate } from './entrances.ts';
+import { gateSide, gateSteps } from './entrances.ts';
 import { FIELD_REACH, FIELD_RULE, HOUSE, farmedLand, houseScore } from './layout.ts';
 import { setOwner } from './ownership.ts';
 import { log, fullName } from './records.ts';
@@ -39,6 +38,7 @@ import {
 } from './cottageplan.ts';
 import { setStones } from './ground.ts';
 import { kind, jobs, sharedRule } from './tasks.ts';
+import * as Land from './land.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -281,13 +281,10 @@ function startPlot(
     tr.steps = stepsFor(w, tr.tile, tr.kind);
     tr.i = 0;
     setOwner(st, tr.tile, { type: 'village', id: v.id });
-    st.used.add(tr.tile);
-    woodTaken(st, tr.tile);
+    Land.take(st, tr.tile);
     if (tr.kind === 'house') {
-      w.dev[tr.tile] = 3;
-      faceGate(w, tr.tile, v.center); // its gate, on the side its field was chosen by (VB-1951)
-      costChanged(st, tr.tile);
-    } // the house's ground: routes go round it from now on
+      Land.raise(st, tr.tile, v.center); // its gate, on the side its field was chosen by (VB-1951); routes go round it from now on
+    }
   }
   // its project plan, made by sim/plans: the clearing of its tiles, then the cottage's stages
   const cottage = cottageSteps(site.house);
@@ -362,11 +359,8 @@ on('plotGranted', 'sim/expansion', (st: State, d) => {
 function releasePlot(st: State, v: Village, plot: ProjectPlan) {
   for (const tr of tilesOf(plot)) {
     setOwner(st, tr.tile, null);
-    st.used.delete(tr.tile);
-    st.w.dev[tr.tile] = 0;
-    clearGate(st.w, tr.tile); // its cottage's gate goes with it
-    costChanged(st, tr.tile);
-    st.biomeDirty.add(tr.tile);
+    Land.release(st, tr.tile);
+    Land.raze(st, tr.tile); // its cottage's gate goes with it
   }
   emit(st, 'plotReleased', { plan: plot });
   st.villageDirty.add(v.id);
@@ -434,11 +428,9 @@ function finishStep(st: State, j: Job) {
     setStones(w, tr.tile, 0);
     clearScrub(st, tr.tile); // scrub below half cover goes with the clearing (VB-091)
   } else if (tr.kind === 'field') {
-    const was = w.dev[tr.tile];
-    tr.fresh = !was;
-    w.dev[tr.tile] = 1;
-    if (was !== 1) costChanged(st, tr.tile); // developed ground walks as open ground (sim/routes, tileCost): from wild ground, or from a
-    // given-up site's house (dev 3, VB-789) that a later plot breaks for a field (VB-2088: the 40-year save, year 10)
+    // developed ground walks as open ground (sim/routes, tileCost): from wild ground, or from a given-up site's house (dev 3, VB-789)
+    // that a later plot breaks for a field (VB-2088: the 40-year save, year 10)
+    tr.fresh = !Land.ground(st, tr.tile, Land.GROUND.worked);
   } // ground never farmed starts fresh (VB-149)
   tended(st, tr.tile); // worked on: kept open from the forest a year (sim/spread)
   tr.i++;

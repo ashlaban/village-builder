@@ -24,6 +24,9 @@ import { balance, opinionOf, remember } from './relations.ts';
 import * as Stores from './stores.ts';
 import * as Obligations from './obligations.ts';
 import { floorOf } from './hunger.ts';
+import * as Projects from './projects.ts';
+import * as Traits from './traits.ts';
+import { yearlyRations } from './fieldplans.ts';
 import * as Offers from './offers.ts';
 import { hasPlot } from './allotment.ts';
 import { refreshRoles, setGuardian, extinct } from './heirs.ts';
@@ -49,6 +52,11 @@ const adult = (st: State, p: Pawn) => p.alive && ofAge(st, p);
 // The wage (VB-637; design.md, Marriage, nursing and growth: The portion): `wage` rations of grain for a year served, what a year's work
 // earns above board (12: a quarter of a year's food); a servant owed more than `unpaid` years' wages by its master leaves at the round.
 const SERVICE = { ages: [18, 50], keepHands: 2, hours: 12, short: 1, spare: 1.5, wage: 12, unpaid: 2 };
+// @tunable AMBITIOUS (Proposed, 13 Dec 2026; Kim: an ambitious head takes servants to get its projects done and pays well): a head whose
+// farm for a child is under way while that child is of `age` or older (its farm late for its marriage), and whose grain is beyond its floor
+// and `means` years of need, takes a servant at the round even when not short of hands; it pays SERVICE.wage times (1 + `pay` times its
+// ambition (0..1) + `late` a year the child is past `age`, at most `most` years), so a year's wage runs from 12 to about 60 rations.
+const AMBITIOUS = { age: 20, means: MARRIAGE.means, pay: 2, late: 0.5, most: 4 };
 // a before b, comparing arrays of numbers element by element
 const before = (a: number[], b: number[]) => {
   for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return a[k] < b[k];
@@ -490,7 +498,7 @@ function oweWages(st: State) {
         kind: 'wage',
         debtor: toRef('household', hh.id),
         creditor: toRef('pawn', id),
-        owes: { rations: SERVICE.wage },
+        owes: { rations: wageOf(st, hh) },
         enforcer: toRef('village', farmOf(st, hh).village),
       });
       freeDay(st, id); // its contract renewed for the year to come
@@ -846,8 +854,25 @@ function shortOf(st: State, hh: Household) {
   if (trustOf(st, hh.id)) return true;
   if (belowFloor(st, hh)) return false;
   if (hh.members.length === 1) return true;
-  return farmOf(st, hh).fields.length > 0 && (handsPerField(st, hh) < SERVICE.short || wantsServant(st, hh));
+  if (farmOf(st, hh).fields.length > 0 && (handsPerField(st, hh) < SERVICE.short || wantsServant(st, hh))) return true;
+  return lateFarm(st, hh) > 0 && Stores.grainOf(hh) > floorOf(st, hh) + AMBITIOUS.means * yearlyRations(st, hh);
 }
+// The years the farm a household builds for a child is late (Kim, 13 Dec 2026: a farm for each child, planned ahead of its marriage): with
+// its own plot project under way for a member (sim/projects: the plot's intended), the years that member is past AMBITIOUS.age, from a
+// part of a year (at that age) to AMBITIOUS.most; 0 with no such project.
+function lateFarm(st: State, hh: Household) {
+  const plan = Projects.ownOf(st, hh.id),
+    id = plan && plan.what === 'plot' ? plan.intended : undefined;
+  if (id === undefined || id === null) return 0;
+  const p = st.pawns[id];
+  return !p.alive || p.age < AMBITIOUS.age ? 0 : Math.min(AMBITIOUS.most, p.age - AMBITIOUS.age + 1);
+}
+// A year's wage household hh owes a servant: SERVICE.wage, more for an ambitious head whose farm for a child is late (AMBITIOUS)
+const wageOf = (st: State, hh: Household) => {
+  const late = lateFarm(st, hh);
+  if (late <= 0 || hh.holder === null) return SERVICE.wage;
+  return Math.round(SERVICE.wage * (1 + AMBITIOUS.pay * Traits.of(st, hh.holder, 'ambition') + AMBITIOUS.late * late));
+};
 // Whether q's home would be left short of hands without it: its holder alone, or under SERVICE.short hands a field; one alone in its
 // household has none to leave.
 function leavesShort(st: State, q: Pawn) {

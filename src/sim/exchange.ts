@@ -29,6 +29,7 @@ import * as Stores from './stores.ts';
 import { floorOf, dailyNeed, servedLast } from './hunger.ts';
 import { daysOfFood } from './foodneed.ts';
 import * as Offers from './offers.ts';
+import * as Credit from './credit.ts';
 import { jobs } from './tasks.ts';
 import { isHand } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
@@ -565,9 +566,12 @@ VB.counter(
   'cowSeek',
   "Households of its village weighed by a household's open want of a cow, on its planning day (sim/exchange; VB-390)",
 );
-// A deal for the want: among the households of its village, kin first (kinHouseholds), then the others in the order of its farms, the first that spares a
-// heifer, or else a cow, and whose allowance toward the household covers its customary worth (the gift for now: the animal is given and
-// its worth booked as goodwill when it is home). Sets the want's giver, or leaves it open.
+// Whether household hh can pay `from` n rations for an animal: in its grain above its floor and the credit `from` gives it (sim/credit).
+const canPay = (st: State, from: Household, hh: Household, n: number) =>
+  Math.max(0, Stores.grainOf(hh) - floorOf(st, hh)) + Credit.trusts(st, from, hh) + TOLERANCE >= n;
+// A deal for the want: among the households of its village, kin first (kinHouseholds), then the others in the order of its farms, the first
+// that spares a heifer, or else a cow, and that the household can pay its customary worth (in spare grain and on credit, sim/credit; Kim,
+// 13 Dec 2026) or whose allowance toward it covers that worth (a gift as before). Sets the want's giver, or leaves it open.
 function seek(st: State, hh: Household, w: CowWant) {
   const v = st.villages[st.farmsteads[hh.farmstead].village],
     mine = new Set<number>();
@@ -582,7 +586,11 @@ function seek(st: State, hh: Household, w: CowWant) {
     const from = st.households[id];
     for (const kind of ASKED) {
       if (!spares(st, from, kind)) continue;
-      if (assessGift(st, { from, to: hh, n: worthOf(kind) }).allowance + TOLERANCE < worthOf(kind)) break;
+      if (!(
+        canPay(st, from, hh, worthOf(kind)) ||
+        assessGift(st, { from, to: hh, n: worthOf(kind) }).allowance + TOLERANCE >= worthOf(kind)
+      ))
+        break;
       w.from = id;
       w.kind = kind;
       w.by = 'deal';
@@ -620,7 +628,7 @@ function startInLife(st: State, to: Household, from: Household | null) {
   return true;
 }
 // The animal is home: taken from the giver's herd into the household's (sim/herds; with hay above the giver's winter need), its worth
-// booked as goodwill in a deal, the want met. The giver that can no longer spare it leaves the want open.
+// paid in a deal (sim/credit settle: spare grain, a promise, goodwill), the want met. The giver that can no longer spare it leaves the want open.
 function ledHome(st: State, j: Job, hh: Household) {
   const w = wantOf(st, hh);
   if (!w || w.from === null || w.kind === null || w.from !== j.from) return;
@@ -640,17 +648,14 @@ function ledHome(st: State, j: Job, hh: Household) {
   plan.want = null;
   const name = st.farmsteads[from.farmstead].name,
     home = st.farmsteads[hh.farmstead].name;
-  if (w.by === 'deal' && from.holder !== null && hh.holder !== null && from.holder !== hh.holder)
-    book(st, from.holder, hh.holder, worth);
-  const how = w.by === 'kin' ? 'as a start in life' : 'in a deal';
+  if (w.by === 'deal') Credit.settle(st, from, hh, worth); // paid in spare grain, else on credit, else goodwill (sim/credit)
+  const kin = w.by === 'kin',
+    took = kin ? `Was given a ${kind} from ${name} as a start in life` : `Bought a ${kind} from ${name}`,
+    gave = kin ? `Gave a ${kind} to ${home} as a start in life` : `Sold a ${kind} to ${home}`;
   if (hh.holder !== null)
-    personEvent(st, hh.holder, w.by === 'kin' ? 'share' : 'gift', `Was given a ${kind} from ${name} ${how}`, {
-      n: worth,
-      other: from.holder,
-      ...atHousehold(st, hh),
-    });
+    personEvent(st, hh.holder, kin ? 'share' : 'gift', took, { n: worth, other: from.holder, ...atHousehold(st, hh) });
   if (from.holder !== null)
-    personEvent(st, from.holder, w.by === 'kin' ? 'share' : 'gift', `Gave a ${kind} to ${home} ${how}`, {
+    personEvent(st, from.holder, kin ? 'share' : 'gift', gave, {
       n: worth,
       other: hh.holder,
       ...atHousehold(st, from),

@@ -102,7 +102,7 @@ assert(
 );
 assert.throws(() => Goods.goodOf('cheese'), /unknown good/); // cheese is not a good yet
 // wool is held (a household's stores count it) but never traded: a good of no class, not among the fair's goods
-assert.ok(!Goods.goodOf('wool').traded && Goods.goodOf('wool').store === 'wool', 'wool held, not traded');
+assert.ok(!Goods.goodOf('wool').traded && Goods.goodOf('wool').store === 'goods', 'wool held, not traded');
 assert.ok(!Goods.goods().some((g) => g.id === 'wool'), 'wool is not among the traded goods');
 assert.throws(() => Goods.declareGood({ id: 'grain' }), /invalid or duplicate/);
 checks += 4;
@@ -266,8 +266,8 @@ near(needValue(st, hh, 'grain', 1), 10 * NEED.beyond, 'grain does not keep');
   // tar (VB-301, sim/tar): its worth to a household whose house is due and holds no barrel; with the house tarred, only a keeping good's
   const f = st.farmsteads[hh.farmstead],
     was = f.tarredUntil,
-    held = hh.tar;
-  hh.tar = 0;
+    held = hh.goods.tar;
+  hh.goods.tar = 0;
   f.tarredUntil = 0;
   near(
     Rules.value(st, 'need', { hh, good: Goods.goodOf('tar'), n: 1, kept: 0 }),
@@ -276,19 +276,19 @@ near(needValue(st, hh, 'grain', 1), 10 * NEED.beyond, 'grain does not keep');
   );
   near(Rules.value(st, 'need', { hh, good: Goods.goodOf('tar'), n: 2, kept: 0 }), 8, 'a second barrel is not needed');
   near(Rules.value(st, 'need', { hh, good: Goods.goodOf('tar'), n: -1, kept: 0 }), 0, 'none held: nothing to give up');
-  hh.tar = 1;
+  hh.goods.tar = 1;
   near(
     Rules.value(st, 'need', { hh, good: Goods.goodOf('tar'), n: -1, kept: 0 }),
     -8,
     'giving up the one barrel for the house',
   );
-  hh.tar = 0;
+  hh.goods.tar = 0;
   f.tarredUntil = st.t + Sim.YEAR;
   near(needValue(st, hh, 'tar', 1), 8, 'tar as a keeping good');
   near(needValue(st, hh, 'tar', 1, KEEPING.cap - 7), 0, 'no room for tar');
   near(Rules.value(st, 'need', { hh, good: Goods.goodOf('tar'), n: 1, kept: 0 }), 0, 'no boat or house due');
   f.tarredUntil = was;
-  hh.tar = held;
+  hh.goods.tar = held;
 }
 near(needValue(st, hh, 'ale', 1), 7, 'ale with no occasion ahead');
 // animals: 1.5 times with none of its kind, 1 otherwise, nothing without hay for the winter

@@ -85,7 +85,7 @@ const summer = (st, day) => {
   );
 
   // burning: early summer only, while fewer barrels than kept; a tree of pine felled, a barrel through the store
-  hh.tar = 0;
+  hh.goods.tar = 0;
   summer(st, 0);
   const p = posts(st, 'burntar', hh);
   check(p.length === 1 && p[0].site === hh.tarPit.tile, 'early summer: the pit burns');
@@ -99,13 +99,13 @@ const summer = (st, day) => {
     burner = {};
   KINDS.burntar.make(st, burner, null, 1, hh);
   check(
-    burner.load === 1 && hh.tar === 0 && st.w.trees[t] === trees - 1,
-    `a barrel in the hand at the pit, a pine tree: load ${burner.load}, tar ${hh.tar}, trees ${trees} -> ${st.w.trees[t]}`,
+    burner.load === 1 && hh.goods.tar === 0 && st.w.trees[t] === trees - 1,
+    `a barrel in the hand at the pit, a pine tree: load ${burner.load}, tar ${hh.goods.tar}, trees ${trees} -> ${st.w.trees[t]}`,
   );
   // VB-1175 (from VB-677): the barrel goes into the store only when carried home (the trip's last step)
   const unload = KINDS.burntar.methods[0].steps.find((x) => x.prim === 'unload');
   unload.deliver(st, null, hh, st.farmsteads[hh.farmstead], burner);
-  check(hh.tar === 1, `carried home, a barrel in the store (${hh.tar})`);
+  check(hh.goods.tar === 1, `carried home, a barrel in the store (${hh.goods.tar})`);
   const e = hh.ledger[hh.ledger.length - 1];
   check(e.kind === 'tarburn' && e.good === 'tar' && e.n === 1, 'through the ledger: ' + JSON.stringify(e));
   check(posts(st, 'burntar', hh).length === 0, 'one barrel kept for the house, with no boat');
@@ -120,7 +120,7 @@ const summer = (st, day) => {
   const c0 = houseCondition(st, f);
   check(near(c0, 1 - (f.grade === 'stone' ? HOUSE.wearStone : HOUSE.wear)), `a year untarred: ${c0}, grade ${f.grade}`);
   check(
-    T.tarHouse(st, hh) && hh.tar === 0 && houseTarred(st, f) && near(f.tarredUntil, st.t + HOUSE.tarYears * YEAR),
+    T.tarHouse(st, hh) && hh.goods.tar === 0 && houseTarred(st, f) && near(f.tarredUntil, st.t + HOUSE.tarYears * YEAR),
     'tarred for six years',
   );
   check(near(houseCondition(st, f), c0), 'the wear so far stands');
@@ -152,9 +152,9 @@ const summer = (st, day) => {
     ),
     'a leaky boat fishes at half',
   );
-  hh.tar = 1;
+  hh.goods.tar = 1;
   check(
-    posts(st, 'tarboat', hh).length === 1 && T.tarBoat(st, hh) && hh.tar === 0 && hh.boat.tarred === st.t,
+    posts(st, 'tarboat', hh).length === 1 && T.tarBoat(st, hh) && hh.goods.tar === 0 && hh.boat.tarred === st.t,
     'a barrel tars the boat',
   );
   check(!Drying.fishingPlace(st, hh, f).leaky, 'tight again');
@@ -185,17 +185,17 @@ const summer = (st, day) => {
     f = st.farmsteads[hh.farmstead],
     t = T.pineTile(st, v);
   hh.tarPit = { tile: t, village: f.village, built: st.t };
-  hh.tar = 0;
+  hh.goods.tar = 0;
   const P = VB['sim/pose'],
     summerDay = Math.floor(st.t / YEAR) * YEAR + SEASON_DAYS * DAY;
   while (st.t < summerDay) VB.sim.advance(st, DAY);
   let home = null;
   for (let h = 0; h < 6 * DAY && home === null; h++) {
     VB.sim.advance(st, 1);
-    if (hh.tar > 0) home = hh.members.some((id) => P.tileAt(st, ...P.placeOf(st, st.agents[id])) === f.house);
+    if (hh.goods.tar > 0) home = hh.members.some((id) => P.tileAt(st, ...P.placeOf(st, st.agents[id])) === f.house);
   }
   check(home === true, `the barrel comes into the store as it is carried home (${home})`);
-  check(hh.tar === 1, `one barrel for one burning (${hh.tar})`);
+  check(hh.goods.tar === 1, `one barrel for one burning (${hh.goods.tar})`);
 }
 if (failed) {
   console.error(`tar: ${failed} failed`);
