@@ -2,7 +2,8 @@
 import type { State, Pawn, Agent, CommandOf, VerbArgs } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
-import { DAY, cal } from './rules.ts';
+import { DAY, WORK, cal } from './rules.ts';
+import * as Skills from './skills.ts';
 import { CHILD } from './roles.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
@@ -12,7 +13,7 @@ import { act } from './traits.ts';
 import { atHome, callerRule } from './encounters.ts';
 import { companyFor, opinionOf } from './relations.ts';
 import { unbound, tileAt, placeOf, travelling } from './pose.ts';
-import { goingHome, waiting } from './standing.ts';
+import { goingHome, waiting, waitsTill } from './standing.ts';
 import { atLeast, stage } from './ages.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
@@ -282,7 +283,35 @@ const PASTIMES: Record<string, Pastime> = {
     words: (st: State, a, r) =>
       a.path ? 'Running off to play' : r.farm === null ? 'Playing on the green' : 'Playing in the yard',
   },
+  // practise: at home, at the craft the pawn is best at (Kim, 14 Dec: a member through its day's list early may practise a craft); not
+  // drawn among the others: a member through its list chooses it (sim/day getAhead), its diligence weighing
+  practise: {
+    name: 'Practise a craft',
+    who: (st: State, a, p: Pawn) =>
+      !atLeast(st, p, 'youth')
+        ? 'children play'
+        : !farmOf(st, p)
+          ? 'it has no home to practise at'
+          : bestCraft(st, p.id)
+            ? null
+            : 'it has no craft',
+    at: () => ({ home: true }),
+    words: (st: State, a) => {
+      const k = bestCraft(st, a.id);
+      return a.path ? 'Going home to practise' : k ? `Practising ${k}` : 'At home';
+    },
+  },
 };
+// The craft pawn id is best at (sim/skills level), or null where it has practised none.
+function bestCraft(st: State, id: number) {
+  let best: string | null = null,
+    at = 0;
+  for (const k of Skills.SKILLS.crafts) {
+    const l = Skills.level(st, id, k);
+    if (l > at) [best, at] = [k, l];
+  }
+  return best;
+}
 const DRAWN = Object.keys(PASTIMES).filter((k) => PASTIMES[k].weight);
 
 // ---- the pawn's pastime ----
@@ -292,12 +321,15 @@ const DRAWN = Object.keys(PASTIMES).filter((k) => PASTIMES[k].weight);
 // @state pawn.sat: absent, or the game day the pawn last went visiting or was visited (the pastime `visit`; VB-1555). Written only
 //   by the verb `pastime`.
 // The pastime pawn id is at now, or null: its wait still runs (the head's call and a talk's end move agent.idleUntil), it has no task
-// in hand, it is at no occasion and on no road, and the day is the one it was chosen on (the night ends it).
+// in hand, it is at no occasion and on no road, and the day is the one it was chosen on (the night ends it); a shorter wait set since
+// (sim/standing waitsTill) ends it.
 function of(st: State, id: number) {
   const a = st.agents[id],
     r = a && a.pastime;
   if (!r || a.job || a.occasion !== null || travelling(a)) return null;
-  if (!(waiting(st, a) && st.t < r.until) || Math.floor(st.t / DAY) !== Math.floor(r.at / DAY)) return null;
+  // its own wait: a wait set since that ends sooner (a rest abed, a call) is not the pastime's (Kim, 14 Dec: a task begun ends the wait)
+  if (!(waiting(st, a) && st.t < r.until && waitsTill(a, r.until)) || Math.floor(st.t / DAY) !== Math.floor(r.at / DAY))
+    return null;
   if (!unbound(a) && !(goingHome(a) && r.kind === 'fire')) return null;
   return st.pawns[id].alive ? r : null;
 }
@@ -373,6 +405,13 @@ function begin(st: State, c: CommandOf<'pastime'>) {
   if (c.target === 'visit') {
     if (w === null) throw new Error(`a visit is spent with a pawn, and none is given`);
     p.sat = st.pawns[w].sat = Math.floor(st.t / DAY);
+  }
+  // the practice counts its hours at once, to the wait's end or the working day's, whichever is first (a call to work cuts it short
+  // seldom: the member is through its list)
+  if (c.target === 'practise') {
+    const k = bestCraft(st, a.id),
+      end = Math.floor(st.t / DAY) * DAY + WORK[1];
+    if (k) Skills.practise(st, a.id, k, Math.max(0, Math.min(until, end) - st.t));
   }
   a.pastime = {
     kind: c.target,

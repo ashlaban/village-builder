@@ -66,7 +66,7 @@ import { packStep } from './gathering.ts';
 import { fairHour } from './fair.ts';
 import * as M_sim_levies from './levies.ts';
 import * as M_sim_voice from './voice.ts';
-import { takeDay, abed, dutyRound, eveningCall } from './day.ts';
+import { takeDay, abed, dutyRound, eveningCall, getAhead } from './day.ts';
 import { refreshJobs } from './jobs.ts';
 import * as M_sim_drinking from './drinking.ts';
 import { ownRung } from './upgrade.ts';
@@ -855,7 +855,7 @@ function step(st: State) {
   if (idle.length) {
     const onDuty = !!st.daysToday || !!st.handsToday;
     const left = idle.filter((a) => !freeAct(st, a, c, onDuty)); // its own time after all have decided (a pastime may call another)
-    for (const a of left) ownTime(st, a);
+    for (const a of left) if (!getAhead(st, a, c)) ownTime(st, a); // one through its list early may get ahead (Kim, 14 Dec)
   }
   rest(st, all); // one left free with nothing in hand looks again at the next step (VB-473)
   obligedStep(st); // the windows of the tasks a household gave its members (sim/obliged)

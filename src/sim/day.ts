@@ -32,6 +32,8 @@ import * as Hands from './hands.ts';
 import { eligible } from './eligibility.ts';
 import { unbound, atWork, tileAt, travelling, tileHere } from './pose.ts';
 import * as Pastimes from './pastimes.ts';
+import { next as rnd } from './rng.ts';
+import { act } from './traits.ts';
 import { rateOf, attentionOf, doneOf } from './work.ts';
 import { release } from './agents.ts';
 import { planOf, heads, planOp, planFacade } from './plans.ts';
@@ -1647,7 +1649,36 @@ register('breach', {
     if (!unplanned(st, c.actor) && unbound(a)) Pastimes.ownTime(st, a);
   },
 });
+// ---- a member through its list early (Kim, 14 Dec) ----
+// @tunable AHEAD: the chance a member of middling diligence, through its day's list early, gets ahead (getAhead; Kim, 14 Dec: the more
+//   diligent the likelier: TRAITS.acts.diligence.ahead, 0.2 to 0.8)
+const AHEAD = 0.5;
+VB.counter(
+  'dayAhead',
+  "Members through their day's list early who chose to get ahead (sim/day getAhead): the draw taken, by diligence",
+);
+// Free member a of an automatic household, its list through in the working hours: by its diligence (AHEAD, on the
+// stream `work`), it gets ahead: it takes the task the head would give it next, as the day would weigh it now (weighDay, nothing written),
+// one no list of today's day holds and no hand has; else it practises its craft at home (the pastime `practise`). True when it did; else
+// its own time follows. An honest timetable lays no more than the day holds, so a member often finishes early (sim/estimate homeLeg).
+function getAhead(st: State, a: Agent, c: Cal) {
+  const p = st.pawns[a.id];
+  if (p.household === null || c.hour < WORK[0] || c.hour >= WORK[1] - 1 || !atLeast(st, p, 'youth')) return false;
+  const plan = planOf(st, 'household', p.household);
+  if (!plan || !plan.day || !plan.day.lists) return false;
+  VB.count.dayAhead++;
+  if (rnd(st.rng.work) >= AHEAD * act(st, a.id, 'diligence', 'ahead')) return false;
+  const lists = Object.values(plan.day.lists),
+    w = weighDay(st, st.households[p.household], c);
+  for (const [, id, j] of w.pairs) {
+    if (id !== a.id || j.claims.length || attentionOf(j) !== 'full' || HELD.has(j)) continue;
+    if (lists.some((l) => l.includes(j.key))) continue;
+    if (issue(st, workCommand(a.id, j.key, 'pawn')) === true) return true;
+  }
+  return issue(st, { actor: a.id, verb: 'pastime', target: 'practise', source: 'pawn' }) === true;
+}
 export {
+  getAhead,
   onNeedWeight,
   recurHolds,
   allot,
