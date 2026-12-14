@@ -100,7 +100,8 @@ function anchorMark(hh, f) {
 // its icon, its name, its unit's icon (Kim: units as small icons) and the unit's name for the screen reader and the words.
 const STORE_GOODS = [
   { k: 'food', icon: 'grain', name: 'Food', unitIcon: () => goodIcon('meals'), unit: 'rations' },
-  { k: 'fuel', icon: 'wood', name: 'Firewood', unitIcon: () => goodIcon('wood'), unit: 'measures' }, // a load home is Sim.ECON.woodPerTrip
+  // a load is one unit (Kim, 14 Dec 2026); a trip home brings Sim.ECON.woodPerTrip
+  { k: 'fuel', icon: 'wood', name: 'Firewood', unitIcon: () => goodIcon('wood'), unit: 'loads' },
   { k: 'hay', icon: 'hay', name: 'Hay', unitIcon: () => goodIcon('cart'), unit: 'loads' },
 ];
 // The year's four seasons as one icon: a wheel in quarters, the unit a store's chip counts in.

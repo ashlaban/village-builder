@@ -186,7 +186,7 @@ const upgrade = {
     recipe: { at: ['house'], needs: ['timber'], gives: ['house'] },
   },
   mark: null,
-  kinds: ['fell', 'grub', 'foundation', 'timber', 'walls', 'roof', 'timberframe', 'timberroof'],
+  kinds: ['fell', 'grub', 'foundation', 'timber', 'walls', 'hearth', 'roof', 'timberframe', 'timberroof'],
   which: ['roof', 'gone'],
   // `what`: the rung to build, one that follows the one standing: the cottage or the timber house
   args: (g: WhatArg, st: State, id: number) => {

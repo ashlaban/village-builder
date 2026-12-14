@@ -110,7 +110,12 @@ for (let d = 0; d < 2 * Sim.YEAR_DAYS && moved === null; d++) {
   if (!st.sites.length) moved = d;
   else check(m.household === home, 'the party lives at home until the move');
   // the player takes the leader as the roof goes on: the roofed site waits for his Decision "Move to the new land" (sim/moving)
-  if (st.sites.length && s.stage === 'building' && s.plot.open === 2 && !waited) {
+  if (
+    st.sites.length &&
+    s.stage === 'building' &&
+    s.plot.open === VB['sim/cottageplan'].COTTAGE.length - 1 &&
+    !waited
+  ) {
     VB['sim/controller'].attach(st, m.id).auto = false;
     // the roof's job ends (sim/sites finish, as sim/kinds joins it): it is roofed and told, and the move is tried
     VB['sim/kinds'].KINDS.roof.done(st, { siteId: s.id, cottage: true, kind: 'roof' });

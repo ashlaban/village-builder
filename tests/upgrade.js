@@ -115,7 +115,7 @@ function run(st, days = 40) {
   assert(trips > 0, 'timber trips fetched for the walls');
   assert(waits.has('sleep') && waits.has('unposted:walls'), `waits given: ${[...waits]}`);
   assert(
-    ['foundation', 'walls', 'roof'].every((k) => laid.has(k)),
+    ['foundation', 'walls', 'hearth', 'roof'].every((k) => laid.has(k)),
     `the agenda lays its steps: ${[...laid]}`,
   );
   const v = Sim.farmView(st, 0, st.player && st.player.pawn);
