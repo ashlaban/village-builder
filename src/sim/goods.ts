@@ -110,9 +110,12 @@ for (const id of Object.keys(FOODS))
     });
 KEEPING.grain = Object.freeze({ tiers: (st: State) => st.ECON.storeLoss }); // pulses are grain of their crop (sim/stores)
 KEEPING.hay = Object.freeze({ tiers: () => HERD.hayLoss });
-KEEPING.butter = Object.freeze({ tiers: () => HERD.butterLoss }); // tiers of its need to the spring (sim/byre; Kim, 14 Dec 2026)
-KEEPING['salt meat'] = Object.freeze({ tiers: () => HERD.meatLoss }); // tiers of the meat's winter need (sim/byre)
-KEEPING['smoked meat'] = Object.freeze({ tiers: () => HERD.smokeLoss }); // as salt meat's, but faster
+// The larder's counted foods lose one share a year of all that is held (Kim, 14 Dec 2026: no tier of need; their rates from history):
+// tiers all at that rate, read with no unit (sim/byre spoilStores).
+const flat = (rate: number) => [rate, rate, rate];
+KEEPING.butter = Object.freeze({ tiers: () => flat(HERD.butterLoss) });
+KEEPING['salt meat'] = Object.freeze({ tiers: () => flat(HERD.meatLoss) });
+KEEPING['smoked meat'] = Object.freeze({ tiers: () => flat(HERD.smokeLoss) });
 KEEPING.ale = Object.freeze({ keepsDays: SEASON_DAYS }); // a barrel keeps its season (VB-305)
 KEEPING.meals = Object.freeze({ never: 'cooked for the coming day and eaten within it' });
 KEEPING.flour = Object.freeze({ never: 'a few days of the pot ground at a time (sim/quern)' });

@@ -50,7 +50,7 @@ check(
   'salt: a keeping good of the fair, a sack of 10 measures',
 );
 check(
-  HERD.smokeLoss.every((q, i) => q > HERD.meatLoss[i]) && FOODS['smoked meat'].source === 'meat',
+  HERD.smokeLoss > HERD.meatLoss && FOODS['smoked meat'].source === 'meat',
   'smoked meat keeps less than salt meat',
 );
 

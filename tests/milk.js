@@ -88,15 +88,14 @@ check(hh.larder.length === 1 && Math.abs((hh.larder[0].until - st.t) / Sim.DAY -
   );
   check(Math.abs(L.larderOf(hh) - all) < 1e-9, `milk and butter ${L.larderOf(hh)} of ${all}`);
   check(Math.abs(hh.goods.salt) < 1e-9, `salt left ${hh.goods.salt} after salting the butter`);
-  // salted butter in store loses a yearly share by tiers of its need (HERD.butterLoss, as grain): a day at one need held loses the
-  // first tier's daily share
+  // salted butter in store loses a share a year of all that is held (HERD.butterLoss; Kim, 14 Dec 2026: no tier of need)
   const need = Y.butterNeedOf(st, hh, true),
-    q = 1 - Math.pow(1 - HD.butterLoss[0], 1 / Sim.YEAR_DAYS);
-  hh.goods.butter = need;
+    q = 1 - Math.pow(1 - HD.butterLoss, 1 / Sim.YEAR_DAYS);
+  hh.goods.butter = 3 * need; // three winters' need loses the same share as one would
   Y.spoilStores(st, hh);
   check(
-    Math.abs(hh.goods.butter - need * (1 - q)) < 1e-9,
-    `butter after a day's keeping ${hh.goods.butter} of ${need}`,
+    Math.abs(hh.goods.butter - 3 * need * (1 - q)) < 1e-9,
+    `butter after a day's keeping ${hh.goods.butter} of ${3 * need}`,
   );
   hh.goods.salt = 0;
   hh.goods.butter = 0;

@@ -405,18 +405,14 @@ function winterNeedOf(st: State, hh: Household, each: number, full = false) {
 }
 const butterNeedOf = (st: State, hh: Household, full = false) => winterNeedOf(st, hh, HERD.butterNeed, full);
 const meatNeedOf = (st: State, hh: Household, full = false) => winterNeedOf(st, hh, HERD.meatNeed, full);
-// The byre's stores kept like grain (Kim, 14 Dec 2026: one keeping rule): each loses a yearly share by tiers of its whole winter need
-// (sim/goods keeping), the smoked meat by the meat's.
-const KEPT: readonly (readonly [string, number])[] = [
-  ['butter', HERD.butterNeed],
-  ['salt meat', HERD.meatNeed],
-  ['smoked meat', HERD.meatNeed],
-];
+// The byre's stores (Kim, 14 Dec 2026): each loses a day's part of its yearly share of all that is held (sim/goods keeping), whatever
+// the household needs.
+const KEPT = ['butter', 'salt meat', 'smoked meat'];
 function spoilStores(st: State, hh: Household) {
-  for (const [good, each] of KEPT) {
+  for (const good of KEPT) {
     const held = Stores.heldOf(hh, good);
     if (!(held > 0)) continue;
-    const lost = dayLoss(st, good, held, Math.max(each, winterNeedOf(st, hh, each, true)));
+    const lost = dayLoss(st, good, held);
     if (lost > 0) Stores.take(st, hh, good, lost, 'spoilage');
   }
 }
