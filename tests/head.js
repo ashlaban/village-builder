@@ -7,7 +7,7 @@ const assert = require('assert');
 const { targets: TG, season: SP } = require('./lib/season.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
-const { tinyWorld, tinyState, tileAt } = require('./lib/tiny.js');
+const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
 const { DAY, cal } = VB['sim/rules'],
   F = VB['sim/fieldplans'],
@@ -126,9 +126,9 @@ let made;
   refused(
     st,
     hh,
-    Sim.head(st, st.player.pawn, 'tile', { what: 'field', tile: tileAt(st.w, 0, 0) }),
-    /not within \d+ steps' walk/,
-    'a tile out of reach',
+    Sim.head(st, st.player.pawn, 'tile', { what: 'field', tile: st.farmsteads[hh.farmstead].house }),
+    /the house stands there/,
+    "the house's own tile (no reach of the verb's own: Kim, 14 Dec, the reach is the automatic head's search)",
   );
   refused(
     st,
