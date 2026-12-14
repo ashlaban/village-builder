@@ -38,17 +38,21 @@ export const migration = (at: number, fn: Migration['fn']) => {
   MIGRATIONS.push({ at, fn });
   MIGRATIONS.sort((a, b) => a.at - b.at);
 };
-// The stages of a household's review (Kim, 10 Dec 2026: the AI's step A, docs/architecture/modules.md, Adding things): what the head
-// does at the review of its plan after sim/plans' own part (sim/plans reviewed), each declared at load by the module whose state it
+// The stages of a body's review (Kim, 10 Dec 2026: the AI's step A, docs/architecture/modules.md, Adding things; one review for every
+// body, Kim 14 Dec 2026): what its head (a household's) or its alderman (a village's) does at the review of its plan after sim/plans' own
+// part (sim/plans reviewed), each for the bodies `body` names (absent: a household's), each declared at load by the module whose state it
 // changes, beside its code, VB.reviewStage({ at, owner, on, note, run }) (`grep -rn "VB.reviewStage(" src`), here since the owners load
 // before and after sim/plans. sim/plans runs them in the order of `at` (numbers with room between them, never the load order), each
 // only for a review whose `why` (sim/plandays reviewWhy: 'day', 'store', 'window') is one of `on` (absent: every review). Two at one
 // place are an error. `node tools/review-stages.js` prints the list; tests/review-stages.js holds its order.
 export type ReviewWhy = 'day' | 'store' | 'window' | 'edit';
-export type ReviewData = { plan: any; c: any; why: ReviewWhy };
+export type ReviewBody = 'household' | 'village';
+// actor: the pawn acting for a village now (its alderman, at home and planned; sim/routines actorFor), or null with none
+export type ReviewData = { plan: any; c: any; why: ReviewWhy; actor?: number | null };
 export type ReviewStage = {
   at: number;
   owner: string;
+  body?: ReviewBody[];
   on?: ReviewWhy[];
   note: string;
   run: (st: State, d: ReviewData) => void;
@@ -59,7 +63,10 @@ export const reviewStage = (s: ReviewStage) => {
   REVIEW_STAGES.push(s);
   REVIEW_STAGES.sort((a, b) => a.at - b.at);
 };
-// The stages for review d, in the order of `at`, each where its `on` names d's why (sim/plans reviewed; the tests).
+// The stages for review d, in the order of `at`, each where its `body` names d's plan's body and its `on` d's why (sim/plans reviewed;
+// the tests).
 export const runReviewStages = (st: State, d: ReviewData) => {
-  for (const s of REVIEW_STAGES) if (!s.on || s.on.includes(d.why)) s.run(st, d);
+  const body: ReviewBody = d.plan && d.plan.holder ? d.plan.holder.type : 'household';
+  for (const s of REVIEW_STAGES)
+    if ((s.body ? s.body.includes(body) : body === 'household') && (!s.on || s.on.includes(d.why))) s.run(st, d);
 };

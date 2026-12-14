@@ -807,6 +807,8 @@ const inheritance = (st, yes) => {
   const heir = hh.members.find(
     (id) => st.pawns[id].age >= 18 && VB['sim/records'].childrenOf(st, hh.holder).includes(id),
   );
+  const mate = st.pawns.find((q) => q.alive && q.age >= 18 && q.sex !== st.pawns[heir].sex && q.household !== hh.id);
+  st.betrothals = [st.pawns[heir].sex === 'm' ? { man: heir, woman: mate.id } : { man: mate.id, woman: heir }]; // granted to a couple
   VB['sim/player'].inhabit(st, hh.holder);
   issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'heirFarm', heir }, source: 'pawn' });
   const p = VB['sim/projects'].ownOf(st, hh.id);

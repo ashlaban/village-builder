@@ -23,7 +23,7 @@ import {
   GOODS,
   stored,
 } from './goods.ts';
-import { addFood, takeFood, takeAll } from './larder.ts';
+import { addFood, takeFood, takeAll, larderOf } from './larder.ts';
 import type { PartyKind } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
@@ -768,6 +768,24 @@ function dry(st: State, hh: Household) {
   addFood(st, hh, 'dried fish', n);
   return n;
 }
+// ---- the larder's counted foods (Kim, 14 Dec 2026: one keeping rule for the larder and the grain): a larder food that does not spoil by
+// date (FOODS keeps null: salted butter) is one count in household.goods, lost by a yearly share in tiers (sim/goods keeping), not a lot
+// of sim/larder. The readers of the whole larder ask here, the lots and the counts together. ----
+const COUNTED: readonly string[] = Object.freeze(
+  Object.keys(FOODS).filter((k) => FOODS[k].held === 'larder' && FOODS[k].keeps === null),
+);
+// The rations household hh holds in its larder, lots and counted foods, of one kind or of all.
+function larderFood(hh: Household, kind?: string) {
+  let n = larderOf(hh, kind);
+  for (const k of COUNTED) if (!kind || k === kind) n += hh.goods[k] || 0;
+  return n;
+}
+// Takes up to `want` rations of the counted larder foods (after the lots: sim/larder takeFood), booked with `why`; returns what it got.
+function takeCounted(st: State, hh: Household, want: number, why: Why) {
+  let got = 0;
+  for (const k of COUNTED) if (got < want && (hh.goods[k] || 0) > 0) got += take(st, hh, k, want - got, why);
+  return got;
+}
 // The cook takes up to n rations of a larder food (dried fish), the lots that spoil first first, and makes meals of it, 1 to 1.
 function cookLarder(st: State, hh: Household, kind: string | undefined, n: number) {
   amount(n);
@@ -1098,6 +1116,9 @@ VB.migration(61, stakesLoaded); // an older save's stakes: lying at their holder
 const X_PAGE = ['grainOf', 'heldGoods'] as const;
 export {
   X_PAGE as PAGE,
+  COUNTED,
+  larderFood,
+  takeCounted,
   takeHay,
   passShoes,
   dug,

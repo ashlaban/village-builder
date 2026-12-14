@@ -90,6 +90,101 @@ Obligations.lapse(st, owed()[0].id, "the test's year ended");
 check(plot.carry === 0, 'days never called expire');
 v.plots.pop();
 check(!checkState(st).length, 'invariants: ' + checkState(st).slice(0, 3).join('; '));
+// some way off (Kim, 13 Dec 2026): with its own village's wood full, the torp goes to the nearest other village whose wood has room and
+// whose alderman gives leave
+{
+  const s2 = tinyState(
+    tinyWorld(Array(16).fill('.'.repeat(40)), { seed: 7 }),
+    [
+      { at: [8, 8], farms: 3, sizes: [6, 5, 5] },
+      { at: [28, 8], farms: 2, sizes: [4, 4] },
+    ],
+    { seed: 7, hearths: true },
+  );
+  const [a, b] = s2.villages,
+    h0 = s2.households[a.farmsteads.map((id) => s2.farmsteads[id].household)[0]];
+  for (const u of [a, b]) {
+    u.alderman = s2.households[s2.farmsteads[u.farmsteads[1]].household].holder;
+    VB['sim/graph'].single(s2, 'alderman', u.id, u.alderman);
+  }
+  a.hearths = 99;
+  b.hearths = 99;
+  check(T.torpPlace(s2, h0)?.village === a, 'its own village while its wood has room');
+  a.hearths = 3;
+  check(T.torpPlace(s2, h0)?.village === b, `its own wood full: the neighbour's (${T.torpPlace(s2, h0)?.village.id})`);
+  check(T.torpWhy(s2, h0) === null, 'a torp is open');
+  const kid = h0.members.find((id) => id !== h0.holder && s2.pawns[id].age >= 18 && s2.pawns[id].alive);
+  const begun = issue(s2, {
+    actor: h0.holder,
+    verb: 'project',
+    target: h0.id,
+    args: { what: 'heirFarm', heir: kid },
+    source: 'pawn',
+  });
+  check(begun === true, `begun (${begun})`);
+  check(
+    s2.record.some((e) => e.kind === 'plotStarted' && e.village === b.id),
+    "begun in the neighbour's village, its alderman's leave told",
+  );
+  b.hearths = 2;
+  check(
+    T.torpPlace(s2, h0) === null && /can warm no more/.test(T.torpWhy(s2, h0)),
+    'both full, no new land in reach: none, and why',
+  );
+}
+// new land (Kim, 13 Dec 2026: "in a new village as well"): its own wood full and no village in reach with room, a torp on wilderness
+// far enough from every village's centre founds a new village when it is moved into
+{
+  const rows = Array(16).fill('.'.repeat(30) + 'F'.repeat(6) + '.'.repeat(24));
+  const s3 = tinyState(tinyWorld(rows, { seed: 7 }), [{ at: [8, 8], farms: 3, sizes: [6, 5, 5] }], {
+    seed: 7,
+    hearths: true,
+  });
+  const a = s3.villages[0],
+    h0 = s3.households[0];
+  a.alderman = s3.households[1].holder;
+  VB['sim/graph'].single(s3, 'alderman', a.id, a.alderman);
+  a.hearths = 3;
+  const at = T.torpPlace(s3, h0);
+  check(
+    at && at.village === a && at.found,
+    `new land, by its own alderman's leave (${JSON.stringify(at && at.found)})`,
+  );
+  const kid = VB['sim/records']
+    .childrenOf(s3, h0.holder)
+    .find((id) => s3.pawns[id].age >= 18 && s3.pawns[id].household === h0.id);
+  check(
+    issue(s3, {
+      actor: h0.holder,
+      verb: 'project',
+      target: h0.id,
+      args: { what: 'heirFarm', heir: kid },
+      source: 'pawn',
+    }) === true,
+    'begun',
+  );
+  const p = Projects.ownOf(s3, h0.id),
+    house = p.steps[0].places[0].tile;
+  check(
+    p.newLand === a.id &&
+      s3.villages.every((u) => VB['sim/hex'].hexSteps(s3.w, house, u.center) >= VB['sim/rules'].SETTLE.centreApart),
+    'on new land, apart',
+  );
+  p.to = kid;
+  p.open = p.steps.length - 1;
+  for (const s of p.steps) if (s.wood !== undefined) s.wood = 99;
+  p.steps[p.open].done = p.steps[p.open].hours;
+  const n = s3.villages.length;
+  VB['sim/cottage'].finishCottage(s3, p);
+  check(s3.villages.length === n + 1, 'moved into: a village founded');
+  const nv = s3.villages[n];
+  check(
+    nv && nv.center === house && nv.farmsteads.length === 1 && nv.founded.from === a.id,
+    `its first farm, from ${a.name}`,
+  );
+  check(nv && s3.farmsteads[nv.farmsteads[0]].household === s3.pawns[kid].household, 'the child holds it');
+  check(!checkState(s3).length, 'invariants: ' + checkState(s3).slice(0, 3).join('; '));
+}
 if (failed) process.exit(1);
 console.log(
   `torp ok: site ${site.hours.toFixed(1)} hours out, by the brook; leave refused without an alderman, given with one; ${TORP.days} days owed a year`,

@@ -274,7 +274,7 @@ function seedForMeal(st: State, hh: Household, want: number) {
     hh.seedLent && st.t < hh.seedLent.until ? Math.max(0, Math.min(hh.seedLent.lent - hh.seedLent.sown, g - free)) : 0;
   if (!(want > 0) || g - free - lent <= 1e-9 || !seedLast(st, hh)) return 0;
   let other = mealsFrom('grain', free) + Stores.flourOf(hh) + (hh.fresh.length ? freshHeld(st, hh) : 0);
-  for (const l of hh.larder) other += l.n;
+  other += Stores.larderFood(hh);
   return Math.max(0, Math.min(g - free - lent, (want - other) / FOODS.grain.worth)); // grain, cooked unground (VB-009)
 }
 // The cook's pot for a household whose day needs `need` rations: the meals still missing, with the seed the meal would eat (VB-388).

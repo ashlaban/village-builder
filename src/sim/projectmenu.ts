@@ -9,7 +9,7 @@ import { emit, on } from './events.ts';
 import { targetOf } from './steps.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
-import { log, personEvent, fullName, atHousehold, isHolder } from './records.ts';
+import { log, personEvent, fullName, atHousehold, isHolder, spouseOf } from './records.ts';
 import * as Traits from './traits.ts';
 import * as Projects from './projects.ts';
 import { declareMaking, looks, makingOf } from './makings.ts';
@@ -29,7 +29,7 @@ import { pickMeadow } from './meadows.ts';
 import { hayLoss } from './byre.ts';
 import * as Obligations from './obligations.ts';
 import { OUTER } from './days.ts';
-import { torpWhy } from './torp.ts';
+import { torpWhy, torpPlace } from './torp.ts';
 import { hasPlot, awaitsCottage } from './allotment.ts';
 import { barnSteps } from './building.ts';
 import * as M_sim_drying from './drying.ts';
@@ -39,12 +39,12 @@ import * as Plans from './plans.ts';
 import * as M_sim_asks from './asks.ts';
 import { heirRanking } from './heirranking.ts';
 import { foodSum, FOOD_LASTING } from './foodneed.ts';
-import { ofAge } from './ages.ts';
+import { atLeast } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
     headTookProject: { hh: Household };
-    heirFarm: { village: number; heir: number; by: number };
+    heirFarm: { village: number; found: boolean; heir: number; by: number };
     plotToVillage: { household: any; plan: any; why: any };
   }
 }
@@ -151,9 +151,17 @@ function surplusOf(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, 
     idle = idleShare(st, hh, c) + torpShare(st, hh) > MENU.idle;
   return { met, food, idle, all: met && food && idle };
 }
-// The heir a farm would be built for: an adult of the household at home, holding no farm nor to have a plot, among those the custom of
+// The heir a farm would be built for: a youth or adult of the household at home (Kim, 13 Dec 2026: begun from 14, so that it stands
+// ready when the child is grown), holding no farm nor to have a plot, among those the custom of
 // inheritance ranks, past the first, who has the home farm (Kim, 8 Dec 2026: a torp is for the other grown children); null for none.
 // With the ranking's length.
+// Married (a living spouse) or betrothed: a head begins a torp for a child once it is promised in marriage (Kim, 14 Dec 2026: "try
+// betrothal"), so that it does not stand empty for years. heirWhy does not ask it: a betrothal on the promise of a torp reads heirWhy.
+// @reads st.betrothals: its owner sim/marriage (betrothedOf) is a layer above this module
+const wedOrBetrothed = (st: State, id: number) => {
+  const sp = spouseOf(st, id);
+  return (sp !== null && st.pawns[sp].alive) || (st.betrothals || []).some((b) => b.man === id || b.woman === id);
+};
 function heirOf(st: State, hh: Household): [number | null, number] {
   const ranking = heirRanking(st, hh);
   for (let i = 1; i < ranking.length; i++) {
@@ -161,7 +169,8 @@ function heirOf(st: State, hh: Household): [number | null, number] {
       p = st.pawns[id];
     if (
       p.alive &&
-      ofAge(st, p) &&
+      atLeast(st, p, 'youth') &&
+      wedOrBetrothed(st, id) &&
       p.household === hh.id &&
       !isHolder(st, id) &&
       !hasPlot(st, id) &&
@@ -534,7 +543,8 @@ function heirWhy(st: State, hh: Household, heir: number) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
   const p = st.pawns[heir];
-  if (!p || !p.alive || p.household !== hh.id || !ofAge(st, p)) return `pawn ${heir} is no adult of the household`;
+  if (!p || !p.alive || p.household !== hh.id || !atLeast(st, p, 'youth'))
+    return `pawn ${heir} is no youth or adult of the household`;
   if (isHolder(st, heir) || hasPlot(st, heir) || awaitsCottage(st, heir)) return `pawn ${heir} has a farm or a plot`;
   return torpWhy(st, hh); // the village's leave, and a torp's site (sim/torp)
 }
@@ -577,7 +587,13 @@ declareMaking('barn', {
 declareMaking('heirFarm', {
   why: (st: State, hh: Household, f: Farmstead, args) => heirWhy(st, hh, args && args.heir),
   begin: (st: State, hh: Household, f: Farmstead, args) => {
-    emit(st, 'heirFarm', { village: f.village, heir: args.heir, by: hh.id });
+    const at = torpPlace(st, hh); // its own village, one some way off whose wood has room, or new land (Kim, 13 Dec 2026)
+    emit(st, 'heirFarm', {
+      village: at ? at.village.id : f.village,
+      found: !!at && at.found,
+      heir: args.heir,
+      by: hh.id,
+    });
     return null;
   },
 });

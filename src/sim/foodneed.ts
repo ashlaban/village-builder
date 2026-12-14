@@ -4,8 +4,7 @@ import { FOODS, DAY, YEAR_DAYS, SEASON_DAYS, ECON } from './rules.ts';
 import * as Rules from './registry.ts';
 import { bufferOf } from './traits.ts';
 import * as Goods from './goods.ts';
-import { larderOf } from './larder.ts';
-import { grainOf, reserved, flourOf, mealsOf, sheavesOf } from './stores.ts';
+import { grainOf, reserved, flourOf, mealsOf, sheavesOf, larderFood, heldOf, COUNTED } from './stores.ts';
 import * as Pot from './pot.ts';
 import { dailyNeed } from './hunger.ts';
 
@@ -56,7 +55,7 @@ function foodSum(st: State, hh: Household, parts: number) {
   if (parts & FOOD.flour) n += flourOf(hh);
   if (parts & FOOD.meals) n += mealsOf(hh);
   if (parts & FOOD.sheaves) n += sheavesOf(hh) * g;
-  if (parts & FOOD.larder) n += larderOf(hh);
+  if (parts & FOOD.larder) n += larderFood(hh);
   if (parts & FOOD.fresh) n += st ? Pot.freshHeld(st, hh) : 0;
   return n;
 }
@@ -85,6 +84,7 @@ function sourceHeld(st: State, hh: Household, source: string) {
       src = f ? f.source : g ? g.source : null;
     if (src === source) s += l.n;
   }
+  for (const k of COUNTED) if (FOODS[k].source === source) s += heldOf(hh, k); // the larder's counted foods (salted butter)
   for (const b of hh.fresh) if (FOODS[b.food].source === source) s += b.qty; // fresh batches (VB-119), stale ones too: a read for a deal
   return s;
 }

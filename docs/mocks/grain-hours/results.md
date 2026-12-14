@@ -22,15 +22,45 @@ Populous small, seeds 1 2 3 5 7 9 11 42, 10 game years, totals over 8 islands at
 
 | | main | steps 1-3 | + step 4 |
 |---|---|---|---|
-| living | 3,379 | 3,401 | 3,412 |
-| households | 705 | 719 | 721 |
-| hungry days | 506 | 508 | 506 |
-| fields | 2,685 | 2,679 | 2,681 |
+| living | 3,379 | 3,401 | 3,412 | 3,380 |
+| households | 705 | 719 | 721 | 770 |
+| hungry days | 506 | 508 | 506 | 1,012 |
+| fields | 2,685 | 2,679 | 2,681 | 2,711 |
 | project hand-days (10 yrs) | 1,580 | 3,290 | 3,312 |
 | field hand-days | 651 | 580 | 573 |
 | wages paid (rations) | 5,047 | 8,230 | 8,345 |
 | young adults' own stores | 76,026 | 83,990 | 78,684 |
-| married couples | 685 | 682 | 691 |
+| married couples | 685 | 682 | 691 | 668 |
 
 Steps 1-3 double the hand-days hired for projects; nothing else moves beyond noise. Step 4 (a servant for the year, paid more, when a
 child's farm is late) barely fires: a probe on seed 7 found 0-5 households building a farm for a child at any year end, 0-2 of them late.
+
+## A farm for each child: begun from 14, and some way off (13 Dec 2026)
+
+Same 8 islands, 10 game years, on main 9593b74 (grain spoils beyond a year). GitHub runs 49153357868, 49153821240, 49214255765. Totals at year 10.
+
+| | main | from 14 | + some way off | + granted when wed |
+|---|---|---|---|---|
+| torps moved into (10 yrs) | 51 | 146 | 350 | 323 |
+| torps under way | 6 | 5 | 60 | 73 |
+| households | 707 | 734 | 780 | 770 |
+| living | 3,332 | 3,342 | 3,351 | 3,380 |
+| fields | 2,606 | 2,637 | 2,731 | 2,711 |
+| hungry days | 662 | 808 | 939 | 1,012 |
+| married couples | 670 | 661 | 674 | 668 |
+| villages lived in | 136 | 137 | 113 | 118 |
+
+### When the torp is begun and granted (14 Dec 2026)
+
+Same 8 islands, 10 game years, on main 9593b74. GitHub runs 49219961927, 49221127526, 49225498893.
+
+| | main | from 14, waits for the wedding | + new land | begun at betrothal |
+|---|---|---|---|---|
+| torps moved into (10 yrs) | 51 | 89 | 109 | 50 |
+| people per torp household | ~2.3 | 2.2 | 2.2 | 2.6 |
+| torps under way at year 10 | 6 | 198 | 208 | 24 |
+| households | 707 | 712 | 717 | 721 |
+| living | 3,332 | 3,351 | 3,332 | 3,387 |
+| fields | 2,606 | 2,538 | 2,545 | 2,645 |
+| hungry days | 662 | 670 | 664 | 685 |
+| villages lived in | 136 | 129 | 132 | 137 |

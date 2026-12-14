@@ -428,7 +428,7 @@ function placeView(i, id, hh, f) {
   if (i !== f.house) {
     const fell = woodActs(i, f, facts);
     if (fell) acts.push(fell);
-    for (const of of ['fish', 'hunt']) {
+    for (const of of ['fish', 'hunt', 'dig']) {
       const a = tripActs(of, i, facts);
       if (a) acts.push(a);
     }
@@ -503,7 +503,7 @@ function placeView(i, id, hh, f) {
   if (fi < 0) body = bandHTML(band) + body; // a field's pin is said by its own group
   const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
   if (cv) return { ...cv, acts };
-  return { name: title, body: body + placeList(i), facts, acts };
+  return { name: title, body: body + placeList(i, f.village), facts, acts };
 }
 function landMarks(id, hh, f) {
   if (!needsRead('marks')) return;

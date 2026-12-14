@@ -1244,6 +1244,8 @@ export interface ProjectPlan {
   split?: number[];
   /** a plot for a head's heir: the household building it (sim/expansion, VB-255) */
   by?: number;
+  /** a head's torp on new land: the village it was begun from; a new village is founded at the move-in (sim/torp) */
+  newLand?: number;
   /** a plot for a head's heir paused while the household's surplus is gone: the game hour it was paused at (sim/projectmenu) */
   paused?: number;
   granted?: number;

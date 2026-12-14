@@ -35,6 +35,10 @@ function world(playHead) {
   const heir = hh.members.find(
     (id) => st.pawns[id].age >= 18 && VB['sim/records'].childrenOf(st, hh.holder).includes(id),
   );
+  // betrothed: a torp is granted to a couple (Kim, 14 Dec 2026)
+  const mate = st.pawns.find((q) => q.alive && q.age >= 18 && q.sex !== st.pawns[heir].sex && q.household !== hh.id);
+  const [man, woman] = st.pawns[heir].sex === 'm' ? [heir, mate.id] : [mate.id, heir];
+  st.betrothals = [{ man, woman, home: hh.id, terms: {}, courted: false, since: st.t }];
   if (playHead) VB['sim/player'].inhabit(st, hh.holder);
   const r = issue(st, {
     actor: hh.holder,
@@ -140,6 +144,23 @@ function world(playHead) {
     take = Ch.DECIDE.take,
     meant = GRANT.meant;
   hh.grain = { barley: 2000 };
+  // another grown child of the head, betrothed too
+  const kid = VB['sim/records']
+      .childrenOf(st, hh.holder)
+      .find((id) => id !== heir && st.pawns[id].alive && st.pawns[id].age >= 18 && st.pawns[id].household === hh.id),
+    mate2 = st.pawns.find(
+      (q) =>
+        q.alive &&
+        q.age >= 18 &&
+        q.sex !== st.pawns[kid].sex &&
+        q.household !== hh.id &&
+        !st.betrothals.some((b) => b.man === q.id || b.woman === q.id),
+    );
+  st.betrothals.push(
+    st.pawns[kid].sex === 'm'
+      ? { man: kid, woman: mate2.id, home: hh.id, terms: {}, courted: false, since: st.t }
+      : { man: mate2.id, woman: kid, home: hh.id, terms: {}, courted: false, since: st.t },
+  );
   finishCottageStage(st, p);
   GRANT.meant = -1;
   Ch.DECIDE.take = 0;
@@ -162,6 +183,30 @@ function world(playHead) {
   hh.goods.hay = 1e6;
   const n = VB['sim/droving'].startHerd(st, hh, other);
   check(n === 2, `no cow, two ewes given (${n})`);
+}
+{
+  // a torp begun for a youth (Kim, 13 Dec 2026: from 14) waits roofed until the child is grown: not granted to a 15-year-old
+  const { st, hh, heir, p } = world(true);
+  const aged = require('./lib/aged.js');
+  finishCottageStage(st, p);
+  aged(st, st.pawns[heir], 15);
+  check(!VB['sim/torpgrant'].granteesOf(st, hh, p).includes(heir), 'a youth is not granted the torp');
+  aged(st, st.pawns[heir], 18);
+  check(VB['sim/torpgrant'].granteesOf(st, hh, p)[0] === heir, 'grown and betrothed, it is the first offered');
+  const was = st.betrothals;
+  st.betrothals = [];
+  check(!VB['sim/torpgrant'].granteesOf(st, hh, p).includes(heir), 'grown but neither married nor betrothed: not yet');
+  st.betrothals = was;
+}
+{
+  // a head not played keeps a roofed torp while its child may yet take it, grown and wed: not handed on meanwhile (Kim, 14 Dec 2026)
+  const { st, hh, heir, p } = world(false);
+  st.betrothals = [];
+  finishCottageStage(st, p);
+  const homes = st.households.length;
+  VB['sim/decisions'].reviewDecisions(st, hh.holder);
+  check(Projects.projectsOf(st, 'household', hh.id).includes(p), 'the torp waits for its child to wed');
+  check(st.households.length === homes && st.pawns[heir].household === hh.id, 'no household founded for it meanwhile');
 }
 if (failed) {
   console.error(`torpgrant: ${failed} failed`);

@@ -110,6 +110,26 @@ check(
   hh.hungryDays === hungry && Math.abs(L.larderOf(hh) - (10 - F.dailyNeed(st, hh))) < 1e-9,
   `meal: larder ${L.larderOf(hh)}, hungry days ${hh.hungryDays - hungry}`,
 );
+// --- the winter eats the butter put by for it (Kim, 14 Dec 2026): in the byre's days, what is held above the need still to come is
+// eaten first; out of them, butter is eaten only when the rest runs out
+{
+  const Y = VB['sim/byre'],
+    T = VB['sim/targets'];
+  st = fresh();
+  hh = st.households[3];
+  hh.larder = [];
+  const day = (doy) => (Math.floor(st.t / Sim.DAY / Sim.YEAR_DAYS) * Sim.YEAR_DAYS + doy) * Sim.DAY + 12;
+  st.t = day(Sim.HERD.stall[0] + 6); // autumn, housed six days
+  const need = T.need(st, hh, 'butter');
+  check(need > 0 && need < Y.butterNeedOf(st, hh, true), `butter need ${need} falls in the byre`);
+  hh.goods.butter = need + 1;
+  F.feedHousehold(st, hh);
+  check(Math.abs(hh.goods.butter - need) < 1e-9, `winter meal: butter ${hh.goods.butter}, need ${need}`);
+  st.t = day(Sim.HERD.stall[1] + 6); // spring, out to pasture
+  hh.goods.butter = 5;
+  F.feedHousehold(st, hh);
+  check(hh.goods.butter === 5, `summer meal with grain: butter ${hh.goods.butter} kept`);
+}
 
 // --- founders seed 8 over 3 years: no animal dies of hunger; slaughter happens and meat is salted. The seed is chosen (VB-1585): the
 // property is not every seed's (seed 3 loses an animal before the thirsty pawn and five after), and on seed 7 a thirsty pawn's walk in
