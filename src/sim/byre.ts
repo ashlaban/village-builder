@@ -375,7 +375,7 @@ function milkDone(st: State, hh: Household, c: Cal, j: Job | null = null) {
   if (!elsewhere) hh.milkDay = c.day;
   if (lost > 0) Stores.record(st, hh, 'milk', lost * HERD.milk, 'milkbite');
   const r = cows * HERD.milk,
-    level = Targets.chosen(st, hh, 'butter') ?? Infinity,
+    level = Targets.target(st, hh, 'butter'),
     butter = Math.max(
       0,
       Math.min(r * HERD.butter, level - Stores.heldOf(hh, 'butter'), Stores.heldOf(hh, 'salt') / HERD.saltPerButter),
@@ -389,7 +389,7 @@ function milkDone(st: State, hh: Household, c: Cal, j: Job | null = null) {
 }
 // Butter and salt meat as made goods (VB-698). Butter's need (Kim, 14 Dec 2026): HERD.butterNeed a member put by for the winter, while
 // the cows are in the byre falling in a line to nothing at the spring's turn-out (butterNeedOf), so that the winter eats it (sim/hunger);
-// the churning is not capped by it (all the milk gives, as far as the salt goes), but by the head's chosen level. Salt meat is what the
+// the churning is not capped by it (its level: all the milk gives, as far as the salt goes), but by the head's chosen level. Salt meat is what the
 // meat gives, with no cap by default (Infinity); a head's target caps the salting, the fresh meat left to be eaten or spoil. Their top
 // bound: what is held, and what the cows give over a summer as far as the salt goes, or the fresh meat and the herds' carcasses.
 // The stall's days, from autumn's housing to spring's turn-out (HERD.stall).
@@ -426,6 +426,7 @@ Targets.made({
     );
   },
   held: (st: State, hh: Household) => Stores.heldOf(hh, 'butter'),
+  level: () => Infinity, // all the milk gives, as far as the salt goes
 });
 Targets.made({
   good: 'salt meat',

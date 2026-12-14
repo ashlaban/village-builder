@@ -34,6 +34,9 @@ type MadeSpec = {
   need(st: State, hh: Household, f: Farmstead | null): number;
   most(st: State, hh: Household, f: Farmstead | null, spare: number): number;
   held(st: State, hh: Household): number;
+  // the level made with no choice of the head's, where it is not the need (butter: all the milk gives, as far as the salt goes,
+  // though the need is the winter's; Kim, 14 Dec 2026); absent: the need
+  level?: (st: State, hh: Household) => number;
 };
 const MADE = new Map();
 Rules.afterLoad('sim/targets', 0, () => Rules.byName(MADE)); // in the order of the names, never the load order (VB-2123)
@@ -75,13 +78,12 @@ function target(st: State, hh: Household, good: string) {
     plan = P && P.get && P.get(hh.id),
     G = targetOf(plan, good);
   const n = G ? G.level : undefined;
-  return n === undefined ? need(st, hh, good) : n;
+  return n !== undefined ? n : levelOf(st, hh, good);
 }
-// The level household hh's head chose for a good in its plan, or undefined where it chose none (the maker's own default then holds).
-function chosen(st: State, hh: Household, good: string): number | undefined {
-  const P = st.plans && st.plans.households,
-    G = targetOf(P && P.get && P.get(hh.id), good);
-  return G ? G.level : undefined;
+// The level a good is made to with no choice of the head's: the maker's own level where it declares one (butter), else the need.
+function levelOf(st: State, hh: Household, good: string) {
+  const M = MADE.get(good);
+  return M && M.level ? M.level(st, hh) : need(st, hh, good);
 }
 // The bounds of a good's target for household hh, [least, most]: 0 to its need (where finite) and what the place and the hands allow
 // beyond it; null for a good no household makes. Read by the head's verb and the page's view, never in a step.
@@ -231,7 +233,7 @@ export {
   hands,
   need,
   target,
-  chosen,
+  levelOf,
   lackWorth,
   bounds,
   view,

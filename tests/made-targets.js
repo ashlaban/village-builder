@@ -60,7 +60,7 @@ assert.deepStrictEqual(
     1,
     Drying.wanted(st, hh),
     1,
-    Infinity,
+    Infinity, // butter: all the milk gives, as far as the salt goes (its need is the winter's, Kim 14 Dec 2026)
     Infinity,
     Infinity,
     hh.herds.length ? VB['sim/saltpan'].SALT.stock : 0,
