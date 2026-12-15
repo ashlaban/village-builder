@@ -540,6 +540,24 @@ Rules.declare({
   base: (st: State, c: ProperCtx) => Norms.PROPER.indexOf(Norms.norm('proper', c.from, c.to, c.days)),
   clamp: [0, Norms.PROPER.length - 1],
 });
+// The foods in a fixed order, the larder's and the pot's sums read them in (floating sums depend on it): the old table's (VB-259).
+const FOOD_ORDER = [
+  'grain',
+  'pulses',
+  'flour',
+  'meat',
+  'salt meat',
+  'smoked meat',
+  'milk',
+  'butter',
+  'dried fish',
+  'salt herring',
+];
+for (const id of [...FOOD_ORDER, ...Object.keys(FOODS).filter((k) => !FOOD_ORDER.includes(k))]) {
+  const f = FOODS[id];
+  delete FOODS[id];
+  FOODS[id] = f;
+}
 // The food a good is (its row), or null for a good that is not eaten.
 const foodOf = (id: string): Food | null => FOODS[id] ?? null;
 export {
