@@ -3585,6 +3585,29 @@ p.u2-pinfo {
   height: 15px;
   vertical-align: -3px;
 }
+/* a field's place in its rotation: the courses as icons, this year's boxed, a crop picked out of turn dashed (Kim, 15 Dec) */
+.u2-acourses {
+  display: inline-flex;
+  gap: 3px;
+}
+.u2-acourse {
+  display: inline-flex;
+  padding: 1px;
+  border: 1.5px solid transparent;
+  border-radius: 5px;
+  opacity: 0.55;
+}
+.u2-acourse.now {
+  border-color: var(--ink2);
+  opacity: 1;
+}
+.u2-acourse.turn {
+  border-style: dashed;
+}
+.u2-acourse svg {
+  width: 15px;
+  height: 15px;
+}
 /* the felling slider along the hex outline (Kim) */
 .u2 .u2-ract.open i {
   box-shadow:

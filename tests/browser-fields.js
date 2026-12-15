@@ -1,8 +1,8 @@
 // @suite extended
 // VB-1146: a field in the page. In the new interface (page/ui2place) a tap on the played household's field opens its place panel: the
-// crop (or fallow) and the work it is at, and, while a crop stands, the yield expected, whose chip unfolds the reckoning (tilth among its
+// crop (or fallow) and the work it is at, where it stands in its rotation and its next sowing, and, while a crop stands, the yield expected, whose chip unfolds the reckoning (tilth among its
 // factors once it is more than none); and the field sprites take the crop's texture (rye under snow in winter). The old card's rotation
-// buttons (VB-1146) and the ice's key beside the calendar have no place in the new interface yet and are not checked here.
+// buttons (VB-1146; their place now the ring's crops) and the ice's key beside the calendar have no place in the new interface yet and are not checked here.
 const { builtPage, setPace } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -92,6 +92,34 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
     assert(c, 'a tap on the field opens its place panel');
     assert(/Rye|Barley|Oats|Wheat|Fallow|Flax|Peas|Beans|Hemp/i.test(c.rows[0]), `the crop: ${JSON.stringify(c.rows)}`);
     assert(/^Work/.test(c.rows[1]), `the work it is at: ${JSON.stringify(c.rows)}`);
+    // where the field stands in its rotation (Kim, 15 Dec): the farm in three courses, the courses' row, and the next sowing; the ring's
+    // crops are "Plant <crop>", and a tap picks the crop out of turn, the row marking it so
+    await page.evaluate(() => {
+      const st = window.__fieldTest.st,
+        f = st.farmsteads.find((q) => q.household !== null && st.households[q.household].holder === st.player.pawn);
+      VB['sim/courses'].restagger(f, 'three');
+    });
+    await page.evaluate((i) => window.__fieldTest.open(i), t.mine);
+    c = await panel();
+    assert(
+      c.rows.some((r) => /^Three courses/.test(r)),
+      `the rotation's row: ${JSON.stringify(c.rows)}`,
+    );
+    assert(
+      c.rows.some((r) => /^Next/.test(r)),
+      `the next sowing: ${JSON.stringify(c.rows)}`,
+    );
+    const pick = await page.$('.u2-ring [data-hud="sowturn"]');
+    if (pick) {
+      assert(
+        /^(Plant \w+|Rest)$/.test(await pick.evaluate((b) => b.textContent.trim())),
+        'a crop act reads Plant <crop>',
+      );
+      await pick.click({ force: true });
+      await page.evaluate((i) => window.__fieldTest.open(i), t.mine);
+      c = await panel();
+      assert(/Out of turn/.test(c.rows[0]), `the pick is out of turn: ${JSON.stringify(c.rows)}`);
+    }
     // on to a standing crop, then tilth set for the check: its factor in the reckoning
     const standing = await page.evaluate(async (i) => {
       const st = window.__fieldTest.st,

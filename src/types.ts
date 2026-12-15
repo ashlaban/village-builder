@@ -1116,6 +1116,8 @@ export interface HouseholdPlan extends PlanBase {
   sold: number;
   aim: any;
   chosen: any;
+  /** what the head's own rule would do with the farm's fields while the household is planned by hand (sim/plans, @state plan.idea) */
+  idea: { verb: 'rotation' | 'courses' | 'sowOutOfTurn'; args: Record<string, any> } | null;
 }
 // The pawns on duty today (sim/days, @state st.daysToday): {day, by: {pawn id: [obligation id, hours worked today, 1 once its day
 // is given]}}.
