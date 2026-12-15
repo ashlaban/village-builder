@@ -105,7 +105,7 @@ hh = st.households[3];
 hh.grain = { barley: 0 };
 hh.goods.meals = 0;
 hh.larder = [];
-L.addFood(st, hh, 'salt meat', 10, 40);
+VB['sim/stores'].put(st, hh, 'salt meat', 10, 'salting'); // a count, kept like grain (Kim, 14 Dec 2026)
 const hungry = hh.hungryDays;
 F.feedHousehold(st, hh);
 check(

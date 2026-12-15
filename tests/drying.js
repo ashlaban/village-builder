@@ -2,7 +2,7 @@
 // Dried fish and the fishing boat (VB-300): a village's reach to fishing water, tested again when it has a new farm; fishing for the drying
 // rack from spring day 3 to the end of autumn while the household holds less dried fish than it wants (the winter pot's fish share, 0.8,
 // of its need over the 14 days without fresh fish, in whole lots of 10; VB-388), one catch waiting at a time; the catch hung at the rack
-// is dried fish in the larder, kept a year; out of the fishing season the cook puts dried fish in the pot for up to 0.8 of it (sim/pot,
+// is dried fish in the larder, a count kept like grain (Kim, 14 Dec 2026); out of the fishing season the cook puts dried fish in the pot for up to 0.8 of it (sim/pot,
 // VB-119); the catch for the pot beyond what the household eats before it spoils laid by the rack (VB-388); fishing for the pot waits
 // while fresh fish covers 2 days (VB-388); the boat: a project plan begun at spring day 3
 // by a household by the sea or a large lake, its step waiting for 6 loads of timber felled in the village's wood, 20 hours of work,
@@ -20,7 +20,7 @@ const { KINDS } = VB['sim/kinds'],
   { FISH, DAY, YEAR_DAYS } = VB['sim/rules'],
   { ROLES } = VB['sim/roles'],
   { dailyNeed, feedHousehold } = VB['sim/hunger'],
-  { larderOf } = VB['sim/larder'];
+  { larderFood: larderOf } = VB['sim/stores']; // the lots and the counted foods (Kim, 14 Dec 2026)
 const boatYear = (st) => VB['sim/projectmenu'].lookNow(st, 'boat'),
   { checkState } = require('./lib/invariants.js');
 let failed = 0;
@@ -107,23 +107,20 @@ check(
   posts(st, 'rackfish', hh, f, cal(0, 2)).length === 0 && posts(st, 'dry', hh, f, cal(0, 2)).length === 1,
   'a catch waits: hang it, fish no more',
 );
-const lots = hh.larder.length,
+const dried0 = larderOf(hh, 'dried fish'),
   caught = hh.goods.fish;
 KINDS.dry.done(st, { farm: f, owner: j.owner }, hh, cal(0, 2));
-const lot = hh.larder[hh.larder.length - 1];
 check(
   hh.goods.fish === 0 &&
-    hh.larder.length === lots + 1 &&
-    lot.kind === 'dried fish' &&
-    near(lot.n, caught) &&
-    lot.until === st.t + YEAR_DAYS * DAY,
-  'hung: dried fish in the larder, kept a year',
+    near(larderOf(hh, 'dried fish') - dried0, caught) &&
+    hh.larder.every((l) => l.kind !== 'dried fish'),
+  'hung: dried fish in the larder, a count kept like grain (Kim, 14 Dec 2026)',
 );
 check(
   hh.totals.some((x) => x.kind === 'drying' && x.good === 'dried fish' && near(x.n, caught)),
   "the year's total of fish dried",
 );
-hh.larder.push({ kind: 'dried fish', n: want, until: st.t + YEAR_DAYS * DAY });
+VB['sim/stores'].put(st, hh, 'dried fish', want, 'drying'); // a count, kept like grain (Kim, 14 Dec 2026)
 check(posts(st, 'rackfish', hh, f, cal(0, 3)).length === 0, 'enough dried fish in store: no more trips');
 
 // --- the pot (sim/pot, VB-119): dried fish out of the fishing season, 0.8 of a pot of 2 sources (VB-388), none while fresh fish makes 0.8
@@ -299,8 +296,10 @@ if (plan) {
     h4.goods.fish === 0 && near(herring(), FISH.trip) && near(h4.goods.salt, 0),
     `the catch beyond 3 days salted as far as the salt goes: ${herring()} salted, ${h4.goods.salt} salt left`,
   );
-  const lot = h4.larder.find((l) => l.kind === 'salt herring');
-  check(lot && lot.until === s4.t + YEAR_DAYS * DAY, 'salt herring keeps a year');
+  check(
+    h4.larder.every((l) => l.kind !== 'salt herring'),
+    'salt herring is a count, kept like grain (Kim, 14 Dec 2026)',
+  );
   s4.t = (3 * 12 + 4) * DAY + 15;
   h4.fresh = [];
   h4.goods.meals = 0;

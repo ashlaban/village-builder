@@ -109,7 +109,8 @@ const FIELDS = {
 // `secondDays` days of its need. Herring (Kim, 5 and 6 Dec: herring keeps only salted, the rack for pike and whitefish): fish caught in the
 // sea are herring, too fat to dry on the rack; put by, they are salted in barrels at `saltPerHerring` measures of salt a ration (VB-2170's
 // revision of 7 Dec: about 0.3 kg of salt a kg of whole herring, 9 kg a ration at a measure of about 6 kg; design.md, Units and
-// scales) and keep as salt meat does; without salt they are eaten fresh or lost. `trip` tuned
+// scales) and keep as salt meat does; without salt they are eaten fresh or lost. Dried fish and salt herring are counts kept like grain
+// (Kim, 14 Dec 2026): `loss`, their yearly shares lost by tiers of the dried fish wanted (sim/drying; Proposed: grain's). `trip` tuned
 // 4 -> 2 (VB-2169; Kim, 5 Dec: fish about 8% of an ordinary farm household's food, design.md Fish in the diet) ----
 const FISH = {
   reach: 6,
@@ -121,6 +122,11 @@ const FISH = {
   from: 2,
   secondDays: 12,
   saltPerHerring: 1.5,
+  // dried fish and salt herring are counts (Kim, 14 Dec 2026), each losing one share a year of all held, from history, an imperfect fit:
+  // stockfish dried hard in the cold wind keeps for years (half gone in about four: 0.15); barrelled salt herring, packed in brine,
+  // kept about a year and more as salt meat did (0.3)
+  driedLoss: 0.15,
+  herringLoss: 0.3,
 };
 // ---- roe deer (VB-139; Kim, 30 Oct: the one wild grazer, meat and hides when hunted, forest edges and meadows, can damage crops), starting
 // values with no source but a roe deer's size: a region's stock grows logistically at `growth` a year towards `perEdge` deer for each of
@@ -498,8 +504,8 @@ const FOODS: FoodTable = {
   'smoked meat': { worth: 1, keeps: null, source: 'meat', held: 'larder', raw: true }, // salting without salt (VB-700; HERD.smokeLoss)
   milk: { worth: 1, keeps: 1, source: 'milk', held: 'larder', raw: true }, // fresh milk keeps a day
   butter: { worth: 1, keeps: null, source: 'milk', held: 'larder', raw: true }, // salted, one count, a share lost a year (HERD.butterLoss)
-  'dried fish': { worth: 1, keeps: YEAR_DAYS, source: 'fish', held: 'larder', raw: true }, // hung on the rack (VB-300); also cooked in the winter's pot
-  'salt herring': { worth: 1, keeps: YEAR_DAYS, source: 'fish', held: 'larder', raw: true }, // the sea's catch salted (Kim, 6 Dec); as dried fish in the pot
+  'dried fish': { worth: 1, keeps: null, source: 'fish', held: 'larder', raw: true }, // on the rack (VB-300); a count (FISH.driedLoss)
+  'salt herring': { worth: 1, keeps: null, source: 'fish', held: 'larder', raw: true }, // salted (Kim, 6 Dec); a count (FISH.herringLoss)
   fish: { worth: 1, keeps: 3, source: 'fish', held: 'fresh', raw: false }, // the catch (VB-117), cooked
   gathered: { worth: 1, keeps: 3, source: 'gathered', held: 'fresh', raw: true }, // berries, mushrooms and nuts (VB-118)
 };

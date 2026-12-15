@@ -764,8 +764,7 @@ function cook(st: State, hh: Household, food: string, n: number) {
 function dry(st: State, hh: Household) {
   const n = take(st, hh, 'fish', hh.goods.fish || 0, 'drying');
   if (!(n > 0)) return 0;
-  record(st, hh, 'dried fish', n, 'drying');
-  addFood(st, hh, 'dried fish', n);
+  put(st, hh, 'dried fish', n, 'drying');
   return n;
 }
 // ---- the larder's counted foods (Kim, 14 Dec 2026: one keeping rule for the larder and the grain): a larder food that does not spoil by
@@ -790,9 +789,10 @@ function takeCounted(st: State, hh: Household, want: number, why: Why) {
 function cookLarder(st: State, hh: Household, kind: string | undefined, n: number) {
   amount(n);
   if (kind === undefined) return 0;
-  const got = takeFood(st, hh, n, Infinity, kind);
+  const counted = COUNTED.includes(kind),
+    got = counted ? take(st, hh, kind, n, 'cooking') : takeFood(st, hh, n, Infinity, kind);
   if (!(got > 0)) return 0;
-  record(st, hh, kind, -got, 'cooking');
+  if (!counted) record(st, hh, kind, -got, 'cooking');
   put(st, hh, 'meals', got * goodOf(kind).rations, 'cooking');
   return got;
 }
