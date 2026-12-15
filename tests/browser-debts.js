@@ -79,7 +79,7 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     );
     await page.waitForTimeout(500);
     const lend = page.locator('.u2-ract', { hasText: 'Borrow' }).first();
-    assert.match(await lend.innerText(), /Borrow \d+/, 'Borrow on the ring at another farm');
+    assert.match(await lend.textContent(), /Borrow \d+/, 'Borrow on the ring at another farm');
     await lend.click();
     await page.waitForSelector('.u2-fslider[data-of="borrow"]');
     if (shot) await page.screenshot({ path: path.join(shot, 'borrow-ring.png') });
@@ -124,7 +124,7 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     await page.waitForTimeout(500);
     if (shot) await page.screenshot({ path: path.join(shot, 'borrow-after-tap.png') });
     const tarAct = page.locator('.u2-ract', { hasText: 'Borrow' }).first();
-    assert.match(await tarAct.innerText(), /Borrow \d+/, 'the line opened that farm with Borrow');
+    assert.match(await tarAct.textContent(), /Borrow \d+/, 'the line opened that farm with Borrow');
     await tarAct.click();
     await page.waitForSelector('.u2-fslider[data-of="borrow"]');
     if (shot) await page.screenshot({ path: path.join(shot, 'borrow-tar-ring.png') });
@@ -156,7 +156,7 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     await lline.click();
     await page.waitForTimeout(500);
     const lendAct = page.locator('.u2-ract', { hasText: 'Lend' }).first();
-    assert.match(await lendAct.innerText(), /Lend \d+/, 'the line opened that farm with Lend');
+    assert.match(await lendAct.textContent(), /Lend \d+/, 'the line opened that farm with Lend');
     await lendAct.click();
     await page.waitForSelector('.u2-fslider[data-of="lend"]');
     if (shot) await page.screenshot({ path: path.join(shot, 'lend-tar-ring.png') });
