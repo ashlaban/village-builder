@@ -90,6 +90,50 @@ Obligations.lapse(st, owed()[0].id, "the test's year ended");
 check(plot.carry === 0, 'days never called expire');
 v.plots.pop();
 check(!checkState(st).length, 'invariants: ' + checkState(st).slice(0, 3).join('; '));
+// what a torp owes is its culture's practice (step 5 of "One way to a new farm"; Kim, 14-15 Dec 2026): a yearly rent in its days' worth,
+// paid and pressed as a tenancy's, or its days with leave to commute any of them at a premium; and a farm the village cleared owes the
+// village's store a rent (village.plots' common), unless its culture holds it owes nothing
+{
+  const culture = st.cenv.cultures[st.cenv.settlements[v.id].culture],
+    rents = (cr) =>
+      Obligations.due(st, cr, 'creditor', 'rent').filter((o) => o.debtor.id === other.id && Obligations.isLive(o));
+  for (const o of owed()) Obligations.lapse(st, o.id, "the test's year ended");
+  v.plots.push({ id: 98, village: v.id, intended: other.holder, holder: other.holder, started: 0, farmstead: other.farmstead, tiles: [], by: hh.id }); // prettier-ignore
+  culture.practices.torpOwes = 'rent';
+  T.oweTorpDays(st);
+  T.layFarmRents(st);
+  const hr = { type: 'household', id: hh.id };
+  check(!owed().length, 'a torp that owes rent owes no days');
+  check(
+    rents(hr).length === 1 && rents(hr)[0].owes.rations === TORP.rent,
+    `the torp owes its home farm ${TORP.rent} rations of rent (${JSON.stringify(rents(hr))})`,
+  );
+  culture.practices.torpOwes = 'grain';
+  T.oweTorpDays(st);
+  check(
+    owed().length === 1 && Math.abs(owed()[0].terms.commute - 3 * TORP.premium) < 1e-9,
+    `its days, each to be bought off for ${3 * TORP.premium} rations (${owed().length && owed()[0].terms.commute})`,
+  );
+  for (const o of [...owed(), ...rents(hr)]) Obligations.lapse(st, o.id, "the test's year ended");
+  v.plots.pop();
+  culture.practices.torpOwes = 'days';
+  // a village plot: rent to the village's store, none where its culture holds it owes nothing
+  const vr = { type: 'village', id: v.id };
+  v.plots.push({ id: 97, village: v.id, intended: other.holder, holder: other.holder, started: 0, farmstead: other.farmstead, tiles: [], common: true }); // prettier-ignore
+  culture.practices.plotOwes = 'nothing';
+  T.layFarmRents(st);
+  check(!rents(vr).length, 'a village plot owes nothing where its culture holds so');
+  culture.practices.plotOwes = 'rent';
+  T.layFarmRents(st);
+  check(
+    rents(vr).length === 1 && rents(vr)[0].owes.rations === TORP.rent,
+    `a village plot owes the village's store ${TORP.rent} rations (${rents(vr).length})`,
+  );
+  VB['sim/enforcement'].payRents(st);
+  check(rents(vr).length === 0, "the plot's rent paid from its grain at the rent day");
+  v.plots.pop();
+  check(!checkState(st).length, 'invariants with the rents: ' + checkState(st).slice(0, 3).join('; '));
+}
 // some way off (Kim, 13 Dec 2026): with its own village's wood full, the torp goes to the nearest other village whose wood has room and
 // whose alderman gives leave
 {

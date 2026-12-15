@@ -62,6 +62,8 @@ function green(st, v, ids) {
     'spinning',
     'lots',
     'hunting',
+    'torpOwes',
+    'plotOwes',
   ]);
   assert.ok(
     st.cenv.cultures.every((c) => c.practices.noDecision === 'nothing'),

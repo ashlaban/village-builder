@@ -111,3 +111,24 @@ Run 49437414502 (populous, 8 islands, 10 years, main 9d7d6d1 vs branch): identic
 (living 3368, households 704, hungry days 488, sites staked 119, fields 2675). Populous islands start with cottages, so no farm
 builds its own; a solo start does: seeds 1, 2, 3, 7 for 3 years locally (tools: a short solo script), main and branch give the same
 roof day (55, 93, 70, 55), hunger and fields. The change moves where the cottage's steps are kept, not how they are worked.
+
+## What a new farm owes (step 5 of "One way to a new farm")
+
+Run 49487983648 (populous, 8 islands, 10 years; sums over the 8). Arms: main; the branch with each torp form (village plots owe
+the village store 12 rations a year in every branch arm).
+
+| | main | days | rent | grain |
+|---|---|---|---|---|
+| living | 3395 | 3389 | 3389 | 3388 |
+| households | 707 | 713 | 709 | 713 |
+| hungry days | 489 | 478 | 450 | 481 |
+| rents laid | 0 | 1455 | 1715 | 1455 |
+| torp levies laid | 235 | 244 | 0 | 245 |
+| levy days commuted (all sources) | 14 | 23 | 15 | 25 |
+| village store grain | 64,082 | 66,020 | 66,499 | 66,126 |
+| household grain | 387,472 | 387,241 | 384,435 | 387,890 |
+| fields | 2637 | 2639 | 2691 | 2640 |
+
+All within noise. A village plot's rent is ~18 rents an island a year (~220 rations into its store, store grain +3%); households
+hold ~550 rations each, so 12 a year is easily paid. Days bought off in grain are rare (a day is commuted only on the ladder,
+when a named day cannot be kept).

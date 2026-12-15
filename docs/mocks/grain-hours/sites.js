@@ -3,6 +3,7 @@ const root = process.env.VBROOT, VB = require(root + '/src/load.js'), G = VB['ge
 const seed = +process.argv[2], years = +process.argv[3];
 const it = G.generate(seed, { cols: 180, rows: 130 }); let r; while (!(r = it.next()).done);
 const st = Sim.seed(r.value, seed, 'populous', null);
+if (process.env.OWES) for (const c of st.cenv.cultures) c.practices.torpOwes = process.env.OWES; // an arm of what a torp owes
 const staked = new Map(), farmSites = new Set(), took = []; let seen = 0;
 for (let y = 1; y <= years; y++) {
   for (let d = 0; d < Sim.YEAR_DAYS; d++) {
@@ -21,5 +22,8 @@ console.log(JSON.stringify({
   staked: staked.size, underWay: (st.sites || []).filter((s) => s.farm === undefined).length,
   farmSites: farmSites.size, farmUnderWay: (st.sites || []).filter((s) => s.farm !== undefined).length,
   shelters: st.farmsteads.filter((f) => f.household !== null && f.rung === 'shelter').length,
+  rents: VB.count.farmRents || 0, torpDays: VB.count.torpDays || 0, commuted: VB.count.dayCommuted || 0,
+  store: Math.round(st.villages.reduce((a, v) => a + VB['sim/stores'].grainOf(v), 0)),
+  grain: Math.round(hh.reduce((a, h) => a + VB['sim/stores'].grainOf(h), 0)),
   fields: st.farmsteads.reduce((a, f) => a + (f.household !== null ? f.fields.length : 0), 0), tally,
 }));

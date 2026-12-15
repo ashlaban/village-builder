@@ -1,7 +1,7 @@
 // @sys sim/goods [material]: the catalog of trade goods with their materials and kinds (VB-733), grain subtype identifiers and culture's worth and propriety
 import type { State } from '../types.ts';
 import * as Norms from './norms.ts';
-import { HERD, ECON, YEAR_DAYS, SEASON_DAYS } from './rules.ts';
+import { HERD, ECON, FISH, YEAR_DAYS, SEASON_DAYS } from './rules.ts';
 import { CROPS } from './crops.ts';
 import * as Rules from './registry.ts';
 import * as Workmanship from './workmanship.ts';
@@ -131,6 +131,8 @@ KEEPING.hay = Object.freeze({ yearly: () => HERD.hayLoss });
 KEEPING.butter = Object.freeze({ yearly: () => HERD.butterLoss }); // the larder's counted foods (sim/byre spoilStores)
 KEEPING['salt meat'] = Object.freeze({ yearly: () => HERD.meatLoss });
 KEEPING['smoked meat'] = Object.freeze({ yearly: () => HERD.smokeLoss });
+KEEPING['dried fish'] = Object.freeze({ yearly: () => FISH.driedLoss });
+KEEPING['salt herring'] = Object.freeze({ yearly: () => FISH.herringLoss });
 KEEPING.ale = Object.freeze({ keepsDays: SEASON_DAYS }); // a barrel keeps its season (VB-305)
 KEEPING.meals = Object.freeze({ never: 'cooked for the coming day and eaten within it' });
 KEEPING.flour = Object.freeze({ never: 'a few days of the pot ground at a time (sim/quern)' });
@@ -365,9 +367,9 @@ declareGood({
   store: 'goods',
 });
 // hung on the rack (VB-300), through winter and spring; also cooked in the winter's pot
-declareGood(food('dried fish', 'lot', row(1, YEAR_DAYS, 'fish', 'larder', true), true));
+declareGood({ ...food('dried fish', 'lot', row(1, null, 'fish', 'larder', true), true), store: 'goods' }); // a count (FISH.driedLoss)
 // the sea's catch salted (Kim, 6 Dec; sim/drying); as dried fish in the pot
-declareGood(food('salt herring', 'lot', row(1, YEAR_DAYS, 'fish', 'larder', true), true));
+declareGood({ ...food('salt herring', 'lot', row(1, null, 'fish', 'larder', true), true), store: 'goods' }); // a count (FISH.herringLoss)
 // Foods held but never traded: of no class and no store field of their own (the larder's lots, the fresh batches, the grain of a crop).
 const kept = (id: string, food: Food) =>
   declareGood({ id, kind: id, unit: 'ration', quantum: 1, lump: 'ration', rations: 1, keeping: false, food });
