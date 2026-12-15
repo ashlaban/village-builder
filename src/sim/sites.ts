@@ -55,13 +55,19 @@ import { atLeast, ofAge } from './ages.ts';
 import * as Land from './land.ts';
 import { toRef } from './party.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
+declare module './events.ts' {
+  interface EventData {
+    plotFor: { plot: ProjectPlan; to: number };
+  }
+}
 declare module '../types.ts' {
   interface Farmstead {
     booth?: any;
   }
 }
 // house tile and first field cleared and its cottage built by the party's members from their old households, until the move founds the
-// household (sim/settle's verb leave); the site's jobs, their ends, the leader's stake on its tiles, and the leader who follows a dead one
+// household (the Decision "Move to …", sim/moving, into its plot as into any plot's); the site's jobs, their ends, the leader's stake
+// on its tiles, and the leader who follows a dead one
 
 // A site's plot: its tiles' steps and the cottage's stages, the open stage's index.
 interface SitePlot {
@@ -218,6 +224,7 @@ function beginPlot(st: State, s: StakedSite) {
       village: v.id,
       plot: plotNumber(st, v),
       siteNo: s.id,
+      ...(s.village === null ? { newLand: s.from } : {}), // its village founded at the move-in (sim/torp's founding)
       intended: s.leader,
       to: s.leader,
       hours: {},
@@ -228,9 +235,12 @@ function beginPlot(st: State, s: StakedSite) {
 }
 // Site s's plot plan (beginPlot), among the households' plots (st.plans.projects.heirPlots, a few).
 function planOf(st: State, s: StakedSite): ProjectPlan {
-  for (const p of st.plans.projects.heirPlots) if (p.siteNo === s.id) return p;
-  throw new Error(`sim/sites: site ${s.id} has no plot plan`);
+  const plan = findPlan(st, s);
+  if (!plan) throw new Error(`sim/sites: site ${s.id} has no plot plan`);
+  return plan;
 }
+const findPlan = (st: State, s: StakedSite) =>
+  st.plans.projects.heirPlots.find((p: ProjectPlan) => p.siteNo === s.id) || null;
 // Site s's plot as a farm's own site holds it: its tiles, the cottage's stages, the stage under way (COTTAGE.length once roofed).
 function plotOf(st: State, s: Site): SitePlot {
   if (!staked(s)) return s.plot;
@@ -414,6 +424,11 @@ function renewStake(st: State, s: StakedSite, plan: ProjectPlan) {
   s.worked = h;
   for (const t of tilesOf(s)) CL.renewClaim(st, t, leaderClaim(s));
 }
+// The party has moved into site `site`'s new farm (sim/cottage finishCottage): the site ends, the leader's stake with it.
+on('siteSettled', 'sim/sites', (st: State, d) => {
+  const s = byId(st, d.site);
+  if (s) end(st, s);
+});
 // The roof on site plan.siteNo's cottage (sim/cottageplan finishCottageStage): told, and the move tried.
 on('settlersRoofed', 'sim/sites', (st: State, d) => {
   const s = d.plan.siteNo === undefined ? null : byId(st, d.plan.siteNo);
@@ -448,14 +463,15 @@ function finish(st: State, j: Job) {
   workTile(st, tr, () => wallsOf(st, s)); // one rule with a plot's (sim/expansion)
   st.villageDirty.add(s.from);
 }
-// The move is tried (the verb leave, its check the provisions): when the roof's job ends, and on the leader's household's planning day.
-// Short of it, the log says why once a season.
+// The move is tried (the Decision "Move to …" as into any plot, its prerequisites the provisions): when the roof's job ends, on the
+// leader's household's planning day, and each day while it waits (sim/moving). Short of it, the log says why once a season.
 function tryMove(st: State, s: StakedSite) {
   if (!roofed(st, s) || !prune(st, s)) return;
-  // the party moves by its leader's Decision "Move to the new land" (sim/moving; Kim, 8 Dec 2026): a leader not played takes it now,
+  // the party moves by its leader's Decision "Move to …" (sim/moving; Kim, 8 Dec 2026): a leader not played takes it now,
   // a played one when the player does
   if (unplanned(st, s.leader)) return;
-  const args = { key: 'move', args: { way: 'land', site: s.id } },
+  const plan = planOf(st, s),
+    args = { key: 'move', args: { way: 'plot', village: plan.village, plot: plan.plot } }, // as any plot's (sim/moving)
     r = issue(st, { actor: s.leader, verb: 'choose', args, source: 'pawn' });
   if (r === true || typeof r !== 'string') return;
   const season = Math.floor(st.t / (M_sim_rules.DAY * M_sim_rules.SEASON_DAYS));
@@ -512,6 +528,7 @@ function follow(st: State, s: StakedSite) {
     return false;
   }
   s.leader = next;
+  emit(st, 'plotFor', { plot: planOf(st, s), to: next }); // its plot is the next leader's (sim/allotment)
   s.party.all = [next, ...s.party.all.filter((id: number) => id !== next)];
   s.party.followers = s.party.followers.filter((id: number) => id !== next);
   for (const t of [s.house, s.field]) {
@@ -530,8 +547,8 @@ function follow(st: State, s: StakedSite) {
 // removed (VB-789): its tiles stand as they are, unmarked, with the hours done on them kept (st.given) for the next search to count,
 // and a cottage whose roof is on is a farm with no household, an empty farm for anyone the claims' custom allows (Empty farms).
 function end(st: State, s: Site, why: string | null = null) {
-  const plan = staked(s) ? planOf(st, s) : null,
-    plot = plotOf(st, s),
+  const plan = staked(s) ? findPlan(st, s) : null, // none once moved into (sim/cottage finishCottage)
+    plot = plan || !staked(s) ? plotOf(st, s) : null,
     worked = plan ? plan.hours : s.hours;
   if (staked(s)) for (const t of [s.house, s.field]) CL.dropClaim(st, t, leaderClaim(s));
   if (plan) {
@@ -545,7 +562,7 @@ function end(st: State, s: Site, why: string | null = null) {
   const hours = Object.values(worked as Record<string, number>).reduce((a, h) => a + h, 0),
     v = st.villages[s.village === null ? s.from : s.village];
   let kept = '';
-  if (staked(s) && s.stage === 'roofed') {
+  if (staked(s) && s.stage === 'roofed' && plot) {
     emptyFarm(st, s, v, plot);
     kept = ', its roofed cottage an empty farm';
   } else if (hours > 0) {

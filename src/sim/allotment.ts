@@ -136,6 +136,11 @@ on('plotCleared', 'sim/allotment', (st: State, { plot }) => {
   } else plot.to = allot(st, v, plot);
   allotted(st, v, plot);
 });
+// A settlers' plot is its party's next leader's (sim/sites follow).
+on('plotFor', 'sim/allotment', (st: State, { plot, to }) => {
+  plot.intended = to;
+  plot.to = to;
+});
 // A household's plot passed to its village (sim/expansion, handToVillage): cleared, it goes to the pawn it was to go to while that one can
 // still take it, else as the village allots its plots.
 on('plotPassed', 'sim/allotment', (st: State, { plot }) => {

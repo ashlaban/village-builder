@@ -122,7 +122,7 @@ for (let d = 0; d < 2 * Sim.YEAR_DAYS && moved === null; d++) {
     VB['sim/kinds'].KINDS.roof.done(st, { plot: Sites.planOf(st, s), cottage: true, kind: 'roof' });
     Sim.advance(st, 48);
     const row = VB['sim/decisions'].decisionsOf(st, m.id).find((x) => x.key === 'move');
-    check(st.sites.length && m.household === home && row && row.args.way === 'land', 'roofed, the played leader waits');
+    check(st.sites.length && m.household === home && row && row.args.way === 'plot', 'roofed, the played leader waits');
     const r = VB['sim/commands'].issue(st, {
       actor: m.id,
       verb: 'choose',
