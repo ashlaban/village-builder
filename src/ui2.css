@@ -6198,3 +6198,113 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   vertical-align: -4px;
   margin-right: 4px;
 }
+/* the build-up sign's own panel (Kim, 15 Dec): the yard ladder, small, over the sign */
+.u2-anch.up .u2-abody {
+  width: min(250px, calc(100vw - 24px));
+  min-width: 0;
+  max-width: none;
+}
+.u2-anch.up .u2-ladder {
+  gap: 4px;
+  padding-top: 0;
+}
+.u2-anch.up .u2-house {
+  grid-template-columns: 34px 1fr auto;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 10px;
+}
+.u2-anch.up .u2-ring {
+  width: 32px;
+  height: 32px;
+  border-width: 2.5px;
+}
+.u2-anch.up .u2-ring > svg {
+  width: 19px;
+  height: 19px;
+}
+.u2-anch.up .u2-house b {
+  font-size: 15px;
+}
+.u2-anch.up .u2-part {
+  width: 28px;
+  height: 28px;
+}
+.u2-anch.up .u2-part > svg {
+  width: 17px;
+  height: 17px;
+}
+.u2-anch.up .u2-tiles {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin-top: 4px;
+}
+.u2-anch.up .u2-tile {
+  padding: 3px 1px 4px;
+  border-radius: 9px;
+  gap: 2px;
+}
+.u2-anch.up .u2-tile b {
+  font-size: 11px;
+}
+.u2-anch.up .u2-tile .u2-fact {
+  min-height: 18px;
+  font-size: 11px;
+  padding: 0 4px;
+}
+.u2-anch.up .u2-tile s,
+.u2-anch.up .u2-part s {
+  width: 16px;
+  height: 16px;
+  right: -4px;
+  top: -4px;
+}
+.u2-anch.up .u2-tile s svg,
+.u2-anch.up .u2-part s svg {
+  width: 10px;
+  height: 10px;
+}
+.u2-anch.up .u2-ycard {
+  margin-top: 4px;
+  padding: 6px 8px;
+  gap: 5px;
+}
+.u2-anch.up .u2-yhead b {
+  font-size: 15px;
+}
+.u2-anch.up .u2-yhead > svg {
+  width: 20px;
+  height: 20px;
+}
+.u2-anch.up .u2-stages {
+  height: 24px;
+}
+.u2-anch.up .u2-stages span {
+  font-size: 11px;
+}
+.u2-anch.up .u2-stages svg {
+  width: 13px;
+  height: 13px;
+}
+/* a field's crop mark's panel (Kim, 15 Dec): the field's rows, then its crop choices */
+.u2-anch.crop .u2-abody {
+  width: min(250px, calc(100vw - 24px));
+  min-width: 0;
+  max-width: none;
+}
+.u2-anch.crop .u2-crops .u2-chip svg {
+  width: 16px;
+  height: 16px;
+}
+.u2-anch.crop .u2-crops {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.u2-anch.crop .u2-crops .u2-chip {
+  min-height: 30px;
+  padding: 0 8px;
+  gap: 4px;
+  justify-content: flex-start;
+  font-size: 13px;
+}

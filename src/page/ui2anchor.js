@@ -1,14 +1,20 @@
 // @sys page/ui2anchor: info panels anchored in the world (Kim), unfolded from the stores, the farmstead or a green
 // ======== panels anchored in the world ========
 // The first step towards panels that live on the map rather than in sheets (Kim: sheets are not the main way to convey info).
-// ui.panel = {kind: 'stores' | 'farm' | 'green' | 'occ', tile, over (the id of the mark it unfolds from, or null: from the hex itself), id
+// ui.panel = {kind: 'stores' | 'farm' | 'green' | 'occ' | 'up' | 'crop', tile, over (the id of the mark it unfolds from, or null: from the hex itself), id
 // (the village's, for a green)}, or null. Page state only, never saved. Its contents are icons with a number; each chip's words are a
 // tap on it away (slot ui.ainfo, page/ui2land factChips). page/ui2 u2Place puts it above its anchor, unclamped: it moves with the map
 // and leaves the screen with its anchor.
-// What a tap on the map opens here, or null: the stores' gauges (a mark), the farmstead's hex, a village green's hex.
+// What a tap on the map opens here, or null: the stores' gauges (a mark), the build-up sign, a field's crop mark, the farmstead's hex,
+// a village green's hex.
+/** @returns {typeof ui.panel} */
 function anchorTarget(pin, i, f) {
   if (ui.bmode) return null; // in the build mode a tap on the farmstead opens its construction ring (page/ui2bmode)
   if (pin && pin.mark === 'house') return { kind: 'stores', tile: f.house, over: 'house', down: true }; // under the gauges, off the farmstead (Kim)
+  // the build-up sign beside the house: what can follow, a small panel of its own over the sign (Kim, 15 Dec: its own response)
+  if (pin && pin.mark === 'up') return { kind: 'up', tile: f.house, over: 'up' };
+  // a field's crop mark: the crop, where the field is in its rotation, and the crops it may take next (Kim, 15 Dec)
+  if (pin && /^f\d+$/.test(pin.mark)) return { kind: 'crop', tile: pin.tile, over: pin.mark, id: +pin.mark.slice(1) };
   if (pin && pin.mark.startsWith('occ')) return { kind: 'occ', tile: pin.tile, over: pin.mark, id: +pin.mark.slice(3) }; // a gathering's mark (page/ui2occ)
   if (pin) return null; // another mark: its tile's callout, as before
   // the farmstead's hex: its place panel and act ring (page/ui2land placeView), with the farm's chips (Kim, 2 Dec: one panel, not two)
@@ -22,7 +28,7 @@ function anchorTap(pin, i, f) {
     cur = ui.panel;
   if (!t && !cur) return false;
   ui.panel = !t || (cur && cur.kind === t.kind && cur.tile === t.tile) ? null : t; // the same again, or elsewhere: shut
-  ui.ainfo = null;
+  ui.ainfo = ui.yard = null;
   ui.at = -1; // one thing open on the map at a time
   ui.swap = null;
   ui.band = null;
@@ -73,7 +79,11 @@ function anchorMark(hh, f) {
         ? anchorFarm(hh, f)
         : P.kind === 'occ'
           ? anchorOcc(P.id)
-          : anchorGreen(st.villages[P.id]);
+          : P.kind === 'up'
+            ? anchorUp(f)
+            : P.kind === 'crop'
+              ? anchorCrop(f, P.id)
+              : anchorGreen(st.villages[P.id]);
   if (!body) {
     ui.panel = null;
     return null;
@@ -95,6 +105,32 @@ function anchorMark(hh, f) {
     cls: `u2-anch ${P.kind}${P.down ? ' down' : ''}`,
     anchor: { over: P.over, down: !!P.down },
     html,
+  };
+}
+// The build-up sign's panel: the yard ladder (page/ui2build), a building's card with its Build when one is tapped, or null once the
+// farm has no farmstead view (a camp).
+function anchorUp(f) {
+  const h = ladderHTML(f, 'ainfo', true);
+  return h ? { title: 'Build up', html: `<div class="u2-ladder">${h}</div>` } : null;
+}
+// A field's crop mark's panel: the field's rows (its crop, work, rotation, ripening and yield: page/ui2place placeField) and the crops
+// it may take, one tap each (the ring's own crop acts, page/ui2land cropActs: Plant puts the field's Plant task in the plan, Rest a
+// year's rest); null once the field is gone.
+function anchorCrop(f, k) {
+  const fd = f.fields[k];
+  if (!fd) return null;
+  const facts = [],
+    acts = cropActs(fd.tile, facts),
+    btns = acts
+      .map(
+        (a) =>
+          `<button type="button" class="u2-chip${a.plan ? ' go' : ''}" ${actAttrs(a)}>${a.icon}<span>${esc(a.label)}</span></button>`,
+      )
+      .join('');
+  return {
+    title: fieldName(fd),
+    facts,
+    extra: placeField(fd) + (btns ? `<div class="u2-facts u2-crops">${btns}</div>` : ''),
   };
 }
 // The household's stores, one table for every view of them (the stores panel, the house's words): the good's key in Sim.supplyOutlook,

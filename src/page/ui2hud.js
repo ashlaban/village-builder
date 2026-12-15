@@ -16,7 +16,7 @@ const ui = {
   rk: null,
   /** a tile's panel shows the engine's data of the tile behind a bug in its bar (the debug menu's tick; page/ui2place engineFact) */
   engine: false,
-  /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ', tile: number, over: string | null, down?: boolean, id?: number} | null}
+  /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ' | 'up' | 'crop', tile: number, over: string | null, down?: boolean, id?: number} | null}
    * the panel anchored in the world (page/ui2anchor) */
   panel: null,
   /** @type {number | null} the pawn the portrait shows (null: the played one) */
