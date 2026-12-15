@@ -96,7 +96,7 @@ for (const id of ['cattle/cow', 'cattle/ox', 'cattle/heifer', 'cattle/steer', 's
   assert.strictEqual(Goods.goodOf(id).class, 'wares', id);
 assert(
   Goods.goods().every(
-    (g) => (Object.isFrozen(g) && g.perish === null) || g.perish.keepsDays > 0 || g.perish.tiers === true,
+    (g) => (Object.isFrozen(g) && g.perish === null) || g.perish.keepsDays > 0 || g.perish.yearly === true,
   ),
   'perishing',
 );

@@ -465,10 +465,10 @@ function updateHealth(st: State, p: Pawn, fed: boolean, cold = 0, dry = 0, poor 
     });
 }
 // Grain in the store spoils a little each day, so a good farm's store levels off at a year or two of need instead of growing for ever:
-// by grain's keeping, its tiers a year of need held each, a storehouse halving it (sim/storehouse's grainLoss and storeLoss, VB-1898;
+// by grain's keeping (a share a year of all held), a storehouse halving it (sim/storehouse's grainLoss and storeLoss, VB-1898;
 // the barn kept the grain before, VB-255). hh.spoilt counts the rations lost.
 function spoilGrain(st: State, hh: Household) {
-  const lost = Storehouse.grainLoss(st, hh, dailyNeed(st, hh) * YEAR_DAYS);
+  const lost = Storehouse.grainLoss(st, hh);
   if (lost > 0) Stores.spoil(st, hh, lost * Storehouse.storeLoss(st, hh) * (1 - Pottery.saved(st, hh)));
 }
 // The grain the village store lacks of its target (VB-457; HELP.storeTarget years of its members' need), 0 at or above it.

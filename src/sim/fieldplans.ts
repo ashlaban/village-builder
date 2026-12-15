@@ -49,7 +49,7 @@ function handsOf(st: State, hh: Household) {
   }
   return hands;
 }
-// Spending beats rotting (Kim, 7 Dec): grain held above a year's need loses a fifth or more a year in store (ECON.storeLoss), so a head
+// Spending beats rotting (Kim, 7 Dec): grain held loses a share a year in store (ECON.storeLoss, 0.15 with a storehouse), so a head
 // who holds it counts the fields it could have tilled by hired hands paid from it: a field's year of work (its crop's hours, barley's)
 // at HIRE.wage rations a HIRE.day hours (sim/hands HANDS.wage and day), at most HIRE.most fields. Hands are hired for them only as
 // sim/hands hires (landless adults of the village, when the work runs short); the cap only lets the head plan them.

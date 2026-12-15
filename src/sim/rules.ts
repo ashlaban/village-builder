@@ -61,12 +61,13 @@ const ECON = {
   startGrain: 270, // a new household's grain: 180 when a field took 25 of seed, and the farm's seed reserve again (about 90) at 50 (Kim, 8 Dec)
   startWood: 32,
   fenceMendBelow: 0.65,
-  // grain in store spoils (mice, damp, mould; balance review): a share a year of the grain up to a year's need, of the next year's worth, and of
-  // the rest; the FAO puts losses in traditional stores at about 5% a year, and up to 20% where rats are many
-  storeLoss: [0.05, 0.4, 0.7], // Proposed 13 Dec 2026 (Kim: tune grain stores down): ~1.8 years held by year 60, not 2.6 (was [0.05, 0.2, 0.4])
-  // the village store (sim/help) keeps as a household's grain of a second year, all of it (sim/goods dayLoss's flat tier): nobody eats
-  // from it day by day, so it is not turned and aired as a household's daily grain is (VB-683; a fifth a year until 13 Dec 2026, 0.4 now)
-  villageStoreTier: 1,
+  // grain in store spoils (mice, rats, insects, damp, mould): one share a year of all that is held, whatever the household needs (Kim,
+  // 14 Dec 2026: "one rule for all"; was tiers by years of need, [0.05, 0.4, 0.7]). From history, an imperfect fit: the FAO puts the
+  // losses of traditional farm stores at about 5-10% a year, up to 20% where rats are many; grain kept in sacks and bins in the house,
+  // with no storehouse, is the rats' and damp's case, taken at the top of that range and past it (0.3: medieval stores were no better
+  // than the FAO's traditional ones; Kim, 15 Dec 2026, against 0.2, which let stores grow ~1.5x in 10 years), and a storehouse
+  // (BUILD.storehouse.loss 0.5) halves it (0.15). The village store (sim/help) keeps at this rate too.
+  storeLoss: 0.3, // Kim, 15 Dec 2026
   // the pot (VB-119; design.md, Meals; Kim, 30 Oct and 10 Nov): a food is a source of the pot when it gives at least potShare of its rations;
   // a pot of k sources needs pot[k] of the food a pot of one source needs for the same meals (1 / 0.9 and 1 / 0.8 times its rations in
   // meals for 2 and for 3 or more). A household with no meals eats its grain uncooked, and a ration of grain eaten so feeds `uncooked` of a
@@ -337,7 +338,10 @@ const HERD_OLD: ByKind = { cow: 12, ox: 12, bull: 10 };
 const HERD_MEAT: ByKind = { cow: 10, ox: 12, bull: 12, heifer: 7, steer: 7, calf: 3.5, ewe: 2, ram: 2, lamb: 1 };
 const HERD_SLAUGHTER: ByKind = { cattle: 3, sheep: 1 };
 const HERD = {
-  hayLoss: [0.05, 0.25, 0.5], // annual barn losses by winters of need held (VB-159)
+  // hay lost a year of all that is held (VB-159; Kim, 14 Dec 2026: one flat share, no tiers of need; was [0.05, 0.25, 0.5]). From
+  // history, an imperfect fit: extension trials lose 2-8% of hay's dry matter a year under a roof and 25-65% of bales left in the open;
+  // a well-built, thatched stack or a loft lies between (0.2), and a barn (BUILD.barn.loss 0.5) halves it (0.1). Proposed.
+  hayLoss: 0.2,
   hay: HERD_HAY,
   stall: [32, 5],
   stallDays: 21,

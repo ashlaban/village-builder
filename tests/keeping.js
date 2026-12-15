@@ -1,6 +1,6 @@
 // @suite integration
-// One keeping rule a good (VB-683): each stored good is lost by its row of sim/goods' keeping, alike in every store that holds it. Grain
-// by tiers of a year's need (a household's), the village's store flat at ECON.villageStoreTier; hay by tiers of its herds' winter; the
+// One keeping rule a good (VB-683): each stored good is lost by its row of sim/goods' keeping, alike in every store that holds it. Grain,
+// hay and the larder's counted foods by one share a year of all held (the village's store as a household's); the
 // larder's lots and the fresh batches by their food's days; the larder's takes, losses and salting in the ledger as the grain's are.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -42,34 +42,29 @@ for (const id of Object.keys(FOODS))
   if (FOODS[id].keeps !== null) check(Goods.keepsDays(id) === FOODS[id].keeps, `${id}: its FOODS days`);
 check(
   Goods.goodOf('salt herring').perish.keepsDays === FOODS['salt herring'].keeps &&
-    Goods.goodOf('butter').perish.tiers === true && // kept like grain (Kim, 14 Dec 2026)
-    Goods.goodOf('salt meat').perish.tiers === true &&
-    Goods.goodOf('grain').perish.tiers === true,
+    Goods.goodOf('butter').perish.yearly === true && // kept like grain (Kim, 14 Dec 2026)
+    Goods.goodOf('salt meat').perish.yearly === true &&
+    Goods.goodOf('grain').perish.yearly === true,
   "the goods' perish is the row",
 );
 
-// --- the tiers: a household's grain by its year of need, the village's flat at its tier, hay by winters
+// --- one rule for all (Kim, 14 Dec 2026): a share a year of all that is held, whatever the holder needs; the village's store alike
 {
-  const st = Sim.seed(world7, 7, 'founders'),
-    L = ECON.storeLoss,
-    year = 300;
-  check(near(Goods.dayLoss(st, 'grain', 200, year), 200 * daily(L[0])), 'under a year held: the first tier');
-  check(
-    near(Goods.dayLoss(st, 'grain', 800, year), 300 * daily(L[0]) + 300 * daily(L[1]) + 200 * daily(L[2])),
-    'three tiers',
-  );
-  check(
-    near(Goods.dayLoss(st, 'grain', 800, Infinity, ECON.villageStoreTier), 800 * daily(L[ECON.villageStoreTier])),
-    "the village store: flat, as a household's grain of a second year",
-  );
-  check(Goods.dayLoss(st, 'grain', 0, year) === 0, 'nothing held, nothing lost');
-  check(
-    near(
-      Goods.dayLoss(st, 'hay', 500, 200),
-      200 * daily(HERD.hayLoss[0]) + 200 * daily(HERD.hayLoss[1]) + 100 * daily(HERD.hayLoss[2]),
-    ),
-    'hay',
-  );
+  const st = Sim.seed(world7, 7, 'founders');
+  for (const [id, rate] of [
+    ['grain', ECON.storeLoss],
+    ['hay', HERD.hayLoss],
+    ['butter', HERD.butterLoss],
+    ['salt meat', HERD.meatLoss],
+  ]) {
+    check(near(Goods.dayLoss(st, id, 200), 200 * daily(rate)), `${id}: its yearly share as a day's`);
+    check(near(Goods.dayLoss(st, id, 2000), 10 * Goods.dayLoss(st, id, 200)), `${id}: ten times held, ten times lost`);
+    check(
+      near(1 - Math.pow(1 - Goods.dailyShare(st, id), YEAR_DAYS), rate),
+      `${id}: a year of days loses the yearly share`,
+    );
+  }
+  check(Goods.dayLoss(st, 'grain', 0) === 0, 'nothing held, nothing lost');
 }
 
 // --- the larder: a lot spoils on its food's day, its loss in the ledger; what is eaten from it and what is salted is booked too

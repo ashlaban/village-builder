@@ -379,7 +379,7 @@ function checkState(st) {
         )
           bad.push(`households[${h.id}]: cart ${JSON.stringify(c)} stands out with no carrier's lying cart`);
       }
-    // the larder holds foods eaten as they are (rules FOODS, VB-259)
+    // the larder holds foods eaten as they are (sim/goods FOODS, VB-259)
     const FOODS = globalThis.VB['sim/goods'].FOODS;
     for (const l of h.larder || [])
       if (!FOODS[l.kind] || !FOODS[l.kind].raw || FOODS[l.kind].held !== 'larder' || !within(l.n, 0, 1e6))

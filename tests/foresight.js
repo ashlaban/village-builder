@@ -281,4 +281,32 @@ assert.strictEqual(R.tierOf(GOOD), 'good');
     assert.strictEqual(JSON.stringify(s.st.rng.traits), rng, 'no draw from the stream traits');
   }
 }
+// ---- a household planned by hand (Kim, 15 Dec): the rule's rotation is an idea for the player, never carried out; taken by its verb ----
+{
+  const s = farm('every', 'three', { barley: 60, rye: 60 }, ORDINARY),
+    Sim = VB.sim;
+  assert.strictEqual(Sim.inhabit(s.st, s.hh.holder), true, 'the head played');
+  VB['sim/controller'].attach(s.st, s.hh.holder).auto = false;
+  s.review(at(1, 2));
+  assert(
+    s.f.fields.every((fd) => fd.rotation === 'every'),
+    'a hand-planned farm keeps its rotation',
+  );
+  assert.deepStrictEqual(
+    s.plan.idea,
+    { verb: 'rotation', args: { rotation: 'three' } },
+    "the rule's rotation is an idea",
+  );
+  assert.strictEqual(Sim.head(s.st, s.hh.holder, s.plan.idea.verb, s.plan.idea.args), true, 'the player takes it');
+  assert(
+    s.f.fields.every((fd) => fd.rotation === 'three'),
+    'taken: three courses',
+  );
+  s.review(at(1, 3));
+  assert.strictEqual(s.plan.idea, null, 'nothing more to suggest');
+  VB['sim/controller'].attach(s.st, s.hh.holder).auto = true;
+  s.review(at(1, 4));
+  assert.strictEqual(s.plan.idea, null, 'an automatic head acts and keeps no idea');
+  ok(s.st, 'hand-planned rotation');
+}
 console.log('foresight: ok');
