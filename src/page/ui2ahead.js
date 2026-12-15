@@ -108,7 +108,7 @@ function laneTicks(S) {
 const laneSide = (kind) => !!(kind && Sim.KINDS[kind] && Sim.KINDS[kind].mind);
 // A lane's row: the person's portrait at its left, in the gutter, and its bars (a household's lane: its head's, named by its farm).
 const laneOf = (id, bars, name = '') =>
-  `<div class="u2-lrow u2-lane"><i class="u2-lwho" title="${esc(name || st.pawns[id].given)}">${faceImg(id, 'face')}</i>${bars}</div>`;
+  `<div class="u2-lrow u2-lane" data-m="${id}"><i class="u2-lwho" title="${esc(name || st.pawns[id].given)}">${faceImg(id, 'face')}</i>${bars}</div>`;
 // The other lanes the role shows: the household's head, its other members; the alderman, the head of each other household of the
 // village. [{id, name, hid}]
 function laneOthers() {
@@ -405,7 +405,8 @@ function laneHTML(A, P) {
       frac: pin ? pin.frac : 0, // its share done: the green ring round its icon, as its pin's on the map
       steps: laneTaskSteps(t, e, lanePinId(t)), // its steps in order, done ones too (page/ui2lpop)
     };
-    let r = '';
+    let r = '',
+      bar = ''; // the bar alone: a ghost of it on the other participants' lanes
     if (pin) {
       const a = S.x(pin.t0),
         b = Math.max(a + 0.5, S.x(pin.t1)),
@@ -424,27 +425,31 @@ function laneHTML(A, P) {
           if (m === played() && parts.length)
             for (const g of parts) ivOf(m).push({ a: g.from, b: g.to, name: kindName(t.kind) });
           else if (m !== 'u') ivOf(m).push({ a: pin.t0, b: pin.t1, name: kindName(t.kind) });
-      r +=
+      bar =
         `<button type="button" class="u2-lbar mine v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}` +
         `${pin.side ? ' side' : ''}%SEL%" data-lp="%LP%" data-i="${i}" ` +
         `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(c - a)};--mid:${(((b - a) / w) * 100).toFixed(1)}%;` +
         `--done:${(((b - a) / w) * pin.frac * 100).toFixed(1)}%" ` +
         `aria-label="${esc(`${name}: ${laneDate(pin.t0)} to ${laneDate(pin.t1)}${v ? `, ${v}` : ''}${doneWord}`)}" title="${esc(name)}">` +
         `${taskIcon(t)}${keep}</button>`;
+      r += bar;
       if (risk) r += riskMark(`min(${lanePct(c)}, 100% - 9px)`);
-    } else
-      r +=
+    } else {
+      bar =
         `<button type="button" class="u2-lbar mine unlaid%SEL%" data-lp="%LP%" data-i="${i}" style="left:0;width:22px" ` +
-        `aria-label="${esc(`${name}: not laid in the days ahead`)}" title="${esc(name)}">${taskIcon(t)}${keep}</button>` +
-        (risk ? riskMark('24px') : '');
-    if (d) r = dead(d, pc, v === 'late', name) + r;
-    // its lane: the played pawn's, or each member's the plan gives it to (Kim, 2 Dec); a bar a lane, its panel keyed by the lane
-    for (const m of laneFor(t, s)) {
-      const key = m === played() || m === 'u' ? pc : `${pc}@${m}`,
-        on = ui.pc === pc || ui.lpop === key ? ' sel' : '';
-      LANE_POPS[key] = LANE_POPS[pc];
-      lanes.set(m, (lanes.get(m) || '') + r.replaceAll('%LP%', key).replaceAll('%SEL%', on));
+        `aria-label="${esc(`${name}: not laid in the days ahead`)}" title="${esc(name)}">${taskIcon(t)}${keep}</button>`;
+      r += bar + (risk ? riskMark('24px') : '');
     }
+    if (d) r = dead(d, pc, v === 'late', name) + r;
+    // its lane: the played pawn's, or each member's the plan gives it to (Kim, 2 Dec); a bar a lane, its panel keyed by the lane. Worked by
+    // several, it is an ordinary task on the first's lane and a ghost (dashed, paler) on the others' (Kim, 15 Dec)
+    laneFor(t, s).forEach((m, k) => {
+      const key = m === played() || m === 'u' ? pc : `${pc}@${m}`,
+        on = ui.pc === pc || ui.lpop === key ? ' sel' : '',
+        html = k ? bar.replace('class="u2-lbar mine', 'class="u2-lbar mine ghost') : r;
+      LANE_POPS[key] = LANE_POPS[pc];
+      lanes.set(m, (lanes.get(m) || '') + html.replaceAll('%LP%', key).replaceAll('%SEL%', on));
+    });
   });
   // the household's chores (Kim, 3 Dec: recurring plan tasks, an interval and a window; 14 Dec: every task laid at its planned start for
   // its expected hours): each day of the strip it falls due on, from its window's opening, for the hours today's day gives it, on the
@@ -476,7 +481,7 @@ function laneHTML(A, P) {
   for (const [m, bars] of lanes) if (m !== 'u' && !shown.has(m)) rows += laneOf(m, bars + laneOverHTML(S, ivOf(m), m));
   // the row of the plan's work no one is given yet: shown always, empty too
   rows +=
-    `<div class="u2-lrow u2-lane unset"><i class="u2-lwho none" title="Not assigned" aria-label="Not assigned">` +
+    `<div class="u2-lrow u2-lane unset" data-m="u"><i class="u2-lwho none" title="Not assigned" aria-label="Not assigned">` +
     `${actIcon('queue')}</i>${lanes.get('u') || ''}</div>`;
   for (const g of gaps) {
     const pc = `g:${g.tile}`,
@@ -524,6 +529,11 @@ function laneHTML(A, P) {
         .join('') +
       '</span></div>';
   const span = LANE_SPANS.find((x) => x.k === ui.laneSpan) || LANE_SPANS[2];
+  // the strip made much larger, or back (Kim, 15 Dec): a button beside the span's
+  head +=
+    `<button type="button" class="u2-lbig" data-hud="lanebig" aria-pressed="${!!ui.laneBig}" ` +
+    `aria-label="${ui.laneBig ? 'Make the plan smaller' : 'Make the plan larger'}" title="${ui.laneBig ? 'Smaller' : 'Larger'}">` +
+    `${actIcon(ui.laneBig ? 'reduce' : 'enlarge')}</button>`;
   head +=
     `<button type="button" class="u2-lspan" data-hud="lanespan" aria-label="${esc(`${span.say}: tap for another span`)}" ` +
     `title="${esc(span.say)}">${span.label}</button>`;
@@ -547,6 +557,7 @@ function renderAhead(A, P) {
   u2.planbtn.title = 'Plan';
   const html = on && P && A ? laneHTML(A, P) : '';
   u2.ahead.hidden = !html;
+  u2.ahead.classList.toggle('big', !!ui.laneBig);
   if (html && html !== ui.aheadHTML) {
     const top = u2.ahead.scrollTop;
     u2.ahead.innerHTML = ui.aheadHTML = html;
@@ -924,6 +935,11 @@ UI_CLICKS.lanerole = () => {
   const roles = bRoles(),
     k = roles.findIndex((r) => r.k === bRole());
   ui.brole = roles[(k + 1) % roles.length].k;
+  ui.aheadHTML = null;
+};
+// The strip much larger, or back to its own size (Kim, 15 Dec).
+UI_CLICKS.lanebig = () => {
+  ui.laneBig = !ui.laneBig;
   ui.aheadHTML = null;
 };
 // The strip's span, the next of a day, a week and the season.

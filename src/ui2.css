@@ -4170,6 +4170,14 @@ p.u2-pinfo {
 }
 .u2 .u2-lbar.mine {
   touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* a task worked by several: an ordinary bar on the first's lane, a ghost on the others' (Kim, 15 Dec) */
+.u2 .u2-lbar.mine.ghost {
+  border-style: dashed;
+  opacity: 0.45;
 }
 .u2 .u2-lbar.drag {
   z-index: 6;
@@ -4194,6 +4202,55 @@ p.u2-pinfo {
   color: var(--ink2);
   font: 800 9.5px/1 var(--body);
   pointer-events: auto;
+}
+/* the strip made much larger (Kim, 15 Dec): its button left of the span's; wider and taller, the lanes as they are */
+.u2 .u2-lbig {
+  position: absolute;
+  right: 26px;
+  top: -1px;
+  width: 22px;
+  height: 16px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--ink2);
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--ink2);
+  pointer-events: auto;
+}
+.u2 .u2-lbig svg {
+  width: 12px;
+  height: 12px;
+}
+.u2 .u2-lbig[aria-pressed='true'] {
+  background: var(--ink2);
+  color: var(--paper);
+}
+.u2-ahead.big {
+  width: min(1100px, calc(100vw - 16px));
+  max-height: min(72vh, 720px);
+}
+.u2-ahead.big .u2-lrow {
+  height: 44px;
+}
+.u2 .u2-ahead.big :is(.u2-lbar, .u2-lgap):not(.side) {
+  height: 34px;
+  min-width: 34px;
+}
+.u2-ahead.big :is(.u2-lbar, .u2-lgap):not(.side) svg {
+  width: 24px;
+  height: 24px;
+}
+.u2-ahead.big .u2-lwho {
+  top: 6px;
+  width: 26px;
+  height: 26px;
+}
+/* a task dragged over another lane: that lane lit, where it will be given (page/ui2lpop) */
+.u2 .u2-lane.drop {
+  background: rgba(70, 130, 90, 0.18);
+  border-radius: 6px;
 }
 /* the Yield overlay's label on a tile (page/yields, Kim 2 Dec): "N <icon> (N <icon>)", the end of the season duller */
 .u2 .u2-mark.u2-ylab {
