@@ -49,26 +49,6 @@ function gaugeWords(hh) {
     (left ? ' Some is not counted, for want of a task of the plan.' : '')
   );
 }
-// How many live in the house against its room (sim/house roomOf, VB-1664): crowded, every member's mood suffers until a larger house. A
-// fact of the house's callout (people, and the count against the room), or null.
-function roomFact(hh, f, FV) {
-  const room = VB['sim/house'].roomOf(f),
-    n = hh.members.length;
-  if (!Number.isFinite(room)) return null;
-  const lives = `${plural(n, 'lives', 'live')} here`,
-    next = FV && FV.next.length ? ladderOf(FV.next[0].what).name.toLowerCase() : '';
-  return {
-    k: 'room',
-    icon: goodIcon('people'),
-    n: `${n}/${room}`,
-    cls: n > room ? 'v2' : '',
-    label: n > room ? 'Crowded' : `${lives}, room for ${room}`,
-    why:
-      n <= room
-        ? `${cap(lives)}, room for ${room}.`
-        : `Crowded: ${lives}, room for ${room}; everyone’s mood suffers.${next ? ` A ${next} mends it: Build up.` : ''}`,
-  };
-}
 // What of a farm's move lies at its landing (VB-1667): the loads marked `moving`, the cart left there, the herds standing there; and the
 // landing's tile, or null when nothing is left.
 function movingFact(hh, f) {
@@ -398,7 +378,6 @@ function placeView(i, id, hh, f) {
     placed = i !== f.house && P0 && P0.tasks.some((t) => t.kind === 'farmstead' && t.site === i);
   if (i === f.house) {
     title = f.name; // the place's name only; its state is in the chips
-    facts.push(...anchorFarm(hh, f).facts); // the household, the farmstead, its fields and meadows (page/ui2anchor)
     if (camp === 'camp')
       say(
         'camp',
@@ -420,9 +399,8 @@ function placeView(i, id, hh, f) {
     if (camp === 'camp' && !buildTasked())
       build = act({ tab: 'build' }, actIcon('build'), 'Build', { say: 'The build menu', go: true }); // the camp's main act
     const FV = camp ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
+    facts.unshift(...houseTabs(hh, f, FV, camp, i)); // its people, its farm and its tile, first in the bar (page/ui2anchor)
     if (FV) {
-      const now = ladderBuilding(FV);
-      if (now) say('building', actIcon('build'), now, { n: fmtWork(FV.building.hoursLeft, 'short'), label: now });
       // the yard, unfolded in the panel when the build-up pin beside the house was tapped; Build on the ring for its open card
       if (ui.up) {
         body += `<div class="u2-ladder">${ladderHTML(f, 'cinfo', false)}</div>`;
@@ -430,8 +408,6 @@ function placeView(i, id, hh, f) {
         if (up) build = up; // the main act, before the jobs (below)
       }
     }
-    const room = roomFact(hh, f, FV);
-    if (room) facts.push(room);
     const wood = houseWood(camp ? null : Sim.fireView(st, st.player.pawn));
     if (wood.fact) facts.push(wood.fact);
     if (wood.act) acts.push(wood.act);
@@ -625,7 +601,8 @@ function placeView(i, id, hh, f) {
   if (fi < 0) body = bandHTML(band) + body; // a field's pin is said by its own group
   const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
   if (cv) return { ...cv, acts };
-  return { name: title, aside, body: body + placeList(i, f.village), facts, acts };
+  // the farmstead's tile under its hex tab (page/ui2anchor houseTabs), every other tile's in the panel itself
+  return { name: title, aside, body: body + (i === f.house ? '' : placeList(i, f.village)), facts, acts };
 }
 function landMarks(id, hh, f) {
   if (!needsRead('marks')) return;

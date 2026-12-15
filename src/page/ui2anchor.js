@@ -283,10 +283,13 @@ function anchorReckoning(s, O, unitIcon, ahead, aheadPlan) {
 // can work. Reckoned once a game day (the land and the household change slowly); tools/carry.js sets it beside what they worked.
 const CARRY_WAY = { field: 'fields', fish: 'fishing', meadow: 'meadows and herd' };
 let carryMemo = { key: '', c: null };
-function anchorCarry(hh) {
+function carryNow(hh) {
   const key = `${hh.id}|${Math.floor(st.t / Sim.DAY)}`;
   if (carryMemo.key !== key) carryMemo = { key, c: VB['sim/livelihood'].carryOf(st, hh) };
-  const c = carryMemo.c;
+  return carryMemo.c;
+}
+function anchorCarry(hh) {
+  const c = carryNow(hh);
   if (!c) return null;
   const ways = c.used
       .filter((u) => u.hours > 0)
@@ -350,6 +353,106 @@ function anchorFarm(hh, f) {
     camp ? null : anchorCarry(hh),
   ].filter(Boolean);
   return { title: f.name, facts };
+}
+// The farmstead's own panel (Kim, 15 Dec 2026) as three tabs in its bar, each unfolding its list above it: the people (who lives here,
+// why the room is what it is, and what their work and their food come to: the chip says how many live here of the room), the farm
+// (its farmstead and what is being built at it, its fields and its meadows, under a field) and the tile itself (its land, stone, wood
+// and wild food, under a hex: page/ui2place placeList). page/ui2land placeView puts them first in the bar of the house's tile.
+function houseTabs(hh, f, FV, camp, i) {
+  const alive = hh.members.map((id) => st.pawns[id]).filter((p) => p && p.died === null),
+    H = VB['sim/house'],
+    room = H.roomOf(f),
+    n = hh.members.length,
+    rung = camp ? (camp === 'camp' ? 'A camp' : 'Staked') : FV ? ladderOf(FV.rung).name : '',
+    seg = placeSeg;
+  // the room: the building's rung and the people it sleeps, and the next rung up and what it would sleep (the answer to "why 6")
+  let roomRows = '';
+  if (Number.isFinite(room)) {
+    roomRows += placeRow(
+      actIcon('home'),
+      esc(rung || 'Cottage'),
+      `${room}<span class="u2-amakes">${goodIcon('people')}</span>`,
+      `${rung || 'A cottage'} sleeps ${room} without crowding`,
+    );
+    const next = FV && FV.next.length ? FV.next[0].what : null,
+      nextRoom = next ? H.roomOf({ ...f, camp: false, rung: next }) : NaN;
+    if (next && Number.isFinite(nextRoom) && nextRoom > room)
+      roomRows += placeRow(
+        actIcon('build'),
+        esc(ladderOf(next).name),
+        `<span class="u2-asoon">${nextRoom}<span class="u2-amakes">${goodIcon('people')}</span></span>`,
+        `A ${ladderOf(next).name.toLowerCase()} would sleep ${nextRoom}: Build up`,
+      );
+  }
+  // work and food: the hours a year its people can work, the rations they eat, and the hours a person feeding them takes here
+  const c = camp ? null : carryNow(hh);
+  let workRows = '';
+  if (c) {
+    workRows +=
+      placeRow(actIcon('clock'), 'Work a year', `${Math.round(c.labour)} h`, 'The most its people can work in a year') +
+      placeRow(
+        goodIcon('meals'),
+        'Eaten a year',
+        `${Math.round(c.need)}<span class="u2-amakes">${goodIcon('meals')}</span>`,
+        'Rations its people eat in a year',
+      ) +
+      placeRow(
+        actIcon('clock'),
+        'To feed, a person',
+        c.perPerson === null ? '–' : `${Math.round(c.perPerson)} h`,
+        c.perPerson === null
+          ? 'It cannot feed itself here'
+          : 'Hours of work a person a year that feeding them takes here',
+      );
+  }
+  const people =
+    seg('room', actIcon('home'), 'Room', roomRows) +
+    `<section class="u2-aseg"><h3>${goodIcon('people')}<span>People</span></h3>${anchorPeople(alive)}</section>` +
+    seg('work', actIcon('clock'), 'Work and food', workRows);
+  // the farm: its farmstead and what is built at it now, its fields by name and their work, its meadows
+  const now = FV && FV.building && FV.building.step ? FV.building : null;
+  let farmRows = rung ? placeRow(actIcon(camp ? 'shelter' : 'home'), 'Farmstead', esc(rung)) : '';
+  if (now)
+    farmRows += placeRow(
+      actIcon('build'),
+      esc(ladderOf(now.what).name),
+      fmtWork(now.hoursLeft, 'short'),
+      ladderBuilding(FV),
+    );
+  const fieldRows = f.fields
+      .map((fd) => {
+        const C = VB['sim/crops'].CROPS[fd.crop],
+          [, word] = FIELD_STAGE[fd.stage] || ['', cap(fd.stage)];
+        return placeRow(C && !C.fallow ? u2CropIcon(fd.crop) : goodIcon('fallow'), esc(fieldName(fd)), esc(word));
+      })
+      .join(''),
+    meadows = (f.meadows || []).length;
+  const farm =
+    seg('farmstead', actIcon('home'), 'Farmstead', farmRows) +
+    seg('fields', goodIcon('field'), 'Fields', fieldRows || placeRow(goodIcon('field'), 'None yet', '0')) +
+    seg('meadows', goodIcon('meadow'), 'Meadows', placeRow(goodIcon('meadow'), 'Hay meadows', String(meadows)));
+  const tile = placeList(i, f.village);
+  return [
+    {
+      k: 'people',
+      icon: goodIcon('people'),
+      n: Number.isFinite(room) ? `${n}/${room}` : String(n),
+      cls: n > room ? 'v2' : '',
+      label: Number.isFinite(room) ? `${n} live here, room for ${room}` : `${n} live here`,
+      list: `<div class="u2-atab">${people}</div>`,
+    },
+    {
+      k: 'farm',
+      icon: goodIcon('field'),
+      n: String(f.fields.length),
+      cls: now ? 'risk' : '',
+      label: `The farm: ${plural(f.fields.length, 'field')}, ${plural(meadows, 'meadow')}${now ? ', building' : ''}`,
+      list: `<div class="u2-atab">${farm}</div>`,
+    },
+    tile
+      ? { k: 'tile', icon: goodIcon('tile'), n: '', label: 'The tile', list: `<div class="u2-atab">${tile}</div>` }
+      : null,
+  ].filter(Boolean);
 }
 // A thin list of people (Kim): each one's portrait, name, age, bond to the settler played (its icon and word) and opinion of it,
 // -100 to +100, coloured by it (o-2 to o2); the settler itself marked as you.
