@@ -390,24 +390,31 @@ function milkDone(st: State, hh: Household, c: Cal, j: Job | null = null) {
 // Butter and salt meat as made goods (VB-698). Butter's need (Kim, 14 Dec 2026): HERD.butterNeed a member put by for the winter, while
 // the cows are in the byre falling in a line to nothing at the spring's turn-out (butterNeedOf), so that the winter eats it (sim/hunger);
 // the churning is not capped by it (its level: all the milk gives, as far as the salt goes), but by the head's chosen level. Salt meat is what the
-// meat gives, with no cap by default (Infinity); a head's target caps the salting, the fresh meat left to be eaten or spoil. Their top
+// meat gives, its need HERD.meatNeed a member put by for the winter as butter's (meatNeedOf), its level all the meat (Infinity); a head's
+// target caps the salting, the fresh meat left to be eaten or spoil. Their top
 // bound: what is held, and what the cows give over a summer as far as the salt goes, or the fresh meat and the herds' carcasses.
 // The stall's days, from autumn's housing to spring's turn-out (HERD.stall).
 const STALL_DAYS = (HERD.stall[1] - HERD.stall[0] + YEAR_DAYS) % YEAR_DAYS;
-// The butter household hh wants put by: HERD.butterNeed a living member, whole until the herds are housed (`full`: always whole, the
-// tier of its keeping), then falling with the days of the stall left.
-function butterNeedOf(st: State, hh: Household, full = false) {
-  const n = HERD.butterNeed * hh.members.filter((id) => st.pawns[id].died === null).length;
+// A winter store household hh wants put by: `each` a living member, whole until the herds are housed (`full`: always whole, the tier of
+// its keeping), then falling with the days of the stall left (Kim, 14 Dec 2026: the need lasts until the spring).
+function winterNeedOf(st: State, hh: Household, each: number, full = false) {
+  const n = each * hh.members.filter((id) => st.pawns[id].died === null).length;
   if (full) return n;
   const c = cal(st.t);
   return stalled(c) ? (n * (stallLeft(c) + 1)) / STALL_DAYS : n;
 }
-// Salted butter in store loses a yearly share by tiers of its whole need (sim/goods keeping; Kim, 14 Dec 2026: one keeping rule).
-function spoilButter(st: State, hh: Household) {
-  const held = Stores.heldOf(hh, 'butter');
-  if (!(held > 0)) return;
-  const lost = dayLoss(st, 'butter', held, Math.max(HERD.butterNeed, butterNeedOf(st, hh, true)));
-  if (lost > 0) Stores.take(st, hh, 'butter', lost, 'spoilage');
+const butterNeedOf = (st: State, hh: Household, full = false) => winterNeedOf(st, hh, HERD.butterNeed, full);
+const meatNeedOf = (st: State, hh: Household, full = false) => winterNeedOf(st, hh, HERD.meatNeed, full);
+// The byre's stores (Kim, 14 Dec 2026): each loses a day's part of its yearly share of all that is held (sim/goods keeping), whatever
+// the household needs.
+const KEPT = ['butter', 'salt meat', 'smoked meat'];
+function spoilStores(st: State, hh: Household) {
+  for (const good of KEPT) {
+    const held = Stores.heldOf(hh, good);
+    if (!(held > 0)) continue;
+    const lost = dayLoss(st, good, held);
+    if (lost > 0) Stores.take(st, hh, good, lost, 'spoilage');
+  }
 }
 const cattleOf = (hd: Herd) => (hd.species === 'cattle' ? hd.head : []);
 Targets.made({
@@ -432,9 +439,9 @@ Targets.made({
   good: 'salt meat',
   unit: 'ration',
   whole: false,
-  need: () => Infinity,
+  need: (st: State, hh: Household) => meatNeedOf(st, hh),
   most: (st: State, hh: Household) => {
-    let n = larderOf(hh, 'salt meat') + larderOf(hh, 'meat');
+    let n = Stores.heldOf(hh, 'salt meat') + larderOf(hh, 'meat');
     for (const id of hh.herds) {
       const hd = st.herds[id];
       for (const h of cattleOf(hd)) n += HERD.meat[h.kind] || 0;
@@ -442,10 +449,11 @@ Targets.made({
     }
     return Math.ceil(n);
   },
-  held: (st: State, hh: Household) => larderOf(hh, 'salt meat'),
+  held: (st: State, hh: Household) => Stores.heldOf(hh, 'salt meat'),
+  level: () => Infinity, // all the meat, as far as the salt goes
 });
 // Salted: the fresh meat keeps as salt meat does (sim/goods), as far as the household's salt goes, HERD.saltPerRation a ration (VB-700);
-// the rest is smoked and keeps HERD.smokeDays, so a household without salt is worse off, not barred. The changes booked in the ledger.
+// the rest is smoked and keeps worse (HERD.smokeLoss), so a household without salt is worse off, not barred. The changes booked in the ledger.
 function saltDone(st: State, hh: Household) {
   const n = takeAll(hh, 'meat');
   if (!(n > 0)) return;
@@ -453,14 +461,8 @@ function saltDone(st: State, hh: Household) {
     smoked = n - salted;
   if (salted > 0) Stores.take(st, hh, 'salt', salted * HERD.saltPerRation, 'salting');
   Stores.record(st, hh, 'meat', -n, 'salting');
-  if (salted > 0) {
-    addFood(st, hh, 'salt meat', salted);
-    Stores.record(st, hh, 'salt meat', salted, 'salting');
-  }
-  if (smoked > 0) {
-    addFood(st, hh, 'smoked meat', smoked);
-    Stores.record(st, hh, 'smoked meat', smoked, 'salting');
-  }
+  if (salted > 0) Stores.put(st, hh, 'salt meat', salted, 'salting');
+  if (smoked > 0) Stores.put(st, hh, 'smoked meat', smoked, 'salting');
 }
 // The hay household hh's barn would lose today with no barn standing: by hay's keeping (sim/goods), tiers of the herds' winter; mown hay
 // still on a meadow is untouched (VB-159). One reckoning for the doing (spoilHay) and the head's weighing of a barn (sim/projectmenu).
@@ -544,7 +546,7 @@ function byreDay(st: State, c: Cal) {
     }
     if (hh.manure > 0) hh.manure *= Math.pow(1 - SOIL.rot, 1 / YEAR_DAYS); // the heap rots and washes away (balance review)
     spoilHay(st, hh);
-    spoilButter(st, hh);
+    spoilStores(st, hh);
     if (!hh.herds.length) continue;
     const herds = herdsOf(st, hh);
     for (const herd of herds) tidy(herd);
@@ -707,7 +709,7 @@ function byreJobs(st: State, hh: Household, c: Cal) {
         out.push([key, 'slaughter', { herd, entry: e, hours: HERD.slaughter[herd.species] }]);
   }
   const meat = hh.larder.length ? larderOf(hh, 'meat') : 0;
-  if (meat > 0 && larderOf(hh, 'salt meat') < Targets.target(st, hh, 'salt meat'))
+  if (meat > 0 && Stores.heldOf(hh, 'salt meat') < Targets.target(st, hh, 'salt meat'))
     out.push([`salt:h${hh.id}`, 'salt', { hours: Math.max(1, meat / HERD.saltPerHour) }]);
   // milking from 6:00 while the herds are out (VB-135); the cows in milk are counted only then (no cow is in milk in the byre, VB-227)
   const milk = hh.milkDay !== c.day && c.hour >= WORK[0] ? milkHours(st, hh, c) : 0;
@@ -1062,7 +1064,8 @@ export {
   KINDS,
   byreWork,
   spoilHay,
-  spoilButter,
+  spoilStores,
+  meatNeedOf,
   hayLoss,
   autumnCounts,
   strays,

@@ -246,7 +246,7 @@ const QUANTITIES = [
     holder: 'household',
     kinds: ['saltboil'],
     covers: ['household.saltAt'],
-    none: 'the meat is smoked, not salted, and keeps HERD.smokeDays in place of a year (sim/byre saltDone, VB-700)',
+    none: 'the meat is smoked, not salted, and keeps worse (HERD.smokeLoss; sim/byre saltDone, VB-700)',
   },
   {
     id: 'pots',

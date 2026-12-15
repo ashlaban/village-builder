@@ -40,8 +40,9 @@ for (const id of ['meals', 'flour', 'rack', 'stake'])
 for (const id of Object.keys(FOODS))
   if (FOODS[id].keeps !== null) check(Goods.keepsDays(id) === FOODS[id].keeps, `${id}: its FOODS days`);
 check(
-  Goods.goodOf('salt meat').perish.keepsDays === FOODS['salt meat'].keeps &&
+  Goods.goodOf('salt herring').perish.keepsDays === FOODS['salt herring'].keeps &&
     Goods.goodOf('butter').perish.tiers === true && // kept like grain (Kim, 14 Dec 2026)
+    Goods.goodOf('salt meat').perish.tiers === true &&
     Goods.goodOf('grain').perish.tiers === true,
   "the goods' perish is the row",
 );
@@ -93,10 +94,8 @@ check(
     'salting: out of meat, into salt meat',
   );
   check(
-    hh.larder.length === 1 &&
-      hh.larder[0].kind === 'salt meat' &&
-      hh.larder[0].until === st.t + FOODS['salt meat'].keeps * DAY,
-    'salt meat keeps',
+    hh.larder.length === 0 && near(hh.goods['salt meat'] || 0, 4),
+    'salt meat is a count, kept like grain (Kim, 14 Dec 2026)',
   );
   hh.goods.meals = 0;
   hh.fresh = [];
@@ -106,7 +105,7 @@ check(
   feedHousehold(st, hh);
   const eaten = eaten0 - sum('meal', 'salt meat');
   check(
-    eaten > 0 && near(eaten, 4 - (hh.larder[0] ? hh.larder[0].n : 0)),
+    eaten > 0 && near(eaten, 4 - (hh.goods['salt meat'] || 0)),
     `eaten from the larder, booked as a meal (${eaten})`,
   );
   const bad = checkState(st);

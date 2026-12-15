@@ -9,7 +9,7 @@ const VB = require('../src/load.js'),
   H = VB['sim/herds'],
   Y = VB['sim/byre'],
   F = VB['sim/hunger'],
-  L = VB['sim/larder'];
+  L = { ...VB['sim/larder'], larderOf: VB['sim/stores'].larderFood }; // the lots and the counted foods (Kim, 14 Dec 2026)
 const { checkState } = require('./lib/invariants.js');
 let failed = 0;
 const check = (ok, m) => {
@@ -93,7 +93,9 @@ check(
 L.addFood(st, hh, 'meat', 5, -1); // already past its day
 Y.byreDay(st, cal(20));
 check(
-  L.larderOf(hh, 'meat') === 0 && L.larderOf(hh, 'salt meat') === Sim.HERD.meat.ewe,
+  L.larderOf(hh, 'meat') === 0 &&
+    L.larderOf(hh, 'salt meat') < Sim.HERD.meat.ewe &&
+    L.larderOf(hh, 'salt meat') > Sim.HERD.meat.ewe * 0.99, // a day's share of its yearly loss
   'spoiling: old meat kept, or salt meat lost',
 );
 
