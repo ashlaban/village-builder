@@ -2,6 +2,7 @@
 import type { World } from '../types.ts';
 import * as M_draw_season from './season.ts';
 import * as M_draw_paths from './paths.ts';
+import { KIND } from '../world/rivers.ts';
 import type { hexLocator } from '../world/grid.ts';
 // ===== Rivers on the map: width by catchment, bends, lines per tile, drawn per chunk; items kept off them =====
 // Listed after sim.js, in the presentation layer, before draw/bake, whose decorateChunk calls thin; the page draws each chunk with
@@ -259,7 +260,10 @@ function crossings(w: World, ctx: Ctx, all: Line[]) {
     }
   }
 }
-// Paints the rivers of one map chunk onto ctx, over the baked land and under the decorations. lv: draw/bake LV[level]; full: level 0.
+// The lines drawn for tile i: a brook shows at the closest zoom (full) only, so the overview keeps to streams and rivers (Kim, 15 Dec 2026).
+const shown = (w: World, i: number, full: boolean) => (full || w.river[i] >= KIND.brook ? lines(w, i) : []);
+// Paints the rivers of one map chunk onto ctx, over the baked land and under the decorations. lv: draw/bake LV[level]; full: level 0,
+// the only level that draws brooks.
 // The paint only takes where the chunk already holds land (or the foam along a shore), so a river ends at the painted coastline.
 // look: the rows' season looks (draw/season rowLooks), or none: a river is iced as a lake is, by its tile's row (VB-083).
 function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, full: boolean, look: RowLooks = null) {
@@ -278,7 +282,7 @@ function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, full: 
     ice: number[] = []; // the ice of each line, by its tile's row
   for (let row = r0; row <= r1; row++)
     for (let col = c0; col <= c1; col++) {
-      const ls = lines(w, row * COLS + col),
+      const ls = shown(w, row * COLS + col, full),
         k = look ? M_draw_season.lakeOf(look[row]) : 0;
       for (const pts of ls) {
         all.push(pts);

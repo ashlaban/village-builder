@@ -23,7 +23,8 @@ const check = (ok, m) => {
   }
 };
 const EXT = process.argv.includes('--extended'),
-  { island, generate, ROOMY } = require('./lib/probe.js');
+  { island, generate, ROOMY, RIVER_GATHERS } = require('./lib/probe.js');
+const GATHERS = EXT ? Rv.RIVERS.gathers : RIVER_GATHERS;
 const world = (seed) => (EXT ? generate(seed, {}) : island(seed, ROOMY)),
   anew = (seed) => (EXT ? world(seed) : generate(seed, ROOMY));
 const SOURCES = [VB['world/biomes'].B.HILLS, VB['world/biomes'].B.MOUNTAIN, VB['world/biomes'].B.MARSH];
@@ -79,7 +80,11 @@ for (const seed of EXT ? [7, 42] : [11, 13]) {
       );
     if (!up[i]) {
       sources.push(i);
-      check(SOURCES.includes(w.biome[i]), `seed ${seed}: river rises at tile ${i} in biome ${w.biome[i]}`);
+      // in the hills, or where the water first gathers enough when its valley has no hills
+      check(
+        SOURCES.includes(w.biome[i]) || w.river[i] >= Math.round(GATHERS),
+        `seed ${seed}: river rises at tile ${i} in biome ${w.biome[i]} gathering ${w.river[i]}`,
+      );
     }
   }
   check(sources.length >= (EXT ? 10 : 1), `seed ${seed}: only ${sources.length} river sources`);
@@ -97,18 +102,15 @@ for (const seed of EXT ? [7, 42] : [11, 13]) {
     w.river[mouth] === Math.round(acc[mouth]),
     `seed ${seed}: the largest basin (${Math.round(acc[mouth])}) has river ${w.river[mouth]} at its mouth`,
   );
-  const perIsland = new Map();
-  for (const s of sources) perIsland.set(comp.id[s], (perIsland.get(comp.id[s]) || 0) + 1);
-  for (const [c, n] of perIsland)
+  // a river wherever enough water gathers (Kim, 15 Dec 2026): a land tile whose catchment reaches RIVERS.gathers is on a course,
+  // unless its water meets the sea, a lake or a river within RIVERS.own land tiles
+  for (const i of order) {
+    if (w.water[i] || acc[i] < GATHERS || w.riverTo[i] >= 0) continue;
+    let own = 0;
+    for (let j = i; !w.ocean[j] && w.riverTo[j] < 0; j = down[j]) if (!w.water[j]) own++;
     check(
-      n <= Math.round(comp.size[c] / Rv.RIVERS.perTiles),
-      `seed ${seed}: island of ${comp.size[c]} tiles has ${n} sources`,
-    );
-  for (const s of sources) {
-    const { dist } = bfs(w, s, Rv.RIVERS.spacing - 1, () => true);
-    check(
-      !sources.some((o) => o !== s && dist.has(o)),
-      `seed ${seed}: source ${s} has another within ${Rv.RIVERS.spacing - 1} steps`,
+      own < Rv.RIVERS.own,
+      `seed ${seed}: tile ${i} gathers ${Math.round(acc[i])} and runs ${own} tiles, but no river`,
     );
   }
   // fords: the same every time; each joins two banks; every reach of 5 land tiles or more (from a source or a confluence down to the

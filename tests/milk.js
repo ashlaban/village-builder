@@ -60,6 +60,7 @@ const herded = (day) => {
 };
 herded(10);
 hh.larder = [];
+hh.goods['dried fish'] = 0; // its other counted food aside (a household by a river has dried fish), so the larder is the milk's
 hh.goods.salt = 0; // unsalted first (the founders' island boils salt: Kim, 6 Dec); salted below
 hh.goods.butter = 0;
 Y.milkDone(st, hh, cal(10));
@@ -177,7 +178,7 @@ const h2 = s2.households.find((h) => L.larderOf(h, 'milk') > 0);
 check(h2, 'no household with milk in the larder on a summer evening');
 if (h2) {
   const m0 = L.larderOf(h2, 'milk'),
-    b0 = L.larderOf(h2, 'butter'),
+    b0 = VB['sim/larder'].larderOf(h2, 'butter'), // butter in the larder's lots; salted butter, a count, keeps and is not the meal's
     g0 = Sim.grainOf(h2) + h2.goods.meals,
     need = dailyNeed(s2, h2),
     sp0 = h2.spoilt || 0,
