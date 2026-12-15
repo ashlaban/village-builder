@@ -5,8 +5,9 @@
 //   year (an outer levy, source 'torp', laid at the year's reckoning). Later: counted against the child's inheritance.
 import type { State, Household, Village } from '../types.ts';
 import * as VB from '../vb.ts';
-import { SPEED, FIELDS, YEAR, DAY, SEASON_DAYS, SETTLE, WOOD } from './rules.ts';
+import { SPEED, FIELDS, YEAR, DAY, SEASON_DAYS, SETTLE, WOOD, GOODWILL } from './rules.ts';
 import { issue } from './commands.ts';
+import * as Customs from './customs.ts';
 import * as Obligations from './obligations.ts';
 import { clearable, clearedFertility } from './crops.ts';
 import { bfs, cutsOff, hexSteps } from './hex.ts';
@@ -30,7 +31,10 @@ import { startPlot, roomAt, newHearthWhy } from './expansion.ts';
 // the best farmland comes first (Kim, 5 Dec: "take the available good farmland first"); opinion, the alderman's opinion of the head
 // below which he refuses the village's yes; days, the days of work a year a torp's household owes its home farm (Kim, 4 Dec); keep,
 // the share of the days called and not worked that still stands a year on (Kim, 5 Dec: they carry about ten years, 0.8^10 = 0.11).
-const TORP = { hours: 6, perHour: 0.02, opinion: -0.25, days: 4, keep: 0.8 };
+// rent, the yearly rent in rations of a torp whose culture's practice is rent, and of a village's plot (PRACTICES torpOwes, plotOwes):
+// the days' worth (4 x OUTER.worth 3); premium, what a day paid in grain in its stead costs over a day's worth where the practice lets
+// it (Kim, 14 Dec 2026: "paying the days with goods at a premium"). Starting values.
+const TORP = { hours: 6, perHour: 0.02, opinion: -0.25, days: 4, keep: 0.8, rent: 12, premium: 1.5 };
 // The best torp site for household hh's farm in village v: a house tile of v's outland (or wilderness) within TORP.hours of the home
 // farm's house along a trail, open or wooded land that can be cleared, nobody's in use, not closing a way; its best field tile within
 // FIELD_REACH of it, room for FIELDS.room more besides; scored by that field's fertility as it will be once cleared, less TORP.perHour an
@@ -141,19 +145,24 @@ on('founding', 'sim/torp', (st: State, { plot }) => {
   delete plot.newLand;
 });
 VB.counter('torpDays', 'Torp households made to owe their home farm its days, once a year each (sim/torp)');
+VB.counter(
+  'farmRents',
+  "Yearly rents laid on a torp or a village's plot at the reckoning (sim/torp, PRACTICES torpOwes/plotOwes)",
+);
 // @state village.plots[].home: a torp's home farm (a farmstead id, or null where the household that built it had none), absent until
 //   the first reckoning after its roof is on, which reads it from the plot's `by`. village.plots[].carry: the days its household was
 //   called to and did not work, still owed (fractional, shrinking to TORP.keep a year), or absent. Both written only here.
-// At the year's reckoning (sim/reckoning): each torp's household owes the household of the farm it stands under (village.plots' home)
-// TORP.days days of work to the next autumn, laid by that household's holder through the verb levy (sim/levies: asked season by
-// season as a patron's are). After a death the home farm's next holder is owed. None where either farm stands empty or one household
-// holds both, nor while last year's days are still owed. The whole days of the torp's carry are owed with the year's and leave the
-// carry; then what is left of it shrinks to TORP.keep.
-const AUTUMN = 2,
-  nextAutumn = (t: number) => (Math.floor(t / YEAR) + 1) * YEAR + AUTUMN * SEASON_DAYS * DAY;
-function oweTorpDays(st: State) {
+// What village v's culture holds a torp or a village's plot owes (sim/customs PRACTICES torpOwes, plotOwes).
+function owes(st: State, v: Village, k: 'torpOwes' | 'plotOwes') {
+  const s = st.cenv && st.cenv.settlements[v.id];
+  return Customs.practiceOf(s ? st.cenv.cultures[s.culture] : null, k);
+}
+// Each torp of the villages with its household and its home farm's (both living, two households): [its index in its village's
+// plots, own, home, village].
+function* torps(st: State) {
   for (const v of st.villages)
-    for (const p of v.plots) {
+    for (let i = 0; i < v.plots.length; i++) {
+      const p = v.plots[i];
       if (p.home === undefined && (p.by === undefined || p.split)) continue;
       if (p.home === undefined) p.home = st.households[p.by].farmstead; // read once, from the household that built it
       if (p.home === null) continue;
@@ -162,28 +171,70 @@ function oweTorpDays(st: State) {
       if (own === null || home === null || own === home) continue;
       const hh = st.households[home];
       if (hh.dissolved || hh.holder === null || st.households[own].dissolved) continue;
-      if (
-        Obligations.due(st, { type: 'household', id: home }, 'creditor', 'days').some(
-          (o) => o.source === 'torp' && o.debtor.id === own,
-        )
-      )
-        continue;
-      const back = Math.floor(p.carry || 0),
-        done = issue(st, {
-          actor: hh.holder,
-          verb: 'levy',
-          args: {
-            debtor: { type: 'household', id: own },
-            source: 'torp',
-            days: TORP.days + back,
-            due: nextAutumn(st.t),
-          },
-          source: 'planner',
-        });
-      if (done !== true) continue;
-      VB.count.torpDays++;
-      if (p.carry !== undefined) p.carry = (p.carry - back) * TORP.keep;
+      yield [i, own, home, v] as [number, number, number, Village];
     }
+}
+// The rent day (the year's reckoning, sim/reckoning, beside the avrads, before any rent is paid): each torp whose culture holds rent
+// owes its home farm's household TORP.rent rations, and each farm the village cleared (village.plots' common) whose culture holds rent
+// owes the village's store as much: one rent obligation a year, paid and pressed as a tenancy's (sim/enforcement payRents).
+function layFarmRents(st: State) {
+  const rent = (debtor: number, creditor: { type: 'household' | 'village'; id: number }) => {
+    Obligations.create(st, {
+      kind: 'rent',
+      debtor: { type: 'household', id: debtor },
+      creditor,
+      owes: { rations: TORP.rent },
+    });
+    VB.count.farmRents++;
+  };
+  for (const [, own, home, v] of torps(st))
+    if (owes(st, v, 'torpOwes') === 'rent') rent(own, { type: 'household', id: home });
+  for (const v of st.villages) {
+    if (v.dissolved || owes(st, v, 'plotOwes') !== 'rent') continue;
+    for (const p of v.plots) {
+      const own = p.common ? st.farmsteads[p.farmstead].household : null;
+      if (own !== null && !st.households[own].dissolved && st.farmsteads[p.farmstead].village === v.id)
+        rent(own, { type: 'village', id: v.id });
+    }
+  }
+}
+// At the year's reckoning (sim/reckoning): each torp's household owes the household of the farm it stands under (village.plots' home)
+// TORP.days days of work to the next autumn, laid by that household's holder through the verb levy (sim/levies: asked season by
+// season as a patron's are), where its culture holds days (with leave to commute a day for OUTER.worth x TORP.premium where it holds
+// grain); a rent instead is laid by layFarmRents. After a death the home farm's next holder is owed. None where either farm stands
+// empty or one household holds both, nor while last year's days are still owed. The whole days of the torp's carry are owed with the
+// year's and leave the carry; then what is left of it shrinks to TORP.keep.
+const OUTER_DAY = 8, // a levy's day, in work hours (sim/days OUTER.hours), its worth GOODWILL.hour each
+  AUTUMN = 2,
+  nextAutumn = (t: number) => (Math.floor(t / YEAR) + 1) * YEAR + AUTUMN * SEASON_DAYS * DAY;
+function oweTorpDays(st: State) {
+  for (const [i, own, home, v] of torps(st)) {
+    const p = st.villages[v.id].plots[i],
+      form = owes(st, v, 'torpOwes');
+    if (form === 'rent') continue;
+    if (
+      Obligations.due(st, { type: 'household', id: home }, 'creditor', 'days').some(
+        (o) => o.source === 'torp' && o.debtor.id === own,
+      )
+    )
+      continue;
+    const back = Math.floor(p.carry || 0),
+      done = issue(st, {
+        actor: st.households[home].holder!,
+        verb: 'levy',
+        args: {
+          debtor: { type: 'household', id: own },
+          source: 'torp',
+          days: TORP.days + back,
+          due: nextAutumn(st.t),
+          ...(form === 'grain' ? { terms: { commute: OUTER_DAY * GOODWILL.hour * TORP.premium } } : {}),
+        },
+        source: 'planner',
+      });
+    if (done !== true) continue;
+    VB.count.torpDays++;
+    if (p.carry !== undefined) p.carry = (p.carry - back) * TORP.keep;
+  }
 }
 // A torp's levy ended with days called and not worked (Kim, 5 Dec 2026): they go to its carry, owed on; days never called expire.
 Obligations.onLapsed('days', 'sim/torp', (st: State, o) => {
@@ -197,4 +248,4 @@ Obligations.onLapsed('days', 'sim/torp', (st: State, o) => {
         return;
       }
 });
-export { TORP, torpSite, torpWhy, torpPlace, oweTorpDays };
+export { TORP, torpSite, torpWhy, torpPlace, oweTorpDays, layFarmRents };

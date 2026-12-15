@@ -148,6 +148,7 @@ function finishCottage(st: State, plot: ProjectPlan, start: Start = {}) {
     tiles: tiles.map((t) => ({ tile: t.tile, kind: t.kind })),
     ...(plot.by !== undefined ? { by: plot.by } : {}), // built by a household for its heir (VB-255)
     ...(plot.split ? { split: true } : {}), // by fields split off to an heir (VB-034)
+    ...(plot.holder.type === 'village' ? { common: true } : {}), // cleared by the village (sim/torp: what it owes it)
   });
   emit(st, 'stepDone', { type: plot.holder.type, id: plot.holder.id, plan: plot }); // the roof on: the plan is finished (sim/plans)
   const from = new Set(members.map((id) => st.pawns[id].household));

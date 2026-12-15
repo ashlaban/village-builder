@@ -399,6 +399,27 @@ const PRACTICES = Object.freeze({
     ]),
     base: 'free',
   }),
+  // What a torp owes the farm it stands under (sim/torp; Kim, 14-15 Dec 2026, "One way to a new farm" step 5): its days of work a year,
+  // a yearly rent of the days' worth in grain, or the days with leave to pay any of them in grain at a premium in their stead.
+  torpOwes: Object.freeze({
+    label: 'What a torp owes its home farm',
+    opts: Object.freeze([
+      ['days', 'Days of work a year'],
+      ['rent', 'A yearly rent in grain'],
+      ['grain', 'Days of work, or grain at a premium in their stead'],
+    ]),
+    base: 'days',
+  }),
+  // What a farm the village cleared owes the village's store (sim/torp; Kim, 15 Dec 2026: "village plots can owe rent to the village
+  // store"): nothing, or a yearly rent in grain.
+  plotOwes: Object.freeze({
+    label: 'What a village plot owes the village',
+    opts: Object.freeze([
+      ['nothing', 'Nothing'],
+      ['rent', 'A yearly rent in grain to the village store'],
+    ]),
+    base: 'rent',
+  }),
 });
 // The culture's practice of key k: its own, or the one every culture starts with (a save made before VB-257).
 const practiceOf = (c: Culture | null | undefined, k: keyof typeof PRACTICES) =>
