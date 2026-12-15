@@ -53,6 +53,8 @@ let u2 = null, // the shell's elements, by name
 // be done there). u2Marks(list) sets them, [{id, tile, html, cls, anchor, off, world}]: an element is kept while its id stays and rewritten only
 // when its html changes; u2Place puts each at its tile every frame the camera or the list has changed.
 const u2Anchor = new Map();
+const U2_PLACE_FINE = 0.85, // a tile's panel's size where a mouse points, of its own size elsewhere
+  U2_FINE = typeof window.matchMedia === 'function' ? window.matchMedia('(pointer: fine)') : { matches: false };
 // the radius of a tile's ring of acts, in tile radii: a little inside the neighbours' centres (1.73), so that an act does not sit on
 // another tile's centre and seem to be its act (Kim, 15 Dec)
 const U2_RING = 1.5;
@@ -142,7 +144,8 @@ function u2Place() {
         : r.top + r.height / 2 + (w.hy[a.tile] - cam.y) * cam.z + (down ? hex * 0.55 : -hex * 0.55);
     // a set size in the world (Kim, 29-30 Nov): its size at the zoom of U2_PANEL_Z, smaller as the map is zoomed out and larger as it is
     // zoomed in, without a cap; scaled about the point at its anchor
-    const s = cam.z / U2_PANEL_Z;
+    // a tile's panel a little smaller where a mouse points (Kim, 15 Dec: too large on the desktop)
+    const s = (cam.z / U2_PANEL_Z) * (a.el.classList.contains('place') && U2_FINE.matches ? U2_PLACE_FINE : 1);
     a.el.style.transformOrigin = '0 0';
     a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(3)}) translate(-50%, ${down ? '0' : '-100%'})`;
   }

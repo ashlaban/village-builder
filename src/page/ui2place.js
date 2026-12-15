@@ -356,13 +356,15 @@ const POP_MS = 400; // how long after a tap what it opened is drawn as animating
 // The panel and the ring as two marks: the panel anchored above the hex (page/ui2 u2Place), the ring at the tile's centre.
 /** @param {PlaceView} P @param {number} i */
 function placeMarks(P, i) {
+  /** @type {any[]} the debug menu's engine data a chip of its own (Kim, 15 Dec) */
+  const facts = ui.engine ? [...P.facts, engineFact(i)] : P.facts;
   // no line after an act (Kim: remove the green text); a refusal still says why
-  const listed = P.facts.find((x) => x && x.list && x.k === ui.cinfo), // a chip whose tap opens a list (the household's people)
+  const listed = facts.find((x) => x && x.list && x.k === ui.cinfo), // a chip whose tap opens a list (the household's people)
     html = panelHTML({
       title: P.name,
       aside: P.aside || '',
       body: P.body,
-      facts: P.facts,
+      facts,
       words: listed ? listed.list : undefined,
       msg: ui.msg && ui.msg.bad && !ui.tab ? `<p class="u2-msg">${esc(ui.msg.text)}</p>` : '',
     });
@@ -380,6 +382,63 @@ function placeMarks(P, i) {
     { id: `ring-${i}`, tile: i, cls: `u2-ring tap2${pop ? ` pop-${pop}` : ''}`, html: ringHTML(P.acts, i) },
   ];
 }
+// ---- the engine's data of a tile (Kim, 15 Dec: a tile debug button in the debug menu, its data in an unfold) ----
+// With the debug menu's "Engine data on tiles" ticked (ui.engine), a tile's panel has a bug in its bar whose tap unfolds what the engine
+// keeps of the tile, raw: its index, column, row and region, every per-tile array of the world (w) and of the state (st) at it, and the
+// records that stand on it (a farmstead, a field, a meadow, a village's green), as their fields. Read only, page state only.
+const ENGINE_SKIP = new Set(['hx', 'hy']); // drawn positions: the column and row say where it is
+function engineVal(v) {
+  if (typeof v === 'number') return Number.isInteger(v) ? String(v) : String(+v.toPrecision(4));
+  if (v === null || v === undefined || typeof v !== 'object') return String(v);
+  const j = JSON.stringify(v, (k, x) => (typeof x === 'number' && !Number.isInteger(x) ? +x.toPrecision(4) : x));
+  return j && j.length > 160 ? `${j.slice(0, 157)}…` : String(j);
+}
+function engineRows(src, i) {
+  return Object.keys(src)
+    .filter((k) => !ENGINE_SKIP.has(k))
+    .filter((k) => {
+      const a = src[k];
+      return a && (Array.isArray(a) || ArrayBuffer.isView(a)) && a.length === w.N;
+    })
+    .sort()
+    .map((k) => [k, engineVal(src[k][i])]);
+}
+function engineFact(i) {
+  const rows = [
+      ['tile', String(i)],
+      ['col, row', `${i % w.COLS}, ${(i / w.COLS) | 0}`],
+      ['region', String(w.region[i])],
+    ],
+    recs = [];
+  for (const f of st.farmsteads) {
+    if (f.house === i) recs.push([`farmstead ${f.id}`, f]);
+    (f.fields || []).forEach((x, k) => x.tile === i && recs.push([`farmstead ${f.id} field ${k}`, x]));
+    (f.meadows || []).forEach((x, k) => x.tile === i && recs.push([`farmstead ${f.id} meadow ${k}`, x]));
+  }
+  for (const v of st.villages) if (v.center === i) recs.push([`village ${v.id}`, { name: v.name, green: v.green }]);
+  const sec = (name, list) =>
+    list.length
+      ? `<h4>${esc(name)}</h4>` + list.map(([k, v]) => `<li><span>${esc(k)}</span><code>${esc(v)}</code></li>`).join('')
+      : '';
+  const recRows = recs.flatMap(([name, r]) =>
+    Object.keys(r)
+      .filter((k) => typeof r[k] !== 'function')
+      .map((k) => [`${name}.${k}`, engineVal(r[k])]),
+  );
+  return {
+    k: 'engine',
+    icon: ICON.bug,
+    n: '',
+    label: 'Engine data',
+    list:
+      '<ul class="u2-pinfo u2-aeng">' +
+      sec('Tile', rows) +
+      sec('World (w)', engineRows(w, i)) +
+      sec('State (st)', engineRows(st, i)) +
+      sec('On it', recRows) +
+      '</ul>',
+  };
+}
 // ---- a field's own group (Kim): what is sown, how its work stands, when it is ripe, and what it is expected to give ----
 // Its rows as the ground's below it; the expected yield a chip whose reckoning unfolds from it (as a store's, page/ui2anchor).
 const FIELD_STAGE = {
@@ -392,8 +451,15 @@ const FIELD_STAGE = {
   fallow: ['weed', 'Overgrown'],
   scrub: ['weed', 'Overgrown'],
 };
-const placeRow = (icon, name, val) =>
-  `<li><span class="u2-aico">${icon}</span><span>${name}</span><span class="u2-anum">${val}</span></li>`;
+const placeRow = (icon, name, val, say = '') =>
+  `<li${say ? ` title="${esc(say)}"` : ''}><span class="u2-aico">${icon}</span><span>${name}</span>` +
+  `<span class="u2-anum">${val}</span></li>`;
+// One section: its heading (an icon and a word) over its rows, or nothing when it has none.
+const placeSeg = (k, icon, name, rows, cls = '') =>
+  rows
+    ? `<section class="u2-aseg" data-seg="${k}"><h3>${icon}<span>${name}</span></h3>` +
+      `<ul class="u2-alist u2-aplace${cls}">${rows}</ul></section>`
+    : '';
 // Where field fd stands in its farm's rotation (Kim, 15 Dec): the courses in order as icons, this year's boxed (a crop picked out of
 // turn stands in its place, dashed); then the crop sown next on it and when. Nothing for a field of one course (barley every year)
 // but the next sowing. From sim/rotations fieldView, read when drawn.
@@ -445,7 +511,7 @@ function placeField(fd) {
       (open ? R.html : '') +
       '</span></li>';
   }
-  return `<ul class="u2-alist u2-aplace u2-afield">${rows}</ul>`;
+  return placeSeg('field', goodIcon('field'), 'Field', rows, ' u2-afield');
 }
 // What field fd is expected to give, in rations, as the sim reckons the crop standing (sim/fields standing) but for this year's
 // weather, which the page may not read (tests/dependencies): its crop's yield, each factor that is not one, and the product. {total, html}.
@@ -463,38 +529,41 @@ function fieldReckoning(fd) {
     ].filter(([, , x]) => Number.isFinite(x) && Math.abs(x - 1) > 0.005),
     total = Math.round(parts.reduce((t, [, , x]) => t * x, C.yield)),
     u = goodIcon('meals');
-  return {
-    total,
-    html: reckonHTML([
-      [u2CropIcon(fd.crop), cap(fd.crop), `${C.yield}${u}`],
-      ...parts.map(([icon, label, x]) => [icon, label, pct(x)]),
-      ['<i class="u2-sigma">Σ</i>', '', `${total}${u}`, 'sum'],
-    ]),
-  };
+  const lines = [
+    [u2CropIcon(fd.crop), cap(fd.crop), `${C.yield}${u}`],
+    ...parts.map(([icon, label, x]) => [icon, label, pct(x)]),
+    ['<i class="u2-sigma">Σ</i>', '', `${total}${u}`, 'sum'],
+  ];
+  return { total, lines, html: reckonHTML(lines) };
 }
-// The tile's ground as a thin list, as the stores are listed (Kim): an icon, a name, a number. Only the rows the tile has:
-// fertility where it can be farmed (open meadow 100), the walk to fresh water one way, the trees standing as a share of full cover,
-// and how hard it is grazed now (the Grazing overlay's bands, in short).
+// The tile's information as thin lists, as the stores are listed (Kim): an icon, a name, a number, in sections by where it comes from
+// (Kim, 15 Dec: "segmented so it's easy to visually separate whence different information comes"), each under a thin heading of an
+// icon and a word, and only the sections and rows the tile has: the land (fertility where it can be farmed, open meadow 100; the walk
+// to fresh water one way; how hard it is grazed now, the Grazing overlay's bands in short), its stone (placeStone), its wood and its wild
+// food (placeWild).
 const PLACE_GRAZE = ['light', 'kept open', 'thinning', 'crowded', 'overgrazed'];
 function placeList(i, v = null) {
-  const C = VB['sim/crops'],
-    row = (icon, name, val) =>
-      `<li><span class="u2-aico">${actIcon(icon)}</span><span>${name}</span><span class="u2-anum">${val}</span></li>`;
+  return placeLand(i) + placeStone(i, v) + placeWild(i); // wood, then wild food
+}
+function placeLand(i) {
+  const C = VB['sim/crops'];
   let rows = '';
-  if (C.farmable(w, i)) rows += row('sow', 'Fertility', fertilityNumber(C.fertility(w, i)));
+  if (C.farmable(w, i)) rows += placeRow(actIcon('sow'), 'Fertility', fertilityNumber(C.fertility(w, i)));
   const walk = w.freshWalk ? w.freshWalk[i] : Infinity;
   if (walk < VB['sim/water'].WATER.search)
-    rows += row('water', 'Water', walk < 1 / 12 ? 'here' : `${Math.max(5, Math.round((walk * 60) / 5) * 5)} min`);
-  if (w.treesMax && w.treesMax[i] > 0) rows += row('fell', 'Trees', String(Math.floor(w.trees[i]))); // how many are left (Kim)
-  rows += placeResources(i, v);
+    rows += placeRow(
+      actIcon('water'),
+      'Water',
+      walk < 1 / 12 ? 'here' : `${Math.max(5, Math.round((walk * 60) / 5) * 5)} min`,
+    );
   if (w.graze && w.graze[i] > 0 && st) {
     const g = VB['sim/grazing'].grazeOf(st, i),
       bands = grazingBands();
     let k = -1;
     while (k + 1 < bands.length && g >= bands[k + 1].at) k++;
-    if (k >= 0) rows += row('meadow', 'Grazed', PLACE_GRAZE[k]);
+    if (k >= 0) rows += placeRow(actIcon('meadow'), 'Grazed', PLACE_GRAZE[k]);
   }
-  return rows ? `<ul class="u2-alist u2-aplace">${rows}</ul>` : '';
+  return placeSeg('land', goodIcon('soil'), 'Land', rows);
 }
 
 // ---- what lies on the tile to be taken (Kim, 14 Dec): each resource the sim keeps there, an icon, its name and how much is left ----
@@ -515,23 +584,28 @@ function rationsLeft(s, R) {
   for (; s >= R.least - 1e-6; s -= R.take) n += R.trip * s;
   return Math.round(n);
 }
-function placeResources(i, v) {
+// The stone of tile i (Kim, 15 Dec): its field stones as "Stone (granite) 4 <granite>", the loads left to pick, of the tile's own rock
+// (the stones of a field are its bedrock broken up); its bedrock as "<mountain> Bedrock Granite" and the icons of what can be hewn of
+// it; a deposit and its loads left.
+function placeStone(i, v) {
   const G = VB['world/geology'],
-    row = (icon, name, val, say = '') =>
-      `<li${say ? ` title="${esc(say)}"` : ''}><span class="u2-aico">${icon}</span><span>${name}</span>` +
-      `<span class="u2-anum">${val}</span></li>`,
-    meals = (n) => `${n}<span class="u2-amakes">${goodIcon('meals')}</span>`;
+    rock = G.rockKey(w, i),
+    rockName = rock ? G.ROCKS[w.rock[i]].name : '';
   let rows = '';
   const loads = w.stones ? Math.floor(w.stones[i] / STONES_LOAD) : 0;
   if (!w.water[i] && loads > 0)
-    rows += row(goodIcon('stone'), 'Field stones', `${loads}`, `${plural(loads, 'load')} to pick`);
-  const rock = G.rockKey(w, i);
+    rows += placeRow(
+      goodIcon('stone'),
+      rock ? `Stone (${rockName.toLowerCase()})` : 'Stone',
+      `${loads}<span class="u2-amakes">${goodIcon(rock || 'stone')}</span>`,
+      `${plural(loads, 'load')} of field stones to pick`,
+    );
   if (rock) {
     const makes = madeOfRock(rock);
-    rows += row(
-      goodIcon('stone'),
-      G.ROCKS[w.rock[i]].name,
-      `<span class="u2-amakes">${makes.map((g) => goodIcon(g.id)).join('')}</span>`,
+    rows += placeRow(
+      goodIcon('mountain'),
+      'Bedrock',
+      `${esc(rockName)}<span class="u2-amakes">${makes.map((g) => goodIcon(g.id)).join('')}</span>`,
       makes.length ? `Can be hewn into: ${makes.map((g) => g.id).join(', ')}` : 'Building stone only',
     );
   }
@@ -539,24 +613,45 @@ function placeResources(i, v) {
   if (d && (v == null ? Sim.depositKnown(st, i) : Sim.knowsDeposit(st, v, i))) {
     const D = G.DEPOSITS[d],
       n = Sim.depositLeftNow(st, i);
-    rows += row(
+    rows += placeRow(
       goodIcon(DEPOSIT_ICON[D.key] || 'ore'),
       D.name,
       n === G.ENDLESS ? '∞' : `${n}`,
       `${D.name}: loads left`,
     );
   }
+  return placeSeg('stone', goodIcon('stone'), 'Stone', rows);
+}
+// The wood and the wild food of tile i, a section each: the trees standing as the timber left in them (Kim, 15 Dec: a tree icon, the pieces of
+// timber left, the timber icon the unit; a tree felled is ECON.woodPerTrip of it, sim/fieldplans woodOn), the forage of a wood or
+// heath and the fish of a water as the rations still to be had, and the deer of its region.
+function placeWild(i) {
+  const unit = (n, icon) => `${n}<span class="u2-amakes">${icon}</span>`,
+    meals = (n) => unit(n, goodIcon('meals'));
+  let rows = '';
+  if (w.treesMax && w.treesMax[i] > 0) {
+    const trees = Math.floor(w.trees[i]),
+      timber = trees * Sim.ECON.woodPerTrip;
+    rows += placeRow(
+      goodIcon('tree'),
+      'Trees',
+      unit(timber, goodIcon('timber')),
+      `${plural(trees, 'tree')} standing, ${timber} pieces of timber`,
+    );
+  }
+  const wood = placeSeg('wood', goodIcon('tree'), 'Wood', rows);
+  rows = '';
   const Fo = VB['sim/forage'],
     Fi = VB['sim/fish'];
   if (w.forage && Fo.wild(w, i))
-    rows += row(
+    rows += placeRow(
       ICON.wildfood,
       'Forage',
       meals(rationsLeft(Fo.stock(st, i), Fo.FORAGE)),
       'Rations of berries, mushrooms and nuts left this year',
     );
   if (w.fish && Fi.isWater(w, i))
-    rows += row(
+    rows += placeRow(
       goodIcon('fish'),
       'Fish',
       Fi.runsDown(w, i) ? meals(rationsLeft(Fi.stock(st, i), VB['sim/rules'].FISH)) : '∞',
@@ -571,15 +666,20 @@ function placeResources(i, v) {
       n = De.stock(st, r),
       per = n < DR.hunt.least ? 0 : DR.hunt.chance * De.density(st, r) * DR.hunt.meat;
     rows +=
-      row(
+      placeRow(
         actIcon('hunt'),
         'Deer',
         `${Math.round(n)}`,
         'Roe deer of this stretch of country, hunted at the edge of the wood',
       ) +
-      row(actIcon('hunt'), 'A hunt', meals(per.toFixed(1)), 'Meat a hunting trip brings on average, autumn and winter');
+      placeRow(
+        actIcon('hunt'),
+        'A hunt',
+        meals(per.toFixed(1)),
+        'Meat a hunting trip brings on average, autumn and winter',
+      );
   }
-  return rows;
+  return wood + placeSeg('wild', ICON.wildfood, 'Wild food', rows);
 }
 
 // ======== the felling amount: a slider beside Fell, in its unfold (Kim) ========

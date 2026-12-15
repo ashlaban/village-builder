@@ -49,26 +49,6 @@ function gaugeWords(hh) {
     (left ? ' Some is not counted, for want of a task of the plan.' : '')
   );
 }
-// How many live in the house against its room (sim/house roomOf, VB-1664): crowded, every member's mood suffers until a larger house. A
-// fact of the house's callout (people, and the count against the room), or null.
-function roomFact(hh, f, FV) {
-  const room = VB['sim/house'].roomOf(f),
-    n = hh.members.length;
-  if (!Number.isFinite(room)) return null;
-  const lives = `${plural(n, 'lives', 'live')} here`,
-    next = FV && FV.next.length ? ladderOf(FV.next[0].what).name.toLowerCase() : '';
-  return {
-    k: 'room',
-    icon: goodIcon('people'),
-    n: `${n}/${room}`,
-    cls: n > room ? 'v2' : '',
-    label: n > room ? 'Crowded' : `${lives}, room for ${room}`,
-    why:
-      n <= room
-        ? `${cap(lives)}, room for ${room}.`
-        : `Crowded: ${lives}, room for ${room}; everyone’s mood suffers.${next ? ` A ${next} mends it: Build up.` : ''}`,
-  };
-}
 // What of a farm's move lies at its landing (VB-1667): the loads marked `moving`, the cart left there, the herds standing there; and the
 // landing's tile, or null when nothing is left.
 function movingFact(hh, f) {
@@ -446,7 +426,6 @@ function placeView(i, id, hh, f) {
     placed = i !== f.house && P0 && P0.tasks.some((t) => t.kind === 'farmstead' && t.site === i);
   if (i === f.house) {
     title = f.name; // the place's name only; its state is in the chips
-    facts.push(...anchorFarm(hh, f).facts); // the household, the farmstead, its fields and meadows (page/ui2anchor)
     if (camp === 'camp')
       say(
         'camp',
@@ -468,9 +447,8 @@ function placeView(i, id, hh, f) {
     if (camp === 'camp' && !buildTasked())
       build = act({ tab: 'build' }, actIcon('build'), 'Build', { say: 'The build menu', go: true }); // the camp's main act
     const FV = camp ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
+    facts.unshift(...houseTabs(hh, f, FV, camp, i)); // its people, its farm and its tile, first in the bar (page/ui2anchor)
     if (FV) {
-      const now = ladderBuilding(FV);
-      if (now) say('building', actIcon('build'), now, { n: fmtWork(FV.building.hoursLeft, 'short'), label: now });
       // the yard, unfolded in the panel when the build-up pin beside the house was tapped; Build on the ring for its open card
       if (ui.up) {
         body += `<div class="u2-ladder">${ladderHTML(f, 'cinfo', false)}</div>`;
@@ -478,8 +456,6 @@ function placeView(i, id, hh, f) {
         if (up) build = up; // the main act, before the jobs (below)
       }
     }
-    const room = roomFact(hh, f, FV);
-    if (room) facts.push(room);
     const wood = houseWood(camp ? null : Sim.fireView(st, st.player.pawn));
     if (wood.fact) facts.push(wood.fact);
     if (wood.act) acts.push(wood.act);
@@ -511,7 +487,7 @@ function placeView(i, id, hh, f) {
     const lend = lendView(i, g.name, id, hh, facts, other); // Lend (Kim, 14 Dec 2026), beside Borrow
     if (lend) acts.push(lend);
   } else {
-    title = VB['world/biomes'].BIOMES[w.biome[i]].name;
+    title = VB['world/biomes'].BIOMES[w.biome[i]].name + (w.river && w.river[i] > 0 ? ' (river)' : ''); // a river runs through it (Kim, 15 Dec)
     if (!w.water[i]) {
       const own = ownerFact(i, hh, f);
       aside = own.aside;
@@ -673,7 +649,8 @@ function placeView(i, id, hh, f) {
   if (fi < 0) body = bandHTML(band) + body; // a field's pin is said by its own group
   const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
   if (cv) return { ...cv, acts };
-  return { name: title, aside, body: body + placeList(i, f.village), facts, acts };
+  // the farmstead's tile under its hex tab (page/ui2anchor houseTabs), every other tile's in the panel itself
+  return { name: title, aside, body: body + (i === f.house ? '' : placeList(i, f.village)), facts, acts };
 }
 function landMarks(id, hh, f) {
   if (!needsRead('marks')) return;
@@ -928,7 +905,7 @@ function closePlace() {
   ui.at = -1;
   ui.badge = null;
   ui.panel = ui.band = ui.swap = null;
-  ui.cinfo = ui.ainfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = null;
+  ui.cinfo = ui.ainfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.rk = null;
   ui.up = false;
   ui.tapAt = performance.now();
   ui.msg = null;
@@ -987,7 +964,7 @@ function mapTap(sx, sy) {
   ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;
   ui.swap = null; // a tap on the map ends the swap's ring (page/ui2occ)
   ui.band = pin && ui.at >= 0 ? pin : null;
-  ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = null;
+  ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.rk = null;
   ui.up = !!ui.band && ui.band.mark === 'up';
   ui.tapAt = performance.now();
   ui.pop = ui.at >= 0 ? { t: ui.tapAt, k: 'tile' } : null;
