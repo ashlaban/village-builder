@@ -302,8 +302,10 @@ function ownerFact(i, hh, f) {
   };
 }
 // The crops field i may bear out of its turn, as acts of the ring's Crop group (Kim, 14-15 Dec: the head chooses the crop at any time,
-// fallow too, and it is sown at its next sowing): the head's verb sowOutOfTurn (sim/rotations turnWhy: the field free). A crop with no
-// field's seed in the store now says so behind the tile's "i": its sowing waits for the seed.
+// fallow too, and it is sown at its next sowing): "Plant rye" picks the crop (the head's verb sowOutOfTurn, sim/rotations turnWhy: the
+// field free) and puts the field's Plant task in the plan, one tap (Kim, 15 Dec); "Rest" only picks. A crop with no field's seed in the
+// store now says so behind the tile's "i": its sowing waits for the seed. Then what the head's own rule would do with the fields while
+// the household is planned by hand (plan.idea, sim/plans): offered here, never done unasked (Kim, 15 Dec).
 function cropActs(i, facts) {
   const id = st.player.pawn,
     hh = st.households[st.pawns[id].household],
@@ -311,16 +313,23 @@ function cropActs(i, facts) {
   if (!FV || !hh || hh.holder !== id) return [];
   const CROPS = VB['sim/crops'].CROPS,
     grain = VB['sim/stores'].grainOf,
+    P = planNow(),
+    planted = !!P && P.tasks.some((t) => t.kind === 'plant' && t.site === i),
     out = [];
   for (const { crop, why } of FV.crops) {
     if (why !== null) continue;
     const C = CROPS[crop],
-      name = C.fallow ? 'Rest' : cap(crop),
+      name = C.fallow ? 'Rest' : `Plant ${crop}`,
       icon = C.fallow ? goodIcon('fallow') : u2CropIcon(crop);
     out.push(
-      act({ hud: 'sowturn', tile: i, what: crop }, icon, name, {
+      act({ hud: 'sowturn', tile: i, what: crop, plant: C.fallow || planted ? '' : '1' }, icon, name, {
         group: 'crop',
-        say: C.fallow ? 'Let the field rest a year' : `Sow ${crop} here at its next sowing`,
+        say: C.fallow
+          ? 'Let the field rest a year'
+          : planted
+            ? `Sow ${crop} here in place of ${FV.crop}, at its next sowing`
+            : `Plant ${crop} here: into the plan, sown at its next sowing`,
+        plan: !C.fallow && !planted,
       }),
     );
     if (!C.fallow && grain(hh, crop) < (C.seed ?? 0))
@@ -328,9 +337,27 @@ function cropActs(i, facts) {
         k: `crop-${crop}`,
         icon: actIcon('no') + icon,
         n: '',
-        why: `${name}: no seed of it in the store now; a field takes ${C.seed} rations.`,
+        why: `${cap(crop)}: no seed of it in the store now; a field takes ${C.seed} rations.`,
         chip: false,
       });
+  }
+  const plan = st.plans.households.get(hh.id),
+    idea = plan && plan.idea,
+    mine =
+      idea &&
+      (idea.verb === 'rotation' ||
+        (idea.verb === 'courses' && (idea.args.a === i || idea.args.b === i)) ||
+        (idea.verb === 'sowOutOfTurn' && idea.args.tile === i));
+  if (mine) {
+    const R = VB['sim/crops'].ROTATIONS,
+      words =
+        idea.verb === 'rotation'
+          ? [`Take ${R[idea.args.rotation].label}`, `Your rule would farm ${R[idea.args.rotation].label}`]
+          : idea.verb === 'courses'
+            ? ['Swap rest', 'Your rule would rest the poorer of two fields and sow the better']
+            : [`Plant ${idea.args.crop}`, `Your rule would sow ${idea.args.crop} here out of turn`];
+    out.push(act({ hud: 'idea' }, actIcon('offer'), words[0], { group: 'crop', say: `Suggested: ${words[1]}` }));
+    facts.push({ k: 'idea', icon: actIcon('offer'), n: '', why: `Suggested: ${words[1]}.`, chip: false });
   }
   return out;
 }
@@ -546,8 +573,9 @@ function placeView(i, id, hh, f) {
       `Nothing in the plan sees to it, and ${fmtDays(gap.days)} ${gap.days === 1 ? 'is' : 'are'} left: ${gap.deadline.what}.`,
       { n: String(Math.max(0, gap.days)), cls: 'v2', label: `Nothing planned: ${fmtDays(gap.days)} left` },
     );
+  const cropOffered = acts.some((a) => a.group === 'crop' && a.data.hud === 'sowturn'); // a field's Plant <crop> stands for Plant
   for (const c of open)
-    if (why.get(c) !== null && K.GOALS[c].at(st, hh.id, i))
+    if (why.get(c) !== null && K.GOALS[c].at(st, hh.id, i) && !(c === 'plant' && cropOffered))
       say(
         `nochain-${c}`,
         actIcon('no') + TILE_CHAINS[c].icon(),
@@ -566,15 +594,21 @@ function placeView(i, id, hh, f) {
       },
     );
   // a chain of the plan first, the tile's main act; then its jobs, then what else it offers
-  const chainActs = chains.map((c, k) =>
-    act({ hud: 'chain', chain: c }, TILE_CHAINS[c].icon(), TILE_CHAINS[c].short || TILE_CHAINS[c].name, {
-      group: 'land',
-      say: `${offer(c)}: one task of the plan, ${TILE_CHAINS[c].done}`,
-      go: !k,
-      plan: true,
-      recipe: actRecipe(c, {}, chainHours(c, i), tripLegs(i, givesLoad(c) ? 1 : 0)),
-    }),
-  );
+  const fieldCrop = fi >= 0 && !VB['sim/crops'].CROPS[f.fields[fi].crop].fallow ? f.fields[fi].crop : null, // a field's Plant names its crop (Kim, 15 Dec)
+    chainActs = chains.map((c, k) =>
+      act(
+        { hud: 'chain', chain: c },
+        c === 'plant' && fieldCrop ? u2CropIcon(fieldCrop) : TILE_CHAINS[c].icon(),
+        c === 'plant' && fieldCrop ? `Plant ${fieldCrop}` : TILE_CHAINS[c].short || TILE_CHAINS[c].name,
+        {
+          group: 'land',
+          say: `${offer(c)}: one task of the plan, ${TILE_CHAINS[c].done}`,
+          go: !k,
+          plan: true,
+          recipe: actRecipe(c, {}, chainHours(c, i), tripLegs(i, givesLoad(c) ? 1 : 0)),
+        },
+      ),
+    );
   if (chains.length) for (const a of jobActs) a.go = false;
   acts.unshift(...chainActs, ...jobActs);
   if (here) acts.push(act({ hud: 'drop', id: here.id }, actIcon('no'), 'Give up', { say: 'Give this work up' }));

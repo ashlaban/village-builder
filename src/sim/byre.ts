@@ -464,10 +464,9 @@ function saltDone(st: State, hh: Household) {
   if (salted > 0) Stores.put(st, hh, 'salt meat', salted, 'salting');
   if (smoked > 0) Stores.put(st, hh, 'smoked meat', smoked, 'salting');
 }
-// The hay household hh's barn would lose today with no barn standing: by hay's keeping (sim/goods), tiers of the herds' winter; mown hay
+// The hay household hh's barn would lose today with no barn standing: by hay's keeping (sim/goods), a share a year of all held; mown hay
 // still on a meadow is untouched (VB-159). One reckoning for the doing (spoilHay) and the head's weighing of a barn (sim/projectmenu).
-const hayLoss = (st: State, hh: Household) =>
-  Stores.heldOf(hh, 'hay') > 0 ? dayLoss(st, 'hay', Stores.heldOf(hh, 'hay'), winterNeed(st, hh)) : 0;
+const hayLoss = (st: State, hh: Household) => dayLoss(st, 'hay', Stores.heldOf(hh, 'hay'));
 // Barn hay spoils by winters of the animals now; BUILD.barn.loss as much on a farm with a barn (VB-255; the hay only, VB-1898).
 function spoilHay(st: State, hh: Household) {
   let lost = hayLoss(st, hh);
