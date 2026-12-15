@@ -62,6 +62,7 @@ function setUp() {
 const told = (st, kind) => st.record.some((e) => e.kind === kind);
 // 1. the stake: a site, nobody moved, no household nor village made
 const { st, m, sib, s } = setUp();
+const plan = Sites.planOf(st, s); // its plot plan, its hours kept after the move
 const villages = st.villages.length,
   households = st.households.length,
   home = m.household;
@@ -113,15 +114,15 @@ for (let d = 0; d < 2 * Sim.YEAR_DAYS && moved === null; d++) {
   if (
     st.sites.length &&
     s.stage === 'building' &&
-    s.plot.open === VB['sim/cottageplan'].COTTAGE.length - 1 &&
+    Sites.plotOf(st, s).open === VB['sim/cottageplan'].COTTAGE.length - 1 &&
     !waited
   ) {
     VB['sim/controller'].attach(st, m.id).auto = false;
-    // the roof's job ends (sim/sites finish, as sim/kinds joins it): it is roofed and told, and the move is tried
-    VB['sim/kinds'].KINDS.roof.done(st, { siteId: s.id, cottage: true, kind: 'roof' });
+    // the roof's job ends (its plot's, sim/expansion finishStep, as sim/kinds joins it): it is roofed and told, and the move is tried
+    VB['sim/kinds'].KINDS.roof.done(st, { plot: Sites.planOf(st, s), cottage: true, kind: 'roof' });
     Sim.advance(st, 48);
     const row = VB['sim/decisions'].decisionsOf(st, m.id).find((x) => x.key === 'move');
-    check(st.sites.length && m.household === home && row && row.args.way === 'land', 'roofed, the played leader waits');
+    check(st.sites.length && m.household === home && row && row.args.way === 'plot', 'roofed, the played leader waits');
     const r = VB['sim/commands'].issue(st, {
       actor: m.id,
       verb: 'choose',
@@ -135,10 +136,7 @@ for (let d = 0; d < 2 * Sim.YEAR_DAYS && moved === null; d++) {
   }
 }
 check(waited, 'the played leader was asked');
-check(
-  moved !== null,
-  `the party moves (site at ${s.stage}, steps ${s.plot.places.map((t) => t.i)}, stage ${s.plot.open})`,
-);
+check(moved !== null, `the party moves (site at ${s.stage})`);
 check(
   st.households.length === households + 1 && m.household !== home && st.households[m.household].holder === m.id,
   'the household is founded at the move, the leader its head',
@@ -148,8 +146,8 @@ const f = st.farmsteads[st.households[m.household].farmstead];
 check(f && f.rung !== 'shelter' && !f.shelter, 'its cottage stands: no booth, no shelter');
 for (const k of ['siteRoofed', 'left']) check(told(st, k), `the ${k} is told`);
 check(
-  Object.values(s.hours).reduce((a, b) => a + b, 0) > 100,
-  `the party worked at the site (${JSON.stringify(s.hours)})`,
+  Object.values(plan.hours).reduce((a, b) => a + b, 0) > 100,
+  `the party worked at the site (${JSON.stringify(plan.hours)})`,
 );
 bad = checkState(st);
 check(!bad.length, `invariants after the move: ${bad.slice(0, 3).join('; ')}`);
@@ -261,7 +259,7 @@ console.log(`  moved on day ${moved}; at most ${lodged} lodged; saves at ${Objec
     { SETTLE } = VB['sim/rules'],
     s7 = t.s;
   for (let d = 0; d < 6; d++) Sim.advance(t.st, 24);
-  s7.hours[t.m.id] = 40;
+  Sites.planOf(t.st, s7).hours[t.m.id] = 40;
   const house = s7.house,
     farms = t.st.farmsteads.length;
   for (const id of [t.m.id, t.sib.id]) killPawn(t.st, id, 'killed');
@@ -292,8 +290,10 @@ console.log(`  moved on day ${moved}; at most ${lodged} lodged; saves at ${Objec
     { killPawn } = VB['sim/lifecycle'],
     s8 = t.s,
     farms = t.st.farmsteads.length;
-  for (const tr of s8.plot.places) tr.i = tr.steps.length;
-  s8.plot.open = 3;
+  const plan8 = Sites.planOf(t.st, s8);
+  for (const tr of plan8.steps[0].places) tr.i = tr.steps.length;
+  plan8.open = plan8.steps.length - 1;
+  plan8.steps[plan8.open].done = plan8.steps[plan8.open].hours;
   s8.stage = 'roofed';
   Sites.end(t.st, s8, 'the party is gone');
   const f = t.st.farmsteads[farms];

@@ -48,6 +48,7 @@ import * as Targets from './targets.ts';
 import { wantsStone as wantsQuern, hewable as hewableQuern } from './quern.ts';
 import * as Whet from './whetstone.ts';
 import * as M_sim_ironwork from './ironwork.ts';
+import * as Memorial from './memorial.ts';
 import { keptDone } from './progress.ts';
 import { farmTimber, wallsOf } from './cottageplan.ts';
 import { plotTimber } from './expansion.ts';
@@ -95,9 +96,13 @@ export type BoothPlan = ProjectPlan & { booth: number; tile: number; guests: num
 const isBooth = (plan: ProjectPlan): plan is BoothPlan => plan.what === 'booth';
 
 // The load the household's heap lacks for a thing it wants (VB-743 beside the quern): the quern's first, then a whetstone's, then a
-// grindstone's; `hewable` tells whether a rock is one it can be had of.
+// grindstone's, a bloomery's, a memorial stone's (any rock: sim/memorial); `hewable` tells whether a rock is one it can be had of.
 const wantsStone = (st: State, hh: Household) =>
-  wantsQuern(st, hh) || Whet.wantsCut(st, hh) || Whet.wantsHew(st, hh) || bloomStone(st, hh);
+  wantsQuern(st, hh) ||
+  Whet.wantsCut(st, hh) ||
+  Whet.wantsHew(st, hh) ||
+  bloomStone(st, hh) ||
+  Memorial.wantsLoad(st, hh);
 // Whether household hh gathers stone for a bloomery (sim/ironwork BLOOM.gather, Proposed): on a farm of its own with none standing or
 // under way, holding the ore of a bloom and wanting iron (its tools worn by half a mending, or a target above the mending's need, as
 // sim/ironwork's own test to begin one), with less stone free than a bloomery takes.
@@ -111,7 +116,8 @@ function bloomStone(st: State, hh: Household) {
   if (Stores.heldOf(hh, 'stone') - Stores.reserved(st, hh, 'stone') >= I.BLOOM.stone || !I.wants(st, hh)) return false;
   return I.condition(hh) < 1 - I.TOOLS.mend / 2 || Targets.target(st, hh, 'iron') > I.mendingNeed(hh) + 1e-9;
 }
-// The test of a rock a quarried load is for: the quern's while one is wanted, else the whetstone's, else the grindstone's; null for none.
+// The test of a rock a quarried load is for: the quern's while one is wanted, else the whetstone's, else the grindstone's, else a memorial
+// stone's (sim/memorial carvable); null for none.
 const hewTest = (st: State, hh: Household) =>
   wantsQuern(st, hh)
     ? hewableQuern
@@ -119,7 +125,9 @@ const hewTest = (st: State, hh: Household) =>
       ? Whet.cuttable
       : Whet.wantsHew(st, hh)
         ? Whet.hewable
-        : null;
+        : Memorial.wantsLoad(st, hh)
+          ? Memorial.carvable
+          : null;
 
 // Design (Land and ecology, Timber; Agreed, Kim, 10 Nov): a cottage's walls take BUILD.timber loads (six trees, 3 loads a tree as a firewood
 // trip's); a plot's felled tiles give their trees as its wood (sim/expansion, plot.wood); a cottage or booth short of it fells the rest in
@@ -723,7 +731,7 @@ const barnStage_ = (verb: string, go: string, name: string, label: string, anim:
   done: barnStage,
 });
 // The job kinds of building (sim/kinds takes them in). The cottage's stages: a plot's (j.plot) posted by sim/kinds' plotWork and
-// finished by sim/expansion's plotted, a site's (j.siteId) posted by sim/sites (siteWork, farmWork: a farm's own, VB-1937) and finished there.
+// finished by sim/expansion's plotted, as a site's (a settlers' plot, a farm's own cottage) posted by sim/sites (siteWork, farmWork, VB-1937).
 // the cottage's row of hours (BUILD.house, VB-2164), and the hours of one timber trip: its timber phase over its trips
 const ROW = BUILD.house.cottage,
   TRIP_HOURS = ROW.timber / (BUILD.timber / ECON.woodPerTrip);
@@ -737,7 +745,7 @@ const stage = (verb: string, go: string, name: string, label: string, anim: stri
   hands: Infinity,
   type: 'wood',
   craft: 'building', // every phase of a house alike (Kim, 14 Dec 2026; VB-360's skill)
-  done: () => {}, // a site's (j.siteId) ends in sim/sites' finish, a plot's in sim/expansion's plotted
+  done: () => {}, // a plot's or a site's (j.plot) ends in sim/expansion's plotted
   urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (j.shelter ? U.shelter : U.other),
   available: () => {}, // posted by sim/sites (farmWork, siteWork) and sim/expansion (plotWork)
 });
@@ -1235,6 +1243,9 @@ Methods.trip(KINDS.quarry, 'stone', {
   deliver: stoneHome,
 });
 // the timber and the grain left lying, brought home on a cart where one is free and the pile is more than a back load (VB-1814)
+// the timber of the owner's left lying, in loads: the plan's reckoning of its trips (sim/estimate tripsOf)
+KINDS.leftTimber.carried = (st: State, j: Job) =>
+  (Lying.ownedPiles(st, j.owner) || []).reduce((n, l) => n + (l.kind === 'leftTimber' ? l.n : 0), 0);
 Methods.bring(KINDS.leftTimber, 'leftTimber', {
   cart: true,
   back: TRAVEL.load,

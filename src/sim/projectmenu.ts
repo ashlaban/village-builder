@@ -23,7 +23,7 @@ import * as Facilities from './facilityrecords.ts';
 import { outbuildingWhy } from './outbuildings.ts';
 import { storehouseWhy, grainLoss } from './storehouse.ts';
 import { dailyNeed } from './hunger.ts';
-import { tierOf, turnWhy } from './rotations.ts';
+import { tierOf, turnWhy, inWindow } from './rotations.ts';
 import { pickField, freesFields } from './fieldplans.ts';
 import { pickMeadow } from './meadows.ts';
 import { hayLoss } from './byre.ts';
@@ -274,7 +274,7 @@ function tryCrop(st: State, hh: Household, f: Farmstead, A: Aim, c: Cal) {
     return true;
   }
   const fields = [...f.fields].sort((x, y) => (CROPS[y.crop].fallow ? 1 : 0) - (CROPS[x.crop].fallow ? 1 : 0)),
-    fd = fields.find((q) => turnWhy(st, f, hh, q.tile, k, c) === null && !q.turn);
+    fd = inWindow(k, c) ? fields.find((q) => turnWhy(st, f, hh, q.tile, k, c) === null && !q.turn) : undefined; // sown now: its window open
   if (!fd) return false;
   const done =
     issue(st, {

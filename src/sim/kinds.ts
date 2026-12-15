@@ -28,7 +28,6 @@ import * as Fieldwork from './fieldwork.ts';
 import { doneOf } from './progress.ts';
 import * as Expansion from './expansion.ts';
 import * as Commons from './commons.ts';
-import * as M_sim_sites from './sites.ts';
 // ranks, and holds the order in which sim/jobs asks the kinds' rules (ASK). A kind's record lives with its domain (VB-418). It joins
 //   the goal kinds likewise (GOALS, VB-1777: a task at a tile carried through several steps, for any pawn) and reads them (goalSteps)
 
@@ -77,6 +76,11 @@ import * as M_sim_sites from './sites.ts';
 //   first: a kind that heads the list of the member best fit for it when the day is allotted (the water; VB-1582). The hours of its
 //   trip besides its work and what its hand takes as it sets out are its method's go step's (`trip`, `setOut`: sim/methods, VB-1821).
 //   together: worked by all together (VB-120: a work day): a bid does not fall for the hands already at the job (MATCH.join, sim/fit).
+//   loads(st, j): the loads a job that goes on load after load until its goal is met still wants, the one under way counted: each its
+//   kind's hours of work, and for a kind that carries home a walk home laden and out again (sim/estimate; Kim, 14 Dec: the plan counts
+//   every step). Absent: one, or one a trip where the kind says what it carries;
+//   carried(st, j): what a job that carries load after load home still has to carry, in TRAVEL's units of a load: the trips it takes are
+//   that over the household's best cart's load, else a back load (sim/estimate tripsOf); tripMost: the most a trip takes up (the hay's).
 //   norm(st, j): the job's hours for a normal crop, where its hours go by the crop's size (reap, thresh): what a head that does not
 //   reckon with the size estimates (sim/estimate, VB-476).
 // ---- the rules shared by the kinds a module posts together; each names its jobs' kinds ----
@@ -144,6 +148,9 @@ export type JobKind = {
   when?: (st: State, holder: any, c: Cal) => boolean;
   norm?(st: State, j: Task): number;
   need?: (...a: any[]) => any;
+  loads?(st: State, j: Job): number;
+  carried?(st: State, j: Job): number;
+  tripMost?: number;
   rhythm?: Rhythm;
   draw?: (st: State, j: Job) => any;
   words?: (st: State, j: Job) => any;
@@ -492,7 +499,6 @@ function joinKinds() {
   const F: Record<string, JobKind> = Commons.common(Fieldwork.KINDS);
   for (const k of Object.keys(F)) if (KINDS[k]) KINDS[k] = F[k];
   Object.assign(KINDS, Expansion.plotted(KINDS)); // a plot's step ends in its finish, through its kind's `done` (sim/expansion, VB-1821)
-  Object.assign(KINDS, M_sim_sites.sited(KINDS)); // a site's step ends in its finish, as a plot's (sim/sites, VB-787)
   // every kind that declares no methods of its own is work done at its site (sim/methods labour, VB-1750: no kind runs on the phases); an
   // indoor kind's work stands by the door of its house (as sim/agents' doorSpot)
   for (const k in KINDS) {

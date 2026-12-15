@@ -64,3 +64,50 @@ Same 8 islands, 10 game years, on main 9593b74. GitHub runs 49219961927, 4922112
 | fields | 2,606 | 2,538 | 2,545 | 2,645 |
 | hungry days | 662 | 670 | 664 | 685 |
 | villages lived in | 136 | 129 | 132 | 137 |
+
+## A settlers' site as a plot plan (14 Dec 2026)
+
+Step 4, PR 2 of "One way to a new farm". GitHub run 49355324582: populous small, seeds 1 2 3 5 7 9 11 42, 10 years, summed;
+main d6153fc against the branch.
+
+| | main | branch |
+|---|---|---|
+| living | 3,429 | 3,412 |
+| households | 707 | 693 |
+| hungry days | 534 | 485 |
+| villages lived in | 144 | 149 |
+| sites staked | 137 | 125 |
+| parties moved (left) | 68 | 74 |
+| sites given up | 46 | 30 |
+| plots begun | 301 | 285 |
+| fields | 2,639 | 2,626 |
+
+Fewer sites staked (a site now counts among its village's plots under way), more of them finished and moved into, fewer given
+up; the rest within noise.
+
+## One move-in for every new farm (14 Dec 2026)
+
+Step 4, PR 3 of "One way to a new farm". GitHub run 49373542151: populous small, seeds 1 2 3 5 7 9 11 42, 10 years, summed;
+main 25006bb against the branch.
+
+| | main | branch |
+|---|---|---|
+| living | 3,412 | 3,354 |
+| households | 693 | 716 |
+| hungry days | 485 | 435 |
+| villages lived in | 149 | 149 |
+| sites staked | 125 | 125 |
+| parties moved (left) | 74 | 78 |
+| sites given up | 30 | 28 |
+| new cottages moved into (cottage) | 1,091 | 1,111 |
+| village.plots records (settled farms now kept too) | 231 | 325 |
+
+Plots now ask food to the harvest (42 days) rather than a winter's (12 days), which they meet from stakes and gifts; settlers
+now take a cow and two ewes when the old home can spare them. Households +3%, living -1.7%, hunger -10%.
+
+## A farm's own cottage as a plan (step 4 of "One way to a new farm", PR 4)
+
+Run 49437414502 (populous, 8 islands, 10 years, main 9d7d6d1 vs branch): identical on every seed and every count
+(living 3368, households 704, hungry days 488, sites staked 119, fields 2675). Populous islands start with cottages, so no farm
+builds its own; a solo start does: seeds 1, 2, 3, 7 for 3 years locally (tools: a short solo script), main and branch give the same
+roof day (55, 93, 70, 55), hunger and fields. The change moves where the cottage's steps are kept, not how they are worked.

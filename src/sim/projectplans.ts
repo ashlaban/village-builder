@@ -182,7 +182,9 @@ function review(
 // a farm's own cottage is its site's (sim/sites, VB-1937), kept with the farm for the household that comes.
 const dropAll = (st: State, type: PartyKind, id: number) => {
   for (const plan of [...projectsOf(st, type, id)])
-    if (plan.what === 'plot' && type === 'household')
+    if (plan.siteNo !== undefined)
+      continue; // a settlers' plot goes with its leader to its next household (sim/sites siteWork hands it on)
+    else if (plan.what === 'plot' && type === 'household')
       issue(st, {
         actor: null,
         verb: 'plotToVillage',
@@ -223,6 +225,7 @@ on('projectHanded', 'sim/projectplans', (st: State, d) => {
   plan.holder = { type: d.type, id: d.id };
   if (!P[d.type].has(d.id)) P[d.type].set(d.id, []);
   P[d.type].get(d.id).push(plan);
+  if (d.type === 'household' && plan.what === 'plot') P.heirPlots.push(plan); // a settlers' plot to its leader's next household
   Steps.link(st, plan);
 });
 // A village gives up a cleared plot nobody came for (sim/expansion, VB-646): the plan goes, its reservations released.

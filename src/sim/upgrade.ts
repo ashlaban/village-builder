@@ -73,8 +73,8 @@ const farmOf = (st: State, hid: number | null) => {
 // 'build': what a project's step spends); the loads taken. Only for a cottage the upgrade task began: an unplayed household's timber
 // home is its firewood, cut at the house as before.
 function homeTimber(st: State, hh: Household, s: FarmSite) {
-  if (s.plot.open > WALLS) return 0;
-  const walls = M_sim_sites.wallsOf(s),
+  if (M_sim_sites.plotOf(st, s).open > WALLS) return 0;
+  const walls = M_sim_sites.wallsOf(st, s),
     n = Math.min(Stores.heldOf(hh, 'timber'), Projects.lacks(walls, BUILD.timber));
   if (!(n > 0)) return 0;
   const got = Stores.take(st, hh, 'timber', n, 'build');
@@ -218,16 +218,18 @@ const upgrade = {
       return f.rung === 'shelter' || f.rung === 'timber' ? [] : makingSteps(st, f, hh, 'timberhouse', project);
     if (f.rung !== 'shelter') return [];
     const Sites = M_sim_sites,
-      tr = p ? p.plot.places[0] : { tile: f.house, kind: 'house', steps: Sites.houseSteps(st, f.house), i: 0 },
+      plot = p ? Sites.plotOf(st, p) : null,
+      tr = plot ? plot.places[0] : { tile: f.house, kind: 'house', steps: Sites.houseSteps(st, f.house), i: 0 },
       clearing = tr.steps
         .slice(tr.i)
         .map((k: string, n: number) => ({ kind: k, hours: M_sim_expansion.stepHours(st, { ...tr, i: tr.i + n }) })),
-      list = [...clearing, ...(p ? p.plot.steps.slice(p.plot.open) : cottageSteps(f.house))],
-      lack = p
-        ? p.plot.open > WALLS
-          ? 0
-          : Projects.lacks(Sites.wallsOf(p), BUILD.timber)
-        : Math.max(0, BUILD.timber - Stores.heldOf(hh, 'timber')),
+      list = [...clearing, ...(plot ? plot.steps.slice(plot.open) : cottageSteps(f.house))],
+      lack =
+        p && plot
+          ? plot.open > WALLS
+            ? 0
+            : Projects.lacks(Sites.wallsOf(st, p), BUILD.timber)
+          : Math.max(0, BUILD.timber - Stores.heldOf(hh, 'timber')),
       key = `timber:s${p ? p.id : st.siteSeq}`,
       out: GoalStep[] = [];
     for (const s of list) {

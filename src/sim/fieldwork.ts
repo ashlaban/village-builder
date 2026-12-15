@@ -1,7 +1,7 @@
 // @sys sim/fieldwork [material]: the job kinds of a farm's fields and their goals (plant, harvest; VB-1777): hoeing, sowing, reaping,
 import type { Goal, MethodView } from './methods.ts';
 import type { GoalKind, JobKind } from './kinds.ts';
-import type { Farmstead, Field, Household, Job, State, Agent, Village } from '../types.ts';
+import type { Farmstead, Field, Household, Job, State, Agent, Village, PawnTask } from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -719,6 +719,8 @@ Methods.carry(KINDS.haul, 'haul', {
   met: (st: State, g: Goal) =>
     g.job.field.stage !== 'stooks' && !lyingFor(st, st.households[g.job.owner.id], g.job.field),
 });
+// the sheaves the stooks still standing hold, in loads: the plan's reckoning of its trips (sim/estimate tripsOf)
+KINDS.haul.carried = (st: State, j: Job) => (j.field.stage === 'stooks' ? j.field.held : 0);
 Object.assign(KINDS.haul, {
   places: { barn: (st: State, g: Goal, v: MethodView) => (g.job.common ? g.job.dest : v.storeOf(st, g.owner)) },
   can: { source: (st: State, g: Goal) => stooks(g) > 0, cartPays: (st: State, g: Goal) => stooks(g) > TRAVEL.load },
@@ -795,18 +797,27 @@ const plant: GoalKind = {
   project: fieldProject,
   kinds: ['fell', 'grub', 'clear', 'break', 'plow', 'sow'],
   which: ['sown', 'closed', 'fallow', 'gone'],
-  at: fieldAt,
+  // a task planned once this year's sowing has shut waits for the next (Kim, 14 Dec: Plant on stubble at any time): it keeps the end
+  // of the sowing it aims at (sowBy, game hours), so that it leaves as `closed` only once that one has shut too
+  args: (g, st: State, id: number) => {
+    const hid = st.pawns[id].household;
+    if (hid === null) return {};
+    const where = fieldAt(st, hid, g.plant) || { f: farmsOf(st, hid)[0] || null },
+      crop = plantCrop(st, hid, where);
+    if (!sowable(crop) || !shut(st, crop)) return {};
+    const win = sowWindow(st, crop);
+    return win ? { sowBy: win.close } : {};
+  },
+  at: (st: State, hid: number, tile: number, task?: PawnTask) => {
+    const where = fieldAt(st, hid, tile);
+    return where && task && task.sowBy !== undefined ? { ...where, sowBy: task.sowBy } : where;
+  },
   none: (tile: number) => `there is no field of the household's nor a field project at ${tile}`,
-  // a field not yet sown this year with its sowing window not shut
+  // a field not yet sown this year; once this year's sowing has shut, the task waits for the next
   why: (st: State, { fd }, tile: number) => {
     if (!sowable(fd.crop)) return `the field at ${tile} lies ${fd.crop} this year`;
     if (!isOpen(fd))
       return SOWN.includes(fd.stage) ? `the field at ${tile} is sown` : `the field at ${tile} is ${fd.stage}`;
-    if (shut(st, fd.crop)) {
-      // when planting opens again: with the year as shown, at winter II (SHOWN_DOY; Kim, 2 Dec: say when it opens)
-      const n = (SHOWN_DOY - cal(st.t).doy + YEAR_DAYS) % YEAR_DAYS || YEAR_DAYS;
-      return `the ${fd.crop} sowing is over for this year; planting for the next opens in ${n} ${n === 1 ? 'day' : 'days'}, at winter week II`;
-    }
     return null;
   },
   // after a project, the hoeing and the sowing of the crop the new field would take; a field's hoeing (in stubble) and sowing; the
@@ -828,11 +839,11 @@ const plant: GoalKind = {
     }));
   },
   // sown; this year's window shut with it unsown; the field made lies fallow
-  gone: (st: State, { fd }) => {
+  gone: (st: State, { fd, sowBy }) => {
     if (SOWN.includes(fd.stage)) return 'sown';
     if (!sowable(fd.crop)) return 'fallow';
     if (!isOpen(fd)) return 'gone';
-    return shut(st, fd.crop) ? 'closed' : null;
+    return shut(st, fd.crop) && !(sowBy !== undefined && st.t <= sowBy) ? 'closed' : null;
   },
   deadline: (st: State, hid: number, where) => {
     const crop = plantCrop(st, hid, where),

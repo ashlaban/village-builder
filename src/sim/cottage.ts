@@ -10,7 +10,6 @@ import { makeFarmstead } from './layout.ts';
 import { personEvent, log, fullName, atHousehold } from './records.ts';
 import { wallsOf, COTTAGE } from './cottageplan.ts';
 import { landed, goesWith } from './holding.ts';
-import { reckonWood } from './territory.ts';
 import { startHerd, payInAnimals } from './droving.ts';
 import * as Stores from './stores.ts';
 import * as Obligations from './obligations.ts';
@@ -19,11 +18,14 @@ import { shareWood } from './building.ts';
 import { heldOf, settle } from './heirland.ts';
 import { foundHousehold } from './membership.ts';
 import { newHouse } from './house.ts';
+import { siteWell } from './wells.ts';
+import { reckonWood, woodTaken } from './territory.ts';
 import { costChanged } from './routes.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
     founding: { plot: ProjectPlan };
+    siteSettled: { site: number };
   }
 }
 
@@ -71,7 +73,45 @@ function raiseFarm(st: State, house: number, fields: number[], v: Village) {
 }
 // `start`: the grain those who move bring beyond their stakes, made up from their old homes (sim/farmclaims provisions), with where
 // each part lies (sim/moving's plot way); none for a torp granted.
-type Start = { grain?: Record<string, number>; piles?: [number, number][] };
+// `members` and `followers`: its party (a settlers' plot's, sim/sites), else its holder's own (goesWith).
+type Start = { grain?: Record<string, number>; piles?: [number, number][]; members?: number[]; followers?: number[] };
+// The farm of plot `plot`'s cottage on tile `house`, raised in village v for `holder`: its first field where the plot has one, fresh where
+// broken on ground never farmed (VB-149); occupied, its house new, no fence yet.
+function newFarm(st: State, plot: ProjectPlan, v: Village, holder: Pawn, house: number) {
+  const fieldTr = plot.split ? null : plot.steps[0].places!.find((t) => t.kind === 'field'); // a plot begun before VB-1951, or a settlers' site
+  const f = raiseFarm(st, house, fieldTr ? [fieldTr.tile] : [], v);
+  if (fieldTr && fieldTr.fresh) f.fields[0].nutrients = SOIL.fresh;
+  // the first farm of a village founded with it (one with no farm yet) bears the village's name (Erikstorp), as a settler's did
+  f.name = !v.farmsteads.length ? v.name : farmName(st, v, f, holder);
+  f.state = 'occupied';
+  newHouse(st, f);
+  f.emptySince = null;
+  f.fence = null;
+  st.farmsteads.push(f);
+  return f;
+}
+// The move into farm f told: a settlers' party leaving its homes (`n` of them), or one's own into a new cottage.
+function movedIn(
+  st: State,
+  plot: ProjectPlan,
+  holder: Pawn,
+  f: Farmstead,
+  v: Village,
+  hh: Household,
+  n: number,
+  burnt: number,
+) {
+  personEvent(st, holder.id, 'moved', `Moved into the new farmstead ${f.name}`, false); // recorded below
+  const party = plot.siteNo !== undefined,
+    smoke = burnt > 0 ? `; ${Math.round(burnt)} loads of the plot's wood are burnt where they lie` : '',
+    more = n > 1 && party ? ` with ${n - 1} more` : '';
+  log(st, `${fullName(holder)} moves${more} into the new farmstead ${f.name} in ${v.name}${smoke}.`, {
+    kind: party ? 'left' : 'cottage', // a settlers' party leaves its homes (sim/sites)
+    pawn: holder.id,
+    ...(party ? { n } : {}),
+    ...atHousehold(st, hh),
+  });
+}
 function finishCottage(st: State, plot: ProjectPlan, start: Start = {}) {
   if (plot.to === undefined) throw new Error(`The plot ${plot.id} has no holder to move in`); // null is none yet; the old code crashed here
   plotToVillage(st, plot, plot.to);
@@ -92,16 +132,10 @@ function finishCottage(st: State, plot: ProjectPlan, start: Start = {}) {
   if (!tiles) throw new Error(`The cottage plan in ${v.name} has no places`); // the old code crashed on them here
   const houseTr = tiles.find((t) => t.kind === 'house');
   if (!houseTr) throw new Error(`The cottage plan in ${v.name} has no house tile`); // the old code crashed on it here
-  const house = houseTr.tile,
-    fieldTr = plot.split ? null : tiles.find((t) => t.kind === 'field'); // a plot begun before VB-1951 has its field; a new one has none (Kim, 27 Nov)
-  const f = raiseFarm(st, house, fieldTr ? [fieldTr.tile] : [], v);
-  if (fieldTr && fieldTr.fresh) f.fields[0].nutrients = SOIL.fresh; // broken on ground never farmed (VB-149)
-  f.name = farmName(st, v, f, holder);
-  f.state = 'occupied';
-  newHouse(st, f);
-  f.emptySince = null;
-  f.fence = null;
-  st.farmsteads.push(f);
+  const f = newFarm(st, plot, v, holder, houseTr.tile);
+  const members = start.members || goesWith(st, holder.id); // the start in life every way to a farm shares (sim/holding)
+  siteWell(st, f, v, members.length); // a site chosen for the well it means to dig (VB-1587)
+  woodTaken(st, f.house);
   if (plot.split) settle(st, plot, f); // its fields leave the farm they were split from (sim/heirland)
   v.farmsteads.push(f.id);
   v.plots.push({
@@ -116,25 +150,27 @@ function finishCottage(st: State, plot: ProjectPlan, start: Start = {}) {
     ...(plot.split ? { split: true } : {}), // by fields split off to an heir (VB-034)
   });
   emit(st, 'stepDone', { type: plot.holder.type, id: plot.holder.id, plan: plot }); // the roof on: the plan is finished (sim/plans)
-  const members = goesWith(st, holder.id), // the start in life every way to a farm shares (sim/holding)
-    from = new Set(members.map((id) => st.pawns[id].household));
+  const from = new Set(members.map((id) => st.pawns[id].household));
   // the plot's wood (VB-328): the new household's pile up to its winter goal, then the piles of those who worked the plot; the rest is burnt
   const left = Math.max(0, wallsOf(plot).wood || 0),
     mine = Math.min(left, ECON.woodWinter);
-  const hh = foundHousehold(st, f, members, holder.id, { stakes: true, unhomed: true, wood: mine, ...start });
+  const { grain, piles, followers } = start,
+    hh = foundHousehold(st, f, members, holder.id, {
+      stakes: true,
+      unhomed: true,
+      wood: mine,
+      grain,
+      piles,
+      followers,
+    });
   const burnt = shareWood(st, plot, left - mine);
   reckonWood(st, v); // a farm founded: the village's wood is reckoned again (VB-326)
   // a cow and two ewes from the old household, when that leaves it a cow and its winter hay (VB-140)
   const oldId = [...from].find((id): id is number => id !== null && id !== hh.id),
     oldHh = oldId === undefined ? null : st.households[oldId];
   if (oldHh && !oldHh.dissolved) startHerd(st, oldHh, hh);
-  personEvent(st, holder.id, 'moved', `Moved into the new farmstead ${f.name}`, false); // recorded below
-  const smoke = burnt > 0 ? `; ${Math.round(burnt)} loads of the plot's wood are burnt where they lie` : '';
-  log(st, `${fullName(holder)} moves into the new farmstead ${f.name} in ${v.name}${smoke}.`, {
-    kind: 'cottage',
-    pawn: holder.id,
-    ...atHousehold(st, hh),
-  });
+  movedIn(st, plot, holder, f, v, hh, members.length, burnt);
+  if (plot.siteNo !== undefined) emit(st, 'siteSettled', { site: plot.siteNo }); // its site ends (sim/sites)
 }
 // At the moving round: shares still owed are paid from the debtor farm's grain above its reserve (the seed and the winter's food).
 // The payment goes to the pawn's household, or to its stake while it has none. A walk over the open shares (sim/obligations), by the
@@ -213,7 +249,7 @@ function payShares(
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
 declare module '../types.ts' {
   interface VerbArgs {
-    finishCottage: { village?: any; grain?: any; piles?: any };
+    finishCottage: { village?: any; grain?: any; piles?: any; members?: number[]; followers?: number[] };
   }
 }
 register('finishCottage', {
@@ -228,7 +264,7 @@ register('finishCottage', {
     finishCottage(
       st,
       livePlots(st, st.villages[c.args.village]).find((p: ProjectPlan) => p.plot === c.target),
-      { grain: c.args.grain, piles: c.args.piles },
+      { grain: c.args.grain, piles: c.args.piles, members: c.args.members, followers: c.args.followers },
     ),
 });
 export { farmName, finishCottage, payOwed };

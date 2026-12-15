@@ -45,10 +45,12 @@ check(
   "the farm's own site: no leader, no field, no booth, being built",
 );
 check(
-  s.plot.steps.map((k) => k.kind).join() === 'foundation,walls,hearth,roof' &&
-    Sites.wallsOf(s).wood === 0 &&
-    s.plot.places[0].steps.length === 0,
-  `the site: the three stages, the walls with their wood, the meadow house tile with no step (${s.plot.places[0].steps})`,
+  Sites.plotOf(st, s)
+    .steps.map((k) => k.kind)
+    .join() === 'foundation,walls,hearth,roof' &&
+    Sites.wallsOf(st, s).wood === 0 &&
+    Sites.plotOf(st, s).places[0].steps.length === 0,
+  `the site: the three stages, the walls with their wood, the meadow house tile with no step (${Sites.plotOf(st, s).places[0].steps})`,
 );
 check(!checkState(st).length, `invariants with the site: ${checkState(st).slice(0, 3)}`);
 check(
@@ -77,7 +79,7 @@ check(
     fw[0].key === `site:s${s.id}.cottage` &&
     fw[0].kind === 'foundation' &&
     fw[0].site === f.house &&
-    fw[0].extra.siteId === s.id &&
+    fw[0].extra.plot === Sites.planOf(st, s) &&
     !fw[0].extra.party &&
     fw[0].owner === undefined,
   `farmWork posts the cottage's open stage as the household's (${fw.map((p) => p.key)})`,
@@ -92,7 +94,7 @@ const trips = () => {
   Bld.timberWork(st, null, null, cal(st.t), (key, site, extra) => out.push({ key, extra }));
   return out;
 };
-const walls = Sites.wallsOf(s);
+const walls = Sites.wallsOf(st, s);
 let t = trips();
 check(
   v.wood.length > 0 &&
@@ -104,18 +106,20 @@ check(Projects.timberOf(st, f).length === 0, 'not as a step carrying timber: no 
 
 // each job ends its own
 const job = (kind, site, extra = {}) => ({ kind, site, farm: f, owner: { type: 'household', id: hh.id }, ...extra });
-KINDS.walls.done(st, job('walls', f.house, { siteId: s.id, cottage: true }), hh);
-check(s.plot.open === 0, 'a stage that is not the open one ends nothing');
-KINDS.foundation.done(st, job('foundation', f.house, { siteId: s.id, cottage: true }), hh);
+KINDS.walls.done(st, job('walls', f.house, { plot: Sites.planOf(st, s), cottage: true, home: true }), hh);
+check(Sites.plotOf(st, s).open === 0, 'a stage that is not the open one ends nothing');
+KINDS.foundation.done(st, job('foundation', f.house, { plot: Sites.planOf(st, s), cottage: true, home: true }), hh);
 check(
-  s.plot.open === 1 && Projects.projectsOf(st, 'household', hh.id).includes(land) && land.open === 0,
+  Sites.plotOf(st, s).open === 1 && Projects.projectsOf(st, 'household', hh.id).includes(land) && land.open === 0,
   'the foundation laid: the walls open, the field untouched',
 );
 check(posts(VB['sim/tasks'].sharedRuleOf('sim/sites', 'farmWork')).length === 0, 'the walls wait for their timber');
 const nf = f.fields.length;
 KINDS.break.done(st, job('break', field), hh);
 check(
-  !Projects.projectsOf(st, 'household', hh.id).includes(land) && f.fields.length === nf + 1 && s.plot.open === 1,
+  !Projects.projectsOf(st, 'household', hh.id).includes(land) &&
+    f.fields.length === nf + 1 &&
+    Sites.plotOf(st, s).open === 1,
   'the field broken: its plan ends, the cottage goes on',
 );
 walls.wood = BUILD.timber + 2 * ECON.woodPerTrip;
@@ -123,13 +127,13 @@ check(
   posts(VB['sim/tasks'].sharedRuleOf('sim/sites', 'farmWork'))[0].kind === 'walls' && trips().length === 0,
   'its timber brought: the walls posted, no trip',
 );
-KINDS.walls.done(st, job('walls', f.house, { siteId: s.id, cottage: true }), hh);
-check(s.plot.open === 2 && walls.wood === 2 * ECON.woodPerTrip, 'the walls raised take their timber');
+KINDS.walls.done(st, job('walls', f.house, { plot: Sites.planOf(st, s), cottage: true, home: true }), hh);
+check(Sites.plotOf(st, s).open === 2 && walls.wood === 2 * ECON.woodPerTrip, 'the walls raised take their timber');
 const wood = hh.goods.wood,
   n = st.households.length;
-KINDS.hearth.done(st, job('hearth', f.house, { siteId: s.id, cottage: true }), hh);
-check(s.plot.open === 3, 'the hearth laid: the roof opens');
-KINDS.roof.done(st, job('roof', f.house, { siteId: s.id, cottage: true }), hh);
+KINDS.hearth.done(st, job('hearth', f.house, { plot: Sites.planOf(st, s), cottage: true, home: true }), hh);
+check(Sites.plotOf(st, s).open === 3, 'the hearth laid: the roof opens');
+KINDS.roof.done(st, job('roof', f.house, { plot: Sites.planOf(st, s), cottage: true, home: true }), hh);
 check(
   !f.rung && Sites.ofFarm(st, f.id) === null && !st.sites.includes(s) && st.households.length === n,
   'the roof on: the farm has its cottage, the site ends, nothing is founded',
@@ -142,11 +146,11 @@ const g = st.farmsteads[v.farmsteads[1]],
   gh = st.households[g.household];
 g.rung = 'shelter';
 const gs = Sites.farmSite(st, g);
-gs.plot.open = 1;
-Sites.wallsOf(gs).wood = 6;
+Sites.planOf(st, gs).open = 2; // the walls' stage open
+Sites.wallsOf(st, gs).wood = 6;
 VB['sim/projectplans'].dropAll(st, 'household', gh.id);
 check(
-  Sites.ofFarm(st, g.id) === gs && gs.plot.open === 1 && Sites.wallsOf(gs).wood === 6,
+  Sites.ofFarm(st, g.id) === gs && Sites.plotOf(st, gs).open === 1 && Sites.wallsOf(st, gs).wood === 6,
   'its household dissolved: the site stays with the farm',
 );
 const prev = g.household;

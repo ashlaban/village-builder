@@ -18,7 +18,13 @@ module.exports = function check(st, bad, $) {
         bad.push(`${at}: id against siteSeq ${st.siteSeq}`);
       // a farm's own site (VB-1937): its farm at its shelter, no leader, no party, no field, no booth, no stake, being built
       if (x.farm !== undefined) {
-        const f = st.farmsteads[x.farm];
+        const f = st.farmsteads[x.farm],
+          plan = Sites.planOf(st, x);
+        if (!plan) {
+          bad.push(`${at}: a farm's own site with no cottage plan`);
+          return;
+        }
+        x = { ...x, plot: Sites.plotOf(st, x) }; // its plan as a site's plot
         if (
           !f ||
           f.rung !== 'shelter' ||
@@ -28,7 +34,12 @@ module.exports = function check(st, bad, $) {
           x.field !== null
         )
           bad.push(`${at}: a farm's own site not of farm ${x.farm} at its shelter`);
-        if (x.booth !== null || x.stage !== 'building' || x.plot.places.length !== 1 || Sites.ofFarm(st, x.farm) !== x)
+        if (
+          x.booth !== null ||
+          x.stage !== 'building' ||
+          x.plot.places.length !== 1 ||
+          Sites.ofFarm(st, x.farm) !== st.sites[n]
+        )
           bad.push(`${at}: a farm's own site with a booth, stage ${x.stage}, or not in the index`);
         if (
           !(x.plot.open >= 0 && x.plot.open < VB['sim/cottageplan'].COTTAGE.length) ||
@@ -51,11 +62,13 @@ module.exports = function check(st, bad, $) {
         for (const t of [x.house, x.field])
           if (!(st.claims.get(t) || []).some((c) => c.by.type === 'pawn' && c.by.id === x.leader && c.why === 'site'))
             bad.push(`${at}: tile ${t} not staked by its leader`);
-      if (!STAGES.includes(x.stage) || (x.stage === 'roofed') !== Sites.roofed(x))
-        bad.push(`${at}: stage ${x.stage} against its cottage's ${x.plot.open}`);
+      // its plot a plot plan of its leader's household (step 4 of "One way to a new farm")
+      const plot = Sites.plotOf(st, x);
+      if (!STAGES.includes(x.stage) || (x.stage === 'roofed') !== Sites.roofed(st, x))
+        bad.push(`${at}: stage ${x.stage} against its cottage's ${plot.open}`);
       if (
-        !(x.plot.open >= 0 && x.plot.open <= VB['sim/cottageplan'].COTTAGE.length) ||
-        x.plot.places.some((tr) => !(tr.i >= 0 && tr.i <= tr.steps.length))
+        !(plot.open >= 0 && plot.open <= VB['sim/cottageplan'].COTTAGE.length) ||
+        plot.places.some((tr) => !(tr.i >= 0 && tr.i <= tr.steps.length))
       )
         bad.push(`${at}: its steps out of range`);
     });

@@ -700,7 +700,7 @@ register('rotation', {
   },
 });
 // sowOutOfTurn({tile, crop}): the field on `tile` bears `crop` this year in place of its course, and then goes on in its rotation
-// (VB-355; sim/fields' outOfTurn, its checks turnWhy: the field free, the crop's window open, a field's seed of it in the store).
+// (VB-355; sim/fields' outOfTurn, its checks turnWhy: the field free; sown at the crop's next sowing, Kim 15 Dec).
 // crop 'fallow' rests it a year; the field's own course puts it back to its turn.
 register('sowOutOfTurn', {
   name: 'Sow out of turn',

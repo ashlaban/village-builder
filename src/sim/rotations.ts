@@ -313,9 +313,10 @@ function rotationWhy(st: State, f: Farmstead, hh: Household, key: string) {
     : null;
 }
 const fieldAt = (f: Farmstead, tile: number) => f.fields.find((fd: Field) => fd.tile === tile);
-// Why the field of farm f on `tile` cannot bear `crop` (a crop of the table, or fallow: a year's rest) out of turn this year, or null:
-// the field is free (in stubble or hoed), the crop's sowing window is open today and the store holds a field's seed of it. Its own
-// course is a choice too, while it stands out of turn: back to its turn.
+// Why the field of farm f on `tile` cannot bear `crop` (a crop of the table, or fallow: a year's rest) out of turn, or null: the field
+// is free (in stubble or hoed). Its own course is a choice too, while it stands out of turn: back to its turn. The crop is chosen at
+// any time and sown at its next sowing, with the seed held then (Kim, 15 Dec): a head's rule that wants it sown now asks the window and
+// the seed itself (fieldsChoice, failedChoice, sim/projectmenu's trial).
 function turnWhy(st: State, f: Farmstead, hh: Household, tile: number, crop: string, c: Cal) {
   const fd = fieldAt(f, tile);
   if (!fd) return `${f.name} has no field on tile ${tile}`;
@@ -325,10 +326,7 @@ function turnWhy(st: State, f: Farmstead, hh: Household, tile: number, crop: str
       ? `the field is under ${fd.crop}: it is free when its crop is in`
       : 'the field is untended: it is reclaimed first';
   if (fd.crop === crop) return `the field bears ${crop} next as it is`;
-  const C = CROPS[crop];
-  if (C.fallow) return null;
-  if (!(c.season === C.sow[0] && c.sday >= C.sow[1] && c.sday <= C.sow[2])) return `${crop} is sown ${windowOf(crop)}`;
-  return Stores.grainOf(hh, crop) < C.seed ? noSeed(f, hh, crop) : null;
+  return null;
 }
 // A farm's field as its tile's card shows it (the page; VB-355): its crop and whether it stands out of turn, its rotation and step, what
 // is sown on it next and when, the seed its household holds of each crop, and, for its head, each rotation and each crop out of turn
@@ -417,6 +415,7 @@ export {
   swapWhy,
   rotationWhy,
   turnWhy,
+  inWindow,
   fieldView,
   usualRotation,
 };

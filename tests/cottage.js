@@ -62,7 +62,7 @@ for (const [i, kind, hours] of COTTAGE.map((k, i) => [i, k, COTTAGE_HOURS[k]])) 
     `stage ${i} is a ${kind} job of ${hours} h`,
   );
   check(st.farmsteads.length === farms, 'no farmstead before the roof');
-  X.finishStep(st, { plot, cottage: true });
+  X.finishStep(st, { plot, cottage: true, kind });
 }
 check(
   X.livePlots(st, v).includes(plot) && m.household !== null && st.farmsteads.length === farms,

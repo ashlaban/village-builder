@@ -15,7 +15,6 @@ import type {
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS, DAY, cal } from './rules.ts';
-import { says } from './methods.ts';
 import { CROPS } from './crops.ts';
 import { CHILD, MATCH, absentMask } from './roles.ts';
 import { on, emit } from './events.ts';
@@ -33,6 +32,8 @@ import * as Hands from './hands.ts';
 import { eligible } from './eligibility.ts';
 import { unbound, atWork, tileAt, travelling, tileHere } from './pose.ts';
 import * as Pastimes from './pastimes.ts';
+import { next as rnd } from './rng.ts';
+import { act } from './traits.ts';
 import { rateOf, attentionOf, doneOf } from './work.ts';
 import { release } from './agents.ts';
 import { planOf, heads, planOp, planFacade } from './plans.ts';
@@ -721,14 +722,13 @@ function leave(ctx: Lists, id: number | string, i: number) {
 // turn again; a task is given hands until they cover its work left as the head estimates it, each member up to its hours left (`cap`);
 // the pairs left over go on each member's list after.
 function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
-  const { est, cap, manned, given: first, due, heads } = ctx,
+  const { est, cap, manned } = ctx,
     spare: Pair[] = [];
   for (let i = 0; i < pairs.length; i++) {
     const pair = pairs[i],
       [s, id, j, k = 0] = pair,
       full = attentionOf(j) === 'full',
-      m = manned.get(j) || [0, 0],
-      K = KINDS[j.kind];
+      m = manned.get(j) || [0, 0];
     let left = 0;
     if (full) {
       const e = est.get(j);
@@ -742,8 +742,15 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
       continue;
     }
     const isHeld = HELD.has(j),
-      w = full ? M_sim_routes.crow(st, ctx.at.get(id), j.site) : 0;
-    if (m[1] >= KINDS[j.kind].hands || (full && (capOf(ctx, id) - w <= 1e-9 || m[0] >= left)) || (!full && m[1] > 0)) {
+      w = full ? M_sim_routes.crow(st, ctx.at.get(id), j.site) : 0,
+      // the walks home laden after the work, and out again between its loads (the water's trip, loads carried home), are hours of its
+      // hand's day too (VB-1582; Kim, 14 Dec: the plan counts every step), and it ends at home
+      L = full ? Estimate.homeLeg(st, j) : null;
+    if (
+      m[1] >= KINDS[j.kind].hands ||
+      (full && (capOf(ctx, id) - w - (L ? L.back : 0) <= 1e-9 || m[0] >= left)) ||
+      (!full && m[1] > 0)
+    ) {
       if (!isHeld) spare.push(pair); // a recurring task's hours are held by one hand, or none
       continue;
     }
@@ -753,32 +760,47 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
       continue;
     }
     const r = full ? Estimate.rateFor(st, H, id, j, m[1] === 0) : 0,
-      h = r > 0 ? Math.min(capOf(ctx, id) - w, (left - m[0]) / r) : 0;
-    // the hours of a trip beside its work (the water's walk) are hours of its hand's day too (VB-1582)
+      [h, walks] = r > 0 && L ? loadsIn(L, capOf(ctx, id) - w, (left - m[0]) / r) : [0, 0];
     const had = capOf(ctx, id);
-    const trip = says(K, 'trip'); // its method's go step's (VB-1821)
-    cap.set(id, Math.max(0, had - h - w - (trip ? trip(st, j) : 0)));
-    if (full && !isHeld && j.site !== null && j.site !== undefined && j.site >= 0) ctx.at.set(id, j.site);
+    cap.set(id, Math.max(0, had - h - w - walks));
+    if (full && !isHeld && j.site !== null && j.site !== undefined && j.site >= 0) ctx.at.set(id, L?.home ?? j.site);
     manned.set(j, [m[0] + h * r, m[1] + 1]);
-    // water first (VB-1582): the fetch heads the list of the member best fit for it. A task with a deadline today that waits
-    // unmanned goes first in its hand's list too, after a fetch, whatever its fit, and calls it (call)
-    const head = heads.get(id) || 0;
-    if (isHeld) {
-      // a recurring task's hours held at the list's head, before what is given by fit: it calls no one, and its window places it
-      heads.set(id, head + 1);
-      enter(ctx, id, head, j.key, null, had - capOf(ctx, id));
-      continue;
-    }
-    if ((K.rhythm?.first || pressing(st, j)) && !j.claims.length) {
-      heads.set(id, head + 1);
-      enter(ctx, id, head, j.key, null, had - capOf(ctx, id));
-    } else if (dueToday(st, j) && !j.claims.length && !due.has(id)) {
-      due.set(id, j);
-      enter(ctx, id, head, j.key, null, had - capOf(ctx, id));
-    } else given(ctx, id, j.key, s, had - capOf(ctx, id));
-    if (full && !first.has(id)) first.set(id, [s, j]);
+    place(st, ctx, id, j, s, had - capOf(ctx, id), isHeld, full);
   }
   for (const [s, id, j] of spare) further(ctx, id, j.key, s);
+}
+// Task j given member id for h hours, at fit s, placed on its list (man's last step): water first (VB-1582): the fetch heads the list of
+// the member best fit for it. A task with a deadline today that waits unmanned goes first in its hand's list too, after a fetch, whatever
+// its fit, and calls it (call); a recurring task's hours held at the list's head, before what is given by fit: it calls no one, and its
+// window places it. Else by its fit.
+function place(st: State, ctx: Ctx, id: number, j: Job, s: number, h: number, isHeld: boolean, full: boolean) {
+  const { heads, due, given: first } = ctx,
+    head = heads.get(id) || 0;
+  if (isHeld) {
+    heads.set(id, head + 1);
+    enter(ctx, id, head, j.key, null, h);
+    return;
+  }
+  if ((KINDS[j.kind].rhythm?.first || pressing(st, j)) && !j.claims.length) {
+    heads.set(id, head + 1);
+    enter(ctx, id, head, j.key, null, h);
+  } else if (dueToday(st, j) && !j.claims.length && !due.has(id)) {
+    due.set(id, j);
+    enter(ctx, id, head, j.key, null, h);
+  } else given(ctx, id, j.key, s, h);
+  if (full && !first.has(id)) first.set(id, [s, j]);
+}
+// The work hours and the walks beside them a member gives task j in `free` hours of its day, its walk out already counted, when its
+// work left is `work` hours of this hand (Kim, 14 Dec: never over-scheduled; the plan counts every step): a load at a time, each its
+// share of the work and its walk home laden, and out again for the next (sim/estimate homeLeg L); [work hours, walk hours]. A task of
+// one load, or none carried, gives what fits before its walk home.
+function loadsIn(L: ReturnType<typeof Estimate.homeLeg>, free: number, work: number): [number, number] {
+  if (L.n <= 1) return [Math.max(0, Math.min(free - L.back, work)), L.back];
+  const per = work / L.n,
+    cycle = per + L.back + L.out,
+    k = Math.min(L.n, Math.max(1, Math.floor((free + L.out + 1e-9) / cycle))),
+    h = Math.max(0, Math.min(k * per, free - k * L.back - (k - 1) * L.out));
+  return [h, k * L.back + (k - 1) * L.out];
 }
 // A task with a deadline today, whose hand is called: a kind due before the day is out (`late`, the cook), or a sowing whose season window
 // closes today (sim/windows windowEnd; VB-2121), which waits for no morning.
@@ -906,11 +928,20 @@ function slotCtx(st: State, day: HouseholdDay, members: Pawn[], cap: (id: number
     given: new Map(),
     due: new Map(),
     heads: new Map(),
-    at: new Map(members.map((p) => [p.id, tileHere(st, st.agents[p.id])])),
+    at: new Map(members.map((p) => [p.id, lastSite(st, day.lists[p.id]) ?? tileHere(st, st.agents[p.id])])),
     levied: new Set(
       members.filter((p) => p.household !== null && Levies.levied(st, st.households[p.household], p)).map((p) => p.id),
     ),
   };
+}
+// Where a member's list leaves it: the site of the last task of full attention in it with one (as man sets ctx.at), or null.
+function lastSite(st: State, list: string[] | undefined) {
+  for (let i = (list?.length ?? 0) - 1; i >= 0; i--) {
+    const t = st.jobs.get(list![i]);
+    if (t && !HELD.has(t) && attentionOf(t) === 'full' && t.site !== null && t.site !== undefined && t.site >= 0)
+      return t.site;
+  }
+  return null;
 }
 function slotIn(st: State, hh: Household, j: Job, c: Cal, force = false) {
   const plan = planOf(st, 'household', hh.id),
@@ -1655,7 +1686,36 @@ register('breach', {
     if (!unplanned(st, c.actor) && unbound(a)) Pastimes.ownTime(st, a);
   },
 });
+// ---- a member through its list early (Kim, 14 Dec) ----
+// @tunable AHEAD: the chance a member of middling diligence, through its day's list early, gets ahead (getAhead; Kim, 14 Dec: the more
+//   diligent the likelier: TRAITS.acts.diligence.ahead, 0.2 to 0.8)
+const AHEAD = 0.5;
+VB.counter(
+  'dayAhead',
+  "Members through their day's list early who chose to get ahead (sim/day getAhead): the draw taken, by diligence",
+);
+// Free member a of an automatic household, its list through in the working hours: by its diligence (AHEAD, on the
+// stream `work`), it gets ahead: it takes the task the head would give it next, as the day would weigh it now (weighDay, nothing written),
+// one no list of today's day holds and no hand has; else it practises its craft at home (the pastime `practise`). True when it did; else
+// its own time follows. An honest timetable lays no more than the day holds, so a member often finishes early (sim/estimate homeLeg).
+function getAhead(st: State, a: Agent, c: Cal) {
+  const p = st.pawns[a.id];
+  if (p.household === null || c.hour < WORK[0] || c.hour >= WORK[1] - 1 || !atLeast(st, p, 'youth')) return false;
+  const plan = planOf(st, 'household', p.household);
+  if (!plan || !plan.day || !plan.day.lists) return false;
+  VB.count.dayAhead++;
+  if (rnd(st.rng.work) >= AHEAD * act(st, a.id, 'diligence', 'ahead')) return false;
+  const lists = Object.values(plan.day.lists),
+    w = weighDay(st, st.households[p.household], c);
+  for (const [, id, j] of w.pairs) {
+    if (id !== a.id || j.claims.length || attentionOf(j) !== 'full' || HELD.has(j)) continue;
+    if (lists.some((l) => l.includes(j.key))) continue;
+    if (issue(st, workCommand(a.id, j.key, 'pawn')) === true) return true;
+  }
+  return issue(st, { actor: a.id, verb: 'pastime', target: 'practise', source: 'pawn' }) === true;
+}
 export {
+  getAhead,
   onNeedWeight,
   recurHolds,
   allot,

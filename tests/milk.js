@@ -88,15 +88,14 @@ check(hh.larder.length === 1 && Math.abs((hh.larder[0].until - st.t) / Sim.DAY -
   );
   check(Math.abs(L.larderOf(hh) - all) < 1e-9, `milk and butter ${L.larderOf(hh)} of ${all}`);
   check(Math.abs(hh.goods.salt) < 1e-9, `salt left ${hh.goods.salt} after salting the butter`);
-  // salted butter in store loses a yearly share by tiers of its need (HERD.butterLoss, as grain): a day at one need held loses the
-  // first tier's daily share
+  // salted butter in store loses a share a year of all that is held (HERD.butterLoss; Kim, 14 Dec 2026: no tier of need)
   const need = Y.butterNeedOf(st, hh, true),
-    q = 1 - Math.pow(1 - HD.butterLoss[0], 1 / Sim.YEAR_DAYS);
-  hh.goods.butter = need;
-  Y.spoilButter(st, hh);
+    q = 1 - Math.pow(1 - HD.butterLoss, 1 / Sim.YEAR_DAYS);
+  hh.goods.butter = 3 * need; // three winters' need loses the same share as one would
+  Y.spoilStores(st, hh);
   check(
-    Math.abs(hh.goods.butter - need * (1 - q)) < 1e-9,
-    `butter after a day's keeping ${hh.goods.butter} of ${need}`,
+    Math.abs(hh.goods.butter - 3 * need * (1 - q)) < 1e-9,
+    `butter after a day's keeping ${hh.goods.butter} of ${3 * need}`,
   );
   hh.goods.salt = 0;
   hh.goods.butter = 0;
@@ -178,6 +177,7 @@ const h2 = s2.households.find((h) => L.larderOf(h, 'milk') > 0);
 check(h2, 'no household with milk in the larder on a summer evening');
 if (h2) {
   const m0 = L.larderOf(h2, 'milk'),
+    b0 = L.larderOf(h2, 'butter'),
     g0 = Sim.grainOf(h2) + h2.goods.meals,
     need = dailyNeed(s2, h2),
     sp0 = h2.spoilt || 0,
@@ -186,7 +186,7 @@ if (h2) {
   const used = g0 - (Sim.grainOf(h2) + h2.goods.meals) - ((h2.spoilt || 0) - sp0); // grain that spoiled in store overnight is not eaten
   check(L.larderOf(h2, 'milk') < 1e-9, 'fresh milk left after the meal');
   // what meals do not cover is grain eaten uncooked, at 1 / ECON.uncooked a ration (VB-119, VB-327)
-  const rest = need - m0,
+  const rest = need - m0 - b0, // the larder's butter is eaten with it
     want = Math.min(meals0, rest) + Math.max(0, rest - meals0) / s2.ECON.uncooked;
   check(
     Math.abs(used - want) < 1e-6,
@@ -231,6 +231,8 @@ if (sh) {
   h3.pasture = null; // the rate itself: no crowded pasture's milk factor (VB-709; VB-351's run left this one grazed down)
   h3.larder = [];
   h3.goods.butter = 0;
+  h3.goods['salt meat'] = 0;
+  h3.goods['smoked meat'] = 0;
   h3.milkDay = -1;
   Y.milkDone(s3, h3, cal(10));
   eweRations = L.larderOf(h3);
@@ -307,4 +309,14 @@ console.log(
   `milk ok: founders 7, year 1: ${inMilk} cows in milk, ${milked.toFixed(0)} of ${outDays} days milked, ${(fresh + churned).toFixed(1)} rations ` +
     `(${churned.toFixed(1)} butter), ${perCow.toFixed(1)} a cow; ewes: 4 ewes give ${eweRations.toFixed(2)} a day to the end of summer, ${fleeces} fleeces on summer day 1`,
 );
+// salted butter, a count since Kim's 14 Dec 2026 keeping rule, still goes to the fair: a dealer packs the butter beyond the winter's need
+{
+  const s5 = Sim.seed(world(7), 7, 'founders'),
+    h5 = s5.households.find((h) => h.members.length > 0);
+  VB['sim/stores'].put(s5, h5, 'butter', Y.butterNeedOf(s5, h5, true) + 40, 'butter');
+  const dealer = h5.members.find((id) => VB['sim/records'].age(s5, s5.pawns[id]) >= 14);
+  VB['sim/events'].emit(s5, 'gatheringSetOut', { pawn: dealer, household: h5.id, until: s5.t + 3 * Sim.DAY });
+  const load = s5.pawns[dealer].load;
+  check(!!load && VB['sim/fair'].held(load, 'butter') > 0, 'the dealer packs the spare butter for the fair');
+}
 if (failed) process.exit(1);

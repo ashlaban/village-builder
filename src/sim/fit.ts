@@ -88,7 +88,7 @@ const prioOf = (st: State, p: Pawn, j: Job, stand = 0) => {
   const kind = KINDS[j.kind];
   return j.party
     ? sitePrio(st, p, j)
-    : j.plot
+    : j.plot && !j.home // a farm's own cottage (j.home) is its household's work, ranked by role (sim/sites farmWork)
       ? plotPrio(st, p)
       : j.claim
         ? claimPrio(st, p, j)

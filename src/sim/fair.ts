@@ -173,7 +173,7 @@ function spare(st: State, hh: Household, good: string) {
   if (good === 'salt') return Stores.heldOf(hh, 'salt'); // boiled at a spring (VB-700)
   if (good === 'iron') return Stores.heldOf(hh, 'iron'); // smelted from bog ore (VB-701)
   if (Goods.kindIn(good) !== null && Goods.baseOf(good) === 'whetstone') return Stores.heldOf(hh, good); // VB-743
-  return larderOf(hh, good);
+  return Stores.larderFood(hh, good); // a larder food: its lots, or its count (salted butter, salt meat: Kim, 14 Dec 2026)
 }
 VB.counter(
   'fairPack',

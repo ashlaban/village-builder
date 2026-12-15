@@ -336,6 +336,8 @@ const KINDS: Record<string, JobKind> = {
       // a goal (VB-1775): the tile's trees felled, their timber loaded on the cart or the back and carried home, and back for more while the
       // goal wants loads (woodNeed); a cut at any leg goes on from what lies at the tile or is in hand
       need: woodNeed,
+      loads: woodNeed, // the plan reckons the trees still wanted, and their timber carried home (sim/estimate)
+      carried: (st: State, j) => woodNeed(st, j) * TRAVEL.load,
       // 3 in a cold house with no timber to cut (VB-327: above cooking's 2.2); 2.2 when the pile and the timber are nearly out; else
       // their shortfall of the goal, and more in autumn
       // its worth (sim/value, Kim 4 Dec): a tree's firewood against the pile and the timber home, over the felling and the cutting
@@ -416,6 +418,7 @@ const KINDS: Record<string, JobKind> = {
       // a goal (VB-1775), the firewood table of docs/plans/four-scales/README.md 3.2: the timber at home cut while the pile wants loads
       // (fireNeed); with none home, felled in the village's wood, carried home and cut
       need: fireNeed,
+      loads: fireNeed, // the plan reckons the loads still to cut (sim/estimate)
       // its worth (sim/value, Kim 4 Dec): a load's firewood against the pile, over the cutting
       worth: (st: State, j) => cutWorth(st, st.households[j.farm.household]),
     },

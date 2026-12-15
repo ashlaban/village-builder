@@ -137,6 +137,7 @@ for (const st of runs) {
 const ARGS = {
   give: [{ good: 'grain', n: 1 }],
   repay: [{ n: 1 }],
+  release: [{ days: 1 }],
   auto: [{ on: true }],
   queue: [{ cmd: { verb: 'goHome' } }],
   unqueue: [{ i: 0 }],
@@ -158,6 +159,9 @@ for (let pass = 0; pass < 2; pass++)
         ...st.villages.map((v) => v.id),
         ...hhs.map((id) => ({ type: 'household', id })),
         ...loans(st).map((o) => o.id),
+        ...Object.values(st.obligations || {}) // days owed, released by their creditor's agent (release)
+          .filter((o) => o.kind !== 'loan')
+          .map((o) => o.id),
       ];
       for (const source of VERBS[verb].sources || SOURCES)
         for (const actor of actors)
@@ -342,7 +346,9 @@ const inheritance = (st, yes) => {
       })),
   );
   // a child grown to settle: its site staked on open ground, worked and roofed as if done (tests/lib/settled.js), then left for
-  const settler = st.living.map((id) => st.pawns[id]).find((p) => p.age < 14 && p.household !== null);
+  const settler = st.living // one who holds no household (a ward holding its own goes to no new farm: sim/holding landed)
+    .map((id) => st.pawns[id])
+    .find((p) => p.age < 14 && p.household !== null && !VB['sim/records'].isHolder(st, p.id));
   grow(st, settler);
   fill(st, st.households[settler.household], 2000);
   const open = [];
@@ -350,13 +356,14 @@ const inheritance = (st, yes) => {
     if (!st.w.water[t] && !st.w.river[t] && !st.used.has(t) && st.w.trees[t] === 0) open.push(t);
   const lent = levies(st).find((o) => o.named.length),
     village = st.farmsteads[st.households[lent.debtor.id].farmstead].village;
-  require('./lib/settled.js')(VB, st, settler.id, {
+  const settledR = require('./lib/settled.js')(VB, st, settler.id, {
     from: Sim.settlementIdOf(st, settler),
     party: { all: [settler.id], followers: [] },
     house: open[0],
     field: open[1],
     village,
   });
+  assert.strictEqual(settledR, true, 'the settler moves into its new farm');
   // a levy's day lent by its levier to the settler's new household, of the levied's village
   first(
     st,
@@ -417,10 +424,16 @@ const inheritance = (st, yes) => {
   const [a] = st.living,
     hs = held(st),
     f0 = st.farmsteads[hs[0].farmstead];
+  // to a wooded tile near the farm (one with wood on the way: where the houses stand is the generator's)
+  const woods = [...VB['sim/hex'].bfs(st.w, f0.house, 6, () => true).dist.keys()]
+    .filter((t) => VB['sim/forest'].wooded(st.w, t))
+    .slice(0, 8);
   first(
     st,
     'blaze',
-    st.living.map((id) => ({ actor: id, args: { from: f0.house, to: f0.house + 4 }, source: 'player' })),
+    [f0.house + 4, ...woods].flatMap((to) =>
+      st.living.map((id) => ({ actor: id, args: { from: f0.house, to }, source: 'player' })),
+    ),
   );
   first(st, 'wish', [{ actor: a, target: 'out', args: { value: true }, source: 'player' }]);
   first(st, 'match', [{ actor: a, target: a, args: { partner: null }, source: 'player' }]);

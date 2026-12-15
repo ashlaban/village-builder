@@ -86,7 +86,7 @@ assert.ok(
 
 // a settler of the other village joins it: its second occupied farm
 const home = st.villages[1],
-  settler = Sim.membersOf(st, home.id).find((p) => p.age >= 18 && !Sim.isHolder(st, p.id));
+  settler = Sim.membersOf(st, home.id).find((p) => p.age >= 18 && !VB['sim/holding'].landed(st, p.id)); // no holder nor its spouse
 st.households[settler.household].grain.barley += 2000; // a family that can spare the provisions
 const site = X.findSite(st, v);
 assert.ok(site, 'room to settle beside the lone farm');

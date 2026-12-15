@@ -11,7 +11,7 @@ import { age, farmPractice, frailOf, hungerLoss, thirstLoss } from './records.ts
 import { hungryDay, act } from './traits.ts';
 import { owedBy, tiredHealth } from './sleep.ts';
 import { takeFood } from './larder.ts';
-import { need as needOf } from './targets.ts';
+import { need as needOf, isMade } from './targets.ts';
 import { stalled } from './herds.ts';
 import * as Stores from './stores.ts';
 import * as Pot from './pot.ts';
@@ -209,13 +209,20 @@ function servedLast(st: State, hh: Household) {
 // A pawn away from home (VB-287, VB-783: on the road or lodging; sim/journeys's agent.away) eats what it carries, not its household's meal.
 // A pawn who ate at a feast in the last day (VB-458; sim/occasions writes pawn.feast) has had the day's meal: it is not fed again.
 const feasted = (st: State, p: Pawn) => p.feast !== undefined && st.t - p.feast.t < DAY;
-// The winter eats the butter put by for it (Kim, 14 Dec 2026): while the herds are in the byre, what household hh holds above the need
-// still to come (sim/byre butterNeedOf, falling to nothing at the turn-out) is eaten first, up to the day's `total`; returns it.
-function winterButter(st: State, hh: Household, total: number) {
-  const butter = Stores.heldOf(hh, 'butter');
-  if (!(butter > 0) || !stalled(cal(st.t))) return 0;
-  const n = Math.min(total, butter - needOf(st, hh, 'butter'));
-  return n > 0 ? Stores.take(st, hh, 'butter', n, 'meal') : 0;
+// The winter eats the stores put by for it (Kim, 14 Dec 2026): while the herds are in the byre, what household hh holds of each above
+// the need still to come (sim/byre winterNeedOf, falling to nothing at the turn-out; the smoked meat has none, and goes first) is eaten
+// first, up to the day's `total`; returns it.
+const WINTER = ['smoked meat', 'salt meat', 'butter'];
+function winterStores(st: State, hh: Household, total: number) {
+  if (!stalled(cal(st.t))) return 0;
+  let got = 0;
+  for (const good of WINTER) {
+    const held = Stores.heldOf(hh, good);
+    if (!(held > 0) || got >= total) continue;
+    const n = Math.min(total - got, held - (isMade(good) ? needOf(st, hh, good) : 0));
+    if (n > 0) got += Stores.take(st, hh, good, n, 'meal');
+  }
+  return got;
 }
 // The meal takes up to `want` rations from household hh's larder: its lots within `soon` hours of spoiling, the soonest first (sim/larder
 // takeFood), booked in the ledger by food (VB-683); with no limit (soon Infinity), then its counted foods (salted butter, sim/stores).
@@ -246,7 +253,7 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
     total = [...need.values()].reduce((s, n) => s + n, 0);
   const eaten = new Map(mem.map((p) => [p, need.get(p)]));
   if (hh.fresh.length) Pot.settle(st, hh);
-  const wintered = winterButter(st, hh, total),
+  const wintered = winterStores(st, hh, total),
     early = wintered + larderMeal(st, hh, total - wintered, HERD.eatSoonDays * DAY),
     rest = total - early;
   const R = 1 / E.uncooked,

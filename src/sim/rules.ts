@@ -359,10 +359,13 @@ const HERD = {
   openLean: 2,
   startMargin: 1.1,
   // the byre and the autumn count (sim/byre, VB-134): the count on autumn day 8 (doy 31) keeps what hay × margin feeds; old ages; meat a head
-  // (Kim, 31 Oct); fodder hours (base, a head of cattle, a sheep); slaughter hours; fresh meat keeps freshDays, salt meat saltDays; salting
-  // makes saltPerHour rations an hour; emergency meat is lean (half); a herd unfed starveDays running loses an animal a day; smokeDays
-  // (VB-700): meat a household has no salt for is hung in the smoke under the roof and dried, and keeps two seasons, from the autumn
-  // slaughter into spring, against salt meat's year (Proposed, no source: smoked and dried meat keeps months, not a year, in a damp house);
+  // (Kim, 31 Oct); fodder hours (base, a head of cattle, a sheep); slaughter hours; fresh meat keeps freshDays; salting makes saltPerHour
+  // rations an hour; emergency meat is lean (half); a herd unfed starveDays running loses an animal a day; salt meat and smoked meat are
+  // counts (Kim, 14 Dec 2026): meatNeed, the rations of salt meat a household wants put by for each member for the winter (Proposed:
+  // ~15-20 kg of meat a person a year); meatLoss, the share of what is held lost in a year, whatever is held (Kim, 14 Dec 2026: a
+  // food's decay has no tier of need; from history, an imperfect fit: barrelled salt meat lasted a year's voyage and more, so about
+  // half is gone in two years); smokeLoss (VB-700: meat a household has no salt for is hung in the smoke under the roof and dried) the
+  // smoked meat's (smoked and dried meat keeps months, not a year, in a damp house: half gone in about half a year);
   // saltPerRation (VB-700): measures of salt a ration of meat takes, dry-salted (a part of salt to ten of meat by weight; sim/saltpan)
   countDay: 31,
   // margins by the village's custom `stocking` (VB-711): the count keeps the animals whose winter's need times the margin the hay covers;
@@ -374,8 +377,9 @@ const HERD = {
   fodder: [0.5, 0.15, 0.03],
   slaughter: HERD_SLAUGHTER,
   freshDays: 3,
-  saltDays: 48,
-  smokeDays: 24,
+  meatNeed: 2,
+  meatLoss: 0.3,
+  smokeLoss: 0.75,
   saltPerRation: 0.17,
   saltPerHour: 8,
   lean: 0.5,
@@ -385,16 +389,16 @@ const HERD = {
   // a day, less leanPer a lean day of the winter, at most leanMax; the share churned to butter, as far as the salt goes (saltPerButter
   // measures of salt a ration, worked in as it is churned: Kim, 6 Dec, butter keeps only salted; unsalted, the milk is drunk fresh);
   // butterNeed, the rations of butter a household wants put by for each member to last the winter until the cows milk again (Kim,
-  // 14 Dec 2026; Proposed: ~15 kg a person a year, a ration ~2.8 kg of butter, half of it for the winter); butterLoss, the yearly shares
-  // lost in store by tiers of that need, as grain's (Kim, 14 Dec 2026: one keeping rule for the larder and the grain; Proposed: grain's
-  // numbers); fresh milk keeps a day
+  // 14 Dec 2026; Proposed: ~15 kg a person a year, a ration ~2.8 kg of butter, half of it for the winter); butterLoss, the share of the
+  // salted butter held lost in a year (Kim, 14 Dec 2026: no tier of need; from history: salted butter in the cask kept six months to a
+  // year before it turned, so about half is gone in a year); fresh milk keeps a day
   milkHours: [0.3, 0.2],
   milk: 0.5,
   leanPer: 0.02,
   leanMax: 0.4,
   butter: 0.4,
   butterNeed: 2.5,
-  butterLoss: [0.05, 0.4, 0.7],
+  butterLoss: 0.5,
   saltPerButter: 0.04,
   // ewes' milk and wool (VB-144; Walter of Henley): a ewe that lambed this spring gives eweMilk rations a day from turn-out to the end of
   // summer (day `eweEnd`, a doy), eweHours more milking hours a ewe; each sheep of a year or more grows a fleece by summer day 1 (doy
@@ -486,10 +490,10 @@ const FOODS: FoodTable = {
   pulses: { worth: 1, keeps: null, source: 'pulses', held: 'grain', raw: false },
   flour: { worth: 1, keeps: null, source: 'grain', held: 'flour', raw: false }, // a few days' stock: its keeping is not modelled
   meat: { worth: 1, keeps: HERD.freshDays, source: 'meat', held: 'larder', raw: true }, // fresh, from the slaughter
-  'salt meat': { worth: 1, keeps: HERD.saltDays, source: 'meat', held: 'larder', raw: true },
-  'smoked meat': { worth: 1, keeps: HERD.smokeDays, source: 'meat', held: 'larder', raw: true }, // salting without salt (VB-700)
+  'salt meat': { worth: 1, keeps: null, source: 'meat', held: 'larder', raw: true }, // one count, a share lost a year (HERD.meatLoss)
+  'smoked meat': { worth: 1, keeps: null, source: 'meat', held: 'larder', raw: true }, // salting without salt (VB-700; HERD.smokeLoss)
   milk: { worth: 1, keeps: 1, source: 'milk', held: 'larder', raw: true }, // fresh milk keeps a day
-  butter: { worth: 1, keeps: null, source: 'milk', held: 'larder', raw: true }, // salted, one count, lost by tiers (HERD.butterLoss)
+  butter: { worth: 1, keeps: null, source: 'milk', held: 'larder', raw: true }, // salted, one count, a share lost a year (HERD.butterLoss)
   'dried fish': { worth: 1, keeps: YEAR_DAYS, source: 'fish', held: 'larder', raw: true }, // hung on the rack (VB-300); also cooked in the winter's pot
   'salt herring': { worth: 1, keeps: YEAR_DAYS, source: 'fish', held: 'larder', raw: true }, // the sea's catch salted (Kim, 6 Dec); as dried fish in the pot
   fish: { worth: 1, keeps: 3, source: 'fish', held: 'fresh', raw: false }, // the catch (VB-117), cooked
@@ -797,6 +801,8 @@ const TRAITS = Object.freeze({
   // judge: times the counter-story
   // a lie it knew better than gives of the liar (0.5 + honour; sim/stories). talk: times the chance to start a talk at
   // its turn (SOCIAL.talk.chance), at most 1; seek: times SOCIAL.seek. idleWait: times IDLE.wait (the design's 4 to 2 hours about its 3).
+  // ahead: times AHEAD, the chance a member through its day's list early gets ahead (the next task the head would give it, else
+  // practice at its craft; Kim, 14 Dec; sim/day getAhead).
   // malleability: times a custom's malleability in its attitudes' drift; cause: times the chance to take up a cause. recover: times
   // HEALTH.recover (2.5 to 3.5). Temper acts through chemistry and the quarrel (SOCIAL.chemistry, SOCIAL.talk.quarrel); wits and
   // husbandry through a head's skill (sim/traits).
@@ -810,7 +816,7 @@ const TRAITS = Object.freeze({
       judge: Object.freeze([0.5, 1.5]),
     }),
     sociability: Object.freeze({ talk: Object.freeze([0.5, 1.5]), seek: Object.freeze([0.5, 1.5]) }),
-    diligence: Object.freeze({ idleWait: Object.freeze([4 / 3, 2 / 3]) }),
+    diligence: Object.freeze({ idleWait: Object.freeze([4 / 3, 2 / 3]), ahead: Object.freeze([0.4, 1.6]) }),
     openness: Object.freeze({ malleability: Object.freeze([0.5, 1.5]), cause: Object.freeze([0, 2]) }),
     body: Object.freeze({ recover: Object.freeze([2.5 / 3, 3.5 / 3]) }),
   }),

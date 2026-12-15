@@ -841,8 +841,6 @@ export interface Job {
   onSite?: boolean;
   /** a building's timber at the farm, set down on its household's timber pile (sim/building drawHome) */
   toPile?: boolean;
-  /** a site's job: the site it works (sim/sites), and the step's place there */
-  siteId?: number;
   /** a farm's own site's job, asked at its farm, not the island (sim/sites; sim/jobs islandJob) */
   home?: boolean;
   /** what was left at a landing when a house moved, and the grain's kinds by share (VB-1667) */
@@ -1013,6 +1011,7 @@ export interface PawnTask {
   what?: string;
   from?: number;
   by?: number;
+  sowBy?: number; // a plant task planned after its year's sowing shut: the end of the next sowing it waits for (game hours; sim/fieldwork)
 }
 export interface RecordStep {
   id: number;
@@ -1248,6 +1247,8 @@ export interface ProjectPlan {
   by?: number;
   /** a head's torp on new land: the village it was begun from; a new village is founded at the move-in (sim/torp) */
   newLand?: number;
+  /** a settlers' plot: the id of its site, whose party builds it and moves in (sim/sites, VB-787) */
+  siteNo?: number;
   /** a plot for a head's heir paused while the household's surplus is gone: the game hour it was paused at (sim/projectmenu) */
   paused?: number;
   granted?: number;

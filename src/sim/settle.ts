@@ -310,74 +310,18 @@ function smallVillage(st: State, home: Village, p: Pawn, waiting: Map<number | n
   return null;
 }
 // ---- settling: the move (step 4) ----
-// The party of site `site` settles on its house in village v: a farmstead whose cottage stands (built at the site, sim/sites), a
-// household with the provisions as its grain, and the first field its own where it was broken at the site, else its field project
-// (staked, and cleared, broken and sown from the household: Kim, 27 Nov 2026); the walls' timber left over on its woodpile.
-function settleFarm(
-  st: State,
-  v: Village,
-  home: Village,
-  party: Party,
-  house: number,
-  field: number,
-  prov: Provisions,
-  site: Site = null,
-) {
-  const w = st.w,
-    settler = st.pawns[party.all[0]];
-  const ftr = site ? site.plot.places.find((tr: { kind: string }) => tr.kind === 'field') : null,
-    broken = !!ftr && ftr.i >= ftr.steps.length;
-  if (!broken) Land.release(st, field); // the site's mark: the field is the household's project from now
-  const f = makeFarmstead(w, st.farmsteads.length, house, broken ? [field] : [], v, st.used);
-  if (broken && ftr.fresh) f.fields[0].nutrients = SOIL.fresh; // broken on ground never farmed (VB-149)
-  f.condition = 1;
-  f.condAt = st.t;
-  f.emptySince = null;
-  siteWell(st, f, v, party.all.length); // a site chosen for the well it means to dig (VB-1587)
-  st.farmsteads.push(f);
-  v.farmsteads.push(f.id);
-  costChanged(st, house); // routes go round the house from now on
-  // the farm of a village just founded bears the village's name (Erikstorp); one that joins a village is named as a new cottage is
-  f.name = v.founded && v.farmsteads.length === 1 ? v.name : farmName(st, v, f, settler);
-  const grain: Record<string, number> = {}, // by crop (VB-347), as the stakes and the gifts are taken
-    piles: [number, number][] = []; // where each was taken: it lies there, and the party bears it to the new farm (VB-675)
-  for (const id of party.all) piles.push(...Stores.takeStakes(st, st.pawns[id], grain)); // each part where it lies (VB-1696)
+// The provisions `prov` of party `all` taken (one move-in for every new farm: step 4 of "One way to a new farm", Kim 14 Dec 2026): the
+// party's stakes, each part where it lies (VB-1696), then the gifts of their old households. {grain (by crop), piles ([household, n]:
+// where each part lies, VB-675)}, for sim/cottage finishCottage.
+function takeProvisions(st: State, all: number[], prov: Provisions) {
+  const grain: Record<string, number> = {},
+    piles: [number, number][] = [];
+  for (const id of all) piles.push(...Stores.takeStakes(st, st.pawns[id], grain));
   for (const [h, n] of prov.gifts) {
     Stores.take(st, st.households[h], 'grain', n, 'provisions', grain, 'seedFirst');
     piles.push([h, n]);
   }
-  const text = `Left ${home.name} to settle at ${f.name}, ${v.name}`;
-  const wood = site ? Math.min(ECON.woodWinter, Math.max(0, M_sim_sites.wallsOf(site).wood || 0)) : 0; // the rest burnt where it lies, as a plot's
-  if (site) M_sim_sites.end(st, site); // the site is the farm now: the leader's stake ends, the household's own begin
-  const hh = foundHousehold(st, f, party.all, settler.id, {
-    grain,
-    piles,
-    text,
-    followers: party.followers,
-    wood,
-    carry: false,
-  });
-  woodTaken(st, house);
-  reckonWood(st, v); // a farm founded: the village's wood is reckoned again (VB-326)
-  if (!broken) {
-    stake(st, hh, field, 'field'); // the first field is staked till broken (sim/stakes)
-    makeProject(st, 'household', hh.id, fieldProject(st, hh, field)); // its project plan (sim/plans, VB-123)
-  }
-  return f;
-}
-// A new village of one farm on `site`, founded by settler p of village `home`: it keeps the mother village's culture and practice.
-function found(
-  st: State,
-  home: Village,
-  p: Pawn,
-  party: Party,
-  site: { house: number; field: number; site?: Site },
-  prov: Provisions,
-) {
-  const v = newVillage(st, home, p, site.house);
-  const f = settleFarm(st, v, home, party, site.house, site.field, prov, site.site || null);
-  villageAdded(st); // VB-286: its row of the table of walking hours, at once
-  return f;
+  return { grain, piles };
 }
 // A new village on tile `center`, founded by pawn p of village `home`, with no farm yet: it keeps the mother village's culture and
 // practice. A settler's (found) and a head's torp on new land (sim/torp) are founded so.
@@ -598,7 +542,6 @@ function stakeWhy(st: State, c: CommandOf<'stakeSite'>) {
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
 declare module '../types.ts' {
   interface VerbArgs {
-    leave: Record<string, any>;
     stakeSite: { field?: any; from?: any; house?: any; party?: any; village?: number };
   }
 }
@@ -613,45 +556,6 @@ register('stakeSite', {
     Sites.stakeSite(st, c.args);
   },
 });
-// Why the leader of site `sid` cannot move its party there, or null: its cottage has its roof, and the provisions are there.
-function leaveWhy(st: State, c: CommandOf<'leave'>) {
-  const s = Sites.byId(st, c.target);
-  if (!s) return `there is no site ${c.target}`;
-  if (s.leader !== c.actor) return 'the party must be led by the actor';
-  if (!Sites.roofed(s)) return 'its cottage has no roof yet';
-  for (const id of s.party.all) {
-    const dead = living(st, id);
-    if (dead) return dead;
-  }
-  return provisions(st, s.party.all) ? null : 'the family cannot spare the grain';
-}
-// leave(site) (VB-787; design.md, Settling in steps, 4): the leader moves its party to the site's finished cottage: the household is
-// founded with it as head, and the village where the site is a new one; provisions to the harvest and seed, as the round reckoned them.
-register('leave', {
-  name: 'Leave for the site',
-  does: 'The party moves to its finished cottage on the new site.',
-  check: leaveWhy,
-  run: (st: State, c) => {
-    const s = Sites.byId(st, c.target),
-      home = st.villages[s.from],
-      party = { all: s.party.all, followers: s.party.followers },
-      prov = provisions(st, party.all),
-      p = st.pawns[c.actor],
-      n = st.farmsteads.length;
-    if (!prov) throw new Error(`sim/settle: the party of site ${c.target} has no provisions`);
-    if (s.village !== null) settleFarm(st, st.villages[s.village], home, party, s.house, s.field, prov, s);
-    else found(st, home, p, party, { house: s.house, field: s.field, site: s }, prov);
-    const f = st.farmsteads[n],
-      nv = st.villages[f.village];
-    const others = party.all.length - 1 ? ` with ${party.all.length - 1} more` : '';
-    log(st, `${fullName(p)} moves from ${home.name}${others} into the new cottage of ${f.name}, ${nv.name}.`, {
-      kind: 'left',
-      pawn: p.id,
-      n: party.all.length,
-      ...atFarm(f),
-    });
-  },
-});
 export {
   waitingByVillage,
   markCrowded,
@@ -663,8 +567,7 @@ export {
   newSite,
   sites,
   smallVillage,
-  settleFarm,
-  found,
+  takeProvisions,
   newVillage,
   leaveChance,
   settleRound,

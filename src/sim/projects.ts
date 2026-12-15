@@ -45,7 +45,8 @@ function projectsOf(st: State, type: PartyKind, id: number) {
 // dropProject, and by makeProject to mark a plan `side`. A settler household's cottage and a small construction (plan.small) are not
 // counted. Those begun beside it (plan.side) come after it: the first made is the one read. Allocates nothing.
 function ownOf(st: State, id: number) {
-  for (const plan of projectsOf(st, 'household', id)) if (plan.what !== 'cottage' && !plan.small) return plan;
+  for (const plan of projectsOf(st, 'household', id))
+    if (plan.what !== 'cottage' && !plan.small && plan.siteNo === undefined) return plan;
   return null;
 }
 // The open step of the household's large project of its own choosing (ownOf), or null. Allocates nothing.

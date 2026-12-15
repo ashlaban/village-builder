@@ -5887,3 +5887,14 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-facep .u2-loanop.o0 {
   color: var(--soft);
 }
+/* whose land a tapped tile is (page/ui2land ownerFact; Kim, 14 Dec): a small tag beside the panel's title, gold where it is not yours */
+.u2-abody header .u2-owner {
+  font: 700 11px/1.2 var(--body);
+  padding: 2px 6px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ink2) 12%, transparent);
+  white-space: nowrap;
+}
+.u2-abody header .u2-owner.v1 {
+  background: color-mix(in srgb, var(--gold2) 30%, transparent);
+}

@@ -132,6 +132,40 @@ function chooseMeadow(
   for (const [t] of scored) if (Land.byLand(st, f.village, t)) return t;
   return -1;
 }
+// The hay meadows farm f has and could make (sim/carry; Kim, 14 Dec 2026: what a place carries): its own, and the free tiles chooseMeadow
+// would take, up to MAX in all, each {tile, own, rations, hours}: the food a year its hay brings (HAY x meadowFert x MEADOW_SITE.food)
+// and the hours it takes (the mowing, the walks, its making spread over MEADOW_SITE.years if not made yet, and the herd's winter tending
+// its hay feeds: HERD.fodder's a head of cattle a stall day, a head eating a unit of hay a stall day). The milking is not counted yet.
+// `house`: a site's house before a farm stands there (f null): the free tiles only.
+function meadowOptions(
+  st: State,
+  f: Farmstead | null,
+  house = f ? f.house : -1,
+  free = (t: number) => !st.used.has(t),
+) {
+  const w = st.w,
+    own = new Set(f ? f.meadows.map((m) => m.tile) : []),
+    out: { tile: number; own: boolean; rations: number; hours: number }[] = [];
+  const may = f ? farmedLand(w, st.villages, st.villages[f.village], house, st) : () => true,
+    built = builtTiles(st);
+  for (const [t, d] of gateSteps(w, house, REACH)) {
+    if (d < 1) continue;
+    const mine = own.has(t);
+    if (!mine && Land.bar(st, t, 'meadow', free, built, may) !== null) continue;
+    const hay = HAY * meadowFert(w, t);
+    out.push({
+      tile: t,
+      own: mine,
+      rations: hay * MEADOW_SITE.food,
+      hours:
+        KINDS.mow.hours +
+        (mine ? 0 : makingHours(st, t) / MEADOW_SITE.years) +
+        (2 * MEADOW_SITE.trips * d) / SPEED +
+        hay * HERD.fodder[1],
+    });
+  }
+  return out;
+}
 const mayTake = (st: State, f: Farmstead, hh: Household) => (t: number) =>
   freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
 // Why tile t cannot be the next hay meadow of household hh, whose farm is f, or null: chooseMeadow's checks, within REACH steps' walk of
@@ -706,6 +740,10 @@ M_sim_methods.carry(KINDS.hay, 'hay', {
   },
   met: (st: State, g: Goal) => g.job.meadow.stage !== 'mown',
 });
+// the hay the cocks still standing hold, in loads (TRAVEL.hay of hay a unit), no more than TRAVEL.hayCart a trip: the plan's reckoning
+// of its trips (sim/estimate tripsOf)
+KINDS.hay.carried = (st: State, j: Job) => (j.meadow.stage === 'mown' ? j.meadow.held / TRAVEL.hay : 0);
+KINDS.hay.tripMost = TRAVEL.hayCart / TRAVEL.hay;
 KINDS.hay.can = {
   source: (st: State, g) => cocks(g) > 1e-9,
   cartPays: (st: State, g) => cocks(g) > TRAVEL.load * TRAVEL.hay,
@@ -836,6 +874,8 @@ export {
   meadowFert,
   expectedHay,
   chooseMeadow,
+  meadowOptions,
+  MAX as MEADOW_MAX,
   meadowWhy,
   pickMeadow,
   beginMeadow,
