@@ -108,7 +108,7 @@ function laneTicks(S) {
 const laneSide = (kind) => !!(kind && Sim.KINDS[kind] && Sim.KINDS[kind].mind);
 // A lane's row: the person's portrait at its left, in the gutter, and its bars (a household's lane: its head's, named by its farm).
 const laneOf = (id, bars, name = '') =>
-  `<div class="u2-lrow u2-lane"><i class="u2-lwho" title="${esc(name || st.pawns[id].given)}">${faceImg(id, 'face')}</i>${bars}</div>`;
+  `<div class="u2-lrow u2-lane" data-m="${id}"><i class="u2-lwho" title="${esc(name || st.pawns[id].given)}">${faceImg(id, 'face')}</i>${bars}</div>`;
 // The other lanes the role shows: the household's head, its other members; the alderman, the head of each other household of the
 // village. [{id, name, hid}]
 function laneOthers() {
@@ -476,7 +476,7 @@ function laneHTML(A, P) {
   for (const [m, bars] of lanes) if (m !== 'u' && !shown.has(m)) rows += laneOf(m, bars + laneOverHTML(S, ivOf(m), m));
   // the row of the plan's work no one is given yet: shown always, empty too
   rows +=
-    `<div class="u2-lrow u2-lane unset"><i class="u2-lwho none" title="Not assigned" aria-label="Not assigned">` +
+    `<div class="u2-lrow u2-lane unset" data-m="u"><i class="u2-lwho none" title="Not assigned" aria-label="Not assigned">` +
     `${actIcon('queue')}</i>${lanes.get('u') || ''}</div>`;
   for (const g of gaps) {
     const pc = `g:${g.tile}`,
@@ -524,6 +524,11 @@ function laneHTML(A, P) {
         .join('') +
       '</span></div>';
   const span = LANE_SPANS.find((x) => x.k === ui.laneSpan) || LANE_SPANS[2];
+  // the strip made much larger, or back (Kim, 15 Dec): a button beside the span's
+  head +=
+    `<button type="button" class="u2-lbig" data-hud="lanebig" aria-pressed="${!!ui.laneBig}" ` +
+    `aria-label="${ui.laneBig ? 'Make the plan smaller' : 'Make the plan larger'}" title="${ui.laneBig ? 'Smaller' : 'Larger'}">` +
+    `${actIcon(ui.laneBig ? 'reduce' : 'enlarge')}</button>`;
   head +=
     `<button type="button" class="u2-lspan" data-hud="lanespan" aria-label="${esc(`${span.say}: tap for another span`)}" ` +
     `title="${esc(span.say)}">${span.label}</button>`;
@@ -547,6 +552,7 @@ function renderAhead(A, P) {
   u2.planbtn.title = 'Plan';
   const html = on && P && A ? laneHTML(A, P) : '';
   u2.ahead.hidden = !html;
+  u2.ahead.classList.toggle('big', !!ui.laneBig);
   if (html && html !== ui.aheadHTML) {
     const top = u2.ahead.scrollTop;
     u2.ahead.innerHTML = ui.aheadHTML = html;
@@ -924,6 +930,11 @@ UI_CLICKS.lanerole = () => {
   const roles = bRoles(),
     k = roles.findIndex((r) => r.k === bRole());
   ui.brole = roles[(k + 1) % roles.length].k;
+  ui.aheadHTML = null;
+};
+// The strip much larger, or back to its own size (Kim, 15 Dec).
+UI_CLICKS.lanebig = () => {
+  ui.laneBig = !ui.laneBig;
   ui.aheadHTML = null;
 };
 // The strip's span, the next of a day, a week and the season.

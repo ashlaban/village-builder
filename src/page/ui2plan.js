@@ -99,6 +99,7 @@ function renderPlan() {
       ui.planOff ? 'off' : '', // the strip put away (page/ui2ahead)
       ui.brole || '', // the role its lanes are for
       ui.laneSpan || '',
+      ui.laneBig ? 'big' : '', // the strip made larger
     ].join('|');
   if (!needsDraw('plan', key)) return laneNow();
   const now = P.now || {},

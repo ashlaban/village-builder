@@ -267,8 +267,9 @@ Object.assign(UI_CLICKS, {
     if (r !== true) sayResult(r, '');
   },
 });
-// A tap on a bar unfolds its panel (a second shuts it); a task of the plan slides along its lane to a new place in the order (Kim, 2 Dec).
-const laneDrag = { el: null, x0: 0, on: false, at: 0 };
+// A tap on a bar unfolds its panel (a second shuts it); a task of the plan slides along its lane to a new place in the order (Kim, 2 Dec),
+// or is dragged onto another lane, to be given to that member (Kim, 15 Dec: "I can't drag an unassigned task to a pawn").
+const laneDrag = { el: null, x0: 0, y0: 0, y: 0, on: false, at: 0, to: null };
 u2.ahead.addEventListener('click', (e) => {
   const b = e.target.closest('[data-lp]');
   if (!b || performance.now() - laneDrag.at < 300) return;
@@ -280,16 +281,37 @@ u2.ahead.addEventListener('click', (e) => {
 });
 u2.ahead.addEventListener('pointerdown', (e) => {
   const b = e.target.closest('.u2-lbar.mine');
-  if (b) Object.assign(laneDrag, { el: b, x0: e.clientX, on: false });
+  if (b) Object.assign(laneDrag, { el: b, x0: e.clientX, y0: e.clientY, y: e.clientY, on: false, to: null });
 });
+// The lane a dragged task would be given to, under the pointer's height: a member the head may give work to (the Who-does-it faces),
+// or the unassigned row; none if the plan is not the household's, or it is the lane the task came from.
+function laneDropAt(from, y) {
+  const row = [...u2.ahead.querySelectorAll('.u2-lane[data-m]')].find((o) => {
+    const r = o.getBoundingClientRect();
+    return y >= r.top && y < r.bottom;
+  });
+  if (!row || row === from) return null;
+  const m = row.dataset.m;
+  if (!(typeof bRoles === 'function' && bRoles().some((r) => r.k === 'household'))) return null;
+  if (m !== 'u' && !bPawns().some((p) => p.ok && p.id === +m)) return null;
+  return row;
+}
 addEventListener('pointermove', (e) => {
   const D = laneDrag;
   if (!D.el) return;
-  const dx = e.clientX - D.x0;
-  if (!D.on && Math.abs(dx) < 8) return;
+  const dx = e.clientX - D.x0,
+    dy = e.clientY - D.y0;
+  if (!D.on && Math.hypot(dx, dy) < 8) return;
   D.on = true;
+  D.y = e.clientY;
   D.el.classList.add('drag');
-  D.el.style.transform = `translateX(${dx}px)`;
+  D.el.style.transform = `translate(${dx}px, ${dy}px)`;
+  const to = laneDropAt(D.el.closest('.u2-lane'), e.clientY);
+  if (to !== D.to) {
+    if (D.to) D.to.classList.remove('drop');
+    if (to) to.classList.add('drop');
+    D.to = to;
+  }
 });
 addEventListener('pointerup', () => {
   const D = laneDrag,
@@ -297,6 +319,27 @@ addEventListener('pointerup', () => {
   D.el = null;
   if (!b || !D.on) return;
   D.at = performance.now();
+  if (D.to) D.to.classList.remove('drop');
+  const lane = b.closest('.u2-lane'),
+    onto = laneDropAt(lane, D.y);
+  D.to = null;
+  if (onto) {
+    // dropped on another lane: given to that member in place of the lane it came from (the others working it with it stay), or to no
+    // one on the unassigned row
+    const i = +b.dataset.i,
+      X = Object.values(LANE_POPS).find((x) => x.i === i),
+      was = lane.dataset.m === 'u' ? null : +lane.dataset.m,
+      m = onto.dataset.m === 'u' ? null : +onto.dataset.m,
+      hands = m === null ? [] : [...new Set([...(X ? X.hands : []).filter((h) => h !== was), m])],
+      r = playerPlan('hand', { i, hand: hands.length ? hands : null });
+    b.style.transform = '';
+    b.classList.remove('drag');
+    ui.lpop = null;
+    ui.aheadHTML = '';
+    if (r !== true) sayResult(r, '');
+    redraw('sheet', 'marks', 'plan');
+    return;
+  }
   const from = +b.dataset.i,
     mid = (r) => r.left + r.width / 2,
     x = mid(b.getBoundingClientRect()),
