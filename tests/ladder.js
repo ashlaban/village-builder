@@ -150,7 +150,7 @@ if (only && !only.includes('solo')) process.exit(0);
     const b = Sim.farmView(st, 0, st.player && st.player.pawn).building;
     if (b) {
       assert.strictEqual(b.what, 'shelter');
-      assert(b.hoursLeft <= BOOTH.hours && b.hoursLeft >= 0);
+      assert(b.hoursLeft <= BOOTH.hours + BOOTH.clear && b.hoursLeft >= 0); // the clearing first (Kim, 15 Dec)
       if (b.step === 'shelter' && b.hoursLeft < BOOTH.hours) raising = b.hoursLeft;
     }
   }
