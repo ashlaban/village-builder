@@ -53,6 +53,8 @@ let u2 = null, // the shell's elements, by name
 // be done there). u2Marks(list) sets them, [{id, tile, html, cls, anchor, off, world}]: an element is kept while its id stays and rewritten only
 // when its html changes; u2Place puts each at its tile every frame the camera or the list has changed.
 const u2Anchor = new Map();
+const U2_PLACE_FINE = 0.85, // a tile's panel's size where a mouse points, of its own size elsewhere
+  U2_FINE = typeof window.matchMedia === 'function' ? window.matchMedia('(pointer: fine)') : { matches: false };
 const U2_PANEL_Z = 1; // the zoom at which an anchored panel shows at its own size (page/ui2anchor); it scales with the map, uncapped
 // a field's pin (a round mark, page/ui2kit roundIcon) has a set size on the landscape too (Kim): its own size at this zoom, where a
 // hex is about 36 px across its corner, as the game opens on a phone; zoomed out until a hex is under U2_PIN_HEX px it is not drawn
@@ -138,7 +140,8 @@ function u2Place() {
         : r.top + r.height / 2 + (w.hy[a.tile] - cam.y) * cam.z + (down ? hex * 0.55 : -hex * 0.55);
     // a set size in the world (Kim, 29-30 Nov): its size at the zoom of U2_PANEL_Z, smaller as the map is zoomed out and larger as it is
     // zoomed in, without a cap; scaled about the point at its anchor
-    const s = cam.z / U2_PANEL_Z;
+    // a tile's panel a little smaller where a mouse points (Kim, 15 Dec: too large on the desktop)
+    const s = (cam.z / U2_PANEL_Z) * (a.el.classList.contains('place') && U2_FINE.matches ? U2_PLACE_FINE : 1);
     a.el.style.transformOrigin = '0 0';
     a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(3)}) translate(-50%, ${down ? '0' : '-100%'})`;
   }

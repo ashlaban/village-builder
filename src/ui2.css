@@ -2956,6 +2956,7 @@ p.u2-pinfo {
 .u2-amakes {
   display: inline-flex;
   gap: 2px;
+  margin-left: 2px;
 }
 .u2-amakes svg {
   width: 15px;
@@ -3541,8 +3542,59 @@ p.u2-pinfo {
   border-radius: 4px;
   padding: 1px 3px;
 }
+/* a tile's panel keeps one width whatever is unfolded in it (Kim, 15 Dec: the height may change, the width not) */
 .u2-anch.place .u2-abody {
-  min-width: 170px;
+  width: min(280px, calc(100vw - 24px));
+  min-width: 0;
+  max-width: none;
+}
+/* its information in sections by where it comes from (Kim, 15 Dec), each under a thin heading: an icon, a word and a rule */
+.u2-aseg {
+  display: grid;
+  gap: 1px;
+}
+.u2-aseg h3 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0 0;
+  color: var(--soft);
+  font: 700 11px/16px var(--body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.u2-aseg h3::after {
+  content: '';
+  flex: 1;
+  margin-left: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--ink2) 22%, transparent);
+}
+.u2-aseg h3 svg {
+  width: 13px;
+  height: 13px;
+}
+.u2-aseg + .u2-aseg {
+  margin-top: 3px;
+}
+/* a chip's words in a map panel: its icon and number plain before the sentence, not a second pill (Kim, 15 Dec: the pills moved to
+   the bar, and none are left behind) */
+.u2 .u2-abody .u2-pinfo .u2-fact {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink2);
+}
+.u2 .u2-abody .u2-pinfo .u2-fact.v1 {
+  color: var(--gold2);
+}
+.u2 .u2-abody .u2-pinfo .u2-fact.v2 {
+  color: var(--red);
+}
+.u2 .u2-abody .u2-pinfo {
+  padding: 2px 0;
 }
 .u2-anch.site .u2-abody p {
   margin: 0;

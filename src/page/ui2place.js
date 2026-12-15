@@ -379,8 +379,15 @@ const FIELD_STAGE = {
   fallow: ['weed', 'Overgrown'],
   scrub: ['weed', 'Overgrown'],
 };
-const placeRow = (icon, name, val) =>
-  `<li><span class="u2-aico">${icon}</span><span>${name}</span><span class="u2-anum">${val}</span></li>`;
+const placeRow = (icon, name, val, say = '') =>
+  `<li${say ? ` title="${esc(say)}"` : ''}><span class="u2-aico">${icon}</span><span>${name}</span>` +
+  `<span class="u2-anum">${val}</span></li>`;
+// One section: its heading (an icon and a word) over its rows, or nothing when it has none.
+const placeSeg = (k, icon, name, rows, cls = '') =>
+  rows
+    ? `<section class="u2-aseg" data-seg="${k}"><h3>${icon}<span>${name}</span></h3>` +
+      `<ul class="u2-alist u2-aplace${cls}">${rows}</ul></section>`
+    : '';
 // Where field fd stands in its farm's rotation (Kim, 15 Dec): the courses in order as icons, this year's boxed (a crop picked out of
 // turn stands in its place, dashed); then the crop sown next on it and when. Nothing for a field of one course (barley every year)
 // but the next sowing. From sim/rotations fieldView, read when drawn.
@@ -432,7 +439,7 @@ function placeField(fd) {
       (open ? R.html : '') +
       '</span></li>';
   }
-  return `<ul class="u2-alist u2-aplace u2-afield">${rows}</ul>`;
+  return placeSeg('field', goodIcon('field'), 'Field', rows, ' u2-afield');
 }
 // What field fd is expected to give, in rations, as the sim reckons the crop standing (sim/fields standing) but for this year's
 // weather, which the page may not read (tests/dependencies): its crop's yield, each factor that is not one, and the product. {total, html}.
@@ -459,29 +466,34 @@ function fieldReckoning(fd) {
     ]),
   };
 }
-// The tile's ground as a thin list, as the stores are listed (Kim): an icon, a name, a number. Only the rows the tile has:
-// fertility where it can be farmed (open meadow 100), the walk to fresh water one way, the trees standing as a share of full cover,
-// and how hard it is grazed now (the Grazing overlay's bands, in short).
+// The tile's information as thin lists, as the stores are listed (Kim): an icon, a name, a number, in sections by where it comes from
+// (Kim, 15 Dec: "segmented so it's easy to visually separate whence different information comes"), each under a thin heading of an
+// icon and a word, and only the sections and rows the tile has: the land (fertility where it can be farmed, open meadow 100; the walk
+// to fresh water one way; how hard it is grazed now, the Grazing overlay's bands in short), its stone (placeStone), its wood and its wild
+// food (placeWild).
 const PLACE_GRAZE = ['light', 'kept open', 'thinning', 'crowded', 'overgrazed'];
 function placeList(i, v = null) {
-  const C = VB['sim/crops'],
-    row = (icon, name, val) =>
-      `<li><span class="u2-aico">${actIcon(icon)}</span><span>${name}</span><span class="u2-anum">${val}</span></li>`;
+  return placeLand(i) + placeStone(i, v) + placeWild(i); // wood, then wild food
+}
+function placeLand(i) {
+  const C = VB['sim/crops'];
   let rows = '';
-  if (C.farmable(w, i)) rows += row('sow', 'Fertility', fertilityNumber(C.fertility(w, i)));
+  if (C.farmable(w, i)) rows += placeRow(actIcon('sow'), 'Fertility', fertilityNumber(C.fertility(w, i)));
   const walk = w.freshWalk ? w.freshWalk[i] : Infinity;
   if (walk < VB['sim/water'].WATER.search)
-    rows += row('water', 'Water', walk < 1 / 12 ? 'here' : `${Math.max(5, Math.round((walk * 60) / 5) * 5)} min`);
-  if (w.treesMax && w.treesMax[i] > 0) rows += row('fell', 'Trees', String(Math.floor(w.trees[i]))); // how many are left (Kim)
-  rows += placeResources(i, v);
+    rows += placeRow(
+      actIcon('water'),
+      'Water',
+      walk < 1 / 12 ? 'here' : `${Math.max(5, Math.round((walk * 60) / 5) * 5)} min`,
+    );
   if (w.graze && w.graze[i] > 0 && st) {
     const g = VB['sim/grazing'].grazeOf(st, i),
       bands = grazingBands();
     let k = -1;
     while (k + 1 < bands.length && g >= bands[k + 1].at) k++;
-    if (k >= 0) rows += row('meadow', 'Grazed', PLACE_GRAZE[k]);
+    if (k >= 0) rows += placeRow(actIcon('meadow'), 'Grazed', PLACE_GRAZE[k]);
   }
-  return rows ? `<ul class="u2-alist u2-aplace">${rows}</ul>` : '';
+  return placeSeg('land', goodIcon('soil'), 'Land', rows);
 }
 
 // ---- what lies on the tile to be taken (Kim, 14 Dec): each resource the sim keeps there, an icon, its name and how much is left ----
@@ -502,23 +514,28 @@ function rationsLeft(s, R) {
   for (; s >= R.least - 1e-6; s -= R.take) n += R.trip * s;
   return Math.round(n);
 }
-function placeResources(i, v) {
+// The stone of tile i (Kim, 15 Dec): its field stones as "Stone (granite) 4 <granite>", the loads left to pick, of the tile's own rock
+// (the stones of a field are its bedrock broken up); its bedrock as "<mountain> Bedrock Granite" and the icons of what can be hewn of
+// it; a deposit and its loads left.
+function placeStone(i, v) {
   const G = VB['world/geology'],
-    row = (icon, name, val, say = '') =>
-      `<li${say ? ` title="${esc(say)}"` : ''}><span class="u2-aico">${icon}</span><span>${name}</span>` +
-      `<span class="u2-anum">${val}</span></li>`,
-    meals = (n) => `${n}<span class="u2-amakes">${goodIcon('meals')}</span>`;
+    rock = G.rockKey(w, i),
+    rockName = rock ? G.ROCKS[w.rock[i]].name : '';
   let rows = '';
   const loads = w.stones ? Math.floor(w.stones[i] / STONES_LOAD) : 0;
   if (!w.water[i] && loads > 0)
-    rows += row(goodIcon('stone'), 'Field stones', `${loads}`, `${plural(loads, 'load')} to pick`);
-  const rock = G.rockKey(w, i);
+    rows += placeRow(
+      goodIcon('stone'),
+      rock ? `Stone (${rockName.toLowerCase()})` : 'Stone',
+      `${loads}<span class="u2-amakes">${goodIcon(rock || 'stone')}</span>`,
+      `${plural(loads, 'load')} of field stones to pick`,
+    );
   if (rock) {
     const makes = madeOfRock(rock);
-    rows += row(
-      goodIcon('stone'),
-      G.ROCKS[w.rock[i]].name,
-      `<span class="u2-amakes">${makes.map((g) => goodIcon(g.id)).join('')}</span>`,
+    rows += placeRow(
+      goodIcon('mountain'),
+      'Bedrock',
+      `${esc(rockName)}<span class="u2-amakes">${makes.map((g) => goodIcon(g.id)).join('')}</span>`,
       makes.length ? `Can be hewn into: ${makes.map((g) => g.id).join(', ')}` : 'Building stone only',
     );
   }
@@ -526,24 +543,45 @@ function placeResources(i, v) {
   if (d && (v == null ? Sim.depositKnown(st, i) : Sim.knowsDeposit(st, v, i))) {
     const D = G.DEPOSITS[d],
       n = Sim.depositLeftNow(st, i);
-    rows += row(
+    rows += placeRow(
       goodIcon(DEPOSIT_ICON[D.key] || 'ore'),
       D.name,
       n === G.ENDLESS ? '∞' : `${n}`,
       `${D.name}: loads left`,
     );
   }
+  return placeSeg('stone', goodIcon('stone'), 'Stone', rows);
+}
+// The wood and the wild food of tile i, a section each: the trees standing as the timber left in them (Kim, 15 Dec: a tree icon, the pieces of
+// timber left, the timber icon the unit; a tree felled is ECON.woodPerTrip of it, sim/fieldplans woodOn), the forage of a wood or
+// heath and the fish of a water as the rations still to be had, and the deer of its region.
+function placeWild(i) {
+  const unit = (n, icon) => `${n}<span class="u2-amakes">${icon}</span>`,
+    meals = (n) => unit(n, goodIcon('meals'));
+  let rows = '';
+  if (w.treesMax && w.treesMax[i] > 0) {
+    const trees = Math.floor(w.trees[i]),
+      timber = trees * Sim.ECON.woodPerTrip;
+    rows += placeRow(
+      goodIcon('tree'),
+      'Trees',
+      unit(timber, goodIcon('timber')),
+      `${plural(trees, 'tree')} standing, ${timber} pieces of timber`,
+    );
+  }
+  const wood = placeSeg('wood', goodIcon('tree'), 'Wood', rows);
+  rows = '';
   const Fo = VB['sim/forage'],
     Fi = VB['sim/fish'];
   if (w.forage && Fo.wild(w, i))
-    rows += row(
+    rows += placeRow(
       ICON.wildfood,
       'Forage',
       meals(rationsLeft(Fo.stock(st, i), Fo.FORAGE)),
       'Rations of berries, mushrooms and nuts left this year',
     );
   if (w.fish && Fi.isWater(w, i))
-    rows += row(
+    rows += placeRow(
       goodIcon('fish'),
       'Fish',
       Fi.runsDown(w, i) ? meals(rationsLeft(Fi.stock(st, i), VB['sim/rules'].FISH)) : '∞',
@@ -558,15 +596,20 @@ function placeResources(i, v) {
       n = De.stock(st, r),
       per = n < DR.hunt.least ? 0 : DR.hunt.chance * De.density(st, r) * DR.hunt.meat;
     rows +=
-      row(
+      placeRow(
         actIcon('hunt'),
         'Deer',
         `${Math.round(n)}`,
         'Roe deer of this stretch of country, hunted at the edge of the wood',
       ) +
-      row(actIcon('hunt'), 'A hunt', meals(per.toFixed(1)), 'Meat a hunting trip brings on average, autumn and winter');
+      placeRow(
+        actIcon('hunt'),
+        'A hunt',
+        meals(per.toFixed(1)),
+        'Meat a hunting trip brings on average, autumn and winter',
+      );
   }
-  return rows;
+  return wood + placeSeg('wild', ICON.wildfood, 'Wild food', rows);
 }
 
 // ======== the felling amount: a slider beside Fell, in its unfold (Kim) ========

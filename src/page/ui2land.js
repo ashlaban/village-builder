@@ -463,7 +463,7 @@ function placeView(i, id, hh, f) {
     const lend = lendView(i, g.name, id, hh, facts, other); // Lend (Kim, 14 Dec 2026), beside Borrow
     if (lend) acts.push(lend);
   } else {
-    title = VB['world/biomes'].BIOMES[w.biome[i]].name;
+    title = VB['world/biomes'].BIOMES[w.biome[i]].name + (w.river && w.river[i] > 0 ? ' (river)' : ''); // a river runs through it (Kim, 15 Dec)
     if (!w.water[i]) {
       const own = ownerFact(i, hh, f);
       aside = own.aside;

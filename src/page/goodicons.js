@@ -143,6 +143,16 @@ const GOOD_PATHS = {
   ice: '<path d="M2 14l4-4h16l-4 4zM2 14v3h16v-3M18 17l4-4v-3M9.5 10L8 12l1.5 2M15.5 10l-2 2 .8 2"/>',
   skuta: '<path d="M2.5 15h19l-2.5 4.5H5zM2.5 15l-1-3M21.5 15l1-3M12 15V3M7 5h10l-1 8H8z"/>',
   rowboat: '<path d="M2.5 12h19l-3 5H5.5zM5.5 8L9 21M18.5 8L15 21"/>',
+  // the ground's rock (Kim, 15 Dec: a tile's bedrock under a mountain, its field stones by their kind): the mountain, and a stone of
+  // each bedrock (world/geology ROCKS): granite speckled, limestone in blocks, sandstone in layers, slate in thin slabs, marble veined,
+  // soapstone a smooth worked pebble
+  mountain: '<path d="M2 20l7-13 4 7 3-4 6 10zM6.5 11.5l2.5 1.5 2-1.5"/>',
+  granite: '<path d="M4 18l2-7 5-4 6 1 3 6-2 4z"/><path d="M9 12h.01M13 10.5h.01M15.5 14h.01M10 15.5h.01M13 15h.01"/>',
+  limestone: '<path d="M4 18V9l3-3h10l3 3v9zM4 12h16M4 15h16M9 12v3M15 9v3M12 15v3"/>',
+  sandstone: '<path d="M3 18c0-5 4-9 9-9s9 4 9 9zM5 15c2-1 4 1 7 0s5-1 7 0M8 12c1.5-.7 3 .7 4.5 0s3-.7 4 0"/>',
+  slate: '<path d="M3 19h13l5-3H8zM4 14.5h13l4-3H8zM5 10h12l3-3H8z"/>',
+  marble: '<path d="M4 18l2-7 5-4 6 1 3 6-2 4z"/><path d="M7 15c2 0 3-3 5-3s3 2 5 1M11 9c0 2-1 3 1 3"/>',
+  soapstone: '<path d="M4 15c0-4 4-7 8-7s8 3 8 7-4 5-8 5-8-1-8-5z"/><path d="M8.5 13c1.5 2 5.5 2 7 0"/>',
 };
 // The same goods and measures as stencils (VB-1163), by GOOD_PATHS' keys.
 const HEART_STEN =
@@ -337,6 +347,15 @@ const GOOD_STEN = {
   courting:
     '<path class="l" d="M15.2 6.6a3 3 0 0 1 5.3 1.9c0 2.6-2.2 4.9-6 7.5"/><path d="' +
     'M9.5 18.5c-4-2.7-6.3-5.1-6.3-7.9a3.2 3.2 0 0 1 6.3-1.4 3.2 3.2 0 0 1 6.3 1.4c0 2.8-2.3 5.2-6.3 7.9z"/>',
+  mountain: '<path d="M2 20l7-13 4 7 3-4 6 10z"/><path class="c" d="M6.5 11.5l2.5 1.5 2-1.5"/>',
+  granite:
+    '<path d="M4 18l2-7 5-4 6 1 3 6-2 4z"/><path class="c" d="M9 12h.01M13 10.5h.01M15.5 14h.01M10 15.5h.01M13 15h.01"/>',
+  limestone: '<path d="M4 18V9l3-3h10l3 3v9z"/><path class="c" d="M4 12h16M4 15h16M9 12v3M15 9v3M12 15v3"/>',
+  sandstone:
+    '<path d="M3 18c0-5 4-9 9-9s9 4 9 9z"/><path class="c" d="M5 15c2-1 4 1 7 0s5-1 7 0M8 12c1.5-.7 3 .7 4.5 0s3-.7 4 0"/>',
+  slate: '<path d="M3 19h13l5-3H8zM4 14.5h13l4-3H8zM5 10h12l3-3H8z"/>',
+  marble: '<path d="M4 18l2-7 5-4 6 1 3 6-2 4z"/><path class="c" d="M7 15c2 0 3-3 5-3s3 2 5 1M11 9c0 2-1 3 1 3"/>',
+  soapstone: '<path d="M4 15c0-4 4-7 8-7s8 3 8 7-4 5-8 5-8-1-8-5z"/><path class="c" d="M8.5 13c1.5 2 5.5 2 7 0"/>',
 };
 // A good of the simulation by its own name (sim/goods): a kind named with its subtype draws the kind ('whetstone/slate'), and these
 // draw another good's icon until they have their own (the herd's beasts, the larder's meats)
