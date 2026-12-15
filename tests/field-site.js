@@ -78,5 +78,14 @@ if (two) {
   );
   w.dev[a] = 0;
 }
+// the reach is the automatic head's choice, not the verb's rule (Kim, 14 Dec): the head's check takes a tile further than its search
+{
+  const hh = st.households[f.household],
+    far = [...bfs(w, f.house, 9, walkable(w)).dist].find(
+      ([t, d]) => d > 4 && FieldPlans.fieldWhy(st, f, hh, t) === null,
+    );
+  check(far !== undefined, "a tile more than 4 steps from the house may take a field by the head's verb");
+  check(FieldPlans.fieldWhy(st, f, hh, f.house) === 'the house stands there', 'not the house');
+}
 if (failed) process.exit(1);
 console.log('field-site ok');

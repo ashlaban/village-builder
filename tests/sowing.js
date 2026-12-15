@@ -3,7 +3,7 @@
 // seed 7, constructed states: the verb `rotation` under its checks (the head alone, a known rotation, the seed of every crop of it, no
 // field under a crop it has not), any rotation there is seed for and not only the village's usual one; with hold, the head's choice kept
 // against the village's usual rotation at its plan's reviews, and given back to the rule by rotation null; the rule itself reaching the
-// same verb; the verb `sowOutOfTurn` under its checks (the field free, the crop's window open, a field's seed of it), the field going on
+// same verb; the verb `sowOutOfTurn` under its checks (the field free; chosen at any time, sown at its next sowing), the field going on
 // to its next step when its year out of turn is over, a year's rest, and back to its turn; the played head reaching both through
 // Sim.head; the field's view for its tile's card; a refusal changes nothing; the invariants of each state.
 const assert = require('assert'),
@@ -133,7 +133,11 @@ const refused = (s, verb, args, re, actor) => {
   const [a, b, c] = s.f.fields;
   refused(s, 'sowOutOfTurn', { tile: -1, crop: 'rye' }, /no field on tile/);
   refused(s, 'sowOutOfTurn', { tile: a.tile, crop: 'millet' }, /no crop millet/);
-  refused(s, 'sowOutOfTurn', { tile: a.tile, crop: 'rye' }, /rye is sown in autumn, days 1 to 6/);
+  // chosen at any time, sown at its next sowing (Kim, 15 Dec): rye chosen in spring, then back to its turn
+  assert.strictEqual(s.cmd('sowOutOfTurn', { tile: a.tile, crop: 'rye' }), true, 'rye chosen in spring');
+  assert(a.crop === 'rye' && a.turn === true, JSON.stringify(a));
+  assert.strictEqual(s.cmd('sowOutOfTurn', { tile: a.tile, crop: 'barley' }), true, 'and back to its turn');
+  assert(a.crop === 'barley' && a.turn === undefined, JSON.stringify(a));
   refused(s, 'sowOutOfTurn', { tile: a.tile, crop: 'barley' }, /bears barley next as it is/);
   F.sown(b, cal(s.st.t));
   refused(s, 'sowOutOfTurn', { tile: b.tile, crop: 'peas' }, /under barley: it is free when its crop is in/);
@@ -176,17 +180,13 @@ const refused = (s, verb, args, re, actor) => {
     `its year over, barley again: ${JSON.stringify(a)}`,
   );
   ok(s.st, 'its year over');
-  // rye in autumn; short of seed it is refused; a year's rest needs no seed and no window
+  // rye in autumn; short of seed it is chosen all the same; a year's rest
   Object.assign(a, { stage: 'stubble', sown: null, reaped: null, held: 0 });
   setClock(s.st, at(2, 1));
   assert.strictEqual(s.cmd('sowOutOfTurn', { tile: a.tile, crop: 'rye' }), true, 'rye in autumn');
+  // short of seed it is still chosen: its sowing waits for the seed (Kim, 15 Dec)
   s.hh.grain.rye = CROPS.rye.seed - 1;
-  refused(
-    s,
-    'sowOutOfTurn',
-    { tile: c.tile, crop: 'rye' },
-    new RegExp(`no seed of rye: a field takes ${CROPS.rye.seed} and its store holds ${CROPS.rye.seed - 1}`),
-  );
+  assert.strictEqual(s.cmd('sowOutOfTurn', { tile: c.tile, crop: 'rye' }), true, 'rye chosen short of seed');
   c.stage = 'plowed';
   assert.strictEqual(s.cmd('sowOutOfTurn', { tile: c.tile, crop: 'fallow' }), true, "a year's rest");
   assert(c.crop === 'fallow' && c.turn === true && c.stage === 'stubble', JSON.stringify(c));
@@ -194,11 +194,12 @@ const refused = (s, verb, args, re, actor) => {
   // short of rye at its sowing, the rule does not fall back for a field out of turn: the field waits
   s.review(at(2, 2));
   assert(s.f.fields.every((fd) => fd.rotation === 'every') && a.crop === 'rye', 'the field waits');
-  // a change of rotation ends the year out of turn of a field not sown
+  // a change of rotation keeps a pick not yet sown (Kim, 15 Dec): the others take their turn in the new one
   assert.strictEqual(s.cmd('rotation', { rotation: 'two', hold: true }), true);
+  assert(a.crop === 'rye' && a.turn === true && a.rotation === 'two', `the pick kept: ${JSON.stringify(a)}`);
   assert(
-    s.f.fields.every((fd) => fd.turn === undefined && fd.crop === ROTATIONS.two.courses[fd.step]),
-    'every field in its turn',
+    s.f.fields.every((fd) => fd.turn === true || fd.crop === ROTATIONS.two.courses[fd.step]),
+    'every other field in its turn',
   );
   ok(s.st, 'a new rotation');
 }

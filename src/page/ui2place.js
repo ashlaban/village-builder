@@ -243,6 +243,7 @@ function ringSteady(rest, tile) {
 // an act's group is its `group` (a job's: its kind's type, GROUP_OF_TYPE), else 'more'.
 const RING_GROUPS = {
   land: [() => goodIcon('field'), 'Land'],
+  crop: [() => goodIcon('seed'), 'Crop'], // what a field bears this year (page/ui2land cropActs)
   wood: [() => goodIcon('timber'), 'Wood'],
   home: [() => goodIcon('meals'), 'Home'],
   beasts: [() => goodIcon('beast'), 'Animals'],
@@ -346,7 +347,7 @@ function ringHTML(acts, tile) {
 }
 /**
  * What a tapped tile shows: its name, the panel's own body above its words, its facts (chips and sentences), and its acts.
- * @typedef {{name: string, body: string, facts: object[], acts: Act[]}} PlaceView
+ * @typedef {{name: string, aside?: string, body: string, facts: object[], acts: Act[]}} PlaceView
  */
 // The panel and the ring as two marks: the panel anchored above the hex (page/ui2 u2Place), the ring at the tile's centre.
 /** @param {PlaceView} P @param {number} i */
@@ -355,6 +356,7 @@ function placeMarks(P, i) {
   const listed = P.facts.find((x) => x && x.list && x.k === ui.cinfo), // a chip whose tap opens a list (the household's people)
     html = panelHTML({
       title: P.name,
+      aside: P.aside || '',
       body: P.body,
       facts: P.facts,
       words: listed ? listed.list : undefined,

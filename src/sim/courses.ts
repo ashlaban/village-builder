@@ -34,13 +34,17 @@ function nextStep(fd: Field) {
 // How well a step's course suits a field when the farm changes rotation: its own crop first, then fallow.
 const suits = (course: string, crop: string) => (course === crop ? 2 : CROPS[course].fallow ? 1 : 0);
 // The farm's fields take rotation `key`, staggered: a field under a crop keeps it (the caller checks the rotation has it); each other
-// field, in order, takes a step fewest of the fields are at, the one that suits it best, else the first.
+// field, in order, takes a step fewest of the fields are at, the one that suits it best, else the first. A field whose crop was chosen
+// out of turn and is not sown yet keeps that crop until it is (Kim, 15 Dec: the head's pick is not undone by a change of rotation),
+// placed at a step as the others and back to it when its year out of turn is over.
 function restagger(f: Farmstead, key: string) {
-  const R = ROTATIONS[key].courses;
+  const R = ROTATIONS[key].courses,
+    kept = new Set<Field>();
   for (const fd of f.fields) {
-    delete fd.turn;
+    if (fd.turn && !underCrop(fd)) kept.add(fd);
+    else delete fd.turn;
     fd.rotation = key;
-    fd.step = underCrop(fd) ? R.indexOf(fd.crop) : -1; // -1: placed below
+    fd.step = underCrop(fd) && !fd.turn ? R.indexOf(fd.crop) : -1; // -1: placed below
   }
   const at = (j: number) => f.fields.filter((q) => q.step === j).length;
   for (const fd of f.fields) {
@@ -51,6 +55,10 @@ function restagger(f: Farmstead, key: string) {
     for (let j = 0; j < R.length; j++)
       if (n[j] === least && (i < 0 || suits(R[j], fd.crop) > suits(R[i], fd.crop))) i = j;
     fd.step = i;
+    if (kept.has(fd)) {
+      if (R[i] === fd.crop) delete fd.turn; // its pick is its course now: in its turn
+      continue;
+    }
     fd.crop = R[i];
     lies(fd);
   }
