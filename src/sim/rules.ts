@@ -64,9 +64,10 @@ const ECON = {
   // grain in store spoils (mice, rats, insects, damp, mould): one share a year of all that is held, whatever the household needs (Kim,
   // 14 Dec 2026: "one rule for all"; was tiers by years of need, [0.05, 0.4, 0.7]). From history, an imperfect fit: the FAO puts the
   // losses of traditional farm stores at about 5-10% a year, up to 20% where rats are many; grain kept in sacks and bins in the house,
-  // with no storehouse, is the rats' case (0.2), and a storehouse (BUILD.storehouse.loss 0.5) is the good store (0.1). The village
-  // store (sim/help) keeps at this rate too.
-  storeLoss: 0.2, // Proposed 14 Dec 2026
+  // with no storehouse, is the rats' and damp's case, taken at the top of that range and past it (0.3: medieval stores were no better
+  // than the FAO's traditional ones; Kim, 15 Dec 2026, against 0.2, which let stores grow ~1.5x in 10 years), and a storehouse
+  // (BUILD.storehouse.loss 0.5) halves it (0.15). The village store (sim/help) keeps at this rate too.
+  storeLoss: 0.3, // Kim, 15 Dec 2026
   // the pot (VB-119; design.md, Meals; Kim, 30 Oct and 10 Nov): a food is a source of the pot when it gives at least potShare of its rations;
   // a pot of k sources needs pot[k] of the food a pot of one source needs for the same meals (1 / 0.9 and 1 / 0.8 times its rations in
   // meals for 2 and for 3 or more). A household with no meals eats its grain uncooked, and a ration of grain eaten so feeds `uncooked` of a
