@@ -301,41 +301,34 @@ function ownerFact(i, hh, f) {
     fact: { k: 'owner', icon: ICON.land, n: '', why, label: tag, cls },
   };
 }
-// The crops field i may bear this year out of its turn, as acts of the ring's Crop group (Kim, 14 Dec: the head chooses the crop, fallow
-// too): the head's verb sowOutOfTurn (sim/rotations turnWhy: the field free, the crop's sowing open today, a field's seed of it; fallow
-// at any time). A crop whose sowing is open but refused (its seed) says why behind the tile's "i".
+// The crops field i may bear out of its turn, as acts of the ring's Crop group (Kim, 14-15 Dec: the head chooses the crop at any time,
+// fallow too, and it is sown at its next sowing): the head's verb sowOutOfTurn (sim/rotations turnWhy: the field free). A crop with no
+// field's seed in the store now says so behind the tile's "i": its sowing waits for the seed.
 function cropActs(i, facts) {
   const id = st.player.pawn,
     hh = st.households[st.pawns[id].household],
     FV = Sim.fieldView ? Sim.fieldView(st, i) : null;
   if (!FV || !hh || hh.holder !== id) return [];
   const CROPS = VB['sim/crops'].CROPS,
-    c = Sim.cal(st.t),
+    grain = VB['sim/stores'].grainOf,
     out = [];
   for (const { crop, why } of FV.crops) {
+    if (why !== null) continue;
     const C = CROPS[crop],
       name = C.fallow ? 'Rest' : cap(crop),
       icon = C.fallow ? goodIcon('fallow') : u2CropIcon(crop);
-    if (why === null)
-      out.push(
-        act({ hud: 'sowturn', tile: i, what: crop }, icon, name, {
-          group: 'crop',
-          say: C.fallow ? 'Let the field rest this year' : `Sow ${crop} here this year`,
-        }),
-      );
-    else if (
-      !C.fallow &&
-      C.sow &&
-      c.season === C.sow[0] &&
-      c.sday >= C.sow[1] &&
-      c.sday <= C.sow[2] &&
-      !/bears|under|untended/.test(why)
-    )
+    out.push(
+      act({ hud: 'sowturn', tile: i, what: crop }, icon, name, {
+        group: 'crop',
+        say: C.fallow ? 'Let the field rest a year' : `Sow ${crop} here at its next sowing`,
+      }),
+    );
+    if (!C.fallow && grain(hh, crop) < (C.seed ?? 0))
       facts.push({
         k: `crop-${crop}`,
         icon: actIcon('no') + icon,
         n: '',
-        why: `${name}: not now, ${plainWords(why)}.`,
+        why: `${name}: no seed of it in the store now; a field takes ${C.seed} rations.`,
         chip: false,
       });
   }

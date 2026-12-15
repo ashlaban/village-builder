@@ -551,7 +551,9 @@ const UI_CLICKS = {
   sowturn: (d) =>
     sayResult(
       Sim.head(st, st.player.pawn, 'sowOutOfTurn', { tile: +d.tile, crop: d.what }),
-      VB['sim/crops'].CROPS[d.what].fallow ? 'The field rests this year.' : `The field bears ${d.what} this year.`,
+      VB['sim/crops'].CROPS[d.what].fallow
+        ? 'The field rests a year.'
+        : `The field is sown with ${d.what} at its next sowing.`,
     ),
 };
 function uiClick(b) {
