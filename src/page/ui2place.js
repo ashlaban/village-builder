@@ -381,13 +381,41 @@ const FIELD_STAGE = {
 };
 const placeRow = (icon, name, val) =>
   `<li><span class="u2-aico">${icon}</span><span>${name}</span><span class="u2-anum">${val}</span></li>`;
+// Where field fd stands in its farm's rotation (Kim, 15 Dec): the courses in order as icons, this year's boxed (a crop picked out of
+// turn stands in its place, dashed); then the crop sown next on it and when. Nothing for a field of one course (barley every year)
+// but the next sowing. From sim/rotations fieldView, read when drawn.
+function rotationRows(fd) {
+  const FV = Sim.fieldView ? Sim.fieldView(st, fd.tile) : null;
+  if (!FV) return '';
+  const ic = (k) => (VB['sim/crops'].CROPS[k].fallow ? goodIcon('fallow') : u2CropIcon(k)),
+    strip = FV.courses
+      .map((k, j) => {
+        const now = j === FV.step,
+          cls = now ? (FV.turn ? 'now turn' : 'now') : '';
+        return `<span class="u2-acourse ${cls}" title="${cap(VB['sim/crops'].CROPS[k].fallow ? 'rest' : k)}">${ic(now && FV.turn ? FV.crop : k)}</span>`;
+      })
+      .join(''),
+    rot =
+      FV.courses.length > 1
+        ? placeRow(actIcon('round'), cap(FV.label), `<span class="u2-acourses">${strip}</span>`)
+        : '',
+    next = FV.next
+      ? placeRow(actIcon('sow'), 'Next', `${ic(FV.next.crop)} ${esc(FV.next.when.replace(/^in /, ''))}`)
+      : '';
+  return rot + next;
+}
 function placeField(fd) {
   const C = VB['sim/crops'].CROPS[fd.crop],
     crop = C && !C.fallow,
     [icon, word] = FIELD_STAGE[fd.stage] || ['hoe', cap(fd.stage)];
   let rows =
-    placeRow(crop ? u2CropIcon(fd.crop) : goodIcon('fallow'), crop ? cap(fd.crop) : 'Fallow', '') +
-    placeRow(actIcon(icon), 'Work', word);
+    placeRow(
+      crop ? u2CropIcon(fd.crop) : goodIcon('fallow'),
+      crop ? cap(fd.crop) : 'Fallow',
+      fd.turn ? 'Out of turn' : '',
+    ) +
+    placeRow(actIcon(icon), 'Work', word) +
+    rotationRows(fd);
   if (crop && (fd.stage === 'sown' || fd.stage === 'growing')) {
     const day = Math.floor(st.t / Sim.DAY),
       n = C.ripe - Math.min(C.ripe, Math.max(0, day - fd.sown));

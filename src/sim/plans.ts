@@ -164,6 +164,7 @@ const HOUSEHOLD_EMPTY = {
   sold: 0,
   aim: null,
   chosen: null,
+  idea: null,
 };
 const VILLAGE_EMPTY = { proposed: null, lotsAt: null, lotsOf: null, lotsHad: null, routineLeft: null, lotsRule: null };
 // A dissolved household's plan goes with it, its reservations with the plan, and its entries leave the due-queue.
@@ -230,16 +231,28 @@ function headStage(st: State, plan: HouseholdPlan, c: Cal, why: string) {
     H = plan.head ? { skill: headSkill(st, hh.id), pawn: plan.head.pawn } : null, // its foresight (VB-351)
     turn = own ? rotationChoice(st, f, hh, c, H) : null, // the rotation it holds (VB-350), by its rule
     actor = hh.holder; // a household acts through its head (VB-2130)
-  if (turn)
-    issue(st, {
-      actor,
-      verb: 'rotation',
-      target: hh.id,
-      args: { rotation: turn.to, short: turn.short },
-      source: 'pawn',
-    }); // through the verb the played head has (VB-355)
-  const act = own ? fieldsChoice(st, f, hh, c, H) : null; // what it sows where (VB-351)
-  if (act) issue(st, { actor, verb: act.verb, target: hh.id, args: act.args, source: 'pawn' });
+  // a household planned by hand does only what its plan holds (Kim, 10 and 15 Dec): its rule's choice, the rotation first, else what it
+  // sows where, is kept as an idea for the player to take (the field's panel), never carried out
+  if (Steps.byHand(st, hh.id)) {
+    const act = own && !turn ? fieldsChoice(st, f, hh, c, H) : null;
+    plan.idea = turn
+      ? { verb: 'rotation', args: { rotation: turn.to } }
+      : act
+        ? { verb: act.verb, args: { ...act.args } }
+        : null;
+  } else {
+    plan.idea = null;
+    if (turn)
+      issue(st, {
+        actor,
+        verb: 'rotation',
+        target: hh.id,
+        args: { rotation: turn.to, short: turn.short },
+        source: 'pawn',
+      }); // through the verb the played head has (VB-355)
+    const act = own ? fieldsChoice(st, f, hh, c, H) : null; // what it sows where (VB-351)
+    if (act) issue(st, { actor, verb: act.verb, target: hh.id, args: act.args, source: 'pawn' });
+  }
   reviewTargets(st, plan, hh, c);
   // a field its other sources free is let go, on its planning day after the harvest (VB-768), through the head's verb
   const gone = own && why === 'day' && c.season === 3 ? fieldToLetGo(st, plan, f, hh, c) : null;
@@ -250,6 +263,14 @@ function headStage(st: State, plan: HouseholdPlan, c: Cal, why: string) {
   reviewBuy(st, plan, hh, why); // timber or firewood bought at a neighbour's woodpile: plan.buy, sim/woodsale's
   plan.build = buildStep(st, plan, hh); // the building step (VB-332): open while the house is to be raised onto stone, and where its stone comes from
 }
+// @state plan.idea (a household's standing plan): null, or {verb ('rotation', 'courses', 'sowOutOfTurn'), args}: what its head's rule
+//   would do with the farm's fields at its last review while the household is planned by hand (sim/steps byHand); the page offers it
+//   to the player, who takes it through the same verb. Null whenever the rule acts itself. Written only by headStage.
+// On load (sim/saves): a plan saved before the idea has none
+function ideaLoaded(st: State) {
+  for (const plan of st.plans.households.values()) plan.idea ??= null;
+}
+VB.migration(131, ideaLoaded);
 VB.reviewStage({
   at: 5,
   owner: 'sim/plans',
