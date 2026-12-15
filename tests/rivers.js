@@ -113,6 +113,10 @@ for (const seed of EXT ? [7, 42] : [11, 13]) {
       `seed ${seed}: tile ${i} gathers ${Math.round(acc[i])} and runs ${own} tiles, but no river`,
     );
   }
+  // a lake that gathers enough has its outlet course, however short its way to the sea
+  for (const i of order)
+    if (w.water[i] && !w.ocean[i] && !(w.water[down[i]] && !w.ocean[down[i]]) && acc[i] >= GATHERS)
+      check(w.riverTo[i] >= 0, `seed ${seed}: the lake at tile ${i} gathers ${Math.round(acc[i])} but has no outlet`);
   // fords: the same every time; each joins two banks; every reach of 5 land tiles or more (from a source or a confluence down to the
   // next confluence, a lake or the sea) has one
   check(
