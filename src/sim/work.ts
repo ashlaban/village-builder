@@ -16,7 +16,6 @@ import * as Iron from './ironwork.ts';
 import { book as bookHours } from './fields.ts';
 import * as Progress from './progress.ts';
 import * as Carts from './carts.ts';
-import * as M_sim_sites from './sites.ts';
 import { KINDS } from './kinds.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
@@ -151,7 +150,6 @@ function settle(st: State, j: Job, t = workTick(st)) {
     if (!atWork(st, j, id)) continue;
     if (K.worked) K.worked(st, j, dt, st.agents[id], from);
     if (j.plot) j.plot.hours[id] = (j.plot.hours[id] || 0) + dt;
-    if (j.siteId !== undefined) M_sim_sites.worked(st, j, id, dt); // hours worked at a site (VB-787)
     countWork(st, id, dt, t);
     M_sim_occupations.worked(st, id, dt, K.craft); // the hours worked, for the occupation it is called by (VB-365)
     if (K.craft) Skills.practise(st, id, K.craft, dt); // hours at a craft raise the hand's skill at it (VB-360)

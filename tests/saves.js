@@ -143,7 +143,14 @@ for (const [label, make, restore, before, after] of [
     { kind: 'roof', place: f.house, hours: 30, done: 0 },
   ];
   const before = Sim.load(tinyWorld(rows), JSON.parse(JSON.stringify(data)));
-  for (const x of before.sites) if (x.farm === 0) before.sites.splice(before.sites.indexOf(x), 1);
+  for (const x of [...before.sites]) if (x.farm === 0) before.sites.splice(before.sites.indexOf(x), 1);
+  // and its plan (a farm's own site's cottage is a plan of its household since step 4 of "One way to a new farm")
+  for (const [t, id] of [
+    ['household', f.household],
+    ['village', f.village],
+  ])
+    for (const pl of [...VB['sim/projects'].projectsOf(before, t, id)])
+      if (pl.siteNo !== undefined) VB['sim/projectplans'].remove(before, pl);
   VB['sim/projectplans'].makeProject(before, 'household', hh.id, { what: 'cottage', farmstead: f.id, steps }).open = 3;
   const old = JSON.parse(JSON.stringify(Sim.save(before)));
   old.state.farmsteads[0].booth = true;
@@ -162,7 +169,7 @@ for (const [label, make, restore, before, after] of [
   ok(
     !('booth' in bf) &&
       bf.rung === 'shelter' &&
-      !P.projectsOf(back, 'household', hh.id).some((p) => p.what === 'cottage'),
+      !P.projectsOf(back, 'household', hh.id).some((p) => p.what === 'cottage' && p.siteNo === undefined), // its site's plan alone
     "the booth's mark and its plan are its rung and its site",
   );
   ok(
@@ -170,13 +177,16 @@ for (const [label, make, restore, before, after] of [
       bs.stage === 'building' &&
       bs.farm === 0 &&
       bs.leader === null &&
-      bs.plot.places[0].steps.join() === 'fell,grub' &&
-      bs.plot.places[0].i === 2,
-    `its site at step 3, the house tile's steps done (${bs && JSON.stringify(bs.plot.places)})`,
+      VB['sim/sites'].plotOf(back, bs).places[0].steps.join() === 'fell,grub' &&
+      VB['sim/sites'].plotOf(back, bs).places[0].i === 2,
+    `its site at step 3, the house tile's steps done (${bs && JSON.stringify(VB['sim/sites'].plotOf(back, bs).places)})`,
   );
   ok(
-    bs && bs.plot.open === 1 && bs.plot.steps[1].done === 12 && bs.plot.steps[1].wood === 7,
-    `the open stage kept (${bs && JSON.stringify(bs.plot.steps)})`,
+    bs &&
+      VB['sim/sites'].plotOf(back, bs).open === 1 &&
+      VB['sim/sites'].plotOf(back, bs).steps[1].done === 12 &&
+      VB['sim/sites'].plotOf(back, bs).steps[1].wood === 7,
+    `the open stage kept (${bs && JSON.stringify(VB['sim/sites'].plotOf(back, bs).steps)})`,
   );
   ok(!checkState(back).length, `invariants on the load: ${checkState(back).slice(0, 3)}`);
   // its stores full, so its own food and fuel (valued work, sim/value) do not keep the settler from his walls
@@ -204,6 +214,13 @@ for (const [label, make, restore, before, after] of [
   const data = JSON.parse(JSON.stringify(Sim.save(st)));
   const before = Sim.load(tinyWorld(rows), JSON.parse(JSON.stringify(data)));
   for (const x of [...before.sites]) if (x.farm === 0) before.sites.splice(before.sites.indexOf(x), 1);
+  // and its plan (a farm's own site's cottage is a plan of its household since step 4 of "One way to a new farm")
+  for (const [t, id] of [
+    ['household', f.household],
+    ['village', f.village],
+  ])
+    for (const pl of [...VB['sim/projects'].projectsOf(before, t, id)])
+      if (pl.siteNo !== undefined) VB['sim/projectplans'].remove(before, pl);
   const steps = [
     { kind: 'fell', place: f.house, hours: 10, done: 0 },
     { kind: 'grub', place: f.house, hours: 6, done: 3 },
@@ -227,16 +244,16 @@ for (const [label, make, restore, before, after] of [
     }
   };
   ok(
-    !P.projectsOf(back, 'village', f.village).some((p) => p.what === 'cottage'),
+    !P.projectsOf(back, 'village', f.village).some((p) => p.what === 'cottage' && p.siteNo === undefined), // its site's plan alone
     'the village holds no cottage plan after the load',
   );
   ok(
-    bs && bs.plot.places[0].i === 1 && bs.plot.places[0].done === 3,
-    `its site open at the grub step, its 3 hours kept (${bs && JSON.stringify(bs.plot.places)})`,
+    bs && VB['sim/sites'].plotOf(back, bs).places[0].i === 1 && VB['sim/sites'].plotOf(back, bs).places[0].done === 3,
+    `its site open at the grub step, its 3 hours kept (${bs && JSON.stringify(VB['sim/sites'].plotOf(back, bs).places)})`,
   );
   ok(
-    bs && bs.plot.open === 0 && bs.plot.steps[1].wood === 7,
-    `the stages and the walls' wood kept (${bs && JSON.stringify(bs.plot.steps)})`,
+    bs && VB['sim/sites'].plotOf(back, bs).open === 0 && VB['sim/sites'].plotOf(back, bs).steps[1].wood === 7,
+    `the stages and the walls' wood kept (${bs && JSON.stringify(VB['sim/sites'].plotOf(back, bs).steps)})`,
   );
   ok(!checkState(back).length, `invariants on the load: ${checkState(back).slice(0, 3)}`);
   // its stores full, as above: the walls are the settler's one call

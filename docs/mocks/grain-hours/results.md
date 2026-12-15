@@ -104,3 +104,10 @@ main 25006bb against the branch.
 
 Plots now ask food to the harvest (42 days) rather than a winter's (12 days), which they meet from stakes and gifts; settlers
 now take a cow and two ewes when the old home can spare them. Households +3%, living -1.7%, hunger -10%.
+
+## A farm's own cottage as a plan (step 4 of "One way to a new farm", PR 4)
+
+Run 49437414502 (populous, 8 islands, 10 years, main 9d7d6d1 vs branch): identical on every seed and every count
+(living 3368, households 704, hungry days 488, sites staked 119, fields 2675). Populous islands start with cottages, so no farm
+builds its own; a solo start does: seeds 1, 2, 3, 7 for 3 years locally (tools: a short solo script), main and branch give the same
+roof day (55, 93, 70, 55), hunger and fields. The change moves where the cottage's steps are kept, not how they are worked.

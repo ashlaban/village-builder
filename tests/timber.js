@@ -96,7 +96,7 @@ site.wood = BUILD.timber - ECON.woodPerTrip;
 check(asked(Bld.timberWork).length === 1, 'one trip is posted for the last load');
 site.wood = BUILD.timber + 7;
 check(walls() && asked(Bld.timberWork).length === 0, 'with its timber the walls are raised, and no more is felled');
-X.finishStep(st, { plot, cottage: true });
+X.finishStep(st, { plot, cottage: true, kind: 'walls' });
 check(site.wood === 7 && X.cottageAt(plot) === 2, `the walls took ${BUILD.timber} loads (${site.wood} left)`);
 // a felled plot tile: its trees are the plot's wood
 const wooded = tileAt(w, 17, 10),
