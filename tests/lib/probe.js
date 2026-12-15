@@ -19,6 +19,9 @@ const state = (seed = 7) =>
 // the land is forest and a 36 by 26 island holds some 30 meadow tiles, too few for the villages its tests seat. The terrain's costs and
 // the speed are the game's. A size with `cover: null` is generated at the game's cover (the page's showcase island, tests/start.js).
 const OPEN = { heath: 0.3, meadow: 0.54 };
+// Their basins are small (a 48 by 34 island's largest gathers some 37), under the game's 40 at which water runs as a river (gen/rivers
+// RIVERS.gathers), so a probe size lays rivers from a catchment of 30 (generate(seed, {}) is the game's whole island, at the game's): courses for the rules that need one, on the game's own rule.
+const RIVER_GATHERS = 30;
 const SMALL = { cols: 36, rows: 26 },
   ROOMY = { cols: 48, rows: 34 },
   made = new Map();
@@ -31,14 +34,18 @@ const copy = (v) =>
 // generate() makes one anew, for a test of the generator's determinism, which a copy cannot show.
 const generate = (seed = 7, size = SMALL) => {
   const cover = size.cover === undefined ? OPEN : size.cover;
-  const it = require('../../src/load.js').gen.generate(seed, {
-    cols: size.cols,
-    rows: size.rows,
-    ...(cover ? { cover } : {}),
-  });
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  const VB = require('../../src/load.js'),
+    rivers = VB['gen/rivers'].RIVERS,
+    gathers = rivers.gathers;
+  if (size.cols) rivers.gathers = RIVER_GATHERS;
+  try {
+    const it = VB.gen.generate(seed, { cols: size.cols, rows: size.rows, ...(cover ? { cover } : {}) });
+    let r;
+    while (!(r = it.next()).done);
+    return r.value;
+  } finally {
+    rivers.gathers = gathers;
+  }
 };
 const island = (seed = 7, size = SMALL) => {
   const key = `${seed} ${size.cols} ${size.rows} ${size.cover === null ? 'game' : 'open'}`;
@@ -49,4 +56,4 @@ const scenario = (name, seed = 7) =>
   require('../../src/load.js').sim.seed(island(seed, name === 'heirs' ? ROOMY : SMALL), seed, name, null, {
     spring: true,
   }); // a spring start for a mechanism's test (VB-2120)
-module.exports = { world, state, island, generate, scenario, SMALL, ROOMY, OPEN };
+module.exports = { world, state, island, generate, scenario, SMALL, ROOMY, OPEN, RIVER_GATHERS };

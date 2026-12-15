@@ -276,6 +276,7 @@ function makeFarmstead(
   };
 }
 
+// A site siteScore refuses (-1: not farmable meadow, a river's course) is never taken.
 // cache (optional): a Float32Array of NaN that remembers site scores between calls on the same world. A village stands only within reach
 // of a wood: WOOD.least wooded tiles within WOOD.reach walking steps (VB-326), asked only of a site that would be the best so far.
 const NONE = new Set<number>();
@@ -291,8 +292,9 @@ function findSite(
   for (let i = 0; i < w.N; i++) {
     if (w.biome[i] !== B.MEADOW || (i * 7919) % 5 || !filter(i)) continue;
     if (cache && cache[i] !== cache[i]) cache[i] = siteScore(w, i);
-    const s = (cache ? cache[i] : siteScore(w, i)) + rand() * 2;
-    if (s > bs && woodNear(w, NONE, i, WOOD.least).length >= WOOD.least) {
+    const sc = cache ? cache[i] : siteScore(w, i),
+      s = sc + rand() * 2;
+    if (sc >= 0 && s > bs && woodNear(w, NONE, i, WOOD.least).length >= WOOD.least) {
       bs = s;
       best = i;
     }

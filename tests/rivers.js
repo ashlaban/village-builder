@@ -23,10 +23,8 @@ const check = (ok, m) => {
   }
 };
 const EXT = process.argv.includes('--extended'),
-  { island, generate, ROOMY } = require('./lib/probe.js');
-// A 48 by 34 probe island has no basin that reaches RIVERS.gathers (its largest gathers some 37), so the fast tier lowers the threshold
-// to test the rules on its smaller courses; --extended keeps the game's threshold on whole islands.
-if (!EXT) Rv.RIVERS.gathers = 12;
+  { island, generate, ROOMY, RIVER_GATHERS } = require('./lib/probe.js');
+const GATHERS = EXT ? Rv.RIVERS.gathers : RIVER_GATHERS;
 const world = (seed) => (EXT ? generate(seed, {}) : island(seed, ROOMY)),
   anew = (seed) => (EXT ? world(seed) : generate(seed, ROOMY));
 const SOURCES = [VB['world/biomes'].B.HILLS, VB['world/biomes'].B.MOUNTAIN, VB['world/biomes'].B.MARSH];
@@ -84,7 +82,7 @@ for (const seed of EXT ? [7, 42] : [11, 13]) {
       sources.push(i);
       // in the hills, or where the water first gathers enough when its valley has no hills
       check(
-        SOURCES.includes(w.biome[i]) || w.river[i] >= Math.round(Rv.RIVERS.gathers),
+        SOURCES.includes(w.biome[i]) || w.river[i] >= Math.round(GATHERS),
         `seed ${seed}: river rises at tile ${i} in biome ${w.biome[i]} gathering ${w.river[i]}`,
       );
     }
@@ -107,7 +105,7 @@ for (const seed of EXT ? [7, 42] : [11, 13]) {
   // a river wherever enough water gathers (Kim, 15 Dec 2026): a land tile whose catchment reaches RIVERS.gathers is on a course,
   // unless its water meets the sea, a lake or a river within RIVERS.own land tiles
   for (const i of order) {
-    if (w.water[i] || acc[i] < Rv.RIVERS.gathers || w.riverTo[i] >= 0) continue;
+    if (w.water[i] || acc[i] < GATHERS || w.riverTo[i] >= 0) continue;
     let own = 0;
     for (let j = i; !w.ocean[j] && w.riverTo[j] < 0; j = down[j]) if (!w.water[j]) own++;
     check(

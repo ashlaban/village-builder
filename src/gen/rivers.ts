@@ -105,8 +105,9 @@ function drainage({ N, nb, he, water, ocean }: Terrain) {
 }
 
 // The rivers of a world. t: {N, nb, he, hm, water, ocean, biome} as made by ArchGen.generate; rand: a seeded source of numbers in [0, 1);
-// Rivers rise in hills, mountains and marsh. Returns {river, riverTo, crossing}.
+// Rivers run wherever the catchment reaches RIVERS.gathers. Returns {river, riverTo, crossing}.
 function trace(t: Terrain, rand: () => number) {
+  const { gathers } = RIVERS;
   const sources = [B.HILLS, B.MOUNTAIN, B.MARSH];
   const { N, nb, hm, water, ocean, biome } = t;
   const { down, order } = drainage(t);
@@ -144,8 +145,7 @@ function trace(t: Terrain, rand: () => number) {
     const d = down[i];
     if (!ocean[d]) (up[d] || (up[d] = [])).push(i);
   }
-  for (const i of order)
-    if (acc[i] >= RIVERS.gathers && !(up[i] || []).some((j) => acc[j] >= RIVERS.gathers)) heads.push(i);
+  for (const i of order) if (acc[i] >= gathers && !(up[i] || []).some((j) => acc[j] >= gathers)) heads.push(i);
   heads.sort((a, b) => acc[b] - acc[a] || a - b);
   const river = new Uint16Array(N),
     riverTo = new Int32Array(N).fill(-1),
