@@ -235,12 +235,12 @@ if (sh) {
   h3.goods['smoked meat'] = 0;
   h3.milkDay = -1;
   Y.milkDone(s3, h3, cal(10));
-  eweRations = L.larderOf(h3);
+  eweRations = L.larderOf(h3, 'milk'); // no salt: no butter
   check(Math.abs(eweRations - 4 * HD.eweMilk) < 1e-9, `4 ewes gave ${eweRations} rations, wanted ${4 * HD.eweMilk}`);
   h3.larder = [];
   h3.milkDay = -1;
   Y.milkDone(s3, h3, cal(HD.eweEnd + 1));
-  check(L.larderOf(h3) === 0, 'ewes milked after the end of summer');
+  check(L.larderOf(h3, 'milk') === 0, 'ewes milked after the end of summer');
   // wool (VB-679): grown by summer day 1, given only when the flock is shorn at the fold; a fleece unshorn at the end of summer is shed
   for (const h of s3.households) h.goods.wool = 0;
   Y.shearing(s3);

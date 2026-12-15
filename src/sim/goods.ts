@@ -1,7 +1,7 @@
 // @sys sim/goods [material]: the catalog of trade goods with their materials and kinds (VB-733), grain subtype identifiers and culture's worth and propriety
 import type { State } from '../types.ts';
 import * as Norms from './norms.ts';
-import { FOODS, HERD, YEAR_DAYS, SEASON_DAYS } from './rules.ts';
+import { FOODS, HERD, FISH, YEAR_DAYS, SEASON_DAYS } from './rules.ts';
 import { CROPS } from './crops.ts';
 import * as Rules from './registry.ts';
 import * as Workmanship from './workmanship.ts';
@@ -113,6 +113,8 @@ KEEPING.hay = Object.freeze({ yearly: () => HERD.hayLoss });
 KEEPING.butter = Object.freeze({ yearly: () => HERD.butterLoss }); // the larder's counted foods (sim/byre spoilStores)
 KEEPING['salt meat'] = Object.freeze({ yearly: () => HERD.meatLoss });
 KEEPING['smoked meat'] = Object.freeze({ yearly: () => HERD.smokeLoss });
+KEEPING['dried fish'] = Object.freeze({ yearly: () => FISH.driedLoss });
+KEEPING['salt herring'] = Object.freeze({ yearly: () => FISH.herringLoss });
 KEEPING.ale = Object.freeze({ keepsDays: SEASON_DAYS }); // a barrel keeps its season (VB-305)
 KEEPING.meals = Object.freeze({ never: 'cooked for the coming day and eaten within it' });
 KEEPING.flour = Object.freeze({ never: 'a few days of the pot ground at a time (sim/quern)' });
@@ -325,8 +327,8 @@ declareGood({ ...food('butter', 'lot', 'milk', true), store: 'goods' }); // one 
 declareGood({ ...food('salt meat', 'lot', 'meat', true), store: 'goods' }); // one count (Kim, 14 Dec 2026)
 // the meat without salt (VB-700), kept at home: of no class, as no custom prices it (it is not traded)
 declareGood({ ...food('smoked meat', 'lot', 'meat', false), class: undefined, store: 'goods' });
-declareGood(food('dried fish', 'lot', 'fish', true)); // through winter and spring (VB-300 makes it)
-declareGood(food('salt herring', 'lot', 'fish', true)); // the sea's catch salted (Kim, 6 Dec; sim/drying)
+declareGood({ ...food('dried fish', 'lot', 'fish', true), store: 'goods' }); // through winter and spring (VB-300 makes it)
+declareGood({ ...food('salt herring', 'lot', 'fish', true), store: 'goods' }); // the sea's catch salted (Kim, 6 Dec; sim/drying)
 declareGood({
   id: 'ale',
   kind: 'ale',

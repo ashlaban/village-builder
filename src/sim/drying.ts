@@ -16,7 +16,6 @@ import { plansIn, taskAt, goalGot } from './steps.ts';
 import { age, log, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
 import { declareMaking } from './makings.ts';
-import { larderOf, addFood } from './larder.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import * as Pot from './pot.ts';
@@ -223,8 +222,7 @@ function saltHerring(st: State, hh: Household, n: number) {
   const salted = Math.min(n, Stores.heldOf(hh, 'salt') / FISH.saltPerHerring);
   if (!(salted > 1e-9)) return 0;
   Stores.take(st, hh, 'salt', salted * FISH.saltPerHerring, 'salting');
-  Stores.record(st, hh, 'salt herring', salted, 'salting');
-  addFood(st, hh, 'salt herring', salted);
+  Stores.put(st, hh, 'salt herring', salted, 'salting');
   return salted;
 }
 // The dried fish a household wants in store: the winter pot's fish share of its need over the days without fresh fish, in whole lots.

@@ -407,7 +407,7 @@ const butterNeedOf = (st: State, hh: Household, full = false) => winterNeedOf(st
 const meatNeedOf = (st: State, hh: Household, full = false) => winterNeedOf(st, hh, HERD.meatNeed, full);
 // The byre's stores (Kim, 14 Dec 2026): each loses a day's part of its yearly share of all that is held (sim/goods keeping), whatever
 // the household needs.
-const KEPT = ['butter', 'salt meat', 'smoked meat'];
+const KEPT = ['butter', 'salt meat', 'smoked meat', 'dried fish', 'salt herring'];
 function spoilStores(st: State, hh: Household) {
   for (const good of KEPT) {
     const held = Stores.heldOf(hh, good);

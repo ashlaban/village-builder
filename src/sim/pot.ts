@@ -149,7 +149,7 @@ const iced = (st: State) => {
 const KEPT_FISH = ['dried fish', 'salt herring'];
 function driedHeld(hh: Household) {
   let s = 0;
-  for (const l of hh.larder) if (l.kind === 'dried fish' || l.kind === 'salt herring') s += l.n;
+  for (const kind of KEPT_FISH) s += Stores.larderFood(hh, kind);
   return s;
 }
 // Fills `units` with a pot of `target` rations: fresh food oldest first, then dried fish (`lean`: only up to WINTER_FISH of the pot with
@@ -215,7 +215,7 @@ function pot(st: State, hh: Household, want: number, seed = 0) {
     spare = free + Math.min(seed, grainOf(hh) - free),
     peas = hh.grain.peas || 0,
     pulses = peas > 0 ? Math.min(spare, Math.max(0, peas - reserved(st, hh, Stores.grainGood('peas')))) : 0, // the peas above their seed
-    dried = hh.larder.length && iced(st) ? driedHeld(hh) : 0,
+    dried = iced(st) ? driedHeld(hh) : 0,
     units = POT.units;
   let k = 0;
   if (want > 0) {

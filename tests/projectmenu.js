@@ -591,14 +591,14 @@ console.log(
   assert.deepStrictEqual(checkState(st), [], 'invariants with the fair taken');
   // the rack's fishing is posted while less than the target is held, though the year's need is held
   hh.larder.length = 0; // lint-allow: owner a test empties the larder
-  VB['sim/larder'].addFood(st, hh, 'dried fish', need);
+  VB['sim/stores'].put(st, hh, 'dried fish', need, 'drying');
   const posted = [];
   VB['sim/kinds'].KINDS.rackfish.available(st, hh, f, { season: 1, sday: 3, doy: 15, day: 15, hour: 8 }, (k) =>
     posted.push(k),
   );
   assert.strictEqual(posted.length, 1, 'beyond its year, the household still fishes for the rack');
   // held, the dealer of the household packs it for the fair: carried by its pawn, to be offered in its deals
-  VB['sim/larder'].addFood(st, hh, 'dried fish', o.n);
+  VB['sim/stores'].put(st, hh, 'dried fish', o.n, 'drying');
   const dealer = hh.members.find((id) => st.pawns[id].alive && VB['sim/records'].age(st, st.pawns[id]) >= 14);
   VB['sim/events'].emit(st, 'gatheringSetOut', { pawn: dealer, household: hh.id, until: st.t + 3 * DAY });
   const load = st.pawns[dealer].load;
