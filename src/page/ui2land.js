@@ -838,19 +838,49 @@ function planPinTap(i) {
   redraw('plan', 'marks');
   return true;
 }
-// A tap on the map, in play: the tile's callout opens at it; the same tile again, or water far from land, shuts it.
+// What is open on the map (a tile's callout and ring, or an anchored panel) shut, as by a tap beside it.
+function closePlace() {
+  ui.at = -1;
+  ui.panel = ui.band = ui.swap = null;
+  ui.cinfo = ui.ainfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = null;
+  ui.up = false;
+  ui.tapAt = performance.now();
+  ui.msg = null;
+  redraw('marks');
+  sel = -1;
+  hoverDirty = true;
+}
+// A tap on the map, in play: the tile's callout opens at it; while one is open (or a panel), any tap shuts it first.
 function mapTap(sx, sy) {
   const { id, f } = playedHouse();
   if (id < 0 || !f) return false;
   // a mark under the finger is its tile's (it stands above the tile, often over another): its callout opens with the mark's words
-  let pin = (ui.pins || []).find((p) => {
-    const a = u2Anchor.get(p.mark),
-      r = a && a.el.getBoundingClientRect();
-    return r && r.width > 0 && sx >= r.left - 6 && sx <= r.right + 6 && sy >= r.top - 6 && sy <= r.bottom + 6;
-  });
+  // the pin whose box (its badges with it, which stand out over its rim) holds the finger, the nearest by its centre where pins overlap
+  // (Kim, 15 Dec: the badge of a pin, and a pin beside the farmstead, did not take the tap)
+  let pin = null,
+    best = Infinity;
+  for (const p of ui.pins || []) {
+    const a = u2Anchor.get(p.mark);
+    if (!a) continue;
+    const r = a.el.getBoundingClientRect();
+    if (!r.width) continue;
+    const boxes = [r, ...[...a.el.querySelectorAll('b, s')].map((c) => c.getBoundingClientRect())].filter(
+        (q) => q.width,
+      ),
+      within = (m) => boxes.some((q) => sx >= q.left - m && sx <= q.right + m && sy >= q.top - m && sy <= q.bottom + m);
+    if (!within(6)) continue;
+    // right on the pin or its badge before a near miss of another
+    const d = Math.hypot(sx - (r.left + r.right) / 2, sy - (r.top + r.bottom) / 2) + (within(0) ? 0 : 1000);
+    if (d < best) [pin, best] = [p, d];
+  }
   // among the open ring's acts, a mark under the ring is not tapped (the playtest of 30 Nov: a near miss on the ring opened the stores
   // gauge under it); the tile under the finger is
   if (pin && ui.at >= 0 && pin.tile !== ui.at && ringNear(sx, sy)) pin = null;
+  // a tile or a panel open: the tap shuts it and opens nothing else (Kim, 15 Dec: another tile first deselects the current one)
+  if (ui.at >= 0 || ui.panel) {
+    closePlace();
+    return true;
+  }
   if (pin && pin.task !== undefined && planPinTap(pin.task)) return true;
   const i = pin ? pin.tile : loc(...toWorld(sx, sy), [0, 0]);
   if (anchorTap(pin, i, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
@@ -860,6 +890,7 @@ function mapTap(sx, sy) {
   ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = null;
   ui.up = !!ui.band && ui.band.mark === 'up';
   ui.tapAt = performance.now();
+  ui.pop = ui.at >= 0 ? { t: ui.tapAt, k: 'tile' } : null;
   ui.msg = null;
   redraw('marks');
   sel = ui.at;

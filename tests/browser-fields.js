@@ -115,7 +115,9 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
         /^(Plant \w+|Rest)$/.test(await pick.evaluate((b) => b.textContent.trim())),
         'a crop act reads Plant <crop>',
       );
+      // the first tap shows the act's label, the second does it (Kim, 15 Dec)
       await pick.click({ force: true });
+      await page.click('.u2-ring [data-hud="sowturn"].open', { force: true });
       await page.evaluate((i) => window.__fieldTest.open(i), t.mine);
       c = await panel();
       assert(/Out of turn/.test(c.rows[0]), `the pick is out of turn: ${JSON.stringify(c.rows)}`);

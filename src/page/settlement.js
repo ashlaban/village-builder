@@ -249,6 +249,26 @@ function stakedPoles(g, bx, by) {
       .stroke({ width: 0.8, color: 0x96462f });
   g.ellipse(bx, by, 8.5, 2.4).stroke({ width: 0.7, color: INK, alpha: 0.45 });
 }
+// A plot staked out and not yet raised (a booth, a farm's first shelter): a ring of short stakes with a cord round their heads, so that
+// it reads as ground marked for building, not as a bare circle (Kim, 15 Dec: a plain circle with no sign of what it was).
+function stakeRing(g, bx, by) {
+  const n = 8,
+    rx = 9,
+    ry = 3.6,
+    up = 4.5;
+  for (let k = 0; k < n; k++) {
+    const a = (2 * Math.PI * k) / n,
+      x = bx + rx * Math.cos(a),
+      y = by + ry * Math.sin(a);
+    g.moveTo(x, y)
+      .lineTo(x, y - up)
+      .stroke({ width: 1.8, color: INK })
+      .moveTo(x, y)
+      .lineTo(x, y - up)
+      .stroke({ width: 0.9, color: 0xd9b27a });
+  }
+  g.ellipse(bx, by - up + 0.6, rx, ry).stroke({ width: 0.6, color: 0xf3e6c4, alpha: 0.9 });
+}
 // The move of a farm placed off its landing (VB-1667): the loads left lying at the landing, marked `of.moving`, drawn as the camp's pile
 // was, smaller as they are fetched; one Graphics, redrawn only when what lies changes (each frame, page/animate).
 const moveG = new PIXI.Graphics();
@@ -441,7 +461,7 @@ function drawBooths(wd) {
     if (sheltered.has(t)) continue;
     const g = new PIXI.Graphics();
     if (camps.some((h) => hexSteps(wd, h, t) <= 1)) stakedPoles(g, wd.hx[t], wd.hy[t]);
-    else g.circle(wd.hx[t], wd.hy[t] - 3, 6).stroke({ width: 1, color: INK, alpha: 0.6 });
+    else stakeRing(g, wd.hx[t], wd.hy[t] - 3);
     add(g, wd.hy[t]);
   }
 }
