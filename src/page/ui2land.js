@@ -834,7 +834,7 @@ function mapTap(sx, sy) {
   ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;
   ui.swap = null; // a tap on the map ends the swap's ring (page/ui2occ)
   ui.band = pin && ui.at >= 0 ? pin : null;
-  ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = null;
+  ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.rk = null;
   ui.up = !!ui.band && ui.band.mark === 'up';
   ui.tapAt = performance.now();
   ui.msg = null;

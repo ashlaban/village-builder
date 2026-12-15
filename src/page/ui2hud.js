@@ -12,6 +12,8 @@ const ui = {
   msg: null,
   /** the tile whose panel and ring are open, or -1 */
   at: -1,
+  /** @type {string | null} the reckoning open in the farmstead's tabs (page/ui2anchor rkNum): the number's key */
+  rk: null,
   /** a tile's panel shows the engine's data of the tile behind a bug in its bar (the debug menu's tick; page/ui2place engineFact) */
   engine: false,
   /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ', tile: number, over: string | null, down?: boolean, id?: number} | null}
@@ -392,6 +394,20 @@ const UI_CLICKS = {
   alertGone: (d) => {
     ui.alertGone.add(d.k); // an event dismissed from the column (page/ui2alerts)
     ui.yinfo = null;
+  },
+  // a crosshair in a list (the farmstead's fields, page/ui2anchor farmLandRows): the map centred on the tile, its panel open
+  gotile: (d) => {
+    const t = +d.tile;
+    centreOn(t);
+    ui.panel = null;
+    ui.at = t;
+    ui.band = null;
+    ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.rk = null;
+    ui.up = false;
+    ui.msg = null;
+    ui.tapAt = performance.now();
+    sel = t;
+    hoverDirty = true;
   },
   pinfo: (d) => {
     const k = d.slot || 'pinfo'; // a chip's words, or all of them under "i" (page/ui2kit factChips)

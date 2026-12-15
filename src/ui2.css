@@ -6013,3 +6013,41 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   grid-template-columns: 26px 1fr 22px 64px 36px;
   gap: 6px;
 }
+
+/* the farmstead's fields and hay (page/ui2anchor farmLandRows): a crosshair that goes to the tile, the crop's icon and name, its yield */
+.u2-aland > span:nth-child(2) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.u2-aland > span:nth-child(2) svg {
+  width: 16px;
+  height: 16px;
+}
+.u2 .u2-ago {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--soft);
+}
+.u2 .u2-ago:hover {
+  color: var(--ink2);
+}
+.u2-anone {
+  margin: 0;
+  padding: 2px 2px 4px;
+  color: var(--soft);
+  font-size: 13px;
+}
+.u2-arecs .u2-arkface {
+  width: 18px;
+  height: 18px;
+  vertical-align: -4px;
+  margin-right: 4px;
+}

@@ -516,14 +516,12 @@ function fieldReckoning(fd) {
     ].filter(([, , x]) => Number.isFinite(x) && Math.abs(x - 1) > 0.005),
     total = Math.round(parts.reduce((t, [, , x]) => t * x, C.yield)),
     u = goodIcon('meals');
-  return {
-    total,
-    html: reckonHTML([
-      [u2CropIcon(fd.crop), cap(fd.crop), `${C.yield}${u}`],
-      ...parts.map(([icon, label, x]) => [icon, label, pct(x)]),
-      ['<i class="u2-sigma">Σ</i>', '', `${total}${u}`, 'sum'],
-    ]),
-  };
+  const lines = [
+    [u2CropIcon(fd.crop), cap(fd.crop), `${C.yield}${u}`],
+    ...parts.map(([icon, label, x]) => [icon, label, pct(x)]),
+    ['<i class="u2-sigma">Σ</i>', '', `${total}${u}`, 'sum'],
+  ];
+  return { total, lines, html: reckonHTML(lines) };
 }
 // The tile's information as thin lists, as the stores are listed (Kim): an icon, a name, a number, in sections by where it comes from
 // (Kim, 15 Dec: "segmented so it's easy to visually separate whence different information comes"), each under a thin heading of an

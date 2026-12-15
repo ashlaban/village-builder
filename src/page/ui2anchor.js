@@ -356,60 +356,204 @@ function anchorFarm(hh, f) {
 }
 // The farmstead's own panel (Kim, 15 Dec 2026) as three tabs in its bar, each unfolding its list above it: the people (who lives here,
 // why the room is what it is, and what their work and their food come to: the chip says how many live here of the room), the farm
-// (its farmstead and what is being built at it, its fields and its meadows, under a field) and the tile itself (its land, stone, wood
-// and wild food, under a hex: page/ui2place placeList). page/ui2land placeView puts them first in the bar of the house's tile.
+// (its farmstead and what is being built at it, its fields and its hay, under a field) and the tile itself (its land, stone, wood and
+// wild food, under a hex: page/ui2place placeList). page/ui2land placeView puts them first in the bar of the house's tile. Every number
+// of the people's tab and every yield of the farm's is a button whose reckoning unfolds from it (Kim, 15 Dec: "clickable to show
+// their calculation"), one open at a time (slot ui.rk).
+// A number whose reckoning (reckonHTML lines) unfolds from it on a tap.
+function rkNum(k, val, say, lines) {
+  const open = ui.rk === k;
+  return (
+    `<span class="u2-adaywrap"><button type="button" class="u2-aday" data-hud="pinfo" data-slot="rk" data-k="${esc(k)}" ` +
+    `aria-pressed="${open}" aria-label="${esc(say)}" title="How it is reckoned">${val}</button>` +
+    (open ? reckonHTML(lines) : '') +
+    '</span>'
+  );
+}
+const SIGMA = '<i class="u2-sigma">Σ</i>';
+const hrs = (h) => `${Math.round(h)} h`;
+// A member's face (or the people icon) and given name, for a reckoning's line.
+const rkWho = (p) => {
+  const url = faceOf(p.id);
+  return [url ? `<img class="u2-aface u2-arkface" src="${url}" alt="">` : goodIcon('people'), esc(p.given)];
+};
+// The room of rung `what` (a cottage's, a farmhouse's) against the people who live here, as a reckoning: what it sleeps (sim/house ROOM),
+// the people, the room to spare; for a rung not yet built, what building it takes (sim/ladder RUNGS needs).
+function roomLines(name, room, n, needs = null) {
+  const spare = room - n,
+    lines = [
+      [actIcon('home'), `${esc(name)} sleeps`, `${room}`],
+      [goodIcon('people'), 'Live here', `−${n}`],
+      [SIGMA, spare < 0 ? 'Crowded by' : 'Room to spare', `${Math.abs(spare)}`, spare < 0 ? 'sum v2' : 'sum'],
+    ];
+  if (needs) {
+    if (needs.hours) lines.push([actIcon('clock'), 'To build: work', fmtWork(needs.hours, 'short')]);
+    if (needs.timber) lines.push([goodIcon('timber'), 'To build: timber', `${needs.timber}`]);
+    if (needs.stone) lines.push([goodIcon('stone'), 'To build: stone', `${needs.stone}`]);
+  }
+  return lines;
+}
+// The work and food reckonings, as sim/livelihood reckons them (carryOf, labourOf): each member's working hours a year (the working day
+// at its rate, every day of the year, from AGES.child on and not retired) less the year's fetching of water; each member's rations a
+// year; and the hours a year each way of feeding them takes, over the people.
+function workLines(hh, f) {
+  const WORK = VB['sim/rules'].WORK,
+    A = VB['sim/ages'],
+    age = VB['sim/records'].age,
+    rate = VB['sim/roles'].workRate,
+    alive = hh.members.map((id) => st.pawns[id]).filter((p) => p && p.died === null),
+    lines = alive.map((p) => {
+      const y = age(st, p),
+        h = y >= A.AGES.child && !p.retired ? rate(p.role, y) * (WORK[1] - WORK[0]) * Sim.YEAR_DAYS : 0;
+      return [...rkWho(p), h ? hrs(h) : '–'];
+    }),
+    fetch = Sim.YEAR_DAYS * VB['sim/water'].siteFetch(w, f.house, alive.length);
+  if (fetch > 0.5) lines.push([actIcon('water'), 'Fetching water', `−${hrs(fetch)}`]);
+  return lines;
+}
+function eatLines(hh) {
+  const A = VB['sim/ages'],
+    u = `<i class="u2-unit">${goodIcon('meals')}</i>`;
+  return hh.members
+    .map((id) => st.pawns[id])
+    .filter((p) => p && p.died === null)
+    .map((p) => [...rkWho(p), `${Math.round(A.rationOf(st, p) * Sim.YEAR_DAYS)}${u}`]);
+}
+const CARRY_WAY_ICON = {
+  field: () => goodIcon('field'),
+  fish: () => goodIcon('fish'),
+  meadow: () => goodIcon('meadow'),
+};
+function feedLines(c) {
+  const ways = c.used
+    .filter((x) => x.hours > 0)
+    .map((x) => [
+      (CARRY_WAY_ICON[x.kind] || (() => actIcon('build')))(),
+      cap(CARRY_WAY[x.kind] || x.kind),
+      hrs(x.hours),
+    ]);
+  return [
+    ...ways,
+    [SIGMA, 'A year', hrs(c.hours), 'sum'],
+    [goodIcon('people'), 'People', `÷${c.people}`],
+    [SIGMA, 'A person', c.perPerson === null ? '–' : hrs(c.perPerson), 'sum'],
+  ];
+}
+// The farm's fields and its hay, as the farm tab lists them (Kim, 15 Dec): the fields in the farm's own order, then its hay meadows;
+// each a crosshair that takes you to its tile, the crop's name (Hay for a meadow), and the yield expected of it, whose reckoning unfolds
+// (a field's: page/ui2place fieldReckoning, in rations; a meadow's: the grass it stands at by the season's end, sim/grazing grassEnd, in
+// the hay unit, as the Yield overlay reads it).
+function farmLandRows(f) {
+  const go = (t, name) =>
+      `<button type="button" class="u2-ago" data-hud="gotile" data-tile="${t}" aria-label="${esc(`${name}: go to its tile`)}" ` +
+      `title="Go to its tile">${actIcon('target')}</button>`,
+    row = (t, icon, name, val) =>
+      `<li class="u2-aland"><span class="u2-aico">${go(t, name)}</span><span>${icon}${esc(name)}</span>` +
+      `<span class="u2-anum">${val}</span></li>`;
+  let rows = '';
+  for (const fd of f.fields) {
+    const C = VB['sim/crops'].CROPS[fd.crop],
+      crop = C && !C.fallow,
+      name = fd.stage === 'fallow' || fd.stage === 'scrub' ? 'Overgrown' : crop ? cap(fd.crop) : 'Fallow',
+      grows = crop && !['fallow', 'scrub', 'stooks'].includes(fd.stage),
+      R = grows ? fieldReckoning(fd) : null;
+    rows += row(
+      fd.tile,
+      crop ? u2CropIcon(fd.crop) : goodIcon('fallow'),
+      name,
+      R
+        ? rkNum(`f${fd.tile}`, `<b>${R.total}</b>${goodIcon('meals')}`, `Expected: about ${R.total} rations`, R.lines)
+        : '<span class="u2-asoon">–</span>',
+    );
+  }
+  const G = VB['sim/grazing'];
+  for (const m of f.meadows || []) {
+    const now = Math.round(G.grassOf(st, m.tile)),
+      end = Math.round(G.grassEnd(st, m.tile)),
+      u = `<i class="u2-unit">${goodIcon('hay')}</i>`;
+    rows += row(
+      m.tile,
+      goodIcon('hay'),
+      'Hay',
+      rkNum(`m${m.tile}`, `<b>${end}</b>${goodIcon('hay')}`, `About ${end} of hay by the season's end`, [
+        [goodIcon('meadow'), 'Standing now', `${now}${u}`],
+        [actIcon('wait'), 'Grows yet', `+${Math.max(0, end - now)}${u}`],
+        [SIGMA, "By the season's end", `${end}${u}`, 'sum'],
+      ]),
+    );
+  }
+  return rows;
+}
 function houseTabs(hh, f, FV, camp, i) {
   const alive = hh.members.map((id) => st.pawns[id]).filter((p) => p && p.died === null),
     H = VB['sim/house'],
     room = H.roomOf(f),
     n = hh.members.length,
     rung = camp ? (camp === 'camp' ? 'A camp' : 'Staked') : FV ? ladderOf(FV.rung).name : '',
-    seg = placeSeg;
+    seg = placeSeg,
+    pp = (x) => `${x}<span class="u2-amakes">${goodIcon('people')}</span>`;
   // the room: the building's rung and the people it sleeps, and the next rung up and what it would sleep (the answer to "why 6")
   let roomRows = '';
   if (Number.isFinite(room)) {
+    const name = rung || 'Cottage';
     roomRows += placeRow(
       actIcon('home'),
-      esc(rung || 'Cottage'),
-      `${room}<span class="u2-amakes">${goodIcon('people')}</span>`,
-      `${rung || 'A cottage'} sleeps ${room} without crowding`,
+      esc(name),
+      rkNum('room', pp(room), `${name} sleeps ${room}`, roomLines(name, room, n)),
     );
-    const next = FV && FV.next.length ? FV.next[0].what : null,
-      nextRoom = next ? H.roomOf({ ...f, camp: false, rung: next }) : NaN;
-    if (next && Number.isFinite(nextRoom) && nextRoom > room)
+    const next = FV && FV.next.length ? FV.next[0] : null,
+      nextRoom = next ? H.roomOf({ ...f, camp: false, rung: next.what }) : NaN;
+    if (next && Number.isFinite(nextRoom) && nextRoom > room) {
+      const nm = ladderOf(next.what).name;
       roomRows += placeRow(
         actIcon('build'),
-        esc(ladderOf(next).name),
-        `<span class="u2-asoon">${nextRoom}<span class="u2-amakes">${goodIcon('people')}</span></span>`,
-        `A ${ladderOf(next).name.toLowerCase()} would sleep ${nextRoom}: Build up`,
+        esc(nm),
+        rkNum(
+          'room-next',
+          `<span class="u2-asoon">${pp(nextRoom)}</span>`,
+          `A ${nm.toLowerCase()} would sleep ${nextRoom}`,
+          roomLines(nm, nextRoom, n, next.needs),
+        ),
       );
+    }
   }
   // work and food: the hours a year its people can work, the rations they eat, and the hours a person feeding them takes here
   const c = camp ? null : carryNow(hh);
   let workRows = '';
   if (c) {
+    const work = workLines(hh, f),
+      eat = eatLines(hh),
+      u = `<i class="u2-unit">${goodIcon('meals')}</i>`;
     workRows +=
-      placeRow(actIcon('clock'), 'Work a year', `${Math.round(c.labour)} h`, 'The most its people can work in a year') +
+      placeRow(
+        actIcon('clock'),
+        'Work a year',
+        rkNum('work', `<b>${hrs(c.labour)}</b>`, `At most ${hrs(c.labour)} of work a year`, [
+          ...work,
+          [SIGMA, 'A year', hrs(c.labour), 'sum'],
+        ]),
+      ) +
       placeRow(
         goodIcon('meals'),
         'Eaten a year',
-        `${Math.round(c.need)}<span class="u2-amakes">${goodIcon('meals')}</span>`,
-        'Rations its people eat in a year',
+        rkNum('eat', `<b>${Math.round(c.need)}</b>${goodIcon('meals')}`, `${Math.round(c.need)} rations a year`, [
+          ...eat,
+          [SIGMA, 'A year', `${Math.round(c.need)}${u}`, 'sum'],
+        ]),
       ) +
       placeRow(
         actIcon('clock'),
         'To feed, a person',
-        c.perPerson === null ? '–' : `${Math.round(c.perPerson)} h`,
         c.perPerson === null
-          ? 'It cannot feed itself here'
-          : 'Hours of work a person a year that feeding them takes here',
+          ? `<span class="u2-asoon" title="It cannot feed itself here">–</span>`
+          : rkNum('feed', `<b>${hrs(c.perPerson)}</b>`, `${hrs(c.perPerson)} a person a year`, feedLines(c)),
       );
   }
   const people =
-    seg('room', actIcon('home'), 'Room', roomRows) +
+    seg('room', actIcon('home'), 'Room', roomRows, ' u2-afield') +
     `<section class="u2-aseg"><h3>${goodIcon('people')}<span>People</span></h3>${anchorPeople(alive)}</section>` +
-    seg('work', actIcon('clock'), 'Work and food', workRows);
-  // the farm: its farmstead and what is built at it now, its fields by name and their work, its meadows
+    seg('work', actIcon('clock'), 'Work and food', workRows, ' u2-afield');
+  // the farm: its farmstead and what is built at it now; its fields and hay, or a grey line when it has none
   const now = FV && FV.building && FV.building.step ? FV.building : null;
   let farmRows = rung ? placeRow(actIcon(camp ? 'shelter' : 'home'), 'Farmstead', esc(rung)) : '';
   if (now)
@@ -419,19 +563,15 @@ function houseTabs(hh, f, FV, camp, i) {
       fmtWork(now.hoursLeft, 'short'),
       ladderBuilding(FV),
     );
-  const fieldRows = f.fields
-      .map((fd) => {
-        const C = VB['sim/crops'].CROPS[fd.crop],
-          [, word] = FIELD_STAGE[fd.stage] || ['', cap(fd.stage)];
-        return placeRow(C && !C.fallow ? u2CropIcon(fd.crop) : goodIcon('fallow'), esc(fieldName(fd)), esc(word));
-      })
-      .join(''),
+  const land = farmLandRows(f),
+    farm =
+      seg('farmstead', actIcon('home'), 'Farmstead', farmRows) +
+      (land
+        ? seg('fields', goodIcon('field'), 'Fields', land, ' u2-afield')
+        : `<section class="u2-aseg" data-seg="fields"><h3>${goodIcon('field')}<span>Fields</span></h3>` +
+          '<p class="u2-anone">No fields or hay meadows yet</p></section>');
+  const tile = placeList(i, f.village),
     meadows = (f.meadows || []).length;
-  const farm =
-    seg('farmstead', actIcon('home'), 'Farmstead', farmRows) +
-    seg('fields', goodIcon('field'), 'Fields', fieldRows || placeRow(goodIcon('field'), 'None yet', '0')) +
-    seg('meadows', goodIcon('meadow'), 'Meadows', placeRow(goodIcon('meadow'), 'Hay meadows', String(meadows)));
-  const tile = placeList(i, f.village);
   return [
     {
       k: 'people',
@@ -444,9 +584,9 @@ function houseTabs(hh, f, FV, camp, i) {
     {
       k: 'farm',
       icon: goodIcon('field'),
-      n: String(f.fields.length),
+      n: String(f.fields.length + meadows),
       cls: now ? 'risk' : '',
-      label: `The farm: ${plural(f.fields.length, 'field')}, ${plural(meadows, 'meadow')}${now ? ', building' : ''}`,
+      label: `The farm: ${plural(f.fields.length, 'field')}, ${plural(meadows, 'hay meadow')}${now ? ', building' : ''}`,
       list: `<div class="u2-atab">${farm}</div>`,
     },
     tile
