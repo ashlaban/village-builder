@@ -1,0 +1,34 @@
+# THROWAWAY (remove before the PR is ready): a farm's own cottage as a plan, main vs branch, 8 islands, 10 years.
+name: ambition
+on:
+  push:
+    paths:
+      - '.github/workflows/ambition.yml'
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2, 3, 5, 7, 9, 11, 42]
+        arm: [main, branch]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: branch
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cd ${{ matrix.arm }} && npm ci --silent
+      - run: VBROOT=$PWD/${{ matrix.arm }} node branch/docs/mocks/grain-hours/sites.js ${{ matrix.seed }} 10 > out-${{ matrix.arm }}-${{ matrix.seed }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: out-${{ matrix.arm }}-${{ matrix.seed }}
+          path: out-*.json
