@@ -81,13 +81,15 @@ module.exports = function check(st, bad, $) {
         ))
     )
       bad.push(`farmsteads[${f.id}]: a camp ${f.rung === 'shelter' ? 'with its booth raised' : 'not at the shelter'}`);
-    // the shelter on the house tile (VB-1666): absent or null, or on a farm with no cottage yet {wood, done, built (null while raised, else
+    // the shelter on the house tile (VB-1666): absent or null, or on a farm with no cottage yet {cleared, wood, done, built (null while raised, else
     // not after now), cond 0..1, condAt not after now}; a camp's never stands
     const sh = f.shelter;
     if (sh !== undefined && sh !== null) {
       const num = (x) => Number.isFinite(x) && x >= 0;
       if (f.rung !== 'shelter') bad.push(`farmsteads[${f.id}]: a shelter on a farm with its cottage`);
       if (
+        typeof sh.cleared !== 'boolean' ||
+        (!sh.cleared && (sh.wood > 0 || sh.done > 0 || sh.built !== null)) || // its ground cleared first (Kim, 15 Dec)
         !num(sh.wood) ||
         !num(sh.done) ||
         !(sh.cond >= 0 && sh.cond <= 1) ||

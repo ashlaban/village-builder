@@ -335,7 +335,9 @@ const WINTER = { ice: 1, marsh: 1.5, snow: 1.3, soft: 1.3, near: 3 };
 // tile, `sleeps` at most; unkept it wears `wear` of its condition a year (poles and bark: about three years) and is gone at none. A pawn
 // lodging under the open sky stakes one at its bed when its stay plans more than `worth` nights (VB-1172; design: a stay of more than a
 // night or two wants a booth).
-const BOOTH = { hours: 12, wood: 2, sleeps: 4, wear: 1 / 3, worth: 2 };
+// clear: the hours of clearing its ground (brush, sods, stones raked off) before anything is brought or raised there, the first step of a
+// booth's or a shelter's building (Kim, 15 Dec 2026: the ground cleared first, so a site being built looks it). Proposed.
+const BOOTH = { hours: 12, wood: 2, sleeps: 4, wear: 1 / 3, worth: 2, clear: 2 };
 // The herds' tables by kind of animal, each kind's name a string.
 type ByKind = Record<string, number>;
 const HERD_HAY: ByKind = { cow: 1, bull: 1, ox: 1, heifer: 0.6, steer: 0.6, calf: 0.4, ewe: 0.2, ram: 0.2, lamb: 0.1 };

@@ -35,7 +35,7 @@ assert.ok(
   typeof issue(st, { actor: id, verb: 'raiseBooth', target: tile, source: 'pawn' }) === 'string',
   'one booth a tile',
 );
-// staked: its maker's project plan (VB-1172), the wood and then the raising; no booth stands yet
+// staked: its maker's project plan (VB-1172): clearing the ground (Kim 15 Dec), the wood, then the raising; no booth stands yet
 const Projects = VB['sim/projects'];
 const plans = () => Projects.projectsOf(st, 'pawn', id).filter((p) => p.what === 'booth');
 assert.strictEqual(st.booths.length, 0, 'nothing stands while it is staked');
@@ -47,15 +47,15 @@ assert.ok(
 );
 assert.deepStrictEqual(
   plan.steps.map((s) => s.kind),
-  ['timber', 'booth'],
-  'the wood, then the raising',
+  ['clearsite', 'timber', 'booth'],
+  'the clearing, the wood, then the raising',
 );
 assert.deepStrictEqual(checkState(st), [], 'invariants, staked');
 // raised: two loads of wood at its tile (a trip brings ECON.woodPerTrip), then BOOTH.hours of work
 let raisingOpen = null;
 for (let h = 0; h < 40 * DAY && !st.booths.length; h++) {
   Sim.advance(st, 1);
-  if (raisingOpen === null && plans().length && plans()[0].open === 1) raisingOpen = st.t;
+  if (raisingOpen === null && plans().length && plans()[0].open === 2) raisingOpen = st.t;
 }
 assert.ok(st.booths.length === 1, 'the booth is raised');
 const b = st.booths[0];
@@ -160,7 +160,7 @@ assert.ok(
   // before its load and walks at its pace (VB-1812); the day moves with the hands' trips (37.7 to 45.8 across VB-1813 and VB-1810; 55.7 with VB-121's tools worn by weeding and mowing and VB-743's whetstones), so the bound is 60
   for (let h = 0; h < 60 * DAY && !g.booths.some((b) => b.id === bid); h++) {
     Sim.advance(g, 1);
-    if (woodAt === null && gp.steps[0].wood >= BOOTH.wood) woodAt = g.t;
+    if (woodAt === null && gp.steps[1].wood >= BOOTH.wood) woodAt = g.t;
   }
   const fb = g.booths.find((b) => b.id === bid);
   assert.ok(fb && woodAt !== null, 'the booth is raised from fetched wood');
@@ -222,7 +222,7 @@ assert.ok(
   // given up: only by its maker, and only before it is raised; its wood lies at its tile
   const P2 = s2.plans.projects.pawn.get(p1).find((q) => q === other);
   assert.ok(P2, 'the second booth is still staked');
-  P2.steps[0].wood = 1; // a trip's half brought (the test writes it, as a trip would)
+  P2.steps[1].wood = 1; // a trip's half brought (the test writes it, as a trip would)
   assert.ok(/did not stake/.test(issue(s2, { actor: p2, verb: 'dropBooth', target: other.booth, source: 'pawn' })));
   assert.ok(
     /stands already/.test(issue(s2, { actor: p1, verb: 'dropBooth', target: s2.booths[0].id, source: 'pawn' })),

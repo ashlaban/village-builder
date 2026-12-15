@@ -51,8 +51,10 @@ module.exports = function check(st, bad, $) {
         if (!Number.isInteger(plan.booth) || plan.booth >= st.boothSeq || ids.has(plan.booth))
           bad.push(`${at}: id against boothSeq ${st.boothSeq}`);
         if (tiles.has(plan.tile)) bad.push(`${at}: on tile ${plan.tile}, where a booth stands or is staked`);
-        if (!(plan.steps[0].wood >= 0) || !Array.isArray(plan.guests))
-          bad.push(`${at}: wood ${plan.steps[0].wood}, guests ${plan.guests}`);
+        // its steps: the ground cleared, the wood, the raising (Kim, 15 Dec 2026: the clearing first)
+        const wood = plan.steps.find((x) => x.kind === 'timber');
+        if (plan.steps[0].kind !== 'clearsite' || !wood || !(wood.wood >= 0) || !Array.isArray(plan.guests))
+          bad.push(`${at}: steps ${plan.steps.map((x) => x.kind)}, wood ${wood && wood.wood}, guests ${plan.guests}`);
         ids.add(plan.booth);
         tiles.add(plan.tile);
       }

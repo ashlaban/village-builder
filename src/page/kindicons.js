@@ -322,6 +322,7 @@ const KIND_ICON = {
   booth: 'booth',
   boothwater: 'water',
   shelter: 'shelter',
+  clearsite: 'spade',
   green: 'green',
   well: 'well',
   wellstone: 'well',

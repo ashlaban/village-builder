@@ -200,12 +200,15 @@ function building(st: State, hh: Household | null, f: Farmstead) {
       left = BOOTH.hours - (j ? doneOf(st, j, BOOTH.hours) : s.done);
     return {
       what: 'shelter',
-      step: Projects.lacks(s, BOOTH.wood) > 0 ? 'timber' : 'shelter',
-      hoursLeft: Math.max(0, left),
+      step: !s.cleared ? 'clearsite' : Projects.lacks(s, BOOTH.wood) > 0 ? 'timber' : 'shelter',
+      hoursLeft: Math.max(0, left) + (s.cleared ? 0 : BOOTH.clear),
     };
   }
   const b = f.rung === 'shelter' && !s ? stakedHome(st, hh, f) : null;
-  if (b) return { what: 'shelter', step: b.steps[b.open || 0].kind, hoursLeft: hoursLeft(st, b, `booth:o${b.booth}`) };
+  if (b) {
+    const k = b.steps[b.open || 0].kind;
+    return { what: 'shelter', step: k, hoursLeft: hoursLeft(st, b, `${k === 'clearsite' ? k : 'booth'}:o${b.booth}`) };
+  }
   const c = homeSite(st, f);
   if (c) {
     const plot = M_sim_sites.plotOf(st, c),
