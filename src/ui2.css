@@ -5973,3 +5973,30 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-abody header .u2-owner.v1 {
   background: color-mix(in srgb, var(--gold2) 30%, transparent);
 }
+
+/* a tile's engine data (the debug menu's tick; page/ui2place engineFact): raw names and values, small, scrolled within the panel */
+.u2 .u2-abody .u2-aeng {
+  max-height: min(36vh, 260px);
+  gap: 0;
+  font-size: 11px;
+}
+.u2-aeng h4 {
+  margin: 6px 0 2px;
+  font: 700 11px/14px var(--body);
+  color: var(--soft);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.u2-aeng li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink2) 10%, transparent);
+}
+.u2-aeng code {
+  overflow-wrap: anywhere;
+  text-align: right;
+  font:
+    11px/14px ui-monospace,
+    monospace;
+}

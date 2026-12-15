@@ -12,6 +12,8 @@ const ui = {
   msg: null,
   /** the tile whose panel and ring are open, or -1 */
   at: -1,
+  /** a tile's panel shows the engine's data of the tile behind a bug in its bar (the debug menu's tick; page/ui2place engineFact) */
+  engine: false,
   /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ', tile: number, over: string | null, down?: boolean, id?: number} | null}
    * the panel anchored in the world (page/ui2anchor) */
   panel: null,

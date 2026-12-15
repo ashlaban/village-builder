@@ -352,13 +352,15 @@ function ringHTML(acts, tile) {
 // The panel and the ring as two marks: the panel anchored above the hex (page/ui2 u2Place), the ring at the tile's centre.
 /** @param {PlaceView} P @param {number} i */
 function placeMarks(P, i) {
+  /** @type {any[]} the debug menu's engine data a chip of its own (Kim, 15 Dec) */
+  const facts = ui.engine ? [...P.facts, engineFact(i)] : P.facts;
   // no line after an act (Kim: remove the green text); a refusal still says why
-  const listed = P.facts.find((x) => x && x.list && x.k === ui.cinfo), // a chip whose tap opens a list (the household's people)
+  const listed = facts.find((x) => x && x.list && x.k === ui.cinfo), // a chip whose tap opens a list (the household's people)
     html = panelHTML({
       title: P.name,
       aside: P.aside || '',
       body: P.body,
-      facts: P.facts,
+      facts,
       words: listed ? listed.list : undefined,
       msg: ui.msg && ui.msg.bad && !ui.tab ? `<p class="u2-msg">${esc(ui.msg.text)}</p>` : '',
     });
@@ -366,6 +368,63 @@ function placeMarks(P, i) {
     { id: `place-${i}`, tile: i, cls: 'u2-anch place', anchor: { over: null, down: false }, html },
     { id: `ring-${i}`, tile: i, cls: 'u2-ring', html: ringHTML(P.acts, i) },
   ];
+}
+// ---- the engine's data of a tile (Kim, 15 Dec: a tile debug button in the debug menu, its data in an unfold) ----
+// With the debug menu's "Engine data on tiles" ticked (ui.engine), a tile's panel has a bug in its bar whose tap unfolds what the engine
+// keeps of the tile, raw: its index, column, row and region, every per-tile array of the world (w) and of the state (st) at it, and the
+// records that stand on it (a farmstead, a field, a meadow, a village's green), as their fields. Read only, page state only.
+const ENGINE_SKIP = new Set(['hx', 'hy']); // drawn positions: the column and row say where it is
+function engineVal(v) {
+  if (typeof v === 'number') return Number.isInteger(v) ? String(v) : String(+v.toPrecision(4));
+  if (v === null || v === undefined || typeof v !== 'object') return String(v);
+  const j = JSON.stringify(v, (k, x) => (typeof x === 'number' && !Number.isInteger(x) ? +x.toPrecision(4) : x));
+  return j && j.length > 160 ? `${j.slice(0, 157)}…` : String(j);
+}
+function engineRows(src, i) {
+  return Object.keys(src)
+    .filter((k) => !ENGINE_SKIP.has(k))
+    .filter((k) => {
+      const a = src[k];
+      return a && (Array.isArray(a) || ArrayBuffer.isView(a)) && a.length === w.N;
+    })
+    .sort()
+    .map((k) => [k, engineVal(src[k][i])]);
+}
+function engineFact(i) {
+  const rows = [
+      ['tile', String(i)],
+      ['col, row', `${i % w.COLS}, ${(i / w.COLS) | 0}`],
+      ['region', String(w.region[i])],
+    ],
+    recs = [];
+  for (const f of st.farmsteads) {
+    if (f.house === i) recs.push([`farmstead ${f.id}`, f]);
+    (f.fields || []).forEach((x, k) => x.tile === i && recs.push([`farmstead ${f.id} field ${k}`, x]));
+    (f.meadows || []).forEach((x, k) => x.tile === i && recs.push([`farmstead ${f.id} meadow ${k}`, x]));
+  }
+  for (const v of st.villages) if (v.center === i) recs.push([`village ${v.id}`, { name: v.name, green: v.green }]);
+  const sec = (name, list) =>
+    list.length
+      ? `<h4>${esc(name)}</h4>` + list.map(([k, v]) => `<li><span>${esc(k)}</span><code>${esc(v)}</code></li>`).join('')
+      : '';
+  const recRows = recs.flatMap(([name, r]) =>
+    Object.keys(r)
+      .filter((k) => typeof r[k] !== 'function')
+      .map((k) => [`${name}.${k}`, engineVal(r[k])]),
+  );
+  return {
+    k: 'engine',
+    icon: ICON.bug,
+    n: '',
+    label: 'Engine data',
+    list:
+      '<ul class="u2-pinfo u2-aeng">' +
+      sec('Tile', rows) +
+      sec('World (w)', engineRows(w, i)) +
+      sec('State (st)', engineRows(st, i)) +
+      sec('On it', recRows) +
+      '</ul>',
+  };
 }
 // ---- a field's own group (Kim): what is sown, how its work stands, when it is ripe, and what it is expected to give ----
 // Its rows as the ground's below it; the expected yield a chip whose reckoning unfolds from it (as a store's, page/ui2anchor).
