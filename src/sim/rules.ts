@@ -50,7 +50,7 @@ const dark = (c: Pick<Cal, 'doy'>) => {
   return [h(DARK_CENTRE - len / 2), h(DARK_CENTRE + len / 2)];
 };
 
-// ---- economy (a ration, the unit of food, is one adult's food for one game day; FOODS below) ----
+// ---- economy (a ration, the unit of food, is one adult's food for one game day; sim/goods FOODS) ----
 const ECON = {
   ration: { adult: 1, child: 0.5 },
   dryDays: 1,
@@ -467,38 +467,6 @@ const HERD = {
 // In the byre: from autumn day 9 to spring day 5; the herds graze out of it (sim/herds, sim/grazing).
 const stalled = (c: Pick<Cal, 'doy'>) => c.doy >= HERD.stall[0] || c.doy < HERD.stall[1];
 // A food's row: rations a unit, shelf life in game days (null: none by date), its source in the pot, where it is held, eaten raw.
-export type Food = {
-  worth: number;
-  keeps: number | null;
-  source: string;
-  held: 'grain' | 'flour' | 'larder' | 'fresh';
-  raw: boolean;
-};
-// Every food by name; fresh fish keeps by date (sim/drying reads its days).
-type FoodTable = { fish: Food & { keeps: number }; [food: string]: Food };
-// ---- foods (VB-259; design.md, Goods and the farming year: Food, Meals; Kim, 10 Nov): a ration is only the unit, one adult's food for a
-// day. Each food the game has: worth (rations a unit), keeps (shelf life in game days; null: it does not spoil by date, as grain, which
-// spoils in store by sim/hunger's share instead), source (its source in the pot, VB-119: grain and flour are one, fresh and dried fish one),
-// held (where a household keeps it: 'grain', its grain; 'larder', lots eaten as they are, sim/larder addFood, from sim/byre and sim/drying;
-// 'fresh', batches by the day they came in, sim/pot putFresh) and raw (it may be eaten uncooked, at no penalty: the larder's foods always,
-// fresh food on a day without meals). Grain, fresh food and dried fish are cooked into meals (sim/pot); grain eaten uncooked costs
-// 1 / ECON.uncooked a ration. Grain cooked unground gives 1 / ECON.unground a ration; flour, ground on the hand quern (sim/quern, VB-009),
-// is held as 'flour' (household.goods.flour) and cooks 1 to 1, one source with grain. ----
-const FOODS: FoodTable = {
-  grain: { worth: 1 / ECON.unground, keeps: null, source: 'grain', held: 'grain', raw: false },
-  // peas, held as grain of their crop (stores) and so spoiling and eaten uncooked as grain; in the pot a source of their own (VB-349)
-  pulses: { worth: 1, keeps: null, source: 'pulses', held: 'grain', raw: false },
-  flour: { worth: 1, keeps: null, source: 'grain', held: 'flour', raw: false }, // a few days' stock: its keeping is not modelled
-  meat: { worth: 1, keeps: HERD.freshDays, source: 'meat', held: 'larder', raw: true }, // fresh, from the slaughter
-  'salt meat': { worth: 1, keeps: null, source: 'meat', held: 'larder', raw: true }, // one count, a share lost a year (HERD.meatLoss)
-  'smoked meat': { worth: 1, keeps: null, source: 'meat', held: 'larder', raw: true }, // salting without salt (VB-700; HERD.smokeLoss)
-  milk: { worth: 1, keeps: 1, source: 'milk', held: 'larder', raw: true }, // fresh milk keeps a day
-  butter: { worth: 1, keeps: null, source: 'milk', held: 'larder', raw: true }, // salted, one count, a share lost a year (HERD.butterLoss)
-  'dried fish': { worth: 1, keeps: YEAR_DAYS, source: 'fish', held: 'larder', raw: true }, // hung on the rack (VB-300); also cooked in the winter's pot
-  'salt herring': { worth: 1, keeps: YEAR_DAYS, source: 'fish', held: 'larder', raw: true }, // the sea's catch salted (Kim, 6 Dec); as dried fish in the pot
-  fish: { worth: 1, keeps: 3, source: 'fish', held: 'fresh', raw: false }, // the catch (VB-117), cooked
-  gathered: { worth: 1, keeps: 3, source: 'gathered', held: 'fresh', raw: true }, // berries, mushrooms and nuts (VB-118)
-};
 // `surplus` (VB-718): the most loads of manure a field takes in a year beyond what its soil asks, for its tilth only (an estimate, no source).
 // Ale (VB-305; design.md, Goods, Ale and standing; Kim, 10 Nov): a side craft in autumn and winter. `grain` rations of grain from the
 // household's surplus (above its floor, which holds the seed reserve) and `hours` of work in the house give a barrel, which keeps one season
@@ -886,7 +854,6 @@ export {
   BOOTH,
   HERD,
   stalled,
-  FOODS,
   SPEED,
   BREW,
   ALE_EVENING,

@@ -1,9 +1,10 @@
 // @sys sim/foodneed [material]: how a household values food in exchange, given its stores and the time until harvest
 import type { Household, State } from '../types.ts';
-import { FOODS, DAY, YEAR_DAYS, SEASON_DAYS, ECON } from './rules.ts';
+import { DAY, YEAR_DAYS, SEASON_DAYS, ECON } from './rules.ts';
 import * as Rules from './registry.ts';
 import { bufferOf } from './traits.ts';
 import * as Goods from './goods.ts';
+import { FOODS } from './goods.ts';
 import { grainOf, reserved, sheavesOf, larderFood, heldOf, COUNTED } from './stores.ts';
 import * as Pot from './pot.ts';
 import { dailyNeed } from './hunger.ts';

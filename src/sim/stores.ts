@@ -1,7 +1,7 @@
 // @sys sim/stores [material]: food quantities, paid stakes, movements and three-year household and village ledgers, routine movements as yearly totals;
 import type { Holder, Household, Pawn, State, Store, Village } from '../types.ts';
 import * as VB from '../vb.ts';
-import { DAY, YEAR, YEAR_DAYS, TICKS, FOODS, BREW, PEAT, cal } from './rules.ts';
+import { DAY, YEAR, YEAR_DAYS, TICKS, BREW, PEAT, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { MATCH } from './roles.ts';
 import { emit, on } from './events.ts';
@@ -22,6 +22,7 @@ import {
   kindIn,
   GOODS,
   stored,
+  FOODS,
 } from './goods.ts';
 import { addFood, takeFood, takeAll, larderOf } from './larder.ts';
 import type { PartyKind } from './party.ts';

@@ -21,7 +21,7 @@ import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce } from './customs.ts';
 import * as Norms from './norms.ts';
-import { HERD, FOODS, WORK, DAY, YEAR_DAYS, BUILD, cal } from './rules.ts';
+import { HERD, WORK, DAY, YEAR_DAYS, BUILD, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { SOIL } from './crops.ts';
 import * as Rules from './registry.ts';

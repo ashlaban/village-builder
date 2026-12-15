@@ -17,7 +17,7 @@ assert.strictEqual(S.move(st, a, b, 'grain', 20, 'gift'), 10);
 assert.strictEqual(S.grainOf(a), 0);
 assert.strictEqual(S.grainOf(b), 10);
 // cooking turns grain into meals at its worth (grain unground, VB-009: 1 / ECON.unground a ration); threshing turns sheaves into grain
-const worth = VB['sim/rules'].FOODS.grain.worth;
+const worth = VB['sim/goods'].FOODS.grain.worth;
 S.cook(st, b, 'grain', 4);
 assert.strictEqual(S.grainOf(b), 6);
 assert(Math.abs(b.goods.meals - 4 * worth) < 1e-12, `meals ${b.goods.meals}`);

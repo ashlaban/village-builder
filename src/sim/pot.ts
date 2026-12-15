@@ -1,10 +1,10 @@
 // @sys sim/pot [material]: fresh food (fish, gathered food) held in batches by the day it came in and lost past its shelf life when the store is next
 import type { Household, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { DAY, FOODS, FISH, ECON, SEASON_DAYS, HEALTH, cal } from './rules.ts';
+import { DAY, FISH, ECON, SEASON_DAYS, HEALTH, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { log, atFarm } from './records.ts';
-import { keepsDays } from './goods.ts';
+import { keepsDays, FOODS } from './goods.ts';
 import * as Stores from './stores.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {

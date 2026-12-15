@@ -5,7 +5,8 @@ import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { FISH, FIELDS, FOODS, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.ts';
+import { FISH, FIELDS, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.ts';
+import { FOODS } from './goods.ts';
 import { lastsOf, upkeepArea, structureWorn } from './belongings.ts';
 import * as M_sim_methods from './methods.ts';
 import { bfs } from './hex.ts';
@@ -245,7 +246,7 @@ function potCatch(st: State, j: Job, hh: Household, n = catchOf(st, j)) {
 function toRack(st: State, hh: Household, sea = false) {
   const need = dailyNeed(st, hh),
     room = Targets.target(st, hh, 'dried fish') - kept(hh) - Stores.heldOf(hh, 'rackFish');
-  let n = Math.min(room, Pot.freshHeld(st, hh, 'fish') - need * FOODS.fish.keeps);
+  let n = Math.min(room, Pot.freshHeld(st, hh, 'fish') - need * (FOODS.fish.keeps ?? 0));
   if (sea) n = Math.min(n, Stores.heldOf(hh, 'salt') / FISH.saltPerHerring);
   if (!(n > 1e-9)) return 0;
   const got = Pot.takeFresh(st, hh, n, sea ? 'salting' : 'drying', 'fish').fish || 0;
