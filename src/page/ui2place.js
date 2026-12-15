@@ -28,15 +28,17 @@ const actKey = (a) =>
 const ringAtCSS = ([dx, dy]) => `left:calc(var(--R) * ${dx.toFixed(3)});top:calc(var(--R) * ${dy.toFixed(3)})`;
 // An act on the ring; one with a recipe unfolds on its first tap (data-unfold), and its unfold and slider are drawn with it.
 // `fix`: the level of an alert this act (or this group) mends, marked on it (page/ui2alerts fixBadge), or -1.
-function ringItem(a, at, cls = '', fix = -1) {
-  const key = a.recipe ? actKey(a) : '',
+// On a tile's ring in play (`two`), every act but a group's takes two taps (Kim, 15 Dec): the first shows its label (and its recipe,
+// if it has one), the second does it; elsewhere (the landing's ring) only an act with a recipe does.
+function ringItem(a, at, cls = '', fix = -1, two = false) {
+  const key = a.recipe || (two && a.data.hud !== 'ringgrp') ? actKey(a) : '',
     open = !!key && ui.ract === key;
   return (
     `<button type="button" class="u2-ract${a.go ? ' go' : ''}${open ? ' open' : ''}${cls}" ${actAttrs(a)}` +
     `${key ? ` data-unfold="${esc(key)}" aria-expanded="${open}"` : ''} style="${ringAtCSS(at)}">` +
     `<i>${a.icon}${a.plan ? '<s>+</s>' : ''}${a.days ? `<em>${esc(a.days)}</em>` : ''}${fixBadge(fix)}</i>` +
     `<span>${esc(a.label)}</span></button>` +
-    (open ? ringUnfold(a, at) : '')
+    (open && a.recipe ? ringUnfold(a, at) : '')
   );
 }
 // Where what is carried goes: a target on the outline of a hexagon round the unfolded act, at its lower left, as the acts lie round a
@@ -272,8 +274,9 @@ const ringGroup = (a) => a.group || 'more';
 // The ring's slots below the panel, a hexagon's corners as before: the main act on the right, then the lower right and lower left
 // corners, and the left one, Walk's where the tile has Walk; past them, the last groups fold into More.
 const RING_ARC = [60, 120, 180];
-/** @param {Act[]} acts @param {number} tile */
+/** @param {Act[]} acts @param {number} [tile] the tile in play; none for the landing's ring (page/ui2site) */
 function ringHTML(acts, tile) {
+  const two = tile !== undefined;
   acts = actsOnce(acts);
   const walk = acts.filter((a) => a.walk),
     steady = ringSteady(
@@ -314,7 +317,7 @@ function ringHTML(acts, tile) {
   let h = '';
   for (const [deg, a] of slots) {
     if (!a.acts) {
-      h += ringItem(a, ringAt(deg, 1), '', fixOf(a));
+      h += ringItem(a, ringAt(deg, 1), '', fixOf(a), two);
       continue;
     }
     const open = ui.ring === a.group,
@@ -341,7 +344,7 @@ function ringHTML(acts, tile) {
           .map((d) => ringAt(d, ((d % 60) + 60) % 60 === 0 ? r : r * Math.cos(Math.PI / 6)))
           .filter(([, y]) => y > -0.3),
       );
-    a.acts.forEach((g, k) => spots[k] && (h += ringItem(g, spots[k], ' sub', fixOf(g))));
+    a.acts.forEach((g, k) => spots[k] && (h += ringItem(g, spots[k], ' sub', fixOf(g), two)));
   }
   return h;
 }
@@ -349,6 +352,7 @@ function ringHTML(acts, tile) {
  * What a tapped tile shows: its name, the panel's own body above its words, its facts (chips and sentences), and its acts.
  * @typedef {{name: string, aside?: string, body: string, facts: object[], acts: Act[]}} PlaceView
  */
+const POP_MS = 400; // how long after a tap what it opened is drawn as animating in
 // The panel and the ring as two marks: the panel anchored above the hex (page/ui2 u2Place), the ring at the tile's centre.
 /** @param {PlaceView} P @param {number} i */
 function placeMarks(P, i) {
@@ -364,9 +368,18 @@ function placeMarks(P, i) {
       words: listed ? listed.list : undefined,
       msg: ui.msg && ui.msg.bad && !ui.tab ? `<p class="u2-msg">${esc(ui.msg.text)}</p>` : '',
     });
+  // what has just opened animates in (Kim, 15 Dec): the panel and the acts as the tile opens, a group's acts, an act's unfold; the
+  // class is dropped at the next drawing after it, so that a rewrite later does not play it again
+  const pop = ui.pop && performance.now() - ui.pop.t < POP_MS ? ui.pop.k : '';
   return [
-    { id: `place-${i}`, tile: i, cls: 'u2-anch place', anchor: { over: null, down: false }, html },
-    { id: `ring-${i}`, tile: i, cls: 'u2-ring', html: ringHTML(P.acts, i) },
+    {
+      id: `place-${i}`,
+      tile: i,
+      cls: `u2-anch place${pop === 'tile' ? ' pop' : ''}`,
+      anchor: { over: null, down: false },
+      html,
+    },
+    { id: `ring-${i}`, tile: i, cls: `u2-ring tap2${pop ? ` pop-${pop}` : ''}`, html: ringHTML(P.acts, i) },
   ];
 }
 // ---- the engine's data of a tile (Kim, 15 Dec: a tile debug button in the debug menu, its data in an unfold) ----
@@ -679,7 +692,7 @@ const FELL_STOPS = [1, 2, 3, 5, 10, 20, 30, 50, 100],
   FELL_SPAN = 2.5,
   FELL_TURN = Math.PI / 6,
   FELL_GAP = 0.62, // the line's distance from Fell's centre, in ring radii: clear of Fell's button and its label
-  FELL_LEN = (FELL_SPAN * Math.sqrt(3)) / 1.8; // a tile is sqrt(3)/1.8 ring radii wide
+  FELL_LEN = (FELL_SPAN * Math.sqrt(3)) / U2_RING; // a tile is sqrt(3)/U2_RING ring radii wide
 // The steps of a slider up to `max`: its stops under it (Fell's, FELL_STOPS, unless the act names its own), and `max` as the last (Fell:
 // the trees left; Give: the rations one carrier takes).
 const fellSteps = (max, stops = FELL_STOPS) => [

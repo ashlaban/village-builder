@@ -96,7 +96,10 @@ function endPointer(e) {
 stage.addEventListener('pointerup', endPointer);
 stage.addEventListener('pointercancel', endPointer);
 stage.addEventListener('pointerleave', (e) => {
-  if (e.pointerType === 'mouse' && !pointers.size && !selectionPinned) {
+  // in play the tile tapped stays marked while the pointer is over its panel or ring (Kim, 15 Dec: the outline went as the mouse
+  // left the map for the panel); its callout's closing clears it (page/ui2land)
+  const playing = u2Live() && !!st && !choose && played() >= 0;
+  if (e.pointerType === 'mouse' && !pointers.size && !selectionPinned && !playing) {
     sel = -1;
     selPawn = -1;
     hoverDirty = true;

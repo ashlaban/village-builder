@@ -37,6 +37,7 @@ import { findRoute } from './routes.ts';
 import { log, atFarm, living } from './records.ts';
 import * as Projects from './projects.ts';
 import { freeFor } from './territory.ts';
+import { addClaim, dropClaim } from './claims.ts';
 import { fellTree } from './forest.ts';
 import { pickWood, resite } from './woodpick.ts';
 import { level } from './skills.ts';
@@ -345,8 +346,12 @@ function raiseBoothWhy(st: State, id: number, tile: number) {
 // Pawn id stakes a booth at tile (the verb `raiseBooth`, its only caller), for its household and the pawns `guests` names: its project
 // plan, the wood and then the raising (sim/projectplans makes it on projectBegun). The booth's id.
 function raiseBooth(st: State, id: number, tile: number, guests: number[] = []) {
-  const bid = st.boothSeq++;
-  st.visualDirty = true; // its ring of stakes
+  const bid = st.boothSeq++,
+    hid = st.pawns[id].household;
+  st.visualDirty = true; // its ground cleared once work begins (page/settlement)
+  // the ground is its household's claim while the booth is staked (Kim, 15 Dec: a staked tile is claimed), unrealised as a stake is;
+  // dropped as the booth stands (finishBooth) or its plan is dropped (below)
+  if (hid !== null) addClaim(st, tile, { type: 'household', id: hid }, 'booth');
   emit(st, 'projectBegun', {
     type: 'pawn',
     id,
@@ -464,9 +469,11 @@ register('dropBooth', {
 // (sim/lying's leftTimber), or to rot at the frost; with no household, they lie for the frost.
 on('projectDropped', 'sim/building', (st: State, d) => {
   const plan = d.plan;
-  if (plan.what !== 'booth' || !(plan.steps[0].wood > 0)) return;
+  if (plan.what !== 'booth') return;
   const p = st.pawns[plan.holder.id],
     owner = p.household === null ? plan.holder : { type: 'household', id: p.household };
+  if (p.household !== null) dropClaim(st, plan.tile, { type: 'household', id: p.household }); // its stake's claim goes with it
+  if (!(plan.steps[0].wood > 0)) return;
   Lying.leave(st, 'leftTimber', (plan.steps[0].wood / ECON.woodPerTrip) * TRAVEL.load, plan.tile, owner);
 });
 // A night's fire in booth b (VB-785): what its wood holds of `want`, taken (a booth's wood is its own, written only here and by the
@@ -482,6 +489,8 @@ function burnBooth(st: State, booth: Booth, want: number) {
 function finishBooth(st: State, j: Job) {
   const plan = stakedId(st, j.boothId);
   if (!plan || plan.holder.id !== j.boothOf) return;
+  const hid = st.pawns[plan.holder.id].household;
+  if (hid !== null) dropClaim(st, plan.tile, { type: 'household', id: hid }); // the booth stands: its stake's claim is done
   const b = {
     id: plan.booth,
     tile: plan.tile,

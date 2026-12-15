@@ -5,7 +5,7 @@
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   Goods = VB['sim/goods'];
-const { FOODS, ECON, HERD, DAY, YEAR_DAYS } = VB['sim/rules'];
+const { FOODS, ECON, HERD, FISH, DAY, YEAR_DAYS } = VB['sim/rules'];
 const { addFood } = VB['sim/larder'],
   { feedHousehold } = VB['sim/hunger'],
   Byre = VB['sim/byre'];
@@ -40,7 +40,8 @@ for (const id of ['meals', 'flour', 'rack', 'stake'])
 for (const id of Object.keys(FOODS))
   if (FOODS[id].keeps !== null) check(Goods.keepsDays(id) === FOODS[id].keeps, `${id}: its FOODS days`);
 check(
-  Goods.goodOf('salt herring').perish.keepsDays === FOODS['salt herring'].keeps &&
+  Goods.goodOf('ale').perish.keepsDays > 0 &&
+    Goods.goodOf('salt herring').perish.yearly === true &&
     Goods.goodOf('butter').perish.yearly === true && // kept like grain (Kim, 14 Dec 2026)
     Goods.goodOf('salt meat').perish.yearly === true &&
     Goods.goodOf('grain').perish.yearly === true,
@@ -55,6 +56,8 @@ check(
     ['hay', HERD.hayLoss],
     ['butter', HERD.butterLoss],
     ['salt meat', HERD.meatLoss],
+    ['dried fish', FISH.driedLoss],
+    ['salt herring', FISH.herringLoss],
   ]) {
     check(near(Goods.dayLoss(st, id, 200), 200 * daily(rate)), `${id}: its yearly share as a day's`);
     check(near(Goods.dayLoss(st, id, 2000), 10 * Goods.dayLoss(st, id, 200)), `${id}: ten times held, ten times lost`);

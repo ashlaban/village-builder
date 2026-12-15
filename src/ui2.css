@@ -3060,6 +3060,20 @@ p.u2-pinfo {
   font-size: 13px;
   gap: 2px;
 }
+/* a pin's badge explained: a thin reckoning above the pin (page/ui2land badgeMark; Kim, 15 Dec) */
+.u2-abody.u2-badgep {
+  min-width: 160px;
+  max-width: 210px;
+  font-size: 13px;
+  gap: 2px;
+  padding: 5px 9px 6px;
+}
+.u2-badgep .u2-bsay {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--soft);
+}
 .u2-abody.u2-arecp::after {
   left: auto;
   right: 20px;
@@ -3732,9 +3746,53 @@ p.u2-pinfo {
 .u2-fslider.off {
   opacity: 0.55;
 }
-.u2-ring:has(.u2-runf) .u2-ract:not(.open) {
+.u2-ring:has(.u2-runf) .u2-ract:not(.open),
+.u2-ring.tap2:has(.u2-ract.open) .u2-ract:not(.open):not(.grp.on) {
   opacity: 0.35;
-} /* the ring's other acts fade while one is unfolded */
+} /* the ring's other acts fade while one is unfolded, or picked by a first tap */
+/* on a tile's ring an act's label shows once it is tapped, not as the tile opens (Kim, 15 Dec); a group's while it is unfolded */
+.u2-ring.tap2 .u2-ract:not(.open):not(.grp.on):not(.u2-rtarget):not(.u2-rpick) > span {
+  visibility: hidden;
+}
+/* what a tap opens animates in (Kim, 15 Dec): the acts fan out from the tile's centre as it opens; a group's acts and an act's unfold
+   grow in place (page/ui2place placeMarks: the classes only on the drawing just after the tap) */
+.u2-anch.place:not(.pop) .u2-abody {
+  animation: none;
+}
+.u2-anch.place.pop .u2-abody {
+  animation: u2unfold 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.u2-ring.pop-tile .u2-ract {
+  animation: u2fan 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.15) 0.04s backwards;
+}
+.u2-ring.pop-grp .u2-ract.sub,
+.u2-ring.pop-unf .u2-runf,
+.u2-ring.pop-unf .u2-ract.u2-rtarget,
+.u2-ring.pop-unf > svg.u2-fslider {
+  animation: u2grow 0.2s ease-out backwards;
+}
+@keyframes u2fan {
+  from {
+    left: 0;
+    top: 0;
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+@keyframes u2grow {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .u2-anch.place.pop .u2-abody,
+  .u2-ring[class*='pop-'] .u2-ract,
+  .u2-ring[class*='pop-'] .u2-runf,
+  .u2-ring[class*='pop-'] > svg {
+    animation: none;
+  }
+}
 /* an unfolded act's recipe, above it: (what it takes) -> (what it gives), the hours of work above the arrow */
 .u2-runf {
   position: absolute;
@@ -4222,6 +4280,14 @@ p.u2-pinfo {
 }
 .u2 .u2-lbar.mine {
   touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* a task worked by several: an ordinary bar on the first's lane, a ghost on the others' (Kim, 15 Dec) */
+.u2 .u2-lbar.mine.ghost {
+  border-style: dashed;
+  opacity: 0.45;
 }
 .u2 .u2-lbar.drag {
   z-index: 6;
@@ -4246,6 +4312,55 @@ p.u2-pinfo {
   color: var(--ink2);
   font: 800 9.5px/1 var(--body);
   pointer-events: auto;
+}
+/* the strip made much larger (Kim, 15 Dec): its button left of the span's; wider and taller, the lanes as they are */
+.u2 .u2-lbig {
+  position: absolute;
+  right: 26px;
+  top: -1px;
+  width: 22px;
+  height: 16px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--ink2);
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--ink2);
+  pointer-events: auto;
+}
+.u2 .u2-lbig svg {
+  width: 12px;
+  height: 12px;
+}
+.u2 .u2-lbig[aria-pressed='true'] {
+  background: var(--ink2);
+  color: var(--paper);
+}
+.u2-ahead.big {
+  width: min(1100px, calc(100vw - 16px));
+  max-height: min(72vh, 720px);
+}
+.u2-ahead.big .u2-lrow {
+  height: 44px;
+}
+.u2 .u2-ahead.big :is(.u2-lbar, .u2-lgap):not(.side) {
+  height: 34px;
+  min-width: 34px;
+}
+.u2-ahead.big :is(.u2-lbar, .u2-lgap):not(.side) svg {
+  width: 24px;
+  height: 24px;
+}
+.u2-ahead.big .u2-lwho {
+  top: 6px;
+  width: 26px;
+  height: 26px;
+}
+/* a task dragged over another lane: that lane lit, where it will be given (page/ui2lpop) */
+.u2 .u2-lane.drop {
+  background: rgba(70, 130, 90, 0.18);
+  border-radius: 6px;
 }
 /* the Yield overlay's label on a tile (page/yields, Kim 2 Dec): "N <icon> (N <icon>)", the end of the season duller */
 .u2 .u2-mark.u2-ylab {
