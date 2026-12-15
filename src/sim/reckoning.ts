@@ -13,7 +13,7 @@ import * as M_sim_enforcement from './enforcement.ts';
 import * as M_sim_gifts from './gifts.ts';
 import * as M_sim_keep from './keep.ts';
 import { callFilling } from './help.ts';
-import { oweTorpDays } from './torp.ts';
+import { oweTorpDays, layFarmRents } from './torp.ts';
 import * as M_sim_mill from './mill.ts';
 
 // The island's part, once a year before the first village meets.
@@ -21,6 +21,7 @@ function reckonIsland(st: State) {
   oweWages(st); // a year served is owed its wage, and wages owed are paid (VB-637)
   payOwed(st, (from, to, n) => M_sim_gifts.setAside(st, from, to, n, 'share')); // a sibling's share still owed
   layRents(st); // the rent day: each let holding owes its avrad for the year (sim/soil AVRAD; Kim, 13 Dec 2026)
+  layFarmRents(st); // a torp's or a village plot's yearly rent, where its culture holds one (sim/torp)
   payRent(st, (from, to, n) => M_sim_gifts.setAside(st, from, to, n, 'rent')); // an heir's fields' avrad (VB-034)
   M_sim_enforcement.payRents(st); // a tenancy's avrad, to its owner (VB-316)
   oweTorpDays(st); // a torp's days of work to its home farm, for the year to come (sim/torp)
