@@ -37,14 +37,11 @@ module.exports = function check(st, bad, $) {
             bad.push(`claims[${tile}]: ${k} stakes a site that is not its own`);
         }
         if (c.why === 'booth') {
-          // a household's claim on the tile of a booth one of its pawns has staked and not yet raised (Kim, 15 Dec)
-          let staked = false;
-          for (const list of st.plans.projects.pawn.values())
-            for (const pl of list)
-              if (pl.what === 'booth' && pl.tile === tile && st.pawns[pl.holder.id].household === c.by.id)
-                staked = true;
-          if (c.by.type !== 'household' || c.state !== 'unrealised' || !staked)
-            bad.push(`claims[${tile}]: ${k} claims a booth not staked by it`);
+          // a pawn's claim on the tile of a booth it has staked and not yet raised (Kim, 15 Dec)
+          const staked =
+            c.by.type === 'pawn' &&
+            (st.plans.projects.pawn.get(c.by.id) || []).some((pl) => pl.what === 'booth' && pl.tile === tile);
+          if (c.state !== 'unrealised' || !staked) bad.push(`claims[${tile}]: ${k} claims a booth not staked by it`);
         }
         if (c.why === 'farm') {
           // a pawn's claim on the house of the empty farm it is restoring (VB-033)
