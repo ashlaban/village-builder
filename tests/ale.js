@@ -10,7 +10,7 @@ const VB = require('../src/load.js'),
   S = VB['sim/stores'],
   K = VB['sim/kinds'],
   H = VB['sim/hunger'];
-const { cal, BREW, DAY, YEAR, SEASON_DAYS } = VB['sim/rules'],
+const { cal, BREW, DAY, YEAR, SEASON_DAYS, YEAR_DAYS } = VB['sim/rules'],
   { opinionOf, memNow } = VB['sim/relations'],
   Soc = VB['sim/society'];
 const { checkState } = require('./lib/invariants.js');
@@ -62,14 +62,15 @@ assert.deepStrictEqual(
   ],
   'booked with its reason',
 );
-// 3. A barrel keeps one season, then is lost (booked as spoilage).
-st.t += SEASON_DAYS * DAY - 1;
+// 3. Ale keeps as every stored good, a share a year (BREW.aleLoss), but a barrel sours whole: the days' shares are summed in a tally
+// and a barrel is lost when it reaches one (Kim, 14 Dec 2026). A lone barrel lasts as many days as its tally takes to reach one.
+const lone = Math.ceil(1 / (1 - Math.pow(1 - BREW.aleLoss, 1 / YEAR_DAYS)) - 1e-9);
+for (let d = 1; d < lone; d++) S.spoilAle(st, hh);
+assert.strictEqual(S.aleOf(st, hh), 1, `kept ${lone - 1} days`);
+assert.ok(hh.aleSour > 0 && hh.aleSour < 1, 'its tally below one');
 S.spoilAle(st, hh);
-assert.strictEqual(S.aleOf(st, hh), 1, 'kept through the season');
-st.t += 2;
-S.spoilAle(st, hh);
-assert.strictEqual(S.aleOf(st, hh), 0, 'lost after it');
-assert.strictEqual(hh.ale.length, 0);
+assert.strictEqual(S.aleOf(st, hh), 0, 'soured whole on the day its tally reached one');
+assert.strictEqual(hh.aleSour, 0, 'the tally starts afresh with none held');
 assert.strictEqual(
   S.yearSum(hh, 'spoilage', S.yearNow(st)) > 0 || hh.totals.some((x) => x.good === 'ale' && x.kind === 'spoilage'),
   true,

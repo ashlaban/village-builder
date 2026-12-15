@@ -451,19 +451,19 @@ function checkState(st) {
       !(Number.isInteger(h.harvestIn) && h.harvestIn >= 1 && h.harvestIn <= VB['sim/rules'].cal(st.t).year)
     )
       bad.push(`households[${h.id}]: harvestIn is ${h.harvestIn}`);
-    // ale (VB-305): lots in order of their season's end, whole barrels, none kept past a season; the pours, the last BREW.maxBarrels in order of time
+    // ale (VB-305): whole barrels, one count (Kim, 14 Dec 2026); the souring tally from 0 up to below 1, 0 with none held; the pours,
+    // the last BREW.maxBarrels in order of time
     {
-      const keeps = globalThis.VB['sim/rules'].SEASON_DAYS * globalThis.VB['sim/rules'].DAY,
-        B = globalThis.VB['sim/rules'].BREW;
-      if (!Array.isArray(h.ale) || !Array.isArray(h.poured)) bad.push(`households[${h.id}]: no ale or poured`);
+      const B = globalThis.VB['sim/rules'].BREW,
+        n = (h.goods && h.goods.ale) || 0;
+      if (!Number.isInteger(n) || n < 0) bad.push(`households[${h.id}]: ale not whole barrels: ${n}`);
+      if (!(h.aleSour >= 0 && h.aleSour < 1) || (n === 0 && h.aleSour !== 0))
+        bad.push(`households[${h.id}]: ale's tally ${h.aleSour} with ${n} held`);
+      if (!Array.isArray(h.poured)) bad.push(`households[${h.id}]: no poured`);
       else {
-        h.ale.forEach((l, i) => {
-          if (!(Number.isInteger(l.n) && l.n > 0) || !(l.until <= st.t + keeps) || (i && h.ale[i - 1].until > l.until))
-            bad.push(`households[${h.id}]: invalid ale lot ${JSON.stringify(l)}`);
-        });
         if (h.poured.length > B.maxBarrels || h.poured.some((t, i) => !(t <= st.t) || (i && h.poured[i - 1] > t)))
           bad.push(`households[${h.id}]: invalid pours ${JSON.stringify(h.poured)}`);
-        if (h.dissolved && (h.ale.length || h.poured.length)) bad.push(`households[${h.id}]: dissolved with ale`);
+        if (h.dissolved && (n || h.poured.length)) bad.push(`households[${h.id}]: dissolved with ale`);
       }
     }
     const f = st.farmsteads[h.farmstead];
@@ -1137,7 +1137,6 @@ const STORE_FIELDS = [
   'cloth',
   'goods',
   'manure',
-  'ale',
   'larder',
   'fresh',
   'unthreshed',

@@ -515,7 +515,10 @@ const FOODS: FoodTable = {
 // (the good's perish, sim/stores) and serves `guests` guests; a household brews while it holds fewer than `stock` barrels. A barrel poured at
 // an occasion gives the host `standing` for `years` years, at most `maxBarrels` barrels counted (a cap of 0.2); each guest's memory of
 // it is SOCIAL.memories.ale.
-const BREW = { grain: 10, hours: 4, guests: 20, stock: 1, standing: 0.05, maxBarrels: 4, years: 3 };
+// `aleLoss`: the share of the barrels held that sours in a year (Kim, 14 Dec 2026: one flat share, from history, an imperfect fit: ale
+// brewed with hops, grown in Sweden by the 1300s, kept some months, so about half is gone in half a year), the barrels souring whole by
+// a tally of the days' shares (sim/stores spoilAle; was: a barrel keeps one season).
+const BREW = { grain: 10, hours: 4, guests: 20, stock: 1, standing: 0.05, maxBarrels: 4, years: 3, aleLoss: 0.75 };
 // The ale evening (VB-522; design.md, Where pawns meet): a holder whose household holds a barrel no occasion called at its farm needs
 // opens its house from the end of work to `until`, the small, frequent sibling of the feast. `call`: a holder's chance a day, times
 // (0.5 + sociability) and (0.5 + ambition), asked at its planning day's review; one evening a village a day. `reach`: the walking hours

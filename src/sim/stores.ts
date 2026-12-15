@@ -10,7 +10,6 @@ import * as Yields from './yields.ts';
 import {
   goodOf,
   dayLoss,
-  keepsDays,
   GRAIN,
   CROP_LIST,
   CROP_GOOD,
@@ -56,7 +55,7 @@ declare module '../types.ts' {
     ledger: any[];
     totals: any[];
     unthreshed: number[];
-    ale: any[];
+    aleSour: number; // the souring ale's tally (spoilAle)
     poured: number[];
     spoilt: number;
     threshed?: number;
@@ -758,7 +757,7 @@ function cook(st: State, hh: Household, food: string, n: number) {
   const got = food === GRAIN ? takeSpare(st, hh, n, 'cooking') : take(st, hh, food, n, 'cooking');
   put(st, hh, 'meals', mealsFrom(food, got), 'cooking');
 }
-// ---- dried fish (VB-300; sim/drying): a lot in the larder (sim/larder's {kind, n, until}), kept the good's keepsDays ----
+// ---- dried fish (VB-300; sim/drying): a count in household.goods, a share lost a year (sim/goods keeping) ----
 // The fish waiting by the rack are split and hung: they leave the rack's store and are dried fish from now (the weeks on the rack are not
 // told apart: fish hanging is food in store). Returns the rations hung.
 function dry(st: State, hh: Household) {
@@ -920,7 +919,7 @@ function close(st: State, hh: Household) {
   if (!hh.dissolved) throw new Error('stores: close a dissolved household only');
   hh.ledger = [];
   hh.totals = [];
-  hh.ale = [];
+  hh.aleSour = 0;
   hh.poured = [];
 }
 // The sum of a holder's totals of one routine kind in a calendar year (its entries are read from the ledger as before).
@@ -929,78 +928,61 @@ function yearSum(holder: Store, kind: string, year: number) {
   for (const x of holder.totals) if (x.year === year && x.kind === kind) n += x.n;
   return n;
 }
-// ---- ale (VB-305; design.md, Goods, Ale and standing): barrels in lots {n, until (game hours)}, oldest first, kept in hh.ale (a household
-// holds ale and no other holder does); BREW.grain rations of grain make a barrel, which keeps the good's season. hh.poured: the game hours
-// of the barrels poured in the last BREW.years years, the last BREW.maxBarrels of them (the host's standing counts no more), pruned at the
-// year's turn. ----
-// @state household.ale: [{n, until}]: lots of barrels of ale, oldest first, each n a whole number above 0, those past `until` lost at the day's turn
+// ---- ale (VB-305; design.md, Goods, Ale and standing): whole barrels, one count in household.goods (Kim, 14 Dec 2026; a household
+// holds ale and no other holder does); BREW.grain rations of grain make a barrel. Ale keeps as every stored good does, a share a year of
+// all held (BREW.aleLoss, sim/goods), but a barrel sours whole: the days' shares are summed in hh.aleSour, and each time the tally
+// reaches one a barrel is lost (the tally starts afresh when none is held). hh.poured: the game hours of the barrels poured in the last
+// BREW.years years, the last BREW.maxBarrels of them (the host's standing counts no more), pruned at the year's turn. ----
+// @state household.aleSour: number: the souring tally of the ale held, from 0 up to below 1, 0 when no barrel is held
 // @state household.poured: number[]: the game hours at which barrels were poured, oldest first, at most BREW.maxBarrels, those over BREW.years old pruned
 // The barrels the household holds now.
-function aleOf(st: State, hh: Household) {
-  let n = 0;
-  for (const l of hh.ale) if (l.until > st.t) n += l.n;
-  return n;
-}
+const aleOf = (st: State, hh: Household) => heldOf(hh, 'ale');
 // Brews a barrel from the household's grain (sim/kinds checks that it is surplus: grain above the floor); 0 if the grain is not there.
 function brew(st: State, hh: Household) {
   type(hh);
   if (grainOf(hh) < BREW.grain) return 0;
   takeSpare(st, hh, BREW.grain, 'brew');
-  record(st, hh, 'ale', 1, 'brew');
-  hh.ale.push({ n: 1, until: st.t + keepsDays('ale') * DAY });
+  put(st, hh, 'ale', 1, 'brew');
   return 1;
 }
-// Ale past its season is lost (each day; sim/clock).
+// The ale's day of souring (sim/clock): the day's share of the barrels held added to the tally, a whole barrel lost each time it reaches one.
 function spoilAle(st: State, hh: Household) {
-  if (!hh.ale.length) return;
-  let lost = 0;
-  for (const l of hh.ale) if (l.until <= st.t) lost += l.n;
-  if (!lost) return;
-  record(st, hh, 'ale', -lost, 'spoilage');
-  hh.ale = hh.ale.filter((l) => l.until > st.t);
+  const held = aleOf(st, hh);
+  if (!(held > 0)) {
+    hh.aleSour = 0;
+    return;
+  }
+  hh.aleSour += dayLoss(st, 'ale', held);
+  const lost = Math.min(held, Math.floor(hh.aleSour + 1e-9));
+  if (lost > 0) {
+    take(st, hh, 'ale', lost, 'spoilage');
+    hh.aleSour = Math.max(0, hh.aleSour - lost);
+  }
+  if (aleOf(st, hh) <= 0) hh.aleSour = 0;
 }
-// ---- the lots of a household that dies out (VB-1697, sim/heirs): its larder's and its ale's, taken out whole and put into the farm's
-// next household as they are, each keeping its date ----
-// Takes every lot out, booked with `why`: {larder: [{kind, n, until}], ale: [{n, until}]}, empty lists when it holds none.
+// ---- the lots of a household that dies out (VB-1697, sim/heirs): its larder's, taken out whole and put into the farm's next household
+// as they are, each keeping its date (its counted goods, the ale among them, pass as goods) ----
+// Takes every lot out, booked with `why`: {larder: [{kind, n, until}]}, an empty list when it holds none.
 function estateLots(st: State, hh: Household, why: Why) {
-  const larder = hh.larder.filter((l) => l.n > 1e-9).map((l) => ({ ...l })),
-    ale = hh.ale.filter((l) => l.n > 0).map((l) => ({ ...l }));
+  const larder = hh.larder.filter((l) => l.n > 1e-9).map((l) => ({ ...l }));
   for (const kind of new Set(larder.map((l) => l.kind))) record(st, hh, kind, -takeAll(hh, kind), why);
-  if (ale.length) record(st, hh, 'ale', -ale.reduce((n: number, l) => n + l.n, 0), why);
-  hh.ale = [];
-  return { larder, ale };
+  return { larder };
 }
 // Puts the lots of estateLots into household hh, booked with `why`: a lot already past its date is put in to spoil at the day's turn.
-// Barrels are whole: a lot the frost has worn keeps its whole barrels.
-function putLots(st: State, hh: Household, { larder, ale }: ReturnType<typeof estateLots>, why: Why) {
+function putLots(st: State, hh: Household, { larder }: ReturnType<typeof estateLots>, why: Why) {
   for (const l of larder || []) {
     if (!(l.n > 1e-9)) continue;
     record(st, hh, l.kind, l.n, why);
     addFood(st, hh, l.kind, l.n, (l.until - st.t) / DAY);
   }
-  for (const l of ale || []) {
-    const n = Math.floor(l.n + 1e-9);
-    if (!(n > 0)) continue;
-    record(st, hh, 'ale', n, why);
-    hh.ale.push({ n, until: l.until });
-  }
-  hh.ale.sort((a, b) => a.until - b.until);
 }
-// Pours up to n barrels, the oldest first, and says how many (the host's standing counts them, sim/society); used up with its reason.
+// Pours up to n barrels and says how many (the host's standing counts them, sim/society); used up with its reason.
 function pour(st: State, hh: Household, n: number) {
   type(hh);
-  spoilAle(st, hh);
-  const rest = [];
-  let left = Math.floor(n);
-  for (const l of hh.ale) {
-    const k = Math.min(l.n, left);
-    left -= k;
-    if (l.n > k) rest.push({ n: l.n - k, until: l.until });
-  }
-  const got = Math.floor(n) - left;
-  if (!got) return 0;
-  hh.ale = rest;
-  record(st, hh, 'ale', -got, 'pour');
+  const got = Math.min(Math.floor(n), Math.floor(aleOf(st, hh) + 1e-9));
+  if (!(got > 0)) return 0;
+  take(st, hh, 'ale', got, 'pour');
+  if (aleOf(st, hh) <= 0) hh.aleSour = 0;
   for (let i = 0; i < got; i++) hh.poured.push(st.t);
   if (hh.poured.length > BREW.maxBarrels) hh.poured.splice(0, hh.poured.length - BREW.maxBarrels);
   return got;

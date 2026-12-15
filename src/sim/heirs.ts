@@ -362,14 +362,13 @@ const estateGoods = (): [StoreField, string][] =>
     .filter((g) => g.estate)
     .map((g) => [g.store as StoreField, g.id]);
 const isWhole = (good: string) => M_sim_goods.GOODS.get(good)?.whole === true;
-// Everything else a household's stores hold, taken out as handed on: {[good]: n, cloth: [by grade], larder: [lots], ale: [lots]}, only
+// Everything else a household's stores hold, taken out as handed on: {[good]: n, cloth: [by grade], larder: [lots]}, only
 // what it holds; null when it holds none of them.
 type EstateLots = ReturnType<typeof Stores.estateLots>;
-// An estate's goods: whole goods by name ('stone/<rock>' for stone), cloth by grade, and the larder's and the ale's lots.
+// An estate's goods: whole goods by name ('stone/<rock>' for stone; ale's barrels among them), cloth by grade, and the larder's lots.
 type EstateGoods = { [good: string]: number | number[] | EstateLots['larder'] | undefined } & {
   cloth?: number[];
   larder?: EstateLots['larder'];
-  ale?: EstateLots['ale'];
 };
 function takeGoods(st: State, hh: Household) {
   const goods: EstateGoods = {};
@@ -397,17 +396,16 @@ function takeGoods(st: State, hh: Household) {
     );
     any = true;
   }
-  const { larder, ale } = Stores.estateLots(st, hh, ESTATE);
+  const { larder } = Stores.estateLots(st, hh, ESTATE);
   if (larder.length) goods.larder = larder;
-  if (ale.length) goods.ale = ale;
-  any = any || larder.length > 0 || ale.length > 0;
+  any = any || larder.length > 0;
   return any ? goods : null;
 }
 // The goods of an estate (takeGoods' form, as the frost has left them) put into household `to`'s stores, as handed on.
 function putGoods(st: State, to: Household, goods: EstateGoods) {
   const whole = (good: string, n: number) => (isWhole(good) ? Math.floor(n + 1e-9) : n);
   for (const good in goods) {
-    if (good === 'cloth' || good === 'larder' || good === 'ale') continue;
+    if (good === 'cloth' || good === 'larder') continue;
     const held = goods[good];
     if (typeof held !== 'number') continue;
     const n = whole(good.split('/')[0], held);
@@ -418,7 +416,7 @@ function putGoods(st: State, to: Household, goods: EstateGoods) {
       const m = whole('cloth', n);
       if (m > 0) Stores.put(st, to, 'cloth', m, { ...ESTATE, grade });
     });
-  if (goods.larder || goods.ale) Stores.putLots(st, to, { larder: goods.larder ?? [], ale: goods.ale ?? [] }, ESTATE);
+  if (goods.larder) Stores.putLots(st, to, { larder: goods.larder }, ESTATE);
 }
 // Household hh, founded on farm f (sim/membership foundHousehold), takes the estates lying at its house: the goods pass with the farm.
 function passEstate(st: State, f: Farmstead, hh: Household) {
