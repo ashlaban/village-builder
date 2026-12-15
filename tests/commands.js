@@ -1394,6 +1394,7 @@ console.log(
     'houseTarred',
     'boothCondition',
     'stakedBooths',
+    'stakedBegun',
     'buildMenu',
     'placeWhy',
     'greenWhy', // why the played alderman may not lay out the village's green at a tile (sim/routines; the build mode)
