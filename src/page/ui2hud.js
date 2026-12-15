@@ -12,6 +12,10 @@ const ui = {
   msg: null,
   /** the tile whose panel and ring are open, or -1 */
   at: -1,
+  /** @type {string | null} the reckoning open in the farmstead's tabs (page/ui2anchor rkNum): the number's key */
+  rk: null,
+  /** a tile's panel shows the engine's data of the tile behind a bug in its bar (the debug menu's tick; page/ui2place engineFact) */
+  engine: false,
   /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ', tile: number, over: string | null, down?: boolean, id?: number} | null}
    * the panel anchored in the world (page/ui2anchor) */
   panel: null,
@@ -91,6 +95,10 @@ const ui = {
   /** @type {{mark: string, tile: number, cls: string, html: string, why: string, task?: number}[] | null} */
   pins: null,
   tapAt: 0, // when the last tap opened something: a second tap that soon presses nothing in it
+  /** @type {string | null} the pin whose badge is explained, above it (page/ui2land badgeMark) */
+  badge: null,
+  /** @type {{t: number, k: 'tile' | 'grp' | 'unf'} | null} what last opened on a tile's ring, and when: it animates in (page/ui2place) */
+  pop: null,
   /** @type {object | null} the household's sites, reckoned once an hour (farmSites) */
   sites: null,
   /** @type {{key: string, set: Set<number>} | null} the tiles that can take what is being placed (page/ui2build) */
@@ -366,7 +374,11 @@ const UI_CLICKS = {
     if (d.to === 'home') ui.carryTo = 'home'; // home only, for now
     ui.carryOpen = null;
   },
-  ringgrp: (d) => (ui.ring = ui.ring === d.slot ? null : d.slot), // a group of acts on the ring unfolds or folds (its key)
+  ringgrp: (d) => {
+    ui.ring = ui.ring === d.slot ? null : d.slot; // a group of acts on the ring unfolds or folds (its key)
+    ui.ract = null; // an act picked before is let go
+    if (ui.ring) ui.pop = { t: performance.now(), k: 'grp' };
+  },
   face: () => {
     // the portrait: its panel unfolds under it, or folds away; folded, the portrait is the played pawn's again
     const open = u2.facep.hidden;
@@ -390,6 +402,20 @@ const UI_CLICKS = {
   alertGone: (d) => {
     ui.alertGone.add(d.k); // an event dismissed from the column (page/ui2alerts)
     ui.yinfo = null;
+  },
+  // a crosshair in a list (the farmstead's fields, page/ui2anchor farmLandRows): the map centred on the tile, its panel open
+  gotile: (d) => {
+    const t = +d.tile;
+    centreOn(t);
+    ui.panel = null;
+    ui.at = t;
+    ui.band = null;
+    ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.rk = null;
+    ui.up = false;
+    ui.msg = null;
+    ui.tapAt = performance.now();
+    sel = t;
+    hoverDirty = true;
   },
   pinfo: (d) => {
     const k = d.slot || 'pinfo'; // a chip's words, or all of them under "i" (page/ui2kit factChips)
@@ -594,6 +620,7 @@ u2.u2.addEventListener('click', (e) => {
   const u = e.target.closest('[data-unfold]');
   if (u && ui.ract !== u.dataset.unfold && st && played() >= 0) {
     ui.ract = u.dataset.unfold;
+    ui.pop = { t: performance.now(), k: 'unf' };
     redraw('marks');
     return renderHud();
   }

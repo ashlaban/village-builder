@@ -60,14 +60,19 @@ function pick(sx, sy, inspect = true) {
 }
 function drawHover() {
   hoverG.clear();
-  if (sel < 0 || !w || selPawn >= 0) return;
+  // in play the played pawn stays selected (selPawn), and the tile tapped is still marked (Kim, 15 Dec)
+  const playing = u2Live() && !!st && !choose && played() >= 0;
+  if (sel < 0 || !w || (selPawn >= 0 && !playing)) return;
   const pts = [];
   for (let k = 0; k < 6; k++) {
     const a = (Math.PI / 180) * (30 + 60 * k);
     pts.push(w.hx[sel] + Math.cos(a) * w.R, w.hy[sel] + Math.sin(a) * w.R);
   }
+  // the selected tile's border, bold enough to find at a glance (Kim, 15 Dec): a dark edge under a bright one, a set width on the screen
   hoverG
     .poly(pts)
-    .fill({ color: 0xffffff, alpha: 0.14 })
-    .stroke({ width: 2.4 / cam.z, color: 0xffffff, alpha: 0.95 });
+    .fill({ color: 0xffffff, alpha: 0.16 })
+    .stroke({ width: 6 / cam.z, color: 0x1a0c2a, alpha: 0.55, join: 'round' })
+    .poly(pts)
+    .stroke({ width: 3 / cam.z, color: 0xfff4cc, alpha: 1, join: 'round' });
 }

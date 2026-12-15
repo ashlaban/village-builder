@@ -45,6 +45,7 @@ function buildDebug() {
       <div class="dbg-row"><button type="button" data-act="advP">Make them argue for it</button><button
         type="button" data-act="advV">Rally a fifth of the village</button></div>
       <h3 class="dh3">Selected tile</h3><p class="dm" id="dbgTile"></p>
+      <label class="dchk"><input type="checkbox" id="dbgEngine" ${ui.engine ? 'checked' : ''}> Engine data on tiles</label>
       <h3 class="dh3">Wants to move out</h3><p class="dm" id="dbgOut"></p>
       <p class="dm" id="dbgMsg" aria-live="polite"></p>`;
   const fillOpts = () => {
@@ -55,6 +56,12 @@ function buildDebug() {
   fillOpts();
   $('dbgDeaths').addEventListener('change', (e) => {
     st.naturalDeaths = e.target.checked;
+  });
+  // a bug in a tile's bar that unfolds the engine's data of the tile (page/ui2place engineFact; Kim, 15 Dec)
+  $('dbgEngine').addEventListener('change', (e) => {
+    ui.engine = /** @type {HTMLInputElement} */ (e.target).checked;
+    ui.cinfo = ui.engine ? 'engine' : ui.cinfo === 'engine' ? null : ui.cinfo;
+    redraw('all');
   });
   updateDebug();
 }

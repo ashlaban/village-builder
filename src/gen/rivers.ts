@@ -13,6 +13,10 @@ const RIVERS = { perTiles: 700, fromWater: 3, spacing: 10, own: 3 };
 // plus up to `noise` at random: a ford is flat and narrow.
 const FORDS = { every: 10, least: 3, drop: 0.03, narrow: 10, noise: 1 };
 
+// The flood's extra rise onto a land tile on a lake's shore below the spill level (every step rises 1e-7): more than a crossing of any
+// lake, so a course through a lake keeps to the water and never runs out over a low beach and back in.
+const FLAT_LAND = 1e-4;
+
 // A binary min-heap of tile indexes by key[i], ties broken by the lower index, so the order is the same on every run.
 type Terrain = Pick<World, 'N' | 'nb' | 'he' | 'hm' | 'water' | 'ocean' | 'biome'>;
 
@@ -56,12 +60,19 @@ function minHeap(key: ArrayLike<number>) {
 // Every land and lake tile drains to one neighbour (down) on a path to the sea that never climbs above its spill level: a priority flood
 // from the sea (Barnes, Lehman and Mulla 2014), with a tiny rise per step so flats and lakes drain toward their outlet.
 // order lists the tiles as the flood reached them, so a tile always comes after the tile it drains to.
-function drainage({ N, nb, he, ocean }: Terrain) {
+function drainage({ N, nb, he, water, ocean }: Terrain) {
   const fill = new Float64Array(N),
     down = new Int32Array(N).fill(-1),
     seen = new Uint8Array(N),
     order = [],
     h = minHeap(fill);
+  const lakeside = (j: number) => {
+    for (let k = 0; k < 6; k++) {
+      const l = nb[j * 6 + k];
+      if (l >= 0 && water[l] && !ocean[l]) return true;
+    }
+    return false;
+  };
   for (let i = 0; i < N; i++) {
     if (!ocean[i]) continue;
     seen[i] = 1;
@@ -80,7 +91,10 @@ function drainage({ N, nb, he, ocean }: Terrain) {
       const j = nb[i * 6 + k];
       if (j < 0 || seen[j]) continue;
       seen[j] = 1;
-      fill[j] = Math.max(he[j], fill[i] + 1e-7);
+      // below the spill level the flood crosses a flat: a land tile there costs more than lake water, so a course through a lake
+      // keeps to the water and does not run out over its shore and back in
+      const rise = fill[i] + 1e-7;
+      fill[j] = he[j] >= rise ? he[j] : water[j] || !lakeside(j) ? rise : rise + FLAT_LAND;
       down[j] = i;
       order.push(j);
       h.push(j);

@@ -8,6 +8,8 @@ const ACT_PATHS = {
     '<path d="M12 8.5v3M8 14.5l2.5-2M16 14.5l-2.5-2"/>',
   queue: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
   // the build mode's queue toggle (Kim, 1 Dec): a new task to the front of the queue, or to its back
+  enlarge: '<path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/>',
+  reduce: '<path d="M14 4v6h6M10 20v-6H4M20 4l-6 6M4 20l6-6"/>',
   qfront: '<path d="M10 11h10M10 16h10M10 21h10M5 10V3M2 6l3-3 3 3"/>',
   qback: '<path d="M10 3h10M10 8h10M10 13h10M5 14v7M2 18l3 3 3-3"/>',
   walk: '<circle cx="13" cy="4" r="1.8"/><path d="M13 7l-3 5 3 3v5M10 12l-3 1M13 10l3 2 2-1M10 15l-2 5"/>',
@@ -245,6 +247,8 @@ const ACT_STEN = {
     '<path class="l" d="M4 21.5L6 3M20 21.5L18 3"/><rect x="4.5" y="3.8" width="15" height="2.8"/>' +
     '<path class="l" d="M9 6.5v9M15 6.5v9"/><circle cx="9" cy="17.8" r="1.6"/><circle cx="15" cy="17.8" r="1.6"/>' +
     '<path class="l" d="M12 6.5v9"/><circle cx="12" cy="17.8" r="1.6"/>',
+  enlarge: '<path class="l" d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/>',
+  reduce: '<path class="l" d="M14 4v6h6M10 20v-6H4M20 4l-6 6M4 20l6-6"/>',
   qfront: '<path class="l" d="M10.5 11h9.5M10.5 16h9.5M10.5 21h9.5M5 10V3.5M2 6.5l3-3 3 3"/>',
   qback: '<path class="l" d="M10.5 3h9.5M10.5 8h9.5M10.5 13h9.5M5 14v6.5M2 17.5l3 3 3-3"/>',
 };

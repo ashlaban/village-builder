@@ -353,10 +353,19 @@ function updateClock() {
     minutes = (((step * 5) % 1440) + 1440) % 1440;
   dayLight.style.opacity = (0.4 * lightAt(minutes / 60, c)).toFixed(3);
 }
+let begunHour = -1,
+  begunKey = '';
 function updateSettlement(dt) {
   if (!st) return;
   if (!simulationAway()) advanceSimulation(dt);
   updateClock();
+  // a staked site whose work has just begun: its ground is drawn cleared (page/settlement), read once a game hour
+  const hour = Math.floor(st.t);
+  if (hour !== begunHour) {
+    begunHour = hour;
+    const key = Sim.stakedBegun(st).join();
+    if (key !== begunKey) ((begunKey = key), (st.visualDirty = true));
+  }
   if (st.visualDirty || st.rigDirty.size || st.farmDirty.size || st.villageDirty.size) redrawSettlement(w);
   if (st.treeDirty.size || st.biomeDirty.size) refreshTrees();
   if (st.pathDirty.size) refreshPaths();

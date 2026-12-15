@@ -40,7 +40,7 @@ assert(html.includes('window.__give'), 'page hook exists');
     const head = await page.locator('.u2-anch.place h2').innerText();
     assert.strictEqual(head, name, `another farm's house is named by its farm: ${head}`);
     const give = page.locator('.u2-ract', { hasText: 'Give' }).first();
-    assert.match(await give.innerText(), /Give 10/, 'Give offers 10 rations first');
+    assert.match(await give.textContent(), /Give 10/, 'Give offers 10 rations first');
     await give.click();
     await page.waitForSelector('.u2-fslider[data-of="give"]');
     // the slider's far end: the most one carrier takes
