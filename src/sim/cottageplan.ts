@@ -86,25 +86,42 @@ function finishCottageStage(st: State, plan: ProjectPlan) {
 // The site of farm fid's own cottage, or null: st.sites, a few under way.
 const homeSite = (st: State, fid: number): FarmSite | null =>
   st.sites && st.sites.length ? st.sites.find((s) => s.farm === fid) || null : null;
-// A site's walls stage, where its wood lies (VB-328).
-// A walls stage carries its wood (cottageSteps gives it); a stage without it is a broken save, and the readers' sums would be NaN.
-const hasWood = (w: SiteStage): w is SiteStage & { wood: number } => w.wood !== undefined;
-const siteWalls = (s: Pick<FarmSite, 'plot'>) => {
-  const w = s.plot.steps[COTTAGE.indexOf('walls')];
-  if (!hasWood(w)) throw new Error("a site's walls stage has no wood");
-  return w;
+// The plan of site `siteNo` (sim/sites: a settlers' plot among the households' plots; a farm's own cottage among its household's plans,
+// `hid` looked at first), or null: the households' plots, then every holder's plans (a farm's own whose household ended keeps its plan).
+function sitePlan(st: State, siteNo: number, hid: number | null = null): ProjectPlan | null {
+  const P = st.plans.projects;
+  for (const p of P.heirPlots) if (p.siteNo === siteNo) return p;
+  if (hid !== null) for (const p of Projects.projectsOf(st, 'household', hid)) if (p.siteNo === siteNo) return p;
+  for (const type of ['household', 'village'] as const)
+    for (const list of P[type].values()) for (const p of list) if (p.siteNo === siteNo) return p;
+  return null;
+}
+// The plan of farm fid's own cottage under way (its site's), or null.
+function homePlan(st: State, fid: number): ProjectPlan | null {
+  const s = homeSite(st, fid);
+  return s ? sitePlan(st, s.id, st.farmsteads[fid].household) : null;
+}
+// A site plan's walls stage, where its wood lies (VB-328): a walls stage carries its wood (cottageSteps gives it); a stage without it is
+// a broken save, and the readers' sums would be NaN.
+const siteWalls = (plan: ProjectPlan): SiteStage & { wood: number } => {
+  const w = wallsOf(plan);
+  if (w.wood === undefined) throw new Error("a site's walls stage has no wood");
+  return w as SiteStage & { wood: number };
 };
 // The timber farm f's own site still lacks for its walls, as a plot's timber site (sim/building fetchTimber; from the start, as the
 // cottage plan's was), or null.
 function farmTimber(st: State, f: Farmstead) {
-  const s = homeSite(st, f.id);
-  if (!s || f.household === null) return null;
+  const s = homeSite(st, f.id),
+    plan = s && f.household !== null ? sitePlan(st, s.id, f.household) : null;
+  if (!s || !plan || f.household === null) return null;
   const owner: OwnerRef = { type: 'household', id: f.household };
-  return { key: `timber:s${s.id}`, site: siteWalls(s), need: timberNeed(s.plot.open), dest: f.house, owner };
+  return { key: `timber:s${s.id}`, site: siteWalls(plan), need: timberNeed(plan.open - 1), dest: f.house, owner };
 }
 export {
   stageBuilt,
   homeSite,
+  homePlan,
+  sitePlan,
   siteWalls,
   farmTimber,
   COTTAGE,

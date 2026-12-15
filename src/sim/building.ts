@@ -731,7 +731,7 @@ const barnStage_ = (verb: string, go: string, name: string, label: string, anim:
   done: barnStage,
 });
 // The job kinds of building (sim/kinds takes them in). The cottage's stages: a plot's (j.plot) posted by sim/kinds' plotWork and
-// finished by sim/expansion's plotted, a site's (j.siteId) posted by sim/sites (siteWork, farmWork: a farm's own, VB-1937) and finished there.
+// finished by sim/expansion's plotted, as a site's (a settlers' plot, a farm's own cottage) posted by sim/sites (siteWork, farmWork, VB-1937).
 // the cottage's row of hours (BUILD.house, VB-2164), and the hours of one timber trip: its timber phase over its trips
 const ROW = BUILD.house.cottage,
   TRIP_HOURS = ROW.timber / (BUILD.timber / ECON.woodPerTrip);
@@ -745,7 +745,7 @@ const stage = (verb: string, go: string, name: string, label: string, anim: stri
   hands: Infinity,
   type: 'wood',
   craft: 'building', // every phase of a house alike (Kim, 14 Dec 2026; VB-360's skill)
-  done: () => {}, // a site's (j.siteId) ends in sim/sites' finish, a plot's in sim/expansion's plotted
+  done: () => {}, // a plot's or a site's (j.plot) ends in sim/expansion's plotted
   urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (j.shelter ? U.shelter : U.other),
   available: () => {}, // posted by sim/sites (farmWork, siteWork) and sim/expansion (plotWork)
 });

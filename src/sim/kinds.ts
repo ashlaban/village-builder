@@ -28,7 +28,6 @@ import * as Fieldwork from './fieldwork.ts';
 import { doneOf } from './progress.ts';
 import * as Expansion from './expansion.ts';
 import * as Commons from './commons.ts';
-import * as M_sim_sites from './sites.ts';
 // ranks, and holds the order in which sim/jobs asks the kinds' rules (ASK). A kind's record lives with its domain (VB-418). It joins
 //   the goal kinds likewise (GOALS, VB-1777: a task at a tile carried through several steps, for any pawn) and reads them (goalSteps)
 
@@ -500,7 +499,6 @@ function joinKinds() {
   const F: Record<string, JobKind> = Commons.common(Fieldwork.KINDS);
   for (const k of Object.keys(F)) if (KINDS[k]) KINDS[k] = F[k];
   Object.assign(KINDS, Expansion.plotted(KINDS)); // a plot's step ends in its finish, through its kind's `done` (sim/expansion, VB-1821)
-  Object.assign(KINDS, M_sim_sites.sited(KINDS)); // a site's step ends in its finish, as a plot's (sim/sites, VB-787)
   // every kind that declares no methods of its own is work done at its site (sim/methods labour, VB-1750: no kind runs on the phases); an
   // indoor kind's work stands by the door of its house (as sim/agents' doorSpot)
   for (const k in KINDS) {

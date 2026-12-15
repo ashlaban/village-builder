@@ -195,7 +195,7 @@ function tent(g, bx, by) {
 // The stages done of farm f's own cottage under way (its site, sim/sites farmSite, VB-1937), 0 with none.
 function boothCottage(f) {
   const s = VB['sim/sites'].ofFarm(st, f.id);
-  return s ? s.plot.open : 0;
+  return s ? VB['sim/sites'].plotOf(st, s).open : 0;
 }
 // A camp (farmstead.camp, VB-1655: the settler who plans by hand lands with nothing built): the goods landed on the house tile, a
 // covered pile of sacks and a chest beside a ring of hearth stones, and nothing standing; the shelter's poles come when it is staked

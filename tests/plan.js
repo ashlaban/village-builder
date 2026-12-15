@@ -784,7 +784,8 @@ function SOWN(fd) {
   const solo = Sim.seed(tinyWorld(rows), 7, 'solo', null, {});
   assert.deepStrictEqual(
     P.projectsOf(solo, 'household', 0).map((p) => p.what),
-    ['field'],
+    ['field', 'cottage'],
+    "the field, and its farm's own site's cottage plan",
   );
   assert(VB['sim/sites'].ofFarm(solo, 0), "the cottage its farm's own site (VB-1937)");
   Sim.inhabit(st, st.households[0].holder);

@@ -98,7 +98,7 @@ function run(st, days = 40) {
   for (let i = 0; i < 240 && !cottageOf(st, 0); i++) Sim.advance(st, 0.1);
   const p = cottageOf(st, 0);
   assert(
-    p && p.house === f.house && p.plot.steps.every((k) => k.place === f.house),
+    p && p.house === f.house && VB['sim/sites'].plotOf(st, p).steps.every((k) => k.place === f.house),
     "the cottage on the shelter's tile",
   );
   assert(f.shelter && f.shelter.built !== null && !VB['sim/building'].roofless(st, hh), 'under the shelter meanwhile');

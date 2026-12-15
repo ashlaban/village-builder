@@ -433,9 +433,13 @@ function plotProgress(st: State, plot: ProjectPlan) {
 // A tile's step is done: stumps stay after felling (its trees the plot's wood), grubbing turns the wood into meadow, clearing takes the
 // stones, breaking turns the soil.
 function finishStep(st: State, j: Job) {
-  if (j.cottage) return finishCottageStage(st, j.plot);
-  const { plot, tr } = j,
-    v = st.villages[villageOf(plot)];
+  if (j.cottage) {
+    const k = j.plot.steps[j.plot.open];
+    return k && k.kind === j.kind ? finishCottageStage(st, j.plot) : undefined; // a stage not the open one ends nothing
+  }
+  const { plot, tr } = j;
+  if (!tr || tr.i >= tr.steps.length) return;
+  const v = st.villages[villageOf(plot)];
   workTile(st, tr, () => wallsOf(plot));
   st.villageDirty.add(v.id);
   if (!tilesOf(plot).every((q) => q.i >= q.steps.length)) return;
@@ -496,7 +500,7 @@ function finishOwnClearing(st: State, j: Job, hh: Household) {
     tile = s.place;
   if (s.kind === 'fell') {
     const loads = Math.floor(w.trees[tile]) * ECON.woodPerTrip,
-      home = homeSite(st, hh);
+      home = hh.farmstead === null ? null : M_sim_cottageplan.homePlan(st, hh.farmstead);
     const walls = home ? siteWalls(home) : null;
     if (walls) walls.wood += loads;
     else if (loads > 0) Stores.put(st, hh, 'wood', loads, 'timber');

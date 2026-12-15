@@ -208,8 +208,9 @@ function building(st: State, hh: Household | null, f: Farmstead) {
   if (b) return { what: 'shelter', step: b.steps[b.open || 0].kind, hoursLeft: hoursLeft(st, b, `booth:o${b.booth}`) };
   const c = homeSite(st, f);
   if (c) {
-    const tr = c.plot.places[0],
-      step = tr.i < tr.steps.length ? tr.steps[tr.i] : c.plot.steps[c.plot.open].kind;
+    const plot = M_sim_sites.plotOf(st, c),
+      tr = plot.places[0],
+      step = tr.i < tr.steps.length ? tr.steps[tr.i] : plot.steps[plot.open].kind;
     return { what: 'cottage', step, hoursLeft: M_sim_sites.hoursLeft(st, c) };
   }
   const timber = outBuilding(st, hh, f, 'timber', 'timberhouse');

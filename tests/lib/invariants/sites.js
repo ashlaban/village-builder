@@ -18,7 +18,13 @@ module.exports = function check(st, bad, $) {
         bad.push(`${at}: id against siteSeq ${st.siteSeq}`);
       // a farm's own site (VB-1937): its farm at its shelter, no leader, no party, no field, no booth, no stake, being built
       if (x.farm !== undefined) {
-        const f = st.farmsteads[x.farm];
+        const f = st.farmsteads[x.farm],
+          plan = Sites.planOf(st, x);
+        if (!plan) {
+          bad.push(`${at}: a farm's own site with no cottage plan`);
+          return;
+        }
+        x = { ...x, plot: Sites.plotOf(st, x) }; // its plan as a site's plot
         if (
           !f ||
           f.rung !== 'shelter' ||
@@ -28,7 +34,12 @@ module.exports = function check(st, bad, $) {
           x.field !== null
         )
           bad.push(`${at}: a farm's own site not of farm ${x.farm} at its shelter`);
-        if (x.booth !== null || x.stage !== 'building' || x.plot.places.length !== 1 || Sites.ofFarm(st, x.farm) !== x)
+        if (
+          x.booth !== null ||
+          x.stage !== 'building' ||
+          x.plot.places.length !== 1 ||
+          Sites.ofFarm(st, x.farm) !== st.sites[n]
+        )
           bad.push(`${at}: a farm's own site with a booth, stage ${x.stage}, or not in the index`);
         if (
           !(x.plot.open >= 0 && x.plot.open < VB['sim/cottageplan'].COTTAGE.length) ||

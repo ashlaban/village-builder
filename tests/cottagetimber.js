@@ -14,9 +14,9 @@ const day = () => {
   for (let k = 0; k < DAY * TICKS; k++) Sim.advance(st, 1 / TICKS);
 };
 let d = 0;
-while (site() && site().plot.open < 1 && d < 40) (day(), d++);
-assert(site() && site().plot.open === 1, `the foundation laid by day ${d}`);
-const walls = () => site().plot.steps[1];
+while (site() && VB['sim/sites'].plotOf(st, site()).open < 1 && d < 40) (day(), d++);
+assert(site() && VB['sim/sites'].plotOf(st, site()).open === 1, `the foundation laid by day ${d}`);
+const walls = () => VB['sim/sites'].plotOf(st, site()).steps[1];
 const trips = [...st.jobs.values()].filter((j) => j.kind === 'timber' && j.key.startsWith(`timber:s${site().id}`));
 // one timber pile (sim/building drawHome): the timber felled home before the foundation went into the walls; what they still lack is
 // fetched by trips set down on the pile
