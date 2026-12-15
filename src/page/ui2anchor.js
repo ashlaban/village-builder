@@ -445,11 +445,25 @@ function feedLines(c) {
 // the hay unit, as the Yield overlay reads it).
 function farmLandRows(f) {
   const go = (t, name) =>
-      `<button type="button" class="u2-ago" data-hud="gotile" data-tile="${t}" aria-label="${esc(`${name}: go to its tile`)}" ` +
+      `<button type="button" class="u2-ago" data-hud="gotile" data-tile="${t}" aria-label="Go to its tile" ` +
       `title="Go to its tile">${actIcon('target')}</button>`,
-    row = (t, icon, name, val) =>
-      `<li class="u2-aland"><span class="u2-aico">${go(t, name)}</span><span>${icon}${esc(name)}</span>` +
-      `<span class="u2-anum">${val}</span></li>`;
+    // a field's name a button: its tap unfolds the field's rotation under it (Kim, 15 Dec: the crop name is where its rotation lives),
+    // the courses in order with this year's boxed and the next sowing, as the field's own panel shows them (page/ui2place rotationRows)
+    named = (fd, icon, name) => {
+      const k = `r${fd.tile}`,
+        open = ui.rk === k,
+        FV = open && Sim.fieldView ? Sim.fieldView(st, fd.tile) : null,
+        one = FV && FV.courses.length <= 1 ? placeRow(actIcon('round'), cap(FV.label || 'One crop'), icon) : '', // one course: its name
+        rows = open ? one + rotationRows(fd) || placeRow(actIcon('round'), 'One crop', icon) : '';
+      return (
+        `<span class="u2-arotwrap"><button type="button" class="u2-acrop" data-hud="pinfo" data-slot="rk" data-k="${k}" ` +
+        `aria-pressed="${open}" aria-label="${esc(`${name}: its rotation`)}" title="Its rotation">${icon}${esc(name)}</button>` +
+        (open ? `<div class="u2-abody down u2-arecp u2-arot"><ul class="u2-alist u2-aplace">${rows}</ul></div>` : '') +
+        '</span>'
+      );
+    },
+    row = (t, label, val) =>
+      `<li class="u2-aland"><span class="u2-aico">${go(t, '')}</span>${label}<span class="u2-anum">${val}</span></li>`;
   let rows = '';
   for (const fd of f.fields) {
     const C = VB['sim/crops'].CROPS[fd.crop],
@@ -459,8 +473,7 @@ function farmLandRows(f) {
       R = grows ? fieldReckoning(fd) : null;
     rows += row(
       fd.tile,
-      crop ? u2CropIcon(fd.crop) : goodIcon('fallow'),
-      name,
+      named(fd, crop ? u2CropIcon(fd.crop) : goodIcon('fallow'), name),
       R
         ? rkNum(`f${fd.tile}`, `<b>${R.total}</b>${goodIcon('meals')}`, `Expected: about ${R.total} rations`, R.lines)
         : '<span class="u2-asoon">–</span>',
@@ -473,8 +486,7 @@ function farmLandRows(f) {
       u = `<i class="u2-unit">${goodIcon('hay')}</i>`;
     rows += row(
       m.tile,
-      goodIcon('hay'),
-      'Hay',
+      `<span>${goodIcon('hay')}Hay</span>`,
       rkNum(`m${m.tile}`, `<b>${end}</b>${goodIcon('hay')}`, `About ${end} of hay by the season's end`, [
         [goodIcon('meadow'), 'Standing now', `${now}${u}`],
         [actIcon('wait'), 'Grows yet', `+${Math.max(0, end - now)}${u}`],

@@ -6130,12 +6130,44 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 
 /* the farmstead's fields and hay (page/ui2anchor farmLandRows): a crosshair that goes to the tile, the crop's icon and name, its yield */
-.u2-aland > span:nth-child(2) {
+.u2-aland > span:nth-child(2),
+.u2 .u2-acrop {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
-.u2-aland > span:nth-child(2) svg {
+/* a field's name, a button that unfolds its rotation under it (page/ui2anchor farmLandRows) */
+.u2-arotwrap {
+  position: relative;
+  justify-self: start;
+}
+.u2 .u2-acrop {
+  min-height: 0;
+  height: 26px;
+  padding: 0 4px;
+  margin-left: -4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.u2 .u2-aland .u2-acrop[aria-pressed='true'] {
+  background: rgba(31, 42, 38, 0.1);
+  color: inherit;
+  box-shadow: none;
+}
+.u2-abody.u2-arecp.u2-arot {
+  left: -6px;
+  right: auto;
+  min-width: 220px;
+}
+.u2-abody.u2-arecp.u2-arot::after {
+  left: 24px;
+  right: auto;
+}
+.u2-aland > span:nth-child(2) svg,
+.u2 .u2-acrop svg {
   width: 16px;
   height: 16px;
 }
