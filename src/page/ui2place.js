@@ -487,11 +487,6 @@ function placeList(i, v = null) {
     rows += row('water', 'Water', walk < 1 / 12 ? 'here' : `${Math.max(5, Math.round((walk * 60) / 5) * 5)} min`);
   if (w.treesMax && w.treesMax[i] > 0) rows += row('fell', 'Trees', String(Math.floor(w.trees[i]))); // how many are left (Kim)
   rows += placeResources(i, v);
-  // staked out and not yet raised (page/settlement stakeRing): a farm's first shelter, else a booth
-  if (st && Sim.stakedBooths(st).includes(i)) {
-    const f = st.farmsteads.find((x) => x.house === i && x.shelter && x.shelter.built === null);
-    rows += row('build', 'Staked', f ? 'shelter' : 'booth');
-  }
   if (w.graze && w.graze[i] > 0 && st) {
     const g = VB['sim/grazing'].grazeOf(st, i),
       bands = grazingBands();

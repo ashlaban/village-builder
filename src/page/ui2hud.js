@@ -91,6 +91,8 @@ const ui = {
   /** @type {{mark: string, tile: number, cls: string, html: string, why: string, task?: number}[] | null} */
   pins: null,
   tapAt: 0, // when the last tap opened something: a second tap that soon presses nothing in it
+  /** @type {string | null} the pin whose badge is explained, above it (page/ui2land badgeMark) */
+  badge: null,
   /** @type {{t: number, k: 'tile' | 'grp' | 'unf'} | null} what last opened on a tile's ring, and when: it animates in (page/ui2place) */
   pop: null,
   /** @type {object | null} the household's sites, reckoned once an hour (farmSites) */

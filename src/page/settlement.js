@@ -249,25 +249,19 @@ function stakedPoles(g, bx, by) {
       .stroke({ width: 0.8, color: 0x96462f });
   g.ellipse(bx, by, 8.5, 2.4).stroke({ width: 0.7, color: INK, alpha: 0.45 });
 }
-// A plot staked out and not yet raised (a booth, a farm's first shelter): a ring of short stakes with a cord round their heads, so that
-// it reads as ground marked for building, not as a bare circle (Kim, 15 Dec: a plain circle with no sign of what it was).
-function stakeRing(g, bx, by) {
-  const n = 8,
-    rx = 9,
-    ry = 3.6,
-    up = 4.5;
-  for (let k = 0; k < n; k++) {
-    const a = (2 * Math.PI * k) / n,
-      x = bx + rx * Math.cos(a),
-      y = by + ry * Math.sin(a);
-    g.moveTo(x, y)
-      .lineTo(x, y - up)
-      .stroke({ width: 1.8, color: INK })
-      .moveTo(x, y)
-      .lineTo(x, y - up)
-      .stroke({ width: 0.9, color: 0xd9b27a });
-  }
-  g.ellipse(bx, by - up + 0.6, rx, ry).stroke({ width: 0.6, color: 0xf3e6c4, alpha: 0.9 });
+// Ground cleared for building (a booth, a farm's first shelter), from the first work there until it stands: a patch of bare earth, the
+// sods and brush raked to its rim, so that a site being built reads as such (Kim, 15 Dec).
+function clearedGround(g, bx, by) {
+  g.ellipse(bx, by, 15, 6.5).fill({ color: 0x8a6a45, alpha: 0.95 }).stroke({ width: 0.8, color: INK, alpha: 0.35 });
+  g.ellipse(bx - 2, by - 1, 10, 3.6).fill({ color: 0xa5845a, alpha: 0.8 });
+  for (const [dx, dy, r] of [
+    [-14, 1, 2.2],
+    [13, -1.5, 1.8],
+    [-6, 5.5, 1.6],
+    [8, 5, 2],
+    [2, -6, 1.5],
+  ])
+    g.circle(bx + dx, by + dy, r).fill({ color: 0x5d6b33, alpha: 0.9 });
 }
 // The move of a farm placed off its landing (VB-1667): the loads left lying at the landing, marked `of.moving`, drawn as the camp's pile
 // was, smaller as they are fetched; one Graphics, redrawn only when what lies changes (each frame, page/animate).
@@ -457,12 +451,15 @@ function drawBooths(wd) {
   const camps = st.farmsteads.filter((f) => f.camp === true).map((f) => f.house),
     sheltered = new Set(st.farmsteads.filter((f) => f.shelter).map((f) => f.house)), // drawn with their farm (drawBooth)
     { hexSteps } = VB['sim/hex'];
+  // a staked site shows nothing of its own until work begins there (its tile is claimed: the place panel says by whom); then its
+  // ground is cleared (Kim, 15 Dec), under the poles where a camp stands beside it
+  const begun = new Set(Sim.stakedBegun(st));
   for (const t of Sim.stakedBooths(st)) {
-    if (sheltered.has(t)) continue;
+    if (!begun.has(t)) continue;
     const g = new PIXI.Graphics();
-    if (camps.some((h) => hexSteps(wd, h, t) <= 1)) stakedPoles(g, wd.hx[t], wd.hy[t]);
-    else stakeRing(g, wd.hx[t], wd.hy[t] - 3);
-    add(g, wd.hy[t]);
+    clearedGround(g, wd.hx[t], wd.hy[t]);
+    if (!sheltered.has(t) && camps.some((h) => hexSteps(wd, h, t) <= 1)) stakedPoles(g, wd.hx[t], wd.hy[t]);
+    add(g, wd.hy[t] - 1);
   }
 }
 // The yard's fence and its gate (VB-1951; Kim, 28 Nov: fences round the farmstead too): a roundpole fence on each side of the house's

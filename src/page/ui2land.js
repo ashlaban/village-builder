@@ -145,6 +145,54 @@ const bandHTML = (b) =>
     : '';
 // The whole days from now until game hour t (1: done today).
 const daysTo = (t) => Math.max(1, Math.floor(t / Sim.DAY) - Math.floor(st.t / Sim.DAY) + 1);
+// ---- a pin's badge, explained (Kim, 15 Dec: a tap on the badge makes clear what its number is) ----
+// A badge's reckoning: the lines of a small panel unfolded above its pin by a tap on the badge (ui.badge, its pin's mark), as a
+// reckoning unfolds from its number (page/ui2anchor reckonHTML): [icon, label, value, class] lines, and a short line of words under them.
+const BADGE_DAYS = 'Days count today as the first.';
+// When a game hour comes, in words: today, tomorrow, or in so many days.
+const whenDay = (t) => {
+  const d = Math.floor(t / Sim.DAY) - Math.floor(st.t / Sim.DAY);
+  return d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${plural(d, 'day')}`;
+};
+// A queued or planned task's badge: when its work starts, the walk and the work left, and the days until it is done; what presses it.
+function taskBadge(t, days) {
+  const e = t.e || {},
+    lines = [];
+  if (Number.isFinite(e.starts)) lines.push([actIcon('wait'), 'Starts', e.starts <= st.t ? 'now' : whenDay(e.starts)]);
+  if (e.walk > 0) lines.push([actIcon('walk'), 'Walk there', fmtWork(e.walk, 'short')]);
+  if (e.hours && Number.isFinite(e.hours.mid))
+    lines.push([actIcon('build'), 'Work left', fmtWork(e.hours.mid, 'short')]);
+  lines.push(['<i class="u2-sigma">Σ</i>', 'Done in', fmtDays(days, 'icon'), 'sum']);
+  if (e.deadline) {
+    const v = entryVerdict(e);
+    lines.push([
+      actIcon('wait'),
+      'Needed in',
+      fmtDays(daysTo(e.deadline.t), 'icon'),
+      v === 'late' ? 'sum v2' : v === 'tight' ? 'sum v1' : '',
+    ]);
+  }
+  return {
+    lines,
+    say: `The number is the days until it is done.${e.deadline ? ` It is needed for ${e.deadline.what}.` : ''} ${BADGE_DAYS}`,
+  };
+}
+// The badge's panel above pin p, while it is open (ui.badge).
+function badgeMark(p) {
+  return {
+    id: 'badge',
+    tile: p.tile,
+    cls: 'u2-anch badge',
+    anchor: { over: p.id, down: false },
+    html:
+      '<div class="u2-abody u2-badgep"><div class="u2-arecs">' +
+      `<div class="head"><span><b>${esc(p.badge.title)}</b></span></div>` +
+      p.badge.lines
+        .map(([icon, label, v, c = '']) => `<div class="${c}"><span>${icon}${label}</span><b>${v}</b></div>`)
+        .join('') +
+      `</div><p class="u2-bsay">${esc(p.badge.say)}</p></div>`,
+  };
+}
 const VERDICT_TONE = { 'in time': 0, tight: 1, late: 2 };
 // An agenda entry's verdict: its own, or the whole chain's it leads to (a field broken now, sown in time?).
 const entryVerdict = (e) => (e.then && e.then.verdict) || e.verdict || null;
@@ -657,6 +705,7 @@ function landMarks(id, hh, f) {
       ui.dinfo,
       ui.planOff ? 'off' : 'on', // the plan's pins follow the plan strip's button (Kim, 14 Dec)
       ui.lpop || '',
+      ui.badge || '',
       ui.lanePins ? [...ui.lanePins.map.values()].map((p) => Math.round(p.frac * 100)).join() : '', // the pins' progress rings
       overlayOn ? overlayOn.id : '',
       JSON.stringify(alertsNow(hh, f).map((x) => [x.level, x.fix])),
@@ -675,6 +724,20 @@ function landMarks(id, hh, f) {
         cls: `u2-round ${toneCls(press)}`,
         html: roundIcon(icon, Number.isFinite(n) ? fmtDays(n, 'icon') : n),
         why,
+        badge: Number.isFinite(n)
+          ? {
+              title: cap(fd.crop),
+              lines: [
+                [
+                  icon,
+                  fd.stage === 'sown' || fd.stage === 'growing' ? 'Ripe in' : 'Sowing left',
+                  fmtDays(n, 'icon'),
+                  'sum',
+                ],
+              ],
+              say: `${why} ${BADGE_DAYS}`,
+            }
+          : null,
       });
   });
   for (const p of V.projects || [])
@@ -733,6 +796,11 @@ function landMarks(id, hh, f) {
         task: P && P.tasks.length ? k : undefined,
         cls: `u2-round plan ${v === 'late' ? 'v2' : 'v1'}${sel(k)}`,
         html: progRing(done(t)) + roundIcon(taskIcon(t), fmtDays(left, 'icon')), // the ring under the badge
+        badge: {
+          title: kindName(t.kind),
+          lines: [[actIcon('sow'), 'Left to sow', fmtDays(left, 'icon'), v === 'late' ? 'sum v2' : 'sum v1']],
+          say: `The number is the days left of the sowing: ${d.what}. ${BADGE_DAYS}`,
+        },
       });
       return;
     }
@@ -746,6 +814,7 @@ function landMarks(id, hh, f) {
       task: P && P.tasks.length ? k : undefined,
       cls: `u2-round plan ${toneCls(t.e && VERDICT_TONE[entryVerdict(t.e)])}${sel(k)}`,
       html: progRing(done(t)) + roundIcon(taskIcon(t), days === '' ? '' : fmtDays(days, 'icon')),
+      badge: days === '' ? null : { title: kindName(t.kind), ...taskBadge(t, days) },
     });
   });
   // a window that presses with nothing in the plan for it: a red pin with the days left, before the field's own
@@ -757,6 +826,11 @@ function landMarks(id, hh, f) {
         cls: 'u2-round v1 gap', // a warning's gold, as its alert in the top bar (page/ui2alerts)
         html: roundIcon(TILE_CHAINS[g.goal].icon(), fmtDays(g.days, 'icon')),
         why: `Pressing, and nothing in the plan sees to it: ${fmtDays(g.days)} left (the number) until ${g.deadline.what}.`,
+        badge: {
+          title: TILE_CHAINS[g.goal].label || 'Not in the plan',
+          lines: [[actIcon('wait'), 'Left', fmtDays(g.days, 'icon'), 'sum v1']],
+          say: `The number is the days left until ${g.deadline.what}, and nothing in the plan sees to it. ${BADGE_DAYS}`,
+        },
       });
   for (let k = marks.length - 1; k >= 0; k--) if (planned.has(marks[k].tile)) marks.splice(k, 1);
   marks.push(...planned.values());
@@ -802,7 +876,18 @@ function landMarks(id, hh, f) {
       })(),
     });
   marks.push(...occPins()); // a gathering's event mark, over its people (page/ui2occ)
-  ui.pins = marks.map(({ id: mark, tile, cls, html, why, task }) => ({ mark, tile, cls, html, why: why || '', task }));
+  ui.pins = marks.map(({ id: mark, tile, cls, html, why, task, badge }) => ({
+    mark,
+    tile,
+    cls,
+    html,
+    why: why || '',
+    task,
+    badge: badge || null,
+  }));
+  const bp = ui.badge ? marks.find((m) => m.id === ui.badge && m.badge) : null;
+  if (bp) marks.push(badgeMark(bp));
+  else ui.badge = null;
   const panel = anchorMark(hh, f);
   if (panel) marks.push(panel);
   // the Yield overlay's labels, under the pins (page/yields)
@@ -841,6 +926,7 @@ function planPinTap(i) {
 // What is open on the map (a tile's callout and ring, or an anchored panel) shut, as by a tap beside it.
 function closePlace() {
   ui.at = -1;
+  ui.badge = null;
   ui.panel = ui.band = ui.swap = null;
   ui.cinfo = ui.ainfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = null;
   ui.up = false;
@@ -849,6 +935,13 @@ function closePlace() {
   redraw('marks');
   sel = -1;
   hoverDirty = true;
+}
+// Whether screen point (sx, sy) is on the badge of pin p (its number at the shoulder), a few pixels round it counted.
+function onBadge(p, sx, sy) {
+  const a = u2Anchor.get(p.mark),
+    b = a && a.el.querySelector('b'),
+    r = b && b.getBoundingClientRect();
+  return !!r && r.width > 0 && sx >= r.left - 4 && sx <= r.right + 4 && sy >= r.top - 4 && sy <= r.bottom + 4;
 }
 // A tap on the map, in play: the tile's callout opens at it; while one is open (or a panel), any tap shuts it first.
 function mapTap(sx, sy) {
@@ -877,8 +970,15 @@ function mapTap(sx, sy) {
   // gauge under it); the tile under the finger is
   if (pin && ui.at >= 0 && pin.tile !== ui.at && ringNear(sx, sy)) pin = null;
   // a tile or a panel open: the tap shuts it and opens nothing else (Kim, 15 Dec: another tile first deselects the current one)
-  if (ui.at >= 0 || ui.panel) {
+  if (ui.at >= 0 || ui.panel || ui.badge) {
     closePlace();
+    return true;
+  }
+  // a tap on a pin's badge unfolds what its number is, above the pin (Kim, 15 Dec)
+  if (pin && pin.badge && onBadge(pin, sx, sy)) {
+    ui.badge = pin.mark;
+    ui.tapAt = performance.now();
+    redraw('marks');
     return true;
   }
   if (pin && pin.task !== undefined && planPinTap(pin.task)) return true;

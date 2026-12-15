@@ -5,7 +5,7 @@ module.exports = function check(st, bad, $) {
   // claims on tiles (sim/claims, VB-042): valid tiles and claimants, no claimant twice on a tile, strengths in 0..1, no empty lists
   if (st.claims) {
     const CL = VB['sim/claims'],
-      WHY = ['outland', 'field', 'meadow', 'farm', 'birthright', 'site'];
+      WHY = ['outland', 'field', 'meadow', 'farm', 'birthright', 'site', 'booth'];
     // each claimant exists, and none is a dissolved household: the walk of ids (below)
     for (const [tile, list] of st.claims) {
       if (!tileOk(tile)) bad.push(`claims: tile ${tile} out of range`);
@@ -35,6 +35,16 @@ module.exports = function check(st, bad, $) {
           const site = (st.sites || []).find((x) => x.leader === c.by.id && (x.house === tile || x.field === tile));
           if (c.by.type !== 'pawn' || !site || c.state !== 'unrealised')
             bad.push(`claims[${tile}]: ${k} stakes a site that is not its own`);
+        }
+        if (c.why === 'booth') {
+          // a household's claim on the tile of a booth one of its pawns has staked and not yet raised (Kim, 15 Dec)
+          let staked = false;
+          for (const list of st.plans.projects.pawn.values())
+            for (const pl of list)
+              if (pl.what === 'booth' && pl.tile === tile && st.pawns[pl.holder.id].household === c.by.id)
+                staked = true;
+          if (c.by.type !== 'household' || c.state !== 'unrealised' || !staked)
+            bad.push(`claims[${tile}]: ${k} claims a booth not staked by it`);
         }
         if (c.why === 'farm') {
           // a pawn's claim on the house of the empty farm it is restoring (VB-033)
