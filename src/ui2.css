@@ -4170,6 +4170,14 @@ p.u2-pinfo {
 }
 .u2 .u2-lbar.mine {
   touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* a task worked by several: an ordinary bar on the first's lane, a ghost on the others' (Kim, 15 Dec) */
+.u2 .u2-lbar.mine.ghost {
+  border-style: dashed;
+  opacity: 0.45;
 }
 .u2 .u2-lbar.drag {
   z-index: 6;

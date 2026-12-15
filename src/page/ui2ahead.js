@@ -405,7 +405,8 @@ function laneHTML(A, P) {
       frac: pin ? pin.frac : 0, // its share done: the green ring round its icon, as its pin's on the map
       steps: laneTaskSteps(t, e, lanePinId(t)), // its steps in order, done ones too (page/ui2lpop)
     };
-    let r = '';
+    let r = '',
+      bar = ''; // the bar alone: a ghost of it on the other participants' lanes
     if (pin) {
       const a = S.x(pin.t0),
         b = Math.max(a + 0.5, S.x(pin.t1)),
@@ -424,27 +425,31 @@ function laneHTML(A, P) {
           if (m === played() && parts.length)
             for (const g of parts) ivOf(m).push({ a: g.from, b: g.to, name: kindName(t.kind) });
           else if (m !== 'u') ivOf(m).push({ a: pin.t0, b: pin.t1, name: kindName(t.kind) });
-      r +=
+      bar =
         `<button type="button" class="u2-lbar mine v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}` +
         `${pin.side ? ' side' : ''}%SEL%" data-lp="%LP%" data-i="${i}" ` +
         `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(c - a)};--mid:${(((b - a) / w) * 100).toFixed(1)}%;` +
         `--done:${(((b - a) / w) * pin.frac * 100).toFixed(1)}%" ` +
         `aria-label="${esc(`${name}: ${laneDate(pin.t0)} to ${laneDate(pin.t1)}${v ? `, ${v}` : ''}${doneWord}`)}" title="${esc(name)}">` +
         `${taskIcon(t)}${keep}</button>`;
+      r += bar;
       if (risk) r += riskMark(`min(${lanePct(c)}, 100% - 9px)`);
-    } else
-      r +=
+    } else {
+      bar =
         `<button type="button" class="u2-lbar mine unlaid%SEL%" data-lp="%LP%" data-i="${i}" style="left:0;width:22px" ` +
-        `aria-label="${esc(`${name}: not laid in the days ahead`)}" title="${esc(name)}">${taskIcon(t)}${keep}</button>` +
-        (risk ? riskMark('24px') : '');
-    if (d) r = dead(d, pc, v === 'late', name) + r;
-    // its lane: the played pawn's, or each member's the plan gives it to (Kim, 2 Dec); a bar a lane, its panel keyed by the lane
-    for (const m of laneFor(t, s)) {
-      const key = m === played() || m === 'u' ? pc : `${pc}@${m}`,
-        on = ui.pc === pc || ui.lpop === key ? ' sel' : '';
-      LANE_POPS[key] = LANE_POPS[pc];
-      lanes.set(m, (lanes.get(m) || '') + r.replaceAll('%LP%', key).replaceAll('%SEL%', on));
+        `aria-label="${esc(`${name}: not laid in the days ahead`)}" title="${esc(name)}">${taskIcon(t)}${keep}</button>`;
+      r += bar + (risk ? riskMark('24px') : '');
     }
+    if (d) r = dead(d, pc, v === 'late', name) + r;
+    // its lane: the played pawn's, or each member's the plan gives it to (Kim, 2 Dec); a bar a lane, its panel keyed by the lane. Worked by
+    // several, it is an ordinary task on the first's lane and a ghost (dashed, paler) on the others' (Kim, 15 Dec)
+    laneFor(t, s).forEach((m, k) => {
+      const key = m === played() || m === 'u' ? pc : `${pc}@${m}`,
+        on = ui.pc === pc || ui.lpop === key ? ' sel' : '',
+        html = k ? bar.replace('class="u2-lbar mine', 'class="u2-lbar mine ghost') : r;
+      LANE_POPS[key] = LANE_POPS[pc];
+      lanes.set(m, (lanes.get(m) || '') + html.replaceAll('%LP%', key).replaceAll('%SEL%', on));
+    });
   });
   // the household's chores (Kim, 3 Dec: recurring plan tasks, an interval and a window; 14 Dec: every task laid at its planned start for
   // its expected hours): each day of the strip it falls due on, from its window's opening, for the hours today's day gives it, on the
