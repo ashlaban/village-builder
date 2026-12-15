@@ -169,7 +169,7 @@ function trace(t: Terrain, rand: () => number) {
     if (riverTo[s] >= 0) continue;
     let own = 0;
     for (let i = s; !ocean[i] && riverTo[i] < 0; i = down[i]) if (!water[i]) own++;
-    if (own < RIVERS.own) continue;
+    if (own < RIVERS.own && !water[s]) continue; // a lake's outlet runs however short its way to the sea
     for (let i = s; !ocean[i] && riverTo[i] < 0; i = down[i]) {
       riverTo[i] = down[i];
       if (!water[i]) river[i] = Math.min(65535, Math.max(1, Math.round(acc[i])));
