@@ -7,10 +7,10 @@ import * as Rules from './registry.ts';
 import * as Workmanship from './workmanship.ts';
 //   rules
 
-// A good's keeping row (below): its shelf life by date, its shares by tiers (of the state), or why it is not lost in store.
-type Keeping = { keepsDays?: number | null; tiers?: (st: State) => number[]; never?: string };
-// A good's perish as declared: {keepsDays} by date, {tiers} by a share of the stock, or null (it does not perish in store).
-type Perish = { keepsDays?: number; tiers?: boolean };
+// A good's keeping row (below): its shelf life by date, its yearly share lost (of the state), or why it is not lost in store.
+type Keeping = { keepsDays?: number | null; yearly?: (st: State) => number; never?: string };
+// A good's perish as declared: {keepsDays} by date, {yearly} by a share of the stock, or null (it does not perish in store).
+type Perish = { keepsDays?: number; yearly?: boolean };
 // A good as declared to declareGood: its fields, and (for a good of kinds) its material, kinds and the properties its use reads. Where
 // a household keeps it: `store`, the field of the household's stores that counts it (sim/stores; absent: grain, stone, whetstones and
 // cloth, which stores keeps by crop, rock, kind or grade); `whole`, counted in whole pieces (an estate hands on whole ones, sim/heirs);
@@ -96,9 +96,9 @@ function grainGood(crop: string) {
 }
 // ---- keeping (VB-683): how each stored good is lost, one row a good, read alike by every store that holds it (a household's, the
 // village's, a pawn's stake; the larder's lots, the fresh batches, the barn's hay, the ale). {keepsDays}: a lot or a batch spoils whole
-// that many game days after it was put in (FOODS.keeps of a food); {tiers(st)}: a share a year of what is held, the first unit held at
-// tiers[0], the second at tiers[1], the rest at tiers[2], the unit given by the store (a household's year of need for grain, its herds'
-// winter for hay), so that a large store levels off (balance review; VB-159); {never}: it is not lost in store, the reason told. ----
+// that many game days after it was put in (FOODS.keeps of a food); {yearly(st)}: one share a year of all that is held, whatever the
+// holder needs (Kim, 14 Dec 2026: "one rule for all"; the rates from history, sim/rules), so that a large store levels off where the
+// loss meets what comes in; {never}: it is not lost in store, the reason told. ----
 const KEEPING: Record<string, Keeping> = {}; // a row a key, declared at load
 Rules.afterLoad('sim/goods', 0, () => Rules.byName(KEEPING)); // in the order of the names, never the load order (VB-2123)
 for (const id of Object.keys(FOODS))
@@ -108,14 +108,11 @@ for (const id of Object.keys(FOODS))
         return FOODS[id].keeps; // the one number of a food's shelf life (sim/rules), read when asked
       },
     });
-KEEPING.grain = Object.freeze({ tiers: (st: State) => st.ECON.storeLoss }); // pulses are grain of their crop (sim/stores)
-KEEPING.hay = Object.freeze({ tiers: () => HERD.hayLoss });
-// The larder's counted foods lose one share a year of all that is held (Kim, 14 Dec 2026: no tier of need; their rates from history):
-// tiers all at that rate, read with no unit (sim/byre spoilStores).
-const flat = (rate: number) => [rate, rate, rate];
-KEEPING.butter = Object.freeze({ tiers: () => flat(HERD.butterLoss) });
-KEEPING['salt meat'] = Object.freeze({ tiers: () => flat(HERD.meatLoss) });
-KEEPING['smoked meat'] = Object.freeze({ tiers: () => flat(HERD.smokeLoss) });
+KEEPING.grain = Object.freeze({ yearly: (st: State) => st.ECON.storeLoss }); // pulses are grain of their crop (sim/stores)
+KEEPING.hay = Object.freeze({ yearly: () => HERD.hayLoss });
+KEEPING.butter = Object.freeze({ yearly: () => HERD.butterLoss }); // the larder's counted foods (sim/byre spoilStores)
+KEEPING['salt meat'] = Object.freeze({ yearly: () => HERD.meatLoss });
+KEEPING['smoked meat'] = Object.freeze({ yearly: () => HERD.smokeLoss });
 KEEPING.ale = Object.freeze({ keepsDays: SEASON_DAYS }); // a barrel keeps its season (VB-305)
 KEEPING.meals = Object.freeze({ never: 'cooked for the coming day and eaten within it' });
 KEEPING.flour = Object.freeze({ never: 'a few days of the pot ground at a time (sim/quern)' });
@@ -132,27 +129,15 @@ function keepingOf(id: string): Keeping {
   if (!k) throw new Error('goods: no keeping for ' + id);
   return k;
 }
-// The daily shares of a good kept by tiers (its tiers' yearly shares as a day's), reckoned once for a walk over many days (sim/outlook).
+// A good's yearly share as a day's (1 - (1 - share)^(1/YEAR_DAYS)), reckoned once for a walk over many days (sim/outlook).
 const daily = (share: number) => 1 - Math.pow(1 - share, 1 / YEAR_DAYS);
-function shares(st: State, id: string) {
-  const tiers = keepingOf(id).tiers;
-  if (!tiers) throw new Error('goods: no tiers for ' + id);
-  return tiers(st).map(daily);
+function dailyShare(st: State, id: string) {
+  const yearly = keepingOf(id).yearly;
+  if (!yearly) throw new Error('goods: no yearly share for ' + id);
+  return daily(yearly(st));
 }
-// The day's loss of `held` by tiers of `unit`, at the daily shares q (shares).
-const tierLoss = (held: number, unit: number, q: number[]) =>
-  Math.min(held, unit) * q[0] + Math.min(Math.max(0, held - unit), unit) * q[1] + Math.max(0, held - 2 * unit) * q[2];
-// The day's loss of `held` units of a good kept by tiers, `unit` held a tier (Infinity: all at the first). `flat`: a tier's index, when
-// the whole store keeps at that tier's rate (the village's store, ECON.villageStoreTier).
-function dayLoss(st: State, id: string, held: number, unit = Infinity, flat = -1) {
-  if (!(held > 0)) return 0;
-  if (flat >= 0) {
-    const tiers = keepingOf(id).tiers;
-    if (!tiers) throw new Error('goods: no tiers for ' + id);
-    return held * daily(tiers(st)[flat]);
-  }
-  return tierLoss(held, unit, shares(st, id));
-}
+// The day's loss of `held` units of a good kept by a yearly share.
+const dayLoss = (st: State, id: string, held: number) => (held > 0 ? held * dailyShare(st, id) : 0);
 // The days a good kept by date keeps (FOODS.keeps of a food): a lot put in at hour t spoils at t + keepsDays * DAY.
 function keepsDays(id: string): number {
   const days = keepingOf(id).keepsDays;
@@ -163,13 +148,13 @@ function keepsDays(id: string): number {
 const perishOf = (id: string): Perish | null => {
   const k = KEEPING[id];
   if (!k || k.never) return null;
-  return k.keepsDays ? { keepsDays: k.keepsDays } : { tiers: true };
+  return k.keepsDays ? { keepsDays: k.keepsDays } : { yearly: true };
 };
 // ---- goods (VB-299; target-v2 4.3; design.md, The fair): a registry of the goods that change hands, declared at load like a rule and
 // closed when the rules registry seals; code, never saved state. A good: id ('grain', 'cattle/cow'), kind and subtype, class (Norms.CLASSES:
 // which exchanges custom calls proper), unit (what is counted: a ration, a barrel, a head), quantum (units that change hands at once) and
 // lump (its name: a sack, a lot), rations (food a unit gives; 0 for what is not eaten), source (its source in the pot, as FOODS; null),
-// perish ({keepsDays}: a lot spoils by date; {tiers: true}: a share of the stock is lost by tiers; null: it does not perish in store; an
+// perish ({keepsDays}: a lot spoils by date; {yearly: true}: a share of the stock is lost a year; null: it does not perish in store; an
 // animal lives and dies as an animal): its keeping row (perishOf; VB-683), keeping (accepted beyond need, to be passed on; design.md,
 // The fair, Keeping goods), weight (optional, VB-700: rations of TRAVEL.load a unit weighs; VB-684 gives every good one). ----
 // ---- materials and kinds (VB-733; design.md, The metals and the stones: goods by purpose, kinds by property; design.md, "A good, its material and its
@@ -264,7 +249,7 @@ function declareGood(spec: GoodSpec) {
       (spec.material === undefined || MATERIALS.includes(spec.material)) &&
       (!kinded || (Array.isArray(spec.kinds) && spec.material !== undefined)) &&
       (spec.graded === undefined || kinded) && // VB-761: a graded good has kinds, today; one of no kinds would carry its own rows
-      (spec.perish === null || (spec.perish.keepsDays ?? 0) > 0 || spec.perish.tiers === true) &&
+      (spec.perish === null || (spec.perish.keepsDays ?? 0) > 0 || spec.perish.yearly === true) &&
       (spec.class === undefined || Norms.norm('worth', spec.id) > 0),
     rows = ok && kinded ? compileKinds(spec) : null;
   if (!ok || (kinded && !rows)) throw new Error('stores: invalid or duplicate good ' + (spec && spec.id));
@@ -507,8 +492,7 @@ export {
   GOODS,
   keepingOf,
   dayLoss,
-  shares,
-  tierLoss,
+  dailyShare,
   keepsDays,
   declareGood,
   goodOf,

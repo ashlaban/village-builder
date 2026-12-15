@@ -230,7 +230,7 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
   // 7 Dec 2026: heirs before storage)
   const heirWaits = out.some((x) => x.what === 'heir');
   if (!heirWaits && storehouseWhy(st, hh) === null) {
-    const w = keepWeight(grainLoss(st, hh, dailyNeed(st, hh) * YEAR_DAYS), BUILD.storehouse);
+    const w = keepWeight(grainLoss(st, hh), BUILD.storehouse);
     if (w > 0) out.push({ what: 'storehouse', weight: w });
   }
   if (!heirWaits && barnWhy(st, hh) === null) {
