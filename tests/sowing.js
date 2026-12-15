@@ -194,11 +194,12 @@ const refused = (s, verb, args, re, actor) => {
   // short of rye at its sowing, the rule does not fall back for a field out of turn: the field waits
   s.review(at(2, 2));
   assert(s.f.fields.every((fd) => fd.rotation === 'every') && a.crop === 'rye', 'the field waits');
-  // a change of rotation ends the year out of turn of a field not sown
+  // a change of rotation keeps a pick not yet sown (Kim, 15 Dec): the others take their turn in the new one
   assert.strictEqual(s.cmd('rotation', { rotation: 'two', hold: true }), true);
+  assert(a.crop === 'rye' && a.turn === true && a.rotation === 'two', `the pick kept: ${JSON.stringify(a)}`);
   assert(
-    s.f.fields.every((fd) => fd.turn === undefined && fd.crop === ROTATIONS.two.courses[fd.step]),
-    'every field in its turn',
+    s.f.fields.every((fd) => fd.turn === true || fd.crop === ROTATIONS.two.courses[fd.step]),
+    'every other field in its turn',
   );
   ok(s.st, 'a new rotation');
 }
