@@ -232,6 +232,20 @@ for (const seed of EXT ? [7, 42] : [11, 13]) {
     }
   }
 }
+// A course through a lake keeps to the water: a beach below the lake's spill level is no shortcut out of the lake and back in.
+// Tiles: 0 sea, 1 the outlet, 2, 4 and 5 one lake, 3 a low beach between the outlet and lake tile 4 (Kim, 15 Dec: odd rivers on the
+// shores of large lakes, Founders medium seed 951576).
+{
+  const links = [[1], [0, 2, 3], [1, 5], [1, 4], [3, 5], [2, 4]],
+    nb = new Int32Array(36).fill(-1);
+  links.forEach((js, i) => js.forEach((j, k) => (nb[i * 6 + k] = j)));
+  const he = Float64Array.from([-1, 0.1, -0.1, 0.01, -0.1, -0.1]),
+    water = Uint8Array.from([1, 0, 1, 0, 1, 1]),
+    ocean = Uint8Array.from([1, 0, 0, 0, 0, 0]);
+  const { down } = Rv.drainage({ N: 6, nb, he, water, ocean });
+  check(down[4] === 5, `lake tile 4 drains to ${down[4]}, not through the lake (5)`);
+  check(down[3] === 1 || down[3] === 4, `the beach drains to ${down[3]}`);
+}
 if (EXT) check(lakeCourses > 0, 'no river runs through a lake at seeds 7 and 42');
 check(watered > 0, 'no field is watered by a river');
 check(made > 0, 'no field is made in play');
