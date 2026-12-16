@@ -314,6 +314,7 @@ function edHoldBrush() {
     ground = !!held && held.deposit !== undefined;
   const placing = editorOpen() && edTool === 'settle' && edManual() && edPlace;
   mapBrush = held ? edStroke : placing ? edPlaceAt : null;
+  if (!placing) edGhostDrop(); // a ghost stands only while its place tool is held
   document.body.classList.toggle('brushing', !!held || !!placing);
   L.ground.visible = ground || groundOn;
   if (ground) {
