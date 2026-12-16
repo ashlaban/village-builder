@@ -26,6 +26,8 @@ interface GenOptions {
   regionRadius?: number;
   landFrac?: number;
   lat?: number;
+  // passes of erosion laid on the relief after the generator's own (the archipelago editor's Erosion buttons, page/editor)
+  erosion?: { water?: number; wind?: number };
   airLayer?: number;
 }
 // a hex patch of the regions that tile the world: its centre in axial coordinates, its tiles, its land tiles, and its label (land patches only)
@@ -154,7 +156,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     const v = hf[k];
     elev[k] = v >= sea ? Math.pow((v - sea) / (mx - sea), 0.9) : -Math.pow((sea - v) / (sea - mn), 0.7);
   }
-  M_gen_climate.shape(elev, CW, CH); // running water cuts its valleys and ponds in its basins before the tiles read the relief
+  M_gen_climate.shape(elev, CW, CH, opt.erosion, () => mulberry32(seed ^ 0xc11a7e)); // valleys cut, basins ponded (gen/climate)
   const moist = new Float32Array(CN),
     macro = new Float32Array(CN);
   for (let cy = 0; cy < CH; cy++) {
