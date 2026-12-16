@@ -97,6 +97,7 @@
     <button id="landLoad" type="button">Load archipelago</button>
     <button id="landGuide" type="button">Guide<small>What can be done, where, with what</small></button>
     <button id="landOptions" type="button">Options<small>The look of the interface</small></button>
+    <button id="landEdBack" type="button" hidden>Back to editor</button>
     <button id="landBack" type="button" hidden>Back to game</button>
     <p class="gen-docs" id="genDocs"><a href="docs/roadmap.html" target="_blank" rel="noopener">Roadmap</a> ·
       <a href="docs/usage.html" target="_blank" rel="noopener">Token use</a> ·
@@ -184,6 +185,8 @@
     </div>
   </div>
   <div class="panel editor-corner">
+    <button id="edUndo" type="button" class="icon-btn" data-icon="undo" aria-keyshortcuts="Control+Z" aria-label="Undo" title="Undo (Ctrl+Z)" disabled></button>
+    <button id="edRedo" type="button" class="icon-btn" data-icon="redo" aria-keyshortcuts="Control+Shift+Z" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled></button>
     <button class="primary" id="edPlay" type="button">Play</button>
     <button id="edMenu" type="button" class="icon-btn" data-icon="menu" aria-keyshortcuts="Escape" aria-label="Main menu" title="Main menu (Esc)"></button>
   </div>
@@ -245,6 +248,11 @@
         <legend>Brush size</legend>
         <label class="ed-range"><span>Across<output id="edBrushOut" for="edBrushSize"></output></span>
           <input id="edBrushSize" type="range" min="0" max="4" step="1" value="0"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Erosion</legend>
+        <div class="ed-acts"><button type="button" id="edWater">Water</button><button type="button" id="edWind">Wind</button></div>
+        <p class="hint" id="edErosion"></p>
       </fieldset>
       <fieldset>
         <legend>Painted</legend>

@@ -104,6 +104,7 @@ async function edPlaceAt(sx, sy, first) {
     n = edit.places.length,
     steps = VB['sim/hex'].hexSteps;
   if (edDragGhost(x, y, t, first)) return;
+  if (first === true) edBegin(); // a person placed or a place taken away is one step to undo (page/editor); a ghost's is edGhostLay's
   if (edPlace === 'way') {
     // drawn: the tiles the drag passes, each a neighbour of the last
     if (first === true) edWay = [];
@@ -178,6 +179,7 @@ async function edPlaceAt(sx, sy, first) {
   }
   const was = edPlace;
   await edRelay();
+  edCommit();
   edNoRoom(was !== 'remove' && edit.places.length <= n ? was : null);
 }
 // The panel's line for what found no room (a place tool's key), or none.
@@ -275,9 +277,11 @@ function edDragGhost(x, y, t, first) {
 // The ghost added to what is placed: one step, its clearing and building together.
 async function edGhostLay() {
   if (!edGhost || !edit || edit.busy) return;
+  edBegin(); // the ghost laid, its clearing and building together, is one step to undo (page/editor)
   edit.places.push(edGhost.place);
   edGhost = null;
   await edRelay();
+  edCommit();
 }
 // The ghost dropped, nothing laid: true if there was one (for page/input's Esc).
 function edGhostDrop() {
@@ -398,9 +402,10 @@ for (const b of $('edPlaces').querySelectorAll('[data-ico]'))
 $('edFarms').addEventListener('input', edSettleEcho);
 $('edUnplace').addEventListener('click', () => {
   if (edit && !edit.busy && edit.places.length) {
+    edBegin();
     edit.places = [];
     edGhost = null;
-    edRelay();
+    edRelay().then(edCommit);
   }
 });
 $('edGhostPlace').addEventListener('click', () => edGhostLay());
