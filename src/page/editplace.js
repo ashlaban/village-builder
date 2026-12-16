@@ -160,7 +160,7 @@ async function edPlaceAt(sx, sy, first) {
     });
   } else {
     // a press on the ghost places it; elsewhere, the ghost moves there
-    if (edGhost && edGhost.tiles.has(t)) return edCommit();
+    if (edGhost && edGhost.tiles.has(t)) return edGhostLay();
     return edPropose(
       edPlace === 'village'
         ? { village: t, farms: Number($('edFarms').value) }
@@ -231,7 +231,7 @@ async function edPropose(place, t) {
   edNoRoom(ok ? null : place.way ? 'way' : edPlace);
 }
 // The ghost added to what is placed: one step, its clearing and building together.
-async function edCommit() {
+async function edGhostLay() {
   if (!edGhost || !edit || edit.busy) return;
   edit.places.push(edGhost.place);
   edGhost = null;
@@ -358,6 +358,6 @@ $('edUnplace').addEventListener('click', () => {
     edRelay();
   }
 });
-$('edGhostPlace').addEventListener('click', () => edCommit());
+$('edGhostPlace').addEventListener('click', () => edGhostLay());
 $('edGhostCancel').addEventListener('click', () => edGhostDrop());
 edSettleEcho();
