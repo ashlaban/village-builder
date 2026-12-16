@@ -548,6 +548,8 @@ function recurReviewed(st: State, hh: Household, plan: HouseholdPlan) {
   if (own && Steps.recurringOf(plan).length) return;
   VB.count.recurSet++;
   Steps.setRecurring(st, plan, recurFor(st, hh, cal(st.t)), own ? 'pawn' : 'custom');
+  // an automatic head's task adopted for a chore before its recurring task began (the fodder as the animals stand in) is that task's now
+  if (!own) Steps.dropRecurred(plan);
 }
 VB.reviewStage({
   at: 210,
@@ -628,12 +630,13 @@ function heldJobs(st: State, hh: Household, plan: HouseholdPlan, c: Cal) {
   }
   return out;
 }
-// Whether household hh did the work of recurring kind k yesterday or today (its day's mark: hh.cookDay, milkDay, waterDay): the head
+// Whether household hh did the work of recurring kind k yesterday or today (its day's mark: hh.cookDay, milkDay, waterDay, fodderDay): the head
 // holds hours for work it has seen fall due, not for a meal there is nothing to cook for (a kind without a mark: always).
-const LAST: Record<string, 'cookDay' | 'milkDay' | 'waterDay'> = {
+const LAST: Record<string, 'cookDay' | 'milkDay' | 'waterDay' | 'fodderDay'> = {
   cook: 'cookDay',
   milk: 'milkDay',
   water: 'waterDay',
+  fodder: 'fodderDay',
 };
 const doneLately = (hh: Household, k: string, d: number) => !LAST[k] || hh[LAST[k]] >= d - 1;
 // ---- the head's order of needs in the day (pawn controller step 4b; Kim, 3 Dec: the head fills the lowest unmet tier, the shortest

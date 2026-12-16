@@ -1,8 +1,9 @@
 // @suite fast
 // The head adopts what its rules propose (pawn controller step 3; Kim, 3 Dec: no work outside a plan): an automatic head writes a task
 // of the household's plan for every job its rules post (the goal kinds at their tile, every other kind by its job's key: AI step B1,
-// Kim 10 Dec), open to every member, by the default author; the work is the same as before (plansIn and the feeder do not count them yet); a task leaves when its goal is gone or its
-// rule no longer proposes it at the review; a head that plans by hand keeps them as its own.
+// Kim 10 Dec), open to every member, by the default author; the work is the same as before (plansIn and the feeder do not count them yet); a task leaves when its goal is gone
+// (its job done, its window closed), not when its rule no longer proposes it (Kim, 16 Dec: a steady plan); a daily chore its plan holds as
+// a recurring task is that task's work, no task of its own each day (Kim, 16 Dec); a head that plans by hand keeps them as its own.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
@@ -33,13 +34,16 @@ for (let d = 0; d < 120; d++) {
       } else assert.ok(CARRIED.includes(t.kind), `a carried goal kind: ${t.kind}`);
       seen.add(hp.tasks[i].kind);
     });
-    // every job of the household is carried by a step of its plan, while it stands (in hand too)
+    // every job of the household is carried by a step of its plan, while it stands (in hand too): a recurring chore's by its recurring task
+    const plan = st.plans.households.get(hh.id);
     for (const j of st.jobsBy.get(`household:${hh.id}`) || [])
       if (hh.holder !== null)
         assert.ok(
-          Steps.taskStep(st, hh.id, j.key, j.kind, j.site, () => true),
+          Steps.recursKind(plan, j.kind) || Steps.taskStep(st, hh.id, j.key, j.kind, j.site, () => true),
           `the job ${j.key} has its step`,
         );
+    for (const t of hp.tasks)
+      assert.ok(!Steps.recursKind(plan, t.kind), `no daily task of the recurring chore ${t.kind}`);
     // they mean nothing yet to what the members' plans carry
     assert.strictEqual(Steps.householdTasks(st, hh.id, false), null);
     assert.ok(!Steps.plansIn(st, hh.id).length, 'plansIn leaves the adopted tasks out');

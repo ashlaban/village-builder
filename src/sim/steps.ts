@@ -540,6 +540,11 @@ function dropProposed(
   if (plan && plan.ahead.some((s) => isProposed(s) && !kept.has(s)))
     plan.ahead = plan.ahead.filter((s) => !isProposed(s) || kept.has(s));
 }
+// The tasks an automatic head adopted for a kind its plan now holds as a recurring task leave it: that task carries the kind's work.
+function dropRecurred(plan: HouseholdPlan) {
+  const gone = (s: RecordStep) => isProposed(s) && recursKind(plan, s.what.goal.kind);
+  if (plan.ahead.some(gone)) plan.ahead = plan.ahead.filter((s) => !gone(s));
+}
 // Household hid's head now plans by hand: the tasks it adopted stay as its plan's own, to change as it will (Kim, 3 Dec: a head may
 // start from its own plan; the player keeps them), written by the head (author 'pawn'), and the head plans (its feeder looks after them).
 function keepProposed(st: State, hid: number) {
@@ -792,6 +797,7 @@ export {
   keepProposed,
   dropProposed,
   isProposed,
+  dropRecurred,
   householdPlan,
   villagePlan,
   pawnPlan,

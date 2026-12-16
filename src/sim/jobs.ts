@@ -135,9 +135,13 @@ function byHandStep(
 }
 // AI step B1 (Kim, 10 Dec): an automatic head adopts every kind its rules propose for the household as a task of its plan, by the job's
 // key, not only the goal kinds' (BY_HAND); a hand-planned household's other kinds post as before (Kim's call pending).
+// A daily chore its plan holds as a recurring task (the water, the meal, the milking, the fodder) is that task's work: posted open to
+// every member, no task of its own each day (Kim, 16 Dec: an automatic head keeps its chores as recurring tasks, as a hand planner does).
 function adoptByKey(st: State, hid: number, key: string, k: string, site: number): true | RecordStep {
   const hh = st.households[hid];
   if (hh.holder === null) return true;
+  const plan = planOf(st, 'household', hid);
+  if (plan && recursKind(plan, k)) return true;
   const s = taskStep(st, hid, key, k, site, carries) || adoptTask(st, hid, { key, kind: k, site });
   if (proposing) proposing.add(s);
   if (hourly) hourly.add(s);
@@ -278,11 +282,11 @@ function takeDown(st: State, type: string, id: number) {
   const mine = st.jobsBy.get(`${type}:${id}`);
   if (mine) for (const j of mine) if (!islandJob(j)) sweep(st, j);
 }
-// Household hid's review is over: the tasks its head adopted that its rules no longer propose leave its plan; planned by hand, the head
-// adopts nothing and keeps what it adopted before as its own (sim/steps keepProposed). Null: no review is under way.
-function dropUnproposed(st: State, hid: number, kept: Set<RecordStep> | null) {
+// Household hid's review is over. A task its head adopted stays in its plan until it is done or its window closes (sim/controller tidy:
+// its job gone, or its goal), whether or not its rule proposes it again (Kim, 16 Dec: a steady plan); planned by hand, the head adopts
+// nothing and keeps what it adopted before as its own (sim/steps keepProposed). Null: no review is under way.
+function dropUnproposed(st: State, hid: number) {
   if (byHand(st, hid)) keepProposed(st, hid);
-  else dropProposed(st, hid, carrying(st, hid, kept || new Set()));
   return null;
 }
 // Whether adopted step s of household hid carries a job of the household's still standing (sim/controller tidy keeps it then).
@@ -290,17 +294,6 @@ function standing(st: State, hid: number, s: RecordStep) {
   const mine = st.jobsBy.get(`household:${hid}`);
   if (mine) for (const j of mine) if (taskStep(st, hid, j.key, j.kind, j.site, carries) === s) return true;
   return false;
-}
-// `kept` with the steps that carry a job of household hid still standing (one in hand, its rule no longer posting it): an adopted task
-// stays while its rule proposes it or its work stands.
-function carrying(st: State, hid: number, kept: Set<RecordStep>) {
-  const mine = st.jobsBy.get(`household:${hid}`);
-  if (mine)
-    for (const j of mine) {
-      const s = taskStep(st, hid, j.key, j.kind, j.site, carries);
-      if (s) kept.add(s);
-    }
-  return kept;
 }
 // A review hour's records begun empty: the households changed, the tasks arrived, the households reviewed, the steps proposed.
 function begin() {
@@ -422,7 +415,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
     if (st.makeFields) landStep(st, plan, f, hh, built || (built = builtTiles(st)));
     ask(ASK.farmAfterPlans, hh, f, f);
     takeDown(st, 'household', hh.id);
-    proposing = dropUnproposed(st, hh.id, proposing);
+    proposing = dropUnproposed(st, hh.id);
   }
   own = null;
   // a village's review asks only the kinds of the routines its meeting chose this year (VB-257); the others post nothing

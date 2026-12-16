@@ -920,7 +920,13 @@ const KINDS: Record<string, JobKind> = {
     value: {
       urgency: (st: State, j: Job, c, U) => U.fodder,
     },
-    rhythm: { every: 1 }, // its hours reserved before anything authored (VB-1755)
+    rhythm: {
+      every: 1, // its hours reserved before anything authored (VB-1755)
+      // a recurring task from the hour before work to the evening's, while the animals stand in (Kim, 16 Dec: an automatic head keeps
+      // its daily chores as recurring tasks, as a hand planner does)
+      recur: { from: WORK[0] - 1, to: MATCH.day.evening },
+      while: (st: State, hh: Household, c: Cal) => dayHours(st, hh, 'fodder', c) > 0,
+    },
     ends: {
       done: (st: State, j: Job, hh: Household, c) => fodderDone(st, hh, c),
     },

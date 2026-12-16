@@ -27,6 +27,11 @@ for (const [t, d] of bfs(st.w, f.house, 4, walkable(st.w)).dist)
   if (d >= 1 && tiles.length < 3 && !(st.w.trees[t] > 0) && K.goalWhy(st, id, 'plant', t) === null) tiles.push(t);
 assert.strictEqual(tiles.length, 3, 'three open tiles to plant, past the cap');
 for (const t of tiles) assert.strictEqual(Sim.plan(st, id, 'add', { plant: t }), true);
+// the byre's foddering is a recurring task of the plan now (Kim, 16 Dec), done each day; the test lets it go to keep the settler's hours
+// on its fields, as before, where nobody foddered (the cap, not the hours, is what it checks)
+Sim.advance(st, 1);
+if (VB['sim/steps'].recurringOf(st.plans.households.get(hh.id)).some((s) => s.what.recur === 'fodder'))
+  assert.strictEqual(Sim.plan(st, id, 'unrecur', { kind: 'fodder' }), true);
 const rules = new Set();
 for (let h = 0; h < 26 * 24; h++) {
   Sim.advance(st, 1);
