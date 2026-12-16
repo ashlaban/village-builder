@@ -103,6 +103,7 @@ async function edPlaceAt(sx, sy, first) {
     t = loc(x, y, [0, 0]),
     n = edit.places.length,
     steps = VB['sim/hex'].hexSteps;
+  if (edDragGhost(x, y, t, first)) return;
   if (edPlace === 'way') {
     // drawn: the tiles the drag passes, each a neighbour of the last
     if (first === true) edWay = [];
@@ -118,10 +119,12 @@ async function edPlaceAt(sx, sy, first) {
     edWay = null;
     edWays();
     if (way.length >= 2) await edPropose({ way, stage: 3 }, -1);
+    else if (edGhost && edGhost.tiles.has(way[0])) await edGhostLay(); // a tap on the road's ghost places it
     return;
   } else if (first !== true || t < 0) return;
   else if (edPlace === 'route') {
-    // found: from the first press to the second
+    // found: from the first press to the second; a first press on the road's ghost places it
+    if (edFrom < 0 && edGhost && edGhost.tiles.has(t)) return edGhostLay();
     if (edFrom < 0 || edFrom === t) {
       edFrom = wd.water[t] ? -1 : t;
       edWays();
@@ -159,8 +162,7 @@ async function edPlaceAt(sx, sy, first) {
       servant: $('edPawnRole').value === 'servant',
     });
   } else {
-    // a press on the ghost places it; elsewhere, the ghost moves there
-    if (edGhost && edGhost.tiles.has(t)) return edGhostLay();
+    // a press elsewhere than on the ghost moves it there (a press on it is a tap or a drag: edDragGhost)
     return edPropose(
       edPlace === 'village'
         ? { village: t, farms: Number($('edFarms').value) }
@@ -187,8 +189,8 @@ function edNoRoom(what) {
 // ---- ghosts: what a place tool would lay, shown before it is laid (Kim, 16 Dec) ----
 // A press with a place tool lays nothing at once: the game's own generator lays what is placed so far and the new place together, on the
 // world as kept, and what the new place adds (houses, fields, meadows, a green, a road) is read off that run, the world put back, and
-// drawn pale over the map, the wooded tiles it would clear marked. Place (or a press on the ghost) adds it to what is placed, as one
-// step; a press elsewhere moves it; another tool, or Cancel, drops it. edGhost: { place, tiles: Set, kinds: Map tile -> kind, cleared:
+// drawn pale over the map, the wooded tiles it would clear marked. Place, or a tap on the ghost, adds it to what is placed, as one
+// step; a drag of it, or a press elsewhere, moves it; another tool, or Cancel, drops it. edGhost: { place, tiles: Set, kinds: Map tile -> kind, cleared:
 // Set, way: tiles of a road } or null.
 let edGhost = null;
 const edGhostG = new PIXI.Graphics();
@@ -230,6 +232,46 @@ async function edPropose(place, t) {
   await edRelay();
   edNoRoom(ok ? null : place.way ? 'way' : edPlace);
 }
+// The tile a place stands on (none for a road), and the place moved to another.
+const ED_AT = ['village', 'farm', 'green', 'field', 'meadow'];
+const edAnchor = (p) => {
+  const k = ED_AT.find((key) => p[key] !== undefined);
+  return k ? p[k] : -1;
+};
+const edMoved = (p, t) => {
+  const k = ED_AT.find((key) => p[key] !== undefined);
+  return k ? { ...p, [k]: t } : p;
+};
+// A press on the ghost (Kim, 16 Dec): a drag moves it, drawn following the pointer and laid anew where it is let go; a tap places it.
+// edDrag: { from: [x, y] of the press, moved } while one is held. True when the press is the ghost's.
+let edDrag = null;
+function edDragGhost(x, y, t, first) {
+  if (first === true) {
+    if (!edGhost || !edGhost.tiles.has(t)) return false;
+    edDrag = { from: [x, y], moved: false };
+    return true;
+  }
+  if (!edDrag) return false;
+  const dx = x - edDrag.from[0],
+    dy = y - edDrag.from[1];
+  if (Math.hypot(dx, dy) > edit.wd.HW * 0.6) edDrag.moved = true;
+  if (first === false) {
+    if (edDrag.moved) edGhostG.position.set(dx, dy);
+    return true;
+  }
+  const drag = edDrag;
+  edDrag = null;
+  edGhostG.position.set(0, 0);
+  if (!drag.moved) {
+    edGhostLay();
+    return true;
+  }
+  const at = edAnchor(edGhost.place),
+    to = at >= 0 ? loc(edit.wd.hx[at] + dx, edit.wd.hy[at] + dy, [0, 0]) : -1;
+  if (to >= 0 && to !== at) edPropose(edMoved(edGhost.place, to), to);
+  else edGhostDraw();
+  return true;
+}
 // The ghost added to what is placed: one step, its clearing and building together.
 async function edGhostLay() {
   if (!edGhost || !edit || edit.busy) return;
@@ -241,6 +283,8 @@ async function edGhostLay() {
 function edGhostDrop() {
   if (!edGhost) return false;
   edGhost = null;
+  edDrag = null;
+  edGhostG.position.set(0, 0);
   edGhostDraw();
   edSettleEcho();
   return true;
@@ -305,7 +349,8 @@ function edSettleEcho() {
   if (edGhost) {
     const n = edGhost.cleared.size,
       wood = n ? `, ${n} wooded ${n === 1 ? 'tile' : 'tiles'} cleared first` : '';
-    $('edPlaceNote').textContent = `Shown pale: what would be laid${wood}. Place it, or press elsewhere to move it.`;
+    $('edPlaceNote').textContent =
+      `Shown pale: what would be laid${wood}. Tap it or Place to lay it; drag it to move it.`;
   }
   const farms = sim ? sim.households.length : 0,
     vs = sim ? sim.villages.length : 0,
