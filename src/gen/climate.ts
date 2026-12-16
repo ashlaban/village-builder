@@ -1,5 +1,6 @@
 // @sys gen/climate [kernel]: the weather that shapes a generated world (VB-342): the seed's wind, erosion of the relief by running water, the rain the
 import { minHeap } from './rivers.ts';
+import { csample } from '../world/grid.ts';
 // ===== Climate at generation: wind carries off the sea, and each tile's moisture from that rain and the water of its valley =====
 // Listed before gen.js, which calls it on its coarse grid (CW by CH cells, elevation above 0 land); it reads gen/rivers for its heap only.
 
@@ -19,6 +20,17 @@ import { minHeap } from './rivers.ts';
 // distance to 0 at `shelterFar`; the tile's is the mean of the three lines. Heights read w.he 1 as `metres` (gen/water WATERTABLE), a
 // hex as `hexMetres` across (design, Units and scales). A windward slope, a crest or a shore open to the sea upwind has none. Static:
 // the relief only, as generated; trees, which change in play, are not in it.
+// Airflow (Kim, 16 Dec 2026): the prevailing wind over the relief, as a layer of air `layer` metres deep that enters from the wind's side and
+// leaves freely at every edge of the map. Ground takes room from it: where the free depth (layer less the ground) thins, the same air
+// moves faster; land as high as the layer stops it, and the air goes round. The flow is the least change to the even wind that keeps
+// the layer's air (a mass-consistent model, as WindNinja's mass solver, made 2D by depth), solved on cells of `flowCell` coarse cells
+// (about a hex). How deep the layer is stands for how readily air climbs: in real air it passes over land lower than its speed over the
+// air's stability (U/N): some 500 to 1000 m on a windy day, about 100 m in calm, cold air. Speed is at most `flowMost` times the wind.
+// Pressure follows the speed (Bernoulli): up to half rho U^2 (`rho`, `windSpeed` m/s, a Swedish coast's mean) higher where the air
+// is slowed in front of a hill, lower where it speeds over a crest or through a gap; in hPa, against the open wind.
+// The wind shadow (w.shelter) is then what the land takes from the open wind at a tile: the flow's speed, at most the open wind's, times
+// what the lee of a rise leaves (the windbreak rule above), from 1; a potential flow alone has no eddy behind a hill. Wind quicker than
+// the open wind (a crest, a gap) is no shelter, and does not undo a lee.
 // Lakes: where a basin has no way down to the sea its water ponds to the level of its lowest rim. Land more than `pondDepth` under that
 // level, in a patch of `pondCells` cells or more, becomes lake (bed at -`pondBed`); a shallower or smaller hollow stays land, and so does
 // one that would stand above `pondHigh`: water lies at sea level in this world, so a lake in the hills would sit in a pit.
@@ -49,6 +61,11 @@ const CLIMATE = {
   shelterFar: 30,
   metres: 120,
   hexMetres: 150,
+  layer: 600,
+  flowCell: 3,
+  flowMost: 3,
+  windSpeed: 6,
+  rho: 1.25,
 };
 const DX = [1, 1, 0, -1, -1, -1, 0, 1],
   DY = [0, -1, -1, -1, 0, 1, 1, 1],
@@ -370,9 +387,140 @@ function shelter(t: ClimateTiles & { STEP: number }, dir: number[]) {
   return out;
 }
 
+// The flow's cells (see airflow): F coarse cells to a side, AW by AH of them, and their depth D: the layer's free depth over the mean
+// ground of the coarse cells about each, as a share of the layer, 0 where the ground stands as high.
+type FlowGrid = { F: number; AW: number; AH: number; D: Float64Array };
+function flowCells(z: Float32Array, CW: number, CH: number, layer: number): FlowGrid {
+  const C = CLIMATE,
+    F = C.flowCell,
+    AW = Math.ceil(CW / F),
+    AH = Math.ceil(CH / F),
+    D = new Float64Array(AW * AH);
+  for (let ay = 0; ay < AH; ay++)
+    for (let ax = 0; ax < AW; ax++) {
+      let s = 0,
+        n = 0;
+      for (let y = ay * F - 1; y <= ay * F + 1; y++)
+        for (let x = ax * F - 1; x <= ax * F + 1; x++)
+          if (x >= 0 && y >= 0 && x < CW && y < CH) ((s += Math.max(0, z[y * CW + x])), n++);
+      D[ay * AW + ax] = Math.max(0, layer - (s / n) * C.metres) / layer;
+    }
+  return { F, AW, AH, D };
+}
+
+// The depth on each cell's four faces, east, west, south, north: the harmonic mean of the two cells', 0 when either is stopped; at the
+// map's edge, the cell's own (the air passes out, or in, freely).
+function flowFaces({ AW, AH, D }: FlowGrid) {
+  const M = AW * AH,
+    face = (a: number, b: number) => (a > 0 && b > 0 ? (2 * a * b) / (a + b) : 0),
+    e = new Float64Array(M),
+    w = new Float64Array(M),
+    s = new Float64Array(M),
+    n = new Float64Array(M);
+  for (let ay = 0; ay < AH; ay++)
+    for (let ax = 0; ax < AW; ax++) {
+      const k = ay * AW + ax,
+        d = D[k];
+      e[k] = ax < AW - 1 ? face(d, D[k + 1]) : d;
+      w[k] = ax > 0 ? face(d, D[k - 1]) : d;
+      s[k] = ay < AH - 1 ? face(d, D[k + AW]) : d;
+      n[k] = ay > 0 ? face(d, D[k - AW]) : d;
+    }
+  return { e, w, s, n };
+}
+type Faces = ReturnType<typeof flowFaces>;
+
+// The potential phi of the change to the even wind dir, 0 beyond the edges (open), such that each cell's outflow nets to nothing:
+// red-black over-relaxation until no cell moves by 1e-5.
+function flowPotential({ AW, AH }: FlowGrid, f: Faces, [wx, wy]: number[]) {
+  const phi = new Float64Array(AW * AH),
+    at = (ax: number, ay: number) => (ax < 0 || ay < 0 || ax >= AW || ay >= AH ? 0 : phi[ay * AW + ax]),
+    omega = 2 / (1 + Math.sin(Math.PI / Math.max(AW, AH)));
+  for (let it = 0; it < 4 * Math.max(AW, AH); it++) {
+    let most = 0;
+    for (let colour = 0; colour < 2; colour++)
+      for (let ay = 0; ay < AH; ay++)
+        for (let ax = (ay + colour) & 1; ax < AW; ax += 2) {
+          const k = ay * AW + ax,
+            sum = f.e[k] + f.w[k] + f.s[k] + f.n[k];
+          if (!sum) continue;
+          const v =
+            (f.e[k] * at(ax + 1, ay) +
+              f.w[k] * at(ax - 1, ay) +
+              f.s[k] * at(ax, ay + 1) +
+              f.n[k] * at(ax, ay - 1) +
+              (f.e[k] - f.w[k]) * wx +
+              (f.s[k] - f.n[k]) * wy) /
+            sum;
+          const d = omega * (v - phi[k]);
+          phi[k] += d;
+          if (Math.abs(d) > most) most = Math.abs(d);
+        }
+    if (most < 1e-5) break;
+  }
+  return at;
+}
+
+// The prevailing wind over the relief z (coarse grid, CW by CH cells) for the wind dir and an air layer `layer` metres deep (see
+// CLIMATE): on the flow's cells (F, AW, AH; see flowCells), per cell the wind u, v as a share of the open wind (0 where land stops the
+// air; the flux through its faces over its depth) and the pressure p in hPa against the open wind.
+function airflow(z: Float32Array, CW: number, CH: number, dir: number[], layer: number) {
+  const C = CLIMATE,
+    g = flowCells(z, CW, CH, layer),
+    { F, AW, AH, D } = g,
+    f = flowFaces(g),
+    at = flowPotential(g, f, dir),
+    [wx, wy] = dir,
+    M = AW * AH,
+    u = new Float32Array(M),
+    v = new Float32Array(M),
+    p = new Float32Array(M),
+    q = (0.5 * C.rho * C.windSpeed * C.windSpeed) / 100;
+  for (let ay = 0; ay < AH; ay++)
+    for (let ax = 0; ax < AW; ax++) {
+      const k = ay * AW + ax,
+        d = D[k];
+      let a = 0,
+        b = 0;
+      if (d > 0) {
+        const o = at(ax, ay);
+        a = (f.e[k] * (wx + at(ax + 1, ay) - o) + f.w[k] * (wx + o - at(ax - 1, ay))) / (2 * d);
+        b = (f.s[k] * (wy + at(ax, ay + 1) - o) + f.n[k] * (wy + o - at(ax, ay - 1))) / (2 * d);
+        const sp = Math.hypot(a, b);
+        if (sp > C.flowMost) ((a *= C.flowMost / sp), (b *= C.flowMost / sp));
+      }
+      u[k] = a;
+      v[k] = b;
+      p[k] = q * (1 - (a * a + b * b));
+    }
+  return { F, AW, AH, u, v, p };
+}
+
+// The prevailing wind at each tile (see airflow): flow, two per tile, the wind's x and y as a share of the open wind; pressure, hPa
+// against the open wind; and shelter (see shelter), what the flow's speed and the lee of the rises take from the open wind, 0..1, 0 on water.
+function winds(t: ClimateTiles & { STEP: number }, dir: number[], layer: number) {
+  const a = airflow(t.elev, t.CW, t.CH, dir, layer),
+    g = { STEP: t.STEP * a.F, CW: a.AW, CH: a.AH },
+    lee = shelter(t, dir),
+    flow = new Float32Array(2 * t.N),
+    pressure = new Float32Array(t.N),
+    out = new Float32Array(t.N);
+  for (let i = 0; i < t.N; i++) {
+    const fx = csample(g, a.u, t.hx[i], t.hy[i]),
+      fy = csample(g, a.v, t.hx[i], t.hy[i]);
+    flow[2 * i] = fx;
+    flow[2 * i + 1] = fy;
+    pressure[i] = csample(g, a.p, t.hx[i], t.hy[i]);
+  }
+  for (const i of t.land)
+    out[i] = Math.max(0, 1 - Math.min(1, Math.hypot(flow[2 * i], flow[2 * i + 1])) * (1 - lee[i]));
+  return { flow, pressure, shelter: out };
+}
+
 // The climate of a world's tiles, for gen.js: t is {elev, CW, CH, csample, hx, hy, hm, N, land (its land tiles)} and rand a seeded source.
-// Rewrites hm on the land and returns {wind, rain, shelter}: the wind, and each land tile's rain and shelter from the wind, 0..1.
-function tiles(t: ClimateTiles & { STEP: number }, rand: () => number) {
+// Rewrites hm on the land and returns {wind, rain, airLayer, flow, pressure, shelter}: the wind, each land tile's rain 0..1, and the
+// prevailing wind over the relief for an air layer t.layer metres deep (CLIMATE.layer when not given; see winds).
+function tiles(t: ClimateTiles & { STEP: number; layer?: number }, rand: () => number) {
   const C = CLIMATE,
     dir = wind(rand),
     cl = climate(t.elev, t.CW, t.CH, dir),
@@ -384,7 +532,23 @@ function tiles(t: ClimateTiles & { STEP: number }, rand: () => number) {
     wetness[i] = r + t.csample(cl.wet, t.hx[i], t.hy[i]) + C.noise * t.hm[i];
   }
   moisture(t.land, wetness, t.hm, t.hm);
-  return { wind: dir, rain, shelter: shelter(t, dir) };
+  const layer = t.layer || C.layer;
+  return { wind: dir, rain, airLayer: layer, ...winds(t, dir, layer) };
 }
 
-export { CLIMATE, wind, drainage, catchment, erode, pond, shape, rainfall, climate, moisture, shelter, tiles };
+export {
+  CLIMATE,
+  wind,
+  drainage,
+  catchment,
+  erode,
+  pond,
+  shape,
+  rainfall,
+  climate,
+  moisture,
+  shelter,
+  airflow,
+  winds,
+  tiles,
+};

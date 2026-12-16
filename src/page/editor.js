@@ -1,15 +1,18 @@
 // @sys page/editor: the archipelago editor: a world alone on the stage, with no run; its tools' panels, Regenerate, and Play on that world
 // ---- archipelago editor ----
-// The parameters are the options of G.generate: the seed, the grid's columns and rows, the share of land and the regions' radius. A
+// The parameters are the options of G.generate: the seed, the grid's columns and rows, the share of land, the regions' radius and the
+// depth of the air layer the wind crosses the land in (gen/climate airflow). A
 // world is raised from the form on Regenerate, never while a control moves. `edit.p` holds the parameters of the world raised, so
 // the panel can say when the form has moved on from it. It is page state, as the showcase island is: never saved, and no game.
-const ED = { size: 's', land: 36, region: 7, cols: [40, 400], rows: [30, 300] };
-// edit: { p: {seed, cols, rows, land, region} of the world raised, wd, painted, busy, cover, deposit, armed, places, kept, sim }; cover and
+const ED = { size: 's', land: 36, region: 7, air: VB['gen/climate'].CLIMATE.layer, cols: [40, 400], rows: [30, 300] };
+// edit: { p: {seed, cols, rows, land, region, air} of the world raised, wd, painted, busy, cover, deposit, armed, places, kept, sim }; cover and
 // deposit: what the terrain brush painted, Maps of tile to biome and to deposit code, laid again on that land whenever it is raised anew
 // (edApply). places: what the Settlement tool placed, in order, each {village: tile, farms} or {farm: tile} (Sim.seed's manual scenario).
 // kept: the world's arrays as raised and painted, with no run (gen/cover, keep); sim: the run seeded on it from the places, the picture
 // of what is placed, which never advances (`still`). The world is put back to `kept` before it is painted or seeded again.
 let edit = null;
+// the Air layer slider (gen/climate airflow)
+const edAir = () => /** @type {HTMLInputElement} */ ($('edAir'));
 const editorOpen = () => !$('editor').hidden;
 // The editor's world is what the stage shows, with no menu screen over it: the game's lens corner then shows, for the editor's overlays
 // (page/ui2 u2Frame, page/ui2modes u2LensList).
@@ -23,6 +26,7 @@ function edFill(p) {
   $('edSize').value = edSizeOf(p.cols, p.rows);
   $('edLand').value = p.land;
   $('edRegion').value = p.region;
+  edAir().value = String(p.air);
   edEcho();
 }
 // What the form asks for, or null where a field does not hold a number in its range (the form's own validity says which).
@@ -34,15 +38,17 @@ function edRead() {
     rows: Number($('edRows').value),
     land: Number($('edLand').value),
     region: Number($('edRegion').value),
+    air: Number(edAir().value),
   };
 }
-const edSame = (a, b) => !!a && !!b && ['seed', 'cols', 'rows', 'land', 'region'].every((k) => a[k] === b[k]);
+const edSame = (a, b) => !!a && !!b && ['seed', 'cols', 'rows', 'land', 'region', 'air'].every((k) => a[k] === b[k]);
 // The read-outs beside the controls, and whether the form still shows the world on the stage.
 function edEcho() {
   const rr = Number($('edRegion').value),
     cols = Number($('edCols').value),
     rows = Number($('edRows').value);
   $('edLandOut').textContent = `${$('edLand').value}%`;
+  $('edAirOut').textContent = `${edAir().value} m`;
   $('edRegionOut').textContent = `${rr} tiles, ${3 * rr * (rr + 1) + 1} a region`;
   $('edSizeNote').textContent = cols > 0 && rows > 0 ? `${(cols * rows).toLocaleString('en')} tiles` : '';
   if (!edit || edit.busy) return;
@@ -154,7 +160,7 @@ function edRaise(again) {
     try {
       await frame();
       await frame();
-      const opt = { cols: p.cols, rows: p.rows, landFrac: p.land / 100, regionRadius: p.region };
+      const opt = { cols: p.cols, rows: p.rows, landFrac: p.land / 100, regionRadius: p.region, airLayer: p.air };
       const wd = await drive(G.generate(p.seed, opt), (x) => {
         $('edBarFill').style.width = `${(x * 60).toFixed(1)}%`;
       });
@@ -225,7 +231,14 @@ function openEditor(msg) {
     if ($('edSeed').value)
       edEcho(); // the settings of an earlier visit
     else
-      edFill({ seed: choice.seed, cols: SIZES[ED.size][0], rows: SIZES[ED.size][1], land: ED.land, region: ED.region });
+      edFill({
+        seed: choice.seed,
+        cols: SIZES[ED.size][0],
+        rows: SIZES[ED.size][1],
+        land: ED.land,
+        region: ED.region,
+        air: ED.air,
+      });
   }
   edHoldBrush();
   edPaintedEcho();
@@ -245,6 +258,7 @@ function edPlay() {
     rows: p.rows,
     landFrac: p.land / 100,
     regionRadius: p.region,
+    airLayer: p.air,
     apply: edApply,
     places: edManual() ? edit.places.map((x) => ({ ...x })) : null,
   });
@@ -463,6 +477,7 @@ $('edReset').addEventListener('click', () => {
     rows: SIZES[ED.size][1],
     land: ED.land,
     region: ED.region,
+    air: ED.air,
   });
 });
 $('edPlay').addEventListener('click', () => edPlay());

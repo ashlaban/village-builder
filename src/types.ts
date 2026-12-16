@@ -361,6 +361,12 @@ export interface World {
   rain: Float32Array;
   /** @state src/gen.ts:360 */
   shelter: Float32Array;
+  /** @state src/gen.ts:360 */
+  airLayer: number;
+  /** @state src/gen.ts:360 */
+  flow: Float32Array;
+  /** @state src/gen.ts:360 */
+  pressure: Float32Array;
   /** @state src/gen.ts:362 */
   biome: Uint8Array;
   /** @state src/gen.ts:364 */

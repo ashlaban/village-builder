@@ -152,7 +152,34 @@ check(
   'shelter is out of 0..1, or on water',
 );
 
-// 4. Generated worlds.
+// 4. The airflow (Kim, 16 Dec 2026): a round hill in open sea, the wind to the east. In a layer lower than its top the air stops on it and
+// goes round, quicker past its flanks; in a deep layer it crosses, a little quicker on the crest. Pressure is higher in front of the hill
+// than on its flanks, and the open sea far up the wind has the open wind.
+const FW = 120,
+  FH = 90,
+  hill = new Float32Array(FW * FH).fill(-0.2);
+for (let y = 0; y < FH; y++)
+  for (let x = 0; x < FW; x++) {
+    const r = Math.hypot(x - 60, y - 45);
+    if (r < 15) hill[y * FW + x] = 0.9 * Math.cos((r / 15) * (Math.PI / 2)) + 0.01;
+  }
+const fl = (layer) => {
+  const a = C.airflow(hill, FW, FH, [1, 0], layer),
+    at = (x, y) => {
+      const k = Math.round(y / a.F) * a.AW + Math.round(x / a.F);
+      return { s: Math.hypot(a.u[k], a.v[k]), p: a.p[k] };
+    };
+  return { top: at(60, 45), flank: at(60, 45 - 18), front: at(42, 45), sea: at(3, 45) };
+};
+const low = fl(100),
+  deep = fl(600);
+check(low.top.s === 0, `a hill above the air layer still has wind on its top (${low.top.s.toFixed(2)})`);
+check(low.flank.s > 1.05, `air going round the hill is not quicker past its flank (${low.flank.s.toFixed(2)})`);
+check(deep.top.s > 1 && deep.top.s < 1.5, `a deep layer crosses the hill at ${deep.top.s.toFixed(2)} of the open wind`);
+check(low.front.p > low.flank.p && deep.front.p > deep.top.p, 'pressure is not higher in front of the hill');
+check(Math.abs(deep.sea.s - 1) < 0.05, `the open sea up the wind has ${deep.sea.s.toFixed(2)} of the open wind`);
+
+// 5. Generated worlds.
 const winds = [];
 for (const seed of [3, 7, 42]) {
   const w = world(seed),
@@ -164,6 +191,8 @@ for (const seed of [3, 7, 42]) {
       same(w.hm, w2.hm) &&
       same(w.biome, w2.biome) &&
       same(w.shelter, w2.shelter) &&
+      same(w.flow, w2.flow) &&
+      same(w.pressure, w2.pressure) &&
       same(w.elev, w2.elev),
     `seed ${seed}: the climate differs between generations`,
   );
@@ -190,5 +219,6 @@ check(new Set(winds.map((a) => a.toFixed(3))).size === winds.length, 'the seeds 
 if (failed) process.exit(1);
 console.log(
   `climate ok: a ridge is wet where it faces the wind (${(side(east, 22, 38) / side(east, 43, 59)).toFixed(1)} times its lee); erosion keeps the coast; ` +
-    `moisture follows wetness; the lee of the ridge is sheltered (${side(shE, 42, 50).toFixed(2)}); seeds 3, 7 and 42 repeat, winds at ${winds.map((a) => Math.round((a * 180) / Math.PI)).join(', ')} degrees`,
+    `moisture follows wetness; the lee of the ridge is sheltered (${side(shE, 42, 50).toFixed(2)}); ` +
+    `air stops on a hill above its layer and passes its flanks at ${low.flank.s.toFixed(2)}, crosses it at ${deep.top.s.toFixed(2)} in a deep one; seeds 3, 7 and 42 repeat, winds at ${winds.map((a) => Math.round((a * 180) / Math.PI)).join(', ')} degrees`,
 );

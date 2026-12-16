@@ -93,6 +93,7 @@ for (const k of [
   'edheight',
   'edtemp',
   'edwind',
+  'edpress',
   'edrain',
   'edcoarse',
   'edbasins',
