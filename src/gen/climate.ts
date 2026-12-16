@@ -11,6 +11,12 @@ import { minHeap } from './rivers.ts';
 // smoothed `smooth` times; where the ground falls it drops `lee` less. `spread`: how sharply the load follows the wind's own line.
 // Moisture: rain between its 2nd and 98th percentile on land is 0 to 1; a valley floor adds up to `valley` by the log of its catchment
 // of rain, counted from `valleyFrom` cells of the wettest rain; `noise` of the generator's old moisture noise keeps the land patchy.
+// Shelter: how much the relief breaks the seed's wind at a tile, 0 (the full wind) to 1 (the lee of a steep rise). From each land tile the
+// ground is read against the wind, at every coarse step out to `shelterReach` hex widths, along the wind's line and `shelterFan` radians
+// to either side of it; along each line, the steepest rise of the ground over the tile (height gained per hex width away; sea counts as
+// height 0) is its shelter there, and the tile's is the mean of the three lines, `shelterFull` of rise counting as full shelter. A
+// windward slope, a crest or a shore open to the sea upwind has none. Static: the relief only, as generated; trees, which change in
+// play, are not in it.
 // Lakes: where a basin has no way down to the sea its water ponds to the level of its lowest rim. Land more than `pondDepth` under that
 // level, in a patch of `pondCells` cells or more, becomes lake (bed at -`pondBed`); a shallower or smaller hollow stays land, and so does
 // one that would stand above `pondHigh`: water lies at sea level in this world, so a lake in the hills would sit in a pit.
@@ -35,6 +41,9 @@ const CLIMATE = {
   valleyFrom: 150,
   valleyMost: 1.5,
   noise: 0.25,
+  shelterReach: 4,
+  shelterFan: 0.26,
+  shelterFull: 0.08,
 };
 const DX = [1, 1, 0, -1, -1, -1, 0, 1],
   DY = [0, -1, -1, -1, 0, 1, 1, 1],
@@ -321,11 +330,42 @@ type ClimateTiles = {
   hm: Float32Array;
   N: number;
   land: number[];
+  HW: number;
 };
 
+// Shelter of each land tile from the wind dir (see CLIMATE), 0..1; 0 on water. t: the relief's sampler, the tiles' positions, the land
+// tiles, the hex width, and the coarse step.
+function shelter(t: ClimateTiles & { STEP: number }, dir: number[]) {
+  const C = CLIMATE,
+    out = new Float32Array(t.N),
+    steps = Math.max(1, Math.ceil((C.shelterReach * t.HW) / t.STEP)),
+    lines = [-C.shelterFan, 0, C.shelterFan].map((a) => {
+      const c = Math.cos(a),
+        s = Math.sin(a);
+      return [-(dir[0] * c - dir[1] * s), -(dir[0] * s + dir[1] * c)];
+    });
+  for (const i of t.land) {
+    const x = t.hx[i],
+      y = t.hy[i],
+      z0 = Math.max(0, t.csample(t.elev, x, y));
+    let sum = 0;
+    for (const [ux, uy] of lines) {
+      let best = 0;
+      for (let k = 1; k <= steps; k++) {
+        const d = k * t.STEP,
+          rise = (Math.max(0, t.csample(t.elev, x + ux * d, y + uy * d)) - z0) / (d / t.HW);
+        if (rise > best) best = rise;
+      }
+      sum += best;
+    }
+    out[i] = Math.min(1, sum / lines.length / C.shelterFull);
+  }
+  return out;
+}
+
 // The climate of a world's tiles, for gen.js: t is {elev, CW, CH, csample, hx, hy, hm, N, land (its land tiles)} and rand a seeded source.
-// Rewrites hm on the land and returns {wind, rain}: the wind, and each land tile's rain, 0..1.
-function tiles(t: ClimateTiles, rand: () => number) {
+// Rewrites hm on the land and returns {wind, rain, shelter}: the wind, and each land tile's rain and shelter from the wind, 0..1.
+function tiles(t: ClimateTiles & { STEP: number }, rand: () => number) {
   const C = CLIMATE,
     dir = wind(rand),
     cl = climate(t.elev, t.CW, t.CH, dir),
@@ -337,7 +377,7 @@ function tiles(t: ClimateTiles, rand: () => number) {
     wetness[i] = r + t.csample(cl.wet, t.hx[i], t.hy[i]) + C.noise * t.hm[i];
   }
   moisture(t.land, wetness, t.hm, t.hm);
-  return { wind: dir, rain };
+  return { wind: dir, rain, shelter: shelter(t, dir) };
 }
 
-export { CLIMATE, wind, drainage, catchment, erode, pond, shape, rainfall, climate, moisture, tiles };
+export { CLIMATE, wind, drainage, catchment, erode, pond, shape, rainfall, climate, moisture, shelter, tiles };

@@ -257,8 +257,8 @@ function* generate(seed: number, opt: GenOptions = {}) {
     hp = new Float32Array(N);
   for (let i = 0; i < N; i++) if (!water[i]) landIdx.push(i);
   // moisture, noise so far, is dealt out again by the rain of the seed's wind (gen/climate)
-  const { wind, rain } = M_gen_climate.tiles(
-    { elev, CW, CH, csample, hx, hy, hm, N, land: landIdx },
+  const climate = M_gen_climate.tiles(
+    { elev, CW, CH, csample, hx, hy, hm, N, land: landIdx, HW, STEP },
     mulberry32(seed ^ 0xc11a7e),
   );
   landIdx
@@ -380,8 +380,9 @@ function* generate(seed: number, opt: GenOptions = {}) {
   // @notstock w.hx, w.hy: the generated world
   // @state w.he,hp,hm: Float32Array per tile; elevation (<=0 water), land elevation rank 0..1, moisture 0..1
   // @notstock w.he, w.hp, w.hm: the generated world
-  // @state w.wind,rain: [x, y], Float32Array per tile; the way the seed's wind blows (unit vector), a land tile's rain 0..1 (gen/climate)
-  // @notstock w.wind, w.rain: the generated world
+  // @state w.wind,rain,shelter: [x, y], Float32Array, Float32Array per tile; the way the seed's wind blows (unit vector), a land tile's
+  //   rain 0..1, and its shelter from that wind, 0 (full wind) to 1 (deep lee; gen/climate shelter); rain and shelter are 0 on water
+  // @notstock w.wind, w.rain, w.shelter: the generated world
   // @state w.biome: Uint8Array per tile; B.* code
   // @notstock w.biome: the generated world
   // @state w.water,ocean: Uint8Array per tile; 1 = water, 1 = open sea (0 for lakes)
@@ -422,8 +423,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     he,
     hp,
     hm,
-    wind,
-    rain,
+    ...climate,
     biome,
     water,
     ocean,
