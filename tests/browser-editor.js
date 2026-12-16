@@ -96,9 +96,22 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const a = await world();
   if (a.run || !a.demo || a.cols !== 180 || a.rows !== 130 || a.rr !== 7 || Math.abs(a.land - 0.36) > 0.02)
     fail(`the first world: ${JSON.stringify(a)}`);
-  for (const sel of ['#u2Top', '#u2Bottom', '#u2Dock']) {
+  for (const sel of ['#u2Top', '#u2Dock', '#u2Mode', '#u2PlanBtn']) {
     if (await page.locator(sel).first().isVisible()) fail(`${sel} of the game shows in the editor`);
   }
+  // the game's lens corner alone shows (Kim, 16 Dec 2026): the overlays that need no run, and the editor's own Biomes
+  if (!(await page.locator('#u2LensBtn').isVisible())) fail('the lens corner does not show in the editor');
+  await page.click('#u2LensBtn');
+  const edLenses = await page.$$eval('#u2Lenses [data-u2lens]', (bs) => bs.map((b) => b.dataset.u2lens));
+  for (const k of ['', 'biomemap', 'reach'])
+    if (!edLenses.includes(k)) fail(`the editor's lenses lack ${k}: ${edLenses}`);
+  for (const k of ['land', 'yields', 'walks'])
+    if (edLenses.includes(k)) fail(`the editor offers ${k}, which needs a run`);
+  await page.click('#u2Lenses [data-u2lens="biomemap"]');
+  await page.waitForTimeout(1200);
+  if (!(await page.locator('#u2KeyBtn').isVisible())) fail('the Biomes overlay shows no key');
+  await page.click('#u2LensBtn');
+  await page.click('#u2Lenses [data-u2lens=""]');
   const menu = await page.locator('#edMenu').boundingBox(),
     side = await page.locator('#edGen').boundingBox();
   if (!menu || menu.x + menu.width < 1280 - 40 || menu.y > 40)

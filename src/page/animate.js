@@ -356,7 +356,10 @@ function updateClock() {
 let begunHour = -1,
   begunKey = '';
 function updateSettlement(dt) {
-  if (!st) return;
+  if (!st) {
+    if (w) refreshOverlays(); // a world with no run, the archipelago editor's: its overlays still follow the brush and the zoom
+    return;
+  }
   if (!simulationAway()) advanceSimulation(dt);
   updateClock();
   // a staked site whose work has just begun: its ground is drawn cleared (page/settlement), read once a game hour
