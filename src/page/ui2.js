@@ -46,6 +46,7 @@ function u2Fold(which) {
   if (which === 'dec' || (which === null && st)) renderDec();
 }
 let u2 = null, // the shell's elements, by name
+  u2Editing = false, // the archipelago editor is on the stage: the shell shows its lens corner alone (page/editor)
   u2Clock = -1,
   u2Pace = '';
 // ---- marks on the land ----
@@ -236,7 +237,16 @@ function u2Init() {
 // Each frame (page/frame): the date and the speed pressed, written only when they change.
 function u2Frame() {
   if (!u2) return;
-  const live = u2Live();
+  const editing = edLensOn(),
+    live = u2Live() || editing;
+  if (editing !== u2Editing) {
+    // an overlay of the one place only is put away on the way to the other
+    const L = overlayOn && U2_LENSES.find((l) => l.k === overlayOn.id);
+    if (L && (editing ? !(L.ed || L.edOnly) : L.edOnly)) chooseOverlay(null);
+    u2Editing = editing;
+    u2.u2.classList.toggle('ed', editing);
+    u2Fold(null);
+  }
   if (live !== u2Shown) {
     u2Shown = live;
     document.body.classList.toggle('ui2', live);
@@ -251,7 +261,7 @@ function u2Frame() {
   // the portrait under the calendar (Kim): a played pawn's, put away while the year is unfolded over it
   u2.facewrap.hidden = u2.dock.hidden || !u2.calp.hidden || !u2.decp.hidden;
   // watching (nobody played): the calendar, the speed, the menu and the lenses; the modes are a played pawn's
-  u2.bottom.hidden = !playing || !u2.welcome.hidden;
+  u2.bottom.hidden = editing ? false : !playing || !u2.welcome.hidden;
   u2.mode.parentElement.hidden = u2.planbtn.parentElement.hidden = played() < 0;
   if (u2.dock.hidden) {
     u2.sheet.hidden = u2.acol.hidden = u2.season.hidden = u2.decwrap.hidden = true;
