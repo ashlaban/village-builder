@@ -5859,7 +5859,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   padding-bottom: 8px;
 }
 .u2 .u2-keystrip:has(small.word) > b {
-  align-self: center;
+  align-self: flex-end;
 }
 .u2 .u2-keyp {
   position: absolute;
