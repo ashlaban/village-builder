@@ -11,12 +11,14 @@ import { minHeap } from './rivers.ts';
 // smoothed `smooth` times; where the ground falls it drops `lee` less. `spread`: how sharply the load follows the wind's own line.
 // Moisture: rain between its 2nd and 98th percentile on land is 0 to 1; a valley floor adds up to `valley` by the log of its catchment
 // of rain, counted from `valleyFrom` cells of the wettest rain; `noise` of the generator's old moisture noise keeps the land patchy.
-// Shelter: how much the relief breaks the seed's wind at a tile, 0 (the full wind) to 1 (the lee of a steep rise). From each land tile the
-// ground is read against the wind, at every coarse step out to `shelterReach` hex widths, along the wind's line and `shelterFan` radians
-// to either side of it; along each line, the steepest rise of the ground over the tile (height gained per hex width away; sea counts as
-// height 0) is its shelter there, and the tile's is the mean of the three lines, `shelterFull` of rise counting as full shelter. A
-// windward slope, a crest or a shore open to the sea upwind has none. Static: the relief only, as generated; trees, which change in
-// play, are not in it.
+// Shelter: how much the relief breaks the seed's wind at a tile, 0 (the full wind) to 1 (close behind a rise). Measured as on a
+// windbreak (USDA/NRCS: wind clearly slowed to about 10 times the barrier's height downwind, about half at 5 times, measurably to 30):
+// from each land tile the ground is read against the wind, at every coarse step out to `shelterReach` hexes (30 times the highest land),
+// along the wind's line and `shelterFan` radians to either side of it. Along each line the rise that lies fewest of its own heights away
+// (height over the tile, sea at 0, over the distance) gives the line's shelter: 1 at `shelterNear` heights, falling with the log of the
+// distance to 0 at `shelterFar`; the tile's is the mean of the three lines. Heights read w.he 1 as `metres` (gen/water WATERTABLE), a
+// hex as `hexMetres` across (design, Units and scales). A windward slope, a crest or a shore open to the sea upwind has none. Static:
+// the relief only, as generated; trees, which change in play, are not in it.
 // Lakes: where a basin has no way down to the sea its water ponds to the level of its lowest rim. Land more than `pondDepth` under that
 // level, in a patch of `pondCells` cells or more, becomes lake (bed at -`pondBed`); a shallower or smaller hollow stays land, and so does
 // one that would stand above `pondHigh`: water lies at sea level in this world, so a lake in the hills would sit in a pit.
@@ -41,9 +43,12 @@ const CLIMATE = {
   valleyFrom: 150,
   valleyMost: 1.5,
   noise: 0.25,
-  shelterReach: 4,
+  shelterReach: 24,
   shelterFan: 0.26,
-  shelterFull: 0.08,
+  shelterNear: 2,
+  shelterFar: 30,
+  metres: 120,
+  hexMetres: 150,
 };
 const DX = [1, 1, 0, -1, -1, -1, 0, 1],
   DY = [0, -1, -1, -1, 0, 1, 1, 1],
@@ -350,15 +355,17 @@ function shelter(t: ClimateTiles & { STEP: number }, dir: number[]) {
       z0 = Math.max(0, t.csample(t.elev, x, y));
     let sum = 0;
     for (const [ux, uy] of lines) {
-      let best = 0;
+      let best = 0; // the steepest rise, in metres a metre
       for (let k = 1; k <= steps; k++) {
         const d = k * t.STEP,
-          rise = (Math.max(0, t.csample(t.elev, x + ux * d, y + uy * d)) - z0) / (d / t.HW);
+          rise =
+            ((Math.max(0, t.csample(t.elev, x + ux * d, y + uy * d)) - z0) * C.metres) / ((d / t.HW) * C.hexMetres);
         if (rise > best) best = rise;
       }
-      sum += best;
+      if (best > 0)
+        sum += Math.min(1, Math.max(0, Math.log(C.shelterFar * best) / Math.log(C.shelterFar / C.shelterNear)));
     }
-    out[i] = Math.min(1, sum / lines.length / C.shelterFull);
+    out[i] = sum / lines.length;
   }
   return out;
 }

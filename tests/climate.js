@@ -142,10 +142,11 @@ const lee = (dir) => {
 const shE = lee([1, 0]),
   shW = lee([-1, 0]);
 check(
-  side(shE, 42, 50) > 0.5 && side(shE, 30, 39) === 0,
+  side(shE, 42, 50) > 0.2 && side(shE, 30, 39) === 0,
   `wind to the east: shelter ${side(shE, 42, 50).toFixed(2)} behind the crest, ${side(shE, 30, 39).toFixed(2)} on its face`,
 );
-check(side(shW, 30, 38) > 0.5 && side(shW, 41, 50) === 0, 'wind to the west: the west slope is the lee');
+check(side(shW, 30, 38) > 0.2 && side(shW, 41, 50) === 0, 'wind to the west: the west slope is the lee');
+check(C.CLIMATE.metres === VB['gen/water'].WATERTABLE.metres, 'shelter and the water table read heights alike');
 check(
   shE.every((v, k) => v >= 0 && v <= 1 && (ridge[k] > 0 || v === 0)),
   'shelter is out of 0..1, or on water',
