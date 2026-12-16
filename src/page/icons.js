@@ -99,6 +99,9 @@ const ICON = {
     ICON_STROKE,
   ),
   menu: svgIcon(20, 20, '<path d="M3 5.5h14M3 10h14M3 14.5h14"/>', ICON_STROKE),
+  // the archipelago editor's Undo and Redo (page/editor): an arrow that turns back, and one that turns on
+  undo: svgIcon(20, 20, '<path d="M7.5 4.5L4 8l3.5 3.5"/><path d="M4 8h8a4.5 4.5 0 0 1 0 9H8"/>', ICON_STROKE),
+  redo: svgIcon(20, 20, '<path d="M12.5 4.5L16 8l-3.5 3.5"/><path d="M16 8H8a4.5 4.5 0 0 0 0 9h4"/>', ICON_STROKE),
   pawn: svgIcon(
     20,
     20,
@@ -238,6 +241,8 @@ const ICON_STEN = {
   bell: '<path d="M6 16.5v-6a6 6 0 0 1 12 0v6l2 2H4z"/><circle cx="12" cy="20.8" r="1.6"/>',
   minimap: '<path d="M3 6l6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5z"/><path class="c" d="M9 3.5V18M15 6v14.5"/>',
   close: '<path class="l" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  undo: '<path d="M2.5 9L9 3.5v11z"/><path class="l" d="M8.5 9H15a5 5 0 0 1 0 10h-5"/>',
+  redo: '<path d="M21.5 9L15 3.5v11z"/><path class="l" d="M15.5 9H9a5 5 0 0 0 0 10h5"/>',
   chevron: '<path class="l" d="M5.5 9l6.5 6.5L18.5 9"/>',
   // the stencils the icon review found missing (12 Dec 2026): the Decisions' signpost; the Walks mode's footprints
   signpost:

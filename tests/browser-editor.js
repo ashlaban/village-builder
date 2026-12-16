@@ -4,7 +4,7 @@
 // changed form is said to be changed, and Regenerate raises the world it asks for; Main menu goes back, and a game that was open comes back
 // with it; the terrain brush lays ground cover and deposits on the land, and Regenerate asks before it clears them; Play starts a game on
 // the world shown, with what was painted, settled as chosen, which cannot be saved yet; placed by hand, a village and a household are laid at
-// once and stand still, Play waits for something placed and begins on what is placed. Runs in verify only.
+// once and stand still, Undo and Redo take back and lay again one step at a time, Esc puts a tool down before it opens the main menu, Play waits for something placed and begins on what is placed. Runs in verify only.
 const { builtPage, mainMenu } = require('./lib/page');
 const { chromium } = require('playwright'),
   fs = require('fs'),
@@ -209,6 +209,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click(`#edBrushes [data-cover="${SNOW}"]`);
   await page.locator('#edBrushSize').fill('1');
   const camWas = await page.evaluate(() => ({ ...window.__ed.cam }));
+  const was = await page.evaluate((i) => ({ b: window.__ed.w.biome[i], d: window.__ed.w.deposit[i] }), at.i);
   await page.mouse.move(at.x, at.y);
   await page.mouse.down();
   await page.mouse.move(at.x + at.step * 3, at.y, { steps: 3 });
@@ -246,6 +247,39 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     fail(`the deposit brush: ${JSON.stringify(ore)}`);
   if (!/Ground cover on \d+ tiles, deposits on 1 tile\./.test(await page.locator('#edPainted').innerText()))
     fail(`painted: ${await page.locator('#edPainted').innerText()}`);
+  // Undo takes back one step at a time, the deposit laid and then the whole stroke; Redo lays them again (Kim, 16 Dec 2026)
+  const tileIs = (b, d) =>
+    page
+      .waitForFunction(([i, b, d]) => window.__ed.w.biome[i] === b && window.__ed.w.deposit[i] === d, [at.i, b, d], {
+        timeout: 30000,
+      })
+      .then(
+        () => true,
+        () => false,
+      );
+  await page.keyboard.press('Control+z');
+  if (!(await tileIs(SNOW, was.d))) fail('Undo did not take back the deposit laid');
+  await page.click('#edUndo');
+  if (!(await tileIs(was.b, was.d))) fail('Undo did not take back the stroke of the brush');
+  if ((await page.evaluate((i) => window.__ed.w.biome[i + 3], at.i)) === SNOW) fail('Undo left part of the stroke');
+  await fresh('after Undo');
+  await page.click('#edRedo');
+  await page.keyboard.press('Control+Shift+z');
+  if (!(await tileIs(SNOW, IRON))) fail('Redo did not lay the stroke and the deposit again');
+  if (!(await page.locator('#edRedo').isDisabled())) fail('Redo is offered with nothing undone');
+  // Esc, one rule for the editor's tools: it puts down the brush held; with none, Esc is the main menu, and Esc there comes back
+  await page.keyboard.press('Escape');
+  if ((await page.getAttribute('#edBrushes [data-brush="none"]', 'aria-pressed')) !== 'true')
+    fail('Esc did not put the brush down');
+  if (await page.locator('#editor').isHidden()) fail('Esc with a brush held left the editor');
+  await page.keyboard.press('Escape');
+  await landing();
+  if (await page.locator('#landEdBack').isHidden())
+    fail('the main menu opened from the editor offers no Back to editor');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(
+    () => !document.getElementById('editor').hidden && document.getElementById('landing').hidden,
+  );
   // with no brush the map is dragged again; Regenerate asks once before it clears what is painted
   await page.click('#edBrushes [data-brush="none"]');
   await page.mouse.move(700, 400);
@@ -428,6 +462,18 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const v2 = await placed();
   if (v2.villages !== 1 || v2.farms !== v1.farms + 1)
     fail(`a household placed near a village is not of it: ${JSON.stringify(v2)}`);
+  // a place is one step: Undo takes the household away, Redo lays it again
+  const farmsAre = (n) =>
+    page
+      .waitForFunction((n) => window.__ed.st && window.__ed.st.farmsteads.length === n, n, { timeout: 30000 })
+      .then(
+        () => true,
+        () => false,
+      );
+  await page.click('#edUndo');
+  if (!(await farmsAre(v1.farms))) fail('Undo did not take back the household placed');
+  await page.click('#edRedo');
+  if (!(await farmsAre(v2.farms))) fail('Redo did not lay the household again');
   await fresh('after the places are laid again on the world restored');
   // a field by the household; a road found from the green to the house, worn as a lane where nothing is built; each button has its icon
   const extra = () =>
