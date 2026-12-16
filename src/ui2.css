@@ -5837,6 +5837,18 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   font: 700 11px/16px var(--body);
   white-space: nowrap;
 }
+/* a word for a colour (a qualitative key: strong, lee) runs upwards under its swatch; the strip grows to hold the longest */
+.u2-ksw small.word {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 10px;
+  line-height: 18px;
+  padding-top: 3px;
+}
+.u2 .u2-keystrip:has(small.word) {
+  height: auto;
+  padding-bottom: 6px;
+}
 .u2 .u2-keyp {
   position: absolute;
   right: 0;
