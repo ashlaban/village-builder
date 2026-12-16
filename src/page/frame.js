@@ -73,8 +73,9 @@ const onFrame = (tk) => {
       c.spr.x += c.vx * dt;
       c.spr.y += c.vy * dt;
     }
-    const hw = c.spr.width / 2;
-    if (c.spr.x - hw > w.W + 200 * w.KS) c.spr.x = -hw - 200 * w.KS;
+    const hw = c.spr.width / 2,
+      past = seaPast(w) / 2 + 200 * w.KS;
+    if (c.spr.x - hw > w.W + past) c.spr.x = -hw - past;
     c.sh.x = c.spr.x + 120 * w.KS;
     c.sh.y = c.spr.y + 90 * w.KS;
   }
