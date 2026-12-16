@@ -35,9 +35,13 @@ function edRead() {
     rows: Number($('edRows').value),
     land: Number($('edLand').value),
     region: Number($('edRegion').value),
+    water: 0,
+    wind: 0,
   };
 }
 const edSame = (a, b) => !!a && !!b && ['seed', 'cols', 'rows', 'land', 'region'].every((k) => a[k] === b[k]);
+// the same land: the same parameters, and the same passes of erosion laid on it (the Terrain tool's Erosion)
+const edSameLand = (a, b) => edSame(a, b) && (a.water || 0) === (b.water || 0) && (a.wind || 0) === (b.wind || 0);
 // The read-outs beside the controls, and whether the form still shows the world on the stage.
 function edEcho() {
   const rr = Number($('edRegion').value),
@@ -102,6 +106,7 @@ function edBusy(on, p) {
   $('edGo').disabled = $('edMenu').disabled = $('edReset').disabled = on;
   edSettleEcho();
   edUndoEcho();
+  edErosionEcho();
   $('edBar').hidden = !on;
   $('edBarFill').style.width = `${((p || 0) * 100).toFixed(1)}%`;
   if (on) {
@@ -157,7 +162,13 @@ function edRaise(again) {
     try {
       await frame();
       await frame();
-      const opt = { cols: p.cols, rows: p.rows, landFrac: p.land / 100, regionRadius: p.region };
+      const opt = {
+        cols: p.cols,
+        rows: p.rows,
+        landFrac: p.land / 100,
+        regionRadius: p.region,
+        erosion: { water: p.water || 0, wind: p.wind || 0 },
+      };
       const wd = await drive(G.generate(p.seed, opt), (x) => {
         $('edBarFill').style.width = `${(x * 60).toFixed(1)}%`;
       });
@@ -255,6 +266,7 @@ function edPlay() {
     rows: p.rows,
     landFrac: p.land / 100,
     regionRadius: p.region,
+    erosion: { water: p.water || 0, wind: p.wind || 0 },
     apply: edApply,
     places: edManual() ? edit.places.map((x) => ({ ...x })) : null,
   });
@@ -294,7 +306,7 @@ function edDropTool() {
 }
 // ---- Undo and Redo ----
 // A step is all that one press did: a stroke of the brush, a place laid (with whatever its laying took away or cleared), Clear
-// painted, Clear placed, Regenerate. What the editor holds is its parameters, what is painted and what is placed (the world is
+// painted, Clear placed, Regenerate, a pass of erosion. What the editor holds is its parameters, what is painted and what is placed (the world is
 // raised and painted from them), so a step is kept as that state before it; Undo puts the state back, and Redo the one undone.
 const ED_STEPS = 200; // steps kept to undo
 const edUndos = [],
@@ -308,7 +320,7 @@ const edState = () => ({
 });
 const edSameMap = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
 const edSameState = (a, b) =>
-  (a.p === b.p || edSame(a.p, b.p)) &&
+  (a.p === b.p || edSameLand(a.p, b.p)) &&
   edSameMap(a.cover, b.cover) &&
   edSameMap(a.deposit, b.deposit) &&
   JSON.stringify(a.places) === JSON.stringify(b.places);
@@ -349,7 +361,7 @@ function edStep(back) {
   edit.cover = new Map(s.cover);
   edit.deposit = new Map(s.deposit);
   edit.places = structuredClone(s.places);
-  if (!edSame(s.p, edit.p)) {
+  if (!edSameLand(s.p, edit.p)) {
     edFill(s.p);
     edRaise(s.p);
     return;
@@ -370,6 +382,27 @@ function edStep(back) {
     edEcho();
     edUndoEcho();
   });
+}
+// ---- erosion ----
+// The Terrain tool's Erosion: a press lays one more pass of running water (gen/climate erode) or of the seed's wind (windErode) on the
+// relief, and the land is raised again from it, with what is painted and placed laid on it as it is after a game. The passes are of the
+// land's parameters (edit.p water, wind): Play raises the same, and Regenerate begins again with none.
+function edErode(kind) {
+  if (!edit || !edit.wd || edit.busy || !edit.p) return;
+  if (edAt) edStroke(0, 0, null);
+  edBegin();
+  edRaise({ ...edit.p, [kind]: (edit.p[kind] || 0) + 1 });
+}
+function edErosionEcho() {
+  const p = edit && edit.p,
+    n = (k) => `${k} ${k === 1 ? 'pass' : 'passes'}`,
+    wa = (p && p.water) || 0,
+    wi = (p && p.wind) || 0;
+  $('edErosion').textContent =
+    wa + wi
+      ? [wa ? `Water: ${n(wa)}` : '', wi ? `Wind: ${n(wi)}` : ''].filter(Boolean).join(', ') + '.'
+      : 'Each press wears the land once more, and raises it again with what you painted and placed.';
+  for (const id of ['edWater', 'edWind']) $(id).toggleAttribute('disabled', !edit || edit.busy || !edit.wd);
 }
 // ---- the terrain brush ----
 // A brush lays a ground cover or a deposit on the land tiles under it, as the pointer is dragged over the map (page/input, mapBrush);
@@ -581,6 +614,8 @@ $('edReset').addEventListener('click', () => {
 });
 $('edPlay').addEventListener('click', () => edPlay());
 $('edUndo').addEventListener('click', () => edStep(true));
+$('edWater').addEventListener('click', () => edErode('water'));
+$('edWind').addEventListener('click', () => edErode('wind'));
 $('edRedo').addEventListener('click', () => edStep(false));
 $('landEdBack').addEventListener('click', () => openEditor());
 $('edTools').addEventListener('click', (e) => {
