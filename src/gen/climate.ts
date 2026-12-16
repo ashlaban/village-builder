@@ -61,7 +61,7 @@ const CLIMATE = {
   shelterFar: 30,
   metres: 120,
   hexMetres: 150,
-  layer: 600,
+  layer: 150,
   flowCell: 3,
   flowMost: 3,
   windSpeed: 6,
