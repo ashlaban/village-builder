@@ -48,6 +48,7 @@ const DEMO = {
 };
 function showLanding() {
   $('landBack').hidden = $('gameInfo').hidden = !w || demo; // the open game: its name, its map and settings, at the menu's top left (VB-338)
+  $('landEdBack').hidden = !edLeft; // opened from the archipelago editor (page/editor), which a game raised or loaded drops
   $('landLoad').textContent = !w || demo ? 'Load archipelago' : 'Saves'; // with a game open, it can be saved there too
   $('genScreen').hidden = true;
   $('landing').hidden = false;

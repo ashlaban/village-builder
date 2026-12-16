@@ -4,10 +4,11 @@
 // world is raised from the form on Regenerate, never while a control moves. `edit.p` holds the parameters of the world raised, so
 // the panel can say when the form has moved on from it. It is page state, as the showcase island is: never saved, and no game.
 const ED = { size: 's', land: 36, region: 7, cols: [40, 400], rows: [30, 300] };
-// edit: { p: {seed, cols, rows, land, region} of the world raised, wd, painted, busy, cover, deposit, armed, places, kept, sim }; cover and
+// edit: { p: {seed, cols, rows, land, region} of the world raised, wd, painted, busy, cover, deposit, armed, places, base, kept, sim }; cover and
 // deposit: what the terrain brush painted, Maps of tile to biome and to deposit code, laid again on that land whenever it is raised anew
 // (edApply). places: what the Settlement tool placed, in order, each {village: tile, farms} or {farm: tile} (Sim.seed's manual scenario).
-// kept: the world's arrays as raised and painted, with no run (gen/cover, keep); sim: the run seeded on it from the places, the picture
+// base: the world's arrays as raised, before anything is painted (Undo paints again from it); kept: the world's arrays as raised and
+// painted, with no run (gen/cover, keep); sim: the run seeded on it from the places, the picture
 // of what is placed, which never advances (`still`). The world is put back to `kept` before it is painted or seeded again.
 let edit = null;
 const editorOpen = () => !$('editor').hidden;
@@ -100,6 +101,7 @@ function edBusy(on, p) {
   edit.busy = on;
   $('edGo').disabled = $('edMenu').disabled = $('edReset').disabled = on;
   edSettleEcho();
+  edUndoEcho();
   $('edBar').hidden = !on;
   $('edBarFill').style.width = `${((p || 0) * 100).toFixed(1)}%`;
   if (on) {
@@ -149,6 +151,7 @@ function edRaise(again) {
     return;
   }
   $('edMsg').hidden = true;
+  if (!again) edBegin(); // Regenerate is one step to undo; raised again (Undo, Clear painted, after a game) the step is its caller's
   edBusy(true, 0);
   onStage(async () => {
     try {
@@ -159,6 +162,7 @@ function edRaise(again) {
         $('edBarFill').style.width = `${(x * 60).toFixed(1)}%`;
       });
       if (!edit) return;
+      const base = VB['gen/cover'].keep(wd);
       if (again) edApply(wd);
       else {
         edit.cover.clear();
@@ -174,11 +178,14 @@ function edRaise(again) {
       edit.p = p;
       edit.wd = wd;
       edit.painted = painted;
+      edit.base = base;
       edit.kept = kept;
       edit.sim = sim;
       edStale.clear();
       if (editorOpen()) await edShow(first);
+      edCommit();
     } catch (e) {
+      edBefore = null;
       console.warn('The land could not be raised', e);
       $('edMsg').hidden = false;
       $('edMsg').textContent = 'This land could not be raised. Try another seed or other settings.';
@@ -209,6 +216,8 @@ function openEditor(msg) {
   loader.classList.add('done');
   $('edMsg').hidden = !msg;
   $('edMsg').textContent = msg || '';
+  edLeft = false;
+  $('landEdBack').hidden = true;
   if (!edit) {
     edit = {
       p: null,
@@ -219,6 +228,7 @@ function openEditor(msg) {
       deposit: new Map(),
       armed: false,
       places: [],
+      base: null,
       kept: null,
       sim: null,
     };
@@ -254,6 +264,7 @@ function closeEditor() {
   if (!editorOpen() || (edit && edit.busy)) return;
   $('editor').hidden = true;
   document.body.classList.remove('editing');
+  edLeft = true; // the main menu's Back to editor, and its Esc, come back here
   sel = -1;
   hoverDirty = true;
   edHoldBrush();
@@ -261,6 +272,103 @@ function closeEditor() {
   onStage(async () => {
     if (aside && !editorOpen()) await restoreAside();
     if (!editorOpen() && $('genScreen').hidden && !building) showLanding();
+  });
+}
+// ---- Esc ----
+// One rule for every tool of the editor (Kim, 16 Dec 2026): Esc puts down the tool that holds the map's presses (page/input's
+// mapBrush: a terrain brush, or a Settlement tool), a stroke or a road under way ending with it; with none held, Esc is the Main
+// menu, and on that menu Esc comes back here (page/input). True if a tool was put down.
+let edLeft = false; // the main menu was opened from the editor, which Back to editor and Esc on that menu reopen
+function edDropTool() {
+  if (!editorOpen() || !mapBrush) return false;
+  if (edAt) edStroke(0, 0, null); // a stroke under way ends as if the pointer were lifted
+  edBrush = null;
+  edPlace = null;
+  edWay = null;
+  edFrom = -1;
+  $('edPlaceMsg').hidden = true;
+  edHoldBrush();
+  edWays();
+  edSettleEcho();
+  return true;
+}
+// ---- Undo and Redo ----
+// A step is all that one press did: a stroke of the brush, a place laid (with whatever its laying took away or cleared), Clear
+// painted, Clear placed, Regenerate. What the editor holds is its parameters, what is painted and what is placed (the world is
+// raised and painted from them), so a step is kept as that state before it; Undo puts the state back, and Redo the one undone.
+const ED_STEPS = 200; // steps kept to undo
+const edUndos = [],
+  edRedos = [];
+let edBefore = null; // the state before the step under way
+const edState = () => ({
+  p: edit.p ? { ...edit.p } : null,
+  cover: new Map(edit.cover),
+  deposit: new Map(edit.deposit),
+  places: structuredClone(edit.places),
+});
+const edSameMap = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
+const edSameState = (a, b) =>
+  (a.p === b.p || edSame(a.p, b.p)) &&
+  edSameMap(a.cover, b.cover) &&
+  edSameMap(a.deposit, b.deposit) &&
+  JSON.stringify(a.places) === JSON.stringify(b.places);
+function edBegin() {
+  if (edit) edBefore = edState();
+}
+// The step under way is done: kept to undo if it changed anything, and what was undone can no longer be redone.
+function edCommit() {
+  const was = edBefore;
+  edBefore = null;
+  if (!was || !edit || edSameState(was, edState())) return;
+  edUndos.push(was);
+  if (edUndos.length > ED_STEPS) edUndos.shift();
+  edRedos.length = 0;
+  edUndoEcho();
+}
+function edUndoEcho() {
+  const busy = !edit || edit.busy || !edit.wd;
+  $('edUndo').toggleAttribute('disabled', busy || !edUndos.length);
+  $('edRedo').toggleAttribute('disabled', busy || !edRedos.length);
+}
+// Undo (back) or Redo: the state put back. Another land is raised again, with what was painted and placed on it; on the same land,
+// it is painted again from the land as raised, and what is placed laid again.
+function edStep(back) {
+  if (!edit || !edit.wd || edit.busy || w !== edit.wd) return;
+  const from = back ? edUndos : edRedos,
+    to = back ? edRedos : edUndos;
+  if (!from.length) return;
+  if (edAt) edStroke(0, 0, null);
+  const s = from.pop(),
+    wd = edit.wd;
+  to.push(edState());
+  edBefore = null;
+  edit.armed = false;
+  $('edGo').textContent = 'Regenerate';
+  const tiles = new Set([...edit.cover.keys(), ...s.cover.keys()]),
+    deposits = edit.deposit.size + s.deposit.size > 0;
+  edit.cover = new Map(s.cover);
+  edit.deposit = new Map(s.deposit);
+  edit.places = structuredClone(s.places);
+  if (!edSame(s.p, edit.p)) {
+    edFill(s.p);
+    edRaise(s.p);
+    return;
+  }
+  if (edit.sim) edUnseat();
+  VB['gen/cover'].restore(wd, edit.base);
+  dropPaint(wd);
+  edApply(wd);
+  edit.kept = VB['gen/cover'].keep(wd);
+  for (const t of tiles) edStale.add(t);
+  if (deposits) {
+    groundFor = null;
+    drawGround();
+  }
+  edRelay().then(() => {
+    edFacts();
+    edPaintedEcho();
+    edEcho();
+    edUndoEcho();
   });
 }
 // ---- the terrain brush ----
@@ -359,6 +467,7 @@ function edStroke(sx, sy, first) {
   if (!edit || !edit.wd || edit.busy || w !== edit.wd || !edBrush) return;
   const wd = edit.wd;
   if (first === null) {
+    const had = edit.places.length; // what is placed stands again, on the land as it is now; a place left with no room is gone
     if (edStruck) {
       if (edBrush.deposit !== undefined) Geo.reveins(wd);
       edit.kept = VB['gen/cover'].keep(wd); // the land as painted, still with no run on it
@@ -367,18 +476,20 @@ function edStroke(sx, sy, first) {
       edPaintedEcho();
       edEcho();
     }
+    const struck = edStruck;
     edAt = null;
     edStruck = 0;
     edFar.clear();
-    const had = edit.places.length; // what is placed stands again, on the land as it is now; a place left with no room is gone
-    if (edManual() && had) {
+    if (struck && edManual() && had) {
       edRelay().then(() => {
         if (edit && edit.places.length < had)
           $('edBrushNote').textContent = 'What was placed there no longer had room, and was taken away.';
+        edCommit(); // the stroke, and the places it left with no room, are one step
       });
-    }
+    } else edCommit();
     return;
   }
+  if (first) edBegin();
   if (first && edit.sim) edUnseat(); // the land is painted with no run on it
   const [x, y] = toWorld(sx, sy),
     from = first || !edAt ? [x, y] : edAt,
@@ -430,11 +541,14 @@ function edApply(wd) {
 function dropEditor() {
   $('editor').hidden = true;
   document.body.classList.remove('editing');
+  edLeft = false;
+  $('landEdBack').hidden = true;
   edHoldBrush();
   edWayG.clear();
   if (edit) {
     edit.wd = null;
     edit.painted = null;
+    edit.base = null;
     edit.kept = null;
     edit.sim = null;
   }
@@ -466,6 +580,9 @@ $('edReset').addEventListener('click', () => {
   });
 });
 $('edPlay').addEventListener('click', () => edPlay());
+$('edUndo').addEventListener('click', () => edStep(true));
+$('edRedo').addEventListener('click', () => edStep(false));
+$('landEdBack').addEventListener('click', () => openEditor());
 $('edTools').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tool]');
   if (b) edOpenTool(b.dataset.tool === edTool ? null : b.dataset.tool);
@@ -487,6 +604,7 @@ $('edBrushSize').addEventListener('input', edBrushList);
 // the land as it was raised: the same parameters once more, with nothing laid on it
 $('edUnpaint').addEventListener('click', () => {
   if (edit && !edit.busy && edit.p) {
+    edBegin();
     edit.cover.clear();
     edit.deposit.clear();
     edRaise(edit.p);

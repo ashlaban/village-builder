@@ -102,6 +102,7 @@ async function edPlaceAt(sx, sy, first) {
     t = loc(x, y, [0, 0]),
     n = edit.places.length,
     steps = VB['sim/hex'].hexSteps;
+  if (first === true) edBegin(); // a press, or a road's drag, is one step to undo (page/editor)
   if (edPlace === 'way') {
     // drawn: the tiles the drag passes, each a neighbour of the last
     if (first === true) edWay = [];
@@ -171,6 +172,7 @@ async function edPlaceAt(sx, sy, first) {
   }
   const was = edPlace;
   await edRelay();
+  edCommit();
   const msg = was !== 'remove' && edit.places.length <= n ? ED_NO_ROOM[was] : '';
   $('edPlaceMsg').hidden = !msg;
   $('edPlaceMsg').textContent = msg;
@@ -251,8 +253,9 @@ for (const b of $('edPlaces').querySelectorAll('[data-ico]'))
 $('edFarms').addEventListener('input', edSettleEcho);
 $('edUnplace').addEventListener('click', () => {
   if (edit && !edit.busy && edit.places.length) {
+    edBegin();
     edit.places = [];
-    edRelay();
+    edRelay().then(edCommit);
   }
 });
 edSettleEcho();
