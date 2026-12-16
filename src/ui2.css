@@ -5837,17 +5837,29 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   font: 700 11px/16px var(--body);
   white-space: nowrap;
 }
-/* a word for a colour (a qualitative key: strong, lee) runs upwards under its swatch; the strip grows to hold the longest */
+/* a word for a colour (a qualitative key: strong, lee) runs upwards above its swatch, centred on it, a little space under the strip */
+.u2-ksw:has(small.word) {
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+}
 .u2-ksw small.word {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   font-size: 10px;
   line-height: 18px;
-  padding-top: 3px;
+  width: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 5px 0 0; /* turned half round: the space shows under the word, above the swatch */
 }
 .u2 .u2-keystrip:has(small.word) {
   height: auto;
-  padding-bottom: 6px;
+  align-items: flex-end;
+  padding-bottom: 8px;
+}
+.u2 .u2-keystrip:has(small.word) > b {
+  align-self: center;
 }
 .u2 .u2-keyp {
   position: absolute;
