@@ -3,7 +3,26 @@
 // The parameters are the options of G.generate: the seed, the grid's columns and rows, the share of land and the regions' radius. A
 // world is raised from the form on Regenerate, never while a control moves. `edit.p` holds the parameters of the world raised, so
 // the panel can say when the form has moved on from it. It is page state, as the showcase island is: never saved, and no game.
-const ED = { size: 's', land: 36, region: 7, cols: [40, 400], rows: [30, 300] };
+const ED = { size: 's', land: 36, region: 7, start: Sim.SHOWN_DOY / 4, cols: [40, 400], rows: [30, 300] };
+// The start date: a game week of the year, 0 spring I to 11 winter III (4 game days a week; winter II by default, the game's start,
+// sim/scenarios START). It is not a parameter of the land: a change shows at once, with nothing raised again.
+const ED_SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+$('edStart').innerHTML = ED_SEASONS.flatMap((n, s) =>
+  ['I', 'II', 'III'].map((r, k) => `<option value="${3 * s + k}">${n} ${r}</option>`),
+).join('');
+// The week chosen, and setting it.
+const edStartSel = () => {
+  const s = $('edStart');
+  return s instanceof HTMLSelectElement ? s : null;
+};
+const edWeek = () => Number((edStartSel() || { value: ED.start }).value);
+const edSetWeek = (k) => {
+  const s = edStartSel();
+  if (s) s.value = String(k);
+};
+edSetWeek(ED.start);
+// The hour the editor's world is shown at (6:00 on the chosen week's first day), or null where the stage is not the editor's world.
+const edStartT = () => (editorOpen() && !!edit && !!edit.wd && w === edit.wd ? edWeek() * 4 * Sim.DAY + 6 : null);
 // edit: { p: {seed, cols, rows, land, region} of the world raised, wd, painted, busy, cover, deposit, armed, places, kept, sim }; cover and
 // deposit: what the terrain brush painted, Maps of tile to biome and to deposit code, laid again on that land whenever it is raised anew
 // (edApply). places: what the Settlement tool placed, in order, each {village: tile, farms} or {farm: tile} (Sim.seed's manual scenario).
@@ -464,6 +483,7 @@ $('edReset').addEventListener('click', () => {
     land: ED.land,
     region: ED.region,
   });
+  edSetWeek(ED.start);
 });
 $('edPlay').addEventListener('click', () => edPlay());
 $('edTools').addEventListener('click', (e) => {
