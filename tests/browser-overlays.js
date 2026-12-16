@@ -18,7 +18,7 @@ const rawHTML = builtPage().replace(
   HOOK +
     ' window.__ov = { list: () => OVERLAYS.map((o) => ({ id: o.id, key: o.key })), ' +
     'on: () => overlayOn && overlayOn.id, layers: () => OVERLAYS.filter((o) => o.layer.visible).map((o) => o.id), ' +
-    'lenses: () => U2_LENSES.map((l) => l.k), speed: () => speed, theme: (k) => setTheme(k), ' +
+    'lenses: () => u2LensList().map((l) => l.k), edOnly: () => U2_LENSES.filter((l) => l.edOnly).map((l) => l.k), speed: () => speed, theme: (k) => setTheme(k), ' +
     // VB-1581: the tile card's lines on water (page/water) for the first tile of a kind
     'water: () => { const of = (f) => { for (let i = 0; i < w.N; i++) if (f(i)) return waterLines(i); return null; }; ' +
     'return { river: of((i) => w.river[i] > 0), lake: of((i) => w.fresh[i] === 1), sea: of((i) => w.ocean[i] === 1), ' +
@@ -72,7 +72,10 @@ const shot = async (page, name) => {
         ov.some((o) => o.id === k),
         `the lens ${k} is an overlay of the registry`,
       );
-    for (const o of ov) assert(lenses.includes(o.id), `the lens corner offers every overlay: ${o.id}`);
+    // in play every overlay but the archipelago editor's own (page/ui2modes edOnly)
+    const edOnly = await page.evaluate(() => window.__ov.edOnly());
+    for (const o of ov)
+      assert(lenses.includes(o.id) !== edOnly.includes(o.id), `the lens corner offers every overlay of play: ${o.id}`);
     // the pressed lens is drawn by the frame (page/ui2modes renderModes): read a moment on
     const state = async () => {
       await page.waitForTimeout(300);
