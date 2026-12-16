@@ -22,7 +22,7 @@ const CHARS = {
   P: B.PINE,
   '^': B.HILLS,
   M: B.MOUNTAIN,
-  '*': B.SNOW,
+  '*': B.TUNDRA,
   '~': B.SEA,
   o: B.LAKE,
   ',': B.BEACH,
@@ -69,7 +69,7 @@ function tinyWorld(rows, opt = {}) {
       biome[i] = b;
       water[i] = b === B.SEA || b === B.LAKE ? 1 : 0;
       ocean[i] = b === B.SEA ? 1 : 0;
-      he[i] = water[i] ? -0.1 : b === B.HILLS ? 0.5 : b === B.MOUNTAIN || b === B.SNOW ? 0.8 : 0.2;
+      he[i] = water[i] ? -0.1 : b === B.HILLS ? 0.5 : b === B.MOUNTAIN || b === B.TUNDRA ? 0.8 : 0.2;
       hp[i] = water[i] ? 0 : he[i];
       hm[i] = b === B.MARSH ? 0.8 : b === B.HEATH ? 0.25 : 0.5;
       hrnd[i] = rand();

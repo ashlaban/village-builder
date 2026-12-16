@@ -244,7 +244,7 @@ function lay(g: WorldInMaking) {
       if (water[j]) coast[i] = 1; // on the sea or a lake
     }
   }
-  const upland = (i: number) => hp[i] > 0.76 && biome[i] !== B.SNOW; // hills, mountains and the pine woods as high
+  const upland = (i: number) => hp[i] > 0.76 && biome[i] !== B.TUNDRA; // hills, mountains and the pine woods as high
   const soil = (i: number) =>
     biome[i] === B.MEADOW ||
     biome[i] === B.FOREST ||
@@ -259,9 +259,9 @@ function lay(g: WorldInMaking) {
     (hp[i] > 0.2 && hp[i] < 0.7 ? 1 : 0) +
     (rock[i] === ROCK.LIMESTONE || rock[i] === ROCK.SANDSTONE ? 1 : 0);
   const hosts: Record<string, (i: number) => unknown> = {
-    marble: (i) => rock[i] === ROCK.LIMESTONE && hp[i] > 0.6 && biome[i] !== B.SNOW, // limestone changed by the mountain's heat
+    marble: (i) => rock[i] === ROCK.LIMESTONE && hp[i] > 0.6 && biome[i] !== B.TUNDRA, // limestone changed by the mountain's heat
     soapstone: (i) => upland(i) && (rock[i] === ROCK.GRANITE || rock[i] === ROCK.SLATE),
-    peak: (i) => hp[i] > 0.85 && biome[i] !== B.SNOW,
+    peak: (i) => hp[i] > 0.85 && biome[i] !== B.TUNDRA,
     tin: (i) => (upland(i) || biome[i] === B.HILLS) && rock[i] === ROCK.GRANITE, // granite hills as well as uplands
     upland,
     bog: (i) => biome[i] === B.MARSH || (lakeside[i] && soil(i) && hp[i] < 0.5), // marsh and the shores of lakes (myrmalm, sjömalm)

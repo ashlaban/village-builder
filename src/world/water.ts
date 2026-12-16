@@ -24,7 +24,7 @@ const FRESHES = [
 // values). payYears: the years of fetching a well's hours are spread over where a site's water is weighed (sim/water siteWater, VB-1583), and
 // within which a household's well must pay (sim/wells, VB-1584).
 const WELL = { shallow: 4, middling: 10, deepest: 20, flat: 16, perMetre: 4, least: 1, startWalk: 0.5, payYears: 2 };
-// w.waterDepth where no well can be dug: mountain, snowfield, water, and ground whose water lies deeper than WELL.deepest.
+// w.waterDepth where no well can be dug: mountain, tundra, water, and ground whose water lies deeper than WELL.deepest.
 const NO_WELL = Infinity;
 const BANDS = [
   { key: 'shallow', name: 'shallow', to: WELL.shallow },

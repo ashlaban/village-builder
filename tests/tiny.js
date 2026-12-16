@@ -111,7 +111,7 @@ check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
       ww.waterDepth[at(10, 3)] === NO_WELL &&
       band(NO_WELL) === 3 &&
       bandHours(3) === null,
-    'a mountain and a snowfield have no well',
+    'a mountain and a tundra tile have no well',
   );
   check(
     ww.waterDepth[at(5, 5)] === 0.5 && ww.waterDepth[at(0, 0)] === NO_WELL && band(ww.waterDepth[at(11, 7)]) === 2,
