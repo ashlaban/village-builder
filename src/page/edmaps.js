@@ -399,3 +399,223 @@ registerOverlay({
   layer: L.edheight,
   keyEl: $('edheightKey'),
 });
+
+// ---- a tint per tile, on a ramp ----
+// The tiles for which `v(i)` is a number, filled in RAMP_BANDS bands of the ramp `ramp` (stops of {at, c}) between lo and hi.
+const RAMP_BANDS = 12;
+function rampColour(ramp, t) {
+  t = Math.max(0, Math.min(1, t));
+  for (let k = 1; k < ramp.length; k++)
+    if (t <= ramp[k].at) {
+      const A = ramp[k - 1],
+        B = ramp[k],
+        u = (t - A.at) / (B.at - A.at);
+      return [0, 1, 2].map((c) => Math.round(A.c[c] + (B.c[c] - A.c[c]) * u));
+    }
+  return ramp[ramp.length - 1].c;
+}
+function rampFill(g, v, lo, hi, ramp, alpha) {
+  const band = new Int16Array(w.N).fill(-1);
+  for (let i = 0; i < w.N; i++) {
+    const x = v(i);
+    if (x !== null) band[i] = Math.max(0, Math.min(RAMP_BANDS - 1, Math.floor(((x - lo) / (hi - lo)) * RAMP_BANDS)));
+  }
+  for (let b = 0; b < RAMP_BANDS; b++) {
+    let any = false;
+    for (let i = 0; i < w.N; i++) if (band[i] === b) ((any = true), g.poly(hexPoly(i)));
+    if (any) g.fill({ color: toHex(rampColour(ramp, (b + 0.5) / RAMP_BANDS)), alpha });
+  }
+}
+
+// ---- the wind and the rain ----
+// The seed's prevailing wind (w.wind, gen/climate: one way for the whole map, Kim 11 Nov) as arrows on a lattice of every WIND.every-th
+// tile, over its wind shadow: w.shelter, 0 in the full wind to 1 in the deep lee of the hills (gen/climate; Kim, 16 Dec 2026, built in
+// its own thread), each land tile labelled with it, 0 to 100. A world raised before there was a shelter shows the arrows alone.
+// The Rain overlay: the rain the wind leaves on the land (w.rain, 0 to 1). Air takes up water over the sea and drops it as the ground
+// rises, less where it falls (CLIMATE.lee), so the lee of the hills is dry: the rain shadow. Each land tile's label is its rain, 0 to 100.
+const RAIN_RAMP = [
+  { at: 0, c: [191, 129, 45] },
+  { at: 0.35, c: [246, 232, 195] },
+  { at: 0.65, c: [128, 205, 193] },
+  { at: 1, c: [1, 102, 94] },
+];
+const SHELTER_RAMP = [
+  { at: 0, c: [255, 255, 204] },
+  { at: 0.5, c: [161, 218, 180] },
+  { at: 1, c: [37, 52, 148] },
+];
+const WIND = { every: 4, alpha: 0.65 };
+const windFrom = ([ux, uy]) =>
+  ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][
+    Math.round((((Math.atan2(-ux, uy) * 180) / Math.PI + 360) % 360) / 45) % 8
+  ];
+// One overlay of a tint per land tile (`v(i)` 0 to 1 on `ramp`, or none), with the wind's arrows over it or not, and a label 0 to 100.
+function windLens(id, name, layer, keyEl, field, ramp, arrows, key) {
+  let g = null,
+    ar = null,
+    on = false,
+    of = null,
+    labels = null;
+  const values = () => (w && w[field] ? w[field] : null);
+  function draw() {
+    if (!w || of === w) return;
+    of = w;
+    if (!g) {
+      g = new PIXI.Graphics();
+      ar = new PIXI.Graphics();
+      layer.addChild(g, ar);
+      labels = tileLabels(layer);
+    }
+    g.clear();
+    ar.clear();
+    const v = values();
+    if (v) rampFill(g, (i) => (w.water[i] ? null : v[i]), 0, 1, ramp, WIND.alpha);
+    if (arrows) {
+      const [ux, uy] = w.wind,
+        len = w.HW * 1.6,
+        head = w.HW * 0.45;
+      for (let r = 1; r < w.ROWS; r += WIND.every)
+        for (let c = (r / WIND.every) % 2 ? WIND.every / 2 : 0; c < w.COLS; c += WIND.every) {
+          const i = r * w.COLS + c,
+            tx = w.hx[i] + (ux * len) / 2,
+            ty = w.hy[i] + (uy * len) / 2;
+          ar.moveTo(w.hx[i] - (ux * len) / 2, w.hy[i] - (uy * len) / 2).lineTo(tx, ty);
+          ar.moveTo(tx - ux * head - uy * head * 0.6, ty - uy * head + ux * head * 0.6)
+            .lineTo(tx, ty)
+            .lineTo(tx - ux * head + uy * head * 0.6, ty - uy * head - ux * head * 0.6);
+        }
+      ar.stroke({ width: w.R * 0.16, color: 0x10283c, alpha: 0.75, cap: 'round', join: 'round' });
+    }
+    keyEl.innerHTML =
+      `<h2 class="menu-label">${name}</h2><ul>` +
+      (v
+        ? [0, 25, 50, 75, 100].map((h) => bandKeyRow('rock', toHex(rampColour(ramp, h / 100)), `<b>${h}</b>`)).join('')
+        : '') +
+      `</ul><p>${key(!!v)}</p>`;
+  }
+  registerOverlay({
+    id,
+    name,
+    icon: 'freshwater',
+    group: 'nature',
+    set(x) {
+      on = x;
+      layer.visible = x;
+      if (x) draw();
+      else if (labels) labels.clear();
+    },
+    refresh() {
+      const v = values();
+      if (on && labels && v) labels.lay((i) => (w.water[i] ? '' : String(Math.round(100 * v[i]))), id);
+    },
+    reset() {
+      of = null;
+      if (g) (g.clear(), ar.clear());
+      if (labels) labels.clear();
+      if (on) draw();
+    },
+    layer,
+    keyEl,
+  });
+}
+windLens('edwind', 'Wind and its shadow', L.edwind, $('edwindKey'), 'shelter', SHELTER_RAMP, true, (has) =>
+  has
+    ? `The prevailing wind blows from the ${windFrom(w.wind)}. 0 is the full wind, 100 the deep lee. Label: the tile\u2019s shelter.`
+    : `The prevailing wind blows from the ${windFrom(w.wind)}. This land has no wind shadow reckoned yet.`,
+);
+windLens(
+  'edrain',
+  'Rain',
+  L.edrain,
+  $('edrainKey'),
+  'rain',
+  RAIN_RAMP,
+  false,
+  () =>
+    `Rain from the wind off the sea, from the ${windFrom(w.wind)}. The dry land in the lee of the hills is the rain shadow. Label: the tile\u2019s rain.`,
+);
+
+// ---- the temperature ----
+// The climate's normal (sim/climate): the map read in CLIMATE.bands bands of rows, each with its January and July means by its latitude,
+// colder with height by CLIMATE.lapse degrees at the top of the land (declared there, read by no rule yet; shown on Kim's word, 16 Dec
+// 2026). Land is tinted by its January mean; each land tile's label is "January (July)", in whole degrees.
+const TEMP_RAMP = [
+  { at: 0, c: [49, 54, 149] },
+  { at: 0.35, c: [116, 173, 209] },
+  { at: 0.55, c: [224, 243, 248] },
+  { at: 0.75, c: [253, 174, 97] },
+  { at: 1, c: [165, 0, 38] },
+];
+const TEMP = { alpha: 0.65 };
+let tpG = null,
+  tpOn = false,
+  tpFor = null,
+  tpJan = null,
+  tpJul = null,
+  tpLabels = null;
+function measureTemps(wd) {
+  const K = VB['sim/climate'],
+    jan = new Float32Array(wd.N),
+    jul = new Float32Array(wd.N);
+  for (let i = 0; i < wd.N; i++) {
+    const { mean, amp } = K.curve(K.bandLat(wd, K.bandOfRow(wd, (i / wd.COLS) | 0))),
+      lapse = K.CLIMATE.lapse * Math.max(0, wd.he[i]);
+    jan[i] = mean - amp - lapse;
+    jul[i] = mean + amp - lapse;
+  }
+  return { jan, jul };
+}
+function drawTemps() {
+  if (!w || tpFor === w) return;
+  tpFor = w;
+  if (!tpG) {
+    tpG = new PIXI.Graphics();
+    L.edtemp.addChild(tpG);
+    tpLabels = tileLabels(L.edtemp);
+  }
+  tpG.clear();
+  const { jan, jul } = measureTemps(w);
+  tpJan = jan;
+  tpJul = jul;
+  // the ramp spans the land's own range, so that the pattern shows on every map (at least 4 degrees)
+  let lo = Infinity,
+    hi = -Infinity;
+  for (let i = 0; i < w.N; i++) if (!w.water[i]) ((lo = Math.min(lo, jan[i])), (hi = Math.max(hi, jan[i])));
+  lo = Math.floor(lo);
+  hi = Math.max(lo + 4, Math.ceil(hi));
+  rampFill(tpG, (i) => (w.water[i] ? null : jan[i]), lo, hi, TEMP_RAMP, TEMP.alpha);
+  const steps = [0, 0.25, 0.5, 0.75, 1].map((t) => Math.round(lo + (hi - lo) * t));
+  $('edtempKey').innerHTML =
+    '<h2 class="menu-label">January mean, \u00b0C</h2><ul>' +
+    steps
+      .map((t) => bandKeyRow('rock', toHex(rampColour(TEMP_RAMP, (t - lo) / (hi - lo))), `<b>${deg(t)}\u00b0</b>`))
+      .join('') +
+    `</ul><p>The climate's normal: ${VB['sim/climate'].CLIMATE.bands} bands north to south, colder up high. Label: January (July).</p>`;
+}
+const deg = (t) => `${Math.round(t)}`.replace('-', '−');
+function setTemps(on) {
+  tpOn = on;
+  L.edtemp.visible = on;
+  if (on) drawTemps();
+  else if (tpLabels) tpLabels.clear();
+}
+function refreshTemps() {
+  if (tpOn && tpLabels && tpJan) tpLabels.lay((i) => (w.water[i] ? '' : `${deg(tpJan[i])}° (${deg(tpJul[i])}°)`), 't');
+}
+function resetTemps() {
+  tpFor = null;
+  if (tpG) tpG.clear();
+  if (tpLabels) tpLabels.clear();
+  if (tpOn) drawTemps();
+}
+registerOverlay({
+  id: 'edtemp',
+  name: 'Temperature',
+  icon: 'ground',
+  group: 'nature',
+  set: setTemps,
+  refresh: refreshTemps,
+  reset: resetTemps,
+  layer: L.edtemp,
+  keyEl: $('edtempKey'),
+});
