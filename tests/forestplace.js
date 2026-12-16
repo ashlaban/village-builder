@@ -1,7 +1,7 @@
 // @suite integration
 // What is placed by hand may lie on a wood (Kim, 16 Dec): a village or a household placed deep in a forest is laid under the normal
 // building rules, its house, fields and green felled and grubbed first (sim/layout clearSites); a field keeps its forest ground
-// (sim/fieldrec, VB-1525). The scenarios' own villages keep to open ground until Kim decides otherwise.
+// (sim/fieldrec, VB-1525). One generator: the scenarios' villages do the same.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -50,13 +50,15 @@ for (const place of [
   Sim.advance(st, 24 * 4);
   assert.deepStrictEqual(checkState(st), [], `${kind}: and runs`);
 }
-// the generator's own villages still keep to open ground
+// one generator (Kim, 16 Dec): a scenario's own villages clear woods the same way
 {
   const w = forested(),
     st = Sim.seed(w, SEED, 'populous');
   const onWood = st.farmsteads.filter((f) => wooded(w0, f.house) || f.fields.some((fd) => wooded(w0, fd.tile)));
-  assert.strictEqual(onWood.length, 0, 'populous: no house or field on a wood');
+  assert(onWood.length > 0, 'populous: houses or fields laid where the painted wood stood');
+  for (const f of onWood)
+    for (const t of [f.house, ...f.fields.map((fd) => fd.tile)]) assert(!wooded(w, t), 'and cleared');
 }
 console.log(
-  `forestplace ok: a village and a household laid in a painted forest (tile ${at}), cleared first; populous keeps to open ground`,
+  `forestplace ok: a village and a household laid in a painted forest (tile ${at}), cleared first, as populous's own villages are`,
 );

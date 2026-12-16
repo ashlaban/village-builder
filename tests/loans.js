@@ -384,14 +384,24 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
       for (let s = 0; s < 6 * 48 && !(j.gift.held > 0); s++) Sim.advance(st, 0.5);
       assert(j.gift && j.gift.held > 0, 'setup: the hauler holds a load');
     }
+    // the loads already brought in are the store's to lend at once (a hungry household may ask for them meanwhile), so with a load the
+    // test is that the load in hand falls for the village; at home, that all of it is the village's
+    const held = j.gift.held,
+      lay0 = lyingFor(st, 'village', v);
     VB['sim/lifecycle'].killPawn(st, j.pawn, 'killed');
     // what is the debtor's again, in its store or lying for it, is at most what it kept (the hauler's meal pack lies for it too)
     const back = Stores.grainOf(a) + lyingFor(st, 'household', a.id);
     assert(back <= g0 - n + 1e-6, `the debtor is not given it back (${when}): ${back} of ${g0 - n}`);
-    assert(
-      Math.abs(lyingFor(st, 'village', v) + Stores.grainOf(st.villages[v]) - n) < 1e-6,
-      `all of it lies for the village or is in its store (${when}): ${lyingFor(st, 'village', v)}`,
-    );
+    if (when === 'with a load')
+      assert(
+        Math.abs(lyingFor(st, 'village', v) - lay0 - held) < 1e-6,
+        `the load in hand lies for the village: ${lyingFor(st, 'village', v) - lay0} of ${held}`,
+      );
+    else
+      assert(
+        Math.abs(lyingFor(st, 'village', v) + Stores.grainOf(st.villages[v]) - n) < 1e-6,
+        `all of it lies for the village or is in its store (${when}): ${lyingFor(st, 'village', v)}`,
+      );
     checkState(st);
   }
 }
