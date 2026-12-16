@@ -469,7 +469,16 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key) {
     g.clear();
     ar.clear();
     const v = values();
-    if (v) rampFill(g, (i) => (w.water[i] ? null : v[i]), 0, 1, ramp, WIND.alpha);
+    // the ramp ends near the top of the land's values (its 98th percentile, rounded up to 0.05), so that a field that stays low, as the
+    // wind shadow does on real heights (about 70% of land at 0), still shows its pattern; the label keeps the true value
+    let hi = 1;
+    if (v) {
+      const xs = [];
+      for (let i = 0; i < w.N; i++) if (!w.water[i]) xs.push(v[i]);
+      xs.sort((a, b) => a - b);
+      hi = Math.min(1, Math.max(0.05, Math.ceil((xs[Math.floor(0.98 * (xs.length - 1))] || 0) * 20) / 20));
+    }
+    if (v) rampFill(g, (i) => (w.water[i] ? null : v[i]), 0, hi, ramp, WIND.alpha);
     if (arrows) {
       const [ux, uy] = w.wind,
         len = w.HW * 1.6,
@@ -489,7 +498,9 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key) {
     keyEl.innerHTML =
       `<h2 class="menu-label">${name}</h2><ul>` +
       (v
-        ? [0, 25, 50, 75, 100].map((h) => bandKeyRow('rock', toHex(rampColour(ramp, h / 100)), `<b>${h}</b>`)).join('')
+        ? [0, 0.25, 0.5, 0.75, 1]
+            .map((t) => bandKeyRow('rock', toHex(rampColour(ramp, t)), `<b>${Math.round(100 * hi * t)}</b>`))
+            .join('')
         : '') +
       `</ul><p>${key(!!v)}</p>`;
   }
