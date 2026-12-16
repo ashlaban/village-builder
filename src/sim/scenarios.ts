@@ -352,7 +352,7 @@ const EMPTY: Record<string, [number, string, FieldStage]> = {
 function seedManual(w: World, seedNum: number, places: Place[] | null) {
   const S = fromState((seedNum * 2654435761) ^ 0x3d17),
     rand = drawer(S),
-    gen = settlementGenerator(w, rand),
+    gen = settlementGenerator(w, rand, false, true), // what is placed by hand may lie on a wood, cleared first (Kim, 16 Dec)
     sizes: number[] = [],
     fill: string[] = [];
   const list = places || [],
