@@ -43,7 +43,7 @@ const U2_LENSES = [
   { k: 'edheight', name: 'Height', icon: 'ground', edOnly: true },
   { k: 'edbasins', name: 'Basins', icon: 'freshwater', edOnly: true },
   { k: 'edcoarse', name: 'Coarse basins', icon: 'freshwater', edOnly: true },
-  { k: 'edwind', name: 'Wind', icon: 'freshwater', edOnly: true },
+  { k: 'edwind', name: 'Wind', icon: 'wind', edOnly: true },
   { k: 'edrain', name: 'Rain', icon: 'freshwater', edOnly: true },
   { k: 'edtemp', name: 'Temperature', icon: 'ground', edOnly: true },
   { k: 'land', name: 'Land', icon: 'land' },

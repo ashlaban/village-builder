@@ -29,8 +29,9 @@ function keySwatches(el) {
     mid = rows.length >> 1;
   return rows.map((li, k) => {
     const i = li.querySelector('i'),
-      mark = !many || k === 0 || k === rows.length - 1 || k === mid ? marks[k] : '';
-    return `<span class="u2-ksw"><i class="${i.className}" style="${i.style.cssText}"></i><small>${mark}</small></span>`;
+      word = li.dataset.word, // a word for the colour (Kim, 16 Dec 2026: "strong", "lee"), set upright on the strip
+      mark = word || (!many || k === 0 || k === rows.length - 1 || k === mid ? marks[k] : '');
+    return `<span class="u2-ksw"><i class="${i.className}" style="${i.style.cssText}"></i><small${word ? ' class="word"' : ''}>${mark}</small></span>`;
   });
 }
 // A ramp (page/walks): the bar itself, with its first and last marks.
