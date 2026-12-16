@@ -104,12 +104,11 @@ Lying.leave(
   { type: 'household', id: hh.id },
   { of: { cart: { kind: 'ox', built: cart.built } } },
 );
-const n0 = st.record.length,
-  nc = hh.carts.length;
+const n0 = st.record.length;
 Lying.frost(st);
 VB['sim/carts'].cartsFrost(st);
 assert(
-  hh.carts.length === nc - 1 && st.record.slice(n0).some((e) => e && e.kind === 'cartGone'),
+  !hh.carts.includes(cart) && st.record.slice(n0).some((e) => e && e.kind === 'cartGone'), // another cart left out that day goes too
   'the cart is lost and named',
 );
 // released at its work (VB-993): a dung cart's pawn, away from the farm, leaves cart and team standing there
