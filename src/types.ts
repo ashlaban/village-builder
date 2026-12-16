@@ -1202,6 +1202,8 @@ export interface Plans {
 // A farm's shelter on its house tile (sim/building, @state farmstead.shelter): loads brought, hours of its raising, the hour it was
 // raised (null while it is being raised), its condition at condAt.
 export interface Shelter {
+  /** its ground cleared (BOOTH.clear), the first step of its raising (sim/building clearsite) */
+  cleared: boolean;
   wood: number;
   done: number;
   built: number | null;

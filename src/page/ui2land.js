@@ -683,6 +683,8 @@ function landMarks(id, hh, f) {
       ui.planOff ? 'off' : 'on', // the plan's pins follow the plan strip's button (Kim, 14 Dec)
       ui.lpop || '',
       ui.badge || '',
+      ui.yard || '', // a building's card in the build-up panel
+      ui.cinfo || '', // the yield's reckoning in a crop mark's panel
       ui.lanePins ? [...ui.lanePins.map.values()].map((p) => Math.round(p.frac * 100)).join() : '', // the pins' progress rings
       overlayOn ? overlayOn.id : '',
       JSON.stringify(alertsNow(hh, f).map((x) => [x.level, x.fix])),

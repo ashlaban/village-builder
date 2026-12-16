@@ -323,15 +323,13 @@ const composed = {
     for (const f of st.farmsteads) if (f.shelter && f.shelter.built === null) out.push(f.house);
     return out;
   },
-  // Of those, the tiles where work has begun (Kim, 15 Dec: the ground is cleared as the first step, once the first pawn reaches it): a
-  // booth's wood brought or its raising open, a shelter's wood or hours put in
+  // Of those, the tiles whose ground is cleared, the first step of their building (Kim, 15 Dec: so that a site being built looks it)
   stakedBegun: (st: State) => {
     const out = [];
     stakedEach(st, (plan) => {
-      if (plan.open > 0 || (plan.steps[0].wood ?? 0) > 0) out.push(plan.tile);
+      if (plan.steps[plan.open].kind !== 'clearsite') out.push(plan.tile); // its ground cleared, the first step
     });
-    for (const f of st.farmsteads)
-      if (f.shelter && f.shelter.built === null && (f.shelter.wood > 0 || f.shelter.done > 0)) out.push(f.house);
+    for (const f of st.farmsteads) if (f.shelter && f.shelter.built === null && f.shelter.cleared) out.push(f.house);
     return out;
   },
   moveCost: (st: State, pawn: number, tile: number) =>

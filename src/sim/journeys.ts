@@ -278,7 +278,7 @@ function stakeIfRough(st: State, a: Agent, days: number) {
   if (Kin.unplanned(st, a.id) || M_sim_building.stakedAt(st, s.bed)) return;
   const bid = st.boothSeq;
   if (issue(st, { actor: a.id, verb: 'raiseBooth', target: s.bed, source: 'pawn' }) === true)
-    s.jobs.unshift(`timber:o${bid}`, `timber:o${bid}b`, `booth:o${bid}`);
+    s.jobs.unshift(`clearsite:o${bid}`, `timber:o${bid}`, `timber:o${bid}b`, `booth:o${bid}`);
 }
 // Pawn a lodges (the verb `lodge`, its only caller): it lets go of what it has in hand, takes its pack from its household's food above
 // the seed, and its stay is open; the verb walks it to its bed (sim/agents' goHome reads the bed). With args.host its bed is that
