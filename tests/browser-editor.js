@@ -320,6 +320,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.selectOption('#edSettled', 'populous');
   await page.click('#edTools [data-tool="gen"]');
   await page.fill('#edSeed', '7');
+  await page.selectOption('#edStart', '6'); // autumn I: the game starts in that week (Kim, 16 Dec 2026)
   await page.click('#edPlay');
   await page.waitForFunction(
     () =>
@@ -334,6 +335,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     const s = window.__ed.st;
     return {
       scenario: s.scenario,
+      doy: Math.floor(s.t / 24) % 48,
       seed: s.w.seed,
       cols: s.w.COLS,
       rr: s.w.RR,
@@ -352,6 +354,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     !g.choose
   )
     fail(`Play: ${JSON.stringify(g)}`);
+  if (g.doy !== 24) fail(`Play does not start at the Start date chosen (autumn I, day 24 of the year): day ${g.doy}`);
   const laid = await page.evaluate(
     ([i, b]) => {
       const w = window.__ed.st.w;

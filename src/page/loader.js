@@ -137,7 +137,16 @@ async function build(seed, scenario, size, save = null, quick = false) {
   const landFirst = scenario === 'solo' && !save && !custom && !quick;
   let sim = null;
   try {
-    if (!landFirst) sim = save ? Sim.load(wd, save) : Sim.seed(wd, seed, scenario, custom ? custom.places : null);
+    if (!landFirst)
+      sim = save
+        ? Sim.load(wd, save)
+        : Sim.seed(
+            wd,
+            seed,
+            scenario,
+            custom ? custom.places : null,
+            custom && custom.week !== undefined ? { week: custom.week } : null, // the editor's Start date
+          );
     if (save) dropPaint(wd); // the save's biomes are laid on the world whole: a paint it had is built anew
   } catch (e) {
     console.warn(save ? 'The save could not be loaded' : 'No settlement on this map for this scenario', e);

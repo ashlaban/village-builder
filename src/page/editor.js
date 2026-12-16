@@ -5,7 +5,8 @@
 // the panel can say when the form has moved on from it. It is page state, as the showcase island is: never saved, and no game.
 const ED = { size: 's', land: 36, region: 7, start: Sim.SHOWN_DOY / 4, cols: [40, 400], rows: [30, 300] };
 // The start date: a game week of the year, 0 spring I to 11 winter III (4 game days a week; winter II by default, the game's start,
-// sim/scenarios START). It is not a parameter of the land: a change shows at once, with nothing raised again.
+// sim/scenarios START). It is not a parameter of the land: a change shows at once, with nothing raised again. Play starts the game in
+// that week, its households given stores to last to the spring (sim/scenarios startStores).
 const ED_SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 $('edStart').innerHTML = ED_SEASONS.flatMap((n, s) =>
   ['I', 'II', 'III'].map((r, k) => `<option value="${3 * s + k}">${n} ${r}</option>`),
@@ -276,6 +277,7 @@ function edPlay() {
     regionRadius: p.region,
     apply: edApply,
     places: edManual() ? edit.places.map((x) => ({ ...x })) : null,
+    week: edWeek(),
   });
 }
 // Main menu: the game kept aside comes back behind it; with none, the editor's world stays there.

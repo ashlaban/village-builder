@@ -3,7 +3,7 @@ import type { State, World, Pawn, Union, Farmstead, Household, LaidVillage, Vill
 import { B } from '../world/biomes.ts';
 import { PAWN_OFFSET } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { YEAR, DAY, TICKS, ECON, TESTBED, SEASON_DAYS, cal } from './rules.ts';
+import { YEAR, DAY, TICKS, ECON, TESTBED, SEASON_DAYS, YEAR_DAYS, SHOWN_DOY, cal } from './rules.ts';
 import { CROPS, ROTATIONS, openGround as farmable } from './crops.ts';
 import { seal } from './registry.ts';
 import { issue } from './commands.ts';
@@ -120,7 +120,7 @@ type Place = {
   stage?: number;
 };
 // seed()'s options: a spring start, rye for every village, the solo settler's site and whether it plans by hand.
-type SeedOpts = { spring?: boolean; rye?: boolean; site?: number; hand?: boolean };
+type SeedOpts = { spring?: boolean; week?: number; rye?: boolean; site?: number; hand?: boolean };
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/scenarios', {
   holds: { group: 'land' },
@@ -620,10 +620,17 @@ function seedHeirs(w: World, seedNum: number) {
 // The start (VB-2120; Kim, 29 Nov: option a): every scenario starts at winter II, 6:00, 8 game days before the spring of year 2 on the
 // sim's own clock, whose year still turns in spring (the 8 days are year 1's winter stub; the calendar's year 1 begins there, page/ui2cal).
 // A start in spring (year 1, day 1, 6:00) is kept for the tests of a mechanism: seed(..., { spring: true }).
+// The start week (Kim, 16 Dec 2026: the archipelago editor's Start date): seed(..., { week }) starts at 6:00 on the first day of game week
+// `week` of the year (0 spring I to 11 winter III; 10 is winter II, START), in the calendar's year 1, which runs from winter II of the
+// sim's year 1 to winter I of its year 2 (sim/rules SHOWN_DOY).
 const START_DAYS = 8,
   START = YEAR - START_DAYS * DAY + 6,
   SPRING = 6;
-let springStart = false; // set by seed() for one seeding: makeState reads it
+const startOfWeek = (week: number) => {
+  const doy = week * 4;
+  return (doy >= SHOWN_DOY ? 0 : YEAR) + doy * DAY + 6;
+};
+let startAt = START; // set by seed() for one seeding: makeState reads it
 // The times before the start were drawn as before a start at SPRING: moved by `by` hours, so each pawn's age, each union's years and
 // each empty farm's years stand at the start as they did.
 function moveBefore(R: Kit, farmsteads: Farmstead[], by: number) {
@@ -669,7 +676,7 @@ function makeState(
   laid: LaidVillage[],
   used: Set<number>,
   scenario: string,
-  t0 = springStart ? SPRING : START,
+  t0 = startAt,
 ): State {
   seal();
   // the villages as the state keeps them: no plot, no crowding, none founded yet
@@ -988,12 +995,17 @@ function seed(
   places: Place[] | null = null,
   opts: SeedOpts | null = null,
 ) {
-  if (scenario === 'manual') return seedAldermen(seedManual(w, seedNum, places));
-  springStart = !!(opts && opts.spring);
+  startAt =
+    opts && opts.spring ? SPRING : opts && opts.week !== undefined && opts.week >= 0 ? startOfWeek(opts.week) : START;
   try {
+    if (scenario === 'manual') {
+      const st = seedManual(w, seedNum, places);
+      startStores(st);
+      return seedAldermen(st);
+    }
     return seedAt(w, seedNum, scenario, opts);
   } finally {
-    springStart = false;
+    startAt = START;
   }
 }
 function seedAt(w: World, seedNum: number, scenario: string, opts: SeedOpts | null) {
@@ -1010,18 +1022,28 @@ function seedAt(w: World, seedNum: number, scenario: string, opts: SeedOpts | nu
             scenario === 'solo' && !!(opts && opts.hand),
           );
   if (opts && opts.rye) giveRye(st);
-  if (!springStart) winterStores(st);
+  if (startAt !== SPRING) startStores(st);
   seedAldermen(st); // each village's alderman from the first day (Kim, 8 Dec 2026)
   return st;
 }
-// The stores of a winter start (VB-2120): each household's grain as its spring start gave it, and the barley it eats over the
-// START_DAYS game days of winter to spring besides, so that what it carries to the harvest stands as it did. Its hay has the days of
-// winter left already (sim/herds startHay); its wood is as it was (measured 29 Nov, seed 7: no household cold or short of wood over
-// the 8 days).
-function winterStores(st: State) {
+// The stores of a start after spring (VB-2120; Kim, 16 Dec 2026: "bonus resources to last the settlers in winter, and even more for an
+// autumn start"): each household's grain as its spring start gave it, and the barley it eats over the game days left to the spring
+// besides, so that what it carries to the next harvest stands as at a spring start (a start in summer or autumn has missed the year's
+// sowing). Its woodpile holds the fire of those days, by the season's use (ECON.woodUse) times START_WOOD_MARGIN, where its start's
+// pile (ECON.startWood) holds less: a winter II start's 32 loads already cover its 8 days (measured 29 Nov, seed 7), an autumn start is
+// given the whole winter's. Its hay has the stall days left already (sim/herds startHay). A start in spring is given nothing more.
+const START_WOOD_MARGIN = 1.25;
+function startStores(st: State) {
+  const doy = Math.floor(st.t / DAY) % YEAR_DAYS,
+    left = doy >= SEASON_DAYS ? YEAR_DAYS - doy : 0;
+  if (!left) return;
+  let fire = 0;
+  for (let d = doy; d < YEAR_DAYS; d++) fire += st.ECON.woodUse[Math.floor(d / SEASON_DAYS)];
   for (const id of st.liveHouseholds || []) {
     const hh = st.households[id];
-    if (hh.grain) hh.grain.barley = (hh.grain.barley || 0) + START_DAYS * dailyNeed(st, hh);
+    if (hh.grain) hh.grain.barley = (hh.grain.barley || 0) + left * dailyNeed(st, hh);
+    const want = Math.round(fire * START_WOOD_MARGIN);
+    if (hh.goods.wood < want) hh.goods.wood = want;
   }
 }
 // The sites a played solo settler is offered (VB-1613; design.md, Settling in steps, The played pawn): the first is the one a settler not
