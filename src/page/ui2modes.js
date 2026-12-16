@@ -40,6 +40,9 @@ const U2_SOON = {
 const U2_LENSES = [
   { k: '', name: 'Plain', icon: 'minimap', ed: true },
   { k: 'biomemap', name: 'Biomes', icon: 'land', edOnly: true },
+  { k: 'edheight', name: 'Height', icon: 'ground', edOnly: true },
+  { k: 'edbasins', name: 'Basins', icon: 'freshwater', edOnly: true },
+  { k: 'edcoarse', name: 'Coarse basins', icon: 'freshwater', edOnly: true },
   { k: 'land', name: 'Land', icon: 'land' },
   { k: 'fertility', name: 'Fertility', icon: 'fertility', ed: true },
   { k: 'woodland', name: 'Woodland', icon: 'woodland', ed: true },

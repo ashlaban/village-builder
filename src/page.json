@@ -14,6 +14,7 @@
   "page/fertility.js",
   "page/woodland.js",
   "page/biomemap.js",
+  "page/edmaps.js",
   "page/wildfood.js",
   "page/grazing.js",
   "page/yields.js",

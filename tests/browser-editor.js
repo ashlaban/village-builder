@@ -103,7 +103,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   if (!(await page.locator('#u2LensBtn').isVisible())) fail('the lens corner does not show in the editor');
   await page.click('#u2LensBtn');
   const edLenses = await page.$$eval('#u2Lenses [data-u2lens]', (bs) => bs.map((b) => b.dataset.u2lens));
-  for (const k of ['', 'biomemap', 'reach'])
+  for (const k of ['', 'biomemap', 'edheight', 'edbasins', 'edcoarse', 'reach'])
     if (!edLenses.includes(k)) fail(`the editor's lenses lack ${k}: ${edLenses}`);
   for (const k of ['land', 'yields', 'walks'])
     if (edLenses.includes(k)) fail(`the editor offers ${k}, which needs a run`);
