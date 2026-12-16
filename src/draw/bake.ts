@@ -27,22 +27,33 @@ const missing = (what: string): never => {
 };
 const byY = (a: Mark, b: Mark) => a.y - b.y;
 
+// The open sea's depth, mid band SEA[3]: what the far sea mostly is, and the colour past the map's edge (page/setup's background).
+const OPEN = 0.75;
+
 // Low-resolution water colour layer, one texel per coarse cell: a painted sea, in flat bands of blue-grey that darken away from the
 // land, each blended into the next over a narrow edge; a lake is one flat colour.
 // P: the world's paint (draw/paint).
 function bakeWater(w: World, P: Paint, ctx: CanvasRenderingContext2D) {
-  const { CW, CH, elev, KS } = w;
+  const { CW, CH, elev, KS, STEP, W, H } = w;
   const img = ctx.createImageData(CW, CH),
     D = img.data;
+  // Toward the map's edge the sea settles into the open sea's band (OPEN), the stage's background beyond the edge (page/setup), so the map
+  // blends into the sea the camera may look out on (page/setup clampCam): the last EDGE map units, in a smooth ramp.
+  const EDGE = 900 * KS;
   for (let cy = 0; cy < CH; cy++)
     for (let cx = 0; cx < CW; cx++) {
       const k = cy * CW + cx,
         i = P.chex[k];
       let c = LAKE;
       if (!(i >= 0 && w.biome[i] === B.LAKE)) {
-        const depth =
-          0.85 * (1 - Math.exp(-P.cdist[k] / ((120 + w.macro[k] * 70) * KS))) +
-          0.15 * Math.min(1, Math.max(0, -elev[k]) * 1.5);
+        const x = cx * STEP,
+          y = cy * STEP,
+          e = Math.max(0, 1 - Math.max(0, Math.min(x, y, W - x, H - y)) / EDGE),
+          t = e * e * (3 - 2 * e),
+          sea =
+            0.85 * (1 - Math.exp(-P.cdist[k] / ((120 + w.macro[k] * 70) * KS))) +
+            0.15 * Math.min(1, Math.max(0, -elev[k]) * 1.5),
+          depth = sea + (OPEN - sea) * t;
         const u = Math.max(0, Math.min(0.9999, depth)) * (SEA.length - 1),
           n = Math.floor(u + 0.5),
           fr = u + 0.5 - n;

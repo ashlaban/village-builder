@@ -42,7 +42,7 @@ const app = new PIXI.Application();
 try {
   await app.init({
     resizeTo: stage,
-    background: '#385a74',
+    background: '#446c82', // the open sea past the map's edge: SEA[3], the band the map's edge sea settles into (draw/bake bakeWater)
     antialias: true,
     autoDensity: true,
     resolution: Math.min(window.devicePixelRatio || 1, 2),
@@ -90,6 +90,13 @@ for (const k of [
   'reach',
   'fertility',
   'freshwater',
+  'edheight',
+  'edtemp',
+  'edwind',
+  'edrain',
+  'edcoarse',
+  'edbasins',
+  'biomemap',
   'woodland',
   'wildfood',
   'grazing',
@@ -115,7 +122,13 @@ L.land.visible = false;
 L.ground.visible = false;
 L.reach.visible = false;
 L.fertility.visible = L.freshwater.visible = false;
-L.woodland.visible = L.wildfood.visible = false;
+L.woodland.visible =
+  L.wildfood.visible =
+  L.biomemap.visible =
+  L.edheight.visible =
+  L.edcoarse.visible =
+  L.edbasins.visible =
+    false;
 L.grazing.visible = L.yields.visible = L.sitescore.visible = false;
 L.wear.visible = false;
 L.walks.visible = false;
@@ -184,13 +197,15 @@ L.hover.addChild(hoverG);
 
 const zMin = () => (w ? Math.min(app.screen.width / w.W, app.screen.height / w.H) : 0.1);
 const zMax = 2.6;
+// How far past the map's edge the sea goes on, waves and clouds included: as far as the widest view reaches with the camera at the edge.
+const seaPast = (wd) => Math.max(wd.W, wd.H);
+// The middle of the screen may go as far as the map's edge at every zoom, so a corner of the map can be brought to the middle; past the
+// edge the open sea goes on (the stage's background, the map's edge sea fading into it: draw/bake bakeWater).
 function clampCam() {
   if (!w) return;
   cam.z = clamp(cam.z, zMin(), zMax);
-  const vw = app.screen.width / cam.z,
-    vh = app.screen.height / cam.z;
-  cam.x = vw >= w.W ? w.W / 2 : clamp(cam.x, vw / 2, w.W - vw / 2);
-  cam.y = vh >= w.H ? w.H / 2 : clamp(cam.y, vh / 2, w.H - vh / 2);
+  cam.x = clamp(cam.x, 0, w.W);
+  cam.y = clamp(cam.y, 0, w.H);
 }
 function zoomAt(sx, sy, f) {
   const r = stage.getBoundingClientRect();

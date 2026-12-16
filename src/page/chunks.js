@@ -327,18 +327,25 @@ function gridPiece(cx, cy) {
   }
   const r0 = Math.max(0, Math.floor((cy * s - R) / (1.5 * R))),
     r1 = Math.min(w.ROWS - 1, Math.ceil(((cy + 1) * s - R) / (1.5 * R)));
-  for (let row = r0; row <= r1; row++)
-    for (let col = 0; col < w.COLS; col++) {
-      const i = row * w.COLS + col,
-        x = w.hx[i],
-        y = w.hy[i];
-      if (x < cx * s || x >= (cx + 1) * s || y < cy * s || y >= (cy + 1) * s) continue;
-      g.moveTo(x + vx[2], y + vy[2])
-        .lineTo(x + vx[3], y + vy[3])
-        .lineTo(x + vx[4], y + vy[4])
-        .lineTo(x + vx[5], y + vy[5]);
-    }
-  g.stroke({ width: 1, color: 0x0a2830, alpha: 0.22, pixelLine: true });
+  // The lines fade out over the last FADE rings of tiles toward the map's edge, as the sea goes on past it (page/setup clampCam).
+  const FADE = 5,
+    ring = (x, y) => Math.min(FADE, Math.floor(Math.min(x, y, w.W - x, w.H - y) / (1.5 * R)));
+  for (let f = 1; f <= FADE; f++) {
+    let any = false;
+    for (let row = r0; row <= r1; row++)
+      for (let col = 0; col < w.COLS; col++) {
+        const i = row * w.COLS + col,
+          x = w.hx[i],
+          y = w.hy[i];
+        if (x < cx * s || x >= (cx + 1) * s || y < cy * s || y >= (cy + 1) * s || ring(x, y) !== f) continue;
+        g.moveTo(x + vx[2], y + vy[2])
+          .lineTo(x + vx[3], y + vy[3])
+          .lineTo(x + vx[4], y + vy[4])
+          .lineTo(x + vx[5], y + vy[5]);
+        any = true;
+      }
+    if (any) g.stroke({ width: 1, color: 0x0a2830, alpha: (0.22 * f) / FADE, pixelLine: true });
+  }
   L.grid.addChild(g);
   gridPieces.set(k, g);
   return g;

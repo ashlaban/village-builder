@@ -32,7 +32,11 @@ function pick(sx, sy, inspect = true) {
     return;
   } // whom to play takes the map's clicks (page/choose)
   if (!$('editor').hidden) {
-    // the editor: no cards; the tile under the pointer is only marked
+    // the editor: no cards; the tile under the pointer is only marked. With the Reach overlay on, a click pins the tile it measures
+    // from, as in the game
+    const reaching = !!overlayOn && overlayOn.id === 'reach';
+    if (!inspect && reaching && selectionPinned) return;
+    selectionPinned = reaching && (inspect || selectionPinned);
     const [ex, ey] = toWorld(sx, sy),
       t = loc(ex, ey, [0, 0]);
     if (t !== sel) {

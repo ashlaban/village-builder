@@ -95,8 +95,14 @@ async function swapWorld(wd, sim, { wc, over }) {
   regionG = buildRegions(wd);
   L.regions.addChild(regionG);
   if (!waves.length) {
-    waves = [new PIXI.TilingSprite({ texture: waveTex, width: wd.W, height: wd.H })];
+    waves = [new PIXI.TilingSprite({ texture: waveTex, width: 1, height: 1 })];
     for (const s of waves) L.waves.addChild(s);
+  }
+  const past = seaPast(wd); // the waves go on past the map's edge, as the sea does
+  for (const s of waves) {
+    s.position.set(-past, -past);
+    s.width = wd.W + 2 * past;
+    s.height = wd.H + 2 * past;
   }
   makeClouds(wd);
   await buildSettlement(wd, sim);
@@ -276,9 +282,12 @@ function makeClouds(wd) {
     c.sh.destroy();
   }
   clouds = [];
+  // As many clouds to the area as over the map of old (13), over the map and the sea past it that the view can reach
   const r = Noise.mulberry32(wd.seed * 7 + 3),
-    K = wd.KS;
-  for (let k = 0; k < 13; k++) {
+    K = wd.KS,
+    past = seaPast(wd) / 2,
+    n = Math.round((13 * (wd.W + 2 * past) * (wd.H + 2 * past)) / (wd.W * wd.H));
+  for (let k = 0; k < n; k++) {
     const tex = cloudTex[k % cloudTex.length],
       s = (1.8 + r() * 1.8) * K;
     const spr = new PIXI.Sprite(tex),
@@ -288,8 +297,8 @@ function makeClouds(wd) {
     spr.scale.set(s, s * (0.8 + r() * 0.4));
     sh.scale.copyFrom(spr.scale);
     sh.tint = 0x06202c;
-    spr.x = r() * (wd.W + 800 * K) - 400 * K;
-    spr.y = r() * wd.H;
+    spr.x = r() * (wd.W + 2 * past + 800 * K) - past - 400 * K;
+    spr.y = r() * (wd.H + 2 * past) - past;
     L.shadows.addChild(sh);
     L.clouds.addChild(spr);
     clouds.push({ spr, sh, vx: (9 + r() * 9) * K, vy: (r() - 0.5) * 3 * K });

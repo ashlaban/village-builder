@@ -11,6 +11,10 @@ const ED = { size: 's', land: 36, region: 7, cols: [40, 400], rows: [30, 300] };
 // of what is placed, which never advances (`still`). The world is put back to `kept` before it is painted or seeded again.
 let edit = null;
 const editorOpen = () => !$('editor').hidden;
+// The editor's world is what the stage shows, with no menu screen over it: the game's lens corner then shows, for the editor's overlays
+// (page/ui2 u2Frame, page/ui2modes u2LensList).
+const edLensOn = () =>
+  editorOpen() && $('landing').hidden && $('genScreen').hidden && !!edit && !!edit.wd && !edit.busy && w === edit.wd;
 const edSizeOf = (cols, rows) => Object.keys(SIZES).find((k) => SIZES[k][0] === cols && SIZES[k][1] === rows) || 'c';
 function edFill(p) {
   $('edSeed').value = String(p.seed);

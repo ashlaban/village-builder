@@ -63,8 +63,9 @@ const onFrame = (tk) => {
   if (!reduceMotion) waves[0].tilePosition.x += 5 * dt;
   waves[0].alpha = (0.42 + (reduceMotion ? 0 : 0.06 * Math.sin(time * 0.8))) * wa;
   // clouds: visible on the overview, thinning out as you descend
+  // none over an overlay in the archipelago editor, where the overlay is what the overview is for
   const zm = zMin(),
-    fade = clamp((zm * 2.3 - cam.z) / (zm * 1.3), 0, 1);
+    fade = u2Editing && overlayOn ? 0 : clamp((zm * 2.3 - cam.z) / (zm * 1.3), 0, 1);
   L.clouds.visible = L.shadows.visible = fade > 0.01;
   L.clouds.alpha = 0.85 * fade;
   L.shadows.alpha = 0.16 * fade;
@@ -73,8 +74,9 @@ const onFrame = (tk) => {
       c.spr.x += c.vx * dt;
       c.spr.y += c.vy * dt;
     }
-    const hw = c.spr.width / 2;
-    if (c.spr.x - hw > w.W + 200 * w.KS) c.spr.x = -hw - 200 * w.KS;
+    const hw = c.spr.width / 2,
+      past = seaPast(w) / 2 + 200 * w.KS;
+    if (c.spr.x - hw > w.W + past) c.spr.x = -hw - past;
     c.sh.x = c.spr.x + 120 * w.KS;
     c.sh.y = c.spr.y + 90 * w.KS;
   }

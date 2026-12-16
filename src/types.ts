@@ -359,6 +359,8 @@ export interface World {
   wind: number[];
   /** @state src/gen.ts:360 */
   rain: Float32Array;
+  /** @state src/gen.ts:360 */
+  shelter: Float32Array;
   /** @state src/gen.ts:362 */
   biome: Uint8Array;
   /** @state src/gen.ts:364 */
