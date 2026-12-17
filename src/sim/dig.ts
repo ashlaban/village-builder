@@ -7,7 +7,7 @@ import * as VB from '../vb.ts';
 import { DEPOSIT, ENDLESS } from '../world/geology.ts';
 import { YEAR_DAYS, DAY, PEAT, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
-import { targetOf, plansIn, taskAt, goalGot, byHead } from './steps.ts';
+import { targetOf, plansIn, taskAt, goalGot } from './steps.ts';
 import { bfs } from './hex.ts';
 import { passable, reachTiles } from './walking.ts';
 import { isOutland } from './territory.ts';
@@ -108,7 +108,6 @@ function wants(st: State, hh: Household, good: Good) {
   const T = Targets.target(st, hh, good),
     held = Stores.heldOf(hh, good);
   if (good !== 'peat' || held >= T) return held < T;
-  if (byHead(st, hh.id)) return false; // its head plans peat by the needs graph (sim/ways), not for the pile's shortfall
   return peatTrips(st, hh) > 0 || (T < Infinity && cal(st.t).season === 1);
 }
 // The dug goods as made goods: clay and bog iron by DIG.stock loads, peat by the fuel pile; beyond that, what the household's spare

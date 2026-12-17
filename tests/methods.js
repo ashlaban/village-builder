@@ -896,13 +896,14 @@ console.log(
     assert(a.load > 0 && a.path && a.job === j, `past the working day, it hauls home (${a.leg && a.leg.kind})`);
     if (dies) {
       Sim.advance(st, 0.2);
-      const at = tileHere(st, a);
+      const at = tileHere(st, a),
+        t1 = hh.goods.timber || 0; // (read at the death: the household's other hands bring their own fellings home meanwhile, sim/ways)
       VB['sim/lifecycle'].killPawn(st, a.id);
       assert(
         Lying.amountAt(st, at, 'wood', title(hh)) === TRAVEL.load,
         "its load set down where it died, the household's",
       );
-      assert((hh.goods.timber || 0) === t0, 'none of it home');
+      assert((hh.goods.timber || 0) === t1, 'none of it home');
     } else {
       for (let i = 0; i < 40 && a.load > 0; i++) Sim.advance(st, 0.1);
       // (at least: another member may bring a load of its own meanwhile, the wood trip worth its days of warmth, sim/value)

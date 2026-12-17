@@ -7,7 +7,8 @@ import { KINDS } from './kinds.ts';
 import { FILLS } from './ends.ts';
 import { PEAT, SPEED } from './rules.ts';
 import { hexSteps } from './hex.ts';
-import { pickWood } from './woodpick.ts';
+import { nearestWood } from './woodpick.ts';
+import { woodTiles } from './forest.ts';
 import { fuelFree } from './stores.ts';
 import { timberFree, goalNow, FELL_MAX } from './wood.ts';
 import * as Steps from './steps.ts';
@@ -15,7 +16,6 @@ import { targetOf, householdTasks, byHead } from './steps.ts';
 import { nearestDig, goodOf, DIGGING_MAX } from './dig.ts';
 import { payable } from './credit.ts';
 import { BUY, seek, unitPrice, order, onOrder } from './woodsale.ts';
-import * as Traits from './traits.ts';
 import * as VB from '../vb.ts';
 import { landRate } from './hands.ts';
 
@@ -70,6 +70,7 @@ const storeName = (g: string) => (g === 'firewood' ? 'wood' : g);
 
 // ---- the places: the walk there and back to the nearest place of a way, in hours, and how many tasks it has room for (Infinity:
 // unbounded); Infinity hours: none in reach. Read once a mix. ----
+const PEAT_PLANNED = false; // (Kim's call: peat's season into the graph is the next step)
 type Place = { hours: number; room: number; pay: number; tile?: number; from?: number };
 function placeOf(st: State, hh: Household, f: Farmstead, way: Way): Place {
   const none = { hours: Infinity, room: 0, pay: 0 };
@@ -91,13 +92,14 @@ function placeOf(st: State, hh: Household, f: Farmstead, way: Way): Place {
   }
   if (way.at === 'farm' || way.at === 'house') return { hours: 0, room: Infinity, pay: 0 };
   if (way.at === 'woods') {
-    const wood = st.villages[f.village].wood;
+    const wood = woodTiles(st, st.villages[f.village]); // where trees stand
     if (!wood.length) return none;
     let d = Infinity;
     for (const t of wood) d = Math.min(d, hexSteps(st.w, f.house, t));
     return { hours: (2 * d) / SPEED, room: Infinity, pay: 0 }; // its tile the head picks as it plans (plan, below)
   }
-  if (way.at === 'bog' && way.good === 'peat') {
+  // peat: not yet planned by the head (its season, cut in summer and dried a season, is the rule's, sim/dig wants): no place for now
+  if (way.at === 'bog' && way.good === 'peat' && PEAT_PLANNED) {
     const n = nearestDig(st, hh, f, 'peat');
     return n ? { hours: (2 * n.steps) / SPEED, room: Math.floor(n.loads), pay: 0, tile: n.tile } : none;
   }
@@ -235,6 +237,7 @@ function coming(st: State, hh: Household) {
   }
   return n + onOrder(st, hh, 'wood');
 }
+const WAYS_BY = 'ways'; // the why of the head's tasks planned here (sim/steps headTask)
 // The tasks of the mix written into the plan: the trips of each kind summed, a task each where the plan holds none of its kind.
 function plan(st: State, hid: number) {
   const hh = st.households[hid];
@@ -245,8 +248,6 @@ function plan(st: State, hid: number) {
   const hp = householdTasks(st, hid, false),
     has = (k: string, tile?: number) =>
       !!hp && hp.tasks.some((t) => t.key === undefined && t.kind === k && (tile === undefined || t.site === tile));
-  const holder = { type: 'household' as const, id: hid },
-    at = hp ? hp.tasks.length : 0;
   let trips = 0,
     peat = 0,
     cut = false,
@@ -258,15 +259,13 @@ function plan(st: State, hid: number) {
     if (t.kind === 'buy' && t.from !== undefined) buy = { from: t.from, n: (buy ? buy.n : 0) + t.n };
   }
   if (trips && !has('wood')) {
-    const H = st.plans.households.get(hid)?.head,
-      tile = pickWood(st, st.villages[f.village], f.house, H ? Traits.skill(st, H.pawn, H.since) : 0);
-    if (tile >= 0)
-      Steps.addTask(st, holder, { kind: 'wood', site: tile, n: Math.min(trips, FELL_MAX), got: 0 }, at, {});
+    const tile = nearestWood(st, st.villages[f.village], f.house); // a review draws nothing (sim/rng): the nearest, not a skilled guess
+    if (tile >= 0) Steps.headTask(st, hid, { kind: 'wood', site: tile, n: Math.min(trips, FELL_MAX), got: 0 }, WAYS_BY);
   }
-  if (cut && !has('firewood', f.house)) Steps.addTask(st, holder, { kind: 'firewood', site: f.house }, at, {});
+  if (cut && !has('firewood', f.house)) Steps.headTask(st, hid, { kind: 'firewood', site: f.house }, WAYS_BY);
   const bog = peat ? nearestDig(st, hh, f, 'peat') : null;
   if (bog && !has('digging', bog.tile))
-    Steps.addTask(st, holder, { kind: 'digging', site: bog.tile, n: Math.min(peat, DIGGING_MAX), got: 0 }, at, {});
+    Steps.headTask(st, hid, { kind: 'digging', site: bog.tile, n: Math.min(peat, DIGGING_MAX), got: 0 }, WAYS_BY);
   if (buy && !onOrder(st, hh, 'wood')) order(st, hh, st.households[buy.from], 'wood', buy.n);
 }
 VB.reviewStage({

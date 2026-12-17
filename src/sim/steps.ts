@@ -518,6 +518,14 @@ function adoptTask(st: State, hid: number, goal: PawnTask, kind: 'household' | '
   plan.ahead.push(s);
   return s;
 }
+// The head's own task of household hid's plan, planned at its review by the default author (why {custom: `by`}: 'ways', the needs graph,
+// sim/ways), open to every member: not a rule's proposal (it does not leave when no rule proposes it), nor a member's authored step
+// (sim/authored weighs those).
+function headTask(st: State, hid: number, goal: PawnTask, by: string) {
+  const s = make(st, { goal }, { custom: by }, {});
+  householdPlan(st, hid).ahead.push(s);
+  return s;
+}
 // Adopted task s by job `key` stands at the tile its job drew as it was posted (sim/jobs handed; sim/wood's draw).
 function drawnAt(s: RecordStep, key: string, site: number) {
   const t = s.what.goal;
@@ -801,6 +809,7 @@ export {
   byHead,
   villageProposed,
   adoptTask,
+  headTask,
   onStanding,
   standing,
   drawnAt,

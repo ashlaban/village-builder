@@ -19,7 +19,9 @@ const [hh, lender] = st.households.filter((h) => !h.dissolved && h.holder !== nu
 hh.grain = { barley: floorOf(st, hh) };
 lender.grain.barley = (lender.grain.barley || 0) + 500;
 Sim.inhabit(st, hh.holder);
-Sim.setAuto(st, hh.holder, false);
+// by hand from an empty plan: the tasks its head planned (a felling of the day, sim/ways) would come before the borrowing
+const { setAutoOff } = require('./lib/byhand.js')(VB);
+setAutoOff(st, hh.holder);
 const house = st.farmsteads[lender.farmstead].house;
 assert.match(String(Sim.plan(st, hh.holder, 'add', { borrow: house, n: 25 })), /whole sacks/, 'whole sacks only');
 assert.match(

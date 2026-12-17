@@ -23,6 +23,14 @@ function pickWood(st: State, v: Village, from: number, skill: number) {
   for (const x of seen) if (hasRoute(st, from, x.t)) return x.t;
   return -1;
 }
+// The nearest tile of village v's wood from `from` by the crow's line that can be walked to now, with no draw: the head's choice at its
+// review (sim/ways), which draws nothing; -1 for none.
+function nearestWood(st: State, v: Village, from: number) {
+  const seen = woodTiles(st, v).map((t) => ({ t, h: crow(st, from, t) }));
+  seen.sort((a, b) => a.h - b.h || a.t - b.t);
+  for (const x of seen) if (hasRoute(st, from, x.t)) return x.t;
+  return -1;
+}
 // The tile the trip j of a farm (firewood, fence poles) cuts on: its head's choice from its house (pickWood, by the head's skill); for a
 // farm with no head or no house, a choice of no skill from the house or the village's centre.
 function farmPick(st: State, j: Job) {
@@ -45,4 +53,4 @@ function resite(st: State, j: Job, t: number) {
   j.site = t;
   if (s) drawnAt(s, j.key, t);
 }
-export { PICK, pickWood, farmPick, resite };
+export { PICK, pickWood, nearestWood, farmPick, resite };

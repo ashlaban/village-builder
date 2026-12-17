@@ -29,7 +29,7 @@ for (let d = 0; d < 120; d++) {
     hp.steps.forEach((s, i) => {
       if (!Steps.isProposed(s)) {
         assert.ok(
-          s.author === 'pawn' && WARMTH.includes(hp.tasks[i].kind),
+          s.why && s.why.custom === 'ways' && WARMTH.includes(hp.tasks[i].kind),
           `every household task of an automatic head is adopted, or its warmth planned by the head (${hp.tasks[i].kind})`,
         );
         planned.add(hp.tasks[i].kind);
@@ -44,8 +44,9 @@ for (let d = 0; d < 120; d++) {
       seen.add(hp.tasks[i].kind);
     });
     // every job of the household is carried by a step of its plan, while it stands (in hand too)
+    // (but a felling whose tile was felled bare: its task left the plan, its job is swept at the hour's review)
     for (const j of st.jobsBy.get(`household:${hh.id}`) || [])
-      if (hh.holder !== null)
+      if (hh.holder !== null && !(j.kind === 'wood' && j.chosen && !j.claims.length && !(st.w.trees[j.site] >= 1)))
         assert.ok(
           Steps.taskStep(st, hh.id, j.key, j.kind, j.site, () => true),
           `the job ${j.key} has its step`,

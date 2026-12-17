@@ -302,8 +302,9 @@ for (const id of st.liveHouseholds) {
   Jobs.refreshJobs(s, c8); // the hour's due-queue and reviews are behind it
   const day = dayOf(s, H),
     made = day.made,
-    key = `wood:h${H}`;
-  assert.ok(s.jobs.has(key), 'a trip to the woods stands');
+    // the felling its head planned (sim/ways), by the tile it picked
+    key = [...s.jobs.values()].find((j) => j.kind === 'wood' && j.owner.type === 'household' && j.owner.id === H)?.key;
+  assert.ok(key && s.jobs.has(key), 'a trip to the woods stands');
   const at = (id) => dayOf(s, H).lists[id].indexOf(key),
     fit = (id) => dayOf(s, H).fits[id][at(id)];
   const before = Object.fromEntries(Object.keys(day.lists).map((id) => [id, [at(id), at(id) >= 0 ? fit(id) : null]]));
