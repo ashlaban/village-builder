@@ -19,6 +19,7 @@ const PIGMENTS: (Pigment | null)[] = [
   { c: [200, 190, 130], c2: [206, 182, 132], shade: 1.1 },
   { c: [196, 184, 166], c2: [184, 170, 156], shade: 1.1 },
   { c: [176, 172, 138], c2: [164, 158, 132], shade: 1.1 }, // tundra: lichen and dwarf shrub on bare fell (Kim, 16 Dec); snow only in winter
+  { c: [184, 174, 164], c2: [172, 160, 152], shade: 0.9 }, // rocky shore: the skerries' pink-grey granite slabs (drawn with two or three stones, draw/bake)
 ];
 const SEA = [
     [158, 190, 178],

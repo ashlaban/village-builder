@@ -12,9 +12,11 @@ import { bfs, stepsTo } from './hex.ts';
 // ground is dear (Kim, 15 Nov; the journey scale, VB-444's plan, section 5; VB-780): the costs above heath were doubled from 1.6, 1.8,
 // 2, 2.5 and 3.5, so a path through the wood (PATHS.clear) is half again as slow as meadow, and two and a half times as fast as the
 // pathless wood beside it: where a way goes decides the journey. What a worn way takes off these is PATHS.clear.
+// The rocky shore's slabs cost as heather.
 const TERRAIN = {
   [B.MEADOW]: 1,
   [B.BEACH]: 1.15,
+  [B.ROCKS]: 1.5,
   [B.HEATH]: 1.5,
   [B.PINE]: 3,
   [B.HILLS]: 3,
@@ -75,6 +77,7 @@ const DISCOMFORT = {
   footing: {
     [B.MEADOW]: 0.1,
     [B.BEACH]: 0.4,
+    [B.ROCKS]: 0.4,
     [B.HEATH]: 0.2,
     [B.PINE]: 0.2,
     [B.HILLS]: 0.3,

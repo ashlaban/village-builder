@@ -70,7 +70,7 @@ function around(w: World, t: number, steps: number) {
     }
     if (b === B.HILLS) g.hills++;
     if (b === B.MARSH) g.marsh++;
-    if (b === B.BEACH) g.beach++;
+    if (b === B.BEACH || b === B.ROCKS) g.beach++;
     if (b === B.MEADOW || b === B.HEATH) g.open++;
   }
   return g;

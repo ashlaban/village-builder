@@ -218,7 +218,7 @@ function mayStand(st: State, t: number, ref: OwnerRef) {
   if (ownMill(st, v)) return `${v.name} has a mill`;
   return null;
 }
-const OPEN = new Set([B.MEADOW, B.HEATH, B.HILLS, B.BEACH]);
+const OPEN = new Set([B.MEADOW, B.HEATH, B.HILLS, B.BEACH, B.ROCKS]);
 const mayWater = (st: State, t: number, ref: OwnerRef) =>
   mayStand(st, t, ref) || (st.w.river[t] ? null : 'a water mill stands on running water');
 const mayWind = (st: State, t: number, ref: OwnerRef) =>
