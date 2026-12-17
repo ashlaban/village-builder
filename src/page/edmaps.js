@@ -170,7 +170,7 @@ function drawTileBasins() {
     '<h2 class="menu-label">Drainage basins, by tile</h2><ul>' +
     big
       .slice(0, 6)
-      .map((s, r) => bandKeyRow('rock', toHex(basinColour(r)), `<b>${s}</b> tiles`))
+      .map((s, r) => bandKeyRow('rock', toHex(basinColour(r)), `<b>${s}</b> tiles`, `${s}`))
       .join('') +
     `<li>${n} basins of ${BASIN.min} tiles or more</li></ul>` +
     '<p>The rivers follow this drainage. Label: the tiles whose water passes through.</p>';
@@ -277,7 +277,7 @@ function drawCoarseBasins() {
     '<h2 class="menu-label">Drainage basins, by the coarse grid</h2><ul>' +
     big
       .slice(0, 6)
-      .map((s, r) => bandKeyRow('rock', toHex(cols[r]), `<b>${s}</b> cells`))
+      .map((s, r) => bandKeyRow('rock', toHex(cols[r]), `<b>${s}</b> cells`, `${s}`))
       .join('') +
     `<li>${n} basins of ${min} cells or more</li></ul>` +
     '<p>Erosion and the lakes follow this drainage, about three cells across a tile. Label: the size of the basin in cells.</p>';

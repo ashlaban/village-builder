@@ -5837,8 +5837,9 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   font: 700 11px/16px var(--body);
   white-space: nowrap;
 }
-/* a word for a colour (a qualitative key: strong, lee) runs upwards above its swatch, centred on it, a little space under the strip */
-.u2-ksw:has(small.word) {
+/* a word for a colour (a qualitative key: strong, lee) runs upwards above its swatch, centred on it, a little space under the strip;
+   in a strip with words every mark stands above its colour (.up), a number or a time level */
+.u2-ksw.up {
   flex-direction: column-reverse;
   justify-content: flex-start;
 }
@@ -5853,12 +5854,25 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   justify-content: flex-start;
   padding: 5px 0 0; /* turned half round: the space shows under the word, above the swatch */
 }
-.u2 .u2-keystrip:has(small.word) {
+.u2-kbox {
+  display: flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+}
+.u2-kbox i {
+  margin-top: 0;
+}
+.u2-ksw.up small:not(.word) {
+  padding-bottom: 2px;
+}
+.u2 .u2-keystrip:has(.u2-ksw.up) {
   height: auto;
   align-items: flex-end;
   padding-bottom: 8px;
 }
-.u2 .u2-keystrip:has(small.word) > b {
+.u2 .u2-keystrip:has(.u2-ksw.up) > b {
   align-self: flex-end;
 }
 .u2 .u2-keyp {

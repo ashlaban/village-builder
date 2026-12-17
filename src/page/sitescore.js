@@ -93,8 +93,8 @@ function hsSiteKey() {
     sw = (c) => `<i class="rock" style="background:${hex6(c)};opacity:0.6"></i>`;
   $('siteKey').innerHTML =
     '<h2 class="menu-label">House sites</h2><ul>' +
-    `<li>${sw(HSSITE_RAMP[HSSITE_RAMP.length - 1])} best, ${Math.round(lo)}h a person a year</li>` +
-    `<li>${sw(HSSITE_RAMP[0])} poorest, ${Math.round(hi)}h, or feeds nobody</li></ul>` +
+    `<li data-word="best">${sw(HSSITE_RAMP[HSSITE_RAMP.length - 1])} best, ${Math.round(lo)}h a person a year</li>` +
+    `<li data-word="poorest">${sw(HSSITE_RAMP[0])} poorest, ${Math.round(hi)}h, or feeds nobody</li></ul>` +
     '<p>Hours a person a year to feed a household of five here. Label: hours, (what feeds it).</p>';
 }
 function hsSetSites(on) {

@@ -12,6 +12,7 @@ const WOOD_BANDS = [
   'Nearly full: over two thirds',
   'Full cover',
 ];
+const WOOD_WORDS = ['bare', 'sparse', 'half', 'thick', 'full']; // the bands' words on the key strip
 const BAND_NONE = 255,
   BAND_ALPHA = 0.62;
 let woodG = null,
@@ -36,7 +37,9 @@ function bandFill(g, band, colours, disc) {
   }
   return seen;
 }
-const bandKeyRow = (cls, colour, text) => `<li><i class="${cls}" style="background:${hex6(colour)}"></i>${text}</li>`;
+// `word`: the colour's short word on the key strip (page/ui2key), set as the row's data-word
+const bandKeyRow = (cls, colour, text, word = '') =>
+  `<li${word ? ` data-word="${esc(word)}"` : ''}><i class="${cls}" style="background:${hex6(colour)}"></i>${text}</li>`;
 // The band of a tile's trees: 0 bare, 4 full, BAND_NONE where no tree grows.
 function woodBandOf(i) {
   const max = w.treesMax[i];
@@ -60,7 +63,7 @@ function drawWoodland() {
   const seen = bandFill(woodG, band, WOOD_COLOUR, 0);
   $('woodlandKey').innerHTML =
     '<h2 class="menu-label">Trees standing, of full cover</h2><ul>' +
-    (WOOD_BANDS.map((t, k) => (seen[k] ? bandKeyRow('rock', WOOD_COLOUR[k], t) : '')).join('') ||
+    (WOOD_BANDS.map((t, k) => (seen[k] ? bandKeyRow('rock', WOOD_COLOUR[k], t, WOOD_WORDS[k]) : '')).join('') ||
       '<li>No woodland on this map</li>') +
     '</ul>';
 }

@@ -21,6 +21,7 @@ const wildRows = (least) => [
   'Some taken: over half',
   'Full',
 ];
+const WILD_WORDS = ['spent', 'low', 'taken', 'full']; // the bands' words on the key strip
 function drawWildFood() {
   if (!w || !st || !w.forage || !w.fish) return;
   const Fo = VB['sim/forage'],
@@ -46,7 +47,7 @@ function drawWildFood() {
     rows = (seen, colours, cls, least) =>
       seen.some(Boolean)
         ? wildRows(least)
-            .map((t, k) => bandKeyRow(cls, colours[k], seen[k] ? t : `${t} (none now)`))
+            .map((t, k) => bandKeyRow(cls, colours[k], seen[k] ? t : `${t} (none now)`, WILD_WORDS[k]))
             .join('')
         : '<li>None on this map</li>';
   $('wildfoodKey').innerHTML =

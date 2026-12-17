@@ -119,7 +119,8 @@ function drawWater() {
     dot = (k) => {
       const d = Math.round(14 * WATER_DOT[k] * 2.4);
       return (
-        `<li><i class="ore" style="background:${hex6(WATER_MARK)};width:${d}px;height:${d}px;margin:0 ${(14 - d) / 2}px;border:0"></i>` +
+        `<li data-word="${BANDS[k].name}">` + // the well's band, its word on the key strip
+        `<i class="ore" style="background:${hex6(WATER_MARK)};width:${d}px;height:${d}px;margin:0 ${(14 - d) / 2}px;border:0"></i>` +
         `A ${BANDS[k].name} well: ${bandHours(k).join(' to ')} hours of digging</li>`
       );
     };

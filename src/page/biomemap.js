@@ -110,7 +110,12 @@ function drawBiomeMap() {
     '<h2 class="menu-label">Biomes on the map</h2><ul>' +
     Biomes.BIOMES.map((B, b) =>
       BIOME_MAP_COLOUR[B.key] !== undefined && n[b]
-        ? bandKeyRow('rock', BIOME_MAP_COLOUR[B.key], `${B.name} <b>${B.water ? `${n[b]} tiles` : pct(n[b])}</b>`)
+        ? bandKeyRow(
+            'rock',
+            BIOME_MAP_COLOUR[B.key],
+            `${B.name} <b>${B.water ? `${n[b]} tiles` : pct(n[b])}</b>`,
+            B.name.toLowerCase().replace(/ forest$/, ''), // its word on the key strip: "broadleaf", "sandy shore"
+          )
         : '',
     ).join('') +
     '</ul>';
