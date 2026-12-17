@@ -347,6 +347,7 @@ const KIND = {
   at: ['farm'],
   needs: [],
   gives: ['timber', 'firewood'],
+  per: { gives: { timber: load, firewood: load } }, // a back load bought (tripOf)
   label: 'Buying wood',
   anim: null,
   hours: 0.25,

@@ -147,6 +147,26 @@ function search(st: State, hh: Household, f: Farmstead): DigAt {
   hh.digAt = at;
   return at;
 }
+// The nearest tile household hh may dig good `good` on, by the walk, its steps and the loads the reachable ground has left of it, or
+// null: a question, read only (it neither searches into hh.digAt nor counts as the household's own look; sim/ways reads it).
+function nearestDig(
+  st: State,
+  hh: Household,
+  f: Farmstead,
+  good: Good,
+): { tile: number; steps: number; loads: number } | null {
+  const w = st.w,
+    { dist } = bfs(w, f.house, DIG.reach, (j: number) => passable(w, j));
+  let best: { tile: number; steps: number; loads: number } | null = null,
+    loads = 0;
+  for (const [t, d] of dist) {
+    if (goodOf(w, t) !== good || !diggable(st, hh, f, t, good)) continue;
+    loads += left(st, t);
+    if (!best || d < best.steps) best = { tile: t, steps: d, loads: 0 };
+  }
+  if (best) best.loads = loads;
+  return best;
+}
 // The tile the household would dig next, and its good, or null: the good it holds fewer loads of among those it wants and has in reach.
 function digSite(st: State, hh: Household, f: Farmstead): { tile: number; good: Good } | null {
   const want = DUG.filter((g) => wants(st, hh, g));
@@ -224,6 +244,7 @@ const KIND = {
   at: ['bog'],
   needs: [],
   gives: ['clay', 'ore', 'peat'],
+  per: { gives: { peat: (st: State) => st.ECON.woodPerTrip } }, // a trip of peat (wants); clay and bog iron a load, not yet read
   label: 'Digging',
   anim: 'hoe',
   hours: DIG.hours,
@@ -273,4 +294,18 @@ M_sim_methods.trip(KIND, 'earth', {
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = [['depositLeftNow', 'left']] as const;
 jobs('sim/dig', { dig: KIND }, { dig: [500, ['farmAfterPlans', 150]] });
-export { DIG, DIGGING_MAX, KIND, GOODS, DUG, goodOf, left, digLoad, mayDig, wants, digSite, X_PAGE as PAGE };
+export {
+  DIG,
+  DIGGING_MAX,
+  KIND,
+  GOODS,
+  DUG,
+  goodOf,
+  left,
+  nearestDig,
+  digLoad,
+  mayDig,
+  wants,
+  digSite,
+  X_PAGE as PAGE,
+};

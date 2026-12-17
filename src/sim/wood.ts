@@ -274,6 +274,7 @@ const KINDS: Record<string, JobKind> = {
       at: ['woods'],
       needs: [],
       gives: ['timber'],
+      per: { gives: { timber: (st: State) => st.ECON.woodPerTrip } }, // a tree's load (sim/doing: timber)
       anim: 'chop',
       spot: onTile('felling'),
     },
@@ -371,6 +372,10 @@ const KINDS: Record<string, JobKind> = {
       at: ['farm'],
       needs: ['timber'],
       gives: ['firewood'],
+      per: {
+        needs: { timber: (st: State) => st.ECON.woodPerTrip },
+        gives: { firewood: (st: State) => st.ECON.woodPerTrip },
+      }, // a load cut (OPS.cut)
       anim: 'chop',
       spot: onTile('chopping'),
       places: { forest: (st: State, g) => forestOf(st, g.job) },

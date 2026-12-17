@@ -116,7 +116,7 @@ function joinJobs() {
 // gives the flat record sim/kinds describes field by field, each field in the one facet it belongs to; a field in the wrong facet, or
 // in none, is refused at load. The facets:
 //   words   what is said of it: name, label, verb, go, back; `of` (st, j): words read from the state (the flat record's `words`)
-//   where   where it is done, with what: at, needs, gives (the guide's recipe), spot, anim, places, stages, field, reach
+//   where   where it is done, with what: at, needs, gives (the guide's recipe), per (their amounts a task), spot, anim, places, stages, field, reach
 //   work    how it is worked: hours, hands, type, craft, pace, minAge, methods, met, ops, can, rate, together, mind, led, yields,
 //           accrues, stock, spills, strayCart, project
 //   find    when and where the household finds it: when, available, window, held
@@ -125,7 +125,7 @@ function joinJobs() {
 //   ends    what its work does: done, worked, make, draw, strays
 const FACETS = {
   words: ['name', 'label', 'verb', 'go', 'back', 'of'],
-  where: ['at', 'needs', 'gives', 'spot', 'anim', 'places', 'stages', 'field', 'reach'],
+  where: ['at', 'needs', 'gives', 'per', 'spot', 'anim', 'places', 'stages', 'field', 'reach'],
   work: [
     'hours',
     'hands',
