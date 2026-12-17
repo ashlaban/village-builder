@@ -546,7 +546,8 @@ function placeList(i, v = null) {
   return placeLand(i) + placeClimate(i) + placeStone(i, v) + placeWild(i); // wood, then wild food
 }
 // The tile's climate (Kim, 17 Dec 2026), as the overlays read it (page/edmaps): its height above the sea in metres (land only), the
-// climate's normal temperature "January (July)", July the duller as on the overlays' labels, and the prevailing wind near the ground.
+// climate's normal temperature as "<degrees> <winter icon> / <degrees> <summer icon>" (Kim, 17 Dec), as on the Temperature overlay's
+// labels, and the prevailing wind near the ground.
 function placeClimate(i) {
   let rows = '';
   if (!w.water[i])
@@ -556,8 +557,8 @@ function placeClimate(i) {
   rows += placeRow(
     ICON.temp,
     'Temperature',
-    `${deg(jan)} <span class="u2-adull">(${deg(jul)})</span>`,
-    'Mean temperature in January (in July)',
+    `${deg(jan)}<span class="u2-amakes">${seasonIcon(3)}</span>&ensp;/&ensp;${deg(jul)}<span class="u2-amakes">${seasonIcon(1)}</span>`,
+    'Mean temperature in winter / in summer',
   );
   const wind = tileWind(w, i);
   if (wind !== null)

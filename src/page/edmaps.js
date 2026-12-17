@@ -1,9 +1,85 @@
 // @sys page/edmaps: the archipelago editor's overlays of how the land was made (Kim, 16 Dec 2026): drainage basins by tile and by grid, height
 // ---- labels on the tiles in view ----
 // Kim's overlay rule (2 Dec): a tint and a small label per tile. A map holds tens of thousands of tiles, so the labels are a pool of texts
-// laid on the tiles in view only, once the map is zoomed in far enough to read them (EDL.z), and laid again when the camera moves.
-// `text(i)`: the label of tile i, or '' for none.
-const EDL = { z: 0.9, max: 900, px: 11 };
+// laid on the tiles in view only, once the map is zoomed in far enough to read them (EDL.z), and laid again when the camera moves;
+// a label is never wider than EDL.fit of its tile (it is drawn smaller instead).
+// `text(i)`: the label of tile i, or '' for none: a string, or a list of parts, each a string or {season: k}, that season's icon
+// (page/cardicons SEASON_PATHS; Kim, 17 Dec 2026: a temperature as "<degrees> <winter icon> / <degrees> <summer icon>").
+const EDL = { z: 0.9, max: 900, px: 11, fit: 0.9 };
+const EDL_SIZE = 22; // the labels' font size, drawn at EDL.px on screen
+const labelText = () =>
+  new PIXI.Text({
+    text: '',
+    style: {
+      fontFamily: 'Inter, system-ui, sans-serif',
+      fontWeight: '700',
+      fontSize: EDL_SIZE,
+      fill: 0xffffff,
+      stroke: { color: 0x10283c, width: 4, join: 'round' },
+    },
+    resolution: 2,
+  });
+// A season's icon as a texture for the labels, drawn as their text is: white, with a dark edge. Path2D reads the icon's paths, so it
+// is drawn at once.
+const labelIcons = new Map();
+function labelIcon(k) {
+  let t = labelIcons.get(k);
+  if (t) return t;
+  const S = 48,
+    c = makeCanvas(S, S),
+    g = c.getContext('2d'),
+    shapes = [];
+  for (const m of SEASON_PATHS[k].matchAll(/<(path|circle)([^>]*)\/>/g)) {
+    const at = (n) => (m[2].match(new RegExp(`${n}="([^"]*)"`)) || [])[1];
+    let sh;
+    if (m[1] === 'path') sh = new Path2D(at('d'));
+    else ((sh = new Path2D()), sh.arc(+at('cx'), +at('cy'), +at('r'), 0, 2 * Math.PI));
+    shapes.push(sh);
+  }
+  g.scale(S / 16, S / 16);
+  g.translate(1, 1);
+  g.lineCap = g.lineJoin = 'round';
+  for (const { colour, width } of [
+    { colour: '#10283c', width: 3.2 },
+    { colour: '#ffffff', width: 1.5 },
+  ]) {
+    g.strokeStyle = colour;
+    g.lineWidth = width;
+    for (const sh of shapes) g.stroke(sh);
+  }
+  t = texFrom(c);
+  labelIcons.set(k, t);
+  return t;
+}
+// one label of the pool: a row of texts and icons (its slots, kept and reused), centred on its tile
+function labelLay(box, parts) {
+  const key = parts.map((x) => (typeof x === 'string' ? x : `\u0000${x.season}`)).join('\u0001');
+  if (box.key === key) return;
+  box.key = key;
+  let x = 0;
+  parts.forEach((part, k) => {
+    const txt = typeof part === 'string';
+    let c = box.children[k];
+    if (!c || c instanceof PIXI.Text !== txt) {
+      if (c) c.destroy();
+      c = txt ? labelText() : new PIXI.Sprite();
+      c.anchor.set(0, 0.5);
+      box.addChildAt(c, k);
+    }
+    if (txt) {
+      if (c.text !== part) c.text = part;
+    } else {
+      c.texture = labelIcon(part.season);
+      c.width = c.height = EDL_SIZE * 1.15;
+    }
+    c.visible = true;
+    c.x = x;
+    x += c.width + (txt ? 0 : 2);
+  });
+  for (let k = parts.length; k < box.children.length; k++) box.children[k].visible = false;
+  box.pivot.x = x / 2;
+  box.wide = x;
+}
 function tileLabels(layer) {
   const pool = [];
   let at = '',
@@ -22,27 +98,16 @@ function tileLabels(layer) {
         for (let i = 0; i < w.N && n < EDL.max; i++) {
           if (Math.abs(w.hx[i] - cam.x) > hw || Math.abs(w.hy[i] - cam.y) > hh) continue;
           const s = text(i);
-          if (!s) continue;
+          if (!s || !s.length) continue;
           let t = pool[n];
           if (!t) {
-            t = new PIXI.Text({
-              text: '',
-              style: {
-                fontFamily: 'Inter, system-ui, sans-serif',
-                fontWeight: '700',
-                fontSize: 22,
-                fill: 0xffffff,
-                stroke: { color: 0x10283c, width: 4, join: 'round' },
-              },
-              resolution: 2,
-            });
-            t.anchor.set(0.5, 0.5);
+            t = Object.assign(new PIXI.Container(), { key: null });
             layer.addChild(t);
             pool.push(t);
           }
-          if (t.text !== s) t.text = s;
+          labelLay(t, typeof s === 'string' ? [s] : s);
           t.position.set(w.hx[i], w.hy[i]);
-          t.scale.set(EDL.px / 22 / cam.z);
+          t.scale.set(Math.min(EDL.px / EDL_SIZE / cam.z, (EDL.fit * w.HW) / t.wide)); // no wider than its tile
           t.visible = true;
           n++;
         }
@@ -678,7 +743,7 @@ windLens(
 // ---- the temperature ----
 // The climate's normal (sim/climate): the map read in CLIMATE.bands bands of rows, each with its January and July means by its latitude,
 // colder with height by CLIMATE.lapse degrees at the top of the land (declared there, read by no rule yet; shown on Kim's word, 16 Dec
-// 2026). Land is tinted by its January mean; each land tile's label is "January (July)", in whole degrees.
+// 2026). Land is tinted by its January mean; each land tile's label is its winter and summer means (tempParts), in whole degrees.
 const TEMP_RAMP = [
   { at: 0, c: [49, 54, 149] },
   { at: 0.35, c: [116, 173, 209] },
@@ -724,9 +789,11 @@ function drawTemps() {
     steps
       .map((t) => bandKeyRow('rock', toHex(rampColour(TEMP_RAMP, (t - lo) / (hi - lo))), `<b>${deg(t)}\u00b0</b>`))
       .join('') +
-    `</ul><p>The climate's normal: ${VB['sim/climate'].CLIMATE.bands} bands north to south, colder up high. Label: January (July).</p>`;
+    `</ul><p>The climate's normal: ${VB['sim/climate'].CLIMATE.bands} bands north to south, colder up high. Label: the winter mean, then the summer mean.</p>`;
 }
 const deg = (t) => `${Math.round(t)}`.replace('-', '−');
+// a temperature label: "<winter mean>° <winter icon> / <summer mean>° <summer icon>" (Kim, 17 Dec 2026)
+const tempParts = (jan, jul) => [`${deg(jan)}°`, { season: 3 }, ` / ${deg(jul)}°`, { season: 1 }];
 function setTemps(on) {
   tpOn = on;
   L.edtemp.visible = on;
@@ -734,7 +801,7 @@ function setTemps(on) {
   else if (tpLabels) tpLabels.clear();
 }
 function refreshTemps() {
-  if (tpOn && tpLabels && tpJan) tpLabels.lay((i) => (w.water[i] ? '' : `${deg(tpJan[i])}° (${deg(tpJul[i])}°)`), 't');
+  if (tpOn && tpLabels && tpJan) tpLabels.lay((i) => (w.water[i] ? '' : tempParts(tpJan[i], tpJul[i])), 't');
 }
 function resetTemps() {
   tpFor = null;

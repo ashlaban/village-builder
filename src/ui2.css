@@ -2953,11 +2953,6 @@ p.u2-pinfo {
 .u2-aplace .u2-anum {
   font-size: 13px;
 }
-.u2-adull {
-  margin-left: 4px;
-  color: var(--soft);
-  font-weight: 500;
-}
 .u2-amakes {
   display: inline-flex;
   gap: 2px;
