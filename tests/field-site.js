@@ -37,6 +37,7 @@ for (const [t, d] of bfs(w, f.house, 4, walkable(w)).dist) {
 }
 const set = (t, biome, stones) => {
   w.biome[t] = biome;
+  [w.soil[t], w.veg[t]] = VB['world/terrain'].layersOf(biome, false);
   w.stones[t] = stones;
 };
 const pick = (a, b) => FieldPlans.chooseTile(st, f, (t) => t === a || t === b);

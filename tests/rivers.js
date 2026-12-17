@@ -220,7 +220,7 @@ for (const seed of EXT ? [7, 42] : [11, 13]) {
         check(!st.w.river[fd.tile], `seed ${seed} ${scenario}: a field of ${f.name} lies on a river`);
         // its ground's fertility: a wood broken to a field is meadow now (VB-1525)
         const gb = VB['world/biomes'].BIOMES.findIndex((b) => b.key === fd.ground),
-          base = GROUND[gb].inherent,
+          base = GROUND.soil[st.w.soil[fd.tile]].inherent * (GROUND.wood[gb] ?? 1),
           wet = byRiver(st.w, fd.tile);
         check(
           Math.abs(fd.inherent - fertility(st.w, fd.tile, gb)) < 1e-9 &&

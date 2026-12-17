@@ -7,8 +7,9 @@ import { julyAt, rowLat } from './climate.ts';
 import { COVER } from '../gen/biomes.ts';
 
 // The soil of a land tile: till (the common ground), stony (thin stony soil of a hillside), sand (a sandy shore), peat (a marsh) and
-// rock (bare rock: a steep side, a shore's slabs); none on water. Clay waits for its own batch (gen/geology holds clay deposits).
-const SOIL = Object.freeze({ NONE: 0, TILL: 1, STONY: 2, SAND: 3, PEAT: 4, ROCK: 5 });
+// rock (bare rock: a steep side, a shore's slabs), leached (the heath's sour, washed-out sandy soil, a podzol, poor still when the heather
+// is cleared); none on water. Clay waits for its own batch (gen/geology holds clay deposits).
+const SOIL = Object.freeze({ NONE: 0, TILL: 1, STONY: 2, SAND: 3, PEAT: 4, ROCK: 5, LEACHED: 6 });
 // @state w.soil,veg: Uint8Array per tile; the land's soil and vegetation, SOIL and VEG codes (0 on water), laid by the generator
 //   (gen.ts layCover) and the editor's brush (gen/cover set); veg the one layer play changes (setVeg)
 // @notstock w.soil, w.veg: the generated world
@@ -54,7 +55,7 @@ const steep = (w: Land, i: number) =>
   w.heightModel === 'provinces' ? slopeOf(w, i) > COVER.rock : w.hp[i] > COVER.mountain;
 // The biome of land tile i, from its layers: tundra where July is cold (below COVER.tundraJuly); on rock bare rock, or a rocky shore
 // on a coast tile below the shore mark that is not steep (steep); sand a sandy shore, peat a marsh; a wood its forest type, shrub heath, and
-// grass (or nothing) hills on stony soil and meadow on till.
+// grass (or nothing) heath on leached soil, hills on stony soil and meadow on till.
 // @reads w.soil: the layer the biome is worked out from, per tile
 function biomeOf(w: Land, i: number) {
   if (julyOf(w, i) < COVER.tundraJuly) return B.TUNDRA;
@@ -64,7 +65,7 @@ function biomeOf(w: Land, i: number) {
   if (s === SOIL.SAND) return B.BEACH;
   if (s === SOIL.PEAT) return B.MARSH;
   if (v === VEG.WOOD) return forestType(w, i);
-  if (v === VEG.SHRUB) return B.HEATH;
+  if (v === VEG.SHRUB || s === SOIL.LEACHED) return B.HEATH;
   return s === SOIL.STONY ? B.HILLS : B.MEADOW;
 }
 // The layers [soil, vegetation] that land tile i of biome b is laid with (the generator's cover, the editor's brush): stony where it
@@ -75,7 +76,8 @@ function layersOf(b: number, steep: boolean): [number, number] {
   if (b === B.MARSH) return [SOIL.PEAT, VEG.REEDS];
   if (b === B.HILLS) return [SOIL.STONY, VEG.GRASS];
   if (b === B.FOREST || b === B.PINE) return [steep ? SOIL.STONY : SOIL.TILL, VEG.WOOD];
-  if (b === B.HEATH || b === B.TUNDRA) return [SOIL.TILL, VEG.SHRUB];
+  if (b === B.HEATH) return [SOIL.LEACHED, VEG.SHRUB];
+  if (b === B.TUNDRA) return [SOIL.TILL, VEG.SHRUB];
   return [SOIL.TILL, VEG.GRASS];
 }
 // Tile i's vegetation set to v, and its biome worked out again (the page recolours it, world/biomes setBiome).
