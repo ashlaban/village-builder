@@ -47,7 +47,10 @@ module.exports = function check(st, bad, $) {
             !(n >= 0) ||
             !Number.isFinite(n) ||
             !STORES.RESERVE.includes(plan.reasons[good]) ||
-            (type === 'household' && !STORES.CROP_LIST.some((c) => good === STORES.grainGood(c)) && good !== 'meals')
+            (type === 'household' &&
+              !STORES.CROP_LIST.some((c) => good === STORES.grainGood(c)) &&
+              good !== 'meals' &&
+              !(good === 'timber:walls' && plan.reasons[good] === 'walls')) // its buildings' timber (Kim, 17 Dec 2026)
           ) {
             bad.push(`plans: ${type} ${id} reserves ${n} ${good} for ${plan.reasons[good]}`);
           }

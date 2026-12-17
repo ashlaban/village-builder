@@ -92,8 +92,7 @@ const WOOD_HOURS = Object.freeze({ fell: 1, cut: 0.5 });
 // A wood task's goal is the pile, with the timber home, it was posted to reach (job.amount): a trip's worth, the household's best cart
 // full or a back load, no more than the season's goal wants; so one trip meets it, and a cut one goes on from what the world holds.
 // the timber home a building step does not hold back (timberKept) counts: the walls' timber is no firewood to fell for (VB-2033)
-const timberLoose = (st: State, hh: Household) => Math.max(0, timberOf(hh) - timberKept(st, hh));
-const woodHave = (st: State, hh: Household) => fuelFree(st, hh) + timberLoose(st, hh);
+const woodHave = (st: State, hh: Household) => fuelFree(st, hh) + timberFree(st, hh);
 const woodAmount = (st: State, hh: Household) => {
   const P = st.ECON.woodPerTrip,
     short = Math.ceil((goalNow(st, hh) - woodHave(st, hh)) / P - 1e-9),
@@ -125,8 +124,11 @@ const timberKept = (st: State, hh: Household) => {
   for (const n of sites) if (n) kept += M_sim_projects.lacks(n.site, n.need);
   return kept;
 };
-// The timber home that no building step holds back (VB-1932): what a firewood task cuts, whatever the pile holds.
-const timberFree = (st: State, hh: Household) => Math.max(0, timberOf(hh) - timberKept(st, hh));
+// The timber its buildings count on is the household plan's reservation `timber:walls`, its count read here when asked (Kim, 17 Dec
+// 2026: one reservation, no timber booked twice; sim/stores follow).
+Stores.follow('walls', (st: State, hh: Household) => timberKept(st, hh));
+// The timber home that no plan holds back (VB-1932; sim/stores reserved): what a firewood task cuts, whatever the pile holds.
+const timberFree = (st: State, hh: Household) => Math.max(0, timberOf(hh) - Stores.reserved(st, hh, 'timber'));
 const fireAmount = (st: State, hh: Household) => {
   const free = fuelFree(st, hh),
     want = Math.max(goalNow(st, hh) - free, hh.cold > 0 ? st.ECON.woodPerTrip : 0);
@@ -246,7 +248,7 @@ const tripWorth = (st: State, hh: Household) =>
   roofless(st, hh)
     ? Value.worth(0, WOOD_HOURS.fell + WOOD_HOURS.cut)
     : Value.worth(
-        Value.warmthDays(st, hh, st.ECON.woodPerTrip, fuelFree(st, hh) + timberLoose(st, hh), seasonGoal(st, hh)),
+        Value.warmthDays(st, hh, st.ECON.woodPerTrip, fuelFree(st, hh) + timberFree(st, hh), seasonGoal(st, hh)),
         WOOD_HOURS.fell + WOOD_HOURS.cut,
       );
 const cutWorth = (st: State, hh: Household) =>
@@ -351,7 +353,7 @@ const KINDS: Record<string, JobKind> = {
     rhythm: {
       vital: (st: State, j) => {
         const hh = st.households[j.farm.household];
-        return !timberLoose(st, hh) && fireShort(st, hh);
+        return !timberFree(st, hh) && fireShort(st, hh);
       },
     },
     ends: {

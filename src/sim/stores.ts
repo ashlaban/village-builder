@@ -1000,7 +1000,10 @@ function aleStanding(st: State, hh: Household) {
 //   A project plan's (VB-123, sim/projects) is one of two: `field`, the seed held back for the new field it makes (as the seed of the
 //   standing plan, it may exceed the stock: a hungry household eats its seed), and `build`, what its steps will spend, which is made only
 //   from the holder's free stock (its stock less what its plans hold back) and is reviewed at once when the stock falls below it.
-const RESERVE = ['seed', 'field', 'build'],
+//   A plan may hold several reservations of one good for different ends: each under its own key, `good:end` (the household's timber
+//   its buildings count on, `timber:walls`, reason walls, which follows them; Kim, 17 Dec 2026: no piece of timber booked twice), all
+//   counted as the good's.
+const RESERVE = ['seed', 'field', 'build', 'walls'],
   CHECKED = 'build';
 // Rules that count a following reservation at read, by reason, given before the first seed (like sim/registry's): seed follows the
 // fields as they are sown (sim/hunger). Stored counts lag a sowing or a stage change by up to an hour, and the readers of the seed
@@ -1033,20 +1036,26 @@ const isPlanOf = (st: State, holder: Holder, plan: Reserving) =>
   plan === planFor(st, holder) || projectsFor(st, holder).includes(plan);
 // A plan holds back n of a good. A `build` reservation is refused (false) beyond the holder's free stock, so that two plans do not count
 // on the same timber; the others are not checked. True when made.
-function reserve(st: State, holder: Holder, plan: Reserving, good: string, n: number, why: string) {
+// The good a reservation's key names: the key itself, or the good before its end (`timber:walls`).
+const goodOfKey = (key: string) => {
+  const i = key.indexOf(':');
+  return i < 0 ? key : key.slice(0, i);
+};
+function reserve(st: State, holder: Holder, plan: Reserving, key: string, n: number, why: string) {
   amount(n);
   reason(why);
-  const k = field(holder, good);
+  const good = goodOfKey(key),
+    k = field(holder, good);
   if (k === GRAIN && good === GRAIN) throw new Error('stores: grain is reserved by its crop');
   if (!isPlanOf(st, holder, plan)) throw new Error("stores: a reservation names its holder's plan");
   if (
     why === CHECKED &&
-    n > heldOf(holder, good) - reserved(st, holder, good) + (plan.reasons[good] ? plan.reserved[good] : 0) + 1e-9
+    n > heldOf(holder, good) - reserved(st, holder, good) + (plan.reasons[key] ? plan.reserved[key] : 0) + 1e-9
   ) {
     return false;
   }
-  plan.reserved[good] = n;
-  plan.reasons[good] = why;
+  plan.reserved[key] = n;
+  plan.reasons[key] = why;
   return true;
 }
 function release(st: State, holder: Holder, plan: Reserving, good: string, why: string) {
@@ -1064,7 +1073,10 @@ function releaseAll(plan: Reserving) {
 }
 // What the holder's plans hold back of a good; a following reservation counted now. Grain is reserved by crop ('grain/<crop>', VB-347):
 // 'grain' reads the sum of its crops'. Allocates nothing (the review reads it hourly).
-const counts = (key: string, good: string) => key === good || (good === GRAIN && GOOD_CROP[key] !== undefined);
+const counts = (key: string, good: string) =>
+  key === good ||
+  (good === GRAIN && GOOD_CROP[key] !== undefined) ||
+  (key.length > good.length && key[good.length] === ':' && key.startsWith(good));
 function reserved(st: State, holder: Holder, good: string) {
   if (!st.plans) return 0;
   const kind = type(holder),
