@@ -4,8 +4,16 @@
 // depth of the air layer the wind crosses the land in (gen/climate airflow). A
 // world is raised from the form on Regenerate, never while a control moves. `edit.p` holds the parameters of the world raised, so
 // the panel can say when the form has moved on from it. It is page state, as the showcase island is: never saved, and no game.
-const ED = { size: 's', land: 36, region: 7, air: VB['gen/climate'].CLIMATE.layer, cols: [40, 400], rows: [30, 300] };
-// edit: { p: {seed, cols, rows, land, region, air} of the world raised, wd, painted, busy, cover, deposit, armed, places, base, kept, sim }; cover and
+const ED = {
+  size: 's',
+  land: 36,
+  region: 7,
+  air: VB['gen/climate'].CLIMATE.layer,
+  height: 'noise',
+  cols: [40, 400],
+  rows: [30, 300],
+};
+// edit: { p: {seed, cols, rows, land, region, air, height} of the world raised, wd, painted, busy, cover, deposit, armed, places, base, kept, sim }; cover and
 // deposit: what the terrain brush painted, Maps of tile to biome and to deposit code, laid again on that land whenever it is raised anew
 // (edApply). places: what the Settlement tool placed, in order, each {village: tile, farms} or {farm: tile} (Sim.seed's manual scenario).
 // base: the world's arrays as raised, before anything is painted (Undo paints again from it); kept: the world's arrays as raised and
@@ -14,6 +22,8 @@ const ED = { size: 's', land: 36, region: 7, air: VB['gen/climate'].CLIMATE.laye
 let edit = null;
 // the Air layer slider (gen/climate airflow)
 const edAir = () => /** @type {HTMLInputElement} */ ($('edAir'));
+// the Height model choice (gen/relief)
+const edHeight = () => /** @type {HTMLSelectElement} */ ($('edHeight'));
 const editorOpen = () => !$('editor').hidden;
 // The editor's world is what the stage shows, with no menu screen over it: the game's lens corner then shows, for the editor's overlays
 // (page/ui2 u2Frame, page/ui2modes u2LensList).
@@ -28,6 +38,7 @@ function edFill(p) {
   $('edLand').value = p.land;
   $('edRegion').value = p.region;
   edAir().value = String(p.air);
+  edHeight().value = p.height || 'noise';
   edEcho();
 }
 // What the form asks for, or null where a field does not hold a number in its range (the form's own validity says which).
@@ -40,11 +51,13 @@ function edRead() {
     land: Number($('edLand').value),
     region: Number($('edRegion').value),
     air: Number(edAir().value),
+    height: edHeight().value,
     water: 0,
     wind: 0,
   };
 }
-const edSame = (a, b) => !!a && !!b && ['seed', 'cols', 'rows', 'land', 'region', 'air'].every((k) => a[k] === b[k]);
+const edSame = (a, b) =>
+  !!a && !!b && ['seed', 'cols', 'rows', 'land', 'region', 'air', 'height'].every((k) => a[k] === b[k]);
 // the same land: the same parameters, and the same passes of erosion laid on it (the Terrain tool's Erosion)
 const edSameLand = (a, b) => edSame(a, b) && (a.water || 0) === (b.water || 0) && (a.wind || 0) === (b.wind || 0);
 // The read-outs beside the controls, and whether the form still shows the world on the stage.
@@ -174,6 +187,7 @@ function edRaise(again) {
         landFrac: p.land / 100,
         regionRadius: p.region,
         airLayer: p.air,
+        heightModel: p.height,
         erosion: { water: p.water || 0, wind: p.wind || 0 },
       };
       const wd = await drive(G.generate(p.seed, opt), (x) => {
@@ -260,6 +274,7 @@ function openEditor(msg) {
         land: ED.land,
         region: ED.region,
         air: ED.air,
+        height: ED.height,
       });
   }
   edHoldBrush();
@@ -282,6 +297,7 @@ function edPlay() {
     regionRadius: p.region,
     erosion: { water: p.water || 0, wind: p.wind || 0 },
     airLayer: p.air,
+    heightModel: p.height,
     apply: edApply,
     places: edManual() ? edit.places.map((x) => ({ ...x })) : null,
   });
@@ -626,6 +642,7 @@ $('edReset').addEventListener('click', () => {
     land: ED.land,
     region: ED.region,
     air: ED.air,
+    height: ED.height,
   });
 });
 $('edPlay').addEventListener('click', () => edPlay());

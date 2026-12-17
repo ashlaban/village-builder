@@ -62,6 +62,7 @@ const CLIMATE = {
   metres: 120,
   hexMetres: 150,
   layer: 150,
+  spreadPow: 1.1,
   flowCell: 3,
   flowMost: 3,
   windSpeed: 6,
@@ -123,7 +124,63 @@ function drainage(z: Float32Array, CW: number, CH: number, sea?: Uint8Array): Dr
       h.push(j);
     }
   }
+  if (!sea) steepest(fill, down, order, CW, CH);
   return { down, order, fill };
+}
+
+// The flood above hands each cell to whichever neighbour reached it first, in the fixed order of DX: on a slope that is not the way
+// down, and the courses run in straight and diagonal streaks along the grid. Each land cell drains instead to the neighbour its water
+// level falls to most steeply (per unit of distance), any neighbour lower than it will do, so no course climbs and none loops; the cells
+// are then listed by water level, downstream first. In place.
+function steepest(fill: Float64Array, down: Int32Array, order: number[], CW: number, CH: number) {
+  for (const k of order) {
+    const x = k % CW,
+      y = (k / CW) | 0;
+    let best = -1,
+      most = 0;
+    for (let d = 0; d < 8; d++) {
+      const X = x + DX[d],
+        Y = y + DY[d];
+      if (X < 0 || Y < 0 || X >= CW || Y >= CH) continue;
+      const j = Y * CW + X,
+        s = (fill[k] - fill[j]) / DL[d];
+      if (s > most) ((most = s), (best = j));
+    }
+    if (best >= 0) down[k] = best;
+  }
+  order.sort((a, b) => fill[a] - fill[b] || a - b);
+}
+
+// Catchment spread over every lower neighbour (multiple flow directions, Freeman 1991): each cell's water and all that reaches it go
+// to its neighbours below it in shares of their slope to the power `spreadPow`, so water fans out on open slopes and gathers only in
+// real hollows, not in single grid-aligned lines.
+function spreadCatchment({ order, fill }: Drainage, CW: number, CH: number) {
+  const N = CW * CH,
+    acc = new Float32Array(N),
+    w = new Float64Array(8),
+    p = CLIMATE.spreadPow;
+  for (const k of order) acc[k] = 1;
+  for (let i = order.length - 1; i >= 0; i--) {
+    const k = order[i],
+      x = k % CW,
+      y = (k / CW) | 0;
+    let sum = 0;
+    for (let d = 0; d < 8; d++) {
+      w[d] = 0;
+      const X = x + DX[d],
+        Y = y + DY[d];
+      if (X < 0 || Y < 0 || X >= CW || Y >= CH) continue;
+      const s = (fill[k] - fill[Y * CW + X]) / DL[d];
+      if (s > 0) sum += w[d] = Math.pow(s, p) * (d & 1 ? Math.SQRT1_2 : 1);
+    }
+    if (!sum) continue;
+    for (let d = 0; d < 8; d++)
+      if (w[d]) {
+        const j = (y + DY[d]) * CW + x + DX[d];
+        if (acc[j] > 0) acc[j] += (acc[k] * w[d]) / sum;
+      }
+  }
+  return acc;
 }
 // Catchment: each land cell's own water (1, or rain[k]) plus all that drains through it.
 function catchment({ down, order }: Drainage, N: number, rain?: Float32Array) {
@@ -139,15 +196,16 @@ function catchment({ down, order }: Drainage, N: number, rain?: Float32Array) {
 
 // The relief as water leaves it, for gen.js: eroded, then ponded. In place. more: passes laid on after the generator's own erosion
 // (the archipelago editor's Erosion buttons): `water` more runs of erode, then `wind` passes of windErode along the seed's wind,
-// drawn from windRand() as tiles draws it.
+// drawn from windRand() as tiles draws it. how: erode's rounds and strength (CLIMATE's; a steeper height model brings its own).
 function shape(
   z: Float32Array,
   CW: number,
   CH: number,
   more: { water?: number; wind?: number } = {},
   windRand?: () => () => number,
+  how: { rounds: number; k: number } = CLIMATE,
 ) {
-  for (let k = 0; k <= (more.water || 0); k++) erode(z, CW, CH);
+  for (let k = 0; k <= (more.water || 0); k++) erode(z, CW, CH, how);
   const dir = more.wind && windRand ? wind(windRand()) : [1, 0];
   for (let k = 0; k < (more.wind || 0); k++) windErode(z, CW, CH, dir);
   pond(z, CW, CH);
@@ -191,20 +249,20 @@ function windErode(z: Float32Array, CW: number, CH: number, dir: number[]) {
 }
 
 // Erodes z in place (see CLIMATE). The step is implicit, so it is stable for any k: a cell never falls below the cell it drains to.
-function erode(z: Float32Array, CW: number, CH: number) {
+function erode(z: Float32Array, CW: number, CH: number, how: { rounds: number; k: number } = CLIMATE) {
   const C = CLIMATE,
     N = CW * CH,
     t = new Float32Array(N);
   let dr: Drainage | undefined, acc: Float32Array | undefined;
-  for (let round = 0; round < C.rounds; round++) {
+  for (let round = 0; round < how.rounds; round++) {
     if (round % C.redrain === 0) {
       dr = drainage(z, CW, CH);
-      acc = catchment(dr, N);
+      acc = spreadCatchment(dr, CW, CH);
     }
     if (!dr || !acc) throw new Error('erode: the drainage is found in the first round');
     for (const k of dr.order) {
       const zd = Math.max(0, z[dr.down[k]]),
-        f = C.k * Math.max(0, Math.sqrt(acc[k]) - C.hillside);
+        f = how.k * Math.max(0, Math.sqrt(acc[k]) - C.hillside);
       if (z[k] > zd) z[k] = Math.max(C.floor, (z[k] + f * zd) / (1 + f));
     }
     t.set(z);
@@ -400,6 +458,7 @@ type ClimateTiles = {
   N: number;
   land: number[];
   HW: number;
+  metres?: number; // what w.he 1 stands for (CLIMATE.metres, the noise model's, when not given)
 };
 
 // Shelter of each land tile from the wind dir (see CLIMATE), 0..1; 0 on water. t: the relief's sampler, the tiles' positions, the land
@@ -423,7 +482,8 @@ function shelter(t: ClimateTiles & { STEP: number }, dir: number[]) {
       for (let k = 1; k <= steps; k++) {
         const d = k * t.STEP,
           rise =
-            ((Math.max(0, t.csample(t.elev, x + ux * d, y + uy * d)) - z0) * C.metres) / ((d / t.HW) * C.hexMetres);
+            ((Math.max(0, t.csample(t.elev, x + ux * d, y + uy * d)) - z0) * (t.metres || C.metres)) /
+            ((d / t.HW) * C.hexMetres);
         if (rise > best) best = rise;
       }
       if (best > 0)
@@ -437,7 +497,7 @@ function shelter(t: ClimateTiles & { STEP: number }, dir: number[]) {
 // The flow's cells (see airflow): F coarse cells to a side, AW by AH of them, and their depth D: the layer's free depth over the mean
 // ground of the coarse cells about each, as a share of the layer, 0 where the ground stands as high.
 type FlowGrid = { F: number; AW: number; AH: number; D: Float64Array };
-function flowCells(z: Float32Array, CW: number, CH: number, layer: number): FlowGrid {
+function flowCells(z: Float32Array, CW: number, CH: number, layer: number, metres: number): FlowGrid {
   const C = CLIMATE,
     F = C.flowCell,
     AW = Math.ceil(CW / F),
@@ -450,7 +510,7 @@ function flowCells(z: Float32Array, CW: number, CH: number, layer: number): Flow
       for (let y = ay * F - 1; y <= ay * F + 1; y++)
         for (let x = ax * F - 1; x <= ax * F + 1; x++)
           if (x >= 0 && y >= 0 && x < CW && y < CH) ((s += Math.max(0, z[y * CW + x])), n++);
-      D[ay * AW + ax] = Math.max(0, layer - (s / n) * C.metres) / layer;
+      D[ay * AW + ax] = Math.max(0, layer - (s / n) * metres) / layer;
     }
   return { F, AW, AH, D };
 }
@@ -511,9 +571,9 @@ function flowPotential({ AW, AH }: FlowGrid, f: Faces, [wx, wy]: number[]) {
 // The prevailing wind over the relief z (coarse grid, CW by CH cells) for the wind dir and an air layer `layer` metres deep (see
 // CLIMATE): on the flow's cells (F, AW, AH; see flowCells), per cell the wind u, v as a share of the open wind (0 where land stops the
 // air; the flux through its faces over its depth) and the pressure p in hPa against the open wind.
-function airflow(z: Float32Array, CW: number, CH: number, dir: number[], layer: number) {
+function airflow(z: Float32Array, CW: number, CH: number, dir: number[], layer: number, metres = CLIMATE.metres) {
   const C = CLIMATE,
-    g = flowCells(z, CW, CH, layer),
+    g = flowCells(z, CW, CH, layer, metres),
     { F, AW, AH, D } = g,
     f = flowFaces(g),
     at = flowPotential(g, f, dir),
@@ -546,7 +606,7 @@ function airflow(z: Float32Array, CW: number, CH: number, dir: number[], layer: 
 // The prevailing wind at each tile (see airflow): flow, two per tile, the wind's x and y as a share of the open wind; pressure, hPa
 // against the open wind; and shelter (see shelter), what the flow's speed and the lee of the rises take from the open wind, 0..1, 0 on water.
 function winds(t: ClimateTiles & { STEP: number }, dir: number[], layer: number) {
-  const a = airflow(t.elev, t.CW, t.CH, dir, layer),
+  const a = airflow(t.elev, t.CW, t.CH, dir, layer, t.metres),
     g = { STEP: t.STEP * a.F, CW: a.AW, CH: a.AH },
     lee = shelter(t, dir),
     flow = new Float32Array(2 * t.N),

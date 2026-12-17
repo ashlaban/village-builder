@@ -226,6 +226,14 @@
         <p class="hint">The hexagonal patches the land is divided into: few and wide, or many and small.</p>
       </fieldset>
       <fieldset>
+        <legend>Relief</legend>
+        <label>Height model<select id="edHeight">
+          <option value="noise">Noise (hills to 120 m)</option>
+          <option value="provinces">Provinces (mountains to 350 m)</option>
+        </select></label>
+        <p class="hint">Noise raises the land from one field and names the highest tenth mountains. Provinces lays out plains, uplands and mountain ranges first, each with heights of its own.</p>
+      </fieldset>
+      <fieldset>
         <legend>Wind</legend>
         <label class="ed-range"><span>Air layer<output id="edAirOut" for="edAir"></output></span>
           <input id="edAir" type="range" min="100" max="1000" step="50"></label>

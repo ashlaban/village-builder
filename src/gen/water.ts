@@ -111,8 +111,9 @@ function surfaces(t: WaterInput, river: Uint16Array) {
   VB.count.waterSettled += q.length - seeds;
   return surf;
 }
-// The world's fresh water: {fresh, waterDepth}, from the fields the map has (t.rock may be missing: a world made without the ground).
-function lay(t: WaterInput) {
+// The world's fresh water: {fresh, waterDepth}, from the fields the map has (t.rock may be missing: a world made without the ground);
+// metres: what w.he 1 stands for (w.metres; the noise model's WATERTABLE.metres when not given).
+function lay(t: WaterInput, metres = WATERTABLE.metres) {
   const { N, he, hm, water, biome, rock } = t,
     river = t.river || new Uint16Array(N),
     fresh = sources({ N, biome, river }),
@@ -120,7 +121,7 @@ function lay(t: WaterInput) {
     waterDepth = new Float32Array(N).fill(NO_WELL);
   for (let i = 0; i < N; i++) {
     if (water[i] || biome[i] === B.MOUNTAIN || biome[i] === B.SNOW) continue;
-    const rise = Math.max(0, he[i] - surf[i]) * WATERTABLE.metres,
+    const rise = Math.max(0, he[i] - surf[i]) * metres,
       d =
         biome[i] === B.MARSH
           ? WATERTABLE.marsh

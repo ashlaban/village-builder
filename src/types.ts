@@ -367,6 +367,10 @@ export interface World {
   flow: Float32Array;
   /** @state src/gen.ts:360 */
   pressure: Float32Array;
+  /** @state src/gen.ts:47 */
+  heightModel: 'noise' | 'provinces';
+  /** @state src/gen.ts:47 */
+  metres: number;
   /** @state src/gen.ts:362 */
   biome: Uint8Array;
   /** @state src/gen.ts:364 */
