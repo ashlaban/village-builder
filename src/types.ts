@@ -73,6 +73,8 @@ export interface Wish {
 export interface State {
   /** @state src/sim/thirst.ts:27 */
   t: number;
+  /** the hour the run started (sim/scenarios seed); absent in a state not seeded by seed() (tests' own) */
+  start?: number;
   /** @state src/sim/clock.ts:722 */
   tick: number;
   /** @state src/sim/scenarios.ts:570 */

@@ -11,9 +11,30 @@ const ED = {
   air: VB['gen/climate'].CLIMATE.layer,
   height: 'provinces',
   windFrom: '',
+  start: Sim.SHOWN_DOY / 4,
   cols: [40, 400],
   rows: [30, 300],
 };
+// The start date: a game week of the year, 0 spring I to 11 winter III (4 game days a week; winter II by default, the game's start,
+// sim/scenarios START). It is not a parameter of the land: a change shows at once, with nothing raised again. Play starts the game in
+// that week, its households given stores to last to the spring (sim/scenarios startStores).
+const ED_SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+$('edStart').innerHTML = ED_SEASONS.flatMap((n, s) =>
+  ['I', 'II', 'III'].map((r, k) => `<option value="${3 * s + k}">${n} ${r}</option>`),
+).join('');
+// The week chosen, and setting it.
+const edStartSel = () => {
+  const s = $('edStart');
+  return s instanceof HTMLSelectElement ? s : null;
+};
+const edWeek = () => Number((edStartSel() || { value: ED.start }).value);
+const edSetWeek = (k) => {
+  const s = edStartSel();
+  if (s) s.value = String(k);
+};
+edSetWeek(ED.start);
+// The hour the editor's world is shown at (6:00 on the chosen week's first day), or null where the stage is not the editor's world.
+const edStartT = () => (editorOpen() && !!edit && !!edit.wd && w === edit.wd ? edWeek() * 4 * Sim.DAY + 6 : null);
 // edit: { p: {seed, cols, rows, land, region, air, height, windFrom} of the world raised,
 // wd, painted, busy, cover, deposit, armed, places, base, kept, sim }; cover and
 // deposit: what the terrain brush painted, Maps of tile to biome and to deposit code, laid again on that land whenever it is raised anew
@@ -309,6 +330,7 @@ function edPlay() {
     windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
     apply: edApply,
     places: edManual() ? edit.places.map((x) => ({ ...x })) : null,
+    week: edWeek(),
   });
 }
 // Main menu: the game kept aside comes back behind it; with none, the editor's world stays there.
@@ -657,6 +679,7 @@ $('edReset').addEventListener('click', () => {
     height: ED.height,
     windFrom: ED.windFrom,
   });
+  edSetWeek(ED.start);
 });
 $('edPlay').addEventListener('click', () => edPlay());
 $('edUndo').addEventListener('click', () => edStep(true));

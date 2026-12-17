@@ -376,7 +376,7 @@ function renderTreeInfo() {
       <p>${
         dead
           ? `Lived from year ${yearStr(bornYear(p))} to ${yearStr(deathYear(p))}.`
-          : `${esc(roleLine(p))}, ${p.age}. Born in year ${yearStr(bornYear(p))}${p.born < Sim.START ? ', before the landing' : ''}.`
+          : `${esc(roleLine(p))}, ${p.age}. Born in year ${yearStr(bornYear(p))}${p.born < (st.start ?? Sim.START) ? ', before the landing' : ''}.`
       }</p>
       ${f ? `<p>${dead ? 'Lived' : 'Lives'} at ${esc(f.name)}${v ? ` in ${esc(v)}` : ''}.</p>` : ''}
       <dl>

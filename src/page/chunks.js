@@ -82,7 +82,9 @@ function refreshSeason() {
     seasonShown = new Array(Season.looks(null).length).fill(0);
     seasonRows = null;
   }
-  const now = Season.looks(st);
+  // the archipelago editor's world: each band as a normal winter has it at the start date chosen (page/editor edStartT), placed or not
+  const at = edStartT(),
+    now = at === null ? Season.looks(st) : Season.normalLooks(w, at);
   const b = now.findIndex((c, k) => c !== seasonShown[k]);
   if (b < 0) return;
   seasonShown[b] = now[b];
