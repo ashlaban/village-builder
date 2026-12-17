@@ -1,10 +1,10 @@
 // @sys sim/pot [material]: fresh food (fish, gathered food) held in batches by the day it came in and lost past its shelf life when the store is next
 import type { Household, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { DAY, FOODS, FISH, ECON, SEASON_DAYS, HEALTH, cal } from './rules.ts';
+import { DAY, FISH, ECON, SEASON_DAYS, HEALTH, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { log, atFarm } from './records.ts';
-import { keepsDays } from './goods.ts';
+import { keepsDays, FOODS } from './goods.ts';
 import * as Stores from './stores.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
@@ -183,7 +183,7 @@ function fill(
     units['dried fish'] = d / FOODS['dried fish'].worth;
     left -= d;
   }
-  const fl = Math.min(Stores.flourOf(hh), left / FOODS.flour.worth);
+  const fl = Math.min(Stores.heldOf(hh, 'flour'), left / FOODS.flour.worth);
   if (fl > 0) {
     units.flour = fl;
     left -= mealsFrom('flour', fl);
@@ -273,13 +273,13 @@ function seedForMeal(st: State, hh: Household, want: number) {
   const lent =
     hh.seedLent && st.t < hh.seedLent.until ? Math.max(0, Math.min(hh.seedLent.lent - hh.seedLent.sown, g - free)) : 0;
   if (!(want > 0) || g - free - lent <= 1e-9 || !seedLast(st, hh)) return 0;
-  let other = mealsFrom('grain', free) + Stores.flourOf(hh) + (hh.fresh.length ? freshHeld(st, hh) : 0);
+  let other = mealsFrom('grain', free) + Stores.heldOf(hh, 'flour') + (hh.fresh.length ? freshHeld(st, hh) : 0);
   other += Stores.larderFood(hh);
   return Math.max(0, Math.min(g - free - lent, (want - other) / FOODS.grain.worth)); // grain, cooked unground (VB-009)
 }
 // The cook's pot for a household whose day needs `need` rations: the meals still missing, with the seed the meal would eat (VB-388).
 function cookMeal(st: State, hh: Household, need: number) {
-  const want = Math.max(0, need - Stores.mealsOf(hh)),
+  const want = Math.max(0, need - Stores.heldOf(hh, 'meals')),
     seed = seedForMeal(st, hh, want),
     k = pot(st, hh, want, seed);
   if (seed > 0 && grainOf(hh) < reserved(st, hh, 'grain') - 1e-9) seedTold(st, hh);
@@ -302,16 +302,16 @@ function seedTold(st: State, hh: Household) {
 // Something to cook for a household whose day needs `need` rations and lacks meals: flour, grain above the seed reserve, fresh food, or
 // the seed the meal would eat (sim/kinds' cook is posted for it).
 const cookable = (st: State, hh: Household, need: number) =>
-  Stores.mealsOf(hh) < need &&
-  (Stores.flourOf(hh) > 0 ||
+  Stores.heldOf(hh, 'meals') < need &&
+  (Stores.heldOf(hh, 'flour') > 0 ||
     grainOf(hh) - reserved(st, hh, 'grain') > 0 ||
     (hh.fresh.length > 0 && freshHeld(st, hh) > 0) ||
-    seedForMeal(st, hh, need - Stores.mealsOf(hh)) > 0);
+    seedForMeal(st, hh, need - Stores.heldOf(hh, 'meals')) > 0);
 // The household's spare food, in rations: grain above the seed reserve, flour, cooked meals and fresh food (fishing's and gathering's urgency).
 const spareFood = (st: State, hh: Household) =>
   Math.max(0, grainOf(hh) - reserved(st, hh, 'grain')) +
-  Stores.flourOf(hh) +
-  Stores.mealsOf(hh) +
+  Stores.heldOf(hh, 'flour') +
+  Stores.heldOf(hh, 'meals') +
   (hh.fresh.length ? freshHeld(st, hh) : 0);
 export {
   seedLast,

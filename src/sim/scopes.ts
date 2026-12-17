@@ -1,6 +1,6 @@
 // @sys sim/scopes [derived]: a scope on the membership graph (VB-043; design.md, One scope model for overlays, stores and trees): an entity level, the
 import type { State, Household } from '../types.ts';
-import { FOODS } from './rules.ts';
+import { FOODS } from './goods.ts';
 import { ownedCodes } from './ownership.ts';
 import { liveFrom, liveTo } from './graph.ts';
 import { childrenOf, kinNear } from './records.ts';

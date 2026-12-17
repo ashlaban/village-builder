@@ -139,16 +139,16 @@ Rules.contribute({
 // flour stock lacks of QUERN.flourDays (the flour about to be eaten), gains 1 - 1 / ECON.unground of a ration a unit over grain cooked
 // whole, in days of food, over the job's hours (`hours`: on a slower rock, longer).
 function grindWorth(st: State, hh: Household, hours: number) {
-  const want = Math.max(0, QUERN.flourDays * dailyNeed(st, hh) - Stores.flourOf(hh)),
+  const want = Math.max(0, QUERN.flourDays * dailyNeed(st, hh) - Stores.heldOf(hh, 'flour')),
     n = Math.min(QUERN.perHour * QUERN.grindHours, want, Math.max(0, grainOf(hh) - reserved(st, hh, 'grain')));
   return Value.worth(Value.foodDays(st, hh, n * (1 - 1 / ECON.unground)), hours);
 }
 // ---- grinding: a job at home while the household holds grain above its seed reserve and fewer than QUERN.flourDays of its need in flour ----
 const flourWanted = (st: State, hh: Household) =>
-  Stores.flourOf(hh) < QUERN.flourDays * dailyNeed(st, hh) && grainOf(hh) - reserved(st, hh, 'grain') > 1e-9;
+  Stores.heldOf(hh, 'flour') < QUERN.flourDays * dailyNeed(st, hh) && grainOf(hh) - reserved(st, hh, 'grain') > 1e-9;
 // A job's grinding: QUERN.perHour * QUERN.grindHours grain, at most the grain above the seed reserve and what the flour stock lacks.
 function ground(st: State, hh: Household) {
-  const want = Math.max(0, QUERN.flourDays * dailyNeed(st, hh) - Stores.flourOf(hh)),
+  const want = Math.max(0, QUERN.flourDays * dailyNeed(st, hh) - Stores.heldOf(hh, 'flour')),
     n = Stores.takeSpare(st, hh, Math.min(QUERN.perHour * QUERN.grindHours, want), 'grind');
   if (n > 0) Stores.put(st, hh, 'flour', n, 'grind');
   return n;
