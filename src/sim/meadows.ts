@@ -5,14 +5,13 @@ import type { Field, Household, State, World, Job, Agent, Farmstead, Meadow, Pro
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
-import { B } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SEASON_DAYS, TRAVEL, HERD, BUILD, WORK, DAY, SPEED, cal } from './rules.ts';
 import { gateSteps } from './entrances.ts';
 import * as Value from './value.ts';
 import * as M_sim_methods from './methods.ts';
 import { wetBank } from './crops.ts';
-import { mow, grassOf, grassCap, setGrass } from './grazing.ts';
+import { mow, grassOf, grassCap, setGrass, groundGrass, meadowGround } from './grazing.ts';
 import type { Sown } from './crops.ts';
 import { emit } from './events.ts';
 import { targetOf } from './steps.ts';
@@ -74,9 +73,10 @@ const HAY = HERD.herding.grassFull,
   STONE_HOURS = 10,
   KEEP_STONES = 80,
   STONES_PER_LOAD = 25;
-const SITE = { [B.MEADOW]: 1, [B.MARSH]: 0.8, [B.HEATH]: 0.6 };
-// A tile's site value as it lies (chooseMeadow weighs it), and as a meadow once cleared.
-const siteValue = (w: World, i: number) => (SITE[w.biome[i]] || 0) * (wetBank(w, i) ? HERD.herding.wet : 1);
+// A tile's site value as it lies (chooseMeadow weighs it), and as a meadow once cleared: its grass (sim/grazing groundGrass) on meadow
+// ground (open grass, marsh or heath: meadowGround), more on a wet bank.
+const siteValue = (w: World, i: number) =>
+  (meadowGround(w, i) ? groundGrass(w, i) : 0) * (wetBank(w, i) ? HERD.herding.wet : 1);
 const meadowFert = (w: World, i: number) => siteValue(w, i) * HERD.herding.cleared;
 // Hay a farm's meadows give in an ordinary year, before the weather.
 const expectedHay = (f: Farmstead) => f.meadows.reduce((s, m) => s + HAY * m.inherent, 0);
@@ -84,7 +84,7 @@ const expectedHay = (f: Farmstead) => f.meadows.reduce((s, m) => s + HAY * m.inh
 // checks and the head's verb's alike (VB-253: meadowWhy).
 Land.use('meadow', {
   ground: (st, t) =>
-    !SITE[st.w.biome[t]]
+    !meadowGround(st.w, t)
       ? 'only open meadow, marsh or heath makes a hay meadow'
       : st.w.river[t] || st.w.water[t]
         ? 'the tile is water'
@@ -267,7 +267,7 @@ function finishMeadow(st: State, f: Farmstead, hh: Household, plan: ProjectPlan)
 function meadowAt(st: State, tile: number, built = builtTiles(st)) {
   const w = st.w;
   if (
-    !SITE[w.biome[tile]] ||
+    !meadowGround(w, tile) ||
     w.river[tile] ||
     w.water[tile] ||
     st.used.has(tile) ||
@@ -536,10 +536,10 @@ function wildTaken(st: State) {
   return taken;
 }
 // Why farm f may not mow tile t as a place of the year, or null (the rules above; `player`: the player's plan, which takes any tile of
-// grass the Yield overlay shows, HERD.herding.grass, and does not ask the grass standing before the haymaking: it grows until then).
+// grass the Yield overlay shows, groundGrass, and does not ask the grass standing before the haymaking: it grows until then).
 function wildWhy(st: State, f: Farmstead, t: number, taken = wildTaken(st), built = builtTiles(st), player = false) {
   const w = st.w;
-  if (t === f.house || w.river[t] || w.water[t] || !(player ? HERD.herding.grass[w.biome[t]] : SITE[w.biome[t]]))
+  if (t === f.house || w.river[t] || w.water[t] || !(player ? groundGrass(w, t) : meadowGround(w, t)))
     return `there is no grass to mow at ${t}`;
   if (st.used.has(t) || built.has(t)) return `the land at ${t} is in use`;
   if (taken.has(t)) return `another farm mows the grass at ${t}`;

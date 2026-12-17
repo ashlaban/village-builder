@@ -1,5 +1,6 @@
 // @sys sim/rules [kernel]: the calendar, the economy and the foods, the herds, the ages of life and health, travel, given names, and the other
 import { B } from '../world/biomes.ts';
+import { SOIL, VEG } from '../world/terrain.ts';
 // tables several domains read (VB-419: a table one domain reads lives in that domain's module, found by its @tunable line)
 
 // ---- calendar: 4 seasons of 12 days; one game hour is the base unit of time ----
@@ -430,7 +431,7 @@ const HERD = {
   // herding (VB-136; docs/review-animals.md, G6 and G7): each grazing day a household with a herd posts `herd` from `from` (6:00); a herder
   // of a child's age or more (sim/ages) takes the household's herds to a pasture within `steps` steps of the house and keeps them there `hours` hours,
   // working at the side (background attention) within `reach` steps of it, then brings them home. Unherded by `by` (10:00), the herds
-  // stay by the farm. The pasture: open land or wood, by its grass (`grass`, by biome), less its pressure over `full`, less `perStep` a
+  // stay by the farm. The pasture: open land or wood, by its grass (`grass`, sim/grazing groundGrass), less its pressure over `full`, less `perStep` a
   // step from the house. A herd's load: 1 a head of cattle, `sheep` a sheep, an hour on the pasture, `nb` of it on each neighbour; on the
   // move it wears the tiles it crosses `move` crossings a head (sim/paths). The pressure (w.graze) halves each game year.
   // An unherded herd's cows give `milk` of their milk.
@@ -438,7 +439,10 @@ const HERD = {
   // It grows from nothing at the year's start, `growth` caps over the growing days to `growDays` (the end of summer), so a tile mown
   // early may be mown again; it stays capped until eaten or mown. The herds eat it down; a herd keeps its pasture while it holds a day's
   // grass for them, and its milk falls short with the grass, never below `floor` of it (an unherded herd's). Wet ground grows `wet`
-  // times the grass, cleared land (a hay meadow) `cleared` times. Haymaking opens once `mowAt` of the cap stands (sim/windows HAYING).
+  // times the grass, cleared land (a hay meadow) `cleared` times. A tile's grass (Kim, 17 Dec 2026: by the terrain's layers, world/terrain)
+  // is its vegetation's (`veg`; a wood's by its forest type, `wood`; bare ground none) times its soil's (`soil`): open grass 1, reeds 0.8,
+  // the heath's leached soil 0.6, thin stony soil 0.4, the strand grass of sand 0.3 and of a rocky shore 0.2; under broadleaf 0.4, pine
+  // 0.3. Estimates kept from the biome table they replace (VB-136). Haymaking opens once `mowAt` of the cap stands (sim/windows HAYING).
   // The way out (VB-446): a village's herds go by one way, chosen a season, from the green to the best tile of its outland, and graze
   // within `around` steps of its end (sim/grazing wayOf); a village with no outland to graze keeps them by the house.
   herding: {
@@ -463,14 +467,16 @@ const HERD = {
     milk: 0.5,
     floor: 0.5,
     grass: {
-      [B.MEADOW]: 1,
-      [B.MARSH]: 0.8,
-      [B.HEATH]: 0.6,
-      [B.HILLS]: 0.4,
-      [B.FOREST]: 0.4,
-      [B.PINE]: 0.3,
-      [B.BEACH]: 0.3,
-      [B.ROCKS]: 0.2,
+      veg: { [VEG.GRASS]: 1, [VEG.REEDS]: 0.8, [VEG.SHRUB]: 1 } as Record<number, number>,
+      wood: { [B.FOREST]: 0.4, [B.PINE]: 0.3 } as Record<number, number>,
+      soil: {
+        [SOIL.TILL]: 1,
+        [SOIL.PEAT]: 1,
+        [SOIL.LEACHED]: 0.6,
+        [SOIL.STONY]: 0.4,
+        [SOIL.SAND]: 0.3,
+        [SOIL.ROCK]: 0.2,
+      } as Record<number, number>,
     },
   },
   // an unherded herd of cattle (VB-136, G7): with a stretch of its village's fence below `below` beside a growing crop of the village, it
