@@ -470,6 +470,7 @@ const HERD = {
       [B.FOREST]: 0.4,
       [B.PINE]: 0.3,
       [B.BEACH]: 0.3,
+      [B.ROCKS]: 0.2,
     },
   },
   // an unherded herd of cattle (VB-136, G7): with a stretch of its village's fence below `below` beside a growing crop of the village, it

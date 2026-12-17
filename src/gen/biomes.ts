@@ -6,8 +6,9 @@
 // drier with height). Read in this order, the first that holds:
 //   tundra: a July mean below tundraJuly degrees (the warmest month under 10: no tree grows; none at the game's latitudes and heights,
 //   Kim, 17 Dec 2026: fine for now); bare rock: slope above `rock` (the sides of the High Coast's hills, where no soil stays);
-//   shore: a coast tile with p below it is sandy shore, or marsh where m is above shoreMarsh; hills: slope above `hills` and m below
-//   hillsDry (open rocky hillside);
+//   shore: a coast tile with p below it is marsh where m is above shoreMarsh, else rocky shore, or sandy shore where a slow noise of
+//   the ground's sand (an esker's or an outwash's) is above `sand` (the skerries' shores are rock, sand rare; Kim, 17 Dec 2026);
+//   hills: slope above `hills` and m below hillsDry (open rocky hillside);
 //   then by moisture: heath below `heath`, meadow below `meadow`, broadleaf forest below `forest` (above `upland` both of these are pine
 //   instead: the conifers of thin upland soil, open meadow being lowland), and wetter than that pine forest, or marsh where p is below
 //   marshLow and m above marshWet.
@@ -26,6 +27,7 @@ const COVER = {
   uplandPine: 0.5,
   shore: 0.16,
   shoreMarsh: 0.76,
+  sand: 0.25,
   upland: 0.76,
   heath: 0.07,
   meadow: 0.2,

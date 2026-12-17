@@ -70,9 +70,23 @@ function heightRanks(he: Float32Array, land: number[], hp: Float32Array, provinc
       });
 }
 
+// Whether land tile i touches water, and its steepest drop or rise to a neighbour (water at sea level), in w.he units.
+function shoreAndDrop(he: Float32Array, water: Uint8Array, nb: Int32Array, i: number) {
+  let coast = false,
+    drop = 0;
+  for (let d = 0; d < 6; d++) {
+    const j = nb[i * 6 + d];
+    if (j < 0) continue;
+    if (water[j]) coast = true;
+    drop = Math.max(drop, Math.abs(he[i] - Math.max(0, he[j])));
+  }
+  return { coast, drop };
+}
+
 // The biome of a land tile (gen/biomes COVER, which tells the order): p its height rank, m its moisture, slope metres a metre to its
-// steepest neighbour, july its July mean, coast whether it touches water. byRank: the noise model's bands of height rank for the high
-// ground in place of slope (its 120 m relief has no steep ground; the tests' probe islands were set on it).
+// steepest neighbour, july its July mean, coast whether it touches water, sand the slow noise of the ground's sand (-1 to 1).
+// byRank: the noise model's bands of height rank for the high ground in place of slope (its 120 m relief has no steep ground; the
+// tests' probe islands were set on it).
 function landCover(
   COVER: CoverThresholds,
   p: number,
@@ -80,11 +94,12 @@ function landCover(
   slope: number,
   july: number,
   coast: boolean,
+  sand: number,
   byRank: boolean,
 ) {
   if (july < COVER.tundraJuly) return B.TUNDRA;
   if (byRank ? p > COVER.mountain : slope > COVER.rock) return B.MOUNTAIN;
-  if (coast && p < COVER.shore) return m > COVER.shoreMarsh ? B.MARSH : B.BEACH;
+  if (coast && p < COVER.shore) return m > COVER.shoreMarsh ? B.MARSH : sand > COVER.sand ? B.BEACH : B.ROCKS;
   if (byRank && p > COVER.upland) return m > COVER.uplandPine ? B.PINE : B.HILLS;
   if (!byRank && slope > COVER.hills && m < COVER.hillsDry) return B.HILLS;
   const up = !byRank && p > COVER.upland;
@@ -328,26 +343,21 @@ function* generate(seed: number, opt: GenOptions = {}) {
     mulberry32(seed ^ 0xc11a7e),
   );
   heightRanks(he, landIdx, hp, provinces);
-  const lat = typeof opt.lat === 'number' ? opt.lat : 59;
+  const lat = typeof opt.lat === 'number' ? opt.lat : 59,
+    nSand = makeSimplex(mulberry32(seed ^ 0x5a4d)); // its own stream: the other draws stay as they were
   for (let i = 0; i < N; i++) {
     if (water[i]) {
       biome[i] = !ocean[i] ? B.LAKE : landDist[i] <= 2 ? B.SHALLOW : landDist[i] <= 12 ? B.SEA : B.DEEP;
       continue;
     }
-    let coast = false,
-      drop = 0;
-    for (let d = 0; d < 6; d++) {
-      const j = nb[i * 6 + d];
-      if (j < 0) continue;
-      if (water[j]) coast = true;
-      drop = Math.max(drop, Math.abs(he[i] - Math.max(0, he[j])));
-    }
+    const { coast, drop } = shoreAndDrop(he, water, nb, i);
     const p = hp[i],
       slope = (drop * metres) / 150, // metres a metre to the steepest neighbour (a hex is 150 m across)
       july = julyAt(rowLat(lat, ROWS, (i / COLS) | 0), he[i] * metres);
     const m = Math.max(0, Math.min(1, hm[i] + (coast ? 0.05 : 0) - p * 0.15));
     hm[i] = m;
-    biome[i] = landCover(COVER, p, m, slope, july, coast, !provinces);
+    const sand = coast ? fbm(nSand, (hx[i] / S) * 6, (hy[i] / S) * 6, 2) : 0;
+    biome[i] = landCover(COVER, p, m, slope, july, coast, sand, !provinces);
   }
 
   // ---- trees: a count per forest tile, +-20% around 60 (broadleaf) or 80 (pine) at full cover ----
