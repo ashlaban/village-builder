@@ -557,6 +557,7 @@ windLens(
         (w.airLayer
           ? `, in an air layer ${w.airLayer} m deep: land that high stops it, and lower hills bend and quicken it`
           : '') +
+        (w.airStability > 1 ? `; stability ${w.airStability}: the air would rather go round than climb` : '') +
         '. Arrows: the wind, longer where it is stronger. 0 is the full wind, 100 the deep lee. Label: the tile\u2019s shelter.'
       : `The prevailing wind blows from the ${windFrom(w.wind)}. This land has no wind shadow reckoned yet.`,
   ['strong', 'fresh', 'light', 'sheltered', 'lee'],
