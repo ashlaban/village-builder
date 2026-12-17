@@ -20,7 +20,7 @@ const st = scenario('solo', 7),
   hh = st.households[st.liveHouseholds[0]],
   id = hh.holder,
   a = st.agents[id],
-  D = 4; // a day the settler is at work through the early afternoon (day 4, then 5 from 13 Dec 2026, 4 again once the shelter ground is cleared first, 15 Dec, 5 once erosion follows the steepest way down, 17 Dec, 4 once walking reads the terrain's layers, 17 Dec)
+  D = 7; // a day the settler is at work through the early afternoon (day 4, then 5 from 13 Dec 2026, 4 again once the shelter ground is cleared first, 15 Dec, 5 once erosion follows the steepest way down, 17 Dec, 4 once walking reads the terrain's layers, 17 Dec, 7 once the head plans its fellings, sim/ways, 17 Dec)
 // on to the step that ends at hour h of day D (the clock's count, sim/clock: the hour's work is that step's)
 const until = (h) => {
   while (st.tick < Math.round((D * DAY + h) * TICKS)) Sim.advance(st, 1 / TICKS);

@@ -554,6 +554,16 @@ console.log(
       plan = st.plans.households.get(hh.id),
       c = cal(st.t);
     for (const p of [...Projects.projectsOf(st, 'household', hh.id)]) VB['sim/projectplans'].drop(st, p);
+    // and the land they staked (a meadow begun while the head planned its fellings, sim/ways): the test's drop is not a rule's
+    for (const [tile, list] of [...st.claims])
+      for (const cl of [...list])
+        if (
+          cl.by.type === 'household' &&
+          cl.by.id === hh.id &&
+          cl.state === 'unrealised' &&
+          /^(field|meadow)$/.test(cl.why)
+        )
+          VB['sim/claims'].dropClaim(st, tile, cl.by);
     Stores.put(st, hh, Stores.grainGood('barley'), 5000, 'harvest');
     Stores.put(st, hh, 'wood', 200, 'firewood');
     hh.goods.hay = TG(plan).hayWinters * VB['sim/herds'].winterNeed(st, hh) + 5;

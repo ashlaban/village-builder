@@ -20,8 +20,10 @@ import * as VB from '../vb.ts';
 import { landRate } from './hands.ts';
 
 // @tunable WAYS (Proposed, 17 Dec 2026): `depth`, the steps of ways below a need the price reads (a guard against loops: timber sold to
-//   buy peat to ...); `tasks`, the most tasks one mix lays out (a review's bound).
-const WAYS = Object.freeze({ depth: 4, tasks: 40 });
+//   buy peat to ...); `tasks`, the most tasks one mix lays out (a review's bound); `hours`, the most hours of trips a felling the head
+//   plans holds (half a working day, walks included): a longer one would take every hour of a hand's day from the daily chores (the
+//   water, and the meal after it); the rest at its next review.
+const WAYS = Object.freeze({ depth: 4, tasks: 40, hours: 4 });
 // A way to a good: kind k gives n of it a task, using `uses` (a good and how much a task); `at` its place.
 export type Way = { kind: string; good: string; n: number; uses: { good: string; n: number }[]; at: string };
 // A task of a mix: kind k making n of good, its hours (walk and work) and pay (in hours), what it took from stock, the way each of its
@@ -259,8 +261,13 @@ function plan(st: State, hid: number) {
     if (t.kind === 'buy' && t.from !== undefined) buy = { from: t.from, n: (buy ? buy.n : 0) + t.n };
   }
   if (trips && !has('wood')) {
-    const tile = nearestWood(st, st.villages[f.village], f.house); // a review draws nothing (sim/rng): the nearest, not a skilled guess
-    if (tile >= 0) Steps.headTask(st, hid, { kind: 'wood', site: tile, n: Math.min(trips, FELL_MAX), got: 0 }, WAYS_BY);
+    // at the nearest wood by the walk (a review draws nothing, sim/rng), of as many trips as fit WAYS.hours (the rest at its next review)
+    const w = nearestWood(st, st.villages[f.village], f.house);
+    if (w) {
+      const per = (2 * w.steps) / SPEED + KINDS.wood.hours,
+        n = Math.min(trips, FELL_MAX, Math.max(1, Math.floor(WAYS.hours / per)));
+      Steps.headTask(st, hid, { kind: 'wood', site: w.tile, n, got: 0 }, WAYS_BY);
+    }
   }
   if (cut && !has('firewood', f.house)) Steps.headTask(st, hid, { kind: 'firewood', site: f.house }, WAYS_BY);
   const bog = peat ? nearestDig(st, hh, f, 'peat') : null;
