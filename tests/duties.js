@@ -12,6 +12,8 @@ const VB = require('../src/load.js'),
   Steps = VB['sim/steps'],
   { KINDS } = VB['sim/kinds'],
   { CHILD } = VB['sim/roles'];
+// the duties' cases are read on the work and the day standing before a review, at a fixed hour: the plan's edits wait for the review hour (sim/jobs waitEdits)
+VB['sim/jobs'].waitEdits(true);
 const { issue } = VB['sim/commands'],
   { emit } = VB['sim/events'],
   { age } = VB['sim/records'];

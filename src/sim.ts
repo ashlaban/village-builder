@@ -284,7 +284,7 @@ function replay(st: State, entries: { tick: number; cmd: Command }[]) {
 }
 
 // The ops of the verb `plan` on a list of tasks (sim/controller taskOps).
-const TASK_OPS = ['add', 'remove', 'move', 'keep', 'hand', 'date'];
+const TASK_OPS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'start'];
 // The ops of the household's plan alone, a head's (sim/day: recur, unrecur).
 const HOUSEHOLD_OPS = ['recur', 'unrecur'];
 const composed = {

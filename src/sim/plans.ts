@@ -19,6 +19,7 @@ import { TICKS, HERD, cal } from './rules.ts';
 import { ROTATIONS } from './crops.ts';
 import * as Steps from './steps.ts';
 import { issue, register, VERBS } from './commands.ts';
+import { emit } from './events.ts';
 import { living, home } from './records.ts';
 import * as Projects from './projects.ts';
 import { makingOf } from './makings.ts';
@@ -548,10 +549,17 @@ function villageReplan(st: State, vid: number) {
   const plan = st.plans.villages.get(vid);
   if (plan) plan.replan = true;
 }
+declare module './events.ts' {
+  interface EventData {
+    planEdited: { household: number }; // the player edited its household's plan's work (replan): sim/jobs reviews it at once
+  }
+}
 function replan(st: State, id: number) {
   const hid = st.pawns[id] ? st.pawns[id].household : null,
     plan = hid === null ? undefined : st.plans.households.get(hid);
-  if (plan) plan.replan = true;
+  if (!plan || hid === null) return;
+  plan.replan = true;
+  emit(st, 'planEdited', { household: hid }); // reviewed at once (sim/jobs)
 }
 // A household's verb `op` as a facade of the verb plan: target the household, args the op's own.
 const asPlan = (c: Command, op: string) => ({
