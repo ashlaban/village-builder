@@ -269,6 +269,9 @@ assert.deepStrictEqual(
   const st = make();
   Sim.inhabit(st, FARMER);
   setAutoOff(st, st.player.pawn);
+  // an hour by hand first, so that the head is done with the ploughing it took while automatic: the plan's edit is reviewed at once
+  // (sim/jobs planEdited), and its cuttings, given to no one, would go to the members free then
+  Sim.advance(st, 1);
   const Lying = VB['sim/lying'],
     { TRAVEL } = VB['sim/rules'],
     P = st.ECON.woodPerTrip;

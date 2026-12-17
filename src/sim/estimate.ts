@@ -4,7 +4,7 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HUNGER, HEALTH, HERD, FIELDS, DAY, TRAVEL, cal } from './rules.ts';
-import { crow } from './routes.ts';
+import { crow, routeHours } from './routes.ts';
 import { bestCart } from './carts.ts';
 import { says } from './methods.ts';
 import { CROPS } from './crops.ts';
@@ -116,6 +116,17 @@ const normOf = (st: State, j: Task) => {
 // A job that goes on load after load (its kind's `loads`) wants as many loads again after the one under way (Kim, 14 Dec: the plan
 // counts every step).
 function workLeft(st: State, j: Task, r: Record<string, boolean>, l: number, who: number | null = null, s = 0.5) {
+  // a load-after-load job with none left to work (every tree felled, its timber on the way home): no work left, only its carrying
+  const K = KINDS[j.kind];
+  if (
+    K.loads &&
+    K.carried &&
+    j.key !== undefined &&
+    st.jobs.get(j.key) === j &&
+    !(K.loads(st, j as Job) > 0) &&
+    K.carried(st, j as Job) > 0
+  )
+    return { work: 0, f: 1, miss: 1 };
   const done = doneOf(st, j),
     once = (r.size ? hoursOf(j) : normOf(st, j)) * l,
     miss = missOf(st, who, s, j, once * loadsOf(st, j)),
@@ -253,9 +264,39 @@ function handsFor(st: State, j: Pick<Job, 'key' | 'claims'>, id: number | null |
   const at = (j.claims || []).filter((h) => st.agents[h] && st.agents[h].job === j && atWork(st.agents[h]));
   return at.length ? at : p && id !== null && id !== undefined ? [id] : [];
 }
+// Pawn `who`'s estimate of one step x of household hid's task at `tile` (sim/kinds goalSteps), with the hands given it: its work, by the
+// job posted or else as the step would stand once posted (its kind's hours, on its field `on`), and its walks home laden and out again
+// between its loads (homeLeg, by the route: Kim, 3 Dec: a task's steps are the walk, the work and the carry home); n times over, but
+// for a posted job of a kind that goes on load after load, which counts the loads it still wants already (loadsOf). The one reckoning of
+// a step: the menu's work, the plan laid ahead (sim/ahead) and the head's choices read it alike (17 Dec: the plan strip had counted a
+// felling's loads twice and its walks by the crow).
+function stepEstimate(
+  st: State,
+  who: number | null,
+  hid: number | null,
+  tile: number,
+  x: { kind: string; hours: number; n: number; job: Job | null },
+  on: Record<string, unknown> | null,
+  hands: number[],
+) {
+  const j = (x.job || {
+      key: `${x.kind}:goal`,
+      kind: x.kind,
+      hours: x.hours,
+      done: 0,
+      claims: [],
+      owner: { type: 'household', id: hid },
+      site: tile,
+      ...on,
+    }) as Job,
+    w = estimate(st, who, j, hands),
+    back = legsHours(homeLeg(st, j, routeHours)),
+    k = x.n === 1 || (x.job && KINDS[x.kind].loads) ? 1 : x.n;
+  return { ...w, lo: (w.lo + back) * k, mid: (w.mid + back) * k, hi: (w.hi + back) * k };
+}
 // Pawn id's estimate of a task at a tile tk ({kind, site, ...}, a goal's: sim/kinds GOALS) of household hid: the sum of its steps left
-// (goalSteps), each by the job posted or else a step of the kind's hours, a carrying by its loads; {lo, mid, hi}, or null where nothing of
-// the household's stands there; `from`, the hour the last of its steps not posted may begin (-Infinity: none). Nothing written.
+// (goalSteps), each by stepEstimate, a trip of the move by its walks; {lo, mid, hi}, or null where nothing of the household's stands
+// there; `from`, the hour the last of its steps not posted may begin (-Infinity: none). Nothing written.
 function goalEstimate(st: State, id: number | null, hid: number, tk: PawnTask, hands?: number[]) {
   const s = goalSteps(st, hid, tk.kind, tk.site, tk);
   if (!s) return null;
@@ -268,18 +309,8 @@ function goalEstimate(st: State, id: number | null, hid: number, tk: PawnTask, h
       const one = (x.trip.go + x.trip.lift + x.trip.back) * x.n;
       e = { lo: one, mid: one, hi: one };
     } else {
-      const j = x.job || {
-        key: `${x.kind}:goal`,
-        kind: x.kind,
-        hours: x.hours,
-        done: 0,
-        claims: [],
-        owner: { type: 'household', id: hid },
-        ...on,
-      };
       if (!hands && id === null) throw new Error(`goalEstimate: no pawn to reckon the work of household ${hid} by`);
-      e = estimate(st, id, j, hands || (id === null ? [] : [id]));
-      if (x.n !== 1) e = { lo: e.lo * x.n, mid: e.mid * x.n, hi: e.hi * x.n };
+      e = stepEstimate(st, id, hid, tk.site, x, on, hands || (id === null ? [] : [id]));
     }
     out.lo += e.lo;
     out.mid += e.mid;
@@ -580,6 +611,7 @@ export {
   estimate,
   handsFor,
   goalEstimate,
+  stepEstimate,
   headOf,
   workFor,
   rateFor,

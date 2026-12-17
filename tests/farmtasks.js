@@ -127,10 +127,11 @@ function run(st, kind, days = 80) {
     "another's house",
   );
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { stonebase: f.house }), true);
-  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { stonebase: f.house })), /planned already/);
+  // the edit reviewed at once (sim/jobs planEdited): the foundation is begun as a project already
+  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { stonebase: f.house })), /planned already|under way/);
   v = Sim.farmView(st, f.id, st.player && st.player.pawn);
   assert.strictEqual(v.foundation.planned, true);
-  assert.strictEqual(v.foundation.why, 'the stone foundation is planned already');
+  assert.match(v.foundation.why, /the stone foundation is planned already|a stone foundation under way/);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house, what: 'barn' }), true);
   assert.match(
     String(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house, what: 'barn' })),
@@ -263,7 +264,7 @@ function run(st, kind, days = 80) {
   );
   assert.match(
     String(Sim.plan(st, st.player.pawn, 'add', { stonebase: f.house })),
-    /planned already/,
+    /planned already|under way/, // begun at once, as the edit is reviewed then (sim/jobs planEdited)
     'one foundation',
   );
   let saved = null,

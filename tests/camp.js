@@ -145,8 +145,10 @@ const twoOff = (st) => {
   for (const u of near) ((w.water[u] = 0), invalidateReach(w, u));
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { farmstead: t }), true);
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { farmstead: f.house })), /planned already/, 'one at a time');
-  const est = Sim.agenda(st, st.player.pawn).plan[0].hours.mid; // VB-1658: the menu's work is the plan's estimate (a task at t, here: the same steps)
-  assert.strictEqual(work, Math.round(est * 10) / 10, `the menu's work and the plan's estimate (${est})`);
+  // VB-1658: the menu's work is the plan's estimate (a task at t, here: the same steps), reckoned at the house; at t two hexes off, the
+  // walks home laden between its loads are counted besides (sim/estimate stepEstimate), so it is no less and only by those walks more
+  const est = Sim.agenda(st, st.player.pawn).plan[0].hours.mid;
+  assert(est >= work - 0.05 && est < work + 3, `the menu's work (${work}) and the plan's estimate (${est})`);
   assert.deepStrictEqual(Sim.buildMenu(st, st.player.pawn)[0].ok, false);
   assert.match(Sim.buildMenu(st, st.player.pawn)[0].why, /planned already/);
   sound(st, 'refusals');

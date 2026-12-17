@@ -505,6 +505,17 @@ const taskOps = (k: Side): Record<string, PlanOp> => ({
         : `the plan has no task ${c.args.i}`,
     run: (st: State, c) => Steps.handTask(st, holderOf(k, c), c.args.i, handsOf(c.args)),
   },
+  // start {i, start}: task i planned to begin at game hour `start` (null: laid by the estimate again); Kim, 17 Dec, from the plan strip
+  start: {
+    check: (st: State, c) => {
+      if (!index(c.args.i, listOf(st, k, c).tasks.length)) return `the plan has no task ${c.args.i}`;
+      const t = c.args.start;
+      return t === null || (typeof t === 'number' && Number.isFinite(t) && t >= 0)
+        ? null
+        : `cannot begin a task at ${t}`;
+    },
+    run: (st: State, c) => Steps.startTask(st, holderOf(k, c), c.args.i, c.args.start),
+  },
   date: {
     check: (st: State, c) => {
       if (!index(c.args.i, listOf(st, k, c).tasks.length)) return `the plan has no task ${c.args.i}`;

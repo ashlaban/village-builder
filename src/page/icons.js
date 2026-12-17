@@ -187,6 +187,8 @@ const ICON = {
     '<path d="M2.5 7.5h9a2.5 2.5 0 1 0-2.5-2.5M2.5 11h12.5a2.5 2.5 0 1 1-2.5 2.5M2.5 14.5h6"/>',
     ICON_STROKE,
   ), // gusts: the wind and its shadow (the archipelago editor)
+  // a thermometer: the temperature (its overlay, a tile's climate)
+  temp: svgIcon(20, 20, '<path d="M8 11.5V4a2 2 0 0 1 4 0v7.5a3.5 3.5 0 1 1-4 0Z"/><path d="M10 8v6.5"/>', ICON_STROKE),
   minimap: svgIcon(
     20,
     20,
@@ -239,6 +241,7 @@ const ICON_STEN = {
   fertility:
     '<path class="l" d="M12 21V10M3 21h18"/><path d="M12 13C7.5 13 5 10.5 5 6c4.5 0 7 2.5 7 7zM12 11c0-4 2.5-6.5 7-6.5 0 4.5-2.5 6.5-7 6.5z"/>',
   wind: '<path class="l" d="M3 9h10.5a3 3 0 1 0-3-3M3 13.5h15a3 3 0 1 1-3 3M3 18h7"/>',
+  temp: '<path d="M9.5 13.8V4.5a2.5 2.5 0 0 1 5 0v9.3a4.5 4.5 0 1 1-5 0z"/><circle class="c" cx="12" cy="17.5" r="2"/><path class="c" d="M12 8v8"/>',
   freshwater:
     '<path d="M12 2.5c3.2 5.3 6.5 8.5 6.5 11.8a6.5 6.5 0 0 1-13 0c0-3.3 3.3-6.5 6.5-11.8z"/><path class="c" d="M9 15c.3 1.5 1.3 2.5 2.8 2.8"/>',
   wildfood:
