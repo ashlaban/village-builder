@@ -541,7 +541,9 @@ const fell: GoalKind = {
       out: GoalStep[] = [];
     if (L.cart) out.push({ kind: 'leftCart', n: 1, from: -Infinity, keys: [`leftCart:h${hid}`] });
     if ((st.w.trees[tile] > 0 || L.wood > 0) && got < n)
-      out.push({ kind: 'wood', hours: WOOD_HOURS.fell, n: n - got, from: -Infinity });
+      // its own trip by key (sim/wood find posts it so): the household's own wood job, posted for the pile at whatever tile its trip picks,
+      // is not this task's, though it may stand on the same tile (it was taken for it: 17 loads reckoned, and worked, for a task of 2)
+      out.push({ kind: 'wood', hours: WOOD_HOURS.fell, n: n - got, from: -Infinity, keys: [`wood:h${hid}:t${tile}`] });
     return out;
   },
   // home once its loads are in and no cart of it stands there; bare once no tree stands and none of its timber lies there
