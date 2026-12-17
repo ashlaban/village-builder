@@ -18,7 +18,7 @@ Sim.advance(st, Sim.DAY);
 assert.notStrictEqual(K.goalWhy(st, id, 'brewing', f.house + 1), null, 'no brewing off the house');
 assert.strictEqual(K.goalWhy(st, id, 'brewing', f.house), null, 'brewing at the house');
 Stores.put(st, hh, 'grain/barley', 40, 'start'); // grain enough to spare for two barrels
-const ale = () => hh.ale.reduce((n, b) => n + b.n, 0),
+const ale = () => Stores.aleOf(st, hh),
   ale0 = ale();
 assert.strictEqual(Sim.plan(st, id, 'add', { brewing: f.house, n: 2 }), true);
 const task = () => Sim.planView(st, id).tasks.find((t) => t.kind === 'brewing');

@@ -31,6 +31,8 @@ interface GenOptions {
   // passes of erosion laid on the relief after the generator's own (the archipelago editor's Erosion buttons, page/editor)
   erosion?: { water?: number; wind?: number };
   airLayer?: number;
+  // how much more the wind goes round land than over it, 1 (neutral air) up (gen/climate airflow)
+  stability?: number;
   // the height model: 'noise', the generator's own relief (1.0 = 120 m), or 'provinces', plains, uplands and mountains (gen/relief,
   // 1.0 = 350 m)
   heightModel?: 'noise' | 'provinces';
@@ -55,8 +57,13 @@ function shapeRelief(
   const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces';
   if (provinces) M_gen_relief.provinces(elev, g, seed);
   const how = provinces ? M_gen_relief.RELIEF : undefined;
-  M_gen_climate.shape(elev, g.CW, g.CH, opt.erosion, () => mulberry32(seed ^ 0xc11a7e), how, opt.windFrom);
-  return provinces ? M_gen_relief.RELIEF.metres : M_gen_climate.CLIMATE.metres;
+  const metres = provinces ? M_gen_relief.RELIEF.metres : M_gen_climate.CLIMATE.metres;
+  M_gen_climate.shape(elev, g.CW, g.CH, opt.erosion, () => mulberry32(seed ^ 0xc11a7e), how, opt.windFrom, {
+    layer: opt.airLayer,
+    metres,
+    stability: opt.stability,
+  }); // the Wind passes follow the prevailing wind of the world's own air layer and stability
+  return metres;
 }
 // What the biomes read for each land tile, hp: its height rank among the land tiles, or in the provinces model its height put on that
 // scale (gen/relief heightRank). Sorts `land`.
@@ -337,7 +344,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     hp = new Float32Array(N);
   for (let i = 0; i < N; i++) if (!water[i]) landIdx.push(i);
   // moisture, noise so far, is dealt out again by the rain of the seed's wind (gen/climate)
-  const air = { layer: opt.airLayer, metres, windFrom: opt.windFrom }; // the wind's options (gen/climate tiles)
+  const air = { layer: opt.airLayer, metres, windFrom: opt.windFrom, stability: opt.stability }; // the wind's options (gen/climate tiles)
   const climate = M_gen_climate.tiles(
     { elev, CW, CH, csample, hx, hy, hm, N, land: landIdx, HW, STEP, ...air },
     mulberry32(seed ^ 0xc11a7e),
@@ -449,9 +456,9 @@ function* generate(seed: number, opt: GenOptions = {}) {
   // @notstock w.hx, w.hy: the generated world
   // @state w.he,hp,hm: Float32Array per tile; elevation (<=0 water), land elevation rank 0..1, moisture 0..1
   // @notstock w.he, w.hp, w.hm: the generated world
-  // @state w.wind,rain,shelter,airLayer,flow,pressure: the seed's wind, a unit [x, y]; per tile rain and shelter 0..1 (0 on water); the
-  //   air layer's depth, m (option); per tile wind x, y as shares of the open wind, pressure hPa against it (gen/climate tiles)
-  // @notstock w.wind, w.rain, w.shelter, w.airLayer, w.flow, w.pressure: the generated world
+  // @state w.wind,rain,shelter,airLayer,airStability,flow,pressure: the seed's wind, a unit [x, y]; per tile rain, shelter 0..1 (0 on
+  //   water); the air layer's depth (m) and stability (options); per tile wind x, y in open winds, pressure hPa (gen/climate tiles)
+  // @notstock w.wind, w.rain, w.shelter, w.airLayer, w.airStability, w.flow, w.pressure: the generated world
   // @state w.biome: Uint8Array per tile; B.* code
   // @notstock w.biome: the generated world
   // @state w.water,ocean: Uint8Array per tile; 1 = water, 1 = open sea (0 for lakes)

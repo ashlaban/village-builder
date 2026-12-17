@@ -112,7 +112,7 @@
 </div>
 
 <!-- The start (VB-340; design.md, Starting a game): the scenarios as cards; the chosen one on the showcase island, seen through the frame,
-     with its callouts; who starts and the story archetypes; size, seed and Raise the land in the bar; Main menu at the top right, and no Back -->
+     with its callouts; who starts and the story archetypes; size, seed and Generate archipelago in the bar; Main menu at the top right, and no Back -->
 <div class="genscreen start" id="genScreen" hidden>
   <button id="genMenu" type="button" class="icon-btn corner-menu" data-icon="menu" aria-label="Main menu" aria-keyshortcuts="Escape"></button>
   <form class="start-sheet" id="genForm" autocomplete="off" aria-labelledby="startTitle">
@@ -139,12 +139,12 @@
         <div class="who-starts" id="startWho"></div>
         <h3>Story archetypes</h3>
         <div id="startStories"></div>
-        <p class="hint">Point at one, or tap it, to see who they are. You choose a person once the land is raised.</p>
+        <p class="hint">Point at one, or tap it, to see who they are. You choose a person once the archipelago is generated.</p>
         <p class="hint sug-note"><svg class="ico sug" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path
           d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8z" fill="currentColor"/></svg>Suggested by the scenario</p>
       </section>
     </div>
-    <!-- one bar; on a phone two: the choices lie at the page's end, and only Back and Raise the land stay at the screen's foot -->
+    <!-- one bar; on a phone two: the choices lie at the page's end, and only Back and Generate archipelago stay at the screen's foot -->
     <div class="panel start-bar">
       <div class="panel start-opts">
       <label>Map size
@@ -167,7 +167,7 @@
       <div class="panel start-acts">
       <p class="err" id="genMsg" role="alert" hidden></p>
       <span class="grow"></span>
-      <button class="primary" id="genGo" type="submit">Raise the land</button>
+      <button class="primary" id="genGo" type="submit">Generate archipelago</button>
       </div>
     </div>
   </form>
@@ -178,7 +178,7 @@
      the top right. Regenerate raises the land again from the parameters; Play starts a game on the world as it is shown. -->
 <div class="editor" id="editor" hidden>
   <div class="panel editor-top">
-    <div class="ed-name"><strong id="edName">Archipelago editor</strong><span id="edMeta">No land raised yet</span></div>
+    <div class="ed-name"><strong id="edName">Archipelago editor</strong><span id="edMeta">No archipelago generated yet</span></div>
     <div class="ed-tools" id="edTools" role="group" aria-label="Editor tools">
       <button type="button" data-tool="gen" aria-pressed="true" aria-controls="edGen">Generation</button>
       <button type="button" data-tool="terrain" aria-pressed="false" aria-controls="edTerrain">Terrain</button>
@@ -238,7 +238,9 @@
         <label>Blows from<select id="edWindFrom"><option value="">The seed's own</option><option value="0">North</option><option value="45">North-east</option><option value="90">East</option><option value="135">South-east</option><option value="180">South</option><option value="225">South-west</option><option value="270">West</option><option value="315">North-west</option></select></label>
         <label class="ed-range"><span>Air layer<output id="edAirOut" for="edAir"></output></span>
           <input id="edAir" type="range" min="100" max="1000" step="50"></label>
-        <p class="hint">How deep the air the wind crosses the land in: land as high stops the wind and it goes round; lower hills bend and quicken it. 150 m (the default) is calm, cold air; some 600 m a windy day.</p>
+        <label class="ed-range"><span>Stability<output id="edStabOut" for="edStab"></output></span>
+          <input id="edStab" type="range" min="1" max="4" step="0.5"></label>
+        <p class="hint">How deep the air the wind crosses the land in: land as high stops the wind and it goes round; lower hills bend and quicken it. 150 m (the default) is calm, cold air; some 600 m a windy day. Stability: 1 is neutral air; higher, as in cold, still air, the wind goes round the land rather than over it, bends down the sounds and is calmer on the heights.</p>
       </fieldset>
       <fieldset>
         <legend>Start date</legend>
@@ -361,7 +363,7 @@
 
 <div class="loader" id="loader">
   <div>
-    <p id="loadText" class="head">Raising the land</p>
+    <p id="loadText" class="head">Generating the archipelago</p>
     <div class="bar"><i id="loadBar"></i></div>
   </div>
 </div>

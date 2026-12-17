@@ -366,6 +366,8 @@ export interface World {
   /** @state src/gen.ts:360 */
   airLayer: number;
   /** @state src/gen.ts:360 */
+  airStability: number;
+  /** @state src/gen.ts:360 */
   flow: Float32Array;
   /** @state src/gen.ts:360 */
   pressure: Float32Array;
