@@ -8,6 +8,8 @@
 // reorders a member's list, gives a task to another member and calls a member off, each checked, the change standing until the day is
 // next allotted. On the small constructed state of tests/day.js: three farms on open ground, spring day 0.
 const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
+// the strip's cases are laid on the work standing before a review: the plan's edits wait for the review hour (sim/jobs waitEdits)
+require('../src/load.js')['sim/jobs'].waitEdits(true);
 {
   const assert = require('assert');
   const VB = require('../src/load.js'),

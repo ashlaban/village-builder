@@ -16,6 +16,13 @@ const DEPOSIT_COLOUR = [
 ]; // by DEPOSIT code: clay..amber
 const DEPOSIT_MARK = ['', 'earth', 'ore', 'ore', 'ore', 'ore', 'ore', 'ore', 'gem', 'earth', 'gem', 'gem'];
 const hex6 = (c) => '#' + c.toString(16).padStart(6, '0');
+// A rock's or deposit's word on the key strip (page/ui2key): its name, short ("Bog iron ore" bog iron, "Salt spring" salt).
+const groundWord = (name) =>
+  name
+    .toLowerCase()
+    .replace(/ ore$/, '')
+    .replace(/^lead and silver$/, 'silver')
+    .replace(/ spring$/, '');
 // Whose knowledge the map shows: the played pawn's village, or -1 for a watcher.
 function seerVillage() {
   const id = st ? played() : -1,
@@ -86,15 +93,16 @@ function drawGround() {
     }
   if (endless) g.stroke({ width: R * 0.1, color: 0x2a1a0c });
   // the key: only the kinds the viewer sees on this map
-  const row = (cls, colour, name) => `<li><i class="${cls}" style="background:${hex6(colour)}"></i>${name}</li>`;
+  const row = (cls, colour, name) =>
+    `<li data-word="${groundWord(name)}"><i class="${cls}" style="background:${hex6(colour)}"></i>${name}</li>`;
   $('groundKey').innerHTML =
     '<h2 class="menu-label">Bedrock</h2><ul>' +
     Strata.ROCKS.map((r, k) => (rocks[k] ? row('rock', ROCK_COLOUR[k], r.name) : '')).join('') +
     '</ul><h2 class="menu-label">Deposits</h2><ul>' +
     (Strata.DEPOSITS.map((d, k) => (deps[k] ? row(DEPOSIT_MARK[k], DEPOSIT_COLOUR[k], d.name) : '')).join('') ||
       '<li>None on this map</li>') +
-    (endless ? '<li><i class="ore endless"></i>Does not run out</li>' : '') +
-    (faint ? '<li><i class="ore faint"></i>Not yet found</li>' : '') +
+    (endless ? '<li data-word="endless"><i class="ore endless"></i>Does not run out</li>' : '') +
+    (faint ? '<li data-word="unfound"><i class="ore faint"></i>Not yet found</li>' : '') +
     '</ul>';
 }
 function setGround(on) {

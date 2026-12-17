@@ -1,16 +1,24 @@
 // @sys page/woodland: the Woodland overlay: each wooded tile banded by the trees standing as a share of its full cover, so that felling and regrowth show
 // ---- the Woodland overlay (sim/forest): what is left of the woods ----
-// A tile that can carry trees (w.treesMax above 0) is tinted by w.trees against w.treesMax, from bare to full cover, on one ramp (YlGn,
-// pale to dark green); any other tile is left as it is. The bands are worked out again at most twice a second and the tiles drawn again
+// A tile that can carry trees (w.treesMax above 0) is tinted by w.trees against w.treesMax, from bare to full cover in six bands, on a
+// ramp of its kind (Kim, 17 Dec 2026): broadleaf pale to dark green (YlGn), pine pale to dark blue-green (GnBu); any other tile is
+// left as it is. The bands are worked out again at most twice a second and the tiles drawn again
 // only when a band has changed; a new world wipes them.
 // bandFill and bandKeyRow are shared with page/wildfood: a band's tiles are filled in one batch, its count kept for the key.
-const WOOD_COLOUR = [0xffffcc, 0xc2e699, 0x78c679, 0x31a354, 0x006837]; // bare to full (YlGn)
+const WOOD_COLOUR = [0xffffcc, 0xd9f0a3, 0xaddd8e, 0x78c679, 0x31a354, 0x006837]; // broadleaf, bare to full (YlGn)
+const PINE_COLOUR = [0xf7fcf0, 0xccebc5, 0xa8ddb5, 0x7bccc4, 0x2b8cbe, 0x084081]; // pine, bare to full (GnBu)
 const WOOD_BANDS = [
   'Bare: no tree standing',
-  'Thinned hard: under a third standing',
-  'Thinned: a third to two thirds',
-  'Nearly full: over two thirds',
+  'Under a quarter standing',
+  'A quarter to half',
+  'Half to three quarters',
+  'Over three quarters',
   'Full cover',
+];
+const WOOD_MARKS = ['0', '25', '50', '75', '99', '100']; // the bands' marks on the key strip: the share standing, at most
+const WOOD_KINDS = [
+  { name: 'broadleaf', colours: WOOD_COLOUR },
+  { name: 'pine', colours: PINE_COLOUR },
 ];
 const BAND_NONE = 255,
   BAND_ALPHA = 0.62;
@@ -36,13 +44,16 @@ function bandFill(g, band, colours, disc) {
   }
   return seen;
 }
-const bandKeyRow = (cls, colour, text) => `<li><i class="${cls}" style="background:${hex6(colour)}"></i>${text}</li>`;
-// The band of a tile's trees: 0 bare, 4 full, BAND_NONE where no tree grows.
+// `word`: the colour's short word on the key strip (page/ui2key), set as the row's data-word
+const bandKeyRow = (cls, colour, text, word = '') =>
+  `<li${word ? ` data-word="${esc(word)}"` : ''}><i class="${cls}" style="background:${hex6(colour)}"></i>${text}</li>`;
+// The band of a tile's trees: 0 bare, 5 full, BAND_NONE where no tree grows; a pine tile's band is 6 more (WOOD_KINDS).
 function woodBandOf(i) {
   const max = w.treesMax[i];
   if (!(max > 0)) return BAND_NONE;
-  const s = w.trees[i] / max;
-  return s <= 0 ? 0 : s >= 1 ? 4 : s < 1 / 3 ? 1 : s < 2 / 3 ? 2 : 3;
+  const s = w.trees[i] / max,
+    b = s <= 0 ? 0 : s >= 1 ? 5 : s < 0.25 ? 1 : s < 0.5 ? 2 : s < 0.75 ? 3 : 4;
+  return w.biome[i] === Biomes.B.PINE ? b + WOOD_BANDS.length : b;
 }
 function drawWoodland() {
   if (!w || !w.treesMax) return;
@@ -57,12 +68,26 @@ function drawWoodland() {
   woodG.clear();
   woodFor = w;
   woodBand = band;
-  const seen = bandFill(woodG, band, WOOD_COLOUR, 0);
+  const n = WOOD_BANDS.length,
+    seen = bandFill(woodG, band, WOOD_COLOUR.concat(PINE_COLOUR), 0);
+  // the key: each kind on the map, with every band of it (a heading row, the strip's group word), the share standing as the mark
+  const kinds = WOOD_KINDS.map((K, j) => {
+    const of = seen.slice(j * n, j * n + n);
+    if (!of.some(Boolean)) return '';
+    return (
+      `<li data-group="${K.name}"><b>${K.name[0].toUpperCase() + K.name.slice(1)}</b></li>` +
+      WOOD_BANDS.map((t, k) =>
+        bandKeyRow('rock', K.colours[k], of[k] ? t : `${t} (none now)`).replace(
+          '<li>',
+          `<li data-mark="${WOOD_MARKS[k]}">`,
+        ),
+      ).join('')
+    );
+  });
   $('woodlandKey').innerHTML =
     '<h2 class="menu-label">Trees standing, of full cover</h2><ul>' +
-    (WOOD_BANDS.map((t, k) => (seen[k] ? bandKeyRow('rock', WOOD_COLOUR[k], t) : '')).join('') ||
-      '<li>No woodland on this map</li>') +
-    '</ul>';
+    (kinds.join('') || '<li>No woodland on this map</li>') +
+    '</ul><p>The mark: the share of full cover standing, in percent, at most.</p>';
 }
 function setWoodland(on) {
   woodOn = on;
