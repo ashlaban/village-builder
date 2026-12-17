@@ -336,7 +336,9 @@ const KINDS: Record<string, JobKind> = {
       // a goal (VB-1775): the tile's trees felled, their timber loaded on the cart or the back and carried home, and back for more while the
       // goal wants loads (woodNeed); a cut at any leg goes on from what lies at the tile or is in hand
       need: woodNeed,
-      loads: woodNeed, // the plan reckons the trees still wanted, and their timber carried home (sim/estimate)
+      // the plan reckons the trees still to fell (sim/estimate): those wanted, less, for a fell task's trip, those felled already, lying at
+      // the tile or on the way home in its hands (its estimate rose by a tree each time one fell: 17 Dec); their carrying by what is carried
+      loads: (st: State, j) => woodNeed(st, j) - (j.chosen ? Math.floor(felledOf(st, j) + 1e-9) : 0),
       carried: (st: State, j) => woodNeed(st, j) * TRAVEL.load,
       // 3 in a cold house with no timber to cut (VB-327: above cooking's 2.2); 2.2 when the pile and the timber are nearly out; else
       // their shortfall of the goal, and more in autumn
@@ -507,6 +509,15 @@ function leftAtFell(st: State, hid: number, tile: number) {
   }
   return { wood: wood > 1e-9 ? wood : 0, cart };
 }
+// The trees of wood job j felled and not yet home, in loads: its timber lying at its tile, and what its hands carry.
+function felledOf(st: State, j: Job) {
+  let n = j.owner && j.owner.type === 'household' ? leftAtFell(st, j.owner.id, j.site).wood : 0;
+  for (const id of j.claims || []) {
+    const a = st.agents[id];
+    if (a && a.job === j && a.load) n += a.load / TRAVEL.load;
+  }
+  return n;
+}
 const fell: GoalKind = {
   noun: 'felling',
   // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
@@ -541,7 +552,9 @@ const fell: GoalKind = {
       out: GoalStep[] = [];
     if (L.cart) out.push({ kind: 'leftCart', n: 1, from: -Infinity, keys: [`leftCart:h${hid}`] });
     if ((st.w.trees[tile] > 0 || L.wood > 0) && got < n)
-      out.push({ kind: 'wood', hours: WOOD_HOURS.fell, n: n - got, from: -Infinity });
+      // its own trip by key (sim/wood find posts it so): the household's own wood job, posted for the pile at whatever tile its trip picks,
+      // is not this task's, though it may stand on the same tile (it was taken for it: 17 loads reckoned, and worked, for a task of 2)
+      out.push({ kind: 'wood', hours: WOOD_HOURS.fell, n: n - got, from: -Infinity, keys: [`wood:h${hid}:t${tile}`] });
     return out;
   },
   // home once its loads are in and no cart of it stands there; bare once no tree stands and none of its timber lies there
