@@ -1,4 +1,5 @@
 // @sys gen [kernel]: assembly of the seeded archipelago's terrain, tile and region data, and the public ArchGen API
+import type { World } from './types.ts';
 import * as Grid from './world/grid.ts';
 import { B, BIOMES } from './world/biomes.ts';
 import { mulberry32, makeSimplex, fbm, smooth } from './gen/noise.ts';
@@ -9,7 +10,7 @@ import * as M_gen_relief from './gen/relief.ts';
 import * as M_gen_geology from './gen/geology.ts';
 import * as M_gen_water from './gen/water.ts';
 import * as M_gen_cover from './gen/cover.ts';
-import { julyAt, rowLat } from './world/climate.ts';
+import { layersOf, slopeOf, coastal, julyOf } from './world/terrain.ts';
 
 const { DIR_EVEN, DIR_ODD, toAxial, hexDist } = Grid;
 const SQ3 = Math.sqrt(3);
@@ -77,19 +78,6 @@ function heightRanks(he: Float32Array, land: number[], hp: Float32Array, provinc
       });
 }
 
-// Whether land tile i touches water, and its steepest drop or rise to a neighbour (water at sea level), in w.he units.
-function shoreAndDrop(he: Float32Array, water: Uint8Array, nb: Int32Array, i: number) {
-  let coast = false,
-    drop = 0;
-  for (let d = 0; d < 6; d++) {
-    const j = nb[i * 6 + d];
-    if (j < 0) continue;
-    if (water[j]) coast = true;
-    drop = Math.max(drop, Math.abs(he[i] - Math.max(0, he[j])));
-  }
-  return { coast, drop };
-}
-
 // The biome of a land tile (gen/biomes COVER, which tells the order): p its height rank, m its moisture, slope metres a metre to its
 // steepest neighbour, july its July mean, coast whether it touches water, sand the slow noise of the ground's sand (-1 to 1).
 // byRank: the noise model's bands of height rank for the high ground in place of slope (its 120 m relief has no steep ground; the
@@ -114,6 +102,39 @@ function landCover(
   if (m < COVER.meadow) return up ? B.PINE : B.MEADOW;
   if (m < COVER.forest) return up ? B.PINE : B.FOREST;
   return p < COVER.marshLow && m > COVER.marshWet ? B.MARSH : B.PINE;
+}
+
+// The cover of every tile: water's by its kind and its distance from land; a land tile's biome by its July mean, slope, height rank,
+// moisture (hm, written here: a little wetter on the coast and drier with height) and, on the coast, a slow noise of the ground's sand
+// (its own stream, so the other draws stay as they were); and its layers, soil and vegetation (world/terrain), as that biome lays them.
+type CoverWorld = Pick<
+  World,
+  'N' | 'nb' | 'he' | 'hp' | 'hm' | 'water' | 'ocean' | 'landDist' | 'hx' | 'hy' | 'metres' | 'lat'
+> &
+  Pick<World, 'ROWS' | 'COLS'> & { S: number; heightModel: boolean };
+function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number) {
+  const { N, hp, hm, water, ocean, landDist, hx, hy, S } = t,
+    provinces = t.heightModel,
+    w = { ...t, heightModel: provinces ? ('provinces' as const) : ('noise' as const) },
+    biome = new Uint8Array(N),
+    soil = new Uint8Array(N),
+    veg = new Uint8Array(N),
+    nSand = makeSimplex(mulberry32(seed ^ 0x5a4d));
+  for (let i = 0; i < N; i++) {
+    if (water[i]) {
+      biome[i] = !ocean[i] ? B.LAKE : landDist[i] <= 2 ? B.SHALLOW : landDist[i] <= 12 ? B.SEA : B.DEEP;
+      continue;
+    }
+    const coast = coastal(w, i),
+      p = hp[i],
+      slope = slopeOf(w, i),
+      m = Math.max(0, Math.min(1, hm[i] + (coast ? 0.05 : 0) - p * 0.15));
+    hm[i] = m;
+    const sand = coast ? fbm(nSand, (hx[i] / S) * 6, (hy[i] / S) * 6, 2) : 0;
+    biome[i] = landCover(COVER, p, m, slope, julyOf(w, i), coast, sand, !provinces);
+    [soil[i], veg[i]] = layersOf(biome[i], provinces ? slope > COVER.hills : p > COVER.upland);
+  }
+  return { biome, soil, veg };
 }
 
 // The region lattice: its two basis vectors (axial) and the regions' radius.
@@ -261,8 +282,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     hy = new Float32Array(N),
     he = new Float32Array(N),
     hm = new Float32Array(N);
-  const biome = new Uint8Array(N),
-    water = new Uint8Array(N),
+  const water = new Uint8Array(N),
     hrnd = new Float32Array(N),
     nb = new Int32Array(N * 6);
   for (let row = 0; row < ROWS; row++) {
@@ -351,21 +371,11 @@ function* generate(seed: number, opt: GenOptions = {}) {
   );
   heightRanks(he, landIdx, hp, provinces);
   const lat = typeof opt.lat === 'number' ? opt.lat : 59,
-    nSand = makeSimplex(mulberry32(seed ^ 0x5a4d)); // its own stream: the other draws stay as they were
-  for (let i = 0; i < N; i++) {
-    if (water[i]) {
-      biome[i] = !ocean[i] ? B.LAKE : landDist[i] <= 2 ? B.SHALLOW : landDist[i] <= 12 ? B.SEA : B.DEEP;
-      continue;
-    }
-    const { coast, drop } = shoreAndDrop(he, water, nb, i);
-    const p = hp[i],
-      slope = (drop * metres) / 150, // metres a metre to the steepest neighbour (a hex is 150 m across)
-      july = julyAt(rowLat(lat, ROWS, (i / COLS) | 0), he[i] * metres);
-    const m = Math.max(0, Math.min(1, hm[i] + (coast ? 0.05 : 0) - p * 0.15));
-    hm[i] = m;
-    const sand = coast ? fbm(nSand, (hx[i] / S) * 6, (hy[i] / S) * 6, 2) : 0;
-    biome[i] = landCover(COVER, p, m, slope, july, coast, sand, !provinces);
-  }
+    { biome, soil, veg } = layCover(
+      { N, nb, he, hp, hm, water, ocean, landDist, hx, hy, S, metres, lat, ROWS, COLS, heightModel: provinces },
+      COVER,
+      seed,
+    );
 
   // ---- trees: a count per forest tile, +-20% around 60 (broadleaf) or 80 (pine) at full cover ----
   const trees = new Float32Array(N),
@@ -459,7 +469,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
   // @state w.wind,rain,shelter,airLayer,airStability,flow,pressure: the seed's wind, a unit [x, y]; per tile rain, shelter 0..1 (0 on
   //   water); the air layer's depth (m) and stability (options); per tile wind x, y in open winds, pressure hPa (gen/climate tiles)
   // @notstock w.wind, w.rain, w.shelter, w.airLayer, w.airStability, w.flow, w.pressure: the generated world
-  // @state w.biome: Uint8Array per tile; B.* code
+  // @state w.biome: Uint8Array per tile; B.* code, worked out from the layers below (world/terrain biomeOf)
   // @notstock w.biome: the generated world
   // @state w.water,ocean: Uint8Array per tile; 1 = water, 1 = open sea (0 for lakes)
   // @notstock w.water, w.ocean: the generated world
@@ -503,6 +513,8 @@ function* generate(seed: number, opt: GenOptions = {}) {
     hm,
     ...climate,
     biome,
+    soil,
+    veg,
     water,
     ocean,
     hrnd,

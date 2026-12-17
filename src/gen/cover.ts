@@ -3,6 +3,8 @@ import type { World } from '../types.ts';
 import { csample } from '../world/grid.ts';
 import { B, BIOMES, setBiome } from '../world/biomes.ts';
 import { mulberry32 } from './noise.ts';
+import { biomeOf, layersOf, slopeOf } from '../world/terrain.ts';
+import { COVER } from './biomes.ts';
 
 // A wood's trees at full cover: +-20% around 60 (broadleaf) or 80 (pine), by the seed and the tile; none on other ground.
 const fullTrees = (seed: number, i: number, b: number) =>
@@ -16,11 +18,18 @@ function meadowStones(seed: number, i: number, macroAt: number, hillDist: number
   const near = hillDist <= 2 ? Math.round((100 * (3 - hillDist)) / 2) : 0;
   return Math.min(255, 30 + Math.round((0.5 * mc + 0.5 * rn) * 60) + near);
 }
-// A land tile given another cover by hand (the editor; before a run is seeded on the world): its biome (the page recolours it), a wood's trees at
-// full cover and a meadow's stones, as generate lays them. Its height, rain and rivers stay; water, and a cover of water, are refused.
+// A land tile given another cover by hand (the editor; before a run is seeded on the world): its layers as generate lays a tile of
+// biome b (world/terrain layersOf), its biome worked out from them (the page recolours it; a wood's kind is the place's forest type,
+// whichever wood was chosen), a wood's trees at full cover and a meadow's stones, as generate lays them. Its height, rain and rivers
+// stay; water, and a cover of water, are refused.
 function set(w: World, i: number, b: number) {
   if (w.water[i] || BIOMES[b].water) return false;
-  setBiome(w, i, b);
+  [w.soil[i], w.veg[i]] = layersOf(
+    b,
+    w.heightModel === 'provinces' ? slopeOf(w, i) > COVER.hills : w.hp[i] > COVER.upland,
+  );
+  setBiome(w, i, biomeOf(w, i));
+  b = w.biome[i];
   w.trees[i] = w.treesMax[i] = fullTrees(w.seed, i, b);
   let hd = 9;
   if (b === B.MEADOW) {
