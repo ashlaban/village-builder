@@ -187,8 +187,8 @@ function yieldKey() {
   const sw = (c, a) => `<i class="rock" style="background:${hex6(c)};opacity:${a}"></i>`;
   $('yieldKey').innerHTML =
     '<h2 class="menu-label">Yield</h2><ul>' +
-    `<li>${sw(YIELD_GRASS[1], 0.55)}${sw(YIELD_GRASS[4], 0.55)} grass, little to a full stand</li>` +
-    `<li>${sw(YIELD_CROP, 0.25)}${sw(YIELD_CROP, 0.75)} a crop, sown to ripe</li></ul>`;
+    `<li data-word="grass">${sw(YIELD_GRASS[1], 0.55)}${sw(YIELD_GRASS[4], 0.55)} grass, little to a full stand</li>` +
+    `<li data-word="crop">${sw(YIELD_CROP, 0.25)}${sw(YIELD_CROP, 0.75)} a crop, sown to ripe</li></ul>`;
 }
 function setYield(on) {
   if (on) yieldKey();

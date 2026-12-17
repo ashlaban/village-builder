@@ -83,6 +83,19 @@ function laneScale() {
   };
   return { n, day0, w, at, x, h0, h1, end: (day0 + n) * D };
 }
+// The game hour at v (% from the left) on scale S, the inverse of S.x, rounded to what the span can show (Kim, 17 Dec: a task dropped on
+// the strip starts where it is let go): a quarter of an hour on a day's span, the hour on a week's, the start of the working day on the
+// season's; never before now.
+function laneTimeAt(S, v) {
+  const D = Sim.DAY;
+  let d = S.at.findIndex((a, i) => i < S.n && v < S.at[i + 1]);
+  if (d < 0) d = S.n - 1;
+  const f = Math.min(1, Math.max(0, (v - S.at[d]) / S.w[d])),
+    h = S.h0 + f * (S.h1 - S.h0),
+    step = S.n === 1 ? 0.25 : 1,
+    hr = S.n > 4 ? Sim.WORK[0] : Math.round(h / step) * step;
+  return Math.max(st.t, (S.day0 + d) * D + hr);
+}
 const lanePct = (v) => `${v.toFixed(2)}%`;
 // The lane's ticks and grid lines (Kim, 2 Dec: major and minor lines, gray, the minor weaker): major at each day's turn (on a day's span,
 // every three hours, named by the hour); minor at each hour on a day's span, every three working hours on a week's, at noon of each
@@ -390,8 +403,9 @@ function laneHTML(A, P) {
       // the work left, the chain's steps to sowing counted in (as the card's work fact)
       left = e && e.hours ? e.hours.mid + (e.then ? e.then.steps.reduce((n, x) => n + x.hours.mid, 0) : 0) : NaN,
       // laid now, its pin laid or extended; not laid now (under way, or waiting), its pin as it stands: the plan set holds
+      // a task the player dropped at an hour stands there (step.start, Kim, 17 Dec), for the hours the estimate gives it
       pin = laid
-        ? lanePin(pins, lanePinId(t), Math.max(st.t, e.starts), e.ends, left, t.key ?? null)
+        ? lanePin(pins, lanePinId(t), Math.max(st.t, e.starts), e.ends, left, t.key ?? null, s ? s.start : undefined)
         : pins.map.get(lanePinId(t)) || null;
     if (pin && !laid && st.t > pin.t1) pin.t1 = st.t; // still in the plan past its end: it takes longer
     LANE_POPS[pc] = {

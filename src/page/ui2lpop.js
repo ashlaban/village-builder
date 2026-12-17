@@ -370,7 +370,11 @@ addEventListener('pointerup', () => {
       was = lane.dataset.m === 'u' ? null : +lane.dataset.m,
       m = onto.dataset.m === 'u' ? null : +onto.dataset.m,
       hands = m === null ? [] : [...new Set([...(X ? X.hands : []).filter((h) => h !== was), m])],
-      r = playerPlan('hand', { i, hand: hands.length ? hands : null });
+      r = playerPlan('hand', { i, hand: hands.length ? hands : null }),
+      box = onto.getBoundingClientRect(),
+      // and planned to begin where it was let go, as on its own lane
+      at = ui.laneS ? laneTimeAt(ui.laneS, ((b.getBoundingClientRect().left - box.left) / box.width) * 100) : null;
+    if (r === true && at !== null) playerPlan('start', { i, start: at });
     b.style.transform = '';
     b.classList.remove('drag');
     ui.lpop = null;
@@ -382,6 +386,12 @@ addEventListener('pointerup', () => {
   const from = +b.dataset.i,
     mid = (r) => r.left + r.width / 2,
     x = mid(b.getBoundingClientRect()),
+    // where it was let go: the hour under its left edge, the hour it is planned to begin at (Kim, 17 Dec: "I should be able to specify
+    // the precise time it should start"); the pawn still begins it early when free, or late when the work before it runs over
+    rowBox = lane.getBoundingClientRect(),
+    start = ui.laneS
+      ? laneTimeAt(ui.laneS, ((b.getBoundingClientRect().left - rowBox.left) / rowBox.width) * 100)
+      : null,
     // its place among the plan's tasks in its own lane: before the first it was dropped ahead of, else after the last
     row = [...b.closest('.u2-lane').querySelectorAll('.u2-lbar.mine')]
       .filter((o) => o !== b)
@@ -400,6 +410,10 @@ addEventListener('pointerup', () => {
           : from;
   b.style.transform = '';
   b.classList.remove('drag');
+  if (start !== null) {
+    const r = playerPlan('start', { i: from, start });
+    if (r !== true) sayResult(r, '');
+  }
   if (to !== from) {
     ui.lpop = null;
     UI_CLICKS.pmove({ from, to });

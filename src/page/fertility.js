@@ -65,7 +65,9 @@ function drawFertility() {
   // the key: the bands present, best first, each with the biomes (and river) that give it
   const what = (k) => Biomes.BIOMES[k >> 1].name + (k & 1 ? ' by a river' : ''),
     row = (v, k) =>
-      `<li><i class="rock" style="background:${hex6(colour(v))}"></i>${fertilityNumber(v)}: ${[...bands.get(v).kinds]
+      `<li data-mark="${fertilityNumber(v)}"><i class="rock" style="background:${hex6(colour(v))}"></i>${fertilityNumber(v)}: ${[
+        ...bands.get(v).kinds,
+      ]
         .sort((a, b) => a - b)
         .map(what)
         .join(
@@ -74,7 +76,13 @@ function drawFertility() {
     unfarmed = Biomes.BIOMES.filter((b, k) => !b.water && C.GROUND[k] === undefined).map((b) => b.name);
   $('fertilityKey').innerHTML =
     '<h2 class="menu-label">Fertility as a field</h2>' +
-    (order.length ? '<ul>' + order.map(row).join('') + '</ul>' : '<p>No land on this map can be farmed.</p>') +
+    (order.length
+      ? '<ul>' +
+        order.map(row).join('') +
+        // the catch-all at the right of the strip (Kim, 17 Dec 2026): below the poorest band, land no field can be made on, left uncoloured
+        `<li data-mark="&lt;${fertilityNumber(order[order.length - 1])}"><i class="rock" style="background:transparent;border-style:dashed"></i>` +
+        `Under ${fertilityNumber(order[order.length - 1])}: no field can be made, no colour</li></ul>`
+      : '<p>No land on this map can be farmed.</p>') +
     `<p>What a field yields, open meadow 100. A river beside a field adds ${Math.round(C.RIVER.irrigation * 100)}%.</p>` +
     `<p>No colour: no field can be made there (a river${unfarmed.length ? ', ' + unfarmed.join(', ').toLowerCase() : ''}).</p>`;
 }
