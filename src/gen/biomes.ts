@@ -11,7 +11,7 @@
 // 0.2 (they were 0.3 and 0.54) give 48 to 58% of the land to forest and pine over ten islands (52% at the median), 5 to 9% to meadow
 // and 3 to 6% to heath (`node tools/cover.js` prints the shares). ----
 const COVER = {
-  snow: 0.975,
+  tundra: 0.975,
   mountain: 0.9,
   shore: 0.16,
   shoreMarsh: 0.76,
