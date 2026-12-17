@@ -88,14 +88,30 @@ function hsDrawSites() {
 }
 // Why a site carries nobody, in a word.
 const HSSITE_SHORT = { land: 'no land', fields: 'few hands', hands: 'few hands' };
+// The key: every band of the ramp, best first, each with the most hours a person in it (Kim, 17 Dec 2026: more gradations); the poorest
+// holds the sites that feed nobody too.
 function hsSiteKey() {
   const [lo, hi] = hsSiteRange,
-    sw = (c) => `<i class="rock" style="background:${hex6(c)};opacity:0.6"></i>`;
+    n = HSSITE_RAMP.length,
+    sw = (c) => `<i class="rock" style="background:${hex6(c)};opacity:0.6"></i>`,
+    // band k holds hours from hi - (k + 1) (hi - lo) / n to hi - k (hi - lo) / n: its worst edge
+    upTo = (k) => Math.round(hi - (k * (hi - lo)) / n),
+    rows = [];
+  if (lo <= hi)
+    for (let k = n - 1; k >= 0; k--)
+      rows.push(
+        `<li data-mark="${upTo(k)}h">${sw(HSSITE_RAMP[k])} ` +
+          (k === n - 1
+            ? `best: ${Math.round(lo)} to ${upTo(k)}h a person a year`
+            : k === 0
+              ? `poorest: up to ${upTo(k)}h, or feeds nobody`
+              : `up to ${upTo(k)}h`) +
+          '</li>',
+      );
   $('siteKey').innerHTML =
     '<h2 class="menu-label">House sites</h2><ul>' +
-    `<li>${sw(HSSITE_RAMP[HSSITE_RAMP.length - 1])} best, ${Math.round(lo)}h a person a year</li>` +
-    `<li>${sw(HSSITE_RAMP[0])} poorest, ${Math.round(hi)}h, or feeds nobody</li></ul>` +
-    '<p>Hours a person a year to feed a household of five here. Label: hours, (what feeds it).</p>';
+    (rows.join('') || '<li>No site on this map</li>') +
+    '</ul><p>Hours a person a year to feed a household of five here, fewer the better. Label: hours, (what feeds it).</p>';
 }
 function hsSetSites(on) {
   hsSiteOn = on;

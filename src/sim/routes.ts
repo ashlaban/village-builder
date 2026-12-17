@@ -609,9 +609,23 @@ function crow(st: State, a: number | undefined, b: number | null | undefined) {
     [q2, r2] = toAxial(b % C, Math.floor(b / C));
   return (WALK_COST * hexDist(q1, r1, q2, r2)) / SPEED;
 }
+// The walking hours between two tiles by the route a pawn would take, for a view (the household's day, the plan laid ahead, the menu's
+// estimate): every judgement reckons with the walk. A view writes nothing (VB-477 review, F1): a route the cache holds, either way, is
+// read; else one is searched and not kept, so that looking at the page never changes the saved cache, nor what its bound would evict.
+// None found: the walk's own fallback.
+function routeHours(st: State, from: number, to: number) {
+  if (from === to || from < 0 || to < 0) return 0;
+  const N = st.w.N,
+    back = st.pathCache.get(to * N + from),
+    p = st.pathCache.get(from * N + to) ||
+      (back && back[0] === to ? back.slice().reverse() : null) ||
+      findRoute(st.w, from, to) || [to];
+  return routeCost(st.w, p) / SPEED;
+}
 export {
   WALK_COST,
   crow,
+  routeHours,
   ROUTE,
   findRoute,
   routeCost,

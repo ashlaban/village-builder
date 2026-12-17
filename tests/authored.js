@@ -8,6 +8,8 @@ const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   Steps = VB['sim/steps'];
+// the authored steps' cases are read on the work standing before a review: the plan's edits wait for the review hour (sim/jobs waitEdits)
+VB['sim/jobs'].waitEdits(true);
 const { setAutoOff } = require('./lib/byhand.js')(VB);
 const { DAY, WORK } = VB['sim/rules'],
   { KINDS, dailyNow } = VB['sim/kinds'],
