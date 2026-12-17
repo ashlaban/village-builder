@@ -35,22 +35,34 @@ const U2_SOON = {
   population: { name: 'Population', icon: () => goodIcon('people') },
   info: { name: 'Info', icon: () => ICON.eye },
 };
+// `ed`: offered in the archipelago editor too, where the world has no run (Kim, 16 Dec 2026: the usual overlays from the same button);
+// `edOnly`: the editor's alone, about how the land was made
 const U2_LENSES = [
-  { k: '', name: 'Plain', icon: 'minimap' },
+  { k: '', name: 'Plain', icon: 'minimap', ed: true },
+  { k: 'biomemap', name: 'Biomes', icon: 'land', edOnly: true },
+  { k: 'edheight', name: 'Height', icon: 'ground', edOnly: true },
+  { k: 'edbasins', name: 'Basins', icon: 'freshwater', edOnly: true },
+  { k: 'edcoarse', name: 'Coarse basins', icon: 'freshwater', edOnly: true },
+  { k: 'edwind', name: 'Wind', icon: 'wind', edOnly: true },
+  { k: 'edpress', name: 'Air pressure', icon: 'wind', edOnly: true },
+  { k: 'edrain', name: 'Rain', icon: 'freshwater', edOnly: true },
+  { k: 'edtemp', name: 'Temperature', icon: 'ground', edOnly: true },
   { k: 'land', name: 'Land', icon: 'land' },
-  { k: 'fertility', name: 'Fertility', icon: 'fertility' },
-  { k: 'woodland', name: 'Woodland', icon: 'woodland' },
+  { k: 'fertility', name: 'Fertility', icon: 'fertility', ed: true },
+  { k: 'woodland', name: 'Woodland', icon: 'woodland', ed: true },
   { k: 'grazing', name: 'Grazing', icon: 'grazing' },
   { k: 'yields', name: 'Yield', icon: 'grazing', svg: () => goodIcon('hay') },
   { k: 'sitescore', name: 'House sites', icon: 'land', svg: () => actIcon('home') },
   { k: 'wear', name: 'Paths', icon: 'wear' },
   // the rest of the overlays (the old map bar's; Kim, 6 Dec: every one in the lens corner)
-  { k: 'ground', name: 'Ground', icon: 'ground' },
-  { k: 'reach', name: 'Reach', icon: 'reach' },
-  { k: 'wildfood', name: 'Wild food', icon: 'wildfood' },
+  { k: 'ground', name: 'Ground', icon: 'ground', ed: true },
+  { k: 'reach', name: 'Reach', icon: 'reach', ed: true },
+  { k: 'wildfood', name: 'Wild food', icon: 'wildfood', ed: true },
   { k: 'walks', name: 'Walks', icon: 'walks' },
-  { k: 'freshwater', name: 'Water', icon: 'freshwater' },
+  { k: 'freshwater', name: 'Water', icon: 'freshwater', ed: true },
 ];
+// The lenses offered where the map is now: the editor's, or the game's.
+const u2LensList = () => U2_LENSES.filter((l) => (u2Editing ? l.ed || l.edOnly : !l.edOnly));
 let u2SubsOpen = ''; // the mode whose submodes are unfolded in the mode list
 function u2ModeNow() {
   if (ui.place || ui.bmode || ui.tab === 'build') return 'build';
@@ -68,7 +80,7 @@ function renderModes() {
     sub = u2SubNow(mode),
     lens = overlayOn ? overlayOn.id : '',
     mark = played() >= 0 && (!!ui.buildCall || planGapsShown().length > 0),
-    key = `${mode}|${sub}|${lens}|${mark}|${!!ui.buildCall}|${u2SubsOpen}`;
+    key = `${mode}|${sub}|${lens}|${mark}|${!!ui.buildCall}|${u2SubsOpen}|${u2Editing}`;
   u2.dock.classList.toggle('off', mode !== 'plan');
   renderKey();
   if (!needsDraw('modes', key)) return;
@@ -100,10 +112,12 @@ function renderModes() {
   u2.lensbtn.setAttribute('aria-label', `The map: ${L.name}`);
   u2.lensbtn.title = L.name;
   renderMsets();
-  u2.lenses.innerHTML = U2_LENSES.map(
-    (l) =>
-      `<button type="button" data-u2lens="${l.k}" aria-pressed="${l.k === lens}"><span>${l.name}</span><b>${l.svg ? l.svg() : ICON[l.icon]}</b></button>`,
-  ).join('');
+  u2.lenses.innerHTML = u2LensList()
+    .map(
+      (l) =>
+        `<button type="button" data-u2lens="${l.k}" aria-pressed="${l.k === lens}"><span>${l.name}</span><b>${l.svg ? l.svg() : ICON[l.icon]}</b></button>`,
+    )
+    .join('');
 }
 // open the tab a mode or submode shows (null: the plan alone)
 function u2Open(tab) {

@@ -151,7 +151,7 @@ for (const sc of ['founders', 'heirs', 'populous']) {
 }
 {
   // VB-259: a ration is only the unit; the foods table names every food, and the cook makes meals by a food's worth
-  const { FOODS } = VB['sim/rules'],
+  const { FOODS } = VB['sim/goods'],
     S = VB['sim/stores'];
   for (const k of ['grain', 'meat', 'salt meat', 'milk', 'butter'])
     assert(FOODS[k] && FOODS[k].worth > 0, `FOODS has ${k}`);

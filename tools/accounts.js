@@ -255,6 +255,7 @@ function report(VB, st, opts = {}) {
     into('sheaves', sheaves);
     for (const [g, n] of Object.entries(hh.goods || {})) into(g, n || 0);
     for (const k in hh.stone || {}) into('stone', hh.stone[k]); // the heap by rock (heldOf refuses a closing household)
+    for (const k in hh.whetstones || {}) into('whetstone', hh.whetstones[k]); // the spares by kind (VB-743), beside the heap
     if (hh.cloth)
       into(
         'cloth',
@@ -264,7 +265,7 @@ function report(VB, st, opts = {}) {
     for (const l of hh.larder || []) into(l.kind, l.n);
   }
   function householdFood(hh) {
-    let n = Stores.grainOf(hh) + (hh.goods.flour || 0) + (hh.goods.fish || 0);
+    let n = Stores.grainOf(hh) + (hh.goods.flour || 0) + (hh.goods.rackFish || 0);
     for (const b of hh.fresh || []) n += b.qty;
     n += Stores.larderFood(hh); // the lots and the counted foods (salted butter, salt meat, the kept fish: Kim, 14 Dec 2026)
     for (const x of hh.unthreshed || []) n += x;
@@ -533,7 +534,7 @@ function spread(VB, st, hungry0, produce) {
     const need = dailyNeed(st, h);
     if (!(need > 0)) continue;
     ratio.push((produce.get(h.id) || 0) / (need * YEAR_DAYS));
-    let held = Stores.grainOf(h) + (h.goods.flour || 0) + (h.goods.fish || 0) + (h.goods.meals || 0);
+    let held = Stores.grainOf(h) + (h.goods.flour || 0) + (h.goods.rackFish || 0) + (h.goods.meals || 0);
     for (const b of h.fresh || []) held += b.qty;
     held += Stores.larderFood(h);
     for (const x of h.unthreshed || []) held += x;

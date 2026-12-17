@@ -126,7 +126,16 @@ const SHORTCUTS = {
   f: 'centre',
 };
 window.addEventListener('keydown', (e) => {
-  if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.defaultPrevented || e.isComposing) return;
+  const field = !!(e.target.closest && e.target.closest('input, select, textarea'));
+  const editing = !$('editor').hidden && $('landing').hidden && $('genScreen').hidden;
+  // the archipelago editor's Undo and Redo (page/editor): Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y; a text field keeps its own
+  if (editing && (e.ctrlKey || e.metaKey) && !e.altKey && !field && /^[zy]$/i.test(e.key)) {
+    e.preventDefault();
+    edStep(e.key.toLowerCase() === 'z' && !e.shiftKey);
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (!$('tree').hidden) {
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -135,10 +144,9 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   // While choosing whom to play (page/choose) the map moves and zooms by its keys, and the rest of the interface's keys wait
-  // In the archipelago editor (page/editor) too; there Esc is its Main menu
-  const editing = !$('editor').hidden && $('landing').hidden && $('genScreen').hidden;
-  if (editing && e.key === 'Escape' && !(e.target.closest && e.target.closest('input, select, textarea'))) {
-    $('edMenu').click();
+  // In the archipelago editor (page/editor) too; there Esc puts down the tool held, and with none it is the Main menu
+  if (editing && e.key === 'Escape' && !field) {
+    if (!edDropTool()) $('edMenu').click();
     return;
   }
   const choosing = editing || (!$('choose').hidden && $('landing').hidden && $('genScreen').hidden);
@@ -146,7 +154,9 @@ window.addEventListener('keydown', (e) => {
   // Esc closes what is open; with nothing open it opens the main menu, and on the main menu it goes back to the game (VB-338)
   if (e.key === 'Escape' && !(e.target.closest && e.target.closest('input, select, textarea'))) {
     if (!$('landing').hidden) {
-      if (!$('landBack').hidden) $('landBack').click();
+      if (!$('landEdBack').hidden)
+        $('landEdBack').click(); // opened from the editor: back to it
+      else if (!$('landBack').hidden) $('landBack').click();
       return;
     }
     if (!$('genScreen').hidden) {

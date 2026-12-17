@@ -1,13 +1,14 @@
 // @sys gen/rivers [kernel]: rivers traced over the generated terrain, from hills, mountains and marsh through lakes to the sea
 import { B } from '../world/biomes.ts';
 import type { World } from '../types.ts';
-// ===== Rivers: drainage by priority flood, catchment, sources per island, courses to the sea =====
+// ===== Rivers: drainage by priority flood, catchment, a river wherever enough water gathers, courses to the sea =====
 // Listed before gen.js, which calls trace with the arrays of the world in the making and a random source.
 
-// perTiles: land tiles of an island per river source (rounded); fromWater: least steps from a source to any water;
-// spacing: least steps between two sources; own: least land tiles a new river runs before it meets water or another river;
-// Which courses become rivers goes by drainage basin (VB-342): the main stems of the largest catchments first (trace).
-const RIVERS = { perTiles: 700, fromWater: 3, spacing: 10, own: 3 };
+// gathers: the catchment at which water runs as a river (Kim, 15 Dec 2026): 40, where world/rivers starts calling it a stream, is about
+// 0.8 km2 at the land reading (a tile ~1.95 ha, its own rain 0.5 + moisture, ~0.92 on the mean); real small channels start nearer 2 ha
+// (Agren and Lidberg, SLU), too fine to draw, so a drawn river is water that runs all year. fromWater: least steps from a source to any
+// water; own: least land tiles a new river runs before it meets water or another river.
+const RIVERS = { gathers: 40, fromWater: 3, own: 3 };
 // Fords: in stretches of `every` land tiles down each reach, the best site is a ford; a last stretch under `least` joins the one before.
 // A site's score (lower is better) is its drop to the next tile per `drop` of elevation, plus the root of its catchment per `narrow`,
 // plus up to `noise` at random: a ford is flat and narrow.
@@ -103,29 +104,10 @@ function drainage({ N, nb, he, water, ocean }: Terrain) {
   return { down, order };
 }
 
-// Tiles within r steps of `from` (any terrain), by breadth-first search; calls f(tile) for each.
-function around(nb: Int32Array, from: number, r: number, f: (tile: number) => void) {
-  const q = [from],
-    d = new Map([[from, 0]]);
-  for (let h = 0; h < q.length; h++) {
-    const i = q[h];
-    f(i);
-    const di = d.get(i);
-    if (di === undefined) throw new Error(`around: tile ${i} has no distance`);
-    if (di >= r) continue;
-    for (let k = 0; k < 6; k++) {
-      const j = nb[i * 6 + k];
-      if (j >= 0 && !d.has(j)) {
-        d.set(j, di + 1);
-        q.push(j);
-      }
-    }
-  }
-}
-
 // The rivers of a world. t: {N, nb, he, hm, water, ocean, biome} as made by ArchGen.generate; rand: a seeded source of numbers in [0, 1);
-// Rivers rise in hills, mountains and marsh. Returns {river, riverTo, crossing}.
+// Rivers run wherever the catchment reaches RIVERS.gathers. Returns {river, riverTo, crossing}.
 function trace(t: Terrain, rand: () => number) {
+  const { gathers } = RIVERS;
   const sources = [B.HILLS, B.MOUNTAIN, B.MARSH];
   const { N, nb, hm, water, ocean, biome } = t;
   const { down, order } = drainage(t);
@@ -137,7 +119,7 @@ function trace(t: Terrain, rand: () => number) {
       d = down[i];
     if (!ocean[d]) acc[d] += acc[i];
   }
-  // steps to the nearest water, and islands (land joined through land neighbours) with their sizes
+  // steps to the nearest water
   const wet = new Int32Array(N).fill(-1),
     q: number[] = [];
   for (let i = 0; i < N; i++)
@@ -153,69 +135,46 @@ function trace(t: Terrain, rand: () => number) {
         q.push(j);
       }
     }
-  const island = new Int32Array(N).fill(-1),
-    left = [];
-  for (let s = 0; s < N; s++) {
-    if (water[s] || island[s] >= 0) continue;
-    const c = left.length,
-      iq = [s];
-    island[s] = c;
-    for (let h = 0; h < iq.length; h++)
-      for (let k = 0; k < 6; k++) {
-        const j = nb[iq[h] * 6 + k];
-        if (j >= 0 && !water[j] && island[j] < 0) {
-          island[j] = c;
-          iq.push(j);
-        }
-      }
-    left.push(Math.round(iq.length / RIVERS.perTiles));
-  }
-  // sources, by drainage basin: every basin is cut into stems. A stem runs from where it ends (at the sea, or on a larger stem) up
-  // the tributary of the largest catchment at each fork; the other tributaries are stems of their own. A stem's source is its highest
-  // tile in a source biome far enough from water, and stems are taken in the order of the catchment they carry: the trunk of the
-  // largest basin first, then large tributaries and the trunks of smaller basins.
+  // channels, by catchment: water runs as a river wherever the catchment reaches `gathers`. Each channel's head (the first tile of it
+  // whose inflows all carry less) is traced up the tributary of the largest catchment at each fork to its highest tile in a source
+  // biome far enough from water (short of a course already laid beside it), so the river rises in the hills as a brook; heads are
+  // taken largest first, and a course must run `own` land tiles before it meets water or another river.
   const up: number[][] = new Array(N),
-    stems: number[] = [],
-    cand: number[] = [],
-    carried = new Float64Array(N);
+    heads: number[] = [];
   for (const i of order) {
     const d = down[i];
-    if (ocean[d]) stems.push(i);
-    else (up[d] || (up[d] = [])).push(i);
+    if (!ocean[d]) (up[d] || (up[d] = [])).push(i);
   }
-  for (let h = 0; h < stems.length; h++) {
-    let top = -1;
-    for (let i = stems[h]; i >= 0;) {
-      if (!water[i] && sources.includes(biome[i]) && wet[i] >= RIVERS.fromWater) top = i;
-      let best = -1;
-      for (const j of up[i] || []) if (best < 0 || acc[j] > acc[best] || (acc[j] === acc[best] && j < best)) best = j;
-      for (const j of up[i] || []) if (j !== best) stems.push(j);
-      i = best;
-    }
-    if (top >= 0) {
-      carried[top] = acc[stems[h]];
-      cand.push(top);
-    }
-  }
-  cand.sort((a, b) => carried[b] - carried[a] || a - b);
+  for (const i of order) if (acc[i] >= gathers && !(up[i] || []).some((j) => acc[j] >= gathers)) heads.push(i);
+  heads.sort((a, b) => acc[b] - acc[a] || a - b);
   const river = new Uint16Array(N),
     riverTo = new Int32Array(N).fill(-1),
-    blocked = new Uint8Array(N),
     starts = [];
-  for (const s of cand) {
-    if (left[island[s]] <= 0 || blocked[s] || riverTo[s] >= 0) continue;
+  // a brook traced up from its head stops short of a course already laid beside it, so two rivers do not run side by side
+  const besideCourse = (j: number) => {
+    for (let k = 0; k < 6; k++) {
+      const l = nb[j * 6 + k];
+      if (l >= 0 && riverTo[l] >= 0 && !water[l]) return true;
+    }
+    return false;
+  };
+  for (const h of heads) {
+    let s = h;
+    for (let i = h; i >= 0;) {
+      if (!water[i] && sources.includes(biome[i]) && wet[i] >= RIVERS.fromWater) s = i;
+      let best = -1;
+      for (const j of up[i] || []) if (best < 0 || acc[j] > acc[best] || (acc[j] === acc[best] && j < best)) best = j;
+      i = best >= 0 && !besideCourse(best) ? best : -1;
+    }
+    if (riverTo[s] >= 0) continue;
     let own = 0;
     for (let i = s; !ocean[i] && riverTo[i] < 0; i = down[i]) if (!water[i]) own++;
-    if (own < RIVERS.own) continue;
+    if (own < RIVERS.own && !water[s]) continue; // a lake's outlet runs however short its way to the sea
     for (let i = s; !ocean[i] && riverTo[i] < 0; i = down[i]) {
       riverTo[i] = down[i];
       if (!water[i]) river[i] = Math.min(65535, Math.max(1, Math.round(acc[i])));
     }
-    left[island[s]]--;
     starts.push(s);
-    around(nb, s, RIVERS.spacing - 1, (j) => {
-      blocked[j] = 1;
-    });
   }
   const crossing = fords(t, rand, river, riverTo, starts);
   // @state w.river: Uint16Array per tile; catchment of a land tile a river runs through (tiles, weighted by moisture), 0 elsewhere

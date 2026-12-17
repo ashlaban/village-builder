@@ -1,7 +1,7 @@
 // @sys sim/stores [material]: food quantities, paid stakes, movements and three-year household and village ledgers, routine movements as yearly totals;
 import type { Holder, Household, Pawn, State, Store, Village } from '../types.ts';
 import * as VB from '../vb.ts';
-import { DAY, YEAR, YEAR_DAYS, TICKS, FOODS, BREW, PEAT, cal } from './rules.ts';
+import { DAY, YEAR, YEAR_DAYS, TICKS, BREW, PEAT, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { MATCH } from './roles.ts';
 import { emit, on } from './events.ts';
@@ -21,6 +21,7 @@ import {
   kindIn,
   GOODS,
   stored,
+  FOODS,
 } from './goods.ts';
 import { addFood, takeFood, takeAll, larderOf } from './larder.ts';
 import type { PartyKind } from './party.ts';
@@ -344,8 +345,6 @@ function heapsLoaded(st: State) {
 // What a household's store holds of its food beside the threshed grain (grainOf), in rations: its flour, its cooked meals, and the
 // sheaves in its barn (grain once threshed). sim/foodneed's foodSum adds them, with the larder and the fresh food, into the one reading
 // of a household's food; nobody else reads the fields.
-const flourOf = (hh: Household) => hh.goods.flour || 0;
-const mealsOf = (hh: Household) => hh.goods.meals || 0;
 function sheavesOf(hh: Household) {
   let n = 0;
   if (hh.unthreshed) for (let i = 0; i < hh.unthreshed.length; i++) n += +hh.unthreshed[i] || 0;
@@ -761,7 +760,7 @@ function cook(st: State, hh: Household, food: string, n: number) {
 // The fish waiting by the rack are split and hung: they leave the rack's store and are dried fish from now (the weeks on the rack are not
 // told apart: fish hanging is food in store). Returns the rations hung.
 function dry(st: State, hh: Household) {
-  const n = take(st, hh, 'fish', hh.goods.fish || 0, 'drying');
+  const n = take(st, hh, 'rackFish', hh.goods.rackFish || 0, 'drying');
   if (!(n > 0)) return 0;
   put(st, hh, 'dried fish', n, 'drying');
   return n;
@@ -1112,8 +1111,6 @@ export {
   heldOf,
   fuelFree,
   freeOf,
-  flourOf,
-  mealsOf,
   sheavesOf,
   heapsLoaded,
   grainGood,

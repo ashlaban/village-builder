@@ -1,7 +1,7 @@
 // @suite integration
 // @suite extended --extended
 // Village layout (VB-109, VB-113): a farm's fields are one block within 4 walking steps of its house, next to no green; the
-// houses of a village hang together with its green, through houses, yards and its fields; fields made in play keep the rules.
+// houses of a village hang together with its green, through houses, yards, its fields and the ways out to them; fields made in play keep the rules.
 // Every rule on the small islands of tests/lib/probe.js (VB-856): populous at seeds 7 and 11 (at 42 the small island's crowded village
 // stands apart from its green), heirs half a year, founders a year. --extended, at night: the default island, heirs three years and
 // founders ten, the long run in which a lone farm's village gains its green in play (day 90 at seed 7, beside two fields: VB-887).
@@ -69,6 +69,10 @@ for (const seed of EXT ? [7, 42] : [7, 11]) {
     const fields = v.farmsteads.flatMap((id) => st.farmsteads[id].fields.map((fd) => fd.tile));
     for (const t of [...group]) for (const j of nbs(w, t)) if (!w.water[j]) group.add(j);
     for (const t of fields) group.add(t);
+    // and the way from each house out to its fields: a block may lie up to FIELD_REACH steps out, past a mountain or a wood
+    for (const id of v.farmsteads)
+      for (const fd of st.farmsteads[id].fields)
+        for (const t of VB['sim/routes'].findRoute(w, st.farmsteads[id].house, fd.tile, 1e9) || []) group.add(t);
     const seen = new Set([v.center]),
       q = [v.center];
     for (let h = 0; h < q.length; h++)

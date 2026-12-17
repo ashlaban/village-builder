@@ -2,6 +2,7 @@
 import type { World } from '../types.ts';
 import * as M_draw_season from './season.ts';
 import * as M_draw_paths from './paths.ts';
+import { KIND } from '../world/rivers.ts';
 import type { hexLocator } from '../world/grid.ts';
 // ===== Rivers on the map: width by catchment, bends, lines per tile, drawn per chunk; items kept off them =====
 // Listed after sim.js, in the presentation layer, before draw/bake, whose decorateChunk calls thin; the page draws each chunk with
@@ -172,6 +173,7 @@ function pool(w: World, ctx: Ctx, x: number, y: number, r: number) {
 // Close-zoom life on the water: glints along the current of streams and rivers and, at full detail, reeds on lowland banks.
 function details(w: World, ctx: Ctx, all: Line[], full: boolean) {
   ctx.lineCap = 'round';
+  chevrons(ctx, all);
   for (const pts of all)
     for (let s = 1; s < pts.length - 1; s++) {
       const p = pts[s],
@@ -216,6 +218,31 @@ function details(w: World, ctx: Ctx, all: Line[], full: boolean) {
       }
     }
 }
+// The way the water flows (Kim, 16 Dec 2026): a pale chevron down the middle of each tile's main line, at its bend, pointing downstream (a
+// line's points run from the joint upstream to the joint downstream). Drawn at the close zooms only, with the glints and the reeds.
+const CHEVRON = { at: 5, arm: 0.9, min: 3.2, max: 6, width: 1.3 };
+function chevrons(ctx: Ctx, all: Line[]) {
+  ctx.strokeStyle = 'rgba(232,244,240,0.85)';
+  ctx.lineWidth = CHEVRON.width;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (const pts of all) {
+    const s = CHEVRON.at;
+    if (pts.trib || pts.length < s + 2) continue;
+    const p = pts[s],
+      q = pts[s + 1],
+      o = pts[s - 1];
+    if (p[3] < 1) continue;
+    const l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1,
+      tx = (q[0] - o[0]) / l,
+      ty = (q[1] - o[1]) / l,
+      a = Math.min(CHEVRON.max, Math.max(CHEVRON.min, (CHEVRON.arm * p[2]) / 2));
+    ctx.moveTo(p[0] - tx * a - ty * a, p[1] - ty * a + tx * a);
+    ctx.lineTo(p[0], p[1]);
+    ctx.lineTo(p[0] - tx * a + ty * a, p[1] - ty * a - tx * a);
+  }
+  ctx.stroke();
+}
 // Fords at the two closest zooms: a riffle of pale gravel across the main course at the middle of the tile, and stepping stones on it.
 function crossings(w: World, ctx: Ctx, all: Line[]) {
   for (const pts of all) {
@@ -259,7 +286,10 @@ function crossings(w: World, ctx: Ctx, all: Line[]) {
     }
   }
 }
-// Paints the rivers of one map chunk onto ctx, over the baked land and under the decorations. lv: draw/bake LV[level]; full: level 0.
+// The lines drawn for tile i: a brook shows at the closest zoom (full) only, so the overview keeps to streams and rivers (Kim, 15 Dec 2026).
+const shown = (w: World, i: number, full: boolean) => (full || w.river[i] >= KIND.brook ? lines(w, i) : []);
+// Paints the rivers of one map chunk onto ctx, over the baked land and under the decorations. lv: draw/bake LV[level]; full: level 0,
+// the only level that draws brooks.
 // The paint only takes where the chunk already holds land (or the foam along a shore), so a river ends at the painted coastline.
 // look: the rows' season looks (draw/season rowLooks), or none: a river is iced as a lake is, by its tile's row (VB-083).
 function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, full: boolean, look: RowLooks = null) {
@@ -278,7 +308,7 @@ function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, full: 
     ice: number[] = []; // the ice of each line, by its tile's row
   for (let row = r0; row <= r1; row++)
     for (let col = c0; col <= c1; col++) {
-      const ls = lines(w, row * COLS + col),
+      const ls = shown(w, row * COLS + col, full),
         k = look ? M_draw_season.lakeOf(look[row]) : 0;
       for (const pts of ls) {
         all.push(pts);

@@ -77,6 +77,23 @@ function looks(st: State) {
     );
   return out;
 }
+// Each band's look at hour t in a normal winter (warmth 0) of the world's climate, with no run: the state each band's normal dates
+// (sim/climate datesOf) have brought by then. What the archipelago editor shows for the start date chosen (page/editor).
+function normalLooks(w: World, t: number) {
+  const out = [],
+    k = ((Math.floor(t / DAY) % YEAR_DAYS) - AUTUMN + YEAR_DAYS) % YEAR_DAYS; // days since autumn day 1
+  for (let b = 0; b < Climate.CLIMATE.bands; b++) {
+    const lat = Climate.bandLat(w, b),
+      d = Climate.datesOf(lat, 0);
+    let state: string = 'open';
+    for (const x of Climate.DATES) {
+      const day = d[x];
+      if (day !== null && day <= k) state = x;
+    }
+    out.push(bandLook(state, lat, t));
+  }
+  return out;
+}
 // The rows' looks from the bands' (a Uint8Array a row), for the painters: what a chunk is painted in.
 function rowLooks(w: World, bands: number[]) {
   const rows = new Uint8Array(w.ROWS);
@@ -114,7 +131,7 @@ MIX[TINT.bare] = {
   [B.MARSH]: toward(STRAW, 0.35),
 };
 MIX[TINT.snow] = {};
-for (let b = B.BEACH; b <= B.SNOW; b++)
+for (let b = B.BEACH; b <= B.TUNDRA; b++)
   MIX[TINT.snow][b] = toward(SNOW, b === B.PINE ? 0.62 : b === B.FOREST ? 0.74 : 0.84);
 // The ice: that which bears is white and solid, that which does not is a dark slate with pale streaks; the same on a lake, a river and
 // the sea (principle "Like is shown alike"), and the key says which is which (page/chunks).
@@ -138,6 +155,7 @@ export {
   seaOf,
   bandLook,
   looks,
+  normalLooks,
   rowLooks,
   MIX,
   ICE_RGB,

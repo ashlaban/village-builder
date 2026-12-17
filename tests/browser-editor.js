@@ -3,8 +3,8 @@
 // interface); the tools at the top left open their panels in the one scene, Play and Main menu are at the top right and there is no Back; a
 // changed form is said to be changed, and Regenerate raises the world it asks for; Main menu goes back, and a game that was open comes back
 // with it; the terrain brush lays ground cover and deposits on the land, and Regenerate asks before it clears them; Play starts a game on
-// the world shown, with what was painted, settled as chosen, which cannot be saved yet; placed by hand, a village and a household are laid at
-// once and stand still, Play waits for something placed and begins on what is placed. Runs in verify only.
+// the world shown, with what was painted, settled as chosen, which cannot be saved yet; placed by hand, a village and a household are shown as
+// ghosts first, laid by Place or a tap, and stand still, Undo and Redo take back and lay again one step at a time, Esc puts a tool down before it opens the main menu, Erosion wears the land a pass at a time, Play waits for something placed and begins on what is placed. Runs in verify only.
 const { builtPage, mainMenu } = require('./lib/page');
 const { chromium } = require('playwright'),
   fs = require('fs'),
@@ -40,7 +40,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         html.replace(
           HOOK,
           HOOK +
-            ' window.__ed = { get st() { return st; }, get w() { return w; }, get demo() { return demo; }, get unsaved() { return unsaved; }, get cam() { return cam; }, paintOf }; window.__paintOf = paintOf;',
+            ' window.__ed = { get st() { return st; }, get w() { return w; }, get demo() { return demo; }, get unsaved() { return unsaved; }, get cam() { return cam; }, ghost: () => edGhost, paintOf }; window.__paintOf = paintOf;',
         ),
       ),
     }),
@@ -96,9 +96,22 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const a = await world();
   if (a.run || !a.demo || a.cols !== 180 || a.rows !== 130 || a.rr !== 7 || Math.abs(a.land - 0.36) > 0.02)
     fail(`the first world: ${JSON.stringify(a)}`);
-  for (const sel of ['#u2Top', '#u2Bottom', '#u2Dock']) {
+  for (const sel of ['#u2Top', '#u2Dock', '#u2Mode', '#u2PlanBtn']) {
     if (await page.locator(sel).first().isVisible()) fail(`${sel} of the game shows in the editor`);
   }
+  // the game's lens corner alone shows (Kim, 16 Dec 2026): the overlays that need no run, and the editor's own Biomes
+  if (!(await page.locator('#u2LensBtn').isVisible())) fail('the lens corner does not show in the editor');
+  await page.click('#u2LensBtn');
+  const edLenses = await page.$$eval('#u2Lenses [data-u2lens]', (bs) => bs.map((b) => b.dataset.u2lens));
+  for (const k of ['', 'biomemap', 'edheight', 'edbasins', 'edcoarse', 'edwind', 'edrain', 'edtemp', 'reach'])
+    if (!edLenses.includes(k)) fail(`the editor's lenses lack ${k}: ${edLenses}`);
+  for (const k of ['land', 'yields', 'walks'])
+    if (edLenses.includes(k)) fail(`the editor offers ${k}, which needs a run`);
+  await page.click('#u2Lenses [data-u2lens="biomemap"]');
+  await page.waitForTimeout(1200);
+  if (!(await page.locator('#u2KeyBtn').isVisible())) fail('the Biomes overlay shows no key');
+  await page.click('#u2LensBtn');
+  await page.click('#u2Lenses [data-u2lens=""]');
   const menu = await page.locator('#edMenu').boundingBox(),
     side = await page.locator('#edGen').boundingBox();
   if (!menu || menu.x + menu.width < 1280 - 40 || menu.y > 40)
@@ -112,16 +125,18 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#edTools [data-tool="settle"]');
   if (await page.locator('#edSettle').isVisible()) fail("the open tool's button does not put its panel away");
   await page.click('#edTools [data-tool="gen"]');
-  // the facts are written as the panel opens: waited for, by the clock (an Extended run on a loaded machine read them before)
+  // the facts are written as the panel opens: waited for, by the clock (an Extended run on a loaded machine read them before). The share
+  // is near the 36% asked: the provinces' erosion and water table take a little of the noise's coast (35% at this seed, 17 Dec)
+  const share = /3[4-8]%/;
   await page
-    .waitForFunction(() => /36%/.test(document.getElementById('edFactList').innerText), null, {
+    .waitForFunction((re) => new RegExp(re).test(document.getElementById('edFactList').innerText), share.source, {
       timeout: 15000,
       polling: 250,
     })
     .catch(() => null);
-  if (!/36%/.test(await page.locator('#edFactList').innerText())) fail('This world does not report the share of land');
+  if (!share.test(await page.locator('#edFactList').innerText())) fail('This world does not report the share of land');
 
-  // A changed form says so; Raise the land raises what it asks for
+  // A changed form says so; Generate archipelago generates what it asks for
   await page.fill('#edSeed', '42');
   await page.selectOption('#edSize', 't');
   await page.locator('#edLand').fill('55');
@@ -209,6 +224,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click(`#edBrushes [data-cover="${SNOW}"]`);
   await page.locator('#edBrushSize').fill('1');
   const camWas = await page.evaluate(() => ({ ...window.__ed.cam }));
+  const was = await page.evaluate((i) => ({ b: window.__ed.w.biome[i], d: window.__ed.w.deposit[i] }), at.i);
   await page.mouse.move(at.x, at.y);
   await page.mouse.down();
   await page.mouse.move(at.x + at.step * 3, at.y, { steps: 3 });
@@ -246,6 +262,62 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     fail(`the deposit brush: ${JSON.stringify(ore)}`);
   if (!/Ground cover on \d+ tiles, deposits on 1 tile\./.test(await page.locator('#edPainted').innerText()))
     fail(`painted: ${await page.locator('#edPainted').innerText()}`);
+  // Undo takes back one step at a time, the deposit laid and then the whole stroke; Redo lays them again (Kim, 16 Dec 2026)
+  const tileIs = (b, d) =>
+    page
+      .waitForFunction(([i, b, d]) => window.__ed.w.biome[i] === b && window.__ed.w.deposit[i] === d, [at.i, b, d], {
+        timeout: 30000,
+      })
+      .then(
+        () => true,
+        () => false,
+      );
+  await page.keyboard.press('Control+z');
+  if (!(await tileIs(SNOW, was.d))) fail('Undo did not take back the deposit laid');
+  await page.click('#edUndo');
+  if (!(await tileIs(was.b, was.d))) fail('Undo did not take back the stroke of the brush');
+  if ((await page.evaluate((i) => window.__ed.w.biome[i + 3], at.i)) === SNOW) fail('Undo left part of the stroke');
+  await fresh('after Undo');
+  await page.click('#edRedo');
+  await page.keyboard.press('Control+Shift+z');
+  if (!(await tileIs(SNOW, IRON))) fail('Redo did not lay the stroke and the deposit again');
+  if (!(await page.locator('#edRedo').isDisabled())) fail('Redo is offered with nothing undone');
+  // Erosion: a pass of water and one of wind wear the land, raised again with what is painted on it; Undo takes a pass back
+  const heWas = await page.evaluate(() => Array.from(window.__ed.w.he));
+  await page.click('#edWater');
+  await raised();
+  await page.click('#edWind');
+  await raised();
+  if (!/Water: 1 pass, Wind: 1 pass/.test(await page.locator('#edErosion').innerText()))
+    fail(`erosion: ${await page.locator('#edErosion').innerText()}`);
+  const worn = await page.evaluate(
+    ([was, i]) => ({
+      moved: window.__ed.w.he.filter((v, k) => !window.__ed.w.water[k] && Math.abs(v - was[k]) > 1e-4).length,
+      d: window.__ed.w.deposit[i],
+    }),
+    [heWas, at.i],
+  );
+  if (worn.moved < 50) fail(`erosion did not wear the land: ${JSON.stringify(worn)}`);
+  await page.click('#edUndo');
+  await raised();
+  await page.waitForFunction(() => /Water: 1 pass\./.test(document.getElementById('edErosion').innerText));
+  await page.click('#edUndo');
+  await raised();
+  await page.waitForFunction(() => !/pass/.test(document.getElementById('edErosion').innerText));
+  if (!(await tileIs(SNOW, IRON))) fail('the land raised again after erosion lost what was painted');
+  // Esc, one rule for the editor's tools: it puts down the brush held; with none, Esc is the main menu, and Esc there comes back
+  await page.keyboard.press('Escape');
+  if ((await page.getAttribute('#edBrushes [data-brush="none"]', 'aria-pressed')) !== 'true')
+    fail('Esc did not put the brush down');
+  if (await page.locator('#editor').isHidden()) fail('Esc with a brush held left the editor');
+  await page.keyboard.press('Escape');
+  await landing();
+  if (await page.locator('#landEdBack').isHidden())
+    fail('the main menu opened from the editor offers no Back to editor');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(
+    () => !document.getElementById('editor').hidden && document.getElementById('landing').hidden,
+  );
   // with no brush the map is dragged again; Regenerate asks once before it clears what is painted
   await page.click('#edBrushes [data-brush="none"]');
   await page.mouse.move(700, 400);
@@ -273,6 +345,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.selectOption('#edSettled', 'populous');
   await page.click('#edTools [data-tool="gen"]');
   await page.fill('#edSeed', '7');
+  await page.selectOption('#edStart', '6'); // autumn I: the game starts in that week (Kim, 16 Dec 2026)
   await page.click('#edPlay');
   await page.waitForFunction(
     () =>
@@ -287,6 +360,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     const s = window.__ed.st;
     return {
       scenario: s.scenario,
+      doy: Math.floor(s.t / 24) % 48,
       seed: s.w.seed,
       cols: s.w.COLS,
       rr: s.w.RR,
@@ -305,6 +379,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     !g.choose
   )
     fail(`Play: ${JSON.stringify(g)}`);
+  if (g.doy !== 24) fail(`Play does not start at the Start date chosen (autumn I, day 24 of the year): day ${g.doy}`);
   const laid = await page.evaluate(
     ([i, b]) => {
       const w = window.__ed.st.w;
@@ -407,11 +482,30 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       },
       [near, far, n],
     );
+  // a press shows a ghost and lays nothing; Place lays it (Kim, 16 Dec)
+  const ghosted = async () => {
+    await page.waitForTimeout(250);
+    if (await page.locator('#edGhostRow').isHidden()) return false;
+    const t0 = await page.evaluate(() =>
+      JSON.stringify(window.__ed.st && window.__ed.st.farmsteads.map((f) => f.fields.length)),
+    );
+    if (!(await page.evaluate(() => window.__ed.ghost()))) fail('a ghost row with no ghost');
+    if (
+      t0 !==
+      (await page.evaluate(() =>
+        JSON.stringify(window.__ed.st && window.__ed.st.farmsteads.map((f) => f.fields.length)),
+      ))
+    )
+      fail('a ghost laid what it shows');
+    await page.click('#edGhostPlace');
+    await page.waitForTimeout(250);
+    if (await page.evaluate(() => window.__ed.ghost())) fail('Place left the ghost standing');
+    return true;
+  };
   const pressUntil = async (list, more) => {
     for (const p of list) {
       await page.mouse.click(p.x, p.y);
-      await page.waitForTimeout(250);
-      if (await more()) return true;
+      if ((await ghosted()) && (await more())) return true;
     }
     return false;
   };
@@ -428,6 +522,18 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const v2 = await placed();
   if (v2.villages !== 1 || v2.farms !== v1.farms + 1)
     fail(`a household placed near a village is not of it: ${JSON.stringify(v2)}`);
+  // a place is one step: Undo takes the household away, Redo lays it again
+  const farmsAre = (n) =>
+    page
+      .waitForFunction((n) => window.__ed.st && window.__ed.st.farmsteads.length === n, n, { timeout: 30000 })
+      .then(
+        () => true,
+        () => false,
+      );
+  await page.click('#edUndo');
+  if (!(await farmsAre(v1.farms))) fail('Undo did not take back the household placed');
+  await page.click('#edRedo');
+  if (!(await farmsAre(v2.farms))) fail('Redo did not lay the household again');
   await fresh('after the places are laid again on the world restored');
   // a field by the household; a road found from the green to the house, worn as a lane where nothing is built; each button has its icon
   const extra = () =>
@@ -458,6 +564,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     to = await xy(e0.house);
   await page.mouse.click(from.x, from.y);
   await page.mouse.click(to.x, to.y);
+  if (!(await ghosted())) fail('a road found shows no ghost');
   await page.waitForTimeout(400);
   const e1 = await extra();
   if (!(e1.lane > e0.lane) || !/1 road/.test(await page.locator('#edPlaced').innerText()))

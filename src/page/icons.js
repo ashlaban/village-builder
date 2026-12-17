@@ -99,6 +99,9 @@ const ICON = {
     ICON_STROKE,
   ),
   menu: svgIcon(20, 20, '<path d="M3 5.5h14M3 10h14M3 14.5h14"/>', ICON_STROKE),
+  // the archipelago editor's Undo and Redo (page/editor): an arrow that turns back, and one that turns on
+  undo: svgIcon(20, 20, '<path d="M7.5 4.5L4 8l3.5 3.5"/><path d="M4 8h8a4.5 4.5 0 0 1 0 9H8"/>', ICON_STROKE),
+  redo: svgIcon(20, 20, '<path d="M12.5 4.5L16 8l-3.5 3.5"/><path d="M16 8H8a4.5 4.5 0 0 0 0 9h4"/>', ICON_STROKE),
   pawn: svgIcon(
     20,
     20,
@@ -178,6 +181,12 @@ const ICON = {
     '<path d="M5 14V9a5 5 0 0 1 10 0v5l1.5 1.5h-13Z"/><path d="M8.3 17.5a1.8 1.8 0 0 0 3.4 0"/>',
     ICON_STROKE,
   ),
+  wind: svgIcon(
+    20,
+    20,
+    '<path d="M2.5 7.5h9a2.5 2.5 0 1 0-2.5-2.5M2.5 11h12.5a2.5 2.5 0 1 1-2.5 2.5M2.5 14.5h6"/>',
+    ICON_STROKE,
+  ), // gusts: the wind and its shadow (the archipelago editor)
   minimap: svgIcon(
     20,
     20,
@@ -229,6 +238,7 @@ const ICON_STEN = {
   reach: '<circle class="l" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.8"/>',
   fertility:
     '<path class="l" d="M12 21V10M3 21h18"/><path d="M12 13C7.5 13 5 10.5 5 6c4.5 0 7 2.5 7 7zM12 11c0-4 2.5-6.5 7-6.5 0 4.5-2.5 6.5-7 6.5z"/>',
+  wind: '<path class="l" d="M3 9h10.5a3 3 0 1 0-3-3M3 13.5h15a3 3 0 1 1-3 3M3 18h7"/>',
   freshwater:
     '<path d="M12 2.5c3.2 5.3 6.5 8.5 6.5 11.8a6.5 6.5 0 0 1-13 0c0-3.3 3.3-6.5 6.5-11.8z"/><path class="c" d="M9 15c.3 1.5 1.3 2.5 2.8 2.8"/>',
   wildfood:
@@ -238,6 +248,8 @@ const ICON_STEN = {
   bell: '<path d="M6 16.5v-6a6 6 0 0 1 12 0v6l2 2H4z"/><circle cx="12" cy="20.8" r="1.6"/>',
   minimap: '<path d="M3 6l6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5z"/><path class="c" d="M9 3.5V18M15 6v14.5"/>',
   close: '<path class="l" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  undo: '<path d="M2.5 9L9 3.5v11z"/><path class="l" d="M8.5 9H15a5 5 0 0 1 0 10h-5"/>',
+  redo: '<path d="M21.5 9L15 3.5v11z"/><path class="l" d="M15.5 9H9a5 5 0 0 0 0 10h5"/>',
   chevron: '<path class="l" d="M5.5 9l6.5 6.5L18.5 9"/>',
   // the stencils the icon review found missing (12 Dec 2026): the Decisions' signpost; the Walks mode's footprints
   signpost:

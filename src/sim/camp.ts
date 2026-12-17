@@ -499,9 +499,12 @@ const farmstead: GoalKind = {
       const lack = lacks(shelter || {}, BOOTH.wood),
         raise = { kind: 'shelter', hours: BOOTH.hours, n: 1, from: -Infinity, keys: [`shelter:f${f.id}`] };
       const move = shelter ? moveSteps(st, hid) : [];
-      if (!lack) return [...move, raise];
+      // Kim 15 Dec: the ground cleared first, its own work; the timber fetched once it is
+      const clear = shelter && shelter.cleared ? [] : [clearStep([`clearsite:f${f.id}`])];
+      if (!lack) return [...move, ...clear, raise];
       return [
         ...move,
+        ...clear,
         { kind: 'timber', n: trips(lack), from: -Infinity, keys: [`timber:f${f.id}`, `timber:f${f.id}b`] },
         raise,
       ];
@@ -511,10 +514,12 @@ const farmstead: GoalKind = {
     const s = staked && staked.steps[staked.open],
       bid = staked ? staked.booth : null,
       raise = { kind: 'booth', hours: BOOTH.hours, n: 1, from: -Infinity, keys: staked ? [`booth:o${bid}`] : [] };
-    if (s && s.kind !== 'timber') return [raise];
-    const lack = s ? lacks(s, s.timber) : BOOTH.wood,
-      keys = staked ? [`timber:o${bid}`, `timber:o${bid}b`] : [];
-    return lack > 0 ? [{ kind: 'timber', n: trips(lack), from: -Infinity, keys }, raise] : [raise];
+    if (s && s.kind !== 'timber' && s.kind !== 'clearsite') return [raise];
+    const t = staked ? staked.steps.find((x: { kind: string }) => x.kind === 'timber') : null,
+      lack = t ? lacks(t, t.timber) : BOOTH.wood,
+      keys = staked ? [`timber:o${bid}`, `timber:o${bid}b`] : [],
+      clear = !s || s.kind === 'clearsite' ? [clearStep(staked ? [`clearsite:o${bid}`] : [])] : [];
+    return lack > 0 ? [...clear, { kind: 'timber', n: trips(lack), from: -Infinity, keys }, raise] : [...clear, raise];
   },
   gone: (st: State, where) =>
     where.raised && !(where.f.household !== null && moveSteps(st, where.f.household).length) ? 'raised' : null,
@@ -534,12 +539,14 @@ const farmstead: GoalKind = {
     if (where.shelter) {
       // VB-1666: the shelter on the house tile, raised once its timber is in; its timber fetched from the village's wood
       if (y.kind === 'shelter' && lacks(where.shelter, BOOTH.wood) > 0) return ['booth'];
+      if (y.kind === 'timber' && !where.shelter.cleared) return ['booth'];
       if (y.kind === 'timber' && !st.villages[where.f.village].wood.length) return ['wood'];
     }
     if (where.staked) {
       const s = where.staked.steps[where.staked.open],
         hh = st.households[hid];
-      if (y.kind === 'booth' && s && s.kind === 'timber') return ['booth'];
+      if (y.kind === 'booth' && s && (s.kind === 'timber' || s.kind === 'clearsite')) return ['booth'];
+      if (y.kind === 'timber' && s && s.kind === 'clearsite') return ['booth'];
       const v = st.villages[st.farmsteads[hh.farmstead].village];
       if (y.kind === 'timber' && !(st.w.trees[where.staked.tile] > 0) && !v.wood.length) return ['wood'];
     }
@@ -563,6 +570,10 @@ const farmstead: GoalKind = {
     return !!(y && !y.job && y.from <= st.t);
   },
 };
+// Clearing the ground (Kim 15 Dec): the first step of a shelter's or a booth's building, BOOTH.clear hours
+function clearStep(keys: string[]) {
+  return { kind: 'clearsite', hours: BOOTH.clear, n: 1, from: -Infinity, keys };
+}
 goals('sim/camp', { farmstead: [farmstead, 2060] });
 const X_PAGE = ['placeWhy'] as const;
 export {

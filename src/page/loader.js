@@ -38,16 +38,18 @@ let demo = false,
 // seeds whose island of this size holds standing villages (populous asks for more people than most hold) and looks well from its largest;
 // `start`, those where every scenario fits, for the start's picture (page/start; tests/start.js): all of them, since the weather
 // began to place the biomes and the list was chosen again by that fit (VB-342), and again when the villages were laid out anew (VB-402);
-// on the forested island (VB-780) the heirs' two villages fit at four of them
+// on the forested island (VB-780) the heirs' two villages fit at four of them, and at all again once houses and fields clear woods
+// (Kim, 16 Dec)
 const DEMO = {
   seeds: [18, 19, 29, 32, 33, 45, 93, 114, 128],
-  start: [19, 29, 93, 114, 128],
+  start: [18, 19, 29, 32, 45, 93, 114, 128],
   cols: 56,
   rows: 40,
   speed: 3,
 };
 function showLanding() {
   $('landBack').hidden = $('gameInfo').hidden = !w || demo; // the open game: its name, its map and settings, at the menu's top left (VB-338)
+  $('landEdBack').hidden = !edLeft; // opened from the archipelago editor (page/editor), which a game raised or loaded drops
   $('landLoad').textContent = !w || demo ? 'Load archipelago' : 'Saves'; // with a game open, it can be saved there too
   $('genScreen').hidden = true;
   $('landing').hidden = false;
@@ -95,8 +97,14 @@ async function swapWorld(wd, sim, { wc, over }) {
   regionG = buildRegions(wd);
   L.regions.addChild(regionG);
   if (!waves.length) {
-    waves = [new PIXI.TilingSprite({ texture: waveTex, width: wd.W, height: wd.H })];
+    waves = [new PIXI.TilingSprite({ texture: waveTex, width: 1, height: 1 })];
     for (const s of waves) L.waves.addChild(s);
+  }
+  const past = seaPast(wd); // the waves go on past the map's edge, as the sea does
+  for (const s of waves) {
+    s.position.set(-past, -past);
+    s.width = wd.W + 2 * past;
+    s.height = wd.H + 2 * past;
   }
   makeClouds(wd);
   await buildSettlement(wd, sim);
@@ -115,7 +123,7 @@ async function build(seed, scenario, size, save = null, quick = false) {
   $('editor').hidden = true;
   building = true;
   loader.classList.remove('done');
-  setLoad('Raising the land', 0);
+  setLoad('Generating the archipelago', 0);
   while (demoJob) await demoJob; // a showcase island is still being raised: it is swapped in first, and out again below
   await frame();
   await frame();
@@ -130,7 +138,16 @@ async function build(seed, scenario, size, save = null, quick = false) {
   const landFirst = scenario === 'solo' && !save && !custom && !quick;
   let sim = null;
   try {
-    if (!landFirst) sim = save ? Sim.load(wd, save) : Sim.seed(wd, seed, scenario, custom ? custom.places : null);
+    if (!landFirst)
+      sim = save
+        ? Sim.load(wd, save)
+        : Sim.seed(
+            wd,
+            seed,
+            scenario,
+            custom ? custom.places : null,
+            custom && custom.week !== undefined ? { week: custom.week } : null, // the editor's Start date
+          );
     if (save) dropPaint(wd); // the save's biomes are laid on the world whole: a paint it had is built anew
   } catch (e) {
     console.warn(save ? 'The save could not be loaded' : 'No settlement on this map for this scenario', e);
@@ -276,9 +293,12 @@ function makeClouds(wd) {
     c.sh.destroy();
   }
   clouds = [];
+  // As many clouds to the area as over the map of old (13), over the map and the sea past it that the view can reach
   const r = Noise.mulberry32(wd.seed * 7 + 3),
-    K = wd.KS;
-  for (let k = 0; k < 13; k++) {
+    K = wd.KS,
+    past = seaPast(wd) / 2,
+    n = Math.round((13 * (wd.W + 2 * past) * (wd.H + 2 * past)) / (wd.W * wd.H));
+  for (let k = 0; k < n; k++) {
     const tex = cloudTex[k % cloudTex.length],
       s = (1.8 + r() * 1.8) * K;
     const spr = new PIXI.Sprite(tex),
@@ -288,8 +308,8 @@ function makeClouds(wd) {
     spr.scale.set(s, s * (0.8 + r() * 0.4));
     sh.scale.copyFrom(spr.scale);
     sh.tint = 0x06202c;
-    spr.x = r() * (wd.W + 800 * K) - 400 * K;
-    spr.y = r() * wd.H;
+    spr.x = r() * (wd.W + 2 * past + 800 * K) - past - 400 * K;
+    spr.y = r() * (wd.H + 2 * past) - past;
     L.shadows.addChild(sh);
     L.clouds.addChild(spr);
     clouds.push({ spr, sh, vx: (9 + r() * 9) * K, vy: (r() - 0.5) * 3 * K });

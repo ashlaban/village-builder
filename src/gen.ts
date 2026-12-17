@@ -5,6 +5,7 @@ import { mulberry32, makeSimplex, fbm, smooth } from './gen/noise.ts';
 import { COVER as BASE_COVER } from './gen/biomes.ts';
 import * as M_gen_rivers from './gen/rivers.ts';
 import * as M_gen_climate from './gen/climate.ts';
+import * as M_gen_relief from './gen/relief.ts';
 import * as M_gen_geology from './gen/geology.ts';
 import * as M_gen_water from './gen/water.ts';
 import * as M_gen_cover from './gen/cover.ts';
@@ -26,9 +27,51 @@ interface GenOptions {
   regionRadius?: number;
   landFrac?: number;
   lat?: number;
+  // passes of erosion laid on the relief after the generator's own (the archipelago editor's Erosion buttons, page/editor)
+  erosion?: { water?: number; wind?: number };
+  airLayer?: number;
+  // the height model: 'noise', the generator's own relief (1.0 = 120 m), or 'provinces', plains, uplands and mountains (gen/relief,
+  // 1.0 = 350 m)
+  heightModel?: 'noise' | 'provinces';
+  // the way the prevailing wind blows from, in compass degrees (0 north, 90 east); the seed's own when not given
+  windFrom?: number;
 }
+// the height model of a world when the options name none (Kim, 17 Dec 2026: provinces)
+const HEIGHT_MODEL = 'provinces';
 // a hex patch of the regions that tile the world: its centre in axial coordinates, its tiles, its land tiles, and its label (land patches only)
 type Region = { cq: number; cr: number; tiles: number; land: number; label?: number };
+
+// The coarse relief's final shape, in place: in the provinces model its land's heights by province (gen/relief), then valleys cut and
+// basins ponded (gen/climate shape, with the model's erosion). Returns the metres w.he 1 stands for.
+// @state w.heightModel,metres: 'noise' | 'provinces', number; the height model the world was raised by, and the metres w.he 1 stands for
+// @notstock w.heightModel, w.metres: the generated world
+function shapeRelief(
+  elev: Float32Array,
+  g: { CW: number; CH: number; STEP: number; S: number; HW: number },
+  seed: number,
+  opt: GenOptions,
+) {
+  const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces';
+  if (provinces) M_gen_relief.provinces(elev, g, seed);
+  const how = provinces ? M_gen_relief.RELIEF : undefined;
+  const metres = provinces ? M_gen_relief.RELIEF.metres : M_gen_climate.CLIMATE.metres;
+  M_gen_climate.shape(elev, g.CW, g.CH, opt.erosion, () => mulberry32(seed ^ 0xc11a7e), how, opt.windFrom, {
+    layer: opt.airLayer,
+    metres,
+  }); // the Wind passes follow the prevailing wind of the world's own air layer
+  return metres;
+}
+// What the biomes read for each land tile, hp: its height rank among the land tiles, or in the provinces model its height put on that
+// scale (gen/relief heightRank). Sorts `land`.
+function heightRanks(he: Float32Array, land: number[], hp: Float32Array, provinces: boolean) {
+  if (provinces) for (const i of land) hp[i] = M_gen_relief.heightRank(he[i]);
+  else
+    land
+      .sort((a, b) => he[a] - he[b])
+      .forEach((i, r) => {
+        hp[i] = r / Math.max(1, land.length - 1);
+      });
+}
 
 // The region lattice: its two basis vectors (axial) and the regions' radius.
 type Lattice = { v1q: number; v1r: number; v2q: number; v2r: number; RR: number };
@@ -153,7 +196,8 @@ function* generate(seed: number, opt: GenOptions = {}) {
     const v = hf[k];
     elev[k] = v >= sea ? Math.pow((v - sea) / (mx - sea), 0.9) : -Math.pow((sea - v) / (sea - mn), 0.7);
   }
-  M_gen_climate.shape(elev, CW, CH); // running water cuts its valleys and ponds in its basins before the tiles read the relief
+  const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces',
+    metres = shapeRelief(elev, { CW, CH, STEP, S: H, HW }, seed, opt);
   const moist = new Float32Array(CN),
     macro = new Float32Array(CN);
   for (let cy = 0; cy < CH; cy++) {
@@ -257,15 +301,12 @@ function* generate(seed: number, opt: GenOptions = {}) {
     hp = new Float32Array(N);
   for (let i = 0; i < N; i++) if (!water[i]) landIdx.push(i);
   // moisture, noise so far, is dealt out again by the rain of the seed's wind (gen/climate)
-  const { wind, rain } = M_gen_climate.tiles(
-    { elev, CW, CH, csample, hx, hy, hm, N, land: landIdx },
+  const air = { layer: opt.airLayer, metres, windFrom: opt.windFrom }; // the wind's options (gen/climate tiles)
+  const climate = M_gen_climate.tiles(
+    { elev, CW, CH, csample, hx, hy, hm, N, land: landIdx, HW, STEP, ...air },
     mulberry32(seed ^ 0xc11a7e),
   );
-  landIdx
-    .sort((a, b) => he[a] - he[b])
-    .forEach((i, r) => {
-      hp[i] = r / Math.max(1, landIdx.length - 1);
-    });
+  heightRanks(he, landIdx, hp, provinces);
   for (let i = 0; i < N; i++) {
     if (water[i]) {
       biome[i] = !ocean[i] ? B.LAKE : landDist[i] <= 2 ? B.SHALLOW : landDist[i] <= 12 ? B.SEA : B.DEEP;
@@ -280,7 +321,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     const m = Math.max(0, Math.min(1, hm[i] + (coast ? 0.05 : 0) - p * 0.15));
     hm[i] = m;
     let b;
-    if (p > COVER.snow) b = B.SNOW;
+    if (p > COVER.tundra) b = B.TUNDRA;
     else if (p > COVER.mountain) b = B.MOUNTAIN;
     else if (coast && p < COVER.shore) b = m > COVER.shoreMarsh ? B.MARSH : B.BEACH;
     else if (p > COVER.upland) b = m > COVER.uplandPine ? B.PINE : B.HILLS;
@@ -380,8 +421,9 @@ function* generate(seed: number, opt: GenOptions = {}) {
   // @notstock w.hx, w.hy: the generated world
   // @state w.he,hp,hm: Float32Array per tile; elevation (<=0 water), land elevation rank 0..1, moisture 0..1
   // @notstock w.he, w.hp, w.hm: the generated world
-  // @state w.wind,rain: [x, y], Float32Array per tile; the way the seed's wind blows (unit vector), a land tile's rain 0..1 (gen/climate)
-  // @notstock w.wind, w.rain: the generated world
+  // @state w.wind,rain,shelter,airLayer,flow,pressure: the seed's wind, a unit [x, y]; per tile rain and shelter 0..1 (0 on water); the
+  //   air layer's depth, m (option); per tile wind x, y as shares of the open wind, pressure hPa against it (gen/climate tiles)
+  // @notstock w.wind, w.rain, w.shelter, w.airLayer, w.flow, w.pressure: the generated world
   // @state w.biome: Uint8Array per tile; B.* code
   // @notstock w.biome: the generated world
   // @state w.water,ocean: Uint8Array per tile; 1 = water, 1 = open sea (0 for lakes)
@@ -401,6 +443,8 @@ function* generate(seed: number, opt: GenOptions = {}) {
   return {
     seed,
     lat: typeof opt.lat === 'number' ? opt.lat : 59,
+    heightModel: provinces ? 'provinces' : 'noise',
+    metres,
     name,
     R,
     COLS,
@@ -422,8 +466,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     he,
     hp,
     hm,
-    wind,
-    rain,
+    ...climate,
     biome,
     water,
     ocean,
@@ -437,7 +480,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     stones,
     ...rivers,
     ...ground,
-    ...M_gen_water.lay({ N, nb, he, hm, water, ocean, biome, river: rivers.river, rock: ground.rock }),
+    ...M_gen_water.lay({ N, nb, he, hm, water, ocean, biome, river: rivers.river, rock: ground.rock }, metres),
   };
 }
 

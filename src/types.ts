@@ -73,6 +73,8 @@ export interface Wish {
 export interface State {
   /** @state src/sim/thirst.ts:27 */
   t: number;
+  /** the hour the run started (sim/scenarios seed); absent in a state not seeded by seed() (tests' own) */
+  start?: number;
   /** @state src/sim/clock.ts:722 */
   tick: number;
   /** @state src/sim/scenarios.ts:570 */
@@ -359,6 +361,18 @@ export interface World {
   wind: number[];
   /** @state src/gen.ts:360 */
   rain: Float32Array;
+  /** @state src/gen.ts:360 */
+  shelter: Float32Array;
+  /** @state src/gen.ts:360 */
+  airLayer: number;
+  /** @state src/gen.ts:360 */
+  flow: Float32Array;
+  /** @state src/gen.ts:360 */
+  pressure: Float32Array;
+  /** @state src/gen.ts:47 */
+  heightModel: 'noise' | 'provinces';
+  /** @state src/gen.ts:47 */
+  metres: number;
   /** @state src/gen.ts:362 */
   biome: Uint8Array;
   /** @state src/gen.ts:364 */
@@ -1202,6 +1216,8 @@ export interface Plans {
 // A farm's shelter on its house tile (sim/building, @state farmstead.shelter): loads brought, hours of its raising, the hour it was
 // raised (null while it is being raised), its condition at condAt.
 export interface Shelter {
+  /** its ground cleared (BOOTH.clear), the first step of its raising (sim/building clearsite) */
+  cleared: boolean;
   wood: number;
   done: number;
   built: number | null;

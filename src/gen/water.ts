@@ -11,7 +11,7 @@ import { FRESH, WELL, NO_WELL } from '../world/water.ts';
 // starting values of 23 November). metres: what w.he 1 is read as on land (the median land tile 32 m above the sea); a tile's rise is its
 // height above the nearest water surface by steps over land: the sea at 0, a lake at its lowest bank, a river's tile at its own height.
 // Depth = base + perRise × rise × (dry − moisture w.hm) × the bedrock's factor (`rock`, by ROCK code; 1 where the world has no bedrock);
-// `marsh` is a marsh tile's depth whatever its rise. Mountains and snowfields have no well, nor has ground deeper than WELL.deepest.
+// `marsh` is a marsh tile's depth whatever its rise. Mountains and tundra have no well, nor has ground deeper than WELL.deepest.
 const WATERTABLE = {
   metres: 120,
   base: 1,
@@ -111,16 +111,17 @@ function surfaces(t: WaterInput, river: Uint16Array) {
   VB.count.waterSettled += q.length - seeds;
   return surf;
 }
-// The world's fresh water: {fresh, waterDepth}, from the fields the map has (t.rock may be missing: a world made without the ground).
-function lay(t: WaterInput) {
+// The world's fresh water: {fresh, waterDepth}, from the fields the map has (t.rock may be missing: a world made without the ground);
+// metres: what w.he 1 stands for (w.metres; the noise model's WATERTABLE.metres when not given).
+function lay(t: WaterInput, metres = WATERTABLE.metres) {
   const { N, he, hm, water, biome, rock } = t,
     river = t.river || new Uint16Array(N),
     fresh = sources({ N, biome, river }),
     surf = surfaces(t, river),
     waterDepth = new Float32Array(N).fill(NO_WELL);
   for (let i = 0; i < N; i++) {
-    if (water[i] || biome[i] === B.MOUNTAIN || biome[i] === B.SNOW) continue;
-    const rise = Math.max(0, he[i] - surf[i]) * WATERTABLE.metres,
+    if (water[i] || biome[i] === B.MOUNTAIN || biome[i] === B.TUNDRA) continue;
+    const rise = Math.max(0, he[i] - surf[i]) * metres,
       d =
         biome[i] === B.MARSH
           ? WATERTABLE.marsh
@@ -132,7 +133,7 @@ function lay(t: WaterInput) {
   //   river, marsh, well): laid from the lake biome, w.river by its kinds and the marsh biome; no rule reads it yet (VB-1581)
   // @notstock w.fresh: the generated world
   // @state w.waterDepth: Float32Array per tile; metres down to the ground's water on a land tile, Infinity (world/water NO_WELL)
-  //   where no well can be dug: water, mountain, snowfield and ground deeper than WELL.deepest; computed once, shown as a band
+  //   where no well can be dug: water, mountain, tundra and ground deeper than WELL.deepest; computed once, shown as a band
   // @notstock w.waterDepth: the generated world
   return { fresh, waterDepth };
 }

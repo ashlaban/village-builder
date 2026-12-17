@@ -6,7 +6,8 @@
 const assert = require('assert'),
   VB = require('../src/load.js'),
   Sim = VB.sim;
-const { FOODS, ECON, DAY, YEAR_DAYS, cal } = VB['sim/rules'],
+const { ECON, DAY, YEAR_DAYS, cal } = VB['sim/rules'],
+  { FOODS } = VB['sim/goods'],
   { CROPS, ROTATIONS } = VB['sim/crops'];
 const { KINDS } = VB['sim/kinds'];
 const { fieldsFrost } = VB['sim/fields'];

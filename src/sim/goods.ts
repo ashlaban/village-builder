@@ -1,7 +1,7 @@
 // @sys sim/goods [material]: the catalog of trade goods with their materials and kinds (VB-733), grain subtype identifiers and culture's worth and propriety
 import type { State } from '../types.ts';
 import * as Norms from './norms.ts';
-import { FOODS, HERD, FISH, BREW, YEAR_DAYS } from './rules.ts';
+import { HERD, ECON, FISH, BREW, YEAR_DAYS, SEASON_DAYS } from './rules.ts';
 import { CROPS } from './crops.ts';
 import * as Rules from './registry.ts';
 import * as Workmanship from './workmanship.ts';
@@ -16,6 +16,20 @@ type Perish = { keepsDays?: number; yearly?: boolean };
 // cloth, which stores keeps by crop, rock, kind or grade); `whole`, counted in whole pieces (an estate hands on whole ones, sim/heirs);
 // `estate: false`, not handed on when its household ends (the reason beside it). A good with no `class` is held but never traded: it
 // has no customary worth and is not among goods() (hay, meals, peat ...).
+// A food (VB-259; design.md, Goods and the farming year: Food, Meals; Kim, 10 Nov): a ration is only the unit, one adult's food for a
+// day. worth (rations a unit), keeps (shelf life in game days; null: it does not spoil by date, as grain, which spoils in store by its
+// keeping row's share instead), source (its source in the pot, VB-119: grain and flour are one, fresh and dried fish one), held (where a
+// household keeps it: 'grain', its grain; 'flour', household.goods.flour; 'larder', the larder, its lots or counts, sim/larder and sim/byre;
+// 'fresh', batches by the day they came in, sim/pot putFresh) and raw (it may be eaten uncooked, at no penalty: the larder's foods always,
+// fresh food on a day without meals). Grain, fresh food and dried fish are cooked into meals (sim/pot); grain eaten uncooked costs
+// 1 / ECON.uncooked a ration. Every food is a declared good, its row on the good (Kim, 14 Dec 2026); FOODS is the rows by name.
+export type Food = {
+  worth: number;
+  keeps: number | null;
+  source: string;
+  held: 'grain' | 'flour' | 'larder' | 'fresh';
+  raw: boolean;
+};
 type GoodSpec = {
   id: string;
   kind: string;
@@ -30,7 +44,8 @@ type GoodSpec = {
   rations: number;
   keeping: boolean;
   source?: string;
-  perish: Perish | null;
+  food?: Food;
+  perish?: Perish | null;
   weight?: number;
   material?: string;
   kinds?: string[];
@@ -44,6 +59,7 @@ export type Good = {
   kind: string;
   subtype: string | null;
   source: string | null;
+  food: Food | null;
   material: string | null;
   class: string; // '' for a good held but never traded (traded false)
   traded: boolean;
@@ -96,18 +112,20 @@ function grainGood(crop: string) {
 }
 // ---- keeping (VB-683): how each stored good is lost, one row a good, read alike by every store that holds it (a household's, the
 // village's, a pawn's stake; the larder's lots, the fresh batches, the barn's hay, the ale). {keepsDays}: a lot or a batch spoils whole
-// that many game days after it was put in (FOODS.keeps of a food); {yearly(st)}: one share a year of all that is held, whatever the
+// that many game days after it was put in (its food's keeps); {yearly(st)}: one share a year of all that is held, whatever the
 // holder needs (Kim, 14 Dec 2026: "one rule for all"; the rates from history, sim/rules), so that a large store levels off where the
 // loss meets what comes in; {never}: it is not lost in store, the reason told. ----
 const KEEPING: Record<string, Keeping> = {}; // a row a key, declared at load
 Rules.afterLoad('sim/goods', 0, () => Rules.byName(KEEPING)); // in the order of the names, never the load order (VB-2123)
-for (const id of Object.keys(FOODS))
-  if (FOODS[id].keeps !== null)
-    KEEPING[id] = Object.freeze({
-      get keepsDays() {
-        return FOODS[id].keeps; // the one number of a food's shelf life (sim/rules), read when asked
-      },
-    });
+// a food kept by date has its row from its good's food (declareGood): its days read when asked, so a test that sets them is read
+const FOODS: Record<string, Food> = {}; // every food by name (declareGood), its good's row
+function datedRow(id: string) {
+  KEEPING[id] = Object.freeze({
+    get keepsDays() {
+      return FOODS[id].keeps;
+    },
+  });
+}
 KEEPING.grain = Object.freeze({ yearly: (st: State) => st.ECON.storeLoss }); // pulses are grain of their crop (sim/stores)
 KEEPING.hay = Object.freeze({ yearly: () => HERD.hayLoss });
 KEEPING.butter = Object.freeze({ yearly: () => HERD.butterLoss }); // the larder's counted foods (sim/byre spoilStores)
@@ -140,7 +158,7 @@ function dailyShare(st: State, id: string) {
 }
 // The day's loss of `held` units of a good kept by a yearly share.
 const dayLoss = (st: State, id: string, held: number) => (held > 0 ? held * dailyShare(st, id) : 0);
-// The days a good kept by date keeps (FOODS.keeps of a food): a lot put in at hour t spoils at t + keepsDays * DAY.
+// The days a good kept by date keeps (its food's keeps): a lot put in at hour t spoils at t + keepsDays * DAY.
 function keepsDays(id: string): number {
   const days = keepingOf(id).keepsDays;
   if (typeof days !== 'number') throw new Error('goods: no shelf life for ' + id);
@@ -234,6 +252,13 @@ const GOODS = new Map<string, Good>();
 Rules.afterLoad('sim/goods', 0, () => Rules.byName(GOODS)); // in the order of the names, never the load order (VB-2123)
 function declareGood(spec: GoodSpec) {
   Rules.atLoad();
+  if (spec && spec.food && typeof spec.id === 'string' && !GOODS.has(spec.id)) {
+    if (FOODS[spec.id] || !(spec.food.worth > 0)) throw new Error('stores: invalid or duplicate food ' + spec.id);
+    FOODS[spec.id] = spec.food; // not frozen: a test may set a food's numbers for a while
+    if (spec.food.keeps !== null && !KEEPING[spec.id]) datedRow(spec.id);
+    spec = { ...spec, source: spec.food.source };
+  }
+  if (spec && spec.perish === undefined) spec = { ...spec, perish: perishOf(spec.id) };
   const kinded = !!(spec && spec.kinds),
     ok =
       spec &&
@@ -251,7 +276,7 @@ function declareGood(spec: GoodSpec) {
       (spec.material === undefined || MATERIALS.includes(spec.material)) &&
       (!kinded || (Array.isArray(spec.kinds) && spec.material !== undefined)) &&
       (spec.graded === undefined || kinded) && // VB-761: a graded good has kinds, today; one of no kinds would carry its own rows
-      (spec.perish === null || (spec.perish.keepsDays ?? 0) > 0 || spec.perish.yearly === true) &&
+      (spec.perish == null || (spec.perish.keepsDays ?? 0) > 0 || spec.perish.yearly === true) &&
       (spec.class === undefined || Norms.norm('worth', spec.id) > 0),
     rows = ok && kinded ? compileKinds(spec) : null;
   if (!ok || (kinded && !rows)) throw new Error('stores: invalid or duplicate good ' + (spec && spec.id));
@@ -261,6 +286,7 @@ function declareGood(spec: GoodSpec) {
     Object.freeze({
       subtype: null,
       source: null,
+      food: null,
       material: null,
       ...spec,
       class: spec.class ?? '',
@@ -280,7 +306,7 @@ function declareGood(spec: GoodSpec) {
         : NO_KINDS,
       reads: Object.freeze([...(spec.reads || [])]),
       graded: spec.graded ? Object.freeze({ work: Object.freeze([...(spec.graded.work || [])]) }) : null,
-      perish: spec.perish && Object.freeze({ ...spec.perish }),
+      perish: spec.perish ? Object.freeze({ ...spec.perish }) : null,
     }),
   );
 }
@@ -310,7 +336,15 @@ const goods = () => [...GOODS.values()].filter((g) => g.traded);
 const stored = () => [...GOODS.values()].filter((g) => g.store !== null);
 // The goods the fair trades (design.md, Quanta and worth). Wool and cheese are not goods yet (slice 6; yarn and cloth are, VB-362);
 // labour days are promises (slice 5).
-const food = (id: string, lump: string, source: string, keeping: boolean): GoodSpec => ({
+// A food's row (Food above): worth, keeps, source, held, raw.
+const row = (worth: number, keeps: number | null, source: string, held: Food['held'], raw: boolean): Food => ({
+  worth,
+  keeps,
+  source,
+  held,
+  raw,
+});
+const food = (id: string, lump: string, food: Food, keeping: boolean): GoodSpec => ({
   id,
   kind: id,
   class: 'food',
@@ -318,17 +352,34 @@ const food = (id: string, lump: string, source: string, keeping: boolean): GoodS
   quantum: 10,
   lump,
   rations: 1,
-  source,
-  perish: perishOf(id),
+  food,
   keeping,
 });
-declareGood(food('grain', 'sack', 'grain', false));
-declareGood({ ...food('butter', 'lot', 'milk', true), store: 'goods' }); // one count in the stores, not lots (Kim, 14 Dec 2026)
-declareGood({ ...food('salt meat', 'lot', 'meat', true), store: 'goods' }); // one count (Kim, 14 Dec 2026)
-// the meat without salt (VB-700), kept at home: of no class, as no custom prices it (it is not traded)
-declareGood({ ...food('smoked meat', 'lot', 'meat', false), class: undefined, store: 'goods' });
-declareGood({ ...food('dried fish', 'lot', 'fish', true), store: 'goods' }); // through winter and spring (VB-300 makes it)
-declareGood({ ...food('salt herring', 'lot', 'fish', true), store: 'goods' }); // the sea's catch salted (Kim, 6 Dec; sim/drying)
+// grain cooked unground gives 1 / ECON.unground a ration; flour, ground on the hand quern (sim/quern, VB-009), cooks 1 to 1
+declareGood(food('grain', 'sack', row(1 / ECON.unground, null, 'grain', 'grain', false), false));
+// one count in the stores, not lots (Kim, 14 Dec 2026), a share lost a year (HERD.butterLoss)
+declareGood({ ...food('butter', 'lot', row(1, null, 'milk', 'larder', true), true), store: 'goods' });
+declareGood({ ...food('salt meat', 'lot', row(1, null, 'meat', 'larder', true), true), store: 'goods' }); // HERD.meatLoss
+// the meat without salt (VB-700), kept at home: of no class, as no custom prices it (it is not traded); HERD.smokeLoss
+declareGood({
+  ...food('smoked meat', 'lot', row(1, null, 'meat', 'larder', true), false),
+  class: undefined,
+  store: 'goods',
+});
+// hung on the rack (VB-300), through winter and spring; also cooked in the winter's pot
+declareGood({ ...food('dried fish', 'lot', row(1, null, 'fish', 'larder', true), true), store: 'goods' }); // a count (FISH.driedLoss)
+// the sea's catch salted (Kim, 6 Dec; sim/drying); as dried fish in the pot
+declareGood({ ...food('salt herring', 'lot', row(1, null, 'fish', 'larder', true), true), store: 'goods' }); // a count (FISH.herringLoss)
+// Foods held but never traded: of no class and no store field of their own (the larder's lots, the fresh batches, the grain of a crop).
+const kept = (id: string, food: Food) =>
+  declareGood({ id, kind: id, unit: 'ration', quantum: 1, lump: 'ration', rations: 1, keeping: false, food });
+// peas, held as grain of their crop (grain/peas, sim/stores) and so spoiling and eaten uncooked as grain; in the pot a source of their
+// own (VB-349)
+kept('pulses', row(1, null, 'pulses', 'grain', false));
+kept('meat', row(1, HERD.freshDays, 'meat', 'larder', true)); // fresh, from the slaughter
+kept('milk', row(1, 1, 'milk', 'larder', true)); // fresh milk keeps a day
+kept('fish', row(1, 3, 'fish', 'fresh', false)); // the catch (VB-117), cooked
+kept('gathered', row(1, 3, 'gathered', 'fresh', true)); // berries, mushrooms and nuts (VB-118)
 declareGood({
   id: 'ale',
   kind: 'ale',
@@ -465,14 +516,15 @@ const held = (id: string, unit: string, rest: Partial<GoodSpec> = {}) =>
   });
 held('hay', 'load'); // the barn's (VB-1706): mown and carried home (sim/meadows), fed and spoilt (sim/byre); handed on as other goods (Kim, 13 Dec)
 held('meals', 'ration'); // cooked
-held('flour', 'ration'); // ground on the quern (VB-009, sim/quern)
+// ground on the quern (VB-009, sim/quern); a few days' stock: its keeping is not modelled
+held('flour', 'ration', { food: row(1, null, 'grain', 'flour', false) });
 held('peat', 'load'); // the peat stack (VB-367)
 held('shoes', 'pair', { store: 'goods', estate: false }); // moved with their wearers (VB-1620, sim/leather), each walker carrying its share
 held('wool', 'fleece', { store: 'goods', whole: true }); // VB-362, sim/textile
 held('clay', 'load', { store: 'goods', whole: true }); // dug loads, taken by the smelting
 held('bogOre', 'load', { store: 'goods', whole: true });
 held('poles', 'pole', { store: 'goods', whole: true }); // fence poles cut in winter, used by the fence's mending (VB-121)
-held('fish', 'ration', { store: 'goods' }); // the catch waiting by the drying rack (VB-300)
+held('rackFish', 'ration', { store: 'goods' }); // the catch waiting by the drying rack (VB-300)
 export type WorthCtx = { good: Good | null; grade?: number | null };
 type ProperCtx = { from: string; to: string; days: number };
 Rules.declare({
@@ -492,8 +544,30 @@ Rules.declare({
   base: (st: State, c: ProperCtx) => Norms.PROPER.indexOf(Norms.norm('proper', c.from, c.to, c.days)),
   clamp: [0, Norms.PROPER.length - 1],
 });
+// The foods in a fixed order, the larder's and the pot's sums read them in (floating sums depend on it): the old table's (VB-259).
+const FOOD_ORDER = [
+  'grain',
+  'pulses',
+  'flour',
+  'meat',
+  'salt meat',
+  'smoked meat',
+  'milk',
+  'butter',
+  'dried fish',
+  'salt herring',
+];
+for (const id of [...FOOD_ORDER, ...Object.keys(FOODS).filter((k) => !FOOD_ORDER.includes(k))]) {
+  const f = FOODS[id];
+  delete FOODS[id];
+  FOODS[id] = f;
+}
+// The food a good is (its row), or null for a good that is not eaten.
+const foodOf = (id: string): Food | null => FOODS[id] ?? null;
 export {
   GOODS,
+  FOODS,
+  foodOf,
   keepingOf,
   dayLoss,
   dailyShare,

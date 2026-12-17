@@ -1,16 +1,59 @@
 // @sys page/editor: the archipelago editor: a world alone on the stage, with no run; its tools' panels, Regenerate, and Play on that world
 // ---- archipelago editor ----
-// The parameters are the options of G.generate: the seed, the grid's columns and rows, the share of land and the regions' radius. A
+// The parameters are the options of G.generate: the seed, the grid's columns and rows, the share of land, the regions' radius and the
+// depth of the air layer the wind crosses the land in (gen/climate airflow). A
 // world is raised from the form on Regenerate, never while a control moves. `edit.p` holds the parameters of the world raised, so
 // the panel can say when the form has moved on from it. It is page state, as the showcase island is: never saved, and no game.
-const ED = { size: 's', land: 36, region: 7, cols: [40, 400], rows: [30, 300] };
-// edit: { p: {seed, cols, rows, land, region} of the world raised, wd, painted, busy, cover, deposit, armed, places, kept, sim }; cover and
+const ED = {
+  size: 's',
+  land: 36,
+  region: 7,
+  air: VB['gen/climate'].CLIMATE.layer,
+  height: 'provinces',
+  windFrom: '',
+  start: Sim.SHOWN_DOY / 4,
+  cols: [40, 400],
+  rows: [30, 300],
+};
+// The start date: a game week of the year, 0 spring I to 11 winter III (4 game days a week; winter II by default, the game's start,
+// sim/scenarios START). It is not a parameter of the land: a change shows at once, with nothing raised again. Play starts the game in
+// that week, its households given stores to last to the spring (sim/scenarios startStores).
+const ED_SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+$('edStart').innerHTML = ED_SEASONS.flatMap((n, s) =>
+  ['I', 'II', 'III'].map((r, k) => `<option value="${3 * s + k}">${n} ${r}</option>`),
+).join('');
+// The week chosen, and setting it.
+const edStartSel = () => {
+  const s = $('edStart');
+  return s instanceof HTMLSelectElement ? s : null;
+};
+const edWeek = () => Number((edStartSel() || { value: ED.start }).value);
+const edSetWeek = (k) => {
+  const s = edStartSel();
+  if (s) s.value = String(k);
+};
+edSetWeek(ED.start);
+// The hour the editor's world is shown at (6:00 on the chosen week's first day), or null where the stage is not the editor's world.
+const edStartT = () => (editorOpen() && !!edit && !!edit.wd && w === edit.wd ? edWeek() * 4 * Sim.DAY + 6 : null);
+// edit: { p: {seed, cols, rows, land, region, air, height, windFrom} of the world raised,
+// wd, painted, busy, cover, deposit, armed, places, base, kept, sim }; cover and
 // deposit: what the terrain brush painted, Maps of tile to biome and to deposit code, laid again on that land whenever it is raised anew
 // (edApply). places: what the Settlement tool placed, in order, each {village: tile, farms} or {farm: tile} (Sim.seed's manual scenario).
-// kept: the world's arrays as raised and painted, with no run (gen/cover, keep); sim: the run seeded on it from the places, the picture
+// base: the world's arrays as raised, before anything is painted (Undo paints again from it); kept: the world's arrays as raised and
+// painted, with no run (gen/cover, keep); sim: the run seeded on it from the places, the picture
 // of what is placed, which never advances (`still`). The world is put back to `kept` before it is painted or seeded again.
 let edit = null;
+// the Air layer slider (gen/climate airflow)
+const edAir = () => /** @type {HTMLInputElement} */ ($('edAir'));
+// the Height model choice (gen/relief)
+const edHeight = () => /** @type {HTMLSelectElement} */ ($('edHeight'));
+// the wind's direction: '' for the seed's own, else the compass bearing it blows from (gen/climate wind)
+const edWindFrom = () => /** @type {HTMLSelectElement} */ ($('edWindFrom'));
 const editorOpen = () => !$('editor').hidden;
+// The editor's world is what the stage shows, with no menu screen over it: the game's lens corner then shows, for the editor's overlays
+// (page/ui2 u2Frame, page/ui2modes u2LensList).
+const edLensOn = () =>
+  editorOpen() && $('landing').hidden && $('genScreen').hidden && !!edit && !!edit.wd && !edit.busy && w === edit.wd;
 const edSizeOf = (cols, rows) => Object.keys(SIZES).find((k) => SIZES[k][0] === cols && SIZES[k][1] === rows) || 'c';
 function edFill(p) {
   $('edSeed').value = String(p.seed);
@@ -19,6 +62,9 @@ function edFill(p) {
   $('edSize').value = edSizeOf(p.cols, p.rows);
   $('edLand').value = p.land;
   $('edRegion').value = p.region;
+  edAir().value = String(p.air);
+  edHeight().value = p.height || ED.height;
+  edWindFrom().value = p.windFrom || '';
   edEcho();
 }
 // What the form asks for, or null where a field does not hold a number in its range (the form's own validity says which).
@@ -30,15 +76,24 @@ function edRead() {
     rows: Number($('edRows').value),
     land: Number($('edLand').value),
     region: Number($('edRegion').value),
+    air: Number(edAir().value),
+    height: edHeight().value,
+    windFrom: edWindFrom().value,
+    water: 0,
+    wind: 0,
   };
 }
-const edSame = (a, b) => !!a && !!b && ['seed', 'cols', 'rows', 'land', 'region'].every((k) => a[k] === b[k]);
+const edSame = (a, b) =>
+  !!a && !!b && ['seed', 'cols', 'rows', 'land', 'region', 'air', 'height', 'windFrom'].every((k) => a[k] === b[k]);
+// the same land: the same parameters, and the same passes of erosion laid on it (the Terrain tool's Erosion)
+const edSameLand = (a, b) => edSame(a, b) && (a.water || 0) === (b.water || 0) && (a.wind || 0) === (b.wind || 0);
 // The read-outs beside the controls, and whether the form still shows the world on the stage.
 function edEcho() {
   const rr = Number($('edRegion').value),
     cols = Number($('edCols').value),
     rows = Number($('edRows').value);
   $('edLandOut').textContent = `${$('edLand').value}%`;
+  $('edAirOut').textContent = `${edAir().value} m`;
   $('edRegionOut').textContent = `${rr} tiles, ${3 * rr * (rr + 1) + 1} a region`;
   $('edSizeNote').textContent = cols > 0 && rows > 0 ? `${(cols * rows).toLocaleString('en')} tiles` : '';
   if (!edit || edit.busy) return;
@@ -47,8 +102,8 @@ function edEcho() {
   $('edState').textContent = !edit.p
     ? ''
     : changed
-      ? 'Changed since this land was raised.'
-      : 'The land shown is raised from these settings.';
+      ? 'Changed since this archipelago was generated.'
+      : 'The archipelago shown is generated from these settings.';
   $('edState').classList.toggle('changed', !!changed);
 }
 // What the raised world holds: the land's biomes as one bar, and counts.
@@ -96,10 +151,12 @@ function edBusy(on, p) {
   edit.busy = on;
   $('edGo').disabled = $('edMenu').disabled = $('edReset').disabled = on;
   edSettleEcho();
+  edUndoEcho();
+  edErosionEcho();
   $('edBar').hidden = !on;
   $('edBarFill').style.width = `${((p || 0) * 100).toFixed(1)}%`;
   if (on) {
-    $('edState').textContent = 'Raising the land';
+    $('edState').textContent = 'Generating the archipelago';
     $('edState').classList.remove('changed');
   } else {
     edit.armed = false;
@@ -145,16 +202,27 @@ function edRaise(again) {
     return;
   }
   $('edMsg').hidden = true;
+  if (!again) edBegin(); // Regenerate is one step to undo; raised again (Undo, Clear painted, after a game) the step is its caller's
   edBusy(true, 0);
   onStage(async () => {
     try {
       await frame();
       await frame();
-      const opt = { cols: p.cols, rows: p.rows, landFrac: p.land / 100, regionRadius: p.region };
+      const opt = {
+        cols: p.cols,
+        rows: p.rows,
+        landFrac: p.land / 100,
+        regionRadius: p.region,
+        airLayer: p.air,
+        heightModel: p.height,
+        windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
+        erosion: { water: p.water || 0, wind: p.wind || 0 },
+      };
       const wd = await drive(G.generate(p.seed, opt), (x) => {
         $('edBarFill').style.width = `${(x * 60).toFixed(1)}%`;
       });
       if (!edit) return;
+      const base = VB['gen/cover'].keep(wd);
       if (again) edApply(wd);
       else {
         edit.cover.clear();
@@ -170,14 +238,17 @@ function edRaise(again) {
       edit.p = p;
       edit.wd = wd;
       edit.painted = painted;
+      edit.base = base;
       edit.kept = kept;
       edit.sim = sim;
       edStale.clear();
       if (editorOpen()) await edShow(first);
+      edCommit();
     } catch (e) {
-      console.warn('The land could not be raised', e);
+      edBefore = null;
+      console.warn('The archipelago could not be generated', e);
       $('edMsg').hidden = false;
-      $('edMsg').textContent = 'This land could not be raised. Try another seed or other settings.';
+      $('edMsg').textContent = 'This archipelago could not be generated. Try another seed or other settings.';
       if (edit && !edit.wd) edit.p = null;
     }
     if (edit) edBusy(false);
@@ -205,6 +276,8 @@ function openEditor(msg) {
   loader.classList.add('done');
   $('edMsg').hidden = !msg;
   $('edMsg').textContent = msg || '';
+  edLeft = false;
+  $('landEdBack').hidden = true;
   if (!edit) {
     edit = {
       p: null,
@@ -215,13 +288,23 @@ function openEditor(msg) {
       deposit: new Map(),
       armed: false,
       places: [],
+      base: null,
       kept: null,
       sim: null,
     };
     if ($('edSeed').value)
       edEcho(); // the settings of an earlier visit
     else
-      edFill({ seed: choice.seed, cols: SIZES[ED.size][0], rows: SIZES[ED.size][1], land: ED.land, region: ED.region });
+      edFill({
+        seed: choice.seed,
+        cols: SIZES[ED.size][0],
+        rows: SIZES[ED.size][1],
+        land: ED.land,
+        region: ED.region,
+        air: ED.air,
+        height: ED.height,
+        windFrom: ED.windFrom,
+      });
   }
   edHoldBrush();
   edPaintedEcho();
@@ -241,8 +324,13 @@ function edPlay() {
     rows: p.rows,
     landFrac: p.land / 100,
     regionRadius: p.region,
+    erosion: { water: p.water || 0, wind: p.wind || 0 },
+    airLayer: p.air,
+    heightModel: p.height,
+    windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
     apply: edApply,
     places: edManual() ? edit.places.map((x) => ({ ...x })) : null,
+    week: edWeek(),
   });
 }
 // Main menu: the game kept aside comes back behind it; with none, the editor's world stays there.
@@ -250,6 +338,7 @@ function closeEditor() {
   if (!editorOpen() || (edit && edit.busy)) return;
   $('editor').hidden = true;
   document.body.classList.remove('editing');
+  edLeft = true; // the main menu's Back to editor, and its Esc, come back here
   sel = -1;
   hoverDirty = true;
   edHoldBrush();
@@ -258,6 +347,126 @@ function closeEditor() {
     if (aside && !editorOpen()) await restoreAside();
     if (!editorOpen() && $('genScreen').hidden && !building) showLanding();
   });
+}
+// ---- Esc ----
+// One rule for every tool of the editor (Kim, 16 Dec 2026): Esc puts down the tool that holds the map's presses (page/input's
+// mapBrush: a terrain brush, or a Settlement tool), a stroke or a road under way ending with it; with none held, Esc is the Main
+// menu, and on that menu Esc comes back here (page/input). True if a tool was put down.
+let edLeft = false; // the main menu was opened from the editor, which Back to editor and Esc on that menu reopen
+function edDropTool() {
+  if (edGhostDrop()) return true; // a ghost goes first, then its tool (Kim, 16 Dec)
+  if (!editorOpen() || !mapBrush) return false;
+  if (edAt) edStroke(0, 0, null); // a stroke under way ends as if the pointer were lifted
+  edBrush = null;
+  edPlace = null;
+  edWay = null;
+  edFrom = -1;
+  $('edPlaceMsg').hidden = true;
+  edHoldBrush();
+  edWays();
+  edSettleEcho();
+  return true;
+}
+// ---- Undo and Redo ----
+// A step is all that one press did: a stroke of the brush, a place laid (with whatever its laying took away or cleared), Clear
+// painted, Clear placed, Regenerate, a pass of erosion. What the editor holds is its parameters, what is painted and what is placed (the world is
+// raised and painted from them), so a step is kept as that state before it; Undo puts the state back, and Redo the one undone.
+const ED_STEPS = 200; // steps kept to undo
+const edUndos = [],
+  edRedos = [];
+let edBefore = null; // the state before the step under way
+const edState = () => ({
+  p: edit.p ? { ...edit.p } : null,
+  cover: new Map(edit.cover),
+  deposit: new Map(edit.deposit),
+  places: structuredClone(edit.places),
+});
+const edSameMap = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
+const edSameState = (a, b) =>
+  (a.p === b.p || edSameLand(a.p, b.p)) &&
+  edSameMap(a.cover, b.cover) &&
+  edSameMap(a.deposit, b.deposit) &&
+  JSON.stringify(a.places) === JSON.stringify(b.places);
+function edBegin() {
+  if (edit) edBefore = edState();
+}
+// The step under way is done: kept to undo if it changed anything, and what was undone can no longer be redone.
+function edCommit() {
+  const was = edBefore;
+  edBefore = null;
+  if (!was || !edit || edSameState(was, edState())) return;
+  edUndos.push(was);
+  if (edUndos.length > ED_STEPS) edUndos.shift();
+  edRedos.length = 0;
+  edUndoEcho();
+}
+function edUndoEcho() {
+  const busy = !edit || edit.busy || !edit.wd;
+  $('edUndo').toggleAttribute('disabled', busy || !edUndos.length);
+  $('edRedo').toggleAttribute('disabled', busy || !edRedos.length);
+}
+// Undo (back) or Redo: the state put back. Another land is raised again, with what was painted and placed on it; on the same land,
+// it is painted again from the land as raised, and what is placed laid again.
+function edStep(back) {
+  if (!edit || !edit.wd || edit.busy || w !== edit.wd) return;
+  const from = back ? edUndos : edRedos,
+    to = back ? edRedos : edUndos;
+  if (!from.length) return;
+  if (edAt) edStroke(0, 0, null);
+  edGhostDrop(); // a ghost shown on the state undone is none of the state put back
+  const s = from.pop(),
+    wd = edit.wd;
+  to.push(edState());
+  edBefore = null;
+  edit.armed = false;
+  $('edGo').textContent = 'Regenerate';
+  const tiles = new Set([...edit.cover.keys(), ...s.cover.keys()]),
+    deposits = edit.deposit.size + s.deposit.size > 0;
+  edit.cover = new Map(s.cover);
+  edit.deposit = new Map(s.deposit);
+  edit.places = structuredClone(s.places);
+  if (!edSameLand(s.p, edit.p)) {
+    edFill(s.p);
+    edRaise(s.p);
+    return;
+  }
+  if (edit.sim) edUnseat();
+  VB['gen/cover'].restore(wd, edit.base);
+  dropPaint(wd);
+  edApply(wd);
+  edit.kept = VB['gen/cover'].keep(wd);
+  for (const t of tiles) edStale.add(t);
+  if (deposits) {
+    groundFor = null;
+    drawGround();
+  }
+  edRelay().then(() => {
+    edFacts();
+    edPaintedEcho();
+    edEcho();
+    edUndoEcho();
+  });
+}
+// ---- erosion ----
+// The Terrain tool's Erosion: a press lays one more pass of running water (gen/climate erode) or of the seed's wind (windErode) on the
+// relief, and the land is raised again from it, with what is painted and placed laid on it as it is after a game. The passes are of the
+// land's parameters (edit.p water, wind): Play raises the same, and Regenerate begins again with none.
+function edErode(kind) {
+  if (!edit || !edit.wd || edit.busy || !edit.p) return;
+  if (edAt) edStroke(0, 0, null);
+  edBegin();
+  edRaise({ ...edit.p, [kind]: (edit.p[kind] || 0) + 1 });
+}
+function edErosionEcho() {
+  const p = edit && edit.p,
+    n = (k) => `${k} ${k === 1 ? 'pass' : 'passes'}`,
+    wa = (p && p.water) || 0,
+    wi = (p && p.wind) || 0;
+  $('edErosion').textContent =
+    wa + wi
+      ? [wa ? `Water: ${n(wa)}` : '', wi ? `Wind: ${n(wi)}` : ''].filter(Boolean).join(', ') + '.'
+      : 'Each press wears the land once more, and raises it again with what you painted and placed.';
+  for (const id of ['edWater', 'edWind']) $(id).toggleAttribute('disabled', !edit || edit.busy || !edit.wd);
 }
 // ---- the terrain brush ----
 // A brush lays a ground cover or a deposit on the land tiles under it, as the pointer is dragged over the map (page/input, mapBrush);
@@ -314,6 +523,7 @@ function edHoldBrush() {
     ground = !!held && held.deposit !== undefined;
   const placing = editorOpen() && edTool === 'settle' && edManual() && edPlace;
   mapBrush = held ? edStroke : placing ? edPlaceAt : null;
+  if (!placing) edGhostDrop(); // a ghost stands only while its place tool is held
   document.body.classList.toggle('brushing', !!held || !!placing);
   L.ground.visible = ground || groundOn;
   if (ground) {
@@ -355,6 +565,7 @@ function edStroke(sx, sy, first) {
   if (!edit || !edit.wd || edit.busy || w !== edit.wd || !edBrush) return;
   const wd = edit.wd;
   if (first === null) {
+    const had = edit.places.length; // what is placed stands again, on the land as it is now; a place left with no room is gone
     if (edStruck) {
       if (edBrush.deposit !== undefined) Geo.reveins(wd);
       edit.kept = VB['gen/cover'].keep(wd); // the land as painted, still with no run on it
@@ -363,18 +574,20 @@ function edStroke(sx, sy, first) {
       edPaintedEcho();
       edEcho();
     }
+    const struck = edStruck;
     edAt = null;
     edStruck = 0;
     edFar.clear();
-    const had = edit.places.length; // what is placed stands again, on the land as it is now; a place left with no room is gone
-    if (edManual() && had) {
+    if (struck && edManual() && had) {
       edRelay().then(() => {
         if (edit && edit.places.length < had)
           $('edBrushNote').textContent = 'What was placed there no longer had room, and was taken away.';
+        edCommit(); // the stroke, and the places it left with no room, are one step
       });
-    }
+    } else edCommit();
     return;
   }
+  if (first) edBegin();
   if (first && edit.sim) edUnseat(); // the land is painted with no run on it
   const [x, y] = toWorld(sx, sy),
     from = first || !edAt ? [x, y] : edAt,
@@ -426,11 +639,14 @@ function edApply(wd) {
 function dropEditor() {
   $('editor').hidden = true;
   document.body.classList.remove('editing');
+  edLeft = false;
+  $('landEdBack').hidden = true;
   edHoldBrush();
   edWayG.clear();
   if (edit) {
     edit.wd = null;
     edit.painted = null;
+    edit.base = null;
     edit.kept = null;
     edit.sim = null;
   }
@@ -459,9 +675,18 @@ $('edReset').addEventListener('click', () => {
     rows: SIZES[ED.size][1],
     land: ED.land,
     region: ED.region,
+    air: ED.air,
+    height: ED.height,
+    windFrom: ED.windFrom,
   });
+  edSetWeek(ED.start);
 });
 $('edPlay').addEventListener('click', () => edPlay());
+$('edUndo').addEventListener('click', () => edStep(true));
+$('edWater').addEventListener('click', () => edErode('water'));
+$('edWind').addEventListener('click', () => edErode('wind'));
+$('edRedo').addEventListener('click', () => edStep(false));
+$('landEdBack').addEventListener('click', () => openEditor());
 $('edTools').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tool]');
   if (b) edOpenTool(b.dataset.tool === edTool ? null : b.dataset.tool);
@@ -483,6 +708,7 @@ $('edBrushSize').addEventListener('input', edBrushList);
 // the land as it was raised: the same parameters once more, with nothing laid on it
 $('edUnpaint').addEventListener('click', () => {
   if (edit && !edit.busy && edit.p) {
+    edBegin();
     edit.cover.clear();
     edit.deposit.clear();
     edRaise(edit.p);

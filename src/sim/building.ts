@@ -243,8 +243,9 @@ function shelterRule(st: State, hh: Household, f: Farmstead, c: Cal, post: Post)
 // @state farmstead.shelter: absent or null on a farm with no shelter (its cottage roofed; a farm settled before VB-1666, whose booth
 //   staked or raised beside the house stays its roof, read as before, until its cottage is roofed); on a farm with no cottage yet
 //   (f.rung === 'shelter') the shelter of poles, bark and turf on its own house tile, as a booth is (BOOTH: its timber, hours, room and wear):
-//   {wood (loads brought, BOOTH.wood to raise it), done (hours of its raising, kept while the job is dropped), built (the game hour it was
-//   raised, null while it is being raised), cond, condAt (its condition at condAt, worn as a booth's: boothCondition)}. Written here
+//   {cleared (its ground cleared, the first step: BOOTH.clear hours of the job clearsite), wood (loads brought, BOOTH.wood to raise
+//   it), done (hours of its raising, kept while the job is dropped), built (the game hour it was raised, null while it is being
+//   raised), cond, condAt (its condition at condAt, worn as a booth's: boothCondition)}. Written here
 //   (stakeShelter, its timber's loads, the raising, raised again when worn to nothing) and by sim/cottageplan's roofOn, which takes it
 //   down when the cottage built on its tile has its roof. No entry of st.booths: those are the booths away from home (sim/journeys).
 const shelterStands = (st: State, f: Farmstead) =>
@@ -252,14 +253,14 @@ const shelterStands = (st: State, f: Farmstead) =>
 // The shelter of farm f is begun on its house tile (sim/camp placeFarmstead, sim/settle settleFarm, sim/scenarios landAlone): its
 // timber, then its raising, worked by its household (timberWork, shelterRule).
 function stakeShelter(st: State, f: Farmstead) {
-  f.shelter = { wood: 0, done: 0, built: null, cond: 1, condAt: st.t };
+  f.shelter = { cleared: false, wood: 0, done: 0, built: null, cond: 1, condAt: st.t };
   st.farmDirty.add(f.id);
   st.visualDirty = true;
 }
 // The shelter's timber site while it is being raised and lacks loads (as cottageTimber's), or null.
 function shelterTimber(st: State, f: Farmstead): TimberSite | null {
   const s = f.shelter;
-  if (!s || s.built !== null || f.household === null || Projects.lacks(s, BOOTH.wood) <= 0) return null;
+  if (!s || !s.cleared || s.built !== null || f.household === null || Projects.lacks(s, BOOTH.wood) <= 0) return null;
   const owner: OwnerRef = { type: 'household', id: f.household };
   return { key: `timber:f${f.id}`, site: s, need: BOOTH.wood, dest: f.house, owner, shelter: true };
 }
@@ -267,7 +268,13 @@ function shelterTimber(st: State, f: Farmstead): TimberSite | null {
 function shelterWork(st: State, hh: Household, f: Farmstead, post: Post) {
   const s = f.shelter;
   if (!s) return;
-  if (s.built !== null) Object.assign(s, { wood: 0, done: 0, built: null, cond: 1, condAt: st.t });
+  if (s.built !== null) Object.assign(s, { wood: 0, done: 0, built: null, cond: 1, condAt: st.t }); // its ground stays cleared
+  if (!s.cleared) {
+    // the ground cleared first (Kim, 15 Dec): then its timber is fetched (shelterTimber) and it is raised
+    const owner: OwnerRef = { type: 'household', id: hh.id };
+    post(`clearsite:f${f.id}`, f.house, { farm: f, shelter: true }, 'clearsite', owner);
+    return;
+  }
   if (Projects.lacks(s, BOOTH.wood) > 0) return;
   const key = `shelter:f${f.id}`;
   s.done = keptDone(st, key, BOOTH.hours, s.done);
@@ -291,8 +298,9 @@ function finishShelter(st: State, j: Job) {
 //   the household's), built (game hours), wood (loads lying at its tile, its fire), cond (0..1 at condAt), condAt}; st.boothSeq: the next
 //   id, never reused, taken when a booth is staked.
 // A booth staked and not yet raised is its maker's project plan (VB-1172; sim/projects, holder {type: 'pawn', id: the maker}): {...,
-//   what: 'booth', booth (the id it will stand under), tile, guests, steps: [{kind: 'timber', place: tile, hours: 0, timber: BOOTH.wood, wood (loads
-//   brought)}, {kind: 'booth', place: tile, hours: BOOTH.hours}]}: the wood, then the raising; the record is made when it is raised.
+//   what: 'booth', booth (the id it will stand under), tile, guests, steps: [{kind: 'clearsite', place: tile, hours: BOOTH.clear},
+//   {kind: 'timber', place: tile, hours: 0, timber: BOOTH.wood, wood (loads brought)}, {kind: 'booth', place: tile, hours: BOOTH.hours}]}:
+//   the ground cleared, the wood, then the raising; the record is made when it is raised.
 const boothAt = (st: State, tile: number | null) =>
   st.booths.length ? st.booths.find((b) => b.tile === tile) || null : null;
 // The booths staked and not yet raised: each a pawn's plan (few: a pawn's plans are its booths and a restoration). Allocates nothing.
@@ -361,6 +369,7 @@ function raiseBooth(st: State, id: number, tile: number, guests: number[] = []) 
       tile,
       guests: [...guests],
       steps: [
+        { kind: 'clearsite', place: tile, hours: BOOTH.clear }, // its ground cleared first (Kim, 15 Dec)
         { kind: 'timber', place: tile, hours: 0, timber: BOOTH.wood, wood: 0 },
         { kind: 'booth', place: tile, hours: BOOTH.hours },
       ],
@@ -384,6 +393,12 @@ function stakedWork(st: State, holder: unknown, at: unknown, c: Cal, post: Post)
       owner: OwnerRef = { type: 'household', id: hh.id },
       s = plan.steps[plan.open],
       shelter = roofless(st, hh); // the booth its household sleeps in, so far under the open sky: before other work (VB-1544)
+    if (s.kind === 'clearsite') {
+      const extra: Record<string, unknown> = { boothOf: p.id, boothId: plan.booth };
+      if (shelter) extra.shelter = true;
+      post(`clearsite:o${plan.booth}`, plan.tile, extra, 'clearsite', owner);
+      return;
+    }
     if (s.kind === 'timber') {
       const need = s.timber ?? 0;
       if (Projects.lacks(s, need) > 0) {
@@ -473,9 +488,24 @@ on('projectDropped', 'sim/building', (st: State, d) => {
   const p = st.pawns[plan.holder.id],
     owner = p.household === null ? plan.holder : { type: 'household', id: p.household };
   dropClaim(st, plan.tile, { type: 'pawn', id: plan.holder.id }); // its stake's claim goes with it
-  if (!(plan.steps[0].wood > 0)) return;
-  Lying.leave(st, 'leftTimber', (plan.steps[0].wood / ECON.woodPerTrip) * TRAVEL.load, plan.tile, owner);
+  const wood = boothWood(plan);
+  if (!(wood > 0)) return;
+  Lying.leave(st, 'leftTimber', (wood / ECON.woodPerTrip) * TRAVEL.load, plan.tile, owner);
 });
+// The loads of wood brought to a staked booth: its timber step's.
+const boothWood = (plan: ProjectPlan) => plan.steps.find((x) => x.kind === 'timber')?.wood ?? 0;
+// The ground of a booth or a shelter is cleared (the job clearsite): the booth's plan on to its timber, the shelter's mark set.
+function finishClearing(st: State, j: Job) {
+  if (j.boothId !== undefined) {
+    const plan = stakedId(st, j.boothId);
+    if (!plan || plan.holder.id !== j.boothOf || plan.steps[plan.open].kind !== 'clearsite') return;
+    emit(st, 'stepDone', { type: 'pawn', id: plan.holder.id, plan });
+  } else if (j.farm && j.farm.shelter) {
+    j.farm.shelter.cleared = true;
+    st.farmDirty.add(j.farm.id);
+  }
+  st.visualDirty = true; // the cleared ground drawn (page/settlement)
+}
 // A night's fire in booth b (VB-785): what its wood holds of `want`, taken (a booth's wood is its own, written only here and by the
 // raising); returns the amount burnt.
 function burnBooth(st: State, booth: Booth, want: number) {
@@ -497,7 +527,7 @@ function finishBooth(st: State, j: Job) {
     maker: plan.holder.id,
     guests: [...plan.guests],
     built: st.t,
-    wood: plan.steps[0].wood,
+    wood: boothWood(plan),
     cond: 1,
     condAt: st.t,
   };
@@ -841,6 +871,34 @@ const KINDS: Record<string, JobKind> = {
     ends: {
       draw: (st: State, j: Job) =>
         j.onSite || j.village === undefined ? j.site : pickWood(st, st.villages[j.village], j.dest ?? j.site, 0),
+    },
+  }),
+  // The ground of a booth or a farm's shelter cleared, the first step of its building (Kim, 15 Dec 2026): BOOTH.clear hours at its tile,
+  // posted by the booth's work (stakedWork) and the shelter's (shelterWork)
+  clearsite: kind({
+    words: {
+      verb: 'Clearing the ground',
+      go: 'Going to clear the ground',
+      name: 'Clear the ground',
+      label: 'Clear',
+    },
+    where: {
+      at: ['site'],
+      needs: [],
+      gives: [],
+      anim: 'hoe',
+    },
+    work: {
+      hours: BOOTH.clear,
+      hands: Infinity,
+      type: 'wood',
+      craft: 'building',
+    },
+    value: {
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (j.shelter ? U.shelter : U.other),
+    },
+    ends: {
+      done: finishClearing,
     },
   }),
   // A booth's raising (VB-784): BOOTH.hours at its tile once its wood lies there
@@ -1290,6 +1348,7 @@ jobs('sim/building', KINDS, {
   barnwalls: 290,
   barnroof: 300,
   timber: 310,
+  clearsite: 315,
   booth: 320,
   shelter: 330,
   boothwater: [340, ['island', 50]],

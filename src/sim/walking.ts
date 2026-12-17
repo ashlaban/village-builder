@@ -6,7 +6,7 @@ import { bfs, stepsTo } from './hex.ts';
 // chosen by, tile passability and cached reach by walking steps
 
 // @tunable TERRAIN: walking: the cost of crossing a tile by its biome, relative to meadow; a pawn walks at SPEED / cost
-// Houses and fields cost 1 whatever the biome under them; water and snowfields are closed, and so is a river but at a ford or bridge.
+// Houses and fields cost 1 whatever the biome under them; water and the tundra is closed, and so is a river but at a ford or bridge.
 // Each kind of ground has its own cost (Kim, 13 Nov; VB-439): sand and heather slow a walker a little, open pine wood and rough hill
 // ground three times as long as meadow, a thick broadleaf wood with no way through it four times, marsh and bare rock longer. Rough
 // ground is dear (Kim, 15 Nov; the journey scale, VB-444's plan, section 5; VB-780): the costs above heath were doubled from 1.6, 1.8,
@@ -21,7 +21,7 @@ const TERRAIN = {
   [B.FOREST]: 4,
   [B.MARSH]: 5,
   [B.MOUNTAIN]: 6,
-  [B.SNOW]: Infinity,
+  [B.TUNDRA]: Infinity,
   ford: 2,
   bridge: 1,
 };
@@ -95,7 +95,7 @@ const DISCOMFORT = {
 
 // ---- walking costs: a step costs the mean of the two tiles' costs and the slope between them, so a route costs the same both ways ----
 // Cost of walking across tile i, relative to meadow, on the ground of season `f` (GROUND's flags; 0 the summer's): the rule, which
-// tileCost reads compiled. Infinity where nobody walks (water, snowfields, a river away from its fords and
+// tileCost reads compiled. Infinity where nobody walks (water, tundra, a river away from its fords and
 // bridges, VB-112) and a house (w.dev 3): a walk starts or ends at a house and goes round the others, so the ways bend round
 // buildings (VB-402). Greens, fields and meadows cost 1. A worn tile is walked faster by its stage (VB-110), a field or meadow too,
 // and its wear takes away a share of what its ground costs above meadow (PATHS.clear, VB-439; not at a ford or on a bridge);

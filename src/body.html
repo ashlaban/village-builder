@@ -50,6 +50,14 @@
     <div class="ground-key reach-key panel" id="fertilityKey" role="group" aria-label="Key to fertility" hidden></div>
     <div class="ground-key reach-key panel" id="freshwaterKey" role="group" aria-label="Key to fresh water" hidden></div>
     <div class="ground-key band-key panel" id="woodlandKey" role="group" aria-label="Key to woodland" hidden></div>
+    <div class="ground-key band-key panel" id="biomemapKey" role="group" aria-label="Key to biomes" hidden></div>
+    <div class="ground-key band-key panel" id="edbasinsKey" role="group" aria-label="Key to basins" hidden></div>
+    <div class="ground-key band-key panel" id="edcoarseKey" role="group" aria-label="Key to coarse basins" hidden></div>
+    <div class="ground-key band-key panel" id="edheightKey" role="group" aria-label="Key to height" hidden></div>
+    <div class="ground-key band-key panel" id="edwindKey" role="group" aria-label="Key to wind" hidden></div>
+    <div class="ground-key band-key panel" id="edpressKey" role="group" aria-label="Key to air pressure" hidden></div>
+    <div class="ground-key band-key panel" id="edrainKey" role="group" aria-label="Key to rain" hidden></div>
+    <div class="ground-key band-key panel" id="edtempKey" role="group" aria-label="Key to temperature" hidden></div>
     <div class="ground-key band-key panel" id="wildfoodKey" role="group" aria-label="Key to wild food" hidden></div>
     <div class="ground-key reach-key panel" id="grazingKey" role="group" aria-label="Key to grazing pressure" hidden></div>
     <div class="ground-key reach-key panel" id="yieldKey" role="group" aria-label="Key to yield" hidden></div>
@@ -90,6 +98,7 @@
     <button id="landLoad" type="button">Load archipelago</button>
     <button id="landGuide" type="button">Guide<small>What can be done, where, with what</small></button>
     <button id="landOptions" type="button">Options<small>The look of the interface</small></button>
+    <button id="landEdBack" type="button" hidden>Back to editor</button>
     <button id="landBack" type="button" hidden>Back to game</button>
     <p class="gen-docs" id="genDocs"><a href="docs/roadmap.html" target="_blank" rel="noopener">Roadmap</a> ·
       <a href="docs/usage.html" target="_blank" rel="noopener">Token use</a> ·
@@ -103,7 +112,7 @@
 </div>
 
 <!-- The start (VB-340; design.md, Starting a game): the scenarios as cards; the chosen one on the showcase island, seen through the frame,
-     with its callouts; who starts and the story archetypes; size, seed and Raise the land in the bar; Main menu at the top right, and no Back -->
+     with its callouts; who starts and the story archetypes; size, seed and Generate archipelago in the bar; Main menu at the top right, and no Back -->
 <div class="genscreen start" id="genScreen" hidden>
   <button id="genMenu" type="button" class="icon-btn corner-menu" data-icon="menu" aria-label="Main menu" aria-keyshortcuts="Escape"></button>
   <form class="start-sheet" id="genForm" autocomplete="off" aria-labelledby="startTitle">
@@ -130,12 +139,12 @@
         <div class="who-starts" id="startWho"></div>
         <h3>Story archetypes</h3>
         <div id="startStories"></div>
-        <p class="hint">Point at one, or tap it, to see who they are. You choose a person once the land is raised.</p>
+        <p class="hint">Point at one, or tap it, to see who they are. You choose a person once the archipelago is generated.</p>
         <p class="hint sug-note"><svg class="ico sug" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path
           d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8z" fill="currentColor"/></svg>Suggested by the scenario</p>
       </section>
     </div>
-    <!-- one bar; on a phone two: the choices lie at the page's end, and only Back and Raise the land stay at the screen's foot -->
+    <!-- one bar; on a phone two: the choices lie at the page's end, and only Back and Generate archipelago stay at the screen's foot -->
     <div class="panel start-bar">
       <div class="panel start-opts">
       <label>Map size
@@ -158,7 +167,7 @@
       <div class="panel start-acts">
       <p class="err" id="genMsg" role="alert" hidden></p>
       <span class="grow"></span>
-      <button class="primary" id="genGo" type="submit">Raise the land</button>
+      <button class="primary" id="genGo" type="submit">Generate archipelago</button>
       </div>
     </div>
   </form>
@@ -169,7 +178,7 @@
      the top right. Regenerate raises the land again from the parameters; Play starts a game on the world as it is shown. -->
 <div class="editor" id="editor" hidden>
   <div class="panel editor-top">
-    <div class="ed-name"><strong id="edName">Archipelago editor</strong><span id="edMeta">No land raised yet</span></div>
+    <div class="ed-name"><strong id="edName">Archipelago editor</strong><span id="edMeta">No archipelago generated yet</span></div>
     <div class="ed-tools" id="edTools" role="group" aria-label="Editor tools">
       <button type="button" data-tool="gen" aria-pressed="true" aria-controls="edGen">Generation</button>
       <button type="button" data-tool="terrain" aria-pressed="false" aria-controls="edTerrain">Terrain</button>
@@ -177,6 +186,8 @@
     </div>
   </div>
   <div class="panel editor-corner">
+    <button id="edUndo" type="button" class="icon-btn" data-icon="undo" aria-keyshortcuts="Control+Z" aria-label="Undo" title="Undo (Ctrl+Z)" disabled></button>
+    <button id="edRedo" type="button" class="icon-btn" data-icon="redo" aria-keyshortcuts="Control+Shift+Z" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled></button>
     <button class="primary" id="edPlay" type="button">Play</button>
     <button id="edMenu" type="button" class="icon-btn" data-icon="menu" aria-keyshortcuts="Escape" aria-label="Main menu" title="Main menu (Esc)"></button>
   </div>
@@ -214,6 +225,26 @@
           <input id="edRegion" type="range" min="4" max="12" step="1"></label>
         <p class="hint">The hexagonal patches the land is divided into: few and wide, or many and small.</p>
       </fieldset>
+      <fieldset>
+        <legend>Relief</legend>
+        <label>Height model<select id="edHeight">
+          <option value="provinces">Provinces (mountains to 350 m)</option>
+          <option value="noise">Noise (hills to 120 m)</option>
+        </select></label>
+        <p class="hint">Noise raises the land from one field and names the highest tenth mountains. Provinces lays out plains, uplands and mountain ranges first, each with heights of its own.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Wind</legend>
+        <label>Blows from<select id="edWindFrom"><option value="">The seed's own</option><option value="0">North</option><option value="45">North-east</option><option value="90">East</option><option value="135">South-east</option><option value="180">South</option><option value="225">South-west</option><option value="270">West</option><option value="315">North-west</option></select></label>
+        <label class="ed-range"><span>Air layer<output id="edAirOut" for="edAir"></output></span>
+          <input id="edAir" type="range" min="100" max="1000" step="50"></label>
+        <p class="hint">How deep the air the wind crosses the land in: land as high stops the wind and it goes round; lower hills bend and quicken it. 150 m (the default) is calm, cold air; some 600 m a windy day.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Start date</legend>
+        <select id="edStart" aria-label="Start date"></select>
+        <p class="hint">The week of the year the game begins in. The land is shown as a normal year has it then: snow, ice and the leaves' colour.</p>
+      </fieldset>
       <fieldset class="ed-facts" id="edFacts" hidden>
         <legend>This world</legend>
         <div class="ed-biomes" id="edBiomes" role="img"></div>
@@ -238,6 +269,11 @@
         <legend>Brush size</legend>
         <label class="ed-range"><span>Across<output id="edBrushOut" for="edBrushSize"></output></span>
           <input id="edBrushSize" type="range" min="0" max="4" step="1" value="0"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Erosion</legend>
+        <div class="ed-acts"><button type="button" id="edWater">Water</button><button type="button" id="edWind">Wind</button></div>
+        <p class="hint" id="edErosion"></p>
       </fieldset>
       <fieldset>
         <legend>Painted</legend>
@@ -282,6 +318,8 @@
             <option value="servant">A servant</option></select></label>
         </div>
         <p class="hint" id="edPlaceNote"></p>
+        <div class="ed-acts" id="edGhostRow" hidden><button type="button" id="edGhostPlace">Place</button>
+          <button type="button" id="edGhostCancel">Cancel</button></div>
         <p class="err" id="edPlaceMsg" role="alert" hidden></p>
       </fieldset>
       <fieldset id="edPlacedBox" hidden>
@@ -323,7 +361,7 @@
 
 <div class="loader" id="loader">
   <div>
-    <p id="loadText" class="head">Raising the land</p>
+    <p id="loadText" class="head">Generating the archipelago</p>
     <div class="bar"><i id="loadBar"></i></div>
   </div>
 </div>

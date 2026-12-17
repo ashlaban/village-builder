@@ -3,7 +3,7 @@ import type { World, Farmstead } from '../types.ts';
 import { SETTLE } from './rules.ts';
 import type { TESTBED as TestbedRule } from './rules.ts';
 import type { settlementGenerator } from './layout.ts';
-import { openGround as farmable } from './crops.ts';
+import { openGround as farmable, clearable } from './crops.ts';
 import { hexSteps, bfs } from './hex.ts';
 import { walkable } from './walking.ts';
 import { nextTo, placeFields, loneVillage, farmIn, fieldOn } from './layout.ts';
@@ -18,7 +18,7 @@ type Gen = ReturnType<typeof settlementGenerator>;
 // farmable, taken, ground kept open) or finds no fields.
 function farmAt(w: World, gen: Gen, house: number) {
   const { used, farmsteads, villages, fieldsAt, yards } = gen;
-  if (!farmable(w, house) || used.has(house) || yards.has(house)) return null;
+  if (!clearable(w, house) || used.has(house) || yards.has(house)) return null;
   let v = null,
     vd = SETTLE.centreApart + 1;
   for (const u of villages) {
@@ -29,7 +29,7 @@ function farmAt(w: World, gen: Gen, house: number) {
     }
   }
   // its fields by the gate it will have, toward its village's centre (VB-1951), as the generator places them
-  const fields = placeFields(w, used, house, 3, yards, null, false, v ? v.center : house);
+  const fields = placeFields(w, used, house, 3, yards, null, true, v ? v.center : house);
   if (!fields) return null;
   if (!v) {
     v = loneVillage(gen.rand, villages, house);
@@ -67,7 +67,7 @@ function greenAt(w: World, gen: Gen, tile: number) {
 // A field on this very tile: of the farm whose house is nearest, within HAND_REACH steps. False where the tile cannot be a field (not
 // farmable, taken, a yard) or no farm is near enough.
 function fieldAt(w: World, gen: Gen, tile: number) {
-  if (!farmable(w, tile) || gen.used.has(tile) || gen.yards.has(tile)) return false;
+  if (!clearable(w, tile) || gen.used.has(tile) || gen.yards.has(tile)) return false;
   let f = null,
     fd = HAND_REACH + 1;
   for (const g of gen.farmsteads) {

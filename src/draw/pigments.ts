@@ -18,7 +18,7 @@ const PIGMENTS: (Pigment | null)[] = [
   { c: [150, 168, 122], c2: [160, 170, 118], shade: 0.4 },
   { c: [200, 190, 130], c2: [206, 182, 132], shade: 1.1 },
   { c: [196, 184, 166], c2: [184, 170, 156], shade: 1.1 },
-  { c: [240, 236, 222], c2: [228, 226, 216], shade: 1.1 },
+  { c: [176, 172, 138], c2: [164, 158, 132], shade: 1.1 }, // tundra: lichen and dwarf shrub on bare fell (Kim, 16 Dec); snow only in winter
 ];
 const SEA = [
     [158, 190, 178],

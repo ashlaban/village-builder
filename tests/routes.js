@@ -93,15 +93,15 @@ const grid = (COLS, ROWS) => {
     q.some((t) => w.biome[t] === B.HILLS) && q.length - 1 === straight,
     'a hill line with no way round is crossed straight',
   );
-  // snowfields are closed: a wall of snow with one gap is passed only through the gap
+  // the tundra is closed: a wall of snow with one gap is passed only through the gap
   w.biome.fill(B.MEADOW);
-  for (let r = 0; r < 30; r++) if (r !== 25) w.biome[at(14, r)] = B.SNOW;
+  for (let r = 0; r < 30; r++) if (r !== 25) w.biome[at(14, r)] = B.TUNDRA;
   const s = findRoute(w, from, to);
   check(
-    s && !s.some((t) => w.biome[t] === B.SNOW) && s.includes(at(14, 25)),
-    'snowfields are never crossed; the gap is taken',
+    s && !s.some((t) => w.biome[t] === B.TUNDRA) && s.includes(at(14, 25)),
+    'the tundra is never crossed; the gap is taken',
   );
-  w.biome[at(14, 25)] = B.SNOW;
+  w.biome[at(14, 25)] = B.TUNDRA;
   check(findRoute(w, from, to) === null, 'no route through a closed wall of snow');
   // a tile's cost changes: at the end of the day the cache is emptied, so no route is served from before the change (VB-236)
   w.biome.fill(B.MEADOW);

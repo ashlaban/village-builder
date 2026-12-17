@@ -139,8 +139,9 @@ for (const grain of [0, 5000]) {
   }
 }
 // 3. A lone holder and the first heir of another farm of her village: they live on her farm, and he remains in line for his own if it is larger.
+// At seed 1 (7 before the erosion ran down the steepest way, 17 Dec, and left no such heir there).
 {
-  const st = Sim.seed(world(7), 7, 'populous');
+  const st = Sim.seed(world(1), 1, 'populous');
   st.naturalDeaths = false;
   const vOf = (p) => R.settlementIdOf(st, p);
   let b = null,

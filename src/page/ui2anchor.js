@@ -1,14 +1,20 @@
 // @sys page/ui2anchor: info panels anchored in the world (Kim), unfolded from the stores, the farmstead or a green
 // ======== panels anchored in the world ========
 // The first step towards panels that live on the map rather than in sheets (Kim: sheets are not the main way to convey info).
-// ui.panel = {kind: 'stores' | 'farm' | 'green' | 'occ', tile, over (the id of the mark it unfolds from, or null: from the hex itself), id
+// ui.panel = {kind: 'stores' | 'farm' | 'green' | 'occ' | 'up' | 'crop', tile, over (the id of the mark it unfolds from, or null: from the hex itself), id
 // (the village's, for a green)}, or null. Page state only, never saved. Its contents are icons with a number; each chip's words are a
 // tap on it away (slot ui.ainfo, page/ui2land factChips). page/ui2 u2Place puts it above its anchor, unclamped: it moves with the map
 // and leaves the screen with its anchor.
-// What a tap on the map opens here, or null: the stores' gauges (a mark), the farmstead's hex, a village green's hex.
+// What a tap on the map opens here, or null: the stores' gauges (a mark), the build-up sign, a field's crop mark, the farmstead's hex,
+// a village green's hex.
+/** @returns {typeof ui.panel} */
 function anchorTarget(pin, i, f) {
   if (ui.bmode) return null; // in the build mode a tap on the farmstead opens its construction ring (page/ui2bmode)
   if (pin && pin.mark === 'house') return { kind: 'stores', tile: f.house, over: 'house', down: true }; // under the gauges, off the farmstead (Kim)
+  // the build-up sign beside the house: what can follow, a small panel of its own over the sign (Kim, 15 Dec: its own response)
+  if (pin && pin.mark === 'up') return { kind: 'up', tile: f.house, over: 'up' };
+  // a field's crop mark: the crop, where the field is in its rotation, and the crops it may take next (Kim, 15 Dec)
+  if (pin && /^f\d+$/.test(pin.mark)) return { kind: 'crop', tile: pin.tile, over: pin.mark, id: +pin.mark.slice(1) };
   if (pin && pin.mark.startsWith('occ')) return { kind: 'occ', tile: pin.tile, over: pin.mark, id: +pin.mark.slice(3) }; // a gathering's mark (page/ui2occ)
   if (pin) return null; // another mark: its tile's callout, as before
   // the farmstead's hex: its place panel and act ring (page/ui2land placeView), with the farm's chips (Kim, 2 Dec: one panel, not two)
@@ -22,7 +28,7 @@ function anchorTap(pin, i, f) {
     cur = ui.panel;
   if (!t && !cur) return false;
   ui.panel = !t || (cur && cur.kind === t.kind && cur.tile === t.tile) ? null : t; // the same again, or elsewhere: shut
-  ui.ainfo = null;
+  ui.ainfo = ui.yard = null;
   ui.at = -1; // one thing open on the map at a time
   ui.swap = null;
   ui.band = null;
@@ -73,7 +79,11 @@ function anchorMark(hh, f) {
         ? anchorFarm(hh, f)
         : P.kind === 'occ'
           ? anchorOcc(P.id)
-          : anchorGreen(st.villages[P.id]);
+          : P.kind === 'up'
+            ? anchorUp(f)
+            : P.kind === 'crop'
+              ? anchorCrop(f, P.id)
+              : anchorGreen(st.villages[P.id]);
   if (!body) {
     ui.panel = null;
     return null;
@@ -95,6 +105,32 @@ function anchorMark(hh, f) {
     cls: `u2-anch ${P.kind}${P.down ? ' down' : ''}`,
     anchor: { over: P.over, down: !!P.down },
     html,
+  };
+}
+// The build-up sign's panel: the yard ladder (page/ui2build), a building's card with its Build when one is tapped, or null once the
+// farm has no farmstead view (a camp).
+function anchorUp(f) {
+  const h = ladderHTML(f, 'ainfo', true);
+  return h ? { title: 'Build up', html: `<div class="u2-ladder">${h}</div>` } : null;
+}
+// A field's crop mark's panel: the field's rows (its crop, work, rotation, ripening and yield: page/ui2place placeField) and the crops
+// it may take, one tap each (the ring's own crop acts, page/ui2land cropActs: Plant puts the field's Plant task in the plan, Rest a
+// year's rest); null once the field is gone.
+function anchorCrop(f, k) {
+  const fd = f.fields[k];
+  if (!fd) return null;
+  const facts = [],
+    acts = cropActs(fd.tile, facts),
+    btns = acts
+      .map(
+        (a) =>
+          `<button type="button" class="u2-chip${a.plan ? ' go' : ''}" ${actAttrs(a)}>${a.icon}<span>${esc(a.label)}</span></button>`,
+      )
+      .join('');
+  return {
+    title: fieldName(fd),
+    facts,
+    extra: placeField(fd) + (btns ? `<div class="u2-facts u2-crops">${btns}</div>` : ''),
   };
 }
 // The household's stores, one table for every view of them (the stores panel, the house's words): the good's key in Sim.supplyOutlook,
@@ -157,7 +193,7 @@ function anchorStores(hh) {
 }
 // The goods of the stores the rows above already count (the food's and the fuel's), and the names of the others where the good's own
 // word is not one (page/goodicons draws each it has; the rest the tile's).
-const STORE_COUNTED = new Set(['hay', 'meals', 'flour', 'wood', 'peat', 'fish']),
+const STORE_COUNTED = new Set(['hay', 'meals', 'flour', 'wood', 'peat', 'rackFish']),
   STORE_NAMES = { bogOre: 'Bog ore', hide: 'Hides', pot: 'Pots', whetstone: 'Whetstones', poles: 'Fence poles' };
 // A good's amount a button (Kim): a tap unfolds what it is now and what it is to become. Now: what is in store, food kind by kind
 // as the outlook counts it (sim/outlook food: the grain above the seed, flour, meals, sheaves, the larder; the rest of its count fresh
@@ -445,11 +481,25 @@ function feedLines(c) {
 // the hay unit, as the Yield overlay reads it).
 function farmLandRows(f) {
   const go = (t, name) =>
-      `<button type="button" class="u2-ago" data-hud="gotile" data-tile="${t}" aria-label="${esc(`${name}: go to its tile`)}" ` +
+      `<button type="button" class="u2-ago" data-hud="gotile" data-tile="${t}" aria-label="Go to its tile" ` +
       `title="Go to its tile">${actIcon('target')}</button>`,
-    row = (t, icon, name, val) =>
-      `<li class="u2-aland"><span class="u2-aico">${go(t, name)}</span><span>${icon}${esc(name)}</span>` +
-      `<span class="u2-anum">${val}</span></li>`;
+    // a field's name a button: its tap unfolds the field's rotation under it (Kim, 15 Dec: the crop name is where its rotation lives),
+    // the courses in order with this year's boxed and the next sowing, as the field's own panel shows them (page/ui2place rotationRows)
+    named = (fd, icon, name) => {
+      const k = `r${fd.tile}`,
+        open = ui.rk === k,
+        FV = open && Sim.fieldView ? Sim.fieldView(st, fd.tile) : null,
+        one = FV && FV.courses.length <= 1 ? placeRow(actIcon('round'), cap(FV.label || 'One crop'), icon) : '', // one course: its name
+        rows = open ? one + rotationRows(fd) || placeRow(actIcon('round'), 'One crop', icon) : '';
+      return (
+        `<span class="u2-arotwrap"><button type="button" class="u2-acrop" data-hud="pinfo" data-slot="rk" data-k="${k}" ` +
+        `aria-pressed="${open}" aria-label="${esc(`${name}: its rotation`)}" title="Its rotation">${icon}${esc(name)}</button>` +
+        (open ? `<div class="u2-abody down u2-arecp u2-arot"><ul class="u2-alist u2-aplace">${rows}</ul></div>` : '') +
+        '</span>'
+      );
+    },
+    row = (t, label, val) =>
+      `<li class="u2-aland"><span class="u2-aico">${go(t, '')}</span>${label}<span class="u2-anum">${val}</span></li>`;
   let rows = '';
   for (const fd of f.fields) {
     const C = VB['sim/crops'].CROPS[fd.crop],
@@ -459,8 +509,7 @@ function farmLandRows(f) {
       R = grows ? fieldReckoning(fd) : null;
     rows += row(
       fd.tile,
-      crop ? u2CropIcon(fd.crop) : goodIcon('fallow'),
-      name,
+      named(fd, crop ? u2CropIcon(fd.crop) : goodIcon('fallow'), name),
       R
         ? rkNum(`f${fd.tile}`, `<b>${R.total}</b>${goodIcon('meals')}`, `Expected: about ${R.total} rations`, R.lines)
         : '<span class="u2-asoon">–</span>',
@@ -473,8 +522,7 @@ function farmLandRows(f) {
       u = `<i class="u2-unit">${goodIcon('hay')}</i>`;
     rows += row(
       m.tile,
-      goodIcon('hay'),
-      'Hay',
+      `<span>${goodIcon('hay')}Hay</span>`,
       rkNum(`m${m.tile}`, `<b>${end}</b>${goodIcon('hay')}`, `About ${end} of hay by the season's end`, [
         [goodIcon('meadow'), 'Standing now', `${now}${u}`],
         [actIcon('wait'), 'Grows yet', `+${Math.max(0, end - now)}${u}`],
