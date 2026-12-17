@@ -49,7 +49,13 @@ const BARN = (f) => ({
 
 // The heirs' first household with two fields or more, on spring day 1, in the sowing window, with no land project of its own and none to
 // come (one project a household), and 100 loads of wood: 40 for the barn and 60 for the fire.
+// each scene starts on world7's ground as generated: a scene's digging is undone (sim/dig makes w.dugDay and depositFull at the first
+// dig), since the next scene's clock starts again at day 1 and a later dug day would be out of place
+const left7 = world7.depositLeft.slice();
 function scene() {
+  world7.depositLeft.set(left7);
+  delete world7.dugDay;
+  delete world7.depositFull;
   const st = Sim.seed(world7, 7, 'heirs', null, { spring: true }),
     hh = st.households.find((h) => st.farmsteads[h.farmstead].fields.length >= 2),
     f = st.farmsteads[hh.farmstead];

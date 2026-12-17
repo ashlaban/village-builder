@@ -428,9 +428,12 @@ function rampFill(g, v, lo, hi, ramp, alpha) {
 }
 
 // ---- the wind and the rain ----
-// The seed's prevailing wind (w.wind, gen/climate: one way for the whole map, Kim 11 Nov) as arrows on a lattice of every WIND.every-th
-// tile, over its wind shadow: w.shelter, 0 in the full wind to 1 in the deep lee of the hills (gen/climate; Kim, 16 Dec 2026, built in
-// its own thread), each land tile labelled with it, 0 to 100. A world raised before there was a shelter shows the arrows alone.
+// The prevailing wind over the relief (w.flow, gen/climate airflow: the seed's wind, w.wind, bent and slowed or quickened by the land;
+// Kim, 16 Dec 2026) as arrows on a lattice of every WIND.every-th tile, as long as the wind is strong, over its wind shadow: w.shelter,
+// 0 in the full wind to 1 in the deep lee of the hills, each land tile labelled with it, 0 to 100. A world raised before there was a
+// flow shows the seed's wind, and one before a shelter the arrows alone.
+// The Air pressure overlay: w.pressure, the pressure the land makes in the wind against the open wind, higher (red) where the air is
+// slowed in front of a hill, lower (blue) where it speeds over a crest or through a gap; each tile's label in pascal (100 Pa = 1 hPa).
 // The Rain overlay: the rain the wind leaves on the land (w.rain, 0 to 1). Air takes up water over the sea and drops it as the ground
 // rises, less where it falls (CLIMATE.lee), so the lee of the hills is dry: the rain shadow. Each land tile's label is its rain, 0 to 100.
 const RAIN_RAMP = [
@@ -480,12 +483,18 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon)
     }
     if (v) rampFill(g, (i) => (w.water[i] ? null : v[i]), 0, hi, ramp, WIND.alpha);
     if (arrows) {
-      const [ux, uy] = w.wind,
-        len = w.HW * 1.6,
+      const L = w.HW * 1.6,
         head = w.HW * 0.45;
       for (let r = 1; r < w.ROWS; r += WIND.every)
         for (let c = (r / WIND.every) % 2 ? WIND.every / 2 : 0; c < w.COLS; c += WIND.every) {
           const i = r * w.COLS + c,
+            fx = w.flow ? w.flow[2 * i] : w.wind[0],
+            fy = w.flow ? w.flow[2 * i + 1] : w.wind[1],
+            sp = Math.hypot(fx, fy);
+          if (sp < 0.05) continue; // land that stops the air
+          const ux = fx / sp,
+            uy = fy / sp,
+            len = L * Math.min(2, sp),
             tx = w.hx[i] + (ux * len) / 2,
             ty = w.hy[i] + (uy * len) / 2;
           ar.moveTo(w.hx[i] - (ux * len) / 2, w.hy[i] - (uy * len) / 2).lineTo(tx, ty);
@@ -544,11 +553,91 @@ windLens(
   true,
   (has) =>
     has
-      ? `The prevailing wind blows from the ${windFrom(w.wind)}. 0 is the full wind, 100 the deep lee. Label: the tile\u2019s shelter.`
+      ? `The prevailing wind blows from the ${windFrom(w.wind)}` +
+        (w.airLayer
+          ? `, in an air layer ${w.airLayer} m deep: land that high stops it, and lower hills bend and quicken it`
+          : '') +
+        '. Arrows: the wind, longer where it is stronger. 0 is the full wind, 100 the deep lee. Label: the tile\u2019s shelter.'
       : `The prevailing wind blows from the ${windFrom(w.wind)}. This land has no wind shadow reckoned yet.`,
   ['strong', 'fresh', 'light', 'sheltered', 'lee'],
   'wind',
 );
+
+// ---- the air pressure ----
+const PRESS_RAMP = [
+  { at: 0, c: [33, 102, 172] },
+  { at: 0.5, c: [247, 247, 247] },
+  { at: 1, c: [178, 24, 43] },
+];
+(function pressureLens() {
+  const layer = L.edpress,
+    keyEl = $('edpressKey');
+  let g = null,
+    on = false,
+    of = null,
+    labels = null,
+    span = 1;
+  // the tint spans the 99th percentile of the pressure's size on the map, in Pa, at least 1
+  function draw() {
+    if (!w || of === w) return;
+    of = w;
+    if (!g) {
+      g = new PIXI.Graphics();
+      layer.addChild(g);
+      labels = tileLabels(layer);
+    }
+    g.clear();
+    const p = w.pressure;
+    if (p) {
+      const a = Array.from(p, (x) => Math.abs(x * 100)).sort((x, y) => x - y);
+      span = Math.max(1, a[Math.floor(0.99 * (a.length - 1))]);
+      rampFill(g, (i) => p[i] * 100, -span, span, PRESS_RAMP, WIND.alpha);
+    }
+    const rows = [-span, -span / 2, 0, span / 2, span].map((x) =>
+      bandKeyRow(
+        'rock',
+        toHex(rampColour(PRESS_RAMP, 0.5 + x / (2 * span))),
+        `<b>${x > 0 ? '+' : ''}${Math.round(x)}</b>`,
+      ),
+    );
+    keyEl.innerHTML =
+      '<h2 class="menu-label">Air pressure, Pa</h2><ul>' +
+      (p ? rows.join('') : '') +
+      '</ul><p>' +
+      (p
+        ? `Against the open wind from the ${windFrom(w.wind)}: higher where the air is slowed in front of a hill, ` +
+          'lower where it speeds over a crest or through a gap. 100 Pa is 1 hPa. Label: the tile\u2019s pressure.'
+        : 'This land has no air pressure reckoned yet.') +
+      '</p>';
+  }
+  const label = (i) => {
+    const x = Math.round(w.pressure[i] * 100);
+    return x > 0 ? `+${x}` : String(x);
+  };
+  registerOverlay({
+    id: 'edpress',
+    name: 'Air pressure',
+    icon: 'wind',
+    group: 'nature',
+    set(x) {
+      on = x;
+      layer.visible = x;
+      if (x) draw();
+      else if (labels) labels.clear();
+    },
+    refresh() {
+      if (on && labels && w.pressure) labels.lay(label, 'edpress');
+    },
+    reset() {
+      of = null;
+      if (g) g.clear();
+      if (labels) labels.clear();
+      if (on) draw();
+    },
+    layer,
+    keyEl,
+  });
+})();
 windLens(
   'edrain',
   'Rain',

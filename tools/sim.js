@@ -142,12 +142,12 @@ function plain(v, seen = new Map(), where = '$') {
 }
 
 const lat = opt('lat', null); // VB-807: the world's latitude (57, 59 the middle world, 62, 65); a loaded run keeps its save's
-// the probe island is tests/lib/probe.js's, at its open cover (VB-780)
+// the probe island is tests/lib/probe.js's, at its open cover (VB-780) and its noise height model
 const it = G.generate(seedNum, {
   cols: SIZES[map][0],
   rows: SIZES[map][1],
   ...(lat !== null ? { lat: +lat } : {}),
-  ...(map === 'probe' ? { cover: require('../tests/lib/probe.js').OPEN } : {}),
+  ...(map === 'probe' ? { cover: require('../tests/lib/probe.js').OPEN, heightModel: 'noise' } : {}),
 });
 let r;
 while (!(r = it.next()).done);
