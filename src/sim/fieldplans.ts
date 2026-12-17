@@ -4,7 +4,7 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { ECON, FIELDS, SPEED, cal, YEAR_DAYS } from './rules.ts';
 import * as Land from './land.ts';
-import { CROPS, ROTATIONS, GROUND, SOIL, farmable, fertility, wetLoss, landFactor } from './crops.ts';
+import { CROPS, ROTATIONS, groundClear, SOIL, farmable, fertility, wetLoss, landFactor } from './crops.ts';
 import { targetOf } from './steps.ts';
 import { bfs } from './hex.ts';
 import { walkable } from './walking.ts';
@@ -136,11 +136,11 @@ function fieldToLetGo(st: State, plan: HouseholdPlan, f: Farmstead, hh: Househol
       best = fd;
   return best;
 }
-// Hours of clearing a tile: brush, plus its ground (GROUND.clear), the stones in proportion and the scrub grown on it (sim/spread, VB-091).
+// Hours of clearing a tile: brush, plus its ground (sim/crops groundClear), the stones in proportion and the scrub grown on it (sim/spread, VB-091).
 // A wood's trees are no part of it: they are felled and grubbed as steps of their own, before the clearing (fieldProject, VB-1525).
 const clearHours = (st: Pick<State, 'w'>, tile: number) =>
   SCRUB_HOURS +
-  (GROUND[st.w.biome[tile]]?.clear ?? 0) +
+  groundClear(st.w, tile) +
   (STONE_HOURS * st.w.stones[tile]) / 255 +
   (wooded(st.w, tile) ? 0 : scrubHours(st, tile));
 // Hours of felling and grubbing a tile before its clearing, as a plot's are (sim/expansion's stepHours): a wood's, none elsewhere.
@@ -188,7 +188,7 @@ function siteTerms() {
 }
 // A site's score, d walking steps from the house: its grain a year (fertility less its wetness, undrained: VB-721; the soil it would
 // start at) for each hour a year it costs (the crop's work, the making over SITE.years, the walk). The making: a wood's felling and
-// grubbing (woodHours), the clearing with its ground's term (clearHours, GROUND.clear) and the breaking, less the worth of a wood's
+// grubbing (woodHours), the clearing with its ground's term (clearHours, groundClear) and the breaking, less the worth of a wood's
 // timber in hours (SITE.wood, VB-1525), at least nothing. Allocates nothing.
 const makingHours = (st: Pick<State, 'w'>, t: number) =>
   Math.max(0, woodHours(st.w, t) + clearHours(st, t) + BREAK_HOURS - SITE.wood * woodOn(st.w, t));

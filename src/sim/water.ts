@@ -5,7 +5,7 @@ import { good, FRESH, FRESHES, WELL, NO_WELL, BANDS, band, bandHours, bandMid, s
 import { minHeap } from '../gen/rivers.ts';
 import { SPEED, TRAVEL, YEAR, YEAR_DAYS, WORK, SETTLE } from './rules.ts';
 import { hexSteps } from './hex.ts';
-import { TERRAIN, slopeFactor, stepCost, through } from './walking.ts';
+import { TERRAIN, terrainCost, slopeFactor, stepCost, through } from './walking.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -27,10 +27,10 @@ const yearOf = (t: number) => Math.floor(t / YEAR);
 // cart, those a trip with a cart's barrel covers; fill, the hours of filling the barrel.
 const WATER = { search: 8, marshShy: 0.5, draw: 0.1, hand: 6, child: 3, cart: 18, fill: 0.3 };
 
-// What tile i costs to cross with no path, no field and no house on it: its biome's cost (sim/walking TERRAIN), a river's tile only at
+// What tile i costs to cross with no path, no field and no house on it: its ground's cost (sim/walking terrainCost), a river's tile only at
 // a crossing, as a ford. It reads the generated fields alone, so the walk is the same whatever has been built or worn since.
 const bare = (w: World, i: number) =>
-  w.water[i] ? Infinity : w.river[i] ? (w.crossing[i] ? TERRAIN.ford : Infinity) : (TERRAIN[w.biome[i]] ?? 1);
+  w.water[i] ? Infinity : w.river[i] ? (w.crossing[i] ? TERRAIN.ford : Infinity) : terrainCost(w, i);
 // The walk in hours of every land tile to the nearest source of good water (design.md, Water by the site, The walk to water, as a
 // field): one search outward from every source at once. A river's tile is drawn at where it runs (0); a lake at its bank, half a step
 // of the bank's ground from the water; a step costs what sim/walking's stepCost does on bare ground (the mean of its two tiles, a closed

@@ -8,6 +8,7 @@ import { on } from './events.ts';
 import { costChanged } from './routes.ts';
 import * as Projects from './projects.ts';
 import { woodTaken } from './territory.ts';
+import { forestType } from '../world/terrain.ts';
 import { FELL_HOURS, GRUB_HOURS, treesTo, coverTo, opened, grown } from './forest.ts';
 import { yearScale } from './grazing.ts';
 import * as Land from './land.ts';
@@ -39,18 +40,6 @@ function seeded(w: World, t: number) {
   }
   return false;
 }
-// The forest t grows into: pine where most of its forest neighbours are pine, else broadleaf.
-function kindAt(w: World, t: number) {
-  let pine = 0,
-    broad = 0;
-  for (let d = 0; d < 6; d++) {
-    const j = w.nb[t * 6 + d];
-    if (j < 0) continue;
-    if (w.biome[j] === B.PINE) pine++;
-    else if (w.biome[j] === B.FOREST) broad++;
-  }
-  return pine > broad ? B.PINE : B.FOREST;
-}
 // @state st.front: Set of tile indexes; the open tiles the forest may take (open land beside forest or thick scrub, and every scrub
 //   tile), visited once a game day (spreadForest); a tile that no longer qualifies is dropped when visited. Made at seed and at the load
 //   of an older save (initFront); joined by a tile cut bare (the event cutBare of sim/forest) and by the open neighbours of a tile that
@@ -65,7 +54,7 @@ function initFront(st: State) {
   for (const f of st.farmsteads)
     for (const fd of f.fields)
       if (fd.stage === 'scrub' && open(w, fd.tile) && w.treesMax[fd.tile] === 0) {
-        const max = fullTrees(w.seed, fd.tile, kindAt(w, fd.tile));
+        const max = fullTrees(w.seed, fd.tile, forestType(w, fd.tile));
         coverTo(w, fd.tile, max, SPREAD.scrub * max);
       }
   st.front = new Set();
@@ -193,11 +182,11 @@ function setTrees(st: State, t: number, n: number, join: number[]) {
   if (!wasThick && thick(w, t)) join.push(t);
   if (treeStage(w, t) !== was) st.treeDirty.add(t);
 }
-// Front tile t reaches full cover: it is forest (broadleaf, or pine by its neighbours), its trees at full cover as generated forest's.
+// Front tile t reaches full cover: it is a wood of its place's forest type (sim/forest grown), its trees at full cover as generated
+// forest's.
 function becomeForest(st: State, t: number, join: number[]) {
-  const w = st.w,
-    b = kindAt(w, t);
-  grown(w, t, b);
+  const w = st.w;
+  grown(w, t);
   if (!st.front) throw new Error('becomeForest: st.front is not set (initFront, sim/spread)');
   st.front.delete(t);
   st.treeDirty.add(t);
@@ -228,7 +217,7 @@ function spreadForest(st: State) {
       continue;
     }
     if (g >= GRAZE.keepsOpen || kept(st, t, day, ctx)) continue;
-    if (w.treesMax[t] === 0) coverTo(w, t, fullTrees(w.seed, t, kindAt(w, t)), w.trees[t]);
+    if (w.treesMax[t] === 0) coverTo(w, t, fullTrees(w.seed, t, forestType(w, t)), w.trees[t]);
     const n = w.trees[t] + w.treesMax[t] * RATE;
     if (n >= w.treesMax[t]) becomeForest(st, t, join);
     else setTrees(st, t, n, join);

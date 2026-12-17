@@ -1,6 +1,7 @@
 // @sys sim/names [kernel]: name generators by kind of thing named (farms, villages; VB-026, VB-399) and the culture's order of preference among the farms'
 import type { State, World, Pawn, Farmstead, LaidVillage } from '../types.ts';
 import { B } from '../world/biomes.ts';
+import { SOIL, VEG } from '../world/terrain.ts';
 import * as M_culture from '../culture.ts';
 import { bfs, hexSteps } from './hex.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
@@ -58,20 +59,20 @@ function position(ctx: FarmCtx, rand: Rand) {
   return first ? [...height, ...dist] : [...dist, ...height];
 }
 // The ground of the house tile and its six neighbours, for feature; and the kind of ground within 2 steps, for landmark.
+// @reads w.soil, w.veg: per tile around a house, the ground its name is drawn from
 function around(w: World, t: number, steps: number) {
   const g = { coast: false, woods: 0, pine: 0, hills: 0, marsh: 0, beach: 0, open: 0 };
   for (const [j] of bfs(w, t, steps, () => true).dist) {
     if (w.water[j]) g.coast = true;
-    const b = w.biome[j];
-    if (b === B.FOREST) g.woods++;
-    if (b === B.PINE) {
+    const b = w.biome[j],
+      s = w.soil[j];
+    if (w.veg[j] === VEG.WOOD) {
       g.woods++;
-      g.pine++;
-    }
-    if (b === B.HILLS) g.hills++;
-    if (b === B.MARSH) g.marsh++;
-    if (b === B.BEACH) g.beach++;
-    if (b === B.MEADOW || b === B.HEATH) g.open++;
+      if (b === B.PINE) g.pine++;
+    } else if (s === SOIL.TILL || s === SOIL.LEACHED) g.open++;
+    if (s === SOIL.STONY) g.hills++; // a wooded hillside is a hill too (the terrain's layers, 17 Dec 2026)
+    if (s === SOIL.PEAT) g.marsh++;
+    if (b === B.BEACH || b === B.ROCKS) g.beach++;
   }
   return g;
 }
@@ -239,6 +240,7 @@ const VILLAGE = {
   prefs: { founder: 3, mother: 1 },
 };
 // The ground within VILLAGE.reach steps of tile t: counts by kind, and whether t lies on an island of at most VILLAGE.isle tiles.
+// @reads w.soil, w.veg: per tile around a village, the ground its name is drawn from
 function ground(w: World, t: number) {
   const g = {
     n: 0,
@@ -257,12 +259,14 @@ function ground(w: World, t: number) {
       g.water++;
       continue;
     }
-    const b = w.biome[j];
-    if (b === B.FOREST) g.broadleaf++;
-    else if (b === B.PINE) g.pine++;
-    else if (b === B.HILLS) g.hills++;
-    else if (b === B.MARSH) g.marsh++;
-    else if (b === B.MEADOW || b === B.HEATH) g.open++;
+    const s = w.soil[j];
+    if (w.veg[j] === VEG.WOOD) {
+      if (w.biome[j] === B.PINE) g.pine++;
+      else g.broadleaf++;
+    } else if (s === SOIL.TILL || s === SOIL.LEACHED) g.open++;
+    if (s === SOIL.STONY)
+      g.hills++; // a wooded hillside is a hill too (the terrain's layers, 17 Dec 2026)
+    else if (s === SOIL.PEAT) g.marsh++;
   }
   const seen = new Set([t]),
     q = [t];

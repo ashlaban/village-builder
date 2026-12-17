@@ -16,6 +16,8 @@ import { on } from './events.ts';
 import type { Pasture } from '../types.ts';
 import { jobs } from './tasks.ts';
 import { AGES } from './ages.ts';
+import { B } from '../world/biomes.ts';
+import { VEG, SOIL } from '../world/terrain.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -70,12 +72,26 @@ function graze(st: State, tile: number, n: number) {
 //   so its grass now is read in closed form (grassOf), with no pass over the tiles to grow it (Rules for cost, 3). 0 at the year's first
 //   step (halveGraze). Written here only.
 // @state w.grassAt: Float32Array per tile; the day of the game year, fractional, at which w.grass was last written. Written here only.
+// The grass land tile t grows as it lies, a share of a full meadow's (HERD.herding.grass): its vegetation's (a wood's by its forest type)
+// times its soil's; none on bare ground and in the tundra's cold. 0 where nothing grazes. Allocates nothing.
+// @reads w.soil, w.veg: per tile, as its grass
+function groundGrass(w: World, t: number) {
+  const G = HERD.herding.grass,
+    v = w.veg[t];
+  if (w.biome[t] === B.TUNDRA) return 0;
+  return (v === VEG.WOOD ? (G.wood[w.biome[t]] ?? 0) : (G.veg[v] ?? 0)) * (G.soil[w.soil[t]] ?? 0);
+}
+// Whether land tile t is ground for a hay meadow (sim/meadows): open (no wood) on a soil that is not stony, sand or rock, with grass.
+const meadowGround = (w: World, t: number) =>
+  w.veg[t] !== VEG.WOOD &&
+  (w.soil[t] === SOIL.TILL || w.soil[t] === SOIL.PEAT || w.soil[t] === SOIL.LEACHED) &&
+  groundGrass(w, t) > 0;
 // The most grass that stands on tile t, in cow-days (Kim, 2 Dec: it stays capped until mown): HERD.herding.grassFull × its ground's grass
 // (0 where nothing grazes), more on wet ground and on cleared land (w.dev 1, the developed land a hay meadow is; no other developed tile is
 // grazed or mown).
 function grassCap(w: World, t: number) {
   const H = HERD.herding,
-    g = H.grass[w.biome[t]] || 0;
+    g = groundGrass(w, t);
   return g && H.grassFull * g * (wetBank(w, t) ? H.wet : 1) * (w.dev[t] === 1 ? H.cleared : 1);
 }
 // The day of the game year now, fractional.
@@ -159,7 +175,7 @@ const herdLoad = (st: State, hh: Household) => {
 function grazable(st: State, hh: Household, t: number, greens: Set<number> | null = null) {
   const w = st.w,
     f = st.farmsteads[hh.farmstead];
-  if (!HERD.herding.grass[w.biome[t]] || w.water[t] || w.river[t]) return false;
+  if (!groundGrass(w, t) || w.water[t] || w.river[t]) return false;
   const owner = st.owner;
   if (!owner) throw new Error('grazable: st.owner is not set');
   if (owner[t] > 0 && owner[t] !== hh.id + 1) return false;
@@ -181,7 +197,7 @@ function ofOutland(st: State, v: Village, t: number) {
 }
 // Open pasture for any herd: grass, no water, not in use, not a green.
 const open = (st: State, t: number, greens: Set<number>) =>
-  !!HERD.herding.grass[st.w.biome[t]] && !st.w.water[t] && !st.w.river[t] && !st.used.has(t) && !greens.has(t);
+  groundGrass(st.w, t) > 0 && !st.w.water[t] && !st.w.river[t] && !st.used.has(t) && !greens.has(t);
 VB.counter(
   'pastureTiles',
   "Tiles within reach of a house searched for its herds' pasture, once a grazing day a household (sim/herds; VB-136), and of a " +
@@ -443,6 +459,8 @@ const KIND = {
 M_sim_methods.mind(KIND); // the herd minded at the side, a charge held across other legs (VB-1750)
 jobs('sim/grazing', { herd: KIND }, { herd: [510, ['farm', 40]] });
 export {
+  groundGrass,
+  meadowGround,
   yearScale,
   grazeOf,
   grassCap,

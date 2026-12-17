@@ -17,6 +17,7 @@ map[5] = '.....m........';
 const w = tinyWorld(map),
   st = tinyState(w, [{ at: [3, 2], farms: 1 }], { seed: 7 });
 const { GROUND } = VB['sim/crops'],
+  { SOIL } = VB['world/terrain'],
   { newField } = VB['sim/fieldrec'],
   { fieldProject } = VB['sim/fieldplans'],
   { broken } = VB['sim/newground'];
@@ -26,9 +27,9 @@ const hill = tileAt(w, 5, 4),
 const h = newField(w, 0, hill),
   m = newField(w, 1, marsh),
   g = newField(w, 2, grass);
-check(h.ground === 'hills' && h.inherent === GROUND[G.B.HILLS].inherent, `hill: ${h.ground} ${h.inherent}`);
-check(m.ground === 'marsh' && m.inherent === GROUND[G.B.MARSH].inherent, `marsh: ${m.ground} ${m.inherent}`);
-check(g.ground === 'meadow' && g.inherent === GROUND[G.B.MEADOW].inherent, `meadow: ${g.ground} ${g.inherent}`);
+check(h.ground === 'hills' && h.inherent === GROUND.soil[SOIL.STONY].inherent, `hill: ${h.ground} ${h.inherent}`);
+check(m.ground === 'marsh' && m.inherent === GROUND.soil[SOIL.PEAT].inherent, `marsh: ${m.ground} ${m.inherent}`);
+check(g.ground === 'meadow' && g.inherent === GROUND.soil[SOIL.TILL].inherent, `meadow: ${g.ground} ${g.inherent}`);
 // the plan carries the ground of the project's start, though the tile is meadow by the time it is broken
 const hh = st.households[0],
   plan = fieldProject(st, hh, hill);

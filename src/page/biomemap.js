@@ -15,6 +15,7 @@ const BIOME_MAP_COLOUR = {
   hills: 0xf28e2b,
   mountain: 0x9c755f,
   tundra: 0xbab0ac,
+  rocks: 0x79706e,
 };
 const BIOME_MAP_ALPHA = 0.7,
   BIOME_LABEL_PX = 90; // a patch is named once it spans about this many pixels across on the screen
@@ -110,7 +111,12 @@ function drawBiomeMap() {
     '<h2 class="menu-label">Biomes on the map</h2><ul>' +
     Biomes.BIOMES.map((B, b) =>
       BIOME_MAP_COLOUR[B.key] !== undefined && n[b]
-        ? bandKeyRow('rock', BIOME_MAP_COLOUR[B.key], `${B.name} <b>${B.water ? `${n[b]} tiles` : pct(n[b])}</b>`)
+        ? bandKeyRow(
+            'rock',
+            BIOME_MAP_COLOUR[B.key],
+            `${B.name} <b>${B.water ? `${n[b]} tiles` : pct(n[b])}</b>`,
+            B.name.toLowerCase().replace(/ forest$/, ''), // its word on the key strip: "broadleaf", "sandy shore"
+          )
         : '',
     ).join('') +
     '</ul>';

@@ -1,5 +1,5 @@
 // @suite fast
-// Clearing by ground (VB-1522): a tile's clearing adds GROUND[biome].clear to the brush; the breaking is the same on any ground.
+// Clearing by ground (VB-1522): a tile's clearing adds its soil's and vegetation's clearing hours (sim/crops groundClear) to the brush; the breaking is the same on any ground.
 const VB = require('../src/load.js'),
   { B } = VB['world/biomes'];
 const FieldPlans = VB['sim/fieldplans'],
@@ -30,6 +30,9 @@ const B30 = FieldPlans.BREAK_HOURS;
 check(FieldPlans.clearHours(st, hills) === 18 && FieldPlans.clearHours(st, hills) + B30 === 48, 'hills: 18 and 30');
 check(FieldPlans.clearHours(st, heath) === 13 && FieldPlans.clearHours(st, heath) + B30 === 43, 'heath: 13 and 30');
 check(FieldPlans.clearHours(st, meadow) === 10, 'meadow with no stones: 10');
-check(FieldPlans.clearHours(st, marsh) === 10 && GROUND[B.MARSH].clear === 0, 'marsh: 10, left to draining');
+check(
+  FieldPlans.clearHours(st, marsh) === 10 && VB['sim/crops'].groundClear(w, marsh) === 0,
+  'marsh: 10, left to draining',
+);
 if (failed) process.exit(1);
 console.log('clear-ground ok');

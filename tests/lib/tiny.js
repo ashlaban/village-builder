@@ -13,6 +13,7 @@ const VB = require('../../src/load.js'),
   G = VB.gen,
   { mulberry32 } = VB['gen/noise'],
   { B } = VB['world/biomes'],
+  T = VB['world/terrain'],
   { DIR_EVEN, DIR_ODD } = VB['world/grid'];
 const CHARS = {
   '.': B.MEADOW,
@@ -49,6 +50,8 @@ function tinyWorld(rows, opt = {}) {
     hp = new Float32Array(N),
     hm = new Float32Array(N);
   const biome = new Uint8Array(N),
+    soil = new Uint8Array(N),
+    veg = new Uint8Array(N),
     water = new Uint8Array(N),
     ocean = new Uint8Array(N),
     hrnd = new Float32Array(N),
@@ -71,7 +74,8 @@ function tinyWorld(rows, opt = {}) {
       ocean[i] = b === B.SEA ? 1 : 0;
       he[i] = water[i] ? -0.1 : b === B.HILLS ? 0.5 : b === B.MOUNTAIN || b === B.TUNDRA ? 0.8 : 0.2;
       hp[i] = water[i] ? 0 : he[i];
-      hm[i] = b === B.MARSH ? 0.8 : b === B.HEATH ? 0.25 : 0.5;
+      hm[i] = b === B.MARSH ? 0.8 : b === B.HEATH ? 0.25 : b === B.PINE ? 0.75 : 0.5; // pine: wet enough for its type (world/terrain)
+      if (!water[i]) [soil[i], veg[i]] = T.layersOf(b, b === B.HILLS);
       hrnd[i] = rand();
       if (b === B.FOREST || b === B.PINE) trees[i] = treesMax[i] = b === B.PINE ? 80 : 60;
       if (b === B.MEADOW) stones[i] = opt.stones ?? 0;
@@ -109,6 +113,8 @@ function tinyWorld(rows, opt = {}) {
     hp,
     hm,
     biome,
+    soil,
+    veg,
     water,
     ocean,
     hrnd,
@@ -124,7 +130,7 @@ function tinyWorld(rows, opt = {}) {
     riverTo: new Int32Array(N).fill(-1),
     crossing: new Uint8Array(N),
     rivers: [],
-    ...VB['gen/water'].lay({ N, nb, he, hm, water, ocean, biome }), // w.fresh and w.waterDepth, as the generator lays them (VB-1581)
+    ...VB['gen/water'].lay({ N, nb, he, hm, water, ocean, biome, soil }), // w.fresh and w.waterDepth, as the generator lays them (VB-1581)
   };
 }
 // The tile index at column col, row row.

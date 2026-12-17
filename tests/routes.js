@@ -70,20 +70,21 @@ const grid = (COLS, ROWS) => {
   check(st.routeFallbacks === 1, 'unreachable target counts one fallback');
 }
 {
-  // a hill ridge between two points: across it costs 2 a tile; round it is longer but cheaper once the ridge is wide enough
+  // a thick wood between two points: across it costs 4 a tile; round it is longer but cheaper once the wood is wide enough (a hill is
+  // its slope's alone, below, since the terrain's layers, Kim, 17 Dec 2026)
   const COLS = 30,
     w = grid(COLS, 30),
     at = (c, r) => r * COLS + c;
-  for (let r = 11; r <= 17; r++) for (let c = 11; c <= 18; c++) w.biome[at(c, r)] = B.HILLS;
+  for (let r = 11; r <= 17; r++) for (let c = 11; c <= 18; c++) w.biome[at(c, r)] = B.FOREST;
   const from = at(8, 14),
     to = at(21, 14),
     p = findRoute(w, from, to);
-  const crossesHill = p.some((t) => w.biome[t] === B.HILLS),
+  const crossesHill = p.some((t) => w.biome[t] === B.FOREST),
     straight = 13;
   check(!!p && p[0] === from && p[p.length - 1] === to, 'a route is found');
   check(
     !crossesHill && p.length - 1 > straight,
-    `the route goes round the hills (${p.length - 1} steps, cost ${routeCost(w, p)})`,
+    `the route goes round the wood (${p.length - 1} steps, cost ${routeCost(w, p)})`,
   );
   // a narrow ridge is cheaper to cross than to go round
   w.biome.fill(B.MEADOW);
@@ -127,7 +128,7 @@ const grid = (COLS, ROWS) => {
 {
   // slopes (Tobler's hiking function, symmetric; VB-438): a raised block of meadow between two points is walked round, though its ground
   // is as easy as the rest; the cost is the same up and down, the terrain's times a factor that grows with the rise and stops at the cap
-  const { SLOPE, TERRAIN } = VB['sim/walking'],
+  const { SLOPE, terrainCost } = VB['sim/walking'],
     { stepCost, slopeFactor } = VB['sim/walking'];
   const COLS = 30,
     w = grid(COLS, 30),
@@ -162,9 +163,9 @@ const grid = (COLS, ROWS) => {
   // the factor multiplies the terrain: the same step over ground twice as hard to walk costs twice as much
   {
     const meadow = stepCost(w, a, b);
-    w.biome[a] = w.biome[b] = B.HILLS;
+    w.biome[a] = w.biome[b] = B.FOREST;
     check(
-      Math.abs(stepCost(w, a, b) - TERRAIN[B.HILLS] * meadow) < 1e-9,
+      Math.abs(stepCost(w, a, b) - terrainCost(w, a) * meadow) < 1e-9,
       `a slope on hard ground costs in proportion (${stepCost(w, a, b)})`,
     );
     w.biome[a] = w.biome[b] = B.MEADOW;
@@ -241,13 +242,21 @@ const grid = (COLS, ROWS) => {
     m.every((c, s) => Math.abs(m[0] / c - PATHS.speed[s]) < 1e-9),
     `stage speeds on meadow: ${m.map((c) => (m[0] / c).toFixed(3))}`,
   );
-  // every kind of ground has a cost of its own (VB-439), but pine forest and hills, both 3 at the journey scale (VB-780)
+  // every kind of ground has a cost of its own (VB-439), from its layers (Kim, 17 Dec 2026): hills and bare rock their footing alone,
+  // below heather (bare rock as heather), their climb the slope's; then pine, broadleaf and marsh
   {
-    const kinds = [B.MEADOW, B.BEACH, B.HEATH, B.PINE, B.HILLS, B.FOREST, B.MARSH, B.MOUNTAIN].map((k) => T[k]);
+    const tc = VB['sim/walking'].terrainCost,
+      costOf = (b) => {
+        w.biome[t] = b;
+        const c = tc(w, t);
+        w.biome[t] = B.MEADOW;
+        return c;
+      },
+      kinds = [B.MEADOW, B.BEACH, B.HILLS, B.HEATH, B.PINE, B.FOREST, B.MARSH].map(costOf);
     check(
-      T[B.PINE] === T[B.HILLS] &&
-        new Set(kinds).size === kinds.length - 1 &&
-        kinds.every((c, k) => !k || c >= kinds[k - 1]),
+      new Set(kinds).size === kinds.length &&
+        kinds.every((c, k) => !k || c > kinds[k - 1]) &&
+        costOf(B.MOUNTAIN) === costOf(B.HEATH),
       `each ground its own cost: ${kinds}`,
     );
   }
@@ -260,7 +269,7 @@ const grid = (COLS, ROWS) => {
     );
   check(f[1] < f[0] && f[1] > 1.5 * m[0], `trodden forest is still slow (${f[1].toFixed(3)})`);
   check(
-    Math.abs(f[2] - (1 + (T[B.FOREST] - 1) * (1 - PATHS.clear[2])) / PATHS.speed[2]) < 1e-9,
+    Math.abs(f[2] - (1 + (T.wood[B.FOREST] - 1) * (1 - PATHS.clear[2])) / PATHS.speed[2]) < 1e-9,
     'a worn tile costs (1 + (terrain - 1)(1 - clear)) / speed',
   );
 }

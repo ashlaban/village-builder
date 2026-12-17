@@ -260,9 +260,11 @@ import * as M_sim_workmanship from './sim/workmanship.ts';
 import * as M_sim_yields from './sim/yields.ts';
 import * as M_vb from './vb.ts';
 import * as M_world_biomes from './world/biomes.ts';
+import * as M_world_climate from './world/climate.ts';
 import * as M_world_geology from './world/geology.ts';
 import * as M_world_grid from './world/grid.ts';
 import * as M_world_rivers from './world/rivers.ts';
+import * as M_world_terrain from './world/terrain.ts';
 import * as M_world_water from './world/water.ts';
 const VB = { ...M_vb };
 VB['culture'] = M_culture;
@@ -523,9 +525,11 @@ VB['sim/workdays'] = M_sim_workdays;
 VB['sim/workmanship'] = M_sim_workmanship;
 VB['sim/yields'] = M_sim_yields;
 VB['world/biomes'] = M_world_biomes;
+VB['world/climate'] = M_world_climate;
 VB['world/geology'] = M_world_geology;
 VB['world/grid'] = M_world_grid;
 VB['world/rivers'] = M_world_rivers;
+VB['world/terrain'] = M_world_terrain;
 VB['world/water'] = M_world_water;
 VB['sim/registry'].loaded(); // the registries join what every module declared (VB-2123)
 // Under Node (the tests and tools), setting a module's export through VB fails loudly: an ES module's exports cannot be set from outside,

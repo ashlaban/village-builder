@@ -8,6 +8,7 @@ import * as Due from './due.ts';
 import * as Walk from './walking.ts';
 import { groundChanged } from './routes.ts';
 import { log } from './records.ts';
+import { NORMAL, curve } from '../world/climate.ts';
 // bands of rows, each band's curve of the year's temperature, and the winter's dates, reckoned once a year on autumn day 1 from the
 // curve and the winter's warmth and taken from a due-queue as they fall; and how far a world's growing year lies from the middle world's.
 // The weather (sim/weather) draws the seasons and the year's thaw and frost about the normal; this module holds the normal itself, by
@@ -31,26 +32,21 @@ M_sim_eventkinds.eventKinds('sim/climate', {
 
 // A table one domain reads lives in its domain (VB-419).
 // @tunable CLIMATE: worlds, the four climates a world is made in, by the latitude of its middle row in degrees north (middle, the default:
-//   every world made before VB-807 is the middle world); degPerRow, how much further north a row is than the row below it, so the map's
-//   north is colder (a compression of 200 rows to 3 degrees, as the distances are compressed); bands, the map read in that many bands of
-//   rows, each at its middle row and at sea level. The year's curve of a band's daily mean temperature (degrees C): janAt56, the January
-//   mean at 56 north, falling janPerDeg a degree further north; julAt56 and julPerDeg the July mean's; coldest, the winter day (1 to 12)
-//   the curve is coldest; swing, the degrees a hard (the winter's warmth -1) or a mild (1) winter moves the cold half of the year at its
+//   every world made before VB-807 is the middle world); the normal's own numbers (degPerRow, janAt56, janPerDeg, julAt56, julPerDeg,
+//   lapseKm) are world/climate NORMAL's, held here too; bands, the map read in that many bands of rows, each at its middle row and at sea
+//   level. The year's curve of a band's daily mean temperature runs between NORMAL's January and July means; coldest, the winter day (1 to
+//   12) the curve is coldest; swing, the degrees a hard (the winter's warmth -1) or a mild (1) winter moves the cold half of the year at its
 //   coldest. The winter's dates, each the first day of its kind: snow, the mean below which snow lies and the ground bears (the frost);
 //   lake, soundShut and sound, the degree-days of frost by which lake ice bears, the sound shuts to boats and sound ice bears; rot, the
 //   degree-days of thaw by which no ice bears, snow goes and the ground is soft (the thaw); open, those by which water is open and the
 //   ground firm. realDays, the days of freezing or thawing a game day stands for (365 / 48). grow, the mean at which growth starts and
 //   ends: a world's thaw and first frost move by the days its curve crosses it later or earlier than the middle world's (VB-354's draw
-//   stands on the middle world). lapse, the degrees colder at the top of the land's height than at sea level, for a field's thaw and frost
-//   on high ground: declared, read by no rule yet (docs/tuning.md).
+//   stands on the middle world). NORMAL.lapseKm, for a field's thaw and frost on high ground: read by no rule of the run yet
+//   (docs/tuning.md); the generator's tundra reads it.
 const CLIMATE = Object.freeze({
   worlds: Object.freeze({ southern: 57, middle: 59, northern: 62, farNorth: 65 }),
-  degPerRow: 0.015,
+  ...NORMAL,
   bands: 3,
-  janAt56: 0.5,
-  janPerDeg: -1.25,
-  julAt56: 17,
-  julPerDeg: -0.15,
   coldest: 7,
   swing: 3,
   snow: -1,
@@ -61,7 +57,6 @@ const CLIMATE = Object.freeze({
   open: 60,
   realDays: 365 / 48,
   grow: 5,
-  lapse: 8,
 });
 const C = CLIMATE;
 
@@ -77,12 +72,7 @@ const bandOfRow = (w: World, row: number) => Math.min(C.bands - 1, Math.floor((r
 const bandLat = (w: World, b: number) => latOf(w) + (w.ROWS / 2 - ((b + 0.5) * w.ROWS) / C.bands) * C.degPerRow;
 const BAND_NAMES = ['the north', 'the middle', 'the south'];
 const bandName = (b: number) => (C.bands === 3 ? BAND_NAMES[b] : `band ${b + 1}`);
-// The curve at a latitude: its yearly mean and half its range (the January and July means), in degrees.
-function curve(lat: number) {
-  const jan = C.janAt56 + C.janPerDeg * (lat - 56),
-    jul = C.julAt56 + C.julPerDeg * (lat - 56);
-  return { mean: (jan + jul) / 2, amp: (jul - jan) / 2 };
-}
+// The curve at a latitude (world/climate curve): its yearly mean and half its range (the January and July means), in degrees.
 // The day's mean on day doy (0-based) at a latitude, in a winter of warmth `warmth` (-1 hard to 1 mild, sim/weather's draw): the
 // winter's warmth moves the cold half of the year only, by up to C.swing at its coldest.
 function temp(lat: number, warmth: number, doy: number) {
@@ -133,7 +123,7 @@ function growDays(lat: number) {
 }
 // How many days a world's thaw lies after the middle world's, and its first frost before it (negative: earlier, warmer): VB-354's
 // draw stands on the middle world, and a colder world's falls later in spring and earlier in autumn. The world's latitude, not its
-// band's: a field's band, and its height (C.lapse), are for a later task (VB-807's close call).
+// band's: a field's band, and its height (C.lapseKm), are for a later task (VB-807's close call).
 const shifts = new Map(); // a pure function of the latitude, kept once a latitude; not state
 function shiftOf(w: World) {
   const lat = latOf(w);

@@ -23,7 +23,8 @@ const world = (seed, size = [120, 85]) => {
 const cal = (doy, hour = 8) => ({ doy, day: doy, season: Math.floor(doy / 12), sday: doy % 12, hour });
 const S = Sim.SOIL,
   near = (a, b) => Math.abs(a - b) < 1e-9;
-const st = Sim.seed(world(3), 3, 'populous'),
+// seed 1 (3 until the cover went by slope, 17 Dec 2026: no village then had room for a plot)
+const st = Sim.seed(world(1), 1, 'populous'),
   w = st.w;
 const f = st.farmsteads.find((x) => x.household !== null),
   hh = st.households[f.household];

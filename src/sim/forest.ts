@@ -1,6 +1,7 @@
 // @sys sim/forest [kernel]: felling, regrowth and clearing of forest tiles
 import type { State, World, Village } from '../types.ts';
-import { B, treeStage, setBiome, wooded } from '../world/biomes.ts';
+import { treeStage, wooded } from '../world/biomes.ts';
+import { VEG, setVeg } from '../world/terrain.ts';
 import { fullTrees } from '../gen/cover.ts';
 import { YEAR_DAYS, WOOD } from './rules.ts';
 import { emit } from './events.ts';
@@ -34,27 +35,29 @@ function coverTo(w: World, t: number, max: number, n: number) {
   w.treesMax[t] = max;
   w.trees[t] = n;
 }
-// Tile t made open: no trees, no cover, and meadow if it was a wood (scrub cleared, sim/spread).
+// Tile t made open: no trees, no cover, and grass if it was a wood (scrub cleared, sim/spread): meadow on till, hills on stony soil.
 function opened(w: World, t: number, wood: boolean) {
-  if (wood) setBiome(w, t, B.MEADOW);
+  if (wood) setVeg(w, t, VEG.GRASS);
   w.trees[t] = 0;
   w.treesMax[t] = 0;
 }
-// Tile t grown to forest of biome b at full cover, as generated forest (the front reaching full cover, sim/spread).
-function grown(w: World, t: number, b: number) {
-  setBiome(w, t, b);
-  w.treesMax[t] = fullTrees(w.seed, t, b);
+// Tile t grown to a wood at full cover, as generated forest (the front reaching full cover, sim/spread): its kind the forest type of
+// its place (world/terrain forestType).
+function grown(w: World, t: number) {
+  setVeg(w, t, VEG.WOOD);
+  w.treesMax[t] = fullTrees(w.seed, t, w.biome[t]);
   w.trees[t] = w.treesMax[t];
 }
 
-// A tile with no trees left becomes meadow, for good unless the forest spreads back into it (sim/spread, which hears cutBare); a village
-// whose wood held it reckons its wood again (sim/territory).
+// A tile with no trees left becomes grass (meadow on till, hills on stony soil: the ground under a wood stays what it was), for good
+// unless the forest spreads back into it (sim/spread, which hears cutBare); a village whose wood held it reckons its wood again
+// (sim/territory).
 function clearTile(st: State, tile: number) {
   const w = st.w;
   w.trees[tile] = 0;
   w.treesMax[tile] = 0;
   st.regrow.delete(tile);
-  setBiome(w, tile, B.MEADOW);
+  setVeg(w, tile, VEG.GRASS);
   st.treeDirty.add(tile);
   st.biomeDirty.add(tile);
   costChanged(st, tile);

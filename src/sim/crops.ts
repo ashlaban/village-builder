@@ -2,6 +2,7 @@
 import type { World } from '../types.ts';
 import { anyNeighbour } from '../world/grid.ts';
 import { B } from '../world/biomes.ts';
+import { SOIL as SOIL_KIND, VEG } from '../world/terrain.ts';
 import { SEASON_DAYS, FIELDS, WORK } from './rules.ts';
 // how a harvest wears the soil and dung restores it, and which land can be farmed and how fertile it is
 
@@ -205,38 +206,54 @@ const SOIL = {
   rot: 0.5,
   again: 0.15, // a crop sown on its own stubble (fd.bore) yields this much less: weeds and root disease carried over (take-all in barley)
 };
-// @tunable GROUND: what a farmable ground is worth as a field, by its biome (a tile of a biome with no row cannot be farmed):
-// inherent its inherent fertility, clear the hours its clearing adds (VB-1522; estimates, a track's hours over heath and hills; marsh waits for VB-721);
-// wood: a wood broken to a field (VB-1525; Kim, 23 Nov), felled and grubbed before its clearing (sim/fieldplans' fieldProject), its trees
-// carted home; the generator's farms and a plot's field keep to open ground (openGround). Forest 0.9, pine 0.6: estimates (leaf mould
-// against the needles' sour ground). Marsh 0.8 (Kim, 11 Dec; was 0.5): its wetness takes its own share by the tile's moisture (WET) and
-// each crop's answer to it (CROPS wet), so the biome no longer counts the wet twice; drained, a marsh was good meadow and field.
-const GROUND = {
-  [B.MEADOW]: { inherent: 1, clear: 0 },
-  [B.HEATH]: { inherent: 0.65, clear: 3 },
-  [B.HILLS]: { inherent: 0.7, clear: 8 },
-  [B.MARSH]: { inherent: 0.8, clear: 0 },
-  [B.FOREST]: { inherent: 0.9, clear: 0, wood: true },
-  [B.PINE]: { inherent: 0.6, clear: 0, wood: true },
+type Ground = {
+  soil: Record<number, { inherent: number; clear: number }>;
+  veg: Record<number, number>;
+  wood: Record<number, number>;
 };
+// @tunable GROUND: what a farmable ground is worth as a field, by its layers (world/terrain; Kim, 17 Dec 2026: fertility reads the soil
+// and the vegetation, the biome is only their name). soil: a farmable soil's inherent fertility and the hours its clearing adds (VB-1522;
+// estimates: the stones of stony hill ground 8 h); sand and rock have no row and are not farmed. Till 1; stony 0.7 (thin hill soil);
+// leached 0.65 (the heath's podzol, poor still once the heather is gone); peat 0.8 (Kim, 11 Dec; was 0.5: its wetness takes its own share
+// by the tile's moisture, WET, and each crop's answer to it, CROPS wet, so the soil does not count the wet twice). veg: the hours the
+// vegetation's clearing adds (the heather's roots 3 h). wood: a wood broken to a field (VB-1525; Kim, 23 Nov), felled and grubbed before
+// its clearing (sim/fieldplans' fieldProject), its trees carted home, its soil's fertility times its forest type's: broadleaf 0.9, pine
+// 0.6 (estimates: leaf mould against the needles' sour ground). The generator's farms and a plot's field keep to open ground (openGround).
+const GROUND: Ground = {
+  soil: {
+    [SOIL_KIND.TILL]: { inherent: 1, clear: 0 },
+    [SOIL_KIND.STONY]: { inherent: 0.7, clear: 8 },
+    [SOIL_KIND.LEACHED]: { inherent: 0.65, clear: 0 },
+    [SOIL_KIND.PEAT]: { inherent: 0.8, clear: 0 },
+  },
+  veg: { [VEG.SHRUB]: 3 },
+  wood: { [B.FOREST]: 0.9, [B.PINE]: 0.6 },
+};
+// The biomes a field's ground may be named by (sim/fieldrec's key): those of a farmable soil, a wood among them.
+const FIELD_BIOMES: readonly number[] = [B.MEADOW, B.HEATH, B.HILLS, B.MARSH, B.FOREST, B.PINE];
 // @tunable RIVER: rivers (src/gen/rivers.ts): no house or field on a river tile; a field next to one is watered from it
 // irrigation: extra fertility of a field next to a river tile; site: added to a village site's score by steps to the nearest river tile (0..3).
 const RIVER = { irrigation: 0.2, site: [0, 10, 10, 5] };
-const farmable = (w: World, i: number) => i >= 0 && !w.water[i] && !w.river[i] && GROUND[w.biome[i]] !== undefined;
+// A farmable tile: land, no river, a farmable soil, and not tundra (its cold, not its soil, bars the field). Allocates nothing.
+// @reads w.soil, w.veg: per tile, as a field's ground
+const farmable = (w: World, i: number) =>
+  i >= 0 && !w.water[i] && !w.river[i] && GROUND.soil[w.soil[i]] !== undefined && w.biome[i] !== B.TUNDRA;
 // Farmable and not a wood: where a field is made without felling (the generator's farms, a plot's field, a farm's room). Allocates nothing.
-const openGround = (w: World, i: number) => farmable(w, i) && !GROUND[w.biome[i]].wood;
+const openGround = (w: World, i: number) => farmable(w, i) && w.veg[i] !== VEG.WOOD;
+// The hours a farmable tile's clearing adds by its layers: its soil's (stones) and its vegetation's (the heather's roots).
+const groundClear = (w: World, i: number) => (GROUND.soil[w.soil[i]]?.clear ?? 0) + (GROUND.veg[w.veg[i]] ?? 0);
 const byRiver = (w: World, i: number) => anyNeighbour(w, i, (j) => !!w.river[j]);
-// Fertility of a farmable tile as a field: by its biome (or the ground `b` it had, a wood felled and grubbed to meadow, VB-1525), and more
-// when a river waters it.
+// Fertility of a farmable tile as a field: its soil's, times its forest type's where it was a wood (`b` the biome its ground had, a wood
+// felled and grubbed to meadow keeping its own, VB-1525), and more when a river waters it. NaN off a farmable soil.
 // Wet ground (VB-132): by a river or beside open water; a meadow's grass grows more there (sim/grazing grassCap).
 const wetBank = (w: World, i: number) => byRiver(w, i) || anyNeighbour(w, i, (j) => !!w.water[j]);
 const fertility = (w: World, i: number, b = w.biome[i]) =>
-  GROUND[b]?.inherent * (byRiver(w, i) ? 1 + RIVER.irrigation : 1);
+  (GROUND.soil[w.soil[i]]?.inherent ?? NaN) * (GROUND.wood[b] ?? 1) * (byRiver(w, i) ? 1 + RIVER.irrigation : 1);
 // @tunable WET: the wetness of a place (VB-721; slice 10's plan, VB-190, 5.1): a tile's moisture w.hm (0 to 1, VB-342), nothing new stored.
 // A field is wet above `from`, set where about a tenth of the fields lie above it (measured, VB-721: 11% at year 15 of populous seeds 7
 // and 42 and founders seed 7, small map; at the start of populous none do, its fields lying on the dry meadow), and loses fertility in
 // proportion beyond it, `most` at moisture 1 (an estimate with no source: docs/review-yields.md, 2.5; docs/tuning.md). A ditch takes
-// away a share of the loss (sim/soil's DITCH). Marsh keeps its own fertility by its biome (GROUND) besides. ----
+// away a share of the loss (sim/soil's DITCH). Peat keeps its own fertility (GROUND) besides. ----
 const WET = { from: 0.45, most: 0.4 };
 // The share of a field's fertility tile i's wetness takes, 0 on ground no wetter than WET.from. Allocates nothing.
 const wetLoss = (w: World, i: number) => (w.hm[i] > WET.from ? (WET.most * (w.hm[i] - WET.from)) / (1 - WET.from) : 0);
@@ -274,6 +291,8 @@ export {
   ROTATIONS,
   SOIL,
   GROUND,
+  FIELD_BIOMES,
+  groundClear,
   RIVER,
   WET,
   wetLoss,

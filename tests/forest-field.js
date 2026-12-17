@@ -30,11 +30,11 @@ const f = st.farmsteads[0],
 const keep = new Set([f.house, ...f.fields.map((fd) => fd.tile), ...st.villages.map((v) => v.center)]);
 for (const [t] of bfs(w, f.house, 6, walkable(w)).dist)
   if (!keep.has(t) && !st.used.has(t) && w.biome[t] === B.MEADOW) {
-    w.biome[t] = B.FOREST;
+    VB['world/terrain'].setVeg(w, t, VB['world/terrain'].VEG.WOOD);
     w.trees[t] = w.treesMax[t] = 20;
     w.stones[t] = 0;
   }
-check(GROUND[B.FOREST].inherent === 0.9 && GROUND[B.PINE].inherent === 0.6, 'forest 0.9, pine 0.6');
+check(GROUND.wood[B.FOREST] === 0.9 && GROUND.wood[B.PINE] === 0.6, 'forest 0.9, pine 0.6');
 const tile = FieldPlans.pickField(st, f, hh);
 check(tile >= 0 && w.biome[tile] === B.FOREST, `the head picks a forest tile (${tile}, biome ${w.biome[tile]})`);
 check(farmable(w, tile) && !openGround(w, tile), 'a wood is farmable, not open ground');

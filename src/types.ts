@@ -377,6 +377,10 @@ export interface World {
   metres: number;
   /** @state src/gen.ts:362 */
   biome: Uint8Array;
+  /** @state src/gen.ts */
+  soil: Uint8Array;
+  /** @state src/gen.ts */
+  veg: Uint8Array;
   /** @state src/gen.ts:364 */
   water: Uint8Array;
   /** @state src/gen.ts:364 */

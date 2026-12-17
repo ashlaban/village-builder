@@ -179,7 +179,14 @@ while (!(ta.talk && ta.talk.with === pair[1].id) && hours < 40) {
   hours++;
 }
 check(st.talks > talks0 && ta.talk, `no talk in ${hours} hours together`);
-check(!pair[0].rel.has(pair[1].id) && !pair[1].rel.has(pair[0].id), 'a talk leaves no memory (VB-240)');
+// a talk leaves no memory (VB-240), but cross words may turn to a quarrel both remember (VB-520)
+const memsOf = (x, y) => Object.keys(x.rel.has(y.id) ? x.rel.get(y.id).mem : {});
+check(
+  [memsOf(pair[0], pair[1]), memsOf(pair[1], pair[0])].every(
+    (m) => m.length === 0 || (ta.talk.kind === 'crossWords' && m.join() === 'quarrel'),
+  ),
+  `a talk (${ta.talk && ta.talk.kind}) leaves no memory but a quarrel: ${memsOf(pair[0], pair[1])} (VB-240, VB-520)`,
+);
 check(
   ['chat', 'goodTalk', 'crossWords'].includes(ta.talk.kind) && ta.talk.kind === tb.talk.kind,
   `the bubble's kind: ${ta.talk.kind}`,

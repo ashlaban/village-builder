@@ -27,8 +27,7 @@ function yieldOfTile(i) {
       soil: soilAfter(fd),
     };
   }
-  const H = VB['sim/rules'].HERD.herding;
-  if (!H.grass[w.biome[i]] || w.water[i] || w.river[i]) return null;
+  if (!VB['sim/grazing'].groundGrass(w, i) || w.water[i] || w.river[i]) return null;
   if (st.used.has(i) && !meadowAt(i)) return null; // a house, a yard, the green: no grass to take
   const G = VB['sim/grazing'];
   return { now: G.grassOf(st, i), end: G.grassEnd(st, i), icon: 'hay' };
@@ -158,8 +157,7 @@ function drawYield() {
   g.clear();
   const bands = YIELD_GRASS.map(() => []),
     crops = [[], [], []];
-  const G = VB['sim/grazing'],
-    H = VB['sim/rules'].HERD.herding;
+  const G = VB['sim/grazing'];
   for (let i = 0; i < w.N; i++) {
     const fd = fields.get(i);
     if (fd) {
@@ -167,7 +165,7 @@ function drawYield() {
       if (k !== undefined) crops[k].push(i);
       continue;
     }
-    if (!H.grass[w.biome[i]] || w.water[i] || w.river[i]) continue;
+    if (!G.groundGrass(w, i) || w.water[i] || w.river[i]) continue;
     const n = G.grassOf(st, i);
     if (n < 0.5) continue;
     bands[YIELD_GRASS.indexOf(yieldColour(n / full))].push(i);
@@ -187,8 +185,8 @@ function yieldKey() {
   const sw = (c, a) => `<i class="rock" style="background:${hex6(c)};opacity:${a}"></i>`;
   $('yieldKey').innerHTML =
     '<h2 class="menu-label">Yield</h2><ul>' +
-    `<li>${sw(YIELD_GRASS[1], 0.55)}${sw(YIELD_GRASS[4], 0.55)} grass, little to a full stand</li>` +
-    `<li>${sw(YIELD_CROP, 0.25)}${sw(YIELD_CROP, 0.75)} a crop, sown to ripe</li></ul>`;
+    `<li data-word="grass">${sw(YIELD_GRASS[1], 0.55)}${sw(YIELD_GRASS[4], 0.55)} grass, little to a full stand</li>` +
+    `<li data-word="crop">${sw(YIELD_CROP, 0.25)}${sw(YIELD_CROP, 0.75)} a crop, sown to ripe</li></ul>`;
 }
 function setYield(on) {
   if (on) yieldKey();
