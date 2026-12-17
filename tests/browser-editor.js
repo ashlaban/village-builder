@@ -136,7 +136,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     .catch(() => null);
   if (!share.test(await page.locator('#edFactList').innerText())) fail('This world does not report the share of land');
 
-  // A changed form says so; Raise the land raises what it asks for
+  // A changed form says so; Generate archipelago generates what it asks for
   await page.fill('#edSeed', '42');
   await page.selectOption('#edSize', 't');
   await page.locator('#edLand').fill('55');

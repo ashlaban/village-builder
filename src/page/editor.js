@@ -102,8 +102,8 @@ function edEcho() {
   $('edState').textContent = !edit.p
     ? ''
     : changed
-      ? 'Changed since this land was raised.'
-      : 'The land shown is raised from these settings.';
+      ? 'Changed since this archipelago was generated.'
+      : 'The archipelago shown is generated from these settings.';
   $('edState').classList.toggle('changed', !!changed);
 }
 // What the raised world holds: the land's biomes as one bar, and counts.
@@ -156,7 +156,7 @@ function edBusy(on, p) {
   $('edBar').hidden = !on;
   $('edBarFill').style.width = `${((p || 0) * 100).toFixed(1)}%`;
   if (on) {
-    $('edState').textContent = 'Raising the land';
+    $('edState').textContent = 'Generating the archipelago';
     $('edState').classList.remove('changed');
   } else {
     edit.armed = false;
@@ -246,9 +246,9 @@ function edRaise(again) {
       edCommit();
     } catch (e) {
       edBefore = null;
-      console.warn('The land could not be raised', e);
+      console.warn('The archipelago could not be generated', e);
       $('edMsg').hidden = false;
-      $('edMsg').textContent = 'This land could not be raised. Try another seed or other settings.';
+      $('edMsg').textContent = 'This archipelago could not be generated. Try another seed or other settings.';
       if (edit && !edit.wd) edit.p = null;
     }
     if (edit) edBusy(false);

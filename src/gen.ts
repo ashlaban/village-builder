@@ -54,8 +54,12 @@ function shapeRelief(
   const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces';
   if (provinces) M_gen_relief.provinces(elev, g, seed);
   const how = provinces ? M_gen_relief.RELIEF : undefined;
-  M_gen_climate.shape(elev, g.CW, g.CH, opt.erosion, () => mulberry32(seed ^ 0xc11a7e), how, opt.windFrom);
-  return provinces ? M_gen_relief.RELIEF.metres : M_gen_climate.CLIMATE.metres;
+  const metres = provinces ? M_gen_relief.RELIEF.metres : M_gen_climate.CLIMATE.metres;
+  M_gen_climate.shape(elev, g.CW, g.CH, opt.erosion, () => mulberry32(seed ^ 0xc11a7e), how, opt.windFrom, {
+    layer: opt.airLayer,
+    metres,
+  }); // the Wind passes follow the prevailing wind of the world's own air layer
+  return metres;
 }
 // What the biomes read for each land tile, hp: its height rank among the land tiles, or in the provinces model its height put on that
 // scale (gen/relief heightRank). Sorts `land`.
