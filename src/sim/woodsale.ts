@@ -24,9 +24,9 @@ import * as Norms from './norms.ts';
 import * as Stores from './stores.ts';
 import { fuelFree } from './stores.ts';
 import { hexSteps } from './hex.ts';
-import { targetOf } from './steps.ts';
+import { targetOf, byHead } from './steps.ts';
 import { settle } from './credit.ts';
-import { timberOf, timberFree, WOOD_HOURS } from './wood.ts';
+import { timberOf, timberFree, timberSpare, WOOD_HOURS } from './wood.ts';
 import { homeSites } from './building.ts';
 import * as Projects from './projects.ts';
 import { jobs } from './tasks.ts';
@@ -107,7 +107,7 @@ function spare(st: State, hh: Household, good: string) {
   if (!farmOf(st, hh)) return 0;
   if (isGood(good)) return Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good);
   if (good === 'wood') return fuelFree(st, hh) - seasonGoal(st, hh);
-  return timberFree(st, hh) - Math.max(0, seasonGoal(st, hh) - fuelFree(st, hh)) - BUY.margin;
+  return timberSpare(st, hh) - Math.max(0, seasonGoal(st, hh) - fuelFree(st, hh)) - BUY.margin; // none a plan holds back
 }
 const soldOf = (st: State, hh: Household) => st.plans.households.get(hh.id)?.sold ?? 0;
 // Whether household hh takes an order of `good`: firewood while it has wood of its own to fell and its promises are under BUY.orders; timber
@@ -197,8 +197,9 @@ function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
     }
   }
   if (plan.buy || !f || why !== 'day' || asking(st, hh)) return;
+  // firewood for a pile below its goal is bought here only where no head plans the warmth (sim/ways orders it, by the needs graph)
   const short = fuelShort(st, hh),
-    good = short > TOLERANCE ? 'wood' : timberShort(st, hh) > TOLERANCE ? 'timber' : null;
+    good = short > TOLERANCE && !byHead(st, hh.id) ? 'wood' : timberShort(st, hh) > TOLERANCE ? 'timber' : null;
   const from = good ? seek(st, hh, f, good) : null;
   if (good && from) {
     // firewood: the shortfall in back loads, up to BUY.most and what the seller may still promise; timber: a back load
@@ -229,6 +230,14 @@ function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
 // cannot, remembered by no one. ----
 // The open sale offer household hh's holder made, waiting on a played seller's answer: it orders nothing else meanwhile
 const asking = (st: State, hh: Household) => st.offers.some((o) => o.basis === 'sale' && o.from === hh.holder);
+// The units of `good` household hh has on order and not yet home: its plan's purchase agreed (plan.buy) and its offer still asked.
+const onOrder = (st: State, hh: Household, good: string) => {
+  const b = st.plans.households.get(hh.id)?.buy;
+  let n = b && b.good === good ? b.n : 0;
+  for (const o of st.offers)
+    if (o.basis === 'sale' && o.from === hh.holder && o.wants && o.wants.good === good) n += o.wants.n;
+  return n;
+};
 // Household hh orders n of `good` from household `from`, an offer from holder to holder
 function order(st: State, hh: Household, from: Household, good: string, n: number) {
   if (hh.holder === null || from.holder === null) return;
@@ -347,6 +356,7 @@ const KIND = {
   at: ['farm'],
   needs: [],
   gives: ['timber', 'firewood'],
+  per: { gives: { timber: load, firewood: load } }, // a back load bought (tripOf)
   label: 'Buying wood',
   anim: null,
   hours: 0.25,
@@ -384,4 +394,19 @@ eventKinds('sim/woodsale', { order: { keep: 'short' } });
 // the kind of promise a sale's yes makes (sim/obligations): one term, the order's lapse; nothing follows its end but the order's own review
 Obligations.kind('order', { every: null, term: (t: number) => t + BUY.lapse, ended: () => 'lapsed' });
 jobs('sim/woodsale', { buy: KIND }, { buy: [530, ['farmAfterPlans', 350]] });
-export { BUY, KIND, reviewBuy, spare, takes, seek, seekGood, fuelShort, timberShort, goodShort, unitPrice };
+export {
+  BUY,
+  KIND,
+  reviewBuy,
+  order,
+  asking,
+  onOrder,
+  spare,
+  takes,
+  seek,
+  seekGood,
+  fuelShort,
+  timberShort,
+  goodShort,
+  unitPrice,
+};

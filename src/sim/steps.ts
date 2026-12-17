@@ -518,6 +518,14 @@ function adoptTask(st: State, hid: number, goal: PawnTask, kind: 'household' | '
   plan.ahead.push(s);
   return s;
 }
+// The head's own task of household hid's plan, planned at its review by the default author (why {custom: `by`}: 'ways', the needs graph,
+// sim/ways), open to every member: not a rule's proposal (it does not leave when no rule proposes it), nor a member's authored step
+// (sim/authored weighs those).
+function headTask(st: State, hid: number, goal: PawnTask, by: string) {
+  const s = make(st, { goal }, { custom: by }, {});
+  householdPlan(st, hid).ahead.push(s);
+  return s;
+}
 // Adopted task s by job `key` stands at the tile its job drew as it was posted (sim/jobs handed; sim/wood's draw).
 function drawnAt(s: RecordStep, key: string, site: number) {
   const t = s.what.goal;
@@ -563,6 +571,11 @@ function byHand(st: State, hid: number | null) {
   const c = st.pawns[hh.holder].control;
   return !!c && c.auto === false;
 }
+// Whether household hid's head plans its warmth itself, by the needs graph (sim/ways; Kim, 17 Dec 2026): a household with a head that
+// is not planned by hand. Its fuel is then planned as tasks at its review, and no rule posts felling, cutting, peat or wood bought
+// for a pile below its goal.
+const byHead = (st: State, hid: number | null) =>
+  hid !== null && hid !== undefined && st.households[hid].holder !== null && !byHand(st, hid);
 // The step of household hid's members' plans that carries a job of `key`, of `kind` at `site`: a routine of the kind, a task by that
 // key, or a task at that tile whose goal kind carries the kind (carries(goal kind, kind)); or null. A few plans of at most PLAN_MAX tasks.
 // A task of the household's own (its head's, or one taken back by the default author, takeBack) counts first.
@@ -793,8 +806,10 @@ on('died', 'sim/steps', (st: State, d) => {
   dropEmpty(st, d.pawn);
 });
 export {
+  byHead,
   villageProposed,
   adoptTask,
+  headTask,
   onStanding,
   standing,
   drawnAt,

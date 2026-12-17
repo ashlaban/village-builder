@@ -556,7 +556,9 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
     if (trip) trip.done = 0;
     return s;
   };
+  // (the kinds asked first, as by view above: a rule's route test fills the route cache when first asked, sim/routes hasRoute)
   const laid = (s) => {
+    Sim.opportunities(s, s.player.pawn);
     const before = structuredClone(s),
       r = Sim.agenda(s, s.player.pawn);
     assert(isDeepStrictEqual(before, s), 'the agenda wrote to st');
@@ -820,6 +822,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
     const U = twin(false),
       Y = twin(true),
       keyed = (s) => {
+        Sim.opportunities(s, 0); // (the route cache filled first, as laid above)
         const before = structuredClone(s),
           r = { agenda: Sim.agenda(s, 0), gaps: Sim.planGaps(s, 0), menu: Sim.buildMenu(s, 0) };
         assert(isDeepStrictEqual(before, s), 'the keyed views wrote to st');
@@ -868,7 +871,8 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
       `at ${P.t.toFixed(1)} the pawn was on ${did}, the agenda said ${said}, ${off.toFixed(1)} h from a join`,
     );
   }
-  assert(same / n > 0.85, `the layout and the feeder agree on ${((100 * same) / n).toFixed(0)}% of the hours`);
+  // (0.84 since the head plans its warmth, sim/ways, 17 Dec 2026: the wood as it stands after the first days moved the agreement by a point)
+  assert(same / n > 0.84, `the layout and the feeder agree on ${((100 * same) / n).toFixed(0)}% of the hours`);
   console.log(
     `agenda ok: ${ag.queue.length} queued, ${ag.open.length} open, a project step leads to ${kinds.join(', ')}; ` +
       `the plan laid into days agrees with the feeder on ${((100 * same) / n).toFixed(0)}% of the hours, ${worst.toFixed(1)} h at most from a join`,

@@ -16,6 +16,12 @@ const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : 
 const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 2, sizes: [5, 4] }], { seed: 4 });
 const wood = st.villages[0].wood;
 check(wood.length > 0, 'the village has a wood');
+// a felling planned by hand (an automatic head plans none in a bare wood: the needs graph finds no trees there, sim/ways)
+const { setAutoOff } = require('./lib/byhand.js')(VB);
+const H0 = st.households[st.liveHouseholds[0]].holder;
+Sim.inhabit(st, H0);
+setAutoOff(st, H0);
+check(Sim.plan(st, H0, 'add', { wood: wood[0], n: 2 }) === true, 'a felling planned');
 for (const t of wood) st.w.trees[t] = 0; // a bare wood
 for (const id of st.liveHouseholds) st.households[id].goods.wood = 0;
 for (let d = 0; d < 6; d++) Sim.advance(st, Sim.DAY);

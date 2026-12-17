@@ -110,6 +110,7 @@ export type Rhythm = {
   first?: boolean;
   late?: boolean;
 };
+export type Amount = number | ((st: State) => number);
 export type JobKind = {
   verb: string;
   go: string;
@@ -120,6 +121,9 @@ export type JobKind = {
   at: string[];
   needs: string[];
   gives: string[];
+  // how much of a thing one task uses and gives, where that is fixed (Kim, 17 Dec 2026: design 07, The needs graph, Amounts): a number
+  // or a reading of the state's constants; a name not in `needs` or `gives` fails at load. Read by sim/ways.
+  per?: { needs?: Record<string, Amount>; gives?: Record<string, Amount> };
   hours: number;
   hands: number;
   type: string;
@@ -511,6 +515,9 @@ function joinKinds() {
         ? 'at'
         : (['needs', 'gives'] as const).find((f) => !Array.isArray(K[f]) || K[f].some((t) => !THINGS[t]));
     if (bad) throw new Error(`sim/kinds: kind ${k} declares no ${bad} of PLACES or THINGS`);
+    for (const f of ['needs', 'gives'] as const)
+      for (const t of Object.keys(K.per?.[f] ?? {}))
+        if (!K[f].includes(t)) throw new Error(`sim/kinds: kind ${k} gives an amount of ${t} it does not list in ${f}`);
   }
   for (const r of Object.values(ROLES))
     r.prio = Object.fromEntries(

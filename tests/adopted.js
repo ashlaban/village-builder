@@ -2,7 +2,8 @@
 // The head adopts what its rules propose (pawn controller step 3; Kim, 3 Dec: no work outside a plan): an automatic head writes a task
 // of the household's plan for every job its rules post (the goal kinds at their tile, every other kind by its job's key: AI step B1,
 // Kim 10 Dec), open to every member, by the default author; the work is the same as before (plansIn and the feeder do not count them yet); a task leaves when its goal is gone or its
-// rule no longer proposes it at the review; a head that plans by hand keeps them as its own.
+// rule no longer proposes it at the review; a head that plans by hand keeps them as its own. Beside them, its warmth: the fellings,
+// cuttings and peat diggings it plans itself from the needs graph (sim/ways, Kim 17 Dec 2026), its own tasks, which the work counts.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
@@ -14,6 +15,8 @@ const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : 
 const st = Sim.seed(tinyWorld(rows), 7, 'founders');
 st.naturalDeaths = false;
 const CARRIED = ['plant', 'harvest', 'hay', 'wood', 'firewood'];
+const WARMTH = ['wood', 'firewood', 'digging']; // the kinds the head plans by the needs graph (sim/ways)
+const planned = new Set();
 const seen = new Set();
 let most = 0;
 for (let d = 0; d < 120; d++) {
@@ -24,7 +27,14 @@ for (let d = 0; d < 120; d++) {
     if (!hp) continue;
     most = Math.max(most, hp.tasks.length);
     hp.steps.forEach((s, i) => {
-      assert.ok(Steps.isProposed(s), 'every household task of an automatic head is adopted');
+      if (!Steps.isProposed(s)) {
+        assert.ok(
+          s.why && s.why.custom === 'ways' && WARMTH.includes(hp.tasks[i].kind),
+          `every household task of an automatic head is adopted, or its warmth planned by the head (${hp.tasks[i].kind})`,
+        );
+        planned.add(hp.tasks[i].kind);
+        return;
+      }
       assert.deepStrictEqual(s.who, [], 'open to every member');
       const t = hp.tasks[i];
       if (t.key !== undefined) {
@@ -34,15 +44,20 @@ for (let d = 0; d < 120; d++) {
       seen.add(hp.tasks[i].kind);
     });
     // every job of the household is carried by a step of its plan, while it stands (in hand too)
+    // (but a felling whose tile was felled bare: its task left the plan, its job is swept at the hour's review)
     for (const j of st.jobsBy.get(`household:${hh.id}`) || [])
-      if (hh.holder !== null)
+      if (hh.holder !== null && !(j.kind === 'wood' && j.chosen && !j.claims.length && !(st.w.trees[j.site] >= 1)))
         assert.ok(
           Steps.taskStep(st, hh.id, j.key, j.kind, j.site, () => true),
           `the job ${j.key} has its step`,
         );
-    // they mean nothing yet to what the members' plans carry
-    assert.strictEqual(Steps.householdTasks(st, hh.id, false), null);
-    assert.ok(!Steps.plansIn(st, hh.id).length, 'plansIn leaves the adopted tasks out');
+    // the adopted mean nothing yet to what the members' plans carry; the head's own warmth does
+    const own = Steps.householdTasks(st, hh.id, false);
+    assert.ok(!own || own.tasks.every((t) => WARMTH.includes(t.kind)), 'only its warmth counts');
+    assert.ok(
+      Steps.plansIn(st, hh.id).every((pp) => pp.tasks.every((t) => WARMTH.includes(t.kind))),
+      'plansIn leaves the adopted tasks out',
+    );
   }
 }
 // a village's tasks likewise: each job its rules post is carried by a task of its plan, adopted by the job's key
@@ -53,7 +68,8 @@ for (const v of st.villages)
       `the village's job ${j.key} has its step`,
     );
 assert.deepStrictEqual(checkState(st), [], 'invariants');
-assert.ok(seen.has('plant') && seen.has('wood'), `adopted kinds seen: ${[...seen]}`);
+assert.ok(seen.has('plant'), `adopted kinds seen: ${[...seen]}`);
+assert.ok(planned.has('wood') && planned.has('firewood'), `warmth planned by the heads: ${[...planned]}`);
 assert.ok(most > 0 && most < 30, `a few tasks a household at most (${most})`);
 
 // an unplayed head that plans a task its rules proposed takes it over: one task there, its own

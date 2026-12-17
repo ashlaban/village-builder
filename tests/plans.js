@@ -99,16 +99,14 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
   const K = VB['sim/kinds'].KINDS,
     c = cal(st.t),
     posted = [];
+  // (an automatic head's warmth is planned by the needs graph from the same goal, sim/ways: its shortfall)
+  const W = VB['sim/ways'];
   hh.goods.wood = 1000;
   K.wood.available(st, hh, f, c, (key) => posted.push(key));
   assert.strictEqual(posted.length, 0, 'a full woodpile posts no wood');
+  assert.strictEqual(W.mix(st, hh).short, 0, 'nor is any short');
   TG(plan).wood[c.season] = 2000;
-  K.wood.available(st, hh, f, c, (key) => posted.push(key));
-  assert.strictEqual(
-    posted.length,
-    st.villages[f.village].wood.length ? 1 : 0,
-    "the plan's goal for the season is read",
-  );
+  assert.ok(W.mix(st, hh).short > 0, "the plan's goal for the season is read");
   const M = VB['sim/meadows'];
   if (M.hayWanted(st, f, hh) === false && hh.herds.length) {
     TG(plan).hayWinters = 1e9;

@@ -73,6 +73,9 @@ const FARMER = 0,
   Sim.advance(plain, 1);
   assert.strictEqual(jobOf(plain, 'wood', 1).claims.length, 0, 'the planner leaves the firewood');
   Sim.inhabit(st, H);
+  // (the felling its head planned, sim/ways, of one trip more: the job is done with the load home)
+  for (const t of VB['sim/steps'].householdTasks(st, 1, false)?.tasks || [])
+    if (t.kind === 'wood') t.n = (t.got || 0) + 1;
   assert.strictEqual(Sim.queue(st, st.player.pawn, { actor: H, verb: 'work', target: wood.key }), true);
   assert.strictEqual(Sim.controlOf(st, st.player.pawn).queue[0].source, 'player');
   assert.strictEqual(Sim.controlOf(st, st.player.pawn).queue[0].begun, null);
@@ -288,6 +291,10 @@ const FARMER = 0,
     H = st.households[1].holder; // the second farm's farmer, whose firewood waits (2. above)
   Sim.inhabit(st, H);
   setAutoOff(st, st.player.pawn);
+  // a felling of one trip planned by hand (its head's own, sim/ways, went with the plan cleared), its job posted
+  const wood0 = st.villages[0].wood.find((t) => st.w.trees[t] > 0);
+  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { wood: wood0, n: 1 }), true);
+  for (let i = 0; i < 30 && !jobOf(st, 'wood', 1); i++) Sim.advance(st, 0.1);
   Sim.queue(st, st.player.pawn, { actor: H, verb: 'work', target: jobOf(st, 'wood', 1).key });
   Sim.queue(st, st.player.pawn, {
     actor: H,

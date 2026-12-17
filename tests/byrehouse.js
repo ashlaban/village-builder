@@ -131,6 +131,12 @@ const byre = (st, f) => Fac.standing(st, f, 'byre'); // VB-1911: a facility of t
     building: null,
   });
   console.log(`  view: ${JSON.stringify(byreOf())}`);
+  // (no cutting planned beside it: the head's own, sim/ways, kept when the player took over, would cut the timber first)
+  {
+    const hp = VB['sim/steps'].householdTasks(st, hh.id);
+    for (let i = hp ? hp.tasks.length - 1 : -1; i >= 0; i--)
+      if (hp.tasks[i].kind === 'firewood') VB['sim/steps'].dropTask(st, { type: 'household', id: hh.id }, i);
+  }
   Stores.put(st, hh, 'timber', 6, 'felling');
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house, what: 'byre' }), true);
   assert.strictEqual(byreOf().planned, true);

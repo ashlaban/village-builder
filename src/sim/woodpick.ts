@@ -4,6 +4,7 @@ import * as Traits from './traits.ts';
 import { taskStep, villageProposed, drawnAt } from './steps.ts';
 import { woodTiles } from './forest.ts';
 import { crow, hasRoute } from './routes.ts';
+import { hexSteps } from './hex.ts';
 import { next } from './rng.ts';
 
 // @tunable PICK (Proposed, 4 Dec; pawn controller step 4c; Kim 13 Dec: one chooser for every wood trip): the tile of village v's
@@ -22,6 +23,14 @@ function pickWood(st: State, v: Village, from: number, skill: number) {
   seen.sort((a, b) => a.h - b.h);
   for (const x of seen) if (hasRoute(st, from, x.t)) return x.t;
   return -1;
+}
+// The nearest tile of village v's wood from `from` by hex steps that can be walked to now, with no draw: the head's choice at its review
+// (sim/ways), which draws nothing; {tile, steps}, or null for none. (Steps, not a route's hours: a search per tile cost a review dearly.)
+function nearestWood(st: State, v: Village, from: number) {
+  const seen = woodTiles(st, v).map((t) => ({ tile: t, steps: hexSteps(st.w, from, t) }));
+  seen.sort((a, b) => a.steps - b.steps || a.tile - b.tile);
+  for (const x of seen) if (hasRoute(st, from, x.tile)) return x;
+  return null;
 }
 // The tile the trip j of a farm (firewood, fence poles) cuts on: its head's choice from its house (pickWood, by the head's skill); for a
 // farm with no head or no house, a choice of no skill from the house or the village's centre.
@@ -45,4 +54,4 @@ function resite(st: State, j: Job, t: number) {
   j.site = t;
   if (s) drawnAt(s, j.key, t);
 }
-export { PICK, pickWood, farmPick, resite };
+export { PICK, pickWood, nearestWood, farmPick, resite };
