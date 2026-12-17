@@ -130,7 +130,7 @@ function tinyWorld(rows, opt = {}) {
     riverTo: new Int32Array(N).fill(-1),
     crossing: new Uint8Array(N),
     rivers: [],
-    ...VB['gen/water'].lay({ N, nb, he, hm, water, ocean, biome }), // w.fresh and w.waterDepth, as the generator lays them (VB-1581)
+    ...VB['gen/water'].lay({ N, nb, he, hm, water, ocean, biome, soil }), // w.fresh and w.waterDepth, as the generator lays them (VB-1581)
   };
 }
 // The tile index at column col, row row.

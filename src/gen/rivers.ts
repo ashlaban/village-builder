@@ -1,5 +1,5 @@
-// @sys gen/rivers [kernel]: rivers traced over the generated terrain, from hills, mountains and marsh through lakes to the sea
-import { B } from '../world/biomes.ts';
+// @sys gen/rivers [kernel]: rivers traced over the generated terrain, from stony and rocky upland and marsh through lakes to the sea
+import { SOIL, VEG } from '../world/terrain.ts';
 import type { World } from '../types.ts';
 // ===== Rivers: drainage by priority flood, catchment, a river wherever enough water gathers, courses to the sea =====
 // Listed before gen.js, which calls trace with the arrays of the world in the making and a random source.
@@ -19,7 +19,7 @@ const FORDS = { every: 10, least: 3, drop: 0.03, narrow: 10, noise: 1 };
 const FLAT_LAND = 1e-4;
 
 // A binary min-heap of tile indexes by key[i], ties broken by the lower index, so the order is the same on every run.
-type Terrain = Pick<World, 'N' | 'nb' | 'he' | 'hm' | 'water' | 'ocean' | 'biome'>;
+type Terrain = Pick<World, 'N' | 'nb' | 'he' | 'hm' | 'water' | 'ocean' | 'soil' | 'veg'>;
 
 function minHeap(key: ArrayLike<number>) {
   const a: number[] = [];
@@ -104,12 +104,15 @@ function drainage({ N, nb, he, water, ocean }: Terrain) {
   return { down, order };
 }
 
-// The rivers of a world. t: {N, nb, he, hm, water, ocean, biome} as made by ArchGen.generate; rand: a seeded source of numbers in [0, 1);
+// Whether tile i may be a river's source (the terrain's layers, 17 Dec 2026): a marsh's peat, or the open thin soil of a hillside or bare
+// rock. A wooded hillside is left out for now: as a source it adds 2-4% river tiles and costs populous a tenth of its villages (seeds 1-8).
+const source = (soil: ArrayLike<number>, veg: ArrayLike<number>, i: number) =>
+  soil[i] === SOIL.PEAT || ((soil[i] === SOIL.STONY || soil[i] === SOIL.ROCK) && veg[i] !== VEG.WOOD);
+// The rivers of a world. t: {N, nb, he, hm, water, ocean, soil, veg} as made by ArchGen.generate; rand: a seeded source of numbers in [0, 1);
 // Rivers run wherever the catchment reaches RIVERS.gathers. Returns {river, riverTo, crossing}.
 function trace(t: Terrain, rand: () => number) {
   const { gathers } = RIVERS;
-  const sources = [B.HILLS, B.MOUNTAIN, B.MARSH];
-  const { N, nb, hm, water, ocean, biome } = t;
+  const { N, nb, hm, water, ocean, soil, veg } = t;
   const { down, order } = drainage(t);
   // catchment: each tile's own rain (land 0.5 + moisture, lakes 1) plus all that drains through it
   const acc = new Float64Array(N);
@@ -136,8 +139,8 @@ function trace(t: Terrain, rand: () => number) {
       }
     }
   // channels, by catchment: water runs as a river wherever the catchment reaches `gathers`. Each channel's head (the first tile of it
-  // whose inflows all carry less) is traced up the tributary of the largest catchment at each fork to its highest tile in a source
-  // biome far enough from water (short of a course already laid beside it), so the river rises in the hills as a brook; heads are
+  // whose inflows all carry less) is traced up the tributary of the largest catchment at each fork to its highest tile on source
+  // ground far enough from water (short of a course already laid beside it), so the river rises in the hills as a brook; heads are
   // taken largest first, and a course must run `own` land tiles before it meets water or another river.
   const up: number[][] = new Array(N),
     heads: number[] = [];
@@ -161,7 +164,7 @@ function trace(t: Terrain, rand: () => number) {
   for (const h of heads) {
     let s = h;
     for (let i = h; i >= 0;) {
-      if (!water[i] && sources.includes(biome[i]) && wet[i] >= RIVERS.fromWater) s = i;
+      if (!water[i] && source(soil, veg, i) && wet[i] >= RIVERS.fromWater) s = i;
       let best = -1;
       for (const j of up[i] || []) if (best < 0 || acc[j] > acc[best] || (acc[j] === acc[best] && j < best)) best = j;
       i = best >= 0 && !besideCourse(best) ? best : -1;

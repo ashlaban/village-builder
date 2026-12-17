@@ -409,7 +409,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     if (biome[i] !== B.MEADOW) continue;
     stones[i] = Cover.meadowStones(seed, i, csample(macro, hx[i], hy[i]), hillDist[i]);
   }
-  const rivers = M_gen_rivers.trace({ N, nb, he, hm, water, ocean, biome }, mulberry32(seed ^ 0x2177e5));
+  const rivers = M_gen_rivers.trace({ N, nb, he, hm, water, ocean, soil, veg }, mulberry32(seed ^ 0x2177e5));
 
   // ---- regions: hexagonal patches of radius RR (3RR(RR+1)+1 tiles) that tile the plane exactly ----
   const v1q = RR + 1,
@@ -527,7 +527,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     stones,
     ...rivers,
     ...ground,
-    ...M_gen_water.lay({ N, nb, he, hm, water, ocean, biome, river: rivers.river, rock: ground.rock }, metres),
+    ...M_gen_water.lay({ N, nb, he, hm, water, ocean, biome, soil, river: rivers.river, rock: ground.rock }, metres),
   };
 }
 

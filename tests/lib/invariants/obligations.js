@@ -2,11 +2,12 @@
 // pushes its violations, each naming the record, onto `bad`; `$` holds what the checks share (tests/lib/invariants.js checkState).
 module.exports = function check(st, bad, $) {
   const { B, keys } = $;
-  // VB-310: obligations: ids are indexes; a live one's parties exist; delivered at most what is owed, and all of it only when met; the
+  // VB-310: obligations: ids under the sequence; a live one's parties exist; delivered at most what is owed, and all of it only when met; the
   // due-queue holds exactly the running ones (open, part), by due then id, none past due by a year; the parties' lists exactly the live ones
   if (st.obligations || st.obligationsDue || st.obligationsBy) {
     const O = globalThis.VB['sim/obligations'],
-      all = Object.values(st.obligations || {}),
+      byId = st.obligations || {}, // keyed by id: closed ones are dropped, so an id is no index into the values
+      all = Object.values(byId),
       STATUS = ['open', 'part', 'overdue', 'met', 'forgiven', 'lapsed', 'defaulted'];
     const exists = (x) =>
       !!x &&
@@ -86,7 +87,7 @@ module.exports = function check(st, bad, $) {
       // VB-315: days owed for a debt work off a loan; live, they are worth at most what is left of it (a day for 3 rations, the last
       // part counted whole)
       if (o.kind === 'days' && o.debt !== undefined) {
-        const l = all[o.debt];
+        const l = byId[o.debt];
         if (!l || !['loan', 'rent'].includes(l.kind))
           bad.push(`${at}: days for debt ${o.debt}, not a loan or rent`); // rent: VB-316
         else if (O.isLive(o) && O.left(o) * 3 > O.left(l) + 3 + 1e-9)
@@ -116,7 +117,7 @@ module.exports = function check(st, bad, $) {
     if (st.cases) {
       const seen = new Set();
       for (const c of st.cases) {
-        const l = all[c.loan];
+        const l = byId[c.loan];
         // VB-1315: or a keep live, pressed by the retired pawn it keeps
         if (l && l.kind === 'keep') {
           if (!O.isLive(l) || l.creditor.id !== c.by)

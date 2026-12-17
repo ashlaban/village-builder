@@ -5,13 +5,15 @@ import { B } from '../world/biomes.ts';
 import { ROCK } from '../world/geology.ts';
 import { KIND } from '../world/rivers.ts';
 import { FRESH, WELL, NO_WELL } from '../world/water.ts';
+import { SOIL } from '../world/terrain.ts';
 // the depth to the ground's water on land (w.waterDepth), from the tile's rise above the nearest water surface
 
 // @tunable WATERTABLE: the depth to the ground's water, from the terrain (design.md, Water by the site, The water table; Proposed, Kim's
 // starting values of 23 November). metres: what w.he 1 is read as on land (the median land tile 32 m above the sea); a tile's rise is its
 // height above the nearest water surface by steps over land: the sea at 0, a lake at its lowest bank, a river's tile at its own height.
 // Depth = base + perRise × rise × (dry − moisture w.hm) × the bedrock's factor (`rock`, by ROCK code; 1 where the world has no bedrock);
-// `marsh` is a marsh tile's depth whatever its rise. Mountains and tundra have no well, nor has ground deeper than WELL.deepest.
+// `marsh` is the depth on peat (a marsh) whatever its rise. Rock (bare rock, a rocky shore: no well is dug in it; Kim, 17 Dec 2026, the
+// terrain's layers) and tundra have no well, nor has ground deeper than WELL.deepest.
 const WATERTABLE = {
   metres: 120,
   base: 1,
@@ -29,7 +31,7 @@ const WATERTABLE = {
 };
 
 // The fields the lay reads: the map's terrain, with the river and the rock where the world has them (a world made without the ground has no rock).
-type WaterInput = Pick<World, 'N' | 'nb' | 'he' | 'hm' | 'water' | 'ocean' | 'biome'> &
+type WaterInput = Pick<World, 'N' | 'nb' | 'he' | 'hm' | 'water' | 'ocean' | 'biome' | 'soil'> &
   Partial<Pick<World, 'river' | 'rock'>>;
 
 // w.fresh: a lake tile is a lake, a tile a river runs through is running water by its flow, a marsh tile with no river is marsh.
@@ -114,16 +116,16 @@ function surfaces(t: WaterInput, river: Uint16Array) {
 // The world's fresh water: {fresh, waterDepth}, from the fields the map has (t.rock may be missing: a world made without the ground);
 // metres: what w.he 1 stands for (w.metres; the noise model's WATERTABLE.metres when not given).
 function lay(t: WaterInput, metres = WATERTABLE.metres) {
-  const { N, he, hm, water, biome, rock } = t,
+  const { N, he, hm, water, biome, soil, rock } = t,
     river = t.river || new Uint16Array(N),
     fresh = sources({ N, biome, river }),
     surf = surfaces(t, river),
     waterDepth = new Float32Array(N).fill(NO_WELL);
   for (let i = 0; i < N; i++) {
-    if (water[i] || biome[i] === B.MOUNTAIN || biome[i] === B.TUNDRA) continue;
+    if (water[i] || soil[i] === SOIL.ROCK || biome[i] === B.TUNDRA) continue;
     const rise = Math.max(0, he[i] - surf[i]) * metres,
       d =
-        biome[i] === B.MARSH
+        soil[i] === SOIL.PEAT
           ? WATERTABLE.marsh
           : WATERTABLE.base +
             WATERTABLE.perRise * rise * (WATERTABLE.dry - hm[i]) * ((rock && WATERTABLE.rock[rock[i]]) || 1);
@@ -133,7 +135,7 @@ function lay(t: WaterInput, metres = WATERTABLE.metres) {
   //   river, marsh, well): laid from the lake biome, w.river by its kinds and the marsh biome; no rule reads it yet (VB-1581)
   // @notstock w.fresh: the generated world
   // @state w.waterDepth: Float32Array per tile; metres down to the ground's water on a land tile, Infinity (world/water NO_WELL)
-  //   where no well can be dug: water, mountain, tundra and ground deeper than WELL.deepest; computed once, shown as a band
+  //   where no well can be dug: water, rock, tundra and ground deeper than WELL.deepest; computed once, shown as a band
   // @notstock w.waterDepth: the generated world
   return { fresh, waterDepth };
 }
