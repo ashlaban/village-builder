@@ -357,7 +357,11 @@ let begunHour = -1,
   begunKey = '';
 function updateSettlement(dt) {
   if (!st) {
-    if (w) refreshOverlays(); // a world with no run, the archipelago editor's: its overlays still follow the brush and the zoom
+    if (w) {
+      // a world with no run, the archipelago editor's: its overlays still follow the brush and the zoom, its land the start date's look
+      refreshOverlays();
+      refreshSeason();
+    }
     return;
   }
   if (!simulationAway()) advanceSimulation(dt);

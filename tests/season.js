@@ -128,6 +128,33 @@ check(
   `ice that bears and ice that does not told apart (${bears}, ${weak})`,
 );
 
+// 4. The archipelago editor's look at a start date, with no run (normalLooks): each band at the state its normal dates have brought.
+{
+  const w = { ROWS: 130, COLS: 180 }, // the middle world's latitude (sim/climate latOf), a small map's rows
+    dates = (b) => C.datesOf(C.bandLat(w, b), 0),
+    looksAt = (doy) => S.normalLooks(w, doy * DAY + 6),
+    snowy = (doy) => looksAt(doy).filter((c) => S.tintOf(c) === TINT.snow).length,
+    winterII = 3 * SEASON_DAYS + 4,
+    summerII = SEASON_DAYS + 4;
+  check(looksAt(winterII).length === C.CLIMATE.bands, 'a look for every band');
+  const want = Array.from({ length: C.CLIMATE.bands }, (_, b) => {
+    const d = dates(b),
+      k = winterII - 2 * SEASON_DAYS;
+    return d.frost !== null && d.frost <= k && (d.thaw === null || d.thaw > k);
+  }).filter(Boolean).length;
+  check(snowy(winterII) === want, `snow at winter II where a normal winter has it (${snowy(winterII)} of ${want})`);
+  check(snowy(summerII) === 0, 'no snow in summer');
+  check(
+    looksAt(summerII).every((c) => S.lakeOf(c) === ICE.none && S.seaOf(c) === ICE.none),
+    'no ice in summer',
+  );
+  const lastWeek = 3 * SEASON_DAYS - 2;
+  check(
+    looksAt(lastWeek).some((c) => S.tintOf(c) === TINT.autumn),
+    "the leaves turn in autumn's last days",
+  );
+}
+
 if (failed) {
   console.error(`season: ${failed} failed`);
   process.exit(1);

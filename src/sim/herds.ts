@@ -442,11 +442,12 @@ function heirsHerds(st: State, plan: [number, number, number, boolean, number][]
   startHay(st, HERD.stall[1]);
 }
 // Hay in the barn for `days` stall days, with a margin.
-// `days` of the stall from the spring; a run that starts in winter (VB-2120: winter II, 8 game days before the spring) has the days of
-// winter left besides, so that its herds stand as at a spring start
+// `days` of the stall from the spring; a run that starts after spring has the stall days left to the spring besides (VB-2120: winter II,
+// 8 game days before the spring; Kim 16 Dec 2026: a start in summer or autumn, the whole winter's, HERD.stall[0] to the year's end), so that
+// its herds stand as at a spring start
 function startHay(st: State, days: number) {
   const doy = Math.floor(st.t / DAY) % YEAR_DAYS,
-    left = doy >= 3 * SEASON_DAYS ? YEAR_DAYS - doy : 0;
+    left = doy >= SEASON_DAYS ? YEAR_DAYS - Math.max(doy, HERD.stall[0]) : 0;
   for (const hh of st.households)
     if (!hh.dissolved)
       emit(st, 'hayStart', {
