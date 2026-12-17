@@ -1,7 +1,7 @@
 // @sys sim/goods [material]: the catalog of trade goods with their materials and kinds (VB-733), grain subtype identifiers and culture's worth and propriety
 import type { State } from '../types.ts';
 import * as Norms from './norms.ts';
-import { HERD, ECON, FISH, BREW, YEAR_DAYS, SEASON_DAYS } from './rules.ts';
+import { HERD, ECON, FISH, BREW, YEAR_DAYS } from './rules.ts';
 import { CROPS } from './crops.ts';
 import * as Rules from './registry.ts';
 import * as Workmanship from './workmanship.ts';
