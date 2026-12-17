@@ -1,6 +1,6 @@
 // @suite fast
 // Forest spread (VB-091, sim/spread): open land beside forest, or beside scrub at half cover or more, gains trees as regrowth does (a
-// quarter of full cover, scrub, in about 8 years; full cover in 30, when it is forest, pine where most of its forest neighbours are), unless a
+// quarter of full cover, scrub, in about 8 years; full cover in 30, when it is a wood of its place's forest type, world/terrain forestType: pine where wet or high), unless a
 // field in use, a house, a green, a meadow mown within the year, work within the year or grazing at GRAZE.keepsOpen keeps it open; grazing at
 // GRAZE.thins takes trees off at a fifth of the rate. Only the front (st.front) is visited. Scrub adds to clearing, and thick scrub is
 // felled and grubbed and cut for firewood. On a tiny village under a forest: the rules on constructed states, the invariants and a save.
@@ -37,6 +37,7 @@ const RATE = 1 / (S.SPREAD.years * YEAR_DAYS);
 const edge = tileAt(w, 3, 2),
   far = tileAt(w, 3, 6),
   pineEdge = tileAt(w, 14, 2);
+w.hm[pineEdge] = 0.75; // the place of a pine wood (world/terrain forestType): wet ground below the pine
 check(
   st.front.has(edge) && st.front.has(pineEdge) && !st.front.has(far),
   'the front is the open land beside the forest',
@@ -53,7 +54,7 @@ check(
   w.treesMax[edge] >= 48 && w.treesMax[edge] <= 72 && Math.abs(w.trees[edge] - w.treesMax[edge] * RATE) < 1e-4,
   `a day's growth: ${w.trees[edge]} of ${w.treesMax[edge]}`,
 );
-check(w.treesMax[pineEdge] >= 64 && w.treesMax[pineEdge] <= 96, `beside pine, pine's cover: ${w.treesMax[pineEdge]}`);
+check(w.treesMax[pineEdge] >= 64 && w.treesMax[pineEdge] <= 96, `on wet ground, pine's cover: ${w.treesMax[pineEdge]}`);
 check(w.trees[far] === 0, 'no growth away from the forest');
 check(VB.count.frontTile >= st.front.size, 'the front is counted');
 
@@ -73,7 +74,7 @@ check(
   w.biome[edge] === B.FOREST && w.trees[edge] === w.treesMax[edge] && !st.front.has(edge),
   `full cover in ${S.SPREAD.years} years: forest`,
 );
-check(w.biome[pineEdge] === B.PINE, 'beside pine, pine forest');
+check(w.biome[pineEdge] === B.PINE, 'on wet ground, pine forest');
 check(st.treeDirty.has(edge) && st.biomeDirty.has(edge), 'the page is told');
 check(checkState(st).length === 0, `invariants after 30 years: ${checkState(st).join('; ')}`);
 

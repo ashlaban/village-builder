@@ -1,7 +1,8 @@
 // @sys sim/layout [kernel]: placing villages (a green, and a farm at a time round it, by its land), farmsteads, fields and fences on the map
 import type { Field, State, Village, World, Farmstead, ProjectPlan, LaidVillage } from '../types.ts';
 import { anyNeighbour } from '../world/grid.ts';
-import { B, setBiome } from '../world/biomes.ts';
+import { B } from '../world/biomes.ts';
+import { VEG, setVeg } from '../world/terrain.ts';
 import { WOOD, SPEED, YEAR_DAYS } from './rules.ts';
 import {
   RIVER,
@@ -451,15 +452,15 @@ function woodNear(w: World, used: Set<number>, from: number, n: number, taken: S
     .map(([j]) => j);
 }
 // What is built stands on cleared ground (Kim, 16 Dec: the normal building rules, the tile cleared first): a house, a field or a green laid
-// on a wooded tile has its trees felled and its stumps grubbed, and the tile is meadow, as sim/forest clearTile leaves it in play. A field
-// keeps the ground it was laid on (sim/fieldrec, its forest soil's fertility, VB-1525), read when it was made. Before the villages' woods
-// are chosen, so no village holds a cleared tile as its wood.
+// on a wooded tile has its trees felled and its stumps grubbed, and the tile is grass (meadow, or hills on stony soil), as sim/forest
+// clearTile leaves it in play. A field keeps the ground it was laid on (sim/fieldrec, its forest soil's fertility, VB-1525), read when
+// it was made. Before the villages' woods are chosen, so no village holds a cleared tile as its wood.
 function clearSites(w: World, villages: LaidVillage[], farmsteads: Farmstead[]) {
   const clear = (t: number) => {
     if (w.biome[t] !== B.FOREST && w.biome[t] !== B.PINE) return;
     w.trees[t] = 0;
     w.treesMax[t] = 0;
-    setBiome(w, t, B.MEADOW);
+    setVeg(w, t, VEG.GRASS);
   };
   for (const f of farmsteads) {
     clear(f.house);
