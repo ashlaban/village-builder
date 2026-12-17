@@ -33,7 +33,7 @@ const GOODS = [
   ['iron', 0.7],
   ['clay', 2],
   ['bogOre', 1],
-  ['fish', 8],
+  ['rackFish', 8],
   ['wool', 3],
   ['hay', 6], // handed on as the rest (Kim, 13 Dec)
   ['yarn', 2],
@@ -45,7 +45,7 @@ const rawOf = (hh, good) =>
     ? hh.stone.granite
     : good === 'cloth'
       ? (hh.cloth || []).reduce((a, b) => a + b, 0)
-      : hh[{ hide: 'hides', fish: 'rack' }[good] || good];
+      : hh[{ hide: 'hides' }[good] || good];
 const scene = () => {
   const st = tinyState(
     tinyWorld(Array.from({ length: 10 }, () => '.'.repeat(20))),

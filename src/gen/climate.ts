@@ -120,10 +120,57 @@ function catchment({ down, order }: Drainage, N: number, rain?: Float32Array) {
   return acc;
 }
 
-// The relief as water leaves it, for gen.js: eroded, then ponded. In place.
-function shape(z: Float32Array, CW: number, CH: number) {
-  erode(z, CW, CH);
+// The relief as water leaves it, for gen.js: eroded, then ponded. In place. more: passes laid on after the generator's own erosion
+// (the archipelago editor's Erosion buttons): `water` more runs of erode, then `wind` passes of windErode along the seed's wind,
+// drawn from windRand() as tiles draws it.
+function shape(
+  z: Float32Array,
+  CW: number,
+  CH: number,
+  more: { water?: number; wind?: number } = {},
+  windRand?: () => () => number,
+) {
+  for (let k = 0; k <= (more.water || 0); k++) erode(z, CW, CH);
+  const dir = more.wind && windRand ? wind(windRand()) : [1, 0];
+  for (let k = 0; k < (more.wind || 0); k++) windErode(z, CW, CH, dir);
   pond(z, CW, CH);
+}
+
+// Wind erosion (the editor's Wind button): `windSteps` steps a pass. Each land cell loses `windTake` of how far it stands above the
+// relief upwind of it (a crest, a slope facing the wind), and `windCarry` of that is laid one cell downwind, in the lee; what would fall
+// on water is lost to it, and nothing laid in a lee stands above the cell it was blown from. Land stays above CLIMATE.floor (land on
+// the coarse grid stays land, though low coasts sink under the tiles' sea level). In place.
+const WIND = { windSteps: 8, windTake: 0.2, windCarry: 0.85 };
+function windErode(z: Float32Array, CW: number, CH: number, dir: number[]) {
+  const N = CW * CH,
+    t = new Float32Array(N),
+    at = (a: Float32Array, x: number, y: number) => {
+      const X = Math.max(0, Math.min(CW - 1.001, x)),
+        Y = Math.max(0, Math.min(CH - 1.001, y)),
+        x0 = X | 0,
+        y0 = Y | 0,
+        fx = X - x0,
+        fy = Y - y0,
+        k = y0 * CW + x0;
+      return (a[k] * (1 - fx) + a[k + 1] * fx) * (1 - fy) + (a[k + CW] * (1 - fx) + a[k + CW + 1] * fx) * fy;
+    };
+  for (let step = 0; step < WIND.windSteps; step++) {
+    t.set(z);
+    for (let y = 0; y < CH; y++)
+      for (let x = 0; x < CW; x++) {
+        const k = y * CW + x;
+        if (t[k] <= 0) continue;
+        const up = Math.max(0, at(t, x - dir[0], y - dir[1])),
+          take = Math.min(t[k] - CLIMATE.floor, WIND.windTake * Math.max(0, t[k] - up));
+        if (take <= 0) continue;
+        z[k] -= take;
+        const X = Math.round(x + dir[0]),
+          Y = Math.round(y + dir[1]);
+        if (X < 0 || Y < 0 || X >= CW || Y >= CH) continue;
+        const j = Y * CW + X;
+        if (t[j] > 0) z[j] = Math.max(z[j], Math.min(z[k], z[j] + take * WIND.windCarry)); // a lee is filled, never raised above its crest
+      }
+  }
 }
 
 // Erodes z in place (see CLIMATE). The step is implicit, so it is stable for any k: a cell never falls below the cell it drains to.
@@ -387,4 +434,19 @@ function tiles(t: ClimateTiles & { STEP: number }, rand: () => number) {
   return { wind: dir, rain, shelter: shelter(t, dir) };
 }
 
-export { CLIMATE, wind, drainage, catchment, erode, pond, shape, rainfall, climate, moisture, shelter, tiles };
+export {
+  CLIMATE,
+  WIND,
+  wind,
+  drainage,
+  catchment,
+  erode,
+  windErode,
+  pond,
+  shape,
+  rainfall,
+  climate,
+  moisture,
+  shelter,
+  tiles,
+};

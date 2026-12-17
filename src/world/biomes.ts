@@ -16,7 +16,7 @@ const B = {
   MARSH: 9,
   HILLS: 10,
   MOUNTAIN: 11,
-  SNOW: 12,
+  TUNDRA: 12,
 };
 // By code: key, the name the player reads, and water: 1 for the four kinds of water. Their pigments are draw/pigments'.
 const BIOMES = [
@@ -32,7 +32,7 @@ const BIOMES = [
   { key: 'marsh', name: 'Marsh' },
   { key: 'hills', name: 'Hills' },
   { key: 'mountain', name: 'Mountains' },
-  { key: 'snow', name: 'Snowfields' },
+  { key: 'tundra', name: 'Tundra' },
 ];
 
 // Density stage of a tile's trees: 4 (more than 75% of max left) down to 1 (25% or less), 0 when none are left.

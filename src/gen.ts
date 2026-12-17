@@ -26,6 +26,8 @@ interface GenOptions {
   regionRadius?: number;
   landFrac?: number;
   lat?: number;
+  // passes of erosion laid on the relief after the generator's own (the archipelago editor's Erosion buttons, page/editor)
+  erosion?: { water?: number; wind?: number };
 }
 // a hex patch of the regions that tile the world: its centre in axial coordinates, its tiles, its land tiles, and its label (land patches only)
 type Region = { cq: number; cr: number; tiles: number; land: number; label?: number };
@@ -153,7 +155,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     const v = hf[k];
     elev[k] = v >= sea ? Math.pow((v - sea) / (mx - sea), 0.9) : -Math.pow((sea - v) / (sea - mn), 0.7);
   }
-  M_gen_climate.shape(elev, CW, CH); // running water cuts its valleys and ponds in its basins before the tiles read the relief
+  M_gen_climate.shape(elev, CW, CH, opt.erosion, () => mulberry32(seed ^ 0xc11a7e)); // valleys cut, basins ponded (gen/climate)
   const moist = new Float32Array(CN),
     macro = new Float32Array(CN);
   for (let cy = 0; cy < CH; cy++) {
@@ -280,7 +282,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     const m = Math.max(0, Math.min(1, hm[i] + (coast ? 0.05 : 0) - p * 0.15));
     hm[i] = m;
     let b;
-    if (p > COVER.snow) b = B.SNOW;
+    if (p > COVER.tundra) b = B.TUNDRA;
     else if (p > COVER.mountain) b = B.MOUNTAIN;
     else if (coast && p < COVER.shore) b = m > COVER.shoreMarsh ? B.MARSH : B.BEACH;
     else if (p > COVER.upland) b = m > COVER.uplandPine ? B.PINE : B.HILLS;

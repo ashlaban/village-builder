@@ -12,6 +12,10 @@ const GOOD_PATHS = {
   peas:
     '<path d="M4 16c1-7 8-11 16-10-1 8-6 13-13 13-1.5 0-2.5-1.5-3-3z"/><circle cx="9.3" cy="14.2" r="1.5"/>' +
     '<circle cx="12.8" cy="11.5" r="1.5"/><circle cx="16" cy="8.8" r="1.3"/>',
+  // gathered food (VB-118): berries on a stalk
+  gathered:
+    '<path d="M12 3c0 3-1 5-3 7M12 3c1 3 3 4 5 5"/><circle cx="8" cy="14" r="3"/><circle cx="14.5" cy="12.5" r="3"/>' +
+    '<circle cx="11.5" cy="18.5" r="3"/>',
   fallow: '<path d="M3 15c3-2 6-2 9 0s6 2 9 0M3 19c3-2 6-2 9 0s6 2 9 0M7 11l1-3M8 11l1.5-2M16 11l-1-3M15 11l-1.5-2"/>',
   flour: ACT_PATHS.sack,
   meals: ACT_PATHS.pot,
@@ -28,6 +32,7 @@ const GOOD_PATHS = {
   peat: '<path d="M3 15h8v5H3zM13 15h8v5h-8zM8 9h8v5H8zM6 17.5h2M16 17.5h2M11 11.5h2"/>',
   wool: '<path d="M7 17a4 4 0 0 1-1-7.8A4 4 0 0 1 12 6a4 4 0 0 1 6 3.2A4 4 0 0 1 17 17zM9 17v3M15 17v3"/>',
   fish: ACT_PATHS.fish,
+  rackFish: ACT_PATHS.fish, // the catch waiting by the drying rack
   salt: '<path d="M4 19h16l-4-7H8z"/><path d="M10 12l2-4 2 4M6.5 8h.01M17.5 8h.01M12 4h.01"/>', // a heap of salt and its grains (the fair's goods, Dec 2026)
   hide: '<path d="M7 4c3 1.5 7 1.5 10 0l1.5 4-2 2.5.8 8.5c-3.5 1.2-7.1 1.2-10.6 0l.8-8.5-2-2.5z"/>', // a stretched hide
   tar: '<path d="M7 4h10c1.5 3 1.5 13 0 16H7C5.5 17 5.5 7 7 4zM5.9 9h12.2M5.9 15h12.2"/>',
@@ -193,6 +198,7 @@ const GOOD_STEN = {
     '<path d="M7 18.5a4.2 4.2 0 0 1-1-8.2A4.2 4.2 0 0 1 12 6.8a4.2 4.2 0 0 1 6 3.5 4.2 4.2 0 0 1-1 8.2z"/>' +
     '<path class="c" d="M8 13.5c1-1.5 2.5-1.5 3.200 0M12.800 15c1-1.5 2.5-1.5 3.200 0M11 10.5c.8-1.200 2-1.200 2.700 0"/>',
   fish: ACT_STEN.fish,
+  rackFish: ACT_STEN.fish, // the catch waiting by the drying rack
   salt: '<path d="M4 19h16l-4-7H8z"/><path d="M10 12l2-4 2 4z"/><circle cx="6.5" cy="8" r="1"/><circle cx="17.5" cy="8" r="1"/><circle cx="12" cy="4" r="1"/>',
   hide: '<path d="M7 4c3 1.5 7 1.5 10 0l1.5 4-2 2.5.8 8.5c-3.5 1.2-7.1 1.2-10.6 0l.8-8.5-2-2.5z"/>',
   tar: '<path d="M7 3.5h10c1.7 3.2 1.7 13.8 0 17H7c-1.7-3.2-1.7-13.8 0-17z"/><path class="c" d="M5.9 9h12.2M5.9 15h12.2"/>',
@@ -339,6 +345,9 @@ const GOOD_STEN = {
     '<path class="l" d="M10 21Q13 12 11 3M12 6Q6 5 5 10M12 8q6-2 7 3M12 11q4 0 4 4"/>' +
     '<path d="M5 9.5q-3 5.5 0 5.5 3 0 0-5.5zM19 10.5q-3 5.5 0 5.5 3 0 0-5.5zM16 14q-3 5.5 0 5.5 3 0 0-5.5z"/>',
   rye: '<path class="l" d="M12 21V7M12 7l-1.3-4M12 7l1.3-4M12 10.5l-3-3.5M12 10.5l3-3.5M12 14l-3-3.5M12 14l3-3.5M12 17.5l-3-3.5M12 17.5l3-3.5"/>',
+  gathered:
+    '<path class="l" d="M12 3c0 3-1 5-3 7M12 3c1 3 3 4 5 5"/><circle cx="8" cy="14" r="3"/><circle cx="14.5" cy="12.5" r="3"/>' +
+    '<circle cx="11.5" cy="18.5" r="3"/>',
   peas:
     '<path d="M4 16c1-7 8-11 16-10-1 8-6 13-13 13-1.5 0-2.5-1.5-3-3z"/><circle class="c" cx="9.3" cy="14.2" r="1.5"/>' +
     '<circle class="c" cx="12.8" cy="11.5" r="1.5"/><circle class="c" cx="16" cy="8.8" r="1.3"/>',
@@ -366,6 +375,7 @@ const GOOD_ALIAS = {
   'smoked meat': 'meat',
   'dried fish': 'driedfish',
   'salt herring': 'herring',
+  pulses: 'peas', // peas in the pot
 };
 const goodKey = (k) => {
   if (GOOD_PATHS[k]) return k;

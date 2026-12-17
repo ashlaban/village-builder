@@ -55,7 +55,7 @@ for (const seed of [7, 42, 3]) {
       `seed ${seed}: tile ${i} has ${left} loads of ${DEPOSITS[d].key}`,
     );
     check(
-      b !== B.SNOW &&
+      b !== B.TUNDRA &&
         (b !== B.BEACH || d === DEPOSIT.AMBER || d === DEPOSIT.FLINT) &&
         (d !== DEPOSIT.AMBER || b === B.BEACH),
       `seed ${seed}: ${DEPOSITS[d].key} on tile ${i} of biome ${b}`,

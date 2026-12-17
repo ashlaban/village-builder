@@ -181,7 +181,7 @@ const KINDS: Record<string, JobKind> = {};
 // work is done), `needs` (the things of THINGS it takes or must find there: a good used up, a tool or a facility) and `gives` (the
 // things it makes or brings home), beside its rule, as its name and hours are. The game's guide (page/guide) reads them, and a kind
 // added to the game appears there; a name outside these lists fails at load. A thing names the good of the registry (sim/goods) or
-// the food of FOODS (sim/rules) it is, where it is one; it says what a thing is, not what it is worth or how much a job gives. ----
+// the food of FOODS (sim/goods) it is, where it is one; it says what a thing is, not what it is worth or how much a job gives. ----
 const PLACES: Record<string, string> = {
   field: 'a field of the farm',
   meadow: 'a hay meadow',

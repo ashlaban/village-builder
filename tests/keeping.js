@@ -5,7 +5,8 @@
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   Goods = VB['sim/goods'];
-const { FOODS, ECON, HERD, FISH, DAY, YEAR_DAYS } = VB['sim/rules'];
+const { ECON, HERD, FISH, DAY, YEAR_DAYS } = VB['sim/rules'],
+  { FOODS } = VB['sim/goods'];
 const { addFood } = VB['sim/larder'],
   { feedHousehold } = VB['sim/hunger'],
   Byre = VB['sim/byre'];

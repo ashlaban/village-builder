@@ -255,6 +255,11 @@
           <input id="edBrushSize" type="range" min="0" max="4" step="1" value="0"></label>
       </fieldset>
       <fieldset>
+        <legend>Erosion</legend>
+        <div class="ed-acts"><button type="button" id="edWater">Water</button><button type="button" id="edWind">Wind</button></div>
+        <p class="hint" id="edErosion"></p>
+      </fieldset>
+      <fieldset>
         <legend>Painted</legend>
         <p id="edPainted"></p>
         <div class="ed-acts"><button type="button" id="edUnpaint" disabled>Clear what is painted</button></div>
@@ -297,6 +302,8 @@
             <option value="servant">A servant</option></select></label>
         </div>
         <p class="hint" id="edPlaceNote"></p>
+        <div class="ed-acts" id="edGhostRow" hidden><button type="button" id="edGhostPlace">Place</button>
+          <button type="button" id="edGhostCancel">Cancel</button></div>
         <p class="err" id="edPlaceMsg" role="alert" hidden></p>
       </fieldset>
       <fieldset id="edPlacedBox" hidden>

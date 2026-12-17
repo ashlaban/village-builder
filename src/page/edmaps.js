@@ -450,7 +450,7 @@ const windFrom = ([ux, uy]) =>
     Math.round((((Math.atan2(-ux, uy) * 180) / Math.PI + 360) % 360) / 45) % 8
   ];
 // One overlay of a tint per land tile (`v(i)` 0 to 1 on `ramp`, or none), with the wind's arrows over it or not, and a label 0 to 100.
-function windLens(id, name, layer, keyEl, field, ramp, arrows, key) {
+function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon) {
   let g = null,
     ar = null,
     on = false,
@@ -469,7 +469,16 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key) {
     g.clear();
     ar.clear();
     const v = values();
-    if (v) rampFill(g, (i) => (w.water[i] ? null : v[i]), 0, 1, ramp, WIND.alpha);
+    // the ramp ends near the top of the land's values (its 98th percentile, rounded up to 0.05), so that a field that stays low, as the
+    // wind shadow does on real heights (about 70% of land at 0), still shows its pattern; the label keeps the true value
+    let hi = 1;
+    if (v) {
+      const xs = [];
+      for (let i = 0; i < w.N; i++) if (!w.water[i]) xs.push(v[i]);
+      xs.sort((a, b) => a - b);
+      hi = Math.min(1, Math.max(0.05, Math.ceil((xs[Math.floor(0.98 * (xs.length - 1))] || 0) * 20) / 20));
+    }
+    if (v) rampFill(g, (i) => (w.water[i] ? null : v[i]), 0, hi, ramp, WIND.alpha);
     if (arrows) {
       const [ux, uy] = w.wind,
         len = w.HW * 1.6,
@@ -489,14 +498,21 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key) {
     keyEl.innerHTML =
       `<h2 class="menu-label">${name}</h2><ul>` +
       (v
-        ? [0, 25, 50, 75, 100].map((h) => bandKeyRow('rock', toHex(rampColour(ramp, h / 100)), `<b>${h}</b>`)).join('')
+        ? [0, 0.25, 0.5, 0.75, 1]
+            .map((t, k) =>
+              bandKeyRow('rock', toHex(rampColour(ramp, t)), `${words[k]} <b>${Math.round(100 * hi * t)}</b>`).replace(
+                '<li>',
+                `<li data-word="${words[k]}">`,
+              ),
+            )
+            .join('')
         : '') +
       `</ul><p>${key(!!v)}</p>`;
   }
   registerOverlay({
     id,
     name,
-    icon: 'freshwater',
+    icon,
     group: 'nature',
     set(x) {
       on = x;
@@ -518,10 +534,20 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key) {
     keyEl,
   });
 }
-windLens('edwind', 'Wind and its shadow', L.edwind, $('edwindKey'), 'shelter', SHELTER_RAMP, true, (has) =>
-  has
-    ? `The prevailing wind blows from the ${windFrom(w.wind)}. 0 is the full wind, 100 the deep lee. Label: the tile\u2019s shelter.`
-    : `The prevailing wind blows from the ${windFrom(w.wind)}. This land has no wind shadow reckoned yet.`,
+windLens(
+  'edwind',
+  'Wind and its shadow',
+  L.edwind,
+  $('edwindKey'),
+  'shelter',
+  SHELTER_RAMP,
+  true,
+  (has) =>
+    has
+      ? `The prevailing wind blows from the ${windFrom(w.wind)}. 0 is the full wind, 100 the deep lee. Label: the tile\u2019s shelter.`
+      : `The prevailing wind blows from the ${windFrom(w.wind)}. This land has no wind shadow reckoned yet.`,
+  ['strong', 'fresh', 'light', 'sheltered', 'lee'],
+  'wind',
 );
 windLens(
   'edrain',
@@ -533,6 +559,8 @@ windLens(
   false,
   () =>
     `Rain from the wind off the sea, from the ${windFrom(w.wind)}. The dry land in the lee of the hills is the rain shadow. Label: the tile\u2019s rain.`,
+  ['dry', 'light', 'moderate', 'wet', 'very wet'],
+  'freshwater',
 );
 
 // ---- the temperature ----
