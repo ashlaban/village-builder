@@ -1001,9 +1001,10 @@ function aleStanding(st: State, hh: Household) {
 //   standing plan, it may exceed the stock: a hungry household eats its seed), and `build`, what its steps will spend, which is made only
 //   from the holder's free stock (its stock less what its plans hold back) and is reviewed at once when the stock falls below it.
 //   A plan may hold several reservations of one good for different ends: each under its own key, `good:end` (the household's timber
-//   its buildings count on, `timber:walls`, reason walls, which follows them; Kim, 17 Dec 2026: no piece of timber booked twice), all
+//   its buildings count on, `timber:walls`, reason walls, and the timber a planned cutting will cut, `timber:cut`, reason cut, each
+//   following its plan; Kim, 17 Dec 2026: no piece of timber booked twice), all
 //   counted as the good's.
-const RESERVE = ['seed', 'field', 'build', 'walls'],
+const RESERVE = ['seed', 'field', 'build', 'walls', 'cut'],
   CHECKED = 'build';
 // Rules that count a following reservation at read, by reason, given before the first seed (like sim/registry's): seed follows the
 // fields as they are sown (sim/hunger). Stored counts lag a sowing or a stage change by up to an hour, and the readers of the seed

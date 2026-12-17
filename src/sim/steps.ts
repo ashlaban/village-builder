@@ -563,6 +563,11 @@ function byHand(st: State, hid: number | null) {
   const c = st.pawns[hh.holder].control;
   return !!c && c.auto === false;
 }
+// Whether household hid's head plans its warmth itself, by the needs graph (sim/ways; Kim, 17 Dec 2026): a household with a head that
+// is not planned by hand. Its fuel is then planned as tasks at its review, and no rule posts felling, cutting, peat or wood bought
+// for a pile below its goal.
+const byHead = (st: State, hid: number | null) =>
+  hid !== null && hid !== undefined && st.households[hid].holder !== null && !byHand(st, hid);
 // The step of household hid's members' plans that carries a job of `key`, of `kind` at `site`: a routine of the kind, a task by that
 // key, or a task at that tile whose goal kind carries the kind (carries(goal kind, kind)); or null. A few plans of at most PLAN_MAX tasks.
 // A task of the household's own (its head's, or one taken back by the default author, takeBack) counts first.
@@ -793,6 +798,7 @@ on('died', 'sim/steps', (st: State, d) => {
   dropEmpty(st, d.pawn);
 });
 export {
+  byHead,
   villageProposed,
   adoptTask,
   onStanding,

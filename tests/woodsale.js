@@ -55,12 +55,21 @@ for (const hh of st.households)
   if (villageOf(hh) === near.id)
     for (const e of (hh.ledger || []).concat(hh.totals || []))
       if (e.good === 'grain' && e.kind === 'gift' && e.from === 'where it lay' && e.n > 0) paid += e.n;
-assert(paid > 0, 'the sellers fetched their pay home');
+// (a buyer short of grain above its floor at the fetching pays the rest on credit: a loan the seller holds of the buyer, sim/credit
+// settle; the head buys by the needs graph from its first review, sim/ways, when its grain is lowest)
+const credit = Object.values(st.obligations || {}).filter(
+  (o) =>
+    o.kind === 'loan' &&
+    o.creditor.type === 'household' &&
+    villageOf(st.households[o.creditor.id]) === near.id &&
+    villageOf(st.households[o.debtor.id]) === far.id,
+).length;
+assert(paid > 0 || credit > 0, 'the sellers fetched their pay home, or hold the rest on credit');
 const orders = Object.values(st.obligations || {}).filter((o) => o.kind === 'order');
 assert(
   orders.some((o) => o.status === 'met'),
   `an order was met: ${orders.map((o) => o.status).join(' ')}`,
 );
 console.log(
-  `woodsale ok: ${sales} sales, ${JSON.stringify(S)}, pay fetched ${paid.toFixed(1)} rations, orders ${orders.length}`,
+  `woodsale ok: ${sales} sales, ${JSON.stringify(S)}, pay fetched ${paid.toFixed(1)} rations, ${credit} on credit, orders ${orders.length}`,
 );

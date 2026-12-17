@@ -43,15 +43,18 @@ assert.deepStrictEqual(
     felled = 0,
     cut = 0;
   const seen = new Set();
+  // (read every hour: a cutting the head planned is posted while timber is home, and is done within the hours it lies there)
   for (let d = 0; d < YEAR_DAYS; d++) {
-    Sim.advance(st, DAY);
-    for (const hh of st.households.slice(0, n0)) if (!hh.dissolved && hh.cold > 0) cold++;
-    for (const j of st.jobs.values()) {
-      if (seen.has(j.id)) continue;
-      seen.add(j.id);
-      if (j.kind === 'wood') felled++;
-      if (j.kind === 'firewood') cut++;
+    for (let h = 0; h < 24; h++) {
+      Sim.advance(st, DAY / 24);
+      for (const j of st.jobs.values()) {
+        if (seen.has(j.id)) continue;
+        seen.add(j.id);
+        if (j.kind === 'wood') felled++;
+        if (j.kind === 'firewood') cut++;
+      }
     }
+    for (const hh of st.households.slice(0, n0)) if (!hh.dissolved && hh.cold > 0) cold++;
   }
   assert(felled > 0 && cut > 0, `trips to fell (${felled}) and cuttings at home (${cut}) posted`);
   assert.strictEqual(cold, 0, 'no household-day cold in the year, of those that stood from the start');

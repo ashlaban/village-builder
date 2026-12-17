@@ -556,7 +556,9 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
     if (trip) trip.done = 0;
     return s;
   };
+  // (the kinds asked first, as by view above: a rule's route test fills the route cache when first asked, sim/routes hasRoute)
   const laid = (s) => {
+    Sim.opportunities(s, s.player.pawn);
     const before = structuredClone(s),
       r = Sim.agenda(s, s.player.pawn);
     assert(isDeepStrictEqual(before, s), 'the agenda wrote to st');
@@ -820,6 +822,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
     const U = twin(false),
       Y = twin(true),
       keyed = (s) => {
+        Sim.opportunities(s, 0); // (the route cache filled first, as laid above)
         const before = structuredClone(s),
           r = { agenda: Sim.agenda(s, 0), gaps: Sim.planGaps(s, 0), menu: Sim.buildMenu(s, 0) };
         assert(isDeepStrictEqual(before, s), 'the keyed views wrote to st');

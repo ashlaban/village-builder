@@ -105,4 +105,6 @@ function settle(st: State, seller: Household, buyer: Household, n: number) {
   }
   return { paid, promised: owing(st, seller, buyer, n - paid) };
 }
-export { LOAN, CREDIT, settle, owing, creditOf, trusts, ownedFields };
+// The grain buyer can pay at the door now (settle's grain: what it holds above its floor).
+const payable = (st: State, buyer: Household) => Math.max(0, Stores.grainOf(buyer) - floorOf(st, buyer));
+export { LOAN, CREDIT, settle, payable, owing, creditOf, trusts, ownedFields };

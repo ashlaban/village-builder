@@ -7,6 +7,7 @@ const VB = require('../src/load.js');
 
 const ORDER = [
   '5 sim/plans household every',
+  '7 sim/ways household every',
   '10 sim/water household day',
   '20 sim/yields household day',
   '30 sim/dress household day',

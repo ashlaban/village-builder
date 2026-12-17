@@ -6,7 +6,7 @@ import { onTile } from '../world/grid.ts';
 import { TRAVEL, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { fireOf } from './house.ts';
-import { targetOf, plansIn, taskAt } from './steps.ts';
+import { targetOf, plansIn, taskAt, byHead } from './steps.ts';
 import * as M_sim_projects from './projects.ts';
 import { woodWhy } from './territory.ts';
 import { fellTree } from './forest.ts';
@@ -127,8 +127,13 @@ const timberKept = (st: State, hh: Household) => {
 // The timber its buildings count on is the household plan's reservation `timber:walls`, its count read here when asked (Kim, 17 Dec
 // 2026: one reservation, no timber booked twice; sim/stores follow).
 Stores.follow('walls', (st: State, hh: Household) => timberKept(st, hh));
-// The timber home that no plan holds back (VB-1932; sim/stores reserved): what a firewood task cuts, whatever the pile holds.
-const timberFree = (st: State, hh: Household) => Math.max(0, timberOf(hh) - Stores.reserved(st, hh, 'timber'));
+// The timber home that no building holds back (VB-1932; its reservation timber:walls): what a firewood task cuts, whatever the pile
+// holds.
+const timberFree = (st: State, hh: Household) => Math.max(0, timberOf(hh) - timberKept(st, hh));
+// A firewood task at the house holds back the timber it will cut (its reservation timber:cut, following it): no sale takes it.
+Stores.follow('cut', (st: State, hh: Household) => (cutPlanned(st, hh) ? timberFree(st, hh) : 0));
+// The timber home that no plan holds back (sim/stores reserved): what may be sold.
+const timberSpare = (st: State, hh: Household) => Math.max(0, timberOf(hh) - Stores.reserved(st, hh, 'timber'));
 const fireAmount = (st: State, hh: Household) => {
   const free = fuelFree(st, hh),
     want = Math.max(goalNow(st, hh) - free, hh.cold > 0 ? st.ECON.woodPerTrip : 0);
@@ -317,7 +322,8 @@ const KINDS: Record<string, JobKind> = {
         };
         const T = woodTargets(st, hh);
         const have = woodHave(st, hh);
-        if (wood.length && have < goalNow(st, hh, c.season)) {
+        // a pile below its goal posts a trip only where no head plans the warmth (sim/ways: the head plans fellings as tasks, below)
+        if (!byHead(st, hh.id) && wood.length && have < goalNow(st, hh, c.season)) {
           const amount = woodAmount(st, hh);
           // posted at a tile of the wood that can be walked to from the house (the trip's own tile is chosen as it is posted: farmPick)
           const at = wood.find((t) => hasRoute(st, f.house, t)) ?? wood[0];
@@ -416,7 +422,7 @@ const KINDS: Record<string, JobKind> = {
           return;
         }
         const amount = fireAmount(st, hh);
-        if (amount > free + 1e-9) {
+        if (!byHead(st, hh.id) && amount > free + 1e-9) {
           post(`firewood:h${hh.id}`, f.house, { farm: f, amount });
           if (free < T.second && timber > st.ECON.woodPerTrip)
             post(`firewood:h${hh.id}b`, f.house, { farm: f, amount });
@@ -676,4 +682,4 @@ const firewood: GoalKind = {
 };
 jobs('sim/wood', KINDS, { wood: [50, ['farmAfterPlans', 40]], firewood: [880, ['farmAfterPlans', 50]], cutpile: 890 });
 goals('sim/wood', { wood: fell, firewood });
-export { KINDS, WOOD_HOURS, FELL_MAX, fireAmount, fuelFree, timberOf, timberFree, pileOf };
+export { KINDS, WOOD_HOURS, FELL_MAX, goalNow, fireAmount, fuelFree, timberOf, timberFree, timberSpare, pileOf };

@@ -42,4 +42,26 @@ assert.ok(m.left <= 1e-9 || m.tasks.length === W.WAYS.tasks, 'the shortfall is m
 // a goal met: nothing planned
 Stores.put(st, hh, 'wood', m.goal + 10, 'gift');
 assert.strictEqual(W.mix(st, hh).tasks.length, 0, 'a goal met plans nothing');
+// the head plans it (Kim, 17 Dec 2026): at its review an automatic head writes the mix's tasks into the household's plan, its own; what
+// the plan already brings counts as coming, so a second review plans nothing more; a cutting planned holds back the timber it will cut
+{
+  const Steps = VB['sim/steps'];
+  Stores.take(st, hh, 'wood', hh.goods.wood, 'gift');
+  const stage = VB.REVIEW_STAGES.find((x) => x.owner === 'sim/ways');
+  const fill = () => stage.run(st, { plan: st.plans.households.get(hh.id), c: null, why: 'day' });
+  const own = () => (Steps.householdTasks(st, hh.id, false)?.tasks || []).map((t) => t.kind).sort();
+  const before = W.mix(st, hh, 'warmth', W.coming(st, hh));
+  assert.ok(before.tasks.length > 0, 'short: a mix to plan');
+  fill();
+  assert.ok(own().includes('firewood'), `the cutting planned: ${own()}`);
+  assert.ok(W.coming(st, hh) > 0 || Wood.timberFree(st, hh) > 0, 'what the plan brings counts');
+  const n = own().length;
+  fill();
+  assert.strictEqual(own().length, n, 'planned once: a second review adds nothing');
+  assert.ok(
+    Stores.reserved(st, hh, 'timber') >= Wood.timberFree(st, hh) - 1e-9,
+    'the timber to be cut is reserved: no sale takes it',
+  );
+  assert.ok(VB['sim/woodsale'].spare(st, hh, 'timber') <= 1e-9, 'none of it spare');
+}
 console.log('ways: ok');

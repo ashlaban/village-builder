@@ -100,8 +100,10 @@ function household(st: State, plan: HouseholdPlan) {
   reserveSeed(st, hh, plan);
   // the timber its buildings count on (sim/wood timberKept, which the stores follow): no cutting or sale takes it (Kim, 17 Dec 2026)
   if (plan.reasons[WALLS] !== 'walls') Stores.reserve(st, hh, plan, WALLS, 0, 'walls');
+  if (plan.reasons[CUT] !== 'cut') Stores.reserve(st, hh, plan, CUT, 0, 'cut'); // and what its cutting will cut
 }
-const WALLS = 'timber:walls';
+const WALLS = 'timber:walls',
+  CUT = 'timber:cut';
 // The seed a household's plan holds back (VB-350; design.md, Seed, The reserve): of each crop of its farm's rotation, for the fields
 // that sow it next (sim/hunger's seedNeed, which the stores follow between reviews); a crop it no longer sows is no longer held back.
 function reserveSeed(st: State, hh: Household, plan: HouseholdPlan) {

@@ -670,6 +670,9 @@ console.log(
     hh.carts = cart ? [{ kind: 'hand', cond: 1, built: st.t, by: null }] : [];
     hh.goods.timber = timber;
     hh.goods.wood = 0;
+    // the job alone: none of the cuttings and fellings its head planned (sim/ways) stands beside it
+    const hp = VB['sim/steps'].householdPlan(st, hh.id);
+    hp.ahead = hp.ahead.filter((s) => !s.what.goal);
     const a = members(st, hh)[0];
     Object.assign(a, { load: 0, carry: null });
     setAt(st, a, from === 'house' ? f.house : from === 'forest' ? forest : from);
