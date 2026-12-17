@@ -654,8 +654,8 @@ windLens(
 
 // ---- the temperature ----
 // The climate's normal (sim/climate): the map read in CLIMATE.bands bands of rows, each with its January and July means by its latitude,
-// colder with height by CLIMATE.lapse degrees at the top of the land (declared there, read by no rule yet; shown on Kim's word, 16 Dec
-// 2026). Land is tinted by its January mean; each land tile's label is "January (July)", in whole degrees.
+// colder with height by CLIMATE.lapseKm degrees a kilometre up (world/climate; shown on Kim's word, 16 Dec 2026).
+// Land is tinted by its January mean; each land tile's label is "January (July)", in whole degrees.
 const TEMP_RAMP = [
   { at: 0, c: [49, 54, 149] },
   { at: 0.35, c: [116, 173, 209] },
@@ -676,7 +676,7 @@ function measureTemps(wd) {
     jul = new Float32Array(wd.N);
   for (let i = 0; i < wd.N; i++) {
     const { mean, amp } = K.curve(K.bandLat(wd, K.bandOfRow(wd, (i / wd.COLS) | 0))),
-      lapse = K.CLIMATE.lapse * Math.max(0, wd.he[i]);
+      lapse = (K.CLIMATE.lapseKm * Math.max(0, wd.he[i]) * (wd.metres || 120)) / 1000;
     jan[i] = mean - amp - lapse;
     jul[i] = mean + amp - lapse;
   }

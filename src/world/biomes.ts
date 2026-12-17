@@ -31,7 +31,7 @@ const BIOMES = [
   { key: 'pine', name: 'Pine forest' },
   { key: 'marsh', name: 'Marsh' },
   { key: 'hills', name: 'Hills' },
-  { key: 'mountain', name: 'Mountains' },
+  { key: 'mountain', name: 'Bare rock' },
   { key: 'tundra', name: 'Tundra' },
 ];
 
