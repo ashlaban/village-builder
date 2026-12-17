@@ -332,6 +332,7 @@ function closeEditor() {
 // menu, and on that menu Esc comes back here (page/input). True if a tool was put down.
 let edLeft = false; // the main menu was opened from the editor, which Back to editor and Esc on that menu reopen
 function edDropTool() {
+  if (edGhostDrop()) return true; // a ghost goes first, then its tool (Kim, 16 Dec)
   if (!editorOpen() || !mapBrush) return false;
   if (edAt) edStroke(0, 0, null); // a stroke under way ends as if the pointer were lifted
   edBrush = null;
@@ -390,6 +391,7 @@ function edStep(back) {
     to = back ? edRedos : edUndos;
   if (!from.length) return;
   if (edAt) edStroke(0, 0, null);
+  edGhostDrop(); // a ghost shown on the state undone is none of the state put back
   const s = from.pop(),
     wd = edit.wd;
   to.push(edState());
@@ -499,6 +501,7 @@ function edHoldBrush() {
     ground = !!held && held.deposit !== undefined;
   const placing = editorOpen() && edTool === 'settle' && edManual() && edPlace;
   mapBrush = held ? edStroke : placing ? edPlaceAt : null;
+  if (!placing) edGhostDrop(); // a ghost stands only while its place tool is held
   document.body.classList.toggle('brushing', !!held || !!placing);
   L.ground.visible = ground || groundOn;
   if (ground) {

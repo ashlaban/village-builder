@@ -52,7 +52,7 @@ const NO_OWNER = 'st.owner is not set: no tile has an owner until seedOwners (si
 // A tile a village may cut firewood on: forest, or open land the forest has grown into at half cover or more (VB-091, sim/spread's thick).
 const woodland = (w: World, t: number) => wooded(w, t) || (w.treesMax[t] > 0 && w.trees[t] >= 0.5 * w.treesMax[t]);
 // Land a village may hold as outland: not water, snow or a river's course.
-const holdable = (w: World, t: number) => !w.water[t] && !w.river[t] && w.biome[t] !== B.SNOW;
+const holdable = (w: World, t: number) => !w.water[t] && !w.river[t] && w.biome[t] !== B.TUNDRA;
 const occupied = (st: State, v: Village) =>
   v.farmsteads.reduce((n, id) => n + (st.farmsteads[id].household !== null ? 1 : 0), 0);
 const VILLAGE = (id: number) => toRef('village', id);

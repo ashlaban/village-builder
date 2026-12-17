@@ -629,7 +629,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     Sim.advance(q, roundDay - 1 - q.t);
     const h2 = q.households[q.pawns[m2].household];
     Stores.take(q, h2, 'grain', Stores.grainOf(h2) - 150, 'spoilage');
-    Stores.take(q, h2, 'flour', Stores.flourOf(h2), 'spoilage');
+    Stores.take(q, h2, 'flour', Stores.heldOf(h2, 'flour'), 'spoilage');
     Sim.advance(q, roundDay + 11 - q.t);
     fed(q);
     Sim.advance(q, 10);

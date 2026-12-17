@@ -14,7 +14,7 @@ const BIOME_MAP_COLOUR = {
   marsh: 0x76b7b2,
   hills: 0xf28e2b,
   mountain: 0x9c755f,
-  snow: 0xf4f4f4,
+  tundra: 0xbab0ac,
 };
 const BIOME_MAP_ALPHA = 0.7,
   BIOME_LABEL_PX = 90; // a patch is named once it spans about this many pixels across on the screen

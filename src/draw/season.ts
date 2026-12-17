@@ -114,7 +114,7 @@ MIX[TINT.bare] = {
   [B.MARSH]: toward(STRAW, 0.35),
 };
 MIX[TINT.snow] = {};
-for (let b = B.BEACH; b <= B.SNOW; b++)
+for (let b = B.BEACH; b <= B.TUNDRA; b++)
   MIX[TINT.snow][b] = toward(SNOW, b === B.PINE ? 0.62 : b === B.FOREST ? 0.74 : 0.84);
 // The ice: that which bears is white and solid, that which does not is a dark slate with pale streaks; the same on a lake, a river and
 // the sea (principle "Like is shown alike"), and the key says which is which (page/chunks).

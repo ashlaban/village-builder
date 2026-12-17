@@ -84,10 +84,11 @@ const trees = (loads) => (st, hh, f) => [
   assert(o.missed === 0 && o.back === 0, `a cart free: no load on the back, no miss (${o.back}, ${o.missed})`);
 }
 {
-  const o = run('haul', [], stooks(6 * TRAVEL.load));
+  // four loads, which a day's work hauls home from the household's first field (seed 7, populous)
+  const o = run('haul', [], stooks(4 * TRAVEL.load));
   assert(o.pace === 1, `no cart: it walks out unladen (${o.pace})`);
-  assert(o.back === 6, `six loads on the back (${o.back})`);
-  assert(o.missed === 5, `each but the last taken while more waited: five misses (${o.missed})`);
+  assert(o.back === 4, `four loads on the back (${o.back})`);
+  assert(o.missed === 3, `each but the last taken while more waited: three misses (${o.missed})`);
 }
 {
   const o = run('haul', [], stooks(TRAVEL.load));

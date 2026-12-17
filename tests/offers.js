@@ -15,7 +15,7 @@ const { canon, kept } = require('./lib/canon.js'),
   { checkState } = require('./lib/invariants.js');
 const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invariants, ${what}`);
 const { island, scenario } = require('./lib/probe.js'),
-  SEED = 4;
+  SEED = 17;
 // every chance comes up (sim/rng's fix), for the round only
 const roll = (st, f) => {
   const rs = new Set(Object.values(st.rng));
@@ -32,7 +32,7 @@ const roll = (st, f) => {
 };
 const told = (st, from, kind) =>
   st.record.slice(from).filter((e) => typeof e === 'object' && !e.self && e.kind === kind);
-// Populous on the small island (VB-854) at seed 4 (20 before house sites were scored by what they carry; 12 before VB-329 switched the discomfort on, 29 Nov: of seeds 1 to 24 only 20 has the
+// Populous on the small island (VB-854) at seed 17 (4 before houses and fields could clear a wood, 16 Dec: of seeds 1 to 24 only 17 has the scene; 20 before house sites were scored by what they carry; 12 before VB-329 switched the discomfort on, 29 Nov: of seeds 1 to 24 only 20 has the
 // scene; 9 before VB-1951's gates moved the farms; was 42 until VB-888 dropped the empty villages, and on the 120 by 85 island 54: the scene needs a bride who speaks for herself),
 // natural deaths off, every household given the means to marry; `before(st)` runs first (to play a pawn). The year's askings are held
 // now, due at noon today (askAll), and with `round` the moving round is run at once, which answers them.
@@ -226,10 +226,11 @@ const round = (st) => roll(st, () => Sim.askAll(st));
   Sim.setAuto(st, man, true); // on automatic, he takes "Marry and move" on the next day as any pawn would // his own logic again: his household's asks of leave answered at once (VB-1776), the handover left open
   Sim.advance(st, 8 * Sim.DAY);
   assert.strictEqual(R.spouseOf(st, man), woman, 'married');
-  // none left of theirs (others ask in the days since: a match of another pair, a place in service)
+  // none left of theirs (others ask in the days since: a match of another pair, a place in service; at seed 17 the man, holder now,
+  // answers another pair's match, no match of his own)
   assert.deepStrictEqual(
     st.offers.filter(
-      (x) => x.basis !== 'place' && [x.from, x.to, x.gives?.man, x.wants?.woman].some((i) => i === man || i === woman),
+      (x) => x.basis !== 'place' && [x.gives?.man, x.wants?.woman].some((i) => i === man || i === woman),
     ),
     [],
   );

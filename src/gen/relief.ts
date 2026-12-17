@@ -108,13 +108,13 @@ function provinces(z: Float32Array, g: { CW: number; CH: number; STEP: number; S
 }
 
 // What the biomes read for a land tile of this model, in place of its height rank (gen.ts hp): its height in metres put on the rank's
-// scale at the rank thresholds of gen/biomes COVER, so shore, upland, mountain and snow fall at fixed heights. `marks`: [metres, p].
+// scale at the rank thresholds of gen/biomes COVER, so shore, upland, mountain and tundra fall at fixed heights. `marks`: [metres, p].
 const MARKS = [
   [0, 0],
   [6, 0.16],
   [60, 0.76],
   [160, 0.9],
-  [300, 0.975],
+  [300, 0.975], // tundra
   [350, 1],
 ];
 function heightRank(he: number) {

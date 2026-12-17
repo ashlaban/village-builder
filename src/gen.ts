@@ -317,7 +317,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     const m = Math.max(0, Math.min(1, hm[i] + (coast ? 0.05 : 0) - p * 0.15));
     hm[i] = m;
     let b;
-    if (p > COVER.snow) b = B.SNOW;
+    if (p > COVER.tundra) b = B.TUNDRA;
     else if (p > COVER.mountain) b = B.MOUNTAIN;
     else if (coast && p < COVER.shore) b = m > COVER.shoreMarsh ? B.MARSH : B.BEACH;
     else if (p > COVER.upland) b = m > COVER.uplandPine ? B.PINE : B.HILLS;

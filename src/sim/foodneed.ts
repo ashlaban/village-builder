@@ -1,10 +1,11 @@
 // @sys sim/foodneed [material]: how a household values food in exchange, given its stores and the time until harvest
 import type { Household, State } from '../types.ts';
-import { FOODS, DAY, YEAR_DAYS, SEASON_DAYS, ECON } from './rules.ts';
+import { DAY, YEAR_DAYS, SEASON_DAYS, ECON } from './rules.ts';
 import * as Rules from './registry.ts';
 import { bufferOf } from './traits.ts';
 import * as Goods from './goods.ts';
-import { grainOf, reserved, flourOf, mealsOf, sheavesOf, larderFood, heldOf, COUNTED } from './stores.ts';
+import { FOODS } from './goods.ts';
+import { grainOf, reserved, sheavesOf, larderFood, heldOf, COUNTED } from './stores.ts';
 import * as Pot from './pot.ts';
 import { dailyNeed } from './hunger.ts';
 
@@ -52,8 +53,8 @@ function foodSum(st: State, hh: Household, parts: number) {
   let n = 0;
   const g = parts & (FOOD.grain | FOOD.sheaves) ? grainWorth(st, hh) : 1;
   if (parts & FOOD.grain) n += grainOf(hh) * g;
-  if (parts & FOOD.flour) n += flourOf(hh);
-  if (parts & FOOD.meals) n += mealsOf(hh);
+  if (parts & FOOD.flour) n += heldOf(hh, 'flour');
+  if (parts & FOOD.meals) n += heldOf(hh, 'meals');
   if (parts & FOOD.sheaves) n += sheavesOf(hh) * g;
   if (parts & FOOD.larder) n += larderFood(hh);
   if (parts & FOOD.fresh) n += st ? Pot.freshHeld(st, hh) : 0;
@@ -77,7 +78,7 @@ function foodReach(st: State, hh: Household) {
 }
 // The food a household holds of one source of the pot (FOODS' source; dried fish 'fish').
 function sourceHeld(st: State, hh: Household, source: string) {
-  let s = source === 'grain' ? grainOf(hh) + flourOf(hh) : 0;
+  let s = source === 'grain' ? grainOf(hh) + heldOf(hh, 'flour') : 0;
   for (const l of hh.larder) {
     const f = FOODS[l.kind],
       g = Goods.GOODS.get(l.kind),

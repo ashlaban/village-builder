@@ -201,7 +201,7 @@ function findSite(st: State, v: Village, water = true) {
   let fetch = null;
   for (const [t, d] of reach) {
     if (d < 1 || !freeFor(st, t, v.id) || st.used.has(t) || v.wood.includes(t) || w.river[t]) continue;
-    if (w.biome[t] === B.MOUNTAIN || w.biome[t] === B.SNOW || !nearRegion(w, t, vreg)) continue;
+    if (w.biome[t] === B.MOUNTAIN || w.biome[t] === B.TUNDRA || !nearRegion(w, t, vreg)) continue;
     cand.push([t, d]);
   }
   const fieldOk = (t: number) => farmable(w, t) && !wooded(w, t) && !built.has(t);
@@ -252,7 +252,7 @@ function splitSite(st: State, v: Village, fields: number[]) {
     bs = -Infinity;
   for (const [h] of bfs(w, fields[0], FIELD_REACH, walkable(w)).dist) {
     if (!freeFor(st, h, v.id) || st.used.has(h) || built.has(h) || v.wood.includes(h) || w.river[h]) continue;
-    if (w.biome[h] === B.MOUNTAIN || w.biome[h] === B.SNOW) continue;
+    if (w.biome[h] === B.MOUNTAIN || w.biome[h] === B.TUNDRA) continue;
     if (!fields.every((t: number) => hexSteps(w, h, t) >= 1 && hexSteps(w, h, t) <= FIELD_REACH)) continue;
     if (cutsOff(w, h, shut, house) || (v.green && rimFull(w, v.center, h, house))) continue;
     let touch = 0;

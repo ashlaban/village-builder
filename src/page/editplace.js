@@ -53,6 +53,7 @@ async function edRelay() {
   still = true;
   repaintTiles(tiles, tiles);
   edWays();
+  edGhostDraw();
   edSettleEcho();
 }
 // page/input's mapBrush, for a place tool. A press on the map places a village about the tile, or a household, a field or a meadow on
@@ -102,7 +103,8 @@ async function edPlaceAt(sx, sy, first) {
     t = loc(x, y, [0, 0]),
     n = edit.places.length,
     steps = VB['sim/hex'].hexSteps;
-  if (first === true) edBegin(); // a press, or a road's drag, is one step to undo (page/editor)
+  if (edDragGhost(x, y, t, first)) return;
+  if (first === true) edBegin(); // a person placed or a place taken away is one step to undo (page/editor); a ghost's is edGhostLay's
   if (edPlace === 'way') {
     // drawn: the tiles the drag passes, each a neighbour of the last
     if (first === true) edWay = [];
@@ -116,14 +118,14 @@ async function edPlaceAt(sx, sy, first) {
     if (first !== null) return;
     const way = edWay;
     edWay = null;
-    if (way.length < 2) {
-      edWays();
-      return;
-    }
-    edit.places.push({ way, stage: 3 });
+    edWays();
+    if (way.length >= 2) await edPropose({ way, stage: 3 }, -1);
+    else if (edGhost && edGhost.tiles.has(way[0])) await edGhostLay(); // a tap on the road's ghost places it
+    return;
   } else if (first !== true || t < 0) return;
   else if (edPlace === 'route') {
-    // found: from the first press to the second
+    // found: from the first press to the second; a first press on the road's ghost places it
+    if (edFrom < 0 && edGhost && edGhost.tiles.has(t)) return edGhostLay();
     if (edFrom < 0 || edFrom === t) {
       edFrom = wd.water[t] ? -1 : t;
       edWays();
@@ -132,7 +134,10 @@ async function edPlaceAt(sx, sy, first) {
     }
     const way = wd.water[t] ? null : VB['sim/routes'].findRoute(wd, edFrom, t, 1e9);
     edFrom = -1;
-    if (way && way.length > 1) edit.places.push({ way, stage: 3 });
+    edWays();
+    if (way && way.length > 1) await edPropose({ way, stage: 3 }, -1);
+    else edNoRoom('route');
+    return;
   } else if (edPlace === 'remove') {
     let k = -1,
       kd = 2; // the nearest; of those on one tile, the last placed (a person before the house)
@@ -158,7 +163,8 @@ async function edPlaceAt(sx, sy, first) {
       servant: $('edPawnRole').value === 'servant',
     });
   } else {
-    edit.places.push(
+    // a press elsewhere than on the ghost moves it there (a press on it is a tap or a drag: edDragGhost)
+    return edPropose(
       edPlace === 'village'
         ? { village: t, farms: Number($('edFarms').value) }
         : edPlace === 'farm'
@@ -168,14 +174,149 @@ async function edPlaceAt(sx, sy, first) {
             : {
                 [edPlace]: t,
               },
+      t,
     );
   }
   const was = edPlace;
   await edRelay();
   edCommit();
-  const msg = was !== 'remove' && edit.places.length <= n ? ED_NO_ROOM[was] : '';
+  edNoRoom(was !== 'remove' && edit.places.length <= n ? was : null);
+}
+// The panel's line for what found no room (a place tool's key), or none.
+function edNoRoom(what) {
+  const msg = what ? ED_NO_ROOM[what] : '';
   $('edPlaceMsg').hidden = !msg;
   $('edPlaceMsg').textContent = msg;
+}
+// ---- ghosts: what a place tool would lay, shown before it is laid (Kim, 16 Dec) ----
+// A press with a place tool lays nothing at once: the game's own generator lays what is placed so far and the new place together, on the
+// world as kept, and what the new place adds (houses, fields, meadows, a green, a road) is read off that run, the world put back, and
+// drawn pale over the map, the wooded tiles it would clear marked. Place, or a tap on the ghost, adds it to what is placed, as one
+// step; a drag of it, or a press elsewhere, moves it; another tool, or Cancel, drops it. edGhost: { place, tiles: Set, kinds: Map tile -> kind, cleared:
+// Set, way: tiles of a road } or null.
+let edGhost = null;
+const edGhostG = new PIXI.Graphics();
+L.hover.addChild(edGhostG);
+// The tiles a run built on, by kind: each farm's house, fields and meadows, each village's green.
+function edBuilt(sim) {
+  const out = new Map();
+  if (!sim) return out;
+  for (const v of sim.villages) if (v.green) out.set(v.center, 'green');
+  for (const f of sim.farmsteads) {
+    for (const m of f.meadows) out.set(m.tile, 'meadow');
+    for (const fd of f.fields) out.set(fd.tile, 'field');
+    out.set(f.house, 'house');
+  }
+  return out;
+}
+// The ghost of `place`, pressed at tile t (-1 for a road): laid with what is placed, read, and the world laid again without it.
+async function edPropose(place, t) {
+  if (!edit || !edit.wd || edit.busy) return;
+  const wd = edit.wd,
+    before = edBuilt(edit.sim);
+  edRestore(wd, edit.kept);
+  const wood = new Set(),
+    kinds = new Map();
+  let ok = true;
+  try {
+    const trial = Sim.seed(wd, edit.p.seed, 'manual', [...edit.places, place]);
+    for (const [k, kind] of edBuilt(trial)) if (before.get(k) !== kind) kinds.set(k, kind);
+  } catch (e) {
+    ok = false;
+    if (e.place !== edit.places.length) console.warn('What is placed could not be laid', e);
+  }
+  edRestore(wd, edit.kept);
+  for (const k of kinds.keys()) if (wd.biome[k] === Biomes.B.FOREST || wd.biome[k] === Biomes.B.PINE) wood.add(k);
+  edGhost = ok
+    ? { place, tiles: new Set(place.way || kinds.keys()), kinds, cleared: wood, way: place.way || null }
+    : null;
+  if (edGhost && t >= 0) edGhost.tiles.add(t);
+  await edRelay();
+  edNoRoom(ok ? null : place.way ? 'way' : edPlace);
+}
+// The tile a place stands on (none for a road), and the place moved to another.
+const ED_AT = ['village', 'farm', 'green', 'field', 'meadow'];
+const edAnchor = (p) => {
+  const k = ED_AT.find((key) => p[key] !== undefined);
+  return k ? p[k] : -1;
+};
+const edMoved = (p, t) => {
+  const k = ED_AT.find((key) => p[key] !== undefined);
+  return k ? { ...p, [k]: t } : p;
+};
+// A press on the ghost (Kim, 16 Dec): a drag moves it, drawn following the pointer and laid anew where it is let go; a tap places it.
+// edDrag: { from: [x, y] of the press, moved } while one is held. True when the press is the ghost's.
+let edDrag = null;
+function edDragGhost(x, y, t, first) {
+  if (first === true) {
+    if (!edGhost || !edGhost.tiles.has(t)) return false;
+    edDrag = { from: [x, y], moved: false };
+    return true;
+  }
+  if (!edDrag) return false;
+  const dx = x - edDrag.from[0],
+    dy = y - edDrag.from[1];
+  if (Math.hypot(dx, dy) > edit.wd.HW * 0.6) edDrag.moved = true;
+  if (first === false) {
+    if (edDrag.moved) edGhostG.position.set(dx, dy);
+    return true;
+  }
+  const drag = edDrag;
+  edDrag = null;
+  edGhostG.position.set(0, 0);
+  if (!drag.moved) {
+    edGhostLay();
+    return true;
+  }
+  const at = edAnchor(edGhost.place),
+    to = at >= 0 ? loc(edit.wd.hx[at] + dx, edit.wd.hy[at] + dy, [0, 0]) : -1;
+  if (to >= 0 && to !== at) edPropose(edMoved(edGhost.place, to), to);
+  else edGhostDraw();
+  return true;
+}
+// The ghost added to what is placed: one step, its clearing and building together.
+async function edGhostLay() {
+  if (!edGhost || !edit || edit.busy) return;
+  edBegin(); // the ghost laid, its clearing and building together, is one step to undo (page/editor)
+  edit.places.push(edGhost.place);
+  edGhost = null;
+  await edRelay();
+  edCommit();
+}
+// The ghost dropped, nothing laid: true if there was one (for page/input's Esc).
+function edGhostDrop() {
+  if (!edGhost) return false;
+  edGhost = null;
+  edDrag = null;
+  edGhostG.position.set(0, 0);
+  edGhostDraw();
+  edSettleEcho();
+  return true;
+}
+const ED_GHOST = { house: 0xfff4e2, field: 0xf0d890, meadow: 0xc8e6a0, green: 0xa8dc90 };
+function edGhostDraw() {
+  edGhostG.clear();
+  $('edGhostRow').hidden = !edGhost;
+  if (!edGhost || !edit || !edit.wd || w !== edit.wd || !editorOpen()) return;
+  const wd = edit.wd,
+    g = edGhostG;
+  for (const [k, kind] of edGhost.kinds)
+    g.poly(hexPoly(k, kind === 'house' ? 0.8 : 0.92)).fill({
+      color: ED_GHOST[kind],
+      alpha: kind === 'house' ? 0.75 : 0.5,
+    });
+  for (const k of edGhost.kinds.keys()) g.poly(hexPoly(k, 0.92)).stroke({ width: 2, color: 0xfff4e2, alpha: 0.9 });
+  // a wood cleared first: a felled tree's stump on the tile
+  for (const k of edGhost.cleared)
+    g.circle(wd.hx[k] + wd.R * 0.35, wd.hy[k] + wd.R * 0.3, wd.R * 0.16)
+      .fill({ color: 0x7a5530, alpha: 0.95 })
+      .stroke({ width: 1.5, color: 0xfff4e2 });
+  if (edGhost.way) {
+    const way = edGhost.way;
+    g.moveTo(wd.hx[way[0]], wd.hy[way[0]]);
+    for (let k = 1; k < way.length; k++) g.lineTo(wd.hx[way[k]], wd.hy[way[k]]);
+    g.stroke({ width: wd.R * 0.5, color: 0xfff4e2, alpha: 0.55, cap: 'round', join: 'round' });
+  }
 }
 // The Settlement panel as things stand, and whether Play can begin: placed by hand, only once something is placed.
 function edSettleEcho() {
@@ -194,7 +335,7 @@ function edSettleEcho() {
   $('edPlaceNote').textContent =
     {
       village: 'Press on the land: the village is laid about that tile, with the farms that find room.',
-      farm: 'Press on the land: the house stands on that tile, its fields beside it.',
+      farm: 'Press on the land: the house stands on that tile, its fields beside it. A wood is felled and grubbed first.',
       pawn: 'Press on a house: the person joins its household. On an empty farm the first adult founds the household and holds the farm.',
       green: 'Press on a free tile by households you placed: their village takes it as its green, with a well.',
       empty: 'Press on the land: a house and fields with no one, for an heir or a settler to take.',
@@ -209,6 +350,12 @@ function edSettleEcho() {
       remove:
         'Press on a village\u2019s green, or on a house, field, meadow or road you placed. On a house, those added to it go first.',
     }[edPlace] || 'Drag the map to move it. Choose what to place.';
+  if (edGhost) {
+    const n = edGhost.cleared.size,
+      wood = n ? `, ${n} wooded ${n === 1 ? 'tile' : 'tiles'} cleared first` : '';
+    $('edPlaceNote').textContent =
+      `Shown pale: what would be laid${wood}. Tap it or Place to lay it; drag it to move it.`;
+  }
   const farms = sim ? sim.households.length : 0,
     vs = sim ? sim.villages.length : 0,
     people = sim ? sim.pawns.length : 0;
@@ -233,6 +380,7 @@ $('edSettled').innerHTML =
 $('edSettled').value = 'founders';
 // by hand or by a scenario: the picture of what is placed stands only while it is what Play would begin on
 $('edSettled').addEventListener('input', () => {
+  edGhost = null;
   edHoldBrush();
   edSettleEcho();
   if (edit && edit.wd && !edit.busy && (edit.sim || edit.places.length)) edRelay();
@@ -243,6 +391,7 @@ $('edPlaces').addEventListener('click', (e) => {
   edPlace = b.dataset.place === 'none' ? null : b.dataset.place;
   edFrom = -1;
   edWay = null;
+  edGhostDrop();
   $('edPlaceMsg').hidden = true;
   edHoldBrush();
   edWays();
@@ -255,7 +404,10 @@ $('edUnplace').addEventListener('click', () => {
   if (edit && !edit.busy && edit.places.length) {
     edBegin();
     edit.places = [];
+    edGhost = null;
     edRelay().then(edCommit);
   }
 });
+$('edGhostPlace').addEventListener('click', () => edGhostLay());
+$('edGhostCancel').addEventListener('click', () => edGhostDrop());
 edSettleEcho();

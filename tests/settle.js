@@ -289,19 +289,15 @@ check(!bad.length, `invariants after two years: ${bad.slice(0, 3).join('; ')}`);
   t.st.t += 30 * 24; // the next round
   check(S.provisions(t.st, party) !== null, 'the next round it gives');
 }
-// 4. Founders (at foundersSeed): a small village (the second, of at most SETTLE.smallFarms farms; the lone farm until VB-2093) lies
-// within reach from the crowded village. With room there, `smallVillage` offers it (VB-147), and
+// 4. Placed by hand (the editor's manual scenario, as found founders' worlds no longer hold the scene): a crowded village and a small
+// village (a lone farm, at most SETTLE.smallFarms farms) within reach of it. With room there, `smallVillage` offers it (VB-147), and
 // a plot there is asked of its alderman on the asking day (VB-697; tests/farmclaims.js), not joined unasked: the round founds. With an adult
 // of its own waiting for land, or no room, it is passed over.
 let joined = '';
-// The founders' two unmarried young are 16 to 19 and live on either farm by the seed's draw, so the first seed is taken where one of age
-// lives in the village (seed 7 had one until the villages were laid out anew, VB-402). Since VB-786 the lone farm is joined within
-// SETTLE.join hours by the villages' table and a site found within SETTLE.hours along a trail: the probe island is rough, and of seeds 1
-// to 80 these are the ones where both hold (at seed 7 the lone farm lies 10.3 hours off and no site lies within 6 hours). Since VB-2093
-// the founders' second village is of 4 to 6 farms where the map has room, and the probe island has no site in reach of a village of 6:
-// on the roomier 48 by 34 island, of seeds 1 to 60 only 21 had a small second village (of 1 farm) within SETTLE.join hours and a site.
-// With field work at its real hours (Kim, 8 Dec: fewer, larger-yielding fields) seed 21's second village is of 4 farms; of seeds 1 to 160
-// only 91 holds all (a second village of 2 farms, 5.7 hours off).
+// Since houses and fields clear woods (Kim, 16 Dec) the founders' second village has room for more farms: of seeds 1 to 1500 on the
+// 48 by 34 island none has a small second village within SETTLE.join hours and a site in reach (91 did before). So the scene is placed:
+// on the 48 by 34 island at seed 1, a village of 4 farms about the founders' first green and a lone farm 13 steps off, 5 hours by the
+// villages' table, with sites in reach; the households placed have their grown children (the single young the round needs).
 const grown = (st) =>
   st.pawns.find(
     (p) =>
@@ -312,8 +308,14 @@ const grown = (st) =>
       !Sim.isHolder(st, p.id) &&
       Sim.spouseOf(st, p.id) === null,
   );
-const foundersSeed = 91,
-  roomy = () => Sim.seed(island(foundersSeed, ROOMY), foundersSeed, 'founders');
+const foundersSeed = 1,
+  roomy = () => {
+    const centre = Sim.seed(island(foundersSeed, ROOMY), foundersSeed, 'founders').villages[0].center;
+    return Sim.seed(island(foundersSeed, ROOMY), foundersSeed, 'manual', [
+      { village: centre, farms: 4 },
+      { farm: 392, fill: 'full' },
+    ]);
+  };
 const founders = () => {
   // fill's used tiles take the lone village's forest too: the wood's hearths (sim/territory hearthWhy) are not this test's, so off
   VB['sim/rules'].WOOD.hearths = false;

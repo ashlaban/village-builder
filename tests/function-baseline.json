@@ -13,7 +13,7 @@
  "src/sim/herds.ts:spring": 89,
  "src/sim/hunger.ts:feedHousehold": 97,
  "src/sim/help.ts:askFood": 70,
- "src/sim/layout.ts:buildVillage": 94,
+ "src/sim/layout.ts:buildVillage": 93,
  "src/sim/agents.ts:onward": 100,
  "src/sim/gifts.ts:layStart": 65,
  "src/sim/workdays.ts:judge": 64,

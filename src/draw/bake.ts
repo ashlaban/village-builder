@@ -312,17 +312,17 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
           const [x, y] = spot(0.5);
           items.push({ t: 'hump', x, y, wd: R * (0.36 + rnd() * 0.2), h: R * (0.17 + rnd() * 0.1) });
         }
-      } else if (b === B.MOUNTAIN || b === B.SNOW) {
+      } else if (b === B.MOUNTAIN || b === B.TUNDRA) {
         for (let k = 1 + ((rnd() * 2) | 0); k > 0; k--) {
           const [x, y] = spot(0.5),
-            wd = R * (0.42 + rnd() * 0.2) * (b === B.SNOW ? 1.15 : 1);
+            wd = R * (0.42 + rnd() * 0.2) * (b === B.TUNDRA ? 1.15 : 1);
           items.push({
             t: 'crag',
             x,
             y: y + R * 0.3,
             wd,
             h: wd * (1.25 + rnd() * 0.35),
-            snow: b === B.SNOW,
+            snow: false, // bare fell: its snow is the winter's, as on any ground (draw/season)
             v: rnd(),
           });
         }

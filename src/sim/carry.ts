@@ -8,7 +8,7 @@
 // Reads only. Cost: the tiles within the field reach and FISH.reach of the house (about 60 and 130), a few hundred microseconds.
 import type { World } from '../types.ts';
 import { ECON, FIELDS, FISH, SPEED, WORK, YEAR_DAYS } from './rules.ts';
-import { CROPS, openGround as farmable, fertility, wetLoss, landFactor } from './crops.ts';
+import { CROPS, openGround, fertility, wetLoss, landFactor } from './crops.ts';
 import { bfs } from './hex.ts';
 import { passable } from './walking.ts';
 import { siteFetch } from './water.ts';
@@ -157,7 +157,8 @@ function carryFrom(
   return fill(options, need, adults + children, Math.floor(CARRY.hands * FIELDS.perHand), labour, most);
 }
 // carryFrom over the farmable land within `reach` steps of h that `free` allows; its water by default sim/water siteFetch (a caller
-// that knows of a village's well gives the less). Null where no house may stand.
+// that knows of a village's well gives the less). Null where no house may stand. ground: where a house or a field may lie, open ground
+// by default (sim/crops openGround); sim/crops clearable reads a wood as the ground it is once felled and grubbed (Kim, 16 Dec).
 function siteCarry(
   w: World,
   h: number,
@@ -167,12 +168,13 @@ function siteCarry(
   more: CarryOption[] = [],
   stockOf?: (j: number) => number,
   most: Record<string, number> = {},
+  ground: (w: World, t: number) => boolean = openGround,
 ): Carry | null {
-  if (!farmable(w, h) || !free(h)) return null;
+  if (!ground(w, h) || !free(h)) return null;
   return carryFrom(
     w,
     h,
-    fieldOptions(w, h, reach, (t) => farmable(w, t) && free(t)),
+    fieldOptions(w, h, reach, (t) => ground(w, t) && free(t)),
     fetch,
     more,
     stockOf,

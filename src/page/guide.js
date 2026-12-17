@@ -124,7 +124,7 @@ function guideDeeds() {
 // A thing: what it is (the good it is in the registry, the food it is), what makes it and what uses it.
 function guideThings() {
   const { THINGS } = VB['sim/kinds'],
-    { FOODS } = VB['sim/rules'],
+    { FOODS } = VB['sim/goods'],
     goods = VB['sim/goods'],
     by = guideChains();
   return Object.entries(THINGS)
