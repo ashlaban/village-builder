@@ -171,3 +171,60 @@ console.log('goodsloans ok');
   assert.deepStrictEqual(checkState(st3), [], 'invariants after a loan offered');
 }
 console.log('lend ok');
+
+// larder loans (Kim, 14 Dec 2026: every larder food, ale too, lent as goods are, salted butter first): a lender spares what it holds
+// above its own need, a borrower lacks its need; dried fish and salt herring are one store of fish, their need dried fish's
+{
+  const { shortIn } = VB['sim/loans'];
+  const st4 = fresh();
+  const a4 = st4.households.find((h) => !h.dissolved && h.holder !== null),
+    v4 = st4.farmsteads[a4.farmstead].village,
+    b4 = st4.households.find(
+      (h) => h !== a4 && !h.dissolved && h.holder !== null && st4.farmsteads[h.farmstead].village === v4,
+    );
+  const set = (hh, good, n) => {
+    const have = Stores.heldOf(hh, good);
+    if (n > have) Stores.put(st4, hh, good, n - have, { kind: 'gift' });
+    else if (n < have) Stores.take(st4, hh, good, have - n, { kind: 'gift' });
+  };
+  for (const good of ['butter', 'salt meat', 'dried fish', 'salt herring', 'ale'])
+    assert(LEND.goods.includes(good), `${good} is lent`);
+  // ale: whole barrels above BREW.stock (first: a borrower with no field and a loan unpaid is refused, sim/loans refuses)
+  set(b4, 'ale', VB['sim/rules'].BREW.stock + 1);
+  set(a4, 'ale', 0);
+  assert.strictEqual(spareIn(st4, b4, 'ale'), 1, 'a barrel above its stock is spared');
+  assert.strictEqual(ask(st4, a4, b4, { good: 'ale', n: 1 }), true, 'a barrel asked');
+  settle(st4);
+  assert.strictEqual(Stores.aleOf(st4, a4), 1, 'the barrel was fetched home');
+  // salted butter: the lender's above its need, counted in butter (asked by another household: one loan unpaid at a time with no field)
+  const c4 = st4.households.find(
+    (h) => h !== a4 && h !== b4 && !h.dissolved && h.holder !== null && st4.farmsteads[h.farmstead].village === v4,
+  );
+  set(b4, 'butter', Targets.need(st4, b4, 'butter') + 4);
+  set(c4, 'butter', 0);
+  assert(Math.abs(spareIn(st4, b4, 'butter') - 4) < 1e-6, 'a lender spares the butter above its need');
+  assert(shortIn(st4, c4, 'butter') > 0, 'a borrower with none lacks butter');
+  assert.strictEqual(ask(st4, c4, b4, { good: 'butter', n: 6 }), true, 'butter asked');
+  const ob = loansOf(st4).find((o) => o.good === 'butter');
+  assert(ob && Math.abs(ob.lent - 4) < 1e-6, `it lends what it spares: ${ob && ob.lent}`);
+  settle(st4);
+  assert(Math.abs(Stores.heldOf(c4, 'butter') - 4) < 1e-6, 'the butter was fetched home');
+  // the fish store: herring spared from what is above dried fish's need of the whole, at most the herring held
+  const fishNeed = Targets.need(st4, b4, 'dried fish');
+  set(b4, 'dried fish', fishNeed);
+  set(b4, 'salt herring', 3);
+  assert(Math.abs(spareIn(st4, b4, 'salt herring') - 3) < 1e-6, 'herring above the fish need is spared');
+  assert(
+    Math.abs(spareIn(st4, b4, 'dried fish') - Math.min(fishNeed, 3)) < 1e-6,
+    'either kind spared from the same surplus of the store',
+  );
+  set(a4, 'dried fish', 0);
+  set(a4, 'salt herring', 0);
+  assert.strictEqual(
+    shortIn(st4, a4, 'salt herring'),
+    shortIn(st4, a4, 'dried fish'),
+    'short of the fish store, whichever kind',
+  );
+  assert.deepStrictEqual(checkState(st4), [], 'invariants after larder loans');
+}
+console.log('larder loans ok');

@@ -1,8 +1,7 @@
 // @sys sim/ahead [derived]: a pawn's work laid ahead in time, the strip's engine for a pawn's today and days ahead (sim/strip; VB-1644's
 import type { State, Job, ProjectPlan, Farmstead, HolderRef, PawnTask } from '../types.ts';
 import type { Cal } from './rules.ts';
-import { toAxial, hexDist } from '../world/grid.ts';
-import { DAY, WORK, SPEED, cal } from './rules.ts';
+import { DAY, WORK, cal } from './rules.ts';
 import { says } from './methods.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { taskPlan as planOf } from './steps.ts';
@@ -20,10 +19,11 @@ import { tileHere, walkHours } from './pose.ts';
 import { carriesTo } from './doing.ts';
 import { controlOf, waitsOf, asleepAt } from './controller.ts';
 import { doneOf } from './progress.ts';
-import { estimate, handsFor } from './estimate.ts';
+import { estimate, handsFor, homeLeg, legsHours, stepEstimate } from './estimate.ts';
 import { workFor } from './opportunities.ts';
 import { cause } from './reasons.ts';
 import { listOf } from './daylist.ts';
+import { routeHours } from './routes.ts';
 //   agenda, VB-1647's plan laid into days, VB-1764): its queue laid end to end from now and the open work it may take, each with the hours
 //   the looking pawn reckons it takes with the hands its household's day gives it (sim/estimate handsFor; principle "The future is
 //   someone's estimate"), the deadline that presses (a field's sowing window, the frost the head expects, the haymaking window) and whether
@@ -51,13 +51,12 @@ function after(t: number, h: number) {
 }
 // The end of work on the day `left` days from today (a window's last day).
 const closeOf = (t: number, left: number) => (Math.floor(t / DAY) + left) * DAY + WORK[1];
-// The walk from tile a to tile b, as the crow flies at a meadow's pace (SPEED): cheap to reckon, never above the road's; null for no tile.
+// The walk from tile a to tile b by the route a pawn would take (sim/routes routeHours: the route cached, else searched and not kept), as
+// the household's day reckons it; null for no tile. The crow's line at a meadow's pace read a walk through the woods at a tenth of what it
+// takes, so the plan strip's tasks ran over (17 Dec).
 function walk(st: State, a: number | null | undefined, b: number | null | undefined) {
   if (a === null || a === undefined || b === null || b === undefined || !(a >= 0) || !(b >= 0)) return null;
-  const C = st.w.COLS,
-    [q1, r1] = toAxial(a % C, Math.floor(a / C)),
-    [q2, r2] = toAxial(b % C, Math.floor(b / C));
-  return hexDist(q1, r1, q2, r2) / SPEED;
+  return routeHours(st, a, b);
 }
 // ---- deadlines ----
 // What presses at a task, a game hour and its words; the range of a piece of work's hours; how its end stands to its deadline.
@@ -320,16 +319,20 @@ function goalParts(
         what: x.what,
       };
     }
-    const e = estimate(
+    // its work and its walks home laden, as the menu reckons it (sim/estimate stepEstimate)
+    const e = stepEstimate(
       st,
       who,
-      x.job || (on ? { ...step(x.kind, x.hours, hid), ...on } : step(x.kind, x.hours, hid)),
+      hid,
+      tk.site,
+      x,
+      on,
       named.length ? handsOn(named, x.kind) : x.job ? handsFor(st, x.job, id) : [id],
     );
     return {
       kind: x.kind,
       key: x.job ? x.job.key : null,
-      e: x.n === 1 ? e : { lo: e.lo * x.n, mid: e.mid * x.n, hi: e.hi * x.n },
+      e,
       rough: !x.job,
       from: x.job ? -Infinity : x.from,
       what: x.what,
@@ -341,7 +344,9 @@ function goalParts(
 // the hours of it left, and its entry not yet laid.
 function keyTask(st: State, id: number, who: number | null, tk: PawnTask, nm: number[], barred: boolean, c: Cal) {
   const j = tk.key === undefined ? undefined : st.jobs.get(tk.key),
-    e = j ? estimate(st, who, j, nm.length ? handsOn(nm, j.kind) : handsFor(st, j, id)) : null,
+    w = j ? estimate(st, who, j, nm.length ? handsOn(nm, j.kind) : handsFor(st, j, id)) : null,
+    back = j ? legsHours(homeLeg(st, j, routeHours)) : 0, // its walks home laden, as goalParts
+    e = w ? { ...w, lo: w.lo + back, mid: w.mid + back, hi: w.hi + back } : null,
     entry: PlanEntry = {
       key: tk.key,
       kind: tk.kind,
@@ -409,17 +414,22 @@ function layAway(
     if (!away(i) || barred[i] || entries[i].hours === null || !parts[i].length) continue;
     const m = named(i)[0],
       L = listFor(m),
-      e = L && entries[i].key !== undefined ? L.entries.find((x) => x.key === entries[i].key && !x.side) : undefined;
-    if (e && parts[i].length === 1) {
+      keys = new Set(parts[i].flatMap((x) => (x.key ? [x.key] : []))),
+      laid = L ? L.entries.filter((x) => !x.side && keys.has(x.key)) : [],
+      inList = new Set(laid.map((x) => x.key));
+    if (laid.length && parts[i].every((P) => inList.has(P.key ?? ''))) {
       // from its first part to its last (a task broken off for a chore's hours held goes on after it: sim/daylist layAround)
-      const last = L ? L.entries.filter((x) => x.key === e.key && !x.side).pop() || e : e;
-      entries[i].starts = past(st.t, e.start.mid, sl);
-      entries[i].ends = past(st.t, last.end.mid, sl);
+      entries[i].starts = past(st.t, laid[0].start.mid, sl);
+      entries[i].ends = past(st.t, laid[laid.length - 1].end.mid, sl);
       continue;
     }
-    let u = Math.max(turn.get(m) ?? after(m), parts[i][0].from);
-    entries[i].starts = u;
-    for (const P of parts[i]) u = past(Math.max(u, P.from), P.e.mid, sl);
+    // laid today by the member's list in part (a plant task's ploughing, its sowing not posted yet): from there, its parts not in the list
+    // after it (it was laid after the list, its own ploughing counted twice); else after the list, in the plan's order
+    let u = laid.length
+      ? past(st.t, laid[laid.length - 1].end.mid, sl)
+      : Math.max(turn.get(m) ?? after(m), parts[i][0].from);
+    entries[i].starts = laid.length ? past(st.t, laid[0].start.mid, sl) : u;
+    for (const P of parts[i]) if (!inList.has(P.key ?? '')) u = past(Math.max(u, P.from), P.e.mid, sl);
     entries[i].ends = u;
     for (const n of named(i)) turn.set(n, Math.max(u, turn.get(n) ?? after(n)));
   }

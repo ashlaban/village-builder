@@ -632,6 +632,15 @@ function dateTask(st: State, id: Holder, i: number, when: When) {
   delete s.byAuto;
   Object.assign(s, when);
 }
+// @state step.start: the game hour a task step is planned to begin, set by the player dropping its bar on the plan strip (Kim, 17 Dec:
+//   "I should be able to specify the precise time it should start"): where its bar stands; the pawn still begins it early when free, or
+//   late when the work before it runs over, and the overlap shows. Absent: laid by the estimate. Written here only.
+// Task i is planned to begin at game hour `start`, or (null) laid by the estimate again.
+function startTask(st: State, id: Holder, i: number, start: number | null) {
+  const s = rec(st, id).ahead[goalAt(rec(st, id), i)];
+  if (start === null) delete s.start;
+  else s.start = start;
+}
 // @state step.byAuto: true on a task step whose `by` was reckoned when it was added (sim/authored byOf), not set by the player: it is
 //   reckoned again when the plan's order changes (Kim, 2 Dec: the playtest's Fell 20 "47h" at risk after a reorder). Written here only.
 // Task i's `by` reckoned (auto true: marked as reckoned), or, auto false, as it is; a step re-dated so is planned again until the
@@ -825,6 +834,7 @@ export {
   keepTask,
   handTask,
   dateTask,
+  startTask,
   autoBy,
   atRisk,
   takeBack,

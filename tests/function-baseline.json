@@ -39,7 +39,7 @@
  "src/sim/scenarios.ts:seedManual": 81,
  "src/sim/scenarios.ts:seedHeirs": 144,
  "src/sim/scenarios.ts:makeState": 243,
- "src/sim/jobs.ts:refreshJobs": 137,
+ "src/sim/jobs.ts:refreshJobs": 134,
  "src/sim/births.ts:giveBirth": 94,
  "src/sim/saves.ts:encode": 130,
  "src/sim/saves.ts:encode.enc": 89,

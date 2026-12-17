@@ -95,12 +95,24 @@ const spareOf = (st: State, x: Party) =>
 // ---- loans of goods (Kim, 14 Dec 2026: all kinds of goods can be borrowed or lent; a loan of a good is repaid in the same good and
 // custom's extra, or, lacking it, in grain at a premium: a value split that gives a reason to trade) ----
 // @tunable LEND (Proposed, 14 Dec 2026): goods, the goods lent beside grain (those a household reckons a need of and keeps in its own
-// stores, so that what it spares and lacks is known and it can be handed over: firewood, timber, tar, iron and salt; the larder's food
-// and ale, animals, tools and cloth not yet); premium, the share above customary worth
+// stores, so that what it spares and lacks is known and it can be handed over: firewood, timber, tar, iron and salt; the larder's counted
+// foods and ale (Kim, 14 Dec 2026: larder loans, salted butter first; dried fish and salt herring are one store of fish, FISH_STORE);
+// animals, tools and cloth not yet); premium, the share above customary worth
 // a debtor pays in grain for each unit of a good it owes and does not hold (at the harvest, or as a debt of goods defaulted becomes one
 // of grain).
 const LEND = Object.freeze({
-  goods: Object.freeze(['wood', 'timber', 'tar', 'iron', 'salt']),
+  goods: Object.freeze([
+    'wood',
+    'timber',
+    'tar',
+    'iron',
+    'salt',
+    'butter',
+    'salt meat',
+    'dried fish',
+    'salt herring',
+    'ale',
+  ]),
   premium: 0.5,
 });
 const lendable = (good: unknown): good is string =>
@@ -108,11 +120,15 @@ const lendable = (good: unknown): good is string =>
 const goodOfLoan = (o: Obligation) => o.good ?? 'grain';
 // What household hh holds of `good` (grain: all its grain)
 const heldOfGood = (hh: Household, good: string) => (good === 'grain' ? Stores.grainOf(hh) : Stores.heldOf(hh, good));
+const FISH_STORE: readonly string[] = ['dried fish', 'salt herring'];
 // What party x spares of `good`: grain above its floor and need to the harvest (spareOf); a household's goods above its own need (sim/
 // woodsale spare); a village's store lends only grain
 function spareIn(st: State, x: Party, good: string) {
   if (good === 'grain') return spareOf(st, x);
-  return isHousehold(x) ? Math.max(0, spareGood(st, x, good)) : 0;
+  if (!isHousehold(x)) return 0;
+  // the fish kept for the winter is one store, its need dried fish's (sim/drying): either kind spared from what is above it, as held
+  if (FISH_STORE.includes(good)) return Math.max(0, Math.min(Stores.heldOf(x, good), spareGood(st, x, 'dried fish')));
+  return Math.max(0, spareGood(st, x, good));
 }
 // What household hh lacks of `good`: grain to the harvest (lack); firewood for its season, timber for its buildings; a made good, its
 // need beyond what it holds
@@ -120,7 +136,9 @@ function shortIn(st: State, hh: Household, good: string) {
   if (good === 'grain') return Math.max(0, lack(st, hh));
   if (good === 'wood') return fuelShort(st, hh);
   if (good === 'timber') return timberShort(st, hh);
+  if (FISH_STORE.includes(good)) good = 'dried fish'; // short of the fish store, either kind fills it
   const need = Targets.need(st, hh, good);
+  if (good === 'dried fish') return Number.isFinite(need) ? Math.max(0, need - Targets.MADE.get(good).held(st, hh)) : 0;
   return Number.isFinite(need) ? Math.max(0, need - heldOfGood(hh, good)) : 0;
 }
 // The grain a unit of loan o's good costs a debtor without it: its customary worth and the premium (a grain loan's unit is a ration)
