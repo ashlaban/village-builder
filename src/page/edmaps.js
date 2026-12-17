@@ -55,6 +55,28 @@ function tileLabels(layer) {
     },
   };
 }
+// ---- a tile's climate, as these overlays and the tile's panel read it (page/ui2place placeClimate; Kim, 17 Dec 2026) ----
+// Its height in metres above the sea (w.he 1 stands for w.metres, the height model's), 0 on water.
+const tileMetres = (wd, i) =>
+  wd.water[i] ? 0 : Math.max(0, wd.he[i]) * (wd.metres || VB['gen/climate'].CLIMATE.metres);
+// The climate's normal at tile i (sim/climate): [January mean, July mean] in °C, by its band's latitude, colder with height by
+// CLIMATE.lapse degrees at w.he 1 (declared there, read by no rule yet; Kim, 16 Dec 2026).
+function tileTemps(wd, i) {
+  const K = VB['sim/climate'],
+    { mean, amp } = K.curve(K.bandLat(wd, K.bandOfRow(wd, (i / wd.COLS) | 0))),
+    lapse = K.CLIMATE.lapse * Math.max(0, wd.he[i]);
+  return [mean - amp - lapse, mean + amp - lapse];
+}
+// The prevailing wind near the ground at tile i, in m/s (gen/climate winds): the open wind (CLIMATE.windSpeed) times the flow's speed over
+// the relief (w.flow, quicker over a crest or through a gap, slower before a hill) times what the lee of a rise leaves of it. The lee is
+// not kept apart: w.shelter is 1 - min(1, speed) (1 - lee), so on land the wind is the open wind (1 - shelter) max(1, speed); on water,
+// where there is no lee, the open wind times the speed. null for a world raised before there was a flow.
+function tileWind(wd, i) {
+  if (!wd.flow) return null;
+  const U = VB['gen/climate'].CLIMATE.windSpeed,
+    sp = Math.hypot(wd.flow[2 * i], wd.flow[2 * i + 1]);
+  return wd.water[i] || !wd.shelter ? U * sp : U * (1 - wd.shelter[i]) * Math.max(1, sp);
+}
 // ---- the coarse grid as a picture ----
 // The relief is raised on a grid of cells STEP map units apart, about three across a tile (gen/climate): a canvas of `up` pixels a cell,
 // laid over the map as a sprite, `px(gx, gy)` the colour [r, g, b, a] at a point of the grid (cell units) or null for none.
@@ -672,15 +694,9 @@ let tpG = null,
   tpJul = null,
   tpLabels = null;
 function measureTemps(wd) {
-  const K = VB['sim/climate'],
-    jan = new Float32Array(wd.N),
+  const jan = new Float32Array(wd.N),
     jul = new Float32Array(wd.N);
-  for (let i = 0; i < wd.N; i++) {
-    const { mean, amp } = K.curve(K.bandLat(wd, K.bandOfRow(wd, (i / wd.COLS) | 0))),
-      lapse = K.CLIMATE.lapse * Math.max(0, wd.he[i]);
-    jan[i] = mean - amp - lapse;
-    jul[i] = mean + amp - lapse;
-  }
+  for (let i = 0; i < wd.N; i++) [jan[i], jul[i]] = tileTemps(wd, i);
   return { jan, jul };
 }
 function drawTemps() {
@@ -729,7 +745,7 @@ function resetTemps() {
 registerOverlay({
   id: 'edtemp',
   name: 'Temperature',
-  icon: 'ground',
+  icon: 'temp',
   group: 'nature',
   set: setTemps,
   refresh: refreshTemps,
