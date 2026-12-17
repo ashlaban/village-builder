@@ -42,10 +42,14 @@ function lanePinsFor(P) {
 // takes longer, its share done read from the work left against its whole. A task not begun yet (laid to start later than now) takes
 // longer only by its own hours, from its pinned start: the work before it running late shows as an overlap, and does not stretch every
 // bar after it to the estimate's end (Kim, 2 Dec: "don't move the second task, extend the first").
-function lanePin(pins, id, t0, t1, left, key = null) {
-  let p = pins.map.get(id);
+// `start`: the hour the player set it to begin at (step.start): its pin laid there afresh when it stands elsewhere.
+function lanePin(pins, id, t0, t1, left, key = null, start = undefined) {
+  let p = pins.map.get(id),
+    moved = null;
+  if (start !== undefined && p && Math.abs(p.t0 - start) > 1e-6) ((moved = p), pins.map.delete(id), (p = undefined));
+  if (start !== undefined && !p) ((t1 = start + Math.max(0, t1 - t0)), (t0 = start));
   if (!p) {
-    const was = pins.prev && pins.prev.get(id),
+    const was = moved || (pins.prev && pins.prev.get(id)),
       frac = was && was.gone === null ? was.frac : 0;
     p = { t0, t1, total: Number.isFinite(left) ? left / Math.max(0.05, 1 - frac) : NaN, frac, key, gone: null };
     pins.map.set(id, p);
