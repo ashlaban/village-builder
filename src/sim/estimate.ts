@@ -116,6 +116,17 @@ const normOf = (st: State, j: Task) => {
 // A job that goes on load after load (its kind's `loads`) wants as many loads again after the one under way (Kim, 14 Dec: the plan
 // counts every step).
 function workLeft(st: State, j: Task, r: Record<string, boolean>, l: number, who: number | null = null, s = 0.5) {
+  // a load-after-load job with none left to work (every tree felled, its timber on the way home): no work left, only its carrying
+  const K = KINDS[j.kind];
+  if (
+    K.loads &&
+    K.carried &&
+    j.key !== undefined &&
+    st.jobs.get(j.key) === j &&
+    !(K.loads(st, j as Job) > 0) &&
+    K.carried(st, j as Job) > 0
+  )
+    return { work: 0, f: 1, miss: 1 };
   const done = doneOf(st, j),
     once = (r.size ? hoursOf(j) : normOf(st, j)) * l,
     miss = missOf(st, who, s, j, once * loadsOf(st, j)),

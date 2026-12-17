@@ -414,17 +414,22 @@ function layAway(
     if (!away(i) || barred[i] || entries[i].hours === null || !parts[i].length) continue;
     const m = named(i)[0],
       L = listFor(m),
-      e = L && entries[i].key !== undefined ? L.entries.find((x) => x.key === entries[i].key && !x.side) : undefined;
-    if (e && parts[i].length === 1) {
+      keys = new Set(parts[i].flatMap((x) => (x.key ? [x.key] : []))),
+      laid = L ? L.entries.filter((x) => !x.side && keys.has(x.key)) : [],
+      inList = new Set(laid.map((x) => x.key));
+    if (laid.length && parts[i].every((P) => inList.has(P.key ?? ''))) {
       // from its first part to its last (a task broken off for a chore's hours held goes on after it: sim/daylist layAround)
-      const last = L ? L.entries.filter((x) => x.key === e.key && !x.side).pop() || e : e;
-      entries[i].starts = past(st.t, e.start.mid, sl);
-      entries[i].ends = past(st.t, last.end.mid, sl);
+      entries[i].starts = past(st.t, laid[0].start.mid, sl);
+      entries[i].ends = past(st.t, laid[laid.length - 1].end.mid, sl);
       continue;
     }
-    let u = Math.max(turn.get(m) ?? after(m), parts[i][0].from);
-    entries[i].starts = u;
-    for (const P of parts[i]) u = past(Math.max(u, P.from), P.e.mid, sl);
+    // laid today by the member's list in part (a plant task's ploughing, its sowing not posted yet): from there, its parts not in the list
+    // after it (it was laid after the list, its own ploughing counted twice); else after the list, in the plan's order
+    let u = laid.length
+      ? past(st.t, laid[laid.length - 1].end.mid, sl)
+      : Math.max(turn.get(m) ?? after(m), parts[i][0].from);
+    entries[i].starts = laid.length ? past(st.t, laid[0].start.mid, sl) : u;
+    for (const P of parts[i]) if (!inList.has(P.key ?? '')) u = past(Math.max(u, P.from), P.e.mid, sl);
     entries[i].ends = u;
     for (const n of named(i)) turn.set(n, Math.max(u, turn.get(n) ?? after(n)));
   }

@@ -4,7 +4,7 @@ import type { OwnerRef, State, Job, Household, Farmstead, RecordStep } from '../
 import type { PartyKind } from './party.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
-import { WORK, TICKS } from './rules.ts';
+import { WORK, TICKS, cal } from './rules.ts';
 import {
   stepFor,
   byHand,
@@ -313,7 +313,9 @@ function begin() {
 // holder whose plan is due a review (its planning day, a window closing, a store crossing a target) has it reviewed: each kind says where
 // it is available for the holder (sim/kinds, `available`), asked in the order of ASK, which is the jobs' ids; what it reports is posted
 // and the holder's tasks it no longer reports are taken down. Between reviews the tasks stand. `everyone` reviews every holder now (tests).
-function refreshJobs(st: State, c: Cal, everyone = false) {
+// `only`: the household whose plan the player has just edited, reviewed at once and alone (editedNow), the due-queue, the villages and
+// the island left to the hour's review.
+function refreshJobs(st: State, c: Cal, everyone = false, onlyHh: number | null = null) {
   const hour = Math.floor(st.tick / TICKS),
     noted = begin();
   // a rule calls put for each job it would post: of the kind asked, owned by the farm's household, unless it names them; `only` keeps
@@ -341,7 +343,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   };
   // ---- the due-queue: each entry asks its kind for its household, and takes down that kind's tasks it no longer reports. A task it
   // opens is slotted into the household's day as it stands (sim/day slotIn; VB-1558), but at the hours every day is allotted anew ----
-  const due = dueNow(st, hour),
+  const due = onlyHh === null ? dueNow(st, hour) : [],
     gaveAt: boolean[] = [],
     whole = everyone || c.hour === WORK[0] - 1;
   for (const [, id, k] of due) {
@@ -381,7 +383,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
     }
     gaveAt.push(gave);
   }
-  again(st, due, gaveAt, hour);
+  if (onlyHh === null) again(st, due, gaveAt, hour);
   // ---- the reviews ----
   // The houses and greens no field or meadow is made next to, once an hour for the farms' looks for land, when one looks: no house is
   // built during the review (VB-227: each farm built the set anew, farms times farms a day).
@@ -405,7 +407,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   };
   for (const f of st.farmsteads) {
     // a farm held in trust posts nothing of its own: its trustee works its fields as its own (VB-309)
-    if (f.household === null || trustOf(st, f.household)) continue;
+    if (f.household === null || trustOf(st, f.household) || (onlyHh !== null && f.household !== onlyHh)) continue;
     const hh = st.households[f.household],
       plan = review('household', hh.id);
     if (!plan) continue;
@@ -425,6 +427,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
     proposing = dropUnproposed(st, hh.id, proposing);
   }
   own = null;
+  if (onlyHh !== null) return endReview(st, c, noted, false);
   // a village's review asks only the kinds of the routines its meeting chose this year (VB-257); the others post nothing
   for (const v of st.villages) {
     const plan = review('village', v.id);
@@ -444,11 +447,25 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   for (const j of st.jobs.values()) if (islandJob(j)) j.live = false;
   ask(ASK.island, null, null);
   sweepIsland(st);
-  // each morning every household's day is allotted, over the whole working day (Kim, 3 Dec: no longer again at 14:00, VB-1546); in the
-  // day, what was posted is slotted in (VB-1758)
-  if (c.hour === WORK[0] - 1 || everyone) noteAll(st, noted);
+  endReview(st, c, noted, everyone || c.hour === WORK[0] - 1);
+}
+// A review's end: each morning every household's day is allotted, over the whole working day (Kim, 3 Dec: no longer again at 14:00,
+// VB-1546; `whole`); in the day, what was posted is slotted in (VB-1758).
+function endReview(st: State, c: Cal, noted: Set<string>, whole: boolean) {
+  if (whole) noteAll(st, noted);
   allotNoted(st, c);
   hourly = null;
 }
 onStanding(standing);
-export { post, refreshJobs };
+// The player edited its household's plan (sim/plans replan; Kim, 17 Dec: a task added to the plan is estimated rightly at once, and its
+// hands may take it up at once): the household is reviewed now, alone, so that what the edit asks is posted and given to its hands then,
+// not at the next review hour. Not inside a review under way (one of its own rules issuing the plan): that review takes the edit.
+// editsWait: a test of the plan's ops on the work that stands before a review has the edits wait for the review hour, as before.
+let editsWait = false;
+const waitEdits = (on: boolean) => (editsWait = on);
+on('planEdited', 'sim/jobs', (st: State, { household }) => {
+  const hh = st.households[household];
+  if (editsWait || hourly !== null || !hh || hh.dissolved || hh.farmstead === null) return;
+  refreshJobs(st, cal(st.t), false, household);
+});
+export { post, refreshJobs, waitEdits };
