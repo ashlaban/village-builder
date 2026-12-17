@@ -31,6 +31,8 @@ const copy = (v) =>
     : typeof v === 'function' || v === null || typeof v !== 'object'
       ? v
       : structuredClone(v);
+// They keep the noise height model (gen.ts heightModel): an island this small holds no mountain under the provinces' coast slope, and its
+// rules were set on the noise's relief; a size may name `heightModel`.
 // generate() makes one anew, for a test of the generator's determinism, which a copy cannot show.
 const generate = (seed = 7, size = SMALL) => {
   const cover = size.cover === undefined ? OPEN : size.cover;
@@ -39,7 +41,12 @@ const generate = (seed = 7, size = SMALL) => {
     gathers = rivers.gathers;
   if (size.cols) rivers.gathers = RIVER_GATHERS;
   try {
-    const it = VB.gen.generate(seed, { cols: size.cols, rows: size.rows, ...(cover ? { cover } : {}) });
+    const it = VB.gen.generate(seed, {
+      cols: size.cols,
+      rows: size.rows,
+      heightModel: size.heightModel || 'noise',
+      ...(cover ? { cover } : {}),
+    });
     let r;
     while (!(r = it.next()).done);
     return r.value;

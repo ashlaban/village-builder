@@ -33,7 +33,11 @@ interface GenOptions {
   // the height model: 'noise', the generator's own relief (1.0 = 120 m), or 'provinces', plains, uplands and mountains (gen/relief,
   // 1.0 = 350 m)
   heightModel?: 'noise' | 'provinces';
+  // the way the prevailing wind blows from, in compass degrees (0 north, 90 east); the seed's own when not given
+  windFrom?: number;
 }
+// the height model of a world when the options name none (Kim, 17 Dec 2026: provinces)
+const HEIGHT_MODEL = 'provinces';
 // a hex patch of the regions that tile the world: its centre in axial coordinates, its tiles, its land tiles, and its label (land patches only)
 type Region = { cq: number; cr: number; tiles: number; land: number; label?: number };
 
@@ -47,10 +51,10 @@ function shapeRelief(
   seed: number,
   opt: GenOptions,
 ) {
-  const provinces = opt.heightModel === 'provinces';
+  const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces';
   if (provinces) M_gen_relief.provinces(elev, g, seed);
   const how = provinces ? M_gen_relief.RELIEF : undefined;
-  M_gen_climate.shape(elev, g.CW, g.CH, opt.erosion, () => mulberry32(seed ^ 0xc11a7e), how);
+  M_gen_climate.shape(elev, g.CW, g.CH, opt.erosion, () => mulberry32(seed ^ 0xc11a7e), how, opt.windFrom);
   return provinces ? M_gen_relief.RELIEF.metres : M_gen_climate.CLIMATE.metres;
 }
 // What the biomes read for each land tile, hp: its height rank among the land tiles, or in the provinces model its height put on that
@@ -188,7 +192,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     const v = hf[k];
     elev[k] = v >= sea ? Math.pow((v - sea) / (mx - sea), 0.9) : -Math.pow((sea - v) / (sea - mn), 0.7);
   }
-  const provinces = opt.heightModel === 'provinces',
+  const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces',
     metres = shapeRelief(elev, { CW, CH, STEP, S: H, HW }, seed, opt);
   const moist = new Float32Array(CN),
     macro = new Float32Array(CN);
@@ -293,8 +297,9 @@ function* generate(seed: number, opt: GenOptions = {}) {
     hp = new Float32Array(N);
   for (let i = 0; i < N; i++) if (!water[i]) landIdx.push(i);
   // moisture, noise so far, is dealt out again by the rain of the seed's wind (gen/climate)
+  const air = { layer: opt.airLayer, metres, windFrom: opt.windFrom }; // the wind's options (gen/climate tiles)
   const climate = M_gen_climate.tiles(
-    { elev, CW, CH, csample, hx, hy, hm, N, land: landIdx, HW, STEP, layer: opt.airLayer, metres },
+    { elev, CW, CH, csample, hx, hy, hm, N, land: landIdx, HW, STEP, ...air },
     mulberry32(seed ^ 0xc11a7e),
   );
   heightRanks(he, landIdx, hp, provinces);

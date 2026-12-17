@@ -6,8 +6,8 @@ const VB = require('../src/load.js'),
   C = VB['gen/climate'],
   R = VB['gen/relief'];
 // generated whole, as the editor raises it: 120 by 85 tiles (a probe island is too small to hold a mountain under the coast's slope)
-const world = (heightModel) => {
-  const it = VB.gen.generate(7, { cols: 120, rows: 85, heightModel });
+const world = (heightModel, windFrom) => {
+  const it = VB.gen.generate(7, { cols: 120, rows: 85, heightModel, windFrom });
   let r;
   while (!(r = it.next()).done);
   return r.value;
@@ -26,15 +26,15 @@ const CW = 30,
 for (let y = 0; y < CH; y++)
   for (let x = 0; x < CW; x++) z[y * CW + x] = x === CW - 1 ? -0.1 : 0.01 * (CW - x) + 0.003 * y;
 const dr = C.drainage(z, CW, CH);
-let east = 0,
+let eastward = 0,
   land = 0;
 for (let y = 2; y < CH - 2; y++)
   for (let x = 2; x < CW - 3; x++) {
     const k = y * CW + x;
     land++;
-    if (dr.down[k] === k + 1) east++;
+    if (dr.down[k] === k + 1) eastward++;
   }
-check(east === land, `water runs east on ${east} of ${land} cells of an eastward plane`);
+check(eastward === land, `water runs east on ${eastward} of ${land} cells of an eastward plane`);
 // 2. A world in each model.
 const noise = world('noise'),
   prov = world('provinces');

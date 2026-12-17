@@ -77,8 +77,14 @@ const DX = [1, 1, 0, -1, -1, -1, 0, 1],
 type Drainage = { down: Int32Array; order: number[]; fill: Float64Array };
 
 // The wind of a world: a unit vector, the way the air moves (y grows southwards), fixed for the seed (Kim, 11 Nov). rand: a seeded source.
-function wind(rand: () => number) {
+// from: the compass bearing it blows from (0 north, 90 east; the archipelago editor's Wind direction), in place of the seed's; the
+// draw is made either way, so what is drawn after it stays the seed's.
+function wind(rand: () => number, from?: number) {
   const a = rand() * Math.PI * 2;
+  if (typeof from === 'number') {
+    const b = (from * Math.PI) / 180;
+    return [-Math.sin(b), Math.cos(b)];
+  }
   return [Math.cos(a), Math.sin(a)];
 }
 
@@ -204,9 +210,10 @@ function shape(
   more: { water?: number; wind?: number } = {},
   windRand?: () => () => number,
   how: { rounds: number; k: number } = CLIMATE,
+  windFrom?: number,
 ) {
   for (let k = 0; k <= (more.water || 0); k++) erode(z, CW, CH, how);
-  const dir = more.wind && windRand ? wind(windRand()) : [1, 0];
+  const dir = more.wind && windRand ? wind(windRand(), windFrom) : [1, 0];
   for (let k = 0; k < (more.wind || 0); k++) windErode(z, CW, CH, dir);
   pond(z, CW, CH);
 }
@@ -459,6 +466,7 @@ type ClimateTiles = {
   land: number[];
   HW: number;
   metres?: number; // what w.he 1 stands for (CLIMATE.metres, the noise model's, when not given)
+  windFrom?: number; // the bearing the wind blows from, in place of the seed's (see wind)
 };
 
 // Shelter of each land tile from the wind dir (see CLIMATE), 0..1; 0 on water. t: the relief's sampler, the tiles' positions, the land
@@ -629,7 +637,7 @@ function winds(t: ClimateTiles & { STEP: number }, dir: number[], layer: number)
 // prevailing wind over the relief for an air layer t.layer metres deep (CLIMATE.layer when not given; see winds).
 function tiles(t: ClimateTiles & { STEP: number; layer?: number }, rand: () => number) {
   const C = CLIMATE,
-    dir = wind(rand),
+    dir = wind(rand, t.windFrom),
     cl = climate(t.elev, t.CW, t.CH, dir),
     rain = new Float32Array(t.N),
     wetness = new Float32Array(t.N);
