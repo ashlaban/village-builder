@@ -60,7 +60,8 @@ function shapeRelief(
   M_gen_climate.shape(elev, g.CW, g.CH, opt.erosion, () => mulberry32(seed ^ 0xc11a7e), how, opt.windFrom, {
     layer: opt.airLayer,
     metres,
-  }); // the Wind passes follow the prevailing wind of the world's own air layer
+    stability: opt.stability,
+  }); // the Wind passes follow the prevailing wind of the world's own air layer and stability
   return metres;
 }
 // What the biomes read for each land tile, hp: its height rank among the land tiles, or in the provinces model its height put on that
