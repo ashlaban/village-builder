@@ -370,6 +370,261 @@ body.brushing #stage {
     max-height: 46svh;
   }
 }
+/* The editor in the game's look (page/ui2, Kim 17 Dec 2026): the same paper glass, ink line and lift as the game's corners and panels;
+   the corner buttons are the game's 52 px squares, what is chosen or pressed is ink, as the game's pause; a section's name is small capitals
+   with a rule after it, as the tile panel's. The palette is the game's own (.u2 in ui2.css), named again here since the editor is not in .u2. */
+.editor {
+  --paper: #f7f0df;
+  --glass: rgba(247, 240, 223, 0.86);
+  --paper2: #efe5cd;
+  --ink2: #1f2a26;
+  --soft: #55605a;
+  --line: 1.5px solid var(--ink2);
+  --lift: 0 2px 8px rgba(15, 22, 19, 0.35);
+  --r: 14px;
+  --ed-top: max(8px, env(safe-area-inset-top, 0px));
+  --ed-left: max(8px, env(safe-area-inset-left, 0px));
+  --ed-right: max(8px, env(safe-area-inset-right, 0px));
+  color: var(--ink2);
+  font-family: var(--body);
+}
+.editor .panel {
+  background: var(--glass);
+  color: var(--ink2);
+  border: var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--lift);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.editor button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink2);
+  font-weight: 700;
+  box-shadow: 0 2px 0 rgba(20, 28, 25, 0.5);
+}
+.editor button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.editor button:not(.row, .card):is([aria-pressed='true'], .primary) {
+  background: var(--ink2);
+  color: var(--paper);
+  border-color: var(--ink2);
+  --ico-bg: var(--ink2);
+}
+.editor button[aria-pressed='false'] {
+  color: var(--ink2);
+}
+.editor button:disabled {
+  opacity: 1;
+  background: var(--paper2);
+  color: var(--soft);
+  border-style: dashed;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.editor button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--ink2);
+}
+/* the top left: one glass bar of the name and the tools, the game's calendar's height, cells parted by the ink line */
+.editor .editor-top {
+  min-height: 52px;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  align-items: stretch;
+}
+.editor .ed-name {
+  padding: 6px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-right: var(--line);
+}
+.editor .ed-name strong {
+  font: 700 18px/1.1 var(--scroll);
+}
+.editor .ed-name span {
+  color: var(--soft);
+}
+.editor .ed-tools {
+  gap: 0;
+}
+.editor .ed-tools button {
+  min-height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.editor .ed-tools button + button {
+  border-left: var(--line);
+}
+.editor .ed-tools button[aria-pressed='true'] {
+  background: var(--ink2);
+}
+/* the top right: each a square of glass, as the game's speed and menu; Play is the game's go */
+.editor .editor-corner {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.editor .editor-corner .icon-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--r);
+  background: var(--glass);
+  box-shadow: var(--lift);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.editor .editor-corner .icon-btn:disabled {
+  background: var(--glass);
+  color: var(--soft);
+  box-shadow: none;
+}
+.editor .editor-corner .primary {
+  height: 52px;
+  padding: 0 24px;
+  border-radius: var(--r);
+  font-size: 17px;
+  box-shadow: var(--lift);
+}
+.editor .editor-msg,
+.editor .editor-side {
+  top: calc(var(--ed-top) + 60px);
+}
+/* the panel: a name, sections each under a small-capitals name and a rule, rows of the game's fields */
+.editor .editor-side h2 {
+  padding: 12px 16px 6px;
+  font: 700 21px/1.1 var(--scroll);
+  color: var(--ink2);
+}
+.editor .editor-foot {
+  border-top: var(--line);
+}
+.editor legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--ink2);
+}
+.editor legend::after {
+  content: '';
+  flex: 1;
+  height: 0;
+  border-top: 1px solid rgba(31, 42, 38, 0.3);
+}
+.editor label {
+  color: var(--ink2);
+  font-size: 15px;
+}
+.editor .hint,
+.editor .ed-name span {
+  color: var(--soft);
+}
+.editor input:not([type='range']),
+.editor select {
+  min-height: 42px;
+  border: var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink2);
+  font-weight: 700;
+}
+.editor input[type='range'] {
+  accent-color: var(--ink2);
+}
+.editor .ed-range output {
+  color: var(--ink2);
+  font-weight: 700;
+}
+.editor .ed-facts dl {
+  font-size: 15px;
+}
+.editor .ed-facts dt {
+  color: var(--ink2);
+}
+.editor .ed-facts dd {
+  font-weight: 700;
+}
+.editor .ed-facts dl > * {
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(31, 42, 38, 0.15);
+}
+.editor .ed-biomes,
+.editor .ed-facts dt i,
+.editor .ed-brushes button i {
+  border: 1px solid var(--ink2);
+}
+.editor .ed-brushes button {
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  box-shadow: 0 2px 0 rgba(20, 28, 25, 0.35);
+  font-weight: 600;
+  color: var(--ink2);
+}
+.editor .ed-brushes button svg {
+  color: currentColor;
+}
+.editor .ed-brushes button[aria-pressed='true'] {
+  background: var(--ink2);
+  color: var(--paper);
+  box-shadow: none;
+}
+.editor .ed-brushes button[aria-pressed='true'] i {
+  border-color: var(--paper);
+}
+.editor .ed-brushes h4 {
+  color: var(--soft);
+  font-weight: 700;
+}
+.editor .ed-bar {
+  border: 1px solid var(--ink2);
+  height: 8px;
+  background: var(--paper2);
+}
+.editor .ed-bar i {
+  background: var(--ink2);
+}
+.editor #edState.changed {
+  color: var(--ink2);
+  font-weight: 700;
+}
+@media (max-width: 899px) {
+  .editor .editor-top {
+    top: calc(var(--ed-top) + 60px);
+  }
+  .editor .ed-name {
+    display: none;
+  }
+  .editor .ed-tools {
+    flex: 1;
+  }
+  .editor .ed-tools button {
+    flex: 1;
+  }
+  .editor .editor-side {
+    top: auto;
+  }
+}
 /* Whom to play (VB-339; docs/mocks/setup.html, step 2): the live map under three pieces of the menu's family, the archetypes at the left,
    the household at the right and the bar at the bottom right. Nothing changes size under the pointer: a pressed or lit thing only colours. */
 .choose {
