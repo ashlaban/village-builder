@@ -125,11 +125,11 @@ function tileLabels(layer) {
 const tileMetres = (wd, i) =>
   wd.water[i] ? 0 : Math.max(0, wd.he[i]) * (wd.metres || VB['gen/climate'].CLIMATE.metres);
 // The climate's normal at tile i (sim/climate): [January mean, July mean] in °C, by its band's latitude, colder with height by
-// CLIMATE.lapse degrees at w.he 1 (declared there, read by no rule yet; Kim, 16 Dec 2026).
+// CLIMATE.lapseKm degrees a kilometre up (world/climate; Kim, 16 Dec 2026).
 function tileTemps(wd, i) {
   const K = VB['sim/climate'],
     { mean, amp } = K.curve(K.bandLat(wd, K.bandOfRow(wd, (i / wd.COLS) | 0))),
-    lapse = K.CLIMATE.lapse * Math.max(0, wd.he[i]);
+    lapse = (K.CLIMATE.lapseKm * tileMetres(wd, i)) / 1000;
   return [mean - amp - lapse, mean + amp - lapse];
 }
 // The prevailing wind near the ground at tile i, in m/s (gen/climate winds): the open wind (CLIMATE.windSpeed) times the flow's speed over
@@ -742,8 +742,8 @@ windLens(
 
 // ---- the temperature ----
 // The climate's normal (sim/climate): the map read in CLIMATE.bands bands of rows, each with its January and July means by its latitude,
-// colder with height by CLIMATE.lapse degrees at the top of the land (declared there, read by no rule yet; shown on Kim's word, 16 Dec
-// 2026). Land is tinted by its January mean; each land tile's label is its winter and summer means (tempParts), in whole degrees.
+// colder with height by CLIMATE.lapseKm degrees a kilometre up (world/climate, tileTemps; shown on Kim's word, 16 Dec 2026).
+// Land is tinted by its January mean; each land tile's label is its winter and summer means (tempParts), in whole degrees.
 const TEMP_RAMP = [
   { at: 0, c: [49, 54, 149] },
   { at: 0.35, c: [116, 173, 209] },

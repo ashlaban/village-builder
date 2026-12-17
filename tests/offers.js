@@ -15,7 +15,7 @@ const { canon, kept } = require('./lib/canon.js'),
   { checkState } = require('./lib/invariants.js');
 const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invariants, ${what}`);
 const { island, scenario } = require('./lib/probe.js'),
-  SEED = 17;
+  SEED = 37;
 // every chance comes up (sim/rng's fix), for the round only
 const roll = (st, f) => {
   const rs = new Set(Object.values(st.rng));
@@ -32,7 +32,8 @@ const roll = (st, f) => {
 };
 const told = (st, from, kind) =>
   st.record.slice(from).filter((e) => typeof e === 'object' && !e.self && e.kind === kind);
-// Populous on the small island (VB-854) at seed 17 (4 before houses and fields could clear a wood, 16 Dec: of seeds 1 to 24 only 17 has the scene; 20 before house sites were scored by what they carry; 12 before VB-329 switched the discomfort on, 29 Nov: of seeds 1 to 24 only 20 has the
+// Populous on the small island (VB-854) at seed 37 (17 before the high ground's tundra went by temperature, 17 Dec 2026: of seeds 1 to 36
+// only 37 has the scene; 4 before houses and fields could clear a wood, 16 Dec: of seeds 1 to 24 only 17 has the scene; 20 before house sites were scored by what they carry; 12 before VB-329 switched the discomfort on, 29 Nov: of seeds 1 to 24 only 20 has the
 // scene; 9 before VB-1951's gates moved the farms; was 42 until VB-888 dropped the empty villages, and on the 120 by 85 island 54: the scene needs a bride who speaks for herself),
 // natural deaths off, every household given the means to marry; `before(st)` runs first (to play a pawn). The year's askings are held
 // now, due at noon today (askAll), and with `round` the moving round is run at once, which answers them.
