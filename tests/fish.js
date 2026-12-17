@@ -119,7 +119,8 @@ if (f) {
   spare(11);
   check(posts(cal(1, 0)).length === 2, 'two trips under 12 days of spare food');
   spare(0);
-  check(u() > u12, `urgency ${u()} at none above ${u12} at 12 days (VB-1549)`);
+  // not below: the food's worth is capped (sim/value coverWorth, at 3 times its worth at full cover), which 12 days may already reach
+  check(u() >= u12, `urgency ${u()} at none not below ${u12} at 12 days (VB-1549)`);
   const Pot = VB['sim/pot'],
     held = Pot.freshHeld(st, hh, 'fish'),
     s = F.stock(st, g.water);

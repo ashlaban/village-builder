@@ -261,7 +261,15 @@ let made;
   const E = st.ECON,
     T = TG(plan),
     before = snap(st, hh),
-    was = { hay: 1.5, wood: [E.woodTarget, E.woodWinter, E.woodWinter, E.woodTarget] };
+    S = VB['sim/seasonal'],
+    was = {
+      hay: 1.5,
+      wood: () => {
+        // the template's reserve, and the burn to the budget's end in the season it was reckoned (every head projects its wood budget)
+        const A = T.ahead;
+        return S.templateOf(st, S.cultureOf(st, hh), cal(st.t)).wood.map((w, s) => (s === A.season ? w + A.wood : w));
+      },
+    };
   refused(
     st,
     hh,
@@ -376,7 +384,7 @@ let made;
   for (let d = 0; d < 6; d++) Sim.advance(st, DAY);
   assert.deepStrictEqual(
     [T.hayWinters, T.wood],
-    [was.hay, was.wood],
+    [was.hay, was.wood()],
     "and hay and wood the template's from the next season's plan",
   );
   sound(st, 'targets and order');

@@ -304,7 +304,8 @@ for (const id of st.liveHouseholds) {
     made = day.made,
     key = `wood:h${H}`;
   assert.ok(s.jobs.has(key), 'a trip to the woods stands');
-  const at = (id) => dayOf(s, H).lists[id].indexOf(key),
+  // the household's trips to the woods: its own and the second hand's (`b`, sim/wood), whichever stands first in the list
+  const at = (id) => dayOf(s, H).lists[id].findIndex((k) => k === key || k === key + 'b'),
     fit = (id) => dayOf(s, H).fits[id][at(id)];
   const before = Object.fromEntries(Object.keys(day.lists).map((id) => [id, [at(id), at(id) >= 0 ? fit(id) : null]]));
   Stores.take(s, hh8, 'wood', hh8.goods.wood, 'burn');
@@ -325,7 +326,9 @@ for (const id of st.liveHouseholds) {
     (id) =>
       at(id) >= 0 &&
       fit(id) !== null &&
-      (before[id][0] < 0 || at(id) < before[id][0] || (id === holder && Math.abs(fit(id)) > Math.abs(before[id][1]))),
+      (before[id][0] < 0 ||
+        at(id) < before[id][0] ||
+        ((id === holder || at(id) === 0) && Math.abs(fit(id)) > Math.abs(before[id][1]))), // first already: it rises in place
   );
   assert.ok(
     moved.length > 0,

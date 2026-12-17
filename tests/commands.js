@@ -810,20 +810,23 @@ console.log(
   // (d) an offer due later is kept and answered once, at its due time, by the unplayed pawn's judgement
   {
     const { s, a, b } = fresh(),
-      n0 = VB.count.offerWeighed;
+      ask = Offers.BASES.ask,
+      weigh = ask.weigh;
+    let mine = null,
+      n = 0; // this offer's evaluations alone: the households' own help asks are weighed meanwhile too
+    ask.weigh = (st, o, x) => ((n += o === mine ? 1 : 0), weigh(st, o, x));
     assert.strictEqual(
       offer(s, a.holder, b.holder, { basis: 'ask', wants: { good: 'grain', n: 20 }, due: s.t + 2 * Sim.DAY }),
       true,
     );
-    assert.ok(
-      s.offers.length === 1 && s.offers[0].answers[0].yes === null && VB.count.offerWeighed === n0,
-      'not weighed before it is due',
-    );
+    mine = s.offers[0];
+    assert.ok(s.offers.length === 1 && s.offers[0].answers[0].yes === null && n === 0, 'not weighed before it is due');
     sound(s, 'an ask due later');
     for (const p of s.pawns) p.dutyAsked = Math.floor(s.t / 24); // no member asks for a duty meanwhile (VB-1556)
     Sim.advance(s, 3 * Sim.DAY);
     assert.deepStrictEqual(s.offers, [], 'answered at its due time');
-    assert.strictEqual(VB.count.offerWeighed, n0 + 1, 'one evaluation');
+    ask.weigh = weigh;
+    assert.strictEqual(n, 1, 'one evaluation');
     assert.ok(a.ledger.some((e) => e.kind === 'gift') || s.away.some((x) => x.why === 'fetch'), 'and fetched');
   }
   assert.ok(

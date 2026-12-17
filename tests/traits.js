@@ -314,16 +314,19 @@ const born = (st, hh) => {
   );
 }
 
-// the horizon at a review: a head that reacts keeps the template's goal; one that projects adds the wood burnt to the season's end, and a
-// far-seeing one a season more and the stall days within it; the template's own targets are untouched; a review draws nothing
+// the wood budget at a review: every head, whatever its foresight, keeps the template's reserve and lays in besides what the hearth will
+// burn to the budget's end (Kim, 15 Dec 2026: wood planned by season); the projection is taken off at the next review, not added twice;
+// the template's own targets are untouched; a review draws nothing
 {
   const st = templateHeads(VB, make()),
     hh = st.households[0],
     plan = P.planOf(st, 'household', hh.id),
     Tg = TG(plan),
-    E = st.ECON;
+    E = st.ECON,
+    S = VB['sim/seasonal'];
   assert.deepStrictEqual(plan.head.bias, { wood: 1, hay: 1, seed: 1, fields: 1, hours: 1 }, 'no bias');
-  const goal = (c) => (c.season === 1 || c.season === 2 ? E.woodWinter : E.woodTarget);
+  const goal = (c) => S.templateOf(st, S.cultureOf(st, hh), c).wood[c.season];
+  const ahead = (c) => (Tg.ahead.season === c.season ? Tg.ahead.wood : 0);
   const at = (wits, c) => {
     setSkill(st, hh.holder, wits);
     plan.head.since = st.t;
@@ -333,17 +336,14 @@ const born = (st, hh) => {
     return [Tg.wood[c.season], Tg.hayWinters];
   };
   const c = cal(st.t);
-  assert.deepStrictEqual(at(0.1, c), [goal(c), 1.5], 'a head that reacts plans by the template');
-  const left = SEASON_DAYS - c.sday;
-  const [w1] = at(0.5, c);
-  assert.ok(near(w1, goal(c) + E.woodUse[c.season] * left), `to the season's end: ${w1}`);
-  const [w2] = at(0.9, c);
+  const [w0, h0] = at(0.1, c);
   assert.ok(
-    near(w2, goal(c) + E.woodUse[c.season] * left + E.woodUse[(c.season + 1) % 4] * SEASON_DAYS),
-    `a season further: ${w2}`,
+    ahead(c) > 0 && near(w0, goal(c) + ahead(c)) && near(h0, 1.5),
+    `the reserve and the burn to the budget's end: ${w0}`,
   );
+  assert.ok(near(at(0.9, c)[0], w0), 'foresight does not change the budget');
   const back = at(0.1, c);
-  assert.ok(near(back[0], goal(c)) && near(back[1], 1.5), 'and back: the projection is taken off at the next review');
+  assert.ok(near(back[0], w0) && near(back[1], 1.5), 'and the projection is taken off at the next review');
   // in autumn, a far-seeing head adds nothing to the hay for the winter's stall days: the reserve holds the coming winter (Kim, 12 Dec)
   st.t = (2 * SEASON_DAYS + 1) * DAY + 8;
   const au = cal(st.t);
@@ -357,7 +357,7 @@ const born = (st, hh) => {
   const wi = cal(st.t);
   P.reviewed(st, plan, wi, 'store');
   assert.ok(
-    near(Tg.wood[wi.season], 0.8 * goal(wi)) &&
+    near(Tg.wood[wi.season], 0.8 * goal(wi) + ahead(wi)) &&
       near(Tg.hayWinters, 1.8) &&
       near(Tg.seed, 0.9 * VB['sim/crops'].CROPS.barley.seed),
     "the head's targets",
@@ -371,11 +371,11 @@ const born = (st, hh) => {
   );
   assert.ok(V.head.horizon === 0 && V.head.keepsOrder, "the head's horizon in the view");
 }
-// the horizon on a season's first day, worked by hand (VB-254, as Decided: a poor head reacts, a good one projects ahead; VB-485's
-// replacement withdrawn): ECON.woodUse is u loads a day by season, 12 days a season; the stall is from day 32 to day 5 of the year, 21
-// days a winter. Spring's first day (day 0): a head that reacts wants the template's woodTarget loads; one to the season's end
-// woodTarget + u[0] × 12; one a season further + u[1] × 12. Autumn's first day (day 24): woodWinter; + u[2] × 12; + u[3] × 12. Hay is
-// the template's 1.5 winters for every head: the stall days ahead are not projected (Kim, 12 Dec).
+// the wood budget on a season's first day, worked by hand (Kim, 15 Dec 2026: the pile is laid in in summer and winter, budgeted to last
+// until the coming winter): ECON.woodUse is u loads a day by season, 12 days a season; the reserve is 12 days of winter's burn (12 u[3]).
+// Spring's first day (day 0), not a season for felling: the reserve + spring's burn, to summer. Summer's (day 12): + the burn to the end of
+// the coming winter. Autumn's (day 24): + autumn's burn, to winter. Winter's (day 36): + the burn to the end of the next winter. Every head
+// alike, whatever its foresight; hay is the template's 1.5 winters (the stall days ahead are not projected: Kim, 12 Dec).
 {
   const st = templateHeads(VB, make()),
     hh = st.households[0],
@@ -388,18 +388,20 @@ const born = (st, hh) => {
     return [Tg.wood[cal(st.t).season], Tg.hayWinters];
   };
   const same = (a, b, m) => assert.ok(near(a[0], b[0], 1e-6) && near(a[1], b[1], 1e-6), `${m}: ${a} against ${b}`);
-  st.t = YEAR + 8;
-  assert.strictEqual(cal(st.t).doy, 0);
-  const { woodTarget: T0, woodWinter: W0, woodUse: u } = st.ECON;
-  same(at(0.1), [T0, 1.5], 'spring: a head that reacts wants the template');
-  same(at(0.5), [T0 + u[0] * 12, 1.5], "spring: to the season's end");
-  same(at(0.9), [T0 + (u[0] + u[1]) * 12, 1.5], 'spring: a season further');
-  st.t = YEAR + 24 * DAY + 8;
-  assert.strictEqual(cal(st.t).doy, 24);
-  same(at(0.1), [W0, 1.5], 'autumn: a head that reacts wants the template');
-  same(at(0.5), [W0 + u[2] * 12, 1.5], "autumn: to the season's end");
-  same(at(0.9), [W0 + (u[2] + u[3]) * 12, 1.5], 'autumn: a season further, into the winter, the hay not');
-  same(at(0.1), [W0, 1.5], 'and back: the projection is taken off at the next review');
+  const u = st.ECON.woodUse,
+    R = 12 * u[3],
+    year = 12 * (u[0] + u[1] + u[2] + u[3]);
+  for (const [doy, burn, m] of [
+    [0, 12 * u[0], 'spring: to summer'],
+    [12, 12 * (u[1] + u[2] + u[3]), 'summer: to the end of the coming winter'],
+    [24, 12 * u[2], 'autumn: to winter'],
+    [36, 12 * u[3] + year, 'winter: to the end of the next winter'],
+  ]) {
+    st.t = YEAR + doy * DAY + 8;
+    assert.strictEqual(cal(st.t).doy, doy);
+    same(at(0.1), [R + burn, 1.5], m);
+    same(at(0.9), [R + burn, 1.5], `${m}, a far-seeing head alike`);
+  }
 }
 
 // a new head's bias reaches its targets at once, at the succession, not at the next seasonal plan (VB-485)

@@ -36,10 +36,12 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
     hh = st.households[0],
     f = st.farmsteads[hh.farmstead],
     plan = Plans.planOf(st, 'household', hh.id);
+  const reserve = VB['sim/seasonal'].templateOf(st, VB['sim/seasonal'].cultureOf(st, hh), cal(st.t)).wood,
+    A = TG(plan).ahead;
   assert.deepStrictEqual(
     TG(plan).wood,
-    [st.ECON.woodTarget, st.ECON.woodWinter, st.ECON.woodWinter, st.ECON.woodTarget],
-    'wood by season',
+    reserve.map((w, s) => (s === A.season ? w + A.wood : w)),
+    "wood by season: the template's reserve, and the burn to the budget's end in the season it was reckoned",
   );
   assert.strictEqual(TG(plan).hayWinters, 1.5, 'hay for one and a half winters');
   assert.strictEqual(TG(plan).fields, F.fieldsWanted(st, hh), 'the fields wanted');
@@ -346,7 +348,7 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
   for (const culture of [-1, 0, 1]) {
     assert.deepStrictEqual(
       [0, 1, 2, 3].map((s) => at('wood', culture, s)),
-      [st.ECON.woodTarget, st.ECON.woodWinter, st.ECON.woodWinter, st.ECON.woodTarget],
+      Array(4).fill(12 * st.ECON.woodUse[3]), // the reserve, 12 days of winter's burn, in every season (WOOD_BUDGET)
     );
     assert.strictEqual(at('hayWinters', culture, 0), 1.5);
     assert.strictEqual(at('seed', culture, 0), CROPS.barley.seed);
@@ -401,7 +403,9 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
     F.fieldsWorkable(st, st.households[a], 3),
     'the fields per hand read from the plan',
   );
-  assert.strictEqual(TG(pb).wood[1], st.ECON.woodWinter, "no other household's plan changed");
+  // the template's reserve in a season, and the burn to the budget's end in the season it was reckoned
+  const woodOf = (plan, s) => 12 * st.ECON.woodUse[3] + (TG(plan).ahead.season === s ? TG(plan).ahead.wood : 0);
+  assert.strictEqual(TG(pb).wood[1], woodOf(pb, 1), "no other household's plan changed");
   assert.strictEqual(SP(pa).steps[0], 'fish', "its steps as changed (the season's last routine first)");
   const spring = cal(st.t);
   setClock(st, (spring.day - spring.sday + VB['sim/rules'].SEASON_DAYS) * DAY + WORK[0]); // the next season's first day
@@ -411,7 +415,7 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
   const sp = SP(pa);
   assert.strictEqual(sp.season, (spring.season + 1) % 4, "the next season's plan");
   assert.deepStrictEqual(sp.steps, VB['sim/seasonal'].ROUTINES[sp.season], 'its steps from the template');
-  assert.strictEqual(TG(pa).wood[1], st.ECON.woodWinter, 'the targets copied from the template again');
+  assert.strictEqual(TG(pa).wood[1], woodOf(pa, 1), 'the targets copied from the template again');
   const cultures = new Set(st.liveHouseholds.map((id) => VB['sim/seasonal'].cultureOf(st, st.households[id])));
   assert.strictEqual(
     yearReads,
