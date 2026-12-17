@@ -543,7 +543,27 @@ function fieldReckoning(fd) {
 // food (placeWild).
 const PLACE_GRAZE = ['light', 'kept open', 'thinning', 'crowded', 'overgrazed'];
 function placeList(i, v = null) {
-  return placeLand(i) + placeStone(i, v) + placeWild(i); // wood, then wild food
+  return placeLand(i) + placeClimate(i) + placeStone(i, v) + placeWild(i); // wood, then wild food
+}
+// The tile's climate (Kim, 17 Dec 2026), as the overlays read it (page/edmaps): its height above the sea in metres (land only), the
+// climate's normal temperature as "<degrees> <winter icon> / <degrees> <summer icon>" (Kim, 17 Dec), as on the Temperature overlay's
+// labels, and the prevailing wind near the ground.
+function placeClimate(i) {
+  let rows = '';
+  if (!w.water[i])
+    rows += placeRow(goodIcon('mountain'), 'Height', `${Math.round(tileMetres(w, i))} m`, 'Height above the sea');
+  const [jan, jul] = tileTemps(w, i),
+    deg = (t) => `${Math.round(t)}`.replace('-', '\u2212') + '\u00a0°C';
+  rows += placeRow(
+    ICON.temp,
+    'Temperature',
+    `${deg(jan)}<span class="u2-amakes">${seasonIcon(3)}</span>&ensp;/&ensp;${deg(jul)}<span class="u2-amakes">${seasonIcon(1)}</span>`,
+    'Mean temperature in winter / in summer',
+  );
+  const wind = tileWind(w, i);
+  if (wind !== null)
+    rows += placeRow(ICON.wind, 'Wind', `${wind.toFixed(1)}\u00a0m/s`, 'Mean prevailing wind near the ground');
+  return placeSeg('climate', ICON.temp, 'Climate', rows);
 }
 function placeLand(i) {
   const C = VB['sim/crops'];

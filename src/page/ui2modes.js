@@ -35,34 +35,40 @@ const U2_SOON = {
   population: { name: 'Population', icon: () => goodIcon('people') },
   info: { name: 'Info', icon: () => ICON.eye },
 };
-// `ed`: offered in the archipelago editor too, where the world has no run (Kim, 16 Dec 2026: the usual overlays from the same button);
-// `edOnly`: the editor's alone, about how the land was made
+// Every overlay, in the game and in the archipelago editor alike (Kim, 17 Dec 2026: the editor's overlays are the same component with a
+// disallow list): a new overlay shows in both unless ED_LENS_OFF names it. The editor's world has no run, so it leaves out the lenses
+// that read one (who lives where, the herds, the crops, the paths walked).
 const U2_LENSES = [
-  { k: '', name: 'Plain', icon: 'minimap', ed: true },
-  { k: 'biomemap', name: 'Biomes', icon: 'land', edOnly: true },
-  { k: 'edheight', name: 'Height', icon: 'ground', edOnly: true },
-  { k: 'edbasins', name: 'Basins', icon: 'freshwater', edOnly: true },
-  { k: 'edcoarse', name: 'Coarse basins', icon: 'freshwater', edOnly: true },
-  { k: 'edwind', name: 'Wind', icon: 'wind', edOnly: true },
-  { k: 'edpress', name: 'Air pressure', icon: 'wind', edOnly: true },
-  { k: 'edrain', name: 'Rain', icon: 'freshwater', edOnly: true },
-  { k: 'edtemp', name: 'Temperature', icon: 'ground', edOnly: true },
+  { k: '', name: 'Plain', icon: 'minimap' },
   { k: 'land', name: 'Land', icon: 'land' },
-  { k: 'fertility', name: 'Fertility', icon: 'fertility', ed: true },
-  { k: 'woodland', name: 'Woodland', icon: 'woodland', ed: true },
+  { k: 'fertility', name: 'Fertility', icon: 'fertility' },
+  { k: 'woodland', name: 'Woodland', icon: 'woodland' },
   { k: 'grazing', name: 'Grazing', icon: 'grazing' },
   { k: 'yields', name: 'Yield', icon: 'grazing', svg: () => goodIcon('hay') },
   { k: 'sitescore', name: 'House sites', icon: 'land', svg: () => actIcon('home') },
   { k: 'wear', name: 'Paths', icon: 'wear' },
   // the rest of the overlays (the old map bar's; Kim, 6 Dec: every one in the lens corner)
-  { k: 'ground', name: 'Ground', icon: 'ground', ed: true },
-  { k: 'reach', name: 'Reach', icon: 'reach', ed: true },
-  { k: 'wildfood', name: 'Wild food', icon: 'wildfood', ed: true },
+  { k: 'ground', name: 'Ground', icon: 'ground' },
+  { k: 'reach', name: 'Reach', icon: 'reach' },
+  { k: 'wildfood', name: 'Wild food', icon: 'wildfood' },
   { k: 'walks', name: 'Walks', icon: 'walks' },
-  { k: 'freshwater', name: 'Water', icon: 'freshwater', ed: true },
+  { k: 'freshwater', name: 'Water', icon: 'freshwater' },
+  // how the land was made (page/biomemap, page/edmaps; the editor's first, Kim 16 Dec 2026; the game's too, Kim 17 Dec)
+  { k: 'biomemap', name: 'Biomes', icon: 'land' },
+  { k: 'edheight', name: 'Height', icon: 'ground', svg: () => goodIcon('mountain') },
+  { k: 'edtemp', name: 'Temperature', icon: 'temp' },
+  { k: 'edwind', name: 'Wind', icon: 'wind' },
+  { k: 'edpress', name: 'Air pressure', icon: 'wind' },
+  { k: 'edrain', name: 'Rain', icon: 'freshwater', svg: () => goodIcon('rain') },
+  { k: 'edbasins', name: 'Basins', icon: 'freshwater' },
+  { k: 'edcoarse', name: 'Coarse basins', icon: 'freshwater' },
 ];
+// the lenses the archipelago editor leaves out: each reads a run
+const ED_LENS_OFF = new Set(['land', 'grazing', 'yields', 'sitescore', 'wear', 'walks']);
+// whether lens l is offered in the editor (editing) or in the game
+const u2LensFor = (l, editing) => !editing || !ED_LENS_OFF.has(l.k);
 // The lenses offered where the map is now: the editor's, or the game's.
-const u2LensList = () => U2_LENSES.filter((l) => (u2Editing ? l.ed || l.edOnly : !l.edOnly));
+const u2LensList = () => U2_LENSES.filter((l) => u2LensFor(l, u2Editing));
 let u2SubsOpen = ''; // the mode whose submodes are unfolded in the mode list
 function u2ModeNow() {
   if (ui.place || ui.bmode || ui.tab === 'build') return 'build';
