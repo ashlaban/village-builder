@@ -261,7 +261,6 @@ function report(VB, st, opts = {}) {
         'cloth',
         hh.cloth.reduce((a, n) => a + n, 0),
       );
-    for (const l of hh.ale || []) into('ale', l.n);
     for (const b of hh.fresh || []) into(b.food, b.qty);
     for (const l of hh.larder || []) into(l.kind, l.n);
   }

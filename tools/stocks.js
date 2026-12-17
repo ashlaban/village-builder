@@ -209,11 +209,11 @@ const QUANTITIES = [
     of: 'household',
     name: 'ale',
     unit: 'barrels',
-    fields: ['household.ale'],
+    fields: ['household.goods.ale'],
     good: 'ale',
     holder: 'household',
     kinds: ['brew'],
-    covers: ['household.poured'],
+    covers: ['household.poured', 'household.aleSour'],
     none: 'no barrel is poured at an occasion, and the host gains no standing by it (sim/society)',
   },
   {
