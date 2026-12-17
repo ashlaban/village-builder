@@ -24,6 +24,7 @@ for (let week = 0; week < 12; week++) {
     doy = week * 4;
   assert.deepStrictEqual([c.doy, c.hour, shownYear(st.t)], [doy, 6, 1], `week ${week}: its first day, 6:00, year 1`);
   assert.deepStrictEqual(checkState(st), [], `week ${week}: sound at the start`);
+  assert.strictEqual(st.start, st.t, `week ${week}: the run's start kept ("before the landing")`);
   const left = doy >= 12 ? YEAR_DAYS - doy : 0;
   for (const id of st.liveHouseholds) {
     const hh = st.households[id],

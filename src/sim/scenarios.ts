@@ -998,12 +998,12 @@ function seed(
   startAt =
     opts && opts.spring ? SPRING : opts && opts.week !== undefined && opts.week >= 0 ? startOfWeek(opts.week) : START;
   try {
-    if (scenario === 'manual') {
-      const st = seedManual(w, seedNum, places);
-      startStores(st);
-      return seedAldermen(st);
-    }
-    return seedAt(w, seedNum, scenario, opts);
+    const st = scenario === 'manual' ? seedManual(w, seedNum, places) : seedAt(w, seedNum, scenario, opts);
+    // @state st.start: number; the hour the run started (startAt: START, or the start week asked for): what "before the landing" is
+    st.start = st.t;
+    if (scenario !== 'manual') return st;
+    startStores(st);
+    return seedAldermen(st);
   } finally {
     startAt = START;
   }
