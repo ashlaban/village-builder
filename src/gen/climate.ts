@@ -29,7 +29,7 @@ import { csample } from '../world/grid.ts';
 // Pressure follows the speed (Bernoulli): up to half rho U^2 (`rho`, `windSpeed` m/s, a Swedish coast's mean) higher where the air
 // is slowed in front of a hill, lower where it speeds over a crest or through a gap; in hPa, against the open wind.
 // Stability (Kim, 17 Dec 2026): how much more the air would go round than climb, as stable (cold, calm) air does. A face passes the
-// air by its free depth to the power `stability`: 1 is the layer alone (neutral air); above 1 thin air over land costs more, so the
+// air by its free depth to the power `stability` (2, Kim): 1 is the layer alone (neutral air); above 1 thin air over land costs more, so the
 // wind bends round hills and down sounds. The speed is the flux over the cell's own depth to that power, so level ground of any
 // height keeps the open wind and only a change of depth turns or quickens it; but no faster than the flux over the depth itself, so a
 // ridge the air must still cross is no quicker than in neutral air.
@@ -67,7 +67,7 @@ const CLIMATE = {
   metres: 120,
   hexMetres: 150,
   layer: 150,
-  stability: 1,
+  stability: 2,
   spreadPow: 1.1,
   flowCell: 3,
   flowMost: 3,
