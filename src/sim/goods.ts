@@ -1,7 +1,7 @@
 // @sys sim/goods [material]: the catalog of trade goods with their materials and kinds (VB-733), grain subtype identifiers and culture's worth and propriety
 import type { State } from '../types.ts';
 import * as Norms from './norms.ts';
-import { HERD, ECON, FISH, YEAR_DAYS, SEASON_DAYS } from './rules.ts';
+import { HERD, ECON, FISH, BREW, YEAR_DAYS } from './rules.ts';
 import { CROPS } from './crops.ts';
 import * as Rules from './registry.ts';
 import * as Workmanship from './workmanship.ts';
@@ -133,7 +133,7 @@ KEEPING['salt meat'] = Object.freeze({ yearly: () => HERD.meatLoss });
 KEEPING['smoked meat'] = Object.freeze({ yearly: () => HERD.smokeLoss });
 KEEPING['dried fish'] = Object.freeze({ yearly: () => FISH.driedLoss });
 KEEPING['salt herring'] = Object.freeze({ yearly: () => FISH.herringLoss });
-KEEPING.ale = Object.freeze({ keepsDays: SEASON_DAYS }); // a barrel keeps its season (VB-305)
+KEEPING.ale = Object.freeze({ yearly: () => BREW.aleLoss }); // whole barrels sour by a tally (sim/stores spoilAle)
 KEEPING.meals = Object.freeze({ never: 'cooked for the coming day and eaten within it' });
 KEEPING.flour = Object.freeze({ never: 'a few days of the pot ground at a time (sim/quern)' });
 KEEPING.salt = Object.freeze({
@@ -390,7 +390,9 @@ declareGood({
   rations: 0,
   perish: perishOf('ale'),
   keeping: false,
-}); // poured for guests, not eaten as rations (VB-305)
+  store: 'goods',
+  whole: true,
+}); // poured for guests, not eaten as rations (VB-305); whole barrels, one count (Kim, 14 Dec 2026)
 declareGood({
   id: 'hide',
   kind: 'hide',

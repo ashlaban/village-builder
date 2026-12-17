@@ -129,6 +129,10 @@ L.woodland.visible =
   L.edheight.visible =
   L.edcoarse.visible =
   L.edbasins.visible =
+  L.edwind.visible =
+  L.edpress.visible =
+  L.edrain.visible =
+  L.edtemp.visible =
     false;
 L.grazing.visible = L.yields.visible = L.sitescore.visible = false;
 L.wear.visible = false;

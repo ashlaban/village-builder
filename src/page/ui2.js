@@ -242,7 +242,7 @@ function u2Frame() {
   if (editing !== u2Editing) {
     // an overlay of the one place only is put away on the way to the other
     const L = overlayOn && U2_LENSES.find((l) => l.k === overlayOn.id);
-    if (L && (editing ? !(L.ed || L.edOnly) : L.edOnly)) chooseOverlay(null);
+    if (L && !u2LensFor(L, editing)) chooseOverlay(null);
     u2Editing = editing;
     u2.u2.classList.toggle('ed', editing);
     u2Fold(null);

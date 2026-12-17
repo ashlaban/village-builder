@@ -58,7 +58,7 @@ const scene = () => {
   S.put(st, hh, 'wood', 3 * P + 1 + ((P - ((hh.goods.wood || 0) % P)) % P), 'plot'); // whole trips and a load over, what it had counted
   for (const [good, n] of GOODS) S.put(st, hh, good, n, good === 'cloth' ? { kind: 'plot', grade: 2 } : 'plot');
   hh.larder.push({ kind: 'dried fish', n: 6, until: st.t + 40 * DAY });
-  hh.ale.push({ n: 2, until: st.t + 10 * DAY });
+  S.put(st, hh, 'ale', 2, 'brew');
   return { st, hh, f, grain: S.grainOf(hh), wood: hh.goods.wood };
 };
 const out = [];
@@ -104,9 +104,9 @@ const out = [];
     e &&
       near(e.of.goods.wood, wood % ECON.woodPerTrip) &&
       e.of.goods.larder.length === 1 &&
-      e.of.goods.ale[0].n === 2 &&
+      e.of.goods.ale === 2 &&
       !hh.larder.length &&
-      !hh.ale.length,
+      !hh.goods.ale,
     `and the wood over a trip, the larder and the ale: ${JSON.stringify(e && e.of.goods)}`,
   );
   Sim.refreshRoles(st);

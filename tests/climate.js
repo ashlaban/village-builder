@@ -178,6 +178,32 @@ check(low.flank.s > 1.05, `air going round the hill is not quicker past its flan
 check(deep.top.s > 1 && deep.top.s < 1.5, `a deep layer crosses the hill at ${deep.top.s.toFixed(2)} of the open wind`);
 check(low.front.p > low.flank.p && deep.front.p > deep.top.p, 'pressure is not higher in front of the hill');
 check(Math.abs(deep.sea.s - 1) < 0.05, `the open sea up the wind has ${deep.sea.s.toFixed(2)} of the open wind`);
+// Stability (Kim, 17 Dec 2026): in stable air (3) the wind crossing the hill at 300 m is slower on its crest than in neutral air and
+// turns more on its flank; a level island keeps the open wind at any stability.
+const turn = (a, x, y) => {
+  const k = Math.round(y / a.F) * a.AW + Math.round(x / a.F);
+  return { s: Math.hypot(a.u[k], a.v[k]), deg: Math.abs((Math.atan2(a.v[k], a.u[k]) * 180) / Math.PI) };
+};
+const neutral = C.airflow(hill, FW, FH, [1, 0], 300, C.CLIMATE.metres, 1),
+  stable = C.airflow(hill, FW, FH, [1, 0], 300, C.CLIMATE.metres, 3),
+  flat = C.airflow(
+    hill.map((h) => (h > 0 ? 0.5 : h)),
+    FW,
+    FH,
+    [1, 0],
+    300,
+    C.CLIMATE.metres,
+    3,
+  );
+check(turn(stable, 60, 45).s < turn(neutral, 60, 45).s, 'stable air is no slower on the crest than neutral air');
+check(
+  turn(stable, 52, 36).deg > turn(neutral, 52, 36).deg + 2,
+  'stable air turns no more on the flank than neutral air',
+);
+check(
+  Math.abs(turn(flat, 60, 45).s - 1) < 0.05,
+  `stable air over a level island moves at ${turn(flat, 60, 45).s.toFixed(2)}`,
+);
 
 // 5. Generated worlds.
 const winds = [];

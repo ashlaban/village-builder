@@ -123,7 +123,7 @@ async function build(seed, scenario, size, save = null, quick = false) {
   $('editor').hidden = true;
   building = true;
   loader.classList.remove('done');
-  setLoad('Raising the land', 0);
+  setLoad('Generating the archipelago', 0);
   while (demoJob) await demoJob; // a showcase island is still being raised: it is swapped in first, and out again below
   await frame();
   await frame();

@@ -16,7 +16,7 @@ const { state } = require('./lib/probe.js'),
   { checkState } = require('./lib/invariants.js');
 
 const live = (st) => st.households.filter((h) => !h.dissolved && h.holder !== null);
-const barrel = (st, hh, n = 1) => hh.ale.push({ n, until: st.t + 5 * DAY }); // lint-allow: owner a constructed state's barrel
+const barrel = (st, hh, n = 1) => VB['sim/stores'].put(st, hh, 'ale', n, 'brew'); // a constructed state's barrel
 const callAle = (st, hh) => issue(st, { actor: hh.holder, verb: 'callAle', source: 'player' });
 const ales = (st) => st.occasions.filter((o) => o.kind === 'ale');
 const pours = (hh) => hh.ledger.filter((e) => e.good === 'ale' && e.kind === 'pour').length;
