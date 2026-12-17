@@ -82,6 +82,17 @@ const plannedLeft = (st: State, hid: number, tile: number) => {
 // vital rule.
 const fireShort = (st: State, hh: Household) =>
   hh.cold > 0 || fuelFree(st, hh) < st.ECON.woodUse[cal(st.t).season] * fireOf(st, hh);
+// @tunable WOOD_LEAD (Kim, 15 Dec: the head plans wood before it runs low): the days of burning ahead (sim/value burnAhead, the burn of
+//   the coming days, not today's) the head keeps its pile from falling under. Below it the wood kinds are lived by at the head's planning:
+//   the next morning's planning, a day to fell and cut, and a margin (cold days fall off as e^(-runway/2.3 days), value-scale plot 7).
+const WOOD_LEAD = 4;
+// The pile, at the burn of the days ahead, will not last WOOD_LEAD days, or the house is cold: the wood kinds' vital rule (was tonight's
+// fire alone, fireShort, which still calls the evening's cutting).
+const runShort = (st: State, hh: Household) => hh.cold > 0 || fuelFree(st, hh) < Value.burnAhead(st, hh) * WOOD_LEAD;
+// The firewood household hh can sell from its pile now (Kim, 16 Dec 2026: one who cannot keep its fire buys wood): what it holds beyond
+// twice its lead (sim/value burnAhead x WOOD_LEAD), since it fells again by its own rule when it runs short; the rest of its season's
+// budget is laid in again in its seasons of felling.
+const woodSpare = (st: State, hh: Household) => fuelFree(st, hh) - 2 * Value.burnAhead(st, hh) * WOOD_LEAD;
 // @tunable WOOD_HOURS (VB-1653): the hours of one load of firewood in its two steps, felling a tree and cutting its timber at home; they
 //   sum to 1.5, half the firewood trip's 3 hours before the split (Kim, 9 Dec: twice the wood burnt, ECON.woodUse, in the same hours a year;
 //   design.md, Units and scales).
@@ -344,11 +355,15 @@ const KINDS: Record<string, JobKind> = {
       worth: (st: State, j) => tripWorth(st, st.households[j.farm.household]),
     },
     // lived by while the house is cold or the pile will not feed tonight's fire (VB-1547) and no timber is home to cut: a load felled is
-    // carried home after work
+    // carried home after work; first in the day while the pile runs short (runShort) and no timber is home
     rhythm: {
       vital: (st: State, j) => {
         const hh = st.households[j.farm.household];
         return !timberLoose(st, hh) && fireShort(st, hh);
+      },
+      presses: (st: State, j) => {
+        const hh = st.households[j.farm.household];
+        return !timberLoose(st, hh) && runShort(st, hh);
       },
     },
     ends: {
@@ -427,6 +442,7 @@ const KINDS: Record<string, JobKind> = {
     rhythm: {
       every: 1,
       vital: (st: State, j) => fireShort(st, st.households[j.farm.household]),
+      presses: (st: State, j) => runShort(st, st.households[j.farm.household]),
       evening: (st: State, j) => fireShort(st, st.households[j.farm.household]),
     },
   }),
@@ -656,4 +672,4 @@ const firewood: GoalKind = {
 };
 jobs('sim/wood', KINDS, { wood: [50, ['farmAfterPlans', 40]], firewood: [880, ['farmAfterPlans', 50]], cutpile: 890 });
 goals('sim/wood', { wood: fell, firewood });
-export { KINDS, WOOD_HOURS, FELL_MAX, fireAmount, fuelFree, timberOf, timberFree, pileOf };
+export { KINDS, WOOD_HOURS, FELL_MAX, fireAmount, fuelFree, timberOf, timberFree, pileOf, runShort, woodSpare };

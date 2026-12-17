@@ -122,7 +122,15 @@ const FARMER = 0,
   assert.ok(SON !== undefined && hoes(st, SON), 'a grown child hoes');
   low(plain);
   assert.strictEqual(plain.agents[SON].job.kind, 'wood', 'unplayed, the son leaves the field for the woods');
-  assert.strictEqual(plain.agents[FARMER].job.kind, 'plow', 'and the farmer keeps hoeing');
+  // the others keep hoeing: a hand for each trip the empty pile posts (two, its second below woodSecond), no more (the farmer kept hoeing
+  // until the trip's worth read the days of fuel left, Kim 15 Dec 2026; he may now take the second trip)
+  const ids = plain.households[0].members,
+    onWood = ids.filter((id) => plain.agents[id].job && plain.agents[id].job.kind === 'wood').length,
+    trips = [...plain.jobs.values()].filter((j) => j.kind === 'wood' && j.owner.id === 0).length;
+  assert.ok(
+    onWood <= trips && ids.some((id) => hoes(plain, id)),
+    `a hand a trip (${onWood} of ${trips}), the rest keep hoeing`,
+  );
   const field = a.job;
   Sim.inhabit(st, SON);
   Sim.queue(st, st.player.pawn, { actor: SON, verb: 'work', target: field.key });
@@ -183,10 +191,10 @@ const FARMER = 0,
 // 6. A walk under way at the end of work is carried out, not cut off; then the pawn goes home, as needs have it.
 {
   const st = make(WORK[1] - 6 - 0.2),
-    a = st.agents[FARMER],
+    a = st.agents[WIFE], // the wife at the hoeing (the farmer was until the wood was planned ahead, Kim 15 Dec 2026: a load of it in hand at noon)
     far = 11 * st.w.COLS + 1; // the far corner of the map
-  Sim.inhabit(st, FARMER);
-  Sim.queue(st, st.player.pawn, { actor: FARMER, verb: 'walkTo', target: far });
+  Sim.inhabit(st, WIFE);
+  Sim.queue(st, st.player.pawn, { actor: WIFE, verb: 'walkTo', target: far });
   Sim.advance(st, 0.3);
   assert.ok(
     hour(st) > WORK[1] &&

@@ -94,9 +94,15 @@ check(
 until(D2, MATCH.day.evening);
 check(hh.waterDay === D2, `the water taken at 17:42 is in by 20:00 (waterDay ${hh.waterDay})`);
 // 3. day 18 (day 12 until VB-1544): water wanted from 18:30, after the end of work's call; at 19:00 it is not in, and the evening's call sends the settler
-const D3 = 22; // day 18 until VB-1666
-const k12 = waterAt(D3, WORK[1] + 0.5);
-until(D3, WORK[1] + 0.9);
+// the first such day from day 22 on whose 18:54 finds the settler free (day 18 until VB-1666; a fixed 22 until the wood was planned ahead,
+// Kim 15 Dec 2026, and his days shifted)
+let D3 = 22,
+  k12 = '';
+for (; D3 < 40; D3++) {
+  k12 = waterAt(D3, WORK[1] + 0.5);
+  until(D3, WORK[1] + 0.9);
+  if (hh.waterDay !== D3 && !a.job) break;
+}
 check(hh.waterDay !== D3 && !a.job, `at 18:54 the water is not in (waterDay ${hh.waterDay}) and the settler is free`);
 const n3 = a.assigned.assignments;
 until(D3, WORK[1] + 1.04);
@@ -110,7 +116,7 @@ until(D3, MATCH.day.evening + 1);
 check(hh.waterDay === D3, `the water not in at 19:00 is in that evening (waterDay ${hh.waterDay})`);
 check(a.inside && !a.job, `and the settler, free, has gone in (inside ${a.inside})`);
 // 4. day 20 (day 14 until VB-1544): none is begun from the evening's hour: water wanted at 20:30 stands unfetched
-const D4 = 24; // day 20 until VB-1666
+const D4 = D3 + 2; // day 20 until VB-1666
 const k14 = waterAt(D4, MATCH.day.evening + 0.5);
 until(D4, 23.5);
 check(

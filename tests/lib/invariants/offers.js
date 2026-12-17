@@ -103,6 +103,12 @@ module.exports = function check(st, bad, $) {
             bad.push(`${at}: duty of ${o.from} asked of ${o.to}, household ${o.household}`);
           if (!o.wants || typeof o.wants.duty !== 'string') bad.push(`${at}: duty wants ${JSON.stringify(o.wants)}`);
           if (keys.join() !== 'head' || o.answers[0].by !== o.to) bad.push(`${at}: answers ${keys.join()} of ${o.to}`);
+        } else if (o.basis === 'sale') {
+          // a sale at the door (sim/woodsale): the buyer gives grain for a good of the seller's, both positive
+          const g = o.gives,
+            w = o.wants;
+          if (!g || g.good !== 'grain' || !(g.n > 0) || !w || typeof w.good !== 'string' || !(w.n > 0))
+            bad.push(`${at}: sale gives ${JSON.stringify(g)}, wants ${JSON.stringify(w)}`);
         } else if (BASES[o.basis].where) {
           // an offer about a life: answered at a village's step of the round (a handover has no subject, VB-824)
           const g = o.gives || {},

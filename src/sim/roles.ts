@@ -216,6 +216,9 @@ const MATCH = {
   // opinion of the asker, is above nothing. The tie of a helper with each adult helped rises by `tie` for each `tieHours` it gave.
   help: {
     kinds: ['plow', 'sow', 'reap', 'haul', 'thresh', 'clear', 'break', 'mend'],
+    // the wood kinds help takes too while the asker's pile runs short (their presses rule, sim/wood runShort; Kim, 16 Dec 2026: kin and
+    // neighbours help a household that cannot keep its fire alone): asked for by the hours of its wood the asker's hands leave undone
+    wood: ['wood', 'firewood'],
     factor: 0.5,
     kin: 1,
     tie: 0.2,

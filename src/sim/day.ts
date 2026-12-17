@@ -158,12 +158,20 @@ function allot(st: State, hh: Household, c: Cal, asking: [number, number][] | nu
   if (asking && ctx.est.size) {
     const tasks: [Job, number, number][] = [];
     for (const [j, left] of ctx.est) if (!HELD.has(j)) tasks.push([j, left, (ctx.manned.get(j) || [0])[0]]);
-    const short = Math.max(Hands.shortOf(st, tasks, c), Levies.plannedHelp(st, hh, c)); // and what its season's fit planned (VB-1778)
+    const short = Math.max(Hands.shortOf(st, tasks, c), Levies.plannedHelp(st, hh, c)) + woodShort(st, tasks); // and what its season's fit planned (VB-1778)
     if (short > 0) asking.push([hh.id, short]);
     undone(st, hh, tasks, w.memo, c);
   }
   demandAtRisk(st, hh, w.H, w.pairs, ctx, c, day);
   for (const p of w.members) call(st, hh, p, ctx.due.get(p.id), ctx.given.get(p.id), c, w.memo, w.stand);
+}
+// The hours of wood work household's hands leave undone while its pile runs short (the wood kinds' presses rule, sim/wood runShort): the
+// work left on its wood tasks beyond what its allotment gives them in the horizon (Kim, 16 Dec 2026: kin and neighbours help with wood).
+function woodShort(st: State, tasks: [Job, number, number][]) {
+  let left = 0,
+    given = 0;
+  for (const [j, l, g] of tasks) if (MATCH.help.wood.includes(j.kind) && pressed(st, j)) ((left += l), (given += g));
+  return Math.max(0, left - given);
 }
 // The morning's work the household's hands leave undone, told as dayUndone (sim/levies calls a day owed it, Kim 7 Dec): of its tasks
 // with work left past what its allotment gives them in the horizon, the most urgent (sim/fit urgency: days of survival an hour, for a
@@ -404,14 +412,18 @@ function demand(st: State, c: CommandOf<'assign'> | CommandOf<'call'>, id: numbe
 // first whoever its best pair is (Kim, 3 Dec: the day planned whole, never past its end, has its hours for it before lesser work's).
 function vitalFirst(st: State, hh: Household, pairs: Pair[]) {
   const seen = new Set<Job>(),
+    kinds = new Set<string>(), // a kind put first by its `presses` rule alone: one task of it, one hand (a trip at a time)
     first: Pair[] = [],
     rest: Pair[] = [];
   for (const pair of pairs) {
     const j = pair[2],
       best = !seen.has(j);
     seen.add(j);
-    if (best && ((carriedOn(st, j) && Levies.levied(st, hh, st.pawns[pair[1]])) || dueToday(st, j) || pressing(st, j)))
-      first.push(pair);
+    const now =
+        best && ((carriedOn(st, j) && Levies.levied(st, hh, st.pawns[pair[1]])) || dueToday(st, j) || pressing(st, j)),
+      soon = best && !now && !kinds.has(j.kind) && pressed(st, j);
+    if (soon) kinds.add(j.kind);
+    if (now || soon) first.push(pair);
     else rest.push(pair);
   }
   if (!first.length) return;
@@ -806,10 +818,15 @@ function loadsIn(L: ReturnType<typeof Estimate.homeLeg>, free: number, work: num
 // closes today (sim/windows windowEnd; VB-2121), which waits for no morning.
 // A daily task whose own vital rule holds now (sim/kinds carriedOn, a rule and not `true`): the fire of a cold house, or of one whose
 // pile will not feed tonight's fire. It comes first in the day and heads its hand's list, as the water does, whatever its fit.
+// (A kind's `presses` rule, the wood while the pile runs short, sim/wood runShort, and the fetching of wood bought, sim/woodsale, puts it
+// first in the order: pressed below; Kim, 15 Dec 2026: the head plans wood before it runs out.)
 const pressing = (st: State, j: Job) => {
-  const K = KINDS[j.kind];
-  return K.rhythm?.every === 1 && typeof K.rhythm?.vital === 'function' && carriedOn(st, j);
+  const R = KINDS[j.kind].rhythm;
+  return R?.every === 1 && typeof R?.vital === 'function' && carriedOn(st, j);
 };
+// Pressing, or its kind's `presses` rule holds: first in the allotment's order (vitalFirst), so its best hand is given it before other
+// work, as a task given and not at the head of the list, so a hand at other work is called to it by its urgency (call).
+const pressed = (st: State, j: Job) => pressing(st, j) || !!KINDS[j.kind].rhythm?.presses?.(st, j);
 const dueToday = (st: State, j: Job) => {
   if (KINDS[j.kind].rhythm?.late) return true;
   const c = cal(st.t);

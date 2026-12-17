@@ -132,7 +132,13 @@ type StoreTarget = {
 const year = (id: string, base: (st: State, x: Ctx) => number) =>
   Rules.declare({ id: 'year.' + id, owner: 'sim/seasonal', combine: 'sum', base });
 year('order', (st: State, x: Ctx) => ROUTINES[x.season].indexOf(x.routine));
-year('wood', (st: State, x: Ctx) => (x.season === 1 || x.season === 2 ? st.ECON.woodWinter : st.ECON.woodTarget));
+// @tunable WOOD_BUDGET (Kim, 15 Dec 2026: the woodpile is laid in in summer and, mostly, winter, budgeted to last until the coming
+//   winter; autumn is busy with the harvest, spring with sowing and breaking): `cut`, the seasons the head lays in wood (summer, winter);
+//   `reserve`, the days of winter's burn (ECON.woodUse) the pile holds on top, the template's goal in every season (4 days: the head's
+//   lead for wood, sim/wood WOOD_LEAD). The rest of the goal is the burn to the budget's end, added at each review (project).
+const WINTER_SEASON = 3; // the season's index (spring 0 .. winter 3)
+const WOOD_BUDGET = Object.freeze({ cut: Object.freeze([false, true, false, true]), reserve: 12 });
+year('wood', (st: State) => WOOD_BUDGET.reserve * st.ECON.woodUse[WINTER_SEASON]);
 year('woodSecond', (st: State) => st.ECON.woodTarget * 0.4);
 year('hayWinters', () => HAY_WINTERS);
 year('seed', () => CROPS.barley.seed);
@@ -316,13 +322,20 @@ function biased(st: State, plan: HouseholdPlan, T: Template) {
   H.ahead = 0;
   F.perHand = T.perHand;
 }
-// What the household will burn from today to the end of horizon hz (seasons ahead: 0 none, 1 to the season's end, 2 a season further):
-// the hearth's ECON.woodUse by season times the house's own fire (fire, sim/house fireOf).
-function burnAhead(st: State, c: Cal, hz: number, fire: number) {
-  const use = st.ECON.woodUse;
-  return hz
-    ? fire * (use[c.season] * (SEASON_DAYS - c.sday) + (hz > 1 ? use[(c.season + 1) % 4] * SEASON_DAYS : 0))
-    : 0;
+// What the household will burn from today to the end of its wood budget (WOOD_BUDGET): in a season it lays in wood, to the end of
+// the coming winter (from winter, the next one: wood felled in winter dries for the winter after); in a season it does
+// not (spring, autumn), only to the start of the next season it does (summer, winter), so a busy season fells no more than the gap to it.
+// The hearth's ECON.woodUse by season times the house's own fire (fire, sim/house fireOf).
+function burnAhead(st: State, c: Cal, fire: number) {
+  const use = st.ECON.woodUse,
+    cut = WOOD_BUDGET.cut[c.season];
+  let n = use[c.season] * (SEASON_DAYS - c.sday);
+  for (let s = (c.season + 1) % 4; ; s = (s + 1) % 4) {
+    if (!cut && WOOD_BUDGET.cut[s]) break;
+    n += use[s] * SEASON_DAYS;
+    if (cut && s === WINTER_SEASON) break;
+  }
+  return fire * n;
 }
 // What the head projects the household will burn before its horizon ends, at a review (design.md, How a holder chooses:
 // foresight: a poor head reacts when a store crosses its target, a good one projects ahead): the template's target is the reserve
@@ -342,7 +355,7 @@ function project(st: State, plan: HouseholdPlan, c: Cal) {
   // first day made hay wanted again with the window's last days left, a meadow more mown (a save's projection is taken off)
   H.level -= H.ahead;
   H.ahead = 0;
-  let wood = burnAhead(st, c, horizonOf(headSkill(st, plan.holder.id)), fireOf(st, st.households[plan.holder.id]));
+  let wood = burnAhead(st, c, fireOf(st, st.households[plan.holder.id]));
   if (C && C.wood !== null) wood = 0;
   W.seasons[c.season] += wood;
   A.season = c.season;

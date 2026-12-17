@@ -177,11 +177,11 @@ function check(st: State, o: Offer) {
   if (o.due > st.t) return 'hands are asked for today';
   let open = false;
   for (const j of st.jobsBy.get(`household:${A.id}`) || [])
-    if (HELP.kinds.includes(j.kind) && isOpen(st, j)) {
+    if ((HELP.kinds.includes(j.kind) || HELP.wood.includes(j.kind)) && isOpen(st, j)) {
       open = true;
       break;
     }
-  return open ? { day: today(st), household: A.id } : 'there is no field work to help with';
+  return open ? { day: today(st), household: A.id } : 'there is no field work or wood to help with';
 }
 VB.counter('handsLent', 'Hands lent by a head asked for help, a pawn a day (sim/hands, VB-470)');
 // A yes: the asked head lends the members it can spare, the most free first, each for the hours asked or what it can give

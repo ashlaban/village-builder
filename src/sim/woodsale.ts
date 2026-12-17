@@ -26,7 +26,7 @@ import { fuelFree } from './stores.ts';
 import { hexSteps } from './hex.ts';
 import { targetOf } from './steps.ts';
 import { settle } from './credit.ts';
-import { timberOf, timberFree, WOOD_HOURS } from './wood.ts';
+import { timberOf, timberFree, WOOD_HOURS, runShort, woodSpare } from './wood.ts';
 import { homeSites } from './building.ts';
 import * as Projects from './projects.ts';
 import { jobs } from './tasks.ts';
@@ -106,7 +106,7 @@ const timberShort = (st: State, hh: Household) => {
 function spare(st: State, hh: Household, good: string) {
   if (!farmOf(st, hh)) return 0;
   if (isGood(good)) return Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good);
-  if (good === 'wood') return fuelFree(st, hh) - seasonGoal(st, hh);
+  if (good === 'wood') return woodSpare(st, hh); // from its pile, beyond its lead (sim/wood)
   return timberFree(st, hh) - Math.max(0, seasonGoal(st, hh) - fuelFree(st, hh)) - BUY.margin;
 }
 const soldOf = (st: State, hh: Household) => st.plans.households.get(hh.id)?.sold ?? 0;
@@ -160,9 +160,12 @@ VB.counter(
   'Households weighed as sellers of timber or firewood by a household short of it, on its planning day (sim/woodsale)',
 );
 // The nearest household within BUY.reach of household hh that takes an order of a back load of `good`, and for which buying beats felling:
-// the buyer's walk there and back and the seller's own hours on the load, against the buyer's own hours (ownHours), or null.
+// the buyer's walk there and back and the seller's own hours on the load, against the buyer's own hours (ownHours), or null. A household
+// whose pile runs short (sim/wood runShort) weighs its own hours alone (Kim, 16 Dec 2026: one who cannot keep its fire buys wood): the
+// walk to the seller against its walk to the wood and the felling, the grain it pays not weighed against hours it has not got.
 function seek(st: State, hh: Household, f: Farmstead, good: string) {
-  const own = ownHours(st, hh, f, good);
+  const own = ownHours(st, hh, f, good),
+    pressed = good === 'wood' && runShort(st, hh);
   let best: Household | null = null,
     bestD = Infinity;
   for (const id of st.liveHouseholds ?? []) {
@@ -174,7 +177,7 @@ function seek(st: State, hh: Household, f: Farmstead, good: string) {
     const d = hexSteps(st.w, f.house, g.house);
     if (d > BUY.reach || d >= bestD || (2 * d) / SPEED >= own || !takes(st, o, good)) continue;
     // the seller's hours on the load, its own walk to its wood included (what the price stands for), and the buyer's walk there and back
-    if ((2 * d) / SPEED + ownHours(st, o, g, good) >= own) continue;
+    if (!pressed && (2 * d) / SPEED + ownHours(st, o, g, good) >= own) continue;
     best = o;
     bestD = d;
   }
@@ -354,6 +357,14 @@ const KIND = {
   type: 'wood',
   spot: onTile('chopping'), // by the seller's woodpile
   urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.other,
+  // first in the day while the buyer's pile runs short (sim/wood runShort), as its own wood is
+  rhythm: {
+    presses: (st: State, j: Job) => {
+      const hh = st.households[j.farm.household],
+        b = st.plans.households.get(hh.id)?.buy;
+      return !!b && b.good === 'wood' && runShort(st, hh);
+    },
+  },
   available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
     const plan = st.plans.households.get(hh.id),
       b = plan ? plan.buy : null;

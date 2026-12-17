@@ -48,9 +48,10 @@ const empty = () => {
 empty();
 check(spareDays(st, hh) === 0, `no spare food (${spareDays(st, hh)} days)`);
 const u0 = VB['sim/value'].urgencyOf(KINDS.fish.worth(st, fish, cal(st.t)));
-// food in store: two seasons' need; fishing falls, below the ploughing
+// food in store: three quarters of the food to the harvest (sim/foodneed foodReach; under that the worth of a day is at its cap, sim/value coverWorth:
+// two seasons' need was 19% of it); fishing falls, below the ploughing
 const need = VB['sim/hunger'].dailyNeed(st, hh);
-Stores.put(st, hh, 'flour', 24 * need, 'grind');
+Stores.put(st, hh, 'flour', 0.75 * VB['sim/foodneed'].foodReach(st, hh).reach, 'grind');
 const u1 = VB['sim/value'].urgencyOf(KINDS.fish.worth(st, fish, cal(st.t)));
 check(u1 < u0, `food in store, less urgent fishing: ${u1} against ${u0}`);
 check(fitOf(fish) < plowTop(), `with food in store, fishing ${fitOf(fish)} below ploughing ${plowTop()}`);

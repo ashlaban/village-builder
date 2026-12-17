@@ -100,6 +100,8 @@ export type Post = (key: string, site: number, extra?: Record<string, any>, kind
 //   vital    carried on: a task begun is finished after the end of work; true, or a rule (while the house is cold)
 //   evening  begun after work too, until MATCH.day.evening (sim/day eveningCall); true, or a rule
 //   first    it heads the list of the member best fit for it at the allotment (VB-1582)
+//   presses  a rule: while it holds the task comes first in the day at the allotment, as a daily kind's vital rule does, but is not
+//            carried on past the end of work (the wood while the pile runs short, sim/wood runShort; Kim, 15 Dec 2026)
 //   late     its deadline is today: unmanned, it calls its hand (sim/day)
 export type Rhythm = {
   every?: number;
@@ -108,6 +110,7 @@ export type Rhythm = {
   vital?: boolean | ((st: State, j: Job) => boolean);
   evening?: boolean | ((st: State, j: Job) => boolean);
   first?: boolean;
+  presses?: (st: State, j: Job) => boolean;
   late?: boolean;
 };
 export type JobKind = {
