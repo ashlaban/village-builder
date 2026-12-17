@@ -5758,11 +5758,11 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   right: 0;
   bottom: 60px;
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end; /* the marks above the colours, the icon at the strip's foot (Kim, 16-17 Dec 2026) */
   gap: 2px;
-  height: 46px;
+  min-height: 46px;
   box-sizing: border-box;
-  padding: 5px 8px 0;
+  padding: 5px 8px 8px;
   border-radius: 14px;
   border: var(--line);
   background: var(--paper);
@@ -5866,14 +5866,17 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2-ksw.up small:not(.word) {
   padding-bottom: 2px;
+  text-align: center;
 }
-.u2 .u2-keystrip:has(.u2-ksw.up) {
-  height: auto;
-  align-items: flex-end;
-  padding-bottom: 8px;
+/* a group's head (the woodland's "broadleaf", "pine"): its word upright and bold, on the swatches' foot line */
+.u2-ksw.grp {
+  width: 14px;
+  margin-left: 4px;
 }
-.u2 .u2-keystrip:has(.u2-ksw.up) > b {
-  align-self: flex-end;
+.u2-ksw.grp small.word {
+  font-weight: 800;
+  opacity: 0.75;
+  padding: 0;
 }
 .u2 .u2-keyp {
   position: absolute;
@@ -5928,15 +5931,16 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   line-height: 1.3;
   color: var(--soft);
 }
+/* a ramp's marks above it, as every strip's (Kim, 17 Dec 2026) */
 .u2-kramp {
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   width: 110px;
 }
 .u2-kramp i {
   display: block;
   height: 14px;
-  margin-top: 2px;
+  margin-bottom: 2px;
   border-radius: 4px;
 }
 .u2-kramp small {

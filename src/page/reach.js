@@ -64,20 +64,28 @@ function reachMeasure(from, bands) {
   }
   return band;
 }
+// A band's far edge on the key strip: minutes under the hour, then hours, to the route search's reach (Kim, 17 Dec 2026).
+const reachMark = (h) => (h < 1 ? `${Math.round(h * 60)}m` : `${+h.toFixed(1)}h`);
+// Every band, from 0 to as far as routes go, whether or not the land shows it, so that the strip reads as one scale (Kim, 17 Dec 2026).
 function reachKey(bands, seen) {
-  const row = (colour, text) => `<li><i class="rock" style="background:${hex6(colour)}"></i>${text}</li>`;
-  if (reachFrom < 0) {
-    $('reachKey').innerHTML = '<h2 class="menu-label">Walking time</h2><p>Click a tile on land to measure from it.</p>';
-    return;
-  }
-  $('reachKey').innerHTML =
-    `<h2 class="menu-label">Walking time from tile ${reachFrom % w.COLS}, ${(reachFrom / w.COLS) | 0}</h2><ul>` +
+  const row = (colour, text, mark) =>
+    `<li data-mark="${mark}"><i class="rock" style="background:${hex6(colour)}"></i>${text}</li>`;
+  const rows =
     bands
-      .map((b, k) => (seen[k] ? row(REACH_COLOUR[k], `Within ${reachTime(b.h)}${b.what ? `: ${b.what}` : ''}`) : ''))
-      .join('') +
-    (seen[bands.length] ? row(REACH_BEYOND, 'Further, by land') : '') +
-    '</ul><p>One way, on foot, by the quickest way. No colour: no way by land.</p>' +
-    reachWayText();
+      .map((b, k) =>
+        row(
+          REACH_COLOUR[k],
+          `Within ${reachTime(b.h)}${b.what ? `: ${b.what}` : ''}${reachFrom >= 0 && !seen[k] ? ' (none here)' : ''}`,
+          reachMark(b.h),
+        ),
+      )
+      .join('') + row(REACH_BEYOND, 'Further, by land', '+');
+  $('reachKey').innerHTML =
+    reachFrom < 0
+      ? `<h2 class="menu-label">Walking time</h2><ul>${rows}</ul><p>Click a tile on land to measure from it.</p>`
+      : `<h2 class="menu-label">Walking time from tile ${reachFrom % w.COLS}, ${(reachFrom / w.COLS) | 0}</h2><ul>${rows}</ul>` +
+        '<p>One way, on foot, by the quickest way. No colour: no way by land.</p>' +
+        reachWayText();
 }
 // The way a walker takes from the tile clicked before to the origin (sim/routes findRoute, unladen), its hours and the quickest's;
 // null with no tile before, or none by land.
