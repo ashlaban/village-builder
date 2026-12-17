@@ -118,7 +118,7 @@ for (const seed of [7, 42]) {
     offer.every((s) => Number.isFinite(s.water.hours) && s.water.people === 1),
     'a site offered with no fetch reading',
   ); // the page card prints these
-  const none = Sim.seed(w, seed, 'solo', null, null);
+  const none = Sim.seed(scenario('solo', seed).w, seed, 'solo', null, null); // a fresh world: a seeding clears its site's wood
   check(none.farmsteads[0].house === def.farmsteads[0].house, 'no choice seeds differently');
 }
 if (failed) process.exit(1);

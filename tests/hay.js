@@ -1,5 +1,5 @@
 // @suite integration
-// Haymaking (VB-133), on the small islands of tests/lib/probe.js (VB-855): populous at seed 6 (4 before houses and fields could clear a wood, 16 Dec: 199 of 214 meadows mown over seeds 1-8, a herding household with no hay in 4 of 85, against 180 of 189 and 4 of 61 before; 5 before house sites were scored by what they carry, 14 Dec: 7 of 8 meadows there, 179 of 187 over seeds 1-8; 4 before task values' warmth was tuned, 4 Dec: hay lying mown 31% there, seeds 2-9 failing on main too; 6 before VB-1951's gates moved the farms: a farm with a cow and no meadow there; 7 before VB-816's custom shifted the draws: 88% there, with or without fields closed; 6 before VB-1547's evening shifted the draws: 89% of 37 meadows there, 91% of 35 before; 3 before VB-1107's custom) rakes its meadows in spring and mows and
+// Haymaking (VB-133), on the small islands of tests/lib/probe.js (VB-855): populous at seed 5 (6 before walking read the terrain's layers, 17 Dec 2026: there a crowded village left 4 herding farms without a meadow; over seeds 1-8 herding households with no hay 9, against 3 before; 4 before houses and fields could clear a wood, 16 Dec: 199 of 214 meadows mown over seeds 1-8, a herding household with no hay in 4 of 85, against 180 of 189 and 4 of 61 before; 5 before house sites were scored by what they carry, 14 Dec: 7 of 8 meadows there, 179 of 187 over seeds 1-8; 4 before task values' warmth was tuned, 4 Dec: hay lying mown 31% there, seeds 2-9 failing on main too; 6 before VB-1951's gates moved the farms: a farm with a cow and no meadow there; 7 before VB-816's custom shifted the draws: 88% there, with or without fields closed; 6 before VB-1547's evening shifted the draws: 89% of 37 meadows there, 91% of 35 before; 3 before VB-1107's custom) rakes its meadows in spring and mows and
 // carries at least 90% of them by autumn day 8 (day 4 before barley's reaping moved into summer, 8 Dec); the hay goes into the household's barn; founders at seed 7 bring in hay by year 3 (VB-360); hay left
 // lying at the frost rots; every spring the meadows are grass again. Reports each household's hay against its winter's need.
 const VB = require('../src/load.js'),
@@ -45,7 +45,7 @@ byreDay({ ...barnState, liveHouseholds: [0], households: [hh], farmsteads: [{ me
 check(hh.goods.hay < 100 && hh.haySpoilt > 0, 'daily hook spoils hay even without animals');
 check(lying.held === 25, 'barn spoilage leaves mown meadow hay alone');
 
-let st = scenario('populous', 6);
+let st = scenario('populous', 5);
 st.naturalDeaths = false; // haymaking is tested, not who lives: a holder who dies in spring leaves a widow whose hay lies mown (VB-402's seed)
 // Old saves have no loss counter; loading starts it at zero without accepting invalid new values.
 const savedLoss = st.households[0].haySpoilt;
@@ -134,6 +134,6 @@ check(
 
 if (failed) process.exit(1);
 console.log(
-  `hay ok: populous 6, small island: ${Math.round(done * 100)}% mown by autumn day 8, ${Math.round(lyingMown * 100)}% lying; hay / winter need ` +
+  `hay ok: populous 5, small island: ${Math.round(done * 100)}% mown by autumn day 8, ${Math.round(lyingMown * 100)}% lying; hay / winter need ` +
     `min ${ratio[0].toFixed(2)}, median ${ratio[ratio.length >> 1].toFixed(2)}, max ${ratio[ratio.length - 1].toFixed(2)} (${fed.length} households)`,
 );

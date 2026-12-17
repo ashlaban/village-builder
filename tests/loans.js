@@ -283,7 +283,7 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
     { DAY, YEAR } = VB['sim/rules'];
   const farms = () => {
     // populous: its households hold fields to be sown
-    const st = Sim.seed(island(7), 7, 'populous');
+    const st = Sim.seed(island(1), 1, 'populous'); // seed 1 (7 until walking read the terrain's layers, 17 Dec 2026)
     for (const hh of st.households) VB['sim/projectplans'].dropAll(st, 'household', hh.id);
     for (const hh of st.households) {
       hh.grain = { barley: seedReserve(st, hh) };

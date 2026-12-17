@@ -1,32 +1,44 @@
 // @sys sim/walking [kernel]: terrain and slope costs, the ground by season compiled into one array a world (VB-808), the discomfort routes are
 import type { World } from '../types.ts';
 import { B } from '../world/biomes.ts';
+import { SOIL, VEG, layersOf } from '../world/terrain.ts';
 import { YEAR_DAYS, WINTER } from './rules.ts';
 import { bfs, stepsTo } from './hex.ts';
 // chosen by, tile passability and cached reach by walking steps
 
-// @tunable TERRAIN: walking: the cost of crossing a tile by its biome, relative to meadow; a pawn walks at SPEED / cost
-// Houses and fields cost 1 whatever the biome under them; water and the tundra is closed, and so is a river but at a ford or bridge.
-// Each kind of ground has its own cost (Kim, 13 Nov; VB-439): sand and heather slow a walker a little, open pine wood and rough hill
-// ground three times as long as meadow, a thick broadleaf wood with no way through it four times, marsh and bare rock longer. Rough
-// ground is dear (Kim, 15 Nov; the journey scale, VB-444's plan, section 5; VB-780): the costs above heath were doubled from 1.6, 1.8,
-// 2, 2.5 and 3.5, so a path through the wood (PATHS.clear) is half again as slow as meadow, and two and a half times as fast as the
-// pathless wood beside it: where a way goes decides the journey. What a worn way takes off these is PATHS.clear.
-// The rocky shore's slabs cost as heather.
-const TERRAIN = {
-  [B.MEADOW]: 1,
-  [B.BEACH]: 1.15,
-  [B.ROCKS]: 1.5,
-  [B.HEATH]: 1.5,
-  [B.PINE]: 3,
-  [B.HILLS]: 3,
-  [B.FOREST]: 4,
-  [B.MARSH]: 5,
-  [B.MOUNTAIN]: 6,
-  [B.TUNDRA]: Infinity,
+type ByCode = Record<number, number>;
+// @tunable TERRAIN: walking: the cost of crossing a tile, relative to meadow, from its layers (world/terrain; Kim, 17 Dec 2026): its
+// soil's cost times its vegetation's; a pawn walks at SPEED / cost. The landform is the slope's alone (SLOPE): stony soil and rock cost
+// only their footing, no longer a hill's or a mountain's climb on top of the slope's. Houses and fields cost 1 whatever lies under them;
+// water and the tundra are closed, and so is a river but at a ford or bridge. Each kind of ground has its own cost (Kim, 13 Nov; VB-439):
+// sand and heather slow a walker a little, open pine wood three times as long as meadow, a thick broadleaf wood with no way through it
+// four times, marsh longer. Rough ground is dear (Kim, 15 Nov; the journey scale, VB-444's plan, section 5; VB-780): the costs above
+// heath were doubled from 1.6, 1.8, 2, 2.5 and 3.5, so a path through the wood (PATHS.clear) is half again as slow as meadow, and two
+// and a half times as fast as the pathless wood beside it: where a way goes decides the journey. What a worn way takes off these is
+// PATHS.clear. soil: till 1, stony 1.2 (stones and outcrops underfoot), sand 1.15, rock 1.5 (slabs and scree), peat 5 (marsh); veg:
+// grass, reeds and none 1, shrub 1.5, a wood by its forest type, pine 3 and broadleaf 4.
+const TERRAIN: { soil: ByCode; veg: ByCode; wood: ByCode; ford: number; bridge: number } = {
+  soil: { [SOIL.NONE]: 1, [SOIL.TILL]: 1, [SOIL.STONY]: 1.2, [SOIL.SAND]: 1.15, [SOIL.ROCK]: 1.5, [SOIL.PEAT]: 5 },
+  veg: { [VEG.NONE]: 1, [VEG.GRASS]: 1, [VEG.SHRUB]: 1.5, [VEG.REEDS]: 1 },
+  wood: { [B.PINE]: 3, [B.FOREST]: 4 },
   ford: 2,
   bridge: 1,
 };
+// Tile i's soil and vegetation: its layers, or for a world laid by biome alone (a test's constructed world) those its biome lays.
+// @reads w.soil, w.veg: the layers a tile's cost is worked out from, compiled once a world and season (compileGround)
+function layers(w: World, i: number): [number, number] {
+  return w.soil ? [w.soil[i], w.veg[i]] : layersOf(w.biome[i], w.biome[i] === B.HILLS);
+}
+// What land tile i costs to cross with no way on it (TERRAIN): Infinity on the tundra, else its soil's cost times its vegetation's (a
+// wood's by its kind, the biome worked out from the layers).
+function terrainCost(w: World, i: number) {
+  const b = w.biome[i];
+  if (b === B.TUNDRA) return Infinity;
+  const [s, v] = layers(w, i);
+  return (
+    (TERRAIN.soil[s] ?? 1) * (v === VEG.WOOD ? (TERRAIN.wood[b] ?? TERRAIN.wood[B.FOREST]) : (TERRAIN.veg[v] ?? 1))
+  );
+}
 // @tunable SLOPE: slopes: a step between two tiles is slowed by its slope, up or down alike, whatever its terrain (VB-438)
 // Tobler's hiking function (Tobler 1993: 6 exp(-3.5 |S + 0.05|) km an hour at slope S, rise over run), made symmetric around the
 // flat: a walker's speed falls by exp(-tobler |S|), so a step's cost is its terrain's times exp(tobler |S|).
@@ -74,18 +86,13 @@ const PATHS = {
 // 29 Nov: "enable the discomfort pathing").
 const DISCOMFORT = {
   weight: 1,
+  // footing: the larger of the soil's and the vegetation's (a wood's by its kind); wet: the soil's
   footing: {
-    [B.MEADOW]: 0.1,
-    [B.BEACH]: 0.4,
-    [B.ROCKS]: 0.4,
-    [B.HEATH]: 0.2,
-    [B.PINE]: 0.2,
-    [B.HILLS]: 0.3,
-    [B.FOREST]: 0.5,
-    [B.MARSH]: 0.3,
-    [B.MOUNTAIN]: 0.5,
+    soil: { [SOIL.TILL]: 0.1, [SOIL.STONY]: 0.3, [SOIL.SAND]: 0.4, [SOIL.ROCK]: 0.5, [SOIL.PEAT]: 0.3 } as ByCode,
+    veg: { [VEG.GRASS]: 0.1, [VEG.SHRUB]: 0.2 } as ByCode,
+    wood: { [B.PINE]: 0.2, [B.FOREST]: 0.5 } as ByCode,
   },
-  wet: { [B.MARSH]: 0.6 },
+  wet: { [SOIL.PEAT]: 0.6 } as ByCode,
   // crop: a field in crop, or a meadow in grass under the custom `ways` (sim/passage, w.shut 1), crossed off a path (worn below
   // OPEN_WAY): each hex of it crossed adds `crop` meadow steps (Kim, 29 Nov: D = 3, 22.5 minutes of walking) to the choice, flat (not
   // times the step) and times the load (a cart minds it most), half on entering the hex and half on leaving it; read even at weight 0,
@@ -121,7 +128,7 @@ function groundCost(w: World, i: number, f: number) {
     c = x / PATHS.speed[s];
   } else {
     const b = w.biome[i],
-      t = f & GROUND.marsh && b === B.MARSH ? WINTER.marsh : (TERRAIN[b] ?? 1);
+      t = f & GROUND.marsh && b === B.MARSH ? WINTER.marsh : terrainCost(w, i);
     c = (1 + (t - 1) * (1 - PATHS.clear[s])) / PATHS.speed[s];
   }
   // frozen marsh bears at WINTER.marsh with its snow (the criterion's 1.5 in frost), not again by the snow on it
@@ -331,7 +338,7 @@ function unblazed(w: World, i: number) {
 }
 function trailCost(w: World, i: number) {
   if (!unblazed(w, i)) return tileCost(w, i);
-  return (1 + (TERRAIN[w.biome[i]] - 1) * (1 - PATHS.clear[TRAIL])) / PATHS.speed[TRAIL];
+  return (1 + (terrainCost(w, i) - 1) * (1 - PATHS.clear[TRAIL])) / PATHS.speed[TRAIL];
 }
 const trailStep = (w: World, a: number, b: number) => {
   const ca = trailCost(w, a),
@@ -347,8 +354,11 @@ function discomfort(w: World, i: number) {
   if (w.water[i] || (w.dev && w.dev[i])) return 0;
   if (w.river && w.river[i]) return w.crossing[i] === 1 ? DISCOMFORT.ford : DISCOMFORT.bridge;
   const b = w.biome[i],
-    s = w.worn ? w.worn[i] : 0;
-  return (DISCOMFORT.footing[b] ?? 0) * (1 - PATHS.clear[s]) + (DISCOMFORT.wet[b] ?? 0);
+    s = w.worn ? w.worn[i] : 0,
+    [soil, veg] = layers(w, i),
+    F = DISCOMFORT.footing,
+    foot = Math.max(F.soil[soil] ?? 0, (veg === VEG.WOOD ? F.wood[b] : F.veg[veg]) ?? 0);
+  return foot * (1 - PATHS.clear[s]) + (DISCOMFORT.wet[soil] ?? 0);
 }
 // What a step from a to b costs a walker of load class `cls` to choose (sim/routes): its time (stepCost) weighed by the mean of its
 // tiles' discomfort; its time alone when the weight is 0.
@@ -367,7 +377,7 @@ const herdStep = (w: World, a: number, b: number) => (standing(w, b) ? Infinity 
 function standingCost(w: World, a: number, b: number, cls = 0) {
   if (!w.shut) return 0;
   const n = (standing(w, a) ? 1 : 0) + (standing(w, b) ? 1 : 0);
-  return n ? (n / 2) * DISCOMFORT.crop * TERRAIN[B.MEADOW] * DISCOMFORT.load[cls] : 0;
+  return n ? (n / 2) * DISCOMFORT.crop * DISCOMFORT.load[cls] : 0;
 }
 
 function invalidateReach(w: World, tile: number) {
@@ -416,6 +426,7 @@ function partOf(w: World, tile: number) {
 }
 export {
   TERRAIN,
+  terrainCost,
   SLOPE,
   PATHS,
   DISCOMFORT,
