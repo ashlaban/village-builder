@@ -217,12 +217,20 @@ function shape(
   windRand?: () => () => number,
   how: { rounds: number; k: number } = CLIMATE,
   windFrom?: number,
-  air: { layer?: number; metres?: number } = {},
+  air: { layer?: number; metres?: number; stability?: number } = {},
 ) {
   for (let k = 0; k <= (more.water || 0); k++) erode(z, CW, CH, how);
   const dir = more.wind && windRand ? wind(windRand(), windFrom) : [1, 0];
   for (let k = 0; k < (more.wind || 0); k++)
-    windErode(z, CW, CH, dir, air.layer || CLIMATE.layer, air.metres || CLIMATE.metres);
+    windErode(
+      z,
+      CW,
+      CH,
+      dir,
+      air.layer || CLIMATE.layer,
+      air.metres || CLIMATE.metres,
+      air.stability || CLIMATE.stability,
+    );
   pond(z, CW, CH);
 }
 
@@ -240,10 +248,11 @@ function windErode(
   dir: number[],
   layer = CLIMATE.layer,
   metres = CLIMATE.metres,
+  stability = CLIMATE.stability,
 ) {
   const N = CW * CH,
     t = new Float32Array(N),
-    a = airflow(z, CW, CH, dir, layer, metres),
+    a = airflow(z, CW, CH, dir, layer, metres, stability),
     fg = { STEP: a.F, CW: a.AW, CH: a.AH },
     U = new Float32Array(N),
     V = new Float32Array(N);
