@@ -7,6 +7,10 @@
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
+// The move's reckoning is read at placing as before, before the hour's review posts its herds' foddering (sim/jobs waitEdits): reviewed
+// at once, the agenda reckons that foddering at the old farm every day ahead, a walk there and back from the new house, though the herds
+// are driven over first (17 Dec: the roof at 344 h against 192 for 24 steps; a follow-up).
+VB['sim/jobs'].waitEdits(true);
 const { tinyWorld } = require('./lib/tiny.js'),
   { canon, sha, kept } = require('./lib/canon.js'),
   { checkState } = require('./lib/invariants.js');

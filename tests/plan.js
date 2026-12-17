@@ -34,6 +34,36 @@ const played = (st) => {
 };
 const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
 
+// The ops and their timing below are of the work standing before a review: the edits wait for the review hour (sim/jobs waitEdits). In
+// play an edit is reviewed at once, which takes down the household's work its plan does not hold: case 0.
+// 0. An edit is reviewed at once (sim/jobs planEdited; Kim, 17 Dec): a felling added is its own job at once, estimated as worked.
+{
+  const st = make();
+  played(st);
+  const f = st.farmsteads[st.households[st.pawns[st.player.pawn].household].farmstead],
+    tile = [...Array(st.w.N).keys()].find(
+      (i) => st.w.trees[i] > 0 && Sim.plan(st, st.player.pawn, 'add', { wood: i, n: 2 }) === true,
+    );
+  assert.ok(tile !== undefined, 'a felling planned');
+  const hid = st.pawns[st.player.pawn].household;
+  assert.ok(st.jobs.has(`wood:h${hid}:t${tile}`), 'its job stands at once, not at the next review hour');
+  const e = Sim.agenda(st, st.player.pawn).plan[0];
+  assert.ok(
+    e.steps.every((x) => !x.rough),
+    'estimated by its job, not roughly',
+  );
+  assert.ok(f, 'a farm');
+  // the op start (Kim, 17 Dec: a task dropped on the strip starts where it is let go): the hour it is planned to begin at, on its step;
+  // null lays it by the estimate again; refused before the hour 0 or for no task
+  const steps = () => VB['sim/steps'].taskPlan(st, st.player.pawn).steps;
+  assert.strictEqual(Sim.plan(st, st.player.pawn, 'start', { i: 0, start: st.t + 5 }), true);
+  assert.strictEqual(steps()[0].start, st.t + 5, 'planned to begin then');
+  assert.match(String(Sim.plan(st, st.player.pawn, 'start', { i: 0, start: -1 })), /cannot begin a task at -1/);
+  assert.match(String(Sim.plan(st, st.player.pawn, 'start', { i: 4, start: st.t })), /no task 4/);
+  assert.strictEqual(Sim.plan(st, st.player.pawn, 'start', { i: 0, start: null }), true);
+  assert.strictEqual(steps()[0].start, undefined, 'laid by the estimate again');
+}
+VB['sim/jobs'].waitEdits(true);
 // 1. The ops and their refusals.
 {
   const st = make();
