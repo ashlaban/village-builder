@@ -71,8 +71,9 @@ function biomeOf(w: Land, i: number) {
 // The layers [soil, vegetation] that land tile i of biome b is laid with (the generator's cover, the editor's brush): stony where it
 // is steep (`steep`: the generator's slope or upland test) under a wood or on hills, else as the biome says.
 function layersOf(b: number, steep: boolean): [number, number] {
-  if (b === B.MOUNTAIN || b === B.ROCKS) return [SOIL.ROCK, VEG.NONE];
-  if (b === B.BEACH) return [SOIL.SAND, VEG.NONE];
+  if (b === B.MOUNTAIN) return [SOIL.ROCK, VEG.NONE];
+  if (b === B.ROCKS) return [SOIL.ROCK, VEG.GRASS]; // strand grass in the cracks
+  if (b === B.BEACH) return [SOIL.SAND, VEG.GRASS]; // strand grass
   if (b === B.MARSH) return [SOIL.PEAT, VEG.REEDS];
   if (b === B.HILLS) return [SOIL.STONY, VEG.GRASS];
   if (b === B.FOREST || b === B.PINE) return [steep ? SOIL.STONY : SOIL.TILL, VEG.WOOD];
