@@ -198,6 +198,55 @@ const ICON = {
   // the panels' heads: close, and a chevron that points down while the panel is open (to fold it) and up while it is folded
   close: svgIcon(16, 16, '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>', ICON_STROKE),
   chevron: svgIcon(16, 16, '<path d="M3.5 6l4.5 4.5L12.5 6"/>', ICON_STROKE),
+  // the map editor's tools and rows (Kim, 18 Dec 2026: the editor in the game's buttons)
+  edgen: svgIcon(
+    24,
+    24,
+    '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+    ICON_STROKE,
+  ),
+  edterrain: svgIcon(
+    24,
+    24,
+    '<path d="M2.5 20l5-7 3.5 4 2.5-3.5 5 6.5z"/><path d="M14 10.5l6.5-6.5M13 13.5l.5-2.5 2 2z"/>',
+    ICON_STROKE,
+  ),
+  edsettle: svgIcon(24, 24, '<path d="M3.5 11.5L12 4l8.5 7.5M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>', ICON_STROKE),
+  dice: svgIcon(
+    24,
+    24,
+    '<rect x="4" y="4" width="16" height="16" rx="3"/>' +
+      '<circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/>',
+    ICON_STROKE,
+  ),
+  mapsize: svgIcon(
+    24,
+    24,
+    '<path d="M4 9V4h5M20 15v5h-5M15 4h5v5M9 20H4v-5M4 4l5 5M20 20l-5-5M20 4l-5 5M4 20l5-5"/>',
+    ICON_STROKE,
+  ),
+  landsea: svgIcon(
+    24,
+    24,
+    '<path d="M3 15.5c2-1 3.5-5.5 7.5-5.5s5.5 4 10.5 3M3 19.5c3 0 3-1.5 6-1.5s3 1.5 6 1.5 3-1.5 6-1.5"/>',
+    ICON_STROKE,
+  ),
+  relief: svgIcon(24, 24, '<path d="M2.5 19.5l6.5-11 4 6 2.5-3.5 6 8.5z"/>', ICON_STROKE),
+  calendar: svgIcon(
+    24,
+    24,
+    '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    ICON_STROKE,
+  ),
+  reset: svgIcon(24, 24, '<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5M4 4v4.5h4.5"/>', ICON_STROKE),
+  info: svgIcon(24, 24, '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/>', ICON_STROKE),
+  trash: svgIcon(24, 24, '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>', ICON_STROKE),
+  brushsize: svgIcon(
+    24,
+    24,
+    '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="2.2 2.6"/>',
+    ICON_STROKE,
+  ),
 };
 // The stencils of the bars' and the panels' icons (VB-1162), by ICON's keys.
 const PEOPLE_STEN =
@@ -207,6 +256,21 @@ const EYE_STEN =
   '<path d="M2 12c3-5 6.5-7 10-7s7 2 10 7c-3 5-6.5 7-10 7s-7-2-10-7z"/><circle class="c" cx="12" cy="12" r="3.2"/>';
 // @merge union: its entries merge by name: a stencil drawing a key, in no order that matters (tools/merge.js, VB-1679)
 const ICON_STEN = {
+  // the map editor's (18 Dec 2026)
+  edgen: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path class="c" d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+  edterrain: '<path d="M2.5 20l5-7 3.5 4 2.5-3.5 5 6.5z"/><path class="l" d="M14 10.5l6.5-6.5"/>',
+  edsettle: '<path d="M12 4l8.5 7.5H18V20H6v-8.5H3.5z"/><path class="c" d="M10 20v-5h4v5"/>',
+  dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><path class="c" d="M9 9h.1M15 15h.1M15 9h.1M9 15h.1"/>',
+  mapsize: '<path class="l" d="M4 9V4h5M20 15v5h-5M15 4h5v5M9 20H4v-5M4 4l5 5M20 20l-5-5M20 4l-5 5M4 20l5-5"/>',
+  landsea:
+    '<path d="M3 15.5c2-1 3.5-5.5 7.5-5.5s5.5 4 10.5 3v3H3z"/><path class="l" d="M3 19.5c3 0 3-1.5 6-1.5s3 1.5 6 1.5 3-1.5 6-1.5"/>',
+  relief: '<path d="M2.5 19.5l6.5-11 4 6 2.5-3.5 6 8.5z"/>',
+  calendar:
+    '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path class="c" d="M3.5 10h17"/><path class="l" d="M8 3v4M16 3v4"/>',
+  reset: '<path class="l" d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5M4 4v4.5h4.5"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path class="c" d="M12 11v6M12 7.5v.1"/>',
+  trash: '<path d="M6.5 7l1 13h9l1-13z"/><path class="l" d="M4.5 7h15M9.5 7V4.5h5V7"/>',
+  brushsize: '<circle cx="12" cy="12" r="3.5"/><circle class="l" cx="12" cy="12" r="8" stroke-dasharray="2.2 2.6"/>',
   pause: '<rect x="5.5" y="4" width="4.6" height="16" rx=".6"/><rect x="13.9" y="4" width="4.6" height="16" rx=".6"/>',
   skip: '<path d="M4.5 4.5l10 7.5-10 7.5z"/><rect x="16" y="4.5" width="3.6" height="15" rx=".6"/>',
   play: '<path d="M6.5 4l12.5 8-12.5 8z"/>',

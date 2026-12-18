@@ -489,10 +489,20 @@ let edBrush = null,
 const edFar = new Set(); // tiles a stroke recoloured while the overview was out of sight: its chunks are painted when the stroke ends
 function edBrushList() {
   const on = (b) => String(!!edBrush && !!b && edBrush.cover === b.cover && edBrush.deposit === b.deposit);
-  const btn = (attr, swatch, name, b, cls = '') =>
-    `<button type="button" ${attr} aria-pressed="${on(b)}"${cls ? ` class="${cls}"` : ''}>${swatch}${name}</button>`;
+  // the grid shows icons and swatches; a brush's name is its label and tooltip, and the chosen one's name stands in the head
+  let chosen = 'Look around';
+  const btn = (attr, swatch, name, b, cls = '') => {
+    if (on(b) === 'true') chosen = name;
+    const c = cls ? ` class="${cls}"` : '';
+    return (
+      `<button type="button" ${attr} aria-pressed="${on(b)}" aria-label="${name}" title="${name}"${c}>` +
+      `${swatch}<span>${name}</span></button>`
+    );
+  };
   $('edBrushes').innerHTML =
-    `<button type="button" data-brush="none" aria-pressed="${!edBrush}" class="wide">Look around</button><h4>Ground cover</h4>` +
+    `<h4>${ICON.edterrain}Ground cover</h4>` +
+    `<button type="button" data-brush="none" aria-pressed="${!edBrush}" aria-label="Look around" title="Look around">` +
+    `${ICON.eye}<span>Look around</span></button>` +
     ED_COVERS.map((k) =>
       btn(
         `data-cover="${k}"`,
@@ -503,8 +513,8 @@ function edBrushList() {
         },
       ),
     ).join('') +
-    '<h4>Deposits</h4>' +
-    btn('data-deposit="0"', '', 'No deposit', { deposit: 0 }, 'wide') +
+    `<h4>${ICON.ground}Deposits</h4>` +
+    btn('data-deposit="0"', ICON.trash, 'No deposit', { deposit: 0 }) +
     Strata.DEPOSITS.map((d, k) =>
       k
         ? btn(
@@ -524,6 +534,7 @@ function edBrushList() {
         : edBrush.deposit
           ? 'Drag over the land to lay this deposit.'
           : 'Drag over the land to take its deposits away.';
+  $('edBrushName').textContent = chosen;
   const r = Number($('edBrushSize').value);
   $('edBrushOut').textContent = r ? `${2 * r + 1} tiles` : '1 tile';
 }
@@ -717,6 +728,12 @@ $('edBrushes').addEventListener('click', (e) => {
   edHoldBrush();
 });
 $('edBrushSize').addEventListener('input', edBrushList);
+// (i) at a panel's foot: the hints under the rows show only after this tap (Kim's rule: words a tap away), in every panel at once
+for (const b of document.querySelectorAll('#editor .ed-info'))
+  b.addEventListener('click', () => {
+    const on = $('editor').classList.toggle('hints');
+    for (const x of document.querySelectorAll('#editor .ed-info')) x.setAttribute('aria-pressed', String(on));
+  });
 // the land as it was raised: the same parameters once more, with nothing laid on it
 $('edUnpaint').addEventListener('click', () => {
   if (edit && !edit.busy && edit.p) {
