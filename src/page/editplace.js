@@ -326,8 +326,11 @@ function edSettleEcho() {
     ? 'Place villages and households yourself. Close households are one village, as they are in play.'
     : `${START_WORDS[$('edSettled').value].line} They are placed when you press Play.`;
   $('edPlacing').hidden = $('edPlacedBox').hidden = !manual;
-  for (const b of $('edPlaces').querySelectorAll('button'))
-    b.setAttribute('aria-pressed', String((b.dataset.place === 'none' ? null : b.dataset.place) === edPlace));
+  for (const b of $('edPlaces').querySelectorAll('button')) {
+    const on = (b.dataset.place === 'none' ? null : b.dataset.place) === edPlace;
+    b.setAttribute('aria-pressed', String(on));
+    if (on) $('edPlaceName').textContent = b.textContent.trim(); // the grid shows icons; the chosen one's name stands in the head
+  }
   $('edFarmsOut').textContent = $('edFarms').value;
   $('edFarmsRow').hidden = edPlace !== 'village';
   $('edFillRow').hidden = edPlace !== 'farm';
@@ -399,6 +402,11 @@ $('edPlaces').addEventListener('click', (e) => {
 });
 for (const b of $('edPlaces').querySelectorAll('[data-ico]'))
   b.insertAdjacentHTML('afterbegin', actIcon(b.dataset.ico));
+// the place grid shows icons only: each button's name is its label and its tooltip
+for (const b of $('edPlaces').querySelectorAll('button')) {
+  b.setAttribute('aria-label', b.textContent.trim());
+  b.title = b.textContent.trim();
+}
 $('edFarms').addEventListener('input', edSettleEcho);
 $('edUnplace').addEventListener('click', () => {
   if (edit && !edit.busy && edit.places.length) {

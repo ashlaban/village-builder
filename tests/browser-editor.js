@@ -569,7 +569,9 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const e1 = await extra();
   if (!(e1.lane > e0.lane) || !/1 road/.test(await page.locator('#edPlaced').innerText()))
     fail(`a road found: ${JSON.stringify([e0, e1])}`);
-  if ((await page.locator('#edPlaces button svg').count()) !== 11) fail('a place button has no icon');
+  // every place button is an icon (Look around too, since the editor took the game's buttons, 18 Dec 2026)
+  if ((await page.locator('#edPlaces button svg').count()) !== (await page.locator('#edPlaces button').count()))
+    fail('a place button has no icon');
   // an empty farm by the village, and a person placed in it, who founds its household and holds it
   const folk = () =>
     page.evaluate(() => {
