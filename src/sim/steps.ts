@@ -463,6 +463,11 @@ function setRoutine(st: State, id: number, kinds: string[]) {
 export type Recur = { recur: string; every: number; window: { from: number; to: number } | null };
 // The recurring steps of household plan `plan`, in their order.
 const recurringOf = (plan: { ahead: RecordStep[] }) => plan.ahead.filter((s) => s.what.recur !== undefined);
+// The recurring steps of household hid's plan, none without a plan (sim/projectview: the hours the chores take from a hand's day).
+const householdRecurring = (st: State, hid: number) => {
+  const plan = planFor(st, 'household', hid);
+  return plan ? recurringOf(plan) : [];
+};
 // The plan's recurring tasks become `whats`, in order, by `author`: a kind kept keeps its step (its id, who and begun), its what set anew.
 function setRecurring(st: State, plan: HouseholdPlan, whats: Recur[], author: string) {
   const old = new Map(recurringOf(plan).map((s) => [s.what.recur, s]));
@@ -830,6 +835,7 @@ export {
   taskAt,
   setRoutine,
   recurringOf,
+  householdRecurring,
   goalTaskOf,
   recursKind,
   setRecurring,

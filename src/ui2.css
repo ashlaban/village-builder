@@ -402,7 +402,7 @@ body:not(.ui2) .u2 {
   text-align: center;
   border: 1.5px solid var(--paper);
 }
-.u2-dock.off :is(.u2-pcard, .u2-days, .u2-ahead, .u2-dockrow) {
+.u2-dock.off :is(.u2-pcard, .u2-days, .u2-ahead, .u2-proj, .u2-dockrow) {
   display: none !important;
 }
 /* the year, unfolded from the calendar: a row a crop, then hay and frost, over the twelve game weeks */
@@ -6347,4 +6347,395 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2.ed > .u2-bottom {
   margin-top: auto;
+}
+/* the Projects plan mode (page/ui2proj; Kim, 18 Dec): a year from this season, a row a project with its steps in their windows, each
+   hand's load a day under them; a clash or a late step red with a "!", the days spare before the tightest window as a chip */
+.u2-proj {
+  width: min(780px, calc(100vw - 16px));
+  box-sizing: border-box;
+  max-height: min(62vh, 640px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 8px 8px;
+  border-radius: 12px;
+  border: var(--line);
+  background: var(--paper);
+  box-shadow: var(--lift);
+}
+.u2-jhead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 15px;
+  padding: 2px 0 4px;
+}
+.u2-jhead b {
+  flex: 1;
+}
+.u2-jhead svg,
+.u2-jcard header svg {
+  width: 18px;
+  height: 18px;
+}
+.u2 .u2-jclose {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: var(--line);
+  background: var(--paper);
+  display: grid;
+  place-items: center;
+}
+.u2-jclose svg {
+  width: 16px;
+  height: 16px;
+}
+.u2-jgrid {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+}
+.u2 .u2-jgut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 0;
+  border-top: 1px solid #0001;
+  border-radius: 0;
+  background: none;
+  padding: 2px 0;
+  min-width: 0;
+  min-height: 0;
+}
+.u2 .u2-proj .u2-jgut[aria-pressed] {
+  background: none;
+  color: inherit;
+}
+.u2-jgut.axis {
+  border-top: 0;
+}
+.u2-jpi {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border: var(--line);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--paper2);
+}
+.u2-jgut.sel .u2-jpi {
+  box-shadow: 0 0 0 3px var(--gold2);
+}
+.u2-jgut.bad .u2-jpi {
+  border-color: var(--red);
+}
+.u2-jpi svg {
+  width: 16px;
+  height: 16px;
+}
+.u2-jpi s {
+  position: absolute;
+  right: -9px;
+  bottom: -5px;
+  font: 800 10px/12px var(--body);
+  text-decoration: none;
+  background: var(--paper);
+  border-radius: 6px;
+  padding: 0 2px;
+}
+.u2-jfaces {
+  display: flex;
+}
+.u2-jfaces img {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  margin-left: -4px;
+  border: 1px solid var(--ink2);
+  background: #fff;
+  object-fit: cover;
+}
+.u2-jfaces img:first-child {
+  margin-left: 0;
+}
+.u2-jgut.hand img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: var(--line);
+  background: #fff;
+  object-fit: cover;
+}
+.u2-jtrk {
+  position: relative;
+  border-top: 1px solid #0001;
+  overflow: hidden;
+  cursor: pointer;
+}
+.u2-jtrk.axis {
+  height: 34px;
+  border-top: 0;
+  cursor: default;
+}
+.u2-jtrk.hand {
+  height: 28px;
+  cursor: default;
+}
+.u2-jtrk.empty {
+  height: 36px;
+  display: grid;
+  place-items: center;
+}
+.u2-jsea {
+  position: absolute;
+  top: 2px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  padding-left: 3px;
+  border-left: 1.5px solid var(--ink2);
+}
+.u2-jsea:first-child {
+  border-left: 0;
+}
+.u2-jsea svg {
+  width: 15px;
+  height: 15px;
+}
+.u2-jwk {
+  position: absolute;
+  top: 20px;
+  font: 700 10px/12px var(--body);
+  color: var(--soft);
+  transform: translateX(3px);
+}
+.u2-jvl {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid #0001;
+  pointer-events: none;
+}
+.u2-jvl.s {
+  border-left: 1.5px solid #0004;
+}
+.u2-jpast {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: repeating-linear-gradient(135deg, #0000 0 5px, #0000000d 5px 7px);
+  pointer-events: none;
+}
+.u2-jnow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--red);
+  pointer-events: none;
+  z-index: 3;
+}
+.u2-jwin {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  background: #2f6b4f1f;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.u2-jwin.over {
+  background: #a8392b1f;
+}
+.u2-jdl {
+  position: absolute;
+  top: 1px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 1px solid var(--ink2);
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+.u2-jdl svg {
+  width: 12px;
+  height: 12px;
+}
+.u2-jdl.late {
+  background: var(--red);
+  color: #fff;
+  border-color: var(--red);
+}
+.u2-jbar {
+  position: absolute;
+  height: 22px;
+  box-sizing: border-box;
+  border: var(--line);
+  border-radius: 6px;
+  background: #8fb59a;
+  display: flex;
+  align-items: center;
+  padding: 0 2px;
+  z-index: 2;
+}
+.u2-jbar.plan {
+  background: #b9d3a8;
+}
+.u2-jbar svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.u2-jbar.clash {
+  border-color: var(--red);
+  background: repeating-linear-gradient(135deg, #e7a79c 0 5px, #d98c80 5px 9px);
+}
+.u2-jbar.late {
+  border-color: var(--red);
+}
+.u2-jbar b {
+  position: absolute;
+  right: -8px;
+  top: -8px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  font: 800 11px/15px var(--body);
+  text-align: center;
+}
+.u2-jgrow {
+  position: absolute;
+  height: 0;
+  border-top: 2px dotted var(--pine);
+  pointer-events: none;
+}
+.u2-jspare {
+  position: absolute;
+  font: 800 10px/14px var(--body);
+  padding: 0 4px;
+  border-radius: 7px;
+  background: var(--paper2);
+  border: 1px solid #0003;
+  white-space: nowrap;
+  z-index: 3;
+}
+.u2-jspare.tight {
+  background: #f1d79a;
+}
+.u2-jspare.bad {
+  background: var(--red);
+  color: #fff;
+  border-color: var(--red);
+}
+.u2-jsep {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  padding: 6px 8px 1px;
+  border-bottom: 1.5px solid var(--ink2);
+}
+.u2-jsep svg {
+  width: 16px;
+  height: 16px;
+}
+.u2-jcell {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  border-radius: 2px;
+}
+.u2-jcell.c1 {
+  background: #cfe0c8;
+}
+.u2-jcell.c2 {
+  background: #8fb59a;
+}
+.u2-jcell.c3 {
+  background: var(--pine);
+}
+.u2-jcell.c4 {
+  background: var(--red);
+}
+.u2-jcard {
+  margin-top: 8px;
+  border: var(--line);
+  border-radius: 10px;
+  background: var(--paper2);
+  padding: 6px 8px;
+}
+.u2-jcard header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  margin-bottom: 4px;
+  text-transform: capitalize;
+}
+.u2-jchain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.u2-jstep {
+  border: var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+.u2-jstep.bad {
+  border-color: var(--red);
+}
+.u2-jstep b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.u2-jstep svg {
+  width: 15px;
+  height: 15px;
+}
+.u2-jdate {
+  color: var(--soft);
+  font-size: 12px;
+}
+.u2-jflag {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--red);
+  font-weight: 800;
+  font-size: 12px;
+}
+.u2-jarrow {
+  font-weight: 800;
+  color: var(--soft);
+}
+.u2-jfacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 13px;
+  margin: 2px 0 4px;
+}
+.u2-jfacts span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.u2-jfacts svg {
+  width: 14px;
+  height: 14px;
 }

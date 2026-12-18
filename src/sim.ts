@@ -88,6 +88,7 @@ import * as M_sim_reasons from './sim/reasons.ts';
 import * as M_sim_planview from './sim/planview.ts';
 import * as M_sim_points from './sim/points.ts';
 import * as M_sim_ahead from './sim/ahead.ts';
+import * as M_sim_projectview from './sim/projectview.ts';
 import * as M_sim_strip from './sim/strip.ts';
 import * as M_sim_scenarios from './sim/scenarios.ts';
 import * as M_sim_clock from './sim/clock.ts';
@@ -168,6 +169,7 @@ const PAGE_MODULES = [
   ['sim/planview', M_sim_planview],
   ['sim/points', M_sim_points],
   ['sim/ahead', M_sim_ahead],
+  ['sim/projectview', M_sim_projectview],
   ['sim/strip', M_sim_strip],
   ['sim/scenarios', M_sim_scenarios],
   ['sim/clock', M_sim_clock],

@@ -1,0 +1,59 @@
+// @suite integration
+// The Projects plan mode's view (sim/projectview; Kim, 18 Dec 2026, thread "Review and improve the plan panel"): one project per crop
+// with its fields folded in, the haymaking, and the plan's other work of a day's hand-hours or more; each step inside the year shown,
+// its hours in hand-hours, each hand's load a day under them; the household's daily round is never a project; a step reckoned here
+// that meets another on a hand over its free hours is flagged a clash; a step past its window's close is flagged late.
+const assert = require('assert');
+const VB = require('../src/load.js'),
+  Sim = VB.sim;
+const { DAY } = VB['sim/rules'];
+const PV = VB['sim/projectview'];
+const { tinyWorld } = require('./lib/tiny.js');
+const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
+const st = Sim.seed(tinyWorld(rows), 7, 'founders');
+st.naturalDeaths = false;
+let crops = 0,
+  hay = 0;
+for (let d = 0; d < 60; d += 4) {
+  Sim.advance(st, 4 * DAY);
+  for (const hh of st.households) {
+    if (!hh || hh.dissolved || hh.farmstead === null) continue;
+    const v = PV.projectsView(st, hh.members[0]);
+    if (!v) continue;
+    assert.equal(v.yEnd - v.y0, PV.PROJECT.days * DAY, 'a year shown');
+    assert.ok(v.y0 <= st.t && st.t < v.y0 + 12 * DAY, 'the year shown starts at the season it is now');
+    assert.ok(v.free > 0 && v.free <= 12, `free hours a day ${v.free}`);
+    for (const m of v.hands) assert.equal(v.load[m].length, PV.PROJECT.days);
+    const keys = new Set();
+    for (const P of v.projects) {
+      assert.ok(!keys.has(P.key), `one project per key: ${P.key}`);
+      keys.add(P.key);
+      if (P.kind === 'crop') crops++;
+      if (P.kind === 'hay') hay++;
+      assert.ok(
+        !['water', 'cook', 'milk', 'fodder', 'herd', 'spin'].includes(P.name),
+        `a chore is no project: ${P.name}`,
+      );
+      if (P.kind === 'work' || P.kind === 'wood' || P.kind === 'build')
+        assert.ok(P.steps.reduce((n, s) => n + s.hours, 0) >= PV.PROJECT.min, `${P.key} under a day's hand-hours`);
+      for (const s of P.steps) {
+        assert.ok(
+          s.end >= s.start && s.hours >= 0 && s.crew.length,
+          `${P.key} ${s.label}: a step has a span and a crew`,
+        );
+        if (s.win) assert.equal(s.late, s.end > s.win.close + 1e-6, `${P.key} ${s.label}: late is past its window`);
+        // a clash is a day a hand of the step runs over its free hours
+        if (s.clash) {
+          const d0 = Math.max(0, Math.floor((s.start - v.y0) / DAY)),
+            d1 = Math.min(PV.PROJECT.days, Math.ceil((s.end - v.y0) / DAY));
+          let over = false;
+          for (let d = d0; d < d1; d++) for (const m of s.crew) if (v.load[m] && v.load[m][d] > v.free) over = true;
+          assert.ok(over, `${P.key} ${s.label}: a clash with no hand over its free hours`);
+        }
+      }
+    }
+  }
+}
+assert.ok(crops > 0, 'a crop project seen');
+assert.ok(hay > 0, 'the haymaking seen');
+console.log(`projectview: ok (${crops} crop and ${hay} hay project views)`);
