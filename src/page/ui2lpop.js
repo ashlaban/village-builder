@@ -269,17 +269,9 @@ Object.assign(UI_CLICKS, {
 });
 // A tap on a bar unfolds its panel (a second shuts it); a task of the plan slides along its lane to a new place in the order (Kim, 2 Dec),
 // or is dragged onto another lane, to be given to that member (Kim, 15 Dec: "I can't drag an unassigned task to a pawn").
-// On touch a long press picks the task up (Kim, 15 Dec), so a finger's swipe still scrolls the strip; a mouse picks it up as it moves.
-const LANE_HOLD = 380; // ms
-const laneDrag = { el: null, x0: 0, y0: 0, y: 0, on: false, at: 0, to: null, held: true, hold: 0 };
-function laneLift() {
-  const D = laneDrag;
-  D.held = true;
-  if (!D.el) return;
-  D.on = true;
-  D.el.classList.add('drag');
-  if (navigator.vibrate) navigator.vibrate(15);
-}
+// A finger picks a task up as it moves, like a mouse (Kim, 18 Dec: "Tasks should be draggable without long press"); the strip still
+// scrolls from anywhere but a task's bar. A long press neither selects the panel's text nor opens the browser's menu, nor does a right click.
+const laneDrag = { el: null, x0: 0, y0: 0, y: 0, on: false, at: 0, to: null };
 u2.ahead.addEventListener('click', (e) => {
   const b = e.target.closest('[data-lp]');
   if (!b || performance.now() - laneDrag.at < 300) return;
@@ -291,26 +283,20 @@ u2.ahead.addEventListener('click', (e) => {
 });
 u2.ahead.addEventListener('pointerdown', (e) => {
   const b = e.target.closest('.u2-lbar.mine');
-  if (!b) return;
-  const touch = e.pointerType !== 'mouse';
-  clearTimeout(laneDrag.hold);
-  Object.assign(laneDrag, { el: b, x0: e.clientX, y0: e.clientY, y: e.clientY, on: false, to: null, held: !touch });
-  if (touch) laneDrag.hold = setTimeout(laneLift, LANE_HOLD);
+  if (!b || e.button > 0) return;
+  Object.assign(laneDrag, { el: b, x0: e.clientX, y0: e.clientY, y: e.clientY, on: false, to: null });
 });
-// a task picked up: the finger moves it, the strip does not scroll; nor does the long press open the page's menu
+// a task being dragged: the finger moves it, the strip does not scroll
 u2.ahead.addEventListener(
   'touchmove',
   (e) => {
-    if (laneDrag.el && laneDrag.on) e.preventDefault();
+    if (laneDrag.el) e.preventDefault();
   },
   { passive: false },
 );
-u2.ahead.addEventListener('contextmenu', (e) => {
-  if (e.target.closest('.u2-lbar.mine')) e.preventDefault();
-});
+u2.ahead.addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('pointercancel', () => {
   const D = laneDrag;
-  clearTimeout(D.hold);
   if (D.el) ((D.el.style.transform = ''), D.el.classList.remove('drag'));
   if (D.to) D.to.classList.remove('drop');
   D.el = D.to = null;
@@ -334,11 +320,6 @@ addEventListener('pointermove', (e) => {
   if (!D.el) return;
   const dx = e.clientX - D.x0,
     dy = e.clientY - D.y0;
-  if (!D.held) {
-    // moved before the long press: a scroll or a swipe, not a drag
-    if (Math.hypot(dx, dy) >= 8) (clearTimeout(D.hold), (D.el = null));
-    return;
-  }
   if (!D.on && Math.hypot(dx, dy) < 8) return;
   D.on = true;
   D.y = e.clientY;
@@ -354,7 +335,6 @@ addEventListener('pointermove', (e) => {
 addEventListener('pointerup', () => {
   const D = laneDrag,
     b = D.el;
-  clearTimeout(D.hold);
   D.el = null;
   if (!b || !D.on) return;
   D.at = performance.now();

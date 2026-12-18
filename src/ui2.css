@@ -1775,6 +1775,10 @@ body:not(.ui2) .u2 {
   background: var(--glass);
   box-shadow: var(--lift);
   opacity: 0.999;
+  /* a long press selects no text and opens no callout (Kim, 18 Dec) */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 .u2-lhead {
   position: sticky;
@@ -4278,11 +4282,9 @@ p.u2-pinfo {
   object-fit: cover;
   display: block;
 }
+/* a finger drags a task straight away, no long press (Kim, 18 Dec); the rest of the strip still scrolls */
 .u2 .u2-lbar.mine {
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
+  touch-action: none;
 }
 /* a task worked by several: an ordinary bar on the first's lane, a ghost on the others' (Kim, 15 Dec) */
 .u2 .u2-lbar.mine.ghost {
