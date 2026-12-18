@@ -60,10 +60,8 @@ import * as Commons from './commons.ts';
 //   stages: a field kind's, the field stages at which it can be available; refreshJobs asks it only at a field in one of them.
 //   window: a time-bound kind's (VB-249), {from: the hour of the day its work can first fall due}: the due-queue (sim/plans) asks it for
 //   each household from that hour, and again each hour while it gives work, so it waits for no review of the plan.
-//   mind: set by sim/methods' `mind` (VB-1750): a charge minded beside its holder's task, at `rate` of the pawn's hours, only within
-//   `reach` steps of the task's site; a pawn holds one task, and besides it one charge that bars and one that yields (sim/attention;
-//   herd the first, VB-136); held(st, j, a, c): what taking it up does; worked(st, j, dt, null, from), as it is reckoned; minAge.
-//   yields: a background kind that bars its holder from no full task: one out of its reach lets it go (VB-362: spinning at the house);
+//   rate: a kind watched by the clock, not laboured (the herd, VB-136): each hand at it does `rate` hours of it a game hour, whatever
+//   its age, pace or tools (sim/work manning); minAge.
 //   rank(st, p, j, stand): the kind's own rank for pawn p, in place of its role's (sim/fit prioOf; VB-362: by a practice and the sex).
 //   late: a task with a deadline today: unmanned, it goes first in its hand's list and calls it when the day is allotted (sim/day; the cook).
 //   vital: a kind a household lives by, true or (st, j) => boolean: once begun it is carried to its end though the work day ends
@@ -160,7 +158,6 @@ export type JobKind = {
   words?: (st: State, j: Job) => any;
   worked?: (st: State, j: Job, dt: number, a: Agent | null, from: number) => any;
   make?: (st: State, a: Agent, j: Job, frac: number, hh: any) => any;
-  held?: (st: State, j: Job, a: Agent, c?: any) => any;
   rank?: (st: State, p: Pawn, j: Job, stand?: any) => number;
   spills?: boolean;
   project?: boolean;
@@ -170,11 +167,8 @@ export type JobKind = {
   accrues?: boolean;
   // its job's hours are a whole stock's work (threshing the barn's first entry), worked a share a day as a routine kind (sim/ahead)
   stock?: boolean;
-  reach?: number;
   rate?: number;
-  mind?: boolean;
   led?: boolean;
-  yields?: boolean;
 };
 // Every kind, in the order of the task kinds' declarations (sim/tasks: each module declares its kinds with an order number, beside
 // their records): the order is part of saved state (st.plans.due holds an index into the windowed kinds, sim/plans) and of the ranks'

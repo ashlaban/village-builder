@@ -34,7 +34,7 @@ import { unbound, atWork, tileAt, travelling, tileHere } from './pose.ts';
 import * as Pastimes from './pastimes.ts';
 import { next as rnd } from './rng.ts';
 import { act } from './traits.ts';
-import { rateOf, attentionOf, doneOf } from './work.ts';
+import { rateOf, doneOf } from './work.ts';
 import { release } from './agents.ts';
 import { planOf, heads, planOp, planFacade } from './plans.ts';
 import * as Estimate from './estimate.ts';
@@ -568,7 +568,7 @@ const standIn = (hh: Household, members: Pawn[]) =>
   hh.holder !== null && members.some((p: Pawn) => p.id === hh.holder) ? absentMask(hh.holder, members) : 0;
 // Each member weighed for task j (allot's for every task, the slot's for the one): its fit (score) where it may take it, into `pairs`.
 function weigh(st: State, hh: Household, members: Pawn[], j: Job, c: Cal, memo: Memo, stand: number, pairs: Pair[]) {
-  if (attentionOf(j) === 'full' && hoursLeft(st, j) <= 0) return; // only its load is on the road
+  if (hoursLeft(st, j) <= 0) return; // only its load is on the road
   // a making of a graded good goes to the most skilled hand at its craft of those who may take it (VB-761)
   const craft = makesGraded(j.kind) ? KINDS[j.kind].craft : undefined; // a making's craft (makesGraded: it has one)
   const only = craft
@@ -727,14 +727,9 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
   for (let i = 0; i < pairs.length; i++) {
     const pair = pairs[i],
       [s, id, j, k = 0] = pair,
-      full = attentionOf(j) === 'full',
       m = manned.get(j) || [0, 0];
-    let left = 0;
-    if (full) {
-      const e = est.get(j);
-      if (e === undefined) est.set(j, (left = Estimate.workFor(st, H, j)));
-      else left = e;
-    }
+    let left = est.get(j);
+    if (left === undefined) est.set(j, (left = Estimate.workFor(st, H, j)));
     // the walk to it from where the member's last task given leaves it (Kim, 3 Dec: the day is never over-scheduled)
     // a village's task is no levied member's to be given the levy's hours: its own to give (Kim, 14 Dec 2026), past the levy
     if (j.owner.type === 'village' && ctx.levied.has(id)) {
@@ -742,15 +737,11 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
       continue;
     }
     const isHeld = HELD.has(j),
-      w = full ? M_sim_routes.crow(st, ctx.at.get(id), j.site) : 0,
+      w = M_sim_routes.crow(st, ctx.at.get(id), j.site),
       // the walks home laden after the work, and out again between its loads (the water's trip, loads carried home), are hours of its
       // hand's day too (VB-1582; Kim, 14 Dec: the plan counts every step), and it ends at home
-      L = full ? Estimate.homeLeg(st, j) : null;
-    if (
-      m[1] >= KINDS[j.kind].hands ||
-      (full && (capOf(ctx, id) - w - (L ? L.back : 0) <= 1e-9 || m[0] >= left)) ||
-      (!full && m[1] > 0)
-    ) {
+      L = Estimate.homeLeg(st, j);
+    if (m[1] >= KINDS[j.kind].hands || capOf(ctx, id) - w - (L ? L.back : 0) <= 1e-9 || m[0] >= left) {
       if (!isHeld) spare.push(pair); // a recurring task's hours are held by one hand, or none
       continue;
     }
@@ -759,13 +750,13 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
       pairs.splice(slot(pairs, i + 1, again[0]), 0, again);
       continue;
     }
-    const r = full ? Estimate.rateFor(st, H, id, j, m[1] === 0) : 0,
+    const r = Estimate.rateFor(st, H, id, j, m[1] === 0),
       [h, walks] = r > 0 && L ? loadsIn(L, capOf(ctx, id) - w, (left - m[0]) / r) : [0, 0];
     const had = capOf(ctx, id);
     cap.set(id, Math.max(0, had - h - w - walks));
-    if (full && !isHeld && j.site !== null && j.site !== undefined && j.site >= 0) ctx.at.set(id, L?.home ?? j.site);
+    if (!isHeld && j.site !== null && j.site !== undefined && j.site >= 0) ctx.at.set(id, L?.home ?? j.site);
     manned.set(j, [m[0] + h * r, m[1] + 1]);
-    place(st, ctx, id, j, s, had - capOf(ctx, id), isHeld, full);
+    place(st, ctx, id, j, s, had - capOf(ctx, id), isHeld);
   }
   for (const [s, id, j] of spare) further(ctx, id, j.key, s);
 }
@@ -773,7 +764,7 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
 // the member best fit for it. A task with a deadline today that waits unmanned goes first in its hand's list too, after a fetch, whatever
 // its fit, and calls it (call); a recurring task's hours held at the list's head, before what is given by fit: it calls no one, and its
 // window places it. Else by its fit.
-function place(st: State, ctx: Ctx, id: number, j: Job, s: number, h: number, isHeld: boolean, full: boolean) {
+function place(st: State, ctx: Ctx, id: number, j: Job, s: number, h: number, isHeld: boolean) {
   const { heads, due, given: first } = ctx,
     head = heads.get(id) || 0;
   if (isHeld) {
@@ -788,7 +779,7 @@ function place(st: State, ctx: Ctx, id: number, j: Job, s: number, h: number, is
     due.set(id, j);
     enter(ctx, id, head, j.key, null, h);
   } else given(ctx, id, j.key, s, h);
-  if (full && !first.has(id)) first.set(id, [s, j]);
+  if (!first.has(id)) first.set(id, [s, j]);
 }
 // The work hours and the walks beside them a member gives task j in `free` hours of its day, its walk out already counted, when its
 // work left is `work` hours of this hand (Kim, 14 Dec: never over-scheduled; the plan counts every step): a load at a time, each its
@@ -831,7 +822,7 @@ function call(
   stand: number,
 ) {
   const a = st.agents[p.id],
-    busy = !!a.job && attentionOf(a.job) === 'full';
+    busy = !!a.job;
   if (a.taking > st.tick) return; // keeping hours of its levy for itself (breach)
   if (dj && a.job !== dj && isOpen(st, dj) && c.hour <= WORK[1]) {
     // the deadline calls: from work, from the road to it, or from idling (waiting, or out for company; not at an occasion)
@@ -934,12 +925,11 @@ function slotCtx(st: State, day: HouseholdDay, members: Pawn[], cap: (id: number
     ),
   };
 }
-// Where a member's list leaves it: the site of the last task of full attention in it with one (as man sets ctx.at), or null.
+// Where a member's list leaves it: the site of the last task in it with one (as man sets ctx.at), or null.
 function lastSite(st: State, list: string[] | undefined) {
   for (let i = (list?.length ?? 0) - 1; i >= 0; i--) {
     const t = st.jobs.get(list![i]);
-    if (t && !HELD.has(t) && attentionOf(t) === 'full' && t.site !== null && t.site !== undefined && t.site >= 0)
-      return t.site;
+    if (t && !HELD.has(t) && t.site !== null && t.site !== undefined && t.site >= 0) return t.site;
   }
   return null;
 }
@@ -1002,8 +992,7 @@ function slotIn(st: State, hh: Household, j: Job, c: Cal, force = false) {
       at = fit.findIndex((x: number | null) => x !== null && x > 0);
     // the member called is one the task changed for: its hand when due today, or the one it now comes first for
     if (dj === j) call(st, hh, p, j, null, c, memo, stand);
-    else if (at >= 0 && day.lists[p.id][at] === j.key && attentionOf(j) === 'full')
-      call(st, hh, p, null, [fit[at] ?? 0, j], c, memo, stand); // at a fit > 0
+    else if (at >= 0 && day.lists[p.id][at] === j.key) call(st, hh, p, null, [fit[at] ?? 0, j], c, memo, stand); // at a fit > 0
   }
   return true;
 }
@@ -1094,7 +1083,7 @@ function reweigh(st: State, hh: Household, c: Cal, came: Set<Job>) {
   for (const j of mine) {
     const w = was.get(j.key),
       f0 = w ? w[0] : 0;
-    if (f0 === Infinity || came.has(j) || (attentionOf(j) === 'full' && hoursLeft(st, j) <= 0)) continue;
+    if (f0 === Infinity || came.has(j) || hoursLeft(st, j) <= 0) continue;
     let best = 0;
     for (const p of w ? [w[1]] : members) {
       VB.count.dayPair++;
@@ -1708,7 +1697,7 @@ function getAhead(st: State, a: Agent, c: Cal) {
   const lists = Object.values(plan.day.lists),
     w = weighDay(st, st.households[p.household], c);
   for (const [, id, j] of w.pairs) {
-    if (id !== a.id || j.claims.length || attentionOf(j) !== 'full' || HELD.has(j)) continue;
+    if (id !== a.id || j.claims.length || HELD.has(j)) continue;
     if (lists.some((l) => l.includes(j.key))) continue;
     if (issue(st, workCommand(a.id, j.key, 'pawn')) === true) return true;
   }

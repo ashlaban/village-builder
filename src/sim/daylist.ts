@@ -7,7 +7,7 @@ import { SPEED, DAY } from './rules.ts';
 import { routeHours } from './routes.ts';
 import { KINDS } from './kinds.ts';
 import { atWork, placeOf, tileAt } from './pose.ts';
-import { attentionOf, doneOf } from './work.ts';
+import { doneOf } from './work.ts';
 import * as Estimate from './estimate.ts';
 
 // A range of hours as a looker reckons it (sim/estimate).
@@ -24,7 +24,6 @@ type Entry = {
   lo: number;
   mid: number;
   hi: number;
-  side: boolean;
   unseen: unknown[];
   start: Range;
   end: Range;
@@ -53,8 +52,7 @@ VB.counter(
 // done or closed), free (its hours of the horizon given no task)}. An entry: {key, kind, label, site, walk (hours from the last place),
 // lo, mid, hi (its hours, the looker's range, with the hands the day gives it: sim/estimate handsFor, and the walk home laden:
 // homeLeg), start and end ({lo, mid, hi}, hours from now, laid end to end), part (the member is given a part of it: its range is
-// the share of the head's hours), side (a task
-// held beside its work: no hours of its own), done (the share done, exact), unseen (the causes the looker's judgement does not reckon
+// the share of the head's hours), done (the share done, exact), unseen (the causes the looker's judgement does not reckon
 // with)}.
 function listOf(st: State, day: HouseholdDay, head: number | null, who: number | null, id: number) {
   const a = st.agents[id],
@@ -76,7 +74,7 @@ function listOf(st: State, day: HouseholdDay, head: number | null, who: number |
       continue;
     }
     const e = entryOf(st, day, head, who, id, i, j, at);
-    if (!e.side) at = Estimate.homeLeg(st, j).home ?? j.site; // a load carried home leaves it at home
+    at = Estimate.homeLeg(st, j).home ?? j.site; // a load carried home leaves it at home
     entries.push(e);
   }
   const all = layAround(entries, fixed);
@@ -95,8 +93,6 @@ function entryOf(
 ): Entry {
   const zero = { lo: 0, mid: 0, hi: 0 },
     head0 = { key: j.key, kind: j.kind, label: KINDS[j.kind].label, site: j.site, done: shareDone(st, j), part: false };
-  if (attentionOf(j) !== 'full')
-    return { ...head0, walk: 0, lo: 0, mid: 0, hi: 0, side: true, unseen: [], start: zero, end: zero };
   const hands = Estimate.handsFor(st, j, id),
     r = Estimate.estimate(st, who, j, hands),
     given = day.hours ? day.hours[id][i] : 0;
@@ -116,7 +112,6 @@ function entryOf(
     mid: (r.mid + back) * f,
     hi: (r.hi + back) * f,
     part: f < 1,
-    side: false,
     unseen: r.unseen,
     start: zero,
     end: zero,
@@ -137,7 +132,6 @@ function heldEntry(st: State, key: string, H: [string, number, number], h: numbe
     lo: h,
     mid: h,
     hi: h,
-    side: false,
     unseen: [],
     start: { lo: from, mid: from, hi: from },
     end: { lo: from + h, mid: from + h, hi: from + h },

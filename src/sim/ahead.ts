@@ -407,7 +407,7 @@ function layAway(
   // where member m is free from: after its list's last entry with hours
   const after = (m: number) => {
     const L = listFor(m),
-      last = L ? L.entries.filter((e) => !e.side).pop() : undefined;
+      last = L ? L.entries[L.entries.length - 1] : undefined;
     return last ? past(st.t, last.end.mid, sl) : st.t;
   };
   for (let i = 0; i < entries.length; i++) {
@@ -415,7 +415,7 @@ function layAway(
     const m = named(i)[0],
       L = listFor(m),
       keys = new Set(parts[i].flatMap((x) => (x.key ? [x.key] : []))),
-      laid = L ? L.entries.filter((x) => !x.side && keys.has(x.key)) : [],
+      laid = L ? L.entries.filter((x) => keys.has(x.key)) : [],
       inList = new Set(laid.map((x) => x.key));
     if (laid.length && parts[i].every((P) => inList.has(P.key ?? ''))) {
       // from its first part to its last (a task broken off for a chore's hours held goes on after it: sim/daylist layAround)
@@ -474,7 +474,7 @@ function layHousehold(
   const freeFrom = (m: number | 'u') => {
     if (turn.has(m)) return turn.get(m) as number;
     const L = m === 'u' ? null : listFor(m),
-      last = L ? L.entries.filter((e) => !e.side).pop() : undefined;
+      last = L ? L.entries[L.entries.length - 1] : undefined;
     return last ? st.t + last.end.mid : st.t;
   };
   for (let i = 0; i < entries.length; i++) {
@@ -483,7 +483,7 @@ function layHousehold(
     const keys = new Set(parts[i].flatMap((x) => (x.key ? [x.key] : []))),
       by = named(i)[0] ?? [...keys].map(givenTo).find((m) => m !== null) ?? null,
       L = by === null ? null : listFor(by),
-      laid = L ? L.entries.filter((x) => !x.side && keys.has(x.key)) : [];
+      laid = L ? L.entries.filter((x) => keys.has(x.key)) : [];
     // laid today by the member's list: from there, its parts not in the list (a field's sowing after its hoeing) after it
     const row = by ?? 'u',
       inList = new Set(laid.map((x) => x.key));
@@ -540,7 +540,7 @@ function dayBlocks(st: State, id: number, who: number | null, pp: NonNullable<Re
     mine = (kind: string, key: string, site: number) =>
       pp.routine.includes(kind) || pp.tasks.some((t) => t.key === key || (t.site === site && t.kind === kind));
   return L.entries
-    .filter((e) => !e.side && e.end.mid > e.start.mid && !mine(e.kind, e.key, e.site))
+    .filter((e) => e.end.mid > e.start.mid && !mine(e.kind, e.key, e.site))
     .map((e) => ({ from: st.t + e.start.mid, to: st.t + e.end.mid, kind: e.kind, key: e.key, site: e.site }));
 }
 // A day's work of each kind of plan pp's routine, as `who` reckons it for pawn id begun from home (or from tile `at` with none):

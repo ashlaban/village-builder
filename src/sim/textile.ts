@@ -8,11 +8,11 @@ import * as Customs from './customs.ts';
 import { SEASON_DAYS, YEAR } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { log, atFarm } from './records.ts';
-import * as Skills from './skills.ts';
 import { draw } from './workmanship.ts';
 import * as Projects from './projects.ts';
 import { declareMaking } from './makings.ts';
 import * as Stores from './stores.ts';
+import * as Targets from './targets.ts';
 import { kind, jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
@@ -31,17 +31,15 @@ M_sim_eventkinds.eventKinds('sim/textile', {
 
 // @tunable TEXTILE: wool to cloth (VB-362; Proposed by slice 6's plan, in the game's work hours, 576 an adult a year; dress for six,
 // about two lengths a year, then takes some 180 hours, a third of one adult's year, nearly all of it spinning: acoup, "Clothing, How
-// Did They Make It?", III). spinHours: a skein from one fleece; yarnStock: the skeins a household spins up to; reach: the steps from the
-// house within which the spinner spins (0: at the house, beside minding it, the pot and the byre); rate: the hours of spinning an hour
-// held; weaveHours: a length from `skeins` skeins at the loom; loomHours, loomTimber: the loom's making; loomYears: its life from its
-// making (Kim, 1 Dec: 30, no source; VB-2137), after which it is built anew; loomStartAge: the start's looms' ages spread below it, by
-// the household's id; urgency: spinning's and weaving's weight in a bid (MATCH.urgency's scale: a side craft's, as the leather's and the
-// tools' mending).
+// Did They Make It?", III). spinHours: a skein from one fleece, at the wheel or spindle in the house as a task of its own (Kim, 18 Dec
+// 2026: no longer done beside other work, so the historical 40 compressed a little, to 30); yarnStock: the skeins a household spins up
+// to by default, its head's target on yarn (sim/targets: the head says how many skeins it wants); weaveHours: a length from `skeins` skeins
+// at the loom; loomHours, loomTimber: the loom's making; loomYears: its life from its making (Kim, 1 Dec: 30, no source; VB-2137), after
+// which it is built anew; loomStartAge: the start's looms' ages spread below it, by the household's id; urgency: spinning's and weaving's
+// weight in a bid (MATCH.urgency's scale: a side craft's, as the leather's and the tools' mending).
 const TEXTILE = {
-  spinHours: 40,
+  spinHours: 30,
   yarnStock: 4,
-  reach: 0,
-  rate: 1,
   weaveHours: 12,
   skeins: 2,
   loomHours: 12,
@@ -152,7 +150,6 @@ const KINDS: Record<string, JobKind> = {
       needs: ['fleece'],
       gives: ['yarn'],
       anim: null,
-      reach: TEXTILE.reach,
       spot: onTile('spinning'),
     },
     work: {
@@ -160,13 +157,12 @@ const KINDS: Record<string, JobKind> = {
       hands: 1,
       type: 'household',
       craft: 'spinning',
-      yields: true,
-      rate: TEXTILE.rate,
     },
     find: {
-      // while the household holds a fleece and fewer skeins than its stock
+      // while the household holds a fleece and fewer skeins than its head's target
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        if (woolOf(hh) >= 1 && yarnOf(hh) < TEXTILE.yarnStock) post(`spin:h${hh.id}`, f.house, { farm: f });
+        if (woolOf(hh) >= 1 && yarnOf(hh) < Targets.target(st, hh, 'yarn'))
+          post(`spin:h${hh.id}`, f.house, { farm: f });
       },
     },
     value: {
@@ -174,10 +170,6 @@ const KINDS: Record<string, JobKind> = {
       urgency: () => TEXTILE.urgency,
     },
     ends: {
-      // the hours spun are practice at the craft for each holder minding it (a background task's hands are reckoned once, sim/work)
-      worked: (st: State, j: Job, dt: number) => {
-        for (const id of j.claims) Skills.practise(st, id, 'spinning', dt * TEXTILE.rate);
-      },
       done: (st: State, j: Job, hh: Household) => {
         spun(st, hh);
       },
@@ -248,6 +240,17 @@ const KINDS: Record<string, JobKind> = {
 // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
 M_sim_methods.labour(KINDS.weave, { inside: true });
 M_sim_methods.labour(KINDS.loom, { inside: true });
-M_sim_methods.mind(KINDS.spin); // spinning minded beside other work, a charge held (VB-1750)
+M_sim_methods.labour(KINDS.spin, { inside: true });
+// The skeins a household spins (sim/targets): TEXTILE.yarnStock by default; beyond that, what the fleeces in its store give, as far as
+// the hands spin them in their spare hours.
+Targets.made({
+  good: 'yarn',
+  unit: 'skein',
+  whole: true,
+  need: () => TEXTILE.yarnStock,
+  most: (st: State, hh: Household, f: Farmstead, spare: number) =>
+    Math.min(Math.floor(woolOf(hh)), Math.floor(spare / TEXTILE.spinHours)),
+  held: (st: State, hh: Household) => yarnOf(hh),
+});
 jobs('sim/textile', KINDS, { spin: [850, ['farmAfterPlans', 420]], weave: [860, ['farmAfterPlans', 430]], loom: 870 });
 export { TEXTILE, SPINNERS, KINDS, practice, rank, hasLoom, yarnOf, clothOf, spun, woven, seedLooms, seedFleeces };

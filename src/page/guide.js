@@ -83,7 +83,6 @@ function kindDetails(k, K) {
       VB['sim/kinds'].ASK.stages[k] ? `When the field is ${VB['sim/kinds'].ASK.stages[k].join(' or ')}.` : '',
       K.minAge ? `From the age of ${K.minAge}.` : '',
       K.craft ? `A craft: ${K.craft}.` : '',
-      K.mind ? 'Done at the side of other work.' : '',
       K.together ? 'Worked by all together, on a work day.' : '',
     ];
   return d.filter(Boolean).join(' ');

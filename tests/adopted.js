@@ -72,15 +72,15 @@ assert.ok(seen.has('plant'), `adopted kinds seen: ${[...seen]}`);
 assert.ok(planned.has('wood') && planned.has('firewood'), `warmth planned by the heads: ${[...planned]}`);
 assert.ok(most > 0 && most < 30, `a few tasks a household at most (${most})`);
 
-// an unplayed head that plans a task its rules proposed takes it over: one task there, its own
+// an unplayed head that plans a task its rules proposed takes it over: one task there, its own (an adopted goal at a tile, not one
+// of its warmth, which it may plan already by the needs graph)
+const atTile = (t) => t.key === undefined && !WARMTH.includes(t.kind);
 {
-  const h = st.households.find(
-    (x) => !x.dissolved && (Steps.householdTasks(st, x.id)?.tasks || []).some((t) => t.key === undefined),
-  );
+  const h = st.households.find((x) => !x.dissolved && (Steps.householdTasks(st, x.id)?.tasks || []).some(atTile));
   assert.ok(h, 'a household with an adopted task at a tile');
   {
     const hp = Steps.householdTasks(st, h.id),
-      t = hp.tasks.find((x) => x.key === undefined);
+      t = hp.tasks.find(atTile);
     assert.strictEqual(
       Sim.plan(st, h.holder, 'add', { [t.kind]: t.site }),
       true,
@@ -102,8 +102,8 @@ Sim.setAuto(st, hh.holder, false);
 assert.strictEqual(proposed(hh.id), 0, 'none adopted once the head plans by hand');
 assert.strictEqual(Steps.householdTasks(st, hh.id).tasks.length, before, "kept, as the head's own");
 assert.ok(
-  Steps.householdTasks(st, hh.id).steps.every((s) => s.author === 'pawn'),
-  'written by the head',
+  Steps.householdTasks(st, hh.id).steps.every((s) => s.author === 'pawn' || (s.why && s.why.custom === 'ways')),
+  'written by the head (its warmth, planned by the needs graph, stays as it was)',
 );
 Sim.advance(st, 3 * DAY);
 assert.strictEqual(proposed(hh.id), 0, 'and none adopted after');

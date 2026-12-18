@@ -452,36 +452,12 @@ module.exports = function check(st, bad, $) {
       bad.push(`agents[${a.id}]: job ${a.job.key} does not list it among its workers`);
   for (const a of st.agents) {
     const n = a.assigned;
-    if (n === undefined) {
-      if (a.mind) bad.push(`agents[${a.id}]: minds with no assignment`);
-      continue;
-    } // none taken yet, or a save made before VB-1405
-    if (!Number.isInteger(n.assignments) || Object.keys(n).length !== 3 || !n.mind || typeof n.mind !== 'object')
+    if (n === undefined) continue; // none taken yet, or a save made before VB-1405
+    if (!Number.isInteger(n.assignments) || Object.keys(n).length !== 2)
       bad.push(`agents[${a.id}].assigned: ${JSON.stringify(n)}`);
     if (!okN(n.full, n)) bad.push(`agents[${a.id}].assigned.full: ${n.full} of ${n.assignments}`);
-    for (const k in n.mind || {})
-      if (n.mind[k] === null || !okN(n.mind[k], n) || !(a.mind || []).some((j) => j.key === k))
-        bad.push(`agents[${a.id}].assigned.mind[${k}]: ${n.mind[k]}, not a charge it minds`);
-    if ((a.job && n.full === null) || (a.mind || []).some((j) => !n.mind || !(j.key in n.mind)))
-      bad.push(`agents[${a.id}]: a task held with no number`);
-  }
-  // a held charge (VB-251, VB-1750): a list of one or two minded kinds, at most one that bars and one that yields, each posted and listing
-  // the pawn, a living one
-  for (const a of st.agents) {
-    if (a.mind === undefined) continue;
-    const K = globalThis.VB['sim/kinds'].KINDS;
-    if (!Array.isArray(a.mind) || !a.mind.length || a.mind.length > 2) {
-      bad.push(`agents[${a.id}].mind: not one or two charges`);
-      continue;
-    }
-    if (st.pawns[a.id].died !== null) bad.push(`agents[${a.id}]: a dead pawn minds a charge`);
-    if (a.mind.length === 2 && !!K[a.mind[0].kind].yields === !!K[a.mind[1].kind].yields)
-      bad.push(`agents[${a.id}]: two charges that both bar or both yield`);
-    for (const j of a.mind) {
-      if (!K[j.kind].mind) bad.push(`agents[${a.id}]: minds ${j.key}, not a minded kind`);
-      if (st.jobs.get(j.key) !== j || !j.claims.includes(a.id))
-        bad.push(`agents[${a.id}]: minds ${j.key}, not posted or not listing it`);
-    }
+    if (a.job && n.full === null) bad.push(`agents[${a.id}]: a task held with no number`);
+    if ('mind' in a) bad.push(`agents[${a.id}]: a minded charge, a system removed`);
   }
   // the occasions (VB-126): sorted by due, ids below st.occasionSeq and unique, due at most at the end, which is after the start (not
   // after now: a test may set the clock forward, and the next step ends it); the asked are in order of setting out, each once, and none of them has set out; a pawn at an occasion stands at one

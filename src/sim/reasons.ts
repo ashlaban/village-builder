@@ -100,8 +100,8 @@ function cause(st: State, j: Job, c: Cal) {
   if (K.window) return 'due every day';
   return null;
 }
-// The job pawn id has in hand: its task, else the one it holds at the side (with the herds).
-const actOf = (a: Agent) => a.job || (a.mind ? a.mind[0] : null);
+// The job pawn id has in hand.
+const actOf = (a: Agent) => a.job;
 const farmName = (st: State, hid: number) => {
   const hh = st.households[hid];
   return hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead].name : 'another farm';

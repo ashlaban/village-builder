@@ -14,7 +14,7 @@ import * as Thirst from './thirst.ts';
 import * as Building from './building.ts';
 import { KINDS, isOpen } from './kinds.ts';
 import { unbound, tileHere, travelling, stayOf } from './pose.ts';
-import { holds, reachAfter } from './attention.ts';
+import { holds } from './assignments.ts';
 import { free, start, release, freeHands, dropJob } from './agents.ts';
 import { workCommand } from './fit.ts';
 import { post } from './jobs.ts';
@@ -107,7 +107,6 @@ register('drink', {
     });
     start(st, a, j);
     a.basis = 'self';
-    if (a.mind) reachAfter(st, a);
     return { slot: 'full', key, n: a.assigned.full };
   },
   active: (st: State, c, ref) => holds(st.agents[c.actor], ref),

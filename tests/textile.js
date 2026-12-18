@@ -1,5 +1,6 @@
 // @suite integration
-// Wool to cloth (VB-362, sim/textile): a fleece spun into a skein as background work at the house, up to TEXTILE.yarnStock skeins; two
+// Wool to cloth (VB-362, sim/textile): a fleece spun into a skein as an ordinary task at the house, up to the head's target on yarn
+// (TEXTILE.yarnStock skeins by default; Kim, 18 Dec 2026); two
 // skeins woven into a length of a drawn grade at the household's loom; the loom a small making; the practice "Spinning and weaving are"
 // sets who spins (women's work, or everyone's indoor work). Populous at seed 8 on the small island of tests/lib/probe.js.
 const VB = require('../src/load.js'),
@@ -22,13 +23,13 @@ const check = (ok, m) => {
 const { TEXTILE, SPINNERS } = T,
   SEED = 8;
 
-// --- the kinds: spinning at the side, at the house; weaving and the loom full work in the house
+// --- the kinds: spinning, weaving and the loom ordinary work in the house
 const S = KINDS.spin,
   W = KINDS.weave,
   L = KINDS.loom;
 check(
-  S && S.mind && S.reach === TEXTILE.reach && S.hours === TEXTILE.spinHours && S.craft === 'spinning',
-  'spin: background work at the house',
+  S && S.rate === undefined && S.hours === TEXTILE.spinHours && S.craft === 'spinning',
+  'spin: ordinary work at the house',
 );
 check(
   W && !W.attention && W.hours === TEXTILE.weaveHours && W.craft === 'weaving' && W.needs.includes('loom'),
@@ -74,7 +75,16 @@ check(
   'both through the ledger',
 );
 hh.goods.yarn = TEXTILE.yarnStock;
-check(posted(S).length === 0, 'at the stock of skeins: no more spun');
+check(posted(S).length === 0, 'at the target of skeins: no more spun');
+check(
+  Sim.head(st, hh.holder, 'target', { store: 'yarn', n: TEXTILE.yarnStock + 1 }) === true,
+  'the head asks for one skein more',
+);
+check(posted(S).length === 1, 'below the target the head set: spinning posted again');
+check(
+  Sim.head(st, hh.holder, 'target', { store: 'yarn', n: null }) === true,
+  "the target the household's rule's again",
+);
 
 // --- weaving: needs the loom and two skeins; a length of a drawn grade
 delete hh.loom;

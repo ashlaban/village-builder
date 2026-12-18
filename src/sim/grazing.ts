@@ -288,7 +288,7 @@ function droveRoute(st: State, a: Agent, from: number, to: number, cls: number) 
     hh = pw && pw.household !== null ? st.households[pw.household] : null,
     pa = hh && hh.pasture;
   if (!pa || pa.to === undefined || from < 0 || to < 0) return null;
-  const herding = !!a.mind && a.mind.some((c) => c.kind === 'herd');
+  const herding = !!a.job && a.job.kind === 'herd';
   if (!herding && !driven(st, a.id)) return null;
   const v = st.villages[st.farmsteads[hh.farmstead].village],
     way = v && v.droveway,
@@ -404,9 +404,10 @@ const milkFactor = (st: State, hh: Household) => {
   if (!fed || fed.day !== Math.floor(st.t / DAY) - 1 || !(need > 0)) return 1;
   return Math.max(HERD.herding.floor, Math.min(1, fed.n / need));
 };
-// ---- the job kind (sim/kinds), the game's first background kind (VB-251): a herder takes the household's herds to the day's pasture
-// (drawn when the job is first posted) and minds them HERD.herding.hours at the side, within reach of it, adding their pressure each
-// step, then brings them home (sim/agents) ----
+// ---- the job kind (sim/kinds): a herder takes the household's herds to the day's pasture (drawn when the job is first posted) and
+// watches them there HERD.herding.hours by the clock (a child as long as a man: `rate`, sim/work manning), adding their pressure each
+// hour, then brings them home (sim/agents onward). An ordinary task: the herder does nothing else meanwhile (Kim, 18 Dec 2026: the
+// minded charge removed; the herding idea needs rework, VB-2211) ----
 const KIND = {
   verb: 'Herding the animals',
   go: 'Taking the animals to pasture',
@@ -420,13 +421,11 @@ const KIND = {
   hands: 1,
   type: 'herding',
   minAge: AGES.child,
-  reach: HERD.herding.reach,
   rate: HERD.herding.rate,
   window: { from: HERD.herding.from },
   spot: onTile('roaming'),
   urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.herd,
   draw: (st: State, j: Job) => todaysPasture(st, st.households[j.owner.id], cal(st.t)),
-  held: (st: State, j: Job, a: Agent, c: Cal) => driveOut(st, st.households[j.owner.id], a.id, c),
   // the pressure is added, and the grass eaten (a day's grass for the herds over the herding's hours), by whole hours on the pasture, as
   // each is completed (a part hour left when the herder leaves is not counted); reckoned with the hours since (sim/agents, VB-472), from
   // the hours done before
@@ -456,7 +455,10 @@ const KIND = {
     post(key, f.house, { farm: f });
   },
 };
-M_sim_methods.mind(KIND); // the herd minded at the side, a charge held across other legs (VB-1750)
+// the herds go out with the herder as it sets out for the pasture
+M_sim_methods.labour(KIND, {
+  setOut: (st: State, a: Agent, j: Job) => driveOut(st, st.households[j.owner.id], a.id, cal(st.t)),
+});
 jobs('sim/grazing', { herd: KIND }, { herd: [510, ['farm', 40]] });
 export {
   groundGrass,
