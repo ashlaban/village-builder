@@ -122,7 +122,7 @@ function projHands(v, pct) {
 // A project's card, a tap away: its fields, then its steps in order, each with its hand-hours, its days, its crew and its flags.
 function projCard(v, P) {
   const fields = P.fields.length
-    ? `<div class="u2-jfacts">${P.fields.map((f) => `<span>${actIcon('hoe')}${esc(f.stage)}</span>`).join('')}</div>`
+    ? `<div class="u2-jfacts">${P.fields.map((x) => `<span>${actIcon('hoe')}${esc(x.stage)}</span>`).join('')}</div>`
     : '';
   const steps = P.steps
     .map((s, i) => {
