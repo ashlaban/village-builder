@@ -298,9 +298,37 @@ addEventListener('pointercancel', () => {
   const D = laneDrag;
   if (D.el) ((D.el.style.transform = ''), D.el.classList.remove('drag'));
   if (D.to) D.to.classList.remove('drop');
+  laneLandOff();
   D.el = D.to = null;
   D.on = false;
 });
+// Where a dragged task will land (Kim, 18 Dec: "highlight where the task is about to land, not only the lane"): an outline of the bar on
+// the lane it would go to, at the start the drop would set (snapped as laneTimeAt snaps), with that start's hour.
+let laneLandEl = null;
+function laneLandOff() {
+  if (laneLandEl) laneLandEl.remove();
+  laneLandEl = null;
+}
+function laneLand(b, lane) {
+  const S = ui.laneS;
+  if (!S) return laneLandOff();
+  const box = lane.getBoundingClientRect(),
+    t = laneTimeAt(S, ((b.getBoundingClientRect().left - box.left) / box.width) * 100),
+    h = t - Math.floor(t / Sim.DAY) * Sim.DAY,
+    hm = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`,
+    // named as the strip's head names days: the hour on a day's span, the day and hour on a week's, the day on the season's
+    day = Math.floor(t / Sim.DAY) === S.day0 ? 'Today' : String(Sim.cal(t).sday + 1),
+    say = S.n === 1 ? hm : S.n > 4 ? day : `${day} ${hm}`;
+  if (!laneLandEl) ((laneLandEl = document.createElement('div')), (laneLandEl.className = 'u2-lland'));
+  if (laneLandEl.parentNode !== lane) lane.appendChild(laneLandEl);
+  Object.assign(laneLandEl.style, {
+    left: lanePct(S.x(t)),
+    top: `${b.offsetTop}px`,
+    width: `${b.offsetWidth}px`,
+    height: `${b.offsetHeight}px`,
+  });
+  laneLandEl.dataset.hm = say;
+}
 // The lane a dragged task would be given to, under the pointer's height: a member the head may give work to (the Who-does-it faces),
 // or the unassigned row; none if the plan is not the household's, or it is the lane the task came from.
 function laneDropAt(from, y) {
@@ -330,6 +358,7 @@ addEventListener('pointermove', (e) => {
     if (to) to.classList.add('drop');
     D.to = to;
   }
+  laneLand(D.el, to || D.el.closest('.u2-lane'));
 });
 addEventListener('pointerup', () => {
   const D = laneDrag,
@@ -337,6 +366,7 @@ addEventListener('pointerup', () => {
   D.el = null;
   if (!b || !D.on) return;
   D.at = performance.now();
+  laneLandOff();
   if (D.to) D.to.classList.remove('drop');
   const lane = b.closest('.u2-lane'),
     onto = laneDropAt(lane, D.y);

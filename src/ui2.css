@@ -4291,6 +4291,28 @@ p.u2-pinfo {
   border-style: dashed;
   opacity: 0.45;
 }
+/* where a dragged task will land: its outline at the start the drop sets, with that hour (page/ui2lpop, Kim 18 Dec) */
+.u2-lland {
+  position: absolute;
+  z-index: 5;
+  box-sizing: border-box;
+  border: 2px dashed var(--ink2);
+  border-radius: 6px;
+  background: rgba(31, 42, 38, 0.12);
+  pointer-events: none;
+}
+.u2-lland::after {
+  content: attr(data-hm);
+  position: absolute;
+  left: -2px;
+  bottom: 100%;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--ink2);
+  color: var(--paper);
+  font: 700 10px/13px var(--body);
+  white-space: nowrap;
+}
 .u2 .u2-lbar.drag {
   z-index: 6;
   opacity: 0.85;
