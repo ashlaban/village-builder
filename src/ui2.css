@@ -1796,9 +1796,6 @@ body:not(.ui2) .u2 {
 .u2-lhead span:first-child {
   color: var(--ink2);
 }
-.u2-lhead span.far {
-  font-size: 10px;
-}
 .u2-lhead span.turn {
   border-left: 2px solid var(--ink2);
   color: var(--ink2);
@@ -1810,9 +1807,6 @@ body:not(.ui2) .u2 {
   height: 6px;
   background: rgba(120, 120, 120, 0.8);
   pointer-events: none;
-}
-.u2-lhead .u2-ltick.far {
-  background: rgba(120, 120, 120, 0.45);
 }
 .u2-lhead .u2-ltick.minor {
   height: 3px;
@@ -1840,9 +1834,6 @@ body:not(.ui2) .u2 {
   width: 1px;
   background: rgba(120, 120, 120, 0.45);
   pointer-events: none;
-}
-.u2-lbody > i.far {
-  background: rgba(120, 120, 120, 0.28);
 }
 .u2-lbody > i.minor {
   background: rgba(120, 120, 120, 0.16);
