@@ -1,5 +1,7 @@
 // @sys page/input: map input, panel navigation, UI visibility and speed controls
 // ---- input ----
+// a right click (or a long press) never opens the browser's own menu, anywhere in the game (Kim, 18 Dec); the game's own handlers still run
+document.addEventListener('contextmenu', (e) => e.preventDefault());
 const pointers = new Map();
 let drag = null,
   pinch = null,

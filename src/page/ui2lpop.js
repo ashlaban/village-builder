@@ -270,7 +270,7 @@ Object.assign(UI_CLICKS, {
 // A tap on a bar unfolds its panel (a second shuts it); a task of the plan slides along its lane to a new place in the order (Kim, 2 Dec),
 // or is dragged onto another lane, to be given to that member (Kim, 15 Dec: "I can't drag an unassigned task to a pawn").
 // A finger picks a task up as it moves, like a mouse (Kim, 18 Dec: "Tasks should be draggable without long press"); the strip still
-// scrolls from anywhere but a task's bar. A long press neither selects the panel's text nor opens the browser's menu, nor does a right click.
+// scrolls from anywhere but a task's bar. A long press selects none of the panel's text (the browser's menu is stopped game-wide, page/input).
 const laneDrag = { el: null, x0: 0, y0: 0, y: 0, on: false, at: 0, to: null };
 u2.ahead.addEventListener('click', (e) => {
   const b = e.target.closest('[data-lp]');
@@ -294,7 +294,6 @@ u2.ahead.addEventListener(
   },
   { passive: false },
 );
-u2.ahead.addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('pointercancel', () => {
   const D = laneDrag;
   if (D.el) ((D.el.style.transform = ''), D.el.classList.remove('drag'));
