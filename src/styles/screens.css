@@ -535,6 +535,49 @@ body.brushing #stage {
   width: 0;
   background: var(--ink2);
 }
+/* placing folds the open panel to its head, so the land shows (Kim, 19 Dec 2026): only the head stays, with the tool's name, and Place
+   and Cancel or a message for the ghost; the head unfolds it */
+.editor .ed-fold {
+  margin-left: auto;
+  flex: none;
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.editor .ed-fold:hover {
+  border-color: var(--ink2);
+}
+body:not(.brushing) .ed-fold {
+  visibility: hidden;
+}
+.editor.folded .ed-fold .ico {
+  transform: rotate(180deg);
+}
+.editor.folded .editor-side {
+  width: 300px;
+  max-width: calc(100% - var(--ed-left) - var(--ed-right));
+}
+.editor.folded .editor-side .ed-head {
+  cursor: pointer;
+  padding-bottom: 10px;
+}
+/* what stays is the held tool's own settings (.ed-held: the brush's size, a village's farms, a person's sex and age, the ghost's Place) */
+.editor.folded .editor-side :is(.editor-foot, .ed-sec:not(:has(.ed-held)), .ed-sec > :not(.ed-held)) {
+  display: none !important;
+}
+.editor.folded .editor-side .editor-body {
+  padding-top: 0;
+}
+.editor.folded .editor-side .ed-sec {
+  padding: 0;
+  border: 0;
+}
+.editor.folded .editor-side .ed-row {
+  border-bottom: 0;
+}
 /* a phone: the tools take a second row under the corners, and the panel the width under them */
 @media (max-width: 560px) {
   .ed-tools {
@@ -547,6 +590,11 @@ body.brushing #stage {
   .editor-side {
     right: var(--ed-right);
     width: auto;
+  }
+  .editor.folded .editor-side {
+    right: auto;
+  }
+  .editor-side {
     max-height: calc(100% - 132px - var(--ed-top) - 64px);
   }
 }

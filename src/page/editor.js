@@ -538,6 +538,26 @@ function edBrushList() {
   const r = Number($('edBrushSize').value);
   $('edBrushOut').textContent = r ? `${2 * r + 1} tiles` : '1 tile';
 }
+// Placing folds the panel (Kim, 19 Dec 2026): a brush or a place chosen folds the open panel to its head (the tool's name, and Place and
+// Cancel when a ghost stands), so the land is seen while laying; the head, the fold button or the tool's square unfolds it, and putting the
+// tool down (Look around, Esc) opens it again to choose.
+let edFold = false;
+const edFolded = () => $('editor').classList.contains('folded');
+function edFoldEcho() {
+  const on = edFold && !!mapBrush;
+  $('editor').classList.toggle('folded', on);
+  for (const b of document.querySelectorAll('#editor .ed-fold')) {
+    b.setAttribute('aria-expanded', String(!on));
+    b.setAttribute('aria-label', on ? 'Unfold the panel' : 'Fold the panel away');
+    b.setAttribute('title', on ? 'Unfold' : 'Fold away');
+  }
+}
+for (const h of document.querySelectorAll('#editor .ed-head'))
+  h.addEventListener('click', (e) => {
+    if (!mapBrush || (!edFolded() && !(e.target instanceof Element && e.target.closest('.ed-fold')))) return;
+    edFold = !edFolded();
+    edFoldEcho();
+  });
 // The brush takes the map's drags only while the Terrain tool is open in the editor; a deposit brush shows the ground as the Ground
 // overlay does (page/ground), where no run means every deposit is seen.
 function edHoldBrush() {
@@ -547,6 +567,8 @@ function edHoldBrush() {
   mapBrush = held ? edStroke : placing ? edPlaceAt : null;
   if (!placing) edGhostDrop(); // a ghost stands only while its place tool is held
   document.body.classList.toggle('brushing', !!held || !!placing);
+  if (!held && !placing) edFold = false; // with nothing held there is nothing to place: the panel stands open to choose
+  edFoldEcho();
   L.ground.visible = ground || groundOn;
   if (ground) {
     groundFor = null;
@@ -712,7 +734,10 @@ $('edRedo').addEventListener('click', () => edStep(false));
 $('landEdBack').addEventListener('click', () => openEditor());
 $('edTools').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tool]');
-  if (b) edOpenTool(b.dataset.tool === edTool ? null : b.dataset.tool);
+  if (!b) return;
+  // the open tool's square unfolds its folded panel first; pressed on an unfolded panel it puts the tool away
+  if (b.dataset.tool === edTool && edFolded()) ((edFold = false), edHoldBrush());
+  else edOpenTool(b.dataset.tool === edTool ? null : b.dataset.tool);
 });
 $('edBrushes').addEventListener('click', (e) => {
   const b = e.target.closest('button');
@@ -725,6 +750,7 @@ $('edBrushes').addEventListener('click', (e) => {
             deposit: Number(b.dataset.deposit),
           }
         : null;
+  edFold = !!edBrush;
   edHoldBrush();
 });
 $('edBrushSize').addEventListener('input', edBrushList);
