@@ -130,7 +130,7 @@ function ditchMarks(i, d) {
 // ripen before the frost (sim/weather ripensOn), a warning's "!" whose tap unfolds the reckoning: the crop's degree-days needed against
 // those its tile gives from its sowing's opening to the frost (sim/weather ripenReckoning). Shares the ditch's open slot (ui.dinfo: 'r'
 // and the tile).
-function ripenMarks(i, crop, R) {
+function ripenMarks(i, crop, R, late = false) {
   const key = `r${i}`,
     open = ui.dinfo === key,
     icon = goodIcon(GOOD_PATHS[crop] ? crop : 'grain'),
@@ -141,7 +141,7 @@ function ripenMarks(i, crop, R) {
       off: [-22, -14],
       html:
         `<button type="button" class="u2-round u2-fixpin a1" data-hud="pinfo" data-slot="dinfo" data-k="${key}" aria-pressed="${open}" ` +
-        `aria-label="Won't ripen here">${roundIcon('<i class="u2-fixbang">!</i>')}</button>`,
+        `aria-label="${late ? 'Sown too late' : "Won't ripen here"}">${roundIcon('<i class="u2-fixbang">!</i>')}</button>`,
     };
   if (!open) return [pin];
   const dd = (n) => `${Math.round(n / 10) * 10}\u00a0°C·d`,
@@ -150,7 +150,7 @@ function ripenMarks(i, crop, R) {
       [ICON.temp, 'Gets', dd(R.got)],
     ],
     body =
-      `<p class="u2-pinfo">Too cold here: the ${crop} would not ripen before the frost.</p>` +
+      `<p class="u2-pinfo">${late ? 'Sown late' : 'Too cold here'}: the ${crop} would not ripen before the frost.</p>` +
       '<div class="u2-arecs">' +
       lines.map(([ic, label, v]) => `<div><span>${ic}${label}</span><b>${v}</b></div>`).join('') +
       '</div>';
@@ -161,7 +161,7 @@ function ripenMarks(i, crop, R) {
       tile: i,
       cls: 'u2-anch ditch',
       anchor: { over: pin.id, down: false },
-      html: panelHTML({ title: "Won't ripen here", body, words: '' }),
+      html: panelHTML({ title: late ? 'Sown too late' : "Won't ripen here", body, words: '' }),
     },
   ];
 }
@@ -283,7 +283,11 @@ function yieldMarks(f) {
     const d = ditchHint(f, fd);
     if (d) out.push(...ditchMarks(fd.tile, d));
     const W = VB['sim/weather'];
-    if (!W.ripensOn(w, fd.tile, fd.crop))
+    const sown = (fd.stage === 'sown' || fd.stage === 'growing') && fd.sown !== null;
+    if (sown && W.sownLate(w, fd.tile, fd.crop, fd.sown))
+      // sown late by the player (Kim, 19 Dec 2026): what it gets from its sowing to the frost
+      out.push(...ripenMarks(fd.tile, fd.crop, W.ripenReckoning(w, fd.tile, fd.crop, fd.sown % Sim.YEAR_DAYS), true));
+    else if (!sown && !W.ripensOn(w, fd.tile, fd.crop))
       out.push(...ripenMarks(fd.tile, fd.crop, W.ripenReckoning(w, fd.tile, fd.crop)));
   }
   return out;
