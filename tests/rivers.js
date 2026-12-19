@@ -28,7 +28,7 @@ const EXT = process.argv.includes('--extended'),
 const GATHERS = EXT ? Rv.RIVERS.gathers : RIVER_GATHERS;
 const world = (seed) => (EXT ? generate(seed, {}) : island(seed, ROOMY)),
   anew = (seed) => (EXT ? world(seed) : generate(seed, ROOMY));
-const SOURCES = [VB['world/biomes'].B.HILLS, VB['world/biomes'].B.MOUNTAIN, VB['world/biomes'].B.MARSH];
+const SOURCES = Rv.SOURCES; // by the ground's layers (Kim, 17 Dec 2026): a marsh's peat, a hillside's thin soil, bare rock
 let lakeCourses = 0,
   watered = 0,
   fords = 0,
@@ -83,8 +83,8 @@ for (const seed of EXT ? [7, 42] : [11, 13]) {
       sources.push(i);
       // in the hills, or where the water first gathers enough when its valley has no hills
       check(
-        SOURCES.includes(w.biome[i]) || w.river[i] >= Math.round(GATHERS),
-        `seed ${seed}: river rises at tile ${i} in biome ${w.biome[i]} gathering ${w.river[i]}`,
+        SOURCES.includes(w.soil[i]) || w.river[i] >= Math.round(GATHERS),
+        `seed ${seed}: river rises at tile ${i} on soil ${w.soil[i]} gathering ${w.river[i]}`,
       );
     }
   }
