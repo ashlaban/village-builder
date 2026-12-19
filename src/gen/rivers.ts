@@ -79,7 +79,7 @@ function tileDrain(t: TileGrid, c: CoarseDrain, CW: number, STEP: number): TileF
     down = steepestTile(t, level);
   let order = fromTheSea(t, down, sends),
     acc = gather(t, own, down, order);
-  for (let pass = 0; pass < 8 && joinBeside(t, down, acc, RIVERS.gathers); pass++) {
+  for (let pass = 0; pass < 6 && joinBeside(t, down, acc, RIVERS.gathers); pass++) {
     order = fromTheSea(t, down, sends);
     acc = gather(t, own, down, order);
   }
@@ -96,26 +96,37 @@ function gather({ N, ocean }: TileGrid, own: Float64Array, down: Int32Array, ord
   }
   return acc;
 }
-// Two channels side by side join (Kim, 19 Dec 2026: no two rivers run beside each other): a land tile that gathers `gathers` or more,
-// beside a land tile of another channel that gathers more (not its own next tile, nor one upstream of it), drains into that channel.
-// Rewrites down; returns whether it joined any.
+// Two channels side by side join (Kim, 19 Dec 2026: no two rivers run beside each other): the channels (tiles that gather `gathers` or
+// more) are walked down from their heads, the biggest river first; where one comes beside a land tile of a channel walked
+// before (not its own next tile), it drains into that channel, the one that gathers most, and stops. A channel walked before never runs
+// through the tile that joins it, so no loop is made. Rewrites down; returns whether it joined any.
 function joinBeside({ N, nb, ocean, he }: TileGrid, down: Int32Array, acc: Float64Array, gathers: number) {
-  const water = (i: number) => he[i] <= 0;
+  const water = (i: number) => he[i] <= 0,
+    gathersInto = new Uint8Array(N),
+    walked = new Int32Array(N).fill(-1);
+  for (let i = 0; i < N; i++) if (!ocean[i] && acc[i] >= gathers && !ocean[down[i]]) gathersInto[down[i]] = 1;
+  const heads: number[] = [];
+  for (let i = 0; i < N; i++) if (!ocean[i] && acc[i] >= gathers && !gathersInto[i]) heads.push(i);
+  // the biggest river first, by what it carries at its end, so a smaller one joins a bigger
+  const end = new Float64Array(N);
+  for (const h of heads) for (let i = h; !ocean[i]; i = down[i]) end[h] = Math.max(end[h], acc[i]);
+  heads.sort((a, b) => end[b] - end[a] || acc[b] - acc[a] || a - b);
   let joined = false;
-  for (let i = 0; i < N; i++) {
-    if (ocean[i] || water(i) || acc[i] < gathers) continue;
-    let into = -1;
-    for (let k = 0; k < 6; k++) {
-      const l = nb[i * 6 + k];
-      if (l < 0 || l === down[i] || ocean[l] || water(l) || down[l] === i || acc[l] <= acc[i]) continue;
-      if (into < 0 || acc[l] > acc[into]) into = l;
+  for (const h of heads) {
+    for (let i = h; !ocean[i] && walked[i] < 0; i = down[i]) {
+      walked[i] = h;
+      if (water(i)) continue;
+      let into = -1;
+      for (let k = 0; k < 6; k++) {
+        const l = nb[i * 6 + k];
+        if (l < 0 || l === down[i] || walked[l] < 0 || walked[l] === h || water(l)) continue;
+        if (into < 0 || acc[l] > acc[into]) into = l;
+      }
+      if (into < 0) continue;
+      down[i] = into;
+      joined = true;
+      break;
     }
-    if (into < 0) continue;
-    let j = into;
-    while (j >= 0 && !ocean[j] && j !== i) j = down[j];
-    if (j === i) continue; // upstream of i: joining would make a loop
-    down[i] = into;
-    joined = true;
   }
   return joined;
 }
@@ -223,9 +234,8 @@ const SOURCES: readonly number[] = [SOIL.STONY, SOIL.ROCK, SOIL.PEAT];
 // flow: the tiles' drainage (tileDrain). Rivers run wherever the catchment reaches RIVERS.gathers. Returns {river, riverTo, crossing}.
 function trace(t: Terrain, rand: () => number, flow: TileFlow) {
   const { gathers } = RIVERS;
-  const { N, nb, water, ocean, soil } = t;
+  const { N, ocean } = t;
   const { down, order, acc } = flow;
-  const wet = stepsToWater(t);
   // channels, by catchment: water runs as a river wherever the catchment reaches `gathers`. Each channel's head (the first tile of it
   // whose inflows all carry less) is traced up the tributary of the largest catchment at each fork to its highest tile on source
   // ground far enough from water (short of a course already laid beside it), so the river rises in the hills as a brook; heads are
@@ -238,38 +248,7 @@ function trace(t: Terrain, rand: () => number, flow: TileFlow) {
   }
   for (const i of order) if (acc[i] >= gathers && !(up[i] || []).some((j) => acc[j] >= gathers)) heads.push(i);
   heads.sort((a, b) => acc[b] - acc[a] || a - b);
-  const river = new Uint16Array(N),
-    riverTo = new Int32Array(N).fill(-1),
-    starts = [];
-  // a brook traced up from its head stops short of a course already laid beside it, so two rivers do not run side by side
-  const besideCourse = (j: number) => {
-    for (let k = 0; k < 6; k++) {
-      const l = nb[j * 6 + k];
-      if (l >= 0 && riverTo[l] >= 0 && !water[l]) return true;
-    }
-    return false;
-  };
-  for (const h of heads) {
-    let s = h;
-    for (let i = h; i >= 0;) {
-      if (!water[i] && SOURCES.includes(soil[i]) && wet[i] >= RIVERS.fromWater) s = i;
-      let best = -1;
-      for (const j of up[i] || []) if (best < 0 || acc[j] > acc[best] || (acc[j] === acc[best] && j < best)) best = j;
-      i = best >= 0 && !besideCourse(best) ? best : -1;
-    }
-    if (riverTo[s] >= 0) continue;
-    const path: number[] = [];
-    for (let i = s; !ocean[i] && riverTo[i] < 0; i = down[i]) path.push(i);
-    let own = 0;
-    for (const i of path) if (!water[i]) own++;
-    if (own < RIVERS.own && !path.some((i) => water[i])) continue; // through a lake: its outlet runs however short its way to the sea
-    for (let k = 0; k < path.length; k++) {
-      const i = path[k];
-      riverTo[i] = down[i];
-      if (!water[i]) river[i] = Math.min(65535, Math.max(1, Math.round(acc[i])));
-    }
-    starts.push(s);
-  }
+  const { river, riverTo, starts } = courses(t, flow, heads, up, stepsToWater(t));
   const crossing = fords(t, rand, river, riverTo, starts);
   for (let i = 0; i < N; i++) if (river[i] && river[i] < KIND.brook) crossing[i] = 1; // a brook is waded anywhere
   // @state w.river: Uint16Array per tile; catchment of a land tile a river runs through (tiles of land at the mean rain), 0 elsewhere
@@ -285,6 +264,55 @@ function trace(t: Terrain, rand: () => number, flow: TileFlow) {
 // coarse drainage (drain) and its grid (CW, STEP).
 function lay(t: Terrain & TileGrid & { drain: CoarseDrain; CW: number; STEP: number }, seed: number) {
   return trace(t, mulberry32(seed ^ 0x2177e5), tileDrain(t, t.drain, t.CW, t.STEP));
+}
+// The courses of the channels' heads (trace), largest first, then the brooks traced up from them. Returns {river, riverTo, starts}.
+function courses(t: Terrain, flow: TileFlow, heads: number[], up: number[][], wet: Int32Array) {
+  const { N, nb, water, ocean, soil } = t,
+    { down, acc } = flow,
+    river = new Uint16Array(N),
+    riverTo = new Int32Array(N).fill(-1),
+    starts: number[] = [];
+  // a brook traced up from its head stops short of any course laid beside it (but the tile it comes from and that one's next), so two
+  // rivers do not run side by side: the channels are laid first, every brook after them
+  const besideCourse = (j: number, from: number) => {
+    for (let k = 0; k < 6; k++) {
+      const l = nb[j * 6 + k];
+      if (l >= 0 && l !== from && l !== down[from] && riverTo[l] >= 0 && !water[l]) return true;
+    }
+    return false;
+  };
+  const traceUp = (h: number, stopBeside: boolean) => {
+    let s = h;
+    for (let i = h; i >= 0;) {
+      if (!water[i] && SOURCES.includes(soil[i]) && wet[i] >= RIVERS.fromWater) s = i;
+      let best = -1;
+      for (const j of up[i] || []) if (best < 0 || acc[j] > acc[best] || (acc[j] === acc[best] && j < best)) best = j;
+      i = best >= 0 && !(stopBeside && besideCourse(best, i)) ? best : -1;
+    }
+    return s;
+  };
+  const lay = (from: number, to: number) => {
+    for (let i = from; i !== to && !ocean[i] && riverTo[i] < 0; i = down[i]) {
+      riverTo[i] = down[i];
+      if (!water[i]) river[i] = Math.min(65535, Math.max(1, Math.round(acc[i])));
+    }
+  };
+  const kept: number[] = [];
+  for (const h of heads) {
+    if (riverTo[h] >= 0) continue;
+    let own = 0,
+      lake = false;
+    for (let i = traceUp(h, false); !ocean[i] && riverTo[i] < 0; i = down[i]) water[i] ? (lake = true) : own++;
+    if (own < RIVERS.own && !lake) continue; // through a lake: its outlet runs however short its way to the sea
+    lay(h, -1);
+    kept.push(h);
+  }
+  for (const h of kept) {
+    const s = traceUp(h, true);
+    lay(s, h);
+    starts.push(s);
+  }
+  return { river, riverTo, starts };
 }
 // Each tile's least steps to any water (trace).
 function stepsToWater({ N, nb, water }: Terrain) {
