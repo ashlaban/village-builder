@@ -315,6 +315,12 @@ export interface World {
   seed: number;
   /** @state src/gen.ts:342 */
   lat: number;
+  /** @state src/gen.ts:342 */
+  tJan: Float32Array;
+  /** @state src/gen.ts:342 */
+  tJul: Float32Array;
+  /** @state src/gen.ts:342 */
+  gdd: Float32Array;
   /** @state src/gen.ts:345 */
   name: string;
   /** @state src/gen.ts:456 */

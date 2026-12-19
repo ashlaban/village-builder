@@ -215,6 +215,10 @@ function another(st, a, b, owes) {
     'its avrad as rent',
   );
   a.grain = { barley: 500 };
+  // paid in a day's walking, so the creditor's fetcher sets out (sim/rules setsOut): after 16:00 it would lie at the debtor's house, and
+  // the clock's leaps below (another) would leave it lying past two frosts unworn
+  const { DAY } = VB['sim/rules'];
+  setClock(st, Math.ceil((st.t - 8) / DAY) * DAY + 8); // the next 8:00
   Enforcement.payRents(st);
   assert.strictEqual(rent.status, 'met', 'paid at the moving round from the grain above the reserve');
   assert.deepStrictEqual(checkState(st), [], 'invariants rent paid');

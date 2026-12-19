@@ -1,52 +1,52 @@
-// @sys sim/climate [kernel]: the climate by latitude (VB-807; design.md, Climate and travel beyond walking): a world's latitude, the map read in
+// @sys sim/climate [kernel]: the climate by latitude (VB-807; design.md, Climate and travel beyond walking): a world's latitude, each tile's
 import type { State, World } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS } from './rules.ts';
-import * as Due from './due.ts';
 import * as Walk from './walking.ts';
 import { groundChanged } from './routes.ts';
 import { log } from './records.ts';
 import { NORMAL, curve } from '../world/climate.ts';
-// bands of rows, each band's curve of the year's temperature, and the winter's dates, reckoned once a year on autumn day 1 from the
-// curve and the winter's warmth and taken from a due-queue as they fall; and how far a world's growing year lies from the middle world's.
-// The weather (sim/weather) draws the seasons and the year's thaw and frost about the normal; this module holds the normal itself, by
-// latitude, and the dates it gives the ground and the water: as a date falls, its band's rows come to the ground of its state
+// curve of the year's temperature (its normal, w.tJan and w.tJul) and its winter's dates, worked out once a winter on autumn day 1 from
+// the curve and the winter's warmth and fallen a day at a time; the hearth's fire by the curve; and how far a world's growing year lies
+// from the middle world's. The weather (sim/weather) draws the seasons and the year's thaw and frost about the normal; this module holds
+// the normal itself and the dates it gives the ground and the water: as a tile's date falls, it comes to the ground of its state
 // (sim/walking's compiled ground, VB-808), and the ground of a normal winter is what the winter table of hours is searched over.
 
 /** A winter's date (sim/climate DATES): the first day of its kind; 'open' is the state before the first of them falls. */
 export type ClimateDate = 'frost' | 'lakeBears' | 'soundShut' | 'soundBears' | 'thaw' | 'open';
-/** The climate of a run (sim/climate, @state st.climate): the winter reckoned on autumn day 1 of `year`, each band's latitude, state and
- *  dates (each a game hour, or null), and the dates still due by hour then band. */
+/** The climate of a run (sim/climate, @state st.climate): the winter reckoned on autumn day 1 of `year`, in the winter's warmth (-1 hard
+ *  to 1 mild, sim/weather's draw); `day`, the last day of it (0 autumn day 1 to 47) whose dates have fallen, -1 before the first; `told`,
+ *  the dates (a bit each, DATES' order) whose first fall this winter has been told. Each tile's dates are worked out from the world and
+ *  the warmth (tileDates), never kept. */
 export interface ClimateState {
   year: number;
-  bands: { lat: number; state: ClimateDate; dates: Record<ClimateDate, number | null> }[];
-  due: { at: number; band: number; date: ClimateDate }[];
+  warmth: number;
+  day: number;
+  told: number;
 }
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/climate', {
-  climate: { keep: 'short' }, // a winter's date falls in a band of the map (VB-807)
+  climate: { keep: 'short' }, // a winter's date first falls somewhere on the map (VB-807)
 });
 
 // A table one domain reads lives in its domain (VB-419).
-// @tunable CLIMATE: worlds, the four climates a world is made in, by the latitude of its middle row in degrees north (middle, the default:
-//   every world made before VB-807 is the middle world); the normal's own numbers (degPerRow, janAt56, janPerDeg, julAt56, julPerDeg,
-//   lapseKm) are world/climate NORMAL's, held here too; bands, the map read in that many bands of rows, each at its middle row and at sea
-//   level. The year's curve of a band's daily mean temperature runs between NORMAL's January and July means; coldest, the winter day (1 to
-//   12) the curve is coldest; swing, the degrees a hard (the winter's warmth -1) or a mild (1) winter moves the cold half of the year at its
-//   coldest. The winter's dates, each the first day of its kind: snow, the mean below which snow lies and the ground bears (the frost);
-//   lake, soundShut and sound, the degree-days of frost by which lake ice bears, the sound shuts to boats and sound ice bears; rot, the
-//   degree-days of thaw by which no ice bears, snow goes and the ground is soft (the thaw); open, those by which water is open and the
-//   ground firm. realDays, the days of freezing or thawing a game day stands for (365 / 48). grow, the mean at which growth starts and
-//   ends: a world's thaw and first frost move by the days its curve crosses it later or earlier than the middle world's (VB-354's draw
-//   stands on the middle world). NORMAL.lapseKm, for a field's thaw and frost on high ground: read by no rule of the run yet
-//   (docs/tuning.md); the generator's tundra reads it.
+// @tunable CLIMATE: worlds, the four climates a world is made in, by the latitude of its middle row in degrees north (middle, the
+//   default: every world made before VB-807 is the middle world); the normal's own numbers (degPerRow, janAt56, janPerDeg, julAt56,
+//   julPerDeg, lapseKm) are world/climate NORMAL's, held here too. The year's curve of a tile's daily mean temperature runs between
+//   NORMAL's January and July means; coldest, the winter day (1 to 12) the curve is coldest; swing, the degrees a hard (the winter's
+//   warmth -1) or a mild (1) winter moves the cold half of the year at its coldest. The winter's dates, each the first day of its kind:
+//   snow, the mean below which snow lies and the ground bears (the frost); lake, soundShut and sound, the degree-days of frost by which
+//   lake ice bears, the sound shuts to boats and sound ice bears; rot, the degree-days of thaw by which no ice bears, snow goes and the
+//   ground is soft (the thaw); open, those by which water is open and the ground firm. realDays, the days of freezing or thawing a game
+//   day stands for (365 / 48). grow, the mean at which growth starts and ends: a world's thaw and first frost move by the days its curve
+//   crosses it later or earlier than the middle world's (VB-354's draw stands on the middle world). NORMAL.lapseKm cools a tile's curve
+//   with its height (world/climate tiles).
 const CLIMATE = Object.freeze({
   worlds: Object.freeze({ southern: 57, middle: 59, northern: 62, farNorth: 65 }),
   ...NORMAL,
-  bands: 3,
   coldest: 7,
   swing: 3,
   snow: -1,
@@ -67,23 +67,29 @@ const AUTUMN = 2 * SEASON_DAYS, // the day of the year (0-based) the dates are r
   TURN = COLDEST - AUTUMN; // the coldest day, counted from autumn day 1
 // A world's latitude, the middle world's for one made before it had one.
 const latOf = (w: World) => (w && typeof w.lat === 'number' ? w.lat : C.worlds.middle);
-// The band of a row (0 the northmost), and a band's latitude, read at its middle row: row 0 is the map's north.
-const bandOfRow = (w: World, row: number) => Math.min(C.bands - 1, Math.floor((row * C.bands) / w.ROWS));
-const bandLat = (w: World, b: number) => latOf(w) + (w.ROWS / 2 - ((b + 0.5) * w.ROWS) / C.bands) * C.degPerRow;
-const BAND_NAMES = ['the north', 'the middle', 'the south'];
-const bandName = (b: number) => (C.bands === 3 ? BAND_NAMES[b] : `band ${b + 1}`);
+// Where on the map a row lies, for the record's lines: its third, north to south.
+const THIRDS = ['the north', 'the middle', 'the south'];
+const thirdOf = (w: World, row: number) => THIRDS[Math.min(2, Math.floor((row * 3) / w.ROWS))];
 // The curve at a latitude (world/climate curve): its yearly mean and half its range (the January and July means), in degrees.
 // The day's mean on day doy (0-based) at a latitude, in a winter of warmth `warmth` (-1 hard to 1 mild, sim/weather's draw): the
 // winter's warmth moves the cold half of the year only, by up to C.swing at its coldest.
 function temp(lat: number, warmth: number, doy: number) {
-  const { mean, amp } = curve(lat),
-    c = Math.cos((2 * Math.PI * (doy - COLDEST)) / YEAR_DAYS);
+  const { mean, amp } = curve(lat);
+  return curveTemp(mean, amp, warmth, doy);
+}
+function curveTemp(mean: number, amp: number, warmth: number, doy: number) {
+  const c = Math.cos((2 * Math.PI * (doy - COLDEST)) / YEAR_DAYS);
   return mean - amp * c + (c > 0 ? C.swing * warmth * c : 0);
 }
-// The winter's dates at a latitude in a winter of warmth `warmth`, each as the days after autumn day 1 it falls on (0 to 47), or null:
-// the year walked once, a day at a time, from autumn day 1 (48 steps, once a year a band). No date where snow never lies; the dates fall
-// in the order of DATES.
+// The winter's dates at a latitude in a winter of warmth `warmth` (datesOn, on the latitude's curve at sea level).
 function datesOf(lat: number, warmth: number) {
+  const { mean, amp } = curve(lat);
+  return datesOn(mean, amp, warmth);
+}
+// The winter's dates on a curve of yearly mean `mean` and half-range `amp` in a winter of warmth `warmth`, each as the days after autumn
+// day 1 it falls on (0 to 47), or null: the year walked once, a day at a time, from autumn day 1 (48 steps). No date where snow never
+// lies; the dates fall in the order of DATES.
+function datesOn(mean: number, amp: number, warmth: number) {
   const d: Record<ClimateDate, number | null> = {
     frost: null,
     lakeBears: null,
@@ -95,7 +101,7 @@ function datesOf(lat: number, warmth: number) {
   let fdd = 0,
     tdd = 0;
   for (let k = 0; k < YEAR_DAYS; k++) {
-    const t = temp(lat, warmth, (AUTUMN + k) % YEAR_DAYS);
+    const t = curveTemp(mean, amp, warmth, (AUTUMN + k) % YEAR_DAYS);
     if (d.frost === null && t < C.snow) d.frost = k;
     if (t < 0) {
       fdd += -t * C.realDays;
@@ -135,56 +141,176 @@ function shiftOf(w: World) {
   return shifts.get(lat);
 }
 
-// ---- the state and the due-queue ----
-// @state st.climate: {year, bands: [{lat, state, dates}], due: [{at, band, date}]}: the winter reckoned on autumn day 1 of `year`; a
-//   band's latitude, its state (the name of the last of DATES fallen, 'open' before the first) and its dates (each of DATES a game
-//   hour, DATE_HOUR of its day, or null); due, the dates still to fall, by hour then band. Plain data; written only here. Missing in a
-//   save made before VB-807, until the next autumn.
-// @drawn st.climate (its bands' dates and due, the winter's dates reckoned ahead on autumn day 1): .climate
-//   (VB-1686) A decider reads a band's state now (bandState), or the normal winter's ground (normalGround).
-const atOf = (e: ClimateState['due'][number]) => e.at;
+// ---- the hearth's fire by the climate (Kim, 19 Dec 2026: firewood follows the temperature, the same yearly total on the middle world) ----
+// The day's mean on day doy (0-based) of a curve of yearly mean `mean` and half-range `amp`, in a winter of warmth `warmth` (temp's rule).
+function dayMean(mean: number, amp: number, warmth: number, doy: number) {
+  const c = Math.cos((2 * Math.PI * (doy - COLDEST)) / YEAR_DAYS);
+  return mean - amp * c + (c > 0 ? C.swing * warmth * c : 0);
+}
+// @tunable FIRE: cook, the loads of firewood a day a hearth burns whatever the weather (cooking, baking, brewing, light); base, the
+//   day's mean (°C) below which the house is heated; year, the loads a cottage's hearth burns in a normal year on the middle world at sea
+//   level, inland and in the open (12 game days a season times today's former table, 3.2 + 0.6 + 1 + 0.7 a day: Kim chose the same
+//   yearly total), from which PER_DEG, the loads a day for each degree below base, is set (refDegrees); lee, the share of the heating a tile in full
+//   lee of a rise (w.shelter 1) is spared (heat lost to the wind: a starting value). The day's use is cook + PER_DEG x the degrees below
+//   base x (1 - lee x shelter), on the tile's own curve (w.tJan, w.tJul) and, in the cold half of the year, the winter's warmth.
+const FIRE = Object.freeze({ cook: 0.6, base: 10, year: 66, lee: 0.15 });
+// The degree-days below FIRE.base of a normal year of the middle world at sea level, inland: what PER_DEG is set on.
+function refDegrees() {
+  const { mean, amp } = curve(C.worlds.middle);
+  let d = 0;
+  for (let k = 0; k < YEAR_DAYS; k++) d += Math.max(0, FIRE.base - dayMean(mean, amp, 0, k));
+  return d;
+}
+const PER_DEG = (FIRE.year - FIRE.cook * YEAR_DAYS) / refDegrees();
+// A tile's curve [mean, amp] (its normal, w.tJan and w.tJul); tile -1, or a world with no normal kept, the world's middle row at sea
+// level, inland (curve at its latitude).
+function tileCurve(w: World, tile: number) {
+  if (tile < 0 || !w.tJan) return curve(latOf(w));
+  const jan = w.tJan[tile],
+    jul = w.tJul[tile];
+  return { mean: (jan + jul) / 2, amp: (jul - jan) / 2 };
+}
+// The heating spared by the lee at a tile (1 - FIRE.lee x w.shelter).
+const leeOf = (w: World, tile: number) => (tile >= 0 && w.shelter ? 1 - FIRE.lee * w.shelter[tile] : 1);
+// The loads a cottage's hearth on `tile` burns on day doy in a winter of warmth `warmth`.
+function fireOn(w: World, tile: number, doy: number, warmth: number) {
+  const { mean, amp } = tileCurve(w, tile);
+  return FIRE.cook + PER_DEG * Math.max(0, FIRE.base - dayMean(mean, amp, warmth, doy)) * leeOf(w, tile);
+}
+// The normal use of a cottage's hearth on `tile` (a normal winter), a day of each season [spring, summer, autumn, winter], the mean over
+// its days: what a head plans by (principle "The future is someone's estimate"). Kept a tile, once a world: a pure function of the world.
+const SEASON_USE = new WeakMap<World, Map<number, readonly number[]>>(); // lint-allow: closure derived from the world alone; holds nothing of a run
+function fireUse(w: World, tile: number): readonly number[] {
+  let m = SEASON_USE.get(w);
+  if (!m) SEASON_USE.set(w, (m = new Map()));
+  let u = m.get(tile);
+  if (!u) {
+    const s = [0, 0, 0, 0];
+    for (let k = 0; k < YEAR_DAYS; k++) s[Math.floor(k / SEASON_DAYS)] += fireOn(w, tile, k, 0) / SEASON_DAYS;
+    m.set(tile, (u = Object.freeze(s)));
+  }
+  return u;
+}
+// What a cottage's hearth on `tile` burns a day of season `season` (0 spring to 3 winter) this year: the mean of the season's days on its
+// curve, in the winter's warmth this climate year was reckoned in (a normal one's, fireUse, when the winter is neither hard nor mild).
+// A day burns its season's mean, as the year's other daily rules read their season.
+function fireSeason(st: State, tile: number, season: number) {
+  const warmth = st.climate?.warmth ?? 0;
+  if (!warmth) return fireUse(st.w, tile)[season];
+  let s = 0;
+  for (let k = season * SEASON_DAYS; k < (season + 1) * SEASON_DAYS; k++) s += fireOn(st.w, tile, k, warmth);
+  return s / SEASON_DAYS;
+}
+// What it burns today (fireSeason, in today's season).
+const fireToday = (st: State, tile: number) =>
+  fireSeason(st, tile, Math.floor(((st.t / DAY) % YEAR_DAYS) / SEASON_DAYS));
+
+// ---- each tile's winter (Kim, 19 Dec 2026: the bands replaced by each tile's own dates, by game day) ----
+// A tile's dates, on its own curve (w.tJan, w.tJul: its latitude, height and the open sea), in a winter of a given warmth: kept a world
+// and a warmth (the world's tiles grouped by their curve to a hundredth of a degree, each group's dates walked once), never saved.
+// dates[6 i + d] the day (0 to 47 after autumn day 1) date DATES[d] falls on tile i, NONE where it does not; byDay[k] the tiles some date
+// falls on, day k.
+const NONE = 255;
+interface TileDates {
+  dates: Uint8Array;
+  byDay: Int32Array[];
+}
+const TILE_DATES = new WeakMap<World, Map<number, TileDates>>(); // lint-allow: closure derived from the world and a warmth; holds nothing of a run
+function tileDates(w: World, warmth: number): TileDates {
+  let m = TILE_DATES.get(w);
+  if (!m) TILE_DATES.set(w, (m = new Map()));
+  let td = m.get(warmth);
+  if (td) return td;
+  const N = w.N,
+    dates = new Uint8Array(6 * N).fill(NONE),
+    groups = new Map<number, Uint8Array>(),
+    count = new Int32Array(YEAR_DAYS);
+  for (let i = 0; i < N; i++) {
+    const { mean, amp } = tileCurve(w, i),
+      key = Math.round(mean * 100) * 100000 + Math.round(amp * 100);
+    let g = groups.get(key);
+    if (!g) {
+      const d = datesOn(Math.round(mean * 100) / 100, Math.round(amp * 100) / 100, warmth);
+      g = Uint8Array.from(DATES, (x) => (d[x] === null ? NONE : d[x]));
+      groups.set(key, g);
+    }
+    let last = -1;
+    for (let k = 0; k < 6; k++) {
+      dates[6 * i + k] = g[k];
+      if (g[k] !== NONE && g[k] !== last) count[(last = g[k])]++;
+    }
+  }
+  const byDay = Array.from(count, (n) => new Int32Array(n)),
+    at = new Int32Array(YEAR_DAYS);
+  for (let i = 0; i < N; i++) {
+    let last = -1;
+    for (let k = 0; k < 6; k++) {
+      const d = dates[6 * i + k];
+      if (d !== NONE && d !== last) byDay[(last = d)][at[d]++] = i;
+    }
+  }
+  td = { dates, byDay };
+  // a winter's dates are wanted through that winter only: the normal's (warmth 0) and the last few winters' are kept, the oldest let go
+  for (const k of m.keys()) if (m.size >= 4 && k !== 0) m.delete(k);
+  m.set(warmth, td);
+  return td;
+}
+// Tile i's state on day k (after autumn day 1) of a winter whose dates are `td`: the last of DATES fallen by then, 'open' before the
+// first.
+function stateIn(td: TileDates, i: number, k: number): ClimateDate {
+  let s: ClimateDate = 'open';
+  for (let d = 0; d < 6; d++) {
+    const x = td.dates[6 * i + d];
+    if (x !== NONE && x <= k) s = DATES[d];
+  }
+  return s;
+}
+// @state st.climate: {year, warmth, day, told} (ClimateState): the winter reckoned on autumn day 1 of `year` in warmth `warmth`; day, the
+//   last day of it whose dates have fallen; told, the dates whose first fall has been told. Plain data; written only here.
+// @drawn st.climate (the winter's warmth, drawn ahead on autumn day 1, and so each tile's dates): .climate
+//   (VB-1686) A decider reads a tile's state now (tileState), or the normal winter's ground (normalGround).
 // A date falls at DATE_HOUR of its day, when nobody is out (VB-808: no pawn is on the ice when it stops bearing).
 const DATE_HOUR = 4;
+// The days after autumn day 1 of `year` whose DATE_HOUR has come by hour t (-1 before the first).
+const dayAt = (year: number, t: number) => Math.floor((t - DATE_HOUR) / DAY) - ((year - 1) * YEAR_DAYS + AUTUMN);
+// The hour day k after autumn day 1 of `year` falls at.
 const dayStart = (year: number, k: number) => ((year - 1) * YEAR_DAYS + AUTUMN + k) * DAY + DATE_HOUR;
-// The winter that begins this autumn (`year`, in a winter of warmth `warmth`), reckoned for every band: its dates go into the queue.
+// The winter that begins this autumn (`year`, in a winter of warmth `warmth`): what is left of the last winter falls first.
 function reckon(st: State, year: number, warmth: number) {
   if (st.climate) fallDue(st, Infinity, true); // anything left of the last winter has fallen by now
-  const w = st.w,
-    bands: ClimateState['bands'] = [],
-    due: ClimateState['due'] = [];
-  for (let b = 0; b < C.bands; b++) {
-    const lat = bandLat(w, b),
-      d = datesOf(lat, warmth),
-      dates: Record<ClimateDate, number | null> = {
-        frost: null,
-        lakeBears: null,
-        soundShut: null,
-        soundBears: null,
-        thaw: null,
-        open: null,
-      };
-    for (const k of DATES) {
-      const day = d[k];
-      if (day === null) continue;
-      const at = dayStart(year, day);
-      dates[k] = at;
-      due.push({ at, band: b, date: k });
-    }
-    const was = st.climate && st.climate.bands[b];
-    bands.push({ lat: Math.round(lat * 1000) / 1000, state: was ? was.state : 'open', dates });
-  }
-  due.sort((a, b) => a.at - b.at || a.band - b.band || DATES.indexOf(a.date) - DATES.indexOf(b.date));
-  st.climate = { year, bands, due };
+  st.climate = { year, warmth, day: -1, told: 0 };
+  if (st.w.ground) layGround(st); // a new winter: every tile open again until its first date
 }
-// The dates due by hour t fall: each sets its band's state, and a line says so (none when `quiet`: a run's start).
+// The days whose DATE_HOUR has come by hour t fall: each tile a date falls on comes to the ground of its state, and the first fall of
+// each date this winter is told, with where it came first (none when `quiet`: a run's start, or the rest of a winter at the next).
 function fallDue(st: State, t: number, quiet = false) {
   const cl = st.climate;
-  if (!cl || !cl.due.length || cl.due[0].at > t) return;
-  for (const e of Due.take(cl.due, t, atOf)) {
-    cl.bands[e.band].state = e.date;
-    groundOfBand(st, e.band);
-    if (!quiet) log(st, `${LINES[e.date]} in ${bandName(e.band)}.`, { kind: 'climate', band: e.band, date: e.date });
+  if (!cl) return;
+  const to = Math.min(YEAR_DAYS - 1, t === Infinity ? YEAR_DAYS - 1 : dayAt(cl.year, t));
+  if (to <= cl.day) return;
+  const td = tileDates(st.w, cl.warmth),
+    w = st.w;
+  let changed = 0;
+  for (let k = cl.day + 1; k <= to; k++) {
+    const first: number[][] = [[], [], [], [], [], []];
+    for (const i of td.byDay[k]) {
+      const s = stateIn(td, i, k);
+      if (w.ground) changed += Walk.setTile(w, i, GROUND_OF[s]);
+      const d = DATES.indexOf(s);
+      if (!(cl.told & (1 << d))) first[d].push(i);
+    }
+    cl.day = k;
+    for (let d = 0; d < 6; d++) {
+      if (!first[d].length) continue;
+      cl.told |= 1 << d;
+      if (quiet) continue;
+      let rows = 0;
+      for (const i of first[d]) rows += (i / w.COLS) | 0;
+      const where = thirdOf(w, Math.round(rows / first[d].length));
+      log(st, `${LINES[DATES[d]]}, first in ${where}.`, { kind: 'climate', date: DATES[d] });
+    }
   }
+  if (changed) groundChanged(st);
 }
 const LINES = Object.freeze({
   frost: 'Snow lies and the ground bears',
@@ -197,13 +323,32 @@ const LINES = Object.freeze({
 // A run's start at hour st.t (sim/scenarios): the winter reckoned on the last autumn day 1 at or before now, in its winter's warmth;
 // what has fallen by now is set quietly.
 function seedClimate(st: State, c: Cal, warmth: number) {
-  Walk.dropGround(st.w); // compiled again at the run's first step, on the bands' states (VB-808)
+  Walk.dropGround(st.w); // compiled again at the run's first step, on the tiles' states (VB-808)
   st.climate = null;
   reckon(st, c.season >= 2 ? c.year : c.year - 1, warmth);
   fallDue(st, st.t, true);
 }
+// Whether a date is due by hour t (sim/clock's entry at DATE_HOUR).
+const dateDue = (st: State, t: number) =>
+  !!st.climate && dayAt(st.climate.year, t) > st.climate.day && st.climate.day < YEAR_DAYS - 1;
+// The first hour this winter date `date` falls on any tile of kind `where` ('lake': a lake tile; else any tile), or null: what the
+// winter table of hours is built on (sim/villagehours).
+function firstDate(st: State, date: ClimateDate, where: 'lake' | 'any' = 'any') {
+  const cl = st.climate; // drawn-allow: the date compared with today only, by sim/villagehours
+  if (!cl) return null;
+  const td = tileDates(st.w, cl.warmth),
+    d = DATES.indexOf(date),
+    w = st.w;
+  let first = NONE;
+  for (let i = 0; i < w.N; i++) {
+    if (where === 'lake' && !(w.water[i] && !w.ocean[i])) continue;
+    const x = td.dates[6 * i + d];
+    if (x < first) first = x;
+  }
+  return first === NONE ? null : dayStart(cl.year, first);
+}
 // ---- the ground by season (VB-808; design.md, Climate and travel beyond walking, The ground by season) ----
-// The ground of each state of a band, as sim/walking's flags (GROUND): what each date brings, from the frost to firm ground.
+// The ground of each state of a tile, as sim/walking's flags (GROUND): what each date brings, from the frost to firm ground.
 const G = Walk.GROUND;
 const SNOW = G.snow | G.marsh,
   ICE = SNOW | G.lake;
@@ -215,86 +360,87 @@ const GROUND_OF = Object.freeze({
   soundBears: ICE | G.sea,
   thaw: G.soft,
 });
-// The rows of band b, first and last.
-const bandRows = (w: World, b: number) => [
-  Math.ceil((b * w.ROWS) / C.bands),
-  Math.ceil(((b + 1) * w.ROWS) / C.bands) - 1,
-];
-// The world's ground compiled on the bands' states (sim/walking compileGround): at a run's first step (sim/clock) and at a load.
+// The world's ground compiled on the tiles' states (sim/walking compileGround): at a run's first step (sim/clock), at a load and as a
+// winter is reckoned.
 function layGround(st: State) {
   const w = st.w,
-    rows = new Uint8Array(w.ROWS);
-  for (let r = 0; r < w.ROWS; r++) rows[r] = GROUND_OF[bandState(st, bandOfRow(w, r))];
-  Walk.compileGround(w, rows);
+    flags = new Uint8Array(w.N);
+  for (let i = 0; i < w.N; i++) flags[i] = GROUND_OF[tileState(st, i)];
+  Walk.compileGround(w, flags);
 }
-// The ground of a normal winter (warmth 0) of the world's climate, a row's flags: each band at the deepest ground its normal winter
-// reaches (sound ice, lake ice, snow, or none). What people know of the winter ways (principle "The future is someone's estimate"), for the winter table
-// of hours
-// (sim/villagehours); null where no band has lake ice in a normal winter.
+// The ground of a normal winter (warmth 0) of the world's climate, a tile's flags: each tile at the deepest ground its normal winter
+// reaches (sound ice, lake ice, snow, or none). What people know of the winter ways (principle "The future is someone's estimate"), for
+// the winter table of hours (sim/villagehours); null where no tile has lake ice in a normal winter.
 function normalGround(w: World) {
-  const deep: number[] = [];
+  const td = tileDates(w, 0),
+    flags = new Uint8Array(w.N),
+    L = DATES.indexOf('lakeBears'),
+    S = DATES.indexOf('soundBears'),
+    F = DATES.indexOf('frost');
   let ice = false;
-  for (let b = 0; b < C.bands; b++) {
-    const d = datesOf(bandLat(w, b), 0),
-      s =
-        d.soundBears !== null ? 'soundBears' : d.lakeBears !== null ? 'lakeBears' : d.frost !== null ? 'frost' : 'open';
-    if (d.lakeBears !== null) ice = true;
-    deep.push(GROUND_OF[s]);
+  for (let i = 0; i < w.N; i++) {
+    const at = (d: number) => td.dates[6 * i + d] !== NONE;
+    if (at(L)) ice = true;
+    flags[i] = GROUND_OF[at(S) ? 'soundBears' : at(L) ? 'lakeBears' : at(F) ? 'frost' : 'open'];
   }
-  if (!ice) return null;
-  const rows = new Uint8Array(w.ROWS);
-  for (let r = 0; r < w.ROWS; r++) rows[r] = deep[bandOfRow(w, r)];
-  return rows;
+  return ice ? flags : null;
 }
-// Band b's state at hour t in a normal winter (warmth 0) of the world's climate, with no run: the last of its normal dates (datesOf)
-// reached by then. What the archipelago editor shows and walks on at the start date chosen (draw/season normalLooks, page/reach).
-function normalState(w: World, b: number, t: number): ClimateDate {
-  const k = ((Math.floor(t / DAY) % YEAR_DAYS) - AUTUMN + YEAR_DAYS) % YEAR_DAYS, // days since autumn day 1
-    d = datesOf(bandLat(w, b), 0);
-  let state: ClimateDate = 'open';
-  for (const x of DATES) {
-    const day = d[x];
-    if (day !== null && day <= k) state = x;
-  }
-  return state;
+// Tile i's state now (what VB-808 and on read): the last of its dates this winter fallen by now.
+function tileState(st: State, i: number): ClimateDate {
+  const cl = st.climate;
+  return cl && cl.day >= 0 ? stateIn(tileDates(st.w, cl.warmth), i, cl.day) : 'open';
 }
-// The ground of each row at hour t in a normal winter (normalState), a row's flags (sim/walking withGround): the ground a walk crosses
-// in a world with no run (the editor's, at its start date).
+// Whether the run has a climate yet (a run seeded before its first winter is reckoned has none).
+const hasClimate = (st: State) => !!st.climate;
+// The ground of tile i's state now (sim/walking's flags, GROUND_OF).
+const groundOf = (st: State, i: number) => GROUND_OF[tileState(st, i)];
+// Tile i's state on day k after autumn day 1 of a normal winter (warmth 0): what the archipelago editor shows for its start date.
+const normalState = (w: World, i: number, k: number) => stateIn(tileDates(w, 0), i, k);
+// The ground of each tile at hour t in a normal winter (normalState), a tile's flags (sim/walking withGround): the ground a walk crosses
+// in a world with no run (the editor's, at its start date; page/reach).
 function normalGroundAt(w: World, t: number) {
-  const deep: number[] = [];
-  for (let b = 0; b < C.bands; b++) deep.push(GROUND_OF[normalState(w, b, t)]);
-  const rows = new Uint8Array(w.ROWS);
-  for (let r = 0; r < w.ROWS; r++) rows[r] = deep[bandOfRow(w, r)];
-  return rows;
+  const k = ((Math.floor(t / DAY) % YEAR_DAYS) - AUTUMN + YEAR_DAYS) % YEAR_DAYS, // days since autumn day 1
+    flags = new Uint8Array(w.N);
+  for (let i = 0; i < w.N; i++) flags[i] = GROUND_OF[normalState(w, i, k)];
+  return flags;
 }
-// Band b's rows come to the ground of its state; where any tile's cost changed, the routes cached are emptied now (sim/routes).
-function groundOfBand(st: State, b: number) {
-  if (!st.w.ground) return;
-  const [lo, hi] = bandRows(st.w, b);
-  if (!st.climate) throw new Error(`groundOfBand: a band's date fell in a run with no climate (band ${b})`);
-  if (Walk.setRows(st.w, lo, hi, GROUND_OF[st.climate.bands[b].state])) groundChanged(st);
+// Tile i's normal winter's dates (warmth 0), as days after autumn day 1, or null: what the season's look turns its colours by.
+function normalDates(w: World, i: number) {
+  const td = tileDates(w, 0),
+    at = (x: ClimateDate) => {
+      const v = td.dates[6 * i + DATES.indexOf(x)];
+      return v === NONE ? null : v;
+    };
+  return { frost: at('frost'), open: at('open'), shuts: at('soundShut') !== null };
 }
-// A band's state now (what VB-808 and on will read), by band or by a tile's row.
-const bandState = (st: State, b: number): ClimateDate => (st.climate ? st.climate.bands[b].state : 'open');
-VB.migration(10, layGround); // the ground compiled on the bands' states, from the land as loaded (VB-808)
+VB.migration(10, layGround); // the ground compiled on the tiles' states, from the land as loaded (VB-808)
 export {
   CLIMATE,
+  FIRE,
+  fireOn,
+  fireUse,
+  fireSeason,
+  fireToday,
   DATES,
   latOf,
-  bandOfRow,
-  bandLat,
-  bandName,
   curve,
   temp,
   datesOf,
+  datesOn,
+  tileDates,
+  tileState,
+  groundOf,
+  hasClimate,
+  normalState,
+  normalDates,
+  firstDate,
+  dateDue,
   growDays,
   shiftOf,
   reckon,
   fallDue,
   seedClimate,
-  bandState,
   layGround,
   normalGround,
-  normalState,
   normalGroundAt,
 };

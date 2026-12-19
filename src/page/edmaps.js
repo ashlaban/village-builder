@@ -124,14 +124,9 @@ function tileLabels(layer) {
 // Its height in metres above the sea (w.he 1 stands for w.metres, the height model's), 0 on water.
 const tileMetres = (wd, i) =>
   wd.water[i] ? 0 : Math.max(0, wd.he[i]) * (wd.metres || VB['gen/climate'].CLIMATE.metres);
-// The climate's normal at tile i (sim/climate): [January mean, July mean] in °C, by its band's latitude, colder with height by
-// CLIMATE.lapseKm degrees a kilometre up (world/climate; Kim, 16 Dec 2026).
-function tileTemps(wd, i) {
-  const K = VB['sim/climate'],
-    { mean, amp } = K.curve(K.bandLat(wd, K.bandOfRow(wd, (i / wd.COLS) | 0))),
-    lapse = (K.CLIMATE.lapseKm * tileMetres(wd, i)) / 1000;
-  return [mean - amp - lapse, mean + amp - lapse];
-}
+// The climate's normal at tile i: [January mean, July mean] in °C, as the generator keeps them (w.tJan, w.tJul: world/climate tiles, by
+// the row's latitude, the height and the open sea's hold; Kim, 16 and 19 Dec 2026).
+const tileTemps = (wd, i) => [wd.tJan[i], wd.tJul[i]];
 // The prevailing wind near the ground at tile i, in m/s (gen/climate winds): the open wind (CLIMATE.windSpeed) times the flow's speed over
 // the relief (w.flow, quicker over a crest or through a gap, slower before a hill) times what the lee of a rise leaves of it. The lee is
 // not kept apart: w.shelter is 1 - min(1, speed) (1 - lee), so on land the wind is the open wind (1 - shelter) max(1, speed); on water,
@@ -627,8 +622,8 @@ windLens(
 );
 
 // ---- the temperature ----
-// The climate's normal (sim/climate): the map read in CLIMATE.bands bands of rows, each with its January and July means by its latitude,
-// colder with height by CLIMATE.lapseKm degrees a kilometre up (world/climate, tileTemps; shown on Kim's word, 16 Dec 2026).
+// The climate's normal per tile (w.tJan, w.tJul, tileTemps): by the row's latitude, colder with height and milder in winter, cooler in
+// summer by the open sea (world/climate tiles; shown on Kim's word, 16 Dec 2026).
 // Land is tinted by its January mean; each land tile's label is its winter and summer means (tempParts), in whole degrees.
 const TEMP_RAMP = [
   { at: 0, c: [49, 54, 149] },
@@ -675,7 +670,8 @@ function drawTemps() {
     steps
       .map((t) => bandKeyRow('rock', toHex(rampColour(TEMP_RAMP, (t - lo) / (hi - lo))), `<b>${deg(t)}\u00b0</b>`))
       .join('') +
-    `</ul><p>The climate's normal: ${VB['sim/climate'].CLIMATE.bands} bands north to south, colder up high. Label: the winter mean, then the summer mean.</p>`;
+    "</ul><p>The climate's normal, a tile at a time: colder to the north and up high, milder in winter and cooler in summer " +
+    'by the open sea. Label: the winter mean, then the summer mean.</p>';
 }
 const deg = (t) => `${Math.round(t)}`.replace('-', '−');
 // a temperature label: "<winter mean>° <winter icon> / <summer mean>° <summer icon>" (Kim, 17 Dec 2026)

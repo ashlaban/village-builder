@@ -2,7 +2,7 @@
 import type { State, PawnTask, Farmstead, Field, Meadow } from '../types.ts';
 import { cal, DAY } from './rules.ts';
 import { CROPS } from './crops.ts';
-import { fireOf } from './house.ts';
+import { fireOf, burnToday } from './house.ts';
 import { taskPlan as planOf } from './steps.ts';
 import { heldFarms } from './ownership.ts';
 import { frostExpected } from './weather.ts';
@@ -77,7 +77,7 @@ function planView(st: State, id: number) {
 // How the fire stands for pawn id's household: wood (firewood held), timber (held, not yet cut), cuttable (the timber no building holds
 // back, sim/wood timberFree: what a firewood task cuts, VB-1932), peat (held), free (the pile's
 // free fuel, sim/wood fuelFree: what a project holds back left out, peat at its worth), goal (the season's, the head's plan's), nights
-// (whole nights the free pile lasts at the season's use, ECON.woodUse, times the house's own fire, sim/house fireOf), cold (the house
+// (whole nights the free pile lasts at today's use by its tile's climate, sim/house burnToday, times the house's own fire, sim/house fireOf), cold (the house
 // went cold last night), short (the house cold, or the fuel of the supply outlook not lasting its frame), state, lasts, season (VB-1661: the
 // outlook's fuel, its state, its `with`
 // and its first short season, the one reckoning the page shows; null season when it lasts), below (the pile below the season's goal,
@@ -95,7 +95,7 @@ function fireView(st: State, id: number) {
   if (!hh || hh.dissolved || hh.farmstead === null) return null;
   const p = pileOf(st, hh),
     timber = timberOf(hh),
-    use = st.ECON.woodUse[cal(st.t).season] * fireOf(st, hh),
+    use = burnToday(st, hh),
     cold = hh.cold > 0,
     O = supplyOutlook(st, hid),
     fuel = O ? O.fuel : reckon(st, hh, hid === null ? undefined : st.plans.households.get(hid)).fuel, // before the household's first review

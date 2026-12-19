@@ -4,6 +4,7 @@ import { anyNeighbour } from '../world/grid.ts';
 import { B } from '../world/biomes.ts';
 import { SOIL as SOIL_KIND, VEG } from '../world/terrain.ts';
 import { SEASON_DAYS, FIELDS, WORK } from './rules.ts';
+import { curve, growDegrees } from '../world/climate.ts';
 // how a harvest wears the soil and dung restores it, and which land can be farmed and how fertile it is
 
 // A crop's row: sown for a yield, with its seed, ripening and wear. Fallow's row is a course, not a crop: tilled, never sown.
@@ -260,6 +261,15 @@ const wetLoss = (w: World, i: number) => (w.hm[i] > WET.from ? (WET.most * (w.hm
 // A crop's response to the land (Kim, 11 Dec): of a field's inherent fertility `fd.inherent` (GROUND, by a river more) it takes that ** the crop's inherent
 // (1 on middling meadow for every crop; above it on rich land, below on poor, the more the higher its `inherent`), and of the wetness's
 // loss `loss` (wetLoss, less a ditch's share) it takes loss * wet. A fallow course and an unknown crop answer as barley. Allocates nothing.
+// A crop's answer to the warmth of tile i's summers (Kim, 19 Dec 2026: proportional): the tile's growing degree-days (world/climate
+// w.gdd: its latitude, height and the open sea) over those of the middle world's normal at sea level inland, on which CROPS' yields
+// stand. 1 on a world made without them. The year's own warmth is the weather's (cropFactor's 'w' terms), not this.
+const GROW_REF = (() => {
+  const { mean, amp } = curve(59); // sim/climate CLIMATE.worlds.middle
+  return growDegrees(mean - amp, mean + amp);
+})();
+// @reads w.gdd: per tile, the warmth of its summers
+const warmthOf = (w: World, i: number) => (w.gdd ? w.gdd[i] / GROW_REF : 1);
 function landFactor(crop: string, fert: number, loss: number) {
   const C = CROPS[crop],
     inh = C && !C.fallow ? C.inherent : 1,
@@ -297,6 +307,8 @@ export {
   WET,
   wetLoss,
   landFactor,
+  warmthOf,
+  GROW_REF,
   soilFactor,
   farmable,
   openGround,

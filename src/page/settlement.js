@@ -746,11 +746,11 @@ function cropStage(fd) {
 }
 // A field's picture (VB-355; a key of page/fieldart's FIELD_P): its crop at its stage, read from the field alone. Barley's are the
 // stages; rye, sown in autumn, stands green and lies under snow all winter; a fallow course lies in weedy stubble, then tilled.
-// A meadow's look: its stage, or snow where snow lies on its band (page/chunks snowShown).
+// A meadow's look: its stage, or snow where snow lies on its tile (page/chunks snowShown).
 const meadowLook = (m) => 'meadow-' + (snowShown(m.tile) ? 'snow' : m.stage);
 function fieldLook(fd) {
   const s = cropStage(fd);
-  // under snow where snow lies on its band (page/chunks snowShown, VB-083): rye green through it where it is sown, any other field white
+  // under snow where snow lies on its tile (page/chunks snowShown, VB-083): rye green through it where it is sown, any other field white
   if (snowShown(fd.tile))
     return fd.crop === 'rye' && (s === 'sown' || s === 'young' || s === 'growing') ? 'rye-snow' : 'snow';
   if (fd.stage === 'stubble' && VB['sim/crops'].CROPS[fd.crop].fallow) return fd.rest === 1 ? 'tilled' : 'lea';

@@ -100,7 +100,7 @@ check(
 check(o1.food.with === o1.food.own, `the crop to come does not reach the summer: ${o1.food.with}`);
 
 // fuel: a pile that burns through spring, summer and autumn and half the winter, with no goal to cut towards
-const use = st.ECON.woodUse,
+const use = VB['sim/house'].burnBySeason(st, h0),
   goal = TG(p0).wood.slice();
 h0.goods.wood = SEASON_DAYS * (use[0] + use[1] + use[2] + use[3] * 0.55);
 TG(p0).wood = [0, 0, 0, 0];

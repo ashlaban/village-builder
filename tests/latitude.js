@@ -52,17 +52,7 @@ assert(
 );
 assert(Cl.datesOf(57, -1).lakeBears !== null, 'and lake ice in a hard one');
 
-// ---- the bands: a third of the rows each, the north colder; the medium map's middle world at 58, 59 and 60 ----
-const medium = { lat: CLIMATE.worlds.middle, ROWS: 200 };
-assert.deepStrictEqual(
-  [0, 1, 2].map((b) => Math.round(Cl.bandLat(medium, b) * 100) / 100),
-  [60, 59, 58],
-  'the medium map',
-);
-assert.deepStrictEqual(
-  [0, 66, 67, 133, 134, 199].map((r) => Cl.bandOfRow(medium, r)),
-  [0, 0, 1, 1, 2, 2],
-);
+// ---- per tile: a tile's dates follow its own curve (world/climate w.tJan, w.tJul), colder tiles freezing first ----
 assert.strictEqual(Cl.latOf({}), 59, 'a world made before VB-807 is the middle world');
 
 // ---- the growing year: none moved on the middle world; a colder world's thaw later and its frost earlier ----
@@ -75,19 +65,34 @@ assert(south.thaw < 0 && south.frost > 0, `the southern world's longer: ${JSON.s
 // ---- on a tiny state: reckoned on autumn day 1, falling as the days come, a line each ----
 const w = tinyWorld(['..........', '...F......', '..........', '....~~....', '..........', '..........']);
 w.lat = CLIMATE.worlds.northern;
+{
+  // the tiny world is one climate (tests/lib/tiny); here the northern world's, its top rows a degree colder
+  const { mean, amp } = VB['world/climate'].curve(62);
+  for (let i = 0; i < w.N; i++) {
+    const cold = (i / w.COLS) | 0 ? 0 : 1;
+    w.tJan[i] = mean - amp - cold;
+    w.tJul[i] = mean + amp - cold;
+  }
+}
 const st = tinyState(w, [{ at: [2, 1], farms: 1 }], { seed: 7 });
-assert(st.climate && st.climate.bands.length === 3, 'a climate at the start');
+assert(st.climate && typeof st.climate.day === 'number', 'a climate at the start');
 assert.deepStrictEqual(checkState(st), []);
 const autumn = (cal(st.t).year - 1) * YEAR_DAYS * DAY + 24 * DAY;
 Sim.advance(st, autumn - st.t + 1);
 assert.strictEqual(st.climate.year, cal(st.t).year, 'reckoned on autumn day 1');
-const due = st.climate.due.length;
-assert(due >= 12 && due <= 18, `a northern winter: frost, ice and the thaw in each band (${due})`);
+const td = Cl.tileDates(w, st.climate.warmth),
+  at = (i, k) => td.dates[6 * i + Cl.DATES.indexOf(k)];
+assert(at(0, 'frost') <= at(w.COLS * 5, 'frost'), 'the colder top row snows no later than the bottom row');
+const kinds = Cl.DATES.filter((k) => at(0, k) !== 255).length;
+assert(kinds >= 4, `a northern winter: frost, ice and the thaw (${kinds} dates)`);
 const lines0 = st.record.filter((e) => e.kind === 'climate').length;
 Sim.advance(st, YEAR_DAYS * DAY * 0.75);
 const lines = st.record.filter((e) => e.kind === 'climate').length - lines0;
-assert.strictEqual(lines, due, 'each date told once as it falls');
-assert(st.climate.due.length === 0 && st.climate.bands.every((b) => b.state === 'open'), 'by summer the water is open');
+assert.strictEqual(lines, kinds, 'each date told once, where it falls first');
+assert(
+  Array.from({ length: w.N }, (_, i) => Cl.tileState(st, i)).every((s) => s === 'open'),
+  'by summer the water is open',
+);
 assert.deepStrictEqual(checkState(st), []);
 const data = JSON.parse(JSON.stringify(Sim.save(st)));
 assert.strictEqual(data.lat, 62, 'the latitude is in the save');
@@ -122,5 +127,5 @@ if (process.argv.includes('--report')) {
   }
 }
 console.log(
-  "latitude: the plan's dates at five latitudes and three winters; bands; the growing year; dates falling on a tiny state",
+  "latitude: the plan's dates at five latitudes and three winters; per tile; the growing year; dates falling on a tiny state",
 );
