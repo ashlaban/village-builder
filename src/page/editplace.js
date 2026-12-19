@@ -396,6 +396,7 @@ $('edPlaces').addEventListener('click', (e) => {
   edWay = null;
   edGhostDrop();
   $('edPlaceMsg').hidden = true;
+  edFold = !!edPlace;
   edHoldBrush();
   edWays();
   edSettleEcho();

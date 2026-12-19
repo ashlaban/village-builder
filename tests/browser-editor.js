@@ -46,6 +46,12 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     }),
   );
   await page.goto('https://village.test/');
+  // placing folds the open panel to its head (Kim, 19 Dec 2026); a tap on the head unfolds it to choose again
+  const unfold = () =>
+    page.evaluate(() => {
+      const h = document.querySelector('#editor.folded .editor-side:not([hidden]) .ed-head');
+      if (h) h.click();
+    });
   const landing = () => page.waitForFunction(() => !document.getElementById('landing').hidden);
   const raised = () =>
     page.waitForFunction(
@@ -167,6 +173,9 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   if (b.run || b.cols !== 100 || b.rows !== 85 || b.rr !== 10 || Math.abs(b.land - 0.55) > 0.03)
     fail(`the world raised: ${JSON.stringify(b)}`);
   if (/Changed/.test(await page.locator('#edState').innerText())) fail('the raised world is still said to be changed');
+  // Regenerate closes the Generation panel, so the new land shows (Kim, 19 Dec 2026)
+  if (await page.locator('#edGen').isVisible()) fail('Regenerate did not close its panel');
+  await page.click('#edTools [data-tool="gen"]');
   await page.fill('#edCols', '5');
   await page.click('#edGo');
   await page.waitForTimeout(300);
@@ -235,7 +244,16 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     IRON = 3,
     at = await spot(SNOW);
   if (!at) throw new Error('no land tile to paint on');
+  await unfold();
   await page.click(`#edBrushes [data-cover="${SNOW}"]`);
+  const folded = await page.evaluate(() => ({
+    folded: document.getElementById('editor').classList.contains('folded'),
+    grid: !!document.getElementById('edBrushes').offsetParent,
+    size: !!document.getElementById('edBrushSize').offsetParent,
+  }));
+  if (!folded.folded || folded.grid || folded.size)
+    fail(`a brush chosen should fold the panel to its head alone: ${JSON.stringify(folded)}`);
+  await unfold();
   await page.locator('#edBrushSize').fill('1');
   const camWas = await page.evaluate(() => ({ ...window.__ed.cam }));
   const was = await page.evaluate((i) => ({ b: window.__ed.w.biome[i], d: window.__ed.w.deposit[i] }), at.i);
@@ -260,7 +278,9 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   if (snow.here !== SNOW || snow.east !== SNOW || snow.ring !== 6) fail(`the cover brush: ${JSON.stringify(snow)}`);
   if (snow.x !== camWas.x || snow.y !== camWas.y) fail('a drag with a brush moved the map');
   await fresh('after a stroke of the brush');
+  await unfold();
   await page.click('#edBrushes [data-deposit="' + IRON + '"]');
+  await unfold();
   await page.locator('#edBrushSize').fill('0');
   await page.mouse.click(at.x, at.y);
   const ore = await page.evaluate((i) => {
@@ -298,6 +318,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   if (!(await page.locator('#edRedo').isDisabled())) fail('Redo is offered with nothing undone');
   // Erosion: a pass of water and one of wind wear the land, raised again with what is painted on it; Undo takes a pass back
   const heWas = await page.evaluate(() => Array.from(window.__ed.w.he));
+  await unfold();
   await page.click('#edWater');
   await raised();
   await page.click('#edWind');
@@ -323,6 +344,8 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.keyboard.press('Escape');
   if ((await page.getAttribute('#edBrushes [data-brush="none"]', 'aria-pressed')) !== 'true')
     fail('Esc did not put the brush down');
+  if (await page.evaluate(() => document.getElementById('editor').classList.contains('folded')))
+    fail('the panel stays folded with nothing held');
   if (await page.locator('#editor').isHidden()) fail('Esc with a brush held left the editor');
   await page.keyboard.press('Escape');
   await landing();
@@ -333,6 +356,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     () => !document.getElementById('editor').hidden && document.getElementById('landing').hidden,
   );
   // with no brush the map is dragged again; Regenerate asks once before it clears what is painted
+  await unfold();
   await page.click('#edBrushes [data-brush="none"]');
   await page.mouse.move(700, 400);
   await page.mouse.wheel(0, -600);
@@ -356,6 +380,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#landEdit');
   await raised();
   await page.click('#edTools [data-tool="settle"]');
+  await unfold();
   await page.selectOption('#edSettled', 'populous');
   await page.click('#edTools [data-tool="gen"]');
   await page.fill('#edSeed', '7');
@@ -435,6 +460,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   if ((await page.evaluate((i) => window.__ed.w.deposit[i], at.i)) !== IRON)
     fail('the editor lost what was painted when a game was played');
   await page.click('#edTools [data-tool="terrain"]');
+  await unfold();
   await page.click('#edUnpaint');
   await page.waitForTimeout(200);
   await raised();
@@ -447,6 +473,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
 
   // Placed by hand: Play waits for something placed; a village is laid at once about a tile, and a household near it joins it
   await page.click('#edTools [data-tool="settle"]');
+  await unfold();
   await page.selectOption('#edSettled', 'manual');
   if (!(await page.locator('#edPlay').isDisabled())) fail('Play is offered with nothing placed by hand');
   const placed = () =>
@@ -523,13 +550,16 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     }
     return false;
   };
+  await unfold();
   await page.click('#edPlaces [data-place="village"]');
+  await unfold();
   await page.locator('#edFarms').fill('4');
   if (!(await pressUntil(await tries(-1), async () => (await placed()).farms > 0)))
     fail('no village could be placed on the meadows');
   const v1 = await placed();
   if (v1.villages !== 1 || v1.farms < 2 || v1.farms > 4 || (await page.locator('#edPlay').isDisabled()))
     fail(`a village placed: ${JSON.stringify(v1)}`);
+  await unfold();
   await page.click('#edPlaces [data-place="farm"]');
   if (!(await pressUntil(await tries(v1.centre), async () => (await placed()).farms > v1.farms)))
     fail('no household could be placed near the village');
@@ -563,6 +593,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       };
     });
   const e0 = await extra();
+  await unfold();
   await page.click('#edPlaces [data-place="field"]');
   if (!(await pressUntil(await tries(e0.house), async () => (await extra()).fields > e0.fields)))
     fail('no field could be placed by the household');
@@ -573,6 +604,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         r = document.getElementById('stage').getBoundingClientRect();
       return { x: r.left + r.width / 2 + (w.hx[i] - c.x) * c.z, y: r.top + r.height / 2 + (w.hy[i] - c.y) * c.z };
     }, i);
+  await unfold();
   await page.click('#edPlaces [data-place="route"]');
   const from = await xy(v1.centre),
     to = await xy(e0.house);
@@ -599,6 +631,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       };
     });
   const f0 = await folk();
+  await unfold();
   await page.click('#edPlaces [data-place="empty"]');
   // on the forested island (VB-780) the meadow by the green is taken by the household and its field: the farm is sought further out, still
   // within SETTLE.centreApart (12 steps) of the centre, so that it is of the village
@@ -607,7 +640,9 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const f1 = await folk();
   if (f1.n !== f0.n || f1.hh !== f0.hh || !/1 empty farm/.test(await page.locator('#edPlaced').innerText()))
     fail(`an empty farm: ${JSON.stringify([f0, f1])}`);
+  await unfold();
   await page.click('#edPlaces [data-place="pawn"]');
+  await unfold();
   await page.fill('#edPawnAge', '41');
   await page.selectOption('#edPawnSex', 'f');
   const door = await xy(f1.last);
@@ -655,6 +690,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#landEdit');
   await raised();
   if ((await placed()).farms !== v2.farms) fail('the editor lost what was placed when a game was played');
+  await unfold();
   await page.click('#edUnplace');
   await page.waitForTimeout(400);
   if ((await placed()).farms !== 0 || !(await page.locator('#edPlay').isDisabled()))

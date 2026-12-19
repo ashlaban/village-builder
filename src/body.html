@@ -248,7 +248,7 @@
     </div>
   </form>
   <section class="panel editor-side" id="edTerrain" aria-labelledby="edTerrainTitle" hidden>
-    <header class="ed-head"><h2 id="edTerrainTitle" class="head">Terrain</h2><span class="ed-chip" id="edBrushName"></span></header>
+    <header class="ed-head"><h2 id="edTerrainTitle" class="head">Terrain</h2><span class="ed-chip" id="edBrushName"></span><button type="button" class="ed-fold" data-icon="chevron" aria-expanded="true" aria-label="Fold the panel away" title="Fold away"></button></header>
     <div class="editor-body">
       <section class="ed-sec" aria-label="Brush">
         <div class="ed-brushes ed-grid" id="edBrushes" role="group" aria-label="Brush"></div>
@@ -269,7 +269,7 @@
     </div>
   </section>
   <section class="panel editor-side" id="edSettle" aria-labelledby="edSettleTitle" hidden>
-    <header class="ed-head"><h2 id="edSettleTitle" class="head">Settlement</h2><span class="ed-chip" id="edPlaceName"></span></header>
+    <header class="ed-head"><h2 id="edSettleTitle" class="head">Settlement</h2><span class="ed-chip" id="edPlaceName"></span><button type="button" class="ed-fold" data-icon="chevron" aria-expanded="true" aria-label="Fold the panel away" title="Fold away"></button></header>
     <div class="editor-body">
       <section class="ed-sec" aria-label="Settled by">
         <label class="ed-row" data-icon="family">Settlers<select id="edSettled" aria-label="Settled by"></select></label>
@@ -301,9 +301,9 @@
             <option value="servant">A servant</option></select></label>
         </div>
         <p class="hint" id="edPlaceNote"></p>
-        <div class="ed-ibar ed-ghost" id="edGhostRow" hidden><button type="button" class="primary" id="edGhostPlace">Place</button>
+        <div class="ed-ibar ed-ghost ed-held" id="edGhostRow" hidden><button type="button" class="primary" id="edGhostPlace">Place</button>
           <button type="button" id="edGhostCancel">Cancel</button></div>
-        <p class="err" id="edPlaceMsg" role="alert" hidden></p>
+        <p class="err ed-held" id="edPlaceMsg" role="alert" hidden></p>
       </section>
       <section class="ed-sec" id="edPlacedBox" aria-label="Placed" hidden>
         <h3 data-icon="edsettle">Placed</h3>
