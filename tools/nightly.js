@@ -13,7 +13,11 @@ for (const signal of ['SIGINT', 'SIGTERM'])
     stopAll();
   });
 async function nightly() {
-  const made = await run(['node', 'tools/fixtures.js', 'make-missing', ...Object.keys(F.FIXTURES)], {
+  // the checks read the small map's saves only; the medium ones are the bench's, so they are made only when the bench runs here
+  const wanted = process.argv.includes('--no-bench')
+    ? Object.keys(F.FIXTURES).filter((n) => F.FIXTURES[n].map === 'small')
+    : Object.keys(F.FIXTURES);
+  const made = await run(['node', 'tools/fixtures.js', 'make-missing', ...wanted], {
     cwd: F.root,
     timeoutMs: 1800000,
   });
