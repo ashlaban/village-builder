@@ -23,9 +23,9 @@ const labels = (st) =>
   );
 const dupes = (xs) => xs.filter((x, i) => xs.indexOf(x) !== i);
 const out = [];
-// 1. Seeding: populous at seeds 14 and 1 (4 until the esker was laid into the relief, 19 Dec 2026: its biggest at 7; 5 until houses and fields could clear a wood, Kim 16 Dec 2026: its biggest at 6; 42 until VB-1951 laid its biggest village at 5 farms; 7 and 13 until house sites were scored
+// 1. Seeding: populous at seeds 14 and 4 (5 until houses and fields could clear a wood, Kim 16 Dec 2026: its biggest at 6; 42 until VB-1951 laid its biggest village at 5 farms; 7 and 13 until house sites were scored
 // from their surroundings, Kim 14 Dec 2026: their biggest at 5; 2 until they were scored by what they carry: its biggest at 7)
-for (const seed of [14, 1]) {
+for (const seed of [14, 4]) {
   const st = Sim.seed(world(seed), seed, 'populous'),
     tag = `populous seed ${seed}`;
   let biggest = null;
@@ -186,11 +186,10 @@ for (const seed of [14, 1]) {
   }
   out.push(`farms of ${v.name}: ${farms.map((g) => g.name).join(', ')}`);
 }
-// 3. Village names (VB-399): one function by the site, from a stream of the centre tile's own (seed 1; 14 until the esker was laid
-// into the relief, 19 Dec 2026, where only two villages had two farms or more; 2 until house sites were scored
+// 3. Village names (VB-399): one function by the site, from a stream of the centre tile's own (seed 14; 2 until house sites were scored
 // by what they carry, where two villages came to 7 farms)
 {
-  const st = Sim.seed(world(1), 1, 'populous'),
+  const st = Sim.seed(world(14), 14, 'populous'),
     many = st.villages.filter((v) => v.farmsteads.length >= 2);
   const vctx = (v) => ({ w: st.w, site: v.center, founder: null, mother: null });
   // joining: the link -e-, no vowel against a vowel, no part joined to itself, three of a letter made two
