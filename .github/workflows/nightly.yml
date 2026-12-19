@@ -20,7 +20,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run nightly -- --no-bench 2>&1 | tee nightly.log
+      - run: npm run nightly -- --no-bench --no-bands 2>&1 | tee nightly.log
         shell: bash
       - uses: actions/upload-artifact@v4
         if: always()
@@ -51,3 +51,24 @@ jobs:
             bench.log
             docs/bench/history.jsonl
             docs/bench/budget.md
+  # The bands' full runs (advisory, never failing) on their own runner too (Kim, 19 Dec 2026: shorten the night): after the checks they
+  # took some 50 minutes and were cut off by the 90-minute limit.
+  bands:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tools/bands.js --if-new 2>&1 | tee bands.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bands-results
+          path: |
+            bands.log
+            docs/bench/bands.jsonl
