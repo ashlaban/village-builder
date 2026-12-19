@@ -67,11 +67,16 @@ function* chunkJob(wd, l, cx, cy, canvas, out) {
 // the day or the winter's day changes (seasonKey); the chunks over the tiles whose look changed are marked stale and painted again within
 // the frame budget, shown until then, as the tree stages' are (refreshTrees); fields, meadows and roofs take their snow at once. It reads
 // st.climate and st.t and writes nothing to the run (Rules for cost 7). A world swapped in starts from summer's look, the look its
-// overview was painted in (page/loader paintOverview paints before the swap).
+// overview was painted in (page/loader paintOverview paints before the swap), unless a look was set for it before its overview was
+// painted (seasonBefore): the archipelago editor's start date, so its land does not show green and turn white.
 let seasonShown = null,
   seasonFor = null,
   seasonKey = null;
-const seasonLookOf = (wd) => (wd === w && seasonFor === w ? seasonShown : null);
+const seasonPre = new WeakMap(); // world -> its tiles' looks (draw/season normalLooks): the look it is painted in before it is on the stage
+function seasonBefore(wd, looks) {
+  seasonPre.set(wd, looks);
+}
+const seasonLookOf = (wd) => (wd === w && seasonFor === w ? seasonShown : seasonPre.has(wd) ? seasonPre.get(wd) : null);
 // Whether snow lies, as shown, on tile i (fields, meadows and roofs: page/settlement).
 const snowShown = (i) => seasonFor === w && !!seasonShown && Season.tintOf(seasonShown[i]) === Season.TINT.snow;
 function refreshSeason() {
@@ -84,7 +89,8 @@ function refreshSeason() {
   if (seasonFor === w && seasonKey === key) return;
   if (seasonFor !== w) {
     seasonFor = w;
-    seasonShown = null;
+    seasonShown = seasonPre.get(w) || null;
+    if (seasonShown) for (const o of roofSprites) roofLook(o);
   }
   seasonKey = key;
   const now = at !== null ? Season.normalLooks(w, at) : st && st.w === w ? Season.tileLooks(st) : null;
@@ -334,7 +340,7 @@ function gridPiece(cx, cy) {
     r1 = Math.min(w.ROWS - 1, Math.ceil(((cy + 1) * s - R) / (1.5 * R)));
   // The lines fade out over the last FADE rings of tiles toward the map's edge, as the sea goes on past it (page/setup clampCam).
   const FADE = 5,
-    ring = (x, y) => Math.min(FADE, Math.floor(Math.min(x, y, w.W - x, w.H - y) / (1.5 * R)));
+    ring = (x, y) => Math.min(FADE, Math.floor(Math.max(0, Grid.inside(w, x, y)) / (1.5 * R)));
   for (let f = 1; f <= FADE; f++) {
     let any = false;
     for (let row = r0; row <= r1; row++)

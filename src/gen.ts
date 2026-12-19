@@ -29,6 +29,8 @@ interface GenOptions {
   rows?: number;
   regionRadius?: number;
   landFrac?: number;
+  // the map's outline: 'rect' (the default) or 'hex', a hexagon holding the same land as the cols by rows rectangle (world/grid outline)
+  shape?: 'rect' | 'hex';
   lat?: number;
   // passes of erosion laid on the relief after the generator's own (the archipelago editor's Erosion buttons, page/editor)
   erosion?: { water?: number; wind?: number };
@@ -38,16 +40,53 @@ interface GenOptions {
   // the height model: 'noise', the generator's own relief (1.0 = 120 m), or 'provinces', plains, uplands and mountains (gen/relief,
   // 1.0 = 350 m)
   heightModel?: 'noise' | 'provinces';
+  // the sea band along the border, in hex widths (gen.ts BORDER.tiles when not given, none on a small map; 0: none)
+  border?: number;
   // the way the prevailing wind blows from, in compass degrees (0 north, 90 east); the seed's own when not given
   windFrom?: number;
 }
 // the height model of a world when the options name none (Kim, 17 Dec 2026: provinces)
 const HEIGHT_MODEL = 'provinces';
+// @tunable BORDER: the sea along the map's border (Kim, 19 Dec 2026): no land within `tiles` hex widths of the border (the rectangle's
+// edge or the hexagon's, world/grid inside), and the sea there at least `depth` metres deep from halfway out to the border, as if the
+// water past the border were deep sea. The sea floor is on the land's own scale (w.elev -1 is `metres` below the sea as +1 is `metres`
+// above it). The noise is lowered before the sea level is set, so the land mass stays the asked share and the coast bends away by the
+// terrain's own shape rather than along a straight line: by up to `lower` from `fade` hex widths further in, and by `sink` more across
+// the band; once the relief is shaped, the floor in the band is held under 0 at its inner edge, falling to -`depth` halfway out (borderCap).
+// A map under `from` tiles on its shorter side (the page's demo island, the tests' and tools' small islands) has no band: 8 tiles would
+// take most of it.
+const BORDER = { tiles: 8, depth: 30, fade: 6, lower: 0.15, sink: 0.5, from: 130 };
+// The border band of a world: dist(x, y), map units inside its outline (world/grid inside: the rectangle's edge or the hexagon's,
+// negative outside it); m, f: the band's and the fade's widths in map units (0 with no band: opt.border 0, or a small map, BORDER.from).
+type Band = { dist: (x: number, y: number) => number; m: number; f: number };
+function borderBand(o: { W: number; H: number; shape: 'rect' | 'hex' }, HW: number, opt: GenOptions): Band {
+  const small = Math.min(opt.cols || 280, opt.rows || 200) < BORDER.from,
+    tiles = opt.border !== undefined ? opt.border : small ? 0 : BORDER.tiles;
+  return { dist: (x, y) => Grid.inside(o, x, y), m: tiles * HW, f: tiles > 0 ? BORDER.fade * HW : 0 };
+}
+// The sea floor's cap at (x, y) in w.elev units (Infinity beyond the band): 0 at the band's inner edge, falling smoothly to
+// -depth/metres halfway out, and held there to the border and past it.
+function borderCap(b: Band, x: number, y: number, metres: number) {
+  const d = b.dist(x, y);
+  return d >= b.m ? Infinity : -(BORDER.depth / metres) * (1 - smooth(b.m / 2, b.m, d));
+}
+// How much the noise at (x, y) is lowered toward the border band b before the sea level is set (BORDER lower, sink).
+function bandLower(b: Band, x: number, y: number) {
+  if (b.m <= 0) return 0;
+  const d = b.dist(x, y);
+  return BORDER.lower * (1 - smooth(b.m, b.m + b.f, d)) + BORDER.sink * (1 - smooth(b.m / 2, b.m, d));
+}
+// Caps the coarse relief z in the border band b once it is shaped (borderCap).
+function capBand(z: Float32Array, g: { CW: number; CH: number; STEP: number }, b: Band, metres: number) {
+  for (let k = 0; k < g.CW * g.CH; k++)
+    z[k] = Math.min(z[k], borderCap(b, (k % g.CW) * g.STEP, ((k / g.CW) | 0) * g.STEP, metres));
+}
 // a hex patch of the regions that tile the world: its centre in axial coordinates, its tiles, its land tiles, and its label (land patches only)
 type Region = { cq: number; cr: number; tiles: number; land: number; label?: number };
 
 // The coarse relief's final shape, in place: in the provinces model its land's heights by province (gen/relief), then valleys cut and
-// basins ponded (gen/climate shape, with the model's erosion). Returns the metres w.he 1 stands for.
+// basins ponded (gen/climate shape, with the model's erosion), the whole kept off the map's border (BORDER). Returns the metres w.he 1
+// stands for, above the sea and below it.
 // @state w.heightModel,metres: 'noise' | 'provinces', number; the height model the world was raised by, and the metres w.he 1 stands for
 // @notstock w.heightModel, w.metres: the generated world
 function shapeRelief(
@@ -55,16 +94,18 @@ function shapeRelief(
   g: { CW: number; CH: number; STEP: number; S: number; HW: number },
   seed: number,
   opt: GenOptions,
+  band: Band,
 ) {
   const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces';
+  const metres = provinces ? M_gen_relief.RELIEF.metres : M_gen_climate.CLIMATE.metres;
   if (provinces) M_gen_relief.provinces(elev, g, seed);
   const how = provinces ? M_gen_relief.RELIEF : undefined;
-  const metres = provinces ? M_gen_relief.RELIEF.metres : M_gen_climate.CLIMATE.metres;
   M_gen_climate.shape(elev, g.CW, g.CH, opt.erosion, () => mulberry32(seed ^ 0xc11a7e), how, opt.windFrom, {
     layer: opt.airLayer,
     metres,
     stability: opt.stability,
   }); // the Wind passes follow the prevailing wind of the world's own air layer and stability
+  if (band.m > 0) capBand(elev, g, band, metres); // held off the border, which the noise was lowered toward (bandLower)
   return metres;
 }
 // What the biomes read for each land tile, hp: its height rank among the land tiles, or in the provinces model its height put on that
@@ -168,19 +209,41 @@ function regionCell(L: Lattice, aq: number, ar: number, fa: number, fb: number) 
   if (best === null) throw new Error(`no region of radius ${RR} covers tile (${aq}, ${ar})`);
   return best;
 }
+// The map's outline and grid (Kim, 19 Dec 2026): a rectangle of the asked cols by rows, or a hexagon on a taller grid with that
+// rectangle's area inside it (world/grid hexGrid). landShare: the asked rectangle's share of the grid, which the share of land is of,
+// so that a hexagon holds the same land mass as the rectangle.
+function outlineOf(opt: GenOptions, R: number) {
+  const shape: 'rect' | 'hex' = opt.shape === 'hex' ? 'hex' : 'rect',
+    asked = { cols: opt.cols || 280, rows: opt.rows || 200 },
+    grid = shape === 'hex' ? Grid.hexGrid(asked.cols, asked.rows, R) : asked,
+    area = (g: { cols: number; rows: number }) => (g.cols + 0.5) * (1.5 * (g.rows - 1) + 2);
+  return { shape, COLS: grid.cols, ROWS: grid.rows, landShare: area(asked) / area(grid) };
+}
+// How far map point x, y lies inside the outline, as a share of the map across (0 at the edge, 1/2 in the middle): the land falls
+// away toward the edge by it. The rectangle's is by its width across and its height down.
+function edgeShare(o: { W: number; H: number; shape: 'rect' | 'hex' }, x: number, y: number) {
+  if (o.shape === 'hex') return Grid.inside(o, x, y) / (2 * Grid.hexInner(o));
+  const nx = x / o.W,
+    ny = y / o.H;
+  return Math.min(nx, 1 - nx, ny, 1 - ny);
+}
+// The coarse relief h falls away toward the map's edge, by the share e inside it (edgeShare); outside a hexagon's outline it is open sea.
+function fallAway(h: number, e: number, shape: 'rect' | 'hex') {
+  const v = h * 0.9 - (1 - smooth(0.0, 0.17, e)) * 0.55;
+  return shape === 'hex' && e < 0 ? Math.min(v, -0.6) : v;
+}
 function* generate(seed: number, opt: GenOptions = {}) {
   // opt.cover: thresholds that replace COVER's for this world (the tests' probe islands keep the open island's, tests/lib/probe.js)
   const COVER = opt.cover ? { ...BASE_COVER, ...opt.cover } : BASE_COVER;
-  const Cover = M_gen_cover;
   const R = opt.R || 28,
-    COLS = opt.cols || 280,
-    ROWS = opt.rows || 200,
+    { shape, COLS, ROWS, landShare } = outlineOf(opt, R),
     RR = opt.regionRadius || 7;
   const HW = SQ3 * R,
     AP = (SQ3 / 2) * R;
   const W = Math.ceil(HW * (COLS + 0.5)),
     H = Math.ceil(1.5 * R * (ROWS - 1) + 2 * R);
-  const KS = W / 3264; // relative to the first prototype, for features tuned in map units
+  const KS = W / 3264, // relative to the first prototype, for features tuned in map units
+    band = borderBand({ W, H, shape }, HW, opt);
   const rand = mulberry32(seed);
   const n1 = makeSimplex(rand),
     n2 = makeSimplex(rand),
@@ -215,18 +278,16 @@ function* generate(seed: number, opt: GenOptions = {}) {
         f *= 2.03;
       }
       h /= t;
-      const nx = x / W,
-        ny = y / H,
-        e = Math.min(nx, 1 - nx, ny, 1 - ny);
+      const e = edgeShare({ W, H, shape }, x, y);
       const k = cy * CW + cx;
-      h0[k] = h * 0.9 - (1 - smooth(0.0, 0.17, e)) * 0.55;
+      h0[k] = fallAway(h, e, shape) - bandLower(band, x, y);
       wxa[k] = wx;
       wya[k] = wy;
     }
   }
   yield 0.3;
   const sorted = Float32Array.from(h0).sort();
-  const landFrac = opt.landFrac || 0.36;
+  const landFrac = (opt.landFrac || 0.36) * landShare;
   const sea = sorted[Math.floor((1 - landFrac) * CN)];
   const hf = new Float32Array(CN);
   let mx = -Infinity,
@@ -272,7 +333,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     elev[k] = v >= sea ? Math.pow((v - sea) / (mx - sea), 0.9) : -Math.pow((sea - v) / (sea - mn), 0.7);
   }
   const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces',
-    metres = shapeRelief(elev, { CW, CH, STEP, S: H, HW }, seed, opt);
+    metres = shapeRelief(elev, { CW, CH, STEP, S: H, HW }, seed, opt, band);
   const moist = new Float32Array(CN),
     macro = new Float32Array(CN);
   for (let cy = 0; cy < CH; cy++) {
@@ -304,7 +365,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
       let s = 2 * csample(elev, hx[i], hy[i]);
       for (let d = 0, a = Math.PI / 6; d < 6; d++, a += Math.PI / 3)
         s += csample(elev, hx[i] + Math.cos(a) * R * 0.6, hy[i] + Math.sin(a) * R * 0.6);
-      he[i] = s / 8;
+      he[i] = Math.min(s / 8, borderCap(band, hx[i], hy[i], metres)); // no land tile in the border band (BORDER)
       const u = hx[i] / S,
         v = hy[i] / S;
       hm[i] = csample(moist, hx[i], hy[i]) + 0.14 * fbm(n4, u * 30 + 5, v * 30 - 9, 2);
@@ -329,7 +390,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
         if (water[j] === water[i]) same++;
       }
     }
-    if (tot === 6 && same === 0) {
+    if (tot === 6 && same === 0 && !(water[i] && band.dist(hx[i], hy[i]) < band.m)) {
       water[i] = 1 - water[i];
       he[i] = water[i] ? -0.01 : 0.01;
     }
@@ -376,7 +437,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
   for (let i = 0; i < N; i++) if (!water[i]) landIdx.push(i);
   // moisture, noise so far, is dealt out again by the rain of the seed's wind (gen/climate)
   const air = { layer: opt.airLayer, metres, windFrom: opt.windFrom, stability: opt.stability }; // the wind's options (gen/climate tiles)
-  const climate = M_gen_climate.tiles(
+  const { drain, ...climate } = M_gen_climate.tiles(
     { elev, CW, CH, csample, hx, hy, hm, N, land: landIdx, HW, STEP, ...air },
     mulberry32(seed ^ 0xc11a7e),
   );
@@ -393,7 +454,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     treesMax = new Uint8Array(N);
   for (let i = 0; i < N; i++) {
     if (biome[i] !== B.FOREST && biome[i] !== B.PINE) continue;
-    trees[i] = treesMax[i] = Cover.fullTrees(seed, i, biome[i]);
+    trees[i] = treesMax[i] = M_gen_cover.fullTrees(seed, i, biome[i]);
   }
 
   // ---- stones: every meadow tile has at least 30; up to +100 more next to hills, fading to nothing beyond 2 tiles ----
@@ -418,9 +479,9 @@ function* generate(seed: number, opt: GenOptions = {}) {
   }
   for (let i = 0; i < N; i++) {
     if (biome[i] !== B.MEADOW) continue;
-    stones[i] = Cover.meadowStones(seed, i, csample(macro, hx[i], hy[i]), hillDist[i]);
+    stones[i] = M_gen_cover.meadowStones(seed, i, csample(macro, hx[i], hy[i]), hillDist[i]);
   }
-  const rivers = M_gen_rivers.trace({ N, nb, he, hm, water, ocean, soil }, mulberry32(seed ^ 0x2177e5));
+  const rivers = M_gen_rivers.lay({ N, nb, he, water, ocean, soil, R, COLS, ROWS, AP, CW, STEP, drain }, seed);
 
   // ---- regions: hexagonal patches of radius RR (3RR(RR+1)+1 tiles) that tile the plane exactly ----
   const v1q = RR + 1,
@@ -461,14 +522,16 @@ function* generate(seed: number, opt: GenOptions = {}) {
   const ground = M_gen_geology.lay({ N, nb, hx, hy, hp, hm, water, biome, river: rivers.river, W, H, R, seed });
   // @state w.seed,name: number, string; the generator seed and the map's name
   // @notstock w.seed, w.name: the generated world
+  // @state w.shape: 'rect' | 'hex'; the map's outline (world/grid inside): a hexagon's tiles outside it are open sea
+  // @notstock w.shape: the generated world
   // @state w.R,COLS,ROWS,RR: numbers; hex circumradius (map units), grid columns, grid rows, region radius (tiles)
   // @notstock w.R, w.COLS, w.ROWS, w.RR: the generated world
   // @state w.W,H,HW,AP: numbers; map width and height, hex width and hex apothem (map units)
   // @notstock w.W, w.H, w.HW, w.AP: the generated world
   // @state w.N,STEP,CW,CH,KS: numbers; tile count COLS*ROWS, coarse-grid step (map units), coarse grid size, scale vs the first prototype
   // @notstock w.N, w.STEP, w.CW, w.CH, w.KS: the generated world
-  // @state w.elev,macro: Float32Array per coarse cell (CW*CH); elevation (<0 sea floor, 0..1 land), tint (the map's colours, the light
-  //   of the relief and the distance to the land are the page's paint, draw/paint, VB-1504)
+  // @state w.elev,macro: Float32Array per coarse cell (CW*CH); elevation, 0..1 land and -1..0 sea floor on one scale (w.metres a unit,
+  //   up or down), tint (the map's colours, the light of the relief and the distance to the land are the page's paint, draw/paint, VB-1504)
   // @notstock w.elev, w.macro: the generated world
   // @state w.hx,hy: Float32Array per tile; tile centre in map units
   // @notstock w.hx, w.hy: the generated world
@@ -500,6 +563,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     heightModel: provinces ? 'provinces' : 'noise',
     metres,
     name,
+    shape,
     R,
     COLS,
     ROWS,
