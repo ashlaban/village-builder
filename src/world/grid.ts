@@ -156,7 +156,44 @@ function csample(w: Pick<World, 'STEP' | 'CW' | 'CH'>, arr: Float32Array, x: num
 }
 
 export type { Spot };
+
+// The map's outline (Kim, 19 Dec 2026: a world may be a hexagon or a rectangle, of the same land). A hexagon stands flat-topped in the
+// middle of the W by H map, as tall as the map; the rectangle is the map itself. The tiles stay in their rectangle either way: those
+// outside the hexagon are open sea.
+type Outline = Pick<World, 'W' | 'H'> & { shape?: 'rect' | 'hex' };
+// The hexagon's inner radius: from its middle to the middle of a side, in map units.
+const hexInner = (w: Outline) => (Math.min(w.W / 2, w.H / SQ3) * SQ3) / 2;
+// How far map point x, y lies inside the outline, in map units; negative outside it.
+function inside(w: Outline, x: number, y: number) {
+  if (w.shape !== 'hex') return Math.min(x, y, w.W - x, w.H - y);
+  const dx = Math.abs(x - w.W / 2),
+    dy = Math.abs(y - w.H / 2);
+  return hexInner(w) - Math.max(dy, (dx * SQ3) / 2 + dy / 2);
+}
+// Map point x, y if it is inside the outline, else the outline's point on the way from it to the map's middle.
+function within(w: Outline, x: number, y: number): [number, number] {
+  if (w.shape !== 'hex') return [Math.min(Math.max(x, 0), w.W), Math.min(Math.max(y, 0), w.H)];
+  const dx = x - w.W / 2,
+    dy = y - w.H / 2,
+    reach = Math.max(Math.abs(dy), (Math.abs(dx) * SQ3) / 2 + Math.abs(dy) / 2),
+    f = reach > hexInner(w) ? hexInner(w) / reach : 1;
+  return [w.W / 2 + dx * f, w.H / 2 + dy * f];
+}
+// The grid a hexagon world is generated on for a rectangle of cols by rows: as tall as it is wide, with the rectangle's area inside the
+// hexagon, so that the same share of land is the same land mass. Tile spacing R as the generator's.
+function hexGrid(cols: number, rows: number, R = 28) {
+  const HW = SQ3 * R,
+    area = HW * (cols + 0.5) * (1.5 * R * (rows - 1) + 2 * R),
+    H = Math.sqrt((2 * area) / SQ3),
+    W = (2 * H) / SQ3;
+  return { cols: Math.ceil(W / HW - 0.5), rows: Math.ceil((H - 2 * R) / (1.5 * R)) + 1 };
+}
+
 export {
+  hexInner,
+  inside,
+  within,
+  hexGrid,
   NX,
   NY,
   DIR_EVEN,

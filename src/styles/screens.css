@@ -522,6 +522,35 @@ body.brushing #stage {
 .editor .ed-ghost button {
   border-color: var(--ink2);
 }
+/* the plain sea over the stage until the editor's own world is shown (page/editor edSeaEcho): the open sea's colour (page/setup) */
+.editor > .ed-sea {
+  inset: 0;
+  background: #446c82;
+}
+/* the label of a generation under way (page/editor edBusy): in the middle of the screen, over the panels; the map is not held by it */
+.editor > .ed-busy {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  pointer-events: none;
+  width: min(320px, calc(100% - 48px));
+  padding: 14px 18px 16px;
+  border: var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink2);
+  box-shadow: var(--lift);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+  font: 700 17px/1.2 var(--body);
+}
+.ed-busy .ed-bar {
+  height: 10px;
+  border-radius: 5px;
+}
 .ed-bar {
   height: 8px;
   border-radius: 4px;
@@ -535,6 +564,52 @@ body.brushing #stage {
   width: 0;
   background: var(--ink2);
 }
+/* placing folds the open panel to its head, so the land shows (Kim, 19 Dec 2026): only the head stays, with the tool's name, and Place
+   and Cancel or a message for the ghost; the head unfolds it */
+.editor .ed-fold {
+  margin-left: auto;
+  flex: none;
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.editor .ed-fold:hover {
+  border-color: var(--ink2);
+}
+body:not(.brushing) .ed-fold {
+  visibility: hidden;
+}
+.editor.folded .ed-fold .ico {
+  transform: rotate(180deg);
+}
+.editor.folded .editor-side {
+  width: 300px;
+  max-width: calc(100% - var(--ed-left) - var(--ed-right));
+}
+.editor.folded .editor-side .ed-head {
+  cursor: pointer;
+  padding-bottom: 10px;
+}
+/* only the name stays (Kim, 19 Dec 2026), and what a ghost needs (.ed-held: its Place and Cancel, or why it finds no room) */
+.editor.folded .editor-side :is(.editor-foot, .ed-sec:not(:has(.ed-held)), .ed-sec > :not(.ed-held)) {
+  display: none !important;
+}
+.editor.folded .editor-side .editor-body {
+  padding: 0 14px;
+}
+.editor.folded .editor-side .ed-held {
+  margin-bottom: 10px;
+}
+.editor.folded .editor-side .ed-sec {
+  padding: 0;
+  border: 0;
+}
+.editor.folded .editor-side .ed-row {
+  border-bottom: 0;
+}
 /* a phone: the tools take a second row under the corners, and the panel the width under them */
 @media (max-width: 560px) {
   .ed-tools {
@@ -547,6 +622,18 @@ body.brushing #stage {
   .editor-side {
     right: var(--ed-right);
     width: auto;
+  }
+  /* folded, the panel's head sits at the foot of the screen, by the thumb, beside the lens corner (Kim, 19 Dec 2026) */
+  .editor.folded .editor-side {
+    top: auto;
+    bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    right: calc(var(--ed-right) + 64px);
+    width: auto;
+  }
+  .editor.folded .editor-side::before {
+    display: none;
+  }
+  .editor-side {
     max-height: calc(100% - 132px - var(--ed-top) - 64px);
   }
 }

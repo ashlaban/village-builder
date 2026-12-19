@@ -21,8 +21,11 @@ type Ctx = CanvasRenderingContext2D;
 type RowLooks = Uint8Array | null;
 
 // ---- drawing: each river tile holds a line from the joint upstream, past a bend near its centre, to the joint downstream ----
-// Width of the river through tile i, in map units: a brook at its source, at most three quarters of a hex wide.
-const width = (w: World, i: number) => Math.min(0.75 * w.HW, 2.5 + 0.9 * Math.sqrt(w.river[i]));
+// Width of the river through tile i, in map units: a brook at its source, at most three quarters of a hex wide; with the root of the
+// catchment, 8 where a brook ends (world/rivers KIND.brook) and 16 where a stream does (KIND.stream), the names' drawn widths at R = 28.
+const WIDE = 8 / (Math.sqrt(KIND.stream) - Math.sqrt(KIND.brook));
+const width = (w: World, i: number) =>
+  Math.min(0.75 * w.HW, 8 + WIDE * (Math.sqrt(w.river[i]) - Math.sqrt(KIND.brook)));
 // Where the river bends in tile i: near the centre on land (a fixed offset by tile, up to 0.2 R), the centre on water.
 function bend(w: World, i: number): Vec2 {
   if (w.water[i]) return [w.hx[i], w.hy[i]];
@@ -246,7 +249,7 @@ function chevrons(ctx: Ctx, all: Line[]) {
 // Fords at the two closest zooms: a riffle of pale gravel across the main course at the middle of the tile, and stepping stones on it.
 function crossings(w: World, ctx: Ctx, all: Line[]) {
   for (const pts of all) {
-    if (pts.trib || w.crossing[pts.tile] !== 1) continue;
+    if (pts.trib || w.crossing[pts.tile] !== 1 || w.river[pts.tile] < KIND.brook) continue; // a brook is waded anywhere: no mark
     const p = pts[5],
       o = pts[4],
       q = pts[6],

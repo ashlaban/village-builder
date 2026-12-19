@@ -52,7 +52,6 @@
     <div class="ground-key band-key panel" id="woodlandKey" role="group" aria-label="Key to woodland" hidden></div>
     <div class="ground-key band-key panel" id="biomemapKey" role="group" aria-label="Key to biomes" hidden></div>
     <div class="ground-key band-key panel" id="edbasinsKey" role="group" aria-label="Key to basins" hidden></div>
-    <div class="ground-key band-key panel" id="edcoarseKey" role="group" aria-label="Key to coarse basins" hidden></div>
     <div class="ground-key band-key panel" id="edheightKey" role="group" aria-label="Key to height" hidden></div>
     <div class="ground-key band-key panel" id="edwindKey" role="group" aria-label="Key to wind" hidden></div>
     <div class="ground-key band-key panel" id="edpressKey" role="group" aria-label="Key to air pressure" hidden></div>
@@ -179,6 +178,9 @@
      a tap on (i). Undo, Redo, Play and Main menu are squares at the top right. Regenerate raises the land again from the parameters; Play
      starts a game on the world as it is shown. -->
 <div class="editor" id="editor" hidden>
+  <div class="ed-sea" id="edSea" hidden></div>
+  <!-- the land being generated: a label in the middle of the screen over the stage, the first time and on Regenerate (Kim, 19 Dec 2026) -->
+  <div class="ed-busy" id="edBar" role="status" hidden><span>Generating the archipelago</span><div class="ed-bar"><i id="edBarFill"></i></div></div>
   <div class="ed-tools" id="edTools" role="group" aria-label="Editor tools">
     <button type="button" data-tool="gen" data-icon="edgen" aria-pressed="true" aria-controls="edGen" aria-label="Generation" title="Generation"></button>
     <button type="button" data-tool="terrain" data-icon="edterrain" aria-pressed="false" aria-controls="edTerrain" aria-label="Terrain" title="Terrain"></button>
@@ -207,6 +209,9 @@
           <label class="ed-row">Columns<input id="edCols" type="number" min="40" max="400" step="1" required></label>
           <label class="ed-row">Rows<input id="edRows" type="number" min="30" max="300" step="1" required></label>
         </div>
+        <label class="ed-row" data-icon="mapshape">Shape<select id="edShape" aria-label="Map shape">
+          <option value="rect">Rectangle</option><option value="hex">Hexagon</option>
+        </select></label>
         <p class="ed-sub" id="edSizeNote"></p>
         <label class="ed-row ed-range" data-icon="landsea"><span>Land<output id="edLandOut" for="edLand"></output></span>
           <input id="edLand" type="range" min="15" max="60" step="1"></label>
@@ -242,12 +247,11 @@
     </div>
     <div class="editor-foot">
       <p class="ed-sub" id="edState" aria-live="polite"></p>
-      <div class="ed-bar" id="edBar" hidden><i id="edBarFill"></i></div>
       <div class="ed-ibar"><button type="button" id="edReset" data-icon="reset" aria-label="Defaults" title="Defaults"></button><button class="primary" id="edGo" type="submit">Regenerate</button><button type="button" class="ed-info" data-icon="info" aria-pressed="false" aria-label="Explain" title="Explain"></button></div>
     </div>
   </form>
   <section class="panel editor-side" id="edTerrain" aria-labelledby="edTerrainTitle" hidden>
-    <header class="ed-head"><h2 id="edTerrainTitle" class="head">Terrain</h2><span class="ed-chip" id="edBrushName"></span></header>
+    <header class="ed-head"><h2 id="edTerrainTitle" class="head">Terrain</h2><span class="ed-chip" id="edBrushName"></span><button type="button" class="ed-fold" data-icon="chevron" aria-expanded="true" aria-label="Fold the panel away" title="Fold away"></button></header>
     <div class="editor-body">
       <section class="ed-sec" aria-label="Brush">
         <div class="ed-brushes ed-grid" id="edBrushes" role="group" aria-label="Brush"></div>
@@ -268,7 +272,7 @@
     </div>
   </section>
   <section class="panel editor-side" id="edSettle" aria-labelledby="edSettleTitle" hidden>
-    <header class="ed-head"><h2 id="edSettleTitle" class="head">Settlement</h2><span class="ed-chip" id="edPlaceName"></span></header>
+    <header class="ed-head"><h2 id="edSettleTitle" class="head">Settlement</h2><span class="ed-chip" id="edPlaceName"></span><button type="button" class="ed-fold" data-icon="chevron" aria-expanded="true" aria-label="Fold the panel away" title="Fold away"></button></header>
     <div class="editor-body">
       <section class="ed-sec" aria-label="Settled by">
         <label class="ed-row" data-icon="family">Settlers<select id="edSettled" aria-label="Settled by"></select></label>
@@ -300,9 +304,9 @@
             <option value="servant">A servant</option></select></label>
         </div>
         <p class="hint" id="edPlaceNote"></p>
-        <div class="ed-ibar ed-ghost" id="edGhostRow" hidden><button type="button" class="primary" id="edGhostPlace">Place</button>
+        <div class="ed-ibar ed-ghost ed-held" id="edGhostRow" hidden><button type="button" class="primary" id="edGhostPlace">Place</button>
           <button type="button" id="edGhostCancel">Cancel</button></div>
-        <p class="err" id="edPlaceMsg" role="alert" hidden></p>
+        <p class="err ed-held" id="edPlaceMsg" role="alert" hidden></p>
       </section>
       <section class="ed-sec" id="edPlacedBox" aria-label="Placed" hidden>
         <h3 data-icon="edsettle">Placed</h3>

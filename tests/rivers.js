@@ -8,6 +8,7 @@ const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim,
   Rv = VB['gen/rivers'],
+  C = VB['gen/climate'],
   Dr = VB['draw/rivers'],
   Flow = VB['world/rivers'];
 const { RIVER, GROUND, fertility, byRiver } = VB['sim/crops'],
@@ -89,13 +90,14 @@ for (const seed of EXT ? [7, 42] : [11, 13]) {
   }
   check(sources.length >= (EXT ? 10 : 1), `seed ${seed}: only ${sources.length} river sources`);
   // by drainage basin (VB-342): the mouth of the map's largest catchment is a river's, and it carries that catchment
-  const { down, order } = Rv.drainage(w),
-    acc = new Float64Array(w.N);
-  for (const i of order) acc[i] = w.water[i] ? 1 : 0.5 + w.hm[i];
-  for (let k = order.length - 1; k >= 0; k--) {
-    const i = order[k];
-    if (!w.ocean[down[i]]) acc[down[i]] += acc[i];
-  }
+  // the world's one drainage (gen/climate drain), as the tiles read it (gen/rivers tileDrain; Kim, 19 Dec 2026)
+  const raw = C.rainfall(w.elev, w.CW, w.CH, w.wind),
+    { down, order, acc } = Rv.tileDrain(
+      w,
+      { ...C.drain(w.elev, w.CW, w.CH, raw), mean: C.landMean(raw, w.elev) },
+      w.CW,
+      w.STEP,
+    );
   let mouth = -1;
   for (const i of order) if (!w.water[i] && w.ocean[down[i]] && (mouth < 0 || acc[i] > acc[mouth])) mouth = i;
   check(
@@ -131,6 +133,7 @@ for (const seed of EXT ? [7, 42] : [11, 13]) {
         w.river[i] && !w.water[i] && w.crossing[i] === 1,
         `seed ${seed}: crossing ${w.crossing[i]} at tile ${i}, river ${w.river[i]}`,
       );
+      if (w.river[i] < Flow.KIND.brook) continue; // a brook is waded anywhere (Kim, 19 Dec 2026)
       const dry = [0, 1, 2, 3, 4, 5].map((k) => {
         const j = w.nb[i * 6 + k];
         return j >= 0 && !w.water[j] && !w.river[j];
@@ -237,20 +240,6 @@ for (const seed of EXT ? [7, 42] : [11, 13]) {
       }
     }
   }
-}
-// A course through a lake keeps to the water: a beach below the lake's spill level is no shortcut out of the lake and back in.
-// Tiles: 0 sea, 1 the outlet, 2, 4 and 5 one lake, 3 a low beach between the outlet and lake tile 4 (Kim, 15 Dec: odd rivers on the
-// shores of large lakes, Founders medium seed 951576).
-{
-  const links = [[1], [0, 2, 3], [1, 5], [1, 4], [3, 5], [2, 4]],
-    nb = new Int32Array(36).fill(-1);
-  links.forEach((js, i) => js.forEach((j, k) => (nb[i * 6 + k] = j)));
-  const he = Float64Array.from([-1, 0.1, -0.1, 0.01, -0.1, -0.1]),
-    water = Uint8Array.from([1, 0, 1, 0, 1, 1]),
-    ocean = Uint8Array.from([1, 0, 0, 0, 0, 0]);
-  const { down } = Rv.drainage({ N: 6, nb, he, water, ocean });
-  check(down[4] === 5, `lake tile 4 drains to ${down[4]}, not through the lake (5)`);
-  check(down[3] === 1 || down[3] === 4, `the beach drains to ${down[3]}`);
 }
 if (EXT) check(lakeCourses > 0, 'no river runs through a lake at seeds 7 and 42');
 check(watered > 0, 'no field is watered by a river');

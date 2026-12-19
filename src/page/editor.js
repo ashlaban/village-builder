@@ -11,6 +11,7 @@ const ED = {
   air: VB['gen/climate'].CLIMATE.layer,
   stab: VB['gen/climate'].CLIMATE.stability,
   height: 'provinces',
+  shape: 'rect',
   windFrom: '',
   start: Sim.SHOWN_DOY / 4,
   cols: [40, 400],
@@ -50,6 +51,8 @@ const edAir = () => /** @type {HTMLInputElement} */ ($('edAir'));
 const edStab = () => /** @type {HTMLInputElement} */ ($('edStab'));
 // the Height model choice (gen/relief)
 const edHeight = () => /** @type {HTMLSelectElement} */ ($('edHeight'));
+// the map's outline: 'rect' or 'hex', a hexagon holding the same land (world/grid hexGrid)
+const edShape = () => /** @type {HTMLSelectElement} */ ($('edShape'));
 // the wind's direction: '' for the seed's own, else the compass bearing it blows from (gen/climate wind)
 const edWindFrom = () => /** @type {HTMLSelectElement} */ ($('edWindFrom'));
 const editorOpen = () => !$('editor').hidden;
@@ -68,6 +71,7 @@ function edFill(p) {
   edAir().value = String(p.air);
   edStab().value = String(p.stab || ED.stab);
   edHeight().value = p.height || ED.height;
+  edShape().value = p.shape || ED.shape;
   edWindFrom().value = p.windFrom || '';
   edEcho();
 }
@@ -83,6 +87,7 @@ function edRead() {
     air: Number(edAir().value),
     stab: Number(edStab().value),
     height: edHeight().value,
+    shape: edShape().value,
     windFrom: edWindFrom().value,
     water: 0,
     wind: 0,
@@ -91,7 +96,7 @@ function edRead() {
 const edSame = (a, b) =>
   !!a &&
   !!b &&
-  ['seed', 'cols', 'rows', 'land', 'region', 'air', 'stab', 'height', 'windFrom'].every((k) => a[k] === b[k]);
+  ['seed', 'cols', 'rows', 'shape', 'land', 'region', 'air', 'stab', 'height', 'windFrom'].every((k) => a[k] === b[k]);
 // the same land: the same parameters, and the same passes of erosion laid on it (the Terrain tool's Erosion)
 const edSameLand = (a, b) => edSame(a, b) && (a.water || 0) === (b.water || 0) && (a.wind || 0) === (b.wind || 0);
 // The read-outs beside the controls, and whether the form still shows the world on the stage.
@@ -103,7 +108,12 @@ function edEcho() {
   $('edAirOut').textContent = `${edAir().value} m`;
   $('edStabOut').textContent = edStab().value;
   $('edRegionOut').textContent = `${rr} tiles, ${3 * rr * (rr + 1) + 1} a region`;
-  $('edSizeNote').textContent = cols > 0 && rows > 0 ? `${(cols * rows).toLocaleString('en')} tiles` : '';
+  const hex = edShape().value === 'hex' && cols > 0 && rows > 0 ? VB['world/grid'].hexGrid(cols, rows) : null;
+  $('edSizeNote').textContent = !(cols > 0 && rows > 0)
+    ? ''
+    : hex
+      ? `a hexagon of ${(cols * rows).toLocaleString('en')} tiles, on a ${hex.cols} × ${hex.rows} grid`
+      : `${(cols * rows).toLocaleString('en')} tiles`;
   if (!edit || edit.busy) return;
   const p = edRead(),
     changed = edit.p && !edSame(p, edit.p);
@@ -196,13 +206,22 @@ async function edShow(whole) {
     vel.x = vel.y = 0;
   }
   edFacts();
+  await frame(); // the sea lifts once the stage has been drawn from the new camera, not on the last picture of the world before
+  await frame();
+  edSeaEcho();
 }
+// Until the editor's own world is on the stage, the stage is covered by the plain sea (Kim, 19 Dec 2026): what is behind (the main
+// menu's island, or a game kept aside) is not the editor's land, and showed while the first archipelago was generated.
+const edSeaEcho = () => {
+  $('edSea').hidden = !!edit && !!edit.wd && w === edit.wd;
+};
 // `again`: the parameters of the world a game dropped, raised as it was, whatever the form says now.
+// true when the raise has begun (not refused, nor asked again)
 function edRaise(again) {
   const p = again || edRead();
   if (!p || !edit || edit.busy) {
     $('edGen').reportValidity();
-    return;
+    return false;
   }
   if (!again && edit.cover.size + edit.deposit.size + edit.landmark.size + edit.places.length && !edit.armed) {
     // what was made by hand would be lost: asked once more
@@ -210,7 +229,7 @@ function edRaise(again) {
     $('edGo').textContent = 'Regenerate, and clear what is painted and placed';
     $('edState').textContent = 'Regenerating clears what you painted and placed on this land.';
     $('edState').classList.add('changed');
-    return;
+    return false;
   }
   $('edMsg').hidden = true;
   if (!again) edBegin(); // Regenerate is one step to undo; raised again (Undo, Clear painted, after a game) the step is its caller's
@@ -227,6 +246,7 @@ function edRaise(again) {
         airLayer: p.air,
         stability: p.stab,
         heightModel: p.height,
+        shape: p.shape || ED.shape,
         windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
         erosion: { water: p.water || 0, wind: p.wind || 0 },
       };
@@ -244,6 +264,7 @@ function edRaise(again) {
       }
       const kept = VB['gen/cover'].keep(wd),
         sim = edLay(wd, kept, p.seed);
+      seasonBefore(wd, Season.normalLooks(wd, edWeek() * 4 * Sim.DAY + 6)); // painted in the start date's look (edStartT)
       const painted = await paintOverview(wd, (x) => {
         $('edBarFill').style.width = `${(60 + x * 40).toFixed(1)}%`;
       });
@@ -266,6 +287,7 @@ function edRaise(again) {
     }
     if (edit) edBusy(false);
   });
+  return true;
 }
 // The tools: one panel open at a time, under the tools; the open tool's button pressed again puts its panel away.
 const ED_TOOLS = { gen: 'edGen', terrain: 'edTerrain', settle: 'edSettle' };
@@ -318,12 +340,14 @@ function openEditor(msg) {
         air: ED.air,
         stab: ED.stab,
         height: ED.height,
+        shape: ED.shape,
         windFrom: ED.windFrom,
       });
   }
   edHoldBrush();
   edPaintedEcho();
   edSettleEcho();
+  edSeaEcho();
   if (!edit.wd) edRaise(edit.p);
   else if (w !== edit.wd) onStage(() => (editorOpen() && edit && edit.wd ? edShow(true) : null));
   $('edPlay').focus({ preventScroll: true });
@@ -343,6 +367,7 @@ function edPlay() {
     airLayer: p.air,
     stability: p.stab,
     heightModel: p.height,
+    shape: p.shape || ED.shape,
     windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
     apply: edApply,
     places: edManual() ? edit.places.map((x) => ({ ...x })) : null,
@@ -560,6 +585,26 @@ function edBrushList() {
   const r = Number($('edBrushSize').value);
   $('edBrushOut').textContent = r ? `${2 * r + 1} tiles` : '1 tile';
 }
+// Placing folds the panel (Kim, 19 Dec 2026): a brush or a place chosen folds the open panel to its head (the tool's name, and Place and
+// Cancel when a ghost stands), so the land is seen while laying; the head, the fold button or the tool's square unfolds it, and putting the
+// tool down (Look around, Esc) opens it again to choose.
+let edFold = false;
+const edFolded = () => $('editor').classList.contains('folded');
+function edFoldEcho() {
+  const on = edFold && !!mapBrush;
+  $('editor').classList.toggle('folded', on);
+  for (const b of document.querySelectorAll('#editor .ed-fold')) {
+    b.setAttribute('aria-expanded', String(!on));
+    b.setAttribute('aria-label', on ? 'Unfold the panel' : 'Fold the panel away');
+    b.setAttribute('title', on ? 'Unfold' : 'Fold away');
+  }
+}
+for (const h of document.querySelectorAll('#editor .ed-head'))
+  h.addEventListener('click', (e) => {
+    if (!mapBrush || (!edFolded() && !(e.target instanceof Element && e.target.closest('.ed-fold')))) return;
+    edFold = !edFolded();
+    edFoldEcho();
+  });
 // The brush takes the map's drags only while the Terrain tool is open in the editor; a deposit brush shows the ground as the Ground
 // overlay does (page/ground), where no run means every deposit is seen.
 function edHoldBrush() {
@@ -569,6 +614,8 @@ function edHoldBrush() {
   mapBrush = held ? edStroke : placing ? edPlaceAt : null;
   if (!placing) edGhostDrop(); // a ghost stands only while its place tool is held
   document.body.classList.toggle('brushing', !!held || !!placing);
+  if (!held && !placing) edFold = false; // with nothing held there is nothing to place: the panel stands open to choose
+  edFoldEcho();
   L.ground.visible = ground || groundOn;
   if (ground) {
     groundFor = null;
@@ -704,7 +751,7 @@ $('landEdit').addEventListener('click', () => openEditor());
 $('edMenu').addEventListener('click', () => closeEditor());
 $('edGen').addEventListener('submit', (e) => {
   e.preventDefault();
-  edRaise();
+  if (edRaise() && edTool === 'gen') edOpenTool(null); // Regenerate closes its panel, so the new land shows (Kim, 19 Dec 2026)
 });
 $('edGen').addEventListener('input', (e) => {
   if (e.target.id === 'edSize' && SIZES[e.target.value]) [$('edCols').value, $('edRows').value] = SIZES[e.target.value];
@@ -726,6 +773,7 @@ $('edReset').addEventListener('click', () => {
     air: ED.air,
     stab: ED.stab,
     height: ED.height,
+    shape: ED.shape,
     windFrom: ED.windFrom,
   });
   edSetWeek(ED.start);
@@ -738,7 +786,10 @@ $('edRedo').addEventListener('click', () => edStep(false));
 $('landEdBack').addEventListener('click', () => openEditor());
 $('edTools').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tool]');
-  if (b) edOpenTool(b.dataset.tool === edTool ? null : b.dataset.tool);
+  if (!b) return;
+  // the open tool's square unfolds its folded panel first; pressed on an unfolded panel it puts the tool away
+  if (b.dataset.tool === edTool && edFolded()) ((edFold = false), edHoldBrush());
+  else edOpenTool(b.dataset.tool === edTool ? null : b.dataset.tool);
 });
 $('edBrushes').addEventListener('click', (e) => {
   const b = e.target.closest('button');
@@ -753,6 +804,7 @@ $('edBrushes').addEventListener('click', (e) => {
         : b.dataset.landmark !== undefined
           ? { landmark: Number(b.dataset.landmark) }
           : null;
+  edFold = !!edBrush;
   edHoldBrush();
 });
 $('edBrushSize').addEventListener('input', edBrushList);
