@@ -37,7 +37,7 @@ interface GenOptions {
   // the height model: 'noise', the generator's own relief (1.0 = 120 m), or 'provinces', plains, uplands and mountains (gen/relief,
   // 1.0 = 350 m)
   heightModel?: 'noise' | 'provinces';
-  // the sea band along the border, in hex widths (gen.ts BORDER.tiles when not given; 0: none, as the tests' small probe islands)
+  // the sea band along the border, in hex widths (gen.ts BORDER.tiles when not given, none on a small map; 0: none)
   border?: number;
   // the way the prevailing wind blows from, in compass degrees (0 north, 90 east); the seed's own when not given
   windFrom?: number;
@@ -49,12 +49,15 @@ const HEIGHT_MODEL = 'provinces';
 // scale (w.elev -1 is `metres` below the sea as +1 is `metres` above it). From `fade` hex widths further in, the terrain is lowered by up
 // to `lower` (w.elev units) toward the band, so the coast bends away from the border by the terrain's own shape rather than along a
 // straight line; inside the band the floor is held at or below a slope from 0 at its inner edge down to -`depth` halfway out (borderCap).
-const BORDER = { tiles: 8, depth: 30, fade: 6, lower: 0.25 };
+// A map under `from` tiles on its shorter side (the page's demo island, the tests' and tools' small islands) has no band: 8 tiles would
+// take most of it.
+const BORDER = { tiles: 8, depth: 30, fade: 6, lower: 0.25, from: 130 };
 // The border band of a world: dist(x, y), map units from the border (negative outside it); m, f: the band's and the fade's widths in map
-// units (0 when opt.border is 0: no band, as the tests' small probe islands).
+// units (0 with no band: opt.border 0, or a small map, BORDER.from).
 type Band = { dist: (x: number, y: number) => number; m: number; f: number };
 function borderBand(W: number, H: number, HW: number, opt: GenOptions): Band {
-  const tiles = opt.border === undefined ? BORDER.tiles : opt.border;
+  const small = Math.min(opt.cols || 280, opt.rows || 200) < BORDER.from,
+    tiles = opt.border !== undefined ? opt.border : small ? 0 : BORDER.tiles;
   return { dist: (x, y) => Math.min(x, W - x, y, H - y), m: tiles * HW, f: tiles > 0 ? BORDER.fade * HW : 0 };
 }
 // The sea floor's cap at (x, y) in w.elev units (Infinity beyond the band): 0 at the band's inner edge, falling smoothly to

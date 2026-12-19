@@ -45,7 +45,6 @@ const generate = (seed = 7, size = SMALL) => {
       cols: size.cols,
       rows: size.rows,
       heightModel: size.heightModel || 'noise',
-      border: 0, // no sea band along the border (gen.ts BORDER): it would take most of an island this small
       ...(cover ? { cover } : {}),
     });
     let r;
