@@ -14,7 +14,7 @@ import { emit } from './events.ts';
 import { targetOf, taskAt } from './steps.ts';
 import { heldFarms } from './ownership.ts';
 import { log, atFarm } from './records.ts';
-import { sowOpen, frostExpected, frostSeen } from './weather.ts';
+import { sowOpen, frostExpected, frostSeen, ripeExpected } from './weather.ts';
 import { onProject, landProject } from './projects.ts';
 import { workStake } from './claims.ts';
 import { scrubHours, SPREAD } from './spread.ts';
@@ -861,8 +861,9 @@ const plant: GoalKind = {
     return why ? ['sowing', why] : null;
   },
 };
-// The day a field's crop is expected ripe: its sowing and the crop's days to ripen (the year's weather, a draw, not reckoned).
-const ripeDay = (fd: Field) => (fd.sown ?? 0) + (CROPS[fd.crop].ripe ?? NaN);
+// The day a field's crop is expected ripe: its sowing and the degree-days of its tile's normal year (sim/weather ripeExpected; the
+// year's weather, a draw, not reckoned).
+const ripeDay = (st: State, fd: Field) => ripeExpected(st.w, fd);
 const harvest: GoalKind = {
   noun: 'harvest',
   // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
@@ -895,7 +896,7 @@ const harvest: GoalKind = {
         },
       ];
     if (!SOWN.includes(fd.stage)) return [];
-    const ripe = fd.stage === 'ripe' ? st.t : ripeDay(fd) * DAY + WORK[0];
+    const ripe = fd.stage === 'ripe' ? st.t : ripeDay(st, fd) * DAY + WORK[0];
     return [
       {
         kind: 'reap',
@@ -931,7 +932,7 @@ const harvest: GoalKind = {
         return l < f ? { t: l, what: `the ${fd.crop} lost standing` } : { t: f, what: 'the frost' };
       },
       d = at(yearOf(st));
-    return fd.stage === 'stooks' || ripeDay(fd) * DAY < d.t ? d : at(yearOf(st) + YEAR);
+    return fd.stage === 'stooks' || ripeDay(st, fd) * DAY < d.t ? d : at(yearOf(st) + YEAR);
   },
 };
 goals('sim/fieldwork', { plant: [plant, 2010], harvest: [harvest, 2030] });

@@ -87,7 +87,7 @@ function fieldPin(fd) {
     c = Sim.cal(st.t),
     day = Math.floor(st.t / Sim.DAY);
   if (fd.stage === 'sown' || fd.stage === 'growing') {
-    const n = C.ripe - Math.min(C.ripe, Math.max(0, day - fd.sown));
+    const n = Math.max(0, VB['sim/weather'].ripeExpected(st.w, fd) - day); // by its tile's degree-days (sim/weather)
     return [
       goodIcon(GOOD_PATHS[fd.crop] ? fd.crop : 'seed'),
       n,

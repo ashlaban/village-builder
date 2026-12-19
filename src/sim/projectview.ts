@@ -8,8 +8,9 @@
 // days are its hand-hours over its crew's free hours a day. The view flags clashes and closing windows first (Kim: primarily flag
 // conflicts, concerns and problems; pointers second). The household level only for now; a village's projects later, at its own level.
 import type { State, Field } from '../types.ts';
-import { DAY, YEAR, WORK, cal } from './rules.ts';
+import { DAY, YEAR, YEAR_DAYS, WORK, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
+import { ripeAfter } from './weather.ts';
 import { KINDS, goalSteps } from './kinds.ts';
 import { sowSpan, hoursOf, lastDay, HAYING } from './windows.ts';
 import { stepEstimate } from './estimate.ts';
@@ -214,8 +215,8 @@ function reckonCrop(c: Ctx, crop: string, fds: Field[]): Reckon {
       sown = fieldSowing(c, fd, R, on);
     let ripe = -Infinity;
     if (sown > -Infinity) {
-      // sown this year: ripe its crop's days after (CROPS ripe), reaped in its hours, carried in, threshed
-      ripe = sown + (C.ripe ?? 15) * DAY;
+      // sown this year: ripe by its tile's degree-days after (sim/weather ripeAfter), reaped in its hours, carried in, threshed
+      ripe = sown + (ripeAfter(c.st.w, fd.tile, crop, Math.floor(sown / DAY)) ?? YEAR_DAYS) * DAY;
       H.hours += c.est(fd.tile, { kind: 'reap', hours: C.hours.reap ?? KINDS.reap.hours, n: 1 }, on);
     } else {
       const hv = goalSteps(c.st, c.hid, 'harvest', fd.tile, { kind: 'harvest', site: fd.tile });
@@ -245,7 +246,8 @@ function cropSteps(c: Ctx, crop: string, fds: Field[]): Step[] {
   const C = CROPS[crop] as (typeof CROPS)['barley'],
     R = reckonCrop(c, crop, fds),
     tiles = fds.map((fd) => fd.tile),
-    ripeIn = (C.ripe ?? 15) * DAY,
+    // the hours to ripen from a sowing at hour t, by the first field's tile's degree-days (sim/weather ripeAfter)
+    ripeIn = (t: number) => (ripeAfter(c.st.w, tiles[0], crop, Math.floor(t / DAY)) ?? YEAR_DAYS) * DAY,
     steps: Step[] = [];
   let t = c.st.t,
     sow: Step | null = null;
@@ -262,8 +264,8 @@ function cropSteps(c: Ctx, crop: string, fds: Field[]): Step[] {
   if (R.harvest.hours > 0) {
     const n = fds.length,
       // with the sowing laid here, the first field ripe a field's share of the sowing in, the last at its end
-      from = sow ? sow.start + (sow.end - sow.start) / n + ripeIn : R.harvest.from,
-      last = sow ? sow.end + ripeIn : R.harvest.last,
+      from = sow ? sow.start + (sow.end - sow.start) / n + ripeIn(sow.start) : R.harvest.from,
+      last = sow ? sow.end + ripeIn(sow.end) : R.harvest.last,
       on = plannedOn(c, ['harvest'], tiles),
       crew = on.crew,
       // the agenda's laying stands once the crop is ripe; laid before (next year's crop), the harvest waits for it

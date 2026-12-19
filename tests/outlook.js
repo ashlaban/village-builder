@@ -79,9 +79,10 @@ check(
   o1.food.own > 1 && o1.food.own < 1.1,
   `a month's food lasts a season and a little, less what spoils: ${o1.food.own}`,
 );
-// (barley ripe in 15 days comes in within the summer, Kim, 8 Dec: short in that season, not badly)
+// (barley comes in within the summer, Kim, 8 Dec: short in that season; since it ripens by degree-days, sim/weather GROW, a sowing
+// on the window's first day gains nothing on the cold ground and comes in late in the summer, about when a usual sowing's does, so badly)
 check(
-  o1.food.season === 1 && o1.food.state === 'short',
+  o1.food.season === 1 && o1.food.state === 'bad',
   `short in the summer, the season of the harvest: ${JSON.stringify(o1.food)}`,
 );
 check(

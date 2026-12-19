@@ -10,7 +10,7 @@ import { next as rnd } from './rng.ts';
 import * as M_sim_ownership from './ownership.ts';
 import { setOwner } from './ownership.ts';
 import { log, atFarm } from './records.ts';
-import { cropFactor, ripeShift } from './weather.ts';
+import { cropFactor, ripeBy } from './weather.ts';
 import * as Projects from './projects.ts';
 import { clearScrub, lapse, wild, SPREAD, LAPSE } from './spread.ts';
 import { lossOver } from './lying.ts';
@@ -337,7 +337,8 @@ function fieldsDay(st: State, c: Cal) {
   eachWorked(st, (f: FieldHolder, fd: Field) => {
     if (fd.sown === null || fd.stage === 'stooks') return;
     const g = day - fd.sown;
-    if (g >= (CROPS[fd.crop].ripe ?? NaN) + ripeShift(st, fd.crop)) fd.stage = 'ripe';
+    // ripe by the degree-days of its tile since its sowing (sim/weather GROW)
+    if (ripeBy(st, fd, day)) fd.stage = 'ripe';
     else if (g >= 3 && fd.stage === 'sown') fd.stage = 'growing';
     lostRipe(st, f, fd, c);
   });

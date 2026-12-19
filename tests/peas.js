@@ -1,6 +1,6 @@
 // @suite fast
 // Peas (VB-349; design.md, Crops and rotations, The first crops). A field forced to peas on a tiny farm at seed 7, run by the simulation:
-// hoed, sown from the household's peas in spring days 1-10, ripe CROPS.peas.ripe days on, pulled (20 hours a normal crop) and threshed (15) into peas, 120 rations a
+// hoed, sown from the household's peas in spring days 1-10, ripe by its tile's degree-days (sim/weather GROW), pulled (20 hours a normal crop) and threshed (15) into peas, 120 rations a
 // field at soil 1, the soil mended 0.04 to at most 1.0 (a manured field keeps its soil); a pea left to the frost is lost as barley is.
 // Then the pot: barley and peas are two sources and go 10% further; peas alone are one source; peas held for seed are not cooked.
 const assert = require('assert'),
@@ -59,12 +59,16 @@ for (let d = 0; d < YEAR_DAYS && !(fd.stage === 'stubble' && fd.reaped !== null)
 assert(seen && seen.reaped !== null, 'the peas are sown and reaped');
 const s = cal(seen.sown * DAY);
 assert(s.year === 1 && s.season === 0 && s.sday <= 9, `sown in spring days 1-10: ${JSON.stringify(s)}`);
+// ripe by its tile's degree-days from its sowing (sim/weather GROW): on spring day 2 the cold ground gives little, so later than CROPS'
+// days, which are the usual field's sown on spring day 7
+const ripeIn = VB['sim/weather'].ripeAfter(st.w, fd.tile, 'peas', seen.sown);
 assert(
-  seen.reaped - seen.sown >= P.ripe && seen.reaped - seen.sown < P.ripe + 8,
-  `ripe after ${P.ripe} days, reaped ${seen.reaped - seen.sown} on`,
+  seen.reaped - seen.sown >= ripeIn && seen.reaped - seen.sown < ripeIn + 8,
+  `ripe after ${ripeIn} days, reaped ${seen.reaped - seen.sown} on`,
 );
 assert(seen.held > 0.7 * P.yield && seen.held < 1.3 * P.yield, `a harvest of about ${P.yield} rations: ${seen.held}`);
-assert(max >= seen.held - 1, `threshed into peas: at most ${max} held, ${seen.held} reaped`);
+// threshed into peas: the pot takes some of them as they come in (a pulse eaten from the store), so most of the crop held at once
+assert(max >= 0.9 * seen.held, `threshed into peas: at most ${max} held, ${seen.held} reaped`);
 assert.equal(hours.plow, P.hours.plow, `hoeing ${P.hours.plow}`);
 assert.equal(hours.sow, P.hours.sow, `sowing ${P.hours.sow}`);
 // pulling: P.hours.reap hours for a normal crop of P.yield, by the crop that stood (VB-475): within the reaping's own draw (0.9 to 1.1)

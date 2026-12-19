@@ -16,7 +16,8 @@ import { SEASON_DAYS, YEAR_DAYS, FIELDS, HERD, BUILD, PEAT, HELP, TRAVEL, cal } 
 import { CROPS, ROTATIONS } from './crops.ts';
 import { fireOf, burnBySeason } from './house.ts';
 import { targetOf, plansIn } from './steps.ts';
-import { frostSeen, frostExpected } from './weather.ts';
+import { frostSeen, frostExpected, ripeAfter } from './weather.ts';
+import type { World } from '../types.ts';
 import { householdHay } from './herds.ts';
 import { lyingOut, lossOver } from './lying.ts';
 import * as Goods from './goods.ts';
@@ -224,7 +225,7 @@ const farmOf = (st: State, hh: Household) => {
 // from its present course (VB-350). A crop standing is in at its sowing day and the crop's days to ripe; stooks are in today; a course to
 // be sown is sown on the first day of its crop's next window from the day the course before it ends (today, inside it); a fallow course
 // ends on the autumn's first day after a summer it stood (sim/fields). `first`: the present course's crop.
-function cropDays(fd: Field, c: Cal, end: number, fn: (day: number, crop: string, first: boolean) => void) {
+function cropDays(w: World, fd: Field, c: Cal, end: number, fn: (day: number, crop: string, first: boolean) => void) {
   if (isResting(fd)) return;
   const R = ROTATIONS[fd.rotation] ? ROTATIONS[fd.rotation].courses : [fd.crop],
     y0 = c.day - c.doy,
@@ -245,15 +246,18 @@ function cropDays(fd: Field, c: Cal, end: number, fn: (day: number, crop: string
       from = next(first && fd.rest !== undefined ? from : next(from, 1, 0), 2, 0);
       continue;
     }
+    // its days to ripen from a sowing on day s, by its tile's normal degree-days (sim/weather ripeAfter); a year where it would not ripen
+    const ripeIn = (s: number) => ripeAfter(w, fd.tile, k, s) ?? YEAR_DAYS;
     let day;
     if (first && (fd.stage === 'stooks' || fd.stage === 'ripe')) day = c.day;
-    else if (first && fd.sown !== null && fd.sown !== undefined) day = Math.max(c.day, fd.sown + C.ripe);
+    else if (first && fd.sown !== null && fd.sown !== undefined) day = Math.max(c.day, fd.sown + ripeIn(fd.sown));
     else {
       const S = sowSpan(k);
       if (!S) return;
       const open = yearOf(from) + S[0],
         last = yearOf(from) + S[1];
-      day = (from <= last ? Math.max(from, open) : open + YEAR_DAYS) + C.ripe;
+      const s = from <= last ? Math.max(from, open) : open + YEAR_DAYS;
+      day = s + ripeIn(s);
     }
     if (day < end) fn(day, k, first);
     from = day;
@@ -274,7 +278,7 @@ function food(st: State, hh: Household, f: FarmOf, c: Cal, F: number, end: numbe
       days = frostDays(st, c),
       stooks = (fd: Field) => (fd.held || 0) - lossOver(fd.held || 0, days); // less what the frost's days wear of them (VB-2001)
     for (const fd of f.fields)
-      cropDays(fd, c, end, (day, k, first) => {
+      cropDays(st.w, fd, c, end, (day, k, first) => {
         const gross = first && fd.stage === 'stooks' ? stooks(fd) : FIELDS.expect * (CROPS[k].yield ?? 0),
           n = Math.max(0, gross - (k === 'barley' ? per : (CROPS[k].seed ?? 0)));
         // by hand, a crop standing is counted with a harvest task on its field; one not sown yet is in no task (VB-1661)
