@@ -1,0 +1,453 @@
+// @sys sim/projectview [derived]: the household's projects over the year (Sim.projectsView, the Projects plan mode, page/ui2proj): the long,
+// labour-heavy work that wants several hands across the seasons, one row a project, each step in its season window, and each hand's load
+// a day under them, where projects meet on the same hands. A view computed when the page asks; it writes nothing.
+// Kim, 18 Dec 2026 (thread "Review and improve the plan panel"): the plan strip is for tasks, a day and a week; broader planning over the
+// season against the harvest windows is a plan mode of its own, project-centric, with the projects' overlaps visible. One project per
+// crop, its fields folded in (the concern is bringing that harvest in); the haymaking; and the plan's other work of a day's hand-hours or
+// more (PROJECT.min), the wood and the building each one project. The work is counted in hand-hours, not days on the calendar: a step's
+// days are its hand-hours over its crew's free hours a day. The view flags clashes and closing windows first (Kim: primarily flag
+// conflicts, concerns and problems; pointers second). The household level only for now; a village's projects later, at its own level.
+import type { State, Field } from '../types.ts';
+import { DAY, YEAR, WORK, cal } from './rules.ts';
+import { CROPS } from './crops.ts';
+import { KINDS, goalSteps } from './kinds.ts';
+import { sowSpan, hoursOf, lastDay, HAYING } from './windows.ts';
+import { stepEstimate } from './estimate.ts';
+import { isHand } from './ages.ts';
+import { taskPlan, householdRecurring, headOf } from './steps.ts';
+import { agenda } from './strip.ts';
+import { sheafLots } from './stores.ts';
+
+// min: the hand-hours from which the plan's other work is a project (Kim, 18 Dec: about a day's work for one hand; work for one hand a
+// day or two hands half a day is the same); days: the year shown, in game days
+const PROJECT = { min: 9, days: 48 };
+// The plan's other work by family: one project each (the wood for the year; the building of the farm)
+const FAMILY: Record<string, string> = {
+  wood: 'wood',
+  firewood: 'wood',
+  timber: 'wood',
+  leftTimber: 'wood',
+  poles: 'wood',
+  farmstead: 'build',
+  upgrade: 'build',
+  stonebase: 'build',
+  outbuilding: 'build',
+  raise: 'build',
+  quarry: 'build',
+  housewell: 'build',
+  cobble: 'build',
+};
+// The household's daily round, never a project even when the plan holds it as a one-off task
+const CHORE = new Set(['water', 'cook', 'meal', 'milk', 'fodder', 'herd', 'drink', 'spin']);
+type Win = { open: number; close: number; what: string };
+type Step = {
+  kind: string; // its work's kind (sim/kinds): plow, sow, reap, thresh, mow, ...
+  label: string; // 'sow', 'harvest', 'thresh', 'hay', or the plan task's kind
+  hours: number; // hand-hours
+  start: number; // game hours
+  end: number;
+  crew: number[];
+  win: Win | null;
+  wait: number | null; // the hour it may not begin before (the crop ripe), shown as the wait from the step before
+  planned: boolean; // laid by the plan (its agenda's hours), not reckoned here
+  clash: boolean;
+  late: boolean;
+};
+type Project = {
+  key: string;
+  kind: 'crop' | 'hay' | 'wood' | 'build' | 'work';
+  name: string;
+  crop: string | null;
+  icon: string; // a page icon name hint: the crop, or the step's kind
+  fields: { tile: number; stage: string }[];
+  steps: Step[];
+  spare: number | null; // game days between the tightest step's end and its window's close
+};
+
+// The free hours a hand has in a working day: the working hours less its share of the household's recurring chores (the plan's tasks
+// with an interval, sim/steps)
+function freeHours(st: State, hid: number, hands: number) {
+  const chores = householdRecurring(st, hid).reduce((n, s) => {
+    const K = KINDS[s.what.recur as string];
+    return n + (K && typeof K.hours === 'number' ? K.hours : 0.5) / Math.max(1, (s.what.every as number) || 1);
+  }, 0);
+  return Math.max(2, WORK[1] - WORK[0] - chores / Math.max(1, hands));
+}
+// A span of `hours` hand-hours from `start` for `crew`, its end carried over the nights: the working days it takes at `free` hours a hand
+function spanEnd(start: number, hours: number, crew: number, free: number) {
+  return start + (hours / (Math.max(1, crew) * free)) * DAY;
+}
+
+type Planned = {
+  kind: string;
+  site: number;
+  key: string | null;
+  who: number[];
+  e: { starts: number | null; ends: number | null; hours: { mid: number } | null } | null;
+};
+// What every step of the view reckons with: the household, its hands, the year shown and the plan's tasks as its agenda lays them
+type Ctx = {
+  st: State;
+  hid: number;
+  hh: State['households'][number];
+  f: State['farmsteads'][number];
+  crew0: number[];
+  free: number;
+  y0: number;
+  yEnd: number;
+  planned: Planned[];
+  est: (tile: number, x: { kind: string; hours?: number; n: number }, on: Record<string, unknown> | null) => number;
+};
+// The plan's one-off tasks, laid by its agenda where it lays them (sim/strip agenda), and the hands they are given to
+function plannedTasks(st: State, id: number, hands: number[]): Planned[] {
+  const pp = taskPlan(st, id),
+    A = agenda(st, id),
+    laid = (A && A.plan) || [];
+  return (pp ? pp.steps : [])
+    .filter((s) => s.what && s.what.recur === undefined)
+    .map((s) => {
+      const g = s.what.goal as { kind: string; site: number } | undefined,
+        kind = (g ? g.kind : (s.what.kind as string)) || '',
+        site = g ? g.site : ((s.what.site as number) ?? -1),
+        key = (s.what.key as string) ?? null,
+        e = laid.find((x) => (key !== null && x.key === key) || (x.kind === kind && x.site === site)) || null;
+      return { kind, site, key, who: (s.who || []).filter((m: number) => hands.includes(m)), e };
+    });
+}
+function context(st: State, id: number): Ctx | null {
+  const p = st.pawns[id];
+  if (!p || p.died !== null || p.household === null) return null;
+  const hid = p.household,
+    hh = st.households[hid];
+  if (!hh || hh.farmstead === null) return null;
+  const head = headOf(st, id) ?? id,
+    hands = hh.members.filter((m) => st.pawns[m] && isHand(st, st.pawns[m])),
+    crew0 = hands.length ? hands : [id],
+    y0 = (Math.floor(st.t / DAY) - cal(st.t).sday) * DAY;
+  return {
+    st,
+    hid,
+    hh,
+    f: st.farmsteads[hh.farmstead],
+    crew0,
+    free: freeHours(st, hid, crew0.length),
+    y0,
+    yEnd: y0 + PROJECT.days * DAY,
+    planned: plannedTasks(st, id, hands),
+    // a step's hours by the one estimate (sim/estimate), for one hand, walks included
+    est: (tile, x, on) =>
+      stepEstimate(
+        st,
+        head,
+        hid,
+        tile,
+        { kind: x.kind, hours: x.hours ?? KINDS[x.kind].hours ?? 0, n: x.n, job: null },
+        on,
+        [crew0[0]],
+      ).mid,
+  };
+}
+// A step the agenda lays ends where the agenda ends it, or later where its work reckoned here takes longer than the agenda lays
+const laidEnd = (pl: Planned | undefined, end: number) =>
+  pl && pl.e && pl.e.ends !== null ? Math.max(pl.e.ends, end) : end;
+const step = (o: Partial<Step> & Pick<Step, 'kind' | 'label' | 'hours' | 'start' | 'end' | 'crew'>): Step => ({
+  win: null,
+  wait: null,
+  planned: false,
+  clash: false,
+  late: false,
+  ...o,
+});
+
+// ---- one project per crop: its fields' sowing, harvest and threshing ----
+// The farm's fields by crop, and a field planned on fresh ground (a plant task where no field lies yet) as barley, as the plant act sows it
+function fieldsByCrop(c: Ctx) {
+  const byCrop = new Map<string, Field[]>(),
+    fields = c.f.fields || [];
+  for (const fd of fields) {
+    if (!CROPS[fd.crop] || !CROPS[fd.crop].sow || fd.crop === 'fallow') continue;
+    byCrop.set(fd.crop, [...(byCrop.get(fd.crop) || []), fd]);
+  }
+  for (const pl of c.planned)
+    if (pl.kind === 'plant' && !fields.some((fd) => fd.tile === pl.site))
+      byCrop.set('barley', [
+        ...(byCrop.get('barley') || []),
+        { tile: pl.site, crop: 'barley', stage: 'scrub' } as Field,
+      ]);
+  return byCrop;
+}
+type Reckon = {
+  sow: { hours: number; from: number };
+  harvest: { hours: number; from: number; last: number; close: number };
+  thresh: number;
+};
+// One field's sowing still to do this year: its hours and the hour it may begin; -Infinity when it is sown
+function fieldSowing(c: Ctx, fd: Field, R: Reckon, on: Record<string, unknown>) {
+  if (!(c.f.fields || []).includes(fd)) {
+    // fresh ground: break, hoe and sow (Kim, 2 Dec: one job)
+    for (const kind of ['break', 'plow', 'sow']) R.sow.hours += c.est(fd.tile, { kind, n: 1 }, null);
+    const opens = hoursOf(c.st, sowSpan('barley')!).opens;
+    R.sow.from = Math.min(R.sow.from, opens);
+    return opens;
+  }
+  const plant = goalSteps(c.st, c.hid, 'plant', fd.tile, { kind: 'plant', site: fd.tile });
+  if (!plant || !plant.steps.length) return -Infinity;
+  for (const x of plant.steps) {
+    R.sow.hours += c.est(fd.tile, x, on);
+    R.sow.from = Math.min(R.sow.from, x.from);
+  }
+  return Math.max(c.st.t, ...plant.steps.map((x) => x.from));
+}
+// The crop's fields reckoned: the sowing still to do, the harvest (from the first field ripe to the last, closing at the first field's
+// last day), the threshing
+function reckonCrop(c: Ctx, crop: string, fds: Field[]): Reckon {
+  const C = CROPS[crop] as (typeof CROPS)['barley'],
+    R: Reckon = {
+      sow: { hours: 0, from: Infinity },
+      harvest: { hours: 0, from: Infinity, last: -Infinity, close: Infinity },
+      thresh: 0,
+    },
+    threshH = C.hours.thresh ?? KINDS.thresh.hours,
+    H = R.harvest;
+  for (const fd of fds) {
+    const on = { field: fd, farm: c.f },
+      sown = fieldSowing(c, fd, R, on);
+    let ripe = -Infinity;
+    if (sown > -Infinity) {
+      // sown this year: ripe its crop's days after (CROPS ripe), reaped in its hours, carried in, threshed
+      ripe = sown + (C.ripe ?? 15) * DAY;
+      H.hours += c.est(fd.tile, { kind: 'reap', hours: C.hours.reap ?? KINDS.reap.hours, n: 1 }, on);
+    } else {
+      const hv = goalSteps(c.st, c.hid, 'harvest', fd.tile, { kind: 'harvest', site: fd.tile });
+      if (hv && hv.steps.length) {
+        for (const x of hv.steps) H.hours += c.est(fd.tile, x, on);
+        ripe = Math.max(c.st.t, hv.steps[0].from);
+      }
+    }
+    if (ripe > -Infinity) {
+      H.from = Math.min(H.from, ripe);
+      H.last = Math.max(H.last, ripe);
+      R.thresh += threshH;
+    }
+    const L = lastDay(c.st, { kind: 'reap', field: fd } as never);
+    if (L !== null && L !== undefined) H.close = Math.min(H.close, hoursOf(c.st, [L, L]).close);
+  }
+  return R;
+}
+// The plan's task of these kinds on these fields: the crew it is given to, and the agenda's laying of it
+const plannedOn = (c: Ctx, kinds: string[], tiles: number[]) => {
+  const on = c.planned.filter((x) => kinds.includes(x.kind) && tiles.includes(x.site)),
+    pl = on.find((x) => x.e && x.e.starts !== null),
+    who = on.find((x) => x.who.length);
+  return { pl, crew: who ? who.who : c.crew0 };
+};
+function cropSteps(c: Ctx, crop: string, fds: Field[]): Step[] {
+  const C = CROPS[crop] as (typeof CROPS)['barley'],
+    R = reckonCrop(c, crop, fds),
+    tiles = fds.map((fd) => fd.tile),
+    ripeIn = (C.ripe ?? 15) * DAY,
+    steps: Step[] = [];
+  let t = c.st.t,
+    sow: Step | null = null;
+  if (R.sow.hours > 0) {
+    const W = hoursOf(c.st, sowSpan(crop)!),
+      { pl, crew } = plannedOn(c, ['plant'], tiles),
+      start = pl ? (pl.e!.starts as number) : Math.max(c.st.t, R.sow.from),
+      end = laidEnd(pl, spanEnd(start, R.sow.hours, crew.length, c.free));
+    sow = step({ kind: 'sow', label: 'sow', hours: R.sow.hours, start, end, crew, planned: !!pl });
+    sow.win = { open: W.opens, close: W.close, what: 'sowing' };
+    steps.push(sow);
+    t = end;
+  }
+  if (R.harvest.hours > 0) {
+    const n = fds.length,
+      // with the sowing laid here, the first field ripe a field's share of the sowing in, the last at its end
+      from = sow ? sow.start + (sow.end - sow.start) / n + ripeIn : R.harvest.from,
+      last = sow ? sow.end + ripeIn : R.harvest.last,
+      on = plannedOn(c, ['harvest'], tiles),
+      crew = on.crew,
+      // the agenda's laying stands once the crop is ripe; laid before (next year's crop), the harvest waits for it
+      pl = on.pl && (on.pl.e!.starts as number) >= from - 1e-6 ? on.pl : undefined,
+      start = pl ? (pl.e!.starts as number) : Math.max(t, from),
+      span = Math.max(
+        spanEnd(start, R.harvest.hours, crew.length, c.free),
+        spanEnd(last, R.harvest.hours / n, crew.length, c.free),
+      ),
+      end = laidEnd(pl, span),
+      // the close that follows the crop's ripening: this year's window has closed when the crop is next year's
+      close = R.harvest.close + Math.max(0, Math.ceil((from - R.harvest.close) / YEAR)) * YEAR;
+    const s = step({
+      kind: 'reap',
+      label: 'harvest',
+      hours: R.harvest.hours,
+      start,
+      end,
+      crew,
+      planned: !!pl,
+      wait: sow ? from : null,
+    });
+    if (Number.isFinite(close)) s.win = { open: from, close, what: C.lost ? 'lost standing' : 'frost' };
+    steps.push(s);
+    t = end;
+  }
+  // the threshing: this year's crop and the sheaves already in the barn, by one hand
+  const hours = R.thresh + sheafLots(c.hh, crop) * (C.hours.thresh ?? KINDS.thresh.hours);
+  if (hours > 0) {
+    const crew = [c.crew0[c.crew0.length - 1]],
+      start = Math.max(t, c.st.t);
+    steps.push(step({ kind: 'thresh', label: 'thresh', hours, start, end: spanEnd(start, hours, 1, c.free), crew }));
+  }
+  return steps;
+}
+function cropProjects(c: Ctx): Project[] {
+  const out: Project[] = [];
+  for (const [crop, fds] of fieldsByCrop(c)) {
+    const steps = cropSteps(c, crop, fds);
+    if (steps.length)
+      out.push({
+        key: `crop:${crop}`,
+        kind: 'crop',
+        name: crop,
+        crop,
+        icon: crop,
+        fields: fds.map((fd) => ({ tile: fd.tile, stage: fd.stage })),
+        steps,
+        spare: null,
+      });
+  }
+  return out;
+}
+// ---- the haymaking: the farm's meadows still standing in grass this year ----
+function hayProject(c: Ctx): Project | null {
+  const meadows = (c.f.meadows || []).filter((m) => m.stage === 'grass');
+  let hours = 0,
+    from = Infinity;
+  for (const m of meadows) {
+    const s = goalSteps(c.st, c.hid, 'hay', m.tile, { kind: 'hay', site: m.tile });
+    if (!s || !s.steps.length) continue;
+    for (const x of s.steps) hours += c.est(m.tile, x, null);
+    from = Math.min(from, s.steps[0].from);
+  }
+  if (hours <= 0) return null;
+  const W = hoursOf(c.st, HAYING),
+    { pl, crew } = plannedOn(
+      c,
+      ['hay'],
+      meadows.map((m) => m.tile),
+    ),
+    start = pl ? (pl.e!.starts as number) : Math.max(c.st.t, from, W.opens),
+    s = step({
+      kind: 'mow',
+      label: 'hay',
+      hours,
+      start,
+      end: laidEnd(pl, spanEnd(start, hours, crew.length, c.free)),
+      crew,
+    });
+  s.planned = !!pl;
+  s.win = { open: W.opens, close: W.close, what: 'end of haymaking' };
+  return {
+    key: 'hay',
+    kind: 'hay',
+    name: 'haymaking',
+    crop: null,
+    icon: 'hay',
+    fields: meadows.map((m) => ({ tile: m.tile, stage: m.stage })),
+    steps: [s],
+    spare: null,
+  };
+}
+// ---- the plan's other work of a day's hand-hours or more: the wood, the building, and each other task by its kind ----
+function otherProjects(c: Ctx): Project[] {
+  const other = new Map<string, Project>();
+  for (const pl of c.planned) {
+    const e = pl.e;
+    if (
+      ['plant', 'harvest', 'hay', 'thresh'].includes(pl.kind) ||
+      CHORE.has(pl.kind) ||
+      (KINDS[pl.kind] && KINDS[pl.kind].mind)
+    )
+      continue;
+    if (!e || e.starts === null || e.ends === null || !e.hours) continue;
+    const crew = pl.who.length ? pl.who : [c.crew0[0]],
+      hours = e.hours.mid * crew.length,
+      fam = FAMILY[pl.kind] || null;
+    if (hours < PROJECT.min && !fam) continue;
+    const key = fam || `work:${pl.kind}`,
+      P = other.get(key) || {
+        key,
+        kind: (fam || 'work') as Project['kind'],
+        name: fam ? (fam === 'wood' ? 'wood' : 'building') : pl.kind,
+        crop: null,
+        icon: fam === 'wood' ? 'chop' : fam === 'build' ? 'build' : pl.kind,
+        fields: [],
+        steps: [],
+        spare: null,
+      };
+    const end = Math.max(e.ends, e.starts + 0.5);
+    P.steps.push(step({ kind: pl.kind, label: pl.kind, hours, start: e.starts, end, crew, planned: true }));
+    other.set(key, P);
+  }
+  return [...other.values()].filter((P) => P.steps.reduce((n, s) => n + s.hours, 0) >= PROJECT.min);
+}
+// ---- each hand's load a day, and where it runs over its free hours ----
+// The days of the year shown that a step runs on
+function daysOf(c: Ctx, s: Step) {
+  const out: number[] = [];
+  for (let d = Math.max(0, Math.floor((s.start - c.y0) / DAY)); d < PROJECT.days && c.y0 + d * DAY < s.end; d++)
+    out.push(d);
+  return out;
+}
+function loads(c: Ctx, projects: Project[]) {
+  const load: Record<number, number[]> = {};
+  for (const m of c.crew0) load[m] = new Array(PROJECT.days).fill(0);
+  for (const s of projects.flatMap((P) => P.steps)) {
+    const rate = s.hours / (Math.max(1, s.crew.length) * Math.max(1e-6, (s.end - s.start) / DAY));
+    for (const m of s.crew)
+      if (load[m])
+        for (const d of daysOf(c, s)) {
+          const a = c.y0 + d * DAY;
+          load[m][d] += (rate * Math.max(0, Math.min(a + DAY, s.end) - Math.max(a, s.start))) / DAY;
+        }
+  }
+  return load;
+}
+// A clash: a day a hand's load runs over its free hours where a step reckoned here meets another (the agenda's own laying is its own
+// business: it works the full day and never doubles a hand). Late: a step ending past its window's close. Spare: the days left before
+// the tightest window closes.
+function flag(c: Ctx, projects: Project[], load: Record<number, number[]>) {
+  const over = (m: number, d: number) => !!load[m] && load[m][d] > c.free + 0.05,
+    all = projects.flatMap((P) => P.steps),
+    days = new Map(all.map((s) => [s, daysOf(c, s)]));
+  for (const P of projects) {
+    for (const s of P.steps) {
+      s.late = !!s.win && s.end > s.win.close + 1e-6;
+      s.clash = days
+        .get(s)!
+        .some((d) =>
+          s.crew.some(
+            (m) =>
+              over(m, d) &&
+              all.some((o) => o !== s && (!s.planned || !o.planned) && o.crew.includes(m) && days.get(o)!.includes(d)),
+          ),
+        );
+    }
+    const w = P.steps.filter((s) => s.win).map((s) => (s.win!.close - s.end) / DAY);
+    P.spare = w.length ? Math.min(...w) : null;
+  }
+}
+// Sim.projectsView(st, id): the projects of pawn id's household (its head's, or its own as a household of one), over a year from the start
+// of the season it is now. {y0 (the first game hour shown), yEnd, days, free (a hand's free hours a day), hands [ids], projects [Project],
+// load {hand: hours a day, PROJECT.days of them}, today, season (the season y0 opens)}; null for a pawn with no farm.
+function projectsView(st: State, id: number) {
+  const c = context(st, id);
+  if (!c) return null;
+  const hay = hayProject(c),
+    projects = [...cropProjects(c), ...(hay ? [hay] : []), ...otherProjects(c)],
+    load = loads(c, projects);
+  flag(c, projects, load);
+  const { y0, yEnd, free, crew0 } = c;
+  return { y0, yEnd, days: PROJECT.days, free, hands: crew0, projects, load, today: st.t, season: cal(st.t).season };
+}
+const X_PAGE = ['projectsView'] as const;
+export { PROJECT, projectsView, X_PAGE as PAGE };

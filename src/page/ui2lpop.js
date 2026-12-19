@@ -269,17 +269,9 @@ Object.assign(UI_CLICKS, {
 });
 // A tap on a bar unfolds its panel (a second shuts it); a task of the plan slides along its lane to a new place in the order (Kim, 2 Dec),
 // or is dragged onto another lane, to be given to that member (Kim, 15 Dec: "I can't drag an unassigned task to a pawn").
-// On touch a long press picks the task up (Kim, 15 Dec), so a finger's swipe still scrolls the strip; a mouse picks it up as it moves.
-const LANE_HOLD = 380; // ms
-const laneDrag = { el: null, x0: 0, y0: 0, y: 0, on: false, at: 0, to: null, held: true, hold: 0 };
-function laneLift() {
-  const D = laneDrag;
-  D.held = true;
-  if (!D.el) return;
-  D.on = true;
-  D.el.classList.add('drag');
-  if (navigator.vibrate) navigator.vibrate(15);
-}
+// A finger picks a task up as it moves, like a mouse (Kim, 18 Dec: "Tasks should be draggable without long press"); the strip still
+// scrolls from anywhere but a task's bar. A long press selects none of the panel's text (the browser's menu is stopped game-wide, page/input).
+const laneDrag = { el: null, x0: 0, y0: 0, y: 0, on: false, at: 0, to: null };
 u2.ahead.addEventListener('click', (e) => {
   const b = e.target.closest('[data-lp]');
   if (!b || performance.now() - laneDrag.at < 300) return;
@@ -291,31 +283,52 @@ u2.ahead.addEventListener('click', (e) => {
 });
 u2.ahead.addEventListener('pointerdown', (e) => {
   const b = e.target.closest('.u2-lbar.mine');
-  if (!b) return;
-  const touch = e.pointerType !== 'mouse';
-  clearTimeout(laneDrag.hold);
-  Object.assign(laneDrag, { el: b, x0: e.clientX, y0: e.clientY, y: e.clientY, on: false, to: null, held: !touch });
-  if (touch) laneDrag.hold = setTimeout(laneLift, LANE_HOLD);
+  if (!b || e.button > 0) return;
+  Object.assign(laneDrag, { el: b, x0: e.clientX, y0: e.clientY, y: e.clientY, on: false, to: null });
 });
-// a task picked up: the finger moves it, the strip does not scroll; nor does the long press open the page's menu
+// a task being dragged: the finger moves it, the strip does not scroll
 u2.ahead.addEventListener(
   'touchmove',
   (e) => {
-    if (laneDrag.el && laneDrag.on) e.preventDefault();
+    if (laneDrag.el) e.preventDefault();
   },
   { passive: false },
 );
-u2.ahead.addEventListener('contextmenu', (e) => {
-  if (e.target.closest('.u2-lbar.mine')) e.preventDefault();
-});
 addEventListener('pointercancel', () => {
   const D = laneDrag;
-  clearTimeout(D.hold);
   if (D.el) ((D.el.style.transform = ''), D.el.classList.remove('drag'));
   if (D.to) D.to.classList.remove('drop');
+  laneLandOff();
   D.el = D.to = null;
   D.on = false;
 });
+// Where a dragged task will land (Kim, 18 Dec: "highlight where the task is about to land, not only the lane"): an outline of the bar on
+// the lane it would go to, at the start the drop would set (snapped as laneTimeAt snaps), with that start's hour.
+let laneLandEl = null;
+function laneLandOff() {
+  if (laneLandEl) laneLandEl.remove();
+  laneLandEl = null;
+}
+function laneLand(b, lane) {
+  const S = ui.laneS;
+  if (!S) return laneLandOff();
+  const box = lane.getBoundingClientRect(),
+    t = laneTimeAt(S, ((b.getBoundingClientRect().left - box.left) / box.width) * 100),
+    h = t - Math.floor(t / Sim.DAY) * Sim.DAY,
+    hm = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`,
+    // named as the strip's head names days: the hour on a day's span, the day and hour on a week's, the day on the season's
+    day = Math.floor(t / Sim.DAY) === S.day0 ? 'Today' : String(Sim.cal(t).sday + 1),
+    say = S.n === 1 ? hm : S.n > 4 ? day : `${day} ${hm}`;
+  if (!laneLandEl) ((laneLandEl = document.createElement('div')), (laneLandEl.className = 'u2-lland'));
+  if (laneLandEl.parentNode !== lane) lane.appendChild(laneLandEl);
+  Object.assign(laneLandEl.style, {
+    left: lanePct(S.x(t)),
+    top: `${b.offsetTop}px`,
+    width: `${b.offsetWidth}px`,
+    height: `${b.offsetHeight}px`,
+  });
+  laneLandEl.dataset.hm = say;
+}
 // The lane a dragged task would be given to, under the pointer's height: a member the head may give work to (the Who-does-it faces),
 // or the unassigned row; none if the plan is not the household's, or it is the lane the task came from.
 function laneDropAt(from, y) {
@@ -334,11 +347,6 @@ addEventListener('pointermove', (e) => {
   if (!D.el) return;
   const dx = e.clientX - D.x0,
     dy = e.clientY - D.y0;
-  if (!D.held) {
-    // moved before the long press: a scroll or a swipe, not a drag
-    if (Math.hypot(dx, dy) >= 8) (clearTimeout(D.hold), (D.el = null));
-    return;
-  }
   if (!D.on && Math.hypot(dx, dy) < 8) return;
   D.on = true;
   D.y = e.clientY;
@@ -350,14 +358,15 @@ addEventListener('pointermove', (e) => {
     if (to) to.classList.add('drop');
     D.to = to;
   }
+  laneLand(D.el, to || D.el.closest('.u2-lane'));
 });
 addEventListener('pointerup', () => {
   const D = laneDrag,
     b = D.el;
-  clearTimeout(D.hold);
   D.el = null;
   if (!b || !D.on) return;
   D.at = performance.now();
+  laneLandOff();
   if (D.to) D.to.classList.remove('drop');
   const lane = b.closest('.u2-lane'),
     onto = laneDropAt(lane, D.y);

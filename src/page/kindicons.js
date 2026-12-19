@@ -7,6 +7,10 @@ const ACT_PATHS = {
     '<circle cx="12" cy="6" r="2.2"/><circle cx="6" cy="16" r="2.2"/><circle cx="18" cy="16" r="2.2"/>' +
     '<path d="M12 8.5v3M8 14.5l2.5-2M16 14.5l-2.5-2"/>',
   queue: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+  // the Projects plan mode (page/ui2proj): the year's long work as bars staggered over the seasons
+  projects:
+    '<path d="M3 3v18h18"/><rect x="6" y="5" width="8" height="3" rx=".6"/><rect x="10" y="10.5" width="9" height="3" rx=".6"/>' +
+    '<rect x="7" y="16" width="6" height="2.5" rx=".6"/>',
   // the build mode's queue toggle (Kim, 1 Dec): a new task to the front of the queue, or to its back
   enlarge: '<path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/>',
   reduce: '<path d="M14 4v6h6M10 20v-6H4M20 4l-6 6M4 20l6-6"/>',
@@ -120,6 +124,8 @@ const HOUSE_STEN = 'M2.5 11.5l9.5-8.5 9.5 8.5h-2.8V21H5.3v-9.5z';
 const LEAVES_STEN =
   '<path d="M12 12.5c0-4.5-3-6.5-7.5-6.5 0 4.5 3 6.5 7.5 6.5z"/><path d="M12 14.5c0-3.5 2.5-5.5 7-5.5 0 4-2.5 5.5-7 5.5z"/>';
 const ACT_STEN = {
+  projects:
+    '<rect x="6" y="5" width="8" height="3"/><rect x="10" y="10.5" width="9" height="3"/><rect x="7" y="16" width="6" height="2.5"/>',
   me: '<path d="M5.5 21.5c0-5.5 2.8-9 6.5-9s6.5 3.5 6.5 9z"/><circle cx="12" cy="7.5" r="3.6"/>',
   home: `<path d="${HOUSE_STEN}"/><path class="c" d="M12 21v-5.5"/>`,
   village:

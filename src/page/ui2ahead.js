@@ -1,19 +1,21 @@
 // @sys page/ui2ahead: the new interface's Ahead lane: the game days to the season's end, the plan's tasks against their deadlines
 // ---- the Ahead lane (design.md section 1, The core loop: the days ahead are the main planning surface) ----
 // Read from Sim.agenda (each task's starts, ends, hours {lo, mid, hi}, deadline, verdict), Sim.planGaps (windows that press with nothing
-// planned) and the pawn's plan steps (sim/steps pawnPlan: state 'at-risk', risk.short). All read-only views. The next LANE.full game days
-// at full width, the rest of the game season compressed; a task's bar from its start to its end at the middle of its range, striped on to
+// planned) and the pawn's plan steps (sim/steps pawnPlan: state 'at-risk', risk.short). All read-only views. A game day or a game week
+// at full width; a task's bar from its start to its end at the middle of its range, striped on to
 // the top of it; behind it its deadline, a mark. Icons first; every piece opens the task's card (page/ui2plan planCard), where the words are.
 // Kim (2 Dec): a lane a person, by the role acted in (page/
 // ui2bmode bRole): a pawn its own lane; the household's head a lane for each member; the alderman a lane for each household of the village
-const LANE = { full: 6, rest: 0.45 };
-// The span the strip shows, chosen by a small button in its corner (Kim, 2 Dec): a game day, a game week (4 game days), or the rest of
-// the game season (the default). Page state only: ui.laneSpan.
+// full: the game days ahead within which a task tight with its deadline is marked at risk
+const LANE = { full: 6 };
+// The span the strip shows, chosen by a small button in its corner: a game day, or a game week (4 game days, the default). Kim, 18 Dec:
+// the plan strip is for tasks, a day and a week; broader planning over the season against the harvest windows belongs to a plan mode
+// of its own (projects, to come). Page state only: ui.laneSpan.
 const LANE_SPANS = [
   { k: 'day', days: 1, label: '1d', say: 'Showing a day' },
   { k: 'week', days: 4, label: '1w', say: 'Showing a week' },
-  { k: 'season', days: 0, label: '1s', say: 'Showing the season' },
-]; // full: game days at full width; rest: the share of the lane the rest of the season may take at most
+];
+const laneSpan = () => LANE_SPANS.find((x) => x.k === ui.laneSpan) || LANE_SPANS[1];
 // A game hour as the calendar's words: "autumn day 9".
 const laneDate = (t) => {
   const c = Sim.cal(t);
@@ -61,17 +63,11 @@ const laneHi = (e, P) =>
 function laneScale() {
   const D = Sim.DAY,
     day0 = Math.floor(st.t / D),
-    left = Sim.SEASON_DAYS - Sim.cal(st.t).sday, // today and the days after it in this game season
-    span = LANE_SPANS.find((x) => x.k === ui.laneSpan) || LANE_SPANS[2],
-    n = span.days || Math.max(LANE.full, left),
-    full = Math.min(n, LANE.full),
-    rest = n - full,
-    k = rest ? Math.min(1, (LANE.rest * full) / ((1 - LANE.rest) * rest)) : 1, // a compressed day's width against a full one
-    total = full + rest * k,
-    w = Array.from({ length: n }, (_, i) => ((i < full ? 1 : k) / total) * 100),
+    n = laneSpan().days,
+    w = Array.from({ length: n }, () => 100 / n),
     at = w.reduce((a, x, i) => (a.push(a[i] + x), a), [0]),
     // the hours a day's column holds: the whole day, its night too, on a day's span (Kim, 2 Dec: "the today view should show night
-    // hours as well"); the working hours on a week's and the season's, where nights would take most of the width
+    // hours as well"); the working hours on a week's, where nights would take most of the width
     [h0, h1] = n === 1 ? [0, D] : Sim.WORK;
   const x = (t) => {
     const d = Math.floor(t / D) - day0;
@@ -84,8 +80,7 @@ function laneScale() {
   return { n, day0, w, at, x, h0, h1, end: (day0 + n) * D };
 }
 // The game hour at v (% from the left) on scale S, the inverse of S.x, rounded to what the span can show (Kim, 17 Dec: a task dropped on
-// the strip starts where it is let go): a quarter of an hour on a day's span, the hour on a week's, the start of the working day on the
-// season's; never before now.
+// the strip starts where it is let go): a quarter of an hour on a day's span, the hour on a week's; never before now.
 function laneTimeAt(S, v) {
   const D = Sim.DAY;
   let d = S.at.findIndex((a, i) => i < S.n && v < S.at[i + 1]);
@@ -93,25 +88,25 @@ function laneTimeAt(S, v) {
   const f = Math.min(1, Math.max(0, (v - S.at[d]) / S.w[d])),
     h = S.h0 + f * (S.h1 - S.h0),
     step = S.n === 1 ? 0.25 : 1,
-    hr = S.n > 4 ? Sim.WORK[0] : Math.round(h / step) * step;
+    hr = Math.round(h / step) * step;
   return Math.max(st.t, (S.day0 + d) * D + hr);
 }
 const lanePct = (v) => `${v.toFixed(2)}%`;
 // The lane's ticks and grid lines (Kim, 2 Dec: major and minor lines, gray, the minor weaker): major at each day's turn (on a day's span,
-// every three hours, named by the hour); minor at each hour on a day's span, every three working hours on a week's, at noon of each
-// full-width day on the season's. {major [{x, far}], minor [x], hours [{x, h}], night [{a, b}] (a day's span: the hours outside work)}
+// every three hours, named by the hour); minor at each hour on a day's span, every three working hours on a week's.
+// {major [{x}], minor [x], hours [{x, h}], night [{a, b}] (a day's span: the hours outside work)}
 function laneTicks(S) {
   const { h0, h1 } = S,
     at = (d, h) => S.at[d] + (S.w[d] * (h - h0)) / (h1 - h0),
-    major = S.at.slice(1, -1).map((x, i) => ({ x, far: i + 1 >= LANE.full })),
+    major = S.at.slice(1, -1).map((x) => ({ x })),
     minor = [],
     hours = [],
     night = [];
   for (let d = 0; d < S.n; d++)
     for (let h = h0 + 1; h < h1; h++) {
       const x = at(d, h);
-      if (S.n === 1 && h % 3 === 0) (major.push({ x, far: false }), hours.push({ x, h }));
-      else if (S.n === 1 || (S.n <= 4 && h % 3 === 0) || (d < LANE.full && h === (h0 + h1) / 2)) minor.push(x);
+      if (S.n === 1 && h % 3 === 0) (major.push({ x }), hours.push({ x, h }));
+      else if (S.n === 1 || h % 3 === 0) minor.push(x);
     }
   if (S.n === 1) night.push({ a: at(0, h0), b: at(0, Sim.WORK[0]) }, { a: at(0, Sim.WORK[1]), b: at(0, h1) });
   return { major, minor, hours, night };
@@ -324,7 +319,7 @@ function laneHTML(A, P) {
       first = i === 0 || c.sday === 0,
       word = i === 0 ? 'Today' : first ? `${Sim.SEASONS[c.season]} ${c.sday + 1}` : String(c.sday + 1);
     head +=
-      `<span class="${i >= LANE.full ? 'far' : ''}${c.sday === 0 && i ? ' turn' : ''}" style="left:${lanePct(S.at[i])};width:${lanePct(S.w[i])}"` +
+      `<span class="${c.sday === 0 && i ? 'turn' : ''}" style="left:${lanePct(S.at[i])};width:${lanePct(S.w[i])}"` +
       ` title="${esc(laneDate((S.day0 + i) * D))}">${S.w[i] >= 5 || first ? esc(word) : ''}</span>`;
   }
   // the columns behind the rows: the full days and the compressed rest; the ticks under the heads (Kim, 2 Dec: a tick on the day span
@@ -333,8 +328,8 @@ function laneHTML(A, P) {
     grid =
       T.night.map((g) => `<i class="night" style="left:${lanePct(g.a)};width:${lanePct(g.b - g.a)}"></i>`).join('') +
       T.minor.map((x) => `<i class="minor" style="left:${lanePct(x)}"></i>`).join('') +
-      T.major.map((m) => `<i class="${m.far ? 'far' : ''}" style="left:${lanePct(m.x)}"></i>`).join('');
-  head += T.major.map((m) => `<b class="u2-ltick${m.far ? ' far' : ''}" style="left:${lanePct(m.x)}"></b>`).join('');
+      T.major.map((m) => `<i style="left:${lanePct(m.x)}"></i>`).join('');
+  head += T.major.map((m) => `<b class="u2-ltick" style="left:${lanePct(m.x)}"></b>`).join('');
   head += T.minor.map((x) => `<b class="u2-ltick minor" style="left:${lanePct(x)}"></b>`).join('');
   head += T.hours
     .filter((m) => m.x > 14) // clear of "Today"
@@ -537,7 +532,7 @@ function laneHTML(A, P) {
         })
         .join('') +
       '</span></div>';
-  const span = LANE_SPANS.find((x) => x.k === ui.laneSpan) || LANE_SPANS[2];
+  const span = laneSpan();
   // the strip made much larger, or back (Kim, 15 Dec): a button beside the span's
   head +=
     `<button type="button" class="u2-lbig" data-hud="lanebig" aria-pressed="${!!ui.laneBig}" ` +
@@ -951,9 +946,9 @@ UI_CLICKS.lanebig = () => {
   ui.laneBig = !ui.laneBig;
   ui.aheadHTML = null;
 };
-// The strip's span, the next of a day, a week and the season.
+// The strip's span, the other of a day and a week.
 UI_CLICKS.lanespan = () => {
-  const k = LANE_SPANS.findIndex((x) => x.k === (ui.laneSpan || 'season'));
+  const k = LANE_SPANS.indexOf(laneSpan());
   ui.laneSpan = LANE_SPANS[(k + 1) % LANE_SPANS.length].k;
   ui.aheadHTML = null;
 };

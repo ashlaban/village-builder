@@ -191,11 +191,13 @@ function u2Init() {
       <div class="u2-days" id="u2Days" role="group" aria-label="The days ahead by the hour" hidden></div>
       <div class="u2-ahead" id="u2Ahead" role="group" aria-label="The days ahead: the plan's tasks against their deadlines" hidden></div>
       <div class="u2-abody u2-lpop" id="u2Lpop" role="group" aria-label="The task" hidden></div>
+      <div class="u2-proj" id="u2Proj" role="group" aria-label="Projects: the year's long work" hidden></div>
       <div class="u2-dockrow"><div class="u2-planbar" id="u2Plan" role="group" aria-label="The plan" hidden></div></div></div>
     <div class="u2-bottom" id="u2Bottom" hidden>
       <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2Mode" aria-expanded="false"></button>
         <div class="u2-fold up left" id="u2Modes" role="group" aria-label="Modes" hidden></div></div>
       <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2PlanBtn" data-hud="planstrip" aria-pressed="true"></button></div>
+      <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2ProjBtn" data-hud="projects" aria-pressed="false"></button></div>
       <div class="u2-msets" id="u2Msets" role="group" aria-label="Mode settings" hidden></div>
       <div class="u2-cornerwrap u2-lenscorner"><button type="button" class="u2-corner" id="u2LensBtn" aria-expanded="false"></button>
         <button type="button" class="u2-keystrip" id="u2KeyBtn" aria-expanded="false" hidden></button>
@@ -262,7 +264,7 @@ function u2Frame() {
   u2.facewrap.hidden = u2.dock.hidden || !u2.calp.hidden || !u2.decp.hidden;
   // watching (nobody played): the calendar, the speed, the menu and the lenses; the modes are a played pawn's
   u2.bottom.hidden = editing ? false : !playing || !u2.welcome.hidden;
-  u2.mode.parentElement.hidden = u2.planbtn.parentElement.hidden = played() < 0;
+  u2.mode.parentElement.hidden = u2.planbtn.parentElement.hidden = u2.projbtn.parentElement.hidden = played() < 0;
   if (u2.dock.hidden) {
     u2.sheet.hidden = u2.acol.hidden = u2.season.hidden = u2.decwrap.hidden = true;
     if (!u2.decp.hidden) u2Fold(null);
