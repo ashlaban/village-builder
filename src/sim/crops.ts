@@ -16,7 +16,6 @@ export type Sown = {
   ripe: number;
   wear: number;
   weather: Weather[];
-  ripens?: boolean;
   winter?: boolean;
   lost?: [season: number, day: number];
   gain?: number;
@@ -34,19 +33,7 @@ export type Fallow = {
   hours: { plow: number; sow?: undefined; reap?: undefined; thresh?: undefined };
 } & {
   [
-    k in
-      | 'yield'
-      | 'seed'
-      | 'ripe'
-      | 'wear'
-      | 'weather'
-      | 'ripens'
-      | 'winter'
-      | 'lost'
-      | 'gain'
-      | 'inherent'
-      | 'wet'
-      | 'dung'
+    k in 'yield' | 'seed' | 'ripe' | 'wear' | 'weather' | 'winter' | 'lost' | 'gain' | 'inherent' | 'wet' | 'dung'
   ]?: undefined;
 };
 export type Crop = Sown | Fallow;
@@ -56,13 +43,14 @@ type CropTable = { barley: Sown; rye: Sown; peas: Sown; wheat: Sown; oats: Sown;
 // @tunable CROPS: crops (VB-346; design.md, Crops and rotations): one row each, and a field holds the key of its crop (`fd.crop`). A plain table here,
 // not the registry's: nothing yet changes a row at run time, so it is no rule with contributions; it never enters saved state. Days are game days.
 // yield: rations a field gives at fertility and soil 1; seed: rations sown on a field; sow: the window
-// [season, first day, last day]; ripe: days from sowing to ripe; wear: the soil a harvest takes (the frost's day is the
+// [season, first day, last day]; ripe: game days from sowing to ripe on the usual field sown on its usual day (sim/weather GROW: the
+// degree-days they give there are the crop's need; a colder tile ripens it later, a warmer sooner, and so does the year's warmth);
+// wear: the soil a harvest takes (the frost's day is the
 // year's, sim/weather frostDay; it takes every crop but a winter one). hours: the work of each stage; KINDS plow, sow, reap and thresh (sim/kinds)
 // read them from here.
 // weather (VB-354; design.md, Crops and the weather): the crop's reading of its seasons, terms [season, kind, k] summed by sim/weather
 // (reading): the season 0 to 3 of the year it is reaped in, -1 the winter before it; kind 'w' adds k x warmth, 'r' k x wetness, 'dry'
-// takes k at the driest, 'wet' k at the wettest, 'bare' k when the season is both coldest and driest (the bare frost). ripens: the
-// summer's warmth moves its ripening (sim/weather ripeShift). ----
+// takes k at the driest, 'wet' k at the wettest, 'bare' k when the season is both coldest and driest (the bare frost). ----
 // Spring cereal calibration: net rations per field = yield * realized harvest fraction - seed. At FIELDS.expect (0.75), barley gives
 // 100, wheat 105 and oats 89 (oats lead below a fraction of 8/18). Wheat is barley's equal on middling land with an unfed soil; its
 // lead or loss is the land's (inherent, wet) and the dung's (dung), and the weather can shift the crossings. These are household
@@ -83,7 +71,6 @@ const CROPS: CropTable = {
       [1, 'dry', 0.15],
       [2, 'wet', 0.15],
     ],
-    ripens: true,
     // the measure of the others' response to the land: rich land (inherent) and wet ground (wet) as the yield and WET reckon them
     inherent: 1,
     wet: 1,
@@ -126,7 +113,6 @@ const CROPS: CropTable = {
       [0, 'r', 0.05],
       [1, 'dry', 0.25],
     ],
-    ripens: true,
     // peas need a dry, warm, limed seedbed: wet ground drowns them, while their nodules make them no hungrier than barley
     inherent: 1,
     wet: 1.5,
@@ -145,7 +131,6 @@ const CROPS: CropTable = {
       [1, 'dry', 0.18],
       [2, 'wet', 0.2],
     ],
-    ripens: true,
     // wheat wants the best, heavy land (a farm's in-field, manured) and falls off on poor; heavy clay that lies wet hurts it
     inherent: 1.4,
     wet: 1.2,
@@ -165,7 +150,6 @@ const CROPS: CropTable = {
       [0, 'r', 0.12],
       [1, 'dry', 0.22],
     ],
-    ripens: true,
     // oats are the crop of poor, wet and sour land: they give near their best where barley and wheat fail (crops-history.md)
     inherent: 0.5,
     wet: 0.3,

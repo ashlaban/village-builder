@@ -166,7 +166,7 @@ function thenOf(
   }
   if (C.fallow || !C.sow) return { steps, crop, deadline: null, verdict: null };
   // the window this year, else the next: it opens on its first day (the thaw, a draw, is not reckoned) and closes with its last
-  const span = sowSpan(crop);
+  const span = sowSpan(crop, st.w, j.site);
   if (span === null) throw new Error(`thenOf: ${crop} sows and has no window`);
   const win = hoursOf(st, span);
   [mid, hi] = [Math.max(mid, win.opens), Math.max(hi, win.opens)];

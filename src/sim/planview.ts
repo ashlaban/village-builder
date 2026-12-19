@@ -5,7 +5,7 @@ import { CROPS } from './crops.ts';
 import { fireOf, burnToday } from './house.ts';
 import { taskPlan as planOf } from './steps.ts';
 import { heldFarms } from './ownership.ts';
-import { frostExpected } from './weather.ts';
+import { frostExpected, ripeExpected } from './weather.ts';
 import { hayWanted } from './meadows.ts';
 import { haying, sowSpan, doyOf } from './windows.ts';
 import { timberOf, timberFree, pileOf } from './wood.ts';
@@ -166,12 +166,12 @@ function planGaps(st: State, id: number) {
     for (const fd of f.fields) {
       const C = CROPS[fd.crop];
       if (isOpen(fd) && !C.fallow && C.sow && C.seed > 0) {
-        const S = sowSpan(fd.crop);
+        const S = sowSpan(fd.crop, st.w, fd.tile);
         if (S && doy >= S[0] && doy <= S[1]) gap('plant', fd.tile, { f, fd });
       } else if (
         fd.stage === 'ripe' ||
         fd.stage === 'stooks' ||
-        ((fd.stage === 'sown' || fd.stage === 'growing') && (fd.sown ?? 0) + (C.ripe ?? NaN) - d0 <= GAPS.ripeDays)
+        ((fd.stage === 'sown' || fd.stage === 'growing') && ripeExpected(st.w, fd) - d0 <= GAPS.ripeDays)
       )
         gap('harvest', fd.tile, { f, fd });
     }

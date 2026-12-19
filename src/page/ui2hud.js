@@ -134,7 +134,7 @@ function seasonView(hh, f) {
     sown = fields.filter((x) => ['sown', 'growing', 'ripe', 'stooks'].includes(x.stage)).length,
     ripe = fields
       .filter((x) => x.stage === 'sown' || x.stage === 'growing')
-      .map((x) => (x.sown + CROPS[x.crop].ripe) % Sim.YEAR_DAYS);
+      .map((x) => VB['sim/weather'].ripeExpected(st.w, x) % Sim.YEAR_DAYS); // by its tile's degree-days (sim/weather)
   // the line's words, behind a tap; its first view the window's glyph and the game days left (chips: page/ui2land factChips)
   let line,
     press,

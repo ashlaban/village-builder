@@ -87,7 +87,7 @@ function fieldPin(fd) {
     c = Sim.cal(st.t),
     day = Math.floor(st.t / Sim.DAY);
   if (fd.stage === 'sown' || fd.stage === 'growing') {
-    const n = C.ripe - Math.min(C.ripe, Math.max(0, day - fd.sown));
+    const n = Math.max(0, VB['sim/weather'].ripeExpected(st.w, fd) - day); // by its tile's degree-days (sim/weather)
     return [
       goodIcon(GOOD_PATHS[fd.crop] ? fd.crop : 'seed'),
       n,
@@ -102,8 +102,10 @@ function fieldPin(fd) {
   if (fd.stage === 'fallow' || fd.stage === 'scrub')
     return [actIcon('weed'), '', 1, 'Untilled and growing over: it is hoed before it can be sown again.'];
   if (C.fallow) return [goodIcon('fallow'), '', 0, 'Lies fallow this year, to rest the soil.'];
-  const open = c.season === C.sow[0] && c.sday >= C.sow[1] && c.sday <= C.sow[2],
-    left = C.sow[2] - c.sday + 1,
+  // its window on its own tile (sim/windows sowSpan: moved by the tile's warmth, closed by the frost)
+  const span = VB['sim/windows'].sowSpan(fd.crop, st.w, fd.tile) || [Infinity, -Infinity],
+    open = c.doy >= span[0] && c.doy <= span[1],
+    left = span[1] - c.doy + 1,
     plowed = fd.stage === 'plowed';
   return [
     actIcon(plowed ? 'sow' : 'hoe'),
@@ -344,8 +346,23 @@ function cropActs(i, facts) {
     P = planNow(),
     planted = !!P && P.tasks.some((t) => t.kind === 'plant' && t.site === i),
     out = [];
-  for (const { crop, why } of FV.crops) {
+  // sowing now, while the ground is open: too late for a crop that would not ripen before the frost (sim/weather sownLate; Kim, 19 Dec
+  // 2026: the player sows any day, warned, not refused); out of season the sowing waits for the thaw
+  const W = VB['sim/weather'],
+    today = Math.floor(st.t / Sim.DAY),
+    lateNow = (k) => W.groundOpen(st, i, Sim.cal(st.t)) && W.sownLate(w, i, k, today);
+  if (['stubble', 'plowed'].includes(FV.stage) && lateNow(FV.crop))
+    facts.push({
+      k: `late-${FV.crop}`,
+      icon: '<i class="u2-fixbang">!</i>' + u2CropIcon(FV.crop),
+      n: '',
+      why: `${cap(FV.crop)}: too late to sow now, it would not ripen before the frost.`,
+      chip: false,
+    });
+  for (const { crop, why, cold: tooCold } of FV.crops) {
     if (why !== null) continue;
+    const late = !tooCold && lateNow(crop),
+      cold = tooCold || late;
     const C = CROPS[crop],
       name = C.fallow ? 'Rest' : `Plant ${crop}`,
       icon = C.fallow ? goodIcon('fallow') : u2CropIcon(crop);
@@ -354,12 +371,23 @@ function cropActs(i, facts) {
         group: 'crop',
         say: C.fallow
           ? 'Let the field rest a year'
-          : planted
-            ? `Sow ${crop} here in place of ${FV.crop}, at its next sowing`
-            : `Plant ${crop} here: into the plan, sown at its next sowing`,
+          : cold
+            ? `${late ? 'Too late now' : 'Too cold here'}: ${crop} would not ripen before the frost`
+            : planted
+              ? `Sow ${crop} here in place of ${FV.crop}, at its next sowing`
+              : `Plant ${crop} here: into the plan, sown at its next sowing`,
         plan: !C.fallow && !planted,
       }),
     );
+    // a crop that would not ripen on this field is offered, with a warning (Kim, 19 Dec 2026: the player is warned, not refused)
+    if (cold)
+      facts.push({
+        k: `cold-${crop}`,
+        icon: '<i class="u2-fixbang">!</i>' + icon,
+        n: '',
+        why: `${cap(crop)}: ${late ? 'too late to sow now' : 'too cold here'}, it would not ripen before the frost.`,
+        chip: false,
+      });
     if (!C.fallow && grain(hh, crop) < (C.seed ?? 0))
       facts.push({
         k: `crop-${crop}`,
