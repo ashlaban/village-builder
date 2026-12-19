@@ -1,4 +1,5 @@
 // @sys sim/scenarios: the founders (and solo), heirs and populous scenarios and the initial simulation state
+import { burnBySeason } from './house.ts';
 import type { State, World, Pawn, Union, Farmstead, Household, LaidVillage, Village, FieldStage } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { PAWN_OFFSET } from '../world/grid.ts';
@@ -1029,18 +1030,20 @@ function seedAt(w: World, seedNum: number, scenario: string, opts: SeedOpts | nu
 // The stores of a start after spring (VB-2120; Kim, 16 Dec 2026: "bonus resources to last the settlers in winter, and even more for an
 // autumn start"): each household's grain as its spring start gave it, and the barley it eats over the game days left to the spring
 // besides, so that what it carries to the next harvest stands as at a spring start (a start in summer or autumn has missed the year's
-// sowing). Its woodpile holds the fire of those days, by the season's use (ECON.woodUse) times START_WOOD_MARGIN, where its start's
-// pile (ECON.startWood) holds less: a winter II start's 32 loads already cover its 8 days (measured 29 Nov, seed 7), an autumn start is
-// given the whole winter's. Its hay has the stall days left already (sim/herds startHay). A start in spring is given nothing more.
+// sowing). Its woodpile holds the fire of those days, by the season's normal use at its hearth (sim/house burnBySeason) times
+// START_WOOD_MARGIN, where its start's pile (ECON.startWood) holds less: a winter II start's 32 loads already cover its 8 days (measured
+// 29 Nov, seed 7), an autumn start is given the whole winter's. Its hay has the stall days left already (sim/herds startHay). A start in
+// spring is given nothing more.
 const START_WOOD_MARGIN = 1.25;
 function startStores(st: State) {
   const doy = Math.floor(st.t / DAY) % YEAR_DAYS,
     left = doy >= SEASON_DAYS ? YEAR_DAYS - doy : 0;
   if (!left) return;
-  let fire = 0;
-  for (let d = doy; d < YEAR_DAYS; d++) fire += st.ECON.woodUse[Math.floor(d / SEASON_DAYS)];
   for (const id of st.liveHouseholds || []) {
-    const hh = st.households[id];
+    const hh = st.households[id],
+      use = burnBySeason(st, hh);
+    let fire = 0;
+    for (let d = doy; d < YEAR_DAYS; d++) fire += use[Math.floor(d / SEASON_DAYS)];
     if (hh.grain) hh.grain.barley = (hh.grain.barley || 0) + left * dailyNeed(st, hh);
     const want = Math.round(fire * START_WOOD_MARGIN);
     if (hh.goods.wood < want) hh.goods.wood = want;

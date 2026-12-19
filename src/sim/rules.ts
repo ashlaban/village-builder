@@ -58,7 +58,6 @@ const ECON = {
   woodPerTrip: 3,
   woodTarget: 60,
   woodWinter: 80,
-  woodUse: [0.7, 0.6, 1, 3.2],
   startGrain: 270, // a new household's grain: 180 when a field took 25 of seed, and the farm's seed reserve again (about 90) at 50 (Kim, 8 Dec)
   startWood: 32,
   fenceMendBelow: 0.65,

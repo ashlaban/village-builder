@@ -21,6 +21,8 @@ export type ClimateDate = 'frost' | 'lakeBears' | 'soundShut' | 'soundBears' | '
  *  dates (each a game hour, or null), and the dates still due by hour then band. */
 export interface ClimateState {
   year: number;
+  /** the winter's warmth it was reckoned in (-1 hard to 1 mild, sim/weather's draw): the hearth's fire reads it (fireToday) */
+  warmth?: number;
   bands: { lat: number; state: ClimateDate; dates: Record<ClimateDate, number | null> }[];
   due: { at: number; band: number; date: ClimateDate }[];
 }
@@ -135,6 +137,70 @@ function shiftOf(w: World) {
   return shifts.get(lat);
 }
 
+// ---- the hearth's fire by the climate (Kim, 19 Dec 2026: firewood follows the temperature, the same yearly total on the middle world) ----
+// The day's mean on day doy (0-based) of a curve of yearly mean `mean` and half-range `amp`, in a winter of warmth `warmth` (temp's rule).
+function dayMean(mean: number, amp: number, warmth: number, doy: number) {
+  const c = Math.cos((2 * Math.PI * (doy - COLDEST)) / YEAR_DAYS);
+  return mean - amp * c + (c > 0 ? C.swing * warmth * c : 0);
+}
+// @tunable FIRE: cook, the loads of firewood a day a hearth burns whatever the weather (cooking, baking, brewing, light); base, the
+//   day's mean (°C) below which the house is heated; year, the loads a cottage's hearth burns in a normal year on the middle world at sea
+//   level, inland and in the open (12 game days a season times today's former table, 3.2 + 0.6 + 1 + 0.7 a day: Kim chose the same
+//   yearly total), from which PER_DEG, the loads a day for each degree below base, is set (refDegrees); lee, the share of the heating a tile in full
+//   lee of a rise (w.shelter 1) is spared (heat lost to the wind: a starting value). The day's use is cook + PER_DEG x the degrees below
+//   base x (1 - lee x shelter), on the tile's own curve (w.tJan, w.tJul) and, in the cold half of the year, the winter's warmth.
+const FIRE = Object.freeze({ cook: 0.6, base: 10, year: 66, lee: 0.15 });
+// The degree-days below FIRE.base of a normal year of the middle world at sea level, inland: what PER_DEG is set on.
+function refDegrees() {
+  const { mean, amp } = curve(C.worlds.middle);
+  let d = 0;
+  for (let k = 0; k < YEAR_DAYS; k++) d += Math.max(0, FIRE.base - dayMean(mean, amp, 0, k));
+  return d;
+}
+const PER_DEG = (FIRE.year - FIRE.cook * YEAR_DAYS) / refDegrees();
+// A tile's curve [mean, amp] (its normal, w.tJan and w.tJul); tile -1, or a world with no normal kept, the world's middle row at sea
+// level, inland (curve at its latitude).
+function tileCurve(w: World, tile: number) {
+  if (tile < 0 || !w.tJan) return curve(latOf(w));
+  const jan = w.tJan[tile],
+    jul = w.tJul[tile];
+  return { mean: (jan + jul) / 2, amp: (jul - jan) / 2 };
+}
+// The heating spared by the lee at a tile (1 - FIRE.lee x w.shelter).
+const leeOf = (w: World, tile: number) => (tile >= 0 && w.shelter ? 1 - FIRE.lee * w.shelter[tile] : 1);
+// The loads a cottage's hearth on `tile` burns on day doy in a winter of warmth `warmth`.
+function fireOn(w: World, tile: number, doy: number, warmth: number) {
+  const { mean, amp } = tileCurve(w, tile);
+  return FIRE.cook + PER_DEG * Math.max(0, FIRE.base - dayMean(mean, amp, warmth, doy)) * leeOf(w, tile);
+}
+// The normal use of a cottage's hearth on `tile` (a normal winter), a day of each season [spring, summer, autumn, winter], the mean over
+// its days: what a head plans by (principle "The future is someone's estimate"). Kept a tile, once a world: a pure function of the world.
+const SEASON_USE = new WeakMap<World, Map<number, readonly number[]>>(); // lint-allow: closure derived from the world alone; holds nothing of a run
+function fireUse(w: World, tile: number): readonly number[] {
+  let m = SEASON_USE.get(w);
+  if (!m) SEASON_USE.set(w, (m = new Map()));
+  let u = m.get(tile);
+  if (!u) {
+    const s = [0, 0, 0, 0];
+    for (let k = 0; k < YEAR_DAYS; k++) s[Math.floor(k / SEASON_DAYS)] += fireOn(w, tile, k, 0) / SEASON_DAYS;
+    m.set(tile, (u = Object.freeze(s)));
+  }
+  return u;
+}
+// What a cottage's hearth on `tile` burns a day of season `season` (0 spring to 3 winter) this year: the mean of the season's days on its
+// curve, in the winter's warmth this climate year was reckoned in (a normal one's, fireUse, when the winter is neither hard nor mild).
+// A day burns its season's mean, as the year's other daily rules read their season.
+function fireSeason(st: State, tile: number, season: number) {
+  const warmth = st.climate?.warmth ?? 0;
+  if (!warmth) return fireUse(st.w, tile)[season];
+  let s = 0;
+  for (let k = season * SEASON_DAYS; k < (season + 1) * SEASON_DAYS; k++) s += fireOn(st.w, tile, k, warmth);
+  return s / SEASON_DAYS;
+}
+// What it burns today (fireSeason, in today's season).
+const fireToday = (st: State, tile: number) =>
+  fireSeason(st, tile, Math.floor(((st.t / DAY) % YEAR_DAYS) / SEASON_DAYS));
+
 // ---- the state and the due-queue ----
 // @state st.climate: {year, bands: [{lat, state, dates}], due: [{at, band, date}]}: the winter reckoned on autumn day 1 of `year`; a
 //   band's latitude, its state (the name of the last of DATES fallen, 'open' before the first) and its dates (each of DATES a game
@@ -174,7 +240,7 @@ function reckon(st: State, year: number, warmth: number) {
     bands.push({ lat: Math.round(lat * 1000) / 1000, state: was ? was.state : 'open', dates });
   }
   due.sort((a, b) => a.at - b.at || a.band - b.band || DATES.indexOf(a.date) - DATES.indexOf(b.date));
-  st.climate = { year, bands, due };
+  st.climate = { year, warmth, bands, due };
 }
 // The dates due by hour t fall: each sets its band's state, and a line says so (none when `quiet`: a run's start).
 function fallDue(st: State, t: number, quiet = false) {
@@ -258,6 +324,11 @@ const bandState = (st: State, b: number): ClimateDate => (st.climate ? st.climat
 VB.migration(10, layGround); // the ground compiled on the bands' states, from the land as loaded (VB-808)
 export {
   CLIMATE,
+  FIRE,
+  fireOn,
+  fireUse,
+  fireSeason,
+  fireToday,
   DATES,
   latOf,
   bandOfRow,

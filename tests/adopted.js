@@ -29,8 +29,8 @@ for (let d = 0; d < 120; d++) {
     hp.steps.forEach((s, i) => {
       if (!Steps.isProposed(s)) {
         assert.ok(
-          s.why && s.why.custom === 'ways' && WARMTH.includes(hp.tasks[i].kind),
-          `every household task of an automatic head is adopted, or its warmth planned by the head (${hp.tasks[i].kind})`,
+          ((s.why && s.why.custom === 'ways') || s.tookBack) && WARMTH.includes(hp.tasks[i].kind),
+          `every household task of an automatic head is adopted, or its warmth planned (or taken back) by the head (${hp.tasks[i].kind})`,
         );
         planned.add(hp.tasks[i].kind);
         return;

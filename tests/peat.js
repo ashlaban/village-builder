@@ -33,7 +33,7 @@ check(PEAT.worth === 0.5 && PEAT.far === 8, 'PEAT.worth 0.5, PEAT.far 8');
 {
   const st = make(),
     hh = st.households[0],
-    U = st.ECON.woodUse;
+    U = [0, 1, 2, 3].map((s) => VB['sim/house'].burnInSeason(st, hh, s));
   hh.grain = { barley: 1e4 };
   hh.goods.meals = 0;
   hh.larder = [];
@@ -62,7 +62,7 @@ check(PEAT.worth === 0.5 && PEAT.far === 8, 'PEAT.worth 0.5, PEAT.far 8');
   st.t += SEASON_DAYS * DAY;
   check(Stores.peatDry(st, hh) === 3, 'it burns from the next season');
   feedHousehold(st, hh, 2);
-  check(near(hh.goods.peat, 3 - st.ECON.woodUse[2] / PEAT.worth), `burnt: ${hh.goods.peat}`);
+  check(near(hh.goods.peat, 3 - U[2] / PEAT.worth), `burnt: ${hh.goods.peat}`);
   {
     const bad = checkState(st).filter((m) => !/not tick/.test(m));
     check(bad.length === 0, 'invariants: ' + bad.slice(0, 3));

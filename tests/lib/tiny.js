@@ -87,7 +87,12 @@ function tinyWorld(rows, opt = {}) {
         nb[i * 6 + d] = c2 >= 0 && c2 < COLS && r2 >= 0 && r2 < ROWS ? r2 * COLS + c2 : -1;
       }
     }
-  const temps = ({ tJan, tJul }) => ({ tJan, tJul }), // the climate's normal per tile, as the generator keeps it (world/climate)
+  // the climate's normal per tile (world/climate): one climate over the whole tiny world, the middle world's at sea level, inland, so a
+  // test's households burn and plan alike wherever their hearths stand
+  const temps = () => {
+      const { mean, amp } = VB['world/climate'].curve(59);
+      return { tJan: new Float32Array(N).fill(mean - amp), tJul: new Float32Array(N).fill(mean + amp) };
+    },
     land = N - water.reduce((s, x) => s + x, 0),
     CN = CW * CH;
   return {
@@ -131,7 +136,7 @@ function tinyWorld(rows, opt = {}) {
     riverTo: new Int32Array(N).fill(-1),
     crossing: new Uint8Array(N),
     rivers: [],
-    ...temps(VB['world/climate'].tiles({ N, nb, ocean, landDist, water, he, metres: 120, lat: 59, ROWS, COLS })), // w.tJan, w.tJul
+    ...temps(), // w.tJan, w.tJul
     ...VB['gen/water'].lay({ N, nb, he, hm, water, ocean, biome, soil }), // w.fresh and w.waterDepth, as the generator lays them (VB-1581)
   };
 }

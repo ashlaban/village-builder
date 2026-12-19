@@ -158,7 +158,7 @@ The map has a day and night cycle, seasons with a temperature, and simple weathe
 
 - **One curve for the year,** cold in winter and warm in summer, plus spells of a few days warmer or colder than usual; high ground is colder. The curve by latitude, its three bands a map and the winter's dates are in Climate and travel beyond walking (slice 10's plan, 16 Nov): a winter is hard or mild as a whole, and the spells of a few days are not built.
 - **Below freezing,** snow lies on land and lakes ice over; the snow and the season's colours on the map follow temperature, not fixed dates.
-- **Firewood use** follows the temperature instead of a fixed winter-to-summer ratio.
+- **Firewood use** follows the temperature instead of a fixed winter-to-summer ratio (Decided, 19 Dec, Kim): a hearth burns a cook's 0.6 loads a day and, for each degree its tile's day falls below 10, a share set so that a normal year on the middle world at sea level, inland and in the open burns what the old table did (66 loads); a tile in the lee of a rise is spared up to 15% of the heating; a day burns its season's mean in that year's winter. A head plans by the normal winter at its hearth (sim/climate FIRE, fireUse).
 - **Spring work** waits for thawed ground, and growth starts with the warmth; a late frost or an early one in autumn is the frost risk of the farming year (see Goods and the farming year).
 
 #### Wind and rain (Proposed)
