@@ -1,5 +1,7 @@
-// @sys world/climate [kernel]: the climate's normal, the January and July means by latitude and height: what the generator's cover reads
-// (gen.ts: tundra where July is cold) and what the run's climate (sim/climate) builds its year and its winter's dates on
+// @sys world/climate [kernel]: the climate's normal, the January and July means by latitude, height and the open sea: what the generator
+// keeps per tile (w.tJan, w.tJul: tiles), what its cover reads (gen.ts: tundra where July is cold) and what the run's climate (sim/climate)
+// builds its year and its winter's dates on
+import type { World } from '../types.ts';
 
 // @tunable NORMAL (read through sim/climate CLIMATE, which holds them too): degPerRow, how much further north a row is than the row below
 //   it (a compression of 200 rows to 3 degrees, as the distances are compressed); janAt56, the January mean at 56 north at sea level,
@@ -12,6 +14,14 @@ const NORMAL = Object.freeze({
   julAt56: 17,
   julPerDeg: -0.15,
   lapseKm: 6.5,
+  // The open sea (Kim, 19 Dec 2026: temperature a stored per-tile field, distance to open sea first): seaJan, the degrees milder a January
+  //   and seaJul, cooler a July, right by the open sea (the outer skerries against inland at the same latitude, roughly SMHI's normals:
+  //   Svenska Högarna or Söderarm against Uppsala, about 2 and 1); open, the clear water a tile of the open sea has around it (w.landDist,
+  //   in tiles of 150 m); reach, the tiles in which the sea's hold falls to 1/e, over land and inner water alike (starting values).
+  seaJan: 2,
+  seaJul: -1,
+  open: 4,
+  reach: 20,
 });
 
 // The curve at a latitude, at sea level: its yearly mean and half its range (the January and July means), in degrees.
@@ -30,4 +40,48 @@ function julyAt(lat: number, metres: number) {
   return mean + amp - lapse(metres);
 }
 
-export { NORMAL, curve, rowLat, lapse, julyAt };
+// The sea's hold on each tile, 0 to 1: exp(-d / reach) of its steps d from the open sea (an ocean tile with NORMAL.open tiles of clear
+// water about it), counted over land and water both, so an inner bay is held less than the fjärd outside it. 0 everywhere on a map with
+// no open sea.
+function seaHold(w: Pick<World, 'N' | 'nb' | 'ocean' | 'landDist'>) {
+  const { N, nb, ocean, landDist } = w,
+    d = new Int32Array(N).fill(-1),
+    q: number[] = [];
+  for (let i = 0; i < N; i++)
+    if (ocean[i] && landDist[i] >= NORMAL.open) {
+      d[i] = 0;
+      q.push(i);
+    }
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h];
+    for (let k = 0; k < 6; k++) {
+      const j = nb[i * 6 + k];
+      if (j >= 0 && d[j] < 0) {
+        d[j] = d[i] + 1;
+        q.push(j);
+      }
+    }
+  }
+  const hold = new Float32Array(N);
+  for (let i = 0; i < N; i++) hold[i] = d[i] < 0 ? 0 : Math.exp(-d[i] / NORMAL.reach);
+  return hold;
+}
+type TempsWorld = Pick<World, 'N' | 'nb' | 'ocean' | 'landDist' | 'water' | 'he' | 'metres' | 'lat' | 'ROWS' | 'COLS'>;
+// The normal's January and July means of every tile (°C): its row's latitude (rowLat), colder with its height (lapse; water at sea level)
+// and milder in winter and cooler in summer by the open sea's hold (seaHold). What the generator keeps as w.tJan and w.tJul.
+function tiles(w: TempsWorld) {
+  const { N, ROWS, COLS } = w,
+    hold = seaHold(w),
+    tJan = new Float32Array(N),
+    tJul = new Float32Array(N);
+  // @reads w.lat: the world's latitude, read by the generator once a tile as it keeps the normal
+  for (let i = 0; i < N; i++) {
+    const { mean, amp } = curve(rowLat(w.lat, ROWS, (i / COLS) | 0)),
+      cold = w.water[i] ? 0 : lapse(Math.max(0, w.he[i]) * w.metres);
+    tJan[i] = mean - amp - cold + NORMAL.seaJan * hold[i];
+    tJul[i] = mean + amp - cold + NORMAL.seaJul * hold[i];
+  }
+  return { tJan, tJul, hold };
+}
+
+export { NORMAL, curve, rowLat, lapse, julyAt, seaHold, tiles };
