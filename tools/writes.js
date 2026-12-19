@@ -118,6 +118,7 @@ const HINTS = {
   'sim/rng': { r: 'st.rng' },
   'sim/crops': { FIELDS: 'local' }, // a rule's values derived at load from the crops' hours (FIELDS.perHand), not state
   'sim/ahead': { entries: 'local' }, // the layout's own entries, made fresh each reading
+  'sim/projectview': { R: 'local', s: 'local', P: 'local' }, // the view's reckoning, steps and projects, made fresh each reading
   'sim/daylist': { t: 'local' }, // the list's cursor range {lo, mid, hi}, made fresh each reading
   'sim/matching': { memo: 'local' }, // matchRules' memo of rankings, made fresh with each set of rules
   'sim/routes': { this: 'local', n: 'local' }, // the route search's heap (Heap: its own typed arrays, scratch, never state)

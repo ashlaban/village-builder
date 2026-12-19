@@ -82,7 +82,7 @@ function renderPlan() {
   if (!needsRead('plan')) return laneNow();
   const P = planNow();
   u2.plan.hidden = !P;
-  if (!P) return (u2.pcard.hidden = u2.days.hidden = u2.ahead.hidden = true);
+  if (!P) return (u2.pcard.hidden = u2.days.hidden = u2.ahead.hidden = u2.proj.hidden = true);
   const S = Sim.sleepOf(st),
     A = Sim.agenda(st, st.player.pawn),
     owed = S ? Math.floor(S.owed) : 0,
@@ -100,6 +100,7 @@ function renderPlan() {
       ui.brole || '', // the role its lanes are for
       ui.laneSpan || '',
       ui.laneBig ? 'big' : '', // the strip made larger
+      ui.projOn ? 'proj' : '', // the Projects panel in its place (page/ui2proj)
     ].join('|');
   if (!needsDraw('plan', key)) return laneNow();
   const now = P.now || {},
@@ -143,6 +144,7 @@ function renderPlan() {
   if (ui.pc) u2.pcard.innerHTML = planCard(P, A, S);
   renderDay(A, P);
   renderAhead(A, P);
+  renderProjects();
 }
 // A chip of the plan's card: its icons, its number and its kind; its words a tap away (ui.pinfo: a fact's k, or 'all' under "i").
 function planCard(P, A, S) {
