@@ -1,7 +1,7 @@
 // @suite fast
 // Crops that will not ripen (Kim, 19 Dec 2026: the head refuses a crop that will not ripen on its tile, and the Yield overlay marks it).
 // A tiny farm at seed 7 with its fields' tiles made colder than the usual field (sim/weather GROW): a degree and a half shuts wheat's
-// window (sim/weather ripensOn), so the player's crop out of turn and a rotation with wheat are refused with the reason, a good head's
+// window (sim/weather ripensOn), so the player's crop out of turn and a rotation with wheat are warned of (not refused), a good head's
 // choice passes over it, and a farm already in barley and wheat leaves it for a rotation that ripens; barley still ripens there.
 const assert = require('assert'),
   VB = require('../src/load.js');
@@ -29,13 +29,21 @@ const cold = { ...st.w }; // a fresh world object: the tiles' normal and shifts 
 st.w = cold;
 assert(!W.ripensOn(st.w, fd.tile, 'wheat'), 'a degree and a half colder: wheat does not ripen');
 assert(W.ripensOn(st.w, fd.tile, 'barley'), 'barley does');
-const why = R.turnWhy(st, f, hh, fd.tile, 'wheat', cal(st.t));
-assert(why && /would not ripen/.test(why), `the player's wheat out of turn refused: ${why}`);
+// the player is warned, not refused (Kim, 19 Dec 2026): the verb takes it, the field's view marks it cold
+assert.strictEqual(
+  R.turnWhy(st, f, hh, fd.tile, 'wheat', cal(st.t)),
+  null,
+  "the player's wheat out of turn is not refused",
+);
+const FV = R.fieldView(st, fd.tile);
+assert(
+  FV.crops.find((x) => x.crop === 'wheat').cold && !FV.crops.find((x) => x.crop === 'barley').cold,
+  'wheat warned, barley not',
+);
+assert.strictEqual(FV.rotations.find((x) => x.key === 'wheat').cold, 'wheat', 'barley and wheat warned of its wheat');
 assert.strictEqual(R.turnWhy(st, f, hh, fd.tile, 'peas', cal(st.t)), null, 'peas may be chosen');
 hh.grain = { ...(hh.grain || {}), wheat: 500, barley: 500 };
-const rw = R.rotationWhy(st, f, hh, 'wheat');
-assert(rw && /wheat would not ripen/.test(rw), `barley and wheat refused: ${rw}`);
-assert.strictEqual(R.rotationWhy(st, f, hh, 'every'), null, 'barley every year is not');
+assert.strictEqual(R.rotationWhy(st, f, hh, 'wheat'), null, 'nor barley and wheat for the player');
 // a farm in barley and wheat already, its fields free: the head leaves it for one that ripens
 for (const q of f.fields)
   Object.assign(q, { rotation: 'wheat', step: 0, crop: 'barley', stage: 'stubble', sown: null });
@@ -44,6 +52,6 @@ assert(ch && ch.to !== 'wheat' && !VB['sim/crops'].ROTATIONS[ch.to].courses.incl
 const rk = W.ripenReckoning(st.w, fd.tile, 'wheat');
 assert(rk.got < rk.need, `the reckoning: needs ${rk.need}, gets ${rk.got}`);
 console.log(
-  `coldcrops ok: wheat refused a degree and a half colder (needs ${Math.round(rk.need)} °C·d, gets ${Math.round(rk.got)}); ` +
+  `coldcrops ok: wheat warned of a degree and a half colder (needs ${Math.round(rk.need)} °C·d, gets ${Math.round(rk.got)}); ` +
     `the head leaves barley and wheat for ${ch.to}`,
 );

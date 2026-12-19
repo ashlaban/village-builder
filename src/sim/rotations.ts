@@ -63,7 +63,8 @@ function rotationOf(st: State, hh: Household) {
 const hasCrop = (st: State, f: Farmstead, hh: Household, k: string) =>
   Stores.grainOf(hh, k) >= (CROPS[k].seed ?? Infinity) || f.fields.some((fd: Field) => fd.crop === k && underCrop(fd));
 // The first crop of rotation `key` that would not ripen on one of farm f's fields (sim/weather ripensOn; Kim, 19 Dec 2026: a head
-// refuses a crop that will not ripen on its land), or undefined: a rotation every head, and the player, refuse.
+// refuses a crop that will not ripen on its land), or undefined: a rotation the heads' own rules pass over. The verbs take it (the
+// player is warned, not refused: Kim, 19 Dec 2026; fieldView's `cold`).
 const unripe = (st: State, f: Farmstead, key: string) =>
   ROTATIONS[key].courses.find((k) => f.fields.some((fd: Field) => !ripensOn(st.w, fd.tile, k)));
 // Has it every crop of rotation `key` (design.md, The rotation, Seed bounds them).
@@ -325,8 +326,6 @@ function rotationWhy(st: State, f: Farmstead, hh: Household, key: string) {
   if (!f.fields.length) return `${f.name} has no field yet`;
   const lacks = ROTATIONS[key].courses.find((k) => !CROPS[k].fallow && !hasCrop(st, f, hh, k));
   if (lacks) return noSeed(f, hh, lacks);
-  const cold = unripe(st, f, key);
-  if (cold) return `${cold} would not ripen on ${f.name}'s fields before the frost`;
   const fd = waitsFor(f, key);
   return fd
     ? `a field stands under ${fd.crop}, which ${ROTATIONS[key].label} has not: the change waits for its harvest`
@@ -346,7 +345,6 @@ function turnWhy(st: State, f: Farmstead, hh: Household, tile: number, crop: str
       ? `the field is under ${fd.crop}: it is free when its crop is in`
       : 'the field is untended: it is reclaimed first';
   if (fd.crop === crop) return `the field bears ${crop} next as it is`;
-  if (!ripensOn(st.w, tile, crop)) return `${crop} would not ripen on this field before the frost`; // Kim, 19 Dec 2026
   return null;
 }
 // A farm's field as its tile's card shows it (the page; VB-355): its crop and whether it stands out of turn, its rotation and step, what
@@ -389,9 +387,17 @@ function fieldView(st: State, tile: number) {
           label: ROTATIONS[key].label,
           courses: [...ROTATIONS[key].courses],
           why: rotationWhy(st, f, hh, key),
+          cold: unripe(st, f, key) ?? null, // a crop of it that would not ripen here: the player is warned (Kim, 19 Dec 2026)
         }))
       : [],
-    crops: hh ? Object.keys(CROPS).map((k) => ({ crop: k, why: turnWhy(st, f, hh, tile, k, c) })) : [],
+    // each crop out of turn: why it cannot be chosen, and `cold`, whether it would not ripen on this field (a warning, Kim 19 Dec 2026)
+    crops: hh
+      ? Object.keys(CROPS).map((k) => ({
+          crop: k,
+          why: turnWhy(st, f, hh, tile, k, c),
+          cold: !ripensOn(st.w, tile, k),
+        }))
+      : [],
   };
 }
 // The village's usual rotation, a step of its autumn meeting (sim/meetings): the one most of its occupied farms hold; a tie keeps the

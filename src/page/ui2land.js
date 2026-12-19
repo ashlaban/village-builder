@@ -346,7 +346,7 @@ function cropActs(i, facts) {
     P = planNow(),
     planted = !!P && P.tasks.some((t) => t.kind === 'plant' && t.site === i),
     out = [];
-  for (const { crop, why } of FV.crops) {
+  for (const { crop, why, cold } of FV.crops) {
     if (why !== null) continue;
     const C = CROPS[crop],
       name = C.fallow ? 'Rest' : `Plant ${crop}`,
@@ -356,12 +356,23 @@ function cropActs(i, facts) {
         group: 'crop',
         say: C.fallow
           ? 'Let the field rest a year'
-          : planted
-            ? `Sow ${crop} here in place of ${FV.crop}, at its next sowing`
-            : `Plant ${crop} here: into the plan, sown at its next sowing`,
+          : cold
+            ? `Too cold here: ${crop} would not ripen before the frost`
+            : planted
+              ? `Sow ${crop} here in place of ${FV.crop}, at its next sowing`
+              : `Plant ${crop} here: into the plan, sown at its next sowing`,
         plan: !C.fallow && !planted,
       }),
     );
+    // a crop that would not ripen on this field is offered, with a warning (Kim, 19 Dec 2026: the player is warned, not refused)
+    if (cold)
+      facts.push({
+        k: `cold-${crop}`,
+        icon: '<i class="u2-fixbang">!</i>' + icon,
+        n: '',
+        why: `${cap(crop)}: too cold here, it would not ripen before the frost.`,
+        chip: false,
+      });
     if (!C.fallow && grain(hh, crop) < (C.seed ?? 0))
       facts.push({
         k: `crop-${crop}`,
