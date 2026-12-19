@@ -302,7 +302,7 @@ function edRaise(again) {
   return true;
 }
 // The tools: one panel open at a time, under the tools; the open tool's button pressed again puts its panel away.
-const ED_TOOLS = { gen: 'edGen', terrain: 'edTerrain', settle: 'edSettle', start: 'edStartP' };
+const ED_TOOLS = { gen: 'edGen', terrain: 'edTerrain', settle: 'edSettle', scenario: 'edScenario', start: 'edStartP' };
 let edTool = 'gen';
 function edOpenTool(k) {
   edTool = k;

@@ -387,13 +387,17 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await landing();
   await page.click('#landBack');
 
-  // Play: a game on the world shown (not on a form changed since), with what was painted, settled as the Settlement tool says, not saved
+  // Play: a game on the world shown (not on a form changed since), with what was painted, settled as the Scenario tool says, not saved
   await mainMenu(page);
   await page.click('#landEdit');
   await raised();
-  await page.click('#edTools [data-tool="settle"]');
-  await unfold();
+  // who settles the land is under Scenario, beside Settlement (Kim, 19 Dec 2026)
+  await page.click('#edTools [data-tool="scenario"]');
+  if (!(await page.locator('#edScenario #edSettled').isVisible())) fail('Settlers is not under Scenario');
   await page.selectOption('#edSettled', 'populous');
+  await page.click('#edTools [data-tool="settle"]');
+  if (!/Placed by hand under Scenario/.test(await page.locator('#edSettleOffNote').innerText()))
+    fail('Settlement does not say where to choose placing by hand');
   await page.click('#edTools [data-tool="gen"]');
   await page.fill('#edSeed', '7');
   // the start week is under Start, not Generation: it leaves the land as it is, so the form is not changed by it (Kim, 19 Dec 2026)
@@ -494,9 +498,12 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   }
 
   // Placed by hand: Play waits for something placed; a village is laid at once about a tile, and a household near it joins it
+  await page.click('#edTools [data-tool="scenario"]');
+  await page.selectOption('#edSettled', 'manual');
   await page.click('#edTools [data-tool="settle"]');
   await unfold();
-  await page.selectOption('#edSettled', 'manual');
+  if (await page.locator('#edSettleOff').isVisible())
+    fail('Settlement still says it is settled by a scenario when placing by hand');
   if (!(await page.locator('#edPlay').isDisabled())) fail('Play is offered with nothing placed by hand');
   const placed = () =>
     page.evaluate(() => {

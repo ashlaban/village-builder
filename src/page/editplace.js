@@ -318,14 +318,20 @@ function edGhostDraw() {
     g.stroke({ width: wd.R * 0.5, color: 0xfff4e2, alpha: 0.55, cap: 'round', join: 'round' });
   }
 }
-// The Settlement panel as things stand, and whether Play can begin: placed by hand, only once something is placed.
+// The Settlement and Scenario panels as things stand, and whether Play can begin: placed by hand, only once something is placed.
 function edSettleEcho() {
   const manual = edManual(),
-    sim = edit && edit.sim;
+    sim = edit && edit.sim,
+    words = manual ? null : START_WORDS[/** @type {HTMLSelectElement} */ ($('edSettled')).value];
   $('edSettledNote').textContent = manual
     ? 'Place villages and households yourself. Close households are one village, as they are in play.'
-    : `${START_WORDS[$('edSettled').value].line} They are placed when you press Play.`;
+    : `${words.line} They are placed when you press Play.`;
   $('edPlacing').hidden = $('edPlacedBox').hidden = !manual;
+  // settled by a scenario, the Settlement tool has nothing to place: it says so, and where to choose by hand (the Scenario tool)
+  $('edSettleOff').hidden = manual;
+  if (!manual)
+    $('edSettleOffNote').textContent =
+      `Settled by the scenario ${words.name}. To place villages and households yourself, choose Placed by hand under Scenario.`;
   for (const b of $('edPlaces').querySelectorAll('button')) {
     const on = (b.dataset.place === 'none' ? null : b.dataset.place) === edPlace;
     b.setAttribute('aria-pressed', String(on));
