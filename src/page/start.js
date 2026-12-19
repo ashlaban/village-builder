@@ -143,7 +143,11 @@ function pinsOf(wd, s, sc) {
   if (sc === 'founders' || sc === 'solo') {
     v = s.villages[0];
     const fs = farms(v),
-      meadow = nearTile(wd, v.center, (i) => wd.biome[i] === B.MEADOW);
+      // the open land nearest the houses: a meadow, else heath, else a bare hillside (an island may have no meadow near its village)
+      meadow = [B.MEADOW, B.HEATH, B.HILLS].reduce(
+        (got, b) => (got >= 0 ? got : nearTile(wd, v.center, (i) => wd.biome[i] === b)),
+        -1,
+      );
     const wood = nearTile(wd, v.center, (i) => (wd.biome[i] === B.FOREST || wd.biome[i] === B.PINE) && wd.trees[i] > 0);
     pins = [
       {
