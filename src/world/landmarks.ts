@@ -1,0 +1,101 @@
+// @sys world/landmarks [kernel]: natural landmarks (Kim, 19 Dec 2026): the codes and names of what may stand on a tile as a landmark
+// (w.landmark), and each one's name, worked out from the world's seed and its tile, so that a map and its editor agree without keeping it
+// design.md section 17, Natural landmarks: only a few to an archipelago, from the generator, the editor and (later) play; each a bonus to
+// plan around, mild and a trade-off; taking one away a large project. gen/landmarks lays them; their rules are a later step.
+import type { World } from '../types.ts';
+
+// @state w.landmark: Uint8Array per tile; the landmark standing there, a LANDMARK code (0 none); laid by gen/landmarks and the editor's
+//   Landmark tool (setLandmark), kept by a save
+// @notstock w.landmark: the generated world
+// A landmark's kind, w.landmark's codes: none, a giant oak, an erratic boulder (a stone the ice left).
+const LANDMARK = Object.freeze({ NONE: 0, OAK: 1, BOULDER: 2 });
+// By code: key, the name of the kind, a line on what it is (the tile panel's tooltip), and the names a map gives its landmarks of the kind.
+const LANDMARKS = [
+  { key: 'none', name: '', say: '', names: [] as string[] },
+  {
+    key: 'oak',
+    name: 'Giant oak',
+    say: 'An oak many centuries old that nobody fells',
+    names: ['Storeken', 'Tingseken', 'Gamleken', 'Kungseken', 'Fridseken', 'Ekebacken'],
+  },
+  {
+    key: 'boulder',
+    name: 'Erratic boulder',
+    say: 'A huge stone the ice left behind',
+    names: ['Jättestenen', 'Trollstenen', 'Stora stenen', 'Bjässen', 'Grå hästen', 'Kastestenen'],
+  },
+];
+// The name of the landmark on tile i (none: ''): one of its kind's names, picked by the world's seed and the tile, and, where two of a kind
+// on one map would share it, the one first in tile order keeps it and the next takes the following name.
+function nameOf(w: Pick<World, 'landmark' | 'seed'>, i: number) {
+  const k = kindAt(w, i);
+  if (!k) return '';
+  const names = LANDMARKS[k].names,
+    pick = (t: number) => (((w.seed * 7919) ^ (t * 2654435761)) >>> 0) % names.length;
+  let before = 0;
+  for (let t = 0; t < i; t++) if (w.landmark[t] === k && pick(t) === pick(i)) before++;
+  return names[(pick(i) + before) % names.length];
+}
+// The kind of landmark on tile i, a LANDMARK code (0 none, and none on a world made without them: a test's constructed world).
+const kindAt = (w: Pick<World, 'landmark'>, i: number) => (w.landmark ? w.landmark[i] : 0);
+// Tile i's landmark set to kind k (LANDMARK.NONE takes it away): false on water, or if it already stood there.
+function setLandmark(w: Pick<World, 'landmark' | 'water'>, i: number, k: number) {
+  if (w.water[i] || w.landmark[i] === k) return false;
+  w.landmark[i] = k;
+  return true;
+}
+// The tiles that hold a landmark, in tile order.
+function landmarks(w: Pick<World, 'landmark'>) {
+  const out: number[] = [];
+  if (w.landmark) for (let i = 0; i < w.landmark.length; i++) if (w.landmark[i]) out.push(i);
+  return out;
+}
+
+// @tunable BONUS: what a landmark gives (design.md section 17, Natural landmarks; Kim 19 Dec 2026: mild, a bonus to plan around, a
+// trade-off; Proposed). A giant oak: a gathering trip on the oak's tile or within `forageRing` steps of it brings home `forage` times as
+// much (acorns and the nuts and mushrooms of the old oak's shade), and its tile is gathering ground though it be grass; a talk held within
+// `talkRing` steps of it (a green by the oak, a meeting under it) grows the pair's tie `talk` times as much. An erratic boulder: a
+// cairn set on a border tile within `cairnRing` steps of it stands for good (the boulder marks the border: CLAIMS.cairnYears does not run
+// out); a farm within `stoneReach` walking steps of its house may carve its memorial stone on the boulder (a rune stone in place: no load
+// of stone fetched, one carving to a boulder), and that stone gives `stone` times the standing of a granite stone (sim/memorial).
+const BONUS = { forage: 1.5, forageRing: 1, talk: 1.5, talkRing: 2, cairnRing: 1, stoneReach: 6, stone: 1.5 };
+// Whether a landmark of kind k stands on tile i or within r steps of it (r at most 2: the tile, its ring, the ring beyond).
+function near(w: Pick<World, 'landmark' | 'nb'>, i: number, k: number, r: number) {
+  if (!w.landmark || i < 0) return false;
+  if (w.landmark[i] === k) return true;
+  if (r < 1) return false;
+  for (let d = 0; d < 6; d++) {
+    const n = w.nb[i * 6 + d];
+    if (n < 0) continue;
+    if (w.landmark[n] === k) return true;
+    if (r < 2) continue;
+    for (let e = 0; e < 6; e++) {
+      const m = w.nb[n * 6 + e];
+      if (m >= 0 && w.landmark[m] === k) return true;
+    }
+  }
+  return false;
+}
+// A gathering trip's take on tile i, as a share of an ordinary one: BONUS.forage by a giant oak, else 1.
+const forageBonus = (w: Pick<World, 'landmark' | 'nb'>, i: number) =>
+  near(w, i, LANDMARK.OAK, BONUS.forageRing) ? BONUS.forage : 1;
+// A talk's tie on tile i, as a share of an ordinary one: BONUS.talk by a giant oak, else 1.
+const talkBonus = (w: Pick<World, 'landmark' | 'nb'>, i: number) =>
+  near(w, i, LANDMARK.OAK, BONUS.talkRing) ? BONUS.talk : 1;
+
+// Whether a cairn on tile i stands for good: an erratic boulder within BONUS.cairnRing steps marks the border.
+const lastingCairn = (w: Pick<World, 'landmark' | 'nb'>, i: number) => near(w, i, LANDMARK.BOULDER, BONUS.cairnRing);
+
+export {
+  LANDMARK,
+  LANDMARKS,
+  BONUS,
+  lastingCairn,
+  kindAt,
+  nameOf,
+  setLandmark,
+  landmarks,
+  near,
+  forageBonus,
+  talkBonus,
+};

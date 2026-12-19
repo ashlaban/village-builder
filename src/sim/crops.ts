@@ -235,10 +235,17 @@ const FIELD_BIOMES: readonly number[] = [B.MEADOW, B.HEATH, B.HILLS, B.MARSH, B.
 // @tunable RIVER: rivers (src/gen/rivers.ts): no house or field on a river tile; a field next to one is watered from it
 // irrigation: extra fertility of a field next to a river tile; site: added to a village site's score by steps to the nearest river tile (0..3).
 const RIVER = { irrigation: 0.2, site: [0, 10, 10, 5] };
-// A farmable tile: land, no river, a farmable soil, and not tundra (its cold, not its soil, bars the field). Allocates nothing.
+// A farmable tile: land, no river, no landmark (world/landmarks: a giant oak or a boulder is never under a field or a house; taking one
+// away is a project of its own, Kim 19 Dec 2026), a farmable soil, and not tundra (its cold, not its soil, bars the field). Allocates nothing.
 // @reads w.soil, w.veg: per tile, as a field's ground
+// @reads w.landmark: per tile, a landmark keeps it from being farmed
 const farmable = (w: World, i: number) =>
-  i >= 0 && !w.water[i] && !w.river[i] && GROUND.soil[w.soil[i]] !== undefined && w.biome[i] !== B.TUNDRA;
+  i >= 0 &&
+  !w.water[i] &&
+  !w.river[i] &&
+  !(w.landmark && w.landmark[i]) &&
+  GROUND.soil[w.soil[i]] !== undefined &&
+  w.biome[i] !== B.TUNDRA;
 // Farmable and not a wood: where a field is made without felling (the generator's farms, a plot's field, a farm's room). Allocates nothing.
 const openGround = (w: World, i: number) => farmable(w, i) && w.veg[i] !== VEG.WOOD;
 // The hours a farmable tile's clearing adds by its layers: its soil's (stones) and its vegetation's (the heather's roots).

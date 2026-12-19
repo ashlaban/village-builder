@@ -28,7 +28,9 @@ const { island, ROOMY } = require('./lib/probe.js'),
   world7 = island(7, ROOMY); // the roomy island (heirs needs its room), generated once (VB-862: the full map took 2 s)
 // a household with no larder, fields growing (no seed held back), no project plan, and a known store
 function home(grain = 1000) {
-  const st = Sim.seed(world7, 7, 'founders', null, { spring: true }),
+  // a copy of the island each time: seeding clears a wood tile for the founders' field in the world itself, so a second seed of the same
+  // world would found a different household (here, after the landmarks were laid, 19 Dec 2026: one of three, not two)
+  const st = Sim.seed(structuredClone(world7), 7, 'founders', null, { spring: true }),
     hh = st.households[0],
     f = st.farmsteads[hh.farmstead];
   for (const fd of f.fields) fd.stage = 'growing';

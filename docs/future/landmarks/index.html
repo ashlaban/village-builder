@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Natural landmarks</title>
+<style>
+/* VOICE: a working report, plain, conclusion first. LAYOUT: one reading column, wide figures. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f1,#141513);--ink:light-dark(#1d1b17,#e6e3da);--moss:light-dark(#3f5f35,#a9c79a);--stone:light-dark(#6d655b,#c4bcb0);--line:light-dark(#d8d2c4,#3a3833)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px)}
+h1,h2,h3{font-family:Georgia,serif;line-height:1.15}
+h1{font-size:clamp(28px,5vw,42px);margin:.2em 0 .3em}
+h2{font-size:clamp(22px,3.2vw,30px);margin:1.6em 0 .4em;color:var(--moss)}
+h3{font-size:19px;margin:1.1em 0 .3em}
+p,li{max-width:72ch}
+figure{margin:18px 0}figure img{width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}
+figcaption{font-size:14px;color:var(--stone);margin-top:4px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--stone);font-weight:600}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);color:var(--stone)}
+</style>
+</head>
+<body>
+<main>
+<p class="tag">Future idea · 19 December 2026 · exploration, nothing in the game yet</p>
+<h1>Natural landmarks</h1>
+<p><strong>The finding.</strong> A few named features on each archipelago, each with a bonus tied to a rule the game already has and a
+cost that makes it a trade-off, would give a player something to plan around and to show off. A first demo lays an esker (a long
+ice-age gravel ridge) into a generated world before the founders settle: villages take to it at once, and on three of four seeds
+people walk its crest more than the same tiles without it (up to 1.6 times the crossings in 8 game years).</p>
+
+<h2>Kim's answers (19 December 2026)</h2>
+<ul>
+<li><strong>Where they come from:</strong> all three ways: the generator places them, the editor can add and remove them, and some can
+arise in play (an oak spared for generations becomes a giant oak). But only a <em>few per archipelago</em>.</li>
+<li><strong>Removing one:</strong> possible (basic actions stay available), but as a <em>large project</em>, not a single act.</li>
+<li><strong>Strength:</strong> something you plan around, on the milder scale, and a trade-off: for example the oak may stand a bit too
+far from good farmland.</li>
+<li><strong>Next:</strong> the seal skerry and the never-freezing spring (in a deep valley, keeping a few tiles snow free all year) are
+wanted; demo the esker first.</li>
+</ul>
+
+<h2>How the game would hold them</h2>
+<p>A tile carries at most one landmark: its kind and a name. It is drawn as one large figure in the map's mural style, with its name
+on the map as village names are, and the tile panel shows it and its bonus as icons. The generator places a few per archipelago where
+the ground suits the kind; the editor gets a Landmark tool, placed like a village ghost.</p>
+
+<h2>The landmarks so far</h2>
+<table>
+<tr><th>Landmark</th><th>Bonus (rule it rides on)</th><th>Cost or trade-off</th><th>State</th></tr>
+<tr><td>Giant oak</td><td>Large wild-food stock (nuts, acorns) on its tile and ring (sim/forage); meetings and gatherings beside it
+tie people faster (sim/ties); farm names by it (sim/names); pannage if pigs come</td><td>Often away from the best farmland; felling it
+is a large project and loses the bonus for good</td><td>Proposed; mock below</td></tr>
+<tr><td>Erratic boulder</td><td>A cairn that never lapses: a border through it is never disputed (sim/territory cairns); a memorial
+stone cut from it a grade better (sim/memorial); a lee in the wind shadow (w.shelter, read by nothing in play yet)</td><td>Its tile is
+never a field; breaking it is a large project</td><td>Proposed; mock below</td></tr>
+<tr><td>Esker (ås)</td><td>A dry ridge cheap to walk along, so roads follow it; later gravel and sand; good well water at its foot
+(eskers are real aquifers)</td><td>Thin sandy soil, poor for crops</td><td>Demo below</td></tr>
+<tr><td>Seal skerry</td><td>Marks rich fishing water around it (sim/fish); seal oil for lamps later</td><td>Out on the open water, a
+long row</td><td>Wanted, not started</td></tr>
+<tr><td>Never-freezing spring</td><td>In a deep valley; a source of water that never silts or freezes (sim/wells, sim/water), and a
+few tiles round it free of snow all year (early grazing, winter work)</td><td>A valley floor: shaded, wet, far from the ridges</td><td>Wanted, not started</td></tr>
+<tr><td>Hazel grove</td><td>More nuts (sim/forage); the best rods for fences and wattle</td><td>A wood left uncut to keep it</td><td>Recorded idea</td></tr>
+<tr><td>Bird cliff</td><td>Eggs and down in spring, on a rocky shore</td><td>A steep climb; a short season</td><td>Recorded idea</td></tr>
+</table>
+
+<h2>The oak and the boulder, mocked</h2>
+<figure><img src="oak-boulder-close.jpg" alt="A giant oak on a meadow tile and a huge grey boulder near a village green"><figcaption>Storeken
+and Jättestenen drawn over the game's own map (seed 7, populous, tiny, high summer; by Åsby). Hand-drawn over a screenshot:
+docs/mocks/landmarks/oak-boulder.js.</figcaption></figure>
+<figure><img src="oak-boulder-map.jpg" alt="The same village from further out"><figcaption>The same at map zoom.</figcaption></figure>
+
+<h2>The esker demo</h2>
+<p>What an esker is: a ridge of sand and gravel left by a river under the melting ice, ten to fifty metres high, a few hundred metres
+wide and tens of kilometres long, running with the ice's flow (in Sweden north-north-west to south-south-east). Dry and firm above
+wet ground, eskers were roads and village sites for thousands of years, and the chains of islands in the Stockholm archipelago are
+partly eskers running out under the sea.</p>
+<p><strong>How the demo is made</strong> (docs/mocks/landmarks/esker.js; no game code changed): right after the generator, the
+longest run of land along a winding NNW to SSE line, at most 40 tiles, is raised about 15 m and laid as sand with grass (walking
+cost 1.15 against 3 for pine and 4 for broadleaf). Then the founders settle as usual and the game runs 8 game years.
+For lack of its own drawing it shows as a sandy strip; a real version would draw a ridge with scattered pines.</p>
+<figure><img src="esker-whole.jpg" alt="A sandy ridge running from the north down through a village to the coast"><figcaption>Seed 7 after 8
+game years: the esker runs from the woods in the north through Ullvi to the shore. The village settled on and beside it.</figcaption></figure>
+<figure><img src="esker-close.jpg" alt="Close-up of the ridge and the farms beside it"><figcaption>Closer.</figcaption></figure>
+<figure><img src="esker-wear.jpg" alt="The wear overlay: the crest shows tracks"><figcaption>The Wear overlay (yellow a few
+crossings, through green and blue to purple for a busy lane): the crest north of the village carries tracks.</figcaption></figure>
+<h3>Numbers (populous, tiny, 8 game years; the same tiles with and without the esker)</h3>
+<table>
+<tr><th>Seed</th><th>Crossings per esker tile, with</th><th>without</th><th>Path or lane tiles on it, with</th><th>without</th><th>Farms on or beside it, with</th><th>without</th></tr>
+<tr><td>7</td><td>n/a</td><td>n/a</td><td>9</td><td>5</td><td>4</td><td>2</td></tr>
+<tr><td>1</td><td>305</td><td>237</td><td>17</td><td>9</td><td>5</td><td>4</td></tr>
+<tr><td>2</td><td>120</td><td>281</td><td>5</td><td>14</td><td>1</td><td>5</td></tr>
+<tr><td>3</td><td>192</td><td>120</td><td>15</td><td>10</td><td>2</td><td>1</td></tr>
+</table>
+<p>Read with care: the esker changes where the founders settle, so the two runs of a seed are different villages, and where villages
+land decides most of the traffic. Seed 2 is the counter case: the founders settled away from it. An esker becomes a highway only when
+it joins places people walk between, which on a tiny map in 8 years is mostly a village and its woods.</p>
+
+<h2>Assumptions and questions</h2>
+<ul>
+<li>A real esker needs its own soil (gravel: firm, dry, cheap to walk, poor for crops), its own drawing, and a generator pass that
+lays one or two per archipelago, best where it can join two good landing places.</li>
+<li>Continuing an esker offshore as a chain of islets would make it unmistakable on the map, but changes the water, so it is left for
+later.</li>
+</ul>
+</main>
+</body>
+</html>

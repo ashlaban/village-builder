@@ -2,6 +2,7 @@
 import type { World } from '../types.ts';
 import { hexLocator, csample, inside } from '../world/grid.ts';
 import { B, treeStage } from '../world/biomes.ts';
+import { LANDMARK, kindAt } from '../world/landmarks.ts';
 import { mulberry32 } from '../gen/noise.ts';
 import * as M_sim_walking from '../sim/walking.ts';
 import { PIGMENTS, SEA, LAKE } from './pigments.ts';
@@ -232,6 +233,21 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
 // Decorations for one chunk. Items come from every tile near the chunk, so objects that straddle
 // a chunk edge are drawn identically on both sides.
 // look: the rows' season looks, as bakeChunk's: a broadleaf tree in its season's leaves or bare, no flowers out of their season.
+// A chunk's items made ready to draw: none on rivers or paths, then the landmarks of its rows and columns [r0, r1, c0, c1] added
+// (world/landmarks: each one large figure a little below its tile's centre, in place of the tile's own items, the oak in its season's
+// leaves by look; none thinned away by what runs past), all sorted by y.
+function placeItems(w: World, items: Mark[], [r0, r1, c0, c1]: number[], look: Looks) {
+  M_draw_paths.thin(w, M_draw_rivers.thin(w, items, hexLocator(w)), hexLocator(w));
+  for (let row = r0; row <= r1; row++)
+    for (let col = c0; col <= c1; col++) {
+      const i = row * w.COLS + col,
+        k = kindAt(w, i),
+        at = { x: w.hx[i], y: w.hy[i] + w.R * 0.3, sc: w.R / 28 };
+      if (k === LANDMARK.OAK) items.push({ t: 'oak', ...at, k: look ? Season.tintOf(look[i]) : 0 });
+      else if (k === LANDMARK.BOULDER) items.push({ t: 'boulder', ...at });
+    }
+  return items.sort(byY);
+}
 function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S: Sprites, look: Looks = null) {
   if (l >= 2) return;
   const { R, HW, AP, COLS, ROWS, hx, hy, biome, seed } = w;
@@ -252,10 +268,10 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
     for (let col = c0; col <= c1; col++) {
       const i = row * COLS + col,
         b = w.trees && w.trees[i] > 0 && biome[i] < B.FOREST ? B.FOREST : biome[i]; // scrub drawn as wood (VB-091)
-      if (w.dev && w.dev[i]) continue; // farmland and yards are drawn by the settlement layer
       if (hx[i] < x0 - M - R || hx[i] > x1 + M + R || hy[i] < y0 - M - R || hy[i] > y1 + M + R) continue;
       const rnd = mulberry32((seed * 31 + i * 2654435761) >>> 0),
         tint = look ? Season.tintOf(look[i]) : 0;
+      if ((w.dev && w.dev[i]) || kindAt(w, i)) continue; // farmland and yards: the settlement layer's; a landmark: placeItems
       const spot = (rr: number) => {
         const a = rnd() * Math.PI * 2,
           d = Math.sqrt(rnd()) * rr * R;
@@ -336,7 +352,7 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
         }
       }
     }
-  M_draw_paths.thin(w, M_draw_rivers.thin(w, items, hexLocator(w)), hexLocator(w)).sort(byY); // none on rivers or paths
+  placeItems(w, items, [r0, r1, c0, c1], look);
   ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
   M_draw_marks.draw(ctx, items, S, R, full, mulberry32);
   ctx.setTransform(1, 0, 0, 1, 0, 0);

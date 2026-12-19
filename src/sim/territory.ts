@@ -12,6 +12,7 @@ import { log, practice } from './records.ts';
 import * as CL from './claims.ts';
 import * as Disputes from './disputes.ts';
 import { toRef } from './party.ts';
+import { lastingCairn } from '../world/landmarks.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -109,8 +110,11 @@ function holderOf(st: State, t: number) {
 // claimed too only when it lies nearer this village's green.
 // Border pressure (Kim, 2 Nov): a village still short once no free tile is left in reach may claim the outland of a neighbour that holds
 // more outland a farm than it does (a village whose farms all stand empty, any), nearest first, at most CLAIMS.pressPerMeeting tiles a
-// meeting, and not a tile a cairn gave the neighbour against it within CLAIMS.cairnYears. Disputes are settled at the next meeting
+// meeting, and not a tile a cairn gave the neighbour against it within CLAIMS.cairnYears (ever, where an erratic boulder beside it marks
+// the border: world/landmarks lastingCairn). Disputes are settled at the next meeting
 // (settleOutland, border). Returns the number of new claims.
+// Whether a cairn set at game hour `set` on tile t still stands: within CLAIMS.cairnYears, or for good by an erratic boulder.
+const standing = (st: State, set: number, t: number) => st.t - set < CLAIMS.cairnYears * YEAR || lastingCairn(st.w, t);
 function claimOutland(st: State) {
   const owner = st.owner;
   if (!owner) throw new Error(NO_OWNER);
@@ -167,7 +171,7 @@ function claimOutland(st: State) {
             break;
           }
           if (u < 0 || u === q.v.id || !(perFarm(u) > perFarm(q.v.id))) continue;
-          if (cairn && cairn.b === q.v.id && st.t - cairn.t < CLAIMS.cairnYears * YEAR) continue;
+          if (cairn && cairn.b === q.v.id && standing(st, cairn.t, t)) continue;
           q.pressed++;
         }
         CL.addClaim(st, t, VILLAGE(q.v.id), 'outland');

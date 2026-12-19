@@ -83,7 +83,9 @@ const labelSigOf = () =>
         ? `${v.name}@${v.center}${v.green ? 'g' : ''}:${v.farmsteads.length}`
         : v.farmsteads.map((id) => st.farmsteads[id].name).join('|'),
     )
-    .join('/');
+    .join('/') +
+  '#' +
+  VB['world/landmarks'].landmarks(w).join(','); // the landmarks (the editor's brush changes them)
 function buildLabels(wd) {
   for (const t of L.labels.removeChildren()) t.destroy();
   labels = [];
@@ -143,6 +145,9 @@ function buildLabels(wd) {
         mkLabel(f.name, wd.hx[f.house], wd.hy[f.house] - wd.R * 1.5, 24, { farm: f.id });
       }
   }
+  // each natural landmark's name over its figure (world/landmarks), smaller than a farm's
+  const Marks = VB['world/landmarks'];
+  for (const t of Marks.landmarks(wd)) mkLabel(Marks.nameOf(wd, t), wd.hx[t], wd.hy[t] - wd.R * 1.35, 22, { mark: t });
 }
 // A cottage in building, by stage: foundation stones, the log walls rising, then the turf roof.
 function cottageStage(g, x, y, n) {
@@ -530,6 +535,29 @@ function drawGate(wd, house, faded) {
   L.objects.addChild(g);
 }
 // One farm: its fields, meadows, yard and buildings, its woodpile, byre and stacks, its smoke and firelight, and its fence.
+// The rune band on the erratic boulder at tile t (a memorial carved there, sim/memorial): a red serpent curving over its lit face, pale
+// strokes for its runes, drawn over the baked boulder (draw/marks boulder: anchored a third of a hex below the tile's centre, 0.6 R/28 a
+// unit).
+function runeBand(wd, t) {
+  const q = 0.6 * (wd.R / 28),
+    x = wd.hx[t],
+    y = wd.hy[t] + wd.R * 0.3,
+    P = (dx, dy) => [x + dx * q, y + dy * q],
+    pts = [P(-22, -5), P(-24, -14), P(-19, -24), P(-9, -29), P(1, -27), P(4, -20)],
+    band = new PIXI.Graphics();
+  band.moveTo(pts[0][0], pts[0][1]);
+  for (let k = 1; k < pts.length; k++) band.lineTo(pts[k][0], pts[k][1]);
+  band.stroke({ width: 3.2 * q, color: 0xa8402c, cap: 'round', join: 'round' });
+  for (let k = 0; k + 1 < pts.length; k++)
+    for (const u of [0.3, 0.7]) {
+      const cx = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * u,
+        cy = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * u;
+      band.moveTo(cx - 0.6 * q, cy - 1.1 * q).lineTo(cx + 0.6 * q, cy + 1.1 * q);
+    }
+  band.stroke({ width: 0.7 * q, color: 0xf2e6c8 });
+  band.zIndex = y + 0.007;
+  L.objects.addChild(band);
+}
 function drawFarm(wd, f) {
   const hx = wd.hx[f.house],
     hy = wd.hy[f.house],
@@ -591,17 +619,24 @@ function drawFarm(wd, f) {
     }
   }
   if (!ruin) drawYard(wd, f, empty);
-  // the memorial stones set by the house (VB-745), a small upright slab each, tinted as its rock (page/ground), at most three
-  Sim.memorialsOf(f).forEach((m, k) => {
-    const mx = hx + 12 + k * 3.2,
-      my = hy + 9 + (k % 2) * 0.6,
-      slab = new PIXI.Graphics();
-    slab
-      .roundRect(mx - 1.1, my - 3, 2.2, 3, 0.8)
-      .fill({ color: ROCK_COLOUR[VB['world/geology'].ROCK[m.kind.toUpperCase()]] || 0x888888 });
-    slab.stroke({ width: 0.3, color: 0x4a463f });
-    slab.zIndex = my + 0.006;
-    L.objects.addChild(slab);
+  // the memorial stones set by the house (VB-745), a small upright slab each, tinted as its rock (page/ground), at most three; one carved
+  // on an erratic boulder stands there, not here (sim/memorial)
+  Sim.memorialsOf(f)
+    .filter((m) => m.boulder === undefined)
+    .forEach((m, k) => {
+      const mx = hx + 12 + k * 3.2,
+        my = hy + 9 + (k % 2) * 0.6,
+        slab = new PIXI.Graphics();
+      slab
+        .roundRect(mx - 1.1, my - 3, 2.2, 3, 0.8)
+        .fill({ color: ROCK_COLOUR[VB['world/geology'].ROCK[m.kind.toUpperCase()]] || 0x888888 });
+      slab.stroke({ width: 0.3, color: 0x4a463f });
+      slab.zIndex = my + 0.006;
+      L.objects.addChild(slab);
+    });
+  // a rune stone carved on an erratic boulder (sim/memorial, world/landmarks BONUS)
+  Sim.memorialsOf(f).forEach((m) => {
+    if (m.boulder !== undefined) runeBand(wd, m.boulder);
   });
   const wood = place(art.wood[0], hx + YARD.wood[0], hy + YARD.wood[1], 0.5, 0.9);
   wood.visible = !empty;

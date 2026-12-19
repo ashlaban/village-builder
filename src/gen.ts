@@ -8,6 +8,7 @@ import * as M_gen_rivers from './gen/rivers.ts';
 import * as M_gen_climate from './gen/climate.ts';
 import * as M_gen_relief from './gen/relief.ts';
 import * as M_gen_geology from './gen/geology.ts';
+import * as M_gen_landmarks from './gen/landmarks.ts';
 import * as M_gen_water from './gen/water.ts';
 import * as M_gen_cover from './gen/cover.ts';
 import { layersOf, slopeOf, coastal, julyOf } from './world/terrain.ts';
@@ -208,6 +209,38 @@ function regionCell(L: Lattice, aq: number, ar: number, fa: number, fb: number) 
     }
   if (best === null) throw new Error(`no region of radius ${RR} covers tile (${aq}, ${ar})`);
   return best;
+}
+// ---- stones: every meadow tile has at least 30; up to +100 more next to hills, fading to nothing beyond 2 tiles ----
+function layStones(
+  { N, nb, biome, hx, hy }: { N: number; nb: Int32Array; biome: Uint8Array; hx: Float32Array; hy: Float32Array },
+  macro: Float32Array,
+  csample: (arr: Float32Array, x: number, y: number) => number,
+  seed: number,
+) {
+  const stones = new Uint8Array(N),
+    hillDist = new Uint8Array(N).fill(9),
+    hq: number[] = [];
+  for (let i = 0; i < N; i++)
+    if (biome[i] === B.HILLS) {
+      hillDist[i] = 0;
+      hq.push(i);
+    }
+  for (let h = 0; h < hq.length; h++) {
+    const i = hq[h];
+    if (hillDist[i] >= 3) continue;
+    for (let d = 0; d < 6; d++) {
+      const j = nb[i * 6 + d];
+      if (j >= 0 && hillDist[j] > hillDist[i] + 1) {
+        hillDist[j] = hillDist[i] + 1;
+        hq.push(j);
+      }
+    }
+  }
+  for (let i = 0; i < N; i++) {
+    if (biome[i] !== B.MEADOW) continue;
+    stones[i] = M_gen_cover.meadowStones(seed, i, csample(macro, hx[i], hy[i]), hillDist[i]);
+  }
+  return stones;
 }
 // The map's outline and grid (Kim, 19 Dec 2026): a rectangle of the asked cols by rows, or a hexagon on a taller grid with that
 // rectangle's area inside it (world/grid hexGrid). landShare: the asked rectangle's share of the grid, which the share of land is of,
@@ -457,30 +490,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     trees[i] = treesMax[i] = M_gen_cover.fullTrees(seed, i, biome[i]);
   }
 
-  // ---- stones: every meadow tile has at least 30; up to +100 more next to hills, fading to nothing beyond 2 tiles ----
-  const stones = new Uint8Array(N),
-    hillDist = new Uint8Array(N).fill(9),
-    hq: number[] = [];
-  for (let i = 0; i < N; i++)
-    if (biome[i] === B.HILLS) {
-      hillDist[i] = 0;
-      hq.push(i);
-    }
-  for (let h = 0; h < hq.length; h++) {
-    const i = hq[h];
-    if (hillDist[i] >= 3) continue;
-    for (let d = 0; d < 6; d++) {
-      const j = nb[i * 6 + d];
-      if (j >= 0 && hillDist[j] > hillDist[i] + 1) {
-        hillDist[j] = hillDist[i] + 1;
-        hq.push(j);
-      }
-    }
-  }
-  for (let i = 0; i < N; i++) {
-    if (biome[i] !== B.MEADOW) continue;
-    stones[i] = M_gen_cover.meadowStones(seed, i, csample(macro, hx[i], hy[i]), hillDist[i]);
-  }
+  const stones = layStones({ N, nb, biome, hx, hy }, macro, csample, seed);
   const rivers = M_gen_rivers.lay({ N, nb, he, water, ocean, soil, R, COLS, ROWS, AP, CW, STEP, drain }, seed);
 
   // ---- regions: hexagonal patches of radius RR (3RR(RR+1)+1 tiles) that tile the plane exactly ----
@@ -520,6 +530,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
   const name =
     SYL_A[(rand() * SYL_A.length) | 0] + SYL_B[(rand() * SYL_B.length) | 0] + SYL_C[(rand() * SYL_C.length) | 0];
   const ground = M_gen_geology.lay({ N, nb, hx, hy, hp, hm, water, biome, river: rivers.river, W, H, R, seed });
+  const landmark = M_gen_landmarks.lay({ N, nb, water, soil, veg, hm, hp, gdd: normal.gdd, river: rivers.river, seed });
   // @state w.seed,name: number, string; the generator seed and the map's name
   // @notstock w.seed, w.name: the generated world
   // @state w.shape: 'rect' | 'hex'; the map's outline (world/grid inside): a hexagon's tiles outside it are open sea
@@ -598,6 +609,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     trees,
     treesMax,
     stones,
+    landmark,
     ...rivers,
     ...ground,
     ...M_gen_water.lay({ N, nb, he, hm, water, ocean, biome, soil, river: rivers.river, rock: ground.rock }, metres),

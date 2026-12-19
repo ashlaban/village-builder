@@ -419,6 +419,8 @@ export interface World {
   rock: Uint8Array;
   /** @state src/gen/geology.ts:153 */
   deposit: Uint8Array;
+  /** @state src/world/landmarks.ts */
+  landmark: Uint8Array;
   /** @state src/sim/dig.ts:28 */
   depositLeft: Uint16Array;
   /** @state src/sim/prospect.ts:42 */
