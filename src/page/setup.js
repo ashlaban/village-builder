@@ -209,8 +209,7 @@ const seaPast = (wd) => Math.max(wd.W, wd.H);
 function clampCam() {
   if (!w) return;
   cam.z = clamp(cam.z, zMin(), zMax);
-  cam.x = clamp(cam.x, 0, w.W);
-  cam.y = clamp(cam.y, 0, w.H);
+  [cam.x, cam.y] = Grid.within(w, cam.x, cam.y); // the map's outline, a rectangle or a hexagon (world/grid)
 }
 function zoomAt(sx, sy, f) {
   const r = stage.getBoundingClientRect();

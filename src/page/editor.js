@@ -11,6 +11,7 @@ const ED = {
   air: VB['gen/climate'].CLIMATE.layer,
   stab: VB['gen/climate'].CLIMATE.stability,
   height: 'provinces',
+  shape: 'rect',
   windFrom: '',
   start: Sim.SHOWN_DOY / 4,
   cols: [40, 400],
@@ -50,6 +51,8 @@ const edAir = () => /** @type {HTMLInputElement} */ ($('edAir'));
 const edStab = () => /** @type {HTMLInputElement} */ ($('edStab'));
 // the Height model choice (gen/relief)
 const edHeight = () => /** @type {HTMLSelectElement} */ ($('edHeight'));
+// the map's outline: 'rect' or 'hex', a hexagon holding the same land (world/grid hexGrid)
+const edShape = () => /** @type {HTMLSelectElement} */ ($('edShape'));
 // the wind's direction: '' for the seed's own, else the compass bearing it blows from (gen/climate wind)
 const edWindFrom = () => /** @type {HTMLSelectElement} */ ($('edWindFrom'));
 const editorOpen = () => !$('editor').hidden;
@@ -68,6 +71,7 @@ function edFill(p) {
   edAir().value = String(p.air);
   edStab().value = String(p.stab || ED.stab);
   edHeight().value = p.height || ED.height;
+  edShape().value = p.shape || ED.shape;
   edWindFrom().value = p.windFrom || '';
   edEcho();
 }
@@ -83,6 +87,7 @@ function edRead() {
     air: Number(edAir().value),
     stab: Number(edStab().value),
     height: edHeight().value,
+    shape: edShape().value,
     windFrom: edWindFrom().value,
     water: 0,
     wind: 0,
@@ -91,7 +96,7 @@ function edRead() {
 const edSame = (a, b) =>
   !!a &&
   !!b &&
-  ['seed', 'cols', 'rows', 'land', 'region', 'air', 'stab', 'height', 'windFrom'].every((k) => a[k] === b[k]);
+  ['seed', 'cols', 'rows', 'shape', 'land', 'region', 'air', 'stab', 'height', 'windFrom'].every((k) => a[k] === b[k]);
 // the same land: the same parameters, and the same passes of erosion laid on it (the Terrain tool's Erosion)
 const edSameLand = (a, b) => edSame(a, b) && (a.water || 0) === (b.water || 0) && (a.wind || 0) === (b.wind || 0);
 // The read-outs beside the controls, and whether the form still shows the world on the stage.
@@ -103,7 +108,12 @@ function edEcho() {
   $('edAirOut').textContent = `${edAir().value} m`;
   $('edStabOut').textContent = edStab().value;
   $('edRegionOut').textContent = `${rr} tiles, ${3 * rr * (rr + 1) + 1} a region`;
-  $('edSizeNote').textContent = cols > 0 && rows > 0 ? `${(cols * rows).toLocaleString('en')} tiles` : '';
+  const hex = edShape().value === 'hex' && cols > 0 && rows > 0 ? VB['world/grid'].hexGrid(cols, rows) : null;
+  $('edSizeNote').textContent = !(cols > 0 && rows > 0)
+    ? ''
+    : hex
+      ? `a hexagon of ${(cols * rows).toLocaleString('en')} tiles, on a ${hex.cols} × ${hex.rows} grid`
+      : `${(cols * rows).toLocaleString('en')} tiles`;
   if (!edit || edit.busy) return;
   const p = edRead(),
     changed = edit.p && !edSame(p, edit.p);
@@ -224,6 +234,7 @@ function edRaise(again) {
         airLayer: p.air,
         stability: p.stab,
         heightModel: p.height,
+        shape: p.shape || ED.shape,
         windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
         erosion: { water: p.water || 0, wind: p.wind || 0 },
       };
@@ -313,6 +324,7 @@ function openEditor(msg) {
         air: ED.air,
         stab: ED.stab,
         height: ED.height,
+        shape: ED.shape,
         windFrom: ED.windFrom,
       });
   }
@@ -338,6 +350,7 @@ function edPlay() {
     airLayer: p.air,
     stability: p.stab,
     heightModel: p.height,
+    shape: p.shape || ED.shape,
     windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
     apply: edApply,
     places: edManual() ? edit.places.map((x) => ({ ...x })) : null,
@@ -700,6 +713,7 @@ $('edReset').addEventListener('click', () => {
     air: ED.air,
     stab: ED.stab,
     height: ED.height,
+    shape: ED.shape,
     windFrom: ED.windFrom,
   });
   edSetWeek(ED.start);

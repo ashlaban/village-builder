@@ -1,6 +1,6 @@
 // @sys draw/bake [presentation]: rasterizing the map into levels of detail, including land, water and decorations
 import type { World } from '../types.ts';
-import { hexLocator, csample } from '../world/grid.ts';
+import { hexLocator, csample, inside } from '../world/grid.ts';
 import { B, treeStage } from '../world/biomes.ts';
 import { mulberry32 } from '../gen/noise.ts';
 import * as M_sim_walking from '../sim/walking.ts';
@@ -34,11 +34,12 @@ const OPEN = 0.75;
 // land, each blended into the next over a narrow edge; a lake is one flat colour.
 // P: the world's paint (draw/paint).
 function bakeWater(w: World, P: Paint, ctx: CanvasRenderingContext2D) {
-  const { CW, CH, elev, KS, STEP, W, H } = w;
+  const { CW, CH, elev, KS, STEP } = w;
   const img = ctx.createImageData(CW, CH),
     D = img.data;
   // Toward the map's edge the sea settles into the open sea's band (OPEN), the stage's background beyond the edge (page/setup), so the map
-  // blends into the sea the camera may look out on (page/setup clampCam): the last EDGE map units, in a smooth ramp.
+  // blends into the sea the camera may look out on (page/setup clampCam): the last EDGE map units inside its outline (world/grid inside,
+  // a rectangle or a hexagon), in a smooth ramp.
   const EDGE = 900 * KS;
   for (let cy = 0; cy < CH; cy++)
     for (let cx = 0; cx < CW; cx++) {
@@ -48,7 +49,7 @@ function bakeWater(w: World, P: Paint, ctx: CanvasRenderingContext2D) {
       if (!(i >= 0 && w.biome[i] === B.LAKE)) {
         const x = cx * STEP,
           y = cy * STEP,
-          e = Math.max(0, 1 - Math.max(0, Math.min(x, y, W - x, H - y)) / EDGE),
+          e = Math.max(0, 1 - Math.max(0, inside(w, x, y)) / EDGE),
           t = e * e * (3 - 2 * e),
           sea =
             0.85 * (1 - Math.exp(-P.cdist[k] / ((120 + w.macro[k] * 70) * KS))) +
