@@ -18,15 +18,7 @@ type ByCode = Record<number, number>;
 // PATHS.clear. soil: till 1, stony 1.2 (stones and outcrops underfoot), sand 1.15, rock 1.5 (slabs and scree), peat 5 (marsh); veg:
 // grass, reeds and none 1, shrub 1.5, a wood by its forest type, pine 3 and broadleaf 4.
 const TERRAIN: { soil: ByCode; veg: ByCode; wood: ByCode; ford: number; bridge: number } = {
-  soil: {
-    [SOIL.NONE]: 1,
-    [SOIL.TILL]: 1,
-    [SOIL.STONY]: 1.2,
-    [SOIL.SAND]: 1.15,
-    [SOIL.ROCK]: 1.5,
-    [SOIL.PEAT]: 5,
-    [SOIL.GRAVEL]: 0.8, // an esker's crest: dry and firm, the old road of the ridges (gen/esker)
-  },
+  soil: { [SOIL.NONE]: 1, [SOIL.TILL]: 1, [SOIL.STONY]: 1.2, [SOIL.SAND]: 1.15, [SOIL.ROCK]: 1.5, [SOIL.PEAT]: 5 },
   veg: { [VEG.NONE]: 1, [VEG.GRASS]: 1, [VEG.SHRUB]: 1.5, [VEG.REEDS]: 1 },
   wood: { [B.PINE]: 3, [B.FOREST]: 4 },
   ford: 2,
@@ -96,14 +88,7 @@ const DISCOMFORT = {
   weight: 1,
   // footing: the larger of the soil's and the vegetation's (a wood's by its kind); wet: the soil's
   footing: {
-    soil: {
-      [SOIL.TILL]: 0.1,
-      [SOIL.STONY]: 0.3,
-      [SOIL.SAND]: 0.4,
-      [SOIL.ROCK]: 0.5,
-      [SOIL.PEAT]: 0.3,
-      [SOIL.GRAVEL]: 0.1,
-    } as ByCode,
+    soil: { [SOIL.TILL]: 0.1, [SOIL.STONY]: 0.3, [SOIL.SAND]: 0.4, [SOIL.ROCK]: 0.5, [SOIL.PEAT]: 0.3 } as ByCode,
     veg: { [VEG.GRASS]: 0.1, [VEG.SHRUB]: 0.2 } as ByCode,
     wood: { [B.PINE]: 0.2, [B.FOREST]: 0.5 } as ByCode,
   },

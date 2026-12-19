@@ -225,7 +225,6 @@ const GROUND: Ground = {
     [SOIL_KIND.STONY]: { inherent: 0.7, clear: 8 },
     [SOIL_KIND.LEACHED]: { inherent: 0.65, clear: 0 },
     [SOIL_KIND.PEAT]: { inherent: 0.8, clear: 0 },
-    [SOIL_KIND.GRAVEL]: { inherent: 0.5, clear: 0 }, // an esker's dry sand and gravel (gen/esker): rye at best; estimate
   },
   veg: { [VEG.SHRUB]: 3 },
   wood: { [B.FOREST]: 0.9, [B.PINE]: 0.6 },

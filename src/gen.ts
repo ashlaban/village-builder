@@ -9,10 +9,9 @@ import * as M_gen_climate from './gen/climate.ts';
 import * as M_gen_relief from './gen/relief.ts';
 import * as M_gen_geology from './gen/geology.ts';
 import * as M_gen_landmarks from './gen/landmarks.ts';
-import * as M_gen_esker from './gen/esker.ts';
 import * as M_gen_water from './gen/water.ts';
 import * as M_gen_cover from './gen/cover.ts';
-import { layersOf, slopeOf, coastal, julyOf, biomeOf, SOIL, VEG } from './world/terrain.ts';
+import { layersOf, slopeOf, coastal, julyOf } from './world/terrain.ts';
 
 const { DIR_EVEN, DIR_ODD, toAxial, hexDist } = Grid;
 const SQ3 = Math.sqrt(3);
@@ -90,7 +89,6 @@ type Region = { cq: number; cr: number; tiles: number; land: number; label?: num
 // stands for, above the sea and below it.
 // @state w.heightModel,metres: 'noise' | 'provinces', number; the height model the world was raised by, and the metres w.he 1 stands for
 // @notstock w.heightModel, w.metres: the generated world
-// Also returns crest (layEskers).
 function shapeRelief(
   elev: Float32Array,
   g: { CW: number; CH: number; STEP: number; S: number; HW: number },
@@ -108,24 +106,7 @@ function shapeRelief(
     stability: opt.stability,
   }); // the Wind passes follow the prevailing wind of the world's own air layer and stability
   if (band.m > 0) capBand(elev, g, band, metres); // held off the border, which the noise was lowered toward (bandLower)
-  return { metres, crest: layEskers(elev, g, seed, band, metres) };
-}
-// The eskers laid into the finished relief (gen/esker), young ground the erosion has not worn, before the rivers, the moisture and the
-// cover are read from it; kept a few tile widths inside the border's band. Returns crest: per coarse cell, how much ridge stands there.
-function layEskers(
-  elev: Float32Array,
-  g: { CW: number; CH: number; STEP: number; S: number; HW: number },
-  seed: number,
-  band: Band,
-  metres: number,
-) {
-  const R = g.HW / SQ3,
-    W = (g.CW - 2) * g.STEP;
-  let land = 0;
-  for (let k = 0; k < elev.length; k++) if (elev[k] > 0) land++;
-  const tiles = (land * g.STEP * g.STEP) / (g.HW * 1.5 * R),
-    inside = (x: number, y: number) => band.dist(x, y) > band.m + 2 * g.HW;
-  return M_gen_esker.lay(elev, { CW: g.CW, CH: g.CH, STEP: g.STEP, W, H: g.S, R, metres, seed }, tiles, inside).crest;
+  return metres;
 }
 // What the biomes read for each land tile, hp: its height rank among the land tiles, or in the provinces model its height put on that
 // scale (gen/relief heightRank). Sorts `land`.
@@ -173,8 +154,7 @@ type CoverWorld = Pick<
   'N' | 'nb' | 'he' | 'hp' | 'hm' | 'water' | 'ocean' | 'landDist' | 'hx' | 'hy' | 'metres' | 'lat'
 > &
   Pick<World, 'ROWS' | 'COLS'> & { S: number; heightModel: boolean };
-// ridge(x, y): how much of an esker stands at a map point (gen/esker), its crest laid with gravel under open pine heath.
-function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number, ridge: (x: number, y: number) => number) {
+function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number) {
   const { N, hp, hm, water, ocean, landDist, hx, hy, S } = t,
     provinces = t.heightModel,
     w = { ...t, heightModel: provinces ? ('provinces' as const) : ('noise' as const) },
@@ -195,17 +175,10 @@ function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number, ridge: (x
     const sand = coast ? fbm(nSand, (hx[i] / S) * 6, (hy[i] / S) * 6, 2) : 0;
     biome[i] = landCover(COVER, p, m, slope, julyOf(w, i), coast, sand, !provinces);
     [soil[i], veg[i]] = layersOf(biome[i], provinces ? slope > COVER.hills : p > COVER.upland);
-    if (ridge(hx[i], hy[i]) > ESKER_CREST && soil[i] !== SOIL.ROCK) {
-      soil[i] = SOIL.GRAVEL;
-      veg[i] = VEG.SHRUB;
-      biome[i] = biomeOf({ ...w, soil, veg }, i);
-    }
   }
   return { biome, soil, veg };
 }
 
-// How much of an esker's ridge must stand at a tile's centre for its crest's gravel to lie there (gen/esker crest).
-const ESKER_CREST = 0.7;
 // The region lattice: its two basis vectors (axial) and the regions' radius.
 type Lattice = { v1q: number; v1r: number; v2q: number; v2r: number; RR: number };
 // The cell of the region lattice L that holds axial tile (aq, ar), searched about its lattice coordinates (fa, fb): [a, b, cq, cr].
@@ -280,27 +253,6 @@ function edgeShare(o: { W: number; H: number; shape: 'rect' | 'hex' }, x: number
 function fallAway(h: number, e: number, shape: 'rect' | 'hex') {
   const v = h * 0.9 - (1 - smooth(0.0, 0.17, e)) * 0.55;
   return shape === 'hex' && e < 0 ? Math.min(v, -0.6) : v;
-}
-// Each tile's steps to the nearest land tile (0 on land, 999 if none), outward from the land over the neighbours.
-function landDistance(N: number, nb: Int32Array, water: Uint8Array) {
-  const landDist = new Int16Array(N).fill(999),
-    q2: number[] = [];
-  for (let i = 0; i < N; i++)
-    if (!water[i]) {
-      landDist[i] = 0;
-      q2.push(i);
-    }
-  for (let h = 0; h < q2.length; h++) {
-    const i = q2[h];
-    for (let d = 0; d < 6; d++) {
-      const j = nb[i * 6 + d];
-      if (j >= 0 && landDist[j] > landDist[i] + 1) {
-        landDist[j] = landDist[i] + 1;
-        q2.push(j);
-      }
-    }
-  }
-  return landDist;
 }
 function* generate(seed: number, opt: GenOptions = {}) {
   // opt.cover: thresholds that replace COVER's for this world (the tests' probe islands keep the open island's, tests/lib/probe.js)
@@ -403,7 +355,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     elev[k] = v >= sea ? Math.pow((v - sea) / (mx - sea), 0.9) : -Math.pow((sea - v) / (sea - mn), 0.7);
   }
   const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces',
-    { metres, crest } = shapeRelief(elev, { CW, CH, STEP, S: H, HW }, seed, opt, band);
+    metres = shapeRelief(elev, { CW, CH, STEP, S: H, HW }, seed, opt, band);
   const moist = new Float32Array(CN),
     macro = new Float32Array(CN);
   for (let cy = 0; cy < CH; cy++) {
@@ -485,7 +437,23 @@ function* generate(seed: number, opt: GenOptions = {}) {
       }
     }
   }
-  const landDist = landDistance(N, nb, water);
+  const landDist = new Int16Array(N).fill(999),
+    q2: number[] = [];
+  for (let i = 0; i < N; i++)
+    if (!water[i]) {
+      landDist[i] = 0;
+      q2.push(i);
+    }
+  for (let h = 0; h < q2.length; h++) {
+    const i = q2[h];
+    for (let d = 0; d < 6; d++) {
+      const j = nb[i * 6 + d];
+      if (j >= 0 && landDist[j] > landDist[i] + 1) {
+        landDist[j] = landDist[i] + 1;
+        q2.push(j);
+      }
+    }
+  }
   const landIdx: number[] = [],
     hp = new Float32Array(N);
   for (let i = 0; i < N; i++) if (!water[i]) landIdx.push(i);
@@ -501,7 +469,6 @@ function* generate(seed: number, opt: GenOptions = {}) {
       { N, nb, he, hp, hm, water, ocean, landDist, hx, hy, S, metres, lat, ROWS, COLS, heightModel: provinces },
       COVER,
       seed,
-      (x: number, y: number) => csample(crest, x, y),
     );
 
   // ---- trees: a count per forest tile, +-20% around 60 (broadleaf) or 80 (pine) at full cover ----

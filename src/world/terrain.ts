@@ -8,9 +8,8 @@ import { COVER } from '../gen/biomes.ts';
 
 // The soil of a land tile: till (the common ground), stony (thin stony soil of a hillside), sand (a sandy shore), peat (a marsh) and
 // rock (bare rock: a steep side, a shore's slabs), leached (the heath's sour, washed-out sandy soil, a podzol, poor still when the heather
-// is cleared), gravel (an esker's sorted sand and gravel, gen/esker: dry and firm underfoot, poor for crops, under pine); none on water.
-// Clay waits for its own batch (gen/geology holds clay deposits).
-const SOIL = Object.freeze({ NONE: 0, TILL: 1, STONY: 2, SAND: 3, PEAT: 4, ROCK: 5, LEACHED: 6, GRAVEL: 7 });
+// is cleared); none on water. Clay waits for its own batch (gen/geology holds clay deposits).
+const SOIL = Object.freeze({ NONE: 0, TILL: 1, STONY: 2, SAND: 3, PEAT: 4, ROCK: 5, LEACHED: 6 });
 // @state w.soil,veg: Uint8Array per tile; the land's soil and vegetation, SOIL and VEG codes (0 on water), laid by the generator
 //   (gen.ts layCover) and the editor's brush (gen/cover set); veg the one layer play changes (setVeg)
 // @notstock w.soil, w.veg: the generated world
@@ -40,12 +39,11 @@ function coastal(w: Pick<World, 'nb' | 'water'>, i: number) {
 const julyOf = (w: Pick<World, 'lat' | 'ROWS' | 'COLS' | 'he' | 'metres'>, i: number) =>
   julyAt(rowLat(w.lat, w.ROWS, (i / w.COLS) | 0), Math.max(0, w.he[i]) * w.metres);
 
-// The forest type of a wood on tile i: pine where the ground is wet (moisture at COVER.forest or more), high (height rank above
-// COVER.upland: the conifers of thin upland soil) or an esker's gravel (the pine heaths of the ridges), broadleaf elsewhere.
-// Worked out, never kept: temperature, the soil and the wood's age are for later batches (the oak line; birch and aspen first where a
-// wood grows back), and a tile's mix of trees after them.
-const forestType = (w: Pick<World, 'hm' | 'hp'> & { soil?: Uint8Array }, i: number) =>
-  w.hm[i] >= COVER.forest || w.hp[i] > COVER.upland || (w.soil && w.soil[i] === SOIL.GRAVEL) ? B.PINE : B.FOREST;
+// The forest type of a wood on tile i: pine where the ground is wet (moisture at COVER.forest or more) or high (height rank above
+// COVER.upland: the conifers of thin upland soil), broadleaf elsewhere. Worked out, never kept: temperature, the soil and the wood's age
+// are for later batches (the oak line; birch and aspen first where a wood grows back), and a tile's mix of trees after them.
+const forestType = (w: Pick<World, 'hm' | 'hp'>, i: number) =>
+  w.hm[i] >= COVER.forest || w.hp[i] > COVER.upland ? B.PINE : B.FOREST;
 
 type Land = Pick<
   World,
@@ -67,7 +65,7 @@ function biomeOf(w: Land, i: number) {
   if (s === SOIL.SAND) return B.BEACH;
   if (s === SOIL.PEAT) return B.MARSH;
   if (v === VEG.WOOD) return forestType(w, i);
-  if (v === VEG.SHRUB || s === SOIL.LEACHED || s === SOIL.GRAVEL) return B.HEATH;
+  if (v === VEG.SHRUB || s === SOIL.LEACHED) return B.HEATH;
   return s === SOIL.STONY ? B.HILLS : B.MEADOW;
 }
 // The layers [soil, vegetation] that land tile i of biome b is laid with (the generator's cover, the editor's brush): stony where it
@@ -89,7 +87,4 @@ function setVeg(w: Land & Pick<World, 'biome'>, i: number, v: number) {
   setBiome(w as World, i, biomeOf(w, i));
 }
 
-// Whether tile i lies on an esker's gravel (gen/esker): its heath is drawn with a few scattered pines, the open pine heath of the ridges.
-const onGravel = (w: { soil?: Uint8Array }, i: number) => !!w.soil && w.soil[i] === SOIL.GRAVEL;
-
-export { SOIL, VEG, slopeOf, coastal, julyOf, forestType, biomeOf, layersOf, setVeg, onGravel };
+export { SOIL, VEG, slopeOf, coastal, julyOf, forestType, biomeOf, layersOf, setVeg };

@@ -99,23 +99,6 @@ crossings, through green and blue to purple for a busy lane): the crest north of
 land decides most of the traffic. Seed 2 is the counter case: the founders settled away from it. An esker becomes a highway only when
 it joins places people walk between, which on a tiny map in 8 years is mostly a village and its woods.</p>
 
-<h2>The esker in the generator (19 December 2026)</h2>
-<p>Kim: "Work on blending of the esker. Make it natural." The demo raised a ridge after the world was made, so the map's shading, the
-rivers and the cover never knew of it. Now the generator lays it (<code>src/gen/esker.ts</code>) right after it shapes the relief and
-before it works out drainage, rivers, moisture and cover. A course starts on low land in the upper part of the map, runs with the ice's
-flow (north-north-west to south-south-east), bends toward the lowest ground ahead, stops where the land climbs above 140 m and runs on a
-little under shallow sea. The ridge is about 18 m high with beads of plus or minus 6 m, a rounded flat top, flanks that ease out over
-some 300 m, and tapered ends. One esker for every 6,000 land tiles, at least one and at most two. Its crest gets a new ground,
-<b>gravel</b> (dry sorted sand and gravel), under open heath drawn with scattered pines: walking on it is easy (0.8 of meadow), crops do
-poorly (fertility 0.5), grazing is thin (0.4).</p>
-<figure><img src="esker-gen-height.jpg" alt="Two height maps side by side: the same land without and with the esker"><figcaption>Seed 7,
-the same world without (left) and with (right) the esker: contours every 5 m, red dots the gravel crest.</figcaption></figure>
-<figure><img src="esker-gen-map.jpg" alt="The game map: a pine ridge winds from the hills past a village to the coast"><figcaption>Seed 7 in the game.</figcaption></figure>
-<figure><img src="esker-gen-close.jpg" alt="Close-up of the pine heath on the ridge beside fields"><figcaption>Closer: the open pine
-heath of the crest beside Fröslunda's fields.</figcaption></figure>
-<p>Because the ridge is in the relief, rivers route around it: across six seeds 5 to 47 river tiles move and 26 to 86 tiles change
-cover. All numbers are Proposed (no source beyond descriptions of Swedish eskers).</p>
-
 <h2>Assumptions and questions</h2>
 <ul>
 <li>A real esker needs its own soil (gravel: firm, dry, cheap to walk, poor for crops), its own drawing, and a generator pass that
