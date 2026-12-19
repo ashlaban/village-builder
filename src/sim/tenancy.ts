@@ -39,6 +39,9 @@ function setEnd(st: State, key: number, how: string | null) {
   if (how) (st.tenancyEnds || (st.tenancyEnds = new Map())).set(key, how);
   else if (st.tenancyEnds) st.tenancyEnds.delete(key);
 }
+// A title ended (sim/ownership end), whoever ended it: its tenancy's end to come goes with it (Extended checks 19 Dec 2026: small-y40
+// day 1008, a field's title ended with the field while its tenancy's end was still kept)
+on('titleEnded', 'sim/tenancy', (st: State, { key }) => setEnd(st, key, null));
 const hhName = (st: State, hh: Household) => `the household of ${st.farmsteads[hh.farmstead].name}`;
 const live = (st: State, id: number) => !!st.households[id] && !st.households[id].dissolved;
 // Title t is a tenancy made by foreclosure whose owner is a live household (an owner household gone leaves it the village's, sim/heirs).

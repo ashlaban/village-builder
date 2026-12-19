@@ -37,4 +37,16 @@ const mainMenu = async (page) => {
   await dismissLife(page);
   return page.click('#u2Menu');
 };
-module.exports = { builtPage, setPace, pause, mainMenu, dismissLife };
+// The page's own files (the title picture, the logo) as a browser on the served site would load them: the tests serve the page from
+// https://village.test/, where nothing else exists, so each file under assets/ is read from the repository (Extended checks red since
+// 15 Dec: the start screen's title-over.png failed to load and every test that counts page errors failed).
+const fs = require('fs');
+const routeAssets = (page) =>
+  page.route('https://village.test/assets/**', (r) => {
+    const rel = decodeURIComponent(new URL(r.request().url()).pathname).slice(1),
+      file = path.join(__dirname, '..', '..', rel);
+    if (!rel.startsWith('assets/') || rel.includes('..') || !fs.existsSync(file))
+      return r.fulfill({ status: 404, body: '' });
+    return r.fulfill({ path: file });
+  });
+module.exports = { builtPage, setPace, pause, mainMenu, dismissLife, routeAssets };

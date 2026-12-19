@@ -2,7 +2,7 @@
 // The player's gift in the new interface (Kim, 6 Dec 2026): another farm's house is named by its farm and offers Give on its ring; its
 // first tap unfolds the walk there with Fell's slider of rations, a drag on the slider sets the amount, and its second tap adds the gift
 // to the plan as an ordinary task (sim/giftplan).
-const { builtPage } = require('./lib/page');
+const { builtPage, routeAssets, dismissLife } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -20,6 +20,7 @@ assert(html.includes('window.__give'), 'page hook exists');
       errors = [];
     page.setDefaultTimeout(90000);
     page.on('pageerror', (e) => errors.push(e.message));
+    await routeAssets(page);
     await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())
@@ -43,26 +44,34 @@ assert(html.includes('window.__give'), 'page hook exists');
     assert.match(await give.textContent(), /Give 10/, 'Give offers 10 rations first');
     await give.click();
     await page.waitForSelector('.u2-fslider[data-of="give"]');
-    // the slider's far end: the most one carrier takes
-    const end = await page.evaluate(() => {
-      const svg = document.querySelector('.u2-fslider'),
-        m = svg.getScreenCTM(),
-        pts = svg.querySelector('.track').getAttribute('points').split(' ');
-      return pts.map((s) => {
-        const [x, y] = s.split(',').map(Number),
-          q = new DOMPoint(x, y).matrixTransform(m);
-        return [q.x, q.y];
-      });
-    });
-    await page.mouse.move(end[0][0], end[0][1]);
-    await page.mouse.down();
-    await page.mouse.move(end[1][0], end[1][1], { steps: 8 });
-    await page.mouse.up();
+    await dismissLife(page); // a life-event card would take the drag (page/ui2life)
+    await page.waitForTimeout(300); // the slider laid out before it is read
+    // the slider's far end: the most one carrier takes; a slow machine may drop the first drag, so it is tried again
     const last = await page.evaluate(() => document.querySelector('.u2-fslider').dataset.steps.split(',').pop());
-    await page.waitForFunction(
-      (n) => /Give (\d+)/.exec(document.querySelector('.u2-ract.open').innerText)[1] === n,
-      last,
-    );
+    const given = () =>
+      page.evaluate(() => {
+        const r = document.querySelector('.u2-ract.open'),
+          m = r && /Give (\d+)/.exec(r.innerText);
+        return m ? m[1] : null;
+      });
+    for (let k = 0; k < 3 && (await given()) !== last; k++) {
+      const end = await page.evaluate(() => {
+        const svg = document.querySelector('.u2-fslider'),
+          m = svg.getScreenCTM(),
+          pts = svg.querySelector('.track').getAttribute('points').split(' ');
+        return pts.map((s) => {
+          const [x, y] = s.split(',').map(Number),
+            q = new DOMPoint(x, y).matrixTransform(m);
+          return [q.x, q.y];
+        });
+      });
+      await page.mouse.move(end[0][0], end[0][1]);
+      await page.mouse.down();
+      await page.mouse.move(end[1][0], end[1][1], { steps: 8 });
+      await page.mouse.up();
+      await page.waitForTimeout(300);
+    }
+    assert.strictEqual(await given(), last, 'the drag set the most rations');
     await page.locator('.u2-ract', { hasText: 'Give' }).first().click();
     const tasks = await page.evaluate(() =>
       window.__give(`JSON.stringify((planNow() || { tasks: [] }).tasks.filter((t) => t.kind === 'give'))`),

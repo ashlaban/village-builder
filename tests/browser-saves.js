@@ -3,7 +3,7 @@
 // continue, a save of another build (refused; Delete it; Start a new game), Delete archipelago, a file round trip and a file of another
 // build, the auto slot when the page is hidden, Main menu then Back to game, and no console errors.
 // `node tests/browser-saves.js OUTDIR` also leaves screenshots (landing, saves overlay, generation screen; desktop and phone) in OUTDIR.
-const { builtPage, setPace, mainMenu, dismissLife } = require('./lib/page');
+const { builtPage, setPace, mainMenu, dismissLife, routeAssets } = require('./lib/page');
 const { chromium } = require('playwright'),
   fs = require('fs'),
   path = require('path'),
@@ -37,6 +37,7 @@ const check = (ok, m) => {
       ? r.fulfill({ contentType: 'application/javascript', body: pixi })
       : r.fulfill({ contentType: 'text/css', body: '' }),
   );
+  await routeAssets(page);
   await page.route('https://village.test/', (r) =>
     r.fulfill({
       contentType: 'text/html',
