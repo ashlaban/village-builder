@@ -9,7 +9,7 @@
 import type { Household, State } from '../types.ts';
 import { SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
 import { stockWorth, foodReach } from './foodneed.ts';
-import { fireOf } from './house.ts';
+import { burnBySeason } from './house.ts';
 
 // @tunable VALUE (Proposed, 4 Dec: Kim kept delay as a start; warmth tuned from 0.5 to 0.35 on Kim's word, 12 founders seeds: hunger
 // 1.71 to 0.14 summed, the worst 33 to 12, no-wood days 0.39 to 0.54 a household-year; the rest a start to tune): warmth, a day of
@@ -41,16 +41,15 @@ function foodDays(st: State, hh: Household, r: number, seasons = 0) {
 // The firewood household hh's hearth burns from now to the end of the next winter, its mean a day over those days, and a year's.
 function woodReach(st: State, hh: Household) {
   const c = cal(st.t),
-    use = st.ECON.woodUse,
-    fire = fireOf(st, hh);
-  let want = (SEASON_DAYS - c.sday) * use[c.season] * fire,
+    use = burnBySeason(st, hh);
+  let want = (SEASON_DAYS - c.sday) * use[c.season],
     days = SEASON_DAYS - c.sday;
   for (let s = c.season; s !== WINTER;) {
     s = (s + 1) % 4;
-    want += SEASON_DAYS * use[s] * fire;
+    want += SEASON_DAYS * use[s];
     days += SEASON_DAYS;
   }
-  return { want, perDay: want / days, yearUse: (use[0] + use[1] + use[2] + use[3]) * SEASON_DAYS * fire };
+  return { want, perDay: want / days, yearUse: (use[0] + use[1] + use[2] + use[3]) * SEASON_DAYS };
 }
 // The days of warmth that w more units of firewood are to household hh holding `held` (its free fuel), weighed as food's against the
 // pile its plan wants this season (`goal`, the wood target's; the end of the next winter's burning with none), times VALUE.warmth.

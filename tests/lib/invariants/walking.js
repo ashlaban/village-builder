@@ -2,7 +2,7 @@
 // pushes its violations, each naming the record, onto `bad`; `$` holds what the checks share (tests/lib/invariants.js checkState).
 module.exports = function check(st, bad, $) {
   const { N } = $;
-  // the ground compiled (VB-808, sim/walking w.ground): each tile's cost and ice equal the rule computed afresh on its row's season, so
+  // the ground compiled (VB-808, sim/walking w.ground): each tile's cost and ice equal the rule computed afresh on its tile's season, so
   // no change of a tile's cost has gone by sim/routes costChanged unseen
   if (st.w.ground) {
     const Wk = globalThis.VB['sim/walking'],
@@ -16,7 +16,7 @@ module.exports = function check(st, bad, $) {
         if (first < 0) first = i;
       }
     }
-    if (off || g.cost.length !== N || g.season.length !== st.w.ROWS)
+    if (off || g.cost.length !== N || g.season.length !== N)
       bad.push(
         `w.ground: ${off} tiles costed out of step with the rule (first ${first}: ${first >= 0 ? `${g.cost[first]} against ${Wk.ruleCost(st.w, first)}` : '-'})`,
       );

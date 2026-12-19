@@ -1,4 +1,5 @@
 // @sys sim/territory [material]: the village's outland (utmark), claimed by need at the meetings and its own a year and a day later; borders settled by
+import { fireUse } from './climate.ts';
 import type { Claim, State, Village, World } from '../types.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -457,13 +458,13 @@ function nearestGreen(st: State, v: Village) {
 }
 // The hearths village v's wood carries (Kim, 11 Dec 2026: a new hearth only while the wood carries one more): the trees the woodland
 // reckonWood may give it within WOOD.far regrow in a year (a tile's treesMax over WOOD.regrow; whatever the cap), over the trees one
-// hearth burns in a year (ECON.woodUse a day through the seasons, a tree a ECON.woodPerTrip): its own land's, and free forest nearer its
+// hearth burns in a year (sim/climate fireUse at its green, a day through the seasons, a tree a ECON.woodPerTrip): its own land's, and free forest nearer its
 // green than another's (`nearest`), none in another village's wood (`others`). Reckoned with its wood; one bounded search within WOOD.far.
 function hearthsCarried(st: State, v: Village, others: Set<unknown>, nearest: (t: number) => boolean) {
   const w = st.w,
     owner = st.owner!,
     E = st.ECON,
-    burn = (E.woodUse.reduce((a: number, b: number) => a + b, 0) * SEASON_DAYS) / E.woodPerTrip;
+    burn = (fireUse(w, v.center).reduce((a, b) => a + b, 0) * SEASON_DAYS) / E.woodPerTrip;
   let grow = 0;
   for (const [t] of bfs(w, v.center, WOOD.far, walkable(w)).dist)
     if (

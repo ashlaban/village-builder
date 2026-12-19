@@ -321,7 +321,8 @@ const born = (st, hh) => {
     hh = st.households[0],
     plan = P.planOf(st, 'household', hh.id),
     Tg = TG(plan),
-    E = st.ECON;
+    E = st.ECON,
+    use = VB['sim/house'].burnBySeason(st, hh); // the hearth's normal use a day by season, what a head plans by
   assert.deepStrictEqual(plan.head.bias, { wood: 1, hay: 1, seed: 1, fields: 1, hours: 1 }, 'no bias');
   const goal = (c) => (c.season === 1 || c.season === 2 ? E.woodWinter : E.woodTarget);
   const at = (wits, c) => {
@@ -336,10 +337,10 @@ const born = (st, hh) => {
   assert.deepStrictEqual(at(0.1, c), [goal(c), 1.5], 'a head that reacts plans by the template');
   const left = SEASON_DAYS - c.sday;
   const [w1] = at(0.5, c);
-  assert.ok(near(w1, goal(c) + E.woodUse[c.season] * left), `to the season's end: ${w1}`);
+  assert.ok(near(w1, goal(c) + use[c.season] * left), `to the season's end: ${w1}`);
   const [w2] = at(0.9, c);
   assert.ok(
-    near(w2, goal(c) + E.woodUse[c.season] * left + E.woodUse[(c.season + 1) % 4] * SEASON_DAYS),
+    near(w2, goal(c) + use[c.season] * left + use[(c.season + 1) % 4] * SEASON_DAYS),
     `a season further: ${w2}`,
   );
   const back = at(0.1, c);
@@ -372,7 +373,7 @@ const born = (st, hh) => {
   assert.ok(V.head.horizon === 0 && V.head.keepsOrder, "the head's horizon in the view");
 }
 // the horizon on a season's first day, worked by hand (VB-254, as Decided: a poor head reacts, a good one projects ahead; VB-485's
-// replacement withdrawn): ECON.woodUse is u loads a day by season, 12 days a season; the stall is from day 32 to day 5 of the year, 21
+// replacement withdrawn): the hearth's normal use (sim/house burnBySeason) is u loads a day by season, 12 days a season; the stall is from day 32 to day 5 of the year, 21
 // days a winter. Spring's first day (day 0): a head that reacts wants the template's woodTarget loads; one to the season's end
 // woodTarget + u[0] × 12; one a season further + u[1] × 12. Autumn's first day (day 24): woodWinter; + u[2] × 12; + u[3] × 12. Hay is
 // the template's 1.5 winters for every head: the stall days ahead are not projected (Kim, 12 Dec).
@@ -390,7 +391,8 @@ const born = (st, hh) => {
   const same = (a, b, m) => assert.ok(near(a[0], b[0], 1e-6) && near(a[1], b[1], 1e-6), `${m}: ${a} against ${b}`);
   st.t = YEAR + 8;
   assert.strictEqual(cal(st.t).doy, 0);
-  const { woodTarget: T0, woodWinter: W0, woodUse: u } = st.ECON;
+  const { woodTarget: T0, woodWinter: W0 } = st.ECON,
+    u = VB['sim/house'].burnBySeason(st, st.households[0]); // the hearth's normal use a day by season
   same(at(0.1), [T0, 1.5], 'spring: a head that reacts wants the template');
   same(at(0.5), [T0 + u[0] * 12, 1.5], "spring: to the season's end");
   same(at(0.9), [T0 + (u[0] + u[1]) * 12, 1.5], 'spring: a season further');

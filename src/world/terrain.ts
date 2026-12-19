@@ -3,7 +3,6 @@
 // from the height; the biome, and a wood's forest type, worked out from them all
 import type { World } from '../types.ts';
 import { B, setBiome } from './biomes.ts';
-import { julyAt, rowLat } from './climate.ts';
 import { COVER } from '../gen/biomes.ts';
 
 // The soil of a land tile: till (the common ground), stony (thin stony soil of a hillside), sand (a sandy shore), peat (a marsh) and
@@ -34,20 +33,20 @@ function coastal(w: Pick<World, 'nb' | 'water'>, i: number) {
   }
   return false;
 }
-// The July mean of land tile i, by its row's latitude and its height.
-// @reads w.lat: per tile, in the generator's loop over every tile and the biome worked out
-const julyOf = (w: Pick<World, 'lat' | 'ROWS' | 'COLS' | 'he' | 'metres'>, i: number) =>
-  julyAt(rowLat(w.lat, w.ROWS, (i / w.COLS) | 0), Math.max(0, w.he[i]) * w.metres);
+// The July mean of land tile i, as the generator keeps it (world/climate tiles: its latitude, height and the open sea's hold).
+// @reads w.tJul: per tile, in the generator's loop over every tile and the biome worked out
+const julyOf = (w: Pick<World, 'tJul'>, i: number) => w.tJul[i];
 
-// The forest type of a wood on tile i: pine where the ground is wet (moisture at COVER.forest or more) or high (height rank above
-// COVER.upland: the conifers of thin upland soil), broadleaf elsewhere. Worked out, never kept: temperature, the soil and the wood's age
-// are for later batches (the oak line; birch and aspen first where a wood grows back), and a tile's mix of trees after them.
-const forestType = (w: Pick<World, 'hm' | 'hp'>, i: number) =>
-  w.hm[i] >= COVER.forest || w.hp[i] > COVER.upland ? B.PINE : B.FOREST;
+// The forest type of a wood on tile i: pine where the ground is wet (moisture at COVER.forest or more), high (height rank above
+// COVER.upland: the conifers of thin upland soil) or north of the oak line (growing degree-days, w.gdd, below COVER.oakGdd: Kim, 19 Dec
+// 2026, the generator's rule too), broadleaf elsewhere. Worked out, never kept: the soil and the wood's age are for later batches
+// (birch and aspen first where a wood grows back), and a tile's mix of trees after them.
+const forestType = (w: Pick<World, 'hm' | 'hp' | 'gdd'>, i: number) =>
+  w.hm[i] >= COVER.forest || w.hp[i] > COVER.upland || (w.gdd && w.gdd[i] < COVER.oakGdd) ? B.PINE : B.FOREST;
 
 type Land = Pick<
   World,
-  'soil' | 'veg' | 'he' | 'hm' | 'hp' | 'nb' | 'water' | 'metres' | 'lat' | 'ROWS' | 'COLS' | 'heightModel'
+  'soil' | 'veg' | 'he' | 'hm' | 'hp' | 'nb' | 'water' | 'metres' | 'tJul' | 'gdd' | 'ROWS' | 'COLS' | 'heightModel'
 >;
 // Whether land tile i is steep enough for bare rock: its slope above COVER.rock, or in the noise model (whose 120 m relief has no
 // steep ground) its height rank above COVER.mountain.

@@ -557,7 +557,7 @@ function placeMark(i) {
 }
 // The tile's climate (Kim, 17 Dec 2026), as the overlays read it (page/edmaps): its height above the sea in metres (land only), the
 // climate's normal temperature as "<degrees> <winter icon> / <degrees> <summer icon>" (Kim, 17 Dec), as on the Temperature overlay's
-// labels, and the prevailing wind near the ground.
+// labels, the growing degree-days of its normal year (w.gdd), and the prevailing wind near the ground.
 function placeClimate(i) {
   let rows = '';
   if (!w.water[i])
@@ -570,6 +570,13 @@ function placeClimate(i) {
     `${deg(jan)}<span class="u2-amakes">${seasonIcon(3)}</span>&ensp;/&ensp;${deg(jul)}<span class="u2-amakes">${seasonIcon(1)}</span>`,
     'Mean temperature in winter / in summer',
   );
+  if (w.gdd)
+    rows += placeRow(
+      actIcon('sow'),
+      'Growing',
+      `${Math.round(w.gdd[i] / 10) * 10}\u00a0°C·d`,
+      'Growing degree-days a year: the degrees above 5 °C, summed over the year',
+    );
   const wind = tileWind(w, i);
   if (wind !== null)
     rows += placeRow(ICON.wind, 'Wind', `${wind.toFixed(1)}\u00a0m/s`, 'Mean prevailing wind near the ground');

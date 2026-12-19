@@ -66,8 +66,9 @@ const onDealing = (fn: (st: State, id: number) => boolean) => (dealing = fn);
 // household (`worth`, health a day: a fetch the hunger it eases; a haul nothing) outweighs the child's day alone (VB-1693: sim/records
 // leaves), and a keeper who leaves none behind goes before it; nor one
 // an occasion is held for and not yet over (VB-276: a bride does not go for her dowry on the eve of her wedding), nor one fetching a
-// child home (VB-1240: it would set out with the child left waiting)
+// child home (VB-1240: it would set out with the child left waiting); none after 16:00 (sim/rules setsOut)
 function haulerOf(st: State, hh: Household, worth = 0) {
+  if (!M_sim_rules.setsOut(st.t)) return -1; // no trip sets out after 16:00 (Kim, 19 Dec 2026)
   let best = -1,
     bound = false;
   for (const id of hh.members) {
@@ -111,7 +112,9 @@ function fetchGift(st: State, o: Goods & { to: Household; fetcher: number }) {
     ...goodOf(o.good),
   };
   if (o.loan) stop.loan = true;
-  goFetch(st, o.fetcher, o.to, stop, store ? from.id : st.farmsteads[from.farmstead].village);
+  if (o.fetcher >= 0) goFetch(st, o.fetcher, o.to, stop, store ? from.id : st.farmsteads[from.farmstead].village);
+  // after 16:00 no trip sets out (sim/rules setsOut): the grain lies where it is for the household's hands, as with none free to fetch it
+  else Lying.leave(st, 'leftGrain', o.n, stop.at, { type: 'household', id: o.to.id }, { of: { parts } });
 }
 // Pawn `by` of household `to` fetches what lies at `stop` (in village v): a stop more of the fetch he is on, or a fetch of its own
 function goFetch(st: State, by: number, to: Household, stop: GiftStop, v: number) {
@@ -223,6 +226,11 @@ function haulGift(st: State, o: Goods & { from: Household; hauler: number }) {
   const parts: Record<string, number> = {},
     house = st.farmsteads[o.from.farmstead];
   Stores.take(st, o.from, o.good, o.n, { kind: 'gift', to: 'the village store' }, parts);
+  if (o.hauler < 0) {
+    // after 16:00 no trip sets out (sim/rules setsOut): it lies at the house for the village's hands, as a haul cut off on its way does
+    Lying.leave(st, 'leftGrain', o.n, house.house, { type: 'village', id: o.to.id }, { of: { parts } });
+    return;
+  }
   const a = st.agents[o.hauler];
   setDown(st, a);
   setOut(st, a, o.from, o.from, false, 1, {
@@ -341,6 +349,7 @@ const hauled = (g: Goods): g is Goods & { from: Household } =>
 // Why none of household hh can go: `other`, unless the one who could weighed a child under 7 left alone and stays (VB-1693), and the
 // reason names that.
 function noneWhy(st: State, hh: Household, other: string) {
+  if (!M_sim_rules.setsOut(st.t)) return `${other}: no trip sets out after 16:00`;
   for (const id of hh.members)
     if (leaveCost(st, id) > 0)
       return `${other}: the last keeper at home weighs a child left alone, which the going would cost more than it brings`;

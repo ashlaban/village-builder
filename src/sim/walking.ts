@@ -153,26 +153,26 @@ function tileCost(w: World, i: number) {
 }
 
 // ---- the ground compiled (VB-808; Rules for cost 6: tileCost is read in the search's inner loop) ----
-// GROUND: the flags of a row's season: snow lies, the marsh is frozen, lake and river ice bears, sea ice bears near land, the thaw's soft
+// GROUND: the flags of a tile's season: snow lies, the marsh is frozen, lake and river ice bears, sea ice bears near land, the thaw's soft
 // ground. Which date sets which is sim/climate's (its table of the ground); what each does to a tile is groundCost's.
 const GROUND = Object.freeze({ snow: 1, marsh: 2, lake: 4, sea: 8, soft: 16 });
-// @state w.ground: {cost, ice, season}: derived, never saved: cost[i] the cost of crossing tile i (groundCost on its row's season), ice[i] 1
-//   where ice bears it, season[r] row r's season (GROUND's flags). Compiled once a run (sim/climate layGround: at a run's first step and at
-//   a load), a tile again where its cost changed (sim/routes costChanged), a band's rows on a winter's date. Equal to the rule computed
-//   afresh (an invariant).
+// @state w.ground: {cost, ice, season}: derived, never saved: cost[i] the cost of crossing tile i (groundCost on its season), ice[i] 1
+//   where ice bears it, season[i] tile i's season (GROUND's flags). Compiled once a run (sim/climate layGround: at a run's first step, at
+//   a load and as a winter is reckoned), a tile again where its cost changed (sim/routes costChanged) or a winter's date fell on it
+//   (setTile). Equal to the rule computed afresh (an invariant).
 // @notstock w.ground: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
-function compileGround(w: World, rows: Uint8Array) {
+function compileGround(w: World, flags: Uint8Array) {
   // derived from the world and the season, rebuilt on load; never saved
-  w.ground = { cost: new Float64Array(w.N), ice: new Uint8Array(w.N), season: Uint8Array.from(rows) }; // lint-allow: owner derived
+  w.ground = { cost: new Float64Array(w.N), ice: new Uint8Array(w.N), season: Uint8Array.from(flags) }; // lint-allow: owner derived
   for (let i = 0; i < w.N; i++) recost(w, i);
   REACH.delete(w); // what stands may differ from the lists searched before (ice)
   return w.ground;
 }
-// fn() run on the ground of seasons `rows` (a row's GROUND flags) in place of the ground as it stands, which is put back after: the
+// fn() run on the ground of seasons `flags` (a tile's GROUND flags) in place of the ground as it stands, which is put back after: the
 // ground of a normal winter, for the winter table of hours (sim/villagehours). Compiled afresh each call, so that nothing is kept aside.
-function withGround<T>(w: World, rows: Uint8Array, fn: () => T): T {
+function withGround<T>(w: World, flags: Uint8Array, fn: () => T): T {
   const was = w.ground;
-  w.ground = { cost: new Float64Array(w.N), ice: new Uint8Array(w.N), season: Uint8Array.from(rows) }; // lint-allow: owner as compileGround's
+  w.ground = { cost: new Float64Array(w.N), ice: new Uint8Array(w.N), season: Uint8Array.from(flags) }; // lint-allow: owner as compileGround's
   for (let i = 0; i < w.N; i++) recost(w, i);
   try {
     return fn();
@@ -185,11 +185,11 @@ function dropGround(w: World) {
   w.ground = null; // lint-allow: owner derived, as compileGround's
   REACH.delete(w); // the lists a run before searched, perhaps over its ice
 }
-// Tile i's cost again, on its row's season: true if it changed.
+// Tile i's cost again, on its season: true if it changed.
 function recost(w: World, i: number) {
   const g = w.ground;
   if (!g) return false;
-  const f = g.season[(i / w.COLS) | 0],
+  const f = g.season[i],
     c = groundCost(w, i, f),
     ice = f && onIce(w, i, f) ? 1 : 0,
     was = g.cost[i];
@@ -197,21 +197,17 @@ function recost(w: World, i: number) {
   g.ice[i] = ice;
   return was !== c;
 }
-// Rows lo to hi (inclusive) come to season f: their tiles are costed again; the tiles whose cost changed are counted.
-function setRows(w: World, lo: number, hi: number, f: number) {
+// Tile i comes to season f and is costed again: 1 if its cost changed, else 0.
+function setTile(w: World, i: number, f: number) {
   const g = w.ground;
-  if (!g) return 0;
-  let n = 0;
-  for (let r = lo; r <= hi; r++) {
-    if (g.season[r] === f) continue;
-    g.season[r] = f;
-    for (let i = r * w.COLS, e = i + w.COLS; i < e; i++) if (recost(w, i)) n++;
-  }
-  if (n) REACH.delete(w); // what stands may have changed (ice): the reach lists are searched again
-  return n;
+  if (!g || g.season[i] === f) return 0;
+  g.season[i] = f;
+  if (!recost(w, i)) return 0;
+  REACH.delete(w); // what stands may have changed (ice): the reach lists are searched again
+  return 1;
 }
-// The rule computed afresh for tile i, on its row's season as compiled (the invariant's).
-const ruleCost = (w: World, i: number) => groundCost(w, i, w.ground ? w.ground.season[(i / w.COLS) | 0] : 0);
+// The rule computed afresh for tile i, on its season as compiled (the invariant's).
+const ruleCost = (w: World, i: number) => groundCost(w, i, w.ground ? w.ground.season[i] : 0);
 // Whether ice bears tile i now (a journey's night is not spent on it, sim/legs).
 const iced = (w: World, i: number) => !!w.ground && i >= 0 && w.ground.ice[i] === 1;
 // The sea tiles within WINTER.near steps of land (1) or not (0), by the world alone: kept beside it, never saved.
@@ -436,7 +432,7 @@ export {
   withGround,
   dropGround,
   recost,
-  setRows,
+  setTile,
   ruleCost,
   iced,
   seaNear,

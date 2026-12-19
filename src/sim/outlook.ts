@@ -14,7 +14,7 @@ import * as VB from '../vb.ts';
 import type { Cal } from './rules.ts';
 import { SEASON_DAYS, YEAR_DAYS, FIELDS, HERD, BUILD, PEAT, HELP, TRAVEL, cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
-import { fireOf } from './house.ts';
+import { fireOf, burnBySeason } from './house.ts';
 import { targetOf, plansIn } from './steps.ts';
 import { frostSeen, frostExpected } from './weather.ts';
 import { householdHay } from './herds.ts';
@@ -301,20 +301,19 @@ function food(st: State, hh: Household, f: FarmOf, c: Cal, F: number, end: numbe
   const out = doubted(supply(own, w, D > 0, [0, 1, 2, 3], keep + rot, rows(ins, F), D), w, D * SEASON_DAYS, dz, 'food');
   return withLeft({ ...out, parts: { ...out.parts, lying: lyingLoss(st, hh, 'grain', c) } }, hand, left);
 }
-// Fuel: firewood and peat as one supply (sim/wood' fuelFree: the pile less what a project holds back, peat at PEAT.worth), burnt at
-// the season's ECON.woodUse times the house's own fire (sim/house fireOf: a timber house's is smaller; VB-1669). Its intake is the
-// plan's: at the start of each season (today, for this one) the household cuts towards the season's goal, its wood target of the season,
-// at most hands × OUTLOOK.woodTrips × ECON.woodPerTrip a season (the share of it left, for the season we are in); none with no farm or no wood in its
-// village's reach. Firewood does not spoil. Timber home and not yet cut
-// counts as firewood (VB-1653): the head has it cut by its own rule (sim/wood); for the household of a pawn planned by hand
-// (automatic behaviour off) only while a `firewood` task of the plan covers it (sim/steps, VB-1754).
-// For a household planned by hand (VB-1661; Kim, 24 Nov: "Stores count what is in the plan"), the head's own cutting to the goal is
-// left out, and a fell task's loads still to come home are counted, today, only with a `firewood` task to cut them.
-// A farmless household's fuel: its wood and its peat at PEAT.worth, nothing held back.
+// Fuel: firewood and peat as one supply (sim/wood' fuelFree: the pile less what a project holds back, peat at PEAT.worth), burnt at the
+// season's normal use at its hearth's tile (sim/house burnBySeason, sim/climate fireUse) times the house's own fire (sim/house fireOf: a
+// timber house's is smaller; VB-1669). Its intake is the plan's: at the start of each season (today, for this one) the household cuts
+// towards the season's goal, its wood target of the season, at most hands × OUTLOOK.woodTrips × ECON.woodPerTrip a season (the share of it
+// left, for the season we are in); none with no farm or no wood in its village's reach. Firewood does not spoil. Timber home and not yet
+// cut counts as firewood (VB-1653): the head has it cut by its own rule (sim/wood); for the household of a pawn planned by hand (automatic
+// behaviour off) only while a `firewood` task of the plan covers it (sim/steps, VB-1754). For a household planned by hand (VB-1661; Kim,
+// 24 Nov: "Stores count what is in the plan"), the head's own cutting to the goal is left out, and a fell task's loads still to come home
+// are counted, today, only with a `firewood` task to cut them. A farmless household's fuel: its wood and its peat at PEAT.worth, nothing
+// held back.
 const fuelHeld = (hh: Household) => Stores.heldOf(hh, 'wood') + PEAT.worth * Stores.heldOf(hh, 'peat');
 function fuel(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: number, end: number, dz: Doubt = null) {
-  const fire = fireOf(st, hh),
-    use = st.ECON.woodUse.map((u: number) => u * fire),
+  const use = burnBySeason(st, hh),
     hand = handOf(st, hh),
     cut = !hand || covered(st, hh, 'firewood'),
     left: LeftOut[] = [],

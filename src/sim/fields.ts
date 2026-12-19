@@ -4,7 +4,7 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HERD, DEER, DAY, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.ts';
-import { CROPS, SOIL, landFactor, soilFactor } from './crops.ts';
+import { CROPS, SOIL, landFactor, soilFactor, warmthOf } from './crops.ts';
 import { emit } from './events.ts';
 import { next as rnd } from './rng.ts';
 import * as M_sim_ownership from './ownership.ts';
@@ -111,12 +111,13 @@ const trample = (fd: Field, deer = false) => {
   else fd.trampled = (fd.trampled || 0) + 1;
 };
 // The crop as it stands on field fd, in rations (VB-475): what the field would give at reaping but for the reaping's own draw: its
-// crop's yield by the field's fertility, wetness (VB-721), soil and tilth, its crop's reading of the seasons (sim/weather, VB-354), the
-// strays' trampling and the deer's browsing. Read by the reaping's hours (sim/fieldwork) and by the reaping.
+// crop's yield by the field's fertility, wetness (VB-721), summers' warmth (w.gdd), soil and tilth, its crop's reading of the seasons
+// (sim/weather, VB-354), the strays' trampling and the deer's browsing. Read by the reaping's hours (sim/fieldwork) and by the reaping.
 function standing(st: State, fd: Field) {
   return (
     (CROPS[fd.crop].yield ?? NaN) *
     landFactor(fd.crop, fd.inherent, wetNow(st, fd)) * // the crop's answer to rich land and wet ground (sim/crops)
+    warmthOf(st.w, fd.tile) * // and to the warmth of the tile's summers (Kim, 19 Dec 2026)
     soilFactor(fd.crop, fd.nutrients) * // wheat answers more to the dung (sim/crops)
     (fd.bore === fd.crop && fd.stage !== 'stooks' ? 1 - SOIL.again : 1) * // the same crop again on its own stubble
     (1 + tilthOf(st, fd)) *

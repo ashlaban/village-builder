@@ -45,8 +45,9 @@ function lose(season, nights, setup) {
 const WINTER = 3,
   SUMMER = 1;
 const night = (cold, dry) => HEALTH.cold * cold + HEALTH.dry * dry; // a night's cost for an adult
-const use = make().ECON.woodUse,
-  day = (s) => use[s] / use[3];
+const st0 = make(),
+  use = [0, 1, 2, 3].map((s) => VB['sim/climate'].fireSeason(st0, -1, s)),
+  day = (s) => Math.min(1, use[s] / VB['sim/climate'].fireUse(st0.w, -1)[3]); // over a normal winter day's (sim/hunger chill)
 // (its water in each day, a test's write: the booth's fetch is tests/boothwater's, VB-1601)
 const booth = (wood) => (st, s, site) => {
   st.booths.push({

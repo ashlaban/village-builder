@@ -3,7 +3,7 @@ import type { State } from '../types.ts';
 import { SPEED, TRAVEL, DAY } from './rules.ts';
 import { withGround } from './walking.ts';
 import { ROUTE, reachCosts } from './routes.ts';
-import { normalGround, bandOfRow } from './climate.ts';
+import { normalGround, firstDate, tileState } from './climate.ts';
 // and its distance queries
 
 // ---- walking hours between villages (VB-286) ----
@@ -48,9 +48,9 @@ function villageAdded(st: State) {
 // ---- the winter table (VB-808; design.md, The ground by season: what people know of the winter ways) ----
 // @state st.winterHours: null, or an array as st.villageHours: row[u] the walking hours from village v's green to u's over the ground of a
 //   normal winter of the world's climate (sim/climate normalGround), bounded at WINTER_HOURS, null beyond it, before its row is found or
-//   for a village added since; the diagonal 0, symmetric. Built a row a step from 5:00 on the day lake ice first bears in the middle band
-//   (WINTER_STEPS steps, as the land table's), each winter; none where no band has lake ice in a normal winter. Read by hoursBetween while
-//   ice bears in the asking village's band. Plain data, saved.
+//   for a village added since; the diagonal 0, symmetric. Built a row a step from 5:00 on the day lake ice first bears on a lake
+//   (WINTER_STEPS steps, as the land table's), each winter; none where no tile has lake ice in a normal winter. Read by hoursBetween while
+//   ice bears at the asking village's green. Plain data, saved.
 const WINTER_HOURS = 24,
   WINTER_AT = 5;
 // Village k's row of the winter table (and column k of every other row), from one search over the normal winter's ground.
@@ -67,17 +67,9 @@ function winterRow(st: State, k: number, rows: Uint8Array) {
     T[u][k] = h;
   }
 }
-// The band whose lake ice starts the table: the middle one, or, in a winter where it has none, the first that has.
-function iceDate(st: State) {
-  const cl = st.climate; // drawn-allow: the ice's date, compared with today only (winterDay): the table is built as the ice comes
-  if (!cl) return null;
-  const mid = cl.bands[Math.floor(cl.bands.length / 2)].dates.lakeBears;
-  if (mid !== null) return mid;
-  let first = null;
-  for (const b of cl.bands)
-    if (b.dates.lakeBears !== null && (first === null || b.dates.lakeBears < first)) first = b.dates.lakeBears;
-  return first;
-}
+// The hour lake ice first bears on a lake this winter (sim/climate firstDate), or on any tile where no lake's does: what starts the table.
+// drawn-allow: the ice's date, compared with today only (winterDay): the table is built as the ice comes
+const iceDate = (st: State) => firstDate(st, 'lakeBears', 'lake') ?? firstDate(st, 'lakeBears');
 // Whether today is the day the winter table is built (sim/clock: from WINTER_AT, a step a row).
 const winterDay = (st: State) => {
   const at = iceDate(st);
@@ -95,12 +87,9 @@ function winterStep(st: State, j: number) {
   if (j === 0) st.winterHours = Array.from({ length: n }, (_, k) => new Array(n).fill(null).fill(0, k, k + 1));
   for (const k of rowsAt(n, j)) winterRow(st, k, rows);
 }
-// Whether ice bears in the band of village v's green now (sim/climate's states lakeBears, soundShut, soundBears).
+// Whether ice bears at village v's green now (sim/climate tileState: lakeBears, soundShut, soundBears).
 function iceBears(st: State, v: number) {
-  const cl = st.climate; // drawn-allow: the band's state now, not its dates
-  if (!cl) return false;
-  const c = st.villages[v].center,
-    s = cl.bands[bandOfRow(st.w, (c / st.w.COLS) | 0)].state;
+  const s = tileState(st, st.villages[v].center);
   return s === 'lakeBears' || s === 'soundShut' || s === 'soundBears';
 }
 // The calendar's entry, autumn day 9 from noon (sim/clock): on step j of the 60 from noon, the rows of the villages k with
