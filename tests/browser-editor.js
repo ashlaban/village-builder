@@ -121,7 +121,15 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     if (await page.locator(sel).first().isVisible()) fail(`${sel} of the game shows in the editor`);
   }
   // the game's lens corner alone shows (Kim, 16 Dec 2026): the overlays that need no run, and the editor's own Biomes
-  if (!(await page.locator('#u2LensBtn').isVisible())) fail('the lens corner does not show in the editor');
+  // shown by the game's next frame (page/ui2 u2Frame), which comes late on a slow machine (Extended checks, 19 Dec 2026)
+  const lensShown = await page
+    .locator('#u2LensBtn')
+    .waitFor({ state: 'visible', timeout: 10000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!lensShown) fail('the lens corner does not show in the editor');
   await page.click('#u2LensBtn');
   const edLenses = await page.$$eval('#u2Lenses [data-u2lens]', (bs) => bs.map((b) => b.dataset.u2lens));
   for (const k of ['', 'biomemap', 'edheight', 'edbasins', 'edwind', 'edrain', 'edtemp', 'reach'])
