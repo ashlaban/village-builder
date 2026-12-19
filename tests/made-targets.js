@@ -47,6 +47,7 @@ assert.deepStrictEqual(
     'salt meat',
     'tar',
     'whetstone',
+    'yarn',
   ],
   'the made goods',
 );

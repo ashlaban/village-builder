@@ -27,8 +27,8 @@ const WORTH: Readonly<Record<string, number>> = Object.freeze({
   salt: 20, // a sack of 10 measures, boiled at a spring (VB-700; Proposed): it salts 100 rations of meat, which then keep a year
   pot: 3, // a peasant pot fired in a pit (VB-366; Proposed, slice 6's plan)
   quern: 25,
-  yarn: 12, // a skein spun from a fleece (VB-362; Proposed, slice 6's plan)
-  // a length of woollen cloth woven from two skeins (VB-362; Proposed), a sound one: custom's multiplier by grade beside
+  yarn: 3, // a hank, a quarter of a fleece spun (VB-362; Proposed, slice 6's plan: 12 a fleece's yarn)
+  // a length of woollen cloth woven from eight hanks, two fleeces' yarn (VB-362; Proposed), a sound one: custom's multiplier by grade beside
   cloth: 40, // a hand quern's stone, hewn of sandstone or granite (VB-009; Proposed, slice 6's plan): a good of place
   // VB-733 (Proposed; design.md, "A good, its material and its kind", D14: custom's row for each good and kind, never computed from the properties): a
   // quern by its rock,

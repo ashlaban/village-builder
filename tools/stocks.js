@@ -324,12 +324,12 @@ const QUANTITIES = [
     id: 'yarn',
     of: 'household',
     name: 'yarn',
-    unit: 'skeins',
+    unit: 'hanks',
     fields: ['household.goods.yarn'],
     good: 'yarn',
     holder: 'household',
     kinds: ['spin', 'weave'],
-    none: 'nothing is woven; spinning goes on while there are fleeces, up to TEXTILE.yarnStock skeins (sim/textile, VB-362)',
+    none: 'nothing is woven; spinning goes on while there are fleeces, up to the yarn target, TEXTILE.yarnStock hanks by default (sim/textile, VB-362)',
   },
   {
     id: 'cloth',
@@ -349,7 +349,7 @@ const QUANTITIES = [
     unit: 'built or not',
     fields: ['household.loom'],
     kinds: ['loom'],
-    none: 'no weaving: the yarn waits at TEXTILE.yarnStock skeins (sim/textile, VB-362)',
+    none: 'no weaving: the yarn waits at its target, TEXTILE.yarnStock hanks by default (sim/textile, VB-362)',
   },
   {
     id: 'water',

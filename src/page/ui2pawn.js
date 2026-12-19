@@ -69,7 +69,7 @@ function faceFacts(id) {
     a = st.agents[id],
     doing = Sim.describe(st, id),
     why = Sim.reasonLine(st, id),
-    kind = a && a.job ? a.job.kind : a && a.mind && a.mind[0] ? a.mind[0].kind : null,
+    kind = a && a.job ? a.job.kind : null,
     M = Sim.moodOf(st, id),
     facts = [
       {

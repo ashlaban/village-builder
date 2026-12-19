@@ -54,7 +54,6 @@ import * as M_sim_hands from './hands.ts';
 import { travelling, placeOf } from './pose.ts';
 import { ownTime } from './pastimes.ts';
 import { reckonAll } from './work.ts';
-import { dropMind } from './attention.ts';
 import { placeByDoor, release, dropJob, stepAgents, rest } from './agents.ts';
 import { saltTrips } from './saltpan.ts';
 import { fetchGoesOn, feedAway, dayAway, eveningWater, siteLodgers } from './journeys.ts';
@@ -209,14 +208,13 @@ const CALENDAR: Entry[] = [
     every: 'hour',
     at: { hour: WORK[1] },
     owner: 'sim/agents',
-    note: 'the work day ends: the tasks under work are reckoned (VB-472), tasks at the side let go, and everyone free goes home',
+    note: 'the work day ends: the tasks under work are reckoned (VB-472), and everyone free goes home',
     run: (st: State) => {
       reckonAll(st);
       if (!st.living) throw new Error('calendar: st.living is not set (sim/records)');
       for (const liveId of st.living) {
         const a = st.agents[liveId];
         if (st.pawns[a.id].died) continue;
-        if (a.mind) dropMind(st, a); // the herds are minded in the working hours only (VB-136)
         if ((a.load ?? 0) > 0) continue; // finish the delivery first
         if (commanded(st, a.id)) continue; // the player's command says otherwise (VB-169)
         if (a.occasion !== null) continue; // at an occasion until its end (sim/occasions, VB-126)

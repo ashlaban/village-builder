@@ -1,6 +1,6 @@
 // @suite integration
 // Own time (VB-1552; design.md, Work, Own time): a pawn the planner found no task chooses a pastime from sim/pastimes' table. Each of
-// the six is reached on the probe's small village: a child of 7 to 13 plays, a herder stays by its herd, a pawn with a close friend at
+// the six is reached on the probe's small village: a child of 7 to 13 plays, a pawn with a close friend at
 // home on another farm of its village visits and walks there, the fire weighs more in winter and for the old; the verb `pastime`
 // refuses with a reason and passes the planner's choice and the played pawn's by one check; the head's call and a task cut a pastime as
 // they cut an idle wait; `describe` says the pastime and with whom.
@@ -19,8 +19,8 @@ const { cal, WORK, YEAR } = VB['sim/rules'];
 
 assert.deepStrictEqual(
   Object.keys(PASTIMES).sort(),
-  ['company', 'fire', 'green', 'herd', 'play', 'practise', 'visit'],
-  'the seven pastimes of the row',
+  ['company', 'fire', 'green', 'play', 'practise', 'visit'],
+  'the six pastimes of the row',
 );
 const st = probe.state(1); // seed 1: a child of 7 to 13 (7 before VB-1951 gave the layout its own draws)
 st.naturalDeaths = false;
@@ -177,23 +177,6 @@ assert.deepStrictEqual([wg.pastime.kind, wg.pastime.with], ['company', m.id]);
 assert.strictEqual(Sim.describe(st, w.id), `Walking over to ${m.given}`);
 assert.match(P.why(st, w.id, 'company', { with: x.id }), /not free out of doors/);
 SOCIAL.seek = 0;
-
-// by the herd: one who holds it at the side stays by it
-only('green', 'fire', 'play', 'visit');
-// (the side task set by hand, as tests/encounters.js does: a pasture three tiles from the green)
-const herder = free(adults[2]),
-  pasture = st.w.nb[st.w.nb[st.w.nb[st.villages[farmOf(adults[2]).village].center * 6] * 6] * 6];
-herder.mind = [{ kind: 'herd', key: 'probe', site: pasture }];
-herder.idleUntil = 0;
-P.ownTime(st, herder);
-assert.strictEqual(herder.pastime.kind, 'herd');
-assert.strictEqual(P.line(st, herder.id), null, 'the card says the herding');
-assert.ok(herder.path && nearTile(herder, pasture, 20), 'by the herd');
-assert.strictEqual(Sim.describe(st, herder.id), VB['sim/kinds'].KINDS.herd.go);
-A.standStill(st, herder);
-delete herder.mind;
-A.idle(st, herder, st.t + 6);
-assert.match(P.why(st, x.id, 'herd', null), /minds no herd/);
 
 // the verb: refusals change nothing; the planner's choice and the played pawn's pass the same check
 const snap = () => JSON.stringify(st.agents.map((g) => [g.x, g.y, g.path, g.homeward, g.idleUntil, g.pastime]));

@@ -406,7 +406,7 @@ declareGood({
   perish: null,
   keeping: true,
 }); // a roe deer's hide (VB-424)
-// Wool to cloth (VB-362, sim/textile): a skein of yarn, and a length of woollen cloth, of the grade its weaver's skill drew (counted by
+// Wool to cloth (VB-362, sim/textile): a hank of yarn, and a length of woollen cloth, of the grade its weaver's skill drew (counted by
 // grade in the household's store, sim/stores; custom's worth here is a sound length's). Not yet dealt at the fair (VB-363 wears cloth).
 for (const id of ['yarn', 'cloth'])
   declareGood({
@@ -415,9 +415,9 @@ for (const id of ['yarn', 'cloth'])
     ...(id === 'yarn' ? { store: 'goods' } : {}), // cloth is kept by grade (sim/textile)
     whole: true,
     class: 'wares',
-    unit: id === 'yarn' ? 'skein' : 'length',
+    unit: id === 'yarn' ? 'hank' : 'length',
     quantum: 1,
-    lump: id === 'yarn' ? 'skein' : 'length',
+    lump: id === 'yarn' ? 'hank' : 'length',
     rations: 0,
     perish: null,
     keeping: true,
@@ -520,7 +520,7 @@ held('meals', 'ration'); // cooked
 held('flour', 'ration', { food: row(1, null, 'grain', 'flour', false) });
 held('peat', 'load'); // the peat stack (VB-367)
 held('shoes', 'pair', { store: 'goods', estate: false }); // moved with their wearers (VB-1620, sim/leather), each walker carrying its share
-held('wool', 'fleece', { store: 'goods', whole: true }); // VB-362, sim/textile
+held('wool', 'fleece', { store: 'goods' }); // VB-362, sim/textile: spun a quarter fleece (a hank) at a time
 held('clay', 'load', { store: 'goods', whole: true }); // dug loads, taken by the smelting
 held('bogOre', 'load', { store: 'goods', whole: true });
 held('poles', 'pole', { store: 'goods', whole: true }); // fence poles cut in winter, used by the fence's mending (VB-121)

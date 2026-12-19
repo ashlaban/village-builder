@@ -99,7 +99,7 @@ export interface State {
   scenario: string;
   /** @state src/sim/scenarios.ts:644 */
   makeFields: boolean;
-  /** @state src/sim/attention.ts:12 */
+  /** @state src/sim/scenarios.ts:767 */
   jobs: Map<string, Job>;
   /** @state src/sim/scenarios.ts:651 */
   jobsBy: Map<string, Set<Job>>;

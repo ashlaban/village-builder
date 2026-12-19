@@ -1,4 +1,4 @@
-// @sys sim/work [agency]: a task's work as a block: its progress reckoned in closed form from the rate of the hands at it (or a background task's
+// @sys sim/work [agency]: a task's work as a block: its progress reckoned in closed form from the rate of the hands at it,
 import type { Household, State, Pawn, Agent, Job, OwnerRef, Task } from '../types.ts';
 import type { JobKind } from './kinds.ts';
 import * as VB from '../vb.ts';
@@ -7,7 +7,6 @@ import { cal, TICKS, DAY, HUNGER, HEALTH, HERD } from './rules.ts';
 import { says } from './methods.ts';
 import { workRate } from './roles.ts';
 import * as Due from './due.ts';
-import { hexSteps } from './hex.ts';
 import { age } from './records.ts';
 import * as Skills from './skills.ts';
 import * as M_sim_occupations from './occupations.ts';
@@ -19,7 +18,7 @@ import * as Carts from './carts.ts';
 import { KINDS } from './kinds.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
-import { unbound, atWork as inWork, tileAt, endTile } from './pose.ts';
+import { atWork as inWork } from './pose.ts';
 import { atLeast, isHand } from './ages.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
@@ -27,19 +26,13 @@ declare module '../types.ts' {
     workHours?: number[];
   }
 }
-// holders minding it), its end in the due-queue st.workDue, a hand's rate and the ox team; split from sim/agents (VB-422)
+// its end in the due-queue st.workDue, a hand's rate and the ox team; split from sim/agents (VB-422)
 
 const carted = (K: JobKind) => !!says(K, 'carted'); // a kind whose work goes faster with a cart in hand: its method's work step says it (VB-1821)
 const { workTick } = Progress;
 
 // st.jobs by key, and st.jobsBy by owner ('household:3', 'village:1'); every job leaves both together.
 const ownerKey = (o: OwnerRef) => `${o.type}:${o.id}`;
-const attentionOf = (j: Job) => (KINDS[j.kind].mind ? 'mind' : 'full'); // a charge minded (sim/attention), else a task in hand
-// The held task a is within reach of from tile `at`, or beyond it (a background task only).
-const inReach = (st: State, j: Job, at: number) => {
-  const reach = KINDS[j.kind].reach;
-  return at >= 0 && reach !== undefined && hexSteps(st.w, at, j.site) <= reach; // a kind with no reach is in reach of nothing
-};
 // Work hours a pawn does in an hour: by role and age (children), slowed by hunger and poor health.
 const rateOf = (st: State, p: Pawn) =>
   workRate(p.role, age(st, p)) * (1 - HUNGER.slow * p.hunger) * (1 - (HEALTH.slow * (100 - p.health)) / 100);
@@ -62,13 +55,13 @@ function teamFree(st: State, hh: Household) {
 }
 // ---- work as a block (VB-472; design.md section 7, A leg, and its end; docs/review-blocks.md, step 2): a worker is not stepped ----
 // @state job.done @open, job.at, job.rate: the task's hours done when it was last reckoned, the tick it was reckoned at, and the hours of work
-//   its hands at work (or a background task's holders minding it) do together in a game hour since; its progress now is
+//   its hands at work do together in a game hour since; its progress now is
 //   done + rate × the hours since (doneOf; sim/progress holds its closed form, read by every other module). Reckoned, and its end queued again, when a
 //   hand joins or leaves, when a hand's rate may have changed (after the meal; an ox team gone to another task), at the end of work, at
 //   its end, and at a cut. `done` is exact while no hand is at work, and below the task's hours otherwise. at and rate are absent until the
 //   task is first reckoned. Written only here; plain data, saved.
 // @state job.due: the tick at whose step the task's work is done, as last reckoned, or null with no hands at work (absent until reckoned).
-// @state st.workDue: the tasks under work (full attention with a hand at work, or background with a holder minding it; rate > 0), each
+// @state st.workDue: the tasks under work (a hand at work; rate > 0), each
 //   once, sorted by due, then id: a due-queue (Rules for cost 4), bounded by the tasks under work; plain data, saved; absent until the
 //   first. A step takes what is due (dueWork) and nothing else.
 // A step's work is done as the step's legs begin to be taken (stepAgents, dueWork): the tick up to which the hands have worked, so a hand
@@ -83,27 +76,14 @@ const atWork = (st: State, j: Job, id: number) => {
   const b = st.agents[id];
   return b.job === j && inWork(b);
 };
-// A holder minds its background task while it stands free (where it last stood was in reach), stands at other work within reach, or
-// walks a leg that begins and ends within reach; one walking into reach keeps it, unworked (mindCheck lets go one walking out of reach).
-// Constant over a leg, so the task's rate is told again only as its holders' legs begin and end.
-function minding(st: State, b: Agent, j: Job) {
-  if (!b.mind || !b.mind.includes(j)) return false;
-  const l = b.leg;
-  if (b.path && l && l.kind === 'walk') return inReach(st, j, tileAt(st, l.x, l.y)) && inReach(st, j, endTile(st, b));
-  return unbound(b) || inReach(st, j, tileAt(st, b.x, b.y));
-}
 // The hours of work j's hands do together in a game hour now: rateOf, the tools' condition (VB-701), the ox team and the cart's part
-// in carting (a hand at carting takes a free cart as it is reckoned, as it did each step); a background task's kind rate for each
-// holder minding it. `take` false reads only.
+// in carting (a hand at carting takes a free cart as it is reckoned, as it did each step). A kind with a `rate` is watched, not
+// laboured (the herd): each hand at it counts that rate by the clock, whatever its age, pace or tools. `take` false reads only.
 function manning(st: State, j: Job, take = false) {
   const K = KINDS[j.kind];
   let rate = 0;
-  if (attentionOf(j) === 'mind') {
-    for (const id of j.claims || []) {
-      if (!minding(st, st.agents[id], j)) continue;
-      if (K.rate === undefined) throw new Error(`task ${j.id}: its minded kind ${j.kind} has no rate`);
-      rate += K.rate;
-    }
+  if (K.rate !== undefined) {
+    for (const id of j.claims || []) if (atWork(st, j, id)) rate += K.rate;
     return rate;
   }
   const tools = Iron.rate(st, j); // worn tools slow ploughing, reaping and felling (VB-701)
@@ -126,7 +106,7 @@ VB.counter(
   'Tasks under work reckoned, with their hours since (sim/work settle: a hand joins or leaves, the end of work, the meal; VB-472)',
 );
 // The task's progress brought up to tick t (the hands' work so far, at the rate last reckoned), with its kind's `worked` for each hand
-// at work (a background task's once) over the hours since, and a plot's hours by pawn. Before its hands change.
+// at work over the hours since, and a plot's hours by pawn. Before its hands change.
 function settle(st: State, j: Job, t = workTick(st)) {
   if (j.at === undefined || j.at === null) {
     j.at = t;
@@ -141,10 +121,6 @@ function settle(st: State, j: Job, t = workTick(st)) {
   VB.count.workReckon++;
   const K = KINDS[j.kind];
   j.done = from + dt * j.rate;
-  if (attentionOf(j) !== 'full') {
-    if (K.worked) K.worked(st, j, dt, null, from);
-    return;
-  }
   Iron.wear(st, j, dt * j.rate); // the hours of work done wear the household's tools (VB-701)
   for (const id of j.claims) {
     if (!atWork(st, j, id)) continue;
@@ -259,30 +235,12 @@ function reckonAll(st: State) {
 // The job's hours done now, worked out from its last reckoning with no stepping.
 const doneOf = (st: State, j: Task) => Progress.doneOf(st, j, hoursOfJob(j));
 // The tasks whose end is due at this step (sim/agents stepAgents, as its legs begin to be taken): each is reckoned, finished, and
-// ended by its first hand at work, end(st, a), a background task by its first holder, sideEnd(st, j, a) (what the end means is
-// sim/agents'); one with no hand at work, or no holder, is taken out of the queue.
-function dueWork(st: State, end: (st: State, a: Agent) => void, sideEnd: (st: State, j: Job, a: Agent) => void) {
+// ended by its first hand at work, end(st, a) (what the end means is sim/agents'); one with no hand at work is taken out of the queue.
+function dueWork(st: State, end: (st: State, a: Agent) => void) {
   const q = st.workDue;
   while (q && q.length && q[0].due <= st.tick) {
     const j = q[0];
     settle(st, j);
-    if (attentionOf(j) === 'mind') {
-      let a = null;
-      for (const id of j.claims) {
-        const b = st.agents[id];
-        if (b.mind && b.mind.includes(j) && (!a || id < a.id)) a = b;
-      }
-      if (!a) {
-        unqueue(st, j);
-        j.rate = 0;
-        j.due = null;
-      } else {
-        if (j.done < hoursOfJob(j)) j.done = hoursOfJob(j); // the due step's work finishes it (rounding)
-        sideEnd(st, j, a);
-      }
-      if (q[0] === j && j.due <= st.tick) unqueue(st, j); // a guard: an end never waits on itself
-      continue;
-    }
     const id = j.claims.find((x: number) => atWork(st, j, x));
     if (id === undefined) {
       q.shift();
@@ -299,8 +257,6 @@ function dueWork(st: State, end: (st: State, a: Agent) => void, sideEnd: (st: St
 const X_PAGE = ['withOxen'] as const;
 export {
   X_PAGE as PAGE,
-  attentionOf,
-  inReach,
   manning,
   settle,
   rerate,

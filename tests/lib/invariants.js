@@ -295,9 +295,14 @@ function checkState(st) {
       bad.push(`households[${h.id}]: boat ${JSON.stringify(b)}`);
     if (h.goods.hide !== undefined && !(Number.isInteger(h.goods.hide) && h.goods.hide >= 0))
       bad.push(`households[${h.id}]: hides is ${h.goods.hide}`); // VB-424
-    // wool to cloth (VB-362): fleeces and skeins whole, not below 0; cloth five whole counts by grade; the loom built at a time not after now
-    for (const k of ['wool', 'yarn'])
-      if (h.goods[k] !== undefined && !(Number.isInteger(h.goods[k]) && h.goods[k] >= 0))
+    // wool to cloth (VB-362): fleeces in whole hanks' worth (TEXTILE.hanks a fleece) and hanks whole, not below 0; cloth five whole
+    // counts by grade; the loom built at a time not after now
+    const perFleece = globalThis.VB['sim/textile'].TEXTILE.hanks;
+    for (const [k, by] of [
+      ['wool', perFleece],
+      ['yarn', 1],
+    ])
+      if (h.goods[k] !== undefined && !(Number.isInteger(h.goods[k] * by) && h.goods[k] >= 0))
         bad.push(`households[${h.id}]: ${k} is ${h.goods[k]}`);
     if (
       h.cloth !== undefined &&

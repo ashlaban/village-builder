@@ -165,7 +165,7 @@ function waitLeg(st: State, a: Agent, from = pollTick(st)) {
     a.leg = { kind: 'wait', t: st.tick, due };
     enqueue(st, a);
   }
-  emit(st, 'legChanged', a); // a charge minded is looked at as the leg begins (sim/attention mindCheck)
+  emit(st, 'legChanged', a); // a journey's fetch is looked at as the leg begins (sim/journeys)
 }
 // A pawn on a journey rests on the road until its next leg, at the next 6:00 (VB-287).
 function roadWait(st: State, a: Agent) {
@@ -203,7 +203,7 @@ function begin(st: State, a: Agent) {
   }
   a.leg = stamp(a, { kind: 'walk', t, x: a.x, y: a.y, seg: a.seg, pace, h, end, due });
   if (st.pawns[a.id].alive) enqueue(st, a);
-  emit(st, 'legChanged', a); // a charge minded is looked at as the leg begins (sim/attention mindCheck)
+  emit(st, 'legChanged', a); // a journey's fetch is looked at as the leg begins (sim/journeys)
 }
 // Nobody sleeps on the ice (VB-808; design.md, The ground by season): a journey's leg that would stop for the night on ice, or on the
 // way onto it, stops instead at the end of the last stretch of its walk wholly on land, the shore, to cross in the morning. Segment k
@@ -238,7 +238,8 @@ function treadTo(st: State, a: Agent, from: number, to: number) {
     const P = a.path;
     if (!P) throw new Error(`pawn ${a.id}'s walk has no path`);
     const t = P[i][3] ?? -1;
-    if (t >= 0) tread(st.w, t, a.mind || !!a.homeward ? 1 + HERD.herding.move * driven(st, a.id) : 1);
+    if (t >= 0)
+      tread(st.w, t, (a.job && a.job.kind === 'herd') || !!a.homeward ? 1 + HERD.herding.move * driven(st, a.id) : 1);
   }
 }
 // hours reach, facing the way it went (a.x, a.y, a.seg, and the page's face and stride: written at a leg's start and end only).

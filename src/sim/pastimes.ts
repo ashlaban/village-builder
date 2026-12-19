@@ -163,17 +163,6 @@ type Pastime = {
   words: (st: State, a: Agent, r: PastimeRecord) => string | null;
 };
 const PASTIMES: Record<string, Pastime> = {
-  // by the herd, for one who holds it at the side (VB-136): it waits within reach of the pasture; always, where it is open
-  herd: {
-    name: 'Stay by the herd',
-    who: (st: State, a) => (a.mind && a.mind.some((c) => c.kind === 'herd') ? null : 'it minds no herd'),
-    at: (st: State, a) => {
-      const herd = a.mind && a.mind.find((c) => c.kind === 'herd');
-      if (!herd) throw new Error(`pawn ${a.id} minds no herd`);
-      return spot(st, herd.site, [16, 8], 0);
-    },
-    words: () => null,
-  },
   // company: join one it likes who is also free out of doors in its village (sim/relations companyFor, as built: at SOCIAL.seek by
   // its sociability, tried before the draw)
   company: {
@@ -442,9 +431,9 @@ register('pastime', {
 });
 
 // ---- the choice (it was sim/jobs' idleAbout): a pawn the planner found no task, or a levied member on its own hours that gave none of
-// them (sim/day takeDay, VB-1762), has the wait to itself. One who holds a herd at the
-// side stays by it; else it may join one it likes who is free (company, at its chance); else it draws among the pastimes open to it
-// by their weights, and whom it calls on by its liking, on the stream `talk`. One with nothing open waits where it is. ----
+// them (sim/day takeDay, VB-1762), has the wait to itself. It may join one it likes who is free (company, at its chance); else it draws
+// among the pastimes open to it by their weights, and whom it calls on by its liking, on the stream `talk`. One with nothing open waits
+// where it is. ----
 const list: number[] = [],
   wts: number[] = [];
 VB.counter(
@@ -456,11 +445,8 @@ function ownTime(st: State, a: Agent) {
   const p = st.pawns[a.id];
   let kind = null,
     w = null;
-  if (PASTIMES.herd.who(st, a, p) === null) kind = 'herd';
-  else {
-    const mate = st.cenv && PASTIMES.company.who(st, a, p) === null ? companyFor(st, a) : null;
-    if (mate) [kind, w] = ['company', mate.id];
-  }
+  const mate = st.cenv && PASTIMES.company.who(st, a, p) === null ? companyFor(st, a) : null;
+  if (mate) [kind, w] = ['company', mate.id];
   if (!kind) {
     const c = cal(st.t);
     let tot = 0;
@@ -539,11 +525,7 @@ function options(st: State, id: number) {
         args: null,
         name: P.name,
         note:
-          kind === 'fire'
-            ? 'With your housemates: by the fire in winter, else in the yard'
-            : kind === 'herd'
-              ? 'Within call of it'
-              : 'And see who is there',
+          kind === 'fire' ? 'With your housemates: by the fire in winter, else in the yard' : 'And see who is there',
         why: why(st, id, kind, null),
       });
   }
