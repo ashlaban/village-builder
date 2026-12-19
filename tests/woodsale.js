@@ -50,7 +50,7 @@ for (const x of Object.values(S)) assert(x.units > 0 && x.rations > 0, 'a sale m
 // home as grain left lying (nothing teleports); each order is the seller's promise (sim/obligations, kind order), met load by load
 // within two thirds of a year: the fetching waits on the day's other work (a silting well's slower drawing among it, sim/wells
 // WELL_KEEP.slow; since crops ripen by degree-days, sim/weather GROW, the tiny world's early-sown barley comes in two days later and
-// the winter's work with it); a third of a year was enough before
+// the winter's work with it); a third of a year at least, as before
 const paidHome = () => {
   let n = 0;
   for (const hh of st.households)
@@ -71,7 +71,7 @@ const onCredit = () =>
   ).length;
 let paid = 0,
   credit = 0;
-for (let d = 0; d < 32 && !(paid > 0 || credit > 0); d++) {
+for (let d = 0; d < 32 && (d < 16 || !(paid > 0 || credit > 0)); d++) {
   Sim.advance(st, YEAR / 48);
   paid = paidHome();
   credit = onCredit();
