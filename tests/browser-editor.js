@@ -72,6 +72,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         cols: w.COLS,
         rows: w.ROWS,
         rr: w.RR,
+        lat: w.lat,
         land: land / w.N,
         run: !!window.__ed.st,
         demo: window.__ed.demo,
@@ -114,7 +115,15 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   if (!sea[0]) fail("the main menu's island shows while the editor raises its first world");
   if (sea[1]) fail("the plain sea still covers the editor's world once it is shown");
   const a = await world();
-  if (a.run || !a.demo || a.cols !== 180 || a.rows !== 130 || a.rr !== 7 || Math.abs(a.land - 0.36) > 0.02)
+  if (
+    a.run ||
+    !a.demo ||
+    a.cols !== 180 ||
+    a.rows !== 130 ||
+    a.rr !== 7 ||
+    a.lat !== 59 ||
+    Math.abs(a.land - 0.36) > 0.02
+  )
     fail(`the first world: ${JSON.stringify(a)}`);
   for (const sel of ['#u2Top', '#u2Dock', '#u2Mode', '#u2PlanBtn']) {
     if (await page.locator(sel).first().isVisible()) fail(`${sel} of the game shows in the editor`);
@@ -161,6 +170,9 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.selectOption('#edSize', 't');
   await page.locator('#edLand').fill('55');
   await page.locator('#edRegion').fill('10');
+  await page.locator('#edLat').fill('63'); // the centre latitude (Kim, 19 Dec 2026)
+  if (!/63\.0° N/.test(await page.locator('#edLatOut').innerText()))
+    fail('the centre latitude is not shown beside its slider');
   if (!/Changed/.test(await page.locator('#edState').innerText())) fail('a changed form is not said to be changed');
   if ((await page.inputValue('#edCols')) !== '120' || (await page.inputValue('#edRows')) !== '85')
     fail('a size chosen does not set columns and rows');
@@ -170,7 +182,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.waitForFunction(() => window.__ed.w.seed === 42, null, { timeout: 180000 });
   await raised();
   const b = await world();
-  if (b.run || b.cols !== 100 || b.rows !== 85 || b.rr !== 10 || Math.abs(b.land - 0.55) > 0.03)
+  if (b.run || b.cols !== 100 || b.rows !== 85 || b.rr !== 10 || b.lat !== 63 || Math.abs(b.land - 0.55) > 0.03)
     fail(`the world raised: ${JSON.stringify(b)}`);
   if (/Changed/.test(await page.locator('#edState').innerText())) fail('the raised world is still said to be changed');
   // Regenerate closes the Generation panel, so the new land shows (Kim, 19 Dec 2026)
@@ -403,6 +415,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       seed: s.w.seed,
       cols: s.w.COLS,
       rr: s.w.RR,
+      lat: s.w.lat,
       unsaved: window.__ed.unsaved,
       editor: !document.getElementById('editor').hidden,
       choose: !document.getElementById('choose').hidden,
@@ -413,6 +426,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     g.seed !== 42 ||
     g.cols !== 100 ||
     g.rr !== 10 ||
+    g.lat !== 63 ||
     !g.unsaved ||
     g.editor ||
     !g.choose
@@ -434,7 +448,10 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   if (
     !(await page.evaluate(() => {
       const st = window.__ed.st,
-        t = st.w.biome.findIndex((b, i) => b === VB['world/biomes'].B.FOREST && !st.w.dev[i]);
+        B = VB['world/biomes'].B,
+        // a wood of either kind: at 63 degrees all the land is north of the oak line, its woods pine
+        t = st.w.biome.findIndex((b, i) => (b === B.FOREST || b === B.PINE) && !st.w.dev[i]);
+      if (t < 0) return false;
       VB['sim/forest'].clearTile(st, t);
       VB.sim.advance(st, 24 * 30);
       return st.biomeDirty.has(t);
