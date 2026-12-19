@@ -405,7 +405,7 @@ function takeHay(st: State, hh: Household, why: Why) {
 //   and sim/camp), peat (units held, wet or dry, VB-367; a unit burns as PEAT.worth of wood), salt (measures, boiled at a spring,
 //   sim/saltpan, used by the salting, sim/byre), tar (barrels, sim/tar), hide (sim/deer, sim/byre; cut by sim/leather), pot (fired at the
 //   pit, sim/pottery), iron (blooms, sim/smelting, used by mending), poles (fence poles, sim/ironwork), clay and bogOre (loads dug, sim/dig),
-//   wool (fleeces, sim/byre; spun, sim/textile), yarn (skeins, sim/textile), fish (rations of the catch laid by the drying rack, waiting to
+//   wool (fleeces, sim/byre; spun, sim/textile), yarn (hanks, sim/textile), fish (rations of the catch laid by the drying rack, waiting to
 //   be split and hung, VB-300, sim/drying), shoes (pairs by the wear left, sim/leather's count, VB-911: put when cut, taken by wear, moved
 //   with their wearers, VB-1620; absent for a household placed at the start until its first day's wear, 0 for one formed later); clay,
 //   bogOre, tar, hide, wool and fish 0 at the start, the others absent (none) until first put

@@ -1,4 +1,4 @@
-// @sys sim/textile [material]: wool to cloth (VB-362): a fleece spun into a skein of yarn as background work at the house, two skeins woven into a
+// @sys sim/textile [material]: wool to cloth (VB-362): a fleece spun into four hanks of yarn at the house, eight hanks woven into a
 import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Pawn, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
@@ -31,17 +31,19 @@ M_sim_eventkinds.eventKinds('sim/textile', {
 
 // @tunable TEXTILE: wool to cloth (VB-362; Proposed by slice 6's plan, in the game's work hours, 576 an adult a year; dress for six,
 // about two lengths a year, then takes some 180 hours, a third of one adult's year, nearly all of it spinning: acoup, "Clothing, How
-// Did They Make It?", III). spinHours: a skein from one fleece, at the wheel or spindle in the house as a task of its own (Kim, 18 Dec
-// 2026: no longer done beside other work, so the historical 40 compressed a little, to 30); yarnStock: the skeins a household spins up
-// to by default, its head's target on yarn (sim/targets: the head says how many skeins it wants); weaveHours: a length from `skeins` skeins
+// Did They Make It?", III). Yarn is counted in hanks, as spinners wound it off the spindle onto a reel (Kim, 19 Dec 2026): `hanks` from
+// a fleece; spinHours: a hank, at the spindle in the house as a task of its own (Kim, 19 Dec: 6 hours, as the herding; no longer done
+// beside other work, so a fleece takes 24 against the historical 40); yarnStock: the hanks a household spins up to by default, its head's
+// target on yarn (sim/targets: the head says how many hanks it wants); weaveHours: a length from `perLength` hanks
 // at the loom; loomHours, loomTimber: the loom's making; loomYears: its life from its making (Kim, 1 Dec: 30, no source; VB-2137), after
 // which it is built anew; loomStartAge: the start's looms' ages spread below it, by the household's id; urgency: spinning's and weaving's
 // weight in a bid (MATCH.urgency's scale: a side craft's, as the leather's and the tools' mending).
 const TEXTILE = {
-  spinHours: 30,
-  yarnStock: 4,
+  hanks: 4,
+  spinHours: 6,
+  yarnStock: 16,
   weaveHours: 12,
-  skeins: 2,
+  perLength: 8,
   loomHours: 12,
   loomTimber: 2,
   loomYears: 30,
@@ -75,17 +77,17 @@ function rank(st: State, p: Pawn, j: Job, stand: number) {
     men = p.sex === 'm' && hh && practice(st, hh) === 'everyone' ? SPINNERS.men : 0;
   return Math.max(own, men, stand & 1 ? SPINNERS.women.wife : 0);
 }
-// A fleece spun into a skein: one fleece taken, one skein put; nothing without a fleece.
+// A hank spun: a quarter of a fleece taken (TEXTILE.hanks a fleece), one hank put; nothing without the wool of a hank.
 function spun(st: State, hh: Household) {
-  if (woolOf(hh) < 1) return 0;
-  Stores.take(st, hh, 'wool', 1, 'spin');
+  if (woolOf(hh) < 1 / TEXTILE.hanks) return 0;
+  Stores.take(st, hh, 'wool', 1 / TEXTILE.hanks, 'spin');
   Stores.put(st, hh, 'yarn', 1, 'spin');
   return 1;
 }
-// Two skeins woven into a length, of the grade the weaver's skill draws (sim/workmanship); nothing without the skeins.
+// The hanks of a length woven into it, of the grade the weaver's skill draws (sim/workmanship); nothing without them.
 function woven(st: State, hh: Household, maker: number | null) {
-  if (yarnOf(hh) < TEXTILE.skeins) return 0;
-  Stores.take(st, hh, 'yarn', TEXTILE.skeins, 'weave');
+  if (yarnOf(hh) < TEXTILE.perLength) return 0;
+  Stores.take(st, hh, 'yarn', TEXTILE.perLength, 'weave');
   Stores.put(st, hh, 'cloth', 1, { kind: 'weave', grade: maker == null ? 1 : draw(st, maker, 'weaving') });
   return 1;
 }
@@ -108,7 +110,7 @@ declareMaking('loom', {
   look: {
     from: 3 * SEASON_DAYS,
     want: (st: State, hh: Household, f: Farmstead) =>
-      !hasLoom(st, hh) && st.villages[f.village].wood.length && yarnOf(hh) >= TEXTILE.skeins ? {} : null,
+      !hasLoom(st, hh) && st.villages[f.village].wood.length && yarnOf(hh) >= TEXTILE.perLength ? {} : null,
   },
 });
 // The looms a scenario's households start with: every farm that has stood for years has one (not the founders', who land with what
@@ -159,9 +161,9 @@ const KINDS: Record<string, JobKind> = {
       craft: 'spinning',
     },
     find: {
-      // while the household holds a fleece and fewer skeins than its head's target
+      // while the household holds the wool of a hank and fewer hanks than its head's target
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        if (woolOf(hh) >= 1 && yarnOf(hh) < Targets.target(st, hh, 'yarn'))
+        if (woolOf(hh) >= 1 / TEXTILE.hanks && yarnOf(hh) < Targets.target(st, hh, 'yarn'))
           post(`spin:h${hh.id}`, f.house, { farm: f });
       },
     },
@@ -196,9 +198,9 @@ const KINDS: Record<string, JobKind> = {
       craft: 'weaving',
     },
     find: {
-      // while the household has its loom and the skeins of a length
+      // while the household has its loom and the hanks of a length
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        if (hasLoom(st, hh) && yarnOf(hh) >= TEXTILE.skeins) post(`weave:h${hh.id}`, f.house, { farm: f });
+        if (hasLoom(st, hh) && yarnOf(hh) >= TEXTILE.perLength) post(`weave:h${hh.id}`, f.house, { farm: f });
       },
     },
     value: {
@@ -241,15 +243,15 @@ const KINDS: Record<string, JobKind> = {
 M_sim_methods.labour(KINDS.weave, { inside: true });
 M_sim_methods.labour(KINDS.loom, { inside: true });
 M_sim_methods.labour(KINDS.spin, { inside: true });
-// The skeins a household spins (sim/targets): TEXTILE.yarnStock by default; beyond that, what the fleeces in its store give, as far as
+// The hanks a household spins (sim/targets): TEXTILE.yarnStock by default; beyond that, what the fleeces in its store give, as far as
 // the hands spin them in their spare hours.
 Targets.made({
   good: 'yarn',
-  unit: 'skein',
+  unit: 'hank',
   whole: true,
   need: () => TEXTILE.yarnStock,
   most: (st: State, hh: Household, f: Farmstead, spare: number) =>
-    Math.min(Math.floor(woolOf(hh)), Math.floor(spare / TEXTILE.spinHours)),
+    Math.min(Math.floor(woolOf(hh) * TEXTILE.hanks + 1e-9), Math.floor(spare / TEXTILE.spinHours)),
   held: (st: State, hh: Household) => yarnOf(hh),
 });
 jobs('sim/textile', KINDS, { spin: [850, ['farmAfterPlans', 420]], weave: [860, ['farmAfterPlans', 430]], loom: 870 });
