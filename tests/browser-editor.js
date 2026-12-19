@@ -159,6 +159,9 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   if (b.run || b.cols !== 100 || b.rows !== 85 || b.rr !== 10 || Math.abs(b.land - 0.55) > 0.03)
     fail(`the world raised: ${JSON.stringify(b)}`);
   if (/Changed/.test(await page.locator('#edState').innerText())) fail('the raised world is still said to be changed');
+  // Regenerate closes the Generation panel, so the new land shows (Kim, 19 Dec 2026)
+  if (await page.locator('#edGen').isVisible()) fail('Regenerate did not close its panel');
+  await page.click('#edTools [data-tool="gen"]');
   await page.fill('#edCols', '5');
   await page.click('#edGo');
   await page.waitForTimeout(300);
@@ -234,8 +237,9 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     grid: !!document.getElementById('edBrushes').offsetParent,
     size: !!document.getElementById('edBrushSize').offsetParent,
   }));
-  if (!folded.folded || folded.grid || !folded.size)
-    fail(`a brush chosen should fold the panel to its head and the brush's size: ${JSON.stringify(folded)}`);
+  if (!folded.folded || folded.grid || folded.size)
+    fail(`a brush chosen should fold the panel to its head alone: ${JSON.stringify(folded)}`);
+  await unfold();
   await page.locator('#edBrushSize').fill('1');
   const camWas = await page.evaluate(() => ({ ...window.__ed.cam }));
   const was = await page.evaluate((i) => ({ b: window.__ed.w.biome[i], d: window.__ed.w.deposit[i] }), at.i);
@@ -262,6 +266,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await fresh('after a stroke of the brush');
   await unfold();
   await page.click('#edBrushes [data-deposit="' + IRON + '"]');
+  await unfold();
   await page.locator('#edBrushSize').fill('0');
   await page.mouse.click(at.x, at.y);
   const ore = await page.evaluate((i) => {
@@ -533,6 +538,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   };
   await unfold();
   await page.click('#edPlaces [data-place="village"]');
+  await unfold();
   await page.locator('#edFarms').fill('4');
   if (!(await pressUntil(await tries(-1), async () => (await placed()).farms > 0)))
     fail('no village could be placed on the meadows');
@@ -622,6 +628,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     fail(`an empty farm: ${JSON.stringify([f0, f1])}`);
   await unfold();
   await page.click('#edPlaces [data-place="pawn"]');
+  await unfold();
   await page.fill('#edPawnAge', '41');
   await page.selectOption('#edPawnSex', 'f');
   const door = await xy(f1.last);

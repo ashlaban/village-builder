@@ -564,12 +564,15 @@ body:not(.brushing) .ed-fold {
   cursor: pointer;
   padding-bottom: 10px;
 }
-/* what stays is the held tool's own settings (.ed-held: the brush's size, a village's farms, a person's sex and age, the ghost's Place) */
+/* only the name stays (Kim, 19 Dec 2026), and what a ghost needs (.ed-held: its Place and Cancel, or why it finds no room) */
 .editor.folded .editor-side :is(.editor-foot, .ed-sec:not(:has(.ed-held)), .ed-sec > :not(.ed-held)) {
   display: none !important;
 }
 .editor.folded .editor-side .editor-body {
-  padding-top: 0;
+  padding: 0 14px;
+}
+.editor.folded .editor-side .ed-held {
+  margin-bottom: 10px;
 }
 .editor.folded .editor-side .ed-sec {
   padding: 0;
@@ -577,6 +580,20 @@ body:not(.brushing) .ed-fold {
 }
 .editor.folded .editor-side .ed-row {
   border-bottom: 0;
+}
+/* the Generation square fills as the archipelago is raised, its panel being closed by Regenerate */
+.editor .ed-tools button[data-tool='gen'] {
+  position: relative;
+  overflow: hidden;
+}
+.editor .ed-tools button[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: calc(var(--p, 0) * 100%);
+  background: var(--ink2);
 }
 /* a phone: the tools take a second row under the corners, and the panel the width under them */
 @media (max-width: 560px) {
@@ -591,8 +608,15 @@ body:not(.brushing) .ed-fold {
     right: var(--ed-right);
     width: auto;
   }
+  /* folded, the panel's head sits at the foot of the screen, by the thumb, beside the lens corner (Kim, 19 Dec 2026) */
   .editor.folded .editor-side {
-    right: auto;
+    top: auto;
+    bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    right: calc(var(--ed-right) + 64px);
+    width: auto;
+  }
+  .editor.folded .editor-side::before {
+    display: none;
   }
   .editor-side {
     max-height: calc(100% - 132px - var(--ed-top) - 64px);

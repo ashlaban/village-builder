@@ -155,6 +155,12 @@ function edFacts() {
   $('edName').textContent = wd.name;
   $('edMeta').textContent = `Seed ${wd.seed}, ${wd.COLS} by ${wd.ROWS} tiles`;
 }
+// how far the raise has come, 0..1: the bar in the Generation panel and the strip on its square, which shows while the panel is closed
+function edBarAt(f) {
+  $('edBarFill').style.width = `${(f * 100).toFixed(1)}%`;
+  const sq = $('edTools').querySelector('[data-tool="gen"]');
+  if (sq instanceof HTMLElement) sq.style.setProperty('--p', String(f));
+}
 function edBusy(on, p) {
   edit.busy = on;
   $('edGo').disabled = $('edMenu').disabled = $('edReset').disabled = on;
@@ -162,7 +168,8 @@ function edBusy(on, p) {
   edUndoEcho();
   edErosionEcho();
   $('edBar').hidden = !on;
-  $('edBarFill').style.width = `${((p || 0) * 100).toFixed(1)}%`;
+  $('edTools').querySelector('[data-tool="gen"]')?.setAttribute('aria-busy', String(on));
+  edBarAt(p || 0);
   if (on) {
     $('edState').textContent = 'Generating the archipelago';
     $('edState').classList.remove('changed');
@@ -195,11 +202,12 @@ async function edShow(whole) {
   edFacts();
 }
 // `again`: the parameters of the world a game dropped, raised as it was, whatever the form says now.
+// true when the raise has begun (not refused, nor asked again)
 function edRaise(again) {
   const p = again || edRead();
   if (!p || !edit || edit.busy) {
     $('edGen').reportValidity();
-    return;
+    return false;
   }
   if (!again && edit.cover.size + edit.deposit.size + edit.places.length && !edit.armed) {
     // what was made by hand would be lost: asked once more
@@ -207,7 +215,7 @@ function edRaise(again) {
     $('edGo').textContent = 'Regenerate, and clear what is painted and placed';
     $('edState').textContent = 'Regenerating clears what you painted and placed on this land.';
     $('edState').classList.add('changed');
-    return;
+    return false;
   }
   $('edMsg').hidden = true;
   if (!again) edBegin(); // Regenerate is one step to undo; raised again (Undo, Clear painted, after a game) the step is its caller's
@@ -228,7 +236,7 @@ function edRaise(again) {
         erosion: { water: p.water || 0, wind: p.wind || 0 },
       };
       const wd = await drive(G.generate(p.seed, opt), (x) => {
-        $('edBarFill').style.width = `${(x * 60).toFixed(1)}%`;
+        edBarAt(x * 0.6);
       });
       if (!edit) return;
       const base = VB['gen/cover'].keep(wd);
@@ -241,7 +249,7 @@ function edRaise(again) {
       const kept = VB['gen/cover'].keep(wd),
         sim = edLay(wd, kept, p.seed);
       const painted = await paintOverview(wd, (x) => {
-        $('edBarFill').style.width = `${(60 + x * 40).toFixed(1)}%`;
+        edBarAt(0.6 + x * 0.4);
       });
       const first = !edit.wd || edit.wd.COLS !== wd.COLS || edit.wd.ROWS !== wd.ROWS;
       edit.p = p;
@@ -262,6 +270,7 @@ function edRaise(again) {
     }
     if (edit) edBusy(false);
   });
+  return true;
 }
 // The tools: one panel open at a time, under the tools; the open tool's button pressed again puts its panel away.
 const ED_TOOLS = { gen: 'edGen', terrain: 'edTerrain', settle: 'edSettle' };
@@ -700,7 +709,7 @@ $('landEdit').addEventListener('click', () => openEditor());
 $('edMenu').addEventListener('click', () => closeEditor());
 $('edGen').addEventListener('submit', (e) => {
   e.preventDefault();
-  edRaise();
+  if (edRaise() && edTool === 'gen') edOpenTool(null); // Regenerate closes its panel, so the new land shows (Kim, 19 Dec 2026)
 });
 $('edGen').addEventListener('input', (e) => {
   if (e.target.id === 'edSize' && SIZES[e.target.value]) [$('edCols').value, $('edRows').value] = SIZES[e.target.value];

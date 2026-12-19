@@ -252,7 +252,7 @@
       <section class="ed-sec" aria-label="Brush">
         <div class="ed-brushes ed-grid" id="edBrushes" role="group" aria-label="Brush"></div>
         <p class="hint" id="edBrushNote"></p>
-        <label class="ed-row ed-range ed-held" data-icon="brushsize"><span>Across<output id="edBrushOut" for="edBrushSize"></output></span>
+        <label class="ed-row ed-range" data-icon="brushsize"><span>Across<output id="edBrushOut" for="edBrushSize"></output></span>
           <input id="edBrushSize" type="range" min="0" max="4" step="1" value="0"></label>
       </section>
       <section class="ed-sec" aria-label="Erosion and what is painted">
@@ -290,10 +290,10 @@
           <button type="button" data-place="route" data-ico="road" aria-pressed="false">A road, found</button>
           <button type="button" data-place="remove" data-ico="minus" aria-pressed="false">Take one away</button>
         </div>
-        <label class="ed-row ed-range ed-held" id="edFarmsRow" data-icon="edsettle"><span>Farms<output id="edFarmsOut" for="edFarms"></output></span>
+        <label class="ed-row ed-range" id="edFarmsRow" data-icon="edsettle"><span>Farms<output id="edFarmsOut" for="edFarms"></output></span>
           <input id="edFarms" type="range" min="2" max="16" step="1" value="5"></label>
-        <label class="ed-row ed-held" id="edFillRow" data-icon="family">Who<select id="edFill"><option value="full">A family, with children</option><option value="couple">A young couple</option></select></label>
-        <div class="ed-pair ed-held" id="edPawnRow">
+        <label class="ed-row" id="edFillRow" data-icon="family">Who<select id="edFill"><option value="full">A family, with children</option><option value="couple">A young couple</option></select></label>
+        <div class="ed-pair" id="edPawnRow">
           <label class="ed-row">Sex<select id="edPawnSex"><option value="f">Woman</option><option value="m">Man</option></select></label>
           <label class="ed-row">Age<input id="edPawnAge" type="number" min="0" max="80" step="1" value="25"></label>
           <label class="ed-row ed-wide">Place<select id="edPawnRole"><option value="kin">One of the household</option>
