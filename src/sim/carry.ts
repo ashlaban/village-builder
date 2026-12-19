@@ -8,7 +8,7 @@
 // Reads only. Cost: the tiles within the field reach and FISH.reach of the house (about 60 and 130), a few hundred microseconds.
 import type { World } from '../types.ts';
 import { ECON, FIELDS, FISH, SPEED, WORK, YEAR_DAYS } from './rules.ts';
-import { CROPS, openGround, fertility, wetLoss, landFactor } from './crops.ts';
+import { CROPS, openGround, fertility, wetLoss, landFactor, warmthOf } from './crops.ts';
 import { bfs } from './hex.ts';
 import { passable } from './walking.ts';
 import { siteFetch } from './water.ts';
@@ -38,7 +38,8 @@ export type Carry = {
 
 // A field on tile t, d steps from the house: barley's net rations at FIELDS.expect of its yield, over its work and walks.
 function fieldOption(w: World, t: number, d: number, own = false): CarryOption | null {
-  const net = REF.yield * landFactor('barley', fertility(w, t), wetLoss(w, t)) * FIELDS.expect - REF.seed,
+  const net =
+      REF.yield * landFactor('barley', fertility(w, t), wetLoss(w, t)) * warmthOf(w, t) * FIELDS.expect - REF.seed,
     hours = fieldWork + (2 * CARRY.trips * d) / SPEED;
   return net > 0 ? { kind: 'field', tile: t, perHour: net / hours, hours, own } : null;
 }

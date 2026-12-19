@@ -47,6 +47,9 @@ for (let d = 1; d < 3 * YEAR_DAYS; d++) {
   const c = when(d);
   // on the autumn's first day of year 1, a little over a field's seed of rye (grain spoils in store) for each field that sows it now (the
   // plan holds it back, VB-350)
+  // the meadow world has no wood: the hearth is fed by hand, so the household is never cold and its year is the field's (VB-327's cold
+  // is not what this test reads; the fire follows the temperature since 19 Dec 2026, and a cold spring now costs more)
+  if (Stores.heldOf(hh, 'wood') < 5) Stores.put(st, hh, 'wood', 10, 'start');
   if (c.year === 1 && c.season === 2 && c.sday === 0) {
     const sow = f.fields.filter((q) => q.crop === 'rye').length;
     Stores.put(st, hh, Stores.grainGood('rye'), sow * CROPS.rye.seed + 5, 'start');

@@ -242,6 +242,47 @@ for (const seed of [3, 7, 42]) {
   );
 }
 check(new Set(winds.map((a) => a.toFixed(3))).size === winds.length, 'the seeds share a wind');
+
+// The normal per tile (world/climate tiles; Kim, 19 Dec 2026): on a strip of land 40 tiles wide between open sea on the west and the
+// map's east edge, flat at sea level on one row's latitude, the coast is milder in January and cooler in July than the far inland, by
+// at most NORMAL.seaJan and seaJul; and a hill is colder by the lapse.
+{
+  const WC = VB['world/climate'],
+    NO = WC.NORMAL,
+    COLS = 60,
+    ROWS = 3,
+    N = COLS * ROWS,
+    nb = new Int32Array(N * 6).fill(-1),
+    water = new Uint8Array(N),
+    ocean = new Uint8Array(N),
+    landDist = new Int16Array(N),
+    he = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const x = i % COLS;
+    nb[i * 6] = x > 0 ? i - 1 : -1;
+    nb[i * 6 + 1] = x < COLS - 1 ? i + 1 : -1;
+    water[i] = ocean[i] = x < 20 ? 1 : 0;
+    landDist[i] = Math.max(0, 20 - x);
+    he[i] = x === 50 ? 1 : 0.01;
+  }
+  const t = WC.tiles({ N, nb, ocean, landDist, water, he, metres: 300, lat: 59, ROWS: 1, COLS: N }),
+    coast = 21,
+    inland = 45;
+  check(
+    t.tJan[coast] > t.tJan[inland] + 0.5,
+    `the coast's January ${t.tJan[coast].toFixed(2)}, inland ${t.tJan[inland].toFixed(2)}`,
+  );
+  check(
+    t.tJul[coast] < t.tJul[inland] - 0.3,
+    `the coast's July ${t.tJul[coast].toFixed(2)}, inland ${t.tJul[inland].toFixed(2)}`,
+  );
+  check(t.tJan[coast] - t.tJan[inland] <= NO.seaJan, 'the sea moves January by at most seaJan');
+  check(
+    Math.abs(t.tJul[49] - t.tJul[50] - (NO.lapseKm * (300 - 3)) / 1000) < 0.1,
+    `the hill 300 m up is ${(t.tJul[49] - t.tJul[50]).toFixed(2)} degrees colder in July`,
+  );
+  check(t.hold[0] === 1 && t.hold[COLS - 1] < t.hold[coast], 'the open sea is held whole, the far inland least');
+}
 if (failed) process.exit(1);
 console.log(
   `climate ok: a ridge is wet where it faces the wind (${(side(east, 22, 38) / side(east, 43, 59)).toFixed(1)} times its lee); erosion keeps the coast; ` +

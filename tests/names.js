@@ -23,9 +23,8 @@ const labels = (st) =>
   );
 const dupes = (xs) => xs.filter((x, i) => xs.indexOf(x) !== i);
 const out = [];
-// 1. Seeding: populous at seeds 14 and 4 (5 until houses and fields could clear a wood, Kim 16 Dec 2026: its biggest at 6; 42 until VB-1951 laid its biggest village at 5 farms; 7 and 13 until house sites were scored
+// 1. Seeding: populous at seeds 14 and 5 (4 until the one drainage, 19 Dec 2026; 5 until houses and fields could clear a wood, Kim 16 Dec 2026: its biggest at 6; 42 until VB-1951 laid its biggest village at 5 farms; 7 and 13 until house sites were scored
 // from their surroundings, Kim 14 Dec 2026: their biggest at 5; 2 until they were scored by what they carry: its biggest at 7)
-// seed 5 since the one drainage (19 Dec 2026); 4 before
 for (const seed of [14, 5]) {
   const st = Sim.seed(world(seed), seed, 'populous'),
     tag = `populous seed ${seed}`;

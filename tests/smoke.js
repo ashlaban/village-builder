@@ -278,7 +278,7 @@ const iv = setInterval(async () => {
   if (doc.getElementById('reachKey').hidden || !/Walking time/.test(doc.getElementById('reachKey').textContent))
     fail('the Reach overlay shows no key');
   {
-    // two taps on land (VB-448): the bands from the second, and the way a walker takes from the first drawn, its hours beside the quickest's
+    // two taps on land: the bands from the second alone, one source (Kim, 19 Dec 2026: no way drawn between the two taps)
     win.HTMLElement.prototype.setPointerCapture = win.HTMLElement.prototype.setPointerCapture || (() => {});
     const tapAt = (x, type) => {
       const e = new win.MouseEvent(type, { bubbles: true, clientX: x, clientY: 0 });
@@ -292,10 +292,9 @@ const iv = setInterval(async () => {
     }
     const key = doc.getElementById('reachKey').textContent;
     console.log('Reach overlay, two taps:', key.replace(/Within.*Further, by land|Within.*?\./, '…'));
-    if (/Walking time from tile/.test(key) && !/quickest way/.test(key))
-      fail('the Reach overlay does not say it draws the quickest way');
-    if (/Walking time from tile/.test(key) && !/The white line|Click another tile/.test(key))
-      fail('the Reach overlay does not tell of the way a walker takes');
+    if (/Walking time from tile/.test(key) && !/the way a walker chooses/.test(key))
+      fail('the Reach overlay does not say it measures by the way a walker chooses');
+    if (/The white line|Click another tile/.test(key)) fail('the Reach overlay still tells of a way between two taps');
   }
   overlay('reach');
   tick(2);

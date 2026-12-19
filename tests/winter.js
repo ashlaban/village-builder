@@ -35,7 +35,17 @@ const map = [
   '........................',
   '........................',
 ];
-const season = (w, f) => Wk.compileGround(w, new Uint8Array(w.ROWS).fill(f));
+const season = (w, f) => Wk.compileGround(w, new Uint8Array(w.N).fill(f));
+// A winter of warmth -1 on a tiny state (one climate over the tiny world, tests/lib/tiny), its dates fallen to `date`'s day: every tile in
+// that state at once.
+const HARD = -1;
+const winterTo = (st, date) => {
+  const k = Climate.tileDates(st.w, HARD).dates[Climate.DATES.indexOf(date)];
+  st.climate = { year: 1, warmth: HARD, day: k, told: 0 }; // a test's write
+  Climate.layGround(st);
+};
+// The hour day k after autumn day 1 of year 1 falls at (sim/climate's DATE_HOUR, 4:00).
+const dayHour = (k) => (2 * VB['sim/rules'].SEASON_DAYS + k) * DAY + 4;
 const steps = (w, a, b) => {
   const p = Routes.findRoute(w, a, b);
   return p ? p.length - 1 : null;
@@ -82,9 +92,7 @@ const steps = (w, a, b) => {
 {
   const w = tinyWorld(map),
     st = tinyState(w, [{ at: [3, 0], farms: 1, sizes: [2] }], { seed: 7, winter: true });
-  for (const b of st.climate.bands) b.state = 'lakeBears';
-  st.climate.due.length = 0;
-  Climate.layGround(st);
+  winterTo(st, 'lakeBears');
   const lane = tileAt(w, 0, 11);
   w.worn[lane] = 3;
   w.wear[lane] = Wk.PATHS.at[3];
@@ -124,12 +132,9 @@ const steps = (w, a, b) => {
   const north = tileAt(w, 12, 2),
     south = tileAt(w, 12, 9);
   assert.strictEqual(Routes.route(st, north, south).length - 1, 7, 'cached over the ice');
-  st.climate.due.push(
-    { at: st.t, band: 0, date: 'thaw' },
-    { at: st.t, band: 1, date: 'thaw' },
-    { at: st.t, band: 2, date: 'thaw' },
-  );
-  Climate.fallDue(st, st.t);
+  const thawDay = Climate.tileDates(w, HARD).dates[Climate.DATES.indexOf('thaw')];
+  st.climate.day = thawDay - 1; // a test's write: the day before the thaw, on the ice still
+  Climate.fallDue(st, dayHour(thawDay));
   assert.strictEqual(st.pathCache.size, 0, 'the routes cached are emptied on the date');
   const round = Routes.route(st, north, south);
   assert(
@@ -161,7 +166,7 @@ const steps = (w, a, b) => {
     `the winter table finds the way over the ice shorter: ${winter} against ${land} hours`,
   );
   assert.strictEqual(VH.hoursBetween(st, 0, 1), land, 'open water: the land table answers');
-  for (const b of st.climate.bands) b.state = 'lakeBears';
+  winterTo(st, 'lakeBears');
   assert.strictEqual(VH.hoursBetween(st, 0, 1), winter, 'ice bears: the winter table answers');
   assert.strictEqual(VH.hoursBetween(st, 0, 1, 'land'), land, 'asked for the land table');
   assert.deepStrictEqual(

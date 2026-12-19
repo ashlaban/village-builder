@@ -4,7 +4,7 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { ECON, FIELDS, SPEED, cal, YEAR_DAYS } from './rules.ts';
 import * as Land from './land.ts';
-import { CROPS, ROTATIONS, groundClear, SOIL, farmable, fertility, wetLoss, landFactor } from './crops.ts';
+import { CROPS, ROTATIONS, groundClear, SOIL, farmable, fertility, wetLoss, landFactor, warmthOf } from './crops.ts';
 import { targetOf } from './steps.ts';
 import { bfs } from './hex.ts';
 import { walkable } from './walking.ts';
@@ -200,7 +200,7 @@ function siteScore(st: Pick<State, 'w'>, t: number, d: number, k = siteTerms(), 
     loss = wetLoss(st.w, t);
   let land = 0;
   for (const c of crops) land += landFactor(c, fert, loss);
-  land /= crops.length;
+  land *= warmthOf(st.w, t) / crops.length; // and the warmth of its summers (Kim, 19 Dec 2026)
   return (
     (k.grain * land * (st.w.dev && st.w.dev[t] ? k.start : k.fresh)) /
     (k.work + makingHours(st, t) / SITE.years + (2 * SITE.trips * d) / SPEED)

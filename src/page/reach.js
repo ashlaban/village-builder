@@ -1,14 +1,15 @@
 // @sys page/reach: the Reach overlay: land banded by one-way walking hours from the selected tile, with contours and a key
 // ---- the Reach overlay (sim/routes): how far a walk is from one place ----
-// The land is coloured by the walking time from an origin, by the costs the pawns walk by (terrain, slope, worn paths, fords and
-// bridges; unladen, one way). A band ends at an hour the rules compare a walk against, read from the rules so that it follows their
-// tuning; a dark line runs where one band meets the next. Land further than the route search goes is grey, land with no way to it
-// by land is left as it is. The origin is the tile last selected by a click (a house or a green as well); it is measured again
-// every REACH_EVERY seconds, since paths wear and bridges are built, and drawn again only when a tile's band has changed. The lines
-// are a drawing of their own, made again when the zoom halves or doubles, so that they stay at least REACH_LINE pixels wide.
-// The bands are the quickest way's hours; a walker chooses its way by time weighed with discomfort (VB-448, sim/walking DISCOMFORT), so
-// the way it takes may be longer: with a tile clicked before the origin, that way, from the one to the other, is drawn over the bands
-// (unladen, as the route search chooses it now), and the key gives its hours beside the quickest's.
+// The land is coloured by the walking time from an origin, by the rule the pawns choose their ways by (sim/routes reachCosts, as
+// findRoute: terrain, slope, worn paths, fords and bridges, discomfort, and the ground of the season, the ice that bears included;
+// unladen, one way). In a game that is the ground as it stands now; in the editor, with no run, the ground a normal winter has at
+// the start date chosen (sim/climate normalGroundAt), as the map is painted. A band ends at an hour the rules compare a walk
+// against, read from the rules so that it follows their tuning; a dark line runs where one band meets the next. Land further than
+// the route search goes is grey, land with no way to it by land is left as it is. The origin is the tile last selected by a click (a
+// house or a green as well); it is measured again every REACH_EVERY seconds, since paths wear and bridges are built, and drawn again
+// only when a tile's band has changed. The lines are a drawing of their own, made again when the zoom halves or doubles, so that
+// they stay at least REACH_LINE pixels wide. The bands are the hours of the way a walker chooses (time weighed with discomfort,
+// VB-448), from the one origin only (Kim, 19 Dec 2026: one source, no way drawn between two clicks).
 const REACH_COLOUR = [0xf0f921, 0xfdb42f, 0xed7953, 0xcc4778, 0x9c179e, 0x5c01a6, 0x0d0887]; // near to far (the plasma ramp)
 const REACH_BEYOND = 0x5a5a5a,
   REACH_NONE = 255,
@@ -19,8 +20,6 @@ let reachG = null,
   reachZoom = 0,
   reachOn = false,
   reachFrom = -1,
-  reachPrev = -1,
-  reachWay = null,
   reachFor = null,
   reachAt = -1,
   reachBand = null,
@@ -53,8 +52,13 @@ function reachMeasure(from, bands) {
     speed = VB['sim/rules'].SPEED,
     targets = [],
     band = new Uint8Array(w.N).fill(REACH_NONE);
-  for (let i = 0; i < w.N; i++) if (passable(w, i)) targets.push(i);
-  reachCost = reachCosts(w, from, Infinity, targets, reachCost);
+  const measure = () => {
+    for (let i = 0; i < w.N; i++) if (passable(w, i)) targets.push(i);
+    reachCost = reachCosts(w, from, Infinity, targets, reachCost);
+  };
+  const at = typeof edStartT === 'function' ? edStartT() : null;
+  if (at === null) measure();
+  else VB['sim/walking'].withGround(w, VB['sim/climate'].normalGroundAt(w, at), measure);
   for (let t = 0; t < targets.length; t++) {
     const c = reachCost[t];
     if (c === null) continue;
@@ -84,33 +88,7 @@ function reachKey(bands, seen) {
     reachFrom < 0
       ? `<h2 class="menu-label">Walking time</h2><ul>${rows}</ul><p>Click a tile on land to measure from it.</p>`
       : `<h2 class="menu-label">Walking time from tile ${reachFrom % w.COLS}, ${(reachFrom / w.COLS) | 0}</h2><ul>${rows}</ul>` +
-        '<p>One way, on foot, by the quickest way. No colour: no way by land.</p>' +
-        reachWayText();
-}
-// The way a walker takes from the tile clicked before to the origin (sim/routes findRoute, unladen), its hours and the quickest's;
-// null with no tile before, or none by land.
-function reachMeasureWay() {
-  const R = VB['sim/routes'],
-    speed = VB['sim/rules'].SPEED;
-  if (reachPrev < 0 || reachPrev >= w.N || reachPrev === reachFrom) return null;
-  const tiles = R.findRoute(w, reachPrev, reachFrom);
-  if (!tiles) return null;
-  const quick = R.reachCosts(w, reachPrev, Infinity, [reachFrom])[0];
-  return { tiles, hours: R.routeCost(w, tiles) / speed, quickest: quick === null ? null : quick / speed };
-}
-function reachWayText() {
-  const wt = VB['sim/walking'].DISCOMFORT.weight;
-  if (!reachWay)
-    return `<p>Click another tile, and the way a walker takes between the two is drawn.${wt ? '' : ' Routes are the quickest (discomfort weighs 0).'}</p>`;
-  const { hours, quickest } = reachWay,
-    longer = quickest !== null && hours > quickest + 1e-6;
-  return (
-    `<p>The white line: the way a walker takes from the tile clicked before, ${reachTime(hours)}` +
-    (longer
-      ? `, where the quickest takes ${reachTime(quickest)}: it minds the ground (discomfort weighs ${wt}).`
-      : ', the quickest.') +
-    '</p>'
-  );
+        '<p>One way, on foot, by the way a walker chooses. No colour: no way by land.</p>';
 }
 function drawReach() {
   if (!w) return;
@@ -123,10 +101,7 @@ function drawReach() {
     from = reachFrom >= 0 && reachFrom < w.N ? reachFrom : -1,
     band = from >= 0 ? reachMeasure(from, bands) : null;
   reachAt = time;
-  const way = band ? reachMeasureWay() : null,
-    sameWay = (way && way.tiles.join()) === (reachWay && reachWay.tiles.join());
-  if (band && reachFor === w && reachBand && sameWay && band.every((b, i) => b === reachBand[i])) return;
-  reachWay = way;
+  if (band && reachFor === w && reachBand && band.every((b, i) => b === reachBand[i])) return;
   const g = reachG,
     seen = bands.map(() => 0).concat(0);
   g.clear();
@@ -172,11 +147,6 @@ function drawReachLines() {
   if (lines) g.stroke({ width: px, color: 0x1a0c2a, alpha: 0.9, cap: 'round' });
   g.circle(w.hx[from], w.hy[from], w.R * 0.75).stroke({ width: px * 1.6, color: 0x1a0c2a });
   g.circle(w.hx[from], w.hy[from], w.R * 0.75).stroke({ width: px * 0.7, color: 0xffffff });
-  if (!reachWay) return;
-  const t = reachWay.tiles;
-  g.moveTo(w.hx[t[0]], w.hy[t[0]]);
-  for (let k = 1; k < t.length; k++) g.lineTo(w.hx[t[k]], w.hy[t[k]]);
-  g.stroke({ width: px * 1.4, color: 0xffffff, alpha: 0.95, cap: 'round', join: 'round' });
 }
 // The tile a click selected, if a walk can start there: land, a house or a green; a selected person keeps the origin as it is.
 function reachPick() {
@@ -196,7 +166,6 @@ function refreshReach() {
   if (!reachOn || !w) return;
   const pick = reachPick();
   if (pick >= 0 && pick !== reachFrom) {
-    reachPrev = reachFrom;
     reachFrom = pick;
     drawReach();
   } else if (reachFrom >= 0 && time - reachAt >= REACH_EVERY) drawReach();
@@ -205,8 +174,6 @@ function refreshReach() {
 // A new world: the old one's reach is wiped, and its origin forgotten.
 function resetReach() {
   reachFrom = -1;
-  reachPrev = -1;
-  reachWay = null;
   reachBand = null;
   reachFor = null;
   if (reachG) {

@@ -23,9 +23,17 @@ const check = (ok, m) => {
 };
 const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
-const make = () => tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 2, sizes: [5, 4] }], { seed: 4 });
+// a normal winter (its warmth 0, sim/climate): a day without wood is a whole cold day
+const make = () => {
+  const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 2, sizes: [5, 4] }], { seed: 4 });
+  st.climate.warmth = 0; // a test's write
+  return st;
+};
 const E = make().ECON,
-  U = E.woodUse,
+  U = (() => {
+    const st = make(); // the hearth's use a day by season (sim/house burnInSeason)
+    return [0, 1, 2, 3].map((s) => VB['sim/house'].burnInSeason(st, st.households[0], s));
+  })(),
   WINTER = 3,
   SUMMER = 1;
 // a household fed in full from grain, its members at health 80 and no hunger; one member made an adult of 30, one a child of 2, one of 70
@@ -54,10 +62,17 @@ function setup(st) {
 
 // --- the numbers
 check(HEALTH.cold === 2 && HEALTH.frail === 1.5 && HEALTH.recover === 3, 'HEALTH.cold 2, frail 1.5, recover 3');
-check(
-  [0, 1, 2].every((s) => near(U[s] / U[WINTER], [0.22, 0.19, 0.31][s], 0.01)),
-  `woodUse over winter's: ${U.map((x) => (x / U[3]).toFixed(2))}`,
-);
+{
+  // the fire follows the temperature (Kim, 19 Dec 2026): a normal year of the middle world burns FIRE.year, as the old table did
+  const N = VB['sim/climate'].fireUse({ lat: 59 }, -1);
+  check(
+    near(N.reduce((a, b) => a + b, 0) * 12, VB['sim/climate'].FIRE.year, 1e-6) &&
+      N[3] > N[0] &&
+      N[0] > N[2] &&
+      N[2] > N[1],
+    `the normal year's use a day by season: ${N.map((x) => x.toFixed(2))}`,
+  );
+}
 
 // --- a winter day with an empty pile: cold 1 that day, hh.cold 1/12; the adult loses 2, the child and the old 3, a full meal restores nothing
 {

@@ -4,7 +4,7 @@ import { fetched } from './pose.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce } from './customs.ts';
-import { HELP, DAY, YEAR, YEAR_DAYS, SEASON_DAYS } from './rules.ts';
+import { HELP, DAY, YEAR, YEAR_DAYS, SEASON_DAYS, WORK, setsOut } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { on } from './events.ts';
 import { targetOf } from './steps.ts';
@@ -55,9 +55,10 @@ type Party = Household | Village;
 const isHousehold = (x: Party): x is Household => 'farmstead' in x;
 const nameOf = (st: State, x: Party) => (isHousehold(x) ? st.farmsteads[x.farmstead].name : x.name + "'s store");
 const villageOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead].village;
-// The end of autumn after hour t, when the harvest is threshed: a loan's due
+// The end of autumn after hour t, when the harvest is threshed: a loan's due, at the working day's start of winter day 1 (a repayment's
+// fetch sets out only in a day's walking: sim/rules setsOut)
 const harvestAfter = (t: number) => {
-  const end = (Math.floor(t / YEAR) * YEAR_DAYS + (AUTUMN + 1) * SEASON_DAYS) * DAY;
+  const end = (Math.floor(t / YEAR) * YEAR_DAYS + (AUTUMN + 1) * SEASON_DAYS) * DAY + WORK[0];
   return end > t ? end : end + YEAR;
 };
 VB.counter(
@@ -534,7 +535,7 @@ function borrow(st: State, hh: Household) {
   const season = seasonOf(st.t),
     by = hh.holder;
   if (hh.dissolved || hh.borrowedIn === season || by === null || by === undefined || !st.pawns[by].alive) return false;
-  if (unplanned(st, by)) return false;
+  if (unplanned(st, by) || !setsOut(st.t)) return false; // asked in a day's walking: the loan is fetched (no trip after 16:00)
   // help has gone round: it asked this season, or it is below what makes it ask (sim/help askFood); and no ask waits for an answer
   const need = dailyNeed(st, hh);
   if (hh.askedIn !== season && Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain') >= HELP.askBelow * need)
@@ -569,7 +570,7 @@ function borrowSeed(st: State, hh: Household) {
   const season = seasonOf(st.t),
     by = hh.holder;
   if (hh.dissolved || hh.seedAskedIn === season || by === null || by === undefined || !st.pawns[by].alive) return false;
-  if (hh.farmstead === null || unplanned(st, by)) return false;
+  if (hh.farmstead === null || unplanned(st, by) || !setsOut(st.t)) return false; // asked in a day's walking, as borrow
   if (st.offers.some((o) => o.basis === 'loan' && o.from === by)) return false; // a loan asked, not yet answered
   let want = seedShort(st, hh).n;
   if (want <= 1e-9) return false;

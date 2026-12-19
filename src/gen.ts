@@ -11,6 +11,7 @@ import * as M_gen_geology from './gen/geology.ts';
 import * as M_gen_water from './gen/water.ts';
 import * as M_gen_cover from './gen/cover.ts';
 import { layersOf, slopeOf, coastal, julyOf } from './world/terrain.ts';
+import * as WorldClimate from './world/climate.ts';
 
 const { DIR_EVEN, DIR_ODD, toAxial, hexDist } = Grid;
 const SQ3 = Math.sqrt(3);
@@ -129,6 +130,7 @@ function landCover(
   m: number,
   slope: number,
   july: number,
+  gdd: number,
   coast: boolean,
   sand: number,
   byRank: boolean,
@@ -141,13 +143,21 @@ function landCover(
   const up = !byRank && p > COVER.upland;
   if (m < COVER.heath) return B.HEATH;
   if (m < COVER.meadow) return up ? B.PINE : B.MEADOW;
-  if (m < COVER.forest) return up ? B.PINE : B.FOREST;
+  if (m < COVER.forest) return up || gdd < COVER.oakGdd ? B.PINE : B.FOREST; // pine north of the oak line (world/terrain forestType)
   return p < COVER.marshLow && m > COVER.marshWet ? B.MARSH : B.PINE;
 }
 
-// The cover of every tile: water's by its kind and its distance from land; a land tile's biome by its July mean, slope, height rank,
-// moisture (hm, written here: a little wetter on the coast and drier with height) and, on the coast, a slow noise of the ground's sand
-// (its own stream, so the other draws stay as they were); and its layers, soil and vegetation (world/terrain), as that biome lays them.
+// @state w.lat: number; the world's latitude, degrees north at its middle row: the climate it was made in (sim/climate CLIMATE.worlds,
+//   VB-807), not drawn from the seed, so a seed's island is the same in every climate; 59, the middle world's, where none is given
+// @notstock w.lat: the generated world
+// @state w.tJan,tJul: Float32Array per tile; the climate's normal January and July means (°C) by the row's latitude, the height and the
+//   open sea's hold (world/climate tiles; Kim, 19 Dec 2026)
+// @state w.gdd: Float32Array per tile; the growing degree-days of its normal year, real days above NORMAL.growBase (world/climate)
+// @notstock w.tJan, w.tJul, w.gdd: the generated world
+// The climate's normal of every tile first (world/climate tiles: w.tJan, w.tJul), then the cover of every tile: water's by its kind and
+// its distance from land; a land tile's biome by its July mean, slope, height rank, moisture (hm, written here: a little wetter on the
+// coast and drier with height) and, on the coast, a slow noise of the ground's sand (its own stream, so the other draws stay as they
+// were); and its layers, soil and vegetation (world/terrain), as that biome lays them.
 type CoverWorld = Pick<
   World,
   'N' | 'nb' | 'he' | 'hp' | 'hm' | 'water' | 'ocean' | 'landDist' | 'hx' | 'hy' | 'metres' | 'lat'
@@ -156,7 +166,8 @@ type CoverWorld = Pick<
 function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number) {
   const { N, hp, hm, water, ocean, landDist, hx, hy, S } = t,
     provinces = t.heightModel,
-    w = { ...t, heightModel: provinces ? ('provinces' as const) : ('noise' as const) },
+    { tJan, tJul, gdd } = WorldClimate.tiles(t),
+    w = { ...t, tJul, gdd, heightModel: provinces ? ('provinces' as const) : ('noise' as const) },
     biome = new Uint8Array(N),
     soil = new Uint8Array(N),
     veg = new Uint8Array(N),
@@ -172,10 +183,10 @@ function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number) {
       m = Math.max(0, Math.min(1, hm[i] + (coast ? 0.05 : 0) - p * 0.15));
     hm[i] = m;
     const sand = coast ? fbm(nSand, (hx[i] / S) * 6, (hy[i] / S) * 6, 2) : 0;
-    biome[i] = landCover(COVER, p, m, slope, julyOf(w, i), coast, sand, !provinces);
+    biome[i] = landCover(COVER, p, m, slope, julyOf(w, i), gdd[i], coast, sand, !provinces);
     [soil[i], veg[i]] = layersOf(biome[i], provinces ? slope > COVER.hills : p > COVER.upland);
   }
-  return { biome, soil, veg };
+  return { biome, soil, veg, tJan, tJul, gdd };
 }
 
 // The region lattice: its two basis vectors (axial) and the regions' radius.
@@ -432,7 +443,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
   );
   heightRanks(he, landIdx, hp, provinces);
   const lat = typeof opt.lat === 'number' ? opt.lat : 59,
-    { biome, soil, veg } = layCover(
+    { biome, soil, veg, ...normal } = layCover(
       { N, nb, he, hp, hm, water, ocean, landDist, hx, hy, S, metres, lat, ROWS, COLS, heightModel: provinces },
       COVER,
       seed,
@@ -509,9 +520,6 @@ function* generate(seed: number, opt: GenOptions = {}) {
   const name =
     SYL_A[(rand() * SYL_A.length) | 0] + SYL_B[(rand() * SYL_B.length) | 0] + SYL_C[(rand() * SYL_C.length) | 0];
   const ground = M_gen_geology.lay({ N, nb, hx, hy, hp, hm, water, biome, river: rivers.river, W, H, R, seed });
-  // @state w.lat: number; the world's latitude, degrees north at its middle row: the climate it was made in (sim/climate CLIMATE.worlds,
-  //   VB-807), not drawn from the seed, so a seed's island is the same in every climate; 59, the middle world's, where none is given
-  // @notstock w.lat: the generated world
   // @state w.seed,name: number, string; the generator seed and the map's name
   // @notstock w.seed, w.name: the generated world
   // @state w.shape: 'rect' | 'hex'; the map's outline (world/grid inside): a hexagon's tiles outside it are open sea
@@ -551,6 +559,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
   return {
     seed,
     lat,
+    ...normal, // w.tJan, w.tJul, w.gdd: the climate's normal per tile
     heightModel: provinces ? 'provinces' : 'noise',
     metres,
     name,

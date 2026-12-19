@@ -1,4 +1,5 @@
 // @sys sim/journeys [agency]: a stay whose bed is where its leg ends (VB-287; design.md, Between villages: A journey, Provisions and the season):
+import { fireSeason } from './climate.ts';
 import type {
   Household,
   State,
@@ -186,10 +187,10 @@ function feedAway(st: State) {
     let fire = 0,
       booth = null;
     if (j.roof === 'booth' && (booth = M_sim_building.boothAt(st, j.bed))) {
-      if (!fires.has(booth)) fires.set(booth, M_sim_building.burnBooth(st, booth, st.ECON.woodUse[season]));
+      if (!fires.has(booth)) fires.set(booth, M_sim_building.burnBooth(st, booth, fireSeason(st, j.bed ?? -1, season)));
       fire = fires.get(booth);
     }
-    const [cold, dry] = nightCost(st, season, j.roof, j.host == null ? null : st.households[j.host], fire);
+    const [cold, dry] = nightCost(st, j.bed ?? -1, season, j.roof, j.host == null ? null : st.households[j.host], fire);
     // its drink is its roof's: a host's water (a host's part-dry day still gives its guest a drink); a booth's when its day's fetch
     // came in (VB-1601: walked for, sim/building; marsh water is poor); under the open sky none (water on a journey is Open). Read
     // back as the pawn's own thirst, so that one with no water where it stays goes to drink at the site's source (VB-1585)
