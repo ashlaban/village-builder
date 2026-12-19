@@ -137,11 +137,11 @@ function groundCost(w: World, i: number, f: number) {
     c *= f & GROUND.snow ? WINTER.snow : WINTER.soft;
   return c;
 }
-// Whether ice bears tile i on the ground of season f: lake water and every river tile once lake ice bears, the sea within WINTER.near
-// tiles of land once sound ice bears.
+// Whether ice bears tile i on the ground of season f: lake water and every river tile once lake ice bears, the sea once its own ice
+// bears (sim/climate seaIce: its depth, the wind and the open water it runs over).
 function onIce(w: World, i: number, f: number) {
   if (w.water[i]) {
-    if (w.ocean && w.ocean[i]) return !!(f & GROUND.sea) && seaNear(w)[i] === 1;
+    if (w.ocean && w.ocean[i]) return !!(f & GROUND.sea);
     return !!(f & GROUND.lake);
   }
   return !!(f & GROUND.lake) && !!w.river && w.river[i] > 0;
@@ -210,29 +210,6 @@ function setTile(w: World, i: number, f: number) {
 const ruleCost = (w: World, i: number) => groundCost(w, i, w.ground ? w.ground.season[i] : 0);
 // Whether ice bears tile i now (a journey's night is not spent on it, sim/legs).
 const iced = (w: World, i: number) => !!w.ground && i >= 0 && w.ground.ice[i] === 1;
-// The sea tiles within WINTER.near steps of land (1) or not (0), by the world alone: kept beside it, never saved.
-const NEAR = new WeakMap(); // lint-allow: closure derived from the world alone, as REACH below; holds nothing of a run
-function seaNear(w: World) {
-  let m = NEAR.get(w);
-  if (m) return m;
-  const d = new Uint8Array(w.N).fill(255);
-  for (let i = 0; i < w.N; i++) if (!w.water[i]) d[i] = 0;
-  for (let k = 1; k <= WINTER.near; k++)
-    for (let i = 0; i < w.N; i++) {
-      if (d[i] !== 255) continue;
-      for (let n = 0; n < 6; n++) {
-        const j = w.nb[i * 6 + n];
-        if (j >= 0 && d[j] === k - 1) {
-          d[i] = k;
-          break;
-        }
-      }
-    }
-  m = new Uint8Array(w.N);
-  for (let i = 0; i < w.N; i++) m[i] = w.water[i] && d[i] <= WINTER.near ? 1 : 0;
-  NEAR.set(w, m);
-  return m;
-}
 // Land a pawn can stand on: what is in walking reach counts steps over it, a house too (the reach searches of sim/hex end at houses),
 // and a closed field or meadow (VB-816: its holder works it; only crossing it is barred).
 const passable = (w: World, i: number) => i >= 0 && (tileCost(w, i) < Infinity || ended(w, i));
@@ -435,7 +412,6 @@ export {
   setTile,
   ruleCost,
   iced,
-  seaNear,
   passable,
   through,
   ended,
