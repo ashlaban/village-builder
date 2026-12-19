@@ -2,8 +2,9 @@
 // Moving to new land (VB-146, VB-147): a waiting adult of a crowded village leaves with a sibling who follows and founds a village of one
 // farm within SETTLE.hours along a trail (VB-786), in a booth until the cottage is built; the household sows its first field. A village with room founds
 // nothing, and a party without provisions stays. With a small village nearby that has room, the settler joins it instead. On the small
-// islands of tests/lib/probe.js since VB-856 (heirs at seed 13, the 48 by 34 island's first seed whose crowded village founds; on the default
-// island it was seed 7).
+// islands of tests/lib/probe.js since VB-856 (heirs at seed 15 since the one drainage moved the rivers, 19 Dec 2026; 13 before, the 48 by 34
+// island's first seed whose crowded village founds; on the default island it was seed 7). The scene placed by hand: the lone farm at tile 495
+// (392 before the one drainage).
 const { giveStake } = require('./lib/tiny.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -22,7 +23,7 @@ const check = (ok, m) => {
 const { scenario, island, ROOMY } = require('./lib/probe.js');
 // The heirs scenario at seed 13: a waiting adult of village A with an unmarried adult sibling who also waits. Natural deaths off.
 function setUp() {
-  const st = scenario('heirs', 13);
+  const st = scenario('heirs', 15);
   st.naturalDeaths = false;
   const inA = (p) =>
     p.alive &&
@@ -313,7 +314,7 @@ const foundersSeed = 1,
     const centre = Sim.seed(island(foundersSeed, ROOMY), foundersSeed, 'founders').villages[0].center;
     return Sim.seed(island(foundersSeed, ROOMY), foundersSeed, 'manual', [
       { village: centre, farms: 4 },
-      { farm: 392, fill: 'full' },
+      { farm: 495, fill: 'full' },
     ]);
   };
 const founders = () => {
