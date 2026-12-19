@@ -246,7 +246,7 @@ function chevrons(ctx: Ctx, all: Line[]) {
 // Fords at the two closest zooms: a riffle of pale gravel across the main course at the middle of the tile, and stepping stones on it.
 function crossings(w: World, ctx: Ctx, all: Line[]) {
   for (const pts of all) {
-    if (pts.trib || w.crossing[pts.tile] !== 1) continue;
+    if (pts.trib || w.crossing[pts.tile] !== 1 || w.river[pts.tile] < KIND.brook) continue; // a brook is waded anywhere: no mark
     const p = pts[5],
       o = pts[4],
       q = pts[6],

@@ -365,7 +365,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
   for (let i = 0; i < N; i++) if (!water[i]) landIdx.push(i);
   // moisture, noise so far, is dealt out again by the rain of the seed's wind (gen/climate)
   const air = { layer: opt.airLayer, metres, windFrom: opt.windFrom, stability: opt.stability }; // the wind's options (gen/climate tiles)
-  const climate = M_gen_climate.tiles(
+  const { drain, ...climate } = M_gen_climate.tiles(
     { elev, CW, CH, csample, hx, hy, hm, N, land: landIdx, HW, STEP, ...air },
     mulberry32(seed ^ 0xc11a7e),
   );
@@ -409,7 +409,9 @@ function* generate(seed: number, opt: GenOptions = {}) {
     if (biome[i] !== B.MEADOW) continue;
     stones[i] = Cover.meadowStones(seed, i, csample(macro, hx[i], hy[i]), hillDist[i]);
   }
-  const rivers = M_gen_rivers.trace({ N, nb, he, hm, water, ocean, soil }, mulberry32(seed ^ 0x2177e5));
+  // the one drainage (gen/climate drain), read by the tiles (Kim, 19 Dec 2026)
+  const drainTo = M_gen_rivers.tileDrain({ N, nb, ocean, he, R, COLS, ROWS, AP }, drain, CW, STEP);
+  const rivers = M_gen_rivers.trace({ N, nb, he, water, ocean, soil }, mulberry32(seed ^ 0x2177e5), drainTo);
 
   // ---- regions: hexagonal patches of radius RR (3RR(RR+1)+1 tiles) that tile the plane exactly ----
   const v1q = RR + 1,
