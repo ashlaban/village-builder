@@ -115,7 +115,8 @@ async function swapWorld(wd, sim, { wc, over }) {
 // laying what was changed by hand on the land raised and `places` what was placed, for the manual scenario: such a game is `unsaved`.
 async function build(seed, scenario, size, save = null, quick = false) {
   const custom = typeof size === 'object' ? size : null,
-    lat = save ? undefined : choice.lat, // a new world in the climate chosen; a loaded one takes its own from the save (sim/saves)
+    // a new world in the climate chosen (the editor's world in its own centre latitude); a loaded one takes its own from the save (sim/saves)
+    lat = save ? undefined : custom && typeof custom.lat === 'number' ? custom.lat : choice.lat,
     opt = custom ? { ...custom, lat } : { cols: SIZES[size][0], rows: SIZES[size][1], lat };
   if (!custom) choice = { seed, scenario, size, lat: choice.lat };
   $('genScreen').hidden = true;
@@ -193,7 +194,11 @@ async function build(seed, scenario, size, save = null, quick = false) {
   $('meta').textContent =
     `${scName}, ${custom ? 'custom' : named('genSize', size).split(' (')[0].toLowerCase()} map, seed ${wd.seed}: ` +
     `${wd.COLS} by ${wd.ROWS} tiles, ${landRegions} regions` +
-    (wd.lat !== 59 ? `, ${named('genClimate', String(wd.lat)).split(' (')[0].toLowerCase()} climate` : '');
+    (wd.lat === 59
+      ? ''
+      : [...$('genClimate').options].some((o) => o.value === String(wd.lat))
+        ? `, ${named('genClimate', String(wd.lat)).split(' (')[0].toLowerCase()} climate`
+        : `, ${wd.lat}° N`);
   document.title = `${wd.name}, a hex archipelago`;
 
   // Opening move: start on the whole chart, then glide down through the clouds to the village; for a new game, to the farm of the
