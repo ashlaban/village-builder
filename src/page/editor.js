@@ -155,12 +155,6 @@ function edFacts() {
   $('edName').textContent = wd.name;
   $('edMeta').textContent = `Seed ${wd.seed}, ${wd.COLS} by ${wd.ROWS} tiles`;
 }
-// how far the raise has come, 0..1: the bar in the Generation panel and the strip on its square, which shows while the panel is closed
-function edBarAt(f) {
-  $('edBarFill').style.width = `${(f * 100).toFixed(1)}%`;
-  const sq = $('edTools').querySelector('[data-tool="gen"]');
-  if (sq instanceof HTMLElement) sq.style.setProperty('--p', String(f));
-}
 function edBusy(on, p) {
   edit.busy = on;
   $('edGo').disabled = $('edMenu').disabled = $('edReset').disabled = on;
@@ -168,8 +162,7 @@ function edBusy(on, p) {
   edUndoEcho();
   edErosionEcho();
   $('edBar').hidden = !on;
-  $('edTools').querySelector('[data-tool="gen"]')?.setAttribute('aria-busy', String(on));
-  edBarAt(p || 0);
+  $('edBarFill').style.width = `${((p || 0) * 100).toFixed(1)}%`;
   if (on) {
     $('edState').textContent = 'Generating the archipelago';
     $('edState').classList.remove('changed');
@@ -236,7 +229,7 @@ function edRaise(again) {
         erosion: { water: p.water || 0, wind: p.wind || 0 },
       };
       const wd = await drive(G.generate(p.seed, opt), (x) => {
-        edBarAt(x * 0.6);
+        $('edBarFill').style.width = `${(x * 60).toFixed(1)}%`;
       });
       if (!edit) return;
       const base = VB['gen/cover'].keep(wd);
@@ -249,7 +242,7 @@ function edRaise(again) {
       const kept = VB['gen/cover'].keep(wd),
         sim = edLay(wd, kept, p.seed);
       const painted = await paintOverview(wd, (x) => {
-        edBarAt(0.6 + x * 0.4);
+        $('edBarFill').style.width = `${(60 + x * 40).toFixed(1)}%`;
       });
       const first = !edit.wd || edit.wd.COLS !== wd.COLS || edit.wd.ROWS !== wd.ROWS;
       edit.p = p;

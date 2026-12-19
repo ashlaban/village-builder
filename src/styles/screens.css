@@ -581,20 +581,6 @@ body:not(.brushing) .ed-fold {
 .editor.folded .editor-side .ed-row {
   border-bottom: 0;
 }
-/* the Generation square fills as the archipelago is raised, its panel being closed by Regenerate */
-.editor .ed-tools button[data-tool='gen'] {
-  position: relative;
-  overflow: hidden;
-}
-.editor .ed-tools button[aria-busy='true']::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 4px;
-  width: calc(var(--p, 0) * 100%);
-  background: var(--ink2);
-}
 /* a phone: the tools take a second row under the corners, and the panel the width under them */
 @media (max-width: 560px) {
   .ed-tools {
