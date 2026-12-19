@@ -1,6 +1,14 @@
 // @sys sim/ownership [material]: who holds each tile: its user (st.owner, the household or village that works it, which every rule of work reads) and,
 // where another party owns it, the title (st.titles: own and use held apart, VB-311); and which farms are held in trust (read only; VB-309)
 import type { Farmstead, Field, Meadow, Party, State, Title, Trust } from '../types.ts';
+import { emit } from './events.ts';
+
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    titleEnded: { key: number }; // a title ended (end): the holding is one with its farm again
+  }
+}
 
 // @state st.owner @cache: Int32Array, one per tile, its user (who works it); 0 = nobody, n > 0 = household n - 1, n < 0 = village -n - 1. The
 //   user's cache: a farm's tiles are its household's (its village's when it stands empty) unless a title gives a holding another user.
@@ -228,6 +236,7 @@ function end(st: State, key: number, why: string): boolean {
           ? { type: 'village', id: f.village }
           : { type: 'household', id: f.household };
   for (const tile of tiles) setOwner(st, tile, back);
+  emit(st, 'titleEnded', { key }); // what is kept of the title elsewhere goes with it (sim/tenancy's end to come)
   void why;
   return true;
 }
