@@ -535,6 +535,29 @@ function drawGate(wd, house, faded) {
   L.objects.addChild(g);
 }
 // One farm: its fields, meadows, yard and buildings, its woodpile, byre and stacks, its smoke and firelight, and its fence.
+// The rune band on the erratic boulder at tile t (a memorial carved there, sim/memorial): a red serpent curving over its lit face, pale
+// strokes for its runes, drawn over the baked boulder (draw/marks boulder: anchored a third of a hex below the tile's centre, 0.6 R/28 a
+// unit).
+function runeBand(wd, t) {
+  const q = 0.6 * (wd.R / 28),
+    x = wd.hx[t],
+    y = wd.hy[t] + wd.R * 0.3,
+    P = (dx, dy) => [x + dx * q, y + dy * q],
+    pts = [P(-22, -5), P(-24, -14), P(-19, -24), P(-9, -29), P(1, -27), P(4, -20)],
+    band = new PIXI.Graphics();
+  band.moveTo(pts[0][0], pts[0][1]);
+  for (let k = 1; k < pts.length; k++) band.lineTo(pts[k][0], pts[k][1]);
+  band.stroke({ width: 3.2 * q, color: 0xa8402c, cap: 'round', join: 'round' });
+  for (let k = 0; k + 1 < pts.length; k++)
+    for (const u of [0.3, 0.7]) {
+      const cx = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * u,
+        cy = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * u;
+      band.moveTo(cx - 0.6 * q, cy - 1.1 * q).lineTo(cx + 0.6 * q, cy + 1.1 * q);
+    }
+  band.stroke({ width: 0.7 * q, color: 0xf2e6c8 });
+  band.zIndex = y + 0.007;
+  L.objects.addChild(band);
+}
 function drawFarm(wd, f) {
   const hx = wd.hx[f.house],
     hy = wd.hy[f.house],
@@ -611,6 +634,10 @@ function drawFarm(wd, f) {
       slab.zIndex = my + 0.006;
       L.objects.addChild(slab);
     });
+  // a rune stone carved on an erratic boulder (sim/memorial, world/landmarks BONUS)
+  Sim.memorialsOf(f).forEach((m) => {
+    if (m.boulder !== undefined) runeBand(wd, m.boulder);
+  });
   const wood = place(art.wood[0], hx + YARD.wood[0], hy + YARD.wood[1], 0.5, 0.9);
   wood.visible = !empty;
   const herds = !empty && st.households[f.household].herds.length > 0;
