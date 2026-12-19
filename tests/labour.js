@@ -19,16 +19,16 @@ const check = (ok, m) => {
     console.error('LABOUR FAIL:', m);
   }
 };
-// seed 4 (1 until the one drainage moved the rivers, 19 Dec 2026; 7 until house sites were scored from their surroundings: its other short farms took all four children; 5 until the cover
+// seed 5 (4 until the esker was laid into the relief, 19 Dec 2026: no child served at the old couple's farm; 1 until the one drainage moved the rivers, 19 Dec 2026; 7 until house sites were scored from their surroundings: its other short farms took all four children; 5 until the cover
 // went by slope, 17 Dec 2026)
 const world = (() => {
-  const it = G.generate(4, { cols: 120, rows: 85 });
+  const it = G.generate(5, { cols: 120, rows: 85 });
   let r;
   while (!(r = it.next()).done);
   return r.value;
 })();
 const fresh = () => {
-  const st = Sim.seed(world, 4, 'populous');
+  const st = Sim.seed(world, 5, 'populous');
   st.naturalDeaths = false;
   return st;
 };
