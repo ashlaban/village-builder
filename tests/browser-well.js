@@ -56,7 +56,7 @@ assert(html.includes('window.__wellTest'), 'page hook exists');
         hh = st.households[st.pawns[played()].household],
         f = st.farmsteads[hh.farmstead];
       VB['sim/water'].wellDug(st, f.house, null, f);
-      VB['sim/facilityrecords'].standsWhole(st, 'well', f.house, { type: 'farm', id: f.id });
+      VB['sim/facilityrecords'].standsWhole(st, 'well', f.house, f);
       return f.house;
     });
     const read = () =>

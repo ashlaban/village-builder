@@ -5,7 +5,7 @@
 // the badge stays until dismissed (Kim, 6 Dec), and a tap on it opens its card again (Kim, 7 Dec); a quarrel is a badge alone and a
 // match offered a card that pauses (Kim, 7 Dec).
 // SHOTS=DIR writes phone screenshots of the cards.
-const { builtPage, routeAssets } = require('./lib/page');
+const { builtPage, dismissLife, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -198,6 +198,9 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
       __lifeTest.Sim.advance(__lifeTest.st, 5 * __lifeTest.Sim.DAY);
     });
     await page.waitForTimeout(1500);
+    // a card born of those days (a match offered, say) lies over the page: put away first, as a player would
+    await dismissLife(page);
+    await page.waitForTimeout(300);
     await shot('life-badge');
     const badges = page.locator('#u2Acol [data-life-badge]'),
       n = await badges.count();

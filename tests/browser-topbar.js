@@ -148,7 +148,9 @@ const BAR = () =>
     });
     // (a Decision ready has its own alerts, #790, and a store short its own, #834: they are left out here, the column's order of the
     // field's two is what is checked)
-    const FIELD = "#u2Acol .u2-yalert:not([data-k^='alert-dec-']):not([data-k^='alert-store-'])";
+    // (a plan's task running late has its own too, alert-late: on a slower machine the plan may fall behind before this is read)
+    const FIELD =
+      "#u2Acol .u2-yalert:not([data-k^='alert-dec-']):not([data-k^='alert-store-']):not([data-k='alert-late'])";
     await page.waitForFunction((q) => document.querySelectorAll(q).length >= 2, FIELD);
     const chips = await page.evaluate(
       (q) =>
@@ -237,6 +239,12 @@ const BAR = () =>
       f.camp = false;
       hh.goods.timber = (hh.goods.timber || 0) + 30;
       hh.goods.wood = 0.5;
+      // nothing of the fire planned yet (the household's plan may hold its cutting already): the alert then offers its fix
+      const hp = T.st.plans.households.get(hh.id);
+      if (hp)
+        hp.ahead = hp.ahead.filter(
+          (s) => !(s.what.goal && s.what.goal.key === undefined && ['wood', 'firewood'].includes(s.what.goal.kind)),
+        );
       T.stale();
       T.open(f.house);
       return f.house;
