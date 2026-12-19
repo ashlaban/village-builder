@@ -2,7 +2,7 @@
 // The player's gift in the new interface (Kim, 6 Dec 2026): another farm's house is named by its farm and offers Give on its ring; its
 // first tap unfolds the walk there with Fell's slider of rations, a drag on the slider sets the amount, and its second tap adds the gift
 // to the plan as an ordinary task (sim/giftplan).
-const { builtPage } = require('./lib/page');
+const { builtPage, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -20,6 +20,7 @@ assert(html.includes('window.__give'), 'page hook exists');
       errors = [];
     page.setDefaultTimeout(90000);
     page.on('pageerror', (e) => errors.push(e.message));
+    await routeAssets(page);
     await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())

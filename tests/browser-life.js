@@ -5,7 +5,7 @@
 // the badge stays until dismissed (Kim, 6 Dec), and a tap on it opens its card again (Kim, 7 Dec); a quarrel is a badge alone and a
 // match offered a card that pauses (Kim, 7 Dec).
 // SHOTS=DIR writes phone screenshots of the cards.
-const { builtPage } = require('./lib/page');
+const { builtPage, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -41,6 +41,7 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    await routeAssets(page);
     await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())

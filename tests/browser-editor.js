@@ -5,7 +5,7 @@
 // with it; the terrain brush lays ground cover and deposits on the land, and Regenerate asks before it clears them; Play starts a game on
 // the world shown, with what was painted, settled as chosen, which cannot be saved yet; placed by hand, a village and a household are shown as
 // ghosts first, laid by Place or a tap, and stand still, Undo and Redo take back and lay again one step at a time, Esc puts a tool down before it opens the main menu, Erosion wears the land a pass at a time, Play waits for something placed and begins on what is placed. Runs in verify only.
-const { builtPage, mainMenu } = require('./lib/page');
+const { builtPage, mainMenu, routeAssets } = require('./lib/page');
 const { chromium } = require('playwright'),
   fs = require('fs'),
   path = require('path');
@@ -33,6 +33,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   );
   const html = builtPage();
   if (!html.includes(HOOK)) throw new Error('hook not found');
+  await routeAssets(page);
   await page.route('https://village.test/', (r) =>
     r.fulfill({
       contentType: 'text/html',

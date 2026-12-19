@@ -3,7 +3,7 @@
 // crop (or fallow) and the work it is at, where it stands in its rotation and its next sowing, and, while a crop stands, the yield expected, whose chip unfolds the reckoning (tilth among its
 // factors once it is more than none); and the field sprites take the crop's texture (rye under snow in winter). The old card's rotation
 // buttons (VB-1146; their place now the ring's crops) and the ice's key beside the calendar have no place in the new interface yet and are not checked here.
-const { builtPage, setPace } = require('./lib/page');
+const { builtPage, setPace, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -31,6 +31,7 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    await routeAssets(page);
     await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())

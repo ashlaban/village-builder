@@ -5,7 +5,7 @@
 // unfolds its words under it. And a field's pins have a set size on the landscape: in proportion to a hex at any zoom, gone when too small to read.
 // The alerts (Kim, 2 Dec; page/ui2alerts): a ripe field is an info chip and the frost two days off a warning chip, both in the bar's
 // band beside the line; a tap on one unfolds its words under the bar.
-const { builtPage } = require('./lib/page');
+const { builtPage, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -48,6 +48,7 @@ const BAR = () =>
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    await routeAssets(page);
     await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())

@@ -2,7 +2,7 @@
 // VB-1031, VB-1032: a gathering while it is on. Its event mark (page/ui2occ) stands on the map over the spot while it is on, a tap on it
 // unfolds its panel (who is there, the hours left), and both go when it is over. Its notice, an entry of the alert column, unfolds the
 // same panel.
-const { builtPage, setPace } = require('./lib/page');
+const { builtPage, setPace, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -30,6 +30,7 @@ assert(html.includes('window.__gatherTest'), 'page hook exists');
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    await routeAssets(page);
     await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())
