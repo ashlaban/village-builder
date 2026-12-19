@@ -34,7 +34,7 @@ const roll = (st, f) => {
   }
 };
 function setUp() {
-  const st = scenario('heirs', 13);
+  const st = scenario('heirs', 22); // 22 since the one drainage moved the rivers (19 Dec 2026); 13 before
   st.naturalDeaths = false;
   const inA = (p) =>
     p.alive &&
