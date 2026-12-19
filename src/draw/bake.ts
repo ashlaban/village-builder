@@ -19,7 +19,7 @@ const LV = [
   { size: 1536, scale: 1 / 3 },
   { size: 4608, scale: 1 / 9 },
 ];
-// The rows' season looks, or none (summer's).
+// The tiles' season looks (a code a tile), or none (summer's).
 type Looks = Uint8Array | null;
 // Stops the bake where its data is missing, rather than painting a tile wrong.
 const missing = (what: string): never => {
@@ -71,8 +71,8 @@ function bakeWater(w: World, P: Paint, ctx: CanvasRenderingContext2D) {
 }
 
 // One chunk of the land layer at level l (0 = full detail), in the world's paint P. Transparent over open water.
-// Generator: yields every 16 texel rows so the caller can spread work across frames. look: the rows' season looks (draw/season
-// rowLooks), or none for summer's: the land tinted and under snow, the water iced, a band at a time (VB-083).
+// Generator: yields every 16 texel rows so the caller can spread work across frames. look: the tiles' season looks (draw/season
+// tileLooks), or none for summer's: the land tinted and under snow, the water iced, a tile at a time (VB-083).
 const INK = [44, 32, 28]; // the contour's colour (page/farmart's MP.line)
 function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: ImageData, look: Looks = null) {
   const { W, H, AP, COLS, biome, nb, water, ocean, landDist } = w,
@@ -87,10 +87,10 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
     loc = hexLocator(w),
     o = [0, 0],
     pr = new Float32Array(6);
-  // the ice on water tile i by its row's look: a lake's from the frost, the sea's within reach of land where the sound shuts
+  // the ice on water tile i by its own look: a lake's from the frost, the sea's within reach of land where the sound shuts
   const near = look && look.some((c: number) => Season.seaOf(c)) ? M_sim_walking.seaNear(w) : null;
-  const iceOf = (i: number, rows: Uint8Array) => {
-    const c = rows[(i / COLS) | 0];
+  const iceOf = (i: number, looks: Uint8Array) => {
+    const c = looks[i];
     return ocean[i] ? (near && near[i] === 1 ? Season.seaOf(c) : 0) : Season.lakeOf(c);
   };
   // the contour of the coast and the seam where two biomes meet, in map units: at least most of a texel wide, blended over half a texel
@@ -210,7 +210,7 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
         let r = tr[i],
           g = tg[i],
           b = tb[i];
-        const m = look && Season.MIX[Season.tintOf(look[(i / COLS) | 0])][bt];
+        const m = look && Season.MIX[Season.tintOf(look[i])][bt];
         if (m) {
           r += (m[0] - r) * m[3];
           g += (m[1] - g) * m[3];
@@ -254,7 +254,7 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
       if (w.dev && w.dev[i]) continue; // farmland and yards are drawn by the settlement layer
       if (hx[i] < x0 - M - R || hx[i] > x1 + M + R || hy[i] < y0 - M - R || hy[i] > y1 + M + R) continue;
       const rnd = mulberry32((seed * 31 + i * 2654435761) >>> 0),
-        tint = look ? Season.tintOf(look[row]) : 0;
+        tint = look ? Season.tintOf(look[i]) : 0;
       const spot = (rr: number) => {
         const a = rnd() * Math.PI * 2,
           d = Math.sqrt(rnd()) * rr * R;

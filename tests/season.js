@@ -1,6 +1,6 @@
 // @suite fast
-// Seasons on the map (VB-083; draw/season): a band's look from its state and its normal dates, the north turning before the south, no snow in a
-// winter that has none, and a chunk baked in each look: the land tinted and under snow, a lake iced, pine staying green, the summer's
+// Seasons on the map (VB-083; draw/season): a tile's look from its state and its normal dates, a colder tile turning before a warmer, no snow
+// in a winter that has none, and a chunk baked in each look: the land tinted and under snow, a lake iced, pine staying green, the summer's
 // paint unchanged when no look is given.
 const VB = require('../src/load.js'),
   S = VB['draw/season'],
@@ -17,12 +17,17 @@ const check = (ok, m) => {
 };
 const { TINT, ICE } = S;
 
-// 1. One band through a winter on the middle world's middle band, at its normal dates (sim/climate datesOf, warmth 0).
+// 1. One tile through a winter on the middle world, at its normal dates (sim/climate datesOf, warmth 0).
+const normalAt = (lat) => {
+  const d = C.datesOf(lat, 0);
+  return { frost: d.frost, open: d.open, shuts: d.soundShut !== null };
+};
 const LAT = 59,
   N = C.datesOf(LAT, 0),
+  NL = normalAt(LAT),
   at = (k) => (2 * SEASON_DAYS + k) * DAY + 4; // k days after autumn day 1, year 1
 const look = (state, t) => {
-  const c = S.bandLook(state, LAT, t);
+  const c = S.tileLook(state, NL, t);
   return [S.tintOf(c), S.lakeOf(c), S.seaOf(c)];
 };
 const same = (a, b) => a.join() === b.join();
@@ -51,14 +56,14 @@ check(same(look('open', at(N.open)), [TINT.spring, 0, 0]), 'open water, fresh gr
 check(same(look('open', at(N.open + S.TURN.spring + 1)), [TINT.summer, 0, 0]), 'summer after the fresh green');
 // the south of the southern world, where the sound does not shut: a thaw breaks up the lakes alone
 check(
-  C.datesOf(57.5, 0).soundShut === null && S.seaOf(S.bandLook('thaw', 57.5, at(26))) === 0,
+  C.datesOf(57.5, 0).soundShut === null && S.seaOf(S.tileLook('thaw', normalAt(57.5), at(26))) === 0,
   'no sea ice at a thaw where the sound does not shut',
 );
-// a band whose normal winter has no frost: never snow, never ice; the broadleaf bare in winter by the calendar
+// a tile whose normal winter has no frost: never snow, never ice; the broadleaf bare in winter by the calendar
 let snowy = 0,
   iced = 0;
 for (let d = 0; d < YEAR_DAYS; d++) {
-  const c = S.bandLook('open', 55, d * DAY + 12);
+  const c = S.tileLook('open', normalAt(55), d * DAY + 12);
   if (S.tintOf(c) === TINT.snow) snowy++;
   if (S.lakeOf(c) || S.seaOf(c)) iced++;
 }
@@ -66,24 +71,31 @@ check(
   C.datesOf(55, 0).frost === null && snowy === 0 && iced === 0,
   `no snow or ice in a winter with no frost (${snowy}, ${iced})`,
 );
-check(S.tintOf(S.bandLook('open', 55, at(SEASON_DAYS + 5))) === TINT.bare, 'bare broadleaf in a winter with no snow');
+check(S.tintOf(S.tileLook('open', normalAt(55), at(SEASON_DAYS + 5))) === TINT.bare, 'bare broadleaf in a winter with no snow');
 
-// 2. The bands of a northern world through a winter, its states as the dates fall: the north's leaves turn, and its snow lies, first.
-const st = { w: { ROWS: 200, lat: C.CLIMATE.worlds.northern }, t: at(0), climate: null };
+// 2. A world whose top row is three degrees colder than the rest, through a winter as the dates fall: the cold row's leaves turn, and its
+// snow lies, first.
+const cw = tinyWorld(['......', '......', '......', '......']);
+for (let i = 0; i < cw.COLS; i++) {
+  cw.tJan[i] -= 3;
+  cw.tJul[i] -= 3;
+}
+const st = { w: cw, t: at(0), climate: null };
 C.reckon(st, 1, 0);
-const firstOf = (tint) =>
-  st.climate.bands.map((b, k) => {
-    for (let h = at(0); h < at(36); h += 6) {
-      let state = 'open';
-      for (const d of C.DATES) if (b.dates[d] !== null && b.dates[d] <= h) state = d;
-      if (S.tintOf(S.bandLook(state, C.bandLat(st.w, k), h)) === tint) return h;
-    }
-    return Infinity;
-  });
-const turn = firstOf(TINT.autumn),
-  snow = firstOf(TINT.snow);
-check(turn[0] < turn[2] && snow[0] < snow[2], `the north turns before the south: autumn ${turn}, snow ${snow}`);
-check(S.looks(null).length === C.CLIMATE.bands && S.looks(st).length === C.CLIMATE.bands, 'a look a band');
+const firstOf = (tint, i) => {
+  for (let h = at(0); h < at(36); h += 6) {
+    st.climate.day = Math.floor((h - 4) / DAY) - 2 * SEASON_DAYS;
+    st.t = h;
+    if (S.tintOf(S.tileLooks(st)[i]) === tint) return h;
+  }
+  return Infinity;
+};
+const cold = 0,
+  warm = 3 * cw.COLS;
+const turn = [firstOf(TINT.autumn, cold), firstOf(TINT.autumn, warm)],
+  snow = [firstOf(TINT.snow, cold), firstOf(TINT.snow, warm)];
+check(turn[0] < turn[1] && snow[0] < snow[1], `the cold row turns before the rest: autumn ${turn}, snow ${snow}`);
+check(S.tileLooks(st).length === cw.N, 'a look a tile');
 
 // 3. A chunk baked in each look on a tiny world: meadow, broadleaf, pine and a lake.
 const w = tinyWorld(['..FFPP..', '..FFPP..', '..oooo..', '..oooo..', '........']);
@@ -91,7 +103,7 @@ const P = VB['draw/paint'].paint(w),
   Bake = VB['draw/bake'];
 const bake = (code) => {
   const img = { data: new Uint8ClampedArray(Bake.TEX * Bake.TEX * 4) };
-  const rows = code === null ? null : S.rowLooks(w, new Array(C.CLIMATE.bands).fill(code));
+  const rows = code === null ? null : new Uint8Array(w.N).fill(code);
   for (const _ of Bake.bakeChunk(w, P, 0, 0, 0, img, rows));
   return img.data;
 };
@@ -128,20 +140,20 @@ check(
   `ice that bears and ice that does not told apart (${bears}, ${weak})`,
 );
 
-// 4. The archipelago editor's look at a start date, with no run (normalLooks): each band at the state its normal dates have brought.
+// 4. The archipelago editor's look at a start date, with no run (normalLooks): each tile at the state its normal dates have brought.
 {
-  const w = { ROWS: 130, COLS: 180 }, // the middle world's latitude (sim/climate latOf), a small map's rows
-    dates = (b) => C.datesOf(C.bandLat(w, b), 0),
-    looksAt = (doy) => S.normalLooks(w, doy * DAY + 6),
+  const w = tinyWorld(['......', '......', '......']);
+  const looksAt = (doy) => S.normalLooks(w, doy * DAY + 6),
     snowy = (doy) => looksAt(doy).filter((c) => S.tintOf(c) === TINT.snow).length,
     winterII = 3 * SEASON_DAYS + 4,
     summerII = SEASON_DAYS + 4;
-  check(looksAt(winterII).length === C.CLIMATE.bands, 'a look for every band');
-  const want = Array.from({ length: C.CLIMATE.bands }, (_, b) => {
-    const d = dates(b),
-      k = winterII - 2 * SEASON_DAYS;
-    return d.frost !== null && d.frost <= k && (d.thaw === null || d.thaw > k);
-  }).filter(Boolean).length;
+  check(looksAt(winterII).length === w.N, 'a look for every tile');
+  const k = winterII - 2 * SEASON_DAYS,
+    want = Array.from({ length: w.N }, (_, i) => {
+      const d = C.normalDates(w, i),
+        s = C.normalState(w, i, k);
+      return d.frost !== null && s !== 'open' && s !== 'thaw';
+    }).filter(Boolean).length;
   check(snowy(winterII) === want, `snow at winter II where a normal winter has it (${snowy(winterII)} of ${want})`);
   check(snowy(summerII) === 0, 'no snow in summer');
   check(

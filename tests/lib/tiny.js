@@ -203,13 +203,13 @@ function tinyState(w, villages, opt = {}) {
   if (!opt.winter) openGround(st);
   return opt.still ? still(st) : st; // opt.still: a still world (below)
 }
-// Open ground (VB-808): every band of the climate in its summer state and no date due before the autumn's reckoning, for a test of a
+// Open ground (VB-808): every tile of the climate in its summer state and no date due before the autumn's reckoning (its winter run to
+// its last day, when the water is open everywhere), for a test of a
 // local mechanism whose hours were set on summer ground (a run starts on spring day 1, under the last of the winter's snow and ice). The
 // winter's ground is tests/winter.js's; tinyState opens it unless given {winter: true}.
 function openGround(st) {
   if (!st.climate) return st;
-  for (const b of st.climate.bands) b.state = 'open';
-  st.climate.due.length = 0;
+  st.climate.day = VB['sim/rules'].YEAR_DAYS - 1; // a test's write
   if (st.w.ground) VB['sim/climate'].layGround(st);
   return st;
 }

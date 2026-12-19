@@ -12,7 +12,7 @@ import { refreshRoutes, costChanged } from './routes.ts';
 import { fadeWear } from './paths.ts';
 import { trustOf } from './ownership.ts';
 import { log, startFold, foldHistory, commanded, unplanned } from './records.ts';
-import { reckon as reckonWinter, fallDue as climateDue, layGround } from './climate.ts';
+import { reckon as reckonWinter, fallDue as climateDue, layGround, dateDue } from './climate.ts';
 import { refreshHoursStep, ROW_STEPS, WINTER_AT, winterDay, winterStep } from './villagehours.ts';
 import { seasonBegins, frostDay, frostSeen, winterAhead } from './weather.ts';
 import { SOCIAL } from './ties.ts';
@@ -137,15 +137,15 @@ const CALENDAR: Entry[] = [
     every: 'season',
     when: (st: State, c: Cal) => c.season === AUTUMN,
     owner: 'sim/climate',
-    note: "the winter's dates reckoned for each band, from the curve and the winter's warmth (drawn ahead)",
+    note: "the winter reckoned, in its warmth (drawn ahead): each tile's dates follow from its curve",
     run: (st: State, c: Cal) => reckonWinter(st, c.year, winterAhead(st)),
   },
   {
     every: 'day',
     at: { hour: 4 }, // sim/climate's DATE_HOUR: when nobody is out (VB-808)
-    when: (st: State) => !!st.climate && st.climate.due.length > 0 && st.climate.due[0].at <= st.t,
+    when: (st: State) => dateDue(st, st.t),
     owner: 'sim/climate',
-    note: "a winter's date falls due: its band's state, and a line",
+    note: "a day of the winter's dates falls due: the tiles its dates fall on, and a line for each date's first fall",
     run: (st: State) => climateDue(st, st.t),
   },
   // ---- each hour, at its first step ----

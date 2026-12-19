@@ -2,9 +2,9 @@
 import type { World } from '../types.ts';
 import * as M_draw_season from './season.ts';
 import type { hexLocator } from '../world/grid.ts';
-// A draw level (draw/bake LV[l]); the rows' looks (draw/season rowLooks), or none; the layers of a paint: [times the width, colour by stage].
+// A draw level (draw/bake LV[l]); the tiles' looks (draw/season tileLooks), or none; the layers of a paint: [times the width, colour by stage].
 type Level = { size: number; scale: number };
-type RowLooks = Uint8Array | null;
+type TileLooks = Uint8Array | null;
 type Layers = readonly (readonly [number, readonly (string | null)[]])[];
 //   fields
 // ===== Worn paths on the map (VB-094). The simulation counts and fades the wear (sim/paths); this module only reads w.worn. =====
@@ -289,8 +289,8 @@ function segments(w: World, i: number) {
   return out;
 }
 // The trail curves of one chunk at level l (lv: draw/bake LV[l]), and its worn fields and meadows.
-// look: the rows' season looks (draw/season rowLooks), or none: the ways of a row under snow go in `snowy`, drawn as trodden snow.
-function chunkSegments(w: World, lv: Level, cx: number, cy: number, l: number, look: RowLooks = null) {
+// look: the tiles' season looks (draw/season tileLooks), or none: the ways of a tile under snow go in `snowy`, drawn as trodden snow.
+function chunkSegments(w: World, lv: Level, cx: number, cy: number, l: number, look: TileLooks = null) {
   const { R, HW, AP, COLS, ROWS } = w,
     x0 = cx * lv.size,
     y0 = cy * lv.size,
@@ -311,7 +311,7 @@ function chunkSegments(w: World, lv: Level, cx: number, cy: number, l: number, l
       const i = row * COLS + col;
       if (!(w.worn[i] && LOOK.level[w.worn[i]] >= l) && !(w.dev && w.dev[i] === 2)) continue;
       if (w.dev && w.dev[i] === 1) sown.push(i);
-      const into = look && tintOf(look[row]) === SNOW ? snowy : segs;
+      const into = look && tintOf(look[i]) === SNOW ? snowy : segs;
       for (const g of segments(w, i)) if (LOOK.level[g[7]] >= l) into.push(g);
     }
   return { segs, snowy, sown };
@@ -354,7 +354,7 @@ function drawChunk(
   cx: number,
   cy: number,
   l: number,
-  look: RowLooks = null,
+  look: TileLooks = null,
 ) {
   if (!w.worn) return;
   const { segs, snowy } = chunkSegments(w, lv, cx, cy, l, look);
@@ -378,7 +378,7 @@ function drawOver(
   cy: number,
   l: number,
   make: () => HTMLCanvasElement,
-  look: RowLooks = null,
+  look: TileLooks = null,
 ): HTMLCanvasElement | null {
   if (!w.worn) return null;
   const { segs, snowy, sown } = chunkSegments(w, lv, cx, cy, l, look);

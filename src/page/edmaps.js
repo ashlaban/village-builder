@@ -784,7 +784,8 @@ function drawTemps() {
     steps
       .map((t) => bandKeyRow('rock', toHex(rampColour(TEMP_RAMP, (t - lo) / (hi - lo))), `<b>${deg(t)}\u00b0</b>`))
       .join('') +
-    `</ul><p>The climate's normal: ${VB['sim/climate'].CLIMATE.bands} bands north to south, colder up high. Label: the winter mean, then the summer mean.</p>`;
+    "</ul><p>The climate's normal, a tile at a time: colder to the north and up high, milder in winter and cooler in summer " +
+    'by the open sea. Label: the winter mean, then the summer mean.</p>';
 }
 const deg = (t) => `${Math.round(t)}`.replace('-', '−');
 // a temperature label: "<winter mean>° <winter icon> / <summer mean>° <summer icon>" (Kim, 17 Dec 2026)

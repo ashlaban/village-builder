@@ -47,7 +47,7 @@ function recolour(wd, tiles) {
 }
 const dropPaint = (wd) => paints.delete(wd);
 // out, if given, gets out.way: the chunk's ways over its fields and meadows, a canvas of their own (draw/paths drawOver), or null.
-// A chunk is painted in the season's look its bands show (seasonLookOf): read when the job starts, the job painted again if a band turns
+// A chunk is painted in the season's look its tiles show (seasonLookOf): read when the job starts, the job painted again if a tile turns
 // meanwhile (staleChunk).
 function* chunkJob(wd, l, cx, cy, canvas, out) {
   const ctx = canvas.getContext('2d'),
@@ -62,46 +62,49 @@ function* chunkJob(wd, l, cx, cy, canvas, out) {
   yield 1;
   Bake.decorateChunk(wd, ctx, l, cx, cy, SPR || (SPR = landSprites()), look);
 }
-// ---- the season on the map (VB-083; draw/season): the land's tint, snow and ice, a band of rows at a time ----
-// The page shows each band in a look (seasonShown, draw/season's codes) and paints its chunks in it. When the run's look of a band
-// differs (a date has fallen, or the leaves turn), one band a frame takes its new look: the chunks over its rows are marked stale and
-// painted again within the frame budget, shown until then, as the tree stages' are (refreshTrees); its fields, meadows and roofs take
-// their snow at once. It reads st.climate and st.t and writes nothing to the run (Rules for cost 7). A world swapped in starts from
-// summer's look, the look its overview was painted in (page/loader paintOverview paints before the swap).
+// ---- the season on the map (VB-083; draw/season): the land's tint, snow and ice, a tile at a time ----
+// The page shows each tile in a look (seasonShown, draw/season's codes) and paints its chunks in it. The looks are worked out again when
+// the day or the winter's day changes (seasonKey); the chunks over the tiles whose look changed are marked stale and painted again within
+// the frame budget, shown until then, as the tree stages' are (refreshTrees); fields, meadows and roofs take their snow at once. It reads
+// st.climate and st.t and writes nothing to the run (Rules for cost 7). A world swapped in starts from summer's look, the look its
+// overview was painted in (page/loader paintOverview paints before the swap).
 let seasonShown = null,
-  seasonRows = null,
-  seasonFor = null;
-const seasonLookOf = (wd) => (wd === w && seasonFor === w ? seasonRows : null);
-// Whether snow lies, as shown, on tile i's band (fields, meadows and roofs: page/settlement).
-const snowShown = (i) =>
-  seasonFor === w && !!seasonRows && Season.tintOf(seasonRows[(i / w.COLS) | 0]) === Season.TINT.snow;
+  seasonFor = null,
+  seasonKey = null;
+const seasonLookOf = (wd) => (wd === w && seasonFor === w ? seasonShown : null);
+// Whether snow lies, as shown, on tile i (fields, meadows and roofs: page/settlement).
+const snowShown = (i) => seasonFor === w && !!seasonShown && Season.tintOf(seasonShown[i]) === Season.TINT.snow;
 function refreshSeason() {
   if (!w) return;
+  // the archipelago editor's world: each tile as a normal winter has it at the start date chosen (page/editor edStartT), placed or not
+  const at = edStartT(),
+    t = at === null ? (st ? st.t : 0) : at,
+    cl = at === null && st ? st.climate : null, // drawn-allow: the day fallen keys the redraw only
+    key = `${Math.floor(t / VB['sim/rules'].DAY)}:${cl ? `${cl.year}.${cl.day}` : at}`;
+  if (seasonFor === w && seasonKey === key) return;
   if (seasonFor !== w) {
     seasonFor = w;
-    seasonShown = new Array(Season.looks(null).length).fill(0);
-    seasonRows = null;
+    seasonShown = null;
   }
-  // the archipelago editor's world: each band as a normal winter has it at the start date chosen (page/editor edStartT), placed or not
-  const at = edStartT(),
-    now = at === null ? Season.looks(st) : Season.normalLooks(w, at);
-  const b = now.findIndex((c, k) => c !== seasonShown[k]);
-  if (b < 0) return;
-  seasonShown[b] = now[b];
-  seasonRows = seasonShown.some((c) => c) ? Season.rowLooks(w, seasonShown) : null;
-  const B = Season.looks(null).length,
-    lo = Math.ceil((b * w.ROWS) / B),
-    hi = Math.ceil(((b + 1) * w.ROWS) / B) - 1,
-    reach = 36 + 2 * w.R,
-    rect = [0, w.hy[lo * w.COLS] - reach, w.W, w.hy[hi * w.COLS] + reach];
-  for (const l of [0, 1, 2]) {
-    const [x0, y0, x1, y1] = rangeIn(l, rect);
-    for (let cy = y0; cy <= y1; cy++)
-      for (let cx = x0; cx <= x1; cx++) {
-        staleChunk(ckey(l, cx, cy));
-        const o = l === 2 && overOf(cx, cy);
-        if (o) o.stale = true;
-      }
+  seasonKey = key;
+  const now = at !== null ? Season.normalLooks(w, at) : st && st.w === w ? Season.tileLooks(st) : null;
+  if (!now) return;
+  const was = seasonShown,
+    changed = [];
+  for (let i = 0; i < w.N; i++) if ((was ? was[i] : 0) !== now[i]) changed.push(i);
+  if (!changed.length) return;
+  seasonShown = now;
+  const stale = new Set(),
+    reach = 36 + 2 * w.R;
+  for (const i of changed)
+    for (const l of [0, 1, 2]) {
+      const [x0, y0, x1, y1] = rangeIn(l, [w.hx[i] - reach, w.hy[i] - reach, w.hx[i] + reach, w.hy[i] + reach]);
+      for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) stale.add(ckey(l, cx, cy));
+    }
+  for (const k of stale) {
+    staleChunk(k);
+    const o = Math.floor(k / 1e6) === 2 && overOf(k % 1000, Math.floor((k % 1e6) / 1000));
+    if (o) o.stale = true;
   }
   for (const o of roofSprites) roofLook(o);
 }

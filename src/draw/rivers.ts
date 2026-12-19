@@ -17,8 +17,8 @@ type Line = Point[] & { tile: number; spring: boolean; trib: boolean };
 // A chunk's draw level (draw/bake LV).
 type Level = { size: number; scale: number };
 type Ctx = CanvasRenderingContext2D;
-// The rows' season looks (draw/season rowLooks), or none.
-type RowLooks = Uint8Array | null;
+// The tiles' season looks (draw/season tileLooks), or none.
+type TileLooks = Uint8Array | null;
 
 // ---- drawing: each river tile holds a line from the joint upstream, past a bend near its centre, to the joint downstream ----
 // Width of the river through tile i, in map units: a brook at its source, at most three quarters of a hex wide.
@@ -291,8 +291,8 @@ const shown = (w: World, i: number, full: boolean) => (full || w.river[i] >= KIN
 // Paints the rivers of one map chunk onto ctx, over the baked land and under the decorations. lv: draw/bake LV[level]; full: level 0,
 // the only level that draws brooks.
 // The paint only takes where the chunk already holds land (or the foam along a shore), so a river ends at the painted coastline.
-// look: the rows' season looks (draw/season rowLooks), or none: a river is iced as a lake is, by its tile's row (VB-083).
-function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, full: boolean, look: RowLooks = null) {
+// look: the tiles' season looks (draw/season tileLooks), or none: a river is iced as a lake is, by its tile's look (VB-083).
+function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, full: boolean, look: TileLooks = null) {
   const { R, HW, AP, COLS, ROWS } = w,
     sc = lv.scale,
     x0 = cx * lv.size,
@@ -305,11 +305,11 @@ function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, full: 
   const c0 = Math.max(0, Math.floor((x0 - M - AP) / HW)),
     c1 = Math.min(COLS - 1, Math.ceil((x1 + M - AP) / HW));
   const all: Line[] = [],
-    ice: number[] = []; // the ice of each line, by its tile's row
+    ice: number[] = []; // the ice of each line, by its tile's look
   for (let row = r0; row <= r1; row++)
     for (let col = c0; col <= c1; col++) {
       const ls = shown(w, row * COLS + col, full),
-        k = look ? M_draw_season.lakeOf(look[row]) : 0;
+        k = look ? M_draw_season.lakeOf(look[row * COLS + col]) : 0;
       for (const pts of ls) {
         all.push(pts);
         ice.push(k);
