@@ -51,4 +51,33 @@ function landmarks(w: Pick<World, 'landmark'>) {
   return out;
 }
 
-export { LANDMARK, LANDMARKS, kindAt, nameOf, setLandmark, landmarks };
+// @tunable BONUS: what a landmark gives (design.md section 17, Natural landmarks; Kim 19 Dec 2026: mild, a bonus to plan around, a
+// trade-off; Proposed). A giant oak: a gathering trip on the oak's tile or within `forageRing` steps of it brings home `forage` times as
+// much (acorns and the nuts and mushrooms of the old oak's shade), and its tile is gathering ground though it be grass; a talk held within
+// `talkRing` steps of it (a green by the oak, a meeting under it) grows the pair's tie `talk` times as much.
+const BONUS = { forage: 1.5, forageRing: 1, talk: 1.5, talkRing: 2 };
+// Whether a landmark of kind k stands on tile i or within r steps of it (r at most 2: the tile, its ring, the ring beyond).
+function near(w: Pick<World, 'landmark' | 'nb'>, i: number, k: number, r: number) {
+  if (!w.landmark || i < 0) return false;
+  if (w.landmark[i] === k) return true;
+  if (r < 1) return false;
+  for (let d = 0; d < 6; d++) {
+    const n = w.nb[i * 6 + d];
+    if (n < 0) continue;
+    if (w.landmark[n] === k) return true;
+    if (r < 2) continue;
+    for (let e = 0; e < 6; e++) {
+      const m = w.nb[n * 6 + e];
+      if (m >= 0 && w.landmark[m] === k) return true;
+    }
+  }
+  return false;
+}
+// A gathering trip's take on tile i, as a share of an ordinary one: BONUS.forage by a giant oak, else 1.
+const forageBonus = (w: Pick<World, 'landmark' | 'nb'>, i: number) =>
+  near(w, i, LANDMARK.OAK, BONUS.forageRing) ? BONUS.forage : 1;
+// A talk's tie on tile i, as a share of an ordinary one: BONUS.talk by a giant oak, else 1.
+const talkBonus = (w: Pick<World, 'landmark' | 'nb'>, i: number) =>
+  near(w, i, LANDMARK.OAK, BONUS.talkRing) ? BONUS.talk : 1;
+
+export { LANDMARK, LANDMARKS, BONUS, kindAt, nameOf, setLandmark, landmarks, near, forageBonus, talkBonus };

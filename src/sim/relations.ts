@@ -13,6 +13,8 @@ import { next as rnd } from './rng.ts';
 import { personEvent, fullName, spouseOf, settlementIdOf, age } from './records.ts';
 import * as Ties from './ties.ts';
 import { SOCIAL } from './ties.ts';
+import { talkBonus } from '../world/landmarks.ts';
+import { hexAt } from '../world/grid.ts';
 import * as Traits from './traits.ts';
 import { partners, atHome } from './encounters.ts';
 import type { Near } from './encounters.ts';
@@ -453,6 +455,9 @@ function talkHour(st: State, h: number, near: Near) {
 //   with one it held at SOCIAL.friend or above, as the talk's band check read it; absent before one)} or null; the latest talk, for the
 //   bubble, and talked with a friend for its mood (sim/mood, VB-062)
 const told = { a: -1, b: -1, fresh: false };
+// A talk's tie as a share of an ordinary one: the larger of the two pawns' tiles' (world/landmarks talkBonus: by a giant oak).
+const talkTile = (st: State, a: Agent, b: Agent) =>
+  Math.max(talkBonus(st.w, hexAt(st.w, a.x, a.y)), talkBonus(st.w, hexAt(st.w, b.x, b.y)));
 function talk(st: State, a: Agent, b: Agent) {
   const i = a.id,
     j = b.id,
@@ -465,8 +470,9 @@ function talk(st: State, a: Agent, b: Agent) {
   const at = st.t + rnd(st.rng.talk) * T.bubbleHours,
     until = at + T.bubbleHours;
   told.fresh = !st.pawns[i].ties.has(j); // a new contact (VB-296: sim/occasions counts those at a gathering)
-  addTie(st, i, j, TIES.talk); // grow's, with the opinions its band checks read kept for the talk's friend (VB-062)
-  addTie(st, j, i, TIES.talk);
+  const tie = TIES.talk * talkTile(st, a, b); // more by a giant oak (world/landmarks BONUS.talk)
+  addTie(st, i, j, tie); // grow's, with the opinions its band checks read kept for the talk's friend (VB-062)
+  addTie(st, j, i, tie);
   const oi = touch(st, i, j),
     oj = touch(st, j, i);
   if (kind === 'crossWords') quarrelMaybe(st, i, j);
