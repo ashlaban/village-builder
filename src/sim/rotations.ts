@@ -11,6 +11,7 @@ import * as Stores from './stores.ts';
 import { dailyNeed } from './hunger.ts';
 import { isOpen, underCrop } from './landyear.ts';
 import { sowSpan } from './windows.ts';
+import { ripensOn } from './weather.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -61,6 +62,11 @@ function rotationOf(st: State, hh: Household) {
 // Has household hh crop k: a field's seed of it in store, or a field of its farm f bearing it now (its seed is in the ground).
 const hasCrop = (st: State, f: Farmstead, hh: Household, k: string) =>
   Stores.grainOf(hh, k) >= (CROPS[k].seed ?? Infinity) || f.fields.some((fd: Field) => fd.crop === k && underCrop(fd));
+// The first crop of rotation `key` that would not ripen on one of farm f's fields (sim/weather ripensOn; Kim, 19 Dec 2026: a head
+// refuses a crop that will not ripen on its land), or undefined: a rotation the heads' own rules pass over. The verbs take it (the
+// player is warned, not refused: Kim, 19 Dec 2026; fieldView's `cold`).
+const unripe = (st: State, f: Farmstead, key: string) =>
+  ROTATIONS[key].courses.find((k) => f.fields.some((fd: Field) => !ripensOn(st.w, fd.tile, k)));
 // Has it every crop of rotation `key` (design.md, The rotation, Seed bounds them).
 const hasSeed = (st: State, f: Farmstead, hh: Household, key: string) =>
   ROTATIONS[key].courses.every((k) => CROPS[k].fallow || hasCrop(st, f, hh, k));
@@ -87,7 +93,7 @@ function fallback(st: State, f: Farmstead, hh: Household, from: string, short: s
   let best = null,
     bs = -1;
   for (const key in ROTATIONS) {
-    if (ROTATIONS[key].courses.includes(short) || !hasSeed(st, f, hh, key)) continue;
+    if (ROTATIONS[key].courses.includes(short) || !hasSeed(st, f, hh, key) || unripe(st, f, key)) continue;
     const R = ROTATIONS[key].courses;
     let s = R.some((k) => CROPS[k].fallow) ? 1 : 0;
     for (const k of R) if (!CROPS[k].fallow && was.includes(k)) s += 2;
@@ -124,7 +130,7 @@ type Head = { skill: number; pawn: number };
 // carries it out (sim/plans issues it, source 'pawn'; VB-355), or null: no change, or its head chose the rotation to keep (rotationBy).
 // By the head's foresight (VB-351; `head` {skill, pawn}, sim/plans' headSkill; null: an ordinary head): a poor head keeps the rotation it
 // took over; an ordinary one takes the village's usual one; a good one holding seed of a crop besides barley chooses its own at the
-// year's turn (bestRotation). Each falls back when short of a crop's seed at its sowing.
+// year's turn (bestRotation). Each falls back when short of a crop's seed at its sowing, or when a crop will not ripen on its land.
 function rotationChoice(st: State, f: Farmstead, hh: Household, c: Cal, head: Head | null = null) {
   if (!f.fields.length || f.rotationBy === hh.id) return null;
   const from = f.fields[0].rotation,
@@ -135,9 +141,12 @@ function rotationChoice(st: State, f: Farmstead, hh: Household, c: Cal, head: He
   let to = null,
     short = null;
   if (own && head && c.season === TURN[0] && c.sday === TURN[1]) to = bestRotation(st, f, hh, head, from);
-  else if (!own && tier !== 'poor' && usual !== from && hasSeed(st, f, hh, usual)) to = usual;
+  else if (!own && tier !== 'poor' && usual !== from && hasSeed(st, f, hh, usual) && !unripe(st, f, usual)) to = usual;
   if (to === from) to = null;
   if (to === null && (short = shortOf(f, hh, c)) !== null) to = fallback(st, f, hh, from, short);
+  // a rotation with a crop that will not ripen on the farm's land is left for one that does (Kim, 19 Dec 2026), whatever the foresight
+  const cold = to === null ? unripe(st, f, from) : undefined;
+  if (cold) to = fallback(st, f, hh, from, cold);
   return to === null || waitsFor(f, to) ? null : { to, short };
 }
 // ---- the head's foresight (VB-351; design.md, How the head chooses what to sow): what a poor, an ordinary and a good head choose. Skill
@@ -217,7 +226,7 @@ function bestRotation(st: State, f: Farmstead, hh: Household, head: Head, from: 
   let best = from,
     bw = held * (1 + SOWING.gain);
   for (const key in ROTATIONS) {
-    if (key === from || !hasSeed(st, f, hh, key)) continue;
+    if (key === from || !hasSeed(st, f, hh, key) || unripe(st, f, key)) continue;
     const w = rotationWorth(st, f, hh, key, bias, need);
     if (w > bw) {
       best = key;
@@ -247,7 +256,11 @@ function fieldsChoice(st: State, f: Farmstead, hh: Household, c: Cal, head: Head
   if (tier === 'poor') {
     if (!hungryYear(st, hh, c)) return null;
     const fd = f.fields.find((q) => free(q) && CROPS[q.crop].fallow && q.rest === undefined);
-    const k = fd && SEEDED.find((x) => inWindow(x, c) && Stores.grainOf(hh, x) >= (CROPS[x].seed ?? Infinity));
+    const k =
+      fd &&
+      SEEDED.find(
+        (x) => inWindow(x, c) && Stores.grainOf(hh, x) >= (CROPS[x].seed ?? Infinity) && ripensOn(st.w, fd.tile, x),
+      );
     return k ? { verb: 'sowOutOfTurn' as const, args: { tile: fd.tile, crop: k } } : null;
   }
   let crop: Field | null = null,
@@ -274,7 +287,13 @@ function failedChoice(st: State, f: Farmstead, hh: Household, c: Cal) {
   const F = f.failed;
   if (!F || F.year !== c.year - 1) return null;
   const R = ROTATIONS[f.fields[0].rotation].courses,
-    k = R.find((x) => x !== F.crop && inWindow(x, c) && Stores.grainOf(hh, x) >= (CROPS[x].seed ?? Infinity));
+    k = R.find(
+      (x) =>
+        x !== F.crop &&
+        inWindow(x, c) &&
+        Stores.grainOf(hh, x) >= (CROPS[x].seed ?? Infinity) &&
+        f.fields.every((q: Field) => ripensOn(st.w, q.tile, x)),
+    );
   if (!k || f.fields.some((fd: Field) => fd.turn && fd.crop === k)) return null;
   const fd =
     f.fields.find((q) => free(q) && q.crop === F.crop) || f.fields.find((q) => free(q) && CROPS[q.crop].fallow);
@@ -368,9 +387,17 @@ function fieldView(st: State, tile: number) {
           label: ROTATIONS[key].label,
           courses: [...ROTATIONS[key].courses],
           why: rotationWhy(st, f, hh, key),
+          cold: unripe(st, f, key) ?? null, // a crop of it that would not ripen here: the player is warned (Kim, 19 Dec 2026)
         }))
       : [],
-    crops: hh ? Object.keys(CROPS).map((k) => ({ crop: k, why: turnWhy(st, f, hh, tile, k, c) })) : [],
+    // each crop out of turn: why it cannot be chosen, and `cold`, whether it would not ripen on this field (a warning, Kim 19 Dec 2026)
+    crops: hh
+      ? Object.keys(CROPS).map((k) => ({
+          crop: k,
+          why: turnWhy(st, f, hh, tile, k, c),
+          cold: !ripensOn(st.w, tile, k),
+        }))
+      : [],
   };
 }
 // The village's usual rotation, a step of its autumn meeting (sim/meetings): the one most of its occupied farms hold; a tie keeps the
