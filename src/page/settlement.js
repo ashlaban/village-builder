@@ -83,7 +83,9 @@ const labelSigOf = () =>
         ? `${v.name}@${v.center}${v.green ? 'g' : ''}:${v.farmsteads.length}`
         : v.farmsteads.map((id) => st.farmsteads[id].name).join('|'),
     )
-    .join('/');
+    .join('/') +
+  '#' +
+  VB['world/landmarks'].landmarks(w).join(','); // the landmarks (the editor's brush changes them)
 function buildLabels(wd) {
   for (const t of L.labels.removeChildren()) t.destroy();
   labels = [];
@@ -143,6 +145,9 @@ function buildLabels(wd) {
         mkLabel(f.name, wd.hx[f.house], wd.hy[f.house] - wd.R * 1.5, 24, { farm: f.id });
       }
   }
+  // each natural landmark's name over its figure (world/landmarks), smaller than a farm's
+  const Marks = VB['world/landmarks'];
+  for (const t of Marks.landmarks(wd)) mkLabel(Marks.nameOf(wd, t), wd.hx[t], wd.hy[t] - wd.R * 1.35, 22, { mark: t });
 }
 // A cottage in building, by stage: foundation stones, the log walls rising, then the turf roof.
 function cottageStage(g, x, y, n) {
