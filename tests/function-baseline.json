@@ -6,7 +6,6 @@
  "src/draw/bake.ts:bakeChunk": 153,
  "src/draw/bake.ts:decorateChunk": 109,
  "src/draw/paint.ts:paint": 71,
- "src/gen/rivers.ts:trace": 73,
  "src/gen/geology.ts:lay": 203,
  "src/gen.ts:generate": 352,
  "src/sim/territory.ts:claimOutland": 69,

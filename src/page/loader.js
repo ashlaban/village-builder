@@ -39,10 +39,10 @@ let demo = false,
 // `start`, those where every scenario fits, for the start's picture (page/start; tests/start.js): all of them, since the weather
 // began to place the biomes and the list was chosen again by that fit (VB-342), and again when the villages were laid out anew (VB-402);
 // on the forested island (VB-780) the heirs' two villages fit at four of them, and at all again once houses and fields clear woods
-// (Kim, 16 Dec)
+// (Kim, 16 Dec); 45 no longer since the one drainage (19 Dec 2026)
 const DEMO = {
   seeds: [18, 19, 29, 32, 33, 45, 93, 114, 128],
-  start: [18, 19, 29, 32, 45, 93, 114, 128],
+  start: [18, 19, 29, 32, 93, 114, 128],
   cols: 56,
   rows: 40,
   speed: 3,

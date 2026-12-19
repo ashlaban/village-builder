@@ -41,7 +41,8 @@ check(
 );
 
 // --- stocks
-const st = Sim.seed(world(7), 7, 'founders'),
+// seed 10 (7 until its island had no river after the one drainage, 19 Dec 2026)
+const st = Sim.seed(world(10), 10, 'founders'),
   w = st.w;
 check(w.fish instanceof Float32Array && w.fish.every((x) => x === 1), 'a new world: every stock full');
 const river = w.river.findIndex((x) => x > 0),
@@ -140,14 +141,14 @@ if (f) {
 }
 
 // --- a run: fish are landed in the season, the state keeps its invariants, a save carries the stocks
-const run = Sim.seed(world(7), 7, 'founders');
+const run = Sim.seed(world(10), 10, 'founders');
 Sim.advance(run, 48 * DAY * 1.5);
 let landed = 0;
 for (const hh of run.households) for (const x of hh.totals) if (x.kind === 'catch') landed += x.n;
 check(landed > 0, 'founders at seed 7: no fish landed in a year and a half');
 const bad = checkState(run);
 check(!bad.length, 'invariants: ' + bad.slice(0, 3).join('; '));
-const back = Sim.load(world(7), JSON.parse(JSON.stringify(Sim.save(run))));
+const back = Sim.load(world(10), JSON.parse(JSON.stringify(Sim.save(run))));
 check(
   back.w.fish.every((x, i) => x === run.w.fish[i]) && back.w.fishDay.every((x, i) => x === run.w.fishDay[i]),
   'a save keeps the stocks',
