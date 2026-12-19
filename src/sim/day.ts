@@ -933,6 +933,8 @@ function lastSite(st: State, list: string[] | undefined) {
   }
   return null;
 }
+// The hours a member is given are taken from its lesser tasks at the bar they were reckoned at (its weighed fit, not the fit joined hands
+// lowered in man): else hours counted free under a task are never taken from it, and the member is given them twice.
 function slotIn(st: State, hh: Household, j: Job, c: Cal, force = false) {
   const plan = planOf(st, 'household', hh.id),
     day = plan && plan.day;
@@ -973,7 +975,7 @@ function slotIn(st: State, hh: Household, j: Job, c: Cal, force = false) {
       // goes on among the rest
       let over = day.hours[p.id][at0] - day.free[p.id];
       day.free[p.id] = Math.max(0, -over);
-      const s0 = bar(day.fits[p.id][at0] ?? Infinity);
+      const s0 = bar(fitOf.get(p.id) ?? day.fits[p.id][at0] ?? Infinity);
       for (let i = day.fits[p.id].length - 1; i >= 0 && over > 1e-9; i--) {
         const fi = day.fits[p.id][i];
         if (fi === null || fi <= 0 || fi >= s0 || i === at0) continue;

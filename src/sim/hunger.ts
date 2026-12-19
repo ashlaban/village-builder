@@ -417,14 +417,15 @@ function nightCost(
 
   return [chill(today, winter), 1];
 }
-// @state pawn.soaked: absent, or the chill (0 to 1: today's fire over a normal winter day's at its hearth, sim/climate fireUse) of a
+// @state pawn.soaked: absent, or the chill (0 to 1: this season's fire over a normal winter's at its hearth, sim/climate fireSeason and
+//   fireUse, so a winter wade soaks to the bone whichever day of it; a mild winter's a little less) of a
 //   pawn that waded home through water no ice bore (sim/agents goHome; Kim, 12 Dec 2026: "if you swim home in winter you are cold and need
 //   warmth lest you die from cold"). Each day's reckoning it costs HEALTH.cold times HEALTH.soak times it, until a day in a warm house (no
 //   cold) clears it. Written here only.
 function soak(st: State, p: Pawn) {
   const hid = p.household,
     tile = hid === null ? -1 : hearthTile(st, st.households[hid]),
-    c = chill(fireToday(st, tile), fireUse(st.w, tile)[3]);
+    c = chill(fireSeason(st, tile, cal(st.t).season), fireUse(st.w, tile)[3]);
   if (c > 0) p.soaked = Math.max(p.soaked ?? 0, c);
 }
 // The day's meal of pawn p: `eaten` of its `need` rations, into its hunger log, its hunger and its health.
