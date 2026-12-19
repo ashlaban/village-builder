@@ -317,6 +317,8 @@ export interface World {
   lat: number;
   /** @state src/gen.ts:345 */
   name: string;
+  /** @state src/gen.ts:456 */
+  shape: 'rect' | 'hex';
   /** @state src/gen.ts:347 */
   R: number;
   /** @state src/gen.ts:347 */

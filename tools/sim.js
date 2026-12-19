@@ -1,6 +1,6 @@
 // A command-line view of a run: seeds a scenario, advances it and prints one line per year, then optionally a report.
 // node tools/sim.js --scenario founders --seed 7 --map small --years 10 [--report households|pawns|jobs|customs|events|farms|idle|hours|paths|relations|herds|villages|hunger|perf|counts|land] [--json]
-//   [--pawn ID] [--household ID] [--at Y]      (--at Y stops at year Y, overriding --years; --household N --report plans: its plans)
+//   [--pawn ID] [--household ID] [--at Y] [--shape hex]   (--shape hex: a hexagon map of the size's land; --at Y stops at year Y, overriding --years; --household N --report plans: its plans)
 //   --report waiting                             (VB-633: who waits to marry and why, by 20 years; tools/waiting.js --help)
 //   --report soil [--period year|decade]        (VB-720: dung, tilth and the meadow ratio by farm class and village; tools/soil.js --help)
 //   --report outlook [--village N]               (VB-666: each household's supply outlook beside what came of it; tools/outlook.js --help)
@@ -146,6 +146,7 @@ const lat = opt('lat', null); // VB-807: the world's latitude (57, 59 the middle
 const it = G.generate(seedNum, {
   cols: SIZES[map][0],
   rows: SIZES[map][1],
+  ...(opt('shape', null) === 'hex' ? { shape: 'hex' } : {}), // a hexagon of the size's land (world/grid hexGrid); no save keeps it yet
   ...(lat !== null ? { lat: +lat } : {}),
   ...(map === 'probe' ? { cover: require('../tests/lib/probe.js').OPEN, heightModel: 'noise' } : {}),
 });

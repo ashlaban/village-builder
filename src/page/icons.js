@@ -225,6 +225,7 @@ const ICON = {
     '<path d="M4 9V4h5M20 15v5h-5M15 4h5v5M9 20H4v-5M4 4l5 5M20 20l-5-5M20 4l-5 5M4 20l5-5"/>',
     ICON_STROKE,
   ),
+  mapshape: svgIcon(24, 24, '<path d="M3 12l4.5-7.8h9L21 12l-4.5 7.8h-9z"/>', ICON_STROKE),
   landsea: svgIcon(
     24,
     24,
@@ -262,6 +263,7 @@ const ICON_STEN = {
   edsettle: '<path d="M12 4l8.5 7.5H18V20H6v-8.5H3.5z"/><path class="c" d="M10 20v-5h4v5"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><path class="c" d="M9 9h.1M15 15h.1M15 9h.1M9 15h.1"/>',
   mapsize: '<path class="l" d="M4 9V4h5M20 15v5h-5M15 4h5v5M9 20H4v-5M4 4l5 5M20 20l-5-5M20 4l-5 5M4 20l5-5"/>',
+  mapshape: '<path d="M3 12l4.5-7.8h9L21 12l-4.5 7.8h-9z"/>',
   landsea:
     '<path d="M3 15.5c2-1 3.5-5.5 7.5-5.5s5.5 4 10.5 3v3H3z"/><path class="l" d="M3 19.5c3 0 3-1.5 6-1.5s3 1.5 6 1.5 3-1.5 6-1.5"/>',
   relief: '<path d="M2.5 19.5l6.5-11 4 6 2.5-3.5 6 8.5z"/>',

@@ -339,7 +339,7 @@ function gridPiece(cx, cy) {
     r1 = Math.min(w.ROWS - 1, Math.ceil(((cy + 1) * s - R) / (1.5 * R)));
   // The lines fade out over the last FADE rings of tiles toward the map's edge, as the sea goes on past it (page/setup clampCam).
   const FADE = 5,
-    ring = (x, y) => Math.min(FADE, Math.floor(Math.min(x, y, w.W - x, w.H - y) / (1.5 * R)));
+    ring = (x, y) => Math.min(FADE, Math.floor(Math.max(0, Grid.inside(w, x, y)) / (1.5 * R)));
   for (let f = 1; f <= FADE; f++) {
     let any = false;
     for (let row = r0; row <= r1; row++)

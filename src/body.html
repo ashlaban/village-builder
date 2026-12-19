@@ -209,6 +209,9 @@
           <label class="ed-row">Columns<input id="edCols" type="number" min="40" max="400" step="1" required></label>
           <label class="ed-row">Rows<input id="edRows" type="number" min="30" max="300" step="1" required></label>
         </div>
+        <label class="ed-row" data-icon="mapshape">Shape<select id="edShape" aria-label="Map shape">
+          <option value="rect">Rectangle</option><option value="hex">Hexagon</option>
+        </select></label>
         <p class="ed-sub" id="edSizeNote"></p>
         <label class="ed-row ed-range" data-icon="landsea"><span>Land<output id="edLandOut" for="edLand"></output></span>
           <input id="edLand" type="range" min="15" max="60" step="1"></label>
