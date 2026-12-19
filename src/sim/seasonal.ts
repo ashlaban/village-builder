@@ -3,7 +3,7 @@ import type { Household, State, HouseholdPlan, RecordStep } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { SEASON_DAYS, FIELDS, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
-import { fireOf } from './house.ts';
+import { fireOf, burnBySeason } from './house.ts';
 import * as Rules from './registry.ts';
 import { on } from './events.ts';
 import * as Steps from './steps.ts';
@@ -317,12 +317,9 @@ function biased(st: State, plan: HouseholdPlan, T: Template) {
   F.perHand = T.perHand;
 }
 // What the household will burn from today to the end of horizon hz (seasons ahead: 0 none, 1 to the season's end, 2 a season further):
-// the hearth's ECON.woodUse by season times the house's own fire (fire, sim/house fireOf).
-function burnAhead(st: State, c: Cal, hz: number, fire: number) {
-  const use = st.ECON.woodUse;
-  return hz
-    ? fire * (use[c.season] * (SEASON_DAYS - c.sday) + (hz > 1 ? use[(c.season + 1) % 4] * SEASON_DAYS : 0))
-    : 0;
+// the hearth's normal use a day by season (`use`, sim/house burnBySeason: its tile's climate times the house's own fire).
+function burnAhead(c: Cal, hz: number, use: readonly number[]) {
+  return hz ? use[c.season] * (SEASON_DAYS - c.sday) + (hz > 1 ? use[(c.season + 1) % 4] * SEASON_DAYS : 0) : 0;
 }
 // What the head projects the household will burn before its horizon ends, at a review (design.md, How a holder chooses:
 // foresight: a poor head reacts when a store crosses its target, a good one projects ahead): the template's target is the reserve
@@ -342,7 +339,7 @@ function project(st: State, plan: HouseholdPlan, c: Cal) {
   // first day made hay wanted again with the window's last days left, a meadow more mown (a save's projection is taken off)
   H.level -= H.ahead;
   H.ahead = 0;
-  let wood = burnAhead(st, c, horizonOf(headSkill(st, plan.holder.id)), fireOf(st, st.households[plan.holder.id]));
+  let wood = burnAhead(c, horizonOf(headSkill(st, plan.holder.id)), burnBySeason(st, st.households[plan.holder.id]));
   if (C && C.wood !== null) wood = 0;
   W.seasons[c.season] += wood;
   A.season = c.season;

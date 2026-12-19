@@ -568,6 +568,7 @@ let ownSeen = '';
   s.pawns[y].traits[D] = 0.2;
   const own = { [x]: 0, [y]: 0 },
     given = { [x]: 0, [y]: 0 },
+    village = {},
     early = [];
   const legs0 = VB.count.giveLeg;
   for (let d = 0; d < SEASON_DAYS - 1; d++) {
@@ -577,15 +578,22 @@ let ownSeen = '';
       for (const id of [x, y]) {
         const l = s.agents[id].leg;
         if (l && l.by === 'pawn') own[id] += 1 / TICKS;
+        // its own hours given to its village's work are given, never of the levy (Kim, 14 Dec 2026; sim/levies put, 'gift')
+        if (l && l.by === 'gift') village[id] = (village[id] || 0) + 1 / TICKS;
       }
     }
     const yd = Math.floor(s.t / DAY) - 1;
     for (const id of [x, y]) {
-      const r = Sim.hours(s, id, yd, yd)[0];
+      const r = Sim.hours(s, id, yd, yd)[0],
+        v = village[id] || 0;
       given[id] += r.given;
-      // given only past the levy: a day's own hours booked given once its levied hours fill its levy
-      if (r.given > 1e-9 && r.levied < r.levy - 1e-6)
-        early.push(`${id} day ${yd}: ${r.levied} of ${r.levy} levied, ${r.given} given`);
+      // given only past the levy: a day's own hours of its household's work booked given once its levied hours fill its levy (those
+      // given its village are counted by the step: a step's tenth of an hour each)
+      if (r.given - v > 1 / TICKS + 1e-9 && r.levied < r.levy - 1e-6)
+        early.push(
+          `${id} day ${yd}: ${r.levied} of ${r.levy} levied, ${r.given} given (${v.toFixed(1)} to the village)`,
+        );
+      village[id] = 0;
     }
   }
   assert.ok(VB.count.giveLeg > legs0, 'legs given by judgement');

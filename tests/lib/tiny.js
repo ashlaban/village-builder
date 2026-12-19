@@ -87,7 +87,18 @@ function tinyWorld(rows, opt = {}) {
         nb[i * 6 + d] = c2 >= 0 && c2 < COLS && r2 >= 0 && r2 < ROWS ? r2 * COLS + c2 : -1;
       }
     }
-  const land = N - water.reduce((s, x) => s + x, 0),
+  // the climate's normal per tile (world/climate): one climate over the whole tiny world, the middle world's at sea level, inland, so a
+  // test's households burn and plan alike wherever their hearths stand
+  const temps = () => {
+      const { mean, amp } = VB['world/climate'].curve(59);
+      const G = VB['world/climate'].growDegrees(mean - amp, mean + amp);
+      return {
+        tJan: new Float32Array(N).fill(mean - amp),
+        tJul: new Float32Array(N).fill(mean + amp),
+        gdd: new Float32Array(N).fill(G),
+      };
+    },
+    land = N - water.reduce((s, x) => s + x, 0),
     CN = CW * CH;
   return {
     seed: opt.seed ?? 1,
@@ -130,6 +141,7 @@ function tinyWorld(rows, opt = {}) {
     riverTo: new Int32Array(N).fill(-1),
     crossing: new Uint8Array(N),
     rivers: [],
+    ...temps(), // w.tJan, w.tJul
     ...VB['gen/water'].lay({ N, nb, he, hm, water, ocean, biome, soil }), // w.fresh and w.waterDepth, as the generator lays them (VB-1581)
   };
 }
@@ -191,13 +203,13 @@ function tinyState(w, villages, opt = {}) {
   if (!opt.winter) openGround(st);
   return opt.still ? still(st) : st; // opt.still: a still world (below)
 }
-// Open ground (VB-808): every band of the climate in its summer state and no date due before the autumn's reckoning, for a test of a
+// Open ground (VB-808): every tile of the climate in its summer state and no date due before the autumn's reckoning (its winter run to
+// its last day, when the water is open everywhere), for a test of a
 // local mechanism whose hours were set on summer ground (a run starts on spring day 1, under the last of the winter's snow and ice). The
 // winter's ground is tests/winter.js's; tinyState opens it unless given {winter: true}.
 function openGround(st) {
   if (!st.climate) return st;
-  for (const b of st.climate.bands) b.state = 'open';
-  st.climate.due.length = 0;
+  st.climate.day = VB['sim/rules'].YEAR_DAYS - 1; // a test's write
   if (st.w.ground) VB['sim/climate'].layGround(st);
   return st;
 }

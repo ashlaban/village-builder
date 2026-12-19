@@ -115,7 +115,14 @@ const sameAs = (P, Q) => KEYS.filter((k) => Buffer.compare(Buffer.from(P[k].buff
     'a cover set with no recolour leaves a stale colour, and is seen',
   );
   D.recolour(w, [t]);
-  const st = VB.sim.seed(w, 7, 'founders');
+  const before = w.biome.slice(),
+    st = VB.sim.seed(w, 7, 'founders');
+  // the seed's own layout clears the sites it lays on a wood (sim/layout clearSites) before the run has a biomeDirty: the page paints a
+  // seeded world after; here the paint was made before, so those tiles are recoloured first
+  D.recolour(
+    w,
+    [...w.biome.keys()].filter((i) => w.biome[i] !== before[i]),
+  );
   VB.sim.advance(st, VB.sim.YEAR);
   assert(st.biomeDirty.size > 0, 'a year of the founders changes some biome');
   D.recolour(w, st.biomeDirty);

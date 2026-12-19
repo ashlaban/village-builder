@@ -209,14 +209,14 @@ for (const [mod, code] of [
   assert.deepStrictEqual(
     bad,
     [],
-    'a decider reads an unrealised draw: read frostExpected or frostSeen (sim/weather), bandState (sim/climate)',
+    'a decider reads an unrealised draw: read frostExpected or frostSeen (sim/weather), tileState (sim/climate)',
   );
   // planted reads from an agency module fail; the expectation and the natural processes pass
   for (const code of [
     "const { frostDay } = VB['sim/weather']; const f = (st) => frostDay(st);",
     "const W = VB['sim/weather']; const f = (st) => W.thawDay(st);",
     "const f = (st) => VB['sim/weather'].winterAhead(st);",
-    'const f = (st) => st.climate.due[0].at;',
+    'const f = (st) => st.climate.warmth;',
     'const f = ({ climate }) => climate;',
     'const f = (st) => st.weather[st.weather.length - 1].frost;',
     'const f = (st) => st.weather.at(-1).thaw;',
@@ -247,7 +247,7 @@ for (const [mod, code] of [
     'the expectation is free to read',
   );
   assert.deepStrictEqual(
-    reads('sim/agenda', 'const f = (st) => st.climate.bands[0].state; // drawn-allow: the state now'),
+    reads('sim/agenda', 'const f = (st) => st.climate.day; // drawn-allow: the day fallen now'),
     [],
     'a line allowed',
   );

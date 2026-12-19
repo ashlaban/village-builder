@@ -5,7 +5,7 @@ import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import { TRAVEL, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
-import { fireOf } from './house.ts';
+import { fireOf, burnToday } from './house.ts';
 import { targetOf, plansIn, taskAt, byHead } from './steps.ts';
 import * as M_sim_projects from './projects.ts';
 import { woodWhy } from './territory.ts';
@@ -80,10 +80,9 @@ const plannedLeft = (st: State, hid: number, tile: number) => {
 };
 // The house is cold, or its pile will not feed tonight's fire (VB-1547), the house's own (sim/house fireOf, VB-1669): the wood kinds'
 // vital rule.
-const fireShort = (st: State, hh: Household) =>
-  hh.cold > 0 || fuelFree(st, hh) < st.ECON.woodUse[cal(st.t).season] * fireOf(st, hh);
+const fireShort = (st: State, hh: Household) => hh.cold > 0 || fuelFree(st, hh) < burnToday(st, hh);
 // @tunable WOOD_HOURS (VB-1653): the hours of one load of firewood in its two steps, felling a tree and cutting its timber at home; they
-//   sum to 1.5, half the firewood trip's 3 hours before the split (Kim, 9 Dec: twice the wood burnt, ECON.woodUse, in the same hours a year;
+//   sum to 1.5, half the firewood trip's 3 hours before the split (Kim, 9 Dec: twice the wood burnt, sim/climate FIRE, in the same hours a year;
 //   design.md, Units and scales).
 const WOOD_HOURS = Object.freeze({ fell: 1, cut: 0.5 });
 // ---- the wood as methods (VB-1775; design.md section 7, The task as a plan): a goal read from the world at each leg's end ----

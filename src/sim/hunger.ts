@@ -3,7 +3,8 @@ import type { Field, Household, State, Job, Pawn, Store, Village } from '../type
 import type { DealCtx } from './exchange.ts';
 import { cal, HUNGER, HEALTH, ILLNESS, HERD, HELP, DAY, YEAR, YEAR_DAYS, PEAT, BUILD, GATHERING } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
-import { fireOf } from './house.ts';
+import { fireOf, hearthTile, burnInSeason } from './house.ts';
+import { fireToday, fireSeason, fireUse } from './climate.ts';
 import * as Rules from './registry.ts';
 import { emit } from './events.ts';
 import { targetOf } from './steps.ts';
@@ -334,19 +335,21 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
   const n = mem.length + (fed ? fed.length : 0);
   hh.hunger = n ? sum / n : 0;
 }
-// The day's fire (VB-327; design.md, Fuel): the hearth burns the season's use (ECON.woodUse), or what the pile holds. A household whose pile
-// does not cover it is cold that day by the part it lacked times the season's use over winter's, which is the wood it lacked over winter's
-// use: a summer day without wood barely counts. hh.cold is the mean of the last HUNGER.days days' cold (hh.coldLog), as a pawn's hunger is
-// of its hungerLog. Returns the day's cold. One comparison a live household a day, in the pass that burns the wood.
+// A day's cold, 0 to 1: the wood a fire lacked (or would burn) over a normal winter day's use at its tile, at most a whole winter day's
+// (a day colder than the normal winter's mean is no colder: the house's cold is 0..1).
+const chill = (lack: number, winter: number) => (winter > 0 ? Math.min(1, lack / winter) : 0);
+// The day's fire (VB-327; design.md, Fuel): the hearth burns the season's use at its tile this year (sim/house burnInSeason), or what the pile
+// holds. A household whose pile does not cover it is cold that day by the part it lacked over a normal winter day's use at its tile: a
+// summer day without wood barely counts. hh.cold is the mean of the last HUNGER.days days' cold (hh.coldLog), as a pawn's hunger is of
+// its hungerLog. Returns the day's cold. One comparison a live household a day, in the pass that burns the wood.
 // A household with no roof yet (`roof` 'none'; sim/building roofless, VB-1544: a lone settler before its booth stands) lights no hearth:
 // its day is the open sky's cold (nightCost's), and it burns nothing; that cold is not the hearth's, and goes into no log (hh.cold
 // ranks the wood).
 // A timber house's hearth burns ROOM.timberFire of a cottage's (sim/house fireOf, VB-1664); its cold is still the wood lacked over
 // a cottage's winter use.
-function warmHouse(st: State, hh: Household, season: string | number, roof: string | undefined) {
-  if (roof === 'none') return nightCost(st, season, 'none')[0];
-  const use = st.ECON.woodUse,
-    want = use[season] * fireOf(st, hh),
+function warmHouse(st: State, hh: Household, season: number, roof: string | undefined) {
+  if (roof === 'none') return nightCost(st, hearthTile(st, hh), season, 'none')[0];
+  const want = burnInSeason(st, hh, season),
     burnt = Stores.take(st, hh, 'wood', want, 'burn'); // the day's fire, what the pile holds of it (VB-328: through the stores)
   let lack = want - burnt;
   if (lack > 1e-9 && Stores.heldOf(hh, 'peat') > 0) {
@@ -354,7 +357,7 @@ function warmHouse(st: State, hh: Household, season: string | number, roof: stri
     const dry = Stores.peatDry(st, hh);
     if (dry > 0) lack -= Stores.take(st, hh, 'peat', Math.min(dry, lack / PEAT.worth), 'burn') * PEAT.worth;
   }
-  const day = lack > 1e-9 ? lack / use[3] : 0;
+  const day = lack > 1e-9 ? chill(lack, fireUse(st.w, hearthTile(st, hh))[3]) : 0;
   if (day > 0 || hh.cold > 0) {
     hh.coldLog.push(day);
     if (hh.coldLog.length > HUNGER.days) hh.coldLog.shift();
@@ -395,23 +398,34 @@ function dryHouse(st: State, hh: Household, people = 1) {
 // unheated one; a guest's, its host's today (the last of the host's logs, which its meal wrote before); a barn's, dry and GATHERING.barnCold
 // of the open sky's cold. Returns [cold, dry]. A booth's water is not the roof's: its day's fetch (sim/building, VB-1601), which
 // sim/journeys reads for each who sleeps there.
-function nightCost(st: State, season: string | number, roof: string, host?: Household | null | undefined, fire = 0) {
-  const use = st.ECON.woodUse;
+function nightCost(
+  st: State,
+  tile: number,
+  season: number,
+  roof: string,
+  host?: Household | null | undefined,
+  fire = 0,
+) {
+  const today = fireSeason(st, tile, season),
+    winter = fireUse(st.w, tile)[3];
   if (roof === 'house' && host && !host.dissolved) {
     const c = host.coldLog.length ? host.coldLog[host.coldLog.length - 1] : 0;
     return [c, host.dryLog.length ? host.dryLog[host.dryLog.length - 1] : 0];
   }
-  if (roof === 'booth') return [Math.max(0, use[season] - fire) / use[3], 0];
-  if (roof === 'barn') return [(GATHERING.barnCold * use[season]) / use[3], 0]; // a guest in a barn (VB-295): dry, the beasts' warmth
+  if (roof === 'booth') return [chill(Math.max(0, today - fire), winter), 0];
+  if (roof === 'barn') return [chill(GATHERING.barnCold * today, winter), 0]; // a guest in a barn (VB-295): dry, the beasts' warmth
 
-  return [use[season] / use[3], 1];
+  return [chill(today, winter), 1];
 }
-// @state pawn.soaked: absent, or the chill (0 to 1: the season's fire over winter's, ECON.woodUse) of a pawn that waded home through water
-//   no ice bore (sim/agents goHome; Kim, 12 Dec 2026: "if you swim home in winter you are cold and need warmth lest you die from cold").
-//   Each day's reckoning it costs HEALTH.cold times HEALTH.soak times it, until a day in a warm house (no cold) clears it. Written here only.
+// @state pawn.soaked: absent, or the chill (0 to 1: this season's fire over a normal winter's at its hearth, sim/climate fireSeason and
+//   fireUse, so a winter wade soaks to the bone whichever day of it; a mild winter's a little less) of a
+//   pawn that waded home through water no ice bore (sim/agents goHome; Kim, 12 Dec 2026: "if you swim home in winter you are cold and need
+//   warmth lest you die from cold"). Each day's reckoning it costs HEALTH.cold times HEALTH.soak times it, until a day in a warm house (no
+//   cold) clears it. Written here only.
 function soak(st: State, p: Pawn) {
-  const use = st.ECON.woodUse,
-    c = use[cal(st.t).season] / use[3];
+  const hid = p.household,
+    tile = hid === null ? -1 : hearthTile(st, st.households[hid]),
+    c = chill(fireSeason(st, tile, cal(st.t).season), fireUse(st.w, tile)[3]);
   if (c > 0) p.soaked = Math.max(p.soaked ?? 0, c);
 }
 // The day's meal of pawn p: `eaten` of its `need` rations, into its hunger log, its hunger and its health.

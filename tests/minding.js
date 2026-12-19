@@ -41,7 +41,7 @@ if ([x, y].includes(mother)) assert.strictEqual(st.pawns[kid].minder, mother, 'b
 const alone = () =>
   !hh.members.some((id) => st.pawns[id].alive && st.agents[id].away === undefined && age(st, st.pawns[id]) >= 7) &&
   hh.members.some((id) => st.pawns[id].alive && st.agents[id].away === undefined && age(st, st.pawns[id]) < 7);
-to(st, 5); // indoors, at their house: a lodge packs from its door
+to(st, 6); // at their house as the day starts (a trip sets out from 6:00, sim/rules setsOut): a lodge packs from its door
 Stores.put(st, hh, 'grain', 60, 'harvest', { barley: 60 });
 const site = tileAt(st.w, (f.house % st.w.COLS) + 24, Math.floor(f.house / st.w.COLS));
 const lodge = (id) =>

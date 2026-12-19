@@ -2,7 +2,7 @@
 import type { Command, Household, State, Store, Village } from '../types.ts';
 import type { DealCtx } from './exchange.ts';
 import * as VB from '../vb.ts';
-import { HELP, YEAR, DAY, SEASON_DAYS, YEAR_DAYS, TRAVEL, cal } from './rules.ts';
+import { HELP, YEAR, DAY, SEASON_DAYS, YEAR_DAYS, TRAVEL, cal, setsOut } from './rules.ts';
 import * as Rules from './registry.ts';
 import * as M_sim_commands from './commands.ts';
 import { agentOf, agentWhy } from './questions.ts';
@@ -127,9 +127,10 @@ VB.counter(
 // moves nothing now. An ask that moved nothing marks nothing worth
 // remembering (VB-391): it asks again at its next review. The played head asks for itself, by the same verb, unless its pawn plans for
 // it. True when the ask was made.
+// Asked in a day's walking only (sim/rules setsOut), as what a yes sets aside is fetched (Kim, 19 Dec 2026: no trip after 16:00).
 function askFood(st: State, hh: Household) {
   const season = seasonOf(st.t);
-  if (hh.dissolved || hh.askedIn === season) return false;
+  if (hh.dissolved || hh.askedIn === season || !setsOut(st.t)) return false;
   const need = dailyNeed(st, hh);
   if (need <= 0 || spare(st, hh) >= HELP.askBelow * need) return false;
   const by = askerOf(st, hh);

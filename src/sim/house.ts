@@ -1,6 +1,7 @@
 // @sys sim/house [kernel]: a well-kept house (VB-306; VB-419, from sim/rules): a house's condition and how it wears, tar and a stone house,
 import type { Household, State, Farmstead } from '../types.ts';
 import { YEAR, BOOTH } from './rules.ts';
+import { fireSeason, fireToday, fireUse } from './climate.ts';
 import { wearOf, lastsOf, upkeepArea, structureWorn } from './belongings.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
@@ -91,10 +92,26 @@ const crowded = (st: State, hh: Household) =>
 // The day's firewood of household hh's hearth over a cottage's: ROOM.timberFire in a timber house, else 1.
 const fireOf = (st: State, hh: Household) =>
   hh.farmstead !== null && st.farmsteads[hh.farmstead].rung === 'timber' ? ROOM.timberFire : 1;
+// The tile household hh's hearth stands on: its farm's house, else -1 (the world's middle row at sea level, sim/climate tileCurve).
+const hearthTile = (st: State, hh: Household) => (hh.farmstead !== null ? st.farmsteads[hh.farmstead].house : -1);
+// The firewood household hh's hearth burns today (sim/climate fireToday at its tile, times the house's own fire), and a day of each
+// season in a normal year (fireUse: what its head plans by).
+const burnToday = (st: State, hh: Household) => fireToday(st, hearthTile(st, hh)) * fireOf(st, hh);
+// What it burns a day of season `season` this year (sim/climate fireSeason, times the house's own fire).
+const burnInSeason = (st: State, hh: Household, season: number) =>
+  fireSeason(st, hearthTile(st, hh), season) * fireOf(st, hh);
+const burnBySeason = (st: State, hh: Household) => {
+  const f = fireOf(st, hh);
+  return fireUse(st.w, hearthTile(st, hh)).map((u) => u * f);
+};
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['houseTarred'] as const;
 export {
   HOUSE,
+  hearthTile,
+  burnToday,
+  burnInSeason,
+  burnBySeason,
   ROOM,
   houseTarred,
   houseCondition,
