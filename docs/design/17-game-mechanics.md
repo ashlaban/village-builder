@@ -21,6 +21,17 @@ section; a Proposed row here changes nothing. Begun 27 November 2026 from the re
 | Off-map trade goes through a town | Goods leave for and arrive from the world off the map only through a town; a village reaches it by trading in the town | Decided, 27 Nov (Kim); the mechanism Proposed (below) |
 | Salt is scarce | Salt is an import the villages must trade for, the bottleneck for keeping fish, meat and butter. A single salt spring in the whole archipelago stays as a small local source, boiled as today (VB-700; World and scale, Ground). The generator keeps exactly one spring a map, picked by the seed (VB-1925), and until a town exists that spring is the only salt; a saved world keeps the springs it has | Decided, 27 Nov (Kim) |
 
+### Natural landmarks (Kim, 19 December 2026)
+
+Named natural features that give a bonus the player plans around (`docs/future/landmarks/`).
+
+| Aspect | Design | Status |
+| --- | --- | --- |
+| Few, and from three sources | Only a few landmarks per archipelago; the generator places them, the editor adds and removes them, and some arise in play (an oak spared for generations becomes a giant oak) | Decided, 19 Dec (Kim) |
+| Removing one | Possible, as basic actions stay available, but only as a large project | Decided, 19 Dec (Kim) |
+| Strength | A bonus on the milder scale that is still worth planning around, always a trade-off (an oak may stand a bit too far from good farmland) | Decided, 19 Dec (Kim) |
+| Kinds | Giant oak, erratic boulder, esker, seal skerry, never-freezing spring in a deep valley (a few tiles snow free all year); hazel grove and bird cliff recorded | Proposed, 19 Dec |
+
 ### Proposed (from the research of 27 November 2026)
 
 Mechanics the research suggests (`docs/research/towns-and-crafts-900-1500.md`, section 9). None is built or accepted;
