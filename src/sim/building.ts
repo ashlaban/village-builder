@@ -564,7 +564,16 @@ function boothFetch(
   if (s.tile < 0) return null;
   const extra: Record<string, unknown> = { dest: b.tile, boothId: b.id };
   if (s.cls === FRESH.MARSH) extra.poor = true;
-  return [`boothwater:o${b.id}`, s.tile, extra, 'boothwater', toRef('pawn', b.maker)];
+  const by = boothKeeper(st, b);
+  if (by === null) return null;
+  return [`boothwater:o${b.id}`, s.tile, extra, 'boothwater', toRef('pawn', by)];
+}
+// Whose booth b's fetch is: its maker's while the maker lives, else the first living pawn who sleeps there; null with neither.
+function boothKeeper(st: State, b: Booth) {
+  if (st.pawns[b.maker]?.alive) return b.maker;
+  for (const s of st.away)
+    if (s.roof === 'booth' && !s.back && st.pawns[s.pawn].alive && boothAt(st, s.bed) === b) return s.pawn;
+  return null;
 }
 VB.counter(
   'boothWater',
