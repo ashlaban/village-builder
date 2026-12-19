@@ -89,6 +89,7 @@ function landCover(
   m: number,
   slope: number,
   july: number,
+  gdd: number,
   coast: boolean,
   sand: number,
   byRank: boolean,
@@ -101,7 +102,7 @@ function landCover(
   const up = !byRank && p > COVER.upland;
   if (m < COVER.heath) return B.HEATH;
   if (m < COVER.meadow) return up ? B.PINE : B.MEADOW;
-  if (m < COVER.forest) return up ? B.PINE : B.FOREST;
+  if (m < COVER.forest) return up || gdd < COVER.oakGdd ? B.PINE : B.FOREST; // pine north of the oak line (world/terrain forestType)
   return p < COVER.marshLow && m > COVER.marshWet ? B.MARSH : B.PINE;
 }
 
@@ -125,7 +126,7 @@ function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number) {
   const { N, hp, hm, water, ocean, landDist, hx, hy, S } = t,
     provinces = t.heightModel,
     { tJan, tJul, gdd } = WorldClimate.tiles(t),
-    w = { ...t, tJul, heightModel: provinces ? ('provinces' as const) : ('noise' as const) },
+    w = { ...t, tJul, gdd, heightModel: provinces ? ('provinces' as const) : ('noise' as const) },
     biome = new Uint8Array(N),
     soil = new Uint8Array(N),
     veg = new Uint8Array(N),
@@ -141,7 +142,7 @@ function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number) {
       m = Math.max(0, Math.min(1, hm[i] + (coast ? 0.05 : 0) - p * 0.15));
     hm[i] = m;
     const sand = coast ? fbm(nSand, (hx[i] / S) * 6, (hy[i] / S) * 6, 2) : 0;
-    biome[i] = landCover(COVER, p, m, slope, julyOf(w, i), coast, sand, !provinces);
+    biome[i] = landCover(COVER, p, m, slope, julyOf(w, i), gdd[i], coast, sand, !provinces);
     [soil[i], veg[i]] = layersOf(biome[i], provinces ? slope > COVER.hills : p > COVER.upland);
   }
   return { biome, soil, veg, tJan, tJul, gdd };

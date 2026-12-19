@@ -4,7 +4,7 @@ import type { Field, Household, State, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { YEAR, FIELDS } from './rules.ts';
-import { CROPS, SOIL, ROTATIONS, wetLoss, landFactor, soilFactor } from './crops.ts';
+import { CROPS, SOIL, ROTATIONS, wetLoss, landFactor, soilFactor, warmthOf } from './crops.ts';
 import { isOpen } from './landyear.ts';
 //   VB-718)
 
@@ -110,7 +110,7 @@ const X_PAGE = ['wetFactor', 'ditchOf', 'tilthOf'] as const;
 // a median year, a starting value): set when the holding is let, owed once a year at the reckoning whatever the year brings.
 const AVRAD = { share: 0.3 };
 // A median year's harvest of field fd, in rations, as a head reckons it (FIELDS.expect of the crop's yield): its rotation's courses by
-// turns (a fallow none), each by the field's fertility, wetness and soil as they are now, at the normal weather (factor 1).
+// turns (a fallow none), each by the field's fertility, wetness, warmth and soil as they are now, at the normal weather (factor 1).
 function medianHarvest(st: State, fd: Field) {
   // @reads farmstead.fields[].rotation: its courses, as sim/hunger reads them for seed; sim/rotations loads after this module
   const R = ROTATIONS[fd.rotation],
@@ -121,7 +121,7 @@ function medianHarvest(st: State, fd: Field) {
     if (!C || C.fallow) continue;
     sum += (C.yield ?? 0) * landFactor(c, fd.inherent, wetNow(st, fd)) * soilFactor(c, fd.nutrients);
   }
-  return (FIELDS.expect * sum) / courses.length;
+  return (FIELDS.expect * sum * warmthOf(st.w, fd.tile)) / courses.length;
 }
 // The avrad of a holding of fields fds: AVRAD.share of their median year's harvest, in whole rations, at least 1; or another `share` of
 // it (a creditor's security, sim/credit).
