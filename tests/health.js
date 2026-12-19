@@ -106,6 +106,7 @@ for (const health of [100, 50, 0]) {
     { soak } = VB['sim/hunger'],
     [a, b] = st.pawns.filter((p) => p.died === null && p.household !== null);
   while (VB['sim/rules'].cal(st.t).season !== 3) moveClock(st, 24); // winter
+  st.climate.warmth = 0; // a normal winter (seed 7's is mild, whose wade chills a little less: sim/hunger soak)
   for (const p of [a, b]) {
     p.health = 100;
     p.hunger = 0;
