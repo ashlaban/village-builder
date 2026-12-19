@@ -543,7 +543,17 @@ function fieldReckoning(fd) {
 // food (placeWild).
 const PLACE_GRAZE = ['light', 'kept open', 'thinning', 'crowded', 'overgrazed'];
 function placeList(i, v = null) {
-  return placeLand(i) + placeClimate(i) + placeStone(i, v) + placeWild(i); // wood, then wild food
+  return placeMark(i) + placeLand(i) + placeClimate(i) + placeStone(i, v) + placeWild(i); // wood, then wild food
+}
+// The natural landmark on tile i (world/landmarks; Kim, 19 Dec 2026), first: its kind's icon and name, and its own name.
+const MARK_ICON = { oak: 'tree', boulder: 'granite' };
+function placeMark(i) {
+  const L = VB['world/landmarks'],
+    k = w.landmark ? w.landmark[i] : 0;
+  if (!k) return '';
+  const kind = L.LANDMARKS[k],
+    icon = goodIcon(MARK_ICON[kind.key] || 'stone');
+  return placeSeg('mark', icon, 'Landmark', placeRow(icon, kind.name, esc(L.nameOf(w, i)), kind.say));
 }
 // The tile's climate (Kim, 17 Dec 2026), as the overlays read it (page/edmaps): its height above the sea in metres (land only), the
 // climate's normal temperature as "<degrees> <winter icon> / <degrees> <summer icon>" (Kim, 17 Dec), as on the Temperature overlay's

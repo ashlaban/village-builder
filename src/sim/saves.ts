@@ -302,6 +302,7 @@ WORLD.push('shut'); // VB-816: passage (sim/passage); a save without it has its 
 WORLD.push('gate'); // VB-1951: the houses' gates (sim/entrances)
 WORLD.push('tended'); // VB-091: the last work on a tile (sim/spread); a save without it has its front made anew
 WORLD.push('soil', 'veg'); // the land's layers under its biome (world/terrain); a save without them has the generated ones
+WORLD.push('landmark'); // the natural landmarks (world/landmarks); a save without them has the generated ones
 // The WORLD fields a world has as generated (gen), before any run: a save lacking one (an older save) keeps the generated one at load.
 const GENERATED: (keyof World)[] = [
   'trees',
@@ -316,6 +317,7 @@ const GENERATED: (keyof World)[] = [
   'fresh',
   'soil',
   'veg',
+  'landmark',
 ];
 // The world fields the simulation writes that a save does not keep, each made again at load or after it (VB-1691; tests/world-fields.js:
 // a field written in src/sim is in WORLD or here, with how it is made again)

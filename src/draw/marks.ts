@@ -12,8 +12,10 @@ import type { mulberry32 } from '../gen/noise.ts';
 type Ctx = CanvasRenderingContext2D;
 type Vec2 = [number, number];
 type Rnd = ReturnType<typeof mulberry32>;
+type At = (dx: number, dy: number) => [number, number]; // a landmark's point from its own units
 type Sprites = Record<string, CanvasImageSource[]>;
-// The items draw/bake gives, by their kind t: trees and shrubs, stones, flowers and marshes (each with its seed s), hills and crags.
+// The items draw/bake gives, by their kind t: trees and shrubs, stones, flowers and marshes (each with its seed s), hills and crags, and the
+// landmarks (world/landmarks): a giant oak in its season's leaves (k, draw/season TINT) and an erratic boulder.
 type Mark =
   | { t: 'broad'; x: number; y: number; sc: number; v: number; k: number }
   | { t: 'pine'; x: number; y: number; sc: number; v: number; k?: number }
@@ -22,7 +24,9 @@ type Mark =
   | { t: 'flowers'; x: number; y: number; s: number }
   | { t: 'marsh'; x: number; y: number; s: number }
   | { t: 'hump'; x: number; y: number; wd: number; h: number }
-  | { t: 'crag'; x: number; y: number; wd: number; h: number; v: number; snow: boolean };
+  | { t: 'crag'; x: number; y: number; wd: number; h: number; v: number; snow: boolean }
+  | { t: 'oak'; x: number; y: number; sc: number; k: number }
+  | { t: 'boulder'; x: number; y: number; sc: number };
 
 const ROCK = 'rgba(84,66,58,0.7)'; // a crag's contour: softer than the ink, so that a range reads as ground, not as figures
 const INK = 'rgb(44,32,28)',
@@ -204,6 +208,134 @@ function crag(ctx: Ctx, it: Extract<Mark, { t: 'crag' }>, lw: number) {
   ctx.stroke();
 }
 
+// ---- the landmarks: one large figure each, in map units for a hex of circumradius 28 times sc ----
+// The giant oak's crown by the season (draw/season TINT): summer, spring, autumn, then bare (winter and snow): [leaf, light] or null.
+const OAK_LEAF: ([string, string] | null)[] = [
+  ['rgb(70,104,58)', 'rgb(112,146,78)'],
+  ['rgb(98,138,66)', 'rgb(148,180,96)'],
+  ['rgb(150,102,48)', 'rgb(198,146,66)'],
+  null,
+  null,
+];
+// a giant oak: a broad trunk on spreading roots under a crown of lobes, wider than any tree of the wood; bare in winter, its limbs drawn
+function oak(ctx: Ctx, it: Extract<Mark, { t: 'oak' }>, lw: number) {
+  const q = 0.62 * it.sc,
+    P: At = (dx, dy) => [it.x + dx * q, it.y + dy * q];
+  ctx.fillStyle = 'rgba(28,36,24,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(it.x + 6 * q, it.y + 3 * q, 36 * q, 12 * q, 0, 0, 7);
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.1 * lw;
+  ctx.fillStyle = 'rgb(112,84,60)';
+  path(ctx, [P(-10, 2), P(-5, -8), P(-5, -22), P(5, -22), P(5, -8), P(11, 2), P(0, -1)]);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  const leaf = OAK_LEAF[it.k] ?? null;
+  if (leaf) oakCrown(ctx, P, q, leaf, lw);
+  else oakLimbs(ctx, P, q, lw);
+}
+// the bare limbs: forks out from the top of the trunk
+function oakLimbs(ctx: Ctx, P: At, q: number, lw: number) {
+  ctx.lineWidth = 2.2 * q * lw;
+  ctx.strokeStyle = 'rgb(92,70,52)';
+  for (const [a, b, c, d] of [
+    [-3, -20, -24, -44],
+    [3, -20, 22, -46],
+    [0, -22, -4, -58],
+    [-14, -32, -30, -30],
+    [12, -34, 30, -28],
+    [-2, -40, 10, -60],
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo(...P(a, b));
+    ctx.lineTo(...P(c, d));
+    ctx.stroke();
+  }
+}
+const OAK_LOBES = [
+  [-22, -34, 15],
+  [22, -34, 15],
+  [-12, -48, 16],
+  [12, -50, 16],
+  [0, -38, 18],
+  [-26, -22, 11],
+  [26, -22, 11],
+  [0, -58, 12],
+];
+// the crown: lobes under one contour (each outlined, then filled again inside so that the inner lines go), lit patches on top
+function oakCrown(ctx: Ctx, P: At, q: number, leaf: [string, string], lw: number) {
+  ctx.fillStyle = leaf[0];
+  ctx.lineWidth = 1.1 * lw;
+  for (const [dx, dy, r] of OAK_LOBES) {
+    ctx.beginPath();
+    ctx.arc(...P(dx, dy), r * q, 0, 7);
+    ctx.fill();
+    ctx.stroke();
+  }
+  for (const [dx, dy, r] of OAK_LOBES) {
+    ctx.beginPath();
+    ctx.arc(...P(dx, dy), r * q - 0.9 * lw, 0, 7);
+    ctx.fill();
+  }
+  ctx.fillStyle = leaf[1];
+  for (const [dx, dy, r] of [
+    [-14, -52, 7],
+    [6, -56, 6],
+    [-24, -38, 6],
+    [16, -40, 6],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(...P(dx, dy), r * q, 0, 7);
+    ctx.fill();
+  }
+}
+// an erratic boulder: a great rounded stone with a lit and a shaded face, a crack and lichen, a small stone beside it
+function boulder(ctx: Ctx, it: Extract<Mark, { t: 'boulder' }>, lw: number) {
+  const q = 0.6 * it.sc,
+    { x, y } = it,
+    P = (dx: number, dy: number): [number, number] => [x + dx * q, y + dy * q];
+  ctx.fillStyle = 'rgba(28,36,24,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(x + 6 * q, y + 3 * q, 34 * q, 10 * q, 0, 0, 7);
+  ctx.fill();
+  const out = [P(-30, 0), P(-32, -12), P(-24, -28), P(-8, -36), P(10, -34), P(24, -24), P(31, -10), P(28, 0)];
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.2 * lw;
+  path(ctx, out);
+  ctx.closePath();
+  ctx.fillStyle = 'rgb(206,198,184)';
+  ctx.fill();
+  path(ctx, [P(6, -34), P(24, -24), P(31, -10), P(28, 0), P(4, 0), P(10, -16)]);
+  ctx.closePath();
+  ctx.fillStyle = 'rgb(160,150,138)';
+  ctx.fill();
+  path(ctx, out);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.lineWidth = 0.8 * lw;
+  path(ctx, [P(-6, -35), P(-2, -24), P(-8, -12)]);
+  ctx.stroke();
+  ctx.fillStyle = 'rgb(196,180,92)';
+  for (const [dx, dy, r] of [
+    [-18, -20, 3],
+    [-14, -26, 2],
+    [14, -20, 2.5],
+    [-22, -8, 2],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(...P(dx, dy), r * q, 0, 7);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.ellipse(...P(38, -2), 6 * q, 4 * q, 0, 0, 7);
+  ctx.fillStyle = 'rgb(222,214,198)';
+  ctx.fill();
+  ctx.lineWidth = 0.75 * lw;
+  ctx.stroke();
+}
+
 // Draws items ({t, x, y, ...}, sorted by y) on a context already set to map units. S: the sprites of trees and shrubs (page/farmart's
 // landSprites); rng(seed): gen's generator, for the items that scatter their own parts.
 const BROAD_SET = [null, 'broadSpring', 'broadAutumn', 'bare', 'bare'];
@@ -235,6 +367,8 @@ function draw(ctx: Ctx, items: Mark[], S: Sprites, R: number, full: boolean, rng
     else if (it.t === 'marsh') marsh(ctx, it, R, rng(it.s), full, lw);
     else if (it.t === 'hump') hump(ctx, it, lw);
     else if (it.t === 'crag') crag(ctx, it, lw);
+    else if (it.t === 'oak') oak(ctx, it, lw);
+    else if (it.t === 'boulder') boulder(ctx, it, lw);
   }
 }
 export { draw };
