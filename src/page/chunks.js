@@ -67,11 +67,17 @@ function* chunkJob(wd, l, cx, cy, canvas, out) {
 // differs (a date has fallen, or the leaves turn), one band a frame takes its new look: the chunks over its rows are marked stale and
 // painted again within the frame budget, shown until then, as the tree stages' are (refreshTrees); its fields, meadows and roofs take
 // their snow at once. It reads st.climate and st.t and writes nothing to the run (Rules for cost 7). A world swapped in starts from
-// summer's look, the look its overview was painted in (page/loader paintOverview paints before the swap).
+// summer's look, the look its overview was painted in (page/loader paintOverview paints before the swap), unless a look was set for it
+// before its overview was painted (seasonBefore): the archipelago editor's start date, so its land does not show green and turn white.
 let seasonShown = null,
   seasonRows = null,
   seasonFor = null;
-const seasonLookOf = (wd) => (wd === w && seasonFor === w ? seasonRows : null);
+const seasonPre = new WeakMap(); // world -> { bands, rows }: the look it is painted in before it is on the stage
+function seasonBefore(wd, bands) {
+  seasonPre.set(wd, { bands: [...bands], rows: Season.rowLooks(wd, bands) });
+}
+const seasonLookOf = (wd) =>
+  wd === w && seasonFor === w ? seasonRows : seasonPre.has(wd) ? seasonPre.get(wd).rows : null;
 // Whether snow lies, as shown, on tile i's band (fields, meadows and roofs: page/settlement).
 const snowShown = (i) =>
   seasonFor === w && !!seasonRows && Season.tintOf(seasonRows[(i / w.COLS) | 0]) === Season.TINT.snow;
@@ -79,8 +85,10 @@ function refreshSeason() {
   if (!w) return;
   if (seasonFor !== w) {
     seasonFor = w;
-    seasonShown = new Array(Season.looks(null).length).fill(0);
-    seasonRows = null;
+    const pre = seasonPre.get(w);
+    seasonShown = pre ? [...pre.bands] : new Array(Season.looks(null).length).fill(0);
+    seasonRows = pre ? pre.rows : null;
+    if (pre) for (const o of roofSprites) roofLook(o);
   }
   // the archipelago editor's world: each band as a normal winter has it at the start date chosen (page/editor edStartT), placed or not
   const at = edStartT(),

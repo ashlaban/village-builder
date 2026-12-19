@@ -248,6 +248,7 @@ function edRaise(again) {
       }
       const kept = VB['gen/cover'].keep(wd),
         sim = edLay(wd, kept, p.seed);
+      seasonBefore(wd, Season.normalLooks(wd, edWeek() * 4 * Sim.DAY + 6)); // painted in the start date's look (edStartT)
       const painted = await paintOverview(wd, (x) => {
         $('edBarFill').style.width = `${(60 + x * 40).toFixed(1)}%`;
       });
