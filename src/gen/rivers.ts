@@ -19,6 +19,7 @@ const FORDS = { every: 10, least: 3, drop: 0.03, narrow: 10, noise: 1 };
 const FLAT_LAND = 1e-4;
 
 // A binary min-heap of tile indexes by key[i], ties broken by the lower index, so the order is the same on every run.
+type TileFlow = { down: Int32Array; order: number[]; acc: ArrayLike<number> };
 type Terrain = Pick<World, 'N' | 'nb' | 'he' | 'hm' | 'water' | 'ocean' | 'soil'>;
 
 function minHeap(key: ArrayLike<number>) {
@@ -110,17 +111,21 @@ function drainage({ N, nb, he, water, ocean }: Terrain) {
 const SOURCES: readonly number[] = [SOIL.STONY, SOIL.ROCK, SOIL.PEAT];
 // The rivers of a world. t: {N, nb, he, hm, water, ocean, soil} as made by ArchGen.generate; rand: a seeded source of numbers in [0, 1);
 // Rivers run wherever the catchment reaches RIVERS.gathers. Returns {river, riverTo, crossing}.
-function trace(t: Terrain, rand: () => number) {
-  const { gathers } = RIVERS;
+function trace(t: Terrain, rand: () => number, flow?: TileFlow, gathers = RIVERS.gathers, join = false) {
   const { N, nb, hm, water, ocean, soil } = t;
-  const { down, order } = drainage(t);
-  // catchment: each tile's own rain (land 0.5 + moisture, lakes 1) plus all that drains through it
-  const acc = new Float64Array(N);
-  for (const i of order) acc[i] = water[i] ? 1 : 0.5 + hm[i];
-  for (let k = order.length - 1; k >= 0; k--) {
-    const i = order[k],
-      d = down[i];
-    if (!ocean[d]) acc[d] += acc[i];
+  let down: Int32Array, order: number[], acc: ArrayLike<number>;
+  if (flow) ({ down, order, acc } = flow);
+  else {
+    ({ down, order } = drainage(t));
+    // catchment: each tile's own rain (land 0.5 + moisture, lakes 1) plus all that drains through it
+    const a = new Float64Array(N);
+    for (const i of order) a[i] = water[i] ? 1 : 0.5 + hm[i];
+    for (let k = order.length - 1; k >= 0; k--) {
+      const i = order[k],
+        d = down[i];
+      if (!ocean[d]) a[d] += a[i];
+    }
+    acc = a;
   }
   // steps to the nearest water
   const wet = new Int32Array(N).fill(-1),
@@ -170,11 +175,30 @@ function trace(t: Terrain, rand: () => number) {
       i = best >= 0 && !besideCourse(best) ? best : -1;
     }
     if (riverTo[s] >= 0) continue;
-    let own = 0;
-    for (let i = s; !ocean[i] && riverTo[i] < 0; i = down[i]) if (!water[i]) own++;
-    if (own < RIVERS.own && !water[s]) continue; // a lake's outlet runs however short its way to the sea
+    // the course from s down to water, the sea or another river; with `join`, a course that comes beside another river's land tile
+    // (not the next on its own way) turns into it, so two rivers never run side by side
+    const path: number[] = [];
+    let end = -1;
     for (let i = s; !ocean[i] && riverTo[i] < 0; i = down[i]) {
-      riverTo[i] = down[i];
+      path.push(i);
+      if (join && !water[i] && path.length > 1) {
+        let into = -1;
+        for (let k = 0; k < 6; k++) {
+          const l = nb[i * 6 + k];
+          if (l >= 0 && l !== down[i] && riverTo[l] >= 0 && !water[l] && (into < 0 || acc[l] > acc[into])) into = l;
+        }
+        if (into >= 0) {
+          end = into;
+          break;
+        }
+      }
+    }
+    let own = 0;
+    for (const i of path) if (!water[i]) own++;
+    if (own < RIVERS.own && !water[s]) continue; // a lake's outlet runs however short its way to the sea
+    for (let k = 0; k < path.length; k++) {
+      const i = path[k];
+      riverTo[i] = k === path.length - 1 && end >= 0 ? end : down[i];
       if (!water[i]) river[i] = Math.min(65535, Math.max(1, Math.round(acc[i])));
     }
     starts.push(s);

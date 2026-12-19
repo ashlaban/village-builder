@@ -707,6 +707,7 @@ export {
   WIND,
   wind,
   drainage,
+  steepest,
   catchment,
   erode,
   windErode,
