@@ -348,8 +348,17 @@ body:not(.ui2) .u2 {
   /* a phone on its side is too short for the whole list: it scrolls inside the screen, under the top bar */
   max-height: calc(100dvh - 140px);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none; /* it scrolls by touch or wheel, with no bar showing (Kim, 19 Dec 2026) */
   padding: 4px;
   margin: -4px;
+}
+.u2-fold.up::-webkit-scrollbar {
+  display: none;
+}
+/* a list longer than the room keeps each button whole and scrolls, rather than squeezing the buttons into each other */
+.u2-fold.up > * {
+  flex: none;
 }
 .u2-fold.left {
   right: auto;
