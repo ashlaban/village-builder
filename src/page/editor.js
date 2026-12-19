@@ -193,7 +193,15 @@ async function edShow(whole) {
     vel.x = vel.y = 0;
   }
   edFacts();
+  await frame(); // the sea lifts once the stage has been drawn from the new camera, not on the last picture of the world before
+  await frame();
+  edSeaEcho();
 }
+// Until the editor's own world is on the stage, the stage is covered by the plain sea (Kim, 19 Dec 2026): what is behind (the main
+// menu's island, or a game kept aside) is not the editor's land, and showed while the first archipelago was generated.
+const edSeaEcho = () => {
+  $('edSea').hidden = !!edit && !!edit.wd && w === edit.wd;
+};
 // `again`: the parameters of the world a game dropped, raised as it was, whatever the form says now.
 function edRaise(again) {
   const p = again || edRead();
@@ -240,6 +248,7 @@ function edRaise(again) {
       }
       const kept = VB['gen/cover'].keep(wd),
         sim = edLay(wd, kept, p.seed);
+      seasonBefore(wd, Season.normalLooks(wd, edWeek() * 4 * Sim.DAY + 6)); // painted in the start date's look (edStartT)
       const painted = await paintOverview(wd, (x) => {
         $('edBarFill').style.width = `${(60 + x * 40).toFixed(1)}%`;
       });
@@ -319,6 +328,7 @@ function openEditor(msg) {
   edHoldBrush();
   edPaintedEcho();
   edSettleEcho();
+  edSeaEcho();
   if (!edit.wd) edRaise(edit.p);
   else if (w !== edit.wd) onStage(() => (editorOpen() && edit && edit.wd ? edShow(true) : null));
   $('edPlay').focus({ preventScroll: true });

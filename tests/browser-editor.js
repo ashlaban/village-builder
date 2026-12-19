@@ -91,8 +91,22 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await landing();
 
   // From the main menu: the default world, alone on the stage, with the editor's own interface
+  // until its own world is shown, the editor covers the stage with the plain sea, not the main menu's island (Kim, 19 Dec 2026); the page
+  // is busy while it raises the land, so what was shown is read from its frames afterwards
+  await page.evaluate(() => {
+    const seen = (window.__sea = []),
+      t0 = performance.now(),
+      look = () => {
+        seen.push(!document.getElementById('editor').hidden && !document.getElementById('edSea').hidden);
+        if (performance.now() - t0 < 60000) requestAnimationFrame(look);
+      };
+    requestAnimationFrame(look);
+  });
   await page.click('#landEdit');
   await raised();
+  const sea = await page.evaluate(() => [window.__sea.some(Boolean), !document.getElementById('edSea').hidden]);
+  if (!sea[0]) fail("the main menu's island shows while the editor raises its first world");
+  if (sea[1]) fail("the plain sea still covers the editor's world once it is shown");
   const a = await world();
   if (a.run || !a.demo || a.cols !== 180 || a.rows !== 130 || a.rr !== 7 || Math.abs(a.land - 0.36) > 0.02)
     fail(`the first world: ${JSON.stringify(a)}`);

@@ -522,6 +522,35 @@ body.brushing #stage {
 .editor .ed-ghost button {
   border-color: var(--ink2);
 }
+/* the plain sea over the stage until the editor's own world is shown (page/editor edSeaEcho): the open sea's colour (page/setup) */
+.editor > .ed-sea {
+  inset: 0;
+  background: #446c82;
+}
+/* the label of a generation under way (page/editor edBusy): in the middle of the screen, over the panels; the map is not held by it */
+.editor > .ed-busy {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  pointer-events: none;
+  width: min(320px, calc(100% - 48px));
+  padding: 14px 18px 16px;
+  border: var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink2);
+  box-shadow: var(--lift);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+  font: 700 17px/1.2 var(--body);
+}
+.ed-busy .ed-bar {
+  height: 10px;
+  border-radius: 5px;
+}
 .ed-bar {
   height: 8px;
   border-radius: 4px;
