@@ -318,6 +318,25 @@ function sowSpanAt(k: string, w?: World | null, tile?: number | null) {
   }
   return span;
 }
+// Whether crop k ripens on tile `tile` of world w: its window there is not shut by the frost (sowSpanAt). A fallow course, or a crop
+// not sown, does. What a head's choice and the player's refuse (sim/rotations; Kim, 19 Dec 2026), and the Yield overlay marks.
+function ripensOn(w: World, tile: number, k: string) {
+  const C = CROPS[k];
+  if (!C || C.fallow || !C.sow) return true;
+  const span = sowSpanAt(k, w, tile);
+  return !span || span[1] >= span[0];
+}
+// Why crop k would not ripen on tile `tile`, in numbers: {need (its degree-days, needOf), got (the tile's normal degree-days from its
+// window's first day to GROW.margin days before the frost the head expects), first and frost (days of the year)}; for the page.
+function ripenReckoning(w: World, tile: number, k: string) {
+  const span = sowSpanAt(k, w, tile),
+    a = normalDegrees(w, tile),
+    first = span ? span[0] : 0,
+    frost = frostDoyOf(w);
+  let got = 0;
+  for (let d = first; d < frost - GROW.margin; d++) got += a[d % YEAR_DAYS];
+  return { need: needOf(k), got, first, frost };
+}
 // Is crop k's window open on c (on tile `tile`'s window, sowSpanAt, when one is named), the thaw passed for a crop sown in spring: the
 // year's drawn thaw (an sday), moved by the tile's spring on a tile, by the world's (thawDay) with none.
 function sowOpen(st: State, k: string, c: Cal, tile?: number | null) {
@@ -356,5 +375,7 @@ export {
   frostSeen,
   sowOpen,
   sowSpanAt,
+  ripensOn,
+  ripenReckoning,
   sowShift,
 };

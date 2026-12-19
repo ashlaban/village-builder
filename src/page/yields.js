@@ -126,6 +126,45 @@ function ditchMarks(i, d) {
     },
   ];
 }
+// ---- the cold mark (Kim, 19 Dec 2026: the Yield overlay shows "won't ripen here"): on a field of the played farm whose crop would not
+// ripen before the frost (sim/weather ripensOn), a warning's "!" whose tap unfolds the reckoning: the crop's degree-days needed against
+// those its tile gives from its sowing's opening to the frost (sim/weather ripenReckoning). Shares the ditch's open slot (ui.dinfo: 'r'
+// and the tile).
+function ripenMarks(i, crop, R) {
+  const key = `r${i}`,
+    open = ui.dinfo === key,
+    icon = goodIcon(GOOD_PATHS[crop] ? crop : 'grain'),
+    pin = {
+      id: key,
+      tile: i,
+      cls: 'u2-ditch',
+      off: [-22, -14],
+      html:
+        `<button type="button" class="u2-round u2-fixpin a1" data-hud="pinfo" data-slot="dinfo" data-k="${key}" aria-pressed="${open}" ` +
+        `aria-label="Won't ripen here">${roundIcon('<i class="u2-fixbang">!</i>')}</button>`,
+    };
+  if (!open) return [pin];
+  const dd = (n) => `${Math.round(n / 10) * 10}\u00a0°C·d`,
+    lines = [
+      [icon, 'Needs', dd(R.need)],
+      [ICON.temp, 'Gets', dd(R.got)],
+    ],
+    body =
+      `<p class="u2-pinfo">Too cold here: the ${crop} would not ripen before the frost.</p>` +
+      '<div class="u2-arecs">' +
+      lines.map(([ic, label, v]) => `<div><span>${ic}${label}</span><b>${v}</b></div>`).join('') +
+      '</div>';
+  return [
+    pin,
+    {
+      id: `panel-ripen-${i}`,
+      tile: i,
+      cls: 'u2-anch ditch',
+      anchor: { over: pin.id, down: false },
+      html: panelHTML({ title: "Won't ripen here", body, words: '' }),
+    },
+  ];
+}
 // The field or the meadow of any farm on tile i, or null.
 function fieldAt(i) {
   for (const f of st.farmsteads) for (const fd of f.fields) if (fd.tile === i) return fd;
@@ -243,6 +282,9 @@ function yieldMarks(f) {
     if (!yieldNear.tiles.includes(fd.tile)) continue;
     const d = ditchHint(f, fd);
     if (d) out.push(...ditchMarks(fd.tile, d));
+    const W = VB['sim/weather'];
+    if (!W.ripensOn(w, fd.tile, fd.crop))
+      out.push(...ripenMarks(fd.tile, fd.crop, W.ripenReckoning(w, fd.tile, fd.crop)));
   }
   return out;
 }
