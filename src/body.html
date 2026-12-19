@@ -180,6 +180,8 @@
      starts a game on the world as it is shown. -->
 <div class="editor" id="editor" hidden>
   <div class="ed-sea" id="edSea" hidden></div>
+  <!-- the land being generated: a label in the middle of the screen over the stage, the first time and on Regenerate (Kim, 19 Dec 2026) -->
+  <div class="ed-busy" id="edBar" role="status" hidden><span>Generating the archipelago</span><div class="ed-bar"><i id="edBarFill"></i></div></div>
   <div class="ed-tools" id="edTools" role="group" aria-label="Editor tools">
     <button type="button" data-tool="gen" data-icon="edgen" aria-pressed="true" aria-controls="edGen" aria-label="Generation" title="Generation"></button>
     <button type="button" data-tool="terrain" data-icon="edterrain" aria-pressed="false" aria-controls="edTerrain" aria-label="Terrain" title="Terrain"></button>
@@ -243,7 +245,6 @@
     </div>
     <div class="editor-foot">
       <p class="ed-sub" id="edState" aria-live="polite"></p>
-      <div class="ed-bar" id="edBar" hidden><i id="edBarFill"></i></div>
       <div class="ed-ibar"><button type="button" id="edReset" data-icon="reset" aria-label="Defaults" title="Defaults"></button><button class="primary" id="edGo" type="submit">Regenerate</button><button type="button" class="ed-info" data-icon="info" aria-pressed="false" aria-label="Explain" title="Explain"></button></div>
     </div>
   </form>

@@ -193,6 +193,8 @@ async function edShow(whole) {
     vel.x = vel.y = 0;
   }
   edFacts();
+  await frame(); // the sea lifts once the stage has been drawn from the new camera, not on the last picture of the world before
+  await frame();
   edSeaEcho();
 }
 // Until the editor's own world is on the stage, the stage is covered by the plain sea (Kim, 19 Dec 2026): what is behind (the main
