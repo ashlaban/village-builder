@@ -16,6 +16,7 @@ const seed = opt('seed', '7'),
   size = opt('size', 't'),
   years = +opt('years', 8),
   none = args.includes('--none'),
+  ridge = args.includes('--ridge'), // v2: the ridge raised in the coarse relief (w.elev) the map is shaded from, laid as pine heath
   tag = opt('tag', none ? 'plain' : 'esker'),
   outDir = path.resolve(opt('out', '/tmp/esker'));
 const pixi = fs.readFileSync(root + '/node_modules/pixi.js/dist/pixi.min.js');
@@ -39,7 +40,7 @@ fs.writeFileSync(page_, html);
 
 // Laid into world w in the page: the line of tiles a sinuous ridge follows from NNW to SSE (the ice's flow over Sweden), the longest
 // run of land among candidate lines, at most `most` tiles; each raised, laid with sand and grass, its trees gone. Returns the tiles.
-function layEsker(w, most) {
+function layEsker(w, most, ridge) {
   const T = VB['world/terrain'],
     Bi = VB['world/biomes'];
   const N = w.he.length,
@@ -94,6 +95,7 @@ function layEsker(w, most) {
       if (run.length > best.length) best = run;
     }
   const tiles = best.slice(0, most).filter((i) => !w.river[i]);
+  if (ridge) return layRidge(w, best.slice(0, most), T, Bi);
   for (const i of tiles) {
     w.he[i] += 0.12; // ~15 m (he 1 = 120 m)
     w.soil[i] = T.SOIL.SAND;
@@ -102,6 +104,63 @@ function layEsker(w, most) {
     Bi.setBiome(w, i, T.biomeOf(w, i));
   }
   return tiles;
+}
+
+// v2: the ridge as relief. The centre line through the tiles, smoothed; every coarse land cell near it raised by a smooth bump
+// (cos^2 across, ~1.1 tile radii to each side; beads along: 16 to 26 m), so the hillshade and the height overlay show a ridge; the
+// tiles' heights read again from the relief as the generator does; tiles on the crest laid as pine heath (leached sand, dwarf shrub).
+function layRidge(w, line, T, Bi) {
+  const R = w.R,
+    pts = line.map((i) => [w.hx[i], w.hy[i]]),
+    sm = pts.map((_, k) => {
+      let x = 0, y = 0, n = 0;
+      for (let j = Math.max(0, k - 2); j <= Math.min(pts.length - 1, k + 2); j++) (x += pts[j][0]), (y += pts[j][1]), n++;
+      return [x / n, y / n];
+    });
+  const len = [0];
+  for (let k = 1; k < sm.length; k++) len.push(len[k - 1] + Math.hypot(sm[k][0] - sm[k - 1][0], sm[k][1] - sm[k - 1][1]));
+  const total = len[len.length - 1];
+  // the distance from (x, y) to the line and how far along it that nearest point lies
+  const near = (x, y) => {
+    let bd = Infinity, at = 0;
+    for (let k = 1; k < sm.length; k++) {
+      const [ax, ay] = sm[k - 1], [bx, by] = sm[k], vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy || 1;
+      const t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / L2)), d = Math.hypot(x - ax - t * vx, y - ay - t * vy);
+      if (d < bd) (bd = d), (at = len[k - 1] + t * Math.sqrt(L2));
+    }
+    return [bd, at];
+  };
+  const half = 1.1 * R,
+    metres = w.metres || 120;
+  const xs = sm.map((p) => p[0]), ys = sm.map((p) => p[1]);
+  const x0 = Math.min(...xs) - 2 * R, x1 = Math.max(...xs) + 2 * R, y0 = Math.min(...ys) - 2 * R, y1 = Math.max(...ys) + 2 * R;
+  for (let cy = Math.max(0, Math.floor(y0 / w.STEP)); cy <= Math.min(w.CH - 1, Math.ceil(y1 / w.STEP)); cy++)
+    for (let cx = Math.max(0, Math.floor(x0 / w.STEP)); cx <= Math.min(w.CW - 1, Math.ceil(x1 / w.STEP)); cx++) {
+      const k = cy * w.CW + cx;
+      if (!(w.elev[k] > 0)) continue;
+      const [d, at] = near(cx * w.STEP, cy * w.STEP);
+      if (d >= half) continue;
+      const ends = Math.min(1, at / (3 * R), (total - at) / (3 * R)), // tapers out at both ends
+        bead = 21 + 5 * Math.sin(at / (4.5 * R)),
+        across = Math.cos((d / half) * (Math.PI / 2)) ** 2;
+      w.elev[k] += (bead / metres) * across * Math.max(0.25, ends);
+    }
+  const cs = (x, y) => VB['world/grid'].csample(w, w.elev, x, y);
+  const crest = [];
+  for (let i = 0; i < w.he.length; i++) {
+    if (w.water[i] || w.hx[i] < x0 || w.hx[i] > x1 || w.hy[i] < y0 || w.hy[i] > y1) continue;
+    let s = 2 * cs(w.hx[i], w.hy[i]);
+    for (let d = 0, a = Math.PI / 6; d < 6; d++, a += Math.PI / 3) s += cs(w.hx[i] + Math.cos(a) * R * 0.6, w.hy[i] + Math.sin(a) * R * 0.6);
+    w.he[i] = s / 8;
+    if (near(w.hx[i], w.hy[i])[0] < 0.75 * R && !w.river[i]) crest.push(i);
+  }
+  for (const i of crest) {
+    w.soil[i] = T.SOIL.LEACHED;
+    w.veg[i] = T.VEG.SHRUB;
+    if (w.trees) w.trees[i] = w.treesMax[i] = 0;
+    Bi.setBiome(w, i, T.biomeOf(w, i));
+  }
+  return crest;
 }
 
 (async () => {
@@ -117,19 +176,19 @@ function layEsker(w, most) {
   await page.waitForFunction(() => !document.getElementById('landing').hidden, null, { timeout: 60000 });
   // the esker's line is worked out on the same seed in both runs; --none keeps the world as generated and only remembers the line
   await page.evaluate(
-    ([src, none]) => {
-      const lay = eval('(' + src + ')');
+    ([src, none, ridge]) => {
+      const lay = eval('(' + src[0] + ')'), layRidge = eval('(' + src[1] + ')'); // eslint-disable-line no-unused-vars
       window.__esker = (w) => {
         if (none) {
           const keep = { he: w.he.slice(), soil: w.soil.slice(), veg: w.veg.slice(), biome: w.biome.slice() };
           const trees = w.trees && [w.trees.slice(), w.treesMax.slice()];
-          window.__line = lay(w, 40);
+          window.__line = lay(w, 40, false);
           w.he.set(keep.he), w.soil.set(keep.soil), w.veg.set(keep.veg), w.biome.set(keep.biome);
           if (trees) w.trees.set(trees[0]), w.treesMax.set(trees[1]);
-        } else window.__line = lay(w, 40);
+        } else window.__line = lay(w, 40, ridge);
       };
     },
-    [layEsker.toString(), none],
+    [[layEsker.toString(), layRidge.toString()], none, ridge],
   );
   await page.evaluate(
     ([sz, sd]) => {
@@ -201,6 +260,20 @@ function layEsker(w, most) {
     };
   });
   fs.writeFileSync(path.join(outDir, `${tag}-info.json`), JSON.stringify(info, null, 1));
+  // the coarse relief round the esker, for a finer height map (docs/mocks/landmarks/esker-height.js)
+  const relief = await page.evaluate((box) => {
+    const w = window.__vb.st.w,
+      pad = 6 * w.R,
+      c0 = Math.max(0, Math.floor((box[0] - pad) / w.STEP)),
+      c1 = Math.min(w.CW - 1, Math.ceil((box[2] + pad) / w.STEP)),
+      r0 = Math.max(0, Math.floor((box[1] - pad) / w.STEP)),
+      r1 = Math.min(w.CH - 1, Math.ceil((box[3] + pad) / w.STEP));
+    const elev = [];
+    for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) elev.push(+w.elev[cy * w.CW + cx].toFixed(5));
+    return { STEP: w.STEP, R: w.R, metres: w.metres, c0, r0, cols: c1 - c0 + 1, rows: r1 - r0 + 1, elev,
+      line: window.__line.map((i) => [w.hx[i], w.hy[i]]) };
+  }, info.box);
+  fs.writeFileSync(path.join(outDir, `${tag}-relief.json`), JSON.stringify(relief));
   const shoot = async (name, x, y, z) => {
     await page.evaluate(([x, y, z]) => window.__vb.view(x, y, z), [x, y, z]);
     await page.waitForTimeout(2500);
@@ -215,6 +288,9 @@ function layEsker(w, most) {
   await shoot(`${tag}-island.png`, info.W / 2, info.H / 2, Math.min(1440 / info.W, 900 / info.H));
   await shoot(`${tag}-whole.png`, cx, cy, Math.min(1440 / (x1 - x0 + 600), 900 / (y1 - y0 + 300)));
   await shoot(`${tag}-close.png`, cx, cy, 1.2);
+  await page.evaluate(() => window.__vb.overlay('edheight'));
+  await shoot(`${tag}-height.png`, cx, cy, Math.min(1440 / (x1 - x0 + 600), 900 / (y1 - y0 + 300)));
+  await shoot(`${tag}-height-close.png`, cx, cy, 1.2);
   await page.evaluate(() => window.__vb.overlay('wear'));
   await shoot(`${tag}-wear.png`, cx, cy, Math.min(1440 / (x1 - x0 + 600), 900 / (y1 - y0 + 300)));
   await browser.close();
