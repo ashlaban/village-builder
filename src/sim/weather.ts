@@ -366,7 +366,8 @@ function sowOpen(st: State, k: string, c: Cal, tile?: number | null) {
       ? W[0] * SEASON_DAYS + Math.max(W[1], year(st).thaw) + sowShift(st.w, tile).spring
       : W[0] * SEASON_DAYS + thawDay(st),
     first = W[0] === 0 ? Math.max(span[0], thaw) : span[0];
-  return c.doy >= first && c.doy <= span[1];
+  const doy = c.season * SEASON_DAYS + c.sday; // from the season and its day, which every caller gives (a bare {season, sday} too)
+  return doy >= first && doy <= span[1];
 }
 const X_PAGE = ['SEASONS'] as const;
 export {
