@@ -142,7 +142,9 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
       c = await panel();
       assert(c.yield, `a standing crop's expected yield: ${JSON.stringify(c.rows)}`);
       await dismissLife(page); // a life-event card born of the months run on lies over the page (page/ui2life)
-      await page.click('.u2-afield [data-k="yield"]');
+      // the panel hangs from its tile in the world, and the months run on may leave the row past the window's edge on another
+      // machine's fonts: the click goes to the row itself
+      await page.locator('.u2-afield [data-k="yield"]').dispatchEvent('click');
       c = await panel();
       assert(/Tilth/.test(c.reckon) && /×1\.1\d/.test(c.reckon), `the reckoning has tilth: ${c.reckon}`);
     }
@@ -150,8 +152,15 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
     const look = await page.evaluate(async () => {
       const T = window.__fieldTest,
         st = T.st;
-      while (!['lakeBears', 'soundShut', 'soundBears'].includes(st.climate && st.climate.bands[0].state))
-        Sim.advance(st, 6);
+      // each tile has its own winter dates (sim/climate tileState): on until the ice bears somewhere on the map
+      const C = VB['sim/climate'],
+        iced = () =>
+          C.hasClimate(st) &&
+          st.climate.day >= 0 &&
+          Array.from({ length: st.w.N }, (_, i) => i).some((i) =>
+            ['lakeBears', 'soundShut', 'soundBears'].includes(C.tileState(st, i)),
+          );
+      for (let k = 0; k < 48 * 4 && !iced(); k++) Sim.advance(st, 6);
       const seen = [];
       for (let k = 0; k < 4; k++) seen.push(T.season());
       const sown = Math.floor(st.t / Sim.DAY) - 60;
