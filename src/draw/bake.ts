@@ -3,6 +3,7 @@ import type { World } from '../types.ts';
 import { hexLocator, csample, inside } from '../world/grid.ts';
 import { B, treeStage } from '../world/biomes.ts';
 import { LANDMARK, kindAt } from '../world/landmarks.ts';
+import { onGravel } from '../world/terrain.ts';
 import { mulberry32 } from '../gen/noise.ts';
 import * as M_sim_walking from '../sim/walking.ts';
 import { PIGMENTS, SEA, LAKE } from './pigments.ts';
@@ -230,6 +231,31 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
   }
 }
 
+// A heath tile's figures: heather and juniper, a stone now and then; on an esker's gravel (gravel) a few scattered pines as well,
+// the open pine heath of the ridges (gen/esker).
+function heath(
+  items: Mark[],
+  gravel: boolean,
+  full: boolean,
+  tint: number,
+  rnd: () => number,
+  spot: (rr: number) => number[],
+) {
+  const n = 2 + ((rnd() * 2) | 0);
+  for (let k = 0; k < n; k++) {
+    const [x, y] = spot(0.65);
+    items.push({ t: 'shrub', x, y, v: (rnd() * 4) | 0 });
+  }
+  for (let k = gravel ? 3 + ((rnd() * 2) | 0) : 0; k > 0; k--) {
+    const [x, y] = spot(0.6);
+    items.push({ t: 'pine', x, y, sc: 0.8 + rnd() * 0.3, v: (rnd() * 8) | 0, k: tint });
+  }
+  if (full && rnd() < 0.5) {
+    const [x, y] = spot(0.6);
+    items.push({ t: 'stone', x, y, r: 2 + rnd() * 2 });
+  }
+}
+
 // Decorations for one chunk. Items come from every tile near the chunk, so objects that straddle
 // a chunk edge are drawn identically on both sides.
 // look: the rows' season looks, as bakeChunk's: a broadleaf tree in its season's leaves or bare, no flowers out of their season.
@@ -267,7 +293,7 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
   for (let row = r0; row <= r1; row++)
     for (let col = c0; col <= c1; col++) {
       const i = row * COLS + col,
-        b = w.trees && w.trees[i] > 0 && biome[i] < B.FOREST ? B.FOREST : biome[i]; // scrub drawn as wood (VB-091)
+        b = w.trees && w.trees[i] > 0 && biome[i] < B.FOREST && !onGravel(w, i) ? B.FOREST : biome[i]; // scrub as wood (VB-091)
       if (hx[i] < x0 - M - R || hx[i] > x1 + M + R || hy[i] < y0 - M - R || hy[i] > y1 + M + R) continue;
       const rnd = mulberry32((seed * 31 + i * 2654435761) >>> 0),
         tint = look ? Season.tintOf(look[row]) : 0;
@@ -304,15 +330,7 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
           }
         }
       } else if (b === B.HEATH) {
-        const n = 2 + ((rnd() * 2) | 0);
-        for (let k = 0; k < n; k++) {
-          const [x, y] = spot(0.65);
-          items.push({ t: 'shrub', x, y, v: (rnd() * 4) | 0 });
-        }
-        if (full && rnd() < 0.5) {
-          const [x, y] = spot(0.6);
-          items.push({ t: 'stone', x, y, r: 2 + rnd() * 2 });
-        }
+        heath(items, onGravel(w, i), full, tint, rnd, spot);
       } else if (b === B.HILLS) {
         if (rnd() < 0.12) {
           const [x, y] = spot(0.5);

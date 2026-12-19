@@ -476,6 +476,7 @@ const HERD = {
         [SOIL.STONY]: 0.4,
         [SOIL.SAND]: 0.3,
         [SOIL.ROCK]: 0.2,
+        [SOIL.GRAVEL]: 0.4, // an esker's dry crest (gen/esker)
       } as Record<number, number>,
     },
   },
