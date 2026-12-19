@@ -65,7 +65,7 @@ function drawSeason(r: Stream, hard: boolean | undefined, season: number): [numb
 // @state st.weather: [{year, seasons: [[warmth, wetness] for each season drawn so far], thaw, frost, hard (WEATHER.hard)}]: this
 //   year's weather, and last year's (rye stands across two), oldest first, nothing older; warmth and wetness from -1 to 1, thaw a spring sday, frost an autumn
 //   sday. Plain data; written only here.
-// @drawn st.weather frost (the year's first frost, drawn in spring for a day of autumn): frostDay, .weather
+// @drawn st.weather frost (the year's first frost, drawn in spring for a day of autumn): frostDay, frostDayAt, .weather
 // @drawn st.weather thaw (drawn as spring begins, for a day of it): thawDay
 // @drawn st.weather seasons (the winter's, drawn ahead on autumn day 1, VB-807): winterAhead, season, reading, factor, cropFactor, grown, ripeBy
 //   (VB-1686) Read only by this module and the natural processes that realise them (tests/dependencies.js, DRAWN); a decider reads
@@ -291,9 +291,23 @@ function sowShift(w: World, tile: number) {
   }
   return s;
 }
-// The first frost a head expects on world w, as a day of the year (frostExpected's autumn sday).
-const frostDoyOf = (w: World) =>
-  2 * SEASON_DAYS + inSeason(WEATHER.frost.indexOf(Math.max(...WEATHER.frost)) + WEATHER.frostFrom + shiftOf(w).frost);
+// ---- the frost per tile (Kim, 19 Dec 2026; third batch, today's days kept on the usual field) ----
+// The year's first frost on tile `tile` (an autumn sday): the year's draw, which is the usual field's, sooner on a tile whose autumn
+// ends sooner (sowShift: a colder tile) and later on a warmer one, within the season. What takes the crops still out on that tile
+// (sim/fields fieldsFrost). A natural process's reading of the draw (DRAWN).
+const frostDayAt = (st: State, tile: number) => inSeason(year(st).frost - sowShift(st.w, tile).autumn);
+// The first frost a head expects on tile `tile` (an autumn sday): the draw's most usual day, moved as frostDayAt (no draw: Principles,
+// the future is someone's estimate). What a field's reaping deadline, its urgency and its window's close read.
+const frostExpectedAt = (w: World, tile: number) =>
+  inSeason(WEATHER.frostFrom + WEATHER.frost.indexOf(Math.max(...WEATHER.frost)) - sowShift(w, tile).autumn);
+// The frost seen on tile `tile`: its autumn sday once it has fallen there, else null (as frostSeen, a decider's reading).
+function frostSeenAt(st: State, tile: number) {
+  const c = cal(st.t),
+    d = frostDayAt(st, tile);
+  return c.season > 2 || (c.season === 2 && c.sday >= d) ? d : null;
+}
+// The first frost a head expects on tile `tile` of world w, as a day of the year.
+const frostDoyOf = (w: World, tile: number) => 2 * SEASON_DAYS + frostExpectedAt(w, tile);
 // Crop k's sowing window as days of the year [first, last] (null for a crop that is not sown): its CROPS sow, and on tile `tile` of
 // world w moved by the tile's warmth (sowShift: a spring window by its spring, an autumn one earlier by its autumn's end; within its
 // season), a spring crop's last day then the last on which it still ripens (ripeAfter, the tile's normal) GROW.margin days before the frost the head
@@ -313,7 +327,7 @@ function sowSpanAt(k: string, w?: World | null, tile?: number | null) {
   span[0] = inIt(span[0] + d);
   span[1] = inIt(span[1] + (W[0] === 0 ? Math.max(0, d) : d));
   if (!C.winter) {
-    const frost = frostDoyOf(w) - GROW.margin;
+    const frost = frostDoyOf(w, tile) - GROW.margin;
     while (span[1] >= span[0] && span[1] + (ripeAfter(w, tile, k, span[1]) ?? YEAR_DAYS) > frost) span[1]--;
   }
   return span;
@@ -333,7 +347,7 @@ function ripenReckoning(w: World, tile: number, k: string, from?: number) {
   const span = sowSpanAt(k, w, tile),
     a = normalDegrees(w, tile),
     first = from !== undefined ? from : span ? span[0] : 0,
-    frost = frostDoyOf(w);
+    frost = frostDoyOf(w, tile);
   let got = 0;
   for (let d = first; d < frost - GROW.margin; d++) got += a[d % YEAR_DAYS];
   return { need: needOf(k), got, first, frost };
@@ -346,14 +360,14 @@ function sownLate(w: World, tile: number, k: string, day: number) {
   if (!C || C.fallow || C.winter || !C.sow) return false;
   const doy = ((day % YEAR_DAYS) + YEAR_DAYS) % YEAR_DAYS,
     n = ripeAfter(w, tile, k, day);
-  return n === null || doy + n > frostDoyOf(w) - GROW.margin;
+  return n === null || doy + n > frostDoyOf(w, tile) - GROW.margin;
 }
 // Whether the ground of tile `tile` is open for sowing on c: from this year's thaw (the draw, moved by the tile's spring) to the first
-// frost seen, never in winter. The player's sowing out of a window asks it in place of the window (sim/fieldwork).
+// frost seen there, never in winter. The player's sowing out of a window asks it in place of the window (sim/fieldwork).
 function groundOpen(st: State, tile: number, c: Cal) {
   if (c.season === 3) return false;
   if (c.season === 0 && c.sday < year(st).thaw + sowShift(st.w, tile).spring) return false;
-  return frostSeen(st) === null;
+  return !(c.season === 2 && c.sday >= frostDayAt(st, tile));
 }
 // Is crop k's window open on c (on tile `tile`'s window, sowSpanAt, when one is named), the thaw passed for a crop sown in spring: the
 // year's drawn thaw (an sday), moved by the tile's spring on a tile, by the world's (thawDay) with none.
@@ -394,6 +408,9 @@ export {
   frostSeen,
   sowOpen,
   sowSpanAt,
+  frostDayAt,
+  frostExpectedAt,
+  frostSeenAt,
   sownLate,
   groundOpen,
   ripensOn,

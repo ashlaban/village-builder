@@ -10,7 +10,7 @@ import { next as rnd } from './rng.ts';
 import * as M_sim_ownership from './ownership.ts';
 import { setOwner } from './ownership.ts';
 import { log, atFarm } from './records.ts';
-import { cropFactor, ripeBy } from './weather.ts';
+import { cropFactor, ripeBy, frostDayAt } from './weather.ts';
 import * as Projects from './projects.ts';
 import { clearScrub, lapse, wild, SPREAD, LAPSE } from './spread.ts';
 import { lossOver } from './lying.ts';
@@ -359,12 +359,14 @@ function fieldsDay(st: State, c: Cal) {
       }
     }
 }
-// The autumn frost, on the year's frost day (sim/weather frostDay; sim/clock, CALENDAR: fieldsFrost, after fieldsDay): a crop still
+// The autumn frost, on each field's tile's frost day (sim/weather frostDayAt; sim/clock, CALENDAR: fieldsFrost, after fieldsDay): a crop still
 // standing is lost; a winter crop (rye) standing green is not (VB-348). Stooks are not lost at once: they wear a share a day from
 // today (stooksDecay, VB-2001).
-function fieldsFrost(st: State) {
+function fieldsFrost(st: State, c?: Cal) {
   const lost = new Map(); // one line a holder, not one a field: holder -> {stage: count}
   eachWorked(st, (f: FieldHolder, fd: Field) => {
+    // run by the clock each autumn day: a field on the day its own tile's frost falls (sim/weather frostDayAt); with no day, every field
+    if (c && c.sday !== frostDayAt(st, fd.tile)) return;
     if (CROPS[fd.crop].winter && fd.stage === 'growing') return;
     if (fd.stage === 'ripe' && partReaped(st, f, fd, cal(st.t))) return;
     if (['ripe', 'growing'].includes(fd.stage)) {

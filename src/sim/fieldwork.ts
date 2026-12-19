@@ -14,7 +14,7 @@ import { emit } from './events.ts';
 import { targetOf, taskAt, byHand } from './steps.ts';
 import { heldFarms } from './ownership.ts';
 import { log, atFarm } from './records.ts';
-import { sowOpen, frostExpected, frostSeen, ripeExpected, groundOpen } from './weather.ts';
+import { sowOpen, frostExpected, frostExpectedAt, frostSeenAt, ripeExpected, groundOpen } from './weather.ts';
 import { onProject, landProject } from './projects.ts';
 import { workStake } from './claims.ts';
 import { scrubHours, SPREAD } from './spread.ts';
@@ -229,15 +229,17 @@ const plantUrgency = (st: State, j: Job, c: Cal, U: Record<string, number>) => {
   return w ? (Value.urgencyOf(w) * inWindow(st, j, c, U)) / U.field : inWindow(st, j, c, U);
 };
 // Reaping and hauling the sheaves grow more urgent as the frost the head expects nears (sim/weather frostExpected, VB-354, VB-1175):
-// in autumn, by the days gone of a season that ended at the frost (as by the autumn's day when the frost fell on its last).
-const frostNear = (st: State, c: Cal, U: Record<string, number>) =>
-  c.season === 2 ? Math.max(0, SEASON_DAYS - 1 - (frostExpected(st) - c.sday)) / U.reapFrostPerDay : 0;
+// in autumn, by the days gone of a season that ended at the frost (as by the autumn's day when the frost fell on its last). The frost
+// expected on the job's field (frostExpectedAt: a colder tile's sooner), else the world's.
+const frostOf = (st: State, j: Job) => (j.field ? frostExpectedAt(st.w, j.field.tile) : frostExpected(st));
+const frostNear = (st: State, j: Job, c: Cal, U: Record<string, number>) =>
+  c.season === 2 ? Math.max(0, SEASON_DAYS - 1 - (frostOf(st, j) - c.sday)) / U.reapFrostPerDay : 0;
 // Reaping and hauling a household's own crop outrank the foraging its want of food raises (sim/hunger spareUrgency, VB-1549) once
 // the frost is within reapFrostWindow days: the crop is the food it forages for (VB-2029).
 const reapOverNeed = (st: State, j: Job, c: Cal, U: Record<string, number>) => {
-  const base = frostNear(st, c, U),
+  const base = frostNear(st, j, c, U),
     hh = j.farm && st.households[j.farm.household];
-  if (!hh || c.season !== 2 || frostExpected(st) - c.sday > U.reapFrostWindow) return base;
+  if (!hh || c.season !== 2 || frostOf(st, j) - c.sday > U.reapFrostWindow) return base;
   return M_sim_hunger.spareDays(st, hh) < 1 ? base : Math.max(base, M_sim_hunger.spareUrgency(st, j, U));
 };
 // The worth of a household's clearing or breaking of new ground (sim/value): the plant job begun before its hoeing and sowing (Kim, 2
@@ -437,7 +439,7 @@ const KINDS: Record<'plow' | 'sow' | 'reap' | 'haul' | 'thresh' | 'clear' | 'bre
       norm: (st: State, j: Job) => CROPS[j.field.crop].hours.reap ?? HOURS.reap, // a normal crop's hours (the head's estimate, VB-476)
       worth: (st: State, j: Job) => reapWorth(st, j) ?? Value.worth(0, 0),
       urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
-        harvestUrgency(st, j, Math.max(U.reap + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01)),
+        harvestUrgency(st, j, Math.max(U.reap + frostNear(st, j, c, U), reapOverNeed(st, j, c, U) + 0.01)),
     },
     ends: {
       done: (st: State, j: Job, hh: Household, c: Cal) => reaped(st, j.field, c),
@@ -476,7 +478,7 @@ const KINDS: Record<'plow' | 'sow' | 'reap' | 'haul' | 'thresh' | 'clear' | 'bre
     },
     value: {
       urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
-        harvestUrgency(st, j, Math.max(U.haul + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01)),
+        harvestUrgency(st, j, Math.max(U.haul + frostNear(st, j, c, U), reapOverNeed(st, j, c, U) + 0.01)),
     },
   }),
   thresh: kind({
@@ -785,8 +787,9 @@ const shut = (st: State, k: string, tile?: number | null) => {
 };
 // The loads of a carrying: `amount` (rations of sheaves) at a back's load (TRAVEL.load rations).
 const loads = (amount: number, per: number) => Math.max(1, Math.ceil(amount / per - 1e-9));
-// Whether the year's frost has come (sim/weather frostSeen: seen fallen, not foreseen, VB-1686; what a stage reached at it means).
-const frosted = (st: State) => frostSeen(st) !== null;
+// Whether the year's frost has come on field fd's tile (sim/weather frostSeenAt: seen fallen, not foreseen, VB-1686; what a stage
+// reached at it means).
+const frosted = (st: State, fd: Field) => frostSeenAt(st, fd.tile) !== null;
 const plant: GoalKind = {
   noun: 'field',
   // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
@@ -928,13 +931,14 @@ const harvest: GoalKind = {
   gone: (st: State, { fd }) => {
     if (SOWN.includes(fd.stage)) return null;
     const y = Math.floor(st.t / YEAR) * (YEAR / DAY);
-    return fd.reaped !== null && fd.reaped !== undefined && fd.reaped >= y && !frosted(st) ? 'in' : 'lost';
+    return fd.reaped !== null && fd.reaped !== undefined && fd.reaped >= y && !frosted(st, fd) ? 'in' : 'lost';
   },
-  // the frost the head expects (`frost`, an autumn day), or the crop's day of loss left standing when that comes first; next year's for
-  // a crop not ripe before this year's
-  deadline: (st: State, hid: number | null, { fd }, frost) => {
+  // the frost the head expects on the field's tile (frostExpectedAt, an autumn day), or the crop's day of loss left standing when that
+  // comes first; next year's for a crop not ripe before this year's
+  deadline: (st: State, hid: number | null, { fd }) => {
     if (!SOWN.includes(fd.stage)) return null;
-    const L = CROPS[fd.crop].lost,
+    const frost = frostExpectedAt(st.w, fd.tile),
+      L = CROPS[fd.crop].lost,
       at = (y: number) => {
         const f = y + (2 * SEASON_DAYS + frost) * DAY + WORK[1];
         if (!L) return { t: f, what: 'the frost' };

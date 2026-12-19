@@ -3,7 +3,7 @@
 import type { Job, State, World } from '../types.ts';
 import { SEASON_DAYS, DAY, WORK, YEAR, HERD, shownYear } from './rules.ts';
 import { CROPS } from './crops.ts';
-import { frostExpected, sowSpanAt } from './weather.ts';
+import { frostExpected, frostExpectedAt, sowSpanAt } from './weather.ts';
 
 // The haymaking window: mown from the day HERD.herding.mowAt of a tile's cap of grass stands, grown from nothing at the year's start
 // (sim/grazing grassOf; Kim, 2 Dec: hay is the standing grass), not before summer, to autumn's day MOW_LAST (game days)
@@ -47,7 +47,9 @@ function lastDay(st: State, j: Job) {
   if (W.by === 'haymaking') return HAYING[1];
   // a crop lost standing on a day of its own (rye, CROPS lost: Kim 1 Dec) is reaped and carried in by the day before it, else by the frost
   const L = j.field ? lostOf(j.field.crop) : null;
-  return L ? L[0] * SEASON_DAYS + L[1] - 1 : 2 * SEASON_DAYS + frostExpected(st);
+  return L
+    ? L[0] * SEASON_DAYS + L[1] - 1
+    : 2 * SEASON_DAYS + (j.field ? frostExpectedAt(st.w, j.field.tile) : frostExpected(st));
 }
 // The asker's window: the last day of the year on which task j can be done, or null when it has none that presses or it is past
 function windowEnd(st: State, j: Job, c: Day) {
