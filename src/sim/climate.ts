@@ -396,6 +396,14 @@ const hasClimate = (st: State) => !!st.climate;
 const groundOf = (st: State, i: number) => GROUND_OF[tileState(st, i)];
 // Tile i's state on day k after autumn day 1 of a normal winter (warmth 0): what the archipelago editor shows for its start date.
 const normalState = (w: World, i: number, k: number) => stateIn(tileDates(w, 0), i, k);
+// The ground of each tile at hour t in a normal winter (normalState), a tile's flags (sim/walking withGround): the ground a walk crosses
+// in a world with no run (the editor's, at its start date; page/reach).
+function normalGroundAt(w: World, t: number) {
+  const k = ((Math.floor(t / DAY) % YEAR_DAYS) - AUTUMN + YEAR_DAYS) % YEAR_DAYS, // days since autumn day 1
+    flags = new Uint8Array(w.N);
+  for (let i = 0; i < w.N; i++) flags[i] = GROUND_OF[normalState(w, i, k)];
+  return flags;
+}
 // Tile i's normal winter's dates (warmth 0), as days after autumn day 1, or null: what the season's look turns its colours by.
 function normalDates(w: World, i: number) {
   const td = tileDates(w, 0),
@@ -434,4 +442,5 @@ export {
   seedClimate,
   layGround,
   normalGround,
+  normalGroundAt,
 };
