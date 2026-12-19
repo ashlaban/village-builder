@@ -4,7 +4,7 @@ import { fetched } from './pose.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce } from './customs.ts';
-import { HELP, DAY, YEAR, YEAR_DAYS, SEASON_DAYS } from './rules.ts';
+import { HELP, DAY, YEAR, YEAR_DAYS, SEASON_DAYS, WORK } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { on } from './events.ts';
 import { targetOf } from './steps.ts';
@@ -55,9 +55,10 @@ type Party = Household | Village;
 const isHousehold = (x: Party): x is Household => 'farmstead' in x;
 const nameOf = (st: State, x: Party) => (isHousehold(x) ? st.farmsteads[x.farmstead].name : x.name + "'s store");
 const villageOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead].village;
-// The end of autumn after hour t, when the harvest is threshed: a loan's due
+// The end of autumn after hour t, when the harvest is threshed: a loan's due, at the working day's start of winter day 1 (a repayment's
+// fetch sets out only in a day's walking: sim/rules setsOut)
 const harvestAfter = (t: number) => {
-  const end = (Math.floor(t / YEAR) * YEAR_DAYS + (AUTUMN + 1) * SEASON_DAYS) * DAY;
+  const end = (Math.floor(t / YEAR) * YEAR_DAYS + (AUTUMN + 1) * SEASON_DAYS) * DAY + WORK[0];
   return end > t ? end : end + YEAR;
 };
 VB.counter(

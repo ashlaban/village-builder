@@ -280,6 +280,7 @@ const CALENDAR: Entry[] = [
   },
   {
     every: 'day',
+    at: { hour: WORK[0] }, // a trip sets out only in a day's walking (sim/rules setsOut)
     owner: 'sim/gifts',
     note: "a pawn's stake lying at another house than its home is fetched home (VB-1696)",
     run: (st: State) => M_sim_gifts.fetchStakes(st),
@@ -528,6 +529,7 @@ const CALENDAR: Entry[] = [
   { every: 'day', when: cenv, owner: 'sim/births', note: 'births', run: (st: State) => dailyBirths(st) },
   {
     every: 'day',
+    at: { hour: WORK[0] }, // what a yes sets going (a gift fetched, a loan carried) sets out in a day's walking (sim/rules setsOut)
     when: cenv,
     owner: 'sim/offers',
     note: 'offers due close, the unanswered answered by their pawns (VB-293, VB-690)',

@@ -146,6 +146,7 @@ const bufferOf = (st, id) => VB['sim/traits'].bufferOf(st, id); // VB-520: the f
   shareFood(st);
   assert.strictEqual(Sim.grainOf(a), 0, 'no second ask in the season');
   moveClock(st, 12 * Sim.DAY);
+  setClock(st, Math.ceil((st.t - 8) / Sim.DAY) * Sim.DAY + 8); // asked at 8:00: its fetch sets out in a day's walking (sim/rules setsOut)
   shareFood(st);
   settle(st);
   assert(Sim.grainOf(a) > 0, 'asks again next season');

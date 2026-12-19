@@ -33,6 +33,12 @@ const SHOWN_DOY = 40,
   shownYear = (t: number) => Math.floor((t - SHOWN_DOY * DAY) / YEAR) + 1,
   shownYearOf = (year: number, doy: number) => year - (doy >= SHOWN_DOY ? 0 : 1);
 const WORK = [6, 18];
+// Whether a trip may set out at hour t (Kim, 19 Dec 2026: no trip sets out after 16:00): a day's walking is left, 6:00 to 16:00. A fetch,
+// a haul or a gift carried is not begun outside it (sim/gifts haulerOf, sim/exchange carrierOf), so nobody waits at home overnight on one.
+const setsOut = (t: number) => {
+  const h = t - Math.floor(t / DAY) * DAY;
+  return h >= WORK[0] && h < WORK[1] - 2;
+};
 // The first hour after the hour of time t at which plans are reviewed (sim/plandays reviewHour: one before work starts to the end of
 // work), as a game hour: the plans' next review, and the hour a raising whose timber is all in is asked (sim/controller).
 function reviewAfter(t: number) {
@@ -839,6 +845,7 @@ const X_PAGE = [
 ] as const;
 export type { Cal };
 export {
+  setsOut,
   X_PAGE as PAGE,
   TRAITS,
   DAY,
