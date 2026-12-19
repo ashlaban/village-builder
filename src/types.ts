@@ -319,6 +319,8 @@ export interface World {
   tJan: Float32Array;
   /** @state src/gen.ts:342 */
   tJul: Float32Array;
+  /** @state src/gen.ts:342 */
+  gdd: Float32Array;
   /** @state src/gen.ts:345 */
   name: string;
   /** @state src/gen.ts:347 */

@@ -8,7 +8,7 @@
  "src/draw/paint.ts:paint": 71,
  "src/gen/rivers.ts:trace": 78,
  "src/gen/geology.ts:lay": 203,
- "src/gen.ts:generate": 372,
+ "src/gen.ts:generate": 371,
  "src/sim/territory.ts:claimOutland": 69,
  "src/sim/herds.ts:spring": 89,
  "src/sim/hunger.ts:feedHousehold": 97,

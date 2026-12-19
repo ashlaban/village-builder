@@ -110,7 +110,8 @@ function landCover(
 // @notstock w.lat: the generated world
 // @state w.tJan,tJul: Float32Array per tile; the climate's normal January and July means (°C) by the row's latitude, the height and the
 //   open sea's hold (world/climate tiles; Kim, 19 Dec 2026)
-// @notstock w.tJan, w.tJul: the generated world
+// @state w.gdd: Float32Array per tile; the growing degree-days of its normal year, real days above NORMAL.growBase (world/climate)
+// @notstock w.tJan, w.tJul, w.gdd: the generated world
 // The climate's normal of every tile first (world/climate tiles: w.tJan, w.tJul), then the cover of every tile: water's by its kind and
 // its distance from land; a land tile's biome by its July mean, slope, height rank, moisture (hm, written here: a little wetter on the
 // coast and drier with height) and, on the coast, a slow noise of the ground's sand (its own stream, so the other draws stay as they
@@ -123,7 +124,7 @@ type CoverWorld = Pick<
 function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number) {
   const { N, hp, hm, water, ocean, landDist, hx, hy, S } = t,
     provinces = t.heightModel,
-    { tJan, tJul } = WorldClimate.tiles(t),
+    { tJan, tJul, gdd } = WorldClimate.tiles(t),
     w = { ...t, tJul, heightModel: provinces ? ('provinces' as const) : ('noise' as const) },
     biome = new Uint8Array(N),
     soil = new Uint8Array(N),
@@ -143,7 +144,7 @@ function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number) {
     biome[i] = landCover(COVER, p, m, slope, julyOf(w, i), coast, sand, !provinces);
     [soil[i], veg[i]] = layersOf(biome[i], provinces ? slope > COVER.hills : p > COVER.upland);
   }
-  return { biome, soil, veg, tJan, tJul };
+  return { biome, soil, veg, tJan, tJul, gdd };
 }
 
 // The region lattice: its two basis vectors (axial) and the regions' radius.
@@ -380,7 +381,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
   );
   heightRanks(he, landIdx, hp, provinces);
   const lat = typeof opt.lat === 'number' ? opt.lat : 59,
-    { biome, soil, veg, tJan, tJul } = layCover(
+    { biome, soil, veg, ...normal } = layCover(
       { N, nb, he, hp, hm, water, ocean, landDist, hx, hy, S, metres, lat, ROWS, COLS, heightModel: provinces },
       COVER,
       seed,
@@ -494,8 +495,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
   return {
     seed,
     lat,
-    tJan,
-    tJul,
+    ...normal, // w.tJan, w.tJul, w.gdd: the climate's normal per tile
     heightModel: provinces ? 'provinces' : 'noise',
     metres,
     name,

@@ -91,7 +91,12 @@ function tinyWorld(rows, opt = {}) {
   // test's households burn and plan alike wherever their hearths stand
   const temps = () => {
       const { mean, amp } = VB['world/climate'].curve(59);
-      return { tJan: new Float32Array(N).fill(mean - amp), tJul: new Float32Array(N).fill(mean + amp) };
+      const G = VB['world/climate'].growDegrees(mean - amp, mean + amp);
+      return {
+        tJan: new Float32Array(N).fill(mean - amp),
+        tJul: new Float32Array(N).fill(mean + amp),
+        gdd: new Float32Array(N).fill(G),
+      };
     },
     land = N - water.reduce((s, x) => s + x, 0),
     CN = CW * CH;
