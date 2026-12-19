@@ -241,12 +241,14 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#landEdit');
   await raised();
   await page.click('#edTools [data-tool="terrain"]');
-  const SNOW = 12,
+  // marsh: a cover any land tile takes (tundra, once the brush here, follows the climate since the terrain layers, #983: on a
+  // temperate island it comes out heath)
+  const MARSH = 9,
     IRON = 3,
-    at = await spot(SNOW);
+    at = await spot(MARSH);
   if (!at) throw new Error('no land tile to paint on');
   await unfold();
-  await page.click(`#edBrushes [data-cover="${SNOW}"]`);
+  await page.click(`#edBrushes [data-cover="${MARSH}"]`);
   const folded = await page.evaluate(() => ({
     folded: document.getElementById('editor').classList.contains('folded'),
     grid: !!document.getElementById('edBrushes').offsetParent,
@@ -262,7 +264,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.mouse.down();
   await page.mouse.move(at.x + at.step * 3, at.y, { steps: 3 });
   await page.mouse.up();
-  const snow = await page.evaluate(
+  const painted = await page.evaluate(
     ([i, b]) => {
       const w = window.__ed.w,
         c = window.__ed.cam;
@@ -274,10 +276,11 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         y: c.y,
       };
     },
-    [at.i, SNOW],
+    [at.i, MARSH],
   );
-  if (snow.here !== SNOW || snow.east !== SNOW || snow.ring !== 6) fail(`the cover brush: ${JSON.stringify(snow)}`);
-  if (snow.x !== camWas.x || snow.y !== camWas.y) fail('a drag with a brush moved the map');
+  if (painted.here !== MARSH || painted.east !== MARSH || painted.ring !== 6)
+    fail(`the cover brush: ${JSON.stringify(painted)}`);
+  if (painted.x !== camWas.x || painted.y !== camWas.y) fail('a drag with a brush moved the map');
   await fresh('after a stroke of the brush');
   await unfold();
   await page.click('#edBrushes [data-deposit="' + IRON + '"]');
@@ -308,14 +311,14 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         () => false,
       );
   await page.keyboard.press('Control+z');
-  if (!(await tileIs(SNOW, was.d))) fail('Undo did not take back the deposit laid');
+  if (!(await tileIs(MARSH, was.d))) fail('Undo did not take back the deposit laid');
   await page.click('#edUndo');
   if (!(await tileIs(was.b, was.d))) fail('Undo did not take back the stroke of the brush');
-  if ((await page.evaluate((i) => window.__ed.w.biome[i + 3], at.i)) === SNOW) fail('Undo left part of the stroke');
+  if ((await page.evaluate((i) => window.__ed.w.biome[i + 3], at.i)) === MARSH) fail('Undo left part of the stroke');
   await fresh('after Undo');
   await page.click('#edRedo');
   await page.keyboard.press('Control+Shift+z');
-  if (!(await tileIs(SNOW, IRON))) fail('Redo did not lay the stroke and the deposit again');
+  if (!(await tileIs(MARSH, IRON))) fail('Redo did not lay the stroke and the deposit again');
   if (!(await page.locator('#edRedo').isDisabled())) fail('Redo is offered with nothing undone');
   // Erosion: a pass of water and one of wind wear the land, raised again with what is painted on it; Undo takes a pass back
   const heWas = await page.evaluate(() => Array.from(window.__ed.w.he));
@@ -340,7 +343,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#edUndo');
   await raised();
   await page.waitForFunction(() => !/pass/.test(document.getElementById('edErosion').innerText));
-  if (!(await tileIs(SNOW, IRON))) fail('the land raised again after erosion lost what was painted');
+  if (!(await tileIs(MARSH, IRON))) fail('the land raised again after erosion lost what was painted');
   // Esc, one rule for the editor's tools: it puts down the brush held; with none, Esc is the main menu, and Esc there comes back
   await page.keyboard.press('Escape');
   if ((await page.getAttribute('#edBrushes [data-brush="none"]', 'aria-pressed')) !== 'true')
@@ -425,7 +428,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       const w = window.__ed.st.w;
       return { d: w.deposit[i], vein: w.veinKind[w.vein[i]], east: w.biome[i + 3] === b };
     },
-    [at.i, SNOW],
+    [at.i, MARSH],
   );
   if (laid.d !== IRON || laid.vein !== IRON || !laid.east)
     fail(`the game does not begin on the land as painted: ${JSON.stringify(laid)}`);
