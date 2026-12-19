@@ -222,6 +222,10 @@
       </section>
       <section class="ed-sec" aria-label="Relief and air">
         <h3 data-icon="relief">Relief and air</h3>
+        <label class="ed-row ed-range" data-icon="temp"><span>Centre latitude<output id="edLatOut" for="edLat"></output></span>
+          <input id="edLat" type="range" min="55" max="68" step="0.5"></label>
+        <p class="ed-sub" id="edLatNote"></p>
+        <p class="hint">How far north the archipelago lies, at its middle row; rows further north are colder. It sets the temperature, and through it the snow and ice, firewood, how well crops grow and where oak gives way to pine. 59° N, the default, is the Stockholm archipelago and Mälaren.</p>
         <label class="ed-row" data-icon="relief">Height<select id="edHeight">
           <option value="provinces">Provinces</option>
           <option value="noise">Noise</option>

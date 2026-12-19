@@ -403,7 +403,8 @@ VB['sim/jobs'].waitEdits(true);
   sound(back, 'planted, loaded');
 }
 {
-  // a window shut with the field unsown (its household's seed gone: hoed, never sown): the task leaves, kept in `last`
+  // a window shut with the field unsown (its household's seed gone: hoed, never sown): the played head's task stays, since the player
+  // sows any day its ground is open, warned when too late, not refused (Kim, 19 Dec 2026); a head by rule's would leave as `closed`
   const st = played(make()),
     Stores = VB['sim/stores'],
     hh = st.households[0];
@@ -411,23 +412,17 @@ VB['sim/jobs'].waitEdits(true);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { plant: fd.tile }), true);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'keep', { i: 0 }), true); // kept: the default author does not take it back (VB-1842)
   Stores.take(st, hh, Stores.grainGood('barley'), Stores.grainOf(hh, 'barley'), 'seed');
-  for (let i = 0; i < 12 * 24 * 10 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length; i++)
-    Sim.advance(st, 0.1);
-  assert.deepStrictEqual(
-    [VB['sim/steps'].taskPlan(st, st.player.pawn).last.site, VB['sim/steps'].taskPlan(st, st.player.pawn).last.which],
-    [fd.tile, 'closed'],
-    'its window shut, the field unsown',
-  );
-  // planned again once its window has shut (Kim, 14 Dec: Plant on stubble at any time): it waits for the next sowing, and stays
-  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { plant: fd.tile }), true, 'planned once its window has shut');
+  const span = VB['sim/windows'].sowSpan(fd.crop, st.w, fd.tile),
+    { DAY, YEAR_DAYS } = VB['sim/rules'],
+    shutAt = Math.floor(st.t / DAY / YEAR_DAYS) * YEAR_DAYS + span[1] + 2;
+  while (Math.floor(st.t / DAY) < shutAt) Sim.advance(st, 1);
   const again = VB['sim/steps']
     .taskPlan(st, st.player.pawn)
     .tasks.find((t) => t.kind === 'plant' && t.site === fd.tile);
-  assert(again && again.sowBy > st.t, 'it aims at the next sowing');
-  Sim.advance(st, 24);
+  assert(again, 'its window shut, the field unsown: the task waits in the plan for the seed');
   assert(
-    VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'plant' && t.site === fd.tile),
-    'it waits in the plan, not closed',
+    fd.crop === 'barley' && ['stubble', 'plowed'].includes(fd.stage),
+    'and the field keeps its crop, not moved on',
   );
   Sim.plan(st, st.player.pawn, 'remove', { i: VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.indexOf(again) });
   fd.crop = 'fallow';
@@ -1033,7 +1028,7 @@ function SOWN(fd) {
 console.log(
   'plan: ops and refusals; the routine once a day in order, the tasks in order, a finished task leaves; hand commands first; ' +
     "sleep by the plan's hours, a night worked by hand; a clearing over two days; saved and loaded; a plant task from clearing to " +
-    'sowing, shorter on a broken field, dropped when its window shuts; a hay task from mowing to hay home, a harvest task from reaping ' +
+    'sowing, shorter on a broken field, kept when its window shuts (the player sows any day); a hay task from mowing to hay home, a harvest task from reaping ' +
     "to the sheaves in, the gaps; a marked tile's project begun by the head's verb; fields and a meadow begun side by side by the " +
     "played head, why each task waits; the hand start; the household's rule that holds a step back; an unplayed pawn's plan as the played one's",
 );

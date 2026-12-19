@@ -745,7 +745,8 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
       fd = K.farmsteads[0].fields[1];
     const today = Math.floor(K.t / DAY);
     fd.stage = 'growing';
-    fd.sown = today - VB['sim/crops'].CROPS[fd.crop].ripe + 2; // ripe in two days
+    // ripe in two days: the latest sowing its tile's degree-days ripen by then (sim/weather ripeExpected)
+    for (fd.sown = today; fd.sown > today - 48 && VB['sim/weather'].ripeExpected(K.w, fd) > today + 2;) fd.sown--;
     const gaps = () => {
       const before = structuredClone(K),
         r = Sim.planGaps(K, K.player.pawn);

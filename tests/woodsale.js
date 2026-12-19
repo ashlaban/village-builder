@@ -48,22 +48,34 @@ for (const [id] of bought)
 for (const x of Object.values(S)) assert(x.units > 0 && x.rations > 0, 'a sale moves a load and its price');
 // paid at the fetching (Kim, 13 Dec 2026): the price is laid at the buyer's house as the seller's and the seller's household carries it
 // home as grain left lying (nothing teleports); each order is the seller's promise (sim/obligations, kind order), met load by load
-// a third of a year: the fetching waits on the day's other work (a silting well's slower drawing among it, sim/wells WELL_KEEP.slow)
-for (let d = 0; d < 16; d++) Sim.advance(st, YEAR / 48);
-let paid = 0;
-for (const hh of st.households)
-  if (villageOf(hh) === near.id)
-    for (const e of (hh.ledger || []).concat(hh.totals || []))
-      if (e.good === 'grain' && e.kind === 'gift' && e.from === 'where it lay' && e.n > 0) paid += e.n;
+// within two thirds of a year: the fetching waits on the day's other work (a silting well's slower drawing among it, sim/wells
+// WELL_KEEP.slow; since crops ripen by degree-days, sim/weather GROW, the tiny world's early-sown barley comes in two days later and
+// the winter's work with it); a third of a year at least, as before
+const paidHome = () => {
+  let n = 0;
+  for (const hh of st.households)
+    if (villageOf(hh) === near.id)
+      for (const e of (hh.ledger || []).concat(hh.totals || []))
+        if (e.good === 'grain' && e.kind === 'gift' && e.from === 'where it lay' && e.n > 0) n += e.n;
+  return n;
+};
 // (a buyer short of grain above its floor at the fetching pays the rest on credit: a loan the seller holds of the buyer, sim/credit
 // settle; the head buys by the needs graph from its first review, sim/ways, when its grain is lowest)
-const credit = Object.values(st.obligations || {}).filter(
-  (o) =>
-    o.kind === 'loan' &&
-    o.creditor.type === 'household' &&
-    villageOf(st.households[o.creditor.id]) === near.id &&
-    villageOf(st.households[o.debtor.id]) === far.id,
-).length;
+const onCredit = () =>
+  Object.values(st.obligations || {}).filter(
+    (o) =>
+      o.kind === 'loan' &&
+      o.creditor.type === 'household' &&
+      villageOf(st.households[o.creditor.id]) === near.id &&
+      villageOf(st.households[o.debtor.id]) === far.id,
+  ).length;
+let paid = 0,
+  credit = 0;
+for (let d = 0; d < 32 && (d < 16 || !(paid > 0 || credit > 0)); d++) {
+  Sim.advance(st, YEAR / 48);
+  paid = paidHome();
+  credit = onCredit();
+}
 assert(paid > 0 || credit > 0, 'the sellers fetched their pay home, or hold the rest on credit');
 const orders = Object.values(st.obligations || {}).filter((o) => o.kind === 'order');
 assert(

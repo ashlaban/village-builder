@@ -2,7 +2,7 @@
 // The seasons' weather (VB-354; design.md, Crops and the weather), on drawn years and a small constructed state: barley's factor over
 // 1,000 drawn years has the mean and spread of the yearly factor it replaced (0.75 to 1.2 evenly: mean 0.975, deviation 0.13), both
 // printed; each crop reads its own seasons (a dry summer leaves rye whole, a hard snowless winter touches only rye); the thaw falls on
-// spring days 1 to 4 and nothing is sown before it; the frost on autumn days 8 to 12, most often the last (but in a hard year); a cold summer ripens barley
+// spring days 1 to 4 and nothing is sown before it; the frost on autumn days 8 to 12, most often the last (but in a hard year); a cold summer ripens barley (by the degree-days of GROW)
 // up to 2 days later and a warm one a day earlier; two years are kept, plain data, and a season's line is told once as it begins.
 const assert = require('assert');
 const VB = require('../src/load.js'),
@@ -159,21 +159,97 @@ assert.ok(
   W.cropFactor(bare, 'rye') < 0.6 && W.cropFactor(bare, 'barley') === W.factorOf(0),
   'a bare frost touches only the rye',
 );
-set([
-  [0, 0],
-  [-1, 0],
-  [0, 0],
-  [0, 0],
-]);
-assert.strictEqual(W.ripeShift(bare, 'barley'), 2, 'a cold summer: barley ripe 2 days later');
-assert.strictEqual(W.ripeShift(bare, 'rye'), 0, 'rye does not read it');
-set([
-  [0, 0],
-  [1, 0],
-  [0, 0],
-  [0, 0],
-]);
-assert.strictEqual(W.ripeShift(bare, 'peas'), -1, 'a warm summer: peas a day earlier');
+// ---- ripening by degree-days (sim/weather GROW; Kim, 19 Dec 2026) ----
+// three tiles: the usual field (the middle world at sea level, GROW.hold of the open sea's hold), one a degree colder, one a degree warmer
+{
+  const { CLIMATE } = VB['sim/climate'],
+    { CROPS } = VB['sim/crops'],
+    { GROW } = W,
+    c = CLIMATE.worlds.middle,
+    { mean, amp } = VB['world/climate'].curve(c),
+    jan = mean - amp + CLIMATE.seaJan * GROW.hold,
+    jul = mean + amp + CLIMATE.seaJul * GROW.hold,
+    w = { lat: c, tJan: new Float32Array([jan, jan - 1, jan + 1]), tJul: new Float32Array([jul, jul - 1, jul + 1]) };
+  const usualDay = (k) => CROPS[k].sow[0] * 12 + GROW.usual[CROPS[k].sow[0]];
+  for (const k of ['barley', 'peas', 'oats', 'wheat', 'rye'])
+    assert.strictEqual(
+      W.ripeAfter(w, 0, k, usualDay(k)),
+      CROPS[k].ripe,
+      `${k}: the usual field ripens on its CROPS days`,
+    );
+  const b = usualDay('barley');
+  assert.ok(W.ripeAfter(w, 1, 'barley', b) > CROPS.barley.ripe, 'a colder tile ripens barley later');
+  assert.ok(W.ripeAfter(w, 2, 'barley', b) < CROPS.barley.ripe, 'a warmer tile sooner');
+  assert.ok(
+    W.ripeAfter(w, 0, 'barley', 0) > W.ripeAfter(w, 0, 'barley', b),
+    'sown on spring day 1, the cold ground gives little',
+  );
+  // the year's warmth: a field on the usual tile sown on its usual day of year 2, ripe by the drawn seasons' warmth
+  const ripeOn = (summer) => {
+    const st = {
+        w,
+        weather: [
+          {
+            year: 2,
+            seasons: [
+              [0, 0],
+              [summer, 0],
+              [0, 0],
+              [0, 0],
+            ],
+            thaw: 0,
+            frost: 11,
+          },
+        ],
+      },
+      fd = { tile: 0, crop: 'barley', sown: 48 + b };
+    let d = fd.sown;
+    while (!W.ripeBy(st, fd, d)) d++;
+    return d - fd.sown;
+  };
+  assert.strictEqual(ripeOn(0), CROPS.barley.ripe, 'a normal summer: on its days');
+  assert.ok(ripeOn(-1) > ripeOn(0) && ripeOn(-1) <= ripeOn(0) + 3, 'a cold summer: barley ripe up to 3 days later');
+  assert.ok(ripeOn(1) < ripeOn(0) && ripeOn(1) >= ripeOn(0) - 2, 'a warm summer: sooner');
+  // the sowing window by the tile's warmth: the usual field's is CROPS sow; a colder tile's spring later and its rye's end sooner; on a
+  // tile a degree and a half colder wheat's window shuts before it opens (it would not ripen before the frost), and further north too
+  const span = (k, t, ww = w) => W.sowSpanAt(k, ww, t);
+  for (const k of ['barley', 'wheat', 'rye'])
+    assert.deepStrictEqual(span(k, 0), span(k, null), `${k}: the usual field's window is CROPS sow`);
+  assert.deepStrictEqual(span('barley', 0), [0, 9], 'barley on spring days 1 to 10');
+  const cold = { lat: c, tJan: new Float32Array([jan - 1.5]), tJul: new Float32Array([jul - 1.5]) },
+    sc = W.sowShift(cold, 0);
+  assert.ok(
+    sc.spring > 0 && sc.autumn > 0,
+    `a degree and a half colder: spring later, autumn ends sooner (${JSON.stringify(sc)})`,
+  );
+  assert.deepStrictEqual(
+    span('rye', 0, cold),
+    [24, 29 - sc.autumn],
+    'the rye sown earlier: its window ends sooner (it opens on autumn day 1)',
+  );
+  assert.strictEqual(span('barley', 0, cold)[0], sc.spring, 'the spring sowing opens later');
+  const wheat = span('wheat', 0, cold);
+  assert.ok(wheat[1] < 9 + sc.spring, `wheat's window closed by the frost: ${wheat}`);
+  const bitter = { lat: c, tJan: new Float32Array([jan - 6]), tJul: new Float32Array([jul - 6]) },
+    none = span('wheat', 0, bitter);
+  assert.ok(none[1] < none[0], `six degrees colder: wheat does not ripen there (${none})`);
+  const st = { w, weather: [{ year: 1, seasons: [[0, 0]], thaw: 2, frost: 11 }] },
+    on = (doy, t, ww = w) =>
+      W.sowOpen({ ...st, w: ww }, 'barley', { doy, season: Math.floor(doy / 12), sday: doy % 12 }, t);
+  assert.ok(
+    !on(1, 0) && on(2, 0) && on(9, 0) && !on(10, 0),
+    'the usual field: open from the thaw (spring day 3) to day 10',
+  );
+  assert.ok(!on(1 + sc.spring, 0, cold) && on(2 + sc.spring, 0, cold), 'the cold tile: the thaw later by its spring');
+  console.log(
+    `weather: windows: a degree and a half colder ${JSON.stringify(sc)}, barley ${span('barley', 0, cold)}, wheat ${wheat}, rye ${span('rye', 0, cold)}`,
+  );
+  console.log(
+    `weather: ripening by degree-days: barley needs ${Math.round(W.needOf('barley'))}, rye ${Math.round(W.needOf('rye'))}; ` +
+      `barley ${W.ripeAfter(w, 1, 'barley', b)} days a degree colder, ${W.ripeAfter(w, 2, 'barley', b)} warmer; ` +
+      `summer -1 ${ripeOn(-1)}, +1 ${ripeOn(1)}`,
+  );
+}
 
 // ---- the days, over the 1,000 years' draws ----
 const days = { thaw: {}, frost: {} };

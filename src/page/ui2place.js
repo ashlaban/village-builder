@@ -497,7 +497,7 @@ function placeField(fd) {
     rotationRows(fd);
   if (crop && (fd.stage === 'sown' || fd.stage === 'growing')) {
     const day = Math.floor(st.t / Sim.DAY),
-      n = C.ripe - Math.min(C.ripe, Math.max(0, day - fd.sown));
+      n = Math.max(0, VB['sim/weather'].ripeExpected(st.w, fd) - day); // by its tile's degree-days (sim/weather)
     rows += placeRow(actIcon('wait'), 'Ripe in', fmtDays(n, 'icon'));
   }
   if (crop && !['fallow', 'scrub', 'stooks'].includes(fd.stage)) {
