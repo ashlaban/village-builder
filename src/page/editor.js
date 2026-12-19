@@ -193,7 +193,13 @@ async function edShow(whole) {
     vel.x = vel.y = 0;
   }
   edFacts();
+  edSeaEcho();
 }
+// Until the editor's own world is on the stage, the stage is covered by the plain sea (Kim, 19 Dec 2026): what is behind (the main
+// menu's island, or a game kept aside) is not the editor's land, and showed while the first archipelago was generated.
+const edSeaEcho = () => {
+  $('edSea').hidden = !!edit && !!edit.wd && w === edit.wd;
+};
 // `again`: the parameters of the world a game dropped, raised as it was, whatever the form says now.
 function edRaise(again) {
   const p = again || edRead();
@@ -319,6 +325,7 @@ function openEditor(msg) {
   edHoldBrush();
   edPaintedEcho();
   edSettleEcho();
+  edSeaEcho();
   if (!edit.wd) edRaise(edit.p);
   else if (w !== edit.wd) onStage(() => (editorOpen() && edit && edit.wd ? edShow(true) : null));
   $('edPlay').focus({ preventScroll: true });

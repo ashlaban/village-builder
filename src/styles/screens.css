@@ -522,6 +522,11 @@ body.brushing #stage {
 .editor .ed-ghost button {
   border-color: var(--ink2);
 }
+/* the plain sea over the stage until the editor's own world is shown (page/editor edSeaEcho): the open sea's colour (page/setup) */
+.editor > .ed-sea {
+  inset: 0;
+  background: #446c82;
+}
 .ed-bar {
   height: 8px;
   border-radius: 4px;
