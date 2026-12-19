@@ -15,7 +15,7 @@ import type {
   VerbArgs,
 } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { cal, DAY, WORK, SPEED, TRAVEL, HEALTH, BOOTH, setsOut } from './rules.ts';
+import { cal, DAY, WORK, SPEED, TRAVEL, HEALTH, BOOTH } from './rules.ts';
 import { CHILD } from './roles.ts';
 import { on, emit } from './events.ts';
 import { issue, register } from './commands.ts';
@@ -827,7 +827,8 @@ function legDue(st: State, a: Agent) {
 }
 // The first leg now if a day's walking is left (6:00 to 16:00), else at the next 6:00, from where the pawn stands (a wait on the road).
 function startLeg(st: State, a: Agent, j: Stay) {
-  if (setsOut(st.t)) return walkLeg(st, a, j.to);
+  const h = cal(st.t).hour;
+  if (h >= WORK[0] && h < WORK[1] - 2) return walkLeg(st, a, j.to);
   restOnRoad(st, a);
 }
 // What still lies of gift g goes back to the stores it lies in, its giver's again (a dissolved giver's to its village's store); a loan's
