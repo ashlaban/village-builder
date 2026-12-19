@@ -396,6 +396,11 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.selectOption('#edSettled', 'populous');
   await page.click('#edTools [data-tool="gen"]');
   await page.fill('#edSeed', '7');
+  // the start week is under Start, not Generation: it leaves the land as it is, so the form is not changed by it (Kim, 19 Dec 2026)
+  await page.click('#edTools [data-tool="start"]');
+  if ((await page.locator('#edGen').isVisible()) || !(await page.locator('#edStartP').isVisible()))
+    fail('Start does not take the place of Generation');
+  if (await page.locator('#edGen #edStart').count()) fail('the start week is still in Generation');
   await page.selectOption('#edStart', '6'); // autumn I: the game starts in that week (Kim, 16 Dec 2026)
   await page.click('#edPlay');
   await page.waitForFunction(

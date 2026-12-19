@@ -19,7 +19,8 @@ const ED = {
   rows: [30, 300],
 };
 // The start date: a game week of the year, 0 spring I to 11 winter III (4 game days a week; winter II by default, the game's start,
-// sim/scenarios START). It is not a parameter of the land: a change shows at once, with nothing raised again. Play starts the game in
+// sim/scenarios START). It is not a parameter of the land: a change shows at once, with nothing raised again, so it is under the Start
+// tool, not Generation, whose Defaults leave it as it is (Kim, 19 Dec 2026). Play starts the game in
 // that week, its households given stores to last to the spring (sim/scenarios startStores).
 const ED_SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 $('edStart').innerHTML = ED_SEASONS.flatMap((n, s) =>
@@ -301,7 +302,7 @@ function edRaise(again) {
   return true;
 }
 // The tools: one panel open at a time, under the tools; the open tool's button pressed again puts its panel away.
-const ED_TOOLS = { gen: 'edGen', terrain: 'edTerrain', settle: 'edSettle' };
+const ED_TOOLS = { gen: 'edGen', terrain: 'edTerrain', settle: 'edSettle', start: 'edStartP' };
 let edTool = 'gen';
 function edOpenTool(k) {
   edTool = k;
@@ -768,7 +769,6 @@ $('edReset').addEventListener('click', () => {
     windFrom: ED.windFrom,
     lat: ED.lat,
   });
-  edSetWeek(ED.start);
 });
 $('edPlay').addEventListener('click', () => edPlay());
 $('edUndo').addEventListener('click', () => edStep(true));

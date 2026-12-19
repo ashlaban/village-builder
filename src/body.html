@@ -176,7 +176,9 @@
      (Kim, 18 Dec 2026, version B): the tools are corner squares at the top left, as the calendar and the signpost; the open tool's panel
      hangs under its square as a tile panel does: sections, rows of icon, name and value, an icon bar at its foot; a hint shows only after
      a tap on (i). Undo, Redo, Play and Main menu are squares at the top right. Regenerate raises the land again from the parameters; Play
-     starts a game on the world as it is shown. -->
+     starts a game on the world as it is shown.
+     Generation holds only what raises the land anew (Regenerate); what changes the game, not the land, is under Start, and shows at once
+     (Kim, 19 Dec 2026). -->
 <div class="editor" id="editor" hidden>
   <div class="ed-sea" id="edSea" hidden></div>
   <!-- the land being generated: a label in the middle of the screen over the stage, the first time and on Regenerate (Kim, 19 Dec 2026) -->
@@ -185,6 +187,7 @@
     <button type="button" data-tool="gen" data-icon="edgen" aria-pressed="true" aria-controls="edGen" aria-label="Generation" title="Generation"></button>
     <button type="button" data-tool="terrain" data-icon="edterrain" aria-pressed="false" aria-controls="edTerrain" aria-label="Terrain" title="Terrain"></button>
     <button type="button" data-tool="settle" data-icon="edsettle" aria-pressed="false" aria-controls="edSettle" aria-label="Settlement" title="Settlement"></button>
+    <button type="button" data-tool="start" data-icon="calendar" aria-pressed="false" aria-controls="edStartP" aria-label="Start" title="Start"></button>
   </div>
   <div class="editor-corner">
     <button id="edUndo" type="button" class="icon-btn" data-icon="undo" aria-keyshortcuts="Control+Z" aria-label="Undo" title="Undo (Ctrl+Z)" disabled></button>
@@ -237,11 +240,6 @@
         <label class="ed-row ed-range" data-icon="wind"><span>Stability<output id="edStabOut" for="edStab"></output></span>
           <input id="edStab" type="range" min="1" max="4" step="0.5"></label>
         <p class="hint">How deep the air the wind crosses the land in: land as high stops the wind and it goes round; lower hills bend and quicken it. 150 m (the default) is calm, cold air; some 600 m a windy day. Stability: 1 is neutral air; higher, as in cold, still air, the wind goes round the land rather than over it, bends down the sounds and is calmer on the heights.</p>
-      </section>
-      <section class="ed-sec" aria-label="Start">
-        <h3 data-icon="calendar">Start</h3>
-        <label class="ed-row" data-icon="calendar">Week<select id="edStart" aria-label="Start date"></select></label>
-        <p class="hint">The week of the year the game begins in. The land is shown as a normal year has it then: snow, ice and the leaves' colour.</p>
       </section>
       <section class="ed-sec ed-facts" id="edFacts" aria-label="This world" hidden>
         <h3 data-icon="minimap">This world</h3>
@@ -319,6 +317,19 @@
     </div>
     <div class="editor-foot">
       <div class="ed-ibar"><button type="button" id="edUnplace" data-icon="trash" aria-label="Take all away" title="Take all away" disabled></button><button type="button" class="ed-info" data-icon="info" aria-pressed="false" aria-label="Explain" title="Explain"></button></div>
+    </div>
+  </section>
+  <!-- Start: the settings of the game begun with Play that leave the land as it is, so they need no Regenerate and show at once -->
+  <section class="panel editor-side" id="edStartP" aria-labelledby="edStartTitle" hidden>
+    <header class="ed-head"><h2 id="edStartTitle" class="head">Start</h2></header>
+    <div class="editor-body">
+      <section class="ed-sec" aria-label="Start">
+        <label class="ed-row" data-icon="calendar">Week<select id="edStart" aria-label="Start date"></select></label>
+        <p class="hint">The week of the year the game begins in. The land is shown as a normal year has it then: snow, ice and the leaves' colour. It changes nothing of the land itself, so it needs no Regenerate.</p>
+      </section>
+    </div>
+    <div class="editor-foot">
+      <div class="ed-ibar"><button type="button" class="ed-info" data-icon="info" aria-pressed="false" aria-label="Explain" title="Explain"></button></div>
     </div>
   </section>
 </div>
