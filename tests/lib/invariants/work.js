@@ -39,27 +39,24 @@ module.exports = function check(st, bad, $) {
       });
     }
     for (const j of st.jobs.values()) {
-      const at = `jobs[${j.key}]`,
-        full = !KS[j.kind].mind;
+      const at = `jobs[${j.key}]`;
       if (j.at === undefined) {
         if (j.rate !== undefined) bad.push(`${at}: a rate ${j.rate} never reckoned`);
         continue;
       }
       if (!Number.isInteger(j.at) || j.at > st.tick || !(j.rate >= 0) || !Number.isFinite(j.rate) || !(j.done >= 0))
         bad.push(`${at}: at ${j.at}, rate ${j.rate}, done ${j.done}`);
-      if (full) {
-        const hands = j.claims.filter(
-          (id) => st.agents[id].job === j && st.agents[id].leg && st.agents[id].leg.kind === 'work',
-        );
-        if (hands.length === 0 && j.rate > 0) bad.push(`${at}: a rate of ${j.rate} with no hand at work`);
-        if (hands.some((id) => globalThis.VB['sim/work'].rateOf(st, st.pawns[id]) > 0) && !(j.rate > 0))
-          bad.push(`${at}: hands at work (${hands}) and no rate`);
-        if (j.rate > 0 && !inQ.has(j)) bad.push(`${at}: under work, not in workDue`);
-        if (j.rate > 0 && !(j.done < (j.hours ?? KS[j.kind].hours)))
-          bad.push(`${at}: done ${j.done} of ${j.hours ?? KS[j.kind].hours} while worked`);
-        if (globalThis.VB['sim/work'].doneOf(st, j) < j.done - 1e-9)
-          bad.push(`${at}: progress now ${globalThis.VB['sim/work'].doneOf(st, j)} below its last reckoning ${j.done}`);
-      } else if (j.rate > 0 && !inQ.has(j)) bad.push(`${at}: minded at the side, not in workDue`); // a background task (VB-473)
+      const hands = j.claims.filter(
+        (id) => st.agents[id].job === j && st.agents[id].leg && st.agents[id].leg.kind === 'work',
+      );
+      if (hands.length === 0 && j.rate > 0) bad.push(`${at}: a rate of ${j.rate} with no hand at work`);
+      if (hands.some((id) => globalThis.VB['sim/work'].rateOf(st, st.pawns[id]) > 0) && !(j.rate > 0))
+        bad.push(`${at}: hands at work (${hands}) and no rate`);
+      if (j.rate > 0 && !inQ.has(j)) bad.push(`${at}: under work, not in workDue`);
+      if (j.rate > 0 && !(j.done < (j.hours ?? KS[j.kind].hours)))
+        bad.push(`${at}: done ${j.done} of ${j.hours ?? KS[j.kind].hours} while worked`);
+      if (globalThis.VB['sim/work'].doneOf(st, j) < j.done - 1e-9)
+        bad.push(`${at}: progress now ${globalThis.VB['sim/work'].doneOf(st, j)} below its last reckoning ${j.done}`);
     }
     for (const a of st.agents) if ('work' in a) bad.push(`agents[${a.id}]: rows (a.work) in the state`);
   }

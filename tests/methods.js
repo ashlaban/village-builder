@@ -390,13 +390,13 @@ assert.strictEqual(ROW5.seq, 'work:cut, done', 'timber at the farm: cut, no cart
       can: {},
       methods: [
         { name: 'a', when: () => false, steps: [{ prim: 'wait', eff: [{ met: true }] }] },
-        { name: 'b', steps: [{ prim: 'mind', eff: [{ met: true }] }] },
+        { name: 'b', steps: [{ prim: 'return', eff: [{ met: true }] }] },
       ],
     },
   });
   assert.strictEqual(
     M.next(st, { kind: 'k', owner: 'h' }, p, { ...V, plans: two }).prim,
-    'mind',
+    'return',
     'the first method whose when holds',
   );
   for (const bad of [
@@ -1218,7 +1218,7 @@ console.log(
 }
 
 // VB-1750: every kind carries methods (no kind runs on the phases); the work done at a site is `labour`'s row, its end the kind's own; the
-// charges held at the side (the herd, the spinning) are minded (`mind`); the animals led home are a load in hand, set down at the door.
+// herd and the spinning are ordinary work at a site (Kim, 18 Dec 2026: no minded charges); the animals led home are a load in hand.
 {
   const { KINDS } = VB['sim/kinds'];
   assert.deepStrictEqual(
@@ -1227,10 +1227,7 @@ console.log(
     'every kind carries methods',
   );
   const plans = M.compile(KINDS);
-  for (const k of ['herd', 'spin']) {
-    assert(KINDS[k].mind && plans[k].methods[0].steps.some((s) => s.prim === 'mind'), `${k} is minded`);
-  }
-  for (const k of ['plow', 'cook', 'foundation', 'restore']) {
+  for (const k of ['plow', 'cook', 'foundation', 'restore', 'herd', 'spin']) {
     const s = plans[k].methods[0].steps;
     assert(
       s.length === 2 && s[0].prim === 'go' && s[1].prim === 'work' && KINDS[k].ops[s[1].op].ends,
@@ -1240,7 +1237,7 @@ console.log(
   for (const k of ['lead', 'drove'])
     assert.deepStrictEqual(plans[k].uses, [k], `${k}: the animals led are a load in hand`);
   console.log(
-    'methods: every kind carries methods; the herd and the spinning are minded; the animals led are a load in hand',
+    'methods: every kind carries methods; the herd and the spinning are work at a site; the animals led are a load in hand',
   );
 }
 

@@ -52,8 +52,7 @@ module.exports = function check(st, bad, $) {
       bad.push(`jobs[${j.key}]: ${j.claims.length} workers, more than its hands`);
     for (const id of j.claims) {
       const a = st.agents[id];
-      const side = a && a.mind && a.mind.includes(j);
-      if (!a || (a.job !== j && !side))
+      if (!a || a.job !== j)
         bad.push(`jobs[${j.key}]: worked by agent ${id}, whose job is ${a && a.job ? a.job.key : 'none'}`);
     }
   }

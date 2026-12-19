@@ -20,7 +20,6 @@ import { winterNeed, hayWinters } from './herds.ts';
 import * as Obligations from './obligations.ts';
 import { KINDS } from './kinds.ts';
 import * as Stores from './stores.ts';
-import { attentionOf } from './work.ts';
 import { planOf } from './plans.ts';
 import * as Estimate from './estimate.ts';
 import * as Levies from './levies.ts';
@@ -398,7 +397,7 @@ function callCost(st: State, id: number, viewer: number | null = null, key: stri
     who = viewer === null || viewer === undefined ? (plan && plan.head ? plan.head.pawn : null) : viewer,
     house = st.farmsteads[hh.farmstead].house,
     j = a.job,
-    left = j && attentionOf(j) === 'full' ? Estimate.estimate(st, who, j, Estimate.handsFor(st, j, id)) : null;
+    left = j ? Estimate.estimate(st, who, j, Estimate.handsFor(st, j, id)) : null;
   const at = tileOf(st, id),
     walk = a.inside ? 0 : walkHours(st, at, house),
     load = a.load !== undefined && a.load > 0 ? a.load : 0,
@@ -418,12 +417,12 @@ function callCost(st: State, id: number, viewer: number | null = null, key: stri
   };
 }
 // Pawn id's task in hand as pawn `viewer` reckons it (the pawn itself when null): {key, label, done (the share done, exact), left
-// ({lo, mid, hi}, the hours its work left takes, or null for a task held beside its work)}, or null with none. For the pawn's card.
+// ({lo, mid, hi}, the hours its work left takes, or null when unknown)}, or null with none. For the pawn's card.
 function taskLeft(st: State, id: number, viewer: number | null = null) {
   const j = st.agents[id].job;
   if (!j) return null;
   const who = viewer === null || viewer === undefined ? id : viewer,
-    r = attentionOf(j) === 'full' ? Estimate.estimate(st, who, j, Estimate.handsFor(st, j, id)) : null;
+    r = Estimate.estimate(st, who, j, Estimate.handsFor(st, j, id));
   return {
     key: j.key,
     label: KINDS[j.kind].label,

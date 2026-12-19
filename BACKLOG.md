@@ -229,6 +229,7 @@ By arch, in the order of the Archs table, then priority and ID. Each waits for t
 | [VB-2207](backlog/VB-2207.md)<a id="VB-2207"></a> | Show rent and what notice brings on the lease Decisions | - | 3 | S | Kim | The renew/notice cards (page/ui2dec) say the rent, how the tenant stands (grain, people) and what notice leads to (rich pawn playtest, 13 Dec). Waits for the strategy thread's order. |
 | [VB-2208](backlog/VB-2208.md)<a id="VB-2208"></a> | Crafts need a workshop | - | 3 | L | Kim | A specialised craft needs a workshop most farms do not build (forge, kiln, lathe), so a few practise it and others buy; apprenticeship as a head's Decision (Proposed). Design 08 A craft needs a workshop (Kim, 14 Dec). Waits for the strategy thread's order. |
 | [VB-2209](backlog/VB-2209.md)<a id="VB-2209"></a> | Deer herds per connected wood | - | 3 | M | Kim | Count roe deer per connected wood (its forest edges), not per generator hex region, so a wood is one herd and region borders stop splitting it (Kim 14 Dec: option C, later) |
+| [VB-2211](backlog/VB-2211.md)<a id="VB-2211"></a> | Rework herding | - | 3 | M | Kim | Kim, 18 Dec 2026: the herding idea needs rework. With the minded charge removed, herding is an ordinary task watched by the clock, 6 hours a grazing day, a placeholder default; who herds, for how long, what an unherded herd loses (half milk, kept as it was; Kim: undecided) wait on a design pass with Kim. |
 
 </details>
 

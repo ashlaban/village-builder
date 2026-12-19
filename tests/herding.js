@@ -1,7 +1,7 @@
 // @suite integration
-// Herding and grazing pressure (VB-136, sim/grazing): each grazing day a household with animals posts `herd` from 6:00, a background task
-// a herder of 8 or more takes; it takes the herds to a pasture within 8 steps (open land or wood, not a field or another household's),
-// minds them 9 hours within reach, adding pressure, then brings them home. The pressure halves each year in closed form. A herd left by
+// Herding and grazing pressure (VB-136, sim/grazing): each grazing day a household with animals posts `herd` from 5:00, an ordinary task
+// (Kim, 18 Dec 2026: no minded charges) a herder of 7 or more takes; it takes the herds to a pasture within 8 steps (open land or wood,
+// not a field or another household's), watches them HERD.herding.hours by the clock there, adding pressure, then brings them home. The pressure halves each year in closed form. A herd left by
 // the farm gives half its milk (tests/milk.js) and may get into a crop through a broken fence: the crop loses 10%, the holder remembers it.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -28,8 +28,8 @@ const check = (ok, m) => {
 const K = KINDS.herd,
   prio = (role) => Sim.ROLES[role].prio.herd;
 check(
-  K.mind && K.minAge === VB['sim/ages'].AGES.child && K.hours === 9 && K.window.from === 6 && K.reach > 0,
-  "herd is not a background kind of 9 hours from a child's age (sim/ages)",
+  K.rate === 1 && K.minAge === VB['sim/ages'].AGES.child && K.hours === H.hours && K.window.from === H.from,
+  "herd is not a kind watched by the clock for HERD.herding.hours from a child's age (sim/ages)",
 );
 check(
   prio('child') === 8 &&
@@ -80,7 +80,7 @@ for (const j of herdJobs) {
       p.household === hh.id && Sim.age(st, p) >= VB['sim/ages'].AGES.child,
       `${j.key}: herder ${id} of household ${p.household}, aged ${Sim.age(st, p)}`,
     );
-    check(a.mind && a.mind.includes(j), `${j.key}: herder ${id} does not hold it at the side`);
+    check(a.job === j, `${j.key}: herder ${id} does not have it in hand`);
     for (const hid of hh.herds)
       check(st.herds[hid].herder === id && st.herds[hid].herded === day, `${j.key}: herd ${hid} not out with ${id}`);
   }
@@ -99,7 +99,7 @@ check(
 Sim.advance(st, 9);
 const done = held.filter((j) => !st.jobs.has(j.key));
 // the herds were out most of the day: some herding finished, or every held day at least three quarters herded (when the herders went
-// out later in the morning, a day may end just short of its 9 hours)
+// out later in the morning, a day may end just short of its hours)
 check(
   done.length > 0 || held.every((j) => !st.jobs.has(j.key) || st.jobs.get(j.key).done >= 0.75 * K.hours),
   'no herding finished by 20:00, nor most of the day herded',
@@ -118,10 +118,12 @@ for (const j of done) {
       `${j.key}: a neighbour's pressure ${Z.grazeOf(st, nb).toFixed(1)}`,
     );
 }
-// after the working day nobody minds a herd at the side: each herder has let go and is home or on its way (the herds by it)
+// after the working day nobody herds: each herder is home or on its way (the herds by it)
 check(
-  st.living.every((id) => !st.agents[id].mind),
-  'a side task held at 20:00',
+  st.living.every(
+    (id) => !st.agents[id].job || st.agents[id].job.kind !== 'herd' || !VB['sim/pose'].atWork(st.agents[id]),
+  ),
+  'a herder at its herds at 20:00',
 );
 // no herding in the byre season
 Sim.advance(st, (Sim.HERD.stall[0] + 1) * Sim.DAY + 8 - st.t);

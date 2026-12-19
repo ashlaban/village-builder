@@ -65,7 +65,7 @@ for (const hh of herding()) {
     Sim.advance(st, 0.5);
     for (const id of st.living) {
       const a = st.agents[id],
-        j = a.mind && a.mind[0];
+        j = a.job;
       if (j && j.kind === 'herd' && a.path && !seen.includes(id))
         seen.push(id) &&
           check(

@@ -362,12 +362,7 @@ function otherProjects(c: Ctx): Project[] {
   const other = new Map<string, Project>();
   for (const pl of c.planned) {
     const e = pl.e;
-    if (
-      ['plant', 'harvest', 'hay', 'thresh'].includes(pl.kind) ||
-      CHORE.has(pl.kind) ||
-      (KINDS[pl.kind] && KINDS[pl.kind].mind)
-    )
-      continue;
+    if (['plant', 'harvest', 'hay', 'thresh'].includes(pl.kind) || CHORE.has(pl.kind)) continue;
     if (!e || e.starts === null || e.ends === null || !e.hours) continue;
     const crew = pl.who.length ? pl.who : [c.crew0[0]],
       hours = e.hours.mid * crew.length,
