@@ -102,8 +102,10 @@ function fieldPin(fd) {
   if (fd.stage === 'fallow' || fd.stage === 'scrub')
     return [actIcon('weed'), '', 1, 'Untilled and growing over: it is hoed before it can be sown again.'];
   if (C.fallow) return [goodIcon('fallow'), '', 0, 'Lies fallow this year, to rest the soil.'];
-  const open = c.season === C.sow[0] && c.sday >= C.sow[1] && c.sday <= C.sow[2],
-    left = C.sow[2] - c.sday + 1,
+  // its window on its own tile (sim/windows sowSpan: moved by the tile's warmth, closed by the frost)
+  const span = VB['sim/windows'].sowSpan(fd.crop, st.w, fd.tile) || [Infinity, -Infinity],
+    open = c.doy >= span[0] && c.doy <= span[1],
+    left = span[1] - c.doy + 1,
     plowed = fd.stage === 'plowed';
   return [
     actIcon(plowed ? 'sow' : 'hoe'),

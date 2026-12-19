@@ -252,7 +252,7 @@ function cropDays(w: World, fd: Field, c: Cal, end: number, fn: (day: number, cr
     if (first && (fd.stage === 'stooks' || fd.stage === 'ripe')) day = c.day;
     else if (first && fd.sown !== null && fd.sown !== undefined) day = Math.max(c.day, fd.sown + ripeIn(fd.sown));
     else {
-      const S = sowSpan(k);
+      const S = sowSpan(k, w, fd.tile);
       if (!S) return;
       const open = yearOf(from) + S[0],
         last = yearOf(from) + S[1];

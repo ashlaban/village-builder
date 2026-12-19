@@ -163,6 +163,7 @@ const GROW = Object.freeze({
   hold: 0.7,
   usual: Object.freeze({ 0: 6, 2: 3 } as Record<number, number>), // sday, by the season of a crop's sowing window
   warmth: 1.5, // degrees C a season of warmth 1 lies above its normal, -1 below (in place of WEATHER.ripen: +2 days to -1 at summer)
+  margin: 3, // game days a spring crop's window keeps between its expected ripening and the expected frost (reaping, the stooks drying)
 });
 const COLDEST_DOY = 3 * SEASON_DAYS + CLIMATE.coldest - 1; // as sim/climate's COLDEST
 // A day's mean (degrees C) on day of the year doy, on the curve through January mean jan and July mean jul (coldest on COLDEST_DOY).
@@ -260,10 +261,75 @@ function frostSeen(st: State) {
     d = frostDay(st);
   return c.season > 2 || (c.season === 2 && c.sday >= d) ? d : null;
 }
-// Is crop k's window (its row's sow: [season, first day, last day]) open on c, the thaw passed for a crop sown in spring.
-function sowOpen(st: State, k: string, c: Cal) {
-  const W = CROPS[k].sow;
-  return c.season === W[0] && c.sday >= (W[0] === 0 ? Math.max(W[1], thawDay(st)) : W[1]) && c.sday <= W[2];
+// ---- the sowing window by the tile's warmth (Kim, 19 Dec 2026; second batch, today's dates kept on the usual field) ----
+// The days of the year (0-based, fractional) a curve of January mean jan and July mean jul rises through GROW.base in spring (on) and
+// falls through it in autumn (off), as sim/climate growDays does for a latitude.
+function crossOf(jan: number, jul: number) {
+  const mean = (jan + jul) / 2,
+    amp = (jul - jan) / 2,
+    x = Math.max(-1, Math.min(1, (mean - GROW.base) / amp)),
+    half = (Math.acos(x) * YEAR_DAYS) / (2 * Math.PI);
+  return { on: COLDEST_DOY + half - YEAR_DAYS, off: COLDEST_DOY - half };
+}
+// The usual field's curve (GROW): the middle world at sea level, GROW.hold of the open sea's hold.
+function usualCurve(): [number, number] {
+  const c = curve(CLIMATE.worlds.middle);
+  return [c.mean - c.amp + CLIMATE.seaJan * GROW.hold, c.mean + c.amp + CLIMATE.seaJul * GROW.hold];
+}
+// How many game days tile `tile`'s spring comes after the usual field's, and its autumn's end before it (whole days; negative: a
+// warmer tile's sooner and later), by the days its curve crosses GROW.base: what moves its sowing windows from CROPS sow. Not state.
+const shifts = new WeakMap<World, Map<number, { spring: number; autumn: number }>>();
+function sowShift(w: World, tile: number) {
+  let m = shifts.get(w);
+  if (!m) shifts.set(w, (m = new Map()));
+  let s = m.get(tile);
+  if (!s) {
+    const t = crossOf(...tileCurve(w, tile)),
+      u = crossOf(...usualCurve());
+    s = Object.freeze({ spring: Math.round(t.on - u.on), autumn: Math.round(u.off - t.off) });
+    m.set(tile, s);
+  }
+  return s;
+}
+// The first frost a head expects on world w, as a day of the year (frostExpected's autumn sday).
+const frostDoyOf = (w: World) =>
+  2 * SEASON_DAYS + inSeason(WEATHER.frost.indexOf(Math.max(...WEATHER.frost)) + WEATHER.frostFrom + shiftOf(w).frost);
+// Crop k's sowing window as days of the year [first, last] (null for a crop that is not sown): its CROPS sow, and on tile `tile` of
+// world w moved by the tile's warmth (sowShift: a spring window by its spring, an autumn one earlier by its autumn's end; within its
+// season), a spring crop's last day then the last on which it still ripens (ripeAfter, the tile's normal) GROW.margin days before the frost the head
+// expects. Last below first: it does not ripen there. No tile, or a fallow's tilling: CROPS sow as it stands, the usual field's.
+function sowSpanAt(k: string, w?: World | null, tile?: number | null) {
+  const C = CROPS[k],
+    W = C && C.sow;
+  if (!W) return null;
+  const span = [W[0] * SEASON_DAYS + W[1], W[0] * SEASON_DAYS + W[2]];
+  if (!w || tile === null || tile === undefined || C.fallow) return span;
+  const s = sowShift(w, tile),
+    d = W[0] === 0 ? s.spring : W[0] === 2 ? -s.autumn : 0,
+    s0 = W[0] * SEASON_DAYS,
+    inIt = (x: number) => Math.max(s0, Math.min(s0 + SEASON_DAYS - 1, x)); // within its season, as the thaw's draw keeps
+  // a colder tile's window moves later (a spring) or sooner (rye) whole; a warmer one opens sooner and keeps CROPS' last day, so that
+  // warmth never shortens it
+  span[0] = inIt(span[0] + d);
+  span[1] = inIt(span[1] + (W[0] === 0 ? Math.max(0, d) : d));
+  if (!C.winter) {
+    const frost = frostDoyOf(w) - GROW.margin;
+    while (span[1] >= span[0] && span[1] + (ripeAfter(w, tile, k, span[1]) ?? YEAR_DAYS) > frost) span[1]--;
+  }
+  return span;
+}
+// Is crop k's window open on c (on tile `tile`'s window, sowSpanAt, when one is named), the thaw passed for a crop sown in spring: the
+// year's drawn thaw (an sday), moved by the tile's spring on a tile, by the world's (thawDay) with none.
+function sowOpen(st: State, k: string, c: Cal, tile?: number | null) {
+  const W = CROPS[k].sow,
+    span = sowSpanAt(k, st.w, tile);
+  if (!span) return false;
+  const onTile = tile !== null && tile !== undefined && !CROPS[k].fallow,
+    thaw = onTile
+      ? W[0] * SEASON_DAYS + Math.max(W[1], year(st).thaw) + sowShift(st.w, tile).spring
+      : W[0] * SEASON_DAYS + thawDay(st),
+    first = W[0] === 0 ? Math.max(span[0], thaw) : span[0];
+  return c.doy >= first && c.doy <= span[1];
 }
 const X_PAGE = ['SEASONS'] as const;
 export {
@@ -289,4 +355,6 @@ export {
   frostExpected,
   frostSeen,
   sowOpen,
+  sowSpanAt,
+  sowShift,
 };

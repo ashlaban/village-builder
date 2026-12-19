@@ -187,7 +187,7 @@ function fieldSowing(c: Ctx, fd: Field, R: Reckon, on: Record<string, unknown>) 
   if (!(c.f.fields || []).includes(fd)) {
     // fresh ground: break, hoe and sow (Kim, 2 Dec: one job)
     for (const kind of ['break', 'plow', 'sow']) R.sow.hours += c.est(fd.tile, { kind, n: 1 }, null);
-    const opens = hoursOf(c.st, sowSpan('barley')!).opens;
+    const opens = hoursOf(c.st, sowSpan('barley', c.st.w, fd.tile)!).opens;
     R.sow.from = Math.min(R.sow.from, opens);
     return opens;
   }
@@ -252,7 +252,7 @@ function cropSteps(c: Ctx, crop: string, fds: Field[]): Step[] {
   let t = c.st.t,
     sow: Step | null = null;
   if (R.sow.hours > 0) {
-    const W = hoursOf(c.st, sowSpan(crop)!),
+    const W = hoursOf(c.st, sowSpan(crop, c.st.w, tiles[0])!),
       { pl, crew } = plannedOn(c, ['plant'], tiles),
       start = pl ? (pl.e!.starts as number) : Math.max(c.st.t, R.sow.from),
       end = laidEnd(pl, spanEnd(start, R.sow.hours, crew.length, c.free));

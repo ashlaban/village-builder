@@ -210,6 +210,40 @@ assert.ok(
   assert.strictEqual(ripeOn(0), CROPS.barley.ripe, 'a normal summer: on its days');
   assert.ok(ripeOn(-1) > ripeOn(0) && ripeOn(-1) <= ripeOn(0) + 3, 'a cold summer: barley ripe up to 3 days later');
   assert.ok(ripeOn(1) < ripeOn(0) && ripeOn(1) >= ripeOn(0) - 2, 'a warm summer: sooner');
+  // the sowing window by the tile's warmth: the usual field's is CROPS sow; a colder tile's spring later and its rye's end sooner; on a
+  // tile a degree and a half colder wheat's window shuts before it opens (it would not ripen before the frost), and further north too
+  const span = (k, t, ww = w) => W.sowSpanAt(k, ww, t);
+  for (const k of ['barley', 'wheat', 'rye'])
+    assert.deepStrictEqual(span(k, 0), span(k, null), `${k}: the usual field's window is CROPS sow`);
+  assert.deepStrictEqual(span('barley', 0), [0, 9], 'barley on spring days 1 to 10');
+  const cold = { lat: c, tJan: new Float32Array([jan - 1.5]), tJul: new Float32Array([jul - 1.5]) },
+    sc = W.sowShift(cold, 0);
+  assert.ok(
+    sc.spring > 0 && sc.autumn > 0,
+    `a degree and a half colder: spring later, autumn ends sooner (${JSON.stringify(sc)})`,
+  );
+  assert.deepStrictEqual(
+    span('rye', 0, cold),
+    [24, 29 - sc.autumn],
+    'the rye sown earlier: its window ends sooner (it opens on autumn day 1)',
+  );
+  assert.strictEqual(span('barley', 0, cold)[0], sc.spring, 'the spring sowing opens later');
+  const wheat = span('wheat', 0, cold);
+  assert.ok(wheat[1] < 9 + sc.spring, `wheat's window closed by the frost: ${wheat}`);
+  const bitter = { lat: c, tJan: new Float32Array([jan - 6]), tJul: new Float32Array([jul - 6]) },
+    none = span('wheat', 0, bitter);
+  assert.ok(none[1] < none[0], `six degrees colder: wheat does not ripen there (${none})`);
+  const st = { w, weather: [{ year: 1, seasons: [[0, 0]], thaw: 2, frost: 11 }] },
+    on = (doy, t, ww = w) =>
+      W.sowOpen({ ...st, w: ww }, 'barley', { doy, season: Math.floor(doy / 12), sday: doy % 12 }, t);
+  assert.ok(
+    !on(1, 0) && on(2, 0) && on(9, 0) && !on(10, 0),
+    'the usual field: open from the thaw (spring day 3) to day 10',
+  );
+  assert.ok(!on(1 + sc.spring, 0, cold) && on(2 + sc.spring, 0, cold), 'the cold tile: the thaw later by its spring');
+  console.log(
+    `weather: windows: a degree and a half colder ${JSON.stringify(sc)}, barley ${span('barley', 0, cold)}, wheat ${wheat}, rye ${span('rye', 0, cold)}`,
+  );
   console.log(
     `weather: ripening by degree-days: barley needs ${Math.round(W.needOf('barley'))}, rye ${Math.round(W.needOf('rye'))}; ` +
       `barley ${W.ripeAfter(w, 1, 'barley', b)} days a degree colder, ${W.ripeAfter(w, 2, 'barley', b)} warmer; ` +

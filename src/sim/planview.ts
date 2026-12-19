@@ -166,7 +166,7 @@ function planGaps(st: State, id: number) {
     for (const fd of f.fields) {
       const C = CROPS[fd.crop];
       if (isOpen(fd) && !C.fallow && C.sow && C.seed > 0) {
-        const S = sowSpan(fd.crop);
+        const S = sowSpan(fd.crop, st.w, fd.tile);
         if (S && doy >= S[0] && doy <= S[1]) gap('plant', fd.tile, { f, fd });
       } else if (
         fd.stage === 'ripe' ||
