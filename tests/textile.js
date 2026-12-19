@@ -1,6 +1,7 @@
 // @suite integration
-// Wool to cloth (VB-362, sim/textile): a fleece spun into a skein as background work at the house, up to TEXTILE.yarnStock skeins; two
-// skeins woven into a length of a drawn grade at the household's loom; the loom a small making; the practice "Spinning and weaving are"
+// Wool to cloth (VB-362, sim/textile): a fleece spun into TEXTILE.hanks hanks, each an ordinary task at the house, up to the head's
+// target on yarn (TEXTILE.yarnStock hanks by default; Kim, 18 and 19 Dec 2026); TEXTILE.perLength
+// hanks woven into a length of a drawn grade at the household's loom; the loom a small making; the practice "Spinning and weaving are"
 // sets who spins (women's work, or everyone's indoor work). Populous at seed 8 on the small island of tests/lib/probe.js.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -22,13 +23,13 @@ const check = (ok, m) => {
 const { TEXTILE, SPINNERS } = T,
   SEED = 8;
 
-// --- the kinds: spinning at the side, at the house; weaving and the loom full work in the house
+// --- the kinds: spinning, weaving and the loom ordinary work in the house
 const S = KINDS.spin,
   W = KINDS.weave,
   L = KINDS.loom;
 check(
-  S && S.mind && S.reach === TEXTILE.reach && S.hours === TEXTILE.spinHours && S.craft === 'spinning',
-  'spin: background work at the house',
+  S && S.rate === undefined && S.hours === TEXTILE.spinHours && S.craft === 'spinning',
+  'spin: ordinary work at the house',
 );
 check(
   W && !W.attention && W.hours === TEXTILE.weaveHours && W.craft === 'weaving' && W.needs.includes('loom'),
@@ -44,8 +45,8 @@ check(
   "the practice: women's work by default",
 );
 check(
-  VB['sim/norms'].norm('worth', 'yarn') === 12 && VB['sim/norms'].norm('worth', 'cloth') === 40,
-  'worth: a skein 12, a length 40',
+  VB['sim/norms'].norm('worth', 'yarn') === 3 && VB['sim/norms'].norm('worth', 'cloth') === 40,
+  'worth: a hank 3, a length 40',
 );
 
 const st = Sim.seed(island(SEED), SEED, 'populous');
@@ -58,7 +59,7 @@ const posted = (K) => {
   return o;
 };
 
-// --- spinning: a fleece to a skein, through the stores, while there are fleeces and fewer skeins than the stock
+// --- spinning: a quarter fleece to a hank, through the stores, while there is wool and fewer hanks than the target
 hh.goods.wool = 0;
 check(posted(S).length === 0 && T.spun(st, hh) === 0, 'no fleece: nothing spun');
 hh.goods.wool = 2;
@@ -67,26 +68,38 @@ check(
   p.length === 1 && p[0].site === f.house && p[0].key === `spin:h${hh.id}`,
   'a fleece: spinning posted at the house',
 );
-check(T.spun(st, hh) === 1 && hh.goods.wool === 1 && T.yarnOf(hh) === 1, 'a fleece makes a skein');
 check(
-  hh.ledger.some((e) => e.kind === 'spin' && e.good === 'wool' && e.n === -1) &&
+  T.spun(st, hh) === 1 && hh.goods.wool === 2 - 1 / TEXTILE.hanks && T.yarnOf(hh) === 1,
+  'a quarter of a fleece makes a hank',
+);
+check(
+  hh.ledger.some((e) => e.kind === 'spin' && e.good === 'wool' && e.n === -1 / TEXTILE.hanks) &&
     hh.ledger.some((e) => e.kind === 'spin' && e.good === 'yarn' && e.n === 1),
   'both through the ledger',
 );
 hh.goods.yarn = TEXTILE.yarnStock;
-check(posted(S).length === 0, 'at the stock of skeins: no more spun');
+check(posted(S).length === 0, 'at the target of hanks: no more spun');
+check(
+  Sim.head(st, hh.holder, 'target', { store: 'yarn', n: TEXTILE.yarnStock + 1 }) === true,
+  'the head asks for one hank more',
+);
+check(posted(S).length === 1, 'below the target the head set: spinning posted again');
+check(
+  Sim.head(st, hh.holder, 'target', { store: 'yarn', n: null }) === true,
+  "the target the household's rule's again",
+);
 
-// --- weaving: needs the loom and two skeins; a length of a drawn grade
+// --- weaving: needs the loom and the hanks of a length; a length of a drawn grade
 delete hh.loom;
 check(posted(W).length === 0, 'no loom: nothing woven');
 hh.loom = { built: st.t - TEXTILE.loomYears * VB['sim/rules'].YEAR - 1 };
 check(posted(W).length === 0 && !T.hasLoom(st, hh), 'a loom past its years (VB-2137): worn out, nothing woven');
 hh.loom = { built: st.t };
-check(posted(W).length === 1 && T.hasLoom(st, hh), 'a loom and the skeins: weaving posted');
+check(posted(W).length === 1 && T.hasLoom(st, hh), 'a loom and the hanks: weaving posted');
 const maker = hh.members[0];
 check(
-  T.woven(st, hh, maker) === 1 && hh.goods.yarn === TEXTILE.yarnStock - TEXTILE.skeins && T.clothOf(hh) === 1,
-  'two skeins make a length',
+  T.woven(st, hh, maker) === 1 && hh.goods.yarn === TEXTILE.yarnStock - TEXTILE.perLength && T.clothOf(hh) === 1,
+  'the hanks of a length make one',
 );
 check(
   Array.isArray(hh.cloth) && hh.cloth.length === 5 && hh.cloth.reduce((a, b) => a + b) === 1,
@@ -95,7 +108,7 @@ check(
 Stores.put(st, hh, 'cloth', 2, { kind: 'weave', grade: 4 });
 check(Stores.take(st, hh, 'cloth', 2, 'weave') === 2 && hh.cloth[4] === 1, 'a take spends the least worth first');
 hh.goods.yarn = 1;
-check(posted(W).length === 0 && T.woven(st, hh, maker) === 0, 'one skein: nothing woven');
+check(posted(W).length === 0 && T.woven(st, hh, maker) === 0, 'one hank: nothing woven');
 
 // --- who spins: by the practice, the role and the sex
 const job = { kind: 'spin' };
@@ -153,7 +166,7 @@ hh.cloth = [0, 0, 0, 0, 0];
 Sim.advance(st, Sim.YEAR);
 const hs = st.liveHouseholds.map((id) => st.households[id]);
 const spunN = hs.reduce((n, h) => n + (h.ledger || []).filter((e) => e.kind === 'spin' && e.good === 'yarn').length, 0);
-check(spunN > 0, `a year: ${spunN} skeins spun`);
+check(spunN > 0, `a year: ${spunN} hanks spun`);
 {
   const bad = checkState(st);
   check(bad.length === 0, 'a year: ' + bad.slice(0, 3).join('; '));
@@ -164,4 +177,4 @@ if (failed) {
 }
 const looms = hs.filter((h) => h.loom).length,
   cloth = hs.reduce((n, h) => n + T.clothOf(h), 0);
-console.log(`textile ok: a year, ${spunN} skeins spun, ${looms} looms, ${cloth} lengths woven`);
+console.log(`textile ok: a year, ${spunN} hanks spun, ${looms} looms, ${cloth} lengths woven`);

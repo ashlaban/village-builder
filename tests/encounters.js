@@ -34,7 +34,6 @@ const place = (spots) => {
     const g = ag[id];
     A.release(st, g);
     A.standStill(st, g);
-    delete g.mind;
     Object.assign(g, { inside, carry: null, x, y, occasion: null });
   }
 };
@@ -136,7 +135,7 @@ check(E.present(st, o.id).length === 0, 'an occasion over has nobody present');
 
 // 3. Herders: two at their herds 100 units apart talk, at calling distance; at 150 they do not; two pawns not herding at 100 do not
 const herd = (id) => {
-  ag[id].mind = [{ kind: 'herd', key: 'probe' }];
+  ag[id].job = { kind: 'herd', key: 'probe', claims: [id] };
 };
 for (const [dx, herding, can] of [
   [100, true, true],
@@ -157,8 +156,7 @@ for (const [dx, herding, can] of [
     talked = ag[a].talk !== null && ag[a].talk.with === b;
   }
   check(talked === can, `${herding ? 'herders' : 'pawns'} ${dx} units apart ${talked ? 'talked' : 'did not talk'}`);
-  delete ag[a].mind;
-  delete ag[b].mind;
+  ag[a].job = ag[b].job = null;
 }
 
 // 4. Mix: a pawn whose weight by familiarity and liking is nothing (a's opinion of b at -1) is not drawn outdoors, and is at an occasion

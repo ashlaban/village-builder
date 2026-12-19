@@ -158,15 +158,15 @@ function lackWorth(good: string, heldOf: (hh: Household) => number) {
 const TIERS = Object.freeze(['survival', 'comfort', 'status']);
 // @tunable NEEDS (Proposed, 3 Dec: a start to refine with Kim): each need's tier and the stores whose targets order it (a season target's
 // store, or a made good). Firewood serves warmth (Kim), hay fodder; sowing is the
-// grain the plan holds back as seed (one good, grain, two needs: food eats it, sowing holds it; Kim, 3 Dec). Clothes has no target yet
-// (sim/dress wears the cloth); fields and the cow are means, not needs. What a head means to place beyond its own need (plan.placed,
+// grain the plan holds back as seed (one good, grain, two needs: food eats it, sowing holds it; Kim, 3 Dec). Clothes orders the yarn
+// spun (sim/textile; sim/dress wears the cloth); fields and the cow are means, not needs. What a head means to place beyond its own need (plan.placed,
 // VB-699) is the status and trade tier of the same store.
 const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }>> = Object.freeze({
   food: Object.freeze({ tier: 0, stores: Object.freeze(['butter', 'salt meat', 'dried fish', 'salt']) }),
   warmth: Object.freeze({ tier: 0, stores: Object.freeze(['wood', 'peat']) }),
   fodder: Object.freeze({ tier: 0, stores: Object.freeze(['hay']) }),
   sowing: Object.freeze({ tier: 0, stores: Object.freeze(['seed']) }),
-  clothes: Object.freeze({ tier: 0, stores: Object.freeze([]) }),
+  clothes: Object.freeze({ tier: 0, stores: Object.freeze(['yarn']) }),
   tools: Object.freeze({
     tier: 0,
     stores: Object.freeze(['quern', 'whetstone', 'grindstone', 'iron', 'bogOre', 'clay', 'tar']),

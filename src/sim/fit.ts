@@ -13,8 +13,6 @@ import * as Days from './days.ts';
 import * as Hands from './hands.ts';
 import { eligible } from './eligibility.ts';
 import { bed } from './pose.ts';
-import { attentionOf } from './work.ts';
-import { offerWhy } from './attention.ts';
 import { planOf } from './plans.ts';
 import * as Grants from './grants.ts';
 import * as Levies from './levies.ts';
@@ -158,10 +156,8 @@ type Bar = (st: State, a: Agent, j: Job) => string | null;
 // Why pawn a may not take posted job j now, or null: it has no room, or it is not the pawn's to take (sim/eligibility).
 const takeBar = (st: State, a: Agent, j: Job) =>
   !isOpen(st, j) ? 'taken' : !eligible(st, j, st.pawns[a.id]) ? 'not theirs to take' : null;
-// The matcher's bar besides: a task held at the side, or a task that would take one held out of reach (offerWhy). The player may still
-// order such a one (the verb work checks the side, not the reach): a policy of the matcher, not the evaluation.
-const matchBar: Bar = (st: State, a: Agent, j: Job) =>
-  takeBar(st, a, j) || ((a.mind || attentionOf(j) !== 'full') && offerWhy(st, a, j)) || null;
+// The matcher's bar: takeBar's.
+const matchBar: Bar = takeBar;
 // Pawn a's appraisal of posted job j: its bid, a number above 0 (its score, by the hands already at the job), or why it would not
 // bid, a string: the bar's (takeBar by default), 'not their work' or 'not worth the walk'. `stand`: the holder's mask where its caller
 // has it (VB-1545), else 0.

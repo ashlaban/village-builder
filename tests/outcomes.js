@@ -11,8 +11,7 @@ const VB = require('../src/load.js'),
 const { KINDS } = VB['sim/kinds'],
   { post } = VB['sim/jobs'],
   { bid, appraise, workCommand } = VB['sim/fit'],
-  A = VB['sim/agents'],
-  At = VB['sim/attention'];
+  A = VB['sim/agents'];
 const { playerStep } = VB['sim/player'],
   O = VB['sim/opportunities'];
 const { tinyWorld, tinyState } = require('./lib/tiny.js'),
@@ -35,7 +34,6 @@ const base = {
 Object.assign(KINDS, {
   oTwo: { ...base, hands: 2 },
   oOne: { ...base, hands: 1 },
-  oPart: { ...base, mind: true, yields: true, reach: 99, rate: 0, hands: 2 },
 });
 for (const R of Object.values(VB['sim/roles'].ROLES)) if (R.prio) R.prio.oOne = R.prio.plow || 1; // so the list and the matcher weigh it
 // A spring morning on the tiny island; the farmer is played with its automatic behaviour off, free of its task, and three test jobs
@@ -49,7 +47,7 @@ function make() {
   const owner = { type: 'household', id: st.pawns[FARMER].household },
     site = st.farmsteads[st.households[owner.id].farmstead].house;
   const mk = (key, kind) => post(st, key, kind, owner, site, { hours: 10 });
-  return { st, two: mk('o:two', 'oTwo'), one: mk('o:one', 'oOne'), part: mk('o:part', 'oPart') };
+  return { st, two: mk('o:two', 'oTwo'), one: mk('o:one', 'oOne') };
 }
 const q = (st) => Sim.controlOf(st, st.player.pawn).queue;
 const queueWork = (st, j) =>
@@ -139,28 +137,6 @@ const queueWork = (st, j) =>
   assert.ok(!q(r.st).length && b.job === again, 'a reposted key does not revive the command');
   sound(st, 'reacquired');
   sound(r.st, 'reposted');
-}
-
-// 4. A charge (VB-1750: mind) is pending while held, in its own slot, beside a task in hand; let go, the queue goes on.
-{
-  const { st, two, part } = make(),
-    a = st.agents[FARMER];
-  assert.strictEqual(issue(st, workCommand(FARMER, two.key, 'planner')), true);
-  queueWork(st, part);
-  playerStep(st);
-  assert.deepStrictEqual(q(st)[0].ref, { slot: 'mind', key: part.key, n: a.assigned.mind[part.key] });
-  assert.ok(a.mind.includes(part) && a.job === two, 'minded beside the task in hand');
-  for (let i = 0; i < 3; i++) {
-    playerStep(st);
-    assert.strictEqual(q(st).length, 1, 'pending while held');
-  }
-  A.release(st, a);
-  playerStep(st);
-  assert.strictEqual(q(st).length, 1, "the full task let go is not the side task's end");
-  At.unhold(st, a, part);
-  playerStep(st);
-  assert.strictEqual(q(st).length, 0, 'let go, it ends');
-  sound(st, 'side work');
 }
 
 // 5. A competing claimant between the preview and the execution: the list offers the job, another takes the last place, the queue

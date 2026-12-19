@@ -111,9 +111,6 @@ function laneTicks(S) {
   if (S.n === 1) night.push({ a: at(0, h0), b: at(0, Sim.WORK[0]) }, { a: at(0, Sim.WORK[1]), b: at(0, h1) });
   return { major, minor, hours, night };
 }
-// A background task (a kind minded beside its holder's other work: herding, spinning; sim/kinds `mind`): drawn thin, just below
-// the lane's ordinary tasks (Kim, 3 Dec), and left out of the lane's overlaps.
-const laneSide = (kind) => !!(kind && Sim.KINDS[kind] && Sim.KINDS[kind].mind);
 // A lane's row: the person's portrait at its left, in the gutter, and its bars (a household's lane: its head's, named by its farm).
 const laneOf = (id, bars, name = '') =>
   `<div class="u2-lrow u2-lane" data-m="${id}"><i class="u2-lwho" title="${esc(name || st.pawns[id].given)}">${faceImg(id, 'face')}</i>${bars}</div>`;
@@ -150,10 +147,10 @@ function laneBarOf(L, S, pins, iv, cls = 'other') {
       b = Math.max(a + 0.5, S.x(u1)),
       key = `o:${L.id}:${tag}${n.i++}`,
       on = ui.lpop === key;
-    if (iv && !laneSide(kind)) iv.push({ a: u0, b: u1, name: kindName(kind) }); // a background task runs below the lane: no overlap
+    if (iv) iv.push({ a: u0, b: u1, name: kindName(kind) });
     LANE_POPS[key] = { icon: actIcon(KIND_ICON[kind] || 'hoe'), name: kindName(kind), t0: u0, t1: u1, say };
     return (
-      `<button type="button" class="u2-lbar ${cls}${laneSide(kind) ? ' side' : ''}${on ? ' sel' : ''}" data-lp="${key}" ` +
+      `<button type="button" class="u2-lbar ${cls}${on ? ' sel' : ''}" data-lp="${key}" ` +
       `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" aria-expanded="${on}" ` +
       `aria-label="${esc(`${st.pawns[L.id].given}: ${kindName(kind)}`)}" title="${esc(kindName(kind))}">` +
       `${actIcon(KIND_ICON[kind] || 'hoe')}</button>`
@@ -231,7 +228,7 @@ function laneBars(L, S, pins = null, iv = [], mine = new Set()) {
       .join('');
   if (row && row.list && row.list.entries.length)
     return row.list.entries
-      .filter((e) => !e.side && e.end.mid > e.start.mid && !mine.has(e.key)) // the plan's own tasks: drawn as its bars
+      .filter((e) => e.end.mid > e.start.mid && !mine.has(e.key)) // the plan's own tasks: drawn as its bars
       .map((e) => bar(e.kind, at(e.start.mid), at(e.end.mid)))
       .join('');
   const A = Sim.agenda(st, L.id);
@@ -425,18 +422,16 @@ function laneHTML(A, P) {
         more = (hi === null ? pin.t1 : hi) >= S.end,
         w = Math.max(0.01, c - a),
         doneWord = pin.frac >= 0.01 ? `, ${Math.round(pin.frac * 100)}% done` : '';
-      pin.side = laneSide(t.kind);
       pin.lanes = laneFor(t, s);
       // a member's own task laid round its household's (laneLaid): the hours it is laid in, piece by piece, count to the overlaps
       const parts = laidMe && e ? laidMe.filter((g) => g.what === 'task' && g.key === e.key) : [];
-      if (!pin.side)
-        for (const m of pin.lanes)
-          if (m === played() && parts.length)
-            for (const g of parts) ivOf(m).push({ a: g.from, b: g.to, name: kindName(t.kind) });
-          else if (m !== 'u') ivOf(m).push({ a: pin.t0, b: pin.t1, name: kindName(t.kind) });
+      for (const m of pin.lanes)
+        if (m === played() && parts.length)
+          for (const g of parts) ivOf(m).push({ a: g.from, b: g.to, name: kindName(t.kind) });
+        else if (m !== 'u') ivOf(m).push({ a: pin.t0, b: pin.t1, name: kindName(t.kind) });
       bar =
         `<button type="button" class="u2-lbar mine v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}` +
-        `${pin.side ? ' side' : ''}%SEL%" data-lp="%LP%" data-i="${i}" ` +
+        `%SEL%" data-lp="%LP%" data-i="${i}" ` +
         `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(c - a)};--mid:${(((b - a) / w) * 100).toFixed(1)}%;` +
         `--done:${(((b - a) / w) * pin.frac * 100).toFixed(1)}%" ` +
         `aria-label="${esc(`${name}: ${laneDate(pin.t0)} to ${laneDate(pin.t1)}${v ? `, ${v}` : ''}${doneWord}`)}" title="${esc(name)}">` +
@@ -462,8 +457,8 @@ function laneHTML(A, P) {
   });
   // the household's chores (Kim, 3 Dec: recurring plan tasks, an interval and a window; 14 Dec: every task laid at its planned start for
   // its expected hours): each day of the strip it falls due on, from its window's opening, for the hours today's day gives it, on the
-  // lane of whoever does it today (its step's named, else the member the day gives it to; else unassigned). Drawn thin below the lane, as
-  // a background task, out of the overlaps: the day lays the other work round the chores' hours (sim/daylist layAround). Today's is left
+  // lane of whoever does it today (its step's named, else the member the day gives it to; else unassigned). Drawn thin below the lane,
+  // out of the overlaps: the day lays the other work round the chores' hours (sim/daylist layAround). Today's is left
   // to the plan's task of it, when it has one, and to the day's own bar.
   laneChores(S, H, day, P, own).forEach((c) => lanes.set(c.lane, (lanes.get(c.lane) || '') + c.html));
   // the other lanes' bars no longer in their day's timetable: done, their pins let go (a later one of the same kind is pinned anew)
@@ -474,7 +469,7 @@ function laneHTML(A, P) {
       const a = S.x(p.t0),
         b = Math.max(a + 0.5, S.x(p.t1)),
         g =
-          `<i class="u2-lbar mine finished${p.side ? ' side' : ''}" ` +
+          `<i class="u2-lbar mine finished" ` +
           `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" title="Done"></i>`;
       for (const m of p.lanes || ['u']) lanes.set(m, g + (lanes.get(m) || '')); // on the lanes it was drawn on
     }

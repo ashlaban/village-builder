@@ -23,7 +23,7 @@ import { dayHours } from './byre.ts';
 import { KINDS, goalSteps } from './kinds.ts';
 import { fuelFree } from './stores.ts';
 import { atWork } from './pose.ts';
-import { doneOf, attentionOf, teamKind } from './work.ts';
+import { doneOf, teamKind } from './work.ts';
 import { headSkill } from './seasonal.ts';
 import { isHand } from './ages.ts';
 //   the causes the estimating pawn's judgement reckons with, the others at their norm, leaned by the head's lean, with an honest range; read
@@ -183,6 +183,8 @@ function tripsOf(st: State, j: Job) {
 // The rate a judgement r believes hand id works task j at, an hour: its role and age; its hunger and health, if reckoned; its skill at
 // the kind's type, if reckoned; and what every judgement knows (known).
 function rateBelieved(st: State, r: Record<string, boolean>, id: number, j: Task, first: boolean) {
+  const watched = KINDS[j.kind].rate; // a kind watched by the clock (sim/work manning): every hand alike
+  if (watched !== undefined) return watched;
   const p = st.pawns[id];
   let rate = workRate(p.role, age(st, p));
   if (r.health) rate *= (1 - HUNGER.slow * p.hunger) * (1 - (HEALTH.slow * (100 - p.health)) / 100);
@@ -202,6 +204,8 @@ function known(st: State, id: number, j: Task, first: boolean) {
 }
 // The truth the same way, at the mean mishap: the hand's rate (sim/work rateOf), its skill's mean pace, what is known.
 function rateTrue(st: State, id: number, j: Task, first: boolean) {
+  const watched = KINDS[j.kind].rate;
+  if (watched !== undefined) return watched;
   const p = st.pawns[id];
   let rate =
     workRate(p.role, age(st, p)) *
@@ -353,9 +357,9 @@ const headOf = (st: State, hh: Household) => {
 const workFor = (st: State, H: ReturnType<typeof headOf>, j: Task) => workLeft(st, j, H.r, H.lean, H.id, H.skill).work;
 const rateFor = (st: State, H: ReturnType<typeof headOf>, id: number, j: Task, first: boolean) =>
   rateBelieved(st, H.r, id, j, first);
-// For the honesty measure (tools/estimates.js): whether a task is one the measure reads (full attention, not carted), pawn id's work
+// For the honesty measure (tools/estimates.js): whether a task is one the measure reads (not carted), pawn id's work
 // left of it now, and the range it gives on the person-hours the hands of `hours` (a Map of pawn id to hours worked) take for that work.
-const attended = (j: Job) => attentionOf(j) === 'full' && !says(KINDS[j.kind], 'carted');
+const attended = (j: Job) => !says(KINDS[j.kind], 'carted');
 const workOf = (st: State, id: number, j: Job) => {
   const J = judgement(st, id);
   return workLeft(st, j, reckoned(J.skill), J.lean, id, J.skill).work;

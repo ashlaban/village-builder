@@ -68,6 +68,12 @@
   --line: 1.5px solid var(--ink2);
   --lift: 0 2px 8px rgba(15, 22, 19, 0.35);
   --r: 14px;
+  --ink: var(--ink2); /* paper in dark mode too, as the game's interface (.u2) */
+  --muted: var(--soft);
+  --edge: rgba(31, 42, 38, 0.14);
+  --panel: var(--paper);
+  --node: #fbfdfc;
+  color-scheme: light;
   --ed-top: max(8px, env(safe-area-inset-top, 0px));
   --ed-left: max(8px, env(safe-area-inset-left, 0px));
   --ed-right: max(8px, env(safe-area-inset-right, 0px));

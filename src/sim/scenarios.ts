@@ -794,7 +794,7 @@ function makeState(
   // @state st.sites, st.siteSeq: the sites of new farms under way, and the next one's id (see sim/sites, VB-787)
   // @state st.demand: array of pawn ids who want to move out. recomputed by countDemand(st) (sim/heirs)
   // @state st.agents[]: {id, x, y, path, seg, journey, homeward, job, inside, anim, carry, face, stride, ox, oy, idleUntil, talk (sim/relations)};
-  //   one per pawn, map units; side (sim/agents, VB-251): absent unless the pawn holds a partial or background task
+  //   one per pawn, map units
   // @state st.visualDirty: boolean; set when the whole settlement layer must be redrawn. st.rigDirty: Set of pawn ids whose rigs the page remakes
   // @state st.farmDirty,villageDirty: Sets of farm and village ids whose drawings the page rebuilds alone, and clears (VB-442)
   // @state st.regrow: Set of tile indexes with some but not all trees, which grow back daily (see sim/forest)

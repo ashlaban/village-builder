@@ -42,7 +42,7 @@ const WANT = {
   iron: 30,
   pot: 3,
   stone: 2,
-  yarn: 12,
+  yarn: 3,
   cloth: 40,
   whetstone: 1,
   'whetstone/slate': 2,

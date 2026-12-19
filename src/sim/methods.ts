@@ -10,7 +10,7 @@ import type { JobKind } from './kinds.ts';
 export type Goal = { kind: string; at: number; owner: any; amount: number; job: Job };
 // ---- the vocabulary (docs/plans/four-scales/README.md, 3.2) ----
 // The primitives: what a step does; carrying it out is the caller's (sim/agents, from VB-1775).
-const PRIMS = ['go', 'fetch', 'work', 'load', 'haul', 'unload', 'return', 'wait', 'mind'];
+const PRIMS = ['go', 'fetch', 'work', 'load', 'haul', 'unload', 'return', 'wait'];
 // At most three methods a kind, of at most seven steps, and a good's piles read at no more than two places (Nothing searches).
 const MAX = { methods: 3, steps: 7, wants: 2 };
 // A method as a kind declares it: its steps, and `when` it applies (facts, or the kind's own reading; none: always).
@@ -677,7 +677,7 @@ function bring(K: JobKind, good: string, o: Says & { cart?: boolean; back?: numb
 }
 
 // ---- work done at the task's site (VB-1750; design.md section 7, The task as a plan) ----
-// Every kind with no load to carry and no charge to hold: go to the site (an indoor kind's is its house, where it stands by the door,
+// Every kind with no load to carry: go to the site (an indoor kind's is its house, where it stands by the door,
 // its `spot`), and work there; the work's end is the kind's own (`ends`: sim/agents' complete runs its `done`, or finishes a plot's
 // step). Met once its work is done (`job.made`); the hours of a work cut short lie on the posted task, the stage's record (sim/progress),
 // for whoever takes it up next. o: {inside (true: worked in the house, VB-1820: the step says it, not the kind)}.
@@ -704,21 +704,4 @@ function labour(K: JobKind, o: { setOut?: StepDecl['setOut']; inside?: boolean }
   };
   return K;
 }
-// ---- a charge held across other legs (design.md section 7, A held charge; VB-1750) ----
-// The herd at the side, spinning beside it: a kind that is minded (`mind`) is held by its holder beside its task and its walks, within
-// the kind's `reach` of where it stands (sim/attention holds it, the charge's one name); its row is a walk to its site and the minding
-// there, which a pawn with nothing in hand sets out for. Its end is the kind's own, when its hours are minded (sim/agents' sideEnded).
-function mind(K: JobKind) {
-  const steps: StepDecl[] = [
-    { prim: 'go', at: 'site', pre: [], eff: [{ at: 'site' }] },
-    { prim: 'mind', at: 'site', pre: [{ at: 'site' }], eff: [{ met: true }] },
-  ];
-  Object.assign(K, {
-    methods: [{ name: 'minded', steps }],
-    mind: true,
-    met: (st: State, g: Goal) => (g.job.made || 0) > 0,
-  });
-  return K;
-}
-
-export { PRIMS, MAX, DONE, RULE, compile, says, next, placeOf, trip, carry, tend, bring, labour, mind };
+export { PRIMS, MAX, DONE, RULE, compile, says, next, placeOf, trip, carry, tend, bring, labour };
