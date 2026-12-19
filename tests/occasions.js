@@ -14,7 +14,7 @@ const { canon, kept } = require('./lib/canon.js'),
   { checkState } = require('./lib/invariants.js');
 const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invariants, ${what}`);
 const { island, scenario } = require('./lib/probe.js'),
-  SEED = 2;
+  SEED = 21; // 2 until the landmarks were laid (19 Dec 2026), when its round married one couple
 const roll = (st, f) => {
   const rs = new Set(Object.values(st.rng));
   rs.forEach((r) => {
