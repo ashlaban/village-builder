@@ -3,7 +3,6 @@ import type { World } from '../types.ts';
 import { hexLocator, csample, inside } from '../world/grid.ts';
 import { B, treeStage } from '../world/biomes.ts';
 import { mulberry32 } from '../gen/noise.ts';
-import * as M_sim_walking from '../sim/walking.ts';
 import { PIGMENTS, SEA, LAKE } from './pigments.ts';
 import * as Season from './season.ts';
 import * as M_draw_paths from './paths.ts';
@@ -88,12 +87,8 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
     loc = hexLocator(w),
     o = [0, 0],
     pr = new Float32Array(6);
-  // the ice on water tile i by its own look: a lake's from the frost, the sea's within reach of land where the sound shuts
-  const near = look && look.some((c: number) => Season.seaOf(c)) ? M_sim_walking.seaNear(w) : null;
-  const iceOf = (i: number, looks: Uint8Array) => {
-    const c = looks[i];
-    return ocean[i] ? (near && near[i] === 1 ? Season.seaOf(c) : 0) : Season.lakeOf(c);
-  };
+  // the ice on water tile i by its own look: a lake's from the frost, the sea's by its own dates (sim/climate seaIce)
+  const iceOf = (i: number, looks: Uint8Array) => (ocean[i] ? Season.seaOf(looks[i]) : Season.lakeOf(looks[i]));
   // the contour of the coast and the seam where two biomes meet, in map units: at least most of a texel wide, blended over half a texel
   const COAST = Math.max(1.5, 0.8 * inv),
     SEAM = Math.max(0.6, 0.45 * inv),
