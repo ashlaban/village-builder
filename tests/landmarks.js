@@ -1,9 +1,10 @@
 // @suite fast
 // Natural landmarks (design.md section 17, Natural landmarks; Kim 19 Dec 2026): the generator lays a few to an archipelago (gen/landmarks
 // PLACING), each named and kept apart; the tile is never a field; a giant oak's bonuses (world/landmarks BONUS) reach its ring for
-// gathering and two rings for a talk; the editor's setLandmark refuses water.
+// gathering and two rings for a talk; a cairn by an erratic boulder stands for good, and a farm in reach carves its memorial on it; the
+// editor's setLandmark refuses water.
 const VB = require('../src/load.js'),
-  { island } = require('./lib/probe.js'),
+  { island, scenario } = require('./lib/probe.js'),
   L = VB['world/landmarks'],
   P = VB['gen/landmarks'].PLACING;
 let failed = 0;
@@ -54,6 +55,34 @@ if (oak !== undefined) {
 // the editor's tool
 const sea = w.water.findIndex((x) => x);
 check(!L.setLandmark(w, sea, L.LANDMARK.OAK), 'an oak on the sea');
+// an erratic boulder: a cairn beside it stands for good
+const boulder = all.find((i) => w.landmark[i] === L.LANDMARK.BOULDER);
+check(
+  L.lastingCairn(w, boulder) && w.nb.slice(boulder * 6, boulder * 6 + 6).every((n) => n < 0 || L.lastingCairn(w, n)),
+  'cairns by the boulder last',
+);
+check(!L.lastingCairn(w, oak), 'a cairn by the oak lasts');
+// a rune stone carved on a boulder in reach of a farm: no load taken, one to a boulder, BONUS.stone times a granite stone's standing
+{
+  const st = scenario('populous', 7),
+    M = VB['sim/memorial'],
+    f = st.farmsteads.find((x) => x.household !== null),
+    hh = st.households[f.household],
+    at = w.nb.slice(f.house * 6, f.house * 6 + 6).find((n) => n >= 0 && !st.w.water[n] && !L.kindAt(st.w, n));
+  L.setLandmark(st.w, at, L.LANDMARK.BOULDER);
+  check(M.boulderOf(st, f) === at, 'the farm finds the boulder by its house');
+  const heir = hh.holder,
+    dead = st.pawns.find((p) => p && p.id !== heir).id,
+    stone = JSON.stringify(hh.stone);
+  st.pawns[heir].inherited = { t: st.t, farm: f.id, dead };
+  check(M.raise(st, hh, null, at), 'the rune stone is carved');
+  const m = M.memorialsOf(f).at(-1);
+  check(m && m.boulder === at && m.kind === 'granite', 'carved on the boulder, as granite');
+  check(JSON.stringify(hh.stone) === stone, 'no load of stone taken');
+  check(M.boulderOf(st, f) === -1, 'one carving to a boulder');
+  const plain = { ...m, boulder: undefined };
+  check(Math.abs(M.stoneTerm(st, m) - L.BONUS.stone * M.stoneTerm(st, plain)) < 1e-12, 'the rune stone stands higher');
+}
 if (failed) {
   console.error(`${failed} landmark checks failed`);
   process.exit(1);

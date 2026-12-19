@@ -54,8 +54,11 @@ function landmarks(w: Pick<World, 'landmark'>) {
 // @tunable BONUS: what a landmark gives (design.md section 17, Natural landmarks; Kim 19 Dec 2026: mild, a bonus to plan around, a
 // trade-off; Proposed). A giant oak: a gathering trip on the oak's tile or within `forageRing` steps of it brings home `forage` times as
 // much (acorns and the nuts and mushrooms of the old oak's shade), and its tile is gathering ground though it be grass; a talk held within
-// `talkRing` steps of it (a green by the oak, a meeting under it) grows the pair's tie `talk` times as much.
-const BONUS = { forage: 1.5, forageRing: 1, talk: 1.5, talkRing: 2 };
+// `talkRing` steps of it (a green by the oak, a meeting under it) grows the pair's tie `talk` times as much. An erratic boulder: a
+// cairn set on a border tile within `cairnRing` steps of it stands for good (the boulder marks the border: CLAIMS.cairnYears does not run
+// out); a farm within `stoneReach` walking steps of its house may carve its memorial stone on the boulder (a rune stone in place: no load
+// of stone fetched, one carving to a boulder), and that stone gives `stone` times the standing of a granite stone (sim/memorial).
+const BONUS = { forage: 1.5, forageRing: 1, talk: 1.5, talkRing: 2, cairnRing: 1, stoneReach: 6, stone: 1.5 };
 // Whether a landmark of kind k stands on tile i or within r steps of it (r at most 2: the tile, its ring, the ring beyond).
 function near(w: Pick<World, 'landmark' | 'nb'>, i: number, k: number, r: number) {
   if (!w.landmark || i < 0) return false;
@@ -80,4 +83,19 @@ const forageBonus = (w: Pick<World, 'landmark' | 'nb'>, i: number) =>
 const talkBonus = (w: Pick<World, 'landmark' | 'nb'>, i: number) =>
   near(w, i, LANDMARK.OAK, BONUS.talkRing) ? BONUS.talk : 1;
 
-export { LANDMARK, LANDMARKS, BONUS, kindAt, nameOf, setLandmark, landmarks, near, forageBonus, talkBonus };
+// Whether a cairn on tile i stands for good: an erratic boulder within BONUS.cairnRing steps marks the border.
+const lastingCairn = (w: Pick<World, 'landmark' | 'nb'>, i: number) => near(w, i, LANDMARK.BOULDER, BONUS.cairnRing);
+
+export {
+  LANDMARK,
+  LANDMARKS,
+  BONUS,
+  lastingCairn,
+  kindAt,
+  nameOf,
+  setLandmark,
+  landmarks,
+  near,
+  forageBonus,
+  talkBonus,
+};
