@@ -1,4 +1,4 @@
-// @sys page/edmaps: the archipelago editor's overlays of how the land was made (Kim, 16 Dec 2026): drainage basins by tile and by grid, height
+// @sys page/edmaps: the archipelago editor's overlays of how the land was made (Kim, 16 Dec 2026): drainage basins of the one drainage, height
 // ---- labels on the tiles in view ----
 // Kim's overlay rule (2 Dec): a tint and a small label per tile. A map holds tens of thousands of tiles, so the labels are a pool of texts
 // laid on the tiles in view only, once the map is zoomed in far enough to read them (EDL.z), and laid again when the camera moves;
@@ -204,8 +204,9 @@ function basinRanks(size, min) {
 /** @param {number[]} c */
 const toHex = (c) => (c[0] << 16) | (c[1] << 8) | c[2];
 
-// The tile model (gen/rivers drainage): the one the rivers follow. Each land and lake tile drains to one neighbour; its basin is the sea
-// tile the water reaches, and the label is the tile's catchment: how many tiles' water passes through it, itself included.
+// The world's one drainage (Kim, 19 Dec 2026: one model): gen/climate drain on the coarse grid, as the tiles read it (gen/rivers
+// tileDrain), the drainage the rivers follow and the valleys' wetness reads. Each land and lake tile drains to one neighbour; its basin
+// is the sea tile the water reaches, and the label is the tile's catchment, in tiles of land at the world's mean rain.
 let tbG = null,
   tbOn = false,
   tbFor = null,
@@ -214,21 +215,18 @@ let tbG = null,
   tbAcc = null,
   tbLabels = null;
 function measureTileBasins(wd) {
-  const { down, order } = VB['gen/rivers'].drainage(wd),
+  const C = VB['gen/climate'],
+    raw = C.rainfall(wd.elev, wd.CW, wd.CH, wd.wind),
+    cells = { ...C.drain(wd.elev, wd.CW, wd.CH, raw), mean: C.landMean(raw, wd.elev) },
+    { down, order, acc } = VB['gen/rivers'].tileDrain(wd, cells, wd.CW, wd.STEP),
     basin = new Int32Array(wd.N).fill(-1),
-    acc = new Int32Array(wd.N),
     size = new Int32Array(wd.N);
   for (const j of order) {
     const d = down[j];
     basin[j] = wd.ocean[d] ? d : basin[d];
-  }
-  for (let k = order.length - 1; k >= 0; k--) {
-    const j = order[k];
-    acc[j] += 1;
-    if (!wd.ocean[down[j]]) acc[down[j]] += acc[j];
     if (basin[j] >= 0) size[basin[j]]++;
   }
-  return { basin, acc, size };
+  return { basin, acc: Int32Array.from(acc, Math.round), size };
 }
 function drawTileBasins() {
   if (!w) return;
@@ -254,13 +252,13 @@ function drawTileBasins() {
   });
   const big = [...size].filter((s) => s >= BASIN.min).sort((a, b) => b - a);
   $('edbasinsKey').innerHTML =
-    '<h2 class="menu-label">Drainage basins, by tile</h2><ul>' +
+    '<h2 class="menu-label">Drainage basins</h2><ul>' +
     big
       .slice(0, 6)
       .map((s, r) => bandKeyRow('rock', toHex(basinColour(r)), `<b>${s}</b> tiles`, `${s}`))
       .join('') +
     `<li>${n} basins of ${BASIN.min} tiles or more</li></ul>` +
-    '<p>The rivers follow this drainage. Label: the tiles whose water passes through.</p>';
+    "<p>The rivers and the valleys' wetness follow this drainage. Label: the water gathered, in tiles of land at the mean rain.</p>";
 }
 function setTileBasins(on) {
   tbOn = on;
@@ -290,118 +288,6 @@ registerOverlay({
   reset: resetTileBasins,
   layer: L.edbasins,
   keyEl: $('edbasinsKey'),
-});
-
-// The coarse model (gen/climate drainage): the grid that erosion cuts and lakes pond on. Its sea is the water joined to the map's edge;
-// every other cell, a lake's too, drains to one of its eight neighbours, and its basin is the sea cell its water reaches. Each tile's label
-// is the size of its basin, in cells.
-let cbS = null,
-  cbOn = false,
-  cbFor = null,
-  cbSize = null,
-  cbBasin = null,
-  cbLabels = null;
-function measureCoarseBasins(wd) {
-  const { CW, CH, elev } = wd,
-    N = CW * CH,
-    sea = new Uint8Array(N),
-    q = [];
-  for (let k = 0; k < N; k++) {
-    const x = k % CW,
-      y = (k / CW) | 0;
-    if (elev[k] <= 0 && (x === 0 || y === 0 || x === CW - 1 || y === CH - 1)) ((sea[k] = 1), q.push(k));
-  }
-  for (let h = 0; h < q.length; h++) {
-    const x = q[h] % CW,
-      y = (q[h] / CW) | 0;
-    for (const [X, Y] of [
-      [x + 1, y],
-      [x - 1, y],
-      [x, y + 1],
-      [x, y - 1],
-    ]) {
-      if (X < 0 || Y < 0 || X >= CW || Y >= CH) continue;
-      const j = Y * CW + X;
-      if (elev[j] <= 0 && !sea[j]) ((sea[j] = 1), q.push(j));
-    }
-  }
-  const { down, order } = VB['gen/climate'].drainage(elev, CW, CH, sea),
-    basin = new Int32Array(N).fill(-1),
-    size = new Int32Array(N);
-  for (const j of order) {
-    const d = down[j];
-    basin[j] = sea[d] ? d : basin[d];
-    if (basin[j] >= 0) size[basin[j]]++;
-  }
-  return { basin, size };
-}
-function drawCoarseBasins() {
-  if (!w || cbFor === w) return;
-  cbFor = w;
-  if (cbS) cbS.destroy({ texture: true, textureSource: true });
-  if (!cbLabels) cbLabels = tileLabels(L.edcoarse);
-  const { basin, size } = measureCoarseBasins(w),
-    min = BASIN.min * 9, // a tile is about nine cells
-    { rank, n } = basinRanks(size, min),
-    cols = Array.from({ length: n }, (_, r) => basinColour(r)),
-    a = Math.round(255 * BASIN.alpha);
-  cbBasin = basin;
-  cbSize = size;
-  cbS = gridSprite(
-    w,
-    1,
-    (gx, gy) => {
-      const b = basin[Math.round(gy) * w.CW + Math.round(gx)];
-      if (b < 0 || rank[b] < 0) return null;
-      const c = cols[rank[b]];
-      return [c[0], c[1], c[2], a];
-    },
-    false,
-  );
-  L.edcoarse.addChildAt(cbS, 0);
-  const big = [...size].filter((s) => s >= min).sort((x, y) => y - x);
-  $('edcoarseKey').innerHTML =
-    '<h2 class="menu-label">Drainage basins, by the coarse grid</h2><ul>' +
-    big
-      .slice(0, 6)
-      .map((s, r) => bandKeyRow('rock', toHex(cols[r]), `<b>${s}</b> cells`, `${s}`))
-      .join('') +
-    `<li>${n} basins of ${min} cells or more</li></ul>` +
-    '<p>Erosion and the lakes follow this drainage, about three cells across a tile. Label: the size of the basin in cells.</p>';
-}
-// the coarse basin under tile i's centre
-const coarseOf = (i) => Math.round(w.hy[i] / w.STEP) * w.CW + Math.round(w.hx[i] / w.STEP);
-function setCoarseBasins(on) {
-  cbOn = on;
-  L.edcoarse.visible = on;
-  if (on) drawCoarseBasins();
-  else if (cbLabels) cbLabels.clear();
-}
-function refreshCoarseBasins() {
-  if (!cbOn || !cbSize) return;
-  cbLabels.lay((i) => {
-    if (w.water[i]) return '';
-    const b = cbBasin[coarseOf(i)];
-    return b >= 0 && cbSize[b] >= BASIN.min * 9 ? String(cbSize[b]) : '';
-  }, 'c');
-}
-function resetCoarseBasins() {
-  cbFor = null;
-  if (cbS) cbS.destroy({ texture: true, textureSource: true });
-  cbS = null;
-  if (cbLabels) cbLabels.clear();
-  if (cbOn) drawCoarseBasins();
-}
-registerOverlay({
-  id: 'edcoarse',
-  name: 'Coarse basins',
-  icon: 'freshwater',
-  group: 'nature',
-  set: setCoarseBasins,
-  refresh: refreshCoarseBasins,
-  reset: resetCoarseBasins,
-  layer: L.edcoarse,
-  keyEl: $('edcoarseKey'),
 });
 
 // ---- the height ----

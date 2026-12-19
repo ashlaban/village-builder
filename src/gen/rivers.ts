@@ -3,6 +3,7 @@ import { SOIL } from '../world/terrain.ts';
 import type { World } from '../types.ts';
 import { hexAt } from '../world/grid.ts';
 import { KIND } from '../world/rivers.ts';
+import { mulberry32 } from './noise.ts';
 // ===== Rivers: the tiles' drainage read from the world's one drainage (gen/climate drain), a river wherever enough water gathers =====
 // Listed before gen.js, which calls tileDrain and trace with the arrays of the world in the making and a random source.
 
@@ -64,19 +65,33 @@ function minHeap(key: ArrayLike<number>) {
 // a hollow the tiles' coarser cut leaves) drains to the neighbour already on a way to the sea that its cells send the most water to,
 // else the lowest such. order lists the tiles from the sea up, so a tile always comes after the tile it drains to.
 // t: the tiles and how they sit on the map; c: the coarse drainage, with mean, the raw rain of the mean land cell; CW, STEP: its grid.
-type CoarseDrain = { down: Int32Array; order: number[]; fill: Float64Array; sea: Uint8Array; acc: Float32Array; mean: number };
-function tileDrain(
-  t: Pick<World, 'N' | 'nb' | 'ocean' | 'he' | 'R' | 'COLS' | 'ROWS' | 'AP'>,
-  c: CoarseDrain,
-  CW: number,
-  STEP: number,
-): TileFlow {
-  const { N, nb, ocean } = t,
-    M = c.acc.length,
-    perTile = ((3 * Math.sqrt(3)) / 2) * t.R * t.R / (STEP * STEP),
+type CoarseDrain = {
+  down: Int32Array;
+  order: number[];
+  fill: Float64Array;
+  sea: Uint8Array;
+  acc: Float32Array;
+  mean: number;
+};
+type TileGrid = Pick<World, 'N' | 'nb' | 'ocean' | 'he' | 'R' | 'COLS' | 'ROWS' | 'AP'>;
+function tileDrain(t: TileGrid, c: CoarseDrain, CW: number, STEP: number): TileFlow {
+  const { level, acc, sends } = readCells(t, c, CW, STEP),
+    down = steepestTile(t, level),
+    order = fromTheSea(t, down, sends);
+  for (let k = order.length - 1; k >= 0; k--) {
+    const i = order[k],
+      d = down[i];
+    if (!t.ocean[d]) acc[d] = Math.max(acc[d], acc[i]);
+  }
+  return { down, order, acc };
+}
+// What each tile reads from the coarse cells in it (tileDrain): its level and catchment, and the water it sends to each neighbour.
+function readCells(t: TileGrid, c: CoarseDrain, CW: number, STEP: number) {
+  const M = c.acc.length,
+    perTile = (((3 * Math.sqrt(3)) / 2) * t.R * t.R) / (STEP * STEP),
     tileOf = new Int32Array(M),
-    level = new Float64Array(N).fill(Infinity),
-    acc = new Float64Array(N),
+    level = new Float64Array(t.N).fill(Infinity),
+    acc = new Float64Array(t.N),
     sends = new Map<number, Map<number, number>>();
   for (let k = 0; k < M; k++) {
     const i = (tileOf[k] = hexAt(t, (k % CW) * STEP, ((k / CW) | 0) * STEP));
@@ -92,21 +107,28 @@ function tileDrain(
     if (!m) sends.set(i, (m = new Map()));
     m.set(j, (m.get(j) || 0) + c.acc[k]);
   }
+  return { level, acc, sends };
+}
+// Each tile off the sea drains to the neighbour its level falls to most steeply, the sea before all; -1 where none is lower.
+function steepestTile({ N, nb, ocean }: TileGrid, level: Float64Array) {
   const down = new Int32Array(N).fill(-1);
   for (let i = 0; i < N; i++) {
     if (ocean[i]) continue;
-    let best = -1,
-      most = 0;
+    let most = 0;
     for (let k = 0; k < 6; k++) {
       const j = nb[i * 6 + k];
       if (j < 0) continue;
       const fall = ocean[j] ? level[i] + 1 : level[i] - level[j];
-      if (fall > most) ((most = fall), (best = j));
+      if (fall > most) ((most = fall), (down[i] = j));
     }
-    down[i] = best;
   }
-  // from the sea up; whatever that leaves (loops, dead ends) is mended a ring at a time onto the tiles already placed
-  const placed = new Uint8Array(N),
+  return down;
+}
+// The tiles in order from the sea up, each after the tile it drains to; whatever that leaves (loops, dead ends) is mended a ring at a time
+// onto the tiles already placed (see tileDrain). Rewrites down where it mends.
+function fromTheSea(t: TileGrid, down: Int32Array, sends: Map<number, Map<number, number>>) {
+  const { N, ocean } = t,
+    placed = new Uint8Array(N),
     order: number[] = [],
     up: number[][] = Array.from({ length: N }, () => []),
     q: number[] = [];
@@ -121,22 +143,7 @@ function tileDrain(
           q.push(j);
         }
     q.length = 0;
-    const mend: number[][] = [];
-    for (let i = 0; i < N; i++) {
-      if (placed[i]) continue;
-      const m = sends.get(i);
-      let best = -1,
-        most = 0,
-        low = -1;
-      for (let k = 0; k < 6; k++) {
-        const j = nb[i * 6 + k];
-        if (j < 0 || !placed[j]) continue;
-        const v = (m && m.get(j)) || 0;
-        if (v > most) ((most = v), (best = j));
-        if (low < 0 || t.he[j] < t.he[low]) low = j;
-      }
-      if (low >= 0) mend.push([i, best >= 0 ? best : low]);
-    }
+    const mend = mendings(t, placed, sends);
     if (!mend.length) break;
     for (const [i, j] of mend) {
       if (placed[i]) continue;
@@ -147,12 +154,28 @@ function tileDrain(
       q.push(i);
     }
   }
-  for (let k = order.length - 1; k >= 0; k--) {
-    const i = order[k],
-      d = down[i];
-    if (!ocean[d]) acc[d] = Math.max(acc[d], acc[i]);
+  return order;
+}
+// Each unplaced tile beside a placed one, and the placed neighbour it is mended onto: the one its cells send the most water to, else the
+// lowest.
+function mendings({ N, nb, he }: TileGrid, placed: Uint8Array, sends: Map<number, Map<number, number>>) {
+  const mend: number[][] = [];
+  for (let i = 0; i < N; i++) {
+    if (placed[i]) continue;
+    const m = sends.get(i);
+    let best = -1,
+      most = 0,
+      low = -1;
+    for (let k = 0; k < 6; k++) {
+      const j = nb[i * 6 + k];
+      if (j < 0 || !placed[j]) continue;
+      const v = (m && m.get(j)) || 0;
+      if (v > most) ((most = v), (best = j));
+      if (low < 0 || he[j] < he[low]) low = j;
+    }
+    if (low >= 0) mend.push([i, best >= 0 ? best : low]);
   }
-  return { down, order, acc };
+  return mend;
 }
 
 // Whether tile i may be a river's source (the terrain's layers; Kim, 17 Dec 2026): a marsh's peat, or the thin soil of a hillside,
@@ -213,24 +236,7 @@ function trace(t: Terrain, rand: () => number, flow: TileFlow) {
       i = best >= 0 && !besideCourse(best) ? best : -1;
     }
     if (riverTo[s] >= 0) continue;
-    // the course from s down to water, the sea or another river; a course that comes beside another river's land tile
-    // (not the next on its own way) turns into it, so two rivers never run side by side
-    const path: number[] = [];
-    let end = -1;
-    for (let i = s; !ocean[i] && riverTo[i] < 0; i = down[i]) {
-      path.push(i);
-      if (!water[i] && path.length > 1) {
-        let into = -1;
-        for (let k = 0; k < 6; k++) {
-          const l = nb[i * 6 + k];
-          if (l >= 0 && l !== down[i] && riverTo[l] >= 0 && !water[l] && (into < 0 || acc[l] > acc[into])) into = l;
-        }
-        if (into >= 0) {
-          end = into;
-          break;
-        }
-      }
-    }
+    const { path, end } = course(t, s, down, riverTo, acc);
     let own = 0;
     for (const i of path) if (!water[i]) own++;
     if (own < RIVERS.own && !water[s]) continue; // a lake's outlet runs however short its way to the sea
@@ -250,6 +256,29 @@ function trace(t: Terrain, rand: () => number, flow: TileFlow) {
   // @state w.crossing: Uint8Array per tile; how a river tile is crossed on foot: 0 not at all, 1 a ford (every brook tile), 2 a bridge (built in play)
   // @notstock w.crossing: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
   return { river, riverTo, crossing };
+}
+// The course from s down to water, the sea or another river (trace): a course that comes beside another river's land tile (not the next
+// on its own way) turns into it, the one of the larger catchment, so two rivers never run side by side; end is that river's tile, or -1.
+function course(t: Terrain, s: number, down: Int32Array, riverTo: Int32Array, acc: ArrayLike<number>) {
+  const { nb, water, ocean } = t,
+    path: number[] = [];
+  for (let i = s; !ocean[i] && riverTo[i] < 0; i = down[i]) {
+    path.push(i);
+    if (water[i] || path.length === 1) continue;
+    let into = -1;
+    for (let k = 0; k < 6; k++) {
+      const l = nb[i * 6 + k];
+      if (l >= 0 && l !== down[i] && riverTo[l] >= 0 && !water[l] && (into < 0 || acc[l] > acc[into])) into = l;
+    }
+    if (into >= 0) return { path, end: into };
+  }
+  return { path, end: -1 };
+}
+// The rivers of a world from its one drainage on the coarse grid (gen/climate drain), for gen.js: the tiles read it (tileDrain), and the
+// rivers are traced on them (trace), the fords drawn from the seed's own stream. t: the tiles and how they sit on the map, with the
+// coarse drainage (drain) and its grid (CW, STEP).
+function lay(t: Terrain & TileGrid & { drain: CoarseDrain; CW: number; STEP: number }, seed: number) {
+  return trace(t, mulberry32(seed ^ 0x2177e5), tileDrain(t, t.drain, t.CW, t.STEP));
 }
 // A river tile whose dry neighbours lie on two sides or more, none of them water: crossing it joins two banks.
 function joinsBanks({ nb, water }: Terrain, river: Uint16Array, i: number) {
@@ -311,4 +340,4 @@ function fords(t: Terrain, rand: () => number, river: Uint16Array, riverTo: Int3
   }
   return crossing;
 }
-export { RIVERS, FORDS, minHeap, tileDrain, trace };
+export { RIVERS, FORDS, minHeap, tileDrain, trace, lay };

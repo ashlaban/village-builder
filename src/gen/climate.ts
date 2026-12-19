@@ -361,6 +361,14 @@ function drain(z: Float32Array, CW: number, CH: number, rain: Float32Array): Dra
   return { ...dr, sea, acc: catchment(dr, CW * CH, rain) };
 }
 
+// The mean of a coarse array over the land cells (z above 0): the raw rain of the mean land cell, which gen/rivers counts catchment by.
+function landMean(a: Float32Array, z: Float32Array) {
+  let sum = 0,
+    n = 0;
+  for (let k = 0; k < z.length; k++) if (z[k] > 0) ((sum += a[k]), n++);
+  return sum / Math.max(1, n);
+}
+
 // Lakes where basins pond (see CLIMATE): lowers the ponded land of z to a lake bed, in place; returns the number of cells made lake.
 function pond(z: Float32Array, CW: number, CH: number) {
   const C = CLIMATE,
@@ -497,9 +505,7 @@ function climate(z: Float32Array, CW: number, CH: number, dir: number[]) {
     rain[k] = Math.max(0, (raw[k] - lo) / span);
     if (acc[k] > 0) wet[k] = C.valley * Math.min(C.valleyMost, Math.max(0, Math.log(acc[k] / (hi * C.valleyFrom))));
   }
-  let sum = 0;
-  for (const r of on) sum += r;
-  return { rain, wet: blur(wet, CW, CH, 4), drain: dr, mean: sum / Math.max(1, on.length) };
+  return { rain, wet: blur(wet, CW, CH, 4), drain: dr, mean: landMean(raw, z) };
 }
 
 // Moisture of the land tiles from their wetness: the values of `was` (the generator's noise moisture) handed out again in the order of
@@ -741,6 +747,7 @@ export {
   catchment,
   edgeSea,
   drain,
+  landMean,
   erode,
   windErode,
   pond,

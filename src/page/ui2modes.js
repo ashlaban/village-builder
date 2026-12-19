@@ -61,7 +61,6 @@ const U2_LENSES = [
   { k: 'edpress', name: 'Air pressure', icon: 'wind' },
   { k: 'edrain', name: 'Rain', icon: 'freshwater', svg: () => goodIcon('rain') },
   { k: 'edbasins', name: 'Basins', icon: 'freshwater' },
-  { k: 'edcoarse', name: 'Coarse basins', icon: 'freshwater' },
 ];
 // the lenses the archipelago editor leaves out: each reads a run
 const ED_LENS_OFF = new Set(['land', 'grazing', 'yields', 'sitescore', 'wear', 'walks']);
