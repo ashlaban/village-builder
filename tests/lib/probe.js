@@ -19,9 +19,9 @@ const state = (seed = 7) =>
 // the land is forest and a 36 by 26 island holds some 30 meadow tiles, too few for the villages its tests seat. The terrain's costs and
 // the speed are the game's. A size with `cover: null` is generated at the game's cover (the page's showcase island, tests/start.js).
 const OPEN = { heath: 0.3, meadow: 0.54 };
-// Their basins are small (a 48 by 34 island's largest gathers some 37), under the game's 40 at which water runs as a river (gen/rivers
-// RIVERS.gathers), so a probe size lays rivers from a catchment of 30 (generate(seed, {}) is the game's whole island, at the game's): courses for the rules that need one, on the game's own rule.
-const RIVER_GATHERS = 30;
+// Their basins are small (a 48 by 34 island's largest gathers some 37); since the game lays rivers from 20 (gen/rivers RIVERS.gathers;
+// Kim, 19 Dec 2026), a probe island lays them on the game's own rule, and RIVER_GATHERS is that.
+const RIVER_GATHERS = 20;
 const SMALL = { cols: 36, rows: 26 },
   ROOMY = { cols: 48, rows: 34 },
   made = new Map();

@@ -28,6 +28,8 @@ interface GenOptions {
   rows?: number;
   regionRadius?: number;
   landFrac?: number;
+  // the map's outline: 'rect' (the default) or 'hex', a hexagon holding the same land as the cols by rows rectangle (world/grid outline)
+  shape?: 'rect' | 'hex';
   lat?: number;
   // passes of erosion laid on the relief after the generator's own (the archipelago editor's Erosion buttons, page/editor)
   erosion?: { water?: number; wind?: number };
@@ -205,13 +207,35 @@ function regionCell(L: Lattice, aq: number, ar: number, fa: number, fb: number) 
   if (best === null) throw new Error(`no region of radius ${RR} covers tile (${aq}, ${ar})`);
   return best;
 }
+// The map's outline and grid (Kim, 19 Dec 2026): a rectangle of the asked cols by rows, or a hexagon on a taller grid with that
+// rectangle's area inside it (world/grid hexGrid). landShare: the asked rectangle's share of the grid, which the share of land is of,
+// so that a hexagon holds the same land mass as the rectangle.
+function outlineOf(opt: GenOptions, R: number) {
+  const shape: 'rect' | 'hex' = opt.shape === 'hex' ? 'hex' : 'rect',
+    asked = { cols: opt.cols || 280, rows: opt.rows || 200 },
+    grid = shape === 'hex' ? Grid.hexGrid(asked.cols, asked.rows, R) : asked,
+    area = (g: { cols: number; rows: number }) => (g.cols + 0.5) * (1.5 * (g.rows - 1) + 2);
+  return { shape, COLS: grid.cols, ROWS: grid.rows, landShare: area(asked) / area(grid) };
+}
+// How far map point x, y lies inside the outline, as a share of the map across (0 at the edge, 1/2 in the middle): the land falls
+// away toward the edge by it. The rectangle's is by its width across and its height down.
+function edgeShare(o: { W: number; H: number; shape: 'rect' | 'hex' }, x: number, y: number) {
+  if (o.shape === 'hex') return Grid.inside(o, x, y) / (2 * Grid.hexInner(o));
+  const nx = x / o.W,
+    ny = y / o.H;
+  return Math.min(nx, 1 - nx, ny, 1 - ny);
+}
+// The coarse relief h falls away toward the map's edge, by the share e inside it (edgeShare); outside a hexagon's outline it is open sea.
+function fallAway(h: number, e: number, shape: 'rect' | 'hex') {
+  const v = h * 0.9 - (1 - smooth(0.0, 0.17, e)) * 0.55;
+  return shape === 'hex' && e < 0 ? Math.min(v, -0.6) : v;
+}
 function* generate(seed: number, opt: GenOptions = {}) {
   // opt.cover: thresholds that replace COVER's for this world (the tests' probe islands keep the open island's, tests/lib/probe.js)
   const COVER = opt.cover ? { ...BASE_COVER, ...opt.cover } : BASE_COVER;
   const Cover = M_gen_cover;
   const R = opt.R || 28,
-    COLS = opt.cols || 280,
-    ROWS = opt.rows || 200,
+    { shape, COLS, ROWS, landShare } = outlineOf(opt, R),
     RR = opt.regionRadius || 7;
   const HW = SQ3 * R,
     AP = (SQ3 / 2) * R;
@@ -252,18 +276,16 @@ function* generate(seed: number, opt: GenOptions = {}) {
         f *= 2.03;
       }
       h /= t;
-      const nx = x / W,
-        ny = y / H,
-        e = Math.min(nx, 1 - nx, ny, 1 - ny);
+      const e = edgeShare({ W, H, shape }, x, y);
       const k = cy * CW + cx;
-      h0[k] = h * 0.9 - (1 - smooth(0.0, 0.17, e)) * 0.55;
+      h0[k] = fallAway(h, e, shape);
       wxa[k] = wx;
       wya[k] = wy;
     }
   }
   yield 0.3;
   const sorted = Float32Array.from(h0).sort();
-  const landFrac = opt.landFrac || 0.36;
+  const landFrac = (opt.landFrac || 0.36) * landShare;
   const sea = sorted[Math.floor((1 - landFrac) * CN)];
   const hf = new Float32Array(CN);
   let mx = -Infinity,
@@ -413,7 +435,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
   for (let i = 0; i < N; i++) if (!water[i]) landIdx.push(i);
   // moisture, noise so far, is dealt out again by the rain of the seed's wind (gen/climate)
   const air = { layer: opt.airLayer, metres, windFrom: opt.windFrom, stability: opt.stability }; // the wind's options (gen/climate tiles)
-  const climate = M_gen_climate.tiles(
+  const { drain, ...climate } = M_gen_climate.tiles(
     { elev, CW, CH, csample, hx, hy, hm, N, land: landIdx, HW, STEP, ...air },
     mulberry32(seed ^ 0xc11a7e),
   );
@@ -457,7 +479,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     if (biome[i] !== B.MEADOW) continue;
     stones[i] = Cover.meadowStones(seed, i, csample(macro, hx[i], hy[i]), hillDist[i]);
   }
-  const rivers = M_gen_rivers.trace({ N, nb, he, hm, water, ocean, soil }, mulberry32(seed ^ 0x2177e5));
+  const rivers = M_gen_rivers.lay({ N, nb, he, water, ocean, soil, R, COLS, ROWS, AP, CW, STEP, drain }, seed);
 
   // ---- regions: hexagonal patches of radius RR (3RR(RR+1)+1 tiles) that tile the plane exactly ----
   const v1q = RR + 1,
@@ -501,6 +523,8 @@ function* generate(seed: number, opt: GenOptions = {}) {
   // @notstock w.lat: the generated world
   // @state w.seed,name: number, string; the generator seed and the map's name
   // @notstock w.seed, w.name: the generated world
+  // @state w.shape: 'rect' | 'hex'; the map's outline (world/grid inside): a hexagon's tiles outside it are open sea
+  // @notstock w.shape: the generated world
   // @state w.R,COLS,ROWS,RR: numbers; hex circumradius (map units), grid columns, grid rows, region radius (tiles)
   // @notstock w.R, w.COLS, w.ROWS, w.RR: the generated world
   // @state w.W,H,HW,AP: numbers; map width and height, hex width and hex apothem (map units)
@@ -539,6 +563,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     heightModel: provinces ? 'provinces' : 'noise',
     metres,
     name,
+    shape,
     R,
     COLS,
     ROWS,

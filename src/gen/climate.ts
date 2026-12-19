@@ -323,10 +323,9 @@ function erode(z: Float32Array, CW: number, CH: number, how: { rounds: number; k
   }
 }
 
-// Lakes where basins pond (see CLIMATE): lowers the ponded land of z to a lake bed, in place; returns the number of cells made lake.
-function pond(z: Float32Array, CW: number, CH: number) {
-  const C = CLIMATE,
-    N = CW * CH,
+// The sea of a relief: the water (z at or below 0) joined to the map's edge, side by side; a lake is the water that is not.
+function edgeSea(z: Float32Array, CW: number, CH: number) {
+  const N = CW * CH,
     sea = new Uint8Array(N),
     q: number[] = [];
   for (let k = 0; k < N; k++) {
@@ -348,6 +347,33 @@ function pond(z: Float32Array, CW: number, CH: number) {
         q.push(j);
       }
     }
+  return sea;
+}
+
+// The one drainage of a world's finished relief (Kim, 19 Dec 2026: one model, on this grid; the rivers, the valleys' wetness and the
+// editor's basins all read it). Every cell but the sea drains to the neighbour its water level falls to most steeply, through lakes to
+// their outlets; acc is each cell's own rain (rain[k]) plus all that drains through it, 0 on the sea.
+type Drain = Drainage & { sea: Uint8Array; acc: Float32Array };
+function drain(z: Float32Array, CW: number, CH: number, rain: Float32Array): Drain {
+  const sea = edgeSea(z, CW, CH),
+    dr = drainage(z, CW, CH, sea);
+  steepest(dr.fill, dr.down, dr.order, CW, CH);
+  return { ...dr, sea, acc: catchment(dr, CW * CH, rain) };
+}
+
+// The mean of a coarse array over the land cells (z above 0): the raw rain of the mean land cell, which gen/rivers counts catchment by.
+function landMean(a: Float32Array, z: Float32Array) {
+  let sum = 0,
+    n = 0;
+  for (let k = 0; k < z.length; k++) if (z[k] > 0) ((sum += a[k]), n++);
+  return sum / Math.max(1, n);
+}
+
+// Lakes where basins pond (see CLIMATE): lowers the ponded land of z to a lake bed, in place; returns the number of cells made lake.
+function pond(z: Float32Array, CW: number, CH: number) {
+  const C = CLIMATE,
+    N = CW * CH,
+    sea = edgeSea(z, CW, CH);
   const { fill } = drainage(z, CW, CH, sea),
     seen = new Uint8Array(N);
   const deep = (k: number) => !sea[k] && fill[k] - z[k] > C.pondDepth && fill[k] <= C.pondHigh;
@@ -459,7 +485,8 @@ function rainfall(z: Float32Array, CW: number, CH: number, dir: number[]) {
 }
 
 // Rain and wetness of a world's coarse grid: rain 0..1 between its 2nd and 98th percentile on land (it may pass 1), and wet, what a
-// valley floor adds to its moisture (0..valley * valleyMost).
+// valley floor adds to its moisture (0..valley * valleyMost), by the catchment of the world's one drainage (drain, on the raw rain);
+// also that drainage, and mean, the raw rain on the mean land cell.
 function climate(z: Float32Array, CW: number, CH: number, dir: number[]) {
   const C = CLIMATE,
     N = CW * CH,
@@ -470,14 +497,15 @@ function climate(z: Float32Array, CW: number, CH: number, dir: number[]) {
     lo = s[(s.length * 0.02) | 0] || 0,
     hi = s[(s.length * 0.98) | 0] || 1,
     span = Math.max(1e-9, hi - lo);
-  const acc = catchment(drainage(z, CW, CH), N, raw),
+  const dr = drain(z, CW, CH, raw),
+    acc = dr.acc,
     rain = new Float32Array(N),
     wet = new Float32Array(N);
   for (let k = 0; k < N; k++) {
     rain[k] = Math.max(0, (raw[k] - lo) / span);
     if (acc[k] > 0) wet[k] = C.valley * Math.min(C.valleyMost, Math.max(0, Math.log(acc[k] / (hi * C.valleyFrom))));
   }
-  return { rain, wet: blur(wet, CW, CH, 4) };
+  return { rain, wet: blur(wet, CW, CH, 4), drain: dr, mean: landMean(raw, z) };
 }
 
 // Moisture of the land tiles from their wetness: the values of `was` (the generator's noise moisture) handed out again in the order of
@@ -686,6 +714,7 @@ function winds(t: ClimateTiles & { STEP: number }, dir: number[], layer: number)
 // The climate of a world's tiles, for gen.js: t is {elev, CW, CH, csample, hx, hy, hm, N, land (its land tiles)} and rand a seeded source.
 // Rewrites hm on the land and returns {wind, rain, airLayer, flow, pressure, shelter}: the wind, each land tile's rain 0..1, and the
 // prevailing wind over the relief for an air layer t.layer metres deep (CLIMATE.layer when not given; see winds).
+// drain is the world's one drainage on the coarse grid (see drain) with mean, the raw rain of the mean land cell, for gen/rivers.
 function tiles(t: ClimateTiles & { STEP: number; layer?: number }, rand: () => number) {
   const C = CLIMATE,
     dir = wind(rand, t.windFrom),
@@ -699,7 +728,14 @@ function tiles(t: ClimateTiles & { STEP: number; layer?: number }, rand: () => n
   }
   moisture(t.land, wetness, t.hm, t.hm);
   const layer = t.layer || C.layer;
-  return { wind: dir, rain, airLayer: layer, airStability: t.stability || C.stability, ...winds(t, dir, layer) };
+  return {
+    wind: dir,
+    rain,
+    airLayer: layer,
+    airStability: t.stability || C.stability,
+    ...winds(t, dir, layer),
+    drain: { ...cl.drain, mean: cl.mean },
+  };
 }
 
 export {
@@ -707,7 +743,11 @@ export {
   WIND,
   wind,
   drainage,
+  steepest,
   catchment,
+  edgeSea,
+  drain,
+  landMean,
   erode,
   windErode,
   pond,
