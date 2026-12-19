@@ -46,21 +46,22 @@ interface GenOptions {
 }
 // the height model of a world when the options name none (Kim, 17 Dec 2026: provinces)
 const HEIGHT_MODEL = 'provinces';
-// @tunable BORDER: the sea along the map's border (Kim, 19 Dec 2026): no land within `tiles` hex widths of the border, and the sea there
-// at least `depth` metres deep at the border itself, as if the water past the border were deep sea. The sea floor is on the land's own
-// scale (w.elev -1 is `metres` below the sea as +1 is `metres` above it). From `fade` hex widths further in, the terrain is lowered by up
-// to `lower` (w.elev units) toward the band, so the coast bends away from the border by the terrain's own shape rather than along a
-// straight line; inside the band the floor is held at or below a slope from 0 at its inner edge down to -`depth` halfway out (borderCap).
+// @tunable BORDER: the sea along the map's border (Kim, 19 Dec 2026): no land within `tiles` hex widths of the border (the rectangle's
+// edge or the hexagon's, world/grid inside), and the sea there at least `depth` metres deep from halfway out to the border, as if the
+// water past the border were deep sea. The sea floor is on the land's own scale (w.elev -1 is `metres` below the sea as +1 is `metres`
+// above it). The noise is lowered before the sea level is set, so the land mass stays the asked share and the coast bends away by the
+// terrain's own shape rather than along a straight line: by up to `lower` from `fade` hex widths further in, and by `sink` more across
+// the band; once the relief is shaped, the floor in the band is held under 0 at its inner edge, falling to -`depth` halfway out (borderCap).
 // A map under `from` tiles on its shorter side (the page's demo island, the tests' and tools' small islands) has no band: 8 tiles would
 // take most of it.
-const BORDER = { tiles: 8, depth: 30, fade: 6, lower: 0.25, from: 130 };
-// The border band of a world: dist(x, y), map units from the border (negative outside it); m, f: the band's and the fade's widths in map
-// units (0 with no band: opt.border 0, or a small map, BORDER.from).
+const BORDER = { tiles: 8, depth: 30, fade: 6, lower: 0.15, sink: 0.5, from: 130 };
+// The border band of a world: dist(x, y), map units inside its outline (world/grid inside: the rectangle's edge or the hexagon's,
+// negative outside it); m, f: the band's and the fade's widths in map units (0 with no band: opt.border 0, or a small map, BORDER.from).
 type Band = { dist: (x: number, y: number) => number; m: number; f: number };
-function borderBand(W: number, H: number, HW: number, opt: GenOptions): Band {
+function borderBand(o: { W: number; H: number; shape: 'rect' | 'hex' }, HW: number, opt: GenOptions): Band {
   const small = Math.min(opt.cols || 280, opt.rows || 200) < BORDER.from,
     tiles = opt.border !== undefined ? opt.border : small ? 0 : BORDER.tiles;
-  return { dist: (x, y) => Math.min(x, W - x, y, H - y), m: tiles * HW, f: tiles > 0 ? BORDER.fade * HW : 0 };
+  return { dist: (x, y) => Grid.inside(o, x, y), m: tiles * HW, f: tiles > 0 ? BORDER.fade * HW : 0 };
 }
 // The sea floor's cap at (x, y) in w.elev units (Infinity beyond the band): 0 at the band's inner edge, falling smoothly to
 // -depth/metres halfway out, and held there to the border and past it.
@@ -68,44 +69,34 @@ function borderCap(b: Band, x: number, y: number, metres: number) {
   const d = b.dist(x, y);
   return d >= b.m ? Infinity : -(BORDER.depth / metres) * (1 - smooth(b.m / 2, b.m, d));
 }
-// Lowers the coarse relief z toward the border band b and caps the floor in it (BORDER); soft: whether to lower it too (the cap alone
-// once the relief is shaped).
-function seaBorder(
-  z: Float32Array,
-  g: { CW: number; CH: number; STEP: number },
-  b: Band,
-  metres: number,
-  soft: boolean,
-) {
-  for (let cy = 0; cy < g.CH; cy++)
-    for (let cx = 0; cx < g.CW; cx++) {
-      const k = cy * g.CW + cx,
-        x = cx * g.STEP,
-        y = cy * g.STEP,
-        d = b.dist(x, y);
-      if (soft && d < b.m + b.f) z[k] -= BORDER.lower * (1 - smooth(b.m, b.m + b.f, d));
-      z[k] = Math.min(z[k], borderCap(b, x, y, metres));
-    }
+// How much the noise at (x, y) is lowered toward the border band b before the sea level is set (BORDER lower, sink).
+function bandLower(b: Band, x: number, y: number) {
+  if (b.m <= 0) return 0;
+  const d = b.dist(x, y);
+  return BORDER.lower * (1 - smooth(b.m, b.m + b.f, d)) + BORDER.sink * (1 - smooth(b.m / 2, b.m, d));
+}
+// Caps the coarse relief z in the border band b once it is shaped (borderCap).
+function capBand(z: Float32Array, g: { CW: number; CH: number; STEP: number }, b: Band, metres: number) {
+  for (let k = 0; k < g.CW * g.CH; k++)
+    z[k] = Math.min(z[k], borderCap(b, (k % g.CW) * g.STEP, ((k / g.CW) | 0) * g.STEP, metres));
 }
 // a hex patch of the regions that tile the world: its centre in axial coordinates, its tiles, its land tiles, and its label (land patches only)
 type Region = { cq: number; cr: number; tiles: number; land: number; label?: number };
 
 // The coarse relief's final shape, in place: in the provinces model its land's heights by province (gen/relief), then valleys cut and
 // basins ponded (gen/climate shape, with the model's erosion), the whole kept off the map's border (BORDER). Returns the metres w.he 1
-// stands for, above the sea and below it, and the border band.
+// stands for, above the sea and below it.
 // @state w.heightModel,metres: 'noise' | 'provinces', number; the height model the world was raised by, and the metres w.he 1 stands for
 // @notstock w.heightModel, w.metres: the generated world
 function shapeRelief(
   elev: Float32Array,
-  g: { CW: number; CH: number; STEP: number; S: number; HW: number; W: number },
+  g: { CW: number; CH: number; STEP: number; S: number; HW: number },
   seed: number,
   opt: GenOptions,
+  band: Band,
 ) {
-  const band = borderBand(g.W, g.S, g.HW, opt);
   const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces';
   const metres = provinces ? M_gen_relief.RELIEF.metres : M_gen_climate.CLIMATE.metres;
-  // the coast kept off the border before the relief is raised (the provinces raise their land from its shore), and held there after
-  if (band.m > 0) seaBorder(elev, g, band, metres, true);
   if (provinces) M_gen_relief.provinces(elev, g, seed);
   const how = provinces ? M_gen_relief.RELIEF : undefined;
   M_gen_climate.shape(elev, g.CW, g.CH, opt.erosion, () => mulberry32(seed ^ 0xc11a7e), how, opt.windFrom, {
@@ -113,8 +104,8 @@ function shapeRelief(
     metres,
     stability: opt.stability,
   }); // the Wind passes follow the prevailing wind of the world's own air layer and stability
-  if (band.m > 0) seaBorder(elev, g, band, metres, false);
-  return { metres, band };
+  if (band.m > 0) capBand(elev, g, band, metres); // held off the border, which the noise was lowered toward (bandLower)
+  return metres;
 }
 // What the biomes read for each land tile, hp: its height rank among the land tiles, or in the provinces model its height put on that
 // scale (gen/relief heightRank). Sorts `land`.
@@ -233,7 +224,6 @@ function fallAway(h: number, e: number, shape: 'rect' | 'hex') {
 function* generate(seed: number, opt: GenOptions = {}) {
   // opt.cover: thresholds that replace COVER's for this world (the tests' probe islands keep the open island's, tests/lib/probe.js)
   const COVER = opt.cover ? { ...BASE_COVER, ...opt.cover } : BASE_COVER;
-  const Cover = M_gen_cover;
   const R = opt.R || 28,
     { shape, COLS, ROWS, landShare } = outlineOf(opt, R),
     RR = opt.regionRadius || 7;
@@ -241,7 +231,8 @@ function* generate(seed: number, opt: GenOptions = {}) {
     AP = (SQ3 / 2) * R;
   const W = Math.ceil(HW * (COLS + 0.5)),
     H = Math.ceil(1.5 * R * (ROWS - 1) + 2 * R);
-  const KS = W / 3264; // relative to the first prototype, for features tuned in map units
+  const KS = W / 3264, // relative to the first prototype, for features tuned in map units
+    band = borderBand({ W, H, shape }, HW, opt);
   const rand = mulberry32(seed);
   const n1 = makeSimplex(rand),
     n2 = makeSimplex(rand),
@@ -278,7 +269,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
       h /= t;
       const e = edgeShare({ W, H, shape }, x, y);
       const k = cy * CW + cx;
-      h0[k] = fallAway(h, e, shape);
+      h0[k] = fallAway(h, e, shape) - bandLower(band, x, y);
       wxa[k] = wx;
       wya[k] = wy;
     }
@@ -331,7 +322,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     elev[k] = v >= sea ? Math.pow((v - sea) / (mx - sea), 0.9) : -Math.pow((sea - v) / (sea - mn), 0.7);
   }
   const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces',
-    { metres, band } = shapeRelief(elev, { CW, CH, STEP, S: H, HW, W }, seed, opt);
+    metres = shapeRelief(elev, { CW, CH, STEP, S: H, HW }, seed, opt, band);
   const moist = new Float32Array(CN),
     macro = new Float32Array(CN);
   for (let cy = 0; cy < CH; cy++) {
@@ -452,7 +443,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     treesMax = new Uint8Array(N);
   for (let i = 0; i < N; i++) {
     if (biome[i] !== B.FOREST && biome[i] !== B.PINE) continue;
-    trees[i] = treesMax[i] = Cover.fullTrees(seed, i, biome[i]);
+    trees[i] = treesMax[i] = M_gen_cover.fullTrees(seed, i, biome[i]);
   }
 
   // ---- stones: every meadow tile has at least 30; up to +100 more next to hills, fading to nothing beyond 2 tiles ----
@@ -477,7 +468,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
   }
   for (let i = 0; i < N; i++) {
     if (biome[i] !== B.MEADOW) continue;
-    stones[i] = Cover.meadowStones(seed, i, csample(macro, hx[i], hy[i]), hillDist[i]);
+    stones[i] = M_gen_cover.meadowStones(seed, i, csample(macro, hx[i], hy[i]), hillDist[i]);
   }
   const rivers = M_gen_rivers.lay({ N, nb, he, water, ocean, soil, R, COLS, ROWS, AP, CW, STEP, drain }, seed);
 
