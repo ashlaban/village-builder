@@ -71,7 +71,10 @@ check(
   C.datesOf(55, 0).frost === null && snowy === 0 && iced === 0,
   `no snow or ice in a winter with no frost (${snowy}, ${iced})`,
 );
-check(S.tintOf(S.tileLook('open', normalAt(55), at(SEASON_DAYS + 5))) === TINT.bare, 'bare broadleaf in a winter with no snow');
+check(
+  S.tintOf(S.tileLook('open', normalAt(55), at(SEASON_DAYS + 5))) === TINT.bare,
+  'bare broadleaf in a winter with no snow',
+);
 
 // 2. A world whose top row is three degrees colder than the rest, through a winter as the dates fall: the cold row's leaves turn, and its
 // snow lies, first.

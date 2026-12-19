@@ -250,6 +250,8 @@ function tileDates(w: World, warmth: number): TileDates {
     }
   }
   td = { dates, byDay };
+  // a winter's dates are wanted through that winter only: the normal's (warmth 0) and the last few winters' are kept, the oldest let go
+  for (const k of m.keys()) if (m.size >= 4 && k !== 0) m.delete(k);
   m.set(warmth, td);
   return td;
 }
