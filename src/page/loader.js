@@ -110,6 +110,9 @@ async function swapWorld(wd, sim, { wc, over }) {
   await buildSettlement(wd, sim);
   resetOverlays();
 }
+// The title line's words for a world's climate: a listed one by its name, another latitude (the editor's slider) in degrees.
+const climateWords = (label, lat) =>
+  label === String(lat) ? `, ${lat}° N` : `, ${label.split(' (')[0].toLowerCase()} climate`;
 // save: a save of this build to go on from (Sim.save's data; page/saves), on the world regenerated from its seed and size.
 // size: one of SIZES, or the editor's generation options {cols, rows, landFrac, regionRadius, apply, places} (page/editor), `apply(wd)`
 // laying what was changed by hand on the land raised and `places` what was placed, for the manual scenario: such a game is `unsaved`.
@@ -194,11 +197,7 @@ async function build(seed, scenario, size, save = null, quick = false) {
   $('meta').textContent =
     `${scName}, ${custom ? 'custom' : named('genSize', size).split(' (')[0].toLowerCase()} map, seed ${wd.seed}: ` +
     `${wd.COLS} by ${wd.ROWS} tiles, ${landRegions} regions` +
-    (wd.lat === 59
-      ? ''
-      : [...$('genClimate').options].some((o) => o.value === String(wd.lat))
-        ? `, ${named('genClimate', String(wd.lat)).split(' (')[0].toLowerCase()} climate`
-        : `, ${wd.lat}° N`);
+    (wd.lat === 59 ? '' : climateWords(named('genClimate', String(wd.lat)), wd.lat));
   document.title = `${wd.name}, a hex archipelago`;
 
   // Opening move: start on the whole chart, then glide down through the clouds to the village; for a new game, to the farm of the
