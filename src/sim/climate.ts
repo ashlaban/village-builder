@@ -246,6 +246,27 @@ function normalGround(w: World) {
   for (let r = 0; r < w.ROWS; r++) rows[r] = deep[bandOfRow(w, r)];
   return rows;
 }
+// Band b's state at hour t in a normal winter (warmth 0) of the world's climate, with no run: the last of its normal dates (datesOf)
+// reached by then. What the archipelago editor shows and walks on at the start date chosen (draw/season normalLooks, page/reach).
+function normalState(w: World, b: number, t: number): ClimateDate {
+  const k = ((Math.floor(t / DAY) % YEAR_DAYS) - AUTUMN + YEAR_DAYS) % YEAR_DAYS, // days since autumn day 1
+    d = datesOf(bandLat(w, b), 0);
+  let state: ClimateDate = 'open';
+  for (const x of DATES) {
+    const day = d[x];
+    if (day !== null && day <= k) state = x;
+  }
+  return state;
+}
+// The ground of each row at hour t in a normal winter (normalState), a row's flags (sim/walking withGround): the ground a walk crosses
+// in a world with no run (the editor's, at its start date).
+function normalGroundAt(w: World, t: number) {
+  const deep: number[] = [];
+  for (let b = 0; b < C.bands; b++) deep.push(GROUND_OF[normalState(w, b, t)]);
+  const rows = new Uint8Array(w.ROWS);
+  for (let r = 0; r < w.ROWS; r++) rows[r] = deep[bandOfRow(w, r)];
+  return rows;
+}
 // Band b's rows come to the ground of its state; where any tile's cost changed, the routes cached are emptied now (sim/routes).
 function groundOfBand(st: State, b: number) {
   if (!st.w.ground) return;
@@ -274,4 +295,6 @@ export {
   bandState,
   layGround,
   normalGround,
+  normalState,
+  normalGroundAt,
 };

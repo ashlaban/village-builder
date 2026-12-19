@@ -80,18 +80,9 @@ function looks(st: State) {
 // Each band's look at hour t in a normal winter (warmth 0) of the world's climate, with no run: the state each band's normal dates
 // (sim/climate datesOf) have brought by then. What the archipelago editor shows for the start date chosen (page/editor).
 function normalLooks(w: World, t: number) {
-  const out = [],
-    k = ((Math.floor(t / DAY) % YEAR_DAYS) - AUTUMN + YEAR_DAYS) % YEAR_DAYS; // days since autumn day 1
-  for (let b = 0; b < Climate.CLIMATE.bands; b++) {
-    const lat = Climate.bandLat(w, b),
-      d = Climate.datesOf(lat, 0);
-    let state: string = 'open';
-    for (const x of Climate.DATES) {
-      const day = d[x];
-      if (day !== null && day <= k) state = x;
-    }
-    out.push(bandLook(state, lat, t));
-  }
+  const out = [];
+  for (let b = 0; b < Climate.CLIMATE.bands; b++)
+    out.push(bandLook(Climate.normalState(w, b, t), Climate.bandLat(w, b), t));
   return out;
 }
 // The rows' looks from the bands' (a Uint8Array a row), for the painters: what a chunk is painted in.
