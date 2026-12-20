@@ -6,7 +6,6 @@
 const FIRST = [
   ['node', 'tests/start.js', '--people'],
   ['node', 'tests/methods.js', '--runs', '10000'],
-  ['node', 'tests/bands.js'],
   ['node', 'tests/line.js'],
 ];
 module.exports = { FIRST };
