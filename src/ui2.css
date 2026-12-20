@@ -6387,7 +6387,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   font-size: 13px;
 }
 /* In the archipelago editor the shell shows the lens corner alone (page/editor edLensOn): the editor has its own top bar and menu */
-.u2.ed > :not(.u2-bottom):not(.u2-key) {
+.u2.ed > :not(.u2-bottom):not(.u2-key):not(#u2Pins) {
   display: none;
 }
 .u2.ed > .u2-bottom {

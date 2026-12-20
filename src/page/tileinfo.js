@@ -32,13 +32,14 @@ function pick(sx, sy, inspect = true) {
     return;
   } // whom to play takes the map's clicks (page/choose)
   if (!$('editor').hidden) {
-    // the editor: no cards; the tile under the pointer is only marked. With the Reach overlay on, a click pins the tile it measures
-    // from, as in the game
-    const reaching = !!overlayOn && overlayOn.id === 'reach';
-    if (!inspect && reaching && selectionPinned) return;
-    selectionPinned = reaching && (inspect || selectionPinned);
-    const [ex, ey] = toWorld(sx, sy),
-      t = loc(ex, ey, [0, 0]);
+    // the editor: the tile under the pointer is marked; a tap opens what the tile is above it, as a tile's panel in play (page/editor
+    // edInfoMarks), and while one is open a tap only closes it (Kim, 15 Dec: another tile first deselects the current one). The open
+    // tile holds the mark against the pointer, and the Reach overlay measures from it, as in the game
+    const t = loc(...toWorld(sx, sy), [0, 0]);
+    if (inspect) {
+      edInfo = edInfo >= 0 || t < 0 ? -1 : t;
+      selectionPinned = edInfo >= 0;
+    } else if (selectionPinned) return;
     if (t !== sel) {
       sel = t;
       selPawn = -1;
