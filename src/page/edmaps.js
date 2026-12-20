@@ -121,9 +121,10 @@ function tileLabels(layer) {
   };
 }
 // ---- a tile's climate, as these overlays and the tile's panel read it (page/ui2place placeClimate; Kim, 17 Dec 2026) ----
-// Its height in metres above the sea (w.he 1 stands for w.metres, the height model's), 0 on water.
-const tileMetres = (wd, i) =>
-  wd.water[i] ? 0 : Math.max(0, wd.he[i]) * (wd.metres || VB['gen/climate'].CLIMATE.metres);
+// What w.he 1 stands for in metres (w.metres, the height model's).
+const worldMetres = (wd) => wd.metres || VB['gen/climate'].CLIMATE.metres;
+// Its height in metres above the sea, 0 on water.
+const tileMetres = (wd, i) => (wd.water[i] ? 0 : Math.max(0, wd.he[i]) * worldMetres(wd));
 // The climate's normal at tile i: [January mean, July mean] in °C, as the generator keeps them (w.tJan, w.tJul: world/climate tiles, by
 // the row's latitude, the height and the open sea's hold; Kim, 16 and 19 Dec 2026).
 const tileTemps = (wd, i) => [wd.tJan[i], wd.tJul[i]];
@@ -287,8 +288,8 @@ registerOverlay({
 
 // ---- the height ----
 // The coarse grid's height (w.elev, 0 at the shore to 1 at the highest), drawn smooth at four pixels a cell on one ramp from low green to
-// high brown and white, with a dark contour every tenth; the sea is left as it is. Each land tile's label is its own height, 0 to 100
-// (Kim, 16 Dec 2026: 0 to 100 for now; heights have no unit in the game yet).
+// high brown and white, with a dark contour at round metres; the sea is left as it is. Each land tile's label is its own height in
+// metres above the sea, as the tile panel gives it (tileMetres; Kim, 20 Dec 2026: the height map shows metres).
 const HEIGHT_RAMP = [
   { at: 0, c: [46, 125, 50] },
   { at: 0.25, c: [156, 196, 96] },
@@ -296,7 +297,16 @@ const HEIGHT_RAMP = [
   { at: 0.75, c: [176, 122, 76] },
   { at: 1, c: [248, 248, 248] },
 ];
-const HEIGHT = { up: 4, alpha: 205, contours: 10 };
+// up: pixels a coarse cell; steps: the contour spacings in metres, the finest that gives at most `lines` contours up to the world's top
+const HEIGHT = { up: 4, alpha: 205, steps: [5, 10, 20, 25, 50, 100, 200], lines: 15 };
+// The highest land of the world in metres (the coarse grid's top) and the contour spacing for it.
+function heightScale(wd) {
+  let top = 0;
+  for (let k = 0; k < wd.elev.length; k++) if (wd.elev[k] > top) top = wd.elev[k];
+  top *= worldMetres(wd);
+  const step = HEIGHT.steps.find((s) => top / s <= HEIGHT.lines) || HEIGHT.steps[HEIGHT.steps.length - 1];
+  return { top, step };
+}
 function heightColour(v) {
   for (let k = 1; k < HEIGHT_RAMP.length; k++)
     if (v <= HEIGHT_RAMP[k].at) {
@@ -317,7 +327,9 @@ function drawHeight() {
   if (htS) htS.destroy({ texture: true, textureSource: true });
   if (!htLabels) htLabels = tileLabels(L.edheight);
   const up = HEIGHT.up,
-    C = HEIGHT.contours,
+    M = worldMetres(w),
+    { top, step } = heightScale(w),
+    C = M / step, // contours a unit of w.elev
     d = 1 / up;
   htS = gridSprite(
     w,
@@ -335,10 +347,13 @@ function drawHeight() {
     true,
   );
   L.edheight.addChildAt(htS, 0);
+  // the key: four or five even, round heights from the sea to the top (a whole number of contours apart)
+  const keyStep = step * Math.max(1, Math.ceil(top / 4 / step)),
+    stops = Array.from({ length: Math.floor(top / keyStep) + 1 }, (_, k) => k * keyStep);
   $('edheightKey').innerHTML =
-    '<h2 class="menu-label">Height, 0 to 100</h2><ul>' +
-    [0, 25, 50, 75, 100].map((h) => bandKeyRow('rock', toHex(heightColour(h / 100)), `<b>${h}</b>`)).join('') +
-    '</ul><p>The relief as raised, about three cells across a tile; a line every 10. Label: the tile’s height.</p>';
+    '<h2 class="menu-label">Height above the sea, metres</h2><ul>' +
+    stops.map((m) => bandKeyRow('rock', toHex(heightColour(Math.min(1, m / M))), `<b>${m}</b> m`, `${m}`)).join('') +
+    `</ul><p>The relief as raised, about three cells across a tile; a line every ${step} m. Label: the tile’s height in metres.</p>`;
 }
 function setHeight(on) {
   htOn = on;
@@ -347,7 +362,7 @@ function setHeight(on) {
   else if (htLabels) htLabels.clear();
 }
 function refreshHeight() {
-  if (htOn && htLabels) htLabels.lay((i) => (w.water[i] ? '' : String(Math.round(100 * Math.max(0, w.he[i])))), 'h');
+  if (htOn && htLabels) htLabels.lay((i) => (w.water[i] ? '' : `${Math.round(tileMetres(w, i))} m`), 'h');
 }
 function resetHeight() {
   htFor = null;
