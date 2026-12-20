@@ -69,7 +69,8 @@ function ground(st: State, house: number) {
   for (let n = 0; n < tiles.length; n++) {
     const t = tiles[n];
     VB.count.fishGround++;
-    if (w.river[t]) continue;
+    // a bank is land: the reach may take in water a walker crosses (a frozen lake: founders seed 42, year 21, a "bank" on the lake)
+    if (w.river[t] || w.water[t]) continue;
     let best = -1,
       top = FISH.least;
     for (let k = 0; k < 6; k++) {

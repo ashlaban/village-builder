@@ -2,7 +2,7 @@
 // Gradual well wear in the new interface (Kim, 14 Dec 2026; page/ui2well): the well the played household draws at, half silted, raises
 // the general alert as a warning whose fix is Maintain on the well's ring (the upkeep act of every building); its tap orders the
 // upkeep, a project of the household; a well silted up raises it as a problem, its act Rebuild.
-const { builtPage, setPace } = require('./lib/page');
+const { builtPage, setPace, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -31,6 +31,7 @@ assert(html.includes('window.__wellTest'), 'page hook exists');
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    await routeAssets(page);
     await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())
@@ -55,7 +56,7 @@ assert(html.includes('window.__wellTest'), 'page hook exists');
         hh = st.households[st.pawns[played()].household],
         f = st.farmsteads[hh.farmstead];
       VB['sim/water'].wellDug(st, f.house, null, f);
-      VB['sim/facilityrecords'].standsWhole(st, 'well', f.house, { type: 'farm', id: f.id });
+      VB['sim/facilityrecords'].standsWhole(st, 'well', f.house, f);
       return f.house;
     });
     const read = () =>

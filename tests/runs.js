@@ -1,7 +1,8 @@
-// @suite extended founders 7
-// @suite extended founders 42
-// @suite extended heirs 7
-// @suite extended heirs 42
+// @suite soak founders 7
+// @suite soak founders 42
+// @suite soak heirs 7
+// @suite soak heirs 42
+// In the soak, beside the night's checks (Kim, 20 Dec 2026: the checks minimal, the long played games apart, never blocking them).
 // Shared runs (Kim, 29 Nov: a night run takes 20 to 30 minutes at most, and each long game does as much as it can): one game a scenario
 // and seed, on the tiny map (120 by 85), played a day at a time, with every check that only watches a game run on that one game. Each
 // argument pair is its own process, so the four run side by side. Folded in here from the files that used to play their own games:

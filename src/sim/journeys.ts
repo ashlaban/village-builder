@@ -1051,6 +1051,7 @@ function eatFromLoad(
   if (fetched(g)) g.held -= grain;
   else g.n -= grain;
   give(grain / st.ECON.uncooked);
+  if (fetched(g) && !(g.held > 1e-9)) eatenUp(st, j, g);
   const gave = j.from === null ? null : st.farmsteads[j.from].household,
     head = gave === null ? null : st.households[gave].holder;
   if (head !== null && head !== j.pawn && !living(st, head))
@@ -1063,6 +1064,24 @@ function eatFromLoad(
     );
 }
 on('packShort', 'sim/journeys', eatFromLoad);
+// A fetcher or hauler that has eaten all of the load in hand is empty-handed on the road: it turns for the next stop, as one that has
+// put a load down does (dropped), or, with none left, the fetch is over and it walks home. It does not walk on to the house and take up
+// a load there from a stop far away (Extended checks from 13 Dec: small-y40, day 552, a fetch holding 0 bound for its house).
+function eatenUp(st: State, j: Stay, g: FetchedGift) {
+  g.held = 0;
+  g.parts = {};
+  const a = st.agents[j.pawn];
+  if (g.stops.length) {
+    j.to = g.stops[0].at;
+    return turnTo(st, a, j.to);
+  }
+  j.gift = null;
+  turn(j, true);
+  const home = st.farmsteads[homeOf(st, j.pawn).farmstead].house;
+  if (j.to === home) return;
+  j.to = home;
+  turnTo(st, a, home);
+}
 // ---- a journey's kinds (VB-1409): what each does of its own; sim/kinds' KINDS in spirit ----
 // A journey's kind is its stay's why, and its course is read here, never saved (a stay keeps only the word). Each hook is optional: one
 // a kind does not name, or a hook that answers false, leaves the common course (a move's). arrive(st, a, j): the leg's end, in

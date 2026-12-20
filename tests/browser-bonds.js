@@ -3,7 +3,7 @@
 // a face ages. In the new interface (page/ui2pawn) the played pawn's panel lists whom it knows with the bond's icon and word, and a
 // row's tap makes the panel that person's, its header naming the bond to the played pawn. Its header carries the state in the family
 // as small icons under the age (unmarried, widowed, expecting, nursing; VB-1035), and whom it courts as that one's portrait, a tap opening their panel (VB-036).
-const { builtPage, setPace } = require('./lib/page');
+const { builtPage, setPace, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -34,6 +34,7 @@ assert(html.includes('window.__bondTest'), 'page hook exists');
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    await routeAssets(page);
     await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())

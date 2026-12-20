@@ -1,7 +1,7 @@
 // @suite extended
 // The pawn panel's Dynasty tab (VB-2157; Kim, 6 Dec 2026): the compact tree at its top, the played pawn among its parents and children;
 // a tap on a child's face makes the panel the child's, the tab kept.
-const { builtPage } = require('./lib/page');
+const { builtPage, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -19,6 +19,7 @@ assert(html.includes('window.__dyn'), 'page hook exists');
       errors = [];
     page.setDefaultTimeout(90000);
     page.on('pageerror', (e) => errors.push(e.message));
+    await routeAssets(page);
     await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())
