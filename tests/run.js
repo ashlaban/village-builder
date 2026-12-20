@@ -25,7 +25,11 @@ async function main() {
   if (!cmds || process.argv.slice(3).some((a) => !['--verbose', '--list'].includes(a)))
     throw new Error('usage: node tests/run.js test|integration|verify|extended|soak [--list] [--verbose]');
   const jobs = workers(process.env.VB_TEST_JOBS);
-  const timeoutMs = positive(process.env.VB_TEST_TIMEOUT_MS, suite === 'test' ? 120000 : suite === 'soak' ? 2400000 : 900000, 'VB_TEST_TIMEOUT_MS');
+  const timeoutMs = positive(
+    process.env.VB_TEST_TIMEOUT_MS,
+    suite === 'test' ? 120000 : suite === 'soak' ? 2400000 : 900000,
+    'VB_TEST_TIMEOUT_MS',
+  );
   // The short tiers run with TurboFan's threshold raised (tests/lib/tiering.js, VB-1477); the night's run with V8's defaults.
   const preload = `--require ${JSON.stringify(path.join(__dirname, 'lib', 'tiering.js'))}`;
   const env =
