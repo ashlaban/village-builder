@@ -47,6 +47,8 @@ interface GenOptions {
   // the height model: 'noise', the generator's own relief (1.0 = 120 m), or 'provinces', plains, uplands and mountains (gen/relief,
   // 1.0 = 350 m)
   heightModel?: 'noise' | 'provinces';
+  // in the provinces model, the provinces' shares (plains, uplands, mountains) and where the mountains form (gen/relief ReliefShape)
+  relief?: M_gen_relief.ReliefShape;
   // the sea band along the border, in hex widths (gen.ts BORDER.tiles when not given, none on a small map; 0: none)
   border?: number;
   // the way the prevailing wind blows from, in compass degrees (0 north, 90 east); the seed's own when not given
@@ -105,7 +107,7 @@ function shapeRelief(
 ) {
   const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces';
   const metres = provinces ? M_gen_relief.RELIEF.metres : M_gen_climate.CLIMATE.metres;
-  if (provinces) M_gen_relief.provinces(elev, g, seed);
+  if (provinces) M_gen_relief.provinces(elev, g, seed, opt.relief);
   const how = provinces ? M_gen_relief.RELIEF : undefined;
   M_gen_climate.shape(elev, g.CW, g.CH, opt.erosion, () => mulberry32(seed ^ 0xc11a7e), how, opt.windFrom, {
     layer: opt.airLayer,
