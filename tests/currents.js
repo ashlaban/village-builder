@@ -1,7 +1,7 @@
 // @suite fast
 // The water's current (Kim, 20 Dec 2026; gen/currents): on a closed basin of still depth the wind piles the water against the far shore
 // and none leaves it, so the water that runs with the wind in the shallows comes back against it in the deep; open water drifts with
-// the wind at about 2% of its speed (the rule of thumb for wind drift); a gap in a wall across a channel runs faster than the open water.
+// the wind at about 2% of its speed (the rule of thumb for wind drift), turned right of it by the earth's turn; a gap in a wall across a channel runs faster than the open water.
 const assert = require('assert'),
   VB = require('../src/load.js');
 const { currents, CURRENTS } = VB['gen/currents'],
@@ -67,7 +67,11 @@ const ux = (cur, i) => cur[2 * i];
     i = 10 * 30 + 15,
     share = ux(current, i) / CURRENTS.windSpeed;
   assert(share > 0.01 && share < 0.04, `open water drifts at ${(100 * share).toFixed(1)}% of the wind`);
-  assert(Math.abs(current[2 * i + 1]) < 1e-4, 'and straight downwind');
+  // the earth's turn: at 59 degrees north, in 10 m of water, 45 degrees right of the wind (y grows southwards); on the equator none
+  const turn = (Math.atan2(current[2 * i + 1], current[2 * i]) * 180) / Math.PI;
+  assert(Math.abs(turn - 45) < 3, `the drift turns right of the wind by ${turn.toFixed(1)} degrees`);
+  const still = currents({ ...t, lat: 0 }, flow).current;
+  assert(Math.abs(still[2 * i + 1]) < 1e-4, 'and on the equator runs straight downwind');
 }
 // 3. a wall across an open channel with a gap of one tile: the gap runs faster than the open water
 {
@@ -99,7 +103,7 @@ const ux = (cur, i) => cur[2 * i];
   const l = currents(lake, still, { river: lr, riverTo: lto });
   assert(l.rounds < 4 * 12, `a closed lake's inflow is balanced, so its surface settles (${l.rounds} rounds)`);
 }
-// 5. a generated world carries it, and its open sea drifts mostly with the wind
+// 5. a generated world carries it, and its open sea drifts mostly with the wind, turned right of it
 {
   const it = VB.gen.generate(3, { cols: 120, rows: 85 });
   let r;
@@ -111,8 +115,11 @@ const ux = (cur, i) => cur[2 * i];
   for (let i = 0; i < w.N; i++)
     if (w.ocean[i] && w.landDist[i] > 6) {
       sea++;
-      if (w.current[2 * i] * w.flow[2 * i] + w.current[2 * i + 1] * w.flow[2 * i + 1] > 0) withWind++;
+      // the wind turned 45 degrees right (y grows southwards): the open sea's drift
+      const rx = (w.flow[2 * i] - w.flow[2 * i + 1]) / Math.SQRT2,
+        ry = (w.flow[2 * i + 1] + w.flow[2 * i]) / Math.SQRT2;
+      if (w.current[2 * i] * rx + w.current[2 * i + 1] * ry > 0) withWind++;
     }
-  assert(withWind > 0.8 * sea, `open sea away from land drifts with the wind: ${withWind} of ${sea}`);
+  assert(withWind > 0.8 * sea, `open sea away from land drifts with the wind, turned right: ${withWind} of ${sea}`);
 }
 console.log('currents ok');

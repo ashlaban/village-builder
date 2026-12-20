@@ -16,6 +16,12 @@
 // catchment in tiles (gen/rivers, at the world's mean rain) times a tile's area times `runoff` metres a year (Sweden's ~300 mm). They are
 // small at this scale: the largest river on a generated world brings some 0.3 m3/s, a few mm/s at its mouth. A closed body of water
 // (none of it at the map's edge) gives out what it takes in, spread over its tiles (a lake with no outlet loses its water to the air).
+// The earth's turn (Kim, 20 Dec 2026: yes) bends water the wind drives to the right in the north, by f = 2 Omega sin(latitude)
+// (`omega`; 1.25e-4 a second at 59 degrees). Against the bed's friction over depth (friction / h) it turns the drift by
+// atan(f h / friction): some 14 degrees in 1 m of water, 45 in 4 m, and at most `turnMost` (45 degrees, the surface drift's
+// Ekman turn; real surface drift runs 20 to 45 degrees right of the wind). Only the wind's push is turned: the water's return down the
+// slope of its own surface still runs straight down it, so the solution stays one symmetric system (a full geostrophic balance would
+// add coastal jets, at the cost of a lopsided system the solver does not settle).
 // Static: one prevailing current per world, as the wind is.
 const CURRENTS = Object.freeze({
   windSpeed: 6,
@@ -31,6 +37,8 @@ const CURRENTS = Object.freeze({
   runoff: 0.3,
   year: 365.25 * 86400,
   rounds: 6,
+  omega: 7.292e-5,
+  turnMost: Math.PI / 4,
 });
 
 // the six neighbours' directions (w.nb's order: east, then turning by 60 degrees towards the north; y grows southwards)
@@ -45,6 +53,7 @@ type CurrentTiles = {
   he: Float32Array;
   water: Uint8Array;
   metres: number;
+  lat?: number; // degrees north (59 when not given): the earth's turn
 };
 type CurrentRivers = { river: Uint16Array; riverTo: Int32Array };
 
@@ -55,6 +64,7 @@ function faces(t: CurrentTiles, flow: Float32Array) {
   const C = CURRENTS,
     { N, nb, he, water, metres } = t,
     tau = (C.airRho * C.dragAir) / C.waterRho, // kinematic stress per (m/s)^2 of wind
+    f = 2 * C.omega * Math.sin(((t.lat ?? 59) * Math.PI) / 180),
     h = new Float64Array(N),
     a = new Float64Array(6 * N),
     s = new Float64Array(6 * N),
@@ -67,8 +77,12 @@ function faces(t: CurrentTiles, flow: Float32Array) {
       const j = nb[i * 6 + k];
       if (j >= 0 && !water[j]) continue;
       const hf = j >= 0 ? Math.min(h[i], h[j]) : h[i],
-        ux = (j >= 0 ? (flow[2 * i] + flow[2 * j]) / 2 : flow[2 * i]) * C.windSpeed,
-        uy = (j >= 0 ? (flow[2 * i + 1] + flow[2 * j + 1]) / 2 : flow[2 * i + 1]) * C.windSpeed,
+        wx = (j >= 0 ? (flow[2 * i] + flow[2 * j]) / 2 : flow[2 * i]) * C.windSpeed,
+        wy = (j >= 0 ? (flow[2 * i + 1] + flow[2 * j + 1]) / 2 : flow[2 * i + 1]) * C.windSpeed,
+        turn = Math.min(C.turnMost, Math.atan((f * hf) / C.friction)),
+        // turned right by turn: with y southwards, right of (x, y) is (-y, x)
+        ux = wx * Math.cos(turn) - wy * Math.sin(turn),
+        uy = wy * Math.cos(turn) + wx * Math.sin(turn),
         st = tau * Math.hypot(ux, uy) * (ux * NX[k] + uy * NY[k]);
       a[6 * i + k] = (C.g * hf * hf) / C.hexMetres;
       s[6 * i + k] = hf * st;

@@ -215,7 +215,19 @@ const fireToday = (st: State, tile: number) =>
 //   tiles, up to reach), from the prevailing side (a share prevail) and from all six (the rest), smoothed over the tile's neighbours
 //   `smooth` times, and speed the airflow's at the tile (w.flow, in open winds). Starting values, on physics only: cooling a column of
 //   water a degree takes some 4 MJ/m3; open water gives up some 25 W/m2 a degree, some 2 MJ/m2 a degree-day.
-const SEA_ICE = Object.freeze({ perMetre: 4, mix: 40, grow: 50, fetchScale: 15, reach: 80, prevail: 0.5, smooth: 8 });
+//   A current (w.current, gen/currents; Kim, 20 Dec 2026) keeps water open longer: it stirs up warmer water from below and carries
+//   new ice away, so a sound with a current (a strömdrag) freezes last and bears last, the old danger of ice roads. Both needs are
+//   times 1 + (speed / current)^2: some 4% more at 5 cm/s, twice at 25 cm/s, five times at 50 (a narrow sound's).
+const SEA_ICE = Object.freeze({
+  perMetre: 4,
+  mix: 40,
+  grow: 50,
+  fetchScale: 15,
+  reach: 80,
+  prevail: 0.5,
+  smooth: 8,
+  current: 0.25,
+});
 // The open water from tile i to land along (dx, dy), in tiles, up to SEA_ICE.reach (past the map's edge: the open sea).
 function fetchRay(w: World, i: number, dx: number, dy: number, step: number) {
   for (let k = 0; k < SEA_ICE.reach; k++) {
@@ -258,7 +270,8 @@ function seaFetch(w: World) {
 // Each sea tile's degree-days of frost to shut to boats (shut) and for its ice to bear (bears), SEA_ICE: kept a world, never saved;
 // CLIMATE's sound off the sea and on a world made before the wind's flow.
 const SEA_NEED = new WeakMap<World, { shut: Float32Array; bears: Float32Array }>(); // lint-allow: closure derived from the world; holds nothing of a run
-// @reads w.he, w.metres, w.flow, w.ocean: the sea's depth (w.he below 0, on the land's scale) and the wind at the tile
+// @reads w.he, w.metres, w.flow, w.ocean, w.current: the sea's depth (w.he below 0, on the land's scale), the wind and the water's
+//   current at the tile
 function seaIce(w: World) {
   let m = SEA_NEED.get(w);
   if (m) return m;
@@ -271,9 +284,10 @@ function seaIce(w: World) {
     for (let i = 0; i < N; i++) {
       if (!w.ocean[i]) continue;
       const z = Math.min(SEA_ICE.mix, -Math.min(0, w.he[i]) * metres),
-        wave = 1 + (fetch[i] * Math.hypot(w.flow[2 * i], w.flow[2 * i + 1])) / SEA_ICE.fetchScale;
-      shut[i] = Math.max(C.lake, wave * SEA_ICE.perMetre * z); // the dates keep their order: no sea shuts before the lakes bear
-      bears[i] = Math.max(shut[i], wave * (SEA_ICE.perMetre * z + SEA_ICE.grow));
+        wave = 1 + (fetch[i] * Math.hypot(w.flow[2 * i], w.flow[2 * i + 1])) / SEA_ICE.fetchScale,
+        stir = w.current ? 1 + (Math.hypot(w.current[2 * i], w.current[2 * i + 1]) / SEA_ICE.current) ** 2 : 1;
+      shut[i] = Math.max(C.lake, stir * wave * SEA_ICE.perMetre * z); // the dates keep their order: no sea shuts before the lakes bear
+      bears[i] = Math.max(shut[i], stir * wave * (SEA_ICE.perMetre * z + SEA_ICE.grow));
     }
   }
   SEA_NEED.set(w, (m = { shut, bears }));
