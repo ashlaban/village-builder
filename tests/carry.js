@@ -66,6 +66,13 @@ assert(K.carryRank({ ...site, perPerson: 10 }) > K.carryRank({ ...site, perPerso
   assert(felled, 'the wood is a wood by its biome');
   assert(Math.abs(wood - open - F.FELL_HOURS - F.GRUB_HOURS) < 1e-6, 'a wood under the house adds its felling');
   assert.strictEqual(C.siteStartup(st, t, null), null, 'no site, no start-up');
+  // the overlay's colour: the hours a person a year with the start-up spread over the head's making years
+  const years = VB['sim/fieldplans'].SITE.years;
+  assert(
+    Math.abs(C.siteYearly(s, wood) - (s.perPerson + wood / (years * s.people))) < 1e-9,
+    'the start-up spread over its years',
+  );
+  assert.strictEqual(C.siteYearly(null, null), null, 'no site, no yearly cost');
 }
 const { adults, children } = K.CARRY.people;
 assert.strictEqual(site.people, adults + children, "a site is reckoned for CARRY's household");

@@ -54,13 +54,16 @@ function hsSiteScores() {
   for (let i = 0; i < w.N; i++) {
     const s = Lv.siteCarried(run, i, free, hsSiteFetch(i, wells));
     if (!s) continue;
-    out.set(i, { ...s, startup: Lv.siteStartup(run, i, s) });
-    if (s.perPerson === null) continue;
-    lo = Math.min(lo, s.perPerson);
-    hi = Math.max(hi, s.perPerson);
+    const startup = Lv.siteStartup(run, i, s),
+      cost = Lv.siteYearly(s, startup);
+    out.set(i, { ...s, startup, cost });
+    if (cost === null) continue;
+    lo = Math.min(lo, cost);
+    hi = Math.max(hi, cost);
   }
   return { out, lo, hi };
 }
+// The shade reads the hours a person a year with the start-up spread over the head's making years (sim/livelihood siteYearly; Kim, 20 Dec).
 // fewer hours the better: the fewest at the ramp's top; a site that carries nobody at its foot
 const hsSiteBandOf = (v, lo, hi) =>
   v === null
@@ -76,7 +79,7 @@ function hsDrawSites() {
   hsSiteRun = run;
   const { out, lo, hi } = hsSiteScores(),
     band = new Uint8Array(w.N).fill(255);
-  for (const [i, s] of out) band[i] = hsSiteBandOf(s.perPerson, lo, hi);
+  for (const [i, s] of out) band[i] = hsSiteBandOf(s.cost, lo, hi);
   hsSiteWorths = out;
   hsSiteRange = [lo, hi];
   if (hsSiteFor === w && hsSiteBand && band.every((b, i) => b === hsSiteBand[i])) return;
@@ -122,8 +125,9 @@ function hsSiteKey() {
   $('siteKey').innerHTML =
     '<h2 class="menu-label">House sites</h2><ul>' +
     (rows.join('') || '<li>No site on this map</li>') +
-    '</ul><p>Hours a person a year to feed a household of five here, fewer the better. Label: hours, (what feeds it), and the ' +
-    'start-up: the hours to build the house and make its fields (felling, grubbing, clearing, breaking) before the first harvest.</p>';
+    '</ul><p>Colour: hours a person a year to feed a household of five here, with the start-up spread over ' +
+    `${VB['sim/fieldplans'].SITE.years} years, fewer the better. Label: hours a year, (what feeds it), and the start-up: the hours ` +
+    'to build the house and make its fields (felling, grubbing, clearing, breaking) before the first harvest.</p>';
 }
 function hsSetSites(on) {
   hsSiteOn = on;
