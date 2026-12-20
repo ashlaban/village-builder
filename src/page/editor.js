@@ -393,6 +393,8 @@ function closeEditor() {
   document.body.classList.remove('editing');
   edLeft = true; // the main menu's Back to editor, and its Esc, come back here
   sel = -1;
+  edInfo = -1;
+  selectionPinned = false;
   hoverDirty = true;
   edHoldBrush();
   edWays();
@@ -617,6 +619,34 @@ function edHoldBrush() {
     drawGround();
   }
   edBrushList();
+}
+// ---- what a tile is, unfolded above it (Kim, 20 Dec 2026: "make selected tiles in the editor show a tile info unfold") ----
+// A tap on the map with no tool held opens the tile's panel above its hex, in the look of a tile's panel in play (page/ui2place
+// placeMarks): the kind of land for its title, and the land, climate, stone, wood and wild food sections (placeList), with no acts.
+// It is put away by the next tap, by a tool taken up, and when the world on the stage changes.
+let edInfo = -1, // the tile whose panel is open, or -1
+  edInfoMemo = { key: '', w: null, html: '' };
+function edInfoMarks() {
+  if (edInfo >= 0 && (!edLensOn() || mapBrush || edInfo >= w.N)) {
+    edInfo = -1;
+    selectionPinned = false;
+  }
+  if (edInfo < 0) return [];
+  const i = edInfo,
+    key = `${i},${edUndos.length},${edRedos.length},${edit.p ? edit.p.seed : ''}`;
+  if (edInfoMemo.key !== key || edInfoMemo.w !== w) {
+    const title = VB['world/biomes'].BIOMES[w.biome[i]].name + (w.river && w.river[i] > 0 ? ' (river)' : '');
+    edInfoMemo = { key, w, html: panelHTML({ title, body: placeList(i, null), words: '' }) };
+  }
+  return [
+    {
+      id: `edinfo-${i}`,
+      tile: i,
+      cls: 'u2-anch place edinfo',
+      anchor: { over: null, down: false },
+      html: edInfoMemo.html,
+    },
+  ];
 }
 function edPaintedEcho() {
   const c = edit ? edit.cover.size : 0,

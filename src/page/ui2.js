@@ -268,7 +268,7 @@ function u2Frame() {
   if (u2.dock.hidden) {
     u2.sheet.hidden = u2.acol.hidden = u2.season.hidden = u2.decwrap.hidden = true;
     if (!u2.decp.hidden) u2Fold(null);
-    if (!site) u2Marks([]);
+    if (!site) u2Marks(editing ? edInfoMarks() : []); // the editor's open tile (page/editor)
     if (!u2.bottom.hidden) renderModes();
   } else renderHud();
   u2Place();
