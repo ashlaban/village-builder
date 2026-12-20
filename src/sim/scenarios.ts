@@ -450,6 +450,14 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
   each('way', (way, p) => layWay(w, way, p.stage || 3) > 0);
   return st;
 }
+// The world with nobody on it, as a run the rules can read (the House sites overlay in the archipelago editor before anything is laid,
+// page/sitescore): no farm, no village, nothing used. Not a run to play.
+function bareState(w: World) {
+  const S = fromState(0x5eed),
+    gen = settlementGenerator(w, drawer(S)),
+    { used, farmsteads, villages } = gen.finish();
+  return makeState(w, S, kitOf(drawer(S)), [], farmsteads, villages, used, 'manual');
+}
 // Villages that have stood a while, as the generator laid them: their households of the sizes drawn, a year's grain, herds and meadows.
 // byHand(st), if given: what is placed on the run before its farms take the meadows they still want. people(R, farmsteads), if given,
 // makes the households in place of a family on every farm.
@@ -1086,6 +1094,7 @@ function soloSites(w: World, seedNum: number) {
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['seed', 'soloSites', 'START'] as const;
 export {
+  bareState,
   seedFounders,
   seedHeirs,
   seedPopulous,
