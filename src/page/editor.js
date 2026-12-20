@@ -274,8 +274,9 @@ function edRaise(again) {
         edit.deposit.clear();
         edit.places = [];
       }
-      const kept = VB['gen/cover'].keep(wd),
-        sim = edLay(wd, kept, p.seed);
+      const kept = VB['gen/cover'].keep(wd);
+      edWalk(wd); // before anything is placed on it: from the land as raised and painted
+      const sim = edLay(wd, kept, p.seed);
       seasonBefore(wd, Season.normalLooks(wd, edWeek() * 4 * Sim.DAY + 6)); // painted in the start date's look (edStartT)
       const painted = await paintOverview(wd, (x) => {
         $('edBarFill').style.width = `${(60 + x * 40).toFixed(1)}%`;
@@ -495,6 +496,7 @@ function edStep(back) {
   dropPaint(wd);
   edApply(wd);
   edit.kept = VB['gen/cover'].keep(wd);
+  edWalk(wd);
   for (const t of tiles) edStale.add(t);
   if (deposits) {
     groundFor = null;
@@ -690,6 +692,7 @@ function edStroke(sx, sy, first) {
     if (edStruck) {
       if (edBrush.deposit !== undefined) Geo.reveins(wd);
       edit.kept = VB['gen/cover'].keep(wd); // the land as painted, still with no run on it
+      edWalk(wd);
       repaintTiles([], edFar);
       edFacts();
       edPaintedEcho();
@@ -749,6 +752,14 @@ function edStroke(sx, sy, first) {
     repaintTiles(done, []);
     for (const t of done) edFar.add(t);
   }
+}
+// The walk to fresh water (sim/water layWalk), laid anew on the editor's world wd: the Water overlay and the tile card read it. A game lays
+// it once as it begins; the editor has no run, and its land changes under the brush, so it is laid each time the land is kept (raised,
+// painted, or a step undone), before anything placed is laid on it, and the overlay drawn again.
+function edWalk(wd) {
+  wd.freshWalk = null;
+  Sim.landing.lay(wd);
+  if (w === wd) resetWater();
 }
 // What was painted, laid on that land raised anew: in the editor after a game dropped its world, and under a game begun with Play.
 function edApply(wd) {

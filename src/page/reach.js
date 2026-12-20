@@ -83,7 +83,7 @@ function reachKey(bands, seen) {
           reachMark(b.h),
         ),
       )
-      .join('') + row(REACH_BEYOND, 'Further, by land', '+');
+      .join('') + row(REACH_BEYOND, 'Further, by land', `&gt;${reachMark(bands[bands.length - 1].h)}`);
   $('reachKey').innerHTML =
     reachFrom < 0
       ? `<h2 class="menu-label">Walking time</h2><ul>${rows}</ul><p>Click a tile on land to measure from it.</p>`
