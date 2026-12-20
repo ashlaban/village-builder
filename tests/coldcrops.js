@@ -83,6 +83,36 @@ assert(rk.got < rk.need, `the reckoning: needs ${rk.need}, gets ${rk.got}`);
   setClock(s2, (late + 2 * SEASON_DAYS) * DAY + 8); // winter
   assert(!W.groundOpen(s2, g.tile, cal(s2.t)), 'in winter the ground is shut');
 }
+// ---- the frost per tile (Kim, 19 Dec 2026; third batch): a field three degrees colder than the usual field expects its frost three days
+// sooner (sim/weather frostExpectedAt) and the frost takes its standing crop on its own day (sim/fields fieldsFrost), while a field on
+// the usual climate keeps today's day; the usual field's frost is the world's.
+{
+  const { setClock } = require('./lib/clock.js'),
+    { DAY, SEASON_DAYS, YEAR_DAYS } = VB['sim/rules'],
+    { fieldsFrost } = VB['sim/fields'];
+  const w3 = tinyWorld(Array.from({ length: 18 }, () => '.'.repeat(24))),
+    s3 = tinyState(w3, [{ at: [8, 8], farms: 1, sizes: [6] }], { seed: 7 }),
+    [a, b] = s3.farmsteads[0].fields;
+  assert(a && b, 'the farm has two fields');
+  assert.strictEqual(W.frostExpectedAt(s3.w, a.tile), W.frostExpected(s3), "the usual field's frost is the world's");
+  s3.w = { ...s3.w, tJan: s3.w.tJan.slice(), tJul: s3.w.tJul.slice() };
+  s3.w.tJan[b.tile] = mean - amp + CLIMATE.seaJan * W.GROW.hold - 3;
+  s3.w.tJul[b.tile] = mean + amp + CLIMATE.seaJul * W.GROW.hold - 3;
+  const ea = W.frostExpectedAt(s3.w, a.tile),
+    eb = W.frostExpectedAt(s3.w, b.tile);
+  assert.strictEqual(ea - eb, 3, `three degrees colder: the frost expected three days sooner (${ea} vs ${eb})`);
+  const autumn = Math.ceil(s3.t / DAY / YEAR_DAYS) * YEAR_DAYS + 2 * SEASON_DAYS; // autumn day 1 of the coming year
+  setClock(s3, autumn * DAY + 8);
+  const day = W.frostDayAt(s3, b.tile);
+  assert(day < W.frostDayAt(s3, a.tile), 'this year the cold field is frosted first');
+  for (const q of [a, b]) Object.assign(q, { crop: 'barley', stage: 'growing', sown: autumn - SEASON_DAYS });
+  setClock(s3, (autumn + day) * DAY + 8);
+  fieldsFrost(s3, cal(s3.t));
+  assert.notStrictEqual(b.stage, 'growing', "on the cold field's frost day its barley is taken");
+  assert.strictEqual(a.stage, 'growing', 'the field on the usual climate stands');
+  assert.strictEqual(W.frostSeenAt(s3, b.tile), day, 'the frost is seen on the cold field');
+  assert.strictEqual(W.frostSeenAt(s3, a.tile), null, 'and not yet on the other');
+}
 console.log(
   `coldcrops ok: wheat warned of a degree and a half colder (needs ${Math.round(rk.need)} °C·d, gets ${Math.round(rk.got)}); ` +
     `the head leaves barley and wheat for ${ch.to}`,
