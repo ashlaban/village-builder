@@ -125,6 +125,8 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     Math.abs(a.land - 0.36) > 0.02
   )
     fail(`the first world: ${JSON.stringify(a)}`);
+  // the Water overlay draws the walk to fresh water, which a game lays as it begins: the editor lays it on its own world, with no run
+  if (!(await page.evaluate(() => !!window.__ed.w.freshWalk))) fail("the editor's world has no walk to fresh water");
   for (const sel of ['#u2Top', '#u2Dock', '#u2Mode', '#u2PlanBtn']) {
     if (await page.locator(sel).first().isVisible()) fail(`${sel} of the game shows in the editor`);
   }
