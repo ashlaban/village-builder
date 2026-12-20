@@ -15,6 +15,7 @@ const ED = {
   mount: Math.round(100 * VB['gen/relief'].RELIEF.share[2]),
   up: Math.round(100 * VB['gen/relief'].RELIEF.share[1]),
   layout: 'normal',
+  layDir: '',
   shape: 'rect',
   windFrom: '',
   lat: VB['sim/climate'].CLIMATE.worlds.middle,
@@ -61,12 +62,15 @@ const edHeight = () => /** @type {HTMLSelectElement} */ ($('edHeight'));
 const edMount = () => /** @type {HTMLInputElement} */ ($('edMount'));
 const edUp = () => /** @type {HTMLInputElement} */ ($('edUp'));
 const edLayout = () => /** @type {HTMLSelectElement} */ ($('edLayout'));
+// the direction of a directed layout (gen/relief DIRECTED): '' for the seed's own, else a compass bearing
+const edLayDir = () => /** @type {HTMLSelectElement} */ ($('edLayDir'));
 // The relief options of G.generate for parameters p (gen.ts GenOptions heightModel, relief).
 const edReliefOpt = (p) => ({
   heightModel: p.height,
   relief: {
     share: [0, (p.up ?? ED.up) / 100, (p.mount ?? ED.mount) / 100],
     layout: p.layout || ED.layout,
+    dir: p.layDir ? Number(p.layDir) : undefined,
   },
 });
 // the map's outline: 'rect' or 'hex', a hexagon holding the same land (world/grid hexGrid)
@@ -94,6 +98,7 @@ function edFill(p) {
   edMount().value = String(p.mount ?? ED.mount);
   edUp().value = String(p.up ?? ED.up);
   edLayout().value = p.layout || ED.layout;
+  edLayDir().value = p.layDir || ED.layDir;
   edShape().value = p.shape || ED.shape;
   edWindFrom().value = p.windFrom || '';
   edLat().value = String(typeof p.lat === 'number' ? p.lat : ED.lat);
@@ -114,6 +119,7 @@ function edRead() {
     mount: Number(edMount().value),
     up: Number(edUp().value),
     layout: edLayout().value,
+    layDir: edLayDir().value,
     shape: edShape().value,
     windFrom: edWindFrom().value,
     lat: Number(edLat().value),
@@ -137,6 +143,7 @@ const edSame = (a, b) =>
     'mount',
     'up',
     'layout',
+    'layDir',
     'windFrom',
     'lat',
   ].every((k) => a[k] === b[k]);
@@ -156,6 +163,7 @@ function edProvEcho() {
   $('edUpOut').textContent = `${u}%`;
   $('edProvNote').textContent = `plains ${100 - m - u}%, uplands ${u}%, mountains ${m}% of the land`;
   $('edProv').hidden = edHeight().value !== 'provinces';
+  $('edLayDirRow').hidden = !VB['gen/relief'].DIRECTED.includes(edLayout().value);
 }
 // The read-outs beside the controls, and whether the form still shows the world on the stage.
 function edEcho() {
@@ -402,6 +410,7 @@ function openEditor(msg) {
         mount: ED.mount,
         up: ED.up,
         layout: ED.layout,
+        layDir: ED.layDir,
         shape: ED.shape,
         windFrom: ED.windFrom,
         lat: ED.lat,
@@ -862,6 +871,7 @@ $('edReset').addEventListener('click', () => {
     mount: ED.mount,
     up: ED.up,
     layout: ED.layout,
+    layDir: ED.layDir,
     shape: ED.shape,
     windFrom: ED.windFrom,
     lat: ED.lat,

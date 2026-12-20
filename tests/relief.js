@@ -94,6 +94,23 @@ check(
   middle(core) < middle(rim) - 0.1,
   `core's high ground ${middle(core).toFixed(2)} from the middle, rim's ${middle(rim).toFixed(2)}`,
 );
+// Tilt toward the west raises the west; toward the east, the east (the mean map x of the land above 100 m, in map heights)
+const highX = (w) => {
+  let s = 0,
+    n = 0;
+  for (let i = 0; i < w.N; i++)
+    if (!w.water[i] && w.he[i] * w.metres > 100) {
+      s += w.hx[i] / w.H;
+      n++;
+    }
+  return s / n;
+};
+const west = world('provinces', undefined, { layout: 'tilt', dir: 270 }),
+  east = world('provinces', undefined, { layout: 'tilt', dir: 90 });
+check(
+  highX(west) < highX(east) - 0.3,
+  `tilt: high ground at x ${highX(west).toFixed(2)} (west), ${highX(east).toFixed(2)} (east)`,
+);
 const arch = world('provinces', undefined, { layout: 'arch' });
 check(
   arch.he.some((v, i) => v !== prov.he[i]),
