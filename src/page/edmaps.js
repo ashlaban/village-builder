@@ -211,7 +211,7 @@ let tbG = null,
   tbLabels = null;
 function measureTileBasins(wd) {
   const C = VB['gen/climate'],
-    raw = C.rainfall(wd.elev, wd.CW, wd.CH, wd.wind),
+    raw = C.rawRain(wd),
     cells = { ...C.drain(wd.elev, wd.CW, wd.CH, raw), mean: C.landMean(raw, wd.elev) },
     { down, order, acc } = VB['gen/rivers'].tileDrain(wd, cells, wd.CW, wd.STEP),
     basin = new Int32Array(wd.N).fill(-1),
@@ -402,8 +402,9 @@ function rampFill(g, v, lo, hi, ramp, alpha) {
 // flow shows the seed's wind, and one before a shelter the arrows alone.
 // The Air pressure overlay: w.pressure, the pressure the land makes in the wind against the open wind, higher (red) where the air is
 // slowed in front of a hill, lower (blue) where it speeds over a crest or through a gap; each tile's label in pascal (100 Pa = 1 hPa).
-// The Rain overlay: the rain the wind leaves on the land (w.rain, 0 to 1). Air takes up water over the sea and drops it as the ground
-// rises, less where it falls (CLIMATE.lee), so the lee of the hills is dry: the rain shadow. Each land tile's label is its rain, 0 to 100.
+// The Rain overlay: the rain the wind leaves on the land (w.rain, 0 to 1). Air takes up water over the sea and drifts along the wind as
+// the land bends it in rainy weather (gen/climate rainFlow), dropping it as the ground rises and less where it falls (CLIMATE.lee), so
+// the lee of the hills is dry: the rain shadow. Each land tile's label is its rain, 0 to 100.
 const RAIN_RAMP = [
   { at: 0, c: [191, 129, 45] },
   { at: 0.35, c: [246, 232, 195] },

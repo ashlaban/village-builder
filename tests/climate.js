@@ -38,6 +38,21 @@ check(
 );
 check(side(west, 43, 59) > 2 * side(west, 22, 38), 'wind to the west: the east slope is the wet one');
 check(Math.abs(side(east, 22, 38) - side(west, 43, 59)) < 1e-6, 'the two winds mirror each other');
+// the air drifts along the flow it is given, not the open wind: a flow from the east on a wind from the west wets the east slope
+{
+  const U = new Float32Array(CW * CH).fill(-1),
+    V = new Float32Array(CW * CH),
+    bent = C.rainfall(ridge, CW, CH, [1, 0], 120, { U, V });
+  check(
+    Math.abs(side(bent, 43, 59) - side(west, 43, 59)) < 1e-6,
+    'rain follows the flow it is given, not the open wind',
+  );
+}
+// heights are read in metres: the same ridge on a world of 240 m a unit climbs twice as steeply as on one of 120
+check(
+  side(C.rainfall(ridge, CW, CH, [1, 0], 240), 22, 38) > side(east, 22, 38),
+  'a ridge twice as high in metres gets more rain on its windward side',
+);
 for (const dir of [
   [0.6, 0.8],
   [-0.8, 0.6],

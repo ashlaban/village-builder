@@ -7,9 +7,13 @@ import { csample } from '../world/grid.ts';
 // Erosion: `rounds` of stream power, each lowering a cell towards the cell it drains to by k times (the root of its catchment in cells, less
 // `hillside`, so slopes that gather no water keep their shape), then `creep` of the way to the mean of its four neighbours; land stays
 // above `floor`, so the coast does not move. The drainage is found afresh every `redrain` rounds: it is most of the cost and shifts little.
-// Rain: air crosses the map along the wind with a load of water, 1 where it enters. Over water it takes up `evap` of what it lacks a
-// cell; over land it drops `base` of its load a cell, and `rise` more per unit of elevation gained over the last cell, on relief
-// smoothed `smooth` times; where the ground falls it drops `lee` less. `spread`: how sharply the load follows the wind's own line.
+// Rain: air crosses the map with a load of water, 1 where it enters, along the wind as the land bends it in rainy weather (Kim, 20 Dec
+// 2026): the airflow below for a layer `rainLayer` metres deep at stability `rainStability`, deep and neutral as the windy, mixed air of
+// a front is, so it climbs the hills (the calm `layer` below goes round them). Over water it takes up `evap` of what it lacks a cell;
+// over land it drops `base` of its load a cell, and `rise` more per metre climbed since the last cell along its wind, on relief
+// smoothed `smooth` times; where the ground falls along its wind (the lee) it drops `lee` less: the rain shadow. `spread`: how sharply
+// the load follows its wind's own line. Where the land bends the wind, the walk is repeated (`rainPasses` at most) until no load moves
+// by `rainSettle`.
 // Moisture: rain between its 2nd and 98th percentile on land is 0 to 1; a valley floor adds up to `valley` by the log of its catchment
 // of rain, counted from `valleyFrom` cells of the wettest rain; `noise` of the generator's old moisture noise keeps the land patchy.
 // Shelter: how much the relief breaks the seed's wind at a tile, 0 (the full wind) to 1 (close behind a rise). Measured as on a
@@ -52,12 +56,16 @@ const CLIMATE = {
   pondBed: 0.02,
   evap: 0.03,
   base: 0.01,
-  rise: 1.6,
+  rise: 1.6 / 120,
   lee: 0.4,
   spread: 2,
   smooth: 10,
   valley: 0.3,
   valleyFrom: 150,
+  rainLayer: 600,
+  rainStability: 1,
+  rainPasses: 30,
+  rainSettle: 1e-4,
   valleyMost: 1.5,
   noise: 0.25,
   shelterReach: 24,
@@ -428,69 +436,123 @@ function blur(a: Float32Array, CW: number, CH: number, times: number): Float32Ar
   return s;
 }
 
-// Rain per coarse cell for a wind (see CLIMATE), on a scale of its own. Cells are walked with the wind, along its longer axis first, so
-// the cells a cell's air comes from (the neighbours against the wind) are always done before it.
-function rainfall(z: Float32Array, CW: number, CH: number, dir: number[]) {
+// Rain per coarse cell for a wind (see CLIMATE), on a scale of its own. The air drifts along `flow` (per cell, the wind's x and y as a
+// share of the open wind; rainFlow), or along dir everywhere when none is given; a cell the air does not reach (no flow) takes dir.
+// Each cell's air is the mean of its neighbours against its own wind, so cells are walked in the order of the open wind (dir) and the
+// walk is repeated until the loads settle: once when the wind is even, a few times where the land bends it. Heights are read as
+// `metres` a unit of z, so worlds on either height model climb the same.
+function rainfall(
+  z: Float32Array,
+  CW: number,
+  CH: number,
+  dir: number[],
+  metres: number = CLIMATE.metres,
+  flow?: { U: Float32Array; V: Float32Array },
+) {
   const C = CLIMATE,
     N = CW * CH,
-    [wx, wy] = dir;
-  const land = new Float32Array(N);
+    land = new Float32Array(N);
   for (let k = 0; k < N; k++) land[k] = Math.max(0, z[k]);
-  const zs = blur(land, CW, CH, C.smooth);
-  const wgt = DX.map((dx, d) => Math.pow(Math.max(0, -(dx * wx + DY[d] * wy) / DL[d]), C.spread));
-  const load = new Float32Array(N),
-    rain = new Float32Array(N),
-    byX = Math.abs(wx) >= Math.abs(wy);
-  const outer = byX ? CW : CH,
-    inner = byX ? CH : CW,
-    oUp = (byX ? wx : wy) >= 0,
-    iUp = (byX ? wy : wx) >= 0;
-  for (let a = 0; a < outer; a++)
-    for (let b = 0; b < inner; b++) {
-      const o = oUp ? a : outer - 1 - a,
-        i = iUp ? b : inner - 1 - b,
-        x = byX ? o : i,
-        y = byX ? i : o,
-        k = y * CW + x;
-      let h = 0,
-        zu = 0,
-        w = 0;
-      for (let d = 0; d < 8; d++) {
-        if (!wgt[d]) continue;
-        const X = x + DX[d],
-          Y = y + DY[d];
-        if (X < 0 || Y < 0 || X >= CW || Y >= CH) continue;
-        const j = Y * CW + X;
-        h += wgt[d] * load[j];
-        zu += wgt[d] * zs[j];
-        w += wgt[d];
-      }
-      if (!w) {
-        load[k] = 1;
-        continue;
-      }
-      h /= w;
-      zu /= w;
-      if (z[k] <= 0) {
-        load[k] = h + (1 - h) * C.evap;
-        rain[k] = h * C.base;
-        continue;
-      }
-      const up = zs[k] - zu,
-        r = Math.min(h, h * (C.base + (up > 0 ? C.rise * up : 0)) * (up < 0 ? 1 - C.lee : 1));
-      rain[k] = r;
-      load[k] = h - r;
-    }
+  const air = { z, zs: blur(land, CW, CH, C.smooth), CW, CH, metres, wgt: upwind(N, dir, flow) },
+    order = Array.from({ length: N }, (_, k) => k).sort(
+      (a, b) => (a % CW) * dir[0] + ((a / CW) | 0) * dir[1] - ((b % CW) * dir[0] + ((b / CW) | 0) * dir[1]) || a - b,
+    ),
+    load = new Float32Array(N).fill(1),
+    rain = new Float32Array(N);
+  for (let pass = 0; pass < C.rainPasses; pass++) {
+    const moved = rainPass(air, order, load, rain);
+    if (!flow || moved < C.rainSettle) break;
+  }
   return blur(rain, CW, CH, 3);
+}
+
+// The weights of each cell's eight neighbours against its own wind (8 per cell): its flow's direction, or dir where it has none.
+function upwind(N: number, dir: number[], flow?: { U: Float32Array; V: Float32Array }) {
+  const wgt = new Float32Array(8 * N);
+  for (let k = 0; k < N; k++) {
+    let [ux, uy] = dir;
+    const sp = flow ? Math.hypot(flow.U[k], flow.V[k]) : 0;
+    if (flow && sp > 1e-3) {
+      ux = flow.U[k] / sp;
+      uy = flow.V[k] / sp;
+    }
+    for (let d = 0; d < 8; d++)
+      wgt[8 * k + d] = Math.pow(Math.max(0, -(DX[d] * ux + DY[d] * uy) / DL[d]), CLIMATE.spread);
+  }
+  return wgt;
+}
+
+// One walk of the air over the cells in `order` (see rainfall): each cell's load from its neighbours against its wind, and the rain it
+// drops; load and rain are written in place. Returns the most any load moved.
+function rainPass(
+  a: { z: Float32Array; zs: Float32Array; CW: number; CH: number; metres: number; wgt: Float32Array },
+  order: number[],
+  load: Float32Array,
+  rain: Float32Array,
+) {
+  const C = CLIMATE,
+    { z, zs, CW, CH, metres, wgt } = a;
+  let moved = 0;
+  for (const k of order) {
+    const x = k % CW,
+      y = (k / CW) | 0;
+    let h = 0,
+      zu = 0,
+      w = 0;
+    for (let d = 0; d < 8; d++) {
+      const g = wgt[8 * k + d],
+        X = x + DX[d],
+        Y = y + DY[d];
+      if (!g || X < 0 || Y < 0 || X >= CW || Y >= CH) continue;
+      h += g * load[Y * CW + X];
+      zu += g * zs[Y * CW + X];
+      w += g;
+    }
+    let next = 1,
+      r = 0;
+    if (w && z[k] <= 0) {
+      next = h / w + (1 - h / w) * C.evap;
+      r = (h / w) * C.base;
+    } else if (w) {
+      const up = (zs[k] - zu / w) * metres;
+      r = Math.min(h / w, (h / w) * (C.base + (up > 0 ? C.rise * up : 0)) * (up < 0 ? 1 - C.lee : 1));
+      next = h / w - r;
+    }
+    moved = Math.max(moved, Math.abs(next - load[k]));
+    load[k] = next;
+    rain[k] = r;
+  }
+  return moved;
+}
+
+// The wind that brings the rain, per coarse cell (as rainfall reads it): the airflow over z for dir in rainy weather, a layer
+// `rainLayer` metres deep at stability `rainStability` (see CLIMATE), sampled from the flow's cells.
+function rainFlow(z: Float32Array, CW: number, CH: number, dir: number[], metres: number = CLIMATE.metres) {
+  const a = airflow(z, CW, CH, dir, CLIMATE.rainLayer, metres, CLIMATE.rainStability),
+    fg = { STEP: a.F, CW: a.AW, CH: a.AH },
+    U = new Float32Array(CW * CH),
+    V = new Float32Array(CW * CH);
+  for (let y = 0; y < CH; y++)
+    for (let x = 0; x < CW; x++) {
+      U[y * CW + x] = csample(fg, a.u, x, y);
+      V[y * CW + x] = csample(fg, a.v, x, y);
+    }
+  return { U, V };
+}
+
+// A world's raw rain per coarse cell, as generation made it (rainfall along rainFlow); g: its coarse relief, wind and metres.
+function rawRain(g: { elev: Float32Array; CW: number; CH: number; wind: number[]; metres?: number }) {
+  const metres = g.metres || CLIMATE.metres;
+  return rainfall(g.elev, g.CW, g.CH, g.wind, metres, rainFlow(g.elev, g.CW, g.CH, g.wind, metres));
 }
 
 // Rain and wetness of a world's coarse grid: rain 0..1 between its 2nd and 98th percentile on land (it may pass 1), and wet, what a
 // valley floor adds to its moisture (0..valley * valleyMost), by the catchment of the world's one drainage (drain, on the raw rain);
 // also that drainage, and mean, the raw rain on the mean land cell.
-function climate(z: Float32Array, CW: number, CH: number, dir: number[]) {
+function climate(z: Float32Array, CW: number, CH: number, dir: number[], metres: number = CLIMATE.metres) {
   const C = CLIMATE,
     N = CW * CH,
-    raw = rainfall(z, CW, CH, dir),
+    raw = rawRain({ elev: z, CW, CH, wind: dir, metres }),
     on = [];
   for (let k = 0; k < N; k++) if (z[k] > 0) on.push(raw[k]);
   const s = Float32Array.from(on).sort(),
@@ -718,7 +780,7 @@ function winds(t: ClimateTiles & { STEP: number }, dir: number[], layer: number)
 function tiles(t: ClimateTiles & { STEP: number; layer?: number }, rand: () => number) {
   const C = CLIMATE,
     dir = wind(rand, t.windFrom),
-    cl = climate(t.elev, t.CW, t.CH, dir),
+    cl = climate(t.elev, t.CW, t.CH, dir, t.metres || C.metres),
     rain = new Float32Array(t.N),
     wetness = new Float32Array(t.N);
   for (const i of t.land) {
@@ -753,6 +815,8 @@ export {
   pond,
   shape,
   rainfall,
+  rainFlow,
+  rawRain,
   climate,
   moisture,
   shelter,
