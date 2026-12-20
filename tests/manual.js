@@ -1,7 +1,7 @@
 // @suite integration
 // The manual scenario (the archipelago editor's Settlement tool): places laid in their order, a village by the generator about a tile and a
 // household on a very tile; households close to a village's centre are of that village, a far one is a village of its own; a place with no
-// room names itself; a field, a meadow and a way are laid where they were placed; the state is sound and runs; and a world kept before seeding and put back seeds the same run again.
+// room names itself; a field, a meadow and a way are laid where they were placed; a household set out person by person is those people; the state is sound and runs; and a world kept before seeding and put back seeds the same run again.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -201,6 +201,28 @@ for (const [bad, k] of [
 assert(tryPlaces([]) instanceof Error);
 
 // a world put back seeds the same run; and that run goes on, sound
+// a household set out person by person (the editor's household panel, Kim 20 Dec 2026): those people exactly, named, wed and kin as listed
+{
+  const people = [
+    { sex: 'm', age: 40, given: 'Arvid', fatherName: 'Hans', spouse: 1 },
+    { sex: 'f', age: 37, given: 'Tora', fatherName: 'Lars', spouse: 0 },
+    { sex: 'f', age: 9, given: 'Kerstin', father: 0, mother: 1 },
+    { sex: 'm', age: 17, given: 'Per', fatherName: 'Mats', servant: true },
+  ];
+  const s = tryPlaces([...base, { farm: a, people }]),
+    f = s.farmsteads.find((g) => g.house === a),
+    hh = s.households[f.household],
+    of = (n) => s.pawns.find((q) => q.given === n && hh.members.includes(q.id));
+  assert.deepStrictEqual(hh.members.map((m) => s.pawns[m].given).sort(), ['Arvid', 'Kerstin', 'Per', 'Tora']);
+  assert.strictEqual(hh.holder, of('Arvid').id, 'the first grown one not a servant holds the farm');
+  assert(of('Per').servant && of('Kerstin').father === of('Arvid').id && of('Kerstin').mother === of('Tora').id);
+  assert(
+    s.unions.some((u) => u.end === null && [u.a, u.b].sort().join() === [of('Arvid').id, of('Tora').id].sort().join()),
+  );
+  assert.deepStrictEqual(checkState(s), []);
+  const none = tryPlaces([...base, { farm: a, people: [{ sex: 'f', age: 6 }] }]);
+  assert(none.farmsteads.find((g) => g.house === a).household === null, 'a child alone makes no household');
+}
 const one = JSON.stringify(Sim.save(tryPlaces(places))),
   two = JSON.stringify(Sim.save(tryPlaces(places)));
 assert.strictEqual(one, two, 'a world kept and put back seeds the same run');

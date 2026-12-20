@@ -639,12 +639,17 @@ function edInfoMarks() {
     edInfo = -1;
     selectionPinned = false;
   }
-  if (edInfo < 0) return ((edRingOpen = false), []);
+  if (edInfo < 0) return [];
   const i = edInfo,
     key = `${i},${edUndos.length},${edRedos.length},${edit.p ? edit.p.seed : ''}`;
   if (edInfoMemo.key !== key || edInfoMemo.w !== w) {
     const title = VB['world/biomes'].BIOMES[w.biome[i]].name + (w.river && w.river[i] > 0 ? ' (river)' : '');
-    edInfoMemo = { key, w, html: panelHTML({ title, body: placeList(i, null), words: '' }) };
+    const f = edFarmOn(i); // a house: its name and its household (page/editplace edHouseBody), as the household's panel in play
+    edInfoMemo = {
+      key,
+      w,
+      html: panelHTML({ title: f ? f.name : title, body: f ? edHouseBody(i) : placeList(i, null), words: '' }),
+    };
   }
   const ring = edActRing(i); // what is placed there, and what can be done with it (page/editplace)
   return [

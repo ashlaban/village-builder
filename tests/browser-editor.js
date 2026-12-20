@@ -624,7 +624,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const kept = await page.evaluate(() => window.__ed.places());
   if (kept.some((p) => p.village !== undefined) || kept.filter((p) => p.farm !== undefined).length !== v1.farms)
     fail(`a village is not kept as its houses: ${JSON.stringify(kept)}`);
-  // with no tool held, a tap on a house opens its acts on the ring (Kim, 20 Dec 2026): who lives there is changed in one step to undo
+  // with no tool held, a tap on a house opens its panel and Remove on the ring (Kim, 20 Dec 2026); each change is one step to undo
   await page.keyboard.press('Escape');
   const home = kept.find((p) => p.farm !== undefined).farm,
     homeAt = await page.evaluate((i) => {
@@ -634,9 +634,16 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       return [r.left + r.width / 2 + (w.hx[i] - c.x) * c.z, r.top + r.height / 2 + (w.hy[i] - c.y) * c.z];
     }, home);
   await page.mouse.click(homeAt[0], homeAt[1]);
-  await page.click('[data-edact="who"]');
-  await page.click('[data-edact="fill"][data-fill="couple"]');
+  // its household in its panel (Kim, 20 Dec 2026): a person's age changed sets the household out person by person, kin and names kept
+  await page.fill('.ed-hp[data-j="0"] .ed-hage', '61');
+  await page.press('.ed-hp[data-j="0"] .ed-hage', 'Enter');
+  await page.waitForFunction(
+    (i) => window.__ed.places().some((p) => p.farm === i && p.people && p.people[0].age === 61 && p.people[0].given),
+    home,
+  );
+  await page.click('[data-edhh="fill"][data-fill="couple"]');
   await page.waitForFunction((i) => window.__ed.places().some((p) => p.farm === i && p.fill === 'couple'), home);
+  await page.click('#edUndo');
   await page.click('#edUndo');
   await page.waitForFunction((i) => window.__ed.places().some((p) => p.farm === i && p.fill === 'full'), home);
   await unfold();
