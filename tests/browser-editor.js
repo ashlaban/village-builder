@@ -3,7 +3,7 @@
 // interface); the tools at the top left open their panels in the one scene, Play and Main menu are at the top right and there is no Back; a
 // changed form is said to be changed, and Regenerate raises the world it asks for; Main menu goes back, and a game that was open comes back
 // with it; the terrain brush lays ground cover and deposits on the land, and Regenerate asks before it clears them; Play starts a game on
-// the world shown, with what was painted, settled as chosen, which cannot be saved yet; placed by hand, a village and a household are shown as
+// the world shown, with what was painted, settled as chosen, which cannot be saved yet; placed by hand, a village (kept as its houses and green) and a household are shown as
 // ghosts first, laid by Place or a tap, and stand still, Undo and Redo take back and lay again one step at a time, Esc puts a tool down before it opens the main menu, Erosion wears the land a pass at a time, Play waits for something placed and begins on what is placed. Runs in verify only.
 const { builtPage, mainMenu, routeAssets } = require('./lib/page');
 const { chromium } = require('playwright'),
@@ -41,7 +41,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         html.replace(
           HOOK,
           HOOK +
-            ' window.__ed = { get st() { return st; }, get w() { return w; }, get demo() { return demo; }, get unsaved() { return unsaved; }, get cam() { return cam; }, ghost: () => edGhost, paintOf }; window.__paintOf = paintOf;',
+            ' window.__ed = { get st() { return st; }, get w() { return w; }, get demo() { return demo; }, get unsaved() { return unsaved; }, get cam() { return cam; }, ghost: () => edGhost, places: () => edit.places, paintOf }; window.__paintOf = paintOf;',
         ),
       ),
     }),
@@ -607,6 +607,10 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const v1 = await placed();
   if (v1.villages !== 1 || v1.farms < 2 || v1.farms > 4 || (await page.locator('#edPlay').isDisabled()))
     fail(`a village placed: ${JSON.stringify(v1)}`);
+  // laid things stay put (Kim, 20 Dec 2026): the village is kept as its houses and green, not laid again about its tile
+  const kept = await page.evaluate(() => window.__ed.places());
+  if (kept.some((p) => p.village !== undefined) || kept.filter((p) => p.farm !== undefined).length !== v1.farms)
+    fail(`a village is not kept as its houses: ${JSON.stringify(kept)}`);
   await unfold();
   await page.click('#edPlaces [data-place="farm"]');
   if (!(await pressUntil(await tries(v1.centre), async () => (await placed()).farms > v1.farms)))

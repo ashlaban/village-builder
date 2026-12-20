@@ -388,12 +388,13 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
     };
   const each = <K extends keyof Place>(key: K, fn: (v: NonNullable<Place[K]>, p: Place, k: number) => unknown) =>
     eachPlace(list, key, fn, no);
+  const greens = list.flatMap((p) => (p.green === undefined ? [] : [p.green]));
   list.forEach((p, k: number) => {
     // villages and farms in the one order, as each takes its room from those after it
     if (p.village === undefined && p.farm === undefined) return;
     const at = p.farm !== undefined ? p.farm : p.village;
     if (at === undefined) return; // one of the two, as above
-    const f = p.farm !== undefined && !w.water[at] ? ByHand.farmAt(w, gen, at) : null;
+    const f = p.farm !== undefined && !w.water[at] ? ByHand.farmAt(w, gen, at, greens) : null;
     const made =
       p.farm !== undefined
         ? f

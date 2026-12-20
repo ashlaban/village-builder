@@ -366,10 +366,26 @@ function edDragGhost(x, y, t, first) {
 async function edGhostLay() {
   if (!edGhost || !edit || edit.busy) return;
   edBegin(); // the ghost laid, its clearing and building together, is one step to undo (page/editor)
-  edit.places.push(edGhost.place);
+  edit.places.push(...edLaidPlaces(edGhost));
   edGhost = null;
   await edRelay();
   edCommit();
+}
+// What a ghost adds to what is placed. A village is kept as what its ghost showed (Kim, 20 Dec 2026: laid things stay put): each of its
+// houses a household, nearest the green first, then its green; so nothing placed later, or taken away before it, lays it otherwise,
+// as the generator would, laying "a village of n farms about this tile" again with every press. Laid in one step, it goes in one Undo.
+function edLaidPlaces(ghost) {
+  const p = ghost.place;
+  if (p.village === undefined) return [p];
+  const wd = edit.wd,
+    steps = VB['sim/hex'].hexSteps,
+    green = [...ghost.kinds].find(([, k]) => k === 'green'),
+    mid = green ? green[0] : p.village,
+    houses = [...ghost.kinds]
+      .filter(([, k]) => k === 'house')
+      .map(([t]) => t)
+      .sort((a, b) => steps(wd, a, mid) - steps(wd, b, mid) || a - b);
+  return [...houses.map((t) => ({ farm: t, fill: 'full' })), ...(green ? [{ green: green[0] }] : [])];
 }
 // The ghost dropped, nothing laid: true if there was one (for page/input's Esc).
 function edGhostDrop() {
