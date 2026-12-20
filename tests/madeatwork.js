@@ -48,6 +48,11 @@ function atWork(a, kind, site, extra, done) {
   return j;
 }
 // 1. a gathering trip cut at half its hours: half its yield lies where it was cut, the ground half as picked, the task from none again
+const summerOf = (st) => {
+  const { DAY: D, YEAR: Y, SEASON_DAYS: S } = VB['sim/rules'];
+  require('./lib/clock.js').setClock(st, Math.ceil(st.t / Y) * Y + (S + 4) * D + 6); // a warm summer day: food spoils
+};
+
 {
   const a = hand(),
     j = atWork(a, 'gather', wood, { farm: f }, KINDS.gather.hours / 2);
@@ -101,9 +106,8 @@ function atWork(a, kind, site, extra, done) {
   assert(!pileOf('wild'), 'nothing is set down');
   A.release(st, a); // a death on the road: it lies
   assert(pileOf('wild') && a.job === null, 'a carrier cut on the road leaves it lying');
-  VB['sim/carts'].cartsFrost(st); // the frost as the clock runs it: carts left standing first (a trip of the day may have left one)
-  Lying.frost(st);
-  Lying.decay(st, 48);
+  summerOf(st);
+  Lying.decay(st, 400); // many warm days: the pile spoils away (Kim, 20 Dec 2026)
 }
 // 2. a whole trip: its yield is made as the work ends, the load in hand, and only put into the store at home
 {
@@ -163,9 +167,9 @@ function atWork(a, kind, site, extra, done) {
 for (const [k, K] of Object.entries(KINDS))
   if (K.make && VB['sim/doing'].carriesTo(k) !== null) assert(K.methods, `${k}: its load lying is fetched by nothing`);
 assert.deepStrictEqual(checkState(st), [], 'invariants');
-Lying.frost(st);
-Lying.decay(st, 48);
-assert(!pileOf('wild'), 'a pile not fetched rots at the frost');
+summerOf(st);
+Lying.decay(st, 400);
+assert(!pileOf('wild'), 'a pile not fetched spoils away in warm days');
 console.log(
   "madeatwork ok: a cut gathering trip leaves half its yield lying, fetched home; a whole trip made at the work; a hunt's kill in hand",
 );

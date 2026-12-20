@@ -162,6 +162,7 @@ type Folded = { n: number; sum: number; places: string; givers: [string, number]
 const ROUTINE: Record<string, (f: Folded) => string> = {
   helped: ({ n, places }) => `Helped at ${places}: ${n} days`,
   frost: ({ n, places }) => `Frost took ${n} crops${places ? ' at ' + places : ''}`,
+  spoilt: ({ n, places }) => `${n} loads left out spoilt${places ? ' at ' + places : ''}`,
   herdBirths: ({ sum, places }) => `${sum} calves and lambs born${places ? ' at ' + places : ''}`,
   herdDeath: ({ sum, places }) => `${sum} animals lost over the winter${places ? ' at ' + places : ''}`,
   harvest: ({ places }) => `Harvest brought in at ${places}`,

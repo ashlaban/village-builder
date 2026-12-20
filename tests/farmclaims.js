@@ -331,7 +331,6 @@ const P = (id) => ({ type: 'pawn', id });
     'moved house: the job goes on at 20 hours, the old one is gone',
   );
   moveClock(st, YEAR);
-  VB['sim/lying'].frost(st);
   VB['sim/lying'].decay(st, 48);
   KINDS.restore.worked(st, job2); // the frost the year passed (a dead household's estate lies, VB-1175)
   check(CL.strength(st, CL.claimOf(st, f.house, P(who.gunhild))) === 1, 'work on the farm renews the claim');
@@ -339,6 +338,12 @@ const P = (id) => ({ type: 'pawn', id });
   st.households[A0].grain = { barley: 2000 };
   st.households[A0].goods.wood = 40; // and its first wood (VB-328)
   const before = st.households.length;
+  // the estate of the household that died out there still lies at the house (Kim, 20 Dec 2026: only its food spoils, by the weather):
+  // the new household takes it up with the farm
+  const est = (st.lying || []).find((l) => l.kind === 'estate' && l.tile === f.house),
+    estOf = (g) => (est && est.of.goods && typeof est.of.goods[g] === 'number' ? est.of.goods[g] : 0),
+    estMeals = estOf('meals'),
+    estWood = estOf('wood');
   KINDS.restore.done(st, job2);
   const hh = st.households[f.household];
   check(
@@ -370,10 +375,10 @@ const P = (id) => ({ type: 'pawn', id });
     `the grain lies at the old home: ${Sim.grainOf(hh)} in store, ${lies} of ${need} to fetch`,
   );
   const wood = (st.lying || []).filter((l) => l.kind === 'leftTimber' && l.owner.id === hh.id && l.tile === A0h);
-  // VB-1175 (from VB-675): no cooked food from nothing either; the household eats what is fetched
+  // VB-1175 (from VB-675): no cooked food from nothing either (only the estate's); the household eats what is fetched
   check(
-    hh.goods.meals === 0 &&
-      hh.goods.wood === 0 &&
+    Math.abs(hh.goods.meals - estMeals) < 1e-6 &&
+      Math.abs(hh.goods.wood - estWood) < 1e-6 &&
       wood.length === 1 &&
       wood[0].n === trips * TRAVEL.load &&
       st.households[A0].goods.wood === 40 - trips * st.ECON.woodPerTrip,
@@ -410,7 +415,6 @@ const P = (id) => ({ type: 'pawn', id });
     `the next claimant takes it (${FC.claimOn(st, f) && st.pawns[FC.claimOn(st, f).by].given})`,
   );
   moveClock(st, CLAIMS.years * YEAR);
-  VB['sim/lying'].frost(st);
   VB['sim/lying'].decay(st, 48);
   const lapsed = CL.lapseClaims(st);
   VB['sim/stakes'].lapsedStakes(st, lapsed);

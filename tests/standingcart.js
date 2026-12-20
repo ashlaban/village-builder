@@ -1,6 +1,6 @@
 // @suite integration
 // A cart whose carrier dies on the road (VB-649) stands where he fell, with its load and the team that drew it, until a hand of its
-// household has fetched it home; one nobody fetches is lost at the autumn frost, and named.
+// household has fetched it home; one nobody fetches stands on (Kim, 20 Dec 2026: no longer lost at the frost).
 const assert = require('assert');
 const VB = require('../src/load.js'),
   G = VB.gen,
@@ -94,7 +94,7 @@ assert(
     ),
   'the cart no longer lies (another trip of the day may have left its own)',
 );
-// not fetched: lost at the frost, named
+// not fetched: it stands through the frost (Kim, 20 Dec 2026: a cart left standing is no longer lost)
 cart.at = { tile: at, x: 0, y: 0, t: st.t };
 cart.by = null;
 Lying.leave(
@@ -105,12 +105,10 @@ Lying.leave(
   { type: 'household', id: hh.id },
   { of: { cart: { kind: 'ox', built: cart.built } } },
 );
-const n0 = st.record.length;
-Lying.frost(st);
-VB['sim/carts'].cartsFrost(st);
+Lying.decay(st, 48);
 assert(
-  !hh.carts.includes(cart) && st.record.slice(n0).some((e) => e && e.kind === 'cartGone'), // another cart left out that day goes too
-  'the cart is lost and named',
+  hh.carts.includes(cart) && st.lying.some((l) => l.kind === 'leftCart' && l.of.cart && l.of.cart.built === cart.built),
+  'the cart stands, still to be fetched',
 );
 // released at its work (VB-993): a dung cart's pawn, away from the farm, leaves cart and team standing there
 {
