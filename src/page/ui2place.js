@@ -567,14 +567,27 @@ function placeClimate(i) {
       `${Math.round(w.gdd[i] / 10) * 10}\u00a0°C·d`,
       'Growing degree-days a year: the degrees above 5 °C, summed over the year',
     );
+  // the rain the wind leaves here (w.rain, 0 to 1 of the map's own range), as the Rain overlay's label: 0 to 100
+  if (w.rain && !w.water[i])
+    rows += placeRow(
+      goodIcon('rain'),
+      'Rain',
+      `${Math.round(w.rain[i] * 100)}`,
+      'Rain, from 0 on the driest land of the map to 100 on the wettest',
+    );
   const wind = tileWind(w, i);
   if (wind !== null)
     rows += placeRow(ICON.wind, 'Wind', `${wind.toFixed(1)}\u00a0m/s`, 'Mean prevailing wind near the ground');
   return placeSeg('climate', ICON.temp, 'Climate', rows);
 }
+// world/terrain SOIL's codes in words (0: water)
+const SOIL_NAMES = ['', 'Till', 'Stony till', 'Sand', 'Peat', 'Bare rock', 'Leached soil'];
 function placeLand(i) {
   const C = VB['sim/crops'];
   let rows = '';
+  // the soil the land lies on (w.soil, world/terrain SOIL; Kim, 20 Dec 2026), on every land tile
+  const soil = w.soil && !w.water[i] ? SOIL_NAMES[w.soil[i]] : '';
+  if (soil) rows += placeRow(goodIcon('soil'), 'Soil', soil);
   if (C.farmable(w, i)) rows += placeRow(actIcon('sow'), 'Fertility', fertilityNumber(C.fertility(w, i)));
   const walk = w.freshWalk ? w.freshWalk[i] : Infinity;
   if (walk < VB['sim/water'].WATER.search)
@@ -583,6 +596,11 @@ function placeLand(i) {
       'Water',
       walk < 1 / 12 ? 'here' : `${Math.max(5, Math.round((walk * 60) / 5) * 5)} min`,
     );
+  // a well dug here, by its band as the Water overlay marks it (page/water: never the metres), where no river runs through
+  if (w.waterDepth && !w.water[i] && !w.river[i]) {
+    const k = Water.band(w.waterDepth[i]);
+    rows += placeRow(actIcon('water'), 'Well', Water.BANDS[k].name, 'How deep a well here would have to go');
+  }
   if (w.graze && w.graze[i] > 0 && st) {
     const g = VB['sim/grazing'].grazeOf(st, i),
       bands = grazingBands();
