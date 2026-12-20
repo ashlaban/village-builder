@@ -27,7 +27,8 @@ type Mark =
   | { t: 'crag'; x: number; y: number; wd: number; h: number; v: number; snow: boolean }
   | { t: 'oak'; x: number; y: number; sc: number; k: number }
   | { t: 'boulder'; x: number; y: number; sc: number }
-  | { t: 'seals'; x: number; y: number; sc: number };
+  | { t: 'seals'; x: number; y: number; sc: number }
+  | { t: 'spring'; x: number; y: number; sc: number };
 
 const ROCK = 'rgba(84,66,58,0.7)'; // a crag's contour: softer than the ink, so that a range reads as ground, not as figures
 const INK = 'rgb(44,32,28)',
@@ -375,6 +376,54 @@ function seals(ctx: Ctx, it: Extract<Mark, { t: 'seals' }>, lw: number) {
     ctx.stroke();
   }
 }
+// a never-freezing spring: a round pool ringed with stones, its water welling (rings), a rill running off, rushes at its lip; open water
+// in every season, as the spring never freezes
+function spring(ctx: Ctx, it: Extract<Mark, { t: 'spring' }>, lw: number) {
+  const q = 0.6 * it.sc,
+    { x, y } = it,
+    P = (dx: number, dy: number): [number, number] => [x + dx * q, y + dy * q];
+  ctx.strokeStyle = 'rgb(96,150,176)'; // the rill
+  ctx.lineWidth = 2.4 * lw;
+  path(ctx, [P(14, -6), P(26, -2), P(32, 6), P(42, 9)]);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(...P(0, -8), 18 * q, 10 * q, 0, 0, 7);
+  ctx.fillStyle = 'rgb(120,174,198)';
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.1 * lw;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(236,246,250,0.85)'; // welling rings
+  ctx.lineWidth = 0.8 * lw;
+  for (const r of [3.5, 7]) {
+    ctx.beginPath();
+    ctx.ellipse(...P(-2, -9), r * q, r * 0.55 * q, 0, 0, 7);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = INK;
+  for (let k = 0; k < 11; k++) {
+    const a = (k / 11) * Math.PI * 2 + 0.3,
+      [sx, sy] = P(Math.cos(a) * 19, -8 + Math.sin(a) * 11);
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, 3.2 * q, 2.2 * q, a, 0, 7);
+    ctx.fillStyle = k % 3 ? 'rgb(176,170,160)' : 'rgb(150,144,134)';
+    ctx.fill();
+    ctx.lineWidth = 0.6 * lw;
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgb(70,110,52)'; // rushes
+  ctx.lineWidth = 1 * lw;
+  for (const [dx, h] of [
+    [-22, 12],
+    [-19, 15],
+    [-16, 11],
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo(...P(dx, -14));
+    ctx.lineTo(...P(dx + 1.5, -14 - h));
+    ctx.stroke();
+  }
+}
 
 // Draws items ({t, x, y, ...}, sorted by y) on a context already set to map units. S: the sprites of trees and shrubs (page/farmart's
 // landSprites); rng(seed): gen's generator, for the items that scatter their own parts.
@@ -410,6 +459,7 @@ function draw(ctx: Ctx, items: Mark[], S: Sprites, R: number, full: boolean, rng
     else if (it.t === 'oak') oak(ctx, it, lw);
     else if (it.t === 'boulder') boulder(ctx, it, lw);
     else if (it.t === 'seals') seals(ctx, it, lw);
+    else if (it.t === 'spring') spring(ctx, it, lw);
   }
 }
 export { draw };

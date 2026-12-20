@@ -190,6 +190,9 @@ function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number) {
   return { biome, soil, veg, tJan, tJul, gdd };
 }
 
+// The map's name: three syllables drawn from the generator's stream.
+const mapName = (rand: () => number) =>
+  SYL_A[(rand() * SYL_A.length) | 0] + SYL_B[(rand() * SYL_B.length) | 0] + SYL_C[(rand() * SYL_C.length) | 0];
 // The region lattice: its two basis vectors (axial) and the regions' radius.
 type Lattice = { v1q: number; v1r: number; v2q: number; v2r: number; RR: number };
 // The cell of the region lattice L that holds axial tile (aq, ar), searched about its lattice coordinates (fa, fb): [a, b, cq, cr].
@@ -527,10 +530,10 @@ function* generate(seed: number, opt: GenOptions = {}) {
     regions[id].label = k + 1;
   });
 
-  const name =
-    SYL_A[(rand() * SYL_A.length) | 0] + SYL_B[(rand() * SYL_B.length) | 0] + SYL_C[(rand() * SYL_C.length) | 0];
+  const name = mapName(rand);
   const ground = M_gen_geology.lay({ N, nb, hx, hy, hp, hm, water, biome, river: rivers.river, W, H, R, seed });
-  const landmark = M_gen_landmarks.lay({ ...rivers, ...normal, N, nb, water, ocean, soil, veg, hm, hp, seed });
+  const marksOn = { ...rivers, ...normal, N, COLS, nb, water, ocean, soil, veg, hm, hp, he, metres, seed },
+    landmark = M_gen_landmarks.lay(marksOn);
   // @state w.seed,name: number, string; the generator seed and the map's name
   // @notstock w.seed, w.name: the generated world
   // @state w.shape: 'rect' | 'hex'; the map's outline (world/grid inside): a hexagon's tiles outside it are open sea

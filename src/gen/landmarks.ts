@@ -5,15 +5,35 @@ import type { World } from '../types.ts';
 import { SOIL, VEG, forestType } from '../world/terrain.ts';
 import { B } from '../world/biomes.ts';
 import { COVER } from './biomes.ts';
-import { LANDMARK } from '../world/landmarks.ts';
+import { LANDMARK, springWarmth } from '../world/landmarks.ts';
 import { mulberry32 as rng } from './noise.ts';
 
 // @tunable PLACING: how many and how far apart (Kim, 19 Dec 2026: only a few to an archipelago; Proposed numbers): of each kind one
 // for every `per` land tiles, at least `least` and at most `most` (seal skerries at most `seals`: Kim 20 Dec, a few); no two landmarks
-// within `apart` steps of each other; a seal skerry an island of at most `skerry` tiles. Proposed, 19 Dec.
-const PLACING = { per: 1500, least: 1, most: 3, seals: 2, apart: 12, skerry: 3 };
+// within `apart` steps of each other; a seal skerry an island of at most `skerry` tiles; a never-freezing spring at most `springs` (one) in
+// a deep valley: a tile at least `valley` metres below the mean of the land within three steps, with at least `ringFields` tiles round it a
+// farmer could break. Proposed, 19 Dec.
+const PLACING = { per: 1500, least: 1, most: 3, seals: 2, springs: 1, apart: 12, skerry: 3, valley: 25, ringFields: 4 };
 
-type Land = Pick<World, 'N' | 'nb' | 'water' | 'ocean' | 'soil' | 'veg' | 'hm' | 'hp' | 'gdd' | 'river' | 'seed'>;
+type Land = Pick<
+  World,
+  | 'N'
+  | 'COLS'
+  | 'nb'
+  | 'water'
+  | 'ocean'
+  | 'soil'
+  | 'veg'
+  | 'hm'
+  | 'hp'
+  | 'he'
+  | 'metres'
+  | 'tJan'
+  | 'tJul'
+  | 'gdd'
+  | 'river'
+  | 'seed'
+>;
 // Whether land tile i touches water.
 const shore = (w: Land, i: number) => {
   for (let d = 0; d < 6; d++) {
@@ -41,13 +61,55 @@ function skerry(w: Land, i: number) {
   }
   return sea >= 3 ? sea : 0;
 }
+// A never-freezing spring's weight on tile i: the metres its valley is deeper than PLACING.valley, times the tiles round it a farmer could
+// break (land, not a river, of till, stony, sandy or leached soil: the warmth it brings is for fields, Kim 19 Dec 2026), at least
+// `ringFields` of them; 0 on water, a river, the shore or bare rock.
+function wellspring(w: Land, i: number) {
+  if (w.water[i] || w.river[i] || shore(w, i) || w.soil[i] === SOIL.ROCK || w.soil[i] === SOIL.NONE) return 0;
+  const deep = valley(w, i) - PLACING.valley;
+  if (deep <= 0) return 0;
+  let fields = 0;
+  for (let d = 0; d < 6; d++) {
+    const j = w.nb[i * 6 + d],
+      s = j < 0 ? SOIL.NONE : w.soil[j];
+    if (
+      j >= 0 &&
+      !w.water[j] &&
+      !w.river[j] &&
+      (s === SOIL.TILL || s === SOIL.STONY || s === SOIL.SAND || s === SOIL.LEACHED)
+    )
+      fields++;
+  }
+  return fields >= PLACING.ringFields ? deep * fields : 0;
+}
+// How deep a valley tile i lies in: the metres it lies below the mean height of the land within three steps of it.
+function valley(w: Land, i: number) {
+  let ring = [i],
+    sum = 0,
+    n = 0;
+  const seen = new Set([i]);
+  for (let d = 0; d < 3; d++) {
+    const next: number[] = [];
+    for (const t of ring)
+      for (let k = 0; k < 6; k++) {
+        const j = w.nb[t * 6 + k];
+        if (j < 0 || seen.has(j)) continue;
+        seen.add(j);
+        next.push(j);
+        if (!w.water[j]) ((sum += w.he[j]), n++);
+      }
+    ring = next;
+  }
+  return n ? (sum / n - w.he[i]) * w.metres : 0;
+}
 // The weight a land tile has as the site of a landmark of kind k, 0 where it cannot stand. An oak stands on a rise: stony soil (or the
 // upper land) in a broadleaf wood or on open grass, so it is seldom on the best farmland (Kim: a trade-off, a bit away from good fields),
 // and only south of the oak line (growing degree-days w.gdd at COVER.oakGdd or more: Kim, 19 Dec 2026, the forest type's rule).
 // A boulder lies on till or stony ground, open or wooded, never on the shore or in a marsh; best near the hills, where the ice dropped most.
-// @reads w.soil, w.veg: per tile, in the generator's loop over every tile, the ground a landmark stands on
+// @reads w.soil, w.veg, w.gdd: per tile, in the generator's loop over every tile, the ground a landmark stands on and its warmth
 function weight(w: Land, i: number, k: number) {
   if (k === LANDMARK.SEAL) return skerry(w, i);
+  if (k === LANDMARK.SPRING) return wellspring(w, i);
   if (w.water[i] || w.river[i] || shore(w, i)) return 0;
   const s = w.soil[i],
     v = w.veg[i];
@@ -59,7 +121,8 @@ function weight(w: Land, i: number, k: number) {
   if (s !== SOIL.TILL && s !== SOIL.STONY) return 0;
   return s === SOIL.STONY ? 2 : 1;
 }
-// The landmarks of a world in the making: a Uint8Array per tile of LANDMARK codes. Kind by kind (oaks first), each landmark drawn at random
+// The landmarks of a world in the making: a Uint8Array per tile of LANDMARK codes, and the never-freezing springs' warmth written into
+// its normal. Kind by kind (oaks first), each landmark drawn at random
 // among the free tiles by their weight, then every tile within `apart` steps of it taken out.
 function lay(w: Land) {
   const out = new Uint8Array(w.N),
@@ -82,8 +145,10 @@ function lay(w: Land) {
       ring = next;
     }
   };
-  for (const k of [LANDMARK.OAK, LANDMARK.BOULDER, LANDMARK.SEAL])
-    for (let n = 0; n < (k === LANDMARK.SEAL ? Math.min(count, PLACING.seals) : count); n++) {
+  const most = (k: number) =>
+    k === LANDMARK.SEAL ? Math.min(count, PLACING.seals) : k === LANDMARK.SPRING ? PLACING.springs : count;
+  for (const k of [LANDMARK.OAK, LANDMARK.BOULDER, LANDMARK.SEAL, LANDMARK.SPRING])
+    for (let n = 0; n < most(k); n++) {
       let sum = 0;
       const wt = new Float32Array(w.N);
       for (let i = 0; i < w.N; i++) if (!taken[i]) sum += wt[i] = weight(w, i, k);
@@ -95,6 +160,7 @@ function lay(w: Land) {
       out[at] = k;
       takeRound(at);
     }
+  springWarmth({ ...w, landmark: out }); // the springs' warmth in the normal (w.tJan, w.gdd), before anything reads it
   return out;
 }
 

@@ -534,7 +534,7 @@ function edErosionEcho() {
 // with no brush the map is dragged as ever. The sea, lakes and rivers are not painted: the relief stays as it was raised.
 const ED_COVERS = Biomes.BIOMES.map((b, k) => k).filter((k) => !Biomes.BIOMES[k].water);
 const Marks = VB['world/landmarks'],
-  ED_MARK_ICON = { oak: 'tree', boulder: 'granite', seal: 'seal' }; // as the tile panel shows them (page/ui2place)
+  ED_MARK_ICON = { oak: 'tree', boulder: 'granite', seal: 'seal', spring: 'water' }; // as the tile panel shows them (page/ui2place)
 let edBrush = null,
   edAt = null,
   edStruck = 0; // the brush held ({cover}, {deposit} or {landmark}); a stroke's last point on the map; tiles it changed
@@ -663,6 +663,7 @@ function edPaint(t) {
     if (!Marks.setLandmark(wd, t, b.landmark)) return false;
     edit.landmark.delete(t);
     edit.landmark.set(t, b.landmark);
+    edWarmth(wd);
   } else {
     if (wd.deposit[t] === b.deposit || !Geo.setDeposit(wd, t, b.deposit)) return false;
     edit.deposit.delete(t);
@@ -746,6 +747,16 @@ function edApply(wd) {
   for (const [t, d] of edit.deposit) Geo.setDeposit(wd, t, d);
   if (edit.deposit.size) Geo.reveins(wd);
   for (const [t, k] of edit.landmark) Marks.setLandmark(wd, t, k);
+  if (edit.landmark.size) edWarmth(wd);
+}
+// The normal of the world being edited laid afresh (world/climate tiles) with the warmth of its never-freezing springs, as they stand
+// now (world/landmarks springWarmth): a spring painted or taken away warms or cools the tiles round it.
+function edWarmth(wd) {
+  const n = VB['world/climate'].tiles(wd);
+  wd.tJan.set(n.tJan);
+  wd.tJul.set(n.tJul);
+  wd.gdd.set(n.gdd);
+  Marks.springWarmth(wd);
 }
 // A game raised or loaded drops the editor's world, which is heavy, and keeps what it was raised from: the next visit raises it again.
 function dropEditor() {

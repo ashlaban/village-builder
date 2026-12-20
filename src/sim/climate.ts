@@ -166,6 +166,7 @@ function refDegrees() {
 const PER_DEG = (FIRE.year - FIRE.cook * YEAR_DAYS) / refDegrees();
 // A tile's curve [mean, amp] (its normal, w.tJan and w.tJul); tile -1, or a world with no normal kept, the world's middle row at sea
 // level, inland (curve at its latitude).
+// @reads w.tJan: the tile's normal, read per tile in every reckoning of its curve (world/landmarks springWarmth raises it by a spring)
 function tileCurve(w: World, tile: number) {
   if (tile < 0 || !w.tJan) return curve(latOf(w));
   const jan = w.tJan[tile],

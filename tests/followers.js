@@ -17,7 +17,7 @@ const it = G.generate(7, { cols: 120, rows: 85 });
 let r;
 while (!(r = it.next()).done);
 const w = r.value,
-  st = Sim.seed(w, 2, 'populous'); // seed 2 (7 until crops answered the summers' warmth and the one drainage, 19 Dec 2026: a then already had a follower of its own)
+  st = Sim.seed(w, 1, 'populous'); // seed 1 (2 until the landmarks' spring and seal skerry, 20 Dec 2026: the term was then not the bond's weight; 7 until crops answered the summers' warmth and the one drainage, 19 Dec 2026: a then already had a follower of its own)
 const ok = (s, what) => {
   const bad = checkState(s).filter((m) => /looksTo|followers/.test(m));
   assert.deepStrictEqual(bad, [], `${what}: ${bad.slice(0, 3).join('; ')}`);

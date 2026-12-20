@@ -172,6 +172,7 @@ const meanOn = (jan: number, jul: number, doy: number) =>
 // The degree-days a game day of mean t adds (real days: CLIMATE.realDays a game day).
 const degreesOf = (t: number) => Math.max(0, t - GROW.base) * CLIMATE.realDays;
 // A tile's January and July means (w.tJan, w.tJul); for a world made before the per-tile normal, its latitude's inland at sea level.
+// @reads w.tJan: the tile's normal, read per tile in every reckoning of its curve (world/landmarks springWarmth raises it by a spring)
 function tileCurve(w: World, tile: number): [number, number] {
   if (w && w.tJan && w.tJul) return [w.tJan[tile], w.tJul[tile]];
   const c = curve(latOf(w));

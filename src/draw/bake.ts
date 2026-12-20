@@ -241,6 +241,7 @@ function placeItems(w: World, items: Mark[], [r0, r1, c0, c1]: number[], look: L
       if (k === LANDMARK.OAK) items.push({ t: 'oak', ...at, k: look ? Season.tintOf(look[i]) : 0 });
       else if (k === LANDMARK.BOULDER) items.push({ t: 'boulder', ...at });
       else if (k === LANDMARK.SEAL) items.push({ t: 'seals', ...at });
+      else if (k === LANDMARK.SPRING) items.push({ t: 'spring', ...at });
     }
   return items.sort(byY);
 }

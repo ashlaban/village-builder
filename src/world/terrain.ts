@@ -41,6 +41,7 @@ const julyOf = (w: Pick<World, 'tJul'>, i: number) => w.tJul[i];
 // COVER.upland: the conifers of thin upland soil) or north of the oak line (growing degree-days, w.gdd, below COVER.oakGdd: Kim, 19 Dec
 // 2026, the generator's rule too), broadleaf elsewhere. Worked out, never kept: the soil and the wood's age are for later batches
 // (birch and aspen first where a wood grows back), and a tile's mix of trees after them.
+// @reads w.gdd: a tile's warmth, read per tile wherever a wood's type is asked (world/landmarks springWarmth raises it by a spring)
 const forestType = (w: Pick<World, 'hm' | 'hp' | 'gdd'>, i: number) =>
   w.hm[i] >= COVER.forest || w.hp[i] > COVER.upland || (w.gdd && w.gdd[i] < COVER.oakGdd) ? B.PINE : B.FOREST;
 

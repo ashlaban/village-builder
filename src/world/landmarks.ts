@@ -4,13 +4,15 @@
 // plan around, mild and a trade-off; taking one away a large project. gen/landmarks lays them; their rules are a later step.
 import type { World } from '../types.ts';
 import { COVER } from '../gen/biomes.ts';
+import { growDegrees } from './climate.ts';
 
 // @state w.landmark: Uint8Array per tile; the landmark standing there, a LANDMARK code (0 none); laid by gen/landmarks and the editor's
 //   Landmark tool (setLandmark), kept by a save
 // @notstock w.landmark: the generated world
 // A landmark's kind, w.landmark's codes: none, a giant oak, an erratic boulder (a stone the ice left), a seal skerry (a bare rock out at
-// sea where the grey seals haul out).
-const LANDMARK = Object.freeze({ NONE: 0, OAK: 1, BOULDER: 2, SEAL: 3 });
+// sea where the grey seals haul out), a never-freezing spring (ground water welling up warm enough that the ground round it never
+// freezes, in a deep valley).
+const LANDMARK = Object.freeze({ NONE: 0, OAK: 1, BOULDER: 2, SEAL: 3, SPRING: 4 });
 // By code: key, the name of the kind, a line on what it is (the tile panel's tooltip), and the names a map gives its landmarks of the kind.
 const LANDMARKS = [
   { key: 'none', name: '', say: '', names: [] as string[] },
@@ -31,6 +33,12 @@ const LANDMARKS = [
     name: 'Seal skerry',
     say: 'A bare rock out at sea where the seals haul out',
     names: ['Sälskäret', 'Själgrund', 'Kobben', 'Sälhällan', 'Storkobben', 'Sälgrundet'],
+  },
+  {
+    key: 'spring',
+    name: 'Never-freezing spring',
+    say: 'A spring that never freezes; the ground round it stays green all winter',
+    names: ['Heliga källan', 'Olofs källa', 'Trefaldighetskällan', 'Varmkällan', 'Källsprånget', 'Sankta Annas källa'],
   },
 ];
 // The name of the landmark on tile i (none: ''): one of its kind's names, picked by the world's seed and the tile, and, where two of a kind
@@ -70,7 +78,11 @@ function landmarks(w: Pick<World, 'landmark'>) {
 // out); a farm within `stoneReach` walking steps of its house may carve its memorial stone on the boulder (a rune stone in place: no load
 // of stone fetched, one carving to a boulder), and that stone gives `stone` times the standing of a granite stone (sim/memorial). A seal
 // skerry: a fishing trip to water within `fishRing` steps of it brings home `fish` times as much (seal meat and blubber with the catch,
-// where the herring the seals follow run), and a house with such a bank in reach fishes there first (sim/fish).
+// where the herring the seals follow run), and a house with such a bank in reach fishes there first (sim/fish). A never-freezing spring
+// (Kim, 19 Dec 2026: a few tiles snow free all year, by the temperature work's degree-days): the tiles within `springRing` steps of it
+// have a January mean of at least `springJan` °C (w.tJan, and w.gdd from it), so no snow lies there, the thaw comes early and the frost
+// late (sim/climate, sim/weather read the tile's curve); the spring's own tile is never a field. Sowing stays in its season's window
+// (year-round windows would be new winter rules: Kim's call).
 const BONUS = {
   forage: 1.5,
   forageRing: 1,
@@ -81,6 +93,8 @@ const BONUS = {
   stone: 1.5,
   fish: 1.5,
   fishRing: 3,
+  springJan: 3,
+  springRing: 1,
 };
 // Whether a landmark of kind k stands on tile i or within r hex steps of it.
 // (the few landmark tiles kept per w.landmark array, listed again when setLandmark changes one; hex steps on the grid)
@@ -111,6 +125,17 @@ const fishBonus = (w: Pick<World, 'landmark' | 'COLS'>, i: number) =>
 const talkBonus = (w: Pick<World, 'landmark' | 'COLS'>, i: number) =>
   near(w, i, LANDMARK.OAK, BONUS.talkRing) ? BONUS.talk : 1;
 
+// The warmth of the never-freezing springs laid into a world's normal: every land tile within BONUS.springRing of a spring gets a January
+// mean of at least BONUS.springJan, and its growing degree-days again from its curve (world/climate growDegrees). Called by the generator
+// once the landmarks are laid (before anything reads the world: sim/weather and sim/climate keep what they work out from the curve per
+// world) and by the editor after it paints one.
+function springWarmth(w: Pick<World, 'landmark' | 'COLS' | 'N' | 'tJan' | 'tJul' | 'gdd' | 'water'>) {
+  for (let i = 0; i < w.N; i++)
+    if (!w.water[i] && w.tJan[i] < BONUS.springJan && near(w, i, LANDMARK.SPRING, BONUS.springRing)) {
+      w.tJan[i] = BONUS.springJan;
+      w.gdd[i] = growDegrees(w.tJan[i], w.tJul[i]);
+    }
+}
 // Whether a cairn on tile i stands for good: an erratic boulder within BONUS.cairnRing steps marks the border.
 const lastingCairn = (w: Pick<World, 'landmark' | 'COLS'>, i: number) => near(w, i, LANDMARK.BOULDER, BONUS.cairnRing);
 
@@ -126,5 +151,6 @@ export {
   near,
   forageBonus,
   fishBonus,
+  springWarmth,
   talkBonus,
 };

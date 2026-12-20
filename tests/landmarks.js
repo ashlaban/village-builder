@@ -1,7 +1,7 @@
 // @suite fast
 // Natural landmarks (design.md section 17, Natural landmarks; Kim 19 Dec 2026): the generator lays a few to an archipelago (gen/landmarks
 // PLACING), each named and kept apart; the tile is never a field; a giant oak's bonuses (world/landmarks BONUS) reach its ring for
-// gathering and two rings for a talk; a seal skerry's for fishing three rings out; a cairn by an erratic boulder stands for good, and a farm in reach carves its memorial on it; the
+// gathering and two rings for a talk; a seal skerry's for fishing three rings out; a spring keeps its ring free of snow; a cairn by an erratic boulder stands for good, and a farm in reach carves its memorial on it; the
 // editor's setLandmark refuses water.
 const VB = require('../src/load.js'),
   { island, scenario } = require('./lib/probe.js'),
@@ -107,6 +107,19 @@ check(!L.lastingCairn(w, oak), 'a cairn by the oak lasts');
   }
   const far = m.water.findIndex((x, i) => x && !L.near(m, i, L.LANDMARK.SEAL, L.BONUS.fishRing));
   check(L.fishBonus(m, far) === 1, 'fishing away from the skerry');
+  // a never-freezing spring (one): in a deep valley, its ring at a January mean of BONUS.springJan or more, no snow there, and more
+  // growing degree-days than the tiles beyond; the spring's own tile never a field
+  const springs = L.landmarks(m).filter((i) => m.landmark[i] === L.LANDMARK.SPRING),
+    C = VB['sim/climate'];
+  check(springs.length === P.springs, `springs: ${springs.length}`);
+  for (const i of springs) {
+    const ring = Array.from(m.nb.slice(i * 6, i * 6 + 6)).filter((j) => j >= 0 && !m.water[j]);
+    check(!VB['sim/crops'].farmable(m, i), 'the spring is a field');
+    for (const j of [i, ...ring]) {
+      check(m.tJan[j] >= L.BONUS.springJan - 1e-6, `tile ${j} by the spring: January ${m.tJan[j]}`);
+      check(C.normalDates(m, j).frost === null, `snow lies by the spring at ${j}`);
+    }
+  }
 }
 if (failed) {
   console.error(`${failed} landmark checks failed`);
