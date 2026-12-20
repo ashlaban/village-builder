@@ -238,6 +238,17 @@
           <option value="noise">Noise</option>
         </select></label>
         <p class="hint">Noise (hills to 120 m) raises the land from one field and names the highest tenth mountains. Provinces (mountains to 350 m) lays out plains, uplands and mountain ranges first, each with heights of its own.</p>
+        <div class="ed-prov" id="edProv">
+        <label class="ed-row ed-range" data-icon="relief"><span>Mountains<output id="edMountOut" for="edMount"></output></span>
+          <input id="edMount" type="range" min="0" max="40" step="5"></label>
+        <label class="ed-row ed-range" data-icon="relief"><span>Uplands<output id="edUpOut" for="edUp"></output></span>
+          <input id="edUp" type="range" min="0" max="80" step="5"></label>
+        <p class="ed-sub" id="edProvNote"></p>
+        <label class="ed-row" data-icon="relief">Mountains form<select id="edLayout">
+          <option value="normal">Normal</option><option value="core">Core</option><option value="rim">Rim</option><option value="arch">Arch</option>
+        </select></label>
+        <p class="hint">How the land is shared between plains, uplands and mountains (the provinces), and where the high ground gathers: Normal anywhere, Core on the land nearest the map's middle, Rim on the land nearest its edge, Arch in a curved belt across the map that bends the seed's own way. The coastline stays the same; only the heights move.</p>
+        </div>
         <label class="ed-row" data-icon="wind">Wind from<select id="edWindFrom"><option value="">The seed's own</option><option value="0">North</option><option value="45">North-east</option><option value="90">East</option><option value="135">South-east</option><option value="180">South</option><option value="225">South-west</option><option value="270">West</option><option value="315">North-west</option></select></label>
         <label class="ed-row ed-range" data-icon="wind"><span>Air layer<output id="edAirOut" for="edAir"></output></span>
           <input id="edAir" type="range" min="100" max="1000" step="50"></label>

@@ -6,8 +6,8 @@ const VB = require('../src/load.js'),
   C = VB['gen/climate'],
   R = VB['gen/relief'];
 // generated whole, as the editor raises it: 120 by 85 tiles (a probe island is too small to hold a mountain under the coast's slope)
-const world = (heightModel, windFrom) => {
-  const it = VB.gen.generate(7, { cols: 120, rows: 85, heightModel, windFrom });
+const world = (heightModel, windFrom, relief) => {
+  const it = VB.gen.generate(7, { cols: 120, rows: 85, heightModel, windFrom, relief });
   let r;
   while (!(r = it.next()).done);
   return r.value;
@@ -64,6 +64,40 @@ for (let i = 0; i < noise.N; i++) coast += noise.water[i] !== prov.water[i] ? 1 
 check(
   coast / noise.N < 0.05,
   `the coastline is the noise's: ${coast} of ${noise.N} tiles changed between land and water`,
+);
+// 3. The shape asked for (Kim, 20 Dec 2026): the provinces' shares and where the mountains form. No mountains and few uplands leave
+// the land low; much mountain raises it; Core gathers the high ground nearer the map's middle than Rim does.
+const above = (w, m) => metres(w).filter((x) => x > m).length / metres(w).length;
+const flat = world('provinces', undefined, { share: [0.9, 0.1, 0] }),
+  steep = world('provinces', undefined, { share: [0.2, 0.5, 0.3] });
+check(
+  above(flat, 150) === 0 && above(flat, 60) < 0.03,
+  `flat: ${(100 * above(flat, 60)).toFixed(1)}% above 60 m, none above 150 m`,
+);
+check(
+  above(steep, 150) > 2 * high,
+  `rugged: ${(100 * above(steep, 150)).toFixed(1)}% above 150 m (default ${(100 * high).toFixed(1)}%)`,
+);
+const middle = (w) => {
+  let s = 0,
+    n = 0;
+  for (let i = 0; i < w.N; i++)
+    if (!w.water[i] && w.he[i] * w.metres > 100) {
+      s += Math.hypot(w.hx[i] / w.H - w.W / w.H / 2, w.hy[i] / w.H - 0.5);
+      n++;
+    }
+  return s / n;
+};
+const core = world('provinces', undefined, { layout: 'core' }),
+  rim = world('provinces', undefined, { layout: 'rim' });
+check(
+  middle(core) < middle(rim) - 0.1,
+  `core's high ground ${middle(core).toFixed(2)} from the middle, rim's ${middle(rim).toFixed(2)}`,
+);
+const arch = world('provinces', undefined, { layout: 'arch' });
+check(
+  arch.he.some((v, i) => v !== prov.he[i]),
+  'the arch moves the high ground',
 );
 if (failed) process.exit(1);
 console.log(

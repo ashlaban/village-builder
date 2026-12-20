@@ -11,6 +11,10 @@ const ED = {
   air: VB['gen/climate'].CLIMATE.layer,
   stab: VB['gen/climate'].CLIMATE.stability,
   height: 'provinces',
+  // the provinces' shares in percent (gen/relief RELIEF.share) and where the mountains form (gen/relief LAYOUT)
+  mount: Math.round(100 * VB['gen/relief'].RELIEF.share[2]),
+  up: Math.round(100 * VB['gen/relief'].RELIEF.share[1]),
+  layout: 'normal',
   shape: 'rect',
   windFrom: '',
   lat: VB['sim/climate'].CLIMATE.worlds.middle,
@@ -39,7 +43,7 @@ const edSetWeek = (k) => {
 edSetWeek(ED.start);
 // The hour the editor's world is shown at (6:00 on the chosen week's first day), or null where the stage is not the editor's world.
 const edStartT = () => (editorOpen() && !!edit && !!edit.wd && w === edit.wd ? edWeek() * 4 * Sim.DAY + 6 : null);
-// edit: { p: {seed, cols, rows, land, region, air, stab, height, windFrom, lat} of the world raised,
+// edit: { p: {seed, cols, rows, land, region, air, stab, height, mount, up, layout, windFrom, lat} of the world raised,
 // wd, painted, busy, cover, deposit, armed, places, base, kept, sim }; cover and
 // deposit: what the terrain brush painted, Maps of tile to biome and to deposit code, laid again on that land whenever it is raised anew
 // (edApply). places: what the Settlement tool placed, in order, each {village: tile, farms} or {farm: tile} (Sim.seed's manual scenario).
@@ -53,6 +57,18 @@ const edAir = () => /** @type {HTMLInputElement} */ ($('edAir'));
 const edStab = () => /** @type {HTMLInputElement} */ ($('edStab'));
 // the Height model choice (gen/relief)
 const edHeight = () => /** @type {HTMLSelectElement} */ ($('edHeight'));
+// the provinces' Mountains and Uplands sliders (percent of the land) and the Mountains form choice (gen/relief LAYOUT)
+const edMount = () => /** @type {HTMLInputElement} */ ($('edMount'));
+const edUp = () => /** @type {HTMLInputElement} */ ($('edUp'));
+const edLayout = () => /** @type {HTMLSelectElement} */ ($('edLayout'));
+// The relief options of G.generate for parameters p (gen.ts GenOptions heightModel, relief).
+const edReliefOpt = (p) => ({
+  heightModel: p.height,
+  relief: {
+    share: [0, (p.up ?? ED.up) / 100, (p.mount ?? ED.mount) / 100],
+    layout: p.layout || ED.layout,
+  },
+});
 // the map's outline: 'rect' or 'hex', a hexagon holding the same land (world/grid hexGrid)
 const edShape = () => /** @type {HTMLSelectElement} */ ($('edShape'));
 // the wind's direction: '' for the seed's own, else the compass bearing it blows from (gen/climate wind)
@@ -75,6 +91,9 @@ function edFill(p) {
   edAir().value = String(p.air);
   edStab().value = String(p.stab || ED.stab);
   edHeight().value = p.height || ED.height;
+  edMount().value = String(p.mount ?? ED.mount);
+  edUp().value = String(p.up ?? ED.up);
+  edLayout().value = p.layout || ED.layout;
   edShape().value = p.shape || ED.shape;
   edWindFrom().value = p.windFrom || '';
   edLat().value = String(typeof p.lat === 'number' ? p.lat : ED.lat);
@@ -92,6 +111,9 @@ function edRead() {
     air: Number(edAir().value),
     stab: Number(edStab().value),
     height: edHeight().value,
+    mount: Number(edMount().value),
+    up: Number(edUp().value),
+    layout: edLayout().value,
     shape: edShape().value,
     windFrom: edWindFrom().value,
     lat: Number(edLat().value),
@@ -102,15 +124,38 @@ function edRead() {
 const edSame = (a, b) =>
   !!a &&
   !!b &&
-  ['seed', 'cols', 'rows', 'shape', 'land', 'region', 'air', 'stab', 'height', 'windFrom', 'lat'].every(
-    (k) => a[k] === b[k],
-  );
+  [
+    'seed',
+    'cols',
+    'rows',
+    'shape',
+    'land',
+    'region',
+    'air',
+    'stab',
+    'height',
+    'mount',
+    'up',
+    'layout',
+    'windFrom',
+    'lat',
+  ].every((k) => a[k] === b[k]);
 // the same land: the same parameters, and the same passes of erosion laid on it (the Terrain tool's Erosion)
 const edSameLand = (a, b) => edSame(a, b) && (a.water || 0) === (b.water || 0) && (a.wind || 0) === (b.wind || 0);
 // The latitudes a map of `rows` rows centred on `lat` runs between, north edge to south (world/climate degPerRow).
 function edLatSpan(lat, rows) {
   const half = (rows / 2) * VB['sim/climate'].CLIMATE.degPerRow;
   return `the map runs from ${(lat + half).toFixed(1)}° N in the north to ${(lat - half).toFixed(1)}° N in the south`;
+}
+// The provinces' read-outs: Uplands at most what Mountains leave, plains the rest; the controls shown only in the provinces model.
+function edProvEcho() {
+  const m = Number(edMount().value),
+    u = Math.min(Number(edUp().value), 100 - m);
+  if (Number(edUp().value) !== u) edUp().value = String(u);
+  $('edMountOut').textContent = `${m}%`;
+  $('edUpOut').textContent = `${u}%`;
+  $('edProvNote').textContent = `plains ${100 - m - u}%, uplands ${u}%, mountains ${m}% of the land`;
+  $('edProv').hidden = edHeight().value !== 'provinces';
 }
 // The read-outs beside the controls, and whether the form still shows the world on the stage.
 function edEcho() {
@@ -121,6 +166,7 @@ function edEcho() {
   $('edAirOut').textContent = `${edAir().value} m`;
   $('edStabOut').textContent = edStab().value;
   $('edLatOut').textContent = `${Number(edLat().value).toFixed(1)}° N`;
+  edProvEcho();
   $('edRegionOut').textContent = `${rr} tiles, ${3 * rr * (rr + 1) + 1} a region`;
   const hex = edShape().value === 'hex' && cols > 0 && rows > 0 ? VB['world/grid'].hexGrid(cols, rows) : null;
   $('edSizeNote').textContent = !(cols > 0 && rows > 0)
@@ -257,7 +303,7 @@ function edRaise(again) {
         regionRadius: p.region,
         airLayer: p.air,
         stability: p.stab,
-        heightModel: p.height,
+        ...edReliefOpt(p),
         shape: p.shape || ED.shape,
         windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
         lat: typeof p.lat === 'number' ? p.lat : ED.lat,
@@ -353,6 +399,9 @@ function openEditor(msg) {
         air: ED.air,
         stab: ED.stab,
         height: ED.height,
+        mount: ED.mount,
+        up: ED.up,
+        layout: ED.layout,
         shape: ED.shape,
         windFrom: ED.windFrom,
         lat: ED.lat,
@@ -380,7 +429,7 @@ function edPlay() {
     erosion: { water: p.water || 0, wind: p.wind || 0 },
     airLayer: p.air,
     stability: p.stab,
-    heightModel: p.height,
+    ...edReliefOpt(p),
     shape: p.shape || ED.shape,
     windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
     lat: typeof p.lat === 'number' ? p.lat : ED.lat,
@@ -810,6 +859,9 @@ $('edReset').addEventListener('click', () => {
     air: ED.air,
     stab: ED.stab,
     height: ED.height,
+    mount: ED.mount,
+    up: ED.up,
+    layout: ED.layout,
     shape: ED.shape,
     windFrom: ED.windFrom,
     lat: ED.lat,
