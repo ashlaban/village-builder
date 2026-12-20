@@ -122,9 +122,7 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
   );
   assert.deepStrictEqual(checkState(st), [], 'invariants overdue');
   setClock(st, o.due - 1); // an hour before it falls due (6:00, the working day's start): the clock's own step at 6:00 takes it
-  VB['sim/lying'].frost(st);
-  VB['sim/carts'].cartsFrost(st); // as the clock's frost: a cart left standing is lost with its lying cart (VB-649)
-  VB['sim/lying'].decay(st, 48); // the autumn frost the jump passed over rots what lies (VB-1775: a felled tree's timber lies as a pile)
+  VB['sim/lying'].decay(st, 48); // the spoiling the jump passed over (Kim, 20 Dec 2026: food and fodder only, by the weather)
   a.grain = { barley: 0 };
   Sim.advance(st, 1);
   assert.strictEqual(o.status, 'defaulted', 'unpaid after the second harvest: defaulted');

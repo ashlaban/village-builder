@@ -1207,7 +1207,8 @@ console.log(
   }
   assert(!(back.lying || []).some((x) => x.kind === 'leftGrain'), 'the grain left lying is brought home');
   assert(
-    Math.abs((home.barley || 0) - 20) < 1e-6 && Math.abs((home.rye || 0) - 10) < 1e-6,
+    // the piles lay a day or so and spoiled their share by the weather (Kim, 20 Dec 2026)
+    home.barley <= 20 + 1e-6 && home.barley > 19 && home.rye <= 10 + 1e-6 && home.rye > 9.5,
     `home by its crops: ${JSON.stringify(home)}`,
   );
   Sim.advance(back, DAY);

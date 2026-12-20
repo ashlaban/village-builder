@@ -61,6 +61,11 @@ function carrier(a) {
   return j;
 }
 // 1. told to move to another household, on the road with the load: the load is not in the barn until the hand arrives with it
+const summerOf = (st) => {
+  const { DAY: D, YEAR: Y, SEASON_DAYS: S } = VB['sim/rules'];
+  require('./lib/clock.js').setClock(st, Math.ceil(st.t / Y) * Y + (S + 4) * D + 6); // a warm summer day: food spoils
+};
+
 {
   const a = hand(),
     id = a.id,
@@ -188,15 +193,14 @@ const fetchJob = () => {
   delete old.state.lying;
   delete old.state.lyingSeq;
   assert(!Sim.load(w2, old).lying);
-  // 5. left lying, it rots at the autumn frost, and the frost is told
+  // 5. left lying, the sheaves spoil away in warm days, and it is told (Kim, 20 Dec 2026: by the weather, not the frost)
   const n0 = st.record.length;
-  Lying.frost(st);
-  Lying.decay(st, 48);
-  VB['sim/carts'].cartsFrost(st); // as the clock's frost: a cart left standing with a felled wood's timber goes with it (VB-1525)
-  assert(!st.lying, 'a load still lies after the frost');
+  summerOf(st);
+  Lying.decay(st, 400);
+  assert(!(st.lying || []).some((l) => Lying.perishes(l.kind)), 'food still lies after many warm days');
   assert(
-    st.record.slice(n0).some((e) => e && e.kind === 'frost'),
-    'the frost on a lying load is not told',
+    st.record.slice(n0).some((e) => e && e.kind === 'spoilt'),
+    'the spoilt load is not told',
   );
   assert.strictEqual(sheaves(), b0);
 }

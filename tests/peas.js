@@ -6,7 +6,7 @@
 const assert = require('assert'),
   VB = require('../src/load.js'),
   Sim = VB.sim;
-const { ECON, DAY, YEAR_DAYS, cal } = VB['sim/rules'],
+const { ECON, DAY, YEAR_DAYS, SEASON_DAYS, cal } = VB['sim/rules'],
   { FOODS } = VB['sim/goods'],
   { CROPS, ROTATIONS } = VB['sim/crops'];
 const { KINDS } = VB['sim/kinds'];
@@ -96,12 +96,13 @@ for (const [soil, after] of [
   KINDS.reap.done(st2, j, hh2, cal(st2.t));
   assert(near(g.nutrients, after), `peas on soil ${soil}: ${g.nutrients}, not ${after}`);
 }
-// the frost wears peas in the stook away, as it does barley (VB-2001: a share a day, gone under the quantum)
+// spoiling wears peas in the stook away, as it does barley (VB-2001; Kim, 20 Dec 2026: a share a warm or wet day, gone under the quantum)
 Object.assign(g, { crop: 'peas', stage: 'stooks', sown: 0, held: 17 });
 fieldsFrost(st2);
 assert(g.stage === 'stooks' && g.held === 17, 'the frost leaves the stooks standing');
-VB['sim/fields'].stooksDecay(st2, 2);
-assert(g.stage === 'stubble' && g.held === 0, 'peas left in the field are lost to the frost');
+setClock(st2, (YEAR_DAYS + SEASON_DAYS + 4) * DAY); // a summer day
+VB['sim/fields'].stooksDecay(st2, 200);
+assert(g.stage === 'stubble' && g.held === 0, 'peas left in the field spoil away');
 
 // ---- the pot: barley and peas are two sources ----
 const home = (grain) => {

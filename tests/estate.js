@@ -1,8 +1,9 @@
 // @suite fast
 // A household that dies out leaves its barn and woodpile where they lie (VB-1175, from VB-650; AGENTS.md, the hard rule): its grain and its
 // wood in whole trips lie at its house for the household its herds go to, which fetches them with its own hands; with no such household the
-// grain is the village's and the wood rots at the frost, named. Every other good of its stores (VB-1697) lies at the house as its estate,
-// and passes with the farm to the household founded there, which owns each where it lies; with none, the frost takes it, named.
+// grain is the village's and spoils if nobody fetches it, named; the wood keeps. Every other good of its stores (VB-1697) lies at the house
+// as its estate, and passes with the farm to the household founded there, which owns each where it lies; with none, its food and fodder
+// spoil by the weather and the rest keeps (Kim, 20 Dec 2026).
 // A tiny world: one village of two farms, the second emptied by hand.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -10,7 +11,8 @@ const VB = require('../src/load.js'),
   S = VB['sim/stores'],
   L = VB['sim/lying'],
   M = VB['sim/membership'];
-const { ECON, TRAVEL, DAY } = VB['sim/rules'],
+const { ECON, TRAVEL, DAY, YEAR, SEASON_DAYS } = VB['sim/rules'],
+  { setClock } = require('./lib/clock.js'),
   { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
 let failed = 0;
@@ -129,11 +131,20 @@ const out = [];
     was = st.record.length;
   const nh = M.foundHousehold(st, f, [by.id], by.id, { grain: {} });
   check(!(st.lying || []).some((l) => l.kind === 'estate'), 'the estate is taken up');
-  for (const [good, n] of GOODS)
-    check(near(S.heldOf(nh, good), n), `the new household holds the ${good} (${S.heldOf(nh, good)} of ${n})`);
+  // the food and fodder spoil a share a warm or wet day while the estate lies (Kim, 20 Dec 2026); the rest keeps whole
+  const FOOD = new Set(['flour', 'rackFish', 'hay']);
+  for (const [good, n] of GOODS) {
+    const h = S.heldOf(nh, good);
+    check(
+      FOOD.has(good) ? h <= n + 1e-9 && h > n / 2 : near(h, n),
+      `the new household holds the ${good} (${h} of ${n})`,
+    );
+  }
   check(near(S.heldOf(nh, 'stone/granite'), 3) && nh.cloth[2] === 1, 'stone by its rock, cloth by its grade');
   check(
-    nh.larder.some((l) => l.kind === 'dried fish' && near(l.n, 6)) && S.aleOf(st, nh) === 2,
+    nh.larder.some((l) => l.kind === 'dried fish' && l.n <= 6 && l.n > 3) &&
+      S.aleOf(st, nh) <= 2 &&
+      S.aleOf(st, nh) > 1,
     'the larder and the ale',
   );
   check(
@@ -147,7 +158,7 @@ const out = [];
   out.push(`the estate's ${GOODS.length + 3} goods passed to household ${nh.id} with the farm`);
 }
 
-// ---- nobody goes anywhere (by hand: the members are taken off first): the grain is the village's, the wood the frost's ----
+// ---- nobody goes anywhere (by hand: the members are taken off first): the grain is the village's and spoils, the wood keeps ----
 {
   const { st, hh, f, grain } = scene();
   for (const id of [...hh.members]) {
@@ -171,32 +182,40 @@ const out = [];
     'and its estate',
   );
   const was = st.record.length;
-  L.frost(st);
+  setClock(st, Math.ceil(st.t / YEAR) * YEAR + (SEASON_DAYS + 4) * DAY); // a summer day: warm, food spoils
   L.decay(st, 1);
   const e = (st.lying || []).find((l) => l.kind === 'estate');
   check(
     e &&
-      near(e.of.goods.tar, 2 * 0.75) &&
-      near(e.of.goods['stone/granite'], 3 * 0.75) &&
-      !('iron' in e.of.goods) &&
+      near(e.of.goods.tar, 2) &&
+      near(e.of.goods['stone/granite'], 3) &&
+      near(e.of.goods.iron, 0.7) &&
+      e.of.goods.flour < 4 &&
+      e.of.goods.hay < 6 &&
       near(e.n, L.estateSize(e.of.goods)),
-    `a day's frost wears each good alike, in its own unit (the 0.7 of a bloom, under one, gone): ${JSON.stringify(e && e.of.goods)}`,
+    `a summer day spoils the estate's food and fodder, the rest keeps: ${JSON.stringify(e && e.of.goods)}`,
   );
-  L.decay(st, 47);
-  check(!st.lying, 'the frost takes what lies');
+  L.decay(st, 400);
+  const left = (st.lying || []).map((l) => l.kind).sort();
+  check(
+    left.includes('leftTimber') && left.includes('estate') && !left.includes('leftGrain'),
+    `the grain spoils away, the wood and the estate's goods keep: ${left.join(', ')}`,
+  );
+  const e2 = (st.lying || []).find((l) => l.kind === 'estate');
+  check(
+    e2 && !('flour' in e2.of.goods) && near(e2.of.goods.tar, 2),
+    `the estate's food gone, its tar kept: ${JSON.stringify(e2?.of.goods)}`,
+  );
   const said = st.record
     .slice(was)
-    .filter((e) => e.kind === 'frost')
+    .filter((e) => e.kind === 'spoilt')
     .map((e) => e.text);
-  check(
-    said.some((t) => /whose household is gone/.test(t)) && said.length === 3,
-    `the frost names all three: ${said.join(' | ')}`,
-  );
-  out.push("with no heir: grain the village's, wood and the estate for the frost");
+  check(said.length === 1 && /grain/.test(said[0]), `the grain's spoiling is told: ${said.join(' | ')}`);
+  out.push("with no heir: grain the village's and spoilt, wood and the estate's goods kept");
 }
 
-// ---- a small estate in unlike units (review VB-1697, F1): 6 blooms of iron and 3 lengths of cloth keep three quarters after a frost day,
-// though their sum is under the lying quantum of rations ----
+// ---- a small estate in unlike units (review VB-1697, F1): 6 blooms of iron and 3 lengths of cloth keep, and 12 rations of flour keep a
+// summer day's share, though their sum is under the lying quantum of rations ----
 {
   const st = tinyState(
     tinyWorld(Array.from({ length: 10 }, () => '.'.repeat(20))),
@@ -216,12 +235,13 @@ const out = [];
   hh.larder = [];
   S.put(st, hh, 'iron', 6, 'plot');
   S.put(st, hh, 'cloth', 3, { kind: 'plot', grade: 2 });
+  S.put(st, hh, 'flour', 12, 'plot');
   H.extinct(st, hh);
-  L.frost(st);
+  setClock(st, Math.ceil(st.t / YEAR) * YEAR + (SEASON_DAYS + 4) * DAY);
   L.decay(st, 1);
   const e = (st.lying || []).find((l) => l.kind === 'estate');
   check(
-    e && near(e.of.goods.iron, 4.5) && near(e.of.goods.cloth[2], 2.25),
+    e && near(e.of.goods.iron, 6) && near(e.of.goods.cloth[2], 3) && e.of.goods.flour < 12 && e.of.goods.flour > 1,
     `a small estate keeps its share: ${JSON.stringify(e && e.of.goods)}`,
   );
   out.push("a small estate worn by its own goods' units");

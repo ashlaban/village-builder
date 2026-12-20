@@ -67,7 +67,8 @@ function drawSeason(r: Stream, hard: boolean | undefined, season: number): [numb
 //   sday. Plain data; written only here.
 // @drawn st.weather frost (the year's first frost, drawn in spring for a day of autumn): frostDay, frostDayAt, .weather
 // @drawn st.weather thaw (drawn as spring begins, for a day of it): thawDay
-// @drawn st.weather seasons (the winter's, drawn ahead on autumn day 1, VB-807): winterAhead, season, reading, factor, cropFactor, grown, ripeBy
+// (the winter's season is drawn ahead on autumn day 1, VB-807)
+// @drawn st.weather seasons: winterAhead, season, reading, factor, cropFactor, grown, ripeBy, spoilOn
 //   (VB-1686) Read only by this module and the natural processes that realise them (tests/dependencies.js, DRAWN); a decider reads
 //   frostExpected, or frostSeen once the frost has fallen.
 function newYear(st: State, year: number) {
@@ -383,6 +384,32 @@ function sowOpen(st: State, k: string, c: Cal, tile?: number | null) {
   const doy = c.season * SEASON_DAYS + c.sday; // from the season and its day, which every caller gives (a bare {season, sday} too)
   return doy >= first && doy <= span[1];
 }
+// ---- spoiling by the weather (Kim, 20 Dec 2026: only food and fodder spoil, by wet and warmth all year, not from the frost) ----
+// @tunable SPOIL: the share of food or fodder lying out (sheaves in stooks, mown hay, loads of grain, hay, fish, game or wild food left
+//   lying, an estate's food) lost in a game day: `share` on a day of mean `warm` degrees C in a season of normal wetness, in proportion
+//   to the day's mean above 0 C (none in frost: cold keeps), times `wet` to the season's drawn wetness (-1 dry to 1 wet: half to twice),
+//   at most `most`. The day's mean is the tile's normal curve moved by its season's warmth (GROW.warmth). Starting values (Proposed):
+//   on the usual field a summer game day loses ~5%, an autumn one ~1-3%, a winter one nothing.
+const SPOIL = Object.freeze({ share: 0.05, warm: 15, wet: 2, most: 0.5 });
+const spoilShare = (t: number, wetness: number) =>
+  Math.min(SPOIL.most, (SPOIL.share * Math.max(0, t) * SPOIL.wet ** wetness) / SPOIL.warm);
+// The share of food or fodder lying on tile `tile` lost on game day `day`, by that day's drawn season (warmth and wetness): what the
+// day's spoiling takes (sim/lying decay, sim/fields stooksDecay, sim/meadows hayDecay). A natural process's reading of the draw (DRAWN).
+function spoilOn(st: State, tile: number, day: number) {
+  const [jan, jul] = tileCurve(st.w, tile),
+    c = cal(day * DAY),
+    y = st.weather.find((x) => x.year === c.year),
+    [warmth, wetness] = (y && y.seasons[c.season]) || [0, 0];
+  return spoilShare(meanOn(jan, jul, day % YEAR_DAYS) + GROW.warmth * warmth, wetness);
+}
+// What is left of food or fodder lying on tile `tile` over the `days` game days from game day `from`, by the normal weather (warmth and
+// wetness 0): a head's estimate (sim/outlook, sim/camp); no draw read.
+function keepExpected(w: World, tile: number, from: number, days: number) {
+  const [jan, jul] = tileCurve(w, tile);
+  let k = 1;
+  for (let d = 0; d < days; d++) k *= 1 - spoilShare(meanOn(jan, jul, (from + d) % YEAR_DAYS), 0);
+  return k;
+}
 const X_PAGE = ['SEASONS'] as const;
 export {
   X_PAGE as PAGE,
@@ -416,4 +443,7 @@ export {
   ripensOn,
   ripenReckoning,
   sowShift,
+  SPOIL,
+  spoilOn,
+  keepExpected,
 };

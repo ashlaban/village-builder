@@ -552,6 +552,7 @@ function placeClimate(i) {
   let rows = '';
   if (!w.water[i])
     rows += placeRow(goodIcon('mountain'), 'Height', `${Math.round(tileMetres(w, i))} m`, 'Height above the sea');
+  else rows += placeRow(goodIcon('mountain'), 'Depth', `${Math.round(tileDepth(w, i))} m`, 'Depth of the water');
   const [jan, jul] = tileTemps(w, i),
     deg = (t) => `${Math.round(t)}`.replace('-', '\u2212') + '\u00a0°C';
   rows += placeRow(

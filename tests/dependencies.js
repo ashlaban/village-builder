@@ -182,7 +182,7 @@ for (const [mod, code] of [
 {
   const { drawnTags, drawnReads } = require('../tools/dependencies.js'),
     { readSource } = require('../tools/lib/source.js');
-  const DRAWN = new Set(['sim/clock', 'sim/scenarios', 'sim/fields', 'sim/meadows']);
+  const DRAWN = new Set(['sim/clock', 'sim/scenarios', 'sim/fields', 'sim/meadows', 'sim/lying']);
   const SRC = path.join(__dirname, '..', 'src'),
     parseOf = (src) =>
       /^\s*(import|export)\b/m.test(src)

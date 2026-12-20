@@ -123,6 +123,8 @@ function tileLabels(layer) {
 // ---- a tile's climate, as these overlays and the tile's panel read it (page/ui2place placeClimate; Kim, 17 Dec 2026) ----
 // What w.he 1 stands for in metres (w.metres, the height model's).
 const worldMetres = (wd) => wd.metres || VB['gen/climate'].CLIMATE.metres;
+// The water's depth at tile i in metres below the sea's level (w.he below 0 on the height model's scale), 0 on land.
+const tileDepth = (wd, i) => (wd.water[i] ? Math.max(0, -wd.he[i]) * worldMetres(wd) : 0);
 // Its height in metres above the sea, 0 on water.
 const tileMetres = (wd, i) => (wd.water[i] ? 0 : Math.max(0, wd.he[i]) * worldMetres(wd));
 // The climate's normal at tile i: [January mean, July mean] in °C, as the generator keeps them (w.tJan, w.tJul: world/climate tiles, by
@@ -290,6 +292,18 @@ registerOverlay({
 // The coarse grid's height (w.elev, 0 at the shore to 1 at the highest), drawn smooth at four pixels a cell on one ramp from low green to
 // high brown and white, with a dark contour at round metres; the sea is left as it is. Each land tile's label is its own height in
 // metres above the sea, as the tile panel gives it (tileMetres; Kim, 20 Dec 2026: the height map shows metres).
+// The water is tinted by its depth (tileDepth) in the bands DEPTH.edges, pale shallows to dark deep water, and labelled with it below
+// the sea's level ("−12 m"; Kim, 20 Dec 2026: depth goes on the height map). Water lies at the sea's level in this world, lakes too, so
+// a lake's depth is its bed's (gen/climate CLIMATE.pondBed); the sea's depth is what its ice reads (sim/climate seaIce).
+const DEPTH = { edges: [2, 5, 10, 20, 40, 80], alpha: 0.75 };
+const DEPTH_RAMP = [
+  { at: 0, c: [222, 235, 247] },
+  { at: 0.5, c: [66, 146, 198] },
+  { at: 1, c: [8, 48, 107] },
+];
+// The depth band of d metres: 0 shallower than the first edge, DEPTH.edges.length deeper than the last.
+const depthBand = (d) => DEPTH.edges.filter((e) => d >= e).length;
+const depthColour = (b) => toHex(rampColour(DEPTH_RAMP, b / DEPTH.edges.length));
 const HEIGHT_RAMP = [
   { at: 0, c: [46, 125, 50] },
   { at: 0.25, c: [156, 196, 96] },
@@ -318,6 +332,7 @@ function heightColour(v) {
   return HEIGHT_RAMP[HEIGHT_RAMP.length - 1].c;
 }
 let htS = null,
+  htDepth = null,
   htOn = false,
   htFor = null,
   htLabels = null;
@@ -347,13 +362,34 @@ function drawHeight() {
     true,
   );
   L.edheight.addChildAt(htS, 0);
+  if (!htDepth) L.edheight.addChildAt((htDepth = new PIXI.Graphics()), 1);
+  htDepth.clear();
+  const nb = DEPTH.edges.length + 1;
+  for (let b = 0; b < nb; b++) {
+    let any = false;
+    for (let i = 0; i < w.N; i++)
+      if (w.water[i] && depthBand(tileDepth(w, i)) === b) ((any = true), htDepth.poly(hexPoly(i)));
+    if (any) htDepth.fill({ color: depthColour(b), alpha: DEPTH.alpha });
+  }
   // the key: about eight even, round heights from the sea to the top (a whole number of contours apart), each marked with its unit
   const keyStep = step * Math.max(1, Math.ceil(top / 8 / step)),
     stops = Array.from({ length: Math.floor(top / keyStep) + 1 }, (_, k) => k * keyStep);
   $('edheightKey').innerHTML =
     '<h2 class="menu-label">Height above the sea, metres</h2><ul>' +
     stops.map((m) => bandKeyRow('rock', toHex(heightColour(Math.min(1, m / M))), `<b>${m}</b> m`, `${m} m`)).join('') +
-    `</ul><p>The relief as raised, about three cells across a tile; a line every ${step} m. Label: the tile’s height in metres.</p>`;
+    '</ul><h2 class="menu-label">Depth of the water, metres</h2><ul>' +
+    [0, ...DEPTH.edges]
+      .map((e, b) =>
+        bandKeyRow(
+          'rock',
+          depthColour(b),
+          `<b>${e}</b> m${b === DEPTH.edges.length ? ' and deeper' : ''}`,
+          `${b ? '−' : ''}${e} m`,
+        ),
+      )
+      .join('') +
+    `</ul><p>The relief as raised, about three cells across a tile; a line every ${step} m. Label: the tile’s height in metres, ` +
+    'or on the water its depth below the sea.</p>';
 }
 function setHeight(on) {
   htOn = on;
@@ -362,12 +398,20 @@ function setHeight(on) {
   else if (htLabels) htLabels.clear();
 }
 function refreshHeight() {
-  if (htOn && htLabels) htLabels.lay((i) => (w.water[i] ? '' : `${Math.round(tileMetres(w, i))} m`), 'h');
+  if (htOn && htLabels)
+    htLabels.lay(
+      (i) =>
+        w.water[i]
+          ? `${Math.round(tileDepth(w, i)) ? '\u2212' : ''}${Math.round(tileDepth(w, i))} m`
+          : `${Math.round(tileMetres(w, i))} m`,
+      'h',
+    );
 }
 function resetHeight() {
   htFor = null;
   if (htS) htS.destroy({ texture: true, textureSource: true });
   htS = null;
+  if (htDepth) htDepth.clear();
   if (htLabels) htLabels.clear();
   if (htOn) drawHeight();
 }

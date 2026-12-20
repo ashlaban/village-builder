@@ -92,6 +92,9 @@ for (const k of [
   'freshwater',
   'edheight',
   'edtemp',
+  'edwarmth',
+  'edsoil',
+  'edwinter',
   'edwind',
   'edpress',
   'edrain',
@@ -131,6 +134,9 @@ L.woodland.visible =
   L.edpress.visible =
   L.edrain.visible =
   L.edtemp.visible =
+  L.edwarmth.visible =
+  L.edsoil.visible =
+  L.edwinter.visible =
     false;
 L.grazing.visible = L.yields.visible = L.sitescore.visible = false;
 L.wear.visible = false;

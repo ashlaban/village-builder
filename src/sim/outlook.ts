@@ -16,7 +16,7 @@ import { SEASON_DAYS, YEAR_DAYS, FIELDS, HERD, BUILD, PEAT, HELP, TRAVEL, cal } 
 import { CROPS, ROTATIONS } from './crops.ts';
 import { fireOf, burnBySeason } from './house.ts';
 import { targetOf, plansIn } from './steps.ts';
-import { frostSeen, frostExpected, ripeAfter } from './weather.ts';
+import { frostSeen, frostExpected, ripeAfter, keepExpected } from './weather.ts';
 import type { World } from '../types.ts';
 import { householdHay } from './herds.ts';
 import { lyingOut, lossOver } from './lying.ts';
@@ -202,19 +202,16 @@ const covered = (st: State, hh: Household, name: string, tile?: number) =>
   );
 // A supply's reckoning with what it left out (`parts.left`) for a household planned by hand.
 // What of the household's lies out (sim/lying) its head expects lost by the end of the season we are in, reckoned by the decay's own
-// function (sim/lying lyingOut, VB-1910): the game days of frost left in the season, from today once the frost is seen, else from the
-// day the head expects it (frostExpected); none in spring and summer. {n, lost} in the supply's units, rounded.
+// function (sim/lying lyingOut, VB-1910) at the normal weather on each load's tile over the game days left in the season (keepOver).
+// {n, lost} in the supply's units, rounded.
 function lyingLoss(st: State, hh: Household, good: string, c: Cal) {
-  const L = lyingOut(st, { type: 'household', id: hh.id }, good, frostDays(st, c));
+  const L = lyingOut(st, { type: 'household', id: hh.id }, good, keepOver(st, c));
   return { n: r1(L.n), lost: r1(L.lost) };
 }
-// The game days of frost the head expects left in the season we are in (lyingLoss); the stooks in the field and the hay mown on the
-// meadow are counted less what lossOver takes of them over these (VB-2001: they wear a share a day after the frost, as loads lying).
-function frostDays(st: State, c: Cal) {
-  const from =
-    c.season === 3 ? c.sday : c.season === 2 ? Math.max(c.sday, frostSeen(st) ?? frostExpected(st)) : SEASON_DAYS;
-  return SEASON_DAYS - from;
-}
+// What the head expects left of food or fodder lying on a tile by the end of the season we are in (Kim, 20 Dec 2026: spoiling by wet
+// and warmth, sim/weather keepExpected at the normal weather): the stooks in the field and the hay mown on the meadow are counted less
+// what lossOver takes of them by this (VB-2001), as loads lying.
+const keepOver = (st: State, c: Cal) => (tile: number) => keepExpected(st.w, tile, c.day, SEASON_DAYS - c.sday);
 const withLeft = (s: Supply, hand: boolean, left: LeftOut[]): Supply =>
   hand ? { ...s, parts: { ...s.parts, left } } : s;
 const farmOf = (st: State, hh: Household) => {
@@ -275,8 +272,8 @@ function food(st: State, hh: Household, f: FarmOf, c: Cal, F: number, end: numbe
     left: LeftOut[] = [];
   if (f) {
     const per = seedPer(st, hh),
-      days = frostDays(st, c),
-      stooks = (fd: Field) => (fd.held || 0) - lossOver(fd.held || 0, days); // less what the frost's days wear of them (VB-2001)
+      keep = keepOver(st, c),
+      stooks = (fd: Field) => (fd.held || 0) - lossOver(fd.held || 0, keep(fd.tile)); // less what spoils of them (VB-2001)
     for (const fd of f.fields)
       cropDays(st.w, fd, c, end, (day, k, first) => {
         const gross = first && fd.stage === 'stooks' ? stooks(fd) : FIELDS.expect * (CROPS[k].yield ?? 0),
@@ -397,8 +394,8 @@ function hay(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numbe
       last = y0 + HAYING[1]; // the haymaking's last day (sim/windows)
     let lying = 0,
       grass = 0;
-    const days = frostDays(st, c),
-      mown = (m: Meadow) => (m.held || 0) - lossOver((m.held || 0) / TRAVEL.hay, days) * TRAVEL.hay; // less the frost's wear (VB-2001)
+    const keep = keepOver(st, c),
+      mown = (m: Meadow) => (m.held || 0) - lossOver((m.held || 0) / TRAVEL.hay, keep(m.tile)) * TRAVEL.hay; // less what spoils (VB-2001)
     for (const m of f.meadows) {
       // by hand, a meadow's hay still to bring in is counted with a hay task on it (VB-1661)
       const by = !hand || covered(st, hh, 'hay', m.tile);
