@@ -35,8 +35,9 @@ function keySwatches(el) {
     crowd = rows.length > 7 && rows.some((li, k) => !li.dataset.word && marks[k].length > 2);
   return rows.map((li, k) => {
     if (li.dataset.group) return `<span class="u2-ksw up grp"><small class="word">${marks[k]}</small></span>`;
+    // upright, as the wind's "strong" and "lee" (Kim, 16 Dec 2026); one sign (∞) stays level
     const i = li.querySelector('i'),
-      word = !!li.dataset.word || (crowd && [...(li.dataset.mark || marks[k])].length > 1); // upright, as the wind's "strong" and "lee" (Kim, 16 Dec 2026); one sign (∞) stays level
+      word = !!li.dataset.word || (crowd && [...(li.dataset.mark || marks[k])].length > 1);
     // a dot or a line in a swatch's square, so that the marks above stand level
     return (
       `<span class="u2-ksw up"><span class="u2-kbox"><i class="${i.className}" style="${i.style.cssText}"></i></span>` +
