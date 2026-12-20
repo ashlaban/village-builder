@@ -3,8 +3,8 @@
 // its boat where it has one), filled to its year's rations within what its hands can till and its people can work. Reads only: read by
 // tools/carry.js beside what each year took, and by the household's panel.
 import type { Household, State } from '../types.ts';
-import { WORK, YEAR_DAYS } from './rules.ts';
-import { openGround as farmable, clearable } from './crops.ts';
+import { BUILD, WORK, YEAR_DAYS } from './rules.ts';
+import { clearable } from './crops.ts';
 import { siteFetch } from './water.ts';
 import { workRate } from './roles.ts';
 import { AGES } from './ages.ts';
@@ -12,7 +12,8 @@ import { age } from './records.ts';
 import { stock } from './fish.ts';
 import { FIELD_REACH } from './layout.ts';
 import { BOAT, fishingPlace } from './drying.ts';
-import { yearlyRations, fieldsWorkable } from './fieldplans.ts';
+import { yearlyRations, fieldsWorkable, makingHours } from './fieldplans.ts';
+import { wooded, FELL_HOURS, GRUB_HOURS } from './forest.ts';
 import { meadowOptions, MEADOW_MAX } from './meadows.ts';
 import { fieldOptions, fishOptions, fill, siteCarry, type Carry, type CarryOption } from './carry.ts';
 
@@ -59,7 +60,7 @@ function carryOf(st: State, hh: Household): Carry | null {
     w,
     f.house,
     FIELD_REACH,
-    (t) => own.has(t) || (farmable(w, t) && !st.used.has(t)),
+    (t) => own.has(t) || (clearable(w, t) && !st.used.has(t)), // a wood it may break as well (as siteCarry reads it)
     (t) => own.has(t),
   );
   options.push(
@@ -81,20 +82,23 @@ function carryOf(st: State, hh: Household): Carry | null {
 // default: not in use), the fishing at its stocks now and the meadows it could make; its water `fetch` hours a day. A wood is read as
 // the ground it is once felled and grubbed (sim/crops clearable), as the generator's sites read it (sim/layout siteRank; Kim, 20 Dec).
 function siteCarried(st: State, h: number, free = (t: number) => !st.used.has(t), fetch?: number) {
-  return siteCarry(
-    st.w,
-    h,
-    FIELD_REACH,
-    free,
-    fetch,
-    meadowsOf(st, null, h),
-    (j) => stock(st, j),
-    { meadow: MEADOW_MAX },
-    clearable,
-  );
+  return siteCarry(st.w, h, FIELD_REACH, free, fetch, meadowsOf(st, null, h), (j) => stock(st, j), {
+    meadow: MEADOW_MAX,
+  });
 }
 
+// The start-up cost of founding a farm on free site h whose reckoning is c (siteCarried; Kim, 20 Dec 2026): the hours of work before its
+// first harvest, the cottage's (BUILD.house, its timber felled included; a wood under it felled and grubbed first) and the making of each
+// field the reckoning took (sim/fieldplans makingHours: a wood felled and grubbed, the clearing, the breaking, less its timber's worth),
+// as the head reckons a new field. Null where c carries nobody (no fields chosen to make).
+function siteStartup(st: State, h: number, c: Carry | null) {
+  if (!c || c.perPerson === null) return null;
+  let hours = wooded(st.w, h) ? FELL_HOURS + GRUB_HOURS : 0;
+  for (const v of Object.values(BUILD.house.cottage)) hours += v;
+  for (const o of c.taken) if (o.kind === 'field' && !o.own) hours += makingHours(st, o.tile);
+  return hours;
+}
 // The meadows a free site h could make, as sim/carry options (a plot's site).
 const siteMeadows = (st: State, h: number) => meadowsOf(st, null, h);
 
-export { carryOf, labourOf, siteCarried, siteMeadows, housesOf };
+export { carryOf, labourOf, siteCarried, siteStartup, siteMeadows, housesOf };

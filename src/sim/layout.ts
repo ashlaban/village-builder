@@ -331,7 +331,7 @@ const outwardOf = (fromGreen: Map<number, number>, h: number) => (t: number) => 
 // What house site t carries among the land `used` so far, as sim/carry ranks it; its water `fetch` hours a day (the green's well).
 // A wood is read as the ground it is once felled and grubbed (sim/crops clearable; Kim, 16 Dec).
 const siteRank = (w: World, t: number, used: Set<number>, fetch: number) =>
-  carryRank(siteCarry(w, t, FIELD_REACH, (j) => j === t || !used.has(j), fetch, [], undefined, {}, clearable));
+  carryRank(siteCarry(w, t, FIELD_REACH, (j) => j === t || !used.has(j), fetch, [], undefined, {}));
 // The summed fertility of a block of fields, as their ground is now (a wood's own, VB-1525).
 const blockWorth = (w: World, block: number[]) => block.reduce((sum: number, j: number) => sum + fertility(w, j), 0);
 function buildVillage(
