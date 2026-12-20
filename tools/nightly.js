@@ -14,15 +14,16 @@ for (const signal of ['SIGINT', 'SIGTERM'])
   });
 async function nightly() {
   // the checks read the small map's saves only; the medium ones are the bench's, so they are made only when the bench runs here
-  const wanted = process.argv.includes('--no-bench')
-    ? Object.keys(F.FIXTURES).filter((n) => F.FIXTURES[n].map === 'small')
-    : Object.keys(F.FIXTURES);
-  const made = await run(['node', 'tools/fixtures.js', 'make-missing', ...wanted], {
-    cwd: F.root,
-    timeoutMs: 1800000,
-  });
-  console.log(made.output);
-  if (!made.ok) throw new Error('fixture preparation failed');
+  // the checks read no save (the long game's are the soak's, a job of its own; Kim, 20 Dec 2026), so the saves are made only for the
+  // bench when it runs here
+  if (!process.argv.includes('--no-bench')) {
+    const made = await run(['node', 'tools/fixtures.js', 'make-missing', ...Object.keys(F.FIXTURES)], {
+      cwd: F.root,
+      timeoutMs: 1800000,
+    });
+    console.log(made.output);
+    if (!made.ok) throw new Error('fixture preparation failed');
+  }
   const checks = await run(['node', 'tests/run.js', 'extended', '--verbose'], { cwd: F.root, timeoutMs: 3600000 });
   console.log(checks.output);
   const failed = !checks.ok && `extended checks failed: ${checks.error?.message || checks.signal || checks.code}`;

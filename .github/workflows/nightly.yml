@@ -72,3 +72,22 @@ jobs:
           path: |
             bands.log
             docs/bench/bands.jsonl
+  # The one long played game (Kim, 20 Dec 2026): populous on the small map for 40 years, the invariants checked every season as it is
+  # played (tools/fixtures.js WATCHED), then its saves read (tests/fixtures.js, tests/history.js). Beside the checks, never blocking them.
+  soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tests/run.js soak --verbose 2>&1 | tee soak.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: soak-results
+          path: soak.log

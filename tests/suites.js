@@ -11,8 +11,6 @@ const FIRST = [
   ['node', 'tests/runs.js', 'founders', '42'],
   ['node', 'tests/runs.js', 'heirs', '7'],
   ['node', 'tests/runs.js', 'heirs', '42'],
-  ['node', 'tests/fixtures.js'],
-  ['node', 'tests/history.js'],
   ['node', 'tests/bands.js'],
   ['node', 'tests/line.js'],
 ];
