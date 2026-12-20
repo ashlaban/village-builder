@@ -687,6 +687,105 @@ const PRESS_RAMP = [
     keyEl,
   });
 })();
+// ---- the water's current ----
+// The Water current overlay: w.current, the water's prevailing current (gen/currents: the wind drives the surface, the water piled up
+// against a shore runs back where it is deep, a sound runs fast; Kim, 20 Dec 2026), as a tint per water tile by its speed, arrows on
+// the wind's lattice along the current, longer where it runs faster, and each water tile's label its speed in cm/s.
+const CURRENT_RAMP = [
+  { at: 0, c: [239, 243, 255] },
+  { at: 0.4, c: [158, 202, 225] },
+  { at: 0.75, c: [49, 130, 189] },
+  { at: 1, c: [8, 48, 107] },
+];
+(function currentLens() {
+  const layer = L.edcurrent,
+    keyEl = $('edcurrentKey');
+  let g = null,
+    ar = null,
+    on = false,
+    of = null,
+    labels = null,
+    span = 1;
+  const cms = (i) => 100 * Math.hypot(w.current[2 * i], w.current[2 * i + 1]);
+  // the tint spans the 99th percentile of the water's speed, in cm/s, at least 1
+  function draw() {
+    if (!w || of === w) return;
+    of = w;
+    if (!g) {
+      g = new PIXI.Graphics();
+      ar = new PIXI.Graphics();
+      layer.addChild(g, ar);
+      labels = tileLabels(layer);
+    }
+    g.clear();
+    ar.clear();
+    const c = w.current;
+    if (c) {
+      const xs = [];
+      for (let i = 0; i < w.N; i++) if (w.water[i]) xs.push(cms(i));
+      xs.sort((a, b) => a - b);
+      span = Math.max(1, Math.ceil(xs[Math.floor(0.99 * (xs.length - 1))] || 0));
+      rampFill(g, (i) => (w.water[i] ? cms(i) : null), 0, span, CURRENT_RAMP, WIND.alpha);
+      const Lh = w.HW * 1.6,
+        head = w.HW * 0.45;
+      for (let r = 1; r < w.ROWS; r += WIND.every)
+        for (let col = (r / WIND.every) % 2 ? WIND.every / 2 : 0; col < w.COLS; col += WIND.every) {
+          const i = r * w.COLS + col,
+            sp = w.water[i] ? cms(i) : 0;
+          if (sp < 0.5) continue; // still water
+          const ux = c[2 * i] / (sp / 100),
+            uy = c[2 * i + 1] / (sp / 100),
+            len = Lh * Math.min(2, 0.4 + (1.6 * sp) / span),
+            tx = w.hx[i] + (ux * len) / 2,
+            ty = w.hy[i] + (uy * len) / 2;
+          ar.moveTo(w.hx[i] - (ux * len) / 2, w.hy[i] - (uy * len) / 2).lineTo(tx, ty);
+          ar.moveTo(tx - ux * head - uy * head * 0.6, ty - uy * head + ux * head * 0.6)
+            .lineTo(tx, ty)
+            .lineTo(tx - ux * head + uy * head * 0.6, ty - uy * head - ux * head * 0.6);
+        }
+      ar.stroke({ width: w.R * 0.16, color: 0x10283c, alpha: 0.75, cap: 'round', join: 'round' });
+    }
+    const rows = [0, 0.25, 0.5, 0.75, 1].map((t, k) =>
+      bandKeyRow(
+        'rock',
+        toHex(rampColour(CURRENT_RAMP, t)),
+        `${['still', 'slow', 'steady', 'brisk', 'fast'][k]} <b>${Math.round(span * t)}</b>`,
+      ),
+    );
+    keyEl.innerHTML =
+      '<h2 class="menu-label">Water current, cm/s</h2><ul>' +
+      (c ? rows.join('') : '') +
+      '</ul><p>' +
+      (c
+        ? `The wind from the ${windFrom(w.wind)} drives the water: open water drifts with it, water piled against a shore runs ` +
+          'back where it is deep, and a narrow sound runs fast. Arrows: the current. Label: the tile\u2019s speed.'
+        : 'This land has no current reckoned yet.') +
+      '</p>';
+  }
+  registerOverlay({
+    id: 'edcurrent',
+    name: 'Water current',
+    icon: 'current',
+    group: 'nature',
+    set(x) {
+      on = x;
+      layer.visible = x;
+      if (x) draw();
+      else if (labels) labels.clear();
+    },
+    refresh() {
+      if (on && labels && w.current) labels.lay((i) => (w.water[i] ? String(Math.round(cms(i))) : ''), 'edcurrent');
+    },
+    reset() {
+      of = null;
+      if (g) (g.clear(), ar.clear());
+      if (labels) labels.clear();
+      if (on) draw();
+    },
+    layer,
+    keyEl,
+  });
+})();
 windLens(
   'edrain',
   'Rain',

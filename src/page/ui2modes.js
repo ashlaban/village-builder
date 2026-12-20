@@ -62,6 +62,7 @@ const U2_LENSES = [
   { k: 'edwinter', name: 'Winter', icon: 'temp', svg: () => seasonIcon(3) },
   { k: 'edwind', name: 'Wind', icon: 'wind' },
   { k: 'edpress', name: 'Air pressure', icon: 'wind' },
+  { k: 'edcurrent', name: 'Water current', icon: 'current' },
   { k: 'edrain', name: 'Rain', icon: 'freshwater', svg: () => goodIcon('rain') },
   { k: 'edmoist', name: 'Ground moisture', icon: 'freshwater' },
   { k: 'edbasins', name: 'Basins', icon: 'freshwater' },
