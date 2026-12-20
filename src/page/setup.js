@@ -98,6 +98,7 @@ for (const k of [
   'edwind',
   'edpress',
   'edrain',
+  'edmoist',
   'edbasins',
   'biomemap',
   'woodland',
@@ -133,6 +134,7 @@ L.woodland.visible =
   L.edwind.visible =
   L.edpress.visible =
   L.edrain.visible =
+  L.edmoist.visible =
   L.edtemp.visible =
   L.edwarmth.visible =
   L.edsoil.visible =

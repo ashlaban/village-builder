@@ -483,7 +483,8 @@ const windFrom = ([ux, uy]) =>
     Math.round((((Math.atan2(-ux, uy) * 180) / Math.PI + 360) % 360) / 45) % 8
   ];
 // One overlay of a tint per land tile (`v(i)` 0 to 1 on `ramp`, or none), with the wind's arrows over it or not, and a label 0 to 100;
-// or, with `fixed` ({lo, hi, unit}), on a fixed linear scale from lo to hi, labelled in its unit (to the nearest `step`).
+// or, with `fixed` ({lo, hi, unit, step, mul}), on a fixed linear scale from lo to hi, labelled in its unit times `mul` (1 if none) to
+// the nearest `step`.
 function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon, fixed = null) {
   let g = null,
     ar = null,
@@ -536,16 +537,21 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon,
         }
       ar.stroke({ width: w.R * 0.16, color: 0x10283c, alpha: 0.75, cap: 'round', join: 'round' });
     }
+    // a key mark's value at t (0..1 along the ramp): the fixed scale's, in its unit, or the share of the ramp's top as 0 to 100
+    const keyValue = (t) => {
+      if (!fixed) return Math.round(100 * hi * t);
+      const x = Math.round((fixed.lo + (fixed.hi - fixed.lo) * t) * (fixed.mul || 1));
+      return fixed.unit ? `${x} ${fixed.unit}` : `${x}`;
+    };
     keyEl.innerHTML =
       `<h2 class="menu-label">${name}</h2><ul>` +
       (v
         ? [0, 0.25, 0.5, 0.75, 1]
             .map((t, k) =>
-              bandKeyRow(
-                'rock',
-                toHex(rampColour(ramp, t)),
-                `${words[k]} <b>${fixed ? `${Math.round(fixed.lo + (fixed.hi - fixed.lo) * t)} ${fixed.unit}` : Math.round(100 * hi * t)}</b>`,
-              ).replace('<li>', `<li data-word="${words[k]}">`),
+              bandKeyRow('rock', toHex(rampColour(ramp, t)), `${words[k]} <b>${keyValue(t)}</b>`).replace(
+                '<li>',
+                `<li data-word="${words[k]}">`,
+              ),
             )
             .join('')
         : '') +
@@ -567,7 +573,11 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon,
       if (on && labels && v)
         labels.lay(
           (i) =>
-            w.water[i] ? '' : String(fixed ? Math.round(v[i] / fixed.step) * fixed.step : Math.round(100 * v[i])),
+            w.water[i]
+              ? ''
+              : String(
+                  fixed ? Math.round((v[i] * (fixed.mul || 1)) / fixed.step) * fixed.step : Math.round(100 * v[i]),
+                ),
           id,
         );
     },
@@ -691,6 +701,33 @@ windLens(
   ['dry', 'light', 'moderate', 'wet', 'very wet'],
   'freshwater',
   RAIN_SCALE,
+);
+
+// The Ground moisture overlay (Kim, 20 Dec 2026): w.hm, how wet the ground lies, 0 to 1 on one fixed scale: the local wetness of the slopes
+// the wind's rain meets, the valley floors and some noise (gen/climate moisture), dealt out so each biome keeps its share. What reads it:
+// a field loses fertility above WET.from (sim/crops), a wood is pine from COVER.forest, low land marsh above COVER.marshWet (gen/biomes).
+// Each land tile's label is its moisture, 0 to 100.
+const MOIST_RAMP = [
+  { at: 0, c: [166, 97, 26] },
+  { at: 0.35, c: [245, 235, 200] },
+  { at: 0.6, c: [128, 205, 193] },
+  { at: 0.8, c: [53, 151, 143] },
+  { at: 1, c: [8, 64, 129] },
+];
+windLens(
+  'edmoist',
+  'Ground moisture',
+  L.edmoist,
+  $('edmoistKey'),
+  'hm',
+  MOIST_RAMP,
+  false,
+  () =>
+    'How wet the ground lies: wet where slopes face the rain-bringing wind and on valley floors. ' +
+    'Fields lose yield above 45; woods are pine above 70; low land is marsh above 80. Label: the tile\u2019s moisture.',
+  ['dry', 'fresh', 'moist', 'wet', 'soaked'],
+  'freshwater',
+  { lo: 0, hi: 1, unit: '', step: 1, mul: 100 },
 );
 
 // ---- the temperature ----
