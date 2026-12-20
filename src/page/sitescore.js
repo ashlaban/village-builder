@@ -18,7 +18,16 @@ let hsSiteG = null,
   hsSiteBand = null,
   hsSiteWorths = null,
   hsSiteRange = [0, 0],
-  hsSiteUsed = -1;
+  hsSiteUsed = -1,
+  hsSiteRun = null, // the run the sites were scored on: the game's, or the editor's (edit.sim), or the bare world's
+  hsBare = null, // the world with nobody on it (sim/scenarios bareState), for the editor before anything is laid (Kim, 20 Dec 2026)
+  hsSiteLabels = null;
+// The run the sites are read from: the game's or the editor's laid run, else the bare world's, made once a world.
+function hsRunNow() {
+  if (st) return st;
+  if (!hsBare || hsBare.w !== w) hsBare = VB['sim/scenarios'].bareState(w);
+  return hsBare;
+}
 // Every tile's worth as a house site: [tile, Carry] for the tiles where a house may stand, with the map's least and most hours a person.
 // The day's water of the household at tile i: the less of the land's own (sim/water siteFetch) and the walk to a village's well.
 function hsSiteFetch(i, wells) {
@@ -33,17 +42,16 @@ function hsSiteFetch(i, wells) {
 }
 function hsSiteScores() {
   const Lv = VB['sim/livelihood'],
-    free = (t) => !st || !st.used.has(t),
-    wells = st
-      ? st.villages
-          .filter((v) => v.well !== null && w.fresh[v.well] === VB['world/water'].FRESH.WELL)
-          .map((v) => v.well)
-      : [],
+    run = hsRunNow(),
+    free = (t) => !run.used.has(t),
+    wells = run.villages
+      .filter((v) => v.well !== null && w.fresh[v.well] === VB['world/water'].FRESH.WELL)
+      .map((v) => v.well),
     out = new Map();
   let lo = Infinity,
     hi = -Infinity;
   for (let i = 0; i < w.N; i++) {
-    const s = st ? Lv.siteCarried(st, i, free, hsSiteFetch(i, wells)) : null;
+    const s = Lv.siteCarried(run, i, free, hsSiteFetch(i, wells));
     if (!s) continue;
     out.set(i, s);
     if (s.perPerson === null) continue;
@@ -60,9 +68,11 @@ const hsSiteBandOf = (v, lo, hi) =>
 function hsDrawSites() {
   if (!w) return;
   hsSiteAt = time;
-  const usedNow = st ? st.used.size : 0;
-  if (hsSiteFor === w && hsSiteWorths && usedNow === hsSiteUsed) return;
+  const run = hsRunNow(),
+    usedNow = run.used.size;
+  if (hsSiteFor === w && hsSiteWorths && usedNow === hsSiteUsed && run === hsSiteRun) return;
   hsSiteUsed = usedNow;
+  hsSiteRun = run;
   const { out, lo, hi } = hsSiteScores(),
     band = new Uint8Array(w.N).fill(255);
   for (const [i, s] of out) band[i] = hsSiteBandOf(s.perPerson, lo, hi);
@@ -120,13 +130,24 @@ function hsSetSites(on) {
   if (on) hsDrawSites();
 }
 function hsRefreshSites() {
-  if (hsSiteOn && time - hsSiteAt >= HSSITE_EVERY) hsDrawSites();
+  if (!hsSiteOn) return;
+  if (time - hsSiteAt >= HSSITE_EVERY || (u2Editing && hsRunNow() !== hsSiteRun)) hsDrawSites();
+  // the editor has no played farm to label round: every tile in view is labelled when zoomed in, as the terrain overlays are
+  if (u2Editing && hsSiteWorths) {
+    if (!hsSiteLabels) hsSiteLabels = tileLabels(L.sitescore);
+    hsSiteLabels.lay((i) => {
+      const s = hsSiteWorths.get(i);
+      return !s ? '' : s.perPerson === null ? HSSITE_SHORT[s.short] || s.short : `${Math.round(s.perPerson)}h`;
+    }, `${hsSiteUsed}|${hsSiteRange}`);
+  }
 }
 function hsResetSites() {
   hsSiteFor = null;
   hsSiteWorths = null;
   hsSiteUsed = -1;
+  hsSiteRun = null;
   if (hsSiteG) hsSiteG.clear();
+  if (hsSiteLabels) hsSiteLabels.clear();
   if (hsSiteOn) hsDrawSites();
 }
 // The ways a site's food comes from, as icons: grain for fields, fish, and butter for the meadows' herd.

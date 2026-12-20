@@ -3,7 +3,7 @@
 // interface); the tools at the top left open their panels in the one scene, Play and Main menu are at the top right and there is no Back; a
 // changed form is said to be changed, and Regenerate raises the world it asks for; Main menu goes back, and a game that was open comes back
 // with it; the terrain brush lays ground cover and deposits on the land, and Regenerate asks before it clears them; Play starts a game on
-// the world shown, with what was painted, settled as chosen, which cannot be saved yet; placed by hand, a village and a household are shown as
+// the world shown, with what was painted, settled as chosen, which cannot be saved yet; placed by hand, a village (kept as its houses and green) and a household are shown as
 // ghosts first, laid by Place or a tap, and stand still, Undo and Redo take back and lay again one step at a time, Esc puts a tool down before it opens the main menu, Erosion wears the land a pass at a time, Play waits for something placed and begins on what is placed. Runs in verify only.
 const { builtPage, mainMenu, routeAssets } = require('./lib/page');
 const { chromium } = require('playwright'),
@@ -41,7 +41,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         html.replace(
           HOOK,
           HOOK +
-            ' window.__ed = { get st() { return st; }, get w() { return w; }, get demo() { return demo; }, get unsaved() { return unsaved; }, get cam() { return cam; }, ghost: () => edGhost, paintOf }; window.__paintOf = paintOf;',
+            ' window.__ed = { get st() { return st; }, get w() { return w; }, get demo() { return demo; }, get unsaved() { return unsaved; }, get cam() { return cam; }, ghost: () => edGhost, places: () => edit.places, paintOf, groups: () => U2_LENS_GROUPS.map((g) => ({ k: g.k, lenses: u2GroupLenses(g).map((l) => l.k) })) }; window.__paintOf = paintOf;',
         ),
       ),
     }),
@@ -143,11 +143,24 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     );
   if (!lensShown) fail('the lens corner does not show in the editor');
   await page.click('#u2LensBtn');
-  const edLenses = await page.$$eval('#u2Lenses [data-u2lens]', (bs) => bs.map((b) => b.dataset.u2lens));
-  for (const k of ['', 'biomemap', 'edheight', 'edbasins', 'edwind', 'edrain', 'edtemp', 'reach'])
+  // the lenses by group (Kim, 20 Dec 2026): each group unfolded in turn; a group of one lens shows it at once and has none to unfold
+  const edLenses = [''];
+  for (const g of await page.evaluate(() => window.__ed.groups())) {
+    if (g.lenses.length === 1) {
+      edLenses.push(g.lenses[0]);
+      continue;
+    }
+    if (!(await page.locator(`#u2Lenses [data-u2grp="${g.k}"][aria-expanded="true"]`).count()))
+      await page.click(`#u2Lenses [data-u2grp="${g.k}"]`);
+    await page.locator(`#u2Lenses [data-u2grp="${g.k}"][aria-expanded="true"]`).waitFor({ timeout: 10000 });
+    edLenses.push(...(await page.$$eval('#u2Lenses .u2-sub[data-u2lens]', (bs) => bs.map((b) => b.dataset.u2lens))));
+  }
+  for (const k of ['', 'biomemap', 'edheight', 'edbasins', 'edwind', 'edrain', 'edtemp', 'reach', 'sitescore'])
     if (!edLenses.includes(k)) fail(`the editor's lenses lack ${k}: ${edLenses}`);
-  for (const k of ['land', 'yields', 'walks'])
+  for (const k of ['land', 'yields', 'wear'])
     if (edLenses.includes(k)) fail(`the editor offers ${k}, which needs a run`);
+  if (!(await page.locator('#u2Lenses [data-u2lens="biomemap"]').count()))
+    await page.click('#u2Lenses [data-u2grp="lie"]');
   await page.click('#u2Lenses [data-u2lens="biomemap"]');
   await page.waitForTimeout(1200);
   if (!(await page.locator('#u2KeyBtn').isVisible())) fail('the Biomes overlay shows no key');
@@ -607,6 +620,10 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const v1 = await placed();
   if (v1.villages !== 1 || v1.farms < 2 || v1.farms > 4 || (await page.locator('#edPlay').isDisabled()))
     fail(`a village placed: ${JSON.stringify(v1)}`);
+  // laid things stay put (Kim, 20 Dec 2026): the village is kept as its houses and green, not laid again about its tile
+  const kept = await page.evaluate(() => window.__ed.places());
+  if (kept.some((p) => p.village !== undefined) || kept.filter((p) => p.farm !== undefined).length !== v1.farms)
+    fail(`a village is not kept as its houses: ${JSON.stringify(kept)}`);
   await unfold();
   await page.click('#edPlaces [data-place="farm"]');
   if (!(await pressUntil(await tries(v1.centre), async () => (await placed()).farms > v1.farms)))

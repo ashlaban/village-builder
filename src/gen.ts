@@ -6,6 +6,7 @@ import { mulberry32, makeSimplex, fbm, smooth } from './gen/noise.ts';
 import { COVER as BASE_COVER } from './gen/biomes.ts';
 import * as M_gen_rivers from './gen/rivers.ts';
 import * as M_gen_climate from './gen/climate.ts';
+import * as M_gen_currents from './gen/currents.ts';
 import * as M_gen_relief from './gen/relief.ts';
 import * as M_gen_geology from './gen/geology.ts';
 import * as M_gen_water from './gen/water.ts';
@@ -19,6 +20,12 @@ const SQ3 = Math.sqrt(3);
 const SYL_A = ['Ska', 'Ul', 'Ve', 'Ar', 'Tor', 'Mal', 'Sig', 'Bre', 'Hal', 'Ost', 'Fje', 'Lun', 'Rå', 'Gry', 'Ny'];
 const SYL_B = ['ra', 'vi', 'no', 'sa', 'ke', 'li', '', '', 'de'];
 const SYL_C = ['holm', 'ö', 'skär', 'nes', 'vik', 'sund', 'ey', 'land', 'by'];
+
+// The map's name, three syllables drawn from rand.
+const mapName = (rand: () => number) =>
+  SYL_A[(rand() * SYL_A.length) | 0] + SYL_B[(rand() * SYL_B.length) | 0] + SYL_C[(rand() * SYL_C.length) | 0];
+// @state w.current: Float32Array, two per tile; the water's prevailing current x, y in m/s, 0 on land (gen/currents, read in generate)
+// @notstock w.current: the generated world
 
 type CoverThresholds = typeof BASE_COVER;
 // the options generate takes, each optional (the page's loader and editor, the tools and the tests pass some of them)
@@ -40,6 +47,8 @@ interface GenOptions {
   // the height model: 'noise', the generator's own relief (1.0 = 120 m), or 'provinces', plains, uplands and mountains (gen/relief,
   // 1.0 = 350 m)
   heightModel?: 'noise' | 'provinces';
+  // in the provinces model, the provinces' shares (plains, uplands, mountains) and where the mountains form (gen/relief ReliefShape)
+  relief?: M_gen_relief.ReliefShape;
   // the sea band along the border, in hex widths (gen.ts BORDER.tiles when not given, none on a small map; 0: none)
   border?: number;
   // the way the prevailing wind blows from, in compass degrees (0 north, 90 east); the seed's own when not given
@@ -259,7 +268,7 @@ function shapeRelief(
 ) {
   const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces';
   const metres = provinces ? M_gen_relief.RELIEF.metres : M_gen_climate.CLIMATE.metres;
-  if (provinces) M_gen_relief.provinces(elev, g, seed);
+  if (provinces) M_gen_relief.provinces(elev, g, seed, opt.relief);
   const how = provinces ? M_gen_relief.RELIEF : undefined;
   M_gen_climate.shape(elev, g.CW, g.CH, opt.erosion, () => mulberry32(seed ^ 0xc11a7e), how, opt.windFrom, {
     layer: opt.airLayer,
@@ -649,8 +658,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     regions[id].label = k + 1;
   });
 
-  const name =
-    SYL_A[(rand() * SYL_A.length) | 0] + SYL_B[(rand() * SYL_B.length) | 0] + SYL_C[(rand() * SYL_C.length) | 0];
+  const name = mapName(rand);
   const ground = M_gen_geology.lay({ N, nb, hx, hy, hp, hm, water, biome, river: rivers.river, W, H, R, seed });
   // @state w.seed,name: number, string; the generator seed and the map's name
   // @notstock w.seed, w.name: the generated world
@@ -721,6 +729,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     hp,
     hm,
     ...climate,
+    current: M_gen_currents.currents({ N, COLS, ROWS, nb, he, water, metres }, climate.flow, rivers).current,
     biome,
     soil,
     veg,

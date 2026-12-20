@@ -388,12 +388,13 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
     };
   const each = <K extends keyof Place>(key: K, fn: (v: NonNullable<Place[K]>, p: Place, k: number) => unknown) =>
     eachPlace(list, key, fn, no);
+  const greens = list.flatMap((p) => (p.green === undefined ? [] : [p.green]));
   list.forEach((p, k: number) => {
     // villages and farms in the one order, as each takes its room from those after it
     if (p.village === undefined && p.farm === undefined) return;
     const at = p.farm !== undefined ? p.farm : p.village;
     if (at === undefined) return; // one of the two, as above
-    const f = p.farm !== undefined && !w.water[at] ? ByHand.farmAt(w, gen, at) : null;
+    const f = p.farm !== undefined && !w.water[at] ? ByHand.farmAt(w, gen, at, greens) : null;
     const made =
       p.farm !== undefined
         ? f
@@ -448,6 +449,14 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
   handNewcomers(st, R, seedNum, () => each('meadow', (m) => meadowAt(st, m)));
   each('way', (way, p) => layWay(w, way, p.stage || 3) > 0);
   return st;
+}
+// The world with nobody on it, as a run the rules can read (the House sites overlay in the archipelago editor before anything is laid,
+// page/sitescore): no farm, no village, nothing used. Not a run to play.
+function bareState(w: World) {
+  const S = fromState(0x5eed),
+    gen = settlementGenerator(w, drawer(S)),
+    { used, farmsteads, villages } = gen.finish();
+  return makeState(w, S, kitOf(drawer(S)), [], farmsteads, villages, used, 'manual');
 }
 // Villages that have stood a while, as the generator laid them: their households of the sizes drawn, a year's grain, herds and meadows.
 // byHand(st), if given: what is placed on the run before its farms take the meadows they still want. people(R, farmsteads), if given,
@@ -1085,6 +1094,7 @@ function soloSites(w: World, seedNum: number) {
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['seed', 'soloSites', 'START'] as const;
 export {
+  bareState,
   seedFounders,
   seedHeirs,
   seedPopulous,
