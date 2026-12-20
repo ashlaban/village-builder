@@ -12,7 +12,7 @@ import { age } from './records.ts';
 import { stock } from './fish.ts';
 import { FIELD_REACH } from './layout.ts';
 import { BOAT, fishingPlace } from './drying.ts';
-import { yearlyRations, fieldsWorkable, makingHours } from './fieldplans.ts';
+import { yearlyRations, fieldsWorkable, makingHours, SITE } from './fieldplans.ts';
 import { wooded, FELL_HOURS, GRUB_HOURS } from './forest.ts';
 import { meadowOptions, MEADOW_MAX } from './meadows.ts';
 import { fieldOptions, fishOptions, fill, siteCarry, type Carry, type CarryOption } from './carry.ts';
@@ -98,7 +98,12 @@ function siteStartup(st: State, h: number, c: Carry | null) {
   for (const o of c.taken) if (o.kind === 'field' && !o.own) hours += makingHours(st, o.tile);
   return hours;
 }
+// What a site costs a person a year with its start-up (siteStartup) spread over the years the head spreads a field's making over
+// (sim/fieldplans SITE.years), as the House sites overlay ranks sites (Kim, 20 Dec 2026: colour by the start-up too). Null where c
+// carries nobody.
+const siteYearly = (c: Carry | null, startup: number | null) =>
+  !c || c.perPerson === null || startup === null ? null : c.perPerson + startup / (SITE.years * c.people);
 // The meadows a free site h could make, as sim/carry options (a plot's site).
 const siteMeadows = (st: State, h: number) => meadowsOf(st, null, h);
 
-export { carryOf, labourOf, siteCarried, siteStartup, siteMeadows, housesOf };
+export { carryOf, labourOf, siteCarried, siteStartup, siteYearly, siteMeadows, housesOf };
