@@ -520,3 +520,197 @@ $('edUnplace').addEventListener('click', () => {
 $('edGhostPlace').addEventListener('click', () => edGhostLay());
 $('edGhostCancel').addEventListener('click', () => edGhostDrop());
 edSettleEcho();
+// ---- a tapped tile's acts (Kim, 20 Dec 2026: select what is placed through the game's act ring) ----
+// With no tool held, a tap on a house, a field, a meadow, a green or a road placed opens the tile's panel above it (page/editor
+// edInfoMarks) and these acts on the ring round it, as a tile's acts in play: who lives in a house (a family, a young couple, no one,
+// a ruin), a person added to it, and Remove. On a scenario's land the first act turns what it laid into what is placed by hand.
+// What stands at tile i on the land shown: 'house', 'field', 'meadow', 'green', 'way' or null.
+function edWhatAt(i) {
+  const sim = edit && edit.sim;
+  if (sim) {
+    for (const f of sim.farmsteads) {
+      if (f.house === i) return 'house';
+      if (f.fields.some((x) => x.tile === i)) return 'field';
+      if (f.meadows.some((x) => x.tile === i)) return 'meadow';
+    }
+    if (sim.villages.some((v) => v.green && v.center === i)) return 'green';
+  }
+  return edit && edit.places.some((p) => p.way && p.way.includes(i)) ? 'way' : null;
+}
+// The place standing at tile i (its index in what is placed), or -1.
+const edPlaceOn = (i) =>
+  edit.places.findIndex((p) => (p.way ? p.way.includes(i) : p.pawn === undefined && edAnchors(p)[0] === i));
+// who lives in a house: its fill, icon and label (a family: a house lived in, with its door; a couple: two people)
+/** @type {[string, () => string, string][]} */
+const ED_FILLS = [
+  ['full', () => actIcon('home'), 'A family'],
+  ['couple', () => ICON.people, 'A couple'],
+  ['empty', () => actIcon('emptyfarm'), 'No one'],
+  ['ruin', () => actIcon('ruin'), 'A ruin'],
+];
+// The ring at tile i (page/ui2place ringItem): Remove, on the left as Walk's place in play. Who lives in a house is set in its panel
+// (Kim, 20 Dec 2026: the entire household editable, in the household's panel: edHouseBody).
+function edActRing(i) {
+  if (!edit || edit.busy || !edit.wd || w !== edit.wd || !edWhatAt(i)) return '';
+  return ringItem(act({ edact: 'take', tile: i }, actIcon('minus'), 'Remove', { say: 'Remove this' }), ringAt(180, 1));
+}
+// ---- the household, in the house's panel (Kim, 20 Dec 2026) ----
+// A house's panel holds its household: four ways to people it at once (a drawn family, a young couple, no one, a ruin), and each of
+// its people as a row to change (name, sex, age, kin or servant) or remove, and Add a person. The first change to one person sets
+// the household out person by person (the place's `people`, sim/people listedHousehold), as it stands, kin and names kept.
+// The household standing on farm f of the land shown, as a list to place: elders first, servants last; kin by their indices.
+function edHouseList(f) {
+  const sim = edit.sim,
+    hh = f.household === null ? null : sim.households[f.household];
+  if (!hh) return [];
+  const ids = [...hh.members].sort(
+    (a, b) => +sim.pawns[a].servant - +sim.pawns[b].servant || sim.pawns[a].born - sim.pawns[b].born || a - b,
+  );
+  const at = new Map(ids.map((id, k) => [id, k])),
+    spouse = new Map();
+  for (const u of sim.unions || [])
+    if (u.end === null && at.has(u.a) && at.has(u.b)) spouse.set(u.a, u.b).set(u.b, u.a);
+  return ids.map((id) => {
+    const q = sim.pawns[id],
+      o = { sex: q.sex, age: Math.max(0, Math.floor(q.age)), given: q.given, fatherName: q.fatherName };
+    if (q.servant) o.servant = true;
+    if (spouse.has(id)) o.spouse = at.get(spouse.get(id));
+    if (at.has(q.father)) o.father = at.get(q.father);
+    if (at.has(q.mother)) o.mother = at.get(q.mother);
+    return o;
+  });
+}
+const edFarmOn = (i) => (edit && edit.sim ? edit.sim.farmsteads.find((f) => f.house === i) : null);
+// The household section of house i's panel, or '' where no house stands.
+function edHouseBody(i) {
+  const f = edFarmOn(i);
+  if (!f) return '';
+  const k = edManual() ? edPlaceOn(i) : -1,
+    p = k >= 0 ? edit.places[k] : null,
+    now = p && p.people ? 'listed' : p ? p.fill || 'full' : null,
+    list = edHouseList(f);
+  const presets = ED_FILLS.map(
+    ([fill, icon, label]) =>
+      `<button type="button" class="ed-hfill" data-edhh="fill" data-fill="${fill}" data-tile="${i}" aria-pressed="${fill === now}"` +
+      ` aria-label="${esc(label)}" title="${esc(label)}">${icon()}</button>`,
+  ).join('');
+  const rows = list
+    .map(
+      (q, j) =>
+        `<li class="ed-hp" data-tile="${i}" data-j="${j}">` +
+        `<input class="ed-hname" data-edhh="given" value="${esc(q.given || '')}" aria-label="Name" maxlength="20">` +
+        `<select data-edhh="sex" aria-label="Sex"><option value="f"${q.sex === 'f' ? ' selected' : ''}>F</option>` +
+        `<option value="m"${q.sex === 'm' ? ' selected' : ''}>M</option></select>` +
+        `<input class="ed-hage" data-edhh="age" type="number" min="0" max="80" value="${q.age}" aria-label="Age">` +
+        `<button type="button" class="ed-hrole" data-edhh="servant" aria-pressed="${!!q.servant}" aria-label="Servant"` +
+        ` title="${q.servant ? 'A servant' : 'Of the family'}">${q.servant ? actIcon('build') : actIcon('home')}</button>` +
+        `<button type="button" data-edhh="drop" aria-label="Remove ${esc(q.given || 'this person')}" title="Remove">${actIcon('minus')}</button></li>`,
+    )
+    .join('');
+  return (
+    `<section class="u2-aseg ed-house" data-seg="household"><h3>${ICON.people}<span>Household</span></h3>` +
+    `<div class="ed-hfills">${presets}</div><ul class="ed-hlist">${rows}</ul>` +
+    `<button type="button" class="ed-hadd" data-edhh="add" data-tile="${i}">${actIcon('me')}<span>Add a person</span></button></section>`
+  );
+}
+// A change to house i's household (op: the list, changed in place, or a fill), as one step to undo.
+async function edHouseDo(i, op) {
+  if (!edit || edit.busy) return;
+  if (edit.scenario) {
+    edUnscenario();
+    await edRelay();
+  }
+  const k = edPlaceOn(i),
+    f = edFarmOn(i);
+  if (k < 0 || !f) return;
+  edBegin();
+  const p = edit.places[k];
+  if (typeof op === 'string') edit.places[k] = { farm: p.farm, fill: op };
+  else {
+    const list = p.people ? p.people.map((q) => ({ ...q })) : edHouseList(f);
+    op(list);
+    edit.places[k] = { farm: p.farm, people: list };
+  }
+  await edRelay();
+  // the names drawn for those added, kept: the household's people stand in the list's order (sim/people listedHousehold)
+  const q = edit.places[k],
+    g = edFarmOn(i);
+  if (q.people && g && g.household !== null) {
+    const ids = [...edit.sim.households[g.household].members].sort((a, b) => a - b);
+    q.people.forEach((r, j) => {
+      const pw = edit.sim.pawns[ids[j]];
+      if (pw && !r.given) Object.assign(r, { given: pw.given, fatherName: pw.fatherName });
+    });
+  }
+  edCommit();
+}
+// person j of a list taken out, the kin indices after it moved down
+function edDropPerson(list, j) {
+  list.splice(j, 1);
+  for (const q of list)
+    for (const key of ['spouse', 'father', 'mother'])
+      if (q[key] === j) delete q[key];
+      else if (q[key] > j) q[key]--;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target instanceof Element ? e.target.closest('button[data-edhh]') : null;
+  if (!(b instanceof HTMLElement) || !editorOpen()) return;
+  e.stopPropagation();
+  const row = b.closest('.ed-hp'),
+    i = Number(row instanceof HTMLElement ? row.dataset.tile : b.dataset.tile),
+    j = row instanceof HTMLElement ? Number(row.dataset.j) : -1,
+    d = b.dataset.edhh;
+  const op =
+    d === 'fill'
+      ? b.dataset.fill
+      : d === 'add'
+        ? (list) => list.push({ sex: 'f', age: 25 })
+        : d === 'drop'
+          ? (list) => edDropPerson(list, j)
+          : d === 'servant'
+            ? (list) => (list[j].servant ? delete list[j].servant : (list[j].servant = true))
+            : null;
+  if (op) edHouseDo(i, op).then(() => u2Marks(edInfoMarks()));
+});
+document.addEventListener('change', (e) => {
+  const el = e.target;
+  if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement) || !el.dataset.edhh || !editorOpen()) return;
+  const row = el.closest('.ed-hp');
+  if (!(row instanceof HTMLElement)) return;
+  const i = Number(row.dataset.tile),
+    j = Number(row.dataset.j),
+    d = el.dataset.edhh,
+    v = el.value;
+  edHouseDo(i, (list) => {
+    if (d === 'given') list[j].given = v.trim() || list[j].given;
+    else if (d === 'sex') list[j].sex = v === 'm' ? 'm' : 'f';
+    else if (d === 'age') list[j].age = clamp(Math.round(Number(v) || 0), 0, 80);
+  }).then(() => u2Marks(edInfoMarks()));
+});
+// An act of the ring done: one step to undo, the land laid anew.
+async function edActDo(d) {
+  if (!edit || edit.busy || d.edact !== 'take') return;
+  const i = Number(d.tile);
+  if (edit.scenario) {
+    edUnscenario(); // the scenario's land becomes what is placed, to change
+    await edRelay();
+  }
+  edBegin();
+  const k = edPlaceOn(i);
+  if (k >= 0) {
+    // a house goes with the people placed in it
+    edit.places = edit.places.filter((p, j) => j !== k && !(edit.places[k].farm !== undefined && p.pawn === i));
+    edInfo = -1;
+    selectionPinned = false;
+  }
+  await edRelay();
+  edCommit();
+  edNoRoom(null);
+}
+// on the document: the shell (page/ui2's u2) is made after this file
+document.addEventListener('click', (e) => {
+  const b = e.target instanceof Element ? e.target.closest('button[data-edact]') : null;
+  if (!(b instanceof HTMLElement) || !editorOpen()) return;
+  e.stopPropagation();
+  edActDo(b.dataset).then(() => u2Marks(edInfoMarks()));
+});

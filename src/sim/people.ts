@@ -102,17 +102,70 @@ function populousHouseholds(R: Kit, farmsteads: Farmstead[], sizes: number[]): H
   return households;
 }
 // Placed by hand (the archipelago editor; sim/scenarios, seedManual). fill: by farm id, how its house is peopled: 'couple', a young couple
-// as the founders are; 'empty' or 'ruin', no one; any other farm a family as in Populous, of sizes[id]. people: those placed one by one,
+// as the founders are; 'empty' or 'ruin', no one; 'listed', the people of listed[id] exactly (listedHousehold); any other farm a
+// family as in Populous, of sizes[id]. people: those placed one by one,
 // in order, each {farm, sex, age, servant}: they join the farm's household, and on an empty farm the first of them, an adult, founds it
 // and holds it. Returns the households, and `refused`, the index in `people` of the first who could not be placed (-1: none).
 // A hand-placed person: the farm it joins (by its index in farmsteads), as seedManual gives it.
 type HandPawn = { farm: number; sex?: string; age: number; servant?: boolean };
+// A household set out person by person in the editor (Kim, 20 Dec 2026: the entire household editable): each of its people, in order,
+// with the indices in the list of a spouse, a father and a mother; the first who is not a servant and is grown heads it.
+export type HandPerson = {
+  sex: string;
+  age: number;
+  given?: string;
+  fatherName?: string; // the name the patronymic is made of, for one whose father is not listed
+  servant?: boolean;
+  spouse?: number;
+  father?: number;
+  mother?: number;
+};
+// The household of farm f made of `list` exactly, or none (the farm stands empty) when no grown person is in it.
+function listedHousehold(R: Kit, households: Household[], f: Farmstead, list: HandPerson[]) {
+  const head = list.findIndex((q) => !q.servant && q.age >= AGES.adult);
+  if (head < 0) return; // no one made: a person with no household would live nowhere
+  const ids: number[] = [];
+  for (const q of list) {
+    const parent = (k: number | undefined) => (k !== undefined && k < ids.length ? ids[k] : null);
+    ids.push(
+      person(R, {
+        sex: q.sex === 'f' ? 'f' : 'm',
+        age: Math.max(0, q.age | 0),
+        given: q.given || undefined,
+        fatherName: q.fatherName || undefined,
+        servant: !!q.servant,
+        father: parent(q.father),
+        mother: parent(q.mother),
+      }),
+    );
+  }
+  list.forEach((q, k) => {
+    const j = q.spouse;
+    if (j === undefined || j <= k || j >= list.length || list[j].spouse !== k) return; // each couple once, both naming the other
+    let eldest = -1; // wed a year before their eldest listed child was born
+    list.forEach((c, m) => {
+      if ((c.father === k || c.mother === k || c.father === j || c.mother === j) && m !== k && m !== j)
+        eldest = Math.max(eldest, c.age | 0);
+    });
+    marry(R, ids[k], ids[j], eldest + 1 + ((R.rand() * 3) | 0));
+  });
+  const hh = makeHousehold(
+    R,
+    households.length,
+    f,
+    ids.filter((_, k) => !list[k].servant),
+    ids[head],
+  );
+  ids.forEach((id, k) => list[k].servant && joinHousehold(R, hh, id));
+  households.push(hh);
+}
 function handHouseholds(
   R: Kit,
   farmsteads: Farmstead[],
   sizes: number[],
   fill: string[],
   people: HandPawn[],
+  listed: HandPerson[][] = [],
 ): { households: Household[]; refused: number } {
   const rand = R.rand,
     households = populousHouseholds(
@@ -129,6 +182,7 @@ function handHouseholds(
     households.push(makeHousehold(R, households.length, f, [man, wife], man));
     marry(R, man, wife, 1 + ((rand() * 4) | 0));
   }
+  for (const f of farmsteads) if (fill[f.id] === 'listed') listedHousehold(R, households, f, listed[f.id] || []);
   let refused = -1;
   people.forEach((p: HandPawn, k: number) => {
     const f = farmsteads[p.farm];

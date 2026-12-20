@@ -530,7 +530,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   }
 
   // Placed by hand: Play waits for something placed; a village is laid at once about a tile, and a household near it joins it
-  // the land stands settled by a scenario (Founders when the editor first opens); Take all away leaves it empty, to place by hand
+  // the land stands settled by a scenario (Founders when the editor first opens); Remove all leaves it empty, to place by hand
   await page.click('#edTools [data-tool="settle"]');
   await unfold();
   if (!/Settled as/.test(await page.locator('#edPlaced').innerText())) fail('the land is not settled by a scenario');
@@ -624,6 +624,28 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const kept = await page.evaluate(() => window.__ed.places());
   if (kept.some((p) => p.village !== undefined) || kept.filter((p) => p.farm !== undefined).length !== v1.farms)
     fail(`a village is not kept as its houses: ${JSON.stringify(kept)}`);
+  // with no tool held, a tap on a house opens its panel and Remove on the ring (Kim, 20 Dec 2026); each change is one step to undo
+  await page.keyboard.press('Escape');
+  const home = kept.find((p) => p.farm !== undefined).farm,
+    homeAt = await page.evaluate((i) => {
+      const w = window.__ed.w,
+        c = window.__ed.cam,
+        r = document.getElementById('stage').getBoundingClientRect();
+      return [r.left + r.width / 2 + (w.hx[i] - c.x) * c.z, r.top + r.height / 2 + (w.hy[i] - c.y) * c.z];
+    }, home);
+  await page.mouse.click(homeAt[0], homeAt[1]);
+  // its household in its panel (Kim, 20 Dec 2026): a person's age changed sets the household out person by person, kin and names kept
+  await page.fill('.ed-hp[data-j="0"] .ed-hage', '61');
+  await page.press('.ed-hp[data-j="0"] .ed-hage', 'Enter');
+  await page.waitForFunction(
+    (i) => window.__ed.places().some((p) => p.farm === i && p.people && p.people[0].age === 61 && p.people[0].given),
+    home,
+  );
+  await page.click('[data-edhh="fill"][data-fill="couple"]');
+  await page.waitForFunction((i) => window.__ed.places().some((p) => p.farm === i && p.fill === 'couple'), home);
+  await page.click('#edUndo');
+  await page.click('#edUndo');
+  await page.waitForFunction((i) => window.__ed.places().some((p) => p.farm === i && p.fill === 'full'), home);
   await unfold();
   await page.click('#edPlaces [data-place="farm"]');
   if (!(await pressUntil(await tries(v1.centre), async () => (await placed()).farms > v1.farms)))
@@ -759,7 +781,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#edUnplace');
   await page.waitForTimeout(400);
   if ((await placed()).farms !== 0 || !(await page.locator('#edPlay').isDisabled()))
-    fail('Take all away left something placed, or Play offered');
+    fail('Remove all left something placed, or Play offered');
 
   await browser.close();
   if (errors.length) {
