@@ -53,7 +53,7 @@ const START_WORDS = {
 // The living at the start, for each map size: the least and the most of Sim.seed at the seeds of DEMO.seeds (tests/start.js runs them).
 // Founders land as two villages of 4 to 6 households (VB-2093, Kim 28 Nov).
 const START_PEOPLE = {
-  founders: { t: [20, 26], s: [18, 24], m: [18, 24], l: [18, 26] },
+  founders: { t: [20, 24], s: [18, 26], m: [18, 24], l: [18, 26] },
   solo: { t: [1, 1], s: [1, 1], m: [1, 1], l: [1, 1] },
   heirs: { t: [18, 18], s: [18, 18], m: [18, 18], l: [18, 18] },
   populous: { t: [130, 155], s: [330, 361], m: [805, 824], l: [810, 894] },
