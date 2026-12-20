@@ -1,8 +1,11 @@
 // @sys page/editplace: the archipelago editor's Settlement tool: what is placed by hand, laid at once as a run that stands still
 // ---- what is placed ----
-// Settled by a scenario, the land is settled when Play is pressed. Placed by hand (Sim.seed's manual scenario), each place is laid at
-// once by the game's own generator, and what stands there is that run, which Play begins on a land raised the same.
-const edManual = () => $('edSettled').value === 'manual';
+// Settled by a scenario (the place grid's A scenario and Generate; Kim, 20 Dec 2026), edit.scenario names it and the land is settled at
+// once as Play would settle it, on the whole map. Placed by hand (Sim.seed's manual scenario), each place is laid at once by the game's
+// own generator. Either way what stands there is that run, which Play begins on a land raised the same. A place added or taken away on a
+// scenario's land first turns what the scenario laid into places (edUnscenario), which follow the rules of placing by hand.
+const edManual = () => !edit || !edit.scenario;
+const edPick = () => /** @type {HTMLSelectElement} */ ($('edSettled'));
 let edPlace = null; // the place tool held: 'village', 'farm', 'remove', or null
 const edStale = new Set(); // tiles whose look a run taken away or laid has changed, to paint again
 const edMark = (wd, sim) => {
@@ -17,8 +20,17 @@ function edRestore(wd, kept) {
 // The run of the places on a world as kept, or null with none. A place that finds no room is taken out of the list, and the rest laid.
 function edLay(wd, kept, seed) {
   const lived = () => edit.places.some((p) => p.village !== undefined || p.farm !== undefined);
+  if (edit.scenario) {
+    try {
+      return Sim.seed(wd, seed, edit.scenario);
+    } catch (e) {
+      edRestore(wd, kept);
+      console.warn('The scenario could not be laid', e);
+      return null;
+    }
+  }
   if (!lived()) edit.places = edit.places.filter((p) => p.way); // with no farm left, its fields and meadows go; roads wait for a run
-  while (edManual() && lived()) {
+  while (lived()) {
     try {
       return Sim.seed(wd, seed, 'manual', edit.places);
     } catch (e) {
@@ -38,6 +50,48 @@ function edUnseat() {
   edRestore(edit.wd, edit.kept);
   edit.sim = null;
   buildSettlement(edit.wd, null);
+}
+// What a scenario laid (sim), as places: each house a household (a couple where two or fewer live, empty or a ruin where none), each
+// village's green, and the fields and meadows hand placing does not lay of itself. A place that finds no room is left out (edLay).
+function edScenarioPlaces(wd, kept, seed, sim) {
+  const homes = [],
+    rest = [];
+  for (const v of sim.villages) if (v.green) homes.push({ green: v.center });
+  for (const f of sim.farmsteads) {
+    const n = f.household === null ? 0 : sim.pawns.filter((q) => q.alive && q.household === f.household).length;
+    homes.push({ farm: f.house, fill: n ? (n <= 2 ? 'couple' : 'full') : f.state === 'ruin' ? 'ruin' : 'empty' });
+    for (const fd of f.fields) rest.push({ field: fd.tile });
+    for (const m of f.meadows) rest.push({ meadow: m.tile });
+  }
+  homes.sort((a, b) => (a.green === undefined ? 0 : 1) - (b.green === undefined ? 0 : 1)); // the houses first, then the greens
+  edit.places = homes;
+  const laid = edLay(wd, kept, seed),
+    have = new Set();
+  if (laid) for (const f of laid.farmsteads) for (const x of [...f.fields, ...f.meadows]) have.add(x.tile);
+  edRestore(wd, kept);
+  edit.places = [...edit.places, ...rest.filter((p) => !have.has(p.field ?? p.meadow))];
+}
+// A scenario's land turned into what is placed by hand, as one step to undo, before a place tool changes it.
+function edUnscenario() {
+  if (!edit || !edit.scenario || !edit.sim) return;
+  edBegin();
+  const sim = edit.sim;
+  edMark(edit.wd, sim);
+  edRestore(edit.wd, edit.kept);
+  edit.scenario = null;
+  edScenarioPlaces(edit.wd, edit.kept, edit.p.seed, sim);
+  edit.sim = edLay(edit.wd, edit.kept, edit.p.seed);
+  edCommit();
+}
+// Generate: the scenario chosen settles the whole land at once, in place of what was placed (one step to undo).
+async function edScenarioLay() {
+  if (!edit || !edit.wd || edit.busy || w !== edit.wd) return;
+  edBegin();
+  edGhost = null;
+  edit.scenario = edPick().value;
+  edit.places = [];
+  await edRelay();
+  edCommit();
 }
 // The places laid anew on the world as kept, and shown.
 async function edRelay() {
@@ -88,7 +142,7 @@ function edWays() {
       for (let k = 1; k < tiles.length; k++) edWayG.lineTo(wd.hx[tiles[k]], wd.hy[tiles[k]]);
       edWayG.stroke({ width: wd.R * 0.5, color: 0x8a6a3c, alpha, cap: 'round', join: 'round' });
     };
-  if (!edit.sim && edManual()) for (const p of edit.places) if (p.way) line(p.way, 0.75);
+  if (!edit.sim && edManual()) for (const p of edit.places) if (p.way) line(p.way, 0.75); // a scenario's land has no places
   if (edWay) line(edWay, 0.9);
   if (edFrom >= 0)
     edWayG
@@ -97,7 +151,11 @@ function edWays() {
       .stroke({ width: 2, color: 0xfff4e2 });
 }
 async function edPlaceAt(sx, sy, first) {
-  if (!edit || !edit.wd || edit.busy || w !== edit.wd || !edPlace) return;
+  if (!edit || !edit.wd || edit.busy || w !== edit.wd || !edPlace || edPlace === 'scenario') return;
+  if (edit.scenario && first === true) {
+    edUnscenario(); // the scenario's land becomes what is placed, to add to or take from
+    await edRelay();
+  }
   const wd = edit.wd,
     [x, y] = toWorld(sx, sy),
     t = loc(x, y, [0, 0]),
@@ -322,16 +380,9 @@ function edGhostDraw() {
 function edSettleEcho() {
   const manual = edManual(),
     sim = edit && edit.sim,
-    words = manual ? null : START_WORDS[/** @type {HTMLSelectElement} */ ($('edSettled')).value];
-  $('edSettledNote').textContent = manual
-    ? 'Place villages and households yourself. Close households are one village, as they are in play.'
-    : `${words.line} They are placed when you press Play.`;
-  $('edPlacing').hidden = $('edPlacedBox').hidden = !manual;
-  // settled by a scenario, the Settlement tool has nothing to place: it says so, and where to choose by hand (the Scenario tool)
-  $('edSettleOff').hidden = manual;
-  if (!manual)
-    $('edSettleOffNote').textContent =
-      `Settled by the scenario ${words.name}. To place villages and households yourself, choose Placed by hand under Scenario.`;
+    words = START_WORDS[edPick().value];
+  $('edSettledNote').textContent =
+    `${words.line} Generate settles the whole land so, in place of what is placed; a place added or taken away after turns it into what is placed by hand.`;
   for (const b of $('edPlaces').querySelectorAll('button')) {
     const on = (b.dataset.place === 'none' ? null : b.dataset.place) === edPlace;
     b.setAttribute('aria-pressed', String(on));
@@ -340,6 +391,7 @@ function edSettleEcho() {
   $('edFarmsOut').textContent = $('edFarms').value;
   $('edFarmsRow').hidden = edPlace !== 'village';
   $('edFillRow').hidden = edPlace !== 'farm';
+  $('edScenRow').hidden = edPlace !== 'scenario';
   $('edPawnRow').hidden = edPlace !== 'pawn';
   $('edPlaceNote').textContent =
     {
@@ -372,6 +424,7 @@ function edSettleEcho() {
   const roads = edit ? edit.places.filter((p) => p.way).length : 0,
     lived = !!sim && sim.households.length > 0; // someone to play
   $('edPlaced').textContent =
+    (!manual ? `Settled as ${START_WORDS[edit.scenario].name}: ` : '') +
     (sim && farms
       ? `${farms} ${farms === 1 ? 'household' : 'households'} in ${vs} ${vs === 1 ? 'village' : 'villages'}, ${people} people`
       : roads || bare
@@ -380,20 +433,14 @@ function edSettleEcho() {
     (bare ? `, ${bare} empty ${bare === 1 ? 'farm' : 'farms'}` : '') +
     (roads ? `, ${roads} ${roads === 1 ? 'road' : 'roads'}.` : '.') +
     (lived ? '' : ' Play begins once someone lives here.');
-  $('edUnplace').disabled = !edit || edit.busy || !edit.places.length;
+  $('edUnplace').disabled = !edit || edit.busy || (!edit.places.length && manual);
+  $('edScenGo').disabled = !edit || edit.busy || !edit.wd;
   $('edPlay').disabled = !edit || edit.busy || !edit.wd || (manual && !lived);
 }
-$('edSettled').innerHTML =
-  '<option value="manual">Placed by hand</option>' +
-  START_ORDER.map((k) => `<option value="${k}">${START_WORDS[k].name}</option>`).join('');
+$('edSettled').innerHTML = START_ORDER.map((k) => `<option value="${k}">${START_WORDS[k].name}</option>`).join('');
 $('edSettled').value = 'founders';
-// by hand or by a scenario: the picture of what is placed stands only while it is what Play would begin on
-$('edSettled').addEventListener('input', () => {
-  edGhost = null;
-  edHoldBrush();
-  edSettleEcho();
-  if (edit && edit.wd && !edit.busy && (edit.sim || edit.places.length)) edRelay();
-});
+$('edSettled').addEventListener('input', edSettleEcho);
+$('edScenGo').addEventListener('click', () => edScenarioLay());
 $('edPlaces').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -402,7 +449,7 @@ $('edPlaces').addEventListener('click', (e) => {
   edWay = null;
   edGhostDrop();
   $('edPlaceMsg').hidden = true;
-  edFold = !!edPlace;
+  edFold = !!edPlace && edPlace !== 'scenario'; // the scenario's Generate stands in the panel: it does not fold
   edHoldBrush();
   edWays();
   edSettleEcho();
@@ -416,9 +463,10 @@ for (const b of $('edPlaces').querySelectorAll('button')) {
 }
 $('edFarms').addEventListener('input', edSettleEcho);
 $('edUnplace').addEventListener('click', () => {
-  if (edit && !edit.busy && edit.places.length) {
+  if (edit && !edit.busy && (edit.places.length || edit.scenario)) {
     edBegin();
     edit.places = [];
+    edit.scenario = null;
     edGhost = null;
     edRelay().then(edCommit);
   }

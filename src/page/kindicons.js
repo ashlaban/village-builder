@@ -6,6 +6,8 @@ const ACT_PATHS = {
   village:
     '<circle cx="12" cy="6" r="2.2"/><circle cx="6" cy="16" r="2.2"/><circle cx="18" cy="16" r="2.2"/>' +
     '<path d="M12 8.5v3M8 14.5l2.5-2M16 14.5l-2.5-2"/>',
+  // the editor's scenario generator (page/editplace, Kim 20 Dec 2026): a few houses laid at once, a hamlet
+  scenario: '<path d="M2 14l4.5-4 4.5 4M3.5 13v7h6v-7M13 10.5l4.5-4.5 4.5 4.5M14.5 9.5v10.5h6V9.5M10 4.5h4M12 2.5v4"/>',
   queue: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
   // the Projects plan mode (page/ui2proj): the year's long work as bars staggered over the seasons
   projects:
@@ -124,6 +126,8 @@ const HOUSE_STEN = 'M2.5 11.5l9.5-8.5 9.5 8.5h-2.8V21H5.3v-9.5z';
 const LEAVES_STEN =
   '<path d="M12 12.5c0-4.5-3-6.5-7.5-6.5 0 4.5 3 6.5 7.5 6.5z"/><path d="M12 14.5c0-3.5 2.5-5.5 7-5.5 0 4-2.5 5.5-7 5.5z"/>';
 const ACT_STEN = {
+  scenario:
+    '<path d="M1.5 14.5L6.5 10l5 4.5H10v6H3v-6z"/><path d="M12.5 11l5-5 5 5H21v9.5h-7V11z"/><path class="l" d="M10 4.5h4M12 2.5v4"/>',
   projects:
     '<rect x="6" y="5" width="8" height="3"/><rect x="10" y="10.5" width="9" height="3"/><rect x="7" y="16" width="6" height="2.5"/>',
   me: '<path d="M5.5 21.5c0-5.5 2.8-9 6.5-9s6.5 3.5 6.5 9z"/><circle cx="12" cy="7.5" r="3.6"/>',

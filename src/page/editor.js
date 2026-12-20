@@ -302,7 +302,7 @@ function edRaise(again) {
   return true;
 }
 // The tools: one panel open at a time, under the tools; the open tool's button pressed again puts its panel away.
-const ED_TOOLS = { gen: 'edGen', terrain: 'edTerrain', settle: 'edSettle', scenario: 'edScenario', start: 'edStartP' };
+const ED_TOOLS = { gen: 'edGen', terrain: 'edTerrain', settle: 'edSettle', start: 'edStartP' };
 let edTool = 'gen';
 function edOpenTool(k) {
   edTool = k;
@@ -335,6 +335,7 @@ function openEditor(msg) {
       deposit: new Map(),
       armed: false,
       places: [],
+      scenario: 'founders', // the land settled as Founders until placed by hand (page/editplace), as Play settled it before
       base: null,
       kept: null,
       sim: null,
@@ -370,7 +371,7 @@ function openEditor(msg) {
 function edPlay() {
   if (!edit || !edit.wd || edit.busy || building || $('edPlay').disabled) return;
   const p = edit.p;
-  build(p.seed, $('edSettled').value, {
+  build(p.seed, edit.scenario || 'manual', {
     cols: p.cols,
     rows: p.rows,
     landFrac: p.land / 100,
@@ -434,13 +435,15 @@ const edState = () => ({
   cover: new Map(edit.cover),
   deposit: new Map(edit.deposit),
   places: structuredClone(edit.places),
+  scenario: edit.scenario,
 });
 const edSameMap = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
 const edSameState = (a, b) =>
   (a.p === b.p || edSameLand(a.p, b.p)) &&
   edSameMap(a.cover, b.cover) &&
   edSameMap(a.deposit, b.deposit) &&
-  JSON.stringify(a.places) === JSON.stringify(b.places);
+  JSON.stringify(a.places) === JSON.stringify(b.places) &&
+  a.scenario === b.scenario;
 function edBegin() {
   if (edit) edBefore = edState();
 }
@@ -479,6 +482,7 @@ function edStep(back) {
   edit.cover = new Map(s.cover);
   edit.deposit = new Map(s.deposit);
   edit.places = structuredClone(s.places);
+  edit.scenario = s.scenario;
   if (!edSameLand(s.p, edit.p)) {
     edFill(s.p);
     edRaise(s.p);
@@ -606,7 +610,7 @@ for (const h of document.querySelectorAll('#editor .ed-head'))
 function edHoldBrush() {
   const held = editorOpen() && edTool === 'terrain' && edBrush ? edBrush : null,
     ground = !!held && held.deposit !== undefined;
-  const placing = editorOpen() && edTool === 'settle' && edManual() && edPlace;
+  const placing = editorOpen() && edTool === 'settle' && edPlace && edPlace !== 'scenario';
   mapBrush = held ? edStroke : placing ? edPlaceAt : null;
   if (!placing) edGhostDrop(); // a ghost stands only while its place tool is held
   document.body.classList.toggle('brushing', !!held || !!placing);
@@ -665,7 +669,7 @@ function edStroke(sx, sy, first) {
     edAt = null;
     edStruck = 0;
     edFar.clear();
-    if (struck && edManual() && had) {
+    if (struck && (had || edit.scenario)) {
       edRelay().then(() => {
         if (edit && edit.places.length < had)
           $('edBrushNote').textContent = 'What was placed there no longer had room, and was taken away.';

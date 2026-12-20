@@ -202,11 +202,8 @@
 #edSettle {
   --px: 146px;
 }
-#edScenario {
-  --px: 206px;
-}
 #edStartP {
-  --px: 266px;
+  --px: 206px;
 }
 .editor-side::before {
   content: '';
