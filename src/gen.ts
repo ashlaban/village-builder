@@ -591,7 +591,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     hp,
     hm,
     ...climate,
-    current: M_gen_currents.currents({ N, COLS, ROWS, nb, he, water, metres }, climate.flow, rivers).current,
+    current: M_gen_currents.currents({ N, COLS, ROWS, nb, he, water, metres, lat }, climate.flow, rivers).current,
     biome,
     soil,
     veg,

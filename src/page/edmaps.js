@@ -758,7 +758,7 @@ const CURRENT_RAMP = [
       '</ul><p>' +
       (c
         ? `The wind from the ${windFrom(w.wind)} drives the water: open water drifts with it, water piled against a shore runs ` +
-          'back where it is deep, and a narrow sound runs fast. Arrows: the current. Label: the tile\u2019s speed.'
+          'back where it is deep, the earth\u2019s turn bends it to the right, and a narrow sound runs fast. Arrows: the current. Label: the tile\u2019s speed.'
         : 'This land has no current reckoned yet.') +
       '</p>';
   }
