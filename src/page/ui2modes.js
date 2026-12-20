@@ -62,6 +62,7 @@ const U2_LENSES = [
   { k: 'edwinter', name: 'Winter', icon: 'temp', svg: () => seasonIcon(3) },
   { k: 'edwind', name: 'Wind', icon: 'wind', views: ['edwind', 'edpress'] },
   { k: 'edpress', name: 'Air pressure', icon: 'wind', under: 'edwind' },
+  { k: 'edcurrent', name: 'Water current', icon: 'current' },
   { k: 'edrain', name: 'Rain', icon: 'freshwater', svg: () => goodIcon('rain') },
   { k: 'edmoist', name: 'Ground moisture', icon: 'freshwater' },
   { k: 'edbasins', name: 'Basins', icon: 'freshwater' },
@@ -74,7 +75,7 @@ const U2_LENS_GROUPS = [
   { k: 'about', name: 'Getting about', icon: () => ICON.walks, lenses: ['reach', 'wear'] },
   { k: 'grow', name: 'Growing', icon: () => goodIcon('grain'), lenses: ['edsoil', 'edwarmth', 'yields', 'grazing'] },
   { k: 'gather', name: 'Gathering', icon: () => goodIcon('gathered'), lenses: ['woodland', 'wildfood', 'ground'] },
-  { k: 'weather', name: 'Weather', icon: () => goodIcon('storm'), lenses: ['edtemp', 'edwinter', 'edwind', 'edrain'] },
+  { k: 'weather', name: 'Weather', icon: () => goodIcon('storm'), lenses: ['edtemp', 'edwinter', 'edwind', 'edrain', 'edcurrent'] },
   {
     k: 'lie',
     name: 'Lie of the land',
