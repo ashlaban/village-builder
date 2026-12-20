@@ -1,0 +1,8 @@
+# Farmer-trader: one trading party a year
+
+Throwaway model for the thread "Review a two-tier farmer-trader system" (20 Dec 2026). Not game code.
+
+- `party.py`: whether one party a year pays, for a household (tier 1) and a village (tier 2), on the map and off it.
+  Run: `python3 docs/mocks/farmer-trader/party.py docs/mocks/fair-merchant > docs/mocks/farmer-trader/results.md`
+  It reads the islands of the 7 Dec merchant model (`docs/mocks/fair-merchant/info{3,7,11}.json`).
+- `results.md`: its output.
