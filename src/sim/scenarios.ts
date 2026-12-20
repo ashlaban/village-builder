@@ -350,6 +350,32 @@ const EMPTY: Record<string, [number, string, FieldStage]> = {
   empty: [3, 'derelict', 'fallow'],
   ruin: [15, 'ruin', 'scrub'],
 }; // years empty, the farm's state, its fields' stage
+// A farm laid by hand without the fields the generator found it (Kim, 20 Dec 2026): only what is placed is laid; the room for its fields
+// was the test that a house may stand there, not a gift.
+function bareFarm(gen: Gen, f: Farmstead) {
+  const { used, fieldsAt } = gen;
+  for (const fd of f.fields) {
+    used.delete(fd.tile);
+    fieldsAt.delete(fd.tile);
+  }
+  f.fields = [];
+}
+// The households placed by hand as newcomers (Kim, 20 Dec 2026): each its family and a year's grain with seed for the fields it holds
+// and wants; no herds, fields, meadows, carts or looms beyond what was placed (meadows: laid by `meadows`), its outland claimed on arrival.
+function handNewcomers(st: State, R: Kit, seedNum: number, meadows: () => void) {
+  initCulture(st, null);
+  countDemand(st);
+  for (const hh of st.households) {
+    const fields = Math.max(st.farmsteads[hh.farmstead].fields.length, Math.ceil(fieldsWanted(st, hh)));
+    hh.grain = { barley: yearlyRations(st, hh) + fields * CROPS.barley.seed };
+  }
+  meadows();
+  seedOutland(st, false);
+  const n = R.pawns.length;
+  log(st, `${n} ${n === 1 ? 'settler lands' : 'settlers land'}.`, { kind: 'settled', n });
+  M_sim_carts.seedCarts(st, false);
+  startStreams(st, seedNum);
+}
 function seedManual(w: World, seedNum: number, places: Place[] | null) {
   const S = fromState((seedNum * 2654435761) ^ 0x3d17),
     rand = drawer(S),
@@ -377,14 +403,12 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
           ? []
           : gen.addVillage(at, p.farms ?? 0).farmsteads; // none asked: none laid
     if (!made.length) no(k);
+    for (const fid of made) bareFarm(gen, gen.farmsteads[fid]); // only what is placed: the generator's fields for it are not laid
     if (f && p.fill && p.fill !== 'full') {
       fill[f.id] = p.fill;
       return;
     }
-    for (const fid of made) {
-      sizes[fid] = drawSize(rand);
-      if (sizes[fid] >= 7) gen.addField(fid);
-    }
+    for (const fid of made) sizes[fid] = drawSize(rand); // a family's size; its fields are only those placed (Kim, 20 Dec 2026)
   });
   if (!gen.farmsteads.length) throw new Error('Nothing is placed to live in');
   each('green', (t) => ByHand.greenAt(w, gen, t));
@@ -417,17 +441,11 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
     }
     return made.households;
   };
-  const st = standing(
-    w,
-    S,
-    rand,
-    gen,
-    sizes,
-    'manual',
-    seedNum,
-    (run: State) => each('meadow', (t) => meadowAt(run, t)),
-    people,
-  );
+  // Only what is placed (Kim, 20 Dec 2026): newcomers, as the founders are (handNewcomers)
+  const { used, farmsteads, villages } = gen.finish();
+  const R = kitOf(rand);
+  const st = makeState(w, S, R, people(R, farmsteads), farmsteads, villages, used, 'manual');
+  handNewcomers(st, R, seedNum, () => each('meadow', (m) => meadowAt(st, m)));
   each('way', (way, p) => layWay(w, way, p.stage || 3) > 0);
   return st;
 }
