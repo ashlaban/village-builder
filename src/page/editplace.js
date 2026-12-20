@@ -555,10 +555,7 @@ function edActRing(i) {
   if (!edit || edit.busy || !edit.wd || w !== edit.wd) return '';
   const what = edWhatAt(i);
   if (!what) return '';
-  let h = ringItem(
-    act({ edact: 'take', tile: i }, actIcon('minus'), 'Remove', { say: 'Remove this' }),
-    ringAt(180, 1),
-  );
+  let h = ringItem(act({ edact: 'take', tile: i }, actIcon('minus'), 'Remove', { say: 'Remove this' }), ringAt(180, 1));
   if (what !== 'house') return h;
   const k = edManual() ? edPlaceOn(i) : -1,
     now = k >= 0 ? edit.places[k].fill || 'full' : null,
