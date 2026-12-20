@@ -57,6 +57,7 @@ const U2_LENSES = [
   { k: 'biomemap', name: 'Biomes', icon: 'land' },
   { k: 'edheight', name: 'Height', icon: 'ground', svg: () => goodIcon('mountain') },
   { k: 'edtemp', name: 'Temperature', icon: 'temp' },
+  { k: 'edwarmth', name: 'Growing warmth', icon: 'temp', svg: () => actIcon('sow') },
   { k: 'edwind', name: 'Wind', icon: 'wind' },
   { k: 'edpress', name: 'Air pressure', icon: 'wind' },
   { k: 'edrain', name: 'Rain', icon: 'freshwater', svg: () => goodIcon('rain') },
