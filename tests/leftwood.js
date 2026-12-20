@@ -1,6 +1,6 @@
 // @suite integration
 // A boat's project given up (VB-645): the timber carried to its shore lies there (sim/lying, VB-611), not gone with the plan: on the
-// household's woodpile once fetched home, or rotted at the autumn frost with an event, as other loads left lying.
+// household's woodpile once fetched home, or keeps where it lies (Kim, 20 Dec 2026: only food and fodder spoil).
 const assert = require('assert');
 const VB = require('../src/load.js'),
   G = VB.gen,
@@ -77,16 +77,14 @@ assert(
   assert.deepStrictEqual(checkState(st), [], 'invariants, fetched by its goal');
 }
 {
-  // not fetched: the frost rots it, with an event
+  // not fetched: timber keeps (Kim, 20 Dec 2026: only food and fodder spoil), whatever the days
   const { st, plan } = make();
   VB['sim/projectplans'].drop(st, plan);
-  const n0 = st.record.length;
-  Lying.frost(st);
-  Lying.decay(st, 48);
-  assert(!st.lying, 'rotted: none lies');
+  const n = (st.lying || []).filter((l) => l.kind === 'leftTimber').reduce((s, l) => s + l.n, 0);
+  Lying.decay(st, 400);
   assert(
-    st.record.slice(n0).some((e) => e && e.kind === 'frost'),
-    'the frost on the timber is told',
+    n > 0 && (st.lying || []).filter((l) => l.kind === 'leftTimber').reduce((s, l) => s + l.n, 0) === n,
+    'the timber keeps',
   );
 }
-console.log("leftwood ok: a dropped boat's timber lies at its shore, is fetched home, or rots at the frost");
+console.log("leftwood ok: a dropped boat's timber lies at its shore, is fetched home, or keeps where it lies");

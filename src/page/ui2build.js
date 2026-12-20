@@ -435,7 +435,7 @@ function placeTiles(f, what = ui.place) {
   ui.placeTiles = { key, set };
   return set;
 }
-// The move of the farm from its landing to tile i (Sim.moveCost), in words: how far, the trips, the days, and the frost.
+// The move of the farm from its landing to tile i (Sim.moveCost), in words: how far, the trips, the days, and what spoils.
 function moveWords(i) {
   const M = Sim.moveCost ? Sim.moveCost(st, st.player.pawn, i) : null;
   if (!M || !M.steps) return '';
@@ -443,8 +443,8 @@ function moveWords(i) {
   return (
     `${plural(M.steps, 'tile')} from the landing. The goods stay at the landing and are fetched: ` +
     `${trips(M.trips.cart)} by cart (${trips(M.trips.back)} on the back without it), about ${fmtWork(M.hours)} of work, ` +
-    'the animals driven over first. What still lies at the landing at the frost is lost.' +
-    (M.frost ? ' The frost comes before it can all be fetched.' : '')
+    'the animals driven over first. Grain and hay at the landing spoil a little each warm or wet day.' +
+    (M.spoils >= 0.05 ? ' Some of it spoils before it is all fetched.' : '')
   );
 }
 // Each frame in play (renderHud): the line of help while placing, and the tiles that take it marked on the map.
@@ -507,7 +507,7 @@ function placingView(i) {
       k: 'move',
       icon: goodIcon('cart'),
       n: String(M.steps),
-      cls: M.frost ? 'v2' : '',
+      cls: M.spoils >= 0.1 ? 'v2' : '',
       label: `${plural(M.steps, 'tile')} from the landing`,
       why: move,
     });

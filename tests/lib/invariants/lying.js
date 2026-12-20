@@ -2,15 +2,10 @@
 // pushes its violations, each naming the record, onto `bad`; `$` holds what the checks share (tests/lib/invariants.js checkState).
 module.exports = function check(st, bad, $) {
   // loads lying where their carrier fell (VB-611, sim/lying): absent or a non-empty list in the order put down, ids distinct, rising and
-  // within st.lyingSeq; each of a kind that carries a load (one with a fetch kind), a load above 0, on a tile of the map, put down within
-  // two years (VB-1910: the frost wears a load from its day to the year's end, and one pile too large to fall under LYING.quantum by
-  // then lies to the next frost), owned by a household or village that exists
+  // within st.lyingSeq; each of a kind that carries a load (one with a fetch kind), a load above 0, on a tile of the map, put down in the
+  // past (Kim, 20 Dec 2026: timber, stone and carts keep, and food spoils by the weather, so no age bounds a pile), owned by a household or village that exists
   if (st.lying !== undefined) {
-    const KS = globalThis.VB['sim/kinds'].KINDS,
-      { YEAR, DAY, SEASON_DAYS } = globalThis.VB['sim/rules'];
-    // a load laid in spring lies to the frost and is worn to the year's end; a pile larger than the quantum over (1 - frostLoss) to the
-    // power of the days from a late frost to the year's end (13 at the least: 420 rations) is worn on at the next frost
-    const LIES = 2 * YEAR + SEASON_DAYS * DAY;
+    const KS = globalThis.VB['sim/kinds'].KINDS;
     if (!Array.isArray(st.lying) || !st.lying.length)
       bad.push(`lying: ${Array.isArray(st.lying) ? 'empty' : typeof st.lying}`);
     else
@@ -29,8 +24,7 @@ module.exports = function check(st, bad, $) {
         if (!(l.n > 0) || !Number.isFinite(l.n)) bad.push(`${at}: a load of ${l.n}`);
         if (!Number.isInteger(l.tile) || l.tile < 0 || l.tile >= st.w.COLS * st.w.ROWS)
           bad.push(`${at}: on tile ${l.tile}`);
-        if (!(l.t <= st.t) || !(st.t - l.t < LIES))
-          bad.push(`${at}: put down at ${l.t}, before the frost of two years ago (the frost wears it away)`);
+        if (!(l.t <= st.t)) bad.push(`${at}: put down at ${l.t}, after now`);
         if (!o || !((o.type === 'household' && st.households[o.id]) || (o.type === 'village' && st.villages[o.id])))
           bad.push(`${at}: owner ${JSON.stringify(o)}`);
         if (!l.of || !Number.isInteger(l.of.src)) bad.push(`${at}: no task tile`);

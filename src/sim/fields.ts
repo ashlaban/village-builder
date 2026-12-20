@@ -13,7 +13,7 @@ import { log, atFarm } from './records.ts';
 import { cropFactor, ripeBy, frostDayAt } from './weather.ts';
 import * as Projects from './projects.ts';
 import { clearScrub, lapse, wild, SPREAD, LAPSE } from './spread.ts';
-import { lossOver } from './lying.ts';
+import { lossOver, keepToday } from './lying.ts';
 import { wearSoil, rested, tilthOf, wetNow } from './soil.ts';
 import * as M_sim_courses from './courses.ts';
 import { nextStep, failed } from './courses.ts';
@@ -37,7 +37,9 @@ declare module '../types.ts' {
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/fields', {
   fieldLeft: {}, // a field a household let go, its tile back to the village (VB-768)
-  frost: { keep: 'generation', notice: 'farm', skip: 'farm', alert: { level: 'problem', icon: 'cold' } }, // a crop or a load lost
+  frost: { keep: 'generation', notice: 'farm', skip: 'farm', alert: { level: 'problem', icon: 'cold' } }, // a standing crop lost
+  // food or fodder left out spoilt away (stooks, sim/lying's loads; Kim, 20 Dec 2026: by the weather, not the frost)
+  spoilt: { keep: 'generation', notice: 'farm', skip: 'farm', alert: { level: 'warning', icon: 'sheaves' } },
 });
 
 // A farm's window missed with the task that would have met it still on the board (sim/estimate, VB-476: the head's estimate read against
@@ -391,19 +393,20 @@ function fieldsFrost(st: State, c?: Cal) {
 const STOOD: Partial<Record<FieldStage, string>> = { ripe: 'ripe and not yet reaped', growing: 'still growing' };
 VB.counter(
   'outDecay',
-  "Worked fields and meadows read for stooks and mown hay lying out, each day from the autumn frost to the year's end (sim/fields " +
+  'Worked fields and meadows read for stooks and mown hay lying out, each day (sim/fields ' +
     'stooksDecay, sim/meadows hayDecay; VB-2001)',
 );
-// Stooks out after the frost (VB-2001; design.md, Goods and the farming year, Risk; Kim, 27 Nov): each game day from the frost's to the
-// year's end (sim/clock), the sheaves standing in a worked field's stooks lose a share, by sim/lying's lossOver as a load lying out
-// does, booked to the field's holder as that load's loss is (the event lyingSpoilt, grain in rations); worn under LYING.quantum, what
-// is left is lost, the field goes on to its next course, and the frost is told. `days` over one: so many days at once (a test).
+// Stooks spoil (VB-2001; design.md, Goods and the farming year, Risk; Kim, 27 Nov; Kim 20 Dec 2026: by wet and warmth, not the frost):
+// each game day (sim/clock), the sheaves standing in a worked field's stooks lose the day's share on its tile (sim/lying keepToday), by
+// sim/lying's lossOver as a load lying out does, booked to the field's holder as that load's loss is (the event lyingSpoilt, grain
+// in rations); worn under LYING.quantum, what
+// is left is lost, the field goes on to its next course, and it is told. `days` over one: so many days at once (a test).
 function stooksDecay(st: State, days = 1) {
   const gone = new Map(); // holder -> [crop]
   eachWorked(st, (f: FieldHolder, fd: Field) => {
     VB.count.outDecay++;
     if (fd.stage !== 'stooks' || !(fd.held > 0)) return;
-    const n = lossOver(fd.held, days);
+    const n = lossOver(fd.held, keepToday(st, fd.tile, days));
     if (!(n > 0)) return;
     const owner = isVillage(f) ? { type: 'village', id: f.id } : { type: 'household', id: f.household };
     emit(st, 'lyingSpoilt', { owner, good: 'grain', n });
@@ -417,8 +420,8 @@ function stooksDecay(st: State, days = 1) {
     cropEnds(fd);
   });
   for (const [f, crops] of gone)
-    log(st, `Frost took the ${[...crops].join(' and ')} at ${placeName(f)}, left in stooks.`, {
-      kind: 'frost',
+    log(st, `The ${[...crops].join(' and ')} left in stooks at ${placeName(f)} has spoilt.`, {
+      kind: 'spoilt',
       ...placeOf(f),
     });
 }
