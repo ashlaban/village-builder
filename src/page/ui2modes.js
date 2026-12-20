@@ -58,6 +58,7 @@ const U2_LENSES = [
   { k: 'edheight', name: 'Height', icon: 'ground', svg: () => goodIcon('mountain') },
   { k: 'edtemp', name: 'Temperature', icon: 'temp' },
   { k: 'edwarmth', name: 'Growing warmth', icon: 'temp', svg: () => actIcon('sow') },
+  { k: 'edsoil', name: 'Soil', icon: 'ground', svg: () => goodIcon('soil') },
   { k: 'edwind', name: 'Wind', icon: 'wind' },
   { k: 'edpress', name: 'Air pressure', icon: 'wind' },
   { k: 'edrain', name: 'Rain', icon: 'freshwater', svg: () => goodIcon('rain') },
