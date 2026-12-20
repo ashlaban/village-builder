@@ -9,3 +9,6 @@ Throwaway model for the thread "Review a two-tier farmer-trader system" (20 Dec 
 - `places.js`: what each village of a generated island has within reach on the map (shore, woods, deposits, bedrock).
   Run: `node docs/mocks/farmer-trader/places.js 3 7 11 42 > docs/mocks/farmer-trader/places.md`
 - `places.md`: its output.
+- `marsh.js` -> `marsh.json`: marsh, peat and bog ore within reach of the model's villages.
+- `iron.py` -> `iron.md`: iron from the marshes as a good of place (a variant of `party.py`).
+  Run from this folder: `python3 iron.py ../fair-merchant > iron.md`
