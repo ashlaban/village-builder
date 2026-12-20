@@ -9,11 +9,15 @@ import { csample } from '../world/grid.ts';
 // above `floor`, so the coast does not move. The drainage is found afresh every `redrain` rounds: it is most of the cost and shifts little.
 // Rain: air crosses the map with a load of water, 1 where it enters, along the wind as the land bends it in rainy weather (Kim, 20 Dec
 // 2026): the airflow below for a layer `rainLayer` metres deep at stability `rainStability`, deep and neutral as the windy, mixed air of
-// a front is, so it climbs the hills (the calm `layer` below goes round them). Over water it takes up `evap` of what it lacks a cell;
-// over land it drops `base` of its load a cell, and `rise` more per metre climbed since the last cell along its wind, on relief
-// smoothed `smooth` times; where the ground falls along its wind (the lee) it drops `lee` less: the rain shadow. `spread`: how sharply
-// the load follows its wind's own line. Where the land bends the wind, the walk is repeated (`rainPasses` at most) until no load moves
-// by `rainSettle`.
+// a front is, so it climbs the hills (the calm `layer` below goes round them). Over water it takes up `evap` of what it lacks a cell.
+// Over land it drops `base` of its load a cell (a coarse cell is `cellMetres` across), times 1 + `gain` per metre climbed since the
+// last cell along its wind, on the relief smoothed over `rainReach` metres (a front's lift answers the hills, not each knoll); where
+// the ground falls (the lee) it drops less, down to 1 - `lee` of it: the rain shadow. `spread`: how sharply the load follows its wind's
+// own line. Where the land bends the wind, the walk is repeated (`rainPasses` at most) until no load moves by `rainSettle`.
+// Rain is in mm a year (Kim, 20 Dec 2026): flat land fed by fresh sea air gets `coastMm`. Grounding: Sweden's mean ~515-585 mm a year,
+// the east coast less (Sweden, historical and statistical handbook, 1914); windward slopes of the South Swedish highlands up to ~1100
+// mm (SKB TR-02-03). Tuned so the land of seeds 1, 3, 7, 42 runs ~410 mm (q02) to ~850 mm (q98), median ~595; inland it dries ~12%
+// over 40 km of flat land.
 // Moisture: rain between its 2nd and 98th percentile on land is 0 to 1; a valley floor adds up to `valley` by the log of its catchment
 // of rain, counted from `valleyFrom` cells of the wettest rain; `noise` of the generator's old moisture noise keeps the land patchy.
 // Shelter: how much the relief breaks the seed's wind at a tile, 0 (the full wind) to 1 (close behind a rise). Measured as on a
@@ -55,11 +59,13 @@ const CLIMATE = {
   pondCells: 27,
   pondBed: 0.02,
   evap: 0.03,
-  base: 0.01,
-  rise: 1.6 / 120,
-  lee: 0.4,
+  base: 0.00015,
+  gain: 0.4,
+  lee: 0.3,
   spread: 2,
-  smooth: 10,
+  rainReach: 1500,
+  cellMetres: 50,
+  coastMm: 600,
   valley: 0.3,
   valleyFrom: 150,
   rainLayer: 600,
@@ -411,6 +417,28 @@ function pond(z: Float32Array, CW: number, CH: number) {
   return made;
 }
 
+// Three passes of a mean over a square of 2r + 1 cells (near a Gaussian of r cells), each pass along the rows and then the columns, the
+// square cut at the map's edge; returns a new array.
+function wideBlur(a: Float32Array, CW: number, CH: number, r: number): Float32Array {
+  let s = Float32Array.from(a);
+  const t = new Float32Array(a.length);
+  const line = (from: Float32Array, to: Float32Array, n: number, at: (i: number) => number) => {
+    let sum = 0,
+      cnt = 0;
+    for (let i = 0; i < Math.min(n, r); i++) ((sum += from[at(i)]), cnt++);
+    for (let i = 0; i < n; i++) {
+      if (i + r < n) ((sum += from[at(i + r)]), cnt++);
+      if (i - r - 1 >= 0) ((sum -= from[at(i - r - 1)]), cnt--);
+      to[at(i)] = sum / cnt;
+    }
+  };
+  for (let pass = 0; pass < 3; pass++) {
+    for (let y = 0; y < CH; y++) line(s, t, CW, (x) => y * CW + x);
+    for (let x = 0; x < CW; x++) line(t, s, CH, (y) => y * CW + x);
+  }
+  return s;
+}
+
 // `times` passes of a 3 by 3 mean over a coarse-cell array; returns a new array.
 function blur(a: Float32Array, CW: number, CH: number, times: number): Float32Array {
   let s = a;
@@ -439,7 +467,8 @@ function blur(a: Float32Array, CW: number, CH: number, times: number): Float32Ar
 // Rain per coarse cell for a wind (see CLIMATE), on a scale of its own. The air drifts along `flow` (per cell, the wind's x and y as a
 // share of the open wind; rainFlow), or along dir everywhere when none is given; a cell the air does not reach (no flow) takes dir.
 // Each cell's air is the mean of its neighbours against its own wind, so cells are walked in the order of the open wind (dir) and the
-// walk is repeated until the loads settle: once when the wind is even, a few times where the land bends it. Heights are read as
+// walk is repeated, every other time backwards (for air turned against the open wind), until the loads settle: once when the wind is
+// even, a few times where the land bends it. Heights are read as
 // `metres` a unit of z, so worlds on either height model climb the same.
 function rainfall(
   z: Float32Array,
@@ -453,14 +482,22 @@ function rainfall(
     N = CW * CH,
     land = new Float32Array(N);
   for (let k = 0; k < N; k++) land[k] = Math.max(0, z[k]);
-  const air = { z, zs: blur(land, CW, CH, C.smooth), CW, CH, metres, wgt: upwind(N, dir, flow) },
+  const air = {
+      z,
+      zs: wideBlur(land, CW, CH, Math.max(1, Math.round(C.rainReach / C.cellMetres))),
+      CW,
+      CH,
+      metres,
+      wgt: upwind(N, dir, flow),
+    },
     order = Array.from({ length: N }, (_, k) => k).sort(
       (a, b) => (a % CW) * dir[0] + ((a / CW) | 0) * dir[1] - ((b % CW) * dir[0] + ((b / CW) | 0) * dir[1]) || a - b,
     ),
     load = new Float32Array(N).fill(1),
     rain = new Float32Array(N);
+  const back = order.slice().reverse();
   for (let pass = 0; pass < C.rainPasses; pass++) {
-    const moved = rainPass(air, order, load, rain);
+    const moved = rainPass(air, pass % 2 ? back : order, load, rain);
     if (!flow || moved < C.rainSettle) break;
   }
   return blur(rain, CW, CH, 3);
@@ -515,12 +552,12 @@ function rainPass(
       r = (h / w) * C.base;
     } else if (w) {
       const up = (zs[k] - zu / w) * metres;
-      r = Math.min(h / w, (h / w) * (C.base + (up > 0 ? C.rise * up : 0)) * (up < 0 ? 1 - C.lee : 1));
+      r = Math.min(h / w, (h / w) * C.base * Math.max(1 - C.lee, 1 + C.gain * up));
       next = h / w - r;
     }
     moved = Math.max(moved, Math.abs(next - load[k]));
     load[k] = next;
-    rain[k] = r;
+    rain[k] = (r / C.base) * C.coastMm;
   }
   return moved;
 }
@@ -567,7 +604,7 @@ function climate(z: Float32Array, CW: number, CH: number, dir: number[], metres:
     rain[k] = Math.max(0, (raw[k] - lo) / span);
     if (acc[k] > 0) wet[k] = C.valley * Math.min(C.valleyMost, Math.max(0, Math.log(acc[k] / (hi * C.valleyFrom))));
   }
-  return { rain, wet: blur(wet, CW, CH, 4), drain: dr, mean: landMean(raw, z) };
+  return { rain, mm: raw, wet: blur(wet, CW, CH, 4), drain: dr, mean: landMean(raw, z) };
 }
 
 // Moisture of the land tiles from their wetness: the values of `was` (the generator's noise moisture) handed out again in the order of
@@ -785,7 +822,7 @@ function tiles(t: ClimateTiles & { STEP: number; layer?: number }, rand: () => n
     wetness = new Float32Array(t.N);
   for (const i of t.land) {
     const r = t.csample(cl.rain, t.hx[i], t.hy[i]);
-    rain[i] = Math.min(1, r);
+    rain[i] = t.csample(cl.mm, t.hx[i], t.hy[i]);
     wetness[i] = r + t.csample(cl.wet, t.hx[i], t.hy[i]) + C.noise * t.hm[i];
   }
   moisture(t.land, wetness, t.hm, t.hm);

@@ -1,6 +1,6 @@
 // @suite integration
 // Climate at generation (VB-342): the seed's wind, erosion, rain carried by the wind and moisture dealt out by it (src/gen/climate.ts).
-// The rules on small made-up grids: rain falls on the side of a ridge that faces the wind and little behind it; erosion lowers land, never
+// The rules on small made-up grids: rain falls on the side of a rainHill that faces the wind and less behind it; erosion lowers land, never
 // moves the coast and never raises a cell above its neighbours' reach; moisture hands the old values out again in the order of wetness.
 // On generated worlds: the same seed gives the same wind, rain, moisture and biomes; the wet land is the moist land.
 const VB = require('../src/load.js'),
@@ -30,28 +30,49 @@ const side = (rain, x0, x1) => {
   for (let y = 6; y < CH - 6; y++) for (let x = x0; x < x1; x++) v.push(rain[y * CW + x]);
   return mean(v);
 };
-const east = C.rainfall(ridge, CW, CH, [1, 0]),
-  west = C.rainfall(ridge, CW, CH, [-1, 0]);
+// Rain reads the relief smoothed over CLIMATE.rainReach (1.5 km), so its rainHill is broader: an island from x = 40 to 200 coarse cells
+// (8 km), its crest at 120, 210 m high on a world of 350 m a unit, sea around it.
+const RW = 241,
+  RH = 101,
+  rainHill = new Float32Array(RW * RH);
+for (let y = 0; y < RH; y++)
+  for (let x = 0; x < RW; x++)
+    rainHill[y * RW + x] = x < 40 || x > 200 || y < 5 || y > RH - 6 ? -0.2 : 0.02 + 0.6 * (1 - Math.abs(x - 120) / 80);
+const slope = (rain, x0, x1) => {
+  const v = [];
+  for (let y = 30; y < RH - 30; y++) for (let x = x0; x < x1; x++) v.push(rain[y * RW + x]);
+  return mean(v);
+};
+const east = C.rainfall(rainHill, RW, RH, [1, 0], 350),
+  west = C.rainfall(rainHill, RW, RH, [-1, 0], 350);
 check(
-  side(east, 22, 38) > 2 * side(east, 43, 59),
-  `wind to the east: the west slope gets ${side(east, 22, 38).toFixed(4)}, the east ${side(east, 43, 59).toFixed(4)}`,
+  slope(east, 50, 115) > 1.5 * slope(east, 126, 191),
+  `wind to the east: the west slope gets ${slope(east, 50, 115).toFixed(0)} mm, the east ${slope(east, 126, 191).toFixed(0)}`,
 );
-check(side(west, 43, 59) > 2 * side(west, 22, 38), 'wind to the west: the east slope is the wet one');
-check(Math.abs(side(east, 22, 38) - side(west, 43, 59)) < 1e-6, 'the two winds mirror each other');
+check(slope(west, 126, 191) > 1.5 * slope(west, 50, 115), 'wind to the west: the east slope is the wet one');
+check(
+  Math.abs(slope(east, 50, 115) - slope(west, 126, 191)) < 1e-3,
+  `the two winds mirror each other: ${slope(east, 50, 115)} ${slope(west, 126, 191)}`,
+);
+// in mm a year (CLIMATE.coastMm on flat land fed by the sea): the windward slope of a 210 m rainHill within what Swedish rainHills get
+check(
+  slope(east, 50, 115) > 700 && slope(east, 50, 115) < 1200 && slope(east, 126, 191) > 350,
+  `rain in mm a year: windward ${slope(east, 50, 115).toFixed(0)}, lee ${slope(east, 126, 191).toFixed(0)}`,
+);
 // the air drifts along the flow it is given, not the open wind: a flow from the east on a wind from the west wets the east slope
 {
-  const U = new Float32Array(CW * CH).fill(-1),
-    V = new Float32Array(CW * CH),
-    bent = C.rainfall(ridge, CW, CH, [1, 0], 120, { U, V });
+  const U = new Float32Array(RW * RH).fill(-1),
+    V = new Float32Array(RW * RH),
+    bent = C.rainfall(rainHill, RW, RH, [1, 0], 350, { U, V });
   check(
-    Math.abs(side(bent, 43, 59) - side(west, 43, 59)) < 1e-6,
+    Math.abs(slope(bent, 126, 191) - slope(west, 126, 191)) < 1e-3,
     'rain follows the flow it is given, not the open wind',
   );
 }
-// heights are read in metres: the same ridge on a world of 240 m a unit climbs twice as steeply as on one of 120
+// heights are read in metres: the same rainHill on a world of 120 m a unit is lower and gets less rain on its windward side
 check(
-  side(C.rainfall(ridge, CW, CH, [1, 0], 240), 22, 38) > side(east, 22, 38),
-  'a ridge twice as high in metres gets more rain on its windward side',
+  slope(C.rainfall(rainHill, RW, RH, [1, 0], 120), 50, 115) < slope(east, 50, 115),
+  'a rainHill lower in metres gets less rain on its windward side',
 );
 for (const dir of [
   [0.6, 0.8],
@@ -242,11 +263,11 @@ for (const seed of [3, 7, 42]) {
   const land = [];
   let off = 0;
   for (let i = 0; i < w.N; i++) {
-    if (!(w.rain[i] >= 0 && w.rain[i] <= 1) || (w.water[i] && w.rain[i] !== 0)) off++;
+    if (!(w.rain[i] >= 0 && w.rain[i] <= 3000) || (w.water[i] && w.rain[i] !== 0)) off++;
     if (!(w.shelter[i] >= 0 && w.shelter[i] <= 1) || (w.water[i] && w.shelter[i] !== 0)) off++;
     if (!w.water[i]) land.push(i);
   }
-  check(!off, `seed ${seed}: ${off} tiles with rain or shelter out of 0..1, or on water`);
+  check(!off, `seed ${seed}: ${off} tiles with rain out of 0..3000 mm or shelter out of 0..1, or on water`);
   land.sort((a, b) => w.rain[a] - w.rain[b]);
   const q = land.length >> 2,
     dry = mean(land.slice(0, q).map((i) => w.hm[i])),
@@ -300,7 +321,7 @@ check(new Set(winds.map((a) => a.toFixed(3))).size === winds.length, 'the seeds 
 }
 if (failed) process.exit(1);
 console.log(
-  `climate ok: a ridge is wet where it faces the wind (${(side(east, 22, 38) / side(east, 43, 59)).toFixed(1)} times its lee); erosion keeps the coast; ` +
+  `climate ok: a hill is wet where it faces the wind (${slope(east, 50, 115).toFixed(0)} mm, ${slope(east, 126, 191).toFixed(0)} in its lee); erosion keeps the coast; ` +
     `moisture follows wetness; the lee of the ridge is sheltered (${side(shE, 42, 50).toFixed(2)}); ` +
     `air stops on a hill above its layer and passes its flanks at ${low.flank.s.toFixed(2)}, crosses it at ${deep.top.s.toFixed(2)} in a deep one; seeds 3, 7 and 42 repeat, winds at ${winds.map((a) => Math.round((a * 180) / Math.PI)).join(', ')} degrees`,
 );
