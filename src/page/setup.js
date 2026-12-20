@@ -94,6 +94,7 @@ for (const k of [
   'edtemp',
   'edwind',
   'edpress',
+  'edcurrent',
   'edrain',
   'edbasins',
   'biomemap',
@@ -129,6 +130,7 @@ L.woodland.visible =
   L.edbasins.visible =
   L.edwind.visible =
   L.edpress.visible =
+  L.edcurrent.visible =
   L.edrain.visible =
   L.edtemp.visible =
     false;
