@@ -45,6 +45,11 @@ M_sim_eventkinds.eventKinds('sim/climate', {
 //   day stands for (365 / 48). grow, the mean at which growth starts and ends: a world's thaw and first frost move by the days its curve
 //   crosses it later or earlier than the middle world's (VB-354's draw stands on the middle world). NORMAL.lapseKm cools a tile's curve
 //   with its height (world/climate tiles).
+//   The days' spread (Kim, 20 Dec 2026: a mild winter with no ice at sea level is not intended): a real day's mean scatters about the
+//   curve by daySpread degrees (some 4 to 5 in a Swedish winter), so a game day whose mean is 0 still holds about as many frosty real
+//   days as mild ones. The frost is counted as what those days bring: each game day adds the degree-days below 0 its real days bring
+//   on average, and takes `melt` of those above 0 (snow and ice melt slower than they form); never below 0. Snow lies (the frost) once
+//   the mean falls below `snow` or that count reaches snowDD.
 const CLIMATE = Object.freeze({
   worlds: Object.freeze({ southern: 57, middle: 59, northern: 62, farNorth: 65 }),
   ...NORMAL,
@@ -58,6 +63,9 @@ const CLIMATE = Object.freeze({
   open: 60,
   realDays: 365 / 48,
   grow: 5,
+  daySpread: 4.5,
+  melt: 0.3,
+  snowDD: 20,
 });
 const C = CLIMATE;
 
@@ -81,6 +89,21 @@ function temp(lat: number, warmth: number, doy: number) {
 function curveTemp(mean: number, amp: number, warmth: number, doy: number) {
   const c = Math.cos((2 * Math.PI * (doy - COLDEST)) / YEAR_DAYS);
   return mean - amp * c + (c > 0 ? C.swing * warmth * c : 0);
+}
+// The degrees below 0 a real day brings on average when the days' means scatter about t by CLIMATE.daySpread (normal): E[max(0, -X)],
+// sigma phi(t / sigma) - t Phi(-t / sigma); the degrees above 0 are that plus t. Phi by Abramowitz and Stegun 7.1.26 (error under 1e-7).
+function frostOf(t: number) {
+  const sd = C.daySpread,
+    z = -t / sd,
+    x = Math.abs(z) / Math.SQRT2,
+    k = 1 / (1 + 0.3275911 * x),
+    erf =
+      1 -
+      ((((1.061405429 * k - 1.453152027) * k + 1.421413741) * k - 0.284496736) * k + 0.254829592) *
+        k *
+        Math.exp(-x * x),
+    cdf = 0.5 * (1 + (z < 0 ? -erf : erf));
+  return (sd * Math.exp(-0.5 * z * z)) / Math.sqrt(2 * Math.PI) - t * cdf;
 }
 // The winter's dates at a latitude in a winter of warmth `warmth` (datesOn, on the latitude's curve at sea level).
 function datesOf(lat: number, warmth: number) {
@@ -111,12 +134,13 @@ function datesOn(
   let fdd = 0,
     tdd = 0;
   for (let k = 0; k < YEAR_DAYS; k++) {
-    const t = curveTemp(mean, amp, warmth, (AUTUMN + k) % YEAR_DAYS);
-    if (d.frost === null && t < C.snow) d.frost = k;
-    if (t < 0) {
-      fdd += -t * C.realDays;
-      tdd = 0;
-    } else if (fdd > 0 && k > TURN) tdd += t * C.realDays;
+    const t = curveTemp(mean, amp, warmth, (AUTUMN + k) % YEAR_DAYS),
+      below = frostOf(t);
+    // the frost the day's real days bring, less `melt` of their thaw (CLIMATE: the days' spread)
+    fdd = Math.max(0, fdd + (below - C.melt * (below + t)) * C.realDays);
+    if (d.frost === null && (t < C.snow || fdd >= C.snowDD)) d.frost = k;
+    if (t < 0) tdd = 0;
+    else if (d.frost !== null && k > TURN) tdd += t * C.realDays;
     if (d.frost === null) continue;
     if (d.lakeBears === null && fdd >= lake) d.lakeBears = k;
     if (d.soundShut === null && fdd >= shut) d.soundShut = k;
@@ -545,6 +569,7 @@ export {
   temp,
   datesOf,
   datesOn,
+  frostOf,
   tileDates,
   tileState,
   groundOf,
