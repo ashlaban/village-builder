@@ -33,7 +33,7 @@ for (let i = 0; i < w1.N; i++) {
   if (w1.treesMax[i] < base * 0.8 - 1 || w1.treesMax[i] > base * 1.2 + 1 || w1.trees[i] !== w1.treesMax[i])
     check(false, `tile ${i} has ${w1.trees[i]} of ${w1.treesMax[i]}, base ${base}`);
 }
-check(forest > 100, 'too few forest tiles');
+check(forest > 75, 'too few forest tiles'); // 100 until marsh stood at any height (20 Dec 2026), which took the wettest pine
 
 // felling and clearing
 const st = Sim.seed(w1, 7, 'founders'),

@@ -63,7 +63,7 @@ const CLIMATE = {
   floor: 0.002,
   lakeDepth: 1,
   lakeCells: 9,
-  poolWet: 0.3,
+  poolWet: 1,
   poolFull: 1,
   evap: 0.03,
   base: 0.00015,
@@ -645,9 +645,11 @@ function climate(
   for (let k = 0; k < N; k++) {
     rain[k] = Math.max(0, (raw[k] - lo) / span);
     if (acc[k] > 0) wet[k] = C.valley * Math.min(C.valleyMost, Math.max(0, Math.log(acc[k] / (hi * C.valleyFrom))));
-    if (!dr.sea[k]) wet[k] += C.poolWet * Math.min(1, ((dr.fill[k] - z[k]) * metres) / C.poolFull); // standing water in a hollow
   }
-  return { rain, mm, wet: blur(wet, CW, CH, 4), drain: dr, mean: landMean(raw, z) };
+  const valleys = blur(wet, CW, CH, 4);
+  for (let k = 0; k < N; k++)
+    if (!dr.sea[k]) valleys[k] += C.poolWet * Math.min(1, ((dr.fill[k] - z[k]) * metres) / C.poolFull); // standing water, unblurred
+  return { rain, mm, wet: valleys, drain: dr, mean: landMean(raw, z) };
 }
 
 // Moisture of the land tiles from their wetness: the values of `was` (the generator's noise moisture) handed out again in the order of

@@ -305,7 +305,7 @@ function landCover(
   if (m < COVER.heath) return B.HEATH;
   if (m < COVER.meadow) return up ? B.PINE : B.MEADOW;
   if (m < COVER.forest) return up || gdd < COVER.oakGdd ? B.PINE : B.FOREST; // pine north of the oak line (world/terrain forestType)
-  return p < COVER.marshLow && m > COVER.marshWet ? B.MARSH : B.PINE;
+  return m > COVER.marshWet ? B.MARSH : B.PINE; // marsh at any height, where the ground is wettest (Kim, 20 Dec 2026)
 }
 
 // @state w.lat: number; the world's latitude, degrees north at its middle row: the climate it was made in (sim/climate CLIMATE.worlds,

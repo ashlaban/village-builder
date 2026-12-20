@@ -23,7 +23,7 @@ const check = (ok, m) => {
 const { scenario, island, ROOMY } = require('./lib/probe.js');
 // The heirs scenario at seed 13: a waiting adult of village A with an unmarried adult sibling who also waits. Natural deaths off.
 function setUp() {
-  const st = scenario('heirs', 22);
+  const st = scenario('heirs', 1);
   st.naturalDeaths = false;
   const inA = (p) =>
     p.alive &&

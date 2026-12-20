@@ -34,8 +34,8 @@ let lakeCourses = 0,
   fords = 0,
   crossed = 0,
   made = 0;
-for (const seed of EXT ? [7, 42] : [10, 13]) {
-  // 10 (11 until lakes stood at their own level, 20 Dec 2026)
+for (const seed of EXT ? [7, 42] : [10, 15]) {
+  // 10, 15 (11, 13 before lakes stood at their own level and marsh spread to any height, 20 Dec 2026)
   const w = world(seed),
     again = anew(seed);
   check(

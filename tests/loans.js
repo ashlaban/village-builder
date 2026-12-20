@@ -297,14 +297,11 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
   // 2026, the first household also sows peas, which the lender holds none of)
   const fits = (h, s = st) =>
     s.farmsteads[h.farmstead].fields.every((fd) => !VB['sim/landyear'].isOpen(fd) || H.sownNext(fd) === 'barley');
-  const a = st.households.find((h) => !h.dissolved && h.holder !== null && fits(h)),
-    c = st.households.find(
-      (h) =>
-        h !== a &&
-        !h.dissolved &&
-        h.holder !== null &&
-        st.farmsteads[h.farmstead].village === st.farmsteads[a.farmstead].village,
-    );
+  const live = st.households.filter((h) => !h.dissolved && h.holder !== null),
+    mate = (h) =>
+      live.find((x) => x !== h && st.farmsteads[x.farmstead].village === st.farmsteads[h.farmstead].village),
+    a = live.find((h) => fits(h) && mate(h)),
+    c = mate(a);
   rich(st, c, 500);
   c.grain.rye = c.grain.barley;
   const take0 = Stores.take,
