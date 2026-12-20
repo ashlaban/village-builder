@@ -19,7 +19,7 @@ const check = (ok, m) => {
     console.error('EVENING FAIL:', m);
   }
 };
-const st = openGround(scenario('solo', 6)), // on summer ground, as its hours were set (VB-808); seed 6 since rain in mm (20 Dec 2026): seed 7's settler has no water in reach
+const st = openGround(scenario('solo', 7)), // on summer ground, as its hours were set (VB-808)
   hh = st.households[st.liveHouseholds[0]],
   id = hh.holder,
   a = st.agents[id],

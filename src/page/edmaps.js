@@ -212,7 +212,7 @@ let tbG = null,
   tbLabels = null;
 function measureTileBasins(wd) {
   const C = VB['gen/climate'],
-    raw = C.rawRain(wd),
+    raw = C.rawWet(wd),
     cells = { ...C.drain(wd.elev, wd.CW, wd.CH, raw), mean: C.landMean(raw, wd.elev) },
     { down, order, acc } = VB['gen/rivers'].tileDrain(wd, cells, wd.CW, wd.STEP),
     basin = new Int32Array(wd.N).fill(-1),

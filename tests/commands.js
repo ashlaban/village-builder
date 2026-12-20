@@ -154,18 +154,8 @@ const snap = () => {
   const { w, ...rest } = st;
   return canon(rest);
 };
-// an open job and a living pawn who may take it (sim/eligibility: not every job is every pawn's)
-const { eligible } = VB['sim/eligibility'];
-let j = null,
-  a = null;
-for (const x of st.jobs.values()) {
-  if (!isOpen(st, x) || x.claims.length) continue;
-  a = st.agents.find((y) => st.pawns[y.id].died === null && y.job !== x && eligible(st, x, st.pawns[y.id])) || null;
-  if (a) {
-    j = x;
-    break;
-  }
-}
+const j = [...st.jobs.values()].find((x) => isOpen(st, x) && x.claims.length === 0);
+const a = st.agents.find((x) => st.pawns[x.id].died === null && x.job !== j);
 assert.ok(j && a, 'an open job and a living pawn');
 const had = a.job;
 assert.strictEqual(issue(st, { actor: a.id, verb: 'work', target: j.key, source: 'planner' }), true);

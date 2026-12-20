@@ -2,7 +2,7 @@
 // Climate at generation (VB-342): the seed's wind, erosion, rain carried by the wind and moisture dealt out by it (src/gen/climate.ts).
 // The rules on small made-up grids: rain falls on the side of a rainHill that faces the wind and less behind it; erosion lowers land, never
 // moves the coast and never raises a cell above its neighbours' reach; moisture hands the old values out again in the order of wetness.
-// On generated worlds: the same seed gives the same wind, rain, moisture and biomes; the wet land is the moist land.
+// On generated worlds: the same seed gives the same wind, rain, moisture and biomes; the land wet by its slopes is the moist land.
 const VB = require('../src/load.js'),
   G = VB.gen,
   C = VB['gen/climate'];
@@ -268,7 +268,10 @@ for (const seed of [3, 7, 42]) {
     if (!w.water[i]) land.push(i);
   }
   check(!off, `seed ${seed}: ${off} tiles with rain out of 0..3000 mm or shelter out of 0..1, or on water`);
-  land.sort((a, b) => w.rain[a] - w.rain[b]);
+  // moisture follows the local wetness (gen/climate rawWet), not the regional rain in mm
+  const wetC = C.rawWet(w),
+    wetAt = (i) => VB['world/grid'].csample(w, wetC, w.hx[i], w.hy[i]);
+  land.sort((a, b) => wetAt(a) - wetAt(b));
   const q = land.length >> 2,
     dry = mean(land.slice(0, q).map((i) => w.hm[i])),
     wet = mean(land.slice(-q).map((i) => w.hm[i]));

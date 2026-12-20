@@ -94,8 +94,9 @@ check(
   `grain only: 12 days of need (${plain.food} for ${12 * plain.need})`,
 );
 check(
-  mixed.sources === 2 && near(mixed.food, 0.9 * plain.food),
-  `grain and fish: 10% less food (${mixed.food} against ${plain.food})`,
+  // each run reads its own need: seeding the shared island twice need not give the same household (the first seeding clears its woods)
+  mixed.sources === 2 && near(mixed.food, 0.9 * 12 * mixed.need),
+  `grain and fish: 10% less food (${mixed.food} against ${12 * mixed.need})`,
 );
 
 // --- three sources go 20% further; a food under a fifth of the pot is not a source

@@ -6,7 +6,7 @@
 // error, in about 3 seconds; tests/smoke.js (the tiny map, a year skipped, regenerating, the goodwill rows, the tree's
 // paths) and the Chromium scripts hold the rest at night.
 const { openPage } = require('./lib/dompage');
-const SEED = 19; // its island of this size holds the founders' two villages (18 until rain was in mm, 20 Dec 2026)
+const SEED = 18; // its island of this size holds the founders' two villages
 const t0 = Date.now();
 let patched = 0;
 const P = openPage({

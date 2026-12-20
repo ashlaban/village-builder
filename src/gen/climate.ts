@@ -18,7 +18,11 @@ import { csample } from '../world/grid.ts';
 // the east coast less (Sweden, historical and statistical handbook, 1914); windward slopes of the South Swedish highlands up to ~1100
 // mm (SKB TR-02-03). Tuned so the land of seeds 1, 3, 7, 42 runs ~410 mm (q02) to ~850 mm (q98), median ~595; inland it dries ~12%
 // over 40 km of flat land.
-// Moisture: rain between its 2nd and 98th percentile on land is 0 to 1; a valley floor adds up to `valley` by the log of its catchment
+// Local wetness (rawWet; Kim, 20 Dec 2026: kept apart from the rain in mm): how wet the ground is from the wind-driven rain on the slopes
+// it faces, at the scale of a tile, on a scale of its own: the same walk on the relief smoothed `wetSmooth` times (a few hundred metres),
+// `wetBase` of the load a cell and `wetRise` more per metre climbed, `wetLee` less where the ground falls. At 150 m a tile, how wet the
+// ground lies follows its slope, exposure and hollow more than 600 or 800 mm of rain a year; moisture, the drainage and rivers read it.
+// Moisture: the local wetness between its 2nd and 98th percentile on land is 0 to 1; a valley floor adds up to `valley` by the log of its catchment
 // of rain, counted from `valleyFrom` cells of the wettest rain; `noise` of the generator's old moisture noise keeps the land patchy.
 // Shelter: how much the relief breaks the seed's wind at a tile, 0 (the full wind) to 1 (close behind a rise). Measured as on a
 // windbreak (USDA/NRCS: wind clearly slowed to about 10 times the barrier's height downwind, about half at 5 times, measurably to 30):
@@ -68,13 +72,16 @@ const CLIMATE = {
   coastMm: 600,
   valley: 0.3,
   valleyFrom: 150,
+  wetBase: 0.01,
+  wetRise: 1.6 / 120,
+  wetLee: 0.4,
+  wetSmooth: 10,
   rainLayer: 600,
   rainStability: 1,
   rainPasses: 30,
   rainSettle: 1e-4,
   valleyMost: 1.5,
-  noise: 0.6,
-  rainWeight: 0.3,
+  noise: 0.25,
   shelterReach: 24,
   shelterFan: 0.26,
   shelterNear: 2,
@@ -478,6 +485,7 @@ function rainfall(
   dir: number[],
   metres: number = CLIMATE.metres,
   flow?: { U: Float32Array; V: Float32Array },
+  local = false,
 ) {
   const C = CLIMATE,
     N = CW * CH,
@@ -485,10 +493,13 @@ function rainfall(
   for (let k = 0; k < N; k++) land[k] = Math.max(0, z[k]);
   const air = {
       z,
-      zs: wideBlur(land, CW, CH, Math.max(1, Math.round(C.rainReach / C.cellMetres))),
+      zs: local
+        ? blur(land, CW, CH, C.wetSmooth)
+        : wideBlur(land, CW, CH, Math.max(1, Math.round(C.rainReach / C.cellMetres))),
       CW,
       CH,
       metres,
+      local,
       wgt: upwind(N, dir, flow),
     },
     order = Array.from({ length: N }, (_, k) => k).sort(
@@ -523,13 +534,14 @@ function upwind(N: number, dir: number[], flow?: { U: Float32Array; V: Float32Ar
 // One walk of the air over the cells in `order` (see rainfall): each cell's load from its neighbours against its wind, and the rain it
 // drops; load and rain are written in place. Returns the most any load moved.
 function rainPass(
-  a: { z: Float32Array; zs: Float32Array; CW: number; CH: number; metres: number; wgt: Float32Array },
+  a: { z: Float32Array; zs: Float32Array; CW: number; CH: number; metres: number; local: boolean; wgt: Float32Array },
   order: number[],
   load: Float32Array,
   rain: Float32Array,
 ) {
   const C = CLIMATE,
-    { z, zs, CW, CH, metres, wgt } = a;
+    { z, zs, CW, CH, metres, local, wgt } = a,
+    base = local ? C.wetBase : C.base;
   let moved = 0;
   for (const k of order) {
     const x = k % CW,
@@ -550,17 +562,26 @@ function rainPass(
       r = 0;
     if (w && z[k] <= 0) {
       next = h / w + (1 - h / w) * C.evap;
-      r = (h / w) * C.base;
+      r = (h / w) * base;
     } else if (w) {
       const up = (zs[k] - zu / w) * metres;
-      r = Math.min(h / w, (h / w) * C.base * Math.max(1 - C.lee, 1 + C.gain * up));
+      r = local
+        ? Math.min(h / w, (h / w) * (base + (up > 0 ? C.wetRise * up : 0)) * (up < 0 ? 1 - C.wetLee : 1))
+        : Math.min(h / w, (h / w) * base * Math.max(1 - C.lee, 1 + C.gain * up));
       next = h / w - r;
     }
     moved = Math.max(moved, Math.abs(next - load[k]));
     load[k] = next;
-    rain[k] = (r / C.base) * C.coastMm;
+    rain[k] = local ? r : (r / base) * C.coastMm;
   }
   return moved;
+}
+
+// A world's local wetness per coarse cell (rainfall's local mode along rainFlow, on a scale of its own): what moisture and the
+// drainage read; g as rawRain's.
+function rawWet(g: { elev: Float32Array; CW: number; CH: number; wind: number[]; metres?: number }) {
+  const metres = g.metres || CLIMATE.metres;
+  return rainfall(g.elev, g.CW, g.CH, g.wind, metres, rainFlow(g.elev, g.CW, g.CH, g.wind, metres), true);
 }
 
 // The wind that brings the rain, per coarse cell (as rainfall reads it): the airflow over z for dir in rainy weather, a layer
@@ -584,13 +605,14 @@ function rawRain(g: { elev: Float32Array; CW: number; CH: number; wind: number[]
   return rainfall(g.elev, g.CW, g.CH, g.wind, metres, rainFlow(g.elev, g.CW, g.CH, g.wind, metres));
 }
 
-// Rain and wetness of a world's coarse grid: rain 0..1 between its 2nd and 98th percentile on land (it may pass 1), and wet, what a
-// valley floor adds to its moisture (0..valley * valleyMost), by the catchment of the world's one drainage (drain, on the raw rain);
-// also that drainage, and mean, the raw rain on the mean land cell.
+// Rain and wetness of a world's coarse grid: mm, the rain in mm a year (rawRain); rain, the local wetness (rawWet), 0..1 between its
+// 2nd and 98th percentile on land (it may pass 1); and wet, what a valley floor adds to its moisture (0..valley * valleyMost), by the
+// catchment of the world's one drainage (drain, on the raw wetness); also that drainage, and mean, the raw wetness of the mean land cell.
 function climate(z: Float32Array, CW: number, CH: number, dir: number[], metres: number = CLIMATE.metres) {
   const C = CLIMATE,
     N = CW * CH,
-    raw = rawRain({ elev: z, CW, CH, wind: dir, metres }),
+    mm = rawRain({ elev: z, CW, CH, wind: dir, metres }),
+    raw = rawWet({ elev: z, CW, CH, wind: dir, metres }),
     on = [];
   for (let k = 0; k < N; k++) if (z[k] > 0) on.push(raw[k]);
   const s = Float32Array.from(on).sort(),
@@ -605,7 +627,7 @@ function climate(z: Float32Array, CW: number, CH: number, dir: number[], metres:
     rain[k] = Math.max(0, (raw[k] - lo) / span);
     if (acc[k] > 0) wet[k] = C.valley * Math.min(C.valleyMost, Math.max(0, Math.log(acc[k] / (hi * C.valleyFrom))));
   }
-  return { rain, mm: raw, wet: blur(wet, CW, CH, 4), drain: dr, mean: landMean(raw, z) };
+  return { rain, mm, wet: blur(wet, CW, CH, 4), drain: dr, mean: landMean(raw, z) };
 }
 
 // Moisture of the land tiles from their wetness: the values of `was` (the generator's noise moisture) handed out again in the order of
@@ -824,7 +846,7 @@ function tiles(t: ClimateTiles & { STEP: number; layer?: number }, rand: () => n
   for (const i of t.land) {
     const r = t.csample(cl.rain, t.hx[i], t.hy[i]);
     rain[i] = t.csample(cl.mm, t.hx[i], t.hy[i]);
-    wetness[i] = C.rainWeight * r + t.csample(cl.wet, t.hx[i], t.hy[i]) + C.noise * t.hm[i];
+    wetness[i] = r + t.csample(cl.wet, t.hx[i], t.hy[i]) + C.noise * t.hm[i];
   }
   moisture(t.land, wetness, t.hm, t.hm);
   const layer = t.layer || C.layer;
@@ -855,6 +877,7 @@ export {
   rainfall,
   rainFlow,
   rawRain,
+  rawWet,
   climate,
   moisture,
   shelter,

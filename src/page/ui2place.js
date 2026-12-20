@@ -569,12 +569,7 @@ function placeClimate(i) {
     );
   // the rain the wind leaves here (w.rain, mm a year), as the Rain overlay's label: to the nearest 10 mm
   if (w.rain && !w.water[i])
-    rows += placeRow(
-      goodIcon('rain'),
-      'Rain',
-      `${Math.round(w.rain[i] / 10) * 10}\u00a0mm`,
-      'Rain a year, in mm',
-    );
+    rows += placeRow(goodIcon('rain'), 'Rain', `${Math.round(w.rain[i] / 10) * 10}\u00a0mm`, 'Rain a year, in mm');
   const wind = tileWind(w, i);
   if (wind !== null)
     rows += placeRow(ICON.wind, 'Wind', `${wind.toFixed(1)}\u00a0m/s`, 'Mean prevailing wind near the ground');

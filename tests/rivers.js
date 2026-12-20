@@ -91,7 +91,7 @@ for (const seed of EXT ? [7, 42] : [11, 13]) {
   check(sources.length >= (EXT ? 10 : 1), `seed ${seed}: only ${sources.length} river sources`);
   // by drainage basin (VB-342): the mouth of the map's largest catchment is a river's, and it carries that catchment
   // the world's one drainage (gen/climate drain), as the tiles read it (gen/rivers tileDrain; Kim, 19 Dec 2026)
-  const raw = C.rawRain(w),
+  const raw = C.rawWet(w),
     { down, order, acc } = Rv.tileDrain(
       w,
       { ...C.drain(w.elev, w.CW, w.CH, raw), mean: C.landMean(raw, w.elev) },
