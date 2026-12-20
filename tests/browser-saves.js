@@ -3,7 +3,7 @@
 // continue, a save of another build (refused; Delete it; Start a new game), Delete archipelago, a file round trip and a file of another
 // build, the auto slot when the page is hidden, Main menu then Back to game, and no console errors.
 // `node tests/browser-saves.js OUTDIR` also leaves screenshots (landing, saves overlay, generation screen; desktop and phone) in OUTDIR.
-const { builtPage, setPace, mainMenu, dismissLife } = require('./lib/page');
+const { builtPage, setPace, mainMenu, dismissLife, routeAssets } = require('./lib/page');
 const { chromium } = require('playwright'),
   fs = require('fs'),
   path = require('path'),
@@ -37,6 +37,7 @@ const check = (ok, m) => {
       ? r.fulfill({ contentType: 'application/javascript', body: pixi })
       : r.fulfill({ contentType: 'text/css', body: '' }),
   );
+  await routeAssets(page);
   await page.route('https://village.test/', (r) =>
     r.fulfill({
       contentType: 'text/html',
@@ -44,7 +45,7 @@ const check = (ok, m) => {
         builtPage().replace(
           HOOK,
           HOOK +
-            ' window.__play = { get st() { return st; }, Sim, get speed() { return speed; }, set speed(v) { speed = v; }, roundEnd: (y) => roundEnd(y), listSaves: () => listSaves(), saveTx: (...a) => saveTx(...a), paintOf };',
+            ' window.__play = { get st() { return st; }, Sim, get speed() { return speed; }, set speed(v) { speed = v; }, roundEnd: (y) => roundEnd(y), autosaveRound: (f) => autosaveRound(f), listSaves: () => listSaves(), saveTx: (...a) => saveTx(...a), paintOf };',
         ),
       ),
     }),
@@ -132,7 +133,7 @@ const check = (ok, m) => {
   await pause(); // whom to play (VB-339): the suggestion
   await page.evaluate(() => {
     const { st, Sim } = window.__play;
-    Sim.advance(st, Sim.DAY * 30);
+    Sim.advance(st, Sim.DAY); // a day played: enough for a save to differ from the start (Kim, 19 Dec 2026: tests minimal)
   });
   const h1 = await hash();
   check(/pawn=\d+/.test(h1), 'no played pawn: ' + h1);
@@ -148,9 +149,9 @@ const check = (ok, m) => {
   await settle(1);
   await page.evaluate(() => {
     const { st, Sim } = window.__play;
-    Sim.advance(st, Sim.DAY * 100);
+    Sim.advance(st, Sim.DAY);
   });
-  await page.waitForTimeout(300); // a life card born of the hundred days lies over the overlay until dismissed (page/ui2life)
+  await page.waitForTimeout(300); // a life card born of the day lies over the overlay until dismissed (page/ui2life)
   await dismissLife(page);
   await page.click('#savesBody [data-save="3"]');
   await settle(2);
@@ -204,22 +205,18 @@ const check = (ok, m) => {
   await page.waitForTimeout(50);
   await hide();
   await until(async (a) => (await window.__play.listSaves()).find((x) => x.slot === 'auto').savedAt !== a, a1);
-  // 2b. The moving round's end writes the auto slot (VB-215): run from just before it, at the uncapped speed, and the slot is newer.
+  // 2b. The moving round's end writes the auto slot (VB-215): the clock set on the round's end and the step that crossed it handed to
+  // the page's autosave (page/saves autosaveRound), rather than a year played to reach it (Kim, 19 Dec 2026: tests construct their case)
   const a2 = await auto();
   const end = await page.evaluate(() => {
-    const { st, Sim, roundEnd } = window.__play,
-      e = roundEnd(Math.floor(st.t / Sim.YEAR));
-    return e > st.t ? e : roundEnd(Math.floor(st.t / Sim.YEAR) + 1);
+    const { st, Sim, roundEnd, autosaveRound } = window.__play,
+      y = Math.floor(st.t / Sim.YEAR),
+      e = roundEnd(y) > st.t ? roundEnd(y) : roundEnd(y + 1);
+    st.t = e;
+    autosaveRound(e - 0.1);
+    return e;
   });
-  await page.evaluate((e) => {
-    const { st, Sim } = window.__play;
-    Sim.advance(st, e - 0.5 - st.t);
-    window.__play.speed = Infinity;
-  }, end);
   await until(async (a) => (await window.__play.listSaves()).find((x) => x.slot === 'auto').savedAt !== a, a2);
-  await page.evaluate(() => {
-    window.__play.speed = 0;
-  });
   const tr = await page.evaluate(() => window.__play.st.t);
   check(tr >= end, 'the round autosave fell at ' + tr + ', the round ending at ' + end);
   const h3b = await hash();

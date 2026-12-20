@@ -3,7 +3,7 @@
 // thin list over the farmstead: a row for each good its head reckons (food, firewood, hay; Sim.supplyOutlook), each with a chip of the
 // seasons the store lasts, whose tap unfolds the reckoning under it and whose second tap folds it. The village's table of the old
 // interface has no place in the new one yet (its Village submode is not built).
-const { builtPage, setPace } = require('./lib/page');
+const { builtPage, setPace, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -29,6 +29,7 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    await routeAssets(page);
     await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())

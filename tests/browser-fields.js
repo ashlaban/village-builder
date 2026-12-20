@@ -3,7 +3,7 @@
 // crop (or fallow) and the work it is at, where it stands in its rotation and its next sowing, and, while a crop stands, the yield expected, whose chip unfolds the reckoning (tilth among its
 // factors once it is more than none); and the field sprites take the crop's texture (rye under snow in winter). The old card's rotation
 // buttons (VB-1146; their place now the ring's crops) and the ice's key beside the calendar have no place in the new interface yet and are not checked here.
-const { builtPage, setPace } = require('./lib/page');
+const { builtPage, setPace, dismissLife, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -31,6 +31,7 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    await routeAssets(page);
     await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())
@@ -140,7 +141,10 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
       await page.evaluate((i) => window.__fieldTest.open(i), t.mine);
       c = await panel();
       assert(c.yield, `a standing crop's expected yield: ${JSON.stringify(c.rows)}`);
-      await page.click('.u2-afield [data-k="yield"]');
+      await dismissLife(page); // a life-event card born of the months run on lies over the page (page/ui2life)
+      // the panel hangs from its tile in the world, and the months run on may leave the row past the window's edge on another
+      // machine's fonts: the click goes to the row itself
+      await page.locator('.u2-afield [data-k="yield"]').dispatchEvent('click');
       c = await panel();
       assert(/Tilth/.test(c.reckon) && /×1\.1\d/.test(c.reckon), `the reckoning has tilth: ${c.reckon}`);
     }
@@ -148,8 +152,15 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
     const look = await page.evaluate(async () => {
       const T = window.__fieldTest,
         st = T.st;
-      while (!['lakeBears', 'soundShut', 'soundBears'].includes(st.climate && st.climate.bands[0].state))
-        Sim.advance(st, 6);
+      // each tile has its own winter dates (sim/climate tileState): on until the ice bears somewhere on the map
+      const C = VB['sim/climate'],
+        iced = () =>
+          C.hasClimate(st) &&
+          st.climate.day >= 0 &&
+          Array.from({ length: st.w.N }, (_, i) => i).some((i) =>
+            ['lakeBears', 'soundShut', 'soundBears'].includes(C.tileState(st, i)),
+          );
+      for (let k = 0; k < 48 * 4 && !iced(); k++) Sim.advance(st, 6);
       const seen = [];
       for (let k = 0; k < 4; k++) seen.push(T.season());
       const sown = Math.floor(st.t / Sim.DAY) - 60;

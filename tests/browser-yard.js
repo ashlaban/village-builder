@@ -2,7 +2,7 @@
 // VB-1908, reworked by Kim's solo playtest (1 Dec): the Build mode in the new interface (solo, tiny, seed 7). Landed, the farm set to a
 // cottage: Build opens no sheet; the mode's settings show on the lower edge; a tap on the farmstead opens its construction ring with
 // what can be built there, each with its days of work at once; the first tap on the barn unfolds it, the second puts it in the plan.
-const { builtPage } = require('./lib/page');
+const { builtPage, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -29,6 +29,7 @@ assert(html.includes('window.__yardTest'), 'page hook exists');
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    await routeAssets(page);
     await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())

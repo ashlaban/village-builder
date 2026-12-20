@@ -8,7 +8,7 @@ const { playLine } = require('./lib/line.js');
 // the sources a command may carry: sim/commands' own list (a new source there needs nothing here)
 const SOURCES = new Set(require('../src/load.js')['sim/commands'].SOURCES);
 const diff = (a, b) => Object.keys({ ...a, ...b }).filter((k) => a[k] !== b[k]);
-const base = { scenario: 'populous', seed: 7, map: 'tiny', years: 3 },
+const base = { scenario: 'populous', seed: 7, map: 'tiny', years: 2 }, // a year played after the first save is enough to show a save changes nothing (Kim, 20 Dec 2026: minimal)
   window = { autoOffDay: 20, takeFrom: 60 };
 
 // 1. A played run, saved and loaded every year, plays as the unbroken one.
@@ -19,7 +19,7 @@ assert.deepStrictEqual(
   [],
   "a played run, saved and loaded every year, ends with the unbroken run's hashes",
 );
-assert.strictEqual(b.saves.n, 3);
+assert.strictEqual(b.saves.n, 2);
 assert.ok(a.report().pawns.length >= 1 && a.state.player, 'a pawn is played');
 
 // 2. The same with no player.
@@ -55,6 +55,6 @@ assert.ok(
   `only the dark sent it home: ${own}`,
 );
 console.log(
-  `line ok: ${a.report().pawns.length} pawn(s) played over 3 years; hashes equal when saved yearly (${Object.keys(a.hashes).length} keys), played and not; ` +
+  `line ok: ${a.report().pawns.length} pawn(s) played over 2 years; hashes equal when saved yearly (${Object.keys(a.hashes).length} keys), played and not; ` +
     `${a.jobs.took} jobs taken in the window, all by commands; commands by source ${JSON.stringify(Object.fromEntries(Object.entries(a.counts).map(([s, v]) => [s, Object.values(v).reduce((x, y) => x + y, 0)])))}`,
 );
