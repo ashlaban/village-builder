@@ -214,7 +214,7 @@ let tbG = null,
   tbLabels = null;
 function measureTileBasins(wd) {
   const C = VB['gen/climate'],
-    raw = C.rainfall(wd.elev, wd.CW, wd.CH, wd.wind),
+    raw = C.rawWet(wd),
     cells = { ...C.drain(wd.elev, wd.CW, wd.CH, raw), mean: C.landMean(raw, wd.elev) },
     { down, order, acc } = VB['gen/rivers'].tileDrain(wd, cells, wd.CW, wd.STEP),
     basin = new Int32Array(wd.N).fill(-1),
@@ -461,8 +461,11 @@ function rampFill(g, v, lo, hi, ramp, alpha) {
 // flow shows the seed's wind, and one before a shelter the arrows alone.
 // The Air pressure overlay: w.pressure, the pressure the land makes in the wind against the open wind, higher (red) where the air is
 // slowed in front of a hill, lower (blue) where it speeds over a crest or through a gap; each tile's label in pascal (100 Pa = 1 hPa).
-// The Rain overlay: the rain the wind leaves on the land (w.rain, 0 to 1). Air takes up water over the sea and drops it as the ground
-// rises, less where it falls (CLIMATE.lee), so the lee of the hills is dry: the rain shadow. Each land tile's label is its rain, 0 to 100.
+// The Rain overlay: the rain the wind leaves on the land (w.rain, mm a year), on one fixed linear scale (RAIN_SCALE; Kim, 20 Dec 2026), so
+// worlds compare. Air takes up water over the sea and drifts along the wind as
+// the land bends it in rainy weather (gen/climate rainFlow), dropping it as the ground rises and less where it falls (CLIMATE.lee), so
+// the lee of the hills is dry: the rain shadow. Each land tile's label is its rain in mm, to the nearest 10.
+const RAIN_SCALE = { lo: 400, hi: 1000, unit: 'mm', step: 10 };
 const RAIN_RAMP = [
   { at: 0, c: [191, 129, 45] },
   { at: 0.35, c: [246, 232, 195] },
@@ -479,8 +482,10 @@ const windFrom = ([ux, uy]) =>
   ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][
     Math.round((((Math.atan2(-ux, uy) * 180) / Math.PI + 360) % 360) / 45) % 8
   ];
-// One overlay of a tint per land tile (`v(i)` 0 to 1 on `ramp`, or none), with the wind's arrows over it or not, and a label 0 to 100.
-function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon) {
+// One overlay of a tint per land tile (`v(i)` 0 to 1 on `ramp`, or none), with the wind's arrows over it or not, and a label 0 to 100;
+// or, with `fixed` ({lo, hi, unit, step, mul}), on a fixed linear scale from lo to hi, labelled in its unit times `mul` (1 if none) to
+// the nearest `step`.
+function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon, fixed = null) {
   let g = null,
     ar = null,
     on = false,
@@ -502,13 +507,14 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon)
     // the ramp ends near the top of the land's values (its 98th percentile, rounded up to 0.05), so that a field that stays low, as the
     // wind shadow does on real heights (about 70% of land at 0), still shows its pattern; the label keeps the true value
     let hi = 1;
-    if (v) {
+    if (v && !fixed) {
       const xs = [];
       for (let i = 0; i < w.N; i++) if (!w.water[i]) xs.push(v[i]);
       xs.sort((a, b) => a - b);
       hi = Math.min(1, Math.max(0.05, Math.ceil((xs[Math.floor(0.98 * (xs.length - 1))] || 0) * 20) / 20));
     }
-    if (v) rampFill(g, (i) => (w.water[i] ? null : v[i]), 0, hi, ramp, WIND.alpha);
+    if (v)
+      rampFill(g, (i) => (w.water[i] ? null : v[i]), fixed ? fixed.lo : 0, fixed ? fixed.hi : hi, ramp, WIND.alpha);
     if (arrows) {
       const L = w.HW * 1.6,
         head = w.HW * 0.45;
@@ -531,12 +537,18 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon)
         }
       ar.stroke({ width: w.R * 0.16, color: 0x10283c, alpha: 0.75, cap: 'round', join: 'round' });
     }
+    // a key mark's value at t (0..1 along the ramp): the fixed scale's, in its unit, or the share of the ramp's top as 0 to 100
+    const keyValue = (t) => {
+      if (!fixed) return Math.round(100 * hi * t);
+      const x = Math.round((fixed.lo + (fixed.hi - fixed.lo) * t) * (fixed.mul || 1));
+      return fixed.unit ? `${x} ${fixed.unit}` : `${x}`;
+    };
     keyEl.innerHTML =
       `<h2 class="menu-label">${name}</h2><ul>` +
       (v
         ? [0, 0.25, 0.5, 0.75, 1]
             .map((t, k) =>
-              bandKeyRow('rock', toHex(rampColour(ramp, t)), `${words[k]} <b>${Math.round(100 * hi * t)}</b>`).replace(
+              bandKeyRow('rock', toHex(rampColour(ramp, t)), `${words[k]} <b>${keyValue(t)}</b>`).replace(
                 '<li>',
                 `<li data-word="${words[k]}">`,
               ),
@@ -558,7 +570,16 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon)
     },
     refresh() {
       const v = values();
-      if (on && labels && v) labels.lay((i) => (w.water[i] ? '' : String(Math.round(100 * v[i]))), id);
+      if (on && labels && v)
+        labels.lay(
+          (i) =>
+            w.water[i]
+              ? ''
+              : String(
+                  fixed ? Math.round((v[i] * (fixed.mul || 1)) / fixed.step) * fixed.step : Math.round(100 * v[i]),
+                ),
+          id,
+        );
     },
     reset() {
       of = null;
@@ -675,9 +696,38 @@ windLens(
   RAIN_RAMP,
   false,
   () =>
-    `Rain from the wind off the sea, from the ${windFrom(w.wind)}. The dry land in the lee of the hills is the rain shadow. Label: the tile\u2019s rain.`,
+    `Rain from the wind off the sea, from the ${windFrom(w.wind)}, in mm a year. ` +
+    'The dry land in the lee of the hills is the rain shadow. Label: the tile\u2019s rain in mm.',
   ['dry', 'light', 'moderate', 'wet', 'very wet'],
   'freshwater',
+  RAIN_SCALE,
+);
+
+// The Ground moisture overlay (Kim, 20 Dec 2026): w.hm, how wet the ground lies, 0 to 1 on one fixed scale: the local wetness of the slopes
+// the wind's rain meets, the valley floors and some noise (gen/climate moisture), dealt out so each biome keeps its share. What reads it:
+// a field loses fertility above WET.from (sim/crops), a wood is pine from COVER.forest, low land marsh above COVER.marshWet (gen/biomes).
+// Each land tile's label is its moisture, 0 to 100.
+const MOIST_RAMP = [
+  { at: 0, c: [166, 97, 26] },
+  { at: 0.35, c: [245, 235, 200] },
+  { at: 0.6, c: [128, 205, 193] },
+  { at: 0.8, c: [53, 151, 143] },
+  { at: 1, c: [8, 64, 129] },
+];
+windLens(
+  'edmoist',
+  'Ground moisture',
+  L.edmoist,
+  $('edmoistKey'),
+  'hm',
+  MOIST_RAMP,
+  false,
+  () =>
+    'How wet the ground lies: wet where slopes face the rain-bringing wind and on valley floors. ' +
+    'Fields lose yield above 45; woods are pine above 70; low land is marsh above 80. Label: the tile\u2019s moisture.',
+  ['dry', 'fresh', 'moist', 'wet', 'soaked'],
+  'freshwater',
+  { lo: 0, hi: 1, unit: '', step: 1, mul: 100 },
 );
 
 // ---- the temperature ----
