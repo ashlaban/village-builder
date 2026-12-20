@@ -34,7 +34,12 @@ import { csample } from '../world/grid.ts';
 // (height over the tile, sea at 0, over the distance) gives the line's shelter: 1 at `shelterNear` heights, falling with the log of the
 // distance to 0 at `shelterFar`; the tile's is the mean of the three lines. Heights read w.he 1 as `metres` (gen/water WATERTABLE), a
 // hex as `hexMetres` across (design, Units and scales). A windward slope, a crest or a shore open to the sea upwind has none. Static:
-// the relief only, as generated; trees, which change in play, are not in it.
+// the relief only; the generated woods are added after the cover is laid (woodShelter).
+// Woods (Kim, 20 Dec 2026: the generated woods shelter now, their clearing in play comes later): a wood is a windbreak `treeMetres` high
+// (spruce, pine and birch in Uppland stand some 15 to 25 m). Under its own trees the wind near the ground is a fraction of the open wind
+// (some 20 to 40% in a closed stand), so a wooded tile keeps `woodIn` of shelter. Downwind, the same windbreak rule as for a rise reads
+// the nearest wooded tile on the wind's line, from its near edge (half a hex short of its centre): 0.66 a hex off, 0.26 two hexes off,
+// 0.07 at three, none beyond. What the woods leave of the wind is multiplied into what the relief leaves (woodShelter).
 // Airflow (Kim, 16 Dec 2026): the prevailing wind over the relief, as a layer of air `layer` metres deep that enters from the wind's side and
 // leaves freely at every edge of the map. Ground takes room from it: where the free depth (layer less the ground) thins, the same air
 // moves faster; land as high as the layer stops it, and the air goes round. The flow is the least change to the even wind that keeps
@@ -107,6 +112,8 @@ const CLIMATE = {
   shelterFan: 0.26,
   shelterNear: 2,
   shelterFar: 30,
+  treeMetres: 15,
+  woodIn: 0.7,
   metres: 120,
   hexMetres: 150,
   layer: 150,
@@ -985,6 +992,46 @@ function winds(t: ClimateTiles & { STEP: number }, dir: number[], layer: number)
   return { flow, pressure, shelter: out };
 }
 
+// Shelter with the generated woods (see CLIMATE: Woods): `shelter` (the relief's, winds) for each land tile, with what the trees take from
+// the wind on top. t: the tiles' positions and neighbours (nb, 6 a tile, -1 off the map), the hex width; `wooded` whether a tile is wood;
+// `dir` the wind's [x, y]. The wind's line is walked tile by tile: each step to the neighbour nearest the next point a hex upwind.
+function woodShelter(
+  t: { N: number; nb: Int32Array; hx: Float32Array; hy: Float32Array; HW: number; land: number[] },
+  shelter: Float32Array,
+  wooded: (i: number) => boolean,
+  dir: number[],
+) {
+  const C = CLIMATE,
+    out = new Float32Array(shelter),
+    reach = Math.ceil((C.shelterFar * C.treeMetres) / C.hexMetres + 0.5),
+    leeAt = (d: number) => {
+      const heights = ((d - 0.5) * C.hexMetres) / C.treeMetres;
+      return Math.min(1, Math.max(0, Math.log(C.shelterFar / heights) / Math.log(C.shelterFar / C.shelterNear)));
+    };
+  for (const i of t.land) {
+    let lee = wooded(i) ? C.woodIn : 0;
+    for (let k = 1, at = i; k <= reach && at >= 0; k++) {
+      const px = t.hx[i] - dir[0] * k * t.HW,
+        py = t.hy[i] - dir[1] * k * t.HW;
+      let next = -1,
+        nd = Infinity;
+      for (let d = 0; d < 6; d++) {
+        const j = t.nb[at * 6 + d];
+        if (j < 0) continue;
+        const dd = (t.hx[j] - px) ** 2 + (t.hy[j] - py) ** 2;
+        if (dd < nd) ((nd = dd), (next = j));
+      }
+      at = next;
+      if (at >= 0 && wooded(at)) {
+        lee = Math.max(lee, leeAt(k));
+        break;
+      }
+    }
+    out[i] = 1 - (1 - shelter[i]) * (1 - lee);
+  }
+  return out;
+}
+
 // The climate of a world's tiles, for gen.js: t is {elev, CW, CH, csample, hx, hy, hm, N, land (its land tiles)} and rand a seeded source.
 // Rewrites hm on the land and returns {wind, rain, airLayer, flow, pressure, shelter}: the wind, each land tile's rain 0..1, and the
 // prevailing wind over the relief for an air layer t.layer metres deep (CLIMATE.layer when not given; see winds).
@@ -1036,5 +1083,6 @@ export {
   shelter,
   airflow,
   winds,
+  woodShelter,
   tiles,
 };

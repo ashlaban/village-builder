@@ -131,7 +131,7 @@ const tileMetres = (wd, i) => (wd.water[i] ? (wd.level ? wd.level[i] : 0) : Math
 // the row's latitude, the height and the open sea's hold; Kim, 16 and 19 Dec 2026).
 const tileTemps = (wd, i) => [wd.tJan[i], wd.tJul[i]];
 // The prevailing wind near the ground at tile i, in m/s (gen/climate winds): the open wind (CLIMATE.windSpeed) times the flow's speed over
-// the relief (w.flow, quicker over a crest or through a gap, slower before a hill) times what the lee of a rise leaves of it. The lee is
+// the relief (w.flow, quicker over a crest or through a gap, slower before a hill) times what the lee of a rise and the woods leave. The lee is
 // not kept apart: w.shelter is 1 - min(1, speed) (1 - lee), so on land the wind is the open wind (1 - shelter) max(1, speed); on water,
 // where there is no lee, the open wind times the speed. null for a world raised before there was a flow.
 function tileWind(wd, i) {
@@ -457,7 +457,7 @@ function rampFill(g, v, lo, hi, ramp, alpha) {
 // ---- the wind and the rain ----
 // The prevailing wind over the relief (w.flow, gen/climate airflow: the seed's wind, w.wind, bent and slowed or quickened by the land;
 // Kim, 16 Dec 2026) as arrows on a lattice of every WIND.every-th tile, as long as the wind is strong, over its wind shadow: w.shelter,
-// 0 in the full wind to 1 in the deep lee of the hills, each land tile labelled with it, 0 to 100. A world raised before there was a
+// 0 in the full wind to 1 in the deep lee of the hills and woods, each land tile labelled with it, 0 to 100. A world raised before there was a
 // flow shows the seed's wind, and one before a shelter the arrows alone.
 // The Air pressure overlay: w.pressure, the pressure the land makes in the wind against the open wind, higher (red) where the air is
 // slowed in front of a hill, lower (blue) where it speeds over a crest or through a gap; each tile's label in pascal (100 Pa = 1 hPa).
@@ -606,7 +606,8 @@ windLens(
           ? `, in an air layer ${w.airLayer} m deep: land that high stops it, and lower hills bend and quicken it`
           : '') +
         (w.airStability > 1 ? `; stability ${w.airStability}: the air would rather go round than climb` : '') +
-        '. Arrows: the wind, longer where it is stronger. 0 is the full wind, 100 the deep lee. Label: the tile\u2019s shelter.'
+        '. Woods break it in and up to three tiles behind them. Arrows: the wind, longer where it is stronger. 0 is the full wind, ' +
+        '100 the deep lee. Label: the tile\u2019s shelter.'
       : `The prevailing wind blows from the ${windFrom(w.wind)}. This land has no wind shadow reckoned yet.`,
   ['strong', 'fresh', 'light', 'sheltered', 'lee'],
   'wind',

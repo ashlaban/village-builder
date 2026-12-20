@@ -232,6 +232,29 @@ check(
   shE.every((v, k) => v >= 0 && v <= 1 && (ridge[k] > 0 || v === 0)),
   'shelter is out of 0..1, or on water',
 );
+// the generated woods (Kim, 20 Dec 2026): a row of tiles a hex apart, the wind to the east, a wood on tile 3; under the trees woodIn, behind
+// them the windbreak rule from the wood's near edge (0.66, 0.26, 0.07 at 1, 2, 3 hexes), none upwind or beyond; what is left multiplies
+{
+  const n = 10,
+    HW = 10,
+    nb = new Int32Array(6 * n).fill(-1),
+    hx = new Float32Array(n),
+    hy = new Float32Array(n),
+    base = new Float32Array(n);
+  for (let k = 0; k < n; k++) {
+    hx[k] = k * HW;
+    if (k + 1 < n) nb[6 * k] = k + 1;
+    if (k > 0) nb[6 * k + 3] = k - 1;
+  }
+  base[5] = 0.5;
+  const land = [...Array(n).keys()],
+    sh = C.woodShelter({ N: n, nb, hx, hy, HW, land }, base, (k) => k === 3, [1, 0]),
+    want = [0, 0, 0, C.CLIMATE.woodIn, 0.66, 1 - 0.5 * (1 - 0.26), 0.07, 0, 0, 0];
+  check(
+    want.every((v, k) => Math.abs(sh[k] - v) < 0.01),
+    `woods: shelter ${[...sh].map((v) => v.toFixed(2)).join(' ')}, wanted ${want.map((v) => v.toFixed(2)).join(' ')}`,
+  );
+}
 
 // 4. The airflow (Kim, 16 Dec 2026): a round hill in open sea, the wind to the east. In a layer lower than its top the air stops on it and
 // goes round, quicker past its flanks; in a deep layer it crosses, a little quicker on the crest. Pressure is higher in front of the hill
