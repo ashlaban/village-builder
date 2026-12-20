@@ -28,7 +28,7 @@ const world = (() => {
   return r.value;
 })();
 const fresh = () => {
-  const st = Sim.seed(world, 6, 'populous'); // seeded at 6 on the land of seed 1 (5 until marsh stood at any height, 20 Dec 2026; 1 until lakes stood at their own level, 20 Dec 2026)
+  const st = Sim.seed(world, 2, 'populous'); // seeded at 2 on the land of seed 1 (6 until rivers laid silt, 20 Dec 2026; 5 until marsh stood at any height, 20 Dec 2026; 1 until lakes stood at their own level, 20 Dec 2026)
   st.naturalDeaths = false;
   return st;
 };

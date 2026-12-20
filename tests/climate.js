@@ -117,25 +117,32 @@ let climbs = 0;
 for (const k of dr.order) if (dr.down[k] < 0) climbs++;
 check(dr.order.length === after.filter((v) => v > 0).length && !climbs, 'not every land cell drains to water');
 
-// 2b. Lakes (gen/climate pools): a bowl with no way out fills to its rim and is one lake, at its own level and with the ground left as it
-// was, low by the sea or high in the hills; a hollow of a few cells is no lake; the sea is not touched.
+// 2b. Lakes (gen/climate pools): a bowl with no way out fills to its rim and is one lake, at its own level, low by the sea or high in
+// the hills; a hollow of a few cells is no lake; the sea is not touched. Below the old shoreline (clayLine) the bowl's floor is clay:
+// water d metres deep stands d / (1 + d / clayDepth); above it the ground is left as it was.
+const bowl = (base, r) => {
+  const z = new Float32Array(60 * 60);
+  for (let y = 0; y < 60; y++)
+    for (let x = 0; x < 60; x++) {
+      const d = Math.hypot(x - 30, y - 30);
+      z[y * 60 + x] = d > 26 ? -0.1 : d < r ? base - 0.05 * (1 - d / r) : base + 0.02 + 0.001 * (26 - d);
+    }
+  return z;
+};
 {
-  const bowl = (base, r) => {
-    const z = new Float32Array(60 * 60);
-    for (let y = 0; y < 60; y++)
-      for (let x = 0; x < 60; x++) {
-        const d = Math.hypot(x - 30, y - 30);
-        z[y * 60 + x] = d > 26 ? -0.1 : d < r ? base - 0.05 * (1 - d / r) : base + 0.02 + 0.001 * (26 - d);
-      }
-    return z;
-  };
-  for (const base of [0.06, 0.4]) {
+  for (const [base, metres] of [
+    [0.06, 120],
+    [0.4, 350],
+  ]) {
     const z = bowl(base, 8),
       was = Float32Array.from(z),
-      p = C.pools(z, 60, 60),
+      p = C.pools(z, 60, 60, metres),
       mid = 30 * 60 + 30,
       cells = p.lake.filter((l) => l === 0).length,
-      rim = base + 0.02 + 0.001 * 18;
+      rim = base + 0.02 + 0.001 * 18,
+      clay = rim * metres < C.CLIMATE.clayLine,
+      d = (p.fill[mid] - was[mid]) * metres,
+      want = clay ? d / (1 + d / C.CLIMATE.clayDepth) : d;
     check(
       p.lakes === 1 && cells > 100 && p.lake[mid] === 0 && p.lake[30 * 60 + 45] < 0,
       `a bowl at ${base} is one lake (${p.lakes} lakes, ${cells} cells), its rim land`,
@@ -145,12 +152,39 @@ check(dr.order.length === after.filter((v) => v > 0).length && !climbs, 'not eve
       `the lake stands at its rim (${p.fill[mid].toFixed(3)} vs ${rim.toFixed(3)})`,
     );
     check(
-      z.every((v, k) => v === was[k]),
-      'the ground under a lake is dug',
+      Math.abs((p.fill[mid] - z[mid]) * metres - want) < 0.01 && z.every((v, k) => p.lake[k] === 0 || v === was[k]),
+      `a lake ${clay ? 'below' : 'above'} the old shoreline is ${((p.fill[mid] - z[mid]) * metres).toFixed(1)} m deep, not ${want.toFixed(1)}`,
     );
     check(p.sea[0] === 1 && p.lake[0] === -1, 'the sea is made a lake');
   }
   check(C.pools(bowl(0.06, 1.2), 60, 60).lakes === 0, 'a hollow of a few cells is made a lake');
+}
+// 2c. Rivers (gen/climate riverErode): a pass wears the slopes running into a lake and lays the load on its floor, never above the
+// surface; the lake's level (its outlet) does not rise; the same each run. The bowl's sides rise outwards but for a channel out.
+{
+  const z = bowl(0.4, 8);
+  for (let k = 0; k < z.length; k++) {
+    const x = (k % 60) - 30,
+      y = ((k / 60) | 0) - 30,
+      d = Math.hypot(x, y);
+    if (d > 8 && d <= 26 && !(x > 0 && Math.abs(y) <= 1)) z[k] = 0.42 + (0.3 * (d - 8)) / 18;
+  }
+  const was = Float32Array.from(z),
+    again = Float32Array.from(z),
+    before = C.pools(Float32Array.from(z), 60, 60, 350),
+    mid = 30 * 60 + 30;
+  C.riverErode(z, 60, 60, 350);
+  C.riverErode(again, 60, 60, 350);
+  const after = C.pools(Float32Array.from(z), 60, 60, 350),
+    worn = z.filter((v, k) => v < was[k] - 1e-6).length;
+  check(before.lake[mid] === 0, 'the test bowl holds no lake');
+  check(worn > 100, `a river pass wears ${worn} cells of the slopes`);
+  check(
+    z[mid] > was[mid] && z[mid] <= before.fill[mid],
+    `the lake floor is not raised by its load (${was[mid]} -> ${z[mid]})`,
+  );
+  check(after.fill[mid] <= before.fill[mid] + 1e-6, 'the river pass raises the lake surface');
+  check(same(z, again), 'the river pass differs between runs');
 }
 
 // 3. Moisture: the old values, in the order of wetness.

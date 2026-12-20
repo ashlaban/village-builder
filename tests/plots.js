@@ -14,7 +14,7 @@ const check = (ok, m) => {
 const { scenario } = require('./lib/probe.js');
 // A fresh heirs-scenario state with villager `a` (single, older), a married couple `b`, `c` and a plot started for `a`.
 function setup(newLand) {
-  const st = scenario('heirs', 7),
+  const st = scenario('heirs', 1), // 7 until rivers laid silt (20 Dec 2026)
     v = st.villages[0];
   const adults = st.pawns.filter(
     (p) =>

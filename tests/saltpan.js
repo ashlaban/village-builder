@@ -28,7 +28,7 @@ const check = (ok, m) => {
 };
 const { SALT } = S,
   { DEPOSIT, ENDLESS } = VB['world/geology'],
-  SEED = 7;
+  SEED = 5; // 7 until rivers laid silt (20 Dec 2026)
 
 // --- the kind, the good and the food
 const K = KINDS.boilsalt;

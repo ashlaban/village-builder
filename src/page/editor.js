@@ -131,6 +131,7 @@ function edRead() {
     lat: Number(edLat().value),
     water: 0,
     wind: 0,
+    river: 0,
   };
 }
 const edSame = (a, b) =>
@@ -155,7 +156,7 @@ const edSame = (a, b) =>
     'lat',
   ].every((k) => a[k] === b[k]);
 // the same land: the same parameters, and the same passes of erosion laid on it (the Terrain tool's Erosion)
-const edSameLand = (a, b) => edSame(a, b) && (a.water || 0) === (b.water || 0) && (a.wind || 0) === (b.wind || 0);
+const edSameLand = (a, b) => edSame(a, b) && ['water', 'wind', 'river'].every((k) => (a[k] || 0) === (b[k] || 0));
 // The latitudes a map of `rows` rows centred on `lat` runs between, north edge to south (world/climate degPerRow).
 function edLatSpan(lat, rows) {
   const half = (rows / 2) * VB['sim/climate'].CLIMATE.degPerRow;
@@ -323,7 +324,7 @@ function edRaise(again) {
         shape: p.shape || ED.shape,
         windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
         lat: typeof p.lat === 'number' ? p.lat : ED.lat,
-        erosion: { water: p.water || 0, wind: p.wind || 0 },
+        erosion: { water: p.water || 0, wind: p.wind || 0, river: p.river || 0 },
       };
       const wd = await drive(G.generate(p.seed, opt), (x) => {
         $('edBarFill').style.width = `${(x * 60).toFixed(1)}%`;
@@ -445,7 +446,7 @@ function edPlay() {
     rows: p.rows,
     landFrac: p.land / 100,
     regionRadius: p.region,
-    erosion: { water: p.water || 0, wind: p.wind || 0 },
+    erosion: { water: p.water || 0, wind: p.wind || 0, river: p.river || 0 },
     airLayer: p.air,
     stability: p.stab,
     ...edReliefOpt(p),
@@ -578,9 +579,10 @@ function edStep(back) {
   });
 }
 // ---- erosion ----
-// The Terrain tool's Erosion: a press lays one more pass of running water (gen/climate erode) or of the seed's wind (windErode) on the
-// relief, and the land is raised again from it, with what is painted and placed laid on it as it is after a game. The passes are of the
-// land's parameters (edit.p water, wind): Play raises the same, and Regenerate begins again with none.
+// The Terrain tool's Erosion: a press lays one more pass of running water (gen/climate erode), of the seed's wind (windErode) or of
+// the rivers carrying ground down and laying it in lakes and at their mouths (riverErode) on the relief, and the land is raised again
+// from it, with what is painted and placed laid on it as it is after a game. The passes are of the land's parameters (edit.p water,
+// wind, river): Play raises the same, and Regenerate begins again with none.
 function edErode(kind) {
   if (!edit || !edit.wd || edit.busy || !edit.p) return;
   if (edAt) edStroke(0, 0, null);
@@ -590,13 +592,15 @@ function edErode(kind) {
 function edErosionEcho() {
   const p = edit && edit.p,
     n = (k) => `${k} ${k === 1 ? 'pass' : 'passes'}`,
-    wa = (p && p.water) || 0,
-    wi = (p && p.wind) || 0;
-  $('edErosion').textContent =
-    wa + wi
-      ? [wa ? `Water: ${n(wa)}` : '', wi ? `Wind: ${n(wi)}` : ''].filter(Boolean).join(', ') + '.'
-      : 'Each press wears the land once more, and raises it again with what you painted and placed.';
-  for (const id of ['edWater', 'edWind']) $(id).toggleAttribute('disabled', !edit || edit.busy || !edit.wd);
+    done = [
+      ['Water', (p && p.water) || 0],
+      ['Wind', (p && p.wind) || 0],
+      ['River', (p && p.river) || 0],
+    ].filter(([, k]) => k);
+  $('edErosion').textContent = done.length
+    ? done.map(([name, k]) => `${name}: ${n(k)}`).join(', ') + '.'
+    : 'Each press wears the land once more, and raises it again with what you painted and placed.';
+  for (const id of ['edWater', 'edWind', 'edRiver']) $(id).toggleAttribute('disabled', !edit || edit.busy || !edit.wd);
 }
 // ---- the terrain brush ----
 // A brush lays a ground cover or a deposit on the land tiles under it, as the pointer is dragged over the map (page/input, mapBrush);
@@ -899,6 +903,7 @@ $('edPlay').addEventListener('click', () => edPlay());
 $('edUndo').addEventListener('click', () => edStep(true));
 $('edWater').addEventListener('click', () => edErode('water'));
 $('edWind').addEventListener('click', () => edErode('wind'));
+$('edRiver').addEventListener('click', () => edErode('river'));
 $('edRedo').addEventListener('click', () => edStep(false));
 $('landEdBack').addEventListener('click', () => openEditor());
 $('edTools').addEventListener('click', (e) => {
