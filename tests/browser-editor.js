@@ -530,7 +530,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   }
 
   // Placed by hand: Play waits for something placed; a village is laid at once about a tile, and a household near it joins it
-  // the land stands settled by a scenario (Founders when the editor first opens); Take all away leaves it empty, to place by hand
+  // the land stands settled by a scenario (Founders when the editor first opens); Remove all leaves it empty, to place by hand
   await page.click('#edTools [data-tool="settle"]');
   await unfold();
   if (!/Settled as/.test(await page.locator('#edPlaced').innerText())) fail('the land is not settled by a scenario');
@@ -774,7 +774,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#edUnplace');
   await page.waitForTimeout(400);
   if ((await placed()).farms !== 0 || !(await page.locator('#edPlay').isDisabled()))
-    fail('Take all away left something placed, or Play offered');
+    fail('Remove all left something placed, or Play offered');
 
   await browser.close();
   if (errors.length) {

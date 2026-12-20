@@ -523,7 +523,7 @@ edSettleEcho();
 // ---- a tapped tile's acts (Kim, 20 Dec 2026: select what is placed through the game's act ring) ----
 // With no tool held, a tap on a house, a field, a meadow, a green or a road placed opens the tile's panel above it (page/editor
 // edInfoMarks) and these acts on the ring round it, as a tile's acts in play: who lives in a house (a family, a young couple, no one,
-// a ruin), a person added to it, and Take away. On a scenario's land the first act turns what it laid into what is placed by hand.
+// a ruin), a person added to it, and Remove. On a scenario's land the first act turns what it laid into what is placed by hand.
 // What stands at tile i on the land shown: 'house', 'field', 'meadow', 'green', 'way' or null.
 function edWhatAt(i) {
   const sim = edit && edit.sim;
@@ -549,14 +549,14 @@ const ED_FILLS = [
   ['ruin', () => actIcon('ruin'), 'A ruin'],
 ];
 // The acts at tile i, as the ring's buttons (page/ui2place ringItem), laid as a tile's ring in play lays them: Add a person on the
-// right, Who lives here on the lower right, a group whose choices unfold on a hexagon twice as large near it, Take away on the left.
+// right, Who lives here on the lower right, a group whose choices unfold on a hexagon twice as large near it, Remove on the left.
 let edRingOpen = false; // Who lives here unfolded
 function edActRing(i) {
   if (!edit || edit.busy || !edit.wd || w !== edit.wd) return '';
   const what = edWhatAt(i);
   if (!what) return '';
   let h = ringItem(
-    act({ edact: 'take', tile: i }, actIcon('minus'), 'Take away', { say: 'Take this away' }),
+    act({ edact: 'take', tile: i }, actIcon('minus'), 'Remove', { say: 'Remove this' }),
     ringAt(180, 1),
   );
   if (what !== 'house') return h;
