@@ -3,7 +3,7 @@
 // the showcase island with its callouts inside the picture; pointing at an archetype lights its people and changes no element's size; each
 // scenario is raised from the start into whom to play; a game that is open is kept aside and comes back with Back; one column on a narrow
 // screen and no sideways scroll at 400 px. Runs in verify only.
-const { builtPage, mainMenu } = require('./lib/page');
+const { builtPage, mainMenu, routeAssets } = require('./lib/page');
 const { chromium } = require('playwright'),
   fs = require('fs'),
   path = require('path');
@@ -31,6 +31,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   );
   const html = builtPage();
   if (!html.includes(HOOK)) throw new Error('hook not found');
+  await routeAssets(page);
   await page.route('https://village.test/', (r) =>
     r.fulfill({
       contentType: 'text/html',

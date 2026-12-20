@@ -3,7 +3,7 @@
 // phone, map gestures, and the corners (the calendar, the pace, the menu, the modes, the plan and the lenses) inside the screen at
 // sizes from a small phone to a desk, with targets of 44 px, the main menu at the top right. The old interface's dock, sheets, action
 // bar and map bar are gone from it, and are not checked.
-const { builtPage, setPace, mainMenu } = require('./lib/page');
+const { builtPage, setPace, mainMenu, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -37,6 +37,7 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    await routeAssets(page);
     await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())

@@ -468,7 +468,7 @@ on('settlersRoofed', 'sim/sites', (st: State, d) => {
 // The move is tried (the Decision "Move to …" as into any plot, its prerequisites the provisions): when the roof's job ends, on the
 // leader's household's planning day, and each day while it waits (sim/moving). Short of it, the log says why once a season.
 function tryMove(st: State, s: StakedSite) {
-  if (!roofed(st, s) || !prune(st, s)) return;
+  if (!prune(st, s) || !roofed(st, s)) return;
   // the party moves by its leader's Decision "Move to …" (sim/moving; Kim, 8 Dec 2026): a leader not played takes it now,
   // a played one when the player does
   if (unplanned(st, s.leader)) return;
@@ -510,6 +510,12 @@ const stays = (st: State, id: number) => {
 // Site s's party without those who no longer stay, and their children under 18 with them; its leader gone, the next adult leads
 // (follow). Whether the site goes on.
 function prune(st: State, s: StakedSite) {
+  // its plan went with the household it was made in (a leader who joined another household, the old one dissolved and its plans
+  // dropped: populous small seed 7, day 237): the site is given up, as one nobody is left to lead
+  if (!findPlan(st, s)) {
+    end(st, s, 'its plan went with the household it was made in');
+    return false;
+  }
   if (s.party.all.every((id: number) => stays(st, id))) return true;
   const gone = new Set<number>(s.party.all.filter((id: number) => !stays(st, id)));
   for (const id of [...gone]) for (const c of childrenOf(st, id)) if (!ofAge(st, st.pawns[c])) gone.add(c);

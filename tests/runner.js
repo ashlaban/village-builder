@@ -67,6 +67,7 @@ const node = (code) => [process.execPath, '-e', code];
       'backlog-page.js',
       'design-page.js',
       'types-page-negative.js',
+      'perf.js', // measurements only; --engine runs in the night's bench job (Kim, 20 Dec 2026)
     ],
     PENDING = {}; // a test that fails, its repair task named: it gets its @suite line with the repair
   for (const f of fs.readdirSync(__dirname).filter((n) => n.endsWith('.js'))) {

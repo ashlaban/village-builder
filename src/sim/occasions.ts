@@ -184,6 +184,13 @@ function call(
 VB.counter('gatherMet', 'New contacts made at the gathering (sim/encounters, VB-296)');
 // A talk of two strangers on the green at a day of the gathering (VB-296) is a new contact for each, counted in o.fresh against the day's
 // cap (GATHERING.contacts; sim/encounters takes strangers out of the draw at the cap).
+// A farm's holder changes (a death, a retirement, an heir taking up the farm) while its ale evening is called or under way: the
+// evening stays the farm's, held now for its new holder.
+on('newHead', 'sim/occasions', (st: State, { household }) => {
+  const hh = st.households[household];
+  if (hh.farmstead === null || hh.holder === null || hh.holder === undefined) return;
+  for (const o of st.occasions) if (o.kind === 'ale' && o.farm === hh.farmstead) o.for = [hh.holder];
+});
 on('talked', 'sim/occasions', (st: State, e) => {
   const x = st.agents[e.a].occasion;
   if (!e.fresh || x === null || x !== st.agents[e.b].occasion) return;

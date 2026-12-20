@@ -4,7 +4,7 @@
 // shows that overlay alone, marks it pressed and folds the corner, Plain puts it away, and the corner's button folds it too; on a phone
 // it fits the screen with rows 44px high. No console error.
 // VB_SHOTS=DIR saves screenshots of the corner, shut and open, in the default and mural themes and on a phone (never into the repository).
-const { builtPage, setPace } = require('./lib/page');
+const { builtPage, setPace, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -36,6 +36,7 @@ async function open(browser, opts) {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
   });
+  await routeAssets(page);
   await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
   await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
     /pixi(\.min)?\.js/.test(r.request().url())

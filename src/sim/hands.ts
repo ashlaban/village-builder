@@ -495,6 +495,12 @@ function step(st: State) {
   }
   const over = hoursLeft(st) <= 0;
   for (const [id, e] of Object.entries(d.by)) {
+    // one who has joined the household it was lent to (married in, taken in) is no longer lent: its hours there are its own
+    // (Extended checks 19 Dec 2026: populous tiny seed 42, a pawn lent to the household it moved into)
+    if (st.pawns[+id].household === e[0]) {
+      delete d.by[+id];
+      continue;
+    }
     if (e[3]) continue;
     // the hours worked so far: those booked, and those of the block under way not yet reckoned (sim/work settles a block lazily)
     const a = st.agents[+id],

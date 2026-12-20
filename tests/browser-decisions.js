@@ -4,7 +4,7 @@
 // with its prerequisites as icons (met filled, unmet hollow, each a tap from its words), and Later folded; Decide takes it through the
 // verb `choose` (sim/decisions). Three test kinds, declared before the first seed, in place of the game's own (taken out of the registry,
 // so that the counts and the rows are the test's whatever the world offers).
-const { builtPage } = require('./lib/page');
+const { builtPage, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -53,6 +53,7 @@ assert(html.includes('window.__decTest'), 'page hook exists');
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    await routeAssets(page);
     await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())
