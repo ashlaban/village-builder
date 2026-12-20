@@ -75,7 +75,12 @@ const U2_LENS_GROUPS = [
   { k: 'about', name: 'Getting about', icon: () => ICON.walks, lenses: ['reach', 'wear'] },
   { k: 'grow', name: 'Growing', icon: () => goodIcon('grain'), lenses: ['edsoil', 'edwarmth', 'yields', 'grazing'] },
   { k: 'gather', name: 'Gathering', icon: () => goodIcon('gathered'), lenses: ['woodland', 'wildfood', 'ground'] },
-  { k: 'weather', name: 'Weather', icon: () => goodIcon('storm'), lenses: ['edtemp', 'edwinter', 'edwind', 'edrain', 'edcurrent'] },
+  {
+    k: 'weather',
+    name: 'Weather',
+    icon: () => goodIcon('storm'),
+    lenses: ['edtemp', 'edwinter', 'edwind', 'edrain', 'edcurrent'],
+  },
   {
     k: 'lie',
     name: 'Lie of the land',
