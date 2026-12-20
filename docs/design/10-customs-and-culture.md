@@ -41,6 +41,7 @@ Gender eligibility, number of heirs, timing of succession and claims on empty fa
 | Closest kin who may marry | Third cousins or further; second cousins or further; first cousins or further; uncle–niece or further (civil degree 8, 6, 4 or 3 and up; siblings never) | Second cousins or further | 0.12 |
 | Kin by marriage who may marry (`affinity`) | None within the fourth degree of affinity; none in the direct line (step-parent, parent-in-law); no bar | None in the direct line (Built) | 0.12 |
 | What the alderman is kept with (`keep`; VB-463) | Days of work; a share of the surplus; nothing (Inheritance, expansion and other bodies, The alderman's keep) | Days of work (Built) | 0.4 |
+| What the alderman holds (20 Dec, Kim) | Directly, the village as his holding; indirectly, the village as his sway (Land and ecology, The player's domain) | Indirectly (Proposed) | none until it acts in play |
 | Passage over standing hay (`passage`; VB-816) | Anyone may cross a meadow; a meadow in grass is crossed only along its ways (fields in crop are never crossed) | Anyone may cross (Built) | 0.5 |
 | Heir to their own parents' farm | Steps behind other relatives, so farms are not combined; keeps their place, so farms may be combined | Steps behind (Decided, Kim, 7 Dec) | 0.6 |
 | Who eats first when food is short | Equal shares; children first; those who work first | Equal shares (Decided, Kim, 7 Dec) | 0.5 |
