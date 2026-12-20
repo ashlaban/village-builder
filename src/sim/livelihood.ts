@@ -4,7 +4,7 @@
 // tools/carry.js beside what each year took, and by the household's panel.
 import type { Household, State } from '../types.ts';
 import { WORK, YEAR_DAYS } from './rules.ts';
-import { openGround as farmable } from './crops.ts';
+import { openGround as farmable, clearable } from './crops.ts';
 import { siteFetch } from './water.ts';
 import { workRate } from './roles.ts';
 import { AGES } from './ages.ts';
@@ -78,11 +78,20 @@ function carryOf(st: State, hh: Household): Carry | null {
   });
 }
 // What a free site h carries in play (a plot's site, the House sites overlay): sim/carry siteCarry over the land `free` allows (by
-// default: not in use), the fishing at its stocks now and the meadows it could make; its water `fetch` hours a day.
+// default: not in use), the fishing at its stocks now and the meadows it could make; its water `fetch` hours a day. A wood is read as
+// the ground it is once felled and grubbed (sim/crops clearable), as the generator's sites read it (sim/layout siteRank; Kim, 20 Dec).
 function siteCarried(st: State, h: number, free = (t: number) => !st.used.has(t), fetch?: number) {
-  return siteCarry(st.w, h, FIELD_REACH, free, fetch, meadowsOf(st, null, h), (j) => stock(st, j), {
-    meadow: MEADOW_MAX,
-  });
+  return siteCarry(
+    st.w,
+    h,
+    FIELD_REACH,
+    free,
+    fetch,
+    meadowsOf(st, null, h),
+    (j) => stock(st, j),
+    { meadow: MEADOW_MAX },
+    clearable,
+  );
 }
 
 // The meadows a free site h could make, as sim/carry options (a plot's site).

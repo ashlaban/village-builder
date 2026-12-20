@@ -44,6 +44,19 @@ assert(
   'a site that carries ranks above one that does not',
 );
 assert(K.carryRank({ ...site, perPerson: 10 }) > K.carryRank({ ...site, perPerson: 20 }), 'fewer hours rank higher');
+// a free wood is a site too, read as the ground it is once felled and grubbed (sim/crops clearable), as the generator reads it (Kim,
+// 20 Dec 2026: the House sites overlay scored no wood)
+{
+  const { VEG } = VB['world/terrain'],
+    w = st.w;
+  let t = 0;
+  while (t < w.N && !(C.siteCarried(st, t) && w.veg[t] !== VEG.WOOD)) t++;
+  const was = w.veg[t];
+  w.veg[t] = VEG.WOOD;
+  const s = C.siteCarried(st, t);
+  w.veg[t] = was;
+  assert(s && s.perPerson !== null, 'a free wood carries a household as a site');
+}
 const { adults, children } = K.CARRY.people;
 assert.strictEqual(site.people, adults + children, "a site is reckoned for CARRY's household");
 assert.strictEqual(JSON.stringify(st.households.map((h) => [h.members, h.goods])), before, 'reading changes nothing');
