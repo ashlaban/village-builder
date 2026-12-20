@@ -12,11 +12,14 @@ import { csample } from '../world/grid.ts';
 // a front is, so it climbs the hills (the calm `layer` below goes round them). Over water it takes up `evap` of what it lacks a cell.
 // Over land it drops `base` of its load a cell (a coarse cell is `cellMetres` across), times 1 + `gain` per metre climbed since the
 // last cell along its wind, on the relief smoothed over `rainReach` metres (a front's lift answers the hills, not each knoll); where
-// the ground falls (the lee) it drops less, down to 1 - `lee` of it: the rain shadow. `spread`: how sharply the load follows its wind's
-// own line. Where the land bends the wind, the walk is repeated (`rainPasses` at most) until no load moves by `rainSettle`.
+// the ground falls (the lee) it drops less, down to 1 - `lee` of it: the rain shadow. And it drops 1 + `heightGain` more a metre of
+// height above the sea (Kim, 20 Dec 2026: rain rises with height, as it does in Sweden by some 5 to 15% a 100 m: the
+// seeder-feeder rain on hilltops and the colder air), so high ground stays wet where it levels out, not only on its windward slope.
+// `spread`: how sharply the load follows its wind's own line. Where the land bends the wind, the walk is repeated (`rainPasses` at
+// most) until no load moves by `rainSettle`.
 // Rain is in mm a year (Kim, 20 Dec 2026): flat land fed by fresh sea air gets `coastMm`. Grounding: Sweden's mean ~515-585 mm a year,
 // the east coast less (Sweden, historical and statistical handbook, 1914); windward slopes of the South Swedish highlands up to ~1100
-// mm (SKB TR-02-03). Tuned so the land of seeds 1, 3, 7, 42 runs ~410 mm (q02) to ~850 mm (q98), median ~595; inland it dries ~12%
+// mm (SKB TR-02-03). The land of seeds 1, 3, 7, 42 runs ~425 mm (q02) to ~900 mm (q98), median ~605; inland it dries ~12%
 // over 40 km of flat land.
 // Local wetness (rawWet; Kim, 20 Dec 2026: kept apart from the rain in mm): how wet the ground is from the wind-driven rain on the slopes
 // it faces, at the scale of a tile, on a scale of its own: the same walk on the relief smoothed `wetSmooth` times (a few hundred metres),
@@ -46,7 +49,8 @@ import { csample } from '../world/grid.ts';
 // height keeps the open wind and only a change of depth turns or quickens it; but no faster than the flux over the depth itself, so a
 // ridge the air must still cross is no quicker than in neutral air.
 // The wind shadow (w.shelter) is then what the land takes from the open wind at a tile: the flow's speed, at most the open wind's, times
-// what the lee of a rise leaves (the windbreak rule above), from 1; a potential flow alone has no eddy behind a hill. Wind quicker than
+// what the lee of a rise leaves (the windbreak rule above), from 1; a potential flow alone has no eddy behind a hill. Ground as high as the layer
+// stands above the air that goes round and takes the open wind on top (Kim, 20 Dec 2026: summits are exposed): there only the lee counts. Wind quicker than
 // the open wind (a crest, a gap) is no shelter, and does not undo a lee.
 // Lakes: where a basin has no way down to the sea its water ponds to the level of its lowest rim. Land more than `pondDepth` under that
 // level, in a patch of `pondCells` cells or more, becomes lake (bed at -`pondBed`); a shallower or smaller hollow stays land, and so does
@@ -65,6 +69,7 @@ const CLIMATE = {
   evap: 0.03,
   base: 0.00015,
   gain: 0.4,
+  heightGain: 0.001,
   lee: 0.3,
   spread: 2,
   rainReach: 1500,
@@ -567,7 +572,10 @@ function rainPass(
       const up = (zs[k] - zu / w) * metres;
       r = local
         ? Math.min(h / w, (h / w) * (base + (up > 0 ? C.wetRise * up : 0)) * (up < 0 ? 1 - C.wetLee : 1))
-        : Math.min(h / w, (h / w) * base * Math.max(1 - C.lee, 1 + C.gain * up));
+        : Math.min(
+            h / w,
+            (h / w) * base * (1 + C.heightGain * Math.max(0, z[k]) * metres) * Math.max(1 - C.lee, 1 + C.gain * up),
+          );
       next = h / w - r;
     }
     moved = Math.max(moved, Math.abs(next - load[k]));
@@ -828,8 +836,14 @@ function winds(t: ClimateTiles & { STEP: number }, dir: number[], layer: number)
     flow[2 * i + 1] = fy;
     pressure[i] = csample(g, a.p, t.hx[i], t.hy[i]);
   }
-  for (const i of t.land)
-    out[i] = Math.max(0, 1 - Math.min(1, Math.hypot(flow[2 * i], flow[2 * i + 1])) * (1 - lee[i]));
+  // ground as high as the layer stands above the air that goes round: it takes the open wind on top (a summit is the windiest ground),
+  // less only what a higher rise upwind takes from it (the lee)
+  const metres = t.metres || CLIMATE.metres;
+  for (const i of t.land) {
+    const sp = Math.hypot(flow[2 * i], flow[2 * i + 1]),
+      top = t.csample(t.elev, t.hx[i], t.hy[i]) * metres >= layer;
+    out[i] = Math.max(0, 1 - Math.min(1, top ? Math.max(1, sp) : sp) * (1 - lee[i]));
+  }
   return { flow, pressure, shelter: out };
 }
 
