@@ -639,13 +639,14 @@ function edInfoMarks() {
     edInfo = -1;
     selectionPinned = false;
   }
-  if (edInfo < 0) return [];
+  if (edInfo < 0) return ((edRingOpen = false), []);
   const i = edInfo,
     key = `${i},${edUndos.length},${edRedos.length},${edit.p ? edit.p.seed : ''}`;
   if (edInfoMemo.key !== key || edInfoMemo.w !== w) {
     const title = VB['world/biomes'].BIOMES[w.biome[i]].name + (w.river && w.river[i] > 0 ? ' (river)' : '');
     edInfoMemo = { key, w, html: panelHTML({ title, body: placeList(i, null), words: '' }) };
   }
+  const ring = edActRing(i); // what is placed there, and what can be done with it (page/editplace)
   return [
     {
       id: `edinfo-${i}`,
@@ -654,6 +655,7 @@ function edInfoMarks() {
       anchor: { over: null, down: false },
       html: edInfoMemo.html,
     },
+    ...(ring ? [{ id: `edring-${i}`, tile: i, cls: 'u2-ring', html: ring }] : []),
   ];
 }
 function edPaintedEcho() {

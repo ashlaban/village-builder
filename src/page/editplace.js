@@ -520,3 +520,119 @@ $('edUnplace').addEventListener('click', () => {
 $('edGhostPlace').addEventListener('click', () => edGhostLay());
 $('edGhostCancel').addEventListener('click', () => edGhostDrop());
 edSettleEcho();
+// ---- a tapped tile's acts (Kim, 20 Dec 2026: select what is placed through the game's act ring) ----
+// With no tool held, a tap on a house, a field, a meadow, a green or a road placed opens the tile's panel above it (page/editor
+// edInfoMarks) and these acts on the ring round it, as a tile's acts in play: who lives in a house (a family, a young couple, no one,
+// a ruin), a person added to it, and Take away. On a scenario's land the first act turns what it laid into what is placed by hand.
+// What stands at tile i on the land shown: 'house', 'field', 'meadow', 'green', 'way' or null.
+function edWhatAt(i) {
+  const sim = edit && edit.sim;
+  if (sim) {
+    for (const f of sim.farmsteads) {
+      if (f.house === i) return 'house';
+      if (f.fields.some((x) => x.tile === i)) return 'field';
+      if (f.meadows.some((x) => x.tile === i)) return 'meadow';
+    }
+    if (sim.villages.some((v) => v.green && v.center === i)) return 'green';
+  }
+  return edit && edit.places.some((p) => p.way && p.way.includes(i)) ? 'way' : null;
+}
+// The place standing at tile i (its index in what is placed), or -1.
+const edPlaceOn = (i) =>
+  edit.places.findIndex((p) => (p.way ? p.way.includes(i) : p.pawn === undefined && edAnchors(p)[0] === i));
+// who lives in a house: its fill, icon and label (a family: a house lived in, with its door; a couple: two people)
+/** @type {[string, () => string, string][]} */
+const ED_FILLS = [
+  ['full', () => actIcon('home'), 'A family'],
+  ['couple', () => ICON.people, 'A couple'],
+  ['empty', () => actIcon('emptyfarm'), 'No one'],
+  ['ruin', () => actIcon('ruin'), 'A ruin'],
+];
+// The acts at tile i, as the ring's buttons (page/ui2place ringItem), laid as a tile's ring in play lays them: Add a person on the
+// right, Who lives here on the lower right, a group whose choices unfold on a hexagon twice as large near it, Take away on the left.
+let edRingOpen = false; // Who lives here unfolded
+function edActRing(i) {
+  if (!edit || edit.busy || !edit.wd || w !== edit.wd) return '';
+  const what = edWhatAt(i);
+  if (!what) return '';
+  let h = ringItem(
+    act({ edact: 'take', tile: i }, actIcon('minus'), 'Take away', { say: 'Take this away' }),
+    ringAt(180, 1),
+  );
+  if (what !== 'house') return h;
+  const k = edManual() ? edPlaceOn(i) : -1,
+    now = k >= 0 ? edit.places[k].fill || 'full' : null,
+    cur = ED_FILLS.find(([f]) => f === now);
+  h += ringItem(
+    act({ edact: 'pawn', tile: i }, actIcon('me'), 'Add a person', { say: 'Add a person to this house' }),
+    ringAt(0, 1),
+  );
+  h += ringItem(
+    act({ edact: 'who', tile: i }, (cur || ED_FILLS[0])[1](), 'Who lives', {
+      say: 'Who lives here',
+      aria: { expanded: String(edRingOpen) },
+    }),
+    ringAt(60, 1),
+    ` grp${edRingOpen ? ' on' : ''}`,
+  );
+  if (!edRingOpen) return h;
+  // the choices on the outline of a hexagon twice as large, nearest the group first, none up under the panel (as ringHTML's groups)
+  const spots = [0, 30, -30, 60, 90]
+    .map((d) => 60 + d)
+    .map((d) => ringAt(d, ((d % 60) + 60) % 60 === 0 ? 2 : 2 * Math.cos(Math.PI / 6)))
+    .filter(([, y]) => y > -0.3);
+  ED_FILLS.filter(([f]) => f !== now).forEach(([fill, icon, label], n) => {
+    if (spots[n])
+      h += ringItem(
+        act({ edact: 'fill', fill, tile: i }, icon(), label, { say: `Who lives here: ${label.toLowerCase()}` }),
+        spots[n],
+        ' sub',
+      );
+  });
+  return h;
+}
+// An act of the ring done: one step to undo, the land laid anew.
+async function edActDo(d) {
+  if (!edit || edit.busy) return;
+  const i = Number(d.tile);
+  if (d.edact === 'who') {
+    edRingOpen = !edRingOpen;
+    return;
+  }
+  edRingOpen = false;
+  if (d.edact === 'pawn') {
+    // the person's tool taken up, its sex, age and place to choose, then a tap on the house
+    edInfo = -1;
+    selectionPinned = false;
+    edOpenTool('settle');
+    edPlace = 'pawn';
+    edGhostDrop();
+    edFold = false;
+    edHoldBrush();
+    edSettleEcho();
+    return;
+  }
+  if (edit.scenario) {
+    edUnscenario(); // the scenario's land becomes what is placed, to change
+    await edRelay();
+  }
+  edBegin();
+  const k = edPlaceOn(i);
+  if (k >= 0 && d.edact === 'fill') edit.places[k] = { ...edit.places[k], fill: d.fill };
+  if (k >= 0 && d.edact === 'take') {
+    // a house goes with the people placed in it
+    edit.places = edit.places.filter((p, j) => j !== k && !(edit.places[k].farm !== undefined && p.pawn === i));
+    edInfo = -1;
+    selectionPinned = false;
+  }
+  await edRelay();
+  edCommit();
+  edNoRoom(null);
+}
+// on the document: the shell (page/ui2's u2) is made after this file
+document.addEventListener('click', (e) => {
+  const b = e.target instanceof Element ? e.target.closest('button[data-edact]') : null;
+  if (!(b instanceof HTMLElement) || !editorOpen()) return;
+  e.stopPropagation();
+  edActDo(b.dataset).then(() => u2Marks(edInfoMarks()));
+});
