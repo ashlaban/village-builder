@@ -114,8 +114,12 @@ function drawWater() {
           : k === n - 1
             ? 'None to walk to'
             : 'Further',
+    // the last two bands carry a short word on the key strip, not a sign (Kim, 20 Dec 2026)
+    word = (k) => (k === n - 1 ? ' data-word="none"' : k === n - 2 ? ' data-word="further"' : ''),
     row = (k) =>
-      tiles[k].length ? `<li><i class="rock" style="background:${hex6(colour(k))}"></i>${walkName(k)}</li>` : '',
+      tiles[k].length
+        ? `<li${word(k)}><i class="rock" style="background:${hex6(colour(k))}"></i>${walkName(k)}</li>`
+        : '',
     dot = (k) => {
       const d = Math.round(14 * WATER_DOT[k] * 2.4);
       return (
