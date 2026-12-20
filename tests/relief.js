@@ -111,6 +111,15 @@ check(
   highX(west) < highX(east) - 0.3,
   `tilt: high ground at x ${highX(west).toFixed(2)} (west), ${highX(east).toFixed(2)} (east)`,
 );
+// Steeper shores let the coast's belt rise higher, and its gaps keep the interiors draining rather than ponding into lakes
+const lakes = (w) => w.water.filter((v, i) => v && !w.ocean[i]).length / metres(w).length;
+const coast1 = world('provinces', undefined, { layout: 'coast' }),
+  coast3 = world('provinces', undefined, { layout: 'coast', steep: 3 });
+check(
+  above(coast3, 60) > above(coast1, 60),
+  `coast: ${(100 * above(coast1, 60)).toFixed(1)}% above 60 m, steep x3 ${(100 * above(coast3, 60)).toFixed(1)}%`,
+);
+check(lakes(coast3) < 0.05, `coast steep x3: lakes ${(100 * lakes(coast3)).toFixed(1)}% of the land`);
 const arch = world('provinces', undefined, { layout: 'arch' });
 check(
   arch.he.some((v, i) => v !== prov.he[i]),

@@ -29,15 +29,16 @@ const RELIEF = {
 // on the direction's side of the map, falling to the other; 'rift' a lowland valley `rift` wide through the middle along the
 // direction, high ground either side. Each island's own: 'inland' its interior, by the distance to the shore over the farthest any
 // land lies from it; 'coast' a belt along its shores, `coast.at` coarse cells (some 115 m each) inland and
-// `coast.width` wide, as far in as mountains may rise from the sea no steeper than RELIEF.slope (so mostly uplands; a belt further in
-// walls in the interior and ponds it into many lakes). 'scattered': no pull, but the ranking noise `scattered` times finer, so many
-// small massifs. The direction is a compass bearing the options give (ReliefShape dir), else the seed's own.
+// `coast.width` wide, as far in as mountains may rise from the sea no steeper than RELIEF.slope (so mostly uplands unless
+// the shores are let rise more steeply, ReliefShape steep), broken where a noise `gaps` cycles over the map's height falls below 0, so
+// the interiors drain to the sea through the gaps rather than pond behind an unbroken wall into lakes. 'scattered': no pull, but the
+// ranking noise `scattered` times finer, so many small massifs. The direction is a compass bearing the options give (ReliefShape dir), else the seed's own.
 const LAYOUT = {
   pull: 2.5,
   arch: { radius: 0.9, width: 0.12 },
   spine: 0.12,
   rift: 0.1,
-  coast: { at: 4, width: 2 },
+  coast: { at: 4, width: 2, gaps: 6 },
   scattered: 3,
 };
 type Layout = 'normal' | 'core' | 'rim' | 'arch' | 'spine' | 'tilt' | 'rift' | 'inland' | 'coast' | 'scattered';
@@ -45,9 +46,10 @@ const LAYOUTS: Layout[] = ['normal', 'core', 'rim', 'arch', 'spine', 'tilt', 'ri
 // the layouts that go by a direction (LAYOUT)
 const DIRECTED: Layout[] = ['arch', 'spine', 'tilt', 'rift'];
 // the shape of a world's relief the options may ask for: the provinces' shares (plains, uplands, mountains; RELIEF.share when not
-// given), where the mountains form (LAYOUT) and the direction of a directed layout, in compass degrees (0 north, 90 east; the seed's
-// own when not given)
-type ReliefShape = { share?: number[]; layout?: Layout; dir?: number };
+// given), where the mountains form (LAYOUT), the direction of a directed layout, in compass degrees (0 north, 90 east; the seed's
+// own when not given), and how much more steeply than RELIEF.slope uplands and mountains may rise from the sea (1, the default, as
+// RELIEF.slope; plains keep their flat shores)
+type ReliefShape = { share?: number[]; layout?: Layout; dir?: number; steep?: number };
 // The shares asked for, made whole: none below 0, uplands and mountains together at most the land, plains the rest.
 function sharesOf(share?: number[]) {
   if (!share) return RELIEF.share;
@@ -56,8 +58,9 @@ function sharesOf(share?: number[]) {
   return [1 - u - m, u, m];
 }
 // Where a cell lies for a layout's pull: its map position u, v (map heights; the map is `wide` map heights across), e the direction
-// as a unit vector on the map (v grows southward), d its distance to the shore in coarse cells and dMax the farthest any land lies.
-type Where = { u: number; v: number; wide: number; e: number[]; d: number; dMax: number };
+// as a unit vector on the map (v grows southward), d its distance to the shore in coarse cells and dMax the farthest any land lies;
+// gap: a noise of -1 to 1 that breaks the coast's belt (LAYOUT coast gaps).
+type Where = { u: number; v: number; wide: number; e: number[]; d: number; dMax: number; gap: number };
 // The pull field of a layout at a cell (Where), 0 to 1.
 function pullOf(layout: Layout, at: Where) {
   const { u, v, wide, e } = at,
@@ -85,7 +88,7 @@ function pullOf(layout: Layout, at: Where) {
     case 'inland':
       return at.dMax > 0 ? at.d / at.dMax : 0;
     case 'coast':
-      return bell(at.d - LAYOUT.coast.at, LAYOUT.coast.width);
+      return bell(at.d - LAYOUT.coast.at, LAYOUT.coast.width) * smooth(-0.15, 0.15, at.gap);
   }
   return 0;
 }
@@ -142,6 +145,28 @@ function provinceRank(
   return { land, rank };
 }
 
+// The pull of the layout shape asks for at land cell k (map position u, v) and the scale of the ranking noise (LAYOUT). D: each
+// cell's distance to the shore (shoreDistance). Its noises are drawn apart from the provinces', so a world asked for no layout is raised
+// as before.
+function layoutPull(
+  z: Float32Array,
+  g: { CW: number; STEP: number; S: number },
+  seed: number,
+  shape: ReliefShape,
+  D: Float32Array,
+) {
+  const ng = makeSimplex(mulberry32(seed ^ 0x6a95)),
+    bearing = typeof shape.dir === 'number' ? shape.dir : mulberry32(seed ^ 0xa7c4)() * 360,
+    e = [Math.sin((bearing * Math.PI) / 180), -Math.cos((bearing * Math.PI) / 180)],
+    layout = shape.layout || 'normal',
+    wide = (g.CW * g.STEP) / g.S,
+    dMax = D.reduce((m, d, k) => (z[k] > 0 && d > m ? d : m), 0),
+    gaps = LAYOUT.coast.gaps,
+    pull = (k: number, u: number, v: number) =>
+      pullOf(layout, { u, v, wide, e, d: D[k], dMax, gap: layout === 'coast' ? fbm(ng, u * gaps, v * gaps, 2) : 0 });
+  return { pull, scale: layout === 'scattered' ? RELIEF.scale * LAYOUT.scattered : RELIEF.scale };
+}
+
 // Rewrites the land of z (the coarse relief, CW by CH cells STEP map units apart, land above 0) with the provinces' heights, in w.he
 // units (RELIEF.metres to 1); the sea is left as it is. S: the map's height in map units; HW: a hex's width (150 m); seed: the world's;
 // shape: the shares and layout asked for (ReliefShape).
@@ -157,11 +182,6 @@ function provinces(
     np = makeSimplex(rand),
     nd = makeSimplex(rand),
     nr = makeSimplex(rand),
-    // drawn after the noises, so a world asked for no layout is raised as before
-    bearing = typeof shape.dir === 'number' ? shape.dir : mulberry32(seed ^ 0xa7c4)() * 360,
-    e = [Math.sin((bearing * Math.PI) / 180), -Math.cos((bearing * Math.PI) / 180)],
-    layout = shape.layout || 'normal',
-    wide = (CW * g.STEP) / g.S,
     share = sharesOf(shape.share),
     // no blend at a border with no land on one side of it, so a province asked for none is not blended in
     bl1 = share[0] > 0 && share[0] < 1 ? R.blend : 0,
@@ -169,21 +189,14 @@ function provinces(
     cellM = (g.STEP / g.HW) * 150,
     uv = (k: number) => [((k % CW) * g.STEP) / g.S, (((k / CW) | 0) * g.STEP) / g.S],
     D = shoreDistance(z, CW, CH),
-    dMax = D.reduce((m, d, k) => (z[k] > 0 && d > m ? d : m), 0),
-    { land, rank } = provinceRank(
-      z,
-      CW,
-      CH,
-      uv,
-      np,
-      (k, u, v) => pullOf(layout, { u, v, wide, e, d: D[k], dMax }),
-      layout === 'scattered' ? R.scale * LAYOUT.scattered : R.scale,
-    ),
+    { pull, scale } = layoutPull(z, g, seed, shape, D),
+    { land, rank } = provinceRank(z, CW, CH, uv, np, pull, scale),
     t1 = share[0],
     t2 = share[0] + share[1],
     step = (t: number, bl: number, q: number) =>
       bl > 0 ? smooth(t - bl, t + bl, q) : t <= 0 || (t < 1 && q >= t) ? 1 : 0,
-    span = (r: number[], f: number) => r[0] + (r[1] - r[0]) * f;
+    span = (r: number[], f: number) => r[0] + (r[1] - r[0]) * f,
+    relax = Math.max(1, shape.steep || 1);
   for (const k of land) {
     const [u, v] = uv(k),
       q = rank[k],
@@ -198,7 +211,7 @@ function provinces(
         span(R.plains, fP * fP) * (1 - a) +
         span(R.uplands, 0.45 * wU + 0.55 * fU) * (a - b) +
         span(R.mountains, Math.min(1, 0.45 * Math.sqrt(wM) + 0.75 * fM)) * b,
-      steep = R.slope[0] * (1 - a) + R.slope[1] * (a - b) + R.slope[2] * b;
+      steep = R.slope[0] * (1 - a) + (R.slope[1] * (a - b) + R.slope[2] * b) * relax;
     z[k] = Math.min(h, 1 + D[k] * cellM * steep) / R.metres;
   }
 }

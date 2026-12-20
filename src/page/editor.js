@@ -16,6 +16,7 @@ const ED = {
   up: Math.round(100 * VB['gen/relief'].RELIEF.share[1]),
   layout: 'normal',
   layDir: '',
+  steep: 1,
   shape: 'rect',
   windFrom: '',
   lat: VB['sim/climate'].CLIMATE.worlds.middle,
@@ -64,6 +65,8 @@ const edUp = () => /** @type {HTMLInputElement} */ ($('edUp'));
 const edLayout = () => /** @type {HTMLSelectElement} */ ($('edLayout'));
 // the direction of a directed layout (gen/relief DIRECTED): '' for the seed's own, else a compass bearing
 const edLayDir = () => /** @type {HTMLSelectElement} */ ($('edLayDir'));
+// the Shore steepness slider: how many times RELIEF.slope uplands and mountains may rise from the sea (gen/relief ReliefShape steep)
+const edSteep = () => /** @type {HTMLInputElement} */ ($('edSteep'));
 // The relief options of G.generate for parameters p (gen.ts GenOptions heightModel, relief).
 const edReliefOpt = (p) => ({
   heightModel: p.height,
@@ -71,6 +74,7 @@ const edReliefOpt = (p) => ({
     share: [0, (p.up ?? ED.up) / 100, (p.mount ?? ED.mount) / 100],
     layout: p.layout || ED.layout,
     dir: p.layDir ? Number(p.layDir) : undefined,
+    steep: p.steep ?? ED.steep,
   },
 });
 // the map's outline: 'rect' or 'hex', a hexagon holding the same land (world/grid hexGrid)
@@ -99,6 +103,7 @@ function edFill(p) {
   edUp().value = String(p.up ?? ED.up);
   edLayout().value = p.layout || ED.layout;
   edLayDir().value = p.layDir || ED.layDir;
+  edSteep().value = String(p.steep ?? ED.steep);
   edShape().value = p.shape || ED.shape;
   edWindFrom().value = p.windFrom || '';
   edLat().value = String(typeof p.lat === 'number' ? p.lat : ED.lat);
@@ -120,6 +125,7 @@ function edRead() {
     up: Number(edUp().value),
     layout: edLayout().value,
     layDir: edLayDir().value,
+    steep: Number(edSteep().value),
     shape: edShape().value,
     windFrom: edWindFrom().value,
     lat: Number(edLat().value),
@@ -144,6 +150,7 @@ const edSame = (a, b) =>
     'up',
     'layout',
     'layDir',
+    'steep',
     'windFrom',
     'lat',
   ].every((k) => a[k] === b[k]);
@@ -161,6 +168,7 @@ function edProvEcho() {
   if (Number(edUp().value) !== u) edUp().value = String(u);
   $('edMountOut').textContent = `${m}%`;
   $('edUpOut').textContent = `${u}%`;
+  $('edSteepOut').textContent = `×${edSteep().value}`;
   $('edProvNote').textContent = `plains ${100 - m - u}%, uplands ${u}%, mountains ${m}% of the land`;
   $('edProv').hidden = edHeight().value !== 'provinces';
   $('edLayDirRow').hidden = !VB['gen/relief'].DIRECTED.includes(edLayout().value);
@@ -411,6 +419,7 @@ function openEditor(msg) {
         up: ED.up,
         layout: ED.layout,
         layDir: ED.layDir,
+        steep: ED.steep,
         shape: ED.shape,
         windFrom: ED.windFrom,
         lat: ED.lat,
@@ -872,6 +881,7 @@ $('edReset').addEventListener('click', () => {
     up: ED.up,
     layout: ED.layout,
     layDir: ED.layDir,
+    steep: ED.steep,
     shape: ED.shape,
     windFrom: ED.windFrom,
     lat: ED.lat,
