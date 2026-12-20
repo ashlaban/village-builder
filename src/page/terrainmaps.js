@@ -1,4 +1,4 @@
-// @sys page/terrainmaps: terrain overlays the rules read but no other overlay showed (Kim, 20 Dec 2026): Growing warmth, Soil
+// @sys page/terrainmaps: terrain overlays the rules read but no other overlay showed (Kim, 20 Dec 2026): Growing warmth, Soil, Winter
 // ---- growing warmth ----
 // Each land tile's growing degree-days of its normal year (w.gdd, world/climate: the degrees above 5 °C summed over the real days of the
 // year; its latitude, its height and the open sea). Crop yields are proportional to it (sim/crops warmthOf; Kim, 19 Dec 2026), and a
@@ -206,4 +206,141 @@ registerOverlay({
   reset: resetSoil,
   layer: L.edsoil,
   keyEl: $('edsoilKey'),
+});
+
+// ---- winter ----
+// What a normal winter (warmth 0) does to each tile, by its own dates (sim/climate tileDates: its curve, and for the sea its depth, the
+// wind and the open water the wind runs over; Kim, 19 Dec 2026). The land is tinted by how many days snow lies (frost to thaw), in
+// regions of whole game weeks; the water by what its ice does: a lake's ice bears, the sea's ice bears, the sea shuts to boats but its
+// ice never bears, or it stays open (left untinted). Each region is named once, as on the Biomes overlay (Kim, 20 Dec 2026: "with
+// regions labelled"). Each tile's label is its days of it: snow lying, ice bearing, or shut to boats, with the winter icon. A run's own
+// winter is milder or harder than the normal one (sim/weather's warmth); the overlay shows the normal, what people expect.
+const WINTER_WATER = {
+  // kind: [name, colour]
+  1: ['Shuts to boats', 0x9ecae1],
+  2: ['Sea ice bears', 0x3182bd],
+  3: ['Lake ice bears', 0x1b9e77],
+};
+const WINTER_LAND_RAMP = [
+  { at: 0, c: [255, 237, 160] },
+  { at: 0.33, c: [161, 217, 155] },
+  { at: 0.66, c: [107, 174, 214] },
+  { at: 1, c: [84, 39, 143] },
+];
+const WINTER = { alpha: 0.7, week: 4, landKind: 100 };
+let wnG = null,
+  wnOn = false,
+  wnFor = null,
+  wnDays = null,
+  wnPatches = [],
+  wnLabels = null;
+// Each tile's winter: [kind, days] (kind 0 open water or no winter; WINTER_WATER's on the water; on land, landKind plus its whole game
+// weeks of snow, or landKind with no snow), from the normal winter's dates.
+function winterKinds(wd) {
+  const Cl = VB['sim/climate'],
+    td = Cl.tileDates(wd, 0),
+    D = (x) => Cl.DATES.indexOf(x),
+    NO = 255,
+    kind = new Int16Array(wd.N),
+    days = new Uint8Array(wd.N);
+  for (let i = 0; i < wd.N; i++) {
+    const at = (x) => td.dates[6 * i + D(x)],
+      span = (a, b) => (at(a) === NO ? 0 : Math.max(0, (at(b) === NO ? 48 : at(b)) - at(a)));
+    if (!wd.water[i]) {
+      days[i] = span('frost', 'thaw');
+      kind[i] = WINTER.landKind + Math.round(days[i] / WINTER.week);
+    } else if (!wd.ocean[i]) {
+      days[i] = span('lakeBears', 'thaw');
+      kind[i] = days[i] ? 3 : 0;
+    } else if (at('soundBears') !== NO) ((days[i] = span('soundBears', 'thaw')), (kind[i] = 2));
+    else if (at('soundShut') !== NO) ((days[i] = span('soundShut', 'open')), (kind[i] = 1));
+  }
+  return { kind, days };
+}
+const winterName = (k) =>
+  k >= WINTER.landKind
+    ? k === WINTER.landKind
+      ? 'No snow'
+      : `Snow ${k - WINTER.landKind} week${k - WINTER.landKind > 1 ? 's' : ''}`
+    : WINTER_WATER[k][0];
+function drawWinter() {
+  if (!w || wnFor === w) return;
+  wnFor = w;
+  if (!wnG) {
+    wnG = new PIXI.Graphics();
+    L.edwinter.addChild(wnG);
+    wnLabels = tileLabels(L.edwinter);
+  }
+  wnG.clear();
+  for (const p of wnPatches) p.t.destroy();
+  const { kind, days } = winterKinds(w);
+  wnDays = days;
+  const n = new Map();
+  for (let i = 0; i < w.N; i++) if (kind[i]) n.set(kind[i], (n.get(kind[i]) || 0) + 1);
+  const weeks = [...n.keys()].filter((k) => k >= WINTER.landKind).map((k) => k - WINTER.landKind),
+    few = Math.min(...weeks),
+    span = Math.max(1, Math.max(...weeks) - few),
+    // the land's ramp spans the weeks of snow this map has, so that its regions stand apart
+    colour = (k) =>
+      k >= WINTER.landKind
+        ? toHex(rampColour(WINTER_LAND_RAMP, (k - WINTER.landKind - few) / span))
+        : WINTER_WATER[k][1],
+    order = [...n.keys()].sort((a, b) => b - a);
+  for (const k of order) {
+    for (let i = 0; i < w.N; i++) if (kind[i] === k) wnG.poly(hexPoly(i));
+    wnG.fill({ color: colour(k), alpha: WINTER.alpha });
+  }
+  wnPatches = patchLabels(
+    L.edwinter,
+    tilePatches(w, (i) => (kind[i] ? kind[i] : -1)),
+    winterName,
+  );
+  $('edwinterKey').innerHTML =
+    '<h2 class="menu-label">A normal winter</h2><ul>' +
+    order
+      .map((k) =>
+        bandKeyRow(
+          'rock',
+          colour(k),
+          `${winterName(k)} <b>${n.get(k)} tiles</b>`,
+          k > WINTER.landKind ? `${k - WINTER.landKind} wk snow` : winterName(k).toLowerCase(),
+        ),
+      )
+      .join('') +
+    '</ul><p>What an ordinary winter does to each tile; a hard winter freezes more, a mild one less. ' +
+    'Label: the days snow lies, ice bears, or the sea is shut to boats.</p>';
+}
+function setWinter(on) {
+  wnOn = on;
+  L.edwinter.visible = on;
+  if (on) drawWinter();
+  else if (wnLabels) wnLabels.clear();
+}
+function refreshWinter() {
+  if (!wnOn) return;
+  refreshPatchLabels(wnPatches);
+  // no number on a tile that carries its region's name
+  const named = new Set(wnPatches.filter((p) => p.t.visible).map((p) => p.at));
+  if (wnLabels && wnDays)
+    wnLabels.lay((i) => (wnDays[i] && !named.has(i) ? [`${wnDays[i]}`, { season: 3 }] : ''), `w${named.size}`);
+}
+function resetWinter() {
+  wnFor = null;
+  wnDays = null;
+  if (wnG) wnG.clear();
+  for (const p of wnPatches) p.t.destroy();
+  wnPatches = [];
+  if (wnLabels) wnLabels.clear();
+  if (wnOn) drawWinter();
+}
+registerOverlay({
+  id: 'edwinter',
+  name: 'Winter',
+  icon: 'temp',
+  group: 'nature',
+  set: setWinter,
+  refresh: refreshWinter,
+  reset: resetWinter,
+  layer: L.edwinter,
+  keyEl: $('edwinterKey'),
 });
