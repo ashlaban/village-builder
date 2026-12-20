@@ -75,8 +75,16 @@ function greenAt(w: World, gen: Gen, tile: number) {
   return true;
 }
 // A field on this very tile: of the farm whose house is nearest, within HAND_REACH steps. False where the tile cannot be a field (not
-// farmable, taken, a yard) or no farm is near enough.
-function fieldAt(w: World, gen: Gen, tile: number) {
+// farmable, taken, a yard) or no farm is near enough. of: the house of the farm it is painted for in the editor (Kim, 20 Dec 2026: few
+// hard limits), whose field it is however far, on any farmable tile not taken; -1 for the nearest.
+function fieldAt(w: World, gen: Gen, tile: number, of = -1) {
+  if (of >= 0) {
+    const g = gen.farmsteads.find((x) => x.house === of);
+    if (!g || !clearable(w, tile) || gen.used.has(tile)) return false;
+    fieldOn(w, gen.used, g, tile);
+    gen.fieldsAt.add(tile);
+    return true;
+  }
   if (!clearable(w, tile) || gen.used.has(tile) || gen.yards.has(tile)) return false;
   let f = null,
     fd = HAND_REACH + 1;
