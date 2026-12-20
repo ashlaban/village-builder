@@ -395,6 +395,8 @@ export interface World {
   water: Uint8Array;
   /** @state src/gen.ts:364 */
   ocean: Uint8Array;
+  /** @state src/gen.ts */
+  level?: Float32Array;
   /** @state src/gen.ts:366 */
   hrnd: Float32Array;
   /** @state src/sim/entrances.ts:13 */

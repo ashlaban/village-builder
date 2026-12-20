@@ -117,7 +117,8 @@ let climbs = 0;
 for (const k of dr.order) if (dr.down[k] < 0) climbs++;
 check(dr.order.length === after.filter((v) => v > 0).length && !climbs, 'not every land cell drains to water');
 
-// 2b. Lakes: a low bowl with no way out ponds; the same bowl high in the hills, and a hollow of a few cells, stay land; the sea is not touched.
+// 2b. Lakes (gen/climate pools): a bowl with no way out fills to its rim and is one lake, at its own level and with the ground left as it
+// was, low by the sea or high in the hills; a hollow of a few cells is no lake; the sea is not touched.
 {
   const bowl = (base, r) => {
     const z = new Float32Array(60 * 60);
@@ -128,18 +129,28 @@ check(dr.order.length === after.filter((v) => v > 0).length && !climbs, 'not eve
       }
     return z;
   };
-  const low = bowl(0.06, 8),
-    high = bowl(0.4, 8),
-    small = bowl(0.06, 2),
-    seaBefore = low.filter((v) => v <= 0).length;
-  const made = C.pond(low, 60, 60);
-  check(
-    made > 100 && low[30 * 60 + 30] < 0 && low[30 * 60 + 45] > 0,
-    `a low bowl ponds (${made} cells), its rim stays land`,
-  );
-  check(low.filter((v) => v <= 0).length === seaBefore + made, 'ponding touches the sea');
-  check(C.pond(high, 60, 60) === 0, 'a bowl high in the hills is made a lake');
-  check(C.pond(small, 60, 60) === 0, 'a hollow of a few cells is made a lake');
+  for (const base of [0.06, 0.4]) {
+    const z = bowl(base, 8),
+      was = Float32Array.from(z),
+      p = C.pools(z, 60, 60),
+      mid = 30 * 60 + 30,
+      cells = p.lake.filter((l) => l === 0).length,
+      rim = base + 0.02 + 0.001 * 18;
+    check(
+      p.lakes === 1 && cells > 100 && p.lake[mid] === 0 && p.lake[30 * 60 + 45] < 0,
+      `a bowl at ${base} is one lake (${p.lakes} lakes, ${cells} cells), its rim land`,
+    );
+    check(
+      Math.abs(p.fill[mid] - rim) < 0.002,
+      `the lake stands at its rim (${p.fill[mid].toFixed(3)} vs ${rim.toFixed(3)})`,
+    );
+    check(
+      z.every((v, k) => v === was[k]),
+      'the ground under a lake is dug',
+    );
+    check(p.sea[0] === 1 && p.lake[0] === -1, 'the sea is made a lake');
+  }
+  check(C.pools(bowl(0.06, 1.2), 60, 60).lakes === 0, 'a hollow of a few cells is made a lake');
 }
 
 // 3. Moisture: the old values, in the order of wetness.

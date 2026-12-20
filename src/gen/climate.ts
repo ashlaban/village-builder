@@ -48,9 +48,12 @@ import { csample } from '../world/grid.ts';
 // The wind shadow (w.shelter) is then what the land takes from the open wind at a tile: the flow's speed, at most the open wind's, times
 // what the lee of a rise leaves (the windbreak rule above), from 1; a potential flow alone has no eddy behind a hill. Wind quicker than
 // the open wind (a crest, a gap) is no shelter, and does not undo a lee.
-// Lakes: where a basin has no way down to the sea its water ponds to the level of its lowest rim. Land more than `pondDepth` under that
-// level, in a patch of `pondCells` cells or more, becomes lake (bed at -`pondBed`); a shallower or smaller hollow stays land, and so does
-// one that would stand above `pondHigh`: water lies at sea level in this world, so a lake in the hills would sit in a pit.
+// Lakes (Kim, 20 Dec 2026: water pools on this grid and stands at its own level): where a hollow has no way down to the sea, its water
+// rises to the level of its lowest rim and spills over there, as it does where more rain falls than evaporates (all of Sweden). The
+// ground is not dug: a lake's bed is the ground as the relief left it, its surface the spill level (the drainage's fill), so a lake may
+// lie in the hills. Ground `lakeDepth` metres or more under the spill level, in a patch of `lakeCells` cells or more (about a tile),
+// is lake (pools). A shallower or smaller hollow stays land, but its standing water wets the ground: up to `poolWet` more moisture where
+// water stands `poolFull` metres deep, so marsh gathers in the hollows by the wetness alone (Kim: marsh is derived).
 const CLIMATE = {
   rounds: 12,
   redrain: 3,
@@ -58,10 +61,10 @@ const CLIMATE = {
   hillside: 1.5,
   creep: 0.1,
   floor: 0.002,
-  pondDepth: 0.012,
-  pondHigh: 0.12,
-  pondCells: 27,
-  pondBed: 0.02,
+  lakeDepth: 1,
+  lakeCells: 9,
+  poolWet: 1,
+  poolFull: 1,
   evap: 0.03,
   base: 0.00015,
   gain: 0.4,
@@ -228,7 +231,7 @@ function catchment({ down, order }: Drainage, N: number, rain?: Float32Array) {
   return acc;
 }
 
-// The relief as water leaves it, for gen.js: eroded, then ponded. In place. more: passes laid on after the generator's own erosion
+// The relief as water leaves it, for gen.js: eroded. In place. more: passes laid on after the generator's own erosion
 // (the archipelago editor's Erosion buttons): `water` more runs of erode, then `wind` passes of windErode along the seed's wind,
 // drawn from windRand() as tiles draws it. how: erode's rounds and strength (CLIMATE's; a steeper height model brings its own).
 function shape(
@@ -253,7 +256,6 @@ function shape(
       air.metres || CLIMATE.metres,
       air.stability || CLIMATE.stability,
     );
-  pond(z, CW, CH);
 }
 
 // Wind erosion (the editor's Wind button): a pass follows the prevailing wind over the relief as it stands (airflow, for the air layer
@@ -376,9 +378,16 @@ function edgeSea(z: Float32Array, CW: number, CH: number) {
 // editor's basins all read it). Every cell but the sea drains to the neighbour its water level falls to most steeply, through lakes to
 // their outlets; acc is each cell's own rain (rain[k]) plus all that drains through it, 0 on the sea.
 type Drain = Drainage & { sea: Uint8Array; acc: Float32Array };
-function drain(z: Float32Array, CW: number, CH: number, rain: Float32Array): Drain {
-  const sea = edgeSea(z, CW, CH),
-    dr = drainage(z, CW, CH, sea);
+// made: the sea and the drainage of this same relief when pools has found them already.
+function drain(
+  z: Float32Array,
+  CW: number,
+  CH: number,
+  rain: Float32Array,
+  made?: { sea: Uint8Array; drainage: Drainage },
+): Drain {
+  const sea = made ? made.sea : edgeSea(z, CW, CH),
+    dr = made ? made.drainage : drainage(z, CW, CH, sea);
   steepest(dr.fill, dr.down, dr.order, CW, CH);
   return { ...dr, sea, acc: catchment(dr, CW * CH, rain) };
 }
@@ -391,15 +400,19 @@ function landMean(a: Float32Array, z: Float32Array) {
   return sum / Math.max(1, n);
 }
 
-// Lakes where basins pond (see CLIMATE): lowers the ponded land of z to a lake bed, in place; returns the number of cells made lake.
-function pond(z: Float32Array, CW: number, CH: number) {
+// The lakes of a relief (see CLIMATE): sea, the water joined to the map's edge (edgeSea); fill, the level water stands at in every cell
+// (the drainage from that sea); lake, each lake cell's lake (0, 1, ...; -1 off the lakes): patches, side by side, of cells `lakeDepth`
+// metres or more under their fill, of `lakeCells` cells or more. The relief is not changed.
+function pools(z: Float32Array, CW: number, CH: number, metres: number = CLIMATE.metres) {
   const C = CLIMATE,
     N = CW * CH,
-    sea = edgeSea(z, CW, CH);
-  const { fill } = drainage(z, CW, CH, sea),
+    sea = edgeSea(z, CW, CH),
+    dr = drainage(z, CW, CH, sea),
+    fill = dr.fill,
+    lake = new Int32Array(N).fill(-1),
     seen = new Uint8Array(N);
-  const deep = (k: number) => !sea[k] && fill[k] - z[k] > C.pondDepth && fill[k] <= C.pondHigh;
-  let made = 0;
+  const deep = (k: number) => !sea[k] && (fill[k] - z[k]) * metres >= C.lakeDepth;
+  let lakes = 0;
   for (let s = 0; s < N; s++) {
     if (seen[s] || !deep(s)) continue;
     const patch = [s];
@@ -415,14 +428,11 @@ function pond(z: Float32Array, CW: number, CH: number) {
           patch.push(j);
         }
       }
-    if (patch.length >= C.pondCells)
-      for (const k of patch)
-        if (z[k] > 0) {
-          z[k] = -C.pondBed;
-          made++;
-        }
+    if (patch.length < C.lakeCells) continue;
+    for (const k of patch) lake[k] = lakes;
+    lakes++;
   }
-  return made;
+  return { sea, fill, lake, lakes, drainage: dr };
 }
 
 // Three passes of a mean over a square of 2r + 1 cells (near a Gaussian of r cells), each pass along the rows and then the columns, the
@@ -607,8 +617,17 @@ function rawRain(g: { elev: Float32Array; CW: number; CH: number; wind: number[]
 
 // Rain and wetness of a world's coarse grid: mm, the rain in mm a year (rawRain); rain, the local wetness (rawWet), 0..1 between its
 // 2nd and 98th percentile on land (it may pass 1); and wet, what a valley floor adds to its moisture (0..valley * valleyMost), by the
-// catchment of the world's one drainage (drain, on the raw wetness); also that drainage, and mean, the raw wetness of the mean land cell.
-function climate(z: Float32Array, CW: number, CH: number, dir: number[], metres: number = CLIMATE.metres) {
+// catchment of the world's one drainage (drain, on the raw wetness; made, pools' sea and drainage of z when found already), and what
+// water standing in a hollow too small or shallow for a lake adds (poolWet); also that drainage, and mean, the raw wetness of the mean
+// land cell.
+function climate(
+  z: Float32Array,
+  CW: number,
+  CH: number,
+  dir: number[],
+  metres: number = CLIMATE.metres,
+  made?: { sea: Uint8Array; drainage: Drainage },
+) {
   const C = CLIMATE,
     N = CW * CH,
     mm = rawRain({ elev: z, CW, CH, wind: dir, metres }),
@@ -619,7 +638,7 @@ function climate(z: Float32Array, CW: number, CH: number, dir: number[], metres:
     lo = s[(s.length * 0.02) | 0] || 0,
     hi = s[(s.length * 0.98) | 0] || 1,
     span = Math.max(1e-9, hi - lo);
-  const dr = drain(z, CW, CH, raw),
+  const dr = drain(z, CW, CH, raw, made),
     acc = dr.acc,
     rain = new Float32Array(N),
     wet = new Float32Array(N);
@@ -627,7 +646,10 @@ function climate(z: Float32Array, CW: number, CH: number, dir: number[], metres:
     rain[k] = Math.max(0, (raw[k] - lo) / span);
     if (acc[k] > 0) wet[k] = C.valley * Math.min(C.valleyMost, Math.max(0, Math.log(acc[k] / (hi * C.valleyFrom))));
   }
-  return { rain, mm, wet: blur(wet, CW, CH, 4), drain: dr, mean: landMean(raw, z) };
+  const valleys = blur(wet, CW, CH, 4);
+  for (let k = 0; k < N; k++)
+    if (!dr.sea[k]) valleys[k] += C.poolWet * Math.min(1, ((dr.fill[k] - z[k]) * metres) / C.poolFull); // standing water, unblurred
+  return { rain, mm, wet: valleys, drain: dr, mean: landMean(raw, z) };
 }
 
 // Moisture of the land tiles from their wetness: the values of `was` (the generator's noise moisture) handed out again in the order of
@@ -657,6 +679,7 @@ type ClimateTiles = {
   metres?: number; // what w.he 1 stands for (CLIMATE.metres, the noise model's, when not given)
   windFrom?: number; // the bearing the wind blows from, in place of the seed's (see wind)
   stability?: number; // how much more the air goes round than climbs (CLIMATE.stability when not given; see airflow)
+  pool?: { sea: Uint8Array; drainage: Drainage }; // the relief's pools (see pools), whose drainage drain reuses
 };
 
 // Shelter of each land tile from the wind dir (see CLIMATE), 0..1; 0 on water. t: the relief's sampler, the tiles' positions, the land
@@ -840,7 +863,7 @@ function winds(t: ClimateTiles & { STEP: number }, dir: number[], layer: number)
 function tiles(t: ClimateTiles & { STEP: number; layer?: number }, rand: () => number) {
   const C = CLIMATE,
     dir = wind(rand, t.windFrom),
-    cl = climate(t.elev, t.CW, t.CH, dir, t.metres || C.metres),
+    cl = climate(t.elev, t.CW, t.CH, dir, t.metres || C.metres, t.pool),
     rain = new Float32Array(t.N),
     wetness = new Float32Array(t.N);
   for (const i of t.land) {
@@ -872,7 +895,7 @@ export {
   landMean,
   erode,
   windErode,
-  pond,
+  pools,
   shape,
   rainfall,
   rainFlow,

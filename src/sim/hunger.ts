@@ -130,6 +130,9 @@ const seedReserve = (st: State, hh: Household) => reserved(st, hh, 'grain');
 // what was lent and not sown, until its window closes
 const seedKept = (st: State, hh: Household, held: number) =>
   hh.seedLent && st.t < hh.seedLent.until ? Math.max(0, Math.min(hh.seedLent.lent - hh.seedLent.sown, held)) : 0;
+// A seed loan is lent in whole sacks, so it may pass the seed the fields need: what it passes by is held back too (Stores.holdBack), so
+// the meal does not eat it as grain above the reserve (found 20 Dec 2026, a household whose seed need was its whole short).
+Stores.holdBack((st, hh) => Math.max(0, seedKept(st, hh, Infinity) - seedNeed(st, hh, undefined)));
 // What the household's living members eat in a day, in rations.
 function dailyNeed(st: State, hh: Household) {
   let s = 0; // a loop, not map, filter and reduce: the job review asks it every hour from 14:00 for every household (VB-227)

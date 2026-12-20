@@ -21,7 +21,7 @@ const { seedReserve, floorOf } = VB['sim/hunger'],
   Stores = VB['sim/stores'];
 const { balance } = VB['sim/relations'];
 const fresh = () => {
-  const st = Sim.seed(island(7), 7, 'founders');
+  const st = Sim.seed(island(3), 3, 'founders'); // seed 3 (7 until lakes stood at their own level, 20 Dec 2026)
   for (const hh of st.households) VB['sim/projectplans'].dropAll(st, 'household', hh.id);
   for (const hh of st.households) {
     hh.grain = { barley: seedReserve(st, hh) };
@@ -292,8 +292,16 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
     return st;
   };
   const st = farms(),
-    { a, c } = pair(st),
     w = windowOf(st.t, CROPS.barley.sow);
+  // a household whose fields are all to be sown with barley, and another of its village (since lakes stood at their own level, 20 Dec
+  // 2026, the first household also sows peas, which the lender holds none of)
+  const fits = (h, s = st) =>
+    s.farmsteads[h.farmstead].fields.every((fd) => !VB['sim/landyear'].isOpen(fd) || H.sownNext(fd) === 'barley');
+  const live = st.households.filter((h) => !h.dissolved && h.holder !== null),
+    mate = (h) =>
+      live.find((x) => x !== h && st.farmsteads[x.farmstead].village === st.farmsteads[h.farmstead].village),
+    a = live.find((h) => fits(h) && mate(h)),
+    c = mate(a);
   rich(st, c, 500);
   c.grain.rye = c.grain.barley;
   const take0 = Stores.take,
@@ -358,7 +366,7 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
   assert(r0 > 0, 'setup: a reserved seed');
   // a household with its seed asks nothing
   const st2 = farms(),
-    { a: b2 } = pair(st2);
+    b2 = st2.households.find((h) => !h.dissolved && h.holder !== null && fits(h, st2));
   b2.grain = { barley: Stores.reserved(st2, b2, 'grain') + 50 };
   assert.strictEqual(seedShort(st2, b2).n, 0, 'nothing short');
   assert.strictEqual(borrowSeed(st2, b2), false, 'no seed loan');
@@ -385,6 +393,7 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
     // the loads already brought in are the store's to lend at once (a hungry household may ask for them meanwhile), so with a load the
     // test is that the load in hand falls for the village; at home, that all of it is the village's
     const held = j.gift.held,
+      left = j.gift.stops.reduce((n, x) => n + x.left, 0), // what it has yet to fetch lies for the village too (seen 20 Dec 2026)
       lay0 = lyingFor(st, 'village', v);
     VB['sim/lifecycle'].killPawn(st, j.pawn, 'killed');
     // what is the debtor's again, in its store or lying for it, is at most what it kept (the hauler's meal pack lies for it too)
@@ -392,8 +401,8 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
     assert(back <= g0 - n + 1e-6, `the debtor is not given it back (${when}): ${back} of ${g0 - n}`);
     if (when === 'with a load')
       assert(
-        Math.abs(lyingFor(st, 'village', v) - lay0 - held) < 1e-6,
-        `the load in hand lies for the village: ${lyingFor(st, 'village', v) - lay0} of ${held}`,
+        Math.abs(lyingFor(st, 'village', v) - lay0 - held - left) < 1e-6,
+        `the load in hand and the rest lie for the village: ${lyingFor(st, 'village', v) - lay0} of ${held} + ${left}`,
       );
     else
       assert(
