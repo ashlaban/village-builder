@@ -402,6 +402,28 @@ body:not(.ui2) .u2 {
   box-shadow: var(--lift);
   pointer-events: none;
 }
+/* the lens corner's groups (Kim, 20 Dec 2026): a group's lenses unfold to its left, their names tilted up to the left, off the screen's edge */
+.u2-lensrow {
+  flex-direction: row-reverse;
+}
+.u2-fold.subs [data-u2grp] span {
+  display: none;
+}
+.u2-tilt.rt {
+  left: auto;
+  right: 50%;
+  transform-origin: right bottom;
+  transform: rotate(55deg); /* steeper than the modes' 35deg: four long names side by side keep clear of each other */
+}
+/* the unfolded names reach left of the list, which scrolls and so clips: room is made for them, and taps there go through to the map */
+.u2-fold.up.subs:has(.u2-lensrow) {
+  padding-left: 160px;
+  margin-left: -160px;
+  pointer-events: none;
+}
+.u2-fold.up.subs:has(.u2-lensrow) button {
+  pointer-events: auto;
+}
 /* the plan's two strips (the day strip and the plan bar) are put away for the corners (Kim); the plan's tasks stay pinned on the land */
 .u2 :is(.u2-days, .u2-dockrow) {
   display: none !important;
@@ -5935,6 +5957,27 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2-keyp header b {
   display: flex;
+}
+/* the views of a lens of several (Paths: wear, walks), under its name in the key's head */
+.u2-keyp header {
+  flex-wrap: wrap;
+}
+.u2-kviews {
+  flex-basis: 100%;
+  display: flex;
+  gap: 6px;
+}
+.u2 .u2-kviews button {
+  font: 700 13px/1 var(--body);
+  padding: 5px 10px;
+  border-radius: 12px;
+  border: var(--line);
+  background: var(--glass);
+  color: var(--ink2);
+}
+.u2 .u2-kviews button[aria-pressed='true'] {
+  background: var(--ink2);
+  color: var(--paper);
 }
 .u2-keyp .ground-key {
   width: auto;

@@ -64,13 +64,25 @@ function renderKey() {
     return;
   }
   const L = U2_LENSES.find((l) => l.k === o.id),
-    icon = L ? (L.svg ? L.svg() : ICON[L.icon]) : '',
+    icon = L ? u2LensIcon(L) : '',
+    top = L ? u2LensTop(L.k) : null,
+    views = top ? u2LensViews(top) : [],
     body = o.keyEl.innerHTML;
-  if (!needsDraw('lenskey', `${o.id}|${body.length}|${body.slice(-200)}`)) return;
+  if (!needsDraw('lenskey', `${o.id}|${body.length}|${body.slice(-200)}|${u2Editing}`)) return;
   const sw = keySwatches(o.keyEl);
   u2.keybtn.innerHTML = `<b>${icon}</b>${sw.join('')}${sw.length ? '' : keyRamp(o.keyEl)}`;
   u2.keybtn.setAttribute('aria-label', `The key: ${o.name}`);
-  u2.keyhead.innerHTML = `<b>${icon}</b><h2>${L ? L.name : o.name}</h2>`;
+  // a lens of several views (Paths: wear and walks; Wind: wind and air pressure; Soil: soil and fertility) names the lens and switches
+  // between its views under the name (Kim, 20 Dec 2026)
+  u2.keyhead.innerHTML =
+    `<b>${icon}</b><h2>${top ? top.name : o.name}</h2>` +
+    (views.length > 1
+      ? `<div class="u2-kviews" role="group" aria-label="Views">` +
+        views
+          .map((v) => `<button type="button" data-u2view="${v.k}" aria-pressed="${v.k === o.id}">${v.name}</button>`)
+          .join('') +
+        '</div>'
+      : '');
 }
 // the overlays' keys move into the unfolded key; page/overlays shows the one on and hides the rest, as before
 for (const o of OVERLAYS) {
@@ -78,3 +90,11 @@ for (const o of OVERLAYS) {
   u2.keyp.appendChild(o.keyEl);
 }
 u2.keybtn.addEventListener('click', () => u2Fold(u2.keyp.hidden ? 'key' : null));
+u2.keyhead.addEventListener('click', (e) => {
+  const v = e.target.closest('[data-u2view]');
+  if (!v || (overlayOn && overlayOn.id === v.dataset.u2view)) return;
+  chooseOverlay(null);
+  chooseOverlay(v.dataset.u2view);
+  u2Fold('key'); // the key stays open on the view chosen
+  redraw('modes');
+});

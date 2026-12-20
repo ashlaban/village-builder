@@ -41,37 +41,64 @@ const U2_SOON = {
 const U2_LENSES = [
   { k: '', name: 'Plain', icon: 'minimap' },
   { k: 'land', name: 'Land', icon: 'land' },
-  { k: 'fertility', name: 'Fertility', icon: 'fertility' },
+  { k: 'fertility', name: 'Fertility', icon: 'fertility', under: 'edsoil' },
   { k: 'woodland', name: 'Woodland', icon: 'woodland' },
   { k: 'grazing', name: 'Grazing', icon: 'grazing' },
   { k: 'yields', name: 'Yield', icon: 'grazing', svg: () => goodIcon('hay') },
   { k: 'sitescore', name: 'House sites', icon: 'land', svg: () => actIcon('home') },
-  { k: 'wear', name: 'Paths', icon: 'wear' },
+  { k: 'wear', name: 'Paths', icon: 'wear', views: ['wear', 'walks'] },
   // the rest of the overlays (the old map bar's; Kim, 6 Dec: every one in the lens corner)
   { k: 'ground', name: 'Ground', icon: 'ground' },
   { k: 'reach', name: 'Reach', icon: 'reach' },
   { k: 'wildfood', name: 'Wild food', icon: 'wildfood' },
-  { k: 'walks', name: 'Walks', icon: 'walks' },
+  { k: 'walks', name: 'Walks', icon: 'walks', under: 'wear' },
   { k: 'freshwater', name: 'Water', icon: 'freshwater' },
   // how the land was made (page/biomemap, page/edmaps; the editor's first, Kim 16 Dec 2026; the game's too, Kim 17 Dec)
   { k: 'biomemap', name: 'Biomes', icon: 'land' },
   { k: 'edheight', name: 'Height', icon: 'ground', svg: () => goodIcon('mountain') },
   { k: 'edtemp', name: 'Temperature', icon: 'temp' },
   { k: 'edwarmth', name: 'Growing warmth', icon: 'temp', svg: () => actIcon('sow') },
-  { k: 'edsoil', name: 'Soil', icon: 'ground', svg: () => goodIcon('soil') },
+  { k: 'edsoil', name: 'Soil', icon: 'ground', svg: () => goodIcon('soil'), views: ['edsoil', 'fertility'] },
   { k: 'edwinter', name: 'Winter', icon: 'temp', svg: () => seasonIcon(3) },
-  { k: 'edwind', name: 'Wind', icon: 'wind' },
-  { k: 'edpress', name: 'Air pressure', icon: 'wind' },
+  { k: 'edwind', name: 'Wind', icon: 'wind', views: ['edwind', 'edpress'] },
+  { k: 'edpress', name: 'Air pressure', icon: 'wind', under: 'edwind' },
   { k: 'edrain', name: 'Rain', icon: 'freshwater', svg: () => goodIcon('rain') },
   { k: 'edmoist', name: 'Ground moisture', icon: 'freshwater' },
   { k: 'edbasins', name: 'Basins', icon: 'freshwater' },
 ];
-// the lenses the archipelago editor leaves out: each reads a run
-const ED_LENS_OFF = new Set(['land', 'grazing', 'yields', 'sitescore', 'wear', 'walks']);
+// The lens corner's groups (Kim, 20 Dec 2026): by the question the player asks of the map. A group's lenses unfold beside it, as a
+// mode's submodes do; a lens with `views` is one button whose other views (`under` it) are chosen in its key (Paths and Walks, Wind and
+// Air pressure, Soil and Fertility: Kim, 20 Dec 2026). Plain stands alone above the groups.
+const U2_LENS_GROUPS = [
+  { k: 'settle', name: 'Settling', icon: () => actIcon('home'), lenses: ['land', 'sitescore', 'freshwater'] },
+  { k: 'about', name: 'Getting about', icon: () => ICON.walks, lenses: ['reach', 'wear'] },
+  { k: 'grow', name: 'Growing', icon: () => goodIcon('grain'), lenses: ['edsoil', 'edwarmth', 'yields', 'grazing'] },
+  { k: 'gather', name: 'Gathering', icon: () => goodIcon('gathered'), lenses: ['woodland', 'wildfood', 'ground'] },
+  { k: 'weather', name: 'Weather', icon: () => goodIcon('storm'), lenses: ['edtemp', 'edwinter', 'edwind', 'edrain'] },
+  {
+    k: 'lie',
+    name: 'Lie of the land',
+    icon: () => ICON.relief,
+    lenses: ['edheight', 'biomemap', 'edmoist', 'edbasins'],
+  },
+];
+// the lenses the archipelago editor leaves out: each reads a run (House sites reads the editor's run, or the bare world: Kim, 20 Dec 2026)
+const ED_LENS_OFF = new Set(['land', 'grazing', 'yields', 'wear', 'walks']);
 // whether lens l is offered in the editor (editing) or in the game
 const u2LensFor = (l, editing) => !editing || !ED_LENS_OFF.has(l.k);
 // The lenses offered where the map is now: the editor's, or the game's.
 const u2LensList = () => U2_LENSES.filter((l) => u2LensFor(l, u2Editing));
+const u2Lens = (k) => U2_LENSES.find((l) => l.k === k);
+const u2LensIcon = (l) => (l.svg ? l.svg() : ICON[l.icon]);
+// the button a lens is shown by: its own, or the lens it is a view of
+const u2LensTop = (k) => {
+  const l = u2Lens(k);
+  return l && l.under ? u2Lens(l.under) : l;
+};
+// a group's buttons where the map is now (the editor's fewer), and its views of lens l there
+const u2GroupLenses = (g) => g.lenses.map(u2Lens).filter((l) => u2LensFor(l, u2Editing));
+const u2LensViews = (l) => (l.views || []).map(u2Lens).filter((v) => u2LensFor(v, u2Editing));
+let u2LensGroup = ''; // the group whose lenses are unfolded in the lens corner
 let u2SubsOpen = ''; // the mode whose submodes are unfolded in the mode list
 function u2ModeNow() {
   if (ui.place || ui.bmode || ui.tab === 'build') return 'build';
@@ -89,7 +116,7 @@ function renderModes() {
     sub = u2SubNow(mode),
     lens = overlayOn ? overlayOn.id : '',
     mark = played() >= 0 && (!!ui.buildCall || planGapsShown().length > 0),
-    key = `${mode}|${sub}|${lens}|${mark}|${!!ui.buildCall}|${u2SubsOpen}|${u2Editing}`;
+    key = `${mode}|${sub}|${lens}|${mark}|${!!ui.buildCall}|${u2SubsOpen}|${u2LensGroup}|${u2Editing}`;
   u2.dock.classList.toggle('off', mode !== 'plan');
   renderKey();
   if (!needsDraw('modes', key)) return;
@@ -117,16 +144,36 @@ function renderModes() {
         : '') +
       '</div>',
   ).join('');
-  u2.lensbtn.innerHTML = L.svg ? L.svg() : ICON[L.icon];
+  u2.lensbtn.innerHTML = u2LensIcon(L);
   u2.lensbtn.setAttribute('aria-label', `The map: ${L.name}`);
   u2.lensbtn.title = L.name;
   renderMsets();
-  u2.lenses.innerHTML = u2LensList()
-    .map(
-      (l) =>
-        `<button type="button" data-u2lens="${l.k}" aria-pressed="${l.k === lens}"><span>${l.name}</span><b>${l.svg ? l.svg() : ICON[l.icon]}</b></button>`,
-    )
-    .join('');
+  // Plain, then each group: tapped, its lenses unfold to its left with their names tilted over them, and the groups lose their labels
+  const top = lens ? u2LensTop(lens) : null;
+  u2.lenses.classList.toggle('subs', !!u2LensGroup);
+  u2.lenses.innerHTML =
+    `<div class="u2-moderow u2-lensrow"><button type="button" data-u2lens="" aria-pressed="${!lens}"><span>Plain</span>` +
+    `<b>${ICON.minimap}</b></button></div>` +
+    U2_LENS_GROUPS.map((g) => {
+      const ls = u2GroupLenses(g);
+      if (!ls.length) return '';
+      const on = !!top && ls.includes(top),
+        open = u2LensGroup === g.k;
+      return (
+        `<div class="u2-moderow u2-lensrow"><button type="button" data-u2grp="${g.k}" aria-pressed="${on}" aria-expanded="${open}">` +
+        `<span>${g.name}</span><b>${on ? u2LensIcon(top) : g.icon()}</b></button>` +
+        (open
+          ? ls
+              .map(
+                (l) =>
+                  `<button type="button" class="u2-sub" data-u2lens="${l.k}" aria-pressed="${l === top}" aria-label="${l.name}" ` +
+                  `title="${l.name}"><b>${u2LensIcon(l)}</b><i class="u2-tilt rt">${l.name}</i></button>`,
+              )
+              .join('')
+          : '') +
+        '</div>'
+      );
+    }).join('');
 }
 // open the tab a mode or submode shows (null: the plan alone)
 function u2Open(tab) {
@@ -148,12 +195,29 @@ u2.mode.addEventListener('click', () => {
   u2Fold(u2.modes.hidden ? 'modes' : null);
   if (st && played() >= 0) renderHud();
 });
-u2.lensbtn.addEventListener('click', () => u2Fold(u2.lenses.hidden ? 'lenses' : null));
+u2.lensbtn.addEventListener('click', () => {
+  // the corner opens on the group of the lens shown, unfolded
+  const top = overlayOn ? u2LensTop(overlayOn.id) : null,
+    g = top && U2_LENS_GROUPS.find((x) => x.lenses.includes(top.k));
+  u2LensGroup = g ? g.k : '';
+  redraw('modes');
+  u2Fold(u2.lenses.hidden ? 'lenses' : null);
+});
 u2.bottom.addEventListener('click', (e) => {
   const m = e.target.closest('[data-mode]'),
     s = e.target.closest('[data-sub]'),
-    l = e.target.closest('[data-u2lens]');
-  if (m) {
+    l = e.target.closest('[data-u2lens]'),
+    g = e.target.closest('[data-u2grp]');
+  if (g) {
+    // a group of one lens shows it at once; else its lenses unfold, or fold again
+    const G = U2_LENS_GROUPS.find((x) => x.k === g.dataset.u2grp),
+      ls = u2GroupLenses(G);
+    if (ls.length === 1) {
+      chooseOverlay(null);
+      chooseOverlay(ls[0].k);
+      u2Fold(null);
+    } else u2LensGroup = u2LensGroup === G.k ? '' : G.k;
+  } else if (m) {
     const k = m.dataset.mode;
     if (U2_SUBS[k]) u2SubsOpen = u2SubsOpen === k ? '' : k;
     else {

@@ -41,7 +41,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         html.replace(
           HOOK,
           HOOK +
-            ' window.__ed = { get st() { return st; }, get w() { return w; }, get demo() { return demo; }, get unsaved() { return unsaved; }, get cam() { return cam; }, ghost: () => edGhost, paintOf }; window.__paintOf = paintOf;',
+            ' window.__ed = { get st() { return st; }, get w() { return w; }, get demo() { return demo; }, get unsaved() { return unsaved; }, get cam() { return cam; }, ghost: () => edGhost, paintOf, groups: () => U2_LENS_GROUPS.map((g) => ({ k: g.k, lenses: u2GroupLenses(g).map((l) => l.k) })) }; window.__paintOf = paintOf;',
         ),
       ),
     }),
@@ -143,11 +143,24 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     );
   if (!lensShown) fail('the lens corner does not show in the editor');
   await page.click('#u2LensBtn');
-  const edLenses = await page.$$eval('#u2Lenses [data-u2lens]', (bs) => bs.map((b) => b.dataset.u2lens));
-  for (const k of ['', 'biomemap', 'edheight', 'edbasins', 'edwind', 'edrain', 'edtemp', 'reach'])
+  // the lenses by group (Kim, 20 Dec 2026): each group unfolded in turn; a group of one lens shows it at once and has none to unfold
+  const edLenses = [''];
+  for (const g of await page.evaluate(() => window.__ed.groups())) {
+    if (g.lenses.length === 1) {
+      edLenses.push(g.lenses[0]);
+      continue;
+    }
+    if (!(await page.locator(`#u2Lenses [data-u2grp="${g.k}"][aria-expanded="true"]`).count()))
+      await page.click(`#u2Lenses [data-u2grp="${g.k}"]`);
+    await page.locator(`#u2Lenses [data-u2grp="${g.k}"][aria-expanded="true"]`).waitFor({ timeout: 10000 });
+    edLenses.push(...(await page.$$eval('#u2Lenses .u2-sub[data-u2lens]', (bs) => bs.map((b) => b.dataset.u2lens))));
+  }
+  for (const k of ['', 'biomemap', 'edheight', 'edbasins', 'edwind', 'edrain', 'edtemp', 'reach', 'sitescore'])
     if (!edLenses.includes(k)) fail(`the editor's lenses lack ${k}: ${edLenses}`);
-  for (const k of ['land', 'yields', 'walks'])
+  for (const k of ['land', 'yields', 'wear'])
     if (edLenses.includes(k)) fail(`the editor offers ${k}, which needs a run`);
+  if (!(await page.locator('#u2Lenses [data-u2lens="biomemap"]').count()))
+    await page.click('#u2Lenses [data-u2grp="lie"]');
   await page.click('#u2Lenses [data-u2lens="biomemap"]');
   await page.waitForTimeout(1200);
   if (!(await page.locator('#u2KeyBtn').isVisible())) fail('the Biomes overlay shows no key');
