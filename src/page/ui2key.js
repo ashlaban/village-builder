@@ -5,7 +5,7 @@
 //   read from the row) stays level, unless the strip is crowded, when all go upright. A row with data-group and no colour heads the
 //   colours after it (the woodland's "broadleaf", "pine").
 const KEY_SWATCHES = 16; // at most this many colours on the strip; the rest are in the unfolded key
-// The short mark under a colour, from its row of the key: a number or a time, never words.
+// The short mark under a colour, from its row of the key: a number or a time, ">" beyond the last, "∞" for none.
 function keyMark(text) {
   const t = text.trim();
   let m;
@@ -21,8 +21,8 @@ function keyMark(text) {
     if ((m = s.match(/^(\d+) ?min$/))) return m[1] + 'm';
     return '';
   }
-  if (/^Further/.test(t)) return '+';
-  if (/^None/.test(t)) return '–';
+  if (/^Further/.test(t)) return '>'; // a key that names its last bound gives ">4h" itself (data-mark)
+  if (/^None/.test(t)) return '∞'; // none to reach: an endless walk (Kim, 20 Dec 2026)
   return '';
 }
 // The strip's colours: the key's rows that carry a swatch (or head a group), each with its mark above it. Words stand upright; numbers
@@ -36,7 +36,7 @@ function keySwatches(el) {
   return rows.map((li, k) => {
     if (li.dataset.group) return `<span class="u2-ksw up grp"><small class="word">${marks[k]}</small></span>`;
     const i = li.querySelector('i'),
-      word = !!li.dataset.word || crowd; // upright, as the wind's "strong" and "lee" (Kim, 16 Dec 2026)
+      word = !!li.dataset.word || crowd; // upright, as the wind's "strong" and "lee" (Kim, 16 Dec 2026); ∞ too (Kim, 20 Dec)
     // a dot or a line in a swatch's square, so that the marks above stand level
     return (
       `<span class="u2-ksw up"><span class="u2-kbox"><i class="${i.className}" style="${i.style.cssText}"></i></span>` +

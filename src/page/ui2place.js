@@ -568,14 +568,27 @@ function placeClimate(i) {
       `${Math.round(w.gdd[i] / 10) * 10}\u00a0°C·d`,
       'Growing degree-days a year: the degrees above 5 °C, summed over the year',
     );
+  // the rain the wind leaves here (w.rain, 0 to 1 of the map's own range), as the Rain overlay's label: 0 to 100
+  if (w.rain && !w.water[i])
+    rows += placeRow(
+      goodIcon('rain'),
+      'Rain',
+      `${Math.round(w.rain[i] * 100)}`,
+      'Rain, from 0 on the driest land of the map to 100 on the wettest',
+    );
   const wind = tileWind(w, i);
   if (wind !== null)
     rows += placeRow(ICON.wind, 'Wind', `${wind.toFixed(1)}\u00a0m/s`, 'Mean prevailing wind near the ground');
   return placeSeg('climate', ICON.temp, 'Climate', rows);
 }
+// world/terrain SOIL's codes in words (0: water)
+const SOIL_NAMES = ['', 'Till', 'Stony till', 'Sand', 'Peat', 'Bare rock', 'Leached soil'];
 function placeLand(i) {
   const C = VB['sim/crops'];
   let rows = '';
+  // the soil the land lies on (w.soil, world/terrain SOIL; Kim, 20 Dec 2026), on every land tile
+  const soil = w.soil && !w.water[i] ? SOIL_NAMES[w.soil[i]] : '';
+  if (soil) rows += placeRow(goodIcon('soil'), 'Soil', soil);
   if (C.farmable(w, i)) rows += placeRow(actIcon('sow'), 'Fertility', fertilityNumber(C.fertility(w, i)));
   const walk = w.freshWalk ? w.freshWalk[i] : Infinity;
   if (walk < VB['sim/water'].WATER.search)
@@ -584,6 +597,11 @@ function placeLand(i) {
       'Water',
       walk < 1 / 12 ? 'here' : `${Math.max(5, Math.round((walk * 60) / 5) * 5)} min`,
     );
+  // a well dug here, by its band as the Water overlay marks it (page/water: never the metres), where no river runs through
+  if (w.waterDepth && !w.water[i] && !w.river[i]) {
+    const k = Water.band(w.waterDepth[i]);
+    rows += placeRow(actIcon('water'), 'Well', Water.BANDS[k].name, 'How deep a well here would have to go');
+  }
   if (w.graze && w.graze[i] > 0 && st) {
     const g = VB['sim/grazing'].grazeOf(st, i),
       bands = grazingBands();
@@ -638,9 +656,10 @@ function placeStone(i, v) {
     );
   }
   const d = w.deposit ? w.deposit[i] : 0;
-  if (d && (v == null ? Sim.depositKnown(st, i) : Sim.knowsDeposit(st, v, i))) {
+  // with no run (the editor, page/editor edInfoMarks) every deposit is seen, as the Ground overlay shows them, with all its loads
+  if (d && (!st || (v == null ? Sim.depositKnown(st, i) : Sim.knowsDeposit(st, v, i)))) {
     const D = G.DEPOSITS[d],
-      n = Sim.depositLeftNow(st, i);
+      n = st ? Sim.depositLeftNow(st, i) : w.depositLeft ? w.depositLeft[i] : 0;
     rows += placeRow(
       goodIcon(DEPOSIT_ICON[D.key] || 'ore'),
       D.name,
@@ -652,7 +671,7 @@ function placeStone(i, v) {
 }
 // The wood and the wild food of tile i, a section each: the trees standing as the timber left in them (Kim, 15 Dec: a tree icon, the pieces of
 // timber left, the timber icon the unit; a tree felled is ECON.woodPerTrip of it, sim/fieldplans woodOn), the forage of a wood or
-// heath and the fish of a water as the rations still to be had, and the deer of its region.
+// heath and the fish of a water as the rations still to be had (full stocks with no run), and the deer of its region (none with no run).
 function placeWild(i) {
   const unit = (n, icon) => `${n}<span class="u2-amakes">${icon}</span>`,
     meals = (n) => unit(n, goodIcon('meals'));
@@ -675,21 +694,21 @@ function placeWild(i) {
     rows += placeRow(
       ICON.wildfood,
       'Forage',
-      meals(rationsLeft(Fo.stock(st, i), Fo.FORAGE)),
+      meals(rationsLeft(st ? Fo.stock(st, i) : 1, Fo.FORAGE)),
       'Rations of berries, mushrooms and nuts left this year',
     );
   if (w.fish && Fi.isWater(w, i))
     rows += placeRow(
       goodIcon('fish'),
       'Fish',
-      Fi.runsDown(w, i) ? meals(rationsLeft(Fi.stock(st, i), VB['sim/rules'].FISH)) : '∞',
+      Fi.runsDown(w, i) ? meals(rationsLeft(st ? Fi.stock(st, i) : 1, VB['sim/rules'].FISH)) : '∞',
       'Rations of fish to catch now; the stock grows back',
     );
   // the roe deer of the tile's region (sim/deer: counted a region, not a tile; Kim, 14 Dec 2026: option A), on a forest edge where
   // they are hunted: how many, and the meat a hunting trip brings on average (a kill's chance times its meat; none below the least)
   const De = VB['sim/deer'],
     DR = VB['sim/rules'].DEER;
-  if (st.deer && De.edgeTile(w, i)) {
+  if (st && st.deer && De.edgeTile(w, i)) {
     const r = w.region[i],
       n = De.stock(st, r),
       per = n < DR.hunt.least ? 0 : DR.hunt.chance * De.density(st, r) * DR.hunt.meat;

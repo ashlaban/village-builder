@@ -179,7 +179,9 @@
      (Kim, 18 Dec 2026, version B): the tools are corner squares at the top left, as the calendar and the signpost; the open tool's panel
      hangs under its square as a tile panel does: sections, rows of icon, name and value, an icon bar at its foot; a hint shows only after
      a tap on (i). Undo, Redo, Play and Main menu are squares at the top right. Regenerate raises the land again from the parameters; Play
-     starts a game on the world as it is shown. -->
+     starts a game on the world as it is shown.
+     Generation holds only what raises the land anew (Regenerate); a scenario's settlers are generated from
+     Settlement's place grid, beside a village and a household; what changes the game, not the land, is under Start, and shows at once (Kim, 19 Dec 2026). -->
 <div class="editor" id="editor" hidden>
   <div class="ed-sea" id="edSea" hidden></div>
   <!-- the land being generated: a label in the middle of the screen over the stage, the first time and on Regenerate (Kim, 19 Dec 2026) -->
@@ -188,6 +190,7 @@
     <button type="button" data-tool="gen" data-icon="edgen" aria-pressed="true" aria-controls="edGen" aria-label="Generation" title="Generation"></button>
     <button type="button" data-tool="terrain" data-icon="edterrain" aria-pressed="false" aria-controls="edTerrain" aria-label="Terrain" title="Terrain"></button>
     <button type="button" data-tool="settle" data-icon="edsettle" aria-pressed="false" aria-controls="edSettle" aria-label="Settlement" title="Settlement"></button>
+    <button type="button" data-tool="start" data-icon="calendar" aria-pressed="false" aria-controls="edStartP" aria-label="Start" title="Start"></button>
   </div>
   <div class="editor-corner">
     <button id="edUndo" type="button" class="icon-btn" data-icon="undo" aria-keyshortcuts="Control+Z" aria-label="Undo" title="Undo (Ctrl+Z)" disabled></button>
@@ -241,11 +244,6 @@
           <input id="edStab" type="range" min="1" max="4" step="0.5"></label>
         <p class="hint">How deep the air the wind crosses the land in: land as high stops the wind and it goes round; lower hills bend and quicken it. 150 m (the default) is calm, cold air; some 600 m a windy day. Stability: 1 is neutral air; higher, as in cold, still air, the wind goes round the land rather than over it, bends down the sounds and is calmer on the heights.</p>
       </section>
-      <section class="ed-sec" aria-label="Start">
-        <h3 data-icon="calendar">Start</h3>
-        <label class="ed-row" data-icon="calendar">Week<select id="edStart" aria-label="Start date"></select></label>
-        <p class="hint">The week of the year the game begins in. The land is shown as a normal year has it then: snow, ice and the leaves' colour.</p>
-      </section>
       <section class="ed-sec ed-facts" id="edFacts" aria-label="This world" hidden>
         <h3 data-icon="minimap">This world</h3>
         <div class="ed-biomes" id="edBiomes" role="img"></div>
@@ -281,14 +279,11 @@
   <section class="panel editor-side" id="edSettle" aria-labelledby="edSettleTitle" hidden>
     <header class="ed-head"><h2 id="edSettleTitle" class="head">Settlement</h2><span class="ed-chip" id="edPlaceName"></span><button type="button" class="ed-fold" data-icon="chevron" aria-expanded="true" aria-label="Fold the panel away" title="Fold away"></button></header>
     <div class="editor-body">
-      <section class="ed-sec" aria-label="Settled by">
-        <label class="ed-row" data-icon="family">Settlers<select id="edSettled" aria-label="Settled by"></select></label>
-        <p class="hint" id="edSettledNote"></p>
-      </section>
-      <section class="ed-sec" id="edPlacing" aria-label="Place" hidden>
+      <section class="ed-sec" id="edPlacing" aria-label="Place">
         <h3 data-icon="edsettle">Place</h3>
         <div class="ed-brushes ed-grid" id="edPlaces" role="group" aria-label="Place">
           <button type="button" data-place="none" data-icon="eye" aria-pressed="true">Look around</button>
+          <button type="button" data-place="scenario" data-ico="scenario" aria-pressed="false">A scenario</button>
           <button type="button" data-place="village" data-ico="village" aria-pressed="false">A village</button>
           <button type="button" data-place="farm" data-ico="home" aria-pressed="false">A household</button>
           <button type="button" data-place="pawn" data-ico="me" aria-pressed="false">A person</button>
@@ -303,6 +298,12 @@
         </div>
         <label class="ed-row ed-range" id="edFarmsRow" data-icon="edsettle"><span>Farms<output id="edFarmsOut" for="edFarms"></output></span>
           <input id="edFarms" type="range" min="2" max="16" step="1" value="5"></label>
+        <!-- a scenario's settlers, laid on the whole map at once by Generate (Kim, 20 Dec 2026): as Play would settle it -->
+        <div id="edScenRow">
+          <label class="ed-row" data-icon="family">Settlers<select id="edSettled" aria-label="Scenario"></select></label>
+          <p class="hint" id="edSettledNote"></p>
+          <div class="ed-ibar"><button type="button" class="primary" id="edScenGo">Generate</button></div>
+        </div>
         <label class="ed-row" id="edFillRow" data-icon="family">Who<select id="edFill"><option value="full">A family, with children</option><option value="couple">A young couple</option></select></label>
         <div class="ed-pair" id="edPawnRow">
           <label class="ed-row">Sex<select id="edPawnSex"><option value="f">Woman</option><option value="m">Man</option></select></label>
@@ -315,13 +316,26 @@
           <button type="button" id="edGhostCancel">Cancel</button></div>
         <p class="err ed-held" id="edPlaceMsg" role="alert" hidden></p>
       </section>
-      <section class="ed-sec" id="edPlacedBox" aria-label="Placed" hidden>
+      <section class="ed-sec" id="edPlacedBox" aria-label="Placed">
         <h3 data-icon="edsettle">Placed</h3>
         <p class="ed-sub" id="edPlaced"></p>
       </section>
     </div>
     <div class="editor-foot">
       <div class="ed-ibar"><button type="button" id="edUnplace" data-icon="trash" aria-label="Take all away" title="Take all away" disabled></button><button type="button" class="ed-info" data-icon="info" aria-pressed="false" aria-label="Explain" title="Explain"></button></div>
+    </div>
+  </section>
+  <!-- Start: the settings of the game begun with Play that leave the land as it is, so they need no Regenerate and show at once -->
+  <section class="panel editor-side" id="edStartP" aria-labelledby="edStartTitle" hidden>
+    <header class="ed-head"><h2 id="edStartTitle" class="head">Start</h2></header>
+    <div class="editor-body">
+      <section class="ed-sec" aria-label="Start">
+        <label class="ed-row" data-icon="calendar">Week<select id="edStart" aria-label="Start date"></select></label>
+        <p class="hint">The week of the year the game begins in. The land is shown as a normal year has it then: snow, ice and the leaves' colour. It changes nothing of the land itself, so it needs no Regenerate.</p>
+      </section>
+    </div>
+    <div class="editor-foot">
+      <div class="ed-ibar"><button type="button" class="ed-info" data-icon="info" aria-pressed="false" aria-label="Explain" title="Explain"></button></div>
     </div>
   </section>
 </div>
