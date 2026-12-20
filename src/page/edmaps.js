@@ -347,12 +347,12 @@ function drawHeight() {
     true,
   );
   L.edheight.addChildAt(htS, 0);
-  // the key: four or five even, round heights from the sea to the top (a whole number of contours apart)
-  const keyStep = step * Math.max(1, Math.ceil(top / 4 / step)),
+  // the key: about eight even, round heights from the sea to the top (a whole number of contours apart), each marked with its unit
+  const keyStep = step * Math.max(1, Math.ceil(top / 8 / step)),
     stops = Array.from({ length: Math.floor(top / keyStep) + 1 }, (_, k) => k * keyStep);
   $('edheightKey').innerHTML =
     '<h2 class="menu-label">Height above the sea, metres</h2><ul>' +
-    stops.map((m) => bandKeyRow('rock', toHex(heightColour(Math.min(1, m / M))), `<b>${m}</b> m`, `${m}`)).join('') +
+    stops.map((m) => bandKeyRow('rock', toHex(heightColour(Math.min(1, m / M))), `<b>${m}</b> m`, `${m} m`)).join('') +
     `</ul><p>The relief as raised, about three cells across a tile; a line every ${step} m. Label: the tile’s height in metres.</p>`;
 }
 function setHeight(on) {
