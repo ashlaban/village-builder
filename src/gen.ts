@@ -530,7 +530,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
   const name =
     SYL_A[(rand() * SYL_A.length) | 0] + SYL_B[(rand() * SYL_B.length) | 0] + SYL_C[(rand() * SYL_C.length) | 0];
   const ground = M_gen_geology.lay({ N, nb, hx, hy, hp, hm, water, biome, river: rivers.river, W, H, R, seed });
-  const landmark = M_gen_landmarks.lay({ N, nb, water, soil, veg, hm, hp, gdd: normal.gdd, river: rivers.river, seed });
+  const landmark = M_gen_landmarks.lay({ ...rivers, ...normal, N, nb, water, ocean, soil, veg, hm, hp, seed });
   // @state w.seed,name: number, string; the generator seed and the map's name
   // @notstock w.seed, w.name: the generated world
   // @state w.shape: 'rect' | 'hex'; the map's outline (world/grid inside): a hexagon's tiles outside it are open sea

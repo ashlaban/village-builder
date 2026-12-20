@@ -534,7 +534,7 @@ function edErosionEcho() {
 // with no brush the map is dragged as ever. The sea, lakes and rivers are not painted: the relief stays as it was raised.
 const ED_COVERS = Biomes.BIOMES.map((b, k) => k).filter((k) => !Biomes.BIOMES[k].water);
 const Marks = VB['world/landmarks'],
-  ED_MARK_ICON = { oak: 'tree', boulder: 'granite' }; // as the tile panel shows them (page/ui2place)
+  ED_MARK_ICON = { oak: 'tree', boulder: 'granite', seal: 'seal' }; // as the tile panel shows them (page/ui2place)
 let edBrush = null,
   edAt = null,
   edStruck = 0; // the brush held ({cover}, {deposit} or {landmark}); a stroke's last point on the map; tiles it changed

@@ -1,7 +1,7 @@
 // @suite fast
 // Natural landmarks (design.md section 17, Natural landmarks; Kim 19 Dec 2026): the generator lays a few to an archipelago (gen/landmarks
 // PLACING), each named and kept apart; the tile is never a field; a giant oak's bonuses (world/landmarks BONUS) reach its ring for
-// gathering and two rings for a talk; a cairn by an erratic boulder stands for good, and a farm in reach carves its memorial on it; the
+// gathering and two rings for a talk; a seal skerry's for fishing three rings out; a cairn by an erratic boulder stands for good, and a farm in reach carves its memorial on it; the
 // editor's setLandmark refuses water.
 const VB = require('../src/load.js'),
   { island, scenario } = require('./lib/probe.js'),
@@ -88,6 +88,25 @@ check(!L.lastingCairn(w, oak), 'a cairn by the oak lasts');
   check(M.boulderOf(st, f) === -1, 'one carving to a boulder');
   const plain = { ...m, boulder: undefined };
   check(Math.abs(M.stoneTerm(st, m) - L.BONUS.stone * M.stoneTerm(st, plain)) < 1e-12, 'the rune stone stands higher');
+}
+// a seal skerry (the 120 by 85 map at seed 7 has two): a small bare islet out at sea; fishing within BONUS.fishRing gets BONUS.fish
+{
+  const it = VB.gen.generate(7, { cols: 120, rows: 85 });
+  let r;
+  while (!(r = it.next()).done);
+  const m = r.value,
+    skerries = L.landmarks(m).filter((i) => m.landmark[i] === L.LANDMARK.SEAL);
+  check(skerries.length >= 1 && skerries.length <= P.seals, `seal skerries: ${skerries.length}`);
+  for (const i of skerries) {
+    const sea = m.nb.slice(i * 6, i * 6 + 6).filter((j) => j >= 0 && m.water[j]);
+    check(!m.water[i] && sea.length >= 3, `the skerry at ${i} lies out in the sea`);
+    check(
+      sea.every((j) => L.fishBonus(m, j) === L.BONUS.fish),
+      'fishing by the skerry',
+    );
+  }
+  const far = m.water.findIndex((x, i) => x && !L.near(m, i, L.LANDMARK.SEAL, L.BONUS.fishRing));
+  check(L.fishBonus(m, far) === 1, 'fishing away from the skerry');
 }
 if (failed) {
   console.error(`${failed} landmark checks failed`);

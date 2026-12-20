@@ -26,7 +26,8 @@ type Mark =
   | { t: 'hump'; x: number; y: number; wd: number; h: number }
   | { t: 'crag'; x: number; y: number; wd: number; h: number; v: number; snow: boolean }
   | { t: 'oak'; x: number; y: number; sc: number; k: number }
-  | { t: 'boulder'; x: number; y: number; sc: number };
+  | { t: 'boulder'; x: number; y: number; sc: number }
+  | { t: 'seals'; x: number; y: number; sc: number };
 
 const ROCK = 'rgba(84,66,58,0.7)'; // a crag's contour: softer than the ink, so that a range reads as ground, not as figures
 const INK = 'rgb(44,32,28)',
@@ -335,6 +336,45 @@ function boulder(ctx: Ctx, it: Extract<Mark, { t: 'boulder' }>, lw: number) {
   ctx.lineWidth = 0.75 * lw;
   ctx.stroke();
 }
+// a seal skerry: a low bare rock awash at its foot, three grey seals hauled out on it (one head up), drawn over the skerry's own rock
+function seals(ctx: Ctx, it: Extract<Mark, { t: 'seals' }>, lw: number) {
+  const q = 0.95 * it.sc,
+    { x, y } = it,
+    P = (dx: number, dy: number): [number, number] => [x + dx * q, y + dy * q];
+  ctx.fillStyle = 'rgba(236,242,244,0.7)'; // the swell breaking round it
+  ctx.beginPath();
+  ctx.ellipse(x, y + 2 * q, 40 * q, 9 * q, 0, 0, 7);
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.1 * lw;
+  path(ctx, [P(-34, 2), P(-28, -12), P(-10, -20), P(12, -19), P(29, -10), P(35, 2)]);
+  ctx.closePath();
+  ctx.fillStyle = 'rgb(150,146,140)';
+  ctx.fill();
+  ctx.stroke();
+  for (const [dx, dy, len, up] of [
+    [-14, -14, 11, 0],
+    [5, -19, 12, 1],
+    [19, -10, 9, 0],
+  ]) {
+    ctx.beginPath();
+    ctx.ellipse(...P(dx, dy), len * q, 4.2 * q, -0.08, 0, 7);
+    ctx.fillStyle = 'rgb(96,100,104)';
+    ctx.fill();
+    ctx.lineWidth = 0.8 * lw;
+    ctx.stroke();
+    ctx.beginPath(); // the head, raised or resting, at the body's left end
+    ctx.arc(...P(dx - len + 1, dy - (up ? 5 : 1.5)), 3.2 * q, 0, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath(); // the tail flippers
+    ctx.moveTo(...P(dx + len - 1, dy));
+    ctx.lineTo(...P(dx + len + 4, dy - 2.5));
+    ctx.moveTo(...P(dx + len - 1, dy));
+    ctx.lineTo(...P(dx + len + 4, dy + 2));
+    ctx.stroke();
+  }
+}
 
 // Draws items ({t, x, y, ...}, sorted by y) on a context already set to map units. S: the sprites of trees and shrubs (page/farmart's
 // landSprites); rng(seed): gen's generator, for the items that scatter their own parts.
@@ -369,6 +409,7 @@ function draw(ctx: Ctx, items: Mark[], S: Sprites, R: number, full: boolean, rng
     else if (it.t === 'crag') crag(ctx, it, lw);
     else if (it.t === 'oak') oak(ctx, it, lw);
     else if (it.t === 'boulder') boulder(ctx, it, lw);
+    else if (it.t === 'seals') seals(ctx, it, lw);
   }
 }
 export { draw };

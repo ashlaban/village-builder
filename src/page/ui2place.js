@@ -546,7 +546,7 @@ function placeList(i, v = null) {
   return placeMark(i) + placeLand(i) + placeClimate(i) + placeStone(i, v) + placeWild(i); // wood, then wild food
 }
 // The natural landmark on tile i (world/landmarks; Kim, 19 Dec 2026), first: its kind's icon and name, and its own name.
-const MARK_ICON = { oak: 'tree', boulder: 'granite' };
+const MARK_ICON = { oak: 'tree', boulder: 'granite', seal: 'seal' };
 function placeMark(i) {
   const L = VB['world/landmarks'],
     k = w.landmark ? w.landmark[i] : 0;

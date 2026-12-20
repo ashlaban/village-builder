@@ -8,8 +8,9 @@ import { COVER } from '../gen/biomes.ts';
 // @state w.landmark: Uint8Array per tile; the landmark standing there, a LANDMARK code (0 none); laid by gen/landmarks and the editor's
 //   Landmark tool (setLandmark), kept by a save
 // @notstock w.landmark: the generated world
-// A landmark's kind, w.landmark's codes: none, a giant oak, an erratic boulder (a stone the ice left).
-const LANDMARK = Object.freeze({ NONE: 0, OAK: 1, BOULDER: 2 });
+// A landmark's kind, w.landmark's codes: none, a giant oak, an erratic boulder (a stone the ice left), a seal skerry (a bare rock out at
+// sea where the grey seals haul out).
+const LANDMARK = Object.freeze({ NONE: 0, OAK: 1, BOULDER: 2, SEAL: 3 });
 // By code: key, the name of the kind, a line on what it is (the tile panel's tooltip), and the names a map gives its landmarks of the kind.
 const LANDMARKS = [
   { key: 'none', name: '', say: '', names: [] as string[] },
@@ -24,6 +25,12 @@ const LANDMARKS = [
     name: 'Erratic boulder',
     say: 'A huge stone the ice left behind',
     names: ['Jättestenen', 'Trollstenen', 'Stora stenen', 'Bjässen', 'Grå hästen', 'Kastestenen'],
+  },
+  {
+    key: 'seal',
+    name: 'Seal skerry',
+    say: 'A bare rock out at sea where the seals haul out',
+    names: ['Sälskäret', 'Själgrund', 'Kobben', 'Sälhällan', 'Storkobben', 'Sälgrundet'],
   },
 ];
 // The name of the landmark on tile i (none: ''): one of its kind's names, picked by the world's seed and the tile, and, where two of a kind
@@ -45,6 +52,7 @@ function setLandmark(w: Pick<World, 'landmark' | 'water'> & { gdd?: Float32Array
   if (w.water[i] || w.landmark[i] === k) return false;
   if (k === LANDMARK.OAK && w.gdd && w.gdd[i] < COVER.oakGdd) return false;
   w.landmark[i] = k;
+  listed.delete(w.landmark);
   return true;
 }
 // The tiles that hold a landmark, in tile order.
@@ -60,34 +68,51 @@ function landmarks(w: Pick<World, 'landmark'>) {
 // `talkRing` steps of it (a green by the oak, a meeting under it) grows the pair's tie `talk` times as much. An erratic boulder: a
 // cairn set on a border tile within `cairnRing` steps of it stands for good (the boulder marks the border: CLAIMS.cairnYears does not run
 // out); a farm within `stoneReach` walking steps of its house may carve its memorial stone on the boulder (a rune stone in place: no load
-// of stone fetched, one carving to a boulder), and that stone gives `stone` times the standing of a granite stone (sim/memorial).
-const BONUS = { forage: 1.5, forageRing: 1, talk: 1.5, talkRing: 2, cairnRing: 1, stoneReach: 6, stone: 1.5 };
-// Whether a landmark of kind k stands on tile i or within r steps of it (r at most 2: the tile, its ring, the ring beyond).
-function near(w: Pick<World, 'landmark' | 'nb'>, i: number, k: number, r: number) {
+// of stone fetched, one carving to a boulder), and that stone gives `stone` times the standing of a granite stone (sim/memorial). A seal
+// skerry: a fishing trip to water within `fishRing` steps of it brings home `fish` times as much (seal meat and blubber with the catch,
+// where the herring the seals follow run), and a house with such a bank in reach fishes there first (sim/fish).
+const BONUS = {
+  forage: 1.5,
+  forageRing: 1,
+  talk: 1.5,
+  talkRing: 2,
+  cairnRing: 1,
+  stoneReach: 6,
+  stone: 1.5,
+  fish: 1.5,
+  fishRing: 3,
+};
+// Whether a landmark of kind k stands on tile i or within r hex steps of it.
+// (the few landmark tiles kept per w.landmark array, listed again when setLandmark changes one; hex steps on the grid)
+const listed = new WeakMap<Uint8Array, number[]>();
+function near(w: Pick<World, 'landmark' | 'COLS'>, i: number, k: number, r: number) {
   if (!w.landmark || i < 0) return false;
-  if (w.landmark[i] === k) return true;
-  if (r < 1) return false;
-  for (let d = 0; d < 6; d++) {
-    const n = w.nb[i * 6 + d];
-    if (n < 0) continue;
-    if (w.landmark[n] === k) return true;
-    if (r < 2) continue;
-    for (let e = 0; e < 6; e++) {
-      const m = w.nb[n * 6 + e];
-      if (m >= 0 && w.landmark[m] === k) return true;
-    }
+  let tiles = listed.get(w.landmark);
+  if (!tiles) listed.set(w.landmark, (tiles = landmarks(w)));
+  const C = w.COLS,
+    ay = (i / C) | 0,
+    aq = (i % C) - ((ay - (ay & 1)) >> 1);
+  for (const t of tiles) {
+    if (w.landmark[t] !== k) continue;
+    const by = (t / C) | 0,
+      dq = aq - ((t % C) - ((by - (by & 1)) >> 1)),
+      dr = ay - by;
+    if ((Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2 <= r) return true;
   }
   return false;
 }
 // A gathering trip's take on tile i, as a share of an ordinary one: BONUS.forage by a giant oak, else 1.
-const forageBonus = (w: Pick<World, 'landmark' | 'nb'>, i: number) =>
+const forageBonus = (w: Pick<World, 'landmark' | 'COLS'>, i: number) =>
   near(w, i, LANDMARK.OAK, BONUS.forageRing) ? BONUS.forage : 1;
+// A fishing trip's catch from water tile i, as a share of an ordinary one: BONUS.fish by a seal skerry, else 1.
+const fishBonus = (w: Pick<World, 'landmark' | 'COLS'>, i: number) =>
+  near(w, i, LANDMARK.SEAL, BONUS.fishRing) ? BONUS.fish : 1;
 // A talk's tie on tile i, as a share of an ordinary one: BONUS.talk by a giant oak, else 1.
-const talkBonus = (w: Pick<World, 'landmark' | 'nb'>, i: number) =>
+const talkBonus = (w: Pick<World, 'landmark' | 'COLS'>, i: number) =>
   near(w, i, LANDMARK.OAK, BONUS.talkRing) ? BONUS.talk : 1;
 
 // Whether a cairn on tile i stands for good: an erratic boulder within BONUS.cairnRing steps marks the border.
-const lastingCairn = (w: Pick<World, 'landmark' | 'nb'>, i: number) => near(w, i, LANDMARK.BOULDER, BONUS.cairnRing);
+const lastingCairn = (w: Pick<World, 'landmark' | 'COLS'>, i: number) => near(w, i, LANDMARK.BOULDER, BONUS.cairnRing);
 
 export {
   LANDMARK,
@@ -100,5 +125,6 @@ export {
   landmarks,
   near,
   forageBonus,
+  fishBonus,
   talkBonus,
 };
