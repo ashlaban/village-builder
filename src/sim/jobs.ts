@@ -240,6 +240,21 @@ function post(st: State, key: string, kind: string, owner: OwnerRef | null, site
     if (!set) st.jobsBy.set(ok, (set = new Set()));
     set.add(j);
     if (arrived && owner) arrived.push(j);
+  } else if (
+    owner &&
+    j.owner &&
+    j.owner.type === 'pawn' &&
+    !st.pawns[j.owner.id]?.alive &&
+    ownerKey(owner) !== ownerKey(j.owner)
+  ) {
+    // a pawn's job asked again under another owner once its pawn has died (a booth's water, whose maker died while others sleep
+    // there: heirs seed 42, Extended checks 19 Dec 2026): it passes to the new owner, as a job shares no object with another record
+    st.jobsBy.get(ownerKey(j.owner))?.delete(j);
+    j.owner = { ...owner };
+    const ok = ownerKey(owner);
+    let set = st.jobsBy.get(ok);
+    if (!set) st.jobsBy.set(ok, (set = new Set()));
+    set.add(j);
   }
   j.live = true;
   return j;

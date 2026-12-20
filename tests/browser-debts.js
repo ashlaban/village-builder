@@ -2,7 +2,7 @@
 // The pawn panel's Obligations tab (Kim, 14 Dec 2026: debts repaid from an "Obligations" tab of the pawn menu): what the played household
 // owes and is owed, a row each; a loan it owes carries Repay with what it can pay above its floor, a sack less at a time; Repay pays it
 // in part by the holder's verb.
-const { builtPage } = require('./lib/page');
+const { builtPage, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -26,6 +26,7 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
       errors = [];
     page.setDefaultTimeout(90000);
     page.on('pageerror', (e) => errors.push(e.message + (process.env.VB_STACK ? e.stack : '')));
+    await routeAssets(page);
     await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())

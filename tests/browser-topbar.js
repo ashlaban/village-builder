@@ -5,7 +5,7 @@
 // unfolds its words under it. And a field's pins have a set size on the landscape: in proportion to a hex at any zoom, gone when too small to read.
 // The alerts (Kim, 2 Dec; page/ui2alerts): a ripe field is an info chip and the frost two days off a warning chip, both in the bar's
 // band beside the line; a tap on one unfolds its words under the bar.
-const { builtPage } = require('./lib/page');
+const { builtPage, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -48,6 +48,7 @@ const BAR = () =>
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    await routeAssets(page);
     await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())
@@ -147,7 +148,9 @@ const BAR = () =>
     });
     // (a Decision ready has its own alerts, #790, and a store short its own, #834: they are left out here, the column's order of the
     // field's two is what is checked)
-    const FIELD = "#u2Acol .u2-yalert:not([data-k^='alert-dec-']):not([data-k^='alert-store-'])";
+    // (a plan's task running late has its own too, alert-late: on a slower machine the plan may fall behind before this is read)
+    const FIELD =
+      "#u2Acol .u2-yalert:not([data-k^='alert-dec-']):not([data-k^='alert-store-']):not([data-k='alert-late'])";
     await page.waitForFunction((q) => document.querySelectorAll(q).length >= 2, FIELD);
     const chips = await page.evaluate(
       (q) =>
@@ -236,6 +239,12 @@ const BAR = () =>
       f.camp = false;
       hh.goods.timber = (hh.goods.timber || 0) + 30;
       hh.goods.wood = 0.5;
+      // nothing of the fire planned yet (the household's plan may hold its cutting already): the alert then offers its fix
+      const hp = T.st.plans.households.get(hh.id);
+      if (hp)
+        hp.ahead = hp.ahead.filter(
+          (s) => !(s.what.goal && s.what.goal.key === undefined && ['wood', 'firewood'].includes(s.what.goal.kind)),
+        );
       T.stale();
       T.open(f.house);
       return f.house;

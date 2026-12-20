@@ -5881,6 +5881,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2-ksw small.word {
   writing-mode: vertical-rl;
+  text-orientation: sideways; /* every glyph turns, signs too: vertical text would keep ∞ upright (Kim, 20 Dec 2026) */
   transform: rotate(180deg);
   font-size: 10px;
   line-height: 18px;
@@ -6387,7 +6388,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   font-size: 13px;
 }
 /* In the archipelago editor the shell shows the lens corner alone (page/editor edLensOn): the editor has its own top bar and menu */
-.u2.ed > :not(.u2-bottom):not(.u2-key) {
+.u2.ed > :not(.u2-bottom):not(.u2-key):not(#u2Pins) {
   display: none;
 }
 .u2.ed > .u2-bottom {

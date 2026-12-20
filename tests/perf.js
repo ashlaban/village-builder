@@ -1,4 +1,5 @@
-// @suite extended --engine
+// `--engine`: the engine workarounds timed (tests/lib/engine-bench.js), in the night's bench job, not the checks (Kim, 20 Dec 2026:
+// the checks minimal; a timing is a measurement).
 // Speed of a populous medium map (seed 7) after 2 years: ms per game day, the moving round and the meetings. Not part of either suite.
 if (process.argv.includes('--engine')) {
   require('./lib/engine-bench.js').main();

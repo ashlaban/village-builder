@@ -19,7 +19,8 @@ const ED = {
   rows: [30, 300],
 };
 // The start date: a game week of the year, 0 spring I to 11 winter III (4 game days a week; winter II by default, the game's start,
-// sim/scenarios START). It is not a parameter of the land: a change shows at once, with nothing raised again. Play starts the game in
+// sim/scenarios START). It is not a parameter of the land: a change shows at once, with nothing raised again, so it is under the Start
+// tool, not Generation, whose Defaults leave it as it is (Kim, 19 Dec 2026). Play starts the game in
 // that week, its households given stores to last to the spring (sim/scenarios startStores).
 const ED_SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 $('edStart').innerHTML = ED_SEASONS.flatMap((n, s) =>
@@ -273,8 +274,9 @@ function edRaise(again) {
         edit.deposit.clear();
         edit.places = [];
       }
-      const kept = VB['gen/cover'].keep(wd),
-        sim = edLay(wd, kept, p.seed);
+      const kept = VB['gen/cover'].keep(wd);
+      edWalk(wd); // before anything is placed on it: from the land as raised and painted
+      const sim = edLay(wd, kept, p.seed);
       seasonBefore(wd, Season.normalLooks(wd, edWeek() * 4 * Sim.DAY + 6)); // painted in the start date's look (edStartT)
       const painted = await paintOverview(wd, (x) => {
         $('edBarFill').style.width = `${(60 + x * 40).toFixed(1)}%`;
@@ -301,7 +303,7 @@ function edRaise(again) {
   return true;
 }
 // The tools: one panel open at a time, under the tools; the open tool's button pressed again puts its panel away.
-const ED_TOOLS = { gen: 'edGen', terrain: 'edTerrain', settle: 'edSettle' };
+const ED_TOOLS = { gen: 'edGen', terrain: 'edTerrain', settle: 'edSettle', start: 'edStartP' };
 let edTool = 'gen';
 function edOpenTool(k) {
   edTool = k;
@@ -334,6 +336,7 @@ function openEditor(msg) {
       deposit: new Map(),
       armed: false,
       places: [],
+      scenario: 'founders', // the land settled as Founders until placed by hand (page/editplace), as Play settled it before
       base: null,
       kept: null,
       sim: null,
@@ -369,7 +372,7 @@ function openEditor(msg) {
 function edPlay() {
   if (!edit || !edit.wd || edit.busy || building || $('edPlay').disabled) return;
   const p = edit.p;
-  build(p.seed, $('edSettled').value, {
+  build(p.seed, edit.scenario || 'manual', {
     cols: p.cols,
     rows: p.rows,
     landFrac: p.land / 100,
@@ -393,6 +396,8 @@ function closeEditor() {
   document.body.classList.remove('editing');
   edLeft = true; // the main menu's Back to editor, and its Esc, come back here
   sel = -1;
+  edInfo = -1;
+  selectionPinned = false;
   hoverDirty = true;
   edHoldBrush();
   edWays();
@@ -433,13 +438,15 @@ const edState = () => ({
   cover: new Map(edit.cover),
   deposit: new Map(edit.deposit),
   places: structuredClone(edit.places),
+  scenario: edit.scenario,
 });
 const edSameMap = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
 const edSameState = (a, b) =>
   (a.p === b.p || edSameLand(a.p, b.p)) &&
   edSameMap(a.cover, b.cover) &&
   edSameMap(a.deposit, b.deposit) &&
-  JSON.stringify(a.places) === JSON.stringify(b.places);
+  JSON.stringify(a.places) === JSON.stringify(b.places) &&
+  a.scenario === b.scenario;
 function edBegin() {
   if (edit) edBefore = edState();
 }
@@ -478,6 +485,7 @@ function edStep(back) {
   edit.cover = new Map(s.cover);
   edit.deposit = new Map(s.deposit);
   edit.places = structuredClone(s.places);
+  edit.scenario = s.scenario;
   if (!edSameLand(s.p, edit.p)) {
     edFill(s.p);
     edRaise(s.p);
@@ -488,6 +496,7 @@ function edStep(back) {
   dropPaint(wd);
   edApply(wd);
   edit.kept = VB['gen/cover'].keep(wd);
+  edWalk(wd);
   for (const t of tiles) edStale.add(t);
   if (deposits) {
     groundFor = null;
@@ -605,7 +614,7 @@ for (const h of document.querySelectorAll('#editor .ed-head'))
 function edHoldBrush() {
   const held = editorOpen() && edTool === 'terrain' && edBrush ? edBrush : null,
     ground = !!held && held.deposit !== undefined;
-  const placing = editorOpen() && edTool === 'settle' && edManual() && edPlace;
+  const placing = editorOpen() && edTool === 'settle' && edPlace && edPlace !== 'scenario';
   mapBrush = held ? edStroke : placing ? edPlaceAt : null;
   if (!placing) edGhostDrop(); // a ghost stands only while its place tool is held
   document.body.classList.toggle('brushing', !!held || !!placing);
@@ -617,6 +626,34 @@ function edHoldBrush() {
     drawGround();
   }
   edBrushList();
+}
+// ---- what a tile is, unfolded above it (Kim, 20 Dec 2026: "make selected tiles in the editor show a tile info unfold") ----
+// A tap on the map with no tool held opens the tile's panel above its hex, in the look of a tile's panel in play (page/ui2place
+// placeMarks): the kind of land for its title, and the land, climate, stone, wood and wild food sections (placeList), with no acts.
+// It is put away by the next tap, by a tool taken up, and when the world on the stage changes.
+let edInfo = -1, // the tile whose panel is open, or -1
+  edInfoMemo = { key: '', w: null, html: '' };
+function edInfoMarks() {
+  if (edInfo >= 0 && (!edLensOn() || mapBrush || edInfo >= w.N)) {
+    edInfo = -1;
+    selectionPinned = false;
+  }
+  if (edInfo < 0) return [];
+  const i = edInfo,
+    key = `${i},${edUndos.length},${edRedos.length},${edit.p ? edit.p.seed : ''}`;
+  if (edInfoMemo.key !== key || edInfoMemo.w !== w) {
+    const title = VB['world/biomes'].BIOMES[w.biome[i]].name + (w.river && w.river[i] > 0 ? ' (river)' : '');
+    edInfoMemo = { key, w, html: panelHTML({ title, body: placeList(i, null), words: '' }) };
+  }
+  return [
+    {
+      id: `edinfo-${i}`,
+      tile: i,
+      cls: 'u2-anch place edinfo',
+      anchor: { over: null, down: false },
+      html: edInfoMemo.html,
+    },
+  ];
 }
 function edPaintedEcho() {
   const c = edit ? edit.cover.size : 0,
@@ -655,6 +692,7 @@ function edStroke(sx, sy, first) {
     if (edStruck) {
       if (edBrush.deposit !== undefined) Geo.reveins(wd);
       edit.kept = VB['gen/cover'].keep(wd); // the land as painted, still with no run on it
+      edWalk(wd);
       repaintTiles([], edFar);
       edFacts();
       edPaintedEcho();
@@ -664,7 +702,7 @@ function edStroke(sx, sy, first) {
     edAt = null;
     edStruck = 0;
     edFar.clear();
-    if (struck && edManual() && had) {
+    if (struck && (had || edit.scenario)) {
       edRelay().then(() => {
         if (edit && edit.places.length < had)
           $('edBrushNote').textContent = 'What was placed there no longer had room, and was taken away.';
@@ -714,6 +752,14 @@ function edStroke(sx, sy, first) {
     repaintTiles(done, []);
     for (const t of done) edFar.add(t);
   }
+}
+// The walk to fresh water (sim/water layWalk), laid anew on the editor's world wd: the Water overlay and the tile card read it. A game lays
+// it once as it begins; the editor has no run, and its land changes under the brush, so it is laid each time the land is kept (raised,
+// painted, or a step undone), before anything placed is laid on it, and the overlay drawn again.
+function edWalk(wd) {
+  wd.freshWalk = null;
+  Sim.landing.lay(wd);
+  if (w === wd) resetWater();
 }
 // What was painted, laid on that land raised anew: in the editor after a game dropped its world, and under a game begun with Play.
 function edApply(wd) {
@@ -768,7 +814,6 @@ $('edReset').addEventListener('click', () => {
     windFrom: ED.windFrom,
     lat: ED.lat,
   });
-  edSetWeek(ED.start);
 });
 $('edPlay').addEventListener('click', () => edPlay());
 $('edUndo').addEventListener('click', () => edStep(true));
