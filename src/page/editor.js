@@ -485,6 +485,7 @@ function edDropTool() {
   if (edAt) edStroke(0, 0, null); // a stroke under way ends as if the pointer were lifted
   edBrush = null;
   edPlace = null;
+  edPaintOf = -1;
   edWay = null;
   edFrom = -1;
   $('edPlaceMsg').hidden = true;

@@ -641,6 +641,24 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     (i) => window.__ed.places().some((p) => p.farm === i && p.people && p.people[0].age === 61 && p.people[0].given),
     home,
   );
+  // Paint fields (Kim, 20 Dec 2026): a drag beside the house gives its farm fields, laid as one step when the pointer lifts
+  const farmFields = () =>
+    page.evaluate((i) => window.__ed.st.farmsteads.find((f) => f.house === i).fields.length, home);
+  const before = await farmFields();
+  await page.click('[data-edhh="paint"][data-kind="field"]');
+  const step = await page.evaluate(() => window.__ed.w.HW * 2 * window.__ed.cam.z);
+  await page.mouse.move(homeAt[0] - 2 * step, homeAt[1] + 1.5 * step);
+  await page.mouse.down();
+  await page.mouse.move(homeAt[0] + 2 * step, homeAt[1] + 1.5 * step, { steps: 10 });
+  await page.mouse.up();
+  await page.waitForFunction(
+    ([i, n]) => window.__ed.st.farmsteads.find((f) => f.house === i).fields.length > n,
+    [home, before],
+  );
+  await page.click('#edUndo');
+  await page.keyboard.press('Escape');
+  if ((await farmFields()) !== before) fail('Undo left fields painted');
+  await page.mouse.click(homeAt[0], homeAt[1]);
   await page.click('[data-edhh="fill"][data-fill="couple"]');
   await page.waitForFunction((i) => window.__ed.places().some((p) => p.farm === i && p.fill === 'couple'), home);
   await page.click('#edUndo');
