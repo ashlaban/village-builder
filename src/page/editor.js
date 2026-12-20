@@ -310,6 +310,7 @@ function edOpenTool(k) {
   for (const b of $('edTools').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.tool === k));
   for (const t of Object.keys(ED_TOOLS)) $(ED_TOOLS[t]).hidden = t !== k;
   edHoldBrush();
+  edWays(); // Settlement's farm tints show with its panel (page/editplace)
 }
 // From the main menu, or from a Play that found no room (msg). A game that is open is kept aside, as at the start (page/start), and
 // comes back when the editor is left.

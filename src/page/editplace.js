@@ -125,6 +125,8 @@ const ED_NO_ROOM = {
   way: 'No road can run there.',
   route: 'No way on foot was found between the two.',
 };
+const edTintG = new PIXI.Graphics(); // the farms' tints (edFarmTints), under the roads
+L.hover.addChild(edTintG);
 const edWayG = new PIXI.Graphics();
 L.hover.addChild(edWayG);
 let edWay = null,
@@ -134,6 +136,7 @@ const edAnchors = (p) =>
 // The roads that the land does not show: one being drawn, the start of one to be found, and all of them while no run stands to wear them.
 function edWays() {
   edWayG.clear();
+  edTintG.clear();
   if (!edit || !edit.wd || w !== edit.wd || !editorOpen()) return;
   const wd = edit.wd,
     line = (tiles, alpha) => {
@@ -142,6 +145,7 @@ function edWays() {
       for (let k = 1; k < tiles.length; k++) edWayG.lineTo(wd.hx[tiles[k]], wd.hy[tiles[k]]);
       edWayG.stroke({ width: wd.R * 0.5, color: 0x8a6a3c, alpha, cap: 'round', join: 'round' });
     };
+  edFarmTints();
   if (!edit.sim && edManual()) for (const p of edit.places) if (p.way) line(p.way, 0.75); // a scenario's land has no places
   if (edWay) line(edWay, 0.9);
   if (edFrom >= 0)
@@ -149,6 +153,32 @@ function edWays() {
       .circle(wd.hx[edFrom], wd.hy[edFrom], wd.R * 0.5)
       .fill({ color: 0x8a6a3c, alpha: 0.9 })
       .stroke({ width: 2, color: 0xfff4e2 });
+}
+// Whose land is whose (Kim, 20 Dec 2026: see what was made): while Settlement is open, each farm's house, fields and meadows are washed
+// in a colour of the farm's own and ringed in it, so the farms of a village, and which field is of which farm, can be told apart. The
+// colours step round the hue circle by the golden angle, so farms laid one after another, which lie side by side, differ most.
+function edFarmHue(k) {
+  const h = (k * 137.508) % 360,
+    s = 0.62,
+    l = 0.55,
+    a = s * Math.min(l, 1 - l),
+    f = (n) => {
+      const m = (n + h / 30) % 12;
+      return Math.round(255 * (l - a * Math.max(-1, Math.min(m - 3, 9 - m, 1))));
+    };
+  return (f(0) << 16) | (f(8) << 8) | f(4);
+}
+function edFarmTints() {
+  const sim = edit && edit.sim;
+  if (!sim || edTool !== 'settle') return;
+  sim.farmsteads.forEach((f, k) => {
+    const c = edFarmHue(k);
+    for (const x of [...f.fields, ...f.meadows]) {
+      edTintG.poly(hexPoly(x.tile, 0.9)).fill({ color: c, alpha: 0.3 });
+      edTintG.poly(hexPoly(x.tile, 0.9)).stroke({ width: 2.5, color: c, alpha: 0.9 });
+    }
+    edTintG.poly(hexPoly(f.house, 0.94)).stroke({ width: 5, color: c, alpha: 0.95 });
+  });
 }
 async function edPlaceAt(sx, sy, first) {
   if (!edit || !edit.wd || edit.busy || w !== edit.wd || !edPlace || edPlace === 'scenario') return;
