@@ -4,6 +4,7 @@ Moved here from `AGENTS.md` on 15 November 2026, unchanged, so that a task loads
 the short list. Read one entry with `node tools/doc.js docs/commands.md QUERY`, or a tool's own `--help`.
 
 Every tool run from `tools/` answers `--help` with its options, without running: read that, not its source (a new tool starts with `tools/help.js`).
+
 - Backlog: `node tools/backlog.js next|list|show ID [--brief]` to read; `done ID...`, `set ID key=value...`, `new key=value...`,
   `collect split|design|teleport|act where= what= [from=VB-NNN]` (a line in the kind's open collecting task, opened if none is; `tools/lib/collect.js`),
   `close-arch KEY`, and `sync` after a task file's header is edited by hand, to change it. Each rewrites the tables and runs `tests/backlog.js`.
@@ -19,7 +20,7 @@ Every tool run from `tools/` answers `--help` with its options, without running:
   `Flag:` line kept), its open questions, each section of `design.md` its Design ref names (whole up to N KB, default 4; a longer one
   by its subsections), the tasks that wait for it, and the rules for its kind (a change of behaviour, a refactor, the page, a plan, a wrap-up).
 - Inbox, in an orchestrated run (`docs/agents/worker.md`): `node tools/inbox.js start|claim|note|result` for a sub-agent, `init|status|
-  apply|report|results` for the orchestrator. A local SQLite file shared by the checkout's worktrees, never committed: reserved task
+apply|report|results` for the orchestrator. A local SQLite file shared by the checkout's worktrees, never committed: reserved task
   IDs, who edits which file, and the notes (new tasks, questions, tuning rows, principle candidates, teleports, close calls) that
   `apply` writes into the backlog, `QUESTIONS.md` and `docs/tuning.md`, once.
 - Questions: `node tools/questions.js list|show VB-NNN|answer QUERY N TEXT|archive QUERY`. Documents: `node tools/doc.js [FILE] [--toc] [QUERY]`.
@@ -71,7 +72,7 @@ Every tool run from `tools/` answers `--help` with its options, without running:
   the estimate of when the rest is done (the tool's, from the backlog's pace and growth). Kim's decisions on its axis are a list in the tool.
   Needs the full history (`git fetch --unshallow`). Its model is checked on a constructed backlog by `tests/roadmap-tool.js`.
 - Work counters: `node tests/counters.js` (`--update` records an intended change; list the changed counters in the PR);
-  `node tools/sim.js --years 1 --report counts [--json]` reports work per game day and living pawn-day; `node tests/perf.js --counter-cost`; `node tests/perf.js --engine` times two engine workarounds against their plain forms (VB-246; extended tier).
+  `node tools/sim.js --years 1 --report counts [--json]` reports work per game day and living pawn-day; `node tests/perf.js --counter-cost`; `node tests/perf.js --engine` times two engine workarounds against their plain forms (VB-246; the night's bench job).
 - Cost growth: `node tests/scaling.js` (verify; population exponent at most 1.15) and `node tests/history.js` (extended, from `small-y5` and
   `small-y40`; work per living pawn-day at year 40 over year 5, target 1.25). Both report each counter's ratio, target and residual
   as targets and never fail.
@@ -92,7 +93,7 @@ Every tool run from `tools/` answers `--help` with its options, without running:
   years (too hungry, nobody free, kin, no home, the score, the means, free), with the age at first marriage by sex, the share never married
   at 45, marriages a year per 1,000, those put off for the means and the share of adults waiting for land. VB-660 adds the fate of those free: at the round's end, of those still unmarried, put off, refused, lapsed, taken, open or unmatched.
   `node tools/foresight-hunger.js [--seeds 3,7,11,42,5,13,21,29] [--years 30] [--jobs 4] [--root DIR] [--save FILE] [--json]` and `--compare A.json
-  B.json` (VB-571; one seed: `node tools/sim.js --report foresight-hunger`): hunger by household-year, which one household cannot swing as it
+B.json` (VB-571; one seed: `node tools/sim.js --report foresight-hunger`): hunger by household-year, which one household cannot swing as it
   swings the hungry household-days: the share of household-years with any hunger, the hungry days a household-year, and both by the head's
   skill third, over the seeds with their spread; `--root` runs another checkout (a `git worktree` of an older commit) with this measure;
   `--compare` gives B less A seed by seed and whether it is outside twice its standard error. Read-only; about 25 minutes for eight seeds.
@@ -127,10 +128,10 @@ Every tool run from `tools/` answers `--help` with its options, without running:
   `node tools/store-flows.js --scenario populous --seeds 7 --years 15 [--rule NAME]`: the village stores' yearly flows (VB-406).
   `node tools/gate.js [--out FILE] [--base FILE] [--json]` (VB-1774; `docs/testing.md`, The gate): the six runs of a gated task (founders and populous, small, seeds 7, 11, 42, 10 years, side by side, some 10 to 15 minutes), a line a run, and the comparison with `docs/gate/base.json`; exits non-zero when the gate fails.
 - Also: `node tools/gossip.js` (VB-187's experiment: stories against opinion averaging in a reduced scenario; `docs/gossip-experiment.md`), `node
-  tools/rules.js` (rule owners; a pawn's death hazard), `node tools/customs.js` (each custom's readers in `src/sim`, by the door or by `practice()`; VB-231), `node tools/writes.js` (each field's writers and readers; dependencies and cycles), `node
-  tests/dependencies.js` (no lookups into later modules but command dispatch), `npm run calibrate` (customs; `node tests/calibrate.js natural 2 50` is
+tools/rules.js` (rule owners; a pawn's death hazard), `node tools/customs.js` (each custom's readers in `src/sim`, by the door or by `practice()`; VB-231), `node tools/writes.js` (each field's writers and readers; dependencies and cycles), `node
+tests/dependencies.js` (no lookups into later modules but command dispatch), `npm run calibrate` (customs; `node tests/calibrate.js natural 2 50` is
   quick), `npm run format` (Prettier over `src/`, `tests/` and `tools/`), `node tools/shot.js` (screenshots of the page), `node
-  tools/village-shot.js` (one generated village on a really tiny island, to judge villages and roads), `node tools/bench.js` (the budget's lines at
+tools/village-shot.js` (one generated village on a really tiny island, to judge villages and roads), `node tools/bench.js` (the budget's lines at
   `medium-y5` and `medium-ref`).
 - Statistics page: `node tools/stats.js --runs DIR [--out OUTDIR] [--source TEXT]` describes a run set (seed-N-yK.json.gz saves and seed-N-years.json or logs, one run a seed) with painted maps, timelines and distributions, and a probe year run after each save (accounts and hours, kept beside the saves). `docs/stats/` is committed (the main menu's Stats); remake it from a new run set, which runs on GitHub (long runs).
 - Land cover: `node tools/cover.js [--map M] [--seeds 7,11,42]` prints each biome's share of a generated island's land; the thresholds are `COVER` in `src/gen.ts`.
@@ -147,7 +148,7 @@ Every tool run from `tools/` answers `--help` with its options, without running:
   their transcripts: weighted cost a done task by size, the orchestrator's share, the median boot, the share done; `--history docs/agents/usage`).
   Each run also records the context at every 5th call, repeated reads and commands, test runs and failures, whether it continues a task
   (with its handover's bytes and reconstruction) and compactions (VB-1615). `--history docs/agents/usage --periods docs/agents/changes.md
-  [--from DATE] [--to DATE]` compares the periods that the log of changes starts, by run kind, size and model, with the quality proxies
+[--from DATE] [--to DATE]` compares the periods that the log of changes starts, by run kind, size and model, with the quality proxies
   (`tools/lib/periods.js`); `--history docs/agents/usage --estimate [--from DATE]` gives what a voluntary context reset at T could save
   against the 120-call ceiling alone (`tools/lib/reset-estimate.js`; an upper bound). A change to how agents work adds its row to
   `docs/agents/changes.md` in the same commit. `node tools/inbox.js calls` prints a run's calls, context and weighted cost, in a sub-agent

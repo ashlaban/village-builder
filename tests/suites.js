@@ -5,7 +5,6 @@
 // whole islands, which load the late fixtures, lead. The rest of each tier starts by file name.
 const FIRST = [
   ['node', 'tests/start.js', '--people'],
-  ['node', 'tests/perf.js', '--engine'], // VB-246: about 3 minutes: 12 runs of a year or less
   ['node', 'tests/methods.js', '--runs', '10000'],
   ['node', 'tests/bands.js'],
   ['node', 'tests/line.js'],

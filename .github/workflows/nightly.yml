@@ -43,12 +43,17 @@ jobs:
       - run: npm ci
       - run: node tools/bench.js 2>&1 | tee bench.log
         shell: bash
+      # the engine workarounds still paying (VB-246): a timing, so measured here rather than among the checks (Kim, 20 Dec 2026)
+      - run: node tests/perf.js --engine 2>&1 | tee engine.log
+        shell: bash
+        continue-on-error: true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: bench-results
           path: |
             bench.log
+            engine.log
             docs/bench/history.jsonl
             docs/bench/budget.md
   # The bands' full runs (advisory, never failing) on their own runner too (Kim, 19 Dec 2026: shorten the night): after the checks they
