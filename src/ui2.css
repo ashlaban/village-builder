@@ -5881,6 +5881,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2-ksw small.word {
   writing-mode: vertical-rl;
+  text-orientation: sideways; /* every glyph turns, signs too: vertical text would keep ∞ upright (Kim, 20 Dec 2026) */
   transform: rotate(180deg);
   font-size: 10px;
   line-height: 18px;
