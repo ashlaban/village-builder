@@ -344,6 +344,7 @@ export {
   fieldsWorkable,
   fieldsWanted,
   clearHours,
+  makingHours,
   BREAK_HOURS,
   builtTiles,
   fieldWhy,

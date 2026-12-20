@@ -44,6 +44,29 @@ assert(
   'a site that carries ranks above one that does not',
 );
 assert(K.carryRank({ ...site, perPerson: 10 }) > K.carryRank({ ...site, perPerson: 20 }), 'fewer hours rank higher');
+// a free wood is a site too, read as the ground it is once felled and grubbed (sim/crops clearable), as the generator reads it (Kim,
+// 20 Dec 2026: the House sites overlay scored no wood)
+{
+  const { VEG, setVeg } = VB['world/terrain'],
+    w = st.w;
+  let t = 0;
+  while (t < w.N && !(C.siteCarried(st, t) && w.veg[t] !== VEG.WOOD)) t++;
+  const was = w.veg[t];
+  const open = C.siteStartup(st, t, C.siteCarried(st, t));
+  setVeg(w, t, VEG.WOOD);
+  const s = C.siteCarried(st, t),
+    wood = C.siteStartup(st, t, s),
+    F = VB['sim/forest'],
+    felled = F.wooded(w, t);
+  setVeg(w, t, was);
+  assert(s && s.perPerson !== null, 'a free wood carries a household as a site');
+  // the start-up (Kim, 20 Dec 2026): the cottage's hours and the making of the fields taken; a wood under the house felled and grubbed
+  const cottage = Object.values(VB['sim/rules'].BUILD.house.cottage).reduce((a, b) => a + b, 0);
+  assert(open >= cottage, `the start-up holds the cottage's ${cottage} hours: ${open}`);
+  assert(felled, 'the wood is a wood by its biome');
+  assert(Math.abs(wood - open - F.FELL_HOURS - F.GRUB_HOURS) < 1e-6, 'a wood under the house adds its felling');
+  assert.strictEqual(C.siteStartup(st, t, null), null, 'no site, no start-up');
+}
 const { adults, children } = K.CARRY.people;
 assert.strictEqual(site.people, adults + children, "a site is reckoned for CARRY's household");
 assert.strictEqual(JSON.stringify(st.households.map((h) => [h.members, h.goods])), before, 'reading changes nothing');
