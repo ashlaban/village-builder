@@ -14,7 +14,7 @@ const ICE = Object.freeze({ none: 0, weak: 1, bears: 2 });
 // fresh from the thaw to `spring` days after the water is open. A look, not a rule: no decider reads it.
 const TURN = Object.freeze({ autumn: 8, spring: 10 });
 const SNOWY = new Set(['frost', 'lakeBears', 'soundShut', 'soundBears']);
-// A tile's look as one code: tint, lake and river ice, sea ice within reach of land (sim/walking's seaNear, as the ice is walked).
+// A tile's look as one code: tint, lake and river ice, sea ice by each sea tile's own dates (sim/climate seaIce, as the ice is walked).
 const code = (tint: number, lake: number, sea: number) => tint * 9 + lake * 3 + sea;
 const tintOf = (c: number) => (c / 9) | 0,
   lakeOf = (c: number) => ((c / 3) | 0) % 3,

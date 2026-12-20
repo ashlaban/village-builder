@@ -1,9 +1,9 @@
 // @sys sim/windows [kernel]: the land year's season windows (VB-2131): for each task with one, its last day of the year and what closes it;
 // the asker's window (sim/hands), the reasons (sim/reasons), the deadlines (sim/ahead) and the haymaking (sim/meadows) read it
-import type { Job, State } from '../types.ts';
+import type { Job, State, World } from '../types.ts';
 import { SEASON_DAYS, DAY, WORK, YEAR, HERD, shownYear } from './rules.ts';
 import { CROPS } from './crops.ts';
-import { frostExpected } from './weather.ts';
+import { frostExpected, frostExpectedAt, sowSpanAt } from './weather.ts';
 
 // The haymaking window: mown from the day HERD.herding.mowAt of a tile's cap of grass stands, grown from nothing at the year's start
 // (sim/grazing grassOf; Kim, 2 Dec: hay is the standing grass), not before summer, to autumn's day MOW_LAST (game days)
@@ -22,11 +22,9 @@ const lostOf = (k: keyof typeof CROPS) => {
   const C = CROPS[k];
   return C && 'lost' in C ? C.lost : null; // no crop named: none
 };
-// Crop k's sowing window as days of the year, [first, last], or null for a crop that is not sown
-const sowSpan = (k: keyof typeof CROPS) => {
-  const W = CROPS[k] && CROPS[k].sow;
-  return W ? [W[0] * SEASON_DAYS + W[1], W[0] * SEASON_DAYS + W[2]] : null;
-};
+// Crop k's sowing window as days of the year, [first, last], or null for a crop that is not sown: on tile `tile` of world w, moved by
+// its warmth and closed by the frost (sim/weather sowSpanAt); with no tile, CROPS sow (the usual field's)
+const sowSpan = (k: keyof typeof CROPS, w?: World | null, tile?: number | null) => sowSpanAt(String(k), w, tile);
 // For each task kind with a season window: `by`, what closes it (the sowing of its job's field's crop; the frost the head expects,
 // sim/weather frostExpected, never this year's draw: VB-1175; the haymaking); `due`, the task in a few words; `presses`, whether the
 // window presses the asker (sim/hands: help asked, levies at risk, the voice, the reasons). Haymaking presses too (land year step 6,
@@ -43,13 +41,15 @@ function lastDay(st: State, j: Job) {
   const W = WINDOWS[j.kind];
   if (!W) return null;
   if (W.by === 'sowing') {
-    const s = j.field ? sowSpan(j.field.crop) : null;
+    const s = j.field ? sowSpan(j.field.crop, st.w, j.field.tile) : null;
     return s && s[1];
   }
   if (W.by === 'haymaking') return HAYING[1];
   // a crop lost standing on a day of its own (rye, CROPS lost: Kim 1 Dec) is reaped and carried in by the day before it, else by the frost
   const L = j.field ? lostOf(j.field.crop) : null;
-  return L ? L[0] * SEASON_DAYS + L[1] - 1 : 2 * SEASON_DAYS + frostExpected(st);
+  return L
+    ? L[0] * SEASON_DAYS + L[1] - 1
+    : 2 * SEASON_DAYS + (j.field ? frostExpectedAt(st.w, j.field.tile) : frostExpected(st));
 }
 // The asker's window: the last day of the year on which task j can be done, or null when it has none that presses or it is past
 function windowEnd(st: State, j: Job, c: Day) {

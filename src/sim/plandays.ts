@@ -84,7 +84,7 @@ function fieldsDue(st: State, plan: PlanBase, c: Cal) {
   if (!f || f.household !== hh.id) return false;
   const due = (g: Farmstead) =>
     g.fields.some((fd: Field) => {
-      const sow = sowOpen(st, fd.crop, c);
+      const sow = sowOpen(st, fd.crop, c, fd.tile);
       const idle = fd.stage === 'plowed' || (fd.stage === 'stubble' && !(CROPS[fd.crop].fallow && fd.rest === 1)); // fallow: tilled once
       return fd.stage === 'ripe' || (sow && idle);
     });
