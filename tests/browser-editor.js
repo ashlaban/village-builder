@@ -75,7 +75,8 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         rr: w.RR,
         lat: w.lat,
         land: land / w.N,
-        run: !!window.__ed.st,
+        // a game running: the editor's own still picture of who settles the land is no run
+        run: !!window.__ed.st && (window.__ed.st === window.__game || !window.__ed.demo),
         demo: window.__ed.demo,
       };
     });
@@ -399,15 +400,28 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await landing();
   await page.click('#landBack');
 
-  // Play: a game on the world shown (not on a form changed since), with what was painted, settled as the Settlement tool says, not saved
+  // Play: a game on the world shown (not on a form changed since), with what was painted, settled as the scenario generated, not saved
   await mainMenu(page);
   await page.click('#landEdit');
   await raised();
+  // a scenario is generated from Settlement's place grid, beside a village and a household, and laid on the land at once (Kim, 20 Dec 2026)
   await page.click('#edTools [data-tool="settle"]');
   await unfold();
+  await page.click('#edPlaces [data-place="scenario"]');
+  if (await page.evaluate(() => document.getElementById('editor').classList.contains('folded')))
+    fail('the scenario tool folds its panel, which holds Generate');
   await page.selectOption('#edSettled', 'populous');
+  await page.click('#edScenGo');
+  await page.waitForFunction(() => /Settled as Populous/.test(document.getElementById('edPlaced').textContent));
+  const popLaid = await page.evaluate(() => (window.__ed.st ? window.__ed.st.households.length : 0));
+  if (popLaid < 10) fail(`Generate did not lay the Populous households on the land: ${popLaid}`);
   await page.click('#edTools [data-tool="gen"]');
   await page.fill('#edSeed', '7');
+  // the start week is under Start, not Generation: it leaves the land as it is, so the form is not changed by it (Kim, 19 Dec 2026)
+  await page.click('#edTools [data-tool="start"]');
+  if ((await page.locator('#edGen').isVisible()) || !(await page.locator('#edStartP').isVisible()))
+    fail('Start does not take the place of Generation');
+  if (await page.locator('#edGen #edStart').count()) fail('the start week is still in Generation');
   await page.selectOption('#edStart', '6'); // autumn I: the game starts in that week (Kim, 16 Dec 2026)
   await page.click('#edPlay');
   await page.waitForFunction(
@@ -501,9 +515,12 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   }
 
   // Placed by hand: Play waits for something placed; a village is laid at once about a tile, and a household near it joins it
+  // the land stands settled by a scenario (Founders when the editor first opens); Take all away leaves it empty, to place by hand
   await page.click('#edTools [data-tool="settle"]');
   await unfold();
-  await page.selectOption('#edSettled', 'manual');
+  if (!/Settled as/.test(await page.locator('#edPlaced').innerText())) fail('the land is not settled by a scenario');
+  await page.click('#edUnplace');
+  await page.waitForFunction(() => !/Settled as/.test(document.getElementById('edPlaced').textContent));
   if (!(await page.locator('#edPlay').isDisabled())) fail('Play is offered with nothing placed by hand');
   const placed = () =>
     page.evaluate(() => {
