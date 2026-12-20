@@ -127,9 +127,11 @@ const told = Sim.villageLog(st, Infinity)
 // of year 1, has a cattle herd of no head and no meadow by year 3)
 const wintering = st.households.filter((x) => x.herds.length && Sim.winterNeed(st, x) > 0);
 check(wintering.length >= 3, `founders: ${wintering.length} households with a herd to winter`);
+// a household that holds its winter's need already has no hay to bring in (Margitgården, a farm of year 2 with one meadow, once rain was
+// in mm, 20 Dec 2026)
 for (const h of wintering)
   check(
-    told.includes(`${st.farmsteads[h.farmstead].name} has its hay in`),
+    told.includes(`${st.farmsteads[h.farmstead].name} has its hay in`) || h.goods.hay >= Sim.winterNeed(st, h),
     `founders: household ${h.id} brought in no hay by the end of year 3`,
   );
 check(

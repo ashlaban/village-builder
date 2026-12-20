@@ -199,13 +199,13 @@ function kill(st: State, site: number, frac = 1) {
   D.since[r] = today(st);
   return 1;
 }
-// Game brought home: `n` rations of fresh meat in the larder, to be salted as the slaughter's is (sim/byre), and the hide with it, for
-// leather (VB-424), a carcass's share of each.
+// Game brought home: `n` rations of fresh meat in the larder, to be salted as the slaughter's is (sim/byre), and the hides with it, for
+// leather (VB-424): a carcass's hides, whole, for each carcass begun (game lying out loses meat, not its hide: sim/lying, since #1016).
 function game(st: State, hh: Household, n: number) {
   if (!(n > 0)) return;
   addFood(st, hh, 'meat', n);
   Stores.record(st, hh, 'meat', n, 'hunt');
-  Stores.put(st, hh, 'hide', (DEER.hunt.hide * n) / DEER.hunt.meat, 'hunt');
+  Stores.put(st, hh, 'hide', DEER.hunt.hide * Math.ceil(n / DEER.hunt.meat - 1e-9), 'hunt');
 }
 // A hunt at `site` for household hh, made and brought home at once (the tests' whole trip): the kills, 0 or 1.
 function hunt(st: State, hh: Household, site: number) {
