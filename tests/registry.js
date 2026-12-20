@@ -267,7 +267,7 @@ assert.deepStrictEqual(acts.find((a) => a.trait === 'generosity' && a.rule === '
   'need.food',
 ]);
 assert(text.includes('openness.malleability: 0.5 to 1.5'));
-const cliExplanation = JSON.parse(invoke(['--explain', '0', '--map', 'probe', '--json'])); // the 36 by 26 island (VB-856; tiny before)
+const cliExplanation = JSON.parse(invoke(['--explain', '0', '--map', 'probe', '--seed', '6', '--json'])); // the 36 by 26 island (VB-856; tiny before), seed 6 (populous fits no more at 7 once rain is in mm, 20 Dec 2026)
 assert.strictEqual(cliExplanation.pawn, 0);
 assert.strictEqual(cliExplanation.combine, 'product');
 assert.strictEqual(cliExplanation.unclamped, cliExplanation.value);

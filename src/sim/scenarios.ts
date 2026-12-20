@@ -505,6 +505,7 @@ function seedHeirs(w: World, seedNum: number) {
     vB = gen.addVillage(b, 3);
     A = gen.farmsteads.filter((f) => f.village === 0);
     Bf = gen.farmsteads.filter((f) => f.village === 1);
+    if (process.env.DBG) console.error('try', k, a, b, A.length, Bf.length);
     if (A.length >= 4 && Bf.length >= 3) break;
     if (k + 1 >= tries) throw new Error('Not enough room for the debug villages');
     if (A.length < 4) skipA.add(a);

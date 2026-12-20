@@ -73,7 +73,8 @@ const CLIMATE = {
   rainPasses: 30,
   rainSettle: 1e-4,
   valleyMost: 1.5,
-  noise: 0.25,
+  noise: 0.6,
+  rainWeight: 0.3,
   shelterReach: 24,
   shelterFan: 0.26,
   shelterNear: 2,
@@ -823,7 +824,7 @@ function tiles(t: ClimateTiles & { STEP: number; layer?: number }, rand: () => n
   for (const i of t.land) {
     const r = t.csample(cl.rain, t.hx[i], t.hy[i]);
     rain[i] = t.csample(cl.mm, t.hx[i], t.hy[i]);
-    wetness[i] = r + t.csample(cl.wet, t.hx[i], t.hy[i]) + C.noise * t.hm[i];
+    wetness[i] = C.rainWeight * r + t.csample(cl.wet, t.hx[i], t.hy[i]) + C.noise * t.hm[i];
   }
   moisture(t.land, wetness, t.hm, t.hm);
   const layer = t.layer || C.layer;

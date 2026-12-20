@@ -567,13 +567,13 @@ function placeClimate(i) {
       `${Math.round(w.gdd[i] / 10) * 10}\u00a0°C·d`,
       'Growing degree-days a year: the degrees above 5 °C, summed over the year',
     );
-  // the rain the wind leaves here (w.rain, 0 to 1 of the map's own range), as the Rain overlay's label: 0 to 100
+  // the rain the wind leaves here (w.rain, mm a year), as the Rain overlay's label: to the nearest 10 mm
   if (w.rain && !w.water[i])
     rows += placeRow(
       goodIcon('rain'),
       'Rain',
-      `${Math.round(w.rain[i] * 100)}`,
-      'Rain, from 0 on the driest land of the map to 100 on the wettest',
+      `${Math.round(w.rain[i] / 10) * 10}\u00a0mm`,
+      'Rain a year, in mm',
     );
   const wind = tileWind(w, i);
   if (wind !== null)
