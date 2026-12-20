@@ -60,6 +60,12 @@ const cold = w.water.findIndex((x, i) => !x && !w.landmark[i]),
 w.gdd[cold] = VB['gen/biomes'].COVER.oakGdd - 1;
 check(!L.setLandmark(w, cold, L.LANDMARK.OAK), 'an oak north of the oak line');
 check(L.setLandmark(w, cold, L.LANDMARK.BOULDER), 'a boulder north of the oak line');
+const inland = w.water.findIndex(
+  (x, i) => !x && !w.landmark[i] && w.nb.slice(i * 6, i * 6 + 6).every((j) => j >= 0 && !w.water[j]),
+);
+check(!L.setLandmark(w, inland, L.LANDMARK.SEAL), 'a seal skerry inland');
+check(L.setLandmark(w, inland, L.LANDMARK.SPRING), 'a spring inland');
+L.setLandmark(w, inland, L.LANDMARK.NONE);
 w.gdd[cold] = gdd;
 // an erratic boulder: a cairn beside it stands for good
 const boulder = all.find((i) => w.landmark[i] === L.LANDMARK.BOULDER);

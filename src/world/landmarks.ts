@@ -55,10 +55,16 @@ function nameOf(w: Pick<World, 'landmark' | 'seed'>, i: number) {
 // The kind of landmark on tile i, a LANDMARK code (0 none, and none on a world made without them: a test's constructed world).
 const kindAt = (w: Pick<World, 'landmark'>, i: number) => (w.landmark ? w.landmark[i] : 0);
 // Tile i's landmark set to kind k (LANDMARK.NONE takes it away): false on water, for a giant oak north of the oak line (growing
-// degree-days w.gdd below COVER.oakGdd: Kim, 20 Dec 2026, the generator's rule too), or if it already stood there.
-function setLandmark(w: Pick<World, 'landmark' | 'water'> & { gdd?: Float32Array }, i: number, k: number) {
+// degree-days w.gdd below COVER.oakGdd: Kim, 20 Dec 2026, the generator's rule too), for a seal skerry with no water beside it, or if it
+// already stood there.
+function setLandmark(
+  w: Pick<World, 'landmark' | 'water'> & { gdd?: Float32Array; nb?: Int32Array },
+  i: number,
+  k: number,
+) {
   if (w.water[i] || w.landmark[i] === k) return false;
   if (k === LANDMARK.OAK && w.gdd && w.gdd[i] < COVER.oakGdd) return false;
+  if (k === LANDMARK.SEAL && w.nb && !w.nb.slice(i * 6, i * 6 + 6).some((j) => j >= 0 && w.water[j])) return false;
   w.landmark[i] = k;
   listed.delete(w.landmark);
   return true;
