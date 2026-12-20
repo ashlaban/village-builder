@@ -3,6 +3,7 @@
 // design.md section 17, Natural landmarks: only a few to an archipelago, from the generator, the editor and (later) play; each a bonus to
 // plan around, mild and a trade-off; taking one away a large project. gen/landmarks lays them; their rules are a later step.
 import type { World } from '../types.ts';
+import { COVER } from '../gen/biomes.ts';
 
 // @state w.landmark: Uint8Array per tile; the landmark standing there, a LANDMARK code (0 none); laid by gen/landmarks and the editor's
 //   Landmark tool (setLandmark), kept by a save
@@ -38,9 +39,11 @@ function nameOf(w: Pick<World, 'landmark' | 'seed'>, i: number) {
 }
 // The kind of landmark on tile i, a LANDMARK code (0 none, and none on a world made without them: a test's constructed world).
 const kindAt = (w: Pick<World, 'landmark'>, i: number) => (w.landmark ? w.landmark[i] : 0);
-// Tile i's landmark set to kind k (LANDMARK.NONE takes it away): false on water, or if it already stood there.
-function setLandmark(w: Pick<World, 'landmark' | 'water'>, i: number, k: number) {
+// Tile i's landmark set to kind k (LANDMARK.NONE takes it away): false on water, for a giant oak north of the oak line (growing
+// degree-days w.gdd below COVER.oakGdd: Kim, 20 Dec 2026, the generator's rule too), or if it already stood there.
+function setLandmark(w: Pick<World, 'landmark' | 'water'> & { gdd?: Float32Array }, i: number, k: number) {
   if (w.water[i] || w.landmark[i] === k) return false;
+  if (k === LANDMARK.OAK && w.gdd && w.gdd[i] < COVER.oakGdd) return false;
   w.landmark[i] = k;
   return true;
 }

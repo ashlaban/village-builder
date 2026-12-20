@@ -55,6 +55,12 @@ if (oak !== undefined) {
 // the editor's tool
 const sea = w.water.findIndex((x) => x);
 check(!L.setLandmark(w, sea, L.LANDMARK.OAK), 'an oak on the sea');
+const cold = w.water.findIndex((x, i) => !x && !w.landmark[i]),
+  gdd = w.gdd[cold];
+w.gdd[cold] = VB['gen/biomes'].COVER.oakGdd - 1;
+check(!L.setLandmark(w, cold, L.LANDMARK.OAK), 'an oak north of the oak line');
+check(L.setLandmark(w, cold, L.LANDMARK.BOULDER), 'a boulder north of the oak line');
+w.gdd[cold] = gdd;
 // an erratic boulder: a cairn beside it stands for good
 const boulder = all.find((i) => w.landmark[i] === L.LANDMARK.BOULDER);
 check(

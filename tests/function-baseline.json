@@ -3,7 +3,7 @@
  "src/culture.ts:cultureYear": 84,
  "src/draw/paths.ts:segments": 89,
  "src/draw/rivers.ts:drawChunk": 71,
- "src/draw/bake.ts:bakeChunk": 153,
+ "src/draw/bake.ts:bakeChunk": 149,
  "src/draw/bake.ts:decorateChunk": 109,
  "src/draw/paint.ts:paint": 71,
  "src/gen/geology.ts:lay": 203,

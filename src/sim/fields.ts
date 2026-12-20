@@ -10,7 +10,7 @@ import { next as rnd } from './rng.ts';
 import * as M_sim_ownership from './ownership.ts';
 import { setOwner } from './ownership.ts';
 import { log, atFarm } from './records.ts';
-import { cropFactor, ripeShift } from './weather.ts';
+import { cropFactor, ripeBy, frostDayAt } from './weather.ts';
 import * as Projects from './projects.ts';
 import { clearScrub, lapse, wild, SPREAD, LAPSE } from './spread.ts';
 import { lossOver } from './lying.ts';
@@ -18,6 +18,7 @@ import { wearSoil, rested, tilthOf, wetNow } from './soil.ts';
 import * as M_sim_courses from './courses.ts';
 import { nextStep, failed } from './courses.ts';
 import { isOpen, TASKS, doneAt } from './landyear.ts';
+import { byHand } from './steps.ts';
 import * as Land from './land.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
@@ -53,12 +54,13 @@ const CLOSED = Object.keys(CROPS)
     return last + 1 < SEASON_DAYS ? [s, last + 1, k] : [(s + 1) % 4, 0, k];
   });
 // A crop's course whose sowing window closed with its field unsown is a year lost: the field goes on to its next step, so that the farm's
-// fields stay staggered. Walked on those days only.
+// fields stay staggered. Walked on those days only; a household planned by hand (the player's) keeps its field's crop until it sows it or
+// chooses another, since it sows any day its ground is open (Kim, 19 Dec 2026).
 function unsown(st: State, c: Cal) {
   for (const [s, d, k] of CLOSED) {
     if (c.season !== s || c.sday !== d) continue;
     for (const f of st.farmsteads)
-      if (f.household !== null)
+      if (f.household !== null && !byHand(st, f.household))
         for (const fd of f.fields)
           if (fd.crop === k && isOpen(fd)) {
             missed(st, f, fd, fd.stage === 'stubble' ? 'plow' : 'sow', `the window for sowing ${k} closed`);
@@ -337,7 +339,8 @@ function fieldsDay(st: State, c: Cal) {
   eachWorked(st, (f: FieldHolder, fd: Field) => {
     if (fd.sown === null || fd.stage === 'stooks') return;
     const g = day - fd.sown;
-    if (g >= (CROPS[fd.crop].ripe ?? NaN) + ripeShift(st, fd.crop)) fd.stage = 'ripe';
+    // ripe by the degree-days of its tile since its sowing (sim/weather GROW)
+    if (ripeBy(st, fd, day)) fd.stage = 'ripe';
     else if (g >= 3 && fd.stage === 'sown') fd.stage = 'growing';
     lostRipe(st, f, fd, c);
   });
@@ -356,12 +359,14 @@ function fieldsDay(st: State, c: Cal) {
       }
     }
 }
-// The autumn frost, on the year's frost day (sim/weather frostDay; sim/clock, CALENDAR: fieldsFrost, after fieldsDay): a crop still
+// The autumn frost, on each field's tile's frost day (sim/weather frostDayAt; sim/clock, CALENDAR: fieldsFrost, after fieldsDay): a crop still
 // standing is lost; a winter crop (rye) standing green is not (VB-348). Stooks are not lost at once: they wear a share a day from
 // today (stooksDecay, VB-2001).
-function fieldsFrost(st: State) {
+function fieldsFrost(st: State, c?: Cal) {
   const lost = new Map(); // one line a holder, not one a field: holder -> {stage: count}
   eachWorked(st, (f: FieldHolder, fd: Field) => {
+    // run by the clock each autumn day: a field on the day its own tile's frost falls (sim/weather frostDayAt); with no day, every field
+    if (c && c.sday !== frostDayAt(st, fd.tile)) return;
     if (CROPS[fd.crop].winter && fd.stage === 'growing') return;
     if (fd.stage === 'ripe' && partReaped(st, f, fd, cal(st.t))) return;
     if (['ripe', 'growing'].includes(fd.stage)) {

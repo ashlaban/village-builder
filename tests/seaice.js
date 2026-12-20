@@ -1,0 +1,57 @@
+// @suite fast
+// The sea's ice (Kim, 19 Dec 2026: the temperature and the wind model the sea's freezing; sim/climate SEA_ICE, seaIce): on a generated
+// world, shallow water freezes on fewer degree-days of frost than deep, and sheltered water than water open to a long fetch; no sea tile
+// shuts before the lakes bear, nor bears before it shuts; in a hard winter of a northern world sea ice bears further out than the 3 tiles
+// from land the old rule held it to.
+const assert = require('assert'),
+  VB = require('../src/load.js');
+const Climate = VB['sim/climate'],
+  { CLIMATE, SEA_ICE } = Climate;
+const it = VB.gen.generate(3, { cols: 120, rows: 85, lat: 62 });
+let r;
+while (!(r = it.next()).done);
+const w = r.value,
+  { shut, bears } = Climate.seaIce(w);
+const depth = (i) => -Math.min(0, w.he[i]) * w.metres,
+  mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const sea = [];
+for (let i = 0; i < w.N; i++) if (w.ocean[i]) sea.push(i);
+// the degree-days to bear without the waves', from the depth alone
+const still = (i) => SEA_ICE.perMetre * Math.min(SEA_ICE.mix, depth(i)) + SEA_ICE.grow;
+const shallow = sea.filter((i) => depth(i) < 5),
+  deep = sea.filter((i) => depth(i) > 30);
+assert(shallow.length > 20 && deep.length > 20, `shallow ${shallow.length}, deep ${deep.length}`);
+const mShallow = mean(shallow.map((i) => bears[i])),
+  mDeep = mean(deep.map((i) => bears[i]));
+assert(mShallow < mDeep, `shallow water bears sooner: ${mShallow.toFixed(0)} against ${mDeep.toFixed(0)}`);
+// the waves: the tiles whose need is most above their depth's are those with the longest fetch and the strongest wind (no tile below it)
+let below = 0,
+  open = 0;
+for (const i of sea) {
+  if (bears[i] < Math.max(CLIMATE.lake, still(i)) - 1e-3) below++;
+  if (bears[i] > 2 * still(i)) open++;
+}
+assert.strictEqual(below, 0, 'no sea tile bears sooner than its depth allows');
+assert(open > 0, 'some open water takes more than twice its depth to bear');
+for (const i of sea) {
+  assert(shut[i] >= CLIMATE.lake, `tile ${i}: shuts before the lakes bear`);
+  assert(bears[i] >= shut[i], `tile ${i}: bears before it shuts`);
+}
+// a hard winter: sea ice bears further than 3 tiles from land
+const td = Climate.tileDates(w, -1),
+  S = Climate.DATES.indexOf('soundBears');
+const dist = new Int16Array(w.N).fill(-1),
+  q = [];
+for (let i = 0; i < w.N; i++) if (!w.water[i]) ((dist[i] = 0), q.push(i));
+for (let h = 0; h < q.length; h++)
+  for (let k = 0; k < 6; k++) {
+    const j = w.nb[q[h] * 6 + k];
+    if (j >= 0 && dist[j] < 0) ((dist[j] = dist[q[h]] + 1), q.push(j));
+  }
+const far = sea.filter((i) => td.dates[6 * i + S] !== 255 && dist[i] > 3).length,
+  bearing = sea.filter((i) => td.dates[6 * i + S] !== 255).length;
+assert(far > 0, 'sea ice bears beyond 3 tiles of land in a hard northern winter');
+console.log(
+  `seaice ok: ${sea.length} sea tiles; bears on ${mShallow.toFixed(0)} degree-days under 5 m, ${mDeep.toFixed(0)} over 30 m; ` +
+    `${open} take over twice their depth's (the wind); hard winter at ${w.lat}N: ${bearing} bear, ${far} beyond 3 tiles of land`,
+);

@@ -13,6 +13,7 @@ const ED = {
   height: 'provinces',
   shape: 'rect',
   windFrom: '',
+  lat: VB['sim/climate'].CLIMATE.worlds.middle,
   start: Sim.SHOWN_DOY / 4,
   cols: [40, 400],
   rows: [30, 300],
@@ -37,7 +38,7 @@ const edSetWeek = (k) => {
 edSetWeek(ED.start);
 // The hour the editor's world is shown at (6:00 on the chosen week's first day), or null where the stage is not the editor's world.
 const edStartT = () => (editorOpen() && !!edit && !!edit.wd && w === edit.wd ? edWeek() * 4 * Sim.DAY + 6 : null);
-// edit: { p: {seed, cols, rows, land, region, air, stab, height, windFrom} of the world raised,
+// edit: { p: {seed, cols, rows, land, region, air, stab, height, windFrom, lat} of the world raised,
 // wd, painted, busy, cover, deposit, landmark, armed, places, base, kept, sim }; cover, deposit and landmark: what the terrain brush
 // painted, Maps of tile to biome, to deposit code and to landmark code (world/landmarks), laid again on that land whenever it is raised anew
 // (edApply). places: what the Settlement tool placed, in order, each {village: tile, farms} or {farm: tile} (Sim.seed's manual scenario).
@@ -55,6 +56,8 @@ const edHeight = () => /** @type {HTMLSelectElement} */ ($('edHeight'));
 const edShape = () => /** @type {HTMLSelectElement} */ ($('edShape'));
 // the wind's direction: '' for the seed's own, else the compass bearing it blows from (gen/climate wind)
 const edWindFrom = () => /** @type {HTMLSelectElement} */ ($('edWindFrom'));
+// the Centre latitude slider: degrees north at the map's middle row (gen.ts w.lat; world/climate rowLat lays the rows north and south of it)
+const edLat = () => /** @type {HTMLInputElement} */ ($('edLat'));
 const editorOpen = () => !$('editor').hidden;
 // The editor's world is what the stage shows, with no menu screen over it: the game's lens corner then shows, for the editor's overlays
 // (page/ui2 u2Frame, page/ui2modes u2LensList).
@@ -73,6 +76,7 @@ function edFill(p) {
   edHeight().value = p.height || ED.height;
   edShape().value = p.shape || ED.shape;
   edWindFrom().value = p.windFrom || '';
+  edLat().value = String(typeof p.lat === 'number' ? p.lat : ED.lat);
   edEcho();
 }
 // What the form asks for, or null where a field does not hold a number in its range (the form's own validity says which).
@@ -89,6 +93,7 @@ function edRead() {
     height: edHeight().value,
     shape: edShape().value,
     windFrom: edWindFrom().value,
+    lat: Number(edLat().value),
     water: 0,
     wind: 0,
   };
@@ -96,9 +101,16 @@ function edRead() {
 const edSame = (a, b) =>
   !!a &&
   !!b &&
-  ['seed', 'cols', 'rows', 'shape', 'land', 'region', 'air', 'stab', 'height', 'windFrom'].every((k) => a[k] === b[k]);
+  ['seed', 'cols', 'rows', 'shape', 'land', 'region', 'air', 'stab', 'height', 'windFrom', 'lat'].every(
+    (k) => a[k] === b[k],
+  );
 // the same land: the same parameters, and the same passes of erosion laid on it (the Terrain tool's Erosion)
 const edSameLand = (a, b) => edSame(a, b) && (a.water || 0) === (b.water || 0) && (a.wind || 0) === (b.wind || 0);
+// The latitudes a map of `rows` rows centred on `lat` runs between, north edge to south (world/climate degPerRow).
+function edLatSpan(lat, rows) {
+  const half = (rows / 2) * VB['sim/climate'].CLIMATE.degPerRow;
+  return `the map runs from ${(lat + half).toFixed(1)}° N in the north to ${(lat - half).toFixed(1)}° N in the south`;
+}
 // The read-outs beside the controls, and whether the form still shows the world on the stage.
 function edEcho() {
   const rr = Number($('edRegion').value),
@@ -107,6 +119,7 @@ function edEcho() {
   $('edLandOut').textContent = `${$('edLand').value}%`;
   $('edAirOut').textContent = `${edAir().value} m`;
   $('edStabOut').textContent = edStab().value;
+  $('edLatOut').textContent = `${Number(edLat().value).toFixed(1)}° N`;
   $('edRegionOut').textContent = `${rr} tiles, ${3 * rr * (rr + 1) + 1} a region`;
   const hex = edShape().value === 'hex' && cols > 0 && rows > 0 ? VB['world/grid'].hexGrid(cols, rows) : null;
   $('edSizeNote').textContent = !(cols > 0 && rows > 0)
@@ -114,6 +127,7 @@ function edEcho() {
     : hex
       ? `a hexagon of ${(cols * rows).toLocaleString('en')} tiles, on a ${hex.cols} × ${hex.rows} grid`
       : `${(cols * rows).toLocaleString('en')} tiles`;
+  $('edLatNote').textContent = cols > 0 && rows > 0 ? edLatSpan(Number(edLat().value), hex ? hex.rows : rows) : '';
   if (!edit || edit.busy) return;
   const p = edRead(),
     changed = edit.p && !edSame(p, edit.p);
@@ -248,6 +262,7 @@ function edRaise(again) {
         heightModel: p.height,
         shape: p.shape || ED.shape,
         windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
+        lat: typeof p.lat === 'number' ? p.lat : ED.lat,
         erosion: { water: p.water || 0, wind: p.wind || 0 },
       };
       const wd = await drive(G.generate(p.seed, opt), (x) => {
@@ -342,6 +357,7 @@ function openEditor(msg) {
         height: ED.height,
         shape: ED.shape,
         windFrom: ED.windFrom,
+        lat: ED.lat,
       });
   }
   edHoldBrush();
@@ -369,6 +385,7 @@ function edPlay() {
     heightModel: p.height,
     shape: p.shape || ED.shape,
     windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
+    lat: typeof p.lat === 'number' ? p.lat : ED.lat,
     apply: edApply,
     places: edManual() ? edit.places.map((x) => ({ ...x })) : null,
     week: edWeek(),
@@ -775,6 +792,7 @@ $('edReset').addEventListener('click', () => {
     height: ED.height,
     shape: ED.shape,
     windFrom: ED.windFrom,
+    lat: ED.lat,
   });
   edSetWeek(ED.start);
 });

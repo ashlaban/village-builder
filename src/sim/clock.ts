@@ -344,10 +344,10 @@ const CALENDAR: Entry[] = [
   },
   {
     every: 'day',
-    when: frosty,
+    when: (st: State, c: Cal) => c.season === AUTUMN,
     owner: 'sim/fields',
-    note: 'the autumn frost takes the crops still out',
-    run: (st: State) => fieldsFrost(st),
+    note: "the autumn frost takes the crops still out, on each field's tile's own day (sim/weather frostDayAt; Kim, 19 Dec 2026)",
+    run: (st: State, c: Cal) => fieldsFrost(st, c),
   },
   {
     every: 'day',

@@ -8,7 +8,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim;
 const { state } = require('./lib/probe.js');
 const { DAY, YEAR, SEASON_DAYS, WORK } = VB['sim/rules'];
-const { frostExpected } = VB['sim/weather'];
+const { frostExpectedAt } = VB['sim/weather'];
 const { build } = require('../tools/writes.js');
 
 const st = state();
@@ -121,15 +121,18 @@ expect(
   },
   (r) => assert(/the woodpile holds 0 of the \d+ the head wants/.test(r.why), r.line),
 );
-// field work whose window is closing: the reaping, two days before the frost the head expects (never this year's drawn one)
+// field work whose window is closing: the reaping, two days before the frost the head expects on the field's tile (never this year's
+// drawn one; sim/weather frostExpectedAt)
 const crop = Object.keys(VB['sim/crops'].CROPS).find((k) => VB['sim/crops'].CROPS[k].sow),
-  reap = job('reap', undefined, { field: { crop } });
+  fieldTile = st.farmsteads[hh.farmstead].fields[0].tile,
+  reap = job('reap', undefined, { field: { crop, tile: fieldTile } });
 expect(
   'day',
   () => {
     a.job = reap;
     plan.day.lists[id] = [reap.key];
-    st.t = Math.floor(keep.t / YEAR) * YEAR + (2 * SEASON_DAYS + frostExpected(st) - 2) * DAY + WORK[0] + 2;
+    st.t =
+      Math.floor(keep.t / YEAR) * YEAR + (2 * SEASON_DAYS + frostExpectedAt(st.w, fieldTile) - 2) * DAY + WORK[0] + 2;
   },
   (r) => assert.strictEqual(r.why, `the ${crop} is to be reaped within two days, before the frost`, r.line),
 );
