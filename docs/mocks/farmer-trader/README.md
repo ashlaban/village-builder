@@ -6,3 +6,6 @@ Throwaway model for the thread "Review a two-tier farmer-trader system" (20 Dec 
   Run: `python3 docs/mocks/farmer-trader/party.py docs/mocks/fair-merchant > docs/mocks/farmer-trader/results.md`
   It reads the islands of the 7 Dec merchant model (`docs/mocks/fair-merchant/info{3,7,11}.json`).
 - `results.md`: its output.
+- `places.js`: what each village of a generated island has within reach on the map (shore, woods, deposits, bedrock).
+  Run: `node docs/mocks/farmer-trader/places.js 3 7 11 42 > docs/mocks/farmer-trader/places.md`
+- `places.md`: its output.
