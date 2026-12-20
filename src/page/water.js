@@ -114,8 +114,9 @@ function drawWater() {
           : k === n - 1
             ? 'None to walk to'
             : 'Further',
-    // the last two bands carry a short word on the key strip, not a sign (Kim, 20 Dec 2026)
-    word = (k) => (k === n - 1 ? ' data-word="none"' : k === n - 2 ? ' data-word="further"' : ''),
+    // the last two bands' marks on the key strip: beyond the last walk, and none to walk to (Kim, 20 Dec 2026: ">4h" and "∞")
+    word = (k) =>
+      k === n - 1 ? ' data-mark="∞"' : k === n - 2 ? ` data-mark="&gt;${WATER_WALKS[WATER_WALKS.length - 1]}h"` : '',
     row = (k) =>
       tiles[k].length
         ? `<li${word(k)}><i class="rock" style="background:${hex6(colour(k))}"></i>${walkName(k)}</li>`

@@ -72,8 +72,8 @@ function reachMeasure(from, bands) {
 const reachMark = (h) => (h < 1 ? `${Math.round(h * 60)}m` : `${+h.toFixed(1)}h`);
 // Every band, from 0 to as far as routes go, whether or not the land shows it, so that the strip reads as one scale (Kim, 17 Dec 2026).
 function reachKey(bands, seen) {
-  const row = (colour, text, mark, word = false) =>
-    `<li data-${word ? 'word' : 'mark'}="${mark}"><i class="rock" style="background:${hex6(colour)}"></i>${text}</li>`;
+  const row = (colour, text, mark) =>
+    `<li data-mark="${mark}"><i class="rock" style="background:${hex6(colour)}"></i>${text}</li>`;
   const rows =
     bands
       .map((b, k) =>
@@ -83,7 +83,7 @@ function reachKey(bands, seen) {
           reachMark(b.h),
         ),
       )
-      .join('') + row(REACH_BEYOND, 'Further, by land', 'further', true);
+      .join('') + row(REACH_BEYOND, 'Further, by land', `&gt;${reachMark(bands[bands.length - 1].h)}`);
   $('reachKey').innerHTML =
     reachFrom < 0
       ? `<h2 class="menu-label">Walking time</h2><ul>${rows}</ul><p>Click a tile on land to measure from it.</p>`
