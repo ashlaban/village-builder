@@ -212,6 +212,8 @@ const HINTS = {
   'sim/society': { customs: 'local' },
   'sim/scenarios': {
     R: 'st',
+    used: 'st.used', // a settlementGenerator's, as sim/layout's (bareFarm)
+    fieldsAt: 'local', // the generator's scratch set of field tiles
     A1: 'farmstead',
     A2: 'farmstead',
     B1: 'farmstead',

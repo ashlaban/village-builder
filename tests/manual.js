@@ -75,7 +75,16 @@ assert(
 );
 assert.strictEqual(st.villages.length, 2);
 assert(!st.villages[1].green, 'a village of households placed by hand has no green');
-assert(farmOn(a).fields.length >= 3 && st.households[farmOn(a).household].members.length >= 2);
+// only what is placed (Kim, 20 Dec 2026): a household placed by hand has no field, meadow or herd it was not given, and a year's grain
+assert(
+  farmOn(a).fields.length === 0 &&
+    farmOn(a).meadows.length === 0 &&
+    st.households[farmOn(a).household].members.length >= 2,
+);
+assert(
+  st.households.every((h) => !h.herds.length && h.grain.barley > 0),
+  'no herds; grain for the year',
+);
 assert.deepStrictEqual(checkState(st), []);
 
 // a field and a meadow on chosen tiles are of the farm nearest; a way is worn where it was laid; far from any farm they find no room
