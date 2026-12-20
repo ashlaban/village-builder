@@ -15,7 +15,7 @@ const { canon, kept } = require('./lib/canon.js'),
   { checkState } = require('./lib/invariants.js');
 const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invariants, ${what}`);
 const { island, scenario } = require('./lib/probe.js'),
-  SEED = 6; // 51 until crops answered the summers' warmth (19 Dec 2026)
+  SEED = 1; // 6 until lakes stood at their own level (20 Dec 2026), 51 until crops answered the summers' warmth (19 Dec 2026)
 // every chance comes up (sim/rng's fix), for the round only
 const roll = (st, f) => {
   const rs = new Set(Object.values(st.rng));

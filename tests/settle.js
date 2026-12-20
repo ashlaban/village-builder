@@ -314,7 +314,7 @@ const foundersSeed = 1,
     const centre = Sim.seed(island(foundersSeed, ROOMY), foundersSeed, 'founders').villages[0].center;
     return Sim.seed(island(foundersSeed, ROOMY), foundersSeed, 'manual', [
       { village: centre, farms: 4 },
-      { farm: 1214, fill: 'full' },
+      { farm: 1208, fill: 'full' }, // 1214 until lakes stood at their own level (20 Dec 2026) moved the green
     ]);
   };
 const founders = () => {

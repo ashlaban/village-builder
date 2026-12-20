@@ -73,7 +73,7 @@ type CoarseDrain = {
   acc: Float32Array;
   mean: number;
 };
-type TileGrid = Pick<World, 'N' | 'nb' | 'ocean' | 'he' | 'R' | 'COLS' | 'ROWS' | 'AP'>;
+type TileGrid = Pick<World, 'N' | 'nb' | 'ocean' | 'water' | 'he' | 'R' | 'COLS' | 'ROWS' | 'AP'>;
 function tileDrain(t: TileGrid, c: CoarseDrain, CW: number, STEP: number): TileFlow {
   const { level, own, sends } = readCells(t, c, CW, STEP),
     down = steepestTile(t, level);
@@ -100,8 +100,8 @@ function gather({ N, ocean }: TileGrid, own: Float64Array, down: Int32Array, ord
 // more) are walked down from their heads, the biggest river first; where one comes beside a land tile of a channel walked
 // before (not its own next tile), it drains into that channel, the one that gathers most, and stops. A channel walked before never runs
 // through the tile that joins it, so no loop is made. Rewrites down; returns whether it joined any.
-function joinBeside({ N, nb, ocean, he }: TileGrid, down: Int32Array, acc: Float64Array, gathers: number) {
-  const water = (i: number) => he[i] <= 0,
+function joinBeside({ N, nb, ocean, water: wet }: TileGrid, down: Int32Array, acc: Float64Array, gathers: number) {
+  const water = (i: number) => wet[i] === 1,
     gathersInto = new Uint8Array(N),
     walked = new Int32Array(N).fill(-1);
   for (let i = 0; i < N; i++) if (!ocean[i] && acc[i] >= gathers && !ocean[down[i]]) gathersInto[down[i]] = 1;

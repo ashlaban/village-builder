@@ -38,7 +38,8 @@ check(forest > 100, 'too few forest tiles');
 // felling and clearing
 const st = Sim.seed(w1, 7, 'founders'),
   v = st.villages[0],
-  lot = v.wood[0],
+  lot = v.wood.find((t) => w1.soil[t] === VB['world/terrain'].SOIL.TILL), // the first on till, which clears to meadow (stony ground clears
+  // to hills: the first tile of the wood was stony once lakes stood at their own level, 20 Dec 2026)
   max = w1.treesMax[lot],
   YEAR_DAYS = Sim.YEAR_DAYS;
 check(max > 0 && w1.trees[lot] === max, "the village wood's first tile is not a full forest tile");
