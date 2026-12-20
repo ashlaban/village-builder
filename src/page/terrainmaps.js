@@ -110,13 +110,13 @@ registerOverlay({
 // GROUND.soil; sand and bare rock are not farmed) and how hard the ground is to cross (sim/walking TERRAIN.soil), which the key gives
 // beside each kind's share of the land.
 const SOIL_MAP = [
-  // code: its key in world/terrain SOIL
-  { code: 'TILL', name: 'Till', c: 0xb8860b },
-  { code: 'STONY', name: 'Stony', c: 0x8c8c8c },
-  { code: 'SAND', name: 'Sand', c: 0xf1e3a0 },
-  { code: 'PEAT', name: 'Peat', c: 0x5b3a29 },
-  { code: 'ROCK', name: 'Bare rock', c: 0x4a4a52 },
-  { code: 'LEACHED', name: 'Leached', c: 0xc9a3c9 },
+  // code: its key in world/terrain SOIL; its name is the tile panel's (page/ui2place SOIL_NAMES)
+  { code: 'TILL', c: 0xb8860b },
+  { code: 'STONY', c: 0x8c8c8c },
+  { code: 'SAND', c: 0xf1e3a0 },
+  { code: 'PEAT', c: 0x5b3a29 },
+  { code: 'ROCK', c: 0x4a4a52 },
+  { code: 'LEACHED', c: 0xc9a3c9 },
 ];
 const SOIL_ALPHA = 0.7;
 let slG = null,
@@ -143,7 +143,7 @@ function drawSoil() {
   slG.clear();
   for (const p of slPatches) p.t.destroy();
   const SOIL = VB['world/terrain'].SOIL,
-    byCode = new Map(SOIL_MAP.map(({ code, name, c }) => [SOIL[code], { name, c, n: 0 }])),
+    byCode = new Map(SOIL_MAP.map(({ code, c }) => [SOIL[code], { name: SOIL_NAMES[SOIL[code]], c, n: 0 }])),
     kindOf = (i) => (!w.water[i] && byCode.has(w.soil[i]) ? w.soil[i] : -1);
   let land = 0;
   for (let i = 0; i < w.N; i++) {
