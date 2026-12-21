@@ -5,11 +5,9 @@ const assert = require('assert');
 const VB = require('../src/load.js'),
   T = VB['world/terrain'],
   { B, BIOMES } = VB['world/biomes'];
+const { generated } = require('./lib/worlds.js');
 const world = (seed, heightModel) => {
-  const it = VB.gen.generate(seed, { cols: 120, rows: 85, heightModel });
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(seed, { cols: 120, rows: 85, heightModel });
 };
 for (const model of ['provinces', 'noise'])
   for (const seed of [3, 7]) {

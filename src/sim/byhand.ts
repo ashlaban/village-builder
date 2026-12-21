@@ -15,8 +15,10 @@ type Gen = ReturnType<typeof settlementGenerator>;
 // gen: a settlementGenerator of sim/layout, before its finish(). Each is false (null) where the tile cannot take what is placed.
 // A farm on this very tile, with three fields: it joins the village whose centre is the nearest within SETTLE.centreApart steps, as
 // close farms are one village in play, or is a village of its own, as a lone farm is. Null where the tile cannot bear a house (not
-// farmable, taken, ground kept open) or finds no fields.
-function farmAt(w: World, gen: Gen, house: number) {
+// farmable, taken, ground kept open) or finds no fields. greens: the tiles placed as greens; a farm that is a village of its own has
+// the nearest of them within SETTLE.centreApart steps as its centre from the start, so that the farms placed after it are measured
+// from the green they will gather round (a village placed in the editor is kept as its houses and its green: page/editplace).
+function farmAt(w: World, gen: Gen, house: number, greens: number[] = []) {
   const { used, farmsteads, villages, fieldsAt, yards } = gen;
   if (!clearable(w, house) || used.has(house) || yards.has(house)) return null;
   let v = null,
@@ -33,6 +35,14 @@ function farmAt(w: World, gen: Gen, house: number) {
   if (!fields) return null;
   if (!v) {
     v = loneVillage(gen.rand, villages, house);
+    let gd = SETTLE.centreApart + 1;
+    for (const g of greens) {
+      const d = hexSteps(w, g, house);
+      if (g !== house && !used.has(g) && d < gd && !villages.some((u) => u.center === g)) {
+        gd = d;
+        v.center = g;
+      }
+    }
     villages.push(v);
   }
   const f = farmIn(w, used, v, house, fields, farmsteads, fieldsAt, yards);
@@ -65,8 +75,16 @@ function greenAt(w: World, gen: Gen, tile: number) {
   return true;
 }
 // A field on this very tile: of the farm whose house is nearest, within HAND_REACH steps. False where the tile cannot be a field (not
-// farmable, taken, a yard) or no farm is near enough.
-function fieldAt(w: World, gen: Gen, tile: number) {
+// farmable, taken, a yard) or no farm is near enough. of: the house of the farm it is painted for in the editor (Kim, 20 Dec 2026: few
+// hard limits), whose field it is however far, on any farmable tile not taken; -1 for the nearest.
+function fieldAt(w: World, gen: Gen, tile: number, of = -1) {
+  if (of >= 0) {
+    const g = gen.farmsteads.find((x) => x.house === of);
+    if (!g || !clearable(w, tile) || gen.used.has(tile)) return false;
+    fieldOn(w, gen.used, g, tile);
+    gen.fieldsAt.add(tile);
+    return true;
+  }
   if (!clearable(w, tile) || gen.used.has(tile) || gen.yards.has(tile)) return false;
   let f = null,
     fd = HAND_REACH + 1;

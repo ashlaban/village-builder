@@ -23,7 +23,7 @@ const check = (ok, m) => {
 const { scenario, island, ROOMY } = require('./lib/probe.js');
 // The heirs scenario at seed 13: a waiting adult of village A with an unmarried adult sibling who also waits. Natural deaths off.
 function setUp() {
-  const st = scenario('heirs', 22);
+  const st = scenario('heirs', 1);
   st.naturalDeaths = false;
   const inA = (p) =>
     p.alive &&
@@ -314,7 +314,7 @@ const foundersSeed = 1,
     const centre = Sim.seed(island(foundersSeed, ROOMY), foundersSeed, 'founders').villages[0].center;
     return Sim.seed(island(foundersSeed, ROOMY), foundersSeed, 'manual', [
       { village: centre, farms: 4 },
-      { farm: 1214, fill: 'full' },
+      { farm: 1208, fill: 'full' }, // 1214 until lakes stood at their own level (20 Dec 2026) moved the green
     ]);
   };
 const founders = () => {

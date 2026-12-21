@@ -7,6 +7,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   X = VB['sim/expansion'],
   S = VB['sim/settle'];
+const { generated } = require('./lib/worlds.js');
 const { FIELDS, SETTLE } = VB['sim/rules'],
   { hexSteps } = VB['sim/hex'];
 let failed = 0;
@@ -17,10 +18,7 @@ const check = (ok, m) => {
   }
 };
 const world = (seed) => {
-  const it = G.generate(seed, { cols: 120, rows: 85 });
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(seed, { cols: 120, rows: 85 });
 };
 const st = Sim.seed(world(7), 7, 'populous');
 // 1. Every site findSite offers has room besides its field; with a room no site can have, it offers none.

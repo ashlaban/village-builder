@@ -5,6 +5,7 @@ const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim,
   { isOpen } = VB['sim/kinds'];
+const { generated } = require('./lib/worlds.js');
 let failed = 0;
 const check = (ok, m) => {
   if (!ok) {
@@ -12,10 +13,8 @@ const check = (ok, m) => {
     console.error('HANDS FAIL:', m);
   }
 };
-const it = G.generate(7);
-let r;
-while (!(r = it.next()).done);
-const world = r.value;
+const island = generated(7);
+const world = island;
 // Heirs seed 7, Södergården: farmer, wife and their son of 29 stay; one field in stubble, the other two already sown.
 function hoe(hands) {
   const keep = Sim.KINDS.plow.hands;

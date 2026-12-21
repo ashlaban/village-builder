@@ -3,7 +3,7 @@
 // interface); the tools at the top left open their panels in the one scene, Play and Main menu are at the top right and there is no Back; a
 // changed form is said to be changed, and Regenerate raises the world it asks for; Main menu goes back, and a game that was open comes back
 // with it; the terrain brush lays ground cover and deposits on the land, and Regenerate asks before it clears them; Play starts a game on
-// the world shown, with what was painted, settled as chosen, which cannot be saved yet; placed by hand, a village and a household are shown as
+// the world shown, with what was painted, settled as chosen, which cannot be saved yet; placed by hand, a village (kept as its houses and green) and a household are shown as
 // ghosts first, laid by Place or a tap, and stand still, Undo and Redo take back and lay again one step at a time, Esc puts a tool down before it opens the main menu, Erosion wears the land a pass at a time, Play waits for something placed and begins on what is placed. Runs in verify only.
 const { builtPage, mainMenu, routeAssets } = require('./lib/page');
 const { chromium } = require('playwright'),
@@ -41,7 +41,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         html.replace(
           HOOK,
           HOOK +
-            ' window.__ed = { get st() { return st; }, get w() { return w; }, get demo() { return demo; }, get unsaved() { return unsaved; }, get cam() { return cam; }, ghost: () => edGhost, paintOf, groups: () => U2_LENS_GROUPS.map((g) => ({ k: g.k, lenses: u2GroupLenses(g).map((l) => l.k) })) }; window.__paintOf = paintOf;',
+            ' window.__ed = { get st() { return st; }, get w() { return w; }, get demo() { return demo; }, get unsaved() { return unsaved; }, get cam() { return cam; }, ghost: () => edGhost, places: () => edit.places, paintOf, groups: () => U2_LENS_GROUPS.map((g) => ({ k: g.k, lenses: u2GroupLenses(g).map((l) => l.k) })) }; window.__paintOf = paintOf;',
         ),
       ),
     }),
@@ -356,14 +356,16 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.keyboard.press('Control+Shift+z');
   if (!(await tileIs(MARSH, IRON))) fail('Redo did not lay the stroke and the deposit again');
   if (!(await page.locator('#edRedo').isDisabled())) fail('Redo is offered with nothing undone');
-  // Erosion: a pass of water and one of wind wear the land, raised again with what is painted on it; Undo takes a pass back
+  // Erosion: a pass of water, one of wind and one of the rivers wear the land, raised again with what is painted on it; Undo takes a pass back
   const heWas = await page.evaluate(() => Array.from(window.__ed.w.he));
   await unfold();
   await page.click('#edWater');
   await raised();
   await page.click('#edWind');
   await raised();
-  if (!/Water: 1 pass, Wind: 1 pass/.test(await page.locator('#edErosion').innerText()))
+  await page.click('#edRiver');
+  await raised();
+  if (!/Water: 1 pass, Wind: 1 pass, River: 1 pass/.test(await page.locator('#edErosion').innerText()))
     fail(`erosion: ${await page.locator('#edErosion').innerText()}`);
   const worn = await page.evaluate(
     ([was, i]) => ({
@@ -373,6 +375,11 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     [heWas, at.i],
   );
   if (worn.moved < 50) fail(`erosion did not wear the land: ${JSON.stringify(worn)}`);
+  await page.click('#edUndo');
+  await raised();
+  await page.waitForFunction(() =>
+    /Water: 1 pass, Wind: 1 pass\./.test(document.getElementById('edErosion').innerText),
+  );
   await page.click('#edUndo');
   await raised();
   await page.waitForFunction(() => /Water: 1 pass\./.test(document.getElementById('edErosion').innerText));
@@ -530,7 +537,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   }
 
   // Placed by hand: Play waits for something placed; a village is laid at once about a tile, and a household near it joins it
-  // the land stands settled by a scenario (Founders when the editor first opens); Take all away leaves it empty, to place by hand
+  // the land stands settled by a scenario (Founders when the editor first opens); Remove all leaves it empty, to place by hand
   await page.click('#edTools [data-tool="settle"]');
   await unfold();
   if (!/Settled as/.test(await page.locator('#edPlaced').innerText())) fail('the land is not settled by a scenario');
@@ -620,6 +627,112 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const v1 = await placed();
   if (v1.villages !== 1 || v1.farms < 2 || v1.farms > 4 || (await page.locator('#edPlay').isDisabled()))
     fail(`a village placed: ${JSON.stringify(v1)}`);
+  // laid things stay put (Kim, 20 Dec 2026): the village is kept as its houses and green, not laid again about its tile
+  const kept = await page.evaluate(() => window.__ed.places());
+  if (kept.some((p) => p.village !== undefined) || kept.filter((p) => p.farm !== undefined).length !== v1.farms)
+    fail(`a village is not kept as its houses: ${JSON.stringify(kept)}`);
+  // with no tool held, a tap on a house opens its panel and Remove on the ring (Kim, 20 Dec 2026); each change is one step to undo
+  await page.keyboard.press('Escape');
+  const home = kept.find((p) => p.farm !== undefined).farm,
+    homeAt = await page.evaluate((i) => {
+      const w = window.__ed.w,
+        c = window.__ed.cam,
+        r = document.getElementById('stage').getBoundingClientRect();
+      return [r.left + r.width / 2 + (w.hx[i] - c.x) * c.z, r.top + r.height / 2 + (w.hy[i] - c.y) * c.z];
+    }, home);
+  await page.mouse.click(homeAt[0], homeAt[1]);
+  // its household in its panel (Kim, 20 Dec 2026): a person's age changed sets the household out person by person, kin and names kept
+  await page.fill('.ed-hp[data-j="0"] .ed-hage', '61');
+  await page.press('.ed-hp[data-j="0"] .ed-hage', 'Enter');
+  await page.waitForFunction(
+    (i) => window.__ed.places().some((p) => p.farm === i && p.people && p.people[0].age === 61 && p.people[0].given),
+    home,
+  );
+  // Paint fields (Kim, 20 Dec 2026): a drag beside the house gives its farm fields, laid as one step when the pointer lifts
+  const farmFields = () =>
+    page.evaluate((i) => window.__ed.st.farmsteads.find((f) => f.house === i).fields.length, home);
+  const before = await farmFields();
+  await page.click('[data-edhh="paint"][data-kind="field"]');
+  const step = await page.evaluate(() => window.__ed.w.HW * 2 * window.__ed.cam.z);
+  await page.mouse.move(homeAt[0] - 2 * step, homeAt[1] + 1.5 * step);
+  await page.mouse.down();
+  await page.mouse.move(homeAt[0] + 2 * step, homeAt[1] + 1.5 * step, { steps: 10 });
+  await page.mouse.up();
+  await page.waitForFunction(
+    ([i, n]) => window.__ed.st.farmsteads.find((f) => f.house === i).fields.length > n,
+    [home, before],
+  );
+  await page.click('#edUndo');
+  await page.keyboard.press('Escape');
+  if ((await farmFields()) !== before) fail('Undo left fields painted');
+  await page.mouse.click(homeAt[0], homeAt[1]);
+  await page.click('[data-edhh="fill"][data-fill="couple"]');
+  await page.waitForFunction((i) => window.__ed.places().some((p) => p.farm === i && p.fill === 'couple'), home);
+  await page.click('#edUndo');
+  await page.click('#edUndo');
+  await page.waitForFunction((i) => window.__ed.places().some((p) => p.farm === i && p.fill === 'full'), home);
+  // a house dragged (Kim, 21 Dec 2026: B step 4) goes where the pointer lifts; its fields stay where they lie, its own; the map stays
+  await page.click('[data-edhh="paint"][data-kind="field"]');
+  await page.mouse.move(homeAt[0] - 2 * step, homeAt[1] + 1.5 * step);
+  await page.mouse.down();
+  await page.mouse.move(homeAt[0] + 2 * step, homeAt[1] + 1.5 * step, { steps: 10 });
+  await page.mouse.up();
+  await page.waitForFunction(
+    ([i, n]) => window.__ed.st.farmsteads.find((f) => f.house === i).fields.length > n,
+    [home, before],
+  );
+  await page.keyboard.press('Escape');
+  const fieldsOf = (i) =>
+    page.evaluate((i) => {
+      const f = window.__ed.st.farmsteads.find((g) => g.house === i);
+      return f ? f.fields.map((x) => x.tile).sort((a, b) => a - b) : null;
+    }, i);
+  const fieldsWere = await fieldsOf(home);
+  const spots = await page.evaluate((i) => {
+    const w = window.__ed.w,
+      s = window.__ed.st,
+      c = window.__ed.cam,
+      r = document.getElementById('stage').getBoundingClientRect(),
+      out = [];
+    for (let t = 0; t < w.N; t++) {
+      const d = Math.hypot(w.hx[t] - w.hx[i], w.hy[t] - w.hy[i]) / (w.HW * 2);
+      if (d < 2.5 || d > 5 || w.water[t] || w.river[t] || s.used.has(t)) continue;
+      out.push({
+        t,
+        d,
+        x: r.left + r.width / 2 + (w.hx[t] - c.x) * c.z,
+        y: r.top + r.height / 2 + (w.hy[t] - c.y) * c.z,
+      });
+    }
+    return out.sort((a, b) => a.d - b.d).slice(0, 12);
+  }, home);
+  const camAt = await page.evaluate(() => [window.__ed.cam.x, window.__ed.cam.y]);
+  let movedTo = -1;
+  for (const sp of spots) {
+    await page.mouse.move(homeAt[0], homeAt[1]);
+    await page.mouse.down();
+    await page.mouse.move(sp.x, sp.y, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    if (await page.evaluate((t) => window.__ed.places().some((p) => p.farm === t), sp.t)) {
+      movedTo = sp.t;
+      break;
+    }
+  }
+  if (movedTo < 0) fail('Move found no free tile for the house');
+  else {
+    const now = await fieldsOf(movedTo);
+    if ((await page.evaluate(() => [window.__ed.cam.x, window.__ed.cam.y])).join() !== camAt.join())
+      fail('a house dragged moved the map');
+    if (JSON.stringify(now) !== JSON.stringify(fieldsWere))
+      fail(`a house moved did not keep its fields in place: ${JSON.stringify({ fieldsWere, now })}`);
+    if ((await page.evaluate(() => window.__ed.places())).some((p) => p.farm === home))
+      fail('Move left the house where it was');
+    await page.click('#edUndo');
+    await page.waitForFunction((i) => window.__ed.places().some((p) => p.farm === i), home);
+  }
+  await page.click('#edUndo');
+  if ((await farmFields()) !== before) fail('Undo left fields painted before the move');
   await unfold();
   await page.click('#edPlaces [data-place="farm"]');
   if (!(await pressUntil(await tries(v1.centre), async () => (await placed()).farms > v1.farms)))
@@ -755,7 +868,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#edUnplace');
   await page.waitForTimeout(400);
   if ((await placed()).farms !== 0 || !(await page.locator('#edPlay').isDisabled()))
-    fail('Take all away left something placed, or Play offered');
+    fail('Remove all left something placed, or Play offered');
 
   await browser.close();
   if (errors.length) {

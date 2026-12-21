@@ -64,8 +64,8 @@ function compare(st, label) {
   }
 }
 const seen = { born: 0, died: 0, ended: 0, dissolved: 0 };
-function run(scenario, seasons) {
-  const st = probe.scenario(scenario, 7);
+function run(scenario, seasons, seed = 7) {
+  const st = probe.scenario(scenario, seed);
   compare(st, `${scenario} seed`);
   const before = {
     born: st.pawns.length,
@@ -86,7 +86,7 @@ function run(scenario, seasons) {
 if (process.argv.includes('--integration')) {
   run('founders', 4);
   run('heirs', 2);
-  const st = run('populous', 1);
+  const st = run('populous', 1, 1); // seed 1 (7 until lakes stood at their own level, 20 Dec 2026)
   // deaths the short runs may not bring, through the simulation's own: a holder dies (a widow, an heir takes the holding), and every
   // member of another household dies, the holder last (the household ends, its farm goes empty)
   const [a, b] = st.households.filter(

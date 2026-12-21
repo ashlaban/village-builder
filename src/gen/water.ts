@@ -32,7 +32,7 @@ const WATERTABLE = {
 
 // The fields the lay reads: the map's terrain, with the river and the rock where the world has them (a world made without the ground has no rock).
 type WaterInput = Pick<World, 'N' | 'nb' | 'he' | 'hm' | 'water' | 'ocean' | 'biome' | 'soil'> &
-  Partial<Pick<World, 'river' | 'rock'>>;
+  Partial<Pick<World, 'river' | 'rock' | 'level'>>;
 
 // w.fresh: a lake tile is a lake, a tile a river runs through is running water by its flow, a marsh tile with no river is marsh.
 function sources({ N, biome, river }: Pick<World, 'N' | 'biome' | 'river'>) {
@@ -51,7 +51,8 @@ function sources({ N, biome, river }: Pick<World, 'N' | 'biome' | 'river'>) {
           : FRESH.NONE;
   return fresh;
 }
-// The height of each lake's surface, by lake tile: the lowest land tile on its bank (0 for a lake with no bank). One flood a lake.
+// The height of each lake's surface, by lake tile, for a world without w.level (one made by hand): the lowest land tile on its bank
+// (0 for a lake with no bank). One flood a lake.
 function lakeLevels({ N, nb, he, water, ocean }: Pick<World, 'N' | 'nb' | 'he' | 'water' | 'ocean'>) {
   const level = new Float32Array(N),
     seen = new Uint8Array(N);
@@ -84,7 +85,7 @@ VB.counter(
 // are as short through several neighbours, the surface is the mean of theirs, so that it does not go by the order the tiles are read in.
 function surfaces(t: WaterInput, river: Uint16Array) {
   const { N, nb, he, water, ocean } = t,
-    level = lakeLevels(t),
+    level = t.level || lakeLevels(t),
     surf = new Float32Array(N),
     ways = new Uint8Array(N),
     dist = new Int32Array(N).fill(-1);

@@ -68,6 +68,7 @@ import * as M_sim_courting from './courting.ts';
 import { initCulture } from './society.ts';
 import * as M_sim_settle from './settle.ts';
 import { foundersHouseholds, soloHousehold, FOUNDERS, drawSize, populousHouseholds, handHouseholds } from './people.ts';
+import type { HandPerson } from './people.ts';
 import { seedFences, STRUCTURE } from './belongings.ts';
 import { tileRand } from './names.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
@@ -117,6 +118,8 @@ type Place = {
   sex?: string;
   age?: number;
   servant?: boolean;
+  people?: HandPerson[]; // a farm's household set out person by person (sim/people listedHousehold)
+  of?: number; // a field's or meadow's farm, by its house: painted for it in the editor, however far
   way?: number[];
   stage?: number;
 };
@@ -330,10 +333,11 @@ function seedPopulous(w: World, seedNum: number, testbed = false) {
 }
 // Placed by hand (the archipelago editor): `places`, each {village: tile, farms}, a village laid by the generator about that tile;
 // {farm: tile, fill}, a house on that very tile (sim/byhand, farmAt) with a family as in Populous Villages, or by `fill` a 'couple',
-// or no one, an 'empty' farm or a 'ruin'; {green: tile}, a green and well for a village without (greenAt); {pawn: tile, sex, age,
-// servant}, one more of the house on that tile (sim/people, handHouseholds); {field: tile} and {meadow: tile}, of the farm nearest
-// (fieldAt; sim/meadows, meadowAt); or {way: tiles, stage}, a worn way (sim/paths, layWay). Villages and farms are laid first, in their
-// order, then the greens, the fields, the people, the meadows and the ways. Where a place finds no room the error's `place` is its index.
+// or no one, an 'empty' farm or a 'ruin', or with `people`, its household set out person by person; {green: tile}, a green and well
+// for a village without (greenAt); {pawn: tile, sex, age, servant}, one more of the house on that tile (sim/people, handHouseholds);
+// {field: tile} and {meadow: tile}, of the farm nearest, or of the farm whose house is `of` (fieldAt; sim/meadows, meadowAt); or
+// {way: tiles, stage}, a worn way (sim/paths, layWay). Villages and farms are laid first, in their order, then the greens, the
+// fields, the people, the meadows and the ways. Where a place finds no room the error's `place` is its index.
 // Each place of `list` that names `key`, given to fn with its value: one fn refuses (no room) is no(its index).
 function eachPlace<K extends keyof Place>(
   list: Place[],
@@ -381,19 +385,21 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
     rand = drawer(S),
     gen = settlementGenerator(w, rand),
     sizes: number[] = [],
-    fill: string[] = [];
+    fill: string[] = [],
+    listed: HandPerson[][] = [];
   const list = places || [],
     no = (k: number): never => {
       throw Object.assign(new Error('No room for what was placed there'), { place: k });
     };
   const each = <K extends keyof Place>(key: K, fn: (v: NonNullable<Place[K]>, p: Place, k: number) => unknown) =>
     eachPlace(list, key, fn, no);
+  const greens = list.flatMap((p) => (p.green === undefined ? [] : [p.green]));
   list.forEach((p, k: number) => {
     // villages and farms in the one order, as each takes its room from those after it
     if (p.village === undefined && p.farm === undefined) return;
     const at = p.farm !== undefined ? p.farm : p.village;
     if (at === undefined) return; // one of the two, as above
-    const f = p.farm !== undefined && !w.water[at] ? ByHand.farmAt(w, gen, at) : null;
+    const f = p.farm !== undefined && !w.water[at] ? ByHand.farmAt(w, gen, at, greens) : null;
     const made =
       p.farm !== undefined
         ? f
@@ -404,6 +410,11 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
           : gen.addVillage(at, p.farms ?? 0).farmsteads; // none asked: none laid
     if (!made.length) no(k);
     for (const fid of made) bareFarm(gen, gen.farmsteads[fid]); // only what is placed: the generator's fields for it are not laid
+    if (f && p.people) {
+      fill[f.id] = 'listed'; // its people as set out, in place of a drawn family
+      listed[f.id] = p.people;
+      return;
+    }
     if (f && p.fill && p.fill !== 'full') {
       fill[f.id] = p.fill;
       return;
@@ -412,7 +423,7 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
   });
   if (!gen.farmsteads.length) throw new Error('Nothing is placed to live in');
   each('green', (t) => ByHand.greenAt(w, gen, t));
-  each('field', (t) => ByHand.fieldAt(w, gen, t));
+  each('field', (t, p) => ByHand.fieldAt(w, gen, t, p.of ?? -1));
   const pawns = list
     .map((p, k: number) =>
       p.pawn === undefined
@@ -427,7 +438,7 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
     )
     .filter((x) => x !== null);
   const people = (R: Kit, farmsteads: Farmstead[]) => {
-    const made = handHouseholds(R, farmsteads, sizes, fill, pawns);
+    const made = handHouseholds(R, farmsteads, sizes, fill, pawns, listed);
     if (made.refused >= 0) no(pawns[made.refused].k);
     for (const f of farmsteads) {
       // a farm left with no one stands empty, as one of the old farms does (seedHeirs)
@@ -445,7 +456,7 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
   const { used, farmsteads, villages } = gen.finish();
   const R = kitOf(rand);
   const st = makeState(w, S, R, people(R, farmsteads), farmsteads, villages, used, 'manual');
-  handNewcomers(st, R, seedNum, () => each('meadow', (m) => meadowAt(st, m)));
+  handNewcomers(st, R, seedNum, () => each('meadow', (m, p) => meadowAt(st, m, undefined, p.of ?? -1)));
   each('way', (way, p) => layWay(w, way, p.stage || 3) > 0);
   return st;
 }

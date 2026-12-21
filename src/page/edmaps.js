@@ -123,10 +123,10 @@ function tileLabels(layer) {
 // ---- a tile's climate, as these overlays and the tile's panel read it (page/ui2place placeClimate; Kim, 17 Dec 2026) ----
 // What w.he 1 stands for in metres (w.metres, the height model's).
 const worldMetres = (wd) => wd.metres || VB['gen/climate'].CLIMATE.metres;
-// The water's depth at tile i in metres below the sea's level (w.he below 0 on the height model's scale), 0 on land.
-const tileDepth = (wd, i) => (wd.water[i] ? Math.max(0, -wd.he[i]) * worldMetres(wd) : 0);
-// Its height in metres above the sea, 0 on water.
-const tileMetres = (wd, i) => (wd.water[i] ? 0 : Math.max(0, wd.he[i]) * worldMetres(wd));
+// The water's depth at tile i in metres: from its surface (w.level: 0 on the sea, a lake's own level) down to its bed (w.he), 0 on land.
+const tileDepth = (wd, i) => (wd.water[i] ? Math.max(0, (wd.level ? wd.level[i] : 0) - wd.he[i]) * worldMetres(wd) : 0);
+// Its height in metres above the sea: the ground's, or a lake's surface.
+const tileMetres = (wd, i) => (wd.water[i] ? (wd.level ? wd.level[i] : 0) : Math.max(0, wd.he[i])) * worldMetres(wd); // a lake at its own level
 // The climate's normal at tile i: [January mean, July mean] in °C, as the generator keeps them (w.tJan, w.tJul: world/climate tiles, by
 // the row's latitude, the height and the open sea's hold; Kim, 16 and 19 Dec 2026).
 const tileTemps = (wd, i) => [wd.tJan[i], wd.tJul[i]];
@@ -293,8 +293,8 @@ registerOverlay({
 // high brown and white, with a dark contour at round metres; the sea is left as it is. Each land tile's label is its own height in
 // metres above the sea, as the tile panel gives it (tileMetres; Kim, 20 Dec 2026: the height map shows metres).
 // The water is tinted by its depth (tileDepth) in the bands DEPTH.edges, pale shallows to dark deep water, and labelled with it below
-// the sea's level ("−12 m"; Kim, 20 Dec 2026: depth goes on the height map). Water lies at the sea's level in this world, lakes too, so
-// a lake's depth is its bed's (gen/climate CLIMATE.pondBed); the sea's depth is what its ice reads (sim/climate seaIce).
+// its surface ("−12 m"; Kim, 20 Dec 2026: depth goes on the height map): the sea's below 0, what its ice reads (sim/climate seaIce); a
+// lake's below its own level, the spill of its hollow (gen/climate pools).
 const DEPTH = { edges: [2, 5, 10, 20, 40, 80], alpha: 0.75 };
 const DEPTH_RAMP = [
   { at: 0, c: [222, 235, 247] },
@@ -758,7 +758,7 @@ const CURRENT_RAMP = [
       '</ul><p>' +
       (c
         ? `The wind from the ${windFrom(w.wind)} drives the water: open water drifts with it, water piled against a shore runs ` +
-          'back where it is deep, and a narrow sound runs fast. Arrows: the current. Label: the tile\u2019s speed.'
+          'back where it is deep, the earth\u2019s turn bends it to the right, and a narrow sound runs fast. Arrows: the current. Label: the tile\u2019s speed.'
         : 'This land has no current reckoned yet.') +
       '</p>';
   }

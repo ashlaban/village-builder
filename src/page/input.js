@@ -8,7 +8,11 @@ let drag = null,
   moved = 0;
 // A brush on the map (page/editor): while one is held, a drag of one pointer paints, by mapBrush(sx, sy, first), and does not move the
 // map; two fingers, the wheel and the keys still do. `stroke`: such a drag is under way.
+// mapGrab (page/editplace): with no brush held, a press on something the editor can lift returns the drag that moves it (a brush, with
+// 'cancel' for a press that did not move, which is a tap, or a second finger), or null, and the map moves as ever.
 let mapBrush = null,
+  mapGrab = null,
+  grab = null,
   stroke = false;
 stage.addEventListener('pointerdown', (e) => {
   stage.setPointerCapture(e.pointerId);
@@ -21,6 +25,12 @@ stage.addEventListener('pointerdown', (e) => {
     drag = null;
     pinch = null;
     mapBrush(e.clientX, e.clientY, true);
+  } else if (pointers.size === 1 && e.button === 0 && mapGrab && (grab = mapGrab(e.clientX, e.clientY))) {
+    stroke = true;
+    drag = null;
+    pinch = null;
+    moved = 0;
+    grab(e.clientX, e.clientY, true);
   } else if (pointers.size === 1) {
     drag = { t: performance.now() };
     moved = 0;
@@ -33,8 +43,10 @@ stage.addEventListener('pointerdown', (e) => {
     moved = 99;
     if (stroke) {
       stroke = false;
-      if (mapBrush) mapBrush(e.clientX, e.clientY, null);
-    } // a second finger ends the stroke
+      if (grab) grab(e.clientX, e.clientY, 'cancel');
+      else if (mapBrush) mapBrush(e.clientX, e.clientY, null);
+      grab = null;
+    } // a second finger ends the stroke (and puts back what was lifted)
   }
 });
 stage.addEventListener('pointermove', (e) => {
@@ -47,6 +59,11 @@ stage.addEventListener('pointermove', (e) => {
     dy = e.clientY - p.y;
   p.x = e.clientX;
   p.y = e.clientY;
+  if (stroke && grab) {
+    moved += Math.abs(dx) + Math.abs(dy);
+    if (moved >= 8) grab(e.clientX, e.clientY, false);
+    return;
+  }
   if (stroke && mapBrush) {
     mapBrush(e.clientX, e.clientY, false);
     return;
@@ -77,6 +94,17 @@ function endPointer(e) {
   if (!pointers.has(e.pointerId)) return;
   pointers.delete(e.pointerId);
   if (pointers.size === 0) {
+    if (stroke && grab) {
+      // a lift that did not move is a tap
+      const g = grab;
+      stroke = false;
+      grab = null;
+      if (moved < 8) {
+        g(e.clientX, e.clientY, 'cancel');
+        pick(e.clientX, e.clientY);
+      } else g(e.clientX, e.clientY, null);
+      return;
+    }
     if (stroke) {
       stroke = false;
       if (mapBrush) mapBrush(e.clientX, e.clientY, null);

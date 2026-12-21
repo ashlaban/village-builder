@@ -1,7 +1,7 @@
 // @suite integration
 // The manual scenario (the archipelago editor's Settlement tool): places laid in their order, a village by the generator about a tile and a
 // household on a very tile; households close to a village's centre are of that village, a far one is a village of its own; a place with no
-// room names itself; a field, a meadow and a way are laid where they were placed; the state is sound and runs; and a world kept before seeding and put back seeds the same run again.
+// room names itself; a field, a meadow and a way are laid where they were placed; a household set out person by person is those people; a field painted for a farm is its, however far; the state is sound and runs; and a world kept before seeding and put back seeds the same run again.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -9,10 +9,10 @@ const VB = require('../src/load.js'),
   { SETTLE } = VB['sim/rules'],
   { hexSteps } = VB['sim/hex'];
 const { checkState } = require('./lib/invariants.js');
-// a 60 by 44 island at seed 19 (3 until houses and fields could clear a wood, 16 Dec: its villages no longer well apart; tests/lib/probe.js, VB-856; 120 by 85 at seed 42 before), whose populous seeding has villages well apart
+// a 60 by 44 island at seed 7 (8 until marsh stood at any height, 20 Dec 2026; 19 until lakes stood at their own level, 20 Dec 2026; 3 until houses and fields could clear a wood, 16 Dec: its villages no longer well apart; tests/lib/probe.js, VB-856; 120 by 85 at seed 42 before), whose populous seeding has villages well apart
 const { island, generate } = require('./lib/probe.js'),
   SIZE = { cols: 60, rows: 44 },
-  SEED = 19,
+  SEED = 7,
   world = () => island(SEED, SIZE);
 const w = world(),
   probe = Sim.seed(world(), SEED, 'populous'); // a populous run on the same land shows where villages and houses can stand
@@ -201,6 +201,45 @@ for (const [bad, k] of [
 assert(tryPlaces([]) instanceof Error);
 
 // a world put back seeds the same run; and that run goes on, sound
+// a household set out person by person (the editor's household panel, Kim 20 Dec 2026): those people exactly, named, wed and kin as listed
+{
+  const people = [
+    { sex: 'm', age: 40, given: 'Arvid', fatherName: 'Hans', spouse: 1 },
+    { sex: 'f', age: 37, given: 'Tora', fatherName: 'Lars', spouse: 0 },
+    { sex: 'f', age: 9, given: 'Kerstin', father: 0, mother: 1 },
+    { sex: 'm', age: 17, given: 'Per', fatherName: 'Mats', servant: true },
+  ];
+  const s = tryPlaces([...base, { farm: a, people }]),
+    f = s.farmsteads.find((g) => g.house === a),
+    hh = s.households[f.household],
+    of = (n) => s.pawns.find((q) => q.given === n && hh.members.includes(q.id));
+  assert.deepStrictEqual(hh.members.map((m) => s.pawns[m].given).sort(), ['Arvid', 'Kerstin', 'Per', 'Tora']);
+  assert.strictEqual(hh.holder, of('Arvid').id, 'the first grown one not a servant holds the farm');
+  assert(of('Per').servant && of('Kerstin').father === of('Arvid').id && of('Kerstin').mother === of('Tora').id);
+  assert(
+    s.unions.some((u) => u.end === null && [u.a, u.b].sort().join() === [of('Arvid').id, of('Tora').id].sort().join()),
+  );
+  assert.deepStrictEqual(checkState(s), []);
+  const none = tryPlaces([...base, { farm: a, people: [{ sex: 'f', age: 6 }] }]);
+  assert(none.farmsteads.find((g) => g.house === a).household === null, 'a child alone makes no household');
+}
+// a field painted for a farm (the editor, Kim 20 Dec 2026): that farm's, however far from its house
+{
+  const far2 = sites(near, 9, 14).find((t) => {
+    const s = tryPlaces([...base, { farm: near }, { field: t, of: near }]);
+    return !(s instanceof Error);
+  });
+  assert(far2 !== undefined, 'a far field can be painted for a farm');
+  const s = tryPlaces([...base, { farm: near }, { field: far2, of: near }]);
+  assert(
+    s.farmsteads.find((g) => g.house === near).fields.some((x) => x.tile === far2),
+    'the painted field is the farm’s',
+  );
+  assert(
+    tryPlaces([...base, { farm: near }, { field: far2 }]) instanceof Error,
+    'unpainted, a field that far finds no farm',
+  );
+}
 const one = JSON.stringify(Sim.save(tryPlaces(places))),
   two = JSON.stringify(Sim.save(tryPlaces(places)));
 assert.strictEqual(one, two, 'a world kept and put back seeds the same run');

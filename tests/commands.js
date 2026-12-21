@@ -154,8 +154,14 @@ const snap = () => {
   const { w, ...rest } = st;
   return canon(rest);
 };
-const j = [...st.jobs.values()].find((x) => isOpen(st, x) && x.claims.length === 0);
-const a = st.agents.find((x) => st.pawns[x.id].died === null && x.job !== j);
+// an open job and a living pawn whose job it may be (since lakes stood at their own level, 20 Dec 2026, the first open job was another
+// household's quarrying)
+const { eligible } = VB['sim/eligibility'];
+const living = st.agents.filter((x) => st.pawns[x.id].died === null);
+const j = [...st.jobs.values()].find(
+  (x) => isOpen(st, x) && x.claims.length === 0 && living.some((y) => y.job !== x && eligible(st, x, st.pawns[y.id])),
+);
+const a = j && living.find((x) => x.job !== j && eligible(st, j, st.pawns[x.id]));
 assert.ok(j && a, 'an open job and a living pawn');
 const had = a.job;
 assert.strictEqual(issue(st, { actor: a.id, verb: 'work', target: j.key, source: 'planner' }), true);

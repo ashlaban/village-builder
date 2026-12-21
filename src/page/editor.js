@@ -11,6 +11,12 @@ const ED = {
   air: VB['gen/climate'].CLIMATE.layer,
   stab: VB['gen/climate'].CLIMATE.stability,
   height: 'provinces',
+  // the provinces' shares in percent (gen/relief RELIEF.share) and where the mountains form (gen/relief LAYOUT)
+  mount: Math.round(100 * VB['gen/relief'].RELIEF.share[2]),
+  up: Math.round(100 * VB['gen/relief'].RELIEF.share[1]),
+  layout: 'normal',
+  layDir: '',
+  steep: 1,
   shape: 'rect',
   windFrom: '',
   lat: VB['sim/climate'].CLIMATE.worlds.middle,
@@ -39,7 +45,7 @@ const edSetWeek = (k) => {
 edSetWeek(ED.start);
 // The hour the editor's world is shown at (6:00 on the chosen week's first day), or null where the stage is not the editor's world.
 const edStartT = () => (editorOpen() && !!edit && !!edit.wd && w === edit.wd ? edWeek() * 4 * Sim.DAY + 6 : null);
-// edit: { p: {seed, cols, rows, land, region, air, stab, height, windFrom, lat} of the world raised,
+// edit: { p: {seed, cols, rows, land, region, air, stab, height, mount, up, layout, windFrom, lat} of the world raised,
 // wd, painted, busy, cover, deposit, armed, places, base, kept, sim }; cover and
 // deposit: what the terrain brush painted, Maps of tile to biome and to deposit code, laid again on that land whenever it is raised anew
 // (edApply). places: what the Settlement tool placed, in order, each {village: tile, farms} or {farm: tile} (Sim.seed's manual scenario).
@@ -53,6 +59,24 @@ const edAir = () => /** @type {HTMLInputElement} */ ($('edAir'));
 const edStab = () => /** @type {HTMLInputElement} */ ($('edStab'));
 // the Height model choice (gen/relief)
 const edHeight = () => /** @type {HTMLSelectElement} */ ($('edHeight'));
+// the provinces' Mountains and Uplands sliders (percent of the land) and the Mountains form choice (gen/relief LAYOUT)
+const edMount = () => /** @type {HTMLInputElement} */ ($('edMount'));
+const edUp = () => /** @type {HTMLInputElement} */ ($('edUp'));
+const edLayout = () => /** @type {HTMLSelectElement} */ ($('edLayout'));
+// the direction of a directed layout (gen/relief DIRECTED): '' for the seed's own, else a compass bearing
+const edLayDir = () => /** @type {HTMLSelectElement} */ ($('edLayDir'));
+// the Shore steepness slider: how many times RELIEF.slope uplands and mountains may rise from the sea (gen/relief ReliefShape steep)
+const edSteep = () => /** @type {HTMLInputElement} */ ($('edSteep'));
+// The relief options of G.generate for parameters p (gen.ts GenOptions heightModel, relief).
+const edReliefOpt = (p) => ({
+  heightModel: p.height,
+  relief: {
+    share: [0, (p.up ?? ED.up) / 100, (p.mount ?? ED.mount) / 100],
+    layout: p.layout || ED.layout,
+    dir: p.layDir ? Number(p.layDir) : undefined,
+    steep: p.steep ?? ED.steep,
+  },
+});
 // the map's outline: 'rect' or 'hex', a hexagon holding the same land (world/grid hexGrid)
 const edShape = () => /** @type {HTMLSelectElement} */ ($('edShape'));
 // the wind's direction: '' for the seed's own, else the compass bearing it blows from (gen/climate wind)
@@ -75,6 +99,11 @@ function edFill(p) {
   edAir().value = String(p.air);
   edStab().value = String(p.stab || ED.stab);
   edHeight().value = p.height || ED.height;
+  edMount().value = String(p.mount ?? ED.mount);
+  edUp().value = String(p.up ?? ED.up);
+  edLayout().value = p.layout || ED.layout;
+  edLayDir().value = p.layDir || ED.layDir;
+  edSteep().value = String(p.steep ?? ED.steep);
   edShape().value = p.shape || ED.shape;
   edWindFrom().value = p.windFrom || '';
   edLat().value = String(typeof p.lat === 'number' ? p.lat : ED.lat);
@@ -92,25 +121,58 @@ function edRead() {
     air: Number(edAir().value),
     stab: Number(edStab().value),
     height: edHeight().value,
+    mount: Number(edMount().value),
+    up: Number(edUp().value),
+    layout: edLayout().value,
+    layDir: edLayDir().value,
+    steep: Number(edSteep().value),
     shape: edShape().value,
     windFrom: edWindFrom().value,
     lat: Number(edLat().value),
     water: 0,
     wind: 0,
+    river: 0,
   };
 }
 const edSame = (a, b) =>
   !!a &&
   !!b &&
-  ['seed', 'cols', 'rows', 'shape', 'land', 'region', 'air', 'stab', 'height', 'windFrom', 'lat'].every(
-    (k) => a[k] === b[k],
-  );
+  [
+    'seed',
+    'cols',
+    'rows',
+    'shape',
+    'land',
+    'region',
+    'air',
+    'stab',
+    'height',
+    'mount',
+    'up',
+    'layout',
+    'layDir',
+    'steep',
+    'windFrom',
+    'lat',
+  ].every((k) => a[k] === b[k]);
 // the same land: the same parameters, and the same passes of erosion laid on it (the Terrain tool's Erosion)
-const edSameLand = (a, b) => edSame(a, b) && (a.water || 0) === (b.water || 0) && (a.wind || 0) === (b.wind || 0);
+const edSameLand = (a, b) => edSame(a, b) && ['water', 'wind', 'river'].every((k) => (a[k] || 0) === (b[k] || 0));
 // The latitudes a map of `rows` rows centred on `lat` runs between, north edge to south (world/climate degPerRow).
 function edLatSpan(lat, rows) {
   const half = (rows / 2) * VB['sim/climate'].CLIMATE.degPerRow;
   return `the map runs from ${(lat + half).toFixed(1)}° N in the north to ${(lat - half).toFixed(1)}° N in the south`;
+}
+// The provinces' read-outs: Uplands at most what Mountains leave, plains the rest; the controls shown only in the provinces model.
+function edProvEcho() {
+  const m = Number(edMount().value),
+    u = Math.min(Number(edUp().value), 100 - m);
+  if (Number(edUp().value) !== u) edUp().value = String(u);
+  $('edMountOut').textContent = `${m}%`;
+  $('edUpOut').textContent = `${u}%`;
+  $('edSteepOut').textContent = `×${edSteep().value}`;
+  $('edProvNote').textContent = `plains ${100 - m - u}%, uplands ${u}%, mountains ${m}% of the land`;
+  $('edProv').hidden = edHeight().value !== 'provinces';
+  $('edLayDirRow').hidden = !VB['gen/relief'].DIRECTED.includes(edLayout().value);
 }
 // The read-outs beside the controls, and whether the form still shows the world on the stage.
 function edEcho() {
@@ -121,6 +183,7 @@ function edEcho() {
   $('edAirOut').textContent = `${edAir().value} m`;
   $('edStabOut').textContent = edStab().value;
   $('edLatOut').textContent = `${Number(edLat().value).toFixed(1)}° N`;
+  edProvEcho();
   $('edRegionOut').textContent = `${rr} tiles, ${3 * rr * (rr + 1) + 1} a region`;
   const hex = edShape().value === 'hex' && cols > 0 && rows > 0 ? VB['world/grid'].hexGrid(cols, rows) : null;
   $('edSizeNote').textContent = !(cols > 0 && rows > 0)
@@ -257,11 +320,11 @@ function edRaise(again) {
         regionRadius: p.region,
         airLayer: p.air,
         stability: p.stab,
-        heightModel: p.height,
+        ...edReliefOpt(p),
         shape: p.shape || ED.shape,
         windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
         lat: typeof p.lat === 'number' ? p.lat : ED.lat,
-        erosion: { water: p.water || 0, wind: p.wind || 0 },
+        erosion: { water: p.water || 0, wind: p.wind || 0, river: p.river || 0 },
       };
       const wd = await drive(G.generate(p.seed, opt), (x) => {
         $('edBarFill').style.width = `${(x * 60).toFixed(1)}%`;
@@ -310,6 +373,7 @@ function edOpenTool(k) {
   for (const b of $('edTools').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.tool === k));
   for (const t of Object.keys(ED_TOOLS)) $(ED_TOOLS[t]).hidden = t !== k;
   edHoldBrush();
+  edWays(); // Settlement's farm tints show with its panel (page/editplace)
 }
 // From the main menu, or from a Play that found no room (msg). A game that is open is kept aside, as at the start (page/start), and
 // comes back when the editor is left.
@@ -353,6 +417,11 @@ function openEditor(msg) {
         air: ED.air,
         stab: ED.stab,
         height: ED.height,
+        mount: ED.mount,
+        up: ED.up,
+        layout: ED.layout,
+        layDir: ED.layDir,
+        steep: ED.steep,
         shape: ED.shape,
         windFrom: ED.windFrom,
         lat: ED.lat,
@@ -377,10 +446,10 @@ function edPlay() {
     rows: p.rows,
     landFrac: p.land / 100,
     regionRadius: p.region,
-    erosion: { water: p.water || 0, wind: p.wind || 0 },
+    erosion: { water: p.water || 0, wind: p.wind || 0, river: p.river || 0 },
     airLayer: p.air,
     stability: p.stab,
-    heightModel: p.height,
+    ...edReliefOpt(p),
     shape: p.shape || ED.shape,
     windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
     lat: typeof p.lat === 'number' ? p.lat : ED.lat,
@@ -417,6 +486,9 @@ function edDropTool() {
   if (edAt) edStroke(0, 0, null); // a stroke under way ends as if the pointer were lifted
   edBrush = null;
   edPlace = null;
+  edPaintOf = -1;
+  edMoveFrom = -1;
+  edMoveDraw(-1);
   edWay = null;
   edFrom = -1;
   $('edPlaceMsg').hidden = true;
@@ -510,9 +582,10 @@ function edStep(back) {
   });
 }
 // ---- erosion ----
-// The Terrain tool's Erosion: a press lays one more pass of running water (gen/climate erode) or of the seed's wind (windErode) on the
-// relief, and the land is raised again from it, with what is painted and placed laid on it as it is after a game. The passes are of the
-// land's parameters (edit.p water, wind): Play raises the same, and Regenerate begins again with none.
+// The Terrain tool's Erosion: a press lays one more pass of running water (gen/climate erode), of the seed's wind (windErode) or of
+// the rivers carrying ground down and laying it in lakes and at their mouths (riverErode) on the relief, and the land is raised again
+// from it, with what is painted and placed laid on it as it is after a game. The passes are of the land's parameters (edit.p water,
+// wind, river): Play raises the same, and Regenerate begins again with none.
 function edErode(kind) {
   if (!edit || !edit.wd || edit.busy || !edit.p) return;
   if (edAt) edStroke(0, 0, null);
@@ -522,13 +595,15 @@ function edErode(kind) {
 function edErosionEcho() {
   const p = edit && edit.p,
     n = (k) => `${k} ${k === 1 ? 'pass' : 'passes'}`,
-    wa = (p && p.water) || 0,
-    wi = (p && p.wind) || 0;
-  $('edErosion').textContent =
-    wa + wi
-      ? [wa ? `Water: ${n(wa)}` : '', wi ? `Wind: ${n(wi)}` : ''].filter(Boolean).join(', ') + '.'
-      : 'Each press wears the land once more, and raises it again with what you painted and placed.';
-  for (const id of ['edWater', 'edWind']) $(id).toggleAttribute('disabled', !edit || edit.busy || !edit.wd);
+    done = [
+      ['Water', (p && p.water) || 0],
+      ['Wind', (p && p.wind) || 0],
+      ['River', (p && p.river) || 0],
+    ].filter(([, k]) => k);
+  $('edErosion').textContent = done.length
+    ? done.map(([name, k]) => `${name}: ${n(k)}`).join(', ') + '.'
+    : 'Each press wears the land once more, and raises it again with what you painted and placed.';
+  for (const id of ['edWater', 'edWind', 'edRiver']) $(id).toggleAttribute('disabled', !edit || edit.busy || !edit.wd);
 }
 // ---- the terrain brush ----
 // A brush lays a ground cover or a deposit on the land tiles under it, as the pointer is dragged over the map (page/input, mapBrush);
@@ -643,8 +718,14 @@ function edInfoMarks() {
     key = `${i},${edUndos.length},${edRedos.length},${edit.p ? edit.p.seed : ''}`;
   if (edInfoMemo.key !== key || edInfoMemo.w !== w) {
     const title = VB['world/biomes'].BIOMES[w.biome[i]].name + (w.river && w.river[i] > 0 ? ' (river)' : '');
-    edInfoMemo = { key, w, html: panelHTML({ title, body: placeList(i, null), words: '' }) };
+    const f = edFarmOn(i); // a house: its name and its household (page/editplace edHouseBody), as the household's panel in play
+    edInfoMemo = {
+      key,
+      w,
+      html: panelHTML({ title: f ? f.name : title, body: f ? edHouseBody(i) : placeList(i, null), words: '' }),
+    };
   }
+  const ring = edActRing(i); // what is placed there, and what can be done with it (page/editplace)
   return [
     {
       id: `edinfo-${i}`,
@@ -653,6 +734,7 @@ function edInfoMarks() {
       anchor: { over: null, down: false },
       html: edInfoMemo.html,
     },
+    ...(ring ? [{ id: `edring-${i}`, tile: i, cls: 'u2-ring', html: ring }] : []),
   ];
 }
 function edPaintedEcho() {
@@ -810,6 +892,11 @@ $('edReset').addEventListener('click', () => {
     air: ED.air,
     stab: ED.stab,
     height: ED.height,
+    mount: ED.mount,
+    up: ED.up,
+    layout: ED.layout,
+    layDir: ED.layDir,
+    steep: ED.steep,
     shape: ED.shape,
     windFrom: ED.windFrom,
     lat: ED.lat,
@@ -819,6 +906,7 @@ $('edPlay').addEventListener('click', () => edPlay());
 $('edUndo').addEventListener('click', () => edStep(true));
 $('edWater').addEventListener('click', () => edErode('water'));
 $('edWind').addEventListener('click', () => edErode('wind'));
+$('edRiver').addEventListener('click', () => edErode('river'));
 $('edRedo').addEventListener('click', () => edStep(false));
 $('landEdBack').addEventListener('click', () => openEditor());
 $('edTools').addEventListener('click', (e) => {

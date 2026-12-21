@@ -1,13 +1,14 @@
 // @sys page/sitescore: the House sites overlay (Kim, 14 Dec 2026): each tile shaded by what it carries as a house site (sim/livelihood
 // siteCarried: the hours a person a year that feeding a household takes there), with a small label per tile near the played farm
 // ---- the House sites overlay ----
-// A tile's worth is sim/carry's: the household of CARRY.people fed from the ways to food round the site (its fields within reach, not the
-// house's own tile, the fishing, the meadows it could make) filled best first, with the day's water. The label: the hours a person a
-// year, and greyed the ways it fills (fields, fish, meadow); a site that cannot carry the household is labelled with why (no land,
-// more fields than two hands can till, more hours than they can work) and shaded the poorest. Land in use (a house, a field, a meadow,
-// the green) is no site and lends nothing. The shade is a place on one ramp (viridis, poor to good) between the most hours and the
-// fewest on the map. Scoring the map takes a few hundred milliseconds on a small map, so it is scored again only when the land in use
-// changed (checked every HSSITE_EVERY seconds), and drawn again only when a tile's band changed.
+// A tile's worth is sim/carry's: the household of CARRY.people fed from the ways to food round the site (its fields within reach, not
+// the house's own tile, the fishing, the meadows it could make) filled best first, with the day's water. The label: the hours a person
+// a year, and greyed the ways it fills (fields, fish, meadow), then its start-up hours (sim/livelihood siteStartup); a site that cannot
+// carry the household is labelled with why (no land, more fields than two hands can till, more hours than they can work) and shaded the
+// poorest. Land in use (a house, a field, a meadow, the green) is no site and lends nothing. The shade is a place on one ramp (viridis,
+// poor to good) between the most hours and the fewest on the map. Scoring the map takes a few hundred milliseconds on a small map, so
+// it is scored again only when the land in use changed (checked every HSSITE_EVERY seconds), and drawn again only when a tile's band
+// changed.
 const HSSITE_RAMP = [0x440154, 0x46327e, 0x365c8d, 0x277f8e, 0x1fa187, 0x4ac16d, 0xa0da39, 0xfde725], // poor to good (viridis)
   HSSITE_EVERY = 5,
   HSSITE_STEPS = 6;
@@ -53,13 +54,16 @@ function hsSiteScores() {
   for (let i = 0; i < w.N; i++) {
     const s = Lv.siteCarried(run, i, free, hsSiteFetch(i, wells));
     if (!s) continue;
-    out.set(i, s);
-    if (s.perPerson === null) continue;
-    lo = Math.min(lo, s.perPerson);
-    hi = Math.max(hi, s.perPerson);
+    const startup = Lv.siteStartup(run, i, s),
+      cost = Lv.siteYearly(s, startup);
+    out.set(i, { ...s, startup, cost });
+    if (cost === null) continue;
+    lo = Math.min(lo, cost);
+    hi = Math.max(hi, cost);
   }
   return { out, lo, hi };
 }
+// The shade reads the hours a person a year with the start-up spread over the head's making years (sim/livelihood siteYearly; Kim, 20 Dec).
 // fewer hours the better: the fewest at the ramp's top; a site that carries nobody at its foot
 const hsSiteBandOf = (v, lo, hi) =>
   v === null
@@ -75,7 +79,7 @@ function hsDrawSites() {
   hsSiteRun = run;
   const { out, lo, hi } = hsSiteScores(),
     band = new Uint8Array(w.N).fill(255);
-  for (const [i, s] of out) band[i] = hsSiteBandOf(s.perPerson, lo, hi);
+  for (const [i, s] of out) band[i] = hsSiteBandOf(s.cost, lo, hi);
   hsSiteWorths = out;
   hsSiteRange = [lo, hi];
   if (hsSiteFor === w && hsSiteBand && band.every((b, i) => b === hsSiteBand[i])) return;
@@ -121,7 +125,9 @@ function hsSiteKey() {
   $('siteKey').innerHTML =
     '<h2 class="menu-label">House sites</h2><ul>' +
     (rows.join('') || '<li>No site on this map</li>') +
-    '</ul><p>Hours a person a year to feed a household of five here, fewer the better. Label: hours, (what feeds it).</p>';
+    '</ul><p>Colour: hours a person a year to feed a household of five here, with the start-up spread over ' +
+    `${VB['sim/fieldplans'].SITE.years} years, fewer the better. Label: hours a year, (what feeds it), and the start-up: the hours ` +
+    'to build the house and make its fields (felling, grubbing, clearing, breaking) before the first harvest.</p>';
 }
 function hsSetSites(on) {
   hsSiteOn = on;
@@ -137,7 +143,11 @@ function hsRefreshSites() {
     if (!hsSiteLabels) hsSiteLabels = tileLabels(L.sitescore);
     hsSiteLabels.lay((i) => {
       const s = hsSiteWorths.get(i);
-      return !s ? '' : s.perPerson === null ? HSSITE_SHORT[s.short] || s.short : `${Math.round(s.perPerson)}h`;
+      return !s
+        ? ''
+        : s.perPerson === null
+          ? HSSITE_SHORT[s.short] || s.short
+          : `${Math.round(s.perPerson)}h\n+${Math.round(s.startup)}h`;
     }, `${hsSiteUsed}|${hsSiteRange}`);
   }
 }
@@ -172,7 +182,8 @@ function hsSiteMarks(f) {
       html:
         s.perPerson === null
           ? `<span class="dull">${HSSITE_SHORT[s.short] || s.short}</span>`
-          : `<span>${Math.round(s.perPerson)}h</span><span class="dull">(${hsSiteWays(s)})</span>`,
+          : `<span>${Math.round(s.perPerson)}h</span><span class="dull">(${hsSiteWays(s)})</span>` +
+            `<span>${actIcon('build')}${Math.round(s.startup)}h</span>`,
     });
   }
   return out;

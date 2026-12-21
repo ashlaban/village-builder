@@ -7,11 +7,10 @@ const VB = require('../src/load.js'),
   W = VB['sim/ways'],
   K = VB['sim/kinds'].KINDS,
   Stores = VB['sim/stores'];
+const { generated } = require('./lib/worlds.js');
 const kinds = (g, st) => W.waysTo(st, g).map((w) => w.kind);
-const it = VB.gen.generate(7, { cols: 120, rows: 85 });
-let r;
-while (!(r = it.next()).done);
-const st = VB.sim.seed(r.value, 7, 'founders');
+const island = generated(7, { cols: 120, rows: 85 });
+const st = VB.sim.seed(island, 7, 'founders');
 VB.sim.advance(st, 24);
 // the ways come from the kinds' records
 for (const [g, w] of W.waysTo(st, 'firewood')

@@ -80,8 +80,11 @@ function growDegrees(jan: number, jul: number) {
   for (let k = 0; k < n; k++) s += Math.max(0, mean - amp * Math.cos((2 * Math.PI * k) / n) - NORMAL.growBase);
   return (s * 365) / n;
 }
-type TempsWorld = Pick<World, 'N' | 'nb' | 'ocean' | 'landDist' | 'water' | 'he' | 'metres' | 'lat' | 'ROWS' | 'COLS'>;
-// The normal's January and July means of every tile (°C): its row's latitude (rowLat), colder with its height (lapse; water at sea level)
+type TempsWorld = Pick<
+  World,
+  'N' | 'nb' | 'ocean' | 'landDist' | 'water' | 'he' | 'metres' | 'lat' | 'ROWS' | 'COLS' | 'level'
+>;
+// The normal's January and July means of every tile (°C): its row's latitude (rowLat), colder with its height (lapse; a lake at its level, the sea at 0)
 // and milder in winter and cooler in summer by the open sea's hold (seaHold); and the growing degree-days of that curve (growDegrees).
 // What the generator keeps as w.tJan, w.tJul and w.gdd.
 function tiles(w: TempsWorld) {
@@ -93,7 +96,7 @@ function tiles(w: TempsWorld) {
   // @reads w.lat: the world's latitude, read by the generator once a tile as it keeps the normal
   for (let i = 0; i < N; i++) {
     const { mean, amp } = curve(rowLat(w.lat, ROWS, (i / COLS) | 0)),
-      cold = w.water[i] ? 0 : lapse(Math.max(0, w.he[i]) * w.metres);
+      cold = lapse((w.water[i] ? (w.level ? w.level[i] : 0) : Math.max(0, w.he[i])) * w.metres); // a lake at its own level
     tJan[i] = mean - amp - cold + NORMAL.seaJan * hold[i];
     tJul[i] = mean + amp - cold + NORMAL.seaJul * hold[i];
     gdd[i] = growDegrees(tJan[i], tJul[i]);
