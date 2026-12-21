@@ -361,6 +361,16 @@ function faceDebts(id, p, me) {
           `<button type="button" class="u2-chip" data-hud="repaystep" data-k="${x.id}" data-n="${at + step}" ` +
           `data-most="${most}"${at >= most ? ' disabled' : ''}>${actIcon('plus')}</button></li>`;
       }
+      // a loan owed to the household and defaulted: Press brings it to the debtor's village meeting (the verb press; tenant playtest,
+      // Kim 21 Dec 2026), where the remedy may take a field (a tenancy) or days of work
+      if (
+        head &&
+        !owe &&
+        x.kind === 'loan' &&
+        x.status === 'defaulted' &&
+        !(st.cases || []).some((c) => c.loan === x.id)
+      )
+        pay += `<li class="u2-row2"><button type="button" class="u2-chip" data-hud="press" data-k="${x.id}">${actIcon('scales')} Press</button></li>`;
       // a loan of goods lacked: all it can of it in grain at the good's worth and the premium (sim/loans grainEach)
       if (head && owe && goods && x.payGrain > 0) {
         const k = x.payGrain,
@@ -456,7 +466,8 @@ function faceRender(me) {
   }
   if (u2.facep.hidden) return;
   const tab = FACE_BODY[ui.ftab] ? ui.ftab : 'sum',
-    key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}|${ui.repay ? `${ui.repay.id}:${ui.repay.n}` : ''}|${ui.loanList || ''}`;
+    repay = ui.repay ? `${ui.repay.id}:${ui.repay.n}` : '',
+    key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}|${repay}|${ui.loanList || ''}|${(st.cases || []).length}`;
   if (!needsDraw('facep', key)) return;
   const occ = VB['sim/occupations'].occupationName(st, p),
     kin = id !== me && me >= 0 ? Sim.bond(st, me, id) : null;
