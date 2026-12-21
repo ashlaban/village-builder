@@ -66,8 +66,12 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const world = () =>
     page.evaluate(() => {
       const w = window.__ed.w;
-      let land = 0;
-      for (let i = 0; i < w.N; i++) land += !w.water[i];
+      let land = 0,
+        above = 0;
+      for (let i = 0; i < w.N; i++) {
+        land += !w.water[i];
+        above += !w.water[i] || w.level[i] > 0;
+      }
       return {
         seed: w.seed,
         cols: w.COLS,
@@ -75,6 +79,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         rr: w.RR,
         lat: w.lat,
         land: land / w.N,
+        above: above / w.N, // the land and the lakes, which stand above the sea
         // a game running: the editor's own still picture of who settles the land is no run
         run: !!window.__ed.st && (window.__ed.st === window.__game || !window.__ed.demo),
         demo: window.__ed.demo,
@@ -207,7 +212,10 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.waitForFunction(() => window.__ed.w.seed === 42, null, { timeout: 180000 });
   await raised();
   const b = await world();
-  if (b.run || b.cols !== 100 || b.rows !== 85 || b.rr !== 10 || b.lat !== 63 || Math.abs(b.land - 0.55) > 0.03)
+  // The Land slider sets the sea's level, so it is the share above the sea that answers it: lakes stand in the hollows of that land at their
+  // own level (20 Dec 2026), and leave 50% dry here. Hollows under the sea's level that it does not reach add a few percent (59% here; 56 to
+  // 60% at seeds 1 to 5)
+  if (b.run || b.cols !== 100 || b.rows !== 85 || b.rr !== 10 || b.lat !== 63 || Math.abs(b.above - 0.55) > 0.05)
     fail(`the world raised: ${JSON.stringify(b)}`);
   if (/Changed/.test(await page.locator('#edState').innerText())) fail('the raised world is still said to be changed');
   // Regenerate closes the Generation panel, so the new land shows (Kim, 19 Dec 2026)
