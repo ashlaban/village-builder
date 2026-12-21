@@ -23,8 +23,9 @@ export interface HouseholdYields {
   closed: number;
 }
 
-// The sources, and which reason books to which; days worked for others are paid as a 'share' (sim/cottage). What a household earns by
-// dealing, goods made or work done at its forge, is booked at the deal by `dealt`, not as the grain comes home (VB-2218).
+// The sources, and which reason books to which; days worked for others are paid as a 'share' (sim/cottage) or a 'wage'. What a
+// household earns by dealing, goods made or work done at its forge, is booked at the deal by `dealt`, not as the grain comes home
+// (VB-2218).
 const SOURCES = Object.freeze(['fields', 'animals', 'fish', 'wild', 'deals', 'work', 'gifts']);
 const BY_KIND: Record<string, string> = {
   harvest: 'fields',
@@ -36,6 +37,7 @@ const BY_KIND: Record<string, string> = {
   hunt: 'wild',
   gift: 'gifts',
   share: 'work',
+  wage: 'work', // a day's hire paid into the household (sim/hands, sim/service)
 };
 const FOOD_GIFT = (good: string) =>
   good === 'grain' || good === 'meals' || good === 'flour' || String(good).startsWith('grain/');
