@@ -1,6 +1,9 @@
 name: Checks
 on:
   pull_request:
+  # main's own run only fills the test caches that a pull request's runs start from (a pull request may read its base's caches)
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -8,7 +11,45 @@ concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  fast:
+  # verify (fast and integration, the same scripts as a local `npm run verify`), split over four machines that run side by side:
+  # each takes every fourth script (tests/run.js --shard). No browser: the page's checks run nightly.
+  verify:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Prettier's cache and the stripped TypeScript (tests/lib/tiering.js), both keyed inside by each file's text, so an old copy is
+      # never wrong, only less complete. Restored after npm ci, which empties node_modules.
+      - uses: actions/cache/restore@v4
+        with:
+          path: node_modules/.cache
+          key: test-cache-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: test-cache-${{ hashFiles('package-lock.json') }}-
+      - run: node tests/run.js verify --shard=${{ matrix.shard }}/4 --verbose 2>&1 | tee verify.log
+        shell: bash
+      - name: Results and advisory targets
+        if: always()
+        run: |
+          {
+            echo '## Verify, part ${{ matrix.shard }} of 4'
+            echo '```'
+            tail -n 2 verify.log
+            grep '^TARGET .* out$' verify.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+  # Fills the caches above from main as it is now, for the next pull requests to start warm.
+  warm:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -18,33 +59,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
-  verify:
-    needs: fast
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - run: node tests/format.js && node --require ./tests/lib/tiering.js -e "require('./src/load.js')"
+      - uses: actions/cache/save@v4
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      # The fast job already ran FAST. Local npm run verify includes both tiers. No browser: the page's checks run nightly.
-      - run: node tests/run.js integration --verbose 2>&1 | tee verify.log
-        shell: bash
-      - name: Results and advisory targets
-        if: always()
-        run: |
-          {
-            echo '## Integration results'
-            echo '```'
-            tail -n 2 verify.log
-            grep '^TARGET .* out$' verify.log || true
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          path: node_modules/.cache
+          key: test-cache-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
   # A paired speed check against the pull request's base (tools/speed-check.js): reported in the summary, a warning when slower, never a failure.
   speed:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
