@@ -1,5 +1,5 @@
 // @suite integration
-// Mining a found vein (VB-736, sim/dig): rock ore is dug only from a vein the household's village has found (sim/prospect), each load by
+// Mining a vein (VB-736, sim/dig): every vein is known to all (Kim, 21 Dec), and rock ore is dug from it, each load by
 // fire-setting with firewood from the pile (MINE: 3 hours and 1 unit at the surface, 6 and 1.5 once the tile is half spent), into the
 // household's ore heap by kind (sim/stores). Rock iron ore is wanted up to a bloom's loads and smelts at 3 loads a bloom against bog ore's
 // 4 (sim/goods ORE, sim/ironwork); copper, tin and lead-silver wait for the furnace (VB-738): not wanted, though a task of the plan digs them.
@@ -54,22 +54,19 @@ const posts = () => {
 };
 const plenty = () => Stores.put(st, hh, 'wood', 30, 'plot');
 
-// --- an unfound vein is not dug
+// --- every vein is known (Kim, 21 Dec: veins are open knowledge): one laid is diggable at once
 lay(DEPOSIT.IRON, 20);
-st.finds.delete(f.village);
 plenty();
 hh.ore = {};
-check(!posts().some((p) => p.site === t), 'an unfound vein: no digging posted');
-check(/no clay, ore or peat known/.test(D.digWhy(st, hh, f, t) || ''), 'and why');
+check(D.digWhy(st, hh, f, t) === null, `a vein laid: ${D.digWhy(st, hh, f, t)}`);
 
-// --- found, but no iron wanted (sound tools): no rock ore is dug, there being no smelting to take it
-st.finds.set(f.village, [VEIN]);
+// --- no iron wanted (sound tools): no rock ore is dug, there being no smelting to take it
 hh.ore = { bog: D.DIG.stock };
 hh.tools = 1;
 hh.goods.iron = 0;
 hh.digAt = undefined;
 check(VB['sim/targets'].target(st, hh, 'ore/iron') === 0, 'iron not wanted: no rock ore wanted');
-check(!posts().some((q) => q.site === t), 'iron not wanted: nothing posted at the found vein');
+check(!posts().some((q) => q.site === t), 'iron not wanted: nothing posted at the vein');
 // --- worn tools: iron is wanted, and rock iron ore up to a bloom's loads, at the surface's hours (the iron and ore steps the last review
 // compiled are dropped, so the targets read the needs now, as sim/ironwork's own test does)
 hh.tools = 0.3;
@@ -85,7 +82,7 @@ check(D.stockOf('ore/iron') === I.oreLoads('iron'), 'the stock of rock iron ore 
 const p = posts().find((q) => q.site === t);
 check(
   !!p && p.good === 'ore/iron' && p.hours === MINE.hours,
-  `found: a load posted at ${MINE.hours} hours (${JSON.stringify(p)})`,
+  `wanted: a load posted at ${MINE.hours} hours (${JSON.stringify(p)})`,
 );
 {
   const j = { kind: 'dig', site: t, good: 'ore/iron', farm: f, owner: { type: 'household', id: hh.id } },
@@ -131,7 +128,7 @@ check(
   lay(DEPOSIT.COPPER, 20);
   hh.ore = {};
   plenty();
-  check(!posts().some((q) => q.site === t), 'found copper is not wanted: nothing to smelt it');
+  check(!posts().some((q) => q.site === t), 'copper is not wanted: nothing to smelt it');
   const j = { kind: 'dig', site: t, good: 'ore/copper', farm: f, owner: { type: 'household', id: hh.id } };
   trip(K, st, j, hh, f);
   check(!(hh.ore.copper > 0), 'a load not wanted is not dug');
@@ -157,6 +154,4 @@ if (failed) {
   console.error(`mine: ${failed} failed`);
   process.exit(1);
 }
-console.log(
-  'mine: an unfound vein is not dug; a found one by fire-setting, deeper slower; rock iron smelts at 3 loads a bloom',
-);
+console.log('mine: a vein is dug by fire-setting, deeper slower; rock iron smelts at 3 loads a bloom');

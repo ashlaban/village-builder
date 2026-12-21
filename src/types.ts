@@ -198,8 +198,6 @@ export interface State {
   given: any[];
   /** @state src/sim/facilityrecords.ts:37 */
   facilities: Facility[];
-  /** @state src/sim/prospect.ts:42 */
-  finds: Map<number, number[]>;
   /** @state src/sim/deer.ts:30 */
   deer: any;
   /** @state src/sim/records.ts:140 */
@@ -425,12 +423,10 @@ export interface World {
   deposit: Uint8Array;
   /** @state src/sim/dig.ts:28 */
   depositLeft: Uint16Array;
-  /** @state src/sim/prospect.ts:42 */
+  /** @state src/gen/geology.ts:181 */
   vein: Uint16Array;
   /** @state src/gen/geology.ts:158 */
   veinKind: number[];
-  /** @state src/gen/geology.ts:160 */
-  veinNear: Uint16Array;
   /** @state src/gen/water.ts:126 */
   fresh: Uint8Array;
   /** @state src/gen/water.ts:129 */

@@ -625,7 +625,7 @@ function houseTabs(hh, f, FV, camp, i) {
         ? seg('fields', goodIcon('field'), 'Fields', land, ' u2-afield')
         : `<section class="u2-aseg" data-seg="fields"><h3>${goodIcon('field')}<span>Fields</span></h3>` +
           '<p class="u2-anone">No fields or hay meadows yet</p></section>');
-  const tile = placeList(i, f.village),
+  const tile = placeList(i),
     meadows = (f.meadows || []).length;
   return [
     {

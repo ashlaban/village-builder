@@ -1,7 +1,7 @@
 // @sys gen/geology [kernel]: what lies in the ground: each land tile's bedrock, and the deposits of clay and ores laid as patches and veins, by island
 import type { World } from '../types.ts';
 import { B } from '../world/biomes.ts';
-import { ROCK, ROCKS, DEPOSIT, DEPOSITS, ENDLESS, FIND } from '../world/geology.ts';
+import { ROCK, ROCKS, DEPOSIT, DEPOSITS, ENDLESS } from '../world/geology.ts';
 import { mulberry32 as rng } from './noise.ts';
 // ===== Geology: bedrock provinces, lenses of rare stone, and finite deposits of clay and ore (generation only: nothing digs yet) =====
 // Listed before gen.js, which calls lay with the arrays of the world in the making.
@@ -182,13 +182,10 @@ function lay(g: WorldInMaking) {
   // @notstock w.vein: the generated world
   // @state w.veinKind: array by vein id of the vein's DEPOSIT code (index 0 unused)
   // @notstock w.veinKind: the generated world
-  // @state w.veinNear: Uint16Array per tile; the id of a hidden vein within FIND.reach tiles over land, the nearest, 0 with none
-  // @notstock w.veinNear: the generated world
   const rock = new Uint8Array(N),
     deposit = new Uint8Array(N),
     depositLeft = new Uint16Array(N);
   const vein = new Uint16Array(N),
-    veinNear = new Uint16Array(N),
     veinKind = [0];
 
   // ---- bedrock: provinces round scattered centres, the nearest centre's rock, with ragged borders ----
@@ -349,8 +346,7 @@ function lay(g: WorldInMaking) {
   }
   saltSpring({ N, nb, water, deposit, depositLeft, vein }, veinKind, streams, hosts, saltFit);
   marshOre({ N, nb, water, biome, deposit, depositLeft, vein }, veinKind, stream(64));
-  nearVeins({ N, nb, water, deposit, vein, veinNear });
-  return { rock, deposit, depositLeft, vein, veinKind, veinNear };
+  return { rock, deposit, depositLeft, vein, veinKind };
 }
 // ---- the salt spring: one to the map, on the main island (the largest; Kim, 7 Dec), a tile of the host the seed picks there; with
 // no such tile, the land tile meeting most of the host's conditions (ties to the seed's pick), and a free one before a taken one ----
@@ -450,28 +446,6 @@ function mainIsland(N: number, nb: Int32Array, water: ArrayLike<number>) {
   }
   return best.sort((a, b) => a - b);
 }
-// The land within reach of each hidden vein, the nearest vein's id (the lower tile first among equals), into w.veinNear (all 0 before).
-function nearVeins(w: Pick<World, 'N' | 'nb' | 'water' | 'deposit' | 'vein' | 'veinNear'>) {
-  const { N, nb, water, deposit, vein, veinNear } = w,
-    q: number[] = [],
-    steps = new Uint8Array(N);
-  for (let i = 0; i < N; i++)
-    if (vein[i] && DEPOSITS[deposit[i]].hidden) {
-      veinNear[i] = vein[i];
-      q.push(i);
-    }
-  for (let h = 0; h < q.length; h++) {
-    const i = q[h];
-    if (steps[i] >= FIND.reach) continue;
-    for (let d = 0; d < 6; d++) {
-      const j = nb[i * 6 + d];
-      if (j < 0 || water[j] || veinNear[j]) continue;
-      veinNear[j] = veinNear[i];
-      steps[j] = steps[i] + 1;
-      q.push(j);
-    }
-  }
-}
 // By hand (the editor; before a run is seeded on the world): a land tile's deposit, with a middling amount of its kind, or one that does
 // not run out where the kind's veins hold nothing else (a salt spring); DEPOSIT.NONE takes the deposit away. Then reveins(w), once.
 function setDeposit(w: World, i: number, d: number) {
@@ -483,9 +457,8 @@ function setDeposit(w: World, i: number, d: number) {
 }
 // The veins anew from the deposits as they lie: each run of one kind joined through neighbours is a vein, numbered in tile order.
 function reveins(w: World) {
-  const { N, nb, deposit, vein, veinNear } = w;
+  const { N, nb, deposit, vein } = w;
   vein.fill(0);
-  veinNear.fill(0);
   w.veinKind.length = 1;
   for (let s = 0; s < N; s++) {
     if (!deposit[s] || vein[s]) continue;
@@ -502,7 +475,6 @@ function reveins(w: World) {
         }
       }
   }
-  nearVeins(w);
 }
 
 export { lay, setDeposit, reveins, PROVINCES, VEINS, MARSH_ORE };

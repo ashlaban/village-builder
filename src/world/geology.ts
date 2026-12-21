@@ -1,4 +1,4 @@
-// @sys world/geology [kernel]: the codes and names of what lies in the ground: bedrock and deposits, the endless source, and how near a hidden vein shows
+// @sys world/geology [kernel]: the codes and names of what lies in the ground: bedrock and deposits, the endless source
 // The setting is Europe of 1300 to 1700, continental and Scandinavian: granite and gneiss are the common ground, limestone and sandstone
 // the building stones, slate, marble and soapstone the rarer ones; iron comes from bogs and from rock, silver with lead, tin only in
 // granite (uplands and hills). gen/geology lays them.
@@ -15,7 +15,7 @@ const ROCKS = [
   { key: 'marble', name: 'Marble' },
   { key: 'soapstone', name: 'Soapstone' },
 ];
-// Deposits, w.deposit's codes. hidden: an ore that does not show at the surface, and must be found (sim/prospect).
+// Deposits, w.deposit's codes. Every deposit is known to all (Kim, 21 Dec: veins are open knowledge).
 const DEPOSIT = {
   NONE: 0,
   CLAY: 1,
@@ -34,11 +34,11 @@ const DEPOSITS = [
   { key: 'none', name: '' },
   { key: 'clay', name: 'Clay' },
   { key: 'bogIron', name: 'Bog iron ore' },
-  { key: 'iron', name: 'Iron ore', hidden: true },
-  { key: 'copper', name: 'Copper ore', hidden: true },
-  { key: 'leadSilver', name: 'Lead and silver ore', hidden: true },
-  { key: 'tin', name: 'Tin ore', hidden: true },
-  { key: 'gold', name: 'Gold', hidden: true },
+  { key: 'iron', name: 'Iron ore' },
+  { key: 'copper', name: 'Copper ore' },
+  { key: 'leadSilver', name: 'Lead and silver ore' },
+  { key: 'tin', name: 'Tin ore' },
+  { key: 'gold', name: 'Gold' },
   { key: 'salt', name: 'Salt spring' },
   { key: 'peat', name: 'Peat' },
   { key: 'flint', name: 'Flint' },
@@ -46,10 +46,8 @@ const DEPOSITS = [
 ];
 // A deposit tile's w.depositLeft of ENDLESS is a source that does not run out in any game.
 const ENDLESS = 65535;
-// A hidden vein can be come on by work within `reach` tiles of it (w.veinNear).
-const FIND = { reach: 2 };
 
 // The key of a tile's bedrock in ROCKS ('granite'), or null where it has none or the world was made without the ground layers.
 const rockKey = (w: World, t: number) => (w.rock && w.rock[t] ? ROCKS[w.rock[t]].key : null);
 
-export { ROCK, ROCKS, DEPOSIT, DEPOSITS, ENDLESS, FIND, rockKey };
+export { ROCK, ROCKS, DEPOSIT, DEPOSITS, ENDLESS, rockKey };

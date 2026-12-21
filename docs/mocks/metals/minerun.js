@@ -1,6 +1,6 @@
 // Metals prototype (21 Dec 2026, VB-736): the mining account of a run. Throwaway measurement, not game code.
 // node docs/mocks/metals/minerun.js ROOT SEED YEARS [MAP]  ->  one JSON line on stdout (ROOT: the tree whose src/load.js runs)
-// Populous. Rock-ore veins on the map and found by a village, loads dug from each kind of deposit (the tiles' first amount less what is
+// Populous. Rock-ore veins on the map and found by a village (all of them once veins are open knowledge, 21 Dec), loads dug from each kind of deposit (the tiles' first amount less what is
 // left), firewood burnt in the pits (the ledger's wood taken for 'dig'), blooms smelted, households with tools above half, the living.
 const [root, seed = 7, years = 15, map = 'small'] = process.argv.slice(2);
 const VB = require(require('path').resolve(root) + '/src/load.js');
@@ -36,15 +36,16 @@ for (let y = 0; y < +years; y++) {
   read();
 }
 const dug = {}, veins = {}, found = new Set();
-for (const v of st.finds.values()) for (const id of v) found.add(id);
+if (st.finds) for (const v of st.finds.values()) for (const id of v) found.add(id);
+const ROCK = new Set(['iron', 'copper', 'leadSilver', 'tin', 'gold']);
 for (let t = 0; t < w.N; t++) {
   const k = NAMES[w.deposit[t]];
   if (!k) continue;
-  if (GEO.DEPOSITS[w.deposit[t]].hidden) {
+  if (ROCK.has(k)) {
     const v = (veins[k] ||= { tiles: 0, found: 0, loads: 0 });
     v.tiles++;
     v.loads += w.depositLeft[t] < 65535 ? w.depositLeft[t] : 0;
-    if (found.has(w.vein[t])) v.found++;
+    if (!st.finds || found.has(w.vein[t])) v.found++; // with no finds (21 Dec on) every vein is known
   }
   if (w.depositFull && w.depositFull[t]) dug[k] = (dug[k] || 0) + Math.max(0, w.depositFull[t] - w.depositLeft[t]);
 }
@@ -53,7 +54,7 @@ const cond = (hh) => (hh.tools === undefined ? 1 : hh.tools);
 const minedBy = new Set(live.filter((hh) => hh.ore && hh.ore.iron > 0).map((hh) => st.farmsteads[hh.farmstead]?.village));
 console.log(JSON.stringify({
   seed: +seed, years: +years, map, households: live.length, living: st.pawns.filter((p) => p.alive).length,
-  villagesFinding: st.finds.size, veins, dug, pitWood: +pitWood.toFixed(1), smelted: +smelted.toFixed(1),
+  villagesFinding: st.finds ? st.finds.size : null, veins, dug, pitWood: +pitWood.toFixed(1), smelted: +smelted.toFixed(1),
   holdRockOre: live.filter((hh) => hh.ore && hh.ore.iron > 0).length, villagesHoldingRockOre: minedBy.size,
   toolsAboveHalf: live.filter((hh) => cond(hh) > 0.5 + 1e-9).length,
 }));

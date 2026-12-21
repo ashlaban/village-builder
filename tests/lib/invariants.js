@@ -52,7 +52,6 @@ const OWNERS = [
   'facilityrecords',
   'claims',
   'sites',
-  'prospect',
   'passage',
   'walking',
   'deer',

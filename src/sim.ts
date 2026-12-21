@@ -16,7 +16,6 @@ import * as M_sim_decisions from './sim/decisions.ts';
 import * as M_sim_weather from './sim/weather.ts';
 import * as M_sim_traits from './sim/traits.ts';
 import * as M_sim_wishes from './sim/wishes.ts';
-import * as M_sim_prospect from './sim/prospect.ts';
 import * as M_sim_relations from './sim/relations.ts';
 import * as M_sim_stories from './sim/stories.ts';
 import * as M_sim_mood from './sim/mood.ts';
@@ -108,7 +107,6 @@ const PAGE_MODULES = [
   ['sim/weather', M_sim_weather],
   ['sim/traits', M_sim_traits],
   ['sim/wishes', M_sim_wishes],
-  ['sim/prospect', M_sim_prospect],
   ['sim/relations', M_sim_relations],
   ['sim/stories', M_sim_stories],
   ['sim/mood', M_sim_mood],

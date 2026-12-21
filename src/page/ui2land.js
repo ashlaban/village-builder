@@ -682,7 +682,7 @@ function placeView(i, id, hh, f) {
   const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
   if (cv) return { ...cv, acts };
   // the farmstead's tile under its hex tab (page/ui2anchor houseTabs), every other tile's in the panel itself
-  return { name: title, aside, body: body + (i === f.house ? '' : placeList(i, f.village)), facts, acts };
+  return { name: title, aside, body: body + (i === f.house ? '' : placeList(i)), facts, acts };
 }
 function landMarks(id, hh, f) {
   if (!needsRead('marks')) return;

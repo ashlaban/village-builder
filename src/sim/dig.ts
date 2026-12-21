@@ -11,7 +11,6 @@ import { targetOf, plansIn, taskAt, goalGot } from './steps.ts';
 import { bfs } from './hex.ts';
 import { passable, reachTiles } from './walking.ts';
 import { isOutland } from './territory.ts';
-import { knows } from './prospect.ts';
 import * as Stores from './stores.ts';
 import * as Goods from './goods.ts';
 import * as Targets from './targets.ts';
@@ -50,7 +49,7 @@ const DIG = { hours: 3, reach: 12, stock: 4, regrow: 1, urgency: 0.5 };
 // `deepHours` and `deepWood` once the tile holds less than `deep` of what it began with (the pit goes down).
 const MINE = { hours: 3, wood: 1, deepHours: 6, deepWood: 1.5, deep: 0.5 };
 // The goods dug, by deposit: the household's store (sim/stores: goods by name, ore by kind in its heap, peat its own field) and the
-// ledger's good. The rock ores (iron, copper, tin, lead-silver) lie in veins a village must first find (sim/prospect).
+// ledger's good. Every vein is known to all (Kim, 21 Dec: veins are open knowledge).
 const GOODS = {
   [DEPOSIT.CLAY]: 'clay',
   [DEPOSIT.BOG_IRON]: 'ore/bog',
@@ -70,7 +69,7 @@ const wanted = (g: string | undefined): g is Good => DUG.some((d) => d === g);
 const dugGood = (g: string | undefined): g is Dug => Object.values(GOODS).some((d) => d === g);
 // a world made without the ground layers has nothing to dig
 const goodOf = (w: World, i: number): Dug | null => (w.deposit ? GOODS[w.deposit[i]] || null : null);
-// A rock ore, dug by fire-setting from a found vein (MINE).
+// A rock ore, dug by fire-setting (MINE).
 const isRock = (g: string) => g === 'ore/iron' || g === 'ore/copper' || g === 'ore/tin' || g === 'ore/leadSilver';
 // The hours and the firewood a load of tile i's deposit takes: a rock ore's by MINE, deeper once the tile is half spent; else DIG.hours.
 function cost(st: State, i: number) {
@@ -131,10 +130,8 @@ const mayDig = (st: State, hh: Household, f: Farmstead, t: number) => {
   const o = st.owner[t];
   return o === 0 || o === hh.id + 1 || isOutland(st, t, f.village);
 };
-// Whether household hh's village knows the deposit on tile t: one that shows at the surface always, a rock ore's vein once found.
-const isKnown = (st: State, f: Farmstead, t: number) => knows(st, f.village, t);
 const diggable = (st: State, hh: Household, f: Farmstead, t: number, good: Dug) =>
-  goodOf(st.w, t) === good && left(st, t) > 0 && isKnown(st, f, t) && mayDig(st, hh, f, t);
+  goodOf(st.w, t) === good && left(st, t) > 0 && mayDig(st, hh, f, t);
 // The trips of peat the household still wants (VB-367): in summer, the shortfall of its fuel pile (wood and peat at PEAT.worth, all
 // peat held, wet or dry) against the winter's goal, in the trips that would fill it; 0 otherwise.
 function peatTrips(st: State, hh: Household) {
@@ -247,7 +244,7 @@ const DIGGING_MAX = 20;
 const digKey = (hid: number, tile: number) => `dig:h${hid}:${tile}`; // the rule's own key at that tile: one job, whoever posts it
 // Why household hh of farm f may not dig at tile t, or null: a deposit it digs with loads left, ground it may dig, within DIG.reach steps.
 function digWhy(st: State, hh: Household, f: Farmstead, t: number) {
-  if (!goodOf(st.w, t) || !isKnown(st, f, t)) return 'there is no clay, ore or peat known here';
+  if (!goodOf(st.w, t)) return 'there is no clay, ore or peat here';
   if (left(st, t) <= 0) return 'it is dug out';
   if (!mayDig(st, hh, f, t)) return "it is another's land";
   if (!reachTiles(st.w, f.house, DIG.reach).includes(t)) return `it lies beyond ${DIG.reach} steps of the house`;
