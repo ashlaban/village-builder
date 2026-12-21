@@ -113,3 +113,20 @@ return. Same four islands and ten game years, against step 4 (the smithy).
 Reading. Parties carry the smelters' surplus to the households beyond a day's walk: three in four households keep sound tools, and
 less iron lies idle. Living falls 1.8%, most on seed 11 (399 to 376); whether the members' days away cost food or this is the run's
 noise (living moved 1,713 to 1,737 between earlier arms) is not yet known.
+
+### The dip in living (21 Dec 2026, Kim chose to check it first)
+
+Eight islands (populous, small map, seeds 1 to 8), ten game years, trading parties off against on (`dip.js`). As first built,
+parties cost lives: on seed 6, 38 parties spent 884 member-days on the road, 20 members died away and 28 people starved. The cause:
+a seller was chosen by steps as the crow flies, so parties were sent to farms across water with no land route, and walked for weeks.
+Fixed: a party goes only where the villages are joined over land within three days' walk (sim/villagehours).
+
+| Seeds 1 to 8 | No parties | Parties as first built | Parties, by land only |
+| --- | --- | --- | --- |
+| Living at the end | 3,327 | 3,292 | 3,336 |
+| Deaths | 734 | 759 | 746 |
+| Starved | 6 | 41 | 11 |
+| Hungry household-days | 625 | 1,029 | 658 |
+| Parties sent | 0 | 181 | 135 |
+| Member-days away on a party | 0 | 1,244 | 289 |
+| Members who died away | 0 | 21 | 1 |

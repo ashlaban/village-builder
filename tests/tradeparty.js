@@ -2,7 +2,7 @@
 // The Decision "Send a trading party" (Kim, 20 Dec 2026; sim/tradeparty): a head whose household wants iron and finds none to buy within
 // the door's reach sends a member to a household farther off that spares some; the blooms are set aside at the seller's house and fetched
 // home, the price paid as at a door, and the next party waits PARTY.wait from the return. On the populous small island the door's reach
-// and the party's are scaled down to the island (PARTY.near, PARTY.reach), as the island is smaller than a day's walk.
+// is scaled down to the island (PARTY.near), as the island is smaller than a day's walk.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   P = VB['sim/tradeparty'],
@@ -22,7 +22,7 @@ for (const a of hs)
   for (const b of hs)
     if (hexSteps(st.w, house(a), house(b)) > far) [far, A, B] = [hexSteps(st.w, house(a), house(b)), a, b];
 P.PARTY.near = Math.floor(far / 2);
-P.PARTY.reach = far;
+P.PARTY.hours = 1000; // the island is small: any seller reached over land
 for (const h of hs) h.goods.iron = 0; // nobody spares iron but the seller
 B.goods.iron = 6;
 B.tools = 1;

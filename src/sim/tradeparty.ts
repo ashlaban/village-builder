@@ -10,6 +10,7 @@ import * as VB from '../vb.ts';
 import { declareDecision, type Prereq, type Effect } from './decisions.ts';
 import { DAY, SPEED, TRAVEL } from './rules.ts';
 import { hexSteps } from './hex.ts';
+import { hoursBetween } from './villagehours.ts';
 import * as Targets from './targets.ts';
 import * as Stores from './stores.ts';
 import { BUY, takes, spare, unitPrice } from './woodsale.ts';
@@ -29,11 +30,12 @@ declare module '../types.ts' {
 // @notstock household.partyBack: a time, no quantity of a good
 
 // @tunable PARTY (Proposed, 21 Dec 2026, for the tuning run): near, the door's reach (sim/woodsale BUY.reach: a day's walk), within which
-// a seller is fetched from at the door, not by a party; reach, the walking steps within which a party looks for a seller (three days'
-// walk, BUY.reach's three times); wait, the game hours between a party's return and the next (Kim, 20 Dec 2026: ten game weeks, 40 game
-// days); years, the years of the household's wear a party buys for at most (it goes seldom, so it buys for more than a season); choices,
+// a seller is fetched from at the door, not by a party; hours, the walking hours over land between the villages within which a party
+// looks for a seller (three days' walk, TRAVEL.dayWalk's three times: sim/villagehours, so never across water no road crosses); wait,
+// the game hours between a party's return and the next (Kim, 20 Dec 2026: ten game weeks, 40 game days); years, the years of the
+// household's wear a party buys for at most (it goes seldom, so it buys for more than a season); choices,
 // the most sellers offered at once, nearest first.
-const PARTY = { near: BUY.reach, reach: 3 * BUY.reach, wait: 40 * DAY, years: 2, choices: 3 };
+const PARTY = { near: BUY.reach, hours: 3 * TRAVEL.dayWalk, wait: 40 * DAY, years: 2, choices: 3 };
 const GOOD = 'iron';
 VB.counter('tradeParties', 'Trading parties sent (sim/tradeparty)');
 
@@ -52,10 +54,19 @@ const blooms = (st: State, hh: Household, o: Household) =>
     Math.floor(spare(st, o, GOOD) + 1e-9),
     Math.max(1, Math.ceil(Math.max(lack(st, hh), PARTY.years * yearBlooms(st, hh)))),
   );
-// The walking hours there and back to household o, and the game hour the party is reckoned home.
-const walk = (st: State, hh: Household, o: Household) => (2 * hexSteps(st.w, houseOf(st, hh), houseOf(st, o))) / SPEED;
+// The walking hours over land from household hh's village to household o's (sim/villagehours; Infinity by no land route), at least the
+// walk between the houses as the crow flies; there and back, twice that.
+const villageOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead as number].village;
+const oneWay = (st: State, hh: Household, o: Household) => {
+  const a = villageOf(st, hh),
+    b = villageOf(st, o),
+    h = Number.isInteger(a) && Number.isInteger(b) ? hoursBetween(st, a, b, 'land') : Infinity;
+  return Math.max(h, hexSteps(st.w, houseOf(st, hh), houseOf(st, o)) / SPEED);
+};
+const walk = (st: State, hh: Household, o: Household) => 2 * oneWay(st, hh, o);
 const backAt = (st: State, hours: number) => st.t + Math.ceil(hours / TRAVEL.dayWalk) * DAY;
-// The sellers a party of household hh may go to: households beyond a day's walk and within PARTY.reach that spare a bloom, nearest first,
+// The sellers a party of household hh may go to: households beyond a day's walk and within PARTY.hours over land that spare a bloom,
+// nearest first (a playtest of 21 Dec 2026: parties sent across water by the crow's steps walked for weeks and starved on the road),
 // PARTY.choices of them; none while one within a day's walk spares some (the door is nearer: sim/woodsale) or it lacks no iron.
 function sellers(st: State, hh: Household): Household[] {
   if (!(lack(st, hh) > 1e-9)) return [];
@@ -65,9 +76,10 @@ function sellers(st: State, hh: Household): Household[] {
     const o = st.households[id];
     if (o === hh || o.dissolved || o.farmstead === null) continue;
     const d = hexSteps(st.w, f.house, houseOf(st, o));
-    if (d > PARTY.reach || !takes(st, o, GOOD)) continue;
+    if (!takes(st, o, GOOD)) continue;
     if (d <= PARTY.near) return []; // fetched at the door (sim/woodsale seekGood)
-    near.push([d, o]);
+    const h = oneWay(st, hh, o);
+    if (h <= PARTY.hours) near.push([h, o]);
   }
   near.sort((a, b) => a[0] - b[0] || a[1].id - b[1].id);
   return near.slice(0, PARTY.choices).map((x) => x[1]);
