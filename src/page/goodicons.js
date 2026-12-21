@@ -19,6 +19,7 @@ const GOOD_PATHS = {
   fallow: '<path d="M3 15c3-2 6-2 9 0s6 2 9 0M3 19c3-2 6-2 9 0s6 2 9 0M7 11l1-3M8 11l1.5-2M16 11l-1-3M15 11l-1.5-2"/>',
   flour: ACT_PATHS.sack,
   meals: ACT_PATHS.pot,
+  cookpot: ACT_PATHS.pot, // the cooking pot (VB-2216): the hearth's pot, as the cook's
   sheaves: '<path d="M8 21l2-9M16 21l-2-9M12 21v-9M7 12h10M10 12L7 4M12 12V3M14 12l3-8M9 12L4 7M15 12l5-5"/>',
   hay: ACT_PATHS.hay,
   wood: '<circle cx="7" cy="16" r="3.5"/><circle cx="17" cy="16" r="3.5"/><circle cx="12" cy="8.5" r="3.5"/><path d="M7 16h.01M17 16h.01M12 8.5h.01"/>',
@@ -179,6 +180,7 @@ const GOOD_STEN = {
   seed: ACT_STEN.sow,
   flour: ACT_STEN.sack,
   meals: ACT_STEN.pot,
+  cookpot: ACT_STEN.pot,
   sheaves:
     '<path d="M12 12.5C8 10 6.5 6.5 6.5 3 9.5 4 11.5 6 12 9c.5-3 2.5-5 5.5-6 0 3.5-1.5 7-5.5 9.5z"/>' +
     '<path d="M10.5 12.5h3l4.5 9H6z"/><path class="c" d="M9 15.5h6"/>',

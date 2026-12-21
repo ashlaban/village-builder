@@ -1,21 +1,25 @@
 // @sys gen/cliffs [kernel]: where the generator lays cliffs: the sharpest steps of the relief, in runs, never walling land off
 import type { World } from '../types.ts';
+import { FACE } from '../world/terrain.ts';
 
 // @tunable CLIFFS: the generator's cliffs (Kim, 21 Dec 2026). A side between two tiles is a cliff where the land drops at least `drop`
-// metres across it (GenOptions cliffs, `drop` when none is given; water lies at sea level, so a high shore is a sea cliff) and no
+// metres across it (GenOptions cliffs, `drop` when none is given; water at its own level, so a high shore is a sea cliff) and no
 // sharper step continues the fall: none down from its foot, none down onto its top. So a hillside gets one cliff where it is steepest,
 // not a stair of them. Cliffs that touch at a corner make a run; a run of fewer than `run` sides is dropped (a lone face reads as a
 // mistake). No cliff stands on a side of a river's tile (a fall is for later), nor between two water tiles. And no land is walled off: where
 // the cliffs would cut ground from the rest of its island, the lowest of them are left out until it is joined again (`lay`).
 // drop: the least drop of a world raised with no choice made, the game's own worlds (Kim, 21 Dec 2026: cliffs in the game); levels:
 // the drops the editor's Cliffs choice stands for (none, few, some, many), in metres.
-const CLIFFS = { run: 3, drop: 35, levels: [0, 45, 35, 25] };
+const CLIFFS = { run: 3, drop: FACE, levels: [0, 45, 35, 25] };
 
-type Land = Pick<World, 'N' | 'nb' | 'he' | 'water' | 'hx' | 'hy' | 'R'> & { river?: World['river'] };
+type Land = Pick<World, 'N' | 'nb' | 'he' | 'water' | 'hx' | 'hy' | 'R'> & {
+  level: Float32Array;
+  river?: World['river'];
+};
 
 type Face = { top: number; foot: number; d: number; m: number; ends: string[] };
-// The height a side's fall is told by: the land's, water at sea level.
-const height = (t: Land, i: number) => (t.water[i] ? 0 : Math.max(0, t.he[i]));
+// The height a side's fall is told by: the land's, or the water's surface (0 at sea, a lake's own level).
+const height = (t: Land, i: number) => Math.max(0, t.water[i] ? t.level[i] : t.he[i]);
 // Every side the land falls at least `drop` metres across, from its top, that is the sharpest step of its fall (CLIFFS).
 function faces(t: Land, metres: number, drop: number) {
   const { N, nb, water, hx, hy, R } = t,

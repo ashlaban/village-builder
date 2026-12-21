@@ -21,8 +21,9 @@ function cliffBetween(w: Cliffs, a: number, b: number) {
 const cliffed = (w: Pick<World, 'cliff'>, i: number) => !!w.cliff && w.cliff[i] !== 0;
 // Whether tile i is the top of the cliff on its side d.
 const cliffTop = (w: Pick<World, 'brow'>, i: number, d: number) => ((w.brow[i] >> d) & 1) === 1;
-// The height a cliff's top and foot are told by: the land's, water at sea level.
-const cliffHeight = (w: Pick<World, 'he' | 'water'>, i: number) => (w.water[i] ? 0 : Math.max(0, w.he[i]));
+// The height a cliff's top and foot are told by: the land's, or the water's surface (w.level).
+const cliffHeight = (w: Pick<World, 'he' | 'water' | 'level'>, i: number) =>
+  Math.max(0, w.water[i] ? (w.level ? w.level[i] : 0) : w.he[i]);
 // Every cliff of the world once, as [top, foot, d]: the higher tile, the lower, and the side's direction from the top.
 function cliffList(w: Pick<World, 'cliff' | 'brow' | 'nb' | 'N'>) {
   const out: [number, number, number][] = [];

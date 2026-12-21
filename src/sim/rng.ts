@@ -45,6 +45,7 @@ const SYSTEMS = [
   'fair',
   'mishap',
   'making', // the grade of a made piece (sim/workmanship, VB-761)
+  'breakage', // the life of a cooking pot put to use (sim/pottery, VB-2216)
   'hardYears', // whether a year is hard (sim/weather WEATHER.hard): its own, so hard years on leave the other years' weather as drawn
 ];
 // While a scenario is seeded, every system draws from its one seeding stream S, in the order it always has.

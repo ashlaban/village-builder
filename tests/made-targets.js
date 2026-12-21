@@ -38,6 +38,7 @@ assert.deepStrictEqual(
     'bogOre',
     'butter',
     'clay',
+    'cookpot',
     'dried fish',
     'grindstone',
     'iron',

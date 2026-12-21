@@ -26,6 +26,7 @@ const WORTH: Readonly<Record<string, number>> = Object.freeze({
   iron: 30, // a bloom smelted from bog ore (VB-701; VB-364's Proposed worth): it mends a farm's tools whole
   salt: 20, // a sack of 10 measures, boiled at a spring (VB-700; Proposed): it salts 100 rations of meat, which then keep a year
   pot: 3, // a peasant pot fired in a pit (VB-366; Proposed, slice 6's plan)
+  cookpot: 3, // a clay cooking pot, fired as the crock (VB-2216; Proposed, until its worth follows what it saves)
   quern: 25,
   yarn: 3, // a hank, a quarter of a fleece spun (VB-362; Proposed, slice 6's plan: 12 a fleece's yarn)
   // a length of woollen cloth woven from eight hanks, two fleeces' yarn (VB-362; Proposed), a sound one: custom's multiplier by grade beside
