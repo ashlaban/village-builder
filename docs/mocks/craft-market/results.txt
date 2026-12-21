@@ -59,3 +59,15 @@
 | 20 | 2 | 56% | 1.00 | 61% | 39% | 0% | 8.2 |
 | 30 | 2 | 56% | 1.00 | 61% | 39% | 0% | 8.2 |
 | 39 | 2 | 56% | 1.00 | 61% | 39% | 0% | 8.2 |
+
+## Does the pottery's cost decide it? (48 villages, one shared market)
+
+| arm | villages | households | makers (yr 40) | top maker's share of bought | best skill | busiest maker's hours | bought | fired at home | no pot | pot cost/hh/yr, yr 1 -> 40 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 3 pieces, 150 h, pottery x1 | 48 | 381 | 2.0 | 68% | 1.00 | 150 | 51% | 48% | 0% | 23.7 -> 8.1 |
+| 3 pieces, 150 h, pottery x3 | 48 | 381 | 2.0 | 68% | 1.00 | 150 | 51% | 48% | 0% | 23.7 -> 8.1 |
+| 3 pieces, 150 h, pottery x10 | 48 | 381 | 2.0 | 68% | 1.00 | 150 | 51% | 48% | 0% | 23.7 -> 8.1 |
+| 3 pieces, 600 h, pottery x1 | 48 | 381 | 1.0 | 100% | 1.00 | 229 | 51% | 48% | 0% | 23.7 -> 8.1 |
+| 3 pieces, 600 h, pottery x3 | 48 | 381 | 1.0 | 100% | 1.00 | 229 | 51% | 48% | 0% | 23.7 -> 8.1 |
+| 12 pieces, 600 h, pottery x1 | 48 | 381 | 2.0 | 68% | 1.00 | 600 | 51% | 48% | 0% | 33.1 -> 27.4 |
+| 12 pieces, 600 h, pottery x10 | 48 | 381 | 2.0 | 68% | 1.00 | 600 | 51% | 48% | 0% | 33.1 -> 27.4 |

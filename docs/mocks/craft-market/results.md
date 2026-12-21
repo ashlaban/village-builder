@@ -1,6 +1,6 @@
 # Competing potters in one district: results
 
-Thread "Investigate how craftsmen judge the market", 21 Dec 2026. Model: `potters.py` (run `python3 -I potters.py`, about 4 minutes;
+Thread "Investigate how craftsmen judge the market", 21 Dec 2026. Model: `potters.py` (run `python3 -I potters.py`, about 10 minutes;
 raw tables in `results.txt`). A throwaway model with the game's numbers, not the game. All rules Proposed.
 
 ## The model

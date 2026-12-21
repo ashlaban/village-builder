@@ -236,3 +236,7 @@ if __name__ == '__main__':
     trace(12, 3)
     print("\n## A large district where the first potter fills up (48 villages, seed 3, walk free, kiln 10x, maker farms: 150 h)\n")
     trace(48, 3, walk=0, shop=10 * SHOP_COST, reach=10**9, cap=150)
+    print("\n## Does the pottery's cost decide it? (48 villages, one shared market)\n")
+    print(head)
+    for need, cap, x in ((3, 150, 1), (3, 150, 3), (3, 150, 10), (3, 600, 1), (3, 600, 3), (12, 600, 1), (12, 600, 10)):
+        summary(f'{need} pieces, {cap} h, pottery x{x}', 48, need=need, walk=0, reach=10**9, cap=cap, shop=x * SHOP_COST)
