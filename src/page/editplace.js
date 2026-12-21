@@ -115,16 +115,17 @@ async function edRelay() {
 // between two presses. A place that finds no room is not kept, and the panel says so.
 const ED_NO_ROOM = {
   village: 'A village finds no room there.',
-  farm: 'A house cannot stand there, or finds no fields about it.',
-  field: 'No field can lie there: the ground must be free and fit to till, within six tiles of a house.',
-  meadow: 'No meadow can lie there: it takes free meadow, marsh or heath within six tiles of a house.',
+  farm: 'A house cannot stand there: it takes land with nothing on it, off the water.',
+  field: 'No field can lie there: it takes land with nothing on it, off the water, and a house to belong to.',
+  meadow:
+    'No meadow can lie there: it takes land with nothing on it, off the water, and a lived-in house to belong to.',
   pawn: 'Press on a house. A child cannot live alone in an empty one, and no one lives in a ruin.',
-  green: 'No green can lie there: it takes a free tile near a village that has none.',
-  empty: 'A house cannot stand there, or finds no fields about it.',
-  ruin: 'A house cannot stand there, or finds no fields about it.',
+  green: 'No green can lie there: it takes land with nothing on it, off the water.',
+  empty: 'A house cannot stand there: it takes land with nothing on it, off the water.',
+  ruin: 'A house cannot stand there: it takes land with nothing on it, off the water.',
   way: 'No road can run there.',
   route: 'No way on foot was found between the two.',
-  move: 'It cannot stand there: it takes land with nothing on it, and a house needs room for its yard.',
+  move: 'It cannot stand there: it takes land with nothing on it, off the water.',
 };
 const edTintG = new PIXI.Graphics(); // the farms' tints (edFarmTints), under the roads
 L.hover.addChild(edTintG);
@@ -446,11 +447,12 @@ function edSettleEcho() {
       village: 'Press on the land: the village is laid about that tile, with the farms that find room.',
       farm: 'Press on the land: the house stands on that tile, its fields beside it. A wood is felled and grubbed first.',
       pawn: 'Press on a house: the person joins its household. On an empty farm the first adult founds the household and holds the farm.',
-      green: 'Press on a free tile by households you placed: their village takes it as its green, with a well.',
+      green:
+        'Press on a free tile by households you placed: their village takes it as its green, with a well. Far from any, it starts a village.',
       empty: 'Press on the land: a house and fields with no one, for an heir or a settler to take.',
       ruin: 'Press on the land: a farm long empty, its house fallen in and its fields grown over.',
-      field: 'Press on free ground near a house: the field is of the nearest farm.',
-      meadow: 'Press on free meadow, marsh or heath near a house: the hay meadow is of the nearest farm.',
+      field: 'Press on free land: the field is of the nearest farm.',
+      meadow: 'Press on free land, best meadow, marsh or heath: the hay meadow is of the nearest farm.',
       way: 'Drag over the land to draw the road. Where no one walks it, it fades with the years.',
       route:
         edFrom >= 0
@@ -892,4 +894,43 @@ async function edMoveTo(a, b) {
   edCommit();
   edNoRoom(null);
   return true;
+}
+
+// ---- the rules bent, as warnings (Kim, 20 Dec 2026: B step 5) ----
+// Placing by hand refuses only water and a tile already taken; every other rule of where things go bends, and what bent it is marked
+// on its tile with the game's warning pin, and said in words at the top of the tile's panel (sim/byhand handWarnings).
+const ED_WARN = {
+  ground: 'No farm would stand on this ground: sand, bare rock and the tundra take no fields.',
+  crowded: 'Right beside the green, on the ring a village keeps open round it.',
+  barren: 'Nothing grows on this ground: the field gives no grain.',
+  far: 'Far from its house: the walk there and back takes from the work.',
+  grass: 'Little or no hay grows on this ground.',
+  alone: 'No farm belongs to this green\u2019s village yet.',
+};
+let edWarnMemo = { sim: null, at: new Map() };
+// the warnings of the land shown, by tile; none on a scenario's land, which keeps every rule
+function edWarnings() {
+  const sim = edit && edManual() ? edit.sim : null;
+  if (edWarnMemo.sim !== sim) edWarnMemo = { sim, at: sim ? VB['sim/scenarios'].handWarnings(sim) : new Map() };
+  return edWarnMemo.at;
+}
+function edWarnPins() {
+  if (!edit || !edit.wd || w !== edit.wd) return [];
+  return [...edWarnings()].map(([tile, ks]) => ({
+    id: `edwarn-${tile}`,
+    tile,
+    cls: 'u2-round u2-fixpin a1 ed-warn',
+    off: [-24, -4],
+    html: `<span title="${esc(ks.map((k) => ED_WARN[k]).join(' '))}">${roundIcon('<i class="u2-fixbang">!</i>')}</span>`,
+  }));
+}
+// the warnings of tile i, as the first section of its panel, or ''
+function edWarnBody(i) {
+  const ks = edit && edit.wd && w === edit.wd ? edWarnings().get(i) : null;
+  if (!ks) return '';
+  return (
+    `<section class="u2-aseg ed-warns" data-seg="warnings"><h3><b class="u2-afix a1" aria-hidden="true">!</b><span>Rules bent</span></h3>` +
+    ks.map((k) => `<p>${esc(ED_WARN[k])}</p>`).join('') +
+    `</section>`
+  );
 }
