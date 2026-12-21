@@ -209,8 +209,8 @@ function lay(w: Land) {
       takeRound(at);
     }
   }
-  springWarmth({ ...w, landmark: out }); // the springs' warmth in the normal (w.tJan, w.gdd), before anything reads it
-  rewood(w); // and the woods round them of the type that warmth grows
+  const warmed = springWarmth({ ...w, landmark: out }); // the springs' warmth in the normal (w.tJan, w.gdd), before anything reads it
+  rewood(w, warmed); // and the woods round them of the type that warmth grows
   return out;
 }
 

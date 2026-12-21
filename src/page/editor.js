@@ -935,8 +935,7 @@ function edApply(wd) {
 // spring painted or taken away warms or cools the tiles round it.
 function edWarmth(wd, spots) {
   if (spots.length) {
-    Marks.layNormal(wd, spots);
-    const woods = VB['gen/cover'].rewood(wd);
+    const woods = VB['gen/cover'].rewood(wd, Marks.layNormal(wd, spots));
     if (woods.length) {
       recolour(wd, woods);
       for (const t of woods) edStale.add(t);

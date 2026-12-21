@@ -50,12 +50,12 @@ function set(w: World, i: number, b: number) {
   return true;
 }
 // The woods whose ground a never-freezing spring has warmed or its going has cooled (world/landmarks) made the forest type of their place
-// (world/terrain forestType), their trees at full cover as generate lays them. The tiles changed.
-type Woods = Pick<World, 'N' | 'seed' | 'water' | 'veg' | 'biome' | 'trees' | 'treesMax'> &
-  Parameters<typeof forestType>[0];
-function rewood(w: Woods) {
+// (world/terrain forestType), their trees at full cover as generate lays them: of `tiles` alone,
+// since a wood may be of another kind than its place's elsewhere (the white cliffs' broadleaf: gen/downs). The tiles changed.
+type Woods = Pick<World, 'seed' | 'water' | 'veg' | 'biome' | 'trees' | 'treesMax'> & Parameters<typeof forestType>[0];
+function rewood(w: Woods, tiles: number[]) {
   const out: number[] = [];
-  for (let i = 0; i < w.N; i++) {
+  for (const i of tiles) {
     if (w.water[i] || w.veg[i] !== VEG.WOOD) continue;
     const b = forestType(w, i);
     if (b === w.biome[i]) continue;

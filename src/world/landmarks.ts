@@ -141,20 +141,24 @@ const talkBonus = (w: Pick<World, 'landmark' | 'COLS'>, i: number) =>
 // The warmth of the never-freezing springs laid into a world's normal: every land tile within BONUS.springRing of a spring gets a January
 // mean of at least BONUS.springJan, and its growing degree-days again from its curve (world/climate growDegrees). Called by the generator
 // once the landmarks are laid (before anything reads the world: sim/weather and sim/climate keep what they work out from the curve per
-// world) and by the editor after it paints one.
+// world) and by the editor after it paints one. The tiles warmed.
 function springWarmth(w: Pick<World, 'landmark' | 'COLS' | 'N' | 'tJan' | 'tJul' | 'gdd' | 'water'>) {
+  const out: number[] = [];
   for (let i = 0; i < w.N; i++)
     if (!w.water[i] && w.tJan[i] < BONUS.springJan && near(w, i, LANDMARK.SPRING, BONUS.springRing)) {
       w.tJan[i] = BONUS.springJan;
       w.gdd[i] = growDegrees(w.tJan[i], w.tJul[i]);
+      out.push(i);
     }
+  return out;
 }
 // The normal laid afresh (world/climate tiles) within a spring's reach of each tile of `spots`, whose landmark has changed, with the warmth
 // of the springs as they stand now, and what was worked out from the old one forgotten: after a landmark is painted or taken away
-// (page/editor), or a save's are put back (sim/saves).
+// (page/editor), or a save's are put back (sim/saves). The tiles laid.
 function layNormal(w: World, spots: number[]) {
   const n = tiles(w),
-    C = w.COLS;
+    C = w.COLS,
+    laid: number[] = [];
   for (let i = 0; i < w.N; i++) {
     const aq = axialOf(C, i),
       ay = (i / C) | 0;
@@ -162,9 +166,11 @@ function layNormal(w: World, spots: number[]) {
     w.tJan[i] = n.tJan[i];
     w.tJul[i] = n.tJul[i];
     w.gdd[i] = n.gdd[i];
+    laid.push(i);
   }
   springWarmth(w);
   forgetNormal(w);
+  return laid;
 }
 // The bonuses that reach tile i, for its panel: of each landmark whose effect lies there (all of a landmark's on its own tile), its tile and
 // kind, the effect's name, how much, and a line saying what it does.
