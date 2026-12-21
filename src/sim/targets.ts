@@ -138,9 +138,10 @@ made({
   held: (st: State, hh: Household) => Stores.aleOf(st, hh),
 });
 // The need term (the rule sim/foodneed declares) of a good a household keeps a target of, bought at the fair or given when it has none
-// of its own to make (salt, iron): what it lacks of its target (`heldOf` its stock) is worth the good's customary worth a measure; beyond
-// the target it is a keeping good only (sim/exchange). The term allocates nothing (one context, reused).
-function lackWorth(good: string, heldOf: (hh: Household) => number) {
+// of its own to make (salt, iron): what it lacks of its target (`heldOf` its stock) is worth the good's customary worth a measure, or
+// what its head reckons a measure worth to it (`worthOf`, rations a quantum: iron's, sim/ironwork); beyond the target it is a keeping
+// good only (sim/exchange). The term allocates nothing (one context, reused).
+function lackWorth(good: string, heldOf: (hh: Household) => number, worthOf?: (st: State, hh: Household) => number) {
   const ctx: WorthCtx = { good: null },
     lack = (due: number, n: number) => (due > n ? due - n : 0);
   return (st: State, c: NeedCtx) => {
@@ -149,7 +150,8 @@ function lackWorth(good: string, heldOf: (hh: Household) => number) {
     const due = target(st, c.hh, good),
       n = heldOf(c.hh);
     ctx.good = c.good;
-    return (Rules.value(st, 'worth', ctx) / c.good.quantum) * (lack(due, n) - lack(due, Math.max(0, n + c.n)));
+    const worth = worthOf ? worthOf(st, c.hh) : Rules.value(st, 'worth', ctx);
+    return (worth / c.good.quantum) * (lack(due, n) - lack(due, Math.max(0, n + c.n)));
   };
 }
 // ---- needs (Kim, 3 Dec 2026; design.md section 7, One planning interface for heads and the player): an order names a need, not a

@@ -54,3 +54,22 @@ tools, and half of all iron smelted crosses a village border, bought at the smel
 gathering. What still binds is reach. On three of the four islands one village smelts for the whole island,
 and buying at the door reaches only a day's walk, so seven in ten households away from the ore stay at
 wooden tools. The target was six in ten households above half; the run reaches four in ten.
+
+## Step 3 measured: the head's estimate of a bloom (21 Dec 2026)
+
+Same four islands and ten game years, run locally with `ironrun.js`, against the marsh ore column above.
+
+| | marsh ore | with the head's estimate |
+| --- | --- | --- |
+| Blooms smelted | 310 | 304 |
+| Blooms worn into tools | 240 | 234 |
+| Blooms bought into a village | 155 | 155 |
+| Households with tools above half | 159 of 391 | 159 of 386 |
+| People living at the end | 1,737 | 1,730 |
+
+The estimate itself: a household does 252 hours of tooled work in a game year on average, and its head
+reckons a bloom at 55 rations, against custom's ask of 30. Iron pays for 378 of 386 households.
+
+Reading. Play does not move, which is the expected result: households already wanted iron at custom's
+worth, and the estimate says they are right to. What is new is that a head now knows what a bloom is worth
+to it, about 25 rations above the ask. That margin is what a trading party can weigh against the walk.

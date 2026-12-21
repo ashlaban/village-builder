@@ -32,7 +32,8 @@ for (const seed of [3, 7]) {
       ore.length > 0 || marsh.every((i) => w.deposit[i]),
       `seed ${seed}: the marsh at tile ${s} (${marsh.length} tiles) holds bog ore`,
     );
-    for (const i of ore) assert.ok(w.depositLeft[i] > 0 && w.vein[i] > 0, `seed ${seed}: ore tile ${i} has loads and a vein`);
+    for (const i of ore)
+      assert.ok(w.depositLeft[i] > 0 && w.vein[i] > 0, `seed ${seed}: ore tile ${i} has loads and a vein`);
   }
 }
 assert.ok(big >= 3, `the worlds hold marshes of ${MARSH_ORE.least} tiles or more (${big})`);

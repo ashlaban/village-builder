@@ -7,7 +7,7 @@ const root = require('path').resolve(__dirname, '../../..');
 const VB = require(root + '/src/load.js');
 const [seed = 7, years = 10, map = 'small'] = process.argv.slice(2);
 const SIZES = { tiny: [60, 44], small: [180, 130], medium: [280, 200] };
-const Sim = VB['sim'], GEO = VB['world/geology'];
+const Sim = VB['sim'], GEO = VB['world/geology'], Iron = VB['sim/ironwork'];
 const it = VB['gen'].generate(+seed, { cols: SIZES[map][0], rows: SIZES[map][1] });
 let r;
 while (!(r = it.next()).done);
@@ -68,6 +68,9 @@ const byVillage = st.villages.map((v, i) => {
     toolsAboveHalf: hs.filter((hh) => cond(hh) > 0.5 + 1e-9).length,
     toolsMean: hs.length ? +(hs.reduce((s, hh) => s + cond(hh), 0) / hs.length).toFixed(3) : null,
     ironHeld: +hs.reduce((s, hh) => s + ((hh.goods && hh.goods.iron) || 0), 0).toFixed(2),
+    ironPays: hs.filter((hh) => Iron.ironPays && Iron.ironPays(st, hh)).length,
+    bloomWorth: Iron.bloomWorth && hs.length ? +(hs.reduce((s, hh) => s + Iron.bloomWorth(st, hh), 0) / hs.length).toFixed(1) : null,
+    toolHours: hs.length ? Math.round(hs.reduce((s, hh) => s + (hh.toolHours ? Math.max(hh.toolHours[1], hh.toolHours[2]) : 0), 0) / hs.length) : null,
     flows: flows[i] || {},
   };
 });
