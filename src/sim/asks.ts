@@ -43,9 +43,9 @@ export interface AskOpen {
 }
 
 // @tunable ASKS (VB-699; the agent's starting values): cap, the open asks a household holds at once (one a good it cannot make: there are
-//   four such goods today, tar, dried fish, salt and iron; VB-701 raised it from 3 with iron); season, the season from whose first
+//   six such goods today: tar, dried fish, salt, iron, cooking pots and wool); season, the season from whose first
 //   review the head reads the asks (autumn: after the harvest, before the gathering its dealer carries the goods to).
-const ASKS = Object.freeze({ cap: 4, season: 2 });
+const ASKS = Object.freeze({ cap: 6, season: 2 });
 const TOLERANCE = 1e-9;
 const farmOf = (st: State, hh: Household) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead]);
 const villageOf = (st: State, hh: Household) => {

@@ -346,7 +346,7 @@ function goodOf(id: string): Good {
 // The goods the fair trades, and the goods a household's stores count in a field of their own (sim/stores, sim/heirs), by name.
 const goods = () => [...GOODS.values()].filter((g) => g.traded);
 const stored = () => [...GOODS.values()].filter((g) => g.store !== null);
-// The goods the fair trades (design.md, Quanta and worth). Wool and cheese are not goods yet (slice 6; yarn and cloth are, VB-362);
+// The goods the fair trades (design.md, Quanta and worth). Cheese is not a good yet (slice 6; wool, yarn and cloth are, VB-362);
 // labour days are promises (slice 5).
 // A food's row (Food above): worth, keeps, source, held, raw.
 const row = (worth: number, keeps: number | null, source: string, held: Food['held'], raw: boolean): Food => ({
@@ -418,6 +418,20 @@ declareGood({
   perish: null,
   keeping: true,
 }); // a roe deer's hide (VB-424)
+// Wool (VB-362, sim/textile), counted in fleeces and spun a quarter fleece (a hank) at a time; dealt by the two fleeces of a length of
+// cloth (VB-1976; Kim, 21 Dec 2026). Bought to be spun, not kept to pass on.
+declareGood({
+  id: 'wool',
+  kind: 'wool',
+  store: 'goods',
+  class: 'wares',
+  unit: 'fleece',
+  quantum: 2,
+  lump: 'fleeces',
+  rations: 0,
+  perish: null,
+  keeping: false,
+});
 // Wool to cloth (VB-362, sim/textile): a hank of yarn, and a length of woollen cloth, of the grade its weaver's skill drew (counted by
 // grade in the household's store, sim/stores; custom's worth here is a sound length's). Not yet dealt at the fair (VB-363 wears cloth).
 for (const id of ['yarn', 'cloth'])
@@ -547,7 +561,6 @@ held('meals', 'ration'); // cooked
 held('flour', 'ration', { food: row(1, null, 'grain', 'flour', false) });
 held('peat', 'load'); // the peat stack (VB-367)
 held('shoes', 'pair', { store: 'goods', estate: false }); // moved with their wearers (VB-1620, sim/leather), each walker carrying its share
-held('wool', 'fleece', { store: 'goods' }); // VB-362, sim/textile: spun a quarter fleece (a hank) at a time
 held('clay', 'load', { store: 'goods', whole: true }); // dug loads, taken by the smelting
 held('poles', 'pole', { store: 'goods', whole: true }); // fence poles cut in winter, used by the fence's mending (VB-121)
 held('rackFish', 'ration', { store: 'goods' }); // the catch waiting by the drying rack (VB-300)

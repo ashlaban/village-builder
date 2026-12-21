@@ -83,6 +83,7 @@ const WEIGHT: Record<string, number> = {
   bloom: 5,
   whetstone: 1,
   pot: 3,
+  fleeces: 3,
   head: 0,
 };
 const FAIR = {
@@ -99,6 +100,7 @@ const FAIR = {
     'whetstone/slate',
     'whetstone/sandstone',
     'cookpot', // the cooking pot (VB-2216; Kim, 21 Dec: a household with clay fires for sale), a pot 3 of a back load
+    'wool', // two fleeces, beyond what its household spins for its own dress (VB-1976)
     ...ANIMALS,
   ],
   animals: 2,
@@ -190,7 +192,9 @@ function spare(st: State, hh: Household, good: string) {
   if (good === 'salt') return Stores.heldOf(hh, 'salt'); // boiled at a spring (VB-700)
   if (good === 'iron') return Stores.heldOf(hh, 'iron'); // smelted from bog ore (VB-701)
   // cooking pots beyond the household's need (VB-2216): one it cooks with, or its spare, is not for the fair
-  if (good === 'cookpot') return Math.max(0, Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good));
+  // and wool beyond what its people's dress takes (VB-1976)
+  if (good === 'cookpot' || good === 'wool')
+    return Math.max(0, Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good));
   if (Goods.kindIn(good) !== null && Goods.baseOf(good) === 'whetstone') return Stores.heldOf(hh, good); // VB-743
   return Stores.larderFood(hh, good); // a larder food: its lots, or its count (salted butter, salt meat, kept fish: Kim, 14 Dec 2026)
 }
@@ -780,6 +784,7 @@ export {
   swapWhy,
   swapWarning,
   held,
+  spare,
   weight,
   loadOf,
   carriedBy,
