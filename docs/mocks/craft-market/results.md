@@ -80,3 +80,22 @@ A maker's spare hours are a fixed cap. Any head may build a smithy, also where o
 
 Limits: tools are mended at a forge, so a shared market for mending means carrying tools to the smith at a gathering, which the game does
 not do. Skill reaches the top within about 5 years, faster than a learner in play may manage beside other work.
+
+# Wooden against clay crockery
+
+Reckoning: `crockery.py`, table in `crockery-results.txt`. Not a simulation, and the game has no crockery numbers yet: 9 pieces a household
+a year, lathe and carving hours, clay's price and the wood's life are guesses. It asks how large clay's bonuses (variety, standing,
+health) must be, in rations a year, for a household 18 steps from the potter to choose clay.
+
+| wood lasts, against clay | wood from | new potter | able potter (0.25) | skilled potter (0.5) |
+| --- | --- | --- | --- | --- |
+| half as long | own carving | 0 | 0 | 0 |
+| half as long | a master turner | 7.4 | 0.4 | 0 |
+| 0.7 as long | own carving | 0 | 0 | 0 |
+| 0.7 as long | a master turner | 11.7 | 4.7 | 1.4 |
+
+1. **Households that carve their own switch as soon as a potter is in reach**, with no bonus needed.
+2. **A good woodworker shuts out a new potter**, though not an able one if wood lasts half as long as clay.
+3. **Bonuses worth about 5 rations a year with wood lasting half as long** win every case with an able potter, and leave a new one a gap
+   of at most 2 to 3 rations against a master turner.
+4. **Where a potter is in reach, the woodworker loses this trade**; it keeps the villages without one.
