@@ -69,6 +69,11 @@ function useNew(st: State, hh: Household, grade: number) {
 // the best the household fired first, else a bought one, sound). A household never read starts with a sound pot.
 function potInUse(st: State, hh: Household) {
   if (hh.cookpot === undefined) useNew(st, hh, Workmanship.SOUND);
+  else if (hh.cookpot === null && spares(hh) >= 1) {
+    // a household that cooked improvised has got a pot since (bought, given): it is put to use, sound
+    Stores.take(st, hh, 'cookpot', 1, 'breakpots'); // in place of the pot that broke before it came
+    useNew(st, hh, Workmanship.SOUND);
+  }
   let p = hh.cookpot;
   while (p && p.end <= st.t) {
     const at = p.end;

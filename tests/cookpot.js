@@ -59,6 +59,11 @@ hh.cookpot.end = st.t - 1;
 check(P.improvised(st, hh) && P.potInUse(st, hh) === null && hh.cookpot === null, 'no pot and no spare: improvised');
 check(P.potsLacking(st, hh) === 1 + COOKPOT.spare, 'it lacks a pot and its spare');
 
+// a pot got while improvised (bought, given) is put to use at the next cooking
+Stores.put(st, hh, 'cookpot', 1, 'plot');
+check(!P.improvised(st, hh) && P.potInUse(st, hh) && Stores.heldOf(hh, 'cookpot') === 0, 'a bought pot is put to use');
+hh.cookpot.end = st.t - 1;
+check(P.potInUse(st, hh) === null, 'and broken again');
 // improvised cooking: the longer, and the meals 0.9 as far with no variety
 const K = KINDS.cook;
 let job = null;
