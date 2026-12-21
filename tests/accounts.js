@@ -135,6 +135,7 @@ function check(a, plain) {
     );
     // 4. the rest is there, of its kind
     assert(y.spread.households > 0 && y.spread.producedOverNeed.p50 > 0, 'the spread is read');
+    assert(y.spread.craftFood.rations >= y.spread.craftFood.most, 'food counted on from crafts and deals is read');
     assert(
       y.labour.summer && Math.abs(Object.values(y.labour.summer).reduce((s, n) => s + n, 0) - 1) < 0.01,
       'labour shares sum to 1',

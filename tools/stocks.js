@@ -342,6 +342,17 @@ const QUANTITIES = [
     none: 'nothing is woven; spinning goes on while there are fleeces, up to the yarn target, TEXTILE.yarnStock hanks by default (sim/textile, VB-362)',
   },
   {
+    id: 'cookpot',
+    of: 'household',
+    name: 'spare cooking pots',
+    unit: 'pots, by grade',
+    fields: ['household.cookpots'],
+    good: 'cookpot',
+    holder: 'household',
+    kinds: ['fire', 'breakpots', 'fair'],
+    none: 'no spare: once the pot in use breaks the household cooks improvised (sim/pottery, VB-2216)',
+  },
+  {
     id: 'cloth',
     of: 'household',
     name: 'cloth',
