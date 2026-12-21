@@ -723,6 +723,44 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     await page.waitForFunction(() => !window.__ed.places().length && !window.__ed.st);
     await page.selectOption('#edGap', '2');
   }
+  // Form: a tap lays a ring (Kim, 21 Dec 2026): a ghost with its green on the tile tapped, changed to a cluster and back by Form; kept
+  // with its fields, one step to undo
+  await unfold();
+  await page.selectOption('#edForm', 'ring');
+  let ring = null;
+  for (const p of await tries(-1)) {
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(400); // the ghost, or why there is none
+    ring = await page.evaluate(() => {
+      const g = window.__ed.ghost();
+      return (
+        g && {
+          at: g.place.ring,
+          green: g.kinds.get(g.place.ring),
+          houses: [...g.kinds.values()].filter((k) => k === 'house').length,
+        }
+      );
+    });
+    if (ring && ring.houses === 4) break;
+    if (ring) await page.click('#edGhostCancel');
+    ring = null;
+  }
+  if (!ring || ring.green !== 'green') fail(`a tap with Form at Ring laid no ring: ${JSON.stringify(ring)}`);
+  else {
+    await unfold();
+    await page.selectOption('#edForm', 'cluster');
+    await page.waitForFunction((t) => window.__ed.ghost() && window.__ed.ghost().place.village === t, ring.at);
+    await page.selectOption('#edForm', 'ring');
+    await page.waitForFunction((t) => window.__ed.ghost() && window.__ed.ghost().place.ring === t, ring.at);
+    await page.click('#edGhostPlace');
+    await page.waitForFunction(() => window.__ed.st && window.__ed.st.farmsteads.length === 4);
+    if (!(await page.evaluate(() => window.__ed.st.farmsteads.every((f) => f.fields.length > 0))))
+      fail('a ring is kept without its fields');
+    await page.click('#edUndo');
+    await page.waitForFunction(() => !window.__ed.places().length && !window.__ed.st);
+  }
+  await unfold();
+  await page.selectOption('#edForm', 'cluster');
   if (!(await pressUntil(await tries(-1), async () => (await placed()).farms > 0)))
     fail('no village could be placed on the meadows');
   const v1 = await placed();
