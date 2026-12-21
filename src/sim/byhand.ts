@@ -18,9 +18,12 @@ type Gen = ReturnType<typeof settlementGenerator>;
 // farmable, taken, ground kept open) or finds no fields. greens: the tiles placed as greens; a farm that is a village of its own has
 // the nearest of them within SETTLE.centreApart steps as its centre from the start, so that the farms placed after it are measured
 // from the green they will gather round (a village placed in the editor is kept as its houses and its green: page/editplace).
-function farmAt(w: World, gen: Gen, house: number, greens: number[] = []) {
+// bend (the editor; Kim, 20 Dec 2026: the hard rules only "not on water" and "one thing per tile", the rest warnings, handWarnings):
+// the house stands on any land not taken, beside another or with no room for fields as it may.
+function farmAt(w: World, gen: Gen, house: number, greens: number[] = [], bend = false) {
   const { used, farmsteads, villages, fieldsAt, yards } = gen;
-  if (!clearable(w, house) || used.has(house) || yards.has(house)) return null;
+  if (w.water[house] || w.river[house] || used.has(house)) return null;
+  if (!bend && (!clearable(w, house) || yards.has(house))) return null;
   let v = null,
     vd = SETTLE.centreApart + 1;
   for (const u of villages) {
@@ -31,8 +34,9 @@ function farmAt(w: World, gen: Gen, house: number, greens: number[] = []) {
     }
   }
   // its fields by the gate it will have, toward its village's centre (VB-1951), as the generator places them
-  const fields = placeFields(w, used, house, 3, yards, null, true, v ? v.center : house);
-  if (!fields) return null;
+  const found = placeFields(w, used, house, 3, yards, null, true, v ? v.center : house);
+  if (!found && !bend) return null;
+  const fields = found || [];
   if (!v) {
     v = loneVillage(gen.rand, villages, house);
     let gd = SETTLE.centreApart + 1;
@@ -51,7 +55,8 @@ function farmAt(w: World, gen: Gen, house: number, greens: number[] = []) {
 }
 // A green with a well on this very tile: of the village with no green whose centre is the nearest within SETTLE.centreApart steps; the
 // green is its centre from then on. False where the tile is taken or water, or no such village is near.
-function greenAt(w: World, gen: Gen, tile: number) {
+// bend: with no such village near, the green is a village of its own, which the farms placed near it join (farmAt's greens).
+function greenAt(w: World, gen: Gen, tile: number, bend = false) {
   const { used, villages, yards } = gen;
   if (w.water[tile] || w.river[tile] || used.has(tile)) return false;
   let v = null,
@@ -63,7 +68,11 @@ function greenAt(w: World, gen: Gen, tile: number) {
       v = u;
     }
   }
-  if (!v) return false;
+  if (!v && !bend) return false;
+  if (!v) {
+    v = loneVillage(gen.rand, villages, tile);
+    villages.push(v);
+  }
   v.center = tile;
   v.green = true;
   v.well = tile; // the well's tile (VB-1584)
@@ -77,17 +86,25 @@ function greenAt(w: World, gen: Gen, tile: number) {
 // A field on this very tile: of the farm whose house is nearest, within HAND_REACH steps. False where the tile cannot be a field (not
 // farmable, taken, a yard) or no farm is near enough. of: the house of the farm it is painted for in the editor (Kim, 20 Dec 2026: few
 // hard limits), whose field it is however far, on any farmable tile not taken; -1 for the nearest.
-function fieldAt(w: World, gen: Gen, tile: number, of = -1) {
+// bend: any land not taken, of the nearest farm however far.
+// A field on ground where nothing grows (bent) has no fertility, 0 in place of the NaN of a soil with no row (sim/crops fertility).
+function barrenZero(f: Farmstead) {
+  const fd = f.fields[f.fields.length - 1];
+  if (fd && !Number.isFinite(fd.inherent)) fd.inherent = 0;
+}
+function fieldAt(w: World, gen: Gen, tile: number, of = -1, bend = false) {
+  if (w.water[tile] || w.river[tile] || gen.used.has(tile)) return false;
   if (of >= 0) {
     const g = gen.farmsteads.find((x) => x.house === of);
-    if (!g || !clearable(w, tile) || gen.used.has(tile)) return false;
+    if (!g || (!bend && !clearable(w, tile))) return false;
     fieldOn(w, gen.used, g, tile);
+    barrenZero(g);
     gen.fieldsAt.add(tile);
     return true;
   }
-  if (!clearable(w, tile) || gen.used.has(tile) || gen.yards.has(tile)) return false;
+  if (!bend && (!clearable(w, tile) || gen.yards.has(tile))) return false;
   let f = null,
-    fd = HAND_REACH + 1;
+    fd = bend ? Infinity : HAND_REACH + 1;
   for (const g of gen.farmsteads) {
     const d = hexSteps(w, g.house, tile);
     if (d < fd) {
@@ -97,6 +114,7 @@ function fieldAt(w: World, gen: Gen, tile: number, of = -1) {
   }
   if (!f) return false;
   fieldOn(w, gen.used, f, tile);
+  barrenZero(f);
   gen.fieldsAt.add(tile);
   return true;
 }

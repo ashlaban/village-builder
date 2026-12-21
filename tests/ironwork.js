@@ -349,14 +349,14 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
     "no tooled work to reckon by: a bloom at custom's worth, and iron pays",
   );
   h.toolHours = [0, 0, 300];
-  // 300 hours wear 0.3: tools between whole and 0.7, mean 0.85, against the wooden 0.5; 0.3 bloom a year
-  const want = (300 * TOOLS.share * (1 - 0.15 - TOOLS.wooden) * land) / 0.3;
+  // 300 hours wear 0.3 without a whetstone: tools between whole and 0.7, mean 0.85, against the wooden 0.5; 0.3 bloom a year
+  const w = I.wearOf(st, h), // the wear an hour, with the whetstone's factor on it (TOOLS.wear without one)
+    want = (300 * TOOLS.share * (1 - (300 * w) / 2 - TOOLS.wooden) * land) / (300 * w);
   check(Math.abs(I.bloomWorth(st, h) - want) < 1e-6, `300 hours: a bloom worth ${I.bloomWorth(st, h)}, wanted ${want}`);
   h.toolHours = [0, 2000, 300];
   // the wear between mendings stops at the autumn's mending (TOOLS.autumnBelow)
   const heavy =
-    (TOOLS.share * (1 - (1 - TOOLS.autumnBelow) / 2 - TOOLS.wooden) * land * TOOLS.mend) /
-    (TOOLS.wear * TOOLS.mendIron);
+    (TOOLS.share * (1 - (1 - TOOLS.autumnBelow) / 2 - TOOLS.wooden) * land * TOOLS.mend) / (w * TOOLS.mendIron);
   check(
     Math.abs(I.bloomWorth(st, h) - heavy) < 1e-6,
     `2000 hours: a bloom worth ${I.bloomWorth(st, h)}, wanted ${heavy}`,
