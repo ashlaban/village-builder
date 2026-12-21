@@ -338,14 +338,17 @@ const mendingNeed = (st: State, hh: Household) => {
 const ironNeed = (st: State, hh: Household) => (ironPays(st, hh) ? mendingNeed(st, hh) : 0);
 const wants = (st: State, hh: Household) => ironOf(hh) < Targets.target(st, hh, 'iron');
 // Iron as a made good (VB-698): its need the mending's; beyond it what the household's spare hours smelt, where its digging ground has bog
-// ore (as last searched, sim/dig: the view reads no new search; a ground not yet searched is taken to have it).
+// ore (as last searched, sim/dig: the view reads no new search; a ground not yet searched is taken to have it) and its farm a bloomery
+// standing (21 Dec 2026: iron was ordered of households with ore and no bloomery, which never smelted it).
 Targets.made({
   good: 'iron',
   unit: 'bloom',
   whole: false,
   need: (st: State, hh: Household) => ironNeed(st, hh),
   most: (st: State, hh: Household, f: Farmstead, spare: number) =>
-    !hh.digAt || !f || hh.digAt.house !== f.house || hh.digAt.bogOre >= 0 ? Math.floor(spare / IRON.hours) : 0,
+    f && Records.standing(st, f, 'bloomery') && (!hh.digAt || hh.digAt.house !== f.house || hh.digAt.bogOre >= 0)
+      ? Math.floor(spare / IRON.hours)
+      : 0,
   held: (st: State, hh: Household) => ironOf(hh),
 });
 // Iron as a good of the fair (design.md, Quanta and worth: a bloom at the culture's worth, VB-364's 30 rations; it keeps, and every

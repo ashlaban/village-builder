@@ -182,7 +182,8 @@ function spare(st: State, hh: Household, good: string) {
   if (good === 'tar') return Stores.heldOf(hh, 'tar');
   if (good === 'hide') return Stores.heldOf(hh, 'hide');
   if (good === 'salt') return Stores.heldOf(hh, 'salt'); // boiled at a spring (VB-700)
-  if (good === 'iron') return Stores.heldOf(hh, 'iron'); // smelted from bog ore (VB-701)
+  // smelted from bog ore (VB-701): beyond what its own tools' mending needs (21 Dec 2026: an order took a maker's own)
+  if (good === 'iron') return Math.max(0, Stores.heldOf(hh, 'iron') - Targets.need(st, hh, 'iron'));
   // cooking pots beyond the household's need (VB-2216): one it cooks with, or its spare, is not for the fair
   if (good === 'cookpot') return Math.max(0, Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good));
   if (Goods.kindIn(good) !== null && Goods.baseOf(good) === 'whetstone') return Stores.heldOf(hh, good); // VB-743
@@ -263,6 +264,16 @@ function loadUp(st: State, d: { pawn: number; household: number | null; until: n
   let w = 0,
     animals = 0;
   const cap = hh.farmstead === null ? TRAVEL.load : Carts.lend(st, hh, p.id, hasTeam(st, hh));
+  // what was ordered goes in first, whatever giving it up costs by need: the order is a promise (21 Dec 2026: blooms beyond the
+  // household's need cost more than their worth to part with, so ordered iron stayed home)
+  for (const [g, n] of due)
+    for (let k = 0; k < n - TOLERANCE && spare(st, hh, g) + TOLERANCE >= quantum(g); k += quantum(g)) {
+      if (isAnimal(g) || w + weightOf(g) > cap - FAIR.room + TOLERANCE) break;
+      const x = packLot(st, hh, g);
+      tally(st, g).packed += x.n;
+      lots.push(x);
+      w += weightOf(g);
+    }
   for (const [, g] of order)
     while (w + weightOf(g) <= cap - FAIR.room + TOLERANCE) {
       if (isAnimal(g) && animals >= FAIR.animals) break;
