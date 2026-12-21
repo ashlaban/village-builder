@@ -316,6 +316,8 @@
         </div>
         <label class="ed-row ed-range" id="edFarmsRow" data-icon="edsettle"><span>Farms<output id="edFarmsOut" for="edFarms"></output></span>
           <input id="edFarms" type="range" min="2" max="16" step="1" value="5"></label>
+        <label class="ed-row" id="edGapRow" data-icon="edsettle">Spacing<select id="edGap" aria-label="Spacing of a row's farms">
+          <option value="1">Tight</option><option value="2" selected>Normal</option><option value="3">Loose</option></select></label>
         <!-- a scenario's settlers, laid on the whole map at once by Generate (Kim, 20 Dec 2026): as Play would settle it -->
         <div id="edScenRow">
           <label class="ed-row" data-icon="family">Settlers<select id="edSettled" aria-label="Scenario"></select></label>
