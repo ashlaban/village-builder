@@ -7,6 +7,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   R = VB['sim/records'],
   H = VB['sim/holding'];
+const { generated } = require('./lib/worlds.js');
 let failed = 0;
 const check = (ok, m) => {
   if (!ok) {
@@ -15,10 +16,7 @@ const check = (ok, m) => {
   }
 };
 const world = (seed) => {
-  const it = G.generate(seed, { cols: 120, rows: 85 });
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(seed, { cols: 120, rows: 85 });
 };
 const st = Sim.seed(world(7), 7, 'heirs');
 for (const [name, , fn] of H.BARS) check(typeof fn === 'function', `bar ${name} has no check`);

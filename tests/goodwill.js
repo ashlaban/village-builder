@@ -7,6 +7,7 @@ const assert = require('assert');
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim;
+const { generated } = require('./lib/worlds.js');
 const { bufferOf } = VB['sim/traits']; // VB-520: the floor and the holder's reserve, by its generosity
 const { moveClock } = require('./lib/clock.js');
 const R = VB['sim/relations'],
@@ -15,10 +16,8 @@ const R = VB['sim/relations'],
 const { floorOf } = VB['sim/hunger'],
   { GOODWILL } = VB['sim/rules'],
   { checkState } = require('./lib/invariants.js');
-const it = G.generate(7, { cols: 120, rows: 85 });
-let r;
-while (!(r = it.next()).done);
-const w = r.value,
+const island = generated(7, { cols: 120, rows: 85 });
+const w = island,
   st = Sim.seed(w, 7, 'populous');
 const near = (x, y, what, tol = 1e-9) => assert(Math.abs(x - y) < tol, `${what}: ${x}, expected ${y}`);
 // goodwill's invariants only: the decay checks move a clock by hand, which leaves age-based caches stale (tests/invariants.js checks all)

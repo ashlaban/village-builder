@@ -7,15 +7,13 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   R = VB['sim/records'],
   Rules = VB['sim/registry'];
+const { generated } = require('./lib/worlds.js');
 const { matchRules, matchBar, kinOk } = VB['sim/matching'],
   { MARRIAGE, YEAR_DAYS } = VB['sim/rules'];
 const { dailyNeed } = VB['sim/hunger'];
 const assert = require('assert');
 const world = (seed) => {
-  const it = G.generate(seed, { cols: 120, rows: 85 });
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(seed, { cols: 120, rows: 85 });
 };
 // the first seed whose villages hold the home part 3 asks for (7 before house sites were scored by what they carry)
 let st;

@@ -5,6 +5,7 @@
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim;
+const { generated } = require('./lib/worlds.js');
 const { KINDS } = VB['sim/kinds'],
   { YEAR } = VB['sim/rules'],
   { houseCondition, houseTerm } = VB['sim/house'];
@@ -17,10 +18,8 @@ const check = (ok, m) => {
   }
 };
 const near = (a, b) => Math.abs(a - b) < 1e-6;
-const it = G.generate(7, { cols: 180, rows: 130 });
-let r;
-while (!(r = it.next()).done);
-const st = Sim.seed(r.value, 7, 'founders');
+const island = generated(7, { cols: 180, rows: 130 });
+const st = Sim.seed(island, 7, 'founders');
 const f = st.farmsteads.find((x) => x.household !== null),
   hh = st.households[f.household];
 const holder = st.pawns[hh.holder],

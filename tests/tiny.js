@@ -3,6 +3,7 @@
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim;
+const { generated } = require('./lib/worlds.js');
 const { tinyWorld, tinyState, tileAt } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
 let failed = 0;
@@ -14,10 +15,7 @@ const check = (ok, m) => {
 };
 
 // neighbours as the generator lays them, on an odd and an even row
-const it = G.generate(3, { cols: 12, rows: 10 });
-let r;
-while (!(r = it.next()).done);
-const gw = r.value,
+const gw = generated(3, { cols: 12, rows: 10 }),
   tw = tinyWorld(Array.from({ length: 10 }, () => '.'.repeat(12)));
 for (const [col, row] of [
   [4, 3],

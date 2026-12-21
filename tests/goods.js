@@ -8,6 +8,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   Rules = VB['sim/registry'],
   Norms = VB['sim/norms'];
+const { generated } = require('./lib/worlds.js');
 const { bufferOf } = VB['sim/traits']; // VB-520: the floor and the holder's reserve, by its generosity
 const Goods = VB['sim/goods'],
   Stores = VB['sim/stores'],
@@ -193,10 +194,8 @@ for (const [a, b, d] of [
 checks += 6;
 
 // ---- need, on a seeded founders run ----
-const it = G.generate(3, { cols: 120, rows: 85 });
-let r;
-while (!(r = it.next()).done);
-const st = Sim.seed(r.value, 3, 'founders');
+const island = generated(3, { cols: 120, rows: 85 });
+const st = Sim.seed(island, 3, 'founders');
 // the registry is code: no row of it is saved (a plan's target on a made good names the good, VB-698, as a store names its field)
 assert(
   !['"lump"', 'keepsDays', '"quantum"', '"keeping"'].some((k) => JSON.stringify(Sim.save(st)).includes(k)),
