@@ -153,7 +153,9 @@ const goodsIn = (l: Load) => FAIR.goods.filter((g) => held(l, g) >= quantum(g) -
 // n units of `good` taken out of load l, the lots that spoil first first (grain's crops in proportion): the lots taken
 function takeOut(l: Load, good: string, n: number) {
   const out: Lot[] = [];
-  const lots = l.lots.filter((x) => x.good === good).sort((a, b) => (a.until ?? Infinity) - (b.until ?? Infinity));
+  const lots = l.lots
+    .filter((x) => x.good === good)
+    .sort((a, b) => (a.until ?? Infinity) - (b.until ?? Infinity) || (b.grade ?? 0) - (a.grade ?? 0)); // the best made first
   for (const x of lots) {
     if (n <= TOLERANCE) break;
     const k = Math.min(x.n, n),
@@ -168,6 +170,7 @@ function takeOut(l: Load, good: string, n: number) {
     }
     if (x.until !== undefined) part.until = x.until;
     if (x.head) part.head = x.head;
+    if (x.grade !== undefined) part.grade = x.grade;
     x.n -= k;
     n -= k;
     out.push(part);
@@ -219,6 +222,8 @@ function packLot(st: State, hh: Household, good: string): Lot {
     const parts: Record<string, number> = {};
     return { good, n: Stores.takeSpare(st, hh, n, why, parts), parts };
   }
+  const grade = Stores.bestGrade(hh, good); // a good kept by grade: its best is sold, and keeps its grade
+  if (grade >= 0) return { good, n: Stores.take(st, hh, good, n, { ...why, grade }), grade };
   if (!inLarder(good)) return { good, n: Stores.take(st, hh, good, n, why) };
   let until = Infinity;
   for (const x of hh.larder) if (x.kind === good && x.n > TOLERANCE) until = Math.min(until, x.until);
@@ -233,7 +238,7 @@ function unpackLot(st: State, hh: Household, x: Lot) {
   if (herd && x.head)
     herd.head.push(x.head); // led home by the dealer who got it
   else if (x.good === 'grain') Stores.put(st, hh, 'grain', x.n, why, x.parts);
-  else if (!inLarder(x.good)) Stores.put(st, hh, x.good, x.n, why);
+  else if (!inLarder(x.good)) Stores.put(st, hh, x.good, x.n, x.grade === undefined ? why : { ...why, grade: x.grade });
   else {
     addFood(st, hh, x.good, x.n, Math.max(0, ((x.until ?? Infinity) - st.t) / DAY));
     Stores.record(st, hh, x.good, x.n, why);
@@ -690,22 +695,18 @@ function carriedBy(st: State, hh: Household, good: string) {
   return n;
 }
 // The goods handed over to order at the fair (sim/asks): up to n of `good` out of dealer `from`'s load into the custody of pawn `to`, who
-// stands there with it: into the load it carries, else a load of its own, taken home as any dealer's. Returns the units handed.
+// stands there with it: into the load it carries, else a load of its own, taken home as any dealer's. Returns the lots handed.
 function handTo(st: State, from: number, to: number, good: string, n: number) {
   const l = loadOf(st, from),
     q = st.pawns[to];
-  if (q.household === null) return 0;
+  if (q.household === null) return [];
   const lots = takeOut(l, good, n);
   if (!q.load) {
     q.load = { household: q.household, until: l.until, lots: [], cap: TRAVEL.load };
     fairOf(st).loads.push(to);
   }
-  let got = 0;
-  for (const x of lots) {
-    q.load.lots.push({ ...x, got: true });
-    got += x.n;
-  }
-  return got;
+  for (const x of lots) q.load.lots.push({ ...x, got: true });
+  return lots;
 }
 declare module './events.ts' {
   interface EventData {
@@ -783,6 +784,8 @@ export {
   loadOf,
   carriedBy,
   handTo,
+  packLot,
+  unpackLot,
   fairSides,
   swapTerms,
   X_PAGE as PAGE,

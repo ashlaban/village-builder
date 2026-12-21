@@ -170,15 +170,25 @@ const QUANTITIES = [
   {
     id: 'clay',
     of: 'household',
-    name: 'clay and bog iron ore',
+    name: 'clay',
     unit: 'loads',
-    fields: ['household.goods.clay', 'household.goods.bogOre'],
+    fields: ['household.goods.clay'],
     good: 'clay',
-    goods: ['clay', 'bogOre'],
     holder: 'household',
     kinds: ['dig'],
     covers: ['household.digAt'],
-    none: 'nothing: nothing uses them until slice 6',
+    none: 'no pots are fired: the store crocks break and are not replaced (sim/pottery)',
+  },
+  {
+    id: 'ore',
+    of: 'household',
+    name: 'ore (by kind)',
+    unit: 'loads',
+    fields: ['household.ore'],
+    good: 'ore',
+    holder: 'household',
+    kinds: ['dig', 'smelt'],
+    none: 'no bloom is smelted at home: the tools wear to the wooden ceiling unless iron is bought (sim/ironwork; VB-359, VB-736)',
   },
   {
     id: 'peat',
@@ -330,6 +340,17 @@ const QUANTITIES = [
     holder: 'household',
     kinds: ['spin', 'weave'],
     none: 'nothing is woven; spinning goes on while there are fleeces, up to the yarn target, TEXTILE.yarnStock hanks by default (sim/textile, VB-362)',
+  },
+  {
+    id: 'cookpot',
+    of: 'household',
+    name: 'spare cooking pots',
+    unit: 'pots, by grade',
+    fields: ['household.cookpots'],
+    good: 'cookpot',
+    holder: 'household',
+    kinds: ['fire', 'breakpots', 'fair'],
+    none: 'no spare: once the pot in use breaks the household cooks improvised (sim/pottery, VB-2216)',
   },
   {
     id: 'cloth',
@@ -637,7 +658,7 @@ const OPS = {
   dry: 'take',
   cookLarder: 'add',
 };
-const OP_GOODS = { dug: ['clay', 'bogOre', 'peat'] };
+const OP_GOODS = { dug: ['clay', 'ore', 'peat'] };
 const LOSS = new Set(['spoilage', 'burn']),
   TRANSFER = new Set(['gift', 'loan', 'share', 'wage', 'handingOn', 'provisions', 'start', 'moving']);
 const SKIP = new Set(['sim/stores', 'sim/saves']); // the stores' own operations, and saving

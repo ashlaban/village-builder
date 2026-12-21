@@ -1,7 +1,7 @@
 // The ground report (VB-735), for `node tools/sim.js --report ground [--reach 12,30] [--seeds 3,7,11] [--json]`: by village, each rock (any tile of
 // it, and a quarry tile of it: a biome of BUILD.quarryOn, VB-332, VB-733) and each deposit within the reaches (walking steps from the green, over passable tiles
-// on the green's island: the search sim/dig and sim/building use), the rock under the green, and for a hidden ore whether the village has
-// found it (st.finds). A summary line a kind counts villages (and maps, where several seeds are given); pairs: copper and tin, any iron.
+// on the green's island: the search sim/dig and sim/building use), the rock under the green (every deposit is known to all, Kim 21 Dec).
+// A summary line a kind counts villages (and maps, where several seeds are given); pairs: copper and tin, any iron.
 // It reads the world and the run as they stand, at any year, and writes nothing. --seeds runs each named seed of the same scenario, map and
 // years (the run's own seed first). Used by tools/sim.js: `require('./ground.js')` gives { report, others, print }.
 require('./help.js')(__filename);
@@ -20,7 +20,6 @@ function ofRun(VB, st, seed, reaches) {
   for (const v of st.villages) {
     if (!v || !v.farmsteads || !v.farmsteads.length) continue;
     const { dist } = bfs(w, v.center, far, walkable(w)),
-      found = st.finds.get(v.id) || [],
       into = {};
     const mark = (k, d) => {
       const a = (into[k] ||= reaches.map(() => false));
@@ -32,7 +31,6 @@ function ofRun(VB, st, seed, reaches) {
       if (w.deposit[t]) {
         const dep = deps[w.deposit[t] - 1];
         mark(dep.key, d);
-        if (dep.hidden && found.includes(w.vein[t])) mark('found:' + dep.key, d);
       }
       if (w.rock[t]) {
         const key = rocks[w.rock[t] - 1];
@@ -94,7 +92,7 @@ function report(VB, runs, reaches = REACH) {
 }
 function print(out) {
   console.log(
-    `ground: ${out.villages} villages on ${out.maps} map${out.maps > 1 ? 's' : ''}; each kind by reach ${out.reaches.join(', ')} walking steps (y = in reach; found: = a hidden ore the village has found)`,
+    `ground: ${out.villages} villages on ${out.maps} map${out.maps > 1 ? 's' : ''}; each kind by reach ${out.reaches.join(', ')} walking steps (y = in reach)`,
   );
   for (const r of out.rows) {
     const { seed, village, name, green, ...kinds } = r,

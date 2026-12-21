@@ -53,6 +53,7 @@ declare module '../types.ts' {
     goods: Record<string, number>; // the counted goods by name, each declaring store 'goods' (sim/goods)
     whetstones: any;
     stone: any;
+    ore: Record<string, number>; // the ore heap by kind (VB-736)
     ledger: any[];
     totals: any[];
     unthreshed: number[];
@@ -62,6 +63,7 @@ declare module '../types.ts' {
     threshed?: number;
     sheafCrops?: string[];
     cloth?: number[];
+    cookpots?: number[];
     peatCut?: any;
   }
 }
@@ -251,10 +253,10 @@ function record(st: State, holder: Holder, good: string, n: number, why: Why, ki
 // The field of a household's stores that counts a good, as the good declares it (sim/goods `store`), or undefined.
 const countField = (good: string) => (GOODS.get(good)?.store ?? undefined) as CountField | undefined;
 // Every good household hh holds in its stores, but its grain (grainOf), each [good, amount] with an amount above 0: its counts
-// (the goods' `store`, sim/goods), its heaps by kind (stone, whetstones) and its cloth. For the page's stores (Kim, 10 Dec).
+// (the goods' `store`, sim/goods), its heaps by kind (stone, whetstones) and its goods by grade. For the page's stores (Kim, 10 Dec).
 function heldGoods(hh: Household) {
   const out: [string, number][] = [];
-  for (const good of [...stored().map((g) => g.id), 'stone', 'whetstone', 'cloth']) {
+  for (const good of [...stored().map((g) => g.id), 'stone', 'whetstone', 'ore', ...Object.keys(GRADED)]) {
     const n = heldOf(hh, good);
     if (n > 0) out.push([good, n]);
   }
@@ -264,12 +266,14 @@ function field(
   holder: Holder,
   good: string,
   kind = type(holder),
-): CountField | 'stake' | 'grain' | 'stone' | 'whetstones' | 'cloth' {
+): CountField | 'stake' | 'grain' | KindField | GradedField {
   if (isGrain(good)) return kind === 'pawn' ? 'stake' : 'grain';
   if (kind === 'household') {
     if (good === 'stone' || baseOf(good) === 'stone') return 'stone'; // the stone heap (VB-332), by rock (VB-733)
     if (baseOf(good) === 'whetstone') return 'whetstones'; // the spare whetstones, by kind (VB-743)
-    if (good === 'cloth') return good; // VB-362, sim/textile: lengths by grade
+    if (good === 'ore' || baseOf(good) === 'ore') return 'ore'; // the ore heap, by kind (VB-736)
+    const by = gradedField(good); // cloth and cooking pots, by grade
+    if (by !== undefined) return by;
     const f = countField(good);
     if (f !== undefined) return f;
   }
@@ -326,22 +330,38 @@ const setGrain = (holder: Store, crop: string, n: number) =>
 // and keeps the one with a use of its own). The ledger counts the good whatever its kind. Today the household's stone heap alone.
 // @state household.stone: {[rock]: loads >= 0}, rocks of the good 'stone' (sim/goods): the stone heap, a load of 25 stones (VB-332) by
 //   the rock it is of (VB-733); its sum, heldOf(hh, 'stone'), is what the foundation and the well read
-const setStone = (hh: Household, kind: string, n: number, k = 'stone') => {
+// @state household.ore: {[kind]: loads >= 0}, the ore heap by kind of the good 'ore' (sim/goods: bog, iron, copper, tin, leadSilver), dug
+//   by sim/dig (VB-359, VB-736) and smelted by sim/ironwork; {} until the first put
+type KindField = 'stone' | 'whetstones' | 'ore';
+const isKindField = (k: string): k is KindField => k === 'stone' || k === 'whetstones' || k === 'ore';
+const setStone = (hh: Household, kind: string, n: number, k: KindField = 'stone') => {
   if (k === 'stone') hh.stone[kind] = n;
-  else hh.whetstones[kind] = n;
+  else if (k === 'whetstones') (hh.whetstones ||= {})[kind] = n;
+  else (hh.ore ||= {})[kind] = n;
 };
+// What household hh holds of each kind of a good of kinds ('stone', 'ore'): [good/kind, n] for each kind it holds any of.
+function heldKinds(hh: Household, good: 'stone' | 'ore') {
+  const store: Record<string, number> = (good === 'stone' ? hh.stone : hh.ore) || NONE,
+    out: [string, number][] = [];
+  for (const kind in store) if (store[kind] > 1e-9) out.push([good + '/' + kind, store[kind]]);
+  return out;
+}
 // The fields that are a store by kind, and the good each is of (VB-743: the spare whetstones beside the stone heap).
 // @state household.whetstones: {[kind]: whole pieces >= 0}, the household's spare whetstones by kind (slate, sandstone); the one in use is
 //   household.whetstone (sim/whetstone)
 const NONE = Object.freeze({});
-const setWhet = (hh: Household) => {
-  hh.whetstones = {};
-};
-const BY_KIND: Record<string, string> = { stone: 'stone', whetstones: 'whetstone' };
-// A save from before VB-733 held the heap as one number of no rock: it becomes granite, the commonest kind.
+const BY_KIND: Record<KindField, string> = { stone: 'stone', whetstones: 'whetstone', ore: 'ore' };
+// A save from before VB-733 held the heap as one number of no rock: it becomes granite, the commonest kind. One from before VB-736 held
+// its bog ore as a counted good, goods.bogOre: it moves into the ore heap as 'ore/bog', so that no load vanishes.
 function heapsLoaded(st: State) {
-  for (const hh of st.households)
+  for (const hh of st.households) {
     if (typeof hh.stone === 'number') hh.stone = hh.stone > 0 ? { granite: hh.stone } : {};
+    if (!hh.ore) hh.ore = {};
+    if (hh.goods && hh.goods.bogOre !== undefined) {
+      if (hh.goods.bogOre > 0) hh.ore.bog = (hh.ore.bog || 0) + hh.goods.bogOre;
+      delete hh.goods.bogOre;
+    }
+  }
 }
 // What a household's store holds of its food beside the threshed grain (grainOf), in rations: its flour, its cooked meals, and the
 // sheaves in its barn (grain once threshed). sim/foodneed's foodSum adds them, with the larder and the fresh food, into the one reading
@@ -366,9 +386,9 @@ const fuelFree = (st: State, hh: Household) =>
 // grainOf. Allocates nothing.
 function heldOf(holder: Holder, good: string) {
   const k = field(holder, good);
-  if (k === 'cloth') return clothHeld(householdOf(holder));
+  if (isGraded(k)) return gradedHeld(householdOf(holder), k);
   if (k === 'grain') return storeOf(holder).grain || 0; // read by grainOf, not here
-  if (k !== 'stone' && k !== 'whetstones') return countOf(holder, k, good) || 0;
+  if (!isKindField(k)) return countOf(holder, k, good) || 0;
   const store: Record<string, number> = householdOf(holder)[k] || NONE;
   if (good !== BY_KIND[k]) return store[kindIn(good) || ''] || 0;
   let n = 0;
@@ -376,8 +396,8 @@ function heldOf(holder: Holder, good: string) {
   return n;
 }
 // Takes up to n of a good with kinds: of its kind, or of any, the least worth first.
-function takeKinds(holder: Household, good: string, n: number, k: 'stone' | 'whetstones' = 'stone') {
-  const store: Record<string, number> = holder[k] || NONE; // the one store by kind (field: 'stone' or 'whetstones')
+function takeKinds(holder: Household, good: string, n: number, k: KindField = 'stone') {
+  const store: Record<string, number> = holder[k] || NONE; // the store by kind (field: 'stone', 'whetstones' or 'ore')
   if (good !== BY_KIND[k]) {
     const kind = kindIn(good) || '',
       got = Math.min(store[kind] || 0, n);
@@ -408,30 +428,58 @@ function takeHay(st: State, hh: Household, why: Why) {
 //   firewood, VB-1653, sim/wood), hay (the barn's, VB-1706: carried home by sim/meadows, fed and spoilt by sim/byre, left by sim/droving
 //   and sim/camp), peat (units held, wet or dry, VB-367; a unit burns as PEAT.worth of wood), salt (measures, boiled at a spring,
 //   sim/saltpan, used by the salting, sim/byre), tar (barrels, sim/tar), hide (sim/deer, sim/byre; cut by sim/leather), pot (fired at the
-//   pit, sim/pottery), iron (blooms, sim/smelting, used by mending), poles (fence poles, sim/ironwork), clay and bogOre (loads dug, sim/dig),
+//   pit, sim/pottery), iron (blooms, sim/smelting, used by mending), poles (fence poles, sim/ironwork), clay (loads dug, sim/dig),
 //   wool (fleeces, sim/byre; spun, sim/textile), yarn (hanks, sim/textile), fish (rations of the catch laid by the drying rack, waiting to
 //   be split and hung, VB-300, sim/drying), shoes (pairs by the wear left, sim/leather's count, VB-911: put when cut, taken by wear, moved
 //   with their wearers, VB-1620; absent for a household placed at the start until its first day's wear, 0 for one formed later); clay,
-//   bogOre, tar, hide, wool and fish 0 at the start, the others absent (none) until first put
-// @state household.cloth: lengths of woollen cloth by grade of workmanship, five whole counts in the order of sim/workmanship's grades
-//   (shoddy to masterwork; VB-362, VB-761: a length draws its grade at the weaving), undefined (none) until the first woven. A put names
-//   the grade in its reason ({kind, grade}; sound when none); a take spends the least worth first (custom's worth rises with the grade).
-const clothHeld = (hh: Household) =>
-  hh.cloth ? hh.cloth[0] + hh.cloth[1] + hh.cloth[2] + hh.cloth[3] + hh.cloth[4] : 0;
-function putCloth(hh: Household, n: number, why: Why) {
-  const g = typeof why === 'object' && why.grade != null ? why.grade : 1;
-  if (!(Number.isInteger(g) && g >= 0 && g < 5)) throw new Error('stores: cloth of no grade ' + g);
-  if (!hh.cloth) hh.cloth = [0, 0, 0, 0, 0];
-  hh.cloth[g] += n;
+//   tar, hide, wool and fish 0 at the start, the others absent (none) until first put
+// The goods kept by grade of workmanship (VB-761): each in a field of its own, five whole counts in the order of sim/workmanship's grades
+// (shoddy to masterwork), undefined (none) until the first put. A put names the grade in its reason ({kind, grade}; sound when none); a
+// take that names a grade spends that one, else the least worth first (custom's worth rises with the grade).
+// @state household.cloth: lengths of woollen cloth by grade (VB-362: a length draws its grade at the weaving)
+// @state household.cookpots: spare cooking pots by grade (VB-2223: a pot keeps its potter's grade when it changes hands)
+const GRADED = Object.freeze({ cloth: 'cloth', cookpot: 'cookpots' } as const);
+type GradedField = (typeof GRADED)[keyof typeof GRADED];
+const gradedField = (good: string): GradedField | undefined =>
+  good === 'cloth' ? GRADED.cloth : good === 'cookpot' ? GRADED.cookpot : undefined;
+const isGraded = (k: string): k is GradedField => k === GRADED.cloth || k === GRADED.cookpot;
+function gradedHeld(hh: Household, k: GradedField) {
+  const c = hh[k];
+  return c ? c[0] + c[1] + c[2] + c[3] + c[4] : 0;
 }
-function takeCloth(hh: Household, n: number) {
+// Adds n (below 0: takes) to a good's count of grade g; each field written by its name, for the owners' scan
+function addGrade(hh: Household, k: GradedField, g: number, n: number) {
+  if (k === 'cloth') {
+    if (!hh.cloth) hh.cloth = [0, 0, 0, 0, 0];
+    hh.cloth[g] += n;
+  } else {
+    if (!hh.cookpots) hh.cookpots = [0, 0, 0, 0, 0];
+    hh.cookpots[g] += n;
+  }
+}
+function putGraded(hh: Household, k: GradedField, n: number, why: Why) {
+  const g = typeof why === 'object' && why.grade != null ? why.grade : 1;
+  if (!(Number.isInteger(g) && g >= 0 && g < 5)) throw new Error(`stores: ${k} of no grade ${g}`);
+  addGrade(hh, k, g, n);
+}
+function takeGraded(hh: Household, k: GradedField, n: number, why: Why) {
+  const c = hh[k],
+    only = typeof why === 'object' && why.grade != null ? why.grade : null;
   let got = 0;
-  for (let g = 0; g < 5 && got < n && hh.cloth; g++) {
-    const x = Math.min(hh.cloth[g], n - got);
-    hh.cloth[g] -= x;
+  for (let g = 0; g < 5 && got < n && c; g++) {
+    if (only !== null && g !== only) continue;
+    const x = Math.min(c[g], n - got);
+    addGrade(hh, k, g, -x);
     got += x;
   }
   return got;
+}
+// The best grade household hh holds of a good kept by grade, or -1 for none
+function bestGrade(hh: Household, good: string) {
+  const k = gradedField(good),
+    c = k && hh[k];
+  if (c) for (let g = 4; g >= 0; g--) if (c[g] > 0) return g;
+  return -1;
 }
 function set(holder: Holder, good: string, n: number, kind: string) {
   if (kind === 'pawn') return setStake(pawnOf(holder), n);
@@ -488,18 +536,17 @@ function put(st: State, holder: Holder, good: string, n: number, why: Why, parts
     crossed(st, store, kind, before);
     return n;
   }
-  if (k === 'stone' || k === 'whetstones') {
+  if (isKindField(k)) {
     const row = kindRow(BY_KIND[k], kindIn(good) || ''),
       hh = householdOf(holder);
     if (!row) throw new Error('stores: ' + BY_KIND[k] + ' is put by its ' + (k === 'stone' ? 'rock' : 'kind'));
     record(st, holder, good, n, why, kind);
-    if (k === 'whetstones' && !hh.whetstones) setWhet(hh);
-    setStone(hh, row.kind, (hh[k][row.kind] || 0) + n, k);
+    setStone(hh, row.kind, ((hh[k] && hh[k][row.kind]) || 0) + n, k);
     return n;
   }
-  if (k === 'cloth') {
+  if (isGraded(k)) {
     record(st, holder, good, n, why, kind);
-    putCloth(householdOf(holder), n, why);
+    putGraded(householdOf(holder), k, n, why);
     return n;
   }
   const before = countOf(holder, k, good) || 0;
@@ -517,7 +564,7 @@ function take(st: State, holder: Holder, good: string, n: number, why: Why, into
   const kind = type(holder),
     k = field(holder, good, kind);
   if (k === GRAIN) return takeGrain(st, storeOf(holder), good, n, why, into, kind, false, undefined, how);
-  if (k === 'stone' || k === 'whetstones') {
+  if (isKindField(k)) {
     if (good !== BY_KIND[k] && !kindRow(BY_KIND[k], kindIn(good) || ''))
       throw new Error('stores: unknown kind ' + good);
     const got = takeKinds(householdOf(holder), good, n, k);
@@ -525,8 +572,8 @@ function take(st: State, holder: Holder, good: string, n: number, why: Why, into
     if (got > 0) short(st, holder, kind, BY_KIND[k], heldOf(holder, BY_KIND[k]));
     return got;
   }
-  if (k === 'cloth') {
-    const got = takeCloth(householdOf(holder), n);
+  if (isGraded(k)) {
+    const got = takeGraded(householdOf(holder), k, n, why);
     record(st, holder, good, -got, why, kind);
     return got;
   }
@@ -843,8 +890,8 @@ function threshPart(st: State, hh: Household, n: number) {
   record(st, hh, 'sheaves', -k, 'thresh');
   put(st, hh, grainGood(hh.sheafCrops ? hh.sheafCrops[0] || 'barley' : 'barley'), k, 'thresh');
 }
-// ---- dug goods (VB-359; sim/dig): whole loads of clay and bog iron ore in a household's store, nothing using them until slice 6 ----
-const DUG = ['clay', 'bogOre'];
+// ---- dug goods (VB-359, VB-736; sim/dig): whole loads of clay, and of ore by its kind ('ore/bog'), in a household's store; peat ----
+const DUG = ['clay'];
 // @state household.peatCut: {key, n} or undefined: the units cut in the season keyed year * 4 + season, which are still drying: peat cut in
 //   a season burns from the next (rule 3: read in closed form against the clock, no pass that dries it)
 const seasonKey = (st: State) => {
@@ -856,9 +903,14 @@ const peatCut = (st: State, hh: Household) => (hh.peatCut && hh.peatCut.key === 
 const peatDry = (st: State, hh: Household) => Math.max(0, (hh.goods.peat || 0) - peatCut(st, hh));
 function dug(st: State, hh: Household, good: string, n: number) {
   amount(n);
-  if (type(hh) !== 'household' || !(DUG.includes(good) || good === 'peat'))
+  const ore = baseOf(good) === 'ore' ? kindRow('ore', kindIn(good) || '') : undefined;
+  if (type(hh) !== 'household' || !(DUG.includes(good) || good === 'peat' || ore))
     throw new Error(`stores: cannot dig ${good}`);
   record(st, hh, good, n, 'dig');
+  if (ore) {
+    setStone(hh, ore.kind, ((hh.ore && hh.ore[ore.kind]) || 0) + n, 'ore');
+    return n;
+  }
   if (good === 'peat') {
     hh.peatCut = { key: seasonKey(st), n: peatCut(st, hh) + n };
   }
@@ -1109,7 +1161,7 @@ function short(st: State, holder: Holder, kind: HolderKind, good: string, left: 
   for (let i = 0; i < list.length; i++) if (list[i].reasons[good] === CHECKED) n += list[i].reserved[good];
   if (left !== undefined && left < n - 1e-9) emit(st, 'storeShort', { type: kind, id: holder.id, good });
 }
-VB.migration(60, heapsLoaded); // an older save's heap of no rock, and its quern's `rock` (VB-733)
+VB.migration(60, heapsLoaded); // an older save's heap of no rock, and its quern's `rock` (VB-733); its bog ore (VB-736)
 VB.migration(61, stakesLoaded); // an older save's stakes: lying at their holders' homes (VB-1696)
 const X_PAGE = ['grainOf', 'heldGoods'] as const;
 export {
@@ -1125,6 +1177,9 @@ export {
   cookLarder,
   grainOf,
   heldGoods,
+  GRADED,
+  bestGrade,
+  heldKinds,
   heldOf,
   fuelFree,
   freeOf,

@@ -279,7 +279,7 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     group: 'implement',
     owner: 'body',
     fixed: false,
-    at: ['household.cookpot', 'household.goods'],
+    at: ['household.cookpot', 'household.cookpots'],
     years: 1,
     uses: null,
     mend: null,
