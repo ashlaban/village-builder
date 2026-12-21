@@ -10,7 +10,7 @@ import type { World } from '../types.ts';
 import { ECON, FIELDS, FISH, SPEED, WORK, YEAR_DAYS } from './rules.ts';
 import { CROPS, clearable, fertility, wetLoss, landFactor, warmthOf } from './crops.ts';
 import { bfs } from './hex.ts';
-import { passable } from './walking.ts';
+import { walkable, passable } from './walking.ts';
 import { siteFetch } from './water.ts';
 import { isWater, runsDown } from './fish.ts';
 
@@ -67,7 +67,7 @@ function fishOptions(
   boat = (j: number) => 1,
   houses = (t: number) => false,
 ) {
-  const { dist } = bfs(w, house, FISH.reach, (j: number) => passable(w, j)),
+  const { dist } = bfs(w, house, FISH.reach, walkable(w)),
     near = new Map<number, number>();
   for (const [t, d] of dist) {
     if (w.river[t] || isWater(w, t)) continue;

@@ -7,6 +7,7 @@ import { COVER as BASE_COVER } from './gen/biomes.ts';
 import * as M_gen_rivers from './gen/rivers.ts';
 import * as M_gen_climate from './gen/climate.ts';
 import * as M_gen_currents from './gen/currents.ts';
+import * as M_gen_cliffs from './gen/cliffs.ts';
 import * as M_gen_relief from './gen/relief.ts';
 import * as M_gen_geology from './gen/geology.ts';
 import * as M_gen_water from './gen/water.ts';
@@ -24,6 +25,9 @@ const SYL_C = ['holm', 'ö', 'skär', 'nes', 'vik', 'sund', 'ey', 'land', 'by'];
 // The map's name, three syllables drawn from rand.
 const mapName = (rand: () => number) =>
   SYL_A[(rand() * SYL_A.length) | 0] + SYL_B[(rand() * SYL_B.length) | 0] + SYL_C[(rand() * SYL_C.length) | 0];
+// @state w.cliff: Uint8Array per tile; its sides that are a cliff, as bits in w.nb's order, set on both tiles of a side (gen/cliffs lay;
+//   read through world/cliffs)
+// @notstock w.cliff: the generated world
 // @state w.current: Float32Array, two per tile; the water's prevailing current x, y in m/s, 0 on land (gen/currents, read in generate)
 // @notstock w.current: the generated world
 
@@ -53,6 +57,9 @@ interface GenOptions {
   border?: number;
   // the way the prevailing wind blows from, in compass degrees (0 north, 90 east); the seed's own when not given
   windFrom?: number;
+  // the least drop, in metres, across a side between two tiles that makes it a cliff (gen/cliffs CLIFFS: its `drop` when not given);
+  // 0: no cliffs
+  cliffs?: number;
 }
 // the height model of a world when the options name none (Kim, 17 Dec 2026: provinces)
 const HEIGHT_MODEL = 'provinces';
@@ -425,6 +432,28 @@ function fallAway(h: number, e: number, shape: 'rect' | 'hex') {
   const v = h * 0.9 - (1 - smooth(0.0, 0.17, e)) * 0.55;
   return shape === 'hex' && e < 0 ? Math.min(v, -0.6) : v;
 }
+// Steps from each tile to the nearest hills tile, up to 3 (9 beyond): what the meadow's stones thin out by (gen/cover meadowStones).
+function hillSteps(N: number, nb: Int32Array, biome: Uint8Array) {
+  const hillDist = new Uint8Array(N).fill(9),
+    hq: number[] = [];
+  for (let i = 0; i < N; i++)
+    if (biome[i] === B.HILLS) {
+      hillDist[i] = 0;
+      hq.push(i);
+    }
+  for (let h = 0; h < hq.length; h++) {
+    const i = hq[h];
+    if (hillDist[i] >= 3) continue;
+    for (let d = 0; d < 6; d++) {
+      const j = nb[i * 6 + d];
+      if (j >= 0 && hillDist[j] > hillDist[i] + 1) {
+        hillDist[j] = hillDist[i] + 1;
+        hq.push(j);
+      }
+    }
+  }
+  return hillDist;
+}
 function* generate(seed: number, opt: GenOptions = {}) {
   // opt.cover: thresholds that replace COVER's for this world (the tests' probe islands keep the open island's, tests/lib/probe.js)
   const COVER = opt.cover ? { ...BASE_COVER, ...opt.cover } : BASE_COVER;
@@ -618,24 +647,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
 
   // ---- stones: every meadow tile has at least 30; up to +100 more next to hills, fading to nothing beyond 2 tiles ----
   const stones = new Uint8Array(N),
-    hillDist = new Uint8Array(N).fill(9),
-    hq: number[] = [];
-  for (let i = 0; i < N; i++)
-    if (biome[i] === B.HILLS) {
-      hillDist[i] = 0;
-      hq.push(i);
-    }
-  for (let h = 0; h < hq.length; h++) {
-    const i = hq[h];
-    if (hillDist[i] >= 3) continue;
-    for (let d = 0; d < 6; d++) {
-      const j = nb[i * 6 + d];
-      if (j >= 0 && hillDist[j] > hillDist[i] + 1) {
-        hillDist[j] = hillDist[i] + 1;
-        hq.push(j);
-      }
-    }
-  }
+    hillDist = hillSteps(N, nb, biome);
   for (let i = 0; i < N; i++) {
     if (biome[i] !== B.MEADOW) continue;
     stones[i] = M_gen_cover.meadowStones(seed, i, csample(macro, hx[i], hy[i]), hillDist[i]);
@@ -763,6 +775,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     treesMax,
     stones,
     ...rivers,
+    ...M_gen_cliffs.lay({ N, nb, he, water, hx, hy, R, river: rivers.river }, metres, opt.cliffs),
     ...ground,
     ...M_gen_water.lay(
       { N, nb, he, hm, water, ocean, level, biome, soil, river: rivers.river, rock: ground.rock },

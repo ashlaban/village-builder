@@ -381,6 +381,8 @@ export interface World {
   pressure: Float32Array;
   /** @state src/gen.ts:360 */
   current: Float32Array;
+  /** @state src/gen.ts:28 */
+  cliff: Uint8Array;
   /** @state src/gen.ts:47 */
   heightModel: 'noise' | 'provinces';
   /** @state src/gen.ts:47 */
