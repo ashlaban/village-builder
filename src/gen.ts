@@ -28,6 +28,8 @@ const mapName = (rand: () => number) =>
 // @state w.cliff: Uint8Array per tile; its sides that are a cliff, as bits in w.nb's order, set on both tiles of a side (gen/cliffs lay;
 //   read through world/cliffs)
 // @notstock w.cliff: the generated world
+// @state w.brow: Uint8Array per tile; those of its cliffs it is the top of, bits as w.cliff's (gen/cliffs lay, and the editor's hand)
+// @notstock w.brow: the generated world
 // @state w.current: Float32Array, two per tile; the water's prevailing current x, y in m/s, 0 on land (gen/currents, read in generate)
 // @notstock w.current: the generated world
 

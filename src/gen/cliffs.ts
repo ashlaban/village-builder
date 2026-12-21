@@ -107,15 +107,50 @@ function open(t: Land, kept: Face[]) {
       return a === b;
     });
 }
-// The cliffs of the land t for a least drop of `drop` metres (`metres`: what w.he 1 stands for): { cliff }, a tile's sides as bits in
-// w.nb's order (world/cliffs). CLIFFS.drop when no drop is given; none at 0.
+// The cliffs of the land t for a least drop of `drop` metres (`metres`: what w.he 1 stands for): { cliff, brow }, a tile's sides as
+// bits in w.nb's order (world/cliffs). CLIFFS.drop when no drop is given; none at 0.
 function lay(t: Land, metres: number, drop = CLIFFS.drop) {
-  const cliff = new Uint8Array(t.N);
-  if (!(drop > 0)) return { cliff };
+  const cliff = new Uint8Array(t.N),
+    brow = new Uint8Array(t.N);
+  if (!(drop > 0)) return { cliff, brow };
   for (const f of open(t, inRuns(faces(t, metres, drop)))) {
     cliff[f.top] |= 1 << f.d;
+    brow[f.top] |= 1 << f.d;
     cliff[f.foot] |= 1 << ((f.d + 3) % 6);
   }
-  return { cliff };
+  return { cliff, brow };
 }
-export { CLIFFS, lay };
+// ---- by hand (the editor's Cliff brush) ----
+// The side between two tiles, laid by hand, is named by its key: the lower-numbered tile's number times 6, and its direction to the other.
+type Hand = Pick<World, 'cliff' | 'brow' | 'nb' | 'water'>;
+// A side's key from either of its tiles, or -1 at the map's edge.
+function keyOf(w: Pick<World, 'nb'>, i: number, d: number) {
+  const j = w.nb[i * 6 + d];
+  return j < 0 ? -1 : i < j ? i * 6 + d : j * 6 + ((d + 3) % 6);
+}
+// What stands on side `key`: 0 no cliff, 1 a cliff with the lower-numbered tile its top, 2 with the other.
+function get(w: Hand, key: number) {
+  const i = (key / 6) | 0,
+    d = key % 6;
+  return !((w.cliff[i] >> d) & 1) ? 0 : (w.brow[i] >> d) & 1 ? 1 : 2;
+}
+// Lays what `get` tells on side `key`; the land stands over the water whatever is asked. True if anything changed; none between two
+// water tiles. Heights are not moved: a cliff by hand is a face on the land as it is.
+function set(w: Hand, key: number, to: number) {
+  const i = (key / 6) | 0,
+    d = key % 6,
+    j = w.nb[key],
+    e = (d + 3) % 6;
+  if (j < 0 || (w.water[i] && w.water[j])) return false;
+  const v = !to ? 0 : w.water[i] ? 2 : w.water[j] ? 1 : to;
+  if (get(w, key) === v) return false;
+  const put = (a: Uint8Array, t: number, k: number, on: boolean) => {
+    a[t] = on ? a[t] | (1 << k) : a[t] & ~(1 << k);
+  };
+  put(w.cliff, i, d, v > 0);
+  put(w.cliff, j, e, v > 0);
+  put(w.brow, i, d, v === 1);
+  put(w.brow, j, e, v === 2);
+  return true;
+}
+export { CLIFFS, lay, keyOf, get, set };

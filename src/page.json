@@ -48,6 +48,7 @@
   "page/start.js",
   "page/editor.js",
   "page/editplace.js",
+  "page/edcliff.js",
   "page/treelayout.js",
   "page/family.js",
   "page/drawer.js",
