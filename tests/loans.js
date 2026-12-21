@@ -21,7 +21,7 @@ const { seedReserve, floorOf } = VB['sim/hunger'],
   Stores = VB['sim/stores'];
 const { balance } = VB['sim/relations'];
 const fresh = () => {
-  const st = Sim.seed(island(3), 3, 'founders'); // seed 3 (7 until lakes stood at their own level, 20 Dec 2026)
+  const st = Sim.seed(island(1), 1, 'founders'); // seed 1 (2 until frost hollows and south slopes went into the normal, 21 Dec 2026: a walker left free with no leg; 3 until frost hollows and south slopes went into the normal, 21 Dec 2026: the repayment was not carried back; 7 until lakes stood at their own level, 20 Dec 2026)
   for (const hh of st.households) VB['sim/projectplans'].dropAll(st, 'household', hh.id);
   for (const hh of st.households) {
     hh.grain = { barley: seedReserve(st, hh) };
@@ -281,7 +281,7 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
     { DAY, YEAR } = VB['sim/rules'];
   const farms = () => {
     // populous: its households hold fields to be sown
-    const st = Sim.seed(island(1), 1, 'populous'); // seed 1 (7 until walking read the terrain's layers, 17 Dec 2026)
+    const st = Sim.seed(island(2), 2, 'populous'); // seed 2 (1 until frost hollows and south slopes went into the normal, 21 Dec 2026: no household sowed barley alone; 7 until walking read the terrain's layers, 17 Dec 2026)
     for (const hh of st.households) VB['sim/projectplans'].dropAll(st, 'household', hh.id);
     for (const hh of st.households) {
       hh.grain = { barley: seedReserve(st, hh) };

@@ -334,6 +334,7 @@ const founders = () => {
       .sort((a, b) => b.age - a.age)[0];
     m.born = st.t - 18 * Sim.YEAR - 1;
     m.age = 18;
+    VB['sim/heirs'].refreshRoles(st, [m.id]); // a child no more: its role as its age (a son or daughter), as on its birthday
   }
   fill(st, v);
   st.demand = [m.id];
