@@ -133,8 +133,8 @@ if (lonely !== undefined)
       `the far ${kind.slice(0, -1)} has a farm`,
     );
   }
-// a house on ground no farm takes (sand, bare rock) with a field there, and a house right beside a green: laid, warned, the run sound;
-// a village laid by the generator keeps every rule, and is warned of nothing
+// a house on ground no farm takes (sand, bare rock) with a field there, and a house right beside a green: laid, the poor ground warned,
+// the run sound; villages laid by the generator (several seeds) are warned of nothing
 {
   const poor = [];
   for (let i = 0; i < w.N && poor.length < 40; i++)
@@ -143,11 +143,12 @@ if (lonely !== undefined)
   const nb = (t) => [0, 1, 2, 3, 4, 5].map((k) => w.nb[t * 6 + k]).filter((j) => j >= 0 && !w.water[j] && !w.river[j]);
   const green = st.villages.find((v) => v.green).center,
     by = nb(green).find((t) => !st.used.has(t));
-  assert.strictEqual(
-    VB['sim/scenarios'].handWarnings(tryPlaces(base)).size,
-    0,
-    'a generated village is warned of nothing',
-  );
+  for (const seed of [SEED, 3, 11]) {
+    Cover.restore(w, kept);
+    const g = Sim.seed(w, seed, 'populous'),
+      ws = [...VB['sim/scenarios'].handWarnings(g)];
+    assert.strictEqual(ws.length, 0, `a generated village is warned of nothing (seed ${seed}): ${JSON.stringify(ws)}`);
+  }
   const bent = [...places, { farm: poor[0] }, { field: poor[1], of: poor[0] }, { farm: by, fill: 'couple' }];
   const s3 = tryPlaces(bent);
   assert(!(s3 instanceof Error), `the rules bent: ${s3.message}`);
@@ -158,7 +159,7 @@ if (lonely !== undefined)
     'a house right beside a green',
   );
   const warned = VB['sim/scenarios'].handWarnings(s3);
-  for (const t of [poor[0], poor[1], by]) assert(warned.has(t), `a warning on tile ${t}`);
+  for (const t of [poor[0], poor[1]]) assert(warned.has(t), `a warning on tile ${t}`);
   assert.deepStrictEqual(checkState(s3), []);
   Sim.advance(s3, 24 * 48); // a game year
   assert.deepStrictEqual(checkState(s3), []);
@@ -226,6 +227,80 @@ st = tryPlaces([{ farm: a, fill: 'empty' }]); // houses with no one are a run to
 assert(!(st instanceof Error) && st.households.length === 0 && st.farmsteads.length === 1);
 assert.deepStrictEqual(checkState(st), []);
 st = tryPlaces(places);
+
+// a village asked for with its fields (the editor's cluster; Kim, 21 Dec 2026) has the generator's; without, its farms are bare
+{
+  const fieldsOf = (s) => s.farmsteads.map((f) => f.fields.length);
+  assert(fieldsOf(tryPlaces([{ village: centre, farms: 5 }])).every((n) => n === 0));
+  const s = tryPlaces([{ village: centre, farms: 5, fields: true }]);
+  assert(
+    !(s instanceof Error) && fieldsOf(s).every((n) => n >= 1),
+    `a cluster has its fields: ${s.message || fieldsOf(s)}`,
+  );
+  assert.strictEqual(VB['sim/scenarios'].handWarnings(s).size, 0, 'a cluster is warned of nothing');
+  assert.deepStrictEqual(checkState(s), []);
+}
+// a row village (Kim, 21 Dec 2026): farms along a drawn line, their fields behind the house, away from the line; laid it is one village
+{
+  const { rowOf } = VB['sim/byhand'],
+    toLine = (line, t) => Math.min(...line.map((l) => hexSteps(w, l, t)));
+  Cover.restore(w, kept);
+  let best = null;
+  // the straight line of 9 tiles east with the most fields behind its farms, open on both sides
+  for (let i = 0; i < w.N; i++) {
+    const line = [i];
+    while (line.length < 9) {
+      const last = line[line.length - 1],
+        j = [0, 1, 2, 3, 4, 5]
+          .map((k) => w.nb[last * 6 + k])
+          .find((n) => n >= 0 && w.hy[n] === w.hy[last] && w.hx[n] > w.hx[last]);
+      if (j === undefined || w.water[j] || w.river[j]) break;
+      line.push(j);
+    }
+    if (line.length < 9 || w.water[i] || w.river[i]) continue;
+    const row = rowOf(w, line, 2, new Set());
+    const side = row.farms.map((f) => Math.sign(w.hy[f.house] - w.hy[i])),
+      fields = row.farms.reduce((n, f) => n + f.fields.length, 0);
+    if (side.some((x, k) => k && x === side[k - 1])) continue;
+    if (!best || fields > best.fields) best = { line, row, fields };
+  }
+  assert(best && best.row.farms.length >= 4, 'a line has room for a row, its farms on alternating sides');
+  const { line, row } = best;
+  assert(line.includes(row.green), 'the green lies on the line');
+  const tiles = row.farms.flatMap((f) => [f.house, ...f.fields]);
+  assert.strictEqual(
+    new Set([...tiles, ...line]).size,
+    tiles.length + line.length,
+    'one thing to a tile, and the line open',
+  );
+  for (const f of row.farms) {
+    assert.strictEqual(toLine(line, f.house), 1, 'a house stands beside the line');
+    assert(f.fields.length >= 1, 'a farm of a row has its field');
+    f.fields.forEach((t, k) =>
+      assert.strictEqual(toLine(line, t), k + 2, 'the fields lie behind the house, one beyond the other'),
+    );
+  }
+  const n = (gap) => rowOf(w, line, gap, new Set()).farms.length;
+  assert(n(1) > n(2) && n(2) > n(3), `the spacing sets the farms: ${[n(1), n(2), n(3)]}`);
+  assert.strictEqual(rowOf(w, line, 2, new Set(), [line[4]]).green, -1, 'no second green beside one that stands');
+  const s = tryPlaces([
+    ...row.farms.map((f) => ({ farm: f.house })),
+    { green: row.green },
+    ...row.farms.flatMap((f) => f.fields.map((t) => ({ field: t, of: f.house }))),
+  ]);
+  assert(!(s instanceof Error), `a row laid: ${s.message}`);
+  assert.strictEqual(s.villages.length, 1, 'a row is one village');
+  assert.strictEqual(s.villages[0].center, row.green);
+  for (const f of row.farms)
+    assert.deepStrictEqual(
+      s.farmsteads.find((g) => g.house === f.house).fields.map((x) => x.tile),
+      f.fields,
+    );
+  assert.strictEqual(VB['sim/scenarios'].handWarnings(s).size, 0, 'a row on good land is warned of nothing');
+  assert.deepStrictEqual(checkState(s), []);
+  Sim.advance(s, 24 * 10);
+  assert.deepStrictEqual(checkState(s), []);
+}
 
 // no room: the place says which it is; nothing placed is refused
 const sea = w.water.indexOf(1);

@@ -2,6 +2,7 @@
 import type { World } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { SOIL, VEG, layersOf } from '../world/terrain.ts';
+import { cliffBetween, cliffSide } from '../world/cliffs.ts';
 import { YEAR_DAYS, WINTER } from './rules.ts';
 import { bfs, stepsTo } from './hex.ts';
 // chosen by, tile passability and cached reach by walking steps
@@ -225,7 +226,7 @@ const gateOff = (w: World, h: number, o: number) => {
   const s = w.gate[h];
   if (s < 0 || (w.dev && w.dev[h] !== 3)) return 0;
   const n = w.nb[h * 6 + s];
-  return n !== o && through(w, n) ? 1 : 0;
+  return n !== o && through(w, n) && !cliffSide(w, h, s) ? 1 : 0; // a gate onto a cliff is missed by nobody, as one onto water
 };
 const gateMiss = (w: World, i: number, j: number) => (w.gate ? gateOff(w, j, i) + gateOff(w, i, j) : 0);
 // A tile a route may end at but not cross: a house (fields and meadows are crossed, Kim 29 Nov).
@@ -241,10 +242,16 @@ const cutTests = (w: World) => ({
 // nowhere (VB-329: a field's site reached all year), that stops once it reaches `to` (sim/hex stepsTo): a search of the whole island
 // took about 4 ms a question.
 function summerReach(w: World, from: number, to: number, steps: number) {
-  return stepsTo(w, from, to, steps, (j: number) => j === to || groundCost(w, j, 0) < Infinity) >= 0;
+  return (
+    stepsTo(w, from, to, steps, (j, i, k) => !cliffSide(w, i, k) && (j === to || groundCost(w, j, 0) < Infinity)) >= 0
+  );
 }
-// The rule for breadth-first searches of what is in walking reach (sim/hex bfs): passable tiles only.
-const walkable = (w: World) => (j: number) => passable(w, j);
+// The rule for breadth-first searches of what is in walking reach (sim/hex bfs): passable tiles only, and no step over a cliff
+// (world/cliffs: the search names the tile i a step leaves and its direction k; asked of a tile alone, the tile's own standing).
+const walkable =
+  (w: World) =>
+  (j: number, i = -1, k = 0) =>
+    passable(w, j) && !(i >= 0 && cliffSide(w, i, k));
 // The tiles within `steps` walking steps of `from`, in the order the breadth-first search finds them (sim/hex bfs under `walkable`,
 // `from` first): what a house's ground searches scan for the nearest tile that will do (sim/fish, sim/forage, sim/deer), asked for
 // many times a day and the same each time. Where a pawn can stand is the generated world's (not water, not a river away from its
@@ -270,7 +277,10 @@ function reachTiles(w: World, from: number, steps: number) {
 // What the slope of the step between a and b multiplies its cost by: Tobler's hiking function made symmetric around the flat (VB-438),
 // exp(SLOPE.tobler |S|) for the slope S = SLOPE.grade times the elevation between them, up or down alike (so the way back costs what
 // the way there does), at most SLOPE.max; 1 on the level. Water lies at sea level; a worn path does not flatten a slope.
+// No step crosses a cliff (world/cliffs; Kim, 20 Dec 2026: a hard block): its factor is Infinity, so every search that sums steps
+// (sim/routes, sim/water, the trails) goes round it.
 const slopeFactor = (w: World, a: number, b: number) => {
+  if (w.cliff && w.cliff[a] && cliffBetween(w, a, b)) return Infinity;
   if (!w.he) return 1;
   const ha = w.he[a],
     hb = w.he[b],
@@ -386,7 +396,7 @@ function partOf(w: World, tile: number) {
         const u = q[head++];
         for (let k = 0; k < 6; k++) {
           const v = w.nb[u * 6 + k];
-          if (v < 0 || parts[v] >= 0 || !passable(w, v)) continue;
+          if (v < 0 || parts[v] >= 0 || !passable(w, v) || cliffSide(w, u, k)) continue;
           parts[v] = n;
           q[tail++] = v;
         }

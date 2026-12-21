@@ -251,6 +251,7 @@
         </select></label>
         <label class="ed-row ed-range" data-icon="relief"><span>Shore steepness<output id="edSteepOut" for="edSteep"></output></span>
           <input id="edSteep" type="range" min="1" max="5" step="0.5"></label>
+        <label class="ed-row" data-icon="relief">Cliffs<select id="edCliffs"><option value="0">None</option><option value="1">Few</option><option value="2">Some</option><option value="3">Many</option></select></label>
         <label class="ed-row" data-icon="relief" id="edLayDirRow">Direction<select id="edLayDir"><option value="">The seed's own</option><option value="0">North</option><option value="45">North-east</option><option value="90">East</option><option value="135">South-east</option><option value="180">South</option><option value="225">South-west</option><option value="270">West</option><option value="315">North-west</option></select></label>
         <p class="hint">How the land is shared between plains, uplands and mountains (the provinces), and where the high ground gathers. Across the map: Normal anywhere; Core on the land nearest the map's middle; Rim on the land nearest its edge; Arch in a curved belt through the middle, bulging toward the direction; Spine in one straight range through the middle, running along the direction; Tilt high on the direction's side, falling away to the other; Rift a lowland valley through the middle along the direction, with high ground either side. On each island: Inland in its interior; Coast in a belt just in from its shores; Scattered in many small massifs. Shore steepness: how much more steeply than usual uplands and mountains may rise from the sea; at ×1 the high ground keeps well back from the shore, higher lets it stand in cliffs over the water (plains keep their flat shores). The coastline stays the same; only the heights move.</p>
         </div>
@@ -315,6 +316,8 @@
         </div>
         <label class="ed-row ed-range" id="edFarmsRow" data-icon="edsettle"><span>Farms<output id="edFarmsOut" for="edFarms"></output></span>
           <input id="edFarms" type="range" min="2" max="16" step="1" value="5"></label>
+        <label class="ed-row" id="edGapRow" data-icon="edsettle">Spacing<select id="edGap" aria-label="Spacing of a row's farms">
+          <option value="1">Tight</option><option value="2" selected>Normal</option><option value="3">Loose</option></select></label>
         <!-- a scenario's settlers, laid on the whole map at once by Generate (Kim, 20 Dec 2026): as Play would settle it -->
         <div id="edScenRow">
           <label class="ed-row" data-icon="family">Settlers<select id="edSettled" aria-label="Scenario"></select></label>

@@ -217,6 +217,7 @@ const ICON = {
     '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
     ICON_STROKE,
   ),
+  cliff: svgIcon(24, 24, '<path d="M2.5 7h9.5l2 4-1 3 2 5h6.5"/><path d="M8 10.5v3M10.5 14v4M6 17v2"/>', ICON_STROKE),
   edterrain: svgIcon(
     24,
     24,
@@ -271,6 +272,7 @@ const EYE_STEN =
 const ICON_STEN = {
   // the map editor's (18 Dec 2026)
   edgen: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path class="c" d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+  cliff: '<path d="M2.5 7h9.5l2 4-1 3 2 5.5h-12.5z"/><path class="l" d="M15 19.5h6.5"/>',
   edterrain: '<path d="M2.5 20l5-7 3.5 4 2.5-3.5 5 6.5z"/><path class="l" d="M14 10.5l6.5-6.5"/>',
   edsettle: '<path d="M12 4l8.5 7.5H18V20H6v-8.5H3.5z"/><path class="c" d="M10 20v-5h4v5"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><path class="c" d="M9 9h.1M15 15h.1M15 9h.1M9 15h.1"/>',
