@@ -446,7 +446,7 @@ const PER: Record<string, (st: State) => { kind: string; hours: number }> = {
   'ore/iron': () => ({ kind: 'dig', hours: KINDS.dig.hours }), // at the surface (sim/dig MINE.hours)
   peat: (st: State) => ({ kind: 'dig', hours: KINDS.dig.hours / st.ECON.woodPerTrip }),
   salt: () => ({ kind: 'boilsalt', hours: KINDS.boilsalt.hours / 10 }),
-  iron: () => ({ kind: 'smelt', hours: KINDS.smelt.hours }),
+  'metal/iron': () => ({ kind: 'smelt', hours: KINDS.smelt.hours }),
   quern: () => ({ kind: 'hewQuern', hours: KINDS.hewQuern.hours }),
   whetstone: () => ({ kind: 'cutWhet', hours: KINDS.cutWhet.hours / 8 }),
   grindstone: () => ({ kind: 'hewGrind', hours: KINDS.hewGrind.hours }),

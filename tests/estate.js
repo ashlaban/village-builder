@@ -32,7 +32,7 @@ const GOODS = [
   ['tar', 2],
   ['hide', 3],
   ['salt', 1.5],
-  ['iron', 0.7],
+  ['metal/iron', 0.7],
   ['clay', 2],
   ['ore/bog', 1],
   ['rackFish', 8],
@@ -191,7 +191,7 @@ const out = [];
     e &&
       near(e.of.goods.tar, 2) &&
       near(e.of.goods['stone/granite'], 3) &&
-      near(e.of.goods.iron, 0.7) &&
+      near(e.of.goods['metal/iron'], 0.7) &&
       e.of.goods.flour < 4 &&
       e.of.goods.hay < 6 &&
       near(e.n, L.estateSize(e.of.goods)),
@@ -235,7 +235,7 @@ const out = [];
   hh.goods.meals = 0;
   hh.goods.flour = 0;
   hh.larder = [];
-  S.put(st, hh, 'iron', 6, 'plot');
+  S.put(st, hh, 'metal/iron', 6, 'plot');
   S.put(st, hh, 'cloth', 3, { kind: 'plot', grade: 2 });
   S.put(st, hh, 'flour', 12, 'plot');
   H.extinct(st, hh);
@@ -243,7 +243,11 @@ const out = [];
   L.decay(st, 1);
   const e = (st.lying || []).find((l) => l.kind === 'estate');
   check(
-    e && near(e.of.goods.iron, 6) && near(e.of.goods.cloth[2], 3) && e.of.goods.flour < 12 && e.of.goods.flour > 1,
+    e &&
+      near(e.of.goods['metal/iron'], 6) &&
+      near(e.of.goods.cloth[2], 3) &&
+      e.of.goods.flour < 12 &&
+      e.of.goods.flour > 1,
     `a small estate keeps its share: ${JSON.stringify(e && e.of.goods)}`,
   );
   out.push("a small estate worn by its own goods' units");

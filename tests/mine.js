@@ -63,7 +63,7 @@ check(D.digWhy(st, hh, f, t) === null, `a vein laid: ${D.digWhy(st, hh, f, t)}`)
 // --- no iron wanted (sound tools): no rock ore is dug, there being no smelting to take it
 hh.ore = { bog: D.DIG.stock };
 hh.tools = 1;
-hh.goods.iron = 0;
+hh.metal.iron = 0;
 hh.digAt = undefined;
 check(VB['sim/targets'].target(st, hh, 'ore/iron') === 0, 'iron not wanted: no rock ore wanted');
 check(!posts().some((q) => q.site === t), 'iron not wanted: nothing posted at the vein');
@@ -72,7 +72,7 @@ check(!posts().some((q) => q.site === t), 'iron not wanted: nothing posted at th
 hh.tools = 0.3;
 {
   const S = st.plans.households.get(hh.id).season;
-  for (const g of ['iron', 'ore/iron']) {
+  for (const g of ['metal/iron', 'ore/iron']) {
     const i = S.findIndex((x) => x.what.target && x.what.target.good === g);
     if (i >= 0) S.splice(i, 1);
   }
@@ -114,10 +114,10 @@ check(
   hh.ore = { iron: I.oreLoads('iron'), bog: I.oreLoads('bog') };
   check(I.smeltOre(hh) === 'iron', 'rock iron ore is smelted before bog ore');
   plenty();
-  const iron0 = hh.goods.iron || 0;
+  const iron0 = hh.metal.iron || 0;
   check(I.smelted(st, hh) === 1, 'a smelting');
   check(
-    hh.ore.iron === 0 && hh.ore.bog === I.oreLoads('bog') && (hh.goods.iron || 0) === iron0 + 1,
+    hh.ore.iron === 0 && hh.ore.bog === I.oreLoads('bog') && (hh.metal.iron || 0) === iron0 + 1,
     `a bloom of 3 loads of rock ore: ${JSON.stringify(hh.ore)}`,
   );
   check(I.smeltOre(hh) === 'bog', 'then the bog ore');
