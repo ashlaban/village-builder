@@ -1109,6 +1109,7 @@ const X_PAGE = ['seed', 'soloSites', 'START'] as const;
 // crowded: a house right beside a green, on the ring a village keeps open about it; barren: a field where nothing grows; far: a field or a
 // meadow more than ByHand.HAND_REACH steps from its house; grass: a meadow on ground with little or no hay (a wood, sand, rock); alone: a
 // green with no farm in its village.
+// @reads village.green: whether a village has its green, for a house on the ring kept open round it
 function handWarnings(st: State) {
   const w = st.w,
     out = new Map<number, string[]>(),
