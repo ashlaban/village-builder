@@ -302,6 +302,53 @@ st = tryPlaces(places);
   assert.deepStrictEqual(checkState(s), []);
 }
 
+// a ring village (Kim, 21 Dec 2026): farms round an open green, their fields outward behind the houses
+{
+  const { ringOf } = VB['sim/byhand'],
+    dist = (c, t) => hexSteps(w, c, t);
+  Cover.restore(w, kept);
+  let c = -1,
+    most = -1;
+  for (let i = 0; i < w.N; i++) {
+    const n = ringOf(w, i, 6, 2, new Set()).farms.reduce((m, f) => m + f.fields.length, 0);
+    if (n > most) {
+      most = n;
+      c = i;
+    }
+  }
+  const ring = ringOf(w, c, 6, 2, new Set()),
+    tiles = ring.farms.flatMap((f) => [f.house, ...f.fields]);
+  assert(ring.farms.length >= 5 && ring.green === c, `a place with room for a ring: ${ring.farms.length}`);
+  assert.strictEqual(new Set([...tiles, c]).size, tiles.length + 1, 'one thing to a tile');
+  for (const f of ring.farms) {
+    assert.strictEqual(dist(c, f.house), 2, 'the houses stand on one ring');
+    assert(f.fields.length >= 1, 'a farm of a ring has its field');
+    f.fields.forEach((t, k) => assert.strictEqual(dist(c, t), k + 3, 'the fields run outward behind the house'));
+  }
+  const wide = ringOf(w, c, 6, 3, new Set()).farms;
+  assert(wide.length && wide.every((f) => dist(c, f.house) === 3), 'looser spacing, a wider ring');
+  const again = ringOf(w, c, 6, 2, new Set([ring.farms[0].house, ring.farms[1].fields[0]])).farms.flatMap((f) => [
+    f.house,
+    ...f.fields,
+  ]);
+  assert(
+    !again.includes(ring.farms[0].house) && !again.includes(ring.farms[1].fields[0]),
+    'a tile taken is left as it is',
+  );
+  assert.strictEqual(ringOf(w, w.water.indexOf(1), 6, 2, new Set()).farms.length, 0, 'no ring about a tile of water');
+  const s = tryPlaces([
+    ...ring.farms.map((f) => ({ farm: f.house })),
+    { green: c },
+    ...ring.farms.flatMap((f) => f.fields.map((t) => ({ field: t, of: f.house }))),
+  ]);
+  assert(!(s instanceof Error), `a ring laid: ${s.message}`);
+  assert(s.villages.length === 1 && s.villages[0].center === c, 'a ring is one village about its green');
+  assert.strictEqual(VB['sim/scenarios'].handWarnings(s).size, 0, 'a ring on good land is warned of nothing');
+  assert.deepStrictEqual(checkState(s), []);
+  Sim.advance(s, 24 * 10);
+  assert.deepStrictEqual(checkState(s), []);
+}
+
 // no room: the place says which it is; nothing placed is refused
 const sea = w.water.indexOf(1);
 for (const [bad, k] of [

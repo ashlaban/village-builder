@@ -143,6 +143,68 @@ check(
   `ice that bears and ice that does not told apart (${bears}, ${weak})`,
 );
 
+// Under snow what stands wears it: a pine is drawn from the snowy set, and in summer from the green one.
+const drawn = (code) => {
+  const seen = new Set(),
+    set = (name) => Array.from({ length: 10 }, () => ({ name })),
+    sprites = Object.fromEntries(['broad', 'bare', 'pine', 'pineSnow', 'shrub', 'shrubSnow'].map((n) => [n, set(n)])),
+    ctx = new Proxy({}, { get: (_, k) => (k === 'drawImage' ? (im) => seen.add(im.name) : () => {}), set: () => true });
+  Bake.decorateChunk(w, ctx, 0, 0, 0, sprites, new Uint8Array(w.N).fill(code));
+  return seen;
+};
+const winterWood = drawn(S.code(TINT.snow, 0, 0)),
+  summerWood = drawn(S.code(TINT.summer, 0, 0));
+check(
+  winterWood.has('pineSnow') && winterWood.has('bare') && !winterWood.has('broad'),
+  `snow on the wood (${[...winterWood]})`,
+);
+check(
+  summerWood.has('pine') && summerWood.has('broad') && !summerWood.has('pineSnow'),
+  `a green wood in summer (${[...summerWood]})`,
+);
+
+// Two kinds of ground meet on a wandering line, both ways over the side; by a field and by the water the line keeps to the hexagon.
+const strayed = (from, onto) => {
+  let n = 0;
+  for (let x = -w.AP + 0.5; x < w.AP; x++)
+    for (let y = -12; y <= 12; y++)
+      if (Bake.groundAt(w, P.tile, from, w.hx[from] + x, w.hy[from] + y, x, y) === onto) n++;
+  return n;
+};
+const wood = w.COLS + 3, // the last broadleaf of its row, a pine east of it
+  pineBy = wood + 1;
+check(w.biome[wood] === B.FOREST && w.biome[pineBy] === B.PINE, 'the two woods lie side by side');
+check(strayed(wood, pineBy) + strayed(pineBy, wood) > 0, 'the line between two kinds of ground keeps to the side');
+w.dev = new Uint8Array(w.N);
+w.dev[pineBy] = 1;
+check(strayed(wood, pineBy) + strayed(pineBy, wood) === 0, "ground strays over a field's side");
+w.dev[pineBy] = 0;
+for (let i = 0; i < w.N; i++)
+  if (!w.water[i])
+    for (let d = 0; d < 6; d++)
+      if (w.water[w.nb[i * 6 + d]]) check(!strayed(i, w.nb[i * 6 + d]), 'ground strays into water');
+
+// Ice on part of a lake: the iced tile's middle is ice, a tile clear of it stays open water, and no land is iced over.
+const some = new Uint8Array(w.N);
+some[lake] = S.code(TINT.summer, ICE.weak, 0);
+const partly = { data: new Uint8ClampedArray(Bake.TEX * Bake.TEX * 4) };
+for (const _ of Bake.bakeChunk(w, P, 0, 0, 0, partly, some));
+check(px(partly.data, lake)[3] === 255, 'the iced tile shows its ice');
+check(px(partly.data, lake + 2)[3] === 0, 'open water two tiles off the ice');
+check(same(px(partly.data, meadow), px(summer, meadow)), 'the land beside the ice as before');
+
+// Bare rock is drawn as knolls, with a peak only on a high summit.
+const fell = tinyWorld(['.....', '.MMM.', '.MMM.', '.....']);
+const [top, side] = [6, 7];
+fell.metres = 350;
+fell.he.fill(0.3);
+fell.he[side] = 0.6;
+fell.he[top] = 0.8;
+check(Bake.summit(fell, top) && !Bake.summit(fell, side), 'a peak on the summit, none on its shoulder');
+fell.he[top] = 0.4;
+fell.he[side] = 0.3;
+check(!Bake.summit(fell, top), 'no peak on a top under 170 m');
+
 // 4. The archipelago editor's look at a start date, with no run (normalLooks): each tile at the state its normal dates have brought.
 {
   const w = tinyWorld(['......', '......', '......']);

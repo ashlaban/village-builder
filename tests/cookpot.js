@@ -44,12 +44,11 @@ for (const g of [0, 1, 4]) {
 }
 
 // a pot past its end breaks; a spare (the best fired first) takes its place
-Stores.put(st, hh, 'cookpot', 2, 'plot');
-hh.cookpot.spares = [0, 3];
+for (const grade of [0, 3]) Stores.put(st, hh, 'cookpot', 1, { kind: 'plot', grade });
 hh.cookpot.end = st.t - 1;
 const p1 = P.potInUse(st, hh);
 check(
-  p1 && p1.grade === 3 && Stores.heldOf(hh, 'cookpot') === 1 && p1.spares.join() === '0',
+  p1 && p1.grade === 3 && Stores.heldOf(hh, 'cookpot') === 1 && hh.cookpots.join() === '1,0,0,0,0',
   'the fine spare put to use',
 );
 check(p1.end > st.t - 1, 'its life runs from the old pot’s break');
@@ -111,7 +110,6 @@ check(!P.improvised(st, hh), 'it cooks in a pot again');
   const full = Deal.needValue(st, hh, 'cookpot', 1);
   check(full === 0, `with a pot and its spare another is worth nothing, no money to pass on (got ${full})`);
   Stores.take(st, hh, 'cookpot', Stores.heldOf(hh, 'cookpot'), 'plot');
-  hh.cookpot.spares = [];
   check(Math.abs(Deal.needValue(st, hh, 'cookpot', 1) - worth) < 1e-9, 'the spare lacking: custom’s worth');
   hh.cookpot.end = st.t - 1;
   const lacking = Deal.needValue(st, hh, 'cookpot', 1);
@@ -181,6 +179,32 @@ check(!P.improvised(st, hh), 'it cooks in a pot again');
   );
   st.asks = { open: {}, tally: {} };
   for (const h of st.liveHouseholds) delete st.households[h].digAt;
+}
+// a pot keeps its potter's grade from hand to hand, and its price follows it (VB-2223): a dealer packs its best, the taker brings it home
+{
+  const Fair = VB['sim/fair'],
+    M = VB['sim/targets'].MADE.get('cookpot'),
+    [a, b] = st.liveHouseholds.map((id) => st.households[id]).filter((h) => h.farmstead !== null),
+    grown = (h) => h.members.find((id) => st.pawns[id].alive && VB['sim/ages'].ofAge(st, st.pawns[id])),
+    p = grown(a),
+    q = grown(b);
+  a.cookpots = [1, 1, 0, 1, 0];
+  b.cookpots = [0, 0, 0, 0, 0];
+  const x = Fair.packLot(st, a, 'cookpot');
+  check(x.grade === 3 && a.cookpots.join() === '1,1,0,0,0', 'the best is packed, with its grade');
+  st.fair = st.fair || { loads: [], fairs: [], goods: {} };
+  st.pawns[p].load = { household: a.id, until: st.t, lots: [x, { good: 'cookpot', n: 1, grade: 0 }], cap: 70 };
+  st.pawns[q].load = null;
+  const got = Fair.handTo(st, p, q, 'cookpot', 1);
+  check(got.length === 1 && got[0].grade === 3, 'the best is handed over first');
+  for (const l of st.pawns[q].load.lots) Fair.unpackLot(st, b, l);
+  check(b.cookpots.join() === '0,0,0,1,0', 'it comes home of the grade it was made');
+  b.cookpot = null;
+  check(P.potInUse(st, b).grade === 3 && Stores.heldOf(b, 'cookpot') === 0, 'and is cooked in as such');
+  check(M.gradeWorth(3) === COOKPOT.grades[3] && M.gradeWorth(1) === 1, 'its price follows how long it lasts');
+  st.pawns[p].load = st.pawns[q].load = null;
+  st.fair.loads = st.fair.loads.filter((id) => id !== q);
+  st.fair.goods = {}; // the test's pots were packed by hand: the fair's count starts anew
 }
 // over a game year a household's pot breaks about once (its life is a game year on average)
 check(Math.abs(COOKPOT.life - YEAR) < 1e-9, 'a clay pot lasts a game year on average');

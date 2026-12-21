@@ -11,7 +11,6 @@ import * as M_sim_routes from './routes.ts';
 import { soak } from './hunger.ts';
 import { living, commanded } from './records.ts';
 import * as Skills from './skills.ts';
-import { worked as prospected } from './prospect.ts';
 import { workedTogether } from './relations.ts';
 import { driveHome, driven } from './grazing.ts';
 import * as Lying from './lying.ts';
@@ -371,7 +370,6 @@ function complete(st: State, a: Agent) {
     K = KINDS[j.kind];
   if (j.claims.length > 1) workedTogether(st, j.claims);
   freeHands(st, j, a.id);
-  prospected(st, a.id, tileHere(st, a), j.hours ?? K.hours ?? 0); // a hidden vein near the work may be come on (sim/prospect)
   if (K.done) K.done(st, j, hh, cal(st.t), a.id); // a.id: who finished it (a made piece's grade is its maker's, VB-761)
   if (st.player && st.player.pawn === a.id)
     emit(st, 'yielded', { pawn: a.id, kind: j.kind, farm: j.farm ?? null, good: null, n: 0 });
@@ -420,7 +418,7 @@ function ended(st: State, a: Agent) {
       complete(st, a); // the work's end is the kind's (its `done`, a plot's step finished; VB-1750)
       // a completion that moved its pawn (a farm restored: it founds a household there) released it and set it out
       if (a.job !== j) return;
-    } else prospected(st, a.id, tileHere(st, a), Doing.hoursOf(j, s));
+    }
   }
   settle(st, j);
   if (!ends) j.done = 0; // a task ended keeps its hours done as it is taken down

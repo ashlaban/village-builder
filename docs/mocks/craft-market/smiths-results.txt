@@ -1,0 +1,27 @@
+| arm | villages | households | smiths (yr 40) | top smith's share | best skill | busiest smith's hours | tools kept by a smith | tool cost/hh/yr, yr 1 -> 40 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| walk counted, 1800 h | 6 | 47 | 2.1 | 68% | 1.00 | 250 | 99% | 69.6 -> 30.9 |
+| walk counted, 1800 h | 12 | 95 | 3.4 | 48% | 1.00 | 355 | 99% | 69.5 -> 31.6 |
+| walk counted, 1800 h | 24 | 190 | 6.0 | 29% | 1.00 | 431 | 99% | 69.5 -> 31.9 |
+| walk counted, 1800 h | 48 | 382 | 10.6 | 19% | 1.00 | 547 | 99% | 69.5 -> 32.5 |
+| walk counted, 600 h | 48 | 382 | 11.0 | 18% | 1.00 | 527 | 98% | 69.5 -> 32.5 |
+| walk free, whole district, 600 h | 12 | 95 | 2.0 | 80% | 1.00 | 597 | 100% | 69.5 -> 26.0 |
+| walk free, whole district, 1800 h | 12 | 95 | 1.0 | 100% | 1.00 | 749 | 100% | 69.5 -> 26.1 |
+| walk free, whole district, 600 h | 48 | 382 | 5.5 | 20% | 1.00 | 597 | 100% | 69.5 -> 26.1 |
+| walk free, whole district, 1800 h | 48 | 382 | 2.0 | 60% | 1.00 | 1798 | 100% | 69.5 -> 26.1 |
+| walk free, whole district, 600 h, smithy x3 | 48 | 382 | 4.9 | 21% | 1.00 | 597 | 96% | 69.5 -> 27.6 |
+
+## One district over time (12 villages, seed 3, walk free, 600 h)
+
+| year | smiths | top smith's share | best skill | busiest smith's hours | kept by a smith | tool cost/hh/yr |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 1 | 0% | 0.11 | 20 | 0% | 69.5 |
+| 1 | 2 | 100% | 0.75 | 589 | 33% | 61.9 |
+| 2 | 2 | 67% | 0.93 | 591 | 98% | 36.9 |
+| 3 | 2 | 76% | 0.98 | 596 | 100% | 27.3 |
+| 5 | 2 | 80% | 1.00 | 599 | 100% | 25.7 |
+| 8 | 2 | 80% | 1.00 | 597 | 100% | 25.6 |
+| 12 | 2 | 80% | 1.00 | 597 | 100% | 25.7 |
+| 20 | 2 | 80% | 1.00 | 597 | 100% | 25.9 |
+| 30 | 2 | 80% | 1.00 | 597 | 100% | 26.0 |
+| 39 | 2 | 80% | 1.00 | 597 | 100% | 26.0 |

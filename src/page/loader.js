@@ -58,8 +58,8 @@ function showLanding() {
 }
 // The sea and the overview level of a world, painted before it is swapped in; onP hears the share done.
 async function paintOverview(wd, onP) {
-  const wc = makeCanvas(wd.CW, wd.CH);
-  Bake.bakeWater(wd, paintOf(wd), wc.getContext('2d'));
+  const wc = makeCanvas(wd.CW * Bake.SEA_FINE, wd.CH * Bake.SEA_FINE);
+  Bake.bakeWater(wd, paintOf(wd), wc.getContext('2d'), Bake.SEA_FINE);
   const nx2 = Math.ceil(wd.W / LV[2].size),
     ny2 = Math.ceil(wd.H / LV[2].size),
     over = [];
@@ -87,7 +87,7 @@ async function swapWorld(wd, sim, { wc, over }) {
   sel = -1;
   hoverDirty = true;
   const water = new PIXI.Sprite(texFrom(wc));
-  water.scale.set(wd.STEP);
+  water.scale.set(wd.STEP / Bake.SEA_FINE);
   water.position.set(-wd.STEP / 2, -wd.STEP / 2);
   L.water.addChild(water);
   for (const o of over) {

@@ -194,7 +194,14 @@ function anchorStores(hh) {
 // The goods of the stores the rows above already count (the food's and the fuel's), and the names of the others where the good's own
 // word is not one (page/goodicons draws each it has; the rest the tile's).
 const STORE_COUNTED = new Set(['hay', 'meals', 'flour', 'wood', 'peat', 'rackFish']),
-  STORE_NAMES = { bogOre: 'Bog ore', hide: 'Hides', pot: 'Pots', whetstone: 'Whetstones', poles: 'Fence poles' };
+  STORE_NAMES = {
+    'ore/bog': 'Bog ore',
+    ore: 'Ore',
+    hide: 'Hides',
+    pot: 'Pots',
+    whetstone: 'Whetstones',
+    poles: 'Fence poles',
+  };
 // A good's amount a button (Kim): a tap unfolds what it is now and what it is to become. Now: what is in store, food kind by kind
 // as the outlook counts it (sim/outlook food: the grain above the seed, flour, meals, sheaves, the larder; the rest of its count fresh
 // food in the pot). To come: what the tasks of the plan bring in, season by season, then what is not counted for want of a task of the
@@ -618,7 +625,7 @@ function houseTabs(hh, f, FV, camp, i) {
         ? seg('fields', goodIcon('field'), 'Fields', land, ' u2-afield')
         : `<section class="u2-aseg" data-seg="fields"><h3>${goodIcon('field')}<span>Fields</span></h3>` +
           '<p class="u2-anone">No fields or hay meadows yet</p></section>');
-  const tile = placeList(i, f.village),
+  const tile = placeList(i),
     meadows = (f.meadows || []).length;
   return [
     {

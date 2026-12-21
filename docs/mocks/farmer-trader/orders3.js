@@ -26,8 +26,8 @@ for (let d = 0; d < Math.round((+years * Sim.YEAR) / Sim.DAY); d++) {
     last.set(id, held);
     if (held >= T.target(st, hh, 'iron') - 1e-9) continue;
     D.wants++;
-    D.oreHeld += S.heldOf(hh, 'bogOre');
-    if (S.heldOf(hh, 'bogOre') < I.IRON.ore) D.noOre++;
+    D.oreHeld += S.heldOf(hh, 'ore/bog');
+    if (S.heldOf(hh, 'ore/bog') < I.IRON.ore) D.noOre++;
     else if (S.freeOf(st, hh, 'wood') < I.IRON.wood) D.noWood++;
     else D.could++;
   }

@@ -8,7 +8,8 @@ import { PIGMENTS } from './pigments.ts';
 // coarse cell, and the brush texture; the page keeps one per world (page/chunks paintOf) and recolours a tile where its biome changed
 
 // interface Paint { tr, tg, tb: Float32Array per tile, the tile's colour 0..255 (0 on water); shade: Float32Array per coarse cell, the
-//   hillshade (~1 flat); cdist: Float32Array per coarse cell, the distance to the nearest land tile (map units, 1e9 if none); chex:
+//   hillshade (~1 flat); soft: the same smoothed
+//   over about a tile, for the close levels; cdist: Float32Array per coarse cell, the distance to the nearest land tile (map units, 1e9 if none); chex:
 //   Int32Array per coarse cell, the tile under it; tile: Float32Array 256*256, a tileable noise texture }
 
 // Periodic multi-octave value noise, 0..1, used for brush texture lookups.
@@ -66,6 +67,20 @@ function colour(P: Paint, w: World, i: number) {
   P.tb[i] = (bi.c[2] + (bi.c2[2] - bi.c[2]) * mc) * t;
 }
 
+// `from` smoothed into `to` by two passes of a 1-2-1 kernel each way: close up, a ridge's light turns over about a tile, not on a line.
+function soften(from: Float32Array, to: Float32Array, CW: number, CH: number) {
+  const pass = new Float32Array(from.length);
+  to.set(from);
+  for (let n = 0; n < 2; n++) {
+    for (let k = 0; k < to.length; k++) {
+      const cx = k % CW;
+      pass[k] = (to[cx > 0 ? k - 1 : k] + 2 * to[k] + to[cx < CW - 1 ? k + 1 : k]) / 4;
+    }
+    for (let k = 0; k < to.length; k++)
+      to[k] = (pass[k >= CW ? k - CW : k] + 2 * pass[k] + pass[k + CW < to.length ? k + CW : k]) / 4;
+  }
+}
+
 // The light of the relief on each coarse cell, from the upper left.
 function light(shade: Float32Array, w: World) {
   const { CW, CH, STEP, KS, elev } = w;
@@ -97,12 +112,14 @@ function paint(w: World) {
     tg: new Float32Array(N),
     tb: new Float32Array(N),
     shade: new Float32Array(CN),
+    soft: new Float32Array(CN),
     cdist: new Float32Array(CN),
     chex: new Int32Array(CN),
     tile: makeTile(mulberry32(w.seed ^ 0x9e3779b9), 256, 8, 5),
   };
   for (let i = 0; i < N; i++) colour(P, w, i);
   light(P.shade, w);
+  soften(P.shade, P.soft, CW, CH);
   // smooth distance-to-land field (chamfer) for water depth colour
   const { cdist, chex } = P,
     locC = hexLocator(w),
@@ -146,5 +163,5 @@ function paint(w: World) {
   return P;
 }
 
-export { paint, colour };
+export { paint, colour, soften };
 export type Paint = ReturnType<typeof paint>;

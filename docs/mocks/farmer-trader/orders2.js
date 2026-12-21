@@ -23,7 +23,7 @@ Ev.on('fairPacks', 'probe', (s, d) => {
   const B = P.why = P.why || { bloomery: 0, ore: 0, wood: 0, targetAbove: 0, n: 0 };
   B.n++;
   if (f && VB['sim/facilityrecords'].standing(s, f, 'bloomery')) B.bloomery++;
-  if (VB['sim/stores'].heldOf(hh, 'bogOre') >= 1) B.ore++;
+  if (VB['sim/stores'].heldOf(hh, 'ore/bog') >= 1) B.ore++;
   if (VB['sim/stores'].heldOf(hh, 'wood') >= 4) B.wood++;
   if (T.target(s, hh, 'iron') > held + 0.5) B.targetAbove++;
   P.packs++; P.ordered += n; P.held += held; P.beyond += Math.max(0, held - need);

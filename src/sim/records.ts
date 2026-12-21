@@ -306,7 +306,7 @@ function nameKit(rand: () => number) {
 // until their first put).
 const startGoods = (): Record<string, number> => ({
   ...{ meals: 0, flour: 0, wood: ECON.startWood, hay: 0, peat: 0 },
-  ...{ clay: 0, bogOre: 0, tar: 0, hide: 0, wool: 0, fish: 0 },
+  ...{ clay: 0, tar: 0, hide: 0, wool: 0, fish: 0 },
 });
 function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number[], holder: number) {
   const hh = {
@@ -320,6 +320,7 @@ function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number
     grindstone: null, // the grindstone (VB-743, sim/whetstone)
     quern: null, // the hand quern (VB-009, sim/quern); a household of the scenario's start is given one there
     stone: {}, // the stone heap by rock (VB-332, VB-733; sim/stores)
+    ore: {}, // the ore heap by kind (VB-736; sim/stores)
     ledger: [],
     totals: [],
     unthreshed: [],

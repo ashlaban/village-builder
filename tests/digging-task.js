@@ -18,7 +18,7 @@ const hh = st.households[st.pawns[id].household],
 Sim.advance(st, Sim.DAY);
 let tile = -1;
 for (const [t] of bfs(st.w, f.house, Dig.DIG.reach, () => true).dist)
-  if (Dig.goodOf(st.w, t) && Dig.goodOf(st.w, t) !== 'peat' && K.goalWhy(st, id, 'digging', t) === null) {
+  if (['clay', 'ore/bog'].includes(Dig.goodOf(st.w, t)) && K.goalWhy(st, id, 'digging', t) === null) {
     tile = t;
     break;
   }

@@ -18,7 +18,7 @@ module.exports = function check(st, bad, $) {
           (dugDay[i] > today + 1 ||
             depositFull[i] < depositLeft[i] ||
             depositFull[i] === E.ENDLESS ||
-            (deposit[i] !== E.DEPOSIT.CLAY && deposit[i] !== E.DEPOSIT.BOG_IRON && deposit[i] !== E.DEPOSIT.PEAT))
+            !globalThis.VB['sim/dig'].goodOf(st.w, i))
         )
           off++;
       }

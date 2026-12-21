@@ -107,11 +107,11 @@ MIX[TINT.bare] = {
 MIX[TINT.snow] = {};
 for (let b = B.BEACH; b <= B.ROCKS; b++)
   MIX[TINT.snow][b] = toward(SNOW, b === B.PINE ? 0.62 : b === B.FOREST ? 0.74 : 0.84);
-// The ice: that which bears is white and solid, that which does not is a dark slate with pale streaks; the same on a lake, a river and
+// The ice: that which bears is white and solid, that which does not is a thin blue-grey with pale streaks and cracks; the same on a lake, a river and
 // the sea (principle "Like is shown alike"), and the key says which is which (page/chunks).
-const ICE_RGB = Object.freeze([null, [124, 150, 160], [226, 234, 240]]);
-const ICE_STREAK = Object.freeze([null, [176, 196, 204], [204, 216, 226]]);
-const ICE_CSS = Object.freeze(['', 'rgb(124,150,160)', 'rgb(226,234,240)']);
+const ICE_RGB = Object.freeze([null, [148, 174, 184], [226, 234, 240]]);
+const ICE_STREAK = Object.freeze([null, [206, 220, 226], [204, 216, 226]]);
+const ICE_CSS = Object.freeze(['', 'rgb(148,174,184)', 'rgb(226,234,240)']);
 // The ways under snow: trodden snow, blue-grey at the edge and pressed pale in the middle (paths' LOOK.layers, a layer a width).
 const TRODDEN = Object.freeze([
   [2.3, [null, 'rgba(120,140,160,0.14)', 'rgba(120,140,160,0.20)', 'rgba(120,140,160,0.26)']],

@@ -19,7 +19,7 @@ for (let d = 0; d < Math.round((+years * Sim.YEAR) / Sim.DAY); d++) {
   for (const a of L) {
     if (a.maker === null) continue;
     const o = st.households[a.maker];
-    const k = !o.digAt ? 'unsearched' : o.digAt.bogOre >= 0 ? 'ore' : 'noOre';
+    const k = !o.digAt ? 'unsearched' : o.digAt['ore/bog'] >= 0 ? 'ore' : 'noOre';
     kinds[k]++;
     makers[k].add(o.id);
     makerDays++;

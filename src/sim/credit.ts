@@ -10,6 +10,7 @@ import type { Field, Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as Obligations from './obligations.ts';
 import * as Stores from './stores.ts';
+import * as Yields from './yields.ts';
 import { inForce } from './customs.ts';
 import { avradOf } from './soil.ts';
 import { ownerOf } from './ownership.ts';
@@ -103,6 +104,8 @@ function settle(st: State, seller: Household, buyer: Household, n: number) {
       Stores.put(st, seller, 'grain', paid, { kind: 'sale', from: f.name }, parts);
     else Lying.leave(st, 'leftGrain', paid, f.house, { type: 'household', id: seller.id }, { of: { parts } });
   }
+  Yields.dealt(seller, paid);
+  Yields.dealt(buyer, -paid);
   return { paid, promised: owing(st, seller, buyer, n - paid) };
 }
 // The grain buyer can pay at the door now (settle's grain: what it holds above its floor).

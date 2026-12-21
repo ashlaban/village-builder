@@ -18,8 +18,8 @@ import * as Targets from './targets.ts';
 import { inReach } from './dig.ts';
 // loss they halve in proportion to the store they cover, and the quarter of them that breaks a year
 // Design: design.md, Goods, production and animals (The mill and the loom, the kiln and the quarry); backlog/VB-185.md (slice 6's plan, 11 Nov).
-// Peasant ware is fired in a pit, so there is no facility; clay is dug (sim/dig). Pots are not graded yet (VB-761's grades wait for a
-// graded count in the store: a follow-up); every pot is sound.
+// Peasant ware is fired in a pit, so there is no facility; clay is dug (sim/dig). A cooking pot has its potter's grade and
+// keeps it from hand to hand (VB-2223); a store crock (`pot`) has none.
 
 // @tunable POTS: pots (VB-366; Proposed, slice 6's plan of 11 Nov, for the tuning run). load: pots a firing gives, from a load of clay and
 // one of wood; hours: a firing's work by one hand; want: pots a household fires up to; per: rations of grain in store a pot covers;
@@ -46,11 +46,10 @@ declare module '../types.ts' {
   }
 }
 // @state household.cookpot: the cooking pot in use (VB-2216): {kind ('clay'), grade (0 to 4), end (the game hour it breaks, drawn when it
-//   was put to use), spares (the grades of the spare pots the household fired, newest last; a spare in the store beyond them, bought, is
-//   sound)}, null once its last pot broke with no spare, undefined for a household never yet read (it starts with a sound pot: the start's
-//   and a new household's own). The spares themselves are the store's good `cookpot`. Written only here.
-// @notstock household.cookpot: one durable in use and the grades of the spares; the spares themselves are the store's good `cookpot`
-type CookPot = { kind: 'clay'; grade: number; end: number; spares: number[] };
+//   was put to use)}, null once its last pot broke with no spare, undefined for a household never yet read (it starts with a sound pot: the start's
+//   and a new household's own). The spares are the store's good `cookpot`, by grade (sim/stores, household.cookpots). Written only here.
+// @notstock household.cookpot: one durable in use; the spares are the store's good `cookpot`
+type CookPot = { kind: 'clay'; grade: number; end: number };
 const held = (hh: Household) => Stores.heldOf(hh, 'pot');
 const spares = (hh: Household) => Stores.heldOf(hh, 'cookpot');
 // The life of a pot of grade g put to use now, in game hours: a gamma of COOKPOT.shape about its grade's mean (one draw a pot, the stream
@@ -61,40 +60,26 @@ function lifeOf(st: State, g: number) {
   for (let i = 0; i < COOKPOT.shape; i++) s -= Math.log(1 - rnd(st.rng.breakage));
   return (s * mean) / COOKPOT.shape;
 }
-function useNew(st: State, hh: Household, grade: number) {
-  const sp = hh.cookpot ? hh.cookpot.spares : [];
-  hh.cookpot = { kind: 'clay', grade, end: st.t + lifeOf(st, grade), spares: sp };
+function useNew(st: State, hh: Household, grade: number, from = st.t) {
+  hh.cookpot = { kind: 'clay', grade, end: from + lifeOf(st, grade) };
 }
-// The pot household hh cooks in now, or null (read in closed form: a pot past its end has broken; a spare is put to use in its place,
-// the best the household fired first, else a bought one, sound). A household never read starts with a sound pot.
+// The best spare household hh has is put to use from hour `from`, in the broken pot's place
+function useSpare(st: State, hh: Household, from: number) {
+  const grade = Stores.bestGrade(hh, 'cookpot');
+  Stores.take(st, hh, 'cookpot', 1, { kind: 'breakpots', grade });
+  useNew(st, hh, grade, from);
+}
+// The pot household hh cooks in now, or null (read in closed form: a pot past its end has broken; its best spare is put to use in its
+// place, of the grade its potter made). A household never read starts with a sound pot.
 function potInUse(st: State, hh: Household) {
   if (hh.cookpot === undefined) useNew(st, hh, Workmanship.SOUND);
-  else if (hh.cookpot === null && spares(hh) >= 1) {
-    // a household that cooked improvised has got a pot since (bought, given): it is put to use, sound
-    Stores.take(st, hh, 'cookpot', 1, 'breakpots'); // in place of the pot that broke before it came
-    useNew(st, hh, Workmanship.SOUND);
-  }
-  let p = hh.cookpot;
-  while (p && p.end <= st.t) {
-    const at = p.end;
-    if (spares(hh) < 1) {
-      hh.cookpot = null;
-      VB.count.cookpotsBroken++;
-      return null;
-    }
-    if (p.spares.length > spares(hh)) p.spares.length = spares(hh); // spares that left the store (dealt away) leave their grades
-    Stores.take(st, hh, 'cookpot', 1, 'breakpots');
+  else if (hh.cookpot === null && spares(hh) >= 1) useSpare(st, hh, st.t); // it cooked improvised and has got a pot since
+  while (hh.cookpot && hh.cookpot.end <= st.t) {
     VB.count.cookpotsBroken++;
-    let g = Workmanship.SOUND;
-    if (p.spares.length) {
-      let best = 0;
-      for (let i = 1; i < p.spares.length; i++) if (p.spares[i] > p.spares[best]) best = i;
-      g = p.spares.splice(best, 1)[0];
-    }
-    hh.cookpot = { kind: 'clay', grade: g, end: at + lifeOf(st, g), spares: p.spares };
-    p = hh.cookpot;
+    if (spares(hh) < 1) hh.cookpot = null;
+    else useSpare(st, hh, hh.cookpot.end);
   }
-  return p;
+  return hh.cookpot ?? null;
 }
 VB.counter(
   'cookpotsBroken',
@@ -154,6 +139,8 @@ Rules.contribute({
     return c.n >= 0 ? v : -v;
   },
 });
+// A pot's worth by its grade, against a sound one: as many meals as it lasts (Kim, 21 Dec: the price follows what it saves)
+const worthOfGrade = (g: number) => COOKPOT.grades[g];
 const canFire = (st: State, hh: Household) => Stores.heldOf(hh, 'clay') >= 1 && Stores.freeOf(st, hh, 'wood') >= 1;
 // The part of household hh's grain loss the pots save: POTS.save by the share of its store they cover (POTS.per rations a pot), 0 to POTS.save.
 function saved(st: State, hh: Household) {
@@ -175,8 +162,7 @@ function fired(st: State, hh: Household, by: number | null = null) {
     const g = by === null ? Workmanship.SOUND : Workmanship.draw(st, by, 'pottery');
     if (hh.cookpot === null) useNew(st, hh, g);
     else if (hh.cookpot) {
-      Stores.put(st, hh, 'cookpot', 1, 'fire');
-      hh.cookpot.spares.push(g);
+      Stores.put(st, hh, 'cookpot', 1, { kind: 'fire', grade: g });
     }
   }
   return cook + Stores.put(st, hh, 'pot', POTS.load - cook, 'fire');
@@ -211,7 +197,6 @@ Goods.declareGood({
 Goods.declareGood({
   id: 'cookpot',
   kind: 'cookpot',
-  store: 'goods',
   whole: true,
   class: 'wares',
   unit: 'pot',
@@ -238,12 +223,10 @@ Targets.made({
     let top = 0;
     for (const id of hh.members)
       if (isHand(st, st.pawns[id]))
-        top = Math.max(
-          top,
-          Workmanship.meanAt(Workmanship.skillFor(st, id, 'pottery'), (g) => COOKPOT.grades[g]),
-        );
+        top = Math.max(top, Workmanship.meanAt(Workmanship.skillFor(st, id, 'pottery'), worthOfGrade));
     return top;
   },
+  gradeWorth: worthOfGrade,
 });
 const KINDS: Record<string, JobKind> = {
   fire: kind({
