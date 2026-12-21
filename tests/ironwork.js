@@ -130,7 +130,7 @@ hh.goods.clay = 0;
 VB['sim/stores'].put(st, hh, 'stone/granite', B.stone, 'start');
 check(/clay/.test(M2.why(st, hh, f) || ''), 'beginning it wants the clay free in the stores');
 // --- smelting: at the farm's standing bloomery, needs the ore and the wood, in autumn and winter, while iron is wanted
-hh.ore.bog = IRON.ore;
+hh.ore.bog = I.oreLoads('bog');
 hh.goods.wood = 50;
 check(posted(S, 2).length === 0, 'no bloomery: no smelting');
 const bloomery = Records.seedOn(st, f, 'bloomery');
@@ -146,9 +146,9 @@ check(/has a bloomery/.test(M2.why(st, hh, f) || ''), 'one a farm');
   bloomery.condAt = t;
   check(c < 1 && near(c, 1 - B.wear), `it wears: ${c} a year after it is built`);
 }
-hh.ore.bog = IRON.ore - 1;
+hh.ore.bog = I.oreLoads('bog') - 1;
 check(posted(S, 2).length === 0, 'too little ore: no smelting');
-hh.ore.bog = IRON.ore;
+hh.ore.bog = I.oreLoads('bog');
 check(posted(S, 0).length === 0, 'no smelting in spring');
 const p = posted(S, 2);
 check(
@@ -158,15 +158,15 @@ check(
 const wood0 = hh.goods.wood;
 check(
   I.smelted(st, hh) === 1 && hh.goods.iron === 1 && (hh.ore.bog || 0) === 0 && near(hh.goods.wood, wood0 - IRON.wood),
-  `a bloom from ${IRON.ore} ore and ${IRON.wood} wood`,
+  `a bloom from ${I.oreLoads('bog')} ore and ${IRON.wood} wood`,
 );
 check(
   hh.ledger.some((e) => e.kind === 'smelt' && e.good === 'iron' && e.n === 1) &&
-    hh.ledger.some((e) => e.kind === 'smelt' && e.good === 'ore' && e.n === -IRON.ore),
+    hh.ledger.some((e) => e.kind === 'smelt' && e.good === 'ore' && e.n === -I.oreLoads('bog')),
   'through the ledger',
 );
 check(I.smelted(st, hh) === 0 && hh.goods.iron === 1, 'no ore left: nothing smelted');
-hh.ore.bog = IRON.ore;
+hh.ore.bog = I.oreLoads('bog');
 check(posted(S, 2).length === 0, 'holding its need, the household smelts no more');
 
 // --- mending: in winter, a tenth of a bloom for a tenth of condition above the wooden ceiling, up to whole; in autumn below autumnBelow
@@ -277,18 +277,18 @@ hh.goods.iron = 0;
     h.goods.wood = 80;
     if (Stores.heldOf(h, 'stone') < B.stone) Stores.put(st2, h, 'stone/granite', B.stone, 'start');
   };
-  give(h2, IRON.ore, 0.3);
-  give(h3, IRON.ore, 1);
-  give(h4, IRON.ore - 1, 0.3);
+  give(h2, I.oreLoads('bog'), 0.3);
+  give(h3, I.oreLoads('bog'), 1);
+  give(h4, I.oreLoads('bog') - 1, 0.3);
   const fac = (h) =>
     Records.onFarm(st2, st2.farmsteads[h.farmstead])
       .map((id) => st2.facilities[id])
       .find((x) => x.kind === 'bloomery');
   const begun = (h) => VB['sim/projects'].projectsOf(st2, 'household', h.id).some((x) => x.what === 'bloomery');
   for (let d = 0; d < 20 && !fac(h2); d++) {
-    h2.ore.bog = Math.max(h2.ore.bog || 0, IRON.ore);
+    h2.ore.bog = Math.max(h2.ore.bog || 0, I.oreLoads('bog'));
     h3.tools = 1;
-    h4.ore.bog = Math.min(h4.ore.bog || 0, IRON.ore - 1);
+    h4.ore.bog = Math.min(h4.ore.bog || 0, I.oreLoads('bog') - 1);
     Sim.advance(st2, Sim.DAY);
   }
   // begun, or begun and built within the day (a small making, by hands near at hand)
@@ -302,7 +302,7 @@ hh.goods.iron = 0;
   );
   check(!fac(h4) && !begun(h4), 'short of ore: none begun');
   for (let d = 0; d < 48 && !(fac(h2) && fac(h2).built !== null); d++) {
-    h2.ore.bog = Math.max(h2.ore.bog || 0, IRON.ore);
+    h2.ore.bog = Math.max(h2.ore.bog || 0, I.oreLoads('bog'));
     Sim.advance(st2, Sim.DAY);
   }
   check(fac(h2) && fac(h2).built !== null, `raised by the household's hands: ${fac(h2) && fac(h2).built}`);

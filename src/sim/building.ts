@@ -109,8 +109,7 @@ const wantsStone = (st: State, hh: Household) =>
 // sim/ironwork's own test to begin one), with less stone free than a bloomery takes.
 function bloomStone(st: State, hh: Household) {
   const I = M_sim_ironwork;
-  if (!I.BLOOM.gather || hh.dissolved || hh.farmstead === null || Stores.heldOf(hh, 'ore/bog') < I.IRON.ore)
-    return false;
+  if (!I.BLOOM.gather || hh.dissolved || hh.farmstead === null || I.smeltOre(hh) === null) return false;
   const f = st.farmsteads[hh.farmstead];
   if (f.household !== hh.id || Fac.standing(st, f, 'bloomery') || Projects.underWay(st, hh.id, 'bloomery'))
     return false;

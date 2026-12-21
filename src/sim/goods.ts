@@ -199,7 +199,7 @@ const STONE = Object.freeze({
   soapstone: Object.freeze({ grit: 0 }),
 });
 // @tunable ORE: the ores' richness, metal a load (design.md, The metals and the stones; VB-736, Proposed): bog ore 4 loads a bloom of iron
-// (sim/ironwork IRON.ore), rock iron ore 3; copper, tin and lead-silver ore 4 loads a bar at the furnace (VB-738). Kinds by world/geology's
+// (sim/ironwork oreLoads), rock iron ore 3; copper, tin and lead-silver ore 4 loads a bar at the furnace (VB-738). Kinds by world/geology's
 // deposits; gold is dug as metal (VB-741).
 const ORE = Object.freeze({
   bog: Object.freeze({ richness: 1 / 4 }),
