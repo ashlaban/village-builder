@@ -119,6 +119,7 @@ type Place = {
   age?: number;
   servant?: boolean;
   people?: HandPerson[]; // a farm's household set out person by person (sim/people listedHousehold)
+  of?: number; // a field's or meadow's farm, by its house: painted for it in the editor, however far
   way?: number[];
   stage?: number;
 };
@@ -334,9 +335,9 @@ function seedPopulous(w: World, seedNum: number, testbed = false) {
 // {farm: tile, fill}, a house on that very tile (sim/byhand, farmAt) with a family as in Populous Villages, or by `fill` a 'couple',
 // or no one, an 'empty' farm or a 'ruin', or with `people`, its household set out person by person; {green: tile}, a green and well
 // for a village without (greenAt); {pawn: tile, sex, age, servant}, one more of the house on that tile (sim/people, handHouseholds);
-// {field: tile} and {meadow: tile}, of the farm nearest (fieldAt; sim/meadows, meadowAt); or {way: tiles, stage}, a worn way
-// (sim/paths, layWay). Villages and farms are laid first, in their order, then the greens, the fields, the people, the meadows and
-// the ways. Where a place finds no room the error's `place` is its index.
+// {field: tile} and {meadow: tile}, of the farm nearest, or of the farm whose house is `of` (fieldAt; sim/meadows, meadowAt); or
+// {way: tiles, stage}, a worn way (sim/paths, layWay). Villages and farms are laid first, in their order, then the greens, the
+// fields, the people, the meadows and the ways. Where a place finds no room the error's `place` is its index.
 // Each place of `list` that names `key`, given to fn with its value: one fn refuses (no room) is no(its index).
 function eachPlace<K extends keyof Place>(
   list: Place[],
@@ -422,7 +423,7 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
   });
   if (!gen.farmsteads.length) throw new Error('Nothing is placed to live in');
   each('green', (t) => ByHand.greenAt(w, gen, t));
-  each('field', (t) => ByHand.fieldAt(w, gen, t));
+  each('field', (t, p) => ByHand.fieldAt(w, gen, t, p.of ?? -1));
   const pawns = list
     .map((p, k: number) =>
       p.pawn === undefined
@@ -455,7 +456,7 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
   const { used, farmsteads, villages } = gen.finish();
   const R = kitOf(rand);
   const st = makeState(w, S, R, people(R, farmsteads), farmsteads, villages, used, 'manual');
-  handNewcomers(st, R, seedNum, () => each('meadow', (m) => meadowAt(st, m)));
+  handNewcomers(st, R, seedNum, () => each('meadow', (m, p) => meadowAt(st, m, undefined, p.of ?? -1)));
   each('way', (way, p) => layWay(w, way, p.stage || 3) > 0);
   return st;
 }

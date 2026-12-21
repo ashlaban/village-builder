@@ -124,6 +124,7 @@ const ED_NO_ROOM = {
   ruin: 'A house cannot stand there, or finds no fields about it.',
   way: 'No road can run there.',
   route: 'No way on foot was found between the two.',
+  move: 'It cannot stand there: it takes land with nothing on it, and a house needs room for its yard.',
 };
 const edTintG = new PIXI.Graphics(); // the farms' tints (edFarmTints), under the roads
 L.hover.addChild(edTintG);
@@ -191,6 +192,7 @@ async function edPlaceAt(sx, sy, first) {
     t = loc(x, y, [0, 0]),
     n = edit.places.length,
     steps = VB['sim/hex'].hexSteps;
+  if (edPaintKind()) return edPaintAt(t, first); // fields or meadows painted for one farm (edPaint below)
   if (edDragGhost(x, y, t, first)) return;
   if (first === true) edBegin(); // a person placed or a place taken away is one step to undo (page/editor); a ghost's is edGhostLay's
   if (edPlace === 'way') {
@@ -457,6 +459,13 @@ function edSettleEcho() {
       remove:
         'Press on a village\u2019s green, or on a house, field, meadow or road you placed. On a house, those added to it go first.',
     }[edPlace] || 'Drag the map to move it. Choose what to place.';
+  if (edPaintKind()) {
+    const f = edFarmOn(edPaintOf),
+      what = edPaintKind() === 'field' ? 'Fields' : 'Meadows';
+    $('edPlaceName').textContent = `${what} of ${f ? f.name : 'the farm'}`;
+    $('edPlaceNote').textContent =
+      `Drag over the land to give the farm ${what.toLowerCase()}; a drag begun on one of its own takes them away.`;
+  }
   if (edGhost) {
     const n = edGhost.cleared.size,
       wood = n ? `, ${n} wooded ${n === 1 ? 'tile' : 'tiles'} cleared first` : '';
@@ -610,7 +619,11 @@ function edHouseBody(i) {
   return (
     `<section class="u2-aseg ed-house" data-seg="household"><h3>${ICON.people}<span>Household</span></h3>` +
     `<div class="ed-hfills">${presets}</div><ul class="ed-hlist">${rows}</ul>` +
-    `<button type="button" class="ed-hadd" data-edhh="add" data-tile="${i}">${actIcon('me')}<span>Add a person</span></button></section>`
+    `<button type="button" class="ed-hadd" data-edhh="add" data-tile="${i}">${actIcon('me')}<span>Add a person</span></button>` +
+    `<h3>${actIcon('sow')}<span>Land</span></h3><div class="ed-hpaint">` +
+    `<button type="button" data-edhh="paint" data-kind="field" data-tile="${i}">${actIcon('sow')}<span>Paint fields</span></button>` +
+    `<button type="button" data-edhh="paint" data-kind="meadow" data-tile="${i}">${actIcon('hay')}<span>Paint meadows</span></button>` +
+    `</div></section>`
   );
 }
 // A change to house i's household (op: the list, changed in place, or a fill), as one step to undo.
@@ -660,6 +673,7 @@ document.addEventListener('click', (e) => {
     i = Number(row instanceof HTMLElement ? row.dataset.tile : b.dataset.tile),
     j = row instanceof HTMLElement ? Number(row.dataset.j) : -1,
     d = b.dataset.edhh;
+  if (d === 'paint') return edPaintFor(i, b.dataset.kind === 'meadow' ? 'meadow' : 'field');
   const op =
     d === 'fill'
       ? b.dataset.fill
@@ -689,8 +703,9 @@ document.addEventListener('change', (e) => {
 });
 // An act of the ring done: one step to undo, the land laid anew.
 async function edActDo(d) {
-  if (!edit || edit.busy || d.edact !== 'take') return;
+  if (!edit || edit.busy) return;
   const i = Number(d.tile);
+  if (d.edact !== 'take') return;
   if (edit.scenario) {
     edUnscenario(); // the scenario's land becomes what is placed, to change
     await edRelay();
@@ -714,3 +729,167 @@ document.addEventListener('click', (e) => {
   e.stopPropagation();
   edActDo(b.dataset).then(() => u2Marks(edInfoMarks()));
 });
+
+// ---- fields and meadows painted for one farm (Kim, 20 Dec 2026: B step 3) ----
+// Paint fields, or Paint meadows, in a house's panel takes up a brush for that farm: a drag over the land gives it a field (or a hay
+// meadow) on each tile passed that is land and free, however far from the house; a drag begun on one of its own takes them away.
+// The stroke is drawn as it goes and laid when the pointer lifts, as one step to undo. The farms' colours show whose land is whose.
+let edPaintOf = -1; // the house of the farm painted for
+function edPaintKind() {
+  return edPlace === 'paintfield' ? 'field' : edPlace === 'paintmeadow' ? 'meadow' : null;
+}
+let edPaintStroke = null; // { erase, tiles: Set } while a drag is under way
+const edPaintG = new PIXI.Graphics();
+L.hover.addChild(edPaintG);
+function edPaintFor(i, kind) {
+  edInfo = -1;
+  selectionPinned = false;
+  edPaintOf = i;
+  edOpenTool('settle');
+  edPlace = kind === 'meadow' ? 'paintmeadow' : 'paintfield';
+  edGhostDrop();
+  edFold = true; // the panel folds to its head, the map free to paint on
+  edHoldBrush();
+  edSettleEcho();
+}
+// The place painted on tile t for the farm, if any (its index in what is placed).
+const edPaintedAt = (t, kind) =>
+  edit.places.findIndex((p) => p[kind] === t && (p.of === edPaintOf || p.of === undefined));
+async function edPaintAt(t, first) {
+  const kind = edPaintKind(),
+    wd = edit.wd;
+  if (first === true) {
+    const f = edFarmOn(edPaintOf),
+      own = f && f[kind === 'field' ? 'fields' : 'meadows'].some((x) => x.tile === t);
+    edPaintStroke = { erase: !!own, tiles: new Set() };
+  }
+  if (!edPaintStroke) return;
+  const sim = edit.sim;
+  if (t >= 0 && first !== null && !wd.water[t] && !wd.river[t]) {
+    // a tile taken (a house, another's field or meadow, a green) is left as it is: one thing to a tile
+    const taken = sim && sim.used.has(t),
+      mine = (() => {
+        const f = edFarmOn(edPaintOf);
+        return !!f && f[kind === 'field' ? 'fields' : 'meadows'].some((x) => x.tile === t);
+      })();
+    if (edPaintStroke.erase ? mine : !taken) edPaintStroke.tiles.add(t);
+  }
+  edPaintG.clear();
+  for (const k of edPaintStroke.tiles)
+    edPaintG
+      .poly(hexPoly(k, 0.9))
+      .fill({ color: edPaintStroke.erase ? 0x6a4a3a : kind === 'field' ? 0xf0d890 : 0xc8e6a0, alpha: 0.6 })
+      .stroke({ width: 2, color: 0xfff4e2, alpha: 0.9 });
+  if (first !== null) return;
+  const stroke = edPaintStroke;
+  edPaintStroke = null;
+  edPaintG.clear();
+  if (!stroke.tiles.size) return;
+  edBegin();
+  if (stroke.erase)
+    edit.places = edit.places.filter((p) => !(stroke.tiles.has(p[kind]) && edPaintedAt(p[kind], kind) >= 0));
+  else for (const k of stroke.tiles) if (edPaintedAt(k, kind) < 0) edit.places.push({ [kind]: k, of: edPaintOf });
+  await edRelay();
+  edCommit();
+}
+
+// ---- a house, a field, a meadow or a green moved (Kim, 21 Dec 2026: B step 4, "just drag the feature") ----
+// With no tool held, a press on a house, a field, a meadow or a green and a drag lifts it: the hex under the pointer is marked as it
+// goes, and where the pointer lifts it is laid, as one step to undo. A press that does not move is a tap, and opens the tile's panel; a
+// drag begun anywhere else moves the map. Only the hard rules hold a move back (Kim): not on water, one thing to a tile. A house moved
+// leaves its fields and meadows where they lie (Kim: "in place"), still its own, and its people go with it. A field or meadow moved
+// stays its farm's, however far it is carried. What finds no room is put back as it was, and the panel says so.
+let edMoveFrom = -1; // the tile lifted, while a drag of it is under way
+const edMoveG = new PIXI.Graphics();
+L.hover.addChild(edMoveG);
+// page/input's mapGrab: the editor's drag for what stands under the pointer, or null where nothing there can be moved
+mapGrab = (sx, sy) => {
+  if (!editorOpen() || mapBrush || !edit || edit.busy || !edit.wd || w !== edit.wd) return null;
+  const t = loc(...toWorld(sx, sy), [0, 0]),
+    what = t >= 0 ? edWhatAt(t) : null;
+  if (!what || what === 'way') return null;
+  edMoveFrom = t;
+  return edMoveDrag;
+};
+// Whether what is lifted may go to tile t by the hard rules: land, and nothing standing there.
+const edMoveFree = (t) =>
+  t >= 0 && t !== edMoveFrom && !edit.wd.water[t] && !(edit.sim && edit.sim.used.has(t)) && !edWhatAt(t);
+// the tile lifted, ringed, and the tile under the pointer: pale where it may go, dark where it may not
+function edMoveDraw(t) {
+  edMoveG.clear();
+  if (edMoveFrom < 0) return;
+  edMoveG.poly(hexPoly(edMoveFrom, 0.94)).stroke({ width: 4, color: 0xfff4e2, alpha: 0.95 });
+  if (t >= 0 && t !== edMoveFrom)
+    edMoveG
+      .poly(hexPoly(t, 0.9))
+      .fill({ color: edMoveFree(t) ? 0xfff4e2 : 0x6a4a3a, alpha: 0.55 })
+      .stroke({ width: 2.5, color: 0xfff4e2, alpha: 0.9 });
+}
+// The drag (first: true at the press, false as it moves, null where it lifts, 'cancel' for a tap or a second finger).
+async function edMoveDrag(sx, sy, first) {
+  const t = loc(...toWorld(sx, sy), [0, 0]),
+    from = edMoveFrom;
+  if (first === 'cancel') {
+    edMoveFrom = -1;
+    return edMoveDraw(-1);
+  }
+  edMoveDraw(first === true ? -1 : t);
+  if (first !== null) return;
+  edMoveFrom = -1;
+  edMoveDraw(-1);
+  if (t === from || t < 0) return;
+  edMoveFrom = from; // for the rule's check
+  const free = edMoveFree(t);
+  edMoveFrom = -1;
+  if (!free) return edNoRoom('move');
+  const open = edInfo === from;
+  if ((await edMoveTo(from, t)) && open)
+    edInfo = t; // a panel open on what moved goes with it
+  else if (edInfo === from) edInfo = -1;
+  u2Marks(edInfoMarks());
+}
+// The place standing on tile a moved to tile b, as one step to undo; false if it found no room there (and nothing changed).
+async function edMoveTo(a, b) {
+  if (edit.scenario) {
+    edUnscenario(); // the scenario's land becomes what is placed, to change
+    await edRelay();
+  }
+  const k = edPlaceOn(a),
+    what = edWhatAt(a);
+  if (k < 0 || !what || what === 'way') return false;
+  edBegin();
+  const was = structuredClone(edit.places),
+    p = edit.places[k],
+    sim = edit.sim;
+  if (what === 'house') {
+    const f = edFarmOn(a),
+      mine = new Set(f ? [...f.fields, ...f.meadows].map((x) => x.tile) : []);
+    for (const q of edit.places) {
+      // its fields and meadows kept its own where they lie, and its people with it
+      if ((q.field !== undefined && mine.has(q.field)) || (q.meadow !== undefined && mine.has(q.meadow))) q.of = b;
+      else if (q.of === a) q.of = b;
+      if (q.pawn === a) q.pawn = b;
+    }
+    p.farm = b;
+  } else if (what === 'green') p.green = b;
+  else {
+    // a field or a meadow: its farm named, so it stays that farm's wherever it lies
+    const f = sim
+      ? sim.farmsteads.find((g) => g[what === 'field' ? 'fields' : 'meadows'].some((x) => x.tile === a))
+      : null;
+    if (p.of === undefined && f) p.of = f.house;
+    p[what] = b;
+  }
+  const n = edit.places.length;
+  await edRelay();
+  if (edit.places.length < n || edWhatAt(b) !== what) {
+    edit.places = was; // it found no room: all put back as it was
+    await edRelay();
+    edBefore = null;
+    edNoRoom('move');
+    return false;
+  }
+  edCommit();
+  edNoRoom(null);
+  return true;
+}

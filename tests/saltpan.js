@@ -3,7 +3,7 @@
 // wood a tree of the spring's tile or a neighbour's, the salt carried home into the household's store through the ledger (reason
 // 'saltboil'); a household with animals keeps a boiling's worth by default (its head's target); the spring does not run out. The salting
 // (sim/byre) takes HERD.saltPerRation a ration of meat; the meat it has no salt for is smoked and keeps worse (HERD.smokeLoss).
-// Populous at seed 5 (7 before the seed's wind blew from the south-west to west, 21 Dec 2026: no spring in reach there; 3 before the one drainage and the crops' warmth came together, 19 Dec 2026; 9 before crops answered the summers' warmth, 19 Dec 2026; 8 before the grass of sim/grazing shifted the draws: the household by the spring had no herd) on the small island of
+// Populous at seed 7 (3 before the one drainage and the crops' warmth came together, 19 Dec 2026; 9 before crops answered the summers' warmth, 19 Dec 2026; 8 before the grass of sim/grazing shifted the draws: the household by the spring had no herd) on the small island of
 // tests/lib/probe.js, a spring laid by hand beside a household's house.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -28,7 +28,7 @@ const check = (ok, m) => {
 };
 const { SALT } = S,
   { DEPOSIT, ENDLESS } = VB['world/geology'],
-  SEED = 5;
+  SEED = 5; // 7 until rivers laid silt (20 Dec 2026)
 
 // --- the kind, the good and the food
 const K = KINDS.boilsalt;

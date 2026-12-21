@@ -6510,6 +6510,13 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   width: 100%;
   margin-top: 6px;
 }
+.ed-house .ed-hpaint {
+  display: flex;
+  gap: 6px;
+}
+.ed-house .ed-hpaint button {
+  flex: 1 1 0;
+}
 /* the Projects plan mode (page/ui2proj; Kim, 18 Dec): a year from this season, a row a project with its steps in their windows, each
    hand's load a day under them; a clash or a late step red with a "!", the days spare before the tightest window as a chip */
 .u2-proj {
