@@ -198,7 +198,18 @@ const STONE = Object.freeze({
   marble: Object.freeze({ grit: 0 }),
   soapstone: Object.freeze({ grit: 0 }),
 });
-const PROPERTIES: Record<string, KindTable> = Object.freeze({ stone: STONE }); // a material's table of kinds; metal, clay, ore and amber join with their goods
+// @tunable ORE: the ores' richness, metal a load (design.md, The metals and the stones; VB-736, Proposed): bog ore 4 loads a bloom of iron
+// (sim/ironwork IRON.ore), rock iron ore 3; copper, tin and lead-silver ore 4 loads a bar at the furnace (VB-738). Kinds by world/geology's
+// deposits; gold is dug as metal (VB-741).
+const ORE = Object.freeze({
+  bog: Object.freeze({ richness: 1 / 4 }),
+  iron: Object.freeze({ richness: 1 / 3 }),
+  copper: Object.freeze({ richness: 1 / 4 }),
+  tin: Object.freeze({ richness: 1 / 4 }),
+  leadSilver: Object.freeze({ richness: 1 / 4 }),
+});
+// a material's table of kinds; metal, clay and amber join with their goods
+const PROPERTIES: Record<string, KindTable> = Object.freeze({ stone: STONE, ore: ORE });
 const ROWS: Record<string, Record<string, KindRow>> = {}; // good -> {kind -> its frozen row}; filled at load, never saved
 Rules.afterLoad('sim/goods', 0, () => Rules.byName(ROWS)); // in the order of the names, never the load order (VB-2123)
 const NO_KINDS = Object.freeze([]);
@@ -326,8 +337,9 @@ const kindIn = (id: string) => {
   const i = id.indexOf('/');
   return i > 0 && ROWS[id.slice(0, i)] ? id.slice(i + 1) : null;
 };
+// A good by name; a good's kind ('stone/granite', 'ore/bog') is its good.
 function goodOf(id: string): Good {
-  const g = GOODS.get(id);
+  const g = GOODS.get(id) ?? (kindIn(id) !== null ? GOODS.get(id.slice(0, id.indexOf('/'))) : undefined);
   if (!g) throw new Error('stores: unknown good ' + id);
   return g;
 }
@@ -475,6 +487,21 @@ declareGood({
   material: 'stone',
   kinds: Object.keys(STONE),
 });
+// A load of ore by its kind (VB-736): bog ore dug in the marsh (VB-359), rock ore from a found vein; kept in the household's ore heap
+// (sim/stores), not dealt at the fair (ore is heavy: it is smelted near the mine and the metal travels). Its richness is metal a load.
+declareGood({
+  id: 'ore',
+  kind: 'ore',
+  unit: 'load',
+  quantum: 1,
+  lump: 'load',
+  rations: 0,
+  perish: null,
+  keeping: false,
+  material: 'ore',
+  kinds: Object.keys(ORE),
+  reads: ['richness'],
+});
 // Timber and firewood (Kim, 11 Dec 2026: "make timber a thing that can be traded", "make firewood tradeable as well, this matters for
 // the town later"): counted in the pile's units (sim/wood: a tree gives ECON.woodPerTrip, 3, a back load of TRAVEL.load), changing hands a
 // back load at a time; 'wood' is the woodpile's firewood (sim/stores). Sold at home or where it was felled, not carried to the fair.
@@ -522,7 +549,6 @@ held('peat', 'load'); // the peat stack (VB-367)
 held('shoes', 'pair', { store: 'goods', estate: false }); // moved with their wearers (VB-1620, sim/leather), each walker carrying its share
 held('wool', 'fleece', { store: 'goods' }); // VB-362, sim/textile: spun a quarter fleece (a hank) at a time
 held('clay', 'load', { store: 'goods', whole: true }); // dug loads, taken by the smelting
-held('bogOre', 'load', { store: 'goods', whole: true });
 held('poles', 'pole', { store: 'goods', whole: true }); // fence poles cut in winter, used by the fence's mending (VB-121)
 held('rackFish', 'ration', { store: 'goods' }); // the catch waiting by the drying rack (VB-300)
 export type WorthCtx = { good: Good | null; grade?: number | null };

@@ -613,7 +613,7 @@ function placeLand(i) {
 // loads left (∞ for a source that does not run out; a hidden ore only once village v knows it, sim/prospect), the wild food of a wood
 // or heath and the fish of a water as the rations still to be had (each its module's own stock today).
 const STONES_LOAD = 25; // stones a load, as clearing and picking load them (sim/newground, sim/building)
-const DEPOSIT_ICON = { clay: 'clay', bogIron: 'bogOre', peat: 'peat', salt: 'salt', flint: 'stone' };
+const DEPOSIT_ICON = { clay: 'clay', bogIron: 'ore/bog', peat: 'peat', salt: 'salt', flint: 'stone' };
 const madeOfRock = (rock) =>
   [...VB['sim/goods'].GOODS.values()].filter(
     (g) => g.material === 'stone' && g.id !== 'stone' && (g.kinds || []).includes(rock),

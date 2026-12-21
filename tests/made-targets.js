@@ -35,12 +35,12 @@ assert.deepStrictEqual(
   goods,
   [
     'ale',
-    'bogOre',
     'butter',
     'clay',
     'dried fish',
     'grindstone',
     'iron',
+    'ore/bog',
     'peat',
     'quern',
     'salt',
@@ -53,7 +53,7 @@ assert.deepStrictEqual(
 );
 // the default: the household's need, as its rule sets it
 assert.deepStrictEqual(
-  [G.clay, G.bogOre, G.ale, G.quern, G['dried fish'], G.tar, G.butter, G['salt meat'], G.peat, G.salt, G.iron],
+  [G.clay, G['ore/bog'], G.ale, G.quern, G['dried fish'], G.tar, G.butter, G['salt meat'], G.peat, G.salt, G.iron],
   [
     Dig.DIG.stock,
     Dig.DIG.stock,

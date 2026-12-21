@@ -133,7 +133,7 @@ VB.reviewStage({
   run: (st: State, d) => {
     if (d.plan.holder.type !== 'household') return;
     const hh = st.households[d.plan.holder.id];
-    if (hh.dissolved || hh.farmstead === null || hh.holder === null || Stores.heldOf(hh, 'bogOre') < IRON.ore) return;
+    if (hh.dissolved || hh.farmstead === null || hh.holder === null || Stores.heldOf(hh, 'ore/bog') < IRON.ore) return;
     const f = st.farmsteads[hh.farmstead];
     if (f.household !== hh.id || !ironWanted(st, hh) || !Projects.mayBegin(st, hh, 'bloomery') || bloomWhy(st, hh, f))
       return;
@@ -200,7 +200,7 @@ function bloomWorth(st: State, hh: Household) {
 // Whether iron pays household hh: a bloom is worth more to it than it costs, the hours of a smelting where it has ore of its own to
 // dig (held, or in its digging ground as last searched), else custom's worth of a bloom, the opening ask at a door and at the fair.
 function ironPays(st: State, hh: Household) {
-  const own = Stores.heldOf(hh, 'bogOre') > 0 || (hh.digAt !== undefined && hh.digAt.bogOre >= 0),
+  const own = Stores.heldOf(hh, 'ore/bog') > 0 || (hh.digAt !== undefined && hh.digAt['ore/bog'] >= 0),
     cost = own ? IRON.hours * landRate() : Norms.norm('worth', 'iron');
   return bloomWorth(st, hh) >= cost;
 }
@@ -221,7 +221,7 @@ Targets.made({
   whole: false,
   need: (st: State, hh: Household) => ironNeed(st, hh),
   most: (st: State, hh: Household, f: Farmstead, spare: number) =>
-    !hh.digAt || !f || hh.digAt.house !== f.house || hh.digAt.bogOre >= 0 ? Math.floor(spare / IRON.hours) : 0,
+    !hh.digAt || !f || hh.digAt.house !== f.house || hh.digAt['ore/bog'] >= 0 ? Math.floor(spare / IRON.hours) : 0,
   held: (st: State, hh: Household) => ironOf(hh),
 });
 // Iron as a good of the fair (design.md, Quanta and worth: a bloom at the culture's worth, VB-364's 30 rations; it keeps, and every
@@ -252,11 +252,11 @@ Rules.contribute({
 });
 // Ore and free firewood (the pile less what a project holds back, sim/stores freeOf) enough for a smelting.
 const canSmelt = (st: State, hh: Household) =>
-  Stores.heldOf(hh, 'bogOre') >= IRON.ore && Stores.freeOf(st, hh, 'wood') >= IRON.wood;
+  Stores.heldOf(hh, 'ore/bog') >= IRON.ore && Stores.freeOf(st, hh, 'wood') >= IRON.wood;
 // A smelting finished: the ore and the wood are taken and a bloom put in the store; none if either was used meanwhile.
 function smelted(st: State, hh: Household) {
   if (!canSmelt(st, hh)) return 0;
-  Stores.take(st, hh, 'bogOre', IRON.ore, 'smelt');
+  Stores.take(st, hh, 'ore/bog', IRON.ore, 'smelt');
   Stores.take(st, hh, 'wood', IRON.wood, 'smelt');
   return Stores.put(st, hh, 'iron', 1, 'smelt');
 }

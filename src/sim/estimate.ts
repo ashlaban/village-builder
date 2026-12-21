@@ -442,7 +442,7 @@ function missed(st: State, d: EventData['windowMissed']) {
 const PER: Record<string, (st: State) => { kind: string; hours: number }> = {
   ale: () => ({ kind: 'brew', hours: KINDS.brew.hours }),
   clay: () => ({ kind: 'dig', hours: KINDS.dig.hours }),
-  bogOre: () => ({ kind: 'dig', hours: KINDS.dig.hours }),
+  'ore/bog': () => ({ kind: 'dig', hours: KINDS.dig.hours }),
   peat: (st: State) => ({ kind: 'dig', hours: KINDS.dig.hours / st.ECON.woodPerTrip }),
   salt: () => ({ kind: 'boilsalt', hours: KINDS.boilsalt.hours / 10 }),
   iron: () => ({ kind: 'smelt', hours: KINDS.smelt.hours }),

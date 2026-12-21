@@ -32,7 +32,7 @@ export interface DigAt {
   house: number;
   year: number;
   clay: number;
-  bogOre: number;
+  'ore/bog': number;
   peat: number;
   far: boolean;
 }
@@ -43,7 +43,7 @@ export interface DigAt {
 // done in the household's slack.
 const DIG = { hours: 3, reach: 12, stock: 4, regrow: 1, urgency: 0.5 };
 // The goods dug, by deposit: the household's store (sim/stores: goods by name, peat its own field) and the ledger's good.
-const GOODS = { [DEPOSIT.CLAY]: 'clay', [DEPOSIT.BOG_IRON]: 'bogOre', [DEPOSIT.PEAT]: 'peat' } as const;
+const GOODS = { [DEPOSIT.CLAY]: 'clay', [DEPOSIT.BOG_IRON]: 'ore/bog', [DEPOSIT.PEAT]: 'peat' } as const;
 type Good = (typeof GOODS)[keyof typeof GOODS];
 const DUG = Object.values(GOODS); // peat last
 const dugGood = (g: string | undefined): g is Good => DUG.some((d) => d === g);
@@ -129,13 +129,20 @@ VB.counter(
   'digGround',
   'Tiles within reach of a house searched for its digging ground, when its want opens, at most once a year (sim/dig; VB-359)',
 );
-// @state household.digAt: {house, year, clay, bogOre} or undefined: the household's digging ground, searched from its house in the game
+// @state household.digAt: {house, year, clay, 'ore/bog', peat, far} or undefined: the household's digging ground, searched from its house in the game
 //   year named, for each good the nearest tile it may dig within DIG.reach walking steps (-1 with none). Searched when the want opens and
 //   kept (rule 4): again only for a new house, a new year with a good not found, or a tile no longer to be dug.
 function search(st: State, hh: Household, f: Farmstead): DigAt {
   const w = st.w,
     { dist } = bfs(w, f.house, DIG.reach, (j: number) => passable(w, j)),
-    at: DigAt = { house: f.house, year: Math.floor(today(st) / YEAR_DAYS), clay: -1, bogOre: -1, peat: -1, far: false };
+    at: DigAt = {
+      house: f.house,
+      year: Math.floor(today(st) / YEAR_DAYS),
+      clay: -1,
+      'ore/bog': -1,
+      peat: -1,
+      far: false,
+    };
   VB.count.digGround += dist.size;
   // the village's wood is far when none of it lies within PEAT.far steps of the house (VB-367)
   const wood = st.villages[f.village].wood || [];

@@ -23,6 +23,12 @@ const WORTH: Readonly<Record<string, number>> = Object.freeze({
   'cattle/steer': 20,
   sheep: 6,
   hide: 6, // a roe deer's hide, leather for shoes and harness (VB-424)
+  // a load of ore by its kind (VB-736; Proposed): the digging's hours at the land rate, rock ore with its fire-setting wood; not traded
+  'ore/bog': 3,
+  'ore/iron': 4.5,
+  'ore/copper': 4.5,
+  'ore/tin': 4.5,
+  'ore/leadSilver': 4.5,
   iron: 30, // a bloom smelted from bog ore (VB-701; VB-364's Proposed worth): it mends a farm's tools whole
   salt: 20, // a sack of 10 measures, boiled at a spring (VB-700; Proposed): it salts 100 rations of meat, which then keep a year
   pot: 3, // a peasant pot fired in a pit (VB-366; Proposed, slice 6's plan)
