@@ -14,6 +14,7 @@ import { hasTeam } from './herds.ts';
 import * as Stores from './stores.ts';
 import { target } from './targets.ts';
 import * as Pot from './pot.ts';
+import * as Pottery from './pottery.ts';
 import * as M_sim_thirst from './thirst.ts';
 import { dailyNeed, floorOf, spareDays, spareUrgency } from './hunger.ts';
 import * as Carts from './carts.ts';
@@ -233,8 +234,15 @@ const KINDS: Record<string, JobKind> = {
       window: { from: AFTERNOON },
       // from 14:00 to the end of work, while the household is short of meals and has grain or fresh food to cook (cookWanted)
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+        // with no cooking pot, improvised: the longer (sim/pottery COOKPOT, VB-2216)
         if (c.hour >= AFTERNOON && c.hour < WORK[1] && cookWanted(st, hh, c))
-          post(`cook:h${hh.id}:${c.day}`, f.house, { farm: f, day: c.day });
+          post(
+            `cook:h${hh.id}:${c.day}`,
+            f.house,
+            Pottery.improvised(st, hh)
+              ? { farm: f, day: c.day, hours: COOK_HOURS * Pottery.COOKPOT.hours }
+              : { farm: f, day: c.day },
+          );
       },
     },
     value: {
@@ -253,7 +261,7 @@ const KINDS: Record<string, JobKind> = {
     ends: {
       // the meals still missing for the coming day, cooked in the pot: fresh food, dried fish in winter, grain, the seed it would eat (sim/pot)
       done: (st: State, j, hh: Household, c: Cal) => {
-        Pot.cookMeal(st, hh, dailyNeed(st, hh));
+        Pot.cookMeal(st, hh, dailyNeed(st, hh), Pottery.improvised(st, hh) ? Pottery.COOKPOT.waste : 0);
         hh.cookDay = j.day ?? c.day;
       },
     },

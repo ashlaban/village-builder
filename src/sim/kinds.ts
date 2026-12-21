@@ -218,6 +218,7 @@ const THINGS: Record<string, { name: string; good?: string; food?: string }> = {
   stone: { name: 'stone' },
   clay: { name: 'clay' },
   pots: { name: 'pots', good: 'pot' },
+  cookpot: { name: 'cooking pots', good: 'cookpot' },
   peat: { name: 'peat' },
   ore: { name: 'bog iron ore' },
   iron: { name: 'iron', good: 'iron' },
