@@ -264,34 +264,38 @@ function finishMeadow(st: State, f: Farmstead, hh: Household, plan: ProjectPlan)
 // A hay meadow on this very tile, placed by hand (the archipelago editor) on a run just seeded: of the live household whose house is
 // nearest within HAND_REACH steps, with fewer than MAX meadows. False where the tile cannot be a meadow (as for chooseMeadow) or no such
 // farm is near enough.
-function meadowAt(st: State, tile: number, built = builtTiles(st), of = -1) {
+// bend (the editor; Kim, 20 Dec 2026: the hard rules only "not on water" and "one thing per tile", the rest warnings): any land not
+// taken, of the nearest live household however far and however many meadows it has.
+function meadowAt(st: State, tile: number, built = builtTiles(st), of = -1, bend = false) {
   const w = st.w;
+  if (bend && (w.river[tile] || w.water[tile] || st.used.has(tile) || built.has(tile))) return false;
   if (of >= 0) {
     // painted for the farm whose house is `of` (the editor; Kim, 20 Dec 2026: few hard limits): its meadow however far, on meadow
     // ground not taken, the farm lived in
     const g = st.farmsteads.find((x) => x.house === of);
-    if (!g || g.household === null || !meadowGround(w, tile) || w.river[tile] || w.water[tile]) return false;
+    if (!g || g.household === null || (!bend && !meadowGround(w, tile)) || w.river[tile] || w.water[tile]) return false;
     if (st.used.has(tile) || built.has(tile)) return false;
     addMeadow(st, g, st.households[g.household], tile);
     return true;
   }
   if (
-    !meadowGround(w, tile) ||
-    w.river[tile] ||
-    w.water[tile] ||
-    st.used.has(tile) ||
-    built.has(tile) ||
-    !farmedLand(w, st.villages, null, tile)(tile)
+    !bend &&
+    (!meadowGround(w, tile) ||
+      w.river[tile] ||
+      w.water[tile] ||
+      st.used.has(tile) ||
+      built.has(tile) ||
+      !farmedLand(w, st.villages, null, tile)(tile))
   )
     return false;
   let f: Farmstead | null = null,
-    fd = HAND_REACH + 1;
+    fd = bend ? Infinity : HAND_REACH + 1;
   const live = st.liveHouseholds;
   if (!live) throw new Error('meadowAt: the state has no live households list');
   for (const id of live) {
     const g = st.farmsteads[st.households[id].farmstead],
       d = hexSteps(w, g.house, tile);
-    if (d < fd && g.meadows.length < MAX && freeFor(st, tile, g.village)) {
+    if (d < fd && (bend || (g.meadows.length < MAX && freeFor(st, tile, g.village)))) {
       fd = d;
       f = g;
     }

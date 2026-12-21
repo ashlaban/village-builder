@@ -1,7 +1,7 @@
 // @suite integration
 // The manual scenario (the archipelago editor's Settlement tool): places laid in their order, a village by the generator about a tile and a
 // household on a very tile; households close to a village's centre are of that village, a far one is a village of its own; a place with no
-// room names itself; a field, a meadow and a way are laid where they were placed; a household set out person by person is those people; a field painted for a farm is its, however far; the state is sound and runs; and a world kept before seeding and put back seeds the same run again.
+// room names itself (only water and a tile taken refuse: the rest bends, with warnings); a field, a meadow and a way are laid where they were placed; a household set out person by person is those people; a field painted for a farm is its, however far; the state is sound and runs; and a world kept before seeding and put back seeds the same run again.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -121,9 +121,47 @@ assert.deepStrictEqual(checkState(st), []);
 const lonely = sites(a, 3 * SETTLE.centreApart, 9 * SETTLE.centreApart).find((t) =>
   st.farmsteads.every((f) => hexSteps(w, f.house, t) > 8),
 );
+// the rules bent (Kim, 20 Dec 2026: only "not on water" and "one thing per tile" hold): a far field or meadow is of the nearest farm
 if (lonely !== undefined)
-  for (const p of [{ field: lonely }, { meadow: lonely }])
-    assert.strictEqual(withPlace(p).place, places.length, 'no farm near enough');
+  for (const p of [{ field: lonely }, { meadow: lonely }]) {
+    const s2 = withPlace(p),
+      kind = p.field !== undefined ? 'fields' : 'meadows';
+    assert(!(s2 instanceof Error), `a far ${kind.slice(0, -1)} is laid: ${s2.message}`);
+    assert(
+      s2.farmsteads.some((f) => f[kind].some((x) => x.tile === lonely)),
+      `the far ${kind.slice(0, -1)} has a farm`,
+    );
+  }
+// a house on ground no farm takes (sand, bare rock) with a field there, and a house right beside a green: laid, warned, the run sound;
+// a village laid by the generator keeps every rule, and is warned of nothing
+{
+  const poor = [];
+  for (let i = 0; i < w.N && poor.length < 40; i++)
+    if (!w.water[i] && !w.river[i] && !VB['sim/crops'].clearable(w, i) && !st.used.has(i)) poor.push(i);
+  assert(poor.length > 3, 'the test island has ground no farm takes');
+  const nb = (t) => [0, 1, 2, 3, 4, 5].map((k) => w.nb[t * 6 + k]).filter((j) => j >= 0 && !w.water[j] && !w.river[j]);
+  const green = st.villages.find((v) => v.green).center,
+    by = nb(green).find((t) => !st.used.has(t));
+  assert.strictEqual(
+    VB['sim/scenarios'].handWarnings(tryPlaces(base)).size,
+    0,
+    'a generated village is warned of nothing',
+  );
+  const bent = [...places, { farm: poor[0] }, { field: poor[1], of: poor[0] }, { farm: by, fill: 'couple' }];
+  const s3 = tryPlaces(bent);
+  assert(!(s3 instanceof Error), `the rules bent: ${s3.message}`);
+  const f0 = s3.farmsteads.find((f) => f.house === poor[0]);
+  assert(f0 && f0.fields.some((x) => x.tile === poor[1]), 'a house and a field on poor ground');
+  assert(
+    s3.farmsteads.some((f) => f.house === by),
+    'a house right beside a green',
+  );
+  const warned = VB['sim/scenarios'].handWarnings(s3);
+  for (const t of [poor[0], poor[1], by]) assert(warned.has(t), `a warning on tile ${t}`);
+  assert.deepStrictEqual(checkState(s3), []);
+  Sim.advance(s3, 24 * 48); // a game year
+  assert.deepStrictEqual(checkState(s3), []);
+}
 assert(tryPlaces([{ way, stage: 3 }]) instanceof Error, 'a way alone is no settlement');
 st = tryPlaces(places);
 
@@ -236,8 +274,8 @@ assert(tryPlaces([]) instanceof Error);
     'the painted field is the farm’s',
   );
   assert(
-    tryPlaces([...base, { farm: near }, { field: far2 }]) instanceof Error,
-    'unpainted, a field that far finds no farm',
+    tryPlaces([...base, { farm: near }, { field: far2 }]).farmsteads.some((g) => g.fields.some((x) => x.tile === far2)),
+    'unpainted, a field that far is of the nearest farm (the rules bent)',
   );
 }
 const one = JSON.stringify(Sim.save(tryPlaces(places))),

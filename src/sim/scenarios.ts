@@ -5,7 +5,8 @@ import { B } from '../world/biomes.ts';
 import { PAWN_OFFSET } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, DAY, TICKS, ECON, TESTBED, SEASON_DAYS, YEAR_DAYS, SHOWN_DOY, cal } from './rules.ts';
-import { CROPS, ROTATIONS, openGround as farmable } from './crops.ts';
+import { CROPS, ROTATIONS, openGround as farmable, clearable } from './crops.ts';
+import { meadowGround } from './grazing.ts';
 import { seal } from './registry.ts';
 import { issue } from './commands.ts';
 import { fromState, drawer, seeding, splitStreams } from './rng.ts';
@@ -399,7 +400,7 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
     if (p.village === undefined && p.farm === undefined) return;
     const at = p.farm !== undefined ? p.farm : p.village;
     if (at === undefined) return; // one of the two, as above
-    const f = p.farm !== undefined && !w.water[at] ? ByHand.farmAt(w, gen, at, greens) : null;
+    const f = p.farm !== undefined && !w.water[at] ? ByHand.farmAt(w, gen, at, greens, true) : null;
     const made =
       p.farm !== undefined
         ? f
@@ -422,8 +423,8 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
     for (const fid of made) sizes[fid] = drawSize(rand); // a family's size; its fields are only those placed (Kim, 20 Dec 2026)
   });
   if (!gen.farmsteads.length) throw new Error('Nothing is placed to live in');
-  each('green', (t) => ByHand.greenAt(w, gen, t));
-  each('field', (t, p) => ByHand.fieldAt(w, gen, t, p.of ?? -1));
+  each('green', (t) => ByHand.greenAt(w, gen, t, true));
+  each('field', (t, p) => ByHand.fieldAt(w, gen, t, p.of ?? -1, true));
   const pawns = list
     .map((p, k: number) =>
       p.pawn === undefined
@@ -456,7 +457,7 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
   const { used, farmsteads, villages } = gen.finish();
   const R = kitOf(rand);
   const st = makeState(w, S, R, people(R, farmsteads), farmsteads, villages, used, 'manual');
-  handNewcomers(st, R, seedNum, () => each('meadow', (m, p) => meadowAt(st, m, undefined, p.of ?? -1)));
+  handNewcomers(st, R, seedNum, () => each('meadow', (m, p) => meadowAt(st, m, undefined, p.of ?? -1, true)));
   each('way', (way, p) => layWay(w, way, p.stage || 3) > 0);
   return st;
 }
@@ -1103,7 +1104,39 @@ function soloSites(w: World, seedNum: number) {
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['seed', 'soloSites', 'START'] as const;
+// The rules a hand placement bent (the editor's warnings; Kim, 20 Dec 2026: the hard rules only "not on water" and "one thing per tile",
+// the rest warnings): by tile, the keys of what is amiss there. ground: a house on ground no farm takes (sand, bare rock, the tundra);
+// crowded: a house right beside a green, on the ring a village keeps open about it; barren: a field where nothing grows; far: a field or a
+// meadow more than ByHand.HAND_REACH steps from its house; grass: a meadow on ground with little or no hay (a wood, sand, rock); alone: a
+// green with no farm in its village.
+function handWarnings(st: State) {
+  const w = st.w,
+    out = new Map<number, string[]>(),
+    add = (t: number, k: string) => (out.get(t) || out.set(t, []).get(t)!).push(k);
+  const greens = new Set<number>(st.villages.filter((v) => v.green).map((v) => v.center));
+  for (const f of st.farmsteads) {
+    if (!clearable(w, f.house)) add(f.house, 'ground');
+    for (let k = 0; k < 6; k++) {
+      const j = w.nb[f.house * 6 + k];
+      if (j >= 0 && greens.has(j)) {
+        add(f.house, 'crowded');
+        break;
+      }
+    }
+    for (const fd of f.fields) {
+      if (!clearable(w, fd.tile)) add(fd.tile, 'barren');
+      if (hexSteps(w, f.house, fd.tile) > ByHand.HAND_REACH) add(fd.tile, 'far');
+    }
+    for (const m of f.meadows) {
+      if (!meadowGround(w, m.tile)) add(m.tile, 'grass');
+      if (hexSteps(w, f.house, m.tile) > ByHand.HAND_REACH) add(m.tile, 'far');
+    }
+  }
+  for (const v of st.villages) if (v.green && !v.farmsteads.length) add(v.center, 'alone');
+  return out;
+}
 export {
+  handWarnings,
   bareState,
   seedFounders,
   seedHeirs,

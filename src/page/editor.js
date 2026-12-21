@@ -713,7 +713,8 @@ function edInfoMarks() {
     edInfo = -1;
     selectionPinned = false;
   }
-  if (edInfo < 0) return [];
+  const pins = edWarnPins(); // the rules a placement bent, marked on their tiles (page/editplace)
+  if (edInfo < 0) return pins;
   const i = edInfo,
     key = `${i},${edUndos.length},${edRedos.length},${edit.p ? edit.p.seed : ''}`;
   if (edInfoMemo.key !== key || edInfoMemo.w !== w) {
@@ -722,11 +723,16 @@ function edInfoMarks() {
     edInfoMemo = {
       key,
       w,
-      html: panelHTML({ title: f ? f.name : title, body: f ? edHouseBody(i) : placeList(i, null), words: '' }),
+      html: panelHTML({
+        title: f ? f.name : title,
+        body: edWarnBody(i) + (f ? edHouseBody(i) : placeList(i, null)),
+        words: '',
+      }),
     };
   }
   const ring = edActRing(i); // what is placed there, and what can be done with it (page/editplace)
   return [
+    ...pins.filter((p) => p.tile !== i),
     {
       id: `edinfo-${i}`,
       tile: i,
