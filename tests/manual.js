@@ -228,6 +228,18 @@ assert(!(st instanceof Error) && st.households.length === 0 && st.farmsteads.len
 assert.deepStrictEqual(checkState(st), []);
 st = tryPlaces(places);
 
+// a village asked for with its fields (the editor's cluster; Kim, 21 Dec 2026) has the generator's; without, its farms are bare
+{
+  const fieldsOf = (s) => s.farmsteads.map((f) => f.fields.length);
+  assert(fieldsOf(tryPlaces([{ village: centre, farms: 5 }])).every((n) => n === 0));
+  const s = tryPlaces([{ village: centre, farms: 5, fields: true }]);
+  assert(
+    !(s instanceof Error) && fieldsOf(s).every((n) => n >= 1),
+    `a cluster has its fields: ${s.message || fieldsOf(s)}`,
+  );
+  assert.strictEqual(VB['sim/scenarios'].handWarnings(s).size, 0, 'a cluster is warned of nothing');
+  assert.deepStrictEqual(checkState(s), []);
+}
 // a row village (Kim, 21 Dec 2026): farms along a drawn line, their fields behind the house, away from the line; laid it is one village
 {
   const { rowOf } = VB['sim/byhand'],

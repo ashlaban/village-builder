@@ -674,6 +674,9 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const kept = await page.evaluate(() => window.__ed.places());
   if (kept.some((p) => p.village !== undefined) || kept.filter((p) => p.farm !== undefined).length !== v1.farms)
     fail(`a village is not kept as its houses: ${JSON.stringify(kept)}`);
+  // and each of its farms has its fields (Kim, 21 Dec 2026), as a row's do
+  if (kept.some((p) => p.farm !== undefined && !kept.some((q) => q.field !== undefined && q.of === p.farm)))
+    fail(`a cluster's farm is kept without a field: ${JSON.stringify(kept)}`);
   // with no tool held, a tap on a house opens its panel and Remove on the ring (Kim, 20 Dec 2026); each change is one step to undo
   await page.keyboard.press('Escape');
   const home = kept.find((p) => p.farm !== undefined).farm,

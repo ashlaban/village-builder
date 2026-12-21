@@ -307,8 +307,9 @@ async function edPropose(place, t) {
   if (!edit || !edit.wd || edit.busy) return;
   const wd = edit.wd,
     before = edBuilt(edit.sim),
-    laid = place.row ? edRowPlaces(place) : [place];
-  if (!laid.length) {
+    asked = place.row ? edRowPlaces(place) : [place];
+  let laid = asked; // what is kept once it is placed
+  if (!asked.length) {
     edGhostDrop();
     return edNoRoom('row');
   }
@@ -317,7 +318,8 @@ async function edPropose(place, t) {
     kinds = new Map();
   let ok = true;
   try {
-    const trial = Sim.seed(wd, edit.p.seed, 'manual', [...edit.places, ...laid]);
+    const trial = Sim.seed(wd, edit.p.seed, 'manual', [...edit.places, ...asked]);
+    if (place.village !== undefined) laid = edClusterPlaces(place, trial);
     for (const [k, kind] of edBuilt(trial)) if (before.get(k) !== kind) kinds.set(k, kind);
   } catch (e) {
     ok = false;
@@ -386,26 +388,35 @@ function edDragGhost(x, y, t, first) {
 async function edGhostLay() {
   if (!edGhost || !edit || edit.busy) return;
   edBegin(); // the ghost laid, its clearing and building together, is one step to undo (page/editor)
-  edit.places.push(...edLaidPlaces(edGhost));
+  edit.places.push(...edGhost.laid);
   edGhost = null;
   await edRelay();
   edCommit();
 }
-// What a ghost adds to what is placed. A village is kept as what its ghost showed (Kim, 20 Dec 2026: laid things stay put): each of its
-// houses a household, nearest the green first, then its green; so nothing placed later, or taken away before it, lays it otherwise,
-// as the generator would, laying "a village of n farms about this tile" again with every press. Laid in one step, it goes in one Undo.
-function edLaidPlaces(ghost) {
-  const p = ghost.place;
-  if (p.village === undefined) return ghost.laid; // a row's farms, their fields and its green; any other place as it is
-  const wd = edit.wd,
-    steps = VB['sim/hex'].hexSteps,
-    green = [...ghost.kinds].find(([, k]) => k === 'green'),
-    mid = green ? green[0] : p.village,
-    houses = [...ghost.kinds]
-      .filter(([, k]) => k === 'house')
-      .map(([t]) => t)
-      .sort((a, b) => steps(wd, a, mid) - steps(wd, b, mid) || a - b);
-  return [...houses.map((t) => ({ farm: t, fill: 'full' })), ...(green ? [{ green: green[0] }] : [])];
+// A village's places, read off the run `trial` its ghost was laid in, as it is kept as what the ghost showed (Kim, 20 Dec 2026: laid
+// things stay put): each of its houses a household, nearest the green first, its green, and each farm's fields, named its own (Kim, 21 Dec:
+// a cluster has its fields, as a row does); so nothing placed later, or taken away before it, lays it otherwise, as the generator
+// would, laying "a village of n farms about this tile" again with every press. Laid in one step, it goes in one Undo.
+function edClusterPlaces(p, trial) {
+  const v = trial.villages.find((u) => u.green && u.center === p.village);
+  if (!v) return [];
+  return edVillagePlaces(
+    v.farmsteads
+      .map((id) => trial.farmsteads[id])
+      .map((f) => ({ house: f.house, fields: f.fields.map((x) => x.tile) })),
+    v.center,
+  );
+}
+// The places of a village's farms ({ house, fields }): its houses, nearest the green first, its green (-1: none), and their fields.
+function edVillagePlaces(farms, green) {
+  const steps = VB['sim/hex'].hexSteps;
+  if (green >= 0)
+    farms.sort((a, b) => steps(edit.wd, a.house, green) - steps(edit.wd, b.house, green) || a.house - b.house);
+  return [
+    ...farms.map((f) => ({ farm: f.house, fill: 'full' })),
+    ...(green >= 0 ? [{ green }] : []),
+    ...farms.flatMap((f) => f.fields.map((k) => ({ field: k, of: f.house }))),
+  ];
 }
 // The ghost dropped, nothing laid: true if there was one (for page/input's Esc).
 function edGhostDrop() {
@@ -988,7 +999,7 @@ async function edVillageAt(sx, sy, first) {
     await edRelay();
   }
   if (tiles.length >= ED_ROW_MIN) await edPropose({ row: tiles, gap: edNum('edGap') }, -1);
-  else if (from >= 0) await edPropose({ village: from, farms: edNum('edFarms') }, from);
+  else if (from >= 0) await edPropose({ village: from, farms: edNum('edFarms'), fields: true }, from);
 }
 // Tile j passed by the line: put at its end, unless it is on it. A tile the line can do without (its neighbours on the line touch) goes,
 // so that a hand's wobble leaves no spikes in the row.
@@ -997,17 +1008,11 @@ function edRowPass(tiles, j) {
   while (tiles.length > 1 && VB['sim/hex'].hexSteps(edit.wd, tiles[tiles.length - 2], j) === 1) tiles.pop();
   tiles.push(j);
 }
-// A row's places: its houses, nearest the green first (as edLaidPlaces), its green, and each farm's fields, named its own.
+// A row's places: its houses, nearest the green first (edVillagePlaces), its green, and each farm's fields, named its own.
 function edRowPlaces({ row, gap }) {
   const wd = edit.wd,
     sim = edit.sim,
     greens = sim ? sim.villages.filter((v) => v.green).map((v) => v.center) : [],
-    { farms, green } = VB['sim/byhand'].rowOf(wd, row, gap, sim ? sim.used : new Set(), greens),
-    steps = VB['sim/hex'].hexSteps;
-  if (green >= 0) farms.sort((a, b) => steps(wd, a.house, green) - steps(wd, b.house, green) || a.house - b.house);
-  return [
-    ...farms.map((f) => ({ farm: f.house, fill: 'full' })),
-    ...(green >= 0 ? [{ green }] : []),
-    ...farms.flatMap((f) => f.fields.map((k) => ({ field: k, of: f.house }))),
-  ];
+    { farms, green } = VB['sim/byhand'].rowOf(wd, row, gap, sim ? sim.used : new Set(), greens);
+  return edVillagePlaces(farms, green);
 }
