@@ -213,6 +213,30 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   // Regenerate closes the Generation panel, so the new land shows (Kim, 19 Dec 2026)
   if (await page.locator('#edGen').isVisible()) fail('Regenerate did not close its panel');
   await page.click('#edTools [data-tool="gen"]');
+  // White cliffs (Kim, 21 Dec 2026): No raises the land without them, Yes with them, and the map's own chance does as it did at first
+  const seaCliffs = () =>
+    page.evaluate(() => {
+      const { w } = window.__ed;
+      let n = 0;
+      for (let k = 0; k < w.N * 6; k++) {
+        const i = (k / 6) | 0,
+          j = w.nb[k];
+        if (j >= 0 && (w.cliff[i] >> (k % 6)) & 1 && !w.water[i] && w.water[j] && w.he[j] <= 0) n++;
+      }
+      return n;
+    });
+  const white = { first: await seaCliffs() };
+  for (const v of ['no', 'yes', '']) {
+    await page.selectOption('#edDowns', v);
+    if (!/Changed/.test(await page.locator('#edState').innerText()))
+      fail(`White cliffs "${v}" is not said to be a change`);
+    await page.click('#edGo');
+    await page.locator('#edGen').waitFor({ state: 'hidden', timeout: 180000 });
+    await raised();
+    white[v || 'again'] = await seaCliffs();
+    await page.click('#edTools [data-tool="gen"]');
+  }
+  if (white.yes < white.no + 10 || white.again !== white.first) fail(`White cliffs: ${JSON.stringify(white)}`);
   await page.fill('#edCols', '5');
   await page.click('#edGo');
   await page.waitForTimeout(300);
@@ -376,11 +400,11 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.mouse.down();
   for (const c of [3, 4, 5]) await page.mouse.move(...corner(c), { steps: 4 });
   await page.mouse.up();
-  const drawn = await cliffs();
-  if (!/^3 sides, top of [03]$/.test(drawn)) fail(`the Cliff brush round three sides of a tile: ${drawn}`);
+  const ridge = await cliffs();
+  if (!/^3 sides, top of [03]$/.test(ridge)) fail(`the Cliff brush round three sides of a tile: ${ridge}`);
   await page.mouse.click(...between(corner(3), corner(4)));
   const turned = await cliffs();
-  if (!/^3 sides, top of [03]$/.test(turned) || turned === drawn) fail(`a tap turns the cliff round: ${turned}`);
+  if (!/^3 sides, top of [03]$/.test(turned) || turned === ridge) fail(`a tap turns the cliff round: ${turned}`);
   await unfold();
   await page.click('#edBrushes [data-cliff="0"]');
   await page.mouse.click(...between(corner(3), corner(4)));
@@ -388,7 +412,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#edUndo');
   if ((await cliffs()) !== turned) fail(`Undo lays the side again: ${await cliffs()}`);
   await page.click('#edUndo');
-  if ((await cliffs()) !== drawn) fail(`Undo turns the cliff back: ${await cliffs()}`);
+  if ((await cliffs()) !== ridge) fail(`Undo turns the cliff back: ${await cliffs()}`);
   // Erosion: a pass of water, one of wind and one of the rivers wear the land, raised again with what is painted on it; Undo takes a pass back
   const heWas = await page.evaluate(() => Array.from(window.__ed.w.he));
   await unfold();
@@ -521,7 +545,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     },
     [at.i, MARSH],
   );
-  if ((await cliffs()) !== drawn) fail(`the game begins without the cliff laid by hand: ${await cliffs()}`);
+  if ((await cliffs()) !== ridge) fail(`the game begins without the cliff laid by hand: ${await cliffs()}`);
   if (laid.d !== IRON || laid.vein !== IRON || !laid.east)
     fail(`the game does not begin on the land as painted: ${JSON.stringify(laid)}`);
   await page.click('#chooseWatch');

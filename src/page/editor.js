@@ -19,6 +19,7 @@ const ED = {
   steep: 1,
   // the Cliffs choice: an index into gen/cliffs CLIFFS.levels (none, few, some, many)
   cliffs: 2,
+  downs: '', // the White cliffs choice: '' the seed's own word, 'yes' or 'no' (gen/downs)
   shape: 'rect',
   windFrom: '',
   lat: VB['sim/climate'].CLIMATE.worlds.middle,
@@ -70,6 +71,7 @@ const edLayDir = () => /** @type {HTMLSelectElement} */ ($('edLayDir'));
 // the Shore steepness slider: how many times RELIEF.slope uplands and mountains may rise from the sea (gen/relief ReliefShape steep)
 const edSteep = () => /** @type {HTMLInputElement} */ ($('edSteep'));
 // the Cliffs choice: how small a drop between two tiles makes a cliff (gen/cliffs CLIFFS.levels; 0 none)
+const edDowns = () => /** @type {HTMLSelectElement} */ ($('edDowns'));
 const edCliffs = () => /** @type {HTMLSelectElement} */ ($('edCliffs'));
 // The relief options of G.generate for parameters p (gen.ts GenOptions heightModel, relief).
 const edReliefOpt = (p) => ({
@@ -79,6 +81,7 @@ const edReliefOpt = (p) => ({
     layout: p.layout || ED.layout,
     dir: p.layDir ? Number(p.layDir) : undefined,
     steep: p.steep ?? ED.steep,
+    downs: p.downs ? p.downs === 'yes' : undefined,
   },
   cliffs: VB['gen/cliffs'].CLIFFS.levels[p.cliffs ?? ED.cliffs] || 0,
 });
@@ -110,6 +113,7 @@ function edFill(p) {
   edLayDir().value = p.layDir || ED.layDir;
   edSteep().value = String(p.steep ?? ED.steep);
   edCliffs().value = String(p.cliffs ?? ED.cliffs);
+  edDowns().value = p.downs || ED.downs;
   edShape().value = p.shape || ED.shape;
   edWindFrom().value = p.windFrom || '';
   edLat().value = String(typeof p.lat === 'number' ? p.lat : ED.lat);
@@ -133,6 +137,7 @@ function edRead() {
     layDir: edLayDir().value,
     steep: Number(edSteep().value),
     cliffs: Number(edCliffs().value),
+    downs: edDowns().value,
     shape: edShape().value,
     windFrom: edWindFrom().value,
     lat: Number(edLat().value),
@@ -160,6 +165,7 @@ const edSame = (a, b) =>
     'layDir',
     'steep',
     'cliffs',
+    'downs',
     'windFrom',
     'lat',
   ].every((k) => a[k] === b[k]);
@@ -433,6 +439,7 @@ function openEditor(msg) {
         layDir: ED.layDir,
         steep: ED.steep,
         cliffs: ED.cliffs,
+        downs: ED.downs,
         shape: ED.shape,
         windFrom: ED.windFrom,
         lat: ED.lat,
@@ -945,6 +952,7 @@ $('edReset').addEventListener('click', () => {
     layDir: ED.layDir,
     steep: ED.steep,
     cliffs: ED.cliffs,
+    downs: ED.downs,
     shape: ED.shape,
     windFrom: ED.windFrom,
     lat: ED.lat,
