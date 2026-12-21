@@ -285,6 +285,8 @@ const X_PAGE = ['cookpotView'] as const;
 export {
   X_PAGE as PAGE,
   cookpotView,
+  potsHeld,
+  potsToFire,
   POTS,
   COOKPOT,
   KINDS,
