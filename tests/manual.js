@@ -133,8 +133,8 @@ if (lonely !== undefined)
       `the far ${kind.slice(0, -1)} has a farm`,
     );
   }
-// a house on ground no farm takes (sand, bare rock) with a field there, and a house right beside a green: laid, warned, the run sound;
-// a village laid by the generator keeps every rule, and is warned of nothing
+// a house on ground no farm takes (sand, bare rock) with a field there, and a house right beside a green: laid, the poor ground warned,
+// the run sound; villages laid by the generator (several seeds) are warned of nothing
 {
   const poor = [];
   for (let i = 0; i < w.N && poor.length < 40; i++)
@@ -143,11 +143,12 @@ if (lonely !== undefined)
   const nb = (t) => [0, 1, 2, 3, 4, 5].map((k) => w.nb[t * 6 + k]).filter((j) => j >= 0 && !w.water[j] && !w.river[j]);
   const green = st.villages.find((v) => v.green).center,
     by = nb(green).find((t) => !st.used.has(t));
-  assert.strictEqual(
-    VB['sim/scenarios'].handWarnings(tryPlaces(base)).size,
-    0,
-    'a generated village is warned of nothing',
-  );
+  for (const seed of [SEED, 3, 11]) {
+    Cover.restore(w, kept);
+    const g = Sim.seed(w, seed, 'populous'),
+      ws = [...VB['sim/scenarios'].handWarnings(g)];
+    assert.strictEqual(ws.length, 0, `a generated village is warned of nothing (seed ${seed}): ${JSON.stringify(ws)}`);
+  }
   const bent = [...places, { farm: poor[0] }, { field: poor[1], of: poor[0] }, { farm: by, fill: 'couple' }];
   const s3 = tryPlaces(bent);
   assert(!(s3 instanceof Error), `the rules bent: ${s3.message}`);
@@ -158,7 +159,7 @@ if (lonely !== undefined)
     'a house right beside a green',
   );
   const warned = VB['sim/scenarios'].handWarnings(s3);
-  for (const t of [poor[0], poor[1], by]) assert(warned.has(t), `a warning on tile ${t}`);
+  for (const t of [poor[0], poor[1]]) assert(warned.has(t), `a warning on tile ${t}`);
   assert.deepStrictEqual(checkState(s3), []);
   Sim.advance(s3, 24 * 48); // a game year
   assert.deepStrictEqual(checkState(s3), []);

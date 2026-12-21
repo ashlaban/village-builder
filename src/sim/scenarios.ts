@@ -1106,24 +1106,17 @@ function soloSites(w: World, seedNum: number) {
 const X_PAGE = ['seed', 'soloSites', 'START'] as const;
 // The rules a hand placement bent (the editor's warnings; Kim, 20 Dec 2026: the hard rules only "not on water" and "one thing per tile",
 // the rest warnings): by tile, the keys of what is amiss there. ground: a house on ground no farm takes (sand, bare rock, the tundra);
-// crowded: a house right beside a green, on the ring a village keeps open about it; barren: a field where nothing grows; far: a field or a
+// barren: a field where nothing grows; far: a field or a
 // meadow more than ByHand.HAND_REACH steps from its house; grass: a meadow on ground with little or no hay (a wood, sand, rock); alone: a
-// green with no farm in its village.
-// @reads village.green: whether a village has its green, for a house on the ring kept open round it
+// green with no farm in its village. A house beside a green is no warning: the generator's houses stand there too (the ring kept open
+// round a green is its fields'). Generated villages are warned of nothing (tests/manual).
+// @reads village.green: whether a village has its green, for a green with no farm
 function handWarnings(st: State) {
   const w = st.w,
     out = new Map<number, string[]>(),
     add = (t: number, k: string) => (out.get(t) || out.set(t, []).get(t)!).push(k);
-  const greens = new Set<number>(st.villages.filter((v) => v.green).map((v) => v.center));
   for (const f of st.farmsteads) {
     if (!clearable(w, f.house)) add(f.house, 'ground');
-    for (let k = 0; k < 6; k++) {
-      const j = w.nb[f.house * 6 + k];
-      if (j >= 0 && greens.has(j)) {
-        add(f.house, 'crowded');
-        break;
-      }
-    }
     for (const fd of f.fields) {
       if (!clearable(w, fd.tile)) add(fd.tile, 'barren');
       if (hexSteps(w, f.house, fd.tile) > ByHand.HAND_REACH) add(fd.tile, 'far');

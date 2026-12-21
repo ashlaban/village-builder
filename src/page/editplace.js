@@ -901,7 +901,6 @@ async function edMoveTo(a, b) {
 // on its tile with the game's warning pin, and said in words at the top of the tile's panel (sim/byhand handWarnings).
 const ED_WARN = {
   ground: 'No farm would stand on this ground: sand, bare rock and the tundra take no fields.',
-  crowded: 'Right beside the green, on the ring a village keeps open round it.',
   barren: 'Nothing grows on this ground: the field gives no grain.',
   far: 'Far from its house: the walk there and back takes from the work.',
   grass: 'Little or no hay grows on this ground.',
