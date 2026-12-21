@@ -1,0 +1,78 @@
+// @suite fast
+// Proposing a tenancy (VB-2205; design 06: Proposing a tenancy, Spare land is let; Kim, 14 Dec 2026): an owner proposes a field let at its
+// avrad to a household it picks, which may refuse; a yes passes the field to the tenant's farm, owned by the owner and worked by the
+// tenant, a lease like a foreclosed field's. A field the head would let go is proposed to the household with the most hands to spare
+// instead. On a small constructed village.
+const assert = require('assert'),
+  VB = require('../src/load.js'),
+  Sim = VB.sim,
+  { tinyWorld, tinyState } = require('./lib/tiny.js'),
+  { checkState } = require('./lib/invariants.js');
+const { issue } = VB['sim/commands'],
+  T = VB['sim/tenancy'],
+  { DAY } = VB['sim/rules'];
+function world() {
+  const st = tinyState(
+    tinyWorld(Array(16).fill('.'.repeat(40)), { seed: 7 }),
+    [{ at: [8, 8], farms: 3, sizes: [6, 5, 5] }],
+    {
+      seed: 7,
+    },
+  );
+  const O = st.households[0],
+    f = st.farmsteads[O.farmstead],
+    fd = f.fields.find((x) => VB['sim/fieldplans'].letGoWhy(st, f, x) === null);
+  assert.ok(fd, 'an idle field of the owner');
+  return { st, O, f, fd };
+}
+const offer = (st, O, to, tile) =>
+  issue(st, {
+    actor: O.holder,
+    verb: 'offer',
+    target: to.holder,
+    args: { basis: 'tenancy', gives: { field: tile } },
+    source: 'player',
+  });
+{
+  // proposed to the household with hands to spare: it says yes, and the field is let
+  const { st, O, f, fd } = world();
+  const to = T.tenantFor(st, O);
+  assert.ok(to && to.id !== O.id, 'a household with hands to spare');
+  const g = st.farmsteads[to.farmstead],
+    n = g.fields.length;
+  const r = offer(st, O, to, fd.tile);
+  assert.strictEqual(r, true, 'proposed: ' + JSON.stringify(r));
+  Sim.advance(st, 2 * DAY);
+  const t = st.titles.get(fd.tile);
+  assert.ok(t && t.basis === 'let' && t.owner.id === O.id && t.user.id === to.id, `let: ${JSON.stringify(t)}`);
+  assert.ok(t.rent > 0, 'at its avrad');
+  assert.ok(g.fields.length === n + 1 && !f.fields.includes(fd), "the field passes to the tenant's farm");
+  assert.ok(T.isTenancy(st, t), 'a tenancy like a foreclosed one: its lease, notice and rent');
+  assert.deepStrictEqual(checkState(st), [], 'invariants after the letting');
+}
+{
+  // no tenant is forced: in enmity with the owner it refuses, and the field stays the owner's
+  const { st, O, f, fd } = world();
+  const to = st.households[1];
+  const R = VB['sim/relations'];
+  for (let i = 0; i < 20 && R.opinionOf(st, to.holder, O.holder) >= T.TENANCY.enmity; i++)
+    R.remember(st, to.holder, O.holder, 'tookField');
+  const before = R.opinionOf(st, to.holder, O.holder);
+  assert.ok(before < T.TENANCY.enmity, `in enmity (${before})`);
+  {
+    offer(st, O, to, fd.tile);
+    Sim.advance(st, 2 * DAY);
+    assert.ok(f.fields.includes(fd) && !(st.titles && st.titles.get(fd.tile)), 'refused: the field stays');
+  }
+}
+{
+  // a field the head would let go is proposed instead
+  const { st, O, fd } = world();
+  let proposed = false;
+  VB['sim/events'].emit(st, 'fieldSpare', { household: O.id, field: fd, proposed: () => (proposed = true) });
+  assert.ok(proposed, 'proposed as a tenancy, not let go');
+  Sim.advance(st, 2 * DAY);
+  const t = st.titles && st.titles.get(fd.tile);
+  assert.ok(t && t.basis === 'let' && t.owner.id === O.id, 'and let');
+}
+console.log('tenancypropose: ok');

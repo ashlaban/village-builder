@@ -15,6 +15,7 @@ import { cottageAt } from './expansion.ts';
 import { COTTAGE } from './cottageplan.ts';
 import { landed } from './holding.ts';
 import { ofAge } from './ages.ts';
+import { opinionOf } from './relations.ts';
 import { childrenOf, farmPractice, fullName, log, personEvent, atHousehold, spouseOf } from './records.ts';
 import * as Terms from './terms.ts';
 import * as Stores from './stores.ts';
@@ -30,6 +31,7 @@ declare module './events.ts' {
 M_sim_eventkinds.eventKinds('sim/torpgrant', {
   torpRoofed: { group: 'land' }, // the played head's torp waits for its grant
   torpGranted: { group: 'land' },
+  crofter: { group: 'land', personal: true }, // granted a torp as its crofter, not as a child of its head
 });
 
 // @tunable GRANT (Kim, 8 Dec 2026): house, what the torp's house and ground count for against the child's share, in rations of customary
@@ -75,7 +77,46 @@ function granteesOf(st: State, hh: Household, p: ProjectPlan, now = true): numbe
   const others = childrenOf(st, hh.holder).filter(
     (id) => id !== meant && st.pawns[id].household === hh.id && (!now || st.pawns[id].role !== 'child') && free(id),
   );
-  return first.concat(others).slice(0, GRANT.choices);
+  const kin = first.concat(others);
+  if (kin.length || !now || granteesOf(st, hh, p, false).length) return kin.slice(0, GRANT.choices);
+  return croftersFor(st, hh, p, free).slice(0, GRANT.choices);
+}
+// A crofter for torp p of household hh, once no child of its head can take it, now or once grown and wed (Kim, 21 Dec 2026: "a roofed
+// torp can go to any landless couple, own children first"; design 07: putting a crofter on it is as open to the head as granting it to
+// a child): a couple of the torp's village or the home farm's, of age, wed or betrothed, holding no farm, one of each couple named (the
+// husband where there is one); the ones the head thinks best of first. A read of those villages' households, only while a roofed torp
+// waits with no child to take it.
+function croftersFor(st: State, hh: Household, p: ProjectPlan, free: (id: number) => boolean): number[] {
+  const head = hh.holder,
+    seen = new Set<number>(),
+    out: number[] = [],
+    home = hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village;
+  for (const v of new Set([p.village, home])) {
+    if (v === null || v === undefined || !st.villages[v]) continue;
+    for (const fid of st.villages[v].farmsteads) {
+      const h = st.farmsteads[fid].household,
+        k = h === null ? null : st.households[h];
+      if (!k || k.dissolved) continue;
+      for (const id of k.members) {
+        if (id === head || seen.has(id) || !free(id)) continue;
+        const sp = spouseOf(st, id);
+        if (sp !== null) seen.add(sp);
+        seen.add(id);
+        out.push(sp !== null && st.pawns[sp].sex === 'm' ? sp : id);
+      }
+    }
+  }
+  const think = (id: number) => (head === null ? 0 : opinionOf(st, head, id));
+  return out.sort((a, b) => think(b) - think(a) || a - b);
+}
+// Whether pawn id is a child of household hh's head: a torp granted to one is counted against its share; one granted to a crofter is not.
+const kinOf = (st: State, hh: Household, id: number) => hh.holder !== null && childrenOf(st, hh.holder).includes(id);
+// The roofed torps of household hh that no one can take, now or once grown and wed: for the played head's alert (page/ui2conds), each
+// with its house tile.
+function emptyTorps(st: State, hh: Household): { plan: number; house: number }[] {
+  return torpsOf(st, hh)
+    .filter((p) => roofed(p) && granteesOf(st, hh, p, false).length === 0 && granteesOf(st, hh, p).length === 0)
+    .map((p) => ({ plan: p.id, house: Projects.stepOf(p, 'walls')!.place as number }));
 }
 
 declareDecision('grant', {
@@ -107,7 +148,7 @@ declareDecision('grant', {
     const to = a.to as number,
       cu = farmPractice(st, st.farmsteads[hh.farmstead!]),
       E: Effect[] = [{ k: 'granted', pawn: to, place: 'torp' }];
-    if (cu.heirCount !== 'one') E.push({ k: 'counted', pawn: to, n: GRANT.house, plus: 'herd' }); // the herd at the move (bookHerd)
+    if (cu.heirCount !== 'one' && kinOf(st, hh, to)) E.push({ k: 'counted', pawn: to, n: GRANT.house, plus: 'herd' }); // the herd at the move (bookHerd)
     return E;
   },
   // @state plan.granted (a household's torp for its child): absent until its head grants it; the game hour of the grant. The torp is
@@ -126,12 +167,19 @@ declareDecision('grant', {
       to = a.to as number;
     p.to = to;
     p.granted = st.t;
-    Terms.addAdvance(st, to, hh.id, GRANT.house);
     VB.count.torpsGranted++;
-    personEvent(st, to, 'share', `Was granted the torp, an advance of ${GRANT.house} on the share`, {
-      n: GRANT.house,
-      ...atHousehold(st, hh),
-    });
+    if (kinOf(st, hh, to)) {
+      Terms.addAdvance(st, to, hh.id, GRANT.house);
+      personEvent(st, to, 'share', `Was granted the torp, an advance of ${GRANT.house} on the share`, {
+        n: GRANT.house,
+        ...atHousehold(st, hh),
+      });
+    } else {
+      p.crofter = true;
+      personEvent(st, to, 'crofter', `Was granted the torp of ${st.farmsteads[hh.farmstead!].name} as its crofter`, {
+        ...atHousehold(st, hh),
+      });
+    }
     // the village's line is the granter's act (the child's move is told once, by sim/cottage: VB-099)
     log(st, `${fullName(st.pawns[id])} grants the torp to ${fullName(st.pawns[to])}.`, {
       kind: 'torpGranted',
@@ -147,7 +195,7 @@ declareDecision('grant', {
 function bookHerd(st: State, to: number, from: number) {
   const h = st.pawns[to].household,
     nh = h === null ? null : st.households[h];
-  if (!nh || nh.id === from) return;
+  if (!nh || nh.id === from || !kinOf(st, st.households[from], to)) return; // a crofter leads no animals away
   const herd = Math.round(Terms.movableWorth(st, nh) - Stores.grainOf(nh));
   if (herd > 0) Terms.addAdvance(st, to, from, herd);
 }
@@ -194,4 +242,4 @@ on('torpRoofed', 'sim/torpgrant', (st: State, d) => {
 // At a household's season review (after sim/decisions' review has weighed the grants): a torp nobody can take is handed on.
 on('seasonJudged', 'sim/torpgrant', (st: State, d) => handOnUntaken(st, d.hh));
 
-export { GRANT, torpsOf, granteesOf, bookHerd };
+export { GRANT, torpsOf, granteesOf, bookHerd, emptyTorps };

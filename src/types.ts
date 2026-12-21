@@ -1289,6 +1289,8 @@ export interface ProjectPlan {
   /** a plot for a head's heir paused while the household's surplus is gone: the game hour it was paused at (sim/projectmenu) */
   paused?: number;
   granted?: number;
+  /** a torp granted to one not a child of its head's (sim/torpgrant): no advance on a share, no animals led away */
+  crofter?: boolean;
   intended?: number;
   to?: number | null;
   hours?: any;

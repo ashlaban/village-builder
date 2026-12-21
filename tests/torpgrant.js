@@ -208,6 +208,51 @@ function world(playHead) {
   check(Projects.projectsOf(st, 'household', hh.id).includes(p), 'the torp waits for its child to wed');
   check(st.households.length === homes && st.pawns[heir].household === hh.id, 'no household founded for it meanwhile');
 }
+{
+  // no child of the head can take it (Kim, 21 Dec 2026): the played head is warned that it stands empty, and once a landless couple of
+  // the village is there it may put them on it as crofters: no advance on a share, the torp's days owed all the same
+  const { st, v, hh, p } = world(true);
+  const { emptyTorps, granteesOf } = VB['sim/torpgrant'],
+    { childrenOf } = VB['sim/records'];
+  finishCottageStage(st, p);
+  for (const id of childrenOf(st, hh.holder)) if (st.pawns[id].alive) VB['sim/lifecycle'].killPawn(st, id);
+  st.betrothals = [];
+  check(emptyTorps(st, hh).length === 1, `empty, with no one to take it (${JSON.stringify(granteesOf(st, hh, p))})`);
+  for (const q of st.pawns)
+    if (q.household === 2 && q.sex === 'm' && q.age === 14) ((q.born -= 4 * VB['sim/rules'].YEAR), (q.age += 4)); // a lad of another farm grown
+  const free = (sex) =>
+    st.pawns.find(
+      (q) =>
+        q.alive &&
+        q.sex === sex &&
+        q.age >= 16 &&
+        q.household !== null &&
+        q.household !== hh.id &&
+        !VB['sim/holding'].landed(st, q.id),
+    );
+  const man = free('m')?.id,
+    woman = free('f')?.id;
+  check(man !== undefined && woman !== undefined, 'a young pair in the other farms');
+  st.betrothals = [{ man, woman, home: st.pawns[man].household, terms: {}, courted: false, since: st.t }];
+  const ds = Sim.decisions(st, hh.holder).filter((d) => d.key === 'grant');
+  check(
+    ds.length === 1 && ds[0].args.to === man && ds[0].band === 'ready',
+    `the crofter offered (${JSON.stringify(ds)})`,
+  );
+  check(
+    JSON.stringify(ds[0].preview) === JSON.stringify([{ k: 'granted', pawn: man, place: 'torp' }]),
+    `nothing counted against a share (${JSON.stringify(ds[0].preview)})`,
+  );
+  check(emptyTorps(st, hh).length === 0, 'no longer empty');
+  const r = issue(st, { actor: hh.holder, verb: 'choose', args: { key: 'grant', args: ds[0].args }, source: 'player' });
+  check(r === true && p.crofter === true && p.to === man, `granted to the crofter (${r})`);
+  check(!st.pawns[man].advance, 'no advance booked');
+  check(
+    st.record.some((e) => e.kind === 'crofter' && e.pawn === man),
+    'on his record',
+  );
+  check(!checkState(st).length, 'invariants hold');
+}
 if (failed) {
   console.error(`torpgrant: ${failed} failed`);
   process.exit(1);
