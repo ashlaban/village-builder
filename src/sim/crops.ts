@@ -279,7 +279,14 @@ FIELDS.oxenHands = FIELDS.oxen * FIELDS.perHand;
 const clearable = farmable,
   clearedFertility = fertility;
 const X_PAGE = ['RIVER', 'byRiver', 'SOIL'] as const;
+// The food an hour of land work brings, in rations: a barley field's expected net yield over its hours (plowing, sowing, reaping, threshing)
+const landRate = () => {
+  const C = CROPS.barley,
+    hours = Object.values(C.hours as Record<string, number>).reduce((a, b) => a + b, 0);
+  return (FIELDS.expect * C.yield - C.seed) / hours;
+};
 export {
+  landRate,
   X_PAGE as PAGE,
   CROPS,
   ROTATIONS,
