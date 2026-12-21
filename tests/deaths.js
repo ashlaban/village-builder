@@ -6,6 +6,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   { deathRoll, CAUSES } = VB['sim/deaths'],
   { YEAR } = VB['sim/rules'];
+const { generated } = require('./lib/worlds.js');
 const rolls = (age) => {
   // the first cause a pawn of this age dies of at hunger 0, over many draws
   const st = { t: 0, rng: { deaths: VB['sim/rng'].fromState(99) } },
@@ -24,10 +25,8 @@ for (const [age, cause] of [
 ]) {
   assert.deepStrictEqual(rolls(age), [cause], `cause at age ${age}`);
 }
-const it = G.generate(7);
-let r;
-while (!(r = it.next()).done);
-const st = Sim.seed(r.value, 7, 'founders'),
+const island = generated(7);
+const st = Sim.seed(island, 7, 'founders'),
   id = st.households[0].members[0];
 Sim.killPawn(st, id, 'illness');
 const e = Sim.recordOf(st, { pawn: id, life: true }).find((x) => x.kind === 'died');

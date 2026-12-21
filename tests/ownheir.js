@@ -5,6 +5,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   Culture = VB.culture,
   Customs = VB['sim/customs'];
+const { generated } = require('./lib/worlds.js');
 let failed = 0;
 const check = (ok, m) => {
   if (!ok) {
@@ -12,10 +13,8 @@ const check = (ok, m) => {
     console.error('OWNHEIR FAIL:', m);
   }
 };
-const it = G.generate(7);
-let r;
-while (!(r = it.next()).done);
-const st = Sim.seed(r.value, 7, 'heirs');
+const island = generated(7);
+const st = Sim.seed(island, 7, 'heirs');
 const nm = (id) => st.pawns[id].given,
   rank = (hh, ownHeir) =>
     Sim.heirRanking(st, hh, { ...Sim.practice(st, st.farmsteads[hh.farmstead].village), ownHeir }).map(nm);

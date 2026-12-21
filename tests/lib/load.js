@@ -20,6 +20,7 @@ function loadModules({ wrap = {}, patchable = false, source = {} } = {}) {
     return require(SRC);
   }
   if (!hooked) return require(SRC);
+  globalThis.VB_HOOKED = true; // tests/lib/worlds.js generates anew under hooks
   if (!ESM && Object.keys(source).length) throw new Error('source rewrites need the ES modules');
   return ESM ? loadPatchable(wrap, source) : loadIIFE(wrap, patchable);
 }

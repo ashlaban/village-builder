@@ -6,6 +6,7 @@ const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim,
   X = VB['sim/expansion'];
+const { generated } = require('./lib/worlds.js');
 let failed = 0;
 const check = (ok, m) => {
   if (!ok) {
@@ -14,10 +15,7 @@ const check = (ok, m) => {
   }
 };
 const world = (seed) => {
-  const it = G.generate(seed);
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(seed);
 };
 const st = Sim.seed(world(7), 7, 'heirs'),
   v = st.villages[0];

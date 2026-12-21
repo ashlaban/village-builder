@@ -1,5 +1,6 @@
 // Small deliberate village for contracts that do not depend on generated geography.
-const { tinyWorld, tinyState } = require('./tiny.js');
+const { tinyWorld, tinyState } = require('./tiny.js'),
+  worlds = require('./worlds.js');
 const world = () => tinyWorld(Array(18).fill('.'.repeat(28)), { seed: 7 });
 const state = (seed = 7) =>
   tinyState(
@@ -33,30 +34,30 @@ const copy = (v) =>
       : structuredClone(v);
 // They keep the noise height model (gen.ts heightModel): an island this small holds no mountain under the provinces' coast slope, and its
 // rules were set on the noise's relief; a size may name `heightModel`.
-// generate() makes one anew, for a test of the generator's determinism, which a copy cannot show.
-const generate = (seed = 7, size = SMALL) => {
+// generate() makes one anew, for a test of the generator's determinism, which a copy cannot show; island() reads tests/lib/worlds.js's
+// cache, shared between scripts, and the process's own copy after that.
+const make = (seed, size, gen) => {
   const cover = size.cover === undefined ? OPEN : size.cover;
   const VB = require('../../src/load.js'),
     rivers = VB['gen/rivers'].RIVERS,
     gathers = rivers.gathers;
   if (size.cols) rivers.gathers = RIVER_GATHERS;
   try {
-    const it = VB.gen.generate(seed, {
+    return gen(seed, {
       cols: size.cols,
       rows: size.rows,
       heightModel: size.heightModel || 'noise',
       ...(cover ? { cover } : {}),
     });
-    let r;
-    while (!(r = it.next()).done);
-    return r.value;
   } finally {
     rivers.gathers = gathers;
   }
 };
+const generate = (seed = 7, size = SMALL) =>
+  make(seed, size, (s, o) => worlds.fresh(require('../../src/load.js'), s, o));
 const island = (seed = 7, size = SMALL) => {
   const key = `${seed} ${size.cols} ${size.rows} ${size.cover === null ? 'game' : 'open'}`;
-  if (!made.has(key)) made.set(key, generate(seed, size));
+  if (!made.has(key)) made.set(key, make(seed, size, worlds.generated));
   return Object.fromEntries(Object.entries(made.get(key)).map(([k, v]) => [k, copy(v)]));
 };
 const scenario = (name, seed = 7) =>

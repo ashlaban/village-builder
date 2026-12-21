@@ -21,8 +21,8 @@ const world = (seed) => require('./lib/probe.js').island(seed, require('./lib/pr
 const cal = (doy, hour = 8) => ({ doy, day: doy, season: Math.floor(doy / 12), sday: doy % 12, hour });
 const HD = Sim.HERD;
 
-// --- founders seed 7: the first spring's calving puts cows in milk; none in the byre
-let st = Sim.seed(world(7), 7, 'founders', null, { spring: true });
+// --- founders seed 1 (7 until rivers laid silt, 20 Dec 2026): the first spring's calving puts cows in milk; none in the byre
+let st = Sim.seed(world(1), 1, 'founders', null, { spring: true });
 Sim.advance(st, 4 * Sim.DAY);
 const withCattle = st.households.filter((h) => H.herdOf(st, h, 'cattle'));
 const calved = withCattle.flatMap((h) => H.herdOf(st, h, 'cattle').head.filter((x) => x.calved === 1));
@@ -138,7 +138,7 @@ check(
 );
 
 // --- a whole year: every day out of the byre is milked; fresh milk does not spoil (it is drunk), butter is in the larder in autumn
-st = Sim.seed(world(7), 7, 'founders', null, { spring: true });
+st = Sim.seed(world(1), 1, 'founders', null, { spring: true });
 Sim.advance(st, 33 * Sim.DAY);
 // milk and butter are yearly totals (VB-204): one movement of each a milking, so a total's count is its days milked
 let fresh = 0,
@@ -163,7 +163,7 @@ const outDays = HD.stall[0] - HD.stall[1],
   milked = milkings / Math.max(1, herds);
 // an outcome of the whole village's year, so a target, not a gate (docs/testing.md, rule 3): what else the heads do that year moves it
 require('./lib/targets.js').target('milk/days-milked', {
-  where: 'tests/milk.js: founders seed 7, year 1, a household with cows in milk',
+  where: 'tests/milk.js: founders seed 1, year 1, a household with cows in milk',
   unit: 'days',
   dir: 'min',
   target: outDays - 2,
@@ -172,7 +172,7 @@ require('./lib/targets.js').target('milk/days-milked', {
 // churned as far as the salt goes (Kim, 14 Dec 2026: unsalted, the milk is drunk fresh): at most the butter share
 check(churned / (fresh + churned) <= HD.butter + 1e-6, `butter share ${churned / (fresh + churned)}`);
 // the meal drinks the day's milk first: across a summer midnight the milk goes and grain and meals fall by the rest of the need
-const s2 = Sim.seed(world(7), 7, 'founders', null, { spring: true });
+const s2 = Sim.seed(world(1), 1, 'founders', null, { spring: true });
 Sim.advance(s2, 15 * Sim.DAY + 20 - s2.t); // day 15 (summer), 20:00
 const h2 = s2.households.find((h) => L.larderOf(h, 'milk') > 0);
 check(h2, 'no household with milk in the larder on a summer evening');
@@ -286,7 +286,7 @@ if (sh) {
 }
 {
   // a year run: no wool before summer day 1, wool after it; ewes' milk in the totals stops at the end of summer
-  const s4 = Sim.seed(world(7), 7, 'founders', null, { spring: true });
+  const s4 = Sim.seed(world(1), 1, 'founders', null, { spring: true });
   Sim.advance(s4, 11.5 * Sim.DAY);
   check(
     s4.households.every((h) => !h.goods.wool),
@@ -312,7 +312,7 @@ console.log(
 );
 // salted butter, a count since Kim's 14 Dec 2026 keeping rule, still goes to the fair: a dealer packs the butter beyond the winter's need
 {
-  const s5 = Sim.seed(world(7), 7, 'founders'),
+  const s5 = Sim.seed(world(1), 1, 'founders'),
     h5 = s5.households.find((h) => h.members.length > 0);
   VB['sim/stores'].put(s5, h5, 'butter', Y.butterNeedOf(s5, h5, true) + 40, 'butter');
   const dealer = h5.members.find((id) => VB['sim/records'].age(s5, s5.pawns[id]) >= 14);

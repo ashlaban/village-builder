@@ -10,6 +10,7 @@ const VB = require('../src/load.js'),
   { WORK_SPOTS, PAWN_OFFSET, spotOn, onTile } = VB['world/grid'],
   { tileAt } = VB['sim/pose'],
   { KINDS } = VB['sim/kinds'];
+const { generated } = require('./lib/worlds.js');
 const { tinyWorld } = require('./lib/tiny.js'),
   { checkState } = require('./lib/invariants.js');
 const w = tinyWorld(Array.from({ length: 9 }, () => '.........')),
@@ -41,10 +42,8 @@ for (const kind of ['fish', 'rackfish'])
 // 3. A running game, half an hour at a time: a pawn at work at its task's spot stands on the task's tile (checkState's rule, counted
 // here so that the test knows it saw pawns at their spots).
 {
-  const it = G.generate(7, { cols: 120, rows: 85 });
-  let r;
-  while (!(r = it.next()).done);
-  const game = Sim.seed(r.value, 7, 'populous'),
+  const island = generated(7, { cols: 120, rows: 85 });
+  const game = Sim.seed(island, 7, 'populous'),
     t0 = game.t,
     kinds = new Set();
   let atSpot = 0;

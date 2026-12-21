@@ -8,6 +8,7 @@ const VB = require('../src/load.js'),
   R = VB['sim/records'],
   S = VB['sim/service'],
   { SERVICE } = VB['sim/service'];
+const { generated } = require('./lib/worlds.js');
 const { checkState } = require('./lib/invariants.js'),
   { byLand } = VB['sim/villagehours'];
 let failed = 0;
@@ -18,10 +19,7 @@ const check = (ok, m) => {
   }
 };
 const world = (seed) => {
-  const it = G.generate(seed, { cols: 120, rows: 85 });
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(seed, { cols: 120, rows: 85 });
 };
 const fresh = () => {
   const st = Sim.seed(world(7), 7, 'heirs');

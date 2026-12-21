@@ -10,12 +10,11 @@ const VB = require('../src/load.js'),
   A = VB['sim/agents'],
   J = VB['sim/jobs'],
   { KINDS } = VB['sim/kinds'];
+const { generated } = require('./lib/worlds.js');
 const Lying = VB['sim/lying'],
   { checkState } = require('./lib/invariants.js');
-const it = G.generate(6, { cols: 120, rows: 85 });
-let r;
-while (!(r = it.next()).done);
-const st = Sim.seed(r.value, 2, 'populous', null, { spring: true }); // seed 2 (4 until lakes stood at their own level, 20 Dec 2026; 6 until crops answered the summers' warmth, 19 Dec 2026; 2 before its joined channels, 1 until the one drainage, 19 Dec 2026, moved the rivers; 7 until walking read the terrain's layers, 17 Dec 2026: the pawn the scene takes was then already on another stay)
+const island = generated(6, { cols: 120, rows: 85 });
+const st = Sim.seed(island, 4, 'populous', null, { spring: true }); // seed 4 (2 until rivers laid silt, 20 Dec 2026; 4 until lakes stood at their own level, 20 Dec 2026; 6 until crops answered the summers' warmth, 19 Dec 2026; 2 before its joined channels, 1 until the one drainage, 19 Dec 2026, moved the rivers; 7 until walking read the terrain's layers, 17 Dec 2026: the pawn the scene takes was then already on another stay)
 // the loads put down on the road: not the timber of a wood felled for a field, which lies at its site meanwhile (VB-1525)
 // and of the two households here only: others' felled wood waits at the woods for their carts (sim/wood)
 const ours = () =>

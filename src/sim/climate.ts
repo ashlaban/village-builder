@@ -90,8 +90,16 @@ function datesOf(lat: number, warmth: number) {
 // The winter's dates on a curve of yearly mean `mean` and half-range `amp` in a winter of warmth `warmth`, each as the days after autumn
 // day 1 it falls on (0 to 47), or null: the year walked once, a day at a time, from autumn day 1 (48 steps). No date where snow never
 // lies; the dates fall in the order of DATES. shut and bears, the degree-days by which the water shuts to boats and its ice bears
-// (a sea tile's own, seaIce; CLIMATE's sound by default).
-function datesOn(mean: number, amp: number, warmth: number, shut: number = C.soundShut, bears: number = C.sound) {
+// (a sea tile's own, seaIce; CLIMATE's sound by default); lake, those by which lake ice bears (a lake tile's own by its depth, seaIce;
+// CLIMATE's lake by default).
+function datesOn(
+  mean: number,
+  amp: number,
+  warmth: number,
+  shut: number = C.soundShut,
+  bears: number = C.sound,
+  lake: number = C.lake,
+) {
   const d: Record<ClimateDate, number | null> = {
     frost: null,
     lakeBears: null,
@@ -110,7 +118,7 @@ function datesOn(mean: number, amp: number, warmth: number, shut: number = C.sou
       tdd = 0;
     } else if (fdd > 0 && k > TURN) tdd += t * C.realDays;
     if (d.frost === null) continue;
-    if (d.lakeBears === null && fdd >= C.lake) d.lakeBears = k;
+    if (d.lakeBears === null && fdd >= lake) d.lakeBears = k;
     if (d.soundShut === null && fdd >= shut) d.soundShut = k;
     if (d.soundBears === null && fdd >= bears) d.soundBears = k;
     if (d.thaw === null && k > TURN && tdd >= C.rot) d.thaw = k;
@@ -268,16 +276,31 @@ function seaFetch(w: World) {
   return f;
 }
 // Each sea tile's degree-days of frost to shut to boats (shut) and for its ice to bear (bears), SEA_ICE: kept a world, never saved;
-// CLIMATE's sound off the sea and on a world made before the wind's flow.
-const SEA_NEED = new WeakMap<World, { shut: Float32Array; bears: Float32Array }>(); // lint-allow: closure derived from the world; holds nothing of a run
-// @reads w.he, w.metres, w.flow, w.ocean, w.current: the sea's depth (w.he below 0, on the land's scale), the wind and the water's
-//   current at the tile
+// CLIMATE's sound off the sea and on a world made before the wind's flow. lake: each lake tile's degree-days for its ice to bear by
+// the same physics, its water cooled through to its depth (w.level - w.he; Kim, 20 Dec 2026: lake ice by depth) and no waves (a lake's
+// fetch is short): a lake 1 m deep bears at 54, 4 m at 66, 14 m at 106; CLIMATE's lake elsewhere (it stands for the lakes on land
+// tiles' own dates) and on a world made before lakes stood at their own level. A lake tile shuts and bears as sound no sooner.
+type IceNeed = { shut: Float32Array; bears: Float32Array; lake: Float32Array };
+const SEA_NEED = new WeakMap<World, IceNeed>(); // lint-allow: closure derived from the world; holds nothing of a run
+// @reads w.he, w.metres, w.flow, w.ocean, w.current, w.level, w.water: the sea's depth (w.he below 0, on the land's scale), the wind
+//   and the water's current at the tile, a lake's surface
 function seaIce(w: World) {
   let m = SEA_NEED.get(w);
   if (m) return m;
   const N = w.N,
     shut = new Float32Array(N).fill(C.soundShut),
-    bears = new Float32Array(N).fill(C.sound);
+    bears = new Float32Array(N).fill(C.sound),
+    lake = new Float32Array(N).fill(C.lake);
+  if (w.level && w.water && w.he) {
+    const metres = w.metres || 120;
+    for (let i = 0; i < N; i++) {
+      if (!w.water[i] || (w.ocean && w.ocean[i]) || !(w.level[i] > 0)) continue;
+      const z = Math.min(SEA_ICE.mix, Math.max(0, w.level[i] - w.he[i]) * metres);
+      lake[i] = SEA_ICE.perMetre * z + SEA_ICE.grow;
+      shut[i] = Math.max(shut[i], lake[i]);
+      bears[i] = Math.max(bears[i], lake[i]);
+    }
+  }
   if (w.ocean && w.flow && w.he) {
     const fetch = seaFetch(w),
       metres = w.metres || 120;
@@ -290,7 +313,7 @@ function seaIce(w: World) {
       bears[i] = Math.max(shut[i], stir * wave * (SEA_ICE.perMetre * z + SEA_ICE.grow));
     }
   }
-  SEA_NEED.set(w, (m = { shut, bears }));
+  SEA_NEED.set(w, (m = { shut, bears, lake }));
   return m;
 }
 
@@ -319,10 +342,11 @@ function tileDates(w: World, warmth: number): TileDates {
     const { mean, amp } = tileCurve(w, i),
       shut = 5 * Math.round(sea.shut[i] / 5),
       bears = 5 * Math.round(sea.bears[i] / 5),
-      key = `${Math.round(mean * 100)} ${Math.round(amp * 100)} ${shut} ${bears}`;
+      lake = 5 * Math.round(sea.lake[i] / 5),
+      key = `${Math.round(mean * 100)} ${Math.round(amp * 100)} ${shut} ${bears} ${lake}`;
     let g = groups.get(key);
     if (!g) {
-      const d = datesOn(Math.round(mean * 100) / 100, Math.round(amp * 100) / 100, warmth, shut, bears);
+      const d = datesOn(Math.round(mean * 100) / 100, Math.round(amp * 100) / 100, warmth, shut, bears, lake);
       g = Uint8Array.from(DATES, (x) => (d[x] === null ? NONE : d[x]));
       groups.set(key, g);
     }

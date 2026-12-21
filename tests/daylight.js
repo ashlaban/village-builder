@@ -2,6 +2,7 @@
 // Work hours and the dark part of the day (VB-105): WORK is 6-18, dark(c) is 22-4 at the equinoxes, 23-3 at midsummer, 21-5 at midwinter.
 const VB = require('../src/load.js'),
   Sim = VB.sim;
+const { generated } = require('./lib/worlds.js');
 let failed = 0;
 const check = (ok, m) => {
   if (!ok) {
@@ -29,11 +30,9 @@ for (let doy = 0; doy < Sim.YEAR_DAYS; doy++) {
 // late is no problem in itself), so only the working itself is checked.
 const inDark = (h, [a, b]) => (a > b ? h >= a || h < b : h >= a && h < b);
 // seed 3 (7 before VB-1951 moved the farms: a peat or clay pit 15 tiles out, 6 hours' walk home with a load)
-const G = VB.gen,
-  it = G.generate(3);
-let r;
-while (!(r = it.next()).done);
-const st = Sim.seed(r.value, 3, 'founders');
+const G = VB.gen;
+const island = generated(3);
+const st = Sim.seed(island, 3, 'founders');
 let out = 0,
   hours = 0;
 for (let h = 0; h < 2 * 24 * 12; h++) {

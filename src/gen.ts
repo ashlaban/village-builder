@@ -40,7 +40,7 @@ interface GenOptions {
   shape?: 'rect' | 'hex';
   lat?: number;
   // passes of erosion laid on the relief after the generator's own (the archipelago editor's Erosion buttons, page/editor)
-  erosion?: { water?: number; wind?: number };
+  erosion?: { water?: number; wind?: number; river?: number };
   airLayer?: number;
   // how much more the wind goes round land than over it, 1 (neutral air) up (gen/climate airflow)
   stability?: number;
