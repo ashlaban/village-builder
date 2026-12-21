@@ -551,6 +551,16 @@ function spread(VB, st, hungry0, produce) {
     giniFields: r3(gini(live.map((h) => st.farmsteads[h.farmstead].fields.length))),
     giniGrain: r3(gini(live.map((h) => Stores.grainOf(h)))),
     single: r3(live.filter((h) => h.members.length === 1).length / Math.max(1, live.length)),
+    // food the heads count on from what their crafts and deals earn (sim/yields' trusted; VB-2218): households counting on 1 ration a
+    // year or more, their sum, and the most of one
+    craftFood: (() => {
+      const n = live.map((h) => VB['sim/yields'].trusted(st, h).by.deals || 0).filter((x) => x >= 1);
+      return {
+        households: n.length,
+        rations: Math.round(n.reduce((a, x) => a + x, 0)),
+        most: Math.round(Math.max(0, ...n)),
+      };
+    })(),
     hungry30: live.filter((h) => h.hungryDays - (hungry0.get(h.id) || 0) > 30).length,
   };
 }
@@ -814,7 +824,8 @@ function print(out) {
   console.log(
     `spread: produced over need p10 ${S.producedOverNeed.p10}, p50 ${S.producedOverNeed.p50}, p90 ${S.producedOverNeed.p90}, under 1.0 ${S.producedOverNeed.under1}, ` +
       `under 1.67 ${S.producedOverNeed.under167}; days held p10 ${S.daysHeld.p10}, p50 ${S.daysHeld.p50}, p90 ${S.daysHeld.p90}; Gini of fields ${S.giniFields}, of grain ${S.giniGrain}; ` +
-      `single-person ${S.single}; hungry over 30 days ${S.hungry30}`,
+      `single-person ${S.single}; hungry over 30 days ${S.hungry30}; ` +
+      `counting on food from crafts and deals ${S.craftFood.households} households, ${S.craftFood.rations} rations a year (the most ${S.craftFood.most})`,
   );
   console.log(
     `goodwill: gifts ${G.gifts}; outstanding a household ${G.outstanding}; live pairs ${G.pairs}; the three owed most ${G.top3}; booked at feasts ${G.fromFeasts}`,

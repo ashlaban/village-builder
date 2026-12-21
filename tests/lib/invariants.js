@@ -188,7 +188,8 @@ function checkState(st) {
         M = VB['sim/rules'].FIELDS.memory;
       for (const s of Y.SOURCES) {
         const r = h.yields.ring[s];
-        if (!within(h.yields.tally[s], 0, 1e9))
+        if (!within(h.yields.tally[s], s === 'deals' ? -1e9 : 0, 1e9))
+          // deals are net: food given for goods is off them
           bad.push(`households[${h.id}]: yield tally ${s} is ${h.yields.tally[s]}`);
         if (!Array.isArray(r) || r.length > M || r.some((n) => !within(n, 0, 1e9)))
           bad.push(`households[${h.id}]: yield ring ${s} is ${JSON.stringify(r)}`);

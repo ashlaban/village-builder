@@ -24,6 +24,7 @@ Stores.record(st, hh, 'milk', 4, 'milk');
 Stores.record(st, hh, 'meat', 3, 'meat');
 Stores.put(st, hh, 'rackFish', 2, 'catch');
 Stores.put(st, hh, 'grain/barley', 5, { kind: 'gift', from: 'a neighbour' });
+Stores.put(st, hh, 'grain/barley', 3, { kind: 'wage', pawn: hh.members[0] }); // a day's hire (VB-2218)
 Stores.put(st, hh, 'wood', 5, 'start'); // no food
 Stores.record(st, hh, 'milk', -1, 'cooking'); // taken out: no yield
 const T = hh.yields.tally;
@@ -34,7 +35,7 @@ check(
     T.gifts === 5 &&
     T.wild === 0 &&
     T.deals === 0 &&
-    T.work === 0,
+    T.work === 3,
   `tally ${JSON.stringify(T)}`,
 );
 check(Y.expects(st, hh, 'fields').years === 0 && Y.expects(st, hh, 'fields').mean === 0, 'no years: nothing');

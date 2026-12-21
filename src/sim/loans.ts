@@ -15,6 +15,7 @@ import { withinDay, byLand } from './villagehours.ts';
 import { opinionOf, remember, balancesOf } from './relations.ts';
 import { CROP_LIST } from './goods.ts';
 import * as Stores from './stores.ts';
+import * as Yields from './yields.ts';
 import * as Obligations from './obligations.ts';
 import { LOAN } from './credit.ts'; // the terms of every loan, of grain or for goods
 import { floorOf, dailyNeed, sownNext, seedPer } from './hunger.ts';
@@ -724,6 +725,10 @@ register('repay', {
     const r = inGrain ? setAside(st, hh, to, rations) : setAside(st, hh, to, n, 'loan', good);
     if (r !== true) return r;
     Obligations.fulfil(st, o.id, n, { kind: 'loan', id: o.id });
+    if (o.source === 'credit' && isHousehold(to)) {
+      Yields.dealt(to, n); // the price of goods, paid late (sim/credit): a deal's food, as at the door
+      Yields.dealt(hh, -n);
+    }
     if (good === 'grain') {
       VB.count.loanRepaid += n;
     } else if (inGrain) {
