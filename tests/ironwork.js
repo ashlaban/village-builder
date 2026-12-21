@@ -337,8 +337,11 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
 {
   const h = worn[0],
     land = VB['sim/crops'].landRate(),
-    was = [h.toolHours, h.toolGrade, h.tools];
+    was = [h.toolHours, h.toolGrade, h.tools, h.whetstone, h.whetstones];
+  // plain tools: no grade, and no whetstone to slow their wear
   delete h.toolGrade;
+  delete h.whetstone;
+  delete h.whetstones;
   h.toolHours = [0, 0, 0];
   check(
     I.bloomWorth(st, h) === VB['sim/norms'].norm('worth', 'iron') && I.ironPays(st, h),
@@ -368,7 +371,7 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
     near(Targets.need(st, h, 'iron'), I.ironPays(st, h) ? I.mendingNeed(h) : 0),
     "the need of iron is the mending's where iron pays, none where it does not",
   );
-  [h.toolHours, h.toolGrade, h.tools] = was;
+  [h.toolHours, h.toolGrade, h.tools, h.whetstone, h.whetstones] = was;
 }
 if (failed) {
   console.error(`ironwork: ${failed} failed`);
