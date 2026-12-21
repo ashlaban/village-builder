@@ -10,15 +10,13 @@ const VB = require('../src/load.js'),
   S = VB['sim/stores'],
   K = VB['sim/kinds'],
   H = VB['sim/hunger'];
+const { generated } = require('./lib/worlds.js');
 const { cal, BREW, DAY, YEAR, SEASON_DAYS, YEAR_DAYS } = VB['sim/rules'],
   { opinionOf, memNow } = VB['sim/relations'],
   Soc = VB['sim/society'];
 const { checkState } = require('./lib/invariants.js');
 const world = (seed) => {
-  const it = G.generate(seed, { cols: 120, rows: 85 });
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(seed, { cols: 120, rows: 85 });
 };
 const st = Sim.seed(world(3), 3, 'populous');
 st.naturalDeaths = false;

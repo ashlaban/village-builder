@@ -188,7 +188,7 @@ function coverCase(P, w, label) {
   land.sort((a, b) => Math.hypot(w.hx[a] - mx, w.hy[a] - my) - Math.hypot(w.hx[b] - mx, w.hy[b] - my) || a - b);
   const kept = D.keep(w);
   for (const i of land) {
-    const b = w.biome[i] === D.B.FOREST ? D.B.MEADOW : D.B.FOREST,
+    const b = w.biome[i] === D.B.FOREST || w.biome[i] === D.B.PINE ? D.B.MEADOW : D.B.FOREST, // a wood made open, else wooded
       cx = Math.floor(w.hx[i] / D.LV[0].size),
       cy = Math.floor(w.hy[i] / D.LV[0].size);
     const before = P.chunk(w, `${label}/cover-before`, 0, cx, cy);

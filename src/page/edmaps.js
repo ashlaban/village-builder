@@ -123,15 +123,15 @@ function tileLabels(layer) {
 // ---- a tile's climate, as these overlays and the tile's panel read it (page/ui2place placeClimate; Kim, 17 Dec 2026) ----
 // What w.he 1 stands for in metres (w.metres, the height model's).
 const worldMetres = (wd) => wd.metres || VB['gen/climate'].CLIMATE.metres;
-// The water's depth at tile i in metres below the sea's level (w.he below 0 on the height model's scale), 0 on land.
-const tileDepth = (wd, i) => (wd.water[i] ? Math.max(0, -wd.he[i]) * worldMetres(wd) : 0);
-// Its height in metres above the sea, 0 on water.
-const tileMetres = (wd, i) => (wd.water[i] ? 0 : Math.max(0, wd.he[i]) * worldMetres(wd));
+// The water's depth at tile i in metres: from its surface (w.level: 0 on the sea, a lake's own level) down to its bed (w.he), 0 on land.
+const tileDepth = (wd, i) => (wd.water[i] ? Math.max(0, (wd.level ? wd.level[i] : 0) - wd.he[i]) * worldMetres(wd) : 0);
+// Its height in metres above the sea: the ground's, or a lake's surface.
+const tileMetres = (wd, i) => (wd.water[i] ? (wd.level ? wd.level[i] : 0) : Math.max(0, wd.he[i])) * worldMetres(wd); // a lake at its own level
 // The climate's normal at tile i: [January mean, July mean] in °C, as the generator keeps them (w.tJan, w.tJul: world/climate tiles, by
 // the row's latitude, the height and the open sea's hold; Kim, 16 and 19 Dec 2026).
 const tileTemps = (wd, i) => [wd.tJan[i], wd.tJul[i]];
 // The prevailing wind near the ground at tile i, in m/s (gen/climate winds): the open wind (CLIMATE.windSpeed) times the flow's speed over
-// the relief (w.flow, quicker over a crest or through a gap, slower before a hill) times what the lee of a rise leaves of it. The lee is
+// the relief (w.flow, quicker over a crest or through a gap, slower before a hill) times what the lee of a rise and the woods leave. The lee is
 // not kept apart: w.shelter is 1 - min(1, speed) (1 - lee), so on land the wind is the open wind (1 - shelter) max(1, speed); on water,
 // where there is no lee, the open wind times the speed. null for a world raised before there was a flow.
 function tileWind(wd, i) {
@@ -293,8 +293,8 @@ registerOverlay({
 // high brown and white, with a dark contour at round metres; the sea is left as it is. Each land tile's label is its own height in
 // metres above the sea, as the tile panel gives it (tileMetres; Kim, 20 Dec 2026: the height map shows metres).
 // The water is tinted by its depth (tileDepth) in the bands DEPTH.edges, pale shallows to dark deep water, and labelled with it below
-// the sea's level ("−12 m"; Kim, 20 Dec 2026: depth goes on the height map). Water lies at the sea's level in this world, lakes too, so
-// a lake's depth is its bed's (gen/climate CLIMATE.pondBed); the sea's depth is what its ice reads (sim/climate seaIce).
+// its surface ("−12 m"; Kim, 20 Dec 2026: depth goes on the height map): the sea's below 0, what its ice reads (sim/climate seaIce); a
+// lake's below its own level, the spill of its hollow (gen/climate pools).
 const DEPTH = { edges: [2, 5, 10, 20, 40, 80], alpha: 0.75 };
 const DEPTH_RAMP = [
   { at: 0, c: [222, 235, 247] },
@@ -457,7 +457,7 @@ function rampFill(g, v, lo, hi, ramp, alpha) {
 // ---- the wind and the rain ----
 // The prevailing wind over the relief (w.flow, gen/climate airflow: the seed's wind, w.wind, bent and slowed or quickened by the land;
 // Kim, 16 Dec 2026) as arrows on a lattice of every WIND.every-th tile, as long as the wind is strong, over its wind shadow: w.shelter,
-// 0 in the full wind to 1 in the deep lee of the hills, each land tile labelled with it, 0 to 100. A world raised before there was a
+// 0 in the full wind to 1 in the deep lee of the hills and woods, each land tile labelled with it, 0 to 100. A world raised before there was a
 // flow shows the seed's wind, and one before a shelter the arrows alone.
 // The Air pressure overlay: w.pressure, the pressure the land makes in the wind against the open wind, higher (red) where the air is
 // slowed in front of a hill, lower (blue) where it speeds over a crest or through a gap; each tile's label in pascal (100 Pa = 1 hPa).
@@ -606,7 +606,8 @@ windLens(
           ? `, in an air layer ${w.airLayer} m deep: land that high stops it, and lower hills bend and quicken it`
           : '') +
         (w.airStability > 1 ? `; stability ${w.airStability}: the air would rather go round than climb` : '') +
-        '. Arrows: the wind, longer where it is stronger. 0 is the full wind, 100 the deep lee. Label: the tile\u2019s shelter.'
+        '. Woods break it in and up to three tiles behind them. Arrows: the wind, longer where it is stronger. 0 is the full wind, ' +
+        '100 the deep lee. Label: the tile\u2019s shelter.'
       : `The prevailing wind blows from the ${windFrom(w.wind)}. This land has no wind shadow reckoned yet.`,
   ['strong', 'fresh', 'light', 'sheltered', 'lee'],
   'wind',
@@ -758,7 +759,7 @@ const CURRENT_RAMP = [
       '</ul><p>' +
       (c
         ? `The wind from the ${windFrom(w.wind)} drives the water: open water drifts with it, water piled against a shore runs ` +
-          'back where it is deep, and a narrow sound runs fast. Arrows: the current. Label: the tile\u2019s speed.'
+          'back where it is deep, the earth\u2019s turn bends it to the right, and a narrow sound runs fast. Arrows: the current. Label: the tile\u2019s speed.'
         : 'This land has no current reckoned yet.') +
       '</p>';
   }

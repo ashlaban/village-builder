@@ -6437,6 +6437,86 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2.ed > .u2-bottom {
   margin-top: auto;
 }
+/* the editor's household, in a house's panel (page/editplace edHouseBody; Kim, 20 Dec 2026): presets as icon squares, a row a person */
+.ed-house .ed-hfills {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 6px;
+}
+.ed-house button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 4px;
+  border: var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.ed-house button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.ed-house button svg {
+  width: 18px;
+  height: 18px;
+}
+.ed-house select {
+  flex: none;
+  width: 44px;
+}
+.ed-house .ed-hlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 40vh; /* a big household scrolls, so the panel stays on screen */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ed-house .ed-hp {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+}
+.ed-house input,
+.ed-house select {
+  height: 30px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.ed-house .ed-hname {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 6px;
+}
+.ed-house .ed-hage {
+  flex: none;
+  width: 44px;
+  padding: 0 4px;
+}
+.ed-house .ed-hadd {
+  width: 100%;
+  margin-top: 6px;
+}
+.ed-house .ed-hpaint {
+  display: flex;
+  gap: 6px;
+}
+.ed-house .ed-hpaint button {
+  flex: 1 1 0;
+}
 /* the Projects plan mode (page/ui2proj; Kim, 18 Dec): a year from this season, a row a project with its steps in their windows, each
    hand's load a day under them; a clash or a late step red with a "!", the days spare before the tightest window as a chip */
 .u2-proj {
@@ -6827,4 +6907,14 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-jfacts svg {
   width: 14px;
   height: 14px;
+}
+
+/* the editor's rules bent (page/editplace edWarnBody, Kim 20 Dec 2026): the warnings at the top of a tile's panel */
+.ed-warns p {
+  margin: 2px 0;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.ed-warns h3 .u2-afix {
+  position: static;
 }

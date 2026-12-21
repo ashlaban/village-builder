@@ -6,15 +6,13 @@
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim;
+const { generated } = require('./lib/worlds.js');
 const { scenario } = require('./lib/probe.js'),
   { compareRankings } = require('./lib/heir-rankings.js'),
   assert = require('assert');
 const extended = process.argv.includes('--extended');
 const defaultIsland = (seed) => {
-  const it = G.generate(seed);
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(seed);
 };
 const st = extended ? Sim.seed(defaultIsland(7), 7, 'heirs') : scenario('heirs');
 const nm = (id) => Sim.fullName(st.pawns[id]);

@@ -138,6 +138,7 @@ function edRead() {
     lat: Number(edLat().value),
     water: 0,
     wind: 0,
+    river: 0,
   };
 }
 const edSame = (a, b) =>
@@ -163,7 +164,7 @@ const edSame = (a, b) =>
     'lat',
   ].every((k) => a[k] === b[k]);
 // the same land: the same parameters, and the same passes of erosion laid on it (the Terrain tool's Erosion)
-const edSameLand = (a, b) => edSame(a, b) && (a.water || 0) === (b.water || 0) && (a.wind || 0) === (b.wind || 0);
+const edSameLand = (a, b) => edSame(a, b) && ['water', 'wind', 'river'].every((k) => (a[k] || 0) === (b[k] || 0));
 // The latitudes a map of `rows` rows centred on `lat` runs between, north edge to south (world/climate degPerRow).
 function edLatSpan(lat, rows) {
   const half = (rows / 2) * VB['sim/climate'].CLIMATE.degPerRow;
@@ -331,7 +332,7 @@ function edRaise(again) {
         shape: p.shape || ED.shape,
         windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
         lat: typeof p.lat === 'number' ? p.lat : ED.lat,
-        erosion: { water: p.water || 0, wind: p.wind || 0 },
+        erosion: { water: p.water || 0, wind: p.wind || 0, river: p.river || 0 },
       };
       const wd = await drive(G.generate(p.seed, opt), (x) => {
         $('edBarFill').style.width = `${(x * 60).toFixed(1)}%`;
@@ -454,7 +455,7 @@ function edPlay() {
     rows: p.rows,
     landFrac: p.land / 100,
     regionRadius: p.region,
-    erosion: { water: p.water || 0, wind: p.wind || 0 },
+    erosion: { water: p.water || 0, wind: p.wind || 0, river: p.river || 0 },
     airLayer: p.air,
     stability: p.stab,
     ...edReliefOpt(p),
@@ -494,6 +495,9 @@ function edDropTool() {
   if (edAt) edStroke(0, 0, null); // a stroke under way ends as if the pointer were lifted
   edBrush = null;
   edPlace = null;
+  edPaintOf = -1;
+  edMoveFrom = -1;
+  edMoveDraw(-1);
   edWay = null;
   edFrom = -1;
   $('edPlaceMsg').hidden = true;
@@ -587,9 +591,10 @@ function edStep(back) {
   });
 }
 // ---- erosion ----
-// The Terrain tool's Erosion: a press lays one more pass of running water (gen/climate erode) or of the seed's wind (windErode) on the
-// relief, and the land is raised again from it, with what is painted and placed laid on it as it is after a game. The passes are of the
-// land's parameters (edit.p water, wind): Play raises the same, and Regenerate begins again with none.
+// The Terrain tool's Erosion: a press lays one more pass of running water (gen/climate erode), of the seed's wind (windErode) or of
+// the rivers carrying ground down and laying it in lakes and at their mouths (riverErode) on the relief, and the land is raised again
+// from it, with what is painted and placed laid on it as it is after a game. The passes are of the land's parameters (edit.p water,
+// wind, river): Play raises the same, and Regenerate begins again with none.
 function edErode(kind) {
   if (!edit || !edit.wd || edit.busy || !edit.p) return;
   if (edAt) edStroke(0, 0, null);
@@ -599,13 +604,15 @@ function edErode(kind) {
 function edErosionEcho() {
   const p = edit && edit.p,
     n = (k) => `${k} ${k === 1 ? 'pass' : 'passes'}`,
-    wa = (p && p.water) || 0,
-    wi = (p && p.wind) || 0;
-  $('edErosion').textContent =
-    wa + wi
-      ? [wa ? `Water: ${n(wa)}` : '', wi ? `Wind: ${n(wi)}` : ''].filter(Boolean).join(', ') + '.'
-      : 'Each press wears the land once more, and raises it again with what you painted and placed.';
-  for (const id of ['edWater', 'edWind']) $(id).toggleAttribute('disabled', !edit || edit.busy || !edit.wd);
+    done = [
+      ['Water', (p && p.water) || 0],
+      ['Wind', (p && p.wind) || 0],
+      ['River', (p && p.river) || 0],
+    ].filter(([, k]) => k);
+  $('edErosion').textContent = done.length
+    ? done.map(([name, k]) => `${name}: ${n(k)}`).join(', ') + '.'
+    : 'Each press wears the land once more, and raises it again with what you painted and placed.';
+  for (const id of ['edWater', 'edWind', 'edRiver']) $(id).toggleAttribute('disabled', !edit || edit.busy || !edit.wd);
 }
 // ---- the terrain brush ----
 // A brush lays a ground cover or a deposit on the land tiles under it, as the pointer is dragged over the map (page/input, mapBrush);
@@ -715,14 +722,26 @@ function edInfoMarks() {
     edInfo = -1;
     selectionPinned = false;
   }
-  if (edInfo < 0) return [];
+  const pins = edWarnPins(); // the rules a placement bent, marked on their tiles (page/editplace)
+  if (edInfo < 0) return pins;
   const i = edInfo,
     key = `${i},${edUndos.length},${edRedos.length},${edit.p ? edit.p.seed : ''}`;
   if (edInfoMemo.key !== key || edInfoMemo.w !== w) {
     const title = VB['world/biomes'].BIOMES[w.biome[i]].name + (w.river && w.river[i] > 0 ? ' (river)' : '');
-    edInfoMemo = { key, w, html: panelHTML({ title, body: placeList(i, null), words: '' }) };
+    const f = edFarmOn(i); // a house: its name and its household (page/editplace edHouseBody), as the household's panel in play
+    edInfoMemo = {
+      key,
+      w,
+      html: panelHTML({
+        title: f ? f.name : title,
+        body: edWarnBody(i) + (f ? edHouseBody(i) : placeList(i, null)),
+        words: '',
+      }),
+    };
   }
+  const ring = edActRing(i); // what is placed there, and what can be done with it (page/editplace)
   return [
+    ...pins.filter((p) => p.tile !== i),
     {
       id: `edinfo-${i}`,
       tile: i,
@@ -730,6 +749,7 @@ function edInfoMarks() {
       anchor: { over: null, down: false },
       html: edInfoMemo.html,
     },
+    ...(ring ? [{ id: `edring-${i}`, tile: i, cls: 'u2-ring', html: ring }] : []),
   ];
 }
 function edPaintedEcho() {
@@ -902,6 +922,7 @@ $('edPlay').addEventListener('click', () => edPlay());
 $('edUndo').addEventListener('click', () => edStep(true));
 $('edWater').addEventListener('click', () => edErode('water'));
 $('edWind').addEventListener('click', () => edErode('wind'));
+$('edRiver').addEventListener('click', () => edErode('river'));
 $('edRedo').addEventListener('click', () => edStep(false));
 $('landEdBack').addEventListener('click', () => openEditor());
 $('edTools').addEventListener('click', (e) => {

@@ -8,6 +8,7 @@ const VB = require('../src/load.js'),
   Geo = VB['world/geology'],
   P = VB['sim/prospect'],
   { bfs } = VB['sim/hex'];
+const { generated } = require('./lib/worlds.js');
 let failed = 0;
 const check = (ok, m) => {
   if (!ok) {
@@ -15,10 +16,7 @@ const check = (ok, m) => {
     console.error('PROSPECT FAIL:', m);
   }
 };
-const it = G.generate(42, { cols: 180, rows: 130 });
-let r;
-while (!(r = it.next()).done);
-const w = r.value,
+const w = generated(42, { cols: 180, rows: 130 }),
   hidden = (i) => !!Geo.DEPOSITS[w.deposit[i]].hidden;
 let ore = -1,
   clay = -1,

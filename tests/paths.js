@@ -12,6 +12,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   P = VB['sim/paths'],
   Look = VB['draw/paths'];
+const { generated } = require('./lib/worlds.js');
 const { YEAR_DAYS } = VB['sim/rules'],
   { PATHS } = VB['sim/walking'];
 let failed = 0;
@@ -79,10 +80,7 @@ if (!integration && !extended) {
 }
 // generated villages start worn in (VB-114), but the founders, who arrive on unmade land
 const world = (seed) => {
-  const it = G.generate(seed);
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(seed);
 };
 const island = (scenario) => (extended ? Sim.seed(world(7), 7, scenario) : probe.scenario(scenario, 7));
 // (a 36 by 26 island has a tenth of the default's land: its 5 trodden tiles and a path stand for the default's 60 and 10)

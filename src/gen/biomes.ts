@@ -12,7 +12,8 @@
 //   then by moisture: heath below `heath`, meadow below `meadow`, broadleaf forest below `forest` (above `upland` both of these are pine
 //   instead: the conifers of thin upland soil, open meadow being lowland; and north of the oak line, where the tile's growing
 //   degree-days (world/climate w.gdd) are below oakGdd, the broadleaf is pine: Kim, 19 Dec 2026, the same rule as a wood's forest type
-//   in play, world/terrain forestType), and wetter than that pine forest, or marsh where p is below marshLow and m above marshWet.
+//   in play, world/terrain forestType), and wetter than that pine forest, or marsh where m is above marshWet, at any height (Kim, 20 Dec
+//   2026: water standing in a hollow wets it, gen/climate poolWet, so marsh gathers in the hollows).
 // The noise height model (120 m at most, no steep ground) keeps bands of height rank for the high ground instead: mountain above
 // `mountain`, and above `upland` pine where m is above uplandPine, else hills.
 // Forest grows up to the hilltops; only steep ground is bare (Kim, 17 Dec 2026, from the biome reality check). The lowland's shares move
@@ -34,7 +35,6 @@ const COVER = {
   meadow: 0.2,
   forest: 0.7,
   oakGdd: 1300,
-  marshLow: 0.22,
   marshWet: 0.8,
 };
 export { COVER };

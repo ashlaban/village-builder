@@ -115,7 +115,7 @@ function bloomStone(st: State, hh: Household) {
   if (f.household !== hh.id || Fac.standing(st, f, 'bloomery') || Projects.underWay(st, hh.id, 'bloomery'))
     return false;
   if (Stores.heldOf(hh, 'stone') - Stores.reserved(st, hh, 'stone') >= I.BLOOM.stone || !I.wants(st, hh)) return false;
-  return I.condition(hh) < 1 - I.TOOLS.mend / 2 || Targets.target(st, hh, 'iron') > I.mendingNeed(hh) + 1e-9;
+  return I.condition(hh) < 1 - I.TOOLS.mend / 2 || Targets.target(st, hh, 'iron') > I.mendingNeed(st, hh) + 1e-9;
 }
 // The test of a rock a quarried load is for: the quern's while one is wanted, else the whetstone's, else the grindstone's, else a memorial
 // stone's (sim/memorial carvable); null for none.

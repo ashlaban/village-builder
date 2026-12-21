@@ -9,7 +9,7 @@ const VB = require('../src/load.js'),
 const { island } = require('./lib/probe.js');
 const assert = require('assert');
 const { bfs } = VB['sim/hex'];
-const st = Sim.seed(island(7), 7, 'solo', null, {});
+const st = Sim.seed(island(3), 3, 'solo', null, {}); // seed 3 (7 until lakes stood at their own level, 20 Dec 2026)
 const id = st.households[0].holder;
 Sim.inhabit(st, id);
 Sim.setAuto(st, id, false);

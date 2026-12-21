@@ -7,6 +7,7 @@ const VB = require('../src/load.js'),
   M = VB['sim/meadows'],
   { bfs } = VB['sim/hex'],
   { walkable } = VB['sim/walking'];
+const { generated } = require('./lib/worlds.js');
 const { checkState } = require('./lib/invariants.js');
 let failed = 0;
 const check = (ok, m) => {
@@ -16,10 +17,7 @@ const check = (ok, m) => {
   }
 };
 const world = (seed) => {
-  const it = G.generate(seed, { cols: 120, rows: 85 });
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(seed, { cols: 120, rows: 85 });
 };
 const B = VB['world/biomes'].B,
   SITES = [B.MEADOW, B.MARSH, B.HEATH];

@@ -80,11 +80,12 @@ const node = (code) => [process.execPath, '-e', code];
   const { FIRST } = require('./suites.js'),
     first = FIRST.map((c) => c.join(' '));
   for (const c of first) assert(all.includes(c), `tests/suites.js FIRST names ${c}, which no @suite line declares`);
-  assert.deepStrictEqual(
-    tiers.extended.slice(0, first.length).map((c) => c.join(' ')),
-    first,
-    'FIRST starts first',
-  );
+  // in each tier, the scripts FIRST names lead, in FIRST's order
+  for (const [tier, list] of Object.entries(tiers)) {
+    const names = list.map((c) => c.join(' ')),
+      led = first.filter((c) => names.includes(c));
+    assert.deepStrictEqual(names.slice(0, led.length), led, `FIRST starts first in ${tier}`);
+  }
   console.log(
     'runner: exits, signals, spawn errors, timeout cleanup, worker validation, the @suite heads and the tier inventory pass',
   );

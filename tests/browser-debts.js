@@ -66,6 +66,23 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     await page.click('[data-hud="repaystep"][data-n="25"]');
     await page.waitForSelector('[data-hud="repay"][data-n="25"]');
     if (shot) await page.screenshot({ path: path.join(shot, 'obligations-tab.png') });
+    // what a neighbour owes it, defaulted: Press brings it to the meeting (the verb press; tenant playtest, Kim 21 Dec 2026), once
+    await page.evaluate(
+      (b) => window.__dbt(`st.obligations[${b}].status = 'defaulted'; ui.face = ui.face; redraw('all')`),
+      ids[1],
+    );
+    await page.click('.u2-ftab[data-k="debts"]');
+    await page.waitForSelector('[data-hud="press"]');
+    assert.strictEqual(
+      await page.locator('[data-hud="press"]').count(),
+      1,
+      'Press only on the defaulted loan it is owed',
+    );
+    if (shot) await page.screenshot({ path: path.join(shot, 'obligations-press.png') });
+    await page.click('[data-hud="press"]');
+    const pressed = await page.evaluate((b) => window.__dbt(`(st.cases || []).some((c) => c.loan === ${b})`), ids[1]);
+    assert(pressed, 'pressed: a case for the meeting');
+    await page.waitForFunction(() => !document.querySelector('[data-hud="press"]'));
     await page.click('[data-hud="repay"]');
     await page.evaluate(() => window.__dbt('Sim.advance(st, 0.2)'));
     const left = await page.evaluate((a) => window.__dbt(`VB['sim/obligations'].left(st.obligations[${a}])`), ids[0]);

@@ -8,6 +8,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   R = VB['sim/records'],
   S = VB['sim/service'];
+const { generated } = require('./lib/worlds.js');
 const { YEAR } = VB['sim/rules'],
   { SERVICE } = VB['sim/service'],
   { moveTo, countDemand } = VB['sim/heirs'];
@@ -22,13 +23,10 @@ const check = (ok, m) => {
 // seed 1 (4 until crops answered the summers' warmth, 19 Dec 2026; 1 until the one drainage moved the rivers, 19 Dec 2026; 7 until house sites were scored from their surroundings: its other short
 // farms took all four children; 5 until the cover went by slope, 17 Dec 2026)
 const world = (() => {
-  const it = G.generate(1, { cols: 120, rows: 85 });
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(1, { cols: 120, rows: 85 });
 })();
 const fresh = () => {
-  const st = Sim.seed(world, 1, 'populous');
+  const st = Sim.seed(world, 2, 'populous'); // seeded at 2 on the land of seed 1 (6 until rivers laid silt, 20 Dec 2026; 5 until marsh stood at any height, 20 Dec 2026; 1 until lakes stood at their own level, 20 Dec 2026)
   st.naturalDeaths = false;
   return st;
 };

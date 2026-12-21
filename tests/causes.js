@@ -9,6 +9,7 @@ if (process.argv[2]) {
   const VB = require('../src/load.js'),
     Rules = VB['sim/registry'],
     { YEAR } = VB['sim/rules'];
+  const { generated } = require('./lib/worlds.js');
   const plague = {
     rule: 'death.hazard',
     source: 'test',
@@ -21,10 +22,8 @@ if (process.argv[2]) {
   };
   const cold = { ...plague, key: 'cold', label: 'Cold', cause: 'exposure', value: (st, p) => 1 + (p.cold || 0) };
   for (const c of process.argv[2] === 'ab' ? [plague, cold] : [cold, plague]) Rules.contribute(c);
-  const it = VB.gen.generate(15, { cols: 60, rows: 40 });
-  let r;
-  while (!(r = it.next()).done);
-  const st = VB.sim.seed(r.value, 15, 'populous'); // seals the registry (a seed whose island holds the villages)
+  const land0 = generated(15, { cols: 60, rows: 40 });
+  const st = VB.sim.seed(land0, 15, 'populous'); // seals the registry (a seed whose island holds the villages)
   const p = { born: st.t - 30 * YEAR, health: 100, hunger: 0.5, plague: 0.5, cold: 1 };
   const e = Rules.explain(st, 'death.hazard', p),
     N = 200000,

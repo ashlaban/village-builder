@@ -149,6 +149,12 @@ const ICON = {
     '<path d="M10 2.5c2.5 4.2 5 6.7 5 9.3a5 5 0 0 1-10 0c0-2.6 2.5-5.1 5-9.3z"/>',
     ICON_STROKE,
   ), // a drop: the walk to fresh water
+  river: svgIcon(
+    20,
+    20,
+    '<path d="M5 2.5c0 4 6 3.5 6 7.5s-4 4-4 7.5"/><path d="M11.5 17.5h5M13.5 14h3.5"/>',
+    ICON_STROKE,
+  ), // a winding river and the silt it lays: the editor's River erosion
   wildfood: svgIcon(
     20,
     20,
@@ -318,6 +324,7 @@ const ICON_STEN = {
   temp: '<path d="M9.5 13.8V4.5a2.5 2.5 0 0 1 5 0v9.3a4.5 4.5 0 1 1-5 0z"/><circle class="c" cx="12" cy="17.5" r="2"/><path class="c" d="M12 8v8"/>',
   freshwater:
     '<path d="M12 2.5c3.2 5.3 6.5 8.5 6.5 11.8a6.5 6.5 0 0 1-13 0c0-3.3 3.3-6.5 6.5-11.8z"/><path class="c" d="M9 15c.3 1.5 1.3 2.5 2.8 2.8"/>',
+  river: '<path class="l" d="M6 3c0 4.5 7 4.5 7 9s-5 4.5-5 9"/><path d="M13.5 20.5h7M15.5 16.5h5"/>',
   wildfood:
     '<circle cx="7.5" cy="16" r="4"/><circle cx="16.5" cy="16" r="4"/><path class="l" d="M12 12V3.5M12 7.5l4.5-2.5"/>',
   wear: '<path class="l" d="M4.5 21c2.5-5 8.5-3.5 8.5-8.5s5-6 6.5-9.5"/><circle cx="9" cy="20" r="1.3"/><circle cx="14.5" cy="16" r="1.3"/>',

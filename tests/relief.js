@@ -5,12 +5,10 @@
 const VB = require('../src/load.js'),
   C = VB['gen/climate'],
   R = VB['gen/relief'];
+const { generated } = require('./lib/worlds.js');
 // generated whole, as the editor raises it: 120 by 85 tiles (a probe island is too small to hold a mountain under the coast's slope)
 const world = (heightModel, windFrom, relief) => {
-  const it = VB.gen.generate(7, { cols: 120, rows: 85, heightModel, windFrom, relief });
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(7, { cols: 120, rows: 85, heightModel, windFrom, relief });
 };
 let failed = 0;
 const check = (ok, m) => {

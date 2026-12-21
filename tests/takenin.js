@@ -7,6 +7,7 @@ const VB = require('../src/load.js'),
   R = VB['sim/records'],
   S = VB['sim/service'],
   H = VB['sim/help'];
+const { generated } = require('./lib/worlds.js');
 // VB-691: every hungry household's head asks (sim/help askFood); those short of people whose ask fell short today
 const askAll = (st) =>
   st.liveHouseholds.filter(
@@ -24,10 +25,7 @@ const check = (ok, m) => {
   }
 };
 const world = (() => {
-  const it = G.generate(7, { cols: 120, rows: 85 });
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(7, { cols: 120, rows: 85 });
 })();
 const fresh = () => {
   const st = Sim.seed(world, 7, 'heirs');
