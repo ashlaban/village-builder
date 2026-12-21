@@ -73,7 +73,16 @@ M_sim_eventkinds.eventKinds('sim/fair', {
 // what it takes (a sack, or a lot); the played pawn's hours to answer.
 const ANIMALS = ['cattle/heifer', 'cattle/steer', 'cattle/cow']; // an ox is the team's, and stays
 // The weight in rations of a back load of each lump (goods' lump name); a lump not listed here weighs nothing (sim/asks carried).
-const WEIGHT: Record<string, number> = { sack: 10, lot: 10, barrel: 15, hide: 5, bloom: 5, whetstone: 1, head: 0 };
+const WEIGHT: Record<string, number> = {
+  sack: 10,
+  lot: 10,
+  barrel: 15,
+  hide: 5,
+  bloom: 5,
+  whetstone: 1,
+  pot: 3,
+  head: 0,
+};
 const FAIR = {
   goods: [
     'grain',
@@ -87,6 +96,7 @@ const FAIR = {
     'iron',
     'whetstone/slate',
     'whetstone/sandstone',
+    'cookpot', // the cooking pot (VB-2216; Kim, 21 Dec: a household with clay fires for sale), a pot 3 of a back load
     ...ANIMALS,
   ],
   animals: 2,

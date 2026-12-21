@@ -114,6 +114,27 @@ check(!P.improvised(st, hh), 'it cooks in a pot again');
   check(Deal.needValue(st, hh, 'cookpot', -1) <= 0, 'giving one up costs nothing below zero');
   check(Sim.cookpotView(st, hh.id).lacking === 1 + COOKPOT.spare, 'the page reads the lack');
 }
+// a made good (sim/targets): its need a pot in use and a spare; a household with clay may fire beyond it, one with none asks (sim/asks)
+{
+  const T = VB['sim/targets'],
+    A = VB['sim/asks'];
+  check(
+    T.isMade('cookpot') && T.need(st, hh, 'cookpot') === 1 + COOKPOT.spare,
+    'the cooking pot is a made good, its need 1 + a spare',
+  );
+  check(VB['sim/fair'].FAIR.goods.includes('cookpot'), 'carried to the fair');
+  hh.digAt = { house: f.house, year: 0, clay: -1, bogOre: -1, peat: -1, far: false };
+  check(T.bounds(st, hh, 'cookpot')[1] === 1 + COOKPOT.spare, 'no clay: nothing beyond its need');
+  Stores.take(st, hh, 'cookpot', Stores.heldOf(hh, 'cookpot'), 'plot');
+  A.review(st, hh);
+  check(
+    A.openOf(st, 'cookpot').some((a) => a.household === hh.id),
+    'no clay and short of pots: it asks for them',
+  );
+  hh.digAt.clay = f.house;
+  check(T.bounds(st, hh, 'cookpot')[1] > 1 + COOKPOT.spare, 'clay in its ground: it may fire beyond its need');
+  delete hh.digAt;
+}
 // over a game year a household's pot breaks about once (its life is a game year on average)
 check(Math.abs(COOKPOT.life - YEAR) < 1e-9, 'a clay pot lasts a game year on average');
 check(checkState(st).length === 0, 'the state holds: ' + checkState(st).slice(0, 3).join('; '));

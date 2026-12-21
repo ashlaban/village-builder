@@ -14,6 +14,8 @@ import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import * as VB from '../vb.ts';
 import { kind, jobs } from './tasks.ts';
+import * as Targets from './targets.ts';
+import { inReach } from './dig.ts';
 // loss they halve in proportion to the store they cover, and the quarter of them that breaks a year
 // Design: design.md, Goods, production and animals (The mill and the loom, the kiln and the quarry); backlog/VB-185.md (slice 6's plan, 11 Nov).
 // Peasant ware is fired in a pit, so there is no facility; clay is dug (sim/dig). Pots are not graded yet (VB-761's grades wait for a
@@ -98,7 +100,12 @@ const improvised = (st: State, hh: Household) => potInUse(st, hh) === null;
 // The cooking pots household hh lacks: one in use and COOKPOT.spare besides, less what it holds.
 const potsLacking = (st: State, hh: Household) =>
   Math.max(0, 1 + COOKPOT.spare - (potInUse(st, hh) ? 1 : 0) - spares(hh));
-const wants = (st: State, hh: Household) => held(hh) < POTS.want || potsLacking(st, hh) > 0;
+// The cooking pots household hh holds, the one in use with its spares, and the most it may hold: its head's target (sim/targets: its
+// own need, one in use and a spare, and beyond it what the head reckons it can place of the asks it read, sim/asks: Kim, 21 Dec, a
+// household with clay fires for sale).
+const potsHeld = (st: State, hh: Household) => (potInUse(st, hh) ? 1 : 0) + spares(hh);
+const potsToFire = (st: State, hh: Household) => Math.max(0, Targets.target(st, hh, 'cookpot') - potsHeld(st, hh));
+const wants = (st: State, hh: Household) => held(hh) < POTS.want || potsToFire(st, hh) > 0;
 // What a day with a cooking pot saves household hh, in rations: the food improvised cooking wastes (its meals go COOKPOT.waste as far).
 // The longer hours and the lost variety are not counted yet: a floor, not the whole (design.md, A pot's grade and worth).
 function daySaving(st: State, hh: Household) {
@@ -149,7 +156,7 @@ function fired(st: State, hh: Household, by: number | null = null) {
   if (!canFire(st, hh)) return 0;
   Stores.take(st, hh, 'clay', 1, 'fire');
   Stores.take(st, hh, 'wood', 1, 'fire');
-  const cook = Math.min(POTS.load, potsLacking(st, hh));
+  const cook = Math.min(POTS.load, Math.max(potsLacking(st, hh), potsToFire(st, hh)));
   for (let i = 0; i < cook; i++) {
     const g = by === null ? Workmanship.SOUND : Workmanship.draw(st, by, 'pottery');
     if (hh.cookpot === null) useNew(st, hh, g);
@@ -199,6 +206,19 @@ Goods.declareGood({
   weight: 1,
   perish: null,
   keeping: true,
+});
+// The cooking pot as a made good (VB-698's registry): its need one in use and COOKPOT.spare besides; beyond it, where the household's
+// digging ground has clay (as last searched, sim/dig: a ground not yet searched is taken to have it), the pots its spare hours fire, a
+// firing's hours for POTS.load pieces. So a household with no clay asks for pots (sim/asks), and a head with clay that hears the asks
+// fires beyond its own need for its dealer to carry to the fair (Kim, 21 Dec).
+Targets.made({
+  good: 'cookpot',
+  unit: 'pot',
+  whole: true,
+  need: () => 1 + COOKPOT.spare,
+  most: (st: State, hh: Household, f: Farmstead | null, spare: number) =>
+    f && inReach(hh, f, 'clay') ? Math.floor((spare / POTS.hours) * POTS.load) : 0,
+  held: (st: State, hh: Household) => potsHeld(st, hh),
 });
 const KINDS: Record<string, JobKind> = {
   fire: kind({
