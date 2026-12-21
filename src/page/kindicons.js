@@ -58,8 +58,6 @@ const ACT_PATHS = {
   weed: '<path d="M12 21v-7M12 14c-1-4-4-5-7-5 0 3 3 5 7 5zM12 12c1-5 4-6 7-6 0 4-3 6-7 6zM4 21h16"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
-  // the editor's Move (page/editplace, Kim 20 Dec 2026): four arrows out from the middle
-  move: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
   ale: '<path d="M6 7h10v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM16 10h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2M6 7c0-2 2-3 4-2 1-1.5 4-1.5 5 .5"/>', // a tankard
   // a task against its deadline (page/ui2plan's card, ui2 lane-v2): its verdict a ring with a mark (in time, tight, late), the work a
   // stopwatch, a wait an hourglass
@@ -187,7 +185,6 @@ const ACT_STEN = {
   weed: `<path class="l" d="M12 21v-8.5M4 21.5h16"/>${LEAVES_STEN}`,
   plus: '<path class="l" d="M12 5v14M5 12h14"/>',
   minus: '<path class="l" d="M5 12h14"/>',
-  move: '<path class="l" d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
   ale: '<path d="M5.5 6h10v14.5h-10z"/><path d="M5 3.5h11v2.2H5z"/><path class="l" d="M16 9.5h2c1.8 0 1.8 6 0 6h-2"/>',
   vok: '<circle cx="12" cy="12" r="9.2"/><path class="c" d="M7.8 12.5l3 3L16.5 9"/>',
   vtight: '<circle cx="12" cy="12" r="9.2"/><path class="c" d="M7.3 12h9.4"/>',

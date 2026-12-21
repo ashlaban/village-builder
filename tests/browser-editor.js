@@ -664,7 +664,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#edUndo');
   await page.click('#edUndo');
   await page.waitForFunction((i) => window.__ed.places().some((p) => p.farm === i && p.fill === 'full'), home);
-  // Move (Kim, 20 Dec 2026: B step 4): on the ring, then a press on free land; the house goes, its fields stay where they lie, its own
+  // a house dragged (Kim, 21 Dec 2026: B step 4) goes where the pointer lifts; its fields stay where they lie, its own; the map stays
   await page.click('[data-edhh="paint"][data-kind="field"]');
   await page.mouse.move(homeAt[0] - 2 * step, homeAt[1] + 1.5 * step);
   await page.mouse.down();
@@ -699,21 +699,24 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     }
     return out.sort((a, b) => a.d - b.d).slice(0, 12);
   }, home);
+  const camAt = await page.evaluate(() => [window.__ed.cam.x, window.__ed.cam.y]);
   let movedTo = -1;
   for (const sp of spots) {
-    await page.mouse.click(homeAt[0], homeAt[1]);
-    await page.click('button[data-edact="move"]');
-    await page.mouse.click(sp.x, sp.y);
+    await page.mouse.move(homeAt[0], homeAt[1]);
+    await page.mouse.down();
+    await page.mouse.move(sp.x, sp.y, { steps: 8 });
+    await page.mouse.up();
     await page.waitForTimeout(300);
     if (await page.evaluate((t) => window.__ed.places().some((p) => p.farm === t), sp.t)) {
       movedTo = sp.t;
       break;
     }
-    await page.keyboard.press('Escape'); // no room: Move is still held, and Esc puts it down
   }
   if (movedTo < 0) fail('Move found no free tile for the house');
   else {
     const now = await fieldsOf(movedTo);
+    if ((await page.evaluate(() => [window.__ed.cam.x, window.__ed.cam.y])).join() !== camAt.join())
+      fail('a house dragged moved the map');
     if (JSON.stringify(now) !== JSON.stringify(fieldsWere))
       fail(`a house moved did not keep its fields in place: ${JSON.stringify({ fieldsWere, now })}`);
     if ((await page.evaluate(() => window.__ed.places())).some((p) => p.farm === home))
