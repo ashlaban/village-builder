@@ -376,11 +376,11 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.mouse.down();
   for (const c of [3, 4, 5]) await page.mouse.move(...corner(c), { steps: 4 });
   await page.mouse.up();
-  const drawn = await cliffs();
-  if (!/^3 sides, top of [03]$/.test(drawn)) fail(`the Cliff brush round three sides of a tile: ${drawn}`);
+  const ridge = await cliffs();
+  if (!/^3 sides, top of [03]$/.test(ridge)) fail(`the Cliff brush round three sides of a tile: ${ridge}`);
   await page.mouse.click(...between(corner(3), corner(4)));
   const turned = await cliffs();
-  if (!/^3 sides, top of [03]$/.test(turned) || turned === drawn) fail(`a tap turns the cliff round: ${turned}`);
+  if (!/^3 sides, top of [03]$/.test(turned) || turned === ridge) fail(`a tap turns the cliff round: ${turned}`);
   await unfold();
   await page.click('#edBrushes [data-cliff="0"]');
   await page.mouse.click(...between(corner(3), corner(4)));
@@ -388,7 +388,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#edUndo');
   if ((await cliffs()) !== turned) fail(`Undo lays the side again: ${await cliffs()}`);
   await page.click('#edUndo');
-  if ((await cliffs()) !== drawn) fail(`Undo turns the cliff back: ${await cliffs()}`);
+  if ((await cliffs()) !== ridge) fail(`Undo turns the cliff back: ${await cliffs()}`);
   // Erosion: a pass of water, one of wind and one of the rivers wear the land, raised again with what is painted on it; Undo takes a pass back
   const heWas = await page.evaluate(() => Array.from(window.__ed.w.he));
   await unfold();
@@ -521,7 +521,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     },
     [at.i, MARSH],
   );
-  if ((await cliffs()) !== drawn) fail(`the game begins without the cliff laid by hand: ${await cliffs()}`);
+  if ((await cliffs()) !== ridge) fail(`the game begins without the cliff laid by hand: ${await cliffs()}`);
   if (laid.d !== IRON || laid.vein !== IRON || !laid.east)
     fail(`the game does not begin on the land as painted: ${JSON.stringify(laid)}`);
   await page.click('#chooseWatch');
