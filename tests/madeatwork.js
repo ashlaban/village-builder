@@ -10,6 +10,7 @@ const VB = require('../src/load.js'),
   A = VB['sim/agents'],
   J = VB['sim/jobs'],
   { KINDS } = VB['sim/kinds'];
+const { generated } = require('./lib/worlds.js');
 const Lying = VB['sim/lying'],
   Doing = VB['sim/doing'],
   Forage = VB['sim/forage'],
@@ -17,10 +18,8 @@ const Lying = VB['sim/lying'],
   { B } = VB['world/biomes'],
   { larderOf } = VB['sim/larder'];
 const { checkState } = require('./lib/invariants.js');
-const it = G.generate(7, { cols: 120, rows: 85 });
-let r;
-while (!(r = it.next()).done);
-const st = Sim.seed(r.value, 7, 'populous');
+const island = generated(7, { cols: 120, rows: 85 });
+const st = Sim.seed(island, 7, 'populous');
 while (Math.floor(st.t + 1e-9) % 24 !== 9) Sim.advance(st, 0.1); // within the working day
 const hh = st.households.find((h) => !h.dissolved && h.members.length >= 2),
   f = st.farmsteads[hh.farmstead],
@@ -48,6 +47,11 @@ function atWork(a, kind, site, extra, done) {
   return j;
 }
 // 1. a gathering trip cut at half its hours: half its yield lies where it was cut, the ground half as picked, the task from none again
+const summerOf = (st) => {
+  const { DAY: D, YEAR: Y, SEASON_DAYS: S } = VB['sim/rules'];
+  require('./lib/clock.js').setClock(st, Math.ceil(st.t / Y) * Y + (S + 4) * D + 6); // a warm summer day: food spoils
+};
+
 {
   const a = hand(),
     j = atWork(a, 'gather', wood, { farm: f }, KINDS.gather.hours / 2);
@@ -101,9 +105,8 @@ function atWork(a, kind, site, extra, done) {
   assert(!pileOf('wild'), 'nothing is set down');
   A.release(st, a); // a death on the road: it lies
   assert(pileOf('wild') && a.job === null, 'a carrier cut on the road leaves it lying');
-  VB['sim/carts'].cartsFrost(st); // the frost as the clock runs it: carts left standing first (a trip of the day may have left one)
-  Lying.frost(st);
-  Lying.decay(st, 48);
+  summerOf(st);
+  Lying.decay(st, 400); // many warm days: the pile spoils away (Kim, 20 Dec 2026)
 }
 // 2. a whole trip: its yield is made as the work ends, the load in hand, and only put into the store at home
 {
@@ -133,9 +136,14 @@ function atWork(a, kind, site, extra, done) {
   if (meat > 0) {
     const m0 = larderOf(hh, 'meat');
     VB['sim/doing'].said('hunt').deliver(st, j, hh, f, a);
+    a.load = 0; // set down at home, as the unload step does (sim/doing): else the release below leaves it lying as a pile at the wood
     assert(Math.abs(larderOf(hh, 'meat') - m0 - meat) < 1e-6, 'the kill comes home as meat');
   }
+  // let go with no second roll: a release at the work makes the trip's yield again (sim/agents cutTrip), and a kill there would lie as
+  // a pile that the next hand in 3b fetches first (it did once the seed's wind blew from the south-west to west, 20 Dec 2026)
+  st.rng.deer.fix = 0.999999;
   A.release(st, a);
+  delete st.rng.deer.fix;
 }
 // 3b. a hunt cut at half its hours by the working day's end with no kill (VB-1749 review, F1): nothing is carried home, the task stays
 // posted, and the next hand to take it hunts: the trip is not met by the hours spent
@@ -163,9 +171,9 @@ function atWork(a, kind, site, extra, done) {
 for (const [k, K] of Object.entries(KINDS))
   if (K.make && VB['sim/doing'].carriesTo(k) !== null) assert(K.methods, `${k}: its load lying is fetched by nothing`);
 assert.deepStrictEqual(checkState(st), [], 'invariants');
-Lying.frost(st);
-Lying.decay(st, 48);
-assert(!pileOf('wild'), 'a pile not fetched rots at the frost');
+summerOf(st);
+Lying.decay(st, 400);
+assert(!pileOf('wild'), 'a pile not fetched spoils away in warm days');
 console.log(
   "madeatwork ok: a cut gathering trip leaves half its yield lying, fetched home; a whole trip made at the work; a hunt's kill in hand",
 );

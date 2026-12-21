@@ -75,9 +75,25 @@ function bakeWater(w: World, P: Paint, ctx: CanvasRenderingContext2D) {
 // Generator: yields every 16 texel rows so the caller can spread work across frames. look: the tiles' season looks (draw/season
 // tileLooks), or none for summer's: the land tinted and under snow, the water iced, a tile at a time (VB-083).
 const INK = [44, 32, 28]; // the contour's colour (page/farmart's MP.line)
+// How the relief's light tells on the land (Kim, 21 Dec 2026): it nears `most` in a smooth curve instead of stopping at a limit, so that a
+// steep side keeps its biome's colour; `half` is the slope of the light where the curve bends; `tint` is the colour it leans to, by `lean`
+// of its strength: a cool shadow, a warm lit side.
+const LIGHT = Object.freeze({
+  dark: { most: 0.42, half: 0.42, tint: [70, 84, 116], lean: 0.45 },
+  lit: { most: 0.13, half: 0.3, tint: [255, 236, 190], lean: 0.3 },
+});
+// The colour rgb (three numbers, changed in place) under the light sh (the relief's, less 1), which tells on its biome by `shade`.
+function lightOn(rgb: number[], sh: number, shade: number) {
+  const side = sh < 0 ? LIGHT.dark : LIGHT.lit,
+    told = side.most * Math.tanh(Math.abs(sh) / side.half) * shade,
+    lean = told * side.lean,
+    f = (sh < 0 ? 1 - told : 1 + told) * (1 - lean);
+  for (let n = 0; n < 3; n++) rgb[n] = rgb[n] * f + side.tint[n] * lean;
+}
 function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: ImageData, look: Looks = null) {
   const { W, H, AP, COLS, biome, nb, water, ocean, landDist } = w,
-    { tile, shade, tr, tg, tb } = P;
+    { tile, tr, tg, tb } = P,
+    shade = l === 2 ? P.shade : P.soft;
   const lv = LV[l],
     inv = 1 / lv.scale,
     x0 = cx * lv.size,
@@ -87,6 +103,7 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
   const D = img.data,
     loc = hexLocator(w),
     o = [0, 0],
+    rgb = [0, 0, 0],
     pr = new Float32Array(6);
   // the ice on water tile i by its own look: a lake's from the frost, the sea's by its own dates (sim/climate seaIce)
   const iceOf = (i: number, looks: Uint8Array) => (ocean[i] ? Season.seaOf(looks[i]) : Season.lakeOf(looks[i]));
@@ -184,7 +201,6 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
         if (!far) f += (tn(x * 0.8, y * 0.8) - 0.5) * 0.035;
         else if (bt === B.FOREST || bt === B.PINE) f *= tn(x * 0.12, y * 0.12) > 0.5 ? 1.04 : 0.9; // far view: canopy stands in for the trees
         const sh = csample(w, shade, x, y) - 1;
-        f *= 1 + (sh < -0.45 ? -0.45 : sh > 0.32 ? 0.32 : sh) * (PIGMENTS[bt] ?? missing(`pigment ${bt}`)).shade;
         const aa = Math.abs(pa),
           ab = Math.abs(pb),
           ac = Math.abs(pc);
@@ -204,21 +220,13 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
         let k = 0;
         if (jn >= 0 && water[jn]) k = Math.min(1, Math.max(0, (COAST - ed) / SOFT)) * (far ? 0.8 : 1);
         else if (jn >= 0 && !far && biome[jn] !== bt) k = Math.min(1, Math.max(0, (SEAM - ed) / SOFT)) * 0.3;
-        let r = tr[i],
-          g = tg[i],
-          b = tb[i];
+        rgb[0] = tr[i];
+        rgb[1] = tg[i];
+        rgb[2] = tb[i];
         const m = look && Season.MIX[Season.tintOf(look[i])][bt];
-        if (m) {
-          r += (m[0] - r) * m[3];
-          g += (m[1] - g) * m[3];
-          b += (m[2] - b) * m[3];
-        }
-        r *= f;
-        g *= f;
-        b *= f;
-        D[p] = r + (INK[0] - r) * k;
-        D[p + 1] = g + (INK[1] - g) * k;
-        D[p + 2] = b + (INK[2] - b) * k;
+        for (let n = 0; n < 3; n++) rgb[n] = (m ? rgb[n] + (m[n] - rgb[n]) * m[3] : rgb[n]) * f;
+        lightOn(rgb, sh, (PIGMENTS[bt] ?? missing(`pigment ${bt}`)).shade);
+        for (let n = 0; n < 3; n++) D[p + n] = rgb[n] + (INK[n] - rgb[n]) * k;
         D[p + 3] = 255;
       }
     if ((ty & 15) === 15) yield ty / TEX;
@@ -267,8 +275,9 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
         b = w.trees && w.trees[i] > 0 && biome[i] < B.FOREST ? B.FOREST : biome[i]; // scrub drawn as wood (VB-091)
       if (hx[i] < x0 - M - R || hx[i] > x1 + M + R || hy[i] < y0 - M - R || hy[i] > y1 + M + R) continue;
       const rnd = mulberry32((seed * 31 + i * 2654435761) >>> 0),
-        tint = look ? Season.tintOf(look[i]) : 0;
-      if ((w.dev && w.dev[i]) || kindAt(w, i)) continue; // farmland and yards: the settlement layer's; a landmark: placeItems
+        tint = look ? Season.tintOf(look[i]) : 0,
+        snow = tint === Season.TINT.snow;
+      if (kindAt(w, i)) continue; // a landmark's figure stands there: placeItems
       const spot = (rr: number) => {
         const a = rnd() * Math.PI * 2,
           d = Math.sqrt(rnd()) * rr * R;
@@ -290,25 +299,25 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
           items.push({ t: 'broad', x, y, sc: 0.95, v: (rnd() * 10) | 0, k: tint });
         } else if (u < 0.13) {
           const [x, y] = spot(0.5);
-          items.push({ t: 'shrub', x, y, v: (rnd() * 4) | 0 });
+          items.push({ t: 'shrub', snow, x, y, v: (rnd() * 4) | 0 });
         }
         const s = (rnd() * 1e9) >>> 0; // drawn whether or not the flowers are out, so the stones fall alike in every season
         if (full && tint <= Season.TINT.spring) items.push({ t: 'flowers', x: hx[i], y: hy[i], s });
         if (full && w.stones) {
           for (let k = Math.ceil(w.stones[i] / 70); k > 0; k--) {
             const [x, y] = spot(0.6);
-            items.push({ t: 'stone', x, y, r: 1.8 + rnd() * 2 });
+            items.push({ t: 'stone', snow, x, y, r: 1.8 + rnd() * 2 });
           }
         }
       } else if (b === B.HEATH) {
         const n = 2 + ((rnd() * 2) | 0);
         for (let k = 0; k < n; k++) {
           const [x, y] = spot(0.65);
-          items.push({ t: 'shrub', x, y, v: (rnd() * 4) | 0 });
+          items.push({ t: 'shrub', snow, x, y, v: (rnd() * 4) | 0 });
         }
         if (full && rnd() < 0.5) {
           const [x, y] = spot(0.6);
-          items.push({ t: 'stone', x, y, r: 2 + rnd() * 2 });
+          items.push({ t: 'stone', snow, x, y, r: 2 + rnd() * 2 });
         }
       } else if (b === B.HILLS) {
         if (rnd() < 0.12) {
@@ -319,33 +328,26 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
           const n = 1 + ((rnd() * 3) | 0);
           for (let k = 0; k < n; k++) {
             const [x, y] = spot(0.65);
-            items.push({ t: 'stone', x, y, r: 2 + rnd() * 3 });
+            items.push({ t: 'stone', snow, x, y, r: 2 + rnd() * 3 });
           }
         }
         for (let k = 1 + ((rnd() * 2) | 0); k > 0; k--) {
           const [x, y] = spot(0.5);
-          items.push({ t: 'hump', x, y, wd: R * (0.36 + rnd() * 0.2), h: R * (0.17 + rnd() * 0.1) });
+          items.push({ t: 'hump', snow, x, y, wd: R * (0.36 + rnd() * 0.2), h: R * (0.17 + rnd() * 0.1) });
         }
       } else if (b === B.MOUNTAIN || b === B.TUNDRA) {
         for (let k = 1 + ((rnd() * 2) | 0); k > 0; k--) {
           const [x, y] = spot(0.5),
             wd = R * (0.42 + rnd() * 0.2) * (b === B.TUNDRA ? 1.15 : 1);
-          items.push({
-            t: 'crag',
-            x,
-            y: y + R * 0.3,
-            wd,
-            h: wd * (1.25 + rnd() * 0.35),
-            snow: false, // bare fell: its snow is the winter's, as on any ground (draw/season)
-            v: rnd(),
-          });
+          // bare fell: its snow is the winter's, as on any ground (draw/season)
+          items.push({ t: 'crag', x, y: y + R * 0.3, wd, h: wd * (1.25 + rnd() * 0.35), snow, v: rnd() });
         }
       } else if (b === B.MARSH) {
         items.push({ t: 'marsh', x: hx[i], y: hy[i], s: (rnd() * 1e9) >>> 0 });
       } else if (b === B.BEACH || b === B.ROCKS) {
         for (let k = b === B.ROCKS ? 2 + ((rnd() * 2) | 0) : full && rnd() < 0.15 ? 1 : 0; k > 0; k--) {
           const [x, y] = spot(0.5);
-          items.push({ t: 'stone', x, y, r: b === B.ROCKS ? 2.5 + rnd() * 3 : 1.8 + rnd() * 2 });
+          items.push({ t: 'stone', snow, x, y, r: b === B.ROCKS ? 2.5 + rnd() * 3 : 1.8 + rnd() * 2 });
         }
       }
     }

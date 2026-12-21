@@ -1,14 +1,17 @@
 // @sys sim/tenancy [social]: tenancies over time (VB-317; design.md, Land and rights: Tenancy): a tenancy made by foreclosure passes with
-import type { State, Household, Farmstead, Title, Field } from '../types.ts';
+import type { State, Household, Farmstead, Title, Field, Offer } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
 import * as M_sim_events from './events.ts';
 import { on } from './events.ts';
 import * as Own from './ownership.ts';
-import { log, fullName, atFarm, atHousehold, settlementIdOf } from './records.ts';
+import { log, fullName, atFarm, atHousehold, settlementIdOf, holdingOf, unplanned } from './records.ts';
 import { opinionOf } from './relations.ts';
-import { fieldsWorkable } from './fieldplans.ts';
+import { fieldsWorkable, letGoWhy } from './fieldplans.ts';
+import * as Offers from './offers.ts';
+import { toRef } from './party.ts';
+import { issue } from './commands.ts';
 import { passField } from './fields.ts';
 import * as FC from './farmclaims.ts';
 import * as M_sim_heirs from './heirs.ts';
@@ -32,6 +35,8 @@ M_sim_eventkinds.eventKinds('sim/tenancy', {
 });
 
 const BASIS = 'foreclosed'; // sim/enforcement's basis of a holding taken by a ruling (read here without it: it sits a layer above)
+const LET = 'let'; // the basis of a field its owner let by a tenancy proposed (Kim, 14 Dec 2026: Proposing a tenancy)
+const tenancyBasis = (b: string | null) => b === BASIS || b === LET;
 // @state st.tenancyEnds: Map of holding (a title's key, sim/ownership) to the end of its tenancy to come: 'refused' at a handover (it ends
 //   at the moving round), 'vacant' a farm its tenants left (let by its owner as an empty farm is claimed); absent until the first.
 const endOf = (st: State, key: number) => (st.tenancyEnds ? st.tenancyEnds.get(key) : undefined);
@@ -39,17 +44,21 @@ function setEnd(st: State, key: number, how: string | null) {
   if (how) (st.tenancyEnds || (st.tenancyEnds = new Map())).set(key, how);
   else if (st.tenancyEnds) st.tenancyEnds.delete(key);
 }
+// A title ended (sim/ownership end), whoever ended it: its tenancy's end to come goes with it (Extended checks 19 Dec 2026: small-y40
+// day 1008, a field's title ended with the field while its tenancy's end was still kept)
+on('titleEnded', 'sim/tenancy', (st: State, { key }) => setEnd(st, key, null));
 const hhName = (st: State, hh: Household) => `the household of ${st.farmsteads[hh.farmstead].name}`;
 const live = (st: State, id: number) => !!st.households[id] && !st.households[id].dissolved;
 // Title t is a tenancy made by foreclosure whose owner is a live household (an owner household gone leaves it the village's, sim/heirs).
-const isTenancy = (st: State, t: Title) => t.basis === BASIS && t.owner.type === 'household' && live(st, t.owner.id);
+const isTenancy = (st: State, t: Title) =>
+  tenancyBasis(t.basis) && t.owner.type === 'household' && live(st, t.owner.id);
 // Title t is a field foreclosed off a farm that is itself foreclosed to the same owner: it is part of that farm's tenancy, passing, ending
 // and let with it (a farm foreclosed whole is taken a field at a time, the house last; review F1).
 function followsFarm(st: State, t: Title) {
   if (t.kind === 'farm') return false;
   if (!st.titles) throw new Error('followsFarm: a field title with no st.titles');
   const ht = st.titles.get(st.farmsteads[t.farm].house);
-  return !!ht && ht.basis === BASIS && ht.owner.type === t.owner.type && ht.owner.id === t.owner.id;
+  return !!ht && tenancyBasis(ht.basis) && ht.owner.type === t.owner.type && ht.owner.id === t.owner.id;
 }
 // The live holder of household id, or null.
 const holderOf = (st: State, id: number) => {
@@ -265,6 +274,123 @@ on('married', 'sim/tenancy', (st: State, { a, b }) => {
     VB.count.tenancyMarriages++;
   }
 });
+// ---- proposing a tenancy (VB-2205; design 06: Proposing a tenancy, Spare land is let; Kim, 14 Dec 2026) ----
+// @tunable TENANCY (starting values): enmity, the opinion of the owner's holder below which a household refuses its tenancy; spare, the
+// fields its hands could till beyond its own from which it says yes.
+const TENANCY = { enmity: -0.25, spare: 1 };
+VB.counter('tenanciesProposed', 'Tenancies of a field proposed by its owner and taken (sim/tenancy, VB-2205)');
+// Field fd of household O's farm let to household `to` at its avrad: it leaves O's farm for to's, a holding of its own there owned by O
+// and worked by `to` (as a field let again at a tenancy's end: endField).
+function letField(st: State, O: Household, fd: Field, to: Household, why: string) {
+  const from = st.farmsteads[O.farmstead],
+    g = st.farmsteads[to.farmstead],
+    key = fd.tile,
+    rent = avradOf(st, [fd]);
+  M_sim_events.emit(st, 'fieldPassing', { field: fd }); // its work stops (sim/agents)
+  if (st.titles && st.titles.has(key)) Own.end(st, key, why);
+  passField(st, from.id, fd, g.id, M_sim_rules.cal(st.t));
+  Own.setOwner(st, key, { type: 'household', id: to.id });
+  Own.split(st, g, fd, why);
+  Own.transfer(st, key, 'own', { type: 'household', id: O.id }, LET, why);
+  Own.grant(st, key, 'use', { type: 'household', id: to.id }, rent, why);
+  VB.count.tenanciesProposed++;
+  log(st, `${hhName(st, O)} lets a field to ${hhName(st, to)} for ${Math.round(rent)} grain a year.`, {
+    kind: 'tenancyLet',
+    pawn: holderOf(st, O.id),
+    other: holderOf(st, to.id),
+    ...atHousehold(st, O),
+  });
+}
+// Why household O may not propose a tenancy of its field `tile` to household `to`, or null: its own farm's field, idle (no crop, no
+// sheaves, no task on it: sim/fieldplans letGoWhy), not let already; `to` another household with a farm in O's village.
+function proposeWhy(st: State, O: Household, tile: number, to: Household | null) {
+  if (O.farmstead === null || st.farmsteads[O.farmstead].household !== O.id)
+    return 'the household has no farm of its own';
+  const f = st.farmsteads[O.farmstead],
+    fd = f.fields.find((x) => x.tile === tile);
+  if (!fd) return `${f.name} has no field at ${tile}`;
+  const t = st.titles && st.titles.get(tile);
+  if (t && t.user.type === 'household' && t.user.id !== O.id) return 'the field is let already';
+  const why = letGoWhy(st, f, fd);
+  if (why) return why;
+  if (!to || to.dissolved || to.id === O.id || to.farmstead === null)
+    return 'a tenancy is proposed to another household with a farm';
+  if (st.farmsteads[to.farmstead].village !== f.village) return 'a tenancy is proposed within the village';
+  return null;
+}
+// The household of O's village that would take field fd: the one with the most hands to spare (at least TENANCY.spare), not in enmity
+// with O's holder; or null.
+function tenantFor(st: State, O: Household) {
+  const f = st.farmsteads[O.farmstead],
+    by = holderOf(st, O.id);
+  let best: Household | null = null,
+    most = TENANCY.spare - 1e-9;
+  for (const fid of st.villages[f.village].farmsteads) {
+    const g = st.farmsteads[fid],
+      h = g.household === null ? null : st.households[g.household];
+    if (!h || h.dissolved || h.id === O.id || h.farmstead !== fid) continue;
+    const head = holderOf(st, h.id);
+    if (head === null || (by !== null && opinionOf(st, head, by) < TENANCY.enmity)) continue;
+    VB.count.tenancyLetWeighed++;
+    const n = spare(st, h);
+    if (n > most) [best, most] = [h, n];
+  }
+  return best;
+}
+// the basis `tenancy` (offer(target: the other household's holder, {basis: 'tenancy', gives: {field: tile}})): the owner's holder proposes
+// a field let at its avrad; the other holder answers, yes while its household has hands to spare for it and no enmity (no tenant is
+// ever forced); a yes lets it (letField). The player proposes through the same verb.
+Offers.basis('tenancy', {
+  books: 'a tenancy',
+  memory: false,
+  wait: () => 1,
+  check: (st: State, o: Offer) => {
+    const O = typeof o.from === 'number' ? holdingOf(st, o.from) : null,
+      to = typeof o.to === 'number' ? holdingOf(st, o.to) : null;
+    if (!O || O.holder !== o.from) return 'a tenancy is proposed by the holder of a household';
+    if (!to || to.holder !== o.to) return 'a tenancy is proposed to the holder of a household';
+    const why = proposeWhy(st, O, o.gives && o.gives.field, to);
+    if (why) return why;
+    return { parties: { from: toRef('household', O.id), to: toRef('household', to.id) } };
+  },
+  answers: (st: State, o) => [{ key: 'to', by: o.to as number, yes: null }],
+  weigh: (st: State, o: Offer) => {
+    const { asked: to, asker: O } = Offers.sidesOf(st, o);
+    if (!('farmstead' in to) || to.holder === null || O.holder === null) return false;
+    return spare(st, to) >= TENANCY.spare && opinionOf(st, to.holder, O.holder) >= TENANCY.enmity;
+  },
+  what: (st: State, o: Offer) =>
+    `the tenancy of a field of ${st.farmsteads[holdingOf(st, o.from as number)!.farmstead].name}`,
+  settle: (st: State, o: Offer) => {
+    const { asked: to, asker: O } = Offers.sidesOf(st, o);
+    if (!('farmstead' in to)) return 'a tenancy is let to a household';
+    const why = proposeWhy(st, O, o.gives.field, to);
+    if (why) return why;
+    letField(
+      st,
+      O,
+      st.farmsteads[O.farmstead].fields.find((x) => x.tile === o.gives.field)!,
+      to,
+      'a tenancy proposed and taken',
+    );
+    return true;
+  },
+});
+// A field the head would let go (sim/plans, the spare field after the harvest): proposed as a tenancy to the household with the most
+// hands to spare instead, when there is one (Kim, 14 Dec 2026: spare land is let, not given back to the village for nothing).
+on('fieldSpare', 'sim/tenancy', (st: State, { household, field, proposed }) => {
+  const O = st.households[household],
+    to = O ? tenantFor(st, O) : null;
+  if (!O || !to || O.holder === null || to.holder === null || unplanned(st, O.holder)) return;
+  const r = issue(st, {
+    actor: O.holder,
+    verb: 'offer',
+    target: to.holder,
+    args: { basis: 'tenancy', gives: { field: field.tile } },
+    source: 'pawn',
+  });
+  if (r === true) proposed();
+});
 // ---- the lease (Kim, 7 Dec 2026: a tenancy runs 6 years and is renewed as a Decision) ----
 // @tunable LEASE: `years`, the game years a lease runs from its letting or its last renewal; a head not played weighs renewing at base
 // + opinion x its opinion of the tenant's holder (-1 to 1) - unpaid while its tenant owes it rent unpaid, and gives notice when that is
@@ -380,4 +506,4 @@ declareDecision('endLease', {
     return `Gave notice on ${words}`;
   },
 });
-export { LEASE, isTenancy, endTenancies, firstTenants, leasesOut };
+export { LEASE, TENANCY, isTenancy, endTenancies, firstTenants, leasesOut, tenantFor, proposeWhy };

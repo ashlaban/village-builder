@@ -20,7 +20,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run nightly -- --no-bench 2>&1 | tee nightly.log
+      - run: npm run nightly -- --no-bench --no-bands 2>&1 | tee nightly.log
         shell: bash
       - uses: actions/upload-artifact@v4
         if: always()
@@ -43,11 +43,56 @@ jobs:
       - run: npm ci
       - run: node tools/bench.js 2>&1 | tee bench.log
         shell: bash
+      # the engine workarounds still paying (VB-246): a timing, so measured here rather than among the checks (Kim, 20 Dec 2026)
+      - run: node tests/perf.js --engine 2>&1 | tee engine.log
+        shell: bash
+        continue-on-error: true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: bench-results
           path: |
             bench.log
+            engine.log
             docs/bench/history.jsonl
             docs/bench/budget.md
+  # The bands' full runs (advisory, never failing) on their own runner too (Kim, 19 Dec 2026: shorten the night): after the checks they
+  # took some 50 minutes and were cut off by the 90-minute limit.
+  bands:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tools/bands.js --if-new 2>&1 | tee bands.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bands-results
+          path: |
+            bands.log
+            docs/bench/bands.jsonl
+  # The one long played game (Kim, 20 Dec 2026): populous on the small map for 40 years, the invariants checked every season as it is
+  # played (tools/fixtures.js WATCHED), then its saves read (tests/fixtures.js, tests/history.js). Beside the checks, never blocking them.
+  soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tests/run.js soak --verbose 2>&1 | tee soak.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: soak-results
+          path: soak.log

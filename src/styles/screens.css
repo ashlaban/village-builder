@@ -202,6 +202,9 @@
 #edSettle {
   --px: 146px;
 }
+#edStartP {
+  --px: 206px;
+}
 .editor-side::before {
   content: '';
   position: absolute;

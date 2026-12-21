@@ -125,7 +125,7 @@ const HINTS = {
   'sim/carts': { c: 'cart' }, // a cart of household.carts (its record, sim/carts)
   'sim/wishes': { rest: 'local' },
   'sim/records': { R: 'st', x: 'st.idx', l: 'st.idx', s: 'local' },
-  'sim/people': { R: 'st' },
+  'sim/people': { R: 'st', households: 'local' },
   'sim/layout': { used: 'st.used', farmsteads: 'st.farmsteads', villages: 'st.villages' },
   'sim/byhand': { used: 'st.used', farmsteads: 'st.farmsteads', villages: 'st.villages' }, // a settlementGenerator's, as sim/layout's
   'sim/help': { from: 'household', to: 'household', a: 'pawn' },
@@ -212,6 +212,8 @@ const HINTS = {
   'sim/society': { customs: 'local' },
   'sim/scenarios': {
     R: 'st',
+    used: 'st.used', // a settlementGenerator's, as sim/layout's (bareFarm)
+    fieldsAt: 'local', // the generator's scratch set of field tiles
     A1: 'farmstead',
     A2: 'farmstead',
     B1: 'farmstead',

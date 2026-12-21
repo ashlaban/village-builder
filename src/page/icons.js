@@ -149,6 +149,12 @@ const ICON = {
     '<path d="M10 2.5c2.5 4.2 5 6.7 5 9.3a5 5 0 0 1-10 0c0-2.6 2.5-5.1 5-9.3z"/>',
     ICON_STROKE,
   ), // a drop: the walk to fresh water
+  river: svgIcon(
+    20,
+    20,
+    '<path d="M5 2.5c0 4 6 3.5 6 7.5s-4 4-4 7.5"/><path d="M11.5 17.5h5M13.5 14h3.5"/>',
+    ICON_STROKE,
+  ), // a winding river and the silt it lays: the editor's River erosion
   wildfood: svgIcon(
     20,
     20,
@@ -187,6 +193,12 @@ const ICON = {
     '<path d="M2.5 7.5h9a2.5 2.5 0 1 0-2.5-2.5M2.5 11h12.5a2.5 2.5 0 1 1-2.5 2.5M2.5 14.5h6"/>',
     ICON_STROKE,
   ), // gusts: the wind and its shadow (the archipelago editor)
+  current: svgIcon(
+    20,
+    20,
+    '<path d="M2.5 8c1.7-1.3 3.3-1.3 5 0s3.3 1.3 5 0M2.5 13c1.7-1.3 3.3-1.3 5 0s3.3 1.3 5 0M13 10.5h4.5M15.5 8.5l2 2-2 2"/>',
+    ICON_STROKE,
+  ), // waves and an arrow: the water's current (its overlay)
   // a thermometer: the temperature (its overlay, a tile's climate)
   temp: svgIcon(20, 20, '<path d="M8 11.5V4a2 2 0 0 1 4 0v7.5a3.5 3.5 0 1 1-4 0Z"/><path d="M10 8v6.5"/>', ICON_STROKE),
   minimap: svgIcon(
@@ -205,6 +217,7 @@ const ICON = {
     '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
     ICON_STROKE,
   ),
+  cliff: svgIcon(24, 24, '<path d="M2.5 7h9.5l2 4-1 3 2 5h6.5"/><path d="M8 10.5v3M10.5 14v4M6 17v2"/>', ICON_STROKE),
   edterrain: svgIcon(
     24,
     24,
@@ -259,6 +272,7 @@ const EYE_STEN =
 const ICON_STEN = {
   // the map editor's (18 Dec 2026)
   edgen: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path class="c" d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+  cliff: '<path d="M2.5 7h9.5l2 4-1 3 2 5.5h-12.5z"/><path class="l" d="M15 19.5h6.5"/>',
   edterrain: '<path d="M2.5 20l5-7 3.5 4 2.5-3.5 5 6.5z"/><path class="l" d="M14 10.5l6.5-6.5"/>',
   edsettle: '<path d="M12 4l8.5 7.5H18V20H6v-8.5H3.5z"/><path class="c" d="M10 20v-5h4v5"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><path class="c" d="M9 9h.1M15 15h.1M15 9h.1M9 15h.1"/>',
@@ -307,9 +321,12 @@ const ICON_STEN = {
   fertility:
     '<path class="l" d="M12 21V10M3 21h18"/><path d="M12 13C7.5 13 5 10.5 5 6c4.5 0 7 2.5 7 7zM12 11c0-4 2.5-6.5 7-6.5 0 4.5-2.5 6.5-7 6.5z"/>',
   wind: '<path class="l" d="M3 9h10.5a3 3 0 1 0-3-3M3 13.5h15a3 3 0 1 1-3 3M3 18h7"/>',
+  current:
+    '<path class="l" d="M3 9.5c2-1.6 4-1.6 6 0s4 1.6 6 0M3 15.5c2-1.6 4-1.6 6 0s4 1.6 6 0"/><path class="l" d="M16 12.5h5M18.5 10l2.5 2.5-2.5 2.5"/>',
   temp: '<path d="M9.5 13.8V4.5a2.5 2.5 0 0 1 5 0v9.3a4.5 4.5 0 1 1-5 0z"/><circle class="c" cx="12" cy="17.5" r="2"/><path class="c" d="M12 8v8"/>',
   freshwater:
     '<path d="M12 2.5c3.2 5.3 6.5 8.5 6.5 11.8a6.5 6.5 0 0 1-13 0c0-3.3 3.3-6.5 6.5-11.8z"/><path class="c" d="M9 15c.3 1.5 1.3 2.5 2.8 2.8"/>',
+  river: '<path class="l" d="M6 3c0 4.5 7 4.5 7 9s-5 4.5-5 9"/><path d="M13.5 20.5h7M15.5 16.5h5"/>',
   wildfood:
     '<circle cx="7.5" cy="16" r="4"/><circle cx="16.5" cy="16" r="4"/><path class="l" d="M12 12V3.5M12 7.5l4.5-2.5"/>',
   wear: '<path class="l" d="M4.5 21c2.5-5 8.5-3.5 8.5-8.5s5-6 6.5-9.5"/><circle cx="9" cy="20" r="1.3"/><circle cx="14.5" cy="16" r="1.3"/>',

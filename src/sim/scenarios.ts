@@ -5,7 +5,8 @@ import { B } from '../world/biomes.ts';
 import { PAWN_OFFSET } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, DAY, TICKS, ECON, TESTBED, SEASON_DAYS, YEAR_DAYS, SHOWN_DOY, cal } from './rules.ts';
-import { CROPS, ROTATIONS, openGround as farmable } from './crops.ts';
+import { CROPS, ROTATIONS, openGround as farmable, clearable } from './crops.ts';
+import { meadowGround } from './grazing.ts';
 import { seal } from './registry.ts';
 import { issue } from './commands.ts';
 import { fromState, drawer, seeding, splitStreams } from './rng.ts';
@@ -68,6 +69,7 @@ import * as M_sim_courting from './courting.ts';
 import { initCulture } from './society.ts';
 import * as M_sim_settle from './settle.ts';
 import { foundersHouseholds, soloHousehold, FOUNDERS, drawSize, populousHouseholds, handHouseholds } from './people.ts';
+import type { HandPerson } from './people.ts';
 import { seedFences, STRUCTURE } from './belongings.ts';
 import { tileRand } from './names.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
@@ -108,6 +110,7 @@ type Stream = ReturnType<typeof fromState>;
 type Place = {
   village?: number;
   farms?: number;
+  fields?: boolean; // a village's farms with the fields the generator finds them
   farm?: number;
   fill?: string;
   green?: number;
@@ -117,6 +120,8 @@ type Place = {
   sex?: string;
   age?: number;
   servant?: boolean;
+  people?: HandPerson[]; // a farm's household set out person by person (sim/people listedHousehold)
+  of?: number; // a field's or meadow's farm, by its house: painted for it in the editor, however far
   way?: number[];
   stage?: number;
 };
@@ -328,12 +333,14 @@ function seedPopulous(w: World, seedNum: number, testbed = false) {
   if (testbed) for (const f of ByHand.packPlots(w, gen, TESTBED, sizes)) sizes[f.id] = drawSize(rand);
   return standing(w, S, rand, gen, sizes, testbed ? 'market' : 'populous', seedNum);
 }
-// Placed by hand (the archipelago editor): `places`, each {village: tile, farms}, a village laid by the generator about that tile;
+// Placed by hand (the archipelago editor): `places`, each {village: tile, farms, fields}, a village laid by the generator about that
+// tile, its farms bare or, with `fields`, each with the fields the generator finds it;
 // {farm: tile, fill}, a house on that very tile (sim/byhand, farmAt) with a family as in Populous Villages, or by `fill` a 'couple',
-// or no one, an 'empty' farm or a 'ruin'; {green: tile}, a green and well for a village without (greenAt); {pawn: tile, sex, age,
-// servant}, one more of the house on that tile (sim/people, handHouseholds); {field: tile} and {meadow: tile}, of the farm nearest
-// (fieldAt; sim/meadows, meadowAt); or {way: tiles, stage}, a worn way (sim/paths, layWay). Villages and farms are laid first, in their
-// order, then the greens, the fields, the people, the meadows and the ways. Where a place finds no room the error's `place` is its index.
+// or no one, an 'empty' farm or a 'ruin', or with `people`, its household set out person by person; {green: tile}, a green and well
+// for a village without (greenAt); {pawn: tile, sex, age, servant}, one more of the house on that tile (sim/people, handHouseholds);
+// {field: tile} and {meadow: tile}, of the farm nearest, or of the farm whose house is `of` (fieldAt; sim/meadows, meadowAt); or
+// {way: tiles, stage}, a worn way (sim/paths, layWay). Villages and farms are laid first, in their order, then the greens, the
+// fields, the people, the meadows and the ways. Where a place finds no room the error's `place` is its index.
 // Each place of `list` that names `key`, given to fn with its value: one fn refuses (no room) is no(its index).
 function eachPlace<K extends keyof Place>(
   list: Place[],
@@ -350,45 +357,80 @@ const EMPTY: Record<string, [number, string, FieldStage]> = {
   empty: [3, 'derelict', 'fallow'],
   ruin: [15, 'ruin', 'scrub'],
 }; // years empty, the farm's state, its fields' stage
+// A farm laid by hand without the fields the generator found it (Kim, 20 Dec 2026): only what is placed is laid; the room for its fields
+// was the test that a house may stand there, not a gift.
+function bareFarm(gen: Gen, f: Farmstead) {
+  const { used, fieldsAt } = gen;
+  for (const fd of f.fields) {
+    used.delete(fd.tile);
+    fieldsAt.delete(fd.tile);
+  }
+  f.fields = [];
+}
+// The households placed by hand as newcomers (Kim, 20 Dec 2026): each its family and a year's grain with seed for the fields it holds
+// and wants; no herds, fields, meadows, carts or looms beyond what was placed (meadows: laid by `meadows`), its outland claimed on arrival.
+function handNewcomers(st: State, R: Kit, seedNum: number, meadows: () => void) {
+  initCulture(st, null);
+  countDemand(st);
+  for (const hh of st.households) {
+    const fields = Math.max(st.farmsteads[hh.farmstead].fields.length, Math.ceil(fieldsWanted(st, hh)));
+    hh.grain = { barley: yearlyRations(st, hh) + fields * CROPS.barley.seed };
+  }
+  meadows();
+  seedOutland(st, false);
+  const n = R.pawns.length;
+  log(st, `${n} ${n === 1 ? 'settler lands' : 'settlers land'}.`, { kind: 'settled', n });
+  M_sim_carts.seedCarts(st, false);
+  startStreams(st, seedNum);
+}
+// The farms (their ids) of a village or a farm placed at tile `at`; none where it finds no room. Only what is placed is laid: the
+// generator's fields for them are not, but for a village asked for with its fields (the editor's cluster; Kim, 21 Dec 2026).
+function layHomes(w: World, gen: Gen, p: Place, at: number, greens: number[]) {
+  if (w.water[at]) return [];
+  let made: number[] = [];
+  if (p.farm !== undefined) {
+    const f = ByHand.farmAt(w, gen, at, greens, true);
+    if (f) made = [f.id];
+  } else if (!gen.used.has(at)) made = gen.addVillage(at, p.farms ?? 0).farmsteads; // none asked: none laid
+  if (!p.fields) for (const fid of made) bareFarm(gen, gen.farmsteads[fid]);
+  return made;
+}
 function seedManual(w: World, seedNum: number, places: Place[] | null) {
   const S = fromState((seedNum * 2654435761) ^ 0x3d17),
     rand = drawer(S),
     gen = settlementGenerator(w, rand),
     sizes: number[] = [],
-    fill: string[] = [];
+    fill: string[] = [],
+    listed: HandPerson[][] = [];
   const list = places || [],
     no = (k: number): never => {
       throw Object.assign(new Error('No room for what was placed there'), { place: k });
     };
   const each = <K extends keyof Place>(key: K, fn: (v: NonNullable<Place[K]>, p: Place, k: number) => unknown) =>
     eachPlace(list, key, fn, no);
+  const greens = list.flatMap((p) => (p.green === undefined ? [] : [p.green]));
   list.forEach((p, k: number) => {
     // villages and farms in the one order, as each takes its room from those after it
     if (p.village === undefined && p.farm === undefined) return;
     const at = p.farm !== undefined ? p.farm : p.village;
     if (at === undefined) return; // one of the two, as above
-    const f = p.farm !== undefined && !w.water[at] ? ByHand.farmAt(w, gen, at) : null;
-    const made =
-      p.farm !== undefined
-        ? f
-          ? [f.id]
-          : []
-        : w.water[at] || gen.used.has(at)
-          ? []
-          : gen.addVillage(at, p.farms ?? 0).farmsteads; // none asked: none laid
+    const made = layHomes(w, gen, p, at, greens),
+      f = p.farm !== undefined && made.length ? gen.farmsteads[made[0]] : null;
     if (!made.length) no(k);
+    if (f && p.people) {
+      fill[f.id] = 'listed'; // its people as set out, in place of a drawn family
+      listed[f.id] = p.people;
+      return;
+    }
     if (f && p.fill && p.fill !== 'full') {
       fill[f.id] = p.fill;
       return;
     }
-    for (const fid of made) {
-      sizes[fid] = drawSize(rand);
-      if (sizes[fid] >= 7) gen.addField(fid);
-    }
+    for (const fid of made) sizes[fid] = drawSize(rand); // a family's size; its fields are only those placed (Kim, 20 Dec 2026)
   });
   if (!gen.farmsteads.length) throw new Error('Nothing is placed to live in');
-  each('green', (t) => ByHand.greenAt(w, gen, t));
-  each('field', (t) => ByHand.fieldAt(w, gen, t));
+  each('green', (t) => ByHand.greenAt(w, gen, t, true));
+  each('field', (t, p) => ByHand.fieldAt(w, gen, t, p.of ?? -1, true));
   const pawns = list
     .map((p, k: number) =>
       p.pawn === undefined
@@ -403,7 +445,7 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
     )
     .filter((x) => x !== null);
   const people = (R: Kit, farmsteads: Farmstead[]) => {
-    const made = handHouseholds(R, farmsteads, sizes, fill, pawns);
+    const made = handHouseholds(R, farmsteads, sizes, fill, pawns, listed);
     if (made.refused >= 0) no(pawns[made.refused].k);
     for (const f of farmsteads) {
       // a farm left with no one stands empty, as one of the old farms does (seedHeirs)
@@ -417,19 +459,21 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
     }
     return made.households;
   };
-  const st = standing(
-    w,
-    S,
-    rand,
-    gen,
-    sizes,
-    'manual',
-    seedNum,
-    (run: State) => each('meadow', (t) => meadowAt(run, t)),
-    people,
-  );
+  // Only what is placed (Kim, 20 Dec 2026): newcomers, as the founders are (handNewcomers)
+  const { used, farmsteads, villages } = gen.finish();
+  const R = kitOf(rand);
+  const st = makeState(w, S, R, people(R, farmsteads), farmsteads, villages, used, 'manual');
+  handNewcomers(st, R, seedNum, () => each('meadow', (m, p) => meadowAt(st, m, undefined, p.of ?? -1, true)));
   each('way', (way, p) => layWay(w, way, p.stage || 3) > 0);
   return st;
+}
+// The world with nobody on it, as a run the rules can read (the House sites overlay in the archipelago editor before anything is laid,
+// page/sitescore): no farm, no village, nothing used. Not a run to play.
+function bareState(w: World) {
+  const S = fromState(0x5eed),
+    gen = settlementGenerator(w, drawer(S)),
+    { used, farmsteads, villages } = gen.finish();
+  return makeState(w, S, kitOf(drawer(S)), [], farmsteads, villages, used, 'manual');
 }
 // Villages that have stood a while, as the generator laid them: their households of the sizes drawn, a year's grain, herds and meadows.
 // byHand(st), if given: what is placed on the run before its farms take the meadows they still want. people(R, farmsteads), if given,
@@ -1066,7 +1110,34 @@ function soloSites(w: World, seedNum: number) {
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['seed', 'soloSites', 'START'] as const;
+// The rules a hand placement bent (the editor's warnings; Kim, 20 Dec 2026: the hard rules only "not on water" and "one thing per tile",
+// the rest warnings): by tile, the keys of what is amiss there. ground: a house on ground no farm takes (sand, bare rock, the tundra);
+// barren: a field where nothing grows; far: a field or a
+// meadow more than ByHand.HAND_REACH steps from its house; grass: a meadow on ground with little or no hay (a wood, sand, rock); alone: a
+// green with no farm in its village. A house beside a green is no warning: the generator's houses stand there too (the ring kept open
+// round a green is its fields'). Generated villages are warned of nothing (tests/manual).
+// @reads village.green: whether a village has its green, for a green with no farm
+function handWarnings(st: State) {
+  const w = st.w,
+    out = new Map<number, string[]>(),
+    add = (t: number, k: string) => (out.get(t) || out.set(t, []).get(t)!).push(k);
+  for (const f of st.farmsteads) {
+    if (!clearable(w, f.house)) add(f.house, 'ground');
+    for (const fd of f.fields) {
+      if (!clearable(w, fd.tile)) add(fd.tile, 'barren');
+      if (hexSteps(w, f.house, fd.tile) > ByHand.HAND_REACH) add(fd.tile, 'far');
+    }
+    for (const m of f.meadows) {
+      if (!meadowGround(w, m.tile)) add(m.tile, 'grass');
+      if (hexSteps(w, f.house, m.tile) > ByHand.HAND_REACH) add(m.tile, 'far');
+    }
+  }
+  for (const v of st.villages) if (v.green && !v.farmsteads.length) add(v.center, 'alone');
+  return out;
+}
 export {
+  handWarnings,
+  bareState,
   seedFounders,
   seedHeirs,
   seedPopulous,

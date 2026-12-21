@@ -16,12 +16,18 @@ const SOIL = Object.freeze({ NONE: 0, TILL: 1, STONY: 2, SAND: 3, PEAT: 4, ROCK:
 // reeds and sedge (a marsh), or none.
 const VEG = Object.freeze({ NONE: 0, WOOD: 1, GRASS: 2, SHRUB: 3, REEDS: 4 });
 
-// Metres a metre from land tile i to its steepest neighbour (water at sea level): a hex is 150 m across.
+// The least drop in metres that is a cliff's face and no slope (gen/cliffs CLIFFS drop): a face is far narrower than a tile.
+const FACE = 35;
+// Metres a metre from land tile i to its steepest neighbour (water at sea level): a hex is 150 m across. A drop of FACE or more to
+// water is a sea cliff, at the tile's edge, and tells nothing of the ground on top, which may be good grass to the very edge.
 function slopeOf(w: Pick<World, 'he' | 'nb' | 'metres'>, i: number) {
   let drop = 0;
   for (let d = 0; d < 6; d++) {
     const j = w.nb[i * 6 + d];
-    if (j >= 0) drop = Math.max(drop, Math.abs(w.he[i] - Math.max(0, w.he[j])));
+    if (j < 0) continue;
+    const fall = Math.abs(w.he[i] - Math.max(0, w.he[j]));
+    if (w.he[j] <= 0 && fall * w.metres >= FACE) continue;
+    drop = Math.max(drop, fall);
   }
   return (drop * w.metres) / 150;
 }
@@ -87,4 +93,4 @@ function setVeg(w: Land & Pick<World, 'biome'>, i: number, v: number) {
   setBiome(w as World, i, biomeOf(w, i));
 }
 
-export { SOIL, VEG, slopeOf, coastal, julyOf, forestType, biomeOf, layersOf, setVeg };
+export { FACE, SOIL, VEG, slopeOf, coastal, julyOf, forestType, biomeOf, layersOf, setVeg };

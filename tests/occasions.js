@@ -14,7 +14,7 @@ const { canon, kept } = require('./lib/canon.js'),
   { checkState } = require('./lib/invariants.js');
 const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invariants, ${what}`);
 const { island, scenario } = require('./lib/probe.js'),
-  SEED = 1; // 2 until crops answered the summers' warmth (19 Dec 2026)
+  SEED = 1; // 17 until the natural landmarks (22 Dec 2026), 3 until cliffs stood in the game's worlds (21 Dec 2026), 1 until frost hollows and south slopes went into the normal (21 Dec 2026), 4 until the seed's wind blew from the south-west to west (21 Dec 2026), 1 until lakes stood at their own level (20 Dec 2026), 2 until crops answered the summers' warmth (19 Dec 2026)
 const roll = (st, f) => {
   const rs = new Set(Object.values(st.rng));
   rs.forEach((r) => {

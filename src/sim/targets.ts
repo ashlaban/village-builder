@@ -37,6 +37,9 @@ type MadeSpec = {
   // the level made with no choice of the head's, where it is not the need (butter: all the milk gives, as far as the salt goes,
   // though the need is the winter's; Kim, 14 Dec 2026); absent: the need
   level?: (st: State, hh: Household) => number;
+  // what a unit of the household's own making is worth against a sound one, by its best hand's skill: whom an asker orders it from
+  // (sim/asks); absent: a good of no grade, each maker's alike
+  skilled?: (st: State, hh: Household) => number;
 };
 const MADE = new Map();
 Rules.afterLoad('sim/targets', 0, () => Rules.byName(MADE)); // in the order of the names, never the load order (VB-2123)
@@ -138,9 +141,10 @@ made({
   held: (st: State, hh: Household) => Stores.aleOf(st, hh),
 });
 // The need term (the rule sim/foodneed declares) of a good a household keeps a target of, bought at the fair or given when it has none
-// of its own to make (salt, iron): what it lacks of its target (`heldOf` its stock) is worth the good's customary worth a measure; beyond
-// the target it is a keeping good only (sim/exchange). The term allocates nothing (one context, reused).
-function lackWorth(good: string, heldOf: (hh: Household) => number) {
+// of its own to make (salt, iron): what it lacks of its target (`heldOf` its stock) is worth the good's customary worth a measure, or
+// what its head reckons a measure worth to it (`worthOf`, rations a quantum: iron's, sim/ironwork); beyond the target it is a keeping
+// good only (sim/exchange). The term allocates nothing (one context, reused).
+function lackWorth(good: string, heldOf: (hh: Household) => number, worthOf?: (st: State, hh: Household) => number) {
   const ctx: WorthCtx = { good: null },
     lack = (due: number, n: number) => (due > n ? due - n : 0);
   return (st: State, c: NeedCtx) => {
@@ -149,7 +153,8 @@ function lackWorth(good: string, heldOf: (hh: Household) => number) {
     const due = target(st, c.hh, good),
       n = heldOf(c.hh);
     ctx.good = c.good;
-    return (Rules.value(st, 'worth', ctx) / c.good.quantum) * (lack(due, n) - lack(due, Math.max(0, n + c.n)));
+    const worth = worthOf ? worthOf(st, c.hh) : Rules.value(st, 'worth', ctx);
+    return (worth / c.good.quantum) * (lack(due, n) - lack(due, Math.max(0, n + c.n)));
   };
 }
 // ---- needs (Kim, 3 Dec 2026; design.md section 7, One planning interface for heads and the player): an order names a need, not a
@@ -162,7 +167,7 @@ const TIERS = Object.freeze(['survival', 'comfort', 'status']);
 // spun (sim/textile; sim/dress wears the cloth); fields and the cow are means, not needs. What a head means to place beyond its own need (plan.placed,
 // VB-699) is the status and trade tier of the same store.
 const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }>> = Object.freeze({
-  food: Object.freeze({ tier: 0, stores: Object.freeze(['butter', 'salt meat', 'dried fish', 'salt']) }),
+  food: Object.freeze({ tier: 0, stores: Object.freeze(['butter', 'salt meat', 'dried fish', 'salt', 'cookpot']) }),
   warmth: Object.freeze({ tier: 0, stores: Object.freeze(['wood', 'peat']) }),
   fodder: Object.freeze({ tier: 0, stores: Object.freeze(['hay']) }),
   sowing: Object.freeze({ tier: 0, stores: Object.freeze(['seed']) }),

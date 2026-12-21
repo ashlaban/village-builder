@@ -7,7 +7,7 @@ import { DAY, SEASON_DAYS, YEAR_DAYS } from './rules.ts';
 import * as Walk from './walking.ts';
 import { groundChanged } from './routes.ts';
 import { log } from './records.ts';
-import { NORMAL, curve } from '../world/climate.ts';
+import { NORMAL, curve, normalCache } from '../world/climate.ts';
 import { hexAt } from '../world/grid.ts';
 // curve of the year's temperature (its normal, w.tJan and w.tJul) and its winter's dates, worked out once a winter on autumn day 1 from
 // the curve and the winter's warmth and fallen a day at a time; the hearth's fire by the curve; and how far a world's growing year lies
@@ -45,6 +45,11 @@ M_sim_eventkinds.eventKinds('sim/climate', {
 //   day stands for (365 / 48). grow, the mean at which growth starts and ends: a world's thaw and first frost move by the days its curve
 //   crosses it later or earlier than the middle world's (VB-354's draw stands on the middle world). NORMAL.lapseKm cools a tile's curve
 //   with its height (world/climate tiles).
+//   The days' spread (Kim, 20 Dec 2026: a mild winter with no ice at sea level is not intended): a real day's mean scatters about the
+//   curve by daySpread degrees (some 4 to 5 in a Swedish winter), so a game day whose mean is 0 still holds about as many frosty real
+//   days as mild ones. The frost is counted as what those days bring: each game day adds the degree-days below 0 its real days bring
+//   on average, and takes `melt` of those above 0 (snow and ice melt slower than they form); never below 0. Snow lies (the frost) once
+//   the mean falls below `snow` or that count reaches snowDD.
 const CLIMATE = Object.freeze({
   worlds: Object.freeze({ southern: 57, middle: 59, northern: 62, farNorth: 65 }),
   ...NORMAL,
@@ -58,6 +63,9 @@ const CLIMATE = Object.freeze({
   open: 60,
   realDays: 365 / 48,
   grow: 5,
+  daySpread: 4.5,
+  melt: 0.3,
+  snowDD: 20,
 });
 const C = CLIMATE;
 
@@ -82,6 +90,21 @@ function curveTemp(mean: number, amp: number, warmth: number, doy: number) {
   const c = Math.cos((2 * Math.PI * (doy - COLDEST)) / YEAR_DAYS);
   return mean - amp * c + (c > 0 ? C.swing * warmth * c : 0);
 }
+// The degrees below 0 a real day brings on average when the days' means scatter about t by CLIMATE.daySpread (normal): E[max(0, -X)],
+// sigma phi(t / sigma) - t Phi(-t / sigma); the degrees above 0 are that plus t. Phi by Abramowitz and Stegun 7.1.26 (error under 1e-7).
+function frostOf(t: number) {
+  const sd = C.daySpread,
+    z = -t / sd,
+    x = Math.abs(z) / Math.SQRT2,
+    k = 1 / (1 + 0.3275911 * x),
+    erf =
+      1 -
+      ((((1.061405429 * k - 1.453152027) * k + 1.421413741) * k - 0.284496736) * k + 0.254829592) *
+        k *
+        Math.exp(-x * x),
+    cdf = 0.5 * (1 + (z < 0 ? -erf : erf));
+  return (sd * Math.exp(-0.5 * z * z)) / Math.sqrt(2 * Math.PI) - t * cdf;
+}
 // The winter's dates at a latitude in a winter of warmth `warmth` (datesOn, on the latitude's curve at sea level).
 function datesOf(lat: number, warmth: number) {
   const { mean, amp } = curve(lat);
@@ -90,8 +113,16 @@ function datesOf(lat: number, warmth: number) {
 // The winter's dates on a curve of yearly mean `mean` and half-range `amp` in a winter of warmth `warmth`, each as the days after autumn
 // day 1 it falls on (0 to 47), or null: the year walked once, a day at a time, from autumn day 1 (48 steps). No date where snow never
 // lies; the dates fall in the order of DATES. shut and bears, the degree-days by which the water shuts to boats and its ice bears
-// (a sea tile's own, seaIce; CLIMATE's sound by default).
-function datesOn(mean: number, amp: number, warmth: number, shut: number = C.soundShut, bears: number = C.sound) {
+// (a sea tile's own, seaIce; CLIMATE's sound by default); lake, those by which lake ice bears (a lake tile's own by its depth, seaIce;
+// CLIMATE's lake by default).
+function datesOn(
+  mean: number,
+  amp: number,
+  warmth: number,
+  shut: number = C.soundShut,
+  bears: number = C.sound,
+  lake: number = C.lake,
+) {
   const d: Record<ClimateDate, number | null> = {
     frost: null,
     lakeBears: null,
@@ -103,14 +134,15 @@ function datesOn(mean: number, amp: number, warmth: number, shut: number = C.sou
   let fdd = 0,
     tdd = 0;
   for (let k = 0; k < YEAR_DAYS; k++) {
-    const t = curveTemp(mean, amp, warmth, (AUTUMN + k) % YEAR_DAYS);
-    if (d.frost === null && t < C.snow) d.frost = k;
-    if (t < 0) {
-      fdd += -t * C.realDays;
-      tdd = 0;
-    } else if (fdd > 0 && k > TURN) tdd += t * C.realDays;
+    const t = curveTemp(mean, amp, warmth, (AUTUMN + k) % YEAR_DAYS),
+      below = frostOf(t);
+    // the frost the day's real days bring, less `melt` of their thaw (CLIMATE: the days' spread)
+    fdd = Math.max(0, fdd + (below - C.melt * (below + t)) * C.realDays);
+    if (d.frost === null && (t < C.snow || fdd >= C.snowDD)) d.frost = k;
+    if (t < 0) tdd = 0;
+    else if (d.frost !== null && k > TURN) tdd += t * C.realDays;
     if (d.frost === null) continue;
-    if (d.lakeBears === null && fdd >= C.lake) d.lakeBears = k;
+    if (d.lakeBears === null && fdd >= lake) d.lakeBears = k;
     if (d.soundShut === null && fdd >= shut) d.soundShut = k;
     if (d.soundBears === null && fdd >= bears) d.soundBears = k;
     if (d.thaw === null && k > TURN && tdd >= C.rot) d.thaw = k;
@@ -166,7 +198,7 @@ function refDegrees() {
 const PER_DEG = (FIRE.year - FIRE.cook * YEAR_DAYS) / refDegrees();
 // A tile's curve [mean, amp] (its normal, w.tJan and w.tJul); tile -1, or a world with no normal kept, the world's middle row at sea
 // level, inland (curve at its latitude).
-// @reads w.tJan: the tile's normal, read per tile in every reckoning of its curve (world/landmarks springWarmth raises it by a spring)
+// @reads w.tJan, w.tJul: the tile's normal, read per tile in every reckoning of its curve (world/landmarks springWarmth raises it by a spring)
 function tileCurve(w: World, tile: number) {
   if (tile < 0 || !w.tJan) return curve(latOf(w));
   const jan = w.tJan[tile],
@@ -182,7 +214,7 @@ function fireOn(w: World, tile: number, doy: number, warmth: number) {
 }
 // The normal use of a cottage's hearth on `tile` (a normal winter), a day of each season [spring, summer, autumn, winter], the mean over
 // its days: what a head plans by (principle "The future is someone's estimate"). Kept a tile, once a world: a pure function of the world.
-const SEASON_USE = new WeakMap<World, Map<number, readonly number[]>>(); // lint-allow: closure derived from the world alone; holds nothing of a run
+const SEASON_USE = normalCache<Map<number, readonly number[]>>(); // lint-allow: closure derived from the world alone; holds nothing of a run
 function fireUse(w: World, tile: number): readonly number[] {
   let m = SEASON_USE.get(w);
   if (!m) SEASON_USE.set(w, (m = new Map()));
@@ -216,7 +248,19 @@ const fireToday = (st: State, tile: number) =>
 //   tiles, up to reach), from the prevailing side (a share prevail) and from all six (the rest), smoothed over the tile's neighbours
 //   `smooth` times, and speed the airflow's at the tile (w.flow, in open winds). Starting values, on physics only: cooling a column of
 //   water a degree takes some 4 MJ/m3; open water gives up some 25 W/m2 a degree, some 2 MJ/m2 a degree-day.
-const SEA_ICE = Object.freeze({ perMetre: 4, mix: 40, grow: 50, fetchScale: 15, reach: 80, prevail: 0.5, smooth: 8 });
+//   A current (w.current, gen/currents; Kim, 20 Dec 2026) keeps water open longer: it stirs up warmer water from below and carries
+//   new ice away, so a sound with a current (a strömdrag) freezes last and bears last, the old danger of ice roads. Both needs are
+//   times 1 + (speed / current)^2: some 4% more at 5 cm/s, twice at 25 cm/s, five times at 50 (a narrow sound's).
+const SEA_ICE = Object.freeze({
+  perMetre: 4,
+  mix: 40,
+  grow: 50,
+  fetchScale: 15,
+  reach: 80,
+  prevail: 0.5,
+  smooth: 8,
+  current: 0.25,
+});
 // The open water from tile i to land along (dx, dy), in tiles, up to SEA_ICE.reach (past the map's edge: the open sea).
 function fetchRay(w: World, i: number, dx: number, dy: number, step: number) {
   for (let k = 0; k < SEA_ICE.reach; k++) {
@@ -257,27 +301,44 @@ function seaFetch(w: World) {
   return f;
 }
 // Each sea tile's degree-days of frost to shut to boats (shut) and for its ice to bear (bears), SEA_ICE: kept a world, never saved;
-// CLIMATE's sound off the sea and on a world made before the wind's flow.
-const SEA_NEED = new WeakMap<World, { shut: Float32Array; bears: Float32Array }>(); // lint-allow: closure derived from the world; holds nothing of a run
-// @reads w.he, w.metres, w.flow, w.ocean: the sea's depth (w.he below 0, on the land's scale) and the wind at the tile
+// CLIMATE's sound off the sea and on a world made before the wind's flow. lake: each lake tile's degree-days for its ice to bear by
+// the same physics, its water cooled through to its depth (w.level - w.he; Kim, 20 Dec 2026: lake ice by depth) and no waves (a lake's
+// fetch is short): a lake 1 m deep bears at 54, 4 m at 66, 14 m at 106; CLIMATE's lake elsewhere (it stands for the lakes on land
+// tiles' own dates) and on a world made before lakes stood at their own level. A lake tile shuts and bears as sound no sooner.
+type IceNeed = { shut: Float32Array; bears: Float32Array; lake: Float32Array };
+const SEA_NEED = new WeakMap<World, IceNeed>(); // lint-allow: closure derived from the world; holds nothing of a run
+// @reads w.he, w.metres, w.flow, w.ocean, w.current, w.level, w.water: the sea's depth (w.he below 0, on the land's scale), the wind
+//   and the water's current at the tile, a lake's surface
 function seaIce(w: World) {
   let m = SEA_NEED.get(w);
   if (m) return m;
   const N = w.N,
     shut = new Float32Array(N).fill(C.soundShut),
-    bears = new Float32Array(N).fill(C.sound);
+    bears = new Float32Array(N).fill(C.sound),
+    lake = new Float32Array(N).fill(C.lake);
+  if (w.level && w.water && w.he) {
+    const metres = w.metres || 120;
+    for (let i = 0; i < N; i++) {
+      if (!w.water[i] || (w.ocean && w.ocean[i]) || !(w.level[i] > 0)) continue;
+      const z = Math.min(SEA_ICE.mix, Math.max(0, w.level[i] - w.he[i]) * metres);
+      lake[i] = SEA_ICE.perMetre * z + SEA_ICE.grow;
+      shut[i] = Math.max(shut[i], lake[i]);
+      bears[i] = Math.max(bears[i], lake[i]);
+    }
+  }
   if (w.ocean && w.flow && w.he) {
     const fetch = seaFetch(w),
       metres = w.metres || 120;
     for (let i = 0; i < N; i++) {
       if (!w.ocean[i]) continue;
       const z = Math.min(SEA_ICE.mix, -Math.min(0, w.he[i]) * metres),
-        wave = 1 + (fetch[i] * Math.hypot(w.flow[2 * i], w.flow[2 * i + 1])) / SEA_ICE.fetchScale;
-      shut[i] = Math.max(C.lake, wave * SEA_ICE.perMetre * z); // the dates keep their order: no sea shuts before the lakes bear
-      bears[i] = Math.max(shut[i], wave * (SEA_ICE.perMetre * z + SEA_ICE.grow));
+        wave = 1 + (fetch[i] * Math.hypot(w.flow[2 * i], w.flow[2 * i + 1])) / SEA_ICE.fetchScale,
+        stir = w.current ? 1 + (Math.hypot(w.current[2 * i], w.current[2 * i + 1]) / SEA_ICE.current) ** 2 : 1;
+      shut[i] = Math.max(C.lake, stir * wave * SEA_ICE.perMetre * z); // the dates keep their order: no sea shuts before the lakes bear
+      bears[i] = Math.max(shut[i], stir * wave * (SEA_ICE.perMetre * z + SEA_ICE.grow));
     }
   }
-  SEA_NEED.set(w, (m = { shut, bears }));
+  SEA_NEED.set(w, (m = { shut, bears, lake }));
   return m;
 }
 
@@ -291,7 +352,7 @@ interface TileDates {
   dates: Uint8Array;
   byDay: Int32Array[];
 }
-const TILE_DATES = new WeakMap<World, Map<number, TileDates>>(); // lint-allow: closure derived from the world and a warmth; holds nothing of a run
+const TILE_DATES = normalCache<Map<number, TileDates>>(); // lint-allow: closure derived from the world and a warmth; holds nothing of a run
 function tileDates(w: World, warmth: number): TileDates {
   let m = TILE_DATES.get(w);
   if (!m) TILE_DATES.set(w, (m = new Map()));
@@ -306,10 +367,11 @@ function tileDates(w: World, warmth: number): TileDates {
     const { mean, amp } = tileCurve(w, i),
       shut = 5 * Math.round(sea.shut[i] / 5),
       bears = 5 * Math.round(sea.bears[i] / 5),
-      key = `${Math.round(mean * 100)} ${Math.round(amp * 100)} ${shut} ${bears}`;
+      lake = 5 * Math.round(sea.lake[i] / 5),
+      key = `${Math.round(mean * 100)} ${Math.round(amp * 100)} ${shut} ${bears} ${lake}`;
     let g = groups.get(key);
     if (!g) {
-      const d = datesOn(Math.round(mean * 100) / 100, Math.round(amp * 100) / 100, warmth, shut, bears);
+      const d = datesOn(Math.round(mean * 100) / 100, Math.round(amp * 100) / 100, warmth, shut, bears, lake);
       g = Uint8Array.from(DATES, (x) => (d[x] === null ? NONE : d[x]));
       groups.set(key, g);
     }
@@ -508,6 +570,7 @@ export {
   temp,
   datesOf,
   datesOn,
+  frostOf,
   tileDates,
   tileState,
   groundOf,

@@ -154,8 +154,14 @@ const snap = () => {
   const { w, ...rest } = st;
   return canon(rest);
 };
-const j = [...st.jobs.values()].find((x) => isOpen(st, x) && x.claims.length === 0);
-const a = st.agents.find((x) => st.pawns[x.id].died === null && x.job !== j);
+// an open job and a living pawn whose job it may be (since lakes stood at their own level, 20 Dec 2026, the first open job was another
+// household's quarrying)
+const { eligible } = VB['sim/eligibility'];
+const living = st.agents.filter((x) => st.pawns[x.id].died === null);
+const j = [...st.jobs.values()].find(
+  (x) => isOpen(st, x) && x.claims.length === 0 && living.some((y) => y.job !== x && eligible(st, x, st.pawns[y.id])),
+);
+const a = j && living.find((x) => x.job !== j && eligible(st, j, st.pawns[x.id]));
 assert.ok(j && a, 'an open job and a living pawn');
 const had = a.job;
 assert.strictEqual(issue(st, { actor: a.id, verb: 'work', target: j.key, source: 'planner' }), true);
@@ -1229,7 +1235,8 @@ console.log(
       !archive.includes(`[${id}](`),
       `${id} has landed: the act ${act} is reached now, move it from ACTS_LEFT to ACTS with its verb`,
     );
-  const s = Sim.seed(island(7), 7, 'founders', null, { spring: true });
+  // seed 1 (7 until frost hollows and south slopes went into the normal, 21 Dec 2026: there the first field was sown the day it was broken)
+  const s = Sim.seed(island(1), 1, 'founders', null, { spring: true });
   // on to a morning when a household has its first field (founders break their ground in their first days)
   const fielded = (h) => !h.dissolved && h.members.length > 1 && s.farmsteads[h.farmstead].fields.length > 0;
   Sim.advance(s, 3 * Sim.DAY + 4);
@@ -1400,7 +1407,8 @@ console.log(
     'placeWhy',
     'greenWhy', // why the played alderman may not lay out the village's green at a tile (sim/routines; the build mode)
     'wellWhy', // why the played alderman may not order the village's well (sim/routines; the build mode)
-    'wellCare', // the played household's well: its silt and the command that keeps it, with why not (sim/routines; page/ui2well)
+    'wellCare',
+    'cookpotView', // the played household's well: its silt and the command that keeps it, with why not (sim/routines; page/ui2well)
     'moveCost',
     'farmView',
     'boatUntarred',

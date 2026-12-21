@@ -55,8 +55,13 @@
     <div class="ground-key band-key panel" id="edheightKey" role="group" aria-label="Key to height" hidden></div>
     <div class="ground-key band-key panel" id="edwindKey" role="group" aria-label="Key to wind" hidden></div>
     <div class="ground-key band-key panel" id="edpressKey" role="group" aria-label="Key to air pressure" hidden></div>
+    <div class="ground-key band-key panel" id="edcurrentKey" role="group" aria-label="Key to water current" hidden></div>
     <div class="ground-key band-key panel" id="edrainKey" role="group" aria-label="Key to rain" hidden></div>
+    <div class="ground-key band-key panel" id="edmoistKey" role="group" aria-label="Key to ground moisture" hidden></div>
     <div class="ground-key band-key panel" id="edtempKey" role="group" aria-label="Key to temperature" hidden></div>
+    <div class="ground-key band-key panel" id="edwarmthKey" role="group" aria-label="Key to growing warmth" hidden></div>
+    <div class="ground-key band-key panel" id="edsoilKey" role="group" aria-label="Key to soil" hidden></div>
+    <div class="ground-key band-key panel" id="edwinterKey" role="group" aria-label="Key to winter" hidden></div>
     <div class="ground-key band-key panel" id="wildfoodKey" role="group" aria-label="Key to wild food" hidden></div>
     <div class="ground-key reach-key panel" id="grazingKey" role="group" aria-label="Key to grazing pressure" hidden></div>
     <div class="ground-key reach-key panel" id="yieldKey" role="group" aria-label="Key to yield" hidden></div>
@@ -176,7 +181,9 @@
      (Kim, 18 Dec 2026, version B): the tools are corner squares at the top left, as the calendar and the signpost; the open tool's panel
      hangs under its square as a tile panel does: sections, rows of icon, name and value, an icon bar at its foot; a hint shows only after
      a tap on (i). Undo, Redo, Play and Main menu are squares at the top right. Regenerate raises the land again from the parameters; Play
-     starts a game on the world as it is shown. -->
+     starts a game on the world as it is shown.
+     Generation holds only what raises the land anew (Regenerate); a scenario's settlers are generated from
+     Settlement's place grid, beside a village and a household; what changes the game, not the land, is under Start, and shows at once (Kim, 19 Dec 2026). -->
 <div class="editor" id="editor" hidden>
   <div class="ed-sea" id="edSea" hidden></div>
   <!-- the land being generated: a label in the middle of the screen over the stage, the first time and on Regenerate (Kim, 19 Dec 2026) -->
@@ -185,6 +192,7 @@
     <button type="button" data-tool="gen" data-icon="edgen" aria-pressed="true" aria-controls="edGen" aria-label="Generation" title="Generation"></button>
     <button type="button" data-tool="terrain" data-icon="edterrain" aria-pressed="false" aria-controls="edTerrain" aria-label="Terrain" title="Terrain"></button>
     <button type="button" data-tool="settle" data-icon="edsettle" aria-pressed="false" aria-controls="edSettle" aria-label="Settlement" title="Settlement"></button>
+    <button type="button" data-tool="start" data-icon="calendar" aria-pressed="false" aria-controls="edStartP" aria-label="Start" title="Start"></button>
   </div>
   <div class="editor-corner">
     <button id="edUndo" type="button" class="icon-btn" data-icon="undo" aria-keyshortcuts="Control+Z" aria-label="Undo" title="Undo (Ctrl+Z)" disabled></button>
@@ -231,17 +239,29 @@
           <option value="noise">Noise</option>
         </select></label>
         <p class="hint">Noise (hills to 120 m) raises the land from one field and names the highest tenth mountains. Provinces (mountains to 350 m) lays out plains, uplands and mountain ranges first, each with heights of its own.</p>
+        <div class="ed-prov" id="edProv">
+        <label class="ed-row ed-range" data-icon="relief"><span>Mountains<output id="edMountOut" for="edMount"></output></span>
+          <input id="edMount" type="range" min="0" max="40" step="5"></label>
+        <label class="ed-row ed-range" data-icon="relief"><span>Uplands<output id="edUpOut" for="edUp"></output></span>
+          <input id="edUp" type="range" min="0" max="80" step="5"></label>
+        <p class="ed-sub" id="edProvNote"></p>
+        <label class="ed-row" data-icon="relief">Mountains form<select id="edLayout">
+          <optgroup label="Across the map"><option value="normal">Normal</option><option value="core">Core</option><option value="rim">Rim</option><option value="arch">Arch</option><option value="spine">Spine</option><option value="tilt">Tilt</option><option value="rift">Rift</option></optgroup>
+          <optgroup label="On each island"><option value="inland">Inland</option><option value="coast">Coast</option><option value="scattered">Scattered</option></optgroup>
+        </select></label>
+        <label class="ed-row ed-range" data-icon="relief"><span>Shore steepness<output id="edSteepOut" for="edSteep"></output></span>
+          <input id="edSteep" type="range" min="1" max="5" step="0.5"></label>
+        <label class="ed-row" data-icon="relief">Cliffs<select id="edCliffs"><option value="0">None</option><option value="1">Few</option><option value="2">Some</option><option value="3">Many</option></select></label>
+        <label class="ed-row" data-icon="cliff">White cliffs<select id="edDowns"><option value="">On some maps</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+        <label class="ed-row" data-icon="relief" id="edLayDirRow">Direction<select id="edLayDir"><option value="">The seed's own</option><option value="0">North</option><option value="45">North-east</option><option value="90">East</option><option value="135">South-east</option><option value="180">South</option><option value="225">South-west</option><option value="270">West</option><option value="315">North-west</option></select></label>
+        <p class="hint">How the land is shared between plains, uplands and mountains (the provinces), and where the high ground gathers. Across the map: Normal anywhere; Core on the land nearest the map's middle; Rim on the land nearest its edge; Arch in a curved belt through the middle, bulging toward the direction; Spine in one straight range through the middle, running along the direction; Tilt high on the direction's side, falling away to the other; Rift a lowland valley through the middle along the direction, with high ground either side. On each island: Inland in its interior; Coast in a belt just in from its shores; Scattered in many small massifs. Shore steepness: how much more steeply than usual uplands and mountains may rise from the sea; at ×1 the high ground keeps well back from the shore, higher lets it stand in cliffs over the water (plains keep their flat shores). The coastline stays the same; only the heights move.</p>
+        </div>
         <label class="ed-row" data-icon="wind">Wind from<select id="edWindFrom"><option value="">The seed's own</option><option value="0">North</option><option value="45">North-east</option><option value="90">East</option><option value="135">South-east</option><option value="180">South</option><option value="225">South-west</option><option value="270">West</option><option value="315">North-west</option></select></label>
         <label class="ed-row ed-range" data-icon="wind"><span>Air layer<output id="edAirOut" for="edAir"></output></span>
           <input id="edAir" type="range" min="100" max="1000" step="50"></label>
         <label class="ed-row ed-range" data-icon="wind"><span>Stability<output id="edStabOut" for="edStab"></output></span>
           <input id="edStab" type="range" min="1" max="4" step="0.5"></label>
         <p class="hint">How deep the air the wind crosses the land in: land as high stops the wind and it goes round; lower hills bend and quicken it. 150 m (the default) is calm, cold air; some 600 m a windy day. Stability: 1 is neutral air; higher, as in cold, still air, the wind goes round the land rather than over it, bends down the sounds and is calmer on the heights.</p>
-      </section>
-      <section class="ed-sec" aria-label="Start">
-        <h3 data-icon="calendar">Start</h3>
-        <label class="ed-row" data-icon="calendar">Week<select id="edStart" aria-label="Start date"></select></label>
-        <p class="hint">The week of the year the game begins in. The land is shown as a normal year has it then: snow, ice and the leaves' colour.</p>
       </section>
       <section class="ed-sec ed-facts" id="edFacts" aria-label="This world" hidden>
         <h3 data-icon="minimap">This world</h3>
@@ -272,20 +292,17 @@
       </section>
     </div>
     <div class="editor-foot">
-      <div class="ed-ibar"><button type="button" id="edWater" data-icon="freshwater">Water</button><button type="button" id="edWind" data-icon="wind">Wind</button><button type="button" id="edUnpaint" data-icon="trash" aria-label="Clear what is painted" title="Clear what is painted" disabled></button><button type="button" class="ed-info" data-icon="info" aria-pressed="false" aria-label="Explain" title="Explain"></button></div>
+      <div class="ed-ibar"><button type="button" id="edWater" data-icon="freshwater">Water</button><button type="button" id="edWind" data-icon="wind">Wind</button><button type="button" id="edRiver" data-icon="river">River</button><button type="button" id="edUnpaint" data-icon="trash" aria-label="Clear what is painted" title="Clear what is painted" disabled></button><button type="button" class="ed-info" data-icon="info" aria-pressed="false" aria-label="Explain" title="Explain"></button></div>
     </div>
   </section>
   <section class="panel editor-side" id="edSettle" aria-labelledby="edSettleTitle" hidden>
     <header class="ed-head"><h2 id="edSettleTitle" class="head">Settlement</h2><span class="ed-chip" id="edPlaceName"></span><button type="button" class="ed-fold" data-icon="chevron" aria-expanded="true" aria-label="Fold the panel away" title="Fold away"></button></header>
     <div class="editor-body">
-      <section class="ed-sec" aria-label="Settled by">
-        <label class="ed-row" data-icon="family">Settlers<select id="edSettled" aria-label="Settled by"></select></label>
-        <p class="hint" id="edSettledNote"></p>
-      </section>
-      <section class="ed-sec" id="edPlacing" aria-label="Place" hidden>
+      <section class="ed-sec" id="edPlacing" aria-label="Place">
         <h3 data-icon="edsettle">Place</h3>
         <div class="ed-brushes ed-grid" id="edPlaces" role="group" aria-label="Place">
           <button type="button" data-place="none" data-icon="eye" aria-pressed="true">Look around</button>
+          <button type="button" data-place="scenario" data-ico="scenario" aria-pressed="false">A scenario</button>
           <button type="button" data-place="village" data-ico="village" aria-pressed="false">A village</button>
           <button type="button" data-place="farm" data-ico="home" aria-pressed="false">A household</button>
           <button type="button" data-place="pawn" data-ico="me" aria-pressed="false">A person</button>
@@ -296,10 +313,18 @@
           <button type="button" data-place="meadow" data-ico="hay" aria-pressed="false">A meadow</button>
           <button type="button" data-place="way" data-ico="road" aria-pressed="false">A road, drawn</button>
           <button type="button" data-place="route" data-ico="road" aria-pressed="false">A road, found</button>
-          <button type="button" data-place="remove" data-ico="minus" aria-pressed="false">Take one away</button>
+          <button type="button" data-place="remove" data-ico="minus" aria-pressed="false">Remove</button>
         </div>
         <label class="ed-row ed-range" id="edFarmsRow" data-icon="edsettle"><span>Farms<output id="edFarmsOut" for="edFarms"></output></span>
           <input id="edFarms" type="range" min="2" max="16" step="1" value="5"></label>
+        <label class="ed-row" id="edGapRow" data-icon="edsettle">Spacing<select id="edGap" aria-label="Spacing of a row's farms">
+          <option value="1">Tight</option><option value="2" selected>Normal</option><option value="3">Loose</option></select></label>
+        <!-- a scenario's settlers, laid on the whole map at once by Generate (Kim, 20 Dec 2026): as Play would settle it -->
+        <div id="edScenRow">
+          <label class="ed-row" data-icon="family">Settlers<select id="edSettled" aria-label="Scenario"></select></label>
+          <p class="hint" id="edSettledNote"></p>
+          <div class="ed-ibar"><button type="button" class="primary" id="edScenGo">Generate</button></div>
+        </div>
         <label class="ed-row" id="edFillRow" data-icon="family">Who<select id="edFill"><option value="full">A family, with children</option><option value="couple">A young couple</option></select></label>
         <div class="ed-pair" id="edPawnRow">
           <label class="ed-row">Sex<select id="edPawnSex"><option value="f">Woman</option><option value="m">Man</option></select></label>
@@ -312,13 +337,26 @@
           <button type="button" id="edGhostCancel">Cancel</button></div>
         <p class="err ed-held" id="edPlaceMsg" role="alert" hidden></p>
       </section>
-      <section class="ed-sec" id="edPlacedBox" aria-label="Placed" hidden>
+      <section class="ed-sec" id="edPlacedBox" aria-label="Placed">
         <h3 data-icon="edsettle">Placed</h3>
         <p class="ed-sub" id="edPlaced"></p>
       </section>
     </div>
     <div class="editor-foot">
-      <div class="ed-ibar"><button type="button" id="edUnplace" data-icon="trash" aria-label="Take all away" title="Take all away" disabled></button><button type="button" class="ed-info" data-icon="info" aria-pressed="false" aria-label="Explain" title="Explain"></button></div>
+      <div class="ed-ibar"><button type="button" id="edUnplace" data-icon="trash" aria-label="Remove all" title="Remove all" disabled></button><button type="button" class="ed-info" data-icon="info" aria-pressed="false" aria-label="Explain" title="Explain"></button></div>
+    </div>
+  </section>
+  <!-- Start: the settings of the game begun with Play that leave the land as it is, so they need no Regenerate and show at once -->
+  <section class="panel editor-side" id="edStartP" aria-labelledby="edStartTitle" hidden>
+    <header class="ed-head"><h2 id="edStartTitle" class="head">Start</h2></header>
+    <div class="editor-body">
+      <section class="ed-sec" aria-label="Start">
+        <label class="ed-row" data-icon="calendar">Week<select id="edStart" aria-label="Start date"></select></label>
+        <p class="hint">The week of the year the game begins in. The land is shown as a normal year has it then: snow, ice and the leaves' colour. It changes nothing of the land itself, so it needs no Regenerate.</p>
+      </section>
+    </div>
+    <div class="editor-foot">
+      <div class="ed-ibar"><button type="button" class="ed-info" data-icon="info" aria-pressed="false" aria-label="Explain" title="Explain"></button></div>
     </div>
   </section>
 </div>

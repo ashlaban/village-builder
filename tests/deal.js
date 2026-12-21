@@ -7,11 +7,10 @@ const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim,
   Deal = VB['sim/deal'];
+const { generated } = require('./lib/worlds.js');
 const { dailyNeed } = VB['sim/hunger'];
-const it = G.generate(3, { cols: 120, rows: 85 });
-let r;
-while (!(r = it.next()).done);
-const st = Sim.seed(r.value, 3, 'founders');
+const island = generated(3, { cols: 120, rows: 85 });
+const st = Sim.seed(island, 3, 'founders');
 const hh = st.households.find((h) => h.members.some((id) => st.pawns[id].died === null));
 const need = dailyNeed(st, hh);
 assert(need > 0, 'a household with mouths to feed');

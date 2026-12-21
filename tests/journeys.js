@@ -315,6 +315,38 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
   );
   assert.deepStrictEqual(checkState(s), [], 'invariants after a meal from the load');
 }
+// ---- repayments fetched from a far farm (playtest 21 Dec 2026): fed at home for each trip there and back, given a drink at each house,
+// and once worn below FETCH.rest he stays home and what is left lies for his household's hands; before, such a fetcher walked on hungry
+// and dry, stop after stop, and died on the road ----
+{
+  const s = far(),
+    rec = s.households[0],
+    deb = s.households[1],
+    { FETCH } = VB['sim/journeys'];
+  Stores.put(s, deb, 'grain', 300, 'harvest', { barley: 300 });
+  Stores.put(s, rec, 'grain', 300, 'harvest', { barley: 300 });
+  to(s, 8);
+  for (let i = 0; i < 4; i++)
+    assert.strictEqual(VB['sim/gifts'].setAside(s, deb, rec, 12.5), true, 'a repayment set aside');
+  const j = s.away.find((x) => x.why === 'fetch'),
+    id = j.pawn,
+    trip = 2 * Math.ceil(VB['sim/villagehours'].hoursBetween(s, 0, 1) / TRAVEL.dayWalk);
+  assert.strictEqual(j.gift.stops.length, 4, 'one fetch for the four stops');
+  let low = 100,
+    fedAgain = false,
+    was = j.food;
+  for (let d = 0; d < 64; d++) {
+    Sim.advance(s, DAY / 4);
+    const k = s.away.find((x) => x.pawn === id);
+    if (k && k.food > was + 1e-9 && k.food >= trip - 1e-9) fedAgain = true;
+    if (k) was = k.food;
+    low = Math.min(low, s.pawns[id].health);
+  }
+  assert.ok(fedAgain, 'at home between trips his pack is filled for the next, there and back');
+  assert.ok(s.pawns[id].alive && low > FETCH.rest - 5, `never worn far below FETCH.rest (lowest ${low.toFixed(1)})`);
+  assert.ok(!s.away.some((x) => x.pawn === id), 'he is home');
+  assert.deepStrictEqual(checkState(s), [], 'invariants after the fetch');
+}
 // ---- the player's gift is carried (VB-1111): the giver's store falls when the load is taken up, the receiver's rises when the carrier
 // sets it down at its door, and not a step before; a back-load at most; nothing is carried within a farmstead ----
 {
@@ -539,9 +571,12 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
   );
   assert.ok(!s.away.some((x) => x.pawn === man && x.host !== undefined), 'and the bed is his no more when he is home');
   assert.ok(guest >= 4, `he stays a day at the green of B, its guest (${guest} quarter days there)`);
+  // a day more once snow lies on the way home (since the days' spread, 20 Dec 2026, this mild winter's snow falls on winter day 4)
+  const snowed = (s.climate.told & 1) !== 0,
+    within = days + (snowed ? 1 : 0);
   assert.ok(
-    home !== null && home - t0 > (days - 2) * DAY && home - t0 < days * DAY,
-    `home again within ${days} days: ${(home - t0) / DAY}`,
+    home !== null && home - t0 > (days - 2) * DAY && home - t0 < within * DAY,
+    `home again within ${within} days${snowed ? ', snow lying' : ''}: ${(home - t0) / DAY}`,
   );
   const pm = s.pawns[man];
   assert.ok(M.courts(s, pm, s.pawns[w1], 0, 1), 'now he may choose a woman of B');

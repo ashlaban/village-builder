@@ -21,6 +21,7 @@ const VB = require('../src/load.js'),
   { issue } = VB['sim/commands'],
   Sim = VB.sim,
   G = VB.gen;
+const { generated } = require('./lib/worlds.js');
 const seen = [];
 Events.on('test', 'test', (st, d) => seen.push(['a', d.n]));
 Events.on('test', 'test', (st, d) => seen.push(['b', d.n]));
@@ -52,10 +53,8 @@ Events.on('refuse', 'test', (s) => {
   why = issue(s, { actor: 999999, verb: 'work', target: -1, args: {}, source: 'planner' });
 });
 Events.on('refuse', 'test', () => seen.push('after'));
-const it = G.generate(7, { cols: 120, rows: 85 });
-let r;
-while (!(r = it.next()).done);
-st = Sim.seed(r.value, 7, 'heirs');
+const island = generated(7, { cols: 120, rows: 85 });
+st = Sim.seed(island, 7, 'heirs');
 assert.throws(
   () => Events.on('late', 'test', () => {}),
   /load time/,

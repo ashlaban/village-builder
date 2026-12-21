@@ -19,17 +19,32 @@ async function main() {
     verbose = process.argv.includes('--verbose');
   const list = process.argv.includes('--list') || process.stdout.isTTY;
   // each test's tier is the `// @suite` line in its head (tests/lib/tiers.js, VB-1933)
-  const { fast, integration, extended } = discover(root);
-  const suites = { test: fast, integration, verify: [...fast, ...integration], extended };
-  const cmds = suites[suite];
-  if (!cmds || process.argv.slice(3).some((a) => !['--verbose', '--list'].includes(a)))
-    throw new Error('usage: node tests/run.js test|integration|verify|extended [--list] [--verbose]');
+  const { fast, integration, extended, soak } = discover(root);
+  const suites = { test: fast, integration, verify: [...fast, ...integration], extended, soak };
+  // --shard I/N runs every Nth script of the suite from the Ith (CI splits verify over machines, .github/workflows/checks.yml)
+  const shardArg = process.argv.find((a) => a.startsWith('--shard='));
+  const shard = shardArg && /^--shard=(\d+)\/(\d+)$/.exec(shardArg);
+  const [part, parts] = shard ? [Number(shard[1]), Number(shard[2])] : [1, 1];
+  const all = suites[suite];
+  if (
+    !all ||
+    (shardArg && !(part >= 1 && part <= parts)) ||
+    process.argv.slice(3).some((a) => !['--verbose', '--list'].includes(a) && a !== shardArg)
+  )
+    throw new Error(
+      'usage: node tests/run.js test|integration|verify|extended|soak [--list] [--verbose] [--shard=I/N]',
+    );
+  const cmds = all.filter((_, i) => i % parts === part - 1);
   const jobs = workers(process.env.VB_TEST_JOBS);
-  const timeoutMs = positive(process.env.VB_TEST_TIMEOUT_MS, suite === 'test' ? 120000 : 900000, 'VB_TEST_TIMEOUT_MS');
+  const timeoutMs = positive(
+    process.env.VB_TEST_TIMEOUT_MS,
+    suite === 'test' ? 120000 : suite === 'soak' ? 2400000 : 900000,
+    'VB_TEST_TIMEOUT_MS',
+  );
   // The short tiers run with TurboFan's threshold raised (tests/lib/tiering.js, VB-1477); the night's run with V8's defaults.
   const preload = `--require ${JSON.stringify(path.join(__dirname, 'lib', 'tiering.js'))}`;
   const env =
-    suite === 'extended'
+    suite === 'extended' || suite === 'soak'
       ? process.env
       : { ...process.env, NODE_OPTIONS: [process.env.NODE_OPTIONS, preload].filter(Boolean).join(' ') };
   const browsers = cmds.filter(isBrowser),
@@ -50,13 +65,12 @@ async function main() {
     else if (verbose) console.log(`ok   ${name} (${seconds} s)\n${r.output.trim()}`);
     else if (list) console.log(`ok   ${name} (${seconds} s): ${r.output.trim().split('\n').pop().slice(0, 120)}`);
   }
-  if (suite === 'extended') {
-    await check(['node', 'tools/fixtures.js', 'make-missing', 'small-y5', 'small-y40']);
-    if (!results.at(-1).ok) {
-      process.exitCode = 1;
-      return;
-    }
-    results.length = 0; // prerequisite, not an inventoried test
+  // the soak's long game: the small map's 40-year run, watched as it is played (tools/fixtures.js WATCHED), then the tests that read its
+  // saves, one after another in a lane of their own while the soak's other games run beside them
+  if (suite === 'soak') {
+    const reads = (c) => ['tests/fixtures.js', 'tests/history.js'].includes(c[1]);
+    chains.unshift([['node', 'tools/fixtures.js', 'make-missing', 'small-y5', 'small-y40'], ...queue.filter(reads)]);
+    queue.splice(0, queue.length, ...queue.filter((c) => !reads(c)));
   }
   await Promise.all(
     Array.from({ length: Math.min(jobs, queue.length + chains.length) }, async () => {
@@ -97,7 +111,7 @@ async function main() {
           .join('; '),
     );
   console.log(
-    `${suite}: ${results.length - failed.length}/${cmds.length} passed, ${failed.length} failed in ` +
+    `${suite}${parts > 1 ? ` ${part}/${parts}` : ''}: ${results.length - failed.length}/${cmds.length} passed, ${failed.length} failed in ` +
       `${((Date.now() - started) / 1000).toFixed(1)} s; ${outs.length} targets out (advisory)`,
   );
   if (failed.length) process.exitCode = 1;

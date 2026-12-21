@@ -9,7 +9,7 @@ import { YEAR_DAYS, DAY, WORK, TRAVEL, SPEED } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
 import { bfs } from './hex.ts';
-import { passable } from './walking.ts';
+import { walkable, passable } from './walking.ts';
 import { fellTree } from './forest.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
@@ -84,7 +84,7 @@ VB.counter(
 //   trip (-1 none) and walk the hours there, searched that year (farSpring); weighed: the game day it last weighed a salt trip (saltTrips).
 function search(st: State, hh: Household, f: Farmstead) {
   const w = st.w,
-    { dist } = bfs(w, f.house, SALT.reach, (j: number) => passable(w, j)),
+    { dist } = bfs(w, f.house, SALT.reach, walkable(w)),
     at = { house: f.house, year: Math.floor(today(st) / YEAR_DAYS), tile: -1 };
   VB.count.saltGround += dist.size;
   for (const t of dist.keys())

@@ -17,7 +17,7 @@ const { KINDS } = VB['sim/kinds'],
   { DAY, WORK } = VB['sim/rules'],
   { ROLES } = VB['sim/roles'];
 const { island, ROOMY } = require('./lib/probe.js'),
-  world7 = island(7, ROOMY); // the roomy island (heirs needs its room), generated once (VB-862: the full map took 2 s)
+  world7 = island(2, ROOMY); // seed 2 (1 until frost hollows and south slopes went into the normal, 21 Dec 2026; 7 until rivers laid silt, 20 Dec 2026; the name kept): the roomy island (heirs needs its room), generated once (VB-862: the full map took 2 s)
 const out = [];
 const clean = (st, label) => {
   const bad = checkState(st);
@@ -56,7 +56,7 @@ function scene() {
   world7.depositLeft.set(left7);
   delete world7.dugDay;
   delete world7.depositFull;
-  const st = Sim.seed(world7, 7, 'heirs', null, { spring: true }),
+  const st = Sim.seed(world7, 1, 'heirs', null, { spring: true }),
     hh = st.households.find((h) => st.farmsteads[h.farmstead].fields.length >= 2),
     f = st.farmsteads[hh.farmstead];
   setClock(st, DAY + WORK[0]);
@@ -188,7 +188,7 @@ const woodTaken = (hh) => hh.ledger.filter((e) => e.kind === 'build' && e.good =
 {
   // a plot: one project plan of its village, its house tile cleared in its first step (a plot places no field: VB-1951; Kim, 27 Nov), then the cottage's stages
   const X = VB['sim/expansion'],
-    st = Sim.seed(island(7, ROOMY), 7, 'heirs', null, { spring: true }), // a world of its own: a run above dug in world7's ground
+    st = Sim.seed(island(1, ROOMY), 1, 'heirs', null, { spring: true }), // a world of its own: a run above dug in world7's ground
     v = st.villages[0];
   st.demand = st.pawns
     .filter((p) => p.alive && p.age >= 18 && Sim.settlementIdOf(st, p) === 0 && !Sim.isHolder(st, p.id))

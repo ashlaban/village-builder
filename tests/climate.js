@@ -1,8 +1,8 @@
 // @suite integration
 // Climate at generation (VB-342): the seed's wind, erosion, rain carried by the wind and moisture dealt out by it (src/gen/climate.ts).
-// The rules on small made-up grids: rain falls on the side of a ridge that faces the wind and little behind it; erosion lowers land, never
+// The rules on small made-up grids: rain falls on the side of a rainHill that faces the wind and less behind it; erosion lowers land, never
 // moves the coast and never raises a cell above its neighbours' reach; moisture hands the old values out again in the order of wetness.
-// On generated worlds: the same seed gives the same wind, rain, moisture and biomes; the wet land is the moist land.
+// On generated worlds: the same seed gives the same wind, rain, moisture and biomes; the land wet by its slopes is the moist land.
 const VB = require('../src/load.js'),
   G = VB.gen,
   C = VB['gen/climate'];
@@ -30,14 +30,50 @@ const side = (rain, x0, x1) => {
   for (let y = 6; y < CH - 6; y++) for (let x = x0; x < x1; x++) v.push(rain[y * CW + x]);
   return mean(v);
 };
-const east = C.rainfall(ridge, CW, CH, [1, 0]),
-  west = C.rainfall(ridge, CW, CH, [-1, 0]);
+// Rain reads the relief smoothed over CLIMATE.rainReach (1.5 km), so its rainHill is broader: an island from x = 40 to 200 coarse cells
+// (8 km), its crest at 120, 210 m high on a world of 350 m a unit, sea around it.
+const RW = 241,
+  RH = 101,
+  rainHill = new Float32Array(RW * RH);
+for (let y = 0; y < RH; y++)
+  for (let x = 0; x < RW; x++)
+    rainHill[y * RW + x] = x < 40 || x > 200 || y < 5 || y > RH - 6 ? -0.2 : 0.02 + 0.6 * (1 - Math.abs(x - 120) / 80);
+const slope = (rain, x0, x1) => {
+  const v = [];
+  for (let y = 30; y < RH - 30; y++) for (let x = x0; x < x1; x++) v.push(rain[y * RW + x]);
+  return mean(v);
+};
+const east = C.rainfall(rainHill, RW, RH, [1, 0], 350),
+  west = C.rainfall(rainHill, RW, RH, [-1, 0], 350);
 check(
-  side(east, 22, 38) > 2 * side(east, 43, 59),
-  `wind to the east: the west slope gets ${side(east, 22, 38).toFixed(4)}, the east ${side(east, 43, 59).toFixed(4)}`,
+  slope(east, 50, 115) > 1.5 * slope(east, 126, 191),
+  `wind to the east: the west slope gets ${slope(east, 50, 115).toFixed(0)} mm, the east ${slope(east, 126, 191).toFixed(0)}`,
 );
-check(side(west, 43, 59) > 2 * side(west, 22, 38), 'wind to the west: the east slope is the wet one');
-check(Math.abs(side(east, 22, 38) - side(west, 43, 59)) < 1e-6, 'the two winds mirror each other');
+check(slope(west, 126, 191) > 1.5 * slope(west, 50, 115), 'wind to the west: the east slope is the wet one');
+check(
+  Math.abs(slope(east, 50, 115) - slope(west, 126, 191)) < 1e-3,
+  `the two winds mirror each other: ${slope(east, 50, 115)} ${slope(west, 126, 191)}`,
+);
+// in mm a year (CLIMATE.coastMm on flat land fed by the sea): the windward slope of a 210 m rainHill within what Swedish rainHills get
+check(
+  slope(east, 50, 115) > 700 && slope(east, 50, 115) < 1200 && slope(east, 126, 191) > 350,
+  `rain in mm a year: windward ${slope(east, 50, 115).toFixed(0)}, lee ${slope(east, 126, 191).toFixed(0)}`,
+);
+// the air drifts along the flow it is given, not the open wind: a flow from the east on a wind from the west wets the east slope
+{
+  const U = new Float32Array(RW * RH).fill(-1),
+    V = new Float32Array(RW * RH),
+    bent = C.rainfall(rainHill, RW, RH, [1, 0], 350, { U, V });
+  check(
+    Math.abs(slope(bent, 126, 191) - slope(west, 126, 191)) < 1e-3,
+    'rain follows the flow it is given, not the open wind',
+  );
+}
+// heights are read in metres: the same rainHill on a world of 120 m a unit is lower and gets less rain on its windward side
+check(
+  slope(C.rainfall(rainHill, RW, RH, [1, 0], 120), 50, 115) < slope(east, 50, 115),
+  'a rainHill lower in metres gets less rain on its windward side',
+);
 for (const dir of [
   [0.6, 0.8],
   [-0.8, 0.6],
@@ -81,29 +117,74 @@ let climbs = 0;
 for (const k of dr.order) if (dr.down[k] < 0) climbs++;
 check(dr.order.length === after.filter((v) => v > 0).length && !climbs, 'not every land cell drains to water');
 
-// 2b. Lakes: a low bowl with no way out ponds; the same bowl high in the hills, and a hollow of a few cells, stay land; the sea is not touched.
+// 2b. Lakes (gen/climate pools): a bowl with no way out fills to its rim and is one lake, at its own level, low by the sea or high in
+// the hills; a hollow of a few cells is no lake; the sea is not touched. Below the old shoreline (clayLine) the bowl's floor is clay:
+// water d metres deep stands d / (1 + d / clayDepth); above it the ground is left as it was.
+const bowl = (base, r) => {
+  const z = new Float32Array(60 * 60);
+  for (let y = 0; y < 60; y++)
+    for (let x = 0; x < 60; x++) {
+      const d = Math.hypot(x - 30, y - 30);
+      z[y * 60 + x] = d > 26 ? -0.1 : d < r ? base - 0.05 * (1 - d / r) : base + 0.02 + 0.001 * (26 - d);
+    }
+  return z;
+};
 {
-  const bowl = (base, r) => {
-    const z = new Float32Array(60 * 60);
-    for (let y = 0; y < 60; y++)
-      for (let x = 0; x < 60; x++) {
-        const d = Math.hypot(x - 30, y - 30);
-        z[y * 60 + x] = d > 26 ? -0.1 : d < r ? base - 0.05 * (1 - d / r) : base + 0.02 + 0.001 * (26 - d);
-      }
-    return z;
-  };
-  const low = bowl(0.06, 8),
-    high = bowl(0.4, 8),
-    small = bowl(0.06, 2),
-    seaBefore = low.filter((v) => v <= 0).length;
-  const made = C.pond(low, 60, 60);
+  for (const [base, metres] of [
+    [0.06, 120],
+    [0.4, 350],
+  ]) {
+    const z = bowl(base, 8),
+      was = Float32Array.from(z),
+      p = C.pools(z, 60, 60, metres),
+      mid = 30 * 60 + 30,
+      cells = p.lake.filter((l) => l === 0).length,
+      rim = base + 0.02 + 0.001 * 18,
+      clay = rim * metres < C.CLIMATE.clayLine,
+      d = (p.fill[mid] - was[mid]) * metres,
+      want = clay ? d / (1 + d / C.CLIMATE.clayDepth) : d;
+    check(
+      p.lakes === 1 && cells > 100 && p.lake[mid] === 0 && p.lake[30 * 60 + 45] < 0,
+      `a bowl at ${base} is one lake (${p.lakes} lakes, ${cells} cells), its rim land`,
+    );
+    check(
+      Math.abs(p.fill[mid] - rim) < 0.002,
+      `the lake stands at its rim (${p.fill[mid].toFixed(3)} vs ${rim.toFixed(3)})`,
+    );
+    check(
+      Math.abs((p.fill[mid] - z[mid]) * metres - want) < 0.01 && z.every((v, k) => p.lake[k] === 0 || v === was[k]),
+      `a lake ${clay ? 'below' : 'above'} the old shoreline is ${((p.fill[mid] - z[mid]) * metres).toFixed(1)} m deep, not ${want.toFixed(1)}`,
+    );
+    check(p.sea[0] === 1 && p.lake[0] === -1, 'the sea is made a lake');
+  }
+  check(C.pools(bowl(0.06, 1.2), 60, 60).lakes === 0, 'a hollow of a few cells is made a lake');
+}
+// 2c. Rivers (gen/climate riverErode): a pass wears the slopes running into a lake and lays the load on its floor, never above the
+// surface; the lake's level (its outlet) does not rise; the same each run. The bowl's sides rise outwards but for a channel out.
+{
+  const z = bowl(0.4, 8);
+  for (let k = 0; k < z.length; k++) {
+    const x = (k % 60) - 30,
+      y = ((k / 60) | 0) - 30,
+      d = Math.hypot(x, y);
+    if (d > 8 && d <= 26 && !(x > 0 && Math.abs(y) <= 1)) z[k] = 0.42 + (0.3 * (d - 8)) / 18;
+  }
+  const was = Float32Array.from(z),
+    again = Float32Array.from(z),
+    before = C.pools(Float32Array.from(z), 60, 60, 350),
+    mid = 30 * 60 + 30;
+  C.riverErode(z, 60, 60, 350);
+  C.riverErode(again, 60, 60, 350);
+  const after = C.pools(Float32Array.from(z), 60, 60, 350),
+    worn = z.filter((v, k) => v < was[k] - 1e-6).length;
+  check(before.lake[mid] === 0, 'the test bowl holds no lake');
+  check(worn > 100, `a river pass wears ${worn} cells of the slopes`);
   check(
-    made > 100 && low[30 * 60 + 30] < 0 && low[30 * 60 + 45] > 0,
-    `a low bowl ponds (${made} cells), its rim stays land`,
+    z[mid] > was[mid] && z[mid] <= before.fill[mid],
+    `the lake floor is not raised by its load (${was[mid]} -> ${z[mid]})`,
   );
-  check(low.filter((v) => v <= 0).length === seaBefore + made, 'ponding touches the sea');
-  check(C.pond(high, 60, 60) === 0, 'a bowl high in the hills is made a lake');
-  check(C.pond(small, 60, 60) === 0, 'a hollow of a few cells is made a lake');
+  check(after.fill[mid] <= before.fill[mid] + 1e-6, 'the river pass raises the lake surface');
+  check(same(z, again), 'the river pass differs between runs');
 }
 
 // 3. Moisture: the old values, in the order of wetness.
@@ -151,6 +232,29 @@ check(
   shE.every((v, k) => v >= 0 && v <= 1 && (ridge[k] > 0 || v === 0)),
   'shelter is out of 0..1, or on water',
 );
+// the generated woods (Kim, 20 Dec 2026): a row of tiles a hex apart, the wind to the east, a wood on tile 3; under the trees woodIn, behind
+// them the windbreak rule from the wood's near edge (0.66, 0.26, 0.07 at 1, 2, 3 hexes), none upwind or beyond; what is left multiplies
+{
+  const n = 10,
+    HW = 10,
+    nb = new Int32Array(6 * n).fill(-1),
+    hx = new Float32Array(n),
+    hy = new Float32Array(n),
+    base = new Float32Array(n);
+  for (let k = 0; k < n; k++) {
+    hx[k] = k * HW;
+    if (k + 1 < n) nb[6 * k] = k + 1;
+    if (k > 0) nb[6 * k + 3] = k - 1;
+  }
+  base[5] = 0.5;
+  const land = [...Array(n).keys()],
+    sh = C.woodShelter({ N: n, nb, hx, hy, HW, land }, base, (k) => k === 3, [1, 0]),
+    want = [0, 0, 0, C.CLIMATE.woodIn, 0.66, 1 - 0.5 * (1 - 0.26), 0.07, 0, 0, 0];
+  check(
+    want.every((v, k) => Math.abs(sh[k] - v) < 0.01),
+    `woods: shelter ${[...sh].map((v) => v.toFixed(2)).join(' ')}, wanted ${want.map((v) => v.toFixed(2)).join(' ')}`,
+  );
+}
 
 // 4. The airflow (Kim, 16 Dec 2026): a round hill in open sea, the wind to the east. In a layer lower than its top the air stops on it and
 // goes round, quicker past its flanks; in a deep layer it crosses, a little quicker on the crest. Pressure is higher in front of the hill
@@ -227,12 +331,15 @@ for (const seed of [3, 7, 42]) {
   const land = [];
   let off = 0;
   for (let i = 0; i < w.N; i++) {
-    if (!(w.rain[i] >= 0 && w.rain[i] <= 1) || (w.water[i] && w.rain[i] !== 0)) off++;
+    if (!(w.rain[i] >= 0 && w.rain[i] <= 3000) || (w.water[i] && w.rain[i] !== 0)) off++;
     if (!(w.shelter[i] >= 0 && w.shelter[i] <= 1) || (w.water[i] && w.shelter[i] !== 0)) off++;
     if (!w.water[i]) land.push(i);
   }
-  check(!off, `seed ${seed}: ${off} tiles with rain or shelter out of 0..1, or on water`);
-  land.sort((a, b) => w.rain[a] - w.rain[b]);
+  check(!off, `seed ${seed}: ${off} tiles with rain out of 0..3000 mm or shelter out of 0..1, or on water`);
+  // moisture follows the local wetness (gen/climate rawWet), not the regional rain in mm
+  const wetC = C.rawWet(w),
+    wetAt = (i) => VB['world/grid'].csample(w, wetC, w.hx[i], w.hy[i]);
+  land.sort((a, b) => wetAt(a) - wetAt(b));
   const q = land.length >> 2,
     dry = mean(land.slice(0, q).map((i) => w.hm[i])),
     wet = mean(land.slice(-q).map((i) => w.hm[i]));
@@ -256,16 +363,19 @@ check(new Set(winds.map((a) => a.toFixed(3))).size === winds.length, 'the seeds 
     water = new Uint8Array(N),
     ocean = new Uint8Array(N),
     landDist = new Int16Array(N),
-    he = new Float32Array(N);
+    he = new Float32Array(N),
+    hx = new Float32Array(N),
+    hy = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     const x = i % COLS;
+    hx[i] = 10 * i;
     nb[i * 6] = x > 0 ? i - 1 : -1;
     nb[i * 6 + 1] = x < COLS - 1 ? i + 1 : -1;
     water[i] = ocean[i] = x < 20 ? 1 : 0;
     landDist[i] = Math.max(0, 20 - x);
     he[i] = x === 50 ? 1 : 0.01;
   }
-  const t = WC.tiles({ N, nb, ocean, landDist, water, he, metres: 300, lat: 59, ROWS: 1, COLS: N }),
+  const t = WC.tiles({ N, nb, ocean, landDist, water, he, hx, hy, metres: 300, lat: 59, ROWS: 1, COLS: N }),
     coast = 21,
     inland = 45;
   check(
@@ -278,14 +388,52 @@ check(new Set(winds.map((a) => a.toFixed(3))).size === winds.length, 'the seeds 
   );
   check(t.tJan[coast] - t.tJan[inland] <= NO.seaJan, 'the sea moves January by at most seaJan');
   check(
-    Math.abs(t.tJul[49] - t.tJul[50] - (NO.lapseKm * (300 - 3)) / 1000) < 0.1,
-    `the hill 300 m up is ${(t.tJul[49] - t.tJul[50]).toFixed(2)} degrees colder in July`,
+    Math.abs(t.tJul[54] - t.tJul[50] - (NO.lapseKm * (300 - 3)) / 1000) < 0.1,
+    `the hill 300 m up is ${(t.tJul[54] - t.tJul[50]).toFixed(2)} degrees colder in July`, // 54: out of the hollow at its foot
   );
   check(t.hold[0] === 1 && t.hold[COLS - 1] < t.hold[coast], 'the open sea is held whole, the far inland least');
 }
+// Local warmth (Kim, 20 Dec 2026): a column of land tiles a hex apart north to south (the map's y grows southwards), no sea. Its upper
+// half falls 18 m a hex to the south (tan 0.12, a 7 degree south slope): warmer in July, beside the lapse, by sunJul x slope / sunSlope; a pit 40 m deep in its lower, level half is a full frost hollow, hollowJan and hollowJul colder.
+{
+  const WC = VB['world/climate'],
+    NO = WC.NORMAL,
+    N = 24,
+    nb = new Int32Array(N * 6).fill(-1),
+    zero = new Uint8Array(N),
+    landDist = new Int16Array(N).fill(99),
+    he = new Float32Array(N),
+    hx = new Float32Array(N),
+    hy = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    nb[i * 6 + 1] = i > 0 ? i - 1 : -1; // north
+    nb[i * 6 + 4] = i < N - 1 ? i + 1 : -1; // south
+    hy[i] = 10 * i;
+    he[i] = (i < 12 ? 300 - 18 * i : 100) / 300;
+  }
+  he[18] = 60 / 300;
+  const t = WC.tiles({ N, nb, ocean: zero, landDist, water: zero, he, hx, hy, metres: 300, lat: 59, ROWS: 1, COLS: N }),
+    lw = WC.localWarmth({ N, nb, water: zero, he, hx, hy, metres: 300 }),
+    lapse = (m) => (NO.lapseKm * m) / 1000,
+    slope = 18 / NO.hexMetres;
+  check(
+    Math.abs(lw.sun[6] - slope) < 1e-4 && lw.hollow[6] < 1e-4,
+    `the slope reads ${lw.sun[6].toFixed(3)} (hollow ${lw.hollow[6]}), wanted ${slope}`,
+  );
+  check(
+    Math.abs(t.tJul[6] - t.tJul[15] + lapse(192 - 100) - (NO.sunJul * slope) / NO.sunSlope) < 0.01,
+    `a south slope's July is ${(t.tJul[6] - t.tJul[15] + lapse(192 - 100)).toFixed(2)} warmer than level ground, beside the lapse`,
+  );
+  check(lw.hollow[18] === 1 && lw.sun[18] === 0, `the pit is a hollow of ${lw.hollow[18]}`);
+  check(
+    Math.abs(t.tJan[18] - t.tJan[15] - lapse(40) + NO.hollowJan) < 0.01 &&
+      Math.abs(t.tJul[18] - t.tJul[15] - lapse(40) + NO.hollowJul) < 0.01,
+    `the frost hollow: January ${(t.tJan[18] - t.tJan[15] - lapse(40)).toFixed(2)}, July ${(t.tJul[18] - t.tJul[15] - lapse(40)).toFixed(2)}`,
+  );
+}
 if (failed) process.exit(1);
 console.log(
-  `climate ok: a ridge is wet where it faces the wind (${(side(east, 22, 38) / side(east, 43, 59)).toFixed(1)} times its lee); erosion keeps the coast; ` +
+  `climate ok: a hill is wet where it faces the wind (${slope(east, 50, 115).toFixed(0)} mm, ${slope(east, 126, 191).toFixed(0)} in its lee); erosion keeps the coast; ` +
     `moisture follows wetness; the lee of the ridge is sheltered (${side(shE, 42, 50).toFixed(2)}); ` +
     `air stops on a hill above its layer and passes its flanks at ${low.flank.s.toFixed(2)}, crosses it at ${deep.top.s.toFixed(2)} in a deep one; seeds 3, 7 and 42 repeat, winds at ${winds.map((a) => Math.round((a * 180) / Math.PI)).join(', ')} degrees`,
 );

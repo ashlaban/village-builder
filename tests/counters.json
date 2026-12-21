@@ -38,6 +38,7 @@
   "childMinded": 0,
   "classReckoned": 0,
   "companyWeighed": 0.818105616093881,
+  "cookpotsBroken": 0.0011176306230790724,
   "courtCheck": 0.2101145571388656,
   "courtWalk": 0,
   "cowSeek": 0.04805811679240011,
@@ -89,6 +90,7 @@
   "fairPack": 0,
   "fairWeigh": 0,
   "faithBroken": 0,
+  "farmRents": 0,
   "farmsForeclosed": 0,
   "farmsReclaimed": 0,
   "feastServed": 0,
@@ -181,6 +183,7 @@
   "loansMade": 0.003352891869237217,
   "lyingAt": 0,
   "lyingDecay": 0,
+  "makersWeighed": 0.15199776473875384,
   "matchDayWalk": 0.9991617770326907,
   "meetingWalk": 0,
   "memorialClaims": 0,
@@ -194,6 +197,7 @@
   "offerWeighed": 0.03352891869237217,
   "offersAnswered": 0.01899972059234423,
   "oppAsk": 17.006985191394243,
+  "ordersHanded": 0,
   "outDecay": 0,
   "outerCost": 0,
   "outerDayJudged": 0,
@@ -270,6 +274,7 @@
   "tenanciesEnded": 0,
   "tenanciesLet": 0,
   "tenanciesPassed": 0,
+  "tenanciesProposed": 0,
   "tenanciesRefused": 0,
   "tenanciesWeighedAtHandover": 0,
   "tenanciesWeighedAtRound": 0,
@@ -305,6 +310,5 @@
   "woodSeek": 0.6202849958088852,
   "workReckon": 1.791561888795753,
   "workdayHolders": 0,
-  "roundRank": 0.03464654931545124,
-  "farmRents": 0
+  "roundRank": 0.03464654931545124
 }

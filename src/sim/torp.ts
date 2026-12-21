@@ -19,7 +19,7 @@ import { agentOf } from './questions.ts';
 import { builtTiles } from './fieldplans.ts';
 import { FIELD_REACH, woodNear } from './layout.ts';
 import { newVillage } from './settle.ts';
-import { villageAdded } from './villagehours.ts';
+import { villageAdded, byLand } from './villagehours.ts';
 import { setOwner } from './ownership.ts';
 import * as Projects from './projects.ts';
 import { on } from './events.ts';
@@ -106,7 +106,9 @@ function torpPlace(st: State, hh: Household): { village: Village; found: boolean
   const near = st.villages
     .filter((u) => u !== home && u.farmsteads.some((id) => st.farmsteads[id].household !== null))
     .map((u) => [u, hexSteps(st.w, f.house, u.center)] as const)
-    .filter(([, d]) => d <= TORP.hours * SPEED)
+    // and a way by land to it, as every move asks (sim/heirs move; Extended checks 19 Dec 2026: populous tiny seed 42, a torp granted
+    // in a village over the water, its holder's household founded and none could move in)
+    .filter(([u, d]) => d <= TORP.hours * SPEED && byLand(st, home.id, u.id))
     .sort((a, b) => a[1] - b[1] || a[0].id - b[0].id);
   for (const [u] of near)
     if (!newHearthWhy(st, u) && !leaveWhy(st, u, hh) && torpSite(st, u, f.house)) return { village: u, found: false };

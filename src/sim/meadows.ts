@@ -31,7 +31,7 @@ import { freeFor } from './territory.ts';
 import { stake, realiseStake, contestable, contest } from './stakes.ts';
 import { scrubHours, clearScrub } from './spread.ts';
 import { winterNeed } from './herds.ts';
-import { lossOver } from './lying.ts';
+import { lossOver, keepToday } from './lying.ts';
 import { dayLoss } from './goods.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_facilityrecords from './facilityrecords.ts';
@@ -264,25 +264,38 @@ function finishMeadow(st: State, f: Farmstead, hh: Household, plan: ProjectPlan)
 // A hay meadow on this very tile, placed by hand (the archipelago editor) on a run just seeded: of the live household whose house is
 // nearest within HAND_REACH steps, with fewer than MAX meadows. False where the tile cannot be a meadow (as for chooseMeadow) or no such
 // farm is near enough.
-function meadowAt(st: State, tile: number, built = builtTiles(st)) {
+// bend (the editor; Kim, 20 Dec 2026: the hard rules only "not on water" and "one thing per tile", the rest warnings): any land not
+// taken, of the nearest live household however far and however many meadows it has.
+function meadowAt(st: State, tile: number, built = builtTiles(st), of = -1, bend = false) {
   const w = st.w;
+  if (bend && (w.river[tile] || w.water[tile] || st.used.has(tile) || built.has(tile))) return false;
+  if (of >= 0) {
+    // painted for the farm whose house is `of` (the editor; Kim, 20 Dec 2026: few hard limits): its meadow however far, on meadow
+    // ground not taken, the farm lived in
+    const g = st.farmsteads.find((x) => x.house === of);
+    if (!g || g.household === null || (!bend && !meadowGround(w, tile)) || w.river[tile] || w.water[tile]) return false;
+    if (st.used.has(tile) || built.has(tile)) return false;
+    addMeadow(st, g, st.households[g.household], tile);
+    return true;
+  }
   if (
-    !meadowGround(w, tile) ||
-    w.river[tile] ||
-    w.water[tile] ||
-    st.used.has(tile) ||
-    built.has(tile) ||
-    !farmedLand(w, st.villages, null, tile)(tile)
+    !bend &&
+    (!meadowGround(w, tile) ||
+      w.river[tile] ||
+      w.water[tile] ||
+      st.used.has(tile) ||
+      built.has(tile) ||
+      !farmedLand(w, st.villages, null, tile)(tile))
   )
     return false;
   let f: Farmstead | null = null,
-    fd = HAND_REACH + 1;
+    fd = bend ? Infinity : HAND_REACH + 1;
   const live = st.liveHouseholds;
   if (!live) throw new Error('meadowAt: the state has no live households list');
   for (const id of live) {
     const g = st.farmsteads[st.households[id].farmstead],
       d = hexSteps(w, g.house, tile);
-    if (d < fd && g.meadows.length < MAX && freeFor(st, tile, g.village)) {
+    if (d < fd && (bend || (g.meadows.length < MAX && freeFor(st, tile, g.village)))) {
       fd = d;
       f = g;
     }
@@ -440,16 +453,17 @@ function meadowsSpring(st: State) {
     if (f.wild) f.wild = [];
   }
 }
-// Mown hay out after the frost (VB-2001; design.md, Goods and the farming year, Risk; Kim, 27 Nov): each game day from the frost's to
-// the year's end (sim/clock), the hay lying on a mown meadow loses a share, by sim/lying's lossOver as a load lying out does (in its
-// loads, TRAVEL.hay units a load), booked to the farm's household as that load's loss is (the event lyingSpoilt); worn under
+// Mown hay spoils (VB-2001; design.md, Goods and the farming year, Risk; Kim, 27 Nov; Kim 20 Dec 2026: by wet and warmth, not the
+// frost): each game day (sim/clock), the hay lying on a mown meadow loses the day's share on its tile (sim/lying keepToday), by
+// sim/lying's lossOver as a load lying out does (in its loads, TRAVEL.hay units a load), booked to the farm's household as that
+// load's loss is (the event lyingSpoilt); worn under
 // LYING.quantum, what is left rots and the meadow is aftermath. `days` over one: so many days at once (a test).
 function hayDecay(st: State, days = 1) {
   for (const f of st.farmsteads)
     for (const m of f.wild ? [...f.meadows, ...f.wild] : f.meadows) {
       VB.count.outDecay++;
       if (m.stage !== 'mown' || !(m.held > 0)) continue;
-      const n = lossOver(m.held / TRAVEL.hay, days) * TRAVEL.hay;
+      const n = lossOver(m.held / TRAVEL.hay, keepToday(st, m.tile, days)) * TRAVEL.hay;
       if (!(n > 0)) continue;
       if (f.household !== null)
         emit(st, 'lyingSpoilt', { owner: { type: 'household', id: f.household }, good: 'hay', n });

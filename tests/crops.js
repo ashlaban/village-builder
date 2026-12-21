@@ -30,7 +30,7 @@ setClock(st, 3 * DAY);
 fieldsDay(st, cal(st.t));
 assert.equal(fd.stage, 'growing');
 
-// Sheaves already delivered survive frost; those still in the field are lost, even after reaping.
+// Sheaves already delivered survive; those still in the field spoil away by the weather (Kim, 20 Dec 2026), even after reaping.
 const c = cal((3 * SEASON_DAYS - 1) * DAY);
 setClock(st, c.day * DAY);
 fd.stage = 'ripe'; // the crop ripened (VB-356: only a ripe field is reaped)
@@ -42,19 +42,20 @@ KINDS.haul.ops.pitch.run(st, j, null, fd.tile, hand, 1e9); // the whole field in
 VB['sim/doing'].said('haul').deliver(st, j, hh, f, hand);
 const waiting = { ...fd, id: f.fields.length, stage: 'stooks', sown: 0, held: 17 };
 f.fields.push(waiting);
-const frostBefore = st.record.filter((e) => e.kind === 'frost').length;
+const spoiltBefore = st.record.filter((e) => e.kind === 'spoilt').length;
 fieldsDay(st, c);
 fieldsFrost(st); // the final autumn midnight (sim/clock, CALENDAR)
 assert.equal(waiting.stage, 'stooks', 'the frost leaves the stooks standing (VB-2001)');
-VB['sim/fields'].stooksDecay(st, 2); // their days after it (sim/clock, CALENDAR)
+setClock(st, Math.ceil(st.t / YEAR) * YEAR + (SEASON_DAYS + 4) * DAY); // the next summer: warm, the stooks spoil
+VB['sim/fields'].stooksDecay(st, 200); // many summer days at once (sim/clock, each day)
 assert(hh.unthreshed.includes(held), 'delivered sheaves survive the final autumn midnight');
 assert.equal(fd.stage, 'stubble');
 assert.equal(waiting.stage, 'stubble');
-assert.equal(waiting.held, 0, 'frost destroys undelivered sheaves');
+assert.equal(waiting.held, 0, 'undelivered sheaves spoil away');
 assert.equal(
-  st.record.filter((e) => e.kind === 'frost').length,
-  frostBefore + 1,
-  'only the uncollected crop records frost',
+  st.record.filter((e) => e.kind === 'spoilt').length,
+  spoiltBefore + 1,
+  'only the uncollected crop records spoiling',
 );
 
 // A claimant suspends overgrowth; after the claim ends, nearby woodland can reclaim the field.

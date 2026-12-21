@@ -921,11 +921,19 @@ function loadUp(g: FetchedGift) {
 }
 // A load put down at tile `here` (the hauler's green, the fetcher's house): the walker goes for the next while any lies and it is
 // still a member of household hh, fed for the trip; else the gift is done and it walks home, or is there.
+// @tunable FETCH (playtest 21 Dec 2026, starting value): rest, the health below which a fetcher back at his house goes on no more: the
+// stops left lie for his household's hands (unfetched), fetched as work from home, nights at home between. A fetch of many far stops
+// walked on for weeks, a night under the open sky each, until he died on the road.
+const FETCH = { rest: 85 };
 function dropped(st: State, a: Agent, j: Stay, g: FetchedGift, hh: Household, here: number) {
   g.held = 0;
   g.parts = {};
-  if (g.stops.length && !hh.dissolved && st.pawns[a.id].household === hh.id) {
-    provide(st, j, [hh], rationOf(st, st.pawns[a.id])); // his meal for the next trip
+  const fit = here !== st.farmsteads[hh.farmstead].house || st.pawns[a.id].health >= FETCH.rest;
+  if (g.stops.length && fit && !hh.dissolved && st.pawns[a.id].household === hh.id) {
+    // his meals for the next trip, there and back, as a carrier's at the start (setOut): with one meal only, a far stop's load was eaten
+    // on the way home and the fetcher walked on hungry (playtest 21 Dec 2026: repayments of many debtors, carriers starved on the road)
+    const days = Math.ceil(walkHours(st, here, g.stops[0].at) / TRAVEL.dayWalk);
+    provide(st, j, [hh], Math.max(1, 2 * days) * rationOf(st, st.pawns[a.id]));
     j.to = g.stops[0].at;
     return startLeg(st, a, j);
   }
@@ -959,6 +967,12 @@ function fetchStop(st: State, a: Agent, j: Stay) {
   const g = fetchedOf(j),
     to = st.households[g.to],
     house = st.farmsteads[to.farmstead].house;
+  // at a house or a green he is given a drink, as a guest is at his host's (feedAway): a fetch that goes on for days, stop to home to
+  // stop, never slept under a roof and never drank (playtest 21 Dec 2026: fetchers of many repayments died of thirst on the road)
+  M_sim_thirst.drank(st, st.pawns[a.id]);
+  if (g.held === 0 && j.to === house && g.stops.length && g.stops[0].at !== house)
+    // home empty-handed with stops still to fetch, its load eaten on the way (eatenUp): fed here for the next trip, and on to it
+    return dropped(st, a, j, g, to, house);
   if (g.held === 0) {
     // at home empty-handed, or at a stop found empty (what lay there taken up, less than a crumb left): on to the next stop, or the
     // fetch is over (a 150-year founders run, seed 5, year 141: a stop emptied, then a load taken up at home from none)
@@ -1051,6 +1065,7 @@ function eatFromLoad(
   if (fetched(g)) g.held -= grain;
   else g.n -= grain;
   give(grain / st.ECON.uncooked);
+  if (fetched(g) && !(g.held > 1e-9)) eatenUp(st, j, g);
   const gave = j.from === null ? null : st.farmsteads[j.from].household,
     head = gave === null ? null : st.households[gave].holder;
   if (head !== null && head !== j.pawn && !living(st, head))
@@ -1063,6 +1078,30 @@ function eatFromLoad(
     );
 }
 on('packShort', 'sim/journeys', eatFromLoad);
+// A fetcher or hauler that has eaten all of the load in hand is empty-handed on the road: it turns for the next stop, as one that has
+// put a load down does (dropped), or, with none left, the fetch is over and it walks home. It does not walk on to the house and take up
+// a load there from a stop far away (Extended checks from 13 Dec: small-y40, day 552, a fetch holding 0 bound for its house).
+function eatenUp(st: State, j: Stay, g: FetchedGift) {
+  g.held = 0;
+  g.parts = {};
+  const a = st.agents[j.pawn],
+    home = st.farmsteads[homeOf(st, j.pawn).farmstead].house;
+  // with a meal left in the pack, on to the next stop; with none, home first, to be fed for it there (dropped): never on hungry
+  if (g.stops.length && j.food >= rationOf(st, st.pawns[j.pawn]) - 1e-9) {
+    j.to = g.stops[0].at;
+    return turnTo(st, a, j.to);
+  }
+  if (g.stops.length) {
+    if (j.to === home) return;
+    j.to = home;
+    return turnTo(st, a, home);
+  }
+  j.gift = null;
+  turn(j, true);
+  if (j.to === home) return;
+  j.to = home;
+  turnTo(st, a, home);
+}
 // ---- a journey's kinds (VB-1409): what each does of its own; sim/kinds' KINDS in spirit ----
 // A journey's kind is its stay's why, and its course is read here, never saved (a stay keeps only the word). Each hook is optional: one
 // a kind does not name, or a hook that answers false, leaves the common course (a move's). arrive(st, a, j): the leg's end, in
@@ -1262,6 +1301,7 @@ on('rehoused', 'sim/journeys', (st: State, d) => moved(st, d.a, d.old, d.hh, d.c
 on('placeBorn', 'sim/journeys', (st: State, d) => placeBorn(st, d.a, d.mother, d.hh));
 on('legChanged', 'sim/journeys', fetchLeg);
 export {
+  FETCH,
   moved,
   fetchGoesOn,
   placeBorn,

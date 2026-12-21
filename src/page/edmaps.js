@@ -121,14 +121,17 @@ function tileLabels(layer) {
   };
 }
 // ---- a tile's climate, as these overlays and the tile's panel read it (page/ui2place placeClimate; Kim, 17 Dec 2026) ----
-// Its height in metres above the sea (w.he 1 stands for w.metres, the height model's), 0 on water.
-const tileMetres = (wd, i) =>
-  wd.water[i] ? 0 : Math.max(0, wd.he[i]) * (wd.metres || VB['gen/climate'].CLIMATE.metres);
+// What w.he 1 stands for in metres (w.metres, the height model's).
+const worldMetres = (wd) => wd.metres || VB['gen/climate'].CLIMATE.metres;
+// The water's depth at tile i in metres: from its surface (w.level: 0 on the sea, a lake's own level) down to its bed (w.he), 0 on land.
+const tileDepth = (wd, i) => (wd.water[i] ? Math.max(0, (wd.level ? wd.level[i] : 0) - wd.he[i]) * worldMetres(wd) : 0);
+// Its height in metres above the sea: the ground's, or a lake's surface.
+const tileMetres = (wd, i) => (wd.water[i] ? (wd.level ? wd.level[i] : 0) : Math.max(0, wd.he[i])) * worldMetres(wd); // a lake at its own level
 // The climate's normal at tile i: [January mean, July mean] in °C, as the generator keeps them (w.tJan, w.tJul: world/climate tiles, by
 // the row's latitude, the height and the open sea's hold; Kim, 16 and 19 Dec 2026).
 const tileTemps = (wd, i) => [wd.tJan[i], wd.tJul[i]];
 // The prevailing wind near the ground at tile i, in m/s (gen/climate winds): the open wind (CLIMATE.windSpeed) times the flow's speed over
-// the relief (w.flow, quicker over a crest or through a gap, slower before a hill) times what the lee of a rise leaves of it. The lee is
+// the relief (w.flow, quicker over a crest or through a gap, slower before a hill) times what the lee of a rise and the woods leave. The lee is
 // not kept apart: w.shelter is 1 - min(1, speed) (1 - lee), so on land the wind is the open wind (1 - shelter) max(1, speed); on water,
 // where there is no lee, the open wind times the speed. null for a world raised before there was a flow.
 function tileWind(wd, i) {
@@ -211,7 +214,7 @@ let tbG = null,
   tbLabels = null;
 function measureTileBasins(wd) {
   const C = VB['gen/climate'],
-    raw = C.rainfall(wd.elev, wd.CW, wd.CH, wd.wind),
+    raw = C.rawWet(wd),
     cells = { ...C.drain(wd.elev, wd.CW, wd.CH, raw), mean: C.landMean(raw, wd.elev) },
     { down, order, acc } = VB['gen/rivers'].tileDrain(wd, cells, wd.CW, wd.STEP),
     basin = new Int32Array(wd.N).fill(-1),
@@ -287,8 +290,20 @@ registerOverlay({
 
 // ---- the height ----
 // The coarse grid's height (w.elev, 0 at the shore to 1 at the highest), drawn smooth at four pixels a cell on one ramp from low green to
-// high brown and white, with a dark contour every tenth; the sea is left as it is. Each land tile's label is its own height, 0 to 100
-// (Kim, 16 Dec 2026: 0 to 100 for now; heights have no unit in the game yet).
+// high brown and white, with a dark contour at round metres; the sea is left as it is. Each land tile's label is its own height in
+// metres above the sea, as the tile panel gives it (tileMetres; Kim, 20 Dec 2026: the height map shows metres).
+// The water is tinted by its depth (tileDepth) in the bands DEPTH.edges, pale shallows to dark deep water, and labelled with it below
+// its surface ("−12 m"; Kim, 20 Dec 2026: depth goes on the height map): the sea's below 0, what its ice reads (sim/climate seaIce); a
+// lake's below its own level, the spill of its hollow (gen/climate pools).
+const DEPTH = { edges: [2, 5, 10, 20, 40, 80], alpha: 0.75 };
+const DEPTH_RAMP = [
+  { at: 0, c: [222, 235, 247] },
+  { at: 0.5, c: [66, 146, 198] },
+  { at: 1, c: [8, 48, 107] },
+];
+// The depth band of d metres: 0 shallower than the first edge, DEPTH.edges.length deeper than the last.
+const depthBand = (d) => DEPTH.edges.filter((e) => d >= e).length;
+const depthColour = (b) => toHex(rampColour(DEPTH_RAMP, b / DEPTH.edges.length));
 const HEIGHT_RAMP = [
   { at: 0, c: [46, 125, 50] },
   { at: 0.25, c: [156, 196, 96] },
@@ -296,7 +311,16 @@ const HEIGHT_RAMP = [
   { at: 0.75, c: [176, 122, 76] },
   { at: 1, c: [248, 248, 248] },
 ];
-const HEIGHT = { up: 4, alpha: 205, contours: 10 };
+// up: pixels a coarse cell; steps: the contour spacings in metres, the finest that gives at most `lines` contours up to the world's top
+const HEIGHT = { up: 4, alpha: 205, steps: [5, 10, 20, 25, 50, 100, 200], lines: 15 };
+// The highest land of the world in metres (the coarse grid's top) and the contour spacing for it.
+function heightScale(wd) {
+  let top = 0;
+  for (let k = 0; k < wd.elev.length; k++) if (wd.elev[k] > top) top = wd.elev[k];
+  top *= worldMetres(wd);
+  const step = HEIGHT.steps.find((s) => top / s <= HEIGHT.lines) || HEIGHT.steps[HEIGHT.steps.length - 1];
+  return { top, step };
+}
 function heightColour(v) {
   for (let k = 1; k < HEIGHT_RAMP.length; k++)
     if (v <= HEIGHT_RAMP[k].at) {
@@ -308,6 +332,7 @@ function heightColour(v) {
   return HEIGHT_RAMP[HEIGHT_RAMP.length - 1].c;
 }
 let htS = null,
+  htDepth = null,
   htOn = false,
   htFor = null,
   htLabels = null;
@@ -317,7 +342,9 @@ function drawHeight() {
   if (htS) htS.destroy({ texture: true, textureSource: true });
   if (!htLabels) htLabels = tileLabels(L.edheight);
   const up = HEIGHT.up,
-    C = HEIGHT.contours,
+    M = worldMetres(w),
+    { top, step } = heightScale(w),
+    C = M / step, // contours a unit of w.elev
     d = 1 / up;
   htS = gridSprite(
     w,
@@ -335,10 +362,34 @@ function drawHeight() {
     true,
   );
   L.edheight.addChildAt(htS, 0);
+  if (!htDepth) L.edheight.addChildAt((htDepth = new PIXI.Graphics()), 1);
+  htDepth.clear();
+  const nb = DEPTH.edges.length + 1;
+  for (let b = 0; b < nb; b++) {
+    let any = false;
+    for (let i = 0; i < w.N; i++)
+      if (w.water[i] && depthBand(tileDepth(w, i)) === b) ((any = true), htDepth.poly(hexPoly(i)));
+    if (any) htDepth.fill({ color: depthColour(b), alpha: DEPTH.alpha });
+  }
+  // the key: about eight even, round heights from the sea to the top (a whole number of contours apart), each marked with its unit
+  const keyStep = step * Math.max(1, Math.ceil(top / 8 / step)),
+    stops = Array.from({ length: Math.floor(top / keyStep) + 1 }, (_, k) => k * keyStep);
   $('edheightKey').innerHTML =
-    '<h2 class="menu-label">Height, 0 to 100</h2><ul>' +
-    [0, 25, 50, 75, 100].map((h) => bandKeyRow('rock', toHex(heightColour(h / 100)), `<b>${h}</b>`)).join('') +
-    '</ul><p>The relief as raised, about three cells across a tile; a line every 10. Label: the tile’s height.</p>';
+    '<h2 class="menu-label">Height above the sea, metres</h2><ul>' +
+    stops.map((m) => bandKeyRow('rock', toHex(heightColour(Math.min(1, m / M))), `<b>${m}</b> m`, `${m} m`)).join('') +
+    '</ul><h2 class="menu-label">Depth of the water, metres</h2><ul>' +
+    [0, ...DEPTH.edges]
+      .map((e, b) =>
+        bandKeyRow(
+          'rock',
+          depthColour(b),
+          `<b>${e}</b> m${b === DEPTH.edges.length ? ' and deeper' : ''}`,
+          `${b ? '−' : ''}${e} m`,
+        ),
+      )
+      .join('') +
+    `</ul><p>The relief as raised, about three cells across a tile; a line every ${step} m. Label: the tile’s height in metres, ` +
+    'or on the water its depth below the sea.</p>';
 }
 function setHeight(on) {
   htOn = on;
@@ -347,12 +398,20 @@ function setHeight(on) {
   else if (htLabels) htLabels.clear();
 }
 function refreshHeight() {
-  if (htOn && htLabels) htLabels.lay((i) => (w.water[i] ? '' : String(Math.round(100 * Math.max(0, w.he[i])))), 'h');
+  if (htOn && htLabels)
+    htLabels.lay(
+      (i) =>
+        w.water[i]
+          ? `${Math.round(tileDepth(w, i)) ? '\u2212' : ''}${Math.round(tileDepth(w, i))} m`
+          : `${Math.round(tileMetres(w, i))} m`,
+      'h',
+    );
 }
 function resetHeight() {
   htFor = null;
   if (htS) htS.destroy({ texture: true, textureSource: true });
   htS = null;
+  if (htDepth) htDepth.clear();
   if (htLabels) htLabels.clear();
   if (htOn) drawHeight();
 }
@@ -398,12 +457,15 @@ function rampFill(g, v, lo, hi, ramp, alpha) {
 // ---- the wind and the rain ----
 // The prevailing wind over the relief (w.flow, gen/climate airflow: the seed's wind, w.wind, bent and slowed or quickened by the land;
 // Kim, 16 Dec 2026) as arrows on a lattice of every WIND.every-th tile, as long as the wind is strong, over its wind shadow: w.shelter,
-// 0 in the full wind to 1 in the deep lee of the hills, each land tile labelled with it, 0 to 100. A world raised before there was a
+// 0 in the full wind to 1 in the deep lee of the hills and woods, each land tile labelled with it, 0 to 100. A world raised before there was a
 // flow shows the seed's wind, and one before a shelter the arrows alone.
 // The Air pressure overlay: w.pressure, the pressure the land makes in the wind against the open wind, higher (red) where the air is
 // slowed in front of a hill, lower (blue) where it speeds over a crest or through a gap; each tile's label in pascal (100 Pa = 1 hPa).
-// The Rain overlay: the rain the wind leaves on the land (w.rain, 0 to 1). Air takes up water over the sea and drops it as the ground
-// rises, less where it falls (CLIMATE.lee), so the lee of the hills is dry: the rain shadow. Each land tile's label is its rain, 0 to 100.
+// The Rain overlay: the rain the wind leaves on the land (w.rain, mm a year), on one fixed linear scale (RAIN_SCALE; Kim, 20 Dec 2026), so
+// worlds compare. Air takes up water over the sea and drifts along the wind as
+// the land bends it in rainy weather (gen/climate rainFlow), dropping it as the ground rises and less where it falls (CLIMATE.lee), so
+// the lee of the hills is dry: the rain shadow. Each land tile's label is its rain in mm, to the nearest 10.
+const RAIN_SCALE = { lo: 400, hi: 1000, unit: 'mm', step: 10 };
 const RAIN_RAMP = [
   { at: 0, c: [191, 129, 45] },
   { at: 0.35, c: [246, 232, 195] },
@@ -420,8 +482,10 @@ const windFrom = ([ux, uy]) =>
   ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][
     Math.round((((Math.atan2(-ux, uy) * 180) / Math.PI + 360) % 360) / 45) % 8
   ];
-// One overlay of a tint per land tile (`v(i)` 0 to 1 on `ramp`, or none), with the wind's arrows over it or not, and a label 0 to 100.
-function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon) {
+// One overlay of a tint per land tile (`v(i)` 0 to 1 on `ramp`, or none), with the wind's arrows over it or not, and a label 0 to 100;
+// or, with `fixed` ({lo, hi, unit, step, mul}), on a fixed linear scale from lo to hi, labelled in its unit times `mul` (1 if none) to
+// the nearest `step`.
+function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon, fixed = null) {
   let g = null,
     ar = null,
     on = false,
@@ -443,13 +507,14 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon)
     // the ramp ends near the top of the land's values (its 98th percentile, rounded up to 0.05), so that a field that stays low, as the
     // wind shadow does on real heights (about 70% of land at 0), still shows its pattern; the label keeps the true value
     let hi = 1;
-    if (v) {
+    if (v && !fixed) {
       const xs = [];
       for (let i = 0; i < w.N; i++) if (!w.water[i]) xs.push(v[i]);
       xs.sort((a, b) => a - b);
       hi = Math.min(1, Math.max(0.05, Math.ceil((xs[Math.floor(0.98 * (xs.length - 1))] || 0) * 20) / 20));
     }
-    if (v) rampFill(g, (i) => (w.water[i] ? null : v[i]), 0, hi, ramp, WIND.alpha);
+    if (v)
+      rampFill(g, (i) => (w.water[i] ? null : v[i]), fixed ? fixed.lo : 0, fixed ? fixed.hi : hi, ramp, WIND.alpha);
     if (arrows) {
       const L = w.HW * 1.6,
         head = w.HW * 0.45;
@@ -472,12 +537,18 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon)
         }
       ar.stroke({ width: w.R * 0.16, color: 0x10283c, alpha: 0.75, cap: 'round', join: 'round' });
     }
+    // a key mark's value at t (0..1 along the ramp): the fixed scale's, in its unit, or the share of the ramp's top as 0 to 100
+    const keyValue = (t) => {
+      if (!fixed) return Math.round(100 * hi * t);
+      const x = Math.round((fixed.lo + (fixed.hi - fixed.lo) * t) * (fixed.mul || 1));
+      return fixed.unit ? `${x} ${fixed.unit}` : `${x}`;
+    };
     keyEl.innerHTML =
       `<h2 class="menu-label">${name}</h2><ul>` +
       (v
         ? [0, 0.25, 0.5, 0.75, 1]
             .map((t, k) =>
-              bandKeyRow('rock', toHex(rampColour(ramp, t)), `${words[k]} <b>${Math.round(100 * hi * t)}</b>`).replace(
+              bandKeyRow('rock', toHex(rampColour(ramp, t)), `${words[k]} <b>${keyValue(t)}</b>`).replace(
                 '<li>',
                 `<li data-word="${words[k]}">`,
               ),
@@ -499,7 +570,16 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon)
     },
     refresh() {
       const v = values();
-      if (on && labels && v) labels.lay((i) => (w.water[i] ? '' : String(Math.round(100 * v[i]))), id);
+      if (on && labels && v)
+        labels.lay(
+          (i) =>
+            w.water[i]
+              ? ''
+              : String(
+                  fixed ? Math.round((v[i] * (fixed.mul || 1)) / fixed.step) * fixed.step : Math.round(100 * v[i]),
+                ),
+          id,
+        );
     },
     reset() {
       of = null;
@@ -526,7 +606,8 @@ windLens(
           ? `, in an air layer ${w.airLayer} m deep: land that high stops it, and lower hills bend and quicken it`
           : '') +
         (w.airStability > 1 ? `; stability ${w.airStability}: the air would rather go round than climb` : '') +
-        '. Arrows: the wind, longer where it is stronger. 0 is the full wind, 100 the deep lee. Label: the tile\u2019s shelter.'
+        '. Woods break it in and up to three tiles behind them. Arrows: the wind, longer where it is stronger. 0 is the full wind, ' +
+        '100 the deep lee. Label: the tile\u2019s shelter.'
       : `The prevailing wind blows from the ${windFrom(w.wind)}. This land has no wind shadow reckoned yet.`,
   ['strong', 'fresh', 'light', 'sheltered', 'lee'],
   'wind',
@@ -607,6 +688,105 @@ const PRESS_RAMP = [
     keyEl,
   });
 })();
+// ---- the water's current ----
+// The Water current overlay: w.current, the water's prevailing current (gen/currents: the wind drives the surface, the water piled up
+// against a shore runs back where it is deep, a sound runs fast; Kim, 20 Dec 2026), as a tint per water tile by its speed, arrows on
+// the wind's lattice along the current, longer where it runs faster, and each water tile's label its speed in cm/s.
+const CURRENT_RAMP = [
+  { at: 0, c: [239, 243, 255] },
+  { at: 0.4, c: [158, 202, 225] },
+  { at: 0.75, c: [49, 130, 189] },
+  { at: 1, c: [8, 48, 107] },
+];
+(function currentLens() {
+  const layer = L.edcurrent,
+    keyEl = $('edcurrentKey');
+  let g = null,
+    ar = null,
+    on = false,
+    of = null,
+    labels = null,
+    span = 1;
+  const cms = (i) => 100 * Math.hypot(w.current[2 * i], w.current[2 * i + 1]);
+  // the tint spans the 99th percentile of the water's speed, in cm/s, at least 1
+  function draw() {
+    if (!w || of === w) return;
+    of = w;
+    if (!g) {
+      g = new PIXI.Graphics();
+      ar = new PIXI.Graphics();
+      layer.addChild(g, ar);
+      labels = tileLabels(layer);
+    }
+    g.clear();
+    ar.clear();
+    const c = w.current;
+    if (c) {
+      const xs = [];
+      for (let i = 0; i < w.N; i++) if (w.water[i]) xs.push(cms(i));
+      xs.sort((a, b) => a - b);
+      span = Math.max(1, Math.ceil(xs[Math.floor(0.99 * (xs.length - 1))] || 0));
+      rampFill(g, (i) => (w.water[i] ? cms(i) : null), 0, span, CURRENT_RAMP, WIND.alpha);
+      const Lh = w.HW * 1.6,
+        head = w.HW * 0.45;
+      for (let r = 1; r < w.ROWS; r += WIND.every)
+        for (let col = (r / WIND.every) % 2 ? WIND.every / 2 : 0; col < w.COLS; col += WIND.every) {
+          const i = r * w.COLS + col,
+            sp = w.water[i] ? cms(i) : 0;
+          if (sp < 0.5) continue; // still water
+          const ux = c[2 * i] / (sp / 100),
+            uy = c[2 * i + 1] / (sp / 100),
+            len = Lh * Math.min(2, 0.4 + (1.6 * sp) / span),
+            tx = w.hx[i] + (ux * len) / 2,
+            ty = w.hy[i] + (uy * len) / 2;
+          ar.moveTo(w.hx[i] - (ux * len) / 2, w.hy[i] - (uy * len) / 2).lineTo(tx, ty);
+          ar.moveTo(tx - ux * head - uy * head * 0.6, ty - uy * head + ux * head * 0.6)
+            .lineTo(tx, ty)
+            .lineTo(tx - ux * head + uy * head * 0.6, ty - uy * head - ux * head * 0.6);
+        }
+      ar.stroke({ width: w.R * 0.16, color: 0x10283c, alpha: 0.75, cap: 'round', join: 'round' });
+    }
+    const rows = [0, 0.25, 0.5, 0.75, 1].map((t, k) =>
+      bandKeyRow(
+        'rock',
+        toHex(rampColour(CURRENT_RAMP, t)),
+        `${['still', 'slow', 'steady', 'brisk', 'fast'][k]} <b>${Math.round(span * t)}</b>`,
+      ),
+    );
+    keyEl.innerHTML =
+      '<h2 class="menu-label">Water current, cm/s</h2><ul>' +
+      (c ? rows.join('') : '') +
+      '</ul><p>' +
+      (c
+        ? `The wind from the ${windFrom(w.wind)} drives the water: open water drifts with it, water piled against a shore runs ` +
+          'back where it is deep, the earth\u2019s turn bends it to the right, and a narrow sound runs fast. Arrows: the current. Label: the tile\u2019s speed.'
+        : 'This land has no current reckoned yet.') +
+      '</p>';
+  }
+  registerOverlay({
+    id: 'edcurrent',
+    name: 'Water current',
+    icon: 'current',
+    group: 'nature',
+    set(x) {
+      on = x;
+      layer.visible = x;
+      if (x) draw();
+      else if (labels) labels.clear();
+    },
+    refresh() {
+      if (on && labels && w.current) labels.lay((i) => (w.water[i] ? String(Math.round(cms(i))) : ''), 'edcurrent');
+    },
+    reset() {
+      of = null;
+      if (g) (g.clear(), ar.clear());
+      if (labels) labels.clear();
+      if (on) draw();
+    },
+    layer,
+    keyEl,
+  });
+})();
 windLens(
   'edrain',
   'Rain',
@@ -616,9 +796,38 @@ windLens(
   RAIN_RAMP,
   false,
   () =>
-    `Rain from the wind off the sea, from the ${windFrom(w.wind)}. The dry land in the lee of the hills is the rain shadow. Label: the tile\u2019s rain.`,
+    `Rain from the wind off the sea, from the ${windFrom(w.wind)}, in mm a year. ` +
+    'The dry land in the lee of the hills is the rain shadow. Label: the tile\u2019s rain in mm.',
   ['dry', 'light', 'moderate', 'wet', 'very wet'],
   'freshwater',
+  RAIN_SCALE,
+);
+
+// The Ground moisture overlay (Kim, 20 Dec 2026): w.hm, how wet the ground lies, 0 to 1 on one fixed scale: the local wetness of the slopes
+// the wind's rain meets, the valley floors and some noise (gen/climate moisture), dealt out so each biome keeps its share. What reads it:
+// a field loses fertility above WET.from (sim/crops), a wood is pine from COVER.forest, low land marsh above COVER.marshWet (gen/biomes).
+// Each land tile's label is its moisture, 0 to 100.
+const MOIST_RAMP = [
+  { at: 0, c: [166, 97, 26] },
+  { at: 0.35, c: [245, 235, 200] },
+  { at: 0.6, c: [128, 205, 193] },
+  { at: 0.8, c: [53, 151, 143] },
+  { at: 1, c: [8, 64, 129] },
+];
+windLens(
+  'edmoist',
+  'Ground moisture',
+  L.edmoist,
+  $('edmoistKey'),
+  'hm',
+  MOIST_RAMP,
+  false,
+  () =>
+    'How wet the ground lies: wet where slopes face the rain-bringing wind and on valley floors. ' +
+    'Fields lose yield above 45; woods are pine above 70; low land is marsh above 80. Label: the tile\u2019s moisture.',
+  ['dry', 'fresh', 'moist', 'wet', 'soaked'],
+  'freshwater',
+  { lo: 0, hi: 1, unit: '', step: 1, mul: 100 },
 );
 
 // ---- the temperature ----

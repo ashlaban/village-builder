@@ -98,6 +98,22 @@ Land lies in three rings, as in the medieval village: the infield of houses, fie
 | Birthright | When a farm empties, its last holder's family keeps a birthright claim on it (*bördsrätt*) for 20 years, which puts them first under "kin first" (VB-033) | Decided, 1 Nov |
 | Land and tax | The land each household and village holds, by ring and kind, is counted in one place, as the base for a land tax and for landholding elites later | Decided (as a base), 1 Nov |
 
+#### The player's domain (Kim, 20 December 2026)
+
+The played pawn's household gathers land and dependents into a domain, shown in a lens of its own and counted on the top bar beside its
+standing. Explored in the project thread "Explore land claims and the player's domain" (mock: a real island, populous seed 7 at year 25).
+
+| Aspect | Design | Status |
+| --- | --- | --- |
+| Staking, first | Three ways, each with a brake: **stake** free land (wilderness or the own village's outland) as a tile act, a trip to raise a cairn or blaze a tree, an unrealised claim that fades as any does (Claims, Expiry); **claim by use** (*hävd*): mowing, grazing, cutting or fishing on unheld land starts or renews the household's claim there; **challenge** a neighbour's stake weakened below half (Stakes, above), settled by "Disputed claims", the loser remembering it | Decided, 20 Dec |
+| Pressing rights, later | Claims on land another holds, by kin right (Birthright), by a debt or by office, pressed at the meeting, wait on land sale and the debt work | Decided (as later), 20 Dec |
+| Whose domain | The played pawn's household's | Decided, 20 Dec |
+| Rings of dependents | A household tied to the domain's by a live due, in rings: **yours** (the household and the land it owns); **bound** by duty (torp days, tenancy rent, servants' wages); **leaning** (grain and credit loans, debt days, patronage days); **the village**, for an alderman (its other farms, green and commons; the keep is this ring). A craft order makes no dependent | Decided, 20 Dec |
+| The alderman's village | By the custom "What the alderman holds" (Customs and culture): **direct**, the village shown and counted as the alderman's holding; **indirect**, as his sway only. For now it changes only how the domain is counted and shown; what it does in play is open | Decided, 20 Dec |
+| Counted | Both ways: in land, the tiles weighted by ring (own 1, a bound household's ½, a leaning one's ¼, the village's ¼ direct or 1/10 indirect), and in people, the living in each ring | Decided (both), 20 Dec; the weights Proposed |
+| Standing apart | Standing is reported beside the domain, never added to it | Decided, 20 Dec |
+| Shown | A Domain lens of its own beside the Land lens (The player, commands and views), never always on: every tile shaded, the domain in the house's colour by ring (own solid, bound light, leaning hatched, the village filled under direct and a dashed border under indirect, claims a dashed inner ring), the rest greyed; each household's house labelled with its ring's icon and its people. The domain and standing stand on the top bar | Decided, 20 Dec |
+
 #### One scope model for overlays, stores and trees (Agreed, 30 Oct)
 
 - **A scope** is an entity level, the entities chosen, and a dimension (owns, claims, uses, works, is kin of). The same scope drives the ownership overlay, the store views and the family tree.

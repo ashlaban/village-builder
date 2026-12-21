@@ -8,9 +8,9 @@
 // Reads only. Cost: the tiles within the field reach and FISH.reach of the house (about 60 and 130), a few hundred microseconds.
 import type { World } from '../types.ts';
 import { ECON, FIELDS, FISH, SPEED, WORK, YEAR_DAYS } from './rules.ts';
-import { CROPS, openGround, fertility, wetLoss, landFactor, warmthOf } from './crops.ts';
+import { CROPS, clearable, fertility, wetLoss, landFactor, warmthOf } from './crops.ts';
 import { bfs } from './hex.ts';
-import { passable } from './walking.ts';
+import { walkable, passable } from './walking.ts';
 import { siteFetch } from './water.ts';
 import { isWater, runsDown } from './fish.ts';
 
@@ -28,6 +28,7 @@ export type Carry = {
   people: number;
   options: CarryOption[]; // best first
   used: { kind: string; hours: number; rations: number }[]; // by kind, what filling took
+  taken: CarryOption[]; // the options filling took, best first (a site's fields: what founding it makes, sim/livelihood siteStartup)
   hours: number; // hours a year the need takes, or what the options give when they run out
   labour: number; // the most its people can work a year: their working hours, less the day's water
   rations: number; // what the options filled give (need, or less)
@@ -66,7 +67,7 @@ function fishOptions(
   boat = (j: number) => 1,
   houses = (t: number) => false,
 ) {
-  const { dist } = bfs(w, house, FISH.reach, (j: number) => passable(w, j)),
+  const { dist } = bfs(w, house, FISH.reach, walkable(w)),
     near = new Map<number, number>();
   for (const [t, d] of dist) {
     if (w.river[t] || isWater(w, t)) continue;
@@ -104,7 +105,8 @@ function fill(
 ): Carry {
   options.sort((a, b) => b.perHour - a.perHour);
   const used = new Map<string, { kind: string; hours: number; rations: number }>(),
-    taken = new Map<string, number>();
+    taken = new Map<string, number>(),
+    took: CarryOption[] = [];
   let left = need,
     hours = 0,
     short: string | null = null;
@@ -116,6 +118,7 @@ function fill(
       continue;
     }
     taken.set(o.kind, n + 1);
+    took.push(o);
     const h = Math.min(o.hours, left / o.perHour),
       u = used.get(o.kind) ?? { kind: o.kind, hours: 0, rations: 0 };
     u.hours += h;
@@ -131,6 +134,7 @@ function fill(
     people,
     options,
     used: [...used.values()],
+    taken: took,
     hours,
     labour,
     rations: need - Math.max(0, left),
@@ -158,8 +162,9 @@ function carryFrom(
   return fill(options, need, adults + children, Math.floor(CARRY.hands * FIELDS.perHand), labour, most);
 }
 // carryFrom over the farmable land within `reach` steps of h that `free` allows; its water by default sim/water siteFetch (a caller
-// that knows of a village's well gives the less). Null where no house may stand. ground: where a house or a field may lie, open ground
-// by default (sim/crops openGround); sim/crops clearable reads a wood as the ground it is once felled and grubbed (Kim, 16 Dec).
+// that knows of a village's well gives the less). Null where no house may stand. A house or a field may lie on any farmable ground, a
+// wood read as the ground it is once felled and grubbed (sim/crops clearable; Kim, 16 Dec). One rule for every caller (the generator,
+// the House sites overlay): no caller chooses its own ground (Kim, 20 Dec: the overlay had kept an open-ground default and drifted).
 function siteCarry(
   w: World,
   h: number,
@@ -169,13 +174,12 @@ function siteCarry(
   more: CarryOption[] = [],
   stockOf?: (j: number) => number,
   most: Record<string, number> = {},
-  ground: (w: World, t: number) => boolean = openGround,
 ): Carry | null {
-  if (!ground(w, h) || !free(h)) return null;
+  if (!clearable(w, h) || !free(h)) return null;
   return carryFrom(
     w,
     h,
-    fieldOptions(w, h, reach, (t) => ground(w, t) && free(t)),
+    fieldOptions(w, h, reach, (t) => clearable(w, t) && free(t)),
     fetch,
     more,
     stockOf,

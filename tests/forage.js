@@ -56,8 +56,15 @@ const Marks = VB['world/landmarks'];
 // a giant oak (world/landmarks BONUS): its tile and ring give BONUS.forage times a trip, its tile gathering ground though it be grass,
 // and a house with one in reach goes there first
 {
-  const oak = Marks.landmarks(w).find((i) => w.landmark[i] === Marks.LANDMARK.OAK);
-  check(oak !== undefined, 'seed 7 has a giant oak');
+  // an oak raised two steps from a farm's house, on ground that is gathered on
+  const home = st.farmsteads.find((x) => x.household !== null && F.ground(st, x.house) >= 0),
+    beside = (i) => Array.from(w.nb.slice(i * 6, i * 6 + 6)).filter((j) => j >= 0 && !w.water[j] && !w.dev[j]),
+    oak =
+      home &&
+      beside(home.house)
+        .flatMap(beside)
+        .find((i) => i !== home.house && F.wild(w, i) && w.gdd[i] >= 1300);
+  check(oak !== undefined && Marks.setLandmark(w, oak, Marks.LANDMARK.OAK), 'an oak raised by a farm at seed 7');
   if (oak !== undefined) {
     check(
       near(F.gather(st, oak), 2.5 * Marks.BONUS.forage),
@@ -67,6 +74,7 @@ const Marks = VB['world/landmarks'];
       (x) => x.household !== null && F.ground(st, x.house) >= 0 && Marks.forageBonus(w, F.ground(st, x.house)) > 1,
     );
     check(!!by, 'a farm at seed 7 gathers by the oak');
+    Marks.setLandmark(w, oak, Marks.LANDMARK.NONE);
   }
   w.forage.fill(1);
   w.forageYear.fill(0);

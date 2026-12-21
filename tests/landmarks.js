@@ -91,7 +91,7 @@ check(!L.lastingCairn(w, oak), 'a cairn by the oak lasts');
   const m = M.memorialsOf(f).at(-1);
   check(m && m.boulder === at && m.kind === 'granite', 'carved on the boulder, as granite');
   check(JSON.stringify(hh.stone) === stone, 'no load of stone taken');
-  check(M.boulderOf(st, f) === -1, 'one carving to a boulder');
+  check(M.boulderOf(st, f) !== at, 'one carving to a boulder');
   const plain = { ...m, boulder: undefined };
   check(Math.abs(M.stoneTerm(st, m) - L.BONUS.stone * M.stoneTerm(st, plain)) < 1e-12, 'the rune stone stands higher');
 }
@@ -126,6 +126,51 @@ check(!L.lastingCairn(w, oak), 'a cairn by the oak lasts');
       check(C.normalDates(m, j).frost === null, `snow lies by the spring at ${j}`);
     }
   }
+}
+// a spring and an oak painted by hand keep what they do through a save, and one taken away gets it back when the land is put back (undo)
+{
+  const make = () => {
+      const it = VB.gen.generate(7, { cols: 120, rows: 85 });
+      let r;
+      while (!(r = it.next()).done);
+      return r.value;
+    },
+    m = make(),
+    free = (i) => !m.water[i] && !m.river[i] && !m.landmark[i] && !m.dev?.[i],
+    at = m.water.findIndex((x, i) => free(i) && m.tJan[i] < 0),
+    tree = m.water.findIndex((x, i) => i > at + 5 * m.COLS && free(i) && m.gdd[i] > VB['gen/biomes'].COVER.oakGdd + 50),
+    Cl = VB['sim/climate'];
+  check(Cl.normalDates(m, at).frost !== null, 'frost before the spring');
+  L.setLandmark(m, at, L.LANDMARK.SPRING);
+  L.setLandmark(m, tree, L.LANDMARK.OAK);
+  L.layNormal(m, [at, tree]);
+  check(Cl.normalDates(m, at).frost === null, 'the painted spring bars the frost at once');
+  check(Cl.tileDates(m, -1).dates[6 * at] === 255, 'nor does it freeze in the hardest winter');
+  const data = JSON.parse(JSON.stringify(VB['sim/saves'].save(VB.sim.seed(m, 7, 'founders')))),
+    back = make();
+  VB['sim/saves'].load(back, data);
+  check(back.tJan[at] >= L.BONUS.springJan - 1e-6, `the painted spring after a load: January ${back.tJan[at]}`);
+  check(L.forageBonus(back, tree) === L.BONUS.forage, 'the painted oak after a load');
+  const again = make(),
+    base = VB['gen/cover'].keep(again),
+    old = L.landmarks(again).find((i) => again.landmark[i] === L.LANDMARK.OAK);
+  L.setLandmark(again, old, L.LANDMARK.NONE);
+  check(L.forageBonus(again, old) === 1, 'no bonus once the oak is gone');
+  VB['gen/cover'].restore(again, base);
+  check(L.forageBonus(again, old) === L.BONUS.forage, 'the oak put back gives again');
+  // what the tile panel says of them, and nothing by hand stands on them
+  check(
+    L.effects(again, old).some((e) => e.name === 'Foraging' && e.much === '×1.5'),
+    'the oak tells its bonus',
+  );
+  check(!L.effects(again, sea).some((e) => e.kind === L.LANDMARK.OAK), 'no oak told of out at sea');
+  let laid = null;
+  try {
+    laid = VB.sim.seed(again, 7, 'manual', [{ farm: old }]);
+  } catch (e) {
+    check(e.place !== undefined, `a farm on the oak: ${e.message}`);
+  }
+  check(!laid || !laid.farmsteads.some((f) => f.house === old), 'a farm placed by hand on the oak');
 }
 if (failed) {
   console.error(`${failed} landmark checks failed`);

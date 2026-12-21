@@ -1,10 +1,11 @@
 // @suite extended
 // VB-1496: the map's overlays, driven by their registry (page/overlays): each on and off by its key, one at a time (never two layers),
-// 0 for none, [ and ] to step. In the new interface (page/ui2modes) the lens corner unfolds the lenses it offers, Plain first: a choice
-// shows that overlay alone, marks it pressed and folds the corner, Plain puts it away, and the corner's button folds it too; on a phone
-// it fits the screen with rows 44px high. No console error.
+// 0 for none, [ and ] to step. In the new interface (page/ui2modes) the lens corner unfolds Plain and the groups (Kim, 20 Dec 2026); a
+// group unfolds its lenses beside it, a choice shows that overlay alone, marks it pressed and folds the corner; a lens of several views
+// (Paths, Wind, Soil) switches between them in its key; Plain puts it away, and the corner's button folds it too; on a phone it fits the
+// screen with rows 44px high. No console error.
 // VB_SHOTS=DIR saves screenshots of the corner, shut and open, in the default and mural themes and on a phone (never into the repository).
-const { builtPage, setPace } = require('./lib/page');
+const { builtPage, setPace, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -19,6 +20,8 @@ const rawHTML = builtPage().replace(
     ' window.__ov = { list: () => OVERLAYS.map((o) => ({ id: o.id, key: o.key })), ' +
     'on: () => overlayOn && overlayOn.id, layers: () => OVERLAYS.filter((o) => o.layer.visible).map((o) => o.id), ' +
     'lenses: () => u2LensList().map((l) => l.k), speed: () => speed, theme: (k) => setTheme(k), ' +
+    'top: (k) => u2LensTop(k).k, groups: () => U2_LENS_GROUPS.map((g) => ({ k: g.k, lenses: u2GroupLenses(g).map((l) => l.k) })), ' +
+    'views: (k) => u2LensViews(u2Lens(k)).map((v) => v.k), ' +
     // VB-1581: the tile card's lines on water (page/water) for the first tile of a kind
     'water: () => { const of = (f) => { for (let i = 0; i < w.N; i++) if (f(i)) return waterLines(i); return null; }; ' +
     'return { river: of((i) => w.river[i] > 0), lake: of((i) => w.fresh[i] === 1), sea: of((i) => w.ocean[i] === 1), ' +
@@ -36,6 +39,7 @@ async function open(browser, opts) {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
   });
+  await routeAssets(page);
   await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
   await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
     /pixi(\.min)?\.js/.test(r.request().url())
@@ -74,6 +78,14 @@ const shot = async (page, name) => {
       );
     // in play every overlay of the registry (Kim, 17 Dec 2026: the editor's too; the editor leaves out page/ui2modes ED_LENS_OFF)
     for (const o of ov) assert(lenses.includes(o.id), `the lens corner offers every overlay in play: ${o.id}`);
+    // each lens is in one group, as its own button or as a view of one (Kim, 20 Dec 2026)
+    const groups = await page.evaluate(() => window.__ov.groups()),
+      tops = Object.fromEntries(await page.evaluate((ks) => ks.map((k) => [k, window.__ov.top(k)]), lenses.slice(1))),
+      groupOf = (k) => groups.find((g) => g.lenses.includes(tops[k]));
+    for (const k of lenses.slice(1)) {
+      const n = groups.filter((g) => g.lenses.includes(tops[k])).length;
+      assert.strictEqual(n, 1, `lens ${k} (shown by ${tops[k]}) sits in one group`);
+    }
     // the pressed lens is drawn by the frame (page/ui2modes renderModes): read a moment on
     const state = async () => {
       await page.waitForTimeout(300);
@@ -83,15 +95,21 @@ const shot = async (page, name) => {
         pressed: [...document.querySelectorAll('#u2Lenses [data-u2lens][aria-pressed="true"]')].map(
           (b) => b.dataset.u2lens,
         ),
+        group: [...document.querySelectorAll('#u2Lenses [data-u2grp][aria-pressed="true"]')].map(
+          (b) => b.dataset.u2grp,
+        ),
         open: !document.getElementById('u2Lenses').hidden,
       }));
     };
     const showing = async (id, how) => {
       const s = await state(),
-        pressed = id ? (lenses.includes(id) ? [id] : []) : [''];
+        pressed = id ? (lenses.includes(id) ? [tops[id]] : []) : [''],
+        group = id && lenses.includes(id) ? [groupOf(id).k] : [];
+      // a lens's own button shows pressed while its group is unfolded (as it is after a choice through the corner)
+      if (id && !s.pressed.length) pressed.length = 0;
       assert.deepStrictEqual(
-        [s.on, s.layers, s.pressed],
-        [id, id ? [id] : [], pressed],
+        [s.on, s.layers, s.pressed, s.group],
+        [id, id ? [id] : [], pressed, group],
         `${how}: ${id || 'none'} alone shows: ${JSON.stringify(s)}`,
       );
       return s;
@@ -122,17 +140,46 @@ const shot = async (page, name) => {
       );
     }
     await shot(page, 'shut');
-    // the lens corner: a row each lens offers, Plain first; a choice shows it alone and folds the corner
+    // the lens corner: Plain, then a row for each group; a group unfolds its lenses; a choice shows it alone and folds the corner
     await page.click('#u2LensBtn');
     assert((await state()).open, 'the corner unfolds the lenses');
     await shot(page, 'open');
-    const rows = await page.$$eval('#u2Lenses [data-u2lens]', (bs) => bs.map((b) => b.dataset.u2lens));
-    assert.deepStrictEqual(rows, lenses, "a row for each lens, in the corner's order");
+    const rows = await page.$$eval('#u2Lenses [data-u2lens], #u2Lenses [data-u2grp]', (bs) =>
+      bs.map((b) => (b.dataset.u2grp !== undefined ? 'g:' + b.dataset.u2grp : b.dataset.u2lens)),
+    );
+    assert.deepStrictEqual(rows, ['', ...groups.map((g) => 'g:' + g.k)], 'Plain, then a row for each group');
+    await page.click(`#u2Lenses [data-u2grp="${groups[2].k}"]`);
+    await page.waitForTimeout(200);
+    const unfolded = await page.$$eval('#u2Lenses [data-u2lens]', (bs) => bs.map((b) => b.dataset.u2lens));
+    assert.deepStrictEqual(unfolded, ['', ...groups[2].lenses], 'a group unfolds its lenses beside it');
+    await shot(page, 'group-open');
     await page.click('#u2LensBtn'); // folded again by its button
     assert(!(await state()).open, "the corner's button folds it");
     for (const k of lenses.slice(1)) {
+      const top = tops[k],
+        g = groupOf(k);
       await page.click('#u2LensBtn');
-      await page.click(`#u2Lenses [data-u2lens="${k}"]`);
+      await page.waitForTimeout(100);
+      // the corner opens on the group of the lens shown; another group is unfolded by a tap on it
+      if (g.lenses.length > 1 && !(await page.locator(`#u2Lenses [data-u2lens="${top}"]`).count()))
+        await page.click(`#u2Lenses [data-u2grp="${g.k}"]`);
+      if (g.lenses.length > 1) await page.click(`#u2Lenses [data-u2lens="${top}"]`);
+      else await page.click(`#u2Lenses [data-u2grp="${g.k}"]`);
+      if (top !== k) {
+        // a view of a lens: chosen in the lens's key
+        await page.waitForTimeout(200);
+        await page.click('#u2KeyBtn');
+        const views = await page.$$eval('#u2KeyHead [data-u2view]', (bs) => bs.map((b) => b.dataset.u2view));
+        assert.deepStrictEqual(
+          views,
+          await page.evaluate((t) => window.__ov.views(t), top),
+          `the key of ${top} shows its views`,
+        );
+        await page.click(`#u2KeyHead [data-u2view="${k}"]`);
+        await page.waitForTimeout(200);
+        assert(await page.locator('#u2Keyp').isVisible(), 'the key stays open on the view chosen');
+        await page.click('#u2KeyBtn');
+      }
       assert(!(await showing(k, 'through the corner')).open, 'a choice folds the corner');
     }
     await page.click('#u2LensBtn');
@@ -142,8 +189,13 @@ const shot = async (page, name) => {
     assert(await page.locator('#u2KeyBtn').isHidden(), 'no key strip with no lens on');
     await page.click('#u2LensBtn');
     assert(await page.locator('#u2KeyBtn').isHidden(), 'no key strip while the lenses are unfolded');
-    await page.click('#u2Lenses [data-u2lens="fertility"]');
+    await page.click(`#u2Lenses [data-u2grp="${groupOf('fertility').k}"]`);
+    await page.click(`#u2Lenses [data-u2lens="${tops.fertility}"]`);
     await page.waitForTimeout(200);
+    await page.click('#u2KeyBtn');
+    await page.click('#u2KeyHead [data-u2view="fertility"]');
+    await page.click('#u2KeyBtn');
+    await showing('fertility', 'the view chosen in the key');
     const strip = await page.$$eval('#u2KeyBtn .u2-ksw', (s) => s.map((e) => e.textContent));
     assert(
       strip.length >= 2 && strip.some((t) => /^\d+$/.test(t)),
@@ -207,10 +259,23 @@ const shot = async (page, name) => {
     await phone.page.click('#u2LensBtn');
     await phone.page.waitForTimeout(300);
     const box = await phone.page.locator('#u2Lenses').boundingBox(),
-      row = await phone.page.locator(`#u2Lenses [data-u2lens="${lenses[1]}"]`).boundingBox();
+      row = await phone.page.locator(`#u2Lenses [data-u2grp="${groups[0].k}"]`).boundingBox();
     assert(box.x >= 0 && box.x + box.width <= 390 && box.y >= 0, `the lenses fit a phone: ${JSON.stringify(box)}`);
     assert(row.height >= 44, `a row is 44px high on a phone: ${row.height}`);
     await shot(phone.page, 'phone-open');
+    // the group with the most lenses unfolded: its lenses and their tilted names stay on the screen
+    const most = groups.reduce((a, g) => (g.lenses.length > a.lenses.length ? g : a));
+    await phone.page.click(`#u2Lenses [data-u2grp="${most.k}"]`);
+    await phone.page.waitForTimeout(300);
+    for (const k of most.lenses) {
+      const b = await phone.page.locator(`#u2Lenses [data-u2lens="${k}"]`).boundingBox(),
+        t = await phone.page.locator(`#u2Lenses [data-u2lens="${k}"] .u2-tilt`).boundingBox();
+      assert(
+        b.x >= 0 && t.x >= 0 && t.x + t.width <= 390 && t.y >= 0,
+        `lens ${k} and its name fit a phone: ${JSON.stringify([b, t])}`,
+      );
+    }
+    await shot(phone.page, 'phone-group');
     await phone.page.click('#u2LensBtn');
     await shot(phone.page, 'phone-shut');
     assert.deepStrictEqual(phone.errors, [], 'no console error on a phone');

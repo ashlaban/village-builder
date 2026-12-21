@@ -25,7 +25,7 @@ import { growTrees } from './forest.ts';
 import { herdsBack, halveGraze } from './grazing.ts';
 import { spreadForest } from './spread.ts';
 import { herdsDay, spring } from './herds.ts';
-import { frost as lyingFrost, decay as lyingDecay } from './lying.ts';
+import { decay as lyingDecay } from './lying.ts';
 import { frost as droveFrost } from './droving.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_obligations from './obligations.ts';
@@ -44,7 +44,6 @@ import { lapsedFarmClaims } from './farmclaims.ts';
 import * as M_sim_building from './building.ts';
 import { houseStructure } from './house.ts';
 import { boatsRot } from './drying.ts';
-import { cartsFrost } from './carts.ts';
 import * as Workdays from './workdays.ts';
 import * as Days from './days.ts';
 import { onDuty } from './controller.ts';
@@ -401,30 +400,21 @@ const CALENDAR: Entry[] = [
   { every: 'year', owner: 'sim/meadows', note: 'the meadows are grass again', run: (st: State) => meadowsSpring(st) },
   {
     every: 'day',
-    when: (st: State) => frostSeen(st) !== null,
     owner: 'sim/fields',
-    note: 'once the frost has come, stooks still out lose a share of themselves a day (VB-2001)',
+    note: "stooks still out lose the day's share by the weather on their tile (VB-2001; Kim 20 Dec 2026)",
     run: (st: State) => stooksDecay(st),
   },
   {
     every: 'day',
-    when: (st: State) => frostSeen(st) !== null,
     owner: 'sim/meadows',
-    note: 'once the frost has come, mown hay still lying loses a share of itself a day (VB-2001)',
+    note: "mown hay still lying loses the day's share by the weather on its tile (VB-2001; Kim 20 Dec 2026)",
     run: (st: State) => hayDecay(st),
   },
   {
     every: 'day',
-    when: frosty,
+    when: (st: State) => st.lying !== undefined,
     owner: 'sim/lying',
-    note: 'the autumn frost takes the carts left standing from the loads lying (VB-611, VB-649)',
-    run: (st: State) => lyingFrost(st),
-  },
-  {
-    every: 'day',
-    when: (st: State) => st.lying !== undefined && frostSeen(st) !== null,
-    owner: 'sim/lying',
-    note: 'once the frost has come, what lies out loses a share of itself a day (VB-1910)',
+    note: "food and fodder lying out lose the day's share by the weather on their tile (VB-1910; Kim 20 Dec 2026)",
     run: (st: State) => lyingDecay(st),
   },
   {
@@ -433,13 +423,6 @@ const CALENDAR: Entry[] = [
     owner: 'sim/droving',
     note: 'a herd left at a farm with nobody to keep it is taken in by the farm or lost (VB-674)',
     run: (st: State) => droveFrost(st),
-  },
-  {
-    every: 'day',
-    when: frosty,
-    owner: 'sim/carts',
-    note: 'a cart left standing that nobody fetched is lost with the loads lying (VB-649)',
-    run: (st: State) => cartsFrost(st),
   },
   {
     every: 'day',

@@ -25,13 +25,14 @@ let bmG = null,
   bmSig = '',
   bmPatches = [];
 const bmKeyOf = (b) => Biomes.BIOMES[b].key;
-// The patches of one biome joined edge to edge: [{biome, tiles, at}], `at` the patch's tile nearest its centre of mass.
-function biomePatches(wd) {
+// The patches of tiles of one kind joined edge to edge: [{kind, tiles, at}], `at` the patch's tile nearest its centre of mass. `kindOf(i)`
+// is tile i's kind, or -1 for a tile in no patch (shared with page/terrainmaps).
+function tilePatches(wd, kindOf) {
   const seen = new Uint8Array(wd.N),
     out = [];
   for (let s = 0; s < wd.N; s++) {
-    const b = wd.biome[s];
-    if (seen[s] || !(bmKeyOf(b) in BIOME_MAP_COLOUR)) continue;
+    const b = kindOf(s);
+    if (seen[s] || b < 0) continue;
     const tiles = [s];
     seen[s] = 1;
     let sx = 0,
@@ -42,7 +43,7 @@ function biomePatches(wd) {
       sy += wd.hy[i];
       for (let d = 0; d < 6; d++) {
         const j = wd.nb[i * 6 + d];
-        if (j >= 0 && !seen[j] && wd.biome[j] === b) {
+        if (j >= 0 && !seen[j] && kindOf(j) === b) {
           seen[j] = 1;
           tiles.push(j);
         }
@@ -59,9 +60,37 @@ function biomePatches(wd) {
         at = i;
       }
     }
-    out.push({ biome: b, tiles: tiles.length, at });
+    out.push({ kind: b, tiles: tiles.length, at });
   }
   return out;
+}
+// A name for each patch of `patches`, at its middle tile, on `layer`, hidden until refreshPatchLabels shows it: [{...patch, t, span}].
+function patchLabels(layer, patches, nameOf) {
+  return patches.map((p) => {
+    const t = new PIXI.Text({
+      text: nameOf(p.kind),
+      style: {
+        fontFamily: 'Inter, system-ui, sans-serif',
+        fontWeight: '700',
+        fontSize: 26,
+        fill: 0xffffff,
+        stroke: { color: 0x10283c, width: 5, join: 'round' },
+      },
+      resolution: 2,
+    });
+    t.anchor.set(0.5, 0.5);
+    t.position.set(w.hx[p.at], w.hy[p.at]);
+    t.visible = false;
+    layer.addChild(t);
+    return { ...p, t, span: Math.sqrt(p.tiles) * w.HW };
+  });
+}
+// Each frame: a patch's name sized for the screen, shown only while the patch is large enough on it to carry the name.
+function refreshPatchLabels(patches) {
+  for (const p of patches) {
+    p.t.scale.set(0.55 / cam.z);
+    p.t.visible = p.span * cam.z >= BIOME_LABEL_PX;
+  }
 }
 function drawBiomeMap() {
   if (!w) return;
@@ -88,24 +117,11 @@ function drawBiomeMap() {
     for (let i = 0; i < w.N; i++) if (w.biome[i] === b) bmG.poly(hexPoly(i));
     bmG.fill({ color: c, alpha: BIOME_MAP_ALPHA });
   }
-  for (const p of biomePatches(w)) {
-    const t = new PIXI.Text({
-      text: Biomes.BIOMES[p.biome].name,
-      style: {
-        fontFamily: 'Inter, system-ui, sans-serif',
-        fontWeight: '700',
-        fontSize: 26,
-        fill: 0xffffff,
-        stroke: { color: 0x10283c, width: 5, join: 'round' },
-      },
-      resolution: 2,
-    });
-    t.anchor.set(0.5, 0.5);
-    t.position.set(w.hx[p.at], w.hy[p.at]);
-    t.visible = false;
-    L.biomemap.addChild(t);
-    bmPatches.push({ ...p, t, span: Math.sqrt(p.tiles) * w.HW });
-  }
+  bmPatches = patchLabels(
+    L.biomemap,
+    tilePatches(w, (i) => (bmKeyOf(w.biome[i]) in BIOME_MAP_COLOUR ? w.biome[i] : -1)),
+    (b) => Biomes.BIOMES[b].name,
+  );
   const pct = (k) => (k / land < 0.1 ? ((100 * k) / land).toFixed(1) : Math.round((100 * k) / land)) + '%';
   $('biomemapKey').innerHTML =
     '<h2 class="menu-label">Biomes on the map</h2><ul>' +
@@ -141,10 +157,7 @@ function refreshBiomeMap() {
     bmAt = time;
     drawBiomeMap();
   }
-  for (const p of bmPatches) {
-    p.t.scale.set(0.55 / cam.z);
-    p.t.visible = p.span * cam.z >= BIOME_LABEL_PX;
-  }
+  refreshPatchLabels(bmPatches);
 }
 function resetBiomeMap() {
   bmFor = null;

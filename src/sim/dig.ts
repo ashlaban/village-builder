@@ -9,7 +9,7 @@ import { YEAR_DAYS, DAY, PEAT, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { targetOf, plansIn, taskAt, goalGot } from './steps.ts';
 import { bfs } from './hex.ts';
-import { passable, reachTiles } from './walking.ts';
+import { walkable, reachTiles } from './walking.ts';
 import { isOutland } from './territory.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
@@ -134,7 +134,7 @@ VB.counter(
 //   kept (rule 4): again only for a new house, a new year with a good not found, or a tile no longer to be dug.
 function search(st: State, hh: Household, f: Farmstead): DigAt {
   const w = st.w,
-    { dist } = bfs(w, f.house, DIG.reach, (j: number) => passable(w, j)),
+    { dist } = bfs(w, f.house, DIG.reach, walkable(w)),
     at: DigAt = { house: f.house, year: Math.floor(today(st) / YEAR_DAYS), clay: -1, bogOre: -1, peat: -1, far: false };
   VB.count.digGround += dist.size;
   // the village's wood is far when none of it lies within PEAT.far steps of the house (VB-367)
@@ -156,7 +156,7 @@ function nearestDig(
   good: Good,
 ): { tile: number; steps: number; loads: number } | null {
   const w = st.w,
-    { dist } = bfs(w, f.house, DIG.reach, (j: number) => passable(w, j));
+    { dist } = bfs(w, f.house, DIG.reach, walkable(w));
   let best: { tile: number; steps: number; loads: number } | null = null,
     loads = 0;
   for (const [t, d] of dist) {
@@ -295,6 +295,7 @@ M_sim_methods.trip(KIND, 'earth', {
 const X_PAGE = [['depositLeftNow', 'left']] as const;
 jobs('sim/dig', { dig: KIND }, { dig: [500, ['farmAfterPlans', 150]] });
 export {
+  inReach,
   DIG,
   DIGGING_MAX,
   KIND,

@@ -189,7 +189,10 @@ function tinyState(w, villages, opt = {}) {
   VB['sim/rules'].WOOD.hearths = !!opt.hearths;
   if (opt.gates === false) w.gate.fill(-1); // opt.gates false: every house open on every side, as before gates (VB-1951)
   const R = { rand, pawns: [], unions: [], ...nameKit(rand) };
-  const households = populousHouseholds(R, farmsteads, sizes);
+  // opt.people(R, farmsteads, kit): the households made by hand (a test's families across farms), else Populous families of the sizes
+  const households = opt.people
+    ? opt.people(R, farmsteads, VB['sim/records'])
+    : populousHouseholds(R, farmsteads, sizes);
   const st = makeState(w, S, R, households, farmsteads, vs, used, 'populous', VB['sim/scenarios'].SPRING); // a spring start, as before VB-2120
   initCulture(st, null);
   VB['sim/heirs'].countDemand(st);

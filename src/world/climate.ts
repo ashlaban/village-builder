@@ -26,6 +26,22 @@ const NORMAL = Object.freeze({
   //   counts (5, the usual base for the northern cereals and grass); counted in REAL days, a game year standing for 365 (Uppsala's
   //   normal is about 1,500 above 5; the middle world at sea level inland gets 1,470, the far north 1,100, the southern world 1,640).
   growBase: 5,
+  // Local warmth (Kim, 20 Dec 2026: frost hollows and south slopes go into the per-tile normal, so all that reads temperature gets them).
+  //   A slope facing the sun takes more of it: a 10 degree south slope (tan `sunSlope`) at 59 north some 15 to 20% more direct sun in
+  //   the growing season, its July mean `sunJul` warmer and its January mean `sunJan` (the low winter sun, mostly on snow); a north slope
+  //   as much colder; slopes read up to tan `sunMost` (20 degrees). Cold air drains downhill on clear calm nights and pools: a hollow
+  //   lies under the mean ground of the tiles within `hollowRing` steps (land at its height, water at sea level), and one `hollowDepth`
+  //   metres down or more is a full frost hollow, `hollowJan` colder in its January mean and `hollowJul` in July (its nights 3 to 6
+  //   degrees colder than the slopes above; the means move less). Starting values.
+  sunSlope: 0.18,
+  sunJul: 1,
+  sunJan: 0.3,
+  sunMost: 0.36,
+  hollowRing: 3,
+  hollowDepth: 30,
+  hollowJan: 2,
+  hollowJul: 0.8,
+  hexMetres: 150,
 });
 
 // The curve at a latitude, at sea level: its yearly mean and half its range (the January and July means), in degrees.
@@ -80,25 +96,82 @@ function growDegrees(jan: number, jul: number) {
   for (let k = 0; k < n; k++) s += Math.max(0, mean - amp * Math.cos((2 * Math.PI * k) / n) - NORMAL.growBase);
   return (s * 365) / n;
 }
-type TempsWorld = Pick<World, 'N' | 'nb' | 'ocean' | 'landDist' | 'water' | 'he' | 'metres' | 'lat' | 'ROWS' | 'COLS'>;
-// The normal's January and July means of every tile (°C): its row's latitude (rowLat), colder with its height (lapse; water at sea level)
-// and milder in winter and cooler in summer by the open sea's hold (seaHold); and the growing degree-days of that curve (growDegrees).
-// What the generator keeps as w.tJan, w.tJul and w.gdd.
+type TempsWorld = Pick<
+  World,
+  'N' | 'nb' | 'ocean' | 'landDist' | 'water' | 'he' | 'metres' | 'lat' | 'ROWS' | 'COLS' | 'level' | 'hx' | 'hy'
+>;
+// The local warmth of every land tile (see NORMAL: local warmth): [sun, hollow], the sun as tan of the slope towards the south (the map's
+// y grows southwards; negative facing north), capped at sunMost either way, and the hollow 0 to 1. The slope is the least-squares
+// gradient over the tile's neighbours, a hex apart; the hollow the ground within hollowRing steps over the tile, by hollowDepth.
+function localWarmth(w: TempsWorld) {
+  const { N, nb, he, hx, hy } = w,
+    C = NORMAL,
+    z = (i: number) => (w.water[i] ? (w.level ? w.level[i] : 0) : Math.max(0, he[i])) * w.metres, // a lake at its own level
+    sun = new Float32Array(N),
+    hollow = new Float32Array(N),
+    seen = new Int32Array(N).fill(-1);
+  for (let i = 0; i < N; i++) {
+    if (w.water[i]) continue;
+    let gy = 0,
+      ee = 0;
+    for (let k = 0; k < 6; k++) {
+      const j = nb[i * 6 + k];
+      if (j < 0) continue;
+      const dx = hx[j] - hx[i],
+        dy = hy[j] - hy[i],
+        ey = dy / Math.hypot(dx, dy);
+      gy += (z(j) - z(i)) * ey;
+      ee += ey * ey;
+    }
+    // the gradient's y (metres a metre): sum (dz ey) / (sum ey^2 d), on a full ring sum (dz ey) / (3 d)
+    if (ee > 0) sun[i] = Math.max(-C.sunMost, Math.min(C.sunMost, -gy / (ee * C.hexMetres)));
+    const ring = [i];
+    seen[i] = i;
+    let sum = 0;
+    for (let h = 0, step = 0; step < C.hollowRing; step++) {
+      const end = ring.length;
+      for (; h < end; h++)
+        for (let k = 0; k < 6; k++) {
+          const j = nb[ring[h] * 6 + k];
+          if (j >= 0 && seen[j] !== i) ((seen[j] = i), ring.push(j), (sum += z(j)));
+        }
+    }
+    if (ring.length > 1) hollow[i] = Math.max(0, Math.min(1, (sum / (ring.length - 1) - z(i)) / C.hollowDepth));
+  }
+  return { sun, hollow };
+}
+// The normal's January and July means of every tile (°C): its row's latitude (rowLat), colder with its height (lapse; a lake at its level, the sea at 0)
+// and milder in winter and cooler in summer by the open sea's hold (seaHold), warmer on a south slope and colder in a frost hollow
+// (localWarmth); and the growing degree-days of that curve (growDegrees). What the generator keeps as w.tJan, w.tJul and w.gdd.
 function tiles(w: TempsWorld) {
   const { N, ROWS, COLS } = w,
     hold = seaHold(w),
+    { sun, hollow } = localWarmth(w),
+    C = NORMAL,
     tJan = new Float32Array(N),
     tJul = new Float32Array(N),
     gdd = new Float32Array(N);
   // @reads w.lat: the world's latitude, read by the generator once a tile as it keeps the normal
   for (let i = 0; i < N; i++) {
     const { mean, amp } = curve(rowLat(w.lat, ROWS, (i / COLS) | 0)),
-      cold = w.water[i] ? 0 : lapse(Math.max(0, w.he[i]) * w.metres);
-    tJan[i] = mean - amp - cold + NORMAL.seaJan * hold[i];
-    tJul[i] = mean + amp - cold + NORMAL.seaJul * hold[i];
+      cold = lapse((w.water[i] ? (w.level ? w.level[i] : 0) : Math.max(0, w.he[i])) * w.metres); // a lake at its own level
+    tJan[i] = mean - amp - cold + C.seaJan * hold[i] + (C.sunJan * sun[i]) / C.sunSlope - C.hollowJan * hollow[i];
+    tJul[i] = mean + amp - cold + C.seaJul * hold[i] + (C.sunJul * sun[i]) / C.sunSlope - C.hollowJul * hollow[i];
     gdd[i] = growDegrees(tJan[i], tJul[i]);
   }
   return { tJan, tJul, gdd, hold };
 }
 
-export { NORMAL, curve, rowLat, lapse, julyAt, seaHold, growDegrees, tiles };
+// What is worked out once a world from its tiles' normal (w.tJan, w.tJul, w.gdd) is kept in a normalCache, so that a normal laid anew
+// (the editor's hand, a save put back: world/landmarks layNormal) drops it: forgetNormal.
+const caches: WeakMap<World, unknown>[] = []; // lint-allow: closure the caches themselves, derived from worlds
+function normalCache<T>() {
+  const m = new WeakMap<World, T>();
+  caches.push(m);
+  return m;
+}
+const forgetNormal = (w: World) => {
+  for (const m of caches) m.delete(w);
+};
+
+export { normalCache, forgetNormal, NORMAL, curve, rowLat, lapse, julyAt, seaHold, localWarmth, growDegrees, tiles };

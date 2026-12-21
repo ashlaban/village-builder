@@ -7,6 +7,7 @@ const G = ArchGen,
   TEX = Bake.TEX,
   Rivers = VB['draw/rivers'],
   Paths = VB['draw/paths'],
+  Cliffs = VB['draw/cliffs'],
   Season = VB['draw/season'],
   Geo = VB['gen/geology'],
   Strata = VB['world/geology'],
@@ -92,9 +93,14 @@ for (const k of [
   'freshwater',
   'edheight',
   'edtemp',
+  'edwarmth',
+  'edsoil',
+  'edwinter',
   'edwind',
   'edpress',
+  'edcurrent',
   'edrain',
+  'edmoist',
   'edbasins',
   'biomemap',
   'woodland',
@@ -129,8 +135,13 @@ L.woodland.visible =
   L.edbasins.visible =
   L.edwind.visible =
   L.edpress.visible =
+  L.edcurrent.visible =
   L.edrain.visible =
+  L.edmoist.visible =
   L.edtemp.visible =
+  L.edwarmth.visible =
+  L.edsoil.visible =
+  L.edwinter.visible =
     false;
 L.grazing.visible = L.yields.visible = L.sitescore.visible = false;
 L.wear.visible = false;

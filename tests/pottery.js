@@ -35,6 +35,8 @@ const posted = () => {
   K.available(st, hh, f, { season: 0 }, () => n++);
   return n;
 };
+P.potInUse(st, hh); // a sound cooking pot in use, and its spare (VB-2216: a firing makes the cooking pots lacking first; tests/cookpot.js)
+Stores.put(st, hh, 'cookpot', 1, 'plot');
 hh.goods.clay = 0;
 check(posted() === 0, 'no clay, no firing posted');
 hh.goods.clay = 2;

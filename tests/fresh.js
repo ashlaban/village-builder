@@ -6,6 +6,7 @@ const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim,
   F = VB['sim/fields'];
+const { generated } = require('./lib/worlds.js');
 const { CROPS } = VB['sim/crops'];
 let failed = 0;
 const check = (ok, m) => {
@@ -15,10 +16,7 @@ const check = (ok, m) => {
   }
 };
 const world = (seed, size = [120, 85]) => {
-  const it = G.generate(seed, { cols: size[0], rows: size[1] });
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(seed, { cols: size[0], rows: size[1] });
 };
 const cal = (doy, hour = 8) => ({ doy, day: doy, season: Math.floor(doy / 12), sday: doy % 12, hour });
 const S = Sim.SOIL,

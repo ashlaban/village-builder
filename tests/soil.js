@@ -1,5 +1,5 @@
 // @suite integration
-// @suite extended --extended
+// @suite soak --extended
 // Manure and the soil (VB-137): a reaped crop yields in proportion to the field's soil and wears it by 0.08 to 0.75; fodder collects manure
 // (0.2 loads a head of cattle, 0.04 a sheep, each stall day); in spring days 1-6 the heap is carted to the poorest field not yet sown, a load
 // raising its soil by 0.04 to 1.15. On the small islands of tests/lib/probe.js (VB-855): the rules on populous at seed 7, and founders' first
@@ -13,6 +13,7 @@ const VB = require('../src/load.js'),
   H = VB['sim/herds'],
   Y = VB['sim/byre'],
   F = VB['sim/fields'];
+const { generated } = require('./lib/worlds.js');
 const { HERD } = VB['sim/rules'],
   { CROPS, ROTATIONS } = VB['sim/crops'];
 const { checkState } = require('./lib/invariants.js');
@@ -24,10 +25,7 @@ const check = (ok, m) => {
   }
 };
 const world = (seed, size = [120, 85]) => {
-  const it = G.generate(seed, { cols: size[0], rows: size[1] });
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(seed, { cols: size[0], rows: size[1] });
 };
 const cal = (doy, hour = 8) => ({ doy, day: doy, season: Math.floor(doy / 12), sday: doy % 12, hour });
 const S = Sim.SOIL,

@@ -3,7 +3,7 @@
 // (sim/stores dug, reason 'dig'); only up to 4 loads of each; the nearest tile within 12 walking steps of the household's own land, its
 // village's outland or wilderness, searched when the want opens and kept; an endless tile stays endless; bog iron regains a load a year up
 // to its first amount, clay nothing; a save keeps the tiles and the stores, and one without them loads with none dug.
-// Populous at seed 8 on the small island of tests/lib/probe.js (VB-855), half a year: households dig and the state keeps its invariants.
+// Populous at seed 9 on the small island of tests/lib/probe.js (VB-855), half a year: households dig and the state keeps its invariants.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   { island } = require('./lib/probe.js'),
@@ -22,7 +22,7 @@ const check = (ok, m) => {
   }
 };
 const world = (seed) => island(seed),
-  SEED = 8; // at 42 the small island has no bog iron (VB-855)
+  SEED = 9; // at 42 the small island has no bog iron (VB-855); 9 since lakes stood at their own level (20 Dec 2026: at 8 no household had clay in reach)
 const { DIG } = D,
   { DEPOSIT, ENDLESS } = VB['world/geology'];
 

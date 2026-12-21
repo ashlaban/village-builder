@@ -27,6 +27,9 @@ type DepositVein = VeinBase & {
   spring?: true;
 };
 type Vein = RockVein | DepositVein;
+// @tunable MARSH_ORE: bog ore in the marshes (Proposed; Kim, 21 Dec 2026: iron from the marshes, so that about a quarter to a third of
+// the villages have ore in reach): least, the tiles of a marsh from which it holds a vein of bog iron ore.
+const MARSH_ORE = { least: 4 };
 // Lenses of stone and deposits, laid island by island in this order (the rarest first: a tile holds one deposit, the first to reach it).
 // An island has a kind at all with `chance`, less on an island with fewer than `full` host tiles (in proportion); then one vein for
 // every `per` host tiles, at most `most`, each of size[0]..size[1] tiles grown through hosts from a random one. A deposit tile holds
@@ -165,7 +168,7 @@ const VEINS: Vein[] = [
 type WorldInMaking = Pick<
   World,
   'N' | 'nb' | 'hx' | 'hy' | 'hp' | 'hm' | 'water' | 'biome' | 'river' | 'W' | 'H' | 'R' | 'seed'
->;
+> & { chalk?: Uint8Array | null };
 function lay(g: WorldInMaking) {
   const stream = (k: number) => rng(g.seed ^ 0x6e0106 ^ Math.imul(k, 0x9e3779b1));
   const { N, nb, hx, hy, hp, hm, water, biome, river } = g,
@@ -223,7 +226,7 @@ function lay(g: WorldInMaking) {
         best = k;
       }
     }
-    rock[i] = pr[best];
+    rock[i] = g.chalk && g.chalk[i] ? ROCK.LIMESTONE : pr[best]; // the downs over the sea are chalk (gen/downs)
   }
 
   // ---- where each kind can lie ----
@@ -344,8 +347,21 @@ function lay(g: WorldInMaking) {
       }
     }
   }
-  // ---- the salt spring: one to the map, on the main island (the largest; Kim, 7 Dec), a tile of the host the seed picks there; with
-  // no such tile, the land tile meeting most of the host's conditions (ties to the seed's pick), and a free one before a taken one ----
+  saltSpring({ N, nb, water, deposit, depositLeft, vein }, veinKind, streams, hosts, saltFit);
+  marshOre({ N, nb, water, biome, deposit, depositLeft, vein }, veinKind, stream(64));
+  nearVeins({ N, nb, water, deposit, vein, veinNear });
+  return { rock, deposit, depositLeft, vein, veinKind, veinNear };
+}
+// ---- the salt spring: one to the map, on the main island (the largest; Kim, 7 Dec), a tile of the host the seed picks there; with
+// no such tile, the land tile meeting most of the host's conditions (ties to the seed's pick), and a free one before a taken one ----
+function saltSpring(
+  w: Pick<World, 'N' | 'nb' | 'water' | 'deposit' | 'depositLeft' | 'vein'>,
+  veinKind: number[],
+  streams: (() => number)[],
+  hosts: Record<string, (i: number) => unknown>,
+  saltFit: (i: number) => number,
+) {
+  const { N, nb, water, deposit, depositLeft, vein } = w;
   for (let k = 0; k < VEINS.length; k++) {
     const v = VEINS[k];
     if (!v.spring) continue;
@@ -366,8 +382,53 @@ function lay(g: WorldInMaking) {
     deposit[i] = v.deposit;
     depositLeft[i] = ENDLESS;
   }
-  nearVeins({ N, nb, water, deposit, vein, veinNear });
-  return { rock, deposit, depositLeft, vein, veinKind, veinNear };
+}
+// ---- bog ore in the marshes (Kim, 21 Dec 2026: iron as a good of place, so that villages by a marsh smelt and the others fetch
+// it): every marsh of MARSH_ORE.least tiles or more that the veins above left without bog ore gets one vein of it, of the bog iron
+// row's size and loads, on its tiles free of another deposit. Its own stream, drawn after every other, so no other draw moves. ----
+function marshOre(
+  w: Pick<World, 'N' | 'nb' | 'water' | 'biome' | 'deposit' | 'depositLeft' | 'vein'>,
+  veinKind: number[],
+  draw: () => number,
+) {
+  const { N, nb, water, biome, deposit, depositLeft, vein } = w,
+    v = VEINS.find((x): x is DepositVein => x.deposit === DEPOSIT.BOG_IRON)!,
+    inMarsh = new Uint8Array(N);
+  for (let s = 0; s < N; s++) {
+    if (water[s] || inMarsh[s] || biome[s] !== B.MARSH) continue;
+    const marsh = [s];
+    inMarsh[s] = 1;
+    for (let h = 0; h < marsh.length; h++)
+      for (let d = 0; d < 6; d++) {
+        const j = nb[marsh[h] * 6 + d];
+        if (j >= 0 && !water[j] && !inMarsh[j] && biome[j] === B.MARSH) {
+          inMarsh[j] = 1;
+          marsh.push(j);
+        }
+      }
+    const size = v.size[0] + ((draw() * (v.size[1] - v.size[0] + 1)) | 0); // drawn for every marsh, so the marshes' draws stay in step
+    if (marsh.length < MARSH_ORE.least || marsh.some((i) => deposit[i] === DEPOSIT.BOG_IRON)) continue;
+    const at = marsh.filter((i) => !deposit[i]).sort((a, b) => a - b);
+    if (!at.length) continue;
+    const first = at[(draw() * at.length) | 0],
+      run = [first],
+      inVein = new Set(run);
+    for (let h = 0; h < run.length && run.length < size; h++)
+      for (let d = 0; d < 6 && run.length < size; d++) {
+        const j = nb[run[h] * 6 + d];
+        if (j >= 0 && inMarsh[j] && biome[j] === B.MARSH && !deposit[j] && !inVein.has(j)) {
+          inVein.add(j);
+          run.push(j);
+        }
+      }
+    veinKind.push(v.deposit);
+    for (const i of run) {
+      const r = draw();
+      vein[i] = veinKind.length - 1;
+      deposit[i] = v.deposit;
+      depositLeft[i] = Math.round(v.amount[0] + (v.amount[1] - v.amount[0]) * r * r);
+    }
+  }
 }
 // The land tiles of the largest island (water[i] 0, joined through nb), in tile order; the lower first tile among equals.
 function mainIsland(N: number, nb: Int32Array, water: ArrayLike<number>) {
@@ -444,4 +505,4 @@ function reveins(w: World) {
   nearVeins(w);
 }
 
-export { lay, setDeposit, reveins, PROVINCES, VEINS };
+export { lay, setDeposit, reveins, PROVINCES, VEINS, MARSH_ORE };

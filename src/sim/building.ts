@@ -115,7 +115,7 @@ function bloomStone(st: State, hh: Household) {
   if (f.household !== hh.id || Fac.standing(st, f, 'bloomery') || Projects.underWay(st, hh.id, 'bloomery'))
     return false;
   if (Stores.heldOf(hh, 'stone') - Stores.reserved(st, hh, 'stone') >= I.BLOOM.stone || !I.wants(st, hh)) return false;
-  return I.condition(hh) < 1 - I.TOOLS.mend / 2 || Targets.target(st, hh, 'iron') > I.mendingNeed(hh) + 1e-9;
+  return I.condition(hh) < 1 - I.TOOLS.mend / 2 || Targets.target(st, hh, 'iron') > I.mendingNeed(st, hh) + 1e-9;
 }
 // The test of a rock a quarried load is for: the quern's while one is wanted, else the whetstone's, else the grindstone's, else a memorial
 // stone's (sim/memorial carvable); null for none.
@@ -564,7 +564,16 @@ function boothFetch(
   if (s.tile < 0) return null;
   const extra: Record<string, unknown> = { dest: b.tile, boothId: b.id };
   if (s.cls === FRESH.MARSH) extra.poor = true;
-  return [`boothwater:o${b.id}`, s.tile, extra, 'boothwater', toRef('pawn', b.maker)];
+  const by = boothKeeper(st, b);
+  if (by === null) return null;
+  return [`boothwater:o${b.id}`, s.tile, extra, 'boothwater', toRef('pawn', by)];
+}
+// Whose booth b's fetch is: its maker's while the maker lives, else the first living pawn who sleeps there; null with neither.
+function boothKeeper(st: State, b: Booth) {
+  if (st.pawns[b.maker]?.alive) return b.maker;
+  for (const s of st.away)
+    if (s.roof === 'booth' && !s.back && st.pawns[s.pawn].alive && boothAt(st, s.bed) === b) return s.pawn;
+  return null;
 }
 VB.counter(
   'boothWater',

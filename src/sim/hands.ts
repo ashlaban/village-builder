@@ -3,7 +3,7 @@ import type { Household, Job, State, Offer, OfferSide, Answer, Farmstead } from 
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { DAY, WORK, SEASON_DAYS, TICKS, MARRIAGE, FIELDS } from './rules.ts';
-import { CROPS } from './crops.ts';
+import { landRate } from './crops.ts';
 import * as Projects from './projects.ts';
 import * as Traits from './traits.ts';
 import { MATCH, ROLES } from './roles.ts';
@@ -322,12 +322,6 @@ function saver(st: State, id: number) {
   if (st.households[p.household].holder === id || spouseOf(st, id) !== null) return false;
   return Stores.stakeOf(p) < HIRE.saveYears * 2 * st.ECON.ration.adult * SEASON_DAYS * 4;
 }
-// The food an hour of land work brings, in rations: a barley field's expected net yield over its hours (plowing, sowing, reaping, threshing)
-const landRate = () => {
-  const C = CROPS.barley,
-    hours = Object.values(C.hours as Record<string, number>).reduce((a, b) => a + b, 0);
-  return (FIELDS.expect * C.yield - C.seed) / hours;
-};
 // The project wage household hh pays for h hours worked, in whole rations rounded up: `share` of the way from the customary wage to the
 // food an hour of land work brings, the share its head's ambition (Kim, 13 Dec 2026: an ambitious farmer pays well so that its projects
 // get done; 0.5, the middle of the trait, is HIRE.share)
@@ -495,6 +489,12 @@ function step(st: State) {
   }
   const over = hoursLeft(st) <= 0;
   for (const [id, e] of Object.entries(d.by)) {
+    // one who has joined the household it was lent to (married in, taken in) is no longer lent: its hours there are its own
+    // (Extended checks 19 Dec 2026: populous tiny seed 42, a pawn lent to the household it moved into)
+    if (st.pawns[+id].household === e[0]) {
+      delete d.by[+id];
+      continue;
+    }
     if (e[3]) continue;
     // the hours worked so far: those booked, and those of the block under way not yet reckoned (sim/work settles a block lazily)
     const a = st.agents[+id],

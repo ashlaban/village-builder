@@ -6,15 +6,14 @@ const assert = require('assert');
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim;
+const { generated } = require('./lib/worlds.js');
 const R = VB['sim/relations'],
   Offers = VB['sim/offers'],
   { standingParts } = VB['sim/society'];
 const { floorOf } = VB['sim/hunger'],
   T = VB['sim/traits'];
-const it = G.generate(7, { cols: 120, rows: 85 });
-let r;
-while (!(r = it.next()).done);
-const st = Sim.seed(r.value, 7, 'populous');
+const island = generated(7, { cols: 120, rows: 85 });
+const st = Sim.seed(island, 7, 'populous');
 const village = (h) => st.farmsteads[h.farmstead].village;
 const holders = st.households.filter((h) => !h.dissolved && h.holder !== null);
 const same = holders.filter((h) => village(h) === village(holders[0]));

@@ -11,6 +11,15 @@ const ED = {
   air: VB['gen/climate'].CLIMATE.layer,
   stab: VB['gen/climate'].CLIMATE.stability,
   height: 'provinces',
+  // the provinces' shares in percent (gen/relief RELIEF.share) and where the mountains form (gen/relief LAYOUT)
+  mount: Math.round(100 * VB['gen/relief'].RELIEF.share[2]),
+  up: Math.round(100 * VB['gen/relief'].RELIEF.share[1]),
+  layout: 'normal',
+  layDir: '',
+  steep: 1,
+  // the Cliffs choice: an index into gen/cliffs CLIFFS.levels (none, few, some, many)
+  cliffs: 2,
+  downs: '', // the White cliffs choice: '' the seed's own word, 'yes' or 'no' (gen/downs)
   shape: 'rect',
   windFrom: '',
   lat: VB['sim/climate'].CLIMATE.worlds.middle,
@@ -19,7 +28,8 @@ const ED = {
   rows: [30, 300],
 };
 // The start date: a game week of the year, 0 spring I to 11 winter III (4 game days a week; winter II by default, the game's start,
-// sim/scenarios START). It is not a parameter of the land: a change shows at once, with nothing raised again. Play starts the game in
+// sim/scenarios START). It is not a parameter of the land: a change shows at once, with nothing raised again, so it is under the Start
+// tool, not Generation, whose Defaults leave it as it is (Kim, 19 Dec 2026). Play starts the game in
 // that week, its households given stores to last to the spring (sim/scenarios startStores).
 const ED_SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 $('edStart').innerHTML = ED_SEASONS.flatMap((n, s) =>
@@ -38,13 +48,13 @@ const edSetWeek = (k) => {
 edSetWeek(ED.start);
 // The hour the editor's world is shown at (6:00 on the chosen week's first day), or null where the stage is not the editor's world.
 const edStartT = () => (editorOpen() && !!edit && !!edit.wd && w === edit.wd ? edWeek() * 4 * Sim.DAY + 6 : null);
-// edit: { p: {seed, cols, rows, land, region, air, stab, height, windFrom, lat} of the world raised,
-// wd, painted, busy, cover, deposit, landmark, armed, places, base, kept, sim }; cover, deposit and landmark: what the terrain brush
-// painted, Maps of tile to biome, to deposit code and to landmark code (world/landmarks), laid again on that land whenever it is raised anew
-// (edApply). places: what the Settlement tool placed, in order, each {village: tile, farms} or {farm: tile} (Sim.seed's manual scenario).
-// base: the world's arrays as raised, before anything is painted (Undo paints again from it); kept: the world's arrays as raised and
-// painted, with no run (gen/cover, keep); sim: the run seeded on it from the places, the picture
-// of what is placed, which never advances (`still`). The world is put back to `kept` before it is painted or seeded again.
+// edit: { p: {seed, cols, rows, land, region, air, stab, height, mount, up, layout, windFrom, lat} of the world raised, wd, painted, busy,
+// cover, deposit, cliff, landmark, armed, places, base, kept, sim }; cover, deposit, cliff and landmark: what the terrain brush painted, Maps
+// of tile to biome, to deposit code, of side to cliff (page/edcliff) and of tile to landmark code (world/landmarks), laid again on that land
+// whenever it is raised anew (edApply). places: what the Settlement tool placed, in order, each {village: tile, farms} or {farm: tile}
+// (Sim.seed's manual scenario). base: the world's arrays as raised, before anything is painted (Undo paints again from it); kept: the
+// world's arrays as raised and painted, with no run (gen/cover, keep); sim: the run seeded on it from the places, the picture of what is
+// placed, which never advances (`still`). The world is put back to `kept` before it is painted or seeded again.
 let edit = null;
 // the Air layer slider (gen/climate airflow)
 const edAir = () => /** @type {HTMLInputElement} */ ($('edAir'));
@@ -52,6 +62,29 @@ const edAir = () => /** @type {HTMLInputElement} */ ($('edAir'));
 const edStab = () => /** @type {HTMLInputElement} */ ($('edStab'));
 // the Height model choice (gen/relief)
 const edHeight = () => /** @type {HTMLSelectElement} */ ($('edHeight'));
+// the provinces' Mountains and Uplands sliders (percent of the land) and the Mountains form choice (gen/relief LAYOUT)
+const edMount = () => /** @type {HTMLInputElement} */ ($('edMount'));
+const edUp = () => /** @type {HTMLInputElement} */ ($('edUp'));
+const edLayout = () => /** @type {HTMLSelectElement} */ ($('edLayout'));
+// the direction of a directed layout (gen/relief DIRECTED): '' for the seed's own, else a compass bearing
+const edLayDir = () => /** @type {HTMLSelectElement} */ ($('edLayDir'));
+// the Shore steepness slider: how many times RELIEF.slope uplands and mountains may rise from the sea (gen/relief ReliefShape steep)
+const edSteep = () => /** @type {HTMLInputElement} */ ($('edSteep'));
+// the Cliffs choice: how small a drop between two tiles makes a cliff (gen/cliffs CLIFFS.levels; 0 none)
+const edDowns = () => /** @type {HTMLSelectElement} */ ($('edDowns'));
+const edCliffs = () => /** @type {HTMLSelectElement} */ ($('edCliffs'));
+// The relief options of G.generate for parameters p (gen.ts GenOptions heightModel, relief).
+const edReliefOpt = (p) => ({
+  heightModel: p.height,
+  relief: {
+    share: [0, (p.up ?? ED.up) / 100, (p.mount ?? ED.mount) / 100],
+    layout: p.layout || ED.layout,
+    dir: p.layDir ? Number(p.layDir) : undefined,
+    steep: p.steep ?? ED.steep,
+    downs: p.downs ? p.downs === 'yes' : undefined,
+  },
+  cliffs: VB['gen/cliffs'].CLIFFS.levels[p.cliffs ?? ED.cliffs] || 0,
+});
 // the map's outline: 'rect' or 'hex', a hexagon holding the same land (world/grid hexGrid)
 const edShape = () => /** @type {HTMLSelectElement} */ ($('edShape'));
 // the wind's direction: '' for the seed's own, else the compass bearing it blows from (gen/climate wind)
@@ -74,6 +107,13 @@ function edFill(p) {
   edAir().value = String(p.air);
   edStab().value = String(p.stab || ED.stab);
   edHeight().value = p.height || ED.height;
+  edMount().value = String(p.mount ?? ED.mount);
+  edUp().value = String(p.up ?? ED.up);
+  edLayout().value = p.layout || ED.layout;
+  edLayDir().value = p.layDir || ED.layDir;
+  edSteep().value = String(p.steep ?? ED.steep);
+  edCliffs().value = String(p.cliffs ?? ED.cliffs);
+  edDowns().value = p.downs || ED.downs;
   edShape().value = p.shape || ED.shape;
   edWindFrom().value = p.windFrom || '';
   edLat().value = String(typeof p.lat === 'number' ? p.lat : ED.lat);
@@ -91,25 +131,62 @@ function edRead() {
     air: Number(edAir().value),
     stab: Number(edStab().value),
     height: edHeight().value,
+    mount: Number(edMount().value),
+    up: Number(edUp().value),
+    layout: edLayout().value,
+    layDir: edLayDir().value,
+    steep: Number(edSteep().value),
+    cliffs: Number(edCliffs().value),
+    downs: edDowns().value,
     shape: edShape().value,
     windFrom: edWindFrom().value,
     lat: Number(edLat().value),
     water: 0,
     wind: 0,
+    river: 0,
   };
 }
 const edSame = (a, b) =>
   !!a &&
   !!b &&
-  ['seed', 'cols', 'rows', 'shape', 'land', 'region', 'air', 'stab', 'height', 'windFrom', 'lat'].every(
-    (k) => a[k] === b[k],
-  );
+  [
+    'seed',
+    'cols',
+    'rows',
+    'shape',
+    'land',
+    'region',
+    'air',
+    'stab',
+    'height',
+    'mount',
+    'up',
+    'layout',
+    'layDir',
+    'steep',
+    'cliffs',
+    'downs',
+    'windFrom',
+    'lat',
+  ].every((k) => a[k] === b[k]);
 // the same land: the same parameters, and the same passes of erosion laid on it (the Terrain tool's Erosion)
-const edSameLand = (a, b) => edSame(a, b) && (a.water || 0) === (b.water || 0) && (a.wind || 0) === (b.wind || 0);
+const edSameLand = (a, b) => edSame(a, b) && ['water', 'wind', 'river'].every((k) => (a[k] || 0) === (b[k] || 0));
 // The latitudes a map of `rows` rows centred on `lat` runs between, north edge to south (world/climate degPerRow).
 function edLatSpan(lat, rows) {
   const half = (rows / 2) * VB['sim/climate'].CLIMATE.degPerRow;
   return `the map runs from ${(lat + half).toFixed(1)}° N in the north to ${(lat - half).toFixed(1)}° N in the south`;
+}
+// The provinces' read-outs: Uplands at most what Mountains leave, plains the rest; the controls shown only in the provinces model.
+function edProvEcho() {
+  const m = Number(edMount().value),
+    u = Math.min(Number(edUp().value), 100 - m);
+  if (Number(edUp().value) !== u) edUp().value = String(u);
+  $('edMountOut').textContent = `${m}%`;
+  $('edUpOut').textContent = `${u}%`;
+  $('edSteepOut').textContent = `×${edSteep().value}`;
+  $('edProvNote').textContent = `plains ${100 - m - u}%, uplands ${u}%, mountains ${m}% of the land`;
+  $('edProv').hidden = edHeight().value !== 'provinces';
+  $('edLayDirRow').hidden = !VB['gen/relief'].DIRECTED.includes(edLayout().value);
 }
 // The read-outs beside the controls, and whether the form still shows the world on the stage.
 function edEcho() {
@@ -120,6 +197,7 @@ function edEcho() {
   $('edAirOut').textContent = `${edAir().value} m`;
   $('edStabOut').textContent = edStab().value;
   $('edLatOut').textContent = `${Number(edLat().value).toFixed(1)}° N`;
+  edProvEcho();
   $('edRegionOut').textContent = `${rr} tiles, ${3 * rr * (rr + 1) + 1} a region`;
   const hex = edShape().value === 'hex' && cols > 0 && rows > 0 ? VB['world/grid'].hexGrid(cols, rows) : null;
   $('edSizeNote').textContent = !(cols > 0 && rows > 0)
@@ -237,7 +315,8 @@ function edRaise(again) {
     $('edGen').reportValidity();
     return false;
   }
-  if (!again && edit.cover.size + edit.deposit.size + edit.landmark.size + edit.places.length && !edit.armed) {
+  const handLaid = edit.cover.size + edit.deposit.size + edit.cliff.size + edit.landmark.size + edit.places.length;
+  if (!again && handLaid && !edit.armed) {
     // what was made by hand would be lost: asked once more
     edit.armed = true;
     $('edGo').textContent = 'Regenerate, and clear what is painted and placed';
@@ -259,11 +338,11 @@ function edRaise(again) {
         regionRadius: p.region,
         airLayer: p.air,
         stability: p.stab,
-        heightModel: p.height,
+        ...edReliefOpt(p),
         shape: p.shape || ED.shape,
         windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
         lat: typeof p.lat === 'number' ? p.lat : ED.lat,
-        erosion: { water: p.water || 0, wind: p.wind || 0 },
+        erosion: { water: p.water || 0, wind: p.wind || 0, river: p.river || 0 },
       };
       const wd = await drive(G.generate(p.seed, opt), (x) => {
         $('edBarFill').style.width = `${(x * 60).toFixed(1)}%`;
@@ -275,10 +354,12 @@ function edRaise(again) {
         edit.cover.clear();
         edit.deposit.clear();
         edit.landmark.clear();
+        edit.cliff.clear();
         edit.places = [];
       }
-      const kept = VB['gen/cover'].keep(wd),
-        sim = edLay(wd, kept, p.seed);
+      const kept = VB['gen/cover'].keep(wd);
+      edWalk(wd); // before anything is placed on it: from the land as raised and painted
+      const sim = edLay(wd, kept, p.seed);
       seasonBefore(wd, Season.normalLooks(wd, edWeek() * 4 * Sim.DAY + 6)); // painted in the start date's look (edStartT)
       const painted = await paintOverview(wd, (x) => {
         $('edBarFill').style.width = `${(60 + x * 40).toFixed(1)}%`;
@@ -305,13 +386,14 @@ function edRaise(again) {
   return true;
 }
 // The tools: one panel open at a time, under the tools; the open tool's button pressed again puts its panel away.
-const ED_TOOLS = { gen: 'edGen', terrain: 'edTerrain', settle: 'edSettle' };
+const ED_TOOLS = { gen: 'edGen', terrain: 'edTerrain', settle: 'edSettle', start: 'edStartP' };
 let edTool = 'gen';
 function edOpenTool(k) {
   edTool = k;
   for (const b of $('edTools').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.tool === k));
   for (const t of Object.keys(ED_TOOLS)) $(ED_TOOLS[t]).hidden = t !== k;
   edHoldBrush();
+  edWays(); // Settlement's farm tints show with its panel (page/editplace)
 }
 // From the main menu, or from a Play that found no room (msg). A game that is open is kept aside, as at the start (page/start), and
 // comes back when the editor is left.
@@ -337,8 +419,10 @@ function openEditor(msg) {
       cover: new Map(),
       deposit: new Map(),
       landmark: new Map(),
+      cliff: new Map(),
       armed: false,
       places: [],
+      scenario: 'founders', // the land settled as Founders until placed by hand (page/editplace), as Play settled it before
       base: null,
       kept: null,
       sim: null,
@@ -355,6 +439,13 @@ function openEditor(msg) {
         air: ED.air,
         stab: ED.stab,
         height: ED.height,
+        mount: ED.mount,
+        up: ED.up,
+        layout: ED.layout,
+        layDir: ED.layDir,
+        steep: ED.steep,
+        cliffs: ED.cliffs,
+        downs: ED.downs,
         shape: ED.shape,
         windFrom: ED.windFrom,
         lat: ED.lat,
@@ -374,15 +465,15 @@ function openEditor(msg) {
 function edPlay() {
   if (!edit || !edit.wd || edit.busy || building || $('edPlay').disabled) return;
   const p = edit.p;
-  build(p.seed, $('edSettled').value, {
+  build(p.seed, edit.scenario || 'manual', {
     cols: p.cols,
     rows: p.rows,
     landFrac: p.land / 100,
     regionRadius: p.region,
-    erosion: { water: p.water || 0, wind: p.wind || 0 },
+    erosion: { water: p.water || 0, wind: p.wind || 0, river: p.river || 0 },
     airLayer: p.air,
     stability: p.stab,
-    heightModel: p.height,
+    ...edReliefOpt(p),
     shape: p.shape || ED.shape,
     windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
     lat: typeof p.lat === 'number' ? p.lat : ED.lat,
@@ -398,6 +489,8 @@ function closeEditor() {
   document.body.classList.remove('editing');
   edLeft = true; // the main menu's Back to editor, and its Esc, come back here
   sel = -1;
+  edInfo = -1;
+  selectionPinned = false;
   hoverDirty = true;
   edHoldBrush();
   edWays();
@@ -417,7 +510,11 @@ function edDropTool() {
   if (edAt) edStroke(0, 0, null); // a stroke under way ends as if the pointer were lifted
   edBrush = null;
   edPlace = null;
+  edPaintOf = -1;
+  edMoveFrom = -1;
+  edMoveDraw(-1);
   edWay = null;
+  edRow = null;
   edFrom = -1;
   $('edPlaceMsg').hidden = true;
   edHoldBrush();
@@ -438,15 +535,19 @@ const edState = () => ({
   cover: new Map(edit.cover),
   deposit: new Map(edit.deposit),
   landmark: new Map(edit.landmark),
+  cliff: new Map(edit.cliff),
   places: structuredClone(edit.places),
+  scenario: edit.scenario,
 });
 const edSameMap = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
 const edSameState = (a, b) =>
   (a.p === b.p || edSameLand(a.p, b.p)) &&
   edSameMap(a.cover, b.cover) &&
   edSameMap(a.deposit, b.deposit) &&
+  edSameMap(a.cliff, b.cliff) &&
   edSameMap(a.landmark, b.landmark) &&
-  JSON.stringify(a.places) === JSON.stringify(b.places);
+  JSON.stringify(a.places) === JSON.stringify(b.places) &&
+  a.scenario === b.scenario;
 function edBegin() {
   if (edit) edBefore = edState();
 }
@@ -480,12 +581,16 @@ function edStep(back) {
   edBefore = null;
   edit.armed = false;
   $('edGo').textContent = 'Regenerate';
-  const tiles = new Set([...edit.cover.keys(), ...s.cover.keys(), ...edit.landmark.keys(), ...s.landmark.keys()]),
+  const sides = [...edit.cliff.keys(), ...s.cliff.keys()].flatMap((k) => [(k / 6) | 0, wd.nb[k]]),
+    marks = [...edit.landmark.keys(), ...s.landmark.keys()],
+    tiles = new Set([...edit.cover.keys(), ...s.cover.keys(), ...sides, ...marks]),
     deposits = edit.deposit.size + s.deposit.size > 0;
   edit.cover = new Map(s.cover);
   edit.deposit = new Map(s.deposit);
+  edit.cliff = new Map(s.cliff);
   edit.landmark = new Map(s.landmark);
   edit.places = structuredClone(s.places);
+  edit.scenario = s.scenario;
   if (!edSameLand(s.p, edit.p)) {
     edFill(s.p);
     edRaise(s.p);
@@ -496,6 +601,7 @@ function edStep(back) {
   dropPaint(wd);
   edApply(wd);
   edit.kept = VB['gen/cover'].keep(wd);
+  edWalk(wd);
   for (const t of tiles) edStale.add(t);
   if (deposits) {
     groundFor = null;
@@ -509,9 +615,10 @@ function edStep(back) {
   });
 }
 // ---- erosion ----
-// The Terrain tool's Erosion: a press lays one more pass of running water (gen/climate erode) or of the seed's wind (windErode) on the
-// relief, and the land is raised again from it, with what is painted and placed laid on it as it is after a game. The passes are of the
-// land's parameters (edit.p water, wind): Play raises the same, and Regenerate begins again with none.
+// The Terrain tool's Erosion: a press lays one more pass of running water (gen/climate erode), of the seed's wind (windErode) or of
+// the rivers carrying ground down and laying it in lakes and at their mouths (riverErode) on the relief, and the land is raised again
+// from it, with what is painted and placed laid on it as it is after a game. The passes are of the land's parameters (edit.p water,
+// wind, river): Play raises the same, and Regenerate begins again with none.
 function edErode(kind) {
   if (!edit || !edit.wd || edit.busy || !edit.p) return;
   if (edAt) edStroke(0, 0, null);
@@ -521,13 +628,15 @@ function edErode(kind) {
 function edErosionEcho() {
   const p = edit && edit.p,
     n = (k) => `${k} ${k === 1 ? 'pass' : 'passes'}`,
-    wa = (p && p.water) || 0,
-    wi = (p && p.wind) || 0;
-  $('edErosion').textContent =
-    wa + wi
-      ? [wa ? `Water: ${n(wa)}` : '', wi ? `Wind: ${n(wi)}` : ''].filter(Boolean).join(', ') + '.'
-      : 'Each press wears the land once more, and raises it again with what you painted and placed.';
-  for (const id of ['edWater', 'edWind']) $(id).toggleAttribute('disabled', !edit || edit.busy || !edit.wd);
+    done = [
+      ['Water', (p && p.water) || 0],
+      ['Wind', (p && p.wind) || 0],
+      ['River', (p && p.river) || 0],
+    ].filter(([, k]) => k);
+  $('edErosion').textContent = done.length
+    ? done.map(([name, k]) => `${name}: ${n(k)}`).join(', ') + '.'
+    : 'Each press wears the land once more, and raises it again with what you painted and placed.';
+  for (const id of ['edWater', 'edWind', 'edRiver']) $(id).toggleAttribute('disabled', !edit || edit.busy || !edit.wd);
 }
 // ---- the terrain brush ----
 // A brush lays a ground cover or a deposit on the land tiles under it, as the pointer is dragged over the map (page/input, mapBrush);
@@ -537,13 +646,11 @@ const Marks = VB['world/landmarks'],
   ED_MARK_ICON = { oak: 'tree', boulder: 'granite', seal: 'seal', spring: 'water' }; // as the tile panel shows them (page/ui2place)
 let edBrush = null,
   edAt = null,
-  edStruck = 0; // the brush held ({cover}, {deposit} or {landmark}); a stroke's last point on the map; tiles it changed
+  edStruck = 0; // the brush held ({cover}, {deposit}, {cliff} or {landmark}); a stroke's last point on the map; tiles it changed
 const edFar = new Set(); // tiles a stroke recoloured while the overview was out of sight: its chunks are painted when the stroke ends
 function edBrushList() {
   const on = (b) =>
-    String(
-      !!edBrush && !!b && edBrush.cover === b.cover && edBrush.deposit === b.deposit && edBrush.landmark === b.landmark,
-    );
+    String(!!edBrush && !!b && ['cover', 'deposit', 'cliff', 'landmark'].every((k) => edBrush[k] === b[k]));
   // the grid shows icons and swatches; a brush's name is its label and tooltip, and the chosen one's name stands in the head
   let chosen = 'Look around';
   const btn = (attr, swatch, name, b, cls = '') => {
@@ -580,6 +687,9 @@ function edBrushList() {
           )
         : '',
     ).join('') +
+    `<h4>${ICON.cliff}Cliffs</h4>` +
+    btn('data-cliff="1"', ICON.cliff, 'Cliff', { cliff: 1 }) +
+    btn('data-cliff="0"', ICON.trash, 'No cliff', { cliff: 0 }) +
     `<h4>${goodIcon('tree')}Landmarks</h4>` +
     btn('data-landmark="0"', ICON.trash, 'No landmark', { landmark: 0 }) +
     Marks.LANDMARKS.map((m, k) =>
@@ -587,17 +697,21 @@ function edBrushList() {
     ).join('');
   $('edBrushNote').textContent = !edBrush
     ? 'Drag the map to move it. Choose a brush to paint.'
-    : edBrush.cover !== undefined
-      ? 'Drag over the land to lay this cover. Two fingers, the wheel and the arrow keys still move the map.'
-      : edBrush.landmark !== undefined
-        ? edBrush.landmark
-          ? 'Tap a land tile to raise this landmark there, one tile at a time.'
-          : 'Tap a landmark to take it away.'
-        : edBrush.deposit && Strata.DEPOSITS[edBrush.deposit].hidden
-          ? 'A hidden ore: a village must find it before it can be dug.'
-          : edBrush.deposit
-            ? 'Drag over the land to lay this deposit.'
-            : 'Drag over the land to take its deposits away.';
+    : edBrush.landmark !== undefined
+      ? edBrush.landmark
+        ? 'Tap a land tile to raise this landmark there, one tile at a time.'
+        : 'Tap a landmark to take it away.'
+      : edBrush.cliff !== undefined
+        ? edBrush.cliff
+          ? 'Drag along the edges of the tiles. Tap a cliff to swap its high and low side.'
+          : 'Drag over cliffs to take them away.'
+        : edBrush.cover !== undefined
+          ? 'Drag over the land to lay this cover. Two fingers, the wheel and the arrow keys still move the map.'
+          : edBrush.deposit && Strata.DEPOSITS[edBrush.deposit].hidden
+            ? 'A hidden ore: a village must find it before it can be dug.'
+            : edBrush.deposit
+              ? 'Drag over the land to lay this deposit.'
+              : 'Drag over the land to take its deposits away.';
   $('edBrushName').textContent = chosen;
   const r = Number($('edBrushSize').value);
   $('edBrushOut').textContent = r ? `${2 * r + 1} tiles` : '1 tile';
@@ -627,7 +741,7 @@ for (const h of document.querySelectorAll('#editor .ed-head'))
 function edHoldBrush() {
   const held = editorOpen() && edTool === 'terrain' && edBrush ? edBrush : null,
     ground = !!held && held.deposit !== undefined;
-  const placing = editorOpen() && edTool === 'settle' && edManual() && edPlace;
+  const placing = editorOpen() && edTool === 'settle' && edPlace && edPlace !== 'scenario';
   mapBrush = held ? edStroke : placing ? edPlaceAt : null;
   if (!placing) edGhostDrop(); // a ghost stands only while its place tool is held
   document.body.classList.toggle('brushing', !!held || !!placing);
@@ -640,15 +754,65 @@ function edHoldBrush() {
   }
   edBrushList();
 }
+// ---- what a tile is, unfolded above it (Kim, 20 Dec 2026: "make selected tiles in the editor show a tile info unfold") ----
+// A tap on the map with no tool held opens the tile's panel above its hex, in the look of a tile's panel in play (page/ui2place
+// placeMarks): the kind of land for its title, and the land, climate, stone, wood and wild food sections (placeList), with no acts.
+// It is put away by the next tap, by a tool taken up, and when the world on the stage changes.
+let edInfo = -1, // the tile whose panel is open, or -1
+  edInfoMemo = { key: '', w: null, html: '' };
+function edInfoMarks() {
+  if (edInfo >= 0 && (!edLensOn() || mapBrush || edInfo >= w.N)) {
+    edInfo = -1;
+    selectionPinned = false;
+  }
+  const pins = edWarnPins(); // the rules a placement bent, marked on their tiles (page/editplace)
+  if (edInfo < 0) return pins;
+  const i = edInfo,
+    key = `${i},${edUndos.length},${edRedos.length},${edit.p ? edit.p.seed : ''}`;
+  if (edInfoMemo.key !== key || edInfoMemo.w !== w) {
+    const title = VB['world/biomes'].BIOMES[w.biome[i]].name + (w.river && w.river[i] > 0 ? ' (river)' : '');
+    const f = edFarmOn(i); // a house: its name and its household (page/editplace edHouseBody), as the household's panel in play
+    edInfoMemo = {
+      key,
+      w,
+      html: panelHTML({
+        title: f ? f.name : title,
+        body: edWarnBody(i) + (f ? edHouseBody(i) : placeList(i, null)),
+        words: '',
+      }),
+    };
+  }
+  const ring = edActRing(i); // what is placed there, and what can be done with it (page/editplace)
+  return [
+    ...pins.filter((p) => p.tile !== i),
+    {
+      id: `edinfo-${i}`,
+      tile: i,
+      cls: 'u2-anch place edinfo',
+      anchor: { over: null, down: false },
+      html: edInfoMemo.html,
+    },
+    ...(ring ? [{ id: `edring-${i}`, tile: i, cls: 'u2-ring', html: ring }] : []),
+  ];
+}
 function edPaintedEcho() {
   const c = edit ? edit.cover.size : 0,
     d = edit ? edit.deposit.size : 0,
     m = edit ? edit.landmark.size : 0,
-    n = (k) => `${k.toLocaleString('en')} ${k === 1 ? 'tile' : 'tiles'}`,
-    said = [c ? `ground cover on ${n(c)}` : '', d ? `deposits on ${n(d)}` : '', m ? `landmarks on ${n(m)}` : ''];
-  const text = said.filter(Boolean).join(', ');
-  $('edPainted').textContent = text ? text[0].toUpperCase() + text.slice(1) + '.' : 'Nothing yet.';
-  $('edUnpaint').disabled = !(c + d + m) || !edit || edit.busy;
+    f = edit ? edit.cliff.size : 0,
+    n = (k) => `${k.toLocaleString('en')} ${k === 1 ? 'tile' : 'tiles'}`;
+  $('edPainted').textContent =
+    [
+      c ? `ground cover on ${n(c)}` : '',
+      d ? `deposits on ${n(d)}` : '',
+      m ? `landmarks on ${n(m)}` : '',
+      f ? `cliffs changed on ${f.toLocaleString('en')} ${f === 1 ? 'side' : 'sides'}` : '',
+    ]
+      .filter(Boolean)
+      .join(', ')
+      .replace(/^./, (a) => a.toUpperCase())
+      .replace(/$/, c + d + m + f ? '.' : '') || 'Nothing yet.';
+  $('edUnpaint').disabled = !(c + d + m + f) || !edit || edit.busy;
 }
 // One tile under the brush: true if it changed. What is painted is kept in the order painted, the last word on a tile last.
 function edPaint(t) {
@@ -663,7 +827,7 @@ function edPaint(t) {
     if (!Marks.setLandmark(wd, t, b.landmark)) return false;
     edit.landmark.delete(t);
     edit.landmark.set(t, b.landmark);
-    edWarmth(wd);
+    edWarmth(wd, [t]);
   } else {
     if (wd.deposit[t] === b.deposit || !Geo.setDeposit(wd, t, b.deposit)) return false;
     edit.deposit.delete(t);
@@ -677,10 +841,12 @@ function edStroke(sx, sy, first) {
   if (!edit || !edit.wd || edit.busy || w !== edit.wd || !edBrush) return;
   const wd = edit.wd;
   if (first === null) {
+    if (edBrush.cliff !== undefined) edStrokeDone(edCliffEnd());
     const had = edit.places.length; // what is placed stands again, on the land as it is now; a place left with no room is gone
     if (edStruck) {
       if (edBrush.deposit !== undefined) Geo.reveins(wd);
       edit.kept = VB['gen/cover'].keep(wd); // the land as painted, still with no run on it
+      edWalk(wd);
       repaintTiles([], edFar);
       edFacts();
       edPaintedEcho();
@@ -690,7 +856,7 @@ function edStroke(sx, sy, first) {
     edAt = null;
     edStruck = 0;
     edFar.clear();
-    if (struck && edManual() && had) {
+    if (struck && (had || edit.scenario)) {
       edRelay().then(() => {
         if (edit && edit.places.length < had)
           $('edBrushNote').textContent = 'What was placed there no longer had room, and was taken away.';
@@ -704,6 +870,11 @@ function edStroke(sx, sy, first) {
   const [x, y] = toWorld(sx, sy),
     from = first || !edAt ? [x, y] : edAt,
     steps = Math.max(1, Math.ceil(Math.hypot(x - from[0], y - from[1]) / wd.HW));
+  if (edBrush.cliff !== undefined) {
+    edAt = [x, y];
+    edStrokeDone(edCliffStroke(x, y, first, from));
+    return;
+  }
   const r = edBrush.landmark !== undefined ? 0 : Number($('edBrushSize').value), // a landmark stands on one tile
     seen = new Set(),
     done = [];
@@ -727,6 +898,10 @@ function edStroke(sx, sy, first) {
   }
   for (const t of seen) if (edPaint(t)) done.push(t);
   edAt = [x, y];
+  edStrokeDone(done);
+}
+// The tiles a point of the stroke changed: counted, and painted again.
+function edStrokeDone(done) {
   if (!done.length) return;
   edStruck += done.length;
   edit.armed = false;
@@ -741,22 +916,35 @@ function edStroke(sx, sy, first) {
     for (const t of done) edFar.add(t);
   }
 }
+// The walk to fresh water (sim/water layWalk), laid anew on the editor's world wd: the Water overlay and the tile card read it. A game lays
+// it once as it begins; the editor has no run, and its land changes under the brush, so it is laid each time the land is kept (raised,
+// painted, or a step undone), before anything placed is laid on it, and the overlay drawn again.
+function edWalk(wd) {
+  wd.freshWalk = null;
+  Sim.landing.lay(wd);
+  if (w === wd) resetWater();
+}
 // What was painted, laid on that land raised anew: in the editor after a game dropped its world, and under a game begun with Play.
 function edApply(wd) {
   for (const [t, b] of edit.cover) VB['gen/cover'].set(wd, t, b);
   for (const [t, d] of edit.deposit) Geo.setDeposit(wd, t, d);
   if (edit.deposit.size) Geo.reveins(wd);
+  for (const [k, v] of edit.cliff) HandCliffs.set(wd, k, v);
   for (const [t, k] of edit.landmark) Marks.setLandmark(wd, t, k);
-  if (edit.landmark.size) edWarmth(wd);
+  edWarmth(wd, [...edit.landmark.keys()]);
 }
-// The normal of the world being edited laid afresh (world/climate tiles) with the warmth of its never-freezing springs, as they stand
-// now (world/landmarks springWarmth): a spring painted or taken away warms or cools the tiles round it.
-function edWarmth(wd) {
-  const n = VB['world/climate'].tiles(wd);
-  wd.tJan.set(n.tJan);
-  wd.tJul.set(n.tJul);
-  wd.gdd.set(n.gdd);
-  Marks.springWarmth(wd);
+// The normal of the world being edited laid afresh round the tiles whose landmark changed (world/landmarks layNormal): a never-freezing
+// spring painted or taken away warms or cools the tiles round it.
+function edWarmth(wd, spots) {
+  if (spots.length) {
+    Marks.layNormal(wd, spots);
+    const woods = VB['gen/cover'].rewood(wd);
+    if (woods.length) {
+      recolour(wd, woods);
+      for (const t of woods) edStale.add(t);
+    }
+  }
+  resetWarmth(); // the Warmth overlay (page/terrainmaps)
 }
 // A game raised or loaded drops the editor's world, which is heavy, and keeps what it was raised from: the next visit raises it again.
 function dropEditor() {
@@ -801,16 +989,23 @@ $('edReset').addEventListener('click', () => {
     air: ED.air,
     stab: ED.stab,
     height: ED.height,
+    mount: ED.mount,
+    up: ED.up,
+    layout: ED.layout,
+    layDir: ED.layDir,
+    steep: ED.steep,
+    cliffs: ED.cliffs,
+    downs: ED.downs,
     shape: ED.shape,
     windFrom: ED.windFrom,
     lat: ED.lat,
   });
-  edSetWeek(ED.start);
 });
 $('edPlay').addEventListener('click', () => edPlay());
 $('edUndo').addEventListener('click', () => edStep(true));
 $('edWater').addEventListener('click', () => edErode('water'));
 $('edWind').addEventListener('click', () => edErode('wind'));
+$('edRiver').addEventListener('click', () => edErode('river'));
 $('edRedo').addEventListener('click', () => edStep(false));
 $('landEdBack').addEventListener('click', () => openEditor());
 $('edTools').addEventListener('click', (e) => {
@@ -832,7 +1027,9 @@ $('edBrushes').addEventListener('click', (e) => {
           }
         : b.dataset.landmark !== undefined
           ? { landmark: Number(b.dataset.landmark) }
-          : null;
+          : b.dataset.cliff !== undefined
+            ? { cliff: Number(b.dataset.cliff) }
+            : null;
   edFold = !!edBrush;
   edHoldBrush();
 });
@@ -850,6 +1047,7 @@ $('edUnpaint').addEventListener('click', () => {
     edit.cover.clear();
     edit.deposit.clear();
     edit.landmark.clear();
+    edit.cliff.clear();
     edRaise(edit.p);
   }
 });

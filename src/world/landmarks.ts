@@ -1,10 +1,10 @@
 // @sys world/landmarks [kernel]: natural landmarks (Kim, 19 Dec 2026): the codes and names of what may stand on a tile as a landmark
 // (w.landmark), and each one's name, worked out from the world's seed and its tile, so that a map and its editor agree without keeping it
 // design.md section 17, Natural landmarks: only a few to an archipelago, from the generator, the editor and (later) play; each a bonus to
-// plan around, mild and a trade-off; taking one away a large project. gen/landmarks lays them; their rules are a later step.
+// plan around, mild and a trade-off; taking one away a large project. gen/landmarks lays them; what each gives is BONUS below.
 import type { World } from '../types.ts';
 import { COVER } from '../gen/biomes.ts';
-import { growDegrees } from './climate.ts';
+import { growDegrees, tiles, forgetNormal } from './climate.ts';
 
 // @state w.landmark: Uint8Array per tile; the landmark standing there, a LANDMARK code (0 none); laid by gen/landmarks and the editor's
 //   Landmark tool (setLandmark), kept by a save
@@ -66,7 +66,7 @@ function setLandmark(
   if (k === LANDMARK.OAK && w.gdd && w.gdd[i] < COVER.oakGdd) return false;
   if (k === LANDMARK.SEAL && w.nb && !w.nb.slice(i * 6, i * 6 + 6).some((j) => j >= 0 && w.water[j])) return false;
   w.landmark[i] = k;
-  listed.delete(w.landmark);
+  relist(w);
   return true;
 }
 // The tiles that hold a landmark, in tile order.
@@ -86,8 +86,9 @@ function landmarks(w: Pick<World, 'landmark'>) {
 // skerry: a fishing trip to water within `fishRing` steps of it brings home `fish` times as much (seal meat and blubber with the catch,
 // where the herring the seals follow run), and a house with such a bank in reach fishes there first (sim/fish). A never-freezing spring
 // (Kim, 19 Dec 2026: a few tiles snow free all year, by the temperature work's degree-days): the tiles within `springRing` steps of it
-// have a January mean of at least `springJan` °C (w.tJan, and w.gdd from it), so no snow lies there, the thaw comes early and the frost
-// late (sim/climate, sim/weather read the tile's curve); the spring's own tile is never a field. Sowing stays in its season's window
+// have a January mean of at least `springJan` °C (w.tJan, and w.gdd from it), so no snow lies there even in the hardest winter
+// (sim/climate CLIMATE.swing and its days' spread), and the growing season is longer (sim/climate, sim/weather read the tile's
+// curve); the spring's own tile is never a field. Sowing stays in its season's window
 // (year-round windows would be new winter rules: Kim's call).
 const BONUS = {
   forage: 1.5,
@@ -99,26 +100,32 @@ const BONUS = {
   stone: 1.5,
   fish: 1.5,
   fishRing: 3,
-  springJan: 3,
+  springJan: 4.5,
   springRing: 1,
 };
-// Whether a landmark of kind k stands on tile i or within r hex steps of it.
-// (the few landmark tiles kept per w.landmark array, listed again when setLandmark changes one; hex steps on the grid)
+// The few landmark tiles kept per w.landmark array, listed again when setLandmark changes one.
 const listed = new WeakMap<Uint8Array, number[]>();
+// The landmarks listed anew: whoever writes w.landmark other than by setLandmark calls it (sim/saves load, gen/cover restore).
+const relist = (w: Pick<World, 'landmark'>) => {
+  if (w.landmark) listed.delete(w.landmark);
+};
+// Hex steps on a grid C columns wide from tile i, at [aq, ay] by axial column and row, to tile t. Allocates nothing.
+function stepsFrom(C: number, aq: number, ay: number, t: number) {
+  const by = (t / C) | 0,
+    dq = aq - ((t % C) - ((by - (by & 1)) >> 1)),
+    dr = ay - by;
+  return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
+}
+const axialOf = (C: number, i: number) => (i % C) - ((((i / C) | 0) - (((i / C) | 0) & 1)) >> 1);
+// Whether a landmark of kind k stands on tile i or within r hex steps of it.
 function near(w: Pick<World, 'landmark' | 'COLS'>, i: number, k: number, r: number) {
   if (!w.landmark || i < 0) return false;
   let tiles = listed.get(w.landmark);
   if (!tiles) listed.set(w.landmark, (tiles = landmarks(w)));
   const C = w.COLS,
     ay = (i / C) | 0,
-    aq = (i % C) - ((ay - (ay & 1)) >> 1);
-  for (const t of tiles) {
-    if (w.landmark[t] !== k) continue;
-    const by = (t / C) | 0,
-      dq = aq - ((t % C) - ((by - (by & 1)) >> 1)),
-      dr = ay - by;
-    if ((Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2 <= r) return true;
-  }
+    aq = axialOf(C, i);
+  for (const t of tiles) if (w.landmark[t] === k && stepsFrom(C, aq, ay, t) <= r) return true;
   return false;
 }
 // A gathering trip's take on tile i, as a share of an ordinary one: BONUS.forage by a giant oak, else 1.
@@ -142,6 +149,51 @@ function springWarmth(w: Pick<World, 'landmark' | 'COLS' | 'N' | 'tJan' | 'tJul'
       w.gdd[i] = growDegrees(w.tJan[i], w.tJul[i]);
     }
 }
+// The normal laid afresh (world/climate tiles) within a spring's reach of each tile of `spots`, whose landmark has changed, with the warmth
+// of the springs as they stand now, and what was worked out from the old one forgotten: after a landmark is painted or taken away
+// (page/editor), or a save's are put back (sim/saves).
+function layNormal(w: World, spots: number[]) {
+  const n = tiles(w),
+    C = w.COLS;
+  for (let i = 0; i < w.N; i++) {
+    const aq = axialOf(C, i),
+      ay = (i / C) | 0;
+    if (w.water[i] || !spots.some((t) => stepsFrom(C, aq, ay, t) <= BONUS.springRing)) continue;
+    w.tJan[i] = n.tJan[i];
+    w.tJul[i] = n.tJul[i];
+    w.gdd[i] = n.gdd[i];
+  }
+  springWarmth(w);
+  forgetNormal(w);
+}
+// The bonuses that reach tile i, for its panel: of each landmark whose effect lies there (all of a landmark's on its own tile), its tile and
+// kind, the effect's name, how much, and a line saying what it does.
+function effects(w: World, i: number) {
+  const x = (n: number) => `×${n}`,
+    B = BONUS,
+    out: { tile: number; kind: number; name: string; much: string; say: string }[] = [];
+  const all: [number, number, string, string, string][] = [
+    [LANDMARK.OAK, B.forageRing, 'Foraging', x(B.forage), 'Food gathered on these tiles, against ordinary woods'],
+    [LANDMARK.OAK, B.talkRing, 'Talks', x(B.talk), 'How fast people who talk here grow close'],
+    [LANDMARK.BOULDER, B.cairnRing, 'Border cairn', 'lasts', 'A cairn set here marks the border for good'],
+    [
+      LANDMARK.BOULDER,
+      0,
+      'Rune stone',
+      x(B.stone),
+      `An heir on a farm within ${B.stoneReach} steps can carve the memorial stone here: no stone to fetch, and more standing`,
+    ],
+    [LANDMARK.SEAL, B.fishRing, 'Fishing', x(B.fish), 'The catch in the water here, against ordinary water'],
+    [LANDMARK.SPRING, B.springRing, 'Winter', 'no snow', 'The ground stays warm: no snow, and a longer growing season'],
+  ];
+  for (const tile of landmarks(w))
+    for (const [kind, r, name, much, say] of all) {
+      if (w.landmark[tile] !== kind || stepsFrom(w.COLS, axialOf(w.COLS, i), (i / w.COLS) | 0, tile) > r) continue;
+      if (tile !== i && kind === LANDMARK.SEAL && !w.water[i]) continue; // the catch is the water's
+      out.push({ tile, kind, name, much, say });
+    }
+  return out;
+}
 // Whether a cairn on tile i stands for good: an erratic boulder within BONUS.cairnRing steps marks the border.
 const lastingCairn = (w: Pick<World, 'landmark' | 'COLS'>, i: number) => near(w, i, LANDMARK.BOULDER, BONUS.cairnRing);
 
@@ -158,5 +210,8 @@ export {
   forageBonus,
   fishBonus,
   springWarmth,
+  layNormal,
+  relist,
+  effects,
   talkBonus,
 };

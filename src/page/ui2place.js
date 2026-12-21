@@ -545,15 +545,31 @@ const PLACE_GRAZE = ['light', 'kept open', 'thinning', 'crowded', 'overgrazed'];
 function placeList(i, v = null) {
   return placeMark(i) + placeLand(i) + placeClimate(i) + placeStone(i, v) + placeWild(i); // wood, then wild food
 }
-// The natural landmark on tile i (world/landmarks; Kim, 19 Dec 2026), first: its kind's icon and name, and its own name.
+// The natural landmark on tile i (world/landmarks; Kim, 19 Dec 2026), first: its kind's icon and name, and its own name,
+// then what it gives (world/landmarks effects); on a tile near one too, where its effect reaches.
 const MARK_ICON = { oak: 'tree', boulder: 'granite', seal: 'seal', spring: 'water' };
+const EFFECT_ICON = {
+  Foraging: () => ICON.wildfood,
+  Talks: () => goodIcon('friend'),
+  'Border cairn': () => goodIcon('stone'),
+  'Rune stone': () => goodIcon('memorial'),
+  Fishing: () => goodIcon('fish'),
+  Winter: () => seasonIcon(3),
+};
 function placeMark(i) {
   const L = VB['world/landmarks'],
-    k = w.landmark ? w.landmark[i] : 0;
-  if (!k) return '';
-  const kind = L.LANDMARKS[k],
-    icon = goodIcon(MARK_ICON[kind.key] || 'stone');
-  return placeSeg('mark', icon, 'Landmark', placeRow(icon, kind.name, esc(L.nameOf(w, i)), kind.say));
+    here = L.kindAt(w, i),
+    gives = L.effects(w, i);
+  if (!here && !gives.length) return '';
+  const icon = (k) => goodIcon(MARK_ICON[L.LANDMARKS[k].key] || 'stone'),
+    head = (t, k) => placeRow(icon(k), L.LANDMARKS[k].name, esc(L.nameOf(w, t)), L.LANDMARKS[k].say);
+  let rows = here ? head(i, here) : '',
+    of = here ? i : -1;
+  for (const e of gives) {
+    if (e.tile !== of) rows += head((of = e.tile), e.kind);
+    rows += placeRow(EFFECT_ICON[e.name](), e.name, e.much, e.say);
+  }
+  return placeSeg('mark', icon(here || gives[0].kind), 'Landmark', rows);
 }
 // The tile's climate (Kim, 17 Dec 2026), as the overlays read it (page/edmaps): its height above the sea in metres (land only), the
 // climate's normal temperature as "<degrees> <winter icon> / <degrees> <summer icon>" (Kim, 17 Dec), as on the Temperature overlay's
@@ -562,6 +578,7 @@ function placeClimate(i) {
   let rows = '';
   if (!w.water[i])
     rows += placeRow(goodIcon('mountain'), 'Height', `${Math.round(tileMetres(w, i))} m`, 'Height above the sea');
+  else rows += placeRow(goodIcon('mountain'), 'Depth', `${Math.round(tileDepth(w, i))} m`, 'Depth of the water');
   const [jan, jul] = tileTemps(w, i),
     deg = (t) => `${Math.round(t)}`.replace('-', '\u2212') + '\u00a0°C';
   rows += placeRow(
@@ -577,14 +594,22 @@ function placeClimate(i) {
       `${Math.round(w.gdd[i] / 10) * 10}\u00a0°C·d`,
       'Growing degree-days a year: the degrees above 5 °C, summed over the year',
     );
+  // the rain the wind leaves here (w.rain, mm a year), as the Rain overlay's label: to the nearest 10 mm
+  if (w.rain && !w.water[i])
+    rows += placeRow(goodIcon('rain'), 'Rain', `${Math.round(w.rain[i] / 10) * 10}\u00a0mm`, 'Rain a year, in mm');
   const wind = tileWind(w, i);
   if (wind !== null)
     rows += placeRow(ICON.wind, 'Wind', `${wind.toFixed(1)}\u00a0m/s`, 'Mean prevailing wind near the ground');
   return placeSeg('climate', ICON.temp, 'Climate', rows);
 }
+// world/terrain SOIL's codes in words (0: water)
+const SOIL_NAMES = ['', 'Till', 'Stony till', 'Sand', 'Peat', 'Bare rock', 'Leached soil'];
 function placeLand(i) {
   const C = VB['sim/crops'];
   let rows = '';
+  // the soil the land lies on (w.soil, world/terrain SOIL; Kim, 20 Dec 2026), on every land tile
+  const soil = w.soil && !w.water[i] ? SOIL_NAMES[w.soil[i]] : '';
+  if (soil) rows += placeRow(goodIcon('soil'), 'Soil', soil);
   if (C.farmable(w, i)) rows += placeRow(actIcon('sow'), 'Fertility', fertilityNumber(C.fertility(w, i)));
   const walk = w.freshWalk ? w.freshWalk[i] : Infinity;
   if (walk < VB['sim/water'].WATER.search)
@@ -593,6 +618,11 @@ function placeLand(i) {
       'Water',
       walk < 1 / 12 ? 'here' : `${Math.max(5, Math.round((walk * 60) / 5) * 5)} min`,
     );
+  // a well dug here, by its band as the Water overlay marks it (page/water: never the metres), where no river runs through
+  if (w.waterDepth && !w.water[i] && !w.river[i]) {
+    const k = Water.band(w.waterDepth[i]);
+    rows += placeRow(actIcon('water'), 'Well', Water.BANDS[k].name, 'How deep a well here would have to go');
+  }
   if (w.graze && w.graze[i] > 0 && st) {
     const g = VB['sim/grazing'].grazeOf(st, i),
       bands = grazingBands();
@@ -647,9 +677,10 @@ function placeStone(i, v) {
     );
   }
   const d = w.deposit ? w.deposit[i] : 0;
-  if (d && (v == null ? Sim.depositKnown(st, i) : Sim.knowsDeposit(st, v, i))) {
+  // with no run (the editor, page/editor edInfoMarks) every deposit is seen, as the Ground overlay shows them, with all its loads
+  if (d && (!st || (v == null ? Sim.depositKnown(st, i) : Sim.knowsDeposit(st, v, i)))) {
     const D = G.DEPOSITS[d],
-      n = Sim.depositLeftNow(st, i);
+      n = st ? Sim.depositLeftNow(st, i) : w.depositLeft ? w.depositLeft[i] : 0;
     rows += placeRow(
       goodIcon(DEPOSIT_ICON[D.key] || 'ore'),
       D.name,
@@ -661,7 +692,7 @@ function placeStone(i, v) {
 }
 // The wood and the wild food of tile i, a section each: the trees standing as the timber left in them (Kim, 15 Dec: a tree icon, the pieces of
 // timber left, the timber icon the unit; a tree felled is ECON.woodPerTrip of it, sim/fieldplans woodOn), the forage of a wood or
-// heath and the fish of a water as the rations still to be had, and the deer of its region.
+// heath and the fish of a water as the rations still to be had (full stocks with no run), and the deer of its region (none with no run).
 function placeWild(i) {
   const unit = (n, icon) => `${n}<span class="u2-amakes">${icon}</span>`,
     meals = (n) => unit(n, goodIcon('meals'));
@@ -680,25 +711,26 @@ function placeWild(i) {
   rows = '';
   const Fo = VB['sim/forage'],
     Fi = VB['sim/fish'];
-  if (w.forage && Fo.wild(w, i))
+  const more = VB['world/landmarks'].forageBonus(w, i); // more by a giant oak, whose own tile is gathering ground too
+  if (w.forage && (Fo.wild(w, i) || VB['world/landmarks'].kindAt(w, i) === VB['world/landmarks'].LANDMARK.OAK))
     rows += placeRow(
       ICON.wildfood,
       'Forage',
-      meals(rationsLeft(Fo.stock(st, i), Fo.FORAGE)),
+      meals(Math.round(more * rationsLeft(st ? Fo.stock(st, i) : 1, Fo.FORAGE))),
       'Rations of berries, mushrooms and nuts left this year',
     );
   if (w.fish && Fi.isWater(w, i))
     rows += placeRow(
       goodIcon('fish'),
       'Fish',
-      Fi.runsDown(w, i) ? meals(rationsLeft(Fi.stock(st, i), VB['sim/rules'].FISH)) : '∞',
+      Fi.runsDown(w, i) ? meals(rationsLeft(st ? Fi.stock(st, i) : 1, VB['sim/rules'].FISH)) : '∞',
       'Rations of fish to catch now; the stock grows back',
     );
   // the roe deer of the tile's region (sim/deer: counted a region, not a tile; Kim, 14 Dec 2026: option A), on a forest edge where
   // they are hunted: how many, and the meat a hunting trip brings on average (a kill's chance times its meat; none below the least)
   const De = VB['sim/deer'],
     DR = VB['sim/rules'].DEER;
-  if (st.deer && De.edgeTile(w, i)) {
+  if (st && st.deer && De.edgeTile(w, i)) {
     const r = w.region[i],
       n = De.stock(st, r),
       per = n < DR.hunt.least ? 0 : DR.hunt.chance * De.density(st, r) * DR.hunt.meat;

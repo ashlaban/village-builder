@@ -15,11 +15,11 @@ st.naturalDeaths = false;
 let read = 0;
 for (let d = 0; d < 30; d++) {
   Sim.advance(st, Sim.DAY);
+  const before = sha(canon(kept(st))); // the day's state, before every household's worth is read: any write by any of them shows below
   for (const hh of st.households) {
     if (hh.dissolved) continue;
     const f = st.farmsteads[hh.farmstead],
-      c = Sim.cal(st.t),
-      before = sha(canon(kept(st)));
+      c = Sim.cal(st.t);
     for (const k of ['cook', 'wood']) {
       const j = { kind: k, farm: f },
         w = KINDS[k].worth(st, j, c);
@@ -27,9 +27,9 @@ for (let d = 0; d < 30; d++) {
       // one value: the kind declares its worth alone, and sim/fit reads its urgency from it (VALUE.scale × perHour)
       assert.strictEqual(KINDS[k].urgency, undefined, `${k}: no urgency of its own`);
     }
-    assert.strictEqual(sha(canon(kept(st))), before, 'read only');
     read++;
   }
+  assert.strictEqual(sha(canon(kept(st))), before, 'read only');
 }
 assert.ok(read > 0, 'some household read');
 // scarcity: 10 rations are worth more days to a household whose stores are emptied

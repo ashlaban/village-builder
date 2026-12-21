@@ -1,6 +1,6 @@
 // @suite integration
 // A cart whose carrier dies on the road (VB-649) stands where he fell, with its load and the team that drew it, until a hand of its
-// household has fetched it home; one nobody fetches is lost at the autumn frost, and named.
+// household has fetched it home; one nobody fetches stands on (Kim, 20 Dec 2026: no longer lost at the frost).
 const assert = require('assert');
 const VB = require('../src/load.js'),
   G = VB.gen,
@@ -8,18 +8,16 @@ const VB = require('../src/load.js'),
   A = VB['sim/agents'],
   J = VB['sim/jobs'],
   { KINDS } = VB['sim/kinds'];
+const { generated } = require('./lib/worlds.js');
 const Lying = VB['sim/lying'],
   Carts = VB['sim/carts'],
   { checkState } = require('./lib/invariants.js');
-// a fresh world for each part: a run writes its world (a deposit dug, VB-359), and the parts begin at the seeding; seed 2 (1 until the one drainage's joined channels, 19 Dec 2026; 7 until the cover
+// a fresh world for each part: a run writes its world (a deposit dug, VB-359), and the parts begin at the seeding, seeded at 1 on the land of seed 3 (2 until the seed's wind blew from the south-west to west (21 Dec 2026); 2 until marsh stood at any height, 20 Dec 2026; 1 until the one drainage's joined channels, 19 Dec 2026; 7 until the cover
 // went by slope, 17 Dec 2026)
 const world = () => {
-  const it = G.generate(2, { cols: 120, rows: 85 });
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(3, { cols: 120, rows: 85 });
 };
-const st = Sim.seed(world(), 2, 'populous', null, { spring: true });
+const st = Sim.seed(world(), 1, 'populous', null, { spring: true });
 const hh = st.households.find(
   (h) =>
     !h.dissolved &&
@@ -94,7 +92,7 @@ assert(
     ),
   'the cart no longer lies (another trip of the day may have left its own)',
 );
-// not fetched: lost at the frost, named
+// not fetched: it stands through the frost (Kim, 20 Dec 2026: a cart left standing is no longer lost)
 cart.at = { tile: at, x: 0, y: 0, t: st.t };
 cart.by = null;
 Lying.leave(
@@ -105,16 +103,14 @@ Lying.leave(
   { type: 'household', id: hh.id },
   { of: { cart: { kind: 'ox', built: cart.built } } },
 );
-const n0 = st.record.length;
-Lying.frost(st);
-VB['sim/carts'].cartsFrost(st);
+Lying.decay(st, 48);
 assert(
-  !hh.carts.includes(cart) && st.record.slice(n0).some((e) => e && e.kind === 'cartGone'), // another cart left out that day goes too
-  'the cart is lost and named',
+  hh.carts.includes(cart) && st.lying.some((l) => l.kind === 'leftCart' && l.of.cart && l.of.cart.built === cart.built),
+  'the cart stands, still to be fetched',
 );
 // released at its work (VB-993): a dung cart's pawn, away from the farm, leaves cart and team standing there
 {
-  const st2 = Sim.seed(world(), 2, 'populous', null, { spring: true });
+  const st2 = Sim.seed(world(), 1, 'populous', null, { spring: true });
   const h2 = st2.households.find((h) => !h.dissolved && h.members.length >= 3 && VB['sim/herds'].hasTeam(st2, h));
   const f2 = st2.farmsteads[h2.farmstead];
   const p2 = st2.agents[h2.members.filter((id) => st2.pawns[id].alive && st2.pawns[id].age >= 14)[1]];
@@ -142,7 +138,7 @@ assert(
 }
 // released at its goal's site (VB-993): the goal's next hand takes the cart up where it stands (VB-1814), not a hand sent for it
 {
-  const st3 = Sim.seed(world(), 2, 'populous', null, { spring: true }),
+  const st3 = Sim.seed(world(), 1, 'populous', null, { spring: true }),
     D = VB['sim/doing'];
   const h3 = st3.households.find(
     (h) =>
@@ -193,7 +189,7 @@ assert(
 // VB-1814 review F2: a cart and a pile of grain at one tile; once the cart's own goal has a hand leading it away (its lying cart in hand),
 // the grain's goal's hand neither counts it free there nor takes it up: it is in one hand, not two
 {
-  const st4 = Sim.seed(world(), 2, 'populous', null, { spring: true }),
+  const st4 = Sim.seed(world(), 1, 'populous', null, { spring: true }),
     D = VB['sim/doing'];
   const h4 = st4.households.find(
     (h) =>

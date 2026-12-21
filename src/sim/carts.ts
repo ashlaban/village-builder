@@ -77,9 +77,8 @@ const CART = {
 // back's on the way to the work, VB-1586); a `by` left by a pawn that died or dropped the job is free again.
 // @state household.carts[].at: absent, or {tile, x, y, t}: a cart left standing where its carrier was released on the road with a load
 //   (VB-649: it dies or its household dissolves), until a hand of the household fetches it home (the lying load 'leftCart', sim/lying);
-//   while it stands the cart is out, and the team that drew it stands with it. Written only here; removed at the autumn frost if nobody
-//   came (sim/lying), unless `kept`: a cart its household left standing at the landing when its house moved (VB-1667), on its own land
-//   and not abandoned, which the frost does not take.
+//   while it stands the cart is out, and the team that drew it stands with it. Written only here; it stands until fetched (Kim, 20 Dec 2026:
+//   no longer lost at the frost); `kept`: a cart its household left standing at the landing when its house moved (VB-1667).
 // @notstock household.carts: land, buildings and their records (fields, meadows, a site's timber)
 const out = (st: State, c: Cart) => {
   if (c.at || c.fair) return true; // standing on the road, or out with a dealer at the fair (VB-1478)
@@ -141,7 +140,7 @@ function strand(st: State, hh: Household, id: number, { tile, x, y }: Stand) {
   return c;
 }
 // The house of household hh moved from `from` (sim/camp's placing, VB-1667): each cart not out stands there (`kept`), with a lying
-// leftCart, marked moving and kept, for its hands to fetch (sim/lying keeps it at the frost; cartsFrost below).
+// leftCart, marked moving and kept, for its hands to fetch.
 on('houseMoved', 'sim/carts', (st: State, { f, from, walk }) => {
   const hh = f.household === null ? null : st.households[f.household];
   if (!hh) return;
@@ -161,27 +160,14 @@ on('houseMoved', 'sim/carts', (st: State, { f, from, walk }) => {
       );
     }
 });
-// The cart (kind, built) standing out is fetched home: it is free again, with its team; or it is lost, by the frost, and is gone.
+// The cart (kind, built) standing out is fetched home: it is free again, with its team (Kim, 20 Dec 2026: one left standing is no
+// longer lost at the frost; it stands until fetched).
 const standing = (hh: Household, kind: CartKind, built: number) =>
   hh.carts.find((c) => c.at && c.kind === kind && c.built === built) || null;
 function fetched(st: State, hh: Household, kind: CartKind, built: number) {
   const c = standing(hh, kind, built);
   if (c) delete c.at;
   return c;
-}
-// A cart left standing that nobody fetched is lost at the frost, and named.
-function lost(st: State, hh: Household, c: Cart) {
-  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
-  hh.carts.splice(hh.carts.indexOf(c), 1);
-  if (f)
-    log(
-      st,
-      `${f.name}'s ${c.kind === 'ox' ? 'ox cart' : 'hand cart'}, left standing on the road, was lost to the frost.`,
-      {
-        kind: 'cartGone',
-        ...atFarm(f),
-      },
-    );
 }
 function leave(st: State, hh: Household, id: number, at: Stand | null = null) {
   if (at) return strand(st, hh, id, at);
@@ -253,10 +239,6 @@ function home(st: State, hh: Household, id: number) {
 // A load went on the back while more waited and no cart was free.
 function missed(st: State, hh: Household) {
   hh.cartMiss++;
-}
-// A cart left standing that nobody fetched is lost at the autumn frost (VB-649).
-function cartsFrost(st: State) {
-  for (const hh of st.households) for (const c of hh.carts.filter((q) => q.at && !q.at.kept)) lost(st, hh, c);
 }
 // The cart, a making the head begins through the verb project (VB-678; sim/projects' declare): possible with no cart under way and a
 // village wood to fell its timber in; args.kind 'hand' or 'ox', else an ox cart if the household keeps a team and has none, else a hand
@@ -450,6 +432,5 @@ export {
   oxOut,
   out,
   cartOf,
-  cartsFrost,
   seedCarts,
 };

@@ -207,7 +207,9 @@ function fill(
   return left;
 }
 // Cooks the pot, with up to `seed` rations of the seed reserve after the grain above it (VB-388); returns its number of sources (0: nothing cooked).
-function pot(st: State, hh: Household, want: number, seed = 0) {
+// `waste` (VB-2216): with no cooking pot the meals are cooked improvised: they go `waste` as far and their variety counts for nothing
+// (sim/pottery COOKPOT); 0 for a pot.
+function pot(st: State, hh: Household, want: number, seed = 0, waste = 0) {
   check(st, hh, want);
   check(st, hh, seed);
   settle(st, hh);
@@ -218,7 +220,12 @@ function pot(st: State, hh: Household, want: number, seed = 0) {
     dried = iced(st) ? driedHeld(hh) : 0,
     units = POT.units;
   let k = 0;
-  if (want > 0) {
+  if (want > 0 && waste > 0) {
+    // improvised: one plain pot of what the meals need before the waste
+    if (fill(st, hh, want / waste, spare, dried, false, units, pulses) > 1e-9)
+      fill(st, hh, Infinity, spare, dried, false, units, pulses);
+    k = sourcesOf(units);
+  } else if (want > 0) {
     let done = false;
     for (let s = ECON.pot.length - 1; s >= 1 && !done; s--) {
       // the factor a pot of s sources needs; the last, a full pot of any
@@ -250,7 +257,9 @@ function pot(st: State, hh: Household, want: number, seed = 0) {
     else got = takeFresh(st, hh, n, 'cooking', food)[food] || 0;
     meals += mealsFrom(food, got);
   }
-  if (meals > plain) put(st, hh, 'meals', meals / potFactor(k) - plain, 'cooking');
+  // improvised, the kept fish put 1 to 1 already bear none of the waste where the pot's other foods cannot carry it
+  const add = waste > 0 ? Math.max(0, meals * waste - plain) : meals / potFactor(k) - plain;
+  if (meals > plain && add > 0) put(st, hh, 'meals', add, 'cooking');
   return meals > 0 ? k : 0;
 }
 // Whether household hh may eat its seed (Kim, 8 Dec: the seed is the last thing eaten, only before starving): a member at home is
@@ -278,10 +287,11 @@ function seedForMeal(st: State, hh: Household, want: number) {
   return Math.max(0, Math.min(g - free - lent, (want - other) / FOODS.grain.worth)); // grain, cooked unground (VB-009)
 }
 // The cook's pot for a household whose day needs `need` rations: the meals still missing, with the seed the meal would eat (VB-388).
-function cookMeal(st: State, hh: Household, need: number) {
+// `waste`: cooked improvised, with no pot (pot's).
+function cookMeal(st: State, hh: Household, need: number, waste = 0) {
   const want = Math.max(0, need - Stores.heldOf(hh, 'meals')),
     seed = seedForMeal(st, hh, want),
-    k = pot(st, hh, want, seed);
+    k = pot(st, hh, want, seed, waste);
   if (seed > 0 && grainOf(hh) < reserved(st, hh, 'grain') - 1e-9) seedTold(st, hh);
   return k;
 }

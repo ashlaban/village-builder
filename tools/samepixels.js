@@ -50,6 +50,7 @@ function drawing(VB) {
   const rivers = find(VB, 'drawChunk', /rivers/),
     paths = find(VB, 'drawChunk', /paths/),
     over = find(VB, 'drawOver', /paths/);
+  const cliffs = modules(VB, /cliffs/).find((m) => m.drawChunk); // a tree before the cliffs (21 Dec 2026) has none
   if (!cover)
     throw new Error(
       "no cover module with set, keep and restore: tools/samepixels.js's adapter needs to learn where it went",
@@ -83,6 +84,7 @@ function drawing(VB) {
       ctx.putImageData(img, 0, 0);
       rivers(w, ctx, LV[l], cx, cy, l === 0);
       paths(w, ctx, LV[l], cx, cy, l);
+      if (cliffs) cliffs.drawChunk(w, ctx, LV[l], cx, cy, l);
       const way = over(w, LV[l], cx, cy, l, make);
       decorate(w, ctx, l, cx, cy, S);
       return way;
@@ -186,7 +188,7 @@ function coverCase(P, w, label) {
   land.sort((a, b) => Math.hypot(w.hx[a] - mx, w.hy[a] - my) - Math.hypot(w.hx[b] - mx, w.hy[b] - my) || a - b);
   const kept = D.keep(w);
   for (const i of land) {
-    const b = w.biome[i] === D.B.FOREST ? D.B.MEADOW : D.B.FOREST,
+    const b = w.biome[i] === D.B.FOREST || w.biome[i] === D.B.PINE ? D.B.MEADOW : D.B.FOREST, // a wood made open, else wooded
       cx = Math.floor(w.hx[i] / D.LV[0].size),
       cy = Math.floor(w.hy[i] / D.LV[0].size);
     const before = P.chunk(w, `${label}/cover-before`, 0, cx, cy);

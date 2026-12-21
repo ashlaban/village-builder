@@ -6,6 +6,7 @@ const assert = require('assert');
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim;
+const { generated } = require('./lib/worlds.js');
 const R = VB['sim/relations'],
   F = VB['sim/followers'],
   { emit } = VB['sim/events'];
@@ -13,11 +14,9 @@ const { dailyNeed } = VB['sim/hunger'],
   { killPawn } = VB['sim/lifecycle'],
   { standingParts } = VB['sim/society'];
 const { checkState } = require('./lib/invariants.js');
-const it = G.generate(7, { cols: 120, rows: 85 });
-let r;
-while (!(r = it.next()).done);
-const w = r.value,
-  st = Sim.seed(w, 1, 'populous'); // seed 1 (2 until the landmarks' spring and seal skerry, 20 Dec 2026: the term was then not the bond's weight; 7 until crops answered the summers' warmth and the one drainage, 19 Dec 2026: a then already had a follower of its own)
+const island = generated(7, { cols: 120, rows: 85 });
+const w = island,
+  st = Sim.seed(w, 1, 'populous'); // seed 1 (7 until crops answered the summers' warmth and the one drainage, 19 Dec 2026, then 2 until rain climbed in metres, 20 Dec: a then already had a follower of its own)
 const ok = (s, what) => {
   const bad = checkState(s).filter((m) => /looksTo|followers/.test(m));
   assert.deepStrictEqual(bad, [], `${what}: ${bad.slice(0, 3).join('; ')}`);

@@ -5,6 +5,7 @@ const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim,
   { CROPS } = VB['sim/crops'];
+const { generated } = require('./lib/worlds.js');
 const { targets: TG } = require('./lib/season.js');
 let failed = 0;
 const check = (ok, m) => {
@@ -13,10 +14,8 @@ const check = (ok, m) => {
     console.error('TILLCAP FAIL:', m);
   }
 };
-const it = G.generate(7);
-let r;
-while (!(r = it.next()).done);
-const st = Sim.seed(r.value, 7, 'heirs'),
+const island = generated(7);
+const st = Sim.seed(island, 7, 'heirs'),
   hh = st.households[0],
   f = st.farmsteads[hh.farmstead];
 const plan = st.plans.households.get(hh.id),

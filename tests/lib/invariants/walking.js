@@ -21,11 +21,11 @@ module.exports = function check(st, bad, $) {
         `w.ground: ${off} tiles costed out of step with the rule (first ${first}: ${first >= 0 ? `${g.cost[first]} against ${Wk.ruleCost(st.w, first)}` : '-'})`,
       );
   }
-  // the generated climate (VB-342): the wind a unit vector, rain from 0 to 1 and only on land
+  // the generated climate (VB-342): the wind a unit vector, rain from 0 to 3000 mm a year and only on land
   if (st.w.rain) {
     let off = 0;
     for (let i = 0; i < N; i++)
-      if (!(st.w.rain[i] >= 0 && st.w.rain[i] <= 1) || (st.w.water[i] && st.w.rain[i] !== 0)) off++;
+      if (!(st.w.rain[i] >= 0 && st.w.rain[i] <= 3000) || (st.w.water[i] && st.w.rain[i] !== 0)) off++;
     if (off || !st.w.wind || Math.abs(Math.hypot(st.w.wind[0], st.w.wind[1]) - 1) > 1e-9)
       bad.push(`w.rain, w.wind: ${off} tiles out of range, or no unit wind`);
   }

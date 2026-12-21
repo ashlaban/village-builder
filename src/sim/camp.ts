@@ -2,8 +2,9 @@
 import type { GoalKind, GoalStep } from './kinds.ts';
 import type { Household, State, Farmstead, LyingLoad } from '../types.ts';
 import type { BoothPlan } from './building.ts';
+import { LANDMARKS, kindAt } from '../world/landmarks.ts';
 import { TRAVEL, SPEED, ECON, DAY, YEAR, SEASON_DAYS, WORK, BOOTH, LYING, YEAR_DAYS } from './rules.ts';
-import { frostSeen } from './weather.ts';
+import { keepExpected } from './weather.ts';
 import { on, emit } from './events.ts';
 import { taskPlan as planOf, headTasks } from './steps.ts';
 import { register, issue } from './commands.ts';
@@ -101,6 +102,7 @@ function tileWhy(st: State, id: number, tile: number) {
   if (!(Number.isInteger(tile) && tile >= 0 && tile < w.N)) return `there is no tile ${tile}`;
   if (w.water[tile]) return 'that is water';
   if (w.river[tile]) return 'a river runs there';
+  if (kindAt(w, tile)) return `the ${LANDMARKS[kindAt(w, tile)].name.toLowerCase()} stands there`;
   if (tile !== f.house && st.used.has(tile)) return `tile ${tile} is in use`;
   if (w.trees[tile] > 0) return `trees stand on tile ${tile}`;
   if (tile !== f.house && !freeFor(st, tile, f.village)) return `tile ${tile} is owned or claimed by another`;
@@ -200,9 +202,11 @@ const tripOf = (walk: number, lift: number, pace: number, out = 1): Trip => ({
 });
 const hoursOf = (steps: Move[]) =>
   steps.reduce((s, x) => s + x.trips.reduce((u, t) => u + t.go + t.lift + t.back, 0), 0);
-// The game days left this year in which loads lying out wear by the frost (sim/clock runs sim/lying decay from the frost's day to the
-// year's end): 0 before this year's frost.
-const rotDays = (st: State) => (frostSeen(st) === null ? 0 : YEAR_DAYS - (Math.floor(st.t / DAY) % YEAR_DAYS));
+// The share of grain and hay lying at tile `tile` the head expects spoilt in a game day, at today's normal weather (sim/weather
+// keepExpected; Kim, 20 Dec 2026: food and fodder spoil by wet and warmth): what the move's loads at the landing lose a day.
+const rotShare = (st: State, tile: number) => 1 - keepExpected(st.w, tile, Math.floor(st.t / DAY), 1);
+// The move's kinds of load that spoil lying at the landing (sim/lying PERISH): the grain and the hay; the timber keeps.
+const SPOILING = ['leftGrain', 'leftHay'];
 // The sleeping hours [from, until] of pawn id's plan (sim/steps), the evening's 21 to the morning's 6 where it has none (Kim, 11 Dec).
 const bedOf = (st: State, id: number | null): [number, number] => {
   const s = id === null ? null : planOf(st, id)?.sleep;
@@ -210,10 +214,10 @@ const bedOf = (st: State, id: number | null): [number, number] => {
 };
 // The trips of a move: herds (driven, sim/droving), carts (fetched, sim/carts), and the loads [{n, hay}] on `carrier`, in the order the
 // farmstead chain takes them: [{kind, trips: [{go, lift, back}]}], the kinds its steps (moveSteps).
-// `rot`: the game days left this year in which what lies at the landing wears by the frost (sim/lying lossOver: LYING.frostLoss at each
-// day's turn, gone under LYING.quantum), 0 before the frost; with it the loads are reckoned trip by trip on the move's clock from `hour`
+// `rot`: the share of the grain and hay lying at the landing that spoils a game day (rotShare; sim/lying lossOver, gone under
+// LYING.quantum), 0 for none; with it the loads are reckoned trip by trip on the move's clock from `hour`
 // (today's): a step (one kind's trips) goes on through the night once begun, the next waits for the end of the pawn's sleeping hours `bed`
-// (sim/controller WHOLE), and each trip takes from the pile as the frost has left it (Kim, 12 Dec: with no ox cart the lone settler's
+// (sim/controller WHOLE), and each trip takes from the pile as spoiling has left it (Kim, 12 Dec: with no ox cart the lone settler's
 // move takes days, and its hay wears meanwhile; measured: tests/move.js).
 function moveTrips(
   walk: number,
@@ -235,7 +239,7 @@ function moveTrips(
   add('drove', herds, HERD_LIFT, 1);
   add('leftCart', carts, 0, TRAVEL.pace.back);
   const back = carrier === 'back' ? 1 : pace;
-  if (!(rot > 0)) {
+  if (!(rot > 0) || !loads.some((l) => SPOILING.includes(l.kind))) {
     for (const l of loads) add(l.kind, tripsOf(l.n, cap, l.hay), 0, pace, back);
     return out;
   }
@@ -251,12 +255,13 @@ function moveTrips(
     const per = capOf(cap, l.hay);
     let n = 0;
     begin();
-    // the pile at the landing: what is taken goes, what is left wears at each day's turn (sim/lying lossOver)
+    // the pile at the landing: what is taken goes, what is left of grain and hay spoils at each day's turn (sim/lying lossOver)
+    const q = SPOILING.includes(l.kind) ? 1 - rot : 1;
     let day = Math.floor(t / DAY),
-      left = l.n * (1 - LYING.frostLoss) ** Math.min(rot, day);
+      left = l.n * q ** day;
     for (;;) {
       const d = Math.floor(t / DAY);
-      if (d > day) left *= (1 - LYING.frostLoss) ** Math.max(0, Math.min(rot, d) - Math.min(rot, day));
+      if (d > day) left *= q ** (d - day);
       day = d;
       if (left < LYING.quantum || left <= 1e-9) break;
       left -= Math.min(per, left);
@@ -270,17 +275,17 @@ function moveTrips(
 // Sim.moveCost(st, pawn, tile) (VB-1667): what placing the farmstead of the head `id` (the page asks for the played pawn) on `tile`
 // costs in carrying and droving: {steps (walking steps from the landing), trips: {cart, back} (the loads' trips on the household's
 // best cart, 0 with none, and on the back), hours (the work of the move: each trip's walks by the route, wayHours, and its
-// lifting, moveTrips; the first from the landing, where the head stands at the camp), frost (whether that work, one hand's
-// working days from now, ends after the frost the head expects (`frost`, its autumn day, sim/reasons frostExpected: the caller's),
-// when the loads left lying are lost)}; null where it cannot be placed by that pawn. Plain data; writes nothing (one route search,
+// lifting, moveTrips; the first from the landing, where the head stands at the camp), spoils (the share of the grain and hay at
+// the landing the head expects spoilt over that work, one hand's working days from now, at today's normal weather: rotShare; Kim,
+// 20 Dec 2026: nothing is lost at the frost)}; null where it cannot be placed by that pawn. Plain data; writes nothing (one route search,
 // findRoute, outside the route cache).
-function moveCost(st: State, id: number, tile: number, frost: number) {
+function moveCost(st: State, id: number, tile: number) {
   if (placeWhy(st, id, 'farmstead', tile) !== null) return null;
   const h = homeOf(st, id);
   if (typeof h === 'string') throw new Error(h);
   const { hh, f } = h,
     steps = tile === f.house ? 0 : stepsTo(st.w, f.house, tile, st.w.N, walkable(st.w));
-  if (!steps) return { steps, trips: { cart: 0, back: 0 }, hours: 0, frost: false };
+  if (!steps) return { steps, trips: { cart: 0, back: 0 }, hours: 0, spoils: 0 };
   const grain = Stores.grainOf(hh) - Math.min(TRAVEL.load, Stores.grainOf(hh)),
     loads = [
       { kind: 'leftGrain', n: grain, hay: false },
@@ -295,25 +300,22 @@ function moveCost(st: State, id: number, tile: number, frost: number) {
       hh.carts.length,
       loads,
       carrier,
-      rotDays(st),
+      rotShare(st, f.house),
       st.t % DAY,
       bedOf(st, id),
     );
   if (m.length) m[0].trips[0].go = 0; // the head stands at the landing
   const hours = hoursOf(m),
-    y = Math.floor(st.t / YEAR) * YEAR,
-    next = frostAt(y, frost) >= st.t ? frostAt(y, frost) : frostAt(y + YEAR, frost),
-    ends = st.t + (hours / (WORK[1] - WORK[0])) * DAY;
+    days = hours / (WORK[1] - WORK[0]),
+    share = rotShare(st, f.house),
+    spoils = loads.some((l) => SPOILING.includes(l.kind)) ? 1 - (1 - share) ** days : 0;
   return {
     steps,
     trips: { cart: carrier === 'back' ? 0 : count(carrier), back: count('back') },
     hours: Math.round(hours * 10) / 10,
-    frost: ends > next,
+    spoils: Math.round(spoils * 100) / 100,
   };
 }
-// The game hour the frost on autumn day `frost` of the year that begins at `y` takes the loads left lying: that day's first step
-// (sim/clock runs sim/lying's frost then). VB-1670: the chain's deadline had read the end of that day's work, after they were lost.
-const frostAt = (y: number, frost: number) => y + (2 * SEASON_DAYS + frost) * DAY;
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
 declare module '../types.ts' {
   interface VerbArgs {
@@ -452,7 +454,7 @@ function moveSteps(st: State, hid: number) {
     carts.length,
     ls.map((x) => ({ kind: x.kind, n: x.of.reduce((s, l) => s + l.n, 0), hay: x.kind === 'leftHay' })),
     carrierOf(hh),
-    rotDays(st),
+    rotShare(st, any ? any.tile : hh.farmstead === null ? 0 : st.farmsteads[hh.farmstead].house),
     st.t % DAY,
     bedOf(st, hh.holder),
   );
@@ -523,15 +525,9 @@ const farmstead: GoalKind = {
   },
   gone: (st: State, where) =>
     where.raised && !(where.f.household !== null && moveSteps(st, where.f.household).length) ? 'raised' : null,
-  // VB-1667: while loads of the move lie at the landing, the frost the head expects (`frost`, an autumn day), when they are lost (sim/lying);
-  // VB-1670: at the first step of that day, when sim/lying's frost runs (frostAt), not the end of its work
-  deadline: (st: State, hid: number, where, frost) => {
-    if (!where.shelter || frost === null || frost === undefined || !leftAt(st, st.households[hid]).loads.length)
-      return null;
-    const y = Math.floor(st.t / YEAR) * YEAR,
-      t = frostAt(y, frost);
-    return { t: t >= st.t ? t : frostAt(y + YEAR, frost), what: 'the frost' };
-  },
+  // VB-1667: the move had the frost for its deadline while loads lay at the landing; nothing is lost at the frost now (Kim, 20 Dec
+  // 2026: grain and hay spoil by the weather, timber and carts keep), so the move has none
+  deadline: () => null,
   act: (st: State, id: number, where, tile: number) =>
     where.camp ? { actor: id, verb: 'placeFarmstead', target: tile, args: null, source: 'player' } : null,
   // the household's rule that holds a step back: the shelter's (or a staked booth's) timber not all fetched, or no wood to fetch it from
@@ -590,5 +586,4 @@ export {
   moveCost,
   moveTrips,
   carrierOf,
-  frostAt,
 };

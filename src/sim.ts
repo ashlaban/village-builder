@@ -49,6 +49,7 @@ import { stakedEach } from './sim/building.ts';
 import * as M_sim_landing from './sim/landing.ts';
 import * as M_sim_camp from './sim/camp.ts';
 import * as M_sim_routines from './sim/routines.ts';
+import * as M_sim_pottery from './sim/pottery.ts';
 import * as M_sim_drying from './sim/drying.ts';
 import * as M_sim_memorial from './sim/memorial.ts';
 import * as M_sim_kinds from './sim/kinds.ts';
@@ -136,6 +137,7 @@ const PAGE_MODULES = [
   ['sim/building', M_sim_building],
   ['sim/camp', M_sim_camp],
   ['sim/routines', M_sim_routines],
+  ['sim/pottery', M_sim_pottery],
   ['sim/drying', M_sim_drying],
   ['sim/memorial', M_sim_memorial],
   ['sim/kinds', M_sim_kinds],
@@ -334,8 +336,7 @@ const composed = {
     for (const f of st.farmsteads) if (f.shelter && f.shelter.built === null && f.shelter.cleared) out.push(f.house);
     return out;
   },
-  moveCost: (st: State, pawn: number, tile: number) =>
-    M_sim_camp.moveCost(st, pawn, tile, M_sim_weather.frostExpected(st)), // VB-1667
+  moveCost: (st: State, pawn: number, tile: number) => M_sim_camp.moveCost(st, pawn, tile), // VB-1667
   giftCarriers,
   skipStop,
 };

@@ -34,7 +34,8 @@ let lakeCourses = 0,
   fords = 0,
   crossed = 0,
   made = 0;
-for (const seed of EXT ? [7, 42] : [11, 13]) {
+for (const seed of EXT ? [7, 42] : [10, 15]) {
+  // 10, 15 (11, 13 before lakes stood at their own level and marsh spread to any height, 20 Dec 2026)
   const w = world(seed),
     again = anew(seed);
   check(
@@ -91,7 +92,7 @@ for (const seed of EXT ? [7, 42] : [11, 13]) {
   check(sources.length >= (EXT ? 10 : 1), `seed ${seed}: only ${sources.length} river sources`);
   // by drainage basin (VB-342): the mouth of the map's largest catchment is a river's, and it carries that catchment
   // the world's one drainage (gen/climate drain), as the tiles read it (gen/rivers tileDrain; Kim, 19 Dec 2026)
-  const raw = C.rainfall(w.elev, w.CW, w.CH, w.wind),
+  const raw = C.rawWet(w),
     { down, order, acc } = Rv.tileDrain(
       w,
       { ...C.drain(w.elev, w.CW, w.CH, raw), mean: C.landMean(raw, w.elev) },
