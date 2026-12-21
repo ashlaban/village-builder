@@ -37,7 +37,6 @@ const SYSTEMS = [
   'settle',
   'occasions',
   'traits',
-  'prospect',
   'forest',
   'deer',
   'plans',

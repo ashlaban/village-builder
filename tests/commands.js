@@ -1418,8 +1418,6 @@ console.log(
     'claimsOn',
     'claimStrength',
     'holdings',
-    'knowsDeposit',
-    'depositKnown',
     'goodwillOf',
     'explainAllowance',
     'inScope',

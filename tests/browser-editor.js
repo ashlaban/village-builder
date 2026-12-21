@@ -361,11 +361,9 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       d: w.deposit[i],
       left: w.depositLeft[i],
       vein: w.veinKind[w.vein[i]],
-      near: w.veinNear[i + 1] === w.vein[i],
     };
   }, at.i);
-  if (ore.d !== IRON || !(ore.left > 0) || ore.vein !== IRON || !ore.near)
-    fail(`the deposit brush: ${JSON.stringify(ore)}`);
+  if (ore.d !== IRON || !(ore.left > 0) || ore.vein !== IRON) fail(`the deposit brush: ${JSON.stringify(ore)}`);
   if (!/Ground cover on \d+ tiles, deposits on 1 tile\./.test(await page.locator('#edPainted').innerText()))
     fail(`painted: ${await page.locator('#edPainted').innerText()}`);
   // Undo takes back one step at a time, the deposit laid and then the whole stroke; Redo lays them again (Kim, 16 Dec 2026)

@@ -52,7 +52,6 @@ const OWNERS = [
   'facilityrecords',
   'claims',
   'sites',
-  'prospect',
   'passage',
   'walking',
   'deer',
@@ -255,9 +254,17 @@ function checkState(st) {
       )
         bad.push(`households[${h.id}]: whetstones ${k} is ${h.whetstones[k]}`);
     // dug loads (VB-359): whole loads, and no more than the stock a household digs to; its digging ground's tiles on the map
-    for (const k of ['clay', 'bogOre'])
-      if (!Number.isInteger(h.goods[k]) || h.goods[k] < 0 || h.goods[k] > globalThis.VB['sim/dig'].DIG.stock)
-        bad.push(`households[${h.id}]: ${k} is ${h.goods[k]}`);
+    if (!Number.isInteger(h.goods.clay) || h.goods.clay < 0 || h.goods.clay > globalThis.VB['sim/dig'].DIG.stock)
+      bad.push(`households[${h.id}]: clay is ${h.goods.clay}`);
+    // the ore heap by kind (VB-736): whole loads of a kind of ore, none negative; bog ore no more than the stock dug to
+    for (const k in h.ore || {})
+      if (
+        !globalThis.VB['sim/goods'].kindRow('ore', k) ||
+        !Number.isInteger(h.ore[k]) ||
+        h.ore[k] < 0 ||
+        (k === 'bog' && h.ore[k] > globalThis.VB['sim/dig'].DIG.stock)
+      )
+        bad.push(`households[${h.id}]: ore ${k} is ${h.ore[k]}`);
     // salt (VB-700): measures held, none or a finite amount; its spring, when searched, a tile of the map or -1
     if (h.goods.salt !== undefined && !(Number.isFinite(h.goods.salt) && h.goods.salt >= 0 && h.goods.salt <= 1e4))
       bad.push(`households[${h.id}]: salt is ${h.goods.salt}`);
@@ -277,7 +284,10 @@ function checkState(st) {
       !(h.saltAt && (h.saltAt.tile === -1 || tileOk(h.saltAt.tile)) && tileOk(h.saltAt.house))
     )
       bad.push(`households[${h.id}]: saltAt ${JSON.stringify(h.saltAt)}`);
-    if (h.digAt !== undefined && !['clay', 'bogOre', 'peat'].every((g) => h.digAt[g] === -1 || tileOk(h.digAt[g])))
+    if (
+      h.digAt !== undefined &&
+      !['clay', 'ore/bog', 'ore/iron', 'peat'].every((g) => h.digAt[g] === -1 || tileOk(h.digAt[g]))
+    )
       bad.push(`households[${h.id}]: digAt ${JSON.stringify(h.digAt)}`);
     // VB-255: the hours its hands worked this season and the last, counted as their work is reckoned (sim/agents)
     const Wh = h.workHours;
@@ -1156,6 +1166,7 @@ const IDS = Object.entries(require('../../src/owners.json').ids).map(([path, spe
 const STORE_FIELDS = [
   'grain',
   'stone',
+  'ore',
   'cloth',
   'goods',
   'manure',

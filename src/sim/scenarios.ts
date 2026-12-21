@@ -932,7 +932,6 @@ function makeState(
     siteSeq: 0,
     given: [], // sites given up with work done on them: [{house, hours}] (sim/sites, VB-789)
     facilities: [], // built things on sites (sim/facilities, VB-361)
-    finds: new Map(),
     deer: null,
     plans: emptyPlans(), // its holders' plans made below (seedPlans)
   };
