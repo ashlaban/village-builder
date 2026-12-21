@@ -40,6 +40,8 @@ type MadeSpec = {
   // what a unit of the household's own making is worth against a sound one, by its best hand's skill: whom an asker orders it from
   // (sim/asks); absent: a good of no grade, each maker's alike
   skilled?: (st: State, hh: Household) => number;
+  // what a piece of a grade is worth against a sound one, where the good is kept by grade (sim/stores GRADED); absent: all alike
+  gradeWorth?: (grade: number) => number;
 };
 const MADE = new Map();
 Rules.afterLoad('sim/targets', 0, () => Rules.byName(MADE)); // in the order of the names, never the load order (VB-2123)
@@ -174,7 +176,7 @@ const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }
   clothes: Object.freeze({ tier: 0, stores: Object.freeze(['yarn']) }),
   tools: Object.freeze({
     tier: 0,
-    stores: Object.freeze(['quern', 'whetstone', 'grindstone', 'iron', 'bogOre', 'clay', 'tar']),
+    stores: Object.freeze(['quern', 'whetstone', 'grindstone', 'iron', 'ore/bog', 'ore/iron', 'clay', 'tar']),
   }),
   drink: Object.freeze({ tier: 1, stores: Object.freeze(['ale']) }),
 });

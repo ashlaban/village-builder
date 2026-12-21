@@ -123,10 +123,12 @@ function fieldAt(w: World, gen: Gen, tile: number, of = -1, bend = false) {
   return true;
 }
 
-// ---- a row village, for the editor alone (Kim, 21 Dec 2026: the generator keeps its one form, the cluster) ----
+// ---- a row village and a ring village, for the editor alone (Kim, 21 Dec 2026: the generator keeps its one form, the cluster) ----
 // ROW: a farm's fields in its strip; how far from the middle of the row its green may lie from a green that stands already.
 const ROW = { fields: 3, greenApart: 4 };
-type RowFarm = { house: number; fields: number[] };
+type FormFarm = { house: number; fields: number[] };
+// A farm of a form as it is laid out: its strip runs out from tile p along the unit vector u, by its house.
+type StripFarm = FormFarm & { p: number; u: number[] };
 // The way out from a line at its i-th tile, on side s (1 or -1): a unit vector square to the line as it runs there.
 function outOf(w: World, line: number[], i: number, s: number) {
   const a = line[Math.max(0, i - 2)],
@@ -153,6 +155,30 @@ function beyond(w: World, free: (t: number) => boolean, p: number, t: number, [u
   }
   return best;
 }
+// The strip there is room for going out from tile p along u: a house's tile, then up to ROW.fields fields behind it.
+function stripOf(w: World, free: (t: number) => boolean, p: number, u: number[], from = p) {
+  const tiles: number[] = [];
+  if (from !== p) tiles.push(from);
+  for (let t = from; tiles.length <= ROW.fields; tiles.push(t)) {
+    t = beyond(w, free, p, t, u);
+    if (t < 0) break;
+  }
+  return tiles;
+}
+// The fields of a form's farms, once every house has its tile: each farm its next one in turn, so that strips that meet share the land.
+function shareFields(w: World, free: (t: number) => boolean, farms: StripFarm[]) {
+  const tilled = new Set<number>(),
+    left = (t: number) => free(t) && !tilled.has(t);
+  for (let n = 0; n < ROW.fields; n++)
+    for (const f of farms) {
+      if (f.fields.length < n) continue;
+      const t = beyond(w, left, f.p, n ? f.fields[n - 1] : f.house, f.u);
+      if (t < 0) continue;
+      tilled.add(t);
+      f.fields.push(t);
+    }
+  return farms.map(({ house, fields }): FormFarm => ({ house, fields }));
+}
 // The tile of the line for the row's green: the free one nearest its middle; -1 where a green stands near already.
 function rowGreen(w: World, line: number[], taken: Set<number>, greens: number[]) {
   const mid = line[line.length >> 1];
@@ -177,41 +203,56 @@ function rowOf(w: World, line: number[], gap: number, taken: Set<number>, greens
   const lane = new Set(line),
     held = new Set<number>(),
     free = (t: number) => clearable(w, t) && !taken.has(t) && !lane.has(t) && !held.has(t);
-  // the house and the strip there would be room for on that side
-  const strip = (i: number, s: number) => {
-    const u = outOf(w, line, i, s),
-      tiles: number[] = [];
-    for (let t = line[i]; tiles.length <= ROW.fields; tiles.push(t)) {
-      t = beyond(w, free, line[i], t, u);
-      if (t < 0) break;
-    }
-    return tiles;
-  };
-  const farms: { i: number; s: number; house: number; fields: number[] }[] = [];
+  const farms: StripFarm[] = [];
   let side = 1;
   for (let i = 0; i < line.length; i += gap) {
-    const here = strip(i, side),
-      there = strip(i, -side),
+    const p = line[i],
+      here = stripOf(w, free, p, outOf(w, line, i, side)),
+      there = stripOf(w, free, p, outOf(w, line, i, -side)),
       s = here.length > 2 || here.length >= there.length ? side : -side,
       tiles = s === side ? here : there;
     if (tiles.length < 2) continue; // a house with no field behind it is no farm of a row
     held.add(tiles[0]);
-    farms.push({ i, s, house: tiles[0], fields: [] });
+    farms.push({ p, u: outOf(w, line, i, s), house: tiles[0], fields: [] });
     side = -s;
   }
-  // the fields, once every house has its tile: each farm its next one in turn, so that strips meeting in a bend share the land
-  for (let n = 0; n < ROW.fields; n++)
-    for (const f of farms) {
-      if (f.fields.length < n) continue;
-      const t = beyond(w, free, line[f.i], n ? f.fields[n - 1] : f.house, outOf(w, line, f.i, f.s));
-      if (t < 0) continue;
-      held.add(t);
-      f.fields.push(t);
-    }
   return {
-    farms: farms.map(({ house, fields }): RowFarm => ({ house, fields })),
+    farms: shareFields(w, free, farms),
     green: farms.length > 1 ? rowGreen(w, line, taken, greens) : -1,
   };
+}
+// The farms of a ring of up to n about a green at `centre`, evenly round it, the houses `gap` tiles apart or a little more: that sets how
+// far out the ring lies, never nearer than two steps, and the land within it stays open. Each farm's fields run straight outward behind
+// its house. A farm whose place on the ring has no room (as for a row) moves along the ring within its own share of it, or is left out.
+function ringOf(w: World, centre: number, n: number, gap: number, taken: Set<number>) {
+  if (w.water[centre] || w.river[centre] || taken.has(centre)) return { farms: [], green: -1 };
+  const r = Math.max(2, Math.ceil((n * gap) / 6)),
+    held = new Set<number>(),
+    open = (t: number) => clearable(w, t) && !taken.has(t) && !held.has(t),
+    free = (t: number) => open(t) && hexSteps(w, centre, t) > r, // a strip lies outside the ring
+    ring: { t: number; at: number }[] = [];
+  for (let t = 0; t < w.N; t++)
+    if (hexSteps(w, centre, t) === r) ring.push({ t, at: Math.atan2(w.hy[t] - w.hy[centre], w.hx[t] - w.hx[centre]) });
+  const farms: StripFarm[] = [];
+  for (let k = 0; k < n; k++) {
+    const want = (2 * Math.PI * k) / n - Math.PI / 2, // the first straight up
+      off = (at: number) => Math.abs(Math.atan2(Math.sin(at - want), Math.cos(at - want)));
+    let best: StripFarm | null = null,
+      room = 1;
+    for (const { t, at } of ring.filter((x) => off(x.at) <= Math.PI / n + 1e-6).sort((a, b) => off(a.at) - off(b.at))) {
+      if (!open(t)) continue;
+      const u = [Math.cos(at), Math.sin(at)],
+        fields = Math.min(2, stripOf(w, free, centre, u, t).length - 1); // two will do: the nearest such place is taken
+      if (fields < room) continue;
+      best = { p: centre, u, house: t, fields: [] };
+      if (fields > 1) break;
+      room = fields + 1;
+    }
+    if (!best) continue;
+    held.add(best.house);
+    farms.push(best);
+  }
+  return { farms: shareFields(w, free, farms), green: farms.length > 1 ? centre : -1 };
 }
 
 // The market town (VB-778; design.md, Starting scenarios), a test bed known to decay and no evidence that a town emerges: TESTBED.plots
@@ -263,4 +304,4 @@ function packPlots(w: World, gen: Gen, TESTBED: typeof TestbedRule, sizes: numbe
   }
   return at;
 }
-export { HAND_REACH, farmAt, greenAt, fieldAt, rowOf, packPlots };
+export { HAND_REACH, farmAt, greenAt, fieldAt, rowOf, ringOf, packPlots };

@@ -294,7 +294,7 @@ const WORLD: (keyof World)[] = [
   'forageYear',
 ];
 // VB-1925: the deposits as laid (the editor's, the generator's springs); a save without them has the generator's
-WORLD.push('deposit', 'vein', 'veinKind', 'veinNear');
+WORLD.push('deposit', 'vein', 'veinKind');
 WORLD.push('depositLeft', 'depositFull', 'dugDay'); // VB-359: what has been dug (sim/dig); a save without them was never dug
 WORLD.push('graze'); // VB-136: grazing pressure (sim/herds); a save without it was never grazed
 WORLD.push('grass', 'grassAt'); // the grass standing and its day (sim/grazing); a save without them has the year's growth untouched
@@ -313,7 +313,6 @@ const GENERATED: (keyof World)[] = [
   'deposit',
   'vein',
   'veinKind',
-  'veinNear',
   'depositLeft',
   'fresh',
   'soil',

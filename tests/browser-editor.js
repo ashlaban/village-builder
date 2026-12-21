@@ -66,8 +66,12 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const world = () =>
     page.evaluate(() => {
       const w = window.__ed.w;
-      let land = 0;
-      for (let i = 0; i < w.N; i++) land += !w.water[i];
+      let land = 0,
+        above = 0;
+      for (let i = 0; i < w.N; i++) {
+        land += !w.water[i];
+        above += !w.water[i] || w.level[i] > 0;
+      }
       return {
         seed: w.seed,
         cols: w.COLS,
@@ -75,6 +79,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         rr: w.RR,
         lat: w.lat,
         land: land / w.N,
+        above: above / w.N, // the land and the lakes, which stand above the sea
         // a game running: the editor's own still picture of who settles the land is no run
         run: !!window.__ed.st && (window.__ed.st === window.__game || !window.__ed.demo),
         demo: window.__ed.demo,
@@ -207,7 +212,10 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.waitForFunction(() => window.__ed.w.seed === 42, null, { timeout: 180000 });
   await raised();
   const b = await world();
-  if (b.run || b.cols !== 100 || b.rows !== 85 || b.rr !== 10 || b.lat !== 63 || Math.abs(b.land - 0.55) > 0.03)
+  // The Land slider sets the sea's level, so it is the share above the sea that answers it: lakes stand in the hollows of that land at their
+  // own level (20 Dec 2026), and leave 50% dry here. Hollows under the sea's level that it does not reach add a few percent (59% here; 56 to
+  // 60% at seeds 1 to 5)
+  if (b.run || b.cols !== 100 || b.rows !== 85 || b.rr !== 10 || b.lat !== 63 || Math.abs(b.above - 0.55) > 0.05)
     fail(`the world raised: ${JSON.stringify(b)}`);
   if (/Changed/.test(await page.locator('#edState').innerText())) fail('the raised world is still said to be changed');
   // Regenerate closes the Generation panel, so the new land shows (Kim, 19 Dec 2026)
@@ -353,11 +361,9 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       d: w.deposit[i],
       left: w.depositLeft[i],
       vein: w.veinKind[w.vein[i]],
-      near: w.veinNear[i + 1] === w.vein[i],
     };
   }, at.i);
-  if (ore.d !== IRON || !(ore.left > 0) || ore.vein !== IRON || !ore.near)
-    fail(`the deposit brush: ${JSON.stringify(ore)}`);
+  if (ore.d !== IRON || !(ore.left > 0) || ore.vein !== IRON) fail(`the deposit brush: ${JSON.stringify(ore)}`);
   if (!/Ground cover on \d+ tiles, deposits on 1 tile\./.test(await page.locator('#edPainted').innerText()))
     fail(`painted: ${await page.locator('#edPainted').innerText()}`);
   // Undo takes back one step at a time, the deposit laid and then the whole stroke; Redo lays them again (Kim, 16 Dec 2026)
@@ -732,6 +738,44 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     await page.waitForFunction(() => !window.__ed.places().length && !window.__ed.st);
     await page.selectOption('#edGap', '2');
   }
+  // Form: a tap lays a ring (Kim, 21 Dec 2026): a ghost with its green on the tile tapped, changed to a cluster and back by Form; kept
+  // with its fields, one step to undo
+  await unfold();
+  await page.selectOption('#edForm', 'ring');
+  let ring = null;
+  for (const p of await tries(-1)) {
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(400); // the ghost, or why there is none
+    ring = await page.evaluate(() => {
+      const g = window.__ed.ghost();
+      return (
+        g && {
+          at: g.place.ring,
+          green: g.kinds.get(g.place.ring),
+          houses: [...g.kinds.values()].filter((k) => k === 'house').length,
+        }
+      );
+    });
+    if (ring && ring.houses === 4) break;
+    if (ring) await page.click('#edGhostCancel');
+    ring = null;
+  }
+  if (!ring || ring.green !== 'green') fail(`a tap with Form at Ring laid no ring: ${JSON.stringify(ring)}`);
+  else {
+    await unfold();
+    await page.selectOption('#edForm', 'cluster');
+    await page.waitForFunction((t) => window.__ed.ghost() && window.__ed.ghost().place.village === t, ring.at);
+    await page.selectOption('#edForm', 'ring');
+    await page.waitForFunction((t) => window.__ed.ghost() && window.__ed.ghost().place.ring === t, ring.at);
+    await page.click('#edGhostPlace');
+    await page.waitForFunction(() => window.__ed.st && window.__ed.st.farmsteads.length === 4);
+    if (!(await page.evaluate(() => window.__ed.st.farmsteads.every((f) => f.fields.length > 0))))
+      fail('a ring is kept without its fields');
+    await page.click('#edUndo');
+    await page.waitForFunction(() => !window.__ed.places().length && !window.__ed.st);
+  }
+  await unfold();
+  await page.selectOption('#edForm', 'cluster');
   if (!(await pressUntil(await tries(-1), async () => (await placed()).farms > 0)))
     fail('no village could be placed on the meadows');
   const v1 = await placed();

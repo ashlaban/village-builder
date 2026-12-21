@@ -542,8 +542,8 @@ function fieldReckoning(fd) {
 // to fresh water one way; how hard it is grazed now, the Grazing overlay's bands in short), its stone (placeStone), its wood and its wild
 // food (placeWild).
 const PLACE_GRAZE = ['light', 'kept open', 'thinning', 'crowded', 'overgrazed'];
-function placeList(i, v = null) {
-  return placeMark(i) + placeLand(i) + placeClimate(i) + placeStone(i, v) + placeWild(i); // wood, then wild food
+function placeList(i) {
+  return placeMark(i) + placeLand(i) + placeClimate(i) + placeStone(i) + placeWild(i); // wood, then wild food
 }
 // The natural landmark on tile i (world/landmarks; Kim, 19 Dec 2026), first: its kind's icon and name, and its own name,
 // then what it gives (world/landmarks effects); on a tile near one too, where its effect reaches.
@@ -636,10 +636,10 @@ function placeLand(i) {
 // ---- what lies on the tile to be taken (Kim, 14 Dec): each resource the sim keeps there, an icon, its name and how much is left ----
 // The field stones (w.stones, in the loads clearing and picking carry), the bedrock by its kind with the icons of what can be hewn of it
 // (every good of stone whose kinds name the rock, sim/goods: slate only whetstones, soapstone and marble memorials), a deposit with its
-// loads left (∞ for a source that does not run out; a hidden ore only once village v knows it, sim/prospect), the wild food of a wood
+// loads left (∞ for a source that does not run out; every deposit is known to all), the wild food of a wood
 // or heath and the fish of a water as the rations still to be had (each its module's own stock today).
 const STONES_LOAD = 25; // stones a load, as clearing and picking load them (sim/newground, sim/building)
-const DEPOSIT_ICON = { clay: 'clay', bogIron: 'bogOre', peat: 'peat', salt: 'salt', flint: 'stone' };
+const DEPOSIT_ICON = { clay: 'clay', bogIron: 'ore/bog', peat: 'peat', salt: 'salt', flint: 'stone' };
 const madeOfRock = (rock) =>
   [...VB['sim/goods'].GOODS.values()].filter(
     (g) => g.material === 'stone' && g.id !== 'stone' && (g.kinds || []).includes(rock),
@@ -654,7 +654,7 @@ function rationsLeft(s, R) {
 // The stone of tile i (Kim, 15 Dec): its field stones as "Stone (granite) 4 <granite>", the loads left to pick, of the tile's own rock
 // (the stones of a field are its bedrock broken up); its bedrock as "<mountain> Bedrock Granite" and the icons of what can be hewn of
 // it; a deposit and its loads left.
-function placeStone(i, v) {
+function placeStone(i) {
   const G = VB['world/geology'],
     rock = G.rockKey(w, i),
     rockName = rock ? G.ROCKS[w.rock[i]].name : '';
@@ -678,7 +678,7 @@ function placeStone(i, v) {
   }
   const d = w.deposit ? w.deposit[i] : 0;
   // with no run (the editor, page/editor edInfoMarks) every deposit is seen, as the Ground overlay shows them, with all its loads
-  if (d && (!st || (v == null ? Sim.depositKnown(st, i) : Sim.knowsDeposit(st, v, i)))) {
+  if (d) {
     const D = G.DEPOSITS[d],
       n = st ? Sim.depositLeftNow(st, i) : w.depositLeft ? w.depositLeft[i] : 0;
     rows += placeRow(

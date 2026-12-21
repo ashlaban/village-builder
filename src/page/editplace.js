@@ -116,6 +116,7 @@ async function edRelay() {
 // between two presses. A place that finds no room is not kept, and the panel says so.
 const ED_NO_ROOM = {
   village: 'A village finds no room there.',
+  ring: 'No ring finds room there: its middle takes a free tile for the green, and each farm ground to till behind it.',
   row: 'No farm finds room along that line: each takes a free tile beside it and ground to till behind.',
   farm: 'A house cannot stand there: it takes land with nothing on it, off the water.',
   field: 'No field can lie there: it takes land with nothing on it, off the water, and a house to belong to.',
@@ -307,11 +308,12 @@ async function edPropose(place, t) {
   if (!edit || !edit.wd || edit.busy) return;
   const wd = edit.wd,
     before = edBuilt(edit.sim),
-    asked = place.row ? edRowPlaces(place) : [place];
+    form = place.row ? 'row' : place.ring !== undefined ? 'ring' : null,
+    asked = form ? edFormPlaces(place) : [place];
   let laid = asked; // what is kept once it is placed
   if (!asked.length) {
     edGhostDrop();
-    return edNoRoom('row');
+    return edNoRoom(form);
   }
   edRestore(wd, edit.kept);
   const wood = new Set(),
@@ -332,10 +334,10 @@ async function edPropose(place, t) {
     : null;
   if (edGhost && t >= 0) edGhost.tiles.add(t);
   await edRelay();
-  edNoRoom(ok ? null : place.way ? 'way' : place.row ? 'row' : edPlace);
+  edNoRoom(ok ? null : place.way ? 'way' : form || edPlace);
 }
 // The tile a place stands on (none for a road), and the place moved to another.
-const ED_AT = ['village', 'farm', 'green', 'field', 'meadow'];
+const ED_AT = ['village', 'ring', 'farm', 'green', 'field', 'meadow'];
 const edAnchor = (p) => {
   const k = ED_AT.find((key) => p[key] !== undefined);
   return k ? p[k] : -1;
@@ -466,15 +468,15 @@ function edSettleEcho() {
     if (on) $('edPlaceName').textContent = b.textContent.trim(); // the grid shows icons; the chosen one's name stands in the head
   }
   $('edFarmsOut').textContent = $('edFarms').value;
-  $('edFarmsRow').hidden = $('edGapRow').hidden = edPlace !== 'village';
+  $('edFarmsRow').hidden = $('edFormRow').hidden = $('edGapRow').hidden = edPlace !== 'village';
   $('edFillRow').hidden = edPlace !== 'farm';
   $('edScenRow').hidden = edPlace !== 'scenario';
   $('edPawnRow').hidden = edPlace !== 'pawn';
   $('edPlaceNote').textContent =
     {
       village:
-        'Tap the land for a cluster about that tile, with the farms that find room. Drag a line for a row along it: ' +
-        'its farms on alternating sides, as far apart as Spacing says, their fields behind them.',
+        'Tap the land for a village about that tile: a cluster, or a ring of farms round an open green. Drag a line for a row ' +
+        'along it, its farms on alternating sides. Spacing sets how far apart the farms of a row or a ring stand.',
       farm: 'Press on the land: the house stands on that tile, its fields beside it. A wood is felled and grubbed first.',
       pawn: 'Press on a house: the person joins its household. On an empty farm the first adult founds the household and holds the farm.',
       green:
@@ -549,9 +551,14 @@ for (const b of $('edPlaces').querySelectorAll('button')) {
   b.title = b.textContent.trim();
 }
 $('edFarms').addEventListener('input', edSettleEcho);
-$('edGap').addEventListener('input', () => {
-  if (edGhost && edGhost.place.row) edPropose({ ...edGhost.place, gap: edNum('edGap') }, -1); // the row shown, laid anew
-});
+// a setting of the village tool changed: the village shown, if one is, laid anew by it
+for (const id of ['edFarms', 'edForm', 'edGap'])
+  $(id).addEventListener('change', () => {
+    if (!edGhost || edPlace !== 'village') return;
+    const { row } = edGhost.place,
+      at = edAnchor(edGhost.place);
+    edPropose(row ? { row, gap: edNum('edGap') } : edTapVillage(at), row ? -1 : at);
+  });
 $('edUnplace').addEventListener('click', () => {
   if (edit && !edit.busy && (edit.places.length || edit.scenario)) {
     edBegin();
@@ -967,10 +974,11 @@ function edWarnBody(i) {
   );
 }
 
-// ---- a row village (Kim, 21 Dec 2026: village forms, in the editor alone) ----
-// With A village held, a tap lays the generator's cluster about the tile, and a drag draws the line of a row: a lane, a shore, a ridge.
-// Its farms stand along the line on alternating sides, every edGap tiles, each with its fields in a strip behind the house, and its
-// green on the line (sim/byhand rowOf). The row is shown as a ghost first, as a cluster is, and kept as its houses, fields and green.
+// ---- a row village and a ring village (Kim, 21 Dec 2026: village forms, in the editor alone) ----
+// With A village held, a tap lays the generator's cluster about the tile, or by Form a ring (sim/byhand ringOf), and a drag draws the line
+// of a row: a lane, a shore, a ridge. Its farms stand along the line on alternating sides, every edGap tiles, each with its fields in a
+// strip behind the house, and its green on the line (sim/byhand rowOf). The row is shown as a ghost first, as a cluster is, and kept as its
+// houses, fields and green.
 const ED_ROW_MIN = 4; // tiles of a line from which a drag is a row; a shorter one is a tap that slipped
 let edRow = null; // the line under way: { tiles: land passed, in order, from: the tile pressed, at: [x, y] last } or null
 async function edVillageAt(sx, sy, first) {
@@ -999,7 +1007,13 @@ async function edVillageAt(sx, sy, first) {
     await edRelay();
   }
   if (tiles.length >= ED_ROW_MIN) await edPropose({ row: tiles, gap: edNum('edGap') }, -1);
-  else if (from >= 0) await edPropose({ village: from, farms: edNum('edFarms'), fields: true }, from);
+  else if (from >= 0) await edPropose(edTapVillage(from), from);
+}
+// The village a tap on tile t asks for, by the panel's Form: the generator's cluster, or a ring of farms round a green there.
+function edTapVillage(t) {
+  const farms = edNum('edFarms'),
+    form = /** @type {HTMLSelectElement} */ ($('edForm')).value;
+  return form === 'ring' ? { ring: t, farms, gap: edNum('edGap') } : { village: t, farms, fields: true };
 }
 // Tile j passed by the line: put at its end, unless it is on it. A tile the line can do without (its neighbours on the line touch) goes,
 // so that a hand's wobble leaves no spikes in the row.
@@ -1008,11 +1022,13 @@ function edRowPass(tiles, j) {
   while (tiles.length > 1 && VB['sim/hex'].hexSteps(edit.wd, tiles[tiles.length - 2], j) === 1) tiles.pop();
   tiles.push(j);
 }
-// A row's places: its houses, nearest the green first (edVillagePlaces), its green, and each farm's fields, named its own.
-function edRowPlaces({ row, gap }) {
+// The places of a row or a ring: its houses, nearest the green first (edVillagePlaces), its green, and each farm's fields, named its own.
+function edFormPlaces({ row, ring, farms, gap }) {
   const wd = edit.wd,
     sim = edit.sim,
+    { rowOf, ringOf } = VB['sim/byhand'],
+    taken = sim ? sim.used : new Set(),
     greens = sim ? sim.villages.filter((v) => v.green).map((v) => v.center) : [],
-    { farms, green } = VB['sim/byhand'].rowOf(wd, row, gap, sim ? sim.used : new Set(), greens);
-  return edVillagePlaces(farms, green);
+    laid = row ? rowOf(wd, row, gap, taken, greens) : ringOf(wd, ring, farms, gap, taken);
+  return edVillagePlaces(laid.farms, laid.green);
 }

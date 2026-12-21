@@ -707,11 +707,9 @@ function edBrushList() {
           : 'Drag over cliffs to take them away.'
         : edBrush.cover !== undefined
           ? 'Drag over the land to lay this cover. Two fingers, the wheel and the arrow keys still move the map.'
-          : edBrush.deposit && Strata.DEPOSITS[edBrush.deposit].hidden
-            ? 'A hidden ore: a village must find it before it can be dug.'
-            : edBrush.deposit
-              ? 'Drag over the land to lay this deposit.'
-              : 'Drag over the land to take its deposits away.';
+          : edBrush.deposit
+            ? 'Drag over the land to lay this deposit.'
+            : 'Drag over the land to take its deposits away.';
   $('edBrushName').textContent = chosen;
   const r = Number($('edBrushSize').value);
   $('edBrushOut').textContent = r ? `${2 * r + 1} tiles` : '1 tile';
@@ -777,7 +775,7 @@ function edInfoMarks() {
       w,
       html: panelHTML({
         title: f ? f.name : title,
-        body: edWarnBody(i) + (f ? edHouseBody(i) : placeList(i, null)),
+        body: edWarnBody(i) + (f ? edHouseBody(i) : placeList(i)),
         words: '',
       }),
     };
