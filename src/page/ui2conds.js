@@ -64,6 +64,24 @@ conditionAlert('dec', {
     go: { dec: decId(ds[0]) },
   }),
 });
+// warning: a torp of the household roofed and empty, with no child of the head nor any landless couple of its villages to grant it to
+// (Kim, 21 Dec 2026: an alert when one stands empty); its tap goes to the torp's house
+conditionAlert('torp', {
+  level: 'warning',
+  icon: actIcon('home'),
+  check: (hh) => {
+    const E = hh ? VB['sim/torpgrant'].emptyTorps(st, hh) : [];
+    return E.length ? E : null;
+  },
+  look: (E) => ({
+    n: alertCount(E),
+    line:
+      E.length > 1
+        ? `${E.length} torps stand empty: no one to grant them to`
+        : 'A torp stands empty: no one to grant it to',
+    go: { tile: E[0].house, chain: null },
+  }),
+});
 // (the line's news, the played pawn's death and its successor, is the life events' succession badge: page/ui2life)
 // info: fields ripe for harvest; the fix each ripe field's harvest not yet in the plan
 conditionAlert('ripe', {
