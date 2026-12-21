@@ -184,6 +184,15 @@ for (let i = 0; i < w.N; i++)
     for (let d = 0; d < 6; d++)
       if (w.water[w.nb[i * 6 + d]]) check(!strayed(i, w.nb[i * 6 + d]), 'ground strays into water');
 
+// Ice on part of a lake: the iced tile's middle is ice, a tile clear of it stays open water, and no land is iced over.
+const some = new Uint8Array(w.N);
+some[lake] = S.code(TINT.summer, ICE.weak, 0);
+const partly = { data: new Uint8ClampedArray(Bake.TEX * Bake.TEX * 4) };
+for (const _ of Bake.bakeChunk(w, P, 0, 0, 0, partly, some));
+check(px(partly.data, lake)[3] === 255, 'the iced tile shows its ice');
+check(px(partly.data, lake + 2)[3] === 0, 'open water two tiles off the ice');
+check(same(px(partly.data, meadow), px(summer, meadow)), 'the land beside the ice as before');
+
 // 4. The archipelago editor's look at a start date, with no run (normalLooks): each tile at the state its normal dates have brought.
 {
   const w = tinyWorld(['......', '......', '......']);
