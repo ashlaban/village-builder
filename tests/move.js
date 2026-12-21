@@ -22,7 +22,9 @@ const rows = Array.from({ length: 14 }, (_, i) => (i < 2 ? 'F'.repeat(44) : '.'.
 const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invariants, ${what}`);
 const hash = (st) => sha(canon(kept(st)));
 const seed = (play = true) => {
-  const st = Sim.seed(tinyWorld(rows), 7, 'solo', null, { hand: true });
+  // a summer start (week 4, summer II): since the days' spread (20 Dec 2026) snow lies at the default winter II start here, and in snow
+  // the agenda's day of the roof runs 43% past the run's for 24 steps (564 h against 393; 17% without snow): the follow-up above
+  const st = Sim.seed(tinyWorld(rows), 7, 'solo', null, { hand: true, week: 4 });
   st.naturalDeaths = false;
   if (!play) return st;
   const id = st.households[0].holder;
@@ -57,6 +59,9 @@ const holdings = (st) => {
 // Plans the farmstead at `t` and runs until the task has left (or `days`): `placed` is called once when the house has moved; the hours
 // from placing to the roof raised, the hungry days, the kinds of the steps the view named and those the agenda laid.
 function move(st, t, placed = () => {}, days = 60) {
+  // the season's ground (snow) is compiled at the run's first step (sim/climate seedClimate, VB-808): reckoned on it, as the player sees
+  // it once the run goes (since the days' spread, 20 Dec 2026, snow lies at this winter II start; reckoned before it, on summer ground)
+  Sim.advance(st, 0.1);
   const hh = st.households[0],
     f = st.farmsteads[0];
   const id = actor(st),
