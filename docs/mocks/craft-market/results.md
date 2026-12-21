@@ -24,12 +24,14 @@ sim/skills; grades and pot life as in sim/workmanship and PR #1037; price is cus
    rations, VB-2217) is too cheap to keep anyone out. No winner takes all.
 3. **Skill speed and the potter's hours change little** while demand is this small: half 200 or 800 hours, or a cap of 300 hours,
    move the count of potters by less than one.
-4. **The winner-takes-all appears when buying costs no walk and the pottery is a real lump.** Fetched at the gathering (walk free)
-   with a kiln at 10 times today's cost (about 250 rations): 12 villages settle on 1.5 potters with 88% to the top one; 48 villages
-   on exactly one potter at full skill, working 229 hours a year.
-5. **A second potter rises when the first fills up.** Same, but the potter keeps farming and can spare 150 hours a year: 48 villages
-   settle on 2 potters, 68% to the top one. In seed 3 four potters compete in years 3 to 5 and two remain by year 12 (table below).
-   This is the shape asked for: one skilled maker, a second once local demand passes what one can make, a few competing for a while.
+4. **What makes one potter win is buyers sharing one market, not a costly workshop.** (Corrected 21 Dec: this file first said the costly
+   kiln was needed.) With no walk cost and all 48 villages buying in one market, one potter remains whether the pottery costs 25, 75 or
+   250 rations. In a 12-village district, where a buyer still only reaches 27 steps, a pottery at 10 times the cost trims the potters
+   from 2.1 to 1.5 (top share 77% to 88%); with the walk counted, from 3.4 to 2.8 (50% to 62%).
+5. **A second potter rises when the first fills up.** Same large market, but a potter can spare only 150 hours a year: on average over 8
+   seeds 2 potters, 68% to the top one, again at any of the three workshop costs. With 12 pieces a household a year and 600 hours to
+   spare the result is the same, at 25 and at 250 rations. In seed 3 four potters compete in years 3 to 5 and two remain by year 12,
+   the top one with 56% (table below).
 6. **Price decides home firing.** At custom's ask by grade (masterwork 4 times) the buyer keeps little of the better life, so half of
    all households, those with clay, still fire their own. At a price of the potter's own hours times 1.5, nobody fires at home.
 
@@ -50,8 +52,31 @@ sim/skills; grades and pot life as in sim/workmanship and PR #1037; price is cus
 
 ## What it means for the game (Proposed)
 
-The three conditions for the dynamic are game rules to choose: where a buyer fetches (at the gathering, or a trip it makes anyway,
-so the walk is shared), what the workshop costs (a lump that only volume repays), and how many hours a maker spares (it stays a farmer
-until its head's own estimate lets fields go). Pots alone are too little work for more than a side craft per district; the smith
+Two game rules decide the dynamic: how large a market buyers share (at a gathering, on a trip they make anyway), and how many hours a
+maker spares (it stays a farmer until its head's own estimate lets fields go). What the workshop costs matters little. The large-market
+runs pool all 381 households at one place, which is more than one gathering draws; that is the most favourable case. Pots alone are too little work for more than a side craft per district; the smith
 (tool wear about 0.3 bloom a household a year, mending hours) and the timmerman (whole buildings) carry far more hours per buyer and
 should show the dynamic at village scale.
+
+# Competing smiths
+
+Model: `smiths.py`, raw tables in `smiths-results.txt` (8 seeds, 40 years). Smithy and tool numbers from main (SMITHY, TOOLS); a job is
+paid halfway between the smith's hours and the buyer's own. Assumed, not from the game: 252 tool hours a household a year and 55 rations
+a bloom (the iron slice's measures), a new tool set every 10 years, 2 trips to the forge a year, half of a grade's effect on tool work.
+A maker's spare hours are a fixed cap. Any head may build a smithy, also where one stands in reach.
+
+| market | households | smith can spare | smiths, year 40 | top smith's share | busiest smith's hours |
+| --- | --- | --- | --- | --- | --- |
+| walk counted, 12 villages | 95 | 1800 h | 3.4 | 48% | 355 |
+| walk counted, 48 villages | 382 | 1800 h | 10.6 | 19% | 547 |
+| one shared market, 12 villages | 95 | 1800 h | 1.0 | 100% | 749 |
+| one shared market, 12 villages | 95 | 600 h | 2.0 | 80% | 597 |
+| one shared market, 48 villages | 382 | 600 h | 5.5 | 20% | 597 |
+
+1. **The smith has real work**: about 8 hours a household a year, so some 75 to 80 households fill 600 hours.
+2. **With the walk counted, each smith wins its own neighbourhood**: about one per 28 to 36 households, and no district-wide winner.
+3. **In one shared market the count follows capacity**: one smith if it can work full time, two (80/20) if it can spare 600 hours.
+4. **A dearer smithy changes little**: three times the cost gives 4.9 smiths instead of 5.5.
+
+Limits: tools are mended at a forge, so a shared market for mending means carrying tools to the smith at a gathering, which the game does
+not do. Skill reaches the top within about 5 years, faster than a learner in play may manage beside other work.
