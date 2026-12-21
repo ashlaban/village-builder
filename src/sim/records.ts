@@ -321,6 +321,7 @@ function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number
     quern: null, // the hand quern (VB-009, sim/quern); a household of the scenario's start is given one there
     stone: {}, // the stone heap by rock (VB-332, VB-733; sim/stores)
     ore: {}, // the ore heap by kind (VB-736; sim/stores)
+    metal: {}, // the metal by kind (Kim, 21 Dec 2026; sim/stores)
     ledger: [],
     totals: [],
     unthreshed: [],

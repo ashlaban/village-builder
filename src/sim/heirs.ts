@@ -365,7 +365,8 @@ const isWhole = (good: string) => M_sim_goods.GOODS.get(good)?.whole === true;
 // Everything else a household's stores hold, taken out as handed on: {[good]: n, cloth: [by grade], larder: [lots]}, only
 // what it holds; null when it holds none of them.
 type EstateLots = ReturnType<typeof Stores.estateLots>;
-// An estate's goods: whole goods by name ('stone/<rock>' for stone, 'ore/<kind>' for ore; ale's barrels among them), cloth by grade, and the larder's lots.
+// An estate's goods: whole goods by name ('stone/<rock>' for stone, 'ore/<kind>' and 'metal/<kind>' for ore and metal; ale's barrels
+// among them), cloth by grade, and the larder's lots.
 type EstateGoods = { [good: string]: number | number[] | EstateLots['larder'] | undefined } & {
   cloth?: number[];
   larder?: EstateLots['larder'];
@@ -385,10 +386,11 @@ function takeGoods(st: State, hh: Household) {
       goods['stone/' + rock] = Stores.take(st, hh, 'stone/' + rock, hh.stone[rock], ESTATE);
       any = true;
     }
-  for (const [ore, n] of Stores.heldKinds(hh, 'ore')) {
-    goods[ore] = Stores.take(st, hh, ore, n, ESTATE);
-    any = true;
-  }
+  for (const heap of ['ore', 'metal'] as const)
+    for (const [kind, n] of Stores.heldKinds(hh, heap)) {
+      goods[kind] = Stores.take(st, hh, kind, n, ESTATE);
+      any = true;
+    }
   if (hh.cloth && hh.cloth.some((n) => n > 0)) {
     goods.cloth = [...hh.cloth];
     Stores.take(

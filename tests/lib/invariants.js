@@ -269,8 +269,13 @@ function checkState(st) {
     if (h.goods.salt !== undefined && !(Number.isFinite(h.goods.salt) && h.goods.salt >= 0 && h.goods.salt <= 1e4))
       bad.push(`households[${h.id}]: salt is ${h.goods.salt}`);
     // iron and the tools (VB-701): blooms held, none or a finite amount; the tools' condition, when worn, from 0 to 1
-    if (h.goods.iron !== undefined && !(Number.isFinite(h.goods.iron) && h.goods.iron >= 0 && h.goods.iron <= 1e4))
-      bad.push(`households[${h.id}]: iron is ${h.goods.iron}`);
+    // the metal by kind (21 Dec 2026): a kind of metal, finite, none negative
+    for (const k in h.metal || {})
+      if (
+        !globalThis.VB['sim/goods'].kindRow('metal', k) ||
+        !(Number.isFinite(h.metal[k]) && h.metal[k] >= 0 && h.metal[k] <= 1e4)
+      )
+        bad.push(`households[${h.id}]: metal ${k} is ${h.metal[k]}`);
     // pots (VB-366): whole, none negative
     if (h.goods.pot !== undefined && !(Number.isInteger(h.goods.pot) && h.goods.pot >= 0 && h.goods.pot <= 1e4))
       bad.push(`households[${h.id}]: pots are ${h.goods.pot}`);
@@ -1167,6 +1172,7 @@ const STORE_FIELDS = [
   'grain',
   'stone',
   'ore',
+  'metal',
   'cloth',
   'goods',
   'manure',

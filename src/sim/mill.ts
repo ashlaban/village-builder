@@ -113,7 +113,7 @@ function turning(st: State) {
   const c = cal(st.t);
   return MILL.turns.some((s) => c.season === s.season && c.sday >= s.from && c.sday <= s.to);
 }
-const LOADS = (): Record<string, number> => ({ stone: MILL.stone, timber: MILL.timber, iron: MILL.iron });
+const LOADS = (): Record<string, number> => ({ stone: MILL.stone, timber: MILL.timber, 'metal/iron': MILL.iron });
 VB.counter('millAsk', "Tiles and mills read for a village's mill and a household's mill in reach (sim/mill, VB-093)");
 const free = (st: State, hh: Household, good: string) =>
   Math.max(0, Stores.heldOf(hh, good) - Stores.reserved(st, hh, good));

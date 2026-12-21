@@ -23,7 +23,7 @@ const check = (ok, m) => {
 };
 Rec.declareFacility('testshed', {
   name: 'test shed',
-  stages: [{ hours: 6, loads: { iron: 2 }, name: 'the frame' }, { hours: 4 }],
+  stages: [{ hours: 6, loads: { 'metal/iron': 2 }, name: 'the frame' }, { hours: 4 }],
   may: (st, t) => (st.w.water[t] ? 'it stands on land' : null),
   can: ['store'],
   capacity: 1,
@@ -54,11 +54,11 @@ const found = (t, kind = 'testshed', actor = hh.holder) =>
   issue(st, { actor, verb: 'found', target: t, args: { kind, owner: me }, source: 'player' });
 check(/no facility/.test(found(tile, 'nosuchkind')), 'an undeclared kind is refused');
 check(/not the head/.test(found(tile, 'testshed', hh.holder + 1)), 'only the head founds for its household');
-const iron0 = Stores.heldOf(hh, 'iron');
-if (iron0 > 0) Stores.take(st, hh, 'iron', iron0, 'mendtools');
+const iron0 = Stores.heldOf(hh, 'metal/iron');
+if (iron0 > 0) Stores.take(st, hh, 'metal/iron', iron0, 'mendtools');
 check(/takes 2 loads of iron/.test(found(tile)), `the loads are asked of the stores (${found(tile)})`);
 const water = near.find((t) => t >= 0 && w.water[t]);
-Stores.put(st, hh, 'iron', 3, 'smelt');
+Stores.put(st, hh, 'metal/iron', 3, 'smelt');
 if (water !== undefined) check(found(water) === 'it stands on land', 'the kind tests the tile');
 check(found(tile) === true, 'the head founds a shed');
 const fac = Rec.at(st, tile);
@@ -72,10 +72,10 @@ check(
   plan &&
     plan.steps.length === 2 &&
     plan.steps.every((s) => s.kind === 'raisestage' && s.place === tile) &&
-    plan.steps[0].spends.iron === 2,
+    plan.steps[0].spends['metal/iron'] === 2,
   `the plan's steps are the stages: ${JSON.stringify(plan && plan.steps)}`,
 );
-check(Stores.reserved(st, hh, 'iron') >= 2, 'the loads are reserved from the founding');
+check(Stores.reserved(st, hh, 'metal/iron') >= 2, 'the loads are reserved from the founding');
 check(/being built/.test(found(tile)), 'one facility a tile: one being built is not founded again');
 check(/being built/.test(Fac.view(st, fac).stage), 'the panel names its stage');
 // the household's hands raise it, stage by stage; the frame takes its iron as it is done
@@ -90,8 +90,8 @@ check(
 );
 check(sawStage || fac.built !== null, 'the stages are raised in turn');
 check(
-  Math.abs(Stores.heldOf(hh, 'iron') - 1) < 1e-9,
-  `the frame took its 2 loads of iron (${Stores.heldOf(hh, 'iron')})`,
+  Math.abs(Stores.heldOf(hh, 'metal/iron') - 1) < 1e-9,
+  `the frame took its 2 loads of iron (${Stores.heldOf(hh, 'metal/iron')})`,
 );
 check(!Projects.projectsOf(st, 'household', hh.id).some((p) => p.what === 'facility'), 'the plan is finished');
 let bad = [...checkState(st), ...checkCaches(st)];
@@ -109,7 +109,7 @@ check(
 );
 check(Fac.upkeepWhy(st, fac.id) === 'it is whole' || Fac.conditionOf(st, fac) > 0.9, 'once whole, no upkeep');
 // a half-built facility outlives its dropped plan, and is taken up again where it stood
-Stores.put(st, hh, 'iron', 2, 'smelt');
+Stores.put(st, hh, 'metal/iron', 2, 'smelt');
 check(found(other) === true, `a second shed (${found(other)})`);
 const fac2 = Rec.at(st, other);
 for (let h = 0; h < 240 * 10 && !(fac2.done > 0); h++) Sim.advance(st, 0.1); // by the tick: several hands may raise a stage within the hour
