@@ -261,7 +261,7 @@ const KINDS: Record<string, JobKind> = {
     ends: {
       // the meals still missing for the coming day, cooked in the pot: fresh food, dried fish in winter, grain, the seed it would eat (sim/pot)
       done: (st: State, j, hh: Household, c: Cal) => {
-        Pot.cookMeal(st, hh, dailyNeed(st, hh), Pottery.improvised(st, hh) ? Pottery.COOKPOT.waste : 0);
+        Pot.cookMeal(st, hh, dailyNeed(st, hh), Pottery.potInUse(st, hh) ? 0 : Pottery.COOKPOT.waste); // the pot settled: a broken one's spare to use
         hh.cookDay = j.day ?? c.day;
       },
     },

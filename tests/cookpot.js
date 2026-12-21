@@ -56,7 +56,7 @@ check(p1.end > st.t - 1, 'its life runs from the old pot’s break');
 // no spare left: improvised
 Stores.take(st, hh, 'cookpot', 1, 'plot');
 hh.cookpot.end = st.t - 1;
-check(P.improvised(st, hh) && hh.cookpot === null, 'no pot and no spare: improvised');
+check(P.improvised(st, hh) && P.potInUse(st, hh) === null && hh.cookpot === null, 'no pot and no spare: improvised');
 check(P.potsLacking(st, hh) === 1 + COOKPOT.spare, 'it lacks a pot and its spare');
 
 // improvised cooking: the longer, and the meals 0.9 as far with no variety
