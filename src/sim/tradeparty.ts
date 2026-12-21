@@ -5,7 +5,7 @@
 //   that spares some. The blooms are set aside at the seller's house as the buyer's and fetched home by the member (sim/gifts setAside,
 //   sim/journeys: a fetch, a load at a time); the price is paid as at a door (sim/credit settle: spare grain set down for the seller to
 //   fetch, the rest on credit). The village's call (tier 2) is to come.
-import type { Household, State } from '../types.ts';
+import type { Household, HouseholdPlan, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { declareDecision, type Prereq, type Effect } from './decisions.ts';
 import { DAY, SPEED, TRAVEL } from './rules.ts';
@@ -15,11 +15,13 @@ import * as Targets from './targets.ts';
 import * as Stores from './stores.ts';
 import { BUY, takes, spare, unitPrice } from './woodsale.ts';
 import { setAside, fetcherOf } from './gifts.ts';
+import { openOf, placedOf } from './asks.ts';
 import { settle } from './credit.ts';
 import { bloomWorth, yearBlooms } from './ironwork.ts';
 import { landRate } from './crops.ts';
 
-// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
+// The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges
+// them).
 declare module '../types.ts' {
   interface Household {
     partyBack?: number;
@@ -65,11 +67,22 @@ const oneWay = (st: State, hh: Household, o: Household) => {
 };
 const walk = (st: State, hh: Household, o: Household) => 2 * oneWay(st, hh, o);
 const backAt = (st: State, hours: number) => st.t + Math.ceil(hours / TRAVEL.dayWalk) * DAY;
+// Whether household hh has iron ordered that can come by the next gathering (sim/asks: makers work to order, Kim, 21 Dec 2026): the
+// maker is live, its head has read the orders and placed iron, and the ask is younger than a year (openOf). Then no party goes, so iron
+// is not bought twice. An order a maker has not taken up does not hold a party back: most iron asks go unmet (pottery thread, 21 Dec).
+// @reads agent.maker: an open ask's maker (sim/asks AskOpen), read only when a party is weighed
+const live = (st: State, id: number) => !!st.households[id] && !st.households[id].dissolved;
+const ordered = (st: State, hh: Household) =>
+  openOf(st, GOOD).some((a) => {
+    if (a.household !== hh.id || a.maker === null || !live(st, a.maker)) return false;
+    return placedOf(st.plans.households.get(a.maker) as HouseholdPlan, GOOD) > 0;
+  });
 // The sellers a party of household hh may go to: households beyond a day's walk and within PARTY.hours over land that spare a bloom,
-// nearest first (a playtest of 21 Dec 2026: parties sent across water by the crow's steps walked for weeks and starved on the road),
+// nearest first; none while it has iron ordered at the gathering (a playtest of 21 Dec 2026: parties sent across water by the crow's
+// steps walked for weeks and starved on the road),
 // PARTY.choices of them; none while one within a day's walk spares some (the door is nearer: sim/woodsale) or it lacks no iron.
 function sellers(st: State, hh: Household): Household[] {
-  if (!(lack(st, hh) > 1e-9)) return [];
+  if (!(lack(st, hh) > 1e-9) || ordered(st, hh)) return [];
   const f = st.farmsteads[hh.farmstead as number];
   const near: [number, Household][] = [];
   for (const id of st.liveHouseholds ?? []) {
