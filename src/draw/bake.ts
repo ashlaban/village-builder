@@ -1,6 +1,7 @@
 // @sys draw/bake [presentation]: rasterizing the map into levels of detail, including land, water and decorations
 import type { World } from '../types.ts';
-import { hexLocator, csample, inside } from '../world/grid.ts';
+import { hexLocator, hexAt, csample, inside } from '../world/grid.ts';
+import { cliffBetween, cliffed } from '../world/cliffs.ts';
 import { B, treeStage } from '../world/biomes.ts';
 import { mulberry32 } from '../gen/noise.ts';
 import { PIGMENTS, SEA, LAKE } from './pigments.ts';
@@ -9,7 +10,7 @@ import * as M_draw_paths from './paths.ts';
 import * as M_draw_rivers from './rivers.ts';
 import * as M_draw_marks from './marks.ts';
 import type { Ctx, Mark, Sprites } from './marks.ts';
-import type { Paint } from './paint.ts';
+import { soften, type Paint } from './paint.ts';
 
 // Level-of-detail pyramid: every chunk is TEX x TEX texels; each level up covers 3x3 chunks of the one below.
 const TEX = 512;
@@ -29,44 +30,73 @@ const byY = (a: Mark, b: Mark) => a.y - b.y;
 // The open sea's depth, mid band SEA[3]: what the far sea mostly is, and the colour past the map's edge (page/setup's background).
 const OPEN = 0.75;
 
-// Low-resolution water colour layer, one texel per coarse cell: a painted sea, in flat bands of blue-grey that darken away from the
-// land, each blended into the next over a narrow edge; a lake is one flat colour.
+// The sea's depth on each coarse cell, 0 by the land to 1: by the distance to the land and the sea floor, smoothed so that the bands' edges
+// run in curves.
+// Toward the map's edge the sea settles into the open sea's band (OPEN), the stage's background beyond the edge (page/setup), so the map
+// blends into the sea the camera may look out on (page/setup clampCam): the last EDGE map units inside its outline (world/grid inside,
+// a rectangle or a hexagon), in a smooth ramp.
+function seaDepth(w: World, P: Paint) {
+  const { CW, CH, elev, KS, STEP } = w,
+    EDGE = 900 * KS,
+    raw = new Float32Array(CW * CH),
+    depth = new Float32Array(CW * CH);
+  for (let k = 0; k < raw.length; k++) {
+    const e = Math.max(0, 1 - Math.max(0, inside(w, (k % CW) * STEP, ((k / CW) | 0) * STEP)) / EDGE),
+      t = e * e * (3 - 2 * e),
+      sea =
+        0.85 * (1 - Math.exp(-P.cdist[k] / ((120 + w.macro[k] * 70) * KS))) +
+        0.15 * Math.min(1, Math.max(0, -elev[k]) * 1.5);
+    raw[k] = sea + (OPEN - sea) * t;
+  }
+  soften(raw, depth, CW, CH);
+  return depth;
+}
+// Whether the water under tile i is a lake's: the lake itself, or land by a lake and no sea, whose texels show along the lake's shore.
+function lakeside(w: World, i: number) {
+  if (w.water[i]) return w.biome[i] === B.LAKE;
+  let lake = false;
+  for (let d = 0; d < 6; d++) {
+    const j = w.nb[i * 6 + d];
+    if (j < 0 || !w.water[j]) continue;
+    if (w.biome[j] !== B.LAKE) return false;
+    lake = true;
+  }
+  return lake;
+}
+// The water colour layer, `fine` by `fine` texels a coarse cell (the page's SEA_FINE): a painted sea, in flat bands of blue-grey that darken
+// away from the land, each blended into the next over a narrow edge, never less than a texel or two; a lake is one flat colour.
 // P: the world's paint (draw/paint).
-function bakeWater(w: World, P: Paint, ctx: CanvasRenderingContext2D) {
-  const { CW, CH, elev, KS, STEP } = w;
-  const img = ctx.createImageData(CW, CH),
-    D = img.data;
-  // Toward the map's edge the sea settles into the open sea's band (OPEN), the stage's background beyond the edge (page/setup), so the map
-  // blends into the sea the camera may look out on (page/setup clampCam): the last EDGE map units inside its outline (world/grid inside,
-  // a rectangle or a hexagon), in a smooth ramp.
-  const EDGE = 900 * KS;
-  for (let cy = 0; cy < CH; cy++)
-    for (let cx = 0; cx < CW; cx++) {
-      const k = cy * CW + cx,
-        i = P.chex[k];
-      let c = LAKE;
-      if (!(i >= 0 && w.biome[i] === B.LAKE)) {
-        const x = cx * STEP,
-          y = cy * STEP,
-          e = Math.max(0, 1 - Math.max(0, inside(w, x, y)) / EDGE),
-          t = e * e * (3 - 2 * e),
-          sea =
-            0.85 * (1 - Math.exp(-P.cdist[k] / ((120 + w.macro[k] * 70) * KS))) +
-            0.15 * Math.min(1, Math.max(0, -elev[k]) * 1.5),
-          depth = sea + (OPEN - sea) * t;
-        const u = Math.max(0, Math.min(0.9999, depth)) * (SEA.length - 1),
-          n = Math.floor(u + 0.5),
-          fr = u + 0.5 - n;
-        const a = SEA[Math.max(0, n - 1)],
-          b = SEA[n],
-          q = n > 0 && fr < 0.12 ? 0.5 + fr / 0.24 : 1;
-        c = [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q];
-      }
-      D[k * 4] = c[0];
-      D[k * 4 + 1] = c[1];
-      D[k * 4 + 2] = c[2];
-      D[k * 4 + 3] = 255;
+const SEA_FINE = 2;
+function bakeWater(w: World, P: Paint, ctx: CanvasRenderingContext2D, fine = 1) {
+  const { CW, CH, STEP } = w,
+    TW = CW * fine,
+    TH = CH * fine;
+  const img = ctx.createImageData(TW, TH),
+    D = img.data,
+    depth = seaDepth(w, P),
+    bands = SEA.length - 1;
+  const u = new Float32Array(TW * TH); // the depth in bands
+  for (let k = 0; k < u.length; k++) {
+    const x = (((k % TW) + 0.5) / fine - 0.5) * STEP,
+      y = ((((k / TW) | 0) + 0.5) / fine - 0.5) * STEP,
+      stray = (noiseAt(P.tile, x * 0.05, y * 0.05) - 0.5) * 0.24; // the brush's own hand along the bands' edges
+    u[k] = Math.max(0, Math.min(bands, csample(w, depth, x, y) * bands + stray));
+  }
+  for (let k = 0; k < u.length; k++) {
+    const px = k % TW,
+      py = (k / TW) | 0,
+      i = P.chex[((py / fine) | 0) * CW + ((px / fine) | 0)];
+    let c = LAKE;
+    if (!(i >= 0 && lakeside(w, i))) {
+      // between band n and the next, half way between their depths
+      const n = Math.min(bands - 1, Math.floor(u[k])),
+        steep = Math.abs(u[px + 1 < TW ? k + 1 : k] - u[k]) + Math.abs(u[py + 1 < TH ? k + TW : k] - u[k]),
+        q = Math.max(0, Math.min(1, 0.5 + (u[k] - n - 0.5) / Math.max(0.14, 1.5 * steep)));
+      c = SEA[n].map((v, m) => v + (SEA[n + 1][m] - v) * q);
     }
+    for (let m = 0; m < 3; m++) D[k * 4 + m] = c[m];
+    D[k * 4 + 3] = 255;
+  }
   ctx.putImageData(img, 0, 0);
 }
 
@@ -89,6 +119,100 @@ function lightOn(rgb: number[], sh: number, shade: number) {
     f = (sh < 0 ? 1 - told : 1 + told) * (1 - lean);
   for (let n = 0; n < 3; n++) rgb[n] = rgb[n] * f + side.tint[n] * lean;
 }
+// The brush texture `tile` (draw/paint) at x, y, bilinear.
+function noiseAt(tile: Float32Array, x: number, y: number) {
+  const xf = Math.floor(x),
+    yf = Math.floor(y),
+    tx = x - xf,
+    ty = y - yf;
+  const x0 = xf & 255,
+    y0 = yf & 255,
+    x1 = (x0 + 1) & 255,
+    y1 = (y0 + 1) & 255;
+  const a = tile[y0 * 256 + x0],
+    b = tile[y0 * 256 + x1],
+    c = tile[y1 * 256 + x0],
+    d = tile[y1 * 256 + x1];
+  return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
+}
+// Two kinds of ground meet on a wandering line, not on the hexagon's side (Kim, 21 Dec 2026): how far it strays from the side at most, in
+// map units, and how far off the water it begins, so that the coast keeps its contour.
+const WANDER = Object.freeze({ far: 13, shore: 3 });
+// Whether land tile i's ground may run into its neighbour j's, or j's into it: not over water, a cliff, or a field's or yard's straight side.
+const runsInto = (w: World, i: number, j: number) =>
+  j >= 0 && !w.water[j] && !(w.dev && (w.dev[i] || w.dev[j])) && !cliffBetween(w, i, j);
+// Whether tile i meets another kind of ground, or the same in another season's look.
+function meetsOther(w: World, i: number, look: Looks) {
+  for (let d = 0; d < 6; d++) {
+    const j = w.nb[i * 6 + d];
+    if (!runsInto(w, i, j)) continue;
+    if (w.biome[j] !== w.biome[i] || (look && Season.tintOf(look[j]) !== Season.tintOf(look[i]))) return true;
+  }
+  return false;
+}
+// The tile whose ground is painted at x, y, which lies in land tile i, dx, dy from its middle: i itself, or a neighbour it wanders into;
+// -1 by the shore, where the coast's own jitter holds.
+function groundAt(w: World, tile: Float32Array, i: number, x: number, y: number, dx: number, dy: number) {
+  const a = dx,
+    b = 0.5 * dx - 0.866 * dy,
+    c = -0.5 * dx - 0.866 * dy;
+  if (w.AP - Math.max(Math.abs(a), Math.abs(b), Math.abs(c)) > WANDER.far) return i;
+  for (let d = 0; d < 6; d++) {
+    const off = d % 3 === 0 ? a : d % 3 === 1 ? b : c,
+      j = w.nb[i * 6 + d];
+    if (w.AP - (d < 3 ? off : -off) < WANDER.shore && (j < 0 || w.water[j])) return -1;
+  }
+  const j = hexAt(
+    w,
+    x + (noiseAt(tile, x * 1.3, y * 1.3) - 0.5) * 2 * WANDER.far,
+    y + (noiseAt(tile, x * 1.3 + 97, y * 1.3 + 31) - 0.5) * 2 * WANDER.far,
+  );
+  return j !== i && runsInto(w, i, j) ? j : i;
+}
+// The ice on water tile i by its own look: a lake's from the frost, the sea's by its own dates (sim/climate seaIce).
+const iceOf = (w: World, i: number, looks: Uint8Array) =>
+  w.ocean[i] ? Season.seaOf(looks[i]) : Season.lakeOf(looks[i]);
+function nearIce(w: World, i: number, looks: Uint8Array) {
+  if (iceOf(w, i, looks)) return true;
+  for (let d = 0; d < 6; d++) {
+    const j = w.nb[i * 6 + d];
+    if (j >= 0 && w.water[j] && iceOf(w, j, looks)) return true;
+  }
+  return false;
+}
+// The ice painted at x, y in water tile i, close up: its kind, less than 0 on a floe's pale rim or a crack, 0 on open water. As the grounds do
+// (groundAt), ice strays over the tiles' sides, and toward open water it breaks up into floes over the last FLOES.reach map units.
+const FLOES = Object.freeze({ reach: 20, open: 0.95, rim: 0.07, scale: 0.8, crack: 0.012 });
+const local = [0, 0];
+function iceAt(w: World, tile: Float32Array, i: number, x: number, y: number, looks: Uint8Array) {
+  const wx = x + (noiseAt(tile, x * 1.3, y * 1.3) - 0.5) * 2 * WANDER.far,
+    wy = y + (noiseAt(tile, x * 1.3 + 97, y * 1.3 + 31) - 0.5) * 2 * WANDER.far;
+  let j = hexAt(w, wx, wy);
+  const own = j < 0 || !w.water[j] || w.ocean[j] !== w.ocean[i]; // strayed on land or into another water: as the tile itself has it
+  if (own) j = i;
+  const kind = iceOf(w, j, looks);
+  if (!kind) return 0;
+  local[0] = (own ? x : wx) - w.hx[j];
+  local[1] = (own ? y : wy) - w.hy[j];
+  let gap = Infinity; // how far off the nearest side to open water
+  for (let d = 0; d < 6; d++) {
+    const n = w.nb[j * 6 + d];
+    if (n < 0 || !w.water[n] || iceOf(w, n, looks)) continue;
+    const a = local[0] * SIDE[d % 3][0] + local[1] * SIDE[d % 3][1];
+    gap = Math.min(gap, w.AP - (d < 3 ? a : -a));
+  }
+  // ice that does not bear is cracked through
+  const cracked = kind === Season.ICE.weak && Math.abs(noiseAt(tile, x * 0.35 + 7, y * 0.35 + 61) - 0.5) < FLOES.crack;
+  if (gap >= FLOES.reach) return cracked ? -kind : kind;
+  const over = noiseAt(tile, x * FLOES.scale + 41, y * FLOES.scale + 13) - FLOES.open * (1 - gap / FLOES.reach);
+  return over < 0 ? 0 : over < FLOES.rim || cracked ? -kind : kind;
+}
+// The directions of a hexagon's sides 0 to 2, in w.nb's order; 3 to 5 are their opposites.
+const SIDE = [
+  [1, 0],
+  [0.5, -0.866],
+  [-0.5, -0.866],
+];
 function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: ImageData, look: Looks = null) {
   const { W, H, AP, COLS, biome, nb, water, ocean, landDist } = w,
     { tile, tr, tg, tb } = P,
@@ -104,27 +228,12 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
     o = [0, 0],
     rgb = [0, 0, 0],
     pr = new Float32Array(6);
-  // the ice on water tile i by its own look: a lake's from the frost, the sea's by its own dates (sim/climate seaIce)
-  const iceOf = (i: number, looks: Uint8Array) => (ocean[i] ? Season.seaOf(looks[i]) : Season.lakeOf(looks[i]));
-  // the contour of the coast and the seam where two biomes meet, in map units: at least most of a texel wide, blended over half a texel
+  // the contour of the coast, in map units: at least most of a texel wide, blended over half a texel
   const COAST = Math.max(1.5, 0.8 * inv),
-    SEAM = Math.max(0.6, 0.45 * inv),
     SOFT = 0.5 * inv;
-  const tn = (x: number, y: number) => {
-    const xf = Math.floor(x),
-      yf = Math.floor(y),
-      tx = x - xf,
-      ty = y - yf;
-    const x0 = xf & 255,
-      y0 = yf & 255,
-      x1 = (x0 + 1) & 255,
-      y1 = (y0 + 1) & 255;
-    const a = tile[y0 * 256 + x0],
-      b = tile[y0 * 256 + x1],
-      c = tile[y1 * 256 + x0],
-      d = tile[y1 * 256 + x1];
-    return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
-  };
+  const tn = (x: number, y: number) => noiseAt(tile, x, y);
+  let of = -1, // the tile last asked about, and whether its ground meets another kind
+    meets = false;
   for (let ty = 0; ty < TEX; ty++) {
     const y = y0 + (ty + 0.5) * inv;
     if (y < H)
@@ -132,10 +241,18 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
         const x = x0 + (tx + 0.5) * inv;
         if (x >= W) break;
         let i = loc(x, y, o);
-        if (i < 0 || (water[i] && (far || landDist[i] > 1) && !(look && iceOf(i, look)))) continue;
+        if (i < 0 || (water[i] && (far || landDist[i] > 1) && !(look && nearIce(w, i, look)))) continue;
         let dx = o[0],
           dy = o[1];
-        if (full) {
+        if (!far && !water[i] && i !== of) {
+          of = i;
+          meets = meetsOther(w, i, look);
+        }
+        const ground = !far && !water[i] && meets ? groundAt(w, tile, i, x, y, dx, dy) : -1;
+        if (ground >= 0) {
+          if (ground !== i) dx = dy = 0; // inside the neighbour's ground, clear of its sides
+          i = ground;
+        } else if (full) {
           // hand-painted tile edges: jitter only matters near an edge, and only re-locates within 2.4 units of one
           const ed0 = AP - Math.max(Math.abs(dx), Math.abs(0.5 * dx - 0.866 * dy), Math.abs(-0.5 * dx - 0.866 * dy));
           if (ed0 < 7.6) {
@@ -156,13 +273,14 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
           pb = 0.5 * dx - 0.866 * dy,
           pc = -0.5 * dx - 0.866 * dy;
         if (water[i]) {
-          const ic = look ? iceOf(i, look) : 0;
+          const at = !look ? 0 : far ? iceOf(w, i, look) : iceAt(w, tile, i, x, y, look),
+            ic = Math.abs(at);
           if (ic) {
             // ice: flat, mottled, with streaks along the wind; the land's contour runs round it as round open water
             const c = Season.ICE_RGB[ic] ?? missing(`ice colour ${ic}`),
               s = Season.ICE_STREAK[ic] ?? missing(`ice streak ${ic}`),
               m = 1 + (tn(x * 0.05 + 5, y * 0.05 + 11) - 0.5) * 0.08,
-              q = tn(x * 0.03 + 17, y * 0.22 + 3) > 0.66 ? 0.7 : 0;
+              q = at < 0 ? 1 : tn(x * 0.03 + 17, y * 0.22 + 3) > 0.66 ? 0.7 : 0;
             D[p] = (c[0] + (s[0] - c[0]) * q) * m;
             D[p + 1] = (c[1] + (s[1] - c[1]) * q) * m;
             D[p + 2] = (c[2] + (s[2] - c[2]) * q) * m;
@@ -194,7 +312,7 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
           continue;
         }
         // Land, as a mural's ground: the tile's flat pigment with the mottling of old plaster, under the light of the land's own relief
-        // (so that height reads), with no bevel round a tile: one dark contour along the coast and a faint seam where two biomes meet.
+        // (so that height reads), with no bevel round a tile: one dark contour along the coast.
         const bt = biome[i];
         let f = 1 + (tn(x * 0.045 + 7, y * 0.045 + 3) - 0.5) * 0.07;
         if (!far) f += (tn(x * 0.8, y * 0.8) - 0.5) * 0.035;
@@ -218,7 +336,6 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
           jn = nb[i * 6 + dir];
         let k = 0;
         if (jn >= 0 && water[jn]) k = Math.min(1, Math.max(0, (COAST - ed) / SOFT)) * (far ? 0.8 : 1);
-        else if (jn >= 0 && !far && biome[jn] !== bt) k = Math.min(1, Math.max(0, (SEAM - ed) / SOFT)) * 0.3;
         rgb[0] = tr[i];
         rgb[1] = tg[i];
         rgb[2] = tb[i];
@@ -232,6 +349,66 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
   }
 }
 
+// A wood's trees (Kim, 21 Dec 2026: a wood, not an orchard): the fewest on a full tile, how far from its middle they stand, in tile radii,
+// so that the wood runs on over the tiles' sides, and a tree's size, the least and the most more. By a field, a yard or a cliff they keep in,
+// for those are drawn over a crown that leans across the side.
+const WOOD = Object.freeze({ trees: 9, room: 0.86, edged: 0.62, least: 0.72, more: 0.5 });
+function edged(w: World, i: number) {
+  if (cliffed(w, i)) return true;
+  if (w.dev) for (let d = 0; d < 6; d++) if (w.nb[i * 6 + d] >= 0 && w.dev[w.nb[i * 6 + d]]) return true;
+  return false;
+}
+// The trees of wooded tile i, as many of its full count as its trees' stage shows, into items; each tree is drawn from rnd whether or not
+// it is shown, so that the others stand still as the wood is felled.
+type Spot = (radii: number) => number[];
+function woodOn(w: World, i: number, pines: boolean, tint: number, rnd: () => number, spot: Spot, items: Mark[]) {
+  const n = WOOD.trees + ((rnd() * 2.4) | 0),
+    room = edged(w, i) ? WOOD.edged : WOOD.room,
+    shown = w.trees ? Math.max(1, Math.round((n * treeStage(w, i)) / 4)) : n;
+  for (let k = 0; k < n; k++) {
+    const [x, y] = spot(room),
+      t = rnd() < (pines ? 0.92 : 0.15) ? 'pine' : 'broad',
+      item: Mark = { t, x, y, sc: WOOD.least + rnd() * WOOD.more, v: (rnd() * 10) | 0, k: tint };
+    if (k < shown) items.push(item);
+  }
+}
+// Bare rock: most of it is low and lies bare by its slope (gen's landCover), so it is drawn as knolls, heaps of angular blocks. A peak
+// stands only on a summit: a tile over `peak` metres with no neighbour higher than it by more than `level` of its height.
+const CRAGS = { peak: 170, level: 0.04 };
+function summit(w: World, i: number) {
+  if (w.he[i] * w.metres <= CRAGS.peak) return false;
+  for (let k = 0; k < 6; k++) {
+    const j = w.nb[i * 6 + k];
+    if (j >= 0 && w.he[j] > w.he[i] * (1 + CRAGS.level)) return false;
+  }
+  return true;
+}
+function rockOn(w: World, i: number, snow: boolean, rnd: () => number, spot: Spot, items: Mark[]) {
+  const { R, hx, hy } = w;
+  if (summit(w, i)) {
+    items.push({
+      t: 'crag',
+      x: hx[i],
+      y: hy[i] + R * 0.6,
+      wd: R * (0.85 + rnd() * 0.3),
+      h: R * (1.15 + rnd() * 0.3),
+      snow,
+      v: rnd(),
+    });
+    return;
+  }
+  const [x, y] = spot(0.5);
+  if (rnd() < 0.85) items.push({ t: 'knoll', x, y, r: R * (0.18 + rnd() * 0.12), s: (rnd() * 1e9) >>> 0, snow });
+  else items.push({ t: 'stone', snow, x, y, r: 2.5 + rnd() * 2.5 });
+}
+// The fells of tundra: one or two peaks a tile; their snow is the winter's, as on any ground (draw/season).
+function fellOn(w: World, i: number, snow: boolean, rnd: () => number, spot: Spot, items: Mark[]) {
+  for (let k = 1 + ((rnd() * 2) | 0); k > 0; k--) {
+    const [x, y] = spot(0.5),
+      wd = w.R * (0.48 + rnd() * 0.23);
+    items.push({ t: 'crag', x, y: y + w.R * 0.3, wd, h: wd * (1.25 + rnd() * 0.35), snow, v: rnd() });
+  }
+}
 // Decorations for one chunk. Items come from every tile near the chunk, so objects that straddle
 // a chunk edge are drawn identically on both sides.
 // look: the rows' season looks, as bakeChunk's: a broadleaf tree in its season's leaves or bare, no flowers out of their season.
@@ -266,14 +443,7 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
         return [hx[i] + Math.cos(a) * d, hy[i] + Math.sin(a) * d * 0.9];
       };
       if (b === B.FOREST || b === B.PINE) {
-        const n = (b === B.PINE ? 4 : 4) + ((rnd() * 2.4) | 0),
-          shown = w.trees ? Math.max(1, Math.round((n * treeStage(w, i)) / 4)) : n;
-        for (let k = 0; k < n; k++) {
-          const [x, y] = spot(0.62);
-          const pine = b === B.PINE ? rnd() < 0.92 : rnd() < 0.15;
-          const item: Mark = { t: pine ? 'pine' : 'broad', x, y, sc: 0.85 + rnd() * 0.3, v: (rnd() * 10) | 0, k: tint };
-          if (k < shown) items.push(item);
-        }
+        woodOn(w, i, b === B.PINE, tint, rnd, spot, items);
       } else if (b === B.MEADOW) {
         const u = rnd();
         if (u < 0.07) {
@@ -317,13 +487,10 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
           const [x, y] = spot(0.5);
           items.push({ t: 'hump', snow, x, y, wd: R * (0.36 + rnd() * 0.2), h: R * (0.17 + rnd() * 0.1) });
         }
-      } else if (b === B.MOUNTAIN || b === B.TUNDRA) {
-        for (let k = 1 + ((rnd() * 2) | 0); k > 0; k--) {
-          const [x, y] = spot(0.5),
-            wd = R * (0.42 + rnd() * 0.2) * (b === B.TUNDRA ? 1.15 : 1);
-          // bare fell: its snow is the winter's, as on any ground (draw/season)
-          items.push({ t: 'crag', x, y: y + R * 0.3, wd, h: wd * (1.25 + rnd() * 0.35), snow, v: rnd() });
-        }
+      } else if (b === B.MOUNTAIN) {
+        rockOn(w, i, snow, rnd, spot, items);
+      } else if (b === B.TUNDRA) {
+        fellOn(w, i, snow, rnd, spot, items);
       } else if (b === B.MARSH) {
         items.push({ t: 'marsh', x: hx[i], y: hy[i], s: (rnd() * 1e9) >>> 0 });
       } else if (b === B.BEACH || b === B.ROCKS) {
@@ -339,4 +506,4 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
-export { bakeWater, bakeChunk, decorateChunk, LV, TEX };
+export { bakeWater, SEA_FINE, bakeChunk, groundAt, summit, decorateChunk, LV, TEX };

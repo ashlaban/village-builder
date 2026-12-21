@@ -13,6 +13,7 @@ import type {
   PlanBase,
 } from '../types.ts';
 import type { Cal } from './rules.ts';
+import * as Targets from './targets.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS, DAY, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -63,7 +64,10 @@ const makesGraded = (kind: string) => {
   let m = MAKES.get(kind);
   if (m === undefined) {
     const K = KINDS[kind];
-    MAKES.set(kind, (m = !!(K.craft && K.gives && K.gives.some((g) => GOODS.get(g)?.graded))));
+    MAKES.set(
+      kind,
+      (m = !!(K.craft && K.gives && K.gives.some((g) => GOODS.get(g)?.graded || Targets.MADE.get(g)?.skilled))),
+    );
   }
   return m;
 };

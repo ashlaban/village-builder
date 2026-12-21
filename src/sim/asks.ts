@@ -218,7 +218,8 @@ function read(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
 VB.counter('ordersHanded', 'Orders handed over by a maker to its asker at the gathering (sim/asks)');
 // The orders are handed over at the gathering (Kim, 21 Dec: crafted goods change hands there, so the buyer's walk is shared): each hour of
 // the fair, a maker's dealer gives the asker's household, if a member of it stands there, what it ordered, in whole quanta, as far as the
-// load goes. It is paid as at the door (sim/credit settle): the buyer's grain above its floor at customary worth, the rest on credit or
+// load goes. It is paid as at the door (sim/credit settle): the buyer's grain above its floor at customary worth,
+// times what the piece's grade is worth (the made good's `gradeWorth`), the rest on credit or
 // goodwill. A household whose holder is played deals for itself (the swap's dialog).
 function handOver(st: State, d: { dealers: number[] }) {
   if (!st.asks) return;
@@ -242,8 +243,15 @@ function handOver(st: State, d: { dealers: number[] }) {
         continue;
       const taker = hh.members.find((id) => st.pawns[id].alive && st.agents[id] && st.agents[id].occasion === at);
       if (taker === undefined) continue;
-      const got = Fair.handTo(st, dealer, taker, good, n);
-      settle(st, from, hh, (got / q) * Norms.norm('worth', good));
+      const M = Targets.MADE.get(good);
+      let got = 0,
+        due = 0;
+      for (const x of Fair.handTo(st, dealer, taker, good, n)) {
+        got += x.n;
+        due +=
+          (x.n / q) * Norms.norm('worth', good) * (M.gradeWorth && x.grade !== undefined ? M.gradeWorth(x.grade) : 1);
+      }
+      settle(st, from, hh, due);
       VB.count.ordersHanded++;
       if (got >= a.n - TOLERANCE) close(st, good, i, 'met');
       else a.n -= got;

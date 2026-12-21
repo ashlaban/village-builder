@@ -362,15 +362,18 @@ const estateGoods = (): [StoreField, string][] =>
     .filter((g) => g.estate)
     .map((g) => [g.store as StoreField, g.id]);
 const isWhole = (good: string) => M_sim_goods.GOODS.get(good)?.whole === true;
-// Everything else a household's stores hold, taken out as handed on: {[good]: n, cloth: [by grade], larder: [lots]}, only
+// Everything else a household's stores hold, taken out as handed on: {[good]: n, cloth and cookpot: [by grade], larder: [lots]}, only
 // what it holds; null when it holds none of them.
 type EstateLots = ReturnType<typeof Stores.estateLots>;
 // An estate's goods: whole goods by name ('stone/<rock>' for stone, 'ore/<kind>' and 'metal/<kind>' for ore and metal; ale's barrels
 // among them), cloth by grade, and the larder's lots.
 type EstateGoods = { [good: string]: number | number[] | EstateLots['larder'] | undefined } & {
   cloth?: number[];
+  cookpot?: number[];
   larder?: EstateLots['larder'];
 };
+// The goods kept by grade (sim/stores GRADED)
+const GRADED = Object.keys(Stores.GRADED) as (keyof typeof Stores.GRADED)[];
 function takeGoods(st: State, hh: Household) {
   const goods: EstateGoods = {};
   let any = false;
@@ -391,15 +394,11 @@ function takeGoods(st: State, hh: Household) {
       goods[kind] = Stores.take(st, hh, kind, n, ESTATE);
       any = true;
     }
-  if (hh.cloth && hh.cloth.some((n) => n > 0)) {
-    goods.cloth = [...hh.cloth];
-    Stores.take(
-      st,
-      hh,
-      'cloth',
-      goods.cloth.reduce((a, b) => a + b, 0),
-      ESTATE,
-    );
+  for (const good of GRADED) {
+    const by = hh[Stores.GRADED[good]];
+    if (!by || !by.some((n) => n > 0)) continue;
+    goods[good] = [...by];
+    Stores.take(st, hh, good, Stores.heldOf(hh, good), ESTATE);
     any = true;
   }
   const { larder } = Stores.estateLots(st, hh, ESTATE);
@@ -411,16 +410,15 @@ function takeGoods(st: State, hh: Household) {
 function putGoods(st: State, to: Household, goods: EstateGoods) {
   const whole = (good: string, n: number) => (isWhole(good) ? Math.floor(n + 1e-9) : n);
   for (const good in goods) {
-    if (good === 'cloth' || good === 'larder') continue;
     const held = goods[good];
     if (typeof held !== 'number') continue;
     const n = whole(good.split('/')[0], held);
     if (n > 1e-9) Stores.put(st, to, good, n, ESTATE);
   }
-  if (goods.cloth)
-    goods.cloth.forEach((n, grade) => {
-      const m = whole('cloth', n);
-      if (m > 0) Stores.put(st, to, 'cloth', m, { ...ESTATE, grade });
+  for (const good of GRADED)
+    goods[good]?.forEach((n, grade) => {
+      const m = whole(good, n);
+      if (m > 0) Stores.put(st, to, good, m, { ...ESTATE, grade });
     });
   if (goods.larder) Stores.putLots(st, to, { larder: goods.larder }, ESTATE);
 }

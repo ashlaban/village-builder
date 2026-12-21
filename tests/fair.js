@@ -207,7 +207,11 @@ if (a !== undefined && b !== undefined) {
   const owedBefore = balance(st, a, b);
   assert.strictEqual(Sim.fairSides(st, st.pawns.find((q) => q.alive && !q.load).id), null, 'no load, no dialog');
   const terms = { basis: 'swap', gives: { good: 'grain', n: 2 }, wants: { good: 'hide', n: 1 } };
+  const deals = (id) => VB['sim/yields'].of(st.households[st.pawns[id].load.household]).tally.deals,
+    [da, db] = [deals(a), deals(b)];
   assert.strictEqual(issue(st, { actor: a, verb: 'offer', target: b, args: terms, source: 'player' }), true);
+  // VB-2218: the grain is earned by the one's household, and off the other's
+  assert.ok(Math.abs(deals(a) - da + 20) < 1e-9 && Math.abs(deals(b) - db - 20) < 1e-9, 'the swap is booked as deals');
   assert.ok(F.held(st.pawns[b].load, 'grain') >= 20, 'the other took the grain');
   // (the balance before may be the other way from an earlier deal of the run: what is booked is the change)
   assert.ok(balance(st, a, b) - owedBefore > 0, 'the residual is booked: the other owes the player');

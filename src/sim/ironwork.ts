@@ -13,6 +13,7 @@ import * as M_sim_forest from './forest.ts';
 import { farmPick } from './woodpick.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
+import * as Yields from './yields.ts';
 import * as Targets from './targets.ts';
 import * as Records from './facilityrecords.ts';
 import * as Whet from './whetstone.ts';
@@ -410,7 +411,12 @@ function mended(st: State, hh: Household) {
   if (above > 1e-12 && forge && forge.household !== null && forge.household !== hh.id) {
     const parts = {},
       paid = Stores.takeSpare(st, hh, SMITHY.fee, 'smithing', parts);
-    if (paid > 1e-12) Stores.put(st, st.households[forge.household], 'grain', paid, 'smithing', parts);
+    if (paid > 1e-12) {
+      const smith = st.households[forge.household];
+      Stores.put(st, smith, 'grain', paid, 'smithing', parts);
+      Yields.dealt(smith, paid);
+      Yields.dealt(hh, -paid);
+    }
   }
   return 1;
 }

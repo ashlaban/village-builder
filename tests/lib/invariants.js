@@ -188,7 +188,8 @@ function checkState(st) {
         M = VB['sim/rules'].FIELDS.memory;
       for (const s of Y.SOURCES) {
         const r = h.yields.ring[s];
-        if (!within(h.yields.tally[s], 0, 1e9))
+        if (!within(h.yields.tally[s], s === 'deals' ? -1e9 : 0, 1e9))
+          // deals are net: food given for goods is off them
           bad.push(`households[${h.id}]: yield tally ${s} is ${h.yields.tally[s]}`);
         if (!Array.isArray(r) || r.length > M || r.some((n) => !within(n, 0, 1e9)))
           bad.push(`households[${h.id}]: yield ring ${s} is ${JSON.stringify(r)}`);
@@ -209,21 +210,12 @@ function checkState(st) {
       )
     )
       bad.push(`households[${h.id}]: quern ${JSON.stringify(h.quern)}`);
-    // the cooking pot in use (VB-2216): undefined (never read), null (broken, no spare), or {kind 'clay', grade 0 to 4, end a number,
-    // spares the grades (0 to 4) of fired spares, no more than the store's cooking pots}
+    // the cooking pot in use (VB-2216): undefined (never read), null (broken, no spare), or {kind 'clay', grade 0 to 4, end a number}
     const cp = h.cookpot;
     if (
       cp !== undefined &&
       cp !== null &&
-      !(
-        cp.kind === 'clay' &&
-        Number.isInteger(cp.grade) &&
-        cp.grade >= 0 &&
-        cp.grade <= 4 &&
-        Number.isFinite(cp.end) &&
-        Array.isArray(cp.spares) &&
-        cp.spares.every((g) => Number.isInteger(g) && g >= 0 && g <= 4)
-      )
+      !(cp.kind === 'clay' && Number.isInteger(cp.grade) && cp.grade >= 0 && cp.grade <= 4 && Number.isFinite(cp.end))
     )
       bad.push(`households[${h.id}]: cookpot ${JSON.stringify(cp)}`);
     // the whetstone in use and the grindstone (VB-743): null, or {kind of the good, grade 0 to 4, made not after now}; the spares whole counts by kind
@@ -336,6 +328,11 @@ function checkState(st) {
     ])
       if (h.goods[k] !== undefined && !(Number.isInteger(h.goods[k] * by) && h.goods[k] >= 0))
         bad.push(`households[${h.id}]: ${k} is ${h.goods[k]}`);
+    if (
+      h.cookpots !== undefined &&
+      !(Array.isArray(h.cookpots) && h.cookpots.length === 5 && h.cookpots.every((n) => Number.isInteger(n) && n >= 0))
+    )
+      bad.push(`households[${h.id}]: cookpots ${JSON.stringify(h.cookpots)}`);
     if (
       h.cloth !== undefined &&
       !(Array.isArray(h.cloth) && h.cloth.length === 5 && h.cloth.every((n) => Number.isInteger(n) && n >= 0))

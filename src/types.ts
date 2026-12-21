@@ -1421,6 +1421,7 @@ export interface Lot {
   parts?: Record<string, number>;
   until?: number;
   head?: Beast;
+  grade?: number;
   got?: boolean;
 }
 // Quanta of a good, as a swap names each side (sim/fair): whole quanta, or fractional to weigh an exact ratio.
