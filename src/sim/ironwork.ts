@@ -297,6 +297,8 @@ function wear(st: State, j: Job, hours: number) {
 // @notstock household.toolHours: hours of work done, a tally the head reckons by, no quantity of a good
 // The hours of tooled work the head expects of a year: last year's, or this year's so far where that is more (a new farm's first year).
 const toolYear = (hh: Household) => (hh.toolHours ? Math.max(hh.toolHours[1], hh.toolHours[2]) : 0);
+// The blooms the year's wear of household hh's tools takes, by the hours of tooled work its head expects (toolYear).
+const yearBlooms = (st: State, hh: Household) => (toolYear(hh) * wearOf(st, hh) * TOOLS.mendIron) / TOOLS.mend;
 // What a bloom is worth to household hh, in rations, by its head's reckoning: iron keeps the tools between whole (after the winter's
 // mending) and what the year's work wears off (no lower than TOOLS.autumnBelow, where the autumn's mending steps in) instead of at the
 // wooden ceiling; the hours that saves of its year of tooled work (the tools' share of the rate, by the set's grade), at the food an hour
@@ -691,6 +693,7 @@ export {
   wants,
   mendingNeed,
   bloomWorth,
+  yearBlooms,
   ironPays,
   toolYear,
   smelted,

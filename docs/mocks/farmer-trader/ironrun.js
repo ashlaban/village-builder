@@ -77,4 +77,5 @@ const byVillage = st.villages.map((v, i) => {
   };
 });
 console.log(JSON.stringify({ seed: +seed, years: +years, map, households: live.length, living: st.pawns.filter((p) => p.alive).length,
+  parties: VB.count.tradeParties,
   villages: byVillage, elsewhere: flows[-1] || {} }));

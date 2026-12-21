@@ -965,7 +965,7 @@ export interface GiftStop {
   loan?: boolean;
   keep?: boolean;
   start?: boolean;
-  as?: 'rent' | 'share'; // what the grain is booked as when fetched in (VB-1960, VB-1175)
+  as?: 'rent' | 'share' | 'sale'; // what the load is booked as when fetched in (VB-1960, VB-1175; a sale: sim/tradeparty)
   stake?: number; // a pawn's stake fetched to its home: the pawn (VB-1696)
   farm?: number; // with stake: the farmstead it lay at
   good?: string; // the good that lies there, absent for grain (sim/deal: every deal's goods are handed over alike)
@@ -990,7 +990,7 @@ export interface FetchedGift {
   keep?: boolean;
   start?: boolean;
   loan?: boolean;
-  as?: 'rent' | 'share';
+  as?: 'rent' | 'share' | 'sale';
   stake?: number; // a load of a pawn's stake (VB-1696)
   good?: string; // the good of the load in hand, absent for grain
 }
