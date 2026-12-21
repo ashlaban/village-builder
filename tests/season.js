@@ -193,6 +193,18 @@ check(px(partly.data, lake)[3] === 255, 'the iced tile shows its ice');
 check(px(partly.data, lake + 2)[3] === 0, 'open water two tiles off the ice');
 check(same(px(partly.data, meadow), px(summer, meadow)), 'the land beside the ice as before');
 
+// Bare rock is drawn as knolls, with a peak only on a high summit.
+const fell = tinyWorld(['.....', '.MMM.', '.MMM.', '.....']);
+const [top, side] = [6, 7];
+fell.metres = 350;
+fell.he.fill(0.3);
+fell.he[side] = 0.6;
+fell.he[top] = 0.8;
+check(Bake.summit(fell, top) && !Bake.summit(fell, side), 'a peak on the summit, none on its shoulder');
+fell.he[top] = 0.4;
+fell.he[side] = 0.3;
+check(!Bake.summit(fell, top), 'no peak on a top under 170 m');
+
 // 4. The archipelago editor's look at a start date, with no run (normalLooks): each tile at the state its normal dates have brought.
 {
   const w = tinyWorld(['......', '......', '......']);

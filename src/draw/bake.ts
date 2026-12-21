@@ -51,6 +51,18 @@ function seaDepth(w: World, P: Paint) {
   soften(raw, depth, CW, CH);
   return depth;
 }
+// Whether the water under tile i is a lake's: the lake itself, or land by a lake and no sea, whose texels show along the lake's shore.
+function lakeside(w: World, i: number) {
+  if (w.water[i]) return w.biome[i] === B.LAKE;
+  let lake = false;
+  for (let d = 0; d < 6; d++) {
+    const j = w.nb[i * 6 + d];
+    if (j < 0 || !w.water[j]) continue;
+    if (w.biome[j] !== B.LAKE) return false;
+    lake = true;
+  }
+  return lake;
+}
 // The water colour layer, `fine` by `fine` texels a coarse cell (the page's SEA_FINE): a painted sea, in flat bands of blue-grey that darken
 // away from the land, each blended into the next over a narrow edge, never less than a texel or two; a lake is one flat colour.
 // P: the world's paint (draw/paint).
@@ -75,7 +87,7 @@ function bakeWater(w: World, P: Paint, ctx: CanvasRenderingContext2D, fine = 1) 
       py = (k / TW) | 0,
       i = P.chex[((py / fine) | 0) * CW + ((px / fine) | 0)];
     let c = LAKE;
-    if (!(i >= 0 && w.biome[i] === B.LAKE)) {
+    if (!(i >= 0 && lakeside(w, i))) {
       // between band n and the next, half way between their depths
       const n = Math.min(bands - 1, Math.floor(u[k])),
         steep = Math.abs(u[px + 1 < TW ? k + 1 : k] - u[k]) + Math.abs(u[py + 1 < TH ? k + TW : k] - u[k]),
@@ -360,6 +372,43 @@ function woodOn(w: World, i: number, pines: boolean, tint: number, rnd: () => nu
     if (k < shown) items.push(item);
   }
 }
+// Bare rock: most of it is low and lies bare by its slope (gen's landCover), so it is drawn as knolls, heaps of angular blocks. A peak
+// stands only on a summit: a tile over `peak` metres with no neighbour higher than it by more than `level` of its height.
+const CRAGS = { peak: 170, level: 0.04 };
+function summit(w: World, i: number) {
+  if (w.he[i] * w.metres <= CRAGS.peak) return false;
+  for (let k = 0; k < 6; k++) {
+    const j = w.nb[i * 6 + k];
+    if (j >= 0 && w.he[j] > w.he[i] * (1 + CRAGS.level)) return false;
+  }
+  return true;
+}
+function rockOn(w: World, i: number, snow: boolean, rnd: () => number, spot: Spot, items: Mark[]) {
+  const { R, hx, hy } = w;
+  if (summit(w, i)) {
+    items.push({
+      t: 'crag',
+      x: hx[i],
+      y: hy[i] + R * 0.6,
+      wd: R * (0.85 + rnd() * 0.3),
+      h: R * (1.15 + rnd() * 0.3),
+      snow,
+      v: rnd(),
+    });
+    return;
+  }
+  const [x, y] = spot(0.5);
+  if (rnd() < 0.85) items.push({ t: 'knoll', x, y, r: R * (0.18 + rnd() * 0.12), s: (rnd() * 1e9) >>> 0, snow });
+  else items.push({ t: 'stone', snow, x, y, r: 2.5 + rnd() * 2.5 });
+}
+// The fells of tundra: one or two peaks a tile; their snow is the winter's, as on any ground (draw/season).
+function fellOn(w: World, i: number, snow: boolean, rnd: () => number, spot: Spot, items: Mark[]) {
+  for (let k = 1 + ((rnd() * 2) | 0); k > 0; k--) {
+    const [x, y] = spot(0.5),
+      wd = w.R * (0.48 + rnd() * 0.23);
+    items.push({ t: 'crag', x, y: y + w.R * 0.3, wd, h: wd * (1.25 + rnd() * 0.35), snow, v: rnd() });
+  }
+}
 // Decorations for one chunk. Items come from every tile near the chunk, so objects that straddle
 // a chunk edge are drawn identically on both sides.
 // look: the rows' season looks, as bakeChunk's: a broadleaf tree in its season's leaves or bare, no flowers out of their season.
@@ -438,13 +487,10 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
           const [x, y] = spot(0.5);
           items.push({ t: 'hump', snow, x, y, wd: R * (0.36 + rnd() * 0.2), h: R * (0.17 + rnd() * 0.1) });
         }
-      } else if (b === B.MOUNTAIN || b === B.TUNDRA) {
-        for (let k = 1 + ((rnd() * 2) | 0); k > 0; k--) {
-          const [x, y] = spot(0.5),
-            wd = R * (0.42 + rnd() * 0.2) * (b === B.TUNDRA ? 1.15 : 1);
-          // bare fell: its snow is the winter's, as on any ground (draw/season)
-          items.push({ t: 'crag', x, y: y + R * 0.3, wd, h: wd * (1.25 + rnd() * 0.35), snow, v: rnd() });
-        }
+      } else if (b === B.MOUNTAIN) {
+        rockOn(w, i, snow, rnd, spot, items);
+      } else if (b === B.TUNDRA) {
+        fellOn(w, i, snow, rnd, spot, items);
       } else if (b === B.MARSH) {
         items.push({ t: 'marsh', x: hx[i], y: hy[i], s: (rnd() * 1e9) >>> 0 });
       } else if (b === B.BEACH || b === B.ROCKS) {
@@ -460,4 +506,4 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
-export { bakeWater, SEA_FINE, bakeChunk, groundAt, decorateChunk, LV, TEX };
+export { bakeWater, SEA_FINE, bakeChunk, groundAt, summit, decorateChunk, LV, TEX };
