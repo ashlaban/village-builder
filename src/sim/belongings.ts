@@ -275,6 +275,17 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     graded: true,
     from: 'sim/mill MILL.dull, dressHours (Kim, 2 Dec: blunt over a year, up to half as slow; dressed below 0.6; starting values)',
   }),
+  cookpot: row({
+    group: 'implement',
+    owner: 'body',
+    fixed: false,
+    at: ['household.cookpot', 'household.goods'],
+    years: 1,
+    uses: null,
+    mend: null,
+    graded: true,
+    from: "sim/pottery COOKPOT (VB-2216): one in use breaks at an age drawn when put to use (gamma about its grade's life); spares in the store",
+  }),
   // ---- wares ----
   pots: row({
     group: 'ware',
