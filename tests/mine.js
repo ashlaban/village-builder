@@ -62,11 +62,26 @@ hh.ore = {};
 check(!posts().some((p) => p.site === t), 'an unfound vein: no digging posted');
 check(/no clay, ore or peat known/.test(D.digWhy(st, hh, f, t) || ''), 'and why');
 
-// --- found: rock iron ore is wanted up to a bloom's loads, at the surface's hours
+// --- found, but no iron wanted (sound tools): no rock ore is dug, there being no smelting to take it
 st.finds.set(f.village, [VEIN]);
+hh.ore = { bog: D.DIG.stock };
+hh.tools = 1;
+hh.goods.iron = 0;
+hh.digAt = undefined;
+check(VB['sim/targets'].target(st, hh, 'ore/iron') === 0, 'iron not wanted: no rock ore wanted');
+check(!posts().some((q) => q.site === t), 'iron not wanted: nothing posted at the found vein');
+// --- worn tools: iron is wanted, and rock iron ore up to a bloom's loads, at the surface's hours (the iron and ore steps the last review
+// compiled are dropped, so the targets read the needs now, as sim/ironwork's own test does)
+hh.tools = 0.3;
+{
+  const S = st.plans.households.get(hh.id).season;
+  for (const g of ['iron', 'ore/iron']) {
+    const i = S.findIndex((x) => x.what.target && x.what.target.good === g);
+    if (i >= 0) S.splice(i, 1);
+  }
+}
 hh.digAt = undefined;
 check(D.stockOf('ore/iron') === I.oreLoads('iron'), 'the stock of rock iron ore is a bloom');
-hh.ore = { bog: D.DIG.stock }; // the bog ore's stock held, so the vein is the ground it digs next
 const p = posts().find((q) => q.site === t);
 check(
   !!p && p.good === 'ore/iron' && p.hours === MINE.hours,
@@ -123,7 +138,8 @@ check(
 }
 
 {
-  const bad = checkState(st).filter((m) => /ore|digAt|deposit|wood/.test(m));
+  // the iron and ore steps were dropped from the plan above on purpose, so the plan's targets lack them: not this check's concern
+  const bad = checkState(st).filter((m) => /ore|digAt|deposit|wood/.test(m) && !/targets on its goods/.test(m));
   check(bad.length === 0, 'invariants: ' + bad.slice(0, 3).join('; '));
 }
 if (failed) {

@@ -46,8 +46,8 @@ export interface DigAt {
 // done in the household's slack.
 const DIG = { hours: 3, reach: 12, stock: 4, regrow: 1, urgency: 0.5 };
 // @tunable MINE: rock ore dug from a found vein by fire-setting (VB-736; Proposed, the plan of VB-702): a load takes `hours` and `wood`
-// units of firewood from the household's pile at the surface, `deepHours` and `deepWood` once the tile holds less than `deep` of what it
-// began with (the pit goes down).
+// units of firewood from the household's pile (the pile's unit, a third of a back load, as a firing of pots takes one) at the surface,
+// `deepHours` and `deepWood` once the tile holds less than `deep` of what it began with (the pit goes down).
 const MINE = { hours: 3, wood: 1, deepHours: 6, deepWood: 1.5, deep: 0.5 };
 // The goods dug, by deposit: the household's store (sim/stores: goods by name, ore by kind in its heap, peat its own field) and the
 // ledger's good. The rock ores (iron, copper, tin, lead-silver) lie in veins a village must first find (sim/prospect).
@@ -80,6 +80,9 @@ function cost(st: State, i: number) {
     deep = left(st, i) < MINE.deep * full;
   return { hours: deep ? MINE.deepHours : MINE.hours, wood: deep ? MINE.deepWood : MINE.wood };
 }
+// Whether household hh's head wants iron: it holds less than its target of blooms (sim/ironwork's need, by the tools' wear and whether
+// iron pays). Rock iron ore is dug only for a smelting that would take it: with no iron wanted, none (VB-736).
+const ironWanted = (st: State, hh: Household) => Stores.heldOf(hh, 'iron') < Targets.target(st, hh, 'iron') - 1e-9;
 // The loads of good g a household keeps: a bloom's loads of rock iron ore (sim/goods ORE: one over its richness), else DIG.stock.
 const stockOf = (g: Good) => {
   if (g !== 'ore/iron') return DIG.stock;
@@ -160,7 +163,8 @@ for (const good of DUG)
     good,
     unit: good === 'peat' ? 'unit' : 'load',
     whole: good !== 'peat',
-    need: (st: State, hh: Household) => (good === 'peat' ? Infinity : stockOf(good)),
+    need: (st: State, hh: Household) =>
+      good === 'peat' ? Infinity : good === 'ore/iron' && !ironWanted(st, hh) ? 0 : stockOf(good),
     most: (st: State, hh: Household, f: Farmstead, spare: number) =>
       inReach(hh, f, good)
         ? Math.floor(spare / (isRock(good) ? MINE.hours : DIG.hours)) * (good === 'peat' ? st.ECON.woodPerTrip : 1)
@@ -171,9 +175,9 @@ VB.counter(
   'digGround',
   'Tiles within reach of a house searched for its digging ground, when its want opens, at most once a year (sim/dig; VB-359)',
 );
-// @state household.digAt: {house, year, clay, 'ore/bog', peat, far} or undefined: the household's digging ground, searched from its house in the game
-//   year named, for each good the nearest tile it may dig within DIG.reach walking steps (-1 with none). Searched when the want opens and
-//   kept (rule 4): again only for a new house, a new year with a good not found, or a tile no longer to be dug.
+// @state household.digAt: {house, year, clay, 'ore/bog', 'ore/iron', peat, far} or undefined: the household's digging ground, searched
+//   from its house in the game year named, for each good the nearest tile it may dig within DIG.reach walking steps (-1 with none). Searched
+//   when the want opens and kept (rule 4): again only for a new house, a new year with a good not found, or a tile no longer to be dug.
 function search(st: State, hh: Household, f: Farmstead): DigAt {
   const w = st.w,
     { dist } = bfs(w, f.house, DIG.reach, (j: number) => passable(w, j)),
@@ -317,7 +321,7 @@ const KIND = {
       want = planned || (wanted(j.good) && wants(st, hh, j.good));
     // a rock ore's fire-setting burns its firewood from the pile (MINE): without the wood the rock does not crack and nothing is got
     const { wood } = cost(st, j.site),
-      fire = want && wood > 0 && Stores.freeOf(st, hh, 'wood') >= wood;
+      fire = want && wood > 0 && left(st, j.site) > 0 && Stores.freeOf(st, hh, 'wood') >= wood;
     if (fire) Stores.take(st, hh, 'wood', wood, 'dig');
     a.load = want && (wood === 0 || fire) && digLoad(st, j.site) ? (j.good === 'peat' ? st.ECON.woodPerTrip : 1) : 0;
   },
@@ -346,6 +350,10 @@ M_sim_methods.trip(KIND, 'earth', {
     }
     if (j.key === digKey(hh.id, j.site)) goalGot(st, hh.id, 'digging', j.site); // a load of a digging task counted on it
   },
+});
+// A save from before VB-736 kept its digging ground under the old goods' names: it is searched again at the household's next want.
+VB.migration(62, (st: State) => {
+  for (const hh of st.households) if (hh.digAt && !('ore/iron' in hh.digAt)) hh.digAt = undefined;
 });
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = [['depositLeftNow', 'left']] as const;

@@ -41,6 +41,7 @@ assert.deepStrictEqual(
     'grindstone',
     'iron',
     'ore/bog',
+    'ore/iron',
     'peat',
     'quern',
     'salt',
@@ -68,6 +69,12 @@ assert.deepStrictEqual(
     VB['sim/ironwork'].mendingNeed(hh),
   ],
   'a review compiles each target to its need',
+);
+// rock iron ore (VB-736): a bloom's loads while iron is wanted, none while not
+assert.strictEqual(
+  G['ore/iron'],
+  (hh.goods.iron || 0) < G.iron - 1e-9 ? VB['sim/ironwork'].oreLoads('iron') : 0,
+  'rock iron ore: a bloom while iron is wanted',
 );
 for (const g of goods) assert.strictEqual(Targets.target(st, hh, g), G[g], `${g}: the makers read the compiled target`);
 sound('compiled');

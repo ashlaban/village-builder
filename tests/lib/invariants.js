@@ -268,7 +268,10 @@ function checkState(st) {
       !(h.saltAt && (h.saltAt.tile === -1 || tileOk(h.saltAt.tile)) && tileOk(h.saltAt.house))
     )
       bad.push(`households[${h.id}]: saltAt ${JSON.stringify(h.saltAt)}`);
-    if (h.digAt !== undefined && !['clay', 'ore/bog', 'peat'].every((g) => h.digAt[g] === -1 || tileOk(h.digAt[g])))
+    if (
+      h.digAt !== undefined &&
+      !['clay', 'ore/bog', 'ore/iron', 'peat'].every((g) => h.digAt[g] === -1 || tileOk(h.digAt[g]))
+    )
       bad.push(`households[${h.id}]: digAt ${JSON.stringify(h.digAt)}`);
     // VB-255: the hours its hands worked this season and the last, counted as their work is reckoned (sim/agents)
     const Wh = h.workHours;

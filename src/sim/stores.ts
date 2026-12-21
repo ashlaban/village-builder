@@ -348,10 +348,17 @@ function heldKinds(hh: Household, good: 'stone' | 'ore') {
 //   household.whetstone (sim/whetstone)
 const NONE = Object.freeze({});
 const BY_KIND: Record<KindField, string> = { stone: 'stone', whetstones: 'whetstone', ore: 'ore' };
-// A save from before VB-733 held the heap as one number of no rock: it becomes granite, the commonest kind.
+// A save from before VB-733 held the heap as one number of no rock: it becomes granite, the commonest kind. One from before VB-736 held
+// its bog ore as a counted good, goods.bogOre: it moves into the ore heap as 'ore/bog', so that no load vanishes.
 function heapsLoaded(st: State) {
-  for (const hh of st.households)
+  for (const hh of st.households) {
     if (typeof hh.stone === 'number') hh.stone = hh.stone > 0 ? { granite: hh.stone } : {};
+    if (!hh.ore) hh.ore = {};
+    if (hh.goods && hh.goods.bogOre !== undefined) {
+      if (hh.goods.bogOre > 0) hh.ore.bog = (hh.ore.bog || 0) + hh.goods.bogOre;
+      delete hh.goods.bogOre;
+    }
+  }
 }
 // What a household's store holds of its food beside the threshed grain (grainOf), in rations: its flour, its cooked meals, and the
 // sheaves in its barn (grain once threshed). sim/foodneed's foodSum adds them, with the larder and the fresh food, into the one reading
@@ -1123,7 +1130,7 @@ function short(st: State, holder: Holder, kind: HolderKind, good: string, left: 
   for (let i = 0; i < list.length; i++) if (list[i].reasons[good] === CHECKED) n += list[i].reserved[good];
   if (left !== undefined && left < n - 1e-9) emit(st, 'storeShort', { type: kind, id: holder.id, good });
 }
-VB.migration(60, heapsLoaded); // an older save's heap of no rock, and its quern's `rock` (VB-733)
+VB.migration(60, heapsLoaded); // an older save's heap of no rock, and its quern's `rock` (VB-733); its bog ore (VB-736)
 VB.migration(61, stakesLoaded); // an older save's stakes: lying at their holders' homes (VB-1696)
 const X_PAGE = ['grainOf', 'heldGoods'] as const;
 export {
