@@ -137,6 +137,14 @@ check(
   check(!(hh.ore.copper > 0), 'a load not wanted is not dug');
 }
 
+// --- a save from before the ore heap: its bog ore, a counted good, moves into the heap on load (nothing vanishes)
+{
+  const h2 = st.households[st.liveHouseholds[1]];
+  delete h2.ore;
+  h2.goods.bogOre = 3;
+  Stores.heapsLoaded(st);
+  check(h2.ore && h2.ore.bog === 3 && h2.goods.bogOre === undefined, `an old save's bog ore: ${JSON.stringify(h2.ore)}`);
+}
 {
   // the iron and ore steps were dropped from the plan above on purpose, so the plan's targets lack them: not this check's concern
   const bad = checkState(st).filter((m) => /ore|digAt|deposit|wood/.test(m) && !/targets on its goods/.test(m));
