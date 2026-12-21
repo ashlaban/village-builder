@@ -591,15 +591,19 @@ function fairTally() {
     },
   };
 }
-function runScenario({ scenario, map, seed, years, strata = false, story = false }) {
+// `state`: a state built by its caller (a test's constructed village), run and sampled as a generated scenario is
+function runScenario({ scenario, map, seed, years, strata = false, story = false, state = null }) {
   if (story === 'lies') return liesRun(seed);
   if (story) return storyRun(seed);
   const cpu0 = process.cpuUsage(),
-    t0 = Date.now(),
-    it = G.generate(seed, { cols: MAPS[map][0], rows: MAPS[map][1] });
-  let r;
-  while (!(r = it.next()).done);
-  const st = Sim.seed(r.value, seed, scenario),
+    t0 = Date.now();
+  const generated = () => {
+    const it = G.generate(seed, { cols: MAPS[map][0], rows: MAPS[map][1] });
+    let r;
+    while (!(r = it.next()).done);
+    return Sim.seed(r.value, seed, scenario);
+  };
+  const st = state || generated(),
     sowing = sowingWatch(VB, st),
     samples = [sample(st, 0, null)],
     toldFairs = new Set(), // VB-304: host:year of each fair counted
