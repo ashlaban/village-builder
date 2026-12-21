@@ -34,7 +34,7 @@ const GOODS = [
   ['salt', 1.5],
   ['iron', 0.7],
   ['clay', 2],
-  ['bogOre', 1],
+  ['ore/bog', 1],
   ['rackFish', 8],
   ['wool', 3],
   ['hay', 6], // handed on as the rest (Kim, 13 Dec)
@@ -45,9 +45,11 @@ const GOODS = [
 const rawOf = (hh, good) =>
   good === 'stone/granite'
     ? hh.stone.granite
-    : good === 'cloth'
-      ? (hh.cloth || []).reduce((a, b) => a + b, 0)
-      : hh[{ hide: 'hides' }[good] || good];
+    : good === 'ore/bog'
+      ? hh.ore.bog
+      : good === 'cloth'
+        ? (hh.cloth || []).reduce((a, b) => a + b, 0)
+        : hh[{ hide: 'hides' }[good] || good];
 const scene = () => {
   const st = tinyState(
     tinyWorld(Array.from({ length: 10 }, () => '.'.repeat(20))),

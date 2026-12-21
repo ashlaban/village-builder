@@ -83,11 +83,27 @@ const TOOLS = {
 // is posted in `seasons` (winter); patch: the condition a stretch is mended to without a pole (wattle of brush cut at the fence), a pole
 // mending it whole (WORKDAY.fenceBelow's 0.9: a work day's stretch patched is closed, sim/workdays).
 const POLES = { hours: 4, n: 4, keep: 8, seasons: [3], patch: 0.9 };
-// @tunable IRON: smelting bog ore in a pit at the farm (VB-701; Proposed, VB-364's numbers for the pit, which its bloomery betters): ore,
-// the loads of bog ore a bloom takes (DIG.stock's four: the household's dug stock); wood, the loads of firewood burnt (charcoal and the
-// pit's fire); hours, the work by all hands at it; hands, how many may work it; seasons, autumn and winter (after the harvest, the bog
-// ore dug in the slack of summer); urgency: a side craft's (MATCH.urgency's scale), as digging's, tar's and salt's.
-const IRON = { ore: 4, wood: 6, hours: 10, hands: 2, seasons: [2, 3], urgency: 0.5 };
+// @tunable IRON: smelting iron ore in a pit at the farm (VB-701; Proposed, VB-364's numbers for the pit, which its bloomery betters): the
+// loads of ore a bloom takes are its kind's (sim/goods ORE richness: bog ore 4, rock iron ore 3, VB-736; oreLoads); wood, the loads of
+// firewood burnt (charcoal and the pit's fire); hours, the work by all hands at it; hands, how many may work it; seasons, autumn and
+// winter (after the harvest, the ore dug in the slack of summer); urgency: a side craft's (MATCH.urgency's scale), as digging's, tar's and
+// salt's.
+const IRON = { wood: 6, hours: 10, hands: 2, seasons: [2, 3], urgency: 0.5 };
+// The iron ores a farm smelts, the richer first, and the loads of each a bloom takes: one over its richness (sim/goods ORE).
+const IRON_ORES = ['iron', 'bog'] as const;
+type IronOre = (typeof IRON_ORES)[number];
+function oreLoads(kind: IronOre) {
+  const r = Goods.kindRow('ore', kind)?.richness;
+  if (typeof r !== 'number' || !(r > 0)) throw new Error('sim/ironwork: no richness for ore/' + kind);
+  return Math.round(1 / r);
+}
+// The kind of iron ore household hh would smelt now: the richest it holds a bloom's loads of, or null.
+const smeltOre = (hh: Household): IronOre | null =>
+  IRON_ORES.find((k) => Stores.heldOf(hh, 'ore/' + k) >= oreLoads(k)) ?? null;
+// Whether household hh has iron ore of its own: held, or in its digging ground as last searched (sim/dig).
+const ownOre = (hh: Household) =>
+  IRON_ORES.some((k) => Stores.heldOf(hh, 'ore/' + k) > 0) ||
+  (hh.digAt !== undefined && (hh.digAt['ore/bog'] >= 0 || hh.digAt['ore/iron'] >= 0));
 // @tunable BLOOM: the bloomery (VB-364; Proposed, slice 6's plan, VB-185): a small furnace of stone lined with clay, raised at the
 // household's house (within the plan's 3 steps: at the farmstead, so the ore, the wood and the bloom never leave its stores' place) in one
 // stage of `hours` taking `stone` and `clay` loads; wear: the condition it loses a year (a furnace relined every few years), upkeep: the
@@ -246,7 +262,7 @@ VB.reviewStage({
   run: (st: State, d) => {
     if (d.plan.holder.type !== 'household') return;
     const hh = st.households[d.plan.holder.id];
-    if (hh.dissolved || hh.farmstead === null || hh.holder === null || Stores.heldOf(hh, 'bogOre') < IRON.ore) return;
+    if (hh.dissolved || hh.farmstead === null || hh.holder === null || smeltOre(hh) === null) return;
     const f = st.farmsteads[hh.farmstead];
     if (f.household !== hh.id || !ironWanted(st, hh) || !Projects.mayBegin(st, hh, 'bloomery') || bloomWhy(st, hh, f))
       return;
@@ -313,8 +329,7 @@ function bloomWorth(st: State, hh: Household) {
 // Whether iron pays household hh: a bloom is worth more to it than it costs, the hours of a smelting where it has ore of its own to
 // dig (held, or in its digging ground as last searched), else custom's worth of a bloom, the opening ask at a door and at the fair.
 function ironPays(st: State, hh: Household) {
-  const own = Stores.heldOf(hh, 'bogOre') > 0 || (hh.digAt !== undefined && hh.digAt.bogOre >= 0),
-    cost = own ? IRON.hours * landRate() : Norms.norm('worth', 'iron');
+  const cost = ownOre(hh) ? IRON.hours * landRate() : Norms.norm('worth', 'iron');
   return bloomWorth(st, hh) >= cost;
 }
 // ---- iron ----
@@ -343,7 +358,9 @@ Targets.made({
   whole: false,
   need: (st: State, hh: Household) => ironNeed(st, hh),
   most: (st: State, hh: Household, f: Farmstead, spare: number) =>
-    !hh.digAt || !f || hh.digAt.house !== f.house || hh.digAt.bogOre >= 0 ? Math.floor(spare / IRON.hours) : 0,
+    !hh.digAt || !f || hh.digAt.house !== f.house || hh.digAt['ore/bog'] >= 0 || hh.digAt['ore/iron'] >= 0
+      ? Math.floor(spare / IRON.hours)
+      : 0,
   held: (st: State, hh: Household) => ironOf(hh),
 });
 // Iron as a good of the fair (design.md, Quanta and worth: a bloom at the culture's worth, VB-364's 30 rations; it keeps, and every
@@ -373,12 +390,12 @@ Rules.contribute({
   value: Targets.lackWorth('iron', ironOf, bloomWorth),
 });
 // Ore and free firewood (the pile less what a project holds back, sim/stores freeOf) enough for a smelting.
-const canSmelt = (st: State, hh: Household) =>
-  Stores.heldOf(hh, 'bogOre') >= IRON.ore && Stores.freeOf(st, hh, 'wood') >= IRON.wood;
+const canSmelt = (st: State, hh: Household) => smeltOre(hh) !== null && Stores.freeOf(st, hh, 'wood') >= IRON.wood;
 // A smelting finished: the ore and the wood are taken and a bloom put in the store; none if either was used meanwhile.
 function smelted(st: State, hh: Household) {
-  if (!canSmelt(st, hh)) return 0;
-  Stores.take(st, hh, 'bogOre', IRON.ore, 'smelt');
+  const ore = smeltOre(hh);
+  if (ore === null || !canSmelt(st, hh)) return 0;
+  Stores.take(st, hh, 'ore/' + ore, oreLoads(ore), 'smelt');
   Stores.take(st, hh, 'wood', IRON.wood, 'smelt');
   return Stores.put(st, hh, 'iron', 1, 'smelt');
 }
@@ -679,6 +696,8 @@ jobs('sim/ironwork', KINDS, {
 export {
   TOOLS,
   IRON,
+  oreLoads,
+  smeltOre,
   BLOOM,
   SMITHY,
   forgeOf,
