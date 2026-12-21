@@ -143,6 +143,26 @@ check(
   `ice that bears and ice that does not told apart (${bears}, ${weak})`,
 );
 
+// Under snow what stands wears it: a pine is drawn from the snowy set, and in summer from the green one.
+const drawn = (code) => {
+  const seen = new Set(),
+    set = (name) => Array.from({ length: 10 }, () => ({ name })),
+    sprites = Object.fromEntries(['broad', 'bare', 'pine', 'pineSnow', 'shrub', 'shrubSnow'].map((n) => [n, set(n)])),
+    ctx = new Proxy({}, { get: (_, k) => (k === 'drawImage' ? (im) => seen.add(im.name) : () => {}), set: () => true });
+  Bake.decorateChunk(w, ctx, 0, 0, 0, sprites, new Uint8Array(w.N).fill(code));
+  return seen;
+};
+const winterWood = drawn(S.code(TINT.snow, 0, 0)),
+  summerWood = drawn(S.code(TINT.summer, 0, 0));
+check(
+  winterWood.has('pineSnow') && winterWood.has('bare') && !winterWood.has('broad'),
+  `snow on the wood (${[...winterWood]})`,
+);
+check(
+  summerWood.has('pine') && summerWood.has('broad') && !summerWood.has('pineSnow'),
+  `a green wood in summer (${[...summerWood]})`,
+);
+
 // 4. The archipelago editor's look at a start date, with no run (normalLooks): each tile at the state its normal dates have brought.
 {
   const w = tinyWorld(['......', '......', '......']);
