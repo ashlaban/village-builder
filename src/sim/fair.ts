@@ -256,11 +256,7 @@ function loadUp(st: State, d: { pawn: number; household: number | null; until: n
   order.sort((a, b) => a[0] - b[0] || FAIR.goods.indexOf(a[1]) - FAIR.goods.indexOf(b[1]));
   // what others have ordered of its household goes in before all else (sim/asks: makers work to order)
   const due = new Map<string, number>();
-  for (const [, g] of order) {
-    let n = 0;
-    for (const a of st.asks?.open[g] ?? []) if (a.maker === hh.id) n += a.n;
-    if (n > 0) due.set(g, n);
-  }
+  emit(st, 'fairPacks', { household: hh.id, due });
   order.sort((a, b) => (due.has(b[1]) ? 1 : 0) - (due.has(a[1]) ? 1 : 0));
   const lots: Lot[] = [];
   // what it carries: the household's best cart free, an ox cart if its team is (sim/carts), else the back's load
@@ -677,6 +673,16 @@ function propose(st: State, fair: FairDay, me: number, other: number) {
     source: 'pawn',
   });
 }
+// What the members of household hh carry of a good in their loads for it
+function carriedBy(st: State, hh: Household, good: string) {
+  if (!fairOf(st).loads.length) return 0;
+  let n = 0;
+  for (const id of hh.members) {
+    const l = st.pawns[id].load;
+    if (l && l.household === hh.id) n += held(l, good);
+  }
+  return n;
+}
 // The goods handed over to order at the fair (sim/asks): up to n of `good` out of dealer `from`'s load into the custody of pawn `to`, who
 // stands there with it: into the load it carries, else a load of its own, taken home as any dealer's. Returns the units handed.
 function handTo(st: State, from: number, to: number, good: string, n: number) {
@@ -699,6 +705,8 @@ declare module './events.ts' {
   interface EventData {
     // the dealers who stand with a load at one gathering, each hour of its fair, before they deal
     fairMeets: { dealers: number[] };
+    // a household's load is about to be packed: `due` is filled with the units ordered of it, by good
+    fairPacks: { household: number; due: Map<string, number> };
   }
 }
 // Each hour of a fair's day (FAIR.hours): at each gathering, the dealers present with a load, in seeded order, each in one hour of the
@@ -759,4 +767,17 @@ function fairHour(st: State, c: Cal) {
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['fairSides', 'swapTerms'] as const;
-export { FAIR, fairHour, swapWhy, swapWarning, held, weight, loadOf, handTo, fairSides, swapTerms, X_PAGE as PAGE };
+export {
+  FAIR,
+  fairHour,
+  swapWhy,
+  swapWarning,
+  held,
+  weight,
+  loadOf,
+  carriedBy,
+  handTo,
+  fairSides,
+  swapTerms,
+  X_PAGE as PAGE,
+};

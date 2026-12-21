@@ -31,7 +31,8 @@ import { larderFood } from './stores.ts';
 // @state plan.placed (a household's standing plan): absent until its head first reads the asks, else {year (the year it read them), goods
 //   ({[good]: n}: what the head reckons it can place beyond its need, read by sim/seasonal's goodTargets), heard (orders made of it)}.
 
-/** An ask open for a good (sim/asks, @state st.asks.open): the household asking, its lack in units, the hour made, the basis it is met on, and the maker it is ordered from. */
+/** An ask open for a good (sim/asks, @state st.asks.open): the household asking, its lack in units, the hour made, the basis it is met
+ *  on, the maker it is ordered from and the season it last looked for one. */
 export interface AskOpen {
   household: number;
   n: number;
@@ -65,16 +66,9 @@ const listOf = (st: State, good: string) => {
 };
 // What the household holds of a good, and what it needs (sim/targets' rule); whether it can make the good where it lives (the place's
 // bound beyond the need: 0 where there is no shore, no pit or no pine in reach).
-const heldOf = (st: State, hh: Household, good: string) => {
-  let n = Targets.MADE.get(good).held(st, hh);
-  // and what a member carries home from the fair
-  if (st.fair?.loads.length)
-    for (const id of hh.members) {
-      const l = st.pawns[id].load;
-      if (l && l.household === hh.id) n += Fair.held(l, good);
-    }
-  return n;
-};
+// (with what a member carries home from the fair)
+const heldOf = (st: State, hh: Household, good: string) =>
+  Targets.MADE.get(good).held(st, hh) + Fair.carriedBy(st, hh, good);
 const needOf = (st: State, hh: Household, good: string) => Targets.need(st, hh, good);
 const canMake = (st: State, hh: Household, good: string) =>
   Targets.MADE.get(good).most(st, hh, farmOf(st, hh), Targets.hands(st, hh) * Targets.TARGET.spareHours) > 0;
@@ -257,6 +251,13 @@ function handOver(st: State, d: { dealers: number[] }) {
   }
 }
 on('fairMeets', 'sim/asks', handOver);
+// The units ordered of a household, by good, as its dealer packs (sim/fair loadUp: they go in first)
+on('fairPacks', 'sim/asks', (st, d) => {
+  if (!st.asks) return;
+  const local = d.due;
+  for (const good of Object.keys(st.asks.open))
+    for (const a of st.asks.open[good]) if (a.maker === d.household) local.set(good, (local.get(good) || 0) + a.n);
+});
 // What household hh's head reckons it can place of a good beyond its need (0 for none): the panel's line
 const placedOf = (plan: HouseholdPlan, good: string) => (plan && plan.placed && plan.placed.goods[good]) || 0;
 VB.reviewStage({

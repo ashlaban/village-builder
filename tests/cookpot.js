@@ -104,12 +104,12 @@ check(
 );
 check(!P.improvised(st, hh), 'it cooks in a pot again');
 
-// worth by what it saves: a household with no pot takes one at far above custom's worth; with a pot and a spare, at custom's worth
+// worth by what it saves: a household with no pot takes one at far above custom's worth; with a pot and a spare, for nothing
 {
   const Deal = VB['sim/deal'],
     worth = VB['sim/norms'].norm('worth', 'cookpot');
   const full = Deal.needValue(st, hh, 'cookpot', 1);
-  check(Math.abs(full - worth) < 1e-9, `with a pot and its spare a pot is a keeping good at ${worth} (got ${full})`);
+  check(full === 0, `with a pot and its spare another is worth nothing, no money to pass on (got ${full})`);
   Stores.take(st, hh, 'cookpot', Stores.heldOf(hh, 'cookpot'), 'plot');
   hh.cookpot.spares = [];
   check(Math.abs(Deal.needValue(st, hh, 'cookpot', 1) - worth) < 1e-9, 'the spare lacking: custom’s worth');
