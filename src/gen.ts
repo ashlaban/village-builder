@@ -7,6 +7,8 @@ import { COVER as BASE_COVER } from './gen/biomes.ts';
 import * as M_gen_rivers from './gen/rivers.ts';
 import * as M_gen_climate from './gen/climate.ts';
 import * as M_gen_currents from './gen/currents.ts';
+import * as M_gen_cliffs from './gen/cliffs.ts';
+import * as M_gen_downs from './gen/downs.ts';
 import * as M_gen_relief from './gen/relief.ts';
 import * as M_gen_geology from './gen/geology.ts';
 import * as M_gen_water from './gen/water.ts';
@@ -24,6 +26,11 @@ const SYL_C = ['holm', 'ö', 'skär', 'nes', 'vik', 'sund', 'ey', 'land', 'by'];
 // The map's name, three syllables drawn from rand.
 const mapName = (rand: () => number) =>
   SYL_A[(rand() * SYL_A.length) | 0] + SYL_B[(rand() * SYL_B.length) | 0] + SYL_C[(rand() * SYL_C.length) | 0];
+// @state w.cliff: Uint8Array per tile; its sides that are a cliff, as bits in w.nb's order, set on both tiles of a side (gen/cliffs lay;
+//   read through world/cliffs)
+// @notstock w.cliff: the generated world
+// @state w.brow: Uint8Array per tile; those of its cliffs it is the top of, bits as w.cliff's (gen/cliffs lay, and the editor's hand)
+// @notstock w.brow: the generated world
 // @state w.current: Float32Array, two per tile; the water's prevailing current x, y in m/s, 0 on land (gen/currents, read in generate)
 // @notstock w.current: the generated world
 
@@ -53,6 +60,9 @@ interface GenOptions {
   border?: number;
   // the way the prevailing wind blows from, in compass degrees (0 north, 90 east); the seed's own when not given
   windFrom?: number;
+  // the least drop, in metres, across a side between two tiles that makes it a cliff (gen/cliffs CLIFFS: its `drop` when not given);
+  // 0: no cliffs
+  cliffs?: number;
 }
 // the height model of a world when the options name none (Kim, 17 Dec 2026: provinces)
 const HEIGHT_MODEL = 'provinces';
@@ -292,8 +302,8 @@ function heightRanks(he: Float32Array, land: number[], hp: Float32Array, provinc
 
 // The biome of a land tile (gen/biomes COVER, which tells the order): p its height rank, m its moisture, slope metres a metre to its
 // steepest neighbour, july its July mean, coast whether it touches water, sand the slow noise of the ground's sand (-1 to 1).
-// byRank: the noise model's bands of height rank for the high ground in place of slope (its 120 m relief has no steep ground; the
-// tests' probe islands were set on it).
+// chalk: the open downs (gen/downs), grass at any height. byRank: the noise model's bands of height rank for the high ground in place
+// of slope (its 120 m relief has no steep ground; the tests' probe islands were set on it).
 function landCover(
   COVER: CoverThresholds,
   p: number,
@@ -304,13 +314,14 @@ function landCover(
   coast: boolean,
   sand: number,
   byRank: boolean,
+  chalk: boolean,
 ) {
   if (july < COVER.tundraJuly) return B.TUNDRA;
   if (byRank ? p > COVER.mountain : slope > COVER.rock) return B.MOUNTAIN;
   if (coast && p < COVER.shore) return m > COVER.shoreMarsh ? B.MARSH : sand > COVER.sand ? B.BEACH : B.ROCKS;
   if (byRank && p > COVER.upland) return m > COVER.uplandPine ? B.PINE : B.HILLS;
   if (!byRank && slope > COVER.hills && m < COVER.hillsDry) return B.HILLS;
-  const up = !byRank && p > COVER.upland;
+  const up = !byRank && !chalk && p > COVER.upland;
   if (m < COVER.heath) return B.HEATH;
   if (m < COVER.meadow) return up ? B.PINE : B.MEADOW;
   if (m < COVER.forest) return up || gdd < COVER.oakGdd ? B.PINE : B.FOREST; // pine north of the oak line (world/terrain forestType)
@@ -327,13 +338,15 @@ function landCover(
 // The climate's normal of every tile first (world/climate tiles: w.tJan, w.tJul), then the cover of every tile: water's by its kind and
 // its distance from land; a land tile's biome by its July mean, slope, height rank, moisture (hm, written here: a little wetter on the
 // coast and drier with height) and, on the coast, a slow noise of the ground's sand (its own stream, so the other draws stay as they
-// were); and its layers, soil and vegetation (world/terrain), as that biome lays them.
+// were); and its layers, soil and vegetation (world/terrain), as that biome lays them. `air`: the seed's wind and its shelter by the relief,
+// to which the woods laid here add theirs (gen/climate woodShelter; Kim, 20 Dec 2026: the generated woods shelter the land in and behind them).
+type CoverAir = { shelter: Float32Array; wind: number[]; HW: number; land: number[] };
 type CoverWorld = Pick<
   World,
   'N' | 'nb' | 'he' | 'hp' | 'hm' | 'water' | 'ocean' | 'landDist' | 'hx' | 'hy' | 'metres' | 'lat'
 > &
-  Pick<World, 'ROWS' | 'COLS'> & { S: number; heightModel: boolean };
-function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number) {
+  Pick<World, 'ROWS' | 'COLS'> & { S: number; heightModel: boolean; chalk: Uint8Array | null };
+function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number, air?: CoverAir) {
   const { N, hp, hm, water, ocean, landDist, hx, hy, S } = t,
     provinces = t.heightModel,
     { tJan, tJul, gdd } = WorldClimate.tiles(t),
@@ -353,10 +366,42 @@ function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number) {
       m = Math.max(0, Math.min(1, hm[i] + (coast ? 0.05 : 0) - p * 0.15));
     hm[i] = m;
     const sand = coast ? fbm(nSand, (hx[i] / S) * 6, (hy[i] / S) * 6, 2) : 0;
-    biome[i] = landCover(COVER, p, m, slope, julyOf(w, i), gdd[i], coast, sand, !provinces);
+    biome[i] = landCover(
+      COVER,
+      p,
+      m,
+      slope,
+      julyOf(w, i),
+      gdd[i],
+      coast,
+      sand,
+      !provinces,
+      !!t.chalk && t.chalk[i] === 1,
+    );
     [soil[i], veg[i]] = layersOf(biome[i], provinces ? slope > COVER.hills : p > COVER.upland);
   }
+  if (air) {
+    const wooded = (i: number) => biome[i] === B.FOREST || biome[i] === B.PINE;
+    const lee = M_gen_climate.woodShelter(
+      { N, nb: t.nb, hx, hy, HW: air.HW, land: air.land },
+      air.shelter,
+      wooded,
+      air.wind,
+    );
+    air.shelter.set(lee); // in place: the climate's own array, which the world takes
+  }
   return { biome, soil, veg, tJan, tJul, gdd };
+}
+
+// The trees: a count per forest tile, +-20% around 60 (broadleaf) or 80 (pine) at full cover (gen/cover fullTrees).
+function layTrees(N: number, biome: Uint8Array, seed: number) {
+  const trees = new Float32Array(N),
+    treesMax = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    if (biome[i] !== B.FOREST && biome[i] !== B.PINE) continue;
+    trees[i] = treesMax[i] = M_gen_cover.fullTrees(seed, i, biome[i]);
+  }
+  return { trees, treesMax };
 }
 
 // The region lattice: its two basis vectors (axial) and the regions' radius.
@@ -401,6 +446,43 @@ function edgeShare(o: { W: number; H: number; shape: 'rect' | 'hex' }, x: number
 function fallAway(h: number, e: number, shape: 'rect' | 'hex') {
   const v = h * 0.9 - (1 - smooth(0.0, 0.17, e)) * 0.55;
   return shape === 'hex' && e < 0 ? Math.min(v, -0.6) : v;
+}
+// Steps from each tile to the nearest hills tile, up to 3 (9 beyond): what the meadow's stones thin out by (gen/cover meadowStones).
+function hillSteps(N: number, nb: Int32Array, biome: Uint8Array) {
+  const hillDist = new Uint8Array(N).fill(9),
+    hq: number[] = [];
+  for (let i = 0; i < N; i++)
+    if (biome[i] === B.HILLS) {
+      hillDist[i] = 0;
+      hq.push(i);
+    }
+  for (let h = 0; h < hq.length; h++) {
+    const i = hq[h];
+    if (hillDist[i] >= 3) continue;
+    for (let d = 0; d < 6; d++) {
+      const j = nb[i * 6 + d];
+      if (j >= 0 && hillDist[j] > hillDist[i] + 1) {
+        hillDist[j] = hillDist[i] + 1;
+        hq.push(j);
+      }
+    }
+  }
+  return hillDist;
+}
+// The coarse grid's noise of the ground: its moisture before the rain, and its tint (macro). cell: a cell's width over the map's height.
+function groundNoise(n4: ReturnType<typeof makeSimplex>, CW: number, CH: number, cell: number) {
+  const moist = new Float32Array(CW * CH),
+    macro = new Float32Array(CW * CH);
+  for (let cy = 0; cy < CH; cy++) {
+    for (let cx = 0; cx < CW; cx++) {
+      const k = cy * CW + cx;
+      const u = cx * cell,
+        v = cy * cell;
+      moist[k] = 0.5 + 0.8 * fbm(n4, u * 2.6 + 70, v * 2.6 - 30, 4);
+      macro[k] = 0.5 + 0.9 * fbm(n4, u * 9 + 3, v * 9 + 8, 3);
+    }
+  }
+  return { moist, macro };
 }
 function* generate(seed: number, opt: GenOptions = {}) {
   // opt.cover: thresholds that replace COVER's for this world (the tests' probe islands keep the open island's, tests/lib/probe.js)
@@ -503,19 +585,11 @@ function* generate(seed: number, opt: GenOptions = {}) {
     elev[k] = v >= sea ? Math.pow((v - sea) / (mx - sea), 0.9) : -Math.pow((sea - v) / (sea - mn), 0.7);
   }
   const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces',
-    metres = shapeRelief(elev, { CW, CH, STEP, S: H, HW }, seed, opt, band);
+    metres = shapeRelief(elev, { CW, CH, STEP, S: H, HW }, seed, opt, band),
+    downs = provinces ? M_gen_downs.raise(elev, { CW, CH, STEP, S: H, HW }, seed, metres, opt.relief?.downs) : null,
+    ground0 = downs ? downs.was : elev;
   const pool = M_gen_climate.pools(elev, CW, CH, metres); // where the water pools, at its own level (Kim, 20 Dec 2026)
-  const moist = new Float32Array(CN),
-    macro = new Float32Array(CN);
-  for (let cy = 0; cy < CH; cy++) {
-    for (let cx = 0; cx < CW; cx++) {
-      const k = cy * CW + cx;
-      const u = (cx * STEP) / S,
-        v = (cy * STEP) / S;
-      moist[k] = 0.5 + 0.8 * fbm(n4, u * 2.6 + 70, v * 2.6 - 30, 4);
-      macro[k] = 0.5 + 0.9 * fbm(n4, u * 9 + 3, v * 9 + 8, 3);
-    }
-  }
+  const { moist, macro } = groundNoise(n4, CW, CH, STEP / S);
   const csample = (arr: Float32Array, x: number, y: number) => Grid.csample({ STEP, CW, CH }, arr, x, y);
   yield 0.75;
 
@@ -533,10 +607,11 @@ function* generate(seed: number, opt: GenOptions = {}) {
       const i = row * COLS + col;
       hx[i] = HW * (col + 0.5 * (row & 1)) + AP;
       hy[i] = 1.5 * R * row + R;
-      let s = 2 * csample(elev, hx[i], hy[i]);
+      let s = 2 * csample(ground0, hx[i], hy[i]);
       for (let d = 0, a = Math.PI / 6; d < 6; d++, a += Math.PI / 3)
-        s += csample(elev, hx[i] + Math.cos(a) * R * 0.6, hy[i] + Math.sin(a) * R * 0.6);
+        s += csample(ground0, hx[i] + Math.cos(a) * R * 0.6, hy[i] + Math.sin(a) * R * 0.6);
       he[i] = Math.min(s / 8, borderCap(band, hx[i], hy[i], metres)); // no land tile in the border band (BORDER)
+      if (downs && he[i] > 0) he[i] = Math.max(he[i], csample(downs.lift, hx[i], hy[i]));
       const u = hx[i] / S,
         v = hy[i] / S;
       hm[i] = csample(moist, hx[i], hy[i]) + 0.14 * fbm(n4, u * 30 + 5, v * 30 - 9, 2);
@@ -583,41 +658,21 @@ function* generate(seed: number, opt: GenOptions = {}) {
     mulberry32(seed ^ 0xc11a7e),
   );
   heightRanks(he, landIdx, hp, provinces);
-  const lat = typeof opt.lat === 'number' ? opt.lat : 59,
+  const at = downs && ((i: number) => csample(downs.lift, hx[i], hy[i])),
+    chalk = M_gen_downs.chalk(N, water, hm, metres, at),
+    lat = typeof opt.lat === 'number' ? opt.lat : 59,
     { biome, soil, veg, ...normal } = layCover(
-      { N, nb, he, hp, hm, water, ocean, landDist, hx, hy, S, metres, lat, ROWS, COLS, heightModel: provinces },
+      { N, nb, he, hp, hm, water, ocean, landDist, hx, hy, S, metres, lat, ROWS, COLS, heightModel: provinces, chalk },
       COVER,
       seed,
+      { ...climate, HW, land: landIdx },
     );
 
-  // ---- trees: a count per forest tile, +-20% around 60 (broadleaf) or 80 (pine) at full cover ----
-  const trees = new Float32Array(N),
-    treesMax = new Uint8Array(N);
-  for (let i = 0; i < N; i++) {
-    if (biome[i] !== B.FOREST && biome[i] !== B.PINE) continue;
-    trees[i] = treesMax[i] = M_gen_cover.fullTrees(seed, i, biome[i]);
-  }
+  const { trees, treesMax } = layTrees(N, biome, seed);
 
   // ---- stones: every meadow tile has at least 30; up to +100 more next to hills, fading to nothing beyond 2 tiles ----
   const stones = new Uint8Array(N),
-    hillDist = new Uint8Array(N).fill(9),
-    hq: number[] = [];
-  for (let i = 0; i < N; i++)
-    if (biome[i] === B.HILLS) {
-      hillDist[i] = 0;
-      hq.push(i);
-    }
-  for (let h = 0; h < hq.length; h++) {
-    const i = hq[h];
-    if (hillDist[i] >= 3) continue;
-    for (let d = 0; d < 6; d++) {
-      const j = nb[i * 6 + d];
-      if (j >= 0 && hillDist[j] > hillDist[i] + 1) {
-        hillDist[j] = hillDist[i] + 1;
-        hq.push(j);
-      }
-    }
-  }
+    hillDist = hillSteps(N, nb, biome);
   for (let i = 0; i < N; i++) {
     if (biome[i] !== B.MEADOW) continue;
     stones[i] = M_gen_cover.meadowStones(seed, i, csample(macro, hx[i], hy[i]), hillDist[i]);
@@ -659,7 +714,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
   });
 
   const name = mapName(rand);
-  const ground = M_gen_geology.lay({ N, nb, hx, hy, hp, hm, water, biome, river: rivers.river, W, H, R, seed });
+  const ground = M_gen_geology.lay({ N, nb, hx, hy, hp, hm, water, biome, river: rivers.river, W, H, R, seed, chalk });
   // @state w.seed,name: number, string; the generator seed and the map's name
   // @notstock w.seed, w.name: the generated world
   // @state w.shape: 'rect' | 'hex'; the map's outline (world/grid inside): a hexagon's tiles outside it are open sea
@@ -745,6 +800,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     treesMax,
     stones,
     ...rivers,
+    ...M_gen_cliffs.lay({ N, nb, he, water, level, hx, hy, R, river: rivers.river }, metres, opt.cliffs),
     ...ground,
     ...M_gen_water.lay(
       { N, nb, he, hm, water, ocean, level, biome, soil, river: rivers.river, rock: ground.rock },

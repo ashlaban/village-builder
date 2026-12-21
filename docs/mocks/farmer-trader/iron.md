@@ -73,3 +73,24 @@ reckons a bloom at 55 rations, against custom's ask of 30. Iron pays for 378 of 
 Reading. Play does not move, which is the expected result: households already wanted iron at custom's
 worth, and the estimate says they are right to. What is new is that a head now knows what a bloom is worth
 to it, about 25 rations above the ask. That margin is what a trading party can weigh against the walk.
+
+## Step 4 measured: the smithy (21 Dec 2026)
+
+Kim, 21 Dec: the smithy is an investment; farms keep capped home patching; any head with the means may build one; the smith does the
+work. Same four islands and ten game years, against step 3.
+
+| | Step 3 | Smithy, smith does the work |
+| --- | --- | --- |
+| Smithies standing at the end | 0 | 4 (on two of four islands) |
+| Households with tools above half | 159 of 386 (41%) | 243 of 384 (63%) |
+| Mean tool condition | 0.62 | 0.62 |
+| Blooms smelted | 304 | 544 |
+| Blooms worn into tools | 234 | 352 |
+| Blooms lying in stores at the end | 70 | 189 |
+| Grain paid to smiths | 0 | 770 rations |
+| People living at the end | 1,730 | 1,713 |
+
+Reading. The share with sound tools passes the slice's target of six in ten. The mean does not move because the hearth's patch stops
+at 0.7: many households now sit between half and 0.7 instead of below half, while those near a smith reach whole. Smelting nearly
+doubles, but a third of what is smelted lies in stores: the smelters make more than their neighbours fetch. Two islands raise no
+smithy in ten years: a head needs a bloom to spare beyond its own mending, and on those islands few hold one.

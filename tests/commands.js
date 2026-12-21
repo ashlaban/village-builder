@@ -1235,7 +1235,8 @@ console.log(
       !archive.includes(`[${id}](`),
       `${id} has landed: the act ${act} is reached now, move it from ACTS_LEFT to ACTS with its verb`,
     );
-  const s = Sim.seed(island(7), 7, 'founders', null, { spring: true });
+  // seed 1 (7 until frost hollows and south slopes went into the normal, 21 Dec 2026: there the first field was sown the day it was broken)
+  const s = Sim.seed(island(1), 1, 'founders', null, { spring: true });
   // on to a morning when a household has its first field (founders break their ground in their first days)
   const fielded = (h) => !h.dissolved && h.members.length > 1 && s.farmsteads[h.farmstead].fields.length > 0;
   Sim.advance(s, 3 * Sim.DAY + 4);
@@ -1406,7 +1407,8 @@ console.log(
     'placeWhy',
     'greenWhy', // why the played alderman may not lay out the village's green at a tile (sim/routines; the build mode)
     'wellWhy', // why the played alderman may not order the village's well (sim/routines; the build mode)
-    'wellCare', // the played household's well: its silt and the command that keeps it, with why not (sim/routines; page/ui2well)
+    'wellCare',
+    'cookpotView', // the played household's well: its silt and the command that keeps it, with why not (sim/routines; page/ui2well)
     'moveCost',
     'farmView',
     'boatUntarred',
@@ -1416,8 +1418,6 @@ console.log(
     'claimsOn',
     'claimStrength',
     'holdings',
-    'knowsDeposit',
-    'depositKnown',
     'goodwillOf',
     'explainAllowance',
     'inScope',

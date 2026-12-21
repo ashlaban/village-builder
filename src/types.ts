@@ -198,8 +198,6 @@ export interface State {
   given: any[];
   /** @state src/sim/facilityrecords.ts:37 */
   facilities: Facility[];
-  /** @state src/sim/prospect.ts:42 */
-  finds: Map<number, number[]>;
   /** @state src/sim/deer.ts:30 */
   deer: any;
   /** @state src/sim/records.ts:140 */
@@ -381,6 +379,10 @@ export interface World {
   pressure: Float32Array;
   /** @state src/gen.ts:360 */
   current: Float32Array;
+  /** @state src/gen.ts:28 */
+  cliff: Uint8Array;
+  /** @state src/gen.ts:31 */
+  brow: Uint8Array;
   /** @state src/gen.ts:47 */
   heightModel: 'noise' | 'provinces';
   /** @state src/gen.ts:47 */
@@ -425,12 +427,10 @@ export interface World {
   deposit: Uint8Array;
   /** @state src/sim/dig.ts:28 */
   depositLeft: Uint16Array;
-  /** @state src/sim/prospect.ts:42 */
+  /** @state src/gen/geology.ts:181 */
   vein: Uint16Array;
   /** @state src/gen/geology.ts:158 */
   veinKind: number[];
-  /** @state src/gen/geology.ts:160 */
-  veinNear: Uint16Array;
   /** @state src/gen/water.ts:126 */
   fresh: Uint8Array;
   /** @state src/gen/water.ts:129 */
@@ -1289,6 +1289,8 @@ export interface ProjectPlan {
   /** a plot for a head's heir paused while the household's surplus is gone: the game hour it was paused at (sim/projectmenu) */
   paused?: number;
   granted?: number;
+  /** a torp granted to one not a child of its head's (sim/torpgrant): no advance on a share, no animals led away */
+  crofter?: boolean;
   intended?: number;
   to?: number | null;
   hours?: any;

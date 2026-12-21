@@ -2,10 +2,20 @@
 import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
+import type { NeedCtx } from './foodneed.ts';
+import { YEAR, DAY } from './rules.ts';
+import * as Rules from './registry.ts';
+import * as Norms from './norms.ts';
+import { rationOf, isHand } from './ages.ts';
+import { next as rnd } from './rng.ts';
+import * as Workmanship from './workmanship.ts';
 import { onTile } from '../world/grid.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
+import * as VB from '../vb.ts';
 import { kind, jobs } from './tasks.ts';
+import * as Targets from './targets.ts';
+import { inReach } from './dig.ts';
 // loss they halve in proportion to the store they cover, and the quarter of them that breaks a year
 // Design: design.md, Goods, production and animals (The mill and the loom, the kiln and the quarry); backlog/VB-185.md (slice 6's plan, 11 Nov).
 // Peasant ware is fired in a pit, so there is no facility; clay is dug (sim/dig). Pots are not graded yet (VB-761's grades wait for a
@@ -15,8 +25,135 @@ import { kind, jobs } from './tasks.ts';
 // one of wood; hours: a firing's work by one hand; want: pots a household fires up to; per: rations of grain in store a pot covers;
 // save: the part of the store's yearly loss a covering pot saves; breakage: the share of pots that break a year; urgency: a side craft's.
 const POTS = { load: 4, hours: 4, want: 8, per: 60, save: 0.5, breakage: 0.25, urgency: 0.5 };
+// @tunable COOKPOT: the cooking pot (VB-2216; design.md, The cooking pot, A pot's grade and worth: Decided, Kim 21 Dec; the numbers
+//   Proposed). life: a clay pot's mean life in use, game hours (a game year); shape: the gamma's shape its life is drawn from (3: breaking
+//   at a fairly regular age, not memoryless); grades: its life by workmanship grade, shoddy to masterwork (wider than the common row:
+//   breakage is a pot's only property); spare: spares the head keeps besides the pot in use; hours, waste: cooking without a pot,
+//   improvised (flatbread on the hearth stone, stones in a wooden trough), takes `hours` times the cook's hours and its meals go `waste`
+//   as far, its variety counting for nothing.
+const COOKPOT = Object.freeze({
+  life: YEAR,
+  shape: 3,
+  grades: Object.freeze([0.4, 1, 1.4, 2, 3]),
+  spare: 1,
+  hours: 1.5,
+  waste: 0.9,
+});
+// The household fields this module owns (the shared record is src/types.ts's Household; TypeScript merges them).
+declare module '../types.ts' {
+  interface Household {
+    cookpot?: CookPot | null;
+  }
+}
+// @state household.cookpot: the cooking pot in use (VB-2216): {kind ('clay'), grade (0 to 4), end (the game hour it breaks, drawn when it
+//   was put to use), spares (the grades of the spare pots the household fired, newest last; a spare in the store beyond them, bought, is
+//   sound)}, null once its last pot broke with no spare, undefined for a household never yet read (it starts with a sound pot: the start's
+//   and a new household's own). The spares themselves are the store's good `cookpot`. Written only here.
+// @notstock household.cookpot: one durable in use and the grades of the spares; the spares themselves are the store's good `cookpot`
+type CookPot = { kind: 'clay'; grade: number; end: number; spares: number[] };
 const held = (hh: Household) => Stores.heldOf(hh, 'pot');
-const wants = (hh: Household) => held(hh) < POTS.want;
+const spares = (hh: Household) => Stores.heldOf(hh, 'cookpot');
+// The life of a pot of grade g put to use now, in game hours: a gamma of COOKPOT.shape about its grade's mean (one draw a pot, the stream
+// `breakage`); the sum of `shape` exponentials, so no table and no loop over days.
+function lifeOf(st: State, g: number) {
+  const mean = COOKPOT.life * COOKPOT.grades[g];
+  let s = 0;
+  for (let i = 0; i < COOKPOT.shape; i++) s -= Math.log(1 - rnd(st.rng.breakage));
+  return (s * mean) / COOKPOT.shape;
+}
+function useNew(st: State, hh: Household, grade: number) {
+  const sp = hh.cookpot ? hh.cookpot.spares : [];
+  hh.cookpot = { kind: 'clay', grade, end: st.t + lifeOf(st, grade), spares: sp };
+}
+// The pot household hh cooks in now, or null (read in closed form: a pot past its end has broken; a spare is put to use in its place,
+// the best the household fired first, else a bought one, sound). A household never read starts with a sound pot.
+function potInUse(st: State, hh: Household) {
+  if (hh.cookpot === undefined) useNew(st, hh, Workmanship.SOUND);
+  else if (hh.cookpot === null && spares(hh) >= 1) {
+    // a household that cooked improvised has got a pot since (bought, given): it is put to use, sound
+    Stores.take(st, hh, 'cookpot', 1, 'breakpots'); // in place of the pot that broke before it came
+    useNew(st, hh, Workmanship.SOUND);
+  }
+  let p = hh.cookpot;
+  while (p && p.end <= st.t) {
+    const at = p.end;
+    if (spares(hh) < 1) {
+      hh.cookpot = null;
+      VB.count.cookpotsBroken++;
+      return null;
+    }
+    if (p.spares.length > spares(hh)) p.spares.length = spares(hh); // spares that left the store (dealt away) leave their grades
+    Stores.take(st, hh, 'cookpot', 1, 'breakpots');
+    VB.count.cookpotsBroken++;
+    let g = Workmanship.SOUND;
+    if (p.spares.length) {
+      let best = 0;
+      for (let i = 1; i < p.spares.length; i++) if (p.spares[i] > p.spares[best]) best = i;
+      g = p.spares.splice(best, 1)[0];
+    }
+    hh.cookpot = { kind: 'clay', grade: g, end: at + lifeOf(st, g), spares: p.spares };
+    p = hh.cookpot;
+  }
+  return p;
+}
+VB.counter(
+  'cookpotsBroken',
+  'Cooking pots broken in use, read in closed form when the pot is next asked for (sim/pottery; VB-2216)',
+);
+// Whether household hh has a pot to cook in now, read with no draw and no change (a pot past its end has broken; a spare would take its
+// place; a household never read has its start's pot). The heads' reviews, the need and the page read it; the cooking and the firing
+// settle the pot with potInUse.
+const hasPot = (st: State, hh: Household) =>
+  hh.cookpot === undefined || (hh.cookpot !== null && hh.cookpot.end > st.t) || spares(hh) >= 1;
+// Whether household hh has no cooking pot and cooks improvised (design.md, The cooking pot).
+const improvised = (st: State, hh: Household) => !hasPot(st, hh);
+// The cooking pots household hh lacks: one in use and COOKPOT.spare besides, less what it holds.
+// The pot in use (unbroken, or the start's) and the spares; read with no change: a broken pot's spare takes its place, the same count.
+function potsHeld(st: State, hh: Household) {
+  const alive = hh.cookpot === undefined || (hh.cookpot !== null && hh.cookpot.end > st.t);
+  return (alive ? 1 : 0) + spares(hh);
+}
+const potsLacking = (st: State, hh: Household) => Math.max(0, 1 + COOKPOT.spare - potsHeld(st, hh));
+// The cooking pots household hh holds, the one in use with its spares, and the most it may hold: its head's target (sim/targets: its
+// own need, one in use and a spare, and beyond it what the head reckons it can place of the asks it read, sim/asks: Kim, 21 Dec, a
+// household with clay fires for sale).
+const potsToFire = (st: State, hh: Household) => Math.max(0, Targets.target(st, hh, 'cookpot') - potsHeld(st, hh));
+const wants = (st: State, hh: Household) => held(hh) < POTS.want || potsToFire(st, hh) > 0;
+// What a day with a cooking pot saves household hh, in rations: the food improvised cooking wastes (its meals go COOKPOT.waste as far).
+// The longer hours and the lost variety are not counted yet: a floor, not the whole (design.md, A pot's grade and worth).
+function daySaving(st: State, hh: Household) {
+  let need = 0; // the household's day of food, as sim/hunger's dailyNeed (a later module than this one)
+  for (const id of hh.members) {
+    const p = st.pawns[id];
+    if (p.died === null) need += rationOf(st, p);
+  }
+  return need * (1 / COOKPOT.waste - 1);
+}
+// A cooking pot's worth to household hh, by what it saves (Kim, 21 Dec): the pot in use, its mean life in days times a day's saving (a
+// sound clay pot: a game year of meals cooked in a pot); a spare beyond it, custom's worth, since it saves only the days between a break
+// and the next pot (tests/cookpot.js; the model in project files cooking-pots/: a day or two a year).
+const potWorth = (st: State, hh: Household, slot: number) =>
+  slot === 0 ? (COOKPOT.life / DAY) * daySaving(st, hh) : Norms.norm('worth', 'cookpot');
+// The cooking pot's need term (the rule sim/foodneed declares): the pots that fill a household's lack, the pot in use first, each at
+// what it saves; beyond its lack a pot is worth nothing to it. So a household with no pot pays most, at the fair, at a
+// door, or as a gift, and one with clay fires its own.
+Rules.contribute({
+  rule: 'need',
+  source: 'sim/pottery',
+  key: 'cookpot',
+  label: 'Cooking pots, for the meals',
+  tunables: ['COOKPOT.life', 'COOKPOT.waste', 'COOKPOT.spare'],
+  value: (st: State, c: NeedCtx) => {
+    if (!c.good) throw new Error('need of cooking pots read without a good');
+    if (c.good.id !== 'cookpot' || !c.hh) return 0;
+    const has = potsHeld(st, c.hh),
+      due = 1 + COOKPOT.spare,
+      to = Math.max(0, has + c.n);
+    let v = 0;
+    for (let i = Math.min(has, to); i < Math.min(due, Math.max(has, to)); i++) v += potWorth(st, c.hh, i);
+    return c.n >= 0 ? v : -v;
+  },
+});
 const canFire = (st: State, hh: Household) => Stores.heldOf(hh, 'clay') >= 1 && Stores.freeOf(st, hh, 'wood') >= 1;
 // The part of household hh's grain loss the pots save: POTS.save by the share of its store they cover (POTS.per rations a pot), 0 to POTS.save.
 function saved(st: State, hh: Household) {
@@ -26,11 +163,23 @@ function saved(st: State, hh: Household) {
   return grain > 0 ? POTS.save * Math.min(1, (n * POTS.per) / grain) : POTS.save;
 }
 // A firing done: a load of clay and one of wood taken, POTS.load pots put in the store; none if either was used meanwhile.
-function fired(st: State, hh: Household) {
+// A firing shares its pieces between cooking pots and store crocks by what the household lacks, cooking pots first (VB-2216); each
+// cooking pot's grade is drawn by its maker `by`'s skill at pottery (none named: sound), and a household with no pot puts one to use.
+function fired(st: State, hh: Household, by: number | null = null) {
   if (!canFire(st, hh)) return 0;
   Stores.take(st, hh, 'clay', 1, 'fire');
   Stores.take(st, hh, 'wood', 1, 'fire');
-  return Stores.put(st, hh, 'pot', POTS.load, 'fire');
+  potInUse(st, hh); // settled before the pieces are shared
+  const cook = Math.min(POTS.load, Math.max(potsLacking(st, hh), potsToFire(st, hh)));
+  for (let i = 0; i < cook; i++) {
+    const g = by === null ? Workmanship.SOUND : Workmanship.draw(st, by, 'pottery');
+    if (hh.cookpot === null) useNew(st, hh, g);
+    else if (hh.cookpot) {
+      Stores.put(st, hh, 'cookpot', 1, 'fire');
+      hh.cookpot.spares.push(g);
+    }
+  }
+  return cook + Stores.put(st, hh, 'pot', POTS.load - cook, 'fire');
 }
 // The year's breakage, every live household: POTS.breakage of its pots, rounded up (a lone pot breaks in the end).
 function breakAll(st: State) {
@@ -57,6 +206,45 @@ Goods.declareGood({
   perish: null,
   keeping: true,
 });
+// The cooking pot's spares as a good of the fair (VB-2216): custom's worth in sim/norms, but no keeping ware: a clay pot
+// breaks, so nobody takes one it does not need to pass on (as money, pots gathered with a few while half the households had none). Not eaten.
+Goods.declareGood({
+  id: 'cookpot',
+  kind: 'cookpot',
+  store: 'goods',
+  whole: true,
+  class: 'wares',
+  unit: 'pot',
+  quantum: 1,
+  lump: 'pot',
+  rations: 0,
+  weight: 1,
+  perish: null,
+  keeping: false,
+});
+// The cooking pot as a made good (VB-698's registry): its need one in use and COOKPOT.spare besides; beyond it, where the household's
+// digging ground has clay (as last searched, sim/dig: a ground not yet searched is taken to have it), the pots its spare hours fire, a
+// firing's hours for POTS.load pieces. So a household with no clay asks for pots (sim/asks), and a head with clay that is asked
+// fires beyond its own need for its dealer to carry to the fair (Kim, 21 Dec).
+Targets.made({
+  good: 'cookpot',
+  unit: 'pot',
+  whole: true,
+  need: () => 1 + COOKPOT.spare,
+  most: (st: State, hh: Household, f: Farmstead | null, spare: number) =>
+    f && inReach(hh, f, 'clay') ? Math.floor((spare / POTS.hours) * POTS.load) : 0,
+  held: (st: State, hh: Household) => potsHeld(st, hh),
+  skilled: (st: State, hh: Household) => {
+    let top = 0;
+    for (const id of hh.members)
+      if (isHand(st, st.pawns[id]))
+        top = Math.max(
+          top,
+          Workmanship.meanAt(Workmanship.skillFor(st, id, 'pottery'), (g) => COOKPOT.grades[g]),
+        );
+    return top;
+  },
+});
 const KINDS: Record<string, JobKind> = {
   fire: kind({
     words: {
@@ -68,7 +256,7 @@ const KINDS: Record<string, JobKind> = {
     where: {
       at: ['farm'],
       needs: ['clay', 'firewood'],
-      gives: ['pots'],
+      gives: ['pots', 'cookpot'],
       anim: 'mallet',
       spot: onTile('kiln'),
     },
@@ -81,18 +269,49 @@ const KINDS: Record<string, JobKind> = {
     find: {
       // while the household holds a load of clay and one of wood and fewer than POTS.want pots
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        if (wants(hh) && canFire(st, hh)) post(`fire:h${hh.id}`, f.house, { farm: f });
+        if (wants(st, hh) && canFire(st, hh)) post(`fire:h${hh.id}`, f.house, { farm: f });
       },
     },
     value: {
       urgency: () => POTS.urgency,
     },
     ends: {
-      done: (st: State, j: Job, hh: Household) => {
-        fired(st, hh);
+      done: (st: State, j: Job, hh: Household, c: Cal, by?: number) => {
+        fired(st, hh, by ?? null);
       },
     },
   }),
 };
 jobs('sim/pottery', KINDS, { fire: [740, ['farmAfterPlans', 340]] });
-export { POTS, KINDS, saved, fired, breakAll, wants };
+// The cooking pot as the page reads it (page/ui2cookpot): the played household's pot, its spares and whether it may fire.
+function cookpotView(st: State, hhId: number) {
+  const hh = st.households[hhId];
+  if (!hh) return null;
+  const p = hh.cookpot && hh.cookpot.end > st.t ? hh.cookpot : null,
+    inUse = hasPot(st, hh);
+  return {
+    inUse,
+    grade: p ? p.grade : inUse ? 1 : -1,
+    spares: Math.max(0, potsHeld(st, hh) - 1),
+    lacking: potsLacking(st, hh),
+    canFire: canFire(st, hh),
+  };
+}
+const X_PAGE = ['cookpotView'] as const;
+export {
+  X_PAGE as PAGE,
+  cookpotView,
+  potsHeld,
+  potsToFire,
+  POTS,
+  COOKPOT,
+  KINDS,
+  saved,
+  fired,
+  breakAll,
+  wants,
+  potInUse,
+  improvised,
+  potsLacking,
+  lifeOf,
+};

@@ -49,7 +49,8 @@ const DIRECTED: Layout[] = ['arch', 'spine', 'tilt', 'rift'];
 // given), where the mountains form (LAYOUT), the direction of a directed layout, in compass degrees (0 north, 90 east; the seed's
 // own when not given), and how much more steeply than RELIEF.slope uplands and mountains may rise from the sea (1, the default, as
 // RELIEF.slope; plains keep their flat shores)
-type ReliefShape = { share?: number[]; layout?: Layout; dir?: number; steep?: number };
+// downs: whether a stretch of its coast stands high as chalk cliffs over the sea (gen/downs; the seed's own word when not given).
+type ReliefShape = { share?: number[]; layout?: Layout; dir?: number; steep?: number; downs?: boolean };
 // The shares asked for, made whole: none below 0, uplands and mountains together at most the land, plains the rest.
 function sharesOf(share?: number[]) {
   if (!share) return RELIEF.share;

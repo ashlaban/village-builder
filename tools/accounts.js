@@ -256,6 +256,7 @@ function report(VB, st, opts = {}) {
     for (const [g, n] of Object.entries(hh.goods || {})) into(g, n || 0);
     for (const k in hh.stone || {}) into('stone', hh.stone[k]); // the heap by rock (heldOf refuses a closing household)
     for (const k in hh.whetstones || {}) into('whetstone', hh.whetstones[k]); // the spares by kind (VB-743), beside the heap
+    for (const k in hh.ore || {}) into('ore', hh.ore[k]); // the ore heap by kind (VB-736)
     if (hh.cloth)
       into(
         'cloth',

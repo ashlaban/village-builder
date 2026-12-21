@@ -268,7 +268,7 @@ function straight(w: World, from: number, to: number) {
       nd = hexSteps(w, i, to);
     for (let k = 0; k < 6; k++) {
       const j = w.nb[i * 6 + k];
-      if (j < 0 || !pass(j)) continue;
+      if (j < 0 || !pass(j, i, k)) continue;
       const d = hexSteps(w, j, to);
       if (d < nd) {
         nd = d;

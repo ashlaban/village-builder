@@ -105,8 +105,10 @@ function glowCanvas() {
 // The trees and shrubs of the map, in the shape gen's decorateChunk draws them from (broad 28 by 30, pine 20 by 34, shrub 12 by 10): a
 // crown of rounds or tiers of boughs inside one contour, in green earth, as the trees of a painted vault stand for a whole wood.
 function landSprites() {
-  const S = { broad: [], pine: [], shrub: [] },
-    T = 3;
+  const S = { broad: [], pine: [], pineSnow: [], shrub: [], shrubSnow: [] },
+    T = 3,
+    BARK = 'rgb(82,68,62)',
+    SNOW = 'rgb(246,249,252)';
   const mk = (w, h, seed, fn) => {
     const c = makeCanvas(w * T, h * T),
       g = c.getContext('2d');
@@ -134,35 +136,48 @@ function landSprites() {
     [152, 164, 78],
   ];
   // A broadleaf tree in each season's leaves (draw/season, VB-083): the same ten shapes in summer's, spring's fresh and autumn's turned
-  // leaves, and bare, its boughs where the crown was.
+  // leaves, and bare (winter), a thin forked trunk under a crown of twigs.
   const broadSet = (palette) => {
     const out = [];
     for (let v = 0; v < 10; v++) out.push(broadTree(v, palette));
     return out;
   };
+  const bareTree = (g, r) => {
+    g.beginPath();
+    g.ellipse(14, 11.5, 9.4, 8.8, 0, 0, 7);
+    g.fillStyle = 'rgba(120,108,104,0.24)'; // the haze its finest twigs make
+    g.fill();
+    g.strokeStyle = BARK;
+    g.lineWidth = 2.1;
+    g.beginPath();
+    g.moveTo(14, 27);
+    g.lineTo(14, 17);
+    g.stroke();
+    // boughs in a fan, each forked twice
+    g.lineWidth = 0.8;
+    g.beginPath();
+    for (let q = -3; q <= 3; q++) {
+      const a = q * 0.38 + (r() - 0.5) * 0.16,
+        len = 6 + r() * 1.6,
+        x = 14 + Math.sin(a) * len,
+        y = 17 - Math.cos(a) * len;
+      g.moveTo(14, 19);
+      g.lineTo(x, y);
+      for (const fork of [-0.35, 0.4]) {
+        g.moveTo(x, y);
+        g.lineTo(x + Math.sin(a + fork) * 5.6, y - Math.cos(a + fork) * 5.6);
+      }
+    }
+    g.stroke();
+  };
   const broadTree = (v, palette) =>
     mk(28, 30, 1000 + v, (g, r) => {
-      const leaf = palette ? palette[v % palette.length] : null,
+      if (!palette) return bareTree(g, r);
+      const leaf = palette[v % palette.length],
         pts = [];
       trunk(g, 12.7, 17, 2.8, 10);
       for (let k = 0, n = 4 + ((r() * 3) | 0); k < n; k++)
         pts.push([14 + (r() - 0.5) * 10, 12.5 + (r() - 0.5) * 8, 4.6 + r() * 2.6]);
-      if (!leaf) {
-        for (const [lw, c] of [
-          [1.7, MP.line],
-          [0.8, col(MP.post)],
-        ]) {
-          g.strokeStyle = c;
-          g.lineWidth = lw;
-          g.beginPath();
-          for (const [x, y, rad] of pts) {
-            g.moveTo(14, 18);
-            g.quadraticCurveTo((14 + x) / 2, y + 3, x, y - rad * 0.4);
-          }
-          g.stroke();
-        }
-        return;
-      }
       g.strokeStyle = MP.line;
       g.lineWidth = 2;
       for (const [x, y, rad] of pts) {
@@ -210,56 +225,77 @@ function landSprites() {
     [62, 102, 88],
     [88, 122, 78],
   ];
-  for (let v = 0; v < 8; v++)
-    S.pine.push(
-      mk(20, 34, 2000 + v, (g, r) => {
-        const leaf = needles[v % needles.length],
-          tall = 0.85 + r() * 0.3,
-          top = 33 - 29 * tall;
-        trunk(g, 9, 25, 2, 7.4);
-        for (let t = 2; t >= 0; t--) {
-          const y0 = top + (t * (26 * tall)) / 3,
-            y1 = y0 + 13 * tall,
-            hw = 3.6 + t * 2.3;
+  // pines and shrubs also with snow on them, the same shapes (draw/marks)
+  const pine = (v, snow) =>
+    mk(20, 34, 2000 + v, (g, r) => {
+      const leaf = needles[v % needles.length],
+        tall = 0.85 + r() * 0.3,
+        top = 33 - 29 * tall;
+      trunk(g, 9, 25, 2, 7.4);
+      for (let t = 2; t >= 0; t--) {
+        const y0 = top + (t * (26 * tall)) / 3,
+          y1 = y0 + 13 * tall,
+          hw = 3.6 + t * 2.3;
+        g.beginPath();
+        g.moveTo(10, y0);
+        g.lineTo(10 + hw, y1);
+        g.quadraticCurveTo(10, y1 - 2.4, 10 - hw, y1);
+        g.closePath();
+        g.fillStyle = col(leaf, 1 + (2 - t) * 0.06);
+        g.fill();
+        g.strokeStyle = MP.line;
+        g.lineWidth = 0.9;
+        g.stroke();
+        if (snow) {
+          // it lies on the boughs' upper left, the side of the light
           g.beginPath();
-          g.moveTo(10, y0);
-          g.lineTo(10 + hw, y1);
-          g.quadraticCurveTo(10, y1 - 2.4, 10 - hw, y1);
-          g.closePath();
-          g.fillStyle = col(leaf, 1 + (2 - t) * 0.06);
-          g.fill();
-          g.strokeStyle = MP.line;
-          g.lineWidth = 0.9;
+          g.moveTo(10, y0 + 1.2);
+          g.lineTo(10 - hw * 0.8, y1 - 2.4);
+          g.strokeStyle = SNOW;
+          g.lineWidth = 1.7;
           g.stroke();
         }
-      }),
-    );
+      }
+    });
+  for (let v = 0; v < 8; v++) {
+    S.pine.push(pine(v, false));
+    S.pineSnow.push(pine(v, true));
+  }
   const heath = [
     [152, 142, 86],
     [130, 136, 78],
     [166, 126, 98],
     [138, 114, 86],
   ];
-  for (let v = 0; v < 4; v++)
-    S.shrub.push(
-      mk(12, 10, 3000 + v, (g, r) => {
-        const pts = [];
-        for (let k = 0; k < 3; k++) pts.push([4 + r() * 4, 5.2 + r() * 2, 2 + r() * 1.4]);
-        g.strokeStyle = MP.line;
-        g.lineWidth = 1.3;
-        for (const [x, y, rad] of pts) {
-          g.beginPath();
-          g.arc(x, y, rad, 0, 7);
-          g.stroke();
-        }
-        g.fillStyle = col(heath[v]);
-        for (const [x, y, rad] of pts) {
-          g.beginPath();
-          g.arc(x, y, rad, 0, 7);
-          g.fill();
-        }
-      }),
-    );
+  const shrub = (v, snow) =>
+    mk(12, 10, 3000 + v, (g, r) => {
+      const pts = [];
+      for (let k = 0; k < 3; k++) pts.push([4 + r() * 4, 5.2 + r() * 2, 2 + r() * 1.4]);
+      g.strokeStyle = MP.line;
+      g.lineWidth = 1.3;
+      for (const [x, y, rad] of pts) {
+        g.beginPath();
+        g.arc(x, y, rad, 0, 7);
+        g.stroke();
+      }
+      g.fillStyle = col(heath[v]);
+      for (const [x, y, rad] of pts) {
+        g.beginPath();
+        g.arc(x, y, rad, 0, 7);
+        g.fill();
+      }
+      if (!snow) return;
+      g.fillStyle = SNOW;
+      for (const [x, y, rad] of pts) {
+        g.beginPath();
+        g.arc(x, y, rad, Math.PI, 0);
+        g.fill();
+      }
+    });
+  for (let v = 0; v < 4; v++) {
+    S.shrub.push(shrub(v, false));
+    S.shrubSnow.push(shrub(v, true));
+  }
   return S;
 }
 // Cattle and sheep, side on, facing right; `look` 0 grazes with the head down, 1 looks up. Coats after old Nordic landraces:

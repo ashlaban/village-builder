@@ -51,7 +51,7 @@ const w = world(SEED),
   st = Sim.seed(w, SEED, 'populous');
 const live = st.liveHouseholds.map((id) => st.households[id]);
 check(
-  live.every((hh) => hh.goods.clay === 0 && hh.goods.bogOre === 0),
+  live.every((hh) => hh.goods.clay === 0 && (hh.ore.bog || 0) === 0),
   'a new household holds no clay and no bog iron ore',
 );
 // a household with clay in reach, and one with bog iron
@@ -108,15 +108,15 @@ if (hc) {
   st.t += 3 * YEAR;
   check(D.left(st, t) === before - 1, 'clay grows nothing back');
   // the stock: at 4 loads of each, nothing is posted, and a load carried home then is not taken
-  const was = [hc.goods.clay, hc.goods.bogOre];
+  const was = [hc.goods.clay, hc.ore.bog || 0];
   hc.goods.clay = DIG.stock;
-  hc.goods.bogOre = DIG.stock;
+  hc.ore.bog = DIG.stock;
   check(posts(hc).length === 0, 'a household with 4 loads of each posts no digging');
   const left = w.depositLeft[t];
   trip(K, st, j, hc, f);
   check(hc.goods.clay === DIG.stock && w.depositLeft[t] === left, 'a load at the stock is not dug');
   hc.goods.clay = was[0];
-  hc.goods.bogOre = was[1];
+  hc.ore.bog = was[1];
   // a spent tile keeps its kind, and the ground moves on
   w.depositLeft[t] = 1;
   trip(K, st, j, hc, f);
@@ -160,7 +160,7 @@ if (bog >= 0) {
     deposit = w.deposit;
   w.deposit = new Uint8Array(w.N);
   hh.digAt = undefined;
-  check(posts(hh).length === 0 && hh.digAt.clay === -1 && hh.digAt.bogOre === -1, 'no deposit in reach: no job');
+  check(posts(hh).length === 0 && hh.digAt.clay === -1 && hh.digAt['ore/bog'] === -1, 'no deposit in reach: no job');
   VB.count.digGround = 0;
   posts(hh);
   check(VB.count.digGround === 0, 'nothing in reach is not searched again within the year');
@@ -169,7 +169,7 @@ if (bog >= 0) {
 }
 // the stores and the tiles keep their invariants (the clock was moved by hand, so the rest of the state is not asked)
 {
-  const bad = checkState(st).filter((m) => /clay|bogOre|digAt|deposit|ledger/.test(m));
+  const bad = checkState(st).filter((m) => /clay|ore|digAt|deposit|ledger/.test(m));
   check(bad.length === 0, 'invariants: ' + bad.slice(0, 3).join('; '));
 }
 
@@ -198,17 +198,17 @@ if (hc && bog >= 0) {
   const s = Sim.seed(world(SEED), SEED, 'populous');
   Sim.advance(s, YEAR / 2);
   const hhs = s.liveHouseholds.map((id) => s.households[id]),
-    diggers = hhs.filter((hh) => hh.goods.clay + hh.goods.bogOre > 0);
+    diggers = hhs.filter((hh) => hh.goods.clay + (hh.ore.bog || 0) > 0);
   check(diggers.length > 0, 'in half a year some household digs');
   check(
-    hhs.every((hh) => hh.goods.clay <= DIG.stock && hh.goods.bogOre <= DIG.stock),
+    hhs.every((hh) => hh.goods.clay <= DIG.stock && (hh.ore.bog || 0) <= DIG.stock),
     'no household holds more than the stock',
   );
   const bad = checkState(s);
   check(bad.length === 0, 'invariants after half a year: ' + bad.slice(0, 3).join('; '));
   console.log(
     `dig ok: ${diggers.length} of ${hhs.length} households dug in half a year, ${hhs.reduce((n, hh) => n + hh.goods.clay, 0)} loads of clay, ` +
-      `${hhs.reduce((n, hh) => n + hh.goods.bogOre, 0)} of bog iron ore`,
+      `${hhs.reduce((n, hh) => n + (hh.ore.bog || 0), 0)} of bog iron ore`,
   );
 }
 if (failed) {

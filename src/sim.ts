@@ -16,7 +16,6 @@ import * as M_sim_decisions from './sim/decisions.ts';
 import * as M_sim_weather from './sim/weather.ts';
 import * as M_sim_traits from './sim/traits.ts';
 import * as M_sim_wishes from './sim/wishes.ts';
-import * as M_sim_prospect from './sim/prospect.ts';
 import * as M_sim_relations from './sim/relations.ts';
 import * as M_sim_stories from './sim/stories.ts';
 import * as M_sim_mood from './sim/mood.ts';
@@ -49,6 +48,7 @@ import { stakedEach } from './sim/building.ts';
 import * as M_sim_landing from './sim/landing.ts';
 import * as M_sim_camp from './sim/camp.ts';
 import * as M_sim_routines from './sim/routines.ts';
+import * as M_sim_pottery from './sim/pottery.ts';
 import * as M_sim_drying from './sim/drying.ts';
 import * as M_sim_memorial from './sim/memorial.ts';
 import * as M_sim_kinds from './sim/kinds.ts';
@@ -108,7 +108,6 @@ const PAGE_MODULES = [
   ['sim/weather', M_sim_weather],
   ['sim/traits', M_sim_traits],
   ['sim/wishes', M_sim_wishes],
-  ['sim/prospect', M_sim_prospect],
   ['sim/relations', M_sim_relations],
   ['sim/stories', M_sim_stories],
   ['sim/mood', M_sim_mood],
@@ -136,6 +135,7 @@ const PAGE_MODULES = [
   ['sim/building', M_sim_building],
   ['sim/camp', M_sim_camp],
   ['sim/routines', M_sim_routines],
+  ['sim/pottery', M_sim_pottery],
   ['sim/drying', M_sim_drying],
   ['sim/memorial', M_sim_memorial],
   ['sim/kinds', M_sim_kinds],

@@ -5,6 +5,7 @@ import { DAY, TICKS, WORK, SPEED, HERD, TRAVEL } from './rules.ts';
 import { emit } from './events.ts';
 import * as Due from './due.ts';
 import { stepCost, tileCost, iced, gateMiss } from './walking.ts';
+import { cliffSide } from '../world/cliffs.ts';
 import { route } from './routes.ts';
 import { tread } from './paths.ts';
 import { gatePoint } from './entrances.ts';
@@ -285,7 +286,8 @@ function setOut(st: State, a: Agent, tile: number, x: number, y: number, near?: 
   const w = st.w,
     from = tileAt(st, a.x, a.y),
     k = near && from >= 0 ? w.nb.indexOf(tile, from * 6) : -1,
-    step = k >= from * 6 && k < from * 6 + 6 && !gateMiss(w, from, tile), // a house's gate (VB-1951)
+    // not through a house's side that is no gate (VB-1951), nor over a cliff (world/cliffs)
+    step = k >= from * 6 && k < from * 6 + 6 && !gateMiss(w, from, tile) && !cliffSide(w, from, k - from * 6),
     cls = loadClass(st, a),
     // a herder with its herds goes by its village's way out (sim/grazing, VB-446)
     p = step

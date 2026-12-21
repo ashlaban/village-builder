@@ -4,6 +4,7 @@ import * as VB from '../vb.ts';
 import { SPEED } from './rules.ts';
 import { toAxial, hexDist } from '../world/grid.ts';
 import { hexSteps } from './hex.ts';
+import { cliffSide } from '../world/cliffs.ts';
 import * as M_sim_walking from './walking.ts';
 import {
   through,
@@ -138,16 +139,8 @@ const wading = (w: World, from: number, i: number, j: number, wade: boolean) =>
   w.water[j] === 1 &&
   !through(w, j) &&
   (wade || (w.water[from] === 1 && w.water[i] === 1 && !through(w, from) && !through(w, i)));
-function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cls = 0, step = stepCost, wade = false) {
-  if (from === to) return [from];
-  VB.count.routeSearch++;
-  let expanded = 0;
-  const S = buffers(w),
-    { g, prev, mark, shut, time } = S,
-    run = ++S.run,
-    open = S.open || (S.open = heap()),
-    lo = ROUTE.minStep,
-    k = DISCOMFORT.weight * DISCOMFORT.load[cls];
+// A search's guess of what is left from a tile to `to`, with its tie-break towards the straight line from `from`.
+function ahead(w: World, from: number, to: number) {
   // Among routes that cost the same (on open ground there are many: every staircase between two tiles), the one nearest the straight
   // line is taken, as people walk: STRAIGHT of a step for each tile's width a tile lies off the line is added to its key, far below
   // any difference in cost. So the trips between two places wear one line, not a fan of them, and the ways look like ways (VB-402).
@@ -157,8 +150,19 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
     lx = flat ? w.hx[to] - fx : 0,
     ly = flat ? w.hy[to] - fy : 0;
   const off = flat ? STRAIGHT / ((Math.hypot(lx, ly) || 1) * w.HW) : 0; // a world with no tile centres (a test's bare grid) has no line
-  const h = (i: number) =>
-    hexSteps(w, i, to) * lo + (flat ? Math.abs((w.hx[i] - fx) * ly - (w.hy[i] - fy) * lx) * off : 0);
+  return (i: number) =>
+    hexSteps(w, i, to) * ROUTE.minStep + (flat ? Math.abs((w.hx[i] - fx) * ly - (w.hy[i] - fy) * lx) * off : 0);
+}
+function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cls = 0, step = stepCost, wade = false) {
+  if (from === to) return [from];
+  VB.count.routeSearch++;
+  let expanded = 0;
+  const S = buffers(w),
+    { g, prev, mark, shut, time } = S,
+    run = ++S.run,
+    open = S.open || (S.open = heap()),
+    k = DISCOMFORT.weight * DISCOMFORT.load[cls];
+  const h = ahead(w, from, to);
   g[from] = 0;
   time[from] = 0;
   prev[from] = -1;
@@ -183,7 +187,14 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
     for (let d = 0; d < 6; d++) {
       const j = w.nb[i * 6 + d];
       const wet = j >= 0 && wading(w, from, i, j, wade);
-      if (j < 0 || shut[j] === run || (!wet && ((j !== to && !through(w, j)) || gateMiss(w, i, j)))) continue; // a house's gate (VB-1951)
+      // a house's gate (VB-1951); no step over a cliff, waded or walked (world/cliffs)
+      if (
+        j < 0 ||
+        shut[j] === run ||
+        cliffSide(w, i, d) ||
+        (!wet && ((j !== to && !through(w, j)) || gateMiss(w, i, j)))
+      )
+        continue;
       const t = wet ? ROUTE.wade : step(w, i, j),
         tj = ti + t,
         gj = gi + (k ? t * (1 + (k * (di + discomfort(w, j))) / 2) : t) + standingCost(w, i, j, cls);
@@ -237,7 +248,8 @@ function reachCosts(w: World, from: number, maxCost: number, targets: number[], 
     }
     for (let d = 0; d < 6; d++) {
       const j = w.nb[i * 6 + d];
-      if (j < 0 || shut[j] === run || (tgt[j] !== run && !through(w, j)) || gateMiss(w, i, j)) continue;
+      if (j < 0 || shut[j] === run || (tgt[j] !== run && !through(w, j)) || gateMiss(w, i, j) || cliffSide(w, i, d))
+        continue;
       // chosen as findRoute chooses (its time weighed with discomfort, the standing crop added), bounded and reported by its time
       const t = stepCost(w, i, j),
         tj = time[i] + t,
@@ -280,7 +292,14 @@ function trailReach(w: World, from: number, maxCost: number) {
     if (i !== from && !through(w, i)) continue;
     for (let d = 0; d < 6; d++) {
       const j = w.nb[i * 6 + d];
-      if (j < 0 || shut[j] === run || !(through(w, j) || (w.dev && w.dev[j] === 3)) || gateMiss(w, i, j)) continue;
+      if (
+        j < 0 ||
+        shut[j] === run ||
+        !(through(w, j) || (w.dev && w.dev[j] === 3)) ||
+        gateMiss(w, i, j) ||
+        cliffSide(w, i, d)
+      )
+        continue;
       const gj = g[i] + trailStep(w, i, j);
       if (gj > maxCost || (mark[j] === run && gj >= g[j])) continue;
       g[j] = gj;

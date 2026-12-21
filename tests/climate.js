@@ -232,6 +232,29 @@ check(
   shE.every((v, k) => v >= 0 && v <= 1 && (ridge[k] > 0 || v === 0)),
   'shelter is out of 0..1, or on water',
 );
+// the generated woods (Kim, 20 Dec 2026): a row of tiles a hex apart, the wind to the east, a wood on tile 3; under the trees woodIn, behind
+// them the windbreak rule from the wood's near edge (0.66, 0.26, 0.07 at 1, 2, 3 hexes), none upwind or beyond; what is left multiplies
+{
+  const n = 10,
+    HW = 10,
+    nb = new Int32Array(6 * n).fill(-1),
+    hx = new Float32Array(n),
+    hy = new Float32Array(n),
+    base = new Float32Array(n);
+  for (let k = 0; k < n; k++) {
+    hx[k] = k * HW;
+    if (k + 1 < n) nb[6 * k] = k + 1;
+    if (k > 0) nb[6 * k + 3] = k - 1;
+  }
+  base[5] = 0.5;
+  const land = [...Array(n).keys()],
+    sh = C.woodShelter({ N: n, nb, hx, hy, HW, land }, base, (k) => k === 3, [1, 0]),
+    want = [0, 0, 0, C.CLIMATE.woodIn, 0.66, 1 - 0.5 * (1 - 0.26), 0.07, 0, 0, 0];
+  check(
+    want.every((v, k) => Math.abs(sh[k] - v) < 0.01),
+    `woods: shelter ${[...sh].map((v) => v.toFixed(2)).join(' ')}, wanted ${want.map((v) => v.toFixed(2)).join(' ')}`,
+  );
+}
 
 // 4. The airflow (Kim, 16 Dec 2026): a round hill in open sea, the wind to the east. In a layer lower than its top the air stops on it and
 // goes round, quicker past its flanks; in a deep layer it crosses, a little quicker on the crest. Pressure is higher in front of the hill
@@ -340,16 +363,19 @@ check(new Set(winds.map((a) => a.toFixed(3))).size === winds.length, 'the seeds 
     water = new Uint8Array(N),
     ocean = new Uint8Array(N),
     landDist = new Int16Array(N),
-    he = new Float32Array(N);
+    he = new Float32Array(N),
+    hx = new Float32Array(N),
+    hy = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     const x = i % COLS;
+    hx[i] = 10 * i;
     nb[i * 6] = x > 0 ? i - 1 : -1;
     nb[i * 6 + 1] = x < COLS - 1 ? i + 1 : -1;
     water[i] = ocean[i] = x < 20 ? 1 : 0;
     landDist[i] = Math.max(0, 20 - x);
     he[i] = x === 50 ? 1 : 0.01;
   }
-  const t = WC.tiles({ N, nb, ocean, landDist, water, he, metres: 300, lat: 59, ROWS: 1, COLS: N }),
+  const t = WC.tiles({ N, nb, ocean, landDist, water, he, hx, hy, metres: 300, lat: 59, ROWS: 1, COLS: N }),
     coast = 21,
     inland = 45;
   check(
@@ -362,10 +388,48 @@ check(new Set(winds.map((a) => a.toFixed(3))).size === winds.length, 'the seeds 
   );
   check(t.tJan[coast] - t.tJan[inland] <= NO.seaJan, 'the sea moves January by at most seaJan');
   check(
-    Math.abs(t.tJul[49] - t.tJul[50] - (NO.lapseKm * (300 - 3)) / 1000) < 0.1,
-    `the hill 300 m up is ${(t.tJul[49] - t.tJul[50]).toFixed(2)} degrees colder in July`,
+    Math.abs(t.tJul[54] - t.tJul[50] - (NO.lapseKm * (300 - 3)) / 1000) < 0.1,
+    `the hill 300 m up is ${(t.tJul[54] - t.tJul[50]).toFixed(2)} degrees colder in July`, // 54: out of the hollow at its foot
   );
   check(t.hold[0] === 1 && t.hold[COLS - 1] < t.hold[coast], 'the open sea is held whole, the far inland least');
+}
+// Local warmth (Kim, 20 Dec 2026): a column of land tiles a hex apart north to south (the map's y grows southwards), no sea. Its upper
+// half falls 18 m a hex to the south (tan 0.12, a 7 degree south slope): warmer in July, beside the lapse, by sunJul x slope / sunSlope; a pit 40 m deep in its lower, level half is a full frost hollow, hollowJan and hollowJul colder.
+{
+  const WC = VB['world/climate'],
+    NO = WC.NORMAL,
+    N = 24,
+    nb = new Int32Array(N * 6).fill(-1),
+    zero = new Uint8Array(N),
+    landDist = new Int16Array(N).fill(99),
+    he = new Float32Array(N),
+    hx = new Float32Array(N),
+    hy = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    nb[i * 6 + 1] = i > 0 ? i - 1 : -1; // north
+    nb[i * 6 + 4] = i < N - 1 ? i + 1 : -1; // south
+    hy[i] = 10 * i;
+    he[i] = (i < 12 ? 300 - 18 * i : 100) / 300;
+  }
+  he[18] = 60 / 300;
+  const t = WC.tiles({ N, nb, ocean: zero, landDist, water: zero, he, hx, hy, metres: 300, lat: 59, ROWS: 1, COLS: N }),
+    lw = WC.localWarmth({ N, nb, water: zero, he, hx, hy, metres: 300 }),
+    lapse = (m) => (NO.lapseKm * m) / 1000,
+    slope = 18 / NO.hexMetres;
+  check(
+    Math.abs(lw.sun[6] - slope) < 1e-4 && lw.hollow[6] < 1e-4,
+    `the slope reads ${lw.sun[6].toFixed(3)} (hollow ${lw.hollow[6]}), wanted ${slope}`,
+  );
+  check(
+    Math.abs(t.tJul[6] - t.tJul[15] + lapse(192 - 100) - (NO.sunJul * slope) / NO.sunSlope) < 0.01,
+    `a south slope's July is ${(t.tJul[6] - t.tJul[15] + lapse(192 - 100)).toFixed(2)} warmer than level ground, beside the lapse`,
+  );
+  check(lw.hollow[18] === 1 && lw.sun[18] === 0, `the pit is a hollow of ${lw.hollow[18]}`);
+  check(
+    Math.abs(t.tJan[18] - t.tJan[15] - lapse(40) + NO.hollowJan) < 0.01 &&
+      Math.abs(t.tJul[18] - t.tJul[15] - lapse(40) + NO.hollowJul) < 0.01,
+    `the frost hollow: January ${(t.tJan[18] - t.tJan[15] - lapse(40)).toFixed(2)}, July ${(t.tJul[18] - t.tJul[15] - lapse(40)).toFixed(2)}`,
+  );
 }
 if (failed) process.exit(1);
 console.log(
