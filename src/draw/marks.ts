@@ -1,4 +1,4 @@
-// @sys draw/marks [presentation]: what stands on the land in the map chunks, drawn as a church mural: trees, stones, flowers, marsh pools, hill humps and crags
+// @sys draw/marks [presentation]: what stands on the land in the map chunks, drawn as a church mural: trees, stones, flowers, marsh, humps, knolls and crags
 // ===== The marks of the land. draw/bake chooses what stands on each tile (decorateChunk); this module only draws the items it is given. =====
 // One dark contour round flat earth colours, as in page/farmart, so that the ground and the farms on it are of one hand. Relief that the
 // light of the bake cannot show at a tile's size is drawn as a figure: a hump for a hill, a peaked crag washed thinly over the ground, with a lit
@@ -14,7 +14,7 @@ type Ctx = CanvasRenderingContext2D;
 type Vec2 = [number, number];
 type Rnd = ReturnType<typeof mulberry32>;
 type Sprites = Record<string, CanvasImageSource[]>;
-// The items draw/bake gives, by their kind t: trees and shrubs, stones, flowers and marshes (each with its seed s), hills and crags.
+// The items draw/bake gives, by their kind t: trees and shrubs, stones, flowers and marshes (each with its seed s), hills, knolls and crags.
 type Mark =
   | { t: 'broad'; x: number; y: number; sc: number; v: number; k: number }
   | { t: 'pine'; x: number; y: number; sc: number; v: number; k?: number }
@@ -23,9 +23,11 @@ type Mark =
   | { t: 'flowers'; x: number; y: number; s: number }
   | { t: 'marsh'; x: number; y: number; s: number }
   | { t: 'hump'; x: number; y: number; wd: number; h: number; snow: boolean }
+  | { t: 'knoll'; x: number; y: number; r: number; s: number; snow: boolean }
   | { t: 'crag'; x: number; y: number; wd: number; h: number; v: number; snow: boolean };
 
 const ROCK = 'rgba(84,66,58,0.7)'; // a crag's contour: softer than the ink, so that a range reads as ground, not as figures
+const CONTOUR = 'rgba(60,46,40,0.85)'; // a knoll's
 const INK = 'rgb(44,32,28)',
   SNOW = 'rgb(246,249,252)',
   LEAF = 'rgb(84,116,70)',
@@ -158,6 +160,47 @@ function hump(ctx: Ctx, it: Extract<Mark, { t: 'hump' }>, lw: number) {
   ctx.lineWidth = 0.8 * lw;
   ctx.stroke();
 }
+// low bare rock: angular blocks heaped together, the greatest (r) in the middle and small ones about its foot, each with a lit face and
+// a shaded one
+function knoll(ctx: Ctx, it: Extract<Mark, { t: 'knoll' }>, rnd: Rnd, lw: number) {
+  const blocks: { x: number; y: number; r: number }[] = [];
+  for (let k = 0, n = 5 + rnd() * 3; k < n; k++) {
+    const far = k ? rnd() : 0,
+      a = rnd() * 6.283,
+      d = far * it.r * 2.2;
+    blocks.push({
+      x: it.x + Math.cos(a) * d,
+      y: it.y + Math.sin(a) * d * 0.5,
+      r: it.r * (1 - far * 0.6) * (0.8 + rnd() * 0.4),
+    });
+  }
+  blocks.sort((p, q) => p.y - q.y);
+  for (const { x, y, r } of blocks) {
+    const foot: Vec2[] = [
+      [x + r * 0.4, y + r * 0.3],
+      [x - r * 0.5, y + r * 0.3],
+    ];
+    const top: Vec2 = [x - r * 0.1, y - r * 1.15],
+      lee: Vec2[] = [
+        [x + r * 0.7, y - r * 0.75],
+        [x + r, y],
+      ];
+    const edge: Vec2[] = [[x - r, y], [x - r * 0.75, y - r * 0.8], top, ...lee, ...foot];
+    path(ctx, edge);
+    ctx.closePath();
+    ctx.fillStyle = it.snow ? 'rgb(240,243,247)' : 'rgb(214,203,190)';
+    ctx.fill();
+    path(ctx, [top, ...lee, foot[0], [x + r * 0.05, y + r * 0.3], [x + r * 0.15, y - r * 0.45]]);
+    ctx.closePath();
+    ctx.fillStyle = it.snow ? 'rgb(166,168,176)' : 'rgb(152,136,127)';
+    ctx.fill();
+    path(ctx, edge);
+    ctx.closePath();
+    ctx.strokeStyle = CONTOUR;
+    ctx.lineWidth = 0.7 * lw;
+    ctx.stroke();
+  }
+}
 // a mountain: a peak of straight edges, its ridge running down from the summit between a lit face and a shaded one
 function crag(ctx: Ctx, it: Extract<Mark, { t: 'crag' }>, lw: number) {
   const { x, y, wd, h, v } = it,
@@ -251,6 +294,7 @@ function draw(ctx: Ctx, items: Mark[], S: Sprites, R: number, full: boolean, rng
     else if (it.t === 'flowers') flowers(ctx, it, R, rng(it.s));
     else if (it.t === 'marsh') marsh(ctx, it, R, rng(it.s), full, lw);
     else if (it.t === 'hump') hump(ctx, it, lw);
+    else if (it.t === 'knoll') knoll(ctx, it, rng(it.s), full ? 1 : 1.4);
     else if (it.t === 'crag') crag(ctx, it, lw);
   }
 }
