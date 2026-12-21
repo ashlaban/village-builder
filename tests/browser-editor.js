@@ -213,6 +213,30 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   // Regenerate closes the Generation panel, so the new land shows (Kim, 19 Dec 2026)
   if (await page.locator('#edGen').isVisible()) fail('Regenerate did not close its panel');
   await page.click('#edTools [data-tool="gen"]');
+  // White cliffs (Kim, 21 Dec 2026): No raises the land without them, Yes with them, and the map's own chance does as it did at first
+  const seaCliffs = () =>
+    page.evaluate(() => {
+      const { w } = window.__ed;
+      let n = 0;
+      for (let k = 0; k < w.N * 6; k++) {
+        const i = (k / 6) | 0,
+          j = w.nb[k];
+        if (j >= 0 && (w.cliff[i] >> (k % 6)) & 1 && !w.water[i] && w.water[j] && w.he[j] <= 0) n++;
+      }
+      return n;
+    });
+  const white = { first: await seaCliffs() };
+  for (const v of ['no', 'yes', '']) {
+    await page.selectOption('#edDowns', v);
+    if (!/Changed/.test(await page.locator('#edState').innerText()))
+      fail(`White cliffs "${v}" is not said to be a change`);
+    await page.click('#edGo');
+    await page.locator('#edGen').waitFor({ state: 'hidden', timeout: 180000 });
+    await raised();
+    white[v || 'again'] = await seaCliffs();
+    await page.click('#edTools [data-tool="gen"]');
+  }
+  if (white.yes < white.no + 10 || white.again !== white.first) fail(`White cliffs: ${JSON.stringify(white)}`);
   await page.fill('#edCols', '5');
   await page.click('#edGo');
   await page.waitForTimeout(300);
