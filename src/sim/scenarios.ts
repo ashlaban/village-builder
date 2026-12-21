@@ -110,6 +110,7 @@ type Stream = ReturnType<typeof fromState>;
 type Place = {
   village?: number;
   farms?: number;
+  fields?: boolean; // a village's farms with the fields the generator finds them
   farm?: number;
   fill?: string;
   green?: number;
@@ -332,7 +333,8 @@ function seedPopulous(w: World, seedNum: number, testbed = false) {
   if (testbed) for (const f of ByHand.packPlots(w, gen, TESTBED, sizes)) sizes[f.id] = drawSize(rand);
   return standing(w, S, rand, gen, sizes, testbed ? 'market' : 'populous', seedNum);
 }
-// Placed by hand (the archipelago editor): `places`, each {village: tile, farms}, a village laid by the generator about that tile;
+// Placed by hand (the archipelago editor): `places`, each {village: tile, farms, fields}, a village laid by the generator about that
+// tile, its farms bare or, with `fields`, each with the fields the generator finds it;
 // {farm: tile, fill}, a house on that very tile (sim/byhand, farmAt) with a family as in Populous Villages, or by `fill` a 'couple',
 // or no one, an 'empty' farm or a 'ruin', or with `people`, its household set out person by person; {green: tile}, a green and well
 // for a village without (greenAt); {pawn: tile, sex, age, servant}, one more of the house on that tile (sim/people, handHouseholds);
@@ -381,6 +383,18 @@ function handNewcomers(st: State, R: Kit, seedNum: number, meadows: () => void) 
   M_sim_carts.seedCarts(st, false);
   startStreams(st, seedNum);
 }
+// The farms (their ids) of a village or a farm placed at tile `at`; none where it finds no room. Only what is placed is laid: the
+// generator's fields for them are not, but for a village asked for with its fields (the editor's cluster; Kim, 21 Dec 2026).
+function layHomes(w: World, gen: Gen, p: Place, at: number, greens: number[]) {
+  if (w.water[at]) return [];
+  let made: number[] = [];
+  if (p.farm !== undefined) {
+    const f = ByHand.farmAt(w, gen, at, greens, true);
+    if (f) made = [f.id];
+  } else if (!gen.used.has(at)) made = gen.addVillage(at, p.farms ?? 0).farmsteads; // none asked: none laid
+  if (!p.fields) for (const fid of made) bareFarm(gen, gen.farmsteads[fid]);
+  return made;
+}
 function seedManual(w: World, seedNum: number, places: Place[] | null) {
   const S = fromState((seedNum * 2654435761) ^ 0x3d17),
     rand = drawer(S),
@@ -400,17 +414,9 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
     if (p.village === undefined && p.farm === undefined) return;
     const at = p.farm !== undefined ? p.farm : p.village;
     if (at === undefined) return; // one of the two, as above
-    const f = p.farm !== undefined && !w.water[at] ? ByHand.farmAt(w, gen, at, greens, true) : null;
-    const made =
-      p.farm !== undefined
-        ? f
-          ? [f.id]
-          : []
-        : w.water[at] || gen.used.has(at)
-          ? []
-          : gen.addVillage(at, p.farms ?? 0).farmsteads; // none asked: none laid
+    const made = layHomes(w, gen, p, at, greens),
+      f = p.farm !== undefined && made.length ? gen.farmsteads[made[0]] : null;
     if (!made.length) no(k);
-    for (const fid of made) bareFarm(gen, gen.farmsteads[fid]); // only what is placed: the generator's fields for it are not laid
     if (f && p.people) {
       fill[f.id] = 'listed'; // its people as set out, in place of a drawn family
       listed[f.id] = p.people;
@@ -1105,24 +1111,17 @@ function soloSites(w: World, seedNum: number) {
 const X_PAGE = ['seed', 'soloSites', 'START'] as const;
 // The rules a hand placement bent (the editor's warnings; Kim, 20 Dec 2026: the hard rules only "not on water" and "one thing per tile",
 // the rest warnings): by tile, the keys of what is amiss there. ground: a house on ground no farm takes (sand, bare rock, the tundra);
-// crowded: a house right beside a green, on the ring a village keeps open about it; barren: a field where nothing grows; far: a field or a
+// barren: a field where nothing grows; far: a field or a
 // meadow more than ByHand.HAND_REACH steps from its house; grass: a meadow on ground with little or no hay (a wood, sand, rock); alone: a
-// green with no farm in its village.
-// @reads village.green: whether a village has its green, for a house on the ring kept open round it
+// green with no farm in its village. A house beside a green is no warning: the generator's houses stand there too (the ring kept open
+// round a green is its fields'). Generated villages are warned of nothing (tests/manual).
+// @reads village.green: whether a village has its green, for a green with no farm
 function handWarnings(st: State) {
   const w = st.w,
     out = new Map<number, string[]>(),
     add = (t: number, k: string) => (out.get(t) || out.set(t, []).get(t)!).push(k);
-  const greens = new Set<number>(st.villages.filter((v) => v.green).map((v) => v.center));
   for (const f of st.farmsteads) {
     if (!clearable(w, f.house)) add(f.house, 'ground');
-    for (let k = 0; k < 6; k++) {
-      const j = w.nb[f.house * 6 + k];
-      if (j >= 0 && greens.has(j)) {
-        add(f.house, 'crowded');
-        break;
-      }
-    }
     for (const fd of f.fields) {
       if (!clearable(w, fd.tile)) add(fd.tile, 'barren');
       if (hexSteps(w, f.house, fd.tile) > ByHand.HAND_REACH) add(fd.tile, 'far');

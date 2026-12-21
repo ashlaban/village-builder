@@ -64,8 +64,8 @@ function gateSteps(w: World, house: number, maxSteps: number, side = w.gate ? w.
   if (side < 0) return bfs(w, house, maxSteps, walk).dist;
   const n = w.nb[house * 6 + side],
     out = new Map([[house, 0]]);
-  if (n < 0 || !walk(n) || maxSteps < 1) return out;
-  for (const [t, d] of bfs(w, n, maxSteps - 1, (j: number) => j !== house && walk(j)).dist) out.set(t, d + 1);
+  if (n < 0 || !walk(n, house, side) || maxSteps < 1) return out;
+  for (const [t, d] of bfs(w, n, maxSteps - 1, (j, i, k) => j !== house && walk(j, i, k)).dist) out.set(t, d + 1);
   return out;
 }
 // The gate of the house on `house` is moved to side `side` (sim/gateturn, when the work is done).

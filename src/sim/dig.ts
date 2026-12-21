@@ -9,7 +9,7 @@ import { YEAR_DAYS, DAY, PEAT, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { targetOf, plansIn, taskAt, goalGot } from './steps.ts';
 import { bfs } from './hex.ts';
-import { passable, reachTiles } from './walking.ts';
+import { walkable, reachTiles } from './walking.ts';
 import { isOutland } from './territory.ts';
 import * as Stores from './stores.ts';
 import * as Goods from './goods.ts';
@@ -177,7 +177,7 @@ VB.counter(
 //   when the want opens and kept (rule 4): again only for a new house, a new year with a good not found, or a tile no longer to be dug.
 function search(st: State, hh: Household, f: Farmstead): DigAt {
   const w = st.w,
-    { dist } = bfs(w, f.house, DIG.reach, (j: number) => passable(w, j)),
+    { dist } = bfs(w, f.house, DIG.reach, walkable(w)),
     at: DigAt = {
       house: f.house,
       year: Math.floor(today(st) / YEAR_DAYS),
@@ -207,7 +207,7 @@ function nearestDig(
   good: Good,
 ): { tile: number; steps: number; loads: number } | null {
   const w = st.w,
-    { dist } = bfs(w, f.house, DIG.reach, (j: number) => passable(w, j));
+    { dist } = bfs(w, f.house, DIG.reach, walkable(w));
   let best: { tile: number; steps: number; loads: number } | null = null,
     loads = 0;
   for (const [t, d] of dist) {

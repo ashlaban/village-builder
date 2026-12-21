@@ -50,6 +50,7 @@ function drawing(VB) {
   const rivers = find(VB, 'drawChunk', /rivers/),
     paths = find(VB, 'drawChunk', /paths/),
     over = find(VB, 'drawOver', /paths/);
+  const cliffs = modules(VB, /cliffs/).find((m) => m.drawChunk); // a tree before the cliffs (21 Dec 2026) has none
   if (!cover)
     throw new Error(
       "no cover module with set, keep and restore: tools/samepixels.js's adapter needs to learn where it went",
@@ -83,6 +84,7 @@ function drawing(VB) {
       ctx.putImageData(img, 0, 0);
       rivers(w, ctx, LV[l], cx, cy, l === 0);
       paths(w, ctx, LV[l], cx, cy, l);
+      if (cliffs) cliffs.drawChunk(w, ctx, LV[l], cx, cy, l);
       const way = over(w, LV[l], cx, cy, l, make);
       decorate(w, ctx, l, cx, cy, S);
       return way;

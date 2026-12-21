@@ -213,6 +213,30 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   // Regenerate closes the Generation panel, so the new land shows (Kim, 19 Dec 2026)
   if (await page.locator('#edGen').isVisible()) fail('Regenerate did not close its panel');
   await page.click('#edTools [data-tool="gen"]');
+  // White cliffs (Kim, 21 Dec 2026): No raises the land without them, Yes with them, and the map's own chance does as it did at first
+  const seaCliffs = () =>
+    page.evaluate(() => {
+      const { w } = window.__ed;
+      let n = 0;
+      for (let k = 0; k < w.N * 6; k++) {
+        const i = (k / 6) | 0,
+          j = w.nb[k];
+        if (j >= 0 && (w.cliff[i] >> (k % 6)) & 1 && !w.water[i] && w.water[j] && w.he[j] <= 0) n++;
+      }
+      return n;
+    });
+  const white = { first: await seaCliffs() };
+  for (const v of ['no', 'yes', '']) {
+    await page.selectOption('#edDowns', v);
+    if (!/Changed/.test(await page.locator('#edState').innerText()))
+      fail(`White cliffs "${v}" is not said to be a change`);
+    await page.click('#edGo');
+    await page.locator('#edGen').waitFor({ state: 'hidden', timeout: 180000 });
+    await raised();
+    white[v || 'again'] = await seaCliffs();
+    await page.click('#edTools [data-tool="gen"]');
+  }
+  if (white.yes < white.no + 10 || white.again !== white.first) fail(`White cliffs: ${JSON.stringify(white)}`);
   await page.fill('#edCols', '5');
   await page.click('#edGo');
   await page.waitForTimeout(300);
@@ -354,6 +378,39 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.keyboard.press('Control+Shift+z');
   if (!(await tileIs(MARSH, IRON))) fail('Redo did not lay the stroke and the deposit again');
   if (!(await page.locator('#edRedo').isDisabled())) fail('Redo is offered with nothing undone');
+  // the Cliff brush (Kim, 21 Dec 2026): a drag along three sides of a tile lays a cliff on each, one tile the top of all three; a tap on
+  // it turns the whole run round, No cliff takes a side away, and Undo each of them back; it stays laid, for the checks below
+  const cliffs = () =>
+    page.evaluate((i) => {
+      const { cliff, brow } = window.__ed.w,
+        n = (v) => [0, 1, 2, 3, 4, 5].filter((d) => (v[i] >> d) & 1).length;
+      return `${n(cliff)} sides, top of ${n(brow)}`;
+    }, at.i);
+  const corner = (c) => {
+    const a = ((60 * c + 30) * Math.PI) / 180,
+      r = at.step / Math.sqrt(3);
+    return [at.x + r * Math.cos(a), at.y - r * Math.sin(a)];
+  };
+  const between = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  await unfold();
+  await page.click('#edBrushes [data-cliff="1"]');
+  await page.mouse.move(...corner(2));
+  await page.mouse.down();
+  for (const c of [3, 4, 5]) await page.mouse.move(...corner(c), { steps: 4 });
+  await page.mouse.up();
+  const ridge = await cliffs();
+  if (!/^3 sides, top of [03]$/.test(ridge)) fail(`the Cliff brush round three sides of a tile: ${ridge}`);
+  await page.mouse.click(...between(corner(3), corner(4)));
+  const turned = await cliffs();
+  if (!/^3 sides, top of [03]$/.test(turned) || turned === ridge) fail(`a tap turns the cliff round: ${turned}`);
+  await unfold();
+  await page.click('#edBrushes [data-cliff="0"]');
+  await page.mouse.click(...between(corner(3), corner(4)));
+  if (!/^2 sides/.test(await cliffs())) fail(`No cliff takes one side away: ${await cliffs()}`);
+  await page.click('#edUndo');
+  if ((await cliffs()) !== turned) fail(`Undo lays the side again: ${await cliffs()}`);
+  await page.click('#edUndo');
+  if ((await cliffs()) !== ridge) fail(`Undo turns the cliff back: ${await cliffs()}`);
   // Erosion: a pass of water, one of wind and one of the rivers wear the land, raised again with what is painted on it; Undo takes a pass back
   const heWas = await page.evaluate(() => Array.from(window.__ed.w.he));
   await unfold();
@@ -486,6 +543,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     },
     [at.i, MARSH],
   );
+  if ((await cliffs()) !== ridge) fail(`the game begins without the cliff laid by hand: ${await cliffs()}`);
   if (laid.d !== IRON || laid.vein !== IRON || !laid.east)
     fail(`the game does not begin on the land as painted: ${JSON.stringify(laid)}`);
   await page.click('#chooseWatch');
@@ -620,6 +678,49 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#edPlaces [data-place="village"]');
   await unfold();
   await page.locator('#edFarms').fill('4');
+  // a drag with the village tool draws a row (Kim, 21 Dec 2026): a ghost of farms along the line with their fields; Spacing lays it anew,
+  // Place keeps it as one step, and Undo takes it all back
+  const rowGhost = () =>
+    page.evaluate(() => {
+      const g = window.__ed.ghost(),
+        n = (kind) => [...g.kinds.values()].filter((k) => k === kind).length;
+      return g && g.place.row ? { row: g.place.row, houses: n('house'), fields: n('field'), greens: n('green') } : null;
+    });
+  const drawn = async (p, dx, dy) => {
+    await page.mouse.move(p.x, p.y);
+    await page.mouse.down();
+    await page.mouse.move(p.x + dx, p.y + dy, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForTimeout(400); // the ghost, or why there is none
+    return (await page.evaluate(() => !!window.__ed.ghost())) ? rowGhost() : null;
+  };
+  const tilePx = await page.evaluate(() => window.__ed.w.HW * window.__ed.cam.z);
+  let row = null;
+  for (const p of await tries(-1)) {
+    row = await drawn(p, 7 * tilePx, 0);
+    if (row && row.houses >= 3 && row.greens === 1) break;
+    await page.waitForTimeout(200);
+    if (await page.evaluate(() => !!window.__ed.ghost())) await page.click('#edGhostCancel');
+    row = null;
+  }
+  if (!row || row.fields < row.houses) fail(`a drag with the village tool drew no row: ${JSON.stringify(row)}`);
+  else {
+    await unfold();
+    await page.selectOption('#edGap', '1');
+    await page.waitForFunction(
+      (n) => [...window.__ed.ghost().kinds.values()].filter((k) => k === 'house').length > n,
+      row.houses,
+    );
+    const tight = await rowGhost();
+    await page.click('#edGhostPlace');
+    await page.waitForFunction((n) => window.__ed.st && window.__ed.st.farmsteads.length === n, tight.houses);
+    const laid = await page.evaluate(() => window.__ed.places());
+    if (laid.filter((p) => p.field !== undefined && p.of !== undefined).length !== tight.fields)
+      fail(`a row is not kept with its fields: ${JSON.stringify(laid)}`);
+    await page.click('#edUndo');
+    await page.waitForFunction(() => !window.__ed.places().length && !window.__ed.st);
+    await page.selectOption('#edGap', '2');
+  }
   if (!(await pressUntil(await tries(-1), async () => (await placed()).farms > 0)))
     fail('no village could be placed on the meadows');
   const v1 = await placed();
@@ -629,6 +730,9 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const kept = await page.evaluate(() => window.__ed.places());
   if (kept.some((p) => p.village !== undefined) || kept.filter((p) => p.farm !== undefined).length !== v1.farms)
     fail(`a village is not kept as its houses: ${JSON.stringify(kept)}`);
+  // and each of its farms has its fields (Kim, 21 Dec 2026), as a row's do
+  if (kept.some((p) => p.farm !== undefined && !kept.some((q) => q.field !== undefined && q.of === p.farm)))
+    fail(`a cluster's farm is kept without a field: ${JSON.stringify(kept)}`);
   // with no tool held, a tap on a house opens its panel and Remove on the ring (Kim, 20 Dec 2026); each change is one step to undo
   await page.keyboard.press('Escape');
   const home = kept.find((p) => p.farm !== undefined).farm,
