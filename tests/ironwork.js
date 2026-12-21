@@ -422,13 +422,15 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
       `the smith posts the neighbour's mending at its forge: ${JSON.stringify(keys(a, fa))}`,
     );
     const gb = G(b),
-      ga = G(a);
+      ga = G(a),
+      earned = VB['sim/yields'].of(a).tally.deals;
     KINDS.mendtools.done(st, { client: b.id }, a);
     check(
       near(b.tools, 0.9) && near(b.goods.iron, 1 - TOOLS.mendIron),
       `mended by the smith: ${b.tools}, iron ${b.goods.iron}`,
     );
     check(near(gb - G(b), SMITHY.fee) && near(G(a) - ga, SMITHY.fee), `the fee paid in grain: ${gb - G(b)}`);
+    check(near(VB['sim/yields'].of(a).tally.deals - earned, SMITHY.fee), 'the fee is income of its craft (VB-2218)');
   }
   if (c) check(I.forgeOf(st, c) === null, 'a farm beyond reach has no forge');
 }

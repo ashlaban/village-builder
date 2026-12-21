@@ -29,6 +29,7 @@ import * as Goods from './goods.ts';
 import * as Targets from './targets.ts';
 import { takeFood, addFood, larderOf } from './larder.ts';
 import * as Stores from './stores.ts';
+import * as Yields from './yields.ts';
 import { floorOf } from './hunger.ts';
 import * as Offers from './offers.ts';
 import { propriety, spares } from './exchange.ts';
@@ -117,6 +118,8 @@ const isAnimal = (good: string) => Goods.goodOf(good).unit === 'head';
 // a larder food kept in lots by date; a counted one (salted butter, Kim 14 Dec 2026) is in the stores' counts
 const inLarder = (good: string) =>
   good !== 'grain' && Goods.goodOf(good).class === 'food' && Goods.goodOf(good).store === null;
+// Rations of food in lots of a load
+const foodIn = (lots: Lot[]) => lots.reduce((s, x) => s + (Goods.goodOf(x.good).class === 'food' ? x.n : 0), 0);
 // The load dealer id carries: read where a swap's check has already found both carry one (swapWhy).
 function loadOf(st: State, id: number): Load {
   const l = st.pawns[id].load;
@@ -487,6 +490,9 @@ function swapLoads(st: State, c: CommandOf<'swap'>) {
   for (const x of a) ql.lots.push({ ...x, got: true });
   for (const x of b) pl.lots.push({ ...x, got: true });
   const { give: wg, get: wt } = worthOf(gives, wants);
+  const food = foodIn(b) - foodIn(a); // what the swap brings p's household in food, and costs q's (sim/yields)
+  Yields.dealt(st.households[pl.household], food);
+  Yields.dealt(st.households[ql.household], -food);
   if (wg > wt) book(st, from, to, wg - wt);
   else if (wt > wg) book(st, to, from, wt - wg);
   const hp = st.households[pl.household],

@@ -23,8 +23,8 @@ export interface HouseholdYields {
   closed: number;
 }
 
-// The sources, and which reason books to which. A trade is booked as a gift of the one who gave (sim/exchange), so 'deals' stays 0 until
-// a reason of its own exists; days worked for others are paid as a 'share' (sim/cottage).
+// The sources, and which reason books to which; days worked for others are paid as a 'share' (sim/cottage). What a household earns by
+// dealing, goods made or work done at its forge, is booked at the deal by `dealt`, not as the grain comes home (VB-2218).
 const SOURCES = Object.freeze(['fields', 'animals', 'fish', 'wild', 'deals', 'work', 'gifts']);
 const BY_KIND: Record<string, string> = {
   harvest: 'fields',
@@ -39,8 +39,9 @@ const BY_KIND: Record<string, string> = {
 };
 const FOOD_GIFT = (good: string) =>
   good === 'grain' || good === 'meals' || good === 'flour' || String(good).startsWith('grain/');
-// @state household.yields: {tally: {[source]: rations >= 0} (booked since the last close), ring: {[source]: [rations a year, the latest
-//   last, at most FIELDS.memory]}, closed (the game year of the last close)}; the head's memory is the farm's, kept by its heir (VB-767)
+// @state household.yields: {tally: {[source]: rations >= 0} (booked since the last close; deals is net, so it may be below 0), ring:
+//   {[source]: [rations a year, the latest last, at most FIELDS.memory]}, closed (the game year of the last close)}; the head's memory
+//   is the farm's, kept by its heir (VB-767)
 // @notstock household.yields: ledgers and statistics of what moved (sim/stores, sim/hunger)
 function make(): HouseholdYields {
   const tally: Record<string, number> = {},
@@ -69,10 +70,17 @@ function book(hh: Household, good: string, n: number, why: Booking) {
   if (!hh.yields) hh.yields = make();
   hh.yields.tally[s] += n;
 }
+// Household hh took n rations of food in a deal, or gave them (n < 0): for goods at a door or a gathering, a debt for goods repaid, work
+// at its forge. Every food counts, given and taken, so that what a household only passes on, and the fish it swaps for grain, bring it
+// nothing twice; what it paid in food for goods it sold on, or worked, is off what they brought (design.md, A craftsman's food; VB-2218).
+function dealt(hh: Household, n: number) {
+  if (!hh.yields) hh.yields = make();
+  hh.yields.tally.deals += n;
+}
 function close(hh: Household, year: number) {
   if (!hh.yields) hh.yields = make();
   for (const s of SOURCES) {
-    hh.yields.ring[s].push(hh.yields.tally[s]);
+    hh.yields.ring[s].push(Math.max(0, hh.yields.tally[s])); // a year's deals that cost more food than they brought are no yield
     if (hh.yields.ring[s].length > FIELDS.memory) hh.yields.ring[s].shift();
     hh.yields.tally[s] = 0;
   }
@@ -129,4 +137,4 @@ VB.reviewStage({
     if (!hh.dissolved && of(hh).closed !== d.c.year) close(hh, d.c.year);
   },
 });
-export { SOURCES, book, expects, caution, trusted, of, close };
+export { SOURCES, book, dealt, expects, caution, trusted, of, close };
