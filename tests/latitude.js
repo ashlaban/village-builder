@@ -1,6 +1,6 @@
 // @suite fast
 // tests/latitude.js: the climate by latitude (VB-807; design.md, Climate and travel beyond walking): the winter's dates of the plan's table
-// (docs/plans/VB-190-ice.js) at 58, 59, 60, 62 and 65 degrees in a normal, a mild and a hard winter; none at 57 in a normal winter; the
+// (docs/plans/VB-190-ice.js) at 58, 59, 60, 62 and 65 degrees in a normal, a mild and a hard winter; none at 57 in a mild winter; the
 // bands of a map, north colder; the middle world's thaw and frost where VB-354 put them, a northern world's later and earlier; on a tiny
 // state the dates reckoned on autumn day 1 fall as the days come, one line each, and the latitude goes through a save. With --report,
 // 200 drawn winters at each climate: the days snow lies, lake ice bears and sound ice bears (median and range), and the share of winters
@@ -46,10 +46,26 @@ for (const p of plan) {
     `in order at ${p.lat}, ${p.sev}: ${JSON.stringify(d)}`,
   );
 }
+// the days' spread: a game day of mean 0 brings sigma / sqrt(2 pi) degrees of frost a real day, one of -10 nearly 10, one of 10 nearly none
 assert(
-  DATES.every((k) => Cl.datesOf(57, 0)[k] === null),
-  'a world at 57 has no date in a normal winter',
+  Math.abs(Cl.frostOf(0) - CLIMATE.daySpread / Math.sqrt(2 * Math.PI)) < 1e-6 &&
+    Math.abs(Cl.frostOf(-10) - 10) < 0.05 &&
+    Cl.frostOf(10) < 0.05,
+  `the days' spread: ${[-10, 0, 10].map((t) => Cl.frostOf(t).toFixed(3))}`,
 );
+// at 57 a mild winter has no date, and a normal one only a short winter whose sounds stay open (since the days' spread, 20 Dec 2026: a
+// normal winter there had no date before)
+assert(
+  DATES.every((k) => Cl.datesOf(57, 1)[k] === null),
+  'a world at 57 has no date in a mild winter',
+);
+{
+  const d = Cl.datesOf(57, 0);
+  assert(
+    d.soundShut === null && d.thaw - d.frost <= 10,
+    `a world at 57 has a short normal winter: ${JSON.stringify(d)}`,
+  );
+}
 assert(Cl.datesOf(57, -1).lakeBears !== null, 'and lake ice in a hard one');
 
 // ---- per tile: a tile's dates follow its own curve (world/climate w.tJan, w.tJul), colder tiles freezing first ----

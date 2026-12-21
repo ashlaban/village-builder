@@ -571,9 +571,12 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
   );
   assert.ok(!s.away.some((x) => x.pawn === man && x.host !== undefined), 'and the bed is his no more when he is home');
   assert.ok(guest >= 4, `he stays a day at the green of B, its guest (${guest} quarter days there)`);
+  // a day more once snow lies on the way home (since the days' spread, 20 Dec 2026, this mild winter's snow falls on winter day 4)
+  const snowed = (s.climate.told & 1) !== 0,
+    within = days + (snowed ? 1 : 0);
   assert.ok(
-    home !== null && home - t0 > (days - 2) * DAY && home - t0 < days * DAY,
-    `home again within ${days} days: ${(home - t0) / DAY}`,
+    home !== null && home - t0 > (days - 2) * DAY && home - t0 < within * DAY,
+    `home again within ${within} days${snowed ? ', snow lying' : ''}: ${(home - t0) / DAY}`,
   );
   const pm = s.pawns[man];
   assert.ok(M.courts(s, pm, s.pawns[w1], 0, 1), 'now he may choose a woman of B');
