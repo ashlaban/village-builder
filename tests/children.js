@@ -5,6 +5,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   { bid } = VB['sim/fit'],
   { workRate, CHILD } = VB['sim/roles'];
+const { generated } = require('./lib/worlds.js');
 const { moveClock } = require('./lib/clock.js');
 let failed = 0;
 const check = (ok, m) => {
@@ -14,10 +15,7 @@ const check = (ok, m) => {
   }
 };
 const world = (seed) => {
-  const it = G.generate(seed);
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(seed);
 };
 const P = Sim.ROLES.child.prio;
 // VB-133: children also carry hay (4), and never mow (no raking or weeding: Kim, 30 Nov)

@@ -5,6 +5,7 @@
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
+const { generated } = require('./lib/worlds.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { holdMeetings } = VB['sim/meetings'],
   { setPresider } = VB['sim/questions'];
@@ -87,10 +88,8 @@ assert.ok(
 // a game begins with each village's alderman chosen, so that he may give leave from the first day (Kim, 8 Dec 2026), and no line
 // of the log tells it (it was before the start)
 {
-  const it = VB.gen.generate(7, { cols: 60, rows: 40 });
-  let r;
-  while (!(r = it.next()).done);
-  const g = Sim.seed(r.value, 7, 'founders');
+  const island = generated(7, { cols: 60, rows: 40 });
+  const g = Sim.seed(island, 7, 'founders');
   assert.ok(
     g.villages.every((v) => v.alderman !== undefined && v.alderman !== null && g.pawns[v.alderman].alive),
     'every village has an alderman at the start',

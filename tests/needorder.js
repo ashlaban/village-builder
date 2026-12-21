@@ -16,11 +16,10 @@ const rank = (r) => (r.met === false ? 0 : r.met === true ? 1 : 2);
 let unmet = 0;
 for (let d = 0; d < 60; d++) {
   Sim.advance(st, Sim.DAY);
+  const before = sha(canon(kept(st))); // the day's state, before every household's order is read: any write by any of them shows below
   for (const hh of st.households) {
     if (hh.dissolved) continue;
-    const before = sha(canon(kept(st))),
-      o = Sim.needOrder(st, hh.id);
-    assert.strictEqual(sha(canon(kept(st))), before, 'read only');
+    const o = Sim.needOrder(st, hh.id);
     if (!o) continue;
     assert.deepStrictEqual(o.map((r) => r.need).sort(), Object.keys(NEEDS).sort(), 'every need once');
     for (let i = 1; i < o.length; i++) {
@@ -39,6 +38,7 @@ for (let d = 0; d < 60; d++) {
       if (r.met === false) unmet++;
     }
   }
+  assert.strictEqual(sha(canon(kept(st))), before, 'read only');
 }
 // caution follows generosity, within [0, 1]
 const head = st.households[0].holder;

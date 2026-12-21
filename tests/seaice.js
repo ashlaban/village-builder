@@ -6,12 +6,11 @@
 // waves, a shallow lake sooner than a deep one, and its lake ice bears no later than it shuts and bears as sound.
 const assert = require('assert'),
   VB = require('../src/load.js');
+const { generated } = require('./lib/worlds.js');
 const Climate = VB['sim/climate'],
   { CLIMATE, SEA_ICE } = Climate;
-const it = VB.gen.generate(3, { cols: 120, rows: 85, lat: 62 });
-let r;
-while (!(r = it.next()).done);
-const w = r.value,
+const island = generated(3, { cols: 120, rows: 85, lat: 62 });
+const w = island,
   { shut, bears } = Climate.seaIce(w);
 const depth = (i) => -Math.min(0, w.he[i]) * w.metres,
   mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;

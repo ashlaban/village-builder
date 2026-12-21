@@ -4,6 +4,7 @@
 // the wind at about 2% of its speed (the rule of thumb for wind drift), turned right of it by the earth's turn; a gap in a wall across a channel runs faster than the open water.
 const assert = require('assert'),
   VB = require('../src/load.js');
+const { generated } = require('./lib/worlds.js');
 const { currents, CURRENTS } = VB['gen/currents'],
   { DIR_EVEN, DIR_ODD } = VB['world/grid'];
 
@@ -105,10 +106,7 @@ const ux = (cur, i) => cur[2 * i];
 }
 // 5. a generated world carries it, and its open sea drifts mostly with the wind, turned right of it
 {
-  const it = VB.gen.generate(3, { cols: 120, rows: 85 });
-  let r;
-  while (!(r = it.next()).done);
-  const w = r.value;
+  const w = generated(3, { cols: 120, rows: 85 });
   assert(w.current && w.current.length === 2 * w.N, 'the world has a current per tile');
   let withWind = 0,
     sea = 0;

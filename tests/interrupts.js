@@ -5,6 +5,7 @@
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim;
+const { generated } = require('./lib/worlds.js');
 let failed = 0;
 const check = (ok, m) => {
   if (!ok) {
@@ -12,10 +13,8 @@ const check = (ok, m) => {
     console.error('INTERRUPTS FAIL:', m);
   }
 };
-const it = G.generate(7);
-let r;
-while (!(r = it.next()).done);
-const world = r.value;
+const island = generated(7);
+const world = island;
 // Heirs seed 7, Södergården (farmer, wife, a son of 29) on spring day 0. The scene starts at the first half hour at which the farmer and
 // the son are both hoeing, so it does not depend on when they take their first jobs (that moves with every change to the random draws).
 const hoeing = (a) => !!a.job && a.job.kind === 'plow' && a.leg && a.leg.kind === 'work';

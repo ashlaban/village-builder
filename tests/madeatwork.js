@@ -10,6 +10,7 @@ const VB = require('../src/load.js'),
   A = VB['sim/agents'],
   J = VB['sim/jobs'],
   { KINDS } = VB['sim/kinds'];
+const { generated } = require('./lib/worlds.js');
 const Lying = VB['sim/lying'],
   Doing = VB['sim/doing'],
   Forage = VB['sim/forage'],
@@ -17,10 +18,8 @@ const Lying = VB['sim/lying'],
   { B } = VB['world/biomes'],
   { larderOf } = VB['sim/larder'];
 const { checkState } = require('./lib/invariants.js');
-const it = G.generate(7, { cols: 120, rows: 85 });
-let r;
-while (!(r = it.next()).done);
-const st = Sim.seed(r.value, 7, 'populous');
+const island = generated(7, { cols: 120, rows: 85 });
+const st = Sim.seed(island, 7, 'populous');
 while (Math.floor(st.t + 1e-9) % 24 !== 9) Sim.advance(st, 0.1); // within the working day
 const hh = st.households.find((h) => !h.dissolved && h.members.length >= 2),
   f = st.farmsteads[hh.farmstead],
