@@ -327,13 +327,15 @@ function landCover(
 // The climate's normal of every tile first (world/climate tiles: w.tJan, w.tJul), then the cover of every tile: water's by its kind and
 // its distance from land; a land tile's biome by its July mean, slope, height rank, moisture (hm, written here: a little wetter on the
 // coast and drier with height) and, on the coast, a slow noise of the ground's sand (its own stream, so the other draws stay as they
-// were); and its layers, soil and vegetation (world/terrain), as that biome lays them.
+// were); and its layers, soil and vegetation (world/terrain), as that biome lays them. `air`: the seed's wind and its shelter by the relief,
+// to which the woods laid here add theirs (gen/climate woodShelter; Kim, 20 Dec 2026: the generated woods shelter the land in and behind them).
+type CoverAir = { shelter: Float32Array; wind: number[]; HW: number; land: number[] };
 type CoverWorld = Pick<
   World,
   'N' | 'nb' | 'he' | 'hp' | 'hm' | 'water' | 'ocean' | 'landDist' | 'hx' | 'hy' | 'metres' | 'lat'
 > &
   Pick<World, 'ROWS' | 'COLS'> & { S: number; heightModel: boolean };
-function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number) {
+function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number, air?: CoverAir) {
   const { N, hp, hm, water, ocean, landDist, hx, hy, S } = t,
     provinces = t.heightModel,
     { tJan, tJul, gdd } = WorldClimate.tiles(t),
@@ -356,7 +358,28 @@ function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number) {
     biome[i] = landCover(COVER, p, m, slope, julyOf(w, i), gdd[i], coast, sand, !provinces);
     [soil[i], veg[i]] = layersOf(biome[i], provinces ? slope > COVER.hills : p > COVER.upland);
   }
+  if (air) {
+    const wooded = (i: number) => biome[i] === B.FOREST || biome[i] === B.PINE;
+    const lee = M_gen_climate.woodShelter(
+      { N, nb: t.nb, hx, hy, HW: air.HW, land: air.land },
+      air.shelter,
+      wooded,
+      air.wind,
+    );
+    air.shelter.set(lee); // in place: the climate's own array, which the world takes
+  }
   return { biome, soil, veg, tJan, tJul, gdd };
+}
+
+// The trees: a count per forest tile, +-20% around 60 (broadleaf) or 80 (pine) at full cover (gen/cover fullTrees).
+function layTrees(N: number, biome: Uint8Array, seed: number) {
+  const trees = new Float32Array(N),
+    treesMax = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    if (biome[i] !== B.FOREST && biome[i] !== B.PINE) continue;
+    trees[i] = treesMax[i] = M_gen_cover.fullTrees(seed, i, biome[i]);
+  }
+  return { trees, treesMax };
 }
 
 // The region lattice: its two basis vectors (axial) and the regions' radius.
@@ -588,15 +611,10 @@ function* generate(seed: number, opt: GenOptions = {}) {
       { N, nb, he, hp, hm, water, ocean, landDist, hx, hy, S, metres, lat, ROWS, COLS, heightModel: provinces },
       COVER,
       seed,
+      { ...climate, HW, land: landIdx },
     );
 
-  // ---- trees: a count per forest tile, +-20% around 60 (broadleaf) or 80 (pine) at full cover ----
-  const trees = new Float32Array(N),
-    treesMax = new Uint8Array(N);
-  for (let i = 0; i < N; i++) {
-    if (biome[i] !== B.FOREST && biome[i] !== B.PINE) continue;
-    trees[i] = treesMax[i] = M_gen_cover.fullTrees(seed, i, biome[i]);
-  }
+  const { trees, treesMax } = layTrees(N, biome, seed);
 
   // ---- stones: every meadow tile has at least 30; up to +100 more next to hills, fading to nothing beyond 2 tiles ----
   const stones = new Uint8Array(N),

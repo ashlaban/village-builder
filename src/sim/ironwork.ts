@@ -530,6 +530,7 @@ export {
   BLOOM,
   POLES,
   condition,
+  wearOf,
   ceiling,
   rate,
   wear,
