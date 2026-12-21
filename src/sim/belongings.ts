@@ -89,6 +89,10 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     ...facility(),
     from: 'sim/ironwork BLOOM.wear (its own, the same 10 years), sim/facilities FACILITIES.mend',
   }),
+  smithy: row({
+    ...facility(),
+    from: 'sim/ironwork SMITHY.wear (its own, 20 years), sim/facilities FACILITIES.mend',
+  }),
   mill: row({
     ...facility(),
     lasts: 55,

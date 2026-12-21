@@ -66,7 +66,7 @@ assert.deepStrictEqual(
     Infinity,
     Infinity,
     hh.herds.length ? VB['sim/saltpan'].SALT.stock : 0,
-    VB['sim/ironwork'].mendingNeed(hh),
+    VB['sim/ironwork'].mendingNeed(st, hh),
   ],
   'a review compiles each target to its need',
 );
