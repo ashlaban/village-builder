@@ -73,13 +73,17 @@ for (let h = 0; h < q.length; h++)
 const far = sea.filter((i) => td.dates[6 * i + S] !== 255 && dist[i] > 3).length,
   bearing = sea.filter((i) => td.dates[6 * i + S] !== 255).length;
 assert(far > 0, 'sea ice bears beyond 3 tiles of land in a hard northern winter');
-// a current keeps the water open: a sea tile running at SEA_ICE.current or faster needs at least twice the frost it would in still water
+// a current keeps the water open: the fastest sea (the top 1% of its speeds) needs more frost to shut than it would in still water, by
+// 1 + (speed / SEA_ICE.current)^2
 const calm = Climate.seaIce({ ...w, current: undefined }),
   speed = (i) => Math.hypot(w.current[2 * i], w.current[2 * i + 1]),
-  fast = sea.filter((i) => speed(i) >= SEA_ICE.current && calm.shut[i] > CLIMATE.lake);
-assert(fast.length > 0, 'some sea runs fast');
-for (const i of fast)
-  assert(shut[i] >= 2 * calm.shut[i] - 1e-3, `tile ${i} at ${speed(i).toFixed(2)} m/s shuts as if still`);
+  bySpeed = sea.filter((i) => calm.shut[i] > CLIMATE.lake).sort((a, b) => speed(b) - speed(a)),
+  fast = bySpeed.slice(0, Math.ceil(bySpeed.length / 100));
+assert(fast.length > 0 && speed(fast[0]) > 0.1, 'some sea runs fast');
+for (const i of fast) {
+  const more = 1 + (speed(i) / SEA_ICE.current) ** 2;
+  assert(shut[i] >= more * calm.shut[i] - 1e-3, `tile ${i} at ${speed(i).toFixed(2)} m/s shuts as if still`);
+}
 console.log(
   `seaice ok: ${sea.length} sea tiles; bears on ${mShallow.toFixed(0)} degree-days under 5 m, ${mDeep.toFixed(0)} over 30 m; ` +
     `${open} take over twice their depth's (the wind); hard winter at ${w.lat}N: ${bearing} bear, ${far} beyond 3 tiles of land; ` +

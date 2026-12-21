@@ -21,6 +21,7 @@ import * as Norms from './norms.ts';
 import { YEAR } from './rules.ts';
 import { kind, jobs } from './tasks.ts';
 import { atLeast } from './ages.ts';
+import { landRate } from './crops.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -33,6 +34,7 @@ declare module '../types.ts' {
     tools?: number;
     toolGrade?: number;
     forged?: number;
+    toolHours?: [number, number, number];
   }
 }
 // slowing it, never barring it; bog ore smelted with firewood into a bloom at its farm's bloomery (VB-364: an outbuilding at the
@@ -169,12 +171,47 @@ function wear(st: State, j: Job, hours: number) {
   const hh = toolsOf(st, j);
   if (!hh || !(hours > 0)) return;
   hh.tools = Math.max(0, condition(hh) - hours * wearOf(st, hh));
+  const y = Math.floor(st.t / YEAR),
+    T = hh.toolHours;
+  if (!T) hh.toolHours = [y, hours, 0];
+  else if (T[0] === y) T[1] += hours;
+  else hh.toolHours = [y, hours, T[0] === y - 1 ? T[1] : 0];
+}
+// ---- the head's estimate of what sound tools are worth (Kim, 21 Dec 2026: a household head must be able to estimate how valuable tools
+// are to the household, by mechanic or by custom; the mechanic, with custom's worth as the opening ask) ----
+// @state household.toolHours: [game year, the hours of tooled work done in it so far, the hours of the year before]: what the head
+//   reckons its coming year of tool work by; written only here
+// @notstock household.toolHours: hours of work done, a tally the head reckons by, no quantity of a good
+// The hours of tooled work the head expects of a year: last year's, or this year's so far where that is more (a new farm's first year).
+const toolYear = (hh: Household) => (hh.toolHours ? Math.max(hh.toolHours[1], hh.toolHours[2]) : 0);
+// What a bloom is worth to household hh, in rations, by its head's reckoning: iron keeps the tools between whole (after the winter's
+// mending) and what the year's work wears off (no lower than TOOLS.autumnBelow, where the autumn's mending steps in) instead of at the
+// wooden ceiling; the hours that saves of its year of tooled work (the tools' share of the rate, by the set's grade), at the food an hour
+// of land work brings (sim/crops landRate: tooled work is the land's and the wood's), over the blooms the year's wear takes. A
+// household with no year of tooled work to reckon by yet goes by custom: the bloom's customary worth.
+function bloomWorth(st: State, hh: Household) {
+  const H = toolYear(hh);
+  if (!(H > 0)) return Norms.norm('worth', 'iron');
+  const worn = Math.min(H * wearOf(st, hh), 1 - TOOLS.autumnBelow),
+    gain = Math.max(0, 1 - worn / 2 - TOOLS.wooden),
+    blooms = (H * wearOf(st, hh) * TOOLS.mendIron) / TOOLS.mend;
+  return (H * shareOf(st, hh) * gain * landRate()) / blooms;
+}
+// Whether iron pays household hh: a bloom is worth more to it than it costs, the hours of a smelting where it has ore of its own to
+// dig (held, or in its digging ground as last searched), else custom's worth of a bloom, the opening ask at a door and at the fair.
+function ironPays(st: State, hh: Household) {
+  const own = Stores.heldOf(hh, 'bogOre') > 0 || (hh.digAt !== undefined && hh.digAt.bogOre >= 0),
+    cost = own ? IRON.hours * landRate() : Norms.norm('worth', 'iron');
+  return bloomWorth(st, hh) >= cost;
 }
 // ---- iron ----
 const ironOf = (hh: Household) => Stores.heldOf(hh, 'iron');
 // The blooms the household's mending wants: what would mend its tools whole from their condition now, or from the wooden ceiling if
 // below it (the mending up to it takes none; the head's target by default, VB-698).
 const mendingNeed = (hh: Household) => ((1 - Math.max(condition(hh), TOOLS.wooden)) * TOOLS.mendIron) / TOOLS.mend;
+// The blooms the head means to hold: the mending's, where iron pays the household (ironPays); none where its tools earn less than a
+// bloom costs.
+const ironNeed = (st: State, hh: Household) => (ironPays(st, hh) ? mendingNeed(hh) : 0);
 const wants = (st: State, hh: Household) => ironOf(hh) < Targets.target(st, hh, 'iron');
 // Iron as a made good (VB-698): its need the mending's; beyond it what the household's spare hours smelt, where its digging ground has bog
 // ore (as last searched, sim/dig: the view reads no new search; a ground not yet searched is taken to have it).
@@ -182,7 +219,7 @@ Targets.made({
   good: 'iron',
   unit: 'bloom',
   whole: false,
-  need: (st: State, hh: Household) => mendingNeed(hh),
+  need: (st: State, hh: Household) => ironNeed(st, hh),
   most: (st: State, hh: Household, f: Farmstead, spare: number) =>
     !hh.digAt || !f || hh.digAt.house !== f.house || hh.digAt.bogOre >= 0 ? Math.floor(spare / IRON.hours) : 0,
   held: (st: State, hh: Household) => ironOf(hh),
@@ -202,15 +239,16 @@ Goods.declareGood({
   perish: null,
   keeping: true,
 });
-// Iron's need term (the rule sim/foodneed declares): what a household lacks of its target (by default its mending need) is worth the
-// good's customary worth a bloom, so a village with no bog takes iron at the fair and as a gift; beyond the target it is a keeping good.
+// Iron's need term (the rule sim/foodneed declares): what a household lacks of its target (by default its mending need) is worth what
+// its head reckons a bloom saves it (bloomWorth: above custom's worth where its tools work many hours, so a village with no bog takes
+// iron at the fair, at a door and as a gift); beyond the target it is a keeping good.
 Rules.contribute({
   rule: 'need',
   source: 'sim/ironwork',
   key: 'iron',
   label: 'Iron, for mending the tools',
-  tunables: ['TOOLS.mendIron', 'TOOLS.mend'],
-  value: Targets.lackWorth('iron', ironOf),
+  tunables: ['TOOLS.mendIron', 'TOOLS.mend', 'TOOLS.share', 'TOOLS.wear'],
+  value: Targets.lackWorth('iron', ironOf, bloomWorth),
 });
 // Ore and free firewood (the pile less what a project holds back, sim/stores freeOf) enough for a smelting.
 const canSmelt = (st: State, hh: Household) =>
@@ -497,6 +535,9 @@ export {
   wear,
   wants,
   mendingNeed,
+  bloomWorth,
+  ironPays,
+  toolYear,
   smelted,
   mended,
   takePole,

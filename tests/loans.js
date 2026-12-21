@@ -332,7 +332,9 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
   settle(st);
   assert(Stores.grainOf(a) >= lent - 1e-6, `it came in: ${Stores.grainOf(a)} of ${lent}`);
   assert(
-    lentOf['grain/barley'] >= Math.ceil(short.n) - 1e-6 && !lentOf['grain/rye'],
+    // barley for its barley short (a household that also sows peas is short of those too, which the lender, holding none, gives as
+    // grain of its own proportion)
+    lentOf['grain/barley'] >= Math.ceil(short.by.barley) - 1e-6 && !lentOf['grain/rye'],
     `the lender gave barley, the crop short: ${JSON.stringify(lentOf)}`,
   );
   assert.deepStrictEqual(checkState(st), [], 'invariants with a seed loan held');

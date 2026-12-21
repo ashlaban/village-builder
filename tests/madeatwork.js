@@ -136,9 +136,14 @@ const summerOf = (st) => {
   if (meat > 0) {
     const m0 = larderOf(hh, 'meat');
     VB['sim/doing'].said('hunt').deliver(st, j, hh, f, a);
+    a.load = 0; // set down at home, as the unload step does (sim/doing): else the release below leaves it lying as a pile at the wood
     assert(Math.abs(larderOf(hh, 'meat') - m0 - meat) < 1e-6, 'the kill comes home as meat');
   }
+  // let go with no second roll: a release at the work makes the trip's yield again (sim/agents cutTrip), and a kill there would lie as
+  // a pile that the next hand in 3b fetches first (it did once the seed's wind blew from the south-west to west, 20 Dec 2026)
+  st.rng.deer.fix = 0.999999;
   A.release(st, a);
+  delete st.rng.deer.fix;
 }
 // 3b. a hunt cut at half its hours by the working day's end with no kill (VB-1749 review, F1): nothing is carried home, the task stays
 // posted, and the next hand to take it hunts: the trip is not met by the hours spent
