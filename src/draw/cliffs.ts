@@ -1,6 +1,6 @@
 // @sys draw/cliffs [presentation]: the cliffs drawn on the map as a paper cut: the top's hard shadow, a thin rock edge, fallen stones
 import type { World } from '../types.ts';
-import { cliffSide, cliffHeight } from '../world/cliffs.ts';
+import { cliffSide, cliffTop, cliffHeight } from '../world/cliffs.ts';
 // ===== Cliffs on the map (Kim, 21 Dec 2026: the paper cut with scree) =====
 // The upper level is drawn as a sheet lifted off the map: its edge throws a hard, short shadow on the ground below (the light of the
 // relief is the upper left's, draw/paint), shows a thin edge of rock where the face looks toward the viewer, an ink line along the top
@@ -26,7 +26,8 @@ type Stretch = { pts: Sample[]; m: number; key: number; wet: boolean };
 // metre of drop's addition, the most) along `light`, the way the shadow falls on the map; `edge` the rock edge's height down the
 // screen (base, a metre's, the most); `stones` fallen stones a stretch at the most and `reach` how far from the foot they lie; `lit`
 // how far a side may turn from the light (the share of its way down that runs along it) and still get the broken rock; `blocks` map
-// units from one block to the next, inland and on a shore; `rocks` the share of a shore's stretches with a rock in the water.
+// units from one block to the next, inland and on a shore; `least` the drop in metres a cliff
+// is drawn by where the land falls less, as under one laid by hand; `rocks` the share of a shore's stretches with a rock in the water.
 const CLIFF_ART = {
   light: [0.62, 0.78],
   shadow: [0.3, 0.002, 0.5],
@@ -35,6 +36,7 @@ const CLIFF_ART = {
   stones: 3,
   reach: 0.42,
   lit: 0.1,
+  least: 35,
   blocks: [5.6, 9],
   rocks: 0.4,
 };
@@ -65,7 +67,7 @@ function side(w: World, i: number, d: number) {
     my = (ay + w.hy[j]) / 2,
     h = w.R / 2;
   // w.nb turns counter-clockwise on the screen (east, north-east, ...): the corner toward d + 1 lies to the left of the way out
-  const up = cliffHeight(w, i) > cliffHeight(w, j) || (cliffHeight(w, i) === cliffHeight(w, j) && i < j) ? 1 : -1;
+  const up = cliffTop(w, i, d) ? 1 : -1;
   return {
     m: [mx, my] as Vec2,
     next: [mx + uy * h, my - ux * h] as Vec2,
@@ -138,7 +140,7 @@ function stretches(w: World, i: number, out: Stretch[]) {
     const s = side(w, i, d),
       key = i * 6 + d,
       wet = shore(w, i, d),
-      m = Math.abs(cliffHeight(w, i) - cliffHeight(w, j)) * w.metres;
+      m = Math.max(CLIFF_ART.least, Math.abs(cliffHeight(w, i) - cliffHeight(w, j)) * w.metres);
     const ends: [number, Vec2][] = [
       [(d + 5) % 6, s.prev],
       [(d + 1) % 6, s.next],

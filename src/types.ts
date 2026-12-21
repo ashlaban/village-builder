@@ -383,6 +383,8 @@ export interface World {
   current: Float32Array;
   /** @state src/gen.ts:28 */
   cliff: Uint8Array;
+  /** @state src/gen.ts:31 */
+  brow: Uint8Array;
   /** @state src/gen.ts:47 */
   heightModel: 'noise' | 'provinces';
   /** @state src/gen.ts:47 */

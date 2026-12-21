@@ -356,6 +356,39 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.keyboard.press('Control+Shift+z');
   if (!(await tileIs(MARSH, IRON))) fail('Redo did not lay the stroke and the deposit again');
   if (!(await page.locator('#edRedo').isDisabled())) fail('Redo is offered with nothing undone');
+  // the Cliff brush (Kim, 21 Dec 2026): a drag along three sides of a tile lays a cliff on each, one tile the top of all three; a tap on
+  // it turns the whole run round, No cliff takes a side away, and Undo each of them back; it stays laid, for the checks below
+  const cliffs = () =>
+    page.evaluate((i) => {
+      const { cliff, brow } = window.__ed.w,
+        n = (v) => [0, 1, 2, 3, 4, 5].filter((d) => (v[i] >> d) & 1).length;
+      return `${n(cliff)} sides, top of ${n(brow)}`;
+    }, at.i);
+  const corner = (c) => {
+    const a = ((60 * c + 30) * Math.PI) / 180,
+      r = at.step / Math.sqrt(3);
+    return [at.x + r * Math.cos(a), at.y - r * Math.sin(a)];
+  };
+  const between = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  await unfold();
+  await page.click('#edBrushes [data-cliff="1"]');
+  await page.mouse.move(...corner(2));
+  await page.mouse.down();
+  for (const c of [3, 4, 5]) await page.mouse.move(...corner(c), { steps: 4 });
+  await page.mouse.up();
+  const drawn = await cliffs();
+  if (!/^3 sides, top of [03]$/.test(drawn)) fail(`the Cliff brush round three sides of a tile: ${drawn}`);
+  await page.mouse.click(...between(corner(3), corner(4)));
+  const turned = await cliffs();
+  if (!/^3 sides, top of [03]$/.test(turned) || turned === drawn) fail(`a tap turns the cliff round: ${turned}`);
+  await unfold();
+  await page.click('#edBrushes [data-cliff="0"]');
+  await page.mouse.click(...between(corner(3), corner(4)));
+  if (!/^2 sides/.test(await cliffs())) fail(`No cliff takes one side away: ${await cliffs()}`);
+  await page.click('#edUndo');
+  if ((await cliffs()) !== turned) fail(`Undo lays the side again: ${await cliffs()}`);
+  await page.click('#edUndo');
+  if ((await cliffs()) !== drawn) fail(`Undo turns the cliff back: ${await cliffs()}`);
   // Erosion: a pass of water, one of wind and one of the rivers wear the land, raised again with what is painted on it; Undo takes a pass back
   const heWas = await page.evaluate(() => Array.from(window.__ed.w.he));
   await unfold();
@@ -488,6 +521,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     },
     [at.i, MARSH],
   );
+  if ((await cliffs()) !== drawn) fail(`the game begins without the cliff laid by hand: ${await cliffs()}`);
   if (laid.d !== IRON || laid.vein !== IRON || !laid.east)
     fail(`the game does not begin on the land as painted: ${JSON.stringify(laid)}`);
   await page.click('#chooseWatch');
