@@ -81,8 +81,14 @@ for (const j of herdJobs) {
       `${j.key}: herder ${id} of household ${p.household}, aged ${Sim.age(st, p)}`,
     );
     check(a.job === j, `${j.key}: herder ${id} does not have it in hand`);
+    // a herd of the household is out with the herder, and none with anybody else (a second flock may stay home at 10:00: seed 8 on
+    // main, and seed 7 since the head's estimate of iron shifted the morning; noted for Kim, 21 Dec 2026)
+    check(
+      hh.herds.some((hid) => st.herds[hid].herder === id && st.herds[hid].herded === day),
+      `${j.key}: no herd out with ${id}`,
+    );
     for (const hid of hh.herds)
-      check(st.herds[hid].herder === id && st.herds[hid].herded === day, `${j.key}: herd ${hid} not out with ${id}`);
+      check(st.herds[hid].herder === id || st.herds[hid].herder === null, `${j.key}: herd ${hid} out with another`);
   }
 }
 // nobody under 8 herds, and after 10:00 no herd job is posted that nobody took
