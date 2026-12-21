@@ -169,7 +169,10 @@ const TIERS = Object.freeze(['survival', 'comfort', 'status']);
 // spun (sim/textile; sim/dress wears the cloth); fields and the cow are means, not needs. What a head means to place beyond its own need (plan.placed,
 // VB-699) is the status and trade tier of the same store.
 const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }>> = Object.freeze({
-  food: Object.freeze({ tier: 0, stores: Object.freeze(['butter', 'salt meat', 'dried fish', 'salt', 'cookpot']) }),
+  food: Object.freeze({
+    tier: 0,
+    stores: Object.freeze(['butter', 'salt meat', 'dried fish', 'salt', 'cookpot', 'crockery/clay']),
+  }),
   warmth: Object.freeze({ tier: 0, stores: Object.freeze(['wood', 'peat']) }),
   fodder: Object.freeze({ tier: 0, stores: Object.freeze(['hay']) }),
   sowing: Object.freeze({ tier: 0, stores: Object.freeze(['seed']) }),

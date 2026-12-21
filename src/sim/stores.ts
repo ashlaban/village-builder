@@ -64,6 +64,7 @@ declare module '../types.ts' {
     sheafCrops?: string[];
     cloth?: number[];
     cookpots?: number[];
+    claysets?: number[];
     peatCut?: any;
   }
 }
@@ -148,6 +149,7 @@ KINDS.push('saltboil');
 // VB-701: a bloom smelted at the household's pit, out of bog ore and firewood, and the iron a mending of its tools takes (sim/smelting)
 KINDS.push('smelt', 'mendtools');
 KINDS.push('forge'); // VB-762: the iron a forging of the set takes, and the old ironwork's scrap (sim/ironwork)
+KINDS.push('fireware', 'carve', 'breakware'); // VB-2226: crockery fired, bowls carved, a spare clay set put to use (sim/crockery)
 KINDS.push('fire', 'breakpots'); // VB-366: pots fired at the household's pit, and the share that break a year (sim/pottery)
 KINDS.push('poles', 'mend'); // VB-121: fence poles cut in the village's wood and carried home, and one used by a mending of the fence (sim/ironwork)
 KINDS.push('leather'); // VB-911: a hide cut into shoes or harness at home (sim/leather)
@@ -438,11 +440,12 @@ function takeHay(st: State, hh: Household, why: Why) {
 // take that names a grade spends that one, else the least worth first (custom's worth rises with the grade).
 // @state household.cloth: lengths of woollen cloth by grade (VB-362: a length draws its grade at the weaving)
 // @state household.cookpots: spare cooking pots by grade (VB-2223: a pot keeps its potter's grade when it changes hands)
-const GRADED = Object.freeze({ cloth: 'cloth', cookpot: 'cookpots' } as const);
+// @state household.claysets: spare sets of clay crockery by grade (VB-2226)
+const GRADED = Object.freeze({ cloth: 'cloth', cookpot: 'cookpots', 'crockery/clay': 'claysets' } as const);
 type GradedField = (typeof GRADED)[keyof typeof GRADED];
 const gradedField = (good: string): GradedField | undefined =>
-  good === 'cloth' ? GRADED.cloth : good === 'cookpot' ? GRADED.cookpot : undefined;
-const isGraded = (k: string): k is GradedField => k === GRADED.cloth || k === GRADED.cookpot;
+  Object.hasOwn(GRADED, good) ? GRADED[good as keyof typeof GRADED] : undefined;
+const isGraded = (k: string): k is GradedField => k === 'cloth' || k === 'cookpots' || k === 'claysets';
 function gradedHeld(hh: Household, k: GradedField) {
   const c = hh[k];
   return c ? c[0] + c[1] + c[2] + c[3] + c[4] : 0;
@@ -452,6 +455,9 @@ function addGrade(hh: Household, k: GradedField, g: number, n: number) {
   if (k === 'cloth') {
     if (!hh.cloth) hh.cloth = [0, 0, 0, 0, 0];
     hh.cloth[g] += n;
+  } else if (k === 'claysets') {
+    if (!hh.claysets) hh.claysets = [0, 0, 0, 0, 0];
+    hh.claysets[g] += n;
   } else {
     if (!hh.cookpots) hh.cookpots = [0, 0, 0, 0, 0];
     hh.cookpots[g] += n;

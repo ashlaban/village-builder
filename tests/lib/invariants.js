@@ -218,6 +218,11 @@ function checkState(st) {
       !(cp.kind === 'clay' && Number.isInteger(cp.grade) && cp.grade >= 0 && cp.grade <= 4 && Number.isFinite(cp.end))
     )
       bad.push(`households[${h.id}]: cookpot ${JSON.stringify(cp)}`);
+    // the crockery in use (VB-2226): undefined (never read), or {wood, clay}, each null or {grade 0 to 4, end a number}
+    const okWare = (x) =>
+      x === null || (x && Number.isInteger(x.grade) && x.grade >= 0 && x.grade <= 4 && Number.isFinite(x.end));
+    if (h.crockery !== undefined && !(h.crockery && okWare(h.crockery.wood) && okWare(h.crockery.clay)))
+      bad.push(`households[${h.id}]: crockery ${JSON.stringify(h.crockery)}`);
     // the whetstone in use and the grindstone (VB-743): null, or {kind of the good, grade 0 to 4, made not after now}; the spares whole counts by kind
     for (const [f, good] of [
       ['whetstone', 'whetstone'],
@@ -323,11 +328,12 @@ function checkState(st) {
     ])
       if (h.goods[k] !== undefined && !(Number.isInteger(h.goods[k] * by) && h.goods[k] >= 0))
         bad.push(`households[${h.id}]: ${k} is ${h.goods[k]}`);
-    if (
-      h.cookpots !== undefined &&
-      !(Array.isArray(h.cookpots) && h.cookpots.length === 5 && h.cookpots.every((n) => Number.isInteger(n) && n >= 0))
-    )
-      bad.push(`households[${h.id}]: cookpots ${JSON.stringify(h.cookpots)}`);
+    for (const k of ['cookpots', 'claysets'])
+      if (
+        h[k] !== undefined &&
+        !(Array.isArray(h[k]) && h[k].length === 5 && h[k].every((n) => Number.isInteger(n) && n >= 0))
+      )
+        bad.push(`households[${h.id}]: ${k} ${JSON.stringify(h[k])}`);
     if (
       h.cloth !== undefined &&
       !(Array.isArray(h.cloth) && h.cloth.length === 5 && h.cloth.every((n) => Number.isInteger(n) && n >= 0))
