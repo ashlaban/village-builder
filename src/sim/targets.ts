@@ -176,7 +176,7 @@ const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }
   clothes: Object.freeze({ tier: 0, stores: Object.freeze(['yarn']) }),
   tools: Object.freeze({
     tier: 0,
-    stores: Object.freeze(['quern', 'whetstone', 'grindstone', 'iron', 'bogOre', 'clay', 'tar']),
+    stores: Object.freeze(['quern', 'whetstone', 'grindstone', 'iron', 'ore/bog', 'ore/iron', 'clay', 'tar']),
   }),
   drink: Object.freeze({ tier: 1, stores: Object.freeze(['ale']) }),
 });
