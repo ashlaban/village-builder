@@ -3,6 +3,7 @@ import type {
   Household,
   State,
   Farmstead,
+  Field,
   Plans,
   HouseholdPlan,
   VillagePlan,
@@ -262,7 +263,11 @@ function headStage(st: State, plan: HouseholdPlan, c: Cal, why: string) {
   reviewTargets(st, plan, hh, c);
   // a field its other sources free is let go, on its planning day after the harvest (VB-768), through the head's verb
   const gone = own && why === 'day' && c.season === 3 ? fieldToLetGo(st, plan, f, hh, c) : null;
-  if (gone) issue(st, { actor, verb: 'letField', target: hh.id, args: { field: gone.id }, source: 'pawn' });
+  // spare land is let (Kim, 14 Dec 2026: proposed as a tenancy, sim/tenancy, before it is given back to the village for nothing)
+  let proposed = false;
+  if (gone) emit(st, 'fieldSpare', { household: hh.id, field: gone, proposed: () => (proposed = true) });
+  if (gone && !proposed)
+    issue(st, { actor, verb: 'letField', target: hh.id, args: { field: gone.id }, source: 'pawn' });
   if (c.doy >= HERD.countDay && plan.counted !== c.year && hh.herds.length) plan.counted = c.year;
   reserveSeed(st, hh, plan);
   reviewWant(st, plan, hh, why); // a cow wanted (VB-390): plan.want, sim/exchange's
@@ -557,6 +562,7 @@ function villageReplan(st: State, vid: number) {
 declare module './events.ts' {
   interface EventData {
     planEdited: { household: number }; // the player edited its household's plan's work (replan): sim/jobs reviews it at once
+    fieldSpare: { household: number; field: Field; proposed: () => void }; // a field the head would let go: sim/tenancy may propose it let
   }
 }
 function replan(st: State, id: number) {
