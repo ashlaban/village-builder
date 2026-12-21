@@ -57,7 +57,8 @@ interface GenOptions {
   border?: number;
   // the way the prevailing wind blows from, in compass degrees (0 north, 90 east); the seed's own when not given
   windFrom?: number;
-  // the least drop, in metres, across a side between two tiles that makes it a cliff (gen/cliffs CLIFFS); none when 0 or not given
+  // the least drop, in metres, across a side between two tiles that makes it a cliff (gen/cliffs CLIFFS: its `drop` when not given);
+  // 0: no cliffs
   cliffs?: number;
 }
 // the height model of a world when the options name none (Kim, 17 Dec 2026: provinces)
@@ -774,7 +775,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     treesMax,
     stones,
     ...rivers,
-    ...M_gen_cliffs.lay({ N, nb, he, water, hx, hy, R, river: rivers.river }, metres, opt.cliffs || 0),
+    ...M_gen_cliffs.lay({ N, nb, he, water, hx, hy, R, river: rivers.river }, metres, opt.cliffs),
     ...ground,
     ...M_gen_water.lay(
       { N, nb, he, hm, water, ocean, level, biome, soil, river: rivers.river, rock: ground.rock },

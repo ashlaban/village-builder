@@ -1,5 +1,5 @@
 // @suite fast
-// Cliffs (Kim, 20 and 21 Dec 2026): the generator lays none unless asked (GenOptions cliffs: today's worlds stay as they are); asked,
+// Cliffs (Kim, 20 and 21 Dec 2026): the generator lays them by a least drop (GenOptions cliffs; CLIFFS.drop when not given, 0 none):
 // each stands on a side the land falls at least that far across, is set on both its tiles, joins a run, stands on no river's tile and
 // walls no land off; and no walk steps over one, up or down: a route goes round, and the searches of what is in reach stop at it.
 const VB = require('../src/load.js');
@@ -22,18 +22,20 @@ const raise = (opt) => {
   return r.value;
 };
 const DROP = CLIFFS.levels[3],
-  plain = raise({}),
+  plain = raise({ cliffs: 0 }),
   w = raise({ cliffs: DROP });
 
-// none unless asked, and nothing else of the world moves when they are
+// none at 0, the game's own by default, and nothing else of the world moves with them
 check(
   plain.cliff.every((c) => c === 0),
-  'a world raised without the option has no cliff',
+  'a world raised with cliffs: 0 has no cliff',
 );
 check(
   w.he.every((h, i) => h === plain.he[i]) && w.biome.every((b, i) => b === plain.biome[i]),
   'the cliffs change neither the heights nor the cover',
 );
+
+check(cliffList(raise({})).length > 0, "a world raised with no choice has the game's cliffs");
 
 // where they stand
 const all = cliffList(w);

@@ -2,13 +2,14 @@
 import type { World } from '../types.ts';
 
 // @tunable CLIFFS: the generator's cliffs (Kim, 21 Dec 2026). A side between two tiles is a cliff where the land drops at least `drop`
-// metres across it (GenOptions cliffs; water lies at sea level, so a high shore is a sea cliff) and no sharper step continues the fall:
-// none down from its foot, none down onto its top. So a hillside gets one cliff where it is steepest, not a stair of them. Cliffs
-// that touch at a corner make a run; a run of fewer than `run` sides is dropped (a lone face reads as a mistake). No cliff stands on
-// a side of a river's tile (a fall is for later), nor between two water tiles. And no land is walled off: where the cliffs would cut
-// ground from the rest of its island, the lowest of them are left out until it is joined again (`lay`).
-// levels: the drops the editor's Cliffs choice stands for (none, few, some, many), in metres.
-const CLIFFS = { run: 3, levels: [0, 45, 35, 25] };
+// metres across it (GenOptions cliffs, `drop` when none is given; water lies at sea level, so a high shore is a sea cliff) and no
+// sharper step continues the fall: none down from its foot, none down onto its top. So a hillside gets one cliff where it is steepest,
+// not a stair of them. Cliffs that touch at a corner make a run; a run of fewer than `run` sides is dropped (a lone face reads as a
+// mistake). No cliff stands on a side of a river's tile (a fall is for later), nor between two water tiles. And no land is walled off: where
+// the cliffs would cut ground from the rest of its island, the lowest of them are left out until it is joined again (`lay`).
+// drop: the least drop of a world raised with no choice made, the game's own worlds (Kim, 21 Dec 2026: cliffs in the game); levels:
+// the drops the editor's Cliffs choice stands for (none, few, some, many), in metres.
+const CLIFFS = { run: 3, drop: 35, levels: [0, 45, 35, 25] };
 
 type Land = Pick<World, 'N' | 'nb' | 'he' | 'water' | 'hx' | 'hy' | 'R'> & { river?: World['river'] };
 
@@ -107,8 +108,8 @@ function open(t: Land, kept: Face[]) {
     });
 }
 // The cliffs of the land t for a least drop of `drop` metres (`metres`: what w.he 1 stands for): { cliff }, a tile's sides as bits in
-// w.nb's order (world/cliffs). None at drop 0.
-function lay(t: Land, metres: number, drop: number) {
+// w.nb's order (world/cliffs). CLIFFS.drop when no drop is given; none at 0.
+function lay(t: Land, metres: number, drop = CLIFFS.drop) {
   const cliff = new Uint8Array(t.N);
   if (!(drop > 0)) return { cliff };
   for (const f of open(t, inRuns(faces(t, metres, drop)))) {
