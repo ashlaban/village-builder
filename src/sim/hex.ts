@@ -9,7 +9,7 @@ let bMark = new Int32Array(0),
   bStamp = 0,
   bDepth = new Int32Array(0),
   bBusy = false;
-function bfs(w: World, from: number, maxSteps: number, pass: (j: number) => boolean) {
+function bfs(w: World, from: number, maxSteps: number, pass: (j: number, i: number, k: number) => boolean) {
   const own = !bBusy;
   let mark = bMark,
     depth = bDepth,
@@ -37,7 +37,7 @@ function bfs(w: World, from: number, maxSteps: number, pass: (j: number) => bool
       if (d >= maxSteps) continue;
       for (let k = 0; k < 6; k++) {
         const j = w.nb[i * 6 + k];
-        if (j < 0 || mark[j] === stamp || !pass(j)) continue;
+        if (j < 0 || mark[j] === stamp || !pass(j, i, k)) continue;
         mark[j] = stamp;
         depth[j] = d + 1;
         q.push(j);
@@ -55,7 +55,13 @@ function bfs(w: World, from: number, maxSteps: number, pass: (j: number) => bool
 let mark = new Int32Array(0),
   stamp = 0,
   depth = new Int32Array(0);
-function stepsTo(w: World, from: number, to: number, maxSteps: number, pass: (j: number) => boolean) {
+function stepsTo(
+  w: World,
+  from: number,
+  to: number,
+  maxSteps: number,
+  pass: (j: number, i: number, k: number) => boolean,
+) {
   if (from === to) return 0;
   if (mark.length < w.N) {
     mark = new Int32Array(w.N);
@@ -72,7 +78,7 @@ function stepsTo(w: World, from: number, to: number, maxSteps: number, pass: (j:
     if (d >= maxSteps) continue;
     for (let k = 0; k < 6; k++) {
       const j = w.nb[i * 6 + k];
-      if (j < 0 || mark[j] === stamp || !pass(j)) continue;
+      if (j < 0 || mark[j] === stamp || !pass(j, i, k)) continue;
       if (j === to) return d + 1;
       mark[j] = stamp;
       depth[j] = d + 1;

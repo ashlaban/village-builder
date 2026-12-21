@@ -58,6 +58,7 @@ function* chunkJob(wd, l, cx, cy, canvas, out) {
   yield 1;
   Rivers.drawChunk(wd, ctx, LV[l], cx, cy, l === 0, look);
   Paths.drawChunk(wd, ctx, LV[l], cx, cy, l, look);
+  Cliffs.drawChunk(wd, ctx, LV[l], cx, cy, l);
   if (out) out.way = Paths.drawOver(wd, LV[l], cx, cy, l, () => makeCanvas(TEX, TEX), look);
   yield 1;
   Bake.decorateChunk(wd, ctx, l, cx, cy, SPR || (SPR = landSprites()), look);

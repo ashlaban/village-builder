@@ -1,0 +1,94 @@
+// @suite fast
+// Cliffs (Kim, 20 and 21 Dec 2026): the generator lays none unless asked (GenOptions cliffs: today's worlds stay as they are); asked,
+// each stands on a side the land falls at least that far across, is set on both its tiles, joins a run, stands on no river's tile and
+// walls no land off; and no walk steps over one, up or down: a route goes round, and the searches of what is in reach stop at it.
+const VB = require('../src/load.js');
+const { cliffBetween, cliffList, cliffHeight } = VB['world/cliffs'];
+const { CLIFFS } = VB['gen/cliffs'];
+const { slopeFactor, stepCost, walkable, partOf } = VB['sim/walking'];
+const { findRoute, routeCost } = VB['sim/routes'];
+const { bfs } = VB['sim/hex'];
+let failed = 0;
+const check = (ok, m) => {
+  if (!ok) {
+    failed++;
+    console.error('CLIFFS FAIL:', m);
+  }
+};
+const raise = (opt) => {
+  const it = VB.gen.generate(3, { cols: 90, rows: 64, ...opt });
+  let r;
+  while (!(r = it.next()).done);
+  return r.value;
+};
+const DROP = CLIFFS.levels[3],
+  plain = raise({}),
+  w = raise({ cliffs: DROP });
+
+// none unless asked, and nothing else of the world moves when they are
+check(
+  plain.cliff.every((c) => c === 0),
+  'a world raised without the option has no cliff',
+);
+check(
+  w.he.every((h, i) => h === plain.he[i]) && w.biome.every((b, i) => b === plain.biome[i]),
+  'the cliffs change neither the heights nor the cover',
+);
+
+// where they stand
+const all = cliffList(w);
+check(all.length >= 6, `the steep world has cliffs (${all.length})`);
+let low = 0,
+  oneSided = 0,
+  wet = 0,
+  sea = 0;
+for (const [top, foot, d] of all) {
+  if ((cliffHeight(w, top) - cliffHeight(w, foot)) * w.metres < DROP - 1e-6) low++;
+  if (!((w.cliff[foot] >> ((d + 3) % 6)) & 1) || !cliffBetween(w, foot, top) || !cliffBetween(w, top, foot)) oneSided++;
+  if (w.river[top] || w.river[foot] || (w.water[top] && w.water[foot])) wet++;
+  if (w.water[foot]) sea++;
+}
+check(low === 0, `every cliff falls at least ${DROP} m (${low} do not)`);
+check(oneSided === 0, `every cliff is set on both its tiles (${oneSided} are not)`);
+check(wet === 0, `no cliff on a river's tile or between two water tiles (${wet})`);
+
+// no land walled off: the tiles a pawn walks between are the same pieces with the cliffs as without
+const pieces = (x) => {
+  const m = new Map();
+  for (let i = 0; i < x.N; i++) {
+    const p = partOf(x, i);
+    if (p >= 0) m.set(p, (m.get(p) || 0) + 1);
+  }
+  return [...m.values()].sort((a, b) => b - a).join(',');
+};
+check(pieces(w) === pieces(plain), 'the cliffs wall no land off');
+
+// no step over a cliff, either way, and the way round is found
+const land = all.filter(([, foot]) => !w.water[foot]);
+check(land.length > 0, 'some cliffs stand between two land tiles');
+let crossed = 0,
+  lost = 0,
+  short = 0,
+  reached = 0;
+for (const [top, foot] of land.slice(0, 40)) {
+  check(
+    slopeFactor(w, top, foot) === Infinity && stepCost(w, foot, top) === Infinity,
+    'a step over a cliff has no cost',
+  );
+  const p = findRoute(w, top, foot, 1e9);
+  if (!p) {
+    lost++;
+    continue;
+  }
+  for (let k = 1; k < p.length; k++) if (cliffBetween(w, p[k - 1], p[k])) crossed++;
+  if (p.length < 3 || !(routeCost(w, p) < Infinity)) short++;
+  if (bfs(w, top, 1, walkable(w)).dist.has(foot)) reached++;
+}
+check(lost === 0, `the foot of a cliff is reached from its top by a way round (${lost} are not)`);
+check(crossed === 0, `no route steps over a cliff (${crossed} steps do)`);
+check(short === 0, `the way round is longer than the one step (${short})`);
+check(reached === 0, `a search of what is in reach does not step over a cliff (${reached})`);
+if (failed) process.exit(1);
+console.log(
+  `cliffs ok: ${all.length} cliffs (${sea} sea cliffs) at ${DROP} m on a 90 by 64 world, none walling land off`,
+);
