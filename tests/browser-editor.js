@@ -664,6 +664,65 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#edUndo');
   await page.click('#edUndo');
   await page.waitForFunction((i) => window.__ed.places().some((p) => p.farm === i && p.fill === 'full'), home);
+  // Move (Kim, 20 Dec 2026: B step 4): on the ring, then a press on free land; the house goes, its fields stay where they lie, its own
+  await page.click('[data-edhh="paint"][data-kind="field"]');
+  await page.mouse.move(homeAt[0] - 2 * step, homeAt[1] + 1.5 * step);
+  await page.mouse.down();
+  await page.mouse.move(homeAt[0] + 2 * step, homeAt[1] + 1.5 * step, { steps: 10 });
+  await page.mouse.up();
+  await page.waitForFunction(
+    ([i, n]) => window.__ed.st.farmsteads.find((f) => f.house === i).fields.length > n,
+    [home, before],
+  );
+  await page.keyboard.press('Escape');
+  const fieldsOf = (i) =>
+    page.evaluate((i) => {
+      const f = window.__ed.st.farmsteads.find((g) => g.house === i);
+      return f ? f.fields.map((x) => x.tile).sort((a, b) => a - b) : null;
+    }, i);
+  const fieldsWere = await fieldsOf(home);
+  const spots = await page.evaluate((i) => {
+    const w = window.__ed.w,
+      s = window.__ed.st,
+      c = window.__ed.cam,
+      r = document.getElementById('stage').getBoundingClientRect(),
+      out = [];
+    for (let t = 0; t < w.N; t++) {
+      const d = Math.hypot(w.hx[t] - w.hx[i], w.hy[t] - w.hy[i]) / (w.HW * 2);
+      if (d < 2.5 || d > 5 || w.water[t] || w.river[t] || s.used.has(t)) continue;
+      out.push({
+        t,
+        d,
+        x: r.left + r.width / 2 + (w.hx[t] - c.x) * c.z,
+        y: r.top + r.height / 2 + (w.hy[t] - c.y) * c.z,
+      });
+    }
+    return out.sort((a, b) => a.d - b.d).slice(0, 12);
+  }, home);
+  let movedTo = -1;
+  for (const sp of spots) {
+    await page.mouse.click(homeAt[0], homeAt[1]);
+    await page.click('button[data-edact="move"]');
+    await page.mouse.click(sp.x, sp.y);
+    await page.waitForTimeout(300);
+    if (await page.evaluate((t) => window.__ed.places().some((p) => p.farm === t), sp.t)) {
+      movedTo = sp.t;
+      break;
+    }
+    await page.keyboard.press('Escape'); // no room: Move is still held, and Esc puts it down
+  }
+  if (movedTo < 0) fail('Move found no free tile for the house');
+  else {
+    const now = await fieldsOf(movedTo);
+    if (JSON.stringify(now) !== JSON.stringify(fieldsWere))
+      fail(`a house moved did not keep its fields in place: ${JSON.stringify({ fieldsWere, now })}`);
+    if ((await page.evaluate(() => window.__ed.places())).some((p) => p.farm === home))
+      fail('Move left the house where it was');
+    await page.click('#edUndo');
+    await page.waitForFunction((i) => window.__ed.places().some((p) => p.farm === i), home);
+  }
+  await page.click('#edUndo');
+  if ((await farmFields()) !== before) fail('Undo left fields painted before the move');
   await unfold();
   await page.click('#edPlaces [data-place="farm"]');
   if (!(await pressUntil(await tries(v1.centre), async () => (await placed()).farms > v1.farms)))

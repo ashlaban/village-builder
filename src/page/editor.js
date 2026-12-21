@@ -486,6 +486,8 @@ function edDropTool() {
   edBrush = null;
   edPlace = null;
   edPaintOf = -1;
+  edMoveFrom = -1;
+  edMoveDraw(-1);
   edWay = null;
   edFrom = -1;
   $('edPlaceMsg').hidden = true;
