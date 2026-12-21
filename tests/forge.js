@@ -12,6 +12,7 @@ const assert = require('assert');
 const st = state(),
   hh = st.households[st.liveHouseholds[0]],
   f = st.farmsteads[hh.farmstead];
+VB['sim/facilityrecords'].seedOn(st, f, 'smithy'); // a set is forged at a forge: the farm's own (Kim, 21 Dec 2026)
 const winter = { season: 3, day: 0, hour: 8 },
   autumn = { season: 2, day: 0, hour: 8 };
 const posted = (c) => {
