@@ -209,6 +209,23 @@ function checkState(st) {
       )
     )
       bad.push(`households[${h.id}]: quern ${JSON.stringify(h.quern)}`);
+    // the cooking pot in use (VB-2216): undefined (never read), null (broken, no spare), or {kind 'clay', grade 0 to 4, end a number,
+    // spares the grades (0 to 4) of fired spares, no more than the store's cooking pots}
+    const cp = h.cookpot;
+    if (
+      cp !== undefined &&
+      cp !== null &&
+      !(
+        cp.kind === 'clay' &&
+        Number.isInteger(cp.grade) &&
+        cp.grade >= 0 &&
+        cp.grade <= 4 &&
+        Number.isFinite(cp.end) &&
+        Array.isArray(cp.spares) &&
+        cp.spares.every((g) => Number.isInteger(g) && g >= 0 && g <= 4)
+      )
+    )
+      bad.push(`households[${h.id}]: cookpot ${JSON.stringify(cp)}`);
     // the whetstone in use and the grindstone (VB-743): null, or {kind of the good, grade 0 to 4, made not after now}; the spares whole counts by kind
     for (const [f, good] of [
       ['whetstone', 'whetstone'],

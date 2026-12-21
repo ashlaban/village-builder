@@ -1,8 +1,8 @@
 // @suite integration
 // VB-699: a head reads the asks. On a tiny world of two villages, one with pine in its wood: a household with no pit (beside the pit's,
 // and one of the village with no pine) lacking the barrel of tar it keeps asks for it at its review (one a good, while open); the pit's head
-// reads the asks after the harvest, once a year, of its own village and (from a skill of ASKS.hears) the villages its own gathers with,
-// and its target on tar rises by what it reckons it can place (its lean, within its spare hands and a back load); the panel shows it;
+// reads the orders made of it after the harvest, once a year (an ask is ordered from one maker of the villages its asker gathers with),
+// and its target on tar rises by them (within its spare hands and a back load); the panel shows it;
 // a met ask closes, a year-old one lapses; invariants hold and a save carries the asks.
 const assert = require('assert');
 const { targets: TG, season: SP } = require('./lib/season.js');
@@ -61,7 +61,7 @@ review(far);
 assert.deepStrictEqual(st.asks.tally.tar, { asked: 2, met: 0, lapsed: 0 });
 sound('asked');
 
-// reading: not before the harvest; then once a year, of the villages its own gathers with (a head of skill ASKS.hears or more)
+// reading: not before the harvest; then once a year, the orders made of it by the villages it gathers with
 const plan = st.plans.households.get(maker.id),
   need = Targets.need(st, maker, 'tar');
 assert.strictEqual(plan.placed, null, 'a spring review reads no asks');
@@ -70,20 +70,21 @@ for (const v of st.villages)
   v.gathering = { chosen: 'asLastYear', hosting: v.id === A.id, prefs: [A.id], year: 1, host: A.id, by: null }; // lint-allow: owner a test settles the gathering
 autumn(0);
 plan.fit = { at: cal(st.t).year * 4 + cal(st.t).season, short: 0, week: 2 }; // lint-allow: owner its season judged to fit (VB-1778: a short one lowers the tar), so the target is the asks' alone
+assert.deepStrictEqual(Asks.dealsWith(st, asker), [A.id, B.id], 'a household deals with the villages it gathers with');
+assert.deepStrictEqual(
+  L.map((a) => a.maker),
+  [maker.id, null],
+  'the neighbour ordered from the maker; the far village, not yet gathered, from none',
+);
+review(far);
+assert.strictEqual(L[1].maker, maker.id, 'an ask with no maker looks again in a new season');
 VB.resetCounts();
 review(maker);
-const skill = VB['sim/seasonal'].headSkill(st, maker.id),
-  lean = plan.head.bias.hours;
-assert.deepStrictEqual(Asks.heardFrom(st, maker, 1), [A.id, B.id], "a skilled head hears of the district's asks");
-assert.deepStrictEqual(Asks.heardFrom(st, maker, 0), [A.id], "a poor head only of its own village's");
-const heardOf = L.filter((a) => a.household === asker.id || skill >= Asks.ASKS.hears),
-  heard = heardOf.length;
-const most = Targets.bounds(st, maker, 'tar')[1] - need,
-  asked = heardOf.reduce((n, a) => n + a.n, 0);
-const want = Math.min(Math.floor(asked * lean + 1e-9), most, Asks.carried('tar'));
+const asked = L.reduce((n, a) => n + a.n, 0),
+  want = Math.min(asked, Asks.roomOf(st, maker, 'tar'));
 assert.strictEqual(VB.count.asksRead, 2, 'each ask passed');
-assert.ok(want > 0, 'a head that heard of an ask reckons a barrel to place');
-assert.deepStrictEqual([plan.placed.year, plan.placed.heard], [cal(st.t).year, heard], 'read this year');
+assert.ok(want > 0, 'a head with an order reckons a barrel to place');
+assert.deepStrictEqual([plan.placed.year, plan.placed.heard], [cal(st.t).year, 2], 'read this year, both orders');
 assert.strictEqual(TG(plan).goods.tar, need + want, 'the target: the need and what it reckons it can place');
 assert.strictEqual(Targets.target(st, maker, 'tar'), need + want, 'the maker reads it');
 assert.strictEqual(P.headView(st, maker.id).goods.tar.placed, want, "the panel shows the head's reckoning");
@@ -113,4 +114,4 @@ assert.deepStrictEqual(
   'a year old: lapsed, and asked anew',
 );
 sound('lapsed');
-console.log(`asks ok (skill ${skill.toFixed(2)}, placed ${want})`);
+console.log(`asks ok (placed ${want})`);

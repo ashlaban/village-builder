@@ -37,6 +37,9 @@ type MadeSpec = {
   // the level made with no choice of the head's, where it is not the need (butter: all the milk gives, as far as the salt goes,
   // though the need is the winter's; Kim, 14 Dec 2026); absent: the need
   level?: (st: State, hh: Household) => number;
+  // what a unit of the household's own making is worth against a sound one, by its best hand's skill: whom an asker orders it from
+  // (sim/asks); absent: a good of no grade, each maker's alike
+  skilled?: (st: State, hh: Household) => number;
 };
 const MADE = new Map();
 Rules.afterLoad('sim/targets', 0, () => Rules.byName(MADE)); // in the order of the names, never the load order (VB-2123)
@@ -164,7 +167,7 @@ const TIERS = Object.freeze(['survival', 'comfort', 'status']);
 // spun (sim/textile; sim/dress wears the cloth); fields and the cow are means, not needs. What a head means to place beyond its own need (plan.placed,
 // VB-699) is the status and trade tier of the same store.
 const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }>> = Object.freeze({
-  food: Object.freeze({ tier: 0, stores: Object.freeze(['butter', 'salt meat', 'dried fish', 'salt']) }),
+  food: Object.freeze({ tier: 0, stores: Object.freeze(['butter', 'salt meat', 'dried fish', 'salt', 'cookpot']) }),
   warmth: Object.freeze({ tier: 0, stores: Object.freeze(['wood', 'peat']) }),
   fodder: Object.freeze({ tier: 0, stores: Object.freeze(['hay']) }),
   sowing: Object.freeze({ tier: 0, stores: Object.freeze(['seed']) }),

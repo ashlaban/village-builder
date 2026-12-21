@@ -7,6 +7,7 @@
 // Listed after sim.js, in the presentation layer, before draw/bake, which calls it.
 
 import type { mulberry32 } from '../gen/noise.ts';
+import { TINT } from './season.ts';
 
 // The canvas a mark is drawn on, a point of two numbers, gen's seeded generator and its numbers, and the sprites of trees and shrubs.
 type Ctx = CanvasRenderingContext2D;
@@ -17,15 +18,16 @@ type Sprites = Record<string, CanvasImageSource[]>;
 type Mark =
   | { t: 'broad'; x: number; y: number; sc: number; v: number; k: number }
   | { t: 'pine'; x: number; y: number; sc: number; v: number; k?: number }
-  | { t: 'shrub'; x: number; y: number; v: number }
-  | { t: 'stone'; x: number; y: number; r: number }
+  | { t: 'shrub'; x: number; y: number; v: number; snow: boolean }
+  | { t: 'stone'; x: number; y: number; r: number; snow: boolean }
   | { t: 'flowers'; x: number; y: number; s: number }
   | { t: 'marsh'; x: number; y: number; s: number }
-  | { t: 'hump'; x: number; y: number; wd: number; h: number }
+  | { t: 'hump'; x: number; y: number; wd: number; h: number; snow: boolean }
   | { t: 'crag'; x: number; y: number; wd: number; h: number; v: number; snow: boolean };
 
 const ROCK = 'rgba(84,66,58,0.7)'; // a crag's contour: softer than the ink, so that a range reads as ground, not as figures
 const INK = 'rgb(44,32,28)',
+  SNOW = 'rgb(246,249,252)',
   LEAF = 'rgb(84,116,70)',
   PETALS = ['rgb(250,246,232)', 'rgb(232,190,70)', 'rgb(190,64,46)'];
 const path = (ctx: Ctx, pts: Vec2[]) => {
@@ -42,8 +44,17 @@ const strew = (rnd: Rnd, x: number, y: number, R: number, k: number): Vec2 => {
 function stone(ctx: Ctx, it: Extract<Mark, { t: 'stone' }>) {
   ctx.beginPath();
   ctx.ellipse(it.x, it.y, it.r * 1.05, it.r * 0.74, 0, 0, 7);
-  ctx.fillStyle = 'rgb(222,214,198)';
+  ctx.fillStyle = it.snow ? 'rgb(190,192,196)' : 'rgb(222,214,198)';
   ctx.fill();
+  if (it.snow) {
+    // a cap on its upper half, inside the contour
+    ctx.beginPath();
+    ctx.ellipse(it.x, it.y, it.r * 1.05, it.r * 0.74, 0, Math.PI, 0);
+    ctx.fillStyle = SNOW;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(it.x, it.y, it.r * 1.05, it.r * 0.74, 0, 0, 7);
+  }
   ctx.strokeStyle = INK;
   ctx.lineWidth = 0.75;
   ctx.stroke();
@@ -130,7 +141,7 @@ function hump(ctx: Ctx, it: Extract<Mark, { t: 'hump' }>, lw: number) {
     };
   top();
   ctx.closePath();
-  ctx.fillStyle = 'rgb(222,210,146)';
+  ctx.fillStyle = it.snow ? 'rgb(238,242,246)' : 'rgb(222,210,146)';
   ctx.fill();
   top();
   ctx.strokeStyle = INK;
@@ -143,7 +154,7 @@ function hump(ctx: Ctx, it: Extract<Mark, { t: 'hump' }>, lw: number) {
     ctx.moveTo(a, b);
     ctx.lineTo(a + wd * 0.1, b + h * 0.5);
   }
-  ctx.strokeStyle = 'rgb(140,110,70)';
+  ctx.strokeStyle = it.snow ? 'rgb(140,152,168)' : 'rgb(140,110,70)';
   ctx.lineWidth = 0.8 * lw;
   ctx.stroke();
 }
@@ -228,8 +239,14 @@ function draw(ctx: Ctx, items: Mark[], S: Sprites, R: number, full: boolean, rng
       ctx.drawImage(set[it.v], it.x - 14 * k, it.y - 26 * k, 28 * k, 30 * k);
     } else if (it.t === 'pine') {
       const k = it.sc * 0.72;
-      ctx.drawImage(S.pine[it.v % 8], it.x - 10 * k, it.y - 32 * k, 20 * k, 34 * k);
-    } else if (it.t === 'shrub') ctx.drawImage(S.shrub[it.v], it.x - 6, it.y - 7, 12, 10);
+      ctx.drawImage(
+        ((it.k === TINT.snow && S.pineSnow) || S.pine)[it.v % 8],
+        it.x - 10 * k,
+        it.y - 32 * k,
+        20 * k,
+        34 * k,
+      );
+    } else if (it.t === 'shrub') ctx.drawImage(((it.snow && S.shrubSnow) || S.shrub)[it.v], it.x - 6, it.y - 7, 12, 10);
     else if (it.t === 'stone') stone(ctx, it);
     else if (it.t === 'flowers') flowers(ctx, it, R, rng(it.s));
     else if (it.t === 'marsh') marsh(ctx, it, R, rng(it.s), full, lw);

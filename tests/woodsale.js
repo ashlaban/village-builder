@@ -19,6 +19,9 @@ const st = tinyState(
   { seed: 3 },
 );
 const [near, far] = st.villages;
+// the strip has no clay: each household is given cooking pots for the run, so that the cooking's own wear (sim/pottery, VB-2216) leaves
+// this test's wood alone
+for (const id of st.liveHouseholds) VB['sim/stores'].put(st, st.households[id], 'cookpot', 6, 'plot');
 assert(near.wood.length > 0, 'the near village has a wood');
 // none within a day: what wood it has lies beyond the day's walk, where an empty wood reaches (sim/territory reckonWood)
 {

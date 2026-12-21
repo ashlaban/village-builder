@@ -356,6 +356,7 @@ VB.migration(62, (st: State) => {
 const X_PAGE = [['depositLeftNow', 'left']] as const;
 jobs('sim/dig', { dig: KIND }, { dig: [500, ['farmAfterPlans', 150]] });
 export {
+  inReach,
   DIG,
   MINE,
   cost,
