@@ -71,6 +71,8 @@ const byVillage = st.villages.map((v, i) => {
     ironPays: hs.filter((hh) => Iron.ironPays && Iron.ironPays(st, hh)).length,
     bloomWorth: Iron.bloomWorth && hs.length ? +(hs.reduce((s, hh) => s + Iron.bloomWorth(st, hh), 0) / hs.length).toFixed(1) : null,
     toolHours: hs.length ? Math.round(hs.reduce((s, hh) => s + (hh.toolHours ? Math.max(hh.toolHours[1], hh.toolHours[2]) : 0), 0) / hs.length) : null,
+    smithies: (st.facilities || []).filter((x) => x && x.kind === 'smithy' && x.built !== null && x.farm !== undefined && st.farmsteads[x.farm].village === i).length,
+    grainForSmithing: +hs.reduce((s, hh) => s + (hh.ledger || []).filter((e) => e.kind === 'smithing' && e.n > 0).reduce((a, e) => a + e.n, 0), 0).toFixed(1),
     flows: flows[i] || {},
   };
 });

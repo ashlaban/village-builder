@@ -363,16 +363,19 @@ check(new Set(winds.map((a) => a.toFixed(3))).size === winds.length, 'the seeds 
     water = new Uint8Array(N),
     ocean = new Uint8Array(N),
     landDist = new Int16Array(N),
-    he = new Float32Array(N);
+    he = new Float32Array(N),
+    hx = new Float32Array(N),
+    hy = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     const x = i % COLS;
+    hx[i] = 10 * i;
     nb[i * 6] = x > 0 ? i - 1 : -1;
     nb[i * 6 + 1] = x < COLS - 1 ? i + 1 : -1;
     water[i] = ocean[i] = x < 20 ? 1 : 0;
     landDist[i] = Math.max(0, 20 - x);
     he[i] = x === 50 ? 1 : 0.01;
   }
-  const t = WC.tiles({ N, nb, ocean, landDist, water, he, metres: 300, lat: 59, ROWS: 1, COLS: N }),
+  const t = WC.tiles({ N, nb, ocean, landDist, water, he, hx, hy, metres: 300, lat: 59, ROWS: 1, COLS: N }),
     coast = 21,
     inland = 45;
   check(
@@ -385,10 +388,48 @@ check(new Set(winds.map((a) => a.toFixed(3))).size === winds.length, 'the seeds 
   );
   check(t.tJan[coast] - t.tJan[inland] <= NO.seaJan, 'the sea moves January by at most seaJan');
   check(
-    Math.abs(t.tJul[49] - t.tJul[50] - (NO.lapseKm * (300 - 3)) / 1000) < 0.1,
-    `the hill 300 m up is ${(t.tJul[49] - t.tJul[50]).toFixed(2)} degrees colder in July`,
+    Math.abs(t.tJul[54] - t.tJul[50] - (NO.lapseKm * (300 - 3)) / 1000) < 0.1,
+    `the hill 300 m up is ${(t.tJul[54] - t.tJul[50]).toFixed(2)} degrees colder in July`, // 54: out of the hollow at its foot
   );
   check(t.hold[0] === 1 && t.hold[COLS - 1] < t.hold[coast], 'the open sea is held whole, the far inland least');
+}
+// Local warmth (Kim, 20 Dec 2026): a column of land tiles a hex apart north to south (the map's y grows southwards), no sea. Its upper
+// half falls 18 m a hex to the south (tan 0.12, a 7 degree south slope): warmer in July, beside the lapse, by sunJul x slope / sunSlope; a pit 40 m deep in its lower, level half is a full frost hollow, hollowJan and hollowJul colder.
+{
+  const WC = VB['world/climate'],
+    NO = WC.NORMAL,
+    N = 24,
+    nb = new Int32Array(N * 6).fill(-1),
+    zero = new Uint8Array(N),
+    landDist = new Int16Array(N).fill(99),
+    he = new Float32Array(N),
+    hx = new Float32Array(N),
+    hy = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    nb[i * 6 + 1] = i > 0 ? i - 1 : -1; // north
+    nb[i * 6 + 4] = i < N - 1 ? i + 1 : -1; // south
+    hy[i] = 10 * i;
+    he[i] = (i < 12 ? 300 - 18 * i : 100) / 300;
+  }
+  he[18] = 60 / 300;
+  const t = WC.tiles({ N, nb, ocean: zero, landDist, water: zero, he, hx, hy, metres: 300, lat: 59, ROWS: 1, COLS: N }),
+    lw = WC.localWarmth({ N, nb, water: zero, he, hx, hy, metres: 300 }),
+    lapse = (m) => (NO.lapseKm * m) / 1000,
+    slope = 18 / NO.hexMetres;
+  check(
+    Math.abs(lw.sun[6] - slope) < 1e-4 && lw.hollow[6] < 1e-4,
+    `the slope reads ${lw.sun[6].toFixed(3)} (hollow ${lw.hollow[6]}), wanted ${slope}`,
+  );
+  check(
+    Math.abs(t.tJul[6] - t.tJul[15] + lapse(192 - 100) - (NO.sunJul * slope) / NO.sunSlope) < 0.01,
+    `a south slope's July is ${(t.tJul[6] - t.tJul[15] + lapse(192 - 100)).toFixed(2)} warmer than level ground, beside the lapse`,
+  );
+  check(lw.hollow[18] === 1 && lw.sun[18] === 0, `the pit is a hollow of ${lw.hollow[18]}`);
+  check(
+    Math.abs(t.tJan[18] - t.tJan[15] - lapse(40) + NO.hollowJan) < 0.01 &&
+      Math.abs(t.tJul[18] - t.tJul[15] - lapse(40) + NO.hollowJul) < 0.01,
+    `the frost hollow: January ${(t.tJan[18] - t.tJan[15] - lapse(40)).toFixed(2)}, July ${(t.tJul[18] - t.tJul[15] - lapse(40)).toFixed(2)}`,
+  );
 }
 if (failed) process.exit(1);
 console.log(
