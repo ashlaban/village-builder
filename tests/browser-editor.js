@@ -356,14 +356,16 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.keyboard.press('Control+Shift+z');
   if (!(await tileIs(MARSH, IRON))) fail('Redo did not lay the stroke and the deposit again');
   if (!(await page.locator('#edRedo').isDisabled())) fail('Redo is offered with nothing undone');
-  // Erosion: a pass of water and one of wind wear the land, raised again with what is painted on it; Undo takes a pass back
+  // Erosion: a pass of water, one of wind and one of the rivers wear the land, raised again with what is painted on it; Undo takes a pass back
   const heWas = await page.evaluate(() => Array.from(window.__ed.w.he));
   await unfold();
   await page.click('#edWater');
   await raised();
   await page.click('#edWind');
   await raised();
-  if (!/Water: 1 pass, Wind: 1 pass/.test(await page.locator('#edErosion').innerText()))
+  await page.click('#edRiver');
+  await raised();
+  if (!/Water: 1 pass, Wind: 1 pass, River: 1 pass/.test(await page.locator('#edErosion').innerText()))
     fail(`erosion: ${await page.locator('#edErosion').innerText()}`);
   const worn = await page.evaluate(
     ([was, i]) => ({
@@ -373,6 +375,11 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     [heWas, at.i],
   );
   if (worn.moved < 50) fail(`erosion did not wear the land: ${JSON.stringify(worn)}`);
+  await page.click('#edUndo');
+  await raised();
+  await page.waitForFunction(() =>
+    /Water: 1 pass, Wind: 1 pass\./.test(document.getElementById('edErosion').innerText),
+  );
   await page.click('#edUndo');
   await raised();
   await page.waitForFunction(() => /Water: 1 pass\./.test(document.getElementById('edErosion').innerText));
