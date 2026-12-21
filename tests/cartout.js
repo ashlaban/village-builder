@@ -8,14 +8,12 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   A = VB['sim/agents'],
   J = VB['sim/jobs'];
+const { generated } = require('./lib/worlds.js');
 const { TRAVEL, SPEED, cal } = VB['sim/rules'],
   { checkState } = require('./lib/invariants.js');
 // a world of its own each run: seeding and play write to the world (its soil, its wells), and the generator reads it
 const world = () => {
-  const it = G.generate(7, { cols: 120, rows: 85 });
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(7, { cols: 120, rows: 85 });
 };
 // A household's grown hand, at home at 8:00, set out for a task of `kind` (`what` gives its site and extra, and the stooks, cocks or
 // trees it stands on), with the carts given; run until the task is done (or `hours`): the walk out's pace and the cart's holder, the

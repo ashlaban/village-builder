@@ -8,16 +8,14 @@ const VB = require('../src/load.js'),
   A = VB['sim/agents'],
   J = VB['sim/jobs'],
   { KINDS } = VB['sim/kinds'];
+const { generated } = require('./lib/worlds.js');
 const Lying = VB['sim/lying'],
   Carts = VB['sim/carts'],
   { checkState } = require('./lib/invariants.js');
 // a fresh world for each part: a run writes its world (a deposit dug, VB-359), and the parts begin at the seeding, seeded at 1 on the land of seed 2 (2 until marsh stood at any height, 20 Dec 2026; 1 until the one drainage's joined channels, 19 Dec 2026; 7 until the cover
 // went by slope, 17 Dec 2026)
 const world = () => {
-  const it = G.generate(2, { cols: 120, rows: 85 });
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(2, { cols: 120, rows: 85 });
 };
 const st = Sim.seed(world(), 1, 'populous', null, { spring: true });
 const hh = st.households.find(

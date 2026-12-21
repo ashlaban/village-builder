@@ -8,11 +8,9 @@ const assert = require('assert');
 const VB = require('../src/load.js'),
   G = VB.gen,
   Grid = VB['world/grid'];
+const { generated } = require('./lib/worlds.js');
 const make = (opt) => {
-  const it = G.generate(5, { cols: 120, rows: 85, ...opt });
-  let r;
-  while (!(r = it.next()).done);
-  return r.value;
+  return generated(5, { cols: 120, rows: 85, ...opt });
 };
 const land = (w) => w.water.reduce((n, x) => n + (x ? 0 : 1), 0);
 const rect = make({}),

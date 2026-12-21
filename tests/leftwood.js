@@ -8,15 +8,14 @@ const VB = require('../src/load.js'),
   Plans = VB['sim/plans'],
   Lying = VB['sim/lying'],
   { KINDS } = VB['sim/kinds'];
+const { generated } = require('./lib/worlds.js');
 const A = VB['sim/agents'],
   J = VB['sim/jobs'];
 const { TRAVEL } = VB['sim/rules'],
   { checkState } = require('./lib/invariants.js');
-const it = G.generate(7, { cols: 120, rows: 85 });
-let r;
-while (!(r = it.next()).done);
+const island = generated(7, { cols: 120, rows: 85 });
 const make = () => {
-  const st = Sim.seed(r.value, 7, 'populous');
+  const st = Sim.seed(island, 7, 'populous');
   const hh = st.households.find((h) => !h.dissolved && h.farmstead !== null && !st.plans.projects.household.has(h.id));
   const f = st.farmsteads[hh.farmstead],
     shore = st.farmsteads.find((x) => x.house !== f.house).house;

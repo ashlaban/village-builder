@@ -9,6 +9,7 @@ const VB = require('../src/load.js'),
   Ties = VB['sim/ties'],
   { YEAR_DAYS, SEASON_DAYS, DAY } = VB['sim/rules'],
   { SOCIAL } = VB['sim/ties'];
+const { generated } = require('./lib/worlds.js');
 const { checkState } = require('./lib/invariants.js');
 let failed = 0;
 const check = (ok, m) => {
@@ -17,10 +18,8 @@ const check = (ok, m) => {
     console.error('RELATIONS FAIL:', m);
   }
 };
-const it = G.generate(7, { cols: 120, rows: 85 });
-let r;
-while (!(r = it.next()).done);
-const st = Sim.seed(r.value, 7, 'heirs');
+const island = generated(7, { cols: 120, rows: 85 });
+const st = Sim.seed(island, 7, 'heirs');
 st.naturalDeaths = false;
 
 // compatibility: symmetric, fixed, within -1..1, about 0 on average
