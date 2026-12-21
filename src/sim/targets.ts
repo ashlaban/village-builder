@@ -37,6 +37,9 @@ type MadeSpec = {
   // the level made with no choice of the head's, where it is not the need (butter: all the milk gives, as far as the salt goes,
   // though the need is the winter's; Kim, 14 Dec 2026); absent: the need
   level?: (st: State, hh: Household) => number;
+  // what a unit of the household's own making is worth against a sound one, by its best hand's skill: whom an asker orders it from
+  // (sim/asks); absent: a good of no grade, each maker's alike
+  skilled?: (st: State, hh: Household) => number;
 };
 const MADE = new Map();
 Rules.afterLoad('sim/targets', 0, () => Rules.byName(MADE)); // in the order of the names, never the load order (VB-2123)

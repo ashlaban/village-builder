@@ -2,7 +2,7 @@
 // pushes its violations, each naming the record, onto `bad`; `$` holds what the checks share (tests/lib/invariants.js checkState).
 module.exports = function check(st, bad, $) {
   // the asks for goods (VB-699): each open ask under a made good its household asks for, made by now and n > 0, on the basis swap or
-  // gift; at most ASKS.cap a household and one a good; the tally's counts whole and none negative, met and lapsed within those asked.
+  // gift, ordered from no maker or another household; at most ASKS.cap a household and one a good; the tally's counts whole and none negative, met and lapsed within those asked.
   if (st.asks !== undefined) {
     const { ASKS } = globalThis.VB['sim/asks'],
       Tg = globalThis.VB['sim/targets'],
@@ -20,7 +20,8 @@ module.exports = function check(st, bad, $) {
             st.households[a.household] &&
             a.n > 0 &&
             a.made <= st.t &&
-            (a.basis === 'swap' || a.basis === 'gift')
+            (a.basis === 'swap' || a.basis === 'gift') &&
+            (a.maker === null || (st.households[a.maker] && a.maker !== a.household))
           ) ||
           once.has(a.household)
         )

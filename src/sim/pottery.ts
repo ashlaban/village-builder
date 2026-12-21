@@ -6,7 +6,7 @@ import type { NeedCtx } from './foodneed.ts';
 import { YEAR, DAY } from './rules.ts';
 import * as Rules from './registry.ts';
 import * as Norms from './norms.ts';
-import { rationOf } from './ages.ts';
+import { rationOf, isHand } from './ages.ts';
 import { next as rnd } from './rng.ts';
 import * as Workmanship from './workmanship.ts';
 import { onTile } from '../world/grid.ts';
@@ -223,7 +223,7 @@ Goods.declareGood({
 });
 // The cooking pot as a made good (VB-698's registry): its need one in use and COOKPOT.spare besides; beyond it, where the household's
 // digging ground has clay (as last searched, sim/dig: a ground not yet searched is taken to have it), the pots its spare hours fire, a
-// firing's hours for POTS.load pieces. So a household with no clay asks for pots (sim/asks), and a head with clay that hears the asks
+// firing's hours for POTS.load pieces. So a household with no clay asks for pots (sim/asks), and a head with clay that is asked
 // fires beyond its own need for its dealer to carry to the fair (Kim, 21 Dec).
 Targets.made({
   good: 'cookpot',
@@ -233,6 +233,16 @@ Targets.made({
   most: (st: State, hh: Household, f: Farmstead | null, spare: number) =>
     f && inReach(hh, f, 'clay') ? Math.floor((spare / POTS.hours) * POTS.load) : 0,
   held: (st: State, hh: Household) => potsHeld(st, hh),
+  skilled: (st: State, hh: Household) => {
+    let top = 0;
+    for (const id of hh.members)
+      if (isHand(st, st.pawns[id]))
+        top = Math.max(
+          top,
+          Workmanship.meanAt(Workmanship.skillFor(st, id, 'pottery'), (g) => COOKPOT.grades[g]),
+        );
+    return top;
+  },
 });
 const KINDS: Record<string, JobKind> = {
   fire: kind({

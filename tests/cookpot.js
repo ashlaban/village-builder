@@ -140,6 +140,48 @@ check(!P.improvised(st, hh), 'it cooks in a pot again');
   check(T.bounds(st, hh, 'cookpot')[1] > 1 + COOKPOT.spare, 'clay in its ground: it may fire beyond its need');
   delete hh.digAt;
 }
+// makers work to order (Kim, 21 Dec): an ask goes to the most skilled maker with room, the next best once it is full
+{
+  const A = VB['sim/asks'],
+    T = VB['sim/targets'],
+    skilled = T.MADE.get('cookpot').skilled,
+    // a household of the largest village
+    v = st.villages.reduce((x, y) => (y.farmsteads.length > x.farmsteads.length ? y : x)).id,
+    asker = st.households[st.farmsteads[st.villages[v].farmsteads[0]].household],
+    near = st.villages[v].farmsteads
+      .map((id) => st.farmsteads[id].household)
+      .filter((id) => id !== null && id !== asker.id)
+      .map((id) => st.households[id]);
+  const dig = (h, clay) =>
+    (h.digAt = { house: st.farmsteads[h.farmstead].house, year: 0, clay, bogOre: -1, peat: -1, far: false });
+  for (const h of st.liveHouseholds.map((id) => st.households[id])) if (h.farmstead !== null) dig(h, -1);
+  for (const h of near) dig(h, 0);
+  st.asks = { open: {}, tally: {} };
+  dig(asker, -1);
+  Stores.take(st, asker, 'cookpot', Stores.heldOf(asker, 'cookpot'), 'plot');
+  A.review(st, asker);
+  const a = st.asks.open.cookpot[0],
+    able = near.filter((h) => A.roomOf(st, h, 'cookpot') > 0),
+    rank = able.sort((x, y) => skilled(st, y) - skilled(st, x));
+  check(able.length >= 2, 'the village has two makers or more');
+  check(
+    skilled(st, st.households[a.maker]) === skilled(st, rank[0]),
+    'the order goes to the most skilled maker with room',
+  );
+  // that maker full: the next best (another household's order fills its room)
+  const top = st.households[a.maker],
+    left = rank.filter((h) => h !== top);
+  st.asks.open.cookpot = [{ ...a, household: left[0].id, n: A.roomOf(st, top, 'cookpot') }];
+  A.review(st, asker);
+  const b = st.asks.open.cookpot.find((x) => x.household === asker.id);
+  check(b && b.maker !== top.id, 'a full maker takes no more orders');
+  check(
+    b && b.maker !== null && skilled(st, st.households[b.maker]) === skilled(st, left[0]),
+    'the next best takes the order',
+  );
+  st.asks = { open: {}, tally: {} };
+  for (const h of st.liveHouseholds) delete st.households[h].digAt;
+}
 // over a game year a household's pot breaks about once (its life is a game year on average)
 check(Math.abs(COOKPOT.life - YEAR) < 1e-9, 'a clay pot lasts a game year on average');
 check(checkState(st).length === 0, 'the state holds: ' + checkState(st).slice(0, 3).join('; '));
