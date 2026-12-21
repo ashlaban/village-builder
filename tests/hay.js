@@ -73,7 +73,9 @@ check(lyingMown <= 0.25, `populous: ${Math.round(lyingMown * 100)}% of meadows w
   // one farm at a time: a tile mown and carried may be taken again once its grass grows (Kim, 2 Dec)
   const tiles = wild.filter(([, m]) => m.stage !== 'aftermath').map(([, m]) => m.tile);
   check(new Set(tiles).size === tiles.length, `wild hay: a tile held by two farms at once: ${tiles}`);
-  for (const [f, m] of wild)
+  // a place mown and carried (aftermath) is let go, its tile free again: another farm may make it a meadow (seed 5 once the seed's wind
+  // blew from the south-west to west, 20 Dec 2026)
+  for (const [f, m] of wild.filter(([, q]) => q.stage !== 'aftermath'))
     check(
       !st.used.has(m.tile) && (st.owner[m.tile] === 0 || st.owner[m.tile] === -f.village - 1),
       `wild hay of ${f.name} at ${m.tile}: owner ${st.owner[m.tile]}, used ${st.used.has(m.tile)}`,

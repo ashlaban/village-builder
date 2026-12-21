@@ -36,7 +36,14 @@ until(MATCH.day.afternoon + 0.5);
 check(day().made === morning, `nothing allots the day again at ${MATCH.day.afternoon}:00 (made ${day().made % DAY})`);
 const cook = day().lists[id].find((k) => /^cook/.test(k));
 check(!!cook, `the meal posted at the cook's hour is slotted into his list (${day().lists[id]})`);
-check(a.job && a.job.key === cook, `he leaves the ${busy && busy.kind} for the meal (${a.job && a.job.key})`);
+// a load on its way home is brought in first (VB-581: a hand that can walk on is not released until it has; since the seed's wind blows
+// from the south-west to west, 21 Dec 2026, he is carrying logs home at the cook's hour on day 4), then the meal calls him
+const hauling = a.load > 0;
+for (let k = 0; k < 4 * TICKS && a.load > 0; k++) Sim.advance(st, 1 / TICKS);
+check(
+  a.job && a.job.key === cook,
+  `he leaves the ${busy && busy.kind} for the meal${hauling ? ', its load brought in' : ''} (${a.job && a.job.key})`,
+);
 if (failed) process.exit(1);
 console.log(
   `afternoon ok: the day allotted once, in the morning; at ${MATCH.day.afternoon}:00 the meal is slotted in and calls its hand`,

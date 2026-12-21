@@ -9,10 +9,11 @@ const VB = require('../src/load.js'),
   { SETTLE } = VB['sim/rules'],
   { hexSteps } = VB['sim/hex'];
 const { checkState } = require('./lib/invariants.js');
-// a 60 by 44 island at seed 7 (8 until marsh stood at any height, 20 Dec 2026; 19 until lakes stood at their own level, 20 Dec 2026; 3 until houses and fields could clear a wood, 16 Dec: its villages no longer well apart; tests/lib/probe.js, VB-856; 120 by 85 at seed 42 before), whose populous seeding has villages well apart
+// a 60 by 44 island at seed 11 (8 until the lakes' marine clay and silt, 21 Dec 2026: of 1 to 10 none then fit; 7 until the seed's wind blew from the south-west to west, 21 Dec 2026: of seeds 1 to 7 none then had two
+// villages apart with a way between them; 8 until marsh stood at any height, 20 Dec 2026; 19 until lakes stood at their own level, 20 Dec 2026; 3 until houses and fields could clear a wood, 16 Dec: its villages no longer well apart; tests/lib/probe.js, VB-856; 120 by 85 at seed 42 before), whose populous seeding has villages well apart
 const { island, generate } = require('./lib/probe.js'),
   SIZE = { cols: 60, rows: 44 },
-  SEED = 7,
+  SEED = 11,
   world = () => island(SEED, SIZE);
 const w = world(),
   probe = Sim.seed(world(), SEED, 'populous'); // a populous run on the same land shows where villages and houses can stand

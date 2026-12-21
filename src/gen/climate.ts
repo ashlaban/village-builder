@@ -116,6 +116,7 @@ const CLIMATE = {
   flowMost: 3,
   windSpeed: 6,
   rho: 1.25,
+  windFrom: [200, 280],
 };
 const DX = [1, 1, 0, -1, -1, -1, 0, 1],
   DY = [0, -1, -1, -1, 0, 1, 1, 1],
@@ -126,15 +127,14 @@ const DX = [1, 1, 0, -1, -1, -1, 0, 1],
 type Drainage = { down: Int32Array; order: number[]; fill: Float64Array };
 
 // The wind of a world: a unit vector, the way the air moves (y grows southwards), fixed for the seed (Kim, 11 Nov). rand: a seeded source.
-// from: the compass bearing it blows from (0 north, 90 east; the archipelago editor's Wind direction), in place of the seed's; the
-// draw is made either way, so what is drawn after it stays the seed's.
+// The seed's wind blows from a bearing between `windFrom` degrees (0 north, 90 east), as Sweden's prevailing winds come from the
+// south-west and west (Kim, 20 Dec 2026). from: the bearing it blows from (the archipelago editor's Wind direction), in place of the
+// seed's; the draw is made either way, so what is drawn after it stays the seed's.
 function wind(rand: () => number, from?: number) {
-  const a = rand() * Math.PI * 2;
-  if (typeof from === 'number') {
-    const b = (from * Math.PI) / 180;
-    return [-Math.sin(b), Math.cos(b)];
-  }
-  return [Math.cos(a), Math.sin(a)];
+  const [lo, hi] = CLIMATE.windFrom,
+    seeds = lo + rand() * (hi - lo),
+    b = ((typeof from === 'number' ? from : seeds) * Math.PI) / 180;
+  return [-Math.sin(b), Math.cos(b)];
 }
 
 // Every land cell drains to one of its eight neighbours (down) on a path to water that never climbs above its spill level: a priority
