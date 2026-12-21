@@ -1,21 +1,25 @@
 // @sys gen/cliffs [kernel]: where the generator lays cliffs: the sharpest steps of the relief, in runs, never walling land off
 import type { World } from '../types.ts';
+import { FACE } from '../world/terrain.ts';
 
 // @tunable CLIFFS: the generator's cliffs (Kim, 21 Dec 2026). A side between two tiles is a cliff where the land drops at least `drop`
-// metres across it (GenOptions cliffs, `drop` when none is given; water lies at sea level, so a high shore is a sea cliff) and no
+// metres across it (GenOptions cliffs, `drop` when none is given; water at its own level, so a high shore is a sea cliff) and no
 // sharper step continues the fall: none down from its foot, none down onto its top. So a hillside gets one cliff where it is steepest,
 // not a stair of them. Cliffs that touch at a corner make a run; a run of fewer than `run` sides is dropped (a lone face reads as a
 // mistake). No cliff stands on a side of a river's tile (a fall is for later), nor between two water tiles. And no land is walled off: where
 // the cliffs would cut ground from the rest of its island, the lowest of them are left out until it is joined again (`lay`).
 // drop: the least drop of a world raised with no choice made, the game's own worlds (Kim, 21 Dec 2026: cliffs in the game); levels:
 // the drops the editor's Cliffs choice stands for (none, few, some, many), in metres.
-const CLIFFS = { run: 3, drop: 35, levels: [0, 45, 35, 25] };
+const CLIFFS = { run: 3, drop: FACE, levels: [0, 45, 35, 25] };
 
-type Land = Pick<World, 'N' | 'nb' | 'he' | 'water' | 'hx' | 'hy' | 'R'> & { river?: World['river'] };
+type Land = Pick<World, 'N' | 'nb' | 'he' | 'water' | 'hx' | 'hy' | 'R'> & {
+  level: Float32Array;
+  river?: World['river'];
+};
 
 type Face = { top: number; foot: number; d: number; m: number; ends: string[] };
-// The height a side's fall is told by: the land's, water at sea level.
-const height = (t: Land, i: number) => (t.water[i] ? 0 : Math.max(0, t.he[i]));
+// The height a side's fall is told by: the land's, or the water's surface (0 at sea, a lake's own level).
+const height = (t: Land, i: number) => Math.max(0, t.water[i] ? t.level[i] : t.he[i]);
 // Every side the land falls at least `drop` metres across, from its top, that is the sharpest step of its fall (CLIFFS).
 function faces(t: Land, metres: number, drop: number) {
   const { N, nb, water, hx, hy, R } = t,
@@ -107,15 +111,50 @@ function open(t: Land, kept: Face[]) {
       return a === b;
     });
 }
-// The cliffs of the land t for a least drop of `drop` metres (`metres`: what w.he 1 stands for): { cliff }, a tile's sides as bits in
-// w.nb's order (world/cliffs). CLIFFS.drop when no drop is given; none at 0.
+// The cliffs of the land t for a least drop of `drop` metres (`metres`: what w.he 1 stands for): { cliff, brow }, a tile's sides as
+// bits in w.nb's order (world/cliffs). CLIFFS.drop when no drop is given; none at 0.
 function lay(t: Land, metres: number, drop = CLIFFS.drop) {
-  const cliff = new Uint8Array(t.N);
-  if (!(drop > 0)) return { cliff };
+  const cliff = new Uint8Array(t.N),
+    brow = new Uint8Array(t.N);
+  if (!(drop > 0)) return { cliff, brow };
   for (const f of open(t, inRuns(faces(t, metres, drop)))) {
     cliff[f.top] |= 1 << f.d;
+    brow[f.top] |= 1 << f.d;
     cliff[f.foot] |= 1 << ((f.d + 3) % 6);
   }
-  return { cliff };
+  return { cliff, brow };
 }
-export { CLIFFS, lay };
+// ---- by hand (the editor's Cliff brush) ----
+// The side between two tiles, laid by hand, is named by its key: the lower-numbered tile's number times 6, and its direction to the other.
+type Hand = Pick<World, 'cliff' | 'brow' | 'nb' | 'water'>;
+// A side's key from either of its tiles, or -1 at the map's edge.
+function keyOf(w: Pick<World, 'nb'>, i: number, d: number) {
+  const j = w.nb[i * 6 + d];
+  return j < 0 ? -1 : i < j ? i * 6 + d : j * 6 + ((d + 3) % 6);
+}
+// What stands on side `key`: 0 no cliff, 1 a cliff with the lower-numbered tile its top, 2 with the other.
+function get(w: Hand, key: number) {
+  const i = (key / 6) | 0,
+    d = key % 6;
+  return !((w.cliff[i] >> d) & 1) ? 0 : (w.brow[i] >> d) & 1 ? 1 : 2;
+}
+// Lays what `get` tells on side `key`; the land stands over the water whatever is asked. True if anything changed; none between two
+// water tiles. Heights are not moved: a cliff by hand is a face on the land as it is.
+function set(w: Hand, key: number, to: number) {
+  const i = (key / 6) | 0,
+    d = key % 6,
+    j = w.nb[key],
+    e = (d + 3) % 6;
+  if (j < 0 || (w.water[i] && w.water[j])) return false;
+  const v = !to ? 0 : w.water[i] ? 2 : w.water[j] ? 1 : to;
+  if (get(w, key) === v) return false;
+  const put = (a: Uint8Array, t: number, k: number, on: boolean) => {
+    a[t] = on ? a[t] | (1 << k) : a[t] & ~(1 << k);
+  };
+  put(w.cliff, i, d, v > 0);
+  put(w.cliff, j, e, v > 0);
+  put(w.brow, i, d, v === 1);
+  put(w.brow, j, e, v === 2);
+  return true;
+}
+export { CLIFFS, lay, keyOf, get, set };

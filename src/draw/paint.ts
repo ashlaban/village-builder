@@ -1,4 +1,5 @@
 // @sys draw/paint [presentation]: a world's paint, built from the world alone: each tile's colour, the light of the relief and the distance to the land per
+import { FACE } from '../world/terrain.ts';
 import type { World } from '../types.ts';
 import { hexLocator, csample } from '../world/grid.ts';
 import { BIOMES } from '../world/biomes.ts';
@@ -80,12 +81,14 @@ function soften(from: Float32Array, to: Float32Array, CW: number, CH: number) {
   }
 }
 
-// The light of the relief into `shade`, from the upper left.
-function relief(w: World, shade: Float32Array) {
+// The light of the relief on each coarse cell, from the upper left.
+function light(shade: Float32Array, w: World) {
   const { CW, CH, STEP, KS, elev } = w;
   const ZS = 75 * KS,
     L = [-0.55, -0.6, 0.58],
-    z = (i: number) => Math.max(0, elev[i]) * ZS;
+    // over a sea cliff the ground is lit as it lies to its edge: the fall is the face's, drawn by itself (draw/cliffs)
+    face = (k: number, i: number) => elev[i] <= 0 && elev[k] * w.metres >= FACE,
+    z = (k: number, i: number) => Math.max(0, elev[face(k, i) ? k : i]) * ZS;
   for (let cy = 0; cy < CH; cy++)
     for (let cx = 0; cx < CW; cx++) {
       const k = cy * CW + cx;
@@ -93,8 +96,8 @@ function relief(w: World, shade: Float32Array) {
         xr = cx < CW - 1 ? k + 1 : k,
         yu = cy > 0 ? k - CW : k,
         yd = cy < CH - 1 ? k + CW : k;
-      const dzx = (z(xr) - z(xl)) / (2 * STEP),
-        dzy = (z(yd) - z(yu)) / (2 * STEP);
+      const dzx = (z(k, xr) - z(k, xl)) / (2 * STEP),
+        dzy = (z(k, yd) - z(k, yu)) / (2 * STEP);
       const nl = Math.hypot(dzx, dzy, 1);
       shade[k] = (-dzx * L[0] - dzy * L[1] + L[2]) / nl / L[2];
     }
@@ -115,7 +118,7 @@ function paint(w: World) {
     tile: makeTile(mulberry32(w.seed ^ 0x9e3779b9), 256, 8, 5),
   };
   for (let i = 0; i < N; i++) colour(P, w, i);
-  relief(w, P.shade);
+  light(P.shade, w);
   soften(P.shade, P.soft, CW, CH);
   // smooth distance-to-land field (chamfer) for water depth colour
   const { cdist, chex } = P,

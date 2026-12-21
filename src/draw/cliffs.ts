@@ -1,6 +1,7 @@
 // @sys draw/cliffs [presentation]: the cliffs drawn on the map as a paper cut: the top's hard shadow, a thin rock edge, fallen stones
 import type { World } from '../types.ts';
-import { cliffSide, cliffHeight } from '../world/cliffs.ts';
+import { ROCK as BEDROCK } from '../world/geology.ts';
+import { cliffSide, cliffTop, cliffHeight } from '../world/cliffs.ts';
 // ===== Cliffs on the map (Kim, 21 Dec 2026: the paper cut with scree) =====
 // The upper level is drawn as a sheet lifted off the map: its edge throws a hard, short shadow on the ground below (the light of the
 // relief is the upper left's, draw/paint), shows a thin edge of rock where the face looks toward the viewer, an ink line along the top
@@ -20,26 +21,49 @@ type Vec2 = [number, number];
 type Sample = { x: number; y: number; nx: number; ny: number; f: number };
 // A stretch of the line: its points in order, the drop in metres, a number of its own for what is scattered along it, and whether it
 // stands on a shore.
-type Stretch = { pts: Sample[]; m: number; key: number; wet: boolean };
+type Stretch = { pts: Sample[]; m: number; key: number; wet: boolean; stone: Stone };
 
 // @tunable CLIFF_ART: the drawing's measures, in shares of the hex radius R unless said: `shadow` the cast shadow's length (base, a
 // metre of drop's addition, the most) along `light`, the way the shadow falls on the map; `edge` the rock edge's height down the
 // screen (base, a metre's, the most); `stones` fallen stones a stretch at the most and `reach` how far from the foot they lie; `lit`
 // how far a side may turn from the light (the share of its way down that runs along it) and still get the broken rock; `blocks` map
-// units from one block to the next, inland and on a shore; `rocks` the share of a shore's stretches with a rock in the water.
+// units from one block to the next, inland and on a shore; `least` the drop in metres a cliff
+// is drawn by where the land falls less, as under one laid by hand; `rocks` the share of a shore's stretches with a rock in the water.
 const CLIFF_ART = {
   light: [0.62, 0.78],
-  shadow: [0.3, 0.002, 0.5],
+  shadow: [0.25, 0.0035, 0.6],
   shadowAlpha: 0.36,
-  edge: [0.13, 0.001, 0.24],
+  edge: [0.06, 0.0045, 0.55],
   stones: 3,
   reach: 0.42,
   lit: 0.1,
+  least: 35,
   blocks: [5.6, 9],
   rocks: 0.4,
 };
-const INK = 'rgba(44,32,28,0.9)',
-  ROCK = [150, 140, 126];
+const INK = 'rgba(44,32,28,0.9)';
+// The rock by its bedrock: the common grey, and limestone's white, as chalk cliffs stand white over the sea (Kim, 21 Dec 2026: Dover):
+// the edge's colour, its light and how much of it is lost turned from the sun, a block's lit and shaded faces, and those of a rock in the water.
+type Stone = { edge: number[]; lum: number; dim: number; lit: string; shade: string; wetLit: string; wetShade: string };
+const GREY: Stone = {
+  edge: [150, 140, 126],
+  lum: 0.9,
+  dim: 0.28,
+  lit: 'rgb(186,174,158)',
+  shade: 'rgb(118,106,94)',
+  wetLit: 'rgb(140,130,118)',
+  wetShade: 'rgb(92,82,74)',
+};
+const WHITE: Stone = {
+  edge: [255, 252, 242],
+  lum: 0.96,
+  dim: 0.1,
+  lit: 'rgb(244,239,226)',
+  shade: 'rgb(190,183,168)',
+  wetLit: 'rgb(222,216,202)',
+  wetShade: 'rgb(160,152,140)',
+};
+const stoneOf = (w: World, top: number) => (w.rock && w.rock[top] === BEDROCK.LIMESTONE ? WHITE : GREY);
 
 // The one cliff that carries on from the side (i, d) round its corner toward direction e (d - 1 or d + 1, mod 6), as [top, d] of that
 // side, 'fork' where two carry on, or null where the line ends.
@@ -65,7 +89,7 @@ function side(w: World, i: number, d: number) {
     my = (ay + w.hy[j]) / 2,
     h = w.R / 2;
   // w.nb turns counter-clockwise on the screen (east, north-east, ...): the corner toward d + 1 lies to the left of the way out
-  const up = cliffHeight(w, i) > cliffHeight(w, j) || (cliffHeight(w, i) === cliffHeight(w, j) && i < j) ? 1 : -1;
+  const up = cliffTop(w, i, d) ? 1 : -1;
   return {
     m: [mx, my] as Vec2,
     next: [mx + uy * h, my - ux * h] as Vec2,
@@ -138,7 +162,8 @@ function stretches(w: World, i: number, out: Stretch[]) {
     const s = side(w, i, d),
       key = i * 6 + d,
       wet = shore(w, i, d),
-      m = Math.abs(cliffHeight(w, i) - cliffHeight(w, j)) * w.metres;
+      stone = stoneOf(w, cliffTop(w, i, d) ? i : j),
+      m = Math.max(CLIFF_ART.least, Math.abs(cliffHeight(w, i) - cliffHeight(w, j)) * w.metres);
     const ends: [number, Vec2][] = [
       [(d + 5) % 6, s.prev],
       [(d + 1) % 6, s.next],
@@ -148,8 +173,8 @@ function stretches(w: World, i: number, out: Stretch[]) {
         [oi, od] = on && on !== 'fork' ? named(w, on[0], on[1]) : [-1, 0],
         o = oi >= 0 && !wet && !shore(w, oi, od) ? side(w, oi, od) : null;
       if (o && o.down[0] * s.down[0] + o.down[1] * s.down[1] >= -0.2) {
-        if (oi * 6 + od > key) out.push({ pts: rounded(s, corner, o), m, key: key * 2 + n, wet });
-      } else out.push({ pts: straight(s, corner, !on), m, key: key * 2 + n, wet });
+        if (oi * 6 + od > key) out.push({ pts: rounded(s, corner, o), m, key: key * 2 + n, wet, stone });
+      } else out.push({ pts: straight(s, corner, !on), m, key: key * 2 + n, wet, stone });
     });
   }
 }
@@ -196,7 +221,7 @@ function rock(ctx: Ctx, w: World, all: Stretch[], lw: number, full: boolean) {
         b = s.pts[k + 1];
       if (a.ny <= 0.05 && b.ny <= 0.05) continue;
       const away = a.nx * A.light[0] + a.ny * A.light[1], // 1: turned full away from the light
-        f = 0.9 - 0.28 * Math.max(-0.4, Math.min(1, away));
+        f = s.stone.lum - s.stone.dim * Math.max(-0.4, Math.min(1, away));
       ctx.beginPath();
       line(ctx, [
         [a.x, a.y],
@@ -205,7 +230,7 @@ function rock(ctx: Ctx, w: World, all: Stretch[], lw: number, full: boolean) {
         [a.x, a.y + H * a.f],
       ]);
       ctx.closePath();
-      ctx.fillStyle = ctx.strokeStyle = `rgb(${ROCK.map((v) => (v * f) | 0).join(',')})`;
+      ctx.fillStyle = ctx.strokeStyle = `rgb(${s.stone.edge.map((v) => (v * f) | 0).join(',')})`;
       ctx.lineWidth = 0.3 * lw;
       ctx.fill();
       ctx.stroke();
@@ -307,7 +332,7 @@ function block(ctx: Ctx, P: Vec2[], at: number, mid: Vec2, light: string, shade:
 }
 // The broken rock along the low side of a cliff that faces the light, the farthest up the screen first.
 function broken(ctx: Ctx, w: World, all: Stretch[]) {
-  const blocks: { x: number; y: number; hw: number; h: number; c: number }[] = [];
+  const blocks: { x: number; y: number; hw: number; h: number; c: number; stone: Stone }[] = [];
   for (const s of all) {
     let len = 0;
     for (let k = 1; k < s.pts.length; k++) len += Math.hypot(s.pts[k].x - s.pts[k - 1].x, s.pts[k].y - s.pts[k - 1].y);
@@ -324,11 +349,12 @@ function broken(ctx: Ctx, w: World, all: Stretch[]) {
         hw: (3.4 + 2.6 * c) * z,
         h: (4.6 + 4.2 * chance(w, s.key, 300 + q)) * z,
         c,
+        stone: s.stone,
       });
     }
   }
   blocks.sort((a, b) => a.y - b.y);
-  for (const { x, y, hw, h, c } of blocks) {
+  for (const { x, y, hw, h, c, stone } of blocks) {
     const k = (c - 0.5) * hw * 0.8;
     const P: Vec2[] = [
       [x - hw, y],
@@ -337,7 +363,7 @@ function broken(ctx: Ctx, w: World, all: Stretch[]) {
       [x + hw * 0.8, y - h * 0.55],
       [x + hw, y],
     ];
-    block(ctx, P, 2, [x + k * 0.4, y], 'rgb(186,174,158)', 'rgb(118,106,94)');
+    block(ctx, P, 2, [x + k * 0.4, y], stone.lit, stone.shade);
   }
 }
 // Rocks standing in the water at the foot of a shore's cliff, each in a ring of broken water.
@@ -361,7 +387,7 @@ function rocks(ctx: Ctx, w: World, all: Stretch[]) {
       [x + hw * 0.2, y - h],
       [x + hw, y],
     ];
-    block(ctx, P, 2, [x + hw * 0.1, y], 'rgb(140,130,118)', 'rgb(92,82,74)');
+    block(ctx, P, 2, [x + hw * 0.1, y], s.stone.wetLit, s.stone.wetShade);
   }
 }
 // Fallen stones at the foot, in the marks' manner (draw/marks stone), thinning away from it.

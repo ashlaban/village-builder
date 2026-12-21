@@ -168,7 +168,7 @@ const VEINS: Vein[] = [
 type WorldInMaking = Pick<
   World,
   'N' | 'nb' | 'hx' | 'hy' | 'hp' | 'hm' | 'water' | 'biome' | 'river' | 'W' | 'H' | 'R' | 'seed'
->;
+> & { chalk?: Uint8Array | null };
 function lay(g: WorldInMaking) {
   const stream = (k: number) => rng(g.seed ^ 0x6e0106 ^ Math.imul(k, 0x9e3779b1));
   const { N, nb, hx, hy, hp, hm, water, biome, river } = g,
@@ -226,7 +226,7 @@ function lay(g: WorldInMaking) {
         best = k;
       }
     }
-    rock[i] = pr[best];
+    rock[i] = g.chalk && g.chalk[i] ? ROCK.LIMESTONE : pr[best]; // the downs over the sea are chalk (gen/downs)
   }
 
   // ---- where each kind can lie ----
