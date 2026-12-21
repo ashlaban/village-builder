@@ -6908,3 +6908,13 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   width: 14px;
   height: 14px;
 }
+
+/* the editor's rules bent (page/editplace edWarnBody, Kim 20 Dec 2026): the warnings at the top of a tile's panel */
+.ed-warns p {
+  margin: 2px 0;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.ed-warns h3 .u2-afix {
+  position: static;
+}

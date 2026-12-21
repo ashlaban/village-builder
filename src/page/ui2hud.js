@@ -510,6 +510,24 @@ const UI_CLICKS = {
   cutwood: () =>
     sayResult(playerPlan('add', { firewood: playedHouse().f.house }), 'Added to the plan: cutting firewood.'),
   planadd: (d) => sayResult(playerPlan('add', { key: d.target }), 'Added to the plan.'),
+  // the house's Torp (page/ui2land torpAct): the head's project of a torp for the child (the verb project, heirFarm)
+  torp: (d, b, id) =>
+    sayResult(
+      Sim.command(st, {
+        actor: id,
+        verb: 'project',
+        target: st.pawns[id].household,
+        args: { what: 'heirFarm', heir: +d.heir },
+        source: 'player',
+      }),
+      `A torp is begun for ${st.pawns[+d.heir].given}.`,
+    ),
+  // a defaulted loan owed to the household, brought to the debtor's village meeting (page/ui2pawn faceDebts; the verb press)
+  press: (d, b, id) =>
+    sayResult(
+      Sim.command(st, { actor: id, verb: 'press', target: +d.k, args: {}, source: 'player' }),
+      'Pressed: the debt is heard at its village meeting.',
+    ),
   premove: (d) => {
     sayResult(playerPlan('remove', { i: +d.i }), 'Taken out of the plan.');
     ui.pc = ui.lpop = null;

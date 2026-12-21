@@ -592,6 +592,10 @@ function placeView(i, id, hh, f) {
         }),
       );
   }
+  if (i === f.house && hh.holder === id) {
+    const torp = torpAct(hh); // a torp for a grown child of the head (sim/projectmenu heirWhy), the head's project
+    if (torp) acts.push(torp);
+  }
   if (i !== f.house) {
     const fell = woodActs(i, f, facts);
     if (fell) acts.push(fell);
@@ -1003,4 +1007,20 @@ function mapTap(sx, sy) {
   sel = ui.at;
   hoverDirty = true;
   return true;
+}
+// The act Torp at the house of the played head (tenant playtest, Kim 21 Dec 2026): clearing a torp for the first child of the head after
+// the heir, by the custom's ranking, that may have one now (sim/projectmenu heirWhy: grown, holding no farm nor plot, the alderman's
+// leave and a site); the head's project, as the automatic head's menu begins it. None while no child may.
+function torpAct(hh) {
+  const PM = VB['sim/projectmenu'],
+    rank = VB['sim/heirranking'].heirRanking(st, hh),
+    heir = rank
+      .slice(1)
+      .find((k) => st.pawns[k].alive && st.pawns[k].household === hh.id && PM.heirWhy(st, hh, k) === null);
+  if (heir === undefined) return null;
+  const name = st.pawns[heir].given;
+  return act({ hud: 'torp', heir }, actIcon('home'), 'Torp', {
+    group: 'home',
+    say: `Clear a torp for ${name}: a cottage on the outland, theirs to be granted when it is roofed`,
+  });
 }
