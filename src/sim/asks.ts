@@ -7,15 +7,20 @@ import * as Goods from './goods.ts';
 import * as Targets from './targets.ts';
 import { hexSteps } from './hex.ts';
 import { district } from './gathering.ts';
+import * as Fair from './fair.ts';
 import { FAIR } from './fair.ts';
+import { on } from './events.ts';
+import { settle } from './credit.ts';
+import { unplanned } from './records.ts';
+import * as Norms from './norms.ts';
 import { goodTargets } from './seasonal.ts';
 import { larderFood } from './stores.ts';
 //   pawn's"):
 //   a household that lacks a good it needs and
 //   cannot make where it lives asks for it, an ask open until met or a year old, and orders it from the one maker of the villages it
 //   gathers with that serves it best; a maker reads, once a year after the harvest, the orders made of it, and makes them beyond its need
-// Principle "Place matters" by mechanism (Kim, 16 Nov): place decides who can make, the asks decide who does. Nothing here moves a good: an ask is met
-// at the fair (the basis `swap`, sim/fair) or by a gift, and is closed when the asker next finds it holds its need. The reckoning is the
+// Principle "Place matters" by mechanism (Kim, 16 Nov): place decides who can make, the asks decide who does. An ask is met by its maker at the
+// gathering (handOver), by a swap at the fair (sim/fair) or a gift, and is closed when the asker next finds it holds its need. The reckoning is the
 // head's: the orders made of it, within its spare hands and a back load. An ask goes to one maker (Kim, 21 Dec: makers work to order for
 // neighbours who lack, and buyers know every maker's skill), so what is made matches what is asked, the most skilled maker wins the orders,
 // and the next best gets those it has no room for.
@@ -60,7 +65,16 @@ const listOf = (st: State, good: string) => {
 };
 // What the household holds of a good, and what it needs (sim/targets' rule); whether it can make the good where it lives (the place's
 // bound beyond the need: 0 where there is no shore, no pit or no pine in reach).
-const heldOf = (st: State, hh: Household, good: string) => Targets.MADE.get(good).held(st, hh);
+const heldOf = (st: State, hh: Household, good: string) => {
+  let n = Targets.MADE.get(good).held(st, hh);
+  // and what a member carries home from the fair
+  if (st.fair?.loads.length)
+    for (const id of hh.members) {
+      const l = st.pawns[id].load;
+      if (l && l.household === hh.id) n += Fair.held(l, good);
+    }
+  return n;
+};
 const needOf = (st: State, hh: Household, good: string) => Targets.need(st, hh, good);
 const canMake = (st: State, hh: Household, good: string) =>
   Targets.MADE.get(good).most(st, hh, farmOf(st, hh), Targets.hands(st, hh) * Targets.TARGET.spareHours) > 0;
@@ -84,9 +98,11 @@ function review(st: State, hh: Household) {
       for (let i = L.length - 1; i >= 0; i--) {
         const a = L[i];
         if (a.household !== hh.id) continue;
-        if (heldOf(st, hh, good) >= needOf(st, hh, good) - TOLERANCE) close(st, good, i, 'met');
+        const lack = needOf(st, hh, good) - heldOf(st, hh, good);
+        if (lack <= TOLERANCE) close(st, good, i, 'met');
         else if (a.made + YEAR <= st.t) close(st, good, i, 'lapsed');
         else {
+          a.n = lack; // what it lacks now: a second pot broken since is ordered with the first
           if (a.sought !== seasonNo(st) && !serves(st, a.maker, good)) order(st, hh, good, a);
           asked.add(good);
           mine++;
@@ -205,6 +221,42 @@ function read(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
   plan.placed = { year: c.year, goods, heard };
   goodTargets(st, plan, hh);
 }
+VB.counter('ordersHanded', 'Orders handed over by a maker to its asker at the gathering (sim/asks)');
+// The orders are handed over at the gathering (Kim, 21 Dec: crafted goods change hands there, so the buyer's walk is shared): each hour of
+// the fair, a maker's dealer gives the asker's household, if a member of it stands there, what it ordered, in whole quanta, as far as the
+// load goes. It is paid as at the door (sim/credit settle): the buyer's grain above its floor at customary worth, the rest on credit or
+// goodwill. A household whose holder is played deals for itself (the swap's dialog).
+function handOver(st: State, d: { dealers: number[] }) {
+  if (!st.asks) return;
+  const by = new Map<number, number>();
+  for (const id of d.dealers) by.set(Fair.loadOf(st, id).household, id);
+  const at = st.agents[d.dealers[0]].occasion;
+  for (const good of Object.keys(st.asks.open)) {
+    const q = Goods.goodOf(good).quantum,
+      L = listOf(st, good);
+    for (let i = L.length - 1; i >= 0; i--) {
+      const a = L[i],
+        dealer = a.maker === null ? undefined : by.get(a.maker);
+      if (dealer === undefined || stale(st, a)) continue;
+      const whole = Math.floor(Fair.held(Fair.loadOf(st, dealer), good) / q + TOLERANCE) * q,
+        n = Math.min(whole, Math.ceil(a.n / q - TOLERANCE) * q);
+      if (n <= 0) continue;
+      const hh = st.households[a.household],
+        from = st.households[a.maker!];
+      if (from.dissolved || hh.farmstead === null || from.farmstead === null) continue;
+      if (hh.holder === null || from.holder === null || unplanned(st, hh.holder) || unplanned(st, from.holder))
+        continue;
+      const taker = hh.members.find((id) => st.pawns[id].alive && st.agents[id] && st.agents[id].occasion === at);
+      if (taker === undefined) continue;
+      const got = Fair.handTo(st, dealer, taker, good, n);
+      settle(st, from, hh, (got / q) * Norms.norm('worth', good));
+      VB.count.ordersHanded++;
+      if (got >= a.n - TOLERANCE) close(st, good, i, 'met');
+      else a.n -= got;
+    }
+  }
+}
+on('fairMeets', 'sim/asks', handOver);
 // What household hh's head reckons it can place of a good beyond its need (0 for none): the panel's line
 const placedOf = (plan: HouseholdPlan, good: string) => (plan && plan.placed && plan.placed.goods[good]) || 0;
 VB.reviewStage({

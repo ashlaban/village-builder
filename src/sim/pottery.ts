@@ -135,7 +135,7 @@ function daySaving(st: State, hh: Household) {
 const potWorth = (st: State, hh: Household, slot: number) =>
   slot === 0 ? (COOKPOT.life / DAY) * daySaving(st, hh) : Norms.norm('worth', 'cookpot');
 // The cooking pot's need term (the rule sim/foodneed declares): the pots that fill a household's lack, the pot in use first, each at
-// what it saves; beyond its lack the good keeps, at custom's worth (sim/deal). So a household with no pot pays most, at the fair, at a
+// what it saves; beyond its lack a pot is worth nothing to it. So a household with no pot pays most, at the fair, at a
 // door, or as a gift, and one with clay fires its own.
 Rules.contribute({
   rule: 'need',
@@ -206,7 +206,8 @@ Goods.declareGood({
   perish: null,
   keeping: true,
 });
-// The cooking pot's spares as a good of the fair (VB-2216): a keeping ware, custom's worth in sim/norms. Not eaten.
+// The cooking pot's spares as a good of the fair (VB-2216): custom's worth in sim/norms, but no keeping ware: a clay pot
+// breaks, so nobody takes one it does not need to pass on (as money, pots gathered with a few while half the households had none). Not eaten.
 Goods.declareGood({
   id: 'cookpot',
   kind: 'cookpot',
@@ -219,7 +220,7 @@ Goods.declareGood({
   rations: 0,
   weight: 1,
   perish: null,
-  keeping: true,
+  keeping: false,
 });
 // The cooking pot as a made good (VB-698's registry): its need one in use and COOKPOT.spare besides; beyond it, where the household's
 // digging ground has clay (as last searched, sim/dig: a ground not yet searched is taken to have it), the pots its spare hours fire, a

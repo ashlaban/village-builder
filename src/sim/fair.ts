@@ -18,7 +18,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Norms from './norms.ts';
 import { DAY, TRAVEL, GATHERING, cal } from './rules.ts';
 import * as Rules from './registry.ts';
-import { on } from './events.ts';
+import { on, emit } from './events.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
 import { log, personEvent, fullName, living, age, unplanned } from './records.ts';
@@ -26,6 +26,7 @@ import { book, remember, balancesOf } from './relations.ts';
 import { herdOf, makeHerd, hasTeam } from './herds.ts';
 import * as Lying from './lying.ts';
 import * as Goods from './goods.ts';
+import * as Targets from './targets.ts';
 import { takeFood, addFood, larderOf } from './larder.ts';
 import * as Stores from './stores.ts';
 import { floorOf } from './hunger.ts';
@@ -182,7 +183,8 @@ function spare(st: State, hh: Household, good: string) {
   if (good === 'hide') return Stores.heldOf(hh, 'hide');
   if (good === 'salt') return Stores.heldOf(hh, 'salt'); // boiled at a spring (VB-700)
   if (good === 'iron') return Stores.heldOf(hh, 'iron'); // smelted from bog ore (VB-701)
-  if (good === 'cookpot') return Stores.heldOf(hh, 'cookpot'); // spare cooking pots (VB-2216): its need keeps a spare back
+  // cooking pots beyond the household's need (VB-2216): one it cooks with, or its spare, is not for the fair
+  if (good === 'cookpot') return Math.max(0, Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good));
   if (Goods.kindIn(good) !== null && Goods.baseOf(good) === 'whetstone') return Stores.heldOf(hh, good); // VB-743
   return Stores.larderFood(hh, good); // a larder food: its lots, or its count (salted butter, salt meat, kept fish: Kim, 14 Dec 2026)
 }
@@ -252,6 +254,14 @@ function loadUp(st: State, d: { pawn: number; household: number | null; until: n
     if (c !== null && c <= FAIR.bring) order.push([c, g]);
   }
   order.sort((a, b) => a[0] - b[0] || FAIR.goods.indexOf(a[1]) - FAIR.goods.indexOf(b[1]));
+  // what others have ordered of its household goes in before all else (sim/asks: makers work to order)
+  const due = new Map<string, number>();
+  for (const [, g] of order) {
+    let n = 0;
+    for (const a of st.asks?.open[g] ?? []) if (a.maker === hh.id) n += a.n;
+    if (n > 0) due.set(g, n);
+  }
+  order.sort((a, b) => (due.has(b[1]) ? 1 : 0) - (due.has(a[1]) ? 1 : 0));
   const lots: Lot[] = [];
   // what it carries: the household's best cart free, an ox cart if its team is (sim/carts), else the back's load
   let w = 0,
@@ -667,6 +677,30 @@ function propose(st: State, fair: FairDay, me: number, other: number) {
     source: 'pawn',
   });
 }
+// The goods handed over to order at the fair (sim/asks): up to n of `good` out of dealer `from`'s load into the custody of pawn `to`, who
+// stands there with it: into the load it carries, else a load of its own, taken home as any dealer's. Returns the units handed.
+function handTo(st: State, from: number, to: number, good: string, n: number) {
+  const l = loadOf(st, from),
+    q = st.pawns[to];
+  if (q.household === null) return 0;
+  const lots = takeOut(l, good, n);
+  if (!q.load) {
+    q.load = { household: q.household, until: l.until, lots: [], cap: TRAVEL.load };
+    fairOf(st).loads.push(to);
+  }
+  let got = 0;
+  for (const x of lots) {
+    q.load.lots.push({ ...x, got: true });
+    got += x.n;
+  }
+  return got;
+}
+declare module './events.ts' {
+  interface EventData {
+    // the dealers who stand with a load at one gathering, each hour of its fair, before they deal
+    fairMeets: { dealers: number[] };
+  }
+}
 // Each hour of a fair's day (FAIR.hours): at each gathering, the dealers present with a load, in seeded order, each in one hour of the
 // day (its place among them by id), propose to every dealer present it holds a goodwill balance with, then to FAIR.others others drawn
 // at random (sim/rng's stream `fair`). The work grows with the dealers present, not with their pairs (rule 2): VB.count.fairWeigh.
@@ -688,6 +722,7 @@ function dealHour(st: State, fr: FairRecord, slot: number, slots: number) {
       const j = Math.floor(rnd(st.rng.fair) * (i + 1));
       [mine[i], mine[j]] = [mine[j], mine[i]];
     }
+    emit(st, 'fairMeets', { dealers: ids });
     const here = new Set(ids);
     for (const me of mine) {
       const m = balancesOf(st, me),
@@ -724,4 +759,4 @@ function fairHour(st: State, c: Cal) {
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['fairSides', 'swapTerms'] as const;
-export { FAIR, fairHour, swapWhy, swapWarning, held, weight, fairSides, swapTerms, X_PAGE as PAGE };
+export { FAIR, fairHour, swapWhy, swapWarning, held, weight, loadOf, handTo, fairSides, swapTerms, X_PAGE as PAGE };
