@@ -124,6 +124,10 @@ const GOOD_PATHS = {
     '<path d="M3 18v-3.5c0-1 .8-1.5 1.5-1.5H8l1.5-5h3l.5 3.5c3 1 6 1.8 7 3.5.5.8.5 1.7.5 2.5zM3 21h18M10 11h2.5"/>',
   horseshoe:
     '<path d="M5 20.5V11a7 7 0 0 1 14 0v9.5h-3.5V11a3.5 3.5 0 0 0-7 0v9.5zM7 13v.5M17 13v.5M7.8 8.3v.5M16.2 8.3v.5"/>',
+  // salmon rapids (world/landmarks): a fish leaping over broken water
+  rapids:
+    '<path d="M4 13c1-6 7-9.5 13-7.5-1 5-6 8-10.5 7.5zM4 13l-1.5-2.5M4 13l-1 3M14 7.5h.01"/>' +
+    '<path d="M2.5 20c2-2 4-2 6 0s4 2 6 0 4-2 6.5 0"/>',
   seal:
     '<path d="M21 17c-2 1.5-5 2-8 2-4 0-7-1-8.5-3C3 14 3 11 5 9.5 6.5 8.3 8.5 8.5 9 10c.5 1.5 1 3 3 4 2.5 1.2 6 1 9 3zM15 18.8l1 2.7M18 18.3l2 2.2"/>' +
     '<path d="M6 11h.01"/>',
@@ -306,6 +310,10 @@ const GOOD_STEN = {
     '<path d="M3 18v-3.5c0-1 .8-1.5 1.5-1.5H8l1.5-5h3l.5 3.5c3 1 6 1.8 7 3.5.5.8.5 1.7.5 2.5zM3 21h18M10 11h2.5"/>',
   horseshoe:
     '<path d="M5 20.5V11a7 7 0 0 1 14 0v9.5h-3.5V11a3.5 3.5 0 0 0-7 0v9.5z"/><path class="c" d="M7 13v.5M17 13v.5M7.8 8.3v.5M16.2 8.3v.5"/>',
+  // salmon rapids (world/landmarks): a fish leaping over broken water
+  rapids:
+    '<path d="M5.5 12.5C6.5 7 12 3.5 18 5.5c-1 5-6 8.5-11 8l-3.5 3 .3-3.5-1.800-2.5z"/><circle class="c" cx="14.5" cy="7.5" r=".6"/>' +
+    '<path class="l" d="M2.5 20c2-2 4-2 6 0s4 2 6 0 4-2 6.5 0"/>',
   seal:
     '<path d="M21 17c-2 1.5-5 2-8 2-4 0-7-1-8.5-3C3 14 3 11 5 9.5 6.5 8.3 8.5 8.5 9 10c.5 1.5 1 3 3 4 2.5 1.2 6 1 9 3z"/>' +
     '<path class="l" d="M15 18.8l1 2.7M18 18.3l2 2.2"/><circle class="c" cx="6" cy="11" r=".5"/>',

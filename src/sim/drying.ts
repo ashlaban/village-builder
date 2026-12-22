@@ -22,7 +22,7 @@ import * as Targets from './targets.ts';
 import * as Pot from './pot.ts';
 import { dailyNeed, floorOf, spareDays } from './hunger.ts';
 import * as Value from './value.ts';
-import { stock } from './fish.ts';
+import { stock, expected } from './fish.ts';
 import { kind, jobs, goals } from './tasks.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
@@ -201,14 +201,11 @@ const catchOf = (st: State, j: Job, frac = 1) => {
   if (j.water === undefined) throw new Error('a fishing job has no water');
   return landCatch(st, j.water, frac) * (j.boat ? BOAT.catch * (j.leaky ? BOAT.leaky : 1) : 1);
 };
-// A fishing trip's worth to its household (sim/value): the catch its water's stock gives now (as catchOf, drawing nothing), in days of
+// A fishing trip's worth to its household (sim/value): the catch its water gives now (as catchOf, drawing nothing), in days of
 // food, over the trip's hours.
 function fishWorth(st: State, j: Job) {
   const hh = st.households[j.farm.household],
-    n =
-      j.water === undefined
-        ? 0
-        : FISH.trip * stock(st, j.water) * (j.boat ? BOAT.catch * (j.leaky ? BOAT.leaky : 1) : 1);
+    n = j.water === undefined ? 0 : expected(st, j.water) * (j.boat ? BOAT.catch * (j.leaky ? BOAT.leaky : 1) : 1);
   return Value.worth(Value.foodDays(st, hh, n), KINDS.fish.hours);
 }
 // ---- drying ----

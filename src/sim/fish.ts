@@ -1,9 +1,9 @@
 // @sys sim/fish [kernel]: fish in rivers, lakes and the sea (VB-117): each river and small lake tile's stock, lowered by a catch and recovering in
 import type { State, World } from '../types.ts';
 import * as VB from '../vb.ts';
-import { FISH, DAY } from './rules.ts';
+import { FISH, DAY, cal } from './rules.ts';
 import { reachTiles } from './walking.ts';
-import { fishBonus } from '../world/landmarks.ts';
+import { fishBonus, salmonRun } from '../world/landmarks.ts';
 // closed form, and a house's fishing ground: the nearest bank within reach whose water holds fish
 
 // Fresh stocks for a world: every water full; the settlement generator calls it, and a load of a save made before fishing.
@@ -48,27 +48,32 @@ function stock(st: State, i: number) {
   const w = st.w;
   return runsDown(w, i) ? Math.min(1, w.fish[i] + FISH.recover * (today(st) - w.fishDay[i])) : 1;
 }
-// A trip's catch at water tile i, in rations: FISH.trip times its stock, more by a seal skerry (world/landmarks BONUS.fish); the stock
+// What a trip to water tile i brings home now, in rations: FISH.trip times its stock, more by a seal skerry or, while the salmon run, by
+// salmon rapids (world/landmarks fishBonus).
+const expected = (st: State, i: number) => FISH.trip * stock(st, i) * fishBonus(st.w, i, salmonRun(cal(st.t)));
+// A trip's catch at water tile i, in rations (expected), or the share `frac` of it for a trip cut short; the stock
 // falls by FISH.take (not the sea's nor a large lake's).
 function landCatch(st: State, i: number, frac = 1) {
   const w = st.w,
-    s = stock(st, i);
+    s = stock(st, i),
+    n = expected(st, i) * frac;
   if (runsDown(w, i)) {
     w.fish[i] = Math.max(0, s - FISH.take * frac);
     w.fishDay[i] = today(st);
   }
-  return FISH.trip * s * frac * fishBonus(w, i);
+  return n;
 }
 VB.counter(
   'fishGround',
   'Tiles within reach of a house searched for its fishing ground, when its fishing is asked for (sim/fish; VB-117)',
 );
 // The fishing ground of a house: within FISH.reach walking steps, the nearest bank (walkable land, not a river, next to water) whose
-// richest neighbouring water holds at least FISH.least and lies by a seal skerry (world/landmarks BONUS.fish), else the nearest bank whose
+// richest neighbouring water holds at least FISH.least and gives more by a landmark (world/landmarks fishBonus), else the nearest bank whose
 // water holds that much; ties by the search's order. {shore, water}, or null.
 function ground(st: State, house: number) {
   const w = st.w,
     tiles = reachTiles(w, house, FISH.reach);
+  const run = salmonRun(cal(st.t));
   let first = null;
   for (let n = 0; n < tiles.length; n++) {
     const t = tiles[n];
@@ -76,20 +81,22 @@ function ground(st: State, house: number) {
     // a bank is land: the reach may take in water a walker crosses (a frozen lake: founders seed 42, year 21, a "bank" on the lake)
     if (w.river[t] || w.water[t]) continue;
     let best = -1,
-      top = FISH.least;
+      top = 0;
     for (let k = 0; k < 6; k++) {
       const j = w.nb[t * 6 + k];
       if (!isWater(w, j)) continue;
       const s = stock(st, j);
-      if (s >= top && (best < 0 || s > top)) {
+      if (s < FISH.least) continue;
+      const much = s * fishBonus(w, j, run);
+      if (much > top) {
         best = j;
-        top = s;
+        top = much;
       }
     }
     if (best < 0) continue;
-    if (fishBonus(w, best) > 1) return { shore: t, water: best };
+    if (fishBonus(w, best, run) > 1) return { shore: t, water: best };
     if (!first) first = { shore: t, water: best };
   }
   return first;
 }
-export { initFish, lakeSizes, isWater, runsDown, stock, landCatch, ground };
+export { initFish, lakeSizes, isWater, runsDown, stock, expected, landCatch, ground };

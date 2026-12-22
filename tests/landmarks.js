@@ -107,7 +107,7 @@ check(!L.lastingCairn(w, oak), 'a cairn by the oak lasts');
     const sea = m.nb.slice(i * 6, i * 6 + 6).filter((j) => j >= 0 && m.water[j]);
     check(!m.water[i] && sea.length >= 3, `the skerry at ${i} lies out in the sea`);
     check(
-      sea.every((j) => L.fishBonus(m, j) === L.BONUS.fish),
+      sea.every((j) => L.fishBonus(m, j, false) === L.BONUS.fish),
       'fishing by the skerry',
     );
   }
@@ -125,12 +125,12 @@ check(!L.lastingCairn(w, oak), 'a cairn by the oak lasts');
     check(m.landDist[i] === 0 && m.landDist[sea] === 1 && m.ocean[sea] === 1, 'the sea lies round it');
     const coast = m.water.findIndex(
       (x, j) =>
-        !x && !isle.includes(j) && m.nb.slice(j * 6, j * 6 + 6).some((k) => L.fishBonus(m, k) > 1 && m.water[k]),
+        !x && !isle.includes(j) && m.nb.slice(j * 6, j * 6 + 6).some((k) => L.fishBonus(m, k, false) > 1 && m.water[k]),
     );
     check(coast >= 0, 'a bank in the fishing ring of the raised skerry');
   }
   const far = m.water.findIndex((x, i) => x && !L.near(m, i, L.LANDMARK.SEAL, L.BONUS.fishRing));
-  check(L.fishBonus(m, far) === 1, 'fishing away from the skerry');
+  check(L.fishBonus(m, far, true) === 1, 'fishing away from the skerry');
   // a never-freezing spring (one): in a deep valley, its ring at a January mean of BONUS.springJan or more, no snow there, and more
   // growing degree-days than the tiles beyond; the spring's own tile never a field
   const springs = L.landmarks(m).filter((i) => m.landmark[i] === L.LANDMARK.SPRING),
@@ -144,6 +144,50 @@ check(!L.lastingCairn(w, oak), 'a cairn by the oak lasts');
       check(C.normalDates(m, j).frost === null, `snow lies by the spring at ${j}`);
     }
   }
+}
+// salmon rapids (one): on a river that drops PLACING.steep or more, with no fall between them and the sea; while the salmon run the river
+// there gives BONUS.salmon, a house in reach fishes there first, and the rest of the year they are a river like another
+{
+  const it = VB.gen.generate(6, { cols: 120, rows: 85 });
+  let r;
+  while (!(r = it.next()).done);
+  const m = r.value,
+    Rv = VB['world/rivers'],
+    Fi = VB['sim/fish'],
+    DAY = VB['sim/rules'].DAY,
+    rapids = L.landmarks(m).filter((i) => m.landmark[i] === L.LANDMARK.RAPIDS),
+    at = rapids[0];
+  check(rapids.length === 1, `salmon rapids: ${rapids.length}`);
+  check(m.river[at] >= Rv.KIND.brook && Rv.dropOf(m, at) >= P.steep, 'the rapids stand on a steep river');
+  let j = at;
+  for (; !m.ocean[j]; j = m.riverTo[j]) check(Rv.whiteOf(m, j) !== 2, `a fall at ${j} below the rapids`);
+  check(L.fishBonus(m, at, true) === L.BONUS.salmon && L.fishBonus(m, at, false) === 1, 'more only while they run');
+  const run = L.BONUS.run,
+    days = [run.from - 1, run.from, run.to, run.to + 1].map((sday) => L.salmonRun({ season: run.season, sday }));
+  check(days.join() === 'false,true,true,false', `the run's days: ${days}`);
+  const st = VB.sim.seed(m, 6, 'populous'),
+    from = (day) => {
+      st.t = day * DAY + 8;
+      return st.farmsteads.filter((f) => {
+        const g = f.household !== null && Fi.ground(st, f.house);
+        return g && L.near(m, g.water, L.LANDMARK.RAPIDS, L.BONUS.salmonRing);
+      }).length;
+    },
+    summer = run.season * VB['sim/rules'].SEASON_DAYS;
+  check(from(summer + run.from) > from(summer), 'farms in reach fish the rapids while the salmon run');
+  st.t = (summer + run.from) * DAY + 8;
+  const n = Fi.expected(st, at);
+  check(n === VB['sim/rules'].FISH.trip * L.BONUS.salmon && Fi.landCatch(st, at) === n, `a trip brings ${n}`);
+  check(Fi.stock(st, at) < 1, 'and the stock runs down');
+  const says = L.effects(m, at).map((e) => `${e.name} ${e.much}`);
+  check(says.includes('Salmon ×3') && says.includes('Salmon run Summer II'), `the rapids tell: ${says}`);
+  // by hand: on a river, not on dry land nor a brook
+  const dry = m.water.findIndex((x, i) => !x && !m.river[i]),
+    brook = m.river.findIndex((x) => x > 0 && x < Rv.KIND.brook),
+    river = m.river.findIndex((x, i) => x >= Rv.KIND.brook && !m.landmark[i]);
+  check(!L.setLandmark(m, dry, L.LANDMARK.RAPIDS), 'rapids on dry land');
+  check(!L.setLandmark(m, brook, L.LANDMARK.RAPIDS), 'rapids on a brook');
+  check(L.setLandmark(m, river, L.LANDMARK.RAPIDS), 'rapids on a river');
 }
 // a spring and an oak painted by hand keep what they do through a save, and one taken away gets it back when the land is put back (undo)
 {

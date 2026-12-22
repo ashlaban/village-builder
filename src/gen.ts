@@ -696,7 +696,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
   const stones = layStones({ N, nb, biome, hx, hy }, macro, csample, seed);
   const rivers = M_gen_rivers.lay({ N, nb, he, water, ocean, soil, R, COLS, ROWS, AP, CW, STEP, drain }, seed);
   const grown = { ...rivers, ...normal, biome, soil, veg, trees, treesMax, landDist, rain: climate.rain, offLimits },
-    grid = { elev, STEP, CW, CH, hx, hy, R },
+    grid = { elev, STEP, CW, CH, hx, hy, R, level },
     landmark = M_gen_landmarks.lay({ ...grown, ...grid, N, COLS, nb, water, ocean, hm, hp, he, metres, seed }); // may raise an islet
 
   // ---- regions: hexagonal patches of radius RR (3RR(RR+1)+1 tiles) that tile the plane exactly ----
