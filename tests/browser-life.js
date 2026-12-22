@@ -1,6 +1,6 @@
 // @suite extended
 // The line's life events (page/ui2life; Kim, 5 Dec 2026): a death in the played household pauses the game with a card over the map and
-// shows an info alert in the top bar; OK closes the card and the game goes on at the speed it had; a kind turned off (the bell on a card, and in the chronicle) shows no
+// shows an info alert in the top bar; OK closes the card and the game goes on at the speed it had; a kind turned off (the bell on a card, and in the pawn's panel) shows no
 // card and does not pause, and its alert stays; the played pawn's own death shows its card and the succession's, stacked, and pauses;
 // the badge stays until dismissed (Kim, 6 Dec), and a tap on it opens its card again (Kim, 7 Dec); a quarrel is a badge alone and a
 // match offered a card that pauses (Kim, 7 Dec).
@@ -98,7 +98,7 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     // under it stays as it was, and the choice is kept
     await unfold();
     await page.locator('#u2Acol [data-life-badge]').first().click();
-    await page.locator('#u2Life [data-life-set]').click();
+    await page.locator('#u2Life [data-hud="lifeset"]').click();
     const box = page.locator('#u2LifeSet [data-life-kind="death"]'),
       keptOff = () => page.evaluate(() => localStorage.getItem('vb.lifeOff'));
     assert.ok(await box.isChecked(), 'deaths are on at first');
@@ -129,16 +129,15 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     const name2 = await page.evaluate((id) => __lifeTest.st.pawns[id].given, dead2);
     assert.ok(!off.shown && off.speed === 2, 'a kind turned off shows no card and does not pause');
     assert.ok(off.alert.includes(`${name2} has died`), `its alert stays: ${off.alert}`);
-    // on again, by the bell of the chronicle in the pawn's Dynasty tab, always at hand
+    // on again, by the bell at the top right of the pawn's panel, always at hand
     await page.locator('#u2Face').click();
-    await page.locator('#u2Facep [aria-label="Dynasty"]').click();
-    await page.locator('#u2Facep [data-life-set]').click();
-    await shot('life-set-dynasty');
+    await page.locator('#u2Facep header [data-hud="lifeset"]').click();
+    await shot('life-set-pawn');
     await box.click();
     assert.strictEqual(await keptOff(), '[]', 'on again');
     await page.keyboard.press('Escape');
     assert.ok(await page.locator('#u2LifeSet').evaluate((e) => e.hidden), 'Esc closes the panel');
-    assert.ok(await page.locator('#u2Facep').isVisible(), 'back to the Dynasty tab');
+    assert.ok(await page.locator('#u2Facep').isVisible(), 'back to the panel of the pawn');
     await page.locator('#u2Facep .u2-fpt').click();
     // the groups added on 7 Dec (Kim): a quarrel of the played pawn is a badge alone; a match offered to it pauses with a card
     const other = await page.evaluate(() => {

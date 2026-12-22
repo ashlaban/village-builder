@@ -178,20 +178,15 @@ function chronicleLadder(id) {
     .join('');
   return (
     `<div class="u2-chron" data-chron-of="${id}"><div class="u2-chtop">${CHRON_BOOK}` +
-    `<b>${esc(home ? home.name : Sim.fullName(st.pawns[id]))}</b>${lifeSetButton('u2-chset')}</div>` +
+    `<b>${esc(home ? home.name : Sim.fullName(st.pawns[id]))}</b></div>` +
     `<ol class="u2-chladder">${rows}</ol></div>`
   );
 }
-// A tap: the bell opens the panel of which events are told (page/ui2life), a rung unfolds (another folds), an event shows its
-// remembered wording (a second tap hides it).
+// A tap: a rung unfolds (another folds), an event shows its remembered wording (a second tap hides it).
 function chronTap(e) {
   const t = e.target instanceof Element ? e.target : null,
     rung = t && t.closest('[data-chron-rung]'),
     entry = t && t.closest('[data-chron-entry]');
-  if (t && t.closest('[data-life-set]')) {
-    lifeSetOpen();
-    return true;
-  }
   if (entry instanceof HTMLElement) {
     chron.entry = chron.entry === entry.dataset.chronEntry ? '' : entry.dataset.chronEntry || '';
     return true;

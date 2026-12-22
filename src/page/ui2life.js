@@ -484,7 +484,7 @@ function lifeDraw() {
         lifeClose(o.view === undefined);
       } else if (t && t.closest('[data-life-chron]'))
         chronOpen(); // the card stays under it
-      else if (t && t.closest('[data-life-set]'))
+      else if (t && t.closest('[data-hud="lifeset"]'))
         lifeSetOpen(); // and here
       else if (t && t.closest('[data-life-ok]')) lifeClose(life.open === null || life.open.view === undefined);
     });
@@ -580,8 +580,8 @@ function lifeAge(ms) {
   }
 }
 // ---- which events are told: a switch a kind (Kim: every kind can be turned off), in the game (Kim, 22 Dec 2026) ----
-// A bell on every life card and in the chronicle's head (page/ui2chron: the pawn's Dynasty tab holds it, so it is always at hand) opens the
-// panel over the map. The choice is the page's, kept in this browser, never in st or a save; it holds from the next event on, and for
+// A bell on every life card and at the top right of the pawn's panel (page/ui2pawn; Kim, 22 Dec), so always at hand, opens the panel over
+// the map. The choice is the page's, kept in this browser, never in st or a save; it holds from the next event on, and for
 // the cards that still wait their turn.
 const LIFE_BELL = svgIcon(
   24,
@@ -590,7 +590,7 @@ const LIFE_BELL = svgIcon(
   ICON_STROKE,
 );
 const lifeSetButton = (cls) =>
-  `<button type="button" class="${cls}" data-life-set aria-label="Which events to show" title="Which events to show">${LIFE_BELL}</button>`;
+  `<button type="button" class="${cls}" data-hud="lifeset" aria-label="Which events to show" title="Which events to show">${LIFE_BELL}</button>`;
 function lifeSetOpen() {
   let el = $('u2LifeSet');
   if (!el) {

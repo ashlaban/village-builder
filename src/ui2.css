@@ -3298,7 +3298,7 @@ p.u2-pinfo {
 }
 .u2-facep header {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto 1fr auto;
   gap: 10px;
   align-items: center;
 }
@@ -5129,16 +5129,15 @@ p.u2-pinfo {
   width: 22px;
   height: 22px;
 }
-/* the bell to which events are told: at the card's other corner, and at the right of the chronicle's head */
+/* the bell to which events are told: at the card's other corner, and at the top right of the pawn's panel */
 .u2-lifebook.u2-lifeset {
   left: auto;
   right: 8px;
 }
-.u2-chset {
-  flex: 0 0 auto;
+.u2 .u2-fbell {
+  align-self: start;
   width: 40px;
   height: 40px;
-  margin: -6px 0 -6px auto;
   padding: 0;
   display: grid;
   place-items: center;
@@ -5147,8 +5146,9 @@ p.u2-pinfo {
   border-radius: 10px;
   color: #1f2a26;
 }
-.u2-chpanel .u2-chset {
-  margin-right: 32px;
+.u2 .u2-fbell svg {
+  width: 22px;
+  height: 22px;
 }
 /* which life events are told: a row a kind, over the card or the chronicle it was opened from (page/ui2life) */
 #u2LifeSet {
