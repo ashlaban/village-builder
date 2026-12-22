@@ -138,7 +138,7 @@ function alertsNow(hh, f) {
   return A;
 }
 // What the column shows: the alerts, an event alert while its time lasts and it is not dismissed, a dismissable condition while it is
-// not dismissed, and the life events' badges (page/ui2life), every one an entry alike (Kim, 6 Dec: one stack).
+// not dismissed, and the life events under one book (page/ui2life), every one an entry alike (Kim, 6 Dec: one stack).
 function alertsShown(hh, f) {
   return alertsNow(hh, f)
     .filter((a) =>
@@ -201,11 +201,10 @@ function alertColumn(list, room) {
         const open = ui.yinfo === `alert-${a.k}`,
           // a later entry is drawn over the one above it: the foot's in front (problems over the rest, Kim)
           css = i < all.length - 1 && step < ALERT_STEP ? ` style="margin-bottom:${step - ALERT_STEP}px"` : '';
-        if (a.life) return `<div class="u2-acell"${css}>${lifeBadgeHTML(a)}</div>`; // its card opens on a tap (page/ui2life)
         return (
           `<div class="u2-acell${open ? ' open' : ''}"${css}><button type="button" class="u2-yalert a${a.level}" data-hud="pinfo" ` +
           `data-slot="yinfo" data-k="alert-${a.k}" aria-pressed="${open}" aria-label="${esc(`${cap(ALERT_LEVEL[a.level])}: ${a.line}`)}" ` +
-          `title="${esc(a.line)}">${a.icon}${a.n ? `<b>${esc(a.n)}</b>` : ''}</button>${open ? alertPanel(a) : ''}</div>`
+          `title="${esc(a.line)}">${a.icon}${a.n ? `<b>${esc(a.n)}</b>` : ''}</button>${open ? (a.life ? lifePanel(a) : alertPanel(a)) : ''}</div>`
         );
       })
       .join('')

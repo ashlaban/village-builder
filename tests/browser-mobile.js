@@ -15,7 +15,9 @@ const rawHTML = builtPage().replace(
   'let st = null,\n  speed = 1,\n  selPawn = -1;',
   'let st = null,\n  speed = 1,\n  selPawn = -1; window.__mobile = { get st() { return st; }, get speed() { return speed; }, ' +
     'get cam() { return { ...cam }; }, ' +
-    'play: (id) => playAs(id), later: (d) => { Sim.advance(st, d * Sim.DAY); }, ' +
+    'play: (id) => playAs(id), lines: () => { drawLens(); return lens.getLocalBounds().width > 0; }, ' +
+    'houseRow: () => { const h = playedHouse().f.house; return [...u2Anchor].filter(([k, a]) => a.tile === h && !a.anchor).map(([k, a]) => [k, a.off]); }, ' +
+    'later: (d) => { Sim.advance(st, d * Sim.DAY); }, ' +
     'faceNow: () => faceOf(st.player.pawn) === document.querySelector("#u2Face img").src, ' +
     'village() { app.ticker.maxFPS = 12; stopIntro(); const i = st.villages[0].center; cam.x = w.hx[i]; cam.y = w.hy[i]; cam.z = zt = 0.8; vel.x = vel.y = 0; } };',
 );
@@ -211,6 +213,19 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     await page.click('#u2Cal');
     assert(!(await page.locator('#u2Dbg').isVisible()), 'the debug corner steps aside for the year');
     await page.click('#u2Cal');
+    // a quiet map (Kim, 22 Dec 2026): the farm's marks in one row under its house, and the lines to the people the pawn knows only while
+    // its panel is open on its relations
+    const row = await page.evaluate(() => window.__mobile.houseRow());
+    assert(
+      row.some(([k]) => k === 'house') && row.every(([k, off]) => k === 'house' || (off && off[1] === 27)),
+      `the marks at the house in a row: ${JSON.stringify(row)}`,
+    );
+    assert(!(await page.evaluate(() => window.__mobile.lines())), 'no lines between people on the plain map');
+    await page.click('#u2Face');
+    await page.click('.u2-ftab[data-k="rel"]');
+    await page.waitForFunction(() => window.__mobile.lines(), null, { timeout: 10000 });
+    await page.click('#u2Facep .u2-fpt');
+    await page.waitForFunction(() => !window.__mobile.lines(), null, { timeout: 10000 });
     // the portrait's corner is the pawn's picture of today: it takes the winter hood off with the season
     await page.evaluate(() => window.__mobile.later(31));
     await page.waitForFunction(() => window.__mobile.faceNow(), null, { timeout: 10000 });
