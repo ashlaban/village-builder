@@ -38,6 +38,7 @@ declare module '../types.ts' {
     toolGrade?: number;
     forged?: number;
     toolHours?: [number, number, number];
+    smithyWant?: string;
   }
   interface Job {
     client?: number;
@@ -213,18 +214,10 @@ function forgeCost(st: State, f: Farmstead, g: Farmstead, walk: number) {
 // walk over land of its house, the one whose mending costs it least by the smith's work, the price and the walk (forgeCost; VB-2220:
 // chosen by value, not as the nearest), the nearest of equals; null for none (it patches at its own hearth). Kept for the game day: read
 // at a mending and each morning's posting (sim/facilityrecords: the farms walked here are the island's few smithies).
-// The key the day's choices are kept by: the game day and the facilities raised so far (a smithy built mid-day is seen at once).
-// @reads st.facilities: its length only
-const dayKey = (st: State) => Math.floor(st.t / DAY) * 4096 + (st.facilities ? st.facilities.length : 0);
-const chosen = { t: -1, st: null as State | null, by: new Map<number, Farmstead | null>() };
 function forgeOf(st: State, hh: Household): Farmstead | null {
   if (hh.dissolved || hh.farmstead === null) return null;
   const f = st.farmsteads[hh.farmstead];
   if (Records.standing(st, f, 'smithy')) return f;
-  const day = dayKey(st);
-  if (chosen.st !== st || chosen.t !== day) ((chosen.st = st), (chosen.t = day), chosen.by.clear());
-  const known = chosen.by.get(hh.id);
-  if (known !== undefined) return known;
   let best: Farmstead | null = null,
     bestC = Infinity,
     bestW = Infinity;
@@ -238,7 +231,6 @@ function forgeOf(st: State, hh: Household): Farmstead | null {
     if (c < bestC - 1e-9 || (c < bestC + 1e-9 && w < bestW))
       ((best = c < Infinity ? g : best), (bestC = c), (bestW = w));
   }
-  chosen.by.set(hh.id, best);
   return best;
 }
 // The households whose tools the smith's household hh works at the smithy of its farm f: those within SMITHY.reach whose forge it is
@@ -274,17 +266,11 @@ function smithyWhy(st: State, hh: Household, f: Farmstead) {
 }
 // The hours a year the smith's household of farm f works for others: the mending its clients' year of wear takes (yearBlooms, a mending
 // of TOOLS.mendHours a TOOLS.mendIron of iron). Kept for the game day with forgeOf's choices.
-const booked = { t: -1, st: null as State | null, by: new Map<number, number>() };
 function forgeHours(st: State, f: Farmstead) {
-  const day = dayKey(st);
-  if (booked.st !== st || booked.t !== day) ((booked.st = st), (booked.t = day), booked.by.clear());
-  const known = booked.by.get(f.id);
-  if (known !== undefined) return known;
   let h = 0;
   if (f.household !== null)
     for (const o of clientsOf(st, st.households[f.household], f))
       h += (yearBlooms(st, o) / TOOLS.mendIron) * TOOLS.mendHours;
-  booked.by.set(f.id, h);
   return h;
 }
 // What a year of mending costs household hh at forge g, in rations: its year's mendings at forgeCost; against its own smithy's year,
@@ -322,17 +308,11 @@ function firstSmith(st: State, hh: Household, f: Farmstead) {
 }
 // Why the head of household hh wants a smithy on its farm, or null (VB-2220): the head of its own farm with none standing or under way,
 // and its own tools (iron pays it) with no forge in reach (its smith the first of its neighbours', firstSmith), its forge full
-// (forgeHours beyond SMITHY.full) or dearer a year than a smithy of its own; or a reason another module registered (wantSmithy). Kept
-// for the game day.
-const wanted = { t: -1, st: null as State | null, by: new Map<number, string | null>() };
-function smithyWanted(st: State, hh: Household): string | null {
+// (forgeHours beyond SMITHY.full) or dearer a year than a smithy of its own; or a reason another module registered (wantSmithy).
+function smithyWantedNow(st: State, hh: Household): string | null {
   if (hh.dissolved || hh.farmstead === null || hh.holder === null) return null;
   const f = st.farmsteads[hh.farmstead];
   if (f.household !== hh.id || Records.standing(st, f, 'smithy') || Projects.underWay(st, hh.id, 'smithy')) return null;
-  const day = dayKey(st);
-  if (wanted.st !== st || wanted.t !== day) ((wanted.st = st), (wanted.t = day), wanted.by.clear());
-  const known = wanted.by.get(hh.id);
-  if (known !== undefined) return known;
   let why: string | null = null;
   if (ironPays(st, hh)) {
     const g = forgeOf(st, hh);
@@ -342,8 +322,14 @@ function smithyWanted(st: State, hh: Household): string | null {
       why = `the smith at ${g.name} is too dear`;
   }
   if (!why && WANTS.some((fn) => fn(st, hh, f))) why = 'others want what a smith makes';
-  wanted.by.set(hh.id, why);
   return why;
+}
+// @state household.smithyWant: why its head wants a smithy (smithyWantedNow), as reckoned at its planning day's review (stage 41), or
+//   absent for none; written only here
+// @notstock household.smithyWant: a reason's words, no quantity
+// Why the head of household hh wants a smithy, as it reckoned at its last planning day (read by the iron's need, sim/copper, the page).
+function smithyWanted(st: State, hh: Household): string | null {
+  return hh.smithyWant ?? null;
 }
 declareMaking('smithy', {
   small: true,
@@ -351,8 +337,8 @@ declareMaking('smithy', {
   begin: (st: State, hh: Household, f: Farmstead) => Records.stepsOn(st, 'smithy', f),
   made: (st: State, hh: Household, f: Farmstead, plan) => Records.foundOn(st, 'smithy', f, plan),
 });
-// The household's planning day: a head that wants a smithy (smithyWanted) and has the means free (smithyWhy) begins one (any head with
-// the means: Kim, 21 Dec 2026).
+// The household's planning day: its head reckons whether it wants a smithy (smithyWantedNow, kept as household.smithyWant), and with the
+// means free (smithyWhy) begins one (any head with the means: Kim, 21 Dec 2026).
 VB.reviewStage({
   at: 41,
   owner: 'sim/ironwork',
@@ -361,9 +347,12 @@ VB.reviewStage({
   run: (st: State, d) => {
     if (d.plan.holder.type !== 'household') return;
     const hh = st.households[d.plan.holder.id];
-    if (hh.dissolved || hh.farmstead === null || hh.holder === null || ironOf(hh) < SMITHY.iron) return;
-    const f = st.farmsteads[hh.farmstead];
-    if (!smithyWanted(st, hh) || !Projects.mayBegin(st, hh, 'smithy') || smithyWhy(st, hh, f)) return;
+    if (hh.dissolved || hh.farmstead === null || hh.holder === null) return;
+    const f = st.farmsteads[hh.farmstead],
+      why = smithyWantedNow(st, hh);
+    if (why) hh.smithyWant = why;
+    else delete hh.smithyWant;
+    if (!why || ironOf(hh) < SMITHY.iron || !Projects.mayBegin(st, hh, 'smithy') || smithyWhy(st, hh, f)) return;
     issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'smithy' }, source: 'pawn' });
   },
 });
@@ -830,6 +819,7 @@ export {
   clientOf,
   smithyWhy,
   smithyWanted,
+  smithyWantedNow,
   wantSmithy,
   forgeHours,
   POLES,

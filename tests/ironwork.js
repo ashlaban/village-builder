@@ -448,14 +448,14 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
     st.t += Sim.DAY;
     const full = SMITHY.full;
     check(
-      !/full/.test(I.smithyWanted(st, b) || ''),
-      `a forge with room: no second smithy wanted (${I.smithyWanted(st, b)})`,
+      !/full/.test(I.smithyWantedNow(st, b) || ''),
+      `a forge with room: no second smithy wanted (${I.smithyWantedNow(st, b)})`,
     );
     SMITHY.full = -1;
     st.t += Sim.DAY;
     check(
-      /full/.test(I.smithyWanted(st, b) || ''),
-      `the forge full: a second smithy wanted (${I.smithyWanted(st, b)})`,
+      /full/.test(I.smithyWantedNow(st, b) || ''),
+      `the forge full: a second smithy wanted (${I.smithyWantedNow(st, b)})`,
     );
     SMITHY.full = full;
     // chosen by value (VB-2220): a second forge within reach whose smith is a master wins over a novice's, the walk alike or not
