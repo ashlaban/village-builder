@@ -176,7 +176,7 @@ const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }
   warmth: Object.freeze({ tier: 0, stores: Object.freeze(['wood', 'peat']) }),
   fodder: Object.freeze({ tier: 0, stores: Object.freeze(['hay']) }),
   sowing: Object.freeze({ tier: 0, stores: Object.freeze(['seed']) }),
-  clothes: Object.freeze({ tier: 0, stores: Object.freeze(['yarn']) }),
+  clothes: Object.freeze({ tier: 0, stores: Object.freeze(['yarn', 'wool']) }),
   tools: Object.freeze({
     tier: 0,
     stores: Object.freeze(['quern', 'whetstone', 'grindstone', 'metal/iron', 'ore/bog', 'ore/iron', 'clay', 'tar']),
