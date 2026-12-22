@@ -271,8 +271,9 @@ function betrothKids(st, hh) {
     if (q.alive && !q.retired && q.age >= 14 && q.age < 60) hands++;
   }
   hh.workHours = [c.year * 4 + c.season, 0, hands * (WORK[1] - WORK[0]) * SEASON_DAYS * 0.8]; // lint-allow: owner busy four fifths
-  // grain only a little beyond the floor and the means to marry: food to spare, but not a season of hands' wages
-  const keep = VB['sim/hunger'].floorOf(st, hh) + 1.5 * VB['sim/fieldplans'].yearlyRations(st, hh) + 20;
+  // grain only a little beyond the floor and what a head keeps before it hires: not a season of hands' wages
+  const keep =
+    VB['sim/hunger'].floorOf(st, hh) + VB['sim/hands'].HIRE.means * VB['sim/fieldplans'].yearlyRations(st, hh) + 20;
   Stores.take(st, hh, 'grain', Stores.grainOf(hh) - keep, 'spoilage');
   assert.strictEqual(VB['sim/hands'].canHire(st, hh), false);
   P.reviewed(st, plan, c);

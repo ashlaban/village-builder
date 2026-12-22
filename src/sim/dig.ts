@@ -43,8 +43,9 @@ export interface DigAt {
 // Proposed (VB-359, 11 Nov), until slice 6's plan gives the goods a use: hours a load; reach, walking steps from the house; stock,
 // the loads of each good a household keeps (the default of its head's target, VB-698); regrow, the loads a worked bog iron tile regains
 // a year, up to its first amount; urgency, the job's weight in a bid (MATCH.urgency's scale): the house's upkeep's, so that it is
-// done in the household's slack; blooms, the most blooms' ore a household keeps for its iron target (22 Dec 2026, Proposed).
-const DIG = { hours: 3, reach: 12, stock: 4, regrow: 1, urgency: 0.5, blooms: 3 };
+// done in the household's slack; blooms, the most blooms' ore a household keeps for its iron target (22 Dec 2026, Proposed); bare, the
+// weight of the first load of clay of a household with no pot to cook in (VB-2227).
+const DIG = { hours: 3, reach: 12, stock: 4, regrow: 1, urgency: 0.5, blooms: 3, bare: 2 };
 // @tunable MINE: rock ore dug from a found vein by fire-setting (VB-736; Proposed, the plan of VB-702): a load takes `hours` and `wood`
 // units of firewood from the household's pile (the pile's unit, a third of a back load, as a firing of pots takes one) at the surface,
 // `deepHours` and `deepWood` once the tile holds less than `deep` of what it began with (the pit goes down).
@@ -317,6 +318,9 @@ const diggingGoal: GoalKind = {
   ask: (st: State, hid: number, task) => !!task && !st.jobs.has(digKey(hid, task.site)),
 };
 goals('sim/dig', { digging: [diggingGoal, 2095] });
+// Whether household hh has no pot to cook in and no clay to fire one (VB-2227)
+const bare = (st: State, hh: Household) =>
+  Stores.heldOf(hh, 'clay') < 1 && Targets.MADE.get('cookpot').held(st, hh) < 1;
 // The job kind (sim/kinds registers it as KINDS.dig; its fields are described there): a load a trip, carried home, in the slack.
 const KIND = {
   verb: 'Digging',
@@ -334,6 +338,7 @@ const KIND = {
   spot: onTile('pit'),
   // peat weighs the pile's shortfall of its goal, as the firewood does, but never less than the upkeep's
   urgency: (st: State, j: Job) => {
+    if (j.good === 'clay') return bare(st, st.households[j.farm.household]) ? DIG.bare : DIG.urgency;
     if (j.good !== 'peat') return DIG.urgency;
     const hh = st.households[j.farm.household],
       goal = targetOf(st.plans.households.get(hh.id), 'wood').seasons[1],

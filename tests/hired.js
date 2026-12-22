@@ -132,13 +132,19 @@ const make = () => {
   const plan = Projects.ownOf(st, B.id),
     step = plan.steps[plan.open];
   st.handsToday = undefined;
-  Builders.hire(st, B); // grain at a year's need: nothing to spare beyond the means
-  assert.ok(!st.handsToday || !Object.values(st.handsToday.by).some((e) => e[5]), 'no surplus, no hire');
   Stores.put(st, B, Stores.grainGood('barley'), 3000, 'harvest');
   Builders.hire(st, B);
   assert.ok(!st.handsToday || !Object.values(st.handsToday.by).some((e) => e[5]), 'nothing to do yet, no hire');
   const pj = Jobs.post(st, `${step.kind}:test`, step.kind, { type: 'household', id: B.id }, step.place, {});
+  // a season of grain beyond the floor is what a head keeps before it hires (Kim, 22 Dec 2026)
+  const hires = () => !!st.handsToday && Object.values(st.handsToday.by).some((e) => e[5]),
+    keeps = floorOf(st, B) + VB['sim/fieldplans'].yearlyRations(st, B) / 4;
+  Stores.take(st, B, 'grain', Stores.grainOf(B) - keeps, 'spoilage');
   Builders.hire(st, B);
+  assert.ok(!hires(), 'no hire from the season it keeps');
+  Stores.put(st, B, Stores.grainGood('barley'), 40, 'harvest');
+  Builders.hire(st, B);
+  assert.ok(hires(), 'a few days of wages beyond it, and it hires');
   const hired = Object.entries(st.handsToday.by).filter(([, e]) => e[5]);
   assert.ok(hired.length >= 1 && hired.length <= Hands.HIRE.most, `hired for the project ${hired.length}`);
   const id = +hired[0][0];

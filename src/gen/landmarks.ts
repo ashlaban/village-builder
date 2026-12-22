@@ -8,6 +8,7 @@ import { COVER } from './biomes.ts';
 import { rewood } from './cover.ts';
 import { LANDMARK, springWarmth } from '../world/landmarks.ts';
 import { mulberry32 as rng } from './noise.ts';
+import * as Skerry from './skerry.ts';
 
 // @tunable PLACING: how many and how far apart (Kim, 19 Dec 2026: only a few to an archipelago; Proposed numbers): of each kind one
 // for every `per` land tiles, at least `least` and at most `most` (seal skerries at most `seals`: Kim 20 Dec, a few); no two landmarks
@@ -16,7 +17,8 @@ import { mulberry32 as rng } from './noise.ts';
 // farmer could break. home, by kind: a boulder, a skerry and a spring
 // are drawn to country where farms will lie, near enough to matter (Kim, 21 Dec 2026): their weight is times (`far` + the share of open
 // till within `reach` steps, as far as each kind's bonus is walked to) to the power `pull`, a boulder's the weakest, since it is the
-// easiest to be near; `far` leaves them a place where no such country lies. Proposed.
+// easiest to be near; `far` leaves them a place where no such country lies. The first seal skerry is raised (gen/skerry; Kim, 22 Dec 2026)
+// off a coast of such country, its share to the power `raised`; the others are the sea's own islets. Proposed.
 const PLACING = {
   per: 1500,
   least: 1,
@@ -28,6 +30,7 @@ const PLACING = {
   valley: 25,
   ringFields: 4,
   far: 0.01,
+  raised: 4,
   home: {
     [LANDMARK.BOULDER]: { reach: 6, pull: 1 },
     [LANDMARK.SEAL]: { reach: 9, pull: 2 },
@@ -56,7 +59,8 @@ type Land = Pick<
   | 'biome'
   | 'trees'
   | 'treesMax'
->;
+> &
+  Skerry.Sea;
 // Whether land tile i touches water.
 const shore = (w: Land, i: number) => {
   for (let d = 0; d < 6; d++) {
@@ -164,9 +168,27 @@ function weight(w: Land, i: number, k: number) {
   if (s !== SOIL.TILL && s !== SOIL.STONY) return 0;
   return s === SOIL.STONY ? 2 : 1;
 }
-// The landmarks of a world in the making: a Uint8Array per tile of LANDMARK codes, and the never-freezing springs' warmth written into
-// its normal. Kind by kind (oaks first), each landmark drawn at random
+// The sea tile a seal skerry is raised at, drawn from `rand` among the sites off farm country not `taken`, and raised; -1 where none is.
+function raised(w: Land, taken: Uint8Array, rand: () => number) {
+  const sites: [number, number, number][] = []; // the site, its second tile, its weight
+  let sum = 0;
+  for (let i = 0; i < w.N; i++) {
+    const two = taken[i] ? -1 : Skerry.site(w, i),
+      good = two < 0 ? 0 : homely(w, i, PLACING.home[LANDMARK.SEAL].reach) ** PLACING.raised;
+    if (good > 0) (sites.push([i, two, good]), (sum += good));
+  }
+  let u = rand() * sum;
+  for (const [i, two, good] of sites)
+    if ((u -= good) <= 0) {
+      Skerry.raise(w, i, two);
+      return i;
+    }
+  return -1;
+}
+// The landmarks of a world in the making: a Uint8Array per tile of LANDMARK codes, with a seal skerry raised out of its sea and the never-freezing springs'
+// warmth written into its normal. Kind by kind (oaks first), each landmark drawn at random
 // among the free tiles by their weight, then every tile within `apart` steps of it taken out.
+// Laid before the regions, the bedrock, the water table and the currents, which see the raised islet.
 function lay(w: Land) {
   const out = new Uint8Array(w.N),
     taken = new Uint8Array(w.N),
@@ -197,7 +219,12 @@ function lay(w: Land) {
       wt[i] = weight(w, i, k);
       if (wt[i] > 0 && home) wt[i] *= (PLACING.far + homely(w, i, home.reach)) ** home.pull;
     }
-    for (let n = 0; n < most(k); n++) {
+    const isle = k === LANDMARK.SEAL ? raised(w, taken, rand) : -1;
+    if (isle >= 0) {
+      out[isle] = k;
+      takeRound(isle);
+    }
+    for (let n = isle >= 0 ? 1 : 0; n < most(k); n++) {
       let sum = 0;
       for (let i = 0; i < w.N; i++) sum += taken[i] ? (wt[i] = 0) : wt[i];
       if (!(sum > 0)) break;

@@ -4,6 +4,7 @@ import type { JobKind, Post, GoalKind, GoalStep } from './kinds.ts';
 import type { Field, Household, State, World, Job, Agent, Farmstead, Meadow, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
+import { kindAt } from '../world/landmarks.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SEASON_DAYS, TRAVEL, HERD, BUILD, WORK, DAY, SPEED, cal } from './rules.ts';
@@ -268,6 +269,7 @@ function finishMeadow(st: State, f: Farmstead, hh: Household, plan: ProjectPlan)
 // taken, of the nearest live household however far and however many meadows it has.
 function meadowAt(st: State, tile: number, built = builtTiles(st), of = -1, bend = false) {
   const w = st.w;
+  if (kindAt(w, tile)) return false; // a landmark is a thing on its tile
   if (bend && (w.river[tile] || w.water[tile] || st.used.has(tile) || built.has(tile))) return false;
   if (of >= 0) {
     // painted for the farm whose house is `of` (the editor; Kim, 20 Dec 2026: few hard limits): its meadow however far, on meadow

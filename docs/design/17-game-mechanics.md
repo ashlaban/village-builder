@@ -34,7 +34,8 @@ Named natural features that give a bonus the player plans around (`docs/future/l
 | Erratic boulder | A cairn beside it marks the border for good; an heir on a farm within six steps may carve the memorial stone on it, one to a boulder, with 1.5 times the standing | Decided, 19 Dec (Kim); numbers Proposed |
 | Seal skerry | Fishing within three steps brings home 1.5 times as much | Decided, 20 Dec (Kim); numbers Proposed |
 | Never-freezing spring | In a deep valley; the ground round it has no snow and a longer growing season, by its warmth | Decided, 19–20 Dec (Kim); numbers Proposed |
-| Where they stand | Nothing is built, farmed or settled on a landmark's own tile; the generator draws the boulder, the skerry and the spring towards country where farms will lie | Proposed, 21 Dec |
+| A skerry within reach | The generator raises one bare islet of two tiles off a coast of farm country, three steps out, as the archipelago's first seal skerry | Decided, 22 Dec (Kim); numbers Proposed |
+| Where they stand | Nothing is built, farmed, mown or settled on a landmark's own tile; the generator draws the boulder, the skerry and the spring towards country where farms will lie | Proposed, 21 Dec |
 | Further kinds | Hazel grove and bird cliff recorded; the esker set aside for its look (Kim, 19 Dec) | Proposed, 19 Dec |
 
 ### Proposed (from the research of 27 November 2026)

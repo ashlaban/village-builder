@@ -111,6 +111,24 @@ check(!L.lastingCairn(w, oak), 'a cairn by the oak lasts');
       'fishing by the skerry',
     );
   }
+  // one is raised off a farmed coast (gen/skerry): two tiles of bare rock, a sound between, the coast's water in the fishing ring
+  const raised = skerries.filter((i) => m.he[i] === Math.fround(VB['gen/skerry'].RAISED.height / m.metres));
+  check(raised.length === 1, `raised skerries: ${raised.length}`);
+  for (const i of raised) {
+    const isle = [i, ...m.nb.slice(i * 6, i * 6 + 6)].filter((j) => !m.water[j]),
+      sea = m.nb.slice(i * 6, i * 6 + 6).find((j) => m.water[j]);
+    check(isle.length === 2, `the raised islet has ${isle.length} tiles`);
+    check(
+      isle.every((j) => m.biome[j] === VB['world/biomes'].B.ROCKS && VB['world/terrain'].biomeOf(m, j) === m.biome[j]),
+      'the raised islet is bare rock',
+    );
+    check(m.landDist[i] === 0 && m.landDist[sea] === 1 && m.ocean[sea] === 1, 'the sea lies round it');
+    const coast = m.water.findIndex(
+      (x, j) =>
+        !x && !isle.includes(j) && m.nb.slice(j * 6, j * 6 + 6).some((k) => L.fishBonus(m, k) > 1 && m.water[k]),
+    );
+    check(coast >= 0, 'a bank in the fishing ring of the raised skerry');
+  }
   const far = m.water.findIndex((x, i) => x && !L.near(m, i, L.LANDMARK.SEAL, L.BONUS.fishRing));
   check(L.fishBonus(m, far) === 1, 'fishing away from the skerry');
   // a never-freezing spring (one): in a deep valley, its ring at a January mean of BONUS.springJan or more, no snow there, and more

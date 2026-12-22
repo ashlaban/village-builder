@@ -445,6 +445,16 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
     );
     check(near(gb - G(b), price) && near(G(a) - ga, price), `the price paid in grain: ${gb - G(b)}`);
     check(near(VB['sim/yields'].of(a).tally.deals - earned, price), 'the price is income of its craft (VB-2218)');
+    // a forging anew at another's forge is paid too, at the same rate an hour (VB-2220)
+    const fp = I.forgePrice(),
+      gb2 = G(b),
+      ga2 = G(a);
+    check(near(fp / TOOLS.forgeHours, price / TOOLS.mendHours), `forging at the mending's rate an hour: ${fp}`);
+    b.metal.iron = TOOLS.forgeIron;
+    b.tools = 0.3;
+    KINDS.forge.done(st, { client: b.id }, a, null, a.members[0]);
+    check(b.tools === 1, `forged anew by the smith: ${b.tools}`);
+    check(near(gb2 - G(b), fp) && near(G(a) - ga2, fp), `the forging's price paid in grain: ${gb2 - G(b)} of ${fp}`);
     // a second smithy (VB-2220): wanted where the forge in reach is full
     st.t += Sim.DAY;
     const full = SMITHY.full;

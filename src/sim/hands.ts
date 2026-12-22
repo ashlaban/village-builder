@@ -2,7 +2,7 @@
 import type { Household, Job, State, Offer, OfferSide, Answer, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
-import { DAY, WORK, SEASON_DAYS, TICKS, MARRIAGE, FIELDS } from './rules.ts';
+import { DAY, WORK, SEASON_DAYS, TICKS, FIELDS } from './rules.ts';
 import { landRate } from './crops.ts';
 import * as Projects from './projects.ts';
 import * as Traits from './traits.ts';
@@ -308,12 +308,12 @@ function askFor(st: State, hh: Household, short: number, c: Cal) {
 // The wage for h hours worked: HANDS.wage rations a day of HANDS.day hours, whole rations rounded up
 const wageFor = (h: number) => (h > 1e-9 ? Math.ceil((h * HANDS.wage) / HANDS.day - 1e-9) : 0);
 // ---- hands hired for a project, paid in grain (Kim, 13 Dec 2026: grain buys hours; design 09, Buying food against working the land) ----
-// @tunable HIRE (Proposed, 13 Dec 2026): a head whose grain is beyond its floor and `means` years of its household's need (the means to
-// marry's measure, as a project's surplus) hires hands for the open step of its own project each morning, at most `most`, from the same
+// @tunable HIRE (Proposed, 13 Dec 2026): a head whose grain is beyond its floor and `means` years of its household's need (a season;
+// Kim, 22 Dec 2026: it was the means to marry, 1.5 years) hires hands for the open step of its own project each morning, at most `most`, from the same
 // pool as for field work (the landless and the poor), for the working day left. The wage settles between the two sides' worth of an hour:
 // the worker's the customary wage (HANDS.wage for HANDS.day hours: what a hand gives up, the opening ask), the hirer's the food an hour
 // of its own land work brings (a barley field's net yield over its hours, as expected); `share` of the way from the first to the second.
-const HIRE = Object.freeze({ most: 2, means: MARRIAGE.means, share: 0.5, saveYears: 1, saveAges: [18, 40] });
+const HIRE = Object.freeze({ most: 2, means: 0.25, share: 0.5, saveYears: 1, saveAges: [18, 40] });
 // A saver (Kim, 13 Dec 2026: who takes the work is above all the unmarried short of the means to marry, the wage into its own store): an
 // unmarried adult of HIRE.saveAges, not its household's holder, whose stake is under HIRE.saveYears of food for two adults (a start for a
 // household of its own: provisions for new land, a portion to bring to a home).
