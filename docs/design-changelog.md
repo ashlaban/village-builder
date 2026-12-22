@@ -5,6 +5,7 @@ The change log of `design.md`, moved here on 15 November 2026 so that reading th
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.4 (more households hire) | 22 December 2026 | Kim, project thread "Review trade to support town growth", 22 December: a household hires hands for its project with a season of grain to spare, not 1.5 years. Work opportunities, plans and tasks, **Grain buys hours**. Task VB-2228 |
 | 0.4 (the best builder in reach) | 22 December 2026 | Project thread "Review trade to support town growth", 22 December (Kim: the timmerman next). Work opportunities, plans and tasks, **Grain buys hours**: who is hired for a project (Proposed), skill gives speed only (Decided, 21 December). Task VB-2225 |
 | 0.4 (make or buy, built) | 22 December 2026 | Project thread "Review trade to support town growth": Exchange, goodwill and obligations, **Made goods and mending by the hour** says how the comparison is built for the cooking pot and clay crockery; its numbers Proposed |
 | 0.4 (the copper kettle) | 22 December 2026 | Kim, project thread "Investigate how the game values metals", 22 December: the smith beats the kettle to order; it wears through in about 30 years and is handed down; a household with no copper gets one at the door. Goods, production and animals: **The kettle** and **Made goods at the door** rows |
