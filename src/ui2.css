@@ -1805,7 +1805,7 @@ body:not(.ui2) .u2 {
 .u2-ahead {
   width: min(560px, calc(100vw - 16px));
   box-sizing: border-box;
-  max-height: min(34vh, 232px);
+  max-height: min(36vh, 304px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 3px 8px 5px;
@@ -1868,6 +1868,7 @@ body:not(.ui2) .u2 {
   position: relative;
   display: grid;
   gap: 2px;
+  padding-top: 3px; /* room for the first lane's "!" */
 }
 /* the grid behind the lanes (Kim, 2 Dec): gray lines, major at each day's turn (a day's span: every three hours), minor weaker */
 .u2-lbody > i {
@@ -1946,23 +1947,23 @@ body:not(.ui2) .u2 {
   position: absolute;
   left: 0;
   right: 0;
-  top: 12px;
+  top: 16px;
   height: 1px;
   background: rgba(120, 120, 120, 0.5);
   pointer-events: none;
 }
 .u2-lrow {
   position: relative;
-  height: 30px;
+  height: 38px;
 }
 .u2 .u2-lbar,
 .u2 .u2-lgap {
   position: absolute;
   top: 2px;
-  height: 21px;
+  height: 28px;
   box-sizing: border-box;
   min-width: 22px;
-  padding: 0 0 0 2px;
+  padding: 0 0 0 1px;
   border: 1.5px solid var(--ink2);
   border-radius: 6px;
   display: flex;
@@ -1980,7 +1981,7 @@ body:not(.ui2) .u2 {
 }
 /* a background task (Kim, 3 Dec): thin, just below the ordinary tasks of its lane; its icon behind a tap */
 .u2 .u2-lbar.side {
-  top: 24px;
+  top: 32px;
   height: 6px;
   min-width: 6px;
   padding: 0;
@@ -2003,7 +2004,7 @@ body:not(.ui2) .u2 {
 .u2-lover {
   position: absolute;
   top: 2px;
-  height: 21px;
+  height: 28px;
   background: rgba(214, 52, 36, 0.7);
   mix-blend-mode: multiply; /* the bars' icons stay dark under it */
   border-radius: 3px;
@@ -2037,8 +2038,8 @@ body:not(.ui2) .u2 {
 }
 .u2-lbar svg,
 .u2-lgap svg {
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
   flex: none;
 }
 .u2 .u2-lgap {
@@ -2116,17 +2117,23 @@ body:not(.ui2) .u2 {
 }
 .u2 .u2-lrisk {
   position: absolute;
-  top: -2px;
-  width: 18px;
-  height: 18px;
-  margin-left: -9px;
+  top: -4px;
+  width: 13px;
+  height: 13px;
+  margin-left: -7px;
   padding: 0;
   border-radius: 50%;
-  border: 1.5px solid var(--ink2);
+  border: 1px solid var(--ink2);
   background: var(--red);
   color: #fff7ec;
-  font: 800 12px/14px var(--body);
+  font: 800 9.5px/11px var(--body);
   z-index: 3;
+}
+/* the mark is small so the bar's icon stays in sight; what a finger can hit is larger */
+.u2 .u2-lrisk::after {
+  content: '';
+  position: absolute;
+  inset: -7px -7px -3px;
 }
 .u2-planbar {
   min-width: 0;
@@ -4153,9 +4160,9 @@ p.u2-pinfo {
 .u2-lwho {
   position: absolute;
   left: -26px;
-  top: 1px;
-  width: 22px;
-  height: 22px;
+  top: 4px;
+  width: 23px;
+  height: 23px;
   border-radius: 50%;
   overflow: hidden;
   border: 1.5px solid var(--ink2);
@@ -4358,8 +4365,8 @@ p.u2-pinfo {
   box-shadow: 0 3px 8px rgba(31, 42, 38, 0.35);
 }
 .u2 .u2-lbar.other svg {
-  width: 14px;
-  height: 14px;
+  width: 17px;
+  height: 17px;
 }
 /* the strip's span (Kim, 2 Dec): a small button at the header's right end, a day, a week or the season */
 .u2 .u2-lspan {
@@ -4410,6 +4417,12 @@ p.u2-pinfo {
 .u2 .u2-ahead.big :is(.u2-lbar, .u2-lgap):not(.side) {
   height: 34px;
   min-width: 34px;
+}
+.u2-ahead.big .u2-lover {
+  height: 34px;
+}
+.u2 .u2-ahead.big .u2-lbar.side {
+  top: 38px;
 }
 .u2-ahead.big :is(.u2-lbar, .u2-lgap):not(.side) svg {
   width: 24px;

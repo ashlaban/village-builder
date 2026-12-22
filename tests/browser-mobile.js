@@ -248,6 +248,27 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     await page.evaluate(() => window.__mobile.later(31));
     await page.waitForFunction(() => window.__mobile.faceNow(), null, { timeout: 10000 });
     await page.setViewportSize({ width: 390, height: 844 });
+    // the plan strip (Kim, 22 Dec 2026): bars tall enough for a finger, and a clash's "!" small, on the bar's upper edge, off the middle
+    // of the icon under it
+    await page.click('#u2Mode');
+    await page.click('#u2Modes [data-mode="plan"]');
+    await page.click('#u2Modes .u2-moderow:has([data-mode="plan"]) [data-sub]');
+    await page.waitForSelector('.u2-ahead .u2-lbar:not(.side) svg');
+    await fits('.u2-ahead');
+    const strip = await page.evaluate(() => {
+      const bar = [...document.querySelectorAll('.u2-ahead .u2-lbar:not(.side)')].find((b) => b.querySelector('svg')),
+        mark = document.createElement('button');
+      mark.className = 'u2-lrisk';
+      mark.style.left = bar.style.left;
+      bar.parentElement.append(mark);
+      const [b, m, i] = [bar, mark, bar.querySelector('svg')].map((e) => e.getBoundingClientRect());
+      mark.remove();
+      return { bar: b.height, mark: m.width, clear: i.top + i.height / 2 - m.bottom };
+    });
+    assert(
+      strip.bar >= 28 && strip.mark <= 14 && strip.clear >= 0,
+      `bars of 28 px, the mark off the icon: ${JSON.stringify(strip)}`,
+    );
     assert.deepStrictEqual(errors, [], 'no console or page errors');
     console.log(
       'browser-mobile: whom to play on a phone, drag/pinch and a tap that keeps the map still, the corners at six sizes with 44 px targets',
