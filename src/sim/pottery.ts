@@ -16,7 +16,7 @@ import * as VB from '../vb.ts';
 import { kind, jobs } from './tasks.ts';
 import * as Targets from './targets.ts';
 import * as Records from './facilityrecords.ts';
-import { inReach } from './dig.ts';
+import { inReach, clayHours } from './dig.ts';
 // loss they halve in proportion to the store they cover, and the quarter of them that breaks a year
 // Design: design.md, Goods, production and animals (The mill and the loom, the kiln and the quarry); backlog/VB-185.md (slice 6's plan, 11 Nov).
 // Peasant ware is fired in a pit, so there is no facility; clay is dug (sim/dig). A cooking pot has its potter's grade and
@@ -24,8 +24,9 @@ import { inReach } from './dig.ts';
 
 // @tunable POTS: pots (VB-366; Proposed, slice 6's plan of 11 Nov, for the tuning run). load: pots a firing gives, from a load of clay and
 // one of wood; hours: a firing's work by one hand; want: pots a household fires up to; per: rations of grain in store a pot covers;
-// save: the part of the store's yearly loss a covering pot saves; breakage: the share of pots that break a year; urgency: a side craft's.
-const POTS = { load: 4, hours: 4, want: 8, per: 60, save: 0.5, breakage: 0.25, urgency: 0.5 };
+// save: the part of the store's yearly loss a covering pot saves; breakage: the share of pots that break a year; urgency: a side craft's;
+// wood: the hours a firing's unit of firewood took to fell and cut (a third of sim/wood's WOOD_HOURS), as the head reckons a pot's cost.
+const POTS = { load: 4, hours: 4, want: 8, per: 60, save: 0.5, breakage: 0.25, urgency: 0.5, wood: 0.5 };
 // @tunable COOKPOT: the cooking pot (VB-2216; design.md, The cooking pot, A pot's grade and worth: Decided, Kim 21 Dec; the numbers
 //   Proposed). life: a clay pot's mean life in use, game hours (a game year); shape: the gamma's shape its life is drawn from (3: breaking
 //   at a fairly regular age, not memoryless); grades: its life by workmanship grade, shoddy to masterwork (wider than the common row:
@@ -177,6 +178,17 @@ function bestHand(st: State, hh: Household, lift = liftOf(st, hh)) {
       top = Math.max(top, Workmanship.meanAt(Workmanship.skillFor(st, id, 'pottery') + lift, worthOfGrade));
   return top;
 }
+// The hours n pieces take household hh to make, their stuffs brought home with them: at its pottery a full kiln's share of the firing, the
+// clay and the wood; at the pit a load of clay and a unit of wood (POTS.wood) for POTS.load pieces
+function pieceHours(st: State, hh: Household, n: number) {
+  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
+    kiln = workshop(st, f);
+  return (
+    n / pace(st, f) +
+    (n / (kiln ? POTTERY.pack : POTS.load)) * clayHours(st, hh) +
+    (n / (kiln ? POTTERY.pieces : POTS.load)) * POTS.wood
+  );
+}
 const canFire = (st: State, hh: Household) => Stores.heldOf(hh, 'clay') >= 1 && Stores.freeOf(st, hh, 'wood') >= 1;
 // The part of household hh's grain loss the pots save: POTS.save by the share of its store they cover (POTS.per rations a pot), 0 to POTS.save.
 function saved(st: State, hh: Household) {
@@ -198,7 +210,7 @@ function fired(st: State, hh: Household, by: number | null = null) {
   return cook + Stores.put(st, hh, 'pot', POTS.load - cook, 'fire');
 }
 // The cooking pots a firing of household hh is wanted to give, its pot in use settled
-const cookpotsWanted = (st: State, hh: Household) => Math.max(potsLacking(st, hh), potsToFire(st, hh));
+const cookpotsWanted = (st: State, hh: Household) => Math.max(improvised(st, hh) ? 1 : 0, potsToFire(st, hh));
 // n cooking pots made by `by`, the first put to use where there is none; `lift`: the wheel's (sim/potter)
 function potsMade(st: State, hh: Household, n: number, by: number | null, lift = 0) {
   for (let i = 0; i < n; i++) {
@@ -261,6 +273,8 @@ Targets.made({
   held: (st: State, hh: Household) => potsHeld(st, hh),
   skilled: (st: State, hh: Household) => bestHand(st, hh),
   gradeWorth: worthOfGrade,
+  hours: (st: State, hh: Household) => pieceHours(st, hh, 1),
+  waits: COOKPOT.spare,
 });
 const KINDS: Record<string, JobKind> = {
   fire: kind({
@@ -340,5 +354,6 @@ export {
   drawLife,
   bestHand,
   worthOfGrade,
+  pieceHours,
   canFire,
 };

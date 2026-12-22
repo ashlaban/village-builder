@@ -79,4 +79,15 @@ assert.strictEqual(fetches(setting(1, 2, start - DAY + 10)), 0, 'with the gather
 const own = setting(1, 2, spring);
 own.st.pawns[own.asker.holder].control = { auto: false, queue: [] }; // lint-allow: owner a test plays the asker by hand
 assert.strictEqual(fetches(own), 0, 'the played deals for itself');
+// what is owed follows the price agreed when it was ordered (VB-2219), not custom's
+const paid = (price) => {
+  const s = setting(1, 2, spring);
+  s.ask.price = price;
+  Stores.put(s.st, s.asker, Stores.grainGood('barley'), 5000, 'harvest');
+  const had = Stores.grainOf(s.asker);
+  Asks.fetchOrders(s.st, s.asker);
+  return had - Stores.grainOf(s.asker);
+};
+const [cheap, dear] = [paid(1), paid(3)];
+assert(cheap > 0 && dear > 2 * cheap, `the price agreed is paid at the door (${cheap}, ${dear})`);
 console.log('orderfetch ok: two pots fetched home with their grades');
