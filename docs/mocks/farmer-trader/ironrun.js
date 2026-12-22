@@ -44,10 +44,10 @@ function read() {
   for (const hh of st.households) {
     const v = villageOf(hh);
     for (const e of hh.ledger || [])
-      if ((e.good === 'metal/iron' || e.good === 'ore/bog') && e.t > last && e.t <= st.t) add(v, e.good, e.kind || e.reason || '?', e.n);
+      if ((e.good === 'metal' || e.good === 'ore') && e.t > last && e.t <= st.t) add(v, e.good, e.kind || e.reason || '?', e.n);
     for (const x of hh.totals || []) {
       const key = `${hh.id}:${x.year}:${x.good}:${x.kind || x.reason}`;
-      if ((x.good === 'metal/iron' || x.good === 'ore/bog') && !seenTotals.has(key) && x.year < Math.floor(st.t / YEAR)) {
+      if ((x.good === 'metal' || x.good === 'ore') && !seenTotals.has(key) && x.year < Math.floor(st.t / YEAR)) {
         seenTotals.add(key);
         add(v, x.good, 't:' + (x.kind || x.reason || '?'), x.n);
       }

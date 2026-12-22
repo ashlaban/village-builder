@@ -22,7 +22,7 @@ Ev.on('fairPacks', 'probe', (s, d) => {
   const f = s.farmsteads[hh.farmstead], R = VB['sim/facilityrecords'] || VB['sim/records'];
   const B = P.why = P.why || { bloomery: 0, ore: 0, wood: 0, targetAbove: 0, n: 0 };
   B.n++;
-  if (f && VB['sim/facilityrecords'].standing(s, f, 'bloomery')) B.bloomery++;
+  if (f && VB['sim/facilityrecords'].standing(s, f, 'furnace/bloomery')) B.bloomery++;
   if (VB['sim/stores'].heldOf(hh, 'ore/bog') >= 1) B.ore++;
   if (VB['sim/stores'].heldOf(hh, 'wood') >= 4) B.wood++;
   if (T.target(s, hh, 'metal/iron') > held + 0.5) B.targetAbove++;
