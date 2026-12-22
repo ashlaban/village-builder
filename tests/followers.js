@@ -16,7 +16,7 @@ const { dailyNeed } = VB['sim/hunger'],
 const { checkState } = require('./lib/invariants.js');
 const island = generated(7, { cols: 120, rows: 85 });
 const w = island,
-  st = Sim.seed(w, 1, 'populous'); // seed 1 (7 until crops answered the summers' warmth and the one drainage, 19 Dec 2026, then 2 until rain climbed in metres, 20 Dec: a then already had a follower of its own)
+  st = Sim.seed(w, 2, 'populous'); // seed 2 (1 until the natural landmarks, 22 Dec 2026: the term was then not the bond's weight; 7 until crops answered the summers' warmth and the one drainage, 19 Dec 2026, then 2 until rain climbed in metres, 20 Dec: a then already had a follower of its own)
 const ok = (s, what) => {
   const bad = checkState(s).filter((m) => /looksTo|followers/.test(m));
   assert.deepStrictEqual(bad, [], `${what}: ${bad.slice(0, 3).join('; ')}`);

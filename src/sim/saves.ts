@@ -3,6 +3,7 @@ import type { State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { seal } from './registry.ts';
 import * as M_sim_water from './water.ts';
+import { relist, layNormal } from '../world/landmarks.ts';
 import { rebuildLiving } from './records.ts';
 import * as M_sim_climate from './climate.ts';
 
@@ -302,6 +303,7 @@ WORLD.push('shut'); // VB-816: passage (sim/passage); a save without it has its 
 WORLD.push('gate'); // VB-1951: the houses' gates (sim/entrances)
 WORLD.push('tended'); // VB-091: the last work on a tile (sim/spread); a save without it has its front made anew
 WORLD.push('soil', 'veg'); // the land's layers under its biome (world/terrain); a save without them has the generated ones
+WORLD.push('landmark'); // the natural landmarks (world/landmarks); a save without them has the generated ones
 // The WORLD fields a world has as generated (gen), before any run: a save lacking one (an older save) keeps the generated one at load.
 const GENERATED: (keyof World)[] = [
   'trees',
@@ -315,6 +317,7 @@ const GENERATED: (keyof World)[] = [
   'fresh',
   'soil',
   'veg',
+  'landmark',
 ];
 // The world fields the simulation writes that a save does not keep, each made again at load or after it (VB-1691; tests/world-fields.js:
 // a field written in src/sim is in WORLD or here, with how it is made again)
@@ -448,6 +451,7 @@ function load(w: World, data: Data | null): State {
   seal();
   M_sim_water.layWalk(w); // VB-1581: before the saved fields are put back, so from the land as generated, as at seeding
   w.lat = typeof data.lat === 'number' ? data.lat : M_sim_climate.CLIMATE.worlds.middle; // a save before VB-807: the middle world
+  const marks = w.landmark && w.landmark.slice(); // the landmarks as generated, or as an earlier save left them
   for (const k of WORLD) {
     // a field the save lacks and the generator does not make was made by a run later than the save: a world used since is cleared of it
     // (VB-1656: a save loads the same on a used world as on a fresh one); the generator's own stay as generated, for an older save
@@ -466,6 +470,10 @@ function load(w: World, data: Data | null): State {
       w[k].set(a); // lint-allow: owner the saved world put back
     else Object.assign(w, { [k]: a }); // lint-allow: owner the saved world put back
   }
+  relist(w);
+  // @reads w.landmark: every tile's, against those before the load
+  const moved = marks ? [...marks.keys()].filter((i) => marks[i] !== w.landmark[i]) : [];
+  if (moved.length) layNormal(w, moved); // a spring the editor painted warms its ground, which no save keeps
   const st: State = decode(data.state, REVIVE);
   st.w = w;
   for (const k in DERIVED) Object.assign(st, { [k]: null });

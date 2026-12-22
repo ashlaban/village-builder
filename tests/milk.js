@@ -173,7 +173,7 @@ require('./lib/targets.js').target('milk/days-milked', {
 check(churned / (fresh + churned) <= HD.butter + 1e-6, `butter share ${churned / (fresh + churned)}`);
 // the meal drinks the day's milk first: across a summer midnight the milk goes and grain and meals fall by the rest of the need
 const s2 = Sim.seed(world(4), 4, 'founders', null, { spring: true });
-Sim.advance(s2, 15 * Sim.DAY + 20 - s2.t); // day 15 (summer), 20:00
+Sim.advance(s2, 15 * Sim.DAY + 22 - s2.t); // day 15 (summer), 22:00: the evening's loads are in (one of 8 rye came at 20:30)
 const h2 = s2.households.find((h) => L.larderOf(h, 'milk') > 0);
 check(h2, 'no household with milk in the larder on a summer evening');
 if (h2) {
@@ -183,7 +183,7 @@ if (h2) {
     need = dailyNeed(s2, h2),
     sp0 = h2.spoilt || 0,
     meals0 = h2.goods.meals;
-  Sim.advance(s2, 4.5);
+  Sim.advance(s2, 2.5);
   const used = g0 - (Sim.grainOf(h2) + h2.goods.meals) - ((h2.spoilt || 0) - sp0); // grain that spoiled in store overnight is not eaten
   check(L.larderOf(h2, 'milk') < 1e-9, 'fresh milk left after the meal');
   // what meals do not cover is grain eaten uncooked, at 1 / ECON.uncooked a ration (VB-119, VB-327)

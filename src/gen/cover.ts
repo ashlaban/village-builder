@@ -3,8 +3,10 @@ import type { World } from '../types.ts';
 import { csample } from '../world/grid.ts';
 import { B, BIOMES, setBiome } from '../world/biomes.ts';
 import { mulberry32 } from './noise.ts';
-import { biomeOf, layersOf, slopeOf } from '../world/terrain.ts';
+import { VEG, biomeOf, forestType, layersOf, slopeOf } from '../world/terrain.ts';
 import { COVER } from './biomes.ts';
+import { relist } from '../world/landmarks.ts';
+import { forgetNormal } from '../world/climate.ts';
 
 // A wood's trees at full cover: +-20% around 60 (broadleaf) or 80 (pine), by the seed and the tile; none on other ground.
 const fullTrees = (seed: number, i: number, b: number) =>
@@ -47,6 +49,22 @@ function set(w: World, i: number, b: number) {
   w.stones[i] = b === B.MEADOW ? meadowStones(w.seed, i, csample(w, w.macro, w.hx[i], w.hy[i]), hd) : 0;
   return true;
 }
+// The woods whose ground a never-freezing spring has warmed or its going has cooled (world/landmarks) made the forest type of their place
+// (world/terrain forestType), their trees at full cover as generate lays them: of `tiles` alone,
+// since a wood may be of another kind than its place's elsewhere (the white cliffs' broadleaf: gen/downs). The tiles changed.
+type Woods = Pick<World, 'seed' | 'water' | 'veg' | 'biome' | 'trees' | 'treesMax'> & Parameters<typeof forestType>[0];
+function rewood(w: Woods, tiles: number[]) {
+  const out: number[] = [];
+  for (const i of tiles) {
+    if (w.water[i] || w.veg[i] !== VEG.WOOD) continue;
+    const b = forestType(w, i);
+    if (b === w.biome[i]) continue;
+    setBiome(w, i, b);
+    w.trees[i] = w.treesMax[i] = fullTrees(w.seed, i, b);
+    out.push(i);
+  }
+  return out;
+}
 // The typed arrays a world keeps (the same kinds the saves hold).
 type Typed =
   | Int8Array
@@ -86,8 +104,13 @@ function keep(w: World): Kept {
 }
 function restore(w: World, kept: Kept) {
   for (const k of Object.keys(w)) if (!kept.keys.has(k)) Reflect.deleteProperty(w, k); // what a run added: its wear, its caches
+  // @reads w.tJan: every tile's, against the kept
+  const warmth = kept.arrays.tJan,
+    warmed = !!warmth && w.tJan.some((x, i) => x !== warmth[i]);
   for (const [k, src] of Object.entries(kept.arrays)) typed(Reflect.get(w, k), k).set(src);
+  relist(w); // the landmarks put back, and the warmth a never-freezing spring had changed
+  if (warmed) forgetNormal(w);
   w.veinKind.length = 0;
   w.veinKind.push(...kept.veinKind);
 }
-export { fullTrees, meadowStones, set, keep, restore };
+export { fullTrees, meadowStones, set, rewood, keep, restore };

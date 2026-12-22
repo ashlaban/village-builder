@@ -4,6 +4,7 @@ import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
 import { YEAR_DAYS, DAY } from './rules.ts';
 import { reachTiles } from './walking.ts';
+import { LANDMARK, kindAt, forageBonus } from '../world/landmarks.ts';
 // each spring and lowered by a trip, and a house's gathering ground: the nearest such tile within reach with something left
 
 // @tunable FORAGE: gathering (VB-118; Kim, 10 Nov, QUESTION_ARCHIVE.md, VB-117 to VB-119, question 2): berries, mushrooms and nuts on a forest or heath tile
@@ -24,28 +25,33 @@ const wild = (w: World, i: number) => w.biome[i] === B.FOREST || w.biome[i] === 
 const year = (st: State) => Math.floor(st.t / DAY / YEAR_DAYS);
 // The stock of tile i now, from 0 to 1: what was left this year, or full in a new spring.
 const stock = (st: State, i: number) => (st.w.forageYear[i] === year(st) ? st.w.forage[i] : 1);
-// A trip's gathering at tile i, in rations: FORAGE.trip times its stock; the stock falls by FORAGE.take.
+// A trip's gathering at tile i, in rations: FORAGE.trip times its stock, more by a giant oak (world/landmarks BONUS.forage); the stock
+// falls by FORAGE.take.
 function gather(st: State, i: number, frac = 1) {
   const w = st.w,
     s = stock(st, i);
   w.forage[i] = Math.max(0, s - FORAGE.take * frac);
   w.forageYear[i] = year(st);
-  return FORAGE.trip * s * frac;
+  return FORAGE.trip * s * frac * forageBonus(w, i);
 }
 VB.counter(
   'forageGround',
   'Tiles within reach of a house searched for its gathering ground, when its gathering is asked for (sim/forage; VB-118)',
 );
-// The gathering ground of a house: the nearest forest or heath tile within FORAGE.reach walking steps with at least FORAGE.least left
-// (ties by the search's order), or -1.
+// The gathering ground of a house: within FORAGE.reach walking steps, the nearest tile by a giant oak with at least FORAGE.least left
+// (world/landmarks BONUS: the oak's own tile counts, though it be grass), else the nearest forest or heath tile with that much (ties by the
+// search's order), or -1.
 function ground(st: State, house: number) {
   const w = st.w,
     tiles = reachTiles(w, house, FORAGE.reach);
+  let first = -1;
   for (let n = 0; n < tiles.length; n++) {
     const t = tiles[n];
     VB.count.forageGround++;
-    if (wild(w, t) && !w.dev[t] && stock(st, t) >= FORAGE.least - 1e-6) return t;
+    if ((!wild(w, t) && kindAt(w, t) !== LANDMARK.OAK) || w.dev[t] || stock(st, t) < FORAGE.least - 1e-6) continue;
+    if (forageBonus(w, t) > 1) return t;
+    if (first < 0) first = t;
   }
-  return -1;
+  return first;
 }
 export { FORAGE, initForage, wild, stock, gather, ground };
