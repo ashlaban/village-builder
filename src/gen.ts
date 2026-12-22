@@ -12,6 +12,7 @@ import * as M_gen_downs from './gen/downs.ts';
 import * as M_gen_relief from './gen/relief.ts';
 import * as M_gen_geology from './gen/geology.ts';
 import * as M_gen_landmarks from './gen/landmarks.ts';
+import { seaOf } from './gen/skerry.ts';
 import * as M_gen_water from './gen/water.ts';
 import * as M_gen_cover from './gen/cover.ts';
 import { layersOf, slopeOf, coastal, julyOf } from './world/terrain.ts';
@@ -358,7 +359,7 @@ function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number, air?: Cov
     nSand = makeSimplex(mulberry32(seed ^ 0x5a4d));
   for (let i = 0; i < N; i++) {
     if (water[i]) {
-      biome[i] = !ocean[i] ? B.LAKE : landDist[i] <= 2 ? B.SHALLOW : landDist[i] <= 12 ? B.SEA : B.DEEP;
+      biome[i] = ocean[i] ? seaOf(landDist[i]) : B.LAKE;
       continue;
     }
     const coast = coastal(w, i),
@@ -641,11 +642,12 @@ function* generate(seed: number, opt: GenOptions = {}) {
       }
     }
   }
+  const offLimits = (i: number) => band.dist(hx[i], hy[i]) < band.m; // the sea along the border
   // The lakes, the sea and the water's level on the tiles (layWater).
   const { ocean, level } = layWater(
     { N, nb, COLS, ROWS, R, AP, hx, hy, he, water },
     { ...pool, STEP, CW, CH },
-    (i) => band.dist(hx[i], hy[i]) < band.m,
+    offLimits,
   );
   const landDist = new Int16Array(N).fill(999),
     q2: number[] = [];
@@ -688,6 +690,8 @@ function* generate(seed: number, opt: GenOptions = {}) {
 
   const stones = layStones({ N, nb, biome, hx, hy }, macro, csample, seed);
   const rivers = M_gen_rivers.lay({ N, nb, he, water, ocean, soil, R, COLS, ROWS, AP, CW, STEP, drain }, seed);
+  const grown = { ...rivers, ...normal, biome, soil, veg, trees, treesMax, landDist, rain: climate.rain, offLimits },
+    landmark = M_gen_landmarks.lay({ ...grown, N, COLS, nb, water, ocean, hm, hp, he, metres, seed }); // may raise an islet
 
   // ---- regions: hexagonal patches of radius RR (3RR(RR+1)+1 tiles) that tile the plane exactly ----
   const v1q = RR + 1,
@@ -725,9 +729,6 @@ function* generate(seed: number, opt: GenOptions = {}) {
 
   const name = mapName(rand);
   const ground = M_gen_geology.lay({ N, nb, hx, hy, hp, hm, water, biome, river: rivers.river, W, H, R, seed, chalk });
-  const grown = { ...rivers, ...normal, biome, soil, veg, trees, treesMax },
-    marksOn = { ...grown, N, COLS, nb, water, ocean, hm, hp, he, metres, seed },
-    landmark = M_gen_landmarks.lay(marksOn);
   // @state w.seed,name: number, string; the generator seed and the map's name
   // @notstock w.seed, w.name: the generated world
   // @state w.shape: 'rect' | 'hex'; the map's outline (world/grid inside): a hexagon's tiles outside it are open sea
