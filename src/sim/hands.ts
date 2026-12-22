@@ -127,8 +127,9 @@ function shortOf(st: State, tasks: [Job, number, number][], c: Cal) {
 // ---- the asked head's day ----
 // The members of household hh its head could lend now, with the hours each could give, most first: an adult not retired, at home,
 // not played, not on duty or lent today, of a role that does field work; its share of the allotted day given no task (plan.day.free,
-// of the horizon) of the working hours left today, in whole hours, at least HANDS.least.
-function spareOf(st: State, hh: Household) {
+// of the horizon) of the working hours left today, in whole hours, at least HANDS.least. `whole`: every working hour left, the tasks its day
+// gave it left to the others at home (a builder worth more elsewhere: sim/builders).
+function spareOf(st: State, hh: Household, whole = false) {
   const plan = st.plans && st.plans.households.get(hh.id), // read as sim/plans planOf, which loads later
     day = plan && plan.day,
     d = loans(st),
@@ -138,12 +139,20 @@ function spareOf(st: State, hh: Household) {
   for (const id of hh.members) {
     const f = day.free[id],
       p = st.pawns[id];
-    if (!(f > 0) || !p.alive || p.retired || !atLeast(st, p, 'youth') || unplanned(st, id)) continue;
+    if (
+      f === undefined ||
+      (!whole && !(f > 0)) ||
+      !p.alive ||
+      p.retired ||
+      !atLeast(st, p, 'youth') ||
+      unplanned(st, id)
+    )
+      continue;
     const prio = ROLES[p.role].prio;
     if (!prio) throw new Error(`role ${p.role} has no priorities (sim/kinds)`);
     if (!HELP.kinds.some((k) => (prio[k] || 0) > 0)) continue; // not one for field work
     if (Days.on(st, id) !== null || (d && d.by[id]) || st.agents[id].away !== undefined) continue;
-    const h = Math.floor((Math.min(f, horizon()) / horizon()) * left);
+    const h = Math.floor(whole ? left : (Math.min(f, horizon()) / horizon()) * left);
     if (h >= HANDS.least) out.push([id, h]);
   }
   return out.sort((x, y) => y[1] - x[1] || x[0] - y[0]);

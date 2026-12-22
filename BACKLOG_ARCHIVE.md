@@ -1113,5 +1113,6 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2227](backlog/VB-2227.md) | A household with no pot fires its first before the side crafts | mill | 2 | S | The firing of a household's first cooking pot, and the clay for it, weigh as its only bowls do |
 | [VB-2229](backlog/VB-2229.md) | The iron cooking pot, made by the smith to order | mill | 2 | M | A smith's sheet cauldron that lasts about 20 years, for households far from clay |
 | [VB-2230](backlog/VB-2230.md) | A head who wants a smithy gathers its stone | mill | 2 | S | Stone fetched for a smithy once the anvil's iron is held |
+| [VB-2232](backlog/VB-2232.md) | A skilled builder leaves work at home when building pays better | mill | 2 | S | A builder faster than the hirer's hands may be hired though its day at home is full, when the wage beats that work |
 | [VB-2231](backlog/VB-2231.md) | A smithy built without clay | mill | 2 | S | A smithy costs stone and iron only, so places far from clay can have a smith |
 | [VB-2233](backlog/VB-2233.md) | Clay fetched from a day's walk for a bloomery | mill | 2 | S | A household with ore and no clay near fetches the two loads its bloomery takes |
