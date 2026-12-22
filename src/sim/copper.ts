@@ -26,7 +26,6 @@ import * as Workmanship from './workmanship.ts';
 import { kind, jobs } from './tasks.ts';
 import { landRate } from './crops.ts';
 import { found } from './dig.ts';
-import { openOf } from './asks.ts';
 import { hexSteps } from './hex.ts';
 import { isHand } from './ages.ts';
 
@@ -50,8 +49,8 @@ const COPPER = {
 //   beating one at the smithy (half VB-739's 16 hours for two bars, now that it takes one); life, game hours from new to worn through, of
 //   a sound one (Kim, 22 Dec: about 30 years; one game year a real year), times its grade's (sim/workmanship WORKMANSHIP.life);
 //   barrels and brewHours, a brewing with a kettle (design 08, The kettle: two barrels for 6 hours where one without gives a barrel for
-//   BREW.hours); orders, the open asks for a kettle with no maker, of households within a smithy's reach (sim/ironwork SMITHY.reach),
-//   that move a head with the means to raise a smithy (Proposed, 22 Dec 2026: no island had a smith near its copper).
+//   BREW.hours); orders, the households within a smithy's reach (sim/ironwork SMITHY.reach) that want a kettle and have none, that
+//   move a head with the means to raise a smithy (Proposed, 22 Dec 2026: no island had a smith near its copper).
 const KETTLE = { copper: 1, hours: 8, life: 30 * YEAR, barrels: 2, brewHours: 6, orders: 3 };
 const BAR = 'metal/copper';
 const GOOD = 'kettle';
@@ -218,19 +217,20 @@ Rules.contribute({
   value: Targets.lackWorth(BAR, copperOf),
 });
 // ---- a smithy raised for the kettles asked (Proposed, 22 Dec 2026) ----
-// The open asks for a kettle that no maker serves, of households within SMITHY.reach steps of farm f's house (itself among them).
+// The households within SMITHY.reach steps of farm f's house (its own among them) that want a kettle and hold none: no smith serves them,
+// for a smithy in reach would. Walks the island's households, only for a head that has the smithy's means and no forge in reach.
 function unserved(st: State, f: Farmstead) {
   let n = 0;
-  for (const ask of openOf(st, GOOD)) {
-    if (ask.maker !== null) continue;
-    const o = st.households[ask.household],
+  for (const id of st.liveHouseholds || []) {
+    const o = st.households[id],
       g = o.farmstead === null ? null : st.farmsteads[o.farmstead];
-    if (g && hexSteps(st.w, f.house, g.house) <= Iron.SMITHY.reach) n++;
+    if (g && hexSteps(st.w, f.house, g.house) <= Iron.SMITHY.reach && kettlesHeld(st, o) < Targets.target(st, o, GOOD))
+      n++;
   }
   return n;
 }
 // The household's planning day: a head on a farm of its own with no forge in reach and the smithy's means free (sim/ironwork smithyWhy:
-// stone, clay and a bloom beyond its mending), where KETTLE.orders households or more within reach ask for a kettle no smith serves,
+// stone, clay and a bloom beyond its mending), where KETTLE.orders households or more within reach want a kettle no smith serves,
 // begins a smithy, as one whom iron pays does (sim/ironwork's stage 41).
 VB.reviewStage({
   at: 43,

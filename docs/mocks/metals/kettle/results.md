@@ -19,6 +19,6 @@ living), not traced.
 
 ## With kettle orders raising a smithy (stage 43, 22 Dec)
 
-The same runs after the head may raise a smithy for 3 or more unserved kettle asks within reach: identical numbers on all four islands
+The same runs after the head may raise a smithy where 3 or more households within reach want a kettle and have none (run with the open asks with no maker as the count; the PR counts the wanting households, which are more): identical numbers on all four islands
 (no smithy raised). At seed 7, year 8: 67 open kettle asks, none with a maker; 4 of 81 households hold a bloom, and only 1 has the
 smithy's stone, clay and iron free (sim/ironwork smithyWhy). The smithy's means, not the reason to want one, bind.
