@@ -27,6 +27,8 @@ Ev.on('fairPacks', 'probe', (s, d) => {
   if (VB['sim/stores'].heldOf(hh, 'wood') >= 4) B.wood++;
   if (T.target(s, hh, 'iron') > held + 0.5) B.targetAbove++;
   P.packs++; P.ordered += n; P.held += held; P.beyond += Math.max(0, held - need);
+  if (held - need >= 1) P.whole = (P.whole || 0) + 1;
+  P.list = P.list || []; if (P.list.length < 12) P.list.push([+held.toFixed(2), +need.toFixed(2), +n.toFixed(2)]);
   pending.push(d.household);
 }, 10);
 Ev.on('gatheringSetOut', 'probe', (s, d) => {
