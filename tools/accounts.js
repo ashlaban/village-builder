@@ -29,7 +29,7 @@
 //   by season, of those 7 and older not children (tools/idle.js countHour: the run is stepped an hour at a time).
 // The balance properties (docs/balance/cards.md): a line each, this year's value, or `no mechanism yet`.
 // Every good's own account (VB-1684), island-wide, beside the food's: for each good the stores' ledgers and totals name (grain of any crop,
-//   sheaves, flour, meals, fish, the larder's foods, ale, wood, timber, peat, stone, tar, hides, salt, iron, clay, bog ore, wool, yarn,
+//   sheaves, flour, meals, fish, the larder's foods, ale, wood, timber, peat, stone, tar, hides, salt, metal, clay, ore, wool, yarn,
 //   cloth ...), every movement booked under its reason, `in.<reason>` what came in, `out.<reason>` what went (left with a household that
 //   ended, died holding), against the change in what households, villages, pawns' stakes and gift grain on its way hold of it:
 //   `unexplained` is 0 when nothing moves the good outside the stores. The run's account of each good (`run`) adds the years' up: the
@@ -257,6 +257,7 @@ function report(VB, st, opts = {}) {
     for (const k in hh.stone || {}) into('stone', hh.stone[k]); // the heap by rock (heldOf refuses a closing household)
     for (const k in hh.whetstones || {}) into('whetstone', hh.whetstones[k]); // the spares by kind (VB-743), beside the heap
     for (const k in hh.ore || {}) into('ore', hh.ore[k]); // the ore heap by kind (VB-736)
+    for (const k in hh.metal || {}) into('metal', hh.metal[k]); // the metal by kind (21 Dec 2026)
     // the goods kept by grade (sim/stores GRADED: cloth, spare cooking pots)
     for (const good in Stores.GRADED) for (const n of hh[Stores.GRADED[good]] || []) into(good, n);
     for (const b of hh.fresh || []) into(b.food, b.qty);

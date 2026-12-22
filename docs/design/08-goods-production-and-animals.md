@@ -525,6 +525,7 @@ half) and tools (wood, and iron). Each row is the good's sound grade.
 | Thing of worth | plenty that waits | metal, amber | silver, gold, amber | worth by custom; amber is brittle |
 | Bell | the village's standing | metal | bronze | none |
 | Ore | the furnace | ore | bog, rock iron, copper, tin, lead-silver | richness: metal a load |
+| Metal | tools, the kettle, bronze | metal | iron (a bloom), copper, tin, lead, bronze (a bar each) | none read yet (Kim, 21 Dec: iron is a kind of metal) |
 
 **The kinds.** Each with the properties its goods read. Stone: granite (hard, coarse, slow to hew), sandstone (an even grit), limestone
 (soft; burns to lime), slate (fine grain; splits into sheets), soapstone (cut with a knife; unharmed by fire), marble (burns to

@@ -22,14 +22,14 @@ const posted = (c) => {
 };
 // a set worn below the wooden ceiling, iron held: forged in winter, not in autumn
 hh.tools = 0.3;
-Stores.put(st, hh, 'iron', 1, 'smelt');
+Stores.put(st, hh, 'metal/iron', 1, 'smelt');
 assert.deepStrictEqual(posted(autumn), [], 'no forging out of winter');
 assert.deepStrictEqual(
   posted(winter),
   [`forge:h${hh.id}`],
   'a forging posted in winter for a set with its ironwork gone',
 );
-const iron0 = Stores.heldOf(hh, 'iron');
+const iron0 = Stores.heldOf(hh, 'metal/iron');
 VB['sim/kinds'].KINDS.forge.done(st, null, hh, winter, hh.holder);
 assert.strictEqual(hh.tools, 1, 'the set whole');
 assert(
@@ -37,7 +37,7 @@ assert(
   'a grade drawn',
 );
 assert(
-  Math.abs(Stores.heldOf(hh, 'iron') - (iron0 - Iron.TOOLS.forgeIron)) < 1e-9,
+  Math.abs(Stores.heldOf(hh, 'metal/iron') - (iron0 - Iron.TOOLS.forgeIron)) < 1e-9,
   'half a bloom taken; no scrap from wooden tools',
 );
 assert.deepStrictEqual(posted(winter), [], 'at most one forging a winter');

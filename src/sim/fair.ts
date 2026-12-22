@@ -95,7 +95,7 @@ const FAIR = {
     'tar',
     'hide',
     'salt',
-    'iron',
+    'metal/iron',
     'whetstone/slate',
     'whetstone/sandstone',
     'cookpot', // the cooking pot (VB-2216; Kim, 21 Dec: a household with clay fires for sale), a pot 3 of a back load
@@ -188,7 +188,7 @@ function spare(st: State, hh: Household, good: string) {
   if (good === 'tar') return Stores.heldOf(hh, 'tar');
   if (good === 'hide') return Stores.heldOf(hh, 'hide');
   if (good === 'salt') return Stores.heldOf(hh, 'salt'); // boiled at a spring (VB-700)
-  if (good === 'iron') return Stores.heldOf(hh, 'iron'); // smelted from bog ore (VB-701)
+  if (good === 'metal/iron') return Stores.heldOf(hh, 'metal/iron'); // smelted from bog ore (VB-701)
   // cooking pots beyond the household's need (VB-2216): one it cooks with, or its spare, is not for the fair
   if (good === 'cookpot') return Math.max(0, Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good));
   if (Goods.kindIn(good) !== null && Goods.baseOf(good) === 'whetstone') return Stores.heldOf(hh, good); // VB-743
@@ -463,7 +463,7 @@ function weigh(st: State, me: number, other: number, gives: Quanta, wants: Quant
 }
 const words = (t: Quanta) => {
   const g = Goods.goodOf(t.good);
-  return `${t.n} ${g.lump}${t.n === 1 ? '' : 's'}${g.lump === t.good ? '' : ` of ${t.good}`}`;
+  return `${t.n} ${g.lump}${t.n === 1 ? '' : 's'}${g.lump === t.good ? '' : ` of ${Goods.wordOf(t.good)}`}`;
 };
 // The fair at the occasion pawn id stands at (a day of a gathering), or null
 function fairAt(st: State, id: number) {
