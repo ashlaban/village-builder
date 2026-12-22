@@ -233,7 +233,7 @@ function unserved(st: State, f: Farmstead) {
 // stone, clay and a bloom beyond its mending), where KETTLE.orders households or more within reach want a kettle no smith serves,
 // begins a smithy, as one whom iron pays does (sim/ironwork's stage 41).
 VB.reviewStage({
-  at: 43,
+  at: 45,
   owner: 'sim/copper',
   on: ['day'],
   note: 'a smithy begun where kettles are asked for and no smith serves them',
@@ -290,7 +290,7 @@ const canSmelt = (st: State, hh: Household) =>
 // The household's planning day: a household on a farm of its own with no copper furnace, holding the ore of a bar and wanting copper,
 // with the stone and the clay free, has its head begin one (the verb project).
 VB.reviewStage({
-  at: 42,
+  at: 44,
   owner: 'sim/copper',
   on: ['day'],
   note: 'a copper furnace begun where copper ore is held and copper wanted',

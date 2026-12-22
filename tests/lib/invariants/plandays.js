@@ -513,9 +513,18 @@ module.exports = function check(st, bad, $) {
               // a facility's upkeep is small too (sim/facilities upkeep), one a facility
               if (
                 p.small &&
-                !['cart', 'boat', 'tarpit', 'well', 'loom', 'furnace/bloomery', 'furnace/copper', 'upkeep'].includes(
-                  p.what,
-                )
+                ![
+                  'cart',
+                  'boat',
+                  'tarpit',
+                  'well',
+                  'loom',
+                  'furnace/bloomery',
+                  'furnace/copper',
+                  'smithy',
+                  'pottery',
+                  'upkeep',
+                ].includes(p.what)
               )
                 bad.push(`plans: household ${id}'s ${p.what} is marked small`);
               if (!p.small && ['cart', 'boat', 'tarpit', 'well', 'furnace/bloomery', 'furnace/copper'].includes(p.what))

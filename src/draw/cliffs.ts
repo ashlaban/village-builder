@@ -1,6 +1,7 @@
 // @sys draw/cliffs [presentation]: the cliffs drawn on the map as a paper cut: the top's hard shadow, a thin rock edge, fallen stones
 import type { World } from '../types.ts';
 import { ROCK as BEDROCK } from '../world/geology.ts';
+import { kept } from './marks.ts';
 import { cliffSide, cliffTop, cliffHeight } from '../world/cliffs.ts';
 // ===== Cliffs on the map (Kim, 21 Dec 2026: the paper cut with scree) =====
 // The upper level is drawn as a sheet lifted off the map: its edge throws a hard, short shadow on the ground below (the light of the
@@ -330,18 +331,21 @@ function block(ctx: Ctx, P: Vec2[], at: number, mid: Vec2, light: string, shade:
   ctx.lineWidth = 0.75;
   ctx.stroke();
 }
-// The broken rock along the low side of a cliff that faces the light, the farthest up the screen first.
-function broken(ctx: Ctx, w: World, all: Stretch[]) {
+// The broken rock along the low side of a cliff that faces the light, the farthest up the screen first. share: the share of the blocks that
+// are drawn, with the map's other decorations (draw/bake fewer), each a little larger the fewer they are.
+function broken(ctx: Ctx, w: World, all: Stretch[], share: number) {
   const blocks: { x: number; y: number; hw: number; h: number; c: number; stone: Stone }[] = [];
+  const larger = 1 + 0.3 * (1 - share);
   for (const s of all) {
+    const phase = chance(w, s.key, 500);
     let len = 0;
     for (let k = 1; k < s.pts.length; k++) len += Math.hypot(s.pts[k].x - s.pts[k - 1].x, s.pts[k].y - s.pts[k - 1].y);
     const n = Math.max(1, Math.round(len / CLIFF_ART.blocks[s.wet ? 1 : 0]));
     for (let q = 0; q < n; q++) {
       const p = pointAt(s.pts, (q + 0.2 + 0.6 * chance(w, s.key, 100 + q)) / n);
-      if (!lit(p) || p.f < 0.12) continue;
+      if (!lit(p) || p.f < 0.12 || !kept(q, share, phase)) continue;
       const c = chance(w, s.key, 200 + q),
-        z = 0.4 + 0.6 * p.f,
+        z = (0.4 + 0.6 * p.f) * larger,
         out = 1 + 3 * c;
       blocks.push({
         x: p.x + p.nx * out,
@@ -367,9 +371,9 @@ function broken(ctx: Ctx, w: World, all: Stretch[]) {
   }
 }
 // Rocks standing in the water at the foot of a shore's cliff, each in a ring of broken water.
-function rocks(ctx: Ctx, w: World, all: Stretch[]) {
+function rocks(ctx: Ctx, w: World, all: Stretch[], share: number) {
   for (const s of all) {
-    if (!s.wet || chance(w, s.key, 400) > CLIFF_ART.rocks) continue;
+    if (!s.wet || chance(w, s.key, 400) > CLIFF_ART.rocks * share) continue;
     const p = pointAt(s.pts, 0.2 + 0.6 * chance(w, s.key, 401)),
       far = 5 + 5 * chance(w, s.key, 402),
       hw = 2.4 + 1.8 * chance(w, s.key, 403),
@@ -391,7 +395,7 @@ function rocks(ctx: Ctx, w: World, all: Stretch[]) {
   }
 }
 // Fallen stones at the foot, in the marks' manner (draw/marks stone), thinning away from it.
-function scree(ctx: Ctx, w: World, all: Stretch[]) {
+function scree(ctx: Ctx, w: World, all: Stretch[], share: number) {
   const A = CLIFF_ART,
     R = w.R,
     stones: [number, number, number][] = [];
@@ -399,7 +403,7 @@ function scree(ctx: Ctx, w: World, all: Stretch[]) {
     if (s.wet) continue; // rocks in the water instead
     const H = grow(A.edge, s.m, R);
     for (let n = 0; n < A.stones; n++) {
-      if (chance(w, s.key, 30 + n) > 0.55) continue;
+      if (chance(w, s.key, 30 + n) > 0.55 * share) continue;
       const p = s.pts[(chance(w, s.key, 40 + n) * s.pts.length) | 0],
         far = R * A.reach * Math.pow(chance(w, s.key, 50 + n), 1.8) + 2.2,
         r = 1.3 + 2.3 * chance(w, s.key, 60 + n) * (1 - far / (R * A.reach + 3));
@@ -419,7 +423,8 @@ function scree(ctx: Ctx, w: World, all: Stretch[]) {
 }
 // Paints the cliffs of one map chunk onto ctx, over the baked land and the rivers and under the decorations. lv: draw/bake LV[level];
 // l: the level, 0 the closest (the only one with stones, blocks and the rock's cracks).
-function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, l: number) {
+// share: the share of the loose rock that is drawn.
+function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, l: number, share = 1) {
   if (!w.cliff) return;
   const { R, HW, AP, COLS, ROWS } = w,
     sc = lv.scale,
@@ -440,12 +445,12 @@ function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, l: num
   ctx.lineCap = 'round';
   shadow(ctx, all, R);
   litTone(ctx, all, R);
-  if (l === 0) broken(ctx, w, all);
+  if (l === 0) broken(ctx, w, all, share);
   rock(ctx, w, all, lw, l === 0);
   top(ctx, all, lw);
   if (l === 0) {
-    scree(ctx, w, all);
-    rocks(ctx, w, all);
+    scree(ctx, w, all, share);
+    rocks(ctx, w, all, share);
   }
   ctx.restore();
 }
