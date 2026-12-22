@@ -37,6 +37,8 @@ type Hand = { id: number; hours: number; rate: number; gain: number };
 // done (in hours of its own best hand, each worth an hour of land work) less the wage, over the hours worked and walked. The hand must gain
 // too: its wage beats its other work over the same hours, the walk among them. Those who work for grain as such (the landless, the
 // poor, the savers) reckon the customary wage as their other work; anyone else is asked only where it works faster than the hirer's own.
+// One who works faster than the hirer's own may leave the work of its day at home for it (Kim, 22 Dec 2026): it then reckons its other work
+// at what an hour is worth to its household (sim/levies hourWorth), the land's in a season short of hands.
 // `work`: the hours there are to do, which no hand is hired beyond.
 function handsFor(st: State, hh: Household, craft: string | undefined, work = Infinity) {
   const home = st.farmsteads[hh.farmstead!].village,
@@ -52,15 +54,19 @@ function handsFor(st: State, hh: Household, craft: string | undefined, work = In
         o = hid === null ? null : st.households[hid];
       if (!o || o === hh || o.dissolved) continue;
       const poor = o.farmstead !== null && Stores.grainOf(o) < yearlyRations(st, o);
-      for (const [id, free] of Hands.spareOf(st, o)) {
+      const spare = new Map(Hands.spareOf(st, o));
+      for (const [id, whole] of Hands.spareOf(st, o, true)) {
+        const done = speedAt(st, id, craft) / own,
+          free = spare.get(id) ?? 0,
+          leaves = done > 1 && whole > free; // its day's work at home left to the others there
+        if (!leaves && !free) continue;
         VB.count.buildersWeighed++;
-        const hours = Math.floor(Math.min(free - walk, left - walk, work)),
-          done = speedAt(st, id, craft) / own,
+        const hours = Math.floor(Math.min((leaves ? whole : free) - walk, left - walk, work)),
           forGrain = poor || (demand.has(id) && o.holder !== id) || Hands.saver(st, id);
         if (hours < Hands.HANDS.least || (!forGrain && done <= 1)) continue;
-        const other = forGrain ? Hands.CUSTOM : hourWorth(st, o),
+        const other = forGrain && !leaves ? Hands.CUSTOM : hourWorth(st, o),
           rate = Hands.projectRate(st, hh, done, other);
-        if (rate * hours < other * (hours + walk) || (!forGrain && rate <= other)) continue;
+        if (rate * hours < other * (hours + walk) || ((!forGrain || leaves) && rate <= other)) continue;
         out.push({ id, hours, rate, gain: ((landRate() * done - rate) * hours) / (hours + walk) });
       }
     }

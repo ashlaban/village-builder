@@ -229,6 +229,21 @@ const make = () => {
     'nor by one who builds better itself',
   );
   delete st.pawns[B.holder].skills;
+  // a day full of work at home is left for it by the better builder alone (Kim, 22 Dec 2026)
+  day.free = { [x]: 0, [y]: 0 };
+  const torn = Builders.handsFor(st, B, 'building');
+  assert.deepStrictEqual(
+    torn.map((h) => h.id),
+    [y],
+    'a builder worth more elsewhere leaves its work at home',
+  );
+  const fit = st.plans.households.get(A.id).fit;
+  st.plans.households.get(A.id).fit = { ...fit, short: 0 };
+  const slack = Builders.handsFor(st, B, 'building')[0].rate;
+  st.plans.households.get(A.id).fit = { ...fit, short: 10 };
+  assert(Builders.handsFor(st, B, 'building')[0].rate > slack, 'for more where its household is short of hands');
+  st.plans.households.get(A.id).fit = fit;
+  day.free = { [x]: whole, [y]: whole / 2 };
   assert(
     Builders.handsFor(st, B, 'building', 3).every((h) => h.hours === 3),
     'for no more hours than there is work',
