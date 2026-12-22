@@ -471,6 +471,15 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
       [b.metal.iron, b.stone, b.smithyWant] = was;
       if (was[2] === undefined) delete b.smithyWant;
     }
+    // a smithy takes no clay (Kim, 22 Dec 2026; VB-2231): the stone and the anvil's iron are enough to begin one
+    {
+      const was = [b.metal.iron, b.stone, b.goods.clay];
+      b.metal.iron = SMITHY.iron + I.mendingNeed(st, b);
+      b.stone = { granite: SMITHY.stone };
+      b.goods.clay = 0;
+      check(I.smithyWhy(st, b, fb) === null, `with no clay it may be begun: ${I.smithyWhy(st, b, fb)}`);
+      [b.metal.iron, b.stone, b.goods.clay] = was;
+    }
     // a second smithy (VB-2220): wanted where the forge in reach is full
     st.t += Sim.DAY;
     const full = SMITHY.full;
