@@ -17,8 +17,8 @@ const ui = {
   /** a tile's panel shows the engine's data of the tile behind a bug in its bar (the debug menu's tick; page/ui2place engineFact) */
   engine: false,
   /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ' | 'market' | 'want' | 'up' | 'crop', tile: number, over: string | null,
-   *   down?: boolean, id?: number, good?: string | null, more?: boolean} | null}
-   * the panel anchored in the world (page/ui2anchor) */
+   *   down?: boolean, id?: number, good?: string | null, more?: number, rows?: number} | null}
+   * the panel anchored in the world (page/ui2anchor); the market's lists show `rows` goods at a time (0: as many as it may), `more` the taps for the next */
   panel: null,
   /** @type {string | null} the good the Wanted lens shows (page/ui2want), null until one is chosen */
   want: null,
@@ -431,6 +431,9 @@ const UI_CLICKS = {
   pinfo: (d) => {
     const k = d.slot || 'pinfo'; // a chip's words, or all of them under "i" (page/ui2kit factChips)
     ui[k] = ui[k] === d.k ? null : d.k;
+    if (k !== 'ainfo' || !ui.panel || ui.panel.kind !== 'market') return;
+    ui.panel.rows = ui.panel.more = 0; // another of its lists, as long as there is room for: page/ui2sell sellFit
+    ui.sell.fit = performance.now();
   },
   buildpick: (d) => buildPick(d.what),
   placeoff: () => buildPick(null),
