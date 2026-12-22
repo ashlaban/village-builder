@@ -23,7 +23,7 @@ const SIZES = { t: [120, 85], s: [180, 130], m: [280, 200], l: [380, 270] };
 let choice = { seed: (Math.random() * 1e6) | 0, scenario: 'founders', size: 'm', lat: 59 }; // what the generation screen shows (lat: VB-807's climate)
 // The landing page: Play a Scenario (the start; page/start), Archipelago editor (page/editor) and Load archipelago
 // (the Saves overlay; page/saves). A game that is open
-// stays as it is, paused, until another is generated or loaded: Back to game returns to it (Kim, 10 Nov).
+// stays as it is, paused, until another is generated or loaded: Resume (Back to game until 22 Dec 2026) returns to it (Kim, 10 Nov).
 // With no game open, a tiny island of its own plays behind the menu screens (VB-307): `demo` says the world and the run on the stage are
 // that showcase, not a game. It is page state: never saved, never offered to go back to, and dropped when a game is generated or loaded.
 // `unsaved`: the game open was started from the editor, and cannot be saved yet (page/saves).
@@ -47,14 +47,42 @@ const DEMO = {
   rows: 40,
   speed: 3,
 };
+// the main menu's buttons in order: before a game, and over an open one (Kim, 22 Dec 2026): what takes the player to a game first, the
+// game open and a new one foremost, then under a thin line what does not
+const LAND_START = [
+    'landNew',
+    'landEdit',
+    'landQuick',
+    'landLoad',
+    'landGuide',
+    'landOptions',
+    'landEdBack',
+    'landBack',
+    'landRule',
+  ],
+  LAND_PLAYING = [
+    'landBack',
+    'landEdBack',
+    'landNew',
+    'landQuick',
+    'landEdit',
+    'landLoad',
+    'landRule',
+    'landGuide',
+    'landOptions',
+  ];
 function showLanding() {
   $('landBack').hidden = $('gameInfo').hidden = !w || demo; // the open game: its name, its map and settings, at the menu's top left (VB-338)
   $('landEdBack').hidden = !edLeft; // opened from the archipelago editor (page/editor), which a game raised or loaded drops
-  $('landLoad').textContent = !w || demo ? 'Load archipelago' : 'Saves'; // with a game open, it can be saved there too
+  const playing = !$('landBack').hidden;
+  $('landLoadName').textContent = playing ? 'Saves' : 'Load archipelago'; // with a game open, it can be saved there too
+  // over an open game the menu is in the game's own look
+  $('landCard').classList.toggle('ingame', playing);
+  for (const id of playing ? LAND_PLAYING : LAND_START) $('landCard').insertBefore($(id), $('genDocs'));
   $('genScreen').hidden = true;
   $('landing').hidden = false;
   loader.classList.add('done');
-  $('landNew').focus();
+  $(playing ? 'landBack' : 'landNew').focus();
 }
 // The sea and the overview level of a world, painted before it is swapped in; onP hears the share done.
 async function paintOverview(wd, onP) {

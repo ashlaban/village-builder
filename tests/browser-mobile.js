@@ -158,6 +158,24 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     console.log('mobile: gestures passed');
     // a pawn played from the main menu's game: the dock and the bottom corners
     await mainMenu(page);
+    // the menu over an open game (Kim, 22 Dec 2026): what leads to a game above the line, the game open first, and the rest under it
+    const menu = await page.evaluate(() =>
+      [...document.querySelectorAll('#landCard > :is(h1, button, hr)')]
+        .map((e) => ({ id: e.id || 'logo', r: e.getBoundingClientRect() }))
+        .filter((x) => x.r.width > 0)
+        .sort((a, b) => a.r.top - b.r.top || a.r.left - b.r.left)
+        .map((x) => `${x.id}@${Math.round(x.r.top)}`),
+    );
+    assert.deepStrictEqual(
+      menu.map((x) => x.split('@')[0]),
+      ['logo', 'landBack', 'landNew', 'landQuick', 'landEdit', 'landLoad', 'landRule', 'landGuide', 'landOptions'],
+      `the menu's order: ${menu}`,
+    );
+    const top = (id) => menu.find((x) => x.startsWith(`${id}@`)).split('@')[1];
+    assert(
+      top('landQuick') === top('landEdit') && top('landGuide') === top('landOptions'),
+      `two pairs share a row: ${menu}`,
+    );
     await page.click('#landBack');
     await page.evaluate(() => {
       const st = window.__mobile.st,
