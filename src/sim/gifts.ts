@@ -155,7 +155,8 @@ function haulToStore(st: State, from: Household, v: Village, n: number) {
 // within one farmstead it changes owner where it lies. Only the verb `repay` (sim/loans) calls it. True, or why not (no one to carry it
 // to the green: nothing is set aside). `kind` 'rent' (VB-1960, sim/heirland payRent): a rent owed to an heir who lives in household `to`,
 // set aside and fetched the same way, booked as rent; 'share' (sim/cottage payOwed), a sibling's share to its household, as a share;
-// 'sale' (sim/tradeparty), goods bought far off, set aside at the seller's house and fetched by the buyer's trading party.
+// 'sale' (sim/tradeparty), goods bought far off, set aside at the seller's house and fetched by the buyer's trading party, or a
+// household's order fetched from its maker (sim/asks), its pieces of one `grade` a call.
 // A loan of goods (sim/loans) is repaid the same way in its good, to a household only, and only where one of it can fetch it.
 function setAside(
   st: State,
@@ -164,6 +165,7 @@ function setAside(
   n: number,
   kind: 'loan' | 'rent' | 'share' | 'sale' = 'loan',
   good = 'grain',
+  grade?: number,
 ) {
   const f = st.farmsteads[from.farmstead],
     parts: Record<string, number> = {};
@@ -172,9 +174,10 @@ function setAside(
   if (good !== 'grain' && from.farmstead !== to.farmstead && fetcherOf(st, to) < 0)
     return 'no one of the household owed can fetch it';
   const name = st.farmsteads[to.farmstead].name;
-  Stores.take(st, from, good, n, { kind, to: name }, parts);
+  const graded = grade === undefined ? {} : { grade };
+  Stores.take(st, from, good, n, { kind, to: name, ...graded }, parts);
   if (from.farmstead === to.farmstead) {
-    Stores.put(st, to, good, n, { kind, from: f.name }, parts);
+    Stores.put(st, to, good, n, { kind, from: f.name, ...graded }, parts);
     return true;
   }
   const stop: GiftStop =
@@ -200,6 +203,7 @@ function setAside(
           left: n,
           parts,
           ...goodOf(good),
+          ...graded,
         };
   const by = fetcherOf(st, to);
   if (by >= 0) goFetch(st, by, to, stop, f.village);
