@@ -191,7 +191,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       fail(`${sc}: the start's Main menu did not bring the game back`);
     await page.click('#landBack');
     if (solo ? !(await page.evaluate(() => !!window.__start.site)) : await page.locator('#choose').isHidden())
-      fail(`${sc}: Back to game does not return to ${solo ? 'the choice of a site' : 'whom to play'}`);
+      fail(`${sc}: Resume does not return to ${solo ? 'the choice of a site' : 'whom to play'}`);
   }
   // one label rule (VB-1105): a 16-year-old servant is her role ("Maid (piga), 16"), not "a child"
   const lab = await page.evaluate(() => {
@@ -209,7 +209,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   });
   if (lab !== null && (/a child/.test(lab) || !/16, Maid \(piga\)/.test(lab)))
     fail(`the 16-year-old servant is labelled ${lab}`);
-  // a game that is open is kept aside while the start shows its island, and Back to game returns to it
+  // a game that is open is kept aside while the start shows its island, and Resume returns to it
   await page.click('#chooseWatch');
   await mainMenu(page);
   await page.click('#landNew');

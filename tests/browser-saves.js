@@ -1,7 +1,7 @@
 // @suite extended
 // Saves in the page (VB-214, VB-260), in real Chromium; verify only. On a tiny map with a played pawn: save to slots and to a file, reload and
 // continue, a save of another build (refused; Delete it; Start a new game), Delete archipelago, a file round trip and a file of another
-// build, the auto slot when the page is hidden, Main menu then Back to game, and no console errors.
+// build, the auto slot when the page is hidden, Main menu then Resume, and no console errors.
 // `node tests/browser-saves.js OUTDIR` also leaves screenshots (landing, saves overlay, generation screen; desktop and phone) in OUTDIR.
 const { builtPage, setPace, mainMenu, dismissLife, routeAssets } = require('./lib/page');
 const { chromium } = require('playwright'),
@@ -137,7 +137,7 @@ const check = (ok, m) => {
   });
   const h1 = await hash();
   check(/pawn=\d+/.test(h1), 'no played pawn: ' + h1);
-  // Saves is the main menu's (VB-338): Main menu, at the top bar's end, then Saves, Back, and Back to game
+  // Saves is the main menu's (VB-338): Main menu, at the top bar's end, then Saves, Back, and Resume
   await mainMenu(page);
   await landing();
   await savesOpen();
@@ -222,7 +222,7 @@ const check = (ok, m) => {
   const h3b = await hash();
   check((await keys()).length === 3, 'slots after the auto save: ' + (await keys()));
 
-  // 3. Main menu, then Back to game, leaves the state as it was.
+  // 3. Main menu, then Resume, leaves the state as it was.
   await mainMenu(page);
   await landing();
   await shot('landing-game.png');
@@ -232,7 +232,7 @@ const check = (ok, m) => {
   );
   await page.click('#landBack');
   await page.waitForFunction(() => document.getElementById('landing').hidden);
-  check((await hash()) === h3b, 'Back to game changed the state');
+  check((await hash()) === h3b, 'Resume changed the state');
 
   // 4. A second archipelago, and two saves made to look like another build's.
   await page.goto('about:blank');

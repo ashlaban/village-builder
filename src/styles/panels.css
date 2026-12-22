@@ -427,6 +427,86 @@ body:has(.genscreen:not([hidden])) .editor {
   color: inherit;
   opacity: 0.85;
 }
+.landing:not(.ingame) :is(button svg, .land-short, #landRule),
+.landing.ingame .land-long {
+  display: none;
+}
+/* the menu over an open game (page/loader showLanding): paper, ink and icons as the game's own panels (.u2), in dark mode too */
+.landing.ingame {
+  --ink2: #1f2a26;
+  --paper: #f7f0df;
+  --muted: #55605a;
+  --accent: #2f6b4f;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 16px;
+  border: 1.5px solid var(--ink2);
+  border-radius: 14px;
+  background: var(--paper);
+  backdrop-filter: none;
+  color: var(--ink2);
+  color-scheme: light;
+}
+.landing.ingame small {
+  display: none;
+}
+.landing.ingame > :not(#landQuick, #landEdit, #landGuide, #landOptions) {
+  grid-column: 1 / -1;
+}
+.genscreen .landing.ingame h1.title-logo {
+  justify-self: stretch;
+}
+.landing.ingame .title-logo img {
+  width: min(230px, 100%, 30vh);
+  margin: 0 auto;
+}
+.landing.ingame #landRule {
+  width: 100%;
+  margin: 6px 0;
+  border: 0;
+  border-top: 1px solid rgba(31, 42, 38, 0.35);
+}
+.landing.ingame button:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1.5px solid var(--ink2);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: none;
+  color: var(--ink2);
+  font-weight: 700;
+  font-size: 16px;
+  text-align: left;
+}
+.landing.ingame button svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+@media (max-width: 350px) {
+  .landing.ingame button:not([hidden]) {
+    gap: 8px;
+    padding: 0 10px;
+    font-size: 15px;
+  }
+}
+/* the two that matter most: the game open, and a new one */
+.landing.ingame :is(#landBack, #landNew):not([hidden]) {
+  justify-content: center;
+  min-height: 56px;
+  font-size: 19px;
+}
+.landing.ingame #landBack {
+  background: var(--ink2);
+  color: var(--paper);
+}
+.landing.ingame #landNew {
+  background: var(--accent);
+  color: var(--paper);
+}
 .genscreen .gen-docs {
   margin: 0;
   text-align: center;
