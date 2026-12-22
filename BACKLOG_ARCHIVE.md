@@ -1105,3 +1105,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-737](backlog/VB-737.md) | Prospecting as work: a head who wants ore sends a pawn to the hills | mill | 3 | S | A verb `prospect`: a pawn walks to the uplands within a day and works there, with `sim/prospect`'s chance of finding a vein; chosen by a head whose target for an ore is above none while its village knows no vein of it. |
 | [VB-1976](backlog/VB-1976.md) | Wool is dealt at the fair and at the door | mill | 2 | M | Households without sheep spin bought wool, and a flock's spare wool earns something |
 | [VB-2226](backlog/VB-2226.md) | Household crockery in wood and clay | mill | 2 | M | Household crockery of wood or clay; clay lasts longer and gives variety, health and standing |
+| [VB-2219](backlog/VB-2219.md) | A household makes or buys by comparing hours | mill | 2 | M | Own hours against a maker's price and walk, for the goods made to order |
