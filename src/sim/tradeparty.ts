@@ -38,7 +38,7 @@ declare module '../types.ts' {
 // household's wear a party buys for at most (it goes seldom, so it buys for more than a season); choices,
 // the most sellers offered at once, nearest first.
 const PARTY = { near: BUY.reach, hours: 3 * TRAVEL.dayWalk, wait: 40 * DAY, years: 2, choices: 3 };
-const GOOD = 'iron';
+const GOOD = 'metal/iron';
 VB.counter('tradeParties', 'Trading parties sent (sim/tradeparty)');
 
 const headOf = (st: State, id: number): Household | null => {
@@ -111,7 +111,7 @@ const sellerOf = (st: State, args: object) => {
 
 declareDecision('tradeparty', {
   label: 'Send a trading party',
-  icon: 'iron', // the good the party goes for (a good's icon: page/ui2dec decIcon)
+  icon: 'metal', // the good the party goes for (a good's icon: page/ui2dec decIcon)
   who: (st, pawn) => headOf(st, pawn) !== null,
   options: (st, pawn) => {
     const hh = headOf(st, pawn);

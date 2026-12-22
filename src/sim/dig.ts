@@ -81,12 +81,13 @@ function cost(st: State, i: number) {
 }
 // Whether household hh's head wants iron: it holds less than its target of blooms (sim/ironwork's need, by the tools' wear and whether
 // iron pays). Rock iron ore is dug only for a smelting that would take it: with no iron wanted, none (VB-736).
-const ironWanted = (st: State, hh: Household) => Stores.heldOf(hh, 'iron') < Targets.target(st, hh, 'iron') - 1e-9;
+const ironWanted = (st: State, hh: Household) =>
+  Stores.heldOf(hh, 'metal/iron') < Targets.target(st, hh, 'metal/iron') - 1e-9;
 // The blooms household hh's ore of good g is kept for: one, or, for an iron ore, the whole blooms its iron falls short of its target
 // (with what it placed of others' orders, sim/asks: 21 Dec 2026, makers kept one bloom's ore and smelted short of their orders)
 const bloomsShort = (st: State, hh: Household, g: Good) =>
   g === 'ore/bog' || g === 'ore/iron'
-    ? Math.max(1, Math.ceil(Targets.target(st, hh, 'iron') - Stores.heldOf(hh, 'iron') - 1e-9))
+    ? Math.max(1, Math.ceil(Targets.target(st, hh, 'metal/iron') - Stores.heldOf(hh, 'metal/iron') - 1e-9))
     : 1;
 // The loads of good g a household keeps: a bloom's loads of rock iron ore (sim/goods ORE: one over its richness), else DIG.stock.
 const stockOf = (g: Good) => {

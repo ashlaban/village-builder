@@ -17,14 +17,14 @@ for (let d = 0; d < Math.round((+years * Sim.YEAR) / Sim.DAY); d++) {
   const season = Sim.calendar ? Sim.calendar(st).season : Math.floor((st.t % Sim.YEAR) / (Sim.YEAR / 4));
   if (season < 2) continue;
   for (const [id, p] of st.plans.households) {
-    if (!p.placed || !(p.placed.goods.iron > 0)) continue;
+    if (!p.placed || !(p.placed.metal.iron > 0)) continue;
     const hh = st.households[id];
     if (!hh || hh.dissolved) continue;
     D.days++;
-    const held = S.heldOf(hh, 'iron');
+    const held = S.heldOf(hh, 'metal/iron');
     if (last.has(id) && held > last.get(id) + 0.5) D.smelted++;
     last.set(id, held);
-    if (held >= T.target(st, hh, 'iron') - 1e-9) continue;
+    if (held >= T.target(st, hh, 'metal/iron') - 1e-9) continue;
     D.wants++;
     D.oreHeld += S.heldOf(hh, 'ore/bog');
     if (S.heldOf(hh, 'ore/bog') < I.IRON.ore) D.noOre++;

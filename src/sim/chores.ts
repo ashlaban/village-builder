@@ -15,6 +15,7 @@ import * as Stores from './stores.ts';
 import { target } from './targets.ts';
 import * as Pot from './pot.ts';
 import * as Pottery from './pottery.ts';
+import * as Crockery from './crockery.ts';
 import * as M_sim_thirst from './thirst.ts';
 import { dailyNeed, floorOf, spareDays, spareUrgency } from './hunger.ts';
 import * as Carts from './carts.ts';
@@ -261,7 +262,8 @@ const KINDS: Record<string, JobKind> = {
     ends: {
       // the meals still missing for the coming day, cooked in the pot: fresh food, dried fish in winter, grain, the seed it would eat (sim/pot)
       done: (st: State, j, hh: Household, c: Cal) => {
-        Pot.cookMeal(st, hh, dailyNeed(st, hh), Pottery.potInUse(st, hh) ? 0 : Pottery.COOKPOT.waste); // the pot settled: a broken one's spare to use
+        // the pot and the crockery settled: a broken one's spare to use
+        Pot.cookMeal(st, hh, dailyNeed(st, hh), Crockery.mealsGo(st, hh, !!Pottery.potInUse(st, hh)));
         hh.cookDay = j.day ?? c.day;
       },
     },

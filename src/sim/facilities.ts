@@ -12,6 +12,7 @@ import { agentWhy } from './questions.ts';
 import { log, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
 import * as Stores from './stores.ts';
+import { wordOf } from './goods.ts';
 import * as R from './facilityrecords.ts';
 import { makeProject } from './projectplans.ts';
 import { trustOf } from './ownership.ts';
@@ -105,7 +106,7 @@ function foundWhy(st: State, kind: string, tile: number, ref: { type: string; id
   for (const g in need) {
     const free = Stores.heldOf(o, g) - Stores.reserved(st, o, g);
     if (free + 1e-9 < need[g])
-      return `the ${F.name} takes ${need[g]} loads of ${g}, and the stores hold ${Math.floor(free)} free`;
+      return `the ${F.name} takes ${need[g]} loads of ${wordOf(g)}, and the stores hold ${Math.floor(free)} free`;
   }
   if (there) return null;
   if (!F.may) throw new Error(`Facility ${kind} needs may (where it may stand)`);

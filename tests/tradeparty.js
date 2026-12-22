@@ -23,14 +23,14 @@ for (const a of hs)
     if (hexSteps(st.w, house(a), house(b)) > far) [far, A, B] = [hexSteps(st.w, house(a), house(b)), a, b];
 P.PARTY.near = Math.floor(far / 2);
 P.PARTY.hours = 1000; // the island is small: any seller reached over land
-for (const h of hs) h.goods.iron = 0; // nobody spares iron but the seller
-B.goods.iron = 6;
+for (const h of hs) h.metal.iron = 0; // nobody spares iron but the seller
+B.metal.iron = 6;
 B.tools = 1;
 A.tools = 0.6;
 A.toolHours = [0, 0, 300];
 const head = A.holder,
   mine = () => D.decisionsOf(st, head).filter((d) => d.key === 'tradeparty');
-assert(VB['sim/targets'].need(st, A, 'iron') > 0, 'the buyer wants iron');
+assert(VB['sim/targets'].need(st, A, 'metal/iron') > 0, 'the buyer wants iron');
 const offered = mine();
 assert.deepStrictEqual(
   offered.map((d) => d.args.from),
@@ -41,19 +41,19 @@ const d = offered[0];
 assert(d.band === 'ready', `every prerequisite met: ${JSON.stringify(d.prereqs)}`);
 const n = P.blooms(st, A, B);
 assert(n >= 1 && n <= 6, `the party buys whole blooms, at most what the seller spares: ${n}`);
-assert.deepStrictEqual(d.preview, [{ k: 'given', pawn: head, good: 'iron', n }], 'the preview: the blooms');
+assert.deepStrictEqual(d.preview, [{ k: 'given', pawn: head, good: 'metal/iron', n }], 'the preview: the blooms');
 assert(P.profit(st, A, B) > 0, `the head expects a profit: ${P.profit(st, A, B)}`);
 assert(VB['sim/kinds'] && D.KINDS.tradeparty.weigh(st, head, d.args) >= D.DECIDE.take, 'a head not played takes it');
 // a seller within the door's reach: no party (the door is nearer)
 const near = hs.find((h) => h !== A && h !== B && hexSteps(st.w, house(A), house(h)) <= P.PARTY.near);
 if (near) {
-  near.goods.iron = 6;
+  near.metal.iron = 6;
   near.tools = 1;
   assert.strictEqual(mine().length, 0, 'none while a seller within the door spares iron');
-  near.goods.iron = 0;
+  near.metal.iron = 0;
 }
 // taken: the blooms set aside at the seller's, a member on its way to fetch them, the wait from its return
-const ironB = Stores.heldOf(B, 'iron');
+const ironB = Stores.heldOf(B, 'metal/iron');
 assert.strictEqual(
   VB['sim/commands'].issue(st, {
     actor: head,
@@ -63,20 +63,20 @@ assert.strictEqual(
   }),
   true,
 );
-assert(Math.abs(Stores.heldOf(B, 'iron') - (ironB - n)) < 1e-9, 'the blooms are taken from the seller');
+assert(Math.abs(Stores.heldOf(B, 'metal/iron') - (ironB - n)) < 1e-9, 'the blooms are taken from the seller');
 const stay = st.away.find((j) => j.why === 'fetch' && j.gift && j.gift.to === A.id);
 assert(
-  stay && stay.gift.stops[0].good === 'iron' && stay.gift.stops[0].as === 'sale',
+  stay && stay.gift.stops[0].good === 'metal/iron' && stay.gift.stops[0].as === 'sale',
   'a member fetches them, as a sale',
 );
 assert(A.partyBack > st.t, 'the wait counts from the reckoned return');
 assert(!mine()[0] || mine()[0].band !== 'ready', 'no second party before the wait is out');
 // fetched home within the days of the walk
-const was = Stores.heldOf(A, 'iron');
-for (let i = 0; i < 12 && Stores.heldOf(A, 'iron') < was + n - 1e-9; i++) Sim.advance(st, Sim.DAY);
+const was = Stores.heldOf(A, 'metal/iron');
+for (let i = 0; i < 12 && Stores.heldOf(A, 'metal/iron') < was + n - 1e-9; i++) Sim.advance(st, Sim.DAY);
 assert(
-  Math.abs(Stores.heldOf(A, 'iron') - (was + n)) < 1e-9,
-  `the blooms are home: ${Stores.heldOf(A, 'iron')} of ${was + n}`,
+  Math.abs(Stores.heldOf(A, 'metal/iron') - (was + n)) < 1e-9,
+  `the blooms are home: ${Stores.heldOf(A, 'metal/iron')} of ${was + n}`,
 );
 console.log(
   `tradeparty ok: ${n} blooms fetched over ${far} steps, the wait until day ${Math.floor(A.partyBack / Sim.DAY)}`,

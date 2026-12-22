@@ -15,7 +15,7 @@ const makers = { unsearched: new Set(), noOre: new Set(), ore: new Set() };
 let placedDays = 0, makerDays = 0;
 for (let d = 0; d < Math.round((+years * Sim.YEAR) / Sim.DAY); d++) {
   Sim.advance(st, Sim.DAY);
-  const L = (st.asks && st.asks.open.iron) || [];
+  const L = (st.asks && st.asks.open['metal/iron']) || [];
   for (const a of L) {
     if (a.maker === null) continue;
     const o = st.households[a.maker];
@@ -24,12 +24,12 @@ for (let d = 0; d < Math.round((+years * Sim.YEAR) / Sim.DAY); d++) {
     makers[k].add(o.id);
     makerDays++;
     const p = st.plans.households.get(o.id);
-    if (p && p.placed && (p.placed.goods.iron || 0) > 0) placedDays++;
+    if (p && p.placed && (p.placed.metal.iron || 0) > 0) placedDays++;
   }
 }
-const T = (st.asks && st.asks.tally.iron) || {};
-const open = ((st.asks && st.asks.open.iron) || []).length;
-const noMaker = ((st.asks && st.asks.open.iron) || []).filter((a) => a.maker === null).length;
+const T = (st.asks && st.asks.tally['metal/iron']) || {};
+const open = ((st.asks && st.asks.open['metal/iron']) || []).length;
+const noMaker = ((st.asks && st.asks.open['metal/iron']) || []).filter((a) => a.maker === null).length;
 console.log(JSON.stringify({ seed: +seed, tally: T, open, noMaker, askDays: kinds,
   makers: Object.fromEntries(Object.entries(makers).map(([k, v]) => [k, v.size])),
   placedShare: makerDays ? +(placedDays / makerDays).toFixed(2) : null, handed: VB.count.ordersHanded || 0 }));

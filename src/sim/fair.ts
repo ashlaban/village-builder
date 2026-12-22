@@ -83,6 +83,7 @@ const WEIGHT: Record<string, number> = {
   bloom: 5,
   whetstone: 1,
   pot: 3,
+  crockery: 6,
   head: 0,
 };
 const FAIR = {
@@ -95,10 +96,11 @@ const FAIR = {
     'tar',
     'hide',
     'salt',
-    'iron',
+    'metal/iron',
     'whetstone/slate',
     'whetstone/sandstone',
     'cookpot', // the cooking pot (VB-2216; Kim, 21 Dec: a household with clay fires for sale), a pot 3 of a back load
+    'crockery/clay', // clay crockery (VB-2226), a set of bowls, plates and jars
     ...ANIMALS,
   ],
   animals: 2,
@@ -189,9 +191,10 @@ function spare(st: State, hh: Household, good: string) {
   if (good === 'hide') return Stores.heldOf(hh, 'hide');
   if (good === 'salt') return Stores.heldOf(hh, 'salt'); // boiled at a spring (VB-700)
   // smelted from bog ore (VB-701): beyond what its own tools' mending needs (21 Dec 2026: an order took a maker's own)
-  if (good === 'iron') return Math.max(0, Stores.heldOf(hh, 'iron') - Targets.need(st, hh, 'iron'));
-  // cooking pots beyond the household's need (VB-2216): one it cooks with, or its spare, is not for the fair
-  if (good === 'cookpot') return Math.max(0, Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good));
+  if (good === 'metal/iron') return Math.max(0, Stores.heldOf(hh, 'metal/iron') - Targets.need(st, hh, 'metal/iron'));
+  // cooking pots and crockery beyond the household's need (VB-2216): one in use, or its spare, is not for the fair
+  if (good === 'cookpot' || good === 'crockery/clay')
+    return Math.max(0, Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good));
   if (Goods.kindIn(good) !== null && Goods.baseOf(good) === 'whetstone') return Stores.heldOf(hh, good); // VB-743
   return Stores.larderFood(hh, good); // a larder food: its lots, or its count (salted butter, salt meat, kept fish: Kim, 14 Dec 2026)
 }
@@ -474,7 +477,7 @@ function weigh(st: State, me: number, other: number, gives: Quanta, wants: Quant
 }
 const words = (t: Quanta) => {
   const g = Goods.goodOf(t.good);
-  return `${t.n} ${g.lump}${t.n === 1 ? '' : 's'}${g.lump === t.good ? '' : ` of ${t.good}`}`;
+  return `${t.n} ${g.lump}${t.n === 1 ? '' : 's'}${g.lump === t.good ? '' : ` of ${Goods.wordOf(t.good)}`}`;
 };
 // The fair at the occasion pawn id stands at (a day of a gathering), or null
 function fairAt(st: State, id: number) {
