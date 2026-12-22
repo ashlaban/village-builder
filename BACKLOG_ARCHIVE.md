@@ -1107,3 +1107,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2226](backlog/VB-2226.md) | Household crockery in wood and clay | mill | 2 | M | Household crockery of wood or clay; clay lasts longer and gives variety, health and standing |
 | [VB-2219](backlog/VB-2219.md) | A household makes or buys by comparing hours | mill | 2 | M | Own hours against a maker's price and walk, for the goods made to order |
 | [VB-2217](backlog/VB-2217.md) | The pottery: a potter's workshop with wheel and kiln | mill | 3 | M | A pottery workshop (cheaper than a smithy) fires 12 pieces from 2 clay + 1 wood with grades as from a quarter more skill. |
+| [VB-2225](backlog/VB-2225.md) | The timmerman: building work goes to the best builder in reach | mill | 3 | M | a head who builds orders the work from the builder whose skill makes it cheapest in hours, not whoever has most free time; skill gives speed only |
