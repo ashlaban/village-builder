@@ -54,7 +54,7 @@ const uncompiled = (who) => {
       x.what.target.level = VB['sim/targets'].need(st, who, x.what.target.good);
 };
 uncompiled(hh);
-const saves = BIG * perBarrel;
+const saves = BIG * perBarrel + C.prideOf(st, hh);
 check(near(C.kettleWorth(st, hh), saves), `${BIG} barrels a year: worth ${saves.toFixed(1)} rations over its life`);
 check(C.kettlePays(st, hh), 'and so it pays');
 check(
@@ -154,6 +154,20 @@ check(C.brewing(st, hh, BREW.grain).barrels === 1, "with a barrel's grain only, 
     check(near(Stores.grainOf(hh) - g, I.SMITHY.fee), "the smith's household paid the fee");
     check(C.standing(st, o) === KETTLE.standing, 'a kettle in use gives its house a little standing');
   }
+}
+// --- the standing's worth: the best-off house of a village reckons all of KETTLE.pride, the worst-off none
+{
+  const v = st.villages[f.village],
+    mine = v.farmsteads
+      .map((x) => st.farmsteads[x].household)
+      .filter((x) => x !== null)
+      .map((x) => st.households[x]);
+  const by = mine.slice().sort((a, b) => Stores.grainOf(a) - Stores.grainOf(b));
+  if (by.length > 1 && Stores.grainOf(by[0]) < Stores.grainOf(by[1]))
+    check(C.prideOf(st, by[0]) === 0, 'the worst-off house reckons the standing worth nothing');
+  const top = by[by.length - 1];
+  if (by.length > 1 && Stores.grainOf(top) > Stores.grainOf(by[by.length - 2]))
+    check(C.prideOf(st, top) === KETTLE.pride, 'the best-off house reckons it the whole pride');
 }
 check(checkState(st).length === 0, 'the state holds: ' + checkState(st).slice(0, 3).join('; '));
 if (failed) {
