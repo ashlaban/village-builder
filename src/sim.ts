@@ -49,6 +49,7 @@ import * as M_sim_landing from './sim/landing.ts';
 import * as M_sim_camp from './sim/camp.ts';
 import * as M_sim_routines from './sim/routines.ts';
 import * as M_sim_pottery from './sim/pottery.ts';
+import * as M_sim_crockery from './sim/crockery.ts';
 import * as M_sim_drying from './sim/drying.ts';
 import * as M_sim_memorial from './sim/memorial.ts';
 import * as M_sim_kinds from './sim/kinds.ts';
@@ -136,6 +137,7 @@ const PAGE_MODULES = [
   ['sim/camp', M_sim_camp],
   ['sim/routines', M_sim_routines],
   ['sim/pottery', M_sim_pottery],
+  ['sim/crockery', M_sim_crockery],
   ['sim/drying', M_sim_drying],
   ['sim/memorial', M_sim_memorial],
   ['sim/kinds', M_sim_kinds],

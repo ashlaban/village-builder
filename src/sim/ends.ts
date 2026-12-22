@@ -64,6 +64,8 @@ const MEANS: Readonly<Record<string, 'protects' | 'speeds' | 'bears'>> = Object.
   harness: 'speeds',
   pots: 'speeds',
   cookpot: 'speeds',
+  'crockery/clay': 'speeds',
+  'crockery/wood': 'speeds',
   gate: 'speeds',
   facility: 'speeds',
   millstones: 'speeds',
