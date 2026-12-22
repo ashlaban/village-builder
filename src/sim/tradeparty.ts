@@ -3,8 +3,9 @@
 //   household's and the village's apart). The first good is iron (the iron slice, docs/mocks/farmer-trader/iron.md, step 6): a household
 //   that wants iron and finds none to buy within a day's walk (sim/woodsale BUY.reach) sends one of its members to a household farther off
 //   that spares some. The blooms are set aside at the seller's house as the buyer's and fetched home by the member (sim/gifts setAside,
-//   sim/journeys: a fetch, a load at a time); the price is paid as at a door (sim/credit settle: spare grain set down for the seller to
-//   fetch, the rest on credit). The village's call (tier 2) is to come.
+//   sim/journeys: a fetch, a load at a time); the price goes out with the fetcher as grain, a back load of it at most, and the rest is owed
+//   (carryPrice; Kim, 22 Dec 2026), as at a door (sim/credit settle) when no fetcher is on the way.
+//   The village's call (tier 2) is to come.
 import type { Household, HouseholdPlan, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { declareDecision, type Prereq, type Effect } from './decisions.ts';
@@ -16,7 +17,8 @@ import * as Stores from './stores.ts';
 import { BUY, takes, spare, unitPrice } from './woodsale.ts';
 import { setAside, fetcherOf } from './gifts.ts';
 import { openOf, placedOf } from './asks.ts';
-import { settle } from './credit.ts';
+import { settle, payInHand } from './credit.ts';
+import { carryOut, fetchesSale } from './journeys.ts';
 import { bloomWorth, yearBlooms } from './ironwork.ts';
 import { landRate } from './crops.ts';
 
@@ -169,11 +171,24 @@ declareDecision('tradeparty', {
       name = st.farmsteads[o.farmstead as number].name;
     const set = setAside(st, o, hh, n, 'sale', GOOD);
     if (set !== true) return `No trading party went to ${name}: ${set}`;
-    settle(st, o, hh, n * unitPrice(st, GOOD));
+    carryPrice(st, o, hh, n * unitPrice(st, GOOD));
     hh.partyBack = backAt(st, hours);
     VB.count.tradeParties++;
     return `Sent a trading party to ${name} for ${n} ${n === 1 ? 'bloom' : 'blooms'} of iron, ${Math.round(hours)} hours' walk there and back`;
   },
 });
 
-export { PARTY, sellers, profit, blooms };
+// The price of a party's iron, n rations, paid (Kim, 22 Dec 2026: the party carries its grain): as much of the buyer's grain to spare as
+// one back carries (TRAVEL.load) goes out with its fetcher to the seller's house, handed over there as the blooms are taken up (sim/journeys
+// fetchStop); the rest is owed (sim/credit). With no fetcher on the way, paid as at a door (sim/credit settle).
+function carryPrice(st: State, o: Household, hh: Household, n: number) {
+  const house = st.farmsteads[o.farmstead as number].house,
+    by = fetcherOf(st, hh);
+  if (by < 0 || !fetchesSale(st, by, hh.id, house)) return settle(st, o, hh, n);
+  const parts: Record<string, number> = {},
+    r = payInHand(st, o, hh, n, TRAVEL.load, parts);
+  if (r.paid > 1e-9) carryOut(st, by, hh.id, house, { to: o.id, n: r.paid, parts });
+  return r;
+}
+
+export { PARTY, sellers, profit, blooms, carryPrice };
