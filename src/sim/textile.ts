@@ -13,6 +13,8 @@ import * as Projects from './projects.ts';
 import { declareMaking } from './makings.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
+import * as Dress from './dress.ts';
+import * as Rules from './registry.ts';
 import { kind, jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
@@ -254,5 +256,47 @@ Targets.made({
     Math.min(Math.floor(woolOf(hh) * TEXTILE.hanks + 1e-9), Math.floor(spare / TEXTILE.spinHours)),
   held: (st: State, hh: Household) => yarnOf(hh),
 });
+// The fleeces household hh's dress takes (VB-1976): two of a length for each of its people whose dress will want one within a year
+// (sim/dress: under DRESS.mend), less the yarn and the cloth it holds; none with no hands to spin it. What it holds beyond it is wool to
+// spare, and what it lacks it asks for, buys at a door or swaps for at the fair; a flock's own fleeces are its first source.
+function woolNeed(st: State, hh: Household) {
+  let lengths = 0;
+  for (const id of hh.members) if (st.pawns[id].alive && Dress.due(st, st.pawns[id], YEAR)) lengths++;
+  if (!lengths || !Targets.hands(st, hh)) return 0;
+  const hanks = (lengths - clothOf(hh)) * TEXTILE.perLength - yarnOf(hh);
+  return Math.max(0, hanks) / TEXTILE.hanks;
+}
+// Wool is no work of its own to make more of (the flock grows it), so what may be held beyond the need is what is held: a household with
+// fleeces to spare serves the asks (sim/asks), one with none asks.
+Targets.made({
+  good: 'wool',
+  unit: 'fleece',
+  whole: false,
+  need: woolNeed,
+  most: (st: State, hh: Household) => Math.max(0, woolOf(hh) - woolNeed(st, hh)),
+  held: (st: State, hh: Household) => woolOf(hh),
+});
+Rules.contribute({
+  rule: 'need',
+  source: 'sim/textile',
+  key: 'wool',
+  label: "Wool, for the household's dress",
+  tunables: ['TEXTILE.hanks', 'TEXTILE.perLength', 'DRESS.mend', 'DRESS.years'],
+  value: Targets.lackWorth('wool', woolOf),
+});
 jobs('sim/textile', KINDS, { spin: [850, ['farmAfterPlans', 420]], weave: [860, ['farmAfterPlans', 430]], loom: 870 });
-export { TEXTILE, SPINNERS, KINDS, practice, rank, hasLoom, yarnOf, clothOf, spun, woven, seedLooms, seedFleeces };
+export {
+  TEXTILE,
+  SPINNERS,
+  KINDS,
+  woolNeed,
+  practice,
+  rank,
+  hasLoom,
+  yarnOf,
+  clothOf,
+  spun,
+  woven,
+  seedLooms,
+  seedFleeces,
+};

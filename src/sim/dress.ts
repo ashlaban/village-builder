@@ -22,12 +22,14 @@ const DRESS = { years: 3, mend: 0.3, rags: 0.1, cold: 1.5, shame: 0.1, child: 0.
 // @state pawn.dress: {worth (at `at`), at (game hour), grade (of its cloth, sim/workmanship), span (absent: 1; 1 / DRESS.child for a
 //   child's half length)}: the worth now is read in closed form, falling to 0 over DRESS.years times the grade's life times span; set at
 //   the pawn's making (sim/records) and renewed only here
-function worth(st: State, p: Pawn) {
+function worth(st: State, p: Pawn, ahead = 0) {
   const d = p.dress;
   if (!d) return 1;
   const life = DRESS.years * YEAR * WORKMANSHIP.life[d.grade] * (d.span || 1);
-  return Math.max(0, d.worth - (st.t - d.at) / life);
+  return Math.max(0, d.worth - (st.t + ahead - d.at) / life);
 }
+// Whether p's dress will want a new length within `ahead` game hours (worth under DRESS.mend)
+const due = (st: State, p: Pawn, ahead: number) => worth(st, p, ahead) < DRESS.mend;
 const rags = (st: State, p: Pawn) => worth(st, p) < DRESS.rags;
 // The grade a take of cloth hands over (the least worth first, sim/stores takeCloth).
 function gradeAtHand(hh: Household) {
@@ -62,4 +64,4 @@ VB.reviewStage({
     for (const p of who) if (!mend(st, p, hh) && Stores.heldOf(hh, 'cloth') < 1) break;
   },
 });
-export { DRESS, worth, rags, mend };
+export { DRESS, worth, due, rags, mend };
