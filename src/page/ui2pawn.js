@@ -477,7 +477,7 @@ function faceRender(me) {
     `<div class="u2-fname"><h2>${esc(Sim.fullName(p))}</h2>` +
     `<div class="u2-fsub"><span class="u2-anum">${Math.floor(p.age)}</span>${occ ? `<span>${esc(faceCap(occ))}</span>` : ''}` +
     (kin ? `<span class="u2-abond">${bondIcon(kin)}<small>${esc(Sim.bondWord(st, me, id))}</small></span>` : '') +
-    `</div>${faceMarks(p)}</div></header>` +
+    `</div>${faceMarks(p)}</div>${lifeSetButton('u2-fbell')}</header>` +
     `<nav class="u2-ftabs" role="tablist">${FACE_TABS.map(
       ([k, icon, label]) =>
         `<button type="button" role="tab" class="u2-ftab" data-hud="ftab" data-k="${k}" aria-selected="${k === tab}" ` +
