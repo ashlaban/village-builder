@@ -371,6 +371,7 @@ type EstateGoods = { [good: string]: number | number[] | EstateLots['larder'] | 
   cloth?: number[];
   cookpot?: number[];
   'crockery/clay'?: number[];
+  kettle?: number[];
   larder?: EstateLots['larder'];
 };
 // The goods kept by grade (sim/stores GRADED)
