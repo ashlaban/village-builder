@@ -526,19 +526,22 @@ const LIFE_TINT = {
 };
 // The column redraws when the list changes (its key holds the entries); nothing to draw here.
 function lifeBadges() {}
-// The rows as the column's entries: {k, level 0, life: the row, at: its index in life.recent, line}.
+// The column has one entry for them all (Kim, 22 Dec 2026: a quiet map), a book with their number; a tap unfolds the badges beside it.
 const lifeAlerts = () =>
-  life.st === st
-    ? life.recent.map((r, i) => ({
-        k: `life-${r.kind}-${r.ev.t}-${r.ev.pawn}`,
-        level: 0,
-        life: r,
-        at: i,
-        icon: '',
-        n: '',
-        line: r.title,
-      }))
+  life.st === st && life.recent.length
+    ? [
+        {
+          k: 'life',
+          level: 0,
+          life: life.recent.map((r, i) => ({ life: r, at: i })),
+          icon: CHRON_BOOK,
+          n: String(life.recent.length),
+          line: `${plural(life.recent.length, 'life event')}: ${life.recent.map((r) => r.title).join('; ')}`,
+        },
+      ]
     : [];
+const lifePanel = (a) =>
+  `<div class="u2-abody u2-ypanel side a0 u2-lifefold">${a.life.map(lifeBadgeHTML).reverse().join('')}</div>`; // the newest first
 // An entry's look: the kind's mark on its colour, the faces along its foot.
 function lifeBadgeHTML(a) {
   const r = a.life,

@@ -595,6 +595,8 @@ function placeView(i, id, hh, f) {
   if (i === f.house && hh.holder === id) {
     const torp = torpAct(hh); // a torp for a grown child of the head (sim/projectmenu heirWhy), the head's project
     if (torp) acts.push(torp);
+    const pottery = campOf(f) ? null : potteryAct(hh); // a potter's workshop (page/ui2cookpot)
+    if (pottery) acts.push(pottery);
   }
   if (i !== f.house) {
     const fell = woodActs(i, f, facts);
@@ -683,6 +685,16 @@ function placeView(i, id, hh, f) {
   if (cv) return { ...cv, acts };
   // the farmstead's tile under its hex tab (page/ui2anchor houseTabs), every other tile's in tabs of its own, first in the bar
   return { name: title, aside, body, facts: i === f.house ? facts : [...placeTabs(i, fi < 0), ...facts], acts };
+}
+// The marks at the farmstead stand in one row on its hex's lower edge (Kim, 22 Dec 2026: a quiet map), the stores in the middle and the
+// others by turns to its left and right, so that none lies over the house or takes its tap.
+const PIN_STEP = 29; // from one to the next, in pixels at the zoom U2_PANEL_Z
+function pinRow(marks, house) {
+  marks
+    .filter((m) => m.tile === house && m.id !== 'house')
+    .forEach((m, k) => {
+      m.off = [(k % 2 ? 1 : -1) * PIN_STEP * (1 + (k >> 1)), 27];
+    });
 }
 function landMarks(id, hh, f) {
   if (!needsRead('marks')) return;
@@ -886,6 +898,7 @@ function landMarks(id, hh, f) {
         return `<i class="${worst}">${actIcon('storehouse')}${warn ? '<b>!</b>' : ''}</i>`;
       })(),
     });
+  pinRow(marks, f.house);
   marks.push(...occPins()); // a gathering's event mark, over its people (page/ui2occ)
   ui.pins = marks.map(({ id: mark, tile, cls, html, why, task, badge }) => ({
     mark,

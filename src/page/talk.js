@@ -100,25 +100,33 @@ function drawTalk(show) {
     }
   for (let i = n; i < bubblePool.length; i++) bubblePool[i].visible = false;
 }
-// The selected pawn's lens: a line to each of the 20 people it knows best, where they are (at home: their house); green for liked,
-// red for disliked, stronger for a closer tie.
+// A pawn's lens (the pawn's whose panel is open, else the selected or the played one's): a line to each of the 20 people it knows best,
+// where they are (at home: their house); green for liked, red for disliked, stronger for a closer tie. Only while the player looks at
+// people (Kim, 22 Dec 2026: a quiet map): the Social mode, or the pawn's panel open on its relations.
+const lensOn = () => u2ModeNow() === 'social' || (!u2.facep.hidden && ui.ftab === 'rel');
 function drawLens() {
   lens.clear();
-  if (selPawn < 0 || !rigs[selPawn] || !rigs[selPawn].out) return;
-  const a = st.agents[selPawn],
-    z = Math.max(cam.z, 0.6);
-  for (const x of Sim.relationsOf(st, selPawn).slice(0, 20)) {
-    const b = st.agents[x.id],
-      f = farmOf(st.pawns[x.id]);
-    if (b.inside && !f) continue;
-    const bx = b.inside ? w.hx[f.house] : drawX[x.id],
-      by = b.inside ? w.hy[f.house] : drawY[x.id] - 6,
-      s = Math.min(1, x.tie / 10);
-    const col = x.opinion >= 0.25 ? 0x3f9a5c : x.opinion <= -0.2 ? 0xc8553d : 0xf2ead8;
+  if (!lensOn()) return;
+  const who = !u2.facep.hidden ? (ui.face ?? played()) : selPawn >= 0 ? selPawn : played(),
+    from = who >= 0 && lensAt(who);
+  if (!from) return;
+  const z = Math.max(cam.z, 0.6);
+  for (const x of Sim.relationsOf(st, who).slice(0, 20)) {
+    const to = lensAt(x.id);
+    if (!to) continue;
+    const s = Math.min(1, x.tie / 10),
+      col = x.opinion >= 0.25 ? 0x3f9a5c : x.opinion <= -0.2 ? 0xc8553d : 0xf2ead8;
     lens
-      .moveTo(drawX[selPawn], drawY[selPawn] - 6)
-      .lineTo(bx, by)
+      .moveTo(...from)
+      .lineTo(...to)
       .stroke({ width: (1 + 1.5 * s) / z, color: col, alpha: 0.35 + 0.5 * s });
-    lens.ellipse(bx, by, 2.4 / z, 2.4 / z).fill({ color: col, alpha: 0.8 });
+    lens.ellipse(...to, 2.4 / z, 2.4 / z).fill({ color: col, alpha: 0.8 });
   }
+}
+// Where pawn id's end of a line stands: the pawn itself, or its house while it is indoors; null: indoors with no house of its own.
+/** @returns {[number, number] | null} */
+function lensAt(id) {
+  if (!st.agents[id].inside) return [drawX[id], drawY[id] - 6];
+  const f = farmOf(st.pawns[id]);
+  return f ? [w.hx[f.house], w.hy[f.house]] : null;
 }

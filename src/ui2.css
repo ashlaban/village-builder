@@ -4918,6 +4918,15 @@ p.u2-pinfo {
   color: var(--paper);
   font: 700 12px/1.4 var(--body);
 }
+/* the life events' badges, unfolded beside the column's book (page/ui2life lifePanel) */
+.u2 .u2-abody.u2-lifefold {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 8px;
+  width: max-content;
+  max-width: min(270px, calc(100vw - 100px));
+  padding: 10px 10px 16px;
+}
 /* an alert's words and act unfold beside it, the beige pointer at its mark */
 .u2-ypanel.side {
   top: 50%;

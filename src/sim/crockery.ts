@@ -161,19 +161,21 @@ Targets.made({
   whole: true,
   need: () => 1 + CROCKERY.spare,
   most: (st: State, hh: Household, f: Farmstead | null, spare: number) =>
-    f && inReach(hh, f, 'clay') ? Math.floor(spare / CROCKERY.hours.clay) : 0,
+    f && inReach(hh, f, 'clay') ? Math.floor((spare * Pottery.pace(st, f)) / Pottery.POTS.load) : 0,
   held: setsHeld,
-  skilled: Pottery.bestHand,
+  skilled: (st: State, hh: Household) => Pottery.bestHand(st, hh),
   gradeWorth: Pottery.worthOfGrade,
 });
 // The household's own wooden set is wanted once it has nothing to eat from
 const wantsWood = (st: State, hh: Household) => eatsFrom(st, hh) === null && Stores.freeOf(st, hh, 'wood') >= 1;
+// The clay sets household hh's head wants made: its own two, and those ordered of it
+const setsWanted = (st: State, hh: Household) => Math.max(0, Targets.target(st, hh, GOOD) - setsHeld(st, hh));
 // (a household with no cooking pot fires that first)
 const wantsClay = (st: State, hh: Household) =>
-  Pottery.canFire(st, hh) && !Pottery.improvised(st, hh) && Targets.target(st, hh, GOOD) - setsHeld(st, hh) > 0;
+  Pottery.canFire(st, hh) && !Pottery.improvised(st, hh) && setsWanted(st, hh) > 0;
 // The grade a set made by `by` has, by its craft's skill (none named: sound)
-const gradeBy = (st: State, by: number | undefined, craft: string) =>
-  by === undefined ? Workmanship.SOUND : Workmanship.draw(st, by, craft);
+const gradeBy = (st: State, by: number | undefined, craft: string, lift = 0) =>
+  by === undefined ? Workmanship.SOUND : Workmanship.draw(st, by, craft, lift);
 // A wooden set carved: a unit of wood taken, the set put to use.
 function carved(st: State, hh: Household, by?: number) {
   inUse(st, hh); // settled first
@@ -186,7 +188,12 @@ function firedWare(st: State, hh: Household, by?: number) {
   if (!Pottery.canFire(st, hh)) return;
   Stores.take(st, hh, 'clay', 1, 'fireware');
   Stores.take(st, hh, 'wood', 1, 'fireware');
-  Stores.put(st, hh, GOOD, 1, { kind: 'fireware', grade: gradeBy(st, by, 'pottery') });
+  setsMade(st, hh, 1, by);
+}
+// n clay sets made by `by`, one put to use where none of clay is; `lift`: the wheel's (sim/potter)
+function setsMade(st: State, hh: Household, n: number, by?: number, lift = 0) {
+  for (let i = 0; i < n; i++)
+    Stores.put(st, hh, GOOD, 1, { kind: 'fireware', grade: gradeBy(st, by, 'pottery', lift) });
   inUse(st, hh);
 }
 const KINDS: Record<string, JobKind> = {
@@ -213,7 +220,7 @@ const KINDS: Record<string, JobKind> = {
     find: {
       // while the head wants a clay set (its own two, and those ordered of it) and holds a load of clay and one of wood
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        if (wantsClay(st, hh)) post(`fireware:h${hh.id}`, f.house, { farm: f });
+        if (wantsClay(st, hh) && !Pottery.workshop(st, f)) post(`fireware:h${hh.id}`, f.house, { farm: f });
       },
     },
     value: {
@@ -283,4 +290,6 @@ export {
   standing,
   carved,
   firedWare,
+  setsWanted,
+  setsMade,
 };
