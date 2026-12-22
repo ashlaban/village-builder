@@ -522,6 +522,18 @@ const UI_CLICKS = {
       }),
       `A torp is begun for ${st.pawns[+d.heir].given}.`,
     ),
+  // the pottery's alert (page/ui2cookpot): the head's project of a workshop (the verb project)
+  pottery: (d, b, id) =>
+    sayResult(
+      Sim.command(st, {
+        actor: id,
+        verb: 'project',
+        target: st.pawns[id].household,
+        args: { what: 'pottery' },
+        source: 'player',
+      }),
+      'A pottery is begun.',
+    ),
   // a defaulted loan owed to the household, brought to the debtor's village meeting (page/ui2pawn faceDebts; the verb press)
   press: (d, b, id) =>
     sayResult(
