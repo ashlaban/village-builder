@@ -12,6 +12,7 @@ import type {
   VerbArgs,
 } from '../types.ts';
 import * as VB from '../vb.ts';
+import { wordOf } from './goods.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
 import { GATHERING, TRAVEL, YEAR, SEASON_DAYS, DAY, WORK, MARRIAGE, HEALTH, BREW, cal } from './rules.ts';
@@ -813,7 +814,7 @@ function report(st: State, h: number, n: number, from: Set<number | null>) {
     fair = st.fair && st.fair.fairs.find((r) => r.host === h && r.year === year);
   const moved = fair
       ? Object.keys(fair.worth)
-          .map((x) => `${x} ${Math.round(fair.worth[x])}`)
+          .map((x) => `${wordOf(x)} ${Math.round(fair.worth[x])}`)
           .join(', ')
       : '',
     deals = fair

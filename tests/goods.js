@@ -40,7 +40,7 @@ const WANT = {
   quern: 25,
   hide: 6,
   salt: 20,
-  iron: 30,
+  'metal/iron': 30,
   pot: 3,
   stone: 2,
   wool: 6, // two fleeces (VB-1976; Proposed)
@@ -77,7 +77,7 @@ assert.deepStrictEqual(
     'dried fish',
     'grindstone',
     'hide',
-    'iron',
+    'metal/iron',
     'pot',
     'quern',
     'salt',

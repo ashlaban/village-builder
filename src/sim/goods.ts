@@ -208,8 +208,17 @@ const ORE = Object.freeze({
   tin: Object.freeze({ richness: 1 / 4 }),
   leadSilver: Object.freeze({ richness: 1 / 4 }),
 });
-// a material's table of kinds; metal, clay and amber join with their goods
-const PROPERTIES: Record<string, KindTable> = Object.freeze({ stone: STONE, ore: ORE });
+// @tunable METAL: the metals by kind (Kim, 21 Dec 2026: iron folded under the kinds umbrella), no property read yet, so no unit: iron,
+// the bloom of the bloomery (sim/ironwork); copper, tin and lead bars from the furnace and bronze its alloy (VB-738), declared ahead of use.
+const METAL = Object.freeze({
+  iron: Object.freeze({}),
+  copper: Object.freeze({}),
+  tin: Object.freeze({}),
+  lead: Object.freeze({}),
+  bronze: Object.freeze({}),
+});
+// a material's table of kinds; clay and amber join with their goods
+const PROPERTIES: Record<string, KindTable> = Object.freeze({ stone: STONE, ore: ORE, metal: METAL });
 const ROWS: Record<string, Record<string, KindRow>> = {}; // good -> {kind -> its frozen row}; filled at load, never saved
 Rules.afterLoad('sim/goods', 0, () => Rules.byName(ROWS)); // in the order of the names, never the load order (VB-2123)
 const NO_KINDS = Object.freeze([]);
@@ -337,6 +346,8 @@ const kindIn = (id: string) => {
   const i = id.indexOf('/');
   return i > 0 && ROWS[id.slice(0, i)] ? id.slice(i + 1) : null;
 };
+// A good's word in the record's text: a metal by its kind ('iron', not 'metal/iron'), any other good by its id.
+const wordOf = (id: string) => (baseOf(id) === 'metal' ? kindIn(id) || id : id);
 // A good by name; a good's kind ('stone/granite', 'ore/bog') is its good.
 function goodOf(id: string): Good {
   const g = GOODS.get(id) ?? (kindIn(id) !== null ? GOODS.get(id.slice(0, id.indexOf('/'))) : undefined);
@@ -516,6 +527,37 @@ declareGood({
   kinds: Object.keys(ORE),
   reads: ['richness'],
 });
+// Metal by its kind (Kim, 21 Dec 2026: iron under the kinds umbrella): `metal/iron`, a bloom smelted at the bloomery (VB-701), and the
+// furnace's copper, tin, lead and bronze (VB-738), a bar each, kept in the household's metal heap (sim/stores). Not eaten. A kind that
+// changes hands is a good of its own, as a whetstone's kind is (sim/whetstone): iron, below; the others when the furnace makes them.
+declareGood({
+  id: 'metal',
+  kind: 'metal',
+  unit: 'bar',
+  quantum: 1,
+  lump: 'bar',
+  rations: 0,
+  weight: 5,
+  perish: null,
+  keeping: true,
+  material: 'metal',
+  kinds: Object.keys(METAL),
+});
+// Iron, a bloom (design.md, Quanta and worth: at the culture's worth, VB-364's 30 rations): a good of the fair, its own id 'metal/iron',
+// whose ledger booking is the good's; it keeps, and every household's tools wear, so it is a keeping good.
+declareGood({
+  id: 'metal/iron',
+  kind: 'metal',
+  class: 'wares',
+  unit: 'bloom',
+  quantum: 1,
+  lump: 'bloom',
+  rations: 0,
+  weight: 5,
+  perish: null,
+  keeping: true,
+  material: 'metal',
+});
 // Timber and firewood (Kim, 11 Dec 2026: "make timber a thing that can be traded", "make firewood tradeable as well, this matters for
 // the town later"): counted in the pile's units (sim/wood: a tree gives ECON.woodPerTrip, 3, a back load of TRAVEL.load), changing hands a
 // back load at a time; 'wood' is the woodpile's firewood (sim/stores). Sold at home or where it was felled, not carried to the fair.
@@ -619,6 +661,7 @@ export {
   kindsOf,
   baseOf,
   kindIn,
+  wordOf,
   GRAIN,
   CROP_LIST,
   CROP_GOOD,
