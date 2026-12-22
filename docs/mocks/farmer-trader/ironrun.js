@@ -1,13 +1,15 @@
 // Farmer-trader prototype (21 Dec 2026): the iron account of a run. Throwaway measurement, not game code.
-// node docs/mocks/farmer-trader/ironrun.js SEED YEARS [MAP]  ->  one JSON line on stdout
+// node docs/mocks/farmer-trader/ironrun.js SEED YEARS [MAP] [SEASONS]  ->  one JSON line on stdout
 // Populous scenario. By village and island-wide over the run: bog ore in reach of the green, blooms smelted, iron used (mended, forged),
 // iron that came in and went out of households any other way (bought at a door, dealt at the fair, given), and at the end the
 // households' tools and the iron they hold. Iron used in a village that smelted none crossed a village border.
 const root = require('path').resolve(__dirname, '../../..');
 const VB = require(root + '/src/load.js');
-const [seed = 7, years = 10, map = 'small'] = process.argv.slice(2);
+const [seed = 7, years = 10, map = 'small', seasons = ''] = process.argv.slice(2);
 const SIZES = { tiny: [60, 44], small: [180, 130], medium: [280, 200] };
 const Sim = VB['sim'], GEO = VB['world/geology'], Iron = VB['sim/ironwork'];
+// SEASONS (VB-2220 step C): the seasons tools are mended in, e.g. 0123 for all (default the game's, winter)
+if (seasons) Iron.TOOLS.seasons = [...seasons].map(Number);
 const it = VB['gen'].generate(+seed, { cols: SIZES[map][0], rows: SIZES[map][1] });
 let r;
 while (!(r = it.next()).done);

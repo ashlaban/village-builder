@@ -229,30 +229,9 @@ function unserved(st: State, f: Farmstead) {
   }
   return n;
 }
-// The household's planning day: a head on a farm of its own with no forge in reach and the smithy's means free (sim/ironwork smithyWhy:
-// stone, clay and a bloom beyond its mending), where KETTLE.orders households or more within reach want a kettle no smith serves,
-// begins a smithy, as one whom iron pays does (sim/ironwork's stage 41).
-VB.reviewStage({
-  at: 45,
-  owner: 'sim/copper',
-  on: ['day'],
-  note: 'a smithy begun where kettles are asked for and no smith serves them',
-  run: (st: State, d) => {
-    if (d.plan.holder.type !== 'household') return;
-    const hh = st.households[d.plan.holder.id];
-    if (
-      hh.dissolved ||
-      hh.farmstead === null ||
-      hh.holder === null ||
-      Stores.heldOf(hh, 'metal/iron') < Iron.SMITHY.iron
-    )
-      return;
-    const f = st.farmsteads[hh.farmstead];
-    if (f.household !== hh.id || !Projects.mayBegin(st, hh, 'smithy') || Iron.smithyWhy(st, hh, f)) return;
-    if (unserved(st, f) < KETTLE.orders) return;
-    issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'smithy' }, source: 'pawn' });
-  },
-});
+// A head wants a smithy where KETTLE.orders households or more within reach want a kettle no smith serves (sim/ironwork smithyWanted:
+// it then keeps a bloom for the anvil, and begins one at its stage when the means are free, as one whom iron pays does).
+Iron.wantSmithy((st: State, hh: Household, f: Farmstead) => !Iron.forgeOf(st, hh) && unserved(st, f) >= KETTLE.orders);
 // ---- the furnace for copper (VB-738): a farm's facility, as the bloomery is ----
 const oreLoads = () => {
   const r = Goods.kindRow('ore', 'copper')?.richness;
