@@ -58,14 +58,6 @@ function partCanvases(k = 1) {
     g.ellipse(17, 5, 16, 4.5, 0, 0, 7);
     g.fill();
   });
-  mk('hose', 9, 27, (g, w, h) => {
-    g.fillStyle = '#fff';
-    rr(g, 0.5, 0, 8, 27, 3.5);
-    g.fill();
-    ol(g);
-    g.fillStyle = 'rgba(0,0,0,0.12)';
-    g.fillRect(1, 12, 7, 1);
-  });
   mk('shoe', 12, 6, (g) => {
     g.fillStyle = 'rgb(86,60,40)';
     g.beginPath();
@@ -225,74 +217,79 @@ function partCanvases(k = 1) {
       g.stroke();
     }
   });
-  mk('beard', 14, 12, (g) => {
+  mk('beard', 16, 15, (g) => {
     g.fillStyle = '#fff';
     g.beginPath();
-    g.moveTo(1, 0);
-    g.quadraticCurveTo(2, 8, 8, 11.5);
-    g.quadraticCurveTo(13.5, 10, 13, 4);
-    g.lineTo(10.5, 5);
-    g.quadraticCurveTo(8, 3, 6.5, 0.5);
+    g.moveTo(0.4, 0.4);
+    g.quadraticCurveTo(0.6, 8, 4.4, 11.6);
+    g.quadraticCurveTo(9, 16, 13.4, 12.6);
+    g.quadraticCurveTo(15.8, 10, 14, 6.6);
+    g.quadraticCurveTo(12, 5, 9.4, 6);
+    g.quadraticCurveTo(6.4, 4.4, 5, 0.4);
     g.closePath();
     g.fill();
     ol(g);
     g.fillStyle = 'rgba(0,0,0,0.14)';
-    g.fillRect(4, 6, 1, 4);
-    g.fillRect(8, 7, 1, 4);
+    g.fillRect(6, 9, 1, 3.4);
+    g.fillRect(10, 9.4, 1, 3.4);
   });
-  mk('hood', 32, 36, (g, w, h) => {
+  mk('hood', 32, 36, (g) => {
     g.fillStyle = '#fff';
     g.beginPath();
-    g.moveTo(15, 0.5);
-    g.quadraticCurveTo(26, 0.5, 27, 12);
-    g.lineTo(25, 12);
-    g.quadraticCurveTo(22, 4.5, 15, 6);
-    g.quadraticCurveTo(16, 16, 22, 23);
-    g.lineTo(31, 26);
-    g.quadraticCurveTo(31, 33, 26, 35);
-    g.lineTo(4, 35);
-    g.quadraticCurveTo(0, 30, 3, 24);
-    g.quadraticCurveTo(1, 12, 5, 6);
-    g.quadraticCurveTo(8, 0.5, 15, 0.5);
+    g.moveTo(0.6, 15);
+    g.quadraticCurveTo(1, 8, 7, 6);
+    g.lineTo(8, 14);
     g.closePath();
     g.fill();
-    ol(g);
+    ol(g); // the peak hanging behind
     g.beginPath();
-    g.moveTo(5, 6);
-    g.quadraticCurveTo(-1, 8, 0.5, 18);
-    g.lineTo(3, 18);
-    g.closePath();
-    g.fill(); // liripipe tail
-    ol(g);
-    g.strokeStyle = 'rgba(0,0,0,0.18)';
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(15, 6);
-    g.quadraticCurveTo(16, 16, 22, 23);
-    g.stroke();
-  });
-  mk('headcloth', 28, 32, (g, w, h) => {
-    g.fillStyle = '#fff';
-    g.beginPath();
-    g.moveTo(13, 0.5);
-    g.quadraticCurveTo(25, 0, 25, 11);
-    g.lineTo(22.5, 11);
-    g.quadraticCurveTo(21, 5, 14, 5.5);
-    g.quadraticCurveTo(14.5, 15, 19, 21);
-    g.lineTo(24, 22);
-    g.quadraticCurveTo(24, 30, 17, 31);
-    g.lineTo(5, 31);
-    g.quadraticCurveTo(0, 22, 1.5, 12);
-    g.quadraticCurveTo(3, 1, 13, 0.5);
+    g.moveTo(23, 7.6);
+    g.quadraticCurveTo(16, 1.6, 8.5, 5.4);
+    g.quadraticCurveTo(2.6, 9.5, 4, 20);
+    g.quadraticCurveTo(4.2, 24, 1.4, 28);
+    g.quadraticCurveTo(0.4, 33, 4, 35.4);
+    g.lineTo(26, 35.4);
+    g.quadraticCurveTo(30.5, 32, 28, 27.6);
+    g.quadraticCurveTo(23.6, 27.6, 21, 26);
+    g.quadraticCurveTo(14.4, 17, 23, 7.6);
     g.closePath();
     g.fill();
     ol(g);
     g.strokeStyle = 'rgba(0,0,0,0.26)';
     g.lineWidth = 1;
-    for (const y of [12, 20, 27]) {
+    g.beginPath();
+    g.moveTo(18.6, 7.4);
+    g.quadraticCurveTo(11.5, 17, 17.6, 27);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(5, 25.4);
+    g.quadraticCurveTo(12, 29.4, 21, 27.6);
+    g.stroke();
+  });
+  mk('headcloth', 28, 32, (g) => {
+    g.fillStyle = '#fff';
+    g.beginPath();
+    g.moveTo(20.8, 5.4);
+    g.quadraticCurveTo(13.5, 0, 6.5, 3.4);
+    g.quadraticCurveTo(0.4, 8, 1.4, 19);
+    g.quadraticCurveTo(1.6, 26, 4.6, 30.6);
+    g.quadraticCurveTo(11, 32.4, 17, 31);
+    g.quadraticCurveTo(22.6, 29.4, 21.4, 25.4);
+    g.quadraticCurveTo(19.8, 25, 18.6, 23.8);
+    g.quadraticCurveTo(12.4, 15, 20.8, 5.4);
+    g.closePath();
+    g.fill();
+    ol(g);
+    g.strokeStyle = 'rgba(0,0,0,0.26)';
+    g.lineWidth = 1;
+    for (const [a, b, c, d, e, h] of [
+      [16.6, 5, 8.6, 12, 11, 22],
+      [4, 22, 10, 26.4, 18, 25],
+      [5.6, 27.4, 11, 29.6, 17.4, 28],
+    ]) {
       g.beginPath();
-      g.moveTo(3, y);
-      g.quadraticCurveTo(10, y + 2, 17, y - 1);
+      g.moveTo(a, b);
+      g.quadraticCurveTo(c, d, e, h);
       g.stroke();
     }
   });
@@ -497,23 +494,23 @@ function partCanvases(k = 1) {
     g.stroke();
   });
   // fishing (VB-117): a long hazel rod with its line hanging from the tip and a float; the catch, a few fish on a withy
-  mk('rod', 40, 46, (g) => {
+  mk('rod', 60, 50, (g) => {
     g.strokeStyle = wood;
     g.lineWidth = 2;
     g.lineCap = 'round';
     g.beginPath();
-    g.moveTo(3, 1);
-    g.quadraticCurveTo(14, 18, 34, 30);
+    g.moveTo(15, 2.5);
+    g.quadraticCurveTo(34, 12, 48, 27);
     g.stroke();
     g.strokeStyle = 'rgba(230,230,220,0.9)';
-    g.lineWidth = 0.6;
+    g.lineWidth = 0.7;
     g.beginPath();
-    g.moveTo(34, 30);
-    g.lineTo(36, 43);
+    g.moveTo(48, 27);
+    g.lineTo(3, 43.4);
     g.stroke();
     g.fillStyle = 'rgb(200,64,48)';
     g.beginPath();
-    g.ellipse(36, 42, 1.6, 2.4, 0, 0, 7);
+    g.ellipse(4, 43, 2.6, 1.7, -0.35, 0, 7);
     g.fill();
   });
   mk('catch', 12, 22, (g) => {
@@ -549,6 +546,80 @@ function partCanvases(k = 1) {
       g.restore();
     }
   });
+
+  // the body in two at the belt, so that a pawn bends at the waist while its skirt hangs (the portraits use the whole tunic and dress)
+  const cut = (name, from, y0, y1) => {
+    const src = P[from],
+      c = makeCanvas(src.width, (y1 - y0) * k),
+      g = c.getContext('2d');
+    g.drawImage(src, 0, -y0 * k);
+    P[name] = c;
+  };
+  cut('torsoM', 'tunic', 0, 17);
+  cut('skirtM', 'tunic', 14, 37);
+  cut('torsoF', 'dress', 0, 14);
+  cut('skirtF', 'dress', 10, 55);
+  // the leg in two at the knee, with no line across it
+  for (const n of ['thigh', 'shin'])
+    mk(n, 9, 17, (g) => {
+      g.fillStyle = '#fff';
+      rr(g, 0.5, 0, 8, 17, 3.8);
+      g.fill();
+      g.clip();
+      g.fillStyle = RIG_LINE;
+      const [a, b] = n === 'thigh' ? [0, 16] : [1.5, 17];
+      g.fillRect(0.5, a, RIG_LW, b - a);
+      g.fillRect(8.5 - RIG_LW, a, RIG_LW, b - a);
+    });
+  mk('neck', 9, 11, (g) => {
+    g.fillStyle = '#fff';
+    rr(g, 0, 0, 9, 11, 3);
+    g.fill();
+    ol(g);
+    g.fillStyle = 'rgba(0,0,0,0.16)';
+    g.fillRect(1, 1, 7, 4);
+  });
+  // worn outdoors in winter, open at the front
+  mk('cloak', 34, 46, (g) => {
+    g.fillStyle = '#fff';
+    g.beginPath();
+    g.moveTo(11, 1);
+    g.lineTo(26, 1);
+    g.quadraticCurveTo(29.4, 4, 27.6, 9);
+    g.quadraticCurveTo(21, 13, 20, 24);
+    g.quadraticCurveTo(20, 36, 17, 45);
+    g.quadraticCurveTo(8, 46, 0.6, 41);
+    g.quadraticCurveTo(3, 20, 7, 7);
+    g.quadraticCurveTo(8, 2, 11, 1);
+    g.closePath();
+    g.fill();
+    ol(g);
+    g.strokeStyle = 'rgba(0,0,0,0.34)';
+    g.lineWidth = 1.1;
+    for (const x of [8, 13]) {
+      g.beginPath();
+      g.moveTo(x + 3, 14);
+      g.quadraticCurveTo(x + 1, 28, x - 2, 41);
+      g.stroke();
+    }
+  });
+  // an old pawn's stick, and the milker's stool
+  mk('stick', 10, 33, (g) => {
+    g.strokeStyle = wood;
+    g.lineWidth = 2.4;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(7, 3);
+    g.quadraticCurveTo(2, 0.8, 3, 7);
+    g.lineTo(3.4, 31);
+    g.stroke();
+  });
+  mk('stool', 18, 15, (g) => {
+    g.fillStyle = 'rgb(150,70,48)';
+    for (const x of [2.5, 12.5]) g.fillRect(x, 4, 3, 10);
+    g.fillStyle = 'rgb(222,172,88)';
+    g.fillRect(1, 1.5, 16, 4);
+  });
   const loads = [
     'shoe',
     'belt',
@@ -565,6 +636,8 @@ function partCanvases(k = 1) {
     'hay',
     'rod',
     'catch',
+    'stick',
+    'stool',
   ];
   for (const n of loads) P[n] = contoured(P[n], 0.8 * k);
   return P;
@@ -602,11 +675,19 @@ function buildAtlas() {
 function ageRig(R, p) {
   const aged = agedLook(R.look, p.age),
     sig = `${aged.grey}|${aged.beard}`;
+  R.age = p.age;
+  R.head.scale.set(headAt(p.age));
+  if (R.apron) R.apron.visible = p.age >= APRON_AGE;
   if (R.look.aged === sig) return;
   R.look.aged = sig;
   for (const [sprite, f] of R.look.hairy) sprite.tint = hex(aged.hair, f);
   if (R.look.beardSprite) R.look.beardSprite.visible = aged.beard;
 }
+const APRON_AGE = 10, // a girl wears an apron from this age
+  CLOAK_AGE = 6, // a pawn wears a cloak in winter from this age
+  STICK_AGE = 65; // a pawn stoops and walks with a stick from this age
+// A rig bends at the hip (upper), and above it at the belt (torso; torsoB is what hangs behind the skirt: the far arm and the load on the
+// back), and each leg at the knee (low).
 function makeRig(p, married) {
   const look = lookOf(p);
   look.hairy = []; // the sprites tinted by the hair's colour, each with its shade: ageRig tints them
@@ -616,6 +697,8 @@ function makeRig(p, married) {
     if (tint !== undefined) s.tint = tint;
     return s;
   };
+  const fem = p.sex === 'f',
+    WAIST = fem ? -13.5 : -10;
   const root = new PIXI.Container();
   root.scale.set(1 / PX);
   const shadow = S('shadow', undefined, 0.5, 0.5);
@@ -623,19 +706,37 @@ function makeRig(p, married) {
   const leg = (x, back) => {
     const c = new PIXI.Container();
     c.position.set(x, -27);
-    const h = S('hose', hex(look.hose, back ? 0.78 : 1));
-    c.addChild(h);
+    const col = hex(look.hose, back ? 0.78 : 1);
+    const low = new PIXI.Container();
+    low.position.set(0, 13);
+    low.addChild(S('shin', col, 0.5, 0.1));
     const sh = S('shoe', back ? 0xcccccc : undefined, 0.3, 0.5);
-    sh.position.set(1, 25.5);
-    c.addChild(sh);
+    sh.position.set(1, 12.5);
+    low.addChild(sh);
+    c.addChild(low, S('thigh', col, 0.5, 0.06));
     root.addChild(c);
-    return c;
+    return { c, low, shoe: sh };
   };
+  const stool = S('stool', undefined, 0.5, 1);
+  stool.position.set(-3, 0);
+  stool.visible = false;
+  root.addChild(stool);
   const legB = leg(-2, true),
     legF = leg(2, false);
   const upper = new PIXI.Container();
   upper.position.set(0, -27);
   root.addChild(upper);
+  const pivoted = () => {
+    const c = new PIXI.Container();
+    c.pivot.set(0, WAIST);
+    c.position.set(0, WAIST);
+    return c;
+  };
+  const torsoB = pivoted(),
+    torso = pivoted(),
+    skirt = new PIXI.Container();
+  skirt.position.set(0, WAIST);
+  upper.addChild(torsoB, skirt, torso);
   const arm = (x, back) => {
     const c = new PIXI.Container();
     c.position.set(x, -24);
@@ -647,33 +748,42 @@ function makeRig(p, married) {
     return { c, hand };
   };
   const aB = arm(-3, true);
-  upper.addChild(aB.c);
+  torsoB.addChild(aB.c);
   const back = new PIXI.Sprite();
   back.anchor.set(0.5, 0.5);
   back.position.set(-10, -16);
-  upper.addChild(back); // load on the back
-  if (p.sex === 'f') {
-    const d = S('dress', hex(look.cloth));
-    d.position.set(0, -27);
-    upper.addChild(d);
-    const ap = S('apron', hex(LINEN, 0.97));
-    ap.position.set(5.5, -14);
-    upper.addChild(ap);
-    const bt = S('belt', 0xffffff);
-    bt.scale.x = 0.78;
-    bt.position.set(0.5, -15);
-    upper.addChild(bt);
-  } else {
-    const t = S('tunic', hex(look.cloth));
+  torsoB.addChild(back); // load on the back
+  let apron = null,
+    belt = null;
+  {
+    const X = fem ? 'F' : 'M',
+      sk = S('skirt' + X, hex(look.cloth));
+    sk.position.set(0, -3.5);
+    skirt.addChild(sk);
+    if (fem) {
+      apron = S('apron', hex(LINEN, 0.97));
+      apron.position.set(5.5, 0);
+      skirt.addChild(apron);
+    }
+    const t = S('torso' + X, hex(look.cloth));
     t.position.set(0, -27);
-    upper.addChild(t);
+    torso.addChild(t);
     const bt = S('belt', 0xffffff);
-    bt.position.set(0, -11);
-    upper.addChild(bt);
+    bt.scale.x = fem ? 0.8 : 0.93;
+    bt.position.set(fem ? 0.3 : 0, WAIST);
+    bt.anchor.set(0.5, 0.5);
+    torso.addChild(bt);
+    belt = bt;
   }
+  const cloak = S('cloak', hex(look.cloth2, 0.92), 0.5, 0);
+  cloak.position.set(-2, -27.5);
+  cloak.visible = false;
+  torso.addChild(cloak);
   const head = new PIXI.Container();
-  head.position.set(1, -27);
-  upper.addChild(head);
+  head.position.set(1.5, -25.5);
+  const neck = S('neck', hex(look.skin, 0.94), 0.5, 0);
+  neck.position.set(1, -31.5);
+  torso.addChild(neck, head);
   if (p.sex === 'f' && !married) {
     const b = S('braid', hex(look.hair, 0.9), 0.5, 0);
     b.position.set(-9, -16);
@@ -684,7 +794,7 @@ function makeRig(p, married) {
   if (p.sex === 'm') {
     if (look.beard) {
       const bd = S('beard', hex(look.hair, 0.95), 0.5, 0);
-      bd.position.set(3, -9);
+      bd.position.set(4.6, -12.2);
       head.addChild(bd);
       look.hairy.push([bd, 0.95]);
       look.beardSprite = bd;
@@ -716,10 +826,10 @@ function makeRig(p, married) {
   }
   const shoulder = new PIXI.Sprite();
   shoulder.anchor.set(0.5, 0.75);
-  shoulder.position.set(-1, -26);
-  upper.addChild(shoulder); // load on the shoulder
+  shoulder.position.set(-3, -25);
+  torso.addChildAt(shoulder, 0); // load on the shoulder
   const aF = arm(3, false);
-  upper.addChild(aF.c);
+  torso.addChild(aF.c);
   const tool = new PIXI.Sprite();
   tool.anchor.set(0.25, 0.05);
   aF.hand.addChild(tool);
@@ -729,7 +839,35 @@ function makeRig(p, married) {
   const heldF = new PIXI.Sprite();
   heldF.anchor.set(0.5, 0.1);
   aF.hand.addChild(heldF);
-  const R = { root, legB, legF, upper, armB: aB.c, armF: aF.c, head, tool, back, shoulder, heldB, heldF, look, shadow };
+  const R = {
+    root,
+    out: false, // on the map to be seen (page/animate)
+    legB: legB.c,
+    legF: legF.c,
+    shinB: legB.low,
+    shinF: legF.low,
+    shoeB: legB.shoe,
+    shoeF: legF.shoe,
+    upper,
+    armB: aB.c,
+    armF: aF.c,
+    head,
+    tool,
+    back,
+    shoulder,
+    heldB,
+    heldF,
+    look,
+    shadow,
+    torso,
+    torsoB,
+    skirt,
+    cloak,
+    stool,
+    apron,
+    belt,
+    age: p.age,
+  };
   ageRig(R, p);
   return R;
 }
@@ -750,7 +888,10 @@ function pose(R, a, t, winter, stride = a.stride) {
     armB = 0.05,
     lean = 0,
     bob = 0,
-    headR = 0;
+    headR = 0,
+    kneeF = 0,
+    kneeB = 0,
+    sit = false;
   let tool = null,
     toolR = 0,
     back = null,
@@ -761,9 +902,10 @@ function pose(R, a, t, winter, stride = a.stride) {
     const k = anim === 'sow' && !walking ? 0.35 : 0.5;
     legF = Math.sin(s) * k;
     legB = -Math.sin(s) * k;
+    kneeF = Math.max(0, -Math.cos(s)) * (k * 1.3);
+    kneeB = Math.max(0, Math.cos(s)) * (k * 1.3);
     armF = -Math.sin(s) * 0.42;
     armB = Math.sin(s) * 0.42;
-    bob = -Math.abs(Math.cos(s)) * 1.6;
     lean = 0.05;
   } else {
     bob = Math.sin(t * 2.1 + a.id) * 0.35;
@@ -780,8 +922,10 @@ function pose(R, a, t, winter, stride = a.stride) {
         armB = armF + 0.25;
         tool = 'hoe';
         toolR = -0.15;
-        legF = -0.25;
         legB = 0.25;
+        legF = -0.45;
+        kneeF = 0.4;
+        kneeB = 0.15;
         break;
       }
       case 'chop': {
@@ -791,8 +935,10 @@ function pose(R, a, t, winter, stride = a.stride) {
         armB = armF + 0.2;
         tool = 'axe';
         toolR = -0.1;
-        legF = -0.3;
         legB = 0.3;
+        legF = -0.45;
+        kneeF = 0.35;
+        kneeB = 0.15;
         break;
       }
       case 'mallet': {
@@ -802,18 +948,23 @@ function pose(R, a, t, winter, stride = a.stride) {
         armB = 0.1;
         tool = 'mallet';
         toolR = -0.05;
-        legF = -0.2;
         legB = 0.2;
+        legF = -0.5;
+        kneeF = 0.5;
+        kneeB = 0.3;
         break;
       }
       case 'reap': {
-        lean = 0.62;
         armF = swing(cyc * 4.2, -0.15, -1.25);
         armB = -0.9 + Math.sin(cyc * 4.2) * 0.1;
         tool = 'sickle';
         toolR = 0.3;
-        legF = -0.3;
-        legB = 0.32;
+        legF = -0.75;
+        kneeF = 0.8;
+        legB = 0.25;
+        kneeB = 0.6;
+        lean = 0.8;
+        headR = -0.3;
         break;
       }
       case 'mow': {
@@ -823,18 +974,23 @@ function pose(R, a, t, winter, stride = a.stride) {
         armB = armF + 0.35;
         tool = 'scythe';
         toolR = -0.6 + k * 1.0;
-        legF = -0.32;
         legB = 0.32;
+        legF = -0.45;
+        kneeF = 0.4;
+        kneeB = 0.15;
         break;
       }
       case 'gather':
       case 'forage': {
         const k = 0.5 + 0.5 * Math.sin(cyc * 3);
-        lean = 0.25 + k * 0.5;
         armF = -0.4 - k * 0.3;
         armB = -0.3 - k * 0.3;
-        legF = -0.2;
-        legB = 0.25;
+        lean = 0.45 + k * 0.4;
+        headR = -0.25;
+        legF = -0.95;
+        kneeF = 1.0;
+        legB = 0.1;
+        kneeB = 1.0;
         break;
       }
       // fishing (VB-117): standing at the bank, the rod held out over the water, its tip bobbing now and then as a fish takes the bait
@@ -857,21 +1013,26 @@ function pose(R, a, t, winter, stride = a.stride) {
       }
       // behind the ard (VB-138): walking the furrow, both hands on the stilt, leaning into it
       case 'plough': {
-        lean = 0.32;
         armF = -0.95;
         armB = -0.8;
+        lean = 0.42;
+        headR = -0.2;
         break;
       }
       // milking (VB-135): crouched on the stool, hands pulling by turns, the pail on the ground beside
       case 'milk': {
         const k = Math.sin(cyc * 9);
-        lean = 0.5;
-        bob = 2;
         armF = -0.75 + k * 0.2;
         armB = -0.75 - k * 0.2;
-        legF = -1.25;
-        legB = -1.0;
         heldB = 'bucket';
+        sit = true;
+        bob = 0;
+        lean = 0.35;
+        headR = -0.1;
+        legF = -1.45;
+        kneeF = 1.4;
+        legB = -1.3;
+        kneeB = 1.35;
         break;
       }
     }
@@ -913,13 +1074,42 @@ function pose(R, a, t, winter, stride = a.stride) {
     armB = armB * 0.25 + 0.05;
   }
   if (!walking && anim === 'idle' && a.id % 3 === 0) headR = Math.sin(t * 0.4 + a.id) * 0.08;
+  if (R.age >= STICK_AGE && !a.carry && (walking || anim === 'idle')) {
+    lean += 0.28;
+    headR -= 0.2;
+    tool = 'stick';
+    armF = -0.62 + (walking ? armF * 0.35 : 0);
+  }
+  // the hip is as high as the straighter leg holds it, so that the pawn sinks as its knees bend and its foot stays on the ground
+  const reach = (hipR, knee) => 13 * Math.cos(hipR) + 13.6 * Math.cos(hipR + knee),
+    hip = -Math.max(reach(legF, kneeF), reach(legB, kneeB)) - 0.4;
   R.legF.rotation = legF;
   R.legB.rotation = legB;
+  R.shinF.rotation = kneeF;
+  R.shinB.rotation = kneeB;
+  R.shoeF.rotation = -(legF + kneeF) * 0.65;
+  R.shoeB.rotation = -(legB + kneeB) * 0.65;
+  R.legF.y = R.legB.y = hip;
+  const low = lean * 0.22,
+    up = lean * 0.95;
+  R.upper.rotation = low;
+  R.upper.y = hip + bob * 0.5;
+  R.torso.rotation = R.torsoB.rotation = up;
+  R.torso.y = R.torsoB.y = R.skirt.y + (walking ? 0 : bob * 0.6);
+  R.belt.rotation = -up * 0.6;
+  R.cloak.rotation = -up * 0.75;
+  R.skirt.rotation = walking ? 0.03 : 0;
+  // a long skirt folds as the body sinks: it touches the ground at most
+  R.skirt.scale.y = R.apron ? Math.min(1, (-hip + 12) / 39) : 1;
   R.armF.rotation = armF;
   R.armB.rotation = armB;
-  R.upper.rotation = lean;
-  R.upper.y = -27 + bob;
-  R.head.rotation = headR;
+  R.head.rotation = headR - (sit ? 0 : up * 0.35);
+  // what hangs from a hand hangs straight down
+  R.heldF.rotation = -(low + up + armF);
+  R.heldB.rotation = -(low + up + armB);
+  R.cloak.visible = winter && R.age >= CLOAK_AGE && !back;
+  R.stool.visible = sit;
+  if (tool === 'stick') toolR = -(low + up + armF);
   const set = (spr, name) => {
     if (name) {
       spr.texture = atlas[name];

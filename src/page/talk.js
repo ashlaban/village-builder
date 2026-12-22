@@ -21,8 +21,10 @@ const ledOut = new Set(); // the giver's animals being led home (animal ids), no
 let ledDraw = new Map(); // the led animals drawn, by leader (page/animate, drawLed)
 const teamOut = new Set(); // oxen at the plough (drawTeams): driver's pawn id -> {oxen: [sprites], g}; oxen out
 const ring = new PIXI.Graphics();
+const PAWN_Z = 0.7; // zoomed out past this a pawn, by then about 9 pixels tall, is not drawn (Kim, 22 Dec 2026)
 const PAWN_S = 0.68; // a grown pawn's size on the map, against the rig's own
 const sizeAt = (age) => (age < 6 ? 0.55 : age < 10 ? 0.66 : age < 14 ? 0.8 : age < 17 ? 0.93 : 1); // children are smaller
+const headAt = (age) => (age < 6 ? 1.38 : age < 10 ? 1.27 : age < 14 ? 1.14 : age < 17 ? 1.05 : 1); // and their heads larger for their size
 
 // ---- talk on the map (VB-061): a bubble over each pawn talking on screen, a chat faint; the lens of the selected pawn ----
 const lens = new PIXI.Graphics(),
@@ -102,7 +104,7 @@ function drawTalk(show) {
 // red for disliked, stronger for a closer tie.
 function drawLens() {
   lens.clear();
-  if (selPawn < 0 || !rigs[selPawn] || !rigs[selPawn].root.visible) return;
+  if (selPawn < 0 || !rigs[selPawn] || !rigs[selPawn].out) return;
   const a = st.agents[selPawn],
     z = Math.max(cam.z, 0.6);
   for (const x of Sim.relationsOf(st, selPawn).slice(0, 20)) {
