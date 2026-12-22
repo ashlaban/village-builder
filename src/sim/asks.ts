@@ -31,7 +31,8 @@ import { larderFood } from './stores.ts';
 //   indexed by good, at most ASKS.cap a household, none older than a year once its asker or a reader has looked;
 //   tally ({[good]: {asked, met, lapsed}}: counts since the start)}. Written only here; plain data, saved.
 // @state plan.placed (a household's standing plan): absent until its head first reads the asks, else {year (the year it read them), goods
-//   ({[good]: n}: what the head reckons it can place beyond its need, read by sim/seasonal's goodTargets), heard (orders made of it)}.
+//   ({[good]: n}: what the head reckons it can place beyond its need, read by sim/seasonal's goodTargets), pay ({[good]: rations}: what those
+//   orders pay for sound pieces, read by sim/potter), heard (orders made of it)}.
 
 /** An ask open for a good (sim/asks, @state st.asks.open): the household asking, its lack in units, the hour made, the basis it is met
  *  on, the maker it is ordered from and the season it last looked for one. */
@@ -53,8 +54,10 @@ const ASKS = Object.freeze({ cap: 7, season: 2 });
 // @state plan.bought (a household's standing plan): null until its head first weighs making against buying, else {at (the season it did,
 //   counted from the start), goods (those it could make and buys)}, read by sim/seasonal's goodTargets. Written only here.
 // @tunable BARGAIN (VB-2219; Proposed): gain, the least part of its own cost a household must save to buy what it could make; share, how far
-//   from the maker's cost to the buyer's the price goes at most, where custom's worth asks more (0.5, as sim/hands HIRE.share).
-const BARGAIN = Object.freeze({ gain: 0.1, share: 0.5 });
+//   from the maker's cost to the buyer's the price goes at most, where custom's worth asks more (0.5, as sim/hands HIRE.share);
+//   from, the season from which it orders what it could make (summer: the gathering of winter hands it over; what it still lacks in spring,
+//   most of a year before the next, it makes itself).
+const BARGAIN = Object.freeze({ gain: 0.1, share: 0.5, from: 1 });
 const TOLERANCE = 1e-9;
 const farmOf = (st: State, hh: Household) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead]);
 const villageOf = (st: State, hh: Household) => {
@@ -158,7 +161,8 @@ function weigh(st: State, hh: Household, asked: Set<string>) {
   const plan = st.plans.households.get(hh.id);
   if (!plan || (plan.bought && plan.bought.at === seasonNo(st))) return;
   const goods: string[] = [];
-  if (hh.holder !== null && !unplanned(st, hh.holder))
+  const waits = seasonNo(st) % 4 >= BARGAIN.from;
+  if (waits && hh.holder !== null && !unplanned(st, hh.holder))
     for (const [good, M] of Targets.MADE) {
       if (!M.hours || !traded(good) || !canMake(st, hh, good)) continue;
       VB.count.makeOrBuy++;
@@ -170,6 +174,18 @@ function weigh(st: State, hh: Household, asked: Set<string>) {
       }
       if (a.maker !== null) goods.push(good);
     }
+  // an order not met by the spring is withdrawn where the household makes its own again
+  if (!waits)
+    for (const good of asked)
+      if (Targets.MADE.get(good).hours && canMake(st, hh, good)) {
+        const L = listOf(st, good);
+        close(
+          st,
+          good,
+          L.findIndex((x) => x.household === hh.id),
+          'lapsed',
+        );
+      }
   plan.bought = { at: seasonNo(st), goods };
   goodTargets(st, plan, hh);
 }
@@ -252,12 +268,14 @@ VB.counter('asksRead', 'Open asks for a good passed by a head reading them, once
 // it reckons.
 function read(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
   if (c.season < ASKS.season || (plan.placed && plan.placed.year === c.year)) return;
-  const goods: Record<string, number> = {};
+  const goods: Record<string, number> = {},
+    pay: Record<string, number> = {};
   let heard = 0;
   for (const good of Targets.MADE.keys()) {
     if (!traded(good) || !st.asks || !st.asks.open[good] || !canMake(st, hh, good)) continue;
     const L = st.asks.open[good];
-    let want = 0;
+    let want = 0,
+      due = 0;
     for (let i = L.length - 1; i >= 0; i--) {
       VB.count.asksRead++;
       const a = L[i];
@@ -268,14 +286,18 @@ function read(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
       if (a.maker !== hh.id) continue;
       // in whole quanta, as it is handed over (21 Dec 2026: a third of a bloom ordered was placed as a third, and no whole bloom made)
       want += Math.ceil(a.n / Goods.goodOf(good).quantum - TOLERANCE) * Goods.goodOf(good).quantum;
+      due += (a.n / Goods.goodOf(good).quantum) * (a.price ?? Norms.norm('worth', good));
       heard++;
     }
     if (want <= TOLERANCE) continue;
     let n = Math.min(want, roomOf(st, hh, good));
     n = Targets.MADE.get(good).whole ? Math.floor(n + TOLERANCE) : Math.round(n * 10) / 10;
-    if (n > 0) goods[good] = n;
+    if (n > 0) {
+      goods[good] = n;
+      pay[good] = (due * n) / want;
+    }
   }
-  plan.placed = { year: c.year, goods, heard };
+  plan.placed = { year: c.year, goods, pay, heard };
   goodTargets(st, plan, hh);
 }
 VB.counter('ordersHanded', 'Orders handed over by a maker to its asker at the gathering (sim/asks)');

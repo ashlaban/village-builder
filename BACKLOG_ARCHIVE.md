@@ -1106,3 +1106,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-1976](backlog/VB-1976.md) | Wool is dealt at the fair and at the door | mill | 2 | M | Households without sheep spin bought wool, and a flock's spare wool earns something |
 | [VB-2226](backlog/VB-2226.md) | Household crockery in wood and clay | mill | 2 | M | Household crockery of wood or clay; clay lasts longer and gives variety, health and standing |
 | [VB-2219](backlog/VB-2219.md) | A household makes or buys by comparing hours | mill | 2 | M | Own hours against a maker's price and walk, for the goods made to order |
+| [VB-2217](backlog/VB-2217.md) | The pottery: a potter's workshop with wheel and kiln | mill | 3 | M | A pottery workshop (cheaper than a smithy) fires 12 pieces from 2 clay + 1 wood with grades as from a quarter more skill. |

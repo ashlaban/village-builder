@@ -595,6 +595,8 @@ function placeView(i, id, hh, f) {
   if (i === f.house && hh.holder === id) {
     const torp = torpAct(hh); // a torp for a grown child of the head (sim/projectmenu heirWhy), the head's project
     if (torp) acts.push(torp);
+    const pottery = campOf(f) ? null : potteryAct(hh); // a potter's workshop (page/ui2cookpot)
+    if (pottery) acts.push(pottery);
   }
   if (i !== f.house) {
     const fell = woodActs(i, f, facts);

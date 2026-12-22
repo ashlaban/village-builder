@@ -72,9 +72,8 @@ of VB-1406 has landed (`docs/plans/VB-1406-overlap.md`, section 5); until then, 
   `cardRow(card, place, row)` at load, in the feature's page file beside the code it shows (VB-1948; `page/cardrows`, which joins
   them by place, never by the order of `src/page.json`; `grep -rn "cardRow('" src/page`). The places are numbers with room between them;
   `tests/cardrows.js` fails for two rows at one place.
-- **A style**: in the stylesheet of its area under `src/styles/` (the bar and panels, the cards and the meter, the screens, a theme
-  each, the icons' sets), spliced by `build.js` in the order of `src/styles.json`, which is the cascade's (VB-1948); a new theme is a
-  file of its own, listed after `mural.css`.
+- **A style**: in the stylesheet of its area under `src/styles/` (the bar and panels, the cards and the meter, the screens,
+  the icons' sets), spliced by `build.js` in the order of `src/styles.json`, which is the cascade's (VB-1948).
 - Already declarations: a job kind (`KINDS`, joined by `sim/kinds`), a verb (`register` of `sim/commands`), an overlay
   (`registerOverlay`), a journey kind (`JOURNEYS`). A calendar entry stays a line of `CALENDAR` in `src/sim/clock.ts`: there the
   order is the rule itself, declared in one place and held by `tests/clock.js`.
@@ -130,24 +129,15 @@ To time or count a function in Node, call `loadModules({ wrap })` from `tests/li
 - A new set of icons (VB-1533; `line` and `stencil` today) is one entry of `ICON_SETS` in `src/page/icons.js` and its drawings, given
   by name where an icon is made (`drawings(svg, { stencil: ..., <set>: ... })`, drawn on a 24 box); an icon left without one shows its
   `line` drawing. In `src/styles/icons.css`, beside the stencil's, its one rule (hidden unless the root's `data-icons` names it, and then the
-  `line` drawing beside it hidden) and the styles its shapes are drawn with; then a theme names it, the `icons` field of its entry in
-  `THEMES` (`src/page/options.js`), which `applyTheme` puts on the root as `data-icons`. No rule of the icons names a theme.
+  `line` drawing beside it hidden) and the styles its shapes are drawn with. The root names none today, so the `line`
+  drawings show.
   The drawings are in four files, by what they show (VB-1589), in this order in `src/page.json`, each reading only those before it:
   `src/page/icons.js` (the makers `svgIcon` and `drawings`, `ICON_SETS`, and the interface's own `ICON` and `ICON_STEN`),
   `src/page/kindicons.js` (the acts' and the job kinds': `ACT_PATHS`, `ACT_STEN`, `actIcon`, `KIND_ICON`), `src/page/goodicons.js`
   (the goods' and measures': `GOOD_PATHS`, `GOOD_STEN`, `goodIcon`) and `src/page/cardicons.js` (the seasons', traits', bonds', states'
   and occasions', several of them the goods' and the acts' drawings). A new set gets its drawings in each.
-- A new theme (VB-1531) is two edits. An entry in `THEMES` (`src/page/options.js`): its key, `name`, `note` and the `icons` it shows; its
-  card in Options, and `tests/page.js`'s walk of the themes, follow. And a block `[data-theme="<key>"] { ... }` in a stylesheet of its own, `src/styles/<key>.css`, listed after `mural.css` in `src/styles.json`,
-  that sets every token listed at the head of the stylesheet, in one rule (`tests/themes.js` checks it); written without `:root`, it
-  applies to any element with the attribute, so the card's sample (a panel, a head, a pressed and an unpressed button) is drawn in the
-  theme whatever theme is on. Then its styling of the pieces (VB-1534), listed beside the tokens: panel, head, button (pressed and
-  primary by one rule), icon button, row, card, meter. What the tokens cannot say is a rule in the theme's own section,
-  `[data-theme="<key>"] .piece`, as Mural's medallion, leaf and beads; a rule there names a piece, or a component on the list's `counted:`
-  line with its reason beside it (`tests/themes.js` checks it). The tokens are scales and plain meanings (VB-1535): a theme sets its
-  three corners (`--r-0` to `--r-2`) and its three shadows (resting, raised, floating), not one corner a component; a value only one
-  theme's piece would read is that piece's rule, not a token. A sample's panel carries the theme itself, so a theme's panel rule names
-  it twice, `[data-theme="<key>"] .panel, .panel[data-theme="<key>"]`.
+- The interface has one theme, Glass: the block `[data-theme="glass"]` in `src/styles/panels.css`, which sets every token listed at the head
+  of that sheet (`tests/themes.js` checks it). Mural and the choice between them went on 22 Dec 2026 (Kim).
 - A new component uses pieces (VB-1534): its markup carries `panel`, `head`, `icon-btn`, `row`, `card` or `meter` (a button is the
   element), a popup's opener `aria-haspopup` so that it shows pressed while open; its own rules carry layout (place, size, gaps), and
   corners from a step of the radius scale (or round, for a pill or a circle), its shadow from a step of the shadow scale, not a look
