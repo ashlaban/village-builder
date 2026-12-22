@@ -21,7 +21,7 @@ type Mark =
   | { t: 'shrub'; x: number; y: number; v: number; snow: boolean }
   | { t: 'stone'; x: number; y: number; r: number; snow: boolean }
   | { t: 'flowers'; x: number; y: number; s: number }
-  | { t: 'marsh'; x: number; y: number; s: number }
+  | { t: 'marsh'; x: number; y: number; s: number; tint: number }
   | { t: 'hump'; x: number; y: number; wd: number; h: number; snow: boolean }
   | { t: 'knoll'; x: number; y: number; r: number; s: number; snow: boolean }
   | { t: 'crag'; x: number; y: number; wd: number; h: number; v: number; snow: boolean };
@@ -31,6 +31,7 @@ const CONTOUR = 'rgba(60,46,40,0.85)'; // a knoll's
 const INK = 'rgb(44,32,28)',
   SNOW = 'rgb(246,249,252)',
   LEAF = 'rgb(84,116,70)',
+  STRAW = 'rgb(182,150,88)',
   PETALS = ['rgb(250,246,232)', 'rgb(232,190,70)', 'rgb(190,64,46)'];
 const path = (ctx: Ctx, pts: Vec2[]) => {
   ctx.beginPath();
@@ -101,7 +102,7 @@ function marsh(ctx: Ctx, it: Extract<Mark, { t: 'marsh' }>, R: number, rnd: Rnd,
       rw = 4.5 + rnd() * 5;
     ctx.beginPath();
     ctx.ellipse(x, y, rw, rw * 0.48, 0, 0, 7);
-    ctx.fillStyle = 'rgb(124,160,164)';
+    ctx.fillStyle = it.tint === TINT.snow ? 'rgb(214,226,234)' : 'rgb(124,160,164)';
     ctx.fill();
     ctx.strokeStyle = INK;
     ctx.lineWidth = 0.8 * lw;
@@ -117,7 +118,7 @@ function marsh(ctx: Ctx, it: Extract<Mark, { t: 'marsh' }>, R: number, rnd: Rnd,
   if (!full) return;
   for (let k = 0; k < 5; k++) {
     const [x, y] = strew(rnd, it.x, it.y, R, 0.7);
-    ctx.strokeStyle = LEAF;
+    ctx.strokeStyle = it.tint >= TINT.autumn ? STRAW : LEAF;
     ctx.lineWidth = 0.8;
     ctx.beginPath();
     for (let s = -1; s <= 1; s++) {
@@ -125,10 +126,15 @@ function marsh(ctx: Ctx, it: Extract<Mark, { t: 'marsh' }>, R: number, rnd: Rnd,
       ctx.lineTo(x + s * 2.2, y - 5);
     }
     ctx.stroke();
-    ctx.fillStyle = 'rgb(150,70,48)';
     for (let s = -1; s <= 1; s++) {
       ctx.beginPath();
       ctx.ellipse(x + s * 2.2, y - 5.6, 0.7, 1.3, 0, 0, 7);
+      ctx.fillStyle = it.tint >= TINT.autumn ? 'rgb(122,88,58)' : 'rgb(150,70,48)';
+      ctx.fill();
+      if (it.tint !== TINT.snow) continue;
+      ctx.beginPath(); // a cap of snow on the head
+      ctx.ellipse(x + s * 2.2, y - 6.7, 0.9, 0.6, 0, 0, 7);
+      ctx.fillStyle = SNOW;
       ctx.fill();
     }
   }

@@ -492,7 +492,7 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
       } else if (b === B.TUNDRA) {
         fellOn(w, i, snow, rnd, spot, items);
       } else if (b === B.MARSH) {
-        items.push({ t: 'marsh', x: hx[i], y: hy[i], s: (rnd() * 1e9) >>> 0 });
+        items.push({ t: 'marsh', x: hx[i], y: hy[i], s: (rnd() * 1e9) >>> 0, tint });
       } else if (b === B.BEACH || b === B.ROCKS) {
         for (let k = b === B.ROCKS ? 2 + ((rnd() * 2) | 0) : full && rnd() < 0.15 ? 1 : 0; k > 0; k--) {
           const [x, y] = spot(0.5);
