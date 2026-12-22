@@ -450,6 +450,7 @@ const PER: Record<string, (st: State) => { kind: string; hours: number }> = {
   quern: () => ({ kind: 'hewQuern', hours: KINDS.hewQuern.hours }),
   whetstone: () => ({ kind: 'cutWhet', hours: KINDS.cutWhet.hours / 8 }),
   grindstone: () => ({ kind: 'hewGrind', hours: KINDS.hewGrind.hours }),
+  'crockery/clay': () => ({ kind: 'fireware', hours: KINDS.fireware.hours }),
   butter: () => ({ kind: 'milk', hours: KINDS.milk.hours }),
   'salt meat': () => ({ kind: 'slaughter', hours: KINDS.slaughter.hours }),
   'dried fish': () => ({ kind: 'rackfish', hours: KINDS.rackfish.hours / 4 + KINDS.dry.hours / 10 }),

@@ -1408,6 +1408,7 @@ console.log(
     'greenWhy', // why the played alderman may not lay out the village's green at a tile (sim/routines; the build mode)
     'wellWhy', // why the played alderman may not order the village's well (sim/routines; the build mode)
     'wellCare',
+    'crockeryView', // what the played household eats from, and what it may fire or carve (sim/crockery; page/ui2cookpot)
     'cookpotView', // the played household's well: its silt and the command that keeps it, with why not (sim/routines; page/ui2well)
     'moveCost',
     'farmView',
