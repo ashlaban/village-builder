@@ -5,6 +5,7 @@ The change log of `design.md`, moved here on 15 November 2026 so that reading th
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.4 (a smithy without clay) | 22 December 2026 | Kim, project thread "Add cooking pots and household crockery", 22 December. Goods, production and animals, **Iron** row: what a smithy costs, and that it takes no clay. Task VB-2231 |
 | 0.4 (the iron cooking pot) | 22 December 2026 | Project thread "Add cooking pots and household crockery", 22 December (Kim: a household may buy the bloom; the copper kettle does not cook; no iron or copper crockery for now). Goods, production and animals: **The cooking pot's kinds** says how the iron pot is made and wanted (numbers Proposed); **Household crockery**: iron and copper wait. Task VB-2229 |
 | 0.4 (more households hire) | 22 December 2026 | Kim, project thread "Review trade to support town growth", 22 December: a household hires hands for its project with a season of grain to spare, not 1.5 years. Work opportunities, plans and tasks, **Grain buys hours**. Task VB-2228 |
 | 0.4 (the best builder in reach) | 22 December 2026 | Project thread "Review trade to support town growth", 22 December (Kim: the timmerman next). Work opportunities, plans and tasks, **Grain buys hours**: who is hired for a project (Proposed), skill gives speed only (Decided, 21 December). Task VB-2225 |
