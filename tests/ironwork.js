@@ -296,6 +296,7 @@ hh.metal.iron = 0;
   for (let d = 0; d < 20 && !fac(h2); d++) {
     h2.ore.bog = Math.max(h2.ore.bog || 0, I.oreLoads('bog'));
     h3.tools = 1;
+    h3.metal.iron = Math.max(h3.metal.iron || 0, 1); // a bloom held, should its head want a smithy's anvil (VB-2220)
     h4.ore.bog = Math.min(h4.ore.bog || 0, I.oreLoads('bog') - 1);
     Sim.advance(st2, Sim.DAY);
   }
