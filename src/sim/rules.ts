@@ -313,7 +313,8 @@ const KEEP = { wood: 4, shortDays: 6, reclaim: 3, spare: 0.25, giftLeast: 10 };
 // 48 kg; Kim, 7 Dec: a trip carries what the real work of its hours moves, about 14 real trips: design.md, Units and scales);
 // dayWalk: the walking hours of a day on a journey, 6:00 to 18:00 (VB-287): a day's provisions for each dayWalk hours of the way, and a
 // pawn with no household further than this from its new home walks there as a journey, and a village further than this is courted only
-// after a visit (VB-289); stay: the days a visitor stays as the other village's guest; hayReload: the hours a further load of hay is
+// after a visit (VB-289); spare: the days of food packed beyond the way's, against delay (Kim, 22 Dec 2026; the 1 is a starting value);
+// stay: the days a visitor stays as the other village's guest; hayReload: the hours a further load of hay is
 // raked onto a cart in, the first taking its task's (CART.reload until VB-1812)
 const TRAVEL = {
   load: 70,
@@ -324,6 +325,7 @@ const TRAVEL = {
   hayCart: 146,
   hayReload: 1.5,
   dayWalk: 12,
+  spare: 1,
   stay: 1,
 };
 // @tunable LYING: what lies out degrades (VB-1910; design.md, Goods and the farming year, Risk; Decided, Kim, 27 Nov: over time, no
