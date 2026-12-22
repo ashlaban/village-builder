@@ -369,7 +369,7 @@ Targets.made({
   need: (st: State, hh: Household) => ironNeed(st, hh),
   most: (st: State, hh: Household, f: Farmstead, spare: number) =>
     f &&
-    Records.standing(st, f, 'bloomery') &&
+    Records.standing(st, f, 'furnace/bloomery') &&
     (!hh.digAt || hh.digAt.house !== f.house || hh.digAt['ore/bog'] >= 0 || hh.digAt['ore/iron'] >= 0)
       ? Math.floor(spare / IRON.hours)
       : 0,

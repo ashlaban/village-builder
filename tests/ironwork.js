@@ -134,7 +134,13 @@ check(/clay/.test(M2.why(st, hh, f) || ''), 'beginning it wants the clay free in
 hh.ore.bog = I.oreLoads('bog');
 hh.goods.wood = 50;
 check(posted(S, 2).length === 0, 'no bloomery: no smelting');
+const MI = VB['sim/targets'].MADE.get('metal/iron');
+check(MI.most(st, hh, f, 100) === 0, 'no bloomery: no iron made beyond the need, so none made to order');
 const bloomery = Records.seedOn(st, f, 'furnace/bloomery');
+check(
+  MI.most(st, hh, f, 100) > 0,
+  'a bloomery standing: iron made beyond the need, to order (the facility read by its kind)',
+);
 Records.seedOn(st, f, 'smithy'); // the farm's own forge: its mending goes to whole (the hearth's patching is checked below)
 check(
   bloomery.owner === null && bloomery.farm === f.id && bloomery.tile === f.house,
