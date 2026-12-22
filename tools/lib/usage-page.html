@@ -20,7 +20,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
 main{max-width:1320px;margin:0 auto;padding-block:20px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-h1{font:600 26px/1.2 Georgia,serif;margin:0 0 4px;text-wrap:balance} h2{font:600 18px/1.2 Georgia,serif;margin:26px 0 6px}
+h1{font:600 26px/1.2 Georgia,serif;margin:0 0 4px;text-wrap:balance} h2{font:600 18px/1.2 Georgia,serif;margin:26px 0 6px} h3{font:600 15px/1.3 system-ui,sans-serif;margin:20px 0 4px}
 a{color:var(--s1)}
 .sub{color:var(--ink2);margin:0 0 14px;font-size:14px;max-width:75ch}
 .note{color:var(--ink2);font-size:13px;margin:6px 0;max-width:85ch}
@@ -38,6 +38,7 @@ svg text.m{fill:var(--ink2)} svg text.b{font-weight:600}
 .top .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .top .lab span{color:var(--ink2)}
 .top .bar{display:flex;gap:2px;height:14px} .top .bar i{display:block;height:100%} .top .bar i:last-child{border-radius:0 4px 4px 0}
 .top .v{text-align:right;font-variant-numeric:tabular-nums}
+#thrTop{min-width:0} @media (max-width:640px){ #thrTop{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 3.6em} #thrTop .lab{white-space:normal} }
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0;font-size:13px;color:var(--ink2)}
 input,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
 input:focus-visible,select:focus-visible,th button:focus-visible{outline:2px solid var(--s1);outline-offset:1px}
@@ -60,6 +61,31 @@ th button[aria-sort]::after{content:" ▾"} th button[aria-sort="ascending"]::af
 <h2>Per project thread</h2>
 <p class="sub" id="thrSub"></p>
 <div class="tiles" id="thrTiles"></div>
+
+<h3>Cost by day</h3>
+<p class="note">The list cost of the threads started each day; a thread that ran for several days counts on its first.</p>
+<div class="panel"><svg id="thrDays" role="img" aria-label="List cost of the threads started each day"></svg></div>
+
+<h3>Cost of a thread over time</h3>
+<p class="note">One dot per thread at the time it started, list cost on a logarithmic axis. <span id="thrMarks"></span></p>
+<div class="panel"><svg id="thrTime" role="img" aria-label="List cost per thread over time, with the logged changes"></svg></div>
+
+<h3>Where a thread's cost goes</h3>
+<p class="note">All threads together, by kind of token, each at the same weights as for the tasks below: a fresh input token 1, a cache write 1.25, a cache read 0.1, an output token 5.</p>
+<div class="panel"><div class="share" id="thrShare"></div><div class="legend" id="thrShareLegend"></div></div>
+
+<h3>How much a thread costs</h3>
+<p class="note">Threads by list cost, in steps of $10.</p>
+<div class="panel"><svg id="thrHist" role="img" aria-label="Threads by list cost"></svg></div>
+
+<h3>Pull requests against cost</h3>
+<p class="note">One dot per thread; cost on a logarithmic axis. Claude Code does not give a thread's number of turns, so pull requests stand where turns do for the tasks.</p>
+<div class="panel"><svg id="thrPrs" role="img" aria-label="Pull requests against list cost, per thread"></svg></div>
+
+<h3>The twenty costliest threads</h3>
+<div class="panel"><div class="top" id="thrTop"></div></div>
+
+<h3>Every thread</h3>
 <div class="tools"><label for="tq">Find</label><input id="tq" type="search" placeholder="plan, VB-2219, #1076…"><span id="thrCount"></span></div>
 <div class="panel tbl"><table id="thr"><thead></thead><tbody></tbody></table></div>
 <p class="note">A thread's totals are its whole session's, sub-agents and restarts included, as they stood on its last day here. The cost is what the tokens would cost at list price: a yardstick to compare threads by, not a bill. The model is the thread's own; its sub-agents may run on another, which the cost counts and the weighted number does not. The PRs and tasks are those of the commits that name the thread's session; a task may be named by several threads, so a thread's cost is not split over its tasks.</p>
@@ -128,6 +154,60 @@ const sessionCard = (s) => `<b>${esc(s.id)}</b> ${KIND[s.kind]}<br>${esc(s.label
 const card = (t) => `<b>${t.id}</b> ${esc(t.name)}<br>${t.size} · ${esc(t.model)} · ${how(t)} · ${t.date}<br>weighted ${k(t.w)} · ${t.calls} turns · ${t.runs} run${t.runs > 1 ? 's' : ''}<br>`
   + `cache reads ${k(t.cr)} · writes ${k(t.cw)} · output ${k(t.o)}${t.arm ? `<br>review: ${t.arm}${t.rw ? `, the reviewer ${k(t.rw)}` : ''}${t.vw ? `, the revision ${k(t.vw)}` : ''}` : ''}`;
 
+// ---- the threads' graphs
+function threadGraphs(H, usd, day) {
+  // drawn at the width there is, so that a phone needs no scrolling
+  const W = Math.max(320, Math.min(940, $('thrDays').parentElement.clientWidth - 20)), DAY = 864e5, at = (t) => Date.parse(t.created), put = (id, h, s) => { const svg = $(id); svg.setAttribute('viewBox', `0 0 ${W} ${h}`); svg.innerHTML = s; return svg; };
+  const money = (n) => '$' + Math.round(n).toLocaleString('en-US'), many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, total = H.reduce((a, t) => a + t.cost, 0);
+  const cardT = (t) => `<b>${esc(t.title)}</b><br>${day(t.created)} · ${esc(t.model)} · ${many(t.prs.length, 'PR')}<br>${usd(t.cost)} at list price · weighted ${k(t.w)}<br>cache reads ${k(t.cacheRead)} · writes ${k(t.cacheWrite)} · output ${k(t.output)}`;
+  const d0 = Math.floor(Math.min(...H.map(at)) / DAY) * DAY, n = Math.floor((Math.max(...H.map(at)) - d0) / DAY) + 1, every = Math.max(1, Math.ceil(n / (W / 90))), date = (d) => new Date(d).toISOString().slice(5, 10);
+  // bars: [{ label, v, tip }], a label every so many, the value axis in the given steps
+  const bars = (id, xs, step, fmt, names) => {
+    const L = 50, R = 16, TOP = 22, PH = 190, HH = TOP + PH + 40, top = Math.ceil(Math.max(...xs.map((b) => b.v), 1) / step) * step, bw = (W - L - R) / xs.length, y = (v) => TOP + PH - v / top * PH;
+    let s = '';
+    for (let v = 0; v <= top; v += step) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text class="m" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+    xs.forEach((b, i) => { const x0 = L + i * bw + 1, w = bw - 2, y0 = y(b.v), r = Math.min(4, TOP + PH - y0);
+      if (b.label) s += `<text class="m" x="${names.edge ? L + i * bw : x0 + w / 2}" y="${TOP + PH + 16}" text-anchor="middle">${b.label}</text>`;
+      if (b.v) s += `<path data-b="${i}" d="M${x0},${TOP + PH}V${y0 + r}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}V${TOP + PH}z" fill="var(--s1)"/><rect data-b="${i}" x="${x0 - 1}" y="${TOP}" width="${bw}" height="${PH}" fill="transparent"/>`; });
+    s += `<text class="m" x="${W - R}" y="${HH - 6}" text-anchor="end">${names.x}</text><text class="m" x="0" y="${TOP - 10}">${names.y}</text>`;
+    put(id, HH, s).querySelectorAll('rect').forEach((el) => hover(el, xs[+el.dataset.b].tip));
+  };
+  const sumCost = (ts) => ts.reduce((a, t) => a + t.cost, 0), nice = (m) => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find((v) => m / v <= 5) || m / 4;
+  const days = Array.from({ length: n }, (_, i) => { const ts = H.filter((t) => Math.floor((at(t) - d0) / DAY) === i), v = sumCost(ts); return { label: i % every ? '' : date(d0 + i * DAY), v, tip: `<b>${date(d0 + i * DAY)}</b><br>${many(ts.length, 'thread')} started, ${usd(v)}` }; });
+  bars('thrDays', days, nice(Math.max(...days.map((b) => b.v))), money, { x: 'day the thread started', y: 'list cost' });
+  const STEP = 10, bins = Array.from({ length: Math.floor(Math.max(...H.map((t) => t.cost)) / STEP) + 1 }, (_, i) => { const ts = H.filter((t) => Math.floor(t.cost / STEP) === i), c = sumCost(ts);
+    return { label: i % (W < 600 ? 4 : 2) ? '' : '$' + i * STEP, v: ts.length, tip: `<b>$${i * STEP} to $${(i + 1) * STEP}</b><br>${many(ts.length, 'thread')}, ${usd(c)} together (${Math.round(100 * c / total)}% of all)` }; });
+  bars('thrHist', bins, nice(Math.max(...bins.map((b) => b.v))), String, { x: 'list cost of a thread', y: 'threads', edge: true });
+
+  // the two clouds of dots share the cost axis
+  const L = 56, R = 20, lg = Math.log10, lo = lg(Math.max(0.01, Math.min(...H.map((t) => t.cost))) * 0.7), hi = lg(Math.max(...H.map((t) => t.cost), 1) * 1.4), c = (t) => Math.max(0.01, t.cost);
+  const yOf = (TOP, PH) => (v) => TOP + (1 - (lg(v) - lo) / (hi - lo)) * PH;
+  const costAxis = (y) => [0.1, 0.3, 1, 3, 10, 30, 100, 300, 1000].filter((v) => lg(v) >= lo && lg(v) <= hi).map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text class="m" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">$${v}</text>`).join('');
+  const dot = (t, i, x, y) => `<circle data-i="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="var(--s1)" fill-opacity=".65" stroke="var(--panel)" stroke-width="1.5"/>`;
+  const dots = (svg) => svg.querySelectorAll('circle').forEach((el) => hover(el, cardT(H[+el.dataset.i])));
+  { const TOP = 24, PH = 250, HH = TOP + PH + 30, a = d0 - DAY / 2, b = d0 + (n + 0.5) * DAY, x = (v) => L + (v - a) / (b - a) * (W - L - R), y = yOf(TOP, PH), C = D.changes || [];
+    let s = costAxis(y);
+    for (let i = 0; i < n; i += every) s += `<text class="m" x="${x(d0 + i * DAY)}" y="${HH - 8}" text-anchor="middle">${date(d0 + i * DAY)}</text>`;
+    C.forEach((g, i) => { if (g.at < a || g.at > b) return; s += `<g data-c="${i}"><line x1="${x(g.at)}" x2="${x(g.at)}" y1="${TOP - 8}" y2="${TOP + PH}" stroke="var(--mark)" stroke-dasharray="4 3" stroke-width="1.5"/><rect x="${x(g.at) - 5}" y="0" width="10" height="${TOP + PH}" fill="transparent"/><text class="m" x="${x(g.at) + 3}" y="${TOP - 12 + (i % 2) * 13}">${i + 1}</text></g>`; });
+    H.forEach((t, i) => { s += dot(t, i, x(at(t)), y(c(t))); });
+    if (C.some((g) => g.at >= a && g.at <= b)) $('thrMarks').innerHTML = 'Each dashed line is a row of <code>docs/agents/changes.md</code>, a change that may move token use.';
+    const svg = put('thrTime', HH, s); dots(svg); svg.querySelectorAll('g[data-c]').forEach((el) => { const g = C[+el.dataset.c]; hover(el, `<b>${+el.dataset.c + 1}. ${esc(g.when)}</b><br>${esc(g.change)}`); }); }
+  { const TOP = 16, PH = 280, HH = TOP + PH + 40, most = Math.max(...H.map((t) => t.prs.length), 1), x = (v) => L + 14 + v / most * (W - L - R - 24), y = yOf(TOP, PH);
+    let s = costAxis(y);
+    for (let v = 0; v <= most; v += Math.max(1, nice(most))) s += `<text class="m" x="${x(v)}" y="${TOP + PH + 16}" text-anchor="middle">${v}</text>`;
+    H.forEach((t, i) => { s += dot(t, i, x(t.prs.length), y(c(t))); });
+    dots(put('thrPrs', HH, s + `<text class="m" x="${W - R}" y="${HH - 6}" text-anchor="end">pull requests of the thread</text>`)); }
+
+  const of = (f) => H.reduce((a, t) => a + f(t), 0), kinds = parts({ cr: of((t) => t.cacheRead), cw: of((t) => t.cacheWrite), i: of((t) => t.input), o: of((t) => t.output) }), all = kinds.reduce((a, q) => a + q[1], 0);
+  $('thrShare').innerHTML = kinds.map(([, v, col]) => `<i style="flex:${v};background:var(${col})"></i>`).join('');
+  [...$('thrShare').children].forEach((el, i) => hover(el, `<b>${kinds[i][0]}</b><br>weighted ${k(kinds[i][1])}, ${Math.round(100 * kinds[i][1] / all)}%`));
+  $('thrShareLegend').innerHTML = kinds.map(([name, v, col]) => `<span><i class="sw" style="background:var(${col})"></i>${name} ${k(v)} (${Math.round(100 * v / all)}%)</span>`).join('');
+  const top = [...H].sort((a, b) => b.cost - a.cost).slice(0, 20), el = $('thrTop');
+  for (const t of top) { const row = document.createElement('div'); row.style.display = 'contents';
+    row.innerHTML = `<div class="lab">${esc(t.title)}</div><div class="bar" style="width:${(100 * t.cost / top[0].cost).toFixed(1)}%"><i style="flex:1;background:var(--s1)"></i></div><div class="v">${usd(t.cost)}</div>`;
+    el.appendChild(row); hover(row.children[1], cardT(t)); hover(row.children[0], cardT(t)); }
+}
+
 // ---- the project's threads
 (() => {
   const H = D.threads || [], usd = (n) => '$' + (n >= 100 ? Math.round(n).toLocaleString('en-US') : n.toFixed(2)), day = (s) => s.slice(0, 10), of = (f) => H.reduce((a, t) => a + f(t), 0);
@@ -135,6 +215,7 @@ const card = (t) => `<b>${t.id}</b> ${esc(t.name)}<br>${t.size} · ${esc(t.model
   $('thrSub').textContent = `${H.length} threads, ${H.map((t) => day(t.created)).sort()[0]} to ${H.map((t) => day(t.last)).sort().pop()}, their totals read from Claude Code.`;
   $('thrTiles').innerHTML = [[usd(of((t) => t.cost)), 'all threads, at list price'], [usd(median(H.map((t) => t.cost))), 'median thread'], [k(of((t) => t.output)), 'output tokens'],
     [(of((t) => t.cacheRead) / 1e9).toFixed(1) + 'B', 'tokens read from the cache'], [String(new Set(H.flatMap((t) => t.prs)).size), 'pull requests']].map(([b, s]) => `<div class="tile"><b>${b}</b><span>${s}</span></div>`).join('');
+  threadGraphs(H, usd, day);
   const TC = [['Thread', 'title'], ['List cost', 'cost'], ['Days', 'created'], ['Model', 'model'], ['Output', 'output'], ['Cache reads', 'cacheRead'], ['Cache writes', 'cacheWrite'], ['Input', 'input'], ['Weighted', 'w'], ['PRs', 'prs'], ['Tasks named', 'tasks']];
   const fold = (xs, link) => (xs.length > 2 ? `<details><summary>${xs.length}</summary>${xs.map(link).join(' ')}</details>` : xs.map(link).join(' ') || '-');
   let key = 'cost', up = false; const val = (t) => (Array.isArray(t[key]) ? t[key].length : t[key]);
