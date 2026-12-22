@@ -7362,15 +7362,12 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-round.occ.work {
   background: var(--ink2);
 }
-.u2-mktwhen {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font: 800 14px/1 var(--body);
-}
-.u2-mktwhen svg {
-  width: 18px;
-  height: 18px;
+.u2-sellcost.u2-mktwhen {
+  justify-content: flex-start;
+  gap: 11px;
+  padding: 0 0 6px;
+  white-space: nowrap;
+  font-size: 14px;
 }
 .u2-anch.market .u2-abody,
 .u2-anch.occ .u2-abody:has(.u2-mkt) {

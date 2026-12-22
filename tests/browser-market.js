@@ -93,6 +93,11 @@ assert(html.includes('window.__mkt'), 'page hook exists');
       `the panel is whole on the screen: ${JSON.stringify(box)}`,
     );
     assert(await run('marketDrawn !== ""'), 'the catchment is outlined');
+    assert.match(
+      await panel.locator('.u2-mktwhen').innerText(),
+      /I, days 1–3\s*(<1h|\d+h|[\d½]+d.*)\s*in \d+d/,
+      'when it is held, the walk there, the days until it',
+    );
     const M = await run(`JSON.stringify(Sim.marketRound(st, playedHouse().hh, ${host}))`).then(JSON.parse);
     const rows = () => panel.locator('[data-hud="mktgood"]').evaluateAll((L) => L.map((b) => b.dataset.good)),
       seen = await rows();

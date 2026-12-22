@@ -62,6 +62,9 @@ assert.strictEqual(spare(), 0, 'none beyond need');
 for (let i = P.potsHeld(st, c); i < 4; i++) Stores.put(st, c, 'cookpot', 1, { kind: 'plot' });
 for (let i = 0; i < 5; i++) Stores.put(st, me, 'cookpot', 1, { kind: 'plot' });
 assert.strictEqual(spare(), 2, 'what c holds beyond its need');
+// the walk there: from one's own house to one's own green, or between the villages
+assert(Sim.marketWalk(st, me, 0) < 1, 'its own green is near');
+assert(Sim.marketWalk(st, c, 0) > Sim.marketWalk(st, me, 0), 'further from the next village');
 // the next gathering: this winter's until it is over, then the next year's
 const first = 3 * SEASON_DAYS * DAY;
 assert.strictEqual(Sim.marketWhen(st, 0).start, first, "this year's winter");

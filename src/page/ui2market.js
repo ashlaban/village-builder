@@ -146,13 +146,38 @@ function marketFacts(host) {
     },
   ].filter(Boolean);
 }
+// When it is held, the walk there and the days until it, at a glance (Kim, 22 Dec 2026)
+function marketWhenHTML(g) {
+  const { hh } = playedHouse(),
+    c = Sim.cal(g.start),
+    first = (c.doy % 12) + 1,
+    last = first + Math.round((g.end - g.start) / Sim.DAY) - 1,
+    week = U2_WEEK[Math.floor((first - 1) / 4)],
+    from = ((first - 1) % 4) + 1, // the day of the game week, 1 to 4
+    walk = hh ? Sim.marketWalk(st, hh, g.host) : Infinity,
+    way = !Number.isFinite(walk) ? '–' : walk < 1 ? '<1h' : fmtWork(Math.round(walk), 'short'),
+    days = marketDays(g),
+    fact = (icon, val, say) => `<span title="${esc(say)}" aria-label="${esc(say)}">${icon}${val}</span>`,
+    held = `${from}–${from + last - first}`;
+  return (
+    '<div class="u2-sellcost u2-mktwhen">' +
+    fact(
+      seasonIcon(c.season),
+      `${week}, days ${held}`,
+      `Held in ${Sim.SEASONS[c.season]}, week ${week}, days ${held}`,
+    ) +
+    fact(actIcon('walk'), way, `${way} of walking there, one way`) +
+    fact(actIcon('clock'), `in ${fmtDays(days, 'short')}`, `${plural(days, 'day')} until it is held`) +
+    '</div>'
+  );
+}
 // The mark's panel, or null once the gathering is on (its event mark has it then) or is held no more
 function anchorMarket(host) {
   const g = marketsAll().find((x) => x.host === host);
   if (!g || st.t >= g.start || overlayOn) return null;
   return {
     title: `Gathering at ${st.villages[host].name}`,
-    aside: `<span class="u2-mktwhen">${occasionIcon('gathering')}${fmtDays(marketDays(g), 'icon')}</span>`,
+    extra: marketWhenHTML(g),
     facts: marketFacts(host),
   };
 }

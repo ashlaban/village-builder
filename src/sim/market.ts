@@ -12,7 +12,9 @@ import { agreed, openOf } from './asks.ts';
 import { payable } from './credit.ts';
 import { FAIR, spare } from './fair.ts';
 import { district, whenHeld } from './gathering.ts';
+import { walkHours } from './journeys.ts';
 import { cal } from './rules.ts';
+import { hoursBetween } from './villagehours.ts';
 
 /** A good wanted: whole pieces (quanta) ordered of the asking household, of others and of nobody yet, those lacked by farms that make
  *  their own, the price a piece in rations (the mean agreed), and who ordered it. */
@@ -79,6 +81,14 @@ function marketRound(st: State, hh: Household, host: number) {
   spares.sort((a, b) => b.n * b.price - a.n * a.price);
   return { villages, farms: farms.length, pay: farms.reduce((s, x) => s + payable(st, x.h), 0), wants, spares };
 }
+// The hours household hh walks to the gathering at village `host`, one way: from its house to its own village's green, else between the
+// villages over the winter's ground, as its going is planned (sim/gathering). Infinity where no way leads there.
+function marketWalk(st: State, hh: Household, host: number) {
+  const f = st.farmsteads[hh.farmstead!];
+  return f.village === host
+    ? walkHours(st, f.house, st.villages[host].center)
+    : hoursBetween(st, f.village, host, 'winter');
+}
 // When the next gathering at village `host` is, or the one that is on: {start, end} in game hours
 function marketWhen(st: State, host: number) {
   const { year } = cal(st.t),
@@ -88,5 +98,5 @@ function marketWhen(st: State, host: number) {
   return { start: next[0], end: next[1] };
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['marketRound', 'marketWhen'] as const;
-export { X_PAGE as PAGE, marketRound, marketWhen };
+const X_PAGE = ['marketRound', 'marketWhen', 'marketWalk'] as const;
+export { X_PAGE as PAGE, marketRound, marketWhen, marketWalk };
