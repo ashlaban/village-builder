@@ -455,6 +455,22 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
     KINDS.forge.done(st, { client: b.id }, a, null, a.members[0]);
     check(b.tools === 1, `forged anew by the smith: ${b.tools}`);
     check(near(gb2 - G(b), fp) && near(G(a) - ga2, fp), `the forging's price paid in grain: ${gb2 - G(b)} of ${fp}`);
+    // a head who wants a smithy gathers its stone, once it holds the anvil's iron beyond its tools' mending (VB-2230)
+    {
+      const was = [b.metal.iron, b.stone, b.smithyWant];
+      b.stone = {};
+      b.metal.iron = SMITHY.iron + I.mendingNeed(st, b);
+      check(!I.smithyStone(st, b), 'no smithy wanted: no stone gathered for one');
+      b.smithyWant = 'no forge within reach';
+      check(I.smithyStone(st, b), 'one wanted, the iron held: its stone gathered');
+      b.metal.iron -= 0.5;
+      check(!I.smithyStone(st, b), 'the iron short: the tools and the anvil come first');
+      b.metal.iron += 0.5;
+      b.stone = { granite: SMITHY.stone };
+      check(!I.smithyStone(st, b), 'the stone home: no more gathered');
+      [b.metal.iron, b.stone, b.smithyWant] = was;
+      if (was[2] === undefined) delete b.smithyWant;
+    }
     // a second smithy (VB-2220): wanted where the forge in reach is full
     st.t += Sim.DAY;
     const full = SMITHY.full;
