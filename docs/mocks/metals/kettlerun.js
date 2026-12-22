@@ -5,7 +5,7 @@
 const [root, seed = 7, years = 15, map = 'small'] = process.argv.slice(2);
 const VB = require(require('path').resolve(root) + '/src/load.js');
 const SIZES = { tiny: [60, 44], small: [180, 130], medium: [280, 200] };
-const Sim = VB['sim'];
+const Sim = VB['sim'], St = VB['sim/stores'];
 const it = VB['gen'].generate(+seed, { cols: SIZES[map][0], rows: SIZES[map][1] });
 let r;
 while (!(r = it.next()).done);
@@ -31,12 +31,13 @@ function read() {
   }
   last = st.t;
 }
+const kettles = (hh) => (VB['sim/copper'] ? St.heldOf(hh, 'kettle') : 0);
 const yearly = [];
 for (let y = 0; y < +years; y++) {
   for (let d = 0; d < Math.round(YEAR / DAY); d++) Sim.advance(st, DAY);
   read();
   const live = st.households.filter((hh) => !hh.dissolved && hh.holder !== null);
-  yearly.push(live.filter((hh) => (hh.goods.kettle || 0) >= 1).length);
+  yearly.push(live.filter((hh) => kettles(hh) >= 1).length);
 }
 const live = st.households.filter((hh) => !hh.dissolved && hh.holder !== null);
 const T = VB['sim/targets'];
@@ -50,8 +51,8 @@ console.log(JSON.stringify({
   furnaces: { copper: fac['furnace/copper'] || 0, bloomery: fac['furnace/bloomery'] || 0, smithy: fac.smithy || 0 },
   copperOreInReach: live.filter((hh) => hh.digAt && hh.digAt['ore/copper'] >= 0).length,
   copperHeld: +live.reduce((a, hh) => a + ((hh.metal && hh.metal.copper) || 0), 0).toFixed(1),
-  kettlesHeld: live.reduce((a, hh) => a + (hh.goods.kettle || 0), 0),
-  withKettle: live.filter((hh) => (hh.goods.kettle || 0) >= 1).length, withKettleByYear: yearly,
+  kettlesHeld: live.reduce((a, hh) => a + kettles(hh), 0),
+  withKettle: live.filter((hh) => kettles(hh) >= 1).length, withKettleByYear: yearly,
   wantKettle: C ? live.filter((hh) => T.target(st, hh, 'kettle') >= 1).length : 0,
   kettleWorthMedian: C ? +worth[worth.length >> 1].toFixed(1) : null,
   asks: st.asks ? { kettle: st.asks.tally.kettle || null, copper: st.asks.tally['metal/copper'] || null } : null,

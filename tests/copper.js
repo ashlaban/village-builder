@@ -77,8 +77,15 @@ check(C.brewing(st, hh, BREW.grain).barrels === 1, "with a barrel's grain only, 
   KINDS.brew.done(st, { kind: 'brew', hours: KETTLE.brewHours }, hh);
   check(Stores.aleOf(st, hh) === ale + KETTLE.barrels, `a kettle's brewing: ${Stores.aleOf(st, hh) - ale} barrels`);
   check(hh.brews[1] === was + KETTLE.barrels, 'counted on the tally the head reckons by');
+  const k = hh.kettle;
+  delete hh.kettle;
+  const kettles = hh.kettles;
+  hh.kettles = undefined;
+  KINDS.brew.done(st, { kind: 'brew', hours: KETTLE.brewHours }, hh);
+  check(Stores.aleOf(st, hh) === ale + KETTLE.barrels + 1, 'the kettle gone before the brewing ends: a barrel');
+  [hh.kettle, hh.kettles] = [k, kettles];
   KINDS.brew.done(st, { kind: 'brew' }, hh);
-  check(Stores.aleOf(st, hh) === ale + KETTLE.barrels + 1, "a brewing posted without the kettle's hours: a barrel");
+  check(Stores.aleOf(st, hh) === ale + KETTLE.barrels + 2, "a brewing posted without the kettle's hours: a barrel");
 }
 
 // --- wear: worn through, it is taken out; the next held takes its place from the hour the first wore through

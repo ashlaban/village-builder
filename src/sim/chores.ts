@@ -305,7 +305,9 @@ const KINDS: Record<string, JobKind> = {
       // a barrel from the grain, if it is still surplus when the work is done (a kettle's brewing as many as its grain allows, up to
       // KETTLE.barrels); a barrel of a brewing task counted on each
       done: (st: State, j, hh: Household) => {
-        const most = j.hours !== undefined && j.hours !== BREW.hours ? Copper.KETTLE.barrels : 1;
+        // (a kettle's brewing gives its barrels only while a kettle is still in use as it ends)
+        const most =
+          j.hours !== undefined && j.hours !== BREW.hours && Copper.inUse(st, hh) ? Copper.KETTLE.barrels : 1;
         let n = 0;
         while (n < most && brewGrain(st, hh) && Stores.brew(st, hh)) {
           n++;
