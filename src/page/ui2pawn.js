@@ -458,7 +458,7 @@ function faceRender(me) {
   const p = st.pawns[id],
     url = faceOf(id),
     img = url ? `<img class="u2-faceimg" src="${url}" alt="">` : actIcon('me'),
-    bkey = `${id}|${url ? 1 : 0}`;
+    bkey = `${id}|${url || ''}`; // the picture itself: it changes with the season (the winter hood) and with age
   if (needsDraw('face', bkey)) {
     u2.face.innerHTML = img;
     u2.face.setAttribute('aria-label', `${p.given}: what they are doing and how they are`);
