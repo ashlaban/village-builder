@@ -821,6 +821,11 @@ function sellRound(st: State, a: Agent, sell: SaleRound, to: number, hours: numb
   open(st, j);
   startLeg(st, a, j);
 }
+// A round walks on from a door: to tile `to`, the next buyer's, or (`back`) home
+function walkOn(stay: Stay, to: number, back: boolean) {
+  turn(stay, back);
+  stay.to = to;
+}
 // The visitor arrives at the other village's green: the visit is his (sim/visits writes pawn.visited), and he rests there, its guest,
 // until he walks home.
 function visited(st: State, a: Agent, j: Stay) {
@@ -1372,6 +1377,7 @@ export {
   visit,
   visitDays,
   sellRound,
+  walkOn,
   walkHours,
   AWAY,
   feedAway,

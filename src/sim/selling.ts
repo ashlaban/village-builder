@@ -21,7 +21,7 @@ import { agreed, handed, ordersOf, readAgain, type AskOpen } from './asks.ts';
 import { LOAN, CREDIT, owing, payable, payInHand, trusts } from './credit.ts';
 import { inForce } from './customs.ts';
 import { FAIR } from './fair.ts';
-import { sellRound, walkHours } from './journeys.ts';
+import { sellRound, walkHours, walkOn } from './journeys.ts';
 import { book } from './relations.ts';
 import { hasRoute } from './routes.ts';
 
@@ -304,8 +304,7 @@ on('sellerArrives', 'sim/selling', (st: State, { stay: j }) => {
   else sellAt(st, S, m, b, s);
   const next = S.stops.find((x) => !st.households[x.household].dissolved);
   while (S.stops.length && S.stops[0] !== next) S.unsold.push(...S.stops.shift()!.lots);
-  j.back = !next;
-  j.to = houseOf(st, next ? st.households[next.household] : m);
+  walkOn(j, houseOf(st, next ? st.households[next.household] : m), !next);
 });
 // The hand-over at buyer b's door, of what its orders with the seller still lack
 function sellAt(st: State, S: SaleRound, m: Household, b: Household, s: SaleStop) {
@@ -343,8 +342,8 @@ on('sellerHome', 'sim/selling', (st: State, { stay: j }) => {
     m = st.households[S.seller];
   if (m.dissolved) {
     const owner = { type: 'village' as const, id: st.farmsteads[m.farmstead].village };
-    if (S.grain > TOLERANCE) Lying.leave(st, 'leftGrain', S.grain, j.to, owner, { of: { parts: S.parts } });
-    for (const x of S.unsold) Lying.leave(st, x.good, x.n, j.to, owner);
+    if (S.grain > TOLERANCE) Lying.leave(st, 'leftGrain', S.grain, houseOf(st, m), owner, { of: { parts: S.parts } });
+    for (const x of S.unsold) Lying.leave(st, x.good, x.n, houseOf(st, m), owner);
     return;
   }
   if (S.grain > TOLERANCE) Stores.put(st, m, 'grain', S.grain, { kind: 'sale' }, S.parts);
