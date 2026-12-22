@@ -324,13 +324,16 @@ function layersNear(w: World, sc: number): Layer[] {
     { css: DEEP, bank: false, reach: (p) => (p[2] > 7 ? half(p) * 0.55 * p[4] : 0) },
   ];
 }
-// Far off, a river is drawn wider than it is, from a hair at its head to a clear stream: `px` is a texel in map units.
+// Far off, a river is drawn wider than it is and swells more than it does, from a hair where a stream begins to five texels where a river
+// is `full` wide, its banks with it, so that it can be seen to grow on its way (Kim, 22 Dec 2026). `px` is a texel in map units.
+const FAR = { hair: 7, full: 20 };
 function layersFar(px: number): Layer[] {
-  const half = (p: Point) => px * (0.55 + 1.75 * Math.min(1, Math.sqrt(Math.max(0, p[2] - 6) / 18)));
+  const grown = (p: Point) => Math.max(0, Math.min(1, (p[2] - FAR.hair) / (FAR.full - FAR.hair))),
+    half = (p: Point) => px * (0.4 + 2.2 * grown(p));
   return [
-    { css: DAMP, bank: true, reach: (p) => half(p) + 3.4 * px },
-    { css: DAMP, bank: true, reach: (p) => half(p) + 2.2 * px },
-    { css: SAND, bank: true, reach: (p) => half(p) + 0.8 * px },
+    { css: DAMP, bank: true, reach: (p) => half(p) + px * (0.8 + 2.6 * grown(p)) },
+    { css: DAMP, bank: true, reach: (p) => half(p) + px * (0.6 + 1.6 * grown(p)) },
+    { css: SAND, bank: true, reach: (p) => half(p) + px * (0.3 + 0.6 * grown(p)) },
     { css: WATER, bank: false, reach: half },
   ];
 }
