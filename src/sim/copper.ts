@@ -220,6 +220,7 @@ Targets.made({
     return smith === null ? 0 : Workmanship.meanAt(Workmanship.skillFor(st, smith, 'smithing'), gradeWorth);
   },
   gradeWorth,
+  wish: () => true, // the brewing is done without, in more hours
 });
 // Copper as a made good: its need the kettles' to beat; beyond it what the spare hours smelt where its digging ground has copper ore (as
 // last searched, sim/dig: unlike bog ore, a ground not searched is not taken to have it, the veins being few).
@@ -231,6 +232,7 @@ Targets.made({
   most: (st: State, hh: Household, f: Farmstead | null, spare: number) =>
     f && found(st, hh, 'ore/copper') ? Math.floor(spare / COPPER.smelt) : 0,
   held: (st: State, hh: Household) => copperOf(hh),
+  wish: () => true, // for a kettle
 });
 // The need terms (the rule sim/foodneed declares): what a household lacks of its kettle is worth what its head reckons the kettle saves
 // it; copper it lacks at custom's worth; beyond the targets keeping goods.

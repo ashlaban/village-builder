@@ -167,6 +167,7 @@ Targets.made({
   gradeWorth: Pottery.worthOfGrade,
   hours: (st: State, hh: Household) => Pottery.pieceHours(st, hh, Pottery.POTS.load),
   waits: CROCKERY.spare,
+  wish: (st: State, hh: Household) => eatsFrom(st, hh) === 'wood',
 });
 // The household's own wooden set is wanted once it has nothing to eat from
 const wantsWood = (st: State, hh: Household) => eatsFrom(st, hh) === null && Stores.freeOf(st, hh, 'wood') >= 1;

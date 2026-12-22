@@ -343,7 +343,9 @@ function sellFit(f) {
   const seg =
     ui.at === f.house
       ? document.querySelector('.u2-anch.place .u2-abody :is([data-seg="orders"], [data-seg="buyers"])')
-      : ui.panel && ui.panel.kind === 'market' && document.querySelector('.u2-anch.market .u2-abody');
+      : ui.panel &&
+        /^(market|want)$/.test(ui.panel.kind) &&
+        document.querySelector('.u2-anch:is(.market, .want) .u2-abody');
   if (!seg) return;
   const box = seg.closest('.u2-abody').getBoundingClientRect(),
     top = u2.job.hidden ? 76 : u2.job.getBoundingClientRect().bottom + 8,

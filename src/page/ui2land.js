@@ -731,6 +731,7 @@ function landMarks(id, hh, f) {
       ui.cinfo || '', // the yield's reckoning in a crop mark's panel
       ui.lanePins ? [...ui.lanePins.map.values()].map((p) => Math.round(p.frac * 100)).join() : '', // the pins' progress rings
       overlayOn ? overlayOn.id : '',
+      wantMarksKey(),
       JSON.stringify(alertsNow(hh, f).map((x) => [x.level, x.fix])),
       occOn()
         .map((o) => o.id)
@@ -900,6 +901,7 @@ function landMarks(id, hh, f) {
     });
   pinRow(marks, f.house);
   marks.push(...marketPins()); // the gatherings ahead (page/ui2market)
+  marks.push(...wantPins()); // the Wanted lens's villages and houses (page/ui2want)
   marks.push(...occPins()); // a gathering's event mark, over its people (page/ui2occ)
   ui.pins = marks.map(({ id: mark, tile, cls, html, why, task, badge }) => ({
     mark,

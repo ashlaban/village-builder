@@ -557,6 +557,7 @@ export {
   read,
   placedOf,
   openOf,
+  canMake,
   dealsWith,
   roomOf,
   carried,

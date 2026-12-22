@@ -24,6 +24,7 @@ import { hoursBetween } from './villagehours.ts';
 import { kind, jobs } from './tasks.ts';
 import { atLeast } from './ages.ts';
 import { landRate } from './crops.ts';
+import { distantClay } from './dig.ts';
 import { hexSteps } from './hex.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
@@ -146,7 +147,8 @@ declareMaking('furnace/bloomery', {
 // ---- the smithy (Kim, 21 Dec 2026: the smithy is an investment; farms keep capped home patching; any head with the means may build
 // one) ----
 // @tunable SMITHY (Proposed, 21 Dec 2026, no source but the reckoning in docs/mocks/farmer-trader/iron.md: for the tuning run): a forge
-// hearth of stone lined with clay under a roof at the house, raised in one stage of `hours` taking `stone` and `clay` loads and `iron`
+// hearth of stone under a roof at the house (Kim, 22 Dec 2026: no clay, which places far from it cannot get; VB-2231), raised in one
+//   stage of `hours` taking `stone` loads and `iron`
 // blooms (the anvil, the tongs and the hammers: what makes it an investment, and places it where iron is at hand); wear, upkeep: as a
 // bloomery's, slower; patch: the condition a household mends its tools to at its own hearth, with iron but no forge; waste: the factor
 // on the iron such patching takes (a cold mend wastes iron); reach: the walking steps within which a household takes its tools to
@@ -160,7 +162,6 @@ declareMaking('furnace/bloomery', {
 const SMITHY = {
   hours: 40,
   stone: 4,
-  clay: 2,
   iron: 1,
   wear: 0.05,
   upkeep: 20,
@@ -180,7 +181,7 @@ Records.declareFacility('smithy', {
   stages: [
     {
       hours: SMITHY.hours,
-      loads: { stone: SMITHY.stone, clay: SMITHY.clay, 'metal/iron': SMITHY.iron },
+      loads: { stone: SMITHY.stone, 'metal/iron': SMITHY.iron },
       name: 'building the smithy',
     },
   ],
@@ -273,17 +274,13 @@ const clientOf = (st: State, j: Job, hh: Household) => {
   const o = st.households[j.client];
   return o && !o.dissolved ? o : null;
 };
-// Why household hh, holding farm f, may not begin a smithy now, or null: none standing on its farm, none under way, and the stone, the
-// clay and the iron free in its stores (the iron beyond its own mending's). Whether it wants one is smithyWanted's.
+// Why household hh, holding farm f, may not begin a smithy now, or null: none standing on its farm, none under way, and the stone
+// and the iron free in its stores (the iron beyond its own mending's). Whether it wants one is smithyWanted's.
 function smithyWhy(st: State, hh: Household, f: Farmstead) {
   if (Records.standing(st, f, 'smithy')) return `${f.name} has a smithy`;
   if (Projects.underWay(st, hh.id, 'smithy')) return 'the household has a smithy under way';
-  if (
-    freeOf(st, hh, 'stone') < SMITHY.stone ||
-    freeOf(st, hh, 'clay') < SMITHY.clay ||
-    freeOf(st, hh, 'metal/iron') < SMITHY.iron + mendingNeed(st, hh)
-  )
-    return `a smithy takes ${SMITHY.stone} loads of stone, ${SMITHY.clay} of clay and ${SMITHY.iron} bloom of iron beyond the mending's, free in the stores`;
+  if (freeOf(st, hh, 'stone') < SMITHY.stone || freeOf(st, hh, 'metal/iron') < SMITHY.iron + mendingNeed(st, hh))
+    return `a smithy takes ${SMITHY.stone} loads of stone and ${SMITHY.iron} bloom of iron beyond the mending's, free in the stores`;
   return null;
 }
 // The hours a year the smith's household of farm f works for others: the mending its clients' year of wear takes (yearBlooms, a mending
@@ -356,6 +353,12 @@ function smithyWantedNow(st: State, hh: Household): string | null {
 function smithyWanted(st: State, hh: Household): string | null {
   return hh.smithyWant ?? null;
 }
+// Whether household hh gathers stone for the smithy its head wants (sim/building wantsStone, as for a bloomery; VB-2230): once it holds the
+// anvil's iron beyond its tools' mending, so that the tools come first, with less stone free than a smithy takes.
+const smithyStone = (st: State, hh: Household) =>
+  smithyWanted(st, hh) !== null &&
+  ironOf(hh) >= SMITHY.iron + mendingNeed(st, hh) - 1e-9 &&
+  freeOf(st, hh, 'stone') < SMITHY.stone;
 declareMaking('smithy', {
   small: true,
   why: smithyWhy,
@@ -407,6 +410,21 @@ VB.reviewStage({
     issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'furnace/bloomery' }, source: 'pawn' });
   },
 });
+// Whether household hh is to have a bloomery it has no means for yet: on a farm of its own with none standing or under way, holding the ore
+// of a bloom and wanting iron (as its head's own test to begin one). It gathers the stone (BLOOM.gather, Proposed; sim/building
+// wantsStone), and with no clay in its digging ground fetches the clay from up to a day's walk (sim/dig distantClay, VB-2233).
+function bloomeryWanted(st: State, hh: Household) {
+  if (!BLOOM.gather || hh.dissolved || hh.farmstead === null || smeltOre(hh) === null) return false;
+  const f = st.farmsteads[hh.farmstead];
+  return (
+    f.household === hh.id &&
+    !Records.standing(st, f, 'furnace/bloomery') &&
+    !Projects.underWay(st, hh.id, 'furnace/bloomery') &&
+    ironWanted(st, hh)
+  );
+}
+const bloomStone = (st: State, hh: Household) => bloomeryWanted(st, hh) && freeOf(st, hh, 'stone') < BLOOM.stone;
+distantClay((st: State, hh: Household) => (bloomeryWanted(st, hh) ? BLOOM.clay : 0));
 const TOOLED = Object.freeze(Object.fromEntries(TOOLS.kinds.map((k) => [k, true])));
 // @state household.tools: the condition of the household's tools, 0 (worn out: wood and stone) to 1 (sound), undefined for sound (a new
 //   household's first set is its own, made of what its members brought); written only here
@@ -852,6 +870,9 @@ export {
   clientOf,
   smithyWhy,
   smithyWanted,
+  smithyStone,
+  bloomeryWanted,
+  bloomStone,
   smithyWantedNow,
   wantSmithy,
   alsoTakes,
