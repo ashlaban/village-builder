@@ -148,10 +148,22 @@ const BAR = () =>
     });
     // (a Decision ready has its own alerts, #790, and a store short its own, #834: they are left out here, the column's order of the
     // field's two is what is checked)
-    // (the want of a cooking pot and the life events have their own too)
+    // (the life events have one of their own, page/ui2life)
     // (a plan's task running late has its own too, alert-late: on a slower machine the plan may fall behind before this is read)
+    // (the household's ware has its own, page/ui2cookpot: tests/browser-pots.js)
     const FIELD =
-      "#u2Acol .u2-yalert:not([data-k^='alert-dec-']):not([data-k^='alert-store-']):not([data-k='alert-late']):not([data-k='alert-cookpot']):not([data-k='alert-life'])";
+      '#u2Acol .u2-yalert' +
+      [
+        "^='alert-dec-'",
+        "^='alert-store-'",
+        "='alert-late'",
+        "='alert-cookpot'",
+        "='alert-crockery'",
+        "='alert-pottery'",
+        "='alert-life'",
+      ]
+        .map((k) => `:not([data-k${k}])`)
+        .join('');
     await page.waitForFunction((q) => document.querySelectorAll(q).length >= 2, FIELD);
     const chips = await page.evaluate(
       (q) =>

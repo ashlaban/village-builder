@@ -58,10 +58,10 @@ function* chunkJob(wd, l, cx, cy, canvas, out) {
   yield 1;
   Rivers.drawChunk(wd, ctx, LV[l], cx, cy, l === 0, look);
   Paths.drawChunk(wd, ctx, LV[l], cx, cy, l, look);
-  Cliffs.drawChunk(wd, ctx, LV[l], cx, cy, l);
+  Cliffs.drawChunk(wd, ctx, LV[l], cx, cy, l, decorShare());
   if (out) out.way = Paths.drawOver(wd, LV[l], cx, cy, l, () => makeCanvas(TEX, TEX), look);
   yield 1;
-  Bake.decorateChunk(wd, ctx, l, cx, cy, SPR || (SPR = landSprites()), look);
+  Bake.decorateChunk(wd, ctx, l, cx, cy, SPR || (SPR = landSprites()), look, decorShare());
 }
 // ---- the season on the map (VB-083; draw/season): the land's tint, snow and ice, a tile at a time ----
 // The page shows each tile in a look (seasonShown, draw/season's codes) and paints its chunks in it. The looks are worked out again when
@@ -155,6 +155,11 @@ function staleChunk(k) {
   const ch = chunks.get(k);
   if (ch) ch.stale = true;
   if (job && job.k === k) job.again = true;
+}
+// The close levels painted again, as the player chose more or fewer decorations (page/options); the overview shows none.
+function redecorate() {
+  for (const k of chunks.keys()) if (k < 2e6) staleChunk(k);
+  if (job && job.l < 2) job.again = true;
 }
 function dropChunk(k) {
   const ch = chunks.get(k);
